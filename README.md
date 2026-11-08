@@ -215,7 +215,7 @@ $m = 3$, same instances, witness chain against the direct symmetric $S_4$ (grids
 The chain is 25 to 50 times more conflicts than the direct polynomial on the same instance: the
 free $L$-bit intermediate $t_1$ is a second search space the solver cannot propagate away. The
 direct $S_4$ formula is 4 to 6 times larger (373k clauses at 18 bits) and slower per conflict,
-but its UNSAT counts sit at $0.4$ to $0.9 \cdot 2^{3\ell}$ with a fitted slope of 0.86 per bit of
+but its UNSAT counts sit at $0.4$ to $0.95 \cdot 2^{3\ell}$ with a fitted slope of 0.86 per bit of
 $m\ell$ (grid `scaling3`): again the enumeration bound, now for triples, against $2^{2\ell}$ for
 the meet-in-the-middle enumeration. With two witnesses ($m = 4$, $\ell = 4$, $2^{16}$ candidate
 tuples) no instance finished in 900 s. For Gröbner methods, elimination is the expensive step;
