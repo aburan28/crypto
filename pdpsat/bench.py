@@ -209,6 +209,27 @@ def _sat_unsat_split(rows, key_fn, label):
     return "\n".join(lines)
 
 
+def _fit(rows, label) -> str:
+    """Least-squares slope of log2(conflicts) and log2(time) against m * ell,
+    separately for SAT and UNSAT outcomes: the measured exponent."""
+    lines = [f"| {label} | outcome | points | log2(conflicts) per bit of m*ell | log2(time) per bit | conflicts / 2^(m ell) at the largest size |",
+             "|---|---|---|---|---|---|"]
+    for outcome in ("unsat", "sat"):
+        pts = [(r["m"] * r["ell"], math.log2(r["conflicts"]), math.log2(r["solve_time"]))
+               for r in rows if r["status"] == outcome and r.get("conflicts")]
+        if len(pts) < 3 or len({x for x, _, _ in pts}) < 2:
+            continue
+        n = len(pts)
+        mx = sum(x for x, _, _ in pts) / n
+        var = sum((x - mx) ** 2 for x, _, _ in pts)
+        slope_c = sum((x - mx) * (c - sum(c2 for _, c2, _ in pts) / n) for x, c, _ in pts) / var
+        slope_t = sum((x - mx) * (t - sum(t2 for _, _, t2 in pts) / n) for x, _, t in pts) / var
+        top = max(x for x, _, _ in pts)
+        ratio = _geo([2 ** c / 2 ** top for x, c, _ in pts if x == top])
+        lines.append(f"| all sizes | {outcome} | {n} | {slope_c:.2f} | {slope_t:.2f} | {ratio:.2f} |")
+    return "\n".join(lines)
+
+
 def report(files) -> str:
     rows = _load(files)
     by_grid: dict[str, list] = {}
@@ -223,6 +244,8 @@ def report(files) -> str:
             out.append(_summary(rs, lambda r: f"{r['bits']} bits, ell={r['ell']}, m={r['m']}", "instance class"))
             out.append("")
             out.append(_sat_unsat_split(rs, lambda r: f"{r['bits']} bits", "field"))
+            out.append("")
+            out.append(_fit(rs, "fit"))
         elif grid == "length":
             out.append(_summary(rs, lambda r: f"m={r['m']}, ell={r['ell']} (2^(m ell) = 2^{r['m']*r['ell']})", "length"))
             out.append("")
