@@ -8,12 +8,13 @@ This directory holds a SAT-based solver for the step of elliptic-curve index cal
 decides everything: writing a random point as a sum of factor-base points, on a curve over a
 prime field. It encodes Semaev's summation polynomials as CNF, runs any of eight CDCL
 solvers on the result, checks every answer against the group law, and measures how the cost
-grows. The finding is negative and specific: on every encoding tried, the solver's work grows
-like the number of candidate tuples, $2^{m\ell}$, so it never does better than enumerating the
-factor base, and it is roughly $2^{\ell}$ times worse than the trivial algorithm that fixes
-$m-1$ points and looks the last one up. The one design choice that changed the exponent was
-eliminating the intermediate witness for $m = 3$; nothing changed it for the better beyond the
-enumeration bound.
+grows. The finding is negative and specific: on every encoding tried, the solver's conflicts grow
+like the number of candidate tuples, $2^{m\ell}$ (fitted exponent 0.86 to 0.95 per bit of
+$m\ell$), so it never does better than enumerating the factor base, and it is a factor $2^{\ell}$
+in operations, and five orders of magnitude in time at 20 bits, behind the trivial algorithm that
+fixes $m - 1$ points and looks the last one up. Encoding choices move the constant: symmetry
+breaking and an explicit factor-base table by 2 to 4 times, and eliminating the intermediate
+witness for $m = 3$ by 25 to 50 times. Nothing moved the exponent below the enumeration bound.
 
 ## The problem
 
@@ -150,11 +151,159 @@ python3 -m pdpsat.index_calculus --bits 14 --ell 7                      # the wh
 
 ## Results
 
-{{RESULTS}}
+All numbers are from `results/REPORT.md`, rendered from the raw per-job files in `results/`
+by `python3 -m pdpsat.cli report`. 240 jobs were run; in every one that finished, the solver's
+verdict agreed with brute force, and no spurious model was ever produced. Conflicts are
+geometric means over the six targets of a class; times are medians.
+
+### The solver enumerates the factor base
+
+$m = 2$, $\ell = L/2$, default encoding (witness chain, symmetry, lazy reduction), CaDiCaL 1.9.5:
+
+| field | UNSAT conflicts | UNSAT time | SAT conflicts | SAT time | brute force, all solutions | $2^{2\ell}$ |
+|---|---|---|---|---|---|---|
+| 12 bits, $\ell = 6$ | 4,087 | 0.63 s | 3,086 | 0.52 s | < 1 ms | 4,096 |
+| 14 bits, $\ell = 7$ | 21,396 | 4.1 s | 6,724 | 1.5 s | < 1 ms | 16,384 |
+| 16 bits, $\ell = 8$ | 56,135 | 17 s | 21,523 | 9.9 s | 2 ms | 65,536 |
+| 18 bits, $\ell = 9$ | 213,482 | 94 s | 76,086 | 31 s | 2 ms | 262,144 |
+| 20 bits, $\ell = 10$ | 908,281 | 467 s | 343,844 | 213 s | 6 ms | 1,048,576 |
+
+A least-squares fit of $\log_2(\text{conflicts})$ against $m\ell$ over all 13 UNSAT runs has
+slope **0.95** (SAT: 0.88); the time slope is 1.18, since the formula also grows with $L$. At 20
+bits the UNSAT conflict count is $0.87 \cdot 2^{2\ell}$: the solver refutes an instance by
+visiting, up to a constant, every ordered pair of $x$-coordinates. The trivial enumeration visits
+$2^{\ell} \approx 10^3$ of them and finishes in milliseconds; brute force here computes *all*
+decompositions, and is still five orders of magnitude faster than the SAT refutation.
+
+With the best options from the ablation (the factor-base table added to the default; grid
+`best`), the slope is 0.89 and the 20-bit UNSAT count drops to $0.21 \cdot 2^{2\ell}$ (218,887
+conflicts, 110 s): a constant-factor gain of about 4, the exponent unchanged.
+
+### Options change the constant, not the exponent
+
+16-bit field, $m = 2$, $\ell = 8$, geometric-mean conflicts over the same six targets:
+
+| change from the default | all | UNSAT | effect |
+|---|---|---|---|
+| default (witness, lazy, symmetry, symmetric $S_3$) | 29,627 | 56,135 | |
+| `restoring` reduction | 27,443 | 56,225 | none |
+| `fold` reduction on $p = 2^{16} - 15$ (grid `fold`, witness there: 33,686 / 58,634) | 28,037 | 56,068 | none |
+| plain $S_3$ in $x_1, x_2$ instead of $e_1, e_2$ | 33,442 | 51,763 | none |
+| no symmetry breaking | 61,691 | 218,195 | 4x worse on UNSAT |
+| `eager` reduction (every wide product reduced through its own witness) | 640,351 | 1,320,470 | 20x worse |
+| factor-base `table` | 8,233 | 25,786 | 2 to 4x better |
+
+The three constructions of modular reduction give the same counts to within noise: whether the
+quotient is a free witness, a restoring-division circuit or a pseudo-Mersenne fold, the solver's
+search is over the $x$ bits, and witness-freeness buys nothing. What hurts is *adding*
+existential bits (eager reduction), and what helps is shrinking the domain the solver must cover
+(symmetry breaking halves the ordered pairs; the table halves each variable's domain), by about
+the factor the domain shrinks.
+
+### The one encoding decision that matters: eliminate the witness
+
+$m = 3$, same instances, witness chain against the direct symmetric $S_4$ (grids `elimination`,
+`length`):
+
+| field | chain conflicts | chain time | direct $S_4$ conflicts | direct time | $2^{3\ell}$ |
+|---|---|---|---|---|---|
+| 12 bits, $\ell = 4$ (6 UNSAT) | 77,574 | 28 s | 3,159 | 7.0 s | 4,096 |
+| 15 bits, $\ell = 5$ (4 UNSAT) | 1,475,599 | 956 s | 31,125 | 92 s | 32,768 |
+| 16 bits, $\ell = 6$ | 5 of 6 timed out (4 at 1800 s, 1 at 900 s) | | 54,104 (1 of 6 timed out at 900 s) | 674 s | 262,144 |
+| 18 bits, $\ell = 6$ (3 UNSAT) | not run | | 100,196 | 860 s | 262,144 |
+
+The chain is 25 to 50 times more conflicts than the direct polynomial on the same instance: the
+free $L$-bit intermediate $t_1$ is a second search space the solver cannot propagate away. The
+direct $S_4$ formula is 4 to 6 times larger (373k clauses at 18 bits) and slower per conflict,
+but its UNSAT counts sit at $0.4$ to $0.9 \cdot 2^{3\ell}$ with a fitted slope of 0.86 per bit of
+$m\ell$ (grid `scaling3`): again the enumeration bound, now for triples, against $2^{2\ell}$ for
+the meet-in-the-middle enumeration. With two witnesses ($m = 4$, $\ell = 4$, $2^{16}$ candidate
+tuples) no instance finished in 900 s. For Gröbner methods, elimination is the expensive step;
+for a SAT solver, on this problem, it is the cheap one.
+
+### Backends
+
+16-bit field, $m = 2$, default encoding, same six instances (grid `solvers`): CaDiCaL 1.5.3 and
+1.9.5, Kissat 4.0.4 and CryptoMiniSat 5.17 finish within a factor of two of one another (medians
+16 to 24 s); Glucose 4 and MapleChrono need about 5 times the conflicts, Lingeling 2 times, and
+MiniSat 2.2 about 20 times (median 174 s). CryptoMiniSat's XOR reasoning does not help: the
+XORs here are the local 3-input sums inside adders, not long linear constraints.
+
+### The whole attack
+
+`results/index_calculus_sat_14b.json` and `results/index_calculus_bruteforce_14b.json`: the same
+14-bit prime-order curve ($p = 15307$, $N = 15271$), factor base $x < 2^7$ (66 points), $m = 2$,
+the same random walk of targets $R = aG + bQ$, decomposed once by the SAT solver and once by
+brute force. Both recovered $k = 5426$, verified by $kG = Q$.
+
+| | SAT (CaDiCaL 1.9.5) | brute force |
+|---|---|---|
+| targets drawn / relations | 170 / 75 | 170 / 75 |
+| decomposition rate | 44% | 44% |
+| time in SAT calls / in UNSAT calls | 141 s / 346 s | |
+| total | 488 s | 0.08 s |
+| cost per relation | 6.5 s | 0.9 ms |
+
+Seventy-one percent of the solver's time went into proving that a target does *not* decompose,
+which is the normal case in relation collection and the one the method has to be good at.
+Pollard rho on this group needs about $\sqrt{\pi N / 2} \approx 155$ group operations.
 
 ## What this does and does not show
 
-{{DISCUSSION}}
+**What was measured.** On every encoding tried, and on every solver, the number of conflicts
+needed to refute a point decomposition instance over a prime field tracks the number of candidate
+tuples, $2^{m\ell}$, with a fitted exponent of 0.86 to 0.95 per bit and a constant between 0.2 and
+0.9. The encoding options move the constant by the factor they shrink the domain; the
+construction of the modular arithmetic does not move it at all; a full-size existential variable
+multiplies it by 25 to 50. The solver is doing a disguised exhaustive search over the factor
+base, and doing it with a clause database rather than a dictionary.
+
+**Why.** CDCL earns its keep when a partial assignment implies something: a unit clause fires, a
+conflict is learned, a region of the search space is cut. The constraint here is a polynomial
+identity modulo $p$. Fixing the high bits of $x_1$ and $x_2$ says nothing about whether
+$S_3(x_1, x_2, x_R) \equiv 0$, because the reduction modulo $p$ mixes every bit of the product
+into every bit of the result; only a complete assignment can be refuted, and then the circuit
+propagates to a conflict in one pass. The learned clauses cover a few assignments each (the ratio
+below 1 in the conflicts column), which is all the structure there is. The trivial algorithm does
+better because it has a tool the solver cannot express: given $x_1$, it *solves* for $x_2$ with
+one square root in $\mathbf{F}_p$, where the solver must guess $x_2$ bit by bit.
+
+This is the SAT counterpart of what Petit, Kosters and Messeng found for Gröbner bases over prime
+fields, and the mirror image of the binary-field situation. Over $\mathbf{F}_{2^n}$ the Weil
+descent writes each unknown in a basis of the field over $\mathbf{F}_2$, so the Boolean variables
+*are* field coordinates and the descended system is a set of low-degree Boolean polynomials;
+Trimoska, Ionica and Dequen's WDSat exploits the resulting XOR structure and beats F4 by two
+orders of magnitude. Over $\mathbf{F}_p$ the binary digits of a field element have no algebraic
+meaning; the carry chains destroy the locality that propagation needs. The interval factor base
+is a condition on an *integer*, not on a field element, and the two structures do not talk.
+
+**The boundary.** As encoded here, SAT-based decomposition costs at least $2^{m\ell}$ conflicts
+per target, against $2^{(m-1)\ell}$ group operations for enumeration and $2^{\log_2 p / 2}$ for
+Pollard rho on the whole problem. Since $m\ell \approx \log_2 p$, relation collection would cost
+$|\mathcal{F}| \cdot m! \cdot 2^{\log_2 p}$ conflicts: worse than rho by a factor of $p^{1/2}$ before
+counting the cost of a conflict. There is no field size at which this crosses over, because the
+measured exponent is already at the enumeration bound and cannot go below it without the solver
+pruning partial assignments, which no encoding here made it do. The practical reading for
+prime-field curves is the one the lab's
+[summation polynomials](../../cryptanalysis/summation-polynomials.html) page already gives:
+unaffected, and now with a measured SAT baseline attached.
+
+**What would have to change.** A factor base whose membership predicate propagates under
+partial assignments of the field element (not an interval, which propagates only through the
+integer order); an endomorphism or automorphism that identifies many targets so that one
+refutation serves several, as in the lab's
+[automorphism-orbit plan](../../research/automorphism-orbit-experiments.md); or a representation
+of $\mathbf{F}_p$ in which the constraint becomes nearly linear. None of these is known. A lattice
+view of the same equation, treating the monomials in $x_1, x_2$ as small unknowns in one modular
+linear relation, runs into Coppersmith-type bounds that need the unknowns far below $p^{1/2}$,
+where decompositions are too rare to be useful; that is the other half of why this problem has
+resisted.
+
+**Limitations of the measurement.** Fields of 12 to 20 bits, six targets per class, one curve per
+field size; CaDiCaL for all scaling runs; wall-clock times with four jobs on four cores, so the
+conflict counts are the figure to compare. The $m = 3$ chain at 16 bits mixes 1800 s and 900 s
+timeouts (the limit was lowered after the first four instances expired). The absence of a
+propagating encoding is an empirical statement about the encodings tried, not a theorem.
 
 ## Files
 
