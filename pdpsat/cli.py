@@ -25,25 +25,50 @@ def run_job(job: dict) -> dict:
     inst = instance(job["bits"], job.get("prime", "random"), job["target"])
     ell, m = job["ell"], job["m"]
     opts = Options(**job.get("options", {}))
-    t0 = time.perf_counter()
-    enc = encode(inst.E, inst.R, ell, m, opts)
-    build = time.perf_counter() - t0
-    res = solve(enc, job.get("solver", "cadical195"), timeout=job.get("timeout"))
-    out = {
+    solver = job.get("solver", "cadical195")
+    head = {
         "instance": inst.name, "bits": inst.bits, "prime": inst.prime, "target": inst.target,
         "p": inst.E.p, "a": inst.E.a, "b": inst.E.b, "N": inst.N, "R": list(inst.R), "k": inst.k,
-        "ell": ell, "m": m, "options": job.get("options", {}), "solver": job.get("solver", "cadical195"),
-        "build_time": build, **res.as_dict(),
+        "ell": ell, "m": m, "options": job.get("options", {}), "solver": solver,
     }
+    if solver in ("cpsat", "cpsat-table"):
+        # Idea: a word-level (integer) model instead of a bit-blasted one.
+        from .cpsat import solve_cpsat
+
+        r = solve_cpsat(inst.E, inst.R, ell, time_limit=job.get("timeout"), table=solver == "cpsat-table")
+        out = {**head, "build_time": 0.0, "status": r["status"], "xs": r["xs"], "solve_time": r["wall_time"],
+               "conflicts": r["conflicts"], "decisions": r["branches"], "propagations": 0, "restarts": 0,
+               "nvars": 0, "nclauses": 0, "spurious": 0, "solutions": [list(r["xs"])] if r["xs"] else []}
+        res = None
+    elif solver.startswith("cubes"):
+        # Idea: cube-and-conquer on the top bits of x_1 across four cores. "cubes4" = 2^4 cubes.
+        from .parallel import solve_parallel
+
+        k = int(solver[5:] or 4)
+        t0 = time.perf_counter()
+        enc = encode(inst.E, inst.R, ell, m, opts)
+        build = time.perf_counter() - t0
+        r = solve_parallel(enc, k=k, workers=4, solver="cadical195")
+        out = {**head, "build_time": build, "status": r.status, "xs": r.xs, "solve_time": r.wall_time,
+               "cpu_time": r.cpu_time, "cubes": r.cubes, "conflicts": r.conflicts, "decisions": 0,
+               "propagations": 0, "restarts": 0, "nvars": enc.cnf.nvars, "nclauses": len(enc.cnf.clauses),
+               "spurious": 0, "solutions": [list(r.xs)] if r.xs else []}
+        res = None
+    else:
+        t0 = time.perf_counter()
+        enc = encode(inst.E, inst.R, ell, m, opts)
+        build = time.perf_counter() - t0
+        res = solve(enc, solver, timeout=job.get("timeout"))
+        out = {**head, "build_time": build, **res.as_dict()}
     if job.get("truth", True) and 2 ** ((m - 1) * ell) <= TRUTH_LIMIT:
         t0 = time.perf_counter()
         truth = decompositions(inst.E, inst.R, ell, m)
         out["brute_force_time"] = time.perf_counter() - t0
         out["truth"] = [list(t) for t in truth]
         out["truth_status"] = "sat" if truth else "unsat"
-        if res.status != "timeout":
-            out["agrees"] = (res.status == "sat") == bool(truth) and (
-                res.xs is None or tuple(sorted(res.xs)) in truth)
+        if out["status"] != "timeout":
+            xs = out.get("xs")
+            out["agrees"] = (out["status"] == "sat") == bool(truth) and (xs is None or tuple(sorted(xs)) in truth)
     return out
 
 

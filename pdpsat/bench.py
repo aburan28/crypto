@@ -101,7 +101,28 @@ def _jobs_best():
                    "options": {**DEFAULT, "table": True}, "solver": "cadical195", "timeout": 1800}
 
 
+def _jobs_cpsat():
+    """Idea: a word-level model. OR-Tools CP-SAT on the m = 2 scaling instances, with and
+    without the factor base as the variables' domain. Limited to 18 bits by int64."""
+    for bits in (12, 14, 16, 18):
+        for solver in ("cpsat", "cpsat-table"):
+            for t in range(TARGETS):
+                yield {"bits": bits, "prime": "random", "target": t, "ell": bits // 2, "m": 2, "variant": solver,
+                       "options": DEFAULT, "solver": solver, "timeout": 1800}
+
+
+def _jobs_cubes():
+    """Idea: cube-and-conquer, 16 cubes on the top 4 bits of x_1, four workers each with a
+    persistent CaDiCaL. Run this grid with --workers 1."""
+    for bits in (14, 16, 18, 20):
+        for t in range(TARGETS):
+            yield {"bits": bits, "prime": "random", "target": t, "ell": bits // 2, "m": 2, "variant": "cubes4",
+                   "options": DEFAULT, "solver": "cubes4", "timeout": 1800}
+
+
 GRIDS = {
+    "cpsat": _jobs_cpsat,
+    "cubes": _jobs_cubes,
     "best": _jobs_best,
     "elimination": _jobs_elimination,
     "scaling2": _jobs_scaling2,
@@ -243,7 +264,7 @@ def report(files) -> str:
     for grid, rs in by_grid.items():
         out.append(f"## {grid}")
         out.append("")
-        if grid in ("scaling2", "scaling3", "best"):
+        if grid in ("scaling2", "scaling3", "best", "cubes"):
             out.append(_summary(rs, lambda r: f"{r['bits']} bits, ell={r['ell']}, m={r['m']}", "instance class"))
             out.append("")
             out.append(_sat_unsat_split(rs, lambda r: f"{r['bits']} bits", "field"))
@@ -253,6 +274,14 @@ def report(files) -> str:
             out.append(_summary(rs, lambda r: f"m={r['m']}, ell={r['ell']}, {r.get('variant', 'chain')} (2^(m ell) = 2^{r['m']*r['ell']})", "length"))
             out.append("")
             out.append(_sat_unsat_split(rs, lambda r: f"m={r['m']}, {r.get('variant', 'chain')}", "length"))
+        elif grid == "cpsat":
+            out.append(_summary(rs, lambda r: f"{r['bits']} bits, {r.get('variant')}", "model"))
+            out.append("")
+            out.append(_sat_unsat_split(rs, lambda r: f"{r['bits']} bits, {r.get('variant')}", "model"))
+            out.append("")
+            for variant in ("cpsat", "cpsat-table"):
+                out.append(_fit([r for r in rs if r.get("variant") == variant], f"fit {variant}"))
+                out.append("")
         elif grid == "elimination":
             out.append(_summary(rs, lambda r: f"{r['bits']} bits, {r.get('variant', 'chain')}", "encoding"))
             out.append("")
