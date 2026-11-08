@@ -187,10 +187,11 @@ def _summary(rows, key_fn, label):
         bf = [r["brute_force_time"] for r in g if "brute_force_time" in r]
         agree = [r.get("agrees") for r in done if "agrees" in r]
         agree_s = "-" if not agree else ("yes" if all(agree) else "NO")
-        lines.append(f"| {key} | {len(g)} | {sat} / {uns} / {to} | {_fmt_t(statistics.median(times)) if times else '-'} | "
-                     f"{confl:,.0f} | {math.log2(confl):.1f} | {_fmt_t(statistics.median(bf)) if bf else '-'} | {agree_s} |"
-                     if confl else
-                     f"| {key} | {len(g)} | {sat} / {uns} / {to} | - | - | - | {_fmt_t(statistics.median(bf)) if bf else '-'} | {agree_s} |")
+        t_med = _fmt_t(statistics.median(times)) if times else "-"
+        bf_med = _fmt_t(statistics.median(bf)) if bf else "-"
+        confl_s = f"{confl:,.0f}" if confl else "n/a"
+        log_s = f"{math.log2(confl):.1f}" if confl else "n/a"
+        lines.append(f"| {key} | {len(g)} | {sat} / {uns} / {to} | {t_med} | {confl_s} | {log_s} | {bf_med} | {agree_s} |")
     return "\n".join(lines)
 
 
@@ -202,8 +203,9 @@ def _sat_unsat_split(rows, key_fn, label):
     lines = [f"| {label} | result | n | median time (s) | geo-mean conflicts | geo-mean decisions |", "|---|---|---|---|---|---|"]
     for key in sorted(groups):
         g = groups[key]
+        c, d = _geo([r['conflicts'] for r in g]), _geo([r['decisions'] for r in g])
         lines.append(f"| {key[0]} | {key[1]} | {len(g)} | {_fmt_t(statistics.median(r['solve_time'] for r in g))} | "
-                     f"{_geo([r['conflicts'] for r in g]) or 0:,.0f} | {_geo([r['decisions'] for r in g]) or 0:,.0f} |")
+                     f"{f'{c:,.0f}' if c else 'n/a'} | {f'{d:,.0f}' if d else 'n/a'} |")
     return "\n".join(lines)
 
 
