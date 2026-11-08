@@ -171,4 +171,44 @@ python3 -m pdpsat.index_calculus --bits 14 --ell 7                      # the wh
 
 ## References
 
-{{REFERENCES}}
+- I. Semaev, *Summation polynomials and the discrete logarithm problem on elliptic curves*,
+  IACR ePrint [2004/031](https://eprint.iacr.org/2004/031). The polynomials $S_m$ and the
+  decomposition idea.
+- P. Gaudry, *Index calculus for abelian varieties of small dimension and the elliptic curve
+  discrete logarithm problem*, J. Symbolic Computation 44(12), 2009,
+  [doi:10.1016/j.jsc.2008.08.005](https://doi.org/10.1016/j.jsc.2008.08.005) (ePrint
+  [2004/073](https://eprint.iacr.org/2004/073)). The subfield factor base and the
+  $\tilde O(q^{2 - 2/n})$ attack over $\mathbf{F}_{q^n}$.
+- C. Diem, *On the discrete logarithm problem in elliptic curves*, Compositio Math. 147 (2011),
+  [doi:10.1112/S0010437X10005075](https://doi.org/10.1112/S0010437X10005075).
+- C. Petit, M. Kosters, A. Messeng, *Algebraic approaches for the elliptic curve discrete
+  logarithm problem over prime fields*, PKC 2016, LNCS 9615,
+  [doi:10.1007/978-3-662-49387-8_1](https://doi.org/10.1007/978-3-662-49387-8_1). The
+  Gröbner-basis counterpart of this experiment: summation polynomials with a small factor base
+  over a prime field, "only practical for small parameters".
+- I. Semaev, *New algorithm for the discrete logarithm problem on elliptic curves*, IACR ePrint
+  [2015/310](https://eprint.iacr.org/2015/310); and M.-D. Huang, M. Kosters, S. L. Yeo, *Last
+  fall degree, HFE, and Weil descent attacks on ECDLP*, CRYPTO 2015, ePrint
+  [2015/573](https://eprint.iacr.org/2015/573), which gives computational evidence against the
+  first-fall-degree assumption that the former's analysis rests on.
+- J.-C. Faugère, L. Perret, C. Petit, G. Renault, *Improving the complexity of index calculus
+  algorithms in elliptic curves over binary fields*, EUROCRYPT 2012,
+  [doi:10.1007/978-3-642-29011-4_4](https://doi.org/10.1007/978-3-642-29011-4_4). Symmetric
+  functions of the $x_i$, which this encoder uses in both $S_3$ and $S_4$.
+- S. D. Galbraith, S. W. Gebregiyorgis, *Summation polynomial algorithms for elliptic curves in
+  characteristic two*, INDOCRYPT 2014, ePrint [2014/806](https://eprint.iacr.org/2014/806). An
+  experimental comparison of SAT solvers and Gröbner bases on the binary-field systems; Pollard
+  rho remains much faster.
+- M. Trimoska, S. Ionica, G. Dequen, *A SAT-based approach for index calculus on binary elliptic
+  curves*, AFRICACRYPT 2020, [doi:10.1007/978-3-030-51938-4_11](https://doi.org/10.1007/978-3-030-51938-4_11)
+  (ePrint [2019/313](https://eprint.iacr.org/2019/313)). The WDSat solver with XOR reasoning and
+  symmetry breaking for the Weil-descent systems: the binary-field setting in which SAT genuinely
+  helps, and the contrast case for the prime-field result here.
+- S. D. Galbraith, P. Gaudry, *Recent progress on the elliptic curve discrete logarithm problem*,
+  Designs, Codes and Cryptography 78(1), 2016,
+  [doi:10.1007/s10623-015-0146-7](https://doi.org/10.1007/s10623-015-0146-7).
+
+We found no published work that applies SAT solvers to point decomposition over *prime* fields
+(the published SAT work is for binary fields, and the prime-field work uses Gröbner bases), so
+the measurements above are, as far as we know, the first such baseline. The search was limited
+to the web, not DBLP or Google Scholar; a thesis or a recent preprint could have been missed.

@@ -89,7 +89,17 @@ def _jobs_elimination():
                        "options": {**DEFAULT, **delta}, "solver": "cadical195", "timeout": 1800}
 
 
+def _jobs_best():
+    """The best options from the ablation (symmetry and the factor-base table)
+    across field sizes, m = 2: do they change the exponent or the constant?"""
+    for bits in (12, 14, 16, 18, 20):
+        for t in range(TARGETS):
+            yield {"bits": bits, "prime": "random", "target": t, "ell": bits // 2, "m": 2, "variant": "table",
+                   "options": {**DEFAULT, "table": True}, "solver": "cadical195", "timeout": 1800}
+
+
 GRIDS = {
+    "best": _jobs_best,
     "elimination": _jobs_elimination,
     "scaling2": _jobs_scaling2,
     "scaling3": _jobs_scaling3,
@@ -207,7 +217,7 @@ def report(files) -> str:
     for grid, rs in by_grid.items():
         out.append(f"## {grid}")
         out.append("")
-        if grid in ("scaling2", "scaling3"):
+        if grid in ("scaling2", "scaling3", "best"):
             out.append(_summary(rs, lambda r: f"{r['bits']} bits, ell={r['ell']}, m={r['m']}", "instance class"))
             out.append("")
             out.append(_sat_unsat_split(rs, lambda r: f"{r['bits']} bits", "field"))
