@@ -30,19 +30,22 @@ def _jobs_scaling2():
 
 
 def _jobs_scaling3():
-    """m = 3, ell = bits / 3, chain encoding with one witness."""
+    """m = 3, ell = bits / 3, with the direct S_4 encoding (the witness chain
+    is compared with it on the same instances in the `elimination` grid)."""
     for bits in (12, 15, 18):
         for t in range(TARGETS):
-            yield {"bits": bits, "prime": "random", "target": t, "ell": bits // 3, "m": 3,
-                   "options": DEFAULT, "solver": "cadical195", "timeout": 1800}
+            yield {"bits": bits, "prime": "random", "target": t, "ell": bits // 3, "m": 3, "variant": "direct-S4",
+                   "options": {**DEFAULT, "direct": True}, "solver": "cadical195", "timeout": 900}
 
 
 def _jobs_length():
-    """Fixed 16-bit field, m = 2, 3, 4 with ell = 8, 6, 4 (so 2^(m ell) is 2^16, 2^18, 2^16)."""
-    for m, ell in ((2, 8), (3, 6), (4, 4)):
+    """Fixed 16-bit field: m = 2 (ell = 8), m = 3 (ell = 6) with both encodings, m = 4 (ell = 4) with the
+    chain, so 2^(m ell) is 2^16, 2^18 and 2^16."""
+    for m, ell, variant, delta in ((2, 8, "chain", {}), (3, 6, "chain", {}), (3, 6, "direct-S4", {"direct": True}),
+                                   (4, 4, "chain", {})):
         for t in range(TARGETS):
-            yield {"bits": 16, "prime": "random", "target": t, "ell": ell, "m": m,
-                   "options": DEFAULT, "solver": "cadical195", "timeout": 1800}
+            yield {"bits": 16, "prime": "random", "target": t, "ell": ell, "m": m, "variant": variant,
+                   "options": {**DEFAULT, **delta}, "solver": "cadical195", "timeout": 900}
 
 
 def _jobs_ablation():
@@ -134,9 +137,9 @@ def run_grid(grid: str, workers: int = 4, out_dir: str = "results") -> None:
         for line in path.open():
             r = json.loads(line)
             done.add((r.get("instance") or f'{r["bits"]}b-{r.get("prime","random")}-t{r["target"]}',
-                      r["ell"], r["m"], r.get("variant", "default"), r.get("solver", "cadical195")))
+                      r["ell"], r["m"], r.get("variant", "default").replace("chain", "default"), r.get("solver", "cadical195")))
     todo = [j for j in jobs if (f'{j["bits"]}b-{j.get("prime","random")}-t{j["target"]}', j["ell"], j["m"],
-                                j.get("variant", "default"), j.get("solver", "cadical195")) not in done]
+                                j.get("variant", "default").replace("chain", "default"), j.get("solver", "cadical195")) not in done]
     print(f"{grid}: {len(todo)} of {len(jobs)} jobs to run on {workers} workers", flush=True)
     with ThreadPoolExecutor(max_workers=workers) as pool, path.open("a") as f:
         futures = {pool.submit(run_job_in_subprocess, j): j for j in todo}
@@ -247,9 +250,9 @@ def report(files) -> str:
             out.append("")
             out.append(_fit(rs, "fit"))
         elif grid == "length":
-            out.append(_summary(rs, lambda r: f"m={r['m']}, ell={r['ell']} (2^(m ell) = 2^{r['m']*r['ell']})", "length"))
+            out.append(_summary(rs, lambda r: f"m={r['m']}, ell={r['ell']}, {r.get('variant', 'chain')} (2^(m ell) = 2^{r['m']*r['ell']})", "length"))
             out.append("")
-            out.append(_sat_unsat_split(rs, lambda r: f"m={r['m']}", "length"))
+            out.append(_sat_unsat_split(rs, lambda r: f"m={r['m']}, {r.get('variant', 'chain')}", "length"))
         elif grid == "elimination":
             out.append(_summary(rs, lambda r: f"{r['bits']} bits, {r.get('variant', 'chain')}", "encoding"))
             out.append("")
