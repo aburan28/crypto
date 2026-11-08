@@ -1,0 +1,238 @@
+"""Benchmark grids, a parallel runner with hard per-job timeouts, and a report.
+
+Every job is one (instance, encoding options, solver) triple and runs in its
+own subprocess, so a backend that cannot be interrupted (CaDiCaL, Kissat) is
+still bounded, and a crash in one job loses one line. Results are appended
+to results/<grid>.jsonl as they complete; the report reads those files.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import statistics
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+DEFAULT = {"modular": "witness", "reduce": "lazy", "symmetry": True, "table": False, "symmetric": True}
+TARGETS = 6
+
+
+def _jobs_scaling2():
+    """m = 2, ell = bits / 2: conflicts and time against the size of the field."""
+    for bits in (12, 14, 16, 18, 20):
+        for t in range(TARGETS):
+            yield {"bits": bits, "prime": "random", "target": t, "ell": bits // 2, "m": 2,
+                   "options": DEFAULT, "solver": "cadical195", "timeout": 1800}
+
+
+def _jobs_scaling3():
+    """m = 3, ell = bits / 3, chain encoding with one witness."""
+    for bits in (12, 15, 18):
+        for t in range(TARGETS):
+            yield {"bits": bits, "prime": "random", "target": t, "ell": bits // 3, "m": 3,
+                   "options": DEFAULT, "solver": "cadical195", "timeout": 1800}
+
+
+def _jobs_length():
+    """Fixed 16-bit field, m = 2, 3, 4 with ell = 8, 6, 4 (so 2^(m ell) is 2^16, 2^18, 2^16)."""
+    for m, ell in ((2, 8), (3, 6), (4, 4)):
+        for t in range(TARGETS):
+            yield {"bits": 16, "prime": "random", "target": t, "ell": ell, "m": m,
+                   "options": DEFAULT, "solver": "cadical195", "timeout": 1800}
+
+
+def _jobs_ablation():
+    """Encoding options, one at a time, on the 16-bit m = 2 instances."""
+    variants = {
+        "default": {},
+        "restoring": {"modular": "restoring"},
+        "eager": {"reduce": "eager"},
+        "restoring+eager": {"modular": "restoring", "reduce": "eager"},
+        "no-symmetry": {"symmetry": False},
+        "table": {"table": True},
+        "plain-S3": {"symmetric": False},
+    }
+    for name, delta in variants.items():
+        for t in range(TARGETS):
+            yield {"bits": 16, "prime": "random", "target": t, "ell": 8, "m": 2, "variant": name,
+                   "options": {**DEFAULT, **delta}, "solver": "cadical195", "timeout": 900}
+
+
+def _jobs_fold():
+    """Pseudo-Mersenne prime 2^16 - 15: the fold reduction against the other two."""
+    for name, delta in {"witness": {}, "restoring": {"modular": "restoring"}, "fold": {"modular": "fold"},
+                        "fold+eager": {"modular": "fold", "reduce": "eager"}}.items():
+        for t in range(TARGETS):
+            yield {"bits": 16, "prime": "pm", "target": t, "ell": 8, "m": 2, "variant": name,
+                   "options": {**DEFAULT, **delta}, "solver": "cadical195", "timeout": 900}
+
+
+def _jobs_solvers():
+    """Eight backends on the 16-bit m = 2 instances with the default encoding."""
+    for solver in ("cadical195", "cadical153", "kissat4", "glucose4", "maplechrono", "lingeling",
+                   "minisat22", "cryptominisat"):
+        for t in range(TARGETS):
+            yield {"bits": 16, "prime": "random", "target": t, "ell": 8, "m": 2, "variant": solver,
+                   "options": DEFAULT, "solver": solver, "timeout": 900}
+
+
+def _jobs_elimination():
+    """m = 3: the witness chain against the eliminated S_4, same instances."""
+    for bits in (12, 15):
+        for name, delta in {"chain": {}, "direct-S4": {"direct": True}}.items():
+            for t in range(TARGETS):
+                yield {"bits": bits, "prime": "random", "target": t, "ell": bits // 3, "m": 3, "variant": name,
+                       "options": {**DEFAULT, **delta}, "solver": "cadical195", "timeout": 1800}
+
+
+GRIDS = {
+    "elimination": _jobs_elimination,
+    "scaling2": _jobs_scaling2,
+    "scaling3": _jobs_scaling3,
+    "length": _jobs_length,
+    "ablation": _jobs_ablation,
+    "fold": _jobs_fold,
+    "solvers": _jobs_solvers,
+}
+
+
+def run_job_in_subprocess(job: dict) -> dict:
+    cmd = [sys.executable, "-m", "pdpsat.cli", "job", json.dumps(job)]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=job.get("timeout", 3600) + 60,
+                              cwd=Path(__file__).resolve().parent.parent)
+    except subprocess.TimeoutExpired:
+        return {**job, "status": "timeout", "solve_time": job.get("timeout"), "killed": True}
+    if proc.returncode != 0:
+        return {**job, "status": "error", "stderr": proc.stderr[-2000:]}
+    out = json.loads(proc.stdout)
+    out["variant"] = job.get("variant", "default")
+    out["grid_timeout"] = job.get("timeout")
+    return out
+
+
+def run_grid(grid: str, workers: int = 4, out_dir: str = "results") -> None:
+    jobs = list(GRIDS[grid]())
+    os.makedirs(out_dir, exist_ok=True)
+    path = Path(out_dir) / f"{grid}.jsonl"
+    done = set()
+    if path.exists():
+        for line in path.open():
+            r = json.loads(line)
+            done.add((r.get("instance") or f'{r["bits"]}b-{r.get("prime","random")}-t{r["target"]}',
+                      r["ell"], r["m"], r.get("variant", "default"), r.get("solver", "cadical195")))
+    todo = [j for j in jobs if (f'{j["bits"]}b-{j.get("prime","random")}-t{j["target"]}', j["ell"], j["m"],
+                                j.get("variant", "default"), j.get("solver", "cadical195")) not in done]
+    print(f"{grid}: {len(todo)} of {len(jobs)} jobs to run on {workers} workers", flush=True)
+    with ThreadPoolExecutor(max_workers=workers) as pool, path.open("a") as f:
+        futures = {pool.submit(run_job_in_subprocess, j): j for j in todo}
+        for fut in as_completed(futures):
+            r = fut.result()
+            f.write(json.dumps(r) + "\n")
+            f.flush()
+            print(f'  {r.get("instance", "?"):>16} m={r["m"]} ell={r["ell"]} {r.get("variant", "default"):>16} '
+                  f'{r.get("solver", ""):>11} {r["status"]:>7} {r.get("solve_time", 0):9.2f}s '
+                  f'{r.get("conflicts", 0):>9} conflicts', flush=True)
+
+
+# ---------------------------------------------------------------------------
+# Report
+
+
+def _load(files):
+    rows = []
+    for fn in files:
+        for line in open(fn):
+            rows.append(json.loads(line))
+    return rows
+
+
+def _fmt_t(x):
+    return "-" if x is None else (f"{x:.3f}" if x < 1 else f"{x:.1f}")
+
+
+def _geo(xs):
+    xs = [x for x in xs if x and x > 0]
+    return math.exp(statistics.fmean(math.log(x) for x in xs)) if xs else None
+
+
+def _summary(rows, key_fn, label):
+    groups: dict = {}
+    for r in rows:
+        groups.setdefault(key_fn(r), []).append(r)
+    lines = [f"| {label} | n | sat / unsat / timeout | median time (s) | geo-mean conflicts | log2(confl) | brute force (s) | agree |",
+             "|---|---|---|---|---|---|---|---|"]
+    for key in sorted(groups):
+        g = groups[key]
+        done = [r for r in g if r["status"] in ("sat", "unsat")]
+        sat = sum(r["status"] == "sat" for r in g)
+        uns = sum(r["status"] == "unsat" for r in g)
+        to = len(g) - sat - uns
+        times = [r["solve_time"] for r in done]
+        confl = _geo([r.get("conflicts") for r in done])
+        bf = [r["brute_force_time"] for r in g if "brute_force_time" in r]
+        agree = [r.get("agrees") for r in done if "agrees" in r]
+        agree_s = "-" if not agree else ("yes" if all(agree) else "NO")
+        lines.append(f"| {key} | {len(g)} | {sat} / {uns} / {to} | {_fmt_t(statistics.median(times)) if times else '-'} | "
+                     f"{confl:,.0f} | {math.log2(confl):.1f} | {_fmt_t(statistics.median(bf)) if bf else '-'} | {agree_s} |"
+                     if confl else
+                     f"| {key} | {len(g)} | {sat} / {uns} / {to} | - | - | - | {_fmt_t(statistics.median(bf)) if bf else '-'} | {agree_s} |")
+    return "\n".join(lines)
+
+
+def _sat_unsat_split(rows, key_fn, label):
+    groups: dict = {}
+    for r in rows:
+        if r["status"] in ("sat", "unsat"):
+            groups.setdefault((key_fn(r), r["status"]), []).append(r)
+    lines = [f"| {label} | result | n | median time (s) | geo-mean conflicts | geo-mean decisions |", "|---|---|---|---|---|---|"]
+    for key in sorted(groups):
+        g = groups[key]
+        lines.append(f"| {key[0]} | {key[1]} | {len(g)} | {_fmt_t(statistics.median(r['solve_time'] for r in g))} | "
+                     f"{_geo([r['conflicts'] for r in g]) or 0:,.0f} | {_geo([r['decisions'] for r in g]) or 0:,.0f} |")
+    return "\n".join(lines)
+
+
+def report(files) -> str:
+    rows = _load(files)
+    by_grid: dict[str, list] = {}
+    for fn in files:
+        name = Path(fn).stem
+        by_grid[name] = [json.loads(l) for l in open(fn)]
+    out = ["# Benchmark results", ""]
+    for grid, rs in by_grid.items():
+        out.append(f"## {grid}")
+        out.append("")
+        if grid in ("scaling2", "scaling3"):
+            out.append(_summary(rs, lambda r: f"{r['bits']} bits, ell={r['ell']}, m={r['m']}", "instance class"))
+            out.append("")
+            out.append(_sat_unsat_split(rs, lambda r: f"{r['bits']} bits", "field"))
+        elif grid == "length":
+            out.append(_summary(rs, lambda r: f"m={r['m']}, ell={r['ell']} (2^(m ell) = 2^{r['m']*r['ell']})", "length"))
+            out.append("")
+            out.append(_sat_unsat_split(rs, lambda r: f"m={r['m']}", "length"))
+        elif grid == "elimination":
+            out.append(_summary(rs, lambda r: f"{r['bits']} bits, {r.get('variant', 'chain')}", "encoding"))
+            out.append("")
+            out.append(_sat_unsat_split(rs, lambda r: f"{r['bits']} bits, {r.get('variant', 'chain')}", "encoding"))
+        else:
+            out.append(_summary(rs, lambda r: r.get("variant", "default"), "variant"))
+            out.append("")
+            out.append(_sat_unsat_split(rs, lambda r: r.get("variant", "default"), "variant"))
+        sizes = {}
+        for r in rs:
+            if "nvars" in r:
+                sizes.setdefault((r.get("variant", "default"), r["bits"], r["m"]), []).append((r["nvars"], r["nclauses"]))
+        if sizes:
+            out.append("")
+            out.append("| variant | bits | m | variables | clauses |")
+            out.append("|---|---|---|---|---|")
+            for k in sorted(sizes):
+                v = sizes[k]
+                out.append(f"| {k[0]} | {k[1]} | {k[2]} | {statistics.median(x[0] for x in v):,.0f} | {statistics.median(x[1] for x in v):,.0f} |")
+        out.append("")
+    return "\n".join(out)
