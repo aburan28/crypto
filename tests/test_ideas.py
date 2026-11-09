@@ -4,7 +4,7 @@ the plain solver on the same instances."""
 
 import unittest
 
-from pdpsat.automorphism import encode_orbit, orbit_factor_base, random_j0_curve, random_j1728_curve
+from pdpsat.automorphism import decompose_orbit, encode_orbit, orbit_factor_base, random_j0_curve
 from pdpsat.encode import Options, encode
 from pdpsat.incremental import encode_incremental, solve_sequence
 from pdpsat.instances import curve_for, instance
@@ -48,15 +48,11 @@ class Orbit(unittest.TestCase):
         self.assertEqual(pow(zeta, 3, E.p), 1)
         P = E.mul(rng.between(1, N - 1), G)
         self.assertEqual(E.mul(lam, P), (zeta * P[0] % E.p, P[1]))
-        E4, N4, G4, m4, lam4 = random_j1728_curve(12, rng)
-        self.assertEqual(lam4 * lam4 % N4, N4 - 1)
-        P = E4.mul(rng.between(1, N4 - 1), G4)
-        self.assertEqual(E4.mul(lam4, P)[0], (-P[0]) % E4.p)
 
-    def test_orbit_encoding_matches_brute_force(self):
+    def test_canonical_orbit_decomposition_matches_brute_force(self):
         rng = Rng("test/ideas/orbit-enc")
         E, N, G, zeta, lam = random_j0_curve(11, rng)
-        ell = 4
+        ell, p = 4, E.p
         table = orbit_factor_base(E, ell, zeta, 3)
         for _ in range(3):
             R = E.mul(rng.between(1, N - 1), G)
@@ -67,9 +63,26 @@ class Orbit(unittest.TestCase):
                     T = E.sub(R, P1 if s == 1 else E.neg(P1))
                     if T is not None and T[0] in table:
                         truth.add(tuple(sorted((x1, T[0]))))
-            res = solve(encode_orbit(E, R, ell, zeta, 3), "cadical153", all_solutions=True)
-            self.assertEqual({tuple(sorted(s)) for s in res.solutions}, truth)
-            self.assertEqual(res.spurious, 0)
+            res = decompose_orbit(E, R, ell, zeta, 3, "cadical153", all_solutions=True)
+            found = {tuple(sorted(pow(zeta, k, p) * u % p for _, u, k in terms)) for terms in res["solutions"]}
+            self.assertEqual(found, truth)
+            self.assertEqual(res["status"] == "sat", bool(truth))
+            # every reported term list really sums to R, with psi^k = multiplication by lambda^k
+            for terms in res["solutions"]:
+                total = None
+                for sgn, u, k in terms:
+                    P = E.mul(pow(lam, k, N), E.lift_x(u))
+                    total = E.add(total, P if sgn == 1 else E.neg(P))
+                self.assertEqual(total, R)
+
+    def test_in_formula_orbit_encoding_is_sound(self):
+        """The multiplexer encoding is kept as the measured negative result; one tiny case."""
+        rng = Rng("test/ideas/orbit-naive")
+        E, N, G, zeta, lam = random_j0_curve(10, rng)
+        R = E.mul(rng.between(1, N - 1), G)
+        res = solve(encode_orbit(E, R, 3, zeta, 3), "cadical153")
+        canon = decompose_orbit(E, R, 3, zeta, 3, "cadical153")
+        self.assertEqual(res.status, canon["status"])
 
 
 if __name__ == "__main__":
