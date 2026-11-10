@@ -305,6 +305,39 @@ conflict counts are the figure to compare. The $m = 3$ chain at 16 bits mixes 18
 timeouts (the limit was lowered after the first four instances expired). The absence of a
 propagating encoding is an empirical statement about the encodings tried, not a theorem.
 
+## Follow-up experiments
+
+Two further rounds were run on the same deterministic instances; raw results are in
+`results/`, with `results/PRIMEFIELD.md`, `results/collect_14b.txt`, `results/variants_14b_16b.txt`,
+`results/incremental.json`, `results/cubes_idle.json` and the `orbit_14b_*.json` files holding
+the numbers quoted here. Every variant was checked against brute force before it was timed.
+
+**Engineering of the search (ten variants, `pdpsat/{incremental,parallel,automorphism,variants,cpsat,batch,collect}.py`).**
+None changed the exponent. In conflicts at 16 to 20 bits: cube-and-conquer on 16 cubes gives
+3.7 to 4.0x less wall time on four cores for UNSAT and 5 to 6x for SAT (idle machine); the
+OR-Tools CP-SAT model has the same fitted exponent (1.00 per bit) and 2 to 10x less wall time,
+13% of $2^{2\ell}$ conflicts with the factor base as its domain; early rank stop needs about a
+third fewer relations; the canonicalised automorphism-orbit factor base on $j = 0$ curves gives
+the expected halving of relations needed at equal points (`orbit-ell6` vs `interval-ell7`:
+43 vs 76 relations, 57 vs 144 targets, 255 vs 438 s). Incremental solving with $x_R$ as
+assumptions saves 10 to 25% of conflicts but the variable-$x_R$ circuit is 3 to 4x slower;
+the $(e_1, d)$ coordinates, the prefix-trie table, batching targets behind a selector,
+harvesting every decomposition, a conflict budget and the in-formula orbit multiplexer were
+all neutral or worse (batching 4 to 5x worse per relation, the multiplexer about 50x).
+
+**Prime-field structure (`pdpsat/primefield.py`, `primefield_extra.py`, grids `smallb`, `square`).**
+
+| idea | measured | reading |
+|---|---|---|
+| $a = 0$, smallest prime-order $b$ | exponent 0.91 vs 0.95; 462k vs 475k conflicts at 20 bits | the circuit is 8% smaller, the search unchanged |
+| enumerate $x_1$ natively, solver decides the single-unknown quadratic in $x_2$ | per sub-instance 443/128, 742/256, 1027/512 conflicts per candidate at 14, 16, 18 bits; UNSAT totals 1.0 to 1.9x baseline; wall time 4 to 7x lower | no propagation gain; faster only because each formula is tiny and SAT targets exit early |
+| membership as a square-root witness $y^2 = x^3 + ax + b$ | 2 to 5x more conflicts than default; the flat table stays 4 to 10x better | a free $L$-bit witness per point costs what the eager reductions cost |
+| 2-adic locality: cubes on the low bits of both unknowns, and low-bits-first numbering | within noise of high-bit cubes and native order; 0 of 96 low-bit cubes refuted in under 50 conflicts at every size | the solver does not use the structure modulo $2^k$ |
+
+The cheaply refuted high-bit cubes (12 to 18 of 96) are the ones the $x_1 \le x_2$ constraint
+rules out, not arithmetic. The conclusion of the main write-up stands after both rounds: the
+measured work tracks $2^{m\ell}$ on every formulation, and what can be bought is a constant.
+
 ## Files
 
 - `pdpsat/cnf.py`: the CNF builder and arithmetic gadgets.
@@ -316,6 +349,8 @@ propagating encoding is an empirical statement about the encodings tried, not a 
   baby-step giant-step point counting, brute-force decomposition, Gaussian elimination mod $N$.
 - `pdpsat/index_calculus.py`: the full attack with the SAT decomposer inside.
 - `pdpsat/instances.py`, `bench.py`, `cli.py`: deterministic instances, grids, runner, report.
+- `pdpsat/incremental.py`, `parallel.py`, `automorphism.py`, `variants.py`, `cpsat.py`, `batch.py`,
+  `collect.py`, `primefield.py`, `primefield_extra.py`: the follow-up experiments above.
 - `results/`: raw per-job JSON lines, the rendered report, the index-calculus run.
 
 ## References

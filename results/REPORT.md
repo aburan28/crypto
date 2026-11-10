@@ -255,3 +255,209 @@
 | lingeling | 16 | 2 | 2,793 | 16,740 |
 | maplechrono | 16 | 2 | 2,793 | 16,740 |
 | minisat22 | 16 | 2 | 2,793 | 16,740 |
+
+## cpsat
+
+| model | n | sat / unsat / timeout | median time (s) | geo-mean conflicts | log2(confl) | brute force (s) | agree |
+|---|---|---|---|---|---|---|---|
+| 12 bits, cpsat | 6 | 2 / 4 / 0 | 0.264 | 1,765 | 10.8 | 0.000 | yes |
+| 12 bits, cpsat-table | 6 | 2 / 4 / 0 | 0.084 | 336 | 8.4 | 0.000 | yes |
+| 14 bits, cpsat | 6 | 3 / 3 / 0 | 1.1 | 2,269 | 11.1 | 0.000 | yes |
+| 14 bits, cpsat-table | 6 | 3 / 3 / 0 | 0.109 | 458 | 8.8 | 0.001 | yes |
+| 16 bits, cpsat | 6 | 4 / 2 / 0 | 4.4 | 13,945 | 13.8 | 0.010 | yes |
+| 16 bits, cpsat-table | 6 | 4 / 2 / 0 | 2.0 | 5,425 | 12.4 | 0.002 | yes |
+| 18 bits, cpsat | 6 | 4 / 2 / 0 | 10.1 | 35,566 | 15.1 | 0.009 | yes |
+| 18 bits, cpsat-table | 6 | 4 / 2 / 0 | 2.0 | 9,388 | 13.2 | 0.015 | yes |
+
+| model | result | n | median time (s) | geo-mean conflicts | geo-mean decisions |
+|---|---|---|---|---|---|
+| 12 bits, cpsat | sat | 2 | 0.226 | 1,223 | 4,789 |
+| 12 bits, cpsat | unsat | 4 | 0.306 | 2,119 | 7,267 |
+| 12 bits, cpsat-table | sat | 2 | 0.047 | 120 | 349 |
+| 12 bits, cpsat-table | unsat | 4 | 0.098 | 563 | 1,216 |
+| 14 bits, cpsat | sat | 3 | 0.407 | 621 | 3,367 |
+| 14 bits, cpsat | unsat | 3 | 1.4 | 8,293 | 42,879 |
+| 14 bits, cpsat-table | sat | 3 | 0.033 | 127 | 211 |
+| 14 bits, cpsat-table | unsat | 3 | 0.216 | 1,654 | 3,885 |
+| 16 bits, cpsat | sat | 4 | 2.9 | 9,023 | 49,906 |
+| 16 bits, cpsat | unsat | 2 | 8.1 | 33,310 | 134,907 |
+| 16 bits, cpsat-table | sat | 4 | 1.7 | 3,914 | 20,452 |
+| 16 bits, cpsat-table | unsat | 2 | 2.5 | 10,422 | 30,571 |
+| 18 bits, cpsat | sat | 4 | 7.6 | 18,192 | 67,420 |
+| 18 bits, cpsat | unsat | 2 | 67.8 | 135,941 | 810,737 |
+| 18 bits, cpsat-table | sat | 4 | 1.4 | 4,954 | 20,069 |
+| 18 bits, cpsat-table | unsat | 2 | 11.9 | 33,708 | 168,769 |
+
+| fit cpsat | outcome | points | log2(conflicts) per bit of m*ell | log2(time) per bit | conflicts / 2^(m ell) at the largest size |
+|---|---|---|---|---|---|
+| all sizes | unsat | 11 | 1.00 | 1.24 | 0.52 |
+| all sizes | sat | 13 | 0.84 | 0.91 | 0.07 |
+
+| fit cpsat-table | outcome | points | log2(conflicts) per bit of m*ell | log2(time) per bit | conflicts / 2^(m ell) at the largest size |
+|---|---|---|---|---|---|
+| all sizes | unsat | 11 | 1.01 | 1.17 | 0.13 |
+| all sizes | sat | 13 | 1.08 | 1.04 | 0.02 |
+
+
+| variant | bits | m | variables | clauses |
+|---|---|---|---|---|
+| cpsat | 12 | 2 | 0 | 0 |
+| cpsat | 14 | 2 | 0 | 0 |
+| cpsat | 16 | 2 | 0 | 0 |
+| cpsat | 18 | 2 | 0 | 0 |
+| cpsat-table | 12 | 2 | 0 | 0 |
+| cpsat-table | 14 | 2 | 0 | 0 |
+| cpsat-table | 16 | 2 | 0 | 0 |
+| cpsat-table | 18 | 2 | 0 | 0 |
+
+## cubes
+
+| instance class | n | sat / unsat / timeout | median time (s) | geo-mean conflicts | log2(confl) | brute force (s) | agree |
+|---|---|---|---|---|---|---|---|
+| 14 bits, ell=7, m=2 | 6 | 3 / 3 / 0 | 2.5 | 4,113 | 12.0 | 0.000 | yes |
+| 16 bits, ell=8, m=2 | 6 | 4 / 2 / 0 | 15.1 | 15,247 | 13.9 | 0.002 | yes |
+| 18 bits, ell=9, m=2 | 6 | 4 / 2 / 0 | 37.0 | 39,204 | 15.3 | 0.003 | yes |
+| 20 bits, ell=10, m=2 | 6 | 4 / 2 / 0 | 300.1 | 212,421 | 17.7 | 0.006 | yes |
+
+| field | result | n | median time (s) | geo-mean conflicts | geo-mean decisions |
+|---|---|---|---|---|---|
+| 14 bits | sat | 3 | 0.557 | 1,028 | n/a |
+| 14 bits | unsat | 3 | 4.4 | 16,455 | n/a |
+| 16 bits | sat | 4 | 10.8 | 7,392 | n/a |
+| 16 bits | unsat | 2 | 27.8 | 64,867 | n/a |
+| 18 bits | sat | 4 | 31.6 | 15,684 | n/a |
+| 18 bits | unsat | 2 | 131.2 | 244,952 | n/a |
+| 20 bits | sat | 4 | 132.4 | 98,379 | n/a |
+| 20 bits | unsat | 2 | 500.6 | 990,344 | n/a |
+
+| fit | outcome | points | log2(conflicts) per bit of m*ell | log2(time) per bit | conflicts / 2^(m ell) at the largest size |
+|---|---|---|---|---|---|
+| all sizes | unsat | 9 | 0.98 | 1.14 | 0.94 |
+| all sizes | sat | 15 | 1.03 | 1.29 | 0.09 |
+
+| variant | bits | m | variables | clauses |
+|---|---|---|---|---|
+| cubes4 | 14 | 2 | 2,188 | 13,010 |
+| cubes4 | 16 | 2 | 2,793 | 16,740 |
+| cubes4 | 18 | 2 | 3,461 | 20,900 |
+| cubes4 | 20 | 2 | 3,968 | 23,858 |
+
+## smallb
+
+| instance class | n | sat / unsat / timeout | median time (s) | geo-mean conflicts | log2(confl) | brute force (s) | agree |
+|---|---|---|---|---|---|---|---|
+| smallb, 12 bits, ell=6, m=2 | 6 | 1 / 5 / 0 | 0.695 | 4,986 | 12.3 | 0.000 | yes |
+| smallb, 14 bits, ell=7, m=2 | 6 | 3 / 3 / 0 | 2.4 | 9,700 | 13.2 | 0.000 | yes |
+| smallb, 16 bits, ell=8, m=2 | 6 | 2 / 4 / 0 | 13.5 | 47,722 | 15.5 | 0.001 | yes |
+| smallb, 18 bits, ell=9, m=2 | 6 | 2 / 4 / 0 | 84.3 | 108,019 | 16.7 | 0.002 | yes |
+| smallb, 20 bits, ell=10, m=2 | 6 | 5 / 1 / 0 | 282.8 | 461,725 | 18.8 | 0.006 | yes |
+| smallb-table, 12 bits, ell=6, m=2 | 6 | 1 / 5 / 0 | 0.127 | 1,146 | 10.2 | 0.000 | yes |
+| smallb-table, 14 bits, ell=7, m=2 | 6 | 3 / 3 / 0 | 0.491 | 2,613 | 11.4 | 0.000 | yes |
+| smallb-table, 16 bits, ell=8, m=2 | 6 | 2 / 4 / 0 | 3.2 | 11,508 | 13.5 | 0.001 | yes |
+| smallb-table, 18 bits, ell=9, m=2 | 6 | 2 / 4 / 0 | 19.4 | 40,593 | 15.3 | 0.002 | yes |
+| smallb-table, 20 bits, ell=10, m=2 | 6 | 5 / 1 / 0 | 62.0 | 85,630 | 16.4 | 0.006 | yes |
+
+| field | result | n | median time (s) | geo-mean conflicts | geo-mean decisions |
+|---|---|---|---|---|---|
+| smallb, 12 bits | sat | 1 | 0.534 | 3,634 | 4,803 |
+| smallb, 12 bits | unsat | 5 | 0.809 | 5,311 | 7,688 |
+| smallb, 14 bits | sat | 3 | 1.4 | 5,763 | 10,003 |
+| smallb, 14 bits | unsat | 3 | 2.9 | 16,327 | 20,505 |
+| smallb, 16 bits | sat | 2 | 9.2 | 36,677 | 42,263 |
+| smallb, 16 bits | unsat | 4 | 14.0 | 54,435 | 64,166 |
+| smallb, 18 bits | sat | 2 | 20.3 | 24,326 | 37,385 |
+| smallb, 18 bits | unsat | 4 | 91.9 | 227,625 | 245,036 |
+| smallb, 20 bits | sat | 5 | 240.2 | 404,588 | 472,079 |
+| smallb, 20 bits | unsat | 1 | 406.1 | 893,791 | 1,010,807 |
+| smallb-table, 12 bits | sat | 1 | 0.023 | 369 | 1,442 |
+| smallb-table, 12 bits | unsat | 5 | 0.135 | 1,437 | 2,281 |
+| smallb-table, 14 bits | sat | 3 | 0.268 | 1,685 | 3,878 |
+| smallb-table, 14 bits | unsat | 3 | 0.711 | 4,052 | 5,378 |
+| smallb-table, 16 bits | sat | 2 | 1.3 | 6,775 | 9,322 |
+| smallb-table, 16 bits | unsat | 4 | 3.4 | 15,000 | 19,303 |
+| smallb-table, 18 bits | sat | 2 | 9.9 | 25,667 | 33,540 |
+| smallb-table, 18 bits | unsat | 4 | 20.6 | 51,050 | 56,958 |
+| smallb-table, 20 bits | sat | 5 | 37.5 | 70,194 | 81,596 |
+| smallb-table, 20 bits | unsat | 1 | 97.3 | 231,334 | 241,789 |
+
+| fit smallb | outcome | points | log2(conflicts) per bit of m*ell | log2(time) per bit | conflicts / 2^(m ell) at the largest size |
+|---|---|---|---|---|---|
+| all sizes | unsat | 17 | 0.91 | 1.16 | 0.85 |
+| all sizes | sat | 13 | 0.90 | 1.12 | 0.39 |
+
+| fit smallb-table | outcome | points | log2(conflicts) per bit of m*ell | log2(time) per bit | conflicts / 2^(m ell) at the largest size |
+|---|---|---|---|---|---|
+| all sizes | unsat | 17 | 0.88 | 1.16 | 0.22 |
+| all sizes | sat | 13 | 0.92 | 1.21 | 0.07 |
+
+| bits | p | b |
+|---|---|---|
+| 12 | 3691 | 2 |
+| 14 | 14347 | 3 |
+| 16 | 39133 | 11 |
+| 18 | 255733 | 5 |
+| 20 | 806041 | 13 |
+
+| variant | bits | m | variables | clauses |
+|---|---|---|---|---|
+| smallb | 12 | 2 | 1,744 | 10,348 |
+| smallb | 14 | 2 | 2,142 | 12,643 |
+| smallb | 16 | 2 | 2,600 | 15,416 |
+| smallb | 18 | 2 | 3,695 | 22,508 |
+| smallb | 20 | 2 | 4,086 | 24,642 |
+| smallb-table | 12 | 2 | 1,744 | 10,418 |
+| smallb-table | 14 | 2 | 2,142 | 12,767 |
+| smallb-table | 16 | 2 | 2,600 | 15,676 |
+| smallb-table | 18 | 2 | 3,695 | 23,038 |
+| smallb-table | 20 | 2 | 4,086 | 25,620 |
+
+## square
+
+| variant | n | sat / unsat / timeout | median time (s) | geo-mean conflicts | log2(confl) | brute force (s) | agree |
+|---|---|---|---|---|---|---|---|
+| default, 14 bits | 6 | 3 / 3 / 0 | 2.4 | 11,994 | 13.6 | 0.000 | yes |
+| default, 16 bits | 6 | 4 / 2 / 0 | 10.9 | 29,627 | 14.9 | 0.001 | yes |
+| square-restoring, 14 bits | 6 | 3 / 3 / 0 | 4.3 | 21,110 | 14.4 | 0.000 | yes |
+| square-restoring, 16 bits | 6 | 4 / 2 / 0 | 21.8 | 79,574 | 16.3 | 0.002 | yes |
+| square-witness+table, 14 bits | 6 | 3 / 3 / 0 | 2.5 | 23,325 | 14.5 | 0.000 | yes |
+| square-witness+table, 16 bits | 6 | 4 / 2 / 0 | 10.6 | 75,852 | 16.2 | 0.001 | yes |
+| square-witness, 14 bits | 6 | 3 / 3 / 0 | 8.4 | 56,637 | 15.8 | 0.000 | yes |
+| square-witness, 16 bits | 6 | 4 / 2 / 0 | 24.5 | 134,690 | 17.0 | 0.001 | yes |
+| table, 14 bits | 6 | 3 / 3 / 0 | 0.520 | 2,901 | 11.5 | 0.000 | yes |
+| table, 16 bits | 6 | 4 / 2 / 0 | 2.1 | 8,233 | 13.0 | 0.001 | yes |
+
+| variant | result | n | median time (s) | geo-mean conflicts | geo-mean decisions |
+|---|---|---|---|---|---|
+| default, 14 bits | sat | 3 | 1.2 | 6,724 | 10,214 |
+| default, 14 bits | unsat | 3 | 3.6 | 21,396 | 27,401 |
+| default, 16 bits | sat | 4 | 8.5 | 21,523 | 28,152 |
+| default, 16 bits | unsat | 2 | 15.0 | 56,135 | 65,110 |
+| square-restoring, 14 bits | sat | 3 | 2.8 | 19,128 | 27,696 |
+| square-restoring, 14 bits | unsat | 3 | 4.6 | 23,297 | 32,643 |
+| square-restoring, 16 bits | sat | 4 | 20.6 | 81,780 | 128,526 |
+| square-restoring, 16 bits | unsat | 2 | 21.8 | 75,338 | 119,531 |
+| square-witness+table, 14 bits | sat | 3 | 2.8 | 31,650 | 63,581 |
+| square-witness+table, 14 bits | unsat | 3 | 2.2 | 17,190 | 33,132 |
+| square-witness+table, 16 bits | sat | 4 | 13.1 | 123,160 | 241,332 |
+| square-witness+table, 16 bits | unsat | 2 | 6.2 | 28,772 | 49,362 |
+| square-witness, 14 bits | sat | 3 | 8.9 | 97,713 | 182,858 |
+| square-witness, 14 bits | unsat | 3 | 3.7 | 32,828 | 53,227 |
+| square-witness, 16 bits | sat | 4 | 24.5 | 163,165 | 261,271 |
+| square-witness, 16 bits | unsat | 2 | 24.3 | 91,781 | 124,794 |
+| table, 14 bits | sat | 3 | 0.434 | 2,473 | 4,604 |
+| table, 14 bits | unsat | 3 | 0.605 | 3,404 | 5,557 |
+| table, 16 bits | sat | 4 | 1.3 | 4,652 | 7,834 |
+| table, 16 bits | unsat | 2 | 6.0 | 25,786 | 31,923 |
+
+| variant | bits | m | variables | clauses |
+|---|---|---|---|---|
+| default | 14 | 2 | 2,188 | 13,010 |
+| default | 16 | 2 | 2,793 | 16,740 |
+| square-restoring | 14 | 2 | 6,366 | 29,658 |
+| square-restoring | 16 | 2 | 8,078 | 37,990 |
+| square-witness | 14 | 2 | 4,850 | 27,480 |
+| square-witness | 16 | 2 | 6,331 | 36,316 |
+| square-witness+table | 14 | 2 | 4,850 | 27,622 |
+| square-witness+table | 16 | 2 | 6,331 | 36,546 |
+| table | 14 | 2 | 2,188 | 13,152 |
+| table | 16 | 2 | 2,793 | 16,970 |
