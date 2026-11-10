@@ -35,6 +35,9 @@ class Instance:
 _curves: dict[tuple[int, str], tuple[Curve, int, Point]] = {}
 
 
+SMALLB_LIMIT = 200
+
+
 def smallb_curve(bits: int) -> tuple[Curve, int, Point]:
     """y^2 = x^3 + b over a random prime p = 1 mod 3, with the smallest b >= 1 giving prime order N != p."""
     rng = Rng(f"pdpsat/curve/{bits}/smallb")
@@ -42,12 +45,12 @@ def smallb_curve(bits: int) -> tuple[Curve, int, Point]:
         p = random_prime(bits, rng)
         if p % 3 != 1:
             continue
-        for b in range(1, p):
+        for b in range(1, min(p, SMALLB_LIMIT + 1)):  # only six twist classes exist, so a long search is pointless
             E = Curve(p, 0, b)  # p > 3 and b != 0, so nonsingular
             N = curve_order(E, rng)
             if N != p and is_prime(N):
                 return E, N, E.random_point(rng)
-        # no admissible b for this p (the six twists are all composite): redraw p
+        # no admissible b <= SMALLB_LIMIT for this p (all six twist orders composite, most likely): redraw p
 
 
 def curve_for(bits: int, prime: str = "random") -> tuple[Curve, int, Point]:

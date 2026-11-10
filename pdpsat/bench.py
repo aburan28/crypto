@@ -313,6 +313,11 @@ def report(files) -> str:
             out.append("|---|---|---|")
             for (bits, p, b) in sorted(bs):
                 out.append(f"| {bits} | {p} | {b} |")
+        elif grid == "square":
+            key = lambda r: f"{r.get('variant', 'default')}, {r['bits']} bits"
+            out.append(_summary(rs, key, "variant"))
+            out.append("")
+            out.append(_sat_unsat_split(rs, key, "variant"))
         elif grid == "length":
             out.append(_summary(rs, lambda r: f"m={r['m']}, ell={r['ell']}, {r.get('variant', 'chain')} (2^(m ell) = 2^{r['m']*r['ell']})", "length"))
             out.append("")
