@@ -24,7 +24,9 @@ TRUTH_LIMIT = 2 ** 20  # brute force is attempted when 2^((m-1) ell) is below th
 def run_job(job: dict) -> dict:
     inst = instance(job["bits"], job.get("prime", "random"), job["target"])
     ell, m = job["ell"], job["m"]
-    opts = Options(**job.get("options", {}))
+    raw_options = dict(job.get("options", {}))
+    square_witness = raw_options.pop("square_witness", False)
+    opts = Options(**raw_options)
     solver = job.get("solver", "cadical195")
     head = {
         "instance": inst.name, "bits": inst.bits, "prime": inst.prime, "target": inst.target,
@@ -57,6 +59,10 @@ def run_job(job: dict) -> dict:
     else:
         t0 = time.perf_counter()
         enc = encode(inst.E, inst.R, ell, m, opts)
+        if square_witness:
+            from .primefield_extra import add_square_witness
+
+            add_square_witness(enc, inst.E, opts.modular)
         build = time.perf_counter() - t0
         res = solve(enc, solver, timeout=job.get("timeout"))
         out = {**head, "build_time": build, **res.as_dict()}

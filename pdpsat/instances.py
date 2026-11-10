@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .ecc import Curve, pseudo_mersenne_prime, random_prime_order_curve
+from .ecc import Curve, curve_order, is_prime, pseudo_mersenne_prime, random_prime, random_prime_order_curve
 from .rng import Rng
 
 Point = tuple[int, int]
@@ -35,9 +35,27 @@ class Instance:
 _curves: dict[tuple[int, str], tuple[Curve, int, Point]] = {}
 
 
+def smallb_curve(bits: int) -> tuple[Curve, int, Point]:
+    """y^2 = x^3 + b over a random prime p = 1 mod 3, with the smallest b >= 1 giving prime order N != p."""
+    rng = Rng(f"pdpsat/curve/{bits}/smallb")
+    while True:
+        p = random_prime(bits, rng)
+        if p % 3 != 1:
+            continue
+        for b in range(1, p):
+            E = Curve(p, 0, b)  # p > 3 and b != 0, so nonsingular
+            N = curve_order(E, rng)
+            if N != p and is_prime(N):
+                return E, N, E.random_point(rng)
+        # no admissible b for this p (the six twists are all composite): redraw p
+
+
 def curve_for(bits: int, prime: str = "random") -> tuple[Curve, int, Point]:
     key = (bits, prime)
     if key not in _curves:
+        if prime == "smallb":
+            _curves[key] = smallb_curve(bits)
+            return _curves[key]
         rng = Rng(f"pdpsat/curve/{bits}/{prime}")
         p = pseudo_mersenne_prime(bits) if prime == "pm" else None
         _curves[key] = random_prime_order_curve(bits, rng, p=p)

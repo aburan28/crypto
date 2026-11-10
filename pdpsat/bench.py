@@ -120,7 +120,34 @@ def _jobs_cubes():
                    "options": DEFAULT, "solver": "cubes4", "timeout": 1800}
 
 
+def _jobs_smallb():
+    """j = 0 curves y^2 = x^3 + b with the smallest admissible b (a = 0), p = 1 mod 3, m = 2."""
+    for name, delta in {"smallb": {}, "smallb-table": {"table": True}}.items():
+        for bits in (12, 14, 16, 18, 20):
+            for t in range(TARGETS):
+                yield {"bits": bits, "prime": "smallb", "target": t, "ell": bits // 2, "m": 2, "variant": name,
+                       "options": {**DEFAULT, **delta}, "solver": "cadical195", "timeout": 1800}
+
+
+def _jobs_square():
+    """Square-root witness y^2 = x^3 + a x + b for every unknown x, 14 and 16 bits, m = 2."""
+    variants = {
+        "default": {},
+        "table": {"table": True},
+        "square-witness": {"square_witness": True},
+        "square-witness+table": {"square_witness": True, "table": True},
+        "square-restoring": {"square_witness": True, "modular": "restoring"},
+    }
+    for name, delta in variants.items():
+        for bits in (14, 16):
+            for t in range(TARGETS):
+                yield {"bits": bits, "prime": "random", "target": t, "ell": bits // 2, "m": 2, "variant": name,
+                       "options": {**DEFAULT, **delta}, "solver": "cadical195", "timeout": 900}
+
+
 GRIDS = {
+    "smallb": _jobs_smallb,
+    "square": _jobs_square,
     "cpsat": _jobs_cpsat,
     "cubes": _jobs_cubes,
     "best": _jobs_best,
@@ -270,6 +297,22 @@ def report(files) -> str:
             out.append(_sat_unsat_split(rs, lambda r: f"{r['bits']} bits", "field"))
             out.append("")
             out.append(_fit(rs, "fit"))
+        elif grid == "smallb":
+            vk = lambda r: r.get("variant", "smallb")
+            out.append(_summary(rs, lambda r: f"{vk(r)}, {r['bits']} bits, ell={r['ell']}, m={r['m']}", "instance class"))
+            out.append("")
+            out.append(_sat_unsat_split(rs, lambda r: f"{vk(r)}, {r['bits']} bits", "field"))
+            for v in sorted({vk(r) for r in rs}):
+                out.append("")
+                out.append(_fit([r for r in rs if vk(r) == v], f"fit {v}"))
+            out.append("")
+            bs = {}
+            for r in rs:
+                bs[(r["bits"], r["p"], r["b"])] = bs.get((r["bits"], r["p"], r["b"]), 0) + 1
+            out.append("| bits | p | b |")
+            out.append("|---|---|---|")
+            for (bits, p, b) in sorted(bs):
+                out.append(f"| {bits} | {p} | {b} |")
         elif grid == "length":
             out.append(_summary(rs, lambda r: f"m={r['m']}, ell={r['ell']}, {r.get('variant', 'chain')} (2^(m ell) = 2^{r['m']*r['ell']})", "length"))
             out.append("")
