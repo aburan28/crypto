@@ -120,9 +120,15 @@ def run_job(job: dict) -> dict:
 
     inst = instance(job["bits"], "random", job["target"])
     m, ell = job["m"], job["ell"]
-    mo = MultiOptions(**job.get("options", {}))
+    opts = dict(job.get("options", {}))
+    encoding = opts.pop("encoding", "witness")
     t0 = time.perf_counter()
-    enc = encode_multi(inst.E, inst.R, ell, m, mo)
+    if encoding == "lookup":
+        from .lookup import encode_lookup
+
+        enc = encode_lookup(inst.E, inst.R, ell, m)
+    else:
+        enc = encode_multi(inst.E, inst.R, ell, m, MultiOptions(**opts))
     build = time.perf_counter() - t0
     res = solve(enc, job.get("solver", "cadical195"))
     out = {**job, "instance": inst.name, "p": inst.E.p, "build_time": build, "status": res.status,
@@ -253,6 +259,8 @@ if __name__ == "__main__":
             run(SHAPES, {"tree": {}, "chain": {"shape": "chain"},
                          "tree-eager-rest": {"reduce": "eager", "modular": "restoring"}},
                 "results/multim_shapes.jsonl", timeout=1200)
+        elif name == "lookup":
+            run(DIAGONAL, {"lookup": {"encoding": "lookup"}}, "results/multim_lookup.jsonl", timeout=1200, workers=2)
         print(f"GRID-DONE {name}", flush=True)
     elif sys.argv[1] == "report":
         rows = [json.loads(l) for f in sys.argv[2:] for l in open(f)]
