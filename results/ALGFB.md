@@ -9,7 +9,7 @@ no spurious model anywhere).
 ## Instances
 
 One deterministic prime-order curve per field size (SHA-256 `Rng`, labels `pdpsat/algfb/...`), over a prime p with
-2^8 | p - 1 (2^7 for 14 bits is implied by 2^12 | 14-bit p - 1, etc.): p = 2^s * j + 1, so the subgroup H_k of order k = 2^ell exists for every ell used.
+2^max(ell) | p - 1 (p = 2^s * j + 1, s = 5, 6, 7, 8 for 10, 12, 14, 16 bits; the 14-bit prime is 12289 = 3 * 2^12 + 1), so the subgroup H_k of order k = 2^ell exists for every ell used.
 Of 40 prime-order curves over that p, the one whose |FB_H| (x in H_k, y exists) is closest to |FB_int| (x < 2^ell, y exists) for all
 ells used is taken, so both factor bases have the same size on the same curve (column `|FB| (int / sub)`; at most 1 point apart for
 every size here). m = 2 uses ell = L/2 rounded (5, 6, 7, 8 for L = 10, 12, 14, 16), m = 3 uses ell = 3, 4, 5, 5.
@@ -142,15 +142,15 @@ Fit: slope of log2(geo-mean conflicts) against field bits (finished runs only; s
 ## Reading
 
 * At equal factor-base size, no algebraic encoding needed fewer conflicts than the interval factor base on UNSAT targets. The
-  closest are b2-cover (the subgroup written as a table with short prefix clauses): 1.2x to 1.7x more at m = 2, and 1.1x, 0.6x, 0.7x at
-  m = 3 (10 to 16 bits; at 14 and 16 bits the m = 3 ratios are below 1, but the formulas are 5 to 6 times larger and each job 8 to 15 times slower in wall time, 65 to 98 s against
+  closest are b2-cover (the subgroup written as a table with short prefix clauses): 1.2x to 1.7x more at m = 2 (12 to 16 bits), and 1.9x, 1.1x, 0.6x, 0.7x at
+  m = 3 (10 to 16 bits; at 14 and 16 bits the m = 3 ratios are below 1, but the formulas are 5 to 6 times larger and each job 8 to 10 times slower in wall time, 65 to 98 s against
   8 to 10 s). The explicit table with full-length clauses (b-table) is 7x to 13x worse, and the gap grows with the field.
 * The two truly algebraic membership circuits are the worst: c-power (x^k = 1) 44x to 66x more UNSAT conflicts at m = 2 (12, 14 bits)
   and 27x at m = 3 (12 bits), d-sqmul 64x to 111x at m = 2 and 19x at m = 3 (12 bits, with 2 of 6 jobs timing out), and they time out beyond
   14 bits (m = 2) and 12 bits (m = 3). The exponent mux (d2) is 3x to 18x worse at m = 2 and 1.9x to 4.4x at m = 3.
-* Conflicts against the candidate count FB^m: a-interval needs about 0.8 to 1.0 conflicts per candidate at m = 2 (12 to 16 bits) and 1 to 2 at
-  m = 3, the enumeration behaviour already reported in the README; b-table 6 to 11 (m = 2) and 13 to 48 (m = 3), c-power 26 to 52 (m = 2), d-sqmul 43 to 88 (m = 2).
-  Only b2-cover reaches the interval level (0.6 to 1.4 at m = 2, 0.6 to 2.1 at m = 3). Nothing is below 0.6 per candidate, nor below the
+* Conflicts against the candidate count FB^m: a-interval needs about 0.8 to 1.0 conflicts per candidate at m = 2 (12 to 16 bits) and 1 to 5 at
+  m = 3 (4.7 at 10 bits), the enumeration behaviour already reported in the README; b-table 6.5 to 12 (m = 2) and 13 to 48 (m = 3), c-power 26 to 52 (m = 2), d-sqmul 59 to 88 (m = 2, 12 to 14 bits).
+  Only b2-cover reaches the interval level (0.95 to 1.4 at m = 2 for 12 to 16 bits, 0.6 to 2.1 at m = 3 for 12 to 16 bits; 3.7 and 8.8 at 10 bits). Nothing is below 0.6 per candidate, nor below the
   enumeration bound in any scaling sense.
 * Scaling (slopes of log2 geo-mean conflicts per bit of field size, three or four sizes, a few finished runs per cell, so +-0.15 at best, and the
   decomposable/not mix changes from size to size): at m = 2 UNSAT a-interval 0.91, b-table 0.86, b2-cover 0.59, c-power 1.09 (10 to 14 bits), d-sqmul 0.91

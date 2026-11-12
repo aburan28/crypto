@@ -449,6 +449,33 @@ per conflict (0.84 against 1.70 $n^2$ pooled), because one call covers $R$ and $
 is bounded by $|\langle T_2 \rangle| = 2$. Keeping $z$ as a free witness is about 300 times worse. The
 degree reduction that helps Gröbner-basis solvers does not reach CDCL.
 
+**An algebraic factor base** (`pdpsat/algfb.py`). On prime-order curves over primes with
+$2^\ell \mid p - 1$, the factor base $\{x \in H\}$ for the subgroup $H \subset \mathbb{F}_p^*$ of order
+$2^\ell$ was compared with the interval factor base at equal size on the same curve (sizes within one
+point), $m = 2$ and $m = 3$, 235 jobs, 4 timeouts. Membership was encoded as an explicit table of
+$L$-bit values, as the same table with dyadic-prefix covering clauses, as $x^{2^\ell} = 1$ by a
+squaring chain, as $x = g^j$ by square-and-multiply on an $\ell$-bit exponent, and as $x = g^j$ by a
+constant multiplexer. Geometric-mean UNSAT conflicts relative to the interval baseline:
+
+| m, bits | table | prefix cover | squaring chain | $g^j$ circuit | $g^j$ multiplexer |
+|---|---|---|---|---|---|
+| 2, 12 | 7x | 1.5x | 44x | 64x | 3x |
+| 2, 14 | 11x | 1.7x | 66x | 111x | 7x |
+| 2, 16 | 11x | 1.2x | timeout | not run | 18x |
+| 3, 12 | 13x | 1.1x | 27x | 19x | 4x |
+| 3, 14 / 16 | 13x / not run | 0.6x / 0.7x | not run | not run | not run |
+
+Only the prefix cover ties the interval, within noise and with formulas five to six times larger,
+and it is a table, not algebra. The two algebraic membership circuits are 19 to 111 times worse.
+The structure of $H$ is multiplicative; the summation polynomial is additive in the
+coordinates, and CDCL sees neither.
+
+**Reading of the four.** Every attempt either moved a constant (the propagator by three to four
+orders of magnitude, torsion symmetry by exactly 2) or made things worse (bounded witnesses,
+algebraic factor bases). None changed the exponent, and the best of them is meet-in-the-middle in
+disguise. The obstacle is not the encoding: no representation tried makes a partial choice of points
+informative about their sum, and without that the decomposition is a generic search.
+
 ## Files
 
 - `pdpsat/cnf.py`: the CNF builder and arithmetic gadgets.
