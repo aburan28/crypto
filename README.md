@@ -399,6 +399,56 @@ what larger $m$ needs. What would have to change is the representation: the leav
 to carry the search, with the group law checked by something that propagates. Over prime fields
 no Weil-descent-like structure is known to supply that, and these runs found none.
 
+## Four attempts at the obstacle
+
+The $m \ge 4$ results suggest why nothing works: with a factor base of small integers, the abscissa of
+a sum is a pseudorandom function of the summands' bits, so a search that branches on leaf bits can
+learn nothing from a partial assignment and is capped at meet-in-the-middle ($e = 1/2$, above the
+rho threshold $1/2 - 1/m$). Four ideas aimed at that obstacle were built and measured, each checked
+against brute force first; per-idea write-ups and tables are in `results/PROPAGATOR.md`,
+`TWOLEVEL.md`, `EDWARDS.md` and `ALGFB.md`.
+
+**A group-law propagator: leaves only, the curve checked natively** (`pdpsat/propagator.py`).
+The CNF holds only each leaf's factor-base index, a sign and the ordering; the group law is checked
+by a Python propagator attached to CaDiCaL 1.9.5 through IPASIR-UP (PySAT 1.9 `connect_propagator`,
+about $10^9$ callbacks without fault). Two propagators: *enum* forces or refutes the last leaf once
+the others are set, and *mitm* looks the last $k$ leaves up in a table of signed $k$-subset sums.
+1,419 runs, none timed out.
+
+| instance | CNF witness tree | enum | mitm |
+|---|---|---|---|
+| m = 4, 12 bits | 275k conflicts | 70 | 13 |
+| m = 4, 16 bits; m = 5, 13 bits | no target solved in 1200 s | 904; 210 | 40; 26 |
+| exhaustive, 32 bits, m = 4 / 5 / 6 | - | 1.3M / 4.0M / 0.94M | 12k / 81k / 75k |
+
+Removing the witnesses and carries gains three to four orders of magnitude, and the cap holds:
+conflicts equal 0.5 to 1.1 times the number of partial assignments, so clause learning removes none,
+and the *mitm* time exponent is 0.53 to 0.72 against the thresholds 0.25 to 0.33. Residues of the
+partial sums modulo small numbers and interval bounds look uniform (chi-square $|z| \le 1.5$), so no
+sound early cut exists short of the lookup table. The best version is generic meet-in-the-middle with
+CaDiCaL as its loop, and plain Python does the same lookups 3 to 7 times faster.
+
+**Bounded witnesses and a large-prime variation** (`pdpsat/twolevel.py`, `MultiOptions.witness_bits`).
+Capping every internal witness at $w$ bits makes each run cheap (0.2 to 5 s) but the probability $P$
+that a target decomposes collapses: at 14 and 16 bits no $w \le L/2$ gave $P > 0.18$, most gave 0.
+Conflicts per relation (mean conflicts / $P$ over 50 targets) were no better than unbounded within
+the noise of four targets (best: 20k against 54k at $m = 3$, 12 bits, $\ell = 6$, $w = 8$), and every
+cell lost to random sampling (2.4k to 68k trials per relation). Leaving one witness unbounded raises
+$P$ (0.02 to 0.54 at $m = 4$, 12 bits, $w = 7$), but such relations are already complete, and genuine
+partial relations would need about $\sqrt{p\,|FB|}$ collisions, more than rho. Not run: $m = 4$ at
+14 and 16 bits beyond one cell, and SAT runs with a large witness.
+
+**Torsion symmetry on Edwards curves** (`pdpsat/edwards.py`). On complete Edwards curves with group
+$\mathbb{Z}/4N$, $S_3$ in the $y$ coordinate is
+$d y_1^2y_2^2y_3^2 - d(y_1^2y_2^2 + y_1^2y_3^2 + y_2^2y_3^2) + (y_1^2 + y_2^2 + y_3^2) + 2(d-1)y_1y_2y_3 - 1$,
+linear in the invariants $w_i = y_i^2$, $z = y_1y_2y_3$ (5 monomials against 13). Decompositions modulo
+the 2-torsion point still give relations after multiplying by the cofactor. Over 14 to 20 bits, with
+equal factor bases on the same curves (272 jobs, 4 timeouts), UNSAT costs 0.8 to 1.2 $n^2$ conflicts for
+the Weierstrass baseline, the $y$ form and the $w = y^2$ form alike; the $w$ form gets twice the relations
+per conflict (0.84 against 1.70 $n^2$ pooled), because one call covers $R$ and $R + T_2$, and that factor
+is bounded by $|\langle T_2 \rangle| = 2$. Keeping $z$ as a free witness is about 300 times worse. The
+degree reduction that helps Gröbner-basis solvers does not reach CDCL.
+
 ## Files
 
 - `pdpsat/cnf.py`: the CNF builder and arithmetic gadgets.
@@ -413,6 +463,7 @@ no Weil-descent-like structure is known to supply that, and these runs found non
 - `pdpsat/incremental.py`, `parallel.py`, `automorphism.py`, `variants.py`, `cpsat.py`, `batch.py`,
   `collect.py`, `primefield.py`, `primefield_extra.py`: the follow-up experiments above.
 - `pdpsat/multim.py`, `lookup.py`, `cpsat_multi.py`, `msweep.py`: the $m \ge 4$ encodings, grids and exact solution counts.
+- `pdpsat/propagator.py`, `twolevel.py`, `edwards.py`, `algfb.py`: the four attempts at the obstacle.
 - `results/`: raw per-job JSON lines, the rendered report, the index-calculus run.
 
 ## References
