@@ -524,6 +524,36 @@ def report(rows: list[dict]) -> str:
     return "\n".join(out)
 
 
+def ratio_table(rows: list[dict]) -> str:
+    """Geo-mean conflicts of finished runs, UNSAT then SAT, relative to the interval baseline (a-interval)."""
+    variants = sorted({r["variant"] for r in rows})
+    out = []
+    for kind in ("unsat", "sat"):
+        out += [f"Geo-mean {kind.upper()} conflicts (ratio to a-interval in parentheses; T = no finished run, - = no such targets).", "",
+                "| m | bits | " + " | ".join(variants) + " |", "|---|---|" + "---|" * len(variants)]
+        for m, bits in sorted({(r["m"], r["bits"]) for r in rows}):
+            cells, base = [], None
+            for v in variants:
+                cs = [r["conflicts"] for r in rows if (r["m"], r["bits"], r["variant"], r["status"]) == (m, bits, v, kind)]
+                tos = sum(1 for r in rows if (r["m"], r["bits"], r["variant"]) == (m, bits, v) and r["status"] == "timeout")
+                n = sum(1 for r in rows if (r["m"], r["bits"], r["variant"]) == (m, bits, v))
+                g = _geo(cs) if cs else None
+                if v == "a-interval":
+                    base = g
+                cells.append((g, tos, n))
+            row = []
+            for g, tos, n in cells:
+                if n == 0:
+                    row.append("not run")
+                elif g is None:
+                    row.append("-" if not tos else f"T ({tos} timeouts)")
+                else:
+                    row.append(f"{g:,.0f}" + (f" ({g / base:.1f}x)" if base else "") + (f" +{tos} T" if tos else ""))
+            out.append(f"| {m} | {bits} | " + " | ".join(row) + " |")
+        out.append("")
+    return "\n".join(out)
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "job":
         print(json.dumps(run_job(json.loads(sys.argv[2]))))
@@ -532,5 +562,7 @@ if __name__ == "__main__":
         plan = [tuple(map(int, s.split(":"))) for s in sys.argv[3].split(",")]
         run(plan, sys.argv[4].split(","), sys.argv[2], timeout=int(sys.argv[5]) if len(sys.argv) > 5 else 300,
             targets=int(sys.argv[6]) if len(sys.argv) > 6 else 6)
+    elif sys.argv[1] == "ratios":
+        print(ratio_table([json.loads(l) for f in sys.argv[2:] for l in open(f)]))
     elif sys.argv[1] == "report":
         print(report([json.loads(l) for f in sys.argv[2:] for l in open(f)]))
