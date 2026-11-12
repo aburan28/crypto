@@ -49,6 +49,11 @@ class MultiOptions:
     table: bool = True
     reduce: str = "lazy"  # as in encode.Options
     modular: str = "witness"
+    # Two-level factor base: every witness is a `witness_bits`-bit number (T < 2^w), implemented by
+    # simply allocating w variables instead of L. None (or w >= L) = the unbounded witness tree.
+    witness_bits: int | None = None
+    # Index (in order of creation, pre-order) of one witness that stays L bits wide (large prime).
+    large_witness: int | None = None
 
 
 def _tree(leaves: list, shape: str):
@@ -91,8 +96,13 @@ def encode_multi(E: Curve, R: tuple[int, int], ell: int, m: int, mo: MultiOption
         """The bit-vector carried by a node: a leaf's x, or a fresh witness asserted below."""
         if isinstance(node, int):
             return enc.xs[node]
-        t = cnf.vars(L)
-        cnf.assert_less_than_const(t, p)
+        idx = len(enc.witnesses)
+        w = L
+        if mo.witness_bits is not None and idx != mo.large_witness:
+            w = min(L, mo.witness_bits)
+        t = cnf.vars(w)
+        if w == L or (1 << w) > p:
+            cnf.assert_less_than_const(t, p)
         enc.witnesses.append(t)
         link(node, t)
         return t
