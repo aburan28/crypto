@@ -212,11 +212,10 @@ def summary(rows: list[dict]) -> str:
     geo = lambda xs: math.exp(statistics.fmean(math.log(max(x, 1)) for x in xs))
     lines = ["| m | bits | ell | variant | n | sat / unsat / timeout | median time (s) | geo-mean conflicts | conflicts / 2^(m ell) | brute force (s) | agree |",
              "|---|---|---|---|---|---|---|---|---|---|---|"]
-    keys = sorted({(r["m"], r["bits"], r["variant"]) for r in rows})
-    for m, bits, v in keys:
-        g = [r for r in rows if (r["m"], r["bits"], r["variant"]) == (m, bits, v)]
+    keys = sorted({(r["m"], r["bits"], r["ell"], r["variant"]) for r in rows})
+    for m, bits, ell, v in keys:
+        g = [r for r in rows if (r["m"], r["bits"], r["ell"], r["variant"]) == (m, bits, ell, v)]
         fin = [r for r in g if r["status"] in ("sat", "unsat")]
-        ell = g[0]["ell"]
         sat = sum(r["status"] == "sat" for r in g)
         uns = sum(r["status"] == "unsat" for r in g)
         c = geo([r["conflicts"] for r in fin]) if fin else None
