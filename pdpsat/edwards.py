@@ -42,7 +42,7 @@ x_i: w = y^2 is a coordinate on the 2-isogenous curve E/<T2>, and that is all
 the symmetry buys. For m = 3, S4 = Res_T(S3(y1, y2, T), S3(T, y3, yR)) has 35
 monomials of degree 4 in each y_i; in invariants S4 = A(s1, s2, s3) + z B(s1, s2, s3)
 with s_k = e_k(w), z = y1 y2 y3, A 10 monomials (degree 2 in each s_k), B 4
-(degree 1): 14 monomials against 35 for Weierstrass S4 in e1, e2, e3.
+(degree 1): 14 monomials against 25 for S4 in e1, e2, e3 of y and 35 for Weierstrass S4.
 Eliminating z, A^2 - s3 B^2 = S4(.., yR) S4(.., -yR), degree 4 in each w_i.
 
 Relations modulo torsion. A solution of an invariant encoding only fixes each
