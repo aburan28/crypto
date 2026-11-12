@@ -124,6 +124,9 @@ def solve_cpsat_multi(E: Curve, R: tuple[int, int], ell: int, m: int, shape: str
     if shape not in ("tree", "chain"):
         raise ValueError("shape must be 'tree' or 'chain'")
     p = E.p
+    if table and not any(legendre(E.rhs(x), p) != -1 for x in range(min(1 << ell, p))):
+        # no admissible leaf at all: an empty domain is an invalid CP-SAT model, but the answer is unsat
+        return {"status": "unsat", "xs": None, "wall_time": 0.0, "conflicts": 0, "branches": 0}
     bld = _Builder(E, ell, table)
     top = min((1 << ell) - 1, p - 1)
     if table:
@@ -175,6 +178,8 @@ def solve_cpsat_multi(E: Curve, R: tuple[int, int], ell: int, m: int, shape: str
     start = time.perf_counter()
     code = solver.Solve(bld.model)
     wall = time.perf_counter() - start
+    if code == cp_model.MODEL_INVALID:
+        raise RuntimeError("CP-SAT reports MODEL_INVALID: " + bld.model.Validate())
     status = {cp_model.OPTIMAL: "sat", cp_model.FEASIBLE: "sat", cp_model.INFEASIBLE: "unsat"}.get(code, "timeout")
     xs = None
     if status == "sat":
