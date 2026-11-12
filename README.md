@@ -338,6 +338,67 @@ The cheaply refuted high-bit cubes (12 to 18 of 96) are the ones the $x_1 \le x_
 rules out, not arithmetic. The conclusion of the main write-up stands after both rounds: the
 measured work tracks $2^{m\ell}$ on every formulation, and what can be bought is a constant.
 
+## Decomposing into m = 4 .. 9 points
+
+Larger $m$ shrinks the factor base ($\ell \approx L/m$) but needs a cheaper decomposition:
+index calculus beats rho only if one decomposition costs less than $p^{1/2 - 1/m}$, that is
+$e < 1/2 - 1/m$ if the work is $2^{e m \ell}$. Generic meet-in-the-middle already sits at $e = 1/2$,
+so only an encoding that uses the algebra could get there. Three encodings were tried, each checked
+against brute force (`tests/test_multim.py`, `test_lookup.py`, `test_cpsat_multi.py`):
+
+- **Witness tree** (`pdpsat/multim.py`): the $m$ leaves of a balanced or left-deep tree, an $L$-bit
+  witness $T$ per internal node with $S_3(u, v, T) = 0$, factor-base table, strict order. $m - 2$ witnesses.
+- **Witness-free lookup** (`pdpsat/lookup.py`): each leaf selects a signed factor-base point
+  through a constant multiplexer, and the points are summed by the complete projective addition
+  formulas of Renes, Costello and Batina in a balanced tree; root check $X = x_R Z$.
+- **CP-SAT** (`pdpsat/cpsat_multi.py`): the witness tree in OR-Tools with the factor base as domain.
+
+**The index-calculus diagonal stops at $m = 5$.** With $\ell$ chosen for about one expected
+decomposition, CaDiCaL on the witness tree solves $m = 4$ at 12 bits (6/6 UNSAT, 275k conflicts,
+4.2 times $2^{m\ell}$) and times out at 1200 s on every target at $m = 4$, 16 bits and $m = 5$,
+13 bits. CP-SAT times out at 900 s on every target at $m = 4$, 16 bits (347k to 577k conflicts
+reached) and $m = 5$, 20 bits; its finished runs at smaller sizes all close in presolve because
+fewer than $m$ factor-base abscissas exist. The diagonal sizes for $m = 6 .. 9$ were not run.
+
+**The work tracks the field, not the candidates.** At $m = 4$, $\ell = 4$ (about 560 leaf
+combinations at every size), conflicts per $2^{m\ell}$ go 0.07, 1.04, 4.2 and about 10 at 8, 10,
+12 and 14 bits, with 16 bits timing out; at fixed $p$ (10 bits) the fitted UNSAT exponent is 1.6.
+The solver searches the witness and carry space.
+
+**At fixed $p$ and factor base, more points never help** (`pdpsat/msweep.py`, `results/msweep.jsonl`).
+Holding $p$ and $\ell = 5$ fixed and raising $m$ from 4 to 9 adds one witness per step. The exact
+number of signed solutions $S$ for every $(m, \text{target})$ comes from a dynamic program over the
+discrete logs of the factor-base points (exact against brute force), which gives the expected
+number of random trials for a blind sampler, $\binom{|FB|}{m} 2^m / S \approx N$, independent of $m$.
+Four targets per cell, 300 s limit; geometric means over finished runs only, so the cells with
+timeouts flatter the solver:
+
+| bits | m | tree: solved, conflicts | lookup: solved, conflicts | random trials | tree conflicts / trial |
+|---|---|---|---|---|---|
+| 10 | 4 | 4/4, 87k | 4/4, 165k | 836 | 100 |
+| 10 | 5 | 4/4, 106k | 4/4, 649k | 896 | 120 |
+| 10 | 6 | 4/4, 193k | 2/4, 639k | 899 | 210 |
+| 10 | 7 | 3/4, 177k | 3/4, 786k | 869 | 200 |
+| 10 | 8 | 2/4, 379k | 2/4, 865k | 871 | 430 |
+| 10 | 9 | 2/4, 238k | 1/4, 891k | 880 | 270 |
+| 12 | 4 | 3/4, 315k | 4/4, 343k | 2,544 | 120 |
+| 12 | 5 | 1/4, 133k | 1/4, 855k | 2,586 | 52 |
+| 12 | 6 | 1/4, 142k | 1/4, 832k | 2,532 | 56 |
+| 12 | 7 | 0/4 | 0/4 | 2,486 | - |
+
+The number of solutions grows by a factor of about 300 from $m = 4$ to $m = 9$, yet the solver's
+work rises and its success rate falls. A blind sampler needs about $N$ trials at every $m$; the
+solver spends 50 to 430 conflicts per such trial and stops finishing at $m = 7$ on a 12-bit field.
+Removing the witnesses (lookup) does not help: it costs 2 to 6 times more than the witness tree,
+because the solver then branches on the intermediate wires of the point additions instead.
+
+**Verdict for $m \ge 4$.** No measured encoding comes near $e < 1/2 - 1/m$; none beats random
+sampling at equal work on the sizes it can finish. Each extra point adds an $L$-bit unknown
+that CDCL treats as search space, so the cost grows with both $m$ and $L$, which is the opposite of
+what larger $m$ needs. What would have to change is the representation: the leaves alone would have
+to carry the search, with the group law checked by something that propagates. Over prime fields
+no Weil-descent-like structure is known to supply that, and these runs found none.
+
 ## Files
 
 - `pdpsat/cnf.py`: the CNF builder and arithmetic gadgets.
@@ -351,6 +412,7 @@ measured work tracks $2^{m\ell}$ on every formulation, and what can be bought is
 - `pdpsat/instances.py`, `bench.py`, `cli.py`: deterministic instances, grids, runner, report.
 - `pdpsat/incremental.py`, `parallel.py`, `automorphism.py`, `variants.py`, `cpsat.py`, `batch.py`,
   `collect.py`, `primefield.py`, `primefield_extra.py`: the follow-up experiments above.
+- `pdpsat/multim.py`, `lookup.py`, `cpsat_multi.py`, `msweep.py`: the $m \ge 4$ encodings, grids and exact solution counts.
 - `results/`: raw per-job JSON lines, the rendered report, the index-calculus run.
 
 ## References
