@@ -111,7 +111,8 @@ class LeafFormula:
 
 class GroupLawPropagator(Propagator):
     def __init__(self, E: Curve, R: Point, fb: list[Point], lf: LeafFormula, mode: str = "enum",
-                 k: int | None = None, deadline: float | None = None, steer: bool | None = None) -> None:
+                 k: int | None = None, deadline: float | None = None, steer: bool | None = None,
+                 table: dict | None = None) -> None:
         super().__init__()
         self.E, self.R, self.fb, self.lf, self.m = E, R, fb, lf, lf.m
         self.negR = E.neg(R)
@@ -144,7 +145,9 @@ class GroupLawPropagator(Propagator):
             if not 1 <= self.k < self.m:
                 raise ValueError("need 1 <= k < m")
             t0 = time.perf_counter()
-            self.table = self._build_table()
+            # The table depends only on the factor base and k, so a caller decomposing many
+            # targets builds it once and passes it in (see attack.py).
+            self.table = table if table is not None else self._build_table()
             self.table_time = time.perf_counter() - t0
             self.table_size = sum(len(v) for v in self.table.values())
         self.steer = (mode == "mitm") if steer is None else steer
@@ -385,10 +388,14 @@ class GroupLawPropagator(Propagator):
 
 
 def solve_prop(E: Curve, R: Point, ell: int, m: int, mode: str = "enum", k: int | None = None,
-               timeout: float | None = None, all_solutions: bool = False, steer: bool | None = None) -> dict:
-    """Decide (or enumerate) the decompositions of R into m factor-base points."""
+               timeout: float | None = None, all_solutions: bool = False, steer: bool | None = None,
+               fb: list[Point] | None = None, table: dict | None = None) -> dict:
+    """Decide (or enumerate) the decompositions of R into m factor-base points.
+
+    `fb` and `table` may be passed in to reuse a factor base and a meet-in-the-middle
+    table across targets."""
     t0 = time.perf_counter()
-    fb = factor_base(E, ell)
+    fb = factor_base(E, ell) if fb is None else fb
     out = {"mode": mode, "m": m, "ell": ell, "p": E.p, "fb": len(fb)}
     if len(fb) < m:
         out.update(status="unsat", trivial=True, solutions=[], conflicts=0, decisions=0,
@@ -396,7 +403,7 @@ def solve_prop(E: Curve, R: Point, ell: int, m: int, mode: str = "enum", k: int 
         return out
     lf = LeafFormula(len(fb), m)
     deadline = None if timeout is None else t0 + timeout
-    prop = GroupLawPropagator(E, R, fb, lf, mode, k, deadline, steer)
+    prop = GroupLawPropagator(E, R, fb, lf, mode, k, deadline, steer, table)
     out["build_time"] = time.perf_counter() - t0
     if mode == "mitm":
         out.update(k=prop.k, table_time=prop.table_time, table_size=prop.table_size)

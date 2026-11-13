@@ -476,6 +476,44 @@ algebraic factor bases). None changed the exponent, and the best of them is meet
 disguise. The obstacle is not the encoding: no representation tried makes a partial choice of points
 informative about their sum, and without that the decomposition is a generic search.
 
+## The attack with the best decomposer
+
+`pdpsat/attack.py` puts the group-law propagator inside the index-calculus loop
+(`index_calculus(..., decomposer=...)`) and removes two avoidable costs. The meet-in-the-middle
+table of signed $k$-subset sums depends only on the factor base, so it is built once and shared by
+every target. The targets $R = aG + bQ$ come from an $r$-adding walk, one addition each instead of
+two scalar multiplications (`walk=True`). Every curve addition is counted, including the table, the
+walk and the propagator's own additions. Pollard rho is measured the same way, with an $r$-adding
+walk that stores every point and no negation map on either side.
+
+**On the original 14-bit instance** (same curve, walk and parameters, $\ell = 7$, $m = 2$), the full
+attack recovers the same $k$ in 0.27 s with the propagator, against 488 s with the CNF encoding
+(`results/index_calculus_propagator_14b.json`).
+
+**Against rho, 14 to 22 bits** (`results/attack.jsonl`, `results/ATTACK.md`; best of 5 to 7
+parameter choices per method, rho the mean of 5 runs, setup included):
+
+| bits | rho additions | best index calculus, additions | ratio | time |
+|---|---|---|---|---|
+| 14 | 931 | 5,968 ($\ell = 5$, $m = 3$, $k = 2$) | 6.4 | under 0.1 s |
+| 16 | 1,221 | 9,366 ($\ell = 6$, $m = 4$, $k = 2$) | 7.7 | under 0.1 s |
+| 18 | 1,823 | 28,453 ($\ell = 7$, $m = 3$, $k = 2$) | 15.6 | under 0.1 s |
+| 20 | 2,145 | 61,739 ($\ell = 7$, $m = 3$, $k = 2$, propagator) | 28.8 | 0.4 s |
+| 22 | 3,984 | 149,155 ($\ell = 7$, $m = 3$, $k = 2$, propagator) | 37.4 | 1.2 s |
+
+The SAT propagator and a plain Python meet-in-the-middle cost the same number of additions within
+about 1.5x; the propagator is 5 to 8 times slower in wall time. $m = 2$ is 200 to 3,500 times rho.
+
+**Why it cannot win.** A relation is a collision between the set $A$ of points $R_j$ minus a signed
+$(m - k)$-prefix sum and the set $B$ of signed $k$-subset sums; each pair collides with probability
+$1/N$ and about $F$ relations are needed, so $|A|\,|B| \ge F N$ and the work is at least
+$2\sqrt{F N}$, above rho's $\sqrt{\pi N / 2}$ by about $\sqrt{F}$ for every $m$, $k$ and decomposer.
+The measured attacks sit 4 to 6 times above that bound, and the ratio to rho grows with the field as
+the bound says. Shrinking $F$ moves the bound toward rho, but the tables then come in coarse
+combinatorial sizes that cannot be balanced (at 20 bits, $F = 8$ to 14 with $m = 4$ to 6 cost
+59 to 930 times the expected rho walk). Generic index calculus is rho with extra steps; only a
+decomposition that is cheaper than generic search could change that, and none was found.
+
 ## Files
 
 - `pdpsat/cnf.py`: the CNF builder and arithmetic gadgets.
@@ -491,6 +529,7 @@ informative about their sum, and without that the decomposition is a generic sea
   `collect.py`, `primefield.py`, `primefield_extra.py`: the follow-up experiments above.
 - `pdpsat/multim.py`, `lookup.py`, `cpsat_multi.py`, `msweep.py`: the $m \ge 4$ encodings, grids and exact solution counts.
 - `pdpsat/propagator.py`, `twolevel.py`, `edwards.py`, `algfb.py`: the four attempts at the obstacle.
+- `pdpsat/attack.py`: the full attack with shared-table decomposers, counted against Pollard rho.
 - `results/`: raw per-job JSON lines, the rendered report, the index-calculus run.
 
 ## References

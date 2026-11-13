@@ -29,7 +29,8 @@ def index_calculus(E: Curve, N: int, G: tuple[int, int], Q: Point, ell: int, m: 
                    options: Options = Options(), solver: str = "cadical195",
                    rng: Rng | None = None, extra_relations: int = 8,
                    log: Callable[[str], None] | None = None,
-                   brute_force: bool = False) -> dict:
+                   brute_force: bool = False,
+                   decomposer: Callable | None = None, walk: bool = False) -> dict:
     """Recover k with Q = k*G, and return statistics about how it went."""
     start = time.perf_counter()
     if rng is None:
@@ -46,6 +47,11 @@ def index_calculus(E: Curve, N: int, G: tuple[int, int], Q: Point, ell: int, m: 
     def decompose(R: tuple[int, int]) -> tuple[tuple[int, ...], tuple[int, ...]] | None:
         """(xs, signs) with sum signs[i] * lift_x(xs[i]) == R, or None."""
         t0 = time.perf_counter()
+        if decomposer is not None:
+            found = decomposer(R)
+            stats["decomp_time"] += time.perf_counter() - t0
+            stats["sat_calls" if found else "unsat_calls"] += 1
+            return found
         if brute_force:
             found = decompositions(E, R, ell, m)
             stats["decomp_time"] += time.perf_counter() - t0
@@ -71,13 +77,32 @@ def index_calculus(E: Curve, N: int, G: tuple[int, int], Q: Point, ell: int, m: 
             stats["timeouts"] += 1
         return None
 
+    # walk=True: targets R = aG + bQ come from an r-adding walk, one addition each instead
+    # of two scalar multiplications (consecutive targets are dependent, relations are not).
+    walker: dict = {}
+    if walk:
+        steps = [(rng.between(0, N - 1), rng.between(0, N - 1)) for _ in range(20)]
+        walker["steps"] = [(c, d, E.add(E.mul(c, G), E.mul(d, Q))) for c, d in steps]
+        a0, b0 = rng.between(1, N - 1), rng.between(1, N - 1)
+        walker["state"] = (a0, b0, E.add(E.mul(a0, G), E.mul(b0, Q)))
+        walker["n"] = 0
+
+    def next_target():
+        if not walk:
+            a = rng.between(1, N - 1)
+            b = rng.between(1, N - 1)
+            return a, b, E.add(E.mul(a, G), E.mul(b, Q))
+        a, b, R = walker["state"]
+        walker["n"] += 1
+        c, d, M = walker["steps"][((R[0] if R else 0) + walker["n"]) % 20]
+        walker["state"] = ((a + c) % N, (b + d) % N, E.add(R, M))
+        return walker["state"]
+
     def collect(count: int) -> None:
         """Add `count` more relations."""
         target = len(rows) + count
         while len(rows) < target:
-            a = rng.between(1, N - 1)
-            b = rng.between(1, N - 1)
-            R = E.add(E.mul(a, G), E.mul(b, Q))
+            a, b, R = next_target()
             if R is None or R[1] == 0:
                 continue
             stats["attempts"] += 1
