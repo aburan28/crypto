@@ -61,6 +61,12 @@ jobs:
             git -C history checkout --orphan "$HISTORY_BRANCH"
             git -C history rm -rq --cached . && git -C history clean -fdxq
           fi
+      - name: Use this revision's harness and panel on a back-filled ref
+        if: inputs.ref != ''
+        run: |
+          git fetch --no-tags origin "${{ github.sha }}"
+          git checkout "${{ github.sha }}" -- examples/ic_steps_weekly.rs \
+            scripts/perf/ic_steps_weekly.py docs/perf/ic-steps-panel.json
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build the benchmark

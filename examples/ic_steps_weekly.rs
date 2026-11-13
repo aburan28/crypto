@@ -24,7 +24,9 @@
 //!
 //! Each step is warmed up once (filling the per-thread template memo the
 //! index runner also pays once) and then timed `repeats` times on one thread;
-//! the median is the headline.  Setup (curve, base, targets) is untimed.
+//! the median is the headline.  A step faster than 0.25 s a pass repeats its
+//! pass inside each sample until the sample reaches 0.25 s, and reports the
+//! time per pass, so sub-millisecond steps are not timer noise.  Setup (curve, base, targets) is untimed.
 //! Every returned decomposition is re-checked in the curve group, and the
 //! verdicts of the four decomposers are compared target by target, so a step
 //! that got faster by answering differently shows up as a disagreement, not a
@@ -87,6 +89,9 @@ struct StepResult {
     targets: usize,
     /// Returned decompositions that failed the group re-check.
     bad_witnesses: usize,
+    /// Passes per timed sample (fast steps repeat to reach a measurable
+    /// sample); `median_s` etc. are always seconds per single pass.
+    inner_passes: usize,
     /// `relation_finding` only: probes drawn and relations found.
     #[serde(skip_serializing_if = "Option::is_none")]
     trials: Option<usize>,
@@ -224,25 +229,48 @@ fn median(xs: &mut [f64]) -> f64 {
 /// exhausted or unsupported), `Some(None)` = refuted, `Some(Some(w))` = found.
 type Verdict = Option<Option<Vec<usize>>>;
 
-/// Time `f` over every target (one warm-up pass, then `repeats` passes) and
-/// return the timings and the verdicts of the last pass.
+/// A timed sample shorter than this is mostly timer and scheduler noise, so
+/// a fast step repeats its pass inside one sample until the sample is at
+/// least this long and reports the time per pass.
+const MIN_SAMPLE_S: f64 = 0.25;
+
+/// Passes per sample so one sample takes at least [`MIN_SAMPLE_S`], from the
+/// warm-up pass's time.
+fn inner_passes(warmup_s: f64) -> usize {
+    if warmup_s >= MIN_SAMPLE_S {
+        1
+    } else {
+        ((MIN_SAMPLE_S / warmup_s.max(1e-7)).ceil() as usize).clamp(1, 1_000_000)
+    }
+}
+
+/// Time `f` over every target (one warm-up pass, then `repeats` samples of
+/// `inner` passes each) and return the seconds per pass of each sample and
+/// the verdicts of the last pass.
 fn time_decomposer(
     repeats: usize,
     c: &Cell,
     f: &dyn Fn(&BinaryPoint) -> Verdict,
-) -> (Vec<f64>, Vec<Verdict>) {
+) -> (Vec<f64>, Vec<Verdict>, usize) {
+    let t0 = Instant::now();
     for t in &c.targets {
         std::hint::black_box(f(t));
     }
+    let inner = inner_passes(t0.elapsed().as_secs_f64());
     let mut times = Vec::with_capacity(repeats);
     let mut verdicts = Vec::new();
     for _ in 0..repeats {
         let t0 = Instant::now();
+        for _ in 1..inner {
+            for t in &c.targets {
+                std::hint::black_box(f(t));
+            }
+        }
         let v: Vec<Verdict> = c.targets.iter().map(f).collect();
-        times.push(t0.elapsed().as_secs_f64());
+        times.push(t0.elapsed().as_secs_f64() / inner as f64);
         verdicts = v;
     }
-    (times, verdicts)
+    (times, verdicts, inner)
 }
 
 fn summarize(
@@ -250,6 +278,7 @@ fn summarize(
     step: &'static str,
     mut times: Vec<f64>,
     verdicts: &[Verdict],
+    inner: usize,
 ) -> StepResult {
     let min_s = times.iter().cloned().fold(f64::INFINITY, f64::min);
     let max_s = times.iter().cloned().fold(0.0, f64::max);
@@ -278,6 +307,7 @@ fn summarize(
         found,
         targets: c.targets.len(),
         bad_witnesses: bad,
+        inner_passes: inner,
         trials: None,
         relations: None,
     }
@@ -296,6 +326,7 @@ fn skipped(c: &Cell, step: &'static str) -> StepResult {
         found: 0,
         targets: c.targets.len(),
         bad_witnesses: 0,
+        inner_passes: 0,
         trials: None,
         relations: None,
     }
@@ -322,13 +353,18 @@ fn run_cell(panel: &Panel, c: &Cell, out: &mut Run) {
             start: 0,
             count: c.spec.relation_trials,
         };
-        std::hint::black_box(collector.collect(unit.clone()));
+        let t0 = Instant::now();
+        std::hint::black_box(collector.collect(unit));
+        let inner = inner_passes(t0.elapsed().as_secs_f64());
         let mut times = Vec::with_capacity(r);
         let mut last = None;
         for _ in 0..r {
             let t0 = Instant::now();
-            let (rels, rep) = collector.collect(unit.clone());
-            times.push(t0.elapsed().as_secs_f64());
+            for _ in 1..inner {
+                std::hint::black_box(collector.collect(unit));
+            }
+            let (rels, rep) = collector.collect(unit);
+            times.push(t0.elapsed().as_secs_f64() / inner as f64);
             last = Some((rels, rep));
         }
         let (rels, rep) = last.expect("repeats >= 1");
@@ -356,6 +392,7 @@ fn run_cell(panel: &Panel, c: &Cell, out: &mut Run) {
             found: rep.relations,
             targets: rep.trials,
             bad_witnesses: bad,
+            inner_passes: inner,
             trials: Some(rep.trials),
             relations: Some(rep.relations),
         });
@@ -405,8 +442,8 @@ fn run_cell(panel: &Panel, c: &Cell, out: &mut Run) {
             out.results.push(skipped(c, name));
             continue;
         }
-        let (times, v) = time_decomposer(r, c, f);
-        out.results.push(summarize(c, name, times, &v));
+        let (times, v, inner) = time_decomposer(r, c, f);
+        out.results.push(summarize(c, name, times, &v, inner));
         eprintln!(
             "  {:<12} {:<16} median {:.4}s",
             c.spec.name,
