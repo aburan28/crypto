@@ -502,7 +502,7 @@ parameter choices per method, rho the mean of 5 runs, setup included):
 | 22 | 3,984 | 149,155 ($\ell = 7$, $m = 3$, $k = 2$, propagator) | 37.4 | 1.2 s |
 
 The SAT propagator and a plain Python meet-in-the-middle cost the same number of additions within
-about 1.5x; the propagator is 5 to 8 times slower in wall time. $m = 2$ is 200 to 3,500 times rho.
+about 1.5x; the propagator is 4 to 8 times slower in wall time. $m = 2$ is 190 to 3,500 times rho.
 
 **Why it cannot win.** A relation is a collision between the set $A$ of points $R_j$ minus a signed
 $(m - k)$-prefix sum and the set $B$ of signed $k$-subset sums; each pair collides with probability
