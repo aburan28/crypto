@@ -181,6 +181,7 @@ def cmd_render(a: argparse.Namespace) -> int:
             ax.set_facecolor(SURFACE)
             ax.set_title(title, loc="left", fontsize=10, color=INK)
             ax.set_yscale("log")
+            ax.yaxis.set_major_locator(matplotlib.ticker.LogLocator(subs=(1.0, 2.0, 5.0)))
             ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: fmt_s(v)))
             ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
             ax.grid(True, axis="y", color=GRID, linewidth=0.6)
@@ -251,15 +252,21 @@ def cmd_render(a: argparse.Namespace) -> int:
         if prev is not None and not same_host:
             lines += ["The latest run is on a different CPU or panel than the one before it, "
                       "so its change column is not a speed change.", ""]
-        faster = []
+        faster, slower = [], []
         for step, title in STEPS:
             for c in cells:
                 x, p = lookup(last, step, c), lookup(prev, step, c)
-                if x and p and same_host and p["median_s"] > 0 \
-                        and (p["median_s"] - x["median_s"]) / p["median_s"] >= SPEEDUP:
-                    faster.append(f"- **{title}, {c}:** {fmt_s(p['median_s'])} to "
-                                  f"{fmt_s(x['median_s'])} ({pct(x['median_s'], p['median_s'])})")
-        lines += ["## Faster than last run", ""] + (faster or ["- Nothing moved by 10 % or more."]) + [""]
+                if not (x and p and same_host and p["median_s"] > 0):
+                    continue
+                g = (p["median_s"] - x["median_s"]) / p["median_s"]
+                line = (f"- **{title}, {c}:** {fmt_s(p['median_s'])} to "
+                        f"{fmt_s(x['median_s'])} ({pct(x['median_s'], p['median_s'])})")
+                if g >= SPEEDUP:
+                    faster.append(line)
+                elif g <= -SPEEDUP:
+                    slower.append(line)
+        lines += ["## Faster than last run", ""] + (faster or ["- Nothing got 10 % faster."]) + [""]
+        lines += ["## Slower than last run", ""] + (slower or ["- Nothing got 10 % slower."]) + [""]
         lines += ["## Latest run", "",
                   "| step | curve | median | vs previous | vs first | decided | found |",
                   "|:--|:--|--:|--:|--:|--:|--:|"]
