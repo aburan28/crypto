@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""Weekly speed history of the index-calculus steps on one shared panel.
+
+    # one run: measure every step on docs/perf/ic-steps-panel.json and store it
+    python3 scripts/perf/ic_steps_weekly.py record \
+        --binary target/release/examples/ic_steps_weekly \
+        --panel docs/perf/ic-steps-panel.json --history <dir>/runs
+
+    # graph + table from every stored run
+    python3 scripts/perf/ic_steps_weekly.py render --history <dir>/runs \
+        --png <dir>/ic-steps.png --md <dir>/IC_STEPS.md
+
+`record` adds the provenance a wall-time series needs (commit, UTC time,
+CPU model, core count, rustc, panel hash) to the binary's JSON and writes
+one file per run.  `render` draws one small panel per step (relation
+finding, F4, F5, brute-force decomposer, SAT), median seconds per run on a
+log scale, one line per curve of the panel, and writes a Markdown table of
+the latest run against the previous one and the first.  A change of CPU
+model or panel breaks the line: timings across hosts are not comparable.
+Wall time on shared CI hosts is noisy; a step under ~10 % on one run is
+noise, a trend is the signal.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+import platform
+import subprocess
+import sys
+from pathlib import Path
+
+STEPS = [
+    ("relation_finding", "Relation finding"),
+    ("f4", "F4"),
+    ("f5", "F5"),
+    ("decomposer", "Brute-force decomposer"),
+    ("sat", "SAT"),
+]
+# Reference categorical palette (dataviz skill), fixed order, light mode.
+SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
+SURFACE = "#fcfcfb"
+INK = "#0b0b0b"
+INK_2 = "#52514e"
+GRID = "#e4e3df"
+SPEEDUP = 0.10  # a step that got >= 10 % faster than the previous run is called out
+
+
+def sh(*cmd: str) -> str:
+    try:
+        return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+
+
+def cpu_model() -> str:
+    try:
+        for line in Path("/proc/cpuinfo").read_text().splitlines():
+            if line.startswith("model name"):
+                return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return platform.processor() or platform.machine()
+
+
+def cmd_record(a: argparse.Namespace) -> int:
+    panel_bytes = Path(a.panel).read_bytes()
+    cmd = [a.binary, "run", "--panel", a.panel, "--threads", str(a.threads)]
+    if a.taskset:
+        cmd = ["taskset", "-c", a.taskset, *cmd]
+    print("+", " ".join(cmd), file=sys.stderr)
+    proc = subprocess.run(cmd, stdout=subprocess.PIPE, text=True)
+    if not proc.stdout.strip():
+        print(f"benchmark produced no output (exit {proc.returncode})", file=sys.stderr)
+        return proc.returncode or 1
+    run = json.loads(proc.stdout)
+    now = dt.datetime.now(dt.timezone.utc)
+    commit = a.commit or sh("git", "rev-parse", "HEAD")
+    run["meta"] = {
+        "recorded_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "commit": commit,
+        "commit_date": sh("git", "show", "-s", "--format=%cI", commit) if commit else "",
+        "cpu": cpu_model(),
+        "cores": os.cpu_count(),
+        "rustc": sh("rustc", "--version"),
+        "panel_sha256": hashlib.sha256(panel_bytes).hexdigest(),
+        "runner": os.environ.get("RUNNER_NAME", platform.node()),
+        "note": a.note or "",
+        "verdict_check": "ok" if proc.returncode == 0 else f"failed (exit {proc.returncode})",
+    }
+    out = Path(a.history)
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"{now.strftime('%Y%m%dT%H%MZ')}-{commit[:10] or 'local'}.json"
+    path.write_text(json.dumps(run, indent=1) + "\n")
+    print(path)
+    return proc.returncode
+
+
+def load_runs(history: str) -> list[dict]:
+    runs = []
+    for p in sorted(Path(history).glob("*.json")):
+        r = json.loads(p.read_text())
+        r["_file"] = p.name
+        runs.append(r)
+    runs.sort(key=lambda r: r["meta"]["recorded_at"])
+    return runs
+
+
+def series(runs: list[dict]) -> tuple[list[str], dict]:
+    """cell names in panel order, and {(step, cell): [(run index, median, segment key)]}"""
+    cells: list[str] = []
+    data: dict = {}
+    for i, r in enumerate(runs):
+        for c in r["cells"]:
+            if c["name"] not in cells:
+                cells.append(c["name"])
+        seg = (r["meta"]["cpu"], r["meta"]["panel_sha256"])
+        for x in r["results"]:
+            if x["skipped"]:
+                continue
+            data.setdefault((x["step"], x["cell"]), []).append((i, x["median_s"], seg))
+    return cells, data
+
+
+def fmt_s(s: float) -> str:
+    if s >= 1:
+        return f"{s:.2f} s"
+    if s >= 1e-3:
+        return f"{s * 1e3:.1f} ms"
+    return f"{s * 1e6:.0f} µs"
+
+
+def pct(new: float, old: float) -> str:
+    # positive = faster
+    g = (old - new) / old * 100 if old else 0.0
+    return f"{g:+.1f}%"
+
+
+def cmd_render(a: argparse.Namespace) -> int:
+    runs = load_runs(a.history)
+    if not runs:
+        print("no runs", file=sys.stderr)
+        return 1
+    cells, data = series(runs)
+    colour = {c: SERIES[i % len(SERIES)] for i, c in enumerate(cells)}
+    if len(cells) > len(SERIES):
+        print("more cells than palette slots; extend the figure before adding cells", file=sys.stderr)
+    labels = [r["meta"]["recorded_at"][:10] for r in runs]
+
+    if a.png:
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+
+        plt.rcParams.update({
+            "font.size": 9, "axes.edgecolor": GRID, "axes.labelcolor": INK_2,
+            "xtick.color": INK_2, "ytick.color": INK_2, "text.color": INK,
+        })
+        fig, axes = plt.subplots(1, len(STEPS), figsize=(3.2 * len(STEPS), 3.6), sharex=True)
+        fig.patch.set_facecolor(SURFACE)
+        for ax, (step, title) in zip(axes, STEPS):
+            ax.set_facecolor(SURFACE)
+            ax.set_title(title, loc="left", fontsize=10, color=INK)
+            ax.set_yscale("log")
+            ax.grid(True, axis="y", color=GRID, linewidth=0.6)
+            ax.spines[["top", "right"]].set_visible(False)
+            for c in cells:
+                pts = data.get((step, c), [])
+                # break the line where the host or panel changes
+                segs: list[list] = []
+                for p in pts:
+                    if not segs or segs[-1][-1][2] != p[2]:
+                        segs.append([])
+                    segs[-1].append(p)
+                for k, seg in enumerate(segs):
+                    xs = [p[0] for p in seg]
+                    ys = [p[1] for p in seg]
+                    ax.plot(xs, ys, color=colour[c], linewidth=2, marker="o", markersize=4.5,
+                            markeredgecolor=SURFACE, markeredgewidth=1.2,
+                            label=c if k == 0 else None, solid_capstyle="round")
+            ax.set_xticks(range(len(runs)))
+            step_every = max(1, len(runs) // 6)
+            ax.set_xticklabels([l if i % step_every == 0 else "" for i, l in enumerate(labels)],
+                               rotation=45, ha="right")
+            if len(runs) == 1:
+                ax.set_xlim(-0.5, 0.5)
+        axes[0].set_ylabel("median seconds per run (log)")
+        handles, names = axes[0].get_legend_handles_labels()
+        fig.legend(handles, names, loc="upper center", ncol=len(cells), frameon=False,
+                   bbox_to_anchor=(0.5, 1.0))
+        last = runs[-1]["meta"]
+        fig.text(0.01, 0.005,
+                 f"Shared Koblitz panel, one thread, median of each run's repeats. "
+                 f"Latest: {last['commit'][:10]} on {last['cpu']}. Lower is faster.",
+                 fontsize=8, color=INK_2)
+        fig.tight_layout(rect=(0, 0.04, 1, 0.92))
+        fig.savefig(a.png, dpi=150, facecolor=SURFACE)
+        print(a.png)
+
+    if a.md:
+        last, prev, first = runs[-1], (runs[-2] if len(runs) > 1 else None), runs[0]
+
+        def lookup(r, step, cell):
+            if r is None:
+                return None
+            for x in r["results"]:
+                if x["step"] == step and x["cell"] == cell and not x["skipped"]:
+                    return x
+            return None
+
+        same_host = prev is not None and prev["meta"]["cpu"] == last["meta"]["cpu"] \
+            and prev["meta"]["panel_sha256"] == last["meta"]["panel_sha256"]
+        lines = [
+            "# Index-calculus step speeds: weekly history",
+            "",
+            "Generated by `scripts/perf/ic_steps_weekly.py render`; do not edit.",
+            "",
+            f"Runs: {len(runs)}, first {labels[0]}, latest {labels[-1]} "
+            f"(commit `{last['meta']['commit'][:10]}`, {last['meta']['cpu']}, "
+            f"verdict check {last['meta']['verdict_check']}).",
+            "",
+            "![speed over time](ic-steps.png)",
+            "",
+        ]
+        if prev is not None and not same_host:
+            lines += ["The latest run is on a different CPU or panel than the one before it, "
+                      "so its change column is not a speed change.", ""]
+        faster = []
+        for step, title in STEPS:
+            for c in cells:
+                x, p = lookup(last, step, c), lookup(prev, step, c)
+                if x and p and same_host and p["median_s"] > 0 \
+                        and (p["median_s"] - x["median_s"]) / p["median_s"] >= SPEEDUP:
+                    faster.append(f"- **{title}, {c}:** {fmt_s(p['median_s'])} to "
+                                  f"{fmt_s(x['median_s'])} ({pct(x['median_s'], p['median_s'])})")
+        lines += ["## Faster than last run", ""] + (faster or ["- Nothing moved by 10 % or more."]) + [""]
+        lines += ["## Latest run", "",
+                  "| step | curve | median | vs previous | vs first | decided | found |",
+                  "|:--|:--|--:|--:|--:|--:|--:|"]
+        for step, title in STEPS:
+            for c in cells:
+                x = lookup(last, step, c)
+                if x is None:
+                    lines.append(f"| {title} | {c} | skipped | | | | |")
+                    continue
+                p, f = lookup(prev, step, c), lookup(first, step, c)
+                vp = pct(x["median_s"], p["median_s"]) if p and same_host else "–"
+                vf = pct(x["median_s"], f["median_s"]) if f and f is not x else "–"
+                lines.append(f"| {title} | {c} | {fmt_s(x['median_s'])} | {vp} | {vf} | "
+                             f"{x['decided']}/{x['targets']} | {x['found']} |")
+        lines += ["", "Positive percentages are faster. For relation finding, decided/found are "
+                  "probes drawn and relations found.", "", "## Panel", "",
+                  "| curve | a | n | ell | m | factor base points | targets (planted + random) |",
+                  "|:--|--:|--:|--:|--:|--:|--:|"]
+        for c in last["cells"]:
+            lines.append(f"| {c['name']} | {c['a']} | {c['n']} | {c['ell']} | {c['m']} | "
+                         f"{c['factor_base_points']} | {c['planted']} + {c['random']} |")
+        Path(a.md).write_text("\n".join(lines) + "\n")
+        print(a.md)
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("record")
+    r.add_argument("--binary", required=True)
+    r.add_argument("--panel", default="docs/perf/ic-steps-panel.json")
+    r.add_argument("--history", required=True, help="directory of run files")
+    r.add_argument("--threads", type=int, default=1)
+    r.add_argument("--taskset", default="", help="pin to these CPUs, e.g. 1")
+    r.add_argument("--commit", default="")
+    r.add_argument("--note", default="")
+    d = sub.add_parser("render")
+    d.add_argument("--history", required=True)
+    d.add_argument("--png")
+    d.add_argument("--md")
+    a = ap.parse_args()
+    return cmd_record(a) if a.cmd == "record" else cmd_render(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
