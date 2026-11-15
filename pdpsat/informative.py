@@ -103,15 +103,17 @@ def build(bits: int, seed: int) -> Dataset:
 # --- scoring ----------------------------------------------------------------------------
 
 def _bin(values: list, nbins: int = 10) -> list:
-    """Integers/small categories pass through; floats and wide integer ranges -> quantile bins."""
+    """Small categorical features pass through. Numeric features are cut at quantile
+    thresholds of their VALUES, so equal values always share a bin (ranking ties by
+    position would split them by abscissa order and can fake significance)."""
     distinct = set(values)
-    if len(distinct) <= 32 and all(isinstance(v, (int, bool)) or v is None for v in distinct):
+    if len(distinct) <= 32:
         return [hash(v) for v in values]
-    order = sorted(range(len(values)), key=lambda i: (values[i] is None, values[i] if values[i] is not None else 0))
-    out = [0] * len(values)
-    for rank, i in enumerate(order):
-        out[i] = rank * nbins // len(values)
-    return out
+    vals = sorted(v for v in values if v is not None)
+    edges = sorted({vals[min(len(vals) - 1, (k * len(vals)) // nbins)] for k in range(1, nbins)})
+    import bisect
+
+    return [-1 if v is None else bisect.bisect_right(edges, v) for v in values]
 
 
 def mutual_information(f: list, y: list) -> float:

@@ -312,9 +312,11 @@ def _hg(ds, P, deg):
     return r
 
 
-@feature("hg10: log2 |b1| - log2(p/sqrt(dim))", "lattice")
+@feature("hg10: log2 |b1| - log2(p/sqrt(dim)) [millibits, int]", "lattice")
 def _hg10_gap(ds, P):
-    return _hg(ds, P, 3)[0]
+    # integer so that a constant value is one category: informative._bin ranks a constant
+    # float into quantile bins by x order (an artifact seen in the first run)
+    return int(round(1000 * _hg(ds, P, 3)[0]))
 
 
 @feature("hg10: first two polys share root in range", "lattice")
@@ -332,9 +334,11 @@ def _hg15_nt(ds, P):
     return _hg(ds, P, 4)[2]
 
 
-@feature("hg15: log2 |b1| - log2(p/sqrt(dim))", "lattice")
+@feature("hg15: log2 |b1| - log2(p/sqrt(dim)) [millibits, int]", "lattice")
 def _hg15_gap(ds, P):
-    return _hg(ds, P, 4)[0]
+    # integer so that a constant value is one category: informative._bin ranks a constant
+    # float into quantile bins by x order (an artifact seen in the first run)
+    return int(round(1000 * _hg(ds, P, 4)[0]))
 
 
 @feature("hg15: first two polys share root in range", "lattice")
@@ -368,10 +372,10 @@ def _rr3(ds, P):
 
 NAMES = [n for n in ("lin6: log2 |b1| (scaled)", "lin6: log2 |b1| / det^(1/6)",
                      "lin6: consistent small root in LLL basis",
-                     "hg10: log2 |b1| - log2(p/sqrt(dim))", "hg10: first two polys share root in range",
+                     "hg10: log2 |b1| - log2(p/sqrt(dim)) [millibits, int]", "hg10: first two polys share root in range",
                      "hg10: shortest non-trivial (not 0 mod p) vs HG bound",
                      "hg15: shortest non-trivial (not 0 mod p) vs HG bound",
-                     "hg15: log2 |b1| - log2(p/sqrt(dim))", "hg15: first two polys share root in range",
+                     "hg15: log2 |b1| - log2(p/sqrt(dim)) [millibits, int]", "hg15: first two polys share root in range",
                      "ratrec2: log2 lambda1 of {(a,b): a = b x0}", "ratrec2: log2 lambda2/lambda1",
                      "ratrec3: log2 |b1| of c0 + c1 x0 + c2 x0^2 = 0")]
 
