@@ -640,6 +640,43 @@ gap is far larger than that difference.) The route gives no sign of subexponenti
 these sizes; consistent with the literature's later findings on first-fall-degree heuristics, a
 bounded degree does not bound the cost here.
 
+## Searching for a structure that makes partial choices informative
+
+Every decomposer above is generic search because a partial choice of points says nothing about
+whether the rest can be completed. After choosing points, the residual target $R'$ is known exactly;
+a partial choice is informative only if some cheap function $f(R')$ predicts
+$D_j(R') = [R'$ is a sum of $j$ factor-base points$]$ better than its base rate. This round searched
+for such an $f$ (`pdpsat/informative*.py`, `fourier.py`, `learn.py`; `results/INFORMATIVE.md`).
+
+**Protocol.** Exact $D_2$ and $D_3$ labels for every class $\{R, -R\}$ of two 18-bit prime-order
+curves (densities 0.43 to 0.49 for $D_2$); mutual information of each feature against 200 label
+permutations, Bonferroni over all tests, and a feature counts only if it is significant on both
+curves, computed independently. Positive controls (one enumeration step) score $z \approx 258$ to
+$605$; the learners recover $D_1$ ($x < 2^\ell$) at AUC 0.998 to 0.9996.
+
+| search | what was tried | outcome |
+|---|---|---|
+| single features (200 tests, threshold $z > 3.89$) | residues and bits of $x$, $y$; quadratic, cubic, quartic characters; $x(kR)$; rational approximation and continued fractions of $x/p$; discriminants of $S_3$; images under rational 7-, 11-, 13-isogenies (Velu/Kohel); $p$-adic (Smart-map) lifts; twist and Frobenius-trace multiples; lattice small-root detectors (linearisation, Howgrave-Graham, rational reconstruction) | none significant on both curves; largest $z$ on curve A 2.75 |
+| learners on bits | logistic regression with all pairwise products of the bits of $x, y$; a 256-unit network on bits of $x, y, x(2R)$, Legendre symbols and residues | AUC 0.498 to 0.501 on the held-out curve |
+| Fourier, field characters | every additive character $e(ax/p)$ and multiplicative character of $\mathbb{F}_p^*$ | flat: at the permutation null |
+| Fourier, group characters | every character of $E(\mathbb{F}_p) \cong \mathbb{Z}/N$ | peaks, but exactly those of the sumset of a random factor base of the same size ($z = -0.7$, $-0.1$); evaluating them needs discrete logarithms |
+
+Three size-type features of $x$ were significant on curve B only. Across 16 curves no decile of $x$
+passed correction; the one candidate (higher $D_2$ density for $x < p/10$, pooled $z = 2.9$) was then
+tested as a pre-registered hypothesis on 32 fresh curves and failed ($z = 1.31$, $p \approx 0.1$).
+The lattice detectors cannot work in principle: for every $x_R$ the box of $(e_1, e_2)$ holds about
+$2^{10.5}$ roots of $S_3$ modulo $p$, so the genuine root is not distinguished.
+
+**Reading.** The information about decomposability exists, but only in discrete-logarithm
+coordinates, where the decomposable set is a sumset; in every coordinate where a point is cheap it
+looks random to every function class tried. The one cheap structure that makes partial choices
+exactly informative is a homomorphism to a small quotient group ($\varphi(\sum P_i) = \sum \varphi(P_i)$,
+the Pohlig-Hellman lever); a prime-order group has none, and on a curve with cofactor $h$ it prunes by
+at most $h$. Correlations with field characters are bilinear character sums over curve points from
+short intervals, which the literature bounds (Shparlinski and others), consistent with the flat
+spectra. No structure was found, so there is no new decomposer and no speedup over the
+index-calculus baseline to report from this round.
+
 ## Files
 
 - `pdpsat/cnf.py`: the CNF builder and arithmetic gadgets.
@@ -660,6 +697,7 @@ bounded degree does not bound the cost here.
 - `pdpsat/tune.py`: cost-model parameter choice on separate tuning curves.
 - `pdpsat/icgap.py`: speedup over the index-calculus baseline, the current yardstick.
 - `pdpsat/pkm.py`: Groebner (msolve) degree and cost of the Petit-Kosters-Messeng tower systems.
+- `pdpsat/informative.py` (+ `informative_features.py`, `informative_isogeny.py`, `informative_lattice.py`), `fourier.py`, `fourier_null.py`, `learn.py`: the search for an informative structure.
 - `results/`: raw per-job JSON lines, the rendered report, the index-calculus run.
 
 ## References
