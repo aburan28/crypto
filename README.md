@@ -575,6 +575,34 @@ $m = 4$ with a three-point table. The gap still grows with the field (2.7 at 14 
 as $2\sqrt{F N}$ predicts, so no amount of tuning of this family reaches 1. The SAT propagator
 keeps the ordered matching, needs somewhat more additions, and is 2.5 to 11 times slower than Python in wall time.
 
+## Speedup over the index-calculus baseline
+
+The current yardstick (`pdpsat/icgap.py`, rule in `CLAUDE.md`) is index calculus as usually stated:
+the interval factor base, exhaustive decomposition (every sorted, signed $(m-1)$-subset, the last
+point looked up by abscissa), a fresh $aG + bQ$ per target and $|F| + 9$ relations. Each attack is
+compared with it on the same curve, at the same $(\ell, m)$ and tuned against tuned (the baseline's
+own best $(\ell, m)$, chosen by a cost model and runs on two other curves, as for the attack).
+Speedup = baseline cost / attack cost. Baseline cells modelled above $3 \times 10^7$ additions were not
+run (tuned baseline from 26 bits on). Full table: `results/ICGAP.md`.
+
+Tuned attack against tuned baseline (additions; wall time in brackets):
+
+| bits | baseline ($\ell$, $m$): additions | v1 Python MITM | v2 Python MITM | v2 SAT propagator |
+|---|---|---|---|---|
+| 14 | (8, 2): 19,610 | 3.3 [5.1] | 7.9 [7.3] | 5.4 [0.7] |
+| 16 | (9, 2): 42,045 | 4.3 [6.9] | 5.7 [5.0] | 4.8 [2.0] |
+| 18 | (10, 2): 208,069 | 7.3 [13] | 23.8 [27] | 19.3 [3.1] |
+| 20 | (11, 2): 858,430 | 12.1 [34] | 28.8 [32] | 39.8 [6.1] |
+| 22 | (11, 2): 3,385,086 | 18.6 [39] | 99.9 [52] | 82.7 [9.1] |
+| 24 | (12, 2): 9,451,627 | 27.5 [50] | 88.3 [17] | 47.8 [5.2] |
+
+At the same $(\ell, m)$ the v2 decomposer is 24 to 161 times cheaper in additions than exhaustive
+decomposition (14 to 20 bits). The speedup grows with the field, because the baseline's
+decomposition costs about $F^{m-1}$ per target and the shared table cuts that to about $F^{m-1-k}$.
+The CNF decomposers are 1,500 to 30,000 times slower than the baseline in wall time (their additions
+look favourable only because a SAT solver performs none), and the enumeration propagator matches the
+baseline in additions while running 4 to 12 times slower.
+
 ## Files
 
 - `pdpsat/cnf.py`: the CNF builder and arithmetic gadgets.
@@ -593,6 +621,7 @@ keeps the ordered matching, needs somewhat more additions, and is 2.5 to 11 time
 - `pdpsat/attack.py`: the full attack with shared-table decomposers, counted against Pollard rho.
 - `pdpsat/rhogap.py`: the gap to rho for every registered decomposer; `CLAUDE.md`: the rule that every experiment reports it.
 - `pdpsat/tune.py`: cost-model parameter choice on separate tuning curves.
+- `pdpsat/icgap.py`: speedup over the index-calculus baseline, the current yardstick.
 - `results/`: raw per-job JSON lines, the rendered report, the index-calculus run.
 
 ## References
