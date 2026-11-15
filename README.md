@@ -573,7 +573,7 @@ Gap to rho (attack / rho, curve additions; wall time in brackets; `results/RHOGA
 v2 needs 1.3 to 5.4 times fewer additions than v1 at equal size, and the best tuned choices move to
 $m = 4$ with a three-point table. The gap still grows with the field (2.7 at 14 bits, 96 at 30 bits),
 as $2\sqrt{F N}$ predicts, so no amount of tuning of this family reaches 1. The SAT propagator
-keeps the ordered matching and is 5 to 10 times slower than Python at the same additions.
+keeps the ordered matching, needs somewhat more additions, and is 2.5 to 11 times slower than Python in wall time.
 
 ## Files
 
