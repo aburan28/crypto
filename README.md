@@ -597,11 +597,11 @@ Tuned attack against tuned baseline (additions; wall time in brackets):
 | 24 | (12, 2): 9,451,627 | 27.5 [50] | 88.3 [17] | 47.8 [5.2] |
 
 At the same $(\ell, m)$ the v2 decomposer is 24 to 161 times cheaper in additions than exhaustive
-decomposition (14 to 20 bits). The speedup grows with the field, because the baseline's
+decomposition (14 to 20 bits). The tuned speedup grows with the field, though not at every step, because the baseline's
 decomposition costs about $F^{m-1}$ per target and the shared table cuts that to about $F^{m-1-k}$.
 The CNF decomposers are 1,500 to 30,000 times slower than the baseline in wall time (their additions
-look favourable only because a SAT solver performs none), and the enumeration propagator matches the
-baseline in additions while running 4 to 12 times slower.
+look favourable only because a SAT solver performs none), and the enumeration propagator costs 0.6 to
+1.1 times the baseline's additions while running 4 to 8 times slower.
 
 ## Files
 
