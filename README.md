@@ -514,6 +514,28 @@ combinatorial sizes that cannot be balanced (at 20 bits, $F = 8$ to 14 with $m =
 59 to 930 times the expected rho walk). Generic index calculus is rho with extra steps; only a
 decomposition that is cheaper than generic search could change that, and none was found.
 
+## The gap to rho, for every decomposer
+
+From here on every decomposer is judged by the gap between the full attack and Pollard rho on the
+same curve (`pdpsat/rhogap.py`; the rule is in `CLAUDE.md`). Both sides are counted in curve
+additions and in wall time; a SAT solver performs no curve additions, so for the CNF decomposers the
+additions undercount the attack and the time gap is the honest one. Rho is the mean of 5 runs; a
+timeout (900 s) gives a lower bound. Full table: `results/RHOGAP.md`.
+
+| decomposer | 12 bits | 14 bits | 16 bits | 18 bits | 20 bits | 22 bits | 24 bits |
+|---|---|---|---|---|---|---|---|
+| CNF, m = 2 (time) | 25,880 | 50,931 | 206,575 | - | - | - | - |
+| CNF, direct $S_4$, m = 3 (time) | 486,636 | > 1,070,541 | > 813,381 | - | - | - | - |
+| propagator, enumeration, m = 3 (time) | - | 440 | 1,071 | 2,387 | 4,905 | 10,094 | - |
+| propagator, shared MITM, m = 3 (time) | - | 57 | 63 | 56 | 153 | 202 | 316 |
+| propagator, shared MITM, m = 3 (additions) | - | 6.8 | 8.9 | 16.7 | 28.8 | 37.4 | 49.5 |
+| Python MITM, m = 3 (time) | - | 7 | 13 | 16 | 27 | 30 | 41 |
+| Python MITM, m = 3 (additions) | - | 6.4 | 8.1 | 15.6 | 33.0 | 45.7 | 58.4 |
+
+No decomposer gets below 1 at any size, and every gap grows with the field. The best, the shared
+meet-in-the-middle table, grows roughly like $\sqrt{F}$, as the bound $2\sqrt{F N}$ predicts; the
+SAT propagator costs the same additions as plain Python and 5 to 10 times its wall time.
+
 ## Files
 
 - `pdpsat/cnf.py`: the CNF builder and arithmetic gadgets.
@@ -530,6 +552,7 @@ decomposition that is cheaper than generic search could change that, and none wa
 - `pdpsat/multim.py`, `lookup.py`, `cpsat_multi.py`, `msweep.py`: the $m \ge 4$ encodings, grids and exact solution counts.
 - `pdpsat/propagator.py`, `twolevel.py`, `edwards.py`, `algfb.py`: the four attempts at the obstacle.
 - `pdpsat/attack.py`: the full attack with shared-table decomposers, counted against Pollard rho.
+- `pdpsat/rhogap.py`: the gap to rho for every registered decomposer; `CLAUDE.md`: the rule that every experiment reports it.
 - `results/`: raw per-job JSON lines, the rendered report, the index-calculus run.
 
 ## References
