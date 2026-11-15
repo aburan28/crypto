@@ -55,6 +55,25 @@ def cnf_decomposer(E: Curve, fb, ell: int, m: int, k, table, direct: bool = Fals
     return decompose
 
 
+def rr_counted(E, fb, ell: int, m: int, k, table, mode: str = "enum"):
+    """rr.rr_decomposer with its field work (I = 10 M, addition = I + 3 M) added to the
+    CountingCurve's counter in affine-addition equivalents; it performs no curve additions."""
+    from .rr import rr_decomposer
+
+    dec = rr_decomposer(E, fb, m, k, mode=mode)
+    state = {"charged": 0}
+
+    def decompose(R: Point):
+        out = dec(R)
+        total = int(dec.ops.add_eq())
+        E.adds += total - state["charged"]
+        state["charged"] = total
+        return out
+
+    decompose.ops = dec.ops
+    return decompose
+
+
 # name -> (factory(E, fb, ell, m, k, table) -> decompose, table builder or None, early-stop interval or None).
 # The v1 entries keep the naive table and full relation count so their gaps stay reproducible.
 DECOMPOSERS: dict[str, tuple[Callable, Callable | None, int | None]] = {
@@ -69,8 +88,13 @@ DECOMPOSERS: dict[str, tuple[Callable, Callable | None, int | None]] = {
     # The index-calculus baseline: textbook exhaustive decomposition, a fresh scalar
     # multiplication per target (no walk), the full relation count (no early stop).
     "ic-baseline": (lambda E, fb, ell, m, k, t: enum_decomposer(E, fb, m), None, None),
+    # Riemann-Roch / Abel decomposition (rr.py): the same sorted signed subsets as the baseline,
+    # the last point read off the function in L((m+1) O) through -R and the chosen points
+    # instead of a curve addition. Same target generation and relation count as the baseline,
+    # so the speedup isolates the decomposer.
+    "rr-mk": (rr_counted, None, None),
 }
-NO_WALK = {"ic-baseline"}
+NO_WALK = {"ic-baseline", "rr-mk"}
 
 
 def curve(bits: int, label: str = LABEL):

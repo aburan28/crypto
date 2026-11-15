@@ -677,6 +677,41 @@ short intervals, which the literature bounds (Shparlinski and others), consisten
 spectra. No structure was found, so there is no new decomposer and no speedup over the
 index-calculus baseline to report from this round.
 
+## Riemann-Roch decomposition and other towers
+
+Two further attempts at an informative partial choice (rule and barriers: `THEORY.md`).
+
+**Decomposition by curves through the points** (`pdpsat/rr.py`, registered as `rr-mk`). By Abel's
+theorem $-R, P_1, \dots, P_m$ sum to $O$ exactly when they are the zeros of one function in
+$L((m+1)O)$. After a partial choice, the functions vanishing at the chosen points form a linear
+space $W$ (linear algebra, no enumeration), and the remaining points are its residual zeros. The
+decomposer matches brute force at 10 to 14 bits for $m = 2$ to 5. Against the index-calculus baseline
+at the same harness settings (3 targets per cell; additions with field operations converted at
+inversion = 10 multiplications, then wall time):
+
+| bits | $m = 2$ | $m = 3$ | $m = 4$ | tuned against tuned |
+|---|---|---|---|---|
+| 14 | 0.67, 0.41 | 0.92, 0.47 | - | 0.68, 0.59 |
+| 16 | 0.64, 0.54 | 1.00, 0.57 | 0.85, 0.45 | 0.68, 0.85 |
+| 18 | 0.61, 0.53 | 1.04, 0.73 | 0.75, 0.37 | 0.62, 0.66 |
+| 20 | 0.59, 0.57 | 1.03, 0.68 | - | 0.59, 0.67 |
+
+No speedup. The space $W$ depends on the partial choice only through the residual target $R'$, and
+its residual zeros are exactly the decompositions of $R'$; with two points left, the condition is
+Semaev's $S_3$ in $(e_1, e_2)$ coordinates. A lattice attempt at the remaining small-values problem
+found a valid completion in 0 of 263 planted cases at 14 to 20 bits: about $2^{3\ell+1}/p$ relaxed
+solutions (1.5 to 41) share the search box. It works only on 52 to 72-bit curves with factor bases
+so small that decompositions almost never exist (8 to 20 of 20 found as the ratio falls from 1.4 to
+0.08).
+
+**Other towers for the Petit-Kosters-Messeng factor base** (`pdpsat/pkm2.py`, msolve F4, planted
+decompositions; `results/pkm2.jsonl`): cube ($\mu_{3^n}$), Chebyshev ($T_{2^n}(x) = 1$, usable for
+$p \equiv -1 \bmod 2^n$) and mixed ($\mu_{2^a 3^b}$) towers behave like the 2-power tower. The degree
+stays at 4 to 7 for $m = 2$ (12 for $m = 3$), but the time tracks the factor-base size: cube tower
+$|V| = 81, 243, 729$ in 0.09, 1.7, 48 s; mixed tower $|V| = 216, 432, 1296$ in 2.1, 13.6, 537 s;
+roughly $|V|^{2.7}$ to $|V|^3$, against about $|V|$ for exhaustive decomposition. msolve 0.6.5 crashes on
+every instance near 18-bit primes, which caps the 2-power and Chebyshev series.
+
 ## Files
 
 - `pdpsat/cnf.py`: the CNF builder and arithmetic gadgets.
@@ -696,7 +731,9 @@ index-calculus baseline to report from this round.
 - `pdpsat/rhogap.py`: the gap to rho for every registered decomposer; `CLAUDE.md`: the rule that every experiment reports it.
 - `pdpsat/tune.py`: cost-model parameter choice on separate tuning curves.
 - `pdpsat/icgap.py`: speedup over the index-calculus baseline, the current yardstick.
-- `pdpsat/pkm.py`: Groebner (msolve) degree and cost of the Petit-Kosters-Messeng tower systems.
+- `pdpsat/pkm.py`, `pkm2.py`: Groebner (msolve) degree and cost of Petit-Kosters-Messeng tower systems.
+- `pdpsat/rr.py`: decomposition through the Riemann-Roch space $L((m+1)O)$.
+- `THEORY.md`: the barriers behind the negative results, and what a breakthrough would need.
 - `pdpsat/informative.py` (+ `informative_features.py`, `informative_isogeny.py`, `informative_lattice.py`), `fourier.py`, `fourier_null.py`, `learn.py`: the search for an informative structure.
 - `results/`: raw per-job JSON lines, the rendered report, the index-calculus run.
 
