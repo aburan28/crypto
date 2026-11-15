@@ -120,6 +120,41 @@ def mitm_decomposer(E: Curve, fb: list[Point], m: int, k: int, table: dict):
     return decompose
 
 
+def enum_decomposer(E: Curve, fb: list[Point], m: int):
+    """The textbook decomposition: enumerate every sorted, signed (m-1)-subset of the factor
+    base (partial sums incremental, the first point free) and look the last point up by its
+    abscissa. This is the index-calculus baseline."""
+    x2i = {P[0]: i for i, P in enumerate(fb)}
+    n = len(fb)
+
+    def decompose(R: Point):
+        hit = []
+
+        def rec(depth, start, S, chosen):
+            if depth == m - 1:
+                D = E.add(R, E.neg(S)) if S is not None else R
+                if D is None:
+                    return False
+                j = x2i.get(D[0])
+                if j is not None and j > (chosen[-1][0] if chosen else -1):
+                    hit.append(chosen + [(j, 1 if D == fb[j] else -1)])
+                    return True
+                return False
+            for j in range(start, n - (m - 1 - depth)):
+                for s in (1, -1):
+                    P = fb[j] if s == 1 else E.neg(fb[j])
+                    if rec(depth + 1, j + 1, P if S is None else E.add(S, P), chosen + [(j, s)]):
+                        return True
+            return False
+
+        if rec(0, 0, None, []):
+            js = hit[0]
+            return tuple(fb[j][0] for j, _ in js), tuple(s for _, s in js)
+        return None
+
+    return decompose
+
+
 def mitm_decomposer_v2(E: Curve, fb: list[Point], m: int, k: int, table: dict):
     """mitm_decomposer without its two wastes: a suffix only has to be disjoint from the
     prefix (not above it), so every split of a decomposition counts, about C(m, k) times

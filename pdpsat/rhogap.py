@@ -33,7 +33,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from .attack import (CountingCurve, ksum_table, ksum_table_naive, mitm_decomposer, mitm_decomposer_v2, pollard_rho,
+from .attack import (CountingCurve, enum_decomposer, ksum_table, ksum_table_naive, mitm_decomposer, mitm_decomposer_v2, pollard_rho,
                      pollard_rho_neg, propagator_decomposer)
 from .ecc import Curve, Point, factor_base, random_prime_order_curve
 from .index_calculus import index_calculus
@@ -66,7 +66,11 @@ DECOMPOSERS: dict[str, tuple[Callable, Callable | None, int | None]] = {
     # v2: 2 additions per table pair, early stop; the Python one also matches unordered suffixes.
     "prop-mitm-v2": (propagator_decomposer, ksum_table, 4),
     "py-mitm-v2": (lambda E, fb, ell, m, k, t: mitm_decomposer_v2(E, fb, m, k, t), ksum_table, 4),
+    # The index-calculus baseline: textbook exhaustive decomposition, a fresh scalar
+    # multiplication per target (no walk), the full relation count (no early stop).
+    "ic-baseline": (lambda E, fb, ell, m, k, t: enum_decomposer(E, fb, m), None, None),
 }
+NO_WALK = {"ic-baseline"}
 
 
 def curve(bits: int, label: str = LABEL):
@@ -104,7 +108,7 @@ def attack(name: str, bits: int, ell: int, m: int, k: int | None, label: str = L
     t0 = time.perf_counter()
     table = builder(E, fb, k) if builder else None
     dec = factory(E, fb, ell, m, k, table)
-    res = index_calculus(E, N, G, Q, ell, m, rng=Rng(walk_label), decomposer=dec, walk=True,
+    res = index_calculus(E, N, G, Q, ell, m, rng=Rng(walk_label), decomposer=dec, walk=name not in NO_WALK,
                          check_every=check_every, max_attempts=200 * (len(fb) + 1))
     assert res["k_verified"] and res["k"] == kQ
     return {"adds": E.adds, "time": time.perf_counter() - t0, "fb": len(fb), "N": N,

@@ -9,7 +9,8 @@ class TestRhoGap(unittest.TestCase):
     def test_every_decomposer_reports_a_gap(self):
         cells = {"cnf": (10, 4, 2, None), "cnf-direct-s4": (10, 3, 3, None), "prop-enum": (12, 4, 3, None),
                  "prop-mitm": (12, 4, 3, 2), "py-mitm": (12, 4, 3, 2),
-                 "prop-mitm-v2": (12, 4, 3, 2), "py-mitm-v2": (12, 4, 3, 2)}
+                 "prop-mitm-v2": (12, 4, 3, 2), "py-mitm-v2": (12, 4, 3, 2),
+                 "ic-baseline": (12, 4, 3, None)}
         self.assertEqual(set(cells), set(DECOMPOSERS))
         for name, (bits, ell, m, k) in cells.items():
             r = one(name, bits, ell, m, k)

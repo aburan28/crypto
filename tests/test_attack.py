@@ -2,7 +2,7 @@
 
 import unittest
 
-from pdpsat.attack import (CountingCurve, ksum_table, ksum_table_naive, mitm_decomposer, mitm_decomposer_v2,
+from pdpsat.attack import (CountingCurve, enum_decomposer, ksum_table, ksum_table_naive, mitm_decomposer, mitm_decomposer_v2,
                            pollard_rho_neg, run_ic, run_rho)
 from pdpsat.rng import Rng
 from pdpsat.ecc import factor_base
@@ -59,6 +59,23 @@ class TestAttack(unittest.TestCase):
                             T = E.add(T, P if s == 1 else E.neg(P))
                         self.assertEqual(T, inst.R)
                         self.assertEqual(len(set(found[0])), m)
+
+    def test_enum_baseline_matches_brute_force(self):
+        for t in range(3):
+            inst = instance(10, "random", t)
+            for ell, m in [(4, 2), (4, 3), (5, 3), (5, 4)]:
+                fb = factor_base(inst.E, ell)
+                if len(fb) < m:
+                    continue
+                found = enum_decomposer(inst.E, fb, m)(inst.R)
+                truth = [x for x in decompositions(inst.E, inst.R, ell, m) if len(set(x)) == m]
+                self.assertEqual(found is not None, bool(truth), (t, ell, m))
+                if found:
+                    T = None
+                    for x, s in zip(*found):
+                        P = inst.E.lift_x(x)
+                        T = inst.E.add(T, P if s == 1 else inst.E.neg(P))
+                    self.assertEqual(T, inst.R)
 
     def test_rho_with_negation_map(self):
         for t in range(3):
