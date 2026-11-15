@@ -219,12 +219,16 @@ def main(argv):
         print(f"datasets built in {time.perf_counter() - t0:.1f}s; densities "
               + ", ".join(f"D{j}={sum(A.labels[j]) / len(A.points):.3f}" for j in (1, 2, 3)), flush=True)
         rows = I.evaluate(A, B, names)
-        with open("results/informative.jsonl", "a") as f:
+        import os
+
+        with open(os.environ.get("INFO_OUT", "results/informative.jsonl"), "a") as f:
             for r in rows:
                 f.write(json.dumps(r) + "\n")
         print("RUN-DONE", flush=True)
     elif argv[1] == "report":
-        print(I.report([json.loads(l) for l in open("results/informative.jsonl")]))
+        import os
+
+        print(I.report([json.loads(l) for l in open(os.environ.get("INFO_OUT", "results/informative.jsonl"))]))
 
 
 def report(rows: list[dict]) -> str:
