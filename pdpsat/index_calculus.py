@@ -143,7 +143,8 @@ def index_calculus(E: Curve, N: int, G: tuple[int, int], Q: Point, ell: int, m: 
             la_time += time.perf_counter() - t0
             if values[-1] is not None or len(rows) > 3 * ncols:
                 break
-            collect(check_every)
+            # Each check is a dense O(F^3) solve, so the interval grows with F.
+            collect(max(check_every, ncols // 16))
         k = values[-1]
     else:
         collect(ncols + extra_relations)

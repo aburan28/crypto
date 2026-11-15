@@ -190,18 +190,57 @@ def grid_tuned(out_path: str = "results/rhogap.jsonl", limit: float = 1800, log=
                 f"gap {r.get('gap_adds', float('nan')):.1f}x adds, {r.get('gap_time', float('nan')):.0f}x time")
 
 
+RHO_TABLE = "results/rho_baseline.json"
+
+
+def rho_table(bits_list=range(12, 31, 2), reps: int = 20, path: str = RHO_TABLE) -> dict:
+    """One shared rho baseline per field size (plain and with the negation map, `reps` runs
+    each); the report recomputes every gap against it, so all rows share one yardstick."""
+    out = {}
+    for bits in bits_list:
+        r = rho_baseline(bits, reps=reps)
+        out[str(bits)] = r
+        print(f"rho {bits}b: plain {r['plain_adds']:,.0f}, negation map {r['neg_adds']:,.0f}, "
+              f"expected plain {r['adds_expected']:,.0f}", flush=True)
+    with open(path, "w") as f:
+        json.dump(out, f, indent=1)
+    return out
+
+
+def rebase(rows: list[dict], path: str = RHO_TABLE) -> list[dict]:
+    """Recompute rho_* and gap_* from the shared baseline, where it covers the row's size."""
+    if not Path(path).exists():
+        return rows
+    table = json.load(open(path))
+    out = []
+    for r in rows:
+        b = table.get(str(r["bits"]))
+        if b and r["status"] in ("done", "timeout"):
+            r = dict(r, rho_adds=b["adds"], rho_time=b["time"], rho_plain_adds=b["plain_adds"],
+                     rho_neg_adds=b["neg_adds"])
+            r["gap_time"] = r["attack_time"] / b["time"]
+            if r["status"] == "done":
+                r["gap_adds"] = r["attack_adds"] / b["adds"]
+                r["bound_2sqrtFN_over_rho"] = 2 * math.sqrt(r["fb"] * r["N"]) / b["adds"]
+        out.append(r)
+    return out
+
+
 def report(rows: list[dict]) -> str:
-    lines = ["Gap to Pollard rho on the same curve (attack / rho; rho = mean of 5 runs). "
+    rows = rebase(rows)
+    lines = ["Gap to Pollard rho on the same curve (attack / rho; rho = the better of plain rho and rho "
+             "with the negation map, mean of 20 runs each, from results/rho_baseline.json; tuned rows are "
+             "the mean of 3 targets with parameters chosen on two other curves). "
              "Below 1 would beat rho. A timeout gives a lower bound on the time gap.", "",
              "| decomposer | bits | ell, m, k | F | status | attack adds | rho adds | gap (adds) | "
              "attack time | rho time | gap (time) | 2 sqrt(FN) / rho |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|"]
-    for r in sorted(rows, key=lambda r: (r["name"], r["bits"])):
+    for r in sorted(rows, key=lambda r: (r["name"], r.get("tuned", False), r["bits"])):
         if r["status"] == "error":
             continue
         t = r["status"] == "timeout"
         lines.append(
-            f"| {r['name']} | {r['bits']} | {r['ell']}, {r['m']}, {r['k'] or '-'} | {r.get('fb', '-')} | {r['status']} | "
+            f"| {r['name']}{' (tuned)' if r.get('tuned') else ''} | {r['bits']} | {r['ell']}, {r['m']}, {r['k'] or '-'} | {r.get('fb', '-')} | {r['status']} | "
             + (f"- | {r['rho_adds']:,.0f} | - | > {r['attack_time']:.0f} s | {r['rho_time'] * 1e3:.1f} ms | "
                f"> {r['gap_time']:,.0f} | - |" if t else
                f"{r['attack_adds']:,} | {r['rho_adds']:,.0f} | {r['gap_adds']:.1f} | {r['attack_time']:.2f} s | "
@@ -218,6 +257,8 @@ if __name__ == "__main__":
     elif cmd == "grid":
         grid()
         print("GRID-DONE rhogap", flush=True)
+    elif cmd == "rho-table":
+        rho_table()
     elif cmd == "grid-tuned":
         grid_tuned()
         print("GRID-DONE tuned", flush=True)

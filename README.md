@@ -536,6 +536,45 @@ No decomposer gets below 1 at any size, and every gap grows with the field. The 
 meet-in-the-middle table, grows roughly like $\sqrt{F}$, as the bound $2\sqrt{F N}$ predicts; the
 SAT propagator costs about the same additions as plain Python and 3.5 to 8 times its wall time.
 
+## Attack v2: closing part of the gap
+
+Four inefficiencies in the shared-table attack were removed, and the yardstick was made stronger at
+the same time (`pdpsat/attack.py`, `pdpsat/tune.py`, `pdpsat/rhogap.py`):
+
+- **Table at 2 additions per pair.** Only the sums whose first sign is $+$ are computed, incrementally;
+  the other half are free negations (8 additions per pair before).
+- **Unordered suffix matching.** A table hit counts whenever the suffix is disjoint from the prefix,
+  not only when its indices lie above the prefix, so every split of a decomposition is found: about
+  $\binom{m}{k}$ times more hits per attempt. A one-point prefix costs one addition, not two.
+- **Early stop.** The system is solved from $F/2$ relations on, at intervals growing with $F$,
+  and collection stops once $k$ is determined.
+- **Parameters chosen elsewhere.** A cost model ranks $(\ell, m, k)$ with the real factor-base sizes;
+  the best four are run on two other curves and the winner is used on the evaluation curve, so no
+  gap below is a best-of-sweep on its own instance. Each tuned cell is the mean of 3 targets.
+- **Stronger rho.** The baseline is now the better of plain rho and rho with the negation map, 20
+  runs each per field size (`results/rho_baseline.json`); all gaps, old and new, are recomputed
+  against it. Rho's fixed setup (about 720 additions for 20 step points) is included and dominates
+  below 20 bits.
+
+Gap to rho (attack / rho, curve additions; wall time in brackets; `results/RHOGAP.md`):
+
+| bits | rho | v1 Python MITM | v2 Python MITM ($\ell$, $m$, $k$) | v2 SAT propagator |
+|---|---|---|---|---|
+| 14 | 933 | 6.4 | 2.7 [3] (5, 3, 2) | 3.9 [32] |
+| 16 | 1,140 | 8.6 | 6.5 [12] (5, 4, 3) | 7.6 [30] |
+| 18 | 1,612 | 17.7 | 5.4 [6] (5, 4, 3) | 6.7 [52] |
+| 20 | 2,003 | 35.3 | 14.9 [18] (7, 3, 2) | 10.8 [95] |
+| 22 | 3,263 | 55.8 | 10.4 [25] (6, 4, 3) | 12.5 [143] |
+| 24 | 4,673 | 73.7 | 22.9 [103] (9, 3, 2) | 42.3 [344] |
+| 26 | 7,614 | - | 32.9 [117] (7, 4, 3) | - |
+| 28 | 12,482 | - | 47.8 [208] (10, 3, 2) | - |
+| 30 | 22,629 | - | 95.6 [119] (6, 6, 4) | - |
+
+v2 needs 1.3 to 5.4 times fewer additions than v1 at equal size, and the best tuned choices move to
+$m = 4$ with a three-point table. The gap still grows with the field (2.7 at 14 bits, 96 at 30 bits),
+as $2\sqrt{F N}$ predicts, so no amount of tuning of this family reaches 1. The SAT propagator
+keeps the ordered matching and is 5 to 10 times slower than Python at the same additions.
+
 ## Files
 
 - `pdpsat/cnf.py`: the CNF builder and arithmetic gadgets.
@@ -553,6 +592,7 @@ SAT propagator costs about the same additions as plain Python and 3.5 to 8 times
 - `pdpsat/propagator.py`, `twolevel.py`, `edwards.py`, `algfb.py`: the four attempts at the obstacle.
 - `pdpsat/attack.py`: the full attack with shared-table decomposers, counted against Pollard rho.
 - `pdpsat/rhogap.py`: the gap to rho for every registered decomposer; `CLAUDE.md`: the rule that every experiment reports it.
+- `pdpsat/tune.py`: cost-model parameter choice on separate tuning curves.
 - `results/`: raw per-job JSON lines, the rendered report, the index-calculus run.
 
 ## References
