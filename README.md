@@ -712,6 +712,15 @@ $|V| = 81, 243, 729$ in 0.09, 1.7, 48 s; mixed tower $|V| = 216, 432, 1296$ in 2
 roughly $|V|^{2.7}$ to $|V|^{3.3}$, against about $|V|$ for exhaustive decomposition. msolve 0.6.5 crashes on
 every instance near 18-bit primes, which caps the 2-power and Chebyshev series.
 
+**Semaev's split system** (`pdpsat/semaev_chain.py`, `results/semaev_chain.jsonl`). Semaev (2015)
+replaced $S_{m+1}$ by a chain of $S_3$ equations with $m - 2$ auxiliary unknowns and conjectured a low
+degree of regularity under Groebner bases, which would make the decomposition subexponential. With
+the factor base cut out by the mixed tower ($|V| \approx p^{1/m}$) and msolve's F4: for $m = 3$ the
+degree rises with the factor base (6, 7, at least 8 at $|V| = 6, 12, 36$) and the time goes from
+0.04 s to 1.5 s to a 600 s timeout, no better than the direct $S_4$ system on the same towers (1.0 s,
+then a timeout); $m = 4$ took 1.6 s at $|V| = 6$ and crashed msolve at $|V| = 12$. The measured degree
+grows, as the later critiques of the first-fall-degree heuristic found.
+
 ## Files
 
 - `pdpsat/cnf.py`: the CNF builder and arithmetic gadgets.
@@ -733,6 +742,7 @@ every instance near 18-bit primes, which caps the 2-power and Chebyshev series.
 - `pdpsat/icgap.py`: speedup over the index-calculus baseline, the current yardstick.
 - `pdpsat/pkm.py`, `pkm2.py`: Groebner (msolve) degree and cost of Petit-Kosters-Messeng tower systems.
 - `pdpsat/rr.py`: decomposition through the Riemann-Roch space $L((m+1)O)$.
+- `pdpsat/semaev_chain.py`: Semaev's split summation system under F4.
 - `THEORY.md`: the barriers behind the negative results, and what a breakthrough would need.
 - `pdpsat/informative.py` (+ `informative_features.py`, `informative_isogeny.py`, `informative_lattice.py`), `fourier.py`, `fourier_null.py`, `learn.py`: the search for an informative structure.
 - `results/`: raw per-job JSON lines, the rendered report, the index-calculus run.
