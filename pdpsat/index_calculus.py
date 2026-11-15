@@ -30,7 +30,8 @@ def index_calculus(E: Curve, N: int, G: tuple[int, int], Q: Point, ell: int, m: 
                    rng: Rng | None = None, extra_relations: int = 8,
                    log: Callable[[str], None] | None = None,
                    brute_force: bool = False,
-                   decomposer: Callable | None = None, walk: bool = False) -> dict:
+                   decomposer: Callable | None = None, walk: bool = False,
+                   check_every: int | None = None, max_attempts: int | None = None) -> dict:
     """Recover k with Q = k*G, and return statistics about how it went."""
     start = time.perf_counter()
     if rng is None:
@@ -106,6 +107,8 @@ def index_calculus(E: Curve, N: int, G: tuple[int, int], Q: Point, ell: int, m: 
             if R is None or R[1] == 0:
                 continue
             stats["attempts"] += 1
+            if max_attempts is not None and stats["attempts"] > max_attempts:
+                raise RuntimeError(f"no {target} relations within {max_attempts} attempts")
             found = decompose(R)
             if found is None:
                 continue
@@ -130,8 +133,21 @@ def index_calculus(E: Curve, N: int, G: tuple[int, int], Q: Point, ell: int, m: 
     values: list[int | None] = []
     rank = 0
     la_time = 0.0
-    collect(ncols + extra_relations)
-    for retry in range(MAX_RETRIES + 1):
+    if check_every:
+        # Early stop: k is often determined before the system has full rank. Start at
+        # half the unknowns and solve after every `check_every` new relations.
+        collect(ncols // 2)
+        while True:
+            t0 = time.perf_counter()
+            values, rank = solve_mod_prime(rows, rhs, N)
+            la_time += time.perf_counter() - t0
+            if values[-1] is not None or len(rows) > 3 * ncols:
+                break
+            collect(check_every)
+        k = values[-1]
+    else:
+        collect(ncols + extra_relations)
+    for retry in range(0 if check_every and values and values[-1] is not None else MAX_RETRIES + 1):
         t0 = time.perf_counter()
         values, rank = solve_mod_prime(rows, rhs, N)
         la_time += time.perf_counter() - t0

@@ -52,6 +52,32 @@ class CountingCurve(Curve):
 
 
 def ksum_table(E: Curve, fb: list[Point], k: int) -> dict:
+    """Signed k-subset sum -> list of ((j, s), ...), indices increasing.
+
+    Only the sums whose first sign is + are computed, incrementally (one addition per
+    extension, none for the first point); the other half are their negations, which are
+    free. For k = 2 that is 2 additions per pair (P + Q and P - Q) instead of 8 in
+    ksum_table_naive."""
+    table: dict = {}
+    n = len(fb)
+
+    def rec(start, depth, T, combo):
+        if depth == k:
+            table.setdefault(T, []).append(tuple(combo))
+            table.setdefault(E.neg(T), []).append(tuple((j, -s) for j, s in combo))
+            return
+        for j in range(start, n - (k - depth) + 1):
+            if depth == 0:
+                rec(j + 1, 1, fb[j], [(j, 1)])
+            else:
+                rec(j + 1, depth + 1, E.add(T, fb[j]), combo + [(j, 1)])
+                rec(j + 1, depth + 1, E.add(T, E.neg(fb[j])), combo + [(j, -1)])
+
+    rec(0, 0, None, [])
+    return table
+
+
+def ksum_table_naive(E: Curve, fb: list[Point], k: int) -> dict:
     """Signed k-subset sum -> list of ((j, s), ...), indices increasing (propagator.py format)."""
     table: dict = {}
     for js in combinations(range(len(fb)), k):
@@ -83,6 +109,41 @@ def mitm_decomposer(E: Curve, fb: list[Point], m: int, k: int, table: dict):
                 for s in (1, -1):
                     P = fb[j] if s == 1 else E.neg(fb[j])
                     if rec(depth + 1, j + 1, E.add(S, P), chosen + [(j, s)]):
+                        return True
+            return False
+
+        if rec(0, 0, None, []):
+            js = hit[0]
+            return tuple(fb[j][0] for j, _ in js), tuple(s for _, s in js)
+        return None
+
+    return decompose
+
+
+def mitm_decomposer_v2(E: Curve, fb: list[Point], m: int, k: int, table: dict):
+    """mitm_decomposer without its two wastes: a suffix only has to be disjoint from the
+    prefix (not above it), so every split of a decomposition counts, about C(m, k) times
+    more hits per attempt; and the prefix sum starts at its first point, so a one-point
+    prefix costs one addition (R - S) instead of two."""
+    a = m - k
+    n = len(fb)
+
+    def decompose(R: Point):
+        hit = []
+
+        def rec(depth, start, S, chosen):
+            if depth == a:
+                D = E.add(R, E.neg(S))
+                used = {j for j, _ in chosen}
+                for suffix in table.get(D, ()):
+                    if not any(j in used for j, _ in suffix):
+                        hit.append(sorted(chosen + list(suffix)))
+                        return True
+                return False
+            for j in range(start, n - (a - depth) + 1):
+                for s in (1, -1):
+                    P = fb[j] if s == 1 else E.neg(fb[j])
+                    if rec(depth + 1, j + 1, P if S is None else E.add(S, P), chosen + [(j, s)]):
                         return True
             return False
 
@@ -132,6 +193,44 @@ def pollard_rho(E: Curve, N: int, G: Point, Q: Point, rng: Rng, r: int = 20) -> 
             k = (a2 - a) * pow(b - b2, -1, N) % N
             assert E.mul(k, G) == Q
             return {"k": k, "adds": ce.adds, "walk_adds": ce.adds - setup, "time": time.perf_counter() - t0}
+
+
+def canon(E: Curve, P: Point) -> tuple[Point, int]:
+    """The representative of {P, -P} with y <= (p - 1) / 2, and the sign that maps P to it."""
+    if P is None or P[1] <= (E.p - 1) // 2:
+        return P, 1
+    return E.neg(P), -1
+
+
+def pollard_rho_neg(E: Curve, N: int, G: Point, Q: Point, rng: Rng, r: int = 20) -> dict:
+    """Pollard rho with the negation map: the walk runs on classes {P, -P}, expected
+    sqrt(pi N / 4) additions. A fruitless cycle shows up as a repeated point with a
+    degenerate relation; the walk then escapes by doubling."""
+    t0 = time.perf_counter()
+    ce = CountingCurve.of(E)
+    steps = [(rng.between(0, N - 1), rng.between(0, N - 1)) for _ in range(r)]
+    M = [ce.add(ce.mul(c, G), ce.mul(d, Q)) for c, d in steps]
+    a, b = rng.between(1, N - 1), rng.between(1, N - 1)
+    X, sg = canon(E, ce.add(ce.mul(a, G), ce.mul(b, Q)))
+    a, b = a * sg % N, b * sg % N
+    seen: dict = {}
+    escapes = 0
+    while True:
+        if X in seen:
+            a2, b2 = seen[X]
+            if (b - b2) % N:
+                k = (a2 - a) * pow(b - b2, -1, N) % N
+                assert E.mul(k, G) == Q
+                return {"k": k, "adds": ce.adds, "time": time.perf_counter() - t0, "escapes": escapes}
+            escapes += 1
+            X, sg = canon(E, ce.add(X, X))
+            a, b = 2 * a * sg % N, 2 * b * sg % N
+            continue
+        seen[X] = (a, b)
+        i = (X[0] if X else 0) % r
+        c, d = steps[i]
+        X, sg = canon(E, ce.add(X, M[i]))
+        a, b = (a + c) * sg % N, (b + d) * sg % N
 
 
 def run_ic(bits: int, ell: int, m: int, k: int | None, method: str, label: str = "pdpsat/attack") -> dict:

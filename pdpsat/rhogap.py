@@ -33,7 +33,8 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from .attack import CountingCurve, ksum_table, mitm_decomposer, pollard_rho, propagator_decomposer
+from .attack import (CountingCurve, ksum_table, ksum_table_naive, mitm_decomposer, mitm_decomposer_v2, pollard_rho,
+                     pollard_rho_neg, propagator_decomposer)
 from .ecc import Curve, Point, factor_base, random_prime_order_curve
 from .index_calculus import index_calculus
 from .rng import Rng
@@ -54,60 +55,79 @@ def cnf_decomposer(E: Curve, fb, ell: int, m: int, k, table, direct: bool = Fals
     return decompose
 
 
-# name -> (factory(E, fb, ell, m, k, table) -> decompose, needs a k-sum table)
-DECOMPOSERS: dict[str, tuple[Callable, bool]] = {
-    "cnf": (cnf_decomposer, False),
-    "cnf-direct-s4": (lambda E, fb, ell, m, k, t: cnf_decomposer(E, fb, ell, m, k, t, direct=True), False),
-    "prop-enum": (lambda E, fb, ell, m, k, t: propagator_decomposer(E, fb, ell, m, None, None), False),
-    "prop-mitm": (propagator_decomposer, True),
-    "py-mitm": (lambda E, fb, ell, m, k, t: mitm_decomposer(E, fb, m, k, t), True),
+# name -> (factory(E, fb, ell, m, k, table) -> decompose, table builder or None, early-stop interval or None).
+# The v1 entries keep the naive table and full relation count so their gaps stay reproducible.
+DECOMPOSERS: dict[str, tuple[Callable, Callable | None, int | None]] = {
+    "cnf": (cnf_decomposer, None, None),
+    "cnf-direct-s4": (lambda E, fb, ell, m, k, t: cnf_decomposer(E, fb, ell, m, k, t, direct=True), None, None),
+    "prop-enum": (lambda E, fb, ell, m, k, t: propagator_decomposer(E, fb, ell, m, None, None), None, None),
+    "prop-mitm": (propagator_decomposer, ksum_table_naive, None),
+    "py-mitm": (lambda E, fb, ell, m, k, t: mitm_decomposer(E, fb, m, k, t), ksum_table_naive, None),
+    # v2: 2 additions per table pair, early stop; the Python one also matches unordered suffixes.
+    "prop-mitm-v2": (propagator_decomposer, ksum_table, 4),
+    "py-mitm-v2": (lambda E, fb, ell, m, k, t: mitm_decomposer_v2(E, fb, m, k, t), ksum_table, 4),
 }
 
 
-def curve(bits: int):
-    rng = Rng(f"{LABEL}/{bits}")
+def curve(bits: int, label: str = LABEL):
+    rng = Rng(f"{label}/{bits}")
     E, N, G = random_prime_order_curve(bits, rng)
     kQ = rng.between(2, N - 1)
     return E, N, G, kQ
 
 
 def rho_baseline(bits: int, reps: int = 5) -> dict:
+    """Plain rho and rho with the negation map, mean of `reps` runs each. `adds` and
+    `time` are the better of the two, which is what every gap is measured against."""
     E, N, G, kQ = curve(bits)
     Q = E.mul(kQ, G)
-    runs = [pollard_rho(E, N, G, Q, Rng(f"{LABEL}/{bits}/rho/{i}")) for i in range(reps)]
-    assert all(r["k"] == kQ for r in runs)
-    return {"adds": statistics.fmean(r["adds"] for r in runs),
-            "time": statistics.fmean(r["time"] for r in runs),
-            "adds_expected": math.sqrt(math.pi * N / 2), "reps": reps}
+    plain = [pollard_rho(E, N, G, Q, Rng(f"{LABEL}/{bits}/rho/{i}")) for i in range(reps)]
+    neg = [pollard_rho_neg(E, N, G, Q, Rng(f"{LABEL}/{bits}/rhoneg/{i}")) for i in range(reps)]
+    assert all(r["k"] == kQ for r in plain + neg)
+    pa, pt = statistics.fmean(r["adds"] for r in plain), statistics.fmean(r["time"] for r in plain)
+    na, nt = statistics.fmean(r["adds"] for r in neg), statistics.fmean(r["time"] for r in neg)
+    return {"adds": min(pa, na), "time": min(pt, nt), "plain_adds": pa, "plain_time": pt,
+            "neg_adds": na, "neg_time": nt, "adds_expected": math.sqrt(math.pi * N / 2), "reps": reps}
 
 
-def attack(name: str, bits: int, ell: int, m: int, k: int | None) -> dict:
-    factory, needs_table = DECOMPOSERS[name]
-    E0, N, G, kQ = curve(bits)
+def attack(name: str, bits: int, ell: int, m: int, k: int | None, label: str = LABEL, rep: int = 0) -> dict:
+    """One full attack. rep 0 is the curve's standard target; rep i > 0 a fresh target and walk."""
+    factory, builder, check_every = DECOMPOSERS[name]
+    E0, N, G, kQ = curve(bits, label)
+    walk_label = f"{label}/{bits}/walk"
+    if rep:
+        kQ = Rng(f"{label}/{bits}/target/{rep}").between(2, N - 1)
+        walk_label += f"/{rep}"
     Q = E0.mul(kQ, G)
     E = CountingCurve.of(E0)
     fb = factor_base(E0, ell)
     t0 = time.perf_counter()
-    table = ksum_table(E, fb, k) if needs_table else None
+    table = builder(E, fb, k) if builder else None
     dec = factory(E, fb, ell, m, k, table)
-    res = index_calculus(E, N, G, Q, ell, m, rng=Rng(f"{LABEL}/{bits}/walk"), decomposer=dec, walk=True)
+    res = index_calculus(E, N, G, Q, ell, m, rng=Rng(walk_label), decomposer=dec, walk=True,
+                         check_every=check_every, max_attempts=200 * (len(fb) + 1))
     assert res["k_verified"] and res["k"] == kQ
     return {"adds": E.adds, "time": time.perf_counter() - t0, "fb": len(fb), "N": N,
             "relations": res["relations"], "attempts": res["attempts"]}
 
 
-def one(name: str, bits: int, ell: int, m: int, k: int | None) -> dict:
+def one(name: str, bits: int, ell: int, m: int, k: int | None, reps: int = 1) -> dict:
+    """The gap for one cell; with reps > 1 the attack cost is the mean over reps targets."""
     rho = rho_baseline(bits)
-    att = attack(name, bits, ell, m, k)
-    return {"name": name, "bits": bits, "ell": ell, "m": m, "k": k, "status": "done",
+    runs = [attack(name, bits, ell, m, k, rep=i) for i in range(reps)]
+    att = {"adds": statistics.fmean(r["adds"] for r in runs), "time": statistics.fmean(r["time"] for r in runs),
+           "fb": runs[0]["fb"], "N": runs[0]["N"]}
+    return {"name": name, "bits": bits, "ell": ell, "m": m, "k": k, "status": "done", "reps": reps,
+            "attack_adds_runs": [r["adds"] for r in runs],
             "attack_adds": att["adds"], "attack_time": att["time"], "fb": att["fb"], "N": att["N"],
             "rho_adds": rho["adds"], "rho_time": rho["time"],
+            "rho_plain_adds": rho["plain_adds"], "rho_neg_adds": rho["neg_adds"],
             "gap_adds": att["adds"] / rho["adds"], "gap_time": att["time"] / rho["time"],
             "bound_2sqrtFN_over_rho": 2 * math.sqrt(att["fb"] * att["N"]) / rho["adds"]}
 
 
-def one_subprocess(name: str, bits: int, ell: int, m: int, k: int | None, limit: float) -> dict:
-    cmd = [sys.executable, "-m", "pdpsat.rhogap", "one", name, str(bits), str(ell), str(m), str(k or 0)]
+def one_subprocess(name: str, bits: int, ell: int, m: int, k: int | None, limit: float, reps: int = 1) -> dict:
+    cmd = [sys.executable, "-m", "pdpsat.rhogap", "one", name, str(bits), str(ell), str(m), str(k or 0), str(reps)]
     t0 = time.perf_counter()
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=limit,
@@ -147,6 +167,29 @@ def grid(out_path: str = "results/rhogap.jsonl", limit: float = 900, log=print) 
                 f"gap {r.get('gap_adds', float('nan')):.1f}x adds, {r.get('gap_time', float('nan')):.0f}x time")
 
 
+TUNED = [("py-mitm-v2", b) for b in range(14, 31, 2)] + [("prop-mitm-v2", b) for b in range(14, 25, 2)]
+
+
+def grid_tuned(out_path: str = "results/rhogap.jsonl", limit: float = 1800, log=print) -> None:
+    """Cells whose parameters are chosen by tune.tune on a separate curve."""
+    from .tune import tune
+
+    done = set()
+    if Path(out_path).exists():
+        done = {(r["name"], r["bits"]) for r in map(json.loads, open(out_path)) if r.get("tuned")}
+    with open(out_path, "a") as f:
+        for name, bits in TUNED:
+            if (name, bits) in done:
+                continue
+            ell, m, k = tune(name, bits, log=log)
+            r = one_subprocess(name, bits, ell, m, k, limit=limit, reps=3)
+            r["tuned"] = True
+            f.write(json.dumps(r) + "\n")
+            f.flush()
+            log(f"{name:>14} {bits}b tuned l={ell} m={m} k={k}: {r['status']}, "
+                f"gap {r.get('gap_adds', float('nan')):.1f}x adds, {r.get('gap_time', float('nan')):.0f}x time")
+
+
 def report(rows: list[dict]) -> str:
     lines = ["Gap to Pollard rho on the same curve (attack / rho; rho = mean of 5 runs). "
              "Below 1 would beat rho. A timeout gives a lower bound on the time gap.", "",
@@ -170,10 +213,14 @@ if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "one":
         name, bits, ell, m, k = sys.argv[2], *map(int, sys.argv[3:7])
-        print(json.dumps(one(name, bits, ell, m, k or None)))
+        reps = int(sys.argv[7]) if len(sys.argv) > 7 else 1
+        print(json.dumps(one(name, bits, ell, m, k or None, reps)))
     elif cmd == "grid":
         grid()
         print("GRID-DONE rhogap", flush=True)
+    elif cmd == "grid-tuned":
+        grid_tuned()
+        print("GRID-DONE tuned", flush=True)
     elif cmd == "report":
         path = sys.argv[2] if len(sys.argv) > 2 else "results/rhogap.jsonl"
         print(report([json.loads(l) for l in open(path)]))
