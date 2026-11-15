@@ -534,7 +534,7 @@ timeout (900 s) gives a lower bound. Full table: `results/RHOGAP.md`.
 
 No decomposer gets below 1 at any size, and every gap grows with the field. The best, the shared
 meet-in-the-middle table, grows roughly like $\sqrt{F}$, as the bound $2\sqrt{F N}$ predicts; the
-SAT propagator costs the same additions as plain Python and 5 to 10 times its wall time.
+SAT propagator costs about the same additions as plain Python and 3.5 to 8 times its wall time.
 
 ## Files
 
