@@ -709,7 +709,7 @@ decompositions; `results/pkm2.jsonl`): cube ($\mu_{3^n}$), Chebyshev ($T_{2^n}(x
 $p \equiv -1 \bmod 2^n$) and mixed ($\mu_{2^a 3^b}$) towers behave like the 2-power tower. The degree
 stays at 4 to 7 for $m = 2$ (12 for $m = 3$), but the time tracks the factor-base size: cube tower
 $|V| = 81, 243, 729$ in 0.09, 1.7, 48 s; mixed tower $|V| = 216, 432, 1296$ in 2.1, 13.6, 537 s;
-roughly $|V|^{2.7}$ to $|V|^3$, against about $|V|$ for exhaustive decomposition. msolve 0.6.5 crashes on
+roughly $|V|^{2.7}$ to $|V|^{3.3}$, against about $|V|$ for exhaustive decomposition. msolve 0.6.5 crashes on
 every instance near 18-bit primes, which caps the 2-power and Chebyshev series.
 
 ## Files
