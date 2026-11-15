@@ -603,6 +603,43 @@ The CNF decomposers are 1,500 to 30,000 times slower than the baseline in wall t
 look favourable only because a SAT solver performs none), and the enumeration propagator costs 0.6 to
 1.1 times the baseline's additions while running 4 to 8 times slower.
 
+## The Petit-Kosters-Messeng route with Groebner bases
+
+The one published line toward a subexponential decomposition over prime fields (Petit, Kosters,
+Messeng, PKC 2016) takes the factor base $V = \{x : x^{2^n} = 1\}$, a subgroup of $\mathbb{F}_p^*$
+($p \equiv 1 \bmod 2^n$), and writes membership as a tower of squarings $t_{j+1} = t_j^2$,
+$t_{n-1}^2 = 1$. The decomposition becomes a system of many low-degree equations, the prime-field
+analogue of Weil descent, and is subexponential only if the Groebner solving degree stays small
+enough as $n$ grows. SAT on the same tower was already 19 to 111 times worse than the interval
+factor base (`algfb.py`, "c-power"), so this round measures the Groebner side directly
+(`pdpsat/pkm.py`, msolve 0.6.5 F4, planted decompositions, $p \approx 2^{m n + 2}$, 600 s limit;
+`results/PKM.md`). Control: the interval factor base in bits ($x = \sum 2^j b_j$, $b_j^2 = b_j$).
+
+| m | n | p bits | tower: F4 max degree, time | bits: F4 max degree, time |
+|---|---|---|---|---|
+| 2 | 5 | 12 | 4, 0.02 s | 6, 0.18 s |
+| 2 | 7 | 16 | 5, 0.54 s | 7, 118 s |
+| 2 | 9 | 20 | 5, 45 s | timeout (degree $\ge 8$) |
+| 2 | 10 | 22 | timeout (degree $\ge 6$) | - |
+| 3 | 3 | 11 | 12, 0.04 s | 12, 0.68 s |
+| 3 | 4 | 14 | 12, 14.6 s | 13, 173 s |
+| 3 | 6 | 20 | timeout (degree $\ge 12$) | - |
+
+msolve crashed (segmentation fault) on every instance tried at $m = 2$, $n = 8$ and $m = 3$, $n = 5$;
+those cells are missing, not results.
+
+The tower beats the bit encoding, and its F4 degree barely moves (4 to 6 for $m = 2$, 12 for
+$m = 3$), but the matrices still widen by about $2^{1.1}$ per step of $n$ (about $\sqrt{p}$ for
+$m = 2$) and the time grows by about $2^{1.6}$ per bit of $p$ for $m = 2$ and $2^{2.8}$ for $m = 3$:
+the $2^n$ roots of the tower reappear as standard monomials, so the Groebner basis enumerates them.
+**Speedup over the index-calculus baseline** (exhaustive decomposition of the same target over the
+same factor base, `results/pkm_vs_baseline.json`): $10^{-3}$ at 6 bits falling to
+$2 \times 10^{-6}$ at 20 bits for $m = 2$, and $5 \times 10^{-4}$ falling to $3 \times 10^{-7}$ at
+14 bits for $m = 3$. (Groebner returns every decomposition and the baseline stops at the first; the
+gap is far larger than that difference.) The route gives no sign of subexponential behaviour at
+these sizes; consistent with the literature's later findings on first-fall-degree heuristics, a
+bounded degree does not bound the cost here.
+
 ## Files
 
 - `pdpsat/cnf.py`: the CNF builder and arithmetic gadgets.
@@ -622,6 +659,7 @@ look favourable only because a SAT solver performs none), and the enumeration pr
 - `pdpsat/rhogap.py`: the gap to rho for every registered decomposer; `CLAUDE.md`: the rule that every experiment reports it.
 - `pdpsat/tune.py`: cost-model parameter choice on separate tuning curves.
 - `pdpsat/icgap.py`: speedup over the index-calculus baseline, the current yardstick.
+- `pdpsat/pkm.py`: Groebner (msolve) degree and cost of the Petit-Kosters-Messeng tower systems.
 - `results/`: raw per-job JSON lines, the rendered report, the index-calculus run.
 
 ## References
