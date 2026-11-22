@@ -1027,4 +1027,92 @@ mod tests {
             assert_eq!(got, expected);
         }
     }
+
+    /// Semi-regular d_reg: first k ≥ 1 where [t^k] (1−t²)^m/(1−t)^n ≤ 0.
+    /// Bardet–Faugère–Salvy prediction; exact integer arithmetic.
+    fn semireg_dreg(n: usize, m: usize, prec: usize) -> Option<usize> {
+        let mut num = vec![0i128; prec + 1];
+        let mut binom = 1i128;
+        for j in 0..=m {
+            if 2 * j <= prec {
+                num[2 * j] = if j % 2 == 0 { binom } else { -binom };
+            }
+            binom = binom * (m - j) as i128 / (j + 1) as i128;
+        }
+        for k in 1..=prec {
+            let mut s = 0i128;
+            let mut mm = 1i128;
+            for j in 0..=k {
+                if j > 0 {
+                    mm = mm * (n + j - 1) as i128 / j as i128;
+                }
+                s += num[k - j] * mm;
+            }
+            if s <= 0 {
+                return Some(k);
+            }
+        }
+        None
+    }
+
+    struct Xs(u64);
+    impl Xs {
+        fn next(&mut self) -> u64 {
+            let mut x = self.0;
+            x ^= x >> 12;
+            x ^= x << 25;
+            x ^= x >> 27;
+            self.0 = x;
+            x.wrapping_mul(0x2545F4914F6CDD1D)
+        }
+        fn below(&mut self, n: u64) -> u64 {
+            self.next() % n
+        }
+    }
+
+    fn dense_homogeneous_quadric(rng: &mut Xs, n: usize, p: u64) -> Poly {
+        let mut terms: Vec<(Vec<u32>, u64)> = Vec::new();
+        for i in 0..n {
+            for j in i..n {
+                if rng.below(4) == 0 {
+                    continue;
+                }
+                let c = 1 + rng.below(p - 1);
+                let mut e = vec![0u32; n];
+                e[i] += 1;
+                e[j] += 1;
+                terms.push((e, c));
+            }
+        }
+        if terms.is_empty() {
+            let mut e = vec![0u32; n];
+            e[0] += 2;
+            terms.push((e, 1));
+        }
+        normalise(&terms, p, Ordering::Grevlex)
+    }
+
+    #[test]
+    fn solving_degree_tracks_the_semiregular_prediction() {
+        // Calibration of the instrument: over F_65521, for m = n+1, n+2
+        // homogeneous quadrics in n variables, the reported solving degree
+        // equals the Bardet–Faugère–Salvy d_reg.  Without this, a small
+        // solving_degree on a sparse ideal cannot be distinguished from a
+        // bug in the degree bookkeeping.
+        let p: u64 = 65521;
+        for n in 3..=6usize {
+            for extra in 1..=2usize {
+                let m = n + extra;
+                let pred = semireg_dreg(n, m, 60).expect("prediction");
+                let mut rng = Xs(0x9E3779B97F4A7C15 ^ ((n as u64) << 8) ^ extra as u64);
+                let polys: Vec<Poly> = (0..m)
+                    .map(|_| dense_homogeneous_quadric(&mut rng, n, p))
+                    .collect();
+                let opts = F4Options::new(Ordering::Grevlex, 30)
+                    .with_budget(Duration::from_secs(60));
+                let rep = f4(&polys, n, p, &opts);
+                assert_eq!(rep.solving_degree as usize, pred, "n={n} m={m}");
+            }
+        }
+    }
 }
