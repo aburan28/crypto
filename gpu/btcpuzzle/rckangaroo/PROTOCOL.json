@@ -1,0 +1,33 @@
+{
+  "mechanism": "Maintained record count and occupied-bucket clear in the host DP database",
+  "reference": "Pinned upstream TFastBase with common portable SHRD/SHLD helpers",
+  "candidate": "Same reference plus patches/sparse-db.patch",
+  "invariants": [
+    "identical lookup and duplicate behavior",
+    "identical serialized valid databases",
+    "count equals inserted or loaded records",
+    "clear removes every record and allocation"
+  ],
+  "correctness": [
+    "differential deterministic trace and snapshots",
+    "cross-load both snapshot directions",
+    "bucket saturation",
+    "truncated-load rejection for candidate",
+    "ASan and UBSan"
+  ],
+  "diagnostic_cases": [
+    256,
+    4096,
+    65536
+  ],
+  "count_queries_per_case": 16,
+  "repetitions": 5,
+  "order": "reference,candidate then candidate,reference alternating",
+  "resource_cap": {
+    "timeout_seconds_per_process": 60,
+    "workers": 1
+  },
+  "timing_scope": "host DB insertion, 16 count queries, then clear; separate phases",
+  "host_tier": "exploratory local component diagnostics",
+  "promotion": "all differential correctness and sanitizer checks pass; CPU/GPU end-to-end speedup remains unmeasured"
+}

@@ -36,3 +36,22 @@ bench: kangaroo.cu kernels_kangaroo.cuh $(HDRS) ../ecc/curve_secp256k1.h
 
 clean:
 	rm -f test_kangaroo tune_kangaroo bench
+
+# RetiredCoder's pinned full-width solver, built independently with its GPLv3 license.
+RCKANGAROO_BUILD_DIR ?= /tmp/crypto-rckangaroo-build
+RCKANGAROO_CHECK_DIR ?= /tmp/crypto-rckangaroo-host-check
+CUDA_ROOT ?= /usr/local/cuda-12.8
+.PHONY: rckangaroo rckangaroo-host-check rckangaroo-solve
+rckangaroo:
+	$(PY) rckangaroo/build.py --destination "$(RCKANGAROO_BUILD_DIR)" --cuda-root "$(CUDA_ROOT)"
+
+rckangaroo-host-check:
+	$(PY) rckangaroo/validate_host.py --output "$(RCKANGAROO_CHECK_DIR)" --benchmark
+
+# PUBKEY is SEC1 hex; START is hex; RANGE_BITS is log2(interval width).
+# Require explicit target and artifact settings before launching GPU work.
+rckangaroo-solve:
+	@test -n "$(PUBKEY)" -a -n "$(START)" -a -n "$(RANGE_BITS)" -a -n "$(ARTIFACTS)"
+	$(PY) rckangaroo/runner.py --executable "$(RCKANGAROO_BUILD_DIR)/build/bin/rckangaroo" \
+	  --pubkey "$(PUBKEY)" --start "$(START)" --range-bits "$(RANGE_BITS)" \
+	  --gpu "$(or $(GPU),0)" --timeout "$(or $(TIMEOUT),300)" --artifacts "$(ARTIFACTS)"

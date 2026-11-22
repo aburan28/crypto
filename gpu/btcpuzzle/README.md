@@ -14,6 +14,27 @@ This reuses the verified secp256k1 field and point arithmetic from
 `gpu/ecc`; what is new here is the kangaroo walk, the interval bookkeeping
 and the solver.
 
+## Integrated RCKangaroo backend
+
+[`rckangaroo/`](rckangaroo/README.md) contains a pinned, self-contained GPLv3
+RCKangaroo source snapshot, a bounded runner with independent scalar replay,
+and our host distinguished-point database optimization. It builds a separate
+executable, with its upstream GPU arithmetic and kernel resources preserved.
+
+```sh
+make rckangaroo-host-check  # host differential/sanitizer checks and diagnostic panel
+make rckangaroo CUDA_ROOT=/usr/local/cuda-12.8
+make rckangaroo-solve PUBKEY=02... START=80000000000000000000000000000000000 \
+  RANGE_BITS=139 GPU=0 ARTIFACTS=/tmp/rckangaroo-run-001 TIMEOUT=300
+```
+
+Build and evidence directories must be new; override `RCKANGAROO_BUILD_DIR`
+and `RCKANGAROO_CHECK_DIR` as needed. The optimization maintains the record
+count directly and clears only occupied buckets. Differential tests check
+byte-identical saved databases and cross-loading against the pinned reference.
+The bundle also includes an alternating same-point CUDA correctness panel.
+Its README records the exact validation scope and timing boundaries.
+
 **No kernel here has been run on a GPU.** The solver is verified end to end
 on the CPU — it recovers planted keys through the full pipeline — and
 `./bench selftest` checks the device path against that same host code.
