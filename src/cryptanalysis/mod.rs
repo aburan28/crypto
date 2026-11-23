@@ -157,6 +157,7 @@ pub mod descent_lowgamma;
 pub mod descent_treewidth;
 pub mod diem_descent;
 pub mod diem_quartic;
+pub mod ec_ic_graph;
 pub mod ec_index_calculus;
 pub mod ec_index_calculus_curves;
 pub mod ec_index_calculus_j0;
