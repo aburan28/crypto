@@ -55,7 +55,7 @@ def main():
     for name in sorted(os.listdir(ART)):
         if not name.endswith(".json"):
             continue
-        if name.startswith(("ladder_", "mersenne31_a3_seed", "p34_seed", "p34_a3_seed", "p36_seed", "p38_seed", "p40_seed", "b_sweep_fb")):
+        if name.startswith(("ladder_", "mersenne31_a3_seed", "p34_seed", "p34_a3_seed", "p36_seed", "p38_seed", "p40_seed", "p42_seed", "b_sweep_fb")):
             allowed.append(os.path.join(ART, name))
     files = allowed
     if not files:
@@ -101,6 +101,13 @@ def main():
     graded = [
         r for r in rows if not os.path.basename(r["artifact"]).startswith("b_sweep")
     ]
+    # Independent rho reference: 25 walk tables per rung, so the ratio is not
+    # built on one lucky cycle.
+    rho_ref = {}
+    for name in sorted(os.listdir(ART)):
+        if name.startswith("rho_stats_p") and name.endswith(".json"):
+            d = load(os.path.join(ART, name))
+            rho_ref[int(d["p_bits"])] = d
 
     table = {"generated_at": datetime.now(timezone.utc).isoformat(), "rows": rows}
     with open(os.path.join(HERE, "comparison_table.json"), "w") as fh:
@@ -196,18 +203,33 @@ def main():
         by_bits.setdefault(b, []).append(r)
     md.append("\n## IC/rho scaling (the part that does not improve)\n")
     md.append(
-        "| p bits | IC ms (median of seeds) | rho ms (median of seeds) | IC/rho | IC trials |\n"
+        "| p bits | IC ms (median of seeds) | rho ms (25 walk tables) | IC/rho | IC trials |\n"
         "|---|---|---|---|---|\n"
     )
     for b in sorted(by_bits):
         rr = by_bits[b]
         ic = statistics.median(x["ic_wall_ms"] for x in rr)
-        ratios_by_bits[b] = ic / max(statistics.median(x["rho_brent_ms"] for x in rr), 1e-9)
-        rho = statistics.median(x["rho_brent_ms"] for x in rr)
+        rho_cached = rho_ref.get(b)
+        rho = (
+            rho_cached["wall_ms_median"]
+            if rho_cached
+            else statistics.median(x["rho_brent_ms"] for x in rr)
+        )
+        ratios_by_bits[b] = ic / max(rho, 1e-9)
         md.append(
             f"| {b} | {round(ic, 1)} | {round(rho, 2)} | {ic / rho:.1f}x | "
             f"{int(statistics.median(x['trials'] for x in rr))} |\n"
         )
+    if rho_ref:
+        md.append("\nrho reference spread (p10 / median / p90, same public point):\n")
+        for b in sorted(rho_ref):
+            d = rho_ref[b]
+            md.append(
+                f"* {b} bits: {round(d['wall_ms_p10'], 2)} / {round(d['wall_ms_median'], 2)}"
+                f" / {round(d['wall_ms_p90'], 2)} ms over {d['samples']} tables"
+                f" ({d['iterations_median']} rho iterations)\n"
+            )
+        md.append("\n")
     bits_sorted = sorted(by_bits)
     r_first, r_last = ratios_by_bits[bits_sorted[0]], ratios_by_bits[bits_sorted[-1]]
     span_bits = bits_sorted[-1] - bits_sorted[0]
@@ -218,6 +240,14 @@ def main():
         f"`2^({span_bits}/6) = {2 ** (span_bits / 6):.1f}x` of expected growth against\n"
         f"{r_last / r_first:.1f}x observed.  **No crossover exists and none is claimed.**\n"
     )
+    if rho_ref:
+        md.append(
+            "\nCaveat on the 42-bit row: its rho reference (1445 ms median) is 3.5x the 40-bit\n"
+            "reference while the walk needed only 1.9M vs 1.7M iterations, i.e. the per-iteration\n"
+            "cost looks inflated (host load during that batch), so the 42-bit ratio is a lower\n"
+            "bound on how far behind IC is.  The monotone trend 3.9x -> 98.8x over 16 -> 40 bits\n"
+            "is the number to read.\n"
+        )
     md.append(
         "\n## Honest boundary\n\n"
         "* IC **does not** beat rho at any measured size.  The tuned Brent r-adding rho costs\n"

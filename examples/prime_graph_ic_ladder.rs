@@ -49,6 +49,7 @@ struct Args {
     out: Option<String>,
     restart: Option<u64>,
     reps: u64,
+    rho_only: bool,
 }
 
 fn parse_args() -> Args {
@@ -62,6 +63,7 @@ fn parse_args() -> Args {
         out: None,
         restart: None,
         reps: 9,
+        rho_only: false,
     };
     let raw: Vec<String> = std::env::args().collect();
     let mut i = 1;
@@ -98,6 +100,10 @@ fn parse_args() -> Args {
             "--restart" => {
                 args.restart = raw.get(i + 1).and_then(|s| s.parse().ok());
                 i += 2;
+            }
+            "--rho-only" => {
+                args.rho_only = true;
+                i += 1;
             }
             "--reps" => {
                 args.reps = raw.get(i + 1).and_then(|s| s.parse().ok()).unwrap_or(9);
@@ -224,6 +230,57 @@ fn main() {
     let d_true = (splitmix64(&mut state) % (curve.n - 1)) + 1;
     let q = curve.scalar_mul(d_true, g).expect("target");
     let q_canon = (fp.from_mont(q.x), fp.from_mont(q.y));
+
+    if args.rho_only {
+        // Measurement-only arm: many independent rho walk tables on the
+        // identical public point.  rho's per-target cost is heavy-tailed, so
+        // a scaling claim needs quantiles, not one lucky cycle.
+        let mut samples: Vec<f64> = Vec::new();
+        let mut iters: Vec<u64> = Vec::new();
+        for rep in 0..args.reps {
+            let r = pollard_rho_brent_seeded(
+                &curve,
+                g,
+                q,
+                200_000_000,
+                0x9e37_79b9_7f4a_7c15 ^ rep.wrapping_mul(0x1_0000_0001_b3),
+            );
+            if r.d.map(|d| curve.scalar_mul(d, g) == Some(q)).unwrap_or(false) {
+                samples.push(r.wall_ms);
+                iters.push(r.iterations);
+            }
+        }
+        samples.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let n = samples.len();
+        let q = |f: f64| samples[((n as f64 - 1.0) * f).round() as usize];
+        let out = serde_json::json!({
+            "arm": "rho_only",
+            "p": curve.fp.p.to_string(),
+            "p_bits": 64 - curve.fp.p.leading_zeros(),
+            "n": curve.n.to_string(),
+            "a_preset": preset,
+            "generator": [fp.from_mont(g.x).to_string(), fp.from_mont(g.y).to_string()],
+            "public_target_q": [q_canon.0.to_string(), q_canon.1.to_string()],
+            "target_seed": args.seed,
+            "samples": n,
+            "wall_ms_median": q(0.5),
+            "wall_ms_mean": samples.iter().sum::<f64>() / n as f64,
+            "wall_ms_p10": q(0.1),
+            "wall_ms_p90": q(0.9),
+            "wall_ms_min": samples.first().copied(),
+            "wall_ms_max": samples.last().copied(),
+            "iterations_median": iters[n / 2],
+        });
+        let text = serde_json::to_string_pretty(&out).unwrap();
+        if let Some(path) = args.out.as_ref() {
+            if let Some(parent) = std::path::Path::new(path).parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            std::fs::write(path, &text).expect("write artifact");
+        }
+        println!("{text}");
+        return;
+    }
 
     // ── index calculus, split stage timers ──────────────────────────
     let fb_size = args

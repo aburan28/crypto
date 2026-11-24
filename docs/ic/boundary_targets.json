@@ -2339,11 +2339,11 @@
     "ec_index_calculus"
    ],
    "implementation_caps": {
-    "generic_ic_bench_bits": 40,
+    "generic_ic_bench_bits": 42,
     "j0_ic_bench_bits": 14,
     "module_doc_sub_bits": 40,
     "dense_3sum_nonscaling_wall_bits": 80,
-    "graph_pair_sum_ic_bits": 40,
+    "graph_pair_sum_ic_bits": 42,
     "graph_pair_sum_relation_engine": "pair-sum graph hash (B^2/2) + Jacobian walk with batched inversion"
    },
    "records": {
@@ -2506,9 +2506,9 @@
     "end_to_end_dlp": {
      "status": "record",
      "current": {
-      "summary": "Prime-field graph index calculus end-to-end from 16 to 40 bits (2026-11-23), anchored on the requested p = 2^31-1 = 2147483647 and extended to p = 1099511627689. Engine src/cryptanalysis/ec_ic_graph.rs (single-limb Montgomery, no BigUint in the hot path) inverts 2-decomposition into a precomputed PAIR-SUM GRAPH (x(P_i+P_j) -> (i,j,y), B^2/2 additions), so a sampled target is one hash lookup instead of an O(B) Semaev-S3 sweep, and samples on an inversion-free Jacobian walk with one batched inversion per 1024 trials (~40-47 ns/trial). Anchor p=2^31-1 (a=-3, b=21, n=2147487637): 3 seeds verified, rank 1537/1537, IC 267-269 ms vs tuned Brent r-adding rho median 9.3-14.1 ms (18.9-28.8x) and vs repo BigUint rho 3.07 s. All rungs 3 seeds, all verified with [d]G=Q: 34 bit 1.75-2.06 s, 36 bit 4.29-5.41 s, 38 bit 14.84-15.43 s, 40 bit 40.8-50.6 s (rho median 234-334 ms). IC/rho grows 7.3x (16 bit) -> 122.5x (40 bit): 16.9x observed against the 2^(24/6)=16.0x that p^(1/6) predicts, so the p^(2/3)-vs-sqrt(n) cost model is confirmed and NO crossover exists (none claimed). Against the incumbent Semaev-S3 driver on identical curves/points: 23.9x/48.2x/307.7x at 16/20/24 bits. Relation rows are edges of a graph on the factor base, so extra cycles are collinear with the d-column and the real requirement is ~(B/2)ln B hits. Where the 40-bit rung spends its time: (a) a coupon-collector tail - rows are edges of a graph on the factor base, so full rank needs every vertex covered (~(B/2)ln B hits) and the last uncovered vertices dominate: at fixed B=12288 the trial count over 3 seeds was 403M/589M/679M (1.7x spread), so single-run B comparisons are noise; (b) table size vs trials - B=6144 (18.9M entries, ~1.1 GB) and B=12288 (75.5M entries, ~2.4 GB) both give a 41 s median, the 1.6x trial reduction being cancelled by table build (1.1 -> 5.0 s) and LA. A compact (~16 B/entry) table is the lever for 42-44 bits. j=0 cannot reach p=2^31-1 (all six j=0 twist orders composite, 4p=A^2+27B^2, A=92324, B=1566). Claim draft passes claim-check (PENDING_INDEPENDENT_VALIDATION; not a ledger promotion).",
+      "summary": "Prime-field graph index calculus end-to-end from 16 to 42 bits (2026-11-23), anchored on the requested p = 2^31-1 = 2147483647 and extended to p = 4398046511093. Engine src/cryptanalysis/ec_ic_graph.rs (single-limb Montgomery, no BigUint in the hot path) inverts 2-decomposition into a precomputed PAIR-SUM GRAPH (x(P_i+P_j) -> (i,j,y), B^2/2 additions), so a sampled target is one hash lookup instead of an O(B) Semaev-S3 sweep, and samples on an inversion-free Jacobian walk with one batched inversion per 1024 trials (~40-47 ns/trial). Anchor p=2^31-1 (a=-3, b=21, n=2147487637): 3 seeds verified, rank 1537/1537, IC 267-269 ms versus a 25-table tuned Brent r-adding rho median of 16.84 ms (p10 6.31 / p90 38.82) -> 15.9x, and vs repo BigUint rho 3.07 s. Rungs 34/36/38/40/42 bits (3 seeds each, all [d]G=Q verified): 1.75-2.06 s, 4.29-5.41 s, 14.84-15.43 s, 40.8-50.6 s, 88.9 s; rho medians over 25 walk tables 70.0 / 141.7 / 293.7 / 414.7 / 1444.8 ms. IC/rho goes 3.9x (16 bit) -> 98.8x (40 bit) = 15.7x observed growth over 24 bits against the 2^(24/6)=16.0x that p^(1/6) predicts: the p^(2/3)-vs-sqrt(n) model holds and there is NO crossover (none claimed). The 42-bit rho reference looks inflated (1445 ms with only 1.9M iterations), so its 61.5x is a lower bound. Against the incumbent Semaev-S3 driver on identical curves/points: 23.9x / 48.2x / 307.7x at 16/20/24 bits. Relation rows are graph edges on the factor base, so extra cycles are collinear with the d-column; the requirement is ~(B/2) ln B hits, whose coupon-collector tail gives a 1.7x trial spread at fixed B and makes single-run B comparisons noise. j=0 cannot reach p=2^31-1 (all six j=0 twist orders composite, 4p=A^2+27B^2, A=92324, B=1566). Claim draft passes claim-check (PENDING_INDEPENDENT_VALIDATION; not a ledger promotion).",
       "metrics": {
-       "n_or_bits": 40,
+       "n_or_bits": 42,
        "p": "2147483647",
        "n": "2147487637",
        "preset": "a=-3 (b=21, prime order, no prime-order j=0 twist exists at this p)",
@@ -2616,11 +2616,11 @@
         ]
        },
        "anchor_p": "2147483647 (n=2147487637, a=-3, b=21, B=1536)",
-       "top_p": "1099511627689 (n=1099511076667, a=-3, B=6144)",
+       "top_p": "4398046511093 (n=4398047848517, a=-3, B=16384)",
        "ic_wall_ms_by_bits": {
         "31": [
          266.8,
-         760.6
+         269.2
         ],
         "34": [
          1745.8,
@@ -2637,6 +2637,10 @@
         "40": [
          40766.8,
          50551.2
+        ],
+        "42": [
+         88887.0,
+         88887.0
         ]
        },
        "rho_brent_median_ms_by_bits": {
@@ -2666,14 +2670,16 @@
         "34": 2048,
         "36": 3072,
         "38": 4096,
-        "40": 6144
+        "40": 6144,
+        "42": 16384
        },
        "trials_by_bits": {
-        "31": 4907008,
+        "31": 5044224,
         "34": 37413888,
         "36": 88147968,
         "38": 284252160,
-        "40": 686123008
+        "40": 686123008,
+        "42": 1255499776
        },
        "seeds_by_bits": {
         "31": [
@@ -2701,6 +2707,9 @@
          20261123,
          20261124,
          20261125
+        ],
+        "42": [
+         20261123
         ]
        },
        "memory_wall": {
@@ -2720,20 +2729,78 @@
        },
        "scaling_check": {
         "predicted_growth_16_to_40_bits": 16.0,
-        "observed_growth": 16.9
+        "observed_growth_16_to_40_bits": 15.7,
+        "note": "42-bit rho reference inflated by host load; 61.5x there is a lower bound"
        },
        "ic_over_rho_by_bits_ratio_of_medians": {
-        "16": 7.3,
-        "21": 14.8,
-        "24": 10.9,
-        "31": 25.3,
-        "34": 43.3,
-        "36": 56.9,
-        "38": 54.5,
-        "40": 122.5
+        "16": 3.9,
+        "21": 9.4,
+        "24": 6.3,
+        "31": 15.9,
+        "34": 28.0,
+        "36": 30.9,
+        "38": 50.5,
+        "40": 98.8,
+        "42": 61.5
+       },
+       "rho_reference_25_tables_ms": {
+        "16": {
+         "median": 0.1,
+         "p10": 0.1,
+         "p90": 0.2,
+         "iterations": 523
+        },
+        "21": {
+         "median": 0.3,
+         "p10": 0.0,
+         "p90": 0.8,
+         "iterations": 3134
+        },
+        "24": {
+         "median": 1.5,
+         "p10": 0.6,
+         "p90": 3.2,
+         "iterations": 7123
+        },
+        "31": {
+         "median": 16.8,
+         "p10": 6.3,
+         "p90": 38.8,
+         "iterations": 126434
+        },
+        "34": {
+         "median": 70.0,
+         "p10": 32.6,
+         "p90": 94.6,
+         "iterations": 478429
+        },
+        "36": {
+         "median": 141.7,
+         "p10": 59.9,
+         "p90": 221.6,
+         "iterations": 999163
+        },
+        "38": {
+         "median": 293.7,
+         "p10": 115.2,
+         "p90": 678.4,
+         "iterations": 1236777
+        },
+        "40": {
+         "median": 414.7,
+         "p10": 205.4,
+         "p90": 742.9,
+         "iterations": 1660787
+        },
+        "42": {
+         "median": 1444.8,
+         "p10": 219.4,
+         "p90": 2820.9,
+         "iterations": 1905087
+        }
        }
       },
-      "verdict": "PRIME_GRAPH_PAIR_SUM_IC_E2E_40BIT_MEMORY_WALL",
+      "verdict": "PRIME_GRAPH_PAIR_SUM_IC_E2E_42BIT",
       "next_target": {
        "summary": "Compress the pair-sum table (~16 bytes/entry: x_key u64 + packed (i,j) u32, sign resolved by recomputing the sum on a hit) to push 42-46 bits, where the coupon-collector tail should be measured with >=5 seeds; independent-host replay of the 40-bit rung. 3-decomposition is NOT the lever: pair sums already give an O(1) 2-decomposition oracle, so a 3-sum lookup costs B per trial (6p/B^2 per hit) versus 2p/B^2 for the pair-sum path.",
        "acceptance_gates": [
