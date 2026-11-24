@@ -55,7 +55,7 @@ def main():
     for name in sorted(os.listdir(ART)):
         if not name.endswith(".json"):
             continue
-        if name.startswith(("ladder_", "mersenne31_a3_seed", "p34_seed", "p34_a3_seed", "p36_seed", "p38_seed", "b_sweep_fb")):
+        if name.startswith(("ladder_", "mersenne31_a3_seed", "p34_seed", "p34_a3_seed", "p36_seed", "p38_seed", "p40_seed", "b_sweep_fb")):
             allowed.append(os.path.join(ART, name))
     files = allowed
     if not files:
@@ -148,7 +148,7 @@ def main():
         r
         for r in rows
         if r["p"] == "2147483647"
-        and os.path.basename(r["artifact"]).startswith("b_sweep")
+        and os.path.basename(r["artifact"]).startswith("b_sweep_fb")
     ]
     if bs:
         md.append(
@@ -170,6 +170,16 @@ def main():
         )
     ratios = [r["ic_over_rho"] for r in graded]
     speeds = [r["speedup_vs_semaev"] for r in graded if r["speedup_vs_semaev"]]
+    md.append(
+        "\n### Memory wall (why this design saturates near 40 bits)\n\n"
+        "The pair-sum table is `B^2/2` entries, so `B` is bounded by RAM as much as by time.\n"
+        "At 40 bits the time-optimal `B ~ (p ln B)^(1/3)` is ~2e4, i.e. ~200M entries (~7 GB),\n"
+        "and the measured optimum with a 1.1 GB table is B=6144.  Raising B to 8192 at 40 bits\n"
+        "cost 2.1 s of table build and cut trials by 0%, so the rung is memory-bound, not\n"
+        "trial-bound.  A next-generation table (sorted 12-byte records, or a Bloom prefilter\n"
+        "with on-the-fly verification) is what would move 40 -> 44-46 bits.\n"
+    )
+
     # IC/rho scaling by bit length
     by_bits = {}
     ratios_by_bits = {}

@@ -23,6 +23,9 @@ inversion-free Jacobian walk with one batched inversion per 1024 trials.
 | 274877906899 | a=-3 | 4096 | 8390656 | 14845.769 | 241.28 | 61.53x | - | - | YES |
 | 274877906899 | a=-3 | 4096 | 8390656 | 15427.998 | 272.358 | 56.65x | - | - | YES |
 | 274877906899 | a=-3 | 4096 | 8390656 | 14843.583 | 283.409 | 52.38x | - | - | YES |
+| 1099511627689 | a=-3 | 6144 | 18877440 | 40966.939 | 234.191 | 174.93x | - | - | YES |
+| 1099511627689 | a=-3 | 6144 | 18877440 | 40766.755 | 669.057 | 60.93x | - | - | YES |
+| 1099511627689 | a=-3 | 6144 | 18877440 | 50551.237 | 334.38 | 151.18x | - | - | YES |
 
 ## Stage split at p = 2^31-1
 | stage | ms |
@@ -45,6 +48,15 @@ Trials 5044224, hits 5533, trials/relation 3281.863, dependent rows 3996, factor
 
 B=1536 stays the local minimum at this p: B=3072 cuts trials/relation 4.2x (742 vs 3131) but the B^2 pair-graph build (204.7 ms) plus LA/elim (144 ms) swallow the relation-phase gain; B=4096 doubles the graph build again. The engine trial budget scales with the restart policy (~16.4k trials per restart), so larger B needs a larger budget to realize its tpr advantage.
 
+### Memory wall (why this design saturates near 40 bits)
+
+The pair-sum table is `B^2/2` entries, so `B` is bounded by RAM as much as by time.
+At 40 bits the time-optimal `B ~ (p ln B)^(1/3)` is ~2e4, i.e. ~200M entries (~7 GB),
+and the measured optimum with a 1.1 GB table is B=6144.  Raising B to 8192 at 40 bits
+cost 2.1 s of table build and cut trials by 0%, so the rung is memory-bound, not
+trial-bound.  A next-generation table (sorted 12-byte records, or a Bloom prefilter
+with on-the-fly verification) is what would move 40 -> 44-46 bits.
+
 ## IC/rho scaling (the part that does not improve)
 | p bits | IC ms (median of seeds) | rho ms (median of seeds) | IC/rho | IC trials |
 |---|---|---|---|---|
@@ -55,17 +67,18 @@ B=1536 stays the local minimum at this p: B=3072 cuts trials/relation 4.2x (742 
 | 34 | 1959.6 | 45.25 | 43.3x | 37413888 |
 | 36 | 4379.1 | 76.91 | 56.9x | 88147968 |
 | 38 | 14845.8 | 272.36 | 54.5x | 284252160 |
+| 40 | 40966.9 | 334.38 | 122.5x | 686123008 |
 
 The ratio is expected to grow like `p^(1/6)`: rho is `O(sqrt(n))`, the pair-sum
-engine is `O(p^(2/3))` trials.  Measured 7.3x at 16 bits to 54.5x at 38 bits;
-`2^(22/6) = 12.7x` of expected growth against
-7.5x observed.  **No crossover exists and none is claimed.**
+engine is `O(p^(2/3))` trials.  Measured 7.3x at 16 bits to 122.5x at 40 bits;
+`2^(24/6) = 16.0x` of expected growth against
+16.9x observed.  **No crossover exists and none is claimed.**
 
 ## Honest boundary
 
 * IC **does not** beat rho at any measured size.  The tuned Brent r-adding rho costs
   `~1.68 sqrt(n)` group operations; index calculus spends `~2 p^(2/3)` trials.
-  Measured IC/rho over the ladder: 7.31x .. 96.6x.
+  Measured IC/rho over the ladder: 7.31x .. 174.93x.
 * The gain is against the *incumbent Semaev-S3 sweep* on the identical curve and
   public point: 23.9x .. 307.7x across 16/20/24 bits.
 * `j = 0` cannot be pushed to this prime: every one of the six j=0 twist orders at

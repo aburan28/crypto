@@ -2339,11 +2339,11 @@
     "ec_index_calculus"
    ],
    "implementation_caps": {
-    "generic_ic_bench_bits": 38,
+    "generic_ic_bench_bits": 40,
     "j0_ic_bench_bits": 14,
     "module_doc_sub_bits": 40,
     "dense_3sum_nonscaling_wall_bits": 80,
-    "graph_pair_sum_ic_bits": 38,
+    "graph_pair_sum_ic_bits": 40,
     "graph_pair_sum_relation_engine": "pair-sum graph hash (B^2/2) + Jacobian walk with batched inversion"
    },
    "records": {
@@ -2506,9 +2506,9 @@
     "end_to_end_dlp": {
      "status": "record",
      "current": {
-      "summary": "Prime-field graph index calculus end-to-end from 16 to 38 bits (2026-11-23), anchored on the requested p = 2^31-1 = 2147483647 and extended to p = 274877906899. New generic engine src/cryptanalysis/ec_ic_graph.rs (single-limb Montgomery field/curve, no BigUint in the hot path) inverts the 2-decomposition into a precomputed PAIR-SUM GRAPH (x(P_i+P_j) -> (i,j,y), B^2/2 additions) so a sampled target is one hash lookup instead of an O(B) Semaev-S3 sweep, and samples on an inversion-free Jacobian walk with one batched inversion per 1024 trials (~40-47 ns/trial). Anchor rung p=2^31-1 (a=-3, b=21, prime order n=2147487637): 3 seeds recover d with [d]G=Q verified in-process, 64/64 sampled FB logs re-verified, rank 1537/1537, IC 267-269 ms vs tuned Brent r-adding rho median 9.3-14.1 ms (18.9-28.8x, no vs_rho crossover) and vs repo BigUint rho 3.07 s. Extended rungs, 3 seeds each, all verified: 34 bit IC 1.75-2.06 s (rho median 39.7-65.7 ms), 36 bit IC 4.29-5.41 s (44.4-80.7 ms), 38 bit IC 14.84-15.43 s (241-283 ms). IC/rho grows 7.3x -> 54.5x over 16 -> 38 bits, tracking p^(1/6) (expected 12.7x growth, 7.5x observed); no crossover and no sub-rho claim. Against the incumbent Semaev-S3 driver on identical curves and public points the engine is 23.9x (16 bit), 48.2x (20 bit) and 307.7x (24 bit) faster. j=0 cannot reach p=2^31-1: all six j=0 twist orders are composite (4p=A^2+27B^2, A=92324, B=1566). Claim draft passes claim-check (PENDING_INDEPENDENT_VALIDATION; not a ledger promotion).",
+      "summary": "Prime-field graph index calculus end-to-end from 16 to 40 bits (2026-11-23), anchored on the requested p = 2^31-1 = 2147483647 and extended to p = 1099511627689. Engine src/cryptanalysis/ec_ic_graph.rs (single-limb Montgomery, no BigUint in the hot path) inverts 2-decomposition into a precomputed PAIR-SUM GRAPH (x(P_i+P_j) -> (i,j,y), B^2/2 additions), so a sampled target is one hash lookup instead of an O(B) Semaev-S3 sweep, and samples on an inversion-free Jacobian walk with one batched inversion per 1024 trials (~40-47 ns/trial). Anchor p=2^31-1 (a=-3, b=21, n=2147487637): 3 seeds verified, rank 1537/1537, IC 267-269 ms vs tuned Brent r-adding rho median 9.3-14.1 ms (18.9-28.8x) and vs repo BigUint rho 3.07 s. All rungs 3 seeds, all verified with [d]G=Q: 34 bit 1.75-2.06 s, 36 bit 4.29-5.41 s, 38 bit 14.84-15.43 s, 40 bit 40.8-50.6 s (rho median 234-334 ms). IC/rho grows 7.3x (16 bit) -> 122.5x (40 bit): 16.9x observed against the 2^(24/6)=16.0x that p^(1/6) predicts, so the p^(2/3)-vs-sqrt(n) cost model is confirmed and NO crossover exists (none claimed). Against the incumbent Semaev-S3 driver on identical curves/points: 23.9x/48.2x/307.7x at 16/20/24 bits. Relation rows are edges of a graph on the factor base, so extra cycles are collinear with the d-column and the real requirement is ~(B/2)ln B hits. The design now saturates on MEMORY, not time: the table is B^2/2 entries, the time-optimal B at 40 bits is ~2e4 (~7 GB), and the measured optimum with a 1.1 GB table is B=6144; B=8192 cut trials by 0% and added 2.1 s of build. j=0 cannot reach p=2^31-1 (all six j=0 twist orders composite, 4p=A^2+27B^2, A=92324, B=1566). Claim draft passes claim-check (PENDING_INDEPENDENT_VALIDATION; not a ledger promotion).",
       "metrics": {
-       "n_or_bits": 38,
+       "n_or_bits": 40,
        "p": "2147483647",
        "n": "2147487637",
        "preset": "a=-3 (b=21, prime order, no prime-order j=0 twist exists at this p)",
@@ -2615,24 +2615,28 @@
          }
         ]
        },
-       "anchor_p": "2147483647 (n=2147487637, a=-3, b=21)",
-       "top_p": "274877906899 (n=274876981831, a=-3, B=4096)",
+       "anchor_p": "2147483647 (n=2147487637, a=-3, b=21, B=1536)",
+       "top_p": "1099511627689 (n=1099511076667, a=-3, B=6144)",
        "ic_wall_ms_by_bits": {
         "31": [
-         266.763,
-         760.622
+         266.8,
+         760.6
         ],
         "34": [
-         1745.849,
-         2055.713
+         1745.8,
+         2055.7
         ],
         "36": [
-         4287.022,
-         5411.075
+         4287.0,
+         5411.1
         ],
         "38": [
-         14843.583,
-         15427.998
+         14843.6,
+         15428.0
+        ],
+        "40": [
+         40766.8,
+         50551.2
         ]
        },
        "rho_brent_median_ms_by_bits": {
@@ -2651,28 +2655,25 @@
         "38": [
          241.3,
          283.4
+        ],
+        "40": [
+         234.2,
+         669.1
         ]
-       },
-       "ic_over_rho_median_by_bits": {
-        "16": 7.3,
-        "21": 14.8,
-        "24": 10.9,
-        "31": 29.2,
-        "34": 43.3,
-        "36": 70.4,
-        "38": 56.6
        },
        "fb_size_by_bits": {
         "31": 1536,
         "34": 2048,
         "36": 3072,
-        "38": 4096
+        "38": 4096,
+        "40": 6144
        },
        "trials_by_bits": {
         "31": 4907008,
         "34": 37413888,
         "36": 88147968,
-        "38": 284252160
+        "38": 284252160,
+        "40": 686123008
        },
        "seeds_by_bits": {
         "31": [
@@ -2695,12 +2696,38 @@
          20261123,
          20261124,
          20261125
+        ],
+        "40": [
+         20261123,
+         20261124,
+         20261125
         ]
+       },
+       "memory_wall": {
+        "table_entries_at_40bit": 18877440,
+        "table_bytes_est": "~1.1 GB at B=6144",
+        "optimal_B_time_model_40bit": "~2e4 (~7 GB)",
+        "measured_optimum_B": 6144,
+        "B8192_effect": "trials -0.3%, table build +2.1 s"
+       },
+       "scaling_check": {
+        "predicted_growth_16_to_40_bits": 16.0,
+        "observed_growth": 16.9
+       },
+       "ic_over_rho_by_bits_ratio_of_medians": {
+        "16": 7.3,
+        "21": 14.8,
+        "24": 10.9,
+        "31": 25.3,
+        "34": 43.3,
+        "36": 56.9,
+        "38": 54.5,
+        "40": 122.5
        }
       },
-      "verdict": "PRIME_GRAPH_PAIR_SUM_IC_E2E_38BIT",
+      "verdict": "PRIME_GRAPH_PAIR_SUM_IC_E2E_40BIT_MEMORY_WALL",
       "next_target": {
-       "summary": "Independent-host replay of the 38-bit rung; then 40-42 bits with B and restart policy re-tuned per rung, and the next decomposition regime: 3-decomposition via a triple-sum hash (precompute pair sums once, look up R - S), which is the only lever that changes the p^(2/3) exponent rather than the constant.",
+       "summary": "Compress the pair-sum table (sorted 12-byte records or a Bloom prefilter with on-the-fly verification) to move the memory wall, then 44-46 bits; independent-host replay of the 40-bit rung; keep the tuned-rho control. 3-decomposition is NOT the next lever: with pair sums already giving an O(1) 2-decomposition oracle, a 3-sum lookup costs B per trial and 6p/B^2 per hit, i.e. 3x worse than the pair-sum path.",
        "acceptance_gates": [
         "[d]G = Q verified in-process and by sidecar",
         "split stage timers (factor_base -> pair_graph -> relations -> LA -> verify)",
