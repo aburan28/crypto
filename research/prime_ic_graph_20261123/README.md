@@ -29,6 +29,9 @@ inversion-free Jacobian walk with one batched inversion per 1024 trials.
 | 4398046511093 | a=-3 | 16384 | 134225920 | 88887.044 | 1315.746 | 67.56x | - | - | YES |
 | 4398046511093 | a=-3 | 16384 | 134225920 | 95267.817 | 2362.102 | 40.33x | - | - | YES |
 | 4398046511093 | a=-3 | 16384 | 134225920 | 95638.52 | 1325.409 | 72.16x | - | - | YES |
+| 17592186044399 | a=-3 | 24576 | 302002176 | 241593.431 | 3111.281 | 77.65x | - | - | YES |
+| 17592186044399 | a=-3 | 24576 | 302002176 | 279895.336 | 2743.954 | 102.0x | - | - | YES |
+| 17592186044399 | a=-3 | 24576 | 302002176 | 227865.159 | 5039.392 | 45.22x | - | - | YES |
 
 ## Stage split at p = 2^31-1
 | stage | ms |
@@ -60,6 +63,12 @@ Two effects dominate and neither is the hit probability:
 
 Consequence for the ledger: report a median over seeds and never a single run at these sizes.
 
+### The 44-bit ceiling, measured
+
+* `B=24576` = 302,002,176 pair sums.  `std::HashMap` rounds that to 2^29 slots, so the table alone is ~13.4 GB and the process peaks at **17.9 GB RSS** (measured with `/usr/bin/time -l`).
+* Trials at 44 bits: 3.26-3.87e9 (model `p lnB / 2B` predicts 3.6e9), 228-280 s wall per seed.
+* 46 bits (`p=7.03e13`) would need ~1.2e9 entries -> 2^31 slots -> ~51 GB before the walk buffers, and `p lnB / 2B` predicts 1.1e10 trials (~9-16 min/seed).  That is out of reach on a 48 GB box, so the honest statement is: **this design tops out at 44 bits**; 46+ needs a table that is both denser (<=16 B/entry, no power-of-two slot inflation) *and* faster to probe than linear probing, which is a different engineering problem.
+
 ## IC/rho scaling (the part that does not improve)
 | p bits | IC ms (median of seeds) | rho ms (25 walk tables) | IC/rho | IC trials |
 |---|---|---|---|---|
@@ -72,6 +81,7 @@ Consequence for the ledger: report a median over seeds and never a single run at
 | 38 | 14845.8 | 293.71 | 50.5x | 284252160 |
 | 40 | 40966.9 | 414.65 | 98.8x | 686123008 |
 | 42 | 95267.8 | 1444.8 | 65.9x | 1272811520 |
+| 44 | 241593.4 | 3111.28 | 77.7x | 3518382080 |
 
 rho reference spread (p10 / median / p90, same public point):
 * 16 bits: 0.06 / 0.1 / 0.19 ms over 25 tables (523 rho iterations)
@@ -86,9 +96,9 @@ rho reference spread (p10 / median / p90, same public point):
 
 
 The ratio is expected to grow like `p^(1/6)`: rho is `O(sqrt(n))`, the pair-sum
-engine is `O(p^(2/3))` trials.  Measured 3.9x at 16 bits to 65.9x at 42 bits;
-`2^(26/6) = 20.2x` of expected growth against
-16.8x observed.  **No crossover exists and none is claimed.**
+engine is `O(p^(2/3))` trials.  Measured 3.9x at 16 bits to 77.7x at 44 bits;
+`2^(28/6) = 25.4x` of expected growth against
+19.8x observed.  **No crossover exists and none is claimed.**
 
 Caveat on the 42-bit row: its rho reference (1445 ms median) is 3.5x the 40-bit
 reference while the walk needed only 1.9M vs 1.7M iterations, i.e. the per-iteration

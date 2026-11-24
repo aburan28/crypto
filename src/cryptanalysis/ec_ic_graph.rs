@@ -702,7 +702,7 @@ pub fn build_factor_base(curve: &Curve64, size: usize) -> FactorBase {
 /// This is the graph whose vertices are factor-base points and whose edges
 /// are labelled by the abscissa of the sum.  Relation sampling asks a single
 /// membership question of it: is `x(R)` an edge label?
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct PairGraph {
     pub table: FxMap<u64, (u32, u32, u64)>,
     pub entries: usize,
@@ -715,9 +715,19 @@ pub fn build_pair_graph(curve: &Curve64, fb: &[Affine]) -> PairGraph {
     let mut num = Vec::with_capacity(per_chunk);
     let mut den = Vec::with_capacity(per_chunk);
     let mut owners: Vec<(u32, u32, bool)> = Vec::with_capacity(per_chunk);
-    let mut graph = PairGraph::default();
-
     let b = fb.len();
+    // Pre-size: rehashing a 300M-entry table doubles the peak RSS and most
+    // of the build wall.  Entries are exactly b*(b+1)/2.
+    let entries = b.saturating_mul(b + 1) / 2;
+    let mut graph = PairGraph {
+        table: FxMap::with_capacity_and_hasher(
+            entries,
+            BuildHasherDefault::<FxHasher>::default(),
+        ),
+        entries: 0,
+        collapsed: 0,
+    };
+
     let flush = |num: &mut Vec<u64>,
                      den: &mut Vec<u64>,
                      owners: &mut Vec<(u32, u32, bool)>,
@@ -1406,6 +1416,7 @@ pub fn graph_ic_dlp(
     let (basis, stats) = match collected {
         Some(v) => v,
         None => {
+            // keep whatever the failed attempt measured instead of dropping it
             report.failed = Some("relation collection did not reach full rank".into());
             report.stage_ms = stage;
             report.stage_ms.total = overall.elapsed().as_secs_f64() * 1e3;

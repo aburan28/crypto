@@ -50,6 +50,7 @@ struct Args {
     restart: Option<u64>,
     reps: u64,
     rho_only: bool,
+    max_trials: u64,
 }
 
 fn parse_args() -> Args {
@@ -64,6 +65,7 @@ fn parse_args() -> Args {
         restart: None,
         reps: 9,
         rho_only: false,
+        max_trials: 2_000_000_000,
     };
     let raw: Vec<String> = std::env::args().collect();
     let mut i = 1;
@@ -99,6 +101,10 @@ fn parse_args() -> Args {
             }
             "--restart" => {
                 args.restart = raw.get(i + 1).and_then(|s| s.parse().ok());
+                i += 2;
+            }
+            "--max-trials" => {
+                args.max_trials = raw.get(i + 1).and_then(|s| s.parse().ok()).unwrap_or(args.max_trials);
                 i += 2;
             }
             "--rho-only" => {
@@ -293,7 +299,7 @@ fn main() {
         });
     let opts = GraphIcOptions {
         fb_size,
-        max_trials: 2_000_000_000,
+        max_trials: args.max_trials,
         seed: args.seed ^ 0x1c1c_1c1c,
         restart_every: args.restart.unwrap_or(1 << 14),
     };

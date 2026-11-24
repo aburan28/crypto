@@ -55,7 +55,7 @@ def main():
     for name in sorted(os.listdir(ART)):
         if not name.endswith(".json"):
             continue
-        if name.startswith(("ladder_", "mersenne31_a3_seed", "p34_seed", "p34_a3_seed", "p36_seed", "p38_seed", "p40_seed", "p42_seed", "b_sweep_fb")):
+        if name.startswith(("ladder_", "mersenne31_a3_seed", "p34_seed", "p34_a3_seed", "p36_seed", "p38_seed", "p40_seed", "p42_seed", "p44_seed", "b_sweep_fb")):
             allowed.append(os.path.join(ART, name))
     files = allowed
     if not files:
@@ -192,7 +192,19 @@ def main():
         " and time trade one-for-one; a compact table (~16 B/entry instead of ~32) is what"
         " would move it, and 42-44 bits after that.\n\n"
         "Consequence for the ledger: report a median over seeds and never a single run at"
-        " these sizes.\n"
+        " these sizes.\n\n"
+        "### The 44-bit ceiling, measured\n\n"
+        "* `B=24576` = 302,002,176 pair sums.  `std::HashMap` rounds that to 2^29 slots,"
+        " so the table alone is ~13.4 GB and the process peaks at **17.9 GB RSS**"
+        " (measured with `/usr/bin/time -l`).\n"
+        "* Trials at 44 bits: 3.26-3.87e9 (model `p lnB / 2B` predicts 3.6e9),"
+        " 228-280 s wall per seed.\n"
+        "* 46 bits (`p=7.03e13`) would need ~1.2e9 entries -> 2^31 slots -> ~51 GB"
+        " before the walk buffers, and `p lnB / 2B` predicts 1.1e10 trials"
+        " (~9-16 min/seed).  That is out of reach on a 48 GB box, so the honest"
+        " statement is: **this design tops out at 44 bits**; 46+ needs a table that is"
+        " both denser (<=16 B/entry, no power-of-two slot inflation) *and* faster to"
+        " probe than linear probing, which is a different engineering problem.\n"
     )
 
     # IC/rho scaling by bit length
