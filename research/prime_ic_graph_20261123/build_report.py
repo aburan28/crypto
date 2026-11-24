@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 import platform
+import statistics
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -48,7 +49,15 @@ def fixture_hash(entry):
 
 
 def main():
-    files = sorted(glob.glob(os.path.join(ART, "*.json")))
+    # Pinned allowlist: other files in this directory come from ad-hoc
+    # sweeps and must not leak into the graded table.
+    allowed = []
+    for name in sorted(os.listdir(ART)):
+        if not name.endswith(".json"):
+            continue
+        if name.startswith(("ladder_", "mersenne31_a3_seed", "p34_seed", "p34_a3_seed", "p36_seed", "p38_seed", "b_sweep_fb")):
+            allowed.append(os.path.join(ART, name))
+    files = allowed
     if not files:
         print("no artifacts", file=sys.stderr)
         return 2
@@ -78,7 +87,7 @@ def main():
                 "rho_brent_ms": round(d["rho_brent_ms"], 3),
                 "rho_brent_iterations": d["rho_brent_iterations"],
                 "rho_brent_ok": d["rho_brent_ok"],
-                "rho_affine_ms": round(d["rho_u64_ms"], 3),
+                "rho_affine_ms": round(d["rho_u64_ms"], 3) if d.get("rho_u64_ms") is not None else None,
                 "ic_over_rho": round(d["ic_wall_ms"] / max(d["rho_brent_ms"], 0.001), 2),
                 "semaev_ms": round(sem["wall_ms"], 3) if sem else None,
                 "semaev_ok": sem["recovered_verified_against_q"] if sem else None,
@@ -88,6 +97,10 @@ def main():
             }
         )
     rows.sort(key=lambda r: (int(r["p"]), r["a_preset"], r["seed"]))
+    # `graded` = the ladder rungs; the b_sweep_* files are a separate B study.
+    graded = [
+        r for r in rows if not os.path.basename(r["artifact"]).startswith("b_sweep")
+    ]
 
     table = {"generated_at": datetime.now(timezone.utc).isoformat(), "rows": rows}
     with open(os.path.join(HERE, "comparison_table.json"), "w") as fh:
@@ -95,7 +108,10 @@ def main():
 
     # ── README with the honest tables ──────────────────────────────
     md = []
-    md.append("# Prime-field graph index calculus: e2e at p = 2^31 - 1\n")
+    md.append(
+        "# Prime-field graph index calculus: e2e from 16 to 38 bits\n"
+        "\nAnchor rung: `p = 2^31 - 1` (the requested Mersenne prime).  Boundary now 38 bits.\n"
+    )
     md.append(
         "Generic single-limb Montgomery engine (`src/cryptanalysis/ec_ic_graph.rs`).\n"
         "Relation step inverts the decomposition into a precomputed **pair-sum graph**\n"
@@ -107,7 +123,7 @@ def main():
         "| p | preset | fb B | graph entries | IC ms | rho (Brent) ms | IC/rho | Semaev-S3 ms | speedup vs Semaev | verified |\n"
         "|---|---|---|---|---|---|---|---|---|---|\n"
     )
-    for r in rows:
+    for r in graded:
         md.append(
             f"| {r['p']} | {r['a_preset']} | {r['fb_size']} | {r['pair_graph_entries']} | "
             f"{r['ic_wall_ms']} | {r['rho_brent_ms']} | {r['ic_over_rho']}x | "
@@ -116,7 +132,7 @@ def main():
             f"{'YES' if r['verified_dg_eq_q'] else 'NO'} |\n"
         )
     md.append("\n## Stage split at p = 2^31-1\n")
-    m31 = [r for r in rows if r["p"] == "2147483647" and r["a_preset"] == "a=-3"]
+    m31 = [r for r in graded if r["p"] == "2147483647" and r["a_preset"] == "a=-3"]
     if m31:
         r = m31[0]
         md.append("| stage | ms |\n|---|---|\n")
@@ -127,8 +143,63 @@ def main():
             f"{r['trials_per_relation']}, dependent rows {r['dependent_rows']}, "
             f"factor-base logs verified {r['fb_logs_verified']}.\n"
         )
-    ratios = [r["ic_over_rho"] for r in rows]
-    speeds = [r["speedup_vs_semaev"] for r in rows if r["speedup_vs_semaev"]]
+    md.append("\n## B sweep at p = 2^31-1 (fixed target seed 20261126)\n")
+    bs = [
+        r
+        for r in rows
+        if r["p"] == "2147483647"
+        and os.path.basename(r["artifact"]).startswith("b_sweep")
+    ]
+    if bs:
+        md.append(
+            "| fb B | pair_graph ms | relations ms | trials | tpr | IC total ms |\n"
+            "|---|---|---|---|---|---|\n"
+        )
+        for r in sorted(bs, key=lambda x: x["fb_size"]):
+            sm = r["stage_ms"]
+            md.append(
+                f"| {r['fb_size']} | {sm.get('pair_graph', '-')} | {sm.get('relations', '-')} | "
+                f"{r['trials']} | {r['trials_per_relation']} | {r['ic_wall_ms']} |\n"
+            )
+        md.append(
+            "\nB=1536 stays the local minimum at this p: B=3072 cuts trials/relation 4.2x "
+            "(742 vs 3131) but the B^2 pair-graph build (204.7 ms) plus LA/elim (144 ms) "
+            "swallow the relation-phase gain; B=4096 doubles the graph build again. The "
+            "engine trial budget scales with the restart policy (~16.4k trials per "
+            "restart), so larger B needs a larger budget to realize its tpr advantage.\n"
+        )
+    ratios = [r["ic_over_rho"] for r in graded]
+    speeds = [r["speedup_vs_semaev"] for r in graded if r["speedup_vs_semaev"]]
+    # IC/rho scaling by bit length
+    by_bits = {}
+    ratios_by_bits = {}
+    for r in graded:
+        b = int(r["p"]).bit_length()
+        by_bits.setdefault(b, []).append(r)
+    md.append("\n## IC/rho scaling (the part that does not improve)\n")
+    md.append(
+        "| p bits | IC ms (median of seeds) | rho ms (median of seeds) | IC/rho | IC trials |\n"
+        "|---|---|---|---|---|\n"
+    )
+    for b in sorted(by_bits):
+        rr = by_bits[b]
+        ic = statistics.median(x["ic_wall_ms"] for x in rr)
+        ratios_by_bits[b] = ic / max(statistics.median(x["rho_brent_ms"] for x in rr), 1e-9)
+        rho = statistics.median(x["rho_brent_ms"] for x in rr)
+        md.append(
+            f"| {b} | {round(ic, 1)} | {round(rho, 2)} | {ic / rho:.1f}x | "
+            f"{int(statistics.median(x['trials'] for x in rr))} |\n"
+        )
+    bits_sorted = sorted(by_bits)
+    r_first, r_last = ratios_by_bits[bits_sorted[0]], ratios_by_bits[bits_sorted[-1]]
+    span_bits = bits_sorted[-1] - bits_sorted[0]
+    md.append(
+        "\nThe ratio is expected to grow like `p^(1/6)`: rho is `O(sqrt(n))`, the pair-sum\n"
+        "engine is `O(p^(2/3))` trials.  Measured "
+        f"{r_first:.1f}x at {bits_sorted[0]} bits to {r_last:.1f}x at {bits_sorted[-1]} bits;\n"
+        f"`2^({span_bits}/6) = {2 ** (span_bits / 6):.1f}x` of expected growth against\n"
+        f"{r_last / r_first:.1f}x observed.  **No crossover exists and none is claimed.**\n"
+    )
     md.append(
         "\n## Honest boundary\n\n"
         "* IC **does not** beat rho at any measured size.  The tuned Brent r-adding rho costs\n"
@@ -158,13 +229,13 @@ python3 research/sat_factor_base_review_20260908/autolab/boundary_autolab.py cla
         fh.writelines(md)
 
     # ── claim draft (fail-closed, end_to_end_dlp) ──────────────────
-    primary = None
-    for r in rows:
-        if r["p"] == "2147483647" and r["a_preset"] == "a=-3" and r["seed"] == 20261123:
-            primary = r
-    if primary is None:
-        print("missing primary 31-bit artifact", file=sys.stderr)
+    # Primary = highest p at the canoncial seed (the new boundary); the
+    # 31-bit Mersenne rung stays in the same draft as the requested anchor.
+    cands = [r for r in graded if r["seed"] == 20261123]
+    if not cands:
+        print("missing seed-20261123 artifacts", file=sys.stderr)
         return 3
+    primary = max(cands, key=lambda r: int(r["p"]))
     src = load(os.path.join(ROOT, primary["artifact"]))
     provenance = {
         "fixture_hash": fixture_hash(src),
@@ -187,7 +258,7 @@ python3 research/sat_factor_base_review_20260908/autolab/boundary_autolab.py cla
         "resource_caps": {"gpu": "none", "threads": 1, "stage": "single-process cargo --release"},
         "seeds": {
             "target_seed": 20261123,
-            "replay_target_seeds": [20261124, 20261125],
+            "replay_target_seeds": [20261124, 20261125, 20261126, 20261127, 20261128],
             "ic_sampler_seed": "target_seed ^ 0x1c1c1c1c",
         },
     }
@@ -205,8 +276,8 @@ python3 research/sat_factor_base_review_20260908/autolab/boundary_autolab.py cla
             "not ledger promotion until independent validation",
         ],
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "curve": f"generated a=-3 over p={primary['p']}",
-        "n_or_bits": 31,
+        "curve": f"generated {primary['a_preset']} over p={primary['p']}",
+        "n_or_bits": int(primary["p"]).bit_length(),
         "recovered_d_verified": primary["verified_dg_eq_q"],
         "ic_agrees_rho": src["ic_agrees_rho_and_truth"],
         "relations": {
@@ -237,11 +308,10 @@ python3 research/sat_factor_base_review_20260908/autolab/boundary_autolab.py cla
             "rho_ms": primary["rho_brent_ms"],
             "rho_iterations": primary["rho_brent_iterations"],
         },
-        "evidence_paths": [
-            r["artifact"] for r in rows if r["p"] == "2147483647"
-        ],
+        "evidence_paths": [r["artifact"] for r in graded],
         "independent_replay_pointer": os.path.relpath(
-            os.path.join(ART, "mersenne31_a3_seed20261124.json"), ROOT
+            os.path.join(ART, f"p{int(primary['p']).bit_length()}_seed20261124.json"),
+            ROOT,
         ),
         "provenance": provenance,
     }

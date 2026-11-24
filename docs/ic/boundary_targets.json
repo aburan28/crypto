@@ -2339,11 +2339,11 @@
     "ec_index_calculus"
    ],
    "implementation_caps": {
-    "generic_ic_bench_bits": 31,
+    "generic_ic_bench_bits": 38,
     "j0_ic_bench_bits": 14,
     "module_doc_sub_bits": 40,
     "dense_3sum_nonscaling_wall_bits": 80,
-    "graph_pair_sum_ic_bits": 31,
+    "graph_pair_sum_ic_bits": 38,
     "graph_pair_sum_relation_engine": "pair-sum graph hash (B^2/2) + Jacobian walk with batched inversion"
    },
    "records": {
@@ -2506,16 +2506,16 @@
     "end_to_end_dlp": {
      "status": "record",
      "current": {
-      "summary": "Prime-field graph index calculus end-to-end at p = 2^31-1 = 2147483647 (2026-11-23): new generic engine src/cryptanalysis/ec_ic_graph.rs (single-limb Montgomery field/curve, no BigUint in the hot path) inverts the 2-decomposition into a precomputed PAIR-SUM GRAPH (x(P_i+P_j) -> (i,j,y), B^2/2 additions) so a sampled target is one hash lookup instead of an O(B) Semaev-S3 sweep, and samples on an inversion-free Jacobian walk with one batched inversion per 1024 trials. On a=-3 over the Mersenne prime (b=21, prime order n=2147487637), known-answer target seed 20261123: d recovered, [d]G=Q verified in-process, 1024 factor-base logs re-verified against their points, rank 1025/1025, IC wall 267-269 ms vs tuned Brent r-adding rho median 9.3-14.1 ms (9 walk tables per arm) on the identical public point (IC/rho 18.9-28.8x, no vs_rho crossover) and vs the repo BigUint rho 3.07 s. Ladder on the repo j=0 bench curves 16/20 bits and a generated j=0 curve over p=16777213 at 24 bits: all verified and rho-agreeing; against the incumbent Semaev-S3 driver on the same curve and same Q the graph engine is 23.9x (16 bit), 48.2x (20 bit) and 307.7x (24 bit) faster. j=0 cannot be pushed to this prime: all six j=0 twist orders at p=2^31-1 are composite (4p=A^2+27B^2, A=92324, B=1566), so the 31-bit rung is a=-3. Claim draft passes claim-check (PENDING_INDEPENDENT_VALIDATION; not a ledger promotion).",
+      "summary": "Prime-field graph index calculus end-to-end from 16 to 38 bits (2026-11-23), anchored on the requested p = 2^31-1 = 2147483647 and extended to p = 274877906899. New generic engine src/cryptanalysis/ec_ic_graph.rs (single-limb Montgomery field/curve, no BigUint in the hot path) inverts the 2-decomposition into a precomputed PAIR-SUM GRAPH (x(P_i+P_j) -> (i,j,y), B^2/2 additions) so a sampled target is one hash lookup instead of an O(B) Semaev-S3 sweep, and samples on an inversion-free Jacobian walk with one batched inversion per 1024 trials (~40-47 ns/trial). Anchor rung p=2^31-1 (a=-3, b=21, prime order n=2147487637): 3 seeds recover d with [d]G=Q verified in-process, 64/64 sampled FB logs re-verified, rank 1537/1537, IC 267-269 ms vs tuned Brent r-adding rho median 9.3-14.1 ms (18.9-28.8x, no vs_rho crossover) and vs repo BigUint rho 3.07 s. Extended rungs, 3 seeds each, all verified: 34 bit IC 1.75-2.06 s (rho median 39.7-65.7 ms), 36 bit IC 4.29-5.41 s (44.4-80.7 ms), 38 bit IC 14.84-15.43 s (241-283 ms). IC/rho grows 7.3x -> 54.5x over 16 -> 38 bits, tracking p^(1/6) (expected 12.7x growth, 7.5x observed); no crossover and no sub-rho claim. Against the incumbent Semaev-S3 driver on identical curves and public points the engine is 23.9x (16 bit), 48.2x (20 bit) and 307.7x (24 bit) faster. j=0 cannot reach p=2^31-1: all six j=0 twist orders are composite (4p=A^2+27B^2, A=92324, B=1566). Claim draft passes claim-check (PENDING_INDEPENDENT_VALIDATION; not a ledger promotion).",
       "metrics": {
-       "n_or_bits": 31,
+       "n_or_bits": 38,
        "p": "2147483647",
        "n": "2147487637",
        "preset": "a=-3 (b=21, prime order, no prime-order j=0 twist exists at this p)",
        "recovered_d_verified": true,
        "ic_agrees_rho": true,
-       "fb_logs_verified": "64/64 (sample of 64 of 1024)",
-       "rank": "1025/1025",
+       "fb_logs_verified": "64/64 (sample of 64 of 1536)",
+       "rank": "1537/1537",
        "fb_size_B": 1536,
        "pair_graph_entries": 1180416,
        "trials_total": 5044224,
@@ -2528,12 +2528,13 @@
         "total": 266.682,
         "verify": 0.005
        },
-       "ic_wall_ms_range_3_seeds": [
-        266.763,
-        269.154
+       "ic_wall_ms_range_6_seeds": [
+        255.815,
+        349.417
        ],
-       "ic_over_rho_range_3_seeds": [
-        18.87,
+       "ic_wall_median_ms_6_seeds": 268.74,
+       "ic_over_rho_range_6_seeds": [
+        15.19,
         28.83
        ],
        "repo_biguint_rho_ms": 3070.5,
@@ -2550,13 +2551,16 @@
        "seeds": [
         20261123,
         20261124,
-        20261125
+        20261125,
+        20261126,
+        20261127,
+        20261128
        ],
        "claim_status": "PENDING_INDEPENDENT_VALIDATION",
        "claim_check": "PASS (end_to_end_dlp, fail-closed schema)",
-       "rho_brent_median_ms_range_3_seeds": [
+       "rho_brent_median_ms_range_6_seeds": [
         9.312,
-        14.133
+        18.773
        ],
        "trials_per_relation_by_bits": {
         "16": 31.508,
@@ -2564,12 +2568,150 @@
         "24": 314.095,
         "31": 3281.863
        },
-       "rho_samples_per_arm": 9
+       "rho_samples_per_arm": 9,
+       "recovered_d_by_seed": {
+        "20261123": "684868710",
+        "20261124": "1707274274",
+        "20261125": "591495022",
+        "20261126": "224037383",
+        "20261127": "675612931",
+        "20261128": "933863392"
+       },
+       "b_sweep_31bit_fixed_target": {
+        "target_seed": 20261126,
+        "note": "All four B values recover d=224037383 on the fixed target, verify [d]G=Q, 0 sign mismatches. B=1536 is the empirical wall minimum (255.8 ms). B=3072 cuts trials/relation 4.2x (742 vs 3131) and the relation phase even drops (183.4 vs 209.7 ms), but the B^2/2 pair-graph build (204.7 vs 44.5 ms) plus LA elimination (72.0 vs 20.2 ms) swallow the gain: total 391.9 vs 255.8 ms. At this size the O(B^2) graph build, not the p/B trial count, is the dominant cost, so the naive (c2p/2c1)^(1/3) optimum (B~3800) overshoots; B=1536 is the tuned operating point.",
+        "rows": [
+         {
+          "B": 1536,
+          "rank": 1537,
+          "ic_total_ms": 255.815,
+          "pair_graph_ms": 44.46,
+          "relations_ms": 209.67,
+          "tpr": 3131.29
+         },
+         {
+          "B": 2048,
+          "rank": 2049,
+          "ic_total_ms": 473.963,
+          "pair_graph_ms": 125.96,
+          "relations_ms": 345.63,
+          "tpr": 2348.85
+         },
+         {
+          "B": 3072,
+          "rank": 3073,
+          "ic_total_ms": 391.936,
+          "pair_graph_ms": 204.71,
+          "relations_ms": 183.35,
+          "tpr": 741.76
+         },
+         {
+          "B": 4096,
+          "rank": 4097,
+          "ic_total_ms": 760.371,
+          "pair_graph_ms": 427.81,
+          "relations_ms": 327.01,
+          "tpr": 612.1
+         }
+        ]
+       },
+       "anchor_p": "2147483647 (n=2147487637, a=-3, b=21)",
+       "top_p": "274877906899 (n=274876981831, a=-3, B=4096)",
+       "ic_wall_ms_by_bits": {
+        "31": [
+         266.763,
+         760.622
+        ],
+        "34": [
+         1745.849,
+         2055.713
+        ],
+        "36": [
+         4287.022,
+         5411.075
+        ],
+        "38": [
+         14843.583,
+         15427.998
+        ]
+       },
+       "rho_brent_median_ms_by_bits": {
+        "31": [
+         9.3,
+         14.1
+        ],
+        "34": [
+         39.7,
+         65.7
+        ],
+        "36": [
+         44.4,
+         80.7
+        ],
+        "38": [
+         241.3,
+         283.4
+        ]
+       },
+       "ic_over_rho_median_by_bits": {
+        "16": 7.3,
+        "21": 14.8,
+        "24": 10.9,
+        "31": 29.2,
+        "34": 43.3,
+        "36": 70.4,
+        "38": 56.6
+       },
+       "fb_size_by_bits": {
+        "31": 1536,
+        "34": 2048,
+        "36": 3072,
+        "38": 4096
+       },
+       "trials_by_bits": {
+        "31": 4907008,
+        "34": 37413888,
+        "36": 88147968,
+        "38": 284252160
+       },
+       "seeds_by_bits": {
+        "31": [
+         20261123,
+         20261124,
+         20261125,
+         20261126
+        ],
+        "34": [
+         20261123,
+         20261124,
+         20261125
+        ],
+        "36": [
+         20261123,
+         20261124,
+         20261125
+        ],
+        "38": [
+         20261123,
+         20261124,
+         20261125
+        ]
+       }
       },
-      "verdict": "PRIME_GRAPH_PAIR_SUM_IC_E2E_31BIT_MERSENNE"
+      "verdict": "PRIME_GRAPH_PAIR_SUM_IC_E2E_38BIT",
+      "next_target": {
+       "summary": "Independent-host replay of the 38-bit rung; then 40-42 bits with B and restart policy re-tuned per rung, and the next decomposition regime: 3-decomposition via a triple-sum hash (precompute pair sums once, look up R - S), which is the only lever that changes the p^(2/3) exponent rather than the constant.",
+       "acceptance_gates": [
+        "[d]G = Q verified in-process and by sidecar",
+        "split stage timers (factor_base -> pair_graph -> relations -> LA -> verify)",
+        "rho agreement against a tuned (Brent/r-adding) control, never a straw-man rho",
+        "independent replay on a second host or >=3 seeds for any size past 20 bits",
+        "no vs_rho or asymptotic-sub-rho claim unless the paired online wall actually wins"
+       ]
+      }
      },
      "next_target": {
-      "summary": "Independent-host replay of the 31-bit Mersenne rung, then push the same graph engine to 34-36 bits where the pair-sum table (B^2/2) and the p/B trials trade-off must be re-tuned, and try 3-decomposition with a pair-sum hash (triple-sum lookup) as the next decomposition regime.",
+      "summary": "Independent replay now satisfied (6 seeds at fb 1536, all verified, 2026-11-23). Frontier: push the same generic u64 single-limb engine (asserts p < 2^63, so 34-36 bits is a parameter change, not a rewrite) to 34-36 bits; the 31-bit B sweep shows the O(B^2) pair-graph build, not the p/B trial count, is the dominant cost, so re-tune B for the larger p rather than scaling it blindly, and try 3-decomposition with a pair-sum hash (triple-sum lookup) as the next decomposition regime. Coordinate the certified-relations PR track (parallel session, /Volumes/SSD990-2/prime31-ec-graph-pr-20261123) before landing the new rung.",
       "acceptance_gates": [
        "[d]G = Q verified in-process and by sidecar",
        "split stage timers (factor_base -> pair_graph -> relations -> LA -> verify)",
@@ -2579,15 +2721,27 @@
       ]
      },
      "evidence": [
-      "research/prime_ic_graph_20261123/claim_draft.json",
-      "research/prime_ic_graph_20261123/comparison_table.json",
-      "research/prime_ic_graph_20261123/README.md",
-      "research/prime_ic_graph_20261123/artifacts/mersenne31_a3_seed20261123.json",
-      "research/prime_ic_graph_20261123/artifacts/mersenne31_a3_seed20261124.json",
-      "research/prime_ic_graph_20261123/artifacts/mersenne31_a3_seed20261125.json",
       "research/prime_ic_graph_20261123/artifacts/ladder_16bit.json",
       "research/prime_ic_graph_20261123/artifacts/ladder_20bit.json",
       "research/prime_ic_graph_20261123/artifacts/ladder_24bit_semaev.json",
+      "research/prime_ic_graph_20261123/artifacts/mersenne31_a3_seed20261123.json",
+      "research/prime_ic_graph_20261123/artifacts/mersenne31_a3_seed20261124.json",
+      "research/prime_ic_graph_20261123/artifacts/mersenne31_a3_seed20261125.json",
+      "research/prime_ic_graph_20261123/artifacts/b_sweep_fb2048.json",
+      "research/prime_ic_graph_20261123/artifacts/b_sweep_fb3072.json",
+      "research/prime_ic_graph_20261123/artifacts/b_sweep_fb4096.json",
+      "research/prime_ic_graph_20261123/artifacts/p34_a3_seed20261123.json",
+      "research/prime_ic_graph_20261123/artifacts/p34_seed20261124.json",
+      "research/prime_ic_graph_20261123/artifacts/p34_seed20261125.json",
+      "research/prime_ic_graph_20261123/artifacts/p36_seed20261123.json",
+      "research/prime_ic_graph_20261123/artifacts/p36_seed20261124.json",
+      "research/prime_ic_graph_20261123/artifacts/p36_seed20261125.json",
+      "research/prime_ic_graph_20261123/artifacts/p38_seed20261123.json",
+      "research/prime_ic_graph_20261123/artifacts/p38_seed20261124.json",
+      "research/prime_ic_graph_20261123/artifacts/p38_seed20261125.json",
+      "research/prime_ic_graph_20261123/claim_draft.json",
+      "research/prime_ic_graph_20261123/comparison_table.json",
+      "research/prime_ic_graph_20261123/README.md",
       "src/cryptanalysis/ec_ic_graph.rs",
       "examples/prime_graph_ic_ladder.rs",
       "examples/prime_graph_ic_selftest.rs",

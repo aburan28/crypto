@@ -18,8 +18,7 @@
 #![recursion_limit = "1024"]
 
 use crypto_lib::cryptanalysis::ec_ic_graph::{
-    find_prime_order_curve, graph_ic_dlp, pollard_rho_brent, pollard_rho_u64_counted,
-    pollard_rho_brent_seeded, pollard_rho_u64_jac, Affine, Curve64, GraphIcOptions,
+    find_prime_order_curve, graph_ic_dlp, pollard_rho_brent_seeded, Affine, Curve64, GraphIcOptions,
 };
 use crypto_lib::ecc::curve::CurveParams;
 use crypto_lib::cryptanalysis::ec_index_calculus::pollard_rho_ecdlp;
@@ -48,6 +47,8 @@ struct Args {
     compare_semaev: bool,
     a_zero: bool,
     out: Option<String>,
+    restart: Option<u64>,
+    reps: u64,
 }
 
 fn parse_args() -> Args {
@@ -59,6 +60,8 @@ fn parse_args() -> Args {
         compare_semaev: false,
         a_zero: false,
         out: None,
+        restart: None,
+        reps: 9,
     };
     let raw: Vec<String> = std::env::args().collect();
     let mut i = 1;
@@ -92,6 +95,14 @@ fn parse_args() -> Args {
                 args.out = raw.get(i + 1).cloned();
                 i += 2;
             }
+            "--restart" => {
+                args.restart = raw.get(i + 1).and_then(|s| s.parse().ok());
+                i += 2;
+            }
+            "--reps" => {
+                args.reps = raw.get(i + 1).and_then(|s| s.parse().ok()).unwrap_or(9);
+                i += 2;
+            }
             other => {
                 eprintln!("unknown argument {other}");
                 std::process::exit(2);
@@ -110,13 +121,32 @@ fn main() {
     let (curve, gx_canon, source, preset, semaev_curve) = if let Some(p) = args.p {
         let a_canon = if args.a_zero { 0 } else { p - 3 };
         let preset = if args.a_zero { "j0".to_string() } else { "a=-3".to_string() };
-        let curve = match find_prime_order_curve(p, a_canon, 1, 20_000) {
+        // a = p-3 / a = 0 have only a handful of (CM) twists, so for some
+        // primes no prime-order twist exists at all.  Fall back to a generic
+        // curve coefficient before giving up.
+        let mut a_try = a_canon;
+        let mut found = None;
+        let mut preset_used = preset.clone();
+        for step in 0..64u64 {
+            if let Some(c) = find_prime_order_curve(p, a_try, 1, 4096) {
+                found = Some(c);
+                break;
+            }
+            a_try = (a_try + 1) % p;
+            if a_try == 0 || a_try == p {
+                a_try = 1;
+            }
+            preset_used = format!("generic a={}", a_try);
+            let _ = step;
+        }
+        let curve = match found {
             Some(c) => c,
             None => {
                 eprintln!("no prime-order curve found over p={p}");
                 std::process::exit(3);
             }
         };
+        let preset = preset_used;
         // first x that lifts gives the generator used for both arms
         let mut gx = 1u64;
         let gy = loop {
@@ -208,7 +238,7 @@ fn main() {
         fb_size,
         max_trials: 2_000_000_000,
         seed: args.seed ^ 0x1c1c_1c1c,
-        restart_every: 1 << 14,
+        restart_every: args.restart.unwrap_or(1 << 14),
     };
 
     let t0 = Instant::now();
@@ -217,11 +247,7 @@ fn main() {
 
     // ── paired rho controls on the identical public point ───────────
     let t1 = Instant::now();
-    let (rho_u64, rho_u64_iters) = pollard_rho_u64_counted(&curve, g, q, 10_000_000);
-    let rho_u64_ms = t1.elapsed().as_secs_f64() * 1e3;
-    let rho_u64_ok = rho_u64
-        .map(|d| curve.scalar_mul(d, g) == Some(q))
-        .unwrap_or(false);
+    let _ = t1; // affordable controls only: one Brent arm below
 
     // Tuned control: Brent + r-adding walk, same field/curve code.
     // Nine independent walk tables, because a single rho sample has a
@@ -229,7 +255,7 @@ fn main() {
     let mut rho_samples: Vec<f64> = Vec::new();
     let mut rho_iters: Vec<u64> = Vec::new();
     let mut rho_single = None;
-    for rep in 0..9u64 {
+    for rep in 0..args.reps.max(1) {
         let rep_run = pollard_rho_brent_seeded(
             &curve,
             g,
@@ -257,12 +283,6 @@ fn main() {
         .map(|d| curve.scalar_mul(d, g) == Some(q))
         .unwrap_or(false);
 
-    // Fair, inversion-free rho: same field/curve code, mixed Jacobian adds.
-    let rho_jac = pollard_rho_u64_jac(&curve, g, q, 10_000_000);
-    let rho_jac_ok = rho_jac
-        .d
-        .map(|d| curve.scalar_mul(d, g) == Some(q))
-        .unwrap_or(false);
 
     // ── optional: the incumbent Semaev-S3 sweep, same curve, same Q ─
     let mut semaev_json = serde_json::json!(null);
@@ -316,7 +336,7 @@ fn main() {
         }
     }
 
-    let agree = match (report.recovered_d.parse::<u64>(), rho_u64) {
+    let agree = match (report.recovered_d.parse::<u64>(), rho_fast.d) {
         (Ok(a), Some(b)) => a == b && a == d_true,
         _ => false,
     };
@@ -351,17 +371,10 @@ fn main() {
         "rho_brent_single_ms": rho_fast.wall_ms,
         "rho_brent_samples_ms": rho_samples,
         "rho_brent_iterations_samples": rho_iters,
+        "restart_every": opts.restart_every,
         "rho_brent_iterations": rho_fast.iterations,
         "rho_brent_ok": rho_fast_ok,
         "rho_brent_recovered": rho_fast.d.map(|d| d.to_string()),
-        "rho_jac_ms": rho_jac.wall_ms,
-        "rho_jac_iterations": rho_jac.iterations,
-        "rho_jac_ok": rho_jac_ok,
-        "rho_jac_recovered": rho_jac.d.map(|d| d.to_string()),
-        "rho_u64_ms": rho_u64_ms,
-        "rho_u64_iterations": rho_u64_iters,
-        "rho_u64_ok": rho_u64_ok,
-        "rho_u64_recovered": rho_u64.map(|d| d.to_string()),
         "semaev_s3_control": semaev_json,
         "ic_agrees_rho_and_truth": agree,
         "claim_boundary": "public synthetic known-answer; IC is not claimed to beat rho in wall clock at any measured size; no key recovery; no asymptotic claim",
@@ -376,8 +389,15 @@ fn main() {
     }
     println!("{text}");
 
-    // Repo-level rho as a second control (BigUint path), skipped at 31 bits
-    // where it is needlessly slow but still cheap: bounded steps.
+    // Repo-level rho as a second control (BigUint path).  Only for small
+    // primes: it needs ~1.7*sqrt(n) BigUint point additions and costs
+    // minutes at 34 bits, which is not informative.
+    if curve.fp.p > (1 << 26) {
+        if !report.verified_dg_eq_q || !rho_fast_ok || !agree {
+            std::process::exit(1);
+        }
+        return;
+    }
     let t3 = Instant::now();
     let rho_big = pollard_rho_ecdlp(
         // Rebuild a BigUint view only for the control.
@@ -420,7 +440,7 @@ fn main() {
         rho_big.as_ref().map(|v| v.to_string())
     );
 
-    if !report.verified_dg_eq_q || !rho_u64_ok || !agree {
+    if !report.verified_dg_eq_q || !rho_fast_ok || !agree {
         std::process::exit(1);
     }
 }
