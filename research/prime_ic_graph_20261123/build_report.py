@@ -171,13 +171,21 @@ def main():
     ratios = [r["ic_over_rho"] for r in graded]
     speeds = [r["speedup_vs_semaev"] for r in graded if r["speedup_vs_semaev"]]
     md.append(
-        "\n### Memory wall (why this design saturates near 40 bits)\n\n"
-        "The pair-sum table is `B^2/2` entries, so `B` is bounded by RAM as much as by time.\n"
-        "At 40 bits the time-optimal `B ~ (p ln B)^(1/3)` is ~2e4, i.e. ~200M entries (~7 GB),\n"
-        "and the measured optimum with a 1.1 GB table is B=6144.  Raising B to 8192 at 40 bits\n"
-        "cost 2.1 s of table build and cut trials by 0%, so the rung is memory-bound, not\n"
-        "trial-bound.  A next-generation table (sorted 12-byte records, or a Bloom prefilter\n"
-        "with on-the-fly verification) is what would move 40 -> 44-46 bits.\n"
+        "\n### Where the 40-bit rung actually spends its time\n\n"
+        "Two effects dominate and neither is the hit probability:\n\n"
+        "1. **Coupon-collector tail.**  Relation rows are edges of a graph on the factor base,"
+        " so the matrix reaches full rank only when every vertex is covered.  That needs"
+        " `~(B/2) ln B` hits, and the last few uncovered vertices cost a long tail: at fixed"
+        " B=12288 the trial count over three seeds was 403M / 589M / 679M (1.7x spread), which"
+        " swamps any B retune.  Single-run B comparisons in this regime are noise.\n"
+        "2. **Table size vs trial count.**  Over three seeds, B=6144 (18.9M entries, ~1.1 GB)"
+        " gives a 41.0 s median and B=12288 (75.5M entries, ~2.4 GB) gives 41.1 s: the 1.6x"
+        " trial reduction is exactly cancelled by the table build (1.1 s -> 5.0 s) and the"
+        " larger LA.  B=8192 sat between the two.  So the rung is at the point where memory"
+        " and time trade one-for-one; a compact table (~16 B/entry instead of ~32) is what"
+        " would move it, and 42-44 bits after that.\n\n"
+        "Consequence for the ledger: report a median over seeds and never a single run at"
+        " these sizes.\n"
     )
 
     # IC/rho scaling by bit length

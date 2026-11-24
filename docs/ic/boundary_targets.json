@@ -2506,7 +2506,7 @@
     "end_to_end_dlp": {
      "status": "record",
      "current": {
-      "summary": "Prime-field graph index calculus end-to-end from 16 to 40 bits (2026-11-23), anchored on the requested p = 2^31-1 = 2147483647 and extended to p = 1099511627689. Engine src/cryptanalysis/ec_ic_graph.rs (single-limb Montgomery, no BigUint in the hot path) inverts 2-decomposition into a precomputed PAIR-SUM GRAPH (x(P_i+P_j) -> (i,j,y), B^2/2 additions), so a sampled target is one hash lookup instead of an O(B) Semaev-S3 sweep, and samples on an inversion-free Jacobian walk with one batched inversion per 1024 trials (~40-47 ns/trial). Anchor p=2^31-1 (a=-3, b=21, n=2147487637): 3 seeds verified, rank 1537/1537, IC 267-269 ms vs tuned Brent r-adding rho median 9.3-14.1 ms (18.9-28.8x) and vs repo BigUint rho 3.07 s. All rungs 3 seeds, all verified with [d]G=Q: 34 bit 1.75-2.06 s, 36 bit 4.29-5.41 s, 38 bit 14.84-15.43 s, 40 bit 40.8-50.6 s (rho median 234-334 ms). IC/rho grows 7.3x (16 bit) -> 122.5x (40 bit): 16.9x observed against the 2^(24/6)=16.0x that p^(1/6) predicts, so the p^(2/3)-vs-sqrt(n) cost model is confirmed and NO crossover exists (none claimed). Against the incumbent Semaev-S3 driver on identical curves/points: 23.9x/48.2x/307.7x at 16/20/24 bits. Relation rows are edges of a graph on the factor base, so extra cycles are collinear with the d-column and the real requirement is ~(B/2)ln B hits. The design now saturates on MEMORY, not time: the table is B^2/2 entries, the time-optimal B at 40 bits is ~2e4 (~7 GB), and the measured optimum with a 1.1 GB table is B=6144; B=8192 cut trials by 0% and added 2.1 s of build. j=0 cannot reach p=2^31-1 (all six j=0 twist orders composite, 4p=A^2+27B^2, A=92324, B=1566). Claim draft passes claim-check (PENDING_INDEPENDENT_VALIDATION; not a ledger promotion).",
+      "summary": "Prime-field graph index calculus end-to-end from 16 to 40 bits (2026-11-23), anchored on the requested p = 2^31-1 = 2147483647 and extended to p = 1099511627689. Engine src/cryptanalysis/ec_ic_graph.rs (single-limb Montgomery, no BigUint in the hot path) inverts 2-decomposition into a precomputed PAIR-SUM GRAPH (x(P_i+P_j) -> (i,j,y), B^2/2 additions), so a sampled target is one hash lookup instead of an O(B) Semaev-S3 sweep, and samples on an inversion-free Jacobian walk with one batched inversion per 1024 trials (~40-47 ns/trial). Anchor p=2^31-1 (a=-3, b=21, n=2147487637): 3 seeds verified, rank 1537/1537, IC 267-269 ms vs tuned Brent r-adding rho median 9.3-14.1 ms (18.9-28.8x) and vs repo BigUint rho 3.07 s. All rungs 3 seeds, all verified with [d]G=Q: 34 bit 1.75-2.06 s, 36 bit 4.29-5.41 s, 38 bit 14.84-15.43 s, 40 bit 40.8-50.6 s (rho median 234-334 ms). IC/rho grows 7.3x (16 bit) -> 122.5x (40 bit): 16.9x observed against the 2^(24/6)=16.0x that p^(1/6) predicts, so the p^(2/3)-vs-sqrt(n) cost model is confirmed and NO crossover exists (none claimed). Against the incumbent Semaev-S3 driver on identical curves/points: 23.9x/48.2x/307.7x at 16/20/24 bits. Relation rows are edges of a graph on the factor base, so extra cycles are collinear with the d-column and the real requirement is ~(B/2)ln B hits. Where the 40-bit rung spends its time: (a) a coupon-collector tail - rows are edges of a graph on the factor base, so full rank needs every vertex covered (~(B/2)ln B hits) and the last uncovered vertices dominate: at fixed B=12288 the trial count over 3 seeds was 403M/589M/679M (1.7x spread), so single-run B comparisons are noise; (b) table size vs trials - B=6144 (18.9M entries, ~1.1 GB) and B=12288 (75.5M entries, ~2.4 GB) both give a 41 s median, the 1.6x trial reduction being cancelled by table build (1.1 -> 5.0 s) and LA. A compact (~16 B/entry) table is the lever for 42-44 bits. j=0 cannot reach p=2^31-1 (all six j=0 twist orders composite, 4p=A^2+27B^2, A=92324, B=1566). Claim draft passes claim-check (PENDING_INDEPENDENT_VALIDATION; not a ledger promotion).",
       "metrics": {
        "n_or_bits": 40,
        "p": "2147483647",
@@ -2704,11 +2704,19 @@
         ]
        },
        "memory_wall": {
-        "table_entries_at_40bit": 18877440,
-        "table_bytes_est": "~1.1 GB at B=6144",
-        "optimal_B_time_model_40bit": "~2e4 (~7 GB)",
-        "measured_optimum_B": 6144,
-        "B8192_effect": "trials -0.3%, table build +2.1 s"
+        "table_entries_B6144": 18877440,
+        "table_bytes_est_B6144": "~1.1 GB",
+        "B12288_entries": 75503616,
+        "B12288_bytes_est": "~2.4 GB",
+        "median_wall_ms_B6144_3seeds": 40966.9,
+        "median_wall_ms_B12288_3seeds": 41141.3,
+        "B12288_trials_3seeds": [
+         403457024,
+         589104128,
+         678510592
+        ],
+        "conclusion": "memory and time trade one-for-one at this size; compress the table (~16B/entry) before 42-44 bits",
+        "variance_note": "1.7x trial spread at fixed B from the coupon-collector tail; medians over >=3 seeds required"
        },
        "scaling_check": {
         "predicted_growth_16_to_40_bits": 16.0,
@@ -2727,7 +2735,7 @@
       },
       "verdict": "PRIME_GRAPH_PAIR_SUM_IC_E2E_40BIT_MEMORY_WALL",
       "next_target": {
-       "summary": "Compress the pair-sum table (sorted 12-byte records or a Bloom prefilter with on-the-fly verification) to move the memory wall, then 44-46 bits; independent-host replay of the 40-bit rung; keep the tuned-rho control. 3-decomposition is NOT the next lever: with pair sums already giving an O(1) 2-decomposition oracle, a 3-sum lookup costs B per trial and 6p/B^2 per hit, i.e. 3x worse than the pair-sum path.",
+       "summary": "Compress the pair-sum table (~16 bytes/entry: x_key u64 + packed (i,j) u32, sign resolved by recomputing the sum on a hit) to push 42-46 bits, where the coupon-collector tail should be measured with >=5 seeds; independent-host replay of the 40-bit rung. 3-decomposition is NOT the lever: pair sums already give an O(1) 2-decomposition oracle, so a 3-sum lookup costs B per trial (6p/B^2 per hit) versus 2p/B^2 for the pair-sum path.",
        "acceptance_gates": [
         "[d]G = Q verified in-process and by sidecar",
         "split stage timers (factor_base -> pair_graph -> relations -> LA -> verify)",
