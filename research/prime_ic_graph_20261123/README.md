@@ -27,6 +27,8 @@ inversion-free Jacobian walk with one batched inversion per 1024 trials.
 | 1099511627689 | a=-3 | 6144 | 18877440 | 40766.755 | 669.057 | 60.93x | - | - | YES |
 | 1099511627689 | a=-3 | 6144 | 18877440 | 50551.237 | 334.38 | 151.18x | - | - | YES |
 | 4398046511093 | a=-3 | 16384 | 134225920 | 88887.044 | 1315.746 | 67.56x | - | - | YES |
+| 4398046511093 | a=-3 | 16384 | 134225920 | 95267.817 | 2362.102 | 40.33x | - | - | YES |
+| 4398046511093 | a=-3 | 16384 | 134225920 | 95638.52 | 1325.409 | 72.16x | - | - | YES |
 
 ## Stage split at p = 2^31-1
 | stage | ms |
@@ -69,7 +71,7 @@ Consequence for the ledger: report a median over seeds and never a single run at
 | 36 | 4379.1 | 141.71 | 30.9x | 88147968 |
 | 38 | 14845.8 | 293.71 | 50.5x | 284252160 |
 | 40 | 40966.9 | 414.65 | 98.8x | 686123008 |
-| 42 | 88887.0 | 1444.8 | 61.5x | 1255499776 |
+| 42 | 95267.8 | 1444.8 | 65.9x | 1272811520 |
 
 rho reference spread (p10 / median / p90, same public point):
 * 16 bits: 0.06 / 0.1 / 0.19 ms over 25 tables (523 rho iterations)
@@ -84,9 +86,9 @@ rho reference spread (p10 / median / p90, same public point):
 
 
 The ratio is expected to grow like `p^(1/6)`: rho is `O(sqrt(n))`, the pair-sum
-engine is `O(p^(2/3))` trials.  Measured 3.9x at 16 bits to 61.5x at 42 bits;
+engine is `O(p^(2/3))` trials.  Measured 3.9x at 16 bits to 65.9x at 42 bits;
 `2^(26/6) = 20.2x` of expected growth against
-15.7x observed.  **No crossover exists and none is claimed.**
+16.8x observed.  **No crossover exists and none is claimed.**
 
 Caveat on the 42-bit row: its rho reference (1445 ms median) is 3.5x the 40-bit
 reference while the walk needed only 1.9M vs 1.7M iterations, i.e. the per-iteration
