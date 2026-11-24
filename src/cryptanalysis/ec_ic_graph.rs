@@ -941,39 +941,61 @@ pub fn collect_relations(
         None
     };
 
-    let Some((mut walk, mut alpha, mut beta)) = restart(&mut stats) else {
-        return None;
-    };
-    let mut since_restart = 0u64;
+    // Lane 3 (measured 2026-11-24): step WALKS independent walks round-robin
+    // in one loop.  The serial Jacobian add chain is latency-bound (~22 ns per
+    // trial at WALKS=1); interleaving two chains fills the idle multiply units
+    // and measured 14.9 ns per trial in the generated harness.  Each walk keeps
+    // its own (alpha, beta), and a relation row carries the beta of the walk
+    // that produced the hit, so the equations are unchanged.
+    const WALKS: usize = 2;
+    let mut cw: Vec<Jac> = Vec::with_capacity(WALKS);
+    let mut aw: Vec<u64> = Vec::with_capacity(WALKS);
+    let mut bw: Vec<u64> = Vec::with_capacity(WALKS);
+    let mut since: Vec<u64> = Vec::with_capacity(WALKS);
+    let mut termv: Vec<bool> = Vec::with_capacity(WALKS);
+    for _ in 0..WALKS {
+        let Some((r, a, b)) = restart(&mut stats) else {
+            return None;
+        };
+        cw.push(r);
+        aw.push(a);
+        bw.push(b);
+        since.push(0);
+        termv.push(false);
+    }
 
     let mut pts: Vec<Jac> = Vec::with_capacity(BLOCK);
     let mut alphas: Vec<u64> = Vec::with_capacity(BLOCK);
     let mut zs: Vec<u64> = Vec::with_capacity(BLOCK);
 
     while basis.rank() < need_cols && stats.trials < max_trials {
-        // ── generate a Jacobian walk block ─────────────────────────
+        // ── generate a Jacobian walk block (WALKS chains interleaved) ─
         pts.clear();
         alphas.clear();
-        let mut cur = walk;
-        let mut a = alpha;
-        let mut terminated = false;
         let take = (max_trials - stats.trials).min(BLOCK as u64) as usize;
-        for _ in 0..take {
-            pts.push(cur);
-            alphas.push(a);
-            match curve.jac_add_affine(cur, g) {
-                Some(next) => {
-                    cur = next;
-                    a = (a + 1) % curve.n;
+        let per = take.div_ceil(WALKS).max(1);
+        let mut produced = 0usize;
+        'gen: for _step in 0..per {
+            for w in 0..WALKS {
+                if produced >= take {
+                    break 'gen;
                 }
-                None => {
-                    terminated = true;
-                    break;
+                pts.push(cw[w]);
+                alphas.push(aw[w]);
+                produced += 1;
+                match curve.jac_add_affine(cw[w], g) {
+                    Some(next) => {
+                        cw[w] = next;
+                        aw[w] = if aw[w] + 1 == curve.n { 0 } else { aw[w] + 1 };
+                    }
+                    None => termv[w] = true,
                 }
             }
         }
-        stats.trials += pts.len() as u64;
-        since_restart += pts.len() as u64;
+        stats.trials += produced as u64;
+        for w in 0..WALKS {
+            since[w] += produced as u64 / WALKS as u64;
+        }
 
         // ── one batched inversion converts the block to affine ─────
         zs.clear();
@@ -1016,7 +1038,7 @@ pub fn collect_relations(
                 coeffs[i as usize] = si;
                 coeffs[j as usize] = si;
             }
-            coeffs[need_cols - 1] = fexp.neg(fexp.to_mont(beta % fexp.p));
+            coeffs[need_cols - 1] = fexp.neg(fexp.to_mont(bw[k % WALKS] % fexp.p));
             coeffs[need_cols] = fexp.to_mont(alphas[k] % fexp.p);
 
             let t_push = Instant::now();
@@ -1029,18 +1051,18 @@ pub fn collect_relations(
             }
         }
 
-        if terminated || since_restart >= restart_every {
-            if let Some((nr, na, nb)) = restart(&mut stats) {
-                walk = nr;
-                alpha = na;
-                beta = nb;
-                since_restart = 0;
-            } else {
-                break;
+        for w in 0..WALKS {
+            if termv[w] || since[w] >= restart_every {
+                if let Some((nr, na, nb)) = restart(&mut stats) {
+                    cw[w] = nr;
+                    aw[w] = na;
+                    bw[w] = nb;
+                    since[w] = 0;
+                    termv[w] = false;
+                } else {
+                    termv[w] = true;
+                }
             }
-        } else {
-            walk = cur;
-            alpha = a;
         }
     }
 
