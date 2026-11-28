@@ -1,0 +1,73 @@
+{
+  "schema": "ecbench.spec/v2",
+  "curve_policy": {
+    "mode": "diagnostic",
+    "off_panel_reason": "The registered 31-bit prime curve isolates full versus negation-folded summation tables; this is a state-layout diagnostic, not scaling or current-vs-rho evidence."
+  },
+  "label": "prime31 summation target: negation-folded versus full right table",
+  "description": "Matched diagnostic of table construction and one-target lookup. The signed binary basis is intentionally target-complete; this is not an ECDLP speed claim.",
+  "workloads": {
+    "curves": [
+      {
+        "kind": "prime_explicit",
+        "p": 2147483647,
+        "a": 847514846,
+        "b": 2087444724,
+        "group_order": 2147446831,
+        "r": 2147446831,
+        "gx": 625037715,
+        "gy": 2100627251
+      }
+    ],
+    "targets_per_curve": 8,
+    "target_seed": 2026112001,
+    "target_kind": "planted"
+  },
+  "arms": [
+    {
+      "name": "summation-folded",
+      "role": "candidate",
+      "method": {
+        "id": "ic.summation_target_v1",
+        "params": {
+          "table_mode": "negation_folded",
+          "left_bits": "15",
+          "max_states": "65536"
+        }
+      }
+    },
+    {
+      "name": "summation-full",
+      "role": "reference",
+      "method": {
+        "id": "ic.summation_target_v1",
+        "params": {
+          "table_mode": "full",
+          "left_bits": "15",
+          "max_states": "65536"
+        }
+      }
+    },
+    {
+      "name": "summation-full-aa",
+      "role": "control",
+      "method": {
+        "id": "ic.summation_target_v1",
+        "params": {
+          "table_mode": "full",
+          "left_bits": "15",
+          "max_states": "65536"
+        }
+      }
+    }
+  ],
+  "measurement": {
+    "rounds": 5,
+    "warmup": 1,
+    "order": "shuffle",
+    "seed": 2026112002,
+    "algorithm_seed_round": "measured_index",
+    "isolation_required": "L2",
+    "timeout_seconds": 120
+  }
+}

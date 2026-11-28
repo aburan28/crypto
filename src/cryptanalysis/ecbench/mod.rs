@@ -125,6 +125,7 @@ pub mod sentinels;
 pub mod signals;
 pub mod spec;
 pub mod stats;
+pub mod summation_target;
 pub mod tensor_cofactor;
 pub mod three_leads;
 pub mod trend;

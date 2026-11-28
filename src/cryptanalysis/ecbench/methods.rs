@@ -731,6 +731,14 @@ pub fn registry() -> &'static [MethodDecl] {
             params: super::prime_orbit::PARAMS,
         },
         MethodDecl {
+            id: super::summation_target::ID,
+            family: "ic",
+            summary: "target-complete signed binary basis with a selectable full or global-negation-folded right table; setup, query and certificate replay are separate and native table work remains unpriced",
+            entry: "ecbench::summation_target::solve",
+            applies: Applies::PrimeOnly,
+            params: super::summation_target::PARAMS,
+        },
+        MethodDecl {
             id: super::aps::ID_V3,
             family: "ic",
             summary: "APS explicit profiles, hybrid variable, two-parameter line chart, certified trace reuse and new-tuple growth; complete pricing is unestablished",
@@ -2101,6 +2109,7 @@ const INTEGER_PARAMS_WITHOUT_DEFAULT: &[&str] = &[
     "rank_seed",
     "rank_max_trials",
     "max_states",
+    "left_bits",
     "extra_relations",
     "branches",
     "d_step_in",
@@ -3850,6 +3859,12 @@ pub fn applicable(m: &ResolvedMethod, inst: &Instance, curve: &CurveFacts) -> Re
             super::tensor_cofactor::applicable(m, i)?;
         }
     }
+    if id == super::summation_target::ID {
+        let Instance::Prime(i) = inst else {
+            return Err(prime_only_refusal(id, curve));
+        };
+        super::summation_target::applicable(m, i)?;
+    }
     if id == "rho.preprocessing" {
         preprocessing_applicable(m)?;
     }
@@ -4814,6 +4829,9 @@ fn solve_inner(
         }
         (Instance::Prime(i), _) if m.id == super::tensor_cofactor::ID => {
             super::tensor_cofactor::solve(m, i, PrimePoint::affine(tx, ty), seed)
+        }
+        (Instance::Prime(i), _) if m.id == super::summation_target::ID => {
+            super::summation_target::solve(m, i, PrimePoint::affine(tx, ty))
         }
         (Instance::Prime(i), _) if m.id == "ic.tensor_contraction_v1" => {
             solve_tensor_contraction(m, i, PrimePoint::affine(tx, ty), seed)

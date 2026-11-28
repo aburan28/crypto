@@ -398,6 +398,15 @@ const CASES: &[(&str, Fx, P)] = &[
         Fx::Prime18,
         &[("coordinates", "affine")],
     ),
+    (
+        "ic.summation_target_v1",
+        Fx::Prime18,
+        &[
+            ("table_mode", "negation_folded"),
+            ("left_bits", "8"),
+            ("max_states", "1024"),
+        ],
+    ),
     ("ic.aps_v1", Fx::Aps101, APS),
     ("ic.aps_v2", Fx::Aps101, APS),
     ("ic.aps_v3", Fx::Aps101, APS_V3),
@@ -615,6 +624,7 @@ const UNPRICED_EXEMPT: &[(&str, &str)] = &[
 /// Historical `jacobian_image.*` is absent: it converts no operation to GAE at
 /// all. The v2 adapters charge their source replay in `verification`.
 const CHECK_PHASE: &[(&str, &str)] = &[
+    ("ic.summation_target_v1", "internal_verification"),
     ("ic.known_log_ksum_v1", "target_recovery_check"),
     ("ic.known_log_mitm2_v1", "target_recovery_check"),
     ("ic.tensor_contraction_v1", "recovery_check"),

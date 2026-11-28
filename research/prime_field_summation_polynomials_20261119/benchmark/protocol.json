@@ -1,0 +1,77 @@
+{
+  "schema": "prime-summation-target-benchmark.protocol/v1",
+  "study_id": "prime-field-summation-target-folded-vs-full-20261120-v1",
+  "question": "On the frozen prime31 point-origin target-search workload, how do full and global-negation-folded right tables differ in cold setup, one-target lookup, certificate replay, and enumerated state count?",
+  "scope": "Matched table-layout component diagnostic. It does not measure a complete relation pipeline or establish an ECDLP complexity improvement.",
+  "sources": {
+    "primary": "Igor Semaev, Summation polynomials and the discrete logarithm problem on elliptic curves, IACR ePrint 2004/031",
+    "primary_source_sha256": "991f85d58ab68551a229266d03c2f88a5fc42e81b2a5f8f4432937bcceff16df",
+    "repository_note": "research/prime_field_summation_polynomials_20261119/research/target_search.md"
+  },
+  "implementation": {
+    "method_id": "ic.summation_target_v1",
+    "intended_difference": "Only table_mode changes: full stores every signed right-half point; negation_folded fixes one right sign and stores one canonical representative of {R,-R} with orientation.",
+    "left_bits": 15,
+    "max_states": 65536,
+    "source_publication": "The launch revision must contain this protocol, the spec, seed manifest, registered ecbench method, and prepared-search implementation; check-experiment-git binds the published commit before any build."
+  },
+  "workload": {
+    "spec": "folded-vs-full.spec.json",
+    "seed_manifest": "seed-manifest.json",
+    "curve": "y^2=x^3+847514846x+2087444724 over F_2147483647",
+    "subgroup_order": 2147446831,
+    "targets": 8,
+    "basis": "31-point signed binary basis: fixed +[2^30]G and variable [2^i]G for i=0..29; represented scalars are 1+2*mask, so one of Q or -Q is representable for every nonzero subgroup target."
+  },
+  "measurement": {
+    "isolation": "L2",
+    "warmup_rounds": 1,
+    "measured_rounds": 5,
+    "order": "seeded shuffle",
+    "reference": "summation-full",
+    "candidate": "summation-folded",
+    "aa_control": "summation-full-aa",
+    "intervals": [
+      "cold setup wall time",
+      "one-target search wall time",
+      "certificate replay plus counted final scalar check",
+      "complete solve wall time"
+    ],
+    "state_counts": [
+      "left_states",
+      "right_signed_states",
+      "right_enumerated_states",
+      "right_unique_keys",
+      "query_table_lookups_uncharged"
+    ]
+  },
+  "acceptance": {
+    "correctness": "Every record recovers the planted scalar, reproduces the public target, and passes certificate replay; ecbench verify --replay-all has zero problems.",
+    "state_parity": "Both modes use 32768 nominal right signed states. Full enumerates 32768; folded enumerates 16384. All eight targets complete in all arms.",
+    "timing_admission": "All measured records are L2. The A/A control is admitted by the native ecbench audit. No failed, timed-out, or excluded record is silently removed.",
+    "reporting": "Report per-pair values and paired summaries for the exact component intervals. Do not extrapolate a table-stage observation into an end-to-end ECDLP claim."
+  },
+  "resources": {
+    "backend": "Iso Lab EKS Spot cpu-l2-spot",
+    "instance_type": "c8a.2xlarge",
+    "cpu": 4,
+    "memory": "4Gi",
+    "jobs": 1,
+    "job_seconds": 1800,
+    "automatic_retries": 0,
+    "resumable": false,
+    "all_inclusive_usd_ceiling": 5.0
+  },
+  "launch_gates": [
+    "Exact source/spec/protocol/seed revision committed, pushed, and verified by check-experiment-git",
+    "Release ecbench built and ecbench plan accepted at the exact published revision",
+    "Live daily and monthly budget telemetry has known remaining headroom for the all-inclusive ceiling",
+    "Live cpu-l2-spot NodePool, quota, and all-namespace occupancy check admits 4 CPU and 4Gi",
+    "No existing Job or receipt has the intended request identity"
+  ],
+  "stop_conditions": [
+    "Stop before launch when budget remainder, source publication, pool capacity, or harness authentication is unknown",
+    "Do not retry an ambiguous submission under a new name; reconcile the original request, build, Job UID, and Pod UID",
+    "A failed attempt consumes the same USD 5 ceiling; no automatic measurement retry is allowed"
+  ]
+}
