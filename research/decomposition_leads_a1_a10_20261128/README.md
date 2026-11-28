@@ -59,14 +59,20 @@ That is a search gap, not an absence-of-prior-art claim.
 ## Execution blocker and exact resume condition
 
 `aws sts get-caller-identity` could not run because `aws` is not installed, no
-AWS/Isolab variables are present, and no Isolab MCP tool is exposed. GitHub is
-authenticated, but the reviewed experiment workflow publishes only from
-`main`; a feature-branch dispatch would not execute the experiment. A3/A4/A7
-can resume when either:
+AWS/Isolab variables are present, and no Isolab MCP tool is exposed. The
+checkpoint token is also absent, and this runtime has no Rust/Cargo toolchain.
+GitHub is authenticated, but the reviewed experiment workflow publishes only
+from `main`; a feature-branch dispatch would not execute these custom commands.
+The source hashes, commands, resource envelope, and implementation audit are in
+`HIGHMEM_JOBS.md`.
+
+A3/A4/A7 can resume when either:
 
 1. this runtime receives the authorized EKS/CodeBuild identity and command-job
    image route; or
 2. the frozen source/spec commit lands on `main` and the reviewed workflow can
    publish the exact workload.
 
+In addition, A4 needs a validated lead-sweep plug-in/spec (or a reviewed
+protocol amendment admitting the frozen external builder) before submission.
 Until then, every high-memory cell remains open rather than failed.

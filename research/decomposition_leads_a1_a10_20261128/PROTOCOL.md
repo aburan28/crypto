@@ -77,5 +77,8 @@ published at one Git commit:
 - output and recovery locations; and
 - controls proving that a finished solver result is being parsed correctly.
 
-The current runtime has no AWS CLI or AWS identity. This blocks submission but
-does not change the standing of any high-memory cell.
+The current runtime has no AWS CLI or AWS identity, no checkpoint-upload route,
+and no Rust/Cargo toolchain. A4's frozen Python harness is also not a full
+lead-sweep plug-in. These facts block submission but do not change the standing
+of any high-memory cell. Exact source hashes and resume commands are in
+`HIGHMEM_JOBS.md`.
