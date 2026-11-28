@@ -1909,6 +1909,38 @@ retain the 12-mark panel, source hash, signs, and witnesses.
 This bounded screen does not estimate bias or charge a complete
 arbitrary-target sign computation. [pcc:unverified]
 
+### Division-polynomial derivative at rational torsion
+
+Because the odd-order division polynomial `ψ_r(x)` vanishes at
+every nonidentity rational `r`-torsion point, its derivative at a
+marking is a nonzero point-coordinate quantity. The
+[`division_derivative_screen.py`](division_derivative_screen.py)
+evaluator obtains `ψ_r'(x(Q))` by running the standard division-
+polynomial recurrence over dual numbers `x(Q)+ε`, `ε²=0`.
+It also expands `y` consistently from the curve equation. The
+recurrence depth is logarithmic in `r`; this avoids constructing
+the degree-`(r²−1)/2` division polynomial. The candidate is
+`χ_p(ψ_r'(x(Q)))/χ_p(ψ_r'(x(G)))`. [pcc:unverified]
+
+On the two complete order-97 controls it agreed with `χ_r(d)`
+on 48/96 and 52/96 nonzero markings. Sage's separately
+constructed degree-4704 `ψ_97` polynomial gave the **same field
+derivative value** at markings `d=1,2,3` on both curves. On 14
+selected P-192 markings the candidate agreed on 7/14. At
+`Q=[2]G`, direct coordinate input returns `−1` against
+`χ_r(2)=+1`; the initial Sage dual-number calculation also
+returned this sign. Thus this particular compact derivative
+character is not the exact ray sign. The selected P-192 panel
+does not estimate population bias, and no full same-target cost
+claim follows. [pcc:unverified]
+
+The full vectors and source hash are in
+[`DIVISION_DERIVATIVE_RESULTS.jsonl`](DIVISION_DERIVATIVE_RESULTS.jsonl).
+Its SHA-256 is
+`e5f47bab682679e88f53774404ea1a5d9bc36178f050f082c885462704e9ace5`;
+the source SHA-256 is
+`cbd341625f18a5c05303934d9e6643e953785b239eccb4482c293d0a92463917`.
+
 ### Oracle-model check: EDS residue and shifted Legendre
 
 Two published oracle problems are adjacent to this sign goal but do
