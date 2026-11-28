@@ -23,10 +23,10 @@ void cs_add(CheckSparse& out,const CheckSparse& add,const mpz_class& scale){for(
 struct CheckElimination {int rank=0;size_t max_row=0,max_witness=0;std::vector<CheckSparse> dependencies;};
 CheckElimination checker_eliminate(const std::vector<CheckSparse>& rows){
     std::map<int,std::pair<CheckSparse,CheckSparse>> pivots;CheckElimination out;
-    for(size_t i=0;i<rows.size();++i){CheckSparse row=rows[i],witness{{int(i),1}};cs_clean(row);out.max_row=std::max(out.max_row,row.size());
-        while(!row.empty()){int column=row.rbegin()->first;auto p=pivots.find(column);if(p==pivots.end()){mpz_class iv=inverse(row[column],order_r);for(auto& [j,n]:row)n=cs_reduce(n*iv);for(auto& [j,n]:witness)n=cs_reduce(n*iv);out.max_witness=std::max(out.max_witness,witness.size());pivots.emplace(column,std::make_pair(std::move(row),std::move(witness)));break;}
+    for(size_t i=0;i<rows.size();++i){CheckSparse row=rows[i],witness{{int(i),1}};bool pivoted=false;cs_clean(row);out.max_row=std::max(out.max_row,row.size());
+        while(!row.empty()){int column=row.rbegin()->first;auto p=pivots.find(column);if(p==pivots.end()){mpz_class iv=inverse(row[column],order_r);for(auto& [j,n]:row)n=cs_reduce(n*iv);for(auto& [j,n]:witness)n=cs_reduce(n*iv);out.max_witness=std::max(out.max_witness,witness.size());pivots.emplace(column,std::make_pair(std::move(row),std::move(witness)));pivoted=true;break;}
             mpz_class scale=-row[column];cs_add(row,p->second.first,scale);cs_add(witness,p->second.second,scale);out.max_row=std::max(out.max_row,row.size());out.max_witness=std::max(out.max_witness,witness.size());}
-        if(row.empty())out.dependencies.push_back(std::move(witness));
+        if(!pivoted)out.dependencies.push_back(std::move(witness));
     }
     out.rank=int(pivots.size());for(auto& witness:out.dependencies){CheckSparse product;for(auto& [i,n]:witness)cs_add(product,rows.at(size_t(i)),n);require(product.empty(),"checker dependency product");}return out;
 }
