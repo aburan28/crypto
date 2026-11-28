@@ -1,0 +1,10 @@
+# Exactness: jq-normalised output hash; full_output = sha256 of the whole record minus clocks, against main at the same thread count
+# filter: {rows:.relation_rows, q:[.queries[]|del(.source_ms,.graph_and_replay_ms)], s:.recovered_scalar, rep:.recovered_scalar_replay, lp:.lp_rank, pr:.projected_rows, fb:.factor_base_target_rank, probes:.probe_additions, cls:.classes_by_base_terms}
+new levers=12345678 threads=1 hash=a3f1e8a9589e420dd5a4a0fa1af5c626ae701be8dd02868687fd3b5cba0743f8 scalar=987654321 full_output=fd4186ad4d5da9d3 main_full_output=fd4186ad4d5da9d3 IDENTICAL
+new levers=12345678 threads=2 hash=a3f1e8a9589e420dd5a4a0fa1af5c626ae701be8dd02868687fd3b5cba0743f8 scalar=987654321 full_output=f0ceece829beba9f main_full_output=f0ceece829beba9f IDENTICAL
+new levers=12345678 threads=3 hash=a3f1e8a9589e420dd5a4a0fa1af5c626ae701be8dd02868687fd3b5cba0743f8 scalar=987654321 full_output=10c2060ad3504948 main_full_output=10c2060ad3504948 IDENTICAL
+new levers=12345678 threads=4 hash=a3f1e8a9589e420dd5a4a0fa1af5c626ae701be8dd02868687fd3b5cba0743f8 scalar=987654321 full_output=5f785d78914f9822 main_full_output=5f785d78914f9822 IDENTICAL
+new levers=12345678 threads=8 hash=a3f1e8a9589e420dd5a4a0fa1af5c626ae701be8dd02868687fd3b5cba0743f8 scalar=987654321 full_output=aa1fb5c4f7cf0313 main_full_output=aa1fb5c4f7cf0313 IDENTICAL
+new levers=124568 threads=1 hash=a3f1e8a9589e420dd5a4a0fa1af5c626ae701be8dd02868687fd3b5cba0743f8 scalar=987654321 full_output=da6afde634ec6f79 main_full_output=da6afde634ec6f79 IDENTICAL
+new levers=1234567 threads=1 hash=a3f1e8a9589e420dd5a4a0fa1af5c626ae701be8dd02868687fd3b5cba0743f8 scalar=987654321 full_output=118a332dfa227a0a main_full_output=118a332dfa227a0a IDENTICAL
+# cargo test --release --bin prime31-graph-mitm-fast: 4 passed (incl. rank_fold_matches_modulo)
