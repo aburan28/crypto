@@ -1,7 +1,9 @@
 # Projective Edwards transfer adapter
 
-This directory specifies the bounded implementation slice tracked by stacked
-draft PR #4835. It adds a total, typed target-model adapter for the existing
+This directory specifies the bounded implementation slice whose specification
+landed in PR #4835. PR #5435 later recorded reconstruction tracking only; the
+runtime result is being validated on the successor branch before a result PR
+is opened. The slice adds a total, typed target-model adapter for the existing
 odd-prime degree-two cover. It does not supply the separate Jacobian
 index-calculus solver, catalog-wide subgroup preservation, computational
 advantage, or a scaling result. [pcc:unverified]
@@ -10,13 +12,13 @@ advantage, or a scaling result. [pcc:unverified]
 
 | Requirement | Initial state | Acceptance evidence |
 | --- | --- | --- |
-| Exact supported models and fields | specified | Deterministically proved prime `p > 3`; twisted and scaled Edwards parameters satisfying the nonsingularity identities below |
-| Total projective representation | specified | Both defining quadrics, canonical projective normalization, identity, two-torsion, and both `Z=0` boundary charts |
-| Forward and inverse maps | specified | Branch-complete formulas, curve-equation checks, and both round trips up to projective scale |
-| Composed cover maps | not implemented | Typed pullback, arbitrary-class pushforward, target arithmetic, and both degree-two composition certificates |
-| Independent oracle | designed, not yet durable | Exhaustive independent enumeration over every admitted parameter tuple at `p=5,7,11`, known-false mutations, and source-bound receipt |
-| CLI and sweeper integration | not implemented | Original-coordinate point input/output, structured malformed/unsupported results, and deterministic replay |
-| Live catalog classification | audited | 24 Edwards maps and 15 named bindings; all 15 remain proof-gated by field/order evidence after the backend exists |
+| Exact supported models and fields | implemented; final-revision binding pending | Deterministically proved prime `p > 3`; twisted and scaled Edwards parameters satisfying the nonsingularity identities below |
+| Total projective representation | implemented; bounded oracle passed | Both defining quadrics, canonical projective normalization, identity, two-torsion, and both `Z=0` boundary charts |
+| Forward and inverse maps | implemented; bounded oracle passed | Branch-complete formulas, curve-equation checks, and both round trips up to projective scale |
+| Composed cover maps | implemented; isolated suite passed 10/10 | Typed pullback, arbitrary-class pushforward, target arithmetic, and both degree-two composition certificates, including explicit replay of the Edwards leg |
+| Independent oracle | implemented; source-bound receipt pending | Exhaustive independent enumeration over every admitted parameter tuple at `p=5,7,11`, known-false mutations, and final source-bound receipt |
+| CLI and sweeper integration | implemented; serialized root tests pending | Original-coordinate point input/output, structured malformed/unsupported results, and deterministic replay |
+| Live catalog classification | implemented in producer; canonical regeneration pending | 24 Edwards maps and 15 named bindings; all 15 remain proof-gated by field/order evidence after the backend exists |
 | Subgroup preservation | unknown for live Edwards bindings | Requires admitted field/order evidence, checked generated-subgroup path, and independent replay |
 | Advantage, scaling, full solver | unknown / separate | No promotion from this adapter or its bounded oracle |
 

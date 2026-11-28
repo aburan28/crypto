@@ -25,6 +25,7 @@ on:
       - 'tests/prime_montgomery_transfer_adapter.rs'
       - 'tests/prime_montgomery_composed_transfer.rs'
       - 'tests/prime_montgomery_composed_transfer_oracle.rs'
+      - 'tests/prime_edwards_transfer_adapter.rs'
       - 'examples/cover_catalog_transition_audit.rs'
       - 'src/bin/ecdlp_audit.rs'
       - 'src/bin/ecdlp_audit/**'
@@ -152,6 +153,7 @@ jobs:
           cargo test --bin curve-transfer-sweep
           cargo test --test binary_cover_transfer_f2_source_oracle
           cargo test --test prime_cover_transfer_oracle
+          cargo test --test prime_edwards_transfer_adapter
           cargo run --bin hyperelliptic-cover -- transfer-catalog-verify \
             --input docs/curves/binary-subgroup-transfer-certificates.json \
             --registry docs/curves/registry.json \
@@ -188,6 +190,7 @@ jobs:
           cargo test --release --locked --test prime_montgomery_composed_transfer_oracle -- --test-threads=1
           cargo test --release --test prime_montgomery_transfer_adapter -- --test-threads=1
           cargo test --release --test prime_montgomery_composed_transfer -- --test-threads=1
+          cargo test --release --test prime_edwards_transfer_adapter -- --test-threads=1
           cargo test --release --test binary_cover_transfer_oracle -- --nocapture --test-threads=1
           set +e
           cargo run --release --bin odd-transfer-catalog -- verify \
@@ -277,6 +280,7 @@ jobs:
             /tests/prime_montgomery_composed_transfer.rs
             /tests/prime_montgomery_composed_transfer_oracle.rs
             /tests/prime_montgomery_transfer_adapter.rs
+            /tests/prime_edwards_transfer_adapter.rs
             /docs/curves/
             /research/cover_transfer_assessment_20261013/
             /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-5c6e43a6.json

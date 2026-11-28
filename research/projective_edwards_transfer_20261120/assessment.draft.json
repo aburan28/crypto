@@ -1,0 +1,217 @@
+{
+  "format": "correspondence-assessment-draft-v1",
+  "assessment_state": "draft",
+  "authority": "companion artifact; not a ledger record or certificate",
+  "source": {
+    "object_uid": null,
+    "representation_uid": "projective-edwards-p3-v1",
+    "equations": {
+      "twisted": [
+        "a*X^2+Y^2=Z^2+d*T^2",
+        "X*Y=Z*T"
+      ],
+      "scaled": [
+        "X^2+Y^2=c^2*(Z^2+d*T^2)",
+        "X*Y=Z*T"
+      ]
+    },
+    "field": "F_p with deterministically proved prime p>3 inside the repository proof range",
+    "dimension": 1,
+    "subgroup_order": null
+  },
+  "destination": {
+    "object_uid": null,
+    "representation_uid": "split-sextic-balanced-jacobian-v1",
+    "equations": "C: v^2=(u^2+s)^3+a_s*(u^2+s)+b_s with pi_s(u,v)=(u^2+s,v) after the checked short-Weierstrass normalization and recorded quadratic shift s",
+    "field": "the same F_p",
+    "dimension": 2,
+    "ambient_group_order": null
+  },
+  "transformation": {
+    "kind": "composed coordinate isomorphisms, degree-two curve cover, and induced pullback/pushforward on divisor classes",
+    "family": "curve morphisms: split-sextic C -> short Weierstrass E_s -> Montgomery E_m -> projective Edwards E_e; induced pullback runs E_e(F_p) -> Jac(C)(F_p) and pushforward reverses it",
+    "degree": {
+      "edwards_to_montgomery": 1,
+      "montgomery_to_short_weierstrass": 1,
+      "curve_cover": 2
+    },
+    "field_of_definition": "F_p; no extension-field square root is inferred for scaled models",
+    "formulas": {
+      "effective_parameters": "twisted: (c,a0,d0)=(1,a,d); scaled: (c,a0,d0)=(c,1,d*c^4)",
+      "montgomery_parameters": "A=2*(a0+d0)/(a0-d0), B=4/(a0-d0)",
+      "generic_montgomery_to_edwards": "[U:W:V] -> [c*U*(U+V):c*W*(U-V):W*(U+V):c^2*U*(U-V)]",
+      "generic_edwards_to_montgomery": "[X:Y:Z:T] -> [X*(c*Z+Y):c*Z*(c*Z+Y):X*(c*Z-Y)]",
+      "cover_compositions_required": [
+        "pi_* pi^*=[2]",
+        "pi^* pi_*=1+deck_*"
+      ]
+    },
+    "exceptional_cases": [
+      "Montgomery infinity [0:1:0] maps to Edwards identity [0:c:1:0]",
+      "Montgomery rational two-torsion [0:0:1] maps to [0:-c:1:0]",
+      "Edwards boundary Z=0,X=0 uses [-T:-c*Y:T]",
+      "Edwards boundary Z=0,Y=0 uses [c*X+T:0:c*X-T]",
+      "Edwards affine two-torsion X=0,Y=-c*Z maps to [0:0:1]",
+      "the all-zero projective tuple and noncanonical coordinates are invalid"
+    ],
+    "normalization": "P3 classes are compared projectively and canonically scaled to Z=1 when Z!=0, otherwise X=1 when X!=0, otherwise Y=1"
+  },
+  "obligations": {
+    "existence": {
+      "state": "supported",
+      "evidence": [
+        "research/projective_edwards_transfer_20261120/README.md exact family and branch specification",
+        "IACR ePrint 2008/013 official metadata for twisted-Edwards/Montgomery equivalence",
+        "RFC 7748 sections 3 and 4.1 for the affine model correspondence",
+        "EFD twisted-Edwards and projective-coordinate entries"
+      ],
+      "scope": "the stated nonsingular twisted/scaled families over F_p; this does not certify the planned executable exceptional-branch implementation"
+    },
+    "explicit_construction": {
+      "state": "unknown",
+      "evidence": [
+        "branch-complete formulas are specified, but the reconstructed runtime, composed cover, CLI, and deterministic receipt are not yet validated in this draft"
+      ],
+      "scope": "PrimeEdwardsAdapterP and PrimeEdwardsQuadraticCoverP on the declared deterministic-prime boundary"
+    },
+    "map_correctness": {
+      "state": "unknown",
+      "evidence": [
+        "planned independent exhaustive oracle over every admitted model at p=5,7,11",
+        "planned malformed-input and known-false exceptional-branch controls",
+        "the existing Charts.lean artifact proves denominator-qualified affine charts only, not this global P3 atlas"
+      ],
+      "scope": "both P3 equations, all exceptional branches, both coordinate round trips, target group law, and both induced-map composition identities"
+    },
+    "subgroup_preservation": {
+      "state": "unknown",
+      "evidence": [
+        "all 15 named Edwards bindings remain outside the accepted field and annihilator primality-proof range"
+      ],
+      "scope": "each named generated subgroup separately; coordinate-map existence alone is insufficient"
+    },
+    "computational_advantage": {
+      "state": "unknown",
+      "evidence": [],
+      "scope": "no end-to-end destination computation, recovery, verification, memory, or matched baseline has been measured"
+    },
+    "scaling_support": {
+      "state": "unknown",
+      "evidence": [],
+      "scope": "bounded p=5,7,11 diagnostics cannot establish asymptotic or production-parameter behavior"
+    }
+  },
+  "preservation_certificate": {
+    "identity": "required composed identities: pi_* pi^*=[2] and pi^* pi_*=1+deck_*",
+    "kernel_intersection": null,
+    "recovery_map": "pushforward on balanced divisor classes, subject to executable composition validation",
+    "scalar_multiplier": 2,
+    "proof_artifact": null
+  },
+  "mechanism": {
+    "proposed_benefit": "typed representation coverage and auditable induced maps for existing Edwards catalog records; no speed benefit is asserted",
+    "prediction": "for every admitted small-field model, the total P3 adapter is bijective with the derived Montgomery curve, preserves the group law, and leaves the composed cover degree and identities unchanged",
+    "falsification_condition": "any admitted point without an image, failed projective round trip, model/field mismatch accepted as valid, group-law mismatch, or failed pull-push/push-pull certificate rejects the implementation claim",
+    "assumptions": [
+      "p is proved prime and p>3",
+      "all coefficients are canonical modulo p",
+      "a0,d0,c are nonzero and a0!=d0",
+      "the short-Weierstrass and split-sextic components pass their existing validation gates"
+    ]
+  },
+  "cost_comparison": {
+    "workload": "construction, point conversion, induced pullback/pushforward, recovery, and verification for one supplied public point/divisor class",
+    "baseline": "the same workload on the existing short-Weierstrass/Montgomery implementation",
+    "units": null,
+    "construction": null,
+    "transfer": null,
+    "destination": null,
+    "recovery": null,
+    "verification": null,
+    "failed_attempts_and_duplicates": null,
+    "memory_and_data": null,
+    "setup_reuse": null,
+    "uncertainty": "unmeasured; algebraic map availability is not a cost or advantage result",
+    "evidence_label": "unmeasured"
+  },
+  "controls": [
+    "independent u64 field and group arithmetic, without production helper reuse",
+    "exhaustive twisted and scaled models at p=5,7,11",
+    "both Z=0 boundary families, identity, rational two-torsion, and affine points",
+    "nonzero projective scalar representatives",
+    "mutations omitting each base point or boundary chart",
+    "scaled d*c^2 mutation against required d*c^4",
+    "wrong-T, one-quadric-only, all-zero, noncanonical, composite, and proof-range controls",
+    "model-tag confusion between twisted and scaled inputs"
+  ],
+  "protocol": {
+    "parameter_scope": "all admissible twisted/scaled parameter tuples over p=5,7,11; live named rows are classification-only until accepted primality evidence exists",
+    "sample_selection": "complete enumeration inside the bounded small-field scope",
+    "stopping_rules": "stop and retain the first mismatch while preserving totals and every failed control; no failed search is a nonexistence result",
+    "invalidation_rules": "invalidate executable-construction or correctness support on a missing branch, mismatched model, non-bijective image set, group-law failure, composition failure, nondeterministic replay, or source/receipt mismatch",
+    "hardware_manifest": null,
+    "execution_route": "repository Rust tests plus standalone construction, verification, sweep, and catalog replay commands"
+  },
+  "exploration_boundary": {
+    "families": [
+      "nonsingular twisted Edwards P3 models",
+      "nonsingular scaled Edwards P3 models with supplied base-field c",
+      "the existing normalized degree-two split-sextic cover family"
+    ],
+    "parameters": "deterministically proved p>3 inside the repository proof range; exhaustive implementation diagnostics only at p=5,7,11",
+    "completed_scope": "formula, exceptional-case, live-inventory, and claim-boundary specification",
+    "completeness_claim": "none"
+  },
+  "composition": {
+    "edge_ids": [
+      "projective-edwards-p3-to-montgomery-degree1",
+      "montgomery-to-short-weierstrass-degree1",
+      "split-sextic-to-short-weierstrass-degree2-curve-map-and-induced-maps"
+    ],
+    "junction_compatibility": "the reconstructed adapter must recheck p and all derived short coefficients against the existing cover rather than trusting catalog metadata",
+    "weakest_open_obligation": "live named-subgroup preservation is unknown because field and annihilator primality evidence is not admitted"
+  },
+  "sources": [
+    {
+      "kind": "repository_specification",
+      "reference": "research/projective_edwards_transfer_20261120/README.md"
+    },
+    {
+      "kind": "primary_metadata",
+      "reference": "https://eprint.iacr.org/2008/013",
+      "access_limit": "official metadata inspected; PDF denial page was not treated as the paper"
+    },
+    {
+      "kind": "primary_metadata",
+      "reference": "https://eprint.iacr.org/2007/286",
+      "access_limit": "official abstract inspected; PDF denial page was not treated as the paper"
+    },
+    {
+      "kind": "standard",
+      "reference": "https://www.rfc-editor.org/rfc/rfc7748",
+      "sha256": "279ca0ecc5e92e2962e27b846986aeb74729d9dd34bd4a04a362f80dcb596ad3"
+    },
+    {
+      "kind": "formula_database",
+      "reference": "https://www.hyperelliptic.org/EFD/g1p/auto-twisted-projective.html",
+      "generic_coordinate_data_sha256": "14a962a51db3d4b8e02775735cd46c1a788df9b61945cc82941655580d51d2fd"
+    },
+    {
+      "kind": "formal_source",
+      "reference": "research/efd_coordinate_charts_20261108/Charts.lean",
+      "scope_limit": "denominator-qualified affine chart results only"
+    }
+  ],
+  "open_obligations": [
+    "validate the reconstructed typed adapter and composed cover",
+    "commit an independent exhaustive source, exact totals, mutation controls, and source-bound receipt",
+    "verify standalone CLI and sweeper original-coordinate behavior",
+    "regenerate and replay the current catalog classification without altering historical corpora",
+    "obtain accepted field and annihilator primality evidence before assessing any live named subgroup",
+    "prove the global P3 atlas formally if theorem-level support is required",
+    "measure complete construction, transfer, destination, recovery, verification, failed-attempt, memory, and baseline costs before any advantage claim",
+    "treat the full Jacobian index-calculus solver as a separate deliverable"
+  ],
+  "recommended_next_action": "finish and independently replay the bounded p=5,7,11 implementation oracle, then attach exact source and output identities without promoting the 15 live proof-gated bindings",
+  "official_status_change": "none"
+}
