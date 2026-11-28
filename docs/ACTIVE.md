@@ -19,7 +19,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 - [ ] Test APS-labeled isogeny tower with complete coordinate-input cost control (Codex, started 2026-11-28, branch research/aps-pkm-labeled-tower-cost-20261128, PR #5476)
-- [ ] Implement and sweep the exact projective m≥4 PKM/Semaev F4 system with all per-target setup charged and useful relation rank checked (Codex, started 2026-11-28, branch codex/cold-projective-f4-20261128, PR #5474)
+- [ ] Implement and sweep the exact projective m≥4 PKM/Semaev F4 system with all per-target setup charged and useful relation rank checked (Codex, started 2026-11-28, branch codex/projective-chain-m4-20261128; tracking PR #5474 merged the task line, implementation draft PR #5479)
 - [x] Lessons ledger: record the op-counter accounting lesson from the independent validation of workspace PR #181 (GTTD arm charged zero F_p work; hand-placed counters vs instrumented primitives) (Claude Code, completed 2026-11-28, branch claude/keen-brahmagupta-25rwdd, PR #5471; entry L-6ab840248efa; validation in workspace#222)
 - [ ] Fail closed when retained-chain sweep variants request unsupported projective charts, layouts, or trees (Codex, started 2026-11-28, branch codex/retained-chain-preflight-20261128, PR #5468)
 - [x] Run deterministic P-192 bielliptic quartic line-relation sweep with direct elliptic replay (Codex, completed 2026-11-28, code PR #5475; 3,664 unique rows, rank 3,664, no dependencies; P-192 log recovery remains open). [pcc:unverified]
