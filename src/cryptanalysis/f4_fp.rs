@@ -6190,15 +6190,29 @@ fn reduce_pairs_blocked(
         hits.sort_unstable_by_key(|&(j, i, _)| (j, i));
         let mut ops = 0usize;
         if use_sp {
-            // Sparse hits: one full-row scatter (no tile walk). Dense hits
-            // keep the tiled add_lazy_range schedule for SIMD.
+            // Sparse hits: unrolled scatter. Dense hits: pivot-outer then
+            // column tiles so each B' row stays hot across its hit rows.
             let mut dense_hits: Vec<(u32, u32, u64)> = Vec::new();
             for &(j, i, factor) in &hits {
                 let j = j as usize;
                 if let Some(nz) = bprime_sp[j].as_deref() {
                     let row = &mut acc[i as usize];
-                    for &(col, y) in nz {
-                        row[col as usize] += factor * u64::from(y);
+                    let mut k = 0;
+                    while k + 4 <= nz.len() {
+                        let (c0, y0) = nz[k];
+                        let (c1, y1) = nz[k + 1];
+                        let (c2, y2) = nz[k + 2];
+                        let (c3, y3) = nz[k + 3];
+                        row[c0 as usize] += factor * u64::from(y0);
+                        row[c1 as usize] += factor * u64::from(y1);
+                        row[c2 as usize] += factor * u64::from(y2);
+                        row[c3 as usize] += factor * u64::from(y3);
+                        k += 4;
+                    }
+                    while k < nz.len() {
+                        let (c, y) = nz[k];
+                        row[c as usize] += factor * u64::from(y);
+                        k += 1;
                     }
                     ops += nz.len();
                 } else {
@@ -6206,18 +6220,24 @@ fn reduce_pairs_blocked(
                     ops += n_free - bstart[j];
                 }
             }
-            let mut from = 0;
-            while from < n_free {
-                let to = (from + FL_PAIR_TILE).min(n_free);
-                for &(j, i, factor) in &dense_hits {
-                    let j = j as usize;
-                    let start = bstart[j].max(from);
-                    if start >= to {
-                        continue;
-                    }
-                    add_lazy_range(&mut acc[i as usize], &bprime[j], start, to, factor, simd);
+            // hits were sorted by (j,i); dense_hits preserves that.
+            let mut r = 0usize;
+            while r < dense_hits.len() {
+                let j = dense_hits[r].0 as usize;
+                let mut s = r + 1;
+                while s < dense_hits.len() && dense_hits[s].0 as usize == j {
+                    s += 1;
                 }
-                from = to;
+                let piv = &bprime[j];
+                let mut from = bstart[j];
+                while from < n_free {
+                    let to = (from + FL_PAIR_TILE).min(n_free);
+                    for &(_, i, factor) in &dense_hits[r..s] {
+                        add_lazy_range(&mut acc[i as usize], piv, from, to, factor, simd);
+                    }
+                    from = to;
+                }
+                r = s;
             }
         } else {
             let mut from = 0;
