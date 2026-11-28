@@ -410,6 +410,30 @@ theorem strings_nonempty_of_endpoint_removed_dec
     (endpoint_removed_predicate_le_machine n T cardBelow minimalRoot rootCovers memberBound)
     R RNonzero nonsingular decomposition
 
+/-- `lexLeast` output soundness, absent from the pinned challenge interface:
+every returned bitstring is a member of the decomposition language. -/
+theorem lexLeast_some_mem_strings (m : ℕ) (x : ECDLP.Inst) (s : List Bool)
+    (answer : ECDLP.lexLeast m x = some s) : s ∈ ECDLP.strings m x := by
+  classical
+  unfold ECDLP.lexLeast at answer
+  split at answer <;> rename_i h
+  · have chosenMem := h.choose_spec.1
+    have chosenEq : h.choose = s := Option.some.inj answer
+    simpa [chosenEq] using chosenMem
+  · simp at answer
+
+/-- Nonemptiness therefore produces an actual sound `lexLeast` witness, which
+is precisely the value computed by the upstream `L104` machine. -/
+theorem lexLeast_returns_witness (m : ℕ) (x : ECDLP.Inst)
+    (nonempty : (ECDLP.strings m x).Nonempty) :
+    ∃ s, ECDLP.lexLeast m x = some s ∧ s ∈ ECDLP.strings m x := by
+  have isSome := ECDLP.lexLeast_isSome m x nonempty
+  cases answer : ECDLP.lexLeast m x with
+  | none => simp [answer] at isSome
+  | some s =>
+      have sound := lexLeast_some_mem_strings m x s answer
+      exact ⟨s, rfl, sound⟩
+
 /-- The upstream development supplies the actual finite-alphabet machine and
 its `2^(L/k)`-for-every-`k` bound at every fixed decomposition arity. -/
 theorem canonical_decomposition_machine_subexponential (m : ℕ) :

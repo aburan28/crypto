@@ -1809,6 +1809,9 @@ It proves the following exact finite bounds:
   `ECDLP.strings`.
 
 Consequently every surviving target has a nonempty canonical machine language.
+`lexLeast_some_mem_strings` and `lexLeast_returns_witness` further prove that
+the value computed by the upstream machine is a sound member of that language,
+not merely a decision bit.
 The real-valued corollary
 `endpoint_removed_preserves_half_real_lower_bound` proves that at least half of
 any supplied coverage lower bound survives whenever the explicit
@@ -1831,11 +1834,11 @@ tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
 The targeted build completes 9,669 jobs. The full tracked-source gate reports:
 
 ```text
-PASS 515 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+PASS 517 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
 ```
 
 This closes the coverage-set and endpoint mismatch at the semantic language
 boundary and imports the upstream fixed-arity subexponential machine theorem.
-It does not yet decode an executed machine witness into collector labels while
+It does not yet parse the executed machine witness into collector labels while
 preserving the machine cost, prove independent-row success and restart cost, or
 assemble the final expected bit-time ECDLP theorem. [pcc:unverified]

@@ -188,12 +188,14 @@ The null changes only the global wiring of interior ports while preserving the v
     coverage is bounded below by full coverage minus that explicit loss and
     one target. The original pulled-back coverage count is proved equal to
     coverage on the dilated curve, every surviving minimal-root decomposition
-    yields a nonempty canonical `ECDLP.strings` language, and the upstream
-    `L104` fixed-arity machine retains its checked subexponential-rate theorem.
+    yields a nonempty canonical `ECDLP.strings` language. Output-soundness
+    lemmas additionally prove that the `lexLeast` value computed by the
+    upstream `L104` fixed-arity subexponential machine is an actual member of
+    that language.
     An explicit corollary preserves half of any real coverage lower bound once
     the displayed endpoint loss is at most half that bound. The targeted build
     completes 9,669 jobs and the full proof gate reports
-    `PASS 515 thm 0 trusted`. A reproducible one-token compatibility overlay
+    `PASS 517 thm 0 trusted`. A reproducible one-token compatibility overlay
     marks upstream `L35_Challenge.strings` noncomputable under Lean 4.35; it
     changes no theorem. Output-to-label decoding with the machine cost,
     independent-row success/restarts, and the final expected bit-time theorem

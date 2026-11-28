@@ -118,11 +118,13 @@ identity target is excluded. Coverage on the original curve with predicate
 `u^2 x in T` is exactly coverage on the dilated curve with predicate `x in T`;
 minimal-root inequalities then identify the endpoint-deleted predicate with a
 subset of the half-open interval searched by `ECDLP.strings`. Every surviving
-target therefore has a nonempty machine language, and upstream `L104` supplies
-the fixed-arity subexponential-rate machine theorem. A checked threshold lemma
+target therefore has a nonempty machine language. Output-soundness lemmas show
+that the `lexLeast` bitstring computed by upstream `L104` is a genuine member
+of that language, while `L104` supplies the fixed-arity subexponential-rate
+machine theorem. A checked threshold lemma
 retains half of any real coverage lower bound when the explicit endpoint loss
 is at most half that bound. The 9,669-job target build and repository gate
-(`PASS 515 thm 0 trusted`) succeed. This still stops short of a full algorithm:
+(`PASS 517 thm 0 trusted`) succeed. This still stops short of a full algorithm:
 the executed witness must be decoded into the collector's labels with its cost
 preserved, and independent-row, restart, recovery, and end-to-end bit-time
 bounds remain to be assembled. [pcc:unverified]
