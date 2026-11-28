@@ -30,7 +30,7 @@ CheckElimination checker_eliminate(const std::vector<CheckSparse>& rows){
     }
     out.rank=int(pivots.size());for(auto& witness:out.dependencies){CheckSparse product;for(auto& [i,n]:witness)cs_add(product,rows.at(size_t(i)),n);require(product.empty(),"checker dependency product");}return out;
 }
-CheckSparse read_sparse(const Json& row,int limit,const std::string& label){CheckSparse out;for(auto& entry:row.arr){require(entry.arr.size()==2,label+" entry shape");int j=entry.arr[0].integer();require(j>=0&&j<limit&&out.emplace(j,mpz_class(entry.arr[1].scalar)).second,label+" unique index");}cs_clean(out);return out;}
+CheckSparse read_sparse(const Json& row,int limit,const std::string& label){CheckSparse out;for(auto& entry:row.arr){require(entry.arr.size()==2,label+" entry shape");int j=entry.arr[0].integer();mpz_class n(entry.arr[1].scalar);require(j>=0&&j<limit&&n!=0&&out.emplace(j,n).second,label+" unique nonzero index");}return out;}
 bool equal_sparse(const CheckSparse& a,const CheckSparse& b){return a==b;}
 
 int main(int argc,char** argv){try{
