@@ -607,30 +607,80 @@ pub fn decompose_with(
     fb: &BhecFactorBase,
     test: BhecSmoothnessTest,
 ) -> Option<Vec<(usize, i64)>> {
-    if d.is_identity() {
-        return Some(Vec::new());
+    match classify_with(curve, d, fb, test) {
+        BhecDecomposition::Smooth(entries) => Some(entries),
+        BhecDecomposition::OneLargePrime { .. }
+        | BhecDecomposition::SmoothOffBase
+        | BhecDecomposition::NotSmooth => None,
     }
-    let roots = split_with(&d.u, &curve.irr, test)?;
+}
+
+/// Why a divisor did or did not produce a full factor-base relation.
+///
+/// A characteristic-two degree-one place is represented canonically by
+/// the smaller integer encoding of `(x, y)` and `(x, y + h(x))`.  The
+/// `coef` on an off-base place records the sign and root multiplicity
+/// against that representative, exactly as an in-base entry does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum BhecDecomposition {
+    Smooth(Vec<(usize, i64)>),
+    OneLargePrime {
+        entries: Vec<(usize, i64)>,
+        x: BigUint,
+        coef: i64,
+    },
+    SmoothOffBase,
+    NotSmooth,
+}
+
+/// Classify a reduced divisor in one smoothness-oracle pass.
+pub fn classify_with(
+    curve: &HyperellipticCurve,
+    d: &MumfordDivisor,
+    fb: &BhecFactorBase,
+    test: BhecSmoothnessTest,
+) -> BhecDecomposition {
+    if d.is_identity() {
+        return BhecDecomposition::Smooth(Vec::new());
+    }
+    let roots = match split_with(&d.u, &curve.irr, test) {
+        Some(roots) => roots,
+        None => return BhecDecomposition::NotSmooth,
+    };
     let mut acc: HashMap<usize, i64> = HashMap::new();
+    let mut off: Option<(BigUint, i64)> = None;
     for (x, mult) in roots {
-        let idx = fb.index_of_x(&x.to_biguint())?;
         let y = d.v.eval(&x, &curve.irr);
-        let entry = &fb.entries[idx];
-        let sign = if y == entry.y {
+        let inverse = y.add(&curve.h.eval(&x, &curve.irr));
+        let sign: i64 = if y.to_biguint() <= inverse.to_biguint() {
             1
         } else {
-            let other = entry.y.add(&curve.h.eval(&x, &curve.irr));
-            if y == other {
-                -1
-            } else {
-                return None;
+            -1
+        };
+        let x_key = x.to_biguint();
+        let idx = match fb.index_of_x(&x_key) {
+            Some(idx) => idx,
+            None => {
+                if off.is_some() {
+                    return BhecDecomposition::SmoothOffBase;
+                }
+                off = Some((x_key, sign * mult as i64));
+                continue;
             }
         };
+        debug_assert_eq!(fb.entries[idx].y, if sign > 0 { y } else { inverse });
         *acc.entry(idx).or_insert(0) += sign * mult as i64;
     }
     let mut out: Vec<(usize, i64)> = acc.into_iter().filter(|&(_, c)| c != 0).collect();
     out.sort_unstable_by_key(|&(i, _)| i);
-    Some(out)
+    match off {
+        None => BhecDecomposition::Smooth(out),
+        Some((x, coef)) => BhecDecomposition::OneLargePrime {
+            entries: out,
+            x,
+            coef,
+        },
+    }
 }
 
 // ── Parameters and relation collection ─────────────────────────────────
@@ -646,6 +696,10 @@ pub struct BhecIndexCalculusParams {
     pub search: RelationSearch,
     pub linear_algebra: LinearAlgebra,
     pub smoothness: BhecSmoothnessTest,
+    /// Theriault's single-large-prime variation: retain a split divisor
+    /// with exactly one canonical degree-one place outside the truncated
+    /// base, then combine matching partials to cancel that place.
+    pub large_primes: bool,
     /// Independent relation-collection threads.  `1` keeps the serial
     /// engine; larger values split the trial budget across walks and merge
     /// the rows before the linear algebra.
@@ -662,6 +716,7 @@ impl Default for BhecIndexCalculusParams {
             search: RelationSearch::factor_base_walk(),
             linear_algebra: LinearAlgebra::Sparse,
             smoothness: BhecSmoothnessTest::Trace,
+            large_primes: false,
             threads: 1,
         }
     }
@@ -695,6 +750,10 @@ pub fn collect_relations(
 ) -> Vec<HecRelation> {
     let mut rng = StdRng::seed_from_u64(params.seed ^ 0x5eed_0f_b1a5_0b1e);
     let mut relations = Vec::with_capacity(wanted);
+    // The first partial for a canonical off-base place is retained; every
+    // later partial with the same place can be paired with it.  Pairing is
+    // exact upstairs, before any cover pushforward or subgroup projection.
+    let mut partials: HashMap<BigUint, (HecRelation, i64)> = HashMap::new();
 
     let (branches, _restart_interval) = match params.search {
         RelationSearch::Random => (0usize, usize::MAX),
@@ -809,19 +868,93 @@ pub fn collect_relations(
         }
 
         let oracle_started = Instant::now();
-        let classified = decompose_with(curve, &r, fb, params.smoothness);
+        let classified = classify_with(curve, &r, fb, params.smoothness);
         report.smoothness_wall_ns += oracle_started.elapsed().as_nanos() as u64;
-        if let Some(entries) = classified {
-            report.smooth_trials += 1;
-            relations.push(HecRelation {
-                coef_a: a,
-                coef_b: b,
-                entries: subtract_steps(entries, &taken),
-            });
+        match classified {
+            BhecDecomposition::Smooth(entries) => {
+                report.smooth_trials += 1;
+                relations.push(HecRelation {
+                    coef_a: a,
+                    coef_b: b,
+                    entries: subtract_steps(entries, &taken),
+                });
+            }
+            BhecDecomposition::OneLargePrime { entries, x, coef } if params.large_primes => {
+                report.smooth_trials += 1;
+                report.partial_relations += 1;
+                let started = Instant::now();
+                let relation = HecRelation {
+                    coef_a: a,
+                    coef_b: b,
+                    entries: subtract_steps(entries, &taken),
+                };
+                match partials.get(&x) {
+                    Some((first, first_coef)) => {
+                        if let Some(full) = combine_partials(first, *first_coef, &relation, coef, n)
+                        {
+                            report.combined_relations += 1;
+                            relations.push(full);
+                        }
+                    }
+                    None => {
+                        partials.insert(x, (relation, coef));
+                    }
+                }
+                report.partial_wall_ns = report
+                    .partial_wall_ns
+                    .saturating_add(started.elapsed().as_nanos() as u64);
+            }
+            BhecDecomposition::OneLargePrime { .. } | BhecDecomposition::SmoothOffBase => {
+                report.smooth_trials += 1;
+                report.discarded_off_base += 1;
+            }
+            BhecDecomposition::NotSmooth => {}
         }
     }
     report.relations = relations.len();
     relations
+}
+
+/// Cancel the shared canonical place `P` from
+/// `r1 = ... + e1*P` and `r2 = ... + e2*P` by forming
+/// `e2*r1 - e1*r2` modulo the prime subgroup order.
+fn combine_partials(
+    r1: &HecRelation,
+    e1: i64,
+    r2: &HecRelation,
+    e2: i64,
+    n: &BigUint,
+) -> Option<HecRelation> {
+    let scale = |value: &BigUint, coefficient: i64| -> BigUint {
+        let scaled = (value * BigUint::from(coefficient.unsigned_abs())) % n;
+        if coefficient < 0 {
+            (n - scaled) % n
+        } else {
+            scaled
+        }
+    };
+    let coef_a = (scale(&r1.coef_a, e2) + scale(&r2.coef_a, -e1)) % n;
+    let coef_b = (scale(&r1.coef_b, e2) + scale(&r2.coef_b, -e1)) % n;
+    let mut entries = BTreeMap::<usize, i64>::new();
+    for &(index, coefficient) in &r1.entries {
+        *entries.entry(index).or_insert(0) += e2 * coefficient;
+    }
+    for &(index, coefficient) in &r2.entries {
+        *entries.entry(index).or_insert(0) -= e1 * coefficient;
+    }
+    let entries = entries
+        .into_iter()
+        .filter(|&(_, coefficient)| coefficient != 0)
+        .collect::<Vec<_>>();
+    if entries.is_empty() && coef_a.is_zero() && coef_b.is_zero() {
+        None
+    } else {
+        Some(HecRelation {
+            coef_a,
+            coef_b,
+            entries,
+        })
+    }
 }
 
 /// Split the trial budget across independent walks and merge the rows.
@@ -871,6 +1004,7 @@ fn collect_relations_parallel(
         report.discarded_off_base += local.discarded_off_base;
         report.partial_relations += local.partial_relations;
         report.combined_relations += local.combined_relations;
+        report.partial_wall_ns = report.partial_wall_ns.saturating_add(local.partial_wall_ns);
         report.jacobian_ops += local.jacobian_ops;
         report.precompute_ops += local.precompute_ops;
         report.walk_wall_ns = report.walk_wall_ns.saturating_add(local.walk_wall_ns);
@@ -1431,6 +1565,63 @@ mod tests {
         let (lo, hi) = hasse_interval(&curve);
         assert!(lo <= hi);
         assert!(!lo.is_zero());
+    }
+
+    #[test]
+    fn matching_large_prime_partials_cancel_the_shared_place() {
+        let n = BigUint::from(101u32);
+        let first = HecRelation {
+            coef_a: BigUint::from(3u32),
+            coef_b: BigUint::from(5u32),
+            entries: vec![(0, 2), (1, -1)],
+        };
+        let second = HecRelation {
+            coef_a: BigUint::from(7u32),
+            coef_b: BigUint::from(11u32),
+            entries: vec![(0, -3), (2, 4)],
+        };
+
+        // e2*r1 - e1*r2 = 3*r1 + 2*r2.  The omitted large-prime
+        // coefficient is 3*(-2) + 2*3 = 0, and column zero cancels too.
+        let combined = combine_partials(&first, -2, &second, 3, &n).unwrap();
+        assert_eq!(combined.coef_a, BigUint::from(23u32));
+        assert_eq!(combined.coef_b, BigUint::from(37u32));
+        assert_eq!(combined.entries, vec![(1, -3), (2, 8)]);
+    }
+
+    #[test]
+    fn one_off_base_binary_place_keeps_its_canonical_sign() {
+        let curve = genus2_f2m10();
+        let small = build_factor_base(&curve, 8, 7);
+        let full = build_factor_base(&curve, usize::MAX, 7);
+        let entry = full
+            .entries
+            .iter()
+            .find(|entry| {
+                small.index_of_x(&entry.x.to_biguint()).is_none()
+                    && !curve.h.eval(&entry.x, &curve.irr).is_zero()
+            })
+            .expect("an unramified place outside the truncated base");
+
+        let classify = |divisor: &MumfordDivisor| {
+            classify_with(&curve, divisor, &small, BhecSmoothnessTest::Trace)
+        };
+        assert_eq!(
+            classify(&entry.divisor),
+            BhecDecomposition::OneLargePrime {
+                entries: Vec::new(),
+                x: entry.x.to_biguint(),
+                coef: 1,
+            }
+        );
+        assert_eq!(
+            classify(&entry.divisor.neg(&curve)),
+            BhecDecomposition::OneLargePrime {
+                entries: Vec::new(),
+                x: entry.x.to_biguint(),
+                coef: -1,
+            }
+        );
     }
 
     #[test]

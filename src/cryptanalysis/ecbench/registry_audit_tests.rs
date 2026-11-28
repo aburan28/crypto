@@ -481,6 +481,7 @@ const CASES: &[(&str, Fx, P)] = &[
         Fx::K0n7,
         &[
             ("fb_size", "32"),
+            ("large_primes", "1"),
             ("extra_relations", "8"),
             ("branches", "32"),
             ("d_step_in", "4"),

@@ -119,7 +119,9 @@ jq -e '
     "jacobian_image.bsgs_v2",
     "jacobian_image.genus3_projected_ic_v1",
     "rho.signed_frobenius_strong"
-  ]
+  ] and
+  (.arms[] | select(.method.id == "jacobian_image.genus3_projected_ic_v1") |
+    .method.params.large_primes == "1")
 ' "$transfer_spec" >/dev/null
 
 while IFS=$'\t' read -r slug ec1 bits cofactor; do

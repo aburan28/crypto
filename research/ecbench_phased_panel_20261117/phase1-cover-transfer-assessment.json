@@ -24,7 +24,7 @@
     "edges": [
       "OrdinaryBinaryCover::new and verify_certificate",
       "pullback_point_class for generator and target",
-      "generic rho/BSGS control or projected characteristic-two hyperelliptic relation collection",
+      "generic rho/BSGS control or projected characteristic-two hyperelliptic relation collection with exact single-large-prime partial pairing",
       "identity scalar recovery on the injective image",
       "source [k]G=Q replay"
     ],
@@ -44,7 +44,7 @@
     "map_correctness": {"state":"supported","evidence":["OrdinaryBinaryCover::pullback_point_class","OrdinaryBinaryCover::pull_push_composition_certificate"],"scope":"point-class pullback and degree-three composition witness on the implemented image"},
     "subgroup_preservation": {"state":"supported","evidence":["OrdinaryBinaryCover::subgroup_transfer_status","r=2095853 and gcd(3,r)=1"],"scope":"conditional on the exact registered source subgroup order, which the panel cell supplies"},
     "scalar_recovery": {"state":"supported","evidence":["src/cryptanalysis/ecbench/methods.rs:solve_jacobian_image"],"scope":"the image solver returns the same scalar modulo r and ecbench replays it on the source"},
-    "destination_solver_applicability": {"state":"supported","evidence":["jacobian_image.rho3_v2","jacobian_image.bsgs_v2","jacobian_image.genus3_projected_ic_v1","OrdinaryBinaryCover::pushforward_arbitrary_jacobian_class","src/cryptanalysis/binary_hyperelliptic_index_calculus.rs"],"scope":"generic rho and BSGS operate on the exact pullback image; the specialized candidate collects degree-one-place relations on the exact genus-3 cover, applies phi_* to each relation, and clears the exact source cofactor so every factor-base column has a logarithm in the unique order-r source subgroup"},
+    "destination_solver_applicability": {"state":"supported","evidence":["jacobian_image.rho3_v2","jacobian_image.bsgs_v2","jacobian_image.genus3_projected_ic_v1","OrdinaryBinaryCover::pushforward_arbitrary_jacobian_class","src/cryptanalysis/binary_hyperelliptic_index_calculus.rs"],"scope":"generic rho and BSGS operate on the exact pullback image; the specialized candidate collects degree-one-place relations on the exact genus-3 cover, pairs partials sharing one canonical off-base place, applies phi_* to each resulting full relation, and clears the exact source cofactor so every factor-base column has a logarithm in the unique order-r source subgroup"},
     "computational_advantage": {"state":"unknown","evidence":[],"scope":"no canonical Phase 1 measurement has run"},
     "scaling_support": {"state":"unknown","evidence":["docs/ecbench/specs/n83-genus3-image-toy-panel.json"],"scope":"toy and n=23 adapters exist, but the canonical phased scaling series is unmeasured"},
     "novelty_within_boundary": {"state":"not_applicable","evidence":["docs/ecbench/specs/n83-genus3-image-n23-extension.json"],"scope":"this task integrates an existing route; it makes no novelty claim"}
@@ -55,7 +55,7 @@
     "implementation": "jacobian_image.genus3_projected_ic_v1 in src/cryptanalysis/ecbench/methods.rs, using src/cryptanalysis/binary_hyperelliptic_index_calculus.rs; jacobian_image.rho3_v2 and jacobian_image.bsgs_v2 remain generic destination controls",
     "applicability": {"state":"supported","evidence":["src/cryptanalysis/ecbench/methods.rs","docs/ecbench/specs/n83-genus3-image-n23-extension.json"],"scope":"binary ordinary source, exact degree-three cover, order-r image subgroup"},
     "image_subgroup_access": {"state":"supported","evidence":["OrdinaryBinaryCover::pullback_point_class","OrdinaryBinaryCover::pushforward_arbitrary_jacobian_class"],"scope":"generator and target are pulled into the same image subgroup; arbitrary relation classes have an implemented pushforward back to the exact source curve"},
-    "relation_or_search_compatibility": {"state":"supported","evidence":["binary_hec_projected_index_calculus_dlp","OrdinaryBinaryCover::pushforward_arbitrary_jacobian_class","source group order 4*r with r prime"],"scope":"for a relation a*phi^*G+b*phi^*Q=sum c_i F_i, pushforward and cofactor clearing give 12a*G+12b*Q=sum c_i*[4]phi_*F_i; every right-hand column lies in the unique order-r subgroup, so sparse elimination modulo r is sound"},
+    "relation_or_search_compatibility": {"state":"supported","evidence":["binary_hec_projected_index_calculus_dlp","OrdinaryBinaryCover::pushforward_arbitrary_jacobian_class","source group order 4*r with r prime"],"scope":"two partials r1=...+e1*P and r2=...+e2*P sharing the same canonical place first form e2*r1-e1*r2, cancelling P exactly upstairs; for each resulting full relation a*phi^*G+b*phi^*Q=sum c_i F_i, pushforward and cofactor clearing give 12a*G+12b*Q=sum c_i*[4]phi_*F_i, so every right-hand column lies in the unique order-r subgroup and sparse elimination modulo r is sound"},
     "individual_log_and_recovery": {"state":"supported","evidence":["binary_hec_projected_index_calculus_dlp","src/cryptanalysis/ecbench/methods.rs:solve_genus3_projected_ic"],"scope":"the target logarithm is a column of the sparse relation system, then verified in the destination and replayed on the source; budget exhaustion returns no candidate and is retained"}
   },
   "cost_comparison": {
@@ -75,7 +75,7 @@
     "verified_pairs": 0,
     "scaling_sizes": 0,
     "replay_receipts": [],
-    "unpriced_work": ["destination Jacobian operations, characteristic-two smoothness calls, and modular row operations have no certified source-GAE conversion"],
+    "unpriced_work": ["destination Jacobian operations, characteristic-two smoothness calls, single-large-prime table and modular combination operations, and modular row operations have no certified source-GAE conversion"],
     "resource_envelope": null,
     "evidence": []
   },
@@ -84,7 +84,10 @@
     {"id":"phase1-adapters","uri":"src/cryptanalysis/ecbench/methods.rs","revision":"955e4eb6c1"},
     {"id":"binary-cover-native","uri":"src/binary_ecc/cover_transfer.rs","revision":"337bb4ef2e"},
     {"id":"n23-existing-spec","uri":"docs/ecbench/specs/n83-genus3-image-n23-extension.json","revision":"337bb4ef2e"},
-    {"id":"cover-methodology","uri":"docs/transfer-assessment/METHODOLOGY.md","revision":"337bb4ef2e"}
+    {"id":"cover-methodology","uri":"docs/transfer-assessment/METHODOLOGY.md","revision":"337bb4ef2e"},
+    {"id":"theriault-single-large-prime","uri":"https://doi.org/10.1007/978-3-540-40061-5_5","revision":"ASIACRYPT-2003"},
+    {"id":"gttd-double-large-prime","uri":"https://eprint.iacr.org/2004/153","revision":"2004-153"},
+    {"id":"diem-double-large-prime","uri":"https://arxiv.org/abs/math/0606607","revision":"math-0606607"}
   ],
   "open_obligations": [
     "Run the preregistered 32-public-target five-arm spec under its required L2 isolation and retain specialized-solver exhaustion rather than substituting a generic solve.",
