@@ -16,7 +16,7 @@ Follows `RESULT_RESGCD_NTT_COSTMODEL_20261128.md` (t = 3…10). Every claim is
   with `TIMEOUT=3600`. Classical, NTT and half + NTT finished; half on
   Karatsuba was killed at 3600 s again (kept as
   `t11_m3_costmodel_part_b_timeout3600.jsonl`) and rerun alone with
-  `TIMEOUT=10800`: HALF_KAR_STATUS.
+  `TIMEOUT=10800`: it finished in 3681 s, just past the earlier limit.
 - Same targets, seeds and trial count in every arm; nothing else changed.
 
 ## Per-call F_p operations (an inversion counts 32)
@@ -25,7 +25,7 @@ Follows `RESULT_RESGCD_NTT_COSTMODEL_20261128.md` (t = 3…10). Every claim is
 |---|--:|--:|--:|--:|--:|
 | classical (Karatsuba, Euclid) | 10/10 | 49,410,999,116 | 10,494,471,282 | 38,761,057,994 | 1 |
 | NTT, classical gcd | 10/10 | 46,929,330,655 | 8,012,802,821 | 38,761,057,994 | 0.950 |
-| half on Karatsuba | HALF_KAR_ROW |
+| half on Karatsuba | 10/10 | 47,986,249,702 | 10,494,471,282 | 37,336,308,580 | 0.971 |
 | half + NTT | 10/10 | 26,777,914,202 | 8,012,802,821 | 18,609,641,541 | 0.542 |
 | grid | 10/10 | 11,482,630,144 | | | |
 
@@ -57,7 +57,12 @@ The product tree on NTT is 0.76× Karatsuba at t = 11 (0.90× at t = 10).
   p^{1/2} for the whole problem; a faster oracle only moves the constant
   between two arms that are both above rho.
 - Wall times (parallel arms sharing 4 vCPU, host-dependent): classical
-  2522 s, NTT 2108 s, half + NTT 1360 s, grid 424 s.
+  2522 s, NTT 2108 s, half + NTT 1360 s, grid 424 s; half on Karatsuba 3681 s alone.
+- Half-GCD on Karatsuba now wins slightly (0.963× classical gcd), against
+  1.10× at t = 10. That is earlier than the random-pair microbenchmark
+  (1.17× at degree 2048) predicts; a plausible cause is Newton division on
+  the first reduction of the degree-8192 R_w by F_V, which the counters do
+  not separate (untested).
 
 Data: `t11_m3_costmodel_part_{a,b,c,d,grid}.jsonl`, censored attempts kept
 beside them.
