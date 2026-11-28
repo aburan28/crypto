@@ -72,7 +72,7 @@ session's measurement, so it is noted on the PRs and left alone.
 unset flag means "not verified", not "red". Episodes with an unset flag and no
 later `ci_green` check are `pending` ("CI at merge not verified"); a
 `set-check --check ci_green` from GitHub check-run evidence decides them. Before
-this, 48 of 61 post-loop episodes read as fails for this reason alone.
+this, 48 of 61 post-loop episodes read as fails for this reason alone `[pcc:unverified]`.
 
 An episode whose own record says the original session or its interventions are
 unavailable (closeout-only records) cannot show whether a human corrected the
