@@ -20,6 +20,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 ## Active items
 - [ ] Integrate P-192-residue quartic projection controls into the shared bielliptic IC diagnostic (Codex, started 2026-11-28, branch codex/quartic-prime-projection-20261128, draft PR #5460)
 
+- [ ] Screen higher power residues of the compact rational-kernel derivative for the P-192 ray sign (Codex, started 2026-11-28, branch codex/p192-higher-residue-derivative-20261128). [pcc:unverified]
 - [x] Replay the shifted rational-kernel trace character and screen its P-192 ray sign (Codex, completed component 2026-11-28, branch codex/p192-shifted-kernel-trace-20261128, result PR #5461; five-bit collision at marks 17 and 20, below-reference scalar-sign goal remains open). [pcc:unverified]
 - [x] Record the 14-day revert checks for the pre-loop autonomy baseline (PRs #3245, #3383, #3405, #3408, #3444, #3447, #3723, #3839) and #4184/#4205/#4220, and regenerate the autonomy reports (Claude, completed 2026-11-28, branch claude/festive-franklin-eyxi6d, PR #5450; none of the 11 reverted; CI-at-merge verified for 42 post-loop episodes). [pcc:unverified]
 - [x] Package the durable P-192 degree-311, E4 carrier, and later marked-response lineage into a source-linked assessment, while recording the replaced transient matrix/CM/toy evidence as unavailable rather than promoting it (Codex, completed 2026-11-28, tracking PR #5436, result PR #5445). [pcc:unverified]
