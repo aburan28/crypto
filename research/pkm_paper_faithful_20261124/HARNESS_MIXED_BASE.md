@@ -101,3 +101,32 @@ So the algebraic path on a mixed chain is not merely behind the linear scan:
 in the harness's own units it is behind by ~10⁷, and the ledger only shows that
 once the field-op unit is priced. Until then the row's `S` should be read as
 "the walk", not "the algorithm".
+
+## The `B`-optimum is not measurable at this size: completion variance is 4×
+
+Single-run totals suggested an interior optimum (`B = 7`: `S = 200.7`,
+`B = 11`: 366.0). Repeating each base over bench seeds 11/22/33 shows the
+opposite: the seed moves `S` by 4× and swamps any `B` effect.
+
+| degrees | S at seed 11 | 22 | 33 | median |
+|:--|--:|--:|--:|--:|
+| 2⁹ | 215.6 | 66.2 | 274.9 | 215.6 |
+| 2²·5³ | 251.6 | 202.5 | 227.1 | 227.1 |
+| 2·5·7² | 255.8 | 64.7 | 299.2 | 255.8 |
+| 3²·5·11 | 284.9 | 68.7 | 280.5 | 280.5 |
+
+Medians 216–281 overlap; the within-base range (65–299) is larger than the
+between-base range. `S` is dominated by *when the target column becomes
+determined* (rank 153 of 262 in one run, much later in another), i.e. by
+linear-algebra luck, not by the relation rate or by `B`.
+
+Two consequences:
+
+1. Every `S` reported for a scan oracle at this size is a single draw from a
+   heavy-tailed distribution. The repository's protocols already demand
+   24–128 matched pairs for this reason; the rows here are consistent with
+   that and should not be compared across configurations one run at a time.
+2. The question "which `B` minimises total cost" is therefore **not
+   answerable at `p = 2^18`** with this design. It needs either many seeds per
+   base or a larger pin margin (collect well past the first pin), and the latter
+   would change what is being measured.
