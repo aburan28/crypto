@@ -425,11 +425,13 @@ mod tests {
     fn tower_matches_velu_on_all_rational_points() {
         let mut cost = Cost::default();
         let kern = kernel(&mut cost);
+        let mut finite_points = 0;
         for x in 0..P {
             for y in 0..P {
                 if rem(y * y - x * x * x - x - 2, P) != 0 {
                     continue;
                 }
+                finite_points += 1;
                 let point = Point { x, y, inf: false };
                 if kern.contains(&point) {
                     continue;
@@ -442,6 +444,10 @@ mod tests {
                 assert_eq!(rational_x(x, &mut cost), Some(rem(velu, P)));
             }
         }
+        assert_eq!(finite_points + 1, N);
+        assert_eq!(scale(N, G, &mut cost), O);
+        assert_ne!(scale(N / 2, G, &mut cost), O);
+        assert_ne!(scale(N / 5, G, &mut cost), O);
     }
     #[test]
     fn labeled_fixture_recovers_seventeen() {
@@ -454,6 +460,26 @@ mod tests {
                 inf: false
             }
         );
+        let mut cost = Cost::default();
+        let kern = kernel(&mut cost);
+        let mut reps = [O; 4];
+        let mut images = [0; 4];
+        for (i, &(u, v)) in LABELS.iter().enumerate() {
+            reps[i] = add(scale(u, G, &mut cost), scale(v, q, &mut cost), &mut cost);
+            images[i] = tower_x(reps[i], &mut cost).unwrap();
+        }
+        assert_eq!(images, [100, 73, 0, 7]);
+        let shifted = add(reps[3], kern[3], &mut cost);
+        assert_eq!(
+            shifted,
+            Point {
+                x: 26,
+                y: 38,
+                inf: false
+            }
+        );
+        assert_eq!(add(reps[3], shifted, &mut cost), reps[2]);
+        assert_eq!(rem(-63 * 41, N), 17); // 41 is 61^{-1} mod 100.
         let trial = attempt(q);
         assert_eq!(trial.recovered, Some(17));
     }
