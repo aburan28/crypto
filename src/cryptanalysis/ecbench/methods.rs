@@ -12143,7 +12143,9 @@ mod accounting_rules_tests {
         assert_eq!(old.counters[V5_JUMP_INDEX_COUNTER], old.counters["steps"]);
         let hashes = counted.counters[V5_JUMP_INDEX_COUNTER];
         assert!(hashes >= counted.counters["walk_operations"]);
-        assert!(counted.unpriced.contains(&V5_JUMP_INDEX_COUNTER.to_string()));
+        assert!(counted
+            .unpriced
+            .contains(&V5_JUMP_INDEX_COUNTER.to_string()));
         assert_eq!(counted.unpriced, old.unpriced);
         let mut counted_counters = counted.counters.clone();
         counted_counters.remove(V5_JUMP_INDEX_COUNTER);
@@ -12686,11 +12688,7 @@ mod accounting_rules_tests {
         let spec = CurveSpec::Koblitz { a: 0, n: 13 };
         let (inst, facts) = built(&spec);
         // Keep the target in the subgroup and bound both walks tightly.
-        let parameters = [
-            ("lanes", "1"),
-            ("dp_bits", "31"),
-            ("step_cap_factor", "1"),
-        ];
+        let parameters = [("lanes", "1"), ("dp_bits", "31"), ("step_cap_factor", "1")];
         let frozen = run(
             &method("rho.signed_frobenius_strong", &parameters),
             &inst,
