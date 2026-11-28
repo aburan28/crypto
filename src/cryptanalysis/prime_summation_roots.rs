@@ -53,10 +53,7 @@ pub struct SummationRootWorkspace {
     current: Vec<Option<Pt>>,
     left: Vec<Option<Pt>>,
     right: Vec<Option<Pt>>,
-    gray_left: Vec<Option<Pt>>,
-    gray_right: Vec<Option<Pt>>,
     batch: BatchAddScratch,
-    right_index: HashMap<Option<Pt>, RightWitness>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -112,6 +109,94 @@ impl TargetSearchResult {
     }
 }
 
+/// Right-table representation used by a prepared target search.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TargetTableMode {
+    /// Store every signed right-half sum and look up exact points.
+    Full,
+    /// Store one representative of each global-negation pair.
+    #[default]
+    NegationFolded,
+}
+
+impl TargetTableMode {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Full => "full",
+            Self::NegationFolded => "global-negation",
+        }
+    }
+}
+
+/// Table layout for target search. `left_bits = None` retains the production
+/// folded search's cost-based split; controlled comparisons should pin it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TargetSearchConfig {
+    pub table_mode: TargetTableMode,
+    pub left_bits: Option<usize>,
+}
+
+/// Target-independent signed-sum tables. Setup and target queries are separate
+/// so callers can account for cold construction and online work independently.
+pub struct PreparedTargetSearch {
+    points: Vec<Pt>,
+    left_sums: Vec<Option<Pt>>,
+    right_index: HashMap<Option<Pt>, RightWitness>,
+    table_mode: TargetTableMode,
+    left_bits: usize,
+    right_bits: usize,
+    right_signed_count: usize,
+    right_enumerated_count: usize,
+}
+
+impl PreparedTargetSearch {
+    pub fn table_mode(&self) -> TargetTableMode {
+        self.table_mode
+    }
+
+    pub fn left_bits(&self) -> usize {
+        self.left_bits
+    }
+
+    pub fn right_bits(&self) -> usize {
+        self.right_bits
+    }
+
+    pub fn left_count(&self) -> usize {
+        self.left_sums.len()
+    }
+
+    pub fn right_signed_count(&self) -> usize {
+        self.right_signed_count
+    }
+
+    pub fn right_enumerated_count(&self) -> usize {
+        self.right_enumerated_count
+    }
+
+    pub fn right_unique_count(&self) -> usize {
+        self.right_index.len()
+    }
+}
+
+/// A target lookup result before certificate replay.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TargetQueryResult {
+    pub target_count: usize,
+    pub liftable_targets: usize,
+    pub unliftable_targets: usize,
+    pub matched_target_x: Option<u64>,
+    pub sign_mask: Option<u64>,
+    pub signed_targets_examined: usize,
+    pub table_lookups: usize,
+}
+
+impl TargetQueryResult {
+    pub fn found(&self) -> bool {
+        self.matched_target_x.is_some()
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SummationRootError {
     NoInputPoints,
@@ -121,6 +206,8 @@ pub enum SummationRootError {
     InvalidPoint(usize),
     UnliftableInput(u64),
     SignMaskOutOfRange { mask: u64, sign_bits: usize },
+    InvalidTargetSplit { left_bits: usize, sign_bits: usize },
+    InvalidTargetCertificate,
 }
 
 impl Display for SummationRootError {
@@ -147,6 +234,16 @@ impl Display for SummationRootError {
                 f,
                 "sign mask {mask} uses bits outside the {sign_bits}-bit input certificate"
             ),
+            Self::InvalidTargetSplit {
+                left_bits,
+                sign_bits,
+            } => write!(
+                f,
+                "target split uses {left_bits} left bits, but only {sign_bits} sign bits exist"
+            ),
+            Self::InvalidTargetCertificate => {
+                f.write_str("target search returned a certificate that does not replay")
+            }
         }
     }
 }
@@ -324,14 +421,18 @@ fn enumerate_gray_into(
     Ok(())
 }
 
-fn target_split_bits(sign_bits: usize, targets: usize) -> usize {
+fn target_split_bits(sign_bits: usize, targets: usize, table_mode: TargetTableMode) -> usize {
     let targets = targets.max(1) as u128;
     let mut best = 0;
     let mut best_cost = u128::MAX;
     for left_bits in 0..=sign_bits {
         let right_bits = sign_bits - left_bits;
         let left = 1u128 << left_bits;
-        let right = 1u128 << right_bits.saturating_sub(1);
+        let stored_right_bits = match table_mode {
+            TargetTableMode::Full => right_bits,
+            TargetTableMode::NegationFolded => right_bits.saturating_sub(1),
+        };
+        let right = 1u128 << stored_right_bits;
         let cost = right.saturating_add(2u128.saturating_mul(targets).saturating_mul(left));
         if cost < best_cost {
             best_cost = cost;
@@ -351,21 +452,115 @@ fn negation_key(curve: &FastCurve, point: Option<Pt>) -> (Option<Pt>, bool) {
     }
 }
 
-/// Search liftable target x-coordinates without materializing every root.
-/// A hit returns a replayable sign-mask certificate.
-pub fn find_target_root(
+/// Build target-independent left sums and a right lookup table.
+pub fn prepare_target_search(
     curve: &FastCurve,
     points: &[Pt],
-    target_xs: &[u64],
+    expected_targets: usize,
     max_states: usize,
-    workspace: &mut SummationRootWorkspace,
-) -> Result<TargetSearchResult, SummationRootError> {
+    config: TargetSearchConfig,
+) -> Result<PreparedTargetSearch, SummationRootError> {
     validate_points(curve, points)?;
     let sign_bits = points.len() - 1;
     if sign_bits >= u64::BITS as usize || sign_bits >= usize::BITS as usize {
         return Err(SummationRootError::TooManySignBits(sign_bits));
     }
+    let left_bits = config
+        .left_bits
+        .unwrap_or_else(|| target_split_bits(sign_bits, expected_targets, config.table_mode));
+    if left_bits > sign_bits {
+        return Err(SummationRootError::InvalidTargetSplit {
+            left_bits,
+            sign_bits,
+        });
+    }
+    let right_bits = sign_bits - left_bits;
+    let left_count = checked_state_count(left_bits, max_states)?;
+    let right_signed_count = 1usize << right_bits;
+    let right_enumerated_bits = match config.table_mode {
+        TargetTableMode::Full => right_bits,
+        TargetTableMode::NegationFolded => right_bits.saturating_sub(1),
+    };
+    let right_enumerated_count = checked_state_count(right_enumerated_bits, max_states)?;
+    if left_count.saturating_add(right_enumerated_count) > max_states {
+        return Err(SummationRootError::StateLimit {
+            requested: left_count.saturating_add(right_enumerated_count),
+            limit: max_states,
+        });
+    }
 
+    let mut left_sums = Vec::new();
+    enumerate_gray_into(
+        curve,
+        Some(points[0]),
+        &points[1..1 + left_bits],
+        max_states,
+        &mut left_sums,
+    )?;
+    let right_begin = 1 + left_bits;
+    let mut right_sums = Vec::new();
+    match config.table_mode {
+        TargetTableMode::Full => enumerate_gray_into(
+            curve,
+            None,
+            &points[right_begin..],
+            max_states,
+            &mut right_sums,
+        )?,
+        TargetTableMode::NegationFolded if right_bits == 0 => {
+            enumerate_gray_into(curve, None, &[], max_states, &mut right_sums)?
+        }
+        TargetTableMode::NegationFolded => enumerate_gray_into(
+            curve,
+            Some(points[right_begin]),
+            &points[right_begin + 1..],
+            max_states,
+            &mut right_sums,
+        )?,
+    }
+    let mut right_index = HashMap::new();
+    right_index
+        .try_reserve(right_sums.len())
+        .map_err(|_| SummationRootError::AllocationFailed(right_sums.len()))?;
+    for (index, &point) in right_sums.iter().enumerate() {
+        let gray = index ^ (index >> 1);
+        let (sign_mask, key, canonical_negated) = match config.table_mode {
+            TargetTableMode::Full => (gray as u64, point, false),
+            TargetTableMode::NegationFolded => {
+                let sign_mask = if right_bits == 0 {
+                    0
+                } else {
+                    1 | ((gray as u64) << 1)
+                };
+                let (key, canonical_negated) = negation_key(curve, point);
+                (sign_mask, key, canonical_negated)
+            }
+        };
+        right_index.entry(key).or_insert(RightWitness {
+            sign_mask,
+            canonical_negated,
+        });
+    }
+
+    Ok(PreparedTargetSearch {
+        points: points.to_vec(),
+        left_sums,
+        right_index,
+        table_mode: config.table_mode,
+        left_bits,
+        right_bits,
+        right_signed_count,
+        right_enumerated_count,
+    })
+}
+
+/// Query liftable target x-coordinates without replaying a hit certificate.
+pub fn query_prepared_target(
+    curve: &FastCurve,
+    prepared: &PreparedTargetSearch,
+    target_xs: &[u64],
+    workspace: &mut SummationRootWorkspace,
+) -> Result<TargetQueryResult, SummationRootError> {
     let mut targets = Vec::new();
     for &x in target_xs {
         if let Some(point) = curve.lift_x(x) {
@@ -373,114 +568,132 @@ pub fn find_target_root(
         }
     }
     let unliftable_targets = target_xs.len() - targets.len();
-    let left_bits = target_split_bits(sign_bits, targets.len());
-    let right_bits = sign_bits - left_bits;
-    let left_count = checked_state_count(left_bits, max_states)?;
-    let right_signed_count = 1usize << right_bits;
-    let right_count = checked_state_count(right_bits.saturating_sub(1), max_states)?;
-    if left_count.saturating_add(right_count) > max_states {
-        return Err(SummationRootError::StateLimit {
-            requested: left_count.saturating_add(right_count),
-            limit: max_states,
-        });
-    }
-
-    enumerate_gray_into(
-        curve,
-        Some(points[0]),
-        &points[1..1 + left_bits],
-        max_states,
-        &mut workspace.gray_left,
-    )?;
-    let right_begin = 1 + left_bits;
-    if right_bits == 0 {
-        enumerate_gray_into(curve, None, &[], max_states, &mut workspace.gray_right)?;
-    } else {
-        // Global sign complementation maps every right sum R to -R.  Fix the
-        // first right sign positive and retain its orientation so a lookup can
-        // recover either member of the pair with a mask complement.
-        enumerate_gray_into(
-            curve,
-            Some(points[right_begin]),
-            &points[right_begin + 1..],
-            max_states,
-            &mut workspace.gray_right,
-        )?;
-    }
-    workspace.right_index.clear();
-    workspace
-        .right_index
-        .try_reserve(workspace.gray_right.len())
-        .map_err(|_| SummationRootError::AllocationFailed(workspace.gray_right.len()))?;
-    for (index, &point) in workspace.gray_right.iter().enumerate() {
-        let rest_gray = index ^ (index >> 1);
-        let sign_mask = if right_bits == 0 {
-            0
-        } else {
-            1 | ((rest_gray as u64) << 1)
-        };
-        let (key, canonical_negated) = negation_key(curve, point);
-        workspace.right_index.entry(key).or_insert(RightWitness {
-            sign_mask,
-            canonical_negated,
-        });
-    }
-    let right_complement = (1u64 << right_bits).wrapping_sub(1);
+    let right_complement = (1u64 << prepared.right_bits).wrapping_sub(1);
+    let mut signed_targets_examined = 0usize;
+    let mut table_lookups = 0usize;
 
     for &(target_x, target) in &targets {
         for signed_target in [target, curve.neg(target)] {
+            signed_targets_examined += 1;
             workspace.left.clear();
             workspace.right.clear();
             workspace
                 .left
-                .resize(workspace.gray_left.len(), Some(signed_target));
+                .resize(prepared.left_sums.len(), Some(signed_target));
             workspace.right.extend(
-                workspace
-                    .gray_left
+                prepared
+                    .left_sums
                     .iter()
                     .map(|point| point.map(|p| curve.neg(p))),
             );
             curve.add_many_batched(&mut workspace.left, &workspace.right, &mut workspace.batch);
             for (left_index, needed) in workspace.left.iter().enumerate() {
-                let (key, needed_negated) = negation_key(curve, *needed);
-                let Some(&witness) = workspace.right_index.get(&key) else {
+                table_lookups += 1;
+                let (key, needed_negated) = match prepared.table_mode {
+                    TargetTableMode::Full => (*needed, false),
+                    TargetTableMode::NegationFolded => negation_key(curve, *needed),
+                };
+                let Some(&witness) = prepared.right_index.get(&key) else {
                     continue;
                 };
                 let left_gray = left_index ^ (left_index >> 1);
-                let right_mask = if needed_negated == witness.canonical_negated {
-                    witness.sign_mask
-                } else {
-                    witness.sign_mask ^ right_complement
+                let right_mask = match prepared.table_mode {
+                    TargetTableMode::Full => witness.sign_mask,
+                    TargetTableMode::NegationFolded
+                        if needed_negated != witness.canonical_negated =>
+                    {
+                        witness.sign_mask ^ right_complement
+                    }
+                    TargetTableMode::NegationFolded => witness.sign_mask,
                 };
-                let sign_mask = (left_gray as u64) | (right_mask << left_bits);
-                let sum = one_root(curve, points, sign_mask)?;
-                debug_assert_eq!(sum.map(|p| p.x), Some(target_x));
-                return Ok(TargetSearchResult {
+                let sign_mask = (left_gray as u64) | (right_mask << prepared.left_bits);
+                return Ok(TargetQueryResult {
                     target_count: target_xs.len(),
                     liftable_targets: targets.len(),
                     unliftable_targets,
-                    left_count,
-                    right_signed_count,
-                    right_count,
                     matched_target_x: Some(target_x),
                     sign_mask: Some(sign_mask),
-                    sum,
+                    signed_targets_examined,
+                    table_lookups,
                 });
             }
         }
     }
 
-    Ok(TargetSearchResult {
+    Ok(TargetQueryResult {
         target_count: target_xs.len(),
         liftable_targets: targets.len(),
         unliftable_targets,
-        left_count,
-        right_signed_count,
-        right_count,
         matched_target_x: None,
         sign_mask: None,
-        sum: None,
+        signed_targets_examined,
+        table_lookups,
     })
+}
+
+/// Replay and validate a target-query certificate outside the lookup clock.
+pub fn verify_target_query(
+    curve: &FastCurve,
+    prepared: &PreparedTargetSearch,
+    query: &TargetQueryResult,
+) -> Result<Option<CanonicalPoint>, SummationRootError> {
+    match (query.matched_target_x, query.sign_mask) {
+        (None, None) => Ok(None),
+        (Some(target_x), Some(sign_mask)) => {
+            let sum = one_root(curve, &prepared.points, sign_mask)?;
+            if sum.is_some_and(|point| point.x == target_x) {
+                Ok(sum)
+            } else {
+                Err(SummationRootError::InvalidTargetCertificate)
+            }
+        }
+        _ => Err(SummationRootError::InvalidTargetCertificate),
+    }
+}
+
+/// Search liftable target x-coordinates without materializing every root.
+/// A hit returns a replayed sign-mask certificate.
+pub fn find_target_root_with_config(
+    curve: &FastCurve,
+    points: &[Pt],
+    target_xs: &[u64],
+    max_states: usize,
+    config: TargetSearchConfig,
+    workspace: &mut SummationRootWorkspace,
+) -> Result<TargetSearchResult, SummationRootError> {
+    let prepared = prepare_target_search(curve, points, target_xs.len(), max_states, config)?;
+    let query = query_prepared_target(curve, &prepared, target_xs, workspace)?;
+    let sum = verify_target_query(curve, &prepared, &query)?;
+    Ok(TargetSearchResult {
+        target_count: query.target_count,
+        liftable_targets: query.liftable_targets,
+        unliftable_targets: query.unliftable_targets,
+        left_count: prepared.left_count(),
+        right_signed_count: prepared.right_signed_count(),
+        right_count: prepared.right_enumerated_count(),
+        matched_target_x: query.matched_target_x,
+        sign_mask: query.sign_mask,
+        sum,
+    })
+}
+
+/// Backward-compatible production search: negation-folded table and automatic
+/// split selection.
+pub fn find_target_root(
+    curve: &FastCurve,
+    points: &[Pt],
+    target_xs: &[u64],
+    max_states: usize,
+    workspace: &mut SummationRootWorkspace,
+) -> Result<TargetSearchResult, SummationRootError> {
+    find_target_root_with_config(
+        curve,
+        points,
+        target_xs,
+        max_states,
+        TargetSearchConfig::default(),
+        workspace,
+    )
 }
 
 fn trim(poly: &mut Vec<u64>) {
@@ -770,6 +983,113 @@ mod tests {
                 .x,
             target_x
         );
+    }
+
+    #[test]
+    fn full_and_folded_tables_match_for_every_split() {
+        let curve = curve();
+        let points = points(&curve, 6);
+        let mut roots = all_roots(&curve, &points, 64).unwrap();
+        roots.sort_finite();
+        roots.finite_x.dedup();
+        let miss = (0..curve.f.p)
+            .find(|&x| curve.lift_x(x).is_some() && roots.finite_x.binary_search(&x).is_err())
+            .unwrap();
+        let mut workspace = SummationRootWorkspace::default();
+
+        for left_bits in 0..points.len() {
+            let full = prepare_target_search(
+                &curve,
+                &points,
+                1,
+                64,
+                TargetSearchConfig {
+                    table_mode: TargetTableMode::Full,
+                    left_bits: Some(left_bits),
+                },
+            )
+            .unwrap();
+            let folded = prepare_target_search(
+                &curve,
+                &points,
+                1,
+                64,
+                TargetSearchConfig {
+                    table_mode: TargetTableMode::NegationFolded,
+                    left_bits: Some(left_bits),
+                },
+            )
+            .unwrap();
+            assert_eq!(full.left_count(), 1 << left_bits);
+            assert_eq!(full.right_signed_count(), 1 << full.right_bits());
+            assert_eq!(full.right_enumerated_count(), full.right_signed_count());
+            assert_eq!(
+                folded.right_enumerated_count(),
+                if folded.right_bits() == 0 {
+                    1
+                } else {
+                    folded.right_signed_count() / 2
+                }
+            );
+            assert!(full.right_unique_count() <= full.right_enumerated_count());
+            assert!(folded.right_unique_count() <= folded.right_enumerated_count());
+
+            for &target_x in roots.finite_x.iter().chain(std::iter::once(&miss)) {
+                let full_query =
+                    query_prepared_target(&curve, &full, &[target_x], &mut workspace).unwrap();
+                let folded_query =
+                    query_prepared_target(&curve, &folded, &[target_x], &mut workspace).unwrap();
+                assert_eq!(full_query.found(), folded_query.found());
+                assert_eq!(full_query.found(), target_x != miss);
+                let full_sum = verify_target_query(&curve, &full, &full_query).unwrap();
+                let folded_sum = verify_target_query(&curve, &folded, &folded_query).unwrap();
+                assert_eq!(full_sum.map(|sum| sum.x), folded_sum.map(|sum| sum.x));
+            }
+        }
+    }
+
+    #[test]
+    fn folded_layout_has_a_strict_state_cap_advantage() {
+        let curve = curve();
+        let points = points(&curve, 7);
+        let full = prepare_target_search(
+            &curve,
+            &points,
+            1,
+            33,
+            TargetSearchConfig {
+                table_mode: TargetTableMode::Full,
+                left_bits: Some(0),
+            },
+        );
+        assert!(matches!(full, Err(SummationRootError::StateLimit { .. })));
+        let folded = prepare_target_search(
+            &curve,
+            &points,
+            1,
+            33,
+            TargetSearchConfig {
+                table_mode: TargetTableMode::NegationFolded,
+                left_bits: Some(0),
+            },
+        )
+        .unwrap();
+        assert_eq!(folded.left_count(), 1);
+        assert_eq!(folded.right_signed_count(), 64);
+        assert_eq!(folded.right_enumerated_count(), 32);
+        assert!(matches!(
+            prepare_target_search(
+                &curve,
+                &points,
+                1,
+                128,
+                TargetSearchConfig {
+                    table_mode: TargetTableMode::Full,
+                    left_bits: Some(points.len()),
+                }
+            ),
+            Err(SummationRootError::InvalidTargetSplit { .. })
+        ));
     }
 
     #[test]
