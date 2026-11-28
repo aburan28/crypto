@@ -1,0 +1,57 @@
+error[E0308]: mismatched types
+  --> research/prime_field_100_ideas_20261123/EC_QUANTUM_WALK_041/walk.rs:42:51
+   |
+42 |         sum = add(sum, if i & (1 << j) != 0 { neg(point) } else { point });
+   |                                               --- ^^^^^ expected `Pt`, found `&Pt`
+   |                                               |
+   |                                               arguments to this function are incorrect
+   |
+note: function defined here
+  --> research/prime_field_100_ideas_20261123/EC_QUANTUM_WALK_041/walk.rs:20:4
+   |
+20 | fn neg(p: Pt) -> Pt { match p { Pt::O => p, Pt::A(x, y) => Pt::A(x, m(-y)) } }
+   |    ^^^ -----
+help: consider dereferencing the borrow
+   |
+42 |         sum = add(sum, if i & (1 << j) != 0 { neg(*point) } else { point });
+   |                                                   +
+
+error[E0308]: mismatched types
+  --> research/prime_field_100_ideas_20261123/EC_QUANTUM_WALK_041/walk.rs:42:67
+   |
+42 |         sum = add(sum, if i & (1 << j) != 0 { neg(point) } else { point });
+   |                                                                   ^^^^^ expected `Pt`, found `&Pt`
+   |
+help: consider dereferencing the borrow
+   |
+42 |         sum = add(sum, if i & (1 << j) != 0 { neg(point) } else { *point });
+   |                                                                   +
+
+error[E0631]: type mismatch in function arguments
+  --> research/prime_field_100_ideas_20261123/EC_QUANTUM_WALK_041/walk.rs:79:36
+   |
+21 | fn on_curve(p: Pt) -> bool {
+   | -------------------------- found signature defined here
+...
+79 |     assert!(points.into_iter().all(on_curve));
+   |                                --- ^^^^^^^^ expected due to this
+   |                                |
+   |                                required by a bound introduced by this call
+   |
+   = note: expected function signature `fn(&Pt) -> _`
+              found function signature `fn(Pt) -> _`
+note: required by a bound in `all`
+  --> /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library/core/src/iter/traits/iterator.rs:2827:4
+help: consider wrapping the function in a closure
+   |
+79 |     assert!(points.into_iter().all(|p: &Pt| on_curve(*p)));
+   |                                    ++++++++         ++++
+help: consider adjusting the signature so it borrows its argument
+   |
+21 | fn on_curve(p: &Pt) -> bool {
+   |                +
+
+error: aborting due to 3 previous errors
+
+Some errors have detailed explanations: E0308, E0631.
+For more information about an error, try `rustc --explain E0308`.
