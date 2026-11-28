@@ -168,14 +168,19 @@ The null changes only the global wiring of interior ports while preserving the v
     that every returned row sums to its query. The production endpoint
     `zmodCanonical_oneTwelfth_labeled_oracle_coverage` packages label
     dimension, explicit acceptance density, and the collector's `hOrc`
-    equation simultaneously. The targeted build completes 9,136 jobs and the
-    repository proof gate reports `PASS 493 thm 0 trusted`. This closes the
-    semantic label/coverage interface, but the oracle is defined by finite
-    choice and is not an executable cost theorem. Realizing it by the pinned
-    decomposition machine with a preserved time bound, composing it directly
-    with the separate v2 collector package, independent-relation and restart
-    assembly, and bit-complexity specialization remain open; no
-    subexponential ECDLP algorithm is yet proved. [pcc:unverified]
+    equation simultaneously. `CollectorBinding` now imports the separately
+    pinned v2 package, supplies its history-uniform `hcG` and exact `hOrc`
+    premises, normalizes any accepted-point lower bound to
+    `c = lower / |E(F_p)|` with `0 <= c <= 1`, and applies the actual
+    `ECDLP.L116.cap_bound` adaptive Chernoff theorem. The targeted build
+    completes 9,151 jobs and the repository proof gate reports
+    `PASS 498 thm 0 trusted` across ten tracked modules. This closes the
+    semantic label/coverage-to-cap composition, but the oracle is defined by
+    finite choice and is not an executable cost theorem. Realizing it by the
+    pinned decomposition machine with a preserved bit-time bound,
+    independent-relation and restart assembly, and bit-complexity
+    specialization remain open; no subexponential ECDLP algorithm is yet
+    proved. [pcc:unverified]
 16. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
 17. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
