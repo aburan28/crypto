@@ -2383,6 +2383,54 @@ were byte-identical; the script and result SHA-256 values are
 and `d0691ee06e3670c212e61f38844701a7e97b5f61178f9959973dfa0a12a7b47b`.
 [pcc:unverified]
 
+### Shifted rational-kernel character at arbitrary coordinates
+
+The same cover gives a character for every `c∈F_p`, including
+values outside `S`. Define `L(c)=T(c)` when `c∉S`, and
+`L(c)=T'(c)` when `c∈S`. All `F(c)` are nonzero because the
+group order is odd and prime; `c∈S` exactly when `χ_p(F(c))=+1`.
+Counting the cover's rational points gives `#C_c=2+4K_c`
+off `S` and `#C_c=4+4K_c` on `S`. Put
+`t'_c=p+1−#E'_c`. Since `#C_c=r−t'_c`, the exact formulas are
+
+`χ_p(L(c))=(-1)^((r−t'_c−2)/4)` for `c∉S`, and
+`χ_p(L(c))=−χ_p(−1)(-1)^((r−t'_c−4)/4)` for `c∈S`.
+
+The exponents are integers. This computes one field character
+from the order of a coordinate-defined companion elliptic curve;
+it does not construct the degree-`(r−1)/2` polynomial `T`.
+The [shifted replay](shifted_kernel_trace_screen.py) checks this
+identity against the direct root product for every field element
+on the order-97 (`79/79`) and order-997 (`1009/1009`) controls,
+including both branches. Four companion orders per control also
+match an independent quartic point count. The scalar `d` appears
+only in the verification panel. [pcc:unverified]
+
+For the fixed shifts `δ=0,+1,−1,+s,−s`, where
+`s²=1−(p+1−r)`, the coordinate feature is
+`χ_p(L(x(P)+δ)/L(x(G)+δ))`. Complete scalar panels and the
+first 16 P-192 markings give:
+
+| Shift | Order 97 / 96 | Order 997 / 996 | P-192 / 16 | First P-192 failure `d` |
+|---|---:|---:|---:|---:|
+| `0` | 52 | 494 | 7 | 2 |
+| `+1` | 62 | 520 | 10 | 2 |
+| `−1` | 52 | 476 | 6 | 2 |
+| `+s` | 64 | 544 | 8 | 3 |
+| `−s` | 44 | 504 | 8 | 6 |
+
+The five-bit signature itself is insufficient for an exact sign
+evaluator on P-192: `[17]G` and `[20]G` both give
+`(-1,-1,+1,+1,-1)`, while `χ_r(17)=-1` and `χ_r(20)=+1`.
+Their coordinates and all preceding markings are frozen in the
+[result](SHIFTED_KERNEL_TRACE_RESULTS.json). The first full local
+replay counted 100 distinct P-192 companion curves in `30.157`
+wall seconds, including panel overhead. This is component timing;
+it does not establish a cold, charged below-rho sign computation.
+The exact collision rules out every deterministic decoding of
+these five bits alone. It does not rule out other coordinate
+features or larger trace vectors. [pcc:unverified]
+
 ## Reproduction and checks
 
 From the repository root:
