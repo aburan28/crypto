@@ -1,0 +1,54 @@
+{
+  "schema": "transfer-assessment/v1",
+  "assessment_id": "A2-rational-map-isogeny-image-20261128",
+  "status": "partial_open",
+  "claim": "A low-degree rational map or isogeny image yields a decomposition factor base with an asymptotic solver advantage.",
+  "typed_map_graph": {
+    "source": "elliptic curve E/F_p with prime-order working subgroup G",
+    "transformation": "explicit low-degree rational map or isogeny phi:E->E'",
+    "destination": "image-structured subset used as a factor base or decomposition presentation",
+    "recovery": "dual map or explicit preimage/witness recovery followed by source-group verification"
+  },
+  "obligations": {
+    "existence": {
+      "status": "family_dependent",
+      "required_certificate": "explicit equations and degree for phi on every tested instance"
+    },
+    "construction": {
+      "status": "open_for_general_family",
+      "required_certificate": "target-independent construction algorithm and charged setup cost"
+    },
+    "correctness": {
+      "status": "open_for_general_family",
+      "required_certificate": "map and dual-composition checks, including exceptional points"
+    },
+    "subgroup_and_log_preservation": {
+      "status": "open_for_general_family",
+      "required_certificate": "kernel intersection with G, image order, and scalar action of the dual composition"
+    },
+    "computational_advantage": {
+      "status": "not_established",
+      "required_certificate": "finished degree ladder and end-to-end source/transfer/destination/recovery accounting"
+    },
+    "scaling": {
+      "status": "open",
+      "required_certificate": "growth across the same m,N ladder as A4"
+    }
+  },
+  "existing_negative_control": {
+    "scope": "toy degree-2 isogeny over p=1009, subgroup order 491",
+    "observations": {
+      "subgroup_pairs_checked": 241081,
+      "dual_compositions_checked": 982,
+      "sample_logs_checked": 64,
+      "direct_group_operations": 3098,
+      "transfer_group_operations": 3098,
+      "direct_field_inversions": 3098,
+      "transfer_field_inversions": 3226
+    },
+    "interpretation": "The toy map transports the subgroup correctly but does not create a solver advantage; this does not prove a general impossibility.",
+    "source": "owner-private cryptography research-control record EXP-ISO-2ISOG"
+  },
+  "next_discriminating_test": "Use A4's finished degree ladder on an explicitly certified map family; kill an exponent claim if degree follows the same growth law, while retaining any measured constant-factor presentation saving separately.",
+  "current_decision": "No separate speedup claim. A2 remains coupled to the unfinished A4 degree test."
+}
