@@ -4451,9 +4451,9 @@ fn reduce_u64_slice_barrett(xs: &mut [u64], fp: Barrett) {
 /// their reductions run in parallel; a smaller chunk finds pivots sooner
 /// for the rows after it, a larger one spreads better.
 /// Rows reduced together against the pivots known before the chunk.
-/// Default 96 amortises the deferred schedule on wide NTT free-column
-/// matrices (m=3 t=5 is ~28k rows; matched A/B preferred 96 over 64);
-/// override with `F4_FP_DEFERRED_CHUNK`.
+/// Default 128 amortises the deferred schedule on wide NTT free-column
+/// matrices (m=3 t=5 is ~28k rows; matched A/B with pair-tile 1024
+/// preferred 128 over 96/64); override with `F4_FP_DEFERRED_CHUNK`.
 fn deferred_chunk_rows() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *C.get_or_init(|| {
@@ -4461,7 +4461,7 @@ fn deferred_chunk_rows() -> usize {
             .ok()
             .and_then(|v| v.parse().ok())
             .filter(|&n| (1..=4096).contains(&n))
-            .unwrap_or(96)
+            .unwrap_or(128)
     })
 }
 
@@ -6120,7 +6120,19 @@ const FL_PAIR_BLOCK: usize = 64;
 
 /// Free columns per tile in [`reduce_pairs_blocked`]: a block's
 /// accumulators over one tile (64 × 256 × 8 bytes) stay in L2.
-const FL_PAIR_TILE: usize = 256;
+/// Free-column tile width for blocked pair updates.  Default 1024: on
+/// NTT m=3 t=5 matched A/B with chunk 128 preferred 1024 over
+/// 256/384/768 (same `field_ops`); override with `F4_FP_PAIR_TILE`.
+fn fl_pair_tile() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_PAIR_TILE")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (32..=4096).contains(&n))
+            .unwrap_or(1024)
+    })
+}
 
 /// Exact integer `u64` accumulators for blocked D−C·B' stay below overflow
 /// when every free entry receives at most one update per reducer and the
@@ -6190,6 +6202,7 @@ fn reduce_pairs_blocked(
     fp: Barrett,
     deadline: Option<Instant>,
 ) -> Option<Vec<Vec<u32>>> {
+    let pair_tile = fl_pair_tile();
     // Fused site C wins on narrow primes; on wider primes (NTT) the
     // non-fused `add_lazy_range` path below is faster matched wall.
     if mem_site(2) && fp.p <= 1 << 16 {
@@ -6277,7 +6290,7 @@ fn reduce_pairs_blocked(
                 let piv = &bprime[j];
                 let mut from = bstart[j];
                 while from < n_free {
-                    let to = (from + FL_PAIR_TILE).min(n_free);
+                    let to = (from + pair_tile).min(n_free);
                     for &(_, i, factor) in &dense_hits[r..s] {
                         add_lazy_range(&mut acc[i as usize], piv, from, to, factor, simd);
                     }
@@ -6288,7 +6301,7 @@ fn reduce_pairs_blocked(
         } else {
             let mut from = 0;
             while from < n_free {
-                let to = (from + FL_PAIR_TILE).min(n_free);
+                let to = (from + pair_tile).min(n_free);
                 for &(j, i, factor) in &hits {
                     let j = j as usize;
                     let start = bstart[j].max(from);
@@ -6349,6 +6362,7 @@ fn reduce_pairs_blocked_f64(
     };
     const NONE: u32 = u32::MAX;
     assert!(bprime.len() < 1 << 31, "reducer index fits u32");
+    let pair_tile = fl_pair_tile();
     let simd = detect_gemm_simd();
     let k_safe = k_safe_f64(fp.p).max(1);
     let bm = ((1u128 << 64) / u128::from(fp.p)) as u64;
@@ -6381,7 +6395,7 @@ fn reduce_pairs_blocked_f64(
         let mut pending = vec![0usize; rows.len()];
         let mut from = 0usize;
         while from < n_free {
-            let to = (from + FL_PAIR_TILE).min(n_free);
+            let to = (from + pair_tile).min(n_free);
             for &(j, i, factor) in &hits {
                 let j = j as usize;
                 let i = i as usize;
@@ -6592,20 +6606,36 @@ impl<'a> MemGroup<'a> {
     /// empty it; returns the accumulator words touched.  Starts are put in
     /// ascending order, then the columns between consecutive starts take
     /// the updates begun so far, so no pivot is read left of its start.
+    ///
+    /// Deferred site A pushes pivots in increasing column order, so the
+    /// starts are already sorted — skip the insertion sort on that path.
     fn flush(&mut self, acc: &mut [u64], lo: usize, hi: usize, simd: u8) -> u64 {
+        self.flush_sorted(acc, lo, hi, simd, /*assume_sorted=*/ false)
+    }
+
+    fn flush_sorted(
+        &mut self,
+        acc: &mut [u64],
+        lo: usize,
+        hi: usize,
+        simd: u8,
+        assume_sorted: bool,
+    ) -> u64 {
         let n = self.n;
         self.n = 0;
         if n == 0 {
             return 0;
         }
-        // insertion sort by start (n <= MEM_K)
-        for a in 1..n {
-            let mut b = a;
-            while b > 0 && self.from[b - 1] > self.from[b] {
-                self.from.swap(b - 1, b);
-                self.piv.swap(b - 1, b);
-                self.f.swap(b - 1, b);
-                b -= 1;
+        if !assume_sorted {
+            // insertion sort by start (n <= MEM_K)
+            for a in 1..n {
+                let mut b = a;
+                while b > 0 && self.from[b - 1] > self.from[b] {
+                    self.from.swap(b - 1, b);
+                    self.piv.swap(b - 1, b);
+                    self.f.swap(b - 1, b);
+                    b -= 1;
+                }
             }
         }
         let first = self.from[0].max(lo);
@@ -6786,6 +6816,8 @@ fn reduce_lazy_by_fused(
     // Leftmost column dirtied since the last normalize; columns before it
     // are already reduced residues and never written again (pivots ascend).
     let mut dirty_from = len;
+    // Site A walks `known` in increasing pivot column, so MemGroup starts
+    // are already sorted — `flush_sorted(..., true)` skips insertion sort.
     let mut flush =
         |g: &mut MemGroup, acc: &mut [u64], pending: &mut usize, dirty_from: &mut usize| {
             if g.n > 0 {
@@ -6800,7 +6832,7 @@ fn reduce_lazy_by_fused(
                 *dirty_from = len;
             }
             *pending += g.n;
-            touched += g.flush(acc, 0, len, simd);
+            touched += g.flush_sorted(acc, 0, len, simd, true);
             flushes += 1;
         };
     for (i, (c, pivot)) in known.iter().enumerate() {
@@ -7062,6 +7094,7 @@ fn reduce_pairs_blocked_mem(
         pair_u64_acc_safe(fp.p, bprime.len()) && bprime.len() < 1 << 31,
         "accumulator bound"
     );
+    let pair_tile = fl_pair_tile();
     let simd = lazy_simd_kind();
     let block = |rows: &[Vec<(u32, u64)>]| -> Option<Vec<Vec<u32>>> {
         if deadline.is_some_and(|d| Instant::now() > d) {
@@ -7084,7 +7117,7 @@ fn reduce_pairs_blocked_mem(
         let (mut touched, mut flushes) = (0u64, 0u64);
         let mut from = 0;
         while from < n_free {
-            let to = (from + FL_PAIR_TILE).min(n_free);
+            let to = (from + pair_tile).min(n_free);
             let mut h = 0;
             while h < hits.len() {
                 let i = hits[h].0;
@@ -13407,7 +13440,7 @@ impl Drop for VisitAccountingSession<'_> {
     }
 }
 
-const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 36] = [
+const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 38] = [
     "F4_DEBUG",
     "F4_FP_BRANCH",
     "F4_FP_DEFERRED_CHUNK",
@@ -13432,7 +13465,9 @@ const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 36] = [
     "F4_FP_MEM_STATS",
     "F4_FP_NARROW",
     "F4_FP_NARROW_ACC",
+    "F4_FP_NORMALIZE_AFTER",
     "F4_FP_PACKED",
+    "F4_FP_PAIR_TILE",
     "F4_FP_PAR_FL_INBLOCK",
     "F4_FP_PAR_FL_MODE",
     "F4_FP_PAR_FL_TILES",
