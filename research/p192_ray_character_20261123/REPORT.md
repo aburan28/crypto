@@ -2249,6 +2249,75 @@ exact scalar-sign evaluators. The selected P-192 panel does not
 estimate population bias, and no same-target cost advantage is
 inferred from compact Miller evaluation. [pcc:unverified]
 
+## Lattès cycle jets at a marked point
+
+On the nonidentity P-192 x-coordinates, doubling has two cycles. The
+known order calculation gives `2^N ≡ -1 (mod r)` for
+`N=(r-1)/4`, so each cycle point is fixed by the x-map
+`f_m(x(P))=x([m]P)` for `m=2^N`. The first derivative at each
+point is `-m (mod p)`, independent of the cycle. The next jet
+looks point-dependent, but it reduces to a small coordinate
+function. Write `F(x)=x^3+ax+b`. The invariant differential gives
+`f_m'(x(P))=m y([m]P)/y(P)`; differentiating at `[m]P=-P`
+gives
+
+`f_m''(x(P)) = m(m+1) F'(x(P))/(2F(x(P)))`.
+
+The multiplier `m` is reduced modulo `p` in this expression; on
+P-192 its product `m(m+1)` is nonzero. As `F(x(P))=y(P)^2`, the
+field quadratic character of this derivative, normalized at `G`,
+is exactly the character of `F'(x(P))/F'(x(G))`. For P-192,
+`F'(x)=3(x^2-1)`. The coordinate-input replay returns `-1` at
+`P=[4]G`, while `χ_r(4)=+1`. Complete order-97 and order-997
+controls agree in 42/96 and 504/996 cases, with first failures at
+`d=2` on each. The replay also evaluates `[r-1]` on a truncated
+power-series lift and checks the first and second derivative
+**field values** on both controls and at `G` and `[4]G` on P-192.
+Their second-coefficient ratio has field character `-1`.
+It uses `[r-1]` for
+this independent formal check because `r-1` has logarithmic bit
+length, while the actual integer `2^N` does not; the displayed
+identity holds for any `m≡-1 (mod r)`. [pcc:unverified]
+
+There is a bound for every individual Taylor coefficient of this
+same endpoint map. Write
+`f_m(x(P)+t)=x(P)+Σ_(k≥1) a_k(P)t^k`, with `a_1=-m`.
+For `2≤k<p`, coefficient comparison in
+`(f_m')² F(x)=m² F(f_m(x))` is linear in `a_k`, with
+coefficient `-2km F(x(P))`. Inductively,
+
+`a_k(P)=N_k(x(P))/F(x(P))^(k-1)`,  `deg_x N_k≤3(k-1)`.
+
+For the induction, put all already known terms in the coefficient
+of `t^(k-1)` over `F(x(P))^(k-2)`. Their numerators have degree at
+most `3(k-1)` because `F` is cubic; dividing by the displayed
+linear coefficient proves the next case. The resulting rational
+map on `E` has degree at most `6(k-1)`. The single-rational-function
+character gate above requires degree `>2^92` for exact ray-sign
+equality on every nonidentity P-192 point. Consequently an
+everywhere-defined, nonzero **single** jet-character feature cannot
+be exact when `k≤floor(2^92/6)+1`. A product of jet characters is
+also excluded when `6Σ_i(k_i-1)≤2^92` and the product is
+everywhere-defined and nonzero. This excludes exactness for this
+specified family; it does not bound separate Boolean tests, bias,
+or coefficient orders above the threshold. It is a degree gate,
+not an evaluation-time bound. [pcc:unverified]
+
+The [replay](lattes_jet_screen.py) emits
+[`LATTES_JET_RESULTS.json`](LATTES_JET_RESULTS.json). Prior work:
+the existing single-function bound above uses
+[Shparlinski–Stange, Lemma 4.1](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/6D1DC44634CB19BEF784CE153323C084/S0008439500021871a.pdf/character-sums-with-division-polynomials.pdf);
+[Ugolini](https://arxiv.org/abs/1509.05365) treats the general
+endomorphism-induced functional-graph setting. KB revision
+`0ebe094eb6054cb8ae9da01c6a8f25c4` returned
+`source:9edb0a92ffcce02b230664e156867903` at
+`crypto-autoresearcher:knowledge/leads/ecdlp/exotic/LEAD-EXO-lattes-xline-dynamics.yaml`
+and `source:493eeda430cb483198da900d8dde4abb` at
+`crypto-autoresearcher:ledger/proposals/IDEA-20260823-0cec0b.yaml`;
+they already describe Lattès dynamics and an orbit-product
+membership predicate, respectively. This section's calculation is
+scoped to fixed-order jets of the cycle iterate. [pcc:unverified]
+
 ## Reproduction and checks
 
 From the repository root:
