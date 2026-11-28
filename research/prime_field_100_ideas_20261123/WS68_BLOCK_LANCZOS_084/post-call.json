@@ -1,0 +1,18 @@
+{
+ "study":"ec100-blocklanczos-84-v1",
+ "input_commit":"07ee4d2765492f63292795273f744de54c2fa5a4",
+ "conductor_task":"T-13325",
+ "input_case":0,
+ "input_arm":"partial_filter",
+ "curve":{"p":10007,"order":9851,"target":[9088,3651]},
+ "natural_input":{"candidate_probes":768,"source_rows":48,"completed_rows":26,"selected_square_dimension":12,"selected_square_nonzeros":33,"selection":"first linearly independent completed rows after anchor F0=1; 16 checked before twelve selected"},
+ "solver":{"algorithm":"finite-field four-lane block Lanczos/conjugate-direction recurrence on A^T D A, with deterministic diagonal and probes","master_seed":"42e8455b0361ade4","attempts":[{"attempt":0,"status":"success","iterations":3,"sparse_products":7,"coefficient_visits":924,"mod_adds":4988,"mod_muls":4892,"mod_invs":12,"target_scalar":3773}],"matrix_preparation":{"mod_adds":2206,"mod_muls":4070,"mod_invs":224},"same_matrix_gaussian":{"mod_adds":149,"mod_muls":239,"mod_invs":12,"target_scalar":3773}},
+ "inherited_cold_relation_cost":{"base_y_tests":483520,"base_x_scans":76,"order_check_ec_adds":23,"table_setup_ec_adds":666,"candidate_generation_ec_adds":29762,"source_point_checks_ec_adds":1929,"completed_row_replay_ec_adds":1339,"target_point_check_ec_adds":21,"total_listed_ec_adds_each_solver_arm":33740,"candidate_lookups":768,"filter_mod_adds":3526,"filter_mod_muls":5418,"filter_mod_invs":22,"completed_replay_mod_adds":2622,"completed_replay_mod_muls":2622},
+ "same_target_rho":{"ec_adds":191,"target_scalar":3773,"note":"same exact target, inherited from frozen case0 raw"},
+ "verification":"Both initial and instrumented block runs returned target 3773; independent native certifier rebuilt all 768 candidates, 48 accepted source records and 26 checked completed EC relations from the original collector, matched the exact emitted 12x12 matrix, solved independently by Gaussian, checked every original completed row and [3773]G=Q; both CERTIFY_OK.",
+ "source_manifest_sha256":"51f4d8a40af75b20b9d2d6c7c8bce695516bf96d3cba8cf0c24b7ccecb975fab",
+ "input_manifest_sha256":"d1833c3f6bfedbcf5a2d7580ebf8d1e1fe19930cbf74f691670734620d11b0b5",
+ "attempt1_moved_manifest_sha256":"6a2a5f5a1d7738764ae38acab88735c548b157f76476f5035e1912ae0693af41",
+ "final_raw_manifest_sha256":"6575a4c2c591647e0b3d585297af00b461383dc9c9715ca2cb66a0e74633ff4d",
+ "limits":["A 12x12 exact natural matrix tests correctness and cost of the block recurrence, not scale or parallel throughput","The attachment's partitioning and diagonalization mechanisms were not executed","The same-matrix Gaussian arm uses far fewer modular operations here; cold candidate generation alone costs 29762 EC additions versus rho 191 for this target","Group additions are separate from finite-field modular arithmetic and do not price every EC field operation","Fixed case0 had a previously visible outcome; selection by first index was disclosed before run","Checkpoint S3 gate exited 2 for missing .resume/RESUME.md; bounded local bypass was user-authorized","Two failed certifier compilations and the later accounting-only repeat are retained"]
+}

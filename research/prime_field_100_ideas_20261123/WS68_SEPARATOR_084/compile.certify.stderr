@@ -1,0 +1,54 @@
+warning: value assigned to `index` is never read
+ --> certify.rs:6:1325
+  |
+6 | ...ines(){if let Some(rest)=line.strip_prefix("MATRIX row="){let(mut index,mut vals)=(0usize,[0;N+1]);let mut it=rest.split_whitespace();...
+  |                                                                  ^^^^^^^^^
+  |
+  = help: maybe it is overwritten before being read?
+  = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `rank_checks` is never read
+  --> ../WS68_LP_INDEPENDENT_075_076_084/run.rs:15:108
+   |
+15 | #[derive(Default,Clone,Copy)]struct Cost{group_adds:u64,mod_adds:u64,mod_muls:u64,mod_invs:u64,lookups:u64,rank_checks:u64}
+   |                                     ---- field in this struct                                              ^^^^^^^^^^^
+   |
+   = note: `Cost` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `a`, `b`, `r`, and `kind` are never read
+  --> ../WS68_LP_INDEPENDENT_075_076_084/run.rs:24:40
+   |
+24 | #[derive(Clone)]struct Source{id:usize,a:i64,b:i64,r:Pt,row:[i64;COLS],kind:Kind}
+   |                        ------          ^     ^     ^                   ^^^^
+   |                        |
+   |                        fields in this struct
+   |
+   = note: `Source` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: function `rank` is never used
+  --> ../WS68_LP_INDEPENDENT_075_076_084/run.rs:40:4
+   |
+40 | fn rank(rows:&[[i64;COLS]],with_target:bool,c:&mut Cost)->(usize,Option<i64>){c.rank_checks+=1;let cols=if with_target{SMALL+1}else{SMALL...
+   |    ^^^^
+
+warning: function `analyse` is never used
+  --> ../WS68_LP_INDEPENDENT_075_076_084/run.rs:41:4
+   |
+41 | fn analyse(label:&str,src:&[Source],base:&[Pt],q:Pt,g:Pt,setup:Cost,collect_cost:Cost,source_verify:Cost){let mut filter_cost=Cost::defau...
+   |    ^^^^^^^
+
+warning: function `rho_step` is never used
+  --> ../WS68_LP_INDEPENDENT_075_076_084/run.rs:42:4
+   |
+42 | fn rho_step(s:(Pt,i64,i64),g:Pt,q:Pt,c:&mut Cost)->(Pt,i64,i64){
+   |    ^^^^^^^^
+
+warning: function `rho` is never used
+  --> ../WS68_LP_INDEPENDENT_075_076_084/run.rs:46:4
+   |
+46 | fn rho(g:Pt,q:Pt){
+   |    ^^^
+
+warning: 7 warnings emitted
+

@@ -1,0 +1,14 @@
+error[E0282]: type annotations needed for `HashMap<_, _>`
+ --> research/prime_field_100_ideas_20261123/EC_COLLISION_REPLAY_4001_10007/audit_tail.rs:6:88
+  |
+6 | ...et mut seen=HashMap::new();let mut first_any=None;for &c in rows{if let Some(&old)=seen.get(&c.p){if first_any.is_none(){first_any=Some(c.trial)}let den=red(c.b-old.b,...
+  |       ^^^^^^^^                                                                                                                                                      --- type must be known at this point
+  |
+help: consider giving `seen` an explicit type, where the placeholders `_` are specified
+  |
+6 | fn first_collision(rows:&[Candidate],g:Pt,q:Pt)->(Option<usize>,Option<Collision>){let mut seen: HashMap<K, V>=HashMap::new();let mut first_any=None;for &c in rows{if let Some(&old)=seen.get(&c.p){if first_any.is_none(){first_any=Some(c.trial)}let den=red(c.b-old.b,R);if den!=0{let log=red((old.a-c.a)*inv(den,R),R);assert_eq!(mul(log,g),q);return(first_any,Some(Collision{earlier:old,later:c,log}))}}else{seen.insert(c.p,c)}}(first_any,None)}
+  |                                                                                                +++++++++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0282`.

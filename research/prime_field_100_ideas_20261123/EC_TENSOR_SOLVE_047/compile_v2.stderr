@@ -1,0 +1,93 @@
+warning: unnecessary parentheses around type
+  --> research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/solve_v2.rs:29:583
+   |
+29 | ...N);c.adds+=1;c.muls+=1}}}piv.push(col);h+=1}}let r=h;let u:(Vec<Vec<i64>>)=a.iter().map(|row|piv.iter().map(|&j|row[j]).collect()).col...
+   |                                                               ^             ^
+   |
+   = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+   |
+29 - fn factor(a:&Vec<Vec<i64>>,c:&mut Cost)->(Vec<Vec<i64>>,Vec<Vec<i64>>){let rows=a.len();let cols=a[0].len();let mut t=a.clone();let mut piv=Vec::new();let mut h=0;for col in 0..cols{if h==rows{break}let mut found=None;for i in h..rows{c.cell_scans+=1;if t[i][col]!=0{found=Some(i);break}}if let Some(k)=found{t.swap(h,k);let z=inv(t[h][col],N);c.invs+=1;for j in 0..cols{t[h][j]=m(t[h][j]*z,N);c.muls+=1}let p=t[h].clone();for i in 0..rows{if i==h{continue}let x=t[i][col];if x!=0{for j in 0..cols{t[i][j]=m(t[i][j]-x*p[j],N);c.adds+=1;c.muls+=1}}}piv.push(col);h+=1}}let r=h;let u:(Vec<Vec<i64>>)=a.iter().map(|row|piv.iter().map(|&j|row[j]).collect()).collect();let v=t[..r].to_vec();for i in 0..rows{for j in 0..cols{let mut z=0;for k in 0..r{z=m(z+u[i][k]*v[k][j],N)}assert_eq!(z,a[i][j],"factor reconstruction {i},{j}")}}(u,v)}
+29 + fn factor(a:&Vec<Vec<i64>>,c:&mut Cost)->(Vec<Vec<i64>>,Vec<Vec<i64>>){let rows=a.len();let cols=a[0].len();let mut t=a.clone();let mut piv=Vec::new();let mut h=0;for col in 0..cols{if h==rows{break}let mut found=None;for i in h..rows{c.cell_scans+=1;if t[i][col]!=0{found=Some(i);break}}if let Some(k)=found{t.swap(h,k);let z=inv(t[h][col],N);c.invs+=1;for j in 0..cols{t[h][j]=m(t[h][j]*z,N);c.muls+=1}let p=t[h].clone();for i in 0..rows{if i==h{continue}let x=t[i][col];if x!=0{for j in 0..cols{t[i][j]=m(t[i][j]-x*p[j],N);c.adds+=1;c.muls+=1}}}piv.push(col);h+=1}}let r=h;let u:Vec<Vec<i64>>=a.iter().map(|row|piv.iter().map(|&j|row[j]).collect()).collect();let v=t[..r].to_vec();for i in 0..rows{for j in 0..cols{let mut z=0;for k in 0..r{z=m(z+u[i][k]*v[k][j],N)}assert_eq!(z,a[i][j],"factor reconstruction {i},{j}")}}(u,v)}
+   |
+
+warning: constant `HUB` is never used
+ --> research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/solve_v2.rs:3:142
+  |
+3 | ...6; const Q:usize=24; const RHS:usize=25; const C:usize=26; const HUB:usize=16;
+  |                                                                     ^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `path_scans` and `edge_visits` are never read
+  --> research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/solve_v2.rs:13:84
+   |
+13 | #[derive(Default,Clone,Copy)]struct Cost{adds:u64,muls:u64,invs:u64,cell_scans:u64,path_scans:u64,edge_visits:u64}
+   |                                     ---- fields in this struct                     ^^^^^^^^^^     ^^^^^^^^^^^
+   |
+   = note: `Cost` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: function `path` is never used
+  --> research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/solve_v2.rs:17:4
+   |
+17 | fn path(u:usize,v:usize,tree:&[Vec<(usize,usize)>],c:&mut Cost)->Option<Vec<usize>>{let mut parent:[Option<(usize,usize)>;17]=[None;17];l...
+   |    ^^^^
+
+warning: function `endpoints` is never used
+  --> research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/solve_v2.rs:18:4
+   |
+18 | fn endpoints(s:&Source)->Option<(usize,usize)>{match s.kind.as_str(){"Full"=>None,"One"=>Some((HUB,s.j-SMALL)),"Two"=>Some((s.i-SMALL,s.j...
+   |    ^^^^^^^^^
+
+warning: function `cycle` is never used
+  --> research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/solve_v2.rs:19:4
+   |
+19 | fn cycle(rows:&[Source],c:&mut Cost)->(Vec<[i64;C]>,usize,usize,usize,usize){let mut tree:Vec<Vec<(usize,usize)>>=vec![Vec::new();17];let...
+   |    ^^^^^
+
+warning: function `component` is never used
+  --> research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/solve_v2.rs:20:4
+   |
+20 | fn component(rows:&[Source],c:&mut Cost)->(Vec<[i64;C]>,usize){let mut adj=vec![Vec::new();17];for s in rows{if let Some((u,v))=endpoints...
+   |    ^^^^^^^^^
+
+warning: function `ranks` is never used
+  --> research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/solve_v2.rs:21:4
+   |
+21 | fn ranks(rows:&[[i64;C]],c:&mut Cost)->(usize,usize,Option<i64>){let mut a=rows.to_vec();let mut anchor=[0;C];anchor[0]=1;anchor[RHS]=1;a...
+   |    ^^^^^
+
+warning: function `old_main` is never used
+  --> research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/solve_v2.rs:25:4
+   |
+25 | fn old_main(){let base=base();let g=Pt::A(0,425);let q=Pt::A(779,357);assert_eq!(base[0],g);assert_eq!(mul(N,g),Pt::O);let src=sources();...
+   |    ^^^^^^^^
+
+warning: function `prior_main` is never used
+  --> research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/solve_v2.rs:32:4
+   |
+32 | fn prior_main(){let b=base();let g=Pt::A(0,425);let q=Pt::A(779,357);assert_eq!(b[0],g);assert_eq!(mul(N,g),Pt::O);let src=sources();chec...
+   |    ^^^^^^^^^^
+
+warning: this method call resolves to `<&[T; N] as IntoIterator>::into_iter` (due to backwards compatibility), but will resolve to `<[T; N] as IntoIterator>::into_iter` in Rust 2021
+  --> research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/solve_v2.rs:25:717
+   |
+25 | ...ut rc);let(rb,ra,rd)=ranks(&ring,&mut rr);for d in [gd,cd,rd].into_iter().flatten(){assert_eq!(mul(*d,g),q)}println!("generic complete...
+   |                                                                  ^^^^^^^^^
+   |
+   = warning: this changes meaning in Rust 2021
+   = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2021/IntoIterator-for-arrays.html>
+   = note: `#[warn(array_into_iter)]` (part of `#[warn(rust_2021_compatibility)]`) on by default
+help: use `.iter()` instead of `.into_iter()` to avoid ambiguity
+   |
+25 - fn old_main(){let base=base();let g=Pt::A(0,425);let q=Pt::A(779,357);assert_eq!(base[0],g);assert_eq!(mul(N,g),Pt::O);let src=sources();check(&src,&base,g,q);let mut cg=Cost::default();let generic=generic(&src,&mut cg);check_complete("generic",&generic,&base,g,q);let mut cc=Cost::default();let(comp,groups)=component(&src,&mut cc);check_complete("component",&comp,&base,g,q);let mut cr=Cost::default();let(ring,forest,closed,failed,path_edges)=cycle(&src,&mut cr);check_complete("cycle",&ring,&base,g,q);let mut rg=Cost::default();let mut rc=Cost::default();let mut rr=Cost::default();let (gb,ga,gd)=ranks(&generic,&mut rg);let(cb,ca,cd)=ranks(&comp,&mut rc);let(rb,ra,rd)=ranks(&ring,&mut rr);for d in [gd,cd,rd].into_iter().flatten(){assert_eq!(mul(*d,g),q)}println!("generic complete={} rank_base={} rank_aug={} target={:?} filter_cost=adds:{} muls:{} invs:{} cells:{} rank_cost=adds:{} muls:{} invs:{} cells:{}",generic.len(),gb,ga,gd,cg.adds,cg.muls,cg.invs,cg.cell_scans,rg.adds,rg.muls,rg.invs,rg.cell_scans);println!("component groups={} complete={} rank_base={} rank_aug={} target={:?} filter_cost=adds:{} muls:{} invs:{} cells:{} edge_visits:{} rank_cost=adds:{} muls:{} invs:{} cells:{}",groups,comp.len(),cb,ca,cd,cc.adds,cc.muls,cc.invs,cc.cell_scans,cc.edge_visits,rc.adds,rc.muls,rc.invs,rc.cell_scans);println!("cycle complete={} rank_base={} rank_aug={} target={:?} tree_edges={} closures={} nonclosing={} path_edges={} filter_cost=adds:{} muls:{} invs:{} cells:{} path_scans:{} rank_cost=adds:{} muls:{} invs:{} cells:{}",ring.len(),rb,ra,rd,forest,closed,failed,path_edges,cr.adds,cr.muls,cr.invs,cr.cell_scans,cr.path_scans,rr.adds,rr.muls,rr.invs,rr.cell_scans);assert_eq!(forest+closed+failed+17,src.len());println!("scope=source_replay_and_filter_only setup_and_candidate_cost_from_WS68_required=true modular_costs_include_dense_row_ops=true point_arithmetic_unpriced=true");}
+25 + fn old_main(){let base=base();let g=Pt::A(0,425);let q=Pt::A(779,357);assert_eq!(base[0],g);assert_eq!(mul(N,g),Pt::O);let src=sources();check(&src,&base,g,q);let mut cg=Cost::default();let generic=generic(&src,&mut cg);check_complete("generic",&generic,&base,g,q);let mut cc=Cost::default();let(comp,groups)=component(&src,&mut cc);check_complete("component",&comp,&base,g,q);let mut cr=Cost::default();let(ring,forest,closed,failed,path_edges)=cycle(&src,&mut cr);check_complete("cycle",&ring,&base,g,q);let mut rg=Cost::default();let mut rc=Cost::default();let mut rr=Cost::default();let (gb,ga,gd)=ranks(&generic,&mut rg);let(cb,ca,cd)=ranks(&comp,&mut rc);let(rb,ra,rd)=ranks(&ring,&mut rr);for d in [gd,cd,rd].iter().flatten(){assert_eq!(mul(*d,g),q)}println!("generic complete={} rank_base={} rank_aug={} target={:?} filter_cost=adds:{} muls:{} invs:{} cells:{} rank_cost=adds:{} muls:{} invs:{} cells:{}",generic.len(),gb,ga,gd,cg.adds,cg.muls,cg.invs,cg.cell_scans,rg.adds,rg.muls,rg.invs,rg.cell_scans);println!("component groups={} complete={} rank_base={} rank_aug={} target={:?} filter_cost=adds:{} muls:{} invs:{} cells:{} edge_visits:{} rank_cost=adds:{} muls:{} invs:{} cells:{}",groups,comp.len(),cb,ca,cd,cc.adds,cc.muls,cc.invs,cc.cell_scans,cc.edge_visits,rc.adds,rc.muls,rc.invs,rc.cell_scans);println!("cycle complete={} rank_base={} rank_aug={} target={:?} tree_edges={} closures={} nonclosing={} path_edges={} filter_cost=adds:{} muls:{} invs:{} cells:{} path_scans:{} rank_cost=adds:{} muls:{} invs:{} cells:{}",ring.len(),rb,ra,rd,forest,closed,failed,path_edges,cr.adds,cr.muls,cr.invs,cr.cell_scans,cr.path_scans,rr.adds,rr.muls,rr.invs,rr.cell_scans);assert_eq!(forest+closed+failed+17,src.len());println!("scope=source_replay_and_filter_only setup_and_candidate_cost_from_WS68_required=true modular_costs_include_dense_row_ops=true point_arithmetic_unpriced=true");}
+   |
+help: or use `IntoIterator::into_iter(..)` instead of `.into_iter()` to explicitly iterate by value
+   |
+25 - fn old_main(){let base=base();let g=Pt::A(0,425);let q=Pt::A(779,357);assert_eq!(base[0],g);assert_eq!(mul(N,g),Pt::O);let src=sources();check(&src,&base,g,q);let mut cg=Cost::default();let generic=generic(&src,&mut cg);check_complete("generic",&generic,&base,g,q);let mut cc=Cost::default();let(comp,groups)=component(&src,&mut cc);check_complete("component",&comp,&base,g,q);let mut cr=Cost::default();let(ring,forest,closed,failed,path_edges)=cycle(&src,&mut cr);check_complete("cycle",&ring,&base,g,q);let mut rg=Cost::default();let mut rc=Cost::default();let mut rr=Cost::default();let (gb,ga,gd)=ranks(&generic,&mut rg);let(cb,ca,cd)=ranks(&comp,&mut rc);let(rb,ra,rd)=ranks(&ring,&mut rr);for d in [gd,cd,rd].into_iter().flatten(){assert_eq!(mul(*d,g),q)}println!("generic complete={} rank_base={} rank_aug={} target={:?} filter_cost=adds:{} muls:{} invs:{} cells:{} rank_cost=adds:{} muls:{} invs:{} cells:{}",generic.len(),gb,ga,gd,cg.adds,cg.muls,cg.invs,cg.cell_scans,rg.adds,rg.muls,rg.invs,rg.cell_scans);println!("component groups={} complete={} rank_base={} rank_aug={} target={:?} filter_cost=adds:{} muls:{} invs:{} cells:{} edge_visits:{} rank_cost=adds:{} muls:{} invs:{} cells:{}",groups,comp.len(),cb,ca,cd,cc.adds,cc.muls,cc.invs,cc.cell_scans,cc.edge_visits,rc.adds,rc.muls,rc.invs,rc.cell_scans);println!("cycle complete={} rank_base={} rank_aug={} target={:?} tree_edges={} closures={} nonclosing={} path_edges={} filter_cost=adds:{} muls:{} invs:{} cells:{} path_scans:{} rank_cost=adds:{} muls:{} invs:{} cells:{}",ring.len(),rb,ra,rd,forest,closed,failed,path_edges,cr.adds,cr.muls,cr.invs,cr.cell_scans,cr.path_scans,rr.adds,rr.muls,rr.invs,rr.cell_scans);assert_eq!(forest+closed+failed+17,src.len());println!("scope=source_replay_and_filter_only setup_and_candidate_cost_from_WS68_required=true modular_costs_include_dense_row_ops=true point_arithmetic_unpriced=true");}
+25 + fn old_main(){let base=base();let g=Pt::A(0,425);let q=Pt::A(779,357);assert_eq!(base[0],g);assert_eq!(mul(N,g),Pt::O);let src=sources();check(&src,&base,g,q);let mut cg=Cost::default();let generic=generic(&src,&mut cg);check_complete("generic",&generic,&base,g,q);let mut cc=Cost::default();let(comp,groups)=component(&src,&mut cc);check_complete("component",&comp,&base,g,q);let mut cr=Cost::default();let(ring,forest,closed,failed,path_edges)=cycle(&src,&mut cr);check_complete("cycle",&ring,&base,g,q);let mut rg=Cost::default();let mut rc=Cost::default();let mut rr=Cost::default();let (gb,ga,gd)=ranks(&generic,&mut rg);let(cb,ca,cd)=ranks(&comp,&mut rc);let(rb,ra,rd)=ranks(&ring,&mut rr);for d in IntoIterator::into_iter([gd,cd,rd]).flatten(){assert_eq!(mul(*d,g),q)}println!("generic complete={} rank_base={} rank_aug={} target={:?} filter_cost=adds:{} muls:{} invs:{} cells:{} rank_cost=adds:{} muls:{} invs:{} cells:{}",generic.len(),gb,ga,gd,cg.adds,cg.muls,cg.invs,cg.cell_scans,rg.adds,rg.muls,rg.invs,rg.cell_scans);println!("component groups={} complete={} rank_base={} rank_aug={} target={:?} filter_cost=adds:{} muls:{} invs:{} cells:{} edge_visits:{} rank_cost=adds:{} muls:{} invs:{} cells:{}",groups,comp.len(),cb,ca,cd,cc.adds,cc.muls,cc.invs,cc.cell_scans,cc.edge_visits,rc.adds,rc.muls,rc.invs,rc.cell_scans);println!("cycle complete={} rank_base={} rank_aug={} target={:?} tree_edges={} closures={} nonclosing={} path_edges={} filter_cost=adds:{} muls:{} invs:{} cells:{} path_scans:{} rank_cost=adds:{} muls:{} invs:{} cells:{}",ring.len(),rb,ra,rd,forest,closed,failed,path_edges,cr.adds,cr.muls,cr.invs,cr.cell_scans,cr.path_scans,rr.adds,rr.muls,rr.invs,rr.cell_scans);assert_eq!(forest+closed+failed+17,src.len());println!("scope=source_replay_and_filter_only setup_and_candidate_cost_from_WS68_required=true modular_costs_include_dense_row_ops=true point_arithmetic_unpriced=true");}
+   |
+
+warning: 11 warnings emitted
+

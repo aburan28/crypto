@@ -1,0 +1,21 @@
+# Frozen V2 rank-aware TT Krylov closure
+
+Frozen 2026-11-28 after V1's preserved singular-K censor and before any V2 compile/run. Same Conductor claim T-13324, same immutable natural input, same 152 source rows, 136 complete rows, first nine coefficient-independent rows, exact 9x9 A,b, 4x4x4x4 row-major TT factorization and 9+1 contraction cap. V1 source/raw/receipt remain unchanged. V2 source `solve_v2.rs` SHA-256 `207757bcd3f315cafff812425a7802092a900d73111ddb4498a062a138fd52a6`.
+
+The repair is solely to the Krylov coefficient solve. For d=1..9 in ascending order, solve the rectangular system `[Ab,...,A^d b]c=b` by exact modular RREF, with zero free variables. The first consistent d is used; if none is consistent, emit a censor. Every attempted d's arithmetic and pivot scans are counted. Recover x from the already computed vectors `b,Ab,...,A^(d-1)b`. Require a fresh TT Ax=b check, direct dense Ax=b check, same-matrix Gaussian equality, all 136 complete original-row equations, and all nine EC point checks. No seed, matrix, ordering, factorization, cap, or RHS changes. This is an exact rank-aware Krylov solver using TT contractions as its repeated matvec oracle; no tensor compression or asymptotic benefit is presumed.
+
+The same local checkpoint bypass applies; no cloud spend. Compile once, run once within 60 seconds, preserve stdout/stderr/exit and any failure. From repo root:
+
+`rustc -O research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/solve_v2.rs -o /tmp/ec_tensor_solve_047_v2_20261128.bin > research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/compile_v2.stdout 2> research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/compile_v2.stderr`
+
+`timeout 60 /tmp/ec_tensor_solve_047_v2_20261128.bin > research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/solve_v2.stdout 2> research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/solve_v2.stderr`
+
+No V2 outcome is admitted at this freeze point.
+
+## V2 post-run receipt, 2026-11-28
+
+The single V2 compile and run exited 0; run stderr and compile stdout are empty. Compile stderr contains only non-fatal unused-code/style warnings. SHA-256: `compile_v2.stderr` `b35ad6895f34d7b7413bbd0c6afcd0df293acccef94bc98c59fdbd86a6c94f02`; `solve_v2.stdout` `429d4b319b1c45de20517344714fe701ac302cdd16f018f2f6555ab9e3badc22`; empty files `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`; each `.exit` file contains `0`, SHA-256 `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`. V2 source hash above is unchanged; V1 source/raw remain unchanged.
+
+V2 found the first consistent Krylov closure at degree 8 on the original 9x9 A,b. The TT-based solution vector was `[1,868,129,828,470,398,186,241,701]` in the eight small-base/Q column order. A tenth TT contraction checked Ax=b, direct dense Ax=b agreed, a direct modular Gaussian solve of the same A,b matched all nine entries, all 136 complete natural EC relations satisfied their original coefficient equations, and all nine EC point scalars checked. Source witness replay passed 152/152, complete witness checks passed 136/136. This is an exact bounded TT-based solve; V1's fixed 9x9 Krylov attempt remains censored.
+
+The exact TT bond ranks were `[1,3,9,4,1]`, with 280 stored field elements versus 256 padded dense and 81 original matrix entries. Factorization cost 708 modular additions, 1060 multiplications, 16 inversions and 132 scans. Nine Krylov plus one check contractions cost 3640 additions and 3640 multiplications. Rank-aware closure scans cost 1920 additions, 2160 multiplications, 36 inversions and 36 pivot scans; recovery cost 72 additions and 72 multiplications. The direct Gaussian comparator on the same 9x9 A,b cost 200 additions, 290 multiplications, 9 inversions and 23 scans. Dense Ax=b checking cost another 81 additions and 81 multiplications. Prior source filtering cost 4862 additions, 5278 multiplications, 16 inversions and 2312 scans; selecting nine independent rows cost 16978 additions, 24362 multiplications, 284 inversions and 827 scans. The acquisition receipt supplies separate candidate/setup and relation-work costs. Thus this exact ordering gives neither storage compression nor a competitive solve cost against direct Gaussian on this matrix. The result does not rule out other tensorizations or larger structured EC matrices.

@@ -1,0 +1,25 @@
+# Frozen exact TT Krylov solve on natural EC rows, #47
+
+Frozen 2026-11-28 before compilation or execution. Conductor conflict check was clear and task T-13324 claimed this unique directory before edits. Parent branch `codex/s4-larger-cold-20261128`. Source `solve.rs` SHA-256 `04b19e7615a197108364647620b0c75fcd9a8784ac47ef6ef9abcec90fd1ed1a`. Immutable natural-source input `../WS68_NATURAL_PARTIAL.stdout` SHA-256 `922945c9a81568d23a504e2d296ef6c468f8dd47738e9b9e8a303ce12246f2b3`; its acquisition receipt `../WS68_NATURAL_PARTIAL.post-call.json` SHA-256 `bb9c5afe5227662b7df4aeb82242e32286e642c0cd816aa8107f131f103180c1`. The prior [tensor contraction protocol](../EC_TENSOR_047_PROTOCOL.md) and Oseledets 2011, DOI [10.1137/090752286](https://epubs.siam.org/doi/10.1137/090752286), supply the exact four-core TT construction. This new run asks for an actual exact tensor-based linear solve, not merely one contraction.
+
+## Frozen input and algorithm
+
+On E(F1009): y²=x³+x+14, prime group order 1013, replay all 152 natural source point witnesses from the immutable input, eliminate the 16 large-base columns in source order, and check all 136 resulting complete EC identities. Choose the first nine coefficient-independent complete rows, using the eight small-base columns and Q as the nine unknowns; build the exact 9x9 A and its actual RHS b. Pad A to 16x16 and order its entries as a row-major 4x4x4x4 tensor. Perform three exact finite-field unfolding factorizations with no truncation, verify all 256 reconstructed entries, and charge factorization, row choice/filtering and storage.
+
+Use the TT as the **only iterative matvec oracle** for a fixed one-shot Krylov solve. Starting v0=b, compute v1=A b,...,v9=A^9 b by nine TT contractions. Form K=[v1,...,v9]. Solve K c=b by modular Gaussian elimination; if K is singular, record this arm as censored without changing b or ordering. Recover x=Σ(c_j v_j), check A x=b by one further TT contraction and by an independent direct dense matvec. Compare x against a direct Gaussian solve of the same A,b. Verify Ax=b on all 136 original complete rows and verify each of the eight small-base points and Q by EC scalar multiplication. Charge tensor factorization, 9+1 TT contractions, Krylov coefficient solve, recovery, original-row checks, and direct Gaussian separately as integer field operation counts. The frozen algorithm uses one b, no retry, and no change of tensor ordering.
+
+Original relation acquisition is external but not free: `WS68_NATURAL_PARTIAL.post-call.json` records 512 candidate trials, pair-table setup 300 EC additions, candidate generation 14735 EC additions, source witness verification 4536 EC additions, plus 512 corrected relation lookups; common target generation 17 EC additions and common base scans 37809 y-tests/55 x-scans. Its filter/replay/rank work is separately recorded there. This run replays the source and charges new filter/selection/solver counts, without claiming an end-to-end timing or hardware benefit. Any field work inside EC additions and memory traffic remain unpriced.
+
+The repository checkpoint gate exits 2 because `.resume/RESUME.md` is absent; earlier explicit user authorization permits bounded local bypass. Public synthetic EC only, no cloud spend. Compile once and run once under 60 seconds from repo root, with the binary in `/tmp`; preserve all failures, stdout/stderr/exit and hashes. Source is frozen at this point:
+
+`rustc -O research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/solve.rs -o /tmp/ec_tensor_solve_047_20261128.bin`
+
+`timeout 60 /tmp/ec_tensor_solve_047_20261128.bin > research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/solve.stdout 2> research/prime_field_100_ideas_20261123/EC_TENSOR_SOLVE_047/solve.stderr`
+
+Record compile/run exit codes. No result is admitted at this freeze point.
+
+## V1 post-run receipt and censor
+
+The single V1 compile and run exited 0; run stderr was empty. Source and input hashes above remain unchanged. Compile stdout is empty, SHA-256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`; compile stderr contains non-fatal unused-code/style warnings, SHA-256 `dc28fe94c4576ed98d242377d03d52caec61d633bdefcfae7601f1a3fd2f9cc1`. Run stdout SHA-256 `12e93ae0737b55867b845c507417e954992a13c7cf60a427bebabc34dc67174e`; run stderr is empty; both `.exit` files contain `0` with SHA-256 `9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+
+V1 independently replayed all 152 source and 136 complete EC point identities, selected nine complete rows, and formed the same exact TT ranks `[1,3,9,4,1]`. Its nine TT contractions produced a **singular** 9x9 Krylov system K for the frozen RHS b; it emitted `krylov_censored` and did not solve. This is a substantive failure of the predeclared full-dimension Krylov solver, not a failed EC relation or TT factorization. The source, raw output, and censor status remain preserved. A separately frozen V2 may use rank-aware Krylov closure on exactly the same A,b and TT representation, with all additional work charged.
