@@ -1790,3 +1790,52 @@ theorem. It does not make the finite-choice oracle executable or preserve the
 claimed decomposition-machine bit cost. That executable realization,
 independent-row success and retries, dense recovery integration, and the final
 expected bit-time theorem remain open. [pcc:unverified]
+
+## 2026-11-28 minimal-root endpoint and machine-language bridge
+
+`MachineOracleBridge.lean` imports the production coverage/collector layer and
+the pinned upstream `ECDLP.L46_Final` and `ECDLP.L104_Final` machine results.
+It proves the following exact finite bounds:
+
+- deleting one x-coordinate removes at most two factor-base points;
+- for full factor-base size `f`, the lost `(n+1)`-tuple space is at most
+  `2(n+1)f^n`;
+- machine-compatible decomposition coverage is at least full coverage minus
+  that quantity, and restricting to nonzero targets costs at most one more;
+- the fixed-curve predicate `u^2 x in T` has exactly the same coverage count as
+  `x in T` on the dilated curve; and
+- once `(T.card-1)^(n+1) < p <= T.card^(n+1)`, removing the positive endpoint
+  puts all remaining x-values in the exact half-open interval searched by
+  `ECDLP.strings`.
+
+Consequently every surviving target has a nonempty canonical machine language.
+The real-valued corollary
+`endpoint_removed_preserves_half_real_lower_bound` proves that at least half of
+any supplied coverage lower bound survives whenever the explicit
+`2(n+1)f^n` loss is at most half that bound. This makes the remaining numeric
+threshold explicit rather than hiding it in an asymptotic assertion.
+
+The pinned upstream source fails Lean 4.35 elaboration because
+`L35_Challenge.strings` uses `sInf` without a `noncomputable` marker. The Lake
+configuration now applies exactly that one-token compatibility repair after
+dependency materialization and before builds. No proposition or proof body is
+changed.
+
+Validation commands:
+
+```text
+lake build MachineOracleBridge
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,669 jobs. The full tracked-source gate reports:
+
+```text
+PASS 515 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This closes the coverage-set and endpoint mismatch at the semantic language
+boundary and imports the upstream fixed-arity subexponential machine theorem.
+It does not yet decode an executed machine witness into collector labels while
+preserving the machine cost, prove independent-row success and restart cost, or
+assemble the final expected bit-time ECDLP theorem. [pcc:unverified]
