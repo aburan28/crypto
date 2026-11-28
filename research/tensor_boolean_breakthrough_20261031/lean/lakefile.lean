@@ -49,13 +49,29 @@ private def installZsmulOverlay (projectRoot : System.FilePath) : IO Unit := do
       | none => pure ()
       IO.FS.writeFile destination (← IO.FS.readFile source)
 
+/-- The pinned upstream ECDLP source uses `sInf` in `strings`, so Lean 4.35
+requires the definition to be marked noncomputable.  Keep this one-token
+compatibility repair reproducible without changing the pinned theorem source. -/
+private def installEcdlpNoncomputableOverlay (projectRoot : System.FilePath) : IO Unit := do
+  let targetPath := projectRoot / ".lake" / "packages" / "ECDLP" / "lean" /
+    "ECDLP" / "L35_Challenge.lean"
+  if ← targetPath.pathExists then
+    let source ← IO.FS.readFile targetPath
+    let patched := source.replace "\ndef strings (m : ℕ) : Inst → Set (List Bool)"
+      "\nnoncomputable def strings (m : ℕ) : Inst → Set (List Bool)"
+    if patched != source then
+      IO.FS.writeFile targetPath patched
+
 /-- Install the rebased division-polynomial sources before every Lake action. -/
 initialize installZsmulOverlayOnLoad : Unit ← do
-  installZsmulOverlay (← IO.Process.getCurrentDir)
+  let projectRoot ← IO.Process.getCurrentDir
+  installZsmulOverlay projectRoot
+  installEcdlpNoncomputableOverlay projectRoot
 
 /-- Install the same sources after dependency materialization on `lake update`. -/
 post_update pkg do
   installZsmulOverlay pkg.dir
+  installEcdlpNoncomputableOverlay pkg.dir
 
 @[default_target]
 lean_lib TensorBoundaryBounds where
@@ -63,4 +79,4 @@ lean_lib TensorBoundaryBounds where
     `DilationScaleDegree, `DilationScaleExplicitDegree,
     `RecursiveSemaevNaturality, `FiniteFieldSemaevVanishing,
     `DilationSemaevBridge, `DilationNonzeroBounds, `SemaevRelationSigns,
-    `CollectorBinding]
+    `CollectorBinding, `MachineOracleBridge]

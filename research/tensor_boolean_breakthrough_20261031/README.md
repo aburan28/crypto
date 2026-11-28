@@ -181,8 +181,26 @@ The null changes only the global wiring of interior ports while preserving the v
     independent-relation and restart assembly, and bit-complexity
     specialization remain open; no subexponential ECDLP algorithm is yet
     proved. [pcc:unverified]
-16. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-17. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+16. **Kernel-checked 2026-11-28:** `MachineOracleBridge` now closes the finite
+    positive-interval/half-open-machine mismatch. Removing the last
+    x-coordinate deletes at most two curve points, hence at most
+    `2(n+1)f^n` of the full `(n+1)`-tuple space. The surviving nonidentity
+    coverage is bounded below by full coverage minus that explicit loss and
+    one target. The original pulled-back coverage count is proved equal to
+    coverage on the dilated curve, every surviving minimal-root decomposition
+    yields a nonempty canonical `ECDLP.strings` language, and the upstream
+    `L104` fixed-arity machine retains its checked subexponential-rate theorem.
+    An explicit corollary preserves half of any real coverage lower bound once
+    the displayed endpoint loss is at most half that bound. The targeted build
+    completes 9,669 jobs and the full proof gate reports
+    `PASS 515 thm 0 trusted`. A reproducible one-token compatibility overlay
+    marks upstream `L35_Challenge.strings` noncomputable under Lean 4.35; it
+    changes no theorem. Output-to-label decoding with the machine cost,
+    independent-row success/restarts, and the final expected bit-time theorem
+    remain open, so this is not yet a proved subexponential ECDLP algorithm.
+    [pcc:unverified]
+17. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+18. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 

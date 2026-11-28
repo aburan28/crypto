@@ -111,6 +111,22 @@ now checked locally; only integration into the external pinned tree remains.
 [pcc:unverified] See
 [`FIXED_ARITY_DIAGONAL.md`](FIXED_ARITY_DIAGONAL.md).
 
+The production coverage family is now connected to the pinned canonical
+decomposition language across the interval boundary. The exact checked loss
+from deleting the positive endpoint is at most `2(n+1)f^n`, plus one when the
+identity target is excluded. Coverage on the original curve with predicate
+`u^2 x in T` is exactly coverage on the dilated curve with predicate `x in T`;
+minimal-root inequalities then identify the endpoint-deleted predicate with a
+subset of the half-open interval searched by `ECDLP.strings`. Every surviving
+target therefore has a nonempty machine language, and upstream `L104` supplies
+the fixed-arity subexponential-rate machine theorem. A checked threshold lemma
+retains half of any real coverage lower bound when the explicit endpoint loss
+is at most half that bound. The 9,669-job target build and repository gate
+(`PASS 515 thm 0 trusted`) succeed. This still stops short of a full algorithm:
+the executed witness must be decoded into the collector's labels with its cost
+preserved, and independent-row, restart, recovery, and end-to-end bit-time
+bounds remain to be assembled. [pcc:unverified]
+
 ## Claim boundary
 
 No result in the proposed rank census proves a subexponential ECDLP algorithm. E1 can identify or reject a finite-size compression mechanism. E4 can establish an exact-engine improvement on a frozen ladder. E5 can establish complete relation-oracle progress. A complexity claim still needs a proved family invariant and complete end-to-end cost theorem. [pcc:unverified]
