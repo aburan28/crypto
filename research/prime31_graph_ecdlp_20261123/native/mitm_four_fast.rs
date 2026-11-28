@@ -192,6 +192,15 @@ struct LazyRank {
     projected_rows: usize,
 }
 
+/// Eliminations between reductions: a column holds at most its canonical
+/// value plus PENDING products below (n - 1)^2, and
+/// (n - 1) + 4 (n - 1)^2 < 2^64 for n = PRIME31.n.
+const PENDING: u32 = 4;
+const _: () = {
+    let m = (PRIME31.n - 1) as u128;
+    assert!(m + PENDING as u128 * m * m < 1u128 << 64);
+};
+
 impl LazyRank {
     fn new() -> Self {
         Self {
@@ -228,17 +237,65 @@ impl LazyRank {
         Self::axpy_body(acc, m, pivot)
     }
 
+    /// v mod n for any u64 v. n = 2^31 - 36817, so 2^32 = 2 * 36817 (mod
+    /// n): three folds v -> (v >> 32) * 73634 + (v & (2^32 - 1)) bring v
+    /// below 2^32 + 2 * 73634 < 3n, and two conditional subtractions make it
+    /// canonical. Equal to `v % n`; vectorizes (`vpmuludq`, compares).
     #[inline(always)]
-    fn reduce_body(acc: &mut [u64]) {
-        for v in acc {
-            *v %= PRIME31.n;
+    fn fold(v: u64) -> u64 {
+        const N: u64 = PRIME31.n;
+        const D2: u64 = 2 * ((1 << 31) - PRIME31.n);
+        const _: () = assert!((1u64 << 31) - PRIME31.n == 36817);
+        let v = (v >> 32) * D2 + (v & 0xffff_ffff);
+        let v = (v >> 32) * D2 + (v & 0xffff_ffff);
+        let v = (v >> 32) * D2 + (v & 0xffff_ffff);
+        let v = if v >= N { v - N } else { v };
+        if v >= N {
+            v - N
+        } else {
+            v
         }
     }
 
+    #[inline(always)]
+    fn reduce_body(acc: &mut [u64]) {
+        for v in acc {
+            *v = Self::fold(*v);
+        }
+    }
+
+    /// `fold` on four u64 lanes: `vpmuludq` of v >> 32 (< 2^32) by 73634
+    /// is the exact product, and the canonical range is reached by two
+    /// signed compares (values stay below 2^63).
     #[cfg(target_arch = "x86_64")]
     #[target_feature(enable = "avx2")]
     unsafe fn reduce_avx2(acc: &mut [u64]) {
-        Self::reduce_body(acc)
+        use std::arch::x86_64::*;
+        const N: u64 = PRIME31.n;
+        const D2: u64 = 2 * ((1 << 31) - PRIME31.n);
+        let (n, d2, lo) = (
+            _mm256_set1_epi64x(N as i64),
+            _mm256_set1_epi64x(D2 as i64),
+            _mm256_set1_epi64x(0xffff_ffff),
+        );
+        let fold = |v: __m256i| {
+            _mm256_add_epi64(
+                _mm256_mul_epu32(_mm256_srli_epi64(v, 32), d2),
+                _mm256_and_si256(v, lo),
+            )
+        };
+        // v >= n as a mask: v > n - 1 (signed compare; v < 2^63 here).
+        let nm1 = _mm256_set1_epi64x(N as i64 - 1);
+        let sub = |v: __m256i| _mm256_sub_epi64(v, _mm256_and_si256(_mm256_cmpgt_epi64(v, nm1), n));
+        let mut chunks = acc.chunks_exact_mut(4);
+        for c in &mut chunks {
+            let p = c.as_mut_ptr() as *mut __m256i;
+            // SAFETY: `c` is four u64 (32 bytes); unaligned load and store.
+            let v = unsafe { _mm256_loadu_si256(p) };
+            let v = sub(sub(fold(fold(fold(v)))));
+            unsafe { _mm256_storeu_si256(p, v) };
+        }
+        Self::reduce_body(chunks.into_remainder());
     }
 
     #[inline]
@@ -260,7 +317,15 @@ impl LazyRank {
     fn pivot_row(acc: &mut [u64], coefficient: u64) -> Vec<u32> {
         Self::reduce(acc);
         let inverse = mod_inverse(coefficient);
-        acc.iter().map(|&v| mod_mul(v, inverse) as u32).collect()
+        acc.iter()
+            .map(|&v| {
+                if v == 0 {
+                    0
+                } else {
+                    mod_mul(v, inverse) as u32
+                }
+            })
+            .collect()
     }
 
     /// Exact delayed-reduction elimination. Stored pivots are canonical and
@@ -274,6 +339,9 @@ impl LazyRank {
         let mut pending = 0;
         for at in 0..LP {
             let col = FB + at;
+            if acc[col] == 0 {
+                continue;
+            }
             acc[col] %= PRIME31.n;
             let coefficient = acc[col];
             if coefficient == 0 {
@@ -284,7 +352,7 @@ impl LazyRank {
                 Self::axpy(&mut acc, m, pivot, 0, FB);
                 Self::axpy(&mut acc, m, pivot, col, WIDTH);
                 pending += 1;
-                if pending == 3 {
+                if pending == PENDING {
                     Self::reduce_range(&mut acc, 0, FB);
                     Self::reduce_range(&mut acc, col, WIDTH);
                     pending = 0;
@@ -300,6 +368,9 @@ impl LazyRank {
         // the FB block straight to TARGET.
         let cols = (0..FB).chain(std::iter::once(TARGET));
         for col in cols {
+            if acc[col] == 0 {
+                continue;
+            }
             acc[col] %= PRIME31.n;
             let coefficient = acc[col];
             if coefficient == 0 {
@@ -313,7 +384,7 @@ impl LazyRank {
                 }
                 Self::axpy(&mut acc, m, pivot, TARGET, WIDTH);
                 pending += 1;
-                if pending == 3 {
+                if pending == PENDING {
                     if col < FB {
                         Self::reduce_range(&mut acc, col, FB);
                     }
@@ -327,10 +398,13 @@ impl LazyRank {
             }
         }
         for col in FB..TARGET {
-            assert_eq!(acc[col] % PRIME31.n, 0);
+            assert!(acc[col] == 0 || acc[col] % PRIME31.n == 0);
         }
-        Self::reduce(&mut acc);
-        assert_eq!(acc[RHS], 0, "replayed relations cannot contradict");
+        assert_eq!(
+            acc[RHS] % PRIME31.n,
+            0,
+            "replayed relations cannot contradict"
+        );
     }
 
     fn target_scalar(&self) -> Option<u64> {
@@ -1887,6 +1961,40 @@ mod tests {
         }
     }
 
+    /// The pseudo-Mersenne fold (scalar and AVX2) equals `% n` at the edges
+    /// and on pseudo-random u64 values.
+    #[test]
+    fn rank_fold_matches_modulo() {
+        let n = PRIME31.n;
+        let mut values = vec![
+            0,
+            1,
+            n - 1,
+            n,
+            n + 1,
+            2 * n,
+            3 * n - 1,
+            u64::MAX,
+            u64::MAX - 1,
+        ];
+        values.extend([1u64 << 32, (1 << 32) - 1, (n - 1) + 4 * (n - 1) * (n - 1)]);
+        let mut x = 0x9e37_79b9_7f4a_7c15u64;
+        for _ in 0..100_000 {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            values.push(x);
+        }
+        for &v in &values {
+            assert_eq!(LazyRank::fold(v), v % n, "v={v}");
+        }
+        let mut lanes = values.clone();
+        LazyRank::reduce(&mut lanes);
+        for (r, v) in lanes.iter().zip(&values) {
+            assert_eq!(*r, v % n, "v={v}");
+        }
+    }
+
     /// The 8-lane AVX2 kernel finds the same relations and charges the
     /// same counts as the scalar couple kernel, including x(L) = x(r)
     /// couples (r = P_1 + P_2 is itself a couple sum).
@@ -1977,6 +2085,20 @@ mod tests {
             assert_eq!(batched_ar.counts.group_additions, expected.len() as u64);
         }
     }
+}
+
+/// `{"label": label, "terms": [[i, sign], ...]}` built directly, the same
+/// value `json!` gives for it without going through the serializer.
+fn row_value(label: usize, terms: &[(u16, i8)]) -> serde_json::Value {
+    use serde_json::Value;
+    let terms = terms
+        .iter()
+        .map(|&(i, sign)| Value::Array(vec![Value::from(i), Value::from(sign)]))
+        .collect();
+    let mut row = serde_json::Map::new();
+    row.insert("label".into(), Value::from(label));
+    row.insert("terms".into(), Value::Array(terms));
+    Value::Object(row)
 }
 
 /// Peak resident set (VmHWM, kB) of this process so far; None off Linux.
@@ -2151,7 +2273,7 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
                 }
                 assert_eq!(sum, r, "every emitted equation must replay");
                 classes[base_terms] += 1;
-                rows.push(json!({"label": label, "terms": terms}));
+                rows.push(row_value(label, terms));
                 if base_terms >= 2 {
                     row[TARGET] = mod_sub(0, b);
                     row[RHS] = a;
@@ -2320,7 +2442,7 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
             }
             assert_eq!(sum, r, "every emitted equation must replay");
             classes[base_terms] += 1;
-            all_rows.push(json!({"label": label, "terms": terms}));
+            all_rows.push(row_value(label, terms));
             if base_terms >= 2 {
                 row[TARGET] = mod_sub(0, b);
                 row[RHS] = a;
@@ -2361,9 +2483,7 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
     }
     ledger.lap("j_after_loop");
     let stage_us = ledger.us.clone();
-    println!(
-        "{}",
-        serde_json::to_string_pretty(&json!({
+    let mut record = json!({
             "scope": "single-target generic four-sum graph-control; pair enumeration fully charged",
             "variant": "mitm_four_fast",
             "levers": levers.label(),
@@ -2381,7 +2501,6 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
             "probe_additions": total_probe_additions,
             "classes_by_base_terms": all_classes,
             "queries": query_records,
-            "relation_rows": all_rows,
             "lp_rank": rank.lp_rank(),
             "projected_rows": rank.projected_rows(),
             "factor_base_target_rank": rank.fb_rank(),
@@ -2395,9 +2514,11 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
             "vm_hwm_kb": vm_hwm_kb(),
             "charged_group_work": ar.counts,
             "total_group_additions": fixture.counts().group_additions + ar.counts.group_additions,
-        }))
-        .unwrap()
-    );
+    });
+    // Moved in, not cloned by `json!`; the map is sorted, so the output is
+    // the same.
+    record["relation_rows"] = serde_json::Value::Array(all_rows);
+    println!("{}", serde_json::to_string_pretty(&record).unwrap());
     // The record is complete; with lever 8, flush and exit without running
     // destructors for the tables (the OS reclaims the pages at once).
     if couple_ok {
