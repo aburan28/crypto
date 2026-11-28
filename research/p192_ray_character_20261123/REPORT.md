@@ -1756,6 +1756,39 @@ compress the separate oriented `y` product. No bias or cold
 evaluation claim follows from the selected markings.
 [pcc:unverified]
 
+### Higher power residues of the compact root derivative
+
+The root derivative above can return more than its quadratic
+character. Since `118 | (p−1)` on P-192, define the coordinate-input
+feature
+
+`H_118(P)=[T'(x(P))/T'(x(G))]^((p−1)/118) ∈ μ_118`.
+
+The compact division-polynomial formula evaluates `T'` before
+the exponentiation; it does not form `T`. The `2` and `59` power
+residue components are projections of this same `118`-class.
+The [replay](higher_residue_derivative_screen.py) verifies the
+derivative value against the direct kernel-root product at all
+504 distinct rational `x`-coordinates on the order-1009 control
+`E/F_1063: y²=x³+x+38`, `G=(64,278)`. It then screens all
+1008 nonzero control markings. Of 116 observed `118`-classes,
+91 contain both scalar signs; `[15]G` and `[17]G` are the first
+opposite-sign collision in scalar order. [pcc:unverified]
+
+On P-192, the fixed first-20 panel gives a stronger exact
+counterexample to this specific decoder. At `[6]G` and `[11]G`,
+the normalized `118`-class is `−1` in `F_p` for both points,
+while `χ_r(6)=−1` and `χ_r(11)=+1`. The normalized `59`-class
+is `+1` at both. The scalar labels appear only in the verifier;
+the coordinate-only CLI reproduces each `118`-class from its
+recorded point. The [result](HIGHER_RESIDUE_DERIVATIVE_RESULTS.json)
+retains the coordinates, residue values, complete control bucket
+counts and first collisions. Thus no deterministic decoder of
+this `118`-class, including its `2` and `59` projections, equals
+the ray sign on all P-192 markings. These selected markings do
+not estimate a population correlation or settle other residue
+features. [pcc:unverified]
+
 ### Exact Vandermonde orientation and direct-product gate
 
 The same unordered rational-subgroup roots give an exact **ordered**
