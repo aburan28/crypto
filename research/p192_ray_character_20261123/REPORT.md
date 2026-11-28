@@ -2145,6 +2145,34 @@ is not a population-bias estimate. The raw
 retains the output and hashes. This screen rejects exactness
 before a cold same-target cost claim. [pcc:unverified]
 
+### Even combinations of the corrected Miller constant
+
+The exact negation identity above rejects the single character
+`χ_p(c(Q))`, but two direct combinations are even under `Q↦-Q`:
+`A(Q)=c(Q)+c(-Q)` and `B(Q)=(c(Q)-c(-Q))/y(Q)`.
+Their characters are oriented by their values at the public `G`.
+The [coordinate-input Python replay](miller_even_screen.py) evaluates
+both using only `Q`'s coordinates and public parameters. Scalar labels
+occur only in its control harness. It asserts agreement across three
+valid public shifts for each corrected constant.
+
+Complete nonzero order-97 controls gave `A` agreement counts of
+50/96 and 40/96, with two zero values on each curve. `B` gave
+54/96 and 50/96, with two and four zeros. Both feature sequences
+were exactly invariant under scalar negation on those controls.
+On the selected 14 P-192 marks, each agreed on 7/14. At `[2]G`,
+`A` returns `-1` against scalar sign `+1`; supplying that point's
+coordinates directly reproduces the mismatch. At `[3]G`, `B`
+returns `+1` against scalar sign `-1`. The full sign vectors are in
+[`MILLER_EVEN_RESULTS.txt`](MILLER_EVEN_RESULTS.txt); its SHA-256 is
+`202bd05a78929a095c4b94d7c0a1b6a613acffaf66b276840333d0479a0c1f58`.
+The evaluator source SHA-256 is
+`44801fa2b1eefafa97fa0993680e8b9efbb0a9f22cfacc66001d0e46f6baef78`.
+These exact mismatches reject the two **specific** features as
+exact scalar-sign evaluators. The selected P-192 panel does not
+estimate population bias, and no same-target cost advantage is
+inferred from compact Miller evaluation. [pcc:unverified]
+
 ## Reproduction and checks
 
 From the repository root:
