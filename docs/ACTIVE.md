@@ -19,6 +19,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Implement and independently validate the total projective Edwards transfer runtime, composed quadratic cover, CLI/sweeper integration, and proof-gated catalog classification (Codex, started 2026-11-28, branch codex/projective-edwards-runtime-20261128)
 - [x] Prove and replay the P-192 Lattès cycle jet degree and sign screen (Codex, completed 2026-11-28, branch codex/p192-lattes-jet-20261128, PR #5432; second-jet counterexample and fixed-order degree bound). [pcc:unverified]
 - [ ] Scale the P-192 plane-quartic transfer to relation-matrix coverage, recover sparse dependencies, independently reconstruct/audit the maps including exceptional cases, and compare complete costs (Codex, started 2026-11-28, branch codex/p192-quartic-transfer-scale-20261128)
 - [x] Screen symmetric midpoint EDS sign products and the disjoint P-192 holdout (Codex, completed 2026-11-28, branch codex/p192-midpoint-eds-20261128, tracking PR #5427, result PR #5428; complete 97/997 controls and 8,192-point holdout). [pcc:unverified]
