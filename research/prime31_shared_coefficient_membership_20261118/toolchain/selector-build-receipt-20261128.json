@@ -1,0 +1,66 @@
+{
+  "schema": "prime31.selector-solver-toolchain-rebuild/v1",
+  "date_utc": "2026-11-28",
+  "purpose": "Bind a reproducible local rebuild of the unchanged frozen selector candidate, isolated selector grader, and source-linked native CNF/XOR solver before any registered selector row is read.",
+  "parent_receipt_sha256": "3716c7041eab20c6ce4dcab7b7bf2a436d63bfe6c8feabbc239b14134c9f2533",
+  "source_tree_base_commit": "ea33437021426bda2499b9e7f970ce01388a66da",
+  "tracked_tree_clean_before_build": true,
+  "registered_scientific_rows_read_before_rebuild": 0,
+  "protocol_sha256": "deaab31be4e9d22adf9eb2ef8c1d75aa265e2d1ca9e2353f69c69eb6548f0b32",
+  "machine_protocol_sha256": "8d1c602dc9d71346149f62e633f9549c76fbcc783c7c206d879fc5e4883974dc",
+  "source_sha256": {
+    "native/Cargo.toml": "30c4a6cdb17fa1a5f0350425aab3c537a0ff49f097bf713131057816412a7274",
+    "native/Cargo.lock": "d10b50e1f545f0e1d62e829887991b83152f0db2553497805038502541d332dc",
+    "native/src/algebra.rs": "fb21c12ad2bc4c46f1d4f184cb0d38c900696397b15da01dea75d5d2b20b7aae",
+    "native/src/bin/prime31_rr9_grader.rs": "a15bb1677516f685cef7d7fe33e36484768363104b73554fada7358506c45b58",
+    "native/src/bin/prime31_selector_grader.rs": "a11fbfc9686980c9bb0d726547db621b775ab45b00d12c5363c10e5927f0cfc6",
+    "native/src/circuit.rs": "50925781b590ee1a4ee9d2400a6b1b7422d93d77292a2f05491661959ced0363",
+    "native/src/ir.rs": "b4c727b57c5a055cdb6c3302f3dac7b66ba7073ba00fa55e232a88b985375915",
+    "native/src/lib.rs": "12d8d30b941ccacb6683532aabf2354af1ec8b76e24c1c8d48c099247982da29",
+    "native/src/main.rs": "c5fd73026852a32c51459a90394d663a001cf2679925eabc6d7c6920b0d80c57",
+    "native/src/panel.rs": "4319b2a2d883a35048f9c919b2dfce43307d8dd44d9dbb75c57851f3a3c35cdf",
+    "native/src/rr9.rs": "83159c86fd17967ebe738b8bdb38b083364c92dc15508e6f84ce2662a3d70d17",
+    "native/src/rr9_panel.rs": "6dd1e7afb88fbe271cd36fcd4fc30ed35dd1855c48b8281e94096f9dfe231174",
+    "native-solver/Cargo.toml": "165d689f4f9a95b9f06fd43011e926948a61574b91f58c1dc2fafdc0e7efcfd9",
+    "native-solver/Cargo.lock": "5963d0a1f6d5d33494cc8d7bbe647ba48c81051e27d60c0f9e9b3a1f8522f8a5",
+    "native-solver/src/main.rs": "e72090997ca82098e5c15eb3369185ca438f2590610a2c43f3bc820462dd54e1",
+    "src/cryptanalysis/sat.rs": "17ea130ffd6b919e925a8340cd45ff46e9f2cb52125d3f171429bf6dc0d941c4",
+    "run_registered_case.sh": "40e1393135ee7624f146beeacf3ea5f9692d61b3b9f0a22c481ecac39cbd0bb9",
+    "run_registered_grader.sh": "61022717746ca4b6b7f81bbf2181fe388e6bd7fbd551760980daa4454f58611f"
+  },
+  "tool_versions": {
+    "rustc": "1.99.1 (58cf8f9c3 2026-10-13)",
+    "cargo": "1.99.1 (5f94df478 2026-08-27)",
+    "gcc": "14.2.0",
+    "gnu_ld": "2.44",
+    "kernel": "Linux 6.18.57 x86_64"
+  },
+  "build_environment": {
+    "RUSTUP_HOME": "/workspace/.rustup-prime31",
+    "CARGO_HOME": "/workspace/.cargo-prime31",
+    "rust_profile": "minimal",
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "build_commands": [
+    "cargo test --locked --release (native)",
+    "cargo build --locked --release (native)",
+    "cargo test --locked --release (native-solver)",
+    "cargo build --locked --release (native-solver)",
+    "cargo clean followed by cargo build --locked --release in each crate"
+  ],
+  "qualification": {
+    "selector_tests": {"passed": 16, "failed": 0},
+    "native_solver_tests": {"passed": 75, "failed": 0},
+    "clean_rebuild_hashes_equal_initial_rebuild": true,
+    "registered_case_or_grader_executed": false
+  },
+  "selector_binary_sha256": "36e977e45a0a8d3196fe4665d3878f55c1a1bac4271c28ad8fb36e4fff45d7c2",
+  "selector_binary_build_id_sha1": "f0318897aeb5592eb07a0edae26a0c904b2ae57a",
+  "grader_binary_sha256": "b10cc47ff4168bd24ffe0c163d7d518e41cbe54534433ef613bd39cd451f5485",
+  "grader_binary_build_id_sha1": "7c35cbb5ef941ecaa41f4268adabae8ca8639951",
+  "native_solver_binary_sha256": "908359b7ee0a9f63606842ccb8dd83a75a0529ce49677f09f153d8c82294dbdf",
+  "native_solver_binary_build_id_sha1": "1c284cb8b9178ef67f93d5724b432db3bd74061a",
+  "rr9_grader_binary_sha256": "521400f45a874a10f162797cfc8883e401a7a2aa36fbc3349d441a745ad1613d",
+  "scientific_status": "no_registered_row_run",
+  "pcc": "unverified"
+}

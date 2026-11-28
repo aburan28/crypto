@@ -33,7 +33,7 @@ case "$conflict_budget" in *[!0-9]*|"") echo "conflict-budget must be a positive
 candidate="$repo/research/prime31_shared_coefficient_membership_20261118/native/target/release/prime31-selector-sat"
 external="$repo/tools/b0-ext-solvers/target/release/b0-ext-solvers"
 native="$repo/research/prime31_shared_coefficient_membership_20261118/native-solver/target/release/prime31-selector-native-solver"
-receipt="$repo/research/prime31_shared_coefficient_membership_20261118/toolchain/build-receipt.json"
+receipt="$repo/research/prime31_shared_coefficient_membership_20261118/toolchain/selector-build-receipt-20261128.json"
 
 check_hash() {
   local file="$1" field="$2" expected actual
