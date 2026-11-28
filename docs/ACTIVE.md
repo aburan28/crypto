@@ -18,6 +18,7 @@ Previous pinned goal: Develop and independently validate a Rust index-calculus m
 Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrough for the DLP in Jacobians of genus g >= 2 hyperelliptic curves over prime fields: a measured, fully charged improvement in exponent or constant over the lab's best index calculus, and over matched rho where IC already wins. Targets: genus 3 prime-order Jacobians (exponent 1 via a transfer to a plane quartic and Diem's index calculus, against 4/3 for double large prime and 3/2 for rho), genus 2 (no known IC beats rho's exponent, so constants and structure), and the genus-g exponent ladder. (Owner, 2026-11-20. Previous goal, kept for reference: subexponential IC for ordinary elliptic curves over prime fields.)
 
 ## Active items
+- [ ] Fail closed when retained-chain sweep variants request unsupported projective charts, layouts, or trees (Codex, started 2026-11-28, branch codex/retained-chain-preflight-20261128, PR #5468)
 - [ ] Integrate P-192-residue quartic projection controls into the shared bielliptic IC diagnostic (Codex, started 2026-11-28, branch codex/quartic-prime-projection-20261128, draft PR #5460)
 
 - [x] Screen higher power residues of the compact rational-kernel derivative for the P-192 ray sign (Codex, completed component 2026-11-28, branch codex/p192-higher-residue-result-20261128, tracking PR #5463, result PR #5465; opposite-sign 118-class collision at marks 6 and 11). [pcc:unverified]

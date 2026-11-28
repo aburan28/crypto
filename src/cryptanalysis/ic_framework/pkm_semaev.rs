@@ -1404,6 +1404,16 @@ impl PkmSemaevOracle {
     }
 
     fn read_params(&mut self, params: &Params) -> Result<(), String> {
+        // The retained-chain study names these options, but this oracle has
+        // no matching chart, variable-layout, or balanced-tree implementation.
+        // Reject them before a run can silently measure the default left chain.
+        for key in ["charts", "layout", "tree"] {
+            if params.get(key).is_some() {
+                return Err(format!(
+                    "pkm-semaev: {key} is not implemented by this oracle"
+                ));
+            }
+        }
         self.mode = match params.get("mode") {
             None if self.m >= 3 => PkmMode::Chain,
             None => PkmMode::Full,
@@ -4985,6 +4995,22 @@ mod tests {
         o.prepare(&ctx(inst), fb, &params, &mut GroupOps::default())
             .expect("prepare");
         o
+    }
+
+    #[test]
+    fn unsupported_retained_options_fail_closed() {
+        for option in ["charts=all", "layout=levels", "tree=balanced"] {
+            let (_, params) =
+                Params::parse_spec(&format!("pkm-semaev:m=4,{option}")).unwrap();
+            let mut oracle = PkmSemaevOracle::new(4, 2, 1);
+            assert!(oracle
+                .read_params(&params)
+                .unwrap_err()
+                .contains("not implemented"));
+        }
+        let (_, params) = Params::parse_spec("pkm-semaev:m=3,mode=projective").unwrap();
+        let mut oracle = PkmSemaevOracle::new(3, 2, 1);
+        assert!(oracle.read_params(&params).is_ok());
     }
 
     fn sum(curve: &PrimeCurve, fb: &FactorBase<PrimePoint>, idx: &[usize]) -> PrimePoint {

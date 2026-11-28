@@ -100,6 +100,25 @@ fn variants(m: u32) -> Vec<(&'static str, &'static str)> {
     }
 }
 
+fn preflight_variants() -> Result<(), String> {
+    // These frozen labels currently select no matching implementation in
+    // PkmSemaevOracle. Check every arm before creating an output directory.
+    for m in 2..=4 {
+        for (name, options) in variants(m) {
+            for option in options.split(',') {
+                if let Some((key, _)) = option.split_once('=') {
+                    if matches!(key, "charts" | "layout" | "tree") {
+                        return Err(format!(
+                            "retained-chain-study: {name} at m={m} requests unsupported {key};                              refusing a mislabeled sweep"
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 fn emit(file: &mut fs::File, rows: &mut Vec<Value>, row: Value) -> Result<(), String> {
     serde_json::to_writer(&mut *file, &row).map_err(|e| e.to_string())?;
     writeln!(file).map_err(|e| e.to_string())?;
@@ -317,6 +336,7 @@ pub fn run(phase: &str, out: &Path) -> Result<(), String> {
     if !matches!(phase, "probe" | "pipeline") {
         return Err("phase must be probe or pipeline".into());
     }
+    preflight_variants()?;
     fs::create_dir(out).map_err(|e| format!("new output directory {}: {e}", out.display()))?;
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(1)
@@ -357,6 +377,10 @@ mod tests {
         );
         assert_eq!(variants(3).len() + variants(4).len() + 2, 11);
         assert!(run("unknown", Path::new("unused-retained-study")).is_err());
+        let error = run("probe", Path::new("unused-retained-preflight"))
+            .expect_err("unsupported chart/layout/tree options must fail before output");
+        assert!(error.contains("unsupported layout"));
+        assert!(!Path::new("unused-retained-preflight").exists());
         for source in [
             include_str!("../../../research/retained_chain_ic_20261109/pipeline-m3.json"),
             include_str!("../../../research/retained_chain_ic_20261109/pipeline-m4.json"),
