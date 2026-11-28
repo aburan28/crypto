@@ -1755,3 +1755,38 @@ Direct composition with the separately packaged v2 `cap_bound`, an executable
 oracle realization with bit cost, independent-row success, retries, and the
 final expected-time theorem remain open. No subexponential prime-field ECDLP
 algorithm follows from this checkpoint alone. [pcc:unverified]
+
+## 2026-11-28 direct pinned-v2 collector composition
+
+The Lean project now pins the upstream `v2/lean` package at the same exact
+`d1deb5a...` revision as the existing v1 dependency. `CollectorBinding.lean`
+instantiates the actual v2 collector interfaces rather than restating them:
+
+- `labeledHistoryOracle_hOrc` discharges the concrete row collector's exact
+  history-dependent `hOrc` premise using the checked factor-base decoder;
+- `labeledHistoryOracle_uniform_acceptance` turns the stateless acceptance
+  count into the history-uniform `hcG` premise;
+- `labeledOracle_normalized_coverage` proves that any nonnegative accepted-
+  point lower bound gives `c = lower / |E(F_p)|` with `0 <= c <= 1` and the
+  exact acceptance inequality required upstream;
+- `labeledDecompositionOracle_cap_bound` applies the pinned
+  `ECDLP.L116.cap_bound` theorem directly; and
+- `labeledDecompositionOracle_cap_bound_of_lower` packages the raw coverage
+  lower bound and draw-budget inequality into the adaptive Chernoff failure
+  bound.
+
+On a fresh executor restored from current `main`, `lake build
+CollectorBinding` completes 9,151 jobs. An initial proof-gate run reported the
+old count because the new source was not yet tracked and the gate correctly
+discovers sources through `git ls-files`; that run is not validation evidence
+for the new module. After staging the source, the corrected full gate reports:
+
+```text
+PASS 498 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This closes direct semantic package-level composition with the adaptive cap
+theorem. It does not make the finite-choice oracle executable or preserve the
+claimed decomposition-machine bit cost. That executable realization,
+independent-row success and retries, dense recovery integration, and the final
+expected bit-time theorem remain open. [pcc:unverified]

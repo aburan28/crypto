@@ -13,7 +13,7 @@ id. Entries are never edited or deleted; a later fact is a new entry.
                        [--incident KIND:SELF|HUMAN ...] [--tokens N] [--usd X] --evidence E [...]
     autonomy_report.py add-intervention --episode E-... --ts ISO --class C
                        --text-sha256 HEX --classifier haiku|sonnet|human|rule [--audited-by human]
-    autonomy_report.py set-check --episode E-... --check reverted|validator_blocking
+    autonomy_report.py set-check --episode E-... --check reverted|validator_blocking|ci_green|excluded
                        --value true|false --evidence E
     autonomy_report.py verify [--base REF]
     autonomy_report.py report [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--out DIR]
@@ -62,7 +62,7 @@ CLASSES = ("redirect", "nudge", "unblock", "approve", "new_task", "question", "h
 # Later labels from a higher-ranked classifier override lower ones for the same message.
 CLASSIFIER_RANK = {"rule": 0, "haiku": 1, "sonnet": 2, "opus": 3, "human": 4}
 CLASSIFIERS = ("haiku", "sonnet", "opus", "human", "rule")
-CHECKS = ("reverted", "validator_blocking")
+CHECKS = ("reverted", "validator_blocking", "ci_green", "excluded")
 RECOVERY = ("SELF", "HUMAN")
 REVERT_WINDOW_DAYS = 14
 REQUIRED = {
@@ -177,7 +177,12 @@ def episode_state(eid: str, entries: dict[str, dict], at: dt.datetime | None = N
     at = at or dt.datetime.now(dt.timezone.utc)
     window_over = at >= parse_ts(ep["ended"]) + dt.timedelta(days=REVERT_WINDOW_DAYS)
     reverted = checks.get("reverted")
-    if counts["redirect"] > 0:
+    # `ci_green` recorded later from GitHub evidence overrides the episode flag; an
+    # unset flag with no check means "not verified", never "red".
+    ci_green = checks["ci_green"] if "ci_green" in checks else (True if ep["ci_green_at_merge"] else None)
+    if checks.get("excluded") is True:
+        state, why = "excluded", "record excluded (see check evidence)"
+    elif counts["redirect"] > 0:
         state, why = "fail", "redirect"
     elif counts["nudge"] > 0:
         state, why = "fail", "nudge"
@@ -187,8 +192,10 @@ def episode_state(eid: str, entries: dict[str, dict], at: dt.datetime | None = N
         state, why = "fail", "validator blocking"
     elif ep["result"] in ("fail", "blocked", "abandoned"):
         state, why = "fail", f"result {ep['result']}"
-    elif ep["merged"] and not ep["ci_green_at_merge"]:
+    elif ep["merged"] and ci_green is False:
         state, why = "fail", "CI not green at merge"
+    elif ep["merged"] and ci_green is None:
+        state, why = "pending", "CI at merge not verified"
     elif ep["result"] == "partial":
         state, why = ("fail", "partial and merged") if ep["merged"] else ("pending", "partial, PR not merged")
     elif not ep["merged"]:
@@ -210,8 +217,9 @@ def rate_row(states: list[str]) -> dict:
     k = states.count("unsupervised_success")
     f = states.count("fail")
     p = states.count("pending")
+    x = states.count("excluded")
     lo, hi = wilson(k, k + f)
-    return {"success": k, "fail": f, "pending": p, "n": len(states),
+    return {"success": k, "fail": f, "pending": p, "excluded": x, "n": len(states),
             "rate": (k / (k + f)) if k + f else None, "ci": (lo, hi)}
 
 
@@ -301,10 +309,10 @@ def render_markdown(s: dict, since: str | None, until: str | None = None) -> str
              "## Unsupervised success", "",
              "Rate = unsupervised successes / (successes + failures). Pending episodes are counted "
              "apart and left out of the rate. Interval: Wilson 95%.", "",
-             "| task class | episodes | unsupervised success | fail | pending | rate | 95% CI |",
-             "|:--|--:|--:|--:|--:|--:|:--|"]
+             "| task class | episodes | unsupervised success | fail | pending | excluded | rate | 95% CI |",
+             "|:--|--:|--:|--:|--:|--:|--:|:--|"]
     for name, r in [("all", o), *s["by_class"].items()]:
-        lines.append(f"| {name} | {r['n']} | {r['success']} | {r['fail']} | {r['pending']} | "
+        lines.append(f"| {name} | {r['n']} | {r['success']} | {r['fail']} | {r['pending']} | {r.get('excluded', 0)} | "
                      f"{pct(r['rate'])} | {ci_str(r['ci'])} |")
     inc = s["incidents"]
     lines += ["", "## Interventions and recovery", "",
@@ -334,10 +342,10 @@ def render_markdown(s: dict, since: str | None, until: str | None = None) -> str
                          + (f"{per:.2f}" if per is not None else "n/a (no success)"))
         lines.append("- Cost covers every episode with a recorded value, failures included.")
     lines += ["", "## Weekly series (by week the episode ended, Monday start)", "",
-              "| week | episodes | unsupervised success | fail | pending | rate | 95% CI |",
-              "|:--|--:|--:|--:|--:|--:|:--|"]
+              "| week | episodes | unsupervised success | fail | pending | excluded | rate | 95% CI |",
+              "|:--|--:|--:|--:|--:|--:|--:|:--|"]
     for w in s["series"]:
-        lines.append(f"| {w['week']} | {w['n']} | {w['success']} | {w['fail']} | {w['pending']} | "
+        lines.append(f"| {w['week']} | {w['n']} | {w['success']} | {w['fail']} | {w['pending']} | {w.get('excluded', 0)} | "
                      f"{pct(w['rate'])} | {ci_str(w['ci'])} |")
     lines += ["", "## Episodes", "", "| episode | state | reason |", "|:--|:--|:--|"]
     for eid, st in sorted(s["states"].items()):
