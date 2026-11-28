@@ -44,3 +44,9 @@ The categories are **original_mechanism_executed** (the stated mechanism or a di
 ## Coverage boundary
 
 The executed original EC algebraic mechanism is #24's bounded Semaev-resultant specialization. #6, #8, #14, #16, #21, #27, #29, and #31 have narrower controls; none of those controls executes the proposal as written. The other rows have an exact premise screen or a named missing construction. A screen of the literal proposal does not exclude a redesigned algorithm. Every future experiment must retain exact target identity, signed point witnesses, independent rank, and a charged same-target baseline when making solver claims.
+
+## 2026-11-28 held-out qualifications
+
+For #24, the [held-out signed-pair collector](WS68_S4_PAIRS_HELDOUT_024/PROTOCOL.md) kept exact S4 relations on the first eligible public E/F40009 prime-order curve, reaching ranks 16/17 and point-checked scalar 24,046 after 204 target queries. It charged 7,876 pair-path EC additions versus 469 for same-target rho. Independent replay checked all 835,584 S4 cells and 6,684,672 signed patterns; the exhaustive S4 cost on this stream is derived, not a second executed arm. The collector greatly reduces exhaustive enumeration but remains above rho on this frozen cold comparison. `[pcc:unverified]`
+
+For #13, the [order-greater-than-two complement](EC_JACOBIAN_NONTWO_013/PROTOCOL.md) on the certified F1619 cover generated ten non-fibre signed rows and a target pivot at trial 14. Independent replay identified the source at trial 14 as the negative of trial 10, yielding the same checked scalar by a generic signed source collision. The two-row signed-x identity proves this obstruction in the order-401 subgroup. A different target-labelled section must produce a certificate before source collision to establish a distinct route. `[pcc:unverified]`
