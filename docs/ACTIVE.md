@@ -20,7 +20,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 ## Active items
 - [x] Lessons ledger: record the op-counter accounting lesson from the independent validation of workspace PR #181 (GTTD arm charged zero F_p work; hand-placed counters vs instrumented primitives) (Claude Code, completed 2026-11-28, branch claude/keen-brahmagupta-25rwdd, PR #5471; entry L-6ab840248efa; validation in workspace#222)
 - [ ] Fail closed when retained-chain sweep variants request unsupported projective charts, layouts, or trees (Codex, started 2026-11-28, branch codex/retained-chain-preflight-20261128, PR #5468)
-- [ ] Integrate P-192-residue quartic projection controls into the shared bielliptic IC diagnostic (Codex, started 2026-11-28, branch codex/quartic-prime-projection-20261128, draft PR #5460)
+- [ ] Run deterministic P-192 bielliptic quartic line-relation sweep with direct elliptic replay (Codex, started 2026-11-28, branch codex/p192-bielliptic-line-sweep-20261128, draft PR pending)
 
 - [x] Screen higher power residues of the compact rational-kernel derivative for the P-192 ray sign (Codex, completed component 2026-11-28, branch codex/p192-higher-residue-result-20261128, tracking PR #5463, result PR #5465; opposite-sign 118-class collision at marks 6 and 11). [pcc:unverified]
 - [x] Replay the shifted rational-kernel trace character and screen its P-192 ray sign (Codex, completed component 2026-11-28, branch codex/p192-shifted-kernel-trace-20261128, result PR #5461; five-bit collision at marks 17 and 20, below-reference scalar-sign goal remains open). [pcc:unverified]
