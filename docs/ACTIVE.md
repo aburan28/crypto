@@ -19,6 +19,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [x] Package the durable P-192 degree-311, E4 carrier, and later marked-response lineage into a source-linked assessment, while recording the replaced transient matrix/CM/toy evidence as unavailable rather than promoting it (Codex, completed 2026-11-28, tracking PR #5436, result PR #5445). [pcc:unverified]
+
 - [x] Screen a target-dependent genus-two cover trace for the P-192 ray sign (Codex, completed 2026-11-28, branch codex/p192-genus2-trace-20261128, PR #5438; complete 97/997 controls and P-192 `d=2` mismatch). [pcc:unverified]
 - [ ] Implement and independently validate the total projective Edwards transfer runtime, composed quadratic cover, CLI/sweeper integration, and proof-gated catalog classification (Codex, started 2026-11-28, branch codex/projective-edwards-runtime-20261128, draft PR #5435)
 - [x] Prove and replay the P-192 Lattès cycle jet degree and sign screen (Codex, completed 2026-11-28, branch codex/p192-lattes-jet-20261128, PR #5432; second-jet counterexample and fixed-order degree bound). [pcc:unverified]
