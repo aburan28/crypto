@@ -21,4 +21,4 @@ python3 - "$start" "$end" > "$out/total-wall.json" <<'PY'
 import json,sys
 print(json.dumps({"wall_seconds":(int(sys.argv[2])-int(sys.argv[1]))/1_000_000_000},separators=(",",":")))
 PY
-sha256sum run-all.sh run-relations.sh scaled_relation.cpp scaled_checker.cpp PROTOCOL.md > "$out/orchestrator-source-manifest.sha256"
+sha256sum run-all.sh run-relations.sh resource_time.py scaled_relation.cpp scaled_checker.cpp PROTOCOL.md > "$out/orchestrator-source-manifest.sha256"

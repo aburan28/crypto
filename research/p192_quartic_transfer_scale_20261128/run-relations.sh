@@ -9,7 +9,7 @@ out=$(cd "$1" && pwd)
 parent=$(cd ../nist_cover_three_tests_20261116 && pwd)
 cpu=$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')
 mkdir "$out/source" "$out/input" "$out/bin"
-cp scaled_relation.cpp scaled_checker.cpp PROTOCOL.md run-relations.sh "$out/source/"
+cp scaled_relation.cpp scaled_checker.cpp resource_time.py PROTOCOL.md run-relations.sh "$out/source/"
 cp "$parent/relation_openssl_check.cpp" "$out/source/"
 cp "$parent/evidence/opaque-km-primary-v2/source/"*.hpp "$out/source/"
 archive="$parent/evidence/kernel3-resume-v1.tar.gz"
@@ -30,7 +30,7 @@ run_timed() {
     local label=$1 limit=$2
     shift 2
     set +e
-    (ulimit -v 1048576; /usr/bin/time -v -o "$out/$label-time.txt" timeout "$limit" taskset -c "$cpu" "$@" > "$out/$label.stdout" 2> "$out/$label.stderr")
+    (ulimit -v 1048576; python3 "$out/source/resource_time.py" "$out/$label-cost.json" timeout "$limit" taskset -c "$cpu" "$@" > "$out/$label.stdout" 2> "$out/$label.stderr")
     local code=$?
     set -e
     printf '%s\n' "$code" > "$out/$label-EXIT_CODE.txt"
@@ -47,5 +47,5 @@ run_timed producer 3600 "$out/bin/producer" "$out/input" "$out/input/backmap.jso
 sha256sum "$out/result.json" > "$out/checker-input-manifest.sha256"
 run_timed checker 3600 "$out/bin/checker" "$out/input/evidence/p192-d7-kernel3-plane-quartic.json" "$out/input/backmap.json" "$out/result.json"
 cp "$out/checker.stdout" "$out/checker-result.json"
-sha256sum scaled_relation.cpp scaled_checker.cpp PROTOCOL.md run-relations.sh > "$out/post-call-source-manifest.sha256"
+sha256sum scaled_relation.cpp scaled_checker.cpp resource_time.py PROTOCOL.md run-relations.sh > "$out/post-call-source-manifest.sha256"
 sha256sum -c "$out/pre-call-manifest.sha256" > "$out/unchanged-bytes.txt"
