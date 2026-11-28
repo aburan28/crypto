@@ -19,6 +19,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Record the 14-day revert checks for the pre-loop autonomy baseline (PRs #3245, #3383, #3405, #3408, #3444, #3447, #3723, #3839) and #4184/#4205/#4220, and regenerate the autonomy reports (Claude, started 2026-11-28, branch claude/festive-franklin-eyxi6d).
 - [x] Package the durable P-192 degree-311, E4 carrier, and later marked-response lineage into a source-linked assessment, while recording the replaced transient matrix/CM/toy evidence as unavailable rather than promoting it (Codex, completed 2026-11-28, tracking PR #5436, result PR #5445). [pcc:unverified]
 
 - [x] Screen a target-dependent genus-two cover trace for the P-192 ray sign (Codex, completed 2026-11-28, branch codex/p192-genus2-trace-20261128, PR #5438; complete 97/997 controls and P-192 `d=2` mismatch). [pcc:unverified]
