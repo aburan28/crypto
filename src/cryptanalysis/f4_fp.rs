@@ -38,6 +38,7 @@
 //! Root extraction uses closed forms through degree two and a scan-versus-
 //! Frobenius cost estimate for higher degrees. [`solve_with_root_mode`]
 //! retains explicit scan and algebraic controls for matched comparisons.
+#![cfg_attr(test, allow(clippy::field_reassign_with_default))]
 //! An opt-in diagnostic policy (`F4_FP_LINEAR_ROOTS=1`, default off) first
 //! substitutes a pure univariate linear equation analytically. Other root
 //! finding and the final exact input check are unchanged.
@@ -5071,7 +5072,7 @@ fn rref_u32_barrett_deferred(
         pp_add(PP_DEF_BACK_SER, pp_ops() - o0);
         let pivots: Vec<usize> = known.iter().map(|(c, _)| *c).collect();
         *rows = known.into_iter().map(|(_, r)| r).collect();
-        return Some(pivots);
+        Some(pivots)
     } else {
         let back = |i: usize| -> Vec<u32> {
             let (_, row) = &known[i];
@@ -9634,42 +9635,63 @@ fn f4_with_arithmetic(
             }
         }
         if matches!(account, VisitAccount::Off)
-            && lm_packed.is_some()
             && opts.resource_limits.is_none()
             && !new_polys.is_empty()
         {
-            // Batch the packed UPDATE calls: one path, no per-poly phase_scope.
-            let lmp = lm_packed.as_mut().unwrap();
-            let n = new_polys[0][0].0.len();
-            for f in new_polys {
-                basis_terms += f.len();
-                let k = basis.len();
-                let h = pack(&f[0].0);
-                let new = match gm_update_packed(
-                    h, lmp, &mut pairs, &mut above, &mut alive, k, gm, None, None,
-                ) {
-                    Ok(v) => v,
-                    Err(stop) => abort_call!(stop),
-                };
-                lmp.push(h);
-                for (i, lp) in new {
-                    let d = packed_degree(lp, n);
-                    let pair = Pair {
-                        i,
-                        j: k,
-                        lcm: Vec::new(),
-                        lcm_p: lp,
-                        degree: d,
+            if let Some(lmp) = lm_packed.as_mut() {
+                // Batch the packed UPDATE calls: one path, no per-poly phase_scope.
+                let n = new_polys[0][0].0.len();
+                for f in new_polys {
+                    basis_terms += f.len();
+                    let k = basis.len();
+                    let h = pack(&f[0].0);
+                    let new = match gm_update_packed(
+                        h, lmp, &mut pairs, &mut above, &mut alive, k, gm, None, None,
+                    ) {
+                        Ok(v) => v,
+                        Err(stop) => abort_call!(stop),
                     };
-                    if d > opts.max_degree {
-                        above.push(pair);
-                    } else {
-                        pairs.push(pair);
+                    lmp.push(h);
+                    for (i, lp) in new {
+                        let d = packed_degree(lp, n);
+                        let pair = Pair {
+                            i,
+                            j: k,
+                            lcm: Vec::new(),
+                            lcm_p: lp,
+                            degree: d,
+                        };
+                        if d > opts.max_degree {
+                            above.push(pair);
+                        } else {
+                            pairs.push(pair);
+                        }
                     }
+                    pairs_above_bound = above.len();
+                    basis.push(f);
+                    alive.push(true);
                 }
-                pairs_above_bound = above.len();
-                basis.push(f);
-                alive.push(true);
+            } else {
+                for f in new_polys {
+                    basis_terms += f.len();
+                    account_or_abort!(
+                        account.charge_usize(VisitAccountingCounter::BasisTerms, f.len())
+                    );
+                    admit!(add(
+                        f,
+                        &mut basis,
+                        &mut alive,
+                        &mut pairs,
+                        &mut above,
+                        opts.max_degree,
+                        &mut pairs_above_bound,
+                        gm,
+                        lm_packed.as_mut(),
+                        opts.resource_limits.as_ref(),
+                        opts.resource_limits.and(opts.deadline),
+                        account,
+                    ));
+                }
             }
         } else {
             for f in new_polys {
