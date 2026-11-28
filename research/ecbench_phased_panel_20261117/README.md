@@ -54,7 +54,8 @@ with `rho.negation` and `ic.hyperelliptic_v2`. The transfer lane pins
 `P1-K0-23-G3-COVER`, the degree-three same-field pullback into a genus-3
 Jacobian image, with source rho, generic destination rho/BSGS controls, a
 pushforward-projected characteristic-two hyperelliptic index-calculus
-candidate, charged source replay, and nine exclusive cold wall phases. Phases
+candidate with explicit single-large-prime partial pairing, charged source
+replay, and nine exclusive cold wall phases. Phases
 2–4 still fail closed. The Phase 1
 specs are preregistrations, not completed benchmarks or speedup evidence.
 

@@ -625,6 +625,11 @@ const GENUS3_PROJECTED_IC_PARAMS: &[ParamDecl] = &[
         help: "degree-one factor-base cap; 0 selects q^(2/(g+1)) for the genus-3 cover",
     },
     ParamDecl {
+        name: "large_primes",
+        default: Some("0"),
+        help: "0 keeps only full relations; 1 pairs partials sharing one canonical off-base degree-one place",
+    },
+    ParamDecl {
         name: "extra_relations",
         default: Some("8"),
         help: "rows beyond the factor-base columns plus the target column before the first solve",
@@ -1078,7 +1083,7 @@ pub fn registry() -> &'static [MethodDecl] {
         MethodDecl {
             id: "jacobian_image.genus3_projected_ic_v1",
             family: "ic",
-            summary: "transfer-aware characteristic-two genus-3 hyperelliptic index calculus on the exact degree-three cover image: actual degree-one relations and sparse elimination, with factor-base columns made valid modulo r by arbitrary-class pushforward and source-cofactor clearing; complete nine-phase cold wall and charged source replay, while destination native work remains unpriced in source GAE",
+            summary: "transfer-aware characteristic-two genus-3 hyperelliptic index calculus on the exact degree-three cover image: actual degree-one relations, optional single-large-prime partial pairing, and sparse elimination, with factor-base columns made valid modulo r by arbitrary-class pushforward and source-cofactor clearing; complete nine-phase cold wall and charged source replay, while destination native work remains unpriced in source GAE",
             entry: "binary_hyperelliptic_index_calculus::binary_hec_projected_index_calculus_dlp + binary_cubic_pullback_nine_phase_v2",
             applies: Applies::BinaryOnly,
             params: GENUS3_PROJECTED_IC_PARAMS,
@@ -5549,6 +5554,7 @@ fn solve_genus3_projected_ic(
             .map_err(|_| format!("parameter `{name}` does not fit usize"))
     };
     let fb_size = number("fb_size")?;
+    let large_primes = param_u64(method, "large_primes")?;
     let extra_relations = number("extra_relations")?;
     let branches = number("branches")?;
     let d_step_in = param_u64(method, "d_step_in")?;
@@ -5556,6 +5562,7 @@ fn solve_genus3_projected_ic(
     let threads = number("threads")?;
     if fb_size > (1 << 24)
         || extra_relations > (1 << 20)
+        || large_primes > 1
         || branches == 0
         || branches > (1 << 20)
         || d_step_in < 2
@@ -5581,6 +5588,7 @@ fn solve_genus3_projected_ic(
         linear_algebra: crate::cryptanalysis::hyperelliptic_index_calculus::LinearAlgebra::Sparse,
         smoothness:
             crate::cryptanalysis::binary_hyperelliptic_index_calculus::BhecSmoothnessTest::Trace,
+        large_primes: large_primes == 1,
         threads,
     };
 
@@ -5732,15 +5740,13 @@ fn solve_genus3_projected_ic(
     solver_setup
         .native
         .insert("factor_base_columns".into(), ic.factor_base_size as u64);
-    solver_setup
-        .native
-        .insert("factor_base_wall_ns".into(), ic.factor_base_wall_ns);
+    let relation_or_walk = jacobian_phase_timed("relation_or_walk", relation_ops, relation_wall_ns);
     let phases = vec![
         empty_timed_phase("route_search", 0),
         empty_timed_phase("construction", construction_wall_ns),
         empty_timed_phase("forward_map", forward_wall_ns),
         solver_setup,
-        jacobian_phase_timed("relation_or_walk", relation_ops, relation_wall_ns),
+        relation_or_walk,
         linear_algebra,
         empty_timed_phase("individual_log_or_descent", 0),
         empty_timed_phase("source_recovery", recovery_wall_ns),
@@ -5756,6 +5762,18 @@ fn solve_genus3_projected_ic(
         ("relation_trials_uncharged".into(), ic.trials as u64),
         ("smooth_relations".into(), ic.smooth_trials as u64),
         ("retained_relations".into(), ic.relations as u64),
+        (
+            "large_prime_partials_uncharged".into(),
+            ic.partial_relations as u64,
+        ),
+        (
+            "large_prime_combinations_uncharged".into(),
+            ic.combined_relations as u64,
+        ),
+        (
+            "discarded_off_base_relations".into(),
+            ic.discarded_off_base as u64,
+        ),
         (
             "jacobian_group_operations_uncharged".into(),
             (ic.jacobian_ops + ic.verification_adds + ic.verification_doubles) as u64,
@@ -5792,9 +5810,16 @@ fn solve_genus3_projected_ic(
             "projection_runtime_check": "the arbitrary-class pushforward certificate matched the typed phi_*phi^*=[3] composition for both generator and target",
             "factor_base_kind": "seeded degree-one places on the exact genus-3 cover",
             "factor_base_size": ic.factor_base_size,
+            "factor_base_wall_ns": ic.factor_base_wall_ns,
+            "large_primes": params.large_primes,
             "relation_trials": ic.trials,
             "smooth_relations": ic.smooth_trials,
             "retained_relations": ic.relations,
+            "partial_relations": ic.partial_relations,
+            "combined_relations": ic.combined_relations,
+            "discarded_off_base": ic.discarded_off_base,
+            "partial_relation_bookkeeping_wall_ns": ic.partial_wall_ns,
+            "large_prime_contract": "single-large-prime only: pair two split divisors sharing the same canonical off-base degree-one place and cancel it exactly before pushforward/cofactor projection",
             "linear_algebra": "sparse Markowitz-lite elimination modulo r",
             "linear_algebra_row_ops": ic.solve_row_ops,
             "destination_candidate_verified": ic.solved,
@@ -10651,6 +10676,7 @@ mod tests {
             id: "jacobian_image.genus3_projected_ic_v1".into(),
             params: [
                 ("fb_size", "32"),
+                ("large_primes", "1"),
                 ("extra_relations", "8"),
                 ("branches", "32"),
                 ("d_step_in", "4"),
@@ -10667,6 +10693,9 @@ mod tests {
         assert!(!report.exhausted);
         assert_eq!(report.detail["relation_label_scale"], "12");
         assert_eq!(report.detail["destination_candidate_verified"], true);
+        assert_eq!(report.detail["large_primes"], true);
+        assert!(report.detail["partial_relations"].as_u64().unwrap() > 0);
+        assert!(report.detail["combined_relations"].as_u64().unwrap() > 0);
         assert_eq!(
             report
                 .phases

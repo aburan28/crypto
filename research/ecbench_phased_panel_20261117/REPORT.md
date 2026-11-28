@@ -40,7 +40,8 @@ same-Jacobian negation rho and hyperelliptic index calculus. The transfer entry
 is a degree-three same-field pullback from `P1-K0-23` to a genus-3 Jacobian
 image with source rho, generic destination rho/BSGS controls, a
 pushforward-projected characteristic-two hyperelliptic relation candidate,
-source replay, and nine-phase cold wall accounting. Phases 2–4 remain blocked. These are executable
+whose frozen Phase 1 parameters enable exact single-large-prime partial
+pairing, source replay, and nine-phase cold wall accounting. Phases 2–4 remain blocked. These are executable
 preregistrations, not completed measurements or speedup results [12–15].
 
 | Lane | P1 | P2 | P3 | P4 |
