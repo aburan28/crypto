@@ -644,3 +644,20 @@ The #link("EC_JACOBIAN_CYCLE_013_P6421/PROTOCOL.md")[#13 larger-subgroup non-fib
 + *#52/#47/#84 solve-stage methods.* Measure on a naturally collected matrix large enough that exact solve dominates collection; report TT/Ising/separator overhead and direct finite-field elimination on identical rows. The current #47 full-support matrix selector costs far more than its direct solve. `[pcc:unverified]`
 
 The 100 individually indexed primary dispositions remain 5 bounded original-mechanism stages, 32 partial EC controls, 18 analytic screens and 45 descriptions without a runnable EC construction or matching input. These new panels deepen existing rows and do not make the uninstantiated 45 experiments complete. `[pcc:unverified]`
+
+== 2026-11-28 coined walk, residue slices and MCMC continuation
+
+The #link("EC_QUANTUM_WALK_041/PROTOCOL.md")[#41 coined-walk panel] used a 16-mask signed EC relation graph. Root reran the independent exact GP replay. At frozen steps 2/4/8, marked probabilities were 1/2, 13/32 and 403/2048, versus checked classical-walk 11/32, 127/256 and 22943/32768. The classical simulator made 624 EC additions at step 12. A scalable EC graph, coherent circuit and target certificate are still absent. #41 is now a partial EC control. `[pcc:unverified]`
+
+The #link("WS68_RESIDUE_SLICES_094/RECEIPT.md")[#94 coordinate-residue panel] matched direct and nested lookup on all 208 probes, 162 exact witnesses, ranks 16/17 and scalar 4100. Both arms charged 8004 collection EC additions; the nested arm added 30,592 residue operations and 104,277 bucket scans. Root recompiled and matched both independent native EC replays and the filter-counter replay. Its equality filter acts only after pair-table and residual-point construction; #94 is a partial EC control. `[pcc:unverified]`
+
+The #link("WS68_MCMC_099/RECEIPT.md")[#99 eight-seed Metropolis panel] predicted stationary table hits 649/12309 against uniform 45/1013, yet observed 184 versus 207 exact hits per 4096 paid proposals, Metropolis versus always-accept. Both pinned 7/8 arms with different censoring. Listed full-cap EC additions were 4895/4918 across eight fresh arms, plus a 1,018,081-y-test census per fresh arm; matched rho used 151 additions per arm. Independent native replay checked all 8192 proposals and 16 streams. This is a bounded original-mechanism stage with no cold-cost or coverage gain. `[pcc:unverified]`
+
+The 100 primary dispositions are now *6 bounded original-mechanism stages, 34 partial EC controls, 18 analytic screens and 42 descriptions missing a runnable EC construction or matching input*. Every numbered idea has a disposition; the 42 missing-construction entries are not experimental completions. The local checkpoint gate exits 2 for missing `.resume/RESUME.md`; the user authorized the bounded public local bypass. `[pcc:unverified]`
+
+=== Highest-impact next directions after the continuation
+
++ *#24 exact relation generation.* Preserve checked S4 quotient rows and rank while reducing the remaining 58,752 candidate-sum additions toward same-target rho's 84 on the fixed E/F1031 instance; repeat on a held-out curve with complete cold costs. `[pcc:unverified]`
++ *#13 target-bearing Jacobian cycle.* Convert non-fibre F6421 rows to a target-column pivot before a direct signed-source collision, independently replaying divisor reduction and charging cover/map cost. The observed ranks remain 35/35. `[pcc:unverified]`
++ *#75/#76 partial-relation geometry.* Predict a coefficient-compatible cycle earlier than the identical-stream direct-point collision and charge pair setup; the tested F1/L32 graph has no earlier certificate. `[pcc:unverified]`
++ *#99 inexpensive EC potential.* Revisit only if prelookup scoring improves exact relations and target-rank yield per paid proposal on held-out curves after score construction and rejection are charged. #41's coherent-circuit prerequisite and #94's post-table filter place them behind the relation-generation directions. `[pcc:unverified]`
