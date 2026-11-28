@@ -1,0 +1,16 @@
+error: this file contains an unclosed delimiter
+  --> research/prime_field_100_ideas_20261123/WS68_GRAPH_CYCLE_075_076/verify.rs:27:85
+   |
+14 | ...->(Pt,i64){match q{Pt::O=>(q,1),Pt::A(_,y)=>if y<=m(-y,P){(q,1)}else{(neg(q),-1)}}
+   |              - unclosed delimiter
+...
+17 | ...ze){let raw=fs::read_to_string(format!("case{case}.stdout")).unwrap();let (pts,tests)=scan();let(g,q)=(pts[0],pts[L+1]);let mut c=0;assert_eq!(times(R,g,&mut c),Pt::O);assert_eq!(times(R,q,&mut c),Pt::O);let header=raw.lines().find(|l|l.starts_with("header ")).unwrap();assert_eq!(key(header,"case=")as usize,case);assert_eq!(key(header,"seed=")as u64,SEEDS[c...
+   |       - this delimiter might not be properly closed...
+...
+26 | ...g,q);assert_eq!((it,d,n),(key(summary,"rho_iterations="),key(summary,"rho_scalar="),key(summary,"rho_adds=")as u64));println!("VERIFY_OK case={case} q={q:?} candidates=512 edges={} graph_pin={} hash_pin={} rho_steps={it} rho_adds={n} point_and_rank_replay=true",edges.len(),graph_pin.map(|x|x as i64).unwrap_or(-1),hash_pin.map(|x|x as i64).unwrap_or(-1));}
+   |                                                                                                                                                                                                                                                                                                                                                                        - ...as it matches this but it has different indentation
+27 | ...:usize=env::args().nth(1).unwrap().parse().unwrap();verify(case)}
+   |                                                                     ^
+
+error: aborting due to 1 previous error
+

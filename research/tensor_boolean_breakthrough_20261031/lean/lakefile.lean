@@ -14,6 +14,10 @@ require ECDLP from git
   "https://github.com/kaarelkaarelson/fast-ecdlp" @
     "d1deb5abe008e981206ed58cbd83012b6afc3740" / "lean"
 
+require ECDLPv2 from git
+  "https://github.com/kaarelkaarelson/fast-ecdlp" @
+    "d1deb5abe008e981206ed58cbd83012b6afc3740" / "v2/lean"
+
 require theorem_refutations from "../../theorem_census_20261109/lean"
 require semaev_symmetry_audit from "../../semaev_symmetry_audit_20261113/lean"
 
@@ -58,4 +62,5 @@ lean_lib TensorBoundaryBounds where
   roots := #[`TensorBoundaryBounds, `DilationScaleSpecialization,
     `DilationScaleDegree, `DilationScaleExplicitDegree,
     `RecursiveSemaevNaturality, `FiniteFieldSemaevVanishing,
-    `DilationSemaevBridge, `DilationNonzeroBounds, `SemaevRelationSigns]
+    `DilationSemaevBridge, `DilationNonzeroBounds, `SemaevRelationSigns,
+    `CollectorBinding]

@@ -2249,6 +2249,140 @@ exact scalar-sign evaluators. The selected P-192 panel does not
 estimate population bias, and no same-target cost advantage is
 inferred from compact Miller evaluation. [pcc:unverified]
 
+## Lattès cycle jets at a marked point
+
+On the nonidentity P-192 x-coordinates, doubling has two cycles. The
+known order calculation gives `2^N ≡ -1 (mod r)` for
+`N=(r-1)/4`, so each cycle point is fixed by the x-map
+`f_m(x(P))=x([m]P)` for `m=2^N`. The first derivative at each
+point is `-m (mod p)`, independent of the cycle. The next jet
+looks point-dependent, but it reduces to a small coordinate
+function. Write `F(x)=x^3+ax+b`. The invariant differential gives
+`f_m'(x(P))=m y([m]P)/y(P)`; differentiating at `[m]P=-P`
+gives
+
+`f_m''(x(P)) = m(m+1) F'(x(P))/(2F(x(P)))`.
+
+The multiplier `m` is reduced modulo `p` in this expression; on
+P-192 its product `m(m+1)` is nonzero. As `F(x(P))=y(P)^2`, the
+field quadratic character of this derivative, normalized at `G`,
+is exactly the character of `F'(x(P))/F'(x(G))`. For P-192,
+`F'(x)=3(x^2-1)`. The coordinate-input replay returns `-1` at
+`P=[4]G`, while `χ_r(4)=+1`. Complete order-97 and order-997
+controls agree in 42/96 and 504/996 cases, with first failures at
+`d=2` on each. The replay also evaluates `[r-1]` on a truncated
+power-series lift and checks the first and second derivative
+**field values** on both controls and at `G` and `[4]G` on P-192.
+Their second-coefficient ratio has field character `-1`.
+It uses `[r-1]` for
+this independent formal check because `r-1` has logarithmic bit
+length, while the actual integer `2^N` does not; the displayed
+identity holds for any `m≡-1 (mod r)`. [pcc:unverified]
+
+There is a bound for every individual Taylor coefficient of this
+same endpoint map. Write
+`f_m(x(P)+t)=x(P)+Σ_(k≥1) a_k(P)t^k`, with `a_1=-m`.
+For `2≤k<p`, coefficient comparison in
+`(f_m')² F(x)=m² F(f_m(x))` is linear in `a_k`, with
+coefficient `-2km F(x(P))`. Inductively,
+
+`a_k(P)=N_k(x(P))/F(x(P))^(k-1)`,  `deg_x N_k≤3(k-1)`.
+
+For the induction, put all already known terms in the coefficient
+of `t^(k-1)` over `F(x(P))^(k-2)`. Their numerators have degree at
+most `3(k-1)` because `F` is cubic; dividing by the displayed
+linear coefficient proves the next case. The resulting rational
+map on `E` has degree at most `6(k-1)`. The single-rational-function
+character gate above requires degree `>2^92` for exact ray-sign
+equality on every nonidentity P-192 point. Consequently an
+everywhere-defined, nonzero **single** jet-character feature cannot
+be exact when `k≤floor(2^92/6)+1`. A product of jet characters is
+also excluded when `6Σ_i(k_i-1)≤2^92` and the product is
+everywhere-defined and nonzero. This excludes exactness for this
+specified family; it does not bound separate Boolean tests, bias,
+or coefficient orders above the threshold. It is a degree gate,
+not an evaluation-time bound. [pcc:unverified]
+
+The [replay](lattes_jet_screen.py) emits
+[`LATTES_JET_RESULTS.json`](LATTES_JET_RESULTS.json). Prior work:
+the existing single-function bound above uses
+[Shparlinski–Stange, Lemma 4.1](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/6D1DC44634CB19BEF784CE153323C084/S0008439500021871a.pdf/character-sums-with-division-polynomials.pdf);
+[Ugolini](https://arxiv.org/abs/1509.05365) treats the general
+endomorphism-induced functional-graph setting. KB revision
+`0ebe094eb6054cb8ae9da01c6a8f25c4` returned
+`source:9edb0a92ffcce02b230664e156867903` at
+`crypto-autoresearcher:knowledge/leads/ecdlp/exotic/LEAD-EXO-lattes-xline-dynamics.yaml`
+and `source:493eeda430cb483198da900d8dde4abb` at
+`crypto-autoresearcher:ledger/proposals/IDEA-20260823-0cec0b.yaml`;
+they already describe Lattès dynamics and an orbit-product
+membership predicate, respectively. This section's calculation is
+scoped to fixed-order jets of the cycle iterate. [pcc:unverified]
+
+## Target-dependent split-cover trace character
+
+For a nonzero rational point `P`, put `c=x(P)` and
+`F(X)=X^3+aX+b`. Since the group has odd prime order,
+`F(c)=y(P)^2≠0`. The smooth genus-two curve
+`C_c: y^2=F(c+z^2)` maps to `E` by `(z,y)↦(c+z^2,y)`.
+Its second elliptic quotient is the quartic
+`E'_c: v^2=uF(c+u)`, via `(z,y)↦(u=z^2,v=zy)`.
+With `A=F(c)`, the substitution `X=A/u`, `Y=Av/u^2`
+gives the point-count model
+
+`Y^2=X^3+(3c^2+a)X^2+3cAX+A^2`.
+
+This is the standard split-Jacobian situation described by
+[Kuhn, *Curves of Genus 2 with Split Jacobian*](https://www.ams.org/journals/tran/1988-307-01/S0002-9947-1988-0936803-3/S0002-9947-1988-0936803-3.pdf).
+The displayed specialization and the following parity calculation
+are checked by the replay; no novelty claim is made. [pcc:unverified]
+
+Let `S` be the `(r-1)/2` distinct rational nonidentity
+`x`-coordinates, and `T(X)=∏_(s∈S)(X-s)`. For `c∈S`, let `K_c`
+count the other `s∈S` for which `χ_p(s-c)=+1`. The two points
+above `O`, the two branch points above `±P`, and four points for
+each such `s` give `#C_c(F_p)=4+4K_c`. Since `|S|` is even,
+the Legendre character of `T'(c)=∏_(s≠c)(c-s)` is
+`-χ_p(-1)(-1)^K_c`. The prefactor is independent of `c` and
+cancels when normalized at `G`. The two elliptic quotients give
+`#C_c=p+1-t_E-t_(E'_c)`, so the exact coordinate-input feature is
+
+`B_G(P)=χ_p(T'(x(P))/T'(x(G)))=(-1)^((#E'_(x(P))−#E'_(x(G)))/4)`.
+
+The quotient-order difference is divisible by four. Only the
+orders modulo eight are needed. This feature can be evaluated
+from `x(P)` by constructing and counting the small companion
+elliptic curve; the verifier alone uses the scalar label `d`.
+The kernel polynomial `T` has degree `(r-1)/2`, so the earlier
+low-degree rational-character bound does not settle this
+candidate. [pcc:unverified]
+
+The [replay](genus2_trace_screen.py) checks the quartic count
+against Sage's independent cubic model at four marks on each
+control, and checks the trace bit against a direct product for
+`T'(c)` at every distinct `x` on each control. Complete scalar
+panels gave 52/96 agreements at order 97 (first mismatch `d=2`)
+and 494/996 at order 997 (first mismatch `d=3`). The frozen
+[result](GENUS2_TRACE_RESULTS.json) includes the counts and
+coordinates. On P-192, the companion orders modulo eight at
+`d=1,2,3,4` are `3,7,3,3`; the normalized feature is
+`+1,-1,+1,+1`, while the scalar signs are `+1,+1,-1,+1`.
+The `d=2` target `x` coordinate is
+`5369744403678710563432458361254544170966096384586764429448`;
+the coordinate-only CLI reproduces `-1`. Thus this particular
+trace-mod-eight feature is not the exact P-192 ray sign.
+[pcc:unverified]
+
+Four full P-192 companion counts in the first local Sage run took
+`0.28–0.32` process-CPU seconds each, excluding the control
+screen. This is a measured component time for the exact feature,
+not a cold matched-rho comparison. An evaluator based on a
+different residue or nonlinear combination of companion traces
+needs its own exactness and cost checks. Two untimed full replays
+were byte-identical; the script and result SHA-256 values are
+`afccd239fabcfac2f5f90746193c7bc3b491af5a18b5e1ef8315d8b4d25aadac`
+and `d0691ee06e3670c212e61f38844701a7e97b5f61178f9959973dfa0a12a7b47b`.
+[pcc:unverified]
+
 ## Reproduction and checks
 
 From the repository root:

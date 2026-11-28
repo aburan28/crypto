@@ -26,7 +26,7 @@ case "$wall_seconds" in *[!0-9]*|"") echo "wall-seconds must be a positive integ
 [ -x /usr/bin/time ] || { echo "GNU /usr/bin/time is required" >&2; exit 2; }
 
 grader="$repo/research/prime31_shared_coefficient_membership_20261118/native/target/release/prime31_selector_grader"
-receipt="$repo/research/prime31_shared_coefficient_membership_20261118/toolchain/build-receipt.json"
+receipt="$repo/research/prime31_shared_coefficient_membership_20261118/toolchain/selector-build-receipt-20261128.json"
 [ -x "$grader" ] || { echo "missing executable: $grader" >&2; exit 2; }
 expected_hash="$(jq -er '.grader_binary_sha256' "$receipt")"
 actual_hash="$(sha256sum "$grader" | cut -d' ' -f1)"

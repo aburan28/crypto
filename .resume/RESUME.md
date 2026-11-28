@@ -1,3 +1,107 @@
+# Resume: crypto @ codex/prime31-selector-sat-result-20261128 (draft PR #5437) — Prime31 selector-SAT discriminator
+
+## Goal
+
+Test whether the frozen exact Boolean selector circuit can recover eight
+unknown signed Prime31 factor-base choices with solver work growing below the
+generic `(2B)^4` four-plus-four frontier. Preserve wrong-answer, timeout, OOM,
+UNKNOWN, and negative outcomes; make no generic SAT or ECDLP claim from this
+scoped engineering discriminator.
+
+## Lead / hypothesis
+
+The lead is the weighted slot-specific selector-SAT candidate from merged PR
+#4692 and
+`research/prime31_shared_coefficient_membership_20261118/PROTOCOL_SELECTOR_SAT_20261120.md`.
+The 28 November prime-field review says a changed solver method must first
+complete a predeclared smaller selector family and show a cost trend. The lead
+advances beyond B8 only if every frozen label agrees, every SAT witness replays,
+all forbidden counters are zero, every planned B8 row completes, and a native
+work measure grows below `B^4`. Growth at least `B^4`, or a decisive B8 work
+loss, rejects only this encoding/backend combination.
+
+## Spec
+
+- Human protocol:
+  `research/prime31_shared_coefficient_membership_20261118/PROTOCOL_SELECTOR_SAT_20261120.md`.
+- Machine protocol:
+  `research/prime31_shared_coefficient_membership_20261118/protocol-selector-sat-v1.json`.
+- Local rebuild amendment and receipt:
+  `research/prime31_shared_coefficient_membership_20261118/PREEXECUTION_AMENDMENT_20261128.md`
+  and `toolchain/selector-build-receipt-20261128.json`.
+- Frozen curve: `p=2147483647`, `a=847514846`, `b=2087444724`,
+  `n=2147446831`, cofactor one, generator
+  `(625037715,2100627251)`; slot weights `[1,3,5,7,11,13,17,19]`.
+- Rung/arm order: B4, B6, B8; native CNF semantic priority, then native XNF
+  semantic priority. Each rung uses planted index 00 and the lowest natural
+  panel index labelled negative by the isolated grader. This deterministic
+  selection rule is frozen before any grader execution in this runtime; the
+  grader record and labels never enter a candidate process.
+- Per-case cap: 900 seconds, 16 GiB, one thread, conflict budget 1,000,000,000.
+  Generic half-word controls are B4 4,096, B6 20,736, B8 65,536.
+
+## State
+
+Tracking PR #5433 auto-merged before the source commit. The source is rebased
+onto current main and published in draft result PR #5437. No
+registered selector candidate or grader row has run. Rust/Cargo 1.99.1 is in
+task-local `/workspace/.rustup-prime31` and `/workspace/.cargo-prime31`.
+Byte-identical frozen sources passed 16/16 selector tests and 75/75 native SAT
+tests. Clean rebuilds reproduced candidate SHA-256
+`36e977e45a0a8d3196fe4665d3878f55c1a1bac4271c28ad8fb36e4fff45d7c2`,
+grader SHA-256
+`b10cc47ff4168bd24ffe0c163d7d518e41cbe54534433ef613bd39cd451f5485`,
+and native solver SHA-256
+`908359b7ee0a9f63606842ccb8dd83a75a0529ce49677f09f153d8c82294dbdf`.
+The only launch blocker is checkpoint transport: the environment exposes no
+AWS profile, ambient AWS keys, upload token, or token file.
+
+## Next steps
+
+1. From `/workspace/crypto-pr4692`, run `scripts/checkpoint.sh status`, then
+   `scripts/checkpoint.sh push` and `scripts/checkpoint.sh gate`. Do not run a
+   grader, generate a registered relation, or launch a solver unless the gate
+   succeeds.
+2. After a successful gate, create a fresh artifact directory under
+   `research/prime31_shared_coefficient_membership_20261118/results/` and run
+   `run_registered_grader.sh` for B4, B6, and B8 in order with cap 900.
+3. Record the lowest negative natural index at each rung in a compact frozen
+   selection receipt. Generate planted-00 and selected-natural relation JSON
+   with the bound candidate only after another successful checkpoint gate.
+4. Run `run_registered_case.sh` in the frozen arm/rung order. Stop each arm
+   after two consecutive rung timeouts or one OOM. Independently replay every
+   SAT witness and preserve every case summary.
+5. Commit compact summaries, hashes, resource records, and replays; keep large
+   formulas and full models in checkpoint custody. Evaluate the frozen growth
+   gate before any complete B8 panel.
+
+## Runs in flight
+
+None. No grader, formula generation, candidate solve, or external SAT process
+is running.
+
+## Stop and success conditions
+
+The checkpoint gate is fail-closed. A wrong decoded answer, planted UNSAT,
+IR/lowering mismatch, arithmetic disagreement, or failed EC replay is an
+implementation failure. Timeout, OOM, UNKNOWN, unchecked UNSAT, or an
+incomplete panel is inconclusive. Stop an arm after two consecutive rung
+timeouts or one OOM. Do not run B12/B16/B31 or the complete B8 panel unless
+all preceding correctness, forbidden-counter, completion, and growth gates
+pass. Success for this turn is a source-bound, checkpoint-admitted B4/B6/B8
+smoke matrix with a reported verdict, not a speedup claim.
+
+## Open questions
+
+- Which native work measure remains stable enough across CNF and XNF for the
+  preregistered slope comparison?
+- If selector SAT is not advanced, does the next best surviving route justify
+  the remaining common-support RR9 whole-call accounting cost?
+
+---
+
+# Historical resume entries retained below
+
 # Resume: crypto @ claude/humbert-next-leads-20261120 (PR #4848) — crossover at q < 2^17 + rho audit
 
 ## Goal

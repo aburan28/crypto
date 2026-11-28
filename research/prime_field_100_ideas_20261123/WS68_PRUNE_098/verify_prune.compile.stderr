@@ -1,0 +1,33 @@
+warning: function `on` is never used
+  --> research/prime_field_100_ideas_20261123/WS68_PRUNE_098/verify_prune.rs:65:4
+   |
+65 | fn on(q: Pt, p: i64, a: i64, b: i64) -> bool {
+   |    ^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `rank` is never used
+   --> research/prime_field_100_ideas_20261123/WS68_PRUNE_098/verify_prune.rs:220:4
+    |
+220 | fn rank(mut a: Vec<Vec<i64>>, r: i64, solve: bool) -> (usize, Vec<i64>) {
+    |    ^^^^
+
+warning: panic message contains unused formatting placeholders
+  --> research/prime_field_100_ideas_20261123/WS68_PRUNE_098/verify_prune.rs:75:48
+   |
+75 |         .unwrap_or_else(|| panic!("missing key {k}: {line}"))
+   |                                                ^^^  ^^^^^^
+   |
+   = note: this message is not used as a format string when given without arguments, but will be in Rust 2021
+   = note: `#[warn(non_fmt_panics)]` (part of `#[warn(rust_2021_compatibility)]`) on by default
+help: add the missing arguments
+   |
+75 |         .unwrap_or_else(|| panic!("missing key {k}: {line}", ...))
+   |                                                            +++++
+help: or add a "{}" format string to use the message literally
+   |
+75 |         .unwrap_or_else(|| panic!("{}", "missing key {k}: {line}"))
+   |                                   +++++
+
+warning: 3 warnings emitted
+
