@@ -1,4 +1,4 @@
-# Resume: crypto @ codex/rr9-root-kernel-accounting-20261128 (draft PR #5433) — Prime31 selector-SAT discriminator
+# Resume: crypto @ codex/prime31-selector-sat-result-20261128 (result PR pending) — Prime31 selector-SAT discriminator
 
 ## Goal
 
@@ -42,7 +42,8 @@ loss, rejects only this encoding/backend combination.
 
 ## State
 
-Draft PR #5433 is open at published source commit `1b6e6cdb185c`. No
+Tracking PR #5433 auto-merged before the source commit. The source is rebased
+onto current main at local commit `30e928d728`; its result PR is pending. No
 registered selector candidate or grader row has run. Rust/Cargo 1.99.1 is in
 task-local `/workspace/.rustup-prime31` and `/workspace/.cargo-prime31`.
 Byte-identical frozen sources passed 16/16 selector tests and 75/75 native SAT
