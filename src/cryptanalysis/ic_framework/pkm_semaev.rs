@@ -4997,6 +4997,22 @@ mod tests {
         o
     }
 
+    #[test]
+    fn unsupported_retained_options_fail_closed() {
+        for option in ["charts=all", "layout=levels", "tree=balanced"] {
+            let (_, params) =
+                Params::parse_spec(&format!("pkm-semaev:m=4,{option}")).unwrap();
+            let mut oracle = PkmSemaevOracle::new(4, 2, 1);
+            assert!(oracle
+                .read_params(&params)
+                .unwrap_err()
+                .contains("not implemented"));
+        }
+        let (_, params) = Params::parse_spec("pkm-semaev:m=3,mode=projective").unwrap();
+        let mut oracle = PkmSemaevOracle::new(3, 2, 1);
+        assert!(oracle.read_params(&params).is_ok());
+    }
+
     fn sum(curve: &PrimeCurve, fb: &FactorBase<PrimePoint>, idx: &[usize]) -> PrimePoint {
         let mut ops = GroupOps::default();
         idx.iter().fold(curve.identity(), |acc, &i| {
