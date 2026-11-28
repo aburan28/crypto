@@ -1,0 +1,5 @@
+# V4 independent verifier freeze
+
+Frozen after V4 producer run and before verifier compile or execution. Verifier `verify_v4.rs` SHA-256 `cad4e2f23d1df42a24f49b40685d20634a9578b68ebfcab3c3bf31cf0e9afe94` extends the separately authored V2 Rust verifier with an independent implementation of V4's nine-column selection. It reads the immutable source rows and the preserved `v4_run.stdout`; it does not read the producer's selected rows as inputs to selection.
+
+It independently uses Fermat inversion for EC arithmetic, reconstructs all 152 source and 136 complete identities, reselects eight independent full-support rows and the first natural dependent ninth, compares all printed matrix entries and row identifiers, checks rank eight, full-stream rank nine, nonzero multi-coordinate kernel and nonzero action outside the selected matrix. Compile once with `rustc --edition=2021 -O`, then run once under 60 seconds. Preserve stdout, stderr and exit separately. A mismatch is a failed verification. Tensor factorization cores are not emitted, so this verifier checks the original matrix/kernel certificate but does not independently reconstruct the producer's tensor cores.
