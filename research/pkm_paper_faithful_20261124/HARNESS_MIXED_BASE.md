@@ -163,3 +163,35 @@ Two consequences worth carrying forward:
 2. Any single-row `S` here is a draw from that threshold distribution
    (median ≈ 239, range 120–317), which is why the `B` comparison above cannot
    be settled one run at a time.
+
+## The known-column lever: first attempt fails for a structural reason
+
+The plan was to search the coset `R'` until the generator's abscissa lands in
+`V = x(R' + H)`, putting the known log `1` into the matrix as a unit row.
+`prime-mixed-isogeny:require_x=1` implements exactly that (retry the
+`isogeny_tower_on` seed, verify once at the end, and expose
+`known_column_logs` = `(col, ±1)`), and the harness reports:
+
+```
+no coset in 8192 draws has the required abscissa (x = 1 not in V)
+```
+
+Two structural facts explain it, and they bound the lever:
+
+1. **`V` depends on `R'` only modulo `H`**, so there are exactly `S ≈ 490`
+   distinct zero sets, not a continuum. Retrying the seed samples from those
+   490, not from `p/N` fresh ones.
+2. **`x` must be an abscissa of `E'`, not merely of `E`.** `V ⊂ x(E'(F_p))`,
+   and `x = 1` does not lift on this auxiliary curve, so *no* coset can contain
+   it. Requiring a specific abscissa succeeds only about half the time even
+   before the coset search.
+
+So a known column cannot simply be `G`. It has to be some `[k]G` whose
+abscissa happens to lift on `E'` and lie in one of the `S` cosets — a joint
+search over `k` and the coset, expected cost `p/(S·N) ≈ p/N² ≈ 1` draws per
+`k` when `N² ≈ p`. That is feasible (the density condition sits exactly at
+`N² ≈ p`), but it is a different routine from `require_x`: it needs the
+generator inside the base builder and a `(col, ±k)` known-log return, and it
+was not built here.
+
+Either way, the connectivity claim stands and this attempt does not test it.
