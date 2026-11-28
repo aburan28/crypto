@@ -1941,6 +1941,50 @@ Its SHA-256 is
 the source SHA-256 is
 `cbd341625f18a5c05303934d9e6643e953785b239eccb4482c293d0a92463917`.
 
+### Symmetric midpoint EDS products and disjoint holdout
+
+Set `n=(r-1)/2`. The three point-coordinate features are the field
+quadratic characters of `ψ_(n-1)(P)`, `ψ_n(P)/(2y(P))`, and
+`ψ_(n+1)(P)`. The middle quotient makes the even-index term invariant
+under `P→-P`. Each is evaluable by a logarithmic-depth division-
+polynomial recurrence. We normalized every feature at `G` and checked
+all seven nonempty products, with bit masks `1..7` in the listed
+feature order. The known scalar generated and labelled each marking;
+the feature evaluator received only its point coordinates.
+
+| Curve | Markings | Agreements for masks 1 through 7 |
+| --- | ---: | --- |
+| Order 97 over `F_79` | all 96 | 44, 52, 64, 52, 60, 52, 52 |
+| Order 997 over `F_1009` | all 996 | 494, 478, 470, 494, 514, 494, 494 |
+| P-192 | 1,024 fixed-seed | 496, 485, 521, 517, 543, 522, 524 |
+
+Every product has a counterexample on both complete controls and in
+the P-192 sample. The 543/1,024 selected P-192 score belongs to mask
+5, the product of the two outer terms. The division-polynomial
+identity reduces it to a coordinate difference:
+
+`ψ_(n-1)(P) ψ_(n+1)(P) = ψ_n(P)^2 (x(P)-x([n]P))`.
+
+With `R=[(r+1)/2]P`, `x([n]P)=x(R)` and `P=[2]R`, so the field sign is
+that of `x([2]R)-x(R)=-ψ_3(R)/ψ_2(R)^2`. This has rational-map degree
+at most 10 in `R`. Since `(2/r)=+1`, an exact equality with the scalar
+character would contradict the single-rational-function degree gate
+above. The replay checks the identity at 16 P-192 markings.
+
+A disjoint 8,192-point P-192 holdout for that selected coordinate
+feature, with seed indices 200,000 through 208,191, agreed on
+4,085/8,192 points (signed correlation `-22/8192`). The apparent
+1,024-point positive correlation did not persist. This finite panel
+does not certify a zero full-group correlation or price an amplified
+sign predictor. The complete control counts, P-192 seed formula,
+counterexamples, and holdout result are in
+[`MIDPOINT_EDS_RESULTS.json`](MIDPOINT_EDS_RESULTS.json), replayed by
+[`midpoint_eds_screen.py`](midpoint_eds_screen.py). The source SHA-256
+is `7b6f44a15214def4983154cb9515633e715f1db1b698aefb75ea398ff0078063`;
+the output SHA-256 is
+`fbf385ea832f2e3caf1d3f9027a0079b4825b6406d5987e0abef694a7a5eb0e8`.
+[pcc:unverified]
+
 ### Oracle-model check: EDS residue and shifted Legendre
 
 Two published oracle problems are adjacent to this sign goal but do
