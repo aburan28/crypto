@@ -1,0 +1,22 @@
+{
+ "schema":"isogeny-labs/experiment-seeds/v1",
+ "study_id":"crypto-ec100-lp-independent-20261128",
+ "curve":{"p":10007,"a":1,"b":28,"order":9851,"generator":[2,4582],"selection":"first prime-order curve for fixed p=10007 and ascending b=1..50; GP ellcard returned b=28"},
+ "target_derivation":"SHA-256 of exact UTF-8 label; first four digest bytes as unsigned big-endian u32 modulo 10007 gives x0; scan x upward modulo 10007 and take smallest on-curve y",
+ "targets":[
+  {"id":0,"label":"ec100-lp-independent-v1/target/0","sha256":"4d1024394a626d7ffd0462fd1299e1d0d40dce6f5c22c49c1a22475bb4872725","x0":9088,"offset":0,"point":[9088,3651]},
+  {"id":1,"label":"ec100-lp-independent-v1/target/1","sha256":"099b5332ad4a14774977f02aa288e2126846b6725fb5c67489dd88b13a9ed320","x0":1580,"offset":1,"point":[1581,4757]},
+  {"id":2,"label":"ec100-lp-independent-v1/target/2","sha256":"71108b09a9b1c78c3d051e46ae7c18c1e9c9e6bc2546c7c2701d88e471895958","x0":2671,"offset":0,"point":[2671,3036]},
+  {"id":3,"label":"ec100-lp-independent-v1/target/3","sha256":"4d3f551eb9cd399feb61070d13012b434e499ad206c6b5977fe22f54f16e8950","x0":9634,"offset":0,"point":[9634,3237]}
+ ],
+ "coefficient_derivation":"SHA-256 of exact UTF-8 label; first eight digest bytes as unsigned big-endian u64 initialise source-defined xorshift64; successive outputs yield a=output mod 9851, b=1+(output mod 9850)",
+ "coefficient_streams":[
+  {"id":0,"label":"ec100-lp-independent-v1/coeff/0","sha256":"b1d677c3837f8c02d179a52a7f6d01f4d824ee788970a25d247250f43a51384f","seed":"b1d677c3837f8c02"},
+  {"id":1,"label":"ec100-lp-independent-v1/coeff/1","sha256":"80d36f9cb189b0de70618dbbb81f535413acbe9963edd12b270b46ad5dc1f498","seed":"80d36f9cb189b0de"},
+  {"id":2,"label":"ec100-lp-independent-v1/coeff/2","sha256":"a5a9341a66467bbacafb09d42405f63e94c94e29b697081f06d48cb87df19b2e","seed":"a5a9341a66467bba"}
+ ],
+ "cases":"case=3*target_id+stream_id; exact same ordered 768 candidates to both arms; stream reused across targets intentionally; fresh process per case",
+ "rho":"same-target deterministic Floyd x mod 3 walk with initial seeds 1..4; repeats across coefficient streams for one target",
+ "arm_schedule":"full-only first, partial second; wall times diagnostic only",
+ "independent_replay":"all 12 cases, regenerate full candidate bytes, source rows, closure, point checks, rank and target"
+}
