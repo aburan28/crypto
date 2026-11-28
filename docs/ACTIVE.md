@@ -19,7 +19,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Screen symmetric midpoint EDS sign products and the disjoint P-192 holdout (Codex, started 2026-11-28, branch codex/p192-midpoint-eds-20261128). [pcc:unverified]
+- [x] Screen symmetric midpoint EDS sign products and the disjoint P-192 holdout (Codex, completed 2026-11-28, branch codex/p192-midpoint-eds-20261128, tracking PR #5427, result PR #5428; complete 97/997 controls and 8,192-point holdout). [pcc:unverified]
 - [x] Screen the r-division-polynomial derivative at P-192 rational torsion as a coordinate-input scalar-sign feature (Codex, completed 2026-11-28, branch codex/p192-division-derivative-20261128, PR #5424; direct P-192 mismatch and six Sage polynomial derivative checks). [pcc:unverified]
 - [x] Record the even corrected-Miller point-feature screen (Codex, completed 2026-11-28, branch codex/p192-miller-even-screen-20261128, tracking PR #5420, result PR #5421; two even combinations have explicit P-192 sign mismatches and complete order-97 controls). [pcc:unverified]
 - [x] Screen the shift-corrected Miller theta character for a P-192 scalar sign (Codex, completed 2026-11-28, branch codex/p192-miller-theta-screen-20261128, result PR #5416; exact negation identity and P-192 opposite-sign pair reject exactness). [pcc:unverified]
