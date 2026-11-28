@@ -36,8 +36,10 @@ The panel stops at four summands and cannot establish an asymptotic bound.
 
 ## Review and execution
 
-- Native command: `ecbench retained-chain-study --phase probe --out NEW_DIR`
-  or `--phase pipeline`. Use a fresh directory; no experiment has run here.
+- Planned native command: `ecbench retained-chain-study --phase probe --out NEW_DIR`
+  or `--phase pipeline`. Both now stop at preflight until the requested
+  chart/layout/tree options are implemented and tested; no valid experiment
+  has run here.
 - L2 specs: [pipeline-m3.json](pipeline-m3.json) and
   [pipeline-m4.json](pipeline-m4.json), with matched rho and A/A controls.
 - [RUNBOOK.md](RUNBOOK.md) records source/image binding, submission and
