@@ -37,7 +37,7 @@ negative result, or turning a presentation-level saving into an exponent claim.
 | A5 | First construct an implicit joint oracle with `s' + t < m - 1`, `m >= 5`. No experiment is admitted without the construction. |
 | A6 | Apply the frozen 2026-11-21 decider to finished m=3, t=3..5 solves. |
 | A7 | Determine the certified character-design degree at c=5. A linear degree slope settles the m=2 negative. |
-| A8 | Compare the Coppersmith reach from the S5 Newton polytope with the required coordinate bound `X_i ~= p^(1/5)` (equivalently product `X_1...X_4 ~= p^(4/5)`). |
+| A8 | Compare the Coppersmith reach from the fixed-target S5 Newton polytope with the required product `X_1...X_4 ~= p` (equal coordinate bound `X_i ~= p^(1/4)`). |
 | A9 | Compute the BKK mixed volume and total-degree Bezout number of the S3 chain for m=3..6. Do not infer fewer solutions than actual decompositions. |
 | A10 | Revisit SAT/XL/MinRank only after A3/A4 determine a degree law. |
 

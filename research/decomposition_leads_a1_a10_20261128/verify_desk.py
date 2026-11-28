@@ -55,7 +55,10 @@ def s5_bound() -> dict[str, object]:
     normalized_volume = math.factorial(4) * volume
     total_reach = normalized_volume ** (-1 / 4)
     coordinate_reach = total_reach / 4
-    target = 1 / 5
+    # S5 has four unknown decomposition coordinates once x_R is fixed.  The
+    # owner's product condition X1*X2*X3*X4 ~= p therefore needs 1/4 in each
+    # equal coordinate (total reach one).
+    target = 1 / 4
     return {
         "terms": terms,
         "coordinate_degrees": degrees,

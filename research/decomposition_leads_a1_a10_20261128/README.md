@@ -7,16 +7,16 @@ identity. All new conclusions are `[pcc:unverified]`.
 
 | ID | Standing after reconciliation | Evidence and remaining obligation |
 |:--|:--|:--|
-| A1 | **closed within the specified Coppersmith class** | Inherits A8: the equal-bound S5 coordinate reach is about 0.01412, versus 0.2 required. This does not rule out a non-Coppersmith small-root algorithm. |
+| A1 | **closed within the specified Coppersmith class** | Inherits A8: the equal-bound fixed-target S5 coordinate reach is about 0.01412, versus 0.25 required by `X_1...X_4 ~= p`. This does not rule out a non-Coppersmith small-root algorithm. |
 | A2 | **partial / open** | Typed transfer obligations are in `A2_TRANSFER_ASSESSMENT.json`. A complete toy 2-isogeny control preserved logs but no operation advantage. The scaling decision remains A4's degree ladder. |
 | A3 | **open; high-memory blocked** | Finished m=3 degrees are 6,6,7. Existing m=4 t=4 Kummer/isogeny cells reached only D>=7 before about 13 GiB kills. No finished m=4/m=5 slope exists. |
 | A4 | **open; high-memory blocked** | Finished fulldiv m=4 degrees are 8 at N=8,16; N=32 is D>=8 and unfinished. Finished blockdiv4 m=5 is 16 at N=8; N=16 is D>=16 and unfinished. N=64/N=32 remain unrun. |
 | A5 | **partial / open** | `A5_ORACLE_ATTEMPT.md` specifies the oracle and shows why split-sum, chain-DP, and product-tree candidates miss the window. No construction exists, so no experiment ran. |
 | A6 | **closed by its frozen decider** | The required m=3 t=3..5 solves finished with degrees 6,6,7. The bounded-at-6 premise failed; the 2026-11-21 rule says not to build the Graeffe oracle. |
 | A7 | **open; high-memory blocked** | c=4 discriminating cell has joint design degree 3. At c=5, d<=3 fails; exact joint d=4 and ball d=5 were OOM/incomplete. A certified c=5 degree is still missing. |
-| A8 | **closed for one-polynomial `(p,S5)^t` Coppersmith lattices** | S5 has the full `[0,8]^4` Newton box. Volume 4096 gives total equal reach 0.056475 and per-coordinate reach 0.014119, a 14.17x shortfall from 1/5. Joint multi-ideal lattices remain outside this particular proof. |
+| A8 | **closed for one-polynomial `(p,S5)^t` Coppersmith lattices** | Fixed-target S5 has the full `[0,8]^4` Newton box. Volume 4096 gives total equal reach 0.056475 versus product exponent 1, or per-coordinate reach 0.014119 versus 0.25: a 17.71x shortfall. Joint multi-ideal lattices remain outside this particular proof. |
 | A9 | **closed as an exponent route** | For the S3 chain, BKK is `2^(m-1)L^(m-1)` and Bezout is `4^(m-1)L^(m-1)` for m=3..6. The ratio is independent of p; BKK equals the fibre count and cannot reduce the actual decomposition count. |
-| A10 | **blocked by the owner's prerequisite** | A3/A4 have not supplied a finished degree law. Existing SAT/SMT evidence remains engineering evidence only; no new solver run was launched. |
+| A10 | **blocked by the owner's prerequisite** | A3/A4 have not supplied a finished degree law, so no new solver run was launched. Existing evidence does not rescue the exponent: the prime-field 20-bit cvc5 formulations timed out while exact lookup finished in 146 probes; the proposed LQ-CDCL removes the modular carry only by becoming a Coppersmith lattice; and the binary CryptoMiniSat arm is 629x slower per target than inherited F4 (all unverified and differently scoped). |
 
 ## Reproduced desk values
 
@@ -47,6 +47,8 @@ self-checks, not independent PCC verification.
   `research/smallroot_followups_20261026/README.md`.
 - `research/math_st_open_problems_20261119/a2_semaev_small_roots/REPORT.md`.
 - `research/prime_field_ic_closure_20261112/bkk_a9_msolve_20261118/README.md`.
+- `research/sat_smt_prime_ic_design_20261030/DESIGN.md` and workspace
+  `docs/ic-thesaurus/engines-measurement.md` (A10 context only; no new run).
 - workspace `docs/notes/pdp-measurement-20261122/VERDICT.md`.
 - workspace `docs/notes/pursue-exotic-leads-20261126/{lead1-bgip.md,lead3-degree.md,lead7-thm20-statements.md}`.
 - workspace `docs/notes/subexp-algo-20261121/{E_STAR_ITRNM_RESULTS.md,E_STAR_COPSM_RESULTS.md}` and their sealed JSON desk artifacts.
