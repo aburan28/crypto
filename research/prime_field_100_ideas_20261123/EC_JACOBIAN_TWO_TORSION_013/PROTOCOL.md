@@ -41,3 +41,27 @@ Rust `compile=0,run=0`, all 16 candidates printed; source SHA-256 as frozen, std
 Cold diagnostic nanoseconds: cover/K/natural-base setup 1,234,000; collection 209,458; rank 542; solve 375; full arm 1,550,875. Matched same-target rho returned and verified scalar 375 in 847 reported EC group operations and 100,292 ns. Different operation types and one run prevent a stable speed ratio. Independent GP `gp=0`, empty stderr, stdout SHA-256 `662da42052a64960dd0e49fba7656e762bf37593473237bd45edbc5520a107a7`; it confirmed unique rational 2-torsion points on each quotient, branch support x=1524/t=1014, and all 401 doubled-translate identities.
 
 This proves no coefficient-compatible signed-x target pivot can come from **this natural rational E2 2-torsion complement** on the certified cover, regardless of candidate schedule. It does not rule out non-torsion complements or unrelated section families; those require a prospective incidence cycle with target coefficient surviving and all cover/map/source work charged before a generic source collision.
+
+## Urgent pullback-equality audit amendment, frozen before its run
+
+The preceding shared-branch-support argument did **not** by itself establish `φ1*(T)=φ2*(B)`: both maps pull back full fibres, including multiplicities and basepoint corrections. Consequently the universal `D(R)=φ1*(R+T)` conclusion above is **suspended pending the direct divisor-class audit** below. The prior producer and GP receipts are retained unchanged. The earlier GP `[2](R+T)=[2]R` check is tautological for 2-torsion T and is not evidence for pullback equality.
+
+Freeze native auditor `examples/ec100_jacobian_two_torsion_pullback_verify_013.rs`, SHA-256 `6f904b0a1345442021fea27487a58f8796d9a0d4871308c84e634e32cd7d09ff`. It prints actual Mumford `φ1*(T)` and `φ2*(B)` using the certified cover maps, compares the classes, and checks `φ1*(R)+φ2*(B)` versus `φ1*(R+T)` for all 401 subgroup sources R=aG. It separately checks `φ1*(R)+φ1*(T)=φ1*(R+T)` to isolate map-homomorphism failures. No equality is asserted in advance; any mismatch is preserved and the universal theorem must be corrected. Run once with explicit Rust 1.99.1, capturing new `PULLBACK_AUDIT.stdout.txt`, `.stderr.txt`, `.exit.txt`; require compile/run zero, both classes, counts summing to 401, and completion sentinel.
+
+```
+RUSTC="$(rustup which rustc --toolchain 1.99.1)" "$(rustup which cargo --toolchain 1.99.1)" build --release --example ec100_jacobian_two_torsion_pullback_verify_013 2> research/prime_field_100_ideas_20261123/EC_JACOBIAN_TWO_TORSION_013/PULLBACK_AUDIT.stderr.txt
+compile_status=$?
+if [ "$compile_status" -eq 0 ]; then
+  target/release/examples/ec100_jacobian_two_torsion_pullback_verify_013 > research/prime_field_100_ideas_20261123/EC_JACOBIAN_TWO_TORSION_013/PULLBACK_AUDIT.stdout.txt 2>> research/prime_field_100_ideas_20261123/EC_JACOBIAN_TWO_TORSION_013/PULLBACK_AUDIT.stderr.txt
+  run_status=$?
+else
+  run_status=not_started
+fi
+printf 'compile=%s,run=%s\n' "$compile_status" "$run_status" > research/prime_field_100_ideas_20261123/EC_JACOBIAN_TWO_TORSION_013/PULLBACK_AUDIT.exit.txt
+```
+
+## Pullback audit result and corrected proof
+
+The frozen auditor returned `compile=0,run=0`; stdout SHA-256 `cb0020df46c0345b65b1c4a479125d9460c970127f055aa4f1308a325eef308c`. It computed `φ1*(T)` and `φ2*(B)` independently through the actual cover maps. Both are the same nonidentity Mumford class `u=[605,1]`, `v=[]`. It then checked all 401 source points `R=aG`: the divisor identity `φ1*(R)+φ2*(B)=φ1*(R+T)` held 401/401, and the φ1 pullback homomorphism check held 401/401. Thus the suspended universal conclusion is restored with the missing equality now directly established; the earlier branch-image observation alone was insufficient.
+
+The divisor identity can also be written without relying on the audit code. The quotient 2-torsion points T and B each have the same **full** fibre on C: the two rational Weierstrass points `W_+=(x0,0)` and `W_−=(-x0,0)` over their respective x-coordinates. The quintic model chooses `W_+` as `∞_C`, so the pullback of either point class is `[W_++W_−−2∞_C]=[W_−−∞_C]`. In the quintic coordinate `t=1/(x−x0)`, `W_−` has t=1014, hence reduced Mumford `u=t−1014=t+605`, `v=0`. This accounts for the equality of both actual pullbacks, including the full fibres and basepoint corrections. The group-homomorphism property of pullback then gives `D(R)=φ1*(R+T)` for all R. The earlier GP check of doubled E1 translates is retained as a field/group sanity check only; it was never a substitute for this divisor-class equality.
