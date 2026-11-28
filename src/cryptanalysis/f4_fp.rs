@@ -4119,6 +4119,25 @@ fn sparse_tail_u32_thresh(
 #[inline]
 fn add_lazy_sparse(acc: &mut [u64], nz: &[(u32, u32)], factor: u64) {
     let mut i = 0;
+    while i + 8 <= nz.len() {
+        let (j0, y0) = nz[i];
+        let (j1, y1) = nz[i + 1];
+        let (j2, y2) = nz[i + 2];
+        let (j3, y3) = nz[i + 3];
+        let (j4, y4) = nz[i + 4];
+        let (j5, y5) = nz[i + 5];
+        let (j6, y6) = nz[i + 6];
+        let (j7, y7) = nz[i + 7];
+        acc[j0 as usize] += factor * u64::from(y0);
+        acc[j1 as usize] += factor * u64::from(y1);
+        acc[j2 as usize] += factor * u64::from(y2);
+        acc[j3 as usize] += factor * u64::from(y3);
+        acc[j4 as usize] += factor * u64::from(y4);
+        acc[j5 as usize] += factor * u64::from(y5);
+        acc[j6 as usize] += factor * u64::from(y6);
+        acc[j7 as usize] += factor * u64::from(y7);
+        i += 8;
+    }
     while i + 4 <= nz.len() {
         let (j0, y0) = nz[i];
         let (j1, y1) = nz[i + 1];
@@ -6257,6 +6276,25 @@ fn reduce_pairs_blocked(
                 if let Some(nz) = bprime_sp[j].as_deref() {
                     let row = &mut acc[i as usize];
                     let mut k = 0;
+                    while k + 8 <= nz.len() {
+                        let (c0, y0) = nz[k];
+                        let (c1, y1) = nz[k + 1];
+                        let (c2, y2) = nz[k + 2];
+                        let (c3, y3) = nz[k + 3];
+                        let (c4, y4) = nz[k + 4];
+                        let (c5, y5) = nz[k + 5];
+                        let (c6, y6) = nz[k + 6];
+                        let (c7, y7) = nz[k + 7];
+                        row[c0 as usize] += factor * u64::from(y0);
+                        row[c1 as usize] += factor * u64::from(y1);
+                        row[c2 as usize] += factor * u64::from(y2);
+                        row[c3 as usize] += factor * u64::from(y3);
+                        row[c4 as usize] += factor * u64::from(y4);
+                        row[c5 as usize] += factor * u64::from(y5);
+                        row[c6 as usize] += factor * u64::from(y6);
+                        row[c7 as usize] += factor * u64::from(y7);
+                        k += 8;
+                    }
                     while k + 4 <= nz.len() {
                         let (c0, y0) = nz[k];
                         let (c1, y1) = nz[k + 1];
