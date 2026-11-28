@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # m = 3 companion to sweep_t_engines.sh: per-call cost of resgcd, grid and F4 (chain) against t.
-# usage: [TS="3 4 ..."] [HALF=1] [NTT=1] [NOF4=1] [ONLY="label|label"] sweep_t_engines_m3.sh BIN OUT.jsonl   (HALF=1 adds engine=resgcd,gcd=half)
+# usage: [TS="3 4 ..."] [HALF=1] [NTT=1] [NOF4=1] [ONLY="label|label"] [TIMEOUT=900] sweep_t_engines_m3.sh BIN OUT.jsonl   (HALF=1 adds engine=resgcd,gcd=half)
 set -u
 BIN=$1; OUT=$2; SEED=20261400
 run() { # label t fb oracle max_trials; skipped when (label, t) is already in OUT (resume) or label !~ ONLY
@@ -10,8 +10,8 @@ run() { # label t fb oracle max_trials; skipped when (label, t) is already in OU
     [ -n "$(jq -c --arg l "$1" --argjson t "$2" 'select(.label==$l and .t==$t)' "$OUT")" ] && return 0
   fi
   t0=$(date +%s.%N)
-  res=$(RAYON_NUM_THREADS=1 timeout 900 "$BIN" bench --bits 16 --family generic --seed $SEED --repeats 1 --targets walk \
-        --factor-base "$3" --oracle "$4" --max-trials "$5" --rho-runs 0 --json --solver-budget-seconds 900 2>/dev/null); ec=$?
+  res=$(RAYON_NUM_THREADS=1 timeout "${TIMEOUT:-900}" "$BIN" bench --bits 16 --family generic --seed $SEED --repeats 1 --targets walk \
+        --factor-base "$3" --oracle "$4" --max-trials "$5" --rho-runs 0 --json --solver-budget-seconds "${TIMEOUT:-900}" 2>/dev/null); ec=$?
   t1=$(date +%s.%N)
   jq -cn --arg label "$1" --argjson t "$2" --arg fb "$3" --arg or "$4" --argjson ec $ec --arg wall "$(echo "$t1 - $t0" | bc)" \
      --arg sha "$(sha256sum "$BIN" | cut -d' ' -f1)" --argjson r "${res:-null}" '
