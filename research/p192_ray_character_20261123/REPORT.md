@@ -2318,6 +2318,71 @@ they already describe Lattès dynamics and an orbit-product
 membership predicate, respectively. This section's calculation is
 scoped to fixed-order jets of the cycle iterate. [pcc:unverified]
 
+## Target-dependent split-cover trace character
+
+For a nonzero rational point `P`, put `c=x(P)` and
+`F(X)=X^3+aX+b`. Since the group has odd prime order,
+`F(c)=y(P)^2≠0`. The smooth genus-two curve
+`C_c: y^2=F(c+z^2)` maps to `E` by `(z,y)↦(c+z^2,y)`.
+Its second elliptic quotient is the quartic
+`E'_c: v^2=uF(c+u)`, via `(z,y)↦(u=z^2,v=zy)`.
+With `A=F(c)`, the substitution `X=A/u`, `Y=Av/u^2`
+gives the point-count model
+
+`Y^2=X^3+(3c^2+a)X^2+3cAX+A^2`.
+
+This is the standard split-Jacobian situation described by
+[Kuhn, *Curves of Genus 2 with Split Jacobian*](https://www.ams.org/journals/tran/1988-307-01/S0002-9947-1988-0936803-3/S0002-9947-1988-0936803-3.pdf).
+The displayed specialization and the following parity calculation
+are checked by the replay; no novelty claim is made. [pcc:unverified]
+
+Let `S` be the `(r-1)/2` distinct rational nonidentity
+`x`-coordinates, and `T(X)=∏_(s∈S)(X-s)`. For `c∈S`, let `K_c`
+count the other `s∈S` for which `χ_p(s-c)=+1`. The two points
+above `O`, the two branch points above `±P`, and four points for
+each such `s` give `#C_c(F_p)=4+4K_c`. Since `|S|` is even,
+the Legendre character of `T'(c)=∏_(s≠c)(c-s)` is
+`-χ_p(-1)(-1)^K_c`. The prefactor is independent of `c` and
+cancels when normalized at `G`. The two elliptic quotients give
+`#C_c=p+1-t_E-t_(E'_c)`, so the exact coordinate-input feature is
+
+`B_G(P)=χ_p(T'(x(P))/T'(x(G)))=(-1)^((#E'_(x(P))−#E'_(x(G)))/4)`.
+
+The quotient-order difference is divisible by four. Only the
+orders modulo eight are needed. This feature can be evaluated
+from `x(P)` by constructing and counting the small companion
+elliptic curve; the verifier alone uses the scalar label `d`.
+The kernel polynomial `T` has degree `(r-1)/2`, so the earlier
+low-degree rational-character bound does not settle this
+candidate. [pcc:unverified]
+
+The [replay](genus2_trace_screen.py) checks the quartic count
+against Sage's independent cubic model at four marks on each
+control, and checks the trace bit against a direct product for
+`T'(c)` at every distinct `x` on each control. Complete scalar
+panels gave 52/96 agreements at order 97 (first mismatch `d=2`)
+and 494/996 at order 997 (first mismatch `d=3`). The frozen
+[result](GENUS2_TRACE_RESULTS.json) includes the counts and
+coordinates. On P-192, the companion orders modulo eight at
+`d=1,2,3,4` are `3,7,3,3`; the normalized feature is
+`+1,-1,+1,+1`, while the scalar signs are `+1,+1,-1,+1`.
+The `d=2` target `x` coordinate is
+`5369744403678710563432458361254544170966096384586764429448`;
+the coordinate-only CLI reproduces `-1`. Thus this particular
+trace-mod-eight feature is not the exact P-192 ray sign.
+[pcc:unverified]
+
+Four full P-192 companion counts in the first local Sage run took
+`0.28–0.32` process-CPU seconds each, excluding the control
+screen. This is a measured component time for the exact feature,
+not a cold matched-rho comparison. An evaluator based on a
+different residue or nonlinear combination of companion traces
+needs its own exactness and cost checks. Two untimed full replays
+were byte-identical; the script and result SHA-256 values are
+`afccd239fabcfac2f5f90746193c7bc3b491af5a18b5e1ef8315d8b4d25aadac`
+and `d0691ee06e3670c212e61f38844701a7e97b5f61178f9959973dfa0a12a7b47b`.
+[pcc:unverified]
+
 ## Reproduction and checks
 
 From the repository root:
