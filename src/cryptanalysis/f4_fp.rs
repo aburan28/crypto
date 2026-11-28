@@ -4407,8 +4407,9 @@ fn reduce_u64_slice_barrett(xs: &mut [u64], fp: Barrett) {
 /// their reductions run in parallel; a smaller chunk finds pivots sooner
 /// for the rows after it, a larger one spreads better.
 /// Rows reduced together against the pivots known before the chunk.
-/// Larger than 64 amortises the deferred schedule on wide NTT free-column
-/// matrices (m=3 t=5 is ~28k rows); override with `F4_FP_DEFERRED_CHUNK`.
+/// Default 96 amortises the deferred schedule on wide NTT free-column
+/// matrices (m=3 t=5 is ~28k rows; matched A/B preferred 96 over 64);
+/// override with `F4_FP_DEFERRED_CHUNK`.
 fn deferred_chunk_rows() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *C.get_or_init(|| {
@@ -4416,7 +4417,7 @@ fn deferred_chunk_rows() -> usize {
             .ok()
             .and_then(|v| v.parse().ok())
             .filter(|&n| (1..=4096).contains(&n))
-            .unwrap_or(64)
+            .unwrap_or(96)
     })
 }
 
