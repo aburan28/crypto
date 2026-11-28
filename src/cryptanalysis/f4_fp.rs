@@ -4611,9 +4611,10 @@ fn reduce_chunk_by_known_gemm_par(
 
 /// How many unnormalised `add_lazy` updates may land on one accumulator
 /// before a full [`normalize_lazy`].  Bounded by the exact `u64` product
-/// limit for `p`, clamped to `[256, 4096]` (NTT primes have ~3×10⁷
-/// headroom; a higher cap was measured and did not beat 4096 on
-/// m=3 t=5).  Override with `F4_FP_NORMALIZE_AFTER`.
+/// limit for `p`, clamped to `[256, 32768]` (NTT primes have ~3×10⁷
+/// headroom).  On m=3 t=5 @4t, raising the prior 16384 cap to 32768 cut
+/// ~200–250 ms of dirty-tail Barrett; 65536 did not improve further.
+/// Override with `F4_FP_NORMALIZE_AFTER`.
 #[inline]
 fn normalize_after_for(p: u64) -> usize {
     static OVERRIDE: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
@@ -4626,9 +4627,9 @@ fn normalize_after_for(p: u64) -> usize {
         return n;
     }
     let lim = ((u64::MAX - p) / (p - 1).saturating_mul(p - 1).max(1)) as usize;
-    // Wide NTT rows (~10k cols) repay a longer lazy window: 4096 forced a
-    // Barrett sweep of the dirty tail too often on m=3 t=5.
-    lim.clamp(256, 16384)
+    // Wide NTT rows (~10k cols) repay a longer lazy window: 16384 still
+    // Barrett-swept the dirty tail too often on m=3 t=5 @4t.
+    lim.clamp(256, 32768)
 }
 
 /// Reduce `acc` (64-bit lazy accumulators of one row) by `known`, in
