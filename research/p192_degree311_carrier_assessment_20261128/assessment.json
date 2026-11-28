@@ -1,0 +1,65 @@
+{
+  "schema": "p192-carrier-assessment/v1",
+  "status": "producer-unverified",
+  "repository_pin": "014a4835b9195ce8c6807728d12f08d2efc032ee",
+  "source": {
+    "curve": "NIST P-192",
+    "field": "F_p",
+    "subgroup_order_hex": "ffffffffffffffffffffffff99def836146bc9b1b4d22831",
+    "representation": "short Weierstrass; prime-order rational subgroup"
+  },
+  "correspondences": [
+    {
+      "id": "generic-order-five-carrier",
+      "type": "additive subgroup embedding into E^4",
+      "source_path": "research/cm-isogeny-attack-20261107/round44-p192",
+      "existence": "supported-producer",
+      "construction": "supported-producer",
+      "correctness": "supported-on-declared-controls",
+      "subgroup_preservation": "supported-producer",
+      "measured_advantage": "not-established",
+      "scaling": "unknown"
+    },
+    {
+      "id": "proposed-degree-311-edge",
+      "type": "elliptic isogeny E to E-prime",
+      "source_path": null,
+      "existence": "not-assessed-from-retained-repository-artifact",
+      "construction": "unknown",
+      "correctness": "unknown",
+      "subgroup_preservation": "unknown",
+      "measured_advantage": "unknown",
+      "scaling": "unknown"
+    },
+    {
+      "id": "marked-response-lineage",
+      "type": "target-dependent norm response and scalar equation",
+      "source_path": "research/cm-isogeny-attack-20261107/round60-p192..round72-p192",
+      "existence": "supported-producer",
+      "construction": "partial-selected-controls",
+      "correctness": "supported-on-declared-controls",
+      "subgroup_preservation": "partial",
+      "measured_advantage": "not-established",
+      "scaling": "written-r-two-thirds-plus-epsilon-reduction-only"
+    }
+  ],
+  "composition": {
+    "degree_311_to_carrier": "no-explicit-composition-located",
+    "carrier_to_marked_response": "distinct-mechanisms",
+    "weakest_obligation": "coordinate-input full-width evaluator with complete cost"
+  },
+  "derived_costs": {
+    "baseline_orbit": 2,
+    "candidate_orbit": 10,
+    "ideal_step_factor": 2.23606797749979,
+    "literal_e4_additions": 4,
+    "literal_work_ratio": 1.7888543819998317,
+    "round44_equal_storage_field_work_floor": 1.118033988749895
+  },
+  "transient_evidence": {
+    "status": "unavailable-after-environment-replacement",
+    "promotion": "none",
+    "required_action": "native-preregistered-reproduction"
+  },
+  "official_status_change": "none"
+}
