@@ -33,7 +33,7 @@ struct SparseElimination {
 SparseElimination eliminate(const std::vector<SparseRow>& input,const mpz_class& modulus){
     std::map<int,std::pair<SparseRow,SparseRow>> pivots;SparseElimination result;
     for(size_t i=0;i<input.size();++i){
-        SparseRow row=input[i],witness{{int(i),1}};sr_clean(row,modulus);
+        SparseRow row=input[i],witness{{int(i),1}};bool pivoted=false;sr_clean(row,modulus);
         result.max_row_support=std::max(result.max_row_support,row.size());
         while(!row.empty()){
             int column=row.rbegin()->first;auto pivot=pivots.find(column);
@@ -42,12 +42,12 @@ SparseElimination eliminate(const std::vector<SparseRow>& input,const mpz_class&
                 for(auto& [j,n]:row)n=sr_reduce(n*inv,modulus);
                 for(auto& [j,n]:witness)n=sr_reduce(n*inv,modulus);
                 result.max_witness_support=std::max(result.max_witness_support,witness.size());
-                pivots.emplace(column,std::make_pair(std::move(row),std::move(witness)));break;
+                pivots.emplace(column,std::make_pair(std::move(row),std::move(witness)));pivoted=true;break;
             }
             mpz_class scale=-row[column];sr_add_scaled(row,pivot->second.first,scale,modulus);sr_add_scaled(witness,pivot->second.second,scale,modulus);
             result.max_row_support=std::max(result.max_row_support,row.size());result.max_witness_support=std::max(result.max_witness_support,witness.size());
         }
-        if(row.empty())result.dependencies.push_back(std::move(witness));
+        if(!pivoted)result.dependencies.push_back(std::move(witness));
     }
     result.rank=int(pivots.size());
     for(auto& witness:result.dependencies){SparseRow product;for(auto& [i,n]:witness)sr_add_scaled(product,input.at(size_t(i)),n,modulus);require(product.empty(),"sparse dependency multiplication");}
