@@ -1,0 +1,14 @@
+{
+ "frozen_at":"2026-11-28 18:45 UTC",
+ "input_commit":"07ee4d2765492f63292795273f744de54c2fa5a4",
+ "conductor_task":"T-13325",
+ "input_manifest":"input-hashes.sha256",
+ "source_manifest":"source-hashes.sha256",
+ "case":0,"arm":"partial_filter","matrix":"first 12 independent completed rows after substituting anchor F0=1; 12 columns F1..F11,Q",
+ "block":{"width":4,"master_seed":"42e8455b0361ade4","max_attempts":4,"attempt_seed":"master+attempt wrapping u64","iteration_cap":11,"failure":"preserve singular Gram, iteration cap or certificate failure; no seed retry beyond four"},
+ "commands":{"compile_solver":"rustc -O --edition=2021 block.rs -o /tmp/ws68_block_084.bin","run_solver":"/tmp/ws68_block_084.bin from research/prime_field_100_ideas_20261123","compile_certifier":"rustc -O --edition=2021 certify.rs -o /tmp/ws68_block_084_certify.bin","run_certifier":"/tmp/ws68_block_084_certify.bin from same directory"},
+ "checkpoint_gate":{"exit":2,"diagnostic":"missing .resume/RESUME.md","local_bypass":"user previously authorized bounded local public E(F_p) runs"},
+ "protocol_deviation":"Solver compiled before this JSON due a wrong relative output path on first write. Frozen protocol, source, seed and hashes existed before compile; no solver process ran before this receipt. Compile raw preserved.",
+ "acceptance":"RUN_OK and CERTIFY_OK; same matrix, original row equations and EC target point; failed attempts retained",
+ "no_cloud_spend":true,"binary_policy":"local-only"
+}
