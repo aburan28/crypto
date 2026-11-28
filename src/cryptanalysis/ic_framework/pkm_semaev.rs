@@ -1404,6 +1404,16 @@ impl PkmSemaevOracle {
     }
 
     fn read_params(&mut self, params: &Params) -> Result<(), String> {
+        // The retained-chain study names these options, but this oracle has
+        // no matching chart, variable-layout, or balanced-tree implementation.
+        // Reject them before a run can silently measure the default left chain.
+        for key in ["charts", "layout", "tree"] {
+            if params.get(key).is_some() {
+                return Err(format!(
+                    "pkm-semaev: {key} is not implemented by this oracle"
+                ));
+            }
+        }
         self.mode = match params.get("mode") {
             None if self.m >= 3 => PkmMode::Chain,
             None => PkmMode::Full,
