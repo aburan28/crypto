@@ -277,7 +277,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Integrate the genus-3 HECDLP cover-reduction evidence and NIST P-224/P-256 transfer status, with explicit toy-scope limits and a construction-first next goal (Codex, completed 2026-11-20, branch codex/genus3-hecdlp-evidence-20261120, PR #4834) [pcc:unverified]
 
-- [ ] Benchmark folded versus unfolded prime-field summation target search on isolated EKS with certificate parity and setup/query/state accounting (Codex, resumed 2026-11-28, branch codex/prime-field-summation-target-benchmark-20261128; tracking PR #4829 merged before benchmark implementation)
+- [ ] Benchmark folded versus unfolded prime-field summation target search on isolated EKS with certificate parity and setup/query/state accounting (Codex, resumed 2026-11-28, branch codex/prime-field-summation-target-benchmark-20261128, draft PR #5440; tracking PR #4829 merged before benchmark implementation)
 
 - [x] Add the literature-backed global-negation quotient to production summation-polynomial target search (Codex, completed 2026-11-20, branch codex/prime-field-summation-polynomials-20261119, PR #4829; initial library and `ic` integration completed 2026-11-19)
 
