@@ -49,7 +49,7 @@ favor rho here. This is a component gain, not an end-to-end ECDLP advantage.
 
 The separately frozen [qualifier](QUALIFIER.gp) rechecked all 17 accepted
 rows from each raw output by fresh EC addition and S4 resultant evaluation,
-solved both exact matrices, and verified every base point and Q. It then
+solved both exact matrices, and verified every base point and Q. [pcc:unverified] It then
 derived base scalars independently and compared the **complete distinct
 relation-row sets** from ordered eight-mask and unordered four-mask
 enumeration at each of the nine targets using modular scalar congruences:
