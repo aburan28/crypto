@@ -4373,28 +4373,71 @@ fn normalize_lazy_from(acc: &mut [u64], from: usize, fp: Barrett) {
     reduce_u64_slice_barrett(&mut acc[from..], fp);
 }
 
-/// Barrett-reduce a `u64` slice.  Unrolled by 4 so independent
+/// Barrett-reduce a `u64` slice.  Unrolled by 8 so independent
 /// multiplies overlap on wide NTT store/normalize paths.
 #[inline]
 fn reduce_u64_slice_barrett(xs: &mut [u64], fp: Barrett) {
+    // Manual software pipelining: compute q's, then r's, to hide mul latency.
     let mut i = 0;
+    let m = fp.m;
+    let p = fp.p;
     while i + 8 <= xs.len() {
-        let a0 = fp.reduce(xs[i]);
-        let a1 = fp.reduce(xs[i + 1]);
-        let a2 = fp.reduce(xs[i + 2]);
-        let a3 = fp.reduce(xs[i + 3]);
-        let a4 = fp.reduce(xs[i + 4]);
-        let a5 = fp.reduce(xs[i + 5]);
-        let a6 = fp.reduce(xs[i + 6]);
-        let a7 = fp.reduce(xs[i + 7]);
-        xs[i] = a0;
-        xs[i + 1] = a1;
-        xs[i + 2] = a2;
-        xs[i + 3] = a3;
-        xs[i + 4] = a4;
-        xs[i + 5] = a5;
-        xs[i + 6] = a6;
-        xs[i + 7] = a7;
+        let x0 = xs[i];
+        let x1 = xs[i + 1];
+        let x2 = xs[i + 2];
+        let x3 = xs[i + 3];
+        let x4 = xs[i + 4];
+        let x5 = xs[i + 5];
+        let x6 = xs[i + 6];
+        let x7 = xs[i + 7];
+        let q0 = ((u128::from(x0) * u128::from(m)) >> 64) as u64;
+        let q1 = ((u128::from(x1) * u128::from(m)) >> 64) as u64;
+        let q2 = ((u128::from(x2) * u128::from(m)) >> 64) as u64;
+        let q3 = ((u128::from(x3) * u128::from(m)) >> 64) as u64;
+        let q4 = ((u128::from(x4) * u128::from(m)) >> 64) as u64;
+        let q5 = ((u128::from(x5) * u128::from(m)) >> 64) as u64;
+        let q6 = ((u128::from(x6) * u128::from(m)) >> 64) as u64;
+        let q7 = ((u128::from(x7) * u128::from(m)) >> 64) as u64;
+        let mut r0 = x0 - q0 * p;
+        let mut r1 = x1 - q1 * p;
+        let mut r2 = x2 - q2 * p;
+        let mut r3 = x3 - q3 * p;
+        let mut r4 = x4 - q4 * p;
+        let mut r5 = x5 - q5 * p;
+        let mut r6 = x6 - q6 * p;
+        let mut r7 = x7 - q7 * p;
+        if r0 >= p {
+            r0 -= p;
+        }
+        if r1 >= p {
+            r1 -= p;
+        }
+        if r2 >= p {
+            r2 -= p;
+        }
+        if r3 >= p {
+            r3 -= p;
+        }
+        if r4 >= p {
+            r4 -= p;
+        }
+        if r5 >= p {
+            r5 -= p;
+        }
+        if r6 >= p {
+            r6 -= p;
+        }
+        if r7 >= p {
+            r7 -= p;
+        }
+        xs[i] = r0;
+        xs[i + 1] = r1;
+        xs[i + 2] = r2;
+        xs[i + 3] = r3;
+        xs[i + 4] = r4;
+        xs[i + 5] = r5;
+        xs[i + 6] = r6;
+        xs[i + 7] = r7;
         i += 8;
     }
     while i < xs.len() {
