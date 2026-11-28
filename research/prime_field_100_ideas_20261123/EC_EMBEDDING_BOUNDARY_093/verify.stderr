@@ -1,0 +1,30 @@
+  ***   syntax error, unexpected end of file, expecting )-> or ',' or ')': 
+  ***   for(i=1,#rows,
+  ***                ^-
+... skipping file 'research/prime_field_100_ideas_20261123/EC_EMBEDDING_BOUNDARY_093/verify.gp'
+  ***   at top-level: p=rows[i][1];a=rows[i][2];b=rows[i][3];n=rows[
+  ***                        ^---------------------------------------
+  ***   incorrect type in gtos [integer expected] (t_POL).
+  ***   at top-level: if(!isprime(p)||!isprime(r),error("nonprime in
+  ***                     ^------------------------------------------
+  *** isprime: incorrect type in BPSW_psp (t_POL).
+  ***   at top-level: E=ellinit([0,0,0,a,b],p)
+  ***                   ^----------------------
+  *** ellinit: incorrect type in elliptic curve base_ring (t_POL).
+  ***   at top-level: actual=ellcard(E)
+  ***                        ^----------
+  *** ellcard: incorrect type in checkell (t_POL).
+  ***   at top-level: if(actual!=n||n%r!=0,error("curve order mismat
+  ***                                      ^-------------------------
+  ***   user error: curve order mismatch
+  ***   at top-level: k=znorder(Mod(p,r))
+  ***                   ^-----------------
+  *** znorder: incorrect type in znorder [t_INTMOD expected] (t_POL).
+  ***   at top-level: if(Mod(p,r)^k!=1,error("order power mismatch")
+  ***                            ^-----------------------------------
+  *** _^_: domain error in gpow [irrational exponent]: valuation != 0
+  ***   at top-level: bits=logint(p^k,2)+1
+  ***                              ^-------
+  *** _^_: domain error in gpow [irrational exponent]: valuation != 0
+  ***   syntax error, unexpected ')', expecting end of file: );
+  ***                                                        ^--

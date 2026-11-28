@@ -1,0 +1,13 @@
+warning: fields `bit` and `zeros` are never read
+  --> research/prime_field_100_ideas_20261123/EC_REVERSIBLE_040/run.rs:19:46
+   |
+19 | #[derive(Clone,Copy)]struct Edge{u:u16,v:u16,bit:u8,zeros:u8}
+   |                             ----             ^^^    ^^^^^
+   |                             |
+   |                             fields in this struct
+   |
+   = note: `Edge` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
