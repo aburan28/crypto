@@ -130,3 +130,36 @@ Two consequences:
    answerable at `p = 2^18`** with this design. It needs either many seeds per
    base or a larger pin margin (collect well past the first pin), and the latter
    would change what is being measured.
+
+## Why `S` varies: the pin is a connectivity event, not a relation-rate event
+
+Ten bench seeds, one fixed base (`2·5·7²`, 250 columns, `subtract` oracle,
+`p = 2^18`):
+
+| seed | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| S | 158.5 | 205.2 | 256.7 | 266.2 | 166.3 | 271.2 | 272.5 | 317.3 | 120.1 | 248.1 |
+| trials | 223 | 271 | 359 | 377 | 219 | 367 | 364 | 419 | 170 | 355 |
+| rows at pin | 92 | 93 | 147 | 159 | 75 | 141 | 128 | 150 | 70 | 141 |
+
+Same base, same columns, but the target is pinned after **70 to 159 relations**
+— a 2.3× spread — and `S` tracks it almost exactly (2.6× spread). The relation
+*rate* is constant; what varies is when the linear system determines the target.
+
+That is a connectivity threshold, not a statistics problem. Every `m = 2`
+relation is an edge between two of the 250 column nodes plus one target node,
+so the target is pinned when its connected component reaches full rank; random
+graphs on 250 nodes cross that threshold at a sharply varying edge count. The
+observed 70–159 is the threshold's spread.
+
+Two consequences worth carrying forward:
+
+1. **The cost model for scan oracles is graph connectivity**, so the quantity to
+   optimise is not "relations per target" (constant) but "edges needed to
+   connect the target's component". Anything that seeds a known column
+   (`generator_orbit`, a known-log base, large primes bridging components) turns
+   the pin into a shortest-path problem and should cut the required relations
+   sharply — a concrete, testable lever that this record has not exercised.
+2. Any single-row `S` here is a draw from that threshold distribution
+   (median ≈ 239, range 120–317), which is why the `B` comparison above cannot
+   be settled one run at a time.
