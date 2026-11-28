@@ -131,9 +131,9 @@ impl Curve {
         let mut constant: Option<BigUint> = None;
         let mut first_shift = 0;
         let mut checked = 0;
-        // Each of the at most 2*bitlen(r) Miller line steps excludes at
-        // most three shifts per evaluation. This range leaves well over
-        // three valid shifts on the 192-bit prime-order P-192 group.
+        // A Miller line step excludes at most four evaluation points.
+        // Two loops plus the correction line exclude fewer than 3,100
+        // shifts at this 192-bit order, leaving three in 2..4096.
         for j in 2..4096u32 {
             let s = self.scale(g, j.into());
             let qs = self.add(q, &s);
