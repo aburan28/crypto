@@ -188,14 +188,24 @@ fn main() {
             continue;
         }
         let (sx, sy) = key(&source);
-        if let Some((prev_trial, prev_y, prev_a, prev_b)) = seen_r.get(& (sx, 0)).copied() {
+        if let Some((prev_trial, prev_y, prev_a, prev_b)) = seen_r.get(&(sx, 0)).copied() {
             signed_collisions += 1;
             let sign = if prev_y == sy { 1i64 } else { -1i64 };
             let denom = mm(b as i64 - sign * prev_b as i64);
-            let scalar = if denom == 0 { None } else { Some(mm((sign * prev_a as i64 - a as i64) * inverse(denom))) };
-            if let Some(d) = scalar { assert_eq!(e.mul(&g, d as u128), q); }
-            if first_signed_collision.is_none() && scalar.is_some() { first_signed_collision = Some((trial, prev_trial, sign, scalar)); }
-            if sign == 1 { collisions += 1; }
+            let scalar = if denom == 0 {
+                None
+            } else {
+                Some(mm((sign * prev_a as i64 - a as i64) * inverse(denom)))
+            };
+            if let Some(d) = scalar {
+                assert_eq!(e.mul(&g, d as u128), q);
+            }
+            if first_signed_collision.is_none() && scalar.is_some() {
+                first_signed_collision = Some((trial, prev_trial, sign, scalar));
+            }
+            if sign == 1 {
+                collisions += 1;
+            }
             println!("signed_source_collision trial={trial} prev_trial={prev_trial} sign={sign} scalar={scalar:?}");
         } else {
             seen_r.insert((sx, 0), (trial, sy, a, b));
