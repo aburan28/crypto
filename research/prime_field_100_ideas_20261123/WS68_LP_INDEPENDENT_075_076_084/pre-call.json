@@ -1,0 +1,15 @@
+{
+ "frozen_at":"2026-11-28 18:28 UTC",
+ "parent_commit":"65911a972fe9dcb8e5fd4ab019f571b53de74795",
+ "conductor_task":"T-13294",
+ "source_hash_manifest":"pre-source-hashes.sha256",
+ "producer_compile":"rustc -O --edition=2021 panel_main.rs -o /tmp/ws68_lp_independent_panel.bin",
+ "producer_runs":"case 0..11, each fresh binary process from research/prime_field_100_ideas_20261123, stdout/stderr/exit per case",
+ "verifier_compile":"rustc -O --edition=2021 verify_main.rs -o /tmp/ws68_lp_independent_verify.bin",
+ "verifier_runs":"case 0..11, same working directory, stdout/stderr/exit per case",
+ "checkpoint_gate":{"exit":2,"diagnostic":"missing .resume/RESUME.md; S3 checkpoint absent","local_override":"User earlier explicitly authorized bounded local public E(F_p) runs with bypass; no cloud spend or third-party target"},
+ "protocol_deviation":"Producer compilation occurred before this pre-call receipt due an incorrect relative path for its first write. Frozen protocol, seed manifest and source hashes already existed before compilation; no producer case was run. Compile stdout/stderr/exit preserved.",
+ "acceptance":"all cases producer RUN_OK, verifier VERIFY_OK, exact raw hash custody; preserve any failure or censored arm",
+ "no_retry":true,
+ "binaries":"local-only; never stage"
+}
