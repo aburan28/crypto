@@ -15,7 +15,8 @@ two-parameter map before accepting a rejection. [pcc:unverified]
   `codex/n83-degree5-structured-fibers-20261129` from current `origin/main`.
 - Added the lane to `docs/ACTIVE.md`, committed it alone, pushed it, and opened
   tracking PR #5623. That PR merged before the implementation commits; the
-  completed work is in draft PR #5672.
+  completed work merged in result PR #5672. Evidence compaction is in draft
+  PR #5677.
 - Read the transfer and report-evidence workflows. They require a typed map,
   subgroup and exceptional-case certificates, separate model/measurement
   evidence, complete costs and an explicit open boundary.
@@ -81,7 +82,8 @@ two-parameter map before accepting a rejection. [pcc:unverified]
 - A failed or missing inverse-fiber analysis leaves the route open. Only a
   complete charged route can support rejection or advancement.
 - The merged random-label PR and tracking PR remain historical; the completed
-  correction is isolated in draft PR #5672.
+  correction is isolated in merged result PR #5672, with policy cleanup in
+  draft PR #5677.
 - The one-class fiber distribution is broadly similar to its matched random
   control, but this does not cost an algebraic inverse-fiber solver and cannot
   support rejection.
