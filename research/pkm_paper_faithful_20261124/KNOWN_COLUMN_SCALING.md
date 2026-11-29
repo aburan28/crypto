@@ -101,3 +101,34 @@ enough anchors to force one. The price is `p/S` group operations per anchor
 
 This supersedes the "lottery" framing two sections up: the lottery exists
 below ~10 % anchors and disappears above it.
+
+## Rule-out: a walk cannot make the anchors cheaper
+
+The idea was to replace the linear multiple scan with a walk and distinguished
+points. It cannot work, and the measurement already says the scan is at its
+floor.
+
+An anchor is a column whose logarithm is known *independently of `Q`*, so the
+candidates are pure multiples `[k]G`. Each candidate costs one group addition
+and its abscissa lands in `V` with probability `|V|/p`, independently. Any
+ordering of the candidates pays the same number of additions; a distinguished-
+point walk finds *collisions*, which is a different problem and does not
+produce known logs.
+
+The floor is `p/|V|` additions per anchor. Measured at `2^26`, `K = 3.3M`:
+
+| quantity | value |
+|:--|--:|
+| additions per anchor, measured (`K / known`) | 6 600 |
+| floor `p / |V|` | 8 192 |
+| ratio | 0.81 |
+
+(The measured side is slightly *below* the naive floor because a hit is counted
+once per abscissa, collapsing `k` and `r−k`.) There is at most ~20 % of
+constant left, and it is in the scan's bookkeeping, not in the mechanism.
+
+So the anchor price is `≈ p/|V|` per anchor and the reliable lever costs
+`f·p/2 + run` with `f ≈ 0.12` — about `0.06 p` of search against `0.45 p` for
+the plain scan. That is where the 5× comes from, and it is also the ceiling of
+this construction: the search term is fixed, and the run term is already down
+to ~110 S.
