@@ -1,0 +1,132 @@
+{
+  "format": "correspondence-assessment-draft-v1",
+  "assessment_state": "draft",
+  "authority": "companion artifact; not a ledger record or certificate",
+  "source": {
+    "object_uid": "nist-p192-E",
+    "representation_uid": "short-weierstrass-over-Fp",
+    "equations": "y^2=x^3-3x+b (NIST P-192)",
+    "field": "Fp",
+    "dimension": 1,
+    "subgroup_order": "6277101735386680763835789423176059013767194773182842284081"
+  },
+  "destination": {
+    "object_uid": "nist-p192-degree311-quotient-candidate",
+    "representation_uid": null,
+    "equations": null,
+    "field": "Fp",
+    "dimension": 1,
+    "ambient_group_order": "6277101735386680763835789423176059013767194773182842284081"
+  },
+  "transformation": {
+    "kind": "separable elliptic isogeny",
+    "family": "horizontal CM ideal of norm 311",
+    "degree": 311,
+    "field_of_definition": "Fp; proposed kernel generator over Fp5",
+    "formulas": null,
+    "exceptional_cases": ["kernel points", "normalization and codomain equation not retained"],
+    "normalization": null
+  },
+  "obligations": {
+    "existence": {
+      "state": "supported",
+      "evidence": ["split-form order at commit b8f0890d6547587cf842d224892a6cfdc36109da", "Frobenius polynomial splits modulo 311"],
+      "scope": "algebraic degree-311 horizontal edge; no retained explicit kernel/codomain"
+    },
+    "explicit_construction": {
+      "state": "unknown",
+      "evidence": [],
+      "scope": "P-192 Fp5 kernel polynomial, codomain, and normalized formulas not located"
+    },
+    "map_correctness": {
+      "state": "unknown",
+      "evidence": ["generic dual-isogeny identity only"],
+      "scope": "no executable P-192 map"
+    },
+    "subgroup_preservation": {
+      "state": "supported",
+      "evidence": ["gcd(311,r)=1", "dual identity phi_hat phi=[311]"],
+      "scope": "the restriction E(Fp)[r] to E'(Fp)[r] is bijective"
+    },
+    "computational_advantage": {
+      "state": "unknown",
+      "evidence": ["modeled Montgomery x-only operation counts only"],
+      "scope": "no short-Weierstrass P-192 implementation or benchmark"
+    },
+    "scaling_support": {
+      "state": "unknown",
+      "evidence": ["one fixed ell=311 formula specialization"],
+      "scope": "not an ECDLP scaling result"
+    }
+  },
+  "preservation_certificate": {
+    "identity": "phi_hat o phi = [311]",
+    "kernel_intersection": "ker(phi) intersect E[r] = {O}",
+    "recovery_map": "[311^{-1} mod r] o phi_hat",
+    "scalar_multiplier": "2482583644541999144539556588587315944351655810615722189524",
+    "proof_artifact": "round72-p192/degree311-certificate.json"
+  },
+  "mechanism": {
+    "proposed_benefit": "reduce kernel-enumeration work for one degree-311 isogeny evaluation using Fp5 Frobenius orbits",
+    "prediction": "a short-Weierstrass adaptation beats matched P-192 direct and sqrt-Velu evaluators after all conversion, codomain, y-recovery, and verification costs",
+    "falsification_condition": "matched implementation fails correctness or full charged cost is not smaller",
+    "assumptions": ["explicit Fp5 kernel generator", "cheap Frobenius basis", "reusable normalized map"]
+  },
+  "cost_comparison": {
+    "workload": "one x-coordinate evaluation; ell=311, k'=5, n=1",
+    "baseline": "Costello-Hisil Algorithms 1 and 3",
+    "units": ["Fp5 multiplication M", "Fp5 square S", "Fp5-by-Fp multiplication C", "addition a", "Frobenius F"],
+    "construction": "not measured",
+    "transfer": "modeled only: candidate [138,62,94,246,8], baseline [924,310,313,1574,0]",
+    "destination": "not measured",
+    "recovery": "not measured",
+    "verification": "not measured",
+    "failed_attempts_and_duplicates": "none executed",
+    "memory_and_data": "not measured",
+    "setup_reuse": "unknown",
+    "uncertainty": "Table-2 formulas are Montgomery x-only counts; P-192 has no Fp-rational 2-torsion and no Fp Montgomery model",
+    "evidence_label": "modeled-unmeasured"
+  },
+  "controls": [
+    "native exact check of trace and roots modulo 311",
+    "native exact check of root orders 5 and 155",
+    "native exact check that class order is h/24 rather than 5",
+    "native exact check that 311 is not a signed power of mu modulo r",
+    "dual-recovery scalar check modulo r"
+  ],
+  "protocol": {
+    "parameter_scope": "fixed public NIST P-192 and ell=311",
+    "sample_selection": "deterministic exact arithmetic",
+    "stopping_rules": "one retained certificate; no timing run",
+    "invalidation_rules": "any assertion failure or certificate mismatch",
+    "hardware_manifest": "not applicable to exact integer identities",
+    "execution_route": "native Rust 1.100.1, offline locked test after dependency fetch"
+  },
+  "exploration_boundary": {
+    "families": ["horizontal CM degree-311 edge", "Fast-and-Frobenius Algorithm 6", "Robert dimension-four embedding", "order-five E4 carrier"],
+    "parameters": "P-192, ell=311, Frobenius root lambda=6",
+    "completed_scope": "exact scalar/class arithmetic and typed recovery",
+    "completeness_claim": "none"
+  },
+  "composition": {
+    "edge_ids": ["phi_311", "dual_recovery", "Psi_mu", "C_mu"],
+    "junction_compatibility": "tautological T=Psi_mu o [mu*311^-1] o phi_hat satisfies T o phi=C_mu o Psi_mu on E[r]",
+    "weakest_open_obligation": "the composition includes full dual recovery and supplies no cheaper carrier action"
+  },
+  "sources": [
+    "research/p192_p224_large_degree_isogenies_20261008/evidence-v2/p192-screen.json@80f5391d4f7074e65571d6f454388b68931fbe6f",
+    "research/split_prime_ecdlp_20261107/rationales/data/cl/rust_p192-139.json@b8f0890d6547587cf842d224892a6cfdc36109da",
+    "research/cm-isogeny-attack-20261107/round44-p192/certificate.json",
+    "Banegas-Gilchrist-Le Devehat-Smith, Fast and Frobenius, ePrint 2023/995",
+    "Damien Robert, Some applications of higher dimensional isogenies to elliptic curves, ePrint 2022/1704",
+    "research/cm-isogeny-attack-20261107/round72-p192/degree311-certificate.json"
+  ],
+  "open_obligations": [
+    "retain an explicit P-192 Fp5 kernel generator and normalized quotient",
+    "derive short-Weierstrass Frobenius evaluator formulas including y recovery",
+    "benchmark complete setup/evaluation/recovery/verification against matched baselines",
+    "resume Round-72 indexed extractor independently of this edge"
+  ],
+  "recommended_next_action": "implement a bounded native short-Weierstrass Fp5 evaluator control; do not compose it into the carrier cost claim before measurement",
+  "official_status_change": "none"
+}
