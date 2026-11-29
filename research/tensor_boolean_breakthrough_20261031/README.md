@@ -288,8 +288,22 @@ The null changes only the global wiring of interior ports while preserving the v
     Instantiating the strict inequality on an asymptotic parameter family,
     Howell/CRT and small-prime output composition, retry expectation, explicit
     bit costs, and the final ECDLP theorem remain open. [pcc:unverified]
-23. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-24. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+23. **Kernel-checked 2026-11-29:** `MachineParameterSchedule` substitutes the
+    pinned production theorem `ECDLP.L116.genBound_primePow` into the actual
+    machine-round success theorem. The explicit finite conditions
+    `s >= 4`, `4*|I|*(2B) <= nu0`, and
+    `8*|I| <= ell_i^(s-3)` imply the normalized budget is strictly below one:
+    the exponential term is below `1/2`, while the sample and lattice terms
+    are each at most `1/4`. With `D_i = ell_i^(s-3)/2`, positivity and every
+    selected `GenBound` premise are discharged and an actual successful
+    machine round is extracted. `lake build MachineParameterSchedule`
+    completes 9,685 jobs and the staged-source proof gate reports
+    `PASS 610 thm 0 trusted`. This is not yet an asymptotic existence theorem
+    for curve-order prime factors. The hypotheses `nu0 <= ell_i`, actual
+    factor-base coverage and draws, Howell/CRT and small-prime output,
+    restart expectation, and all bit costs remain open. [pcc:unverified]
+24. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+25. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 
