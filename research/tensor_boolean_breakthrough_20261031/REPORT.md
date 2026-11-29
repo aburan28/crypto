@@ -140,7 +140,18 @@ row theorem. Its targeted build
 completes 9,671 jobs and the staged-source gate reports
 `PASS 576 thm 0 trusted`. Independent-row success, restart accounting,
 explicit point-reconstruction/recovery bit cost, and the end-to-end expected
-bit-time theorem remain to be assembled. [pcc:unverified]
+bit-time theorem remain to be assembled. `MachineCollectorBridge` now removes
+the semantic-oracle substitution from that list: it converts the structured
+machine result directly into the history-dependent v2 collector answer, proves
+the exact row equation, and proves that endpoint-removed decomposition
+coverage lower-bounds machine acceptance for every history. Its oracle rejects
+the identity before coordinate encoding, preventing the upstream `(0,0)`
+infinity representation from colliding with an affine `(0,0)` point. The
+result instantiates the pinned `L116.cap_bound` with the real decoder. The
+targeted build completes 9,672 jobs and the staged-source gate reports
+`PASS 587 thm 0 trusted`. Complete round/restart composition, explicit
+point/recovery bit costs, and the end-to-end expected bit-time theorem remain
+open. [pcc:unverified]
 
 ## Claim boundary
 

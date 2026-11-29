@@ -1936,3 +1936,43 @@ This closes exact machine-time preservation for the structured output in the
 checked encoding. It does not prove independent relation rows, restart cost,
 an explicitly costed point-reconstruction/recovery implementation, or the
 final expected bit-time ECDLP theorem. [pcc:unverified]
+
+## 2026-11-29 structured machine collector bridge
+
+`MachineCollectorBridge.lean` instantiates the pinned history-dependent v2
+collector with the structured output of `MachineLabelRecode`:
+
+- `machineHistoryOracle` returns the parsed machine witness and rejects the
+  identity before coordinate encoding. This guard is required because
+  `ECDLP.L30.coord` represents infinity as `(0,0)`, which can collide with the
+  coordinates of an affine point;
+- `machineAnswerDecoder` strictly decodes the witness bits into an exact
+  `Fin (n+1) → Fin (2B)` tuple;
+- `machineHistoryOracle_hOrc` proves that every accepted decoded row sums to
+  the queried curve point;
+- `endpoint_removed_machineAcceptance_lower_bound` proves, for every oracle
+  history, that endpoint-removed semantic coverage is contained in actual
+  machine-decoder acceptance; and
+- `machineDecompositionOracle_cap_bound` applies the pinned
+  `ECDLP.L116.cap_bound` to this oracle and decoder, carrying the existing
+  exponential collector-failure cap to actual machine outputs.
+
+Validation commands:
+
+```text
+lake build MachineCollectorBridge
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,672 jobs. The new module and Lake root were
+staged before the full gate, which reports:
+
+```text
+PASS 587 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This closes the semantic-oracle substitution at the collector boundary. It
+does not yet assemble the checked round-success and retry theorems with the
+machine runtime, price semantic point reconstruction and recovery in bit
+operations, or prove the final expected bit-time ECDLP theorem.
+[pcc:unverified]
