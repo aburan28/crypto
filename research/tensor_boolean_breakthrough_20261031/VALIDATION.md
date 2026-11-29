@@ -2310,3 +2310,42 @@ sources were Theorem 1 and Lemmas 6.4--6.10 of the pinned `v2/paper.pdf`,
 `ECDLPv2/L114_Main.lean`, `ECDLPv2/L116_Main.lean`, and
 `MachineFailureBound.lean`. The repository KB tools were unavailable, so the
 direct-primary-source fallback was used and recorded. [pcc:unverified]
+
+## 2026-11-29 canonical prime-field machine coverage and draws
+
+`MachinePrimeCoverage.lean` composes the checked canonical `A = 0`
+one-twelfth dilation theorem with the production-to-machine boundary bridge.
+It proves the elementary curve-cardinality bound `#E(F_p) <= 3p`, the
+factor-base bound `|FB| <= 2|T|`, and the exact endpoint/identity loss bound.
+Writing `D = 48*4^(n+1)*C_n`, the denominator-free hypothesis
+
+```text
+2*D*(2*(n+1)*(2*|T|)^n + 1) <= p
+```
+
+implies machine-compatible density `1/(6D)` on every selected good dilation.
+The concrete draw count `12*D*(2*B+s)` then satisfies the machine draw
+inequality by equality. The theorem preserves the source quantifier: at least
+one twelfth of nonzero dilations are good; it makes no claim for the fixed
+model `u = 1`.
+
+Validation commands:
+
+```text
+lake build MachinePrimeCoverage
+tools/lean/proof-gate.sh --out /tmp/machine-prime-coverage-gate \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,691 jobs. With the source and Lake root staged,
+the full gate reports:
+
+```text
+PASS 654 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This result removes the free coverage fraction, draw budget, average-energy
+parameter, and dilation-dependent endpoint-loss premise for the checked
+canonical family. It does not prove the uniform integer threshold from the
+minimal-root assumptions, growing-arity relation-generation cost, or a
+subexponential ECDLP algorithm. [pcc:unverified]

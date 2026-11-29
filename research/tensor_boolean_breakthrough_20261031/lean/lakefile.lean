@@ -83,4 +83,4 @@ lean_lib TensorBoundaryBounds where
     `MachineLabelRecode, `MachineCollectorBridge, `MachineRoundBridge,
     `MachineFailureBound, `MachinePositiveSuccess, `MachineParameterSchedule,
     `MachineRoundOutput, `MachinePrimeOrderSchedule, `MachinePrimeOrderOutput,
-    `MachinePrimeHowell, `MachinePrimeRetry]
+    `MachinePrimeHowell, `MachinePrimeRetry, `MachinePrimeCoverage]
