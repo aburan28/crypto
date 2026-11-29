@@ -36,7 +36,7 @@ fn add_row(mut row: Vec<u64>, basis: &mut [Option<Vec<u64>>], r: u64) -> bool {
     false
 }
 
-fn run(directory: &Path) -> Result<Value, String> {
+fn run(directory: &Path, extension: Option<&Path>) -> Result<Value, String> {
     let curve = PrimeCurve { p: 769, a: 2, b: 5 };
     let generator = (0..curve.p)
         .find_map(|x| curve.sqrt(curve.rhs(x)).filter(|&y| y != 0).map(|y| (x, y)))
@@ -66,9 +66,20 @@ fn run(directory: &Path) -> Result<Value, String> {
         PrimeKummerBase { instance: &inst }.build(&ctx, &params, &mut GroupOps::default())?;
     let mut basis = vec![None; base.columns];
     let (mut records, mut censored, mut hits, mut independent) = (0, 0, 0, 0);
+    let (mut first32_hits, mut first32_rank) = (0, 0);
     let mut replay_ops = GroupOps::default();
-    for k in 1..=32u64 {
-        let path = directory.join(format!("cases/p769-t3-m4-projective-rank-{k}.json"));
+    let upper = if extension.is_some() { 64 } else { 32 };
+    for k in 1..=upper {
+        if k == 33 {
+            first32_hits = hits;
+            first32_rank = independent;
+        }
+        let source = if k <= 32 {
+            directory
+        } else {
+            extension.expect("upper is 64 only with an extension directory")
+        };
+        let path = source.join(format!("cases/p769-t3-m4-projective-rank-{k}.json"));
         let content = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         if content.trim().is_empty() {
             censored += 1;
@@ -113,20 +124,28 @@ fn run(directory: &Path) -> Result<Value, String> {
         }
         independent += usize::from(add_row(row, &mut basis, inst.r));
     }
-    Ok(json!({"schema":"projective-chain-rank/v1","planned":32,
+    if upper == 32 {
+        first32_hits = hits;
+        first32_rank = independent;
+    }
+    Ok(
+        json!({"schema":if extension.is_some(){"projective-chain-rank/v2"}else{"projective-chain-rank/v1"},
+        "planned":upper,"first32_hits":first32_hits,"first32_rank":first32_rank,
         "records":records,"censored":censored,"hits":hits,
         "independent_rows":independent,"dependent_rows":hits-independent,
         "base_columns":base.columns,"rank_deficit":base.columns.saturating_sub(independent),
         "replay_adds":replay_ops.adds,"replay_doubles":replay_ops.doubles,
-        "status":"producer_replayed"}))
+        "status":"producer_replayed"}),
+    )
 }
 
 fn main() {
-    let Some(directory) = env::args().nth(1) else {
-        eprintln!("usage: projective_chain_f4_rank OUTPUT_DIRECTORY");
+    let args: Vec<String> = env::args().skip(1).collect();
+    if !matches!(args.len(), 1 | 2) {
+        eprintln!("usage: projective_chain_f4_rank ORIGINAL_OUTPUT [EXTENSION_OUTPUT]");
         std::process::exit(2);
-    };
-    match run(Path::new(&directory)) {
+    }
+    match run(Path::new(&args[0]), args.get(1).map(|path| Path::new(path))) {
         Ok(report) => println!("{report}"),
         Err(error) => {
             eprintln!("{error}");

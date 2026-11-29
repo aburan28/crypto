@@ -88,9 +88,10 @@ fn parse_u64(s: &str, label: &str) -> Result<u64, String> {
 }
 
 fn run(args: &[String]) -> Result<Value, String> {
-    if args.len() != 6 {
+    if !matches!(args.len(), 6 | 7) {
         return Err(
-            "usage: projective_chain_f4_cold P T M chain|projective cancel|scalar K".into(),
+            "usage: projective_chain_f4_cold P T M chain|projective cancel|scalar|rank K [DEGREE]"
+                .into(),
         );
     }
     let (p, t, m) = (
@@ -99,6 +100,11 @@ fn run(args: &[String]) -> Result<Value, String> {
         parse_u64(&args[2], "m")? as u32,
     );
     let (mode, kind, k) = (&args[3], &args[4], parse_u64(&args[5], "k")?);
+    let degree = if args.len() == 7 {
+        parse_u64(&args[6], "degree")?
+    } else {
+        5
+    };
     if ![2, 3].contains(&t) || !(4..=7).contains(&m) {
         return Err("t or m is outside the frozen panel".into());
     }
@@ -112,9 +118,14 @@ fn run(args: &[String]) -> Result<Value, String> {
         return Err("cancel and scalar cases use k=0".into());
     }
     if kind == "rank"
-        && (p != 769 || t != 3 || m != 4 || mode != "projective" || !(1..=32).contains(&k))
+        && (p != 769 || t != 3 || m != 4 || mode != "projective" || !(1..=64).contains(&k))
     {
         return Err("rank case is outside the frozen panel".into());
+    }
+    if args.len() == 7
+        && (p != 769 || m != 4 || kind == "rank" || ![6, 8, 10, 12].contains(&degree))
+    {
+        return Err("degree case is outside the frozen extension".into());
     }
     let fixture_started = Instant::now();
     let inst = fixture(p)?;
@@ -133,7 +144,8 @@ fn run(args: &[String]) -> Result<Value, String> {
     if base.points.is_empty() {
         return Ok(
             json!({"schema":"projective-chain-f4-cold/v1","p":p,"t":t,"m":m,
-            "mode":mode,"kind":kind,"k":k,"status":"empty_base","fixture_ns":fixture_ns,
+            "mode":mode,"kind":kind,"k":k,"degree_cap":degree,
+            "status":"empty_base","fixture_ns":fixture_ns,
             "base_ns":base_ns,"base_cost":base.cost}),
         );
     }
@@ -153,7 +165,7 @@ fn run(args: &[String]) -> Result<Value, String> {
     }
     let ctx = context(&inst, target);
     let (_, oracle_params) = Params::parse_spec(&format!(
-        "pkm-semaev:m={m},mode={mode},engine=f4,descent=1,grid_crossover=0,degree=5,max_nnz=1000000"
+        "pkm-semaev:m={m},mode={mode},engine=f4,descent=1,grid_crossover=0,degree={degree},max_nnz=1000000"
     ))?;
     let mut oracle = PkmSemaevOracle::new(m, t, 1).with_budget(Some(Duration::from_millis(250)));
     let mut prepare_ops = GroupOps::default();
@@ -199,6 +211,7 @@ fn run(args: &[String]) -> Result<Value, String> {
     Ok(
         json!({"schema":"projective-chain-f4-cold/v1","p":p,"a":curve.a,"b":curve.b,
         "r":inst.r,"t":t,"m":m,"mode":mode,"kind":kind,"k":scalar,
+        "degree_cap":degree,
         "target":[target.x,target.y],"status":status,"truth":truth,"witness":witness,
         "witness_ok":witness_ok,"rank_coefficients":rank_coefficients,
         "base_columns":base.columns,"base_points":base.points.len(),"base_cost":base.cost,
