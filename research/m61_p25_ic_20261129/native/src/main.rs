@@ -25,7 +25,7 @@ use std::time::Instant;
 const DESCENT_XOR: u64 = 0xD1B5_4A32_D192_ED03;
 const HIT_LIST_LIMIT: u64 = 200;
 
-const VALUE_FLAGS: &[&str] = &["k", "base", "n", "b", "seed", "base-seed", "targets", "threads", "out", "count", "extra", "max-seconds"];
+const VALUE_FLAGS: &[&str] = &["k", "base", "n", "b", "seed", "base-seed", "targets", "threads", "out", "count", "extra", "max-seconds", "max-relations"];
 const BOOL_FLAGS: &[&str] = &["no-project", "deterministic"];
 
 struct Args {
@@ -130,6 +130,7 @@ fn common_fields(grp: &Group, gen: &Gen, base: &Base) -> Vec<(String, J)> {
         kv("generator", J::A(vec![u(aff(gen.g).0), u(aff(gen.g).1)])),
         kv("generator_seed", u(group::GEN_SEED)),
         kv("generator_tries", u(gen.tries)),
+        kv("generator_has_exact_order_N_or_r", J::B(gen.cyclic_exact_n)),
     ]);
     v
 }
@@ -275,6 +276,11 @@ fn cmd_yield(a: &Args) -> Result<(), String> {
         }
     });
     let query_secs = tq.elapsed().as_secs_f64();
+    if let Ok(st) = std::fs::read_to_string("/proc/self/status") {
+        if let Some(l) = st.lines().find(|l| l.starts_with("VmHWM")) {
+            eprintln!("[p25 yield] peak memory {}", l.trim_start_matches("VmHWM:").trim());
+        }
+    }
     all.sort_by_key(|r| r.t);
     let tdone = all.len();
     for (i, r) in all.iter().enumerate() {
@@ -322,6 +328,7 @@ fn cmd_yield(a: &Args) -> Result<(), String> {
         kv("histogram_format", s("[count, number_of_targets]")),
         kv("lambda_model", J::F(lam)),
         kv("lambda_model_definition", s("16*C(B,4)/N_eff")),
+        kv("lambda_full_group", J::F(16.0 * binom(b, 4) as f64 / grp.n as f64)),
         kv("mean", J::F(mean)),
         kv("variance", J::F(var)),
         kv("variance_definition", s("sample variance, denominator T-1")),
@@ -436,35 +443,63 @@ fn cmd_solve(a: &Args) -> Result<(), String> {
     let mut tr = Xs64::new(seed)?;
     let mut sc = Scratch::default();
     let mut rows: Vec<(Vec<(usize, i8)>, u64)> = Vec::new();
-    let (mut targets, mut collected, mut gen_ga, mut verify_ga, mut vfail) = (0u64, 0u64, 0u64, 0u64, 0u64);
+    let (mut targets, mut targets_first, mut collected, mut gen_ga, mut verify_ga, mut vfail) = (0u64, 0u64, 0u64, 0u64, 0u64, 0u64);
     let mut st = QStats::default();
     let tq = Instant::now();
-    while rows.len() < need {
-        let at = tr.range1(gen.n_eff);
-        let g0 = ga_get();
-        let rp = c.mul(gen.g, at);
-        gen_ga += ga_get() - g0;
-        let (rx, ry) = aff(rp);
-        let mut out = BTreeSet::new();
-        st += tab.query(grp.f, rx, ry, &mut sc, &mut out);
-        targets += 1;
-        collected += out.len() as u64;
-        let g1 = ga_get();
-        for d in &out {
-            if !verify_decomp(&c, &pts, d, rp) {
-                vfail += 1;
-                continue;
-            }
+    let max_rows = a.opt_u64("max-relations")?.map(|x| x as usize).unwrap_or(8 * b + extra);
+    // Collect whole targets: every verified decomposition of a used target is kept.
+    let mut collect = |goal: usize, rows: &mut Vec<(Vec<(usize, i8)>, u64)>| -> Result<(), String> {
+        while rows.len() < goal {
+            let at = tr.range1(gen.n_eff);
+            let g0 = ga_get();
+            let rp = c.mul(gen.g, at);
+            gen_ga += ga_get() - g0;
+            let (rx, ry) = aff(rp);
+            let mut out = BTreeSet::new();
+            st += tab.query(grp.f, rx, ry, &mut sc, &mut out);
+            targets += 1;
             if rows.len() < need {
+                targets_first += 1;
+            }
+            collected += out.len() as u64;
+            let g1 = ga_get();
+            for d in &out {
+                if !verify_decomp(&c, &pts, d, rp) {
+                    vfail += 1;
+                    continue;
+                }
                 rows.push((d.iter().map(|&(i, s)| (i as usize, s)).collect(), at % r));
             }
+            verify_ga += ga_get() - g1;
+            if targets > 10_000_000 {
+                return Err("relation collection did not finish".into());
+            }
         }
-        verify_ga += ga_get() - g1;
-        if targets > 10_000_000 {
-            return Err("relation collection did not finish".into());
+        Ok(())
+    };
+    collect(need, &mut rows)?;
+    let empty_cols = |rs: &[(Vec<(usize, i8)>, u64)]| -> u64 {
+        let mut seen = vec![false; b];
+        for (terms, _) in rs {
+            for &(i, _) in terms {
+                seen[i] = true;
+            }
         }
+        seen.iter().filter(|&&x| !x).count() as u64
+    };
+    // P2 as written: the first B + extra relations (target order, canonical order within a target).
+    let el_first = linalg::solve_mod(&rows[..need], b, r);
+    let empty_first = empty_cols(&rows[..need]);
+    // Completion: all relations of the targets used; if rank < B, keep collecting
+    // (goal x 5/4 each step) up to max_rows relations.
+    let mut el = linalg::solve_mod(&rows, b, r);
+    let rank_all_initial = el.rank;
+    let rows_initial = rows.len();
+    while el.rank < b && rows.len() < max_rows {
+        let goal = (rows.len() * 5 / 4).max(rows.len() + 1).min(max_rows);
+        collect(goal, &mut rows)?;
+        el = linalg::solve_mod(&rows, b, r);
     }
-    let el = linalg::solve_mod(&rows, b, r);
     let la_secs = tq.elapsed().as_secs_f64();
     let mut v = common_fields(&grp, &gen, &base);
     v.push(kv("seed", u(seed)));
@@ -473,23 +508,33 @@ fn cmd_solve(a: &Args) -> Result<(), String> {
     let per_target = tab.per_target_ga();
     v.extend([
         kv("per_target_ga", u(per_target)),
+        kv("lambda_model", J::F(lambda_model(b as u64, gen.n_eff))),
         kv("relations_needed", u(need as u64)),
+        kv("targets_for_first_B_plus_extra", u(targets_first)),
+        kv("rank_first_B_plus_extra", u(el_first.rank as u64)),
+        kv("empty_columns_first_B_plus_extra", u(empty_first)),
+        kv("inconsistent_rows_first_B_plus_extra", u(el_first.inconsistent as u64)),
+        kv("full_rank_first_B_plus_extra", J::B(el_first.rank == b)),
+        kv("relations_of_targets_for_first_B_plus_extra", u(rows_initial as u64)),
+        kv("rank_all_relations_of_those_targets", u(rank_all_initial as u64)),
         kv("relation_targets_used", u(targets)),
+        kv("relations_used_for_solve", u(rows.len() as u64)),
+        kv("max_relations", u(max_rows as u64)),
         kv("decompositions_collected", u(collected)),
         kv("relation_oracle_ga", u(per_target * targets)),
         kv("relation_target_generation_ga", u(gen_ga)),
         kv("relation_verify_ga", u(verify_ga)),
         kv("relation_verify_failures", u(vfail)),
         kv("relation_probes", u(st.probes)),
-        kv("lambda_model", J::F(lambda_model(b as u64, gen.n_eff))),
         kv("rank_mod_r", u(el.rank as u64)),
+        kv("empty_columns", u(empty_cols(&rows))),
         kv("inconsistent_rows", u(el.inconsistent as u64)),
         kv("full_rank", J::B(el.rank == b)),
         kv("collect_and_la_seconds", if det { J::Null } else { J::F(la_secs) }),
     ]);
     let Some(logs) = el.sol else {
         v.push(kv("success", J::B(false)));
-        v.push(kv("failure", s("rank < B")));
+        v.push(kv("failure", s("rank < B after max_relations")));
         return emit(a, &J::O(v));
     };
     let g0 = ga_get();
@@ -590,9 +635,10 @@ fn gate_row(b: f64, bi: Option<u64>, r: f64, rho: f64) -> J {
         kv("table_1plus3_entries", J::F(t13)),
         kv("probes_1plus3_per_trial", J::F(p13)),
         kv("la_estimate_ga", J::F(la)),
-        kv("budget_per_trial", J::F(budget)),
-        kv("ratio_2plus2_over_budget", J::F(ga22 / budget)),
-        kv("ratio_1plus3_probes_over_budget", J::F(p13 / budget)),
+        kv("la_exceeds_rho", J::B(budget <= 0.0)),
+        kv("budget_per_trial", if budget > 0.0 { J::F(budget) } else { J::Null }),
+        kv("ratio_2plus2_over_budget", if budget > 0.0 { J::F(ga22 / budget) } else { J::Null }),
+        kv("ratio_1plus3_probes_over_budget", if budget > 0.0 { J::F(p13 / budget) } else { J::Null }),
         kv("total_2plus2_over_rho", J::F((b * (b - 1.0) + trials * ga22 + la) / rho)),
         kv("total_1plus3_over_rho", J::F((t13 + trials * p13 + la) / rho)),
     ]);
@@ -638,7 +684,7 @@ fn cmd_gate(a: &Args) -> Result<(), String> {
 }
 
 fn usage() -> &'static str {
-    "usage:\n  p25 info --k K\n  p25 yield --k K --base root --n N | --base random|ap --b B  --targets T --seed S [--base-seed S2] [--no-project] [--threads TH] [--max-seconds SEC] [--deterministic] [--out FILE]\n  p25 planted --k K --base ... --count C --seed S [--no-project] [--out FILE]\n  p25 solve --k K --base root --n N --seed S [--extra 16] [--no-project] [--out FILE]\n  p25 gate [--out FILE]\n"
+    "usage:\n  p25 info --k K\n  p25 yield --k K --base root --n N | --base random|ap --b B  --targets T --seed S [--base-seed S2] [--no-project] [--threads TH] [--max-seconds SEC] [--deterministic] [--out FILE]\n  p25 planted --k K --base ... --count C --seed S [--no-project] [--out FILE]\n  p25 solve --k K --base root --n N --seed S [--extra 16] [--max-relations M] [--no-project] [--out FILE]\n  p25 gate [--out FILE]\n"
 }
 
 fn main() {
@@ -658,5 +704,49 @@ fn main() {
     if let Err(e) = res {
         eprintln!("p25: error: {}", e);
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Relations from the oracle verify by direct summation, have full rank once
+    /// enough are collected, and the solved logs satisfy [log_i]G = P_i.
+    #[test]
+    fn k17_relations_rank_and_logs() {
+        let grp = Group::new(17).unwrap();
+        let gen = generator(&grp, true).unwrap();
+        let base = Base::build(&grp, &BaseSpec::Root { n: 102 }, true).unwrap();
+        let c = grp.c;
+        let tab = Table::build(&c, &base.work);
+        let pts: Vec<Point> = base.work.iter().map(|&(x, y)| Point::Aff(x, y)).collect();
+        let mut tr = Xs64::new(9).unwrap();
+        let mut sc = Scratch::default();
+        let mut rows = Vec::new();
+        while rows.len() < 3 * pts.len() {
+            let at = tr.range1(gen.n_eff);
+            let rp = c.mul(gen.g, at);
+            let (rx, ry) = aff(rp);
+            let mut out = BTreeSet::new();
+            tab.query(grp.f, rx, ry, &mut sc, &mut out);
+            for d in out.iter().take(40) {
+                assert!(verify_decomp(&c, &pts, d, rp));
+                rows.push((d.iter().map(|&(i, s)| (i as usize, s)).collect::<Vec<_>>(), at));
+            }
+        }
+        let el = linalg::solve_mod(&rows, pts.len(), grp.r);
+        assert_eq!(el.rank, pts.len());
+        assert_eq!(el.inconsistent, 0);
+        for (i, &l) in el.sol.unwrap().iter().enumerate() {
+            assert_eq!(c.mul(gen.g, l), pts[i]);
+        }
+    }
+
+    #[test]
+    fn gate_lambda_matches_protocol() {
+        let lam = 16.0 * binom(2447, 4) as f64 / group::R61 as f64;
+        assert!((lam - 7.24e-5).abs() < 0.01e-5);
+        assert_eq!(2447u64 * 2446, 5_985_362);
     }
 }

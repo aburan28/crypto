@@ -324,28 +324,56 @@ pub struct Gen {
     pub n_eff: u64,
     pub projected: bool,
     pub tries: u64,
+    /// False when no point of exact order N was found (non-cyclic group); the
+    /// generator is then the first point of maximal order and N_eff its order.
+    pub cyclic_exact_n: bool,
 }
+
+/// Order of P given the factorization of the group order N.
+pub fn point_order(grp: &Group, pt: Point) -> u64 {
+    let c = &grp.c;
+    let mut m = grp.n;
+    for &(q, _) in &grp.n_factors {
+        while m % q == 0 && c.mul(pt, m / q) == Point::Inf {
+            m /= q;
+        }
+    }
+    m
+}
+
+/// Number of candidate points examined before falling back to the
+/// maximal-order point when the group has no point of order N (non-cyclic).
+pub const GEN_FALLBACK_TRIES: u64 = 256;
 
 pub fn generator(grp: &Group, project: bool) -> Result<Gen, String> {
     let c = &grp.c;
     let mut rng = Xs64::new(GEN_SEED)?;
+    let mut best: Option<(Point, u64, u64)> = None;
     for tries in 1..=10_000u64 {
         let pt = random_point(c, &mut rng);
         if project && grp.h > 1 {
             let g = c.mul(pt, grp.h);
             if g != Point::Inf && c.mul(g, grp.r) == Point::Inf {
-                return Ok(Gen { g, src: pt, n_eff: grp.r, projected: true, tries });
+                return Ok(Gen { g, src: pt, n_eff: grp.r, projected: true, tries, cyclic_exact_n: true });
             }
         } else {
             if c.mul(pt, grp.n) != Point::Inf {
                 return Err("generator candidate fails [N]P = O".into());
             }
-            if grp.n_factors.iter().all(|&(q, _)| c.mul(pt, grp.n / q) != Point::Inf) {
-                return Ok(Gen { g: pt, src: pt, n_eff: grp.n, projected: false, tries });
+            let o = point_order(grp, pt);
+            if o == grp.n {
+                return Ok(Gen { g: pt, src: pt, n_eff: grp.n, projected: false, tries, cyclic_exact_n: true });
+            }
+            if best.map(|b| o > b.1).unwrap_or(true) {
+                best = Some((pt, o, tries));
+            }
+            if tries >= GEN_FALLBACK_TRIES {
+                let (g, o, t) = best.unwrap();
+                return Ok(Gen { g, src: g, n_eff: o, projected: false, tries: t, cyclic_exact_n: false });
             }
         }
     }
-    Err("no generator found in 10000 tries (group not cyclic?)".into())
+    Err("no generator found".into())
 }
 
 #[cfg(test)]

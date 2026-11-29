@@ -39,7 +39,9 @@ impl Entry {
 
 pub struct Table {
     pub e: Vec<Entry>,
-    slots: Vec<u64>,
+    /// Open-addressing slots: 16-bit fingerprint (0 = empty) and entry index.
+    fps: Vec<u16>,
+    idx: Vec<u32>,
     mask: usize,
     shift: u32,
     pub b: usize,
@@ -48,6 +50,11 @@ pub struct Table {
     /// Pairs whose sum was a doubling (equal points).
     pub dbl_cases: u64,
     pub distinct_x: usize,
+}
+
+#[inline(always)]
+fn fprint(x: u64) -> u16 {
+    (x as u16) | 0x8000
 }
 
 #[inline(always)]
@@ -66,7 +73,7 @@ fn prefetch<T>(p: *const T) {
 #[inline(always)]
 fn prefetch<T>(_p: *const T) {}
 
-const CH: usize = 512;
+const CH: usize = 1024;
 
 pub struct Scratch {
     d: Vec<u64>,
@@ -193,16 +200,18 @@ impl Table {
         }
         let shift = 64 - cap.trailing_zeros();
         let mask = cap - 1;
-        let mut slots = vec![0u64; cap];
+        let mut fps = vec![0u16; cap];
+        let mut sidx = vec![0u32; cap];
         let mut distinct_x = 0;
         let mut idx = 0;
         while idx < e.len() {
             let x = e[idx].x();
             let mut pos = hpos(x, shift);
-            while slots[pos] != 0 {
+            while fps[pos] != 0 {
                 pos = (pos + 1) & mask;
             }
-            slots[pos] = ((x as u32 as u64) << 32) | (idx as u64 + 1);
+            fps[pos] = fprint(x);
+            sidx[pos] = idx as u32;
             distinct_x += 1;
             let mut n = idx + 1;
             while n < e.len() && e[n].x() == x {
@@ -210,22 +219,22 @@ impl Table {
             }
             idx = n;
         }
-        Table { e, slots, mask, shift, b, inf_skipped, dbl_cases, distinct_x }
+        Table { e, fps, idx: sidx, mask, shift, b, inf_skipped, dbl_cases, distinct_x }
     }
 
     #[inline(always)]
     fn lookup(&self, x: u64) -> Option<usize> {
         let mut pos = hpos(x, self.shift);
-        let fp = x as u32;
+        let fp = fprint(x);
         loop {
-            let s = self.slots[pos];
+            let s = self.fps[pos];
             if s == 0 {
                 return None;
             }
-            if (s >> 32) as u32 == fp {
-                let idx = (s as u32 - 1) as usize;
-                if self.e[idx].x() == x {
-                    return Some(idx);
+            if s == fp {
+                let i = self.idx[pos] as usize;
+                if self.e[i].x() == x {
+                    return Some(i);
                 }
             }
             pos = (pos + 1) & self.mask;
@@ -265,19 +274,50 @@ impl Table {
         while start < n {
             let m = CH.min(n - start);
             let ch = &self.e[start..start + m];
-            let mut acc = 1u64;
+            // Montgomery batched inversion with four interleaved product chains
+            // (independent dependency chains; padded to a multiple of 4).
+            let mm = (m + 3) & !3;
             for (t, en) in ch.iter().enumerate() {
                 let d = f.sub(en.x(), rx);
-                let d = if d == 0 { 1 } else { d };
-                sc.d[t] = d;
-                sc.pref[t] = acc;
-                acc = f.mul(acc, d);
+                sc.d[t] = if d == 0 { 1 } else { d };
             }
-            let mut inv = f.inv(acc);
-            for t in (0..m).rev() {
-                let iv = f.mul(inv, sc.pref[t]);
-                inv = f.mul(inv, sc.d[t]);
-                sc.d[t] = iv;
+            for t in m..mm {
+                sc.d[t] = 1;
+            }
+            let (mut a0, mut a1, mut a2, mut a3) = (1u64, 1u64, 1u64, 1u64);
+            let mut t = 0;
+            while t < mm {
+                sc.pref[t] = a0;
+                sc.pref[t + 1] = a1;
+                sc.pref[t + 2] = a2;
+                sc.pref[t + 3] = a3;
+                a0 = f.mul(a0, sc.d[t]);
+                a1 = f.mul(a1, sc.d[t + 1]);
+                a2 = f.mul(a2, sc.d[t + 2]);
+                a3 = f.mul(a3, sc.d[t + 3]);
+                t += 4;
+            }
+            let a01 = f.mul(a0, a1);
+            let a23 = f.mul(a2, a3);
+            let ia = f.inv(f.mul(a01, a23));
+            let i01 = f.mul(ia, a23);
+            let i23 = f.mul(ia, a01);
+            let (mut i0, mut i1, mut i2, mut i3) = (f.mul(i01, a1), f.mul(i01, a0), f.mul(i23, a3), f.mul(i23, a2));
+            let mut t = mm;
+            while t > 0 {
+                t -= 4;
+                let v0 = f.mul(i0, sc.pref[t]);
+                let v1 = f.mul(i1, sc.pref[t + 1]);
+                let v2 = f.mul(i2, sc.pref[t + 2]);
+                let v3 = f.mul(i3, sc.pref[t + 3]);
+                i0 = f.mul(i0, sc.d[t]);
+                i1 = f.mul(i1, sc.d[t + 1]);
+                i2 = f.mul(i2, sc.d[t + 2]);
+                i3 = f.mul(i3, sc.d[t + 3]);
+                sc.d[t] = v0;
+                sc.d[t + 1] = v1;
+                sc.d[t + 2] = v2;
+                sc.d[t + 3] = v3;
             }
             for (t, en) in ch.iter().enumerate() {
                 let xe = en.x();
@@ -296,8 +336,8 @@ impl Table {
                 sc.l2[t] = l2;
                 sc.x1[t] = x1;
                 sc.x2[t] = x2;
-                prefetch(self.slots.as_ptr().wrapping_add(hpos(x1, self.shift)));
-                prefetch(self.slots.as_ptr().wrapping_add(hpos(x2, self.shift)));
+                prefetch(self.fps.as_ptr().wrapping_add(hpos(x1, self.shift)));
+                prefetch(self.fps.as_ptr().wrapping_add(hpos(x2, self.shift)));
             }
             for (t, en) in ch.iter().enumerate() {
                 if en.x() == rx {
