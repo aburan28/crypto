@@ -42,6 +42,31 @@ two-parameter map before accepting a rejection. [pcc:unverified]
   5,435 candidates, and zero reconstruction/norm/projected-sum failures.
   This is producer-local development evidence, not the registered primary
   result. [pcc:unverified]
+- Registered primary completed all 32,965,632 candidates in 1,336,731 ms on
+  four shared workers. It found 5,559,012 type-2+3 candidates; every one of
+  the 126 classes reached all 127 labels; all reconstruction, norm-sum and
+  projected-sum checks passed. `validate.py` independently replayed compact
+  denominators, per-class summaries and digests (12/12 groups). [pcc:unverified]
+- Derived the quadratic norm coordinates for `g=u^2+s*u+t` and
+  `V=A*u+B mod g`. The generic formula passed 43,594/43,594 residue-orbit
+  comparisons in a complete class; 354 `t+s^2=0` cases were isolated. Each
+  target occupied 220--281 `s` slices and 285--416 quadratic supports.
+  [pcc:unverified]
+- Added the optimistic free-inverse cost gate. The two-label pair-sum route
+  costs `B^2+r/B`, balanced at `r^(2/3)` (54.0 n=83 leading bits), 13.5 bits
+  above source rho. A one-large-prime birthday control has the same balance.
+- Wrote `RESULTS.md`, `INVERSE_SYSTEM.md`, `COST_MODEL.json` and the exact
+  evidence hashes. The registered Prym/ambient/exceptional distributional
+  controls remain unrun and are stated as a limitation.
+- `cargo check --release --lib` and the dedicated release audit binary pass.
+  The focused prose lint reports zero findings. A repository-wide lib test is
+  blocked by unrelated sparse-checkout fixture files, and `clippy -D warnings`
+  reaches 12 pre-existing unrelated library warnings; neither is represented
+  as a passing check for this branch.
+- Artifact policy selects the 5,076,969-byte `PRIMARY.json` for object storage.
+  This runtime has neither the AWS client nor artifact credentials, so the
+  exact producer file remains staged for the same-repository artifact-autofix
+  workflow; its SHA-256 is pinned in `RESULTS.md` and `VALIDATION.json`.
 
 ## Decisions
 
@@ -57,13 +82,16 @@ two-parameter map before accepting a rejection. [pcc:unverified]
 - The one-class fiber distribution is broadly similar to its matched random
   control, but this does not cost an algebraic inverse-fiber solver and cannot
   support rejection.
+- The ordinary factor-base matrix use is rejected independently of inverse
+  cost: it remains `r^(2/3)` even if an exact inverse is free. This does not
+  reject a direct algebraic use that avoids pair-sum membership and the
+  factor-base matrix.
 
 ## Open threads
 
-- Generalize closed-point norm certificates from residue degree at most three
-  to degree five and add independent toy controls.
-- Implement the exact degree-five census and compact 2+3 fiber evidence.
-- Run development checks, then submit the unchanged exhaustive primary arm on
-  the registered experiment route.
-- Derive and test the explicit targeted 2+3 inverse system if the census shows
-  broad label reachability.
+- Implement a fixed-`s` resultant/root solver only together with a proposed
+  direct use that avoids the `r^(2/3)` outer barrier; otherwise the solver
+  cannot rescue the screened relation calculus.
+- Run the registered Prym-coset, ambient and exceptional controls if a broader
+  distributional claim becomes necessary.
+- Obtain independent PCC replay before promoting producer-local evidence.

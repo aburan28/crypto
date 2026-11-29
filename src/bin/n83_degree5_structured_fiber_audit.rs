@@ -88,6 +88,10 @@ struct FiberStatistics {
     first_witness_by_degree_two_label: Vec<Option<Witness>>,
     occupied_k1_slices_by_label: Vec<usize>,
     maximum_points_in_one_k1_slice_by_label: Vec<u32>,
+    occupied_quadratic_trace_slices_by_label: Vec<usize>,
+    maximum_points_in_one_quadratic_trace_slice_by_label: Vec<u32>,
+    distinct_quadratic_supports_by_label: Vec<usize>,
+    maximum_points_on_one_quadratic_support_by_label: Vec<u32>,
     affine_line_labels: Vec<u16>,
     fiber_size_histogram: BTreeMap<u64, usize>,
 }
@@ -103,6 +107,9 @@ struct ClassResult {
     reconstruction_failures: u64,
     norm_sum_failures: u64,
     projected_sum_failures: u64,
+    quadratic_norm_formula_checks: u64,
+    quadratic_norm_formula_exceptional_d_zero: u64,
+    quadratic_norm_formula_failures: u64,
     two_plus_three: FiberStatistics,
     matched_random_control: FiberStatistics,
     candidate_digest_sha256: String,
@@ -136,6 +143,7 @@ struct Certificate {
     all_reconstruction_checks_pass: bool,
     all_norm_sum_checks_pass: bool,
     all_projected_sum_checks_pass: bool,
+    all_quadratic_norm_formula_checks_pass: bool,
     exhaustive_primary_completed: bool,
     advancement_decision: &'static str,
     elapsed_milliseconds: u128,
@@ -271,6 +279,43 @@ fn component_key(poly: &F2mPoly) -> Vec<u16> {
         .collect()
 }
 
+fn quadratic_norm_formula(
+    curve: &crypto_lib::binary_ecc::HyperellipticCurve,
+    support: &F2mPoly,
+    source_v: &F2mPoly,
+) -> Result<Option<BinaryPoint>, String> {
+    if support.degree() != Some(2) || support.lead() != F2mElement::one(M) {
+        return Err("quadratic norm formula requires monic degree-two support".into());
+    }
+    let t = support.coeff(0);
+    let s = support.coeff(1);
+    let reduced_v = source_v.rem(support, &curve.irr);
+    let b = reduced_v.coeff(0);
+    let a = reduced_v.coeff(1);
+    let s_squared = s.square(&curve.irr);
+    let d = t.add(&s_squared);
+    if d.is_zero() {
+        // The conjugate image points have equal x-coordinate; the generic
+        // addition formula below becomes a doubling/opposite exceptional.
+        return Ok(None);
+    }
+    let d_inverse = d
+        .flt_inverse(&curve.irr)
+        .ok_or_else(|| "nonzero quadratic norm denominator is not invertible".to_string())?;
+    let c = a.mul(&s, &curve.irr).add(&b);
+    let lambda = c.mul(&d_inverse, &curve.irr);
+    let x = lambda
+        .square(&curve.irr)
+        .add(&lambda)
+        .add(&s.mul(&d, &curve.irr));
+    let y = lambda
+        .mul(&s.mul(&t, &curve.irr).add(&x), &curve.irr)
+        .add(&x)
+        .add(&a.mul(&t, &curve.irr))
+        .add(&F2mElement::one(M));
+    Ok(Some(BinaryPoint::Affine { x, y }))
+}
+
 fn factorization_signature(components: &[(usize, Vec<u16>, u16)]) -> String {
     let mut sorted = components.to_vec();
     sorted.sort_unstable_by(|left, right| (left.0, &left.1).cmp(&(right.0, &right.1)));
@@ -303,7 +348,16 @@ fn factorization_signature(components: &[(usize, Vec<u16>, u16)]) -> String {
 
 #[derive(Default)]
 struct FiberAccumulator {
-    points: Vec<Vec<(u16, u16, u64)>>,
+    points: Vec<Vec<FiberPoint>>,
+}
+
+#[derive(Clone, Copy)]
+struct FiberPoint {
+    k0: u16,
+    k1: u16,
+    quadratic_trace: u16,
+    quadratic_norm: u16,
+    scan_index: u64,
 }
 
 impl FiberAccumulator {
@@ -313,8 +367,22 @@ impl FiberAccumulator {
         }
     }
 
-    fn add(&mut self, label: u16, k0: u16, k1: u16, scan_index: u64) {
-        self.points[label as usize].push((k0, k1, scan_index));
+    fn add(
+        &mut self,
+        label: u16,
+        k0: u16,
+        k1: u16,
+        quadratic_trace: u16,
+        quadratic_norm: u16,
+        scan_index: u64,
+    ) {
+        self.points[label as usize].push(FiberPoint {
+            k0,
+            k1,
+            quadratic_trace,
+            quadratic_norm,
+            scan_index,
+        });
     }
 
     fn summarize(self) -> FiberStatistics {
@@ -322,6 +390,10 @@ impl FiberAccumulator {
         let mut first = vec![None; R as usize];
         let mut occupied = vec![0usize; R as usize];
         let mut maximum_slice = vec![0u32; R as usize];
+        let mut occupied_trace = vec![0usize; R as usize];
+        let mut maximum_trace_slice = vec![0u32; R as usize];
+        let mut distinct_supports = vec![0usize; R as usize];
+        let mut maximum_support = vec![0u32; R as usize];
         let mut affine = Vec::new();
         let mut histogram = BTreeMap::new();
         let mut missing = Vec::new();
@@ -331,29 +403,45 @@ impl FiberAccumulator {
             counts[label] = points.len() as u64;
             total += points.len() as u64;
             *histogram.entry(points.len() as u64).or_insert(0usize) += 1;
-            if let Some((k0, k1, scan_index)) = points.first().copied() {
-                first[label] = Some(Witness { k0, k1, scan_index });
+            if let Some(point) = points.first().copied() {
+                first[label] = Some(Witness {
+                    k0: point.k0,
+                    k1: point.k1,
+                    scan_index: point.scan_index,
+                });
             } else {
                 missing.push(label as u16);
             }
 
             let mut slices = [0u32; Q as usize];
-            for (_, k1, _) in &points {
-                slices[*k1 as usize] += 1;
+            let mut trace_slices = [0u32; Q as usize];
+            let mut support_counts = HashMap::<(u16, u16), u32>::new();
+            for point in &points {
+                slices[point.k1 as usize] += 1;
+                trace_slices[point.quadratic_trace as usize] += 1;
+                *support_counts
+                    .entry((point.quadratic_trace, point.quadratic_norm))
+                    .or_insert(0) += 1;
             }
             occupied[label] = slices.iter().filter(|count| **count != 0).count();
             maximum_slice[label] = slices.iter().copied().max().unwrap_or(0);
+            occupied_trace[label] = trace_slices.iter().filter(|count| **count != 0).count();
+            maximum_trace_slice[label] = trace_slices.iter().copied().max().unwrap_or(0);
+            distinct_supports[label] = support_counts.len();
+            maximum_support[label] = support_counts.values().copied().max().unwrap_or(0);
 
             let is_affine_line = if points.len() <= 2 {
                 !points.is_empty()
             } else {
-                let (x0, y0, _) = points[0];
-                let (x1, y1, _) = points[1];
+                let x0 = points[0].k0;
+                let y0 = points[0].k1;
+                let x1 = points[1].k0;
+                let y1 = points[1].k1;
                 let dx = x0 ^ x1;
                 let dy = y0 ^ y1;
                 points
                     .iter()
-                    .all(|(x, y, _)| gf512_mul(*x ^ x0, dy) == gf512_mul(*y ^ y0, dx))
+                    .all(|point| gf512_mul(point.k0 ^ x0, dy) == gf512_mul(point.k1 ^ y0, dx))
             };
             if is_affine_line {
                 affine.push(label as u16);
@@ -368,6 +456,10 @@ impl FiberAccumulator {
             first_witness_by_degree_two_label: first,
             occupied_k1_slices_by_label: occupied,
             maximum_points_in_one_k1_slice_by_label: maximum_slice,
+            occupied_quadratic_trace_slices_by_label: occupied_trace,
+            maximum_points_in_one_quadratic_trace_slice_by_label: maximum_trace_slice,
+            distinct_quadratic_supports_by_label: distinct_supports,
+            maximum_points_on_one_quadratic_support_by_label: maximum_support,
             affine_line_labels: affine,
             fiber_size_histogram: histogram,
         }
@@ -409,6 +501,9 @@ fn audit_class(
     let mut reconstruction_failures = 0u64;
     let mut norm_sum_failures = 0u64;
     let mut projected_sum_failures = 0u64;
+    let mut quadratic_norm_formula_checks = 0u64;
+    let mut quadratic_norm_formula_exceptional_d_zero = 0u64;
+    let mut quadratic_norm_formula_failures = 0u64;
     let mut fibers = FiberAccumulator::new();
     let mut random_fibers = FiberAccumulator::new();
     let mut random = XorShift64(RANDOM_CONTROL_SEED ^ scalar as u64);
@@ -488,13 +583,43 @@ fn audit_class(
             }
 
             if signature == "2+3" {
-                let degree_two_label = components
+                let (_, quadratic_key, degree_two_label) = components
                     .iter()
-                    .find_map(|(degree, _, label)| (*degree == 2).then_some(*label))
+                    .find(|(degree, _, _)| *degree == 2)
                     .expect("2+3 signature has a quadratic factor");
-                fibers.add(degree_two_label, k0_value, k1_value, scan_index);
+                let quadratic_norm = quadratic_key[0];
+                let quadratic_trace = quadratic_key[1];
+                let quadratic_component = certificate
+                    .components
+                    .iter()
+                    .find(|component| component.degree == 2)
+                    .expect("2+3 certificate has a quadratic component");
+                match quadratic_norm_formula(curve, &quadratic_component.support, &v_lift)? {
+                    Some(formula_image) => {
+                        quadratic_norm_formula_checks += 1;
+                        if formula_image != quadratic_component.image {
+                            quadratic_norm_formula_failures += 1;
+                        }
+                    }
+                    None => quadratic_norm_formula_exceptional_d_zero += 1,
+                }
+                fibers.add(
+                    *degree_two_label,
+                    k0_value,
+                    k1_value,
+                    quadratic_trace,
+                    quadratic_norm,
+                    scan_index,
+                );
                 let random_label = (random.next() % R as u64) as u16;
-                random_fibers.add(random_label, k0_value, k1_value, scan_index);
+                random_fibers.add(
+                    random_label,
+                    k0_value,
+                    k1_value,
+                    quadratic_trace,
+                    quadratic_norm,
+                    scan_index,
+                );
             }
         }
     }
@@ -509,6 +634,9 @@ fn audit_class(
         reconstruction_failures,
         norm_sum_failures,
         projected_sum_failures,
+        quadratic_norm_formula_checks,
+        quadratic_norm_formula_exceptional_d_zero,
+        quadratic_norm_formula_failures,
         two_plus_three: fibers.summarize(),
         matched_random_control: random_fibers.summarize(),
         candidate_digest_sha256: hex::encode(digest.finalize()),
@@ -600,12 +728,16 @@ fn execute(args: &Args) -> Result<Certificate, String> {
     let all_projected_sum_checks_pass = classes
         .iter()
         .all(|class| class.projected_sum_failures == 0);
+    let all_quadratic_norm_formula_checks_pass = classes
+        .iter()
+        .all(|class| class.quadratic_norm_formula_failures == 0);
     let expected_primary_candidates = (R as u64 - 1) * Q as u64 * (Q as u64 - 1);
     let exhaustive_primary_completed = matches!(args.mode, Mode::Primary)
         && actual_candidates == expected_primary_candidates
         && all_reconstruction_checks_pass
         && all_norm_sum_checks_pass
-        && all_projected_sum_checks_pass;
+        && all_projected_sum_checks_pass
+        && all_quadratic_norm_formula_checks_pass;
 
     let mut protocol_registration = BTreeMap::new();
     protocol_registration.insert(
@@ -618,10 +750,11 @@ fn execute(args: &Args) -> Result<Certificate, String> {
     );
 
     Ok(Certificate {
-        schema: "crypto.n83-degree5-structured-fiber-audit/v1",
+        schema: "crypto.n83-degree5-structured-fiber-audit/v2",
         status: if all_reconstruction_checks_pass
             && all_norm_sum_checks_pass
             && all_projected_sum_checks_pass
+            && all_quadratic_norm_formula_checks_pass
         {
             "pass"
         } else {
@@ -650,6 +783,7 @@ fn execute(args: &Args) -> Result<Certificate, String> {
         all_reconstruction_checks_pass,
         all_norm_sum_checks_pass,
         all_projected_sum_checks_pass,
+        all_quadratic_norm_formula_checks_pass,
         exhaustive_primary_completed,
         advancement_decision: if exhaustive_primary_completed {
             "structural census complete; inverse-fiber and complete cost obligations remain open"
