@@ -1,4 +1,12 @@
-use generalized_rootfinder::solver::{field::{op_tally, Field}, poly::{self, SplitBudget}};
+// Unmodified field.rs and poly.rs of tools/generalized-rootfinder are included by path
+// (the crate itself needs the full `crypto` lib, whose build was OOM-killed here).
+mod solver {
+    #[path = "/home/user/crypto/tools/generalized-rootfinder/src/field.rs"]
+    pub mod field;
+    #[path = "/home/user/crypto/tools/generalized-rootfinder/src/poly.rs"]
+    pub mod poly;
+}
+use solver::{field::{op_tally, Field}, poly::{self, SplitBudget}};
 use num_bigint::BigUint as N;
 use std::time::Instant;
 
@@ -8,13 +16,7 @@ fn mm(a:u128,b:u128,p:u128)->u128{ (a*b)%p } // p < 2^61 so product < 2^122
 fn pw(mut a:u128,mut e:u128,p:u128)->u128{let mut r=1;while e>0{if e&1==1{r=mm(r,a,p)}a=mm(a,a,p);e>>=1}r}
 fn pmul(a:&[u128],b:&[u128],p:u128)->Vec<u128>{let mut o=vec![0u128;a.len()+b.len()-1];for(i,x)in a.iter().enumerate(){for(j,y)in b.iter().enumerate(){o[i+j]=(o[i+j]+mm(*x,*y,p))%p}}o}
 fn nonres(s:&mut Sm,p:u128,used:&mut Vec<u128>)->u128{loop{let n=(s.next() as u128)%p;if n!=0&&!used.contains(&n)&&pw(n,(p-1)/2,p)==p-1{used.push(n);return n}}}
-
 fn main(){
-    let seeds: std::collections::BTreeMap<String,u64> = {
-        let t=std::fs::read_to_string(std::env::args().nth(1).expect("seeds.json")).unwrap();
-        t.split(|c|c=='"').collect::<Vec<_>>().chunks(2).skip(0).filter_map(|_|None).collect::<Vec<(String,u64)>>().into_iter().collect()
-    };
-    let _=seeds;
     let t=std::fs::read_to_string(std::env::args().nth(1).unwrap()).unwrap();
     let mut seedmap=std::collections::BTreeMap::new();
     for line in t.lines(){ if let Some((k,v))=line.split_once("\": "){ let k=k.trim().trim_start_matches('"'); let v=v.trim().trim_end_matches(',').trim(); if let Ok(x)=v.parse::<u64>(){seedmap.insert(k.to_string(),x);} } }
