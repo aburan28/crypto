@@ -195,7 +195,7 @@ The per-target CSV charges label construction, polynomial and map
 coefficient construction, signed-pair search, final verification and a
 same-target deterministic rho walk separately. Root-set auditing is recorded
 separately because it is an exhaustive experimental check, not an operation
-of the candidate attack. For `direct_three`, the two solved targets cost 17
+of the candidate attack. For `direct_three`, the two recovered targets cost 17
 group additions together versus 61 for rho on those targets. Across **all**
 100 targets, construction plus search plus verification costs 2,371
 additions; using rho after every failed attempt raises that to 5,095,
