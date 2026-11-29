@@ -296,6 +296,7 @@ fn projective_s3_balanced_pairlift_m4(
     target: (&Pol, &Pol),
     n_membership: usize,
     n_t: usize,
+    order: PairOrder,
     a: u64,
     b: u64,
     p: u64,
@@ -304,8 +305,13 @@ fn projective_s3_balanced_pairlift_m4(
     let n = leaves[0].n;
     let one = Pol::constant(n, 1, p);
     let constant = |v| Pol::constant(n, v, p);
-    let us: Vec<_> = (0..2).map(|k| Pol::var(n, n_t + k)).collect();
-    let qs: Vec<_> = (0..2).map(|k| Pol::var(n, n_t + 2 + k)).collect();
+    let (u_slots, q_slots) = match order {
+        PairOrder::UuQq => ([0, 1], [2, 3]),
+        PairOrder::QqUu => ([2, 3], [0, 1]),
+        PairOrder::UqUq => ([0, 2], [1, 3]),
+    };
+    let us: Vec<_> = u_slots.into_iter().map(|k| Pol::var(n, n_t + k)).collect();
+    let qs: Vec<_> = q_slots.into_iter().map(|k| Pol::var(n, n_t + k)).collect();
     let zs: Vec<_> = (0..2).map(|k| Pol::var(n, n_membership + k)).collect();
     let mut equations = Vec::with_capacity(7);
     for k in 0..2 {
@@ -974,6 +980,23 @@ pub enum PkmMode {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PairOrder {
+    UuQq,
+    QqUu,
+    UqUq,
+}
+
+impl PairOrder {
+    fn name(self) -> &'static str {
+        match self {
+            Self::UuQq => "uuqq",
+            Self::QqUu => "qquu",
+            Self::UqUq => "uquq",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PkmEngine {
     F4,
     Exhaustive,
@@ -1083,6 +1106,7 @@ pub struct PkmSemaevOracle {
     /// Explicit balanced projective m=4 auxiliary topology (`tree=balanced`).
     balanced_tree: bool,
     pair_lift: bool,
+    pair_order: PairOrder,
     engine: PkmEngine,
     /// `F_V = ∏_{v ∈ V}(X − v)` for `engine=resgcd`, built on first use.
     resgcd_fv: Option<Vec<u64>>,
@@ -1218,6 +1242,7 @@ impl PkmSemaevOracle {
             mode: PkmMode::Chain,
             balanced_tree: false,
             pair_lift: false,
+            pair_order: PairOrder::UuQq,
             engine: PkmEngine::F4,
             resgcd_fv: None,
             max_degree: 12,
@@ -1528,7 +1553,8 @@ impl PkmSemaevOracle {
         let prep = self.prepared.as_ref()?;
         Some(serde_json::json!({"schema":"pkm-prepared-system/v1",
             "modulus":prep.ring.p.to_string(),"m":self.m,"t":self.t,"g":self.g.to_string(),
-            "mode":format!("{:?}",self.mode),"pair_lift":self.pair_lift,"tower_variables":prep.ring.n_tower(),
+            "mode":format!("{:?}",self.mode),"pair_lift":self.pair_lift,
+            "pair_order":self.pair_order.name(),"tower_variables":prep.ring.n_tower(),
             "free_variables":prep.ring.n_free,"variable_order":match self.mode {
                 PkmMode::Chain => "tower blocks by summand, then chain auxiliaries",
                 PkmMode::Projective => "tower blocks by summand, then projective Z selectors, then projective X auxiliaries",
@@ -1596,6 +1622,17 @@ impl PkmSemaevOracle {
                 return Err(
                     "pkm-semaev: pair_lift=1 needs balanced projective m=4 Kummer mode".into(),
                 );
+            }
+        };
+        self.pair_order = match params.get("pair_order") {
+            None => PairOrder::UuQq,
+            Some("uuqq") if self.pair_lift => PairOrder::UuQq,
+            Some("qquu") if self.pair_lift => PairOrder::QqUu,
+            Some("uquq") if self.pair_lift => PairOrder::UqUq,
+            Some(_) => {
+                return Err(
+                    "pkm-semaev: pair_order needs pair_lift=1 and uuqq, qquu or uquq".into(),
+                )
             }
         };
         self.engine = match params.get("engine") {
@@ -2260,6 +2297,7 @@ impl PkmSemaevOracle {
                         (&xr, &one),
                         n_membership,
                         n_t,
+                        self.pair_order,
                         a,
                         b,
                         p,
@@ -4239,6 +4277,7 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
             ),
             ("tree", "balanced only for m=4,mode=projective; omitted selects the left chain"),
             ("pair_lift", "1: use two q=x1*x2 auxiliaries with the balanced projective m=4 Kummer pair links"),
+            ("pair_order", "uuqq (default), qquu or uquq: F4 free-variable order for the q-only pair lift"),
             (
                 "engine",
                 "f4 (f4_fp_tower, default) or exhaustive (the V^m grid reference)",
@@ -5317,6 +5356,7 @@ mod tests {
             (&target_x, &one),
             0,
             2,
+            PairOrder::UuQq,
             curve.a,
             curve.b,
             curve.p,
@@ -5351,6 +5391,69 @@ mod tests {
         both_identity[1] = 0;
         both_identity[3] = 1;
         assert_ne!(evaluate(&equations[2], &both_identity), 0);
+
+        let sum = curve.add(&mut GroupOps::default(), g, q);
+        let twice_sum = curve.add(&mut GroupOps::default(), sum, sum);
+        assert!(!sum.infinity && !twice_sum.infinity);
+        let finite_leaves = [g.x, q.x, g.x, q.x].map(|x| Pol::constant(n, x, curve.p));
+        let finite_target = Pol::constant(n, twice_sum.x, curve.p);
+        let values = |order: PairOrder, z0: u64, z1: u64, u0: u64, u1: u64, q0: u64, q1: u64| {
+            let (u_slots, q_slots) = match order {
+                PairOrder::UuQq => ([0, 1], [2, 3]),
+                PairOrder::QqUu => ([2, 3], [0, 1]),
+                PairOrder::UqUq => ([0, 2], [1, 3]),
+            };
+            let mut out = [z0, z1, 0, 0, 0, 0];
+            out[2 + u_slots[0]] = u0;
+            out[2 + u_slots[1]] = u1;
+            out[2 + q_slots[0]] = q0;
+            out[2 + q_slots[1]] = q1;
+            out
+        };
+        for order in [PairOrder::QqUu, PairOrder::UqUq] {
+            let eqs = projective_s3_balanced_pairlift_m4(
+                &leaves,
+                (&target_x, &one),
+                0,
+                2,
+                order,
+                curve.a,
+                curve.b,
+                curve.p,
+            );
+            let identity = values(
+                order,
+                0,
+                1,
+                1,
+                target.x,
+                mulm(g.x, g.x, curve.p),
+                mulm(q.x, q.x, curve.p),
+            );
+            assert!(eqs.iter().all(|f| evaluate(f, &identity) == 0));
+        }
+        for order in [PairOrder::UuQq, PairOrder::QqUu, PairOrder::UqUq] {
+            let eqs = projective_s3_balanced_pairlift_m4(
+                &finite_leaves,
+                (&finite_target, &one),
+                0,
+                2,
+                order,
+                curve.a,
+                curve.b,
+                curve.p,
+            );
+            let finite = values(
+                order,
+                1,
+                1,
+                sum.x,
+                sum.x,
+                mulm(g.x, q.x, curve.p),
+                mulm(g.x, q.x, curve.p),
+            );
+            assert!(eqs.iter().all(|f| evaluate(f, &finite) == 0));
+        }
     }
 
     #[test]
