@@ -87,6 +87,34 @@ This is an exact state-count and correctness result. No matched wall-time
 benchmark was run for the quotient, so no timing ratio is claimed
 `[pcc:unverified]`.
 
+## Auxiliary-chain and fixed-variable planning
+
+The maintained Rust module also exposes structural accounting for the index-
+calculus use case. `auxiliary_chain_shape(m)` compares the direct
+`S_(m+1)` equation with the standard chain of `S_3` constraints: the direct
+per-variable degree is `2^(m-1)`, while the chained presentation has `m-2`
+bridge-abscissa variables, `m-1` quadratic `S_3` constraints, and degree two
+in every variable of each constraint. `variable_split_shape(m, f, d)` then
+charges all `d^f` assignments when `f` signed factor-base variables are fixed
+outside the residual chain. It refuses splits that leave fewer than two
+factor-base variables.
+
+For the target-root meet-in-the-middle implementation,
+`target_split_frontier` enumerates every left/right split and reports exact
+left states, nominal and negation-folded right states, setup states, and a
+worst-case lookup bound. It marks the split chosen by the existing heuristic,
+so a future benchmark can compare the heuristic with the complete structural
+frontier without changing the search implementation.
+
+The paired `isogeny-labs/cryptanalysis` integration in PR #2157 implements
+the corresponding executable branch: one or two public signed prefix terms
+form a bridge point, and the residual is solved by the retained pair index.
+Its exhaustive toy-field tests establish witness-existence parity and full
+group replay for those branches. Neither the polynomial shape counts nor the
+toy correctness checks measure wall time, relation yield, linear algebra, or
+end-to-end ECDLP cost, so they do not establish a speedup.
+`[pcc:unverified]`
+
 ## Provisional benchmark evidence
 
 The command below ran while six optimization worktrees shared five CPUs, so these
