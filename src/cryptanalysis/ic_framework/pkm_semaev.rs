@@ -4820,6 +4820,7 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                                 "max_nnz":rep.max_nnz,"critical_pairs_reduced":rep.critical_pairs_reduced,
                                 "tower_pairs_reduced":rep.tower_pairs_reduced,"pairs_product_skipped":rep.pairs_product_skipped,
                                 "pairs_chain_skipped":rep.pairs_chain_skipped,"reducer_rows":rep.reducer_rows,
+                                "stopped_step":&rep.stopped_step,
                                 "full_exposed_native_report_debug":format!("{rep:#?}")});
                         }
                         let undecided = !rep.inconsistent

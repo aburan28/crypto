@@ -1,0 +1,3 @@
+# Failed pair-lift trace smoke
+
+This one cold, constrained pre-panel smoke ran `p=769,t=2,m=4,mode=pairlift,kind=cancel,k=0` from source `a47b8b774157d23529e969760c814e25694da648`. The release cold binary SHA-256 was `6f353bba181bce8cd0534f9b136ad95d1756ed3afd5a3cf0cb59799e5d37c70e`. It used one allowed CPU, 4 GiB address space and a 30-second process deadline. It exited 1 with `trace flag missing`: the runner required `stopped_step`, absent from the merged oracle's F4 trace artifact. This is a failed pre-panel control, not a pair-lift performance observation. The frozen panel was not run on this binary. [pcc:unverified]
