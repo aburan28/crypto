@@ -9,7 +9,7 @@ digraph evaluator {
   trace [label="Frobenius trace map\nbase-field inputs only"];
   checks [label="Full-point equality / codomain / descent\norder / orbit coverage / negative controls"];
   toy [fillcolor="#e7f2e8", color="#3e744a", label="OBSERVED: 4 unit tests pass\nF7 controls + P-192 parameter regression"];
-  pending [fillcolor="#e7f2e8", color="#3e744a", label="OBSERVED: local P-192 controls pass\nTiming comparison remains unmeasured"];
+  pending [fillcolor="#e7f2e8", color="#3e744a", label="OBSERVED: local P-192 controls pass\nCPU timings recorded; wall A/A failed"];
   inputs -> kernel;
   kernel -> direct; kernel -> paired; kernel -> trace;
   { rank=same; direct; paired; trace; }

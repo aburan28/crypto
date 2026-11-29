@@ -1,5 +1,22 @@
 # Degree-311 implementation handoff
 
+## Current timing evidence
+
+The bounded local timing run completed with all outputs matching. See
+TIMING_REPORT.md, TIMING_VALIDATION.json and timing/local-20261129-a/.
+Median trace thread CPU time is 2.336 ms; paired per-round CPU ratios are
+9.503 versus original Vélu and 5.047 versus paired Vélu. Both CPU A/A controls
+pass; trace wall A/A fails at 1.333 versus the frozen 1.25 upper limit.
+Do not report a wall speedup or rerun unchanged to discard this failure.
+The local wrapper observed low competing CPU but could not observe PSI or
+move all user threads. No L2 admission is claimed. The CPU benchmark is closed in record
+`20261129T2143Z-p192-degree311-local-timing`. New-record validation passes;
+the global benchrec gate retains 121 older-record failures (see
+TIMING_REPOSITORY_CHECK.txt). A next evaluator optimization is to construct
+the Frobenius-stable kernel polynomial over Fp and check its rational full-point
+map against these fixtures, with its setup charged. Stable wall comparison
+and actual carrier/return-map/walk costs remain open; Round-72 stays separate. The later sections below describe preceding implementation stages.
+
 ## Current status: local qualification passed
 
 After the owner's instruction “Run it locally,” the first attempt stopped at
