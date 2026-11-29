@@ -1,0 +1,202 @@
+{
+  "schema": "prime31.selector-git-custody-campaign-decision/v1",
+  "decided_at_utc": "2026-11-29T19:51:07Z",
+  "protocol": "PROTOCOL_SELECTOR_SAT_20261120.md",
+  "protocol_machine": "protocol-selector-sat-v1.json",
+  "custody_amendment": "GIT_CUSTODY_AMENDMENT_20261129.md",
+  "external_solver_amendment": "EXTERNAL_SOLVER_AMENDMENT_20261129.md",
+  "custody_mode": "git_only_owner_override_20261129",
+  "registered": false,
+  "checkpoint_s3_admitted": false,
+  "question": "Can the exact weighted eight-slot selector circuit beat the generic four-plus-four B^4 frontier with the frozen native and external SAT backends?",
+  "isolated_grader": {
+    "status": "complete",
+    "summary_sha256": "3760d74b97fc74e8758820cb57d278eb239f3f7b34cd76ccddd9ad4f6220ac02",
+    "natural_positives": 0,
+    "natural_negatives": 64,
+    "planted_count": 8,
+    "ordered_words_per_half": 4096,
+    "elapsed_seconds": 0.16,
+    "max_rss_kib": 2192,
+    "candidate_data_consumed": false
+  },
+  "selected_rows": [
+    {
+      "arm": "native-cnf-priority",
+      "case_id": "prime31-w8-b4-planted-00",
+      "rendering": "cnf",
+      "status": "timeout",
+      "disposition": "timeout_unknown",
+      "elapsed_seconds": 900.07,
+      "max_rss_kib": 367020,
+      "boolean_variables": 860856,
+      "ordinary_clauses": 2991530,
+      "xor_rows": 0,
+      "formula_sha256": "9be297b768f2a7f9d904d23d35774df2053b335ef59fc5038f532bc39b7ea561",
+      "summary_sha256": "2d5e1b3b219a71ade7e197be48b170f649fccc3db834aa51930f48506697021e"
+    },
+    {
+      "arm": "native-cnf-priority",
+      "case_id": "prime31-w8-b4-natural-00",
+      "rendering": "cnf",
+      "status": "timeout",
+      "disposition": "timeout_unknown",
+      "elapsed_seconds": 900.03,
+      "max_rss_kib": 368380,
+      "boolean_variables": 860323,
+      "ordinary_clauses": 2989618,
+      "xor_rows": 0,
+      "formula_sha256": "0b7591391d028a541f1f6215380050710631fea125bcf253491f77ed4a6185c8",
+      "summary_sha256": "8509a7782cdf3c58a77335e21044e92767c4cac9789b7b61f8ed096f48f51738"
+    },
+    {
+      "arm": "native-xnf-priority",
+      "case_id": "prime31-w8-b4-planted-00",
+      "rendering": "cnf-xor",
+      "status": "oom",
+      "disposition": "oom_unknown",
+      "elapsed_seconds": 41.76,
+      "max_rss_kib": 11006432,
+      "boolean_variables": 860856,
+      "ordinary_clauses": 1355646,
+      "xor_rows": 408971,
+      "formula_sha256": "7b4533e85eec9303986b0cef9124547859ce75a20b3d4430d9031e0459c5c553",
+      "summary_sha256": "fa2473a7d90c6735e9d6d189ebd45ba4602f71f8ac240c30dac59d655e048c29"
+    },
+    {
+      "arm": "cms-xnf",
+      "case_id": "prime31-w8-b4-planted-00",
+      "rendering": "cnf-xor",
+      "status": "timeout",
+      "disposition": "timeout_unknown",
+      "elapsed_seconds": 900.14,
+      "max_rss_kib": 1467244,
+      "boolean_variables": 860856,
+      "ordinary_clauses": 1355646,
+      "xor_rows": 408971,
+      "formula_sha256": "7b4533e85eec9303986b0cef9124547859ce75a20b3d4430d9031e0459c5c553",
+      "summary_sha256": "ed535fcddfd7d521ef1cabe97043cc583246bbe12414d016a0dde70b4429ac17"
+    },
+    {
+      "arm": "cms-xnf",
+      "case_id": "prime31-w8-b4-natural-00",
+      "rendering": "cnf-xor",
+      "status": "timeout",
+      "disposition": "timeout_unknown",
+      "elapsed_seconds": 900.08,
+      "max_rss_kib": 1498736,
+      "boolean_variables": 860323,
+      "ordinary_clauses": 1354986,
+      "xor_rows": 408658,
+      "formula_sha256": "a1c49b94cd26ec1f7f4baca6f0d28c5c20e6b17e560f96b09277b1e88ff4d1d5",
+      "summary_sha256": "12d47765df172851a9d4fafe7ad08b1aa061fdcc0b4733b3c6bde255f379692c"
+    },
+    {
+      "arm": "cms-cnf",
+      "case_id": "prime31-w8-b4-planted-00",
+      "rendering": "cnf",
+      "status": "timeout",
+      "disposition": "timeout_unknown",
+      "elapsed_seconds": 900.15,
+      "max_rss_kib": 1515908,
+      "boolean_variables": 860856,
+      "ordinary_clauses": 2991530,
+      "xor_rows": 0,
+      "formula_sha256": "9be297b768f2a7f9d904d23d35774df2053b335ef59fc5038f532bc39b7ea561",
+      "summary_sha256": "e2d4fbfb2d5623bc5f47a6346166716f2ed844b212d5e60b8c467190fe660443"
+    },
+    {
+      "arm": "cms-cnf",
+      "case_id": "prime31-w8-b4-natural-00",
+      "rendering": "cnf",
+      "status": "timeout",
+      "disposition": "timeout_unknown",
+      "elapsed_seconds": 900.12,
+      "max_rss_kib": 1407456,
+      "boolean_variables": 860323,
+      "ordinary_clauses": 2989618,
+      "xor_rows": 0,
+      "formula_sha256": "0b7591391d028a541f1f6215380050710631fea125bcf253491f77ed4a6185c8",
+      "summary_sha256": "a066eb3b65c049d5601dfcb4451f107c3a510acd0efe782f0d932249e42a02e1"
+    },
+    {
+      "arm": "cadical-cnf",
+      "case_id": "prime31-w8-b4-planted-00",
+      "rendering": "cnf",
+      "status": "timeout",
+      "disposition": "timeout_unknown",
+      "elapsed_seconds": 900.07,
+      "max_rss_kib": 1148396,
+      "boolean_variables": 860856,
+      "ordinary_clauses": 2991530,
+      "xor_rows": 0,
+      "formula_sha256": "9be297b768f2a7f9d904d23d35774df2053b335ef59fc5038f532bc39b7ea561",
+      "summary_sha256": "9724321744dce14502a0709f6849c305d74e24883603cd0c45f5b088a818e73f"
+    },
+    {
+      "arm": "cadical-cnf",
+      "case_id": "prime31-w8-b4-natural-00",
+      "rendering": "cnf",
+      "status": "timeout",
+      "disposition": "timeout_unknown",
+      "elapsed_seconds": 900.07,
+      "max_rss_kib": 1157728,
+      "boolean_variables": 860323,
+      "ordinary_clauses": 2989618,
+      "xor_rows": 0,
+      "formula_sha256": "0b7591391d028a541f1f6215380050710631fea125bcf253491f77ed4a6185c8",
+      "summary_sha256": "c77fb9ebaeb32d8970792334666b5df2d48d755985db07f3b73c9f317212b6ae"
+    }
+  ],
+  "aggregate": {
+    "selected_solver_rows": 9,
+    "timeouts": 8,
+    "ooms": 1,
+    "sat_results": 0,
+    "unsat_results": 0,
+    "models_emitted": 0,
+    "independent_replays_applicable": 0,
+    "all_forbidden_counters_zero": true,
+    "all_solver_final_work_counters_available": false,
+    "missing_work_counter_reason": "each timeout or OOM terminated before a final solver record",
+    "total_selected_elapsed_seconds": 7242.49,
+    "peak_max_rss_kib": 11006432
+  },
+  "arm_stops": [
+    {
+      "arm": "native-cnf-priority",
+      "reason": "two consecutive B4 timeouts"
+    },
+    {
+      "arm": "native-xnf-priority",
+      "reason": "one B4 OOM"
+    },
+    {
+      "arm": "cms-xnf",
+      "reason": "two consecutive B4 timeouts"
+    },
+    {
+      "arm": "cms-cnf",
+      "reason": "two consecutive B4 timeouts"
+    },
+    {
+      "arm": "cadical-cnf",
+      "reason": "two consecutive B4 timeouts"
+    }
+  ],
+  "gates": {
+    "b4_selected_controls_completed_with_frozen_labels": false,
+    "b6_authorized": false,
+    "b8_authorized": false,
+    "b8_46_positive_18_negative_panel_run": false,
+    "b12_b16_authorized": false,
+    "b31_authorized": false,
+    "below_generic_b4_work_frontier_demonstrated": false,
+    "witness_extraction_and_replay_charged": false
+  },
+  "decision": "not_advanced",
+  "engineering_conclusion": "The exact weighted selector circuit with every frozen native and external SAT backend is exhausted at B4 under the frozen limits; it supplies no evidence for a B31 oracle or prime-field index-calculus speedup.",
+  "scope_limit": "The campaign does not decide the timed-out formulas, prove a SAT lower bound, refute a materially different encoding, or refute prime-field index calculus.",
+  "next_lead": "Audit the separate RR9/F4 common-support remainder-tower predicate, beginning with source/runner recovery and tiny-field algebraic equivalence; never report it as a weighted-selector backend.",
+  "pcc": "unverified"
+}
