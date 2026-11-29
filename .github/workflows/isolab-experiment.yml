@@ -63,11 +63,24 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
           sparse-checkout: |
-            taskq/deploy/eks-karpenter
-            tools/artifacts
-            .artifacts
-            research/rootfind_k13_l2_admission_probe_20261116
+            /taskq/deploy/eks-karpenter/
+            /tools/artifacts/
+            /.artifacts/
+            /research/rootfind_k13_l2_admission_probe_20261116/
+            /research/ghs_frontier_3_7_20261119/ws5_matched_ghs/measurement_contract.json
+            /research/quartic_ghs_strong_rho_20261114/strong_rho.rs
+            /research/quartic_n4_20261019/common.rs
+            /research/quartic_n4_20261019/ghs.rs
+            /src/bin/ecbench.rs
+            /src/cryptanalysis/ecbench/ghs_plane_quartic.rs
+            /src/cryptanalysis/ecbench/measurement.rs
+            /src/cryptanalysis/ecbench/methods.rs
+            /src/cryptanalysis/ecbench/record.rs
+            /src/cryptanalysis/ecbench/runner.rs
+            /src/cryptanalysis/ecbench/spec.rs
+            /src/cryptanalysis/ecbench/workload.rs
       - name: Verify request, build identity and MCP contracts
         run: |
           set -euo pipefail
@@ -78,6 +91,8 @@ jobs:
           taskq/deploy/eks-karpenter/remote/test-contract.sh
           taskq/deploy/eks-karpenter/remote/test-build-verification.sh
           taskq/deploy/eks-karpenter/remote/test-publish-image.sh
+          taskq/deploy/eks-karpenter/test-ghs-v2-source-closure.sh
+          taskq/deploy/eks-karpenter/test-ghs-v2-spec.sh
           bash taskq/deploy/eks-karpenter/test-checkpoint-source.sh
           taskq/deploy/eks-karpenter/remote/test-launch-remote.sh
           taskq/deploy/eks-karpenter/remote/test-launch-remote-command.sh
