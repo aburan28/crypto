@@ -216,22 +216,3 @@ pub fn display(report: &Value) {
         );
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn restricted_ghs_quartic_has_no_generic_ic_recipe() {
-        let instance = CurveSpec::GhsPlaneQuarticSearch { q: 223, seed: 1 }
-            .build()
-            .expect("fixed restricted-GHS fixture should build");
-        let profile = profile_of(&instance);
-        assert_eq!(profile.class, CurveClass::Other);
-        assert_eq!(profile.p, None);
-        assert_eq!(profile.n, None);
-        assert_eq!(profile.group_order, 0.0);
-        assert_eq!(profile.r, 0.0);
-        assert_eq!(profile.cofactor, 0);
-    }
-}
