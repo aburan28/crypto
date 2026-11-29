@@ -372,3 +372,30 @@ So the construction is a property of *any* factor base whose columns are
 abscissae, not of the isogeny chain: enter the multiples `[k]G` that land in
 the base, and the target pins after `1/f²` relations instead of `0.4n`. The
 chain only supplied a convenient `V`.
+
+## Standard base at `2^24`: 8.13×, better than the chain base
+
+`prime-abscissa-known:size=2048`, three seeds per arm:
+
+| arm | anchors | rows at pin | `S` | median | vs plain |
+|:--|--:|:--|:--|--:|--:|
+| plain | 0 | 780, 1181, 737 | 1242.3, 1837.2, 1042.5 | 1242.3 | — |
+| `K=400k` | 130–149 (6.8 %) | 35, 23, 18 | 180.3, 151.6, 152.8 | **152.8** | **8.13×** |
+| `K=700k` | 216–260 (12 %) | 35, 23, 18 | 266.7, 241.4, 240.7 | 241.4 | 5.15× |
+| `K=1.4M` | 455–501 (24 %) | 2, 23, 18 | 404.4, 450.9, 445.7 | 445.7 | 2.79× |
+
+Two things the chain base did not show.
+
+1. **The standard base does better than the chain base at the same size** —
+   8.13× against 4.75× at `2^24`, with the same `n = 2048`. Its plain cost is
+   lower (1242 against 1568) and its anchored cost much lower (153 against 330),
+   because the interval base's abscissae are the *smallest* carriers and the
+   multiples `[k]G` hit them at twice the rate the model assumes (measured hit
+   rate `≈ 2|V|/p`, consistently, on both bases).
+2. **The optimum sits below the predicted `f*`.** `f* = 0.116` for `n = 2048`,
+   but the best arm is at 6.8 % — the 2× hit rate halves the effective cost per
+   anchor, which moves the optimum down by `2^{1/3} ≈ 1.26`, to ~0.09; the rest
+   of the gap is the geometric spread.
+
+So on the repository's default base the lever is worth **8× at 2^24**, which is
+the largest measured gain at that size in this record.
