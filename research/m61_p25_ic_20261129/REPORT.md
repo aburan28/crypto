@@ -50,7 +50,14 @@ outputs in `out/`.
   - Every toy solve verified all base logs and recovered the planted logarithm.
 
   The oracle is therefore the only missing piece.
-- _Confirmatory root-versus-random result and the E40 runs: filled below from `out/`._
+- **Confirmatory test.** An apparent root-base yield enrichment (6 of 7 cells, at most
+  +2.64σ) was **not confirmed** on fresh streams with 16 random bases (z = −0.80 at
+  100,000 targets).
+- **E40 itself.** The generic 2+2 oracle with root bases found 4 relations in 37,333
+  targets at B = 2447 (λT = 2.70) and 8 in 3,895 targets at B = 6502 (λT = 14.08). All 12
+  replay independently, and both counts lie inside their exact Poisson intervals. The
+  measured relation phase is 2.7×10¹⁴ group additions at either size, about 5.3–5.4×10⁵
+  times matched rho. That is the distance a p^(2/5) oracle would have to remove.
 
 ## 1. Instance and prior state
 
@@ -291,7 +298,7 @@ events. P1's dispersion clause therefore fails in that one saturated cell and ho
 everywhere else. In projected runs the fraction of hits that are exact full-group relations is
 0.0265–0.0272, equal to 1/h = 1/37 = 0.0270. The additive-progression base gives 0.049.
 
-![Observed decompositions per target against the uniform model, all toy arms; open circles are zero counts with their 95 % upper bound.](reports/yield_vs_model.svg)
+![Observed decompositions per target against the uniform model: all toy arms and the two E40 runs (root bases, the two leftmost blue points). Open circles are zero counts, drawn with their 95 % upper bound.](reports/yield_vs_model.svg)
 
 | K | n | B | λ (model) | root mean (z) | random means, 5 bases | A/A 104 vs 105 |
 |---:|---:|---:|---:|---:|---|---:|
@@ -402,25 +409,34 @@ nothing from it was observed. The identical command was rerun alone (`out/COMMAN
 | n | B | targets T | λ (per target) | λT | relations found | exact 95 % interval for the mean | exact in the full group | GA per target | s per target per thread |
 |---:|---:|---:|---:|---:|---:|---|---:|---:|---:|
 | 4950 | 2447 | 37,333 | 7.24×10⁻⁵ | 2.70 | 4 | [1.09, 10.24] | 2 of 4 | 11,970,724 | 0.386 |
-| 12810 | 6502 | _pending_ | 3.61×10⁻³ | _pending_ | _pending_ | _pending_ | _pending_ | 84,539,004 | _pending_ |
+| 12810 | 6502 | 3,895 | 3.61×10⁻³ | 14.08 | 8 | [3.45, 15.76] | 1 of 8 | 84,539,004 | 3.70 |
 
-**P5 holds at B = 2447.** The expected count 2.70 lies inside the exact Poisson
-interval for the 4 observed relations, and P(X ≥ 4 | λT) = 0.29. All four are
-index-distinct signed four-sets. All four replay from first principles in an
-independent check (`reports/replay_e40_relations.py`, `out/e40-n4950-replay.txt`).
-That check rebuilds the root base from the least primitive root 37 and verifies
-Σ sᵢ[7]Pᵢ = [a_t]G with its own arithmetic. Two of the four also hold exactly in the
-full group of order 7r; the other two hold up to rational 7-torsion. **P6 holds:** the
+**P5 holds in both runs.** At B = 2447 the expected count 2.70 lies inside the exact
+Poisson interval for the 4 observed relations; P(X ≥ 4 | λT) = 0.29. At B = 6502 the
+expected 14.08 lies inside the interval for 8 observed relations; the count is on the
+low side, with P(X ≤ 8 | λT) = 0.06. Pooled, 12 relations were observed against 16.8
+expected. All 12 are index-distinct signed four-sets. All 12 replay from first principles in an
+independent check (`reports/replay_e40_relations.py`; `out/e40-n4950-replay.txt`,
+`out/e40-n12810-replay.txt`). That check rebuilds the root base from the least
+primitive root 37 and verifies Σ sᵢ[7]Pᵢ = [a_t]G with its own arithmetic. Three of the
+12 also hold exactly in the full group of order 7r, close to the 1/7 expected; the
+rest hold up to rational 7-torsion. **P6 holds:** the
 oracle charged exactly 2B(B − 1) group additions per target.
 
-**What these numbers say about the generic oracle on E40.** At B = 2447 the generic
-oracle produced one relation per 9,333 targets, that is 1.12×10¹¹ group additions per
-relation. A complete relation phase needs about B relations: 2.7×10¹⁴ group additions,
-or about 25 days on this 4-thread host. That is 5.4×10⁵ times the matched rho count
-√(πr/4) = 5.09×10⁸ group steps. The gate table in §5.6 predicted 8.0×10⁵ for the
-per-trial ratio. The measured relation rate agrees with the model within its Poisson
-error, so the gap is entirely oracle cost, as §2.1 says. These are distances remaining
-in the lab's counted unit, not a benchmark row.
+**What these numbers say about the generic oracle on E40.** A complete relation phase
+needs about B relations.
+
+| B | targets per relation | group additions per relation | relation phase, measured | phase / matched rho | model phase / rho | days on this 4-thread host |
+|---:|---:|---:|---:|---:|---:|---:|
+| 2447 | 9,333 | 1.12×10¹¹ | 2.7×10¹⁴ | 5.4×10⁵ | 8.0×10⁵ | 25 |
+| 6502 | 487 | 4.12×10¹⁰ | 2.7×10¹⁴ | 5.3×10⁵ | 3.0×10⁵ | 34 |
+
+Matched rho is √(πr/4) = 5.09×10⁸ group steps. The measured rates agree with the model
+within their Poisson error, so the gap is entirely oracle cost, as §2.1 says. The model
+column falls as B grows because the generic 2+2 phase costs about 3r/B. Linear algebra
+costs about B², so the total is smallest near B ≈ r^(1/3), at about r^(2/3). That is
+above rho for every B, as the generic bound of §2.2 requires. These are distances remaining in the lab's
+counted unit, not a benchmark row.
 
 ### 5.6 Gate: what the generic oracles cost on E40
 

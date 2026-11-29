@@ -165,7 +165,7 @@ def gate_table():
 
 
 def e40_table():
-    recs = load("e40-*.json")
+    recs = load("e40-n*.json")
     if not recs:
         return ""
     lines = ["| run | n | B | T | λ | λ·T | hits | 95 % Poisson interval for λT given hits | exact in full group | GA per target | wall s / target / thread | threads | total GA |",
