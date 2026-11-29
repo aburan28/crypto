@@ -50,3 +50,12 @@ No EKS or S3 run (no AWS identity in this container); no validation gate, leader
 ## 7. Sources
 
 Sweep notes R1–R10 (`sweep/`), `LEDGER.md`, `LEDGER_REVIEW.md`, `PLAN.md`, `PROTOCOLS_TONIGHT.md`, and each check's `RESULTS.md`. Bench records `benchmarks/records/20261129T0744Z-fp-ic-p25-x5-seed-panel.json` and `…-x34-pair-spectrum-ladder.json`. The research-kb server was unreachable in this runtime; sweeps used direct reads and grep, recorded in each note.
+
+## 8. Open leads, pursued 2026-11-29 afternoon (`../leads/`)
+
+Protocol `leads/LEADS_PROTOCOL.md`, frozen before any lead run; every number `[pcc:unverified]`.
+
+- **(a) F4 degree at N = 16: blocked.** The runner (`leads/a_f4_n16/run_a.sh`, cap 14.5 GiB, 3 h per cell, Kummer then isogeny alone) needs a pushed resume checkpoint before a background run; the checkpoint upload token expired on 2026-11-12 and minting one needs AWS credentials this container lacks. Unblock with `scripts/checkpoint.sh presign-upload --install` where credentials exist.
+- **(b) FLINT root finder: 28× faster at d = 256 for p = 2^31 − 1 and 77× for p = 2^61 − 1** (`nmod_poly.roots()`, python-flint 0.9.0) against the schoolbook baseline on the same polynomials; both arms exact on 80/80 planted sets and 16/16 negatives; A/A 48/48. A constant only.
+- **(c) Prime31 graph crate pins: left alone.** The copied ranges of `prime_fast.rs` are byte-identical to its pin, but the root-finding range of `glv_invariant_base.rs` was rewritten in #5274 and #5283 (fallible per-operation observer, different multiplication counts), so moving that pin would change what the crate's frozen results measure.
+- **(d) Decomposition-engine idea round: no surviving proposal.** Three proposers (structured multiplicative-subgroup base, amortised precomputation, coordinate algebra) each conceded or were refuted by both refuters; the best fully charged exponents stay at 2/3 (structured base) and i/(2i−1) ≥ 1/2 (precomputation). The toy checks found no exploitable structure: Berlekamp–Massey complexity d/2 for the eliminated sequences and no approximately additive hash from coordinates (|z| ≤ 2.41 against a dlog-based positive control at z ≈ 10^5). Details in `leads/d_engine/RESULTS.md`.
