@@ -60,7 +60,7 @@ authorization before proceeding.
 
 - **MUST NOT** mint a `PCC-*` ledger ID unless the commit includes an executable evaluator $f(E, G, x(Q), y(Q))$ that:
   1. Accepts an arbitrary target point $Q = [d]G$ **solely via its curve coordinates**, with zero access to the scalar $d$ or a generating endomorphism $\alpha$.
-  2. Evaluates $f$ across all nonzero scalars $d \in \{1, \dots, r-1\}$ on the finite control curve before recording a positive or negative result.
+  2. Evaluates $f$ across all nonzero scalars $d \in \{1, \dots, r-1\}$ on the finite control curve before recording a positive or negative `PCC-*` evaluation result.
   3. Charges all setup and per-query evaluation costs against matched same-target Pollard $\rho$.
 - Known-scalar checks (`[k]G` for chosen $k$) and number-field constructions without a coordinate selector receive **zero** `PCC-*` claims.
 
@@ -73,9 +73,10 @@ authorization before proceeding.
   3. Defect fixes within files already introduced by the PR.
 - **Unverified debt & blocker cap:** Never exceed **2 unverified `PCC-*` claims** on any branch (including drafts), and never push new research commits onto a branch while CI parity locks fail or Conductor claim checks are unreachable.
 
-### 4. Clean Halt Over Activity Padding
+### 4. Scoped Research Without a PCC Claim
 
-- If no coordinate-input evaluator clears the control screen—or if Conductor/CI parity blocks edits—emit `STATUS: BLOCKED (<exact reason>)` and stop immediately. Never commit algebraic side-notes to demonstrate progress.
+- A missing coordinate-input evaluator blocks new `PCC-*` claims and any claim of a complete ECDLP or matched-$\rho$ speedup. It does **not** block a draft PR for a concrete, scoped research step on an authorized public or toy instance. Such a PR may contain a falsifiable relation-generation proposal, reproducible control, exact or measured cost ledger, and a clearly labeled negative or conditional result. Account for setup, queries, witness recovery, rank, and target descent wherever the proposal uses them; name any costs or controls still missing. Do not mint a `PCC-*` ID or imply a solver or speedup from incomplete evidence.
+- When the scoped work is finished and checked, follow the normal draft-to-ready workflow even if no evaluator clears the `PCC-*` gate. Keep the anti-tautology rule above: do not commit parameter-only identities or algebraic side-notes solely to demonstrate activity. If no concrete discriminating work remains, or Conductor scope or CI parity blocks edits, emit `STATUS: BLOCKED (<exact reason>)` and stop; record the specific blocker.
 
 ### Enforcement
 
