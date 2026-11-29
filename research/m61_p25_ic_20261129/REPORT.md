@@ -18,7 +18,39 @@ outputs in `out/`.
 
 ## 0. Outcome
 
-_Filled after the runs; see §5._
+- **The m = 4 balance needs an oracle that may not read the factor base.** A total below
+  rho with B = p^a and linear algebra below rho requires a per-trial oracle cost below
+  p^(3a−1/2), which is below B for every a < 1/4. At the p^(2/5) point (a = 1/5) the
+  oracle must cost p^(o(1)). §2.1 derives this.
+- **Generic methods cannot meet it.** Combining the Corrigan-Gibbs–Kogan preprocessing
+  bound with the descent shows that any oracle generic in the group law costs at least
+  about p^(1/5) per query, so a generic m = 4 method costs at least p^(3/5) (§2.2). A
+  p^(2/5) total must therefore use the coordinate structure of F_p. Bernstein–Lange
+  preprocessing rho already reaches p^(2/5) per target with p^(1/5) advice; the open part
+  is the precomputation.
+- **Geometric reformulation.** On the elliptic normal quintic E40 ⊂ P⁴, a decomposition
+  of R is a set of four base points coplanar on the target's elliptic quartic in P³. That
+  is a point of multiplicity four in an arrangement of 2B planes (§3). Pencil and
+  arrangement searches reproduce the enumeration costs exactly. The one rational
+  quadric cone is the negation map that the x-coordinate base already quotients out.
+- **Precise failures.** Seventeen relation-generation mechanisms have miss-inclusive
+  ledgers (§4). None passes the filter. They include root (μ_n) and Dickson bases,
+  interval bases with small-root lattices, cofactor projection, large primes, isogeny
+  transport, extension to F_{p²}, group-structured bases and pencil searches. The
+  comparable family where Q^(2/5) is real, E over a degree-5 extension (Gaudry;
+  Joux–Vitse), needs a subfield. The lab already measures that family; it does not
+  transfer to F_p.
+- **Measured: yield and rank behave exactly as the model assumes** (§5).
+  - All 42 yield runs land within 3σ of λ = 16·C(B,4)/N on the a = −3, b = 40 family
+    over 2^17−1, 2^19−1 and 2^31−1, for root bases, random bases and A/A pairs.
+  - Every planted target was found, and the additive-progression control departs from
+    the model as it should.
+  - With one relation per target, rank B arrives after 0.73–1.47 times the
+    coupon-collector count.
+  - Every toy solve verified all base logs and recovered the planted logarithm.
+
+  The oracle is therefore the only missing piece.
+- _Confirmatory root-versus-random result and the E40 runs: filled below from `out/`._
 
 ## 1. Instance and prior state
 
