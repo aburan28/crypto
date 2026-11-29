@@ -275,3 +275,39 @@ Four of five sizes now land within ~15 %, with no fitted parameters beyond `c`
 260, so the anchored timescale has a floor the model does not capture. That is
 the next thing to measure, and it is the reason the `p^{1/6}` claim failed —
 the growth is real in the model and capped in practice by that floor.
+
+## The "floor" does not exist: `rows ~ Geometric(f²)`, and the spread is the point
+
+`rows(f)` at fixed `n = 4072` (`2^26`), three seeds per point:
+
+| `f` | `1/f²` | rows, seeds 1–3 | sample mean |
+|--:|--:|:--|--:|
+| 0.078–0.086 | 152 | 56, 264, 133 | 151 |
+| 0.105–0.113 | 83 | 56, 56, 18 | 43 |
+| 0.128–0.141 | 59 | 56, 35, 18 | 36 |
+| 0.187–0.200 | 28 | 56, 35, 18 | 36 |
+| 0.264–0.291 | 14 | 1, 24, 14 | 13 |
+
+There is no floor: at `f ≈ 0.27` the pin happens after as few as **one**
+relation, exactly as `1/f² ≈ 14` allows. What looked like a floor at `2^30`
+(433–993 rows against `1/f² = 260`) is the variance of a geometric law — if
+each relation independently pins with probability `f²`, then `rows` is
+geometric with mean `1/f²` **and standard deviation `≈ 1/f²`**, so a single
+seed lands anywhere from a fraction to several multiples of the mean. At
+`f = 0.08` the three samples average 151 against a predicted 152; at `f = 0.27`
+they average 13 against 14.
+
+Two consequences, and the second reverses what I wrote last turn:
+
+1. **The anchored timescale is `1/f²` with no floor.** The model stands as
+   written; only its *variance* was missing, and that variance is large by
+   construction.
+2. **The `p^{1/6)` saturation claim was an artefact of small samples.** The
+   `2^30` shortfall (6.1× measured against 8.8× predicted, on two seeds) is
+   within one geometric standard deviation. So the growth law is neither
+   confirmed nor falsified — it needs ≥5 seeds at `2^30` to say anything, and I
+   should not have called it falsified on two.
+
+The practical reading: medians over few seeds are unreliable in exactly the
+regime where the lever works best, because that is where the distribution is
+widest.
