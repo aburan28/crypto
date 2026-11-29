@@ -54,6 +54,7 @@ prior art has been exhausted.
 | `crypto:RESEARCH_PRIME_FIELD_BREAKTHROUGH_PROGRAM.md` §0–§1, §4.6 | Generic ceiling `S·T² ≳ n`; Coppersmith reach short of Semaev needs; multiplicative-subgroup bases make the membership polynomial sparse without changing the relation-search exponent (closed on paper 2026-10-08). |
 | `crypto:docs/leads/2026-11-18/fast-ecdlp-v2-assessment/REPORT.md`, `crypto:research/kaarelson_coverage_20261118/RESULT.md` | External p^(2/m+o(1)) claim and its standing (engine-conditional oracle, enormous constants); its coverage theorem reproduces engine-free at m = 2. |
 | `crypto:research/prime_ksum_k5_20261028/README.md` | Generic k-sum tables are bounded by BSGS and sit 9.7–11× above rho at 40–48 bits. |
+| `crypto:research/jv_sieve_negrho_20261102/VALIDATION.json` (`VAL-20261103-c31c76`), `crypto:src/cryptanalysis/jv_cover.rs`, `crypto:research/leads_20261111/lane_C_prime_ext_cover.md`, `crypto:research/ecgfp5_representation_audit_20261102/README.md` | The comparable-family route (small-degree extensions, Joux–Vitse) exists in the lab with a validated below-rho accounting row on a weak E(F_{p^6}) class; it needs a subfield and does not transfer to F_p. |
 | `crypto:docs/ACTIVE.md` (2026-11-29); `crypto:research/fp_ic_p25_20261129/sweep/R7-sealed-bounds.md`, `R8-literature.md`, `R9-problems-backlog.md` (PR #5560) | A sibling Claude Code session (branch `claude/optimistic-pascal-ah2680`) works the same owner goal through the Prime31 chained-S3/graph pipeline, F4 and generalized root finding. Its read-only sweep records that no sealed lab bound has an index-calculus exponent below 0.5 (lowest admissible: prime mitm, α = 0.841 [0.646, 0.953], linear algebra charged at zero) and that no surveyed paper states a p^(2/5) exponent for prime fields; 2/5 appears only as the m = 4 balance with a free oracle. This note covers the E40 m = 4 balance, the geometric reformulation and the yield/rank/oracle-cost measurements, and does not duplicate that lane. |
 
 ## 2. What O(p^(2/5)) requires
@@ -106,9 +107,22 @@ base of x ∈ F_q (size q = Q^(1/n), Q = q^n the group size) and decomposes into
 by Weil descent of S_{n+1}: the membership condition x^q = x descends to n cheap equations,
 so the oracle is a Gröbner basis of a fixed-size system, p^(o(1)) in Q. The exponent is
 Q^(2−2/n)/… = Q^((2n−2)/n²)·…; for n = 4 it is Q^(3/8) < Q^(2/5) and for n = 5 it is
-Q^(8/25). The comparable family on which "O(Q^(2/5))" is a *theorem* (with constants that
-are enormous and a crossover far above 61 bits) is therefore E over F_{q^4} or F_{q^5},
-and the lab's composite-binary goal already sits there. Over F_p the only subset of F_p
+Q^(8/25). The comparable family on which "O(Q^(2/5))" holds is therefore E over a small-degree
+extension. Basic Gaudry index calculus on E(F_{q^5}) costs Õ(q²) = Õ(Q^(2/5)) with a
+p^(o(1)) (fixed-n Gröbner) oracle. Joux and Vitse's n − 1 variant (ePrint 2010/157)
+makes that oracle practical by overdetermining the system. The lab already works this
+family:
+
+- **E(F_{p^6}).** The Joux–Vitse cover-and-decomposition reproduction
+  (`src/cryptanalysis/jv_cover.rs`) has a validated *accounting* row on the weak class
+  (full rational 2-torsion, genus-3 cover) at p = 1511: 0.00647 [0.00546, 0.00802] of
+  matched negation rho in group-addition equivalents (`VAL-20261103-c31c76`,
+  `research/jv_sieve_negrho_20261102/VALIDATION.json`).
+- **EcGFp5.** The m = 5 representation audit is in `research/ecgfp5_representation_audit_20261102/`.
+- **Binary fields.** The composite-binary goal covers them.
+
+The selected E40 lives over a prime field. None of that machinery applies to it,
+because there is no subfield to descend to. Over F_p the only subset of F_p
 whose membership polynomial has a polylogarithmic straight-line program is a
 multiplicative subgroup μ_n (x^n − 1), which the lab examined (§4.6 of the program) and
 PKM examined (PKC 2016, §3.3): the sparse membership does not lower the solving degree.
