@@ -1,4 +1,5 @@
 use prime31_selector_sat::circuit::{validate_dimacs, BooleanEncoding};
+use prime31_selector_sat::kummer::{topology_scores, KummerEncoding};
 use prime31_selector_sat::panel::{prime31_weighted_relation, PanelTarget};
 use prime31_selector_sat::rr9::{build_frozen_tower, polynomial_from_roots};
 use prime31_selector_sat::rr9_panel::{prime31_rr9_case, Rr9Target, SharedRr9Case};
@@ -16,6 +17,17 @@ struct ArtifactManifest {
     artifact_bytes: usize,
     artifact_sha256: String,
     statistics: prime31_selector_sat::EncodingStatistics,
+    pcc: &'static str,
+}
+
+#[derive(Serialize)]
+struct KummerArtifactManifest {
+    schema: &'static str,
+    source_case: String,
+    rendering: String,
+    artifact_bytes: usize,
+    artifact_sha256: String,
+    statistics: prime31_selector_sat::KummerEncodingStatistics,
     pcc: &'static str,
 }
 
@@ -48,6 +60,11 @@ fn usage() -> String {
         "  prime31-selector-sat encode <relation.json> <cnf|xnf> <formula> <manifest.json>",
         "  prime31-selector-sat verify <relation.json> <solver-output>",
         "  prime31-selector-sat verify-prefix <relation.json> <external-record.json>",
+        "  prime31-selector-sat kummer-stats <relation.json>",
+        "  prime31-selector-sat kummer-topologies",
+        "  prime31-selector-sat kummer-encode <relation.json> <cnf|xnf> <formula> <manifest.json>",
+        "  prime31-selector-sat kummer-verify <relation.json> <solver-output>",
+        "  prime31-selector-sat kummer-verify-prefix <relation.json> <external-record.json>",
         "  prime31-selector-sat rr9-generate <B> <known-chart|natural-N> <case.json>",
         "  prime31-selector-sat rr9-stats <case.json>",
         "  prime31-selector-sat tower-shapes",
@@ -138,6 +155,75 @@ fn main() -> Result<(), String> {
             println!(
                 "{}",
                 serde_json::to_string_pretty(&witness).map_err(|error| error.to_string())?
+            );
+        }
+        "kummer-stats" if arguments.len() == 2 => {
+            let relation = read_relation(&arguments[1])?;
+            let encoding = KummerEncoding::from_relation(&relation)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&encoding.statistics())
+                    .map_err(|error| error.to_string())?
+            );
+        }
+        "kummer-topologies" if arguments.len() == 1 => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&topology_scores())
+                    .map_err(|error| error.to_string())?
+            );
+        }
+        "kummer-encode" if arguments.len() == 5 => {
+            let relation = read_relation(&arguments[1])?;
+            let encoding = KummerEncoding::from_relation(&relation)?;
+            let (rendering, formula, allow_xor) = match arguments[2].as_str() {
+                "cnf" => ("ordinary_cnf", encoding.to_dimacs(), false),
+                "xnf" => ("cnf_xor", encoding.to_cnf_xor(), true),
+                value => return Err(format!("unknown rendering {value:?}")),
+            };
+            validate_dimacs(&formula, allow_xor)?;
+            fs::write(&arguments[3], formula.as_bytes())
+                .map_err(|error| format!("write {}: {error}", arguments[3]))?;
+            let manifest = KummerArtifactManifest {
+                schema: "prime31.kummer-s3-artifact-manifest/v1",
+                source_case: relation.case_id,
+                rendering: rendering.into(),
+                artifact_bytes: formula.len(),
+                artifact_sha256: digest(formula.as_bytes()),
+                statistics: encoding.statistics(),
+                pcc: "unverified",
+            };
+            write_json(&arguments[4], &manifest)?;
+        }
+        "kummer-verify" if arguments.len() == 3 => {
+            let relation = read_relation(&arguments[1])?;
+            let encoding = KummerEncoding::from_relation(&relation)?;
+            let output = fs::read_to_string(&arguments[2])
+                .map_err(|error| format!("read {}: {error}", arguments[2]))?;
+            let recovery = encoding.decode_solver_model(&relation, &output)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&recovery).map_err(|error| error.to_string())?
+            );
+        }
+        "kummer-verify-prefix" if arguments.len() == 3 => {
+            let relation = read_relation(&arguments[1])?;
+            let encoding = KummerEncoding::from_relation(&relation)?;
+            let bytes = fs::read(&arguments[2])
+                .map_err(|error| format!("read {}: {error}", arguments[2]))?;
+            let record = serde_json::from_slice::<serde_json::Value>(&bytes)
+                .map_err(|error| format!("parse {}: {error}", arguments[2]))?;
+            if record.get("status").and_then(serde_json::Value::as_str) != Some("sat") {
+                return Err("external SAT record does not declare SAT".into());
+            }
+            let prefix = record
+                .get("model")
+                .and_then(serde_json::Value::as_str)
+                .ok_or("external SAT record has no semantic model prefix")?;
+            let recovery = encoding.decode_semantic_prefix(&relation, prefix)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&recovery).map_err(|error| error.to_string())?
             );
         }
         "rr9-generate" if arguments.len() == 4 => {
