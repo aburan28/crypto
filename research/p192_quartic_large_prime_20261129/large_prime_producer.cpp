@@ -61,7 +61,7 @@ void emit_poly(std::ostream& out,const Poly<Z>& p){out<<'[';for(int i=0;i<=p.deg
 
 int main(int argc,char** argv){try{
     require(argc==5,"usage: large_prime_producer model.json backmap.json accepted.json output.json");Timer timer;
-    auto model=read_json(argv[1]),backmap=read_json(argv[2]),input=read_json(argv[3]);prime=mpz_class(model.at("p").scalar);
+    auto model=read_json(argv[1]),backmap=read_json(argv[2]),input=read_json(argv[3]);prime=mpz_class(model.at("p").scalar);modulus=Poly<Z>{Z(0),Z(1)};
     const mpz_class order("6277101735386680763835789423176059013767194773182842284081");
     require(prime==mpz_class("6277101735386680763835789423207666416083908700390324961279"),"frozen P192 field");
     require(input.at("factor_base_points").integer()==9978&&input.at("projected_base_size").integer()==9977&&input.at("rank_mod_r").integer()==428,"accepted input dimensions");
