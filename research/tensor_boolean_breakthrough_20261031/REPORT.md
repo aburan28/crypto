@@ -233,6 +233,27 @@ it. The separate `nu0 <= ell_i` condition, factor-base coverage and draw
 budget, Howell/CRT and small-prime result construction, retry expectation,
 and complete bit complexity remain open. [pcc:unverified]
 
+`MachineRoundOutput` now closes the logical composition from that scheduled
+successful round to the checked final-output theorem. It retains the concrete
+accepted shift and tags and selected planted-block nonsingularity. For any
+local-result function `res`, if selected indices satisfy the exact pinned
+`HowellSpec` on the generated combined kernel rows and complementary indices
+satisfy the Pohlig--Hellman residue divisibility condition, the theorem proves
+
+```text
+exists o, runFinal q P Q res = some o and o • P = Q.
+```
+
+This uses the generated-lattice `GoodAt` witnesses supplied by the schedule,
+`howell_localSol` for selected prime powers, `localSol_of_ph` elsewhere, and
+the checked CRT/final phase. The targeted build completes 9,686 jobs and the
+full proof gate reports `PASS 611 thm 0 trusted`.
+
+The theorem intentionally does not replace `HowellSpec` or the PH residue
+condition with an executable solver. Those implementations and bit costs,
+plus restart expectation and curve-family coverage, remain separate
+obligations. [pcc:unverified]
+
 ## Claim boundary
 
 No result in the proposed rank census proves a subexponential ECDLP algorithm. E1 can identify or reject a finite-size compression mechanism. E4 can establish an exact-engine improvement on a frozen ladder. E5 can establish complete relation-oracle progress. A complexity claim still needs a proved family invariant and complete end-to-end cost theorem. [pcc:unverified]
