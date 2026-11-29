@@ -660,9 +660,11 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   but merge/shipping remain blocked on artifact-store recovery or an approved
   replacement, classification of broad repository CI hydration failures,
   human/PCC review and signed standing, and an independently downloadable
-  package replay. Fully hydrated browser freshness, unsupported transfer
-  backends, the projective exceptional-point-safe Edwards adapter, and the
-  separate full Jacobian index-calculus solver remain open deliverables.
+  package replay. The projective exceptional-point-safe Edwards adapter is now
+  implemented only for its bounded admitted-prime scope; fully hydrated browser
+  freshness, unsupported transfer backends, an independent family-wide
+  divisor-map proof, live named-subgroup gates, and the separate full Jacobian
+  index-calculus solver remain open deliverables.
 
 - Conductor crossing continuation (#4690): local worker packaging and supplied 47-bit input are recorded. Registry publication/launcher integration, live budget/reservation/capacity checks, full 80-bit construction feasibility and matched endpoint measurements remain open. No large-case job was launched; the minimum 80-bit goal is unchanged.
 
