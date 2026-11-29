@@ -634,6 +634,24 @@ theorem productMonicQuadratics_markedTwoIsogeny_coefficients
   · ring
   constructor <;> ring
 
+/-- The two square-root radicands over the marked kernel x-coordinates have
+product controlled by the dual two-isogeny coefficient.  This is the
+algebraic character cross-check behind the halving-fiber Frobenius types. -/
+theorem markedHalving_branchRadicand_product (A B s : K) (hs : s ^ 2 = B) :
+    (B * (A + 2 * s)) * (B * (A - 2 * s)) = B ^ 2 * (A ^ 2 - 4 * B) := by
+  rw [← hs]
+  ring
+
+/-- The three frozen orbit predicates separate the four possible cycle
+partitions `1^4`, `1^2 2`, `2^2`, and `4`. -/
+theorem markedHalving_orbitPredicates_injective (a b : ℕ)
+    (ha : a < 4) (hb : b < 4)
+    (hfixed : (a ≤ 1 ↔ b ≤ 1))
+    (hall : (a = 0 ↔ b = 0))
+    (hfour : (a = 3 ↔ b = 3)) :
+    a = b := by
+  omega
+
 /-- The shared normalized at-infinity series before subtracting the target
 coordinate. Under the remaining geometric bridge it represents `S(x)/x` at
 `w=1/x`. -/
@@ -5059,6 +5077,8 @@ theorem fixedPoint_frobeniusCocycle_zero
 #print axioms monicQuartic_trace_normalization
 #print axioms productMonicQuadratics_binaryQuartic_invariant_discriminant
 #print axioms productMonicQuadratics_markedTwoIsogeny_coefficients
+#print axioms markedHalving_branchRadicand_product
+#print axioms markedHalving_orbitPredicates_injective
 #print axioms fiberDenominatorSeries_eq_normalizedMap_sub_linear
 #print axioms fiberDenominatorSeries_sub
 #print axioms bostanDenominatorsNonzero
