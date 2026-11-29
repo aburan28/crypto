@@ -4373,7 +4373,7 @@ fn normalize_lazy_from(acc: &mut [u64], from: usize, fp: Barrett) {
     reduce_u64_slice_barrett(&mut acc[from..], fp);
 }
 
-/// Barrett-reduce a `u64` slice.  Unrolled by 16 so independent
+/// Barrett-reduce a `u64` slice.  Unrolled by 8 so independent
 /// multiplies overlap on wide NTT store/normalize paths.
 #[inline]
 fn reduce_u64_slice_barrett(xs: &mut [u64], fp: Barrett) {
@@ -4381,121 +4381,6 @@ fn reduce_u64_slice_barrett(xs: &mut [u64], fp: Barrett) {
     let mut i = 0;
     let m = fp.m;
     let p = fp.p;
-    while i + 16 <= xs.len() {
-        let x0 = xs[i];
-        let x1 = xs[i + 1];
-        let x2 = xs[i + 2];
-        let x3 = xs[i + 3];
-        let x4 = xs[i + 4];
-        let x5 = xs[i + 5];
-        let x6 = xs[i + 6];
-        let x7 = xs[i + 7];
-        let x8 = xs[i + 8];
-        let x9 = xs[i + 9];
-        let x10 = xs[i + 10];
-        let x11 = xs[i + 11];
-        let x12 = xs[i + 12];
-        let x13 = xs[i + 13];
-        let x14 = xs[i + 14];
-        let x15 = xs[i + 15];
-        let q0 = ((u128::from(x0) * u128::from(m)) >> 64) as u64;
-        let q1 = ((u128::from(x1) * u128::from(m)) >> 64) as u64;
-        let q2 = ((u128::from(x2) * u128::from(m)) >> 64) as u64;
-        let q3 = ((u128::from(x3) * u128::from(m)) >> 64) as u64;
-        let q4 = ((u128::from(x4) * u128::from(m)) >> 64) as u64;
-        let q5 = ((u128::from(x5) * u128::from(m)) >> 64) as u64;
-        let q6 = ((u128::from(x6) * u128::from(m)) >> 64) as u64;
-        let q7 = ((u128::from(x7) * u128::from(m)) >> 64) as u64;
-        let q8 = ((u128::from(x8) * u128::from(m)) >> 64) as u64;
-        let q9 = ((u128::from(x9) * u128::from(m)) >> 64) as u64;
-        let q10 = ((u128::from(x10) * u128::from(m)) >> 64) as u64;
-        let q11 = ((u128::from(x11) * u128::from(m)) >> 64) as u64;
-        let q12 = ((u128::from(x12) * u128::from(m)) >> 64) as u64;
-        let q13 = ((u128::from(x13) * u128::from(m)) >> 64) as u64;
-        let q14 = ((u128::from(x14) * u128::from(m)) >> 64) as u64;
-        let q15 = ((u128::from(x15) * u128::from(m)) >> 64) as u64;
-        let mut r0 = x0 - q0 * p;
-        let mut r1 = x1 - q1 * p;
-        let mut r2 = x2 - q2 * p;
-        let mut r3 = x3 - q3 * p;
-        let mut r4 = x4 - q4 * p;
-        let mut r5 = x5 - q5 * p;
-        let mut r6 = x6 - q6 * p;
-        let mut r7 = x7 - q7 * p;
-        let mut r8 = x8 - q8 * p;
-        let mut r9 = x9 - q9 * p;
-        let mut r10 = x10 - q10 * p;
-        let mut r11 = x11 - q11 * p;
-        let mut r12 = x12 - q12 * p;
-        let mut r13 = x13 - q13 * p;
-        let mut r14 = x14 - q14 * p;
-        let mut r15 = x15 - q15 * p;
-        if r0 >= p {
-            r0 -= p;
-        }
-        if r1 >= p {
-            r1 -= p;
-        }
-        if r2 >= p {
-            r2 -= p;
-        }
-        if r3 >= p {
-            r3 -= p;
-        }
-        if r4 >= p {
-            r4 -= p;
-        }
-        if r5 >= p {
-            r5 -= p;
-        }
-        if r6 >= p {
-            r6 -= p;
-        }
-        if r7 >= p {
-            r7 -= p;
-        }
-        if r8 >= p {
-            r8 -= p;
-        }
-        if r9 >= p {
-            r9 -= p;
-        }
-        if r10 >= p {
-            r10 -= p;
-        }
-        if r11 >= p {
-            r11 -= p;
-        }
-        if r12 >= p {
-            r12 -= p;
-        }
-        if r13 >= p {
-            r13 -= p;
-        }
-        if r14 >= p {
-            r14 -= p;
-        }
-        if r15 >= p {
-            r15 -= p;
-        }
-        xs[i] = r0;
-        xs[i + 1] = r1;
-        xs[i + 2] = r2;
-        xs[i + 3] = r3;
-        xs[i + 4] = r4;
-        xs[i + 5] = r5;
-        xs[i + 6] = r6;
-        xs[i + 7] = r7;
-        xs[i + 8] = r8;
-        xs[i + 9] = r9;
-        xs[i + 10] = r10;
-        xs[i + 11] = r11;
-        xs[i + 12] = r12;
-        xs[i + 13] = r13;
-        xs[i + 14] = r14;
-        xs[i + 15] = r15;
-        i += 16;
-    }
     while i + 8 <= xs.len() {
         let x0 = xs[i];
         let x1 = xs[i + 1];
@@ -6235,9 +6120,9 @@ const FL_PAIR_BLOCK: usize = 64;
 
 /// Free columns per tile in [`reduce_pairs_blocked`]: a block's
 /// accumulators over one tile (64 × 256 × 8 bytes) stay in L2.
-/// Free-column tile width for blocked pair updates.  Default 1024: on
-/// NTT m=3 t=5 matched A/B with chunk 128 preferred 1024 over
-/// 256/384/768 (same `field_ops`); override with `F4_FP_PAIR_TILE`.
+/// Free-column tile width for blocked pair updates.  Default 1536: on
+/// NTT m=3 t=5 matched A/B preferred 1536 over 1024/768/256 (same
+/// `field_ops`; tight ~3400 ms @4t); override with `F4_FP_PAIR_TILE`.
 fn fl_pair_tile() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *C.get_or_init(|| {
@@ -6245,7 +6130,7 @@ fn fl_pair_tile() -> usize {
             .ok()
             .and_then(|v| v.parse().ok())
             .filter(|&n| (32..=4096).contains(&n))
-            .unwrap_or(1024)
+            .unwrap_or(1536)
     })
 }
 
