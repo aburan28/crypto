@@ -216,8 +216,28 @@ The null changes only the global wiring of interior ports while preserving the v
     theorem, and `pointOfCanonicalLabel` remains a semantic point map, so
     parser/reconstruction bit-time composition, independent rows/restarts,
     recovery, and the final expected-time theorem remain open. [pcc:unverified]
-18. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-19. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+18. **Kernel-checked 2026-11-29:** `MachineLabelRecode` removes the parser
+    machine-composition obligation. The upstream output bits are already the
+    canonical fixed-width coordinate/sign code, so `recodeTM2Output` reuses
+    the same finite machine and the same `time` function definitionally.
+    `ParsedMachineWitness` stores the original bits and their strict parsed
+    coordinate/sign list; its code has a checked executable left inverse and
+    is injective. Every genuine member of `ECDLP.strings` passes the
+    self-describing parser, whose positive arity and total bit length recover
+    the coordinate width. The exact code equality
+    `encodeParsedMachineOutput_parsedLexLeast` then yields
+    `parsed_decomposition_machine_subexponential`: the structured output has
+    the upstream `2^(L/k)`-for-every-`k` bound without an added step.
+    `parsedLexLeast_row_sound` then binds every successful structured output
+    directly to the earlier `Fin (2B)` labels and exact target-sum equation.
+    `lake build MachineLabelRecode` completes 9,671 jobs and the staged-source
+    proof gate reports `PASS 576 thm 0 trusted`. This closes machine-time
+    preservation for output decoding under the checked encoding, not the
+    independent-relation/restart theorem, explicitly costed point
+    reconstruction and recovery, or the final expected bit-time ECDLP
+    theorem. [pcc:unverified]
+19. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+20. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 

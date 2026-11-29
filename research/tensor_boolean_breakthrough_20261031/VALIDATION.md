@@ -1889,3 +1889,50 @@ composition/postprocessing theorem, and the point-valued row map remains
 semantic rather than an explicitly costed square-root routine. Machine-time
 composition, independent rows and retries, executable recovery, and the final
 expected bit-time ECDLP theorem remain open. [pcc:unverified]
+
+## 2026-11-29 zero-overhead structured machine output
+
+`MachineLabelRecode.lean` avoids an unavailable generic
+`TM2ComputableInTime` composition theorem. The upstream machine already emits
+the canonical flattened coordinate/sign bits, so the new output
+specification uses those identical bits as an injective encoding of a strict
+parsed witness.
+
+The checked chain is:
+
+- `decodeMachinePoints_encodeMachineLabels` proves exact coordinate/sign
+  parsing on fixed-width chunks;
+- `decodeSelfDescribingPoints_encode` proves that positive arity and total
+  encoded length recover the chunk width and the complete point list;
+- `decodeParsedMachineOutput_encode` gives the structured output code an
+  executable left inverse, and `encodeParsedMachineOutput_injective` proves
+  injectivity directly;
+- `decodeSelfDescribingPoints_of_mem_strings` proves that every actual member
+  of the upstream witness language passes the strict parser;
+- `encodeParsedMachineOutput_parsedLexLeast` proves byte-for-byte equality
+  with `ECDLP.encOut`; and
+- `parsedLexLeast_row_sound` binds every successful structured result to the
+  direct `Fin (2B)` labels whose semantic points sum to the queried target;
+  and
+- `recodeLexLeastMachine_time` is `rfl`, while
+  `parsed_decomposition_machine_subexponential` carries over the complete
+  upstream `2^(L/k)`-for-every-`k` bound.
+
+Validation commands:
+
+```text
+lake build MachineLabelRecode
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,671 jobs. The module was staged before the
+full gate, which reports:
+
+```text
+PASS 576 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This closes exact machine-time preservation for the structured output in the
+checked encoding. It does not prove independent relation rows, restart cost,
+an explicitly costed point-reconstruction/recovery implementation, or the
+final expected bit-time ECDLP theorem. [pcc:unverified]
