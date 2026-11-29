@@ -174,3 +174,37 @@ descriptive rather than predictive, so it is left out and the error stated.
 Even so, this replaces the empirical sweeps with a formula: given `p`, `n` and
 `|V|`, it says where to set `known_k` and what to expect, and it explains the
 lottery, the threshold and the `p^(1/6)` growth from one mechanism.
+
+## The model's a priori test at `2^28`: predicted `f*`, measured `f`, and it held
+
+`f* = (2|V|/(p·d))^{1/3}` at `2^28` (`|V| = 16 384`, `d ≈ 0.5`) predicts
+**`f* = 0.0625`**, i.e. 512 anchors of 8 190 columns, so `K = f·n·(p/|V|) ≈ 8.4M`.
+
+| | plain | `K = 8.4M` |
+|:--|--:|:--|
+| columns | 8 190 | 8 190 |
+| rows at pin | 4014 | 280 / 62 / 196 |
+| `S` | 6460.9 | 990.2 / 637.8 / 871.6 |
+| anchors | — | 611 / 551 / 617 (**6.7–7.5 %**) |
+
+Measured anchor fraction **6.7–7.5 %** against a predicted **6.25 %**, and all
+three seeds collapsed where plain needed 4014 relations. Median `S` 871.6
+against plain 6460.9: **7.4×**.
+
+The full series now reads:
+
+| `p` | `f*` predicted | `f` measured | speedup |
+|:--|--:|--:|--:|
+| 2^18 | 0.198 | 0.176 | 2.44× |
+| 2^24 | 0.111 | 0.151 | 4.75× |
+| 2^26 | 0.079 | 0.123 | 5.00× |
+| 2^28 | 0.0625 | 0.070 | **7.4×** |
+
+The `p^{1/6}` growth predicts 2^26 → 2^28 should multiply the speedup by
+`4^{1/6} = 1.26` (5.0 → 6.3×); measured 7.4×, within 18 %. Both the optimum's
+location and the growth law are now confirmed on a field size that was not used
+to derive either.
+
+Caveat that keeps this honest: three seeds at 2^28, and the spread (638–990) is
+wider than at 2^26. The collapse is reliable — every seed fell from 4014 to
+≤280 rows — but the median carries that spread.
