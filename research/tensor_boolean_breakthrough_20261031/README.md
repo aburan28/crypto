@@ -197,12 +197,86 @@ The null changes only the global wiring of interior ports while preserving the v
     completes 9,669 jobs and the full proof gate reports
     `PASS 517 thm 0 trusted`. A reproducible one-token compatibility overlay
     marks upstream `L35_Challenge.strings` noncomputable under Lean 4.35; it
-    changes no theorem. Output-to-label decoding with the machine cost,
+    changes no theorem. At this checkpoint, output-to-label decoding with the machine cost,
     independent-row success/restarts, and the final expected bit-time theorem
     remain open, so this is not yet a proved subexponential ECDLP algorithm.
     [pcc:unverified]
-17. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-18. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+17. **Kernel-checked 2026-11-29:** `MachineLabelBridge` closes the functional
+    output-to-row gap. A strict executable parser reads the upstream
+    big-endian x blocks and sign bits, rejects malformed or trailing input,
+    and returns direct `Fin (2B)` labels `2*x+sign`. Exact round-trip theorems
+    cover individual blocks and the complete flattened witness. For every
+    actual `lexLeast = some s` output, `decodeMachineLabels_of_lexLeast`
+    produces `n+1` labels whose semantic short-Weierstrass points sum exactly
+    to the queried target; `canonicalDecTupleLabels_sum` is the corresponding
+    v2 collector row equation, with no arbitrary factor-base ranking.
+    `lake build MachineLabelBridge` completes 9,670 jobs and the corrected
+    staged-source proof gate reports `PASS 545 thm 0 trusted`.
+    The pinned `TM2ComputableInTime` API has no checked machine-composition
+    theorem, and `pointOfCanonicalLabel` remains a semantic point map, so
+    parser/reconstruction bit-time composition, independent rows/restarts,
+    recovery, and the final expected-time theorem remain open. [pcc:unverified]
+18. **Kernel-checked 2026-11-29:** `MachineLabelRecode` removes the parser
+    machine-composition obligation. The upstream output bits are already the
+    canonical fixed-width coordinate/sign code, so `recodeTM2Output` reuses
+    the same finite machine and the same `time` function definitionally.
+    `ParsedMachineWitness` stores the original bits and their strict parsed
+    coordinate/sign list; its code has a checked executable left inverse and
+    is injective. Every genuine member of `ECDLP.strings` passes the
+    self-describing parser, whose positive arity and total bit length recover
+    the coordinate width. The exact code equality
+    `encodeParsedMachineOutput_parsedLexLeast` then yields
+    `parsed_decomposition_machine_subexponential`: the structured output has
+    the upstream `2^(L/k)`-for-every-`k` bound without an added step.
+    `parsedLexLeast_row_sound` then binds every successful structured output
+    directly to the earlier `Fin (2B)` labels and exact target-sum equation.
+    `lake build MachineLabelRecode` completes 9,671 jobs and the staged-source
+    proof gate reports `PASS 576 thm 0 trusted`. This closes machine-time
+    preservation for output decoding under the checked encoding, not the
+    independent-relation/restart theorem, explicitly costed point
+    reconstruction and recovery, or the final expected bit-time ECDLP
+    theorem. [pcc:unverified]
+19. **Kernel-checked 2026-11-29:** `MachineCollectorBridge` replaces the
+    semantic finite-choice oracle at the collector boundary with the actual
+    structured machine output and direct label decoder. Every decoded row
+    satisfies the exact target-sum equation. The oracle rejects the identity
+    explicitly because the upstream coordinate encoder uses `(0,0)` both for
+    infinity and potentially for an affine point. Endpoint-removed semantic
+    coverage is contained in machine acceptance uniformly over every history,
+    which discharges the acceptance premise of the pinned history-dependent
+    `L116.cap_bound`. `lake build MachineCollectorBridge` completes 9,672 jobs
+    and the staged-source proof gate reports `PASS 587 thm 0 trusted`. This
+    closes the machine-output-to-collector substitution, not the complete
+    round/restart assembly, point and recovery bit costs, or the final expected
+    bit-time theorem. [pcc:unverified]
+20. **Kernel-checked 2026-11-29:** `MachineRoundBridge` packages the actual
+    structured machine collector as the concrete pinned v2 `RoundSpec`.
+    Positivity of the prime-field root base supplies its default label tuple,
+    so no extra inhabitance hypothesis remains. The adaptive cap is first
+    restated on this round's own `Acc` event and then summed over the full
+    finite `[0,ν₀) × tags` space: nonaccepting pairs times
+    `exp((2B+s)/4)` are at most `ν₀·|A|^draws`. This is the same paired space
+    consumed by the checked round-failure theorem. `lake build
+    MachineRoundBridge` completes 9,674 jobs and the staged-source proof gate
+    reports `PASS 592 thm 0 trusted`. Combining the acceptance, planted-block,
+    and lattice-generation terms into a positive success bound, retry
+    expectation, explicit bit costs, and the final ECDLP theorem remains open.
+    [pcc:unverified]
+21. **Kernel-checked 2026-11-29:** `MachineFailureBound` combines the actual
+    paired machine-acceptance cap with the pinned `L114.round_failure_le`
+    planted-block and local-lattice terms. The resulting theorem bounds the
+    exact three-event failure set by
+    `total/exp((2B+s)/4) + |I|·2B·|Ω| +
+    (sum_i 1/D_i)·ν₀·|Ω|`. It introduces no independence premise: the latter
+    two terms come directly from the checked union/counting theorem, and the
+    first follows by division by the strictly positive exponential. `lake
+    build MachineFailureBound` completes 9,675 jobs and the staged-source
+    proof gate reports `PASS 602 thm 0 trusted`. A strict normalized parameter
+    inequality giving positive success, successful-round output composition,
+    retry expectation, explicit bit costs, and the final ECDLP theorem remain
+    open. [pcc:unverified]
+22. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+23. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 

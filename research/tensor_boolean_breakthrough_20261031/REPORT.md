@@ -121,13 +121,69 @@ subset of the half-open interval searched by `ECDLP.strings`. Every surviving
 target therefore has a nonempty machine language. Output-soundness lemmas show
 that the `lexLeast` bitstring computed by upstream `L104` is a genuine member
 of that language, while `L104` supplies the fixed-arity subexponential-rate
-machine theorem. A checked threshold lemma
+machine theorem. `MachineLabelBridge` now strictly parses that flattened
+bitstring into the direct row labels `2*x+sign` in `Fin (2B)` and proves that
+the corresponding short-Weierstrass points sum to the queried target, removing
+the prior arbitrary factor-base enumeration from this boundary. A checked threshold lemma
 retains half of any real coverage lower bound when the explicit endpoint loss
-is at most half that bound. The 9,669-job target build and repository gate
-(`PASS 517 thm 0 trusted`) succeed. This still stops short of a full algorithm:
-the executed witness must be decoded into the collector's labels with its cost
-preserved, and independent-row, restart, recovery, and end-to-end bit-time
-bounds remain to be assembled. [pcc:unverified]
+is at most half that bound. The machine-language target build completed 9,669
+jobs; the label-bridge build completed 9,670 jobs, and the corrected
+staged-source repository gate reports `PASS 545 thm 0 trusted`. This still
+stops short of a full algorithm, but the parser machine-time gap is now closed
+without machine composition. `MachineLabelRecode` proves that the upstream
+bits are an injective code for an executable structured coordinate/sign
+witness, gives the code an executable left inverse, and reuses the upstream
+finite machine with a definitionally identical `time` function. The structured
+machine retains the exact `2^(L/k)`-for-every-`k` theorem, and every successful
+structured output feeds the direct `Fin (2B)` label parser and exact target-sum
+row theorem. Its targeted build
+completes 9,671 jobs and the staged-source gate reports
+`PASS 576 thm 0 trusted`. Independent-row success, restart accounting,
+explicit point-reconstruction/recovery bit cost, and the end-to-end expected
+bit-time theorem remain to be assembled. `MachineCollectorBridge` now removes
+the semantic-oracle substitution from that list: it converts the structured
+machine result directly into the history-dependent v2 collector answer, proves
+the exact row equation, and proves that endpoint-removed decomposition
+coverage lower-bounds machine acceptance for every history. Its oracle rejects
+the identity before coordinate encoding, preventing the upstream `(0,0)`
+infinity representation from colliding with an affine `(0,0)` point. The
+result instantiates the pinned `L116.cap_bound` with the real decoder. The
+targeted build completes 9,672 jobs and the staged-source gate reports
+`PASS 587 thm 0 trusted`. Complete round/restart composition, explicit
+point/recovery bit costs, and the end-to-end expected bit-time theorem remain
+open. `MachineRoundBridge` now constructs the exact `RoundSpec` used by the
+pinned round-failure and correctness theorems. It proves the prime-field root
+base is positive, uses that fact to construct the collector's default label
+tuple internally, and identifies the round's acceptance event with the actual
+machine decoder. The adaptive cap is summed over every planted shift
+`ν < ν₀`, giving a checked bound on nonaccepting pairs in the full
+`[0,ν₀) × tags` round space. Its targeted build completes 9,674 jobs and the
+staged-source gate reports `PASS 592 thm 0 trusted`. The remaining round work
+is to combine this acceptance cap with the planted-block singularity and
+local-lattice generation terms into a positive success fraction, then price
+retries and every semantic point/recovery operation in bit time.
+[pcc:unverified]
+
+`MachineFailureBound` now performs the first of those combinations without an
+independence assumption. A generic real lemma divides the checked rejection
+count by the positive exponential; a rational bridge preserves the exact
+`L114` counting budget; and `machineRoundSpec_total_failure_bound` specializes
+`round_failure_le` to the actual machine round. For the precise union of
+nonacceptance, planted-block singularity and any local generation failure, it
+proves
+
+```text
+#failure <= total / exp((2B+s)/4)
+          + |I| * 2B * |Omega|
+          + (sum i in I, 1/D_i) * nu0 * |Omega|.
+```
+
+The targeted build completes 9,675 jobs and the staged-source proof gate
+reports `PASS 602 thm 0 trusted`. The next mathematical boundary is strict:
+after dividing by `total = nu0*|Omega|`, the displayed normalized sum must be
+proved below one to obtain a nonempty successful-round set. Correctness via
+`round_output`, restart expectation and explicit semantic/recovery bit costs
+remain separate obligations. [pcc:unverified]
 
 ## Claim boundary
 

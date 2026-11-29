@@ -43,11 +43,12 @@ candidate="$repo/research/prime31_shared_coefficient_membership_20261118/native/
 external="$repo/tools/b0-ext-solvers/target/release/b0-ext-solvers"
 native="$repo/research/prime31_shared_coefficient_membership_20261118/native-solver/target/release/prime31-selector-native-solver"
 receipt="$repo/research/prime31_shared_coefficient_membership_20261118/toolchain/selector-build-receipt-20261128.json"
+external_receipt="$repo/research/prime31_shared_coefficient_membership_20261118/toolchain/external-solver-build-receipt-20261129.json"
 
 check_hash() {
-  local file="$1" field="$2" expected actual
+  local file="$1" field="$2" hash_receipt="${3:-$receipt}" expected actual
   [ -x "$file" ] || { echo "missing executable: $file" >&2; exit 2; }
-  expected="$(jq -er ".$field" "$receipt")"
+  expected="$(jq -er ".$field" "$hash_receipt")"
   actual="$(sha256sum "$file" | cut -d' ' -f1)"
   [ "$actual" = "$expected" ] || {
     echo "binary hash mismatch for $file: $actual != $expected" >&2
@@ -57,7 +58,13 @@ check_hash() {
 
 check_hash "$candidate" selector_binary_sha256
 case "$solver" in
-  cms-cnf|cms-xnf|cadical-cnf) check_hash "$external" external_solver_binary_sha256 ;;
+  cms-cnf|cms-xnf|cadical-cnf)
+    if [ "$custody_mode" = git_only_owner_override_20261129 ]; then
+      check_hash "$external" external_solver_binary_sha256 "$external_receipt"
+    else
+      check_hash "$external" external_solver_binary_sha256
+    fi
+    ;;
   native-cnf|native-xnf) check_hash "$native" native_solver_binary_sha256 ;;
   *) echo "unknown solver arm: $solver" >&2; exit 2 ;;
 esac
@@ -232,7 +239,13 @@ record_sha="$(sha256sum "$solver_record" | cut -d' ' -f1)"
 command_sha="$(sha256sum "$command_record" | cut -d' ' -f1)"
 candidate_binary_sha="$(jq -er '.selector_binary_sha256' "$receipt")"
 case "$solver" in
-  cms-*|cadical-*) solver_binary_sha="$(jq -er '.external_solver_binary_sha256' "$receipt")" ;;
+  cms-*|cadical-*)
+    if [ "$custody_mode" = git_only_owner_override_20261129 ]; then
+      solver_binary_sha="$(jq -er '.external_solver_binary_sha256' "$external_receipt")"
+    else
+      solver_binary_sha="$(jq -er '.external_solver_binary_sha256' "$receipt")"
+    fi
+    ;;
   native-*) solver_binary_sha="$(jq -er '.native_solver_binary_sha256' "$receipt")" ;;
 esac
 jq -n \

@@ -2,8 +2,8 @@
 // quartic over F_q, the transfer divisors. Independent of quartic_ic.rs (whose Zech-table
 // field caps at q ~ 200). Construction as in research/ghs_cubic_genus3_build_20261012.
 #![allow(dead_code)]
-use crate::common::*;
-use crate::pic;
+use super::common::*;
+use super::pic;
 use std::collections::{BTreeMap, HashMap};
 
 pub type T = BTreeMap<(u8, u8, u8), K>;
@@ -394,6 +394,124 @@ impl Inst {
             });
         }
         None
+    }
+
+    /// Rebuild a searched instance from its selected quadratic and public
+    /// subgroup data. The curve and plane quartic are re-derived. As with the
+    /// other ECBench explicit forms, the full group order and search-attempt
+    /// receipt are trusted; `order = 4*ell`, prime `ell`, `[ell]G = 0`, the
+    /// quartic coefficients, and smoothness are checked.
+    pub fn explicit(
+        q: u64,
+        u: [K; 2],
+        order: u128,
+        ell: u64,
+        g: EP,
+        expected_f: [u32; 15],
+        tries: u64,
+    ) -> Option<Inst> {
+        if q >= (1u64 << 31)
+            || q % 12 != 7
+            || !is_prime(q)
+            || tries == 0
+            || order != u128::from(ell).checked_mul(4)?
+            || !is_prime(ell)
+            || u.iter().flatten().any(|&coefficient| coefficient >= q)
+        {
+            return None;
+        }
+        let kf = Kf::new(q);
+        let u1 = [kf.frob(&u[0]), kf.frob(&u[1])];
+        let u2 = [kf.frob(&u1[0]), kf.frob(&u1[1])];
+        let disc = kf.sub(&kf.mul(&u[1], &u[1]), &kf.mul_fq(&u[0], 4));
+        if disc == KZERO
+            || !res_nonzero(&kf, &u, &u1)
+            || !res_nonzero(&kf, &u, &u2)
+            || !res_nonzero(&kf, &u1, &u2)
+        {
+            return None;
+        }
+        let mrows: M3 = [
+            [u[0], u[1], KONE],
+            [u1[0], u1[1], KONE],
+            [u2[0], u2[1], KONE],
+        ];
+        if det3(&kf, &mrows) == KZERO {
+            return None;
+        }
+
+        let qa = kf.add(&u[1], &u2[1]);
+        let qb = kf.add(&kf.add(&u[0], &u2[0]), &kf.mul(&u[1], &u2[1]));
+        let qc = kf.add(&kf.mul(&u[1], &u2[0]), &kf.mul(&u2[1], &u[0]));
+        let qd = kf.mul(&u[0], &u2[0]);
+        let a2 = qb;
+        let a4 = kf.sub(&kf.mul(&qa, &qc), &kf.mul_fq(&qd, 4));
+        let a6 = kf.add(
+            &kf.sub(&kf.mul(&qc, &qc), &kf.mul_fq(&kf.mul(&qb, &qd), 4)),
+            &kf.mul(&kf.mul(&qa, &qa), &qd),
+        );
+        let ec = Ec {
+            kf: kf.clone(),
+            a2,
+            a4,
+            a6,
+        };
+        if g == EP::Inf || !ec.on(&g) || ec.mul(&g, u128::from(ell)) != EP::Inf {
+            return None;
+        }
+
+        let rinv = inv3(&kf, &mrows)?;
+        let om = om_matrix(&kf);
+        let omi = inv3(&kf, &om)?;
+        let lin = [tlin(omi[0]), tlin(omi[1]), tlin(omi[2])];
+        let sqx = tmul(&kf, &lin[0], &lin[0]);
+        let sqy = tmul(&kf, &lin[1], &lin[1]);
+        let sqz = tmul(&kf, &lin[2], &lin[2]);
+        let li = |i: usize| -> T {
+            let a = tscale(&kf, &sqz, &rinv[i][0]);
+            let b = tscale(&kf, &sqx, &rinv[i][1]);
+            let c = tscale(&kf, &sqy, &rinv[i][2]);
+            tadd(&kf, &tadd(&kf, &a, &b), &c)
+        };
+        let (l0, l1, l2) = (li(0), li(1), li(2));
+        let gw = tadd(
+            &kf,
+            &tmul(&kf, &l1, &l1),
+            &tscale(&kf, &tmul(&kf, &l0, &l2), &kf.neg(&KONE)),
+        );
+        let m4 = pic::mons_of_degree(4);
+        let lead = m4.iter().find_map(|monomial| gw.get(monomial)).copied()?;
+        let gwn = tscale(&kf, &gw, &kf.inv(&lead));
+        if !gwn.values().all(|value| kf.is_fq(value)) {
+            return None;
+        }
+        let mut f = [0u32; 15];
+        for (i, monomial) in m4.iter().enumerate() {
+            if let Some(value) = gwn.get(monomial) {
+                f[i] = value[0] as u32;
+            }
+        }
+        if f != expected_f || !pic::smoothness_certificate(q as u32, &f) {
+            return None;
+        }
+        Some(Inst {
+            q,
+            kf,
+            u,
+            u1,
+            u2,
+            qa,
+            qb,
+            qc,
+            qd,
+            ec,
+            order,
+            ell,
+            g,
+            om,
+            f,
+            tries,
+        })
     }
 
     /// E0 (Weierstrass) -> quartic coordinates (t, y0); None at the exceptional fibres.

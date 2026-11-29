@@ -87,6 +87,54 @@ This is an exact state-count and correctness result. No matched wall-time
 benchmark was run for the quotient, so no timing ratio is claimed
 `[pcc:unverified]`.
 
+## Auxiliary-chain and fixed-variable planning
+
+The maintained Rust module also exposes structural accounting for the index-
+calculus use case. `auxiliary_chain_shape(m)` compares the direct
+`S_(m+1)` equation with the standard chain of `S_3` constraints: the direct
+per-variable degree is `2^(m-1)`, while the chained presentation has `m-2`
+bridge-abscissa variables, `m-1` quadratic `S_3` constraints, and degree two
+in every variable of each constraint. `variable_split_shape(m, f, d)` then
+charges all `d^f` assignments when `f` signed factor-base variables are fixed
+outside the residual chain. It refuses splits that leave fewer than two
+factor-base variables.
+
+For the target-root meet-in-the-middle implementation,
+`target_split_frontier` enumerates every left/right split and reports exact
+left states, nominal and negation-folded right states, setup states, and a
+worst-case lookup bound. It marks the split chosen by the existing heuristic,
+so a future benchmark can compare the heuristic with the complete structural
+frontier without changing the search implementation.
+
+The paired `isogeny-labs/cryptanalysis` integration in result PR #2162 implements
+the corresponding executable branch: one or two public signed prefix terms
+form a bridge point, and the residual is solved by the retained pair index.
+Its exhaustive toy-field tests establish witness-existence parity and full
+group replay for those branches. Neither the polynomial shape counts nor the
+toy correctness checks measure wall time, relation yield, linear algebra, or
+end-to-end ECDLP cost, so they do not establish a speedup.
+`[pcc:unverified]`
+
+### Canonical-prefix quotient and batching
+
+`canonical_prefix_batch_plan` prices the executable continuation rather than
+the ordered algebraic assignment space. With `K` negation-folded factor-base
+columns, the `m=3` prefix set has `2K` signed terms. For `m=4`, commutativity
+and explicit-cancellation rejection reduce the `4K^2` ordered signed pairs to
+exactly `2K^2` canonical prefixes. The retained pair index constructs `K^2`
+signed pair sums once. Prefix bridge points are also target independent and
+are formed once; target-minus-bridge residuals are then processed in bounded
+affine batches.
+
+For the existing `K=58` structural example, this changes the two-fixed prefix
+count from 13,456 ordered assignments to 6,728 executable canonical branches.
+At eight targets and chunk size 64, the exhaustive route has 3,364 pair-index
+setup additions, 6,728 prefix-bridge additions in 106 setup batches, 53,824
+residual additions, and 848 residual batches. Hash probes, bitmap false positives, suffix witnesses,
+full relation replay, relation yield, and linear algebra remain separate
+obligations. These are exact source-level counts, not a wall-time result.
+`[pcc:unverified]`
+
 ## Provisional benchmark evidence
 
 The command below ran while six optimization worktrees shared five CPUs, so these
