@@ -5,7 +5,7 @@ authorize a timing run and does not change a frontier or leaderboard row.
 
 Date frozen: 2026-11-29
 
-Tracking PR: #5610
+Implementation PR: #5654 (planning PR #5610 merged)
 
 ## Purpose
 
