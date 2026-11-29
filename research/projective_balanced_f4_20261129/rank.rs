@@ -65,9 +65,16 @@ fn run(directory: &Path) -> Result<Value, String> {
     let base =
         PrimeKummerBase { instance: &inst }.build(&ctx, &params, &mut GroupOps::default())?;
     let mut basis = vec![None; base.columns];
-    let (mut records, mut censored, mut hits, mut independent) = (0, 0, 0, 0);
+    let (mut records, mut censored, mut hits, mut independent, mut uncensored_f4_hits) =
+        (0, 0, 0, 0, 0);
+    let (mut first32_hits, mut first32_rank) = (0, 0);
     let mut replay_ops = GroupOps::default();
-    for k in 1..=64 {
+    let upper = 64;
+    for k in 1..=upper {
+        if k == 33 {
+            first32_hits = hits;
+            first32_rank = independent;
+        }
         let path = directory.join(format!("cases/p769-t3-m4-balanced-rank-{k}.json"));
         let content = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         if content.trim().is_empty() {
@@ -79,7 +86,10 @@ fn run(directory: &Path) -> Result<Value, String> {
             censored += 1;
             continue;
         }
-        if get_u64(&value, "k")? != k || get_u64(&value, "base_columns")? != base.columns as u64 {
+        if get_u64(&value, "k")? != k
+            || get_u64(&value, "base_columns")? != base.columns as u64
+            || value["mode"] != "balanced"
+        {
             return Err(format!("rank case {k} metadata mismatch"));
         }
         records += 1;
@@ -92,6 +102,7 @@ fn run(directory: &Path) -> Result<Value, String> {
             continue;
         }
         hits += 1;
+        uncensored_f4_hits += usize::from(get_u64(&value["solver"], "budget_exceeded")? == 0);
         let indices = value["witness"].as_array().ok_or("invalid witness")?;
         let mut row = vec![0u64; base.columns];
         let mut sum = curve.identity();
@@ -114,8 +125,9 @@ fn run(directory: &Path) -> Result<Value, String> {
         independent += usize::from(add_row(row, &mut basis, inst.r));
     }
     Ok(json!({"schema":"projective-balanced-rank/v1",
-        "planned":64,
+        "planned":upper,"first32_hits":first32_hits,"first32_rank":first32_rank,
         "records":records,"censored":censored,"hits":hits,
+        "uncensored_f4_hits":uncensored_f4_hits,"solver_censored_hits":hits-uncensored_f4_hits,
         "independent_rows":independent,"dependent_rows":hits-independent,
         "base_columns":base.columns,"rank_deficit":base.columns.saturating_sub(independent),
         "replay_adds":replay_ops.adds,"replay_doubles":replay_ops.doubles,

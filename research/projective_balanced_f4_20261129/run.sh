@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Frozen balanced-vs-left panel from PROTOCOL.md. One process per attempt.
+# Frozen balanced/left panel from PROTOCOL.md. One invocation per attempt.
 set -euo pipefail
 
 if [[ $# != 3 ]]; then

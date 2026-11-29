@@ -1,106 +1,64 @@
-# Balanced projective four-sum F4: frozen ordinary-prime control
+# Balanced projective four-summand cold panel
 
-Producer result, 2026-11-29. [pcc:unverified]
+Producer result, 2026-11-29. This is a finite, local diagnostic, selected
+after the left-chain study; it is not an independent asymptotic confirmation.
+[pcc:unverified]
 
-## Scope and provenance
+The balanced topology uses `S3(x1,x2,u)`, `S3(x3,x4,v)` and
+`S3(u,v,xR)` with two normalized projective intermediates. Both candidate
+and left-chain arms rebuilt the factor base and oracle in a separate process
+for every target. The frozen inputs, limits and source references are in
+`PROTOCOL.md`. The 80-attempt raw panel is under `evidence/panel-20261129-v1/`;
+its source SHA is `61dd4cd91b96c1451af6933a1639c3e82dd268ea`, its binary
+hashes are in `manifest.tsv`, and its `SHA256SUMS` verifies (manifest SHA-256
+`c830360b88e544be4eab815beaba0ef0df9f1db6b1b5353b9f05aea8f3b601b9`).
 
-This executes the frozen [protocol](PROTOCOL.md) from source commit
-`1060b40c6b610aed639b34b6d3b4ef533c09cf62` (Rust 1.100.1, release
-profile). The two curves are ordinary, prime-order, generic-j toy controls:
-`(p,a,b,r)=(769,2,5,751)` has trace 19 and `(12289,2,28,12373)` has trace
--83. Both have nonzero discriminant, no extra `j=0` or `j=1728`
-automorphisms, and no embedding degree at most 64. Each cold attempt
-independently checks field/group primality, curve order, and generator order. These are
-original prime-field curves with no extension-field or conductor step.
+All 80 processes exited 0. All 80 oracle outcomes agreed with the
+independent group-law reachable set, and every returned signed witness
+re-added to its target. Among the 16 matched topology attempts, the eight
+`t=2` F4 calls were uncensored and the eight `t=3` calls were censored.
+Every one of the 64 additional balanced rank attempts was solver-censored.
+No process deadline was hit. These are producer checks, not independent PCC
+sign-off.
 
-The run used one CPU, a 4 GiB process address-space cap and a 30-second
-process deadline. There were 16 paired cold attempts (`p` by `t=2,3` by
-cancel/scalar target by left/balanced) and 64 fresh balanced rank targets.
-Every attempt constructed its base and oracle in its own process. Both arms
-enabled the same F4 stop report. Raw source/binary hashes and CPU identity
-are in the archived `manifest.tsv`; the archive SHA-256 is
-`19c4dc7641f2f309dc4b56927612d7cf002edfbbcbbfbabbdab0957655b90cd2`.
+| Curve and target | `t` | Balanced F4 multiply-adds | Left-chain F4 multiply-adds | Balanced extraction/fallback grid field multiplies | Left-chain grid field multiplies |
+|---|---:|---:|---:|---:|---:|
+| 769, cancellation | 2 | 18,836,024 | 74,596,480 | 72,404 | 48,733 |
+| 769, fixed scalar | 2 | 7,765,563 | 49,120,618 | 0 | 0 |
+| 12,289, cancellation | 2 | 18,836,703 | 74,826,746 | 79,213 | 55,187 |
+| 12,289, fixed scalar | 2 | 7,768,904 | 49,178,139 | 0 | 0 |
+| 769, cancellation | 3 | 119,661,796 | 16,085,445 | 12,810,397 | 4,696,699 |
+| 769, fixed scalar | 3 | 84,618,956 | 13,061,775 | 12,783,460 | 4,686,621 |
+| 12,289, cancellation | 3 | 119,738,095 | 16,094,200 | 12,883,750 | 4,736,431 |
+| 12,289, fixed scalar | 3 | 84,678,540 | 13,068,636 | 12,830,198 | 4,719,235 |
 
-## Exactness and rank
+At `t=2,m=4`, balanced F4 completed with fewer elimination multiply-adds in
+all four matched pairs, although positive cancellation extraction consumed
+more grid work. At `t=3,m=4`, balanced F4 consumed roughly 6.5–7.5 times the
+left-chain elimination work and more grid work before fallback. The balanced
+aborted dense reducer blocks were smaller in the size-stopped cases:
+3,956,202 versus 5,456,295 entries for cancellation, and 2,521,661 versus
+4,553,488 for the fixed scalar. Balanced stopped at degree 6 while the left
+chain reached degree 7. One balanced `p=769` cancellation call hit the
+250 ms cooperative solver deadline before the dense guard; its separately
+retained smoke hit the dense guard at the same elimination count. Both
+outcomes remain censored. The other `t=3` matched calls stopped at the dense
+guard. Trace and process timings are local diagnostics; the full process
+interval includes base construction, preparation and the independent
+reference check. Their phase timings are recorded separately. The native F4
+count covers elimination only, and grid work is reported separately.
 
-| Check | Observed |
-|---|---:|
-| Process exits | 80/80 zero |
-| Independent group-law truth/witness mismatches | 0/80 |
-| Raw files matching `SHA256SUMS` | 244/244 |
-| Paired calls with complete F4 decision | 8/16, all at `t=2` |
-| Paired calls censored by F4 size guard | 8/16, all at `t=3` |
-| Rank calls censored by F4 | 64/64 (63 size-guard, 1 budget) |
-| Rank sample: accepted relations / independent rows / base columns | 27 / 5 / 5 |
+The independent rank replayer rebuilt the base, checked all stored target
+coordinates, signed witnesses and coefficient rows, and found 27 relations
+among 64 known-scalar targets, with rank 5/5 over the five base columns.
+The first 32 targets had 13 hits and rank 4/5, matching the earlier sample.
+All 27 accepted rows came from F4-censored calls and therefore establish
+fallback-assisted rank only. The focused modular-rank example test passed;
+the root library chart unit test did not run because its test binary exceeded
+the local memory envelope during compilation.
 
-Every accepted witness was independently re-added to its public target. The
-rank replay rebuilt the factor base, reconstructed each signed coefficient
-row, and computed rank over `F_751`; its output is `rank.json`. All 27 rank
-relations came through the separately reported descent/grid fallback after F4
-censoring. Rank 5/5 therefore does **not** show F4-only relation collection.
-The one 250 ms F4-budget stop was rank target `[20]G`; the other 63 rank calls
-hit the size guard. No process timed out.
-
-## Paired cost result
-
-The quantity below is left divided by balanced. Above 1 favors balanced;
-below 1 favors left. `process_ns` is whole cold process time through record
-construction, including fixture, base, oracle preparation, F4, extraction,
-fallback and independent truth check; it excludes stdout serialization. The
-F4 count is elimination multiply-adds only. Full field work also includes
-the reported descent/grid counters. This local single-run timing is a
-diagnostic, not an admitted security-size benchmark.
-
-| `p` | `t` | target | F4 ops left/balanced | cold process left/balanced | F4 status |
-|---:|---:|---|---:|---:|---|
-| 769 | 2 | cancel | 3.96 | 2.07 | both complete |
-| 769 | 2 | scalar | 6.33 | 2.38 | both complete |
-| 12289 | 2 | cancel | 3.97 | 1.82 | both complete |
-| 12289 | 2 | scalar | 6.33 | 2.47 | both complete |
-| 769 | 3 | cancel | 0.134 | 0.286 | both censored |
-| 769 | 3 | scalar | 0.154 | 0.369 | both censored |
-| 12289 | 3 | cancel | 0.134 | 0.322 | both censored |
-| 12289 | 3 | scalar | 0.154 | 0.380 | both censored |
-
-The balanced layout reduces the last planned dense reducer block at `t=3`:
-cancel target 5,456,295 to 3,956,202 entries, scalar target 4,553,488 to
-2,521,661 (same topology values on both curves). Each remains above the
-one-million-entry guard. Balanced reaches this guard after 84.6–119.7
-million F4 multiply-adds versus 13.1–16.1 million for the left layout.
-Fallback then dominates the complete `t=3` process and makes balanced
-2.63–3.50 times slower in these pairs. The smaller aborted block alone is
-not a successful F4 decision or a cheaper complete relation source.
-
-At `t=2`, both layouts complete F4. Balanced uses 3.96–6.33 times fewer F4
-multiply-adds and 1.82–2.47 times less cold process time on the four paired
-controls. These finite toy improvements are a useful topology result; they
-do not establish a scalable point-decomposition oracle. The `m=4` test also
-does not establish the higher-arity source needed for an exponent below
-generic rho on ordinary prime-field ECDLP.
-
-![Paired cold process ratios, with one marking equal cost](COLD_RATIO_FIGURE.png)
-
-## Reproduction and evidence
-
-The machine-readable paired values are [`PAIR_SUMMARY.tsv`](PAIR_SUMMARY.tsv)
-and [`PAIR_RATIOS.tsv`](PAIR_RATIOS.tsv). The figure and this report's PDF
-show the same eight cold process ratios. To restore and verify the raw tree:
-
-```sh
-cd research/projective_balanced_f4_20261129
-sha256sum -c runs.tar.xz.sha256
-tar -xJf runs.tar.xz
-(cd runs/panel-20261129-v1 && sha256sum -c SHA256SUMS)
-cargo run --locked --release --example projective_balanced_f4_rank -- runs/panel-20261129-v1
-pdflatex -interaction=nonstopmode -halt-on-error COLD_RATIO_FIGURE.tex
-pdftocairo -png -singlefile -r 150 COLD_RATIO_FIGURE.pdf COLD_RATIO_FIGURE
-pandoc RESULTS.md -o RESULTS.pdf --pdf-engine=xelatex -V geometry:margin=0.65in -V fontsize=9pt -V linestretch=0.96 -V papersize=letter
-```
-
-Packing `runs/` twice with the protocol date, sorted names, normalized
-ownership/mode and `xz -6 -T1` produced byte-identical archives. The two
-smoke records in `/tmp/pdp-smoke-{left,balanced}.json` were diagnostic input
-format controls and were not substituted into the frozen panel. Related
-methods are Semaev 2004 Theorem 1, PKM 2016 §§2–4, the repository's
-`semaev_projection.rs` and `semaev_leading_form.rs`, and the preceding
-`research/projective_chain_f4_20261128/RESULTS_EXTENSION.md`.
+This candidate improves the measured `t=2` F4 component but does not yield
+an uncensored `t=3` F4 relation collector under the frozen limits. The panel
+does not establish `p^{o(1)}` per-attempt cost or the required rank from
+uncensored F4 relations. A new auxiliary map would need an exact chart
+control, a separate cold cost panel and an asymptotic solver argument.
