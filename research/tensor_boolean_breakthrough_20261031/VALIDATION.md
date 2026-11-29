@@ -2233,3 +2233,46 @@ correctness from `HowellSpec` but do not contain an executable Howell
 implementation. Coverage/draw instantiation, retry expectation, a costed
 local solver, and complete bit complexity remain separate obligations.
 [pcc:unverified]
+
+## 2026-11-29 executable prime-order Howell recovery
+
+`MachinePrimeHowell.lean` implements the `v = 1` specialization of Lemma 6.5
+from the pinned paper. It uses `Fin.find?` to select a nonzero pivot, applies
+two field projections to clear coordinates zero and one, then returns
+`-r_2/r_3` from a row with nonzero coordinate three. The formal development
+proves:
+
+- additive closure of the input rows equals their `ZMod N` linear span;
+- each clear stage preserves exactly the old span intersected with the
+  corresponding coordinate kernel;
+- the two cleared coordinates remain zero;
+- `primeHowell_spec`, including sound `some` and complete `none` branches; and
+- `machineRoundSpec_primeOrder_howell_output`, which runs the solver on the
+  actual machine rows and reaches checked final output without a Howell
+  premise.
+
+Validation commands:
+
+```text
+lake build MachinePrimeHowell
+tools/lean/proof-gate.sh --out /tmp/machine-prime-howell-gate \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,689 jobs. With the source and Lake root staged,
+the full gate reports:
+
+```text
+PASS 637 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+Primary sources checked were `ECDLPv2/L114_Main.lean`, `L114_Crt.lean`, Lemma
+6.5 in the pinned `v2/paper.pdf`, and the two independent Python references in
+`scripts/index_calculus/theorem1_planted/impl_a` and `impl_b`; the repository
+KB wrapper was unavailable. Three length-`s` scans and two four-coordinate
+projection passes give `O(s)` field operations and
+`O(s * poly(log N))` bit operations under standard modular arithmetic. That
+cost is a source-level bound, not a theorem in the Lean machine-cost model.
+Coverage/draw instantiation, retry expectation, and complete
+relation-generation bit complexity remain separate obligations.
+[pcc:unverified]
