@@ -82,4 +82,4 @@ lean_lib TensorBoundaryBounds where
     `CollectorBinding, `MachineOracleBridge, `MachineLabelBridge,
     `MachineLabelRecode, `MachineCollectorBridge, `MachineRoundBridge,
     `MachineFailureBound, `MachinePositiveSuccess, `MachineParameterSchedule,
-    `MachineRoundOutput]
+    `MachineRoundOutput, `MachinePrimeOrderSchedule]
