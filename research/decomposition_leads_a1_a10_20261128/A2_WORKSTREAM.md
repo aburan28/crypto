@@ -133,6 +133,36 @@ every failed relation system, relation verification, rank, sparse linear
 algebra, target descent, recovery and final source-group verification. A
 component F4 win is reported only at component scope. `[pcc:unverified]`
 
+## 2026-11-29 certificate implementation progress
+
+`a2_certificate/` now contains a versioned JSON schema, a standard-library
+validator that imports no producer code, and a deterministic public fixture at
+`p=127,t=2,m=2`. The fixture binds cryptanalysis revision
+`a250e07c6c4258adcc7766196469f93901e72402`, source and Cargo-lock hashes, the
+release binary hash, the exact producer row, raw polynomial solution and `.ms`
+SHA-256. `[pcc:unverified]`
+
+On the bounded fixture the validator independently recounts the 128 auxiliary
+points, checks the order-four kernel and coset, reconstructs both Velu maps and
+codomains, exhausts the terminal fibre backwards over `F_127`, checks every
+denominator, classifies every target-curve lift, reconstructs stable signed
+columns, re-adds a two-column relation on the target curve, and evaluates all
+five exported msolve polynomials and checks that they are exactly the certified
+S3-plus-tower system. It passed 40 checks with source custody and
+rejected eight focused mutations (terminal point, map numerator, duplicate
+fibre, column identity, `.ms` hash, variable-to-summand semantics, pole policy
+and source hash).
+`TEST_RESULTS.json` freezes the exact artifact hashes and commands.
+`[pcc:unverified]`
+
+This is a checked **partial** certificate, not completion of the sealed
+p=786433 map obligation. The current `pkm-system-export/v1` producer row omits
+per-step maps/codomains, the full terminal point, pole policy, target lifts and
+sign columns, semantic solution layout, and source/toolchain bindings. The
+validator reconstructs those fields only for degree-two bounded fixtures;
+mixed odd-degree chains and the old sealed P2 input still require producer
+support or a source-pinned reconstruction artifact. `[pcc:unverified]`
+
 ## Sources and retrieval boundary
 
 - Petit, Kosters and Messeng, *Algebraic Approaches for the Elliptic Curve

@@ -5,10 +5,18 @@ this workstream isolates one exact data-structure primitive whose construction
 would suffice, but no implementation or theorem supplying that primitive was
 found.  Every statement in this file is `[pcc:unverified]`.
 
-**Independent-review correction.** `A5_REVIEW.md` controls the interpretation
-of the reduction below.  The determinant construction is exact only for
-distinct leaves as written; the claimed Hermite-jet multiplicity repair has
-not been constructed.  Moreover, `q<1/2` crosses the literal
+**Independent-review correction and affine-collision repair.** `A5_REVIEW.md`
+found that the original ordinary-evaluation determinant covered only distinct
+leaves.  `a5_hermite/README.md` now supplies the missing degree-six confluent
+Hermite matrix for every affine multiplicity pattern at `m=5`, and its
+deterministic checker passes all eleven partitions, target/leaf collisions,
+and affine two-torsion controls.  `A5_HERMITE_REVIEW.md` independently checked
+the derivation, basis, finite-field descent, template count, and exponent
+ledger, then exhausted all 924 affine degree-six multisets on an additional
+curve over `F_7` with zero determinant/group-sum mismatches.  This repair
+assumes a nonsingular short-
+Weierstrass curve in characteristic `p>5`; the point at infinity and small
+characteristics require separate charts.  Moreover, `q<1/2` crosses the literal
 `s'+t<m-1` inequality but not the complete piecewise Theorem-20 sub-rho gate:
 for the only potentially sub-rho row, `m=5`, a positive query exponent must
 satisfy `q<1/4`, while `m>=6` is already on or above the second-branch
@@ -83,11 +91,14 @@ det(v(R_1),...,v(R_d)) = 0  iff  R_1+...+R_d = O.
 ```
 
 Taking `R_1,...,R_m` from the factor base and `R_d=-T` turns distinct-index
-decomposition into one determinant-zero query.  Repeated leaves would require
-a confluent Hermite-jet construction for every fixed multiplicity pattern;
-that construction is not supplied here.  Constant-colour coding isolates
-distinct-leaf tuples but cannot represent multiplicities.  All returned tuples
-still require direct elliptic point-sum verification.
+decomposition into one determinant-zero query.  For `m=5`,
+`a5_hermite/README.md` replaces repeated evaluation rows by the normalized
+jets `(D^k/k!)v(P)` for `0<=k<e_P`, using the nonvanishing affine tangent
+derivation `D=2y*d/dx+(3x^2+a)*d/dy`.  The resulting determinant is zero
+exactly when the multiplicity-weighted point sum is zero, including when
+`-T` equals one or more leaves.  The finite checker covers all eleven
+partitions of six.  All returned tuples still require direct elliptic
+point-sum verification.
 `[pcc:unverified]`
 
 Preprocess every coloured factor-base pair as a Pluecker vector
@@ -114,9 +125,12 @@ u wedge a wedge b = 0.
 For fixed `u`, this is orthogonality under the alternating bilinear form
 `B_u(a,b)=u wedge a wedge b`.  Equivalently, after quotienting `V*` by the
 `(m-3)`-space represented by `u`, it asks for two projected two-planes in a
-four-dimensional quotient that intersect.  Source indices must be disjoint;
-fixed-colour coding enforces disjointness only for distinct-index tuples and
-does not supply the missing repeated-leaf cases.
+four-dimensional quotient that intersect.  In the distinct template, source
+indices must be disjoint.  In a Hermite template, deliberate source equalities
+are allowed but carry different jet orders.  The 4,051 labelled equality/jet
+templates at `m=5` are constant in `N`; their pair-jet catalogues contain at
+most `O(N^2)` records in total up to a constant factor, so the multiplicity
+repair preserves preprocessing exponent `s'=2`.
 `[pcc:unverified]`
 
 Define **Varying-Form Decomposable Orthogonal-Pair Indexing (VFDOPI)** as:
@@ -126,6 +140,13 @@ Define **Varying-Form Decomposable Orthogonal-Pair Indexing (VFDOPI)** as:
 2. on a decomposable query form `u`, return two source-disjoint records with
    `B_u(a,b)=0`, or certify none, in `M^(q+o(1))` work; and
 3. be exact or Las Vegas, charging all candidate verification.
+
+For unrestricted `m=5` decompositions, this interface is strengthened to
+**pattern-aware Hermite VFDOPI**: the query also names one of the finite
+equality/jet templates, and the returned pair records must satisfy its fixed
+source equalities and inequalities.  Iterating every template and enumerating
+one remaining leaf preserves target exponent `t=1+2q`.  This is still a
+missing data structure, not an implemented oracle. `[pcc:unverified]`
 
 If VFDOPI existed with `q<1/2`, the construction above would have
 
@@ -226,16 +247,18 @@ map. `[pcc:unverified]`
 
 No candidate in this workstream constructs an oracle in any of the enumerated
 integer windows, so the protocol's `no experiment until construction` rule
-continues to apply.  The VFDOPI reduction narrows the constructive question:
+continues to apply.  The Hermite repair closes the repeated-affine-leaf
+determinant obligation at `m=5`; the remaining constructive question is to
 build, or rule out in an explicit algebraic-RAM/cell-probe model, a linear-
-preprocessing exact index for `M` decomposable bivectors whose varying-form
-orthogonal-pair query costs `M^(1/4-epsilon)` for some fixed `epsilon>0` and
-returns source witnesses, first at `m=5`. `[pcc:unverified]`
+preprocessing exact **pattern-aware Hermite** index for `M` pair-jet bivectors
+whose varying-form orthogonal-pair query costs `M^(1/4-epsilon)` for some fixed
+`epsilon>0` and returns source witnesses. `[pcc:unverified]`
 
 The smallest discriminating next lemma is therefore:
 
-> **VFDOPI lemma.** For the Pluecker records arising from elliptic
-> `L((m+1)O)` evaluations, either construct an exact/Las-Vegas
+> **Hermite-VFDOPI lemma.** For the pair-jet Pluecker records arising from
+> elliptic `L(6O)` evaluations and every fixed multiplicity template, either
+> construct an exact/Las-Vegas
 > `P=M^(1+o(1)), Q=M^(q+o(1))` source-recovering index with `q<1/4`, or prove
 > `Q=M^(1/4-o(1))` for linear-space preprocessing in a precisely stated model.
 
