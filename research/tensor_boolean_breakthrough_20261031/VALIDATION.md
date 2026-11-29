@@ -1976,3 +1976,43 @@ does not yet assemble the checked round-success and retry theorems with the
 machine runtime, price semantic point reconstruction and recovery in bit
 operations, or prove the final expected bit-time ECDLP theorem.
 [pcc:unverified]
+
+## 2026-11-29 machine collector round-space bound
+
+`MachineRoundBridge.lean` packages the structured machine collector as the
+concrete `ECDLP.L114.RoundSpec` consumed by the pinned round-failure and
+successful-output theorems:
+
+- `machineRootBase_pos` proves that the minimal prime-field root base is
+  positive, and `machineDefaultLabels` uses it to remove an artificial
+  default-row inhabitance parameter;
+- `machineRoundSpec` instantiates `ECDLP.L116.algSpec` with the actual machine
+  oracle, direct decoder, canonical factor-base semantics and checked row
+  equation;
+- `machineRoundSpec_acceptance` identifies its `Acc` field with the concrete
+  first-accepted-row collector event;
+- `machineRoundSpec_acceptance_cap_bound` transfers the adaptive cap to the
+  round's own acceptance event for each planted shift; and
+- `machineRoundSpec_pair_acceptance_cap_bound` sums those bounds over every
+  `ν < ν₀`, proving that the nonaccepting subset of `[0,ν₀) × tags`, multiplied
+  by `exp((2B+s)/4)`, is at most `ν₀·|A|^draws`.
+
+Validation commands:
+
+```text
+lake build MachineRoundBridge
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,674 jobs. The new source and Lake root were
+staged before the full gate, which reports:
+
+```text
+PASS 592 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This aligns the actual machine acceptance cap with the finite probability
+space of the checked round theorem. It does not yet combine the other two
+round-failure terms into a positive success fraction, derive retry expected
+time, price semantic point/recovery operations, or prove the final
+subexponential ECDLP theorem. [pcc:unverified]
