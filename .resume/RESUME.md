@@ -1,4 +1,4 @@
-# Resume: crypto @ codex/prime31-selector-sat-git-custody-result-20261129 (result PR pending) — Prime31 selector-SAT Git-only continuation
+# Resume: crypto @ codex/prime31-selector-sat-git-custody-result-20261129 (draft PR #5611) — Prime31 selector-SAT Git-only continuation
 
 ## Goal
 
@@ -30,7 +30,7 @@ Failure rejects only this encoding/backend combination.
 ## State
 
 Tracking PR #5606 auto-merged before its source commit. The retained source is
-rebased onto current main on the result branch above. The exact candidate,
+published on draft result PR #5611. The exact candidate,
 grader and native solver binaries still match the 2026-11-28 receipt. The Git gate and raw-artifact packager are
 implemented; missing-mode and dirty-tree controls fail closed, and a synthetic
 95,000,000-byte pack/reconstruct control passed. No grader or solver row has
