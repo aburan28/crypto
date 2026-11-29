@@ -81,4 +81,4 @@ lean_lib TensorBoundaryBounds where
     `DilationSemaevBridge, `DilationNonzeroBounds, `SemaevRelationSigns,
     `CollectorBinding, `MachineOracleBridge, `MachineLabelBridge,
     `MachineLabelRecode, `MachineCollectorBridge, `MachineRoundBridge,
-    `MachineFailureBound, `MachinePositiveSuccess]
+    `MachineFailureBound, `MachinePositiveSuccess, `MachineParameterSchedule]
