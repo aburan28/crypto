@@ -2165,3 +2165,37 @@ pinned primary interfaces inspected directly were
 exists in the pinned source tree. Accordingly, the theorem preserves Howell
 and PH specifications as assumptions and makes no runtime claim for them.
 [pcc:unverified]
+
+## 2026-11-29 prime-order singleton machine schedule
+
+`MachinePrimeOrderSchedule.lean` specializes the selected prime powers to a
+single prime group order. The theorem
+`machineRoundSpec_primeOrder_positive_success` fixes `q = ell = N`, exponent
+one, selected set `univ : Finset (Fin 1)`, and `nu0 = 8B`. It proves:
+
+- the prime-power, cofactor-one, coprimality, and nonzero conditions;
+- pairwise coprimality and `N = product_i q_i` as explicit conclusions;
+- the exact sample budget `4*(2B) <= 8B`;
+- the generator-size condition `8 <= N^(s-3)` from `8B <= N`, root-base
+  positivity, and `s >= 4`; and
+- existence of an accepted shift with unique-factor nonsingularity and
+  `GoodAt`.
+
+Validation commands:
+
+```text
+lake build MachinePrimeOrderSchedule
+tools/lean/proof-gate.sh --out \
+  /tmp/machine-prime-order-schedule-gate-final \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,686 jobs. The strengthened final gate reports:
+
+```text
+PASS 612 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This removes the abstract selected-factor-family hypothesis for prime-order
+groups, not the semantic coverage/draw hypotheses or the executable Howell,
+retry, and bit-cost obligations. [pcc:unverified]
