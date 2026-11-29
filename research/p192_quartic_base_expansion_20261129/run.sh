@@ -1,14 +1,17 @@
 #!/bin/bash
 set -euo pipefail
-cd "$(dirname "$0")"
 test "$#" -eq 2
+caller=$(pwd)
 accepted=$(realpath "$1")
+output=$2
+if [[ "$output" != /* ]]; then output="$caller/$output"; fi
+cd "$(dirname "$0")"
 test -f "$accepted"
 test "$(sha256sum "$accepted" | cut -d' ' -f1)" = 2d774d5d1e6bfe68122e550daaf23f24d2630d007faaaf52cf520bbf46c74500
-test ! -e "$2"
-mkdir -p "$(dirname "$2")"
-mkdir "$2"
-out=$(cd "$2" && pwd)
+test ! -e "$output"
+mkdir -p "$(dirname "$output")"
+mkdir "$output"
+out=$(cd "$output" && pwd)
 root=$(git rev-parse --show-toplevel)
 parent="$root/research/nist_cover_three_tests_20261116"
 archive="$parent/evidence/kernel3-resume-v1.tar.gz"
