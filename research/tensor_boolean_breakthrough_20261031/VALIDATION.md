@@ -2016,3 +2016,38 @@ space of the checked round theorem. It does not yet combine the other two
 round-failure terms into a positive success fraction, derive retry expected
 time, price semantic point/recovery operations, or prove the final
 subexponential ECDLP theorem. [pcc:unverified]
+
+## 2026-11-29 actual-machine total round-failure bound
+
+`MachineFailureBound.lean` closes the additive three-event counting step:
+
+- `failure_bound_of_round_and_cap` divides a rejection-count cap by
+  `Real.exp`, using its strict positivity;
+- `failure_bound_of_rat_round_and_cap` transports the pinned rational round
+  budget to the real-valued exponential bound;
+- `machineRoundSpec_total_failure_of_round_bound` applies that combination to
+  the actual machine round's exact rejection event; and
+- `machineRoundSpec_total_failure_bound` specializes
+  `ECDLP.L114.round_failure_le`, retaining the exact planted-block and local
+  lattice-generation terms.
+
+Validation commands:
+
+```text
+lake build MachineFailureBound
+tools/lean/proof-gate.sh --out /tmp/machine-failure-gate-attached \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,675 jobs. The source and Lake root were staged
+before the gate, which reports:
+
+```text
+PASS 602 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+No independence assumption is used. The theorem is an explicit upper bound;
+positive success still requires a checked strict inequality placing its
+normalized right-hand side below one. Successful-round correctness, retry
+expectation, semantic point/recovery costs and the end-to-end complexity
+theorem remain open. [pcc:unverified]
