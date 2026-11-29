@@ -100,7 +100,7 @@ passes only `(E,G,Q)` coordinates into the relation attempt, then independently
 generates all 99 nonzero control targets. It accepts 48/99 targets with four
 distinct quotient images and finds an informative three-term relation on
 30/99; every recovered log is checked against its coordinate target. A
-separate deterministic rho walk recovers all 99. The [per-target record](aps_pkm_control.csv)
+separate deterministic rho walk recovers all 99. The [exhaustive per-target record](aps_pkm_control.csv)
 separates factor-base setup, relation search, verification and same-target
 rho. Its walk seeds are the fixed integers 0–199 in source; no random
 draws or target scalars enter either solver. On the 30 solved targets, the
@@ -113,12 +113,38 @@ inversions, coefficient checks and candidate counts are recorded separately.
 These operation counts are deterministic diagnostics on this toy curve,
 not timings or a leaderboard result.
 
-The record is a **lower bound** on full attack cost: the two rational maps
+The [hashed two-sum join record](aps_pkm_join_control.csv) uses the same
+factor base, root audit, recovery check and matched rho targets. It hashes
+the four quotient images, evaluates the tower on each signed pair sum,
+then checks both possible signs and the kernel offset at a matching image.
+The join and exhaustive searches agree on acceptance and on whether a log
+is found for every one of the 99 targets. On the 30 solved targets, the
+joined attempt uses 3,289 group additions versus rho's 905; it wins on
+none (per-target ratio 1.80–9.39). For `Q=17G`, it uses 166 versus 30.
+Falling back to rho on the 69 failed targets would take 11,791 additions
+across the panel, versus 3,229 for rho alone. The join record separately
+charges pair candidates, tower field work, kernel and coordinate checks,
+logical hash operations and coefficient checks. It is still a toy
+component diagnostic, not an optimized cryptographic-size attack.
+
+Both records are **lower bounds** on full attack cost: the two rational maps
 are fixed public coefficients, so their derivation is uncharged; correctness
 audits are excluded, while the actual setup of `K`, four labeled points,
 four tower evaluations, relation search and final verification are charged.
-The search enumerates signed triples rather than using an optimized hash
-join, so this measurement cannot rule out a faster implementation. In the
+For a fresh curve and one target, the complete cost ledger is
+`C_map(d) + C_kernel(d) + t(2 C_scalar + C_add + C_phi) + C_search(t,m)
++ C_kernel_log(d) + C_verify` for an informative trial. If new bases are
+sampled until one is informative, the base construction and search terms
+are paid on failed trials too; curve-level map setup can be amortized.
+`C_map` constructs the
+isogeny chain; `C_kernel_log` solves the final offset in its smooth kernel.
+A three-term two-sum join uses `Θ(t²)` additions and `Θ(t)` stored sums;
+materializing all labeled fiber points instead costs `td` translations and
+labels. The CSV records expose the charged terms for the fixed public map, while
+the uncharged map derivation can only increase the attack cost.
+The original arm enumerates signed triples; the joined arm implements
+the hashed pair search priced above. Neither measurement rules out a
+different algebraic oracle. In the
 independent random quotient-image model with `gcd(M,6)=1`, nondegenerate
 three-term relations have expected count `O(t³/M)` for quotient order
 `M=N/4`; constant yield needs `t=Ω(M^(1/3))`. The explicit two-sum
@@ -203,10 +229,13 @@ rustc --edition=2021 --test examples/aps_pkm_labeled_tower_control.rs -o /tmp/ap
 rustc --edition=2021 -O examples/aps_pkm_labeled_tower_control.rs -o /tmp/aps-pkm-control
 /tmp/aps-pkm-control > /tmp/aps-pkm-control.csv
 cmp /tmp/aps-pkm-control.csv research/aps_extensions_20261026/aps_pkm_control.csv
+/tmp/aps-pkm-control --join > /tmp/aps-pkm-join-control.csv
+cmp /tmp/aps-pkm-join-control.csv research/aps_extensions_20261026/aps_pkm_join_control.csv
 ```
 
 The tests check all rational curve points against Vélu, the labeled
-`Q=17G` fixture, and the executable sweep checks every nonzero target,
+`Q=17G` fixture, and equality of exhaustive and joined search success
+on every toy target. The executable sweeps check every nonzero target,
 every accepted root set, every recovered log and every matched rho answer.
 
 ```sh
