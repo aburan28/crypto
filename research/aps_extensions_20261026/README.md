@@ -169,6 +169,56 @@ No Lean proof is claimed for this diagnostic; the curve and root identities
 are checked exhaustively in native Rust, and the random-image estimate is
 an explicitly scoped cost model.
 
+**Prime-order labeled-tower construction gate (2026-11-29).** The
+[standalone Rust reproducer](../../examples/aps_pkm_prime_order_gate.rs) uses
+the cofactor-one toy curve `y²=x³+x+32` over `F_101`, with 101 points and
+`G=(4,10)`. Each `Recipe` receives the target only as coordinates of `Q`,
+and returns known `(u,v)` labels for `uG+vQ`, rational coordinate-map stages,
+and a terminal polynomial. The gate independently reconstructs every label
+and compares the polynomial's rational root set with the proposed base over
+all 50 subgroup abscissae. A separate signed three-point search accepts only
+an invertible target coefficient and checks the recovered `dG=Q`.
+
+The [300-row record](aps_pkm_prime_order_gate.csv) exhausts nonzero targets
+for three controls. `direct_two` has an exact degree-two polynomial but only
+two base points, so it finds no three-point relation (98 no-relation, two
+duplicate targets). `direct_three` has the exact degree-three polynomial
+`(X-x(G))(X-x(2G))(X-x(Q))`; it recovers only `d=3,98` (94 no-relation, four
+duplicates). `doubling_orbit` has eight explicitly labeled points and three
+degree-four doubling stages with a degree-two terminal polynomial; 86 targets
+fail exact root equality and 14 have duplicate coordinates. Multiplication
+by eight permutes the prime-order subgroup, so its tower does not expand the
+two terminal roots into the eight proposed roots. This is a direct negative
+control for inferring tower structure from known point labels.
+
+The per-target CSV charges label construction, polynomial and map
+coefficient construction, signed-pair search, final verification and a
+same-target deterministic rho walk separately. Root-set auditing is recorded
+separately because it is an exhaustive experimental check, not an operation
+of the candidate attack. For `direct_three`, the two recovered targets cost 17
+group additions together versus 61 for rho on those targets. Across **all**
+100 targets, construction plus search plus verification costs 2,371
+additions; using rho after every failed attempt raises that to 5,095,
+versus 2,785 for rho alone. Thus making one informative relation possible
+does not make it cheap to find over arbitrary targets. The vector also gives
+field multiplication, inversion, modular-reduction, logical hash, tower
+evaluation, and pair-candidate counts. Inversions remain separate field
+primitives; memory allocation and hash-table probe work are unmeasured.
+These are tiny-curve operation diagnostics, not timings or a scaling claim.
+
+To evaluate a proposed construction, add a `Recipe` returning both labels
+and rational stages plus a terminal polynomial, include it in the recipe
+array, and rerun the whole target sweep. Each stage must have degree at most
+four, the terminal polynomial degree at most three, and depth at most three
+in this control. For a larger candidate, change and record those bounds,
+then report all targets, including duplicate bases, tower mismatches and
+no-relation trials. The charged attack cost per trial is
+`C_labels + C_map_and_terminal + C_search + C_verify`; a fallback policy
+also adds `C_rho` for every unsolved target. If a map needs nontrivial
+derivation or a new algebraic relation oracle, its work must be added before
+making any complete-cost comparison. This reproducer does not supply a
+prime-order base with a growing, exact tower and useful relation yield.
+
 **APS-E4 — cover the excluded triples.** A deterministic bit-based
 three-color separating family covers every distinct triple without looking
 at its relation status. For a base of size `s`, it uses at most
@@ -239,6 +289,11 @@ rustc --edition=2021 -O examples/aps_pkm_labeled_tower_control.rs -o /tmp/aps-pk
 cmp /tmp/aps-pkm-control.csv research/aps_extensions_20261026/aps_pkm_control.csv
 /tmp/aps-pkm-control --join > /tmp/aps-pkm-join-control.csv
 cmp /tmp/aps-pkm-join-control.csv research/aps_extensions_20261026/aps_pkm_join_control.csv
+rustc --edition=2021 -D warnings --test examples/aps_pkm_prime_order_gate.rs -o /tmp/aps-pkm-prime-tests
+/tmp/aps-pkm-prime-tests
+rustc --edition=2021 -D warnings examples/aps_pkm_prime_order_gate.rs -o /tmp/aps-pkm-prime-gate
+/tmp/aps-pkm-prime-gate > /tmp/aps-pkm-prime-gate.csv
+cmp /tmp/aps-pkm-prime-gate.csv research/aps_extensions_20261026/aps_pkm_prime_order_gate.csv
 ```
 
 The tests check all rational curve points against Vélu, the labeled
