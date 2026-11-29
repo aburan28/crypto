@@ -119,7 +119,7 @@ def main():
     x_bound = min(x for x in range(1, p + 1) if x**5 >= p)
     assert result["m"] == 5 and result["x_bound"] == x_bound
     base = sorted(
-        ((point[0], int(point[1] > (p - 1) // 2)), point, scalar)
+        (point[0], int(point[1] > (p - 1) // 2), point, scalar)
         for point, scalar in scalar_of.items()
         if point is not None and point[0] < x_bound
     )

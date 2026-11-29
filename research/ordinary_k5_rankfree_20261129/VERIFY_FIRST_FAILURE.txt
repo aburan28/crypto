@@ -1,0 +1,14 @@
+Command: python3 verify.py ../primefield_ic_e2e_20261129/toy.json transcript.jsonl result.json VERDICT.json
+Verifier SHA-256 before fix: 3a497290aa078f50a240551cabfc920ca86457b7557ddda9b3f52253e05b688d
+Exit status: 1
+
+Traceback (most recent call last):
+  File "verify.py", line 218, in <module>
+    main()
+  File "verify.py", line 126, in main
+    assert result["factor_base"] == [[x, sign, *point] for x, sign, point, _ in base]
+ValueError: not enough values to unpack (expected 4, got 3)
+
+Cause: the verifier built ((x,sign),point,scalar) triples and unpacked them as
+(x,sign,point,scalar) quadruples. No relation or scalar verdict was reached.
+The producer's result.json and transcript.jsonl were preserved for the replay.
