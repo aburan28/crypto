@@ -88,9 +88,9 @@ fn parse_u64(s: &str, label: &str) -> Result<u64, String> {
 }
 
 fn run(args: &[String]) -> Result<Value, String> {
-    if !matches!(args.len(), 6 | 7) {
+    if !matches!(args.len(), 6 | 7 | 8) {
         return Err(
-            "usage: projective_chain_f4_cold P T M chain|projective cancel|scalar|rank K [DEGREE]"
+            "usage: projective_chain_f4_cold P T M chain|projective cancel|scalar|rank K [DEGREE] [trace]"
                 .into(),
         );
     }
@@ -100,11 +100,22 @@ fn run(args: &[String]) -> Result<Value, String> {
         parse_u64(&args[2], "m")? as u32,
     );
     let (mode, kind, k) = (&args[3], &args[4], parse_u64(&args[5], "k")?);
-    let degree = if args.len() == 7 {
+    let degree = if args.len() >= 7 {
         parse_u64(&args[6], "degree")?
     } else {
         5
     };
+    let trace = args.len() == 8 && args[7] == "trace";
+    if args.len() == 8
+        && (!trace
+            || p != 769
+            || m != 4
+            || kind == "rank"
+            || !((t == 3 && degree == 12)
+                || (t == 2 && degree == 8 && mode == "projective" && kind == "cancel")))
+    {
+        return Err("trace case is outside the frozen diagnostic".into());
+    }
     if ![2, 3].contains(&t) || !(4..=7).contains(&m) {
         return Err("t or m is outside the frozen panel".into());
     }
@@ -122,7 +133,7 @@ fn run(args: &[String]) -> Result<Value, String> {
     {
         return Err("rank case is outside the frozen panel".into());
     }
-    if args.len() == 7
+    if args.len() >= 7
         && (p != 769 || m != 4 || kind == "rank" || ![6, 8, 10, 12].contains(&degree))
     {
         return Err("degree case is outside the frozen extension".into());
@@ -168,6 +179,9 @@ fn run(args: &[String]) -> Result<Value, String> {
         "pkm-semaev:m={m},mode={mode},engine=f4,descent=1,grid_crossover=0,degree={degree},max_nnz=1000000"
     ))?;
     let mut oracle = PkmSemaevOracle::new(m, t, 1).with_budget(Some(Duration::from_millis(250)));
+    if trace {
+        oracle.enable_dataset_trace();
+    }
     let mut prepare_ops = GroupOps::default();
     let prepare_started = Instant::now();
     oracle.prepare(&ctx, &base, &oracle_params, &mut prepare_ops)?;
@@ -190,6 +204,33 @@ fn run(args: &[String]) -> Result<Value, String> {
         decomposable_points(curve, &base, m, &mut reference_ops).contains(&curve.key(&target));
     let reference_ns = reference_started.elapsed().as_nanos();
     let solver = oracle.solver_totals().ok_or("missing solver totals")?;
+    let stop_flags = if trace {
+        let report = oracle
+            .dataset_artifact()
+            .and_then(|a| a.get("f4_report"))
+            .ok_or("trace omitted f4_report")?;
+        let mut flags = serde_json::Map::new();
+        for key in [
+            "inconsistent",
+            "timed_out",
+            "oversize",
+            "degree_reached",
+            "observed_productive_degree_max",
+            "pairs_above_bound",
+            "max_rows",
+            "max_cols",
+            "max_nnz",
+            "critical_pairs_reduced",
+        ] {
+            flags.insert(
+                key.to_string(),
+                report.get(key).cloned().ok_or("trace flag missing")?,
+            );
+        }
+        Some(Value::Object(flags))
+    } else {
+        None
+    };
     let status = if !witness_ok || witness.is_some() != truth {
         "mismatch"
     } else if solver.budget_exceeded > 0 {
@@ -224,7 +265,7 @@ fn run(args: &[String]) -> Result<Value, String> {
         "check_ops":{"adds":check_ops.adds,"doubles":check_ops.doubles},
         "reference_ops":{"adds":reference_ops.adds,"doubles":reference_ops.doubles},
         "setup_native":setup_native,"relation_native":oracle.relation_counters(),
-        "shape":oracle.last_system(),"solver":solver}),
+        "shape":oracle.last_system(),"solver":solver,"stop_flags":stop_flags}),
     )
 }
 
