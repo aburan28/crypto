@@ -118,3 +118,32 @@ Two honest consequences: the tower's low-degree advantage never pays for its
 variable count at `m = 2` in this range, and a "faster Gröbner" result of the
 form "fewer variables beats lower degree" is supported by five points spanning
 `|V| = 11…497` rather than by a single field size.
+
+## Arity dependence, and substituting the target abscissa
+
+`examples/pkm_dense_vs_tower.rs` compares the same relation set both ways at
+the same `|V_E| = 53` (`p = 1009`), no domain split:
+
+| `m` | dense (vars / D / cols / field_ops) | tower (vars / D / cols / field_ops) | dense advantage |
+|--:|:--|:--|--:|
+| 2 | 2 / 55 / 827 / **891 555** | 6 / 10 / 3 269 / **141 556 624** | **159×** |
+| 3 | 4 / 57 / 150 320 / 5.21·10¹¹ | 10 / 9 / 106 795 / 7.60·10¹¹ | 1.46× (both budget-capped) |
+
+Two things fall out.
+
+1. **Substituting the target abscissa is worth ~4× on the dense path.** The
+   APS `Partitioned3` run earlier kept `x_R` as a third variable (3 167 columns,
+   3.4 M ops at the same `|V|`); the 2-variable form that eliminates `x_R` into
+   the coefficients has 827 columns and 0.89 M ops. The target is a constant,
+   not an unknown, and making F4 carry it costs a factor.
+
+2. **The dense-vs-tower advantage is arity-dependent, and largest at `m = 2`.**
+   159× at `m = 2` becomes ~1.5× at `m = 3`, where both runs hit the 60 s
+   budget. The variable counts still favour dense (4 vs 10), but its degree
+   `|V|` catches up as the arity adds unknowns, so the two presentations
+   converge. At `m ≥ 3` there is no presentation win to be had.
+
+So the practical rule sharpens: for `m = 2`, write membership densely in two
+variables with the target substituted; for `m ≥ 3`, the choice barely matters.
+That is a real constant-factor result on the relation solver, and it is the
+third independent correction to my own earlier guesses in this thread.
