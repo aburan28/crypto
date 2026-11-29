@@ -268,7 +268,9 @@ are in `out/COMMANDS.md`. Toy records carry no wall time.
   all signed four-sets on a 14-point base, projected and unprojected, for 60 targets each.
   The two sets are equal. Every reported decomposition in every run was re-summed
   directly, with zero failures.
-- **Planted targets.** All 112 planted four-sets across 7 cells were returned.
+- **Planted targets.** All 112 planted four-sets across 7 toy cells were returned. On
+  E40, all 16 planted four-sets were returned at B = 2447 and all 16 at B = 6502. Each E40
+  planted target had exactly one decomposition, the planted one (AMENDMENT3).
 - **Additive-progression control.** The control base `P_i = [i]G₀` returned 0
   decompositions in every K = 31 cell, as P4 predicts for 4B ≪ N. In the small cells it
   departs from the model by 23–135σ, with variance-to-mean ratios of 27 to 4.7×10⁵. The
@@ -311,7 +313,17 @@ largest gap +2.64σ at K = 31 n = 231. That is below the frozen 3σ threshold, s
 confirmatory test of AMENDMENT3 ran on fresh target and base streams with 16 random
 bases.
 
-_Confirmatory result: filled from `out/confirm/` below._
+| n | B | T | root mean | mean of 16 random means | SD of random means | z | root / random |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 231 | 98 | 100,000 | 0.02658 | 0.02701 | 0.000467 | −0.80 | 0.984 |
+| 462 | 229 | 20,000 | 0.8344 | 0.8336 | 0.00653 | +0.11 | 1.001 |
+
+**Not confirmed** under the frozen rule (z < 2 at n = 231). On fresh targets the root base
+yields 0.984 times the random-base mean at n = 231 and 1.001 times at n = 462. The
+earlier +2.64σ gap was noise. The study therefore states without qualification that
+multiplicative-root x-bases have uniform-model four-point yield at these sizes. That is
+consistent with the lab's pair-energy result for the same family and the same bases
+(`research/m61_root_relation_20261126/pair_energy.md`).
 
 ### 5.4 Relation rank and complete toy solves (P2, P3, AMENDMENT2)
 
@@ -349,13 +361,31 @@ have full rank. They do not represent the λ < 1 regime of a p^(2/5) index calcu
 | 31 | 231 | projected | 98 | 98 | 0 | 0 | 98 | 126 |
 | 31 | 462 | full group | 229 | 229 | 0 | 0 | 243 | 344 |
 | 31 | 462 | projected | 229 | 225 | 4 | 0 | 306 | 344 |
+| 31 | 1023 | full group | 483 | 473 | 10 | 0 | 953 | 816 |
 
-Expectation E1 (no rank deficit on the touched columns) **fails in 2 of 10 cells**, by
-one rank each. The likely cause is combinatorial rather than arithmetic: near the
-coupon-collector threshold a few columns can appear only in rows that cannot separate
-them (a Hall-condition deficiency). That explanation is a hypothesis; the instrument
-does not compute structural rank. E2 holds: rank B was reached after 0.73–1.47 times the
-coupon-collector estimate, and after at most 1.89·B relations. Projected solves verified
+The projected K = 31 n = 1023 cell did not complete. It was stopped after 22 minutes of
+wall time: in the 20261-element subgroup each target has about 1.78 million
+decompositions, all enumerated before one is drawn. It is not reported. Its default-mode
+solve above covers the cell.
+
+Expectation E1 (no rank deficit on the touched columns) **fails in 2 of 11 cells**, by
+one rank each. An opt-in structural check (`--structural`, `out/struct/`) recomputed each
+deficit three ways: structural rank (maximum matching), rank modulo r, and rank modulo
+2^61 − 1.
+
+| cell | untouched | rank mod r | structural rank | rank mod 2^61−1 | relations to rank B | all three ranks at full rank |
+|---|---:|---:|---:|---:|---:|---:|
+| K = 19, n = 342, projected | 1 | 176 | 176 | 176 | 230 | 178 |
+| K = 31, n = 231, full group | 2 | 95 | 96 | 95 | 185 | 98 |
+| controls (K = 17 n = 102 proj., K = 19 n = 171 proj., K = 31 n = 462 full) | 0, 1, 0 | 53, 78, 229 | equal | equal | 53, 105, 243 | equal to B |
+
+The K = 19 deficit is **combinatorial**: the support pattern itself has no matching that
+covers the touched columns. The K = 31 deficit is a **sign cancellation**: the pattern
+admits a full matching, but the ±1 rows are dependent modulo both a 15-bit and a 61-bit
+prime, so the dependency very likely holds over Q (two primes, not an exact rational
+rank). Both are small-support effects of sparse rows near the coupon threshold, and both
+vanish as relations are added. E2 holds in every cell: rank B was reached after 0.73–1.47
+times the coupon-collector estimate, and after at most 1.89·B relations. Projected solves verified
 every log and recovered the planted logarithm in every cell. For the cost model of
 §2.1, this confirms that about B·(1 + o(1)) relations of weight four suffice. The
 B-relation assumption carries no hidden factor at these sizes.

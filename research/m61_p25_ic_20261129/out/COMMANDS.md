@@ -112,3 +112,6 @@
 + ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 20000 --seed 21 --base-seed 216 --no-project --threads 4 --deterministic --out confirm/k31-n462-random216.json
 + ../native/target/release/p25 planted --k 61 --base root --n 4950 --count 16 --seed 3 --deterministic --out e40-planted-n4950.json
 + ../native/target/release/p25 planted --k 61 --base root --n 12810 --count 16 --seed 3 --deterministic --out e40-planted-n12810.json
+# stopped k31-n1023-solve1-proj after 22 min wall (saturated: ~1.78e6 decompositions per target in the r=20261 subgroup); not completed, not reported
++ ../native/target/release/p25 solve --k 31 --base root --n 1023 --seed 5 --extra 16 --one-per-target --no-project --deterministic --out k31-n1023-solve1-full.json
++ ../native/target/release/p25 yield --k 61 --base root --n 4950 --targets 100000000 --seed 11 --threads 4 --max-seconds 3600 --out e40-n4950.json
