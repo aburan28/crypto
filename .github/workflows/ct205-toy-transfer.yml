@@ -186,10 +186,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: '1.98'
-      - name: Fail fast on missing manifest bins and literal include resources
+      - name: Fail fast on missing Cargo sources, literal includes, and path modules
         run: |
           (cd research/chained_jacobian_transfers_20261110/toy_dlp_ct204 && python3 -m unittest -v test_ct209_native_source_preflight.py)
-          python3 research/chained_jacobian_transfers_20261110/toy_dlp_ct204/ct209_native_source_preflight.py .
+          python3 research/chained_jacobian_transfers_20261110/toy_dlp_ct204/ct209_native_source_preflight.py --check-literal-paths .
       - name: Compile and execute all toy logs plus paired fresh-state cost probe
         run: |
           set -euo pipefail
