@@ -1,4 +1,4 @@
-# Resume: crypto @ codex/prime31-selector-sat-git-custody-run-20261129 (draft PR #5613) — Prime31 selector-SAT Git-only continuation
+# Resume: crypto @ codex/prime31-selector-sat-time-runtime-20261129 — Prime31 selector-SAT Git-only continuation
 
 ## Goal
 
@@ -29,18 +29,22 @@ Failure rejects only this encoding/backend combination.
 
 ## State
 
-PRs #5606 and #5611 auto-merged before the next prepared source commit. The
-retained source is published on populated draft run PR #5613. The exact candidate,
-grader and native solver binaries still match the 2026-11-28 receipt. The Git gate and raw-artifact packager are
-implemented; missing-mode and dirty-tree controls fail closed, and a synthetic
-95,000,000-byte pack/reconstruct control passed. No grader or solver row has
-run in this continuation. S3 is intentionally unused per the owner's 2026-11-29
-instruction, “Ignore s3 for now.”
+PRs #5606, #5611, and #5613 merged. The exact candidate, grader and native
+solver binaries still match the 2026-11-28 receipt. The Git gate and
+raw-artifact packager are implemented; missing-mode and dirty-tree controls
+fail closed, and a synthetic 95,000,000-byte pack/reconstruct control passed.
+The first B4 grader invocation stopped before artifact-directory creation or
+panel access because `/usr/bin/time` is absent. GNU Time 1.9 is now built under
+`/workspace/.prime31-tools`, exact-hash bound by the amended gate, and recorded
+in row summaries. No grader or solver row has run in this continuation. S3 is
+intentionally unused per the owner's 2026-11-29 instruction, “Ignore s3 for
+now.”
 
 ## Next steps
 
-1. Commit and push the Git-custody amendment/gate/receipt and current resume.
-2. On a clean published HEAD, run the gate positively, then the B4 isolated
+1. Commit and push the hash-bound GNU Time runtime amendment and current resume.
+2. On a clean published HEAD with `PRIME31_TIME_BINARY` set, run the gate
+   positively, then the B4 isolated
    grader. Commit and push its complete output before any candidate input.
 3. Freeze the B4 selected-negative receipt and deterministic natural/planted
    relation JSON; commit and push.
