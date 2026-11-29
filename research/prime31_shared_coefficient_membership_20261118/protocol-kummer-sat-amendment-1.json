@@ -1,0 +1,20 @@
+{
+  "schema": "prime31.kummer-s3-sat-protocol-amendment/v1",
+  "amendment": 1,
+  "frozen_date": "2026-11-29",
+  "timing": "before_candidate_implementation_or_any_test_grader_formula_solver_outcome",
+  "reason": "Clarify that finite Kummer child states range over actual curve classes, not non-liftable field words.",
+  "local_exhaust": {
+    "child_domain": "all_actual_curve_kummer_classes_including_identity",
+    "parent_representations": "identity_plus_all_canonical_field_words",
+    "non_liftable_parent_must_reject": true,
+    "independent_oracle": "lift_valid_children_try_both_signs_affine_group_law"
+  },
+  "composition_exhaust_unchanged": {
+    "toy_b2_index_words": 256,
+    "affine_sign_vectors_per_word": 256
+  },
+  "all_other_protocol_fields": "unchanged",
+  "standing": "pcc:unverified",
+  "registered": false
+}

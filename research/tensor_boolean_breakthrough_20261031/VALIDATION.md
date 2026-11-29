@@ -2199,3 +2199,80 @@ PASS 612 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
 This removes the abstract selected-factor-family hypothesis for prime-order
 groups, not the semantic coverage/draw hypotheses or the executable Howell,
 retry, and bit-cost obligations. [pcc:unverified]
+
+## 2026-11-29 prime-order final-output composition
+
+`MachinePrimeOrderOutput.lean` composes
+`machineRoundSpec_primeOrder_positive_success` with the pinned
+`ECDLP.L114.round_output` theorem. The selected set is all of `Fin 1`, so the
+complementary Pohlig--Hellman premise is impossible. The remaining local
+recovery input is one exact `HowellSpec` result for the unique factor. From
+that result the theorem returns `o` satisfying both
+`runFinal q P Q res = some o` and `o • P = Q`, while preserving acceptance,
+the tags, and unique-block nonsingularity.
+
+Validation commands:
+
+```text
+lake build MachinePrimeOrderOutput
+tools/lean/proof-gate.sh --out \
+  /tmp/machine-prime-order-output-gate-final \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,688 jobs. With the new source and Lake root
+staged, the full gate reports:
+
+```text
+PASS 613 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The repository KB wrapper was unavailable. Direct primary-source checks used
+the pinned `ECDLPv2/L114_Main.lean` and `L114_Crt.lean`. Those files prove
+correctness from `HowellSpec` but do not contain an executable Howell
+implementation. Coverage/draw instantiation, retry expectation, a costed
+local solver, and complete bit complexity remain separate obligations.
+[pcc:unverified]
+
+## 2026-11-29 executable prime-order Howell recovery
+
+`MachinePrimeHowell.lean` implements the `v = 1` specialization of Lemma 6.5
+from the pinned paper. It uses `Fin.find?` to select a nonzero pivot, applies
+two field projections to clear coordinates zero and one, then returns
+`-r_2/r_3` from a row with nonzero coordinate three. The formal development
+proves:
+
+- additive closure of the input rows equals their `ZMod N` linear span;
+- each clear stage preserves exactly the old span intersected with the
+  corresponding coordinate kernel;
+- the two cleared coordinates remain zero;
+- `primeHowell_spec`, including sound `some` and complete `none` branches; and
+- `machineRoundSpec_primeOrder_howell_output`, which runs the solver on the
+  actual machine rows and reaches checked final output without a Howell
+  premise.
+
+Validation commands:
+
+```text
+lake build MachinePrimeHowell
+tools/lean/proof-gate.sh --out /tmp/machine-prime-howell-gate \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,689 jobs. With the source and Lake root staged,
+the full gate reports:
+
+```text
+PASS 637 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+Primary sources checked were `ECDLPv2/L114_Main.lean`, `L114_Crt.lean`, Lemma
+6.5 in the pinned `v2/paper.pdf`, and the two independent Python references in
+`scripts/index_calculus/theorem1_planted/impl_a` and `impl_b`; the repository
+KB wrapper was unavailable. Three length-`s` scans and two four-coordinate
+projection passes give `O(s)` field operations and
+`O(s * poly(log N))` bit operations under standard modular arithmetic. That
+cost is a source-level bound, not a theorem in the Lean machine-cost model.
+Coverage/draw instantiation, retry expectation, and complete
+relation-generation bit complexity remain separate obligations.
+[pcc:unverified]

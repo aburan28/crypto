@@ -275,6 +275,50 @@ This specialization does not establish the factor-base coverage/draw bound or
 implement and cost Howell reduction. Retry expectation and end-to-end bit
 complexity remain separate obligations. [pcc:unverified]
 
+`MachinePrimeOrderOutput` closes the next composition step. It feeds the
+singleton schedule's pairwise/product identities and unique `GoodAt` witness
+into `ECDLP.L114.round_output`. Since the selected set is
+`univ : Finset (Fin 1)`, any complementary index assumption contradicts
+membership in `univ`; the Pohlig--Hellman branch is therefore vacuous. For
+every local-result function whose unique entry satisfies the exact pinned
+`HowellSpec`, the checked conclusion is
+
+```text
+exists o, runFinal q P Q res = some o and o • P = Q.
+```
+
+The targeted build completes 9,688 jobs and the staged full proof gate reports
+`PASS 613 thm 0 trusted`. This reduces prime-order recovery to one visible
+Howell certificate; it does not construct that certificate or assign it a
+runtime. Coverage/draw instantiation, retry expectation, local-solver cost,
+and complete bit complexity remain open. [pcc:unverified]
+
+`MachinePrimeHowell` constructs that certificate for prime order. The general
+paper algorithm uses minimum-valuation pivots over `Z/ell^v`; here `v = 1`, so
+two ordinary field projections over `ZMod N` eliminate coordinates zero and
+one. The formal span invariant for each projection is
+
+```text
+span(clearStage rows c) = span(rows) intersection ker(coord c).
+```
+
+After both passes, the solver scans for a row with nonzero fourth coordinate
+and returns `-r_2/r_3`. Lean proves both halves of the exact pinned
+`HowellSpec`: every returned value has `(0,0,z,-1)` in the original additive
+closure, and `none` excludes every such value. The composed theorem applies
+this executable result directly to the machine rows and returns a verified
+final discrete logarithm with no Howell premise.
+
+The implementation has three length-`s` pivot scans and two fixed-width row
+projections. This gives `O(s)` field operations and, using standard modular
+arithmetic, `O(s * poly(log N))` bit operations. The correctness theorem is
+kernel-checked; this bit-cost envelope is derived from the source structure
+and is not yet represented by a Lean machine-cost semantics. The targeted
+build completes 9,689 jobs and the staged full proof gate reports
+`PASS 637 thm 0 trusted`. Coverage/draw instantiation, retry expectation, and
+the complete relation-generation bit-cost theorem remain open.
+[pcc:unverified]
+
 ## Claim boundary
 
 No result in the proposed rank census proves a subexponential ECDLP algorithm. E1 can identify or reject a finite-size compression mechanism. E4 can establish an exact-engine improvement on a frozen ladder. E5 can establish complete relation-oracle progress. A complexity claim still needs a proved family invariant and complete end-to-end cost theorem. [pcc:unverified]

@@ -1,0 +1,70 @@
+{
+  "schema": "prime31.rr5-b677-git-campaign-decision/v1",
+  "frozen_at_utc": "2026-11-29T21:18:00Z",
+  "custody_mode": "git_only_owner_override_20261129",
+  "registered": false,
+  "checkpoint_s3_admitted": false,
+  "pcc": "unverified",
+  "source_boundary_commit": "055fe322fdf5f4208a7ba626944baaa456a111cd",
+  "tracking_pull_request": 5702,
+  "binary_sha256": "e2a3b2fcf56a8f4a6585c643c8bae860a82b3cf696bd31dc9f0965999981916c",
+  "controls": {
+    "native_release_tests": "46/46 pass",
+    "public_example_release_tests": "8/8 pass",
+    "missing_custody_override_rejected": true,
+    "wrong_gnu_time_binary_rejected": true,
+    "clean_published_head_passed": true
+  },
+  "rows": [
+    {
+      "case": "positive",
+      "presentation": "structured",
+      "source_head": "055fe322fdf5f4208a7ba626944baaa456a111cd",
+      "result_commit": "07fed956015a343a9b86735326a4cb7995062a0f",
+      "status": "ResourceLimit",
+      "disposition": "incomplete_ResourceLimit",
+      "resource": "matrix_entries",
+      "stage": "symbolic_workspace",
+      "limit": 2000000,
+      "observed": 2000016,
+      "forbidden_counters_all_zero": true,
+      "relations": 0,
+      "complete_gate_passed": false,
+      "summary_sha256": "16bac3dd1d53b8d67f81cba665104bc85e2702eb3232b27513ef6833d1c6e31d",
+      "result_sha256": "b6cdea623d87e21093dd35271c5a45b9379cb65bf26b5bd0d64b0187e02c1754"
+    },
+    {
+      "case": "positive",
+      "presentation": "cofactor",
+      "source_head": "176780ffdca9311af6bd206b61a8ba9e4e9b0e4e",
+      "result_commit": "fd9fb901eb1d7c1c69ed01de8080895142f72444",
+      "status": "ResourceLimit",
+      "disposition": "incomplete_ResourceLimit",
+      "resource": "symbolic_monomials",
+      "stage": "input",
+      "limit": 8192,
+      "observed": 13480,
+      "forbidden_counters_all_zero": true,
+      "relations": 0,
+      "complete_gate_passed": false,
+      "summary_sha256": "11208cbd919f4d0078b33c15a7a4c23ebaa7595b6f4920425d37a612b5ceac7a",
+      "result_sha256": "74ad7d7490a371e22b73397f7cfb08e9dfd03f573994a1a9853d819ee753d6b4"
+    }
+  ],
+  "conditional_rows": {
+    "h0_structured": "not_run_prerequisite_failed_and_guard_rejected",
+    "w0_structured": "not_run_prerequisite_failed_and_guard_rejected"
+  },
+  "campaign_decision": "stop_exact_structured_and_cofactor_presentations_under_frozen_limits",
+  "scientific_admission": false,
+  "accounting_complete": false,
+  "claims_authorized": {
+    "bounded_exact_implementation_stop": true,
+    "empty_or_unsat": false,
+    "f4_or_sat_lower_bound": false,
+    "performance_or_scaling": false,
+    "b31_feasibility": false,
+    "complete_index_calculus_speedup": false
+  },
+  "next_distinct_lead": "prospective_2_dickson_2_y7_split_predicate"
+}

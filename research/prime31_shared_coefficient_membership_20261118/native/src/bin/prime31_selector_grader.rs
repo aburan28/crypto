@@ -166,8 +166,8 @@ fn query(relation: &RelationSpec, left: &Half, right: &Half) -> Result<Trial, St
 }
 
 fn run(base_size: usize) -> Result<PanelRecord, String> {
-    if !matches!(base_size, 4 | 6 | 8) {
-        return Err("registered grader base size must be 4, 6, or 8".into());
+    if !matches!(base_size, 2 | 3 | 4 | 6 | 8) {
+        return Err("grader base size must be 2, 3, 4, 6, or 8".into());
     }
     let started = Instant::now();
     let template = prime31_weighted_relation(base_size, PanelTarget::Planted(0))?;
@@ -237,7 +237,7 @@ fn run(base_size: usize) -> Result<PanelRecord, String> {
 fn main() -> Result<(), String> {
     let arguments = env::args().skip(1).collect::<Vec<_>>();
     if arguments.len() != 1 {
-        return Err("usage: prime31_selector_grader <B:4|6|8>".into());
+        return Err("usage: prime31_selector_grader <B:2|3|4|6|8>".into());
     }
     let base_size = arguments[0]
         .parse::<usize>()
