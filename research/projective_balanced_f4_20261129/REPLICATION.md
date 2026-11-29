@@ -42,10 +42,13 @@ row, and computed rank over `F_751`; its output is `rank.json`. All 27 rank
 relations came through the separately reported descent/grid fallback after F4
 censoring. Rank 5/5 therefore does **not** show F4-only relation collection.
 The one 250 ms F4-budget stop was rank target `[20]G`; the other 63 rank calls
-hit the size guard. No process timed out. The merged first panel's
-`p=769,t=3,cancel` balanced call stopped at the cooperative 250 ms budget;
-this rerun hit the dense guard instead. Both outcomes are solver-censored,
-and neither is counted as an F4 relation decision.
+hit the size guard. No process timed out. Comparing the two archived panels
+cell by cell, all 80 public targets, truth values, signed witnesses,
+coefficient rows, base sizes and F4 multiply-add counts agree. Two stop labels
+swapped: the merged first panel's `p=769,t=3,cancel` balanced call hit the
+250 ms budget while this rerun hit the dense guard; rank target `[20]G` hit
+the dense guard first and the 250 ms budget here. Both remain solver-censored
+in both panels, so neither is counted as an F4 relation decision.
 
 ## Paired cost result
 
@@ -101,7 +104,9 @@ tar -xJf runs.tar.xz
 cargo run --locked --release --example projective_balanced_f4_rank -- runs/panel-20261129-v1
 pdflatex -interaction=nonstopmode -halt-on-error COLD_RATIO_FIGURE.tex
 pdftocairo -png -singlefile -r 150 COLD_RATIO_FIGURE.pdf COLD_RATIO_FIGURE
-pandoc REPLICATION.md -o REPLICATION.pdf --pdf-engine=xelatex -V geometry:margin=0.65in -V fontsize=9pt -V linestretch=0.96 -V papersize=letter
+pandoc REPLICATION.md -o REPLICATION.pdf --pdf-engine=xelatex \
+  -V geometry:margin=0.60in -V fontsize=9pt \
+  -V linestretch=0.94 -V papersize=letter
 ```
 
 Packing `runs/` twice with the protocol date, sorted names, normalized
