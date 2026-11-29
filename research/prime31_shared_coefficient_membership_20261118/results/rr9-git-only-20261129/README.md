@@ -51,3 +51,13 @@ and canonical-JSON hashes.
 
 Only this exact input may enter the degree-4 compatibility preflight. The B8
 grader record remains isolated and must not be supplied to the solver.
+
+## Campaign decision
+
+The sole authorized degree-4 compatibility row timed out after 901.86 seconds
+at 16,089,592 KiB peak RSS. It emitted no SAT/UNSAT result, model, replay, or
+native final counters. The current v1 RR9/current-F4 path is therefore not
+advanced under the frozen limits; no natural or larger row is authorized.
+
+See `RR9_F4_CAMPAIGN_REPORT.md` and `RR9_F4_CAMPAIGN_DECISION.json` for the
+hash-bound closeout and scope. The timeout is not an algebraic refutation.
