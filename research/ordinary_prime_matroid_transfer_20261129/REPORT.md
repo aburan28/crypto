@@ -1,6 +1,6 @@
 # Signed-matroid graph transfer to an ordinary prime-field curve
 
-2026-11-29 · Draft PR [#5480](https://github.com/isogeny-labs/crypto/pull/5480) · correctness control, no performance claim
+2026-11-29 · Result draft PR [#5487](https://github.com/isogeny-labs/crypto/pull/5487) (tracking PR [#5480](https://github.com/isogeny-labs/crypto/pull/5480)) · correctness control, no performance claim
 
 ![Two source paths and ordinary-control certified-log counts](TRANSFER.png)
 
