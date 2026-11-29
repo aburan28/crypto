@@ -3843,18 +3843,17 @@ fn sym_par_min_frontier() -> usize {
 /// tiles over threads (`F4_FP_PAR_FL_WORK`).
 fn fl_par_min_work() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    // Default 256 Ki: on NTT m=3 t=5 @4t matched A/B preferred 1<<18 over
-    // the prior 1<<17 (~50–150 ms with FL_TILES=6).
-    par_env(&C, "F4_FP_PAR_FL_WORK", 1 << 18)
+    // Default 512 Ki: on NTT m=3 t=5 @4t interleaved cool A/B preferred
+    // 1<<19 over 1<<18 (~70–100 ms; with inblock=16Ki).
+    par_env(&C, "F4_FP_PAR_FL_WORK", 1 << 19)
 }
 
 /// Column tiles per thread of the `B'` build (`F4_FP_PAR_FL_TILES`).
-/// Default 8: on NTT m=3 t=5 @4t with inblock=32Ki matched A/B preferred
-/// 8 over 6 (~30–50 ms; cool med ~3550 / gap ~36 ms to ≥5×); override
-/// with the env.
+/// Default 6: on NTT m=3 t=5 @4t with inblock=16Ki interleaved cool A/B
+/// preferred 6 over 8 (~60–80 ms); override with the env.
 fn fl_tiles_per_thread() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    par_env(&C, "F4_FP_PAR_FL_TILES", 8).max(1)
+    par_env(&C, "F4_FP_PAR_FL_TILES", 6).max(1)
 }
 
 /// How `B'` is built: by column tiles ([`bprime_tiled`]) or by row blocks
