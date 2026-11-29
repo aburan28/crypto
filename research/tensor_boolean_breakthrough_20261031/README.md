@@ -338,8 +338,25 @@ The null changes only the global wiring of interior ports while preserving the v
     implement Howell reduction; coverage/draw instantiation, retry
     expectation, executable local-solver cost, and complete bit complexity
     remain open. [pcc:unverified]
-27. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-28. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+27. **Kernel-checked 2026-11-29:** `MachinePrimeHowell` implements the
+    prime-order specialization of the paper's Howell recovery lemma. Over the
+    field `ZMod N`, two executable pivot projections replace the general
+    prime-power valuation reduction. Lean proves that each pass preserves
+    exactly the previous row span intersected with one zero-coordinate
+    hyperplane, that the final `-r₂/r₃` output satisfies the pinned
+    `HowellSpec`, and that `none` is complete. The final theorem plugs this
+    solver into `MachinePrimeOrderOutput`, so no local-recovery certificate
+    remains as a premise. The source performs three scans and two fixed-width
+    row projections, hence `O(s)` field operations and
+    `O(s * poly(log N))` bit operations with standard `ZMod N` arithmetic.
+    Correctness is kernel-checked; the bit-cost statement is a source-level
+    arithmetic bound, not a Lean machine-cost theorem. `lake build
+    MachinePrimeHowell` completes 9,689 jobs and the staged proof gate reports
+    `PASS 637 thm 0 trusted`. Coverage/draw instantiation, retry expectation,
+    and the relation-generation bit-cost theorem remain open.
+    [pcc:unverified]
+28. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+29. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 
