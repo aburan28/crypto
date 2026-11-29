@@ -4971,7 +4971,10 @@ fn rref32_deferred(
         let mut acc: Vec<u64> = row.iter().copied().map(u64::from).collect();
         let mut pending = 0usize;
         reduce_lazy_by(&mut acc, &known[i + 1..], fp, simd, &mut pending);
-        acc.into_iter().map(|v| fp.reduce(v) as u32).collect()
+        // Same residues as `fp.reduce` per entry; skip exact zeros and
+        // already-reduced leading columns (Barrett-skip, #5591).
+        reduce_u64_slice_barrett(&mut acc, fp);
+        acc.into_iter().map(|v| v as u32).collect()
     };
     let o0 = pp_ops();
     let spread = parallel && known.len() * n_cols > PAR_WORK;
@@ -5221,7 +5224,10 @@ fn rref_u32_barrett_deferred(
                 simd,
                 &mut pending,
             );
-            acc.into_iter().map(|v| fp.reduce(v) as u32).collect()
+            // Match the bottom-up path: slice Barrett with skip-if-reduced
+            // instead of an unconditional `fp.reduce` per column.
+            reduce_u64_slice_barrett(&mut acc, fp);
+            acc.into_iter().map(|v| v as u32).collect()
         };
         // Prefer GEMM panels for back-substitution when the trailing width and
         // pivot count amortise packing; otherwise the parallel lazy path.
@@ -6601,9 +6607,12 @@ fn add_lazy_range(acc: &mut [u64], pivot: &[u32], from: usize, to: usize, factor
 // matched repeats).  `F4_FP_MEM=0` or `F4_FP_MEM_OLD=1` restores the
 // one-update path; `F4_FP_MEM_A=0` / `B=0` / `C=0` turn off one site each.
 
-/// Updates of one accumulator applied together.  Capped at 8: the AVX-512
-/// fused kernel is instantiated only for `n ≤ 8` ([`fused_apply`]).
-const MEM_K: usize = 8;
+/// Updates of one accumulator applied together.  Capped at 16: the AVX
+/// fused kernels are instantiated for `n ≤ 16` ([`fused_apply`]).  On NTT
+/// m=3 t=5 @4t, site-A fusion was already ~7.9/8 saturated at the prior
+/// cap of 8 (MEM_STATS ops/acc≈7.9); raising to 16 cuts accumulator
+/// re-streams roughly in half on the dense deferred tail.
+const MEM_K: usize = 16;
 
 /// Whether fused site `site` (0 deferred reduction, 1 `B'` build, 2
 /// blocked pair rows) is on.  Default on; `F4_FP_MEM=0` disables.
@@ -6776,7 +6785,7 @@ fn fused_apply(acc: &mut [u64], piv: &[&[u32]], f: &[u64], lo: usize, hi: usize,
                 }
             };
         }
-        go!(1, 2, 3, 4, 5, 6, 7, 8);
+        go!(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
         return;
     }
     #[cfg(target_arch = "x86_64")]
@@ -6790,7 +6799,7 @@ fn fused_apply(acc: &mut [u64], piv: &[&[u32]], f: &[u64], lo: usize, hi: usize,
                 }
             };
         }
-        go!(1, 2, 3, 4, 5, 6, 7, 8);
+        go!(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
         return;
     }
     let _ = simd;
@@ -6959,7 +6968,14 @@ fn reduce_lazy_by_fused(
             for t in 0..g.n {
                 v += g.f[t] * u64::from(g.piv[t][c]);
             }
-            fp.reduce(v)
+            // Pending contribs are often zero at column `c` (sparse /
+            // already-cleared); skip Barrett when the sum is already a
+            // reduced residue — same value as `fp.reduce`.
+            if v < fp.p {
+                v
+            } else {
+                fp.reduce(v)
+            }
         };
         if f != 0 {
             let factor = fp.p - f;
