@@ -6183,9 +6183,9 @@ fn fl_blocked_pairs() -> bool {
 }
 
 /// Pair rows reduced together in [`reduce_pairs_blocked`].
-/// Default 96: on NTT m=3 t=5 @4t interleaved cool A/B preferred 96 over
-/// 64/128 (~4.99× / gap ~10 ms to cool-median ≥5× with inblock=16Ki);
-/// override with `F4_FP_PAIR_BLOCK`.
+/// Default 112: on NTT m=3 t=5 @4t interleaved cool A/B preferred 112
+/// over 96/80/64/128 (~40 ms vs 96 on the same tip); override with
+/// `F4_FP_PAIR_BLOCK`.
 fn fl_pair_block() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *C.get_or_init(|| {
@@ -6193,7 +6193,7 @@ fn fl_pair_block() -> usize {
             .ok()
             .and_then(|v| v.parse().ok())
             .filter(|&n| (8..=512).contains(&n))
-            .unwrap_or(96)
+            .unwrap_or(112)
     })
 }
 
