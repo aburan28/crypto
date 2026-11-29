@@ -20,7 +20,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 ## Active items
 - [ ] Continue P-192 genus-2 and genus-3 cover search with reproducible evidence and a scoped result (Codex, started 2026-11-29, branch codex/p192-cover-family-20261129).
 - [ ] Sweep the q-only pair-lift dense-reducer cap under cold PDP limits, then check F4 completion and uncensored relation rank (Codex, started 2026-11-29, branch codex/pdp-pairlift-cap-sweep-20261129, draft PR #5522).
-- [ ] Specify and cost-gate a growing prime-order labeled tower candidate before any control run (Codex, started 2026-11-29, tracking PR #5518, follow-up branch research/aps-pkm-s3-signed-tower-cost-20261129; signed-sum S3 correspondence tower identified, cost gate fails, no control run)
+- [ ] Specify and cost-gate a growing prime-order labeled tower candidate before any control run (Codex, started 2026-11-29, tracking PR #5518, signed-sum cost-gate draft PR #5529; correspondence tower identified, cost gate fails, no control run)
 - [x] Build a reproducible Rust gate for prime-order labeled tower factor bases (Codex, started 2026-11-29, branch research/aps-pkm-prime-order-reproducer-20261129, tracking PR #5513, result PR #5515, rho correction draft PR #5517)
 - [ ] Correct the independent balanced F4 replication's comparison of two solver stop labels and re-render its PDF (Codex, started 2026-11-29, branch codex/pdp-replication-stop-clarify-20261129, draft PR pending). [pcc:unverified]
 - [ ] Restore and route the symmetric q-only pair lift on merged main, then rerun the frozen no-preprocessing PDP panel (Codex, started 2026-11-29, branch codex/pdp-pairlift-route-fix-20261129, PR #5510).
