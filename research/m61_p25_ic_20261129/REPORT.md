@@ -420,12 +420,36 @@ field extensions do not. A proposal that passes the filter is testable at once w
 instrument of §5: replace the 2+2 oracle by the candidate, keep the targets, and compare
 counted operations per trial against Table 2's budget.
 
+### Next discriminating experiments
+
+1. **Any candidate oracle against the generic one.** The instrument's oracle is one
+   function (`Table::query` in `native/src/oracle.rs`). A candidate can replace it and run
+   on the same frozen targets, with the planted controls as its correctness gate. It is
+   then compared per trial against the budget in `out/gate.json`. A candidate that cannot
+   state its per-trial cost, misses included, is not ready for this test.
+2. **The comparable family, measured.** Joux–Vitse n − 1 decompositions on E(F_{q^5})
+   for a ladder of small q, built on the lab's `jv_cover` F4 machinery. This would fit the
+   Õ(q²) = Õ(Q^(2/5)) trend against matched rho on the same groups. It is the one route
+   where the goal's exponent exists; the new work would be the degree-5 system and the
+   fitted trend.
+3. **Kaarelson's exact-count network on a root base.** The P-61 Dickson audit's gate
+   applies unchanged at m = 4. It needs a network that counts generic decompositions over
+   x ∈ μ_n with every prefix exact, including empty answers, using O(L) shared bits.
+
 ## 7. Reproduce
 
 ```sh
 cd research/m61_p25_ic_20261129/native
 RUSTFLAGS="-D warnings" cargo build --release --offline
-cargo test --release --offline
-sha256sum -c ../SHA256SUMS
-# the commands that produced each file in ../out are listed in ../out/COMMANDS.md
+cargo test --release --offline            # 12 tests
+cd ../out
+./run_cells.sh            # toy cells (PROTOCOL + AMENDMENT1), deterministic
+./run_one_per_target.sh   # AMENDMENT2 (the projected K=31 n=1023 cell was stopped; see COMMANDS.md)
+./run_confirm.sh          # AMENDMENT3: confirmatory test and E40 planted controls
+./run_e40.sh              # two 60-minute E40 runs, 4 threads (wall-time bounded, so T varies by host)
+cd .. && sha256sum -c SHA256SUMS
+bash reports/render.sh    # SVG figures, reports/tables.md, REPORT.pdf (pandoc + Playwright Chromium)
 ```
+
+Every file in `out/` except the E40 yield records is byte-reproducible; the toy records
+null their wall-time fields. `out/COMMANDS.md` lists each command in the order it ran.
