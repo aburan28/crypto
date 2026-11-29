@@ -1,0 +1,15 @@
+digraph Qualification {
+ graph [rankdir=TB,bgcolor="white",pad="0.15",nodesep="0.35",ranksep="0.35"];
+ node [shape=box,style="rounded,filled",fontname="Helvetica",fontsize=12,color="#315c7b",fillcolor="#edf4ff",margin="0.16,0.1"];
+ edge [color="#315c7b",arrowsize=0.7];
+ input [label="Frozen source curve + D\nOnly constructor inputs"];
+ pari [label="Upstream PARI 2.19.1 ellisogeny\nConstruct target and full rational map"];
+ compare [label="Compare every D/N/M and target coefficient\nExpected N/M supplied only here"];
+ apply [label="PARI ellisogenyapply\n28 stored + 12 additional signed full points"];
+ result [label="16 checks pass\nExternal library correctness; no timing ratio",fillcolor="#e7f3eb"];
+ input -> pari;
+ pari -> compare;
+ pari -> apply;
+ compare -> result;
+ apply -> result;
+}

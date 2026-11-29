@@ -1,5 +1,17 @@
 # Degree-311 implementation handoff
 
+## Current external PARI qualification
+
+`pari/REPORT.md` and `pari/runs/local-20261129-a/result.json` retain the
+external-library construction and application checks. PARI 2.19.1 receives
+only the source curve and kernel polynomial D; it reproduces every D/N/M
+coefficient, the codomain and all 40 signed full-point outputs. All 16 frozen
+checks pass. Raw SHA256 starts `f0d9db5e4aa5`; source freeze `8410d78823e`.
+This qualifies external implementation correctness on the same host, using
+GMP underneath PARI; it is not an independent reviewer signature or query
+timing. The next measurement needs matched setup and query intervals for
+the existing polynomial evaluator and PARI. [pcc:unverified]
+
 ## Current GMP replay result
 
 `replay/REPORT.md` and `replay/runs/local-20261129-a/result.json` retain the
