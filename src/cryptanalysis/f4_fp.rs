@@ -4181,14 +4181,14 @@ fn sparse_bprime_enabled() -> bool {
 
 fn sparse_bp_num() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    // Default dens ≤ 2/5: interleaved cool A/B on NTT m=3 t=5 @4t
-    // preferred 2/5 over 1/2 (~70–90 ms) and over 1/3/1/4.
+    // Default dens ≤ 1/2.  #5595 briefly set 2/5; post-merge interleaved
+    // recheck preferred 1/2 (~70 ms).  Override with F4_FP_SPARSE_BP_*.
     *C.get_or_init(|| {
         std::env::var("F4_FP_SPARSE_BP_NUM")
             .ok()
             .and_then(|v| v.parse().ok())
             .filter(|&n| (1..=8).contains(&n))
-            .unwrap_or(2)
+            .unwrap_or(1)
     })
 }
 
@@ -4199,7 +4199,7 @@ fn sparse_bp_den() -> usize {
             .ok()
             .and_then(|v| v.parse().ok())
             .filter(|&n| (1..=16).contains(&n))
-            .unwrap_or(5)
+            .unwrap_or(2)
     })
 }
 
@@ -6319,7 +6319,7 @@ fn reduce_pairs_blocked(
     );
     let simd = lazy_simd_kind();
     // Pack sparse B' rows once for the whole call: dens ≤ num/den (default
-    // 2/5; override with `F4_FP_SPARSE_BP_NUM` / `F4_FP_SPARSE_BP_DEN`) so
+    // 1/2; override with `F4_FP_SPARSE_BP_NUM` / `F4_FP_SPARSE_BP_DEN`) so
     // each hit walks nnz entries instead of a dense SIMD tile of zeros.
     let bp_num = sparse_bp_num();
     let bp_den = sparse_bp_den();
