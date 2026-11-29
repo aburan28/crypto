@@ -400,3 +400,26 @@ The tail is the story worth remembering: the pin count has a distribution with
 occasional collapses (18 relations against 2048 columns) and a mode near 1000.
 Any single run — mine or anyone's — can land in either. The construction's
 expected value is what the medians say, and that is ~5×, not ~30×.
+
+## Verified from the committed source
+
+The port is not just syntactically valid. A clean worktree at the branch tip
+(`41a62366a04`) was built and run:
+
+| arm | seed 1 | 2 | 3 | known columns |
+|:--|--:|--:|--:|--:|
+| plain | 158.5 | 205.2 | 256.7 | 0 |
+| `known_k=20 000` | **104.5** | **61.4** | **84.1** | 44 |
+
+Identical to the numbers measured from the build checkout, `verified: true` on
+every run. The 4.75× median result now traces to committed source rather than
+to a local working tree.
+
+**One pre-existing breakage found while doing it:** the branch does not build
+from a clean checkout. `src/cryptanalysis/ecbench/phased_panel.rs` does
+`include_str!("../../../research/ecbench_phased_panel_20261117/panel.json")`,
+and that file is not in the tree — so `cargo build` fails on any clean
+checkout, CI included. A one-line stub of the panel was enough to build; the
+real fix is for that lane to commit the artifact or generate it in `build.rs`.
+This is not caused by any change here, and it is worth reporting because it
+means "the branch is green" cannot be true today.
