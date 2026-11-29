@@ -115,6 +115,26 @@ toy correctness checks measure wall time, relation yield, linear algebra, or
 end-to-end ECDLP cost, so they do not establish a speedup.
 `[pcc:unverified]`
 
+### Canonical-prefix quotient and batching
+
+`canonical_prefix_batch_plan` prices the executable continuation rather than
+the ordered algebraic assignment space. With `K` negation-folded factor-base
+columns, the `m=3` prefix set has `2K` signed terms. For `m=4`, commutativity
+and explicit-cancellation rejection reduce the `4K^2` ordered signed pairs to
+exactly `2K^2` canonical prefixes. The retained pair index constructs `K^2`
+signed pair sums once. Prefix bridge points are also target independent and
+are formed once; target-minus-bridge residuals are then processed in bounded
+affine batches.
+
+For the existing `K=58` structural example, this changes the two-fixed prefix
+count from 13,456 ordered assignments to 6,728 executable canonical branches.
+At eight targets and chunk size 64, the exhaustive route has 3,364 pair-index
+setup additions, 6,728 prefix-bridge additions in 106 setup batches, 53,824
+residual additions, and 848 residual batches. Hash probes, bitmap false positives, suffix witnesses,
+full relation replay, relation yield, and linear algebra remain separate
+obligations. These are exact source-level counts, not a wall-time result.
+`[pcc:unverified]`
+
 ## Provisional benchmark evidence
 
 The command below ran while six optimization worktrees shared five CPUs, so these
