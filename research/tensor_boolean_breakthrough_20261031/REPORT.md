@@ -319,6 +319,18 @@ build completes 9,689 jobs and the staged full proof gate reports
 the complete relation-generation bit-cost theorem remain open.
 [pcc:unverified]
 
+`MachinePrimeRetry` converts the checked failure count into a quantitative
+retry theorem without treating existence as probability. Stronger explicit
+conditions `s >= 8` and `16B <= N` split the normalized failure budget into an
+exponential term below `1/4` and two terms at most `1/8`, so fewer than half of
+the actual finite `(nu,tags)` seeds fail. At least half therefore succeed, and
+fresh independent retries have the exact geometric tail with expected retry
+count at most two. A pointwise bridge proves that membership in that same
+successful event reaches the executable Howell/final-check output `o • P = Q`.
+The targeted build completes 9,690 jobs and the staged proof gate reports
+`PASS 645 thm 0 trusted`. Uniform coverage/draw instantiation and complete
+per-round bit complexity remain separate obligations. [pcc:unverified]
+
 ## Claim boundary
 
 No result in the proposed rank census proves a subexponential ECDLP algorithm. E1 can identify or reject a finite-size compression mechanism. E4 can establish an exact-engine improvement on a frozen ladder. E5 can establish complete relation-oracle progress. A complexity claim still needs a proved family invariant and complete end-to-end cost theorem. [pcc:unverified]
