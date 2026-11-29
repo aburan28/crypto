@@ -132,3 +132,45 @@ So the anchor price is `≈ p/|V|` per anchor and the reliable lever costs
 the plain scan. That is where the 5× comes from, and it is also the ceiling of
 this construction: the search term is fixed, and the run term is already down
 to ~110 S.
+
+## A model that predicts the optimum and the threshold a priori
+
+Two independent timescales set the pin, and the pin is their minimum:
+
+* **intrinsic** — the target's component must reach full rank: `≈ 0.4·n`
+  relations (measured 92/250, 1095/2048, 1728/4072);
+* **anchored** — the target is determined as soon as **one relation has both
+  summands anchored** (`a + b·k = log P₁ + log P₂`, both logs known): expected
+  `1/f²` relations at anchor fraction `f`.
+
+    rows_to_pin ≈ min(0.4·n, 1/f²)
+
+Collapse therefore requires `f > √(2.5/n)` — 10 % at `n = 250`, 3.5 % at
+`n = 2048`, 2.5 % at `n = 4072` — which is where the measured threshold sat
+(37 anchors inert, 73 collapsing a seed at `n = 4072`).
+
+Minimising `total(f) = f·n·(p/|V|) + n/(d·f²)` gives
+
+    f* = (2·|V| / (p·d))^(1/3)   ∝   p^(-1/6)   at the density condition,
+
+and a speedup growing like `p^(1/6)`.
+
+| `p` | `n` | `f*` predicted | `f` measured best | threshold predicted | speedup predicted | measured |
+|:--|--:|--:|--:|--:|--:|--:|
+| 2^18 | 250 | 0.198 | 0.176 | 10 % | 1.31× | 2.44× |
+| 2^24 | 2 048 | 0.111 | 0.151 | 3.5 % | 3.35× | 4.75× |
+| 2^26 | 4 072 | 0.079 | 0.123 | 2.5 % | 3.37× | 5.00× |
+
+**What the model gets right:** the *shape* — `f*` falls with `p`, the threshold
+falls with `n`, the speedup rises with `p` — and the optimum's location to
+within 20–55 %, without any fitting.
+
+**What it gets wrong:** the absolute speedup is underestimated by ~1.4×,
+because `total` omits the per-target overhead (the walk's `aP + bQ`, two scalar
+multiplications, plus guard probes), which is not negligible against the
+`|V|/2` scan and grows with `p`. Fitting that overhead would make the model
+descriptive rather than predictive, so it is left out and the error stated.
+
+Even so, this replaces the empirical sweeps with a formula: given `p`, `n` and
+`|V|`, it says where to set `known_k` and what to expect, and it explains the
+lottery, the threshold and the `p^(1/6)` growth from one mechanism.
