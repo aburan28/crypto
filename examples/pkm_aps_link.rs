@@ -49,11 +49,14 @@ fn main() {
     match aps::build_system(&fc, &[v1.clone(), v2.clone(), vec![r.0]], aps::Encoding::Partitioned3) {
         Ok(sys) => {
             let t = Instant::now();
-            match aps::solve_system(&sys, p, dmax, Duration::from_secs(60)) {
+            // Reference path: F4 on the APS system, so both arms are algebraic.
+            let adeg = dmax.max(v.len() as u32 + 5);
+            match aps::solve_system_reference(&sys, p, adeg, Duration::from_secs(60)) {
                 Ok(rep) => aps_row = format!(
-                    "aps:vars={} deg={} d={} cols={} field_ops={} complete={} sets={} s={:.2}",
+                    "aps:vars={} deg={} bound={} d={} cols={} field_ops={} complete={} sets={} s={:.2}",
                     sys.variables(),
                     v.len(),
+                    adeg,
                     rep.solving_degree,
                     rep.max_columns,
                     rep.f4_field_multiplications,

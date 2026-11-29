@@ -55,3 +55,37 @@ but where is the question.
    dense membership for small bases (small `p`), tower for large — which is
    exactly the "faster Gröbner basis algorithm" the goal asks for, but as a
    presentation choice rather than a new elimination algorithm.
+
+## Correction: the first table compared brute force with F4
+
+`aps::solve_system` is the **exhaustive** path (`d = 0, cols = 0`): it visits
+the coordinate domains directly. The 58×/41× above were therefore
+brute-force-vs-F4, not encoding-vs-encoding. `solve_system_reference` runs F4
+on the APS system; with both arms algebraic (`p = 1009`, same target):
+
+| `\|V\|` | APS: vars / deg / D / cols / field_ops | PKM: vars / deg / D / cols / field_ops | APS advantage |
+|--:|:--|:--|--:|
+| 11 | 3 / 11 / 3 / 71 / **2 503** | 4 / 5 / 7 / 200 / **146 702** | 58× |
+| 53 | 3 / 53 / 2 / 3 167 / **3 404 431** | 6 / 7 / 10 / 3 269 / **141 556 624** | 41× |
+| 130 | 3 / 130 / 7 / 17 870 / **166 808 129** | 8 / 5 / 9 / 5 493 / **1 772 689 279** | **10.6×** |
+
+## The crossover is visible
+
+The advantage is not constant: **58× → 41× → 10.6×** as `|V|` goes 11 → 53 →
+130. Per doubling of `|V|` the dense arm grows ~21× at the large end and the
+tower arm ~7–20×, so the dense arm's steeper growth is closing the gap. Linear
+extrapolation of the log-ratios puts the crossover somewhere around
+`|V| ≈ 200–300` at `p = 1009` — the tower wins above that, the dense encoding
+below.
+
+That is the deliverable for the "faster Gröbner" thread: not a new elimination
+algorithm, but a **measured presentation rule** — single-polynomial membership
+in 3 variables below the crossover, the low-degree chain above it. Both are
+`f4_fp`; the winner depends only on how the base is written down.
+
+## What would sharpen it
+
+1. Points at `|V| ≈ 200` and `300` (needs a `p` where a divisor of `#E'` that
+   size leaves a proper coset — `p = 1009` tops out near `S = 250`).
+2. The disjoint-domain repair: two chains from different cosets so the APS arm
+   searches the full relation set rather than `V₁ × V₂`.
