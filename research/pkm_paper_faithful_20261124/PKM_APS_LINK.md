@@ -89,3 +89,32 @@ in 3 variables below the crossover, the low-degree chain above it. Both are
    size leaves a proper coset — `p = 1009` tops out near `S = 250`).
 2. The disjoint-domain repair: two chains from different cosets so the APS arm
    searches the full relation set rather than `V₁ × V₂`.
+
+## No ops crossover up to `|V| = 497`; the wall time crosses first
+
+Extending the corrected table to `p = 10007`:
+
+| `p` | `\|V\|` | APS: deg / D / cols / field_ops / s | PKM: vars / D / cols / field_ops / s | ratio |
+|--:|--:|:--|:--|--:|
+| 1009 | 11 | 11 / 3 / 71 / 2.5 K / 0.00 | 4 / 7 / 200 / 147 K / 0.00 | 58× |
+| 1009 | 53 | 53 / 2 / 3 167 / 3.4 M / 0.01 | 6 / 10 / 3 269 / 141.6 M / 0.05 | 41× |
+| 1009 | 130 | 130 / 7 / 17 870 / 166.8 M / 0.23 | 8 / 9 / 5 493 / 1.77 G / 0.28 | 10.6× |
+| 10007 | 212 | 212 / 4 / 34 334 / 1.17 G / 0.97 | 12 / 8 / 16 861 / 14.7 G / 1.49 | 12.6× |
+| 10007 | 497 | 497 / 12 / 1 984 739 / 14.8 G / **17.7** | 12 / 9 / 43 925 / 152.3 G / **14.1** | 10.3× |
+
+The ratio falls 58× → ~11× by `|V| = 130` and then **plateaus at 10–13×**; it
+does not cross toward the tower within reach. The `|V| = 497` row is the
+interesting one: the dense arm still wins by 10× on counted field operations,
+but takes **17.7 s against 14.1 s** — the elaborate 3-variable Macaulay matrix
+(1.98 M columns) loses on memory traffic even where it wins on arithmetic.
+
+So the presentation rule is: **for `m = 2`, the dense single-polynomial
+membership is the cheaper encoding up to `|V| ≈ 500` in counted work and
+roughly level in wall time there.** My earlier extrapolation to a crossover at
+`|V| ≈ 200–300` was wrong; the decay stops at the `|V| ≈ 130` point and the
+curve is flat after it.
+
+Two honest consequences: the tower's low-degree advantage never pays for its
+variable count at `m = 2` in this range, and a "faster Gröbner" result of the
+form "fewer variables beats lower degree" is supported by five points spanning
+`|V| = 11…497` rather than by a single field size.
