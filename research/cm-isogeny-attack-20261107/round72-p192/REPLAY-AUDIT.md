@@ -64,9 +64,10 @@ The Round-71 audit found that `isogeny_algos` supplies useful P-192 field and
 univariate multipoint primitives, but no arbitrary-pair bivariate MME backend.
 Adding an `Fp2` long-convolution path would still leave the paired bivariate
 evaluation problem open; Kronecker packing is not a substitute for a paired
-oracle. The degree-311 search likewise has no typed commuting square connecting
-the proposed isogeny to the order-five carrier. Those are recorded as open
-obligations, not inferred speedups.
+oracle. For the degree-311 edge, the generic coordinatewise homomorphism square
+is automatic, but no explicit cheap return path or speedup-bearing composition
+turns it into the order-five carrier action or a DLP-state quotient. Those are
+recorded as open obligations, not inferred speedups.
 
 ## Evidence boundary
 
