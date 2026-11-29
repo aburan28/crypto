@@ -530,6 +530,11 @@ const CASES: &[(&str, Fx, P)] = &[
         &[],
     ),
     (
+        crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID_V2,
+        Fx::GhsPlaneQuartic,
+        &[],
+    ),
+    (
         "ic.hyperelliptic_thread",
         Fx::Hyper,
         &[
