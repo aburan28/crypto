@@ -23,6 +23,16 @@ class BasefieldPanel(unittest.TestCase):
         self.assertEqual(component["rows"][2]["median"], paired["summary"]["median"])
         self.assertEqual(component["setup"], self.raw["setup"])
         self.assertIn("no L2 admission", builder.p192_basefield_html(component))
+        self.assertEqual(component["replay"]["stored_fixtures"], 28)
+        self.assertEqual(component["replay"]["additional_fixtures"], 12)
+
+    def test_replay_cannot_be_attached_to_a_different_run(self):
+        replay = builder.load(builder.SOURCES["p192_basefield_replay"])
+        replay["input_sha256"]["polynomial"] = "0" * 64
+        with patch.object(builder, "load", side_effect=lambda path: (
+                self.raw if path == builder.SOURCES["p192_basefield_component"] else replay)):
+            with self.assertRaisesRegex(ValueError, "bind this exact polynomial run"):
+                builder.p192_basefield_component()
 
     def test_failed_or_incomplete_evidence_is_rejected(self):
         for mutation in ("aa", "identity", "fixtures", "rounds"):
@@ -68,6 +78,7 @@ class BasefieldPanel(unittest.TestCase):
             updated = json.loads(out_json.read_text())
             updated.pop("p192_basefield_component")
             updated["sources"].pop("p192_basefield_component")
+            updated["sources"].pop("p192_basefield_replay")
             self.assertEqual(updated, original)
             self.assertTrue(out_md.read_text().startswith("Prior content stays.\n"))
             self.assertTrue(out_html.read_text().startswith("<body>Prior HTML stays."))
