@@ -19,7 +19,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 - [ ] Transfer the signed-matroid graph IC machinery to ordinary nonweak prime-field ECDLP: check the native relation interface, implement a public-coordinate control if viable, and compare complete cold solves on eligible curves (Codex, started 2026-11-28, branch codex/ordinary-prime-graph-transfer-20261128, draft PR #5480)
-- [x] Test APS-labeled isogeny tower with complete coordinate-input cost control (Codex, started 2026-11-28, tracking PR #5476, result PR #5481, ledger/fix PR #5482, closeout PR #5486; native control and CSV merged, remaining CI limits logged)
+- [ ] Test APS-labeled isogeny tower with complete coordinate-input cost control (Codex, started 2026-11-28, tracking PR #5476, result PR #5481, ledger/fix PR #5482, follow-up PR #5486; two-sum join control in progress)
 - [ ] Implement and sweep the exact projective m≥4 PKM/Semaev F4 system with all per-target setup charged and useful relation rank checked (Codex, started 2026-11-28; tracking PR #5474 and implementation PR #5479 merged; formatting fix branch codex/projective-chain-format-20261128, draft PR #5483; sweep pending)
 - [x] Lessons ledger: record the op-counter accounting lesson from the independent validation of workspace PR #181 (GTTD arm charged zero F_p work; hand-placed counters vs instrumented primitives) (Claude Code, completed 2026-11-28, branch claude/keen-brahmagupta-25rwdd, PR #5471; entry L-6ab840248efa; validation in workspace#222)
 - [ ] Fail closed when retained-chain sweep variants request unsupported projective charts, layouts, or trees (Codex, started 2026-11-28, branch codex/retained-chain-preflight-20261128, PR #5468)
