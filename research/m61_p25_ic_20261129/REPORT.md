@@ -190,14 +190,146 @@ analysis, no measurement needed), **exponent-neutral** (changes constants only),
 | M12 | Pencil/arrangement multiplicity search (§3) | Õ(B) per pencil, p² pencils per target; or Θ(B³) triple points | ≥ p^(3/5) | analyzed failure |
 | M13 | Kaarelson v2 Boolean-network counting oracle for interval bases | claimed p^(o(1)) conditional on an unrefereed engine; constants place the crossover far beyond 61 bits (lab assessment) | p^(2/5+o(1)) if the claim stands | external, unverified; not testable here |
 | M14 | Doubling/halving fibres, [2^k]-torsion cosets, rational isogeny kernels as bases | need rational kernels; E40 has only E[7] rational, i.e. M6 | — | analyzed failure |
+| M15 | Lift to characteristic zero and use heights (xedni calculus) | a lifted relation needs a curve over Q of large rank through the lifted points; the published analysis (Jacobson, Koblitz, Silverman, Stein, Teske 2000) finds success probability decaying with the height bound | no subexponential or p^(2/5) route known | analyzed failure (literature) |
+| M16 | p-adic transfer (anomalous curves) | applies only when #E = p | — | not applicable: #E40 = 7r ≠ p (trace −449262161) |
+| M17 | Pairing transfer to F_{p^k}^* (MOV, Frey–Rück) | needs small embedding degree k | — | not examined here; an ordinary curve with a random-looking 59-bit r has k far too large unless constructed otherwise, and the canonical curve record should carry k |
 
-No mechanism in the table reaches the §2.1 filter. The two that are *not* analyzed
-failures (M6, M13) do not supply an oracle. The measured mechanism M1 is the honest
+No mechanism in the table reaches the §2.1 filter. The two that are neither analyzed
+failures nor inapplicable (M6, M13) do not supply an oracle. The measured mechanism M1 is the honest
 baseline that any proposal must be compared with, and §5 gives its constants.
 
 ## 5. Measurements
 
-_See PROTOCOL.md for the frozen design; results are filled from `out/` after the runs._
+Design: [PROTOCOL.md](PROTOCOL.md), with three amendments, each hashed in
+`REGISTRATION.sha256` before the runs it governs.
+[AMENDMENT1](AMENDMENT1.md) was written after smoke runs and before any cell.
+[AMENDMENT2](AMENDMENT2.md) adds an observable after the default solves were read; it is
+exploratory. [AMENDMENT3](AMENDMENT3.md) adds a confirmatory test and the E40 planted
+controls. Every number below is read from a JSON record in `out/`, produced by the native
+binary `p25` (`native/`, no dependencies, 11 unit tests, deterministic). The commands
+are in `out/COMMANDS.md`. Toy records carry no wall time.
+
+### 5.1 Instrument checks and controls
+
+- **Group orders.** The binary computes orders by baby-step giant-step over the Hasse
+  interval and verifies them on fresh points. It reports `#E_17 = 131017 = 37·3541`
+  (the lab's certified toy value), `#E_19 = 525472 = 2^5·16421`,
+  `#E_31 = 2147503912 = 2^3·13249·20261` and the certified
+  `#E_61 = 7·329406144237565159`. An independent Python check (not part of the
+  measurement) confirmed all four lie in the Hasse interval and annihilate five random
+  points.
+- **Oracle exactness.** A unit test compares the oracle with brute-force enumeration of
+  all signed four-sets on a 14-point base, projected and unprojected, for 60 targets each.
+  The two sets are equal. Every reported decomposition in every run was re-summed
+  directly, with zero failures.
+- **Planted targets.** All 112 planted four-sets across 7 cells were returned.
+- **Additive-progression control.** The control base `P_i = [i]G₀` returned 0
+  decompositions in every K = 31 cell, as P4 predicts for 4B ≪ N. In the small cells it
+  departs from the model by 23–135σ, with variance-to-mean ratios of 27 to 4.7×10⁵. The
+  instrument therefore detects structure when structure is present.
+- **Cost accounting.** Every run charged exactly 2B(B−1) group additions per target
+  (P6). For example, 5,512 at B = 53 and 465,612 at B = 483.
+
+### 5.2 Yield follows the uniform model (P1)
+
+Unprojected runs use λ = 16·C(B,4)/N with N the full group order. Projected runs use
+N_eff = r. All 42 root, random and A/A yield runs land within 3σ of λ. The largest
+deviation is −2.56σ (a projected random arm at K = 17); the largest root-arm deviation is
++2.27σ. Wherever λT ≥ 100 the variance-to-mean ratio lies in 0.8–1.2, as P1 requires,
+except in the four projected K = 17 arms with λ ≈ 1323. There it ranges from 0.49 to
+2.41 (root 1.24). That cell is saturated: B = 53 columns support 1323 decompositions per
+target, so the decompositions of one target share columns and are not independent
+events. P1's dispersion clause therefore fails in that one saturated cell and holds
+everywhere else. In projected runs the fraction of hits that are exact full-group relations is
+0.0265–0.0272, equal to 1/h = 1/37 = 0.0270. The additive-progression base gives 0.049.
+
+![Observed decompositions per target against the uniform model, all toy arms; open circles are zero counts with their 95 % upper bound.](reports/yield_vs_model.png)
+
+| K | n | B | λ (model) | root mean (z) | random means, 5 bases | A/A 104 vs 105 |
+|---:|---:|---:|---:|---:|---|---:|
+| 17 | 102 | 54 | 38.62 | 37.99 (−2.03) | 38.20–39.27 | −1.68σ |
+| 19 | 171 | 79 | 45.75 | 45.98 (+0.69) | 45.33–46.20 | −0.27σ |
+| 19 | 342 | 178 | 1231 | 1232 (+0.25) | 1229–1233 | +1.68σ |
+| 31 | 231 | 98 | 0.02691 | 0.02955 (+2.27) | 0.0244–0.0272 | −0.53σ |
+| 31 | 462 | 229 | 0.8315 | 0.8405 (+0.62) | 0.807–0.820 | −0.22σ |
+| 31 | 1023 | 483 | 16.69 | 16.77 (+0.44) | 16.28–16.91 | +1.25σ |
+
+All rows are unprojected (K = 17 projected: root 1327 against λ = 1323, z = +2.02). The
+complete per-arm table is generated by `reports/summarize.py` and saved as
+`reports/tables.md`.
+
+### 5.3 Root versus random bases
+
+The root base sat at or above the random mean in 6 of 7 cell comparisons, with the
+largest gap +2.64σ at K = 31 n = 231. That is below the frozen 3σ threshold, so the
+confirmatory test of AMENDMENT3 ran on fresh target and base streams with 16 random
+bases.
+
+_Confirmatory result: filled from `out/confirm/` below._
+
+### 5.4 Relation rank and complete toy solves (P2, P3, AMENDMENT2)
+
+**All decompositions of successive targets** (the frozen `solve`, projected to the
+order-r subgroup):
+
+| K | n | B | r | rank of first B+16 | untouched columns | relations used (targets) | rank | logs verified | descent |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 17 | 102 | 53 | 3,541 | 50 | 2 | 1,250 (1) | 53 | 53/53 | k′ = k |
+| 19 | 171 | 79 | 16,421 | 75 | 4 | 1,467 (1) | 79 | 79/79 | k′ = k |
+| 19 | 342 | 178 | 16,421 | 159 | 14 | 39,615 (1) | 178 | 178/178 | k′ = k |
+| 31 | 231 | 98 | 20,261 | 94 | 4 | 2,861 (1) | 98 | 98/98 | k′ = k |
+| 31 | 462 | 229 | 20,261 | 207 | 16 | 87,936 (1) | 229 | 229/229 | k′ = k |
+| 31 | 1023 | 482 | 20,261 | 412 | 56 | 1,754,706 (1) | 482 | 482/482 | k′ = k |
+
+P3 holds in every cell. Every base logarithm was verified by scalar multiplication, and
+the planted logarithm was recovered after one descent trial. P2 as literally frozen
+("rank B from B + 16 relations") fails in every cell. In each case the rank equals B
+minus the untouched columns, so the shortfall is untouched columns, as AMENDMENT1
+anticipated. These solves sit in the saturated regime, where one target yields hundreds
+to 1.75 million decompositions. They show that the relations of a single target already
+have full rank. They do not represent the λ < 1 regime of a p^(2/5) index calculus.
+
+**One relation per target** (AMENDMENT2, exploratory):
+
+| K | n | mode | B | rank of first B+16 | untouched | rank deficit on touched columns | relations to reach rank B | (B/4)(ln B + γ) |
+|---:|---:|---|---:|---:|---:|---:|---:|---:|
+| 17 | 102 | full group | 54 | 54 | 0 | 0 | 64 | 62 |
+| 17 | 102 | projected | 53 | 53 | 0 | 0 | 53 | 60 |
+| 19 | 171 | full group | 79 | 76 | 3 | 0 | 116 | 98 |
+| 19 | 171 | projected | 79 | 78 | 1 | 0 | 105 | 98 |
+| 19 | 342 | full group | 178 | 177 | 1 | 0 | 207 | 256 |
+| 19 | 342 | projected | 178 | 176 | 1 | **1** | 230 | 256 |
+| 31 | 231 | full group | 98 | 95 | 2 | **1** | 185 | 126 |
+| 31 | 231 | projected | 98 | 98 | 0 | 0 | 98 | 126 |
+| 31 | 462 | full group | 229 | 229 | 0 | 0 | 243 | 344 |
+| 31 | 462 | projected | 229 | 225 | 4 | 0 | 306 | 344 |
+
+Expectation E1 (no rank deficit on the touched columns) **fails in 2 of 10 cells**, by
+one rank each. The likely cause is combinatorial rather than arithmetic: near the
+coupon-collector threshold a few columns can appear only in rows that cannot separate
+them (a Hall-condition deficiency). That explanation is a hypothesis; the instrument
+does not compute structural rank. E2 holds: rank B was reached after 0.73–1.47 times the
+coupon-collector estimate, and after at most 1.89·B relations. Projected solves verified
+every log and recovered the planted logarithm in every cell. For the cost model of
+§2.1, this confirms that about B·(1 + o(1)) relations of weight four suffice. The
+B-relation assumption carries no hidden factor at these sizes.
+
+### 5.5 The selected curve E40 (P5, P6)
+
+_Filled from `out/e40-*.json` below._
+
+### 5.6 Gate: what the generic oracles cost on E40
+
+![Per-trial cost of the generic 2+2 and 1+3 oracles against the per-trial budget that matched rho leaves, as a function of the factor-base size on E40.](reports/gate_budget.png)
+
+For B between 2447 and 20000 on E40, with cofactor-7 projection, the matched rho count
+`√(πr/4) = 5.09×10⁸` leaves between 14.9 and 1937 group additions per trial after the B²
+linear-algebra charge. The `p25 gate` table has columns for λ, trials, budget, and the
+ratio of each oracle's cost to the budget. The generic 2+2 oracle exceeds the budget by
+a factor of 2.3×10⁵ to 8.1×10⁵. The 1+3 oracle's probes alone exceed it by 15–329×, and
+its triple table of 8·C(B,3) sums (1.95×10¹⁰ entries at B = 2447) makes its total
+280–21,000× rho. These are distances remaining, not verdicts. Nothing measured here is a
+candidate for a matched-rho comparison.
 
 ## 6. What a p^(2/5) oracle must do (the open problem, stated precisely)
 

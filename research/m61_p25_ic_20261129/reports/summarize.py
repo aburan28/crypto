@@ -115,6 +115,41 @@ def solve_table():
     return "\n".join(lines)
 
 
+def solve1_table():
+    lines = ["| K | n | mode | B | working order | targets for first B+16 | rank (first B+16) | untouched cols | dependencies | relations to rank B | (B/4)(ln B+γ) | logs verified | descent ok |",
+             "|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|"]
+    for r in load("k*-solve1-*.json"):
+        m = re.match(r"k(\d+)-n(\d+)-solve1-(proj|full)\.json", r["_file"])
+        B = r["B"]
+        cc = B / 4 * (math.log(B) + 0.5772)
+        mode = "projected" if m.group(3) == "proj" else "full group"
+        ok = r.get("success")
+        lines.append(f"| {m.group(1)} | {m.group(2)} | {mode} | {B} | {r['N_eff']:,} | {r['targets_for_first_B_plus_extra']:,} | {r['rank_first_B_plus_extra']} | {r['empty_columns_first_B_plus_extra']} | {r['dependencies_first_B_plus_extra']} | {fmt(r['relations_until_full_rank'])} | {cc:.0f} | {fmt(r.get('logs_verified'))} | {'–' if ok is None else ('yes' if ok else 'NO')} |")
+    return "\n".join(lines)
+
+
+def confirm_table():
+    lines = ["| n | B | T | root mean | mean of 16 random means | SD of random means | z | root/random |",
+             "|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    out = []
+    for n in (231, 462):
+        root = load(f"confirm/k31-n{n}-root.json")
+        rands = load(f"confirm/k31-n{n}-random2*.json")
+        if not root or not rands:
+            continue
+        r = root[0]
+        T = r["T"]
+        rm = r["hits"] / T
+        means = [x["hits"] / x["T"] for x in rands]
+        mu = sum(means) / len(means)
+        sd = math.sqrt(sum((m - mu) ** 2 for m in means) / (len(means) - 1))
+        se = math.sqrt(r["variance"] / T + sd ** 2 / len(means))
+        z = (rm - mu) / se
+        lines.append(f"| {n} | {r['B']} | {T:,} | {fmt(rm)} | {fmt(mu)} | {fmt(sd)} | {z:+.2f} | {rm/mu:.4f} |")
+        out.append((n, z))
+    return "\n".join(lines), out
+
+
 def gate_table():
     path = os.path.join(OUT, "gate.json")
     if not os.path.exists(path):
@@ -176,8 +211,13 @@ def main():
     print(root_vs_random(summary))
     print("\n### Planted controls\n")
     print(planted_table())
-    print("\n### Rank and complete solves\n")
+    print("\n### Rank and complete solves (all decompositions of successive targets)\n")
     print(solve_table())
+    print("\n### One relation per target (AMENDMENT2)\n")
+    print(solve1_table())
+    ct, _ = confirm_table()
+    print("\n### Confirmatory root versus random (AMENDMENT3)\n")
+    print(ct)
     print("\n### E40 runs\n")
     print(e40_table())
     print("\n### Gate (E40)\n")
