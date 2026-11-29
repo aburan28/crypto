@@ -6,7 +6,6 @@ cd "$(dirname "$0")/.."
 
 python3 -I reports/plot.py
 python3 -I reports/summarize.py > reports/tables.md
-for f in yield_vs_model gate_budget; do node reports/svg2png.js reports/$f.svg reports/$f.png; done
 
 pandoc REPORT.md -f markdown+tex_math_dollars -t html5 --standalone --embed-resources \
   --metadata pagetitle="m4 IC at the p^(2/5) balance, E40" \

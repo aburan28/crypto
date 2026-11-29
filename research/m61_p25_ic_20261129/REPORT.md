@@ -289,7 +289,7 @@ events. P1's dispersion clause therefore fails in that one saturated cell and ho
 everywhere else. In projected runs the fraction of hits that are exact full-group relations is
 0.0265–0.0272, equal to 1/h = 1/37 = 0.0270. The additive-progression base gives 0.049.
 
-![Observed decompositions per target against the uniform model, all toy arms; open circles are zero counts with their 95 % upper bound.](reports/yield_vs_model.png)
+![Observed decompositions per target against the uniform model, all toy arms; open circles are zero counts with their 95 % upper bound.](reports/yield_vs_model.svg)
 
 | K | n | B | λ (model) | root mean (z) | random means, 5 bases | A/A 104 vs 105 |
 |---:|---:|---:|---:|---:|---|---:|
@@ -366,7 +366,7 @@ _Filled from `out/e40-*.json` below._
 
 ### 5.6 Gate: what the generic oracles cost on E40
 
-![Per-trial cost of the generic 2+2 and 1+3 oracles against the per-trial budget that matched rho leaves, as a function of the factor-base size on E40.](reports/gate_budget.png)
+![Per-trial cost of the generic 2+2 and 1+3 oracles against the per-trial budget that matched rho leaves, as a function of the factor-base size on E40.](reports/gate_budget.svg)
 
 For B between 2447 and 20000 on E40, with cofactor-7 projection, the matched rho count
 `√(πr/4) = 5.09×10⁸` leaves between 14.9 and 1937 group additions per trial after the B²
