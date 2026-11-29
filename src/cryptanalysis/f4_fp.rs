@@ -5109,11 +5109,7 @@ fn rref_u32_barrett_deferred(
             }
             while j < acc.len() {
                 let r = fp.reduce(acc[j]);
-                row[j] = if r == 0 {
-                    0
-                } else {
-                    fp.reduce(r * inv) as u32
-                };
+                row[j] = if r == 0 { 0 } else { fp.reduce(r * inv) as u32 };
                 j += 1;
             }
             debug_assert_eq!(row[c], 1);
@@ -6255,10 +6251,7 @@ fn pairs_blocked_dispatch(pair_rows: &[Vec<(u32, u64)>], n_free: usize) -> (bool
         let threads = rayon::current_num_threads();
         let spread = threads > 1 && pair_rows.len() > 1 && entries * n_free / 2 > PAR_WORK;
         let per = if spread {
-            pair_rows
-                .len()
-                .div_ceil(2 * threads)
-                .clamp(8, block)
+            pair_rows.len().div_ceil(2 * threads).clamp(8, block)
         } else {
             block
         };
