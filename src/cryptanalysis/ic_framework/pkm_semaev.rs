@@ -212,9 +212,7 @@ fn projective_s3_chain(
     let n = leaves[0].0.n;
     let one = Pol::constant(n, 1, p);
     let us: Vec<_> = (0..m - 2).map(|k| Pol::var(n, n_t + k)).collect();
-    let zs: Vec<_> = (0..m - 2)
-        .map(|k| Pol::var(n, n_membership + k))
-        .collect();
+    let zs: Vec<_> = (0..m - 2).map(|k| Pol::var(n, n_membership + k)).collect();
     let mut equations = Vec::with_capacity(2 * m - 3);
     equations.push(s3_frac(
         (&leaves[0].0, &leaves[0].1),
@@ -5038,8 +5036,7 @@ mod tests {
     #[test]
     fn unsupported_retained_options_fail_closed() {
         for option in ["charts=all", "layout=levels", "tree=balanced"] {
-            let (_, params) =
-                Params::parse_spec(&format!("pkm-semaev:m=4,{option}")).unwrap();
+            let (_, params) = Params::parse_spec(&format!("pkm-semaev:m=4,{option}")).unwrap();
             let mut oracle = PkmSemaevOracle::new(4, 2, 1);
             assert!(oracle
                 .read_params(&params)
@@ -5077,18 +5074,20 @@ mod tests {
         // g + (-g) reaches (1:0), then adding q returns to the affine chart.
         let n = 4;
         let one = Pol::constant(n, 1, curve.p);
-        let leaves = [g.x, g.x, q.x, q.x]
-            .map(|x| (Pol::constant(n, x, curve.p), one.clone()));
+        let leaves = [g.x, g.x, q.x, q.x].map(|x| (Pol::constant(n, x, curve.p), one.clone()));
         let target_x = Pol::constant(n, target.x, curve.p);
         let equations =
             projective_s3_chain(&leaves, (&target_x, &one), 0, 2, curve.a, curve.b, curve.p);
         let evaluate = |f: &Pol, values: &[u64; 4]| {
             f.terms.iter().fold(0, |acc, (exponents, coefficient)| {
-                let term = exponents.iter().zip(values).fold(*coefficient, |v, (e, x)| {
-                    let power =
-                        crate::cryptanalysis::residual_walk::pow_mod(*x, *e as u64, curve.p);
-                    mulm(v, power, curve.p)
-                });
+                let term = exponents
+                    .iter()
+                    .zip(values)
+                    .fold(*coefficient, |v, (e, x)| {
+                        let power =
+                            crate::cryptanalysis::residual_walk::pow_mod(*x, *e as u64, curve.p);
+                        mulm(v, power, curve.p)
+                    });
                 addm(acc, term, curve.p)
             })
         };
