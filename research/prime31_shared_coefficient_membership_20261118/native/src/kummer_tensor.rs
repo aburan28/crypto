@@ -16,6 +16,7 @@ use std::time::Instant;
 pub const KUMMER_TENSOR_SEARCH_SCHEMA: &str = "prime31.kummer-tensor-search/v1";
 pub const KUMMER_TENSOR_RUN_SCHEMA: &str = "prime31.kummer-tensor-run/v1";
 pub const KUMMER_DD_SEARCH_SCHEMA: &str = "prime31.kummer-mtdd-search/v1";
+pub const KUMMER_DD_RUN_SCHEMA: &str = "prime31.kummer-mtdd-run/v1";
 pub const KUMMER_GENERIC_CONTROL_SCHEMA: &str = "prime31.signed-mitm-control/v1";
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -233,6 +234,7 @@ pub struct DdOrderReport {
     pub unique_prefix_states_by_level: [usize; 5],
     pub unique_nodes_by_level: [usize; 4],
     pub full_tree_words: u64,
+    pub control_executed: bool,
     pub control_words: u64,
     pub control_point_add_calls: u64,
     pub control_mismatches: u64,
@@ -1126,7 +1128,11 @@ impl DdCompiler {
     }
 }
 
-fn compile_dd_order(relation: &RelationSpec, order: [usize; 4]) -> Result<DdOrderReport, String> {
+fn compile_dd_order(
+    relation: &RelationSpec,
+    order: [usize; 4],
+    run_control: bool,
+) -> Result<DdOrderReport, String> {
     let start = Instant::now();
     let base_size = relation.base_size();
     let alphabet_size = 2 * base_size;
@@ -1136,32 +1142,34 @@ fn compile_dd_order(relation: &RelationSpec, order: [usize; 4]) -> Result<DdOrde
     let mut control_words = 0u64;
     let mut control_point_add_calls = 0u64;
     let mut control_mismatches = 0u64;
-    for a in 0..alphabet_size {
-        for b in 0..alphabet_size {
-            for c in 0..alphabet_size {
-                for d in 0..alphabet_size {
-                    let choices = [a, b, c, d];
-                    let mut sum = None;
-                    for (level, choice) in choices.iter().copied().enumerate() {
-                        sum = relation
-                            .curve
-                            .point_add(sum, compiler.choices[level][choice].point);
-                        control_point_add_calls += 1;
-                    }
-                    let expected = kummer_key_from_affine(affine_key(sum));
-                    let actual = compiler.evaluate(root, &choices)?;
-                    control_words += 1;
-                    if expected != actual {
-                        control_mismatches += 1;
+    if run_control {
+        for a in 0..alphabet_size {
+            for b in 0..alphabet_size {
+                for c in 0..alphabet_size {
+                    for d in 0..alphabet_size {
+                        let choices = [a, b, c, d];
+                        let mut sum = None;
+                        for (level, choice) in choices.iter().copied().enumerate() {
+                            sum = relation
+                                .curve
+                                .point_add(sum, compiler.choices[level][choice].point);
+                            control_point_add_calls += 1;
+                        }
+                        let expected = kummer_key_from_affine(affine_key(sum));
+                        let actual = compiler.evaluate(root, &choices)?;
+                        control_words += 1;
+                        if expected != actual {
+                            control_mismatches += 1;
+                        }
                     }
                 }
             }
         }
-    }
-    if control_words != full_tree_words || control_mismatches != 0 {
-        return Err(format!(
-            "decision diagram control failed: words={control_words}, mismatches={control_mismatches}"
-        ));
+        if control_words != full_tree_words || control_mismatches != 0 {
+            return Err(format!(
+                "decision diagram control failed: words={control_words}, mismatches={control_mismatches}"
+            ));
+        }
     }
     let retained_edges = compiler
         .nodes
@@ -1184,6 +1192,7 @@ fn compile_dd_order(relation: &RelationSpec, order: [usize; 4]) -> Result<DdOrde
         unique_prefix_states_by_level: compiler.prefix_states,
         unique_nodes_by_level: compiler.nodes_by_level,
         full_tree_words,
+        control_executed: run_control,
         control_words,
         control_point_add_calls,
         control_mismatches,
@@ -1232,7 +1241,7 @@ fn search_dd_half(
 ) -> Result<DdHalfSearchReport, String> {
     let orders = permutations4(array4(slots.clone())?)
         .into_iter()
-        .map(|order| compile_dd_order(relation, order))
+        .map(|order| compile_dd_order(relation, order, true))
         .collect::<Result<Vec<_>, _>>()?;
     let selected = orders
         .iter()
@@ -1269,6 +1278,52 @@ pub fn search_decision_diagrams(
         halves: vec![
             search_dd_half(relation, "left", topology.left.slots()?)?,
             search_dd_half(relation, "right", topology.right.slots()?)?,
+        ],
+        pcc: "unverified",
+    })
+}
+
+fn run_dd_half(
+    relation: &RelationSpec,
+    half: &str,
+    topology_slots: Vec<usize>,
+    order: [usize; 4],
+) -> Result<DdHalfSearchReport, String> {
+    let mut expected = topology_slots.clone();
+    expected.sort_unstable();
+    let mut actual = order.to_vec();
+    actual.sort_unstable();
+    if actual != expected {
+        return Err(format!(
+            "{half} DD order {order:?} does not match topology slots {topology_slots:?}"
+        ));
+    }
+    let selected = compile_dd_order(relation, order, false)?;
+    Ok(DdHalfSearchReport {
+        half: half.into(),
+        topology_slots,
+        orders_scored: 1,
+        orders: vec![selected.clone()],
+        selected,
+    })
+}
+
+pub fn run_decision_diagrams(
+    relation: &RelationSpec,
+    topology: &RootTopology,
+    left_order: [usize; 4],
+    right_order: [usize; 4],
+) -> Result<DdSearchReport, String> {
+    relation.validate().map_err(|error| error.to_string())?;
+    topology.validate_balanced()?;
+    Ok(DdSearchReport {
+        schema: KUMMER_DD_RUN_SCHEMA,
+        case_id: relation.case_id.clone(),
+        base_size: relation.base_size(),
+        topology: topology.clone(),
+        halves: vec![
+            run_dd_half(relation, "left", topology.left.slots()?, left_order)?,
+            run_dd_half(relation, "right", topology.right.slots()?, right_order)?,
         ],
         pcc: "unverified",
     })
@@ -1449,13 +1504,28 @@ mod tests {
             let topology = search_balanced_topologies(&relation).unwrap().selected;
             let report = search_decision_diagrams(&relation, &topology).unwrap();
             assert_eq!(report.halves.len(), 2);
-            for half in report.halves {
+            for half in &report.halves {
                 assert_eq!(half.orders_scored, 24);
                 assert!(half
                     .orders
                     .iter()
-                    .all(|order| order.control_mismatches == 0));
+                    .all(|order| order.control_executed && order.control_mismatches == 0));
             }
+            let selected = run_decision_diagrams(
+                &relation,
+                &topology,
+                report.halves[0].selected.slots,
+                report.halves[1].selected.slots,
+            )
+            .unwrap();
+            assert_eq!(selected.schema, KUMMER_DD_RUN_SCHEMA);
+            assert!(selected.halves.iter().all(|half| {
+                half.orders_scored == 1
+                    && half.orders.len() == 1
+                    && !half.selected.control_executed
+                    && half.selected.control_words == 0
+                    && half.selected.control_point_add_calls == 0
+            }));
         }
     }
 

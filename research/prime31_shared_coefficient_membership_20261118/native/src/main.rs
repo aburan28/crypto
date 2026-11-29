@@ -1,14 +1,14 @@
 use prime31_selector_sat::circuit::{validate_dimacs, BooleanEncoding};
 use prime31_selector_sat::kummer::{topology_scores, KummerEncoding};
 use prime31_selector_sat::kummer_tensor::{
-    run_generic_control, run_topology, search_balanced_topologies, search_decision_diagrams,
-    RootTopology,
+    run_decision_diagrams, run_generic_control, run_topology, search_balanced_topologies,
+    search_decision_diagrams, RootTopology,
 };
 use prime31_selector_sat::panel::{prime31_weighted_relation, PanelTarget};
 use prime31_selector_sat::rr9::{build_frozen_tower, polynomial_from_roots};
 use prime31_selector_sat::rr9_panel::{prime31_rr9_case, Rr9Target, SharedRr9Case};
 use prime31_selector_sat::{RelationSpec, PRIME31_A, PRIME31_P};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::env;
 use std::fs;
@@ -33,6 +33,17 @@ struct KummerArtifactManifest {
     artifact_sha256: String,
     statistics: prime31_selector_sat::KummerEncodingStatistics,
     pcc: &'static str,
+}
+
+#[derive(Deserialize)]
+struct DdOrders {
+    left: [usize; 4],
+    right: [usize; 4],
+}
+
+#[derive(Deserialize)]
+struct DdRunConfiguration {
+    dd_orders: DdOrders,
 }
 
 fn digest(bytes: &[u8]) -> String {
@@ -72,6 +83,7 @@ fn usage() -> String {
         "  prime31-selector-sat kummer-tensor-search <relation.json>",
         "  prime31-selector-sat kummer-tensor-run <relation.json> <search-or-topology.json>",
         "  prime31-selector-sat kummer-dd-search <relation.json> <search-or-topology.json>",
+        "  prime31-selector-sat kummer-dd-run <relation.json> <holdout-amendment.json>",
         "  prime31-selector-sat kummer-generic-control <relation.json> <search-or-topology.json>",
         "  prime31-selector-sat rr9-generate <B> <known-chart|natural-N> <case.json>",
         "  prime31-selector-sat rr9-stats <case.json>",
@@ -96,6 +108,13 @@ fn read_topology(path: &str) -> Result<RootTopology, String> {
     }
     serde_json::from_value::<RootTopology>(value)
         .map_err(|error| format!("parse topology {path}: {error}"))
+}
+
+fn read_dd_orders(path: &str) -> Result<DdOrders, String> {
+    let bytes = fs::read(path).map_err(|error| format!("read {path}: {error}"))?;
+    serde_json::from_slice::<DdRunConfiguration>(&bytes)
+        .map(|configuration| configuration.dd_orders)
+        .map_err(|error| format!("parse DD orders {path}: {error}"))
 }
 
 fn main() -> Result<(), String> {
@@ -267,6 +286,16 @@ fn main() -> Result<(), String> {
             let relation = read_relation(&arguments[1])?;
             let topology = read_topology(&arguments[2])?;
             let report = search_decision_diagrams(&relation, &topology)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?
+            );
+        }
+        "kummer-dd-run" if arguments.len() == 3 => {
+            let relation = read_relation(&arguments[1])?;
+            let topology = read_topology(&arguments[2])?;
+            let orders = read_dd_orders(&arguments[2])?;
+            let report = run_decision_diagrams(&relation, &topology, orders.left, orders.right)?;
             println!(
                 "{}",
                 serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?
