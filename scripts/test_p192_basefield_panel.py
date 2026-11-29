@@ -25,6 +25,18 @@ class BasefieldPanel(unittest.TestCase):
         self.assertIn("no L2 admission", builder.p192_basefield_html(component))
         self.assertEqual(component["replay"]["stored_fixtures"], 28)
         self.assertEqual(component["replay"]["additional_fixtures"], 12)
+        self.assertEqual(len(component["external_correctness"]["checks"]), 16)
+
+    def test_external_comparison_cannot_bind_changed_inputs(self):
+        original_load = builder.load
+        for name in ("polynomial", "gmp_replay", "reference"):
+            with self.subTest(name=name):
+                external = original_load(builder.SOURCES["p192_basefield_pari"])
+                external["input_sha256"][name] = "0" * 64
+                with patch.object(builder, "load", side_effect=lambda path: (
+                        external if path == builder.SOURCES["p192_basefield_pari"] else original_load(path))):
+                    with self.assertRaisesRegex(ValueError, "bind both exact input runs"):
+                        builder.p192_basefield_component()
 
     def test_replay_cannot_be_attached_to_a_different_run(self):
         replay = builder.load(builder.SOURCES["p192_basefield_replay"])
@@ -79,6 +91,7 @@ class BasefieldPanel(unittest.TestCase):
             updated.pop("p192_basefield_component")
             updated["sources"].pop("p192_basefield_component")
             updated["sources"].pop("p192_basefield_replay")
+            updated["sources"].pop("p192_basefield_pari")
             self.assertEqual(updated, original)
             self.assertTrue(out_md.read_text().startswith("Prior content stays.\n"))
             self.assertTrue(out_html.read_text().startswith("<body>Prior HTML stays."))
