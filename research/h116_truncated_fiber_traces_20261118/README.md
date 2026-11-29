@@ -678,3 +678,13 @@ tuple distinguishes 1,376/1,520 target signs, but the selected rule is only
 identity raises the audit to 243 theorems.  The next lead retains the complete
 Frobenius cycle type on each four-point halving fiber.
 [pcc:unverified]
+
+The [complete marked-halving Frobenius-orbit test](CHIRAL_MARKED_HALVING_FROBENIUS_ORBIT_PARITY_EXPERIMENT.md)
+then classifies each source/dual four-point fiber as `1^4`, `1^2 2`, `2^2`,
+or `4`.  Independent explicit degree-four Frobenius permutations and
+base-character formulas agree on all 11,984 admitted fibers, and the tuple
+distinguishes 1,458/1,520 target signs.  The selected single/pair-xor rule is
+only 777/1,479 with family-wise `p=0.983891`, however, and no rule is exact.
+Two Lean theorems raise the audit to 245 theorems.  The next lead tests the
+second 2-adic lift layer, the 16-point fibers `[4]^{-1}(T)`.
+[pcc:unverified]

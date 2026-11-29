@@ -1,6 +1,6 @@
 # H116 chiral marked-halving Frobenius-orbit parity protocol
 
-Protocol ID: `H116-CHIRAL-MARKED-HALVING-FROBENIUS-ORBIT-PARITY-001`
+Protocol ID: `H116-CHIRAL-MARKED-HALVING-FROBENIUS-ORBIT-PARITY-002`
 
 Filed after marked rational-halving existence was measured null and before
 evaluating any complete halving-fiber orbit predicate against scalar parity.
@@ -60,6 +60,8 @@ resolvent, two-isogeny, exhaustive base-field doubling and point-count
 control.  For each admitted source and dual fiber:
 
 1. construct a deterministic degree-four extension of `F_p`;
+   cache its first deterministic quadratic nonresidue for all square roots on
+   that curve;
 2. obtain all four halves by two successive square roots and verify they are
    distinct and double to the marked kernel point;
 3. apply coordinatewise `p`-power Frobenius, require a permutation of the

@@ -59,7 +59,16 @@ def main() -> None:
     checks["schema"] = certificate["schema"] in {
         "crypto.n83-degree5-structured-fiber-audit/v1",
         "crypto.n83-degree5-structured-fiber-audit/v2",
+        "crypto.n83-degree5-structured-fiber-audit/compact-v1",
     }
+    checks["compact_source_hash"] = (
+        certificate["schema"] != "crypto.n83-degree5-structured-fiber-audit/compact-v1"
+        or (
+            len(certificate.get("source_full_certificate_sha256", "")) == 64
+            and certificate.get("compaction", {}).get("removed")
+            == "per-label first-witness vectors"
+        )
+    )
     checks["primary_mode"] = certificate["mode"] == "registered_primary"
     checks["field_and_group"] = (
         certificate["field_degree"] == 9
@@ -106,25 +115,35 @@ def main() -> None:
             random_hist[str(value)] = random_hist.get(str(value), 0) + 1
 
         witness_ok = True
-        for label, witness in enumerate(two_three["first_witness_by_degree_two_label"]):
-            if witness is None:
-                witness_ok &= actual_counts[label] == 0
-                continue
-            expected_scan = (witness["k1"] - 1) * Q + witness["k0"]
-            witness_ok &= (
-                actual_counts[label] > 0
-                and witness["scan_index"] == expected_scan
-                and 0 <= witness["k0"] < Q
-                and 1 <= witness["k1"] < Q
-            )
-            first_hit_actual.append(witness["scan_index"])
-        for label, witness in enumerate(random["first_witness_by_degree_two_label"]):
-            if witness is None:
-                witness_ok &= random_counts[label] == 0
-                continue
-            expected_scan = (witness["k1"] - 1) * Q + witness["k0"]
-            witness_ok &= random_counts[label] > 0 and witness["scan_index"] == expected_scan
-            first_hit_random.append(witness["scan_index"])
+        for fiber, counts, first_hits in (
+            (two_three, actual_counts, first_hit_actual),
+            (random, random_counts, first_hit_random),
+        ):
+            witnesses = fiber.get("first_witness_by_degree_two_label")
+            if witnesses is not None:
+                for label, witness in enumerate(witnesses):
+                    if witness is None:
+                        witness_ok &= counts[label] == 0
+                        continue
+                    expected_scan = (witness["k1"] - 1) * Q + witness["k0"]
+                    witness_ok &= (
+                        counts[label] > 0
+                        and witness["scan_index"] == expected_scan
+                        and 0 <= witness["k0"] < Q
+                        and 1 <= witness["k1"] < Q
+                    )
+                    first_hits.append(witness["scan_index"])
+            else:
+                witness = fiber["maximum_first_witness"]
+                label = witness["label"]
+                expected_scan = (witness["k1"] - 1) * Q + witness["k0"]
+                witness_ok &= (
+                    counts[label] > 0
+                    and witness["scan_index"] == expected_scan
+                    and 0 <= witness["k0"] < Q
+                    and 1 <= witness["k1"] < Q
+                )
+                first_hits.append(witness["scan_index"])
 
         class_checks.append(
             entry["candidates"] == CLASS_CANDIDATES
