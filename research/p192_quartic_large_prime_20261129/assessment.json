@@ -1,6 +1,6 @@
 {
   "format": "correspondence-assessment-draft-v1",
-  "assessment_state": "draft",
+  "assessment_state": "measured-bounded-null-result",
   "authority": "companion artifact; not a ledger record or certificate",
   "source": {
     "object_uid": "NIST-P192-prime-order-subgroup",
@@ -59,9 +59,12 @@
       "scope": "prime-order P-192 subgroup"
     },
     "computational_advantage": {
-      "state": "unknown",
-      "evidence": [],
-      "scope": "requires enough independently verified closed rows, recovery and matched native cost"
+      "state": "not-supported-in-bounded-family",
+      "evidence": [
+        "research/p192_quartic_large_prime_20261129/evidence/run-20261129-v3/result.json",
+        "research/p192_quartic_large_prime_20261129/evidence/run-20261129-v3/checker-result.json"
+      ],
+      "scope": "512 verified PP rows have residual rank 512, nullity zero, no full rows, no closed-rank gain and no recovery"
     },
     "scaling_support": {
       "state": "unknown",
@@ -83,19 +86,19 @@
     "assumptions": ["uniform-endpoint calculations are labeled models only", "all admitted large primes are rational quartic points"]
   },
   "cost_comparison": {
-    "workload": "512 accepted split PP line sections from the frozen pair schedule",
+    "workload": "512 accepted split PP line sections from 991 eligible pairs in the frozen schedule",
     "baseline": "428 accepted vertical relations plus complete fixed-base line closure",
     "units": "one-CPU wall/user/system seconds, KiB RSS, attempts, rows and bytes",
-    "construction": "retained 2,139.284 s path plus new build and input setup",
-    "transfer": "measure all residual back-map evaluations",
-    "destination": "measure all independent OpenSSL P-192 sums",
-    "recovery": "not reached unless a verified nonzero dependency has the required target coefficient",
-    "verification": "measure producer KM checks and independent checker",
-    "failed_attempts_and_duplicates": "record irreducible/double residuals, repeated vertices, duplicate edges and rejected controls",
-    "memory_and_data": "1 GiB per worker; record peak RSS and output bytes",
+    "construction": "retained path 2,139.284 s; accepted v3 strict builds plus producer/checker 223.372155951 s",
+    "transfer": "512 residual-pair back-map evaluations are included in the 189.651711788 s producer and separate 5.657068475 s checker walls",
+    "destination": "512 separate OpenSSL partial sums plus 9,978 old images, one local, one infinity and four public composition companions passed",
+    "recovery": "not reached because residual nullity is zero; it is not priced as zero",
+    "verification": "512 producer KM checks; 991 separate restrictions; 512 separate P-192 sums; six corruption controls",
+    "failed_attempts_and_duplicates": "479 irreducible and zero double residuals; 1,024 distinct vertices; zero repeated occurrences or duplicate endpoint pairs",
+    "memory_and_data": "1 GiB limit; v3 peak 467,420 KiB during producer build, 49,588 KiB producer and 44,852 KiB checker; relation output 777,223 bytes",
     "setup_reuse": "prior construction is retained and charged once, not amortized to zero",
     "uncertainty": "single deterministic functional run; timing is not an isolated benchmark",
-    "evidence_label": "unmeasured"
+    "evidence_label": "single deterministic measured run; unsigned [pcc:unverified]"
   },
   "controls": [
     "two-edge repeated-endpoint positive fixture",
@@ -115,13 +118,13 @@
   "exploration_boundary": {
     "families": ["rational split residuals of nonvertical secants through two accepted factor-base points"],
     "parameters": "512 edges; at most 4,096 attempts; p and r fixed to P-192",
-    "completed_scope": null,
+    "completed_scope": "the first 512 split PP relations in the frozen schedule: 991 attempts, 1,024 unique residual points, residual rank 512/nullity zero",
     "completeness_claim": "none beyond the deterministic bounded schedule"
   },
   "composition": {
     "edge_ids": ["F=phi o pi^*", "B=pi_* o phi^vee", "line-section principal divisors", "PP residual elimination"],
     "junction_compatibility": "all objects and maps are over F_p; residual vertices are exact rational quartic points",
-    "weakest_open_obligation": "enough nonzero full rows and scalar recovery"
+    "weakest_open_obligation": "change the residual universe enough to create independently verified cancellation and then measure scalar recovery"
   },
   "sources": [
     "https://doi.org/10.5802/jtnb.815",
@@ -132,11 +135,10 @@
     "research/p192_bielliptic_line_sweep_20261128/REPORT.md"
   ],
   "open_obligations": [
-    "execute and independently replay the frozen PP graph",
-    "measure nonzero closed rank and recovery status",
-    "record complete retained plus continuation cost",
-    "if endpoint reuse remains absent, specify a base-expansion or nonlinear successor with a smaller residual universe"
+    "choose and precommit either a factor-base expansion with FP-rooted large-prime trees or a nonlinear section family",
+    "provide a smaller residual-universe/collision cost model before another P-192 call",
+    "if a nonzero full dependency appears, replay its target coefficient and measure recovery"
   ],
-  "recommended_next_action": "commit the frozen protocol before implementation or data execution",
+  "recommended_next_action": "do not extend the completed fixed-base secant schedule; expand the base or precommit nonlinear sections before collecting more relations",
   "official_status_change": "none"
 }
