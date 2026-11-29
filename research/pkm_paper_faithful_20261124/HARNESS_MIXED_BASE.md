@@ -227,3 +227,42 @@ Status: the code (`mixed_spec`/`mixed_chain`/`known_k` + `known_column_logs`)
 is built and runnable in the build checkout but not pushed, because it sits on
 this checkout's older `prime_tower.rs`; landing it needs a rebase onto the
 branch tip or CI.
+
+## The known-column lever works when it is many columns, not one
+
+The simulation says the pin depends on the *fraction* of known columns, not the
+count: ~`n/1.7` relations at 0 %, about 65 at 10 % for every `n` tried (59 at
+250, 69 at 500, 62 at 1000, 79 at 2450). One known column is worth nothing;
+17 % of the base is worth a great deal.
+
+`known_k=K` now computes `[1]G … [K]G` against one fixed coset and enters every
+multiple whose abscissa lies in `V` as a known column. At `p = 2^18`,
+`2·5·7²`, `K = 20 000`, the base has **44 known of 250 columns** (17.6 %), and:
+
+| | rows at pin | rank | trials | S | verified |
+|:--|--:|--:|--:|--:|:--|
+| baseline (seed 1) | 92 | 92 | 223 | 158.5 | yes |
+| `K = 20 000` | **46** | 90 | **97** | **65.4** | yes |
+
+Same base, same oracle, same seed: the pin needs 46 relations instead of 92,
+the target stream halves, and `S` falls 2.4×.
+
+**The honest number charges the search.** The 20 000 multiples are group
+additions the builder does not yet count; at one operation each they add
+`20 000/511.5 ≈ 39.1` to `S`, so the charged total is ≈ 104.5 against the
+baseline 158.5 — a **1.5×** improvement, not 2.4×. (The builder should charge
+them; it does not yet.)
+
+There is an optimum in `K`. With
+`total ≈ K + 2.1·pin(K)·250` (`2.1 = 1/0.477` targets per relation at this
+density): `K = 10 000` → 19 known, `pin ≈ 90`, ≈ 57 k; `K = 20 000` → 44 known,
+`pin = 46`, ≈ 44 k; `K = 40 000` → ≈ 30 pin but 40 k of search, ≈ 56 k. The
+bottom is near `K = 20 000` here, and it moves with `p` as `p/S` (the expected
+multiples needed per known column).
+
+This is the first measured improvement in this record that is not a
+re-description of the same cost: a constant factor of ~1.5× at `p = 2^18`,
+from a construction (known columns via small multiples) that the PKM
+formulation permits and that none of the earlier runs used. It does not change
+the exponent — the relation phase is still `p` — so it is a constant-factor
+lever, not the breakthrough the goal asked for.
