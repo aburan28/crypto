@@ -25,7 +25,7 @@ measured equality at three depths, not a proof for all `n`.
 
 ## Method and checks
 
-The source is frozen at local commit `b6e85ee5`; its three files and lockfile
+The source is frozen at result-branch commit `b63880d7`; its three files and lockfile
 match `SOURCE_SHA256SUMS`. The inputs are the 83,521-coefficient canonical
 maps retained by PR #5304. Each target was processed in a separate native
 process with `seed_manifest=null`. The program specialized `z3=2`, reduced
