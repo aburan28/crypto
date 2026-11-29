@@ -12,7 +12,9 @@ of a mistyped source coefficient caught by the first run. The kernel, target
 coefficients, complete-point fixtures and nested operation counters are retained
 in `runs/local-20261129T1954Z/result.json`; the failed first run is retained too.
 Four unit tests pass. See `LOCAL_RUN_REPORT.md` for the local evidence and limits.
-Round-72's coordinate-input extractor remains separately open. [pcc:unverified]
+The subsequent local timing run is recorded in `TIMING_REPORT.md`: thread-CPU
+A/A controls passed, while the trace wall A/A control failed. Round-72's
+coordinate-input extractor remains separately open. [pcc:unverified]
 
 ## Construction and scope
 
@@ -61,7 +63,7 @@ or symbolic polynomial expansion in this delivery. Original and paired maps
 handle kernel points before inversion and assert source membership. The trace
 API returns an error for off-curve or extension-field inputs.
 
-![Implementation and evidence boundary. The local P-192 fixture checks passed; timing and attack-level improvement remain unmeasured.](evaluator-flow.png){width=95%}
+![Implementation and evidence boundary. P-192 fixtures and CPU timing controls passed; the trace wall A/A control failed. No attack-level improvement is established.](evaluator-flow.png){width=95%}
 
 ## Development evidence
 
@@ -108,9 +110,11 @@ The owner's instruction “Run it locally” supplied the execution exception
 documented in `LOCAL_RUN_AMENDMENT.md`; S3 and isolated benchmark admission
 remain absent. The corrected run passed full-coordinate agreement at O and
 [1,2,3,5,8,13]G, descent, codomain checks, kernel killing and negative controls.
-A separately frozen timing comparison and walk-level trigger-frequency study
-remain future work. The current evidence establishes this implementation's
-frozen qualification, not a universal software proof or an attack speedup.
+The separately frozen local timing comparison is now recorded in
+`TIMING_REPORT.md`, with setup, CPU samples and the failed wall control retained.
+Walk-level trigger optimization remains future work. The current evidence
+establishes the frozen implementation controls and local CPU comparison,
+not a universal software proof or an attack speedup.
 
 Conductor and the research-KB executable were unavailable; source records,
 the scoped PR and read-only code review supplied coordination context. No
@@ -118,4 +122,5 @@ novelty assertion is made. The prior study diagram and the canonical IC
 scoreboard, timeline and performance graphs remain unchanged because no new
 attack measurement or extractor result exists. This workflow diagram and the
 local report show implementation controls and abstract operation counts;
-no speed result is added to `benchmarks/`.
+the subsequent timing report is also copied into `benchmarks/` under its own
+dated entry, without changing the earlier operation-count evidence.
