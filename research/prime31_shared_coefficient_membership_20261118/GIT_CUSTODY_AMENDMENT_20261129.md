@@ -41,7 +41,9 @@ Before every grader or solver row, `git_custody_gate.sh` requires:
    ancestor of freshly fetched `origin/main`;
 4. exact hashes for the selector candidate, isolated grader, native solver,
    human and machine protocols, amended launchers, this amendment, and the
-   Git-custody gate itself.
+   Git-custody gate itself;
+5. an executable GNU Time binary supplied through `PRIME31_TIME_BINARY` whose
+   hash equals the Git custody receipt.
 
 The launchers embed the complete successful Git-gate JSON object in each row's
 summary as `custody_preflight`; it is not only terminal output.
@@ -58,3 +60,16 @@ large uncompressed source file. A push failure blocks the next row.
 Because no S3 snapshot exists, Git publication is the only crash-recovery and
 custody mechanism for these rows. That limitation remains explicit even when
 all hashes and mathematical checks pass. All standing is `[pcc:unverified]`.
+
+## Pinned resource-meter dependency
+
+The cloud host did not provide `/usr/bin/time`. The first attempted B4 grader
+launch exited with status 2 at that precondition, before artifact-directory
+creation or panel-data access; it is an infrastructure abort, not a grader
+row. GNU Time 1.9 was then built under the unprivileged workspace prefix from
+`https://ftp.gnu.org/gnu/time/time-1.9.tar.gz`. The source archive SHA-256 is
+`fbacf0c81e62429df3e33bda4cee38756604f18e01d977338e23306a3e3b521e` and
+the resulting Linux x86-64 executable SHA-256 is
+`eda8165477ace65d36b88a4a9a972d9c69212c047a3ea7d7615376e1495bc165`.
+The Git-only gate binds that executable before panel access, and row summaries
+record its path and hash. The default S3 launcher path remains `/usr/bin/time`.
