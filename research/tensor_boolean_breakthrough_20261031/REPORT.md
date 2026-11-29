@@ -164,6 +164,50 @@ local-lattice generation terms into a positive success fraction, then price
 retries and every semantic point/recovery operation in bit time.
 [pcc:unverified]
 
+`MachineFailureBound` now performs the first of those combinations without an
+independence assumption. A generic real lemma divides the checked rejection
+count by the positive exponential; a rational bridge preserves the exact
+`L114` counting budget; and `machineRoundSpec_total_failure_bound` specializes
+`round_failure_le` to the actual machine round. For the precise union of
+nonacceptance, planted-block singularity and any local generation failure, it
+proves
+
+```text
+#failure <= total / exp((2B+s)/4)
+          + |I| * 2B * |Omega|
+          + (sum i in I, 1/D_i) * nu0 * |Omega|.
+```
+
+The targeted build completes 9,675 jobs and the staged-source proof gate
+reports `PASS 602 thm 0 trusted`. The next mathematical boundary is strict:
+after dividing by `total = nu0*|Omega|`, the displayed normalized sum must be
+proved below one to obtain a nonempty successful-round set. Correctness via
+`round_output`, restart expectation and explicit semantic/recovery bit costs
+remain separate obligations. [pcc:unverified]
+
+`MachinePositiveSuccess` now discharges that strict finite-cardinality step.
+It proves the exact normalization
+
+```text
+exp(-(2B+s)/4) + |I|*2B/nu0 + sum i in I, 1/D_i < 1
+```
+
+implies the three-event failure finset has cardinality strictly below
+`nu0*|Omega|`. Mathlib finite-set strictness then yields an explicit
+`nu < nu0` and tag function outside failure. Unpacking that witness gives
+actual machine acceptance, absence of every selected planted-block
+singularity, and `GoodAt` for every selected local lattice—the exact generated
+lattice premise consumed by `L114.round_output`. The proof also normalizes
+`|Fin draws -> (Fin 4 -> ZMod N)|` against
+`|Fin 4 -> ZMod N|^draws` rather than treating them informally as the same
+sample space. The targeted build completes 9,676 jobs and the staged-source
+proof gate reports `PASS 606 thm 0 trusted`.
+
+The theorem is conditional on the displayed strict parameter inequality; an
+explicit asymptotic schedule has not yet been substituted. Howell/CRT and
+small-prime result construction, restart expectation, and the bit costs of
+semantic point operations and final recovery remain open. [pcc:unverified]
+
 ## Claim boundary
 
 No result in the proposed rank census proves a subexponential ECDLP algorithm. E1 can identify or reject a finite-size compression mechanism. E4 can establish an exact-engine improvement on a frozen ladder. E5 can establish complete relation-oracle progress. A complexity claim still needs a proved family invariant and complete end-to-end cost theorem. [pcc:unverified]

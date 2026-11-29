@@ -540,12 +540,71 @@ mod frozen {
             Ok((enumerated_halves != 0, affine_points))
         }
 
+        fn deterministic_quadratic_nonresidue(field: &Field) -> Result<Felt, String> {
+            for index in 2..field.q {
+                let candidate = field.from_index(index);
+                if field.pow(candidate, (field.q - 1) / 2) == field.neg(field.one()) {
+                    return Ok(candidate);
+                }
+            }
+            Err("quadratic nonresidue not found".to_string())
+        }
+
+        fn sqrt_with_nonresidue(
+            field: &Field,
+            value: Felt,
+            nonresidue: Felt,
+        ) -> Result<Option<Felt>, String> {
+            if value == field.zero() {
+                return Ok(Some(value));
+            }
+            if field.pow(value, (field.q - 1) / 2) != field.one() {
+                return Ok(None);
+            }
+            let mut odd = field.q - 1;
+            let mut twos = 0_u32;
+            while odd % 2 == 0 {
+                odd /= 2;
+                twos += 1;
+            }
+            if twos == 1 {
+                return Ok(Some(field.pow(value, (field.q + 1) / 4)));
+            }
+            if field.pow(nonresidue, (field.q - 1) / 2) != field.neg(field.one()) {
+                return Err("cached element is not a quadratic nonresidue".to_string());
+            }
+            let mut c = field.pow(nonresidue, odd);
+            let mut x = field.pow(value, (odd + 1) / 2);
+            let mut t = field.pow(value, odd);
+            let mut m = twos;
+            while t != field.one() {
+                let mut i = 1_u32;
+                let mut probe = field.square(t);
+                while i < m && probe != field.one() {
+                    probe = field.square(probe);
+                    i += 1;
+                }
+                if i == m {
+                    return Err("Tonelli-Shanks invariant failure".to_string());
+                }
+                let exponent = 1_u64 << (m - i - 1);
+                let b = field.pow(c, exponent);
+                let b2 = field.square(b);
+                x = field.mul(x, b);
+                t = field.mul(t, b2);
+                c = b2;
+                m = i;
+            }
+            Ok(Some(x))
+        }
+
         fn marked_halving_orbit_type(
             coefficient_a: u64,
             coefficient_b: u64,
             p: u64,
             square_roots: &[Vec<u64>],
             extension: &Field,
+            nonresidue: Felt,
         ) -> Result<u8, String> {
             if extension.p != p || extension.d != 4 {
                 return Err("halving orbit control requires the quartic extension".to_string());
@@ -554,7 +613,7 @@ mod frozen {
             let b = extension.from_base(coefficient_b);
             let two = extension.from_base(2);
             let three = extension.from_base(3);
-            let Some(root_b) = extension.sqrt(b)? else {
+            let Some(root_b) = sqrt_with_nonresidue(extension, b, nonresidue)? else {
                 return Err("marked kernel x-coordinate did not split over degree four".to_string());
             };
             if extension.square(root_b) != b || root_b == extension.zero() {
@@ -568,7 +627,7 @@ mod frozen {
                     extension.add(extension.mul(x2, x), extension.mul(a, x2)),
                     extension.mul(b, x),
                 );
-                let Some(y) = extension.sqrt(rhs)? else {
+                let Some(y) = sqrt_with_nonresidue(extension, rhs, nonresidue)? else {
                     return Err("marked kernel y-coordinate did not split over degree four".to_string());
                 };
                 if y == extension.zero() || extension.square(y) != rhs {
@@ -688,6 +747,7 @@ mod frozen {
             trace: i64,
             square_roots: &[Vec<u64>],
             extension: &Field,
+            nonresidue: Felt,
         ) -> Result<([i8; 2], [u8; 2], usize), String> {
             let resultant = quadratic_resultant(left, right, p)?;
             if !left.smooth || !right.smooth || resultant == 0 {
@@ -753,6 +813,7 @@ mod frozen {
                 p,
                 square_roots,
                 extension,
+                nonresidue,
             )?;
             let dual_orbit_type = marked_halving_orbit_type(
                 dual_coefficient_a,
@@ -760,6 +821,7 @@ mod frozen {
                 p,
                 square_roots,
                 extension,
+                nonresidue,
             )?;
             let expected_affine_points = (p as i64 - trace) as usize;
             if source_affine_points != expected_affine_points
@@ -977,8 +1039,16 @@ mod frozen {
             assert_eq!(marked_kernel_halves(1, 1, 5, &square_roots)?, (true, 7));
             let quartic_modulus = first_irreducible(5, 4)?;
             let quartic_extension = Field::new(5, 4, &quartic_modulus)?;
+            let quartic_nonresidue = deterministic_quadratic_nonresidue(&quartic_extension)?;
             assert_eq!(
-                marked_halving_orbit_type(1, 1, 5, &square_roots, &quartic_extension)?,
+                marked_halving_orbit_type(
+                    1,
+                    1,
+                    5,
+                    &square_roots,
+                    &quartic_extension,
+                    quartic_nonresidue,
+                )?,
                 1
             );
             println!(
@@ -1065,6 +1135,7 @@ mod frozen {
                 };
                 let orbit_modulus = first_irreducible(spec.p, 4)?;
                 let orbit_extension = Field::new(spec.p, 4, &orbit_modulus)?;
+                let orbit_nonresidue = deterministic_quadratic_nonresidue(&orbit_extension)?;
                 let mut square_root_counts = vec![0_u8; spec.p as usize];
                 let mut square_roots = vec![Vec::new(); spec.p as usize];
                 for y in 0..spec.p {
@@ -1229,6 +1300,7 @@ mod frozen {
                                 trace,
                                 &square_roots,
                                 &orbit_extension,
+                                orbit_nonresidue,
                             )?;
                             kummer_bits[2 * trace_feature] = halving_bits[0];
                             kummer_bits[2 * trace_feature + 1] = halving_bits[1];

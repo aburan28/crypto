@@ -4,7 +4,8 @@
 //! This corpus is deliberately separate from `cover-links.yaml`: historical
 //! `subgroup_transport` fields remain `not_tested`.  Direct short-Weierstrass
 //! prime-field rows inside the checked primality domain receive typed
-//! degree-two pullback/pushforward witnesses.  Wide-prime, normalized-target,
+//! degree-two pullback/pushforward witnesses.  Montgomery and total
+//! projective-Edwards targets use their checked composed covers. Wide-prime,
 //! extension-field, and invalid-data rows remain present with distinct
 //! fail-closed dispositions.
 
@@ -18,8 +19,10 @@ mod models;
 use clap::{Parser, Subcommand};
 use crypto_lib::build_provenance;
 use crypto_lib::prime_hyperelliptic::{
-    prime_proof_evidence, prime_proof_status, BalancedDivisorP, PrimeEllipticPointP,
-    PrimeProofStatus, PrimeQuadraticCoverP, PrimeSubgroupTransferStatus,
+    prime_proof_evidence, prime_proof_status, BalancedDivisorP, PrimeEdwardsModelP,
+    PrimeEdwardsProjectivePointP, PrimeEdwardsQuadraticCoverP, PrimeEllipticPointP,
+    PrimeMontgomeryPointP, PrimeMontgomeryQuadraticCoverP, PrimeProofStatus, PrimeQuadraticCoverP,
+    PrimeSubgroupTransferStatus, SplitHyperellipticCurveP,
 };
 use num_bigint::BigUint;
 use num_traits::Zero;
@@ -47,7 +50,7 @@ const PROOF_LEAN_COMMIT: &str = "eb6cafb7290e8bd5f2937522d8d804f58f02bafc";
 #[command(
     name = "odd-transfer-catalog",
     about = "Export or replay bounded odd-characteristic named-subgroup transfer evidence",
-    long_about = "Retains every odd-characteristic cover and named EC1 binding, but certifies transfer only for direct short-Weierstrass prime-field rows inside the deterministic proof domain. This is not a DLP solver or a speed claim."
+    long_about = "Retains every odd-characteristic cover and named EC1 binding, and certifies direct short-Weierstrass plus typed Montgomery/projective-Edwards transfers inside the deterministic proof domain. This is not a DLP solver or a speed claim."
 )]
 struct Args {
     #[command(subcommand)]
@@ -485,6 +488,248 @@ fn divisor_json(divisor: &BalancedDivisorP) -> Value {
     })
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum NormalizedPrimeGenerator {
+    Montgomery(PrimeMontgomeryPointP),
+    Edwards(PrimeEdwardsProjectivePointP),
+}
+
+fn normalized_point_json(point: &NormalizedPrimeGenerator) -> Value {
+    match point {
+        NormalizedPrimeGenerator::Montgomery(PrimeMontgomeryPointP::Infinity) => {
+            json!({"model": "montgomery", "kind": "infinity"})
+        }
+        NormalizedPrimeGenerator::Montgomery(PrimeMontgomeryPointP::Affine { x, y }) => json!({
+            "model": "montgomery",
+            "kind": "affine",
+            "x": format!("0x{x:x}"),
+            "y": format!("0x{y:x}"),
+        }),
+        NormalizedPrimeGenerator::Edwards(point) => json!({
+            "model": "projective_edwards_p3",
+            "kind": "projective",
+            "x": format!("0x{:x}", point.x),
+            "y": format!("0x{:x}", point.y),
+            "z": format!("0x{:x}", point.z),
+            "t": format!("0x{:x}", point.t),
+        }),
+    }
+}
+
+enum NormalizedPrimeCover {
+    Montgomery(PrimeMontgomeryQuadraticCoverP),
+    Edwards(PrimeEdwardsQuadraticCoverP),
+}
+
+struct NormalizedPullPushCertificate {
+    pullback: BalancedDivisorP,
+    pushforward: NormalizedPrimeGenerator,
+    twice_input: NormalizedPrimeGenerator,
+    identity_holds: bool,
+}
+
+impl NormalizedPrimeCover {
+    fn validate(&self) -> Result<(), String> {
+        match self {
+            Self::Montgomery(cover) => cover.validate().map_err(|error| error.to_string()),
+            Self::Edwards(cover) => cover.validate().map_err(|error| error.to_string()),
+        }
+    }
+
+    fn modulus(&self) -> &BigUint {
+        match self {
+            Self::Montgomery(cover) => cover.modulus(),
+            Self::Edwards(cover) => cover.modulus(),
+        }
+    }
+
+    fn source_curve(&self) -> &SplitHyperellipticCurveP {
+        match self {
+            Self::Montgomery(cover) => cover.source_curve(),
+            Self::Edwards(cover) => cover.source_curve(),
+        }
+    }
+
+    fn short_a(&self) -> &BigUint {
+        match self {
+            Self::Montgomery(cover) => cover.adapter().short_a(),
+            Self::Edwards(cover) => cover.adapter().short_a(),
+        }
+    }
+
+    fn short_b(&self) -> &BigUint {
+        match self {
+            Self::Montgomery(cover) => cover.adapter().short_b(),
+            Self::Edwards(cover) => cover.adapter().short_b(),
+        }
+    }
+
+    fn shift(&self) -> &BigUint {
+        match self {
+            Self::Montgomery(cover) => cover.short_cover().shift(),
+            Self::Edwards(cover) => cover.short_cover().shift(),
+        }
+    }
+
+    fn normalization_parameters(&self) -> (BigUint, BigUint, BigUint, BigUint) {
+        match self {
+            Self::Montgomery(cover) => (
+                cover.adapter().montgomery_a().clone(),
+                cover.adapter().montgomery_b().clone(),
+                cover.adapter().shift_a_over_3().clone(),
+                BigUint::from(1u32),
+            ),
+            Self::Edwards(cover) => (
+                cover.adapter().montgomery_adapter().montgomery_a().clone(),
+                cover.adapter().montgomery_adapter().montgomery_b().clone(),
+                cover
+                    .adapter()
+                    .montgomery_adapter()
+                    .shift_a_over_3()
+                    .clone(),
+                cover.adapter().scale().clone(),
+            ),
+        }
+    }
+
+    fn model_name(&self) -> &'static str {
+        match self {
+            Self::Montgomery(_) => "montgomery",
+            Self::Edwards(_) => "projective_edwards_p3",
+        }
+    }
+
+    fn validate_generator(&self, generator: &NormalizedPrimeGenerator) -> Result<(), String> {
+        match (self, generator) {
+            (Self::Montgomery(cover), NormalizedPrimeGenerator::Montgomery(point)) => cover
+                .validate_target_point(point)
+                .map_err(|error| error.to_string()),
+            (Self::Edwards(cover), NormalizedPrimeGenerator::Edwards(point)) => cover
+                .validate_target_point(point)
+                .map_err(|error| error.to_string()),
+            _ => Err("target point model differs from runtime normalized cover".to_string()),
+        }
+    }
+
+    fn checked_scalar_mul(
+        &self,
+        generator: &NormalizedPrimeGenerator,
+        scalar: &BigUint,
+    ) -> Result<NormalizedPrimeGenerator, String> {
+        match (self, generator) {
+            (Self::Montgomery(cover), NormalizedPrimeGenerator::Montgomery(point)) => cover
+                .checked_target_scalar_mul(point, scalar)
+                .map(NormalizedPrimeGenerator::Montgomery)
+                .map_err(|error| error.to_string()),
+            (Self::Edwards(cover), NormalizedPrimeGenerator::Edwards(point)) => cover
+                .checked_target_scalar_mul(point, scalar)
+                .map(NormalizedPrimeGenerator::Edwards)
+                .map_err(|error| error.to_string()),
+            _ => Err("target point model differs from runtime normalized cover".to_string()),
+        }
+    }
+
+    fn is_identity(&self, point: &NormalizedPrimeGenerator) -> Result<bool, String> {
+        match (self, point) {
+            (
+                Self::Montgomery(_),
+                NormalizedPrimeGenerator::Montgomery(PrimeMontgomeryPointP::Infinity),
+            ) => Ok(true),
+            (Self::Montgomery(_), NormalizedPrimeGenerator::Montgomery(_)) => Ok(false),
+            (Self::Edwards(cover), NormalizedPrimeGenerator::Edwards(point)) => cover
+                .adapter()
+                .projectively_equal(point, &cover.adapter().identity())
+                .map_err(|error| error.to_string()),
+            _ => Err("target point model differs from runtime normalized cover".to_string()),
+        }
+    }
+
+    fn pull_push_composition_certificate(
+        &self,
+        generator: &NormalizedPrimeGenerator,
+    ) -> Result<NormalizedPullPushCertificate, String> {
+        match (self, generator) {
+            (Self::Montgomery(cover), NormalizedPrimeGenerator::Montgomery(point)) => {
+                let certificate = cover
+                    .pull_push_composition_certificate(point)
+                    .map_err(|error| error.to_string())?;
+                Ok(NormalizedPullPushCertificate {
+                    pullback: certificate.pullback,
+                    pushforward: NormalizedPrimeGenerator::Montgomery(certificate.pushforward),
+                    twice_input: NormalizedPrimeGenerator::Montgomery(certificate.twice_input),
+                    identity_holds: certificate.identity_holds,
+                })
+            }
+            (Self::Edwards(cover), NormalizedPrimeGenerator::Edwards(point)) => {
+                let certificate = cover
+                    .pull_push_composition_certificate(point)
+                    .map_err(|error| error.to_string())?;
+                Ok(NormalizedPullPushCertificate {
+                    pullback: certificate.pullback,
+                    pushforward: NormalizedPrimeGenerator::Edwards(certificate.pushforward),
+                    twice_input: NormalizedPrimeGenerator::Edwards(certificate.twice_input),
+                    identity_holds: certificate.identity_holds,
+                })
+            }
+            _ => Err("target point model differs from runtime normalized cover".to_string()),
+        }
+    }
+
+    fn subgroup_transfer_status(
+        &self,
+        annihilator: &BigUint,
+    ) -> Result<PrimeSubgroupTransferStatus, String> {
+        match self {
+            Self::Montgomery(cover) => cover
+                .subgroup_transfer_status(annihilator)
+                .map_err(|error| error.to_string()),
+            Self::Edwards(cover) => cover
+                .subgroup_transfer_status(annihilator)
+                .map_err(|error| error.to_string()),
+        }
+    }
+
+    fn projectively_equal(
+        &self,
+        left: &NormalizedPrimeGenerator,
+        right: &NormalizedPrimeGenerator,
+    ) -> Result<bool, String> {
+        match (self, left, right) {
+            (
+                Self::Montgomery(_),
+                NormalizedPrimeGenerator::Montgomery(left),
+                NormalizedPrimeGenerator::Montgomery(right),
+            ) => Ok(left == right),
+            (
+                Self::Edwards(cover),
+                NormalizedPrimeGenerator::Edwards(left),
+                NormalizedPrimeGenerator::Edwards(right),
+            ) => cover
+                .adapter()
+                .projectively_equal(left, right)
+                .map_err(|error| error.to_string()),
+            _ => Err("target point model differs from runtime normalized cover".to_string()),
+        }
+    }
+
+    fn to_short(
+        &self,
+        generator: &NormalizedPrimeGenerator,
+    ) -> Result<PrimeEllipticPointP, String> {
+        match (self, generator) {
+            (Self::Montgomery(cover), NormalizedPrimeGenerator::Montgomery(point)) => cover
+                .adapter()
+                .montgomery_to_short(point)
+                .map_err(|error| error.to_string()),
+            (Self::Edwards(cover), NormalizedPrimeGenerator::Edwards(point)) => cover
+                .adapter()
+                .edwards_to_short(point)
+                .map_err(|error| error.to_string()),
+            _ => Err("target point model differs from runtime normalized cover".to_string()),
+        }
+    }
+}
+
 fn representation_ids(representation: &Value) -> Result<(&str, &str), String> {
     let ec1 = representation["ec1"]
         .as_str()
@@ -519,10 +764,10 @@ impl BindingFailure {
         }
     }
 
-    fn composite_field_or_order() -> Self {
+    fn composite_field() -> Self {
         Self::invalid_named_subgroup_data(
             "deterministic_primality",
-            "field modulus or declared subgroup order is composite".to_string(),
+            "field modulus is composite".to_string(),
         )
     }
 
@@ -622,7 +867,7 @@ fn validate_normalized_prime_generator(
     representation: &Value,
     model_value: &Value,
     p: &BigUint,
-) -> Result<BigUint, BindingFailure> {
+) -> Result<(NormalizedPrimeGenerator, BigUint), BindingFailure> {
     let (ec1, _) = representation_ids(representation).map_err(|reason| {
         BindingFailure::invalid_named_subgroup_data("exact_identity_join", reason)
     })?;
@@ -662,7 +907,7 @@ fn validate_normalized_prime_generator(
     let x2 = mod_mul(&x, &x, p);
     let y2 = mod_mul(&y, &y, p);
     let form = model_value["form"].as_str().unwrap_or("");
-    let (on_curve, is_identity) = match form {
+    let (on_curve, is_identity, generator) = match form {
         "B*y^2=x^3+A*x^2+x" => {
             let a = parse_model_integer(&model_value["A"], "Montgomery A")?;
             let b = parse_model_integer(&model_value["B"], "Montgomery B")?;
@@ -691,7 +936,14 @@ fn validate_normalized_prime_generator(
                 &x,
                 p,
             );
-            (lhs == rhs, false)
+            (
+                lhs == rhs,
+                false,
+                NormalizedPrimeGenerator::Montgomery(PrimeMontgomeryPointP::Affine {
+                    x: x.clone(),
+                    y: y.clone(),
+                }),
+            )
         }
         "a*x^2+y^2=1+d*x^2*y^2" => {
             let a = parse_model_integer(&model_value["a"], "twisted-Edwards a")?;
@@ -721,7 +973,16 @@ fn validate_normalized_prime_generator(
                 &mod_mul(&d, &mod_mul(&x2, &y2, p), p),
                 p,
             );
-            (lhs == rhs, x.is_zero() && y == BigUint::from(1u32))
+            (
+                lhs == rhs,
+                x.is_zero() && y == BigUint::from(1u32),
+                NormalizedPrimeGenerator::Edwards(PrimeEdwardsProjectivePointP {
+                    x: x.clone(),
+                    y: y.clone(),
+                    z: BigUint::from(1u32),
+                    t: mod_mul(&x, &y, p),
+                }),
+            )
         }
         "x^2+y^2=c^2*(1+d*x^2*y^2)" => {
             let c = parse_model_integer(&model_value["c"], "Edwards c")?;
@@ -752,13 +1013,22 @@ fn validate_normalized_prime_generator(
                 ),
                 p,
             );
-            (lhs == rhs, x.is_zero() && y == c)
+            (
+                lhs == rhs,
+                x.is_zero() && y == c,
+                NormalizedPrimeGenerator::Edwards(PrimeEdwardsProjectivePointP {
+                    x: x.clone(),
+                    y: y.clone(),
+                    z: BigUint::from(1u32),
+                    t: mod_mul(&x, &y, p),
+                }),
+            )
         }
         _ => {
             return Err(BindingFailure::invalid_named_subgroup_data(
                 "target_model_binding",
                 format!("{ec1}: unsupported normalized target form {form}"),
-            ))
+            ));
         }
     };
     if !on_curve {
@@ -771,7 +1041,131 @@ fn validate_normalized_prime_generator(
             "{ec1}: generator is the target identity"
         )));
     }
-    declared_annihilator(representation, ec1)
+    Ok((generator, declared_annihilator(representation, ec1)?))
+}
+
+fn normalized_runtime_cover(
+    model_value: &Value,
+    p: &BigUint,
+    shift: &BigUint,
+) -> Result<NormalizedPrimeCover, BindingFailure> {
+    let form = model_value["form"].as_str().unwrap_or("");
+    match form {
+        "B*y^2=x^3+A*x^2+x" => {
+            let a = parse_model_integer(&model_value["A"], "Montgomery A")?;
+            let b = parse_model_integer(&model_value["B"], "Montgomery B")?;
+            PrimeMontgomeryQuadraticCoverP::try_new(p.clone(), a, b, shift.clone())
+                .map(NormalizedPrimeCover::Montgomery)
+                .map_err(|error| {
+                    BindingFailure::transfer_arithmetic(
+                        "normalized_cover_construction",
+                        format!("Montgomery composed cover construction: {error}"),
+                    )
+                })
+        }
+        "a*x^2+y^2=1+d*x^2*y^2" => {
+            let a = parse_model_integer(&model_value["a"], "twisted-Edwards a")?;
+            let d = parse_model_integer(&model_value["d"], "twisted-Edwards d")?;
+            PrimeEdwardsQuadraticCoverP::try_new(
+                p.clone(),
+                PrimeEdwardsModelP::Twisted { a, d },
+                shift.clone(),
+            )
+            .map(NormalizedPrimeCover::Edwards)
+            .map_err(|error| {
+                BindingFailure::transfer_arithmetic(
+                    "normalized_cover_construction",
+                    format!("twisted-Edwards composed cover construction: {error}"),
+                )
+            })
+        }
+        "x^2+y^2=c^2*(1+d*x^2*y^2)" => {
+            let c = parse_model_integer(&model_value["c"], "Edwards c")?;
+            let d = parse_model_integer(&model_value["d"], "Edwards d")?;
+            PrimeEdwardsQuadraticCoverP::try_new(
+                p.clone(),
+                PrimeEdwardsModelP::Scaled { c, d },
+                shift.clone(),
+            )
+            .map(NormalizedPrimeCover::Edwards)
+            .map_err(|error| {
+                BindingFailure::transfer_arithmetic(
+                    "normalized_cover_construction",
+                    format!("scaled-Edwards composed cover construction: {error}"),
+                )
+            })
+        }
+        _ => Err(BindingFailure::invalid_named_subgroup_data(
+            "target_model_binding",
+            format!("unsupported normalized target form {form}"),
+        )),
+    }
+}
+
+fn validate_normalized_runtime_metadata(
+    cover: &NormalizedPrimeCover,
+    short_a: &BigUint,
+    short_b: &BigUint,
+    normalization: &Value,
+) -> Result<(), BindingFailure> {
+    cover.validate().map_err(|reason| {
+        BindingFailure::transfer_arithmetic(
+            "normalized_cover_validation",
+            format!("composed cover validation: {reason}"),
+        )
+    })?;
+    if cover.short_a() != short_a || cover.short_b() != short_b {
+        return Err(BindingFailure::transfer_arithmetic(
+            "normalized_cover_coefficients",
+            "runtime short-Weierstrass coefficients differ from the normalized model".to_string(),
+        ));
+    }
+    let recorded_a =
+        parse_model_integer(&normalization["montgomery_A"], "normalization Montgomery A")?;
+    let recorded_b =
+        parse_model_integer(&normalization["montgomery_B"], "normalization Montgomery B")?;
+    let recorded_scale = parse_model_integer(
+        &normalization["edwards_scale"],
+        "normalization Edwards scale",
+    )?;
+    let recorded_shift = parse_model_integer(
+        &normalization["shift_A_over_3"],
+        "normalization Montgomery A-over-three shift",
+    )?;
+    let (runtime_a, runtime_b, runtime_shift, runtime_scale) = cover.normalization_parameters();
+    if (runtime_a, runtime_b, runtime_shift, runtime_scale)
+        != (recorded_a, recorded_b, recorded_shift, recorded_scale)
+    {
+        return Err(BindingFailure::transfer_arithmetic(
+            "normalized_cover_coefficients",
+            "runtime normalization parameters differ from the catalog map metadata".to_string(),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_normalized_source_polynomial(
+    cover: &NormalizedPrimeCover,
+    graph_cover: &Value,
+    slug: &str,
+) -> Result<(), String> {
+    let graph_f = graph_cover["record"]["f"]
+        .as_array()
+        .ok_or_else(|| format!("{slug}: graph cover lacks source f"))?
+        .iter()
+        .map(|coefficient| {
+            coefficient
+                .as_str()
+                .ok_or_else(|| format!("{slug}: source coefficient is not a string"))
+                .and_then(parse_unsigned)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    if graph_f != cover.source_curve().f.coeffs {
+        return Err(format!(
+            "{slug}: normalized runtime source differs from graph cover"
+        ));
+    }
+    Ok(())
 }
 
 fn parse_extension_coordinate(
@@ -993,6 +1387,21 @@ fn unsupported_record(
     }))
 }
 
+fn unsupported_nonprime_order_record(
+    representation: &Value,
+    p: &BigUint,
+    annihilator: &BigUint,
+) -> Result<Value, String> {
+    unsupported_record(
+        representation,
+        "unsupported_nonprime_named_subgroup_order",
+        "the declared subgroup order is composite and lies outside the exact-prime-order certificate family; this is not a claim that the declared subgroup or transfer does not exist",
+        Some(p),
+        Some(annihilator),
+        backend_independent_checks(false, false),
+    )
+}
+
 fn supported_direct_record(
     cover: &PrimeQuadraticCoverP,
     representation: &Value,
@@ -1073,7 +1482,7 @@ fn supported_direct_record(
         PrimeSubgroupTransferStatus::KernelIntersectionUnresolved { common_factor, .. } => {
             return Err(BindingFailure::unsupported_kernel_intersection(format!(
                 "{ec1}: map-degree kernel intersection remains unresolved (gcd={common_factor})"
-            )))
+            )));
         }
     };
     let recovered = cover
@@ -1136,16 +1545,217 @@ fn supported_direct_record(
     }))
 }
 
+fn supported_normalized_record(
+    cover: &NormalizedPrimeCover,
+    representation: &Value,
+    generator: &NormalizedPrimeGenerator,
+    annihilator: &BigUint,
+) -> Result<Value, BindingFailure> {
+    let (ec1, curve_uid) = representation_ids(representation).map_err(|reason| {
+        BindingFailure::invalid_named_subgroup_data("exact_identity_join", reason)
+    })?;
+    cover.validate().map_err(|reason| {
+        BindingFailure::transfer_arithmetic(
+            "normalized_cover_validation",
+            format!("{ec1}: composed normalized cover validation: {reason}"),
+        )
+    })?;
+    cover.validate_generator(generator).map_err(|reason| {
+        BindingFailure::invalid_target_generator(format!(
+            "{ec1}: runtime normalized target validation: {reason}"
+        ))
+    })?;
+    if cover.is_identity(generator).map_err(|reason| {
+        BindingFailure::transfer_arithmetic(
+            "target_generator_membership",
+            format!("{ec1}: normalized target identity comparison: {reason}"),
+        )
+    })? {
+        return Err(BindingFailure::invalid_target_generator(format!(
+            "{ec1}: generator is the target identity"
+        )));
+    }
+    if !proved(prime_proof_status(cover.modulus())) || !proved(prime_proof_status(annihilator)) {
+        return Err(BindingFailure::invalid_named_subgroup_data(
+            "deterministic_primality",
+            format!(
+                "{ec1}: normalized supported record requires proved prime field and annihilator"
+            ),
+        ));
+    }
+    let annihilator_multiple =
+        cover
+            .checked_scalar_mul(generator, annihilator)
+            .map_err(|reason| {
+                BindingFailure::transfer_arithmetic(
+                    "annihilator_kills_target_generator",
+                    format!("{ec1}: normalized target scalar multiplication: {reason}"),
+                )
+            })?;
+    if !cover.is_identity(&annihilator_multiple).map_err(|reason| {
+        BindingFailure::transfer_arithmetic(
+            "annihilator_kills_target_generator",
+            format!("{ec1}: normalized target identity comparison: {reason}"),
+        )
+    })? {
+        return Err(BindingFailure::invalid_named_subgroup_data(
+            "annihilator_kills_target_generator",
+            format!("{ec1}: annihilator does not kill the normalized target generator"),
+        ));
+    }
+    if !annihilator.bit(0) {
+        return Err(BindingFailure::unsupported_kernel_intersection(format!(
+            "{ec1}: exact-order subgroup is not coprime to map degree two"
+        )));
+    }
+    let composition = cover
+        .pull_push_composition_certificate(generator)
+        .map_err(|reason| {
+            BindingFailure::transfer_arithmetic(
+                "pull_push_composition",
+                format!("{ec1}: normalized pull-push certificate: {reason}"),
+            )
+        })?;
+    if !composition.identity_holds {
+        return Err(BindingFailure::transfer_arithmetic(
+            "pull_push_composition",
+            format!("{ec1}: normalized pull-push composition identity failed"),
+        ));
+    }
+    if composition.pullback.is_identity() {
+        return Err(BindingFailure::transfer_arithmetic(
+            "pullback_nonidentity",
+            format!("{ec1}: nonidentity normalized generator has identity pullback"),
+        ));
+    }
+    if !composition
+        .pullback
+        .checked_scalar_mul(annihilator, cover.source_curve())
+        .map_err(|error| {
+            BindingFailure::transfer_arithmetic(
+                "annihilator_kills_pullback",
+                format!("{ec1}: normalized pullback scalar multiplication: {error}"),
+            )
+        })?
+        .is_identity()
+    {
+        return Err(BindingFailure::transfer_arithmetic(
+            "annihilator_kills_pullback",
+            format!("{ec1}: annihilator does not kill the normalized pullback"),
+        ));
+    }
+    let degree_inverse = match cover
+        .subgroup_transfer_status(annihilator)
+        .map_err(|reason| {
+            BindingFailure::transfer_arithmetic(
+                "kernel_intersection",
+                format!("{ec1}: normalized subgroup classification: {reason}"),
+            )
+        })? {
+        PrimeSubgroupTransferStatus::InjectiveIfExactSubgroupOrder {
+            degree_inverse_mod_order,
+            ..
+        } => degree_inverse_mod_order,
+        PrimeSubgroupTransferStatus::KernelIntersectionUnresolved { common_factor, .. } => {
+            return Err(BindingFailure::unsupported_kernel_intersection(format!(
+                "{ec1}: normalized map-degree kernel intersection remains unresolved (gcd={common_factor})"
+            )));
+        }
+    };
+    let recovered = cover
+        .checked_scalar_mul(&composition.pushforward, &degree_inverse)
+        .map_err(|reason| {
+            BindingFailure::transfer_arithmetic(
+                "degree_inverse_recovery",
+                format!("{ec1}: normalized inverse-degree recovery: {reason}"),
+            )
+        })?;
+    if !cover
+        .projectively_equal(&recovered, generator)
+        .map_err(|reason| {
+            BindingFailure::transfer_arithmetic(
+                "degree_inverse_recovery",
+                format!("{ec1}: normalized recovery comparison: {reason}"),
+            )
+        })?
+    {
+        return Err(BindingFailure::transfer_arithmetic(
+            "degree_inverse_recovery",
+            format!("{ec1}: inverse-degree recovery did not recover normalized generator"),
+        ));
+    }
+    let short_generator = cover.to_short(generator).map_err(|reason| {
+        BindingFailure::transfer_arithmetic(
+            "normalized_coordinate_isomorphism",
+            format!("{ec1}: normalized-to-short coordinate isomorphism: {reason}"),
+        )
+    })?;
+    let branch = match &short_generator {
+        PrimeEllipticPointP::Affine { x, .. } if x == cover.shift() => "ramified_repeated_support",
+        _ => "ordinary_degree_two_fiber",
+    };
+    Ok(json!({
+        "status": "supported_on_named_generated_subgroup",
+        "claim_scope": "named_generated_subgroup_of_exact_prime_order",
+        "ec1": ec1,
+        "curve_uid": curve_uid,
+        "target_coordinate_model": cover.model_name(),
+        "generator": normalized_point_json(generator),
+        "normalized_short_generator": point_json(&short_generator),
+        "annihilator": annihilator.to_str_radix(10),
+        "coordinate_isomorphism": {
+            "degree": 1,
+            "field": format!("fp-{}", cover.modulus()),
+            "status": "branch_complete_implementation_with_named_generator_roundtrip_checked",
+            "distinct_from_degree_two_cover": true,
+        },
+        "map_degree": 2,
+        "gcd_degree_annihilator": 1,
+        "degree_inverse_mod_annihilator": degree_inverse.to_str_radix(10),
+        "fiber_kind": branch,
+        "pullback_witness": divisor_json(&composition.pullback),
+        "typed_pushforward": normalized_point_json(&composition.pushforward),
+        "twice_generator": normalized_point_json(&composition.twice_input),
+        "recovered_generator": normalized_point_json(&recovered),
+        "field_primality": prime_proof_evidence(cover.modulus()),
+        "exact_order_evidence": {
+            "annihilator_primality": prime_proof_evidence(annihilator),
+            "generated_subgroup_cardinality": {
+                "status": "proved",
+                "argument": "prime annihilator plus checked nonidentity and annihilation",
+            },
+        },
+        "checks": {
+            "source_cover_reconstructed_and_valid": true,
+            "target_generator_on_curve": true,
+            "target_generator_nonidentity": true,
+            "target_generator_coordinates_canonical": true,
+            "annihilator_kills_target_generator": true,
+            "annihilator_is_prime_and_exact_order": true,
+            "coordinate_isomorphism_degree_one": true,
+            "pullback_valid": true,
+            "pullback_nonidentity": true,
+            "annihilator_kills_pullback": true,
+            "pushforward_valid": true,
+            "pull_push_equals_degree_times_generator": composition.identity_holds,
+            "degree_inverse_recovers_generator": true,
+            "recovery_compared_in_original_coordinates": true,
+        },
+        "proof_reference": PROOF_ARTIFACT_ID,
+        "failures": [],
+    }))
+}
+
 fn graph_shift(map: &Value, slug: &str) -> Result<BigUint, String> {
     let x = map["record"]["x"]
         .as_array()
         .filter(|x| x.len() == 3)
-        .ok_or_else(|| format!("{slug}: direct map x polynomial is not quadratic"))?;
+        .ok_or_else(|| format!("{slug}: short-model map x polynomial is not quadratic"))?;
     if x[1] != "0x0" || x[2] != "0x1" {
-        return Err(format!("{slug}: direct map is not x=u^2+c"));
+        return Err(format!("{slug}: short-model map is not x=u^2+c"));
     }
     x[0].as_str()
-        .ok_or_else(|| format!("{slug}: direct map shift is not a string"))
+        .ok_or_else(|| format!("{slug}: short-model map shift is not a string"))
         .and_then(parse_unsigned)
 }
 
@@ -1274,8 +1884,9 @@ fn odd_transfer_catalog(
     let mut supported_membership = BTreeSet::new();
     let mut unsupported_or_failed_direct_membership = BTreeSet::new();
     let mut unsupported_primality_membership = BTreeSet::new();
+    let mut unsupported_nonprime_order_membership = BTreeSet::new();
     let mut unsupported_kernel_membership = BTreeSet::new();
-    let mut unsupported_normalized_membership = BTreeSet::new();
+    let unsupported_normalized_membership = BTreeSet::new();
     let mut unsupported_extension_membership = BTreeSet::new();
     let mut failed_invalid_membership = BTreeSet::new();
     let mut failed_transfer_membership = BTreeSet::new();
@@ -1286,13 +1897,17 @@ fn odd_transfer_catalog(
     let mut supported = 0usize;
     let mut unsupported_primality = 0usize;
     let mut unsupported_direct_primality = 0usize;
+    let mut unsupported_nonprime_order = 0usize;
+    let mut unsupported_direct_nonprime_order = 0usize;
     let mut unsupported_kernel_intersection = 0usize;
-    let mut unsupported_normalized = 0usize;
+    let mut unsupported_direct_kernel_intersection = 0usize;
+    let unsupported_normalized = 0usize;
     let mut unsupported_extension = 0usize;
     let mut failed_invalid_target_generator = 0usize;
     let mut failed_invalid_named_subgroup_data = 0usize;
     let mut failed_direct_invalid_data = 0usize;
     let mut failed_transfer_arithmetic = 0usize;
+    let mut failed_direct_transfer_arithmetic = 0usize;
     let mut ramified_supported = 0usize;
     let mut ordinary_supported = 0usize;
 
@@ -1364,10 +1979,9 @@ fn odd_transfer_catalog(
                         &model.b,
                     ) {
                         Ok((p, annihilator)) => {
-                            if field_status == PrimeProofStatus::Composite
-                                || prime_proof_status(&annihilator) == PrimeProofStatus::Composite
-                            {
-                                let failure = BindingFailure::composite_field_or_order();
+                            let order_status = prime_proof_status(&annihilator);
+                            if field_status == PrimeProofStatus::Composite {
+                                let failure = BindingFailure::composite_field();
                                 failed_invalid_membership.insert(membership);
                                 named_subgroups.push(failed_record(representation, &failure)?);
                                 failures.push(json!({
@@ -1376,6 +1990,14 @@ fn odd_transfer_catalog(
                                     "reason": failure.reason,
                                 }));
                                 failed_invalid_named_subgroup_data += 1;
+                            } else if order_status == PrimeProofStatus::Composite {
+                                unsupported_nonprime_order_membership.insert(membership);
+                                named_subgroups.push(unsupported_nonprime_order_record(
+                                    representation,
+                                    &p,
+                                    &annihilator,
+                                )?);
+                                unsupported_nonprime_order += 1;
                             } else {
                                 unsupported_extension_membership.insert(membership);
                                 named_subgroups.push(unsupported_record(
@@ -1416,25 +2038,26 @@ fn odd_transfer_catalog(
             checker::Field::Prime(p) if model.normalization.is_some() => {
                 family = "normalized_prime_quadratic_pullback_v1";
                 normalized_maps += 1;
-                let normalization_kind = model
+                let normalization = model
                     .normalization
                     .as_ref()
-                    .and_then(|normalization| normalization["kind"].as_str())
+                    .expect("normalized branch has target-model map");
+                let normalization_kind = normalization["kind"]
+                    .as_str()
                     .ok_or_else(|| format!("{slug}: normalized target lacks a map kind"))?;
                 let target_form = model_value["form"].as_str().unwrap_or("");
-                let is_montgomery = match (normalization_kind, target_form) {
-                    ("montgomery_from_short", "B*y^2=x^3+A*x^2+x") => true,
-                    (
+                match (normalization_kind, target_form) {
+                    ("montgomery_from_short", "B*y^2=x^3+A*x^2+x")
+                    | (
                         "edwards_from_short",
-                        "a*x^2+y^2=1+d*x^2*y^2"
-                        | "x^2+y^2=c^2*(1+d*x^2*y^2)",
-                    ) => false,
+                        "a*x^2+y^2=1+d*x^2*y^2" | "x^2+y^2=c^2*(1+d*x^2*y^2)",
+                    ) => {}
                     _ => {
                         return Err(format!(
                             "{slug}: normalization kind {normalization_kind} is inconsistent with target form {target_form}"
-                        ))
+                        ));
                     }
-                };
+                }
                 let field_status = prime_proof_status(p);
                 if field_status == PrimeProofStatus::Composite {
                     failures.push(json!({
@@ -1442,14 +2065,28 @@ fn odd_transfer_catalog(
                         "reason": "field modulus is composite",
                     }));
                 }
+                let shift = graph_shift(graph_map, slug)?;
+                let runtime_cover = if proved(field_status) {
+                    let cover =
+                        normalized_runtime_cover(&model_value, p, &shift).map_err(|failure| {
+                            format!("{slug}: {}: {}", failure.obligation, failure.reason)
+                        })?;
+                    validate_normalized_runtime_metadata(&cover, &model.a, &model.b, normalization)
+                        .map_err(|failure| {
+                            format!("{slug}: {}: {}", failure.obligation, failure.reason)
+                        })?;
+                    validate_normalized_source_polynomial(&cover, &graph_covers[&cover_uid], slug)?;
+                    Some(cover)
+                } else {
+                    None
+                };
                 for representation in representations {
                     let membership = binding_membership_line(&map_uid, representation)?;
                     match validate_normalized_prime_generator(representation, &model_value, p) {
-                        Ok(annihilator) => {
-                            if field_status == PrimeProofStatus::Composite
-                                || prime_proof_status(&annihilator) == PrimeProofStatus::Composite
-                            {
-                                let failure = BindingFailure::composite_field_or_order();
+                        Ok((generator, annihilator)) => {
+                            let order_status = prime_proof_status(&annihilator);
+                            if field_status == PrimeProofStatus::Composite {
+                                let failure = BindingFailure::composite_field();
                                 failed_invalid_membership.insert(membership);
                                 named_subgroups.push(failed_record(representation, &failure)?);
                                 failures.push(json!({
@@ -1458,35 +2095,80 @@ fn odd_transfer_catalog(
                                     "reason": failure.reason,
                                 }));
                                 failed_invalid_named_subgroup_data += 1;
-                            } else if is_montgomery
-                                && (!proved(field_status)
-                                    || !proved(prime_proof_status(&annihilator)))
-                            {
+                            } else if order_status == PrimeProofStatus::Composite {
+                                unsupported_nonprime_order_membership.insert(membership);
+                                named_subgroups.push(unsupported_nonprime_order_record(
+                                    representation,
+                                    p,
+                                    &annihilator,
+                                )?);
+                                unsupported_nonprime_order += 1;
+                            } else if !proved(field_status) || !proved(order_status) {
                                 unsupported_primality_membership.insert(membership);
                                 named_subgroups.push(unsupported_record(
                                     representation,
                                     "unsupported_without_primality_certificate",
-                                    "the Montgomery transfer backend is implemented, but the field modulus or annihilator is outside the accepted deterministic proof range",
+                                    "the typed Montgomery/projective-Edwards composed certificate path is implemented, but the field modulus or annihilator is outside the accepted deterministic proof range",
                                     Some(p),
                                     Some(&annihilator),
                                     backend_independent_checks(false, false),
                                 )?);
                                 unsupported_primality += 1;
-                            } else if is_montgomery {
-                                return Err(format!(
-                                    "{slug}: an admitted Montgomery field/order binding requires the composed supported-record certificate path"
-                                ));
                             } else {
-                                unsupported_normalized_membership.insert(membership);
-                                named_subgroups.push(unsupported_record(
+                                match supported_normalized_record(
+                                    runtime_cover
+                                        .as_ref()
+                                        .expect("proved normalized field has checked cover"),
                                     representation,
-                                    "unsupported_normalized_target_transfer_backend",
-                                    "the Edwards target still requires an exceptional-point-safe projective transfer adapter",
-                                    Some(p),
-                                    Some(&annihilator),
-                                    backend_independent_checks(false, false),
-                                )?);
-                                unsupported_normalized += 1;
+                                    &generator,
+                                    &annihilator,
+                                ) {
+                                    Ok(record) => {
+                                        supported_membership.insert(membership);
+                                        if record["fiber_kind"] == "ramified_repeated_support" {
+                                            ramified_supported += 1;
+                                        } else {
+                                            ordinary_supported += 1;
+                                        }
+                                        supported += 1;
+                                        named_subgroups.push(record);
+                                    }
+                                    Err(failure)
+                                        if failure.status == "unsupported_kernel_intersection" =>
+                                    {
+                                        unsupported_kernel_membership.insert(membership);
+                                        named_subgroups.push(unsupported_record(
+                                            representation,
+                                            failure.status,
+                                            &failure.reason,
+                                            Some(p),
+                                            Some(&annihilator),
+                                            backend_independent_checks(true, true),
+                                        )?);
+                                        unsupported_kernel_intersection += 1;
+                                    }
+                                    Err(failure) => {
+                                        if failure.status == "failed_transfer_arithmetic" {
+                                            failed_transfer_membership.insert(membership);
+                                            failed_transfer_arithmetic += 1;
+                                        } else if failure.status
+                                            == "failed_invalid_target_generator"
+                                        {
+                                            failed_invalid_membership.insert(membership);
+                                            failed_invalid_target_generator += 1;
+                                        } else {
+                                            failed_invalid_membership.insert(membership);
+                                            failed_invalid_named_subgroup_data += 1;
+                                        }
+                                        named_subgroups
+                                            .push(failed_record(representation, &failure)?);
+                                        failures.push(json!({
+                                            "obligation": failure.obligation,
+                                            "ec1": representation["ec1"],
+                                            "reason": failure.reason,
+                                        }));
+                                    }
+                                }
                             }
                         }
                         Err(failure) => {
@@ -1505,20 +2187,25 @@ fn odd_transfer_catalog(
                         }
                     }
                 }
-                map_status = if field_status == PrimeProofStatus::Composite {
-                    "failed_invalid_map_field_data"
-                } else if !failures.is_empty() {
-                    "failed_invalid_named_subgroup_data"
-                } else if is_montgomery {
-                    if representations.is_empty() && proved(field_status) {
-                        return Err(format!(
-                            "{slug}: an admitted Montgomery map requires composed map-certificate integration"
-                        ));
-                    }
-                    "unsupported_without_primality_certificate"
-                } else {
-                    "unsupported_normalized_target_transfer_backend"
-                };
+                let has_invalid_data = named_subgroups.iter().any(|row| {
+                    matches!(
+                        row["status"].as_str(),
+                        Some("failed_invalid_target_generator")
+                            | Some("failed_invalid_named_subgroup_data")
+                    )
+                });
+                let has_transfer_failures = named_subgroups
+                    .iter()
+                    .any(|row| row["status"] == "failed_transfer_arithmetic");
+                map_status = direct_map_status(
+                    field_status,
+                    representations.len(),
+                    named_subgroups
+                        .iter()
+                        .all(|row| row["status"] == "supported_on_named_generated_subgroup"),
+                    has_invalid_data,
+                    has_transfer_failures,
+                );
             }
             checker::Field::Prime(p) => {
                 family = "prime_quadratic_pullback_v1";
@@ -1590,10 +2277,8 @@ fn odd_transfer_catalog(
                         }
                     };
                     let order_status = prime_proof_status(&annihilator);
-                    if field_status == PrimeProofStatus::Composite
-                        || order_status == PrimeProofStatus::Composite
-                    {
-                        let failure = BindingFailure::composite_field_or_order();
+                    if field_status == PrimeProofStatus::Composite {
+                        let failure = BindingFailure::composite_field();
                         unsupported_or_failed_direct_membership
                             .insert(binding_membership_line(&map_uid, representation)?);
                         failed_invalid_membership
@@ -1606,6 +2291,17 @@ fn odd_transfer_catalog(
                         }));
                         failed_invalid_named_subgroup_data += 1;
                         failed_direct_invalid_data += 1;
+                    } else if order_status == PrimeProofStatus::Composite {
+                        let membership = binding_membership_line(&map_uid, representation)?;
+                        unsupported_or_failed_direct_membership.insert(membership.clone());
+                        unsupported_nonprime_order_membership.insert(membership);
+                        named_subgroups.push(unsupported_nonprime_order_record(
+                            representation,
+                            p,
+                            &annihilator,
+                        )?);
+                        unsupported_nonprime_order += 1;
+                        unsupported_direct_nonprime_order += 1;
                     } else if !proved(field_status) || !proved(order_status) {
                         unsupported_or_failed_direct_membership
                             .insert(binding_membership_line(&map_uid, representation)?);
@@ -1653,12 +2349,14 @@ fn odd_transfer_catalog(
                                     backend_independent_checks(true, true),
                                 )?);
                                 unsupported_kernel_intersection += 1;
+                                unsupported_direct_kernel_intersection += 1;
                             }
                             Err(failure) => {
                                 unsupported_or_failed_direct_membership.insert(membership.clone());
                                 if failure.status == "failed_transfer_arithmetic" {
                                     failed_transfer_membership.insert(membership);
                                     failed_transfer_arithmetic += 1;
+                                    failed_direct_transfer_arithmetic += 1;
                                 } else if failure.status == "failed_invalid_target_generator" {
                                     failed_invalid_membership.insert(membership);
                                     failed_invalid_target_generator += 1;
@@ -1716,6 +2414,7 @@ fn odd_transfer_catalog(
     let failed_invalid_data = failed_invalid_target_generator + failed_invalid_named_subgroup_data;
     let classified = supported
         + unsupported_primality
+        + unsupported_nonprime_order
         + unsupported_kernel_intersection
         + unsupported_normalized
         + unsupported_extension
@@ -1733,10 +2432,12 @@ fn odd_transfer_catalog(
         || supported_membership.len() != supported
         || unsupported_or_failed_direct_membership.len()
             != unsupported_direct_primality
-                + unsupported_kernel_intersection
+                + unsupported_direct_nonprime_order
+                + unsupported_direct_kernel_intersection
                 + failed_direct_invalid_data
-                + failed_transfer_arithmetic
+                + failed_direct_transfer_arithmetic
         || unsupported_primality_membership.len() != unsupported_primality
+        || unsupported_nonprime_order_membership.len() != unsupported_nonprime_order
         || unsupported_kernel_membership.len() != unsupported_kernel_intersection
         || unsupported_normalized_membership.len() != unsupported_normalized
         || unsupported_extension_membership.len() != unsupported_extension
@@ -1746,6 +2447,7 @@ fn odd_transfer_catalog(
         return Err("internal membership-set accounting mismatch".into());
     }
     let all_named_subgroup_records_supported = unsupported_primality == 0
+        && unsupported_nonprime_order == 0
         && unsupported_kernel_intersection == 0
         && unsupported_normalized == 0
         && unsupported_extension == 0
@@ -1776,16 +2478,19 @@ fn odd_transfer_catalog(
                 "cover_graph": {"path": "docs/curves/cover-links.yaml", "sha256": checker::digest(graph_bytes)},
             },
             "scope": {
-                "supported_family": "direct_short_weierstrass_prime_quadratic_pullback_v1",
+                "supported_family": "direct_short_weierstrass_and_typed_normalized_prime_quadratic_pullback_v1",
                 "source": "genus_2_split_sextic_with_two_rational_infinities",
-                "map": "pi(u,v)=(u^2+c,v)",
+                "map": "pi_s(u,v)=(u^2+c,v), optionally followed by a degree-one same-field target isomorphism",
                 "map_degree": 2,
                 "supported_claim": "exact-prime-order_named-generated-subgroup_pullback_is_injective_with_checked_recovery",
-                "normalized_target_backend": "montgomery_implemented_live_rows_primality_gated_edwards_unsupported",
+                "normalized_target_backend": "montgomery_and_projective_edwards_typed_composed_runtime_implemented_live_rows_primality_gated",
+                "normalized_supported_record_certificate": "integrated_for_deterministically_admitted_exact_prime_order_named_subgroups",
                 "extension_field_backend": "unsupported",
                 "independent_source_jacobian_oracle": "not_provided_catalog_wide",
                 "solver_assessment": "not_provided",
                 "computational_advantage": "not_assessed",
+                "scaling_support": "not_assessed",
+                "transfer_costs": "not_measured",
             },
             "summary": {
                 "odd_maps": records.len(),
@@ -1799,6 +2504,7 @@ fn odd_transfer_catalog(
                 "supported_ramified_repeated_support_records": ramified_supported,
                 "supported_ordinary_fiber_records": ordinary_supported,
                 "unsupported_without_primality_certificate": unsupported_primality,
+                "unsupported_nonprime_named_subgroup_order": unsupported_nonprime_order,
                 "unsupported_kernel_intersection": unsupported_kernel_intersection,
                 "unsupported_normalized_target_transfer_backend": unsupported_normalized,
                 "unsupported_odd_extension_field_transfer_backend": unsupported_extension,
@@ -1810,9 +2516,13 @@ fn odd_transfer_catalog(
                 "canonical_encoding": "C-sorted LF-terminated map UIDs and map_uid<TAB>ec1<TAB>curve_uid tuples",
                 "odd_maps_sha256": membership_digest(&map_uids),
                 "all_bindings_sha256": membership_digest(&binding_membership),
+                "supported_bindings_sha256": membership_digest(&supported_membership),
+                // Schema-v1 compatibility alias. Despite its historical name,
+                // this digest covers every supported binding family.
                 "supported_direct_bindings_sha256": membership_digest(&supported_membership),
                 "unsupported_or_failed_direct_bindings_sha256": membership_digest(&unsupported_or_failed_direct_membership),
                 "unsupported_primality_bindings_sha256": membership_digest(&unsupported_primality_membership),
+                "unsupported_nonprime_order_bindings_sha256": membership_digest(&unsupported_nonprime_order_membership),
                 "unsupported_kernel_intersection_bindings_sha256": membership_digest(&unsupported_kernel_membership),
                 "unsupported_normalized_bindings_sha256": membership_digest(&unsupported_normalized_membership),
                 "unsupported_extension_bindings_sha256": membership_digest(&unsupported_extension_membership),
@@ -2151,9 +2861,15 @@ mod tests {
                 "subgroup_order": "2"
             }
         });
+        let (generator, annihilator) =
+            validate_normalized_prime_generator(&normalized, &normalized_model, &p).unwrap();
+        assert_eq!(annihilator, BigUint::from(2u32));
         assert_eq!(
-            validate_normalized_prime_generator(&normalized, &normalized_model, &p).unwrap(),
-            BigUint::from(2u32)
+            generator,
+            NormalizedPrimeGenerator::Montgomery(PrimeMontgomeryPointP::Affine {
+                x: BigUint::zero(),
+                y: BigUint::zero(),
+            })
         );
         let mut wrong_degree = normalized.clone();
         wrong_degree["field"]["degree"] = json!(2);
@@ -2238,6 +2954,309 @@ mod tests {
             prime_proof_status(&BigUint::from(9u32)),
             PrimeProofStatus::Composite
         );
+    }
+
+    fn small_normalized_representation(
+        ec1: &str,
+        model: &str,
+        coefficients: Value,
+        x: &str,
+        y: &str,
+        order: &str,
+    ) -> Value {
+        json!({
+            "ec1": ec1,
+            "curve_uid": "urn:ec-record:1:sha256:0000000000000000000000000000000000000000000000000000000000000000",
+            "field": {
+                "characteristic": 7,
+                "degree": 1,
+                "element_encoding": "hex integer modulo the characteristic",
+                "representation": "prime"
+            },
+            "curve": {
+                "model": model,
+                "coefficients": coefficients,
+                "generator": [x, y],
+                "subgroup_order": order
+            }
+        })
+    }
+
+    fn normalization_metadata(a: &str, b: &str, shift: &str, scale: &str) -> Value {
+        json!({
+            "montgomery_A": a,
+            "montgomery_B": b,
+            "shift_A_over_3": shift,
+            "edwards_scale": scale,
+        })
+    }
+
+    #[test]
+    fn normalized_metadata_and_source_polynomial_controls_fail_closed() {
+        let p = BigUint::from(7u32);
+        let model = json!({
+            "form": "B*y^2=x^3+A*x^2+x",
+            "A": "3",
+            "B": "1",
+        });
+        let cover = normalized_runtime_cover(&model, &p, &BigUint::zero()).unwrap();
+        for corrupted in [
+            normalization_metadata("0x4", "0x1", "0x1", "0x1"),
+            normalization_metadata("0x3", "0x2", "0x1", "0x1"),
+            normalization_metadata("0x3", "0x1", "0x2", "0x1"),
+            normalization_metadata("0x3", "0x1", "0x1", "0x2"),
+        ] {
+            let failure = validate_normalized_runtime_metadata(
+                &cover,
+                &BigUint::from(5u32),
+                &BigUint::one(),
+                &corrupted,
+            )
+            .unwrap_err();
+            assert_eq!(failure.status, "failed_transfer_arithmetic");
+            assert_eq!(failure.obligation, "normalized_cover_coefficients");
+        }
+
+        let source_coefficients = cover
+            .source_curve()
+            .f
+            .coeffs
+            .iter()
+            .map(|coefficient| format!("0x{coefficient:x}"))
+            .collect::<Vec<_>>();
+        let mut graph_cover = json!({"record": {"f": source_coefficients}});
+        validate_normalized_source_polynomial(&cover, &graph_cover, "small-control").unwrap();
+        graph_cover["record"]["f"][6] = json!("0x2");
+        let error = validate_normalized_source_polynomial(&cover, &graph_cover, "small-control")
+            .unwrap_err();
+        assert!(error.contains("normalized runtime source differs from graph cover"));
+    }
+
+    #[test]
+    fn normalized_montgomery_supported_record_is_typed_and_recoverable() {
+        let p = BigUint::from(7u32);
+        let model = json!({
+            "form": "B*y^2=x^3+A*x^2+x",
+            "A": "3",
+            "B": "1",
+        });
+        let representation = small_normalized_representation(
+            "EC1P3Cfphe20cb33f3186",
+            "Montgomery",
+            json!({"a": 3, "b": 1}),
+            "0x4",
+            "0x2",
+            "3",
+        );
+        let (generator, annihilator) =
+            validate_normalized_prime_generator(&representation, &model, &p).unwrap();
+        let cover = normalized_runtime_cover(&model, &p, &BigUint::zero()).unwrap();
+        validate_normalized_runtime_metadata(
+            &cover,
+            &BigUint::from(5u32),
+            &BigUint::one(),
+            &normalization_metadata("0x3", "0x1", "0x1", "0x1"),
+        )
+        .unwrap();
+        assert_eq!(
+            cover.source_curve().f.coeffs,
+            vec![
+                BigUint::one(),
+                BigUint::zero(),
+                BigUint::from(5u32),
+                BigUint::zero(),
+                BigUint::zero(),
+                BigUint::zero(),
+                BigUint::one(),
+            ]
+        );
+        let record =
+            supported_normalized_record(&cover, &representation, &generator, &annihilator).unwrap();
+        assert_eq!(record["status"], "supported_on_named_generated_subgroup");
+        assert_eq!(
+            record["claim_scope"],
+            "named_generated_subgroup_of_exact_prime_order"
+        );
+        assert_eq!(record["target_coordinate_model"], "montgomery");
+        assert_eq!(record["generator"]["model"], "montgomery");
+        assert_eq!(record["coordinate_isomorphism"]["degree"], 1);
+        assert_eq!(
+            record["coordinate_isomorphism"]["status"],
+            "branch_complete_implementation_with_named_generator_roundtrip_checked"
+        );
+        assert_eq!(record["map_degree"], 2);
+        assert_eq!(record["checks"]["degree_inverse_recovers_generator"], true);
+        assert_eq!(
+            record["checks"]["recovery_compared_in_original_coordinates"],
+            true
+        );
+    }
+
+    #[test]
+    fn normalized_projective_edwards_forms_are_typed_and_recoverable() {
+        let p = BigUint::from(7u32);
+        let cases = [
+            (
+                json!({
+                    "form": "a*x^2+y^2=1+d*x^2*y^2",
+                    "a": "5",
+                    "d": "1",
+                }),
+                small_normalized_representation(
+                    "EC1P3Cfphe20cb33f3186",
+                    "TwistedEdwards",
+                    json!({"a": 5, "d": 1}),
+                    "0x2",
+                    "0x2",
+                    "3",
+                ),
+                normalization_metadata("0x3", "0x1", "0x1", "0x1"),
+            ),
+            (
+                json!({
+                    "form": "x^2+y^2=c^2*(1+d*x^2*y^2)",
+                    "c": "2",
+                    "d": "6",
+                }),
+                small_normalized_representation(
+                    "EC1P3Cfphe20cb33f3186",
+                    "Edwards",
+                    json!({"c": 2, "d": 6}),
+                    "0x3",
+                    "0x1",
+                    "3",
+                ),
+                normalization_metadata("0x4", "0x6", "0x6", "0x2"),
+            ),
+        ];
+        for (model, representation, normalization) in cases {
+            let (generator, annihilator) =
+                validate_normalized_prime_generator(&representation, &model, &p).unwrap();
+            let cover = normalized_runtime_cover(&model, &p, &BigUint::zero()).unwrap();
+            validate_normalized_runtime_metadata(
+                &cover,
+                &BigUint::from(5u32),
+                &BigUint::one(),
+                &normalization,
+            )
+            .unwrap();
+            let record =
+                supported_normalized_record(&cover, &representation, &generator, &annihilator)
+                    .unwrap();
+            assert_eq!(record["status"], "supported_on_named_generated_subgroup");
+            assert_eq!(record["target_coordinate_model"], "projective_edwards_p3");
+            for field in [
+                "generator",
+                "typed_pushforward",
+                "twice_generator",
+                "recovered_generator",
+            ] {
+                assert_eq!(record[field]["model"], "projective_edwards_p3");
+                assert_eq!(record[field]["kind"], "projective");
+                for coordinate in ["x", "y", "z", "t"] {
+                    assert!(record[field][coordinate]
+                        .as_str()
+                        .is_some_and(|value| value.starts_with("0x")));
+                }
+            }
+            assert_eq!(record["coordinate_isomorphism"]["degree"], 1);
+            assert_eq!(
+                record["coordinate_isomorphism"]["status"],
+                "branch_complete_implementation_with_named_generator_roundtrip_checked"
+            );
+            assert_eq!(record["map_degree"], 2);
+            assert_eq!(
+                record["checks"]["recovery_compared_in_original_coordinates"],
+                true
+            );
+        }
+    }
+
+    #[test]
+    fn normalized_supported_record_failure_controls_are_fail_closed() {
+        let p = BigUint::from(7u32);
+        let montgomery_model = json!({
+            "form": "B*y^2=x^3+A*x^2+x",
+            "A": "3",
+            "B": "1",
+        });
+        let mut off_curve = small_normalized_representation(
+            "EC1P3Cfphe20cb33f3186",
+            "Montgomery",
+            json!({"a": 3, "b": 1}),
+            "0x4",
+            "0x4",
+            "3",
+        );
+        assert_eq!(
+            validate_normalized_prime_generator(&off_curve, &montgomery_model, &p)
+                .unwrap_err()
+                .status,
+            "failed_invalid_target_generator"
+        );
+        off_curve["curve"]["generator"] = json!(["0x7", "0x0"]);
+        assert_eq!(
+            validate_normalized_prime_generator(&off_curve, &montgomery_model, &p)
+                .unwrap_err()
+                .status,
+            "failed_invalid_target_generator"
+        );
+
+        let twisted_model = json!({
+            "form": "a*x^2+y^2=1+d*x^2*y^2",
+            "a": "5",
+            "d": "1",
+        });
+        let identity = small_normalized_representation(
+            "EC1P3Cfphe20cb33f3186",
+            "TwistedEdwards",
+            json!({"a": 5, "d": 1}),
+            "0x0",
+            "0x1",
+            "3",
+        );
+        let failure =
+            validate_normalized_prime_generator(&identity, &twisted_model, &p).unwrap_err();
+        assert_eq!(failure.status, "failed_invalid_target_generator");
+        assert!(failure.reason.contains("identity"));
+
+        let order_two = small_normalized_representation(
+            "EC1P2Cfph000000000000",
+            "Montgomery",
+            json!({"a": 3, "b": 1}),
+            "0x0",
+            "0x0",
+            "2",
+        );
+        let (generator, annihilator) =
+            validate_normalized_prime_generator(&order_two, &montgomery_model, &p).unwrap();
+        let montgomery_cover =
+            normalized_runtime_cover(&montgomery_model, &p, &BigUint::zero()).unwrap();
+        let failure =
+            supported_normalized_record(&montgomery_cover, &order_two, &generator, &annihilator)
+                .unwrap_err();
+        assert_eq!(failure.status, "unsupported_kernel_intersection");
+        assert_eq!(failure.obligation, "kernel_intersection");
+
+        let twisted = small_normalized_representation(
+            "EC1P3Cfphe20cb33f3186",
+            "TwistedEdwards",
+            json!({"a": 5, "d": 1}),
+            "0x2",
+            "0x2",
+            "3",
+        );
+        let (twisted_generator, twisted_order) =
+            validate_normalized_prime_generator(&twisted, &twisted_model, &p).unwrap();
+        let failure = supported_normalized_record(
+            &montgomery_cover,
+            &twisted,
+            &twisted_generator,
+            &twisted_order,
+        )
+        .unwrap_err();
+        assert_eq!(failure.status, "failed_invalid_target_generator");
+        assert!(failure.reason.contains("model differs"));
     }
 
     #[test]
@@ -2407,9 +3426,24 @@ mod tests {
         assert_eq!(failure.status, "failed_invalid_named_subgroup_data");
         assert_eq!(failure.obligation, "subgroup_order_encoding");
 
-        let failure = BindingFailure::composite_field_or_order();
+        let failure = BindingFailure::composite_field();
         assert_eq!(failure.status, "failed_invalid_named_subgroup_data");
         assert_eq!(failure.obligation, "deterministic_primality");
+        assert_eq!(failure.reason, "field modulus is composite");
+
+        let mut composite_order = small_direct_representation();
+        composite_order["curve"]["subgroup_order"] = json!("9");
+        let unsupported =
+            unsupported_nonprime_order_record(&composite_order, &p, &BigUint::from(9u32)).unwrap();
+        assert_eq!(
+            unsupported["status"],
+            "unsupported_nonprime_named_subgroup_order"
+        );
+        assert!(unsupported["reason"]
+            .as_str()
+            .unwrap()
+            .contains("not a claim that the declared subgroup or transfer does not exist"));
+        assert_eq!(unsupported["annihilator_primality"]["status"], "composite");
 
         assert_eq!(
             direct_map_status(PrimeProofStatus::Composite, 0, true, true, false),
@@ -2434,19 +3468,20 @@ mod tests {
         assert_eq!(
             corpus["summary"],
             json!({
-                "odd_maps": 22_243,
-                "direct_prime_maps": 20_808,
+                "odd_maps": 33_697,
+                "direct_prime_maps": 32_262,
                 "normalized_prime_maps": 30,
                 "odd_extension_maps": 1_405,
-                "maps_with_named_subgroups": 935,
-                "maps_without_named_subgroups": 21_308,
-                "named_subgroup_records": 940,
-                "supported_named_subgroup_records": 675,
-                "supported_ramified_repeated_support_records": 133,
-                "supported_ordinary_fiber_records": 542,
-                "unsupported_without_primality_certificate": 240,
+                "maps_with_named_subgroups": 1_078,
+                "maps_without_named_subgroups": 32_619,
+                "named_subgroup_records": 1_084,
+                "supported_named_subgroup_records": 816,
+                "supported_ramified_repeated_support_records": 152,
+                "supported_ordinary_fiber_records": 664,
+                "unsupported_without_primality_certificate": 258,
+                "unsupported_nonprime_named_subgroup_order": 0,
                 "unsupported_kernel_intersection": 0,
-                "unsupported_normalized_target_transfer_backend": 15,
+                "unsupported_normalized_target_transfer_backend": 0,
                 "unsupported_odd_extension_field_transfer_backend": 9,
                 "failed_invalid_target_generator": 1,
                 "failed_invalid_named_subgroup_data": 0,
@@ -2455,23 +3490,35 @@ mod tests {
         );
         assert_eq!(
             corpus["membership"]["odd_maps_sha256"],
-            "2f95c2605c0b6f223baa3e1b42781eccc35055bf31358dccae0d9b56f4a5bdc6"
+            "96d30325631f38d5a9130bc7ea12c104e42e36112b33081cbc8e70cfd356404a"
         );
         assert_eq!(
             corpus["membership"]["all_bindings_sha256"],
-            "ce85473a79697fee333f945cb4219ef3dac3451bea7e129db099960147e0b6fc"
+            "063dfdd4129029636d8959d340f4de9505985274d62435d498b01e41ca0a8565"
+        );
+        assert_eq!(
+            corpus["membership"]["supported_bindings_sha256"],
+            "d66639bc0e76014e5ff74ad6d479c46dec21313167656e1920d59150d1096328"
         );
         assert_eq!(
             corpus["membership"]["supported_direct_bindings_sha256"],
-            "c6a9d57c70bc21c69d2e8223c3e3cf87836b0330dc01b198f17179599aeafa40"
+            "d66639bc0e76014e5ff74ad6d479c46dec21313167656e1920d59150d1096328"
+        );
+        assert_eq!(
+            corpus["membership"]["supported_direct_bindings_sha256"],
+            corpus["membership"]["supported_bindings_sha256"]
         );
         assert_eq!(
             corpus["membership"]["unsupported_or_failed_direct_bindings_sha256"],
-            "faa88c5abc76918cdda5b2c92a100c9e720a0b334d56b79ace1e4782acbd18da"
+            "f0a608dbc408db7e7f28b1fc7ae1b1568da15368801a460f4f47bb32482c9569"
         );
         assert_eq!(
             corpus["membership"]["unsupported_primality_bindings_sha256"],
-            "b324e5589ccd7ebd09dcee580742f84eb7fcfc88465fa18b73821f11dc25b36e"
+            "1c4a01ed1d79a9896c4bda0a6a603140d8ad3a1c4daafedbe55f1db0dee612aa"
+        );
+        assert_eq!(
+            corpus["membership"]["unsupported_nonprime_order_bindings_sha256"],
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         );
         assert_eq!(
             corpus["membership"]["unsupported_kernel_intersection_bindings_sha256"],
@@ -2479,7 +3526,7 @@ mod tests {
         );
         assert_eq!(
             corpus["membership"]["unsupported_normalized_bindings_sha256"],
-            "492d04af25b7b6bb0f06efb1c1f6603c579af97963bb73549452bf2c5e8f67d4"
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         );
         assert_eq!(
             corpus["membership"]["unsupported_extension_bindings_sha256"],
@@ -2495,9 +3542,14 @@ mod tests {
         );
         assert_eq!(
             corpus["scope"]["normalized_target_backend"],
-            "montgomery_implemented_live_rows_primality_gated_edwards_unsupported"
+            "montgomery_and_projective_edwards_typed_composed_runtime_implemented_live_rows_primality_gated"
         );
-
+        assert_eq!(
+            corpus["scope"]["normalized_supported_record_certificate"],
+            "integrated_for_deterministically_admitted_exact_prime_order_named_subgroups"
+        );
+        assert_eq!(corpus["scope"]["scaling_support"], "not_assessed");
+        assert_eq!(corpus["scope"]["transfer_costs"], "not_measured");
         let graph_value: Value = serde_json::from_slice(&graph).unwrap();
         let records_by_map = corpus["records"]
             .as_array()
@@ -2530,10 +3582,19 @@ mod tests {
                 edwards_maps += 1;
                 assert_eq!(
                     record["status"],
-                    "unsupported_normalized_target_transfer_backend"
+                    "unsupported_without_primality_certificate"
                 );
                 &mut edwards_bindings
             };
+            for subgroup in record["named_subgroups"].as_array().unwrap() {
+                assert_eq!(
+                    subgroup["status"],
+                    "unsupported_without_primality_certificate"
+                );
+                let reason = subgroup["reason"].as_str().unwrap();
+                assert!(reason.contains("outside the accepted deterministic proof range"));
+                assert!(reason.contains("composed certificate path is implemented"));
+            }
             for representation in row["representations"].as_array().unwrap() {
                 membership.insert(binding_membership_line(map_uid, representation).unwrap());
             }

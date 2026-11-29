@@ -21,10 +21,12 @@ use crypto_lib::binary_ecc::{
 };
 use crypto_lib::prime_hyperelliptic::{
     prime_proof_evidence, prime_proof_status, BalancedDivisorP, BalancedHyperellipticError, FpPoly,
-    HyperellipticCurveP, MumfordDivisorP, PrimeEllipticPointP, PrimeMontgomeryAdapterError,
-    PrimeMontgomeryPointP, PrimeMontgomeryQuadraticCoverError, PrimeMontgomeryQuadraticCoverP,
-    PrimeProofStatus, PrimeQuadraticCoverError, PrimeQuadraticCoverP, PrimeSubgroupTransferStatus,
-    SplitHyperellipticCurveP,
+    HyperellipticCurveP, MumfordDivisorP, PrimeEdwardsAdapterError, PrimeEdwardsAdapterP,
+    PrimeEdwardsModelP, PrimeEdwardsProjectivePointP, PrimeEdwardsQuadraticCoverError,
+    PrimeEdwardsQuadraticCoverP, PrimeEllipticPointP, PrimeMontgomeryAdapterError,
+    PrimeMontgomeryAdapterP, PrimeMontgomeryPointP, PrimeMontgomeryQuadraticCoverError,
+    PrimeMontgomeryQuadraticCoverP, PrimeProofStatus, PrimeQuadraticCoverError,
+    PrimeQuadraticCoverP, PrimeSubgroupTransferStatus, SplitHyperellipticCurveP,
 };
 use num_bigint::BigUint;
 use num_traits::Zero;
@@ -85,7 +87,7 @@ enum Command {
         output: Option<PathBuf>,
     },
     /// Evaluate and certify induced maps for checked binary, direct odd-prime,
-    /// and admitted Montgomery-normalized odd-prime cover families.
+    /// and admitted projective Montgomery/Edwards normalized odd-prime cover families.
     Transfer {
         /// Transfer request JSON, or `-` for stdin.
         #[arg(long)]
@@ -179,6 +181,14 @@ enum BinaryPointWire {
     Affine {
         x: String,
         y: String,
+    },
+    /// Homogeneous extended Edwards coordinates. This shape is accepted only
+    /// for a normalized Edwards target; all other target families reject it.
+    Projective {
+        x: String,
+        y: String,
+        z: String,
+        t: String,
     },
 }
 
@@ -437,7 +447,89 @@ fn strict_model(value: &Value) -> Result<checker::Model, checker::ModelError> {
     checker::model(value)
 }
 
-fn proof_receipt(model: &checker::Model) -> Result<Value, String> {
+fn replay_prime_composed_runtime(
+    model: &checker::Model,
+    certificate: &checker::Certificate,
+    p: &BigUint,
+) -> Result<(), String> {
+    let coordinate_map = checker::decoded(&certificate.x, &model.field)?;
+    if coordinate_map.len() != 3
+        || !coordinate_map[1].is_zero()
+        || coordinate_map[2] != BigUint::from(1u32)
+    {
+        return Err("verified prime cover has an unexpected coordinate map".into());
+    }
+    let shift = coordinate_map[0].clone();
+    let Some(normalization) = model.normalization.as_ref() else {
+        return PrimeQuadraticCoverP::try_new(p.clone(), model.a.clone(), model.b.clone(), shift)
+            .and_then(|cover| {
+                cover.validate()?;
+                Ok(cover)
+            })
+            .map(|_| ())
+            .map_err(|error| format!("direct prime cover runtime replay failed: {error}"));
+    };
+    let map_number = |name: &str| -> Result<BigUint, String> {
+        normalization[name]
+            .as_str()
+            .ok_or_else(|| format!("normalized target map is missing `{name}`"))
+            .and_then(parse_number)
+    };
+    match normalization["kind"].as_str() {
+        Some("montgomery_from_short") => {
+            let cover = PrimeMontgomeryQuadraticCoverP::try_new(
+                p.clone(),
+                map_number("montgomery_A")?,
+                map_number("montgomery_B")?,
+                shift,
+            )
+            .map_err(|error| format!("Montgomery composed runtime replay failed: {error}"))?;
+            cover
+                .validate()
+                .map_err(|error| format!("Montgomery composed runtime replay failed: {error}"))
+        }
+        Some("edwards_from_short") => {
+            let target = &normalization["target_model"];
+            let target_number = |name: &str| -> Result<BigUint, String> {
+                target[name]
+                    .as_str()
+                    .ok_or_else(|| format!("Edwards target model is missing `{name}`"))
+                    .and_then(parse_number)
+            };
+            let edwards_model =
+                match target["form"].as_str() {
+                    Some("a*x^2+y^2=1+d*x^2*y^2") => PrimeEdwardsModelP::Twisted {
+                        a: target_number("a")?,
+                        d: target_number("d")?,
+                    },
+                    Some("x^2+y^2=c^2*(1+d*x^2*y^2)") => PrimeEdwardsModelP::Scaled {
+                        c: target_number("c")?,
+                        d: target_number("d")?,
+                    },
+                    _ => return Err(
+                        "Edwards normalization metadata is attached to a non-Edwards target model"
+                            .into(),
+                    ),
+                };
+            let cover = PrimeEdwardsQuadraticCoverP::try_new(p.clone(), edwards_model, shift)
+                .map_err(|error| {
+                    format!("projective Edwards composed runtime replay failed: {error}")
+                })?;
+            cover.validate().map_err(|error| {
+                format!("projective Edwards composed runtime replay failed: {error}")
+            })
+        }
+        Some(kind) => Err(format!(
+            "normalized target map kind `{kind}` has no typed composed runtime"
+        )),
+        None => Err("normalized target map is missing `kind`".into()),
+    }
+}
+
+fn proof_receipt(
+    model: &checker::Model,
+    certificate: &checker::Certificate,
+) -> Result<Value, String> {
     match &model.field {
         checker::Field::Prime(p) => {
             let prime_status = prime_proof_status(p);
@@ -452,11 +544,15 @@ fn proof_receipt(model: &checker::Model) -> Result<Value, String> {
                 .normalization
                 .as_ref()
                 .and_then(|map| map["kind"].as_str());
+            let normalized_backend_implemented = matches!(
+                normalization_kind,
+                None | Some("montgomery_from_short") | Some("edwards_from_short")
+            );
+            if proved_prime && normalized_backend_implemented {
+                replay_prime_composed_runtime(model, certificate, p)?;
+            }
             let (jacobian_arithmetic, pullback, pushforward, composition, subgroup_transfer) =
-                if proved_prime
-                    && normalization_kind.is_some()
-                    && normalization_kind != Some("montgomery_from_short")
-                {
+                if proved_prime && !normalized_backend_implemented {
                     (
                         "implemented_checked_balanced_split_sextic_with_deterministic_prime_revalidation",
                         "unsupported_normalized_target_transfer_backend",
@@ -469,7 +565,7 @@ fn proof_receipt(model: &checker::Model) -> Result<Value, String> {
                         "implemented_checked_balanced_split_sextic_with_deterministic_prime_revalidation",
                         "implemented_for_rational_target_point_classes",
                         "implemented_for_every_canonical_balanced_genus_two_class",
-                        "verified_pi_push_pi_pull_equals_multiplication_by_2_and_pi_pull_pi_push_equals_1_plus_deck",
+                        "implemented_checked_certificate_operations_available_not_replayed_by_construct_or_verify",
                         "conditional_on_a_checked_annihilator_coprime_to_2_for_a_named_generated_subgroup; exact order and primality remain separate evidence",
                     )
                 } else {
@@ -495,10 +591,19 @@ fn proof_receipt(model: &checker::Model) -> Result<Value, String> {
                 "infinity": "two_base_field_rational_points",
                 "jacobian_arithmetic": jacobian_arithmetic,
                 "jacobian_representation": "canonical_balanced_(u,v,n_plus)",
+                "typed_runtime_replay": if proved_prime && normalized_backend_implemented {
+                    "reconstructed_and_validated_for_this_certificate"
+                } else if proved_prime {
+                    "not_applicable_unimplemented_normalized_backend"
+                } else {
+                    "not_run_without_primality_certificate"
+                },
                 "target_model_transfer": match normalization_kind {
                     None => "direct_short_weierstrass",
                     Some("montgomery_from_short") if proved_prime => "implemented_checked_projective_montgomery_isomorphism",
                     Some("montgomery_from_short") => "implemented_backend_blocked_by_missing_primality_certificate",
+                    Some("edwards_from_short") if proved_prime => "implemented_branch_complete_projective_edwards_adapter_runtime_global_formal_proof_not_claimed",
+                    Some("edwards_from_short") => "implemented_backend_blocked_by_missing_primality_certificate",
                     Some(_) => "unsupported_projective_exceptional_point_backend",
                 },
                 "pullback": pullback,
@@ -581,7 +686,7 @@ fn construct(model_value: Value) -> (Value, i32) {
             1,
         );
     }
-    let verification = match proof_receipt(&model) {
+    let verification = match proof_receipt(&model, &certificate) {
         Ok(verification) => verification,
         Err(reason) => return (response("construct", "error", json!({"reason": reason})), 1),
     };
@@ -606,7 +711,7 @@ fn verify(request: VerifyRequest) -> (Value, i32) {
         Err(error) => return model_error("verify", error),
     };
     match checker::verify(&model, &request.certificate) {
-        Ok(()) => match proof_receipt(&model) {
+        Ok(()) => match proof_receipt(&model, &request.certificate) {
             Ok(verification) => (
                 response(
                     "verify",
@@ -697,6 +802,9 @@ fn binary_point_from_wire(wire: &BinaryPointWire, m: u32) -> Result<BinaryPoint,
                 y: F2mElement::from_biguint(&y, m),
             })
         }
+        BinaryPointWire::Projective { .. } => {
+            Err("projective point encoding is only valid for an Edwards target".into())
+        }
     }
 }
 
@@ -726,6 +834,9 @@ fn prime_point_from_wire(
                 );
             }
             Ok(PrimeEllipticPointP::Affine { x, y })
+        }
+        BinaryPointWire::Projective { .. } => {
+            Err("projective point encoding is only valid for an Edwards target".into())
         }
     }
 }
@@ -760,6 +871,56 @@ fn prime_montgomery_point_to_json(point: &PrimeMontgomeryPointP) -> Value {
             "y": format!("0x{y:x}"),
         }),
     }
+}
+
+fn prime_edwards_point_from_wire(
+    wire: &BinaryPointWire,
+    p: &BigUint,
+) -> Result<PrimeEdwardsProjectivePointP, String> {
+    let parse_coordinate = |encoded: &str, coordinate: &str| -> Result<BigUint, String> {
+        let value = parse_number(encoded)?;
+        if &value >= p {
+            return Err(format!(
+                "point coordinate {coordinate} is not canonical for the declared prime field"
+            ));
+        }
+        Ok(value)
+    };
+    match wire {
+        BinaryPointWire::Infinity => Err(
+            "Edwards targets use their affine identity or an explicit [X:Y:Z:T] tuple, not an untyped infinity sentinel"
+                .into(),
+        ),
+        BinaryPointWire::Affine { x, y } => {
+            let x = parse_coordinate(x, "X")?;
+            let y = parse_coordinate(y, "Y")?;
+            let t = (&x * &y) % p;
+            Ok(PrimeEdwardsProjectivePointP {
+                x,
+                y,
+                z: BigUint::from(1u32),
+                t,
+            })
+        }
+        BinaryPointWire::Projective { x, y, z, t } => {
+            Ok(PrimeEdwardsProjectivePointP {
+                x: parse_coordinate(x, "X")?,
+                y: parse_coordinate(y, "Y")?,
+                z: parse_coordinate(z, "Z")?,
+                t: parse_coordinate(t, "T")?,
+            })
+        }
+    }
+}
+
+fn prime_edwards_point_to_json(point: &PrimeEdwardsProjectivePointP) -> Value {
+    json!({
+        "kind": "projective",
+        "x": format!("0x{:x}", point.x),
+        "y": format!("0x{:x}", point.y),
+        "z": format!("0x{:x}", point.z),
+        "t": format!("0x{:x}", point.t),
+    })
 }
 
 fn fiber_kind_to_json(kind: &PullbackFiberKind) -> Value {
@@ -941,7 +1102,7 @@ fn model_split_sextic_arithmetic(
             "infinity_polynomial_plus": encoded_prime_poly(curve.infinity_polynomial()),
             "representation": "canonical_balanced_(u,v,n_plus)",
             "prime_proof": prime_proof_evidence(p),
-            "scope": "checked balanced Jacobian arithmetic inside the strict deterministic primality-proof boundary; the transfer command separately exposes quadratic cover maps for direct short-Weierstrass and admitted projective Montgomery targets, while Edwards normalized targets remain unsupported",
+            "scope": "checked balanced Jacobian arithmetic inside the strict deterministic primality-proof boundary; the transfer command separately exposes quadratic cover maps for direct short-Weierstrass and admitted projective Montgomery or extended-Edwards targets",
         }),
     )
 }
@@ -1545,23 +1706,6 @@ fn prime_transfer(
     }
     let shift = coordinate_map[0].clone();
     let normalization = model.normalization.clone();
-    if let Some(target_model_map) = &normalization {
-        if target_model_map["kind"] != "montgomery_from_short" {
-            return (
-                response(
-                    "transfer",
-                    "unsupported",
-                    json!({
-                        "reason": "Edwards target normalization still requires a typed projective adapter with explicit exceptional-point handling",
-                        "construction_status": "explicit_verified",
-                        "transfer_status": "unsupported_normalized_target_transfer_backend",
-                        "target_model_map_kind": target_model_map["kind"],
-                    }),
-                ),
-                2,
-            );
-        }
-    }
 
     let unsupported_prime = || {
         (
@@ -1580,94 +1724,263 @@ fn prime_transfer(
         )
     };
 
-    let (cover, montgomery_adapter) = if let Some(target_model_map) = &normalization {
-        let read_map_number = |name: &str| -> Result<BigUint, String> {
-            target_model_map[name]
-                .as_str()
-                .ok_or_else(|| format!("normalized target map is missing `{name}`"))
-                .and_then(parse_number)
-        };
-        let montgomery_a = match read_map_number("montgomery_A") {
-            Ok(value) => value,
-            Err(reason) => return (response("transfer", "error", json!({"reason": reason})), 1),
-        };
-        let montgomery_b = match read_map_number("montgomery_B") {
-            Ok(value) => value,
-            Err(reason) => return (response("transfer", "error", json!({"reason": reason})), 1),
-        };
-        let recorded_shift = match read_map_number("shift_A_over_3") {
-            Ok(value) => value,
-            Err(reason) => return (response("transfer", "error", json!({"reason": reason})), 1),
-        };
-        let composed = match PrimeMontgomeryQuadraticCoverP::try_new(
-            p.clone(),
-            montgomery_a,
-            montgomery_b,
-            shift.clone(),
-        ) {
-            Ok(cover) => cover,
-            Err(PrimeMontgomeryQuadraticCoverError::Adapter(
-                PrimeMontgomeryAdapterError::UnsupportedPrimalityProofRange { .. },
-            ))
-            | Err(PrimeMontgomeryQuadraticCoverError::Cover(
-                PrimeQuadraticCoverError::UnsupportedPrimalityProofRange { .. },
-            )) => return unsupported_prime(),
-            Err(error) => {
+    enum TargetAdapter {
+        Direct,
+        Montgomery(PrimeMontgomeryAdapterP),
+        Edwards(PrimeEdwardsAdapterP),
+    }
+
+    let read_map_number = |target_model_map: &Value, name: &str| -> Result<BigUint, String> {
+        target_model_map[name]
+            .as_str()
+            .ok_or_else(|| format!("normalized target map is missing `{name}`"))
+            .and_then(parse_number)
+    };
+    let normalized_kind = normalization
+        .as_ref()
+        .and_then(|target_model_map| target_model_map["kind"].as_str());
+    let (cover, target_adapter) = match (normalization.as_ref(), normalized_kind) {
+        (None, None) => {
+            let cover = match PrimeQuadraticCoverP::try_new(
+                p.clone(),
+                model.a.clone(),
+                model.b.clone(),
+                shift.clone(),
+            ) {
+                Ok(cover) => cover,
+                Err(PrimeQuadraticCoverError::UnsupportedPrimalityProofRange { .. }) => {
+                    return unsupported_prime()
+                }
+                Err(error) => {
+                    return (
+                        response(
+                            "transfer",
+                            "error",
+                            json!({"reason": format!("prime cover runtime validation failed: {error}")}),
+                        ),
+                        1,
+                    )
+                }
+            };
+            (cover, TargetAdapter::Direct)
+        }
+        (Some(target_model_map), Some("montgomery_from_short")) => {
+            let montgomery_a = match read_map_number(target_model_map, "montgomery_A") {
+                Ok(value) => value,
+                Err(reason) => {
+                    return (response("transfer", "error", json!({"reason": reason})), 1)
+                }
+            };
+            let montgomery_b = match read_map_number(target_model_map, "montgomery_B") {
+                Ok(value) => value,
+                Err(reason) => {
+                    return (response("transfer", "error", json!({"reason": reason})), 1)
+                }
+            };
+            let recorded_shift = match read_map_number(target_model_map, "shift_A_over_3") {
+                Ok(value) => value,
+                Err(reason) => {
+                    return (response("transfer", "error", json!({"reason": reason})), 1)
+                }
+            };
+            let composed = match PrimeMontgomeryQuadraticCoverP::try_new(
+                p.clone(),
+                montgomery_a,
+                montgomery_b,
+                shift.clone(),
+            ) {
+                Ok(cover) => cover,
+                Err(PrimeMontgomeryQuadraticCoverError::Adapter(
+                    PrimeMontgomeryAdapterError::UnsupportedPrimalityProofRange { .. },
+                ))
+                | Err(PrimeMontgomeryQuadraticCoverError::Cover(
+                    PrimeQuadraticCoverError::UnsupportedPrimalityProofRange { .. },
+                )) => return unsupported_prime(),
+                Err(error) => {
+                    return (
+                        response(
+                            "transfer",
+                            "error",
+                            json!({"reason": format!("normalized Montgomery cover runtime validation failed: {error}")}),
+                        ),
+                        1,
+                    )
+                }
+            };
+            let short_a_decimal = model.a.to_str_radix(10);
+            let short_b_decimal = model.b.to_str_radix(10);
+            if composed.adapter().shift_a_over_3() != &recorded_shift
+                || composed.adapter().short_a() != &model.a
+                || composed.adapter().short_b() != &model.b
+                || target_model_map["source_model"]["a"].as_str() != Some(short_a_decimal.as_str())
+                || target_model_map["source_model"]["b"].as_str() != Some(short_b_decimal.as_str())
+                || target_model_map.get("target_model") != Some(&request.model)
+            {
                 return (
                     response(
                         "transfer",
                         "error",
-                        json!({"reason": format!("normalized Montgomery cover runtime validation failed: {error}")}),
+                        json!({"reason": "normalized target map metadata does not match the typed Montgomery composition"}),
                     ),
                     1,
-                )
+                );
             }
-        };
-        let short_a_decimal = model.a.to_str_radix(10);
-        let short_b_decimal = model.b.to_str_radix(10);
-        if composed.adapter().shift_a_over_3() != &recorded_shift
-            || composed.adapter().short_a() != &model.a
-            || composed.adapter().short_b() != &model.b
-            || target_model_map["source_model"]["a"].as_str() != Some(short_a_decimal.as_str())
-            || target_model_map["source_model"]["b"].as_str() != Some(short_b_decimal.as_str())
-            || target_model_map.get("target_model") != Some(&request.model)
-        {
+            (
+                composed.short_cover().clone(),
+                TargetAdapter::Montgomery(composed.adapter().clone()),
+            )
+        }
+        (Some(target_model_map), Some("edwards_from_short")) => {
+            let read_target_number = |name: &str| -> Result<BigUint, String> {
+                request.model[name]
+                    .as_str()
+                    .ok_or_else(|| format!("Edwards target model is missing `{name}`"))
+                    .and_then(parse_number)
+            };
+            let edwards_model = match request.model["form"].as_str() {
+                Some("a*x^2+y^2=1+d*x^2*y^2") => {
+                    let a = match read_target_number("a") {
+                        Ok(value) => value,
+                        Err(reason) => {
+                            return (response("transfer", "error", json!({"reason": reason})), 1)
+                        }
+                    };
+                    let d = match read_target_number("d") {
+                        Ok(value) => value,
+                        Err(reason) => {
+                            return (response("transfer", "error", json!({"reason": reason})), 1)
+                        }
+                    };
+                    PrimeEdwardsModelP::Twisted { a, d }
+                }
+                Some("x^2+y^2=c^2*(1+d*x^2*y^2)") => {
+                    let c = match read_target_number("c") {
+                        Ok(value) => value,
+                        Err(reason) => {
+                            return (response("transfer", "error", json!({"reason": reason})), 1)
+                        }
+                    };
+                    let d = match read_target_number("d") {
+                        Ok(value) => value,
+                        Err(reason) => {
+                            return (response("transfer", "error", json!({"reason": reason})), 1)
+                        }
+                    };
+                    PrimeEdwardsModelP::Scaled { c, d }
+                }
+                _ => {
+                    return (
+                        response(
+                            "transfer",
+                            "error",
+                            json!({"reason": "Edwards normalization metadata is attached to a non-Edwards target model"}),
+                        ),
+                        1,
+                    )
+                }
+            };
+            let recorded_a = match read_map_number(target_model_map, "montgomery_A") {
+                Ok(value) => value,
+                Err(reason) => {
+                    return (response("transfer", "error", json!({"reason": reason})), 1)
+                }
+            };
+            let recorded_b = match read_map_number(target_model_map, "montgomery_B") {
+                Ok(value) => value,
+                Err(reason) => {
+                    return (response("transfer", "error", json!({"reason": reason})), 1)
+                }
+            };
+            let recorded_shift = match read_map_number(target_model_map, "shift_A_over_3") {
+                Ok(value) => value,
+                Err(reason) => {
+                    return (response("transfer", "error", json!({"reason": reason})), 1)
+                }
+            };
+            let recorded_scale = match read_map_number(target_model_map, "edwards_scale") {
+                Ok(value) => value,
+                Err(reason) => {
+                    return (response("transfer", "error", json!({"reason": reason})), 1)
+                }
+            };
+            let composed = match PrimeEdwardsQuadraticCoverP::try_new(
+                p.clone(),
+                edwards_model,
+                shift.clone(),
+            ) {
+                Ok(cover) => cover,
+                Err(PrimeEdwardsQuadraticCoverError::Adapter(
+                    PrimeEdwardsAdapterError::Montgomery(
+                        PrimeMontgomeryAdapterError::UnsupportedPrimalityProofRange { .. },
+                    ),
+                ))
+                | Err(PrimeEdwardsQuadraticCoverError::Cover(
+                    PrimeQuadraticCoverError::UnsupportedPrimalityProofRange { .. },
+                )) => return unsupported_prime(),
+                Err(error) => {
+                    return (
+                        response(
+                            "transfer",
+                            "error",
+                            json!({"reason": format!("normalized projective Edwards cover runtime validation failed: {error}")}),
+                        ),
+                        1,
+                    )
+                }
+            };
+            if let Err(error) = composed.validate() {
+                return (
+                    response(
+                        "transfer",
+                        "error",
+                        json!({"reason": format!("normalized projective Edwards cover replay failed: {error}")}),
+                    ),
+                    1,
+                );
+            }
+            let adapter = composed.adapter();
+            let short_a_decimal = model.a.to_str_radix(10);
+            let short_b_decimal = model.b.to_str_radix(10);
+            if adapter.montgomery_adapter().montgomery_a() != &recorded_a
+                || adapter.montgomery_adapter().montgomery_b() != &recorded_b
+                || adapter.montgomery_adapter().shift_a_over_3() != &recorded_shift
+                || adapter.scale() != &recorded_scale
+                || adapter.short_a() != &model.a
+                || adapter.short_b() != &model.b
+                || target_model_map["source_model"]["a"].as_str() != Some(short_a_decimal.as_str())
+                || target_model_map["source_model"]["b"].as_str() != Some(short_b_decimal.as_str())
+                || target_model_map.get("target_model") != Some(&request.model)
+            {
+                return (
+                    response(
+                        "transfer",
+                        "error",
+                        json!({"reason": "normalized target map metadata does not match the typed projective Edwards composition"}),
+                    ),
+                    1,
+                );
+            }
+            (
+                composed.short_cover().clone(),
+                TargetAdapter::Edwards(adapter.clone()),
+            )
+        }
+        (Some(target_model_map), _) => {
             return (
                 response(
                     "transfer",
-                    "error",
-                    json!({"reason": "normalized target map metadata does not match the typed Montgomery composition"}),
+                    "unsupported",
+                    json!({
+                        "reason": "normalized target map requires an unimplemented typed projective backend",
+                        "construction_status": "explicit_verified",
+                        "transfer_status": "unsupported_normalized_target_transfer_backend",
+                        "target_model_map_kind": target_model_map["kind"],
+                    }),
                 ),
-                1,
-            );
+                2,
+            )
         }
-        (
-            composed.short_cover().clone(),
-            Some(composed.adapter().clone()),
-        )
-    } else {
-        let cover = match PrimeQuadraticCoverP::try_new(
-            p.clone(),
-            model.a.clone(),
-            model.b.clone(),
-            shift.clone(),
-        ) {
-            Ok(cover) => cover,
-            Err(PrimeQuadraticCoverError::UnsupportedPrimalityProofRange { .. }) => {
-                return unsupported_prime()
-            }
-            Err(error) => {
-                return (
-                    response(
-                        "transfer",
-                        "error",
-                        json!({"reason": format!("prime cover runtime validation failed: {error}")}),
-                    ),
-                    1,
-                )
-            }
-        };
-        (cover, None)
+        (None, Some(_)) => unreachable!("normalization kind requires normalization metadata"),
     };
     let certificate_source = match prime_poly(&curve_construction.f, &p, "certificate source f") {
         Ok(polynomial) => polynomial,
@@ -1696,23 +2009,37 @@ fn prime_transfer(
             .point
             .as_ref()
             .ok_or_else(|| "operation requires `point`".to_string())?;
-        if let Some(adapter) = &montgomery_adapter {
-            let point = prime_montgomery_point_from_wire(wire, &p)?;
-            adapter
-                .montgomery_to_short(&point)
-                .map_err(|error| error.to_string())
-        } else {
-            prime_point_from_wire(wire, &p)
+        match &target_adapter {
+            TargetAdapter::Direct => prime_point_from_wire(wire, &p),
+            TargetAdapter::Montgomery(adapter) => {
+                let point = prime_montgomery_point_from_wire(wire, &p)?;
+                adapter
+                    .montgomery_to_short(&point)
+                    .map_err(|error| error.to_string())
+            }
+            TargetAdapter::Edwards(adapter) => {
+                let point = prime_edwards_point_from_wire(wire, &p)?;
+                adapter
+                    .edwards_to_short(&point)
+                    .map_err(|error| error.to_string())
+            }
         }
     };
     let point_json = |point: &PrimeEllipticPointP| -> Result<Value, String> {
-        if let Some(adapter) = &montgomery_adapter {
-            let point = adapter
-                .short_to_montgomery(point)
-                .map_err(|error| error.to_string())?;
-            Ok(prime_montgomery_point_to_json(&point))
-        } else {
-            Ok(prime_point_to_json(point))
+        match &target_adapter {
+            TargetAdapter::Direct => Ok(prime_point_to_json(point)),
+            TargetAdapter::Montgomery(adapter) => {
+                let point = adapter.short_to_montgomery(point).map_err(|error| {
+                    format!("internal target-coordinate output invariant failed: {error}")
+                })?;
+                Ok(prime_montgomery_point_to_json(&point))
+            }
+            TargetAdapter::Edwards(adapter) => {
+                let point = adapter.short_to_edwards(point).map_err(|error| {
+                    format!("internal target-coordinate output invariant failed: {error}")
+                })?;
+                Ok(prime_edwards_point_to_json(&point))
+            }
         }
     };
     let order = || -> Result<BigUint, String> {
@@ -1728,7 +2055,7 @@ fn prime_transfer(
             let divisor = divisor()?;
             let image = cover
                 .pushforward_arbitrary_balanced_class(&divisor)
-                .map_err(|error| error.to_string())?;
+                .map_err(|error| format!("internal pushforward invariant failed: {error}"))?;
             Ok(json!({
                 "input": balanced_divisor_to_wire(&divisor),
                 "image": point_json(&image)?,
@@ -1739,7 +2066,7 @@ fn prime_transfer(
             let divisor = divisor()?;
             let transformed = cover
                 .deck_transform(&divisor)
-                .map_err(|error| error.to_string())?;
+                .map_err(|error| format!("internal deck-transform invariant failed: {error}"))?;
             Ok(json!({
                 "input": balanced_divisor_to_wire(&divisor),
                 "deck_transform": balanced_divisor_to_wire(&transformed),
@@ -1750,7 +2077,7 @@ fn prime_transfer(
             let point = point()?;
             let pullback = cover
                 .pullback_point_class(&point)
-                .map_err(|error| error.to_string())?;
+                .map_err(|error| format!("internal pullback invariant failed: {error}"))?;
             Ok(json!({
                 "input": point_json(&point)?,
                 "pullback": balanced_divisor_to_wire(&pullback),
@@ -1760,7 +2087,9 @@ fn prime_transfer(
             let point = point()?;
             let certificate = cover
                 .pull_push_composition_certificate(&point)
-                .map_err(|error| error.to_string())?;
+                .map_err(|error| {
+                    format!("internal pull-push composition invariant failed: {error}")
+                })?;
             Ok(json!({
                 "input": point_json(&certificate.input)?,
                 "pullback": balanced_divisor_to_wire(&certificate.pullback),
@@ -1772,9 +2101,12 @@ fn prime_transfer(
         })(),
         TransferOperation::PushPullCompositionCertificate => (|| {
             let divisor = divisor()?;
-            let certificate = cover
-                .push_pull_composition_certificate(&divisor)
-                .map_err(|error| error.to_string())?;
+            let certificate =
+                cover
+                    .push_pull_composition_certificate(&divisor)
+                    .map_err(|error| {
+                        format!("internal push-pull composition invariant failed: {error}")
+                    })?;
             Ok(json!({
                 "input": balanced_divisor_to_wire(&certificate.input),
                 "pushforward": point_json(&certificate.pushforward)?,
@@ -1809,31 +2141,44 @@ fn prime_transfer(
             };
             if cover
                 .checked_target_scalar_mul(&generator, &annihilator)
-                .map_err(|error| error.to_string())?
+                .map_err(|error| {
+                    format!("internal target scalar-multiplication invariant failed: {error}")
+                })?
                 != PrimeEllipticPointP::Infinity
             {
                 return Err("checked annihilator does not kill the named generator".into());
             }
             let certificate = cover
                 .pull_push_composition_certificate(&generator)
-                .map_err(|error| error.to_string())?;
+                .map_err(|error| {
+                    format!("internal pull-push composition invariant failed: {error}")
+                })?;
             if certificate.pullback.is_identity() {
-                return Err("named nonidentity generator had identity pullback".into());
+                return Err(
+                    "internal subgroup invariant failed: named nonidentity generator had identity pullback"
+                        .into(),
+                );
             }
             if !certificate
                 .pullback
                 .checked_scalar_mul(&annihilator, cover.source_curve())
-                .map_err(|error| error.to_string())?
+                .map_err(|error| {
+                    format!("internal pullback scalar-multiplication invariant failed: {error}")
+                })?
                 .is_identity()
             {
-                return Err("checked annihilator did not kill the generator pullback".into());
+                return Err(
+                    "internal subgroup invariant failed: checked annihilator did not kill the generator pullback"
+                        .into(),
+                );
             }
             let recovered = cover
                 .checked_target_scalar_mul(&certificate.pushforward, &degree_inverse)
-                .map_err(|error| error.to_string())?;
+                .map_err(|error| format!("internal target recovery invariant failed: {error}"))?;
             if recovered != generator {
                 return Err(
-                    "degree-inverse pushforward did not recover the named generator".into(),
+                    "internal subgroup invariant failed: degree-inverse pushforward did not recover the named generator"
+                        .into(),
                 );
             }
             Ok(json!({
@@ -1893,8 +2238,8 @@ fn prime_transfer(
     };
 
     let operation = transfer_operation_name(request.operation);
-    let (family, map, coordinate_scope, scope) = if let Some(adapter) = &montgomery_adapter {
-        (
+    let (family, map, coordinate_scope, scope) = match &target_adapter {
+        TargetAdapter::Montgomery(adapter) => (
             "normalized_prime_quadratic_pullback_v1_split_sextic_balanced_montgomery",
             json!({
                 "short_intermediate": {"X": format!("u^2+0x{shift:x}"), "Y": "v"},
@@ -1908,15 +2253,45 @@ fn prime_transfer(
                 },
             }),
             "all target point inputs and outputs use the original Montgomery coordinates; balanced divisors use the normalized split-sextic source",
-            "checked induced map over an admitted odd prime and an everywhere-defined projective Montgomery isomorphism; exact subgroup-order, extension-field, Edwards exceptional-point, solver, scaling, and comparative-cost claims are outside this command",
-        )
-    } else {
-        (
+            "checked induced map over an admitted odd prime and an everywhere-defined projective Montgomery isomorphism; exact subgroup-order, extension-field, solver, scaling, and comparative-cost claims are outside this command",
+        ),
+        TargetAdapter::Edwards(adapter) => (
+            "normalized_prime_quadratic_pullback_v1_split_sextic_balanced_projective_edwards",
+            json!({
+                "short_intermediate": {"X": format!("u^2+0x{shift:x}"), "Y": "v"},
+                "short_to_montgomery": {
+                    "u": format!("0x{:x}*X-0x{:x}", adapter.montgomery_adapter().montgomery_b(), adapter.montgomery_adapter().shift_a_over_3()),
+                    "w": format!("0x{:x}*Y", adapter.montgomery_adapter().montgomery_b()),
+                },
+                "montgomery_projective_to_edwards": {
+                    "generic": "[c*U*(U+V):c*W*(U-V):W*(U+V):c^2*U*(U-V)]",
+                    "montgomery_identity": "[0:1:0] -> [0:c:1:0]",
+                    "montgomery_two_torsion": "[0:0:1] -> [0:-c:1:0]",
+                    "scale_c": format!("0x{:x}", adapter.scale()),
+                },
+                "edwards_projective_to_montgomery": {
+                    "z_zero_x_zero": "[X:Y:Z:T] -> [-T:-c*Y:T]",
+                    "z_zero_y_zero": "[X:Y:Z:T] -> [c*X+T:0:c*X-T]",
+                    "affine_two_torsion_x_zero_y_minus_cz": "[X:Y:Z:T] -> [0:0:1]",
+                    "otherwise_including_identity": "[X:Y:Z:T] -> [X*(c*Z+Y):c*Z*(c*Z+Y):X*(c*Z-Y)]",
+                },
+                "canonicalization": "scale to Z=1 when Z!=0; otherwise scale to X=1 when X!=0; otherwise scale to Y=1",
+                "coordinate_isomorphism": {
+                    "degree": 1,
+                    "field_of_definition": "same_prime_field",
+                    "identity": "branch_complete_mutual_inverse_on_the_checked_P3_models",
+                },
+                "projective_model": "extended_edwards_P3_graph_closure_XY_equals_ZT",
+            }),
+            "all target point inputs accept affine Edwards coordinates or explicit [X:Y:Z:T] coordinates and all target outputs use canonical projective Edwards coordinates; balanced divisors use the normalized split-sextic source",
+            "checked induced map over an admitted odd prime and a branch-complete projective Edwards isomorphism; exact subgroup-order, extension-field, global formal-isomorphism, solver, scaling, and comparative-cost claims are outside this command",
+        ),
+        TargetAdapter::Direct => (
             "prime_quadratic_pullback_v1_split_sextic_balanced",
             json!({"x": format!("u^2+0x{shift:x}"), "y": "v"}),
             "target point inputs and outputs use direct short-Weierstrass coordinates; balanced divisors use the split-sextic source",
             "checked induced map over a direct odd prime inside the strict deterministic primality-proof boundary; exact subgroup-order, extension-field, solver, scaling, and comparative-cost claims are outside this command",
-        )
+        ),
     };
     match computed {
         Ok(result) => (
@@ -1931,6 +2306,10 @@ fn prime_transfer(
                         "curve_construction": curve_construction,
                         "source_genus": 2,
                         "map_degree": 2,
+                        "target_coordinate_edge_degree": match &target_adapter {
+                            TargetAdapter::Direct => Value::Null,
+                            TargetAdapter::Montgomery(_) | TargetAdapter::Edwards(_) => json!(1),
+                        },
                         "map": map,
                         "coordinate_scope": coordinate_scope,
                         "infinity": "two_base_field_rational_points_both_mapping_to_target_identity",
@@ -1941,6 +2320,14 @@ fn prime_transfer(
                 }),
             ),
             0,
+        ),
+        Err(reason) if reason.starts_with("internal ") => (
+            response(
+                "transfer",
+                "error",
+                json!({"operation": operation, "reason": reason}),
+            ),
+            1,
         ),
         Err(reason) => (
             response(
@@ -3030,6 +3417,28 @@ mod tests {
         })
     }
 
+    fn twisted_edwards_f7_model() -> Value {
+        json!({
+            "v": "1",
+            "form": "a*x^2+y^2=1+d*x^2*y^2",
+            "p": "7",
+            "field": "fp-7",
+            "a": "1",
+            "d": "2",
+        })
+    }
+
+    fn scaled_edwards_f7_model() -> Value {
+        json!({
+            "v": "1",
+            "form": "x^2+y^2=c^2*(1+d*x^2*y^2)",
+            "p": "7",
+            "field": "fp-7",
+            "c": "2",
+            "d": "5",
+        })
+    }
+
     fn prime_p73_model() -> Value {
         json!({
             "v": "1",
@@ -3528,27 +3937,27 @@ mod tests {
         .expect("current transfer catalog");
         assert!(complete, "{catalog}");
         assert_eq!(catalog["schema_version"], TRANSFER_CATALOG_SCHEMA);
-        assert_eq!(catalog["summary"]["binary_maps"], 174);
-        assert_eq!(catalog["summary"]["maps_with_named_subgroups"], 147);
-        assert_eq!(catalog["summary"]["maps_without_named_subgroups"], 27);
-        assert_eq!(catalog["summary"]["named_subgroup_records"], 150);
-        assert_eq!(catalog["summary"]["supported_named_subgroup_records"], 150);
+        assert_eq!(catalog["summary"]["binary_maps"], 176);
+        assert_eq!(catalog["summary"]["maps_with_named_subgroups"], 144);
+        assert_eq!(catalog["summary"]["maps_without_named_subgroups"], 32);
+        assert_eq!(catalog["summary"]["named_subgroup_records"], 147);
+        assert_eq!(catalog["summary"]["supported_named_subgroup_records"], 147);
         assert_eq!(catalog["summary"]["failed_named_subgroup_records"], 0);
         let records = catalog["records"].as_array().expect("map records");
-        assert_eq!(records.len(), 174);
+        assert_eq!(records.len(), 176);
         assert_eq!(
             records
                 .iter()
                 .filter(|record| record["status"] == "supported_on_all_named_generated_subgroups")
                 .count(),
-            147
+            144
         );
         assert_eq!(
             records
                 .iter()
                 .filter(|record| record["status"] == "not_applicable_no_named_subgroup")
                 .count(),
-            27
+            32
         );
         let subgroup_rows = records
             .iter()
@@ -3566,7 +3975,7 @@ mod tests {
                         == "proved"
                 )
                 .count(),
-            102
+            99
         );
         assert_eq!(
             subgroup_rows
@@ -4107,7 +4516,7 @@ mod tests {
         );
         assert_eq!(
             answer["result"]["verification"]["composition"],
-            "verified_pi_push_pi_pull_equals_multiplication_by_2_and_pi_pull_pi_push_equals_1_plus_deck"
+            "implemented_checked_certificate_operations_available_not_replayed_by_construct_or_verify"
         );
         assert_eq!(
             answer["result"]["verification"]["target_model_transfer"],
@@ -4253,6 +4662,181 @@ mod tests {
             .as_str()
             .unwrap()
             .contains("not on the Montgomery model"));
+    }
+
+    #[test]
+    fn normalized_edwards_cover_accepts_affine_identity_and_both_boundary_charts() {
+        let model = twisted_edwards_f7_model();
+        let (constructed, construct_code) = construct(model.clone());
+        assert_eq!(construct_code, 0, "{constructed}");
+        assert_eq!(constructed["status"], "ok");
+        assert_eq!(
+            constructed["result"]["verification"]["target_model_transfer"],
+            "implemented_branch_complete_projective_edwards_adapter_runtime_global_formal_proof_not_claimed"
+        );
+        assert_eq!(
+            constructed["result"]["verification"]["composition"],
+            "implemented_checked_certificate_operations_available_not_replayed_by_construct_or_verify"
+        );
+        assert_eq!(
+            constructed["result"]["verification"]["typed_runtime_replay"],
+            "reconstructed_and_validated_for_this_certificate"
+        );
+
+        let cases = [
+            BinaryPointWire::Affine {
+                x: "0".into(),
+                y: "1".into(),
+            },
+            // Z=0,X=0 boundary chart; 1^2=2*2^2 in F_7.
+            BinaryPointWire::Projective {
+                x: "0".into(),
+                y: "1".into(),
+                z: "0".into(),
+                t: "2".into(),
+            },
+            // Z=0,Y=0 boundary chart; 1^2=2*2^2 in F_7.
+            BinaryPointWire::Projective {
+                x: "1".into(),
+                y: "0".into(),
+                z: "0".into(),
+                t: "2".into(),
+            },
+        ];
+        for point in cases {
+            let request = TransferRequest {
+                schema: TRANSFER_SCHEMA.into(),
+                model: model.clone(),
+                operation: TransferOperation::PullPushCompositionCertificate,
+                divisor: None,
+                point: Some(point),
+                order: None,
+            };
+            let (answer, code) = transfer(request);
+            assert_eq!(code, 0, "{answer}");
+            assert_eq!(answer["result"]["result"]["identity_holds"], true);
+            assert_eq!(answer["result"]["result"]["input"]["kind"], "projective");
+            assert_eq!(
+                answer["result"]["context"]["family"],
+                "normalized_prime_quadratic_pullback_v1_split_sextic_balanced_projective_edwards"
+            );
+        }
+    }
+
+    #[test]
+    fn scaled_edwards_identity_replays_in_original_coordinates() {
+        let model = scaled_edwards_f7_model();
+        let request = TransferRequest {
+            schema: TRANSFER_SCHEMA.into(),
+            model,
+            operation: TransferOperation::PullPushCompositionCertificate,
+            divisor: None,
+            point: Some(BinaryPointWire::Affine {
+                x: "0".into(),
+                y: "2".into(),
+            }),
+            order: None,
+        };
+        let (answer, code) = transfer(request);
+        assert_eq!(code, 0, "{answer}");
+        assert_eq!(answer["result"]["result"]["identity_holds"], true);
+        assert_eq!(
+            answer["result"]["result"]["input"],
+            json!({"kind":"projective", "x":"0x0", "y":"0x2", "z":"0x1", "t":"0x0"})
+        );
+    }
+
+    #[test]
+    fn edwards_transfer_rejects_malformed_t_and_projective_model_confusion() {
+        let malformed = TransferRequest {
+            schema: TRANSFER_SCHEMA.into(),
+            model: twisted_edwards_f7_model(),
+            operation: TransferOperation::Pullback,
+            divisor: None,
+            point: Some(BinaryPointWire::Projective {
+                x: "0".into(),
+                y: "1".into(),
+                z: "1".into(),
+                t: "1".into(),
+            }),
+            order: None,
+        };
+        let (rejected, rejected_code) = transfer(malformed);
+        assert_eq!(rejected_code, 3, "{rejected}");
+        assert_eq!(rejected["status"], "invalid_input");
+        assert!(rejected["result"]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("not on the selected Edwards model"));
+
+        let confused = TransferRequest {
+            schema: TRANSFER_SCHEMA.into(),
+            model: json!({
+                "v":"1", "form":"B*y^2=x^3+A*x^2+x", "p":"7",
+                "field":"fp-7", "A":"3", "B":"1"
+            }),
+            operation: TransferOperation::Pullback,
+            divisor: None,
+            point: Some(BinaryPointWire::Projective {
+                x: "0".into(),
+                y: "1".into(),
+                z: "1".into(),
+                t: "0".into(),
+            }),
+            order: None,
+        };
+        let (rejected, rejected_code) = transfer(confused);
+        assert_eq!(rejected_code, 3, "{rejected}");
+        assert_eq!(rejected["status"], "invalid_input");
+        assert!(rejected["result"]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("only valid for an Edwards target"));
+    }
+
+    #[test]
+    fn twisted_and_scaled_edwards_model_tags_cannot_be_confused_end_to_end() {
+        let cases = [
+            (
+                scaled_edwards_f7_model(),
+                // Valid on twisted (a,d)=(1,2), including XY=ZT, but not on
+                // the scaled (c,d)=(2,5) first quadric.
+                BinaryPointWire::Projective {
+                    x: "0".into(),
+                    y: "1".into(),
+                    z: "0".into(),
+                    t: "2".into(),
+                },
+            ),
+            (
+                twisted_edwards_f7_model(),
+                // The scaled model's affine identity [0:2:1:0] is not the
+                // twisted model's identity [0:1:1:0].
+                BinaryPointWire::Projective {
+                    x: "0".into(),
+                    y: "2".into(),
+                    z: "1".into(),
+                    t: "0".into(),
+                },
+            ),
+        ];
+        for (model, point) in cases {
+            let request = TransferRequest {
+                schema: TRANSFER_SCHEMA.into(),
+                model,
+                operation: TransferOperation::Pullback,
+                divisor: None,
+                point: Some(point),
+                order: None,
+            };
+            let (rejected, code) = transfer(request);
+            assert_eq!(code, 3, "{rejected}");
+            assert_eq!(rejected["status"], "invalid_input");
+            assert!(rejected["result"]["reason"]
+                .as_str()
+                .unwrap()
+                .contains("not on the selected Edwards model"));
+        }
     }
 
     #[test]
