@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 //! One cold balanced/left projective F4 attempt per process. See PROTOCOL.md.
+=======
+//! One frozen balanced-vs-left PKM/Semaev F4 attempt per process. See PROTOCOL.md.
+>>>>>>> origin/main
 use crypto_lib::cryptanalysis::{
     challenge_ladder::is_prime_u64,
     ic_boundary::{CountedGroup, GroupOps, OracleCounters, PrimeCurve, PrimeInstance, PrimePoint},
@@ -90,7 +94,11 @@ fn parse_u64(s: &str, label: &str) -> Result<u64, String> {
 fn run(args: &[String]) -> Result<Value, String> {
     if args.len() != 6 {
         return Err(
+<<<<<<< HEAD
             "usage: projective_balanced_f4_cold P T M left|balanced cancel|scalar|rank K".into(),
+=======
+            "usage: projective_balanced_f4_cold P T 4 left|balanced cancel|scalar|rank K".into(),
+>>>>>>> origin/main
         );
     }
     let (p, t, m) = (
@@ -184,6 +192,7 @@ fn run(args: &[String]) -> Result<Value, String> {
         decomposable_points(curve, &base, m, &mut reference_ops).contains(&curve.key(&target));
     let reference_ns = reference_started.elapsed().as_nanos();
     let solver = oracle.solver_totals().ok_or("missing solver totals")?;
+<<<<<<< HEAD
     let stop_flags = {
         let report = oracle
             .dataset_artifact()
@@ -210,6 +219,33 @@ fn run(args: &[String]) -> Result<Value, String> {
         }
         Value::Object(flags)
     };
+=======
+    let stop_flags =
+        if let Some(report) = oracle.dataset_artifact().and_then(|a| a.get("f4_report")) {
+            let mut flags = serde_json::Map::new();
+            for key in [
+                "inconsistent",
+                "timed_out",
+                "oversize",
+                "degree_reached",
+                "observed_productive_degree_max",
+                "pairs_above_bound",
+                "max_rows",
+                "max_cols",
+                "max_nnz",
+                "critical_pairs_reduced",
+                "full_exposed_native_report_debug",
+            ] {
+                flags.insert(
+                    key.to_string(),
+                    report.get(key).cloned().ok_or("trace flag missing")?,
+                );
+            }
+            Some(Value::Object(flags))
+        } else {
+            None
+        };
+>>>>>>> origin/main
     let status = if !witness_ok || witness.is_some() != truth {
         "mismatch"
     } else if solver.budget_exceeded > 0 {
