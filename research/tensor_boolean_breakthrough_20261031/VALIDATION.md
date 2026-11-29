@@ -2051,3 +2051,39 @@ positive success still requires a checked strict inequality placing its
 normalized right-hand side below one. Successful-round correctness, retry
 expectation, semantic point/recovery costs and the end-to-end complexity
 theorem remain open. [pcc:unverified]
+
+## 2026-11-29 actual-machine positive round success
+
+`MachinePositiveSuccess.lean` converts the total failure upper bound into an
+explicit successful-round witness:
+
+- `strict_card_bound_of_normalized_failure` converts a dimensionless budget
+  below one into a strict natural-number cardinality bound;
+- `exists_outside_of_real_card_bound` extracts a finite element outside a
+  real-bounded failure finset;
+- `normalized_machine_budget` checks cancellation of the exact tag-space
+  cardinality; and
+- `machineRoundSpec_positive_success` specializes all three steps to the
+  actual machine round, returning `ν < ν₀`, tags, acceptance, planted-block
+  nonsingularity and every `GoodAt` premise.
+
+Validation commands:
+
+```text
+lake build MachinePositiveSuccess
+tools/lean/proof-gate.sh --out /tmp/machine-positive-success-gate \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,676 jobs. The new source and Lake root were
+staged before the gate, which reports:
+
+```text
+PASS 606 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The proof uses the exact normalized condition
+`exp(-(2B+s)/4) + |I|*2B/ν₀ + sum_i 1/D_i < 1` and no independence premise.
+It has not yet established that condition for a chosen asymptotic parameter
+schedule. `round_output` still requires actual Howell/CRT and small-prime
+results, and retries plus every bit cost remain open. [pcc:unverified]
