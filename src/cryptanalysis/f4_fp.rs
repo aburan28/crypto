@@ -4093,7 +4093,31 @@ fn eliminate_sparse(row: &mut [u64], nz: &[(u32, u64)], col: usize, fp: Barrett)
 /// RREF so each sparse pivot is walked once per row instead of as a dense
 /// SIMD update of mostly zeros.
 fn sparse_tail_u32(pivot: &[u32], col: usize) -> Option<Box<[(u32, u32)]>> {
-    sparse_tail_u32_thresh(pivot, col, 1, 4)
+    // Default dens ≤ 1/4; override numerator/denominator with
+    // `F4_FP_SPARSE_DEF_NUM` / `F4_FP_SPARSE_DEF_DEN` for matched A/B.
+    sparse_tail_u32_thresh(pivot, col, sparse_def_num(), sparse_def_den())
+}
+
+fn sparse_def_num() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_SPARSE_DEF_NUM")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (1..=8).contains(&n))
+            .unwrap_or(1)
+    })
+}
+
+fn sparse_def_den() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_SPARSE_DEF_DEN")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (1..=16).contains(&n))
+            .unwrap_or(4)
+    })
 }
 
 /// Pack `(column, value)` when nnz/tail ≤ `num/den`.
@@ -6168,7 +6192,19 @@ fn fl_blocked_pairs() -> bool {
 }
 
 /// Pair rows reduced together in [`reduce_pairs_blocked`].
-const FL_PAIR_BLOCK: usize = 64;
+/// Default 96: on NTT m=3 t=5 @4t interleaved cool A/B preferred 96 over
+/// 64/128 (~4.99× / gap ~10 ms to cool-median ≥5× with inblock=16Ki);
+/// override with `F4_FP_PAIR_BLOCK`.
+fn fl_pair_block() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_PAIR_BLOCK")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (8..=512).contains(&n))
+            .unwrap_or(96)
+    })
+}
 
 /// Free columns per tile in [`reduce_pairs_blocked`]: a block's
 /// accumulators over one tile (64 × 256 × 8 bytes) stay in L2.
@@ -6209,8 +6245,9 @@ fn pair_u64_acc_safe(p: u64, n_reducers: usize) -> bool {
 /// blocks in parallel, and how many pair rows a block holds.  Shared by
 /// both forms so the f4-parallel dispatch applies to either kernel.
 fn pairs_blocked_dispatch(pair_rows: &[Vec<(u32, u64)>], n_free: usize) -> (bool, usize) {
+    let block = fl_pair_block();
     if par_old() {
-        (pair_rows.len() * n_free > PAR_WORK, FL_PAIR_BLOCK)
+        (pair_rows.len() * n_free > PAR_WORK, block)
     } else {
         // the update work (about half a row of `B'` per entry), and
         // blocks small enough to give every thread a few of them
@@ -6221,9 +6258,9 @@ fn pairs_blocked_dispatch(pair_rows: &[Vec<(u32, u64)>], n_free: usize) -> (bool
             pair_rows
                 .len()
                 .div_ceil(2 * threads)
-                .clamp(8, FL_PAIR_BLOCK)
+                .clamp(8, block)
         } else {
-            FL_PAIR_BLOCK
+            block
         };
         (spread, per)
     }
@@ -13493,7 +13530,7 @@ impl Drop for VisitAccountingSession<'_> {
     }
 }
 
-const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 38] = [
+const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 41] = [
     "F4_DEBUG",
     "F4_FP_BRANCH",
     "F4_FP_DEFERRED_CHUNK",
@@ -13520,6 +13557,7 @@ const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 38] = [
     "F4_FP_NARROW_ACC",
     "F4_FP_NORMALIZE_AFTER",
     "F4_FP_PACKED",
+    "F4_FP_PAIR_BLOCK",
     "F4_FP_PAIR_TILE",
     "F4_FP_PAR_FL_INBLOCK",
     "F4_FP_PAR_FL_MODE",
@@ -13529,6 +13567,8 @@ const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 38] = [
     "F4_FP_PAR_PROF",
     "F4_FP_PAR_SYM_FRONTIER",
     "F4_FP_PAR_SYM_SEEDS",
+    "F4_FP_SPARSE_DEF_DEN",
+    "F4_FP_SPARSE_DEF_NUM",
     "F4_FP_SYMBOLIC_PAR",
     "F4_FP_THREAD_OPS",
     "F4_STAIR",
