@@ -246,8 +246,9 @@ fn projective_s3_chain(
     equations
 }
 
-/// Four-leaf balanced split with the same normalized projective charts as
-/// `projective_s3_chain`: each pair has its own `(u:z)` sum abscissa.
+/// Four summands with a balanced split: each pair reaches a normalized
+/// projective auxiliary, then the two auxiliaries meet the target. The ring
+/// uses the same two selector and free-variable slots as the left chain.
 fn projective_s3_balanced_m4(
     leaves: &[(Pol, Pol)],
     target: (&Pol, &Pol),
@@ -260,13 +261,13 @@ fn projective_s3_balanced_m4(
     assert_eq!(leaves.len(), 4);
     let n = leaves[0].0.n;
     let one = Pol::constant(n, 1, p);
-    let us: Vec<_> = (0..2).map(|k| Pol::var(n, n_t + k)).collect();
-    let zs: Vec<_> = (0..2).map(|k| Pol::var(n, n_membership + k)).collect();
+    let u = [Pol::var(n, n_t), Pol::var(n, n_t + 1)];
+    let z = [Pol::var(n, n_membership), Pol::var(n, n_membership + 1)];
     let mut equations = vec![
         s3_frac(
             (&leaves[0].0, &leaves[0].1),
             (&leaves[1].0, &leaves[1].1),
-            (&us[0], &zs[0]),
+            (&u[0], &z[0]),
             a,
             b,
             p,
@@ -274,15 +275,15 @@ fn projective_s3_balanced_m4(
         s3_frac(
             (&leaves[2].0, &leaves[2].1),
             (&leaves[3].0, &leaves[3].1),
-            (&us[1], &zs[1]),
+            (&u[1], &z[1]),
             a,
             b,
             p,
         ),
-        s3_frac((&us[0], &zs[0]), (&us[1], &zs[1]), target, a, b, p),
+        s3_frac((&u[0], &z[0]), (&u[1], &z[1]), target, a, b, p),
     ];
     for k in 0..2 {
-        equations.push(one.sub(&zs[k], p).mul(&us[k].sub(&one, p), p));
+        equations.push(one.sub(&z[k], p).mul(&u[k].sub(&one, p), p));
     }
     equations
 }
@@ -1025,6 +1026,7 @@ pub struct PkmSemaevOracle {
     g: u64,
     membership: Membership,
     mode: PkmMode,
+    /// Explicit balanced projective m=4 auxiliary topology (`tree=balanced`).
     balanced_tree: bool,
     engine: PkmEngine,
     /// `F_V = ∏_{v ∈ V}(X − v)` for `engine=resgcd`, built on first use.
@@ -1470,7 +1472,7 @@ impl PkmSemaevOracle {
         let prep = self.prepared.as_ref()?;
         Some(serde_json::json!({"schema":"pkm-prepared-system/v1",
             "modulus":prep.ring.p.to_string(),"m":self.m,"t":self.t,"g":self.g.to_string(),
-            "mode":format!("{:?}",self.mode),"tree":if self.balanced_tree { "balanced" } else { "left" },"tower_variables":prep.ring.n_tower(),
+            "mode":format!("{:?}",self.mode),"tower_variables":prep.ring.n_tower(),
             "free_variables":prep.ring.n_free,"variable_order":match self.mode {
                 PkmMode::Chain => "tower blocks by summand, then chain auxiliaries",
                 PkmMode::Projective => "tower blocks by summand, then projective Z selectors, then projective X auxiliaries",
@@ -1485,7 +1487,7 @@ impl PkmSemaevOracle {
             "grid_x":prep.v.iter().map(ToString::to_string).collect::<Vec<_>>(),"original_equation_degrees":prep.degrees,
             "original_equation_recipe":match self.mode {
                 PkmMode::Chain => "chained S3 with affine intermediate x coordinates",
-                PkmMode::Projective if self.balanced_tree => "balanced S3 pair split with normalized projective intermediates and explicit identity charts",
+                PkmMode::Projective if self.balanced_tree => "bihomogeneous balanced m=4 S3 with two normalized projective pair sums and explicit identity charts",
                 PkmMode::Projective => "bihomogeneous chained S3 with normalized projective intermediates and explicit identity charts",
                 PkmMode::Full => "S_(m+1), m=2 S3 or m=3 S4 resultant",
                 PkmMode::Sym => "S_(m+1) through elementary symmetric auxiliaries",
@@ -1498,8 +1500,8 @@ impl PkmSemaevOracle {
     }
 
     fn read_params(&mut self, params: &Params) -> Result<(), String> {
-        // Reject unimplemented chart and variable layouts before a run can
-        // silently measure the default left chain.
+        // Reject unsupported chart and variable-layout requests before a run
+        // can silently measure the default left chain.
         for key in ["charts", "layout"] {
             if params.get(key).is_some() {
                 return Err(format!(
@@ -1522,10 +1524,11 @@ impl PkmSemaevOracle {
         };
         self.balanced_tree = match params.get("tree") {
             None => false,
-            Some("balanced") if self.mode == PkmMode::Projective && self.m == 4 => true,
-            Some(_) => {
-                return Err("pkm-semaev: tree is not implemented for this mode and m".into());
+            Some("balanced") if self.m == 4 && self.mode == PkmMode::Projective => true,
+            Some("balanced") => {
+                return Err("pkm-semaev: tree=balanced needs m=4,mode=projective".into())
             }
+            Some(other) => return Err(format!("pkm-semaev: unsupported tree {other}")),
         };
         self.engine = match params.get("engine") {
             None | Some("f4") => PkmEngine::F4,
@@ -2150,11 +2153,20 @@ impl PkmSemaevOracle {
                     p,
                 )],
                 (PkmMode::Full, _) => unreachable!("checked in read_params"),
-                (PkmMode::Projective, _) if self.balanced_tree => {
-                    projective_s3_balanced_m4(&fr, (&xr_f.0, &xr_f.1), n_membership, n_t, a, b, p)
-                }
                 (PkmMode::Projective, _) => {
-                    projective_s3_chain(&fr, (&xr_f.0, &xr_f.1), n_membership, n_t, a, b, p)
+                    if self.balanced_tree {
+                        projective_s3_balanced_m4(
+                            &fr,
+                            (&xr_f.0, &xr_f.1),
+                            n_membership,
+                            n_t,
+                            a,
+                            b,
+                            p,
+                        )
+                    } else {
+                        projective_s3_chain(&fr, (&xr_f.0, &xr_f.1), n_membership, n_t, a, b, p)
+                    }
                 }
                 (PkmMode::Chain, _) => {
                     let u = |k: usize| Pol::var(n, n_t + k);
@@ -2172,15 +2184,14 @@ impl PkmSemaevOracle {
                 (PkmMode::Full, 2) => vec![s3(&x(0), &x(1), &xr, a, b, p)],
                 (PkmMode::Full, 3) => vec![s4(&x(0), &x(1), &x(2), &xr, a, b, p)],
                 (PkmMode::Full, _) => unreachable!("checked in read_params"),
-                (PkmMode::Projective, _) if self.balanced_tree => {
-                    let one = Pol::constant(n, 1, p);
-                    let leaves: Vec<_> = (0..m).map(|i| (x(i), one.clone())).collect();
-                    projective_s3_balanced_m4(&leaves, (&xr, &one), n_membership, n_t, a, b, p)
-                }
                 (PkmMode::Projective, _) => {
                     let one = Pol::constant(n, 1, p);
                     let leaves: Vec<_> = (0..m).map(|i| (x(i), one.clone())).collect();
-                    projective_s3_chain(&leaves, (&xr, &one), n_membership, n_t, a, b, p)
+                    if self.balanced_tree {
+                        projective_s3_balanced_m4(&leaves, (&xr, &one), n_membership, n_t, a, b, p)
+                    } else {
+                        projective_s3_chain(&leaves, (&xr, &one), n_membership, n_t, a, b, p)
+                    }
                 }
                 (PkmMode::Chain, _) => {
                     let u = |k: usize| Pol::var(n, n_t + k);
@@ -4145,7 +4156,6 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                 "mode",
                 "chain (default for m ≥ 3: affine S₃ links), projective (3≤m≤7: homogeneous links with identity charts), full (S_(m+1)), or sym (m≤4: elementary-symmetric form)",
             ),
-            ("tree", "balanced only for m=4,mode=projective; omitted selects the left chain"),
             (
                 "engine",
                 "f4 (f4_fp_tower, default) or exhaustive (the V^m grid reference)",
@@ -4727,7 +4737,6 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                                 "max_nnz":rep.max_nnz,"critical_pairs_reduced":rep.critical_pairs_reduced,
                                 "tower_pairs_reduced":rep.tower_pairs_reduced,"pairs_product_skipped":rep.pairs_product_skipped,
                                 "pairs_chain_skipped":rep.pairs_chain_skipped,"reducer_rows":rep.reducer_rows,
-                                "stopped_step":&rep.stopped_step,
                                 "full_exposed_native_report_debug":format!("{rep:#?}")});
                         }
                         let undecided = !rep.inconsistent
@@ -5095,7 +5104,7 @@ mod tests {
 
     #[test]
     fn unsupported_retained_options_fail_closed() {
-        for option in ["charts=all", "layout=levels", "tree=balanced"] {
+        for option in ["charts=all", "layout=levels"] {
             let (_, params) = Params::parse_spec(&format!("pkm-semaev:m=4,{option}")).unwrap();
             let mut oracle = PkmSemaevOracle::new(4, 2, 1);
             assert!(oracle
@@ -5106,23 +5115,30 @@ mod tests {
         let (_, params) = Params::parse_spec("pkm-semaev:m=3,mode=projective").unwrap();
         let mut oracle = PkmSemaevOracle::new(3, 2, 1);
         assert!(oracle.read_params(&params).is_ok());
-        for (m, spec) in [
-            (3, "m=3,mode=projective,tree=balanced"),
-            (4, "m=4,mode=chain,tree=balanced"),
-            (4, "m=4,mode=projective,tree=left"),
+        for spec in [
+            "m=4,mode=chain,tree=balanced",
+            "m=3,mode=projective,tree=balanced",
+            "m=5,mode=projective,tree=balanced",
+            "m=4,mode=projective,tree=left",
         ] {
             let (_, params) = Params::parse_spec(&format!("pkm-semaev:{spec}")).unwrap();
-            let mut oracle = PkmSemaevOracle::new(m, 2, 1);
+            let mut oracle = PkmSemaevOracle::new(
+                if spec.starts_with("m=3") {
+                    3
+                } else if spec.starts_with("m=5") {
+                    5
+                } else {
+                    4
+                },
+                2,
+                1,
+            );
             assert!(oracle.read_params(&params).is_err(), "{spec}");
         }
-        let (_, params) =
-            Params::parse_spec("pkm-semaev:m=4,mode=projective,tree=balanced").unwrap();
-        let mut oracle = PkmSemaevOracle::new(4, 2, 1);
-        assert!(oracle.read_params(&params).is_ok());
     }
 
     #[test]
-    fn projective_balanced_m4_identity_charts_are_normalized() {
+    fn balanced_projective_m4_identity_charts_are_normalized() {
         let inst = instance();
         let curve = &inst.curve;
         let fb = base(&inst, 3);
@@ -5141,7 +5157,7 @@ mod tests {
         let mut oracle = PkmSemaevOracle::new(4, 3, 1);
         oracle.read_params(&params).unwrap();
         let prepared = oracle.build_system_fixed(curve, None, None);
-        assert_eq!(prepared.ring.n_tower(), 14);
+        assert_eq!(prepared.ring.n_tower(), 4 * 3 + 2);
         assert_eq!(prepared.ring.n_free, 2);
         assert_eq!(prepared.eqs.len(), 5);
 
@@ -5157,20 +5173,27 @@ mod tests {
                     .iter()
                     .zip(values)
                     .fold(*coefficient, |v, (e, x)| {
-                        let power =
-                            crate::cryptanalysis::residual_walk::pow_mod(*x, *e as u64, curve.p);
-                        mulm(v, power, curve.p)
+                        mulm(
+                            v,
+                            crate::cryptanalysis::residual_walk::pow_mod(*x, *e as u64, curve.p),
+                            curve.p,
+                        )
                     });
                 addm(acc, term, curve.p)
             })
         };
-        // First pair cancels; second pair sums to the finite target.
-        let witness = [0, 1, 1, target.x];
+        // g + (-g) + q + q = 2q. The first pair uses the identity chart;
+        // the second pair is finite at x(2q).
+        let witness = [0, 1, 1, target.x]; // [z0,z1,u0,u1]
         assert!(equations.iter().all(|f| evaluate(f, &witness) == 0));
-        let invalid = [0, 1, 0, target.x];
-        assert_ne!(evaluate(&equations[3], &invalid), 0);
-        // Two cancelling pairs cannot equal a finite target.
+        let invalid_first = [0, 1, 0, target.x];
+        assert_ne!(evaluate(&equations[3], &invalid_first), 0);
+        let invalid_second = [0, 0, 1, 0];
+        assert_ne!(evaluate(&equations[4], &invalid_second), 0);
+        // If both pairs cancel, their sum is identity, not a finite target.
         let both_identity = [0, 0, 1, 1];
+        assert_eq!(evaluate(&equations[0], &both_identity), 0);
+        assert_eq!(evaluate(&equations[1], &both_identity), 0);
         assert_ne!(evaluate(&equations[2], &both_identity), 0);
     }
 
