@@ -35,7 +35,13 @@ const EXPECTED_PDF_PATH: &str =
 const EXPECTED_DIAGRAM_PATH: &str = "docs/ecdlp-audit/program-dependencies.svg";
 const EXPECTED_VALIDATOR_PATH: &str = "src/bin/ecdlp_audit.rs";
 const EXPECTED_DELIVERABLE_BINDINGS: [(&str, &str, Option<&str>); 23] = [
-    ("WS1-D1", "artifact_replay", None),
+    (
+        "WS1-D1",
+        "artifact_replay",
+        Some(
+            "research/curve_transfer_infrastructure_20261118/standalone-package-run-44605953074.json",
+        ),
+    ),
     (
         "WS1-D2",
         "review_receipt",
@@ -3319,13 +3325,13 @@ mod tests {
         ));
 
         let mut attempted_not_attempted = fixture_value();
-        attempted_not_attempted["workstreams"][0]["deliverables"][0]["path"] =
+        attempted_not_attempted["workstreams"][2]["deliverables"][0]["path"] =
             Value::String("Cargo.toml".to_owned());
-        attempted_not_attempted["workstreams"][0]["deliverables"][0]["artifact_sha256"] =
+        attempted_not_attempted["workstreams"][2]["deliverables"][0]["artifact_sha256"] =
             Value::String("0".repeat(64));
         cases.push((
             attempted_not_attempted,
-            "/workstreams/0/deliverables/0/path",
+            "/workstreams/2/deliverables/0/path",
         ));
 
         let mut weakened_scope_boundary = fixture_value();
@@ -3520,12 +3526,12 @@ mod tests {
     #[test]
     fn not_attempted_deliverable_cannot_bind_an_artifact() {
         let mut plan = fixture();
-        plan.workstreams[0].deliverables[0].path = Some("Cargo.toml".to_owned());
-        plan.workstreams[0].deliverables[0].artifact_sha256 = Some("0".repeat(64));
+        plan.workstreams[2].deliverables[0].path = Some("Cargo.toml".to_owned());
+        plan.workstreams[2].deliverables[0].artifact_sha256 = Some("0".repeat(64));
         let errors = validate_fixture(&plan);
         assert!(errors
             .iter()
-            .any(|error| error.contains("WS1-D1 is not attempted but binds an artifact")));
+            .any(|error| error.contains("WS3-D1 is not attempted but binds an artifact")));
     }
 
     #[test]

@@ -178,8 +178,8 @@ jobs:
             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json
       - name: Optimized independent oracles and odd-transfer catalog controls
         run: |
-          odd_corpus_sha256="1ecfabcdaecc3e00d78ab2ce7eebeb94607e1c2c224f261fb5718a4f53b65268"
-          odd_corpus_bytes="17879292"
+          odd_corpus_sha256="fc6c144a1dffde21c0a25186d6cfcd607c2028660ada7afbaba33bb4fb928728"
+          odd_corpus_bytes="25939897"
           actual_odd_sha256="$(sha256sum docs/curves/odd-subgroup-transfer-certificates.json | awk '{print $1}')"
           actual_odd_bytes="$(wc -c < docs/curves/odd-subgroup-transfer-certificates.json)"
           test "$actual_odd_sha256" = "$odd_corpus_sha256"
@@ -212,7 +212,7 @@ jobs:
             .corpus.bytes == $bytes
           ' "$RUNNER_TEMP/odd-subgroup-transfer-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/odd-subgroup-transfer-replay.json" \
-            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-8c948314.json
+            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0ef48efe.json
           cargo run --release --bin odd-transfer-catalog -- verify-source \
             --input docs/curves/odd-subgroup-transfer-certificates.json \
             --repo-root . \
@@ -226,7 +226,7 @@ jobs:
             ([.checks[]] | all(. == true))
           ' "$RUNNER_TEMP/odd-subgroup-transfer-source-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/odd-subgroup-transfer-source-replay.json" \
-            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-8c948314.json
+            research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0ef48efe.json
       - name: Replay the native audit plan and fixed-F8 order certificate
         run: |
           cargo test --bin ecdlp-audit
@@ -288,8 +288,8 @@ jobs:
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44585934651.json
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44596599220.json
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44605953074.json
-            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-8c948314.json
-            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-8c948314.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0ef48efe.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0ef48efe.json
             /research/hyperelliptic_cover_infrastructure_20261006/
             /tools/artifacts/
             /.artifacts/

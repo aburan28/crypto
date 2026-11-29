@@ -1,7 +1,115 @@
 {
   "format": "correspondence-assessment-draft-v1",
-  "assessment_state": "draft",
+  "assessment_state": "bounded_evidence_finalized",
   "authority": "companion artifact; not a ledger record or certificate",
+  "evidence_snapshot": {
+    "producer": {
+      "git_commit": "0ef48efe0ae9593e2420f3b3795e6b5530684606",
+      "source_sha256": "ce15e6cdcf45735cb0368ddd75d6538a0b22a69b6393d6f08b0ad8c5c2a89752",
+      "rustc_version": "rustc 1.98.1 (48a229cea 2026-09-01)"
+    },
+    "focused_results": {
+      "serialized_three_binary_check": {
+        "passed": 3,
+        "total": 3,
+        "binaries": [
+          "hyperelliptic-cover",
+          "curve-transfer-sweep",
+          "odd-transfer-catalog"
+        ]
+      },
+      "normalized_catalog_tests": {
+        "passed": 5,
+        "total": 5
+      },
+      "live_partition_test": {
+        "passed": 1,
+        "total": 1
+      },
+      "exact_source_composed_cover_tests": {
+        "passed": 10,
+        "total": 10,
+        "evidence_boundary": "production self-consistency; not an independent family-wide divisor-map oracle"
+      },
+      "production_independent_adapter_harness": {
+        "passed": 4,
+        "total": 4,
+        "models": 264,
+        "projective_points": 2792,
+        "ordered_addition_pairs": 33120,
+        "scalar_representatives": 25088,
+        "fields": [
+          5,
+          7,
+          11
+        ],
+        "evidence_boundary": "independent field and group helpers but formula-mirroring; not an independent specification, CAS proof, or global isomorphism proof"
+      },
+      "cli_edwards_tests": {
+        "passed": 4,
+        "total": 4
+      },
+      "sweeper_edwards_tests": {
+        "passed": 2,
+        "total": 2
+      },
+      "binary_inventory_test": {
+        "passed": 1,
+        "total": 1
+      }
+    },
+    "canonical_corpus": {
+      "path": "docs/curves/odd-subgroup-transfer-certificates.json",
+      "bytes": 25939897,
+      "sha256": "fc6c144a1dffde21c0a25186d6cfcd607c2028660ada7afbaba33bb4fb928728",
+      "schema_version": "odd-subgroup-transfer-certificates/v1",
+      "schema_validation": "Draft 2020-12 passed",
+      "registry_sha256": "2e927513f51802827ee918068a71462b86ef07601e8f236b987508b2eb2195f0",
+      "cover_graph_sha256": "13273d6361fa6166cef3ef1690639e747e99a65674dba90bbfb4d4672039f348",
+      "partition": {
+        "odd_maps": 33697,
+        "direct_prime_maps": 32262,
+        "normalized_prime_maps": 30,
+        "odd_extension_maps": 1405,
+        "maps_with_named_subgroups": 1078,
+        "maps_without_named_subgroups": 32619,
+        "named_subgroup_records": 1084,
+        "supported_named_subgroup_records": 816,
+        "supported_ordinary_fiber_records": 664,
+        "supported_ramified_repeated_support_records": 152,
+        "unsupported_without_primality_certificate": 258,
+        "unsupported_nonprime_named_subgroup_order": 0,
+        "unsupported_kernel_intersection": 0,
+        "unsupported_normalized_target_transfer_backend": 0,
+        "unsupported_odd_extension_field_transfer_backend": 9,
+        "failed_invalid_target_generator": 1,
+        "failed_invalid_named_subgroup_data": 0,
+        "failed_transfer_arithmetic": 0
+      },
+      "normalized_live_bindings": {
+        "count": 22,
+        "status": "all proof-gated; none promoted",
+        "reason": "field modulus or declared annihilator lacks an accepted primality certificate"
+      }
+    },
+    "receipts": [
+      {
+        "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0ef48efe.json",
+        "status": "verified_named_subgroup_incomplete",
+        "exit": 1,
+        "exit_interpretation": "intentional because named-subgroup support is incomplete",
+        "scope": "exact corpus bytes, cover graph, all maps, all named bindings, and supported binding semantics"
+      },
+      {
+        "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0ef48efe.json",
+        "status": "source_manifest_bound_to_recorded_git_tree",
+        "exit": 0,
+        "source_files_checked": 29,
+        "proof_artifacts_checked": 1,
+        "scope": "recorded source and proof-artifact bytes bound to the recorded Git tree"
+      }
+    ]
+  },
   "source": {
     "object_uid": null,
     "representation_uid": "projective-edwards-p3-v1",
@@ -63,32 +171,41 @@
         "research/projective_edwards_transfer_20261120/README.md exact family and branch specification",
         "IACR ePrint 2008/013 official metadata for twisted-Edwards/Montgomery equivalence",
         "RFC 7748 sections 3 and 4.1 for the affine model correspondence",
-        "EFD twisted-Edwards and projective-coordinate entries"
+        "EFD twisted-Edwards and projective-coordinate entries",
+        "accepted deterministic-prime runtime construction and focused verification on producer commit 0ef48efe0ae9593e2420f3b3795e6b5530684606"
       ],
-      "scope": "the stated nonsingular twisted/scaled families over F_p; this does not certify the planned executable exceptional-branch implementation"
+      "scope": "the stated nonsingular twisted/scaled families over deterministically proved prime F_p in the repository proof range; this is an explicit runtime construction result, not a global formal-isomorphism theorem"
     },
     "explicit_construction": {
-      "state": "unknown",
+      "state": "supported",
       "evidence": [
-        "branch-complete formulas are specified, but the reconstructed runtime, composed cover, CLI, and deterministic receipt are not yet validated in this draft"
+        "serialized cargo check passed for all three standalone binaries",
+        "exact-source isolated composed-cover module passed 10/10",
+        "CLI Edwards tests passed 4/4 and sweeper Edwards tests passed 2/2",
+        "normalized catalog tests passed 5/5, exact live-partition test passed 1/1, and binary inventory passed 1/1",
+        "accepted inputs reconstruct and validate the projective Edwards adapter, short-Weierstrass intermediate, split-sextic source, and degree-two cover; rejected inputs remain typed unsupported results"
       ],
-      "scope": "PrimeEdwardsAdapterP and PrimeEdwardsQuadraticCoverP on the declared deterministic-prime boundary"
+      "scope": "PrimeEdwardsAdapterP and PrimeEdwardsQuadraticCoverP on the declared deterministic-prime runtime boundary only"
     },
     "map_correctness": {
-      "state": "unknown",
+      "state": "partial",
       "evidence": [
-        "planned independent exhaustive oracle over every admitted model at p=5,7,11",
-        "planned malformed-input and known-false exceptional-branch controls",
-        "the existing Charts.lean artifact proves denominator-qualified affine charts only, not this global P3 atlas"
+        "production-independent adapter harness passed 4/4 over 264 nonsingular models, 2792 P3 points, 33120 ordered addition pairs, and 25088 scalar representatives at p=5,7,11",
+        "malformed-input, model-confusion, noncanonical-coordinate, and known-false exceptional-branch controls passed",
+        "exact-source composed-cover suite passed 10/10, including pull-push, push-pull, homomorphism, exceptional-chart, and noncanonical-representative checks",
+        "the adapter harness uses independent field and group helpers but mirrors the production formulas",
+        "the composed-cover suite is production self-consistency, not an independent family-wide divisor-map oracle",
+        "the existing Charts.lean artifact proves denominator-qualified affine charts only, not the global P3 atlas"
       ],
-      "scope": "both P3 equations, all exceptional branches, both coordinate round trips, target group law, and both induced-map composition identities"
+      "scope": "bounded implementation evidence for both P3 equations, runtime exceptional branches, coordinate round trips, target group law, and tested induced-map composition identities; no theorem-level global isomorphism or family-wide divisor-map claim"
     },
     "subgroup_preservation": {
       "state": "unknown",
       "evidence": [
-        "all 15 named Edwards bindings remain outside the accepted field and annihilator primality-proof range"
+        "all 22 normalized live bindings remain outside the accepted field or annihilator primality-proof range",
+        "the canonical corpus has zero normalized-backend-unsupported records, so the remaining gate is proof evidence rather than adapter availability"
       ],
-      "scope": "each named generated subgroup separately; coordinate-map existence alone is insufficient"
+      "scope": "each of the 22 named normalized generated subgroups separately; coordinate-map or cover existence alone is insufficient"
     },
     "computational_advantage": {
       "state": "unknown",
@@ -98,19 +215,21 @@
     "scaling_support": {
       "state": "unknown",
       "evidence": [],
-      "scope": "bounded p=5,7,11 diagnostics cannot establish asymptotic or production-parameter behavior"
+      "scope": "bounded p=5,7,11 diagnostics and functional producer runs cannot establish asymptotic or production-parameter behavior"
     }
   },
   "preservation_certificate": {
     "identity": "required composed identities: pi_* pi^*=[2] and pi^* pi_*=1+deck_*",
     "kernel_intersection": null,
-    "recovery_map": "pushforward on balanced divisor classes, subject to executable composition validation",
+    "recovery_map": "pushforward on balanced divisor classes, validated only in the recorded bounded production fixtures",
     "scalar_multiplier": 2,
-    "proof_artifact": null
+    "proof_artifact": null,
+    "claim_boundary": "runtime certificates and passing self-consistency tests are not an independent proof of family-wide divisor-map correctness or live-subgroup preservation"
   },
   "mechanism": {
     "proposed_benefit": "typed representation coverage and auditable induced maps for existing Edwards catalog records; no speed benefit is asserted",
-    "prediction": "for every admitted small-field model, the total P3 adapter is bijective with the derived Montgomery curve, preserves the group law, and leaves the composed cover degree and identities unchanged",
+    "observed_bounded_result": "for every enumerated admitted model at p=5,7,11, the branch-complete P3 runtime adapter matched the formula-mirroring reference implementation, preserved the tested group law, and passed checked projective round trips; the composed production fixtures preserved the tested degree-two identities",
+    "prediction": "accepted inputs outside the enumerated small-field census will retain the same checked runtime behavior; theorem-level and scaling support remain open",
     "falsification_condition": "any admitted point without an image, failed projective round trip, model/field mismatch accepted as valid, group-law mismatch, or failed pull-push/push-pull certificate rejects the implementation claim",
     "assumptions": [
       "p is proved prime and p>3",
@@ -135,14 +254,15 @@
     "evidence_label": "unmeasured"
   },
   "controls": [
-    "independent u64 field and group arithmetic, without production helper reuse",
-    "exhaustive twisted and scaled models at p=5,7,11",
+    "production-independent u64 adapter-reference field and group arithmetic, without production helper reuse but with formula-mirroring",
+    "exhaustive admitted twisted and scaled models at p=5,7,11",
     "both Z=0 boundary families, identity, rational two-torsion, and affine points",
     "nonzero projective scalar representatives",
     "mutations omitting each base point or boundary chart",
     "scaled d*c^2 mutation against required d*c^4",
     "wrong-T, one-quadric-only, all-zero, noncanonical, composite, and proof-range controls",
-    "model-tag confusion between twisted and scaled inputs"
+    "model-tag confusion between twisted and scaled inputs",
+    "production composed-cover self-consistency for pull-push, push-pull, and homomorphism identities; not an independent divisor-map oracle"
   ],
   "protocol": {
     "parameter_scope": "all admissible twisted/scaled parameter tuples over p=5,7,11; live named rows are classification-only until accepted primality evidence exists",
@@ -150,7 +270,7 @@
     "stopping_rules": "stop and retain the first mismatch while preserving totals and every failed control; no failed search is a nonexistence result",
     "invalidation_rules": "invalidate executable-construction or correctness support on a missing branch, mismatched model, non-bijective image set, group-law failure, composition failure, nondeterministic replay, or source/receipt mismatch",
     "hardware_manifest": null,
-    "execution_route": "repository Rust tests plus standalone construction, verification, sweep, and catalog replay commands"
+    "execution_route": "serialized repository Rust checks and tests plus standalone construction, verification, sweep, and catalog replay commands"
   },
   "exploration_boundary": {
     "families": [
@@ -159,8 +279,8 @@
       "the existing normalized degree-two split-sextic cover family"
     ],
     "parameters": "deterministically proved p>3 inside the repository proof range; exhaustive implementation diagnostics only at p=5,7,11",
-    "completed_scope": "formula, exceptional-case, live-inventory, and claim-boundary specification",
-    "completeness_claim": "none"
+    "completed_scope": "accepted-input runtime construction, branch-complete per-input coordinate validation, bounded small-field adapter reference checks, focused composed-cover self-consistency, CLI and sweeper wiring, canonical catalog regeneration, and claim-boundary documentation",
+    "completeness_claim": "none beyond the explicit deterministic-prime runtime-construction scope and recorded bounded tests"
   },
   "composition": {
     "edge_ids": [
@@ -168,8 +288,8 @@
       "montgomery-to-short-weierstrass-degree1",
       "split-sextic-to-short-weierstrass-degree2-curve-map-and-induced-maps"
     ],
-    "junction_compatibility": "the reconstructed adapter must recheck p and all derived short coefficients against the existing cover rather than trusting catalog metadata",
-    "weakest_open_obligation": "live named-subgroup preservation is unknown because field and annihilator primality evidence is not admitted"
+    "junction_compatibility": "the runtime adapter rechecks p and all derived short coefficients against the existing cover rather than trusting catalog metadata",
+    "weakest_open_obligation": "live named-subgroup preservation is unknown because field and annihilator primality evidence is not admitted for any of the 22 normalized live bindings"
   },
   "sources": [
     {
@@ -200,18 +320,43 @@
       "kind": "formal_source",
       "reference": "research/efd_coordinate_charts_20261108/Charts.lean",
       "scope_limit": "denominator-qualified affine chart results only"
+    },
+    {
+      "kind": "canonical_corpus",
+      "reference": "docs/curves/odd-subgroup-transfer-certificates.json",
+      "sha256": "fc6c144a1dffde21c0a25186d6cfcd607c2028660ada7afbaba33bb4fb928728"
+    },
+    {
+      "kind": "replay_receipt",
+      "reference": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0ef48efe.json",
+      "status": "verified_named_subgroup_incomplete"
+    },
+    {
+      "kind": "source_binding_receipt",
+      "reference": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0ef48efe.json",
+      "status": "source_manifest_bound_to_recorded_git_tree"
     }
   ],
+  "claim_boundary": {
+    "explicit_construction": "supported only for accepted deterministic-prime runtime inputs",
+    "map_correctness": "partial bounded implementation evidence; not a global formal isomorphism and not an independent family-wide divisor-map oracle",
+    "live_subgroup_preservation": "unknown for all 22 normalized bindings",
+    "computational_advantage": "unknown",
+    "scaling": "unknown",
+    "costs": "unmeasured",
+    "failed_search": "never evidence of nonexistence",
+    "solver": "the full Jacobian index-calculus solver is a separate deliverable"
+  },
   "open_obligations": [
-    "validate the reconstructed typed adapter and composed cover",
-    "commit an independent exhaustive source, exact totals, mutation controls, and source-bound receipt",
-    "verify standalone CLI and sweeper original-coordinate behavior",
-    "regenerate and replay the current catalog classification without altering historical corpora",
-    "obtain accepted field and annihilator primality evidence before assessing any live named subgroup",
-    "prove the global P3 atlas formally if theorem-level support is required",
+    "obtain accepted field and annihilator primality evidence for each of the 22 normalized live bindings before assessing or promoting its named subgroup",
+    "rerun each admitted generated-subgroup certificate path and the canonical replay after proof evidence is added",
+    "provide an independent CAS/specification implementation or formally prove the global P3 atlas if theorem-level coordinate-map support is required",
+    "provide an independently specified divisor-map oracle or formal divisor-map proof if family-wide induced-map support is required",
     "measure complete construction, transfer, destination, recovery, verification, failed-attempt, memory, and baseline costs before any advantage claim",
+    "preserve structured unsupported outcomes and never report a failed search or rejected input as proof of nonexistence",
+    "complete required packaging, CI, review, and evidence-signing gates before any official status change",
     "treat the full Jacobian index-calculus solver as a separate deliverable"
   ],
-  "recommended_next_action": "finish and independently replay the bounded p=5,7,11 implementation oracle, then attach exact source and output identities without promoting the 15 live proof-gated bindings",
+  "recommended_next_action": "obtain admissible primality certificates for the field and declared annihilator of each of the 22 normalized live bindings, then rerun the generated-subgroup certificate paths and canonical replay without promoting any binding that remains gated",
   "official_status_change": "none"
 }

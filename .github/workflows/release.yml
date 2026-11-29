@@ -157,8 +157,8 @@ jobs:
             /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44585934651.json
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44596599220.json
-            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-8c948314.json
-            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-8c948314.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0ef48efe.json
+            /research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0ef48efe.json
             /docs/curves/
             /docs/ecdlp-audit/
             /README.md
@@ -278,8 +278,8 @@ jobs:
              research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json \
              research/curve_transfer_infrastructure_20261118/standalone-package-run-44585934651.json \
              research/curve_transfer_infrastructure_20261118/standalone-package-run-44596599220.json \
-             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-8c948314.json \
-             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-8c948314.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0ef48efe.json \
+             research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0ef48efe.json \
              "dist/$name/research/curve_transfer_infrastructure_20261118/"
           for bin in crypto ic ecbench curve_cover_check hyperelliptic-cover ecdlp-audit factor-base-sweep curve-transfer-sweep odd-transfer-catalog; do
             cp "target/${{ matrix.target }}/release/$bin$ext" "dist/$name/"
@@ -316,8 +316,8 @@ jobs:
               research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json \
               research/curve_transfer_infrastructure_20261118/standalone-package-run-44585934651.json \
               research/curve_transfer_infrastructure_20261118/standalone-package-run-44596599220.json \
-              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-8c948314.json \
-              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-8c948314.json; do
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0ef48efe.json \
+              research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0ef48efe.json; do
               test -f "$required"
             done
             "./hyperelliptic-cover$ext" --help > /dev/null
@@ -369,8 +369,8 @@ jobs:
             node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-catalog-replay.json")); if(r.schema_version!=="binary-subgroup-transfer-catalog-verification/v1"||r.status!=="verified_complete"||r.checks.optional_raw_hash_and_size!==true||r.checks.canonical_bytes_equal!==true||r.corpus.sha256!=="a55c7f9a0c836614281388f19b3b31fa622eeb1650ddc00c59e4e78562471392"||r.corpus.bytes!==500924||r.summary.failed_named_subgroup_records!==0) process.exit(1);'
             cmp transfer-catalog-replay.json research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-5c6e43a6.json
             cmp "$RUNNER_TEMP/binary-transfer-source-replay.json" research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json
-            odd_corpus_sha256="1ecfabcdaecc3e00d78ab2ce7eebeb94607e1c2c224f261fb5718a4f53b65268"
-            odd_corpus_bytes="17879292"
+            odd_corpus_sha256="fc6c144a1dffde21c0a25186d6cfcd607c2028660ada7afbaba33bb4fb928728"
+            odd_corpus_bytes="25939897"
             actual_odd_sha256="$(sha256sum docs/curves/odd-subgroup-transfer-certificates.json | awk '{print $1}')"
             actual_odd_bytes="$(wc -c < docs/curves/odd-subgroup-transfer-certificates.json)"
             test "$actual_odd_sha256" = "$odd_corpus_sha256"
@@ -392,13 +392,13 @@ jobs:
               exit 1
             fi
             node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("odd-transfer-catalog-replay.json")); const sha=process.argv[1], bytes=Number(process.argv[2]); if(r.schema_version!=="odd-subgroup-transfer-catalog-verification/v1"||r.status!=="verified_named_subgroup_incomplete"||r.checks.optional_raw_hash_and_size!==true||r.checks.canonical_bytes_equal!==true||r.checks.all_named_subgroup_records_supported!==false||r.corpus.sha256!==sha||r.corpus.bytes!==bytes) process.exit(1);' "$odd_corpus_sha256" "$odd_corpus_bytes"
-            cmp odd-transfer-catalog-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-8c948314.json
+            cmp odd-transfer-catalog-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-0ef48efe.json
             "./odd-transfer-catalog$ext" verify-source \
               --input docs/curves/odd-subgroup-transfer-certificates.json \
               --repo-root "$GITHUB_WORKSPACE" \
               --output odd-transfer-source-replay.json
             node -e 'const fs=require("fs"); const c=JSON.parse(fs.readFileSync("docs/curves/odd-subgroup-transfer-certificates.json")); const r=JSON.parse(fs.readFileSync("odd-transfer-source-replay.json")); if(r.schema_version!=="odd-subgroup-transfer-source-verification/v1"||r.status!=="source_manifest_bound_to_recorded_git_tree"||r.producer_commit!==c.producer.git_commit||r.source_sha256!==c.producer.source_sha256||Object.values(r.checks).some(v=>v!==true)) process.exit(1);'
-            cmp odd-transfer-source-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-8c948314.json
+            cmp odd-transfer-source-replay.json research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-0ef48efe.json
             "./ecdlp-audit$ext" verify-fixed-f8-order \
               --input docs/curves/fixed-f8-genus3-order-certificate.json \
               --repo-root . \
