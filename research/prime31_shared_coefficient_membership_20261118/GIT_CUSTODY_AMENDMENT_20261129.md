@@ -43,6 +43,9 @@ Before every grader or solver row, `git_custody_gate.sh` requires:
    human and machine protocols, amended launchers, this amendment, and the
    Git-custody gate itself.
 
+The launchers embed the complete successful Git-gate JSON object in each row's
+summary as `custody_preflight`; it is not only terminal output.
+
 Source, selected inputs, compact summaries, command/resource records, solver
 records, replay receipts, and rung decisions are committed and pushed before
 the next rung starts. Raw artifacts at most 90 MiB are committed directly.
