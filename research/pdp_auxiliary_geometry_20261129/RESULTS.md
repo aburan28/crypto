@@ -22,6 +22,8 @@ At `Q=O`, the leading coefficient of `S3(x,z,t)` as `t→∞` is `(x−z)²`; it
 
 `S3(x,z,r) = ((x−r)(z−r)−f'(r))²`.
 
+The symbolic difference before imposing `f(r)=0` is exactly `−4(r+x+z)f(r)`, so the factorization applies to every nonsingular short-Weierstrass curve with a rational 2-torsion point.
+
 The reduced locus is the graph of translation by `T` on Kummer abscissas, a `(1,1)` rational curve. The map from `E` to that graph is generically two-to-one. A rational point on the graph need not lift to an `F_p` point of `E`; the summation-polynomial zero condition is geometric, while a PDP relation needs rational signed points. These exceptional rational graphs therefore do not supply a generic-target rational parameter. [pcc:unverified]
 
 ## Deterministic check and cold cost
