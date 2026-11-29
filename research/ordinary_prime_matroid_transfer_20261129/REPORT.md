@@ -14,6 +14,7 @@ Can the exact integer signed-matroid graph used in the Joux–Vitse extension-fi
 
 - Joux and Vitse, [*Cover and Decomposition Index Calculus on Elliptic Curves made practical*](https://www-fourier.ujf-grenoble.fr/~viva/research/articles/CoverDecomp.pdf), describes a Weil-cover/decomposition attack for composite-degree extension fields, particularly `F_(p^6)`. Its cover supplies divisor objects to collect and descend. The paper does not supply that construction on a generic `E(F_p)`.
 - Semaev, [*Summation polynomials and the discrete logarithm problem on elliptic curves*](https://eprint.iacr.org/2004/031.pdf), defines a prime-field index-calculus route, with its faster-than-rho conclusion conditioned on a sufficiently fast bounded-solution algorithm for the summation-polynomial equations. This control does not solve that equation problem.
+- Kaarelson, [*A Fast Algorithm for Elliptic-Curve Discrete Logarithms*, version 2](https://github.com/kaarelkaarelson/fast-ecdlp/blob/main/v2/paper.pdf), claims a Las Vegas `p^{2/m+o(1)}` prime-field algorithm for fixed `m`, using a `p^{o(1)}` decomposition engine, random isomorphic models, and sparse linear algebra. Its `m >= 5` bound is below rho's `p^{1/2}` exponent, but the author's [version notes](https://github.com/kaarelkaarelson/fast-ecdlp/blob/main/v2/README.md) put the best proven crossover at `log2(log2 p) >= 6.292e7` and distinguish formalized components from paper-only analytic inputs. The repository's [statement-level audit](../../docs/ACTIVE.md) leaves independent engine verification open. This is an asymptotic literature route, not an empirical speedup of the graph adapter.
 - Repository implementation: [signed matroid graph](../../src/cryptanalysis/jv_signed_matroid_graph.rs), [quadratic-divisor anchors](../../src/cryptanalysis/jv_anchored_descent.rs), and the [ordinary prime-field orbit collector](../../src/cryptanalysis/prime_orbit_index_calculus.rs). The latter already solves its two-term relations as a gain graph; its source-cost discussion distinguishes relation collection from log solving.
 - Existing ordinary-curve comparison: [Prime31 B677 diagnostic](../prime31_graph_ecdlp_20261123/evidence/beat-rho-diagnostic-20261128/README.md) and [PR #5322](https://github.com/isogeny-labs/crypto/pull/5322). Those records are separate from this test and are not folded into a new timing claim.
 
@@ -44,6 +45,27 @@ The [retained test output](TEST-OUTPUT.txt) records **49 natural rows**, **30 gr
 
 This establishes the graph engine's semantic compatibility with the ordinary unit-gain relation stream on this control. The existing native solver already handles this stream. The current adapter does not create relations faster, and it does not port the extension pipeline's quadratic-divisor descent. A cold comparison would need a distinct ordinary relation source or descent mechanism and a matched native solver and rho reference under a frozen protocol. This search does not provide a general prime-field speedup.
 
+## Why the prime-field asymptotic claim does not transfer to this graph
+
+Kaarelson's proposed source decomposes `R` into `m` factor-base points with `x < ceil(p^{1/m})`; a successful decomposition contributes an **m-term** relation to a sparse matrix. The claimed full cost is `p^{2/m+o(1)}`. At `m=2`, an edge-style graph row has exponent `1`; at `m=4`, the exponent is `1/2`; the claimed improvement over rho starts at `m=5` with exponent `2/5`. The signed-matroid adapter here accepts two-term ±1 rows, so it cannot replace the sparse matrix step of the `m >= 5` algorithm without a new higher-arity method. The paper's line graph of a clique is part of its counting-engine base case, not this factor-base relation graph. The author places its finite-size crossover vastly beyond usable curves; no performance prediction for a cryptographic prime-field target follows from the asymptotic exponent.
+
+## Ceiling from an existing ordinary Prime31 source
+
+The separate B677 M31 [11-round cold graph-control record](../prime31_graph_ecdlp_20261123/evidence/graph-15x-e2e-20261128/timing-e2e.jsonl) reports single-thread internal cold wall and its `g_sort_graph_replay` stage for each paired round (source SHA-256 `9bc22bf8aecbccdff6bac55b36e5644211abab553bbe8965963f0cee480910ca`). The [original run report](../prime31_graph_ecdlp_20261123/evidence/graph-15x-e2e-20261128/README.md) identifies its frozen source and host. This is a reanalysis of retained records, not a new run and not a comparison against a new rho arm.
+
+![Actual cold wall and a hypothetical zero-cost sort, graph and replay stage, 11 rounds](STAGE_CEILING.png)
+
+Chart source: [PGFPlots file](STAGE_CEILING.tex), [SVG](STAGE_CEILING.svg), and [paired derived values](stage-ceiling-paired.csv). The blue points are measured; the orange points are **hypothetical**. For each of the 11 `cand_t1` records, the orange value is `cold_wall_ms − g_sort_graph_replay_us / 1000`. The stage includes sorting and replay as well as graph rank, so removing all of it is deliberately more generous than replacing only the graph solver.
+
+| Frozen B677 single-thread panel | Value | Status |
+| --- | ---: | --- |
+| Median internal cold solve | 82 ms | measured, 11 rounds |
+| Median sort, graph and replay stage | 7.554 ms | measured, 11 rounds |
+| Median per-round zero-stage cold floor | 73.789 ms | hypothetical, calculated from each round |
+| Median paired actual/floor ratio | 1.102× | hypothetical upper ceiling for this frozen pipeline |
+
+The paired ratio ranges from 1.089× to 1.158×. A faster graph backend alone therefore cannot produce a large whole-solver gain on this relation source. This bound does **not** apply to a different relation generator, a changed table, the later collection kernels, or the four-thread pipeline where graph work overlaps collection. It does not bound prime-field index calculus in general. The next technical dependency is a natural ordinary-curve relation source whose fully charged cold cost changes the dominant collection work; the repository's balanced projective S3/F4 successor is a separate, still conditional source investigation.
+
 ## Graph review and unresolved checks
 
-Checked `docs/index-calculus-scoreboard.html`, `docs/ic/progress-timeline.json`, `docs/performance-gains/`, and `figures/` for the canonical result surfaces. They are unchanged because this control yields no new measured performance comparison or verified broad-curve rule. No `PCC-*` claim is recorded. A next experiment would have to price relation generation, graph processing, and target descent on the same arbitrary-coordinate ordinary targets, then compare complete cold solves against matched rho.
+Checked `docs/index-calculus-scoreboard.html`, `docs/ic/progress-timeline.json`, `docs/performance-gains/`, and `figures/` for the canonical result surfaces. They are unchanged because this control yields no new measurement or verified broad-curve rule; the added ceiling only transforms an existing frozen B677 record. No `PCC-*` claim is recorded. A next experiment would have to price relation generation, graph processing, and target descent on the same arbitrary-coordinate ordinary targets, then compare complete cold solves against matched rho.
