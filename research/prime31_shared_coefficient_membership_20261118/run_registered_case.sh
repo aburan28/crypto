@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run exactly one registered public-target selector-SAT row.
-# The checkpoint gate is intentionally the first mutating/solver action.
+# The selected custody gate is intentionally the first mutating/solver action.
 set -euo pipefail
 
 if [ "$#" -lt 4 ] || [ "$#" -gt 6 ]; then
@@ -18,7 +18,15 @@ memory_limit_kib=16777216
 
 repo="$(git rev-parse --show-toplevel)"
 cd "$repo"
-scripts/checkpoint.sh gate
+custody_mode="${PRIME31_SELECTOR_CUSTODY:-s3}"
+custody_preflight=null
+if [ "$custody_mode" = git_only_owner_override_20261129 ]; then
+  time_binary="${PRIME31_TIME_BINARY:-}"
+  custody_preflight="$(research/prime31_shared_coefficient_membership_20261118/git_custody_gate.sh)"
+else
+  time_binary=/usr/bin/time
+  scripts/checkpoint.sh gate
+fi
 
 case "$artifact_dir" in
   ""|/|.|"$repo") echo "refusing unsafe artifact directory: $artifact_dir" >&2; exit 2 ;;
@@ -28,7 +36,8 @@ case "$conflict_budget" in *[!0-9]*|"") echo "conflict-budget must be a positive
 [ "$wall_seconds" -gt 0 ] || { echo "wall-seconds must be positive" >&2; exit 2; }
 [ "$conflict_budget" -gt 0 ] || { echo "conflict-budget must be positive" >&2; exit 2; }
 [ -f "$relation" ] || { echo "missing relation: $relation" >&2; exit 2; }
-[ -x /usr/bin/time ] || { echo "GNU /usr/bin/time is required" >&2; exit 2; }
+[ -x "$time_binary" ] || { echo "executable GNU time is required: $time_binary" >&2; exit 2; }
+time_binary_sha256="$(sha256sum "$time_binary" | cut -d' ' -f1)"
 
 candidate="$repo/research/prime31_shared_coefficient_membership_20261118/native/target/release/prime31-selector-sat"
 external="$repo/tools/b0-ext-solvers/target/release/b0-ext-solvers"
@@ -119,7 +128,7 @@ fi
 run_capped() {
   (
     ulimit -v "$memory_limit_kib"
-    exec /usr/bin/time --quiet \
+    exec "$time_binary" --quiet \
       -f '{"user_seconds":%U,"system_seconds":%S,"elapsed_seconds":%e,"max_rss_kib":%M,"exit_status":%x}' \
       -o "$resource_record" "$@"
   )
@@ -228,6 +237,8 @@ case "$solver" in
 esac
 jq -n \
   --arg case_id "$case_id" --arg arm "$arm" --arg solver "$solver" \
+  --arg custody_mode "$custody_mode" \
+  --argjson custody_preflight "$custody_preflight" \
   --arg branch_mode "$branch_mode" --arg status "$status" \
   --arg case_class "$case_class" --argjson base_size "$base_size" \
   --arg disposition "$disposition" --arg formula_sha256 "$formula_sha" \
@@ -235,6 +246,7 @@ jq -n \
   --arg solver_record_sha256 "$record_sha" --argjson solver_exit "$solver_exit" \
   --arg command_sha256 "$command_sha" --arg candidate_binary_sha256 "$candidate_binary_sha" \
   --arg solver_binary_sha256 "$solver_binary_sha" --argjson replay_exit "$replay_exit" \
+  --arg time_binary_path "$time_binary" --arg time_binary_sha256 "$time_binary_sha256" \
   --argjson replay_ok "$replay_ok" --argjson wall_cap_seconds "$wall_seconds" \
   --argjson conflict_budget "$conflict_budget" \
   --argjson memory_cap_bytes "$((memory_limit_kib * 1024))" \
@@ -249,6 +261,10 @@ jq -n \
     formula_sha256:$formula_sha256,solver_record_sha256:$solver_record_sha256,
     command_sha256:$command_sha256,candidate_binary_sha256:$candidate_binary_sha256,
     solver_binary_sha256:$solver_binary_sha256,encoding:$encoding[0].statistics,
+    time_binary_path:$time_binary_path,time_binary_sha256:$time_binary_sha256,
+    custody_mode:$custody_mode,registered:($custody_mode == "s3"),
+    checkpoint_s3_admitted:($custody_mode == "s3"),
+    custody_preflight:$custody_preflight,
     process_resources:$resource[0],
     expected_label_consumed_by_solver:false,forbidden_counters_all_zero:true,pcc:"unverified"}' \
   >"$summary"
