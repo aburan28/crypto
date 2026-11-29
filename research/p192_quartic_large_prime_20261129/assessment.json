@@ -1,0 +1,142 @@
+{
+  "format": "correspondence-assessment-draft-v1",
+  "assessment_state": "draft",
+  "authority": "companion artifact; not a ledger record or certificate",
+  "source": {
+    "object_uid": "NIST-P192-prime-order-subgroup",
+    "representation_uid": "prime192v1-affine-and-infinity",
+    "equations": "y^2=x^3-3x+b over F_p",
+    "field": "p=6277101735386680763835789423207666416083908700390324961279",
+    "dimension": 1,
+    "subgroup_order": "6277101735386680763835789423176059013767194773182842284081"
+  },
+  "destination": {
+    "object_uid": "P192-kernel3-plane-quartic-Jacobian",
+    "representation_uid": "retained-smooth-plane-quartic-KM-v3",
+    "equations": "research/nist_cover_three_tests_20261116/evidence/kernel3-resume-v1.tar.gz:p192-d7-kernel3-plane-quartic.json",
+    "field": "F_p",
+    "dimension": 3,
+    "ambient_group_order": null
+  },
+  "transformation": {
+    "kind": "curve cover induced pullback/pushforward and Jacobian correspondence",
+    "family": "retained kernel-3 genus-3 construction",
+    "degree": 6,
+    "field_of_definition": "F_p",
+    "formulas": "retained phi o pi^* and B=pi_* o phi^vee; executable rational back map f_*",
+    "exceptional_cases": [
+      "source and destination infinity",
+      "old-shift -2G representation",
+      "local rational-map chart",
+      "repeated support",
+      "special Riemann--Roch dimension-two class",
+      "triple pole"
+    ],
+    "normalization": "B F=[6] on the retained P-192 subgroup"
+  },
+  "obligations": {
+    "existence": {
+      "state": "supported",
+      "evidence": ["research/p192_quartic_transfer_scale_20261128/REPORT.md"],
+      "scope": "retained smooth models and public P-192 subgroup"
+    },
+    "explicit_construction": {
+      "state": "supported",
+      "evidence": ["research/nist_cover_three_tests_20261116/evidence/elliptic-backmap-v1/result.json"],
+      "scope": "executable retained correspondence and back map"
+    },
+    "map_correctness": {
+      "state": "supported",
+      "evidence": [
+        "research/p192_quartic_transfer_scale_20261128/REPORT.md",
+        "research/nist_cover_three_tests_20261116/composition_verification_20261126"
+      ],
+      "scope": "B F=[6] plus retained exceptional-representation panels; unsigned separate arithmetic"
+    },
+    "subgroup_preservation": {
+      "state": "supported",
+      "evidence": ["B F=[6] and gcd(6,r)=1; accepted order-r image checks"],
+      "scope": "prime-order P-192 subgroup"
+    },
+    "computational_advantage": {
+      "state": "unknown",
+      "evidence": [],
+      "scope": "requires enough independently verified closed rows, recovery and matched native cost"
+    },
+    "scaling_support": {
+      "state": "unknown",
+      "evidence": ["bounded 9,978-point base is 7.940e24 below the asymptotic sqrt(p) scale"],
+      "scope": "no extrapolation from the bounded PP graph"
+    }
+  },
+  "preservation_certificate": {
+    "identity": "B o F=[6]",
+    "kernel_intersection": "trivial on the order-r subgroup because gcd(6,r)=1",
+    "recovery_map": "B",
+    "scalar_multiplier": 6,
+    "proof_artifact": "research/nist_cover_three_tests_20261116/composition_verification_20261126"
+  },
+  "mechanism": {
+    "proposed_benefit": "use double-large-prime residual cancellation to turn easier-to-find partial line sections into full base-supported rows",
+    "prediction": "the frozen 512-edge graph measures exact endpoint reuse and residual nullity; a positive result requires a nonzero verified full row",
+    "falsification_condition": "residual rank equals edge count or every kernel witness recombines to the zero base row",
+    "assumptions": ["uniform-endpoint calculations are labeled models only", "all admitted large primes are rational quartic points"]
+  },
+  "cost_comparison": {
+    "workload": "512 accepted split PP line sections from the frozen pair schedule",
+    "baseline": "428 accepted vertical relations plus complete fixed-base line closure",
+    "units": "one-CPU wall/user/system seconds, KiB RSS, attempts, rows and bytes",
+    "construction": "retained 2,139.284 s path plus new build and input setup",
+    "transfer": "measure all residual back-map evaluations",
+    "destination": "measure all independent OpenSSL P-192 sums",
+    "recovery": "not reached unless a verified nonzero dependency has the required target coefficient",
+    "verification": "measure producer KM checks and independent checker",
+    "failed_attempts_and_duplicates": "record irreducible/double residuals, repeated vertices, duplicate edges and rejected controls",
+    "memory_and_data": "1 GiB per worker; record peak RSS and output bytes",
+    "setup_reuse": "prior construction is retained and charged once, not amortized to zero",
+    "uncertainty": "single deterministic functional run; timing is not an isolated benchmark",
+    "evidence_label": "unmeasured"
+  },
+  "controls": [
+    "two-edge repeated-endpoint positive fixture",
+    "coefficient-aware even-cycle positive fixture",
+    "odd all-positive cycle negative fixture",
+    "accepted vertical full-relation fixture",
+    "line, residual, image, coefficient, coverage and witness mutations"
+  ],
+  "protocol": {
+    "parameter_scope": "first 512 split PP relations within at most 4,096 gap-major nonvertical pairs on the accepted 9,978-point base",
+    "sample_selection": "deterministic gap then left-index order; stop at the predeclared count",
+    "stopping_rules": "accept exactly 512 split sections or invalidate at 4,096 attempts; abort on first mismatch",
+    "invalidation_rules": "hash/input drift, cap shortfall, failed factor product/KM/map/subgroup/sum/rank check, or non-rejecting mutation",
+    "hardware_manifest": "one selected CPU, 1 GiB virtual memory per process",
+    "execution_route": "repository run.sh with immutable source/input/binary manifests"
+  },
+  "exploration_boundary": {
+    "families": ["rational split residuals of nonvertical secants through two accepted factor-base points"],
+    "parameters": "512 edges; at most 4,096 attempts; p and r fixed to P-192",
+    "completed_scope": null,
+    "completeness_claim": "none beyond the deterministic bounded schedule"
+  },
+  "composition": {
+    "edge_ids": ["F=phi o pi^*", "B=pi_* o phi^vee", "line-section principal divisors", "PP residual elimination"],
+    "junction_compatibility": "all objects and maps are over F_p; residual vertices are exact rational quartic points",
+    "weakest_open_obligation": "enough nonzero full rows and scalar recovery"
+  },
+  "sources": [
+    "https://doi.org/10.5802/jtnb.815",
+    "https://cacr.uwaterloo.ca/techreports/2004/corr2004-29.pdf",
+    "research/p192_quartic_transfer_scale_20261128/REPORT.md",
+    "research/p192_quartic_fixed_base_20261129/REPORT.md",
+    "research/nist_cover_three_tests_20261116/closed_rank_20261127/PARTIAL_PROTOCOL.md",
+    "research/p192_bielliptic_line_sweep_20261128/REPORT.md"
+  ],
+  "open_obligations": [
+    "execute and independently replay the frozen PP graph",
+    "measure nonzero closed rank and recovery status",
+    "record complete retained plus continuation cost",
+    "if endpoint reuse remains absent, specify a base-expansion or nonlinear successor with a smaller residual universe"
+  ],
+  "recommended_next_action": "commit the frozen protocol before implementation or data execution",
+  "official_status_change": "none"
+}
