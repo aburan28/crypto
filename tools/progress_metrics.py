@@ -1329,8 +1329,44 @@ def p192_fixed_synthesis(ref, since):
                  source=f"{path}@{commit}")
 
 
+def p192_degree311_local_timing(ref, since):
+    """Copy admitted local CPU metrics; keep failed wall controls out of the series."""
+    path = "benchmarks/records/20261129T2143Z-p192-degree311-local-timing.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            if metric.get("unit") not in ("cpu_s", "ratio"):
+                continue
+            emit(f"p192.degree311.local_cpu.{metric['name']}", metric["value"],
+                 date=date, problem="p192-degree311-evaluator", unit=metric["unit"],
+                 better=metric.get("better", "neutral"),
+                 label="Local thread CPU, nine rounds; wall A/A failed, no L2 admission; PCC unverified",
+                 source=f"{path}@{commit}")
+
+
+def p192_degree311_basefield(ref, since):
+    """Copy this run's admitted native CPU/wall observations, not cadence models."""
+    path = "benchmarks/records/20261129T2219Z-p192-degree311-basefield-local.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.degree311.basefield.{metric['name']}", metric["value"],
+                 date=date, problem="p192-degree311-basefield-evaluator",
+                 unit=metric["unit"], better=metric.get("better", "neutral"),
+                 label="Local base-field evaluator; nine rounds, all A/A pass; no L2 admission, PCC unverified",
+                 source=f"{path}@{commit}")
+
+
 def main():
     a = args()
+    p192_degree311_basefield(a.ref, a.since)
+    p192_degree311_local_timing(a.ref, a.since)
     p192_fixed_synthesis(a.ref, a.since)
     fixed_lucas_conductor(a.ref, a.since)
     conductor_memory_frontier(a.ref, a.since)

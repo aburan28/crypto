@@ -1632,3 +1632,23 @@ Ratios above1 favor the denominator.25 paired main blocks/case; work and full-pa
 [Result](../../research/relation_degree_trace_20261115/native-identity-20261117/RESULT.md); native source `research/relation_degree_trace_20261115/native-identity-20261117/report-01/audit.json`. All checks remain included; old rejected studies retained. [pcc:unverified]
 
 <!-- END RELATION IDENTITY 20261117 -->
+
+<!-- BEGIN P192 BASEFIELD 20261129 -->
+## P-192 degree-311 evaluation: local component comparison
+
+engineering component; local diagnostic outside tables A–C. 28 signed full-point fixtures, eight additive pairs and exact target identity pass. All six A/A controls pass. Setup is separately charged in the report. Partial host observability; no L2 admission, independent certificate replay or external same-map timing. OpenSSL is only an addition reference. Prior failed wall controls remain in their original record. Round-72 and carrier/return/walk costs remain open. [pcc:unverified]
+
+The trace arm is the same-run before reference. Ratios are native medians of paired rounds; ranges are observed min–max, not confidence intervals. Units stay as recorded; no model estimate enters this panel.
+
+|Clock / arm|Unit|Minimum|Median|Maximum|Rounds|
+|---|---|---:|---:|---:|---:|
+|Thread CPU / trace_a|ns/call|2062807.38|2193283.54|2446488.25|9|
+|Thread CPU / polynomial_a|ns/call|156242.191|162265.266|192995.302|9|
+|Thread CPU / paired trace:polynomial|ratio|11.4195493|13.0218889|15.0770915|9|
+|Wall / trace_a|ns/call|2064333.83|2194468.12|2628564.17|9|
+|Wall / polynomial_a|ns/call|156576.931|162287.74|193444.301|9|
+|Wall / paired trace:polynomial|ratio|11.3939154|12.9985509|16.1969362|9|
+
+[Report and setup accounting](../../research/p192_fp5_velu_20261129/BASEFIELD_REPORT.pdf); native source `research/p192_fp5_velu_20261129/basefield/local-20261129-a/result.json`. [pcc:unverified]
+
+<!-- END P192 BASEFIELD 20261129 -->

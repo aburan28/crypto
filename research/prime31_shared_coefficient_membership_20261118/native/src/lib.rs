@@ -9,6 +9,7 @@ pub mod algebra;
 pub mod circuit;
 pub mod ir;
 pub mod kummer;
+pub mod kummer_tensor;
 pub mod panel;
 pub mod rr9;
 pub mod rr9_panel;
@@ -19,6 +20,9 @@ pub use ir::{LoweringError, RelationSpec, SlotDomain};
 pub use kummer::{
     KummerEncoding, KummerEncodingStatistics, KummerRecovery, KummerSemanticWitness, KummerState,
     KummerTopologyScore,
+};
+pub use kummer_tensor::{
+    DdSearchReport, GenericControlReport, RootTopology, TensorRunReport, TopologySearchReport,
 };
 
 pub const PRIME31_P: u64 = 2_147_483_647;

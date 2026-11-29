@@ -1,5 +1,9 @@
 use prime31_selector_sat::circuit::{validate_dimacs, BooleanEncoding};
 use prime31_selector_sat::kummer::{topology_scores, KummerEncoding};
+use prime31_selector_sat::kummer_tensor::{
+    run_generic_control, run_topology, search_balanced_topologies, search_decision_diagrams,
+    RootTopology,
+};
 use prime31_selector_sat::panel::{prime31_weighted_relation, PanelTarget};
 use prime31_selector_sat::rr9::{build_frozen_tower, polynomial_from_roots};
 use prime31_selector_sat::rr9_panel::{prime31_rr9_case, Rr9Target, SharedRr9Case};
@@ -65,6 +69,10 @@ fn usage() -> String {
         "  prime31-selector-sat kummer-encode <relation.json> <cnf|xnf> <formula> <manifest.json>",
         "  prime31-selector-sat kummer-verify <relation.json> <solver-output>",
         "  prime31-selector-sat kummer-verify-prefix <relation.json> <external-record.json>",
+        "  prime31-selector-sat kummer-tensor-search <relation.json>",
+        "  prime31-selector-sat kummer-tensor-run <relation.json> <search-or-topology.json>",
+        "  prime31-selector-sat kummer-dd-search <relation.json> <search-or-topology.json>",
+        "  prime31-selector-sat kummer-generic-control <relation.json> <search-or-topology.json>",
         "  prime31-selector-sat rr9-generate <B> <known-chart|natural-N> <case.json>",
         "  prime31-selector-sat rr9-stats <case.json>",
         "  prime31-selector-sat tower-shapes",
@@ -76,6 +84,18 @@ fn parse_usize(name: &str, value: &str) -> Result<usize, String> {
     value
         .parse::<usize>()
         .map_err(|_| format!("invalid {name}: {value}"))
+}
+
+fn read_topology(path: &str) -> Result<RootTopology, String> {
+    let bytes = fs::read(path).map_err(|error| format!("read {path}: {error}"))?;
+    let value = serde_json::from_slice::<serde_json::Value>(&bytes)
+        .map_err(|error| format!("parse topology {path}: {error}"))?;
+    if let Some(selected) = value.get("selected") {
+        return serde_json::from_value::<RootTopology>(selected.clone())
+            .map_err(|error| format!("parse selected topology {path}: {error}"));
+    }
+    serde_json::from_value::<RootTopology>(value)
+        .map_err(|error| format!("parse topology {path}: {error}"))
 }
 
 fn main() -> Result<(), String> {
@@ -224,6 +244,41 @@ fn main() -> Result<(), String> {
             println!(
                 "{}",
                 serde_json::to_string_pretty(&recovery).map_err(|error| error.to_string())?
+            );
+        }
+        "kummer-tensor-search" if arguments.len() == 2 => {
+            let relation = read_relation(&arguments[1])?;
+            let report = search_balanced_topologies(&relation)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?
+            );
+        }
+        "kummer-tensor-run" if arguments.len() == 3 => {
+            let relation = read_relation(&arguments[1])?;
+            let topology = read_topology(&arguments[2])?;
+            let report = run_topology(&relation, &topology)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?
+            );
+        }
+        "kummer-dd-search" if arguments.len() == 3 => {
+            let relation = read_relation(&arguments[1])?;
+            let topology = read_topology(&arguments[2])?;
+            let report = search_decision_diagrams(&relation, &topology)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?
+            );
+        }
+        "kummer-generic-control" if arguments.len() == 3 => {
+            let relation = read_relation(&arguments[1])?;
+            let topology = read_topology(&arguments[2])?;
+            let report = run_generic_control(&relation, &topology)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?
             );
         }
         "rr9-generate" if arguments.len() == 4 => {
