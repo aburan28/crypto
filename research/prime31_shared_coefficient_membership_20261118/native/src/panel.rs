@@ -152,4 +152,14 @@ mod tests {
             prime31_target(4, PanelTarget::Natural(0)).unwrap()
         );
     }
+
+    #[test]
+    fn tiny_b_planted_scan_has_a_finite_successor_after_identity() {
+        assert_eq!(
+            prime31_weighted_relation(2, PanelTarget::Planted(0)).unwrap_err(),
+            "planted word sums to infinity"
+        );
+        assert!((1..8)
+            .any(|trial| { prime31_weighted_relation(2, PanelTarget::Planted(trial)).is_ok() }));
+    }
 }
