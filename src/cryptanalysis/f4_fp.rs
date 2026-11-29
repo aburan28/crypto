@@ -3847,9 +3847,11 @@ fn fl_par_min_work() -> usize {
 }
 
 /// Column tiles per thread of the `B'` build (`F4_FP_PAR_FL_TILES`).
+/// Default 6: on NTT m=3 t=5 @4t matched A/B preferred 6 over 3
+/// (~100–200 ms); override with the env.
 fn fl_tiles_per_thread() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    par_env(&C, "F4_FP_PAR_FL_TILES", 3).max(1)
+    par_env(&C, "F4_FP_PAR_FL_TILES", 6).max(1)
 }
 
 /// How `B'` is built: by column tiles ([`bprime_tiled`]) or by row blocks
