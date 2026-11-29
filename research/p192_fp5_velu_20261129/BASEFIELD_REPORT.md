@@ -146,9 +146,9 @@ amortization, carrier updates, return maps, routing and mixing. They do not
 optimize cadence or distinguished-point frequency. [pcc:unverified]
 
 Correctness controls, exact coefficient identity, base-field query counts and
-local CPU/wall comparison are complete at this scope. Independent certificate
-replay, same-map external timings, return/carrier/walk costs and Round-72
-remain open. Raw evidence is `basefield/local-20261129-a/`; source commit
+local CPU/wall comparison are complete at this scope. The subsequent separate
+GMP replay is documented in replay/REPORT.md. External review, same-map external
+timings, return/carrier/walk costs and Round-72 remain open. Raw evidence is `basefield/local-20261129-a/`; source commit
 `06eb2b83741b` and all input hashes are retained. The record suffix is
 `20261129T2219Z-p192-degree311-basefield-local`. The benchmark entry and daily
 exporter reproduce these measurements. Git custody is retained; no S3 upload
