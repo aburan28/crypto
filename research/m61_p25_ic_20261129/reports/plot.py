@@ -32,7 +32,7 @@ def load_yield_records():
         if not rec.get("projected"):
             rec["lambda_model"] = rec.get("lambda_full_group", rec["lambda_model"])
         rec["targets"] = rec.get("T")
-        kind = "root" if "-root-" in name else ("ap" if "-ap-" in name else "random")
+        kind = "root" if ("-root-" in name or name.startswith("e40-n")) else ("ap" if "-ap-" in name else "random")
         rec["base"] = kind
         recs.append(rec)
     return recs
