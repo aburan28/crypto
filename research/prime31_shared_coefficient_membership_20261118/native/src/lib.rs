@@ -8,6 +8,7 @@
 pub mod algebra;
 pub mod circuit;
 pub mod ir;
+pub mod kummer;
 pub mod panel;
 pub mod rr9;
 pub mod rr9_panel;
@@ -15,6 +16,10 @@ pub mod rr9_panel;
 pub use algebra::{AffinePoint, Curve};
 pub use circuit::{BooleanEncoding, EncodingStatistics, SelectorWitness};
 pub use ir::{LoweringError, RelationSpec, SlotDomain};
+pub use kummer::{
+    KummerEncoding, KummerEncodingStatistics, KummerRecovery, KummerSemanticWitness, KummerState,
+    KummerTopologyScore,
+};
 
 pub const PRIME31_P: u64 = 2_147_483_647;
 pub const PRIME31_A: u64 = 847_514_846;
