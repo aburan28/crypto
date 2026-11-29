@@ -208,6 +208,31 @@ explicit asymptotic schedule has not yet been substituted. Howell/CRT and
 small-prime result construction, restart expectation, and the bit costs of
 semantic point operations and final recovery remain open. [pcc:unverified]
 
+`MachineParameterSchedule` now gives a finite prime-power schedule that makes
+that strict inequality automatic. If
+
+```text
+s >= 4,
+4*|I|*(2B) <= nu0, and
+8*|I| <= ell_i^(s-3)  for every i in I,
+```
+
+then the exponential term is strictly below `1/2`, the sample term is at most
+`1/4`, and the sum of reciprocal generator bounds is at most `1/4`. Taking
+`D_i = ell_i^(s-3)/2`, the pinned theorem
+`ECDLP.L116.genBound_primePow` discharges every selected `GenBound` premise.
+The resulting specialization returns an explicit shift and tag function for
+which the actual machine round accepts, every selected planted block is
+nonsingular, and every local `GoodAt` premise holds. The targeted build
+completes 9,685 jobs and the staged-source gate reports
+`PASS 610 thm 0 trusted`.
+
+This is a sufficient finite schedule, not a proof that arbitrary or chosen
+asymptotic prime-field curve-order families contain prime powers satisfying
+it. The separate `nu0 <= ell_i` condition, factor-base coverage and draw
+budget, Howell/CRT and small-prime result construction, retry expectation,
+and complete bit complexity remain open. [pcc:unverified]
+
 ## Claim boundary
 
 No result in the proposed rank census proves a subexponential ECDLP algorithm. E1 can identify or reject a finite-size compression mechanism. E4 can establish an exact-engine improvement on a frozen ladder. E5 can establish complete relation-oracle progress. A complexity claim still needs a proved family invariant and complete end-to-end cost theorem. [pcc:unverified]

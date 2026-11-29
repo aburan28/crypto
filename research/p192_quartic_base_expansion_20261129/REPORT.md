@@ -144,9 +144,8 @@ From the repository root:
 
 ```sh
 cd research/p192_quartic_base_expansion_20261129
-accepted=../p192_quartic_transfer_scale_20261128/evidence/\
-replay-20261128-v4/relations/result.json
-./run.sh "$accepted" evidence/replay-20261129-v2
+accepted=evidence/replay-20261129-v2/input/accepted-result.json
+./run.sh "$accepted" evidence/replay-reproduction-v1
 ```
 
 The final evidence directory is self-contained and records source/input/binary

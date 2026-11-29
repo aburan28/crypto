@@ -5,12 +5,13 @@ geometry: margin=22mm
 fontsize: 10pt
 ---
 
-The native Rust implementation now contains original full-point Vélu evaluation,
+The native Rust implementation contains original full-point Vélu evaluation,
 a paired rational evaluator, and a Frobenius-trace evaluator for base-field
-inputs. Three toy unit tests pass. The public P-192 executable has **not run**:
-the mandatory checkpoint upload failed because this environment has neither
-the required AWS profile nor a checkpoint upload token. No P-192 kernel,
-codomain coefficients, evaluation record, timing, or acceleration is claimed.
+inputs. The owner-authorized local P-192 qualification **passed** after repair
+of a mistyped source coefficient caught by the first run. The kernel, target
+coefficients, complete-point fixtures and nested operation counters are retained
+in `runs/local-20261129T1954Z/result.json`; the failed first run is retained too.
+Four unit tests pass. See `LOCAL_RUN_REPORT.md` for the local evidence and limits.
 Round-72's coordinate-input extractor remains separately open. [pcc:unverified]
 
 ## Construction and scope
@@ -21,13 +22,13 @@ $y^2=x^3-3x+b$, with
 ```
 p = 6277101735386680763835789423207666416083908700390324961279
 r = 6277101735386680763835789423176059013767194773182842284081
-b = 0x64210519E59C80E70FA7E9AB72243049FEB8DEECC146BC9B1
+b = 0x64210519E59C80E70FA7E9AB72243049FEB8DEECC146B9B1
 ```
 
 The source generator and every fixture are pinned in `native/src/main.rs`.
-The intended map has degree 311 and a Frobenius-stable kernel with eigenvalue
-6. Its target coefficients will be computed from the kernel, not supplied as
-an assumed curve. Exact target identity is therefore still pending execution.
+The implemented map has degree 311 and a Frobenius-stable kernel with eigenvalue
+6. The target coefficients were computed from the kernel and are retained in
+the local result JSON and report. The field polynomial is $Z^5-Z-8$.
 The earlier arithmetic assessment is
 [PR #5648](https://github.com/isogeny-labs/crypto/pull/5648).
 
@@ -60,11 +61,11 @@ or symbolic polynomial expansion in this delivery. Original and paired maps
 handle kernel points before inversion and assert source membership. The trace
 API returns an error for off-curve or extension-field inputs.
 
-![Implementation and evidence boundary. Counts on the P-192 route are planned structural sizes; no P-192 scientific run completed.](evaluator-flow.png){width=95%}
+![Implementation and evidence boundary. The local P-192 fixture checks passed; timing and attack-level improvement remain unmeasured.](evaluator-flow.png){width=95%}
 
 ## Development evidence
 
-The retained `development-checks.txt` records native development checks on
+The retained `development-checks.txt` records the initial native development checks on
 the shared cloud workspace, using Rust 1.100.1, pinned dependencies and one
 build job. No isolation or benchmark admission is asserted.
 
@@ -75,9 +76,11 @@ build job. No isolation or benchmark admission is asserted.
 | Degree-five kernel | Original/paired/trace equality on all 10 rational points of an F7 curve with an order-11 extension kernel passes |
 | Homomorphism control | All 100 ordered pairs of those rational points pass additivity |
 | Negative controls | Wrong eigenvalue, nonbase trace input, off-curve input and mutated image are rejected |
+| Parameter regression | Additional base-integer check of the standard generator equation and rejection of the original noncanonical coefficient pass |
 
-These tests share the native field arithmetic. They are independent formula
-paths, not an independent arithmetic implementation or a P-192 qualification.
+The evaluator tests share the native field arithmetic. They exercise distinct
+formula paths; the added parameter regression uses base-integer arithmetic.
+Local P-192 qualification is recorded separately from these development tests.
 Initial development found a compile-time integer-inference error and an
 unsigned-trace underflow on the negative-trace toy curve; both were fixed.
 Read-only review found a mutation check that only compared values, combined
@@ -98,20 +101,21 @@ record and the setup summary, and must not be charged twice.
 
 Wall time, allocation peak, base additions/negations/reductions/comparisons,
 integer order arithmetic, and modular-exponentiation internals within an
-abstract base inversion remain unpriced. No counter values from P-192 exist
-yet. This is not complete physical cost accounting.
+abstract base inversion remain unpriced. P-192 counters are now recorded in
+the local JSON. This is not complete physical cost accounting.
 
-Next action: restore the repository's checkpoint admission and supported
-execution route, publish the exact launch configuration, then run the frozen
-public P-192 case once within its 120-second cap. Preserve failures or timeout
-as such. Require full-coordinate agreement at O and [1,2,3,5,8,13]G,
-descent, codomain checks, kernel killing and every negative control before
-claiming a qualified P-192 evaluator. Only afterward can a separately frozen
-timing comparison or walk-level trigger-frequency study be designed.
+The owner's instruction “Run it locally” supplied the execution exception
+documented in `LOCAL_RUN_AMENDMENT.md`; S3 and isolated benchmark admission
+remain absent. The corrected run passed full-coordinate agreement at O and
+[1,2,3,5,8,13]G, descent, codomain checks, kernel killing and negative controls.
+A separately frozen timing comparison and walk-level trigger-frequency study
+remain future work. The current evidence establishes this implementation's
+frozen qualification, not a universal software proof or an attack speedup.
 
 Conductor and the research-KB executable were unavailable; source records,
 the scoped PR and read-only code review supplied coordination context. No
 novelty assertion is made. The prior study diagram and the canonical IC
 scoreboard, timeline and performance graphs remain unchanged because no new
-P-192 measurement or extractor result exists. This workflow diagram records
-implementation coverage only; no performance entry is added to `benchmarks/`.
+attack measurement or extractor result exists. This workflow diagram and the
+local report show implementation controls and abstract operation counts;
+no speed result is added to `benchmarks/`.
