@@ -1636,7 +1636,7 @@ Ratios above1 favor the denominator.25 paired main blocks/case; work and full-pa
 <!-- BEGIN P192 BASEFIELD 20261129 -->
 ## P-192 degree-311 evaluation: local component comparison
 
-engineering component; local diagnostic outside tables A–C. 28 signed full-point fixtures, eight additive pairs and exact target identity pass. All six A/A controls pass. Setup is separately charged in the report. Partial host observability; no L2 admission, independent certificate replay or external same-map timing. OpenSSL is only an addition reference. Prior failed wall controls remain in their original record. Round-72 and carrier/return/walk costs remain open. [pcc:unverified]
+engineering component; local diagnostic outside tables A–C. 28 signed full-point fixtures, eight additive pairs and exact target identity pass. All six A/A controls pass. Setup is separately charged in the report. Separate GMP replay reconstructs the kernel and coefficients and matches 28 stored plus 12 additional signed outputs; same author and host, no external signature. Partial host observability; no L2 admission or external same-map timing. OpenSSL is only an addition reference. Prior failed wall controls remain in their original record. Round-72 and carrier/return/walk costs remain open. [pcc:unverified]
 
 The trace arm is the same-run before reference. Ratios are native medians of paired rounds; ranges are observed min–max, not confidence intervals. Units stay as recorded; no model estimate enters this panel.
 
@@ -1649,6 +1649,6 @@ The trace arm is the same-run before reference. Ratios are native medians of pai
 |Wall / polynomial_a|ns/call|156576.931|162287.74|193444.301|9|
 |Wall / paired trace:polynomial|ratio|11.3939154|12.9985509|16.1969362|9|
 
-[Report and setup accounting](../../research/p192_fp5_velu_20261129/BASEFIELD_REPORT.pdf); native source `research/p192_fp5_velu_20261129/basefield/local-20261129-a/result.json`. [pcc:unverified]
+[Report and setup accounting](../../research/p192_fp5_velu_20261129/BASEFIELD_REPORT.pdf); [separate GMP replay](../../research/p192_fp5_velu_20261129/replay/REPORT.pdf); native source `research/p192_fp5_velu_20261129/basefield/local-20261129-a/result.json`. [pcc:unverified]
 
 <!-- END P192 BASEFIELD 20261129 -->
