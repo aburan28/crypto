@@ -275,8 +275,21 @@ The null changes only the global wiring of interior ports while preserving the v
     inequality giving positive success, successful-round output composition,
     retry expectation, explicit bit costs, and the final ECDLP theorem remain
     open. [pcc:unverified]
-22. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-23. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+22. **Kernel-checked 2026-11-29:** `MachinePositiveSuccess` normalizes the
+    exact failure budget and proves that
+    `exp(-(2B+s)/4) + |I|·2B/ν₀ + sum_i 1/D_i < 1` makes the failure finset
+    strictly smaller than `[0,ν₀) × tags`. It then extracts concrete `ν < ν₀`
+    and tags for which the actual machine round accepts, the planted block is
+    nonsingular at every selected large prime, and every `GoodAt` lattice
+    premise of `L114.round_output` holds. The proof checks the equality between
+    the powered tag cardinality and the function-space cardinality and uses no
+    independence premise. `lake build MachinePositiveSuccess` completes 9,676
+    jobs and the staged-source proof gate reports `PASS 606 thm 0 trusted`.
+    Instantiating the strict inequality on an asymptotic parameter family,
+    Howell/CRT and small-prime output composition, retry expectation, explicit
+    bit costs, and the final ECDLP theorem remain open. [pcc:unverified]
+23. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+24. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 
