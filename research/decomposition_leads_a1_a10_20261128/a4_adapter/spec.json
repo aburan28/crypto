@@ -1,0 +1,58 @@
+{
+  "schema": "a4.divisor-ladder/v1",
+  "status": "protocol-amendment-candidate",
+  "source_revision": "eaf24f9d387f9a5331ce108f395d4799e2e93af6",
+  "source_subtree": "docs/notes/sumpoly-splitting-20261124",
+  "source_files": {
+    "harness/sph.py": "d64ffdf41d895f2044c362fdeff5e7e17d9e3eceac271788bc305c65f1a9caf0",
+    "symblock/builders_symblock.py": "fed6f2067bc170e1de07abf28a29bfefdad5df612b6813672df3ae0c73403f01",
+    "symblock/symint.py": "9dbf69669fa24f7e86b0087c8a1105da2aaf0de724593722af97b7c7e10e0b97"
+  },
+  "lead_sweep_revision": "824c2f28d2764e3fd65e1d2e5265e0d6f4ed4fa2",
+  "lead_sweep_registry_sha256": "e840213ad5cfcc8c9d676204ee68ff3b9050f34bc91f73940a8327131d38bee2",
+  "solver": {
+    "name": "msolve",
+    "version": "0.6.5",
+    "source_revision": "5e72b9d",
+    "threads": 1,
+    "inner_address_space_gib": 57,
+    "inner_timeout_seconds": 35400
+  },
+  "resources": {
+    "minimum_effective_memory_gib": 64,
+    "process_tree_rss_ceiling_gib": 58,
+    "host_available_floor_gib": 2,
+    "cell_wall_seconds": 36000,
+    "concurrency": 1,
+    "automatic_retries": 0
+  },
+  "fixed_inputs": {
+    "bits": 20,
+    "seed": 1,
+    "target": "random",
+    "encoding_by_builder": {
+      "fulldiv": "direct",
+      "blockdiv4": "chain"
+    }
+  },
+  "parse_control": {
+    "id": "m4-n8-fulldiv-control",
+    "m": 4,
+    "t": 3,
+    "n": 8,
+    "builder": "fulldiv",
+    "encoding": "direct",
+    "expected_status": "ok",
+    "expected_solving_degree": 8
+  },
+  "cells": [
+    {"id": "m4-n16-fulldiv", "m": 4, "t": 4, "n": 16, "builder": "fulldiv", "encoding": "direct"},
+    {"id": "m4-n32-fulldiv", "m": 4, "t": 5, "n": 32, "builder": "fulldiv", "encoding": "direct"},
+    {"id": "m4-n64-fulldiv", "m": 4, "t": 6, "n": 64, "builder": "fulldiv", "encoding": "direct"},
+    {"id": "m5-n8-blockdiv4", "m": 5, "t": 3, "n": 8, "builder": "blockdiv4", "encoding": "chain"},
+    {"id": "m5-n16-blockdiv4", "m": 5, "t": 4, "n": 16, "builder": "blockdiv4", "encoding": "chain"},
+    {"id": "m5-n32-blockdiv4", "m": 5, "t": 5, "n": 32, "builder": "blockdiv4", "encoding": "chain"}
+  ],
+  "decision_rule": "For each m separately, kill the bounded-degree hypothesis only if all three requested cells finish with status ok and D(t+1) >= D(t)+1 at both successive doublings. Any resource kill, crash, invalid parse, or missing cell is INCOMPLETE. A finished flat prefix keeps the lead open and does not prove boundedness.",
+  "scope_note": "This adapter preserves lead-sweep watchdog semantics for a frozen external builder. It is not a lead-testing.lead/v1 plug-in and cannot satisfy the unamended protocol's cryptanalysis-CLI plug-in requirement."
+}
