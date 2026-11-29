@@ -2199,3 +2199,37 @@ PASS 612 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
 This removes the abstract selected-factor-family hypothesis for prime-order
 groups, not the semantic coverage/draw hypotheses or the executable Howell,
 retry, and bit-cost obligations. [pcc:unverified]
+
+## 2026-11-29 prime-order final-output composition
+
+`MachinePrimeOrderOutput.lean` composes
+`machineRoundSpec_primeOrder_positive_success` with the pinned
+`ECDLP.L114.round_output` theorem. The selected set is all of `Fin 1`, so the
+complementary Pohlig--Hellman premise is impossible. The remaining local
+recovery input is one exact `HowellSpec` result for the unique factor. From
+that result the theorem returns `o` satisfying both
+`runFinal q P Q res = some o` and `o • P = Q`, while preserving acceptance,
+the tags, and unique-block nonsingularity.
+
+Validation commands:
+
+```text
+lake build MachinePrimeOrderOutput
+tools/lean/proof-gate.sh --out \
+  /tmp/machine-prime-order-output-gate-final \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,688 jobs. With the new source and Lake root
+staged, the full gate reports:
+
+```text
+PASS 613 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The repository KB wrapper was unavailable. Direct primary-source checks used
+the pinned `ECDLPv2/L114_Main.lean` and `L114_Crt.lean`. Those files prove
+correctness from `HowellSpec` but do not contain an executable Howell
+implementation. Coverage/draw instantiation, retry expectation, a costed
+local solver, and complete bit complexity remain separate obligations.
+[pcc:unverified]

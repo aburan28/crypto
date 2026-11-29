@@ -326,8 +326,20 @@ The null changes only the global wiring of interior ports while preserving the v
     proof gate reports `PASS 612 thm 0 trusted`. Coverage/draws, executable
     Howell reduction, retry expectation, and complete bit costs remain open.
     [pcc:unverified]
-26. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-27. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+26. **Kernel-checked 2026-11-29:** `MachinePrimeOrderOutput` composes the
+    singleton prime-order schedule directly with the pinned final-output
+    theorem. Because the selected set is all of `Fin 1`, the complementary
+    Pohlig--Hellman branch is discharged by contradiction. One explicit
+    `HowellSpec` result for the unique block is therefore sufficient to obtain
+    `runFinal q P Q res = some o` and `o • P = Q`, while retaining the
+    concrete accepted shift, tags, and unique-block nonsingularity witness.
+    `lake build MachinePrimeOrderOutput` completes 9,688 jobs and the staged
+    full proof gate reports `PASS 613 thm 0 trusted`. The theorem does not
+    implement Howell reduction; coverage/draw instantiation, retry
+    expectation, executable local-solver cost, and complete bit complexity
+    remain open. [pcc:unverified]
+27. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+28. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 

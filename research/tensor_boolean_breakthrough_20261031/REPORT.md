@@ -275,6 +275,24 @@ This specialization does not establish the factor-base coverage/draw bound or
 implement and cost Howell reduction. Retry expectation and end-to-end bit
 complexity remain separate obligations. [pcc:unverified]
 
+`MachinePrimeOrderOutput` closes the next composition step. It feeds the
+singleton schedule's pairwise/product identities and unique `GoodAt` witness
+into `ECDLP.L114.round_output`. Since the selected set is
+`univ : Finset (Fin 1)`, any complementary index assumption contradicts
+membership in `univ`; the Pohlig--Hellman branch is therefore vacuous. For
+every local-result function whose unique entry satisfies the exact pinned
+`HowellSpec`, the checked conclusion is
+
+```text
+exists o, runFinal q P Q res = some o and o • P = Q.
+```
+
+The targeted build completes 9,688 jobs and the staged full proof gate reports
+`PASS 613 thm 0 trusted`. This reduces prime-order recovery to one visible
+Howell certificate; it does not construct that certificate or assign it a
+runtime. Coverage/draw instantiation, retry expectation, local-solver cost,
+and complete bit complexity remain open. [pcc:unverified]
+
 ## Claim boundary
 
 No result in the proposed rank census proves a subexponential ECDLP algorithm. E1 can identify or reject a finite-size compression mechanism. E4 can establish an exact-engine improvement on a frozen ladder. E5 can establish complete relation-oracle progress. A complexity claim still needs a proved family invariant and complete end-to-end cost theorem. [pcc:unverified]
