@@ -4996,42 +4996,25 @@ fn rref32_deferred(
     Some(pivots)
 }
 
-/// When a deferred pivot lands on a degree-0 (constant) free column, skip
-/// remaining chunks and back-substitution: F4 only needs that constant row
-/// to report inconsistent.  Default on; `F4_FP_CONST_ABORT=0` keeps full
-/// RREF for matched A/B.
-fn const_abort_enabled() -> bool {
-    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var("F4_FP_CONST_ABORT").as_deref() != Ok("0"))
-}
-
 /// Deferred RREF for residues stored as `u32` with a general [`Barrett`]
 /// prime (`p < 2^32`, including NTT primes above `2^16` where
 /// [`Barrett32`] refuses).  Same schedule as [`rref32_deferred`]'s 64-bit
 /// accumulator path, including exact-`f64` GEMM trailing updates.
-///
-/// `constant_col[j]` is true when free-column `j` is the constant monomial.
-/// When [`const_abort_enabled`] and a new pivot lands on such a column, the
-/// rest of the matrix is skipped (F4 will return inconsistent from that
-/// row alone).
 fn rref_u32_barrett_deferred(
     rows: &mut Vec<Vec<u32>>,
     fp: Barrett,
     deadline: Option<Instant>,
-    constant_col: Option<&[bool]>,
 ) -> Option<Vec<usize>> {
     debug_assert!(fp.p < (1 << 32));
     let _timer = MemTimer::new(1);
     let simd = lazy_simd_kind();
     let parallel = deferred_parallel();
-    let abort_const = const_abort_enabled() && constant_col.is_some();
     let mut known: Vec<(usize, Vec<u32>)> = Vec::new();
     let mut known_sp: Vec<Option<Box<[(u32, u32)]>>> = Vec::new();
     let sources = std::mem::take(rows);
     let chunk_rows = if parallel { deferred_chunk_rows() } else { 1 };
     let _def_ns = PpNs(PP_DEF_NS, Instant::now());
     pp_add(PP_DEF_ROWS, sources.len() as u64);
-    let mut found_constant = false;
     for chunk in sources.chunks(chunk_rows) {
         pp_add(PP_DEF_CHUNKS, 1);
         if deadline.is_some_and(|d| Instant::now() > d) {
@@ -5158,10 +5141,6 @@ fn rref_u32_barrett_deferred(
             let at_chunk = chunk_pivots.partition_point(|(pc, _)| *pc < c);
             chunk_pivots.insert(at_chunk, (c, row));
             chunk_sp.insert(at_chunk, sp);
-            if abort_const && constant_col.is_some_and(|cc| cc.get(c) == Some(&true)) {
-                found_constant = true;
-                break;
-            }
         }
         if !chunk_pivots.is_empty() {
             // Both sides column-ordered: linear merge beats k·n inserts.
@@ -5200,26 +5179,10 @@ fn rref_u32_barrett_deferred(
         }
         pp_add(PP_DEF_STORE, pp_ops() - o1);
         pp_add(PP_DEF_STORE_NS, pp_ns(t_store));
-        if found_constant {
-            break;
-        }
     }
     pp_add(PP_DEF_RANK, known.len() as u64);
     if deadline.is_some_and(|d| Instant::now() > d) {
         return None;
-    }
-    // Constant pivot: F4 reports inconsistent from that row; skip back-sub.
-    if found_constant {
-        if std::env::var("F4_FP_CONST_ABORT_DIAG").as_deref() == Ok("1") {
-            eprintln!(
-                "{{\"const_abort\":1,\"known\":{},\"cols\":{}}}",
-                known.len(),
-                known.first().map(|(_, r)| r.len()).unwrap_or(0)
-            );
-        }
-        let pivots: Vec<usize> = known.iter().map(|(c, _)| *c).collect();
-        *rows = known.into_iter().map(|(_, r)| r).collect();
-        return Some(pivots);
     }
     let n_cols = known.first().map_or(0, |(_, r)| r.len());
     let o0 = pp_ops();
@@ -9601,16 +9564,7 @@ fn f4_with_arithmetic(
                                 && rows32.len() >= 8
                                 && rows32.first().map(|r| r.len()).unwrap_or(0) >= 64;
                             if use_wide_deferred {
-                                let constant_col: Vec<bool> = free_cols
-                                    .iter()
-                                    .map(|&j| total_degree(&cols.get(j)) == 0)
-                                    .collect();
-                                let piv = rref_u32_barrett_deferred(
-                                    &mut rows32,
-                                    fp,
-                                    deadline,
-                                    Some(&constant_col),
-                                )?;
+                                let piv = rref_u32_barrett_deferred(&mut rows32, fp, deadline)?;
                                 let rows = rows32
                                     .into_iter()
                                     .map(|r| r.into_iter().map(u64::from).collect())
@@ -9676,16 +9630,8 @@ fn f4_with_arithmetic(
                                                     .collect()
                                             })
                                             .collect();
-                                        let constant_col: Vec<bool> = free_cols
-                                            .iter()
-                                            .map(|&j| total_degree(&cols.get(j)) == 0)
-                                            .collect();
-                                        let piv = rref_u32_barrett_deferred(
-                                            &mut rows32,
-                                            fp,
-                                            deadline,
-                                            Some(&constant_col),
-                                        )?;
+                                        let piv =
+                                            rref_u32_barrett_deferred(&mut rows32, fp, deadline)?;
                                         rows = rows32
                                             .into_iter()
                                             .map(|r| r.into_iter().map(u64::from).collect())
@@ -13614,11 +13560,10 @@ impl Drop for VisitAccountingSession<'_> {
     }
 }
 
-const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 46] = [
+const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 45] = [
     "F4_DEBUG",
     "F4_FP_BARRETT_SKIP",
     "F4_FP_BRANCH",
-    "F4_FP_CONST_ABORT",
     "F4_FP_DEFERRED_CHUNK",
     "F4_FP_DEFERRED_PAR",
     "F4_FP_FL",
