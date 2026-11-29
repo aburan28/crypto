@@ -1,0 +1,451 @@
+{
+  "branch": "codex/p192-degree311-basefield-20261129",
+  "closed_utc": "2026-11-29T22:25:03+00:00",
+  "commands": [
+    {
+      "argv": [
+        "bash",
+        "research/p192_fp5_velu_20261129/run_basefield.sh"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-11-29T22:19:43+00:00",
+      "wall_s": 9.947
+    }
+  ],
+  "commit": "06eb2b83741bc9335a740d2913cbc3c6c7ee0f17",
+  "commit_dirty": false,
+  "created_utc": "2026-11-29T22:19:39+00:00",
+  "curve_uid": "EC1P192Cp192h20829656e5e9",
+  "entries": [
+    "benchmarks/20261129-p192-degree311-basefield-local"
+  ],
+  "host": {
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cpus_online": 5,
+    "hostname": "86d76b122cee",
+    "isolation": "local-CPU0-pending-frozen-AA-admission",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41"
+  },
+  "id": "20261129T2219Z-p192-degree311-basefield-local",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "openssl_affine_cpu_s_per_call",
+      "note": "Native per-call median; observed min/max over nine interleaved batches. All clock-specific A/A controls pass; local partial host observability, no L2. Setup excluded and separately retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        7.981266764322917e-06,
+        8.732534505208334e-06
+      ],
+      "unit": "cpu_s",
+      "value": 8.2269248046875e-06
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "openssl_projective_a_cpu_s_per_call",
+      "note": "Native per-call median; observed min/max over nine interleaved batches. All clock-specific A/A controls pass; local partial host observability, no L2. Setup excluded and separately retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        4.724369303385417e-07,
+        5.379243977864584e-07
+      ],
+      "unit": "cpu_s",
+      "value": 5.137116292317709e-07
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "openssl_projective_b_cpu_s_per_call",
+      "note": "Native per-call median; observed min/max over nine interleaved batches. All clock-specific A/A controls pass; local partial host observability, no L2. Setup excluded and separately retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        4.757890218098958e-07,
+        6.40597900390625e-07
+      ],
+      "unit": "cpu_s",
+      "value": 5.023952229817708e-07
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "polynomial_a_cpu_s_per_call",
+      "note": "Native per-call median; observed min/max over nine interleaved batches. All clock-specific A/A controls pass; local partial host observability, no L2. Setup excluded and separately retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        0.00015624219140625,
+        0.00019299530208333334
+      ],
+      "unit": "cpu_s",
+      "value": 0.000162265265625
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "polynomial_b_cpu_s_per_call",
+      "note": "Native per-call median; observed min/max over nine interleaved batches. All clock-specific A/A controls pass; local partial host observability, no L2. Setup excluded and separately retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        0.00015662439453125,
+        0.000180721109375
+      ],
+      "unit": "cpu_s",
+      "value": 0.00016158496614583333
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "rust_affine_cpu_s_per_call",
+      "note": "Native per-call median; observed min/max over nine interleaved batches. All clock-specific A/A controls pass; local partial host observability, no L2. Setup excluded and separately retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        1.5854132486979166e-05,
+        1.7505986165364582e-05
+      ],
+      "unit": "cpu_s",
+      "value": 1.676278271484375e-05
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "trace_a_cpu_s_per_call",
+      "note": "Native per-call median; observed min/max over nine interleaved batches. All clock-specific A/A controls pass; local partial host observability, no L2. Setup excluded and separately retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        0.002062807375,
+        0.00244648825
+      ],
+      "unit": "cpu_s",
+      "value": 0.0021932835416666667
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "trace_b_cpu_s_per_call",
+      "note": "Native per-call median; observed min/max over nine interleaved batches. All clock-specific A/A controls pass; local partial host observability, no L2. Setup excluded and separately retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        0.0020408818333333334,
+        0.00258711075
+      ],
+      "unit": "cpu_s",
+      "value": 0.0022572101666666665
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 9,
+      "name": "trace_over_polynomial_cpu_s_ratio",
+      "note": "Native median of paired trace/polynomial per-call ratios; same six fixtures, one process, nine rounds. All controls for this clock pass. No cross-run ratio multiplication.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        11.419549342441355,
+        15.07709145624492
+      ],
+      "unit": "ratio",
+      "value": 13.02188887061269
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "openssl_affine_wall_s_per_call",
+      "note": "Native per-call median; observed min/max over nine interleaved batches. All clock-specific A/A controls pass; local partial host observability, no L2. Setup excluded and separately retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        8.009720540364583e-06,
+        8.736803059895833e-06
+      ],
+      "unit": "wall_s",
+      "value": 8.226214192708335e-06
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "openssl_projective_a_wall_s_per_call",
+      "note": "Native per-call median; observed min/max over nine interleaved batches. All clock-specific A/A controls pass; local partial host observability, no L2. Setup excluded and separately retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        4.72396728515625e-07,
+        5.421195475260416e-07
+      ],
+      "unit": "wall_s",
+      "value": 5.13635009765625e-07
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "openssl_projective_b_wall_s_per_call",
+      "note": "Native per-call median; observed min/max over nine interleaved batches. All clock-specific A/A controls pass; local partial host observability, no L2. Setup excluded and separately retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        4.75738037109375e-07,
+        6.404945475260416e-07
+      ],
+      "unit": "wall_s",
+      "value": 5.023317464192708e-07
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "polynomial_a_wall_s_per_call",
+      "note": "Native per-call median; observed min/max over nine interleaved batches. All clock-specific A/A controls pass; local partial host observability, no L2. Setup excluded and separately retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        0.00015657693098958334,
+        0.00019344430078125
+      ],
+      "unit": "wall_s",
+      "value": 0.00016228773958333335
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "polynomial_b_wall_s_per_call",
+      "note": "Native per-call median; observed min/max over nine interleaved batches. All clock-specific A/A controls pass; local partial host observability, no L2. Setup excluded and separately retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        0.0001569341328125,
+        0.00018697009375
+      ],
+      "unit": "wall_s",
+      "value": 0.00016208952473958335
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "rust_affine_wall_s_per_call",
+      "note": "Native per-call median; observed min/max over nine interleaved batches. All clock-specific A/A controls pass; local partial host observability, no L2. Setup excluded and separately retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        1.5895190592447917e-05,
+        1.7552831705729167e-05
+      ],
+      "unit": "wall_s",
+      "value": 1.6786317545572917e-05
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "trace_a_wall_s_per_call",
+      "note": "Native per-call median; observed min/max over nine interleaved batches. All clock-specific A/A controls pass; local partial host observability, no L2. Setup excluded and separately retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        0.002064333833333333,
+        0.0026285641666666665
+      ],
+      "unit": "wall_s",
+      "value": 0.002194468125
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "trace_b_wall_s_per_call",
+      "note": "Native per-call median; observed min/max over nine interleaved batches. All clock-specific A/A controls pass; local partial host observability, no L2. Setup excluded and separately retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        0.002041395708333333,
+        0.0026005600833333333
+      ],
+      "unit": "wall_s",
+      "value": 0.0022675059166666666
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 9,
+      "name": "trace_over_polynomial_wall_s_ratio",
+      "note": "Native median of paired trace/polynomial per-call ratios; same six fixtures, one process, nine rounds. All controls for this clock pass. No cross-run ratio multiplication.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        11.39391541181882,
+        16.196936215979036
+      ],
+      "unit": "ratio",
+      "value": 12.99855093687009
+    }
+  ],
+  "problem": "kernel:p192-degree311-basefield-local",
+  "raw": [
+    {
+      "bytes": 14,
+      "path": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/cpu-max.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/bd/bd8ea316d63ccab47af9329b4b4b427cb510d04fe500195f5aa332d211d9fd3f",
+      "sha256": "bd8ea316d63ccab47af9329b4b4b427cb510d04fe500195f5aa332d211d9fd3f",
+      "uploaded": false
+    },
+    {
+      "bytes": 36,
+      "path": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/end-utc.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/54/54bbcc5e6c120aaea953b96a77586e785779b52b207483aa280ce042c1ed73c5",
+      "sha256": "54bbcc5e6c120aaea953b96a77586e785779b52b207483aa280ce042c1ed73c5",
+      "uploaded": false
+    },
+    {
+      "bytes": 2,
+      "path": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/exit-status.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/9a/9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "uploaded": false
+    },
+    {
+      "bytes": 80,
+      "path": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/host.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c2/c20bcfba274fa4a72dee907f60e7b15094684de34f15e0c421c8f2b1a712fbdc",
+      "sha256": "c20bcfba274fa4a72dee907f60e7b15094684de34f15e0c421c8f2b1a712fbdc",
+      "uploaded": false
+    },
+    {
+      "bytes": 1165,
+      "path": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/initial-process-status.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/af/af60b202d2e200c391221b076378f23da960d12efbdd51d981cdb178f036adc0",
+      "sha256": "af60b202d2e200c391221b076378f23da960d12efbdd51d981cdb178f036adc0",
+      "uploaded": false
+    },
+    {
+      "bytes": 2159,
+      "path": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/isolation.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/76/76e75f566ec4c0ba017b6e538274053f504c254767a094055edbbc50ac3d7784",
+      "sha256": "76e75f566ec4c0ba017b6e538274053f504c254767a094055edbbc50ac3d7784",
+      "uploaded": false
+    },
+    {
+      "bytes": 514,
+      "path": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/linked-libraries.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/07/078b5fd69ee73cb9c583c7cc6955702d54281e50f880b69d628f3cb2a268e0c5",
+      "sha256": "078b5fd69ee73cb9c583c7cc6955702d54281e50f880b69d628f3cb2a268e0c5",
+      "uploaded": false
+    },
+    {
+      "bytes": 3144,
+      "path": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/lscpu.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/56/5657e7a302cfe61014860f39d70ac36b3d1f82dc493ef2e21cdae02767f6b640",
+      "sha256": "5657e7a302cfe61014860f39d70ac36b3d1f82dc493ef2e21cdae02767f6b640",
+      "uploaded": false
+    },
+    {
+      "bytes": 1398,
+      "path": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/output-sha256.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/10/1019ec1be8977a029999d21ebe03a4491900343245f9e69036b628cb006c625b",
+      "sha256": "1019ec1be8977a029999d21ebe03a4491900343245f9e69036b628cb006c625b",
+      "uploaded": false
+    },
+    {
+      "bytes": 134520,
+      "path": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/result.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/b5/b58aef592d824ad512826d7e0b79240869fad180bd16c4dd237f6d613d6f5b60",
+      "sha256": "b58aef592d824ad512826d7e0b79240869fad180bd16c4dd237f6d613d6f5b60",
+      "uploaded": false
+    },
+    {
+      "bytes": 41,
+      "path": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/source-commit.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/13/130d12051454c1f2871cfccbcb2cadb2604fff7f3148a611f91ad94cbd978715",
+      "sha256": "130d12051454c1f2871cfccbcb2cadb2604fff7f3148a611f91ad94cbd978715",
+      "uploaded": false
+    },
+    {
+      "bytes": 36,
+      "path": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/start-utc.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/ca/ca746922ff923a6b0e81ff57e1e4e804e1f8790fee2e1165c6dec2f95f57a618",
+      "sha256": "ca746922ff923a6b0e81ff57e1e4e804e1f8790fee2e1165c6dec2f95f57a618",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/stderr.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/stdout.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 6331,
+      "path": "research/p192_fp5_velu_20261129/BASEFIELD_PROTOCOL.md",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/cd/cdd5cf9e6c92d997575e1f9e762c0a443465d7b58bd64d833c248731d7fa2a88",
+      "sha256": "cdd5cf9e6c92d997575e1f9e762c0a443465d7b58bd64d833c248731d7fa2a88",
+      "uploaded": false
+    },
+    {
+      "bytes": 947,
+      "path": "research/p192_fp5_velu_20261129/BASEFIELD_INPUTS.sha256",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/56/56b755b493e3f27c6d49176dcef0bd285b128725779f5027a55d4c27af6fae1e",
+      "sha256": "56b755b493e3f27c6d49176dcef0bd285b128725779f5027a55d4c27af6fae1e",
+      "uploaded": false
+    },
+    {
+      "bytes": 1873,
+      "path": "research/p192_fp5_velu_20261129/BASEFIELD_BUILD.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a0/a00e0a67d11232faa5f3291f1ced17ac7432dd168e7528edafc23b28fc151dbe",
+      "sha256": "a00e0a67d11232faa5f3291f1ced17ac7432dd168e7528edafc23b28fc151dbe",
+      "uploaded": false
+    },
+    {
+      "bytes": 1090,
+      "path": "research/p192_fp5_velu_20261129/TIMING_CURVE_IDENTITY.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c0/c0a861fbfe1fcf50ddd84496c5ee239007555b8037f8bd801249c713db8c2a31",
+      "sha256": "c0a861fbfe1fcf50ddd84496c5ee239007555b8037f8bd801249c713db8c2a31",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "benchmarks/20261129-p192-degree311-basefield-local/BASEFIELD_REPORT.pdf",
+    "png": [
+      "benchmarks/20261129-p192-degree311-basefield-local/basefield-cpu.png",
+      "benchmarks/20261129-p192-degree311-basefield-local/basefield-aa.png"
+    ],
+    "svg": [
+      "benchmarks/20261129-p192-degree311-basefield-local/basefield-cpu.svg",
+      "benchmarks/20261129-p192-degree311-basefield-local/basefield-aa.svg",
+      "benchmarks/20261129-p192-degree311-basefield-local/basefield-flow.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "p192-degree311-basefield-local",
+  "status": "measured",
+  "summary": "Local base-field full-point evaluator: 28 signed P-192 outputs and exact target identity pass. Nine paired rounds: CPU trace/polynomial13.022, wall12.999; all six A/A controls pass. Polynomial construction48.382 ms CPU, certification536.582 ms separately charged. Partial host observability, no L2 or same-map external comparison.",
+  "validation": "research/p192_fp5_velu_20261129/BASEFIELD_VALIDATION.json"
+}

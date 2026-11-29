@@ -53,6 +53,7 @@ LEDGER = "research/notes/index-calculus/RESEARCH_IC_BOUNDARY_LEDGER.md"
 LEDGER_COVERED_THROUGH = 24
 
 SOURCES = {
+    "p192_basefield_component": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/result.json",
     "relation_identity_component": "research/relation_degree_trace_20261115/native-identity-20261117/report-01/audit.json",
     "n83_basis_cold": "research/n83_basis_setup_20261015/reports/run-20261015T1842Z/native_statistics.json",
     "n83_basis_final": "research/n83_basis_setup_20261015/reports/final-20261016/native_final.json",
@@ -3256,6 +3257,105 @@ def f4_fp_ic_component() -> dict:
     return load(SOURCES["f4_fp_ic_effect"])
 
 
+def p192_basefield_component() -> dict:
+    """Copy native local observations; keep this outside ranked IC results."""
+    raw = load(SOURCES["p192_basefield_component"])
+    q, cert = raw["qualification"], raw["rational_certificate"]
+    checks = ("infinity_pass", "off_curve_rejected", "extension_input_rejected",
+              "noncanonical_rejected", "mutated_full_image_rejected")
+    if (raw.get("schema") != "p192-degree311-base-polynomial-timing/v1"
+            or raw.get("status") != "completed_output_checks_passed"
+            or len(q["fixtures"]) != 28 or q["additivity_pairs"] != 8
+            or not all(q.get(k) is True for k in checks)
+            or cert.get("identity_zero") is not True
+            or cert.get("mutated_y_numerator_rejected") is not True
+            or len(raw["aa_controls"]) != 6
+            or not all(c["accepted"] is True for c in raw["aa_controls"])):
+        raise ValueError("complete local P-192 qualification and A/A evidence required")
+    rows = []
+    for clock, label in (("thread_cpu_ns_per_call", "Thread CPU"),
+                         ("wall_ns_per_call", "Wall")):
+        for arm in ("trace_a", "polynomial_a"):
+            rows.append({"label": label + " / " + arm, "unit": "ns/call",
+                         **raw["summary"][clock][arm]})
+        paired = next(c for c in raw["paired_comparisons"]
+                      if c["clock"] == clock and c["baseline"] == "trace_a")
+        rows.append({"label": label + " / paired trace:polynomial", "unit": "ratio",
+                     **paired["summary"]})
+    if any(row["n"] != 9 for row in rows):
+        raise ValueError("P-192 timing requires all nine frozen rounds")
+    return {"source": SOURCES["p192_basefield_component"],
+            "class": "engineering component; local diagnostic outside tables A–C",
+            "report": "research/p192_fp5_velu_20261129/BASEFIELD_REPORT.pdf",
+            "measurement_date": "2026-11-29", "rows": rows,
+            "setup": raw["setup"], "aa_controls": raw["aa_controls"],
+            "limits": "28 signed full-point fixtures, eight additive pairs and exact target identity pass. "
+                      "All six A/A controls pass. Setup is separately charged in the report. "
+                      "Partial host observability; no L2 admission, independent certificate replay "
+                      "or external same-map timing. OpenSSL is only an addition reference. "
+                      "Prior failed wall controls remain in their original record. "
+                      "Round-72 and carrier/return/walk costs remain open."}
+
+
+def p192_basefield_md(component: dict) -> list[str]:
+    lines = ["## P-192 degree-311 evaluation: local component comparison", "",
+             component["class"] + ". " + component["limits"] + " [pcc:unverified]", "",
+             "The trace arm is the same-run before reference. Ratios are native medians "
+             "of paired rounds; ranges are observed min–max, not confidence intervals. "
+             "Units stay as recorded; no model estimate enters this panel.", "",
+             "|Clock / arm|Unit|Minimum|Median|Maximum|Rounds|",
+             "|---|---|---:|---:|---:|---:|"]
+    for row in component["rows"]:
+        lines.append(f"|{row['label']}|{row['unit']}|{row['min']:.9g}|{row['median']:.9g}|{row['max']:.9g}|{row['n']}|")
+    lines += ["", f"[Report and setup accounting](../../{component['report']}); "
+              f"native source `{component['source']}`. [pcc:unverified]", ""]
+    return lines
+
+
+def p192_basefield_html(component: dict) -> str:
+    lines = p192_basefield_md(component)
+    header = next(line for line in lines if line.startswith("|Clock"))
+    rows = [line for line in lines if line.startswith("|") and not line.startswith("|---") and line != header]
+    cells = lambda line, tag: "".join(f"<{tag}>{html.escape(x)}</{tag}>" for x in line.strip("|").split("|"))
+    return ('<section id="p192-basefield-20261129"><h2>P-192 degree-311 evaluation: local component comparison</h2><p>'
+            + html.escape(component["class"] + ". " + component["limits"]) + ' [pcc:unverified]</p><p>'
+            + html.escape(lines[4]) + '</p><div class="scroll"><table><thead><tr>'
+            + cells(header, "th") + '</tr></thead><tbody>'
+            + "".join('<tr>' + cells(row, "td") + '</tr>' for row in rows)
+            + '</tbody></table></div><p><a href="https://github.com/isogeny-labs/crypto/blob/main/'
+            + component["report"] + '">Report and setup accounting</a>. [pcc:unverified]</p></section>')
+
+
+def refresh_p192_basefield() -> int:
+    """Refresh only this diagnostic; do not certify unrelated full-build inputs."""
+    original = load(str(OUT_JSON.relative_to(REPO)))
+    component = p192_basefield_component()
+    original["p192_basefield_component"] = component
+    original["sources"]["p192_basefield_component"] = {
+        "path": component["source"], "sha256": sha256(component["source"])}
+    updates = {OUT_JSON: json.dumps(original, indent=1, ensure_ascii=False) + "\n"}
+    start, end = "<!-- BEGIN P192 BASEFIELD 20261129 -->", "<!-- END P192 BASEFIELD 20261129 -->"
+    md, rendered = "\n".join(p192_basefield_md(component)), p192_basefield_html(component)
+    for target, content in ((OUT_MD, md), (OUT_HTML, rendered),
+                            (REPO / "docs/index-calculus-scoreboard.html", rendered)):
+        text = target.read_text()
+        block = start + "\n" + content + "\n" + end
+        if start in text:
+            a, b = text.index(start), text.index(end) + len(end)
+            text = text[:a] + block + text[b:]
+        elif target.suffix == ".html":
+            if "</body>" not in text:
+                raise ValueError(f"missing body boundary: {target}")
+            text = text.replace("</body>", block + "\n</body>")
+        else:
+            text += "\n" + block + "\n"
+        updates[target] = text
+    for target, text in updates.items():
+        target.write_text(text)
+        print(f"component-only refresh {target.relative_to(REPO)}; full baseline not certified")
+    return 0
+
+
 def relation_identity_component() -> dict:
     """Copy native frozen evidence; no Python measurement or statistic."""
     value = load(SOURCES["relation_identity_component"])
@@ -3843,6 +3943,7 @@ def build(allow_unvalidated: bool = False) -> dict:
                            "largest": {"slug": top["slug"], "log2_r": top["log2_r"],
                                        "ratio_rho": top["best"]["ratio_rho"]}}
     return {
+        "p192_basefield_component": p192_basefield_component(),
         "relation_identity_component": relation_identity_component(),
         "schema_version": 1,
         "generated_by": "scripts/build_ic_leaderboard.py",
@@ -5520,6 +5621,7 @@ def markdown(doc: dict) -> str:
     L += ["| " + " | ".join(r) + " |" for r in t["e39_rows"]]
     L += ["", t["e41"] + f" Read the [report](../../{k['e41']['report']}), [summary](../../{k['e41']['source']}) "
           f"and [validator report](../../{k['e41']['validator_report']}).", ""]
+    L += ["<!-- BEGIN P192 BASEFIELD 20261129 -->"] + p192_basefield_md(doc["p192_basefield_component"]) + ["<!-- END P192 BASEFIELD 20261129 -->"]
     L += ["<!-- BEGIN RELATION IDENTITY 20261117 -->"] + relation_identity_md(doc["relation_identity_component"]) + ["<!-- END RELATION IDENTITY 20261117 -->"]
     return "\n".join(L) + "\n"
 
@@ -7448,6 +7550,7 @@ def page(doc: dict, standalone: bool) -> str:
     if doc.get("native_augmentation"):
         P.append((REPO / "docs/ic/ecbench-diagnostics.fragment.html").read_text())
     body = "\n".join(P)
+    body += "<!-- BEGIN P192 BASEFIELD 20261129 -->\n" + p192_basefield_html(doc["p192_basefield_component"]) + "\n<!-- END P192 BASEFIELD 20261129 -->\n"
     body += "<!-- BEGIN RELATION IDENTITY 20261117 -->\n" + relation_identity_html(doc["relation_identity_component"]) + "\n<!-- END RELATION IDENTITY 20261117 -->\n"
     if standalone:
         return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
@@ -7478,6 +7581,7 @@ def stable(o):
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--refresh-p192-basefield", action="store_true", help="refresh local component only; no full-build/gate assertion")
     ap.add_argument("--refresh-relation-identity", action="store_true", help="refresh only frozen identity component; no full-build/gate assertion")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--artifact", type=Path)
@@ -7485,6 +7589,10 @@ def main() -> int:
                     help="local build only: mark rows without a VALIDATION.json 'unvalidated' "
                          "instead of refusing them (CI never passes this)")
     args = ap.parse_args()
+    if args.refresh_p192_basefield:
+        if args.check or args.allow_unvalidated or args.artifact or args.refresh_relation_identity:
+            ap.error("component-only refresh cannot stand in for full --check")
+        return refresh_p192_basefield()
     if args.refresh_relation_identity:
         if args.check or args.allow_unvalidated or args.artifact:
             ap.error("component-only refresh cannot stand in for full --check")
@@ -7499,6 +7607,7 @@ def main() -> int:
     serialized["n83_matched_process_diagnostic"] = doc["n83_matched_process_diagnostic"]
     serialized["n83_basis_setup_diagnostic"] = doc["n83_basis_setup_diagnostic"]
     serialized["relation_identity_component"] = doc["relation_identity_component"]
+    serialized["p192_basefield_component"] = doc["p192_basefield_component"]
     outs = {OUT_JSON: json.dumps(serialized, indent=1, ensure_ascii=False) + "\n",
             OUT_MD: markdown(doc), OUT_HTML: page(doc, standalone=True)}
     if args.check:

@@ -1,6 +1,20 @@
 # Degree-311 implementation handoff
 
-## Current timing evidence
+## Current base-field polynomial result
+
+`BASEFIELD_REPORT.md` records the new same-map implementation: all 28 signed
+P-192 outputs and the exact degree-933 target-equation residual pass; D/N/M
+coefficients are retained. Query counts are 648 base multiplications,
+632 adds/subtractions, one opaque base inversion and zero extension operations.
+Nine paired rounds give CPU13.022x and wall12.999x over trace; all A/A pairs
+pass. Polynomial construction CPU48.382 ms and certification536.582 ms are
+separately charged. Raw `basefield/local-20261129-a`, frozen source06eb2b83741b,
+record20261129T2219Z-p192-degree311-basefield-local. Same-map external timings,
+independent certificate replay and actual return/carrier/walk costs remain
+open. Round-72 is separate. The preceding timing study's wall failure below
+remains historical evidence. [pcc:unverified]
+
+## Historical trace timing evidence
 
 The bounded local timing run completed with all outputs matching. See
 TIMING_REPORT.md, TIMING_VALIDATION.json and timing/local-20261129-a/.
@@ -17,7 +31,7 @@ the Frobenius-stable kernel polynomial over Fp and check its rational full-point
 map against these fixtures, with its setup charged. Stable wall comparison
 and actual carrier/return-map/walk costs remain open; Round-72 stays separate. The later sections below describe preceding implementation stages.
 
-## Current status: local qualification passed
+## Historical local qualification
 
 After the owner's instruction “Run it locally,” the first attempt stopped at
 the source-generator check because b contained an extra hexadecimal digit.
