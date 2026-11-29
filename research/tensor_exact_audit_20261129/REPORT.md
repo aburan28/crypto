@@ -1,6 +1,6 @@
 # Exact tensor crossing and ECDLP reduction: bounded independent audit
 
-2026-11-29 · draft PR #5582 · [pcc:unverified]
+2026-11-29 · tracking PR #5582 · result PR #5587 · [pcc:unverified]
 
 ![Dependency chain and verification boundary](chain.svg)
 
