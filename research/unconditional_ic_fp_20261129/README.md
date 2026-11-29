@@ -231,7 +231,7 @@ convolution of `log_G(F_B)` in `Z/N`. No randomness: seed policy
 `isogeny-labs/experiment-seeds/v1` is satisfied trivially (no PRNG; the
 enumeration order is fixed and the output is a pure function of the prime
 list). Raw rows: `census.json` (sha256 in §7); summary: `census_summary.md`,
-`census_summary.json`; figure: `census.svg`, `census.png`.
+`census_summary.json`; figure: `census.svg`; raw rows `census.json` are not tracked (artifact-store policy; regenerate with `census.py`, verify with `SHA256SUMS`).
 
 Key rows (full table in `census_summary.md`):
 
@@ -247,7 +247,7 @@ Reading: below the counting threshold some target always fails on every curve
 target decomposes on every tested curve — but "every tested curve at six small
 primes" is evidence for C1, not a proof for all `p`.
 
-![census](census.png)
+![census](census.svg)
 
 ## 6. Strongest justified result and the precise obstacles
 
