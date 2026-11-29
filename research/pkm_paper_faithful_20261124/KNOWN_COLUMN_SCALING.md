@@ -208,3 +208,37 @@ to derive either.
 Caveat that keeps this honest: three seeds at 2^28, and the spread (638–990) is
 wider than at 2^26. The collapse is reliable — every seed fell from 4014 to
 ≤280 rows — but the median carries that spread.
+
+## `2^30` splits the model's two claims: `f*` holds, `p^(1/6)` does not
+
+`f* = (2|V|/(p·d))^{1/3}` at `2^30` (`|V| = 32 768`) predicts **0.0496**, i.e.
+~810 anchors of 16 319 columns, `K ≈ 26.5M`.
+
+| | plain | `K = 26.5M` |
+|:--|--:|:--|
+| columns | 16 319 | 16 319 |
+| rows at pin | 7 789 | 993 / 433 |
+| `S` | 12 688.6 | 2 599.1 / 1 581.3 |
+| anchors | — | 1 040 / 987 (**6.0–6.4 %**) |
+
+**Anchor fraction:** measured 6.0–6.4 % against a predicted 4.96 % — the `f*`
+prediction holds again, within ~25 %, at a size not used to derive it. Every
+seed collapsed (7 789 → 433–993 rows).
+
+**Speedup:** median `S` ≈ 2 090 against 12 688.6 = **6.1×**, not the 9.3× that
+`p^{1/6}` extrapolation from `2^28` implied. The full series:
+
+| `p` | 2^18 | 2^24 | 2^26 | 2^28 | 2^30 |
+|:--|--:|--:|--:|--:|--:|
+| speedup | 2.44× | 4.75× | 5.00× | 7.4× | **6.1×** |
+
+So the growth claim is **falsified**: the speedup rises to ~5–7× and then
+plateaus rather than continuing as `p^{1/6}`. That is exactly what the model's
+omitted term predicts — per-target overhead grows with `p` (measured ~454
+ops/target at 2^18, ~1 925 at 2^24, ~4 124 at 2^26, ~8 185 at 2^28), and once it
+dominates the `|V|/2` scan, buying more anchors cannot recover it.
+
+**What survives:** the anchor-fraction law `f* = (2|V|/(p·d))^{1/3}` — confirmed
+at 2^28 and 2^30, both out of sample, to within 25 %.
+**What does not:** the `p^{1/6}` speedup growth, which was an artefact of
+ignoring per-target overhead.
