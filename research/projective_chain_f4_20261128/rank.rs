@@ -1,6 +1,6 @@
 //! Independent group replay and base-column rank for the frozen 32-target panel.
 use crypto_lib::cryptanalysis::{
-    ic_boundary::{CountedGroup, GroupOps, PrimeCurve, PrimeInstance, PrimePoint},
+    ic_boundary::{CountedGroup, GroupOps, PrimeCurve, PrimeInstance},
     ic_framework::{
         prime_tower::PrimeKummerBase,
         stages::{FactorBaseBuilder, InstanceCtx, Params},
@@ -50,6 +50,7 @@ fn run(directory: &Path) -> Result<Value, String> {
         generator,
         representation: None,
     };
+    let curve = &inst.curve;
     let ctx = InstanceCtx {
         group: &inst.curve,
         generator: inst.generator_point(),
