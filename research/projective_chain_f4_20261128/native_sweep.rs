@@ -221,6 +221,7 @@ fn run(args: &[String]) -> Result<Value, String> {
             "max_cols",
             "max_nnz",
             "critical_pairs_reduced",
+            "full_exposed_native_report_debug",
         ] {
             flags.insert(
                 key.to_string(),

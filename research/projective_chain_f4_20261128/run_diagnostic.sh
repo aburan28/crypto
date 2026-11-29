@@ -2,8 +2,8 @@
 # Frozen five-case trace from PROTOCOL_DIAGNOSTIC.md.
 set -euo pipefail
 
-if [[ $# != 2 || ! -x $1 || -e $2 ]]; then
-  printf 'usage: %s COLD_BINARY NEW_OUTPUT_DIRECTORY\n' "$0" >&2
+if [[ ! $# =~ ^[23]$ || ! -x $1 || -e $2 || ( $# == 3 && $3 != stopped-step ) ]]; then
+  printf 'usage: %s COLD_BINARY NEW_OUTPUT_DIRECTORY [stopped-step]\n' "$0" >&2
   exit 2
 fi
 binary=$1
@@ -37,6 +37,8 @@ for kind in cancel scalar; do
     run_case 3 "$mode" "$kind" 12
   done
 done
-run_case 2 projective cancel 8
+if [[ $# == 2 ]]; then
+  run_case 2 projective cancel 8
+fi
 sha256sum "$out"/cases/* "$out/flow.tsv" "$out/manifest.tsv" \
   | sed "s#  $out/#  #" > "$out/SHA256SUMS"
