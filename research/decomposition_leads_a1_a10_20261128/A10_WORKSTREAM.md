@@ -202,3 +202,19 @@ A10 remains prerequisite-blocked because A3/A4 do not yet have all requested
 finished cells or a degree law. The useful work completed here is the exact
 three-formulation contract, the outcome-dependent decision tree, and the
 frozen A10-P0 matched F4/msolve experiment. `[pcc:unverified]`
+
+## Non-benchmark verifier infrastructure
+
+`a10_verifier/` now carries a versioned canonical finite-field polynomial IR,
+solver-result schema, independent standard-library checker, and deterministic
+synthetic fixtures. It binds every arm to identical raw IR bytes and exact
+source bytes; re-evaluates models and quadratization links; checks rank-one
+MinRank recovery; and replays a short-Weierstrass group relation. An UNSAT
+status is `NOT_ADMITTED` unless proof bytes, an independently bound checker,
+and a matching `PASS` replay receipt are all supplied. `[pcc:unverified]`
+
+The positive F17 fixture and all six declared mutations pass their expected
+checks under `python3 -m unittest`; the proofless UNSAT fixture is rejected as
+`NOT_ADMITTED`. This is verifier development, not solver execution or a
+performance comparison, and it does not release the A3/A4 gate.
+`[pcc:unverified]`

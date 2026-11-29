@@ -67,8 +67,9 @@ pub mod groebner_f4 {
 
 pub mod jv_bitops {
     use serde::Serialize;
-    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
+    static ENABLED: AtomicBool = AtomicBool::new(true);
     static FIELD_MULS: AtomicU64 = AtomicU64::new(0);
     static FIELD_ADDS: AtomicU64 = AtomicU64::new(0);
     static FIELD_INVS: AtomicU64 = AtomicU64::new(0);
@@ -76,12 +77,21 @@ pub mod jv_bitops {
     static WORD_OPS: AtomicU64 = AtomicU64::new(0);
     static PROBES: AtomicU64 = AtomicU64::new(0);
 
-    #[derive(Clone, Copy, Debug)]
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
     pub enum Kind {
         FieldMul,
         FieldAdd,
         FieldInv,
+        WordOp,
     }
+
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub enum Phase {
+        Descent,
+    }
+
+    #[must_use = "the accounting phase guard remains live until dropped"]
+    pub struct PhaseGuard;
 
     #[derive(Clone, Copy, Debug, Default, Serialize)]
     pub struct Snapshot {
@@ -108,6 +118,23 @@ pub mod jv_bitops {
                 hash_probes: self.hash_probes.saturating_sub(earlier.hash_probes),
             }
         }
+
+        pub fn since(&self, earlier: &Self) -> Self {
+            (*self).difference(*earlier)
+        }
+
+        pub fn total(&self) -> Self {
+            *self
+        }
+
+        pub fn get(&self, kind: Kind) -> u64 {
+            match kind {
+                Kind::FieldMul => self.field_multiplications,
+                Kind::FieldAdd => self.field_additions,
+                Kind::FieldInv => self.field_inversions,
+                Kind::WordOp => self.word_operations,
+            }
+        }
     }
 
     pub fn snapshot() -> Snapshot {
@@ -122,27 +149,54 @@ pub mod jv_bitops {
     }
 
     pub fn enabled() -> bool {
-        true
+        ENABLED.load(Ordering::Relaxed)
+    }
+
+    pub fn enable(enabled: bool) {
+        ENABLED.store(enabled, Ordering::SeqCst);
+    }
+
+    pub fn claim() {}
+
+    pub fn set_moduli(_field: u64, _scalar: u64) {}
+
+    pub fn enter(_phase: Phase) -> PhaseGuard {
+        PhaseGuard
     }
 
     pub fn charge(kind: Kind, count: u64) {
+        if !enabled() {
+            return;
+        }
         let counter = match kind {
             Kind::FieldMul => &FIELD_MULS,
             Kind::FieldAdd => &FIELD_ADDS,
             Kind::FieldInv => &FIELD_INVS,
+            Kind::WordOp => &WORD_OPS,
         };
         counter.fetch_add(count, Ordering::Relaxed);
     }
 
     pub fn row_ops(count: u64) {
+        if !enabled() {
+            return;
+        }
         ROW_OPS.fetch_add(count, Ordering::Relaxed);
+        FIELD_MULS.fetch_add(count, Ordering::Relaxed);
+        FIELD_ADDS.fetch_add(count, Ordering::Relaxed);
     }
 
     pub fn words(count: u64) {
+        if !enabled() {
+            return;
+        }
         WORD_OPS.fetch_add(count, Ordering::Relaxed);
     }
 
     pub fn probes(probes: u64, words_per_key: u64) {
+        if !enabled() {
+            return;
+        }
         PROBES.fetch_add(probes, Ordering::Relaxed);
         WORD_OPS.fetch_add(probes.saturating_mul(words_per_key), Ordering::Relaxed);
     }
@@ -154,6 +208,12 @@ pub mod jv_bitops {
             items as u64 * u64::from(usize::BITS - (items - 1).leading_zeros())
         }
     }
+}
+
+/// Namespace expected by the repository F4 reuse modules. The bridge keeps
+/// the narrow counter implementation above while preserving their source path.
+pub mod cryptanalysis {
+    pub use crate::jv_bitops;
 }
 
 fn mul_mod(left: u64, right: u64, modulus: u64) -> u64 {
@@ -425,6 +485,313 @@ pub mod glv_invariant_base {
         roots.sort_unstable();
         roots.dedup();
         (!expired()).then_some(roots)
+    }
+
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub(crate) enum RootFieldOperation {
+        Multiplication,
+        Addition,
+        Inversion,
+    }
+
+    fn observed_mul<E>(
+        left: u64,
+        right: u64,
+        p: u64,
+        observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    ) -> Result<u64, E> {
+        observe(RootFieldOperation::Multiplication)?;
+        Ok(mul(left, right, p))
+    }
+
+    fn observed_add<E>(
+        left: u64,
+        right: u64,
+        p: u64,
+        observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    ) -> Result<u64, E> {
+        observe(RootFieldOperation::Addition)?;
+        Ok(add(left, right, p))
+    }
+
+    fn observed_sub<E>(
+        left: u64,
+        right: u64,
+        p: u64,
+        observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    ) -> Result<u64, E> {
+        observe(RootFieldOperation::Addition)?;
+        Ok(sub(left, right, p))
+    }
+
+    fn observed_neg<E>(
+        value: u64,
+        p: u64,
+        observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    ) -> Result<u64, E> {
+        observe(RootFieldOperation::Addition)?;
+        Ok(if value == 0 { 0 } else { p - value })
+    }
+
+    fn observed_inverse<E>(
+        value: u64,
+        p: u64,
+        observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    ) -> Result<u64, E> {
+        observe(RootFieldOperation::Inversion)?;
+        Ok(inverse(value, p))
+    }
+
+    fn trimmed(mut polynomial: Vec<u64>) -> Vec<u64> {
+        trim(&mut polynomial);
+        polynomial
+    }
+
+    fn poly_mul_observed<E>(
+        left: &[u64],
+        right: &[u64],
+        p: u64,
+        observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    ) -> Result<Vec<u64>, E> {
+        if left.is_empty() || right.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut product = vec![0; left.len() + right.len() - 1];
+        for (i, left) in left.iter().copied().enumerate() {
+            if left == 0 {
+                continue;
+            }
+            for (j, right) in right.iter().copied().enumerate() {
+                let term = observed_mul(left, right, p, observe)?;
+                product[i + j] = observed_add(product[i + j], term, p, observe)?;
+            }
+        }
+        Ok(trimmed(product))
+    }
+
+    fn poly_rem_observed<E>(
+        numerator: &[u64],
+        denominator: &[u64],
+        p: u64,
+        observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    ) -> Result<Vec<u64>, E> {
+        let mut remainder = numerator.to_vec();
+        let degree = denominator.len() - 1;
+        let inverse_lead = observed_inverse(denominator[degree], p, observe)?;
+        while remainder.len() > degree {
+            let top = remainder.len() - 1;
+            let factor = observed_mul(remainder[top], inverse_lead, p, observe)?;
+            if factor != 0 {
+                for index in 0..=degree {
+                    let term = observed_mul(factor, denominator[index], p, observe)?;
+                    remainder[top - degree + index] =
+                        observed_sub(remainder[top - degree + index], term, p, observe)?;
+                }
+            }
+            remainder.pop();
+            trim(&mut remainder);
+        }
+        Ok(remainder)
+    }
+
+    fn poly_gcd_observed<E>(
+        left: &[u64],
+        right: &[u64],
+        p: u64,
+        observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    ) -> Result<Vec<u64>, E> {
+        let mut left = trimmed(left.to_vec());
+        let mut right = trimmed(right.to_vec());
+        while !right.is_empty() {
+            let next = poly_rem_observed(&left, &right, p, observe)?;
+            left = right;
+            right = next;
+        }
+        if let Some(lead) = left.last().copied() {
+            let inverse = observed_inverse(lead, p, observe)?;
+            for coefficient in &mut left {
+                *coefficient = observed_mul(*coefficient, inverse, p, observe)?;
+            }
+        }
+        Ok(left)
+    }
+
+    fn poly_powmod_observed<E>(
+        base: &[u64],
+        mut exponent: u64,
+        modulus: &[u64],
+        p: u64,
+        deadline: Option<Instant>,
+        observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    ) -> Result<Option<Vec<u64>>, E> {
+        let mut result = vec![1];
+        let mut base = poly_rem_observed(base, modulus, p, observe)?;
+        while exponent != 0 {
+            if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+                return Ok(None);
+            }
+            if exponent & 1 != 0 {
+                let product = poly_mul_observed(&result, &base, p, observe)?;
+                result = poly_rem_observed(&product, modulus, p, observe)?;
+            }
+            let square = poly_mul_observed(&base, &base, p, observe)?;
+            base = poly_rem_observed(&square, modulus, p, observe)?;
+            exponent >>= 1;
+        }
+        Ok(Some(result))
+    }
+
+    pub(crate) trait RootOutput<E> {
+        fn try_push_root(&mut self, root: u64) -> Result<(), E>;
+        fn try_store_only_root(&mut self, root: u64) -> Result<(), E>;
+        fn sort_unstable_dedup(&mut self);
+    }
+
+    impl<E> RootOutput<E> for Vec<u64> {
+        fn try_push_root(&mut self, root: u64) -> Result<(), E> {
+            self.push(root);
+            Ok(())
+        }
+
+        fn try_store_only_root(&mut self, root: u64) -> Result<(), E> {
+            debug_assert!(self.is_empty());
+            *self = vec![root];
+            Ok(())
+        }
+
+        fn sort_unstable_dedup(&mut self) {
+            self.sort_unstable();
+            self.dedup();
+        }
+    }
+
+    pub(crate) fn poly_roots_fp_observed_until<E>(
+        polynomial: &[u64],
+        p: u64,
+        seed: u64,
+        deadline: Option<Instant>,
+        observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    ) -> Result<Option<Vec<u64>>, E> {
+        let mut roots = Vec::new();
+        match poly_roots_fp_observed_into_until(polynomial, p, seed, deadline, &mut roots, observe)?
+        {
+            Some(()) => Ok(Some(roots)),
+            None => Ok(None),
+        }
+    }
+
+    pub(crate) fn poly_roots_fp_observed_into_until<E>(
+        polynomial: &[u64],
+        p: u64,
+        seed: u64,
+        deadline: Option<Instant>,
+        output: &mut impl RootOutput<E>,
+        observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    ) -> Result<Option<()>, E> {
+        let expired = || deadline.is_some_and(|deadline| Instant::now() >= deadline);
+        if expired() {
+            return Ok(None);
+        }
+        let polynomial = trimmed(polynomial.to_vec());
+        if polynomial.len() <= 1 {
+            return Ok(Some(()));
+        }
+        if p == 2 {
+            for value in 0..2 {
+                let mut evaluation = 0;
+                for coefficient in polynomial.iter().copied().rev() {
+                    evaluation = observed_mul(evaluation, value, p, observe)?;
+                    evaluation = observed_add(evaluation, coefficient, p, observe)?;
+                }
+                if evaluation == 0 {
+                    output.try_push_root(value)?;
+                }
+            }
+            return Ok(Some(()));
+        }
+        if polynomial.len() == 2 {
+            let inverse = observed_inverse(polynomial[1], p, observe)?;
+            let scaled = observed_mul(polynomial[0], inverse, p, observe)?;
+            output.try_store_only_root(observed_neg(scaled, p, observe)?)?;
+            return Ok(Some(()));
+        }
+
+        let Some(mut x_to_p_minus_x) =
+            poly_powmod_observed(&[0, 1], p, &polynomial, p, deadline, observe)?
+        else {
+            return Ok(None);
+        };
+        if x_to_p_minus_x.len() < 2 {
+            x_to_p_minus_x.resize(2, 0);
+        }
+        x_to_p_minus_x[1] = observed_sub(x_to_p_minus_x[1], 1, p, observe)?;
+        let rational_part = poly_gcd_observed(&polynomial, &trimmed(x_to_p_minus_x), p, observe)?;
+        let mut state = seed ^ 0x524f_4f54;
+        let mut stack = vec![rational_part];
+        while let Some(factor) = stack.pop() {
+            if expired() {
+                return Ok(None);
+            }
+            match factor.len() {
+                0 | 1 => {}
+                2 => {
+                    let inverse = observed_inverse(factor[1], p, observe)?;
+                    let scaled = observed_mul(factor[0], inverse, p, observe)?;
+                    output.try_push_root(observed_neg(scaled, p, observe)?)?;
+                }
+                _ => {
+                    let shift = splitmix64(&mut state) % p;
+                    let Some(mut splitter) = poly_powmod_observed(
+                        &[shift, 1],
+                        (p - 1) / 2,
+                        &factor,
+                        p,
+                        deadline,
+                        observe,
+                    )?
+                    else {
+                        return Ok(None);
+                    };
+                    if splitter.is_empty() {
+                        splitter.push(0);
+                    }
+                    splitter[0] = observed_sub(splitter[0], 1, p, observe)?;
+                    let divisor = poly_gcd_observed(&factor, &trimmed(splitter), p, observe)?;
+                    if divisor.len() <= 1 || divisor.len() == factor.len() {
+                        stack.push(factor);
+                        continue;
+                    }
+                    let mut work = factor.clone();
+                    let mut quotient = vec![0; factor.len() - divisor.len() + 1];
+                    let inverse_lead = observed_inverse(
+                        *divisor.last().expect("nonconstant divisor"),
+                        p,
+                        observe,
+                    )?;
+                    while work.len() >= divisor.len() && !work.is_empty() {
+                        let top = work.len() - 1;
+                        let coefficient = observed_mul(work[top], inverse_lead, p, observe)?;
+                        let shift = top - (divisor.len() - 1);
+                        quotient[shift] = coefficient;
+                        for index in 0..divisor.len() {
+                            let term = observed_mul(coefficient, divisor[index], p, observe)?;
+                            work[shift + index] =
+                                observed_sub(work[shift + index], term, p, observe)?;
+                        }
+                        work.pop();
+                        trim(&mut work);
+                    }
+                    stack.push(divisor);
+                    stack.push(trimmed(quotient));
+                }
+            }
+        }
+        output.sort_unstable_dedup();
+        if expired() {
+            Ok(None)
+        } else {
+            Ok(Some(()))
+        }
     }
 }
 
