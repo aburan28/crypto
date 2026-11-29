@@ -399,7 +399,7 @@ fn main() {
         println!(
             "{control_d},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
             trial.accepted,
-            trial.recovered.map_or(-1, |x| x),
+            trial.recovered.unwrap_or(-1),
             trial.setup.group_adds,
             trial.search.group_adds,
             trial.verify.group_adds,
