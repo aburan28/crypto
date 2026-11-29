@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://isogeny-labs.invalid/schemas/pkm-aux-isogeny-certificate-v1.json",
+  "title": "PKM auxiliary-isogeny factor-base certificate",
+  "description": "Companion certificate for an auxiliary-curve isogeny fibre used only to define target-curve factor-base abscissae. It is not a target-subgroup transfer certificate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "authority",
+    "standing",
+    "scope",
+    "schema_binding",
+    "producer",
+    "field",
+    "auxiliary_curve",
+    "target_curve",
+    "kernel",
+    "coset",
+    "maps",
+    "terminal",
+    "fiber",
+    "target_lifts",
+    "planted_relation",
+    "msolve",
+    "producer_gaps"
+  ],
+  "properties": {
+    "schema": {"const": "pkm-aux-isogeny-certificate/v1"},
+    "authority": {"const": "companion artifact; not a PCC verdict, ledger record, or general map proof"},
+    "standing": {"const": "pcc:unverified"},
+    "scope": {"enum": ["bounded-public-toy", "public-benchmark"]},
+    "schema_binding": {"$ref": "#/$defs/fileBinding"},
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "revision", "source", "lock", "binary_sha256", "toolchain", "command", "seed", "row"],
+      "properties": {
+        "repository": {"const": "isogeny-labs/cryptanalysis"},
+        "revision": {"$ref": "#/$defs/sha1"},
+        "source": {"$ref": "#/$defs/fileBinding"},
+        "lock": {"$ref": "#/$defs/fileBinding"},
+        "binary_sha256": {"$ref": "#/$defs/sha256"},
+        "toolchain": {"type": "object"},
+        "command": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "seed": {"type": "integer", "minimum": 0},
+        "row": {"$ref": "#/$defs/fileBinding"}
+      }
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "p"],
+      "properties": {"kind": {"const": "prime"}, "p": {"type": "integer", "minimum": 5}}
+    },
+    "auxiliary_curve": {"$ref": "#/$defs/curve"},
+    "target_curve": {"$ref": "#/$defs/curveWithoutOrder"},
+    "kernel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["order", "generator"],
+      "properties": {"order": {"type": "integer", "minimum": 2}, "generator": {"$ref": "#/$defs/point"}}
+    },
+    "coset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["representative", "disjoint_from_negative_check"],
+      "properties": {"representative": {"$ref": "#/$defs/point"}, "disjoint_from_negative_check": {"const": "2R not in <Q>"}}
+    },
+    "maps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["index", "degree", "domain_curve", "codomain_curve", "kernel_point", "xi", "tau", "x_map", "exceptional_denominator_roots", "saturation"],
+        "properties": {
+          "index": {"type": "integer", "minimum": 0},
+          "degree": {"const": 2},
+          "domain_curve": {"$ref": "#/$defs/curveWithoutOrder"},
+          "codomain_curve": {"$ref": "#/$defs/curveWithoutOrder"},
+          "kernel_point": {"$ref": "#/$defs/point"},
+          "xi": {"type": "integer", "minimum": 0},
+          "tau": {"type": "integer", "minimum": 0},
+          "x_map": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["formula", "numerator_coefficients_ascending", "denominator_coefficients_ascending"],
+            "properties": {
+              "formula": {"const": "(x^2-xi*x+tau)/(x-xi)"},
+              "numerator_coefficients_ascending": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "integer"}},
+              "denominator_coefficients_ascending": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer"}}
+            }
+          },
+          "exceptional_denominator_roots": {"type": "array", "minItems": 1, "items": {"type": "integer"}},
+          "saturation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["policy", "cleared_equation", "pole_excluded_by_nonzero_tau"],
+            "properties": {
+              "policy": {"const": "reject-poles-before-clearing"},
+              "cleared_equation": {"const": "next*(x-xi)-(x^2-xi*x+tau)=0"},
+              "pole_excluded_by_nonzero_tau": {"const": true}
+            }
+          }
+        }
+      }
+    },
+    "terminal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["point", "x_constraint", "non_2_torsion"],
+      "properties": {"point": {"$ref": "#/$defs/point"}, "x_constraint": {"type": "integer"}, "non_2_torsion": {"const": true}}
+    },
+    "fiber": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["expected_size", "abscissae", "auxiliary_points", "distinct", "complete_methods"],
+      "properties": {
+        "expected_size": {"type": "integer", "minimum": 2},
+        "abscissae": {"type": "array", "items": {"type": "integer"}},
+        "auxiliary_points": {"type": "array", "items": {"$ref": "#/$defs/point"}},
+        "distinct": {"const": true},
+        "complete_methods": {"type": "array", "minItems": 2, "items": {"type": "string"}}
+      }
+    },
+    "target_lifts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["fiber_index", "x", "rhs", "status", "points"],
+        "properties": {
+          "fiber_index": {"type": "integer", "minimum": 0},
+          "x": {"type": "integer", "minimum": 0},
+          "rhs": {"type": "integer", "minimum": 0},
+          "status": {"enum": ["non_residue", "one", "two"]},
+          "points": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["sign", "y", "column_id"],
+              "properties": {
+                "sign": {"enum": ["canonical", "negative"]},
+                "y": {"type": "integer", "minimum": 0},
+                "column_id": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        }
+      }
+    },
+    "planted_relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target_point", "summands", "verification"],
+      "properties": {
+        "target_point": {"$ref": "#/$defs/point"},
+        "summands": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["column_id", "x", "y"],
+            "properties": {
+              "column_id": {"type": "string", "minLength": 1},
+              "x": {"type": "integer", "minimum": 0},
+              "y": {"type": "integer", "minimum": 0}
+            }
+          }
+        },
+        "verification": {"const": "signed target-curve point addition"}
+      }
+    },
+    "msolve": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["system", "solution", "variables", "n_equations", "summand_x_variable_indices"],
+      "properties": {
+        "system": {"$ref": "#/$defs/fileBinding"},
+        "solution": {"$ref": "#/$defs/fileBinding"},
+        "variables": {"type": "array", "items": {"type": "string"}},
+        "n_equations": {"type": "integer", "minimum": 1},
+        "summand_x_variable_indices": {"type": "array", "minItems": 2, "items": {"type": "integer", "minimum": 0}}
+      }
+    },
+    "producer_gaps": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+  },
+  "$defs": {
+    "sha1": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "fileBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {"path": {"type": "string", "minLength": 1}, "sha256": {"$ref": "#/$defs/sha256"}}
+    },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {"x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0}}
+    },
+    "curveWithoutOrder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "a", "b"],
+      "properties": {"model": {"const": "short-weierstrass:y^2=x^3+a*x+b"}, "a": {"type": "integer"}, "b": {"type": "integer"}}
+    },
+    "curve": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "a", "b", "order", "construction"],
+      "properties": {
+        "model": {"const": "short-weierstrass:y^2=x^3+a*x+b"},
+        "a": {"type": "integer"},
+        "b": {"type": "integer"},
+        "order": {"type": "integer", "minimum": 1},
+        "construction": {"type": "string"}
+      }
+    }
+  }
+}
