@@ -14,13 +14,16 @@ cd "$repo"
 study=research/prime31_shared_coefficient_membership_20261118
 selector_receipt="$study/toolchain/selector-build-receipt-20261128.json"
 custody_receipt="$study/toolchain/git-custody-receipt-20261129.json"
+external_receipt="$study/toolchain/external-solver-build-receipt-20261129.json"
 time_binary="${PRIME31_TIME_BINARY:-}"
 
 [ -f "$selector_receipt" ] || { echo "missing selector build receipt" >&2; exit 2; }
 [ -f "$custody_receipt" ] || { echo "missing Git custody receipt" >&2; exit 2; }
+[ -f "$external_receipt" ] || { echo "missing external solver build receipt" >&2; exit 2; }
 [ -n "$time_binary" ] || { echo "Git custody gate requires PRIME31_TIME_BINARY" >&2; exit 2; }
 [ -x "$time_binary" ] || { echo "Git custody GNU time is not executable: $time_binary" >&2; exit 2; }
 jq -e '.schema == "prime31.selector-git-custody/v1"' "$custody_receipt" >/dev/null
+jq -e '.schema == "prime31.selector-external-solver-build/v1"' "$external_receipt" >/dev/null
 
 dirty="$(git status --porcelain=v1 --untracked-files=all)"
 [ -z "$dirty" ] || {
@@ -62,6 +65,22 @@ check_hash "$study/run_registered_grader.sh" grader_runner_sha256 "$custody_rece
 check_hash "$study/git_custody_gate.sh" git_custody_gate_sha256 "$custody_receipt"
 check_hash "$study/pack_git_artifacts.sh" artifact_packager_sha256 "$custody_receipt"
 check_hash "$study/GIT_CUSTODY_AMENDMENT_20261129.md" amendment_sha256 "$custody_receipt"
+check_hash "$study/EXTERNAL_SOLVER_AMENDMENT_20261129.md" external_solver_amendment_sha256 "$custody_receipt"
+check_hash "$external_receipt" external_solver_receipt_sha256 "$custody_receipt"
+check_hash "tools/b0-ext-solvers/target/release/b0-ext-solvers" external_solver_binary_sha256 "$external_receipt"
+check_hash "tools/b0-ext-solvers/Cargo.toml" source_sha256.cargo_toml "$external_receipt"
+check_hash "tools/b0-ext-solvers/Cargo.lock" source_sha256.cargo_lock "$external_receipt"
+check_hash "$study/toolchain/b0-ext-solvers.Cargo.lock" source_sha256.historical_cargo_lock "$external_receipt"
+check_hash "tools/b0-ext-solvers/src/main.rs" source_sha256.wrapper_main_rs "$external_receipt"
+check_hash "tools/b0-ext-solvers/test_wrapper.sh" source_sha256.wrapper_test_sh "$external_receipt"
+check_hash "tools/b0-ext-solvers/testdata/sat.cnf" source_sha256.test_sat_cnf "$external_receipt"
+check_hash "tools/b0-ext-solvers/testdata/unsat.cnf" source_sha256.test_unsat_cnf "$external_receipt"
+check_hash "tools/b0-ext-solvers/testdata/xor-sat.xnf" source_sha256.test_xor_sat_xnf "$external_receipt"
+check_hash "tools/b0-ext-solvers/testdata/xor-unsat.xnf" source_sha256.test_xor_unsat_xnf "$external_receipt"
+check_hash "third_party/cryptominisat-rs-patches/prepare.sh" source_sha256.cryptominisat_prepare_sh "$external_receipt"
+check_hash "third_party/cryptominisat-rs-patches/0001-stats-limits-nosqlite-cstdint.patch" source_sha256.cryptominisat_patch "$external_receipt"
+check_hash "third_party/cryptominisat-rs-patches/README.md" source_sha256.cryptominisat_patch_readme "$external_receipt"
+check_hash "$study/toolchain/0002-disable-mpi-discovery.patch" source_sha256.mpi_disable_patch "$external_receipt"
 check_hash "$time_binary" gnu_time_binary_sha256 "$custody_receipt"
 time_binary_sha256="$(sha256sum "$time_binary" | cut -d' ' -f1)"
 

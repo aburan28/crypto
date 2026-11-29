@@ -838,7 +838,8 @@ fn run_prime(
                 m, inst,
             );
         let mut hashed = HashedTensorOracle::new();
-        let mut pkm_mixed = crypto_lib::cryptanalysis::ic_framework::pkm_mixed::PkmMixedOracle::new(m);
+        let mut pkm_mixed =
+            crypto_lib::cryptanalysis::ic_framework::pkm_mixed::PkmMixedOracle::new(m);
         let mut genroot = GenRootOracle::new(m);
         let mut indexed_s3 = IndexedResultantOracle::default();
         // Built on the base's own tower, so it refuses any other base.

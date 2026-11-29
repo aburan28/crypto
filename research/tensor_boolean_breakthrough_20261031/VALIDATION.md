@@ -1842,3 +1842,212 @@ boundary and imports the upstream fixed-arity subexponential machine theorem.
 It does not yet parse the executed machine witness into collector labels while
 preserving the machine cost, prove independent-row success and restart cost, or
 assemble the final expected bit-time ECDLP theorem. [pcc:unverified]
+
+## 2026-11-29 executable machine-output labels
+
+`MachineLabelBridge.lean` replaces the semantic oracle's arbitrary
+`Fintype.equivFinOfCardEq` row ranking at the machine-output boundary with the
+direct numeric label `2*x+sign` in a `Fin (2*B)` row space. Its parser is a
+strict Lean definition: it decodes the upstream fixed-width big-endian x bits,
+requires one sign bit per point, consumes exactly the declared arity, and
+rejects both truncated and trailing input.
+
+The checked chain is:
+
+- `decodeBigEndian_encodeBigEndian` proves exact numeric recovery throughout
+  the advertised fixed-width range;
+- `decodeMachineLabels_encodeMachineLabels` proves the full flattened-list
+  round trip;
+- `pointOfCanonicalLabel_canonical` proves direct-label uniqueness for
+  nonzero points on short Weierstrass curves;
+- `canonicalDecTupleLabels_sum` proves the exact v2 collector row equation;
+- `decodeMachineLabels_of_mem_strings` binds every upstream language member to
+  such a sound row; and
+- `decodeMachineLabels_of_lexLeast` applies that result to the exact bitstring
+  returned by the upstream machine.
+
+Validation commands:
+
+```text
+lake build MachineLabelBridge
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,670 jobs. The first gate attempt repeated the
+old 517-theorem count because the new source had not yet been staged and the
+gate discovers sources through `git ls-files`; that attempt is excluded as
+evidence. After staging the module, the corrected gate reports:
+
+```text
+PASS 545 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This closes functional parsing and semantic row soundness for actual
+`lexLeast` output. It does not yet preserve the upstream Turing-machine time
+bound: the pinned Mathlib API exposes `TM2ComputableInTime` but no checked
+composition/postprocessing theorem, and the point-valued row map remains
+semantic rather than an explicitly costed square-root routine. Machine-time
+composition, independent rows and retries, executable recovery, and the final
+expected bit-time ECDLP theorem remain open. [pcc:unverified]
+
+## 2026-11-29 zero-overhead structured machine output
+
+`MachineLabelRecode.lean` avoids an unavailable generic
+`TM2ComputableInTime` composition theorem. The upstream machine already emits
+the canonical flattened coordinate/sign bits, so the new output
+specification uses those identical bits as an injective encoding of a strict
+parsed witness.
+
+The checked chain is:
+
+- `decodeMachinePoints_encodeMachineLabels` proves exact coordinate/sign
+  parsing on fixed-width chunks;
+- `decodeSelfDescribingPoints_encode` proves that positive arity and total
+  encoded length recover the chunk width and the complete point list;
+- `decodeParsedMachineOutput_encode` gives the structured output code an
+  executable left inverse, and `encodeParsedMachineOutput_injective` proves
+  injectivity directly;
+- `decodeSelfDescribingPoints_of_mem_strings` proves that every actual member
+  of the upstream witness language passes the strict parser;
+- `encodeParsedMachineOutput_parsedLexLeast` proves byte-for-byte equality
+  with `ECDLP.encOut`; and
+- `parsedLexLeast_row_sound` binds every successful structured result to the
+  direct `Fin (2B)` labels whose semantic points sum to the queried target;
+  and
+- `recodeLexLeastMachine_time` is `rfl`, while
+  `parsed_decomposition_machine_subexponential` carries over the complete
+  upstream `2^(L/k)`-for-every-`k` bound.
+
+Validation commands:
+
+```text
+lake build MachineLabelRecode
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,671 jobs. The module was staged before the
+full gate, which reports:
+
+```text
+PASS 576 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This closes exact machine-time preservation for the structured output in the
+checked encoding. It does not prove independent relation rows, restart cost,
+an explicitly costed point-reconstruction/recovery implementation, or the
+final expected bit-time ECDLP theorem. [pcc:unverified]
+
+## 2026-11-29 structured machine collector bridge
+
+`MachineCollectorBridge.lean` instantiates the pinned history-dependent v2
+collector with the structured output of `MachineLabelRecode`:
+
+- `machineHistoryOracle` returns the parsed machine witness and rejects the
+  identity before coordinate encoding. This guard is required because
+  `ECDLP.L30.coord` represents infinity as `(0,0)`, which can collide with the
+  coordinates of an affine point;
+- `machineAnswerDecoder` strictly decodes the witness bits into an exact
+  `Fin (n+1) → Fin (2B)` tuple;
+- `machineHistoryOracle_hOrc` proves that every accepted decoded row sums to
+  the queried curve point;
+- `endpoint_removed_machineAcceptance_lower_bound` proves, for every oracle
+  history, that endpoint-removed semantic coverage is contained in actual
+  machine-decoder acceptance; and
+- `machineDecompositionOracle_cap_bound` applies the pinned
+  `ECDLP.L116.cap_bound` to this oracle and decoder, carrying the existing
+  exponential collector-failure cap to actual machine outputs.
+
+Validation commands:
+
+```text
+lake build MachineCollectorBridge
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,672 jobs. The new module and Lake root were
+staged before the full gate, which reports:
+
+```text
+PASS 587 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This closes the semantic-oracle substitution at the collector boundary. It
+does not yet assemble the checked round-success and retry theorems with the
+machine runtime, price semantic point reconstruction and recovery in bit
+operations, or prove the final expected bit-time ECDLP theorem.
+[pcc:unverified]
+
+## 2026-11-29 machine collector round-space bound
+
+`MachineRoundBridge.lean` packages the structured machine collector as the
+concrete `ECDLP.L114.RoundSpec` consumed by the pinned round-failure and
+successful-output theorems:
+
+- `machineRootBase_pos` proves that the minimal prime-field root base is
+  positive, and `machineDefaultLabels` uses it to remove an artificial
+  default-row inhabitance parameter;
+- `machineRoundSpec` instantiates `ECDLP.L116.algSpec` with the actual machine
+  oracle, direct decoder, canonical factor-base semantics and checked row
+  equation;
+- `machineRoundSpec_acceptance` identifies its `Acc` field with the concrete
+  first-accepted-row collector event;
+- `machineRoundSpec_acceptance_cap_bound` transfers the adaptive cap to the
+  round's own acceptance event for each planted shift; and
+- `machineRoundSpec_pair_acceptance_cap_bound` sums those bounds over every
+  `ν < ν₀`, proving that the nonaccepting subset of `[0,ν₀) × tags`, multiplied
+  by `exp((2B+s)/4)`, is at most `ν₀·|A|^draws`.
+
+Validation commands:
+
+```text
+lake build MachineRoundBridge
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,674 jobs. The new source and Lake root were
+staged before the full gate, which reports:
+
+```text
+PASS 592 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This aligns the actual machine acceptance cap with the finite probability
+space of the checked round theorem. It does not yet combine the other two
+round-failure terms into a positive success fraction, derive retry expected
+time, price semantic point/recovery operations, or prove the final
+subexponential ECDLP theorem. [pcc:unverified]
+
+## 2026-11-29 actual-machine total round-failure bound
+
+`MachineFailureBound.lean` closes the additive three-event counting step:
+
+- `failure_bound_of_round_and_cap` divides a rejection-count cap by
+  `Real.exp`, using its strict positivity;
+- `failure_bound_of_rat_round_and_cap` transports the pinned rational round
+  budget to the real-valued exponential bound;
+- `machineRoundSpec_total_failure_of_round_bound` applies that combination to
+  the actual machine round's exact rejection event; and
+- `machineRoundSpec_total_failure_bound` specializes
+  `ECDLP.L114.round_failure_le`, retaining the exact planted-block and local
+  lattice-generation terms.
+
+Validation commands:
+
+```text
+lake build MachineFailureBound
+tools/lean/proof-gate.sh --out /tmp/machine-failure-gate-attached \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,675 jobs. The source and Lake root were staged
+before the gate, which reports:
+
+```text
+PASS 602 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+No independence assumption is used. The theorem is an explicit upper bound;
+positive success still requires a checked strict inequality placing its
+normalized right-hand side below one. Successful-round correctness, retry
+expectation, semantic point/recovery costs and the end-to-end complexity
+theorem remain open. [pcc:unverified]
