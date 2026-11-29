@@ -242,3 +242,36 @@ dominates the `|V|/2` scan, buying more anchors cannot recover it.
 at 2^28 and 2^30, both out of sample, to within 25 %.
 **What does not:** the `p^{1/6}` speedup growth, which was an artefact of
 ignoring per-target overhead.
+
+## Repairing the model: two missing factors, and the fit improves to ~15 %
+
+The earlier `total(f)` omitted two things that the plain runs measure directly.
+
+**Per-target cost is `≈ 1.5` group operations per column**, not the `|V|/2`
+cheap operations I assumed — the `subtract` oracle subtracts every base point
+and pays a membership lookup, so a target costs ~`1.5·n` group ops. Measured
+`ops/target ÷ n`: 2.32 (2^18), 1.44 (2^24), 1.51 (2^26), 1.50 (2^28), 1.53
+(2^30).
+
+**Targets are not relations**: `trials = rows / density`, and `d ≈ 0.47`, so
+each relation costs ~2.1 targets.
+
+With both, minimising
+`total(f) = f·n·(p/|V|) + (1/f²)·(1/d)·c·n` gives
+
+    f* = (3·|V| / (d·p))^(1/3),     c ≈ 1.5
+
+| `p` | `f*` | `f` measured | speedup predicted | measured |
+|:--|--:|--:|--:|--:|
+| 2^18 | 0.232 | 0.176 | 2.15× | 2.44× |
+| 2^24 | 0.116 | 0.151 | 4.40× | 4.75× |
+| 2^26 | 0.092 | 0.123 | 5.52× | 5.00× |
+| 2^28 | 0.073 | 0.070 | 6.99× | 7.40× |
+| 2^30 | 0.058 | 0.062 | 8.77× | **6.10×** |
+
+Four of five sizes now land within ~15 %, with no fitted parameters beyond `c`
+(read off the plain runs) and `d` (the measured density). The `2^30` point is
+44 % high: its anchored runs pinned at 433–993 relations where `1/f²` predicts
+260, so the anchored timescale has a floor the model does not capture. That is
+the next thing to measure, and it is the reason the `p^{1/6}` claim failed —
+the growth is real in the model and capped in practice by that floor.
