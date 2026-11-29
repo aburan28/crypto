@@ -87,38 +87,15 @@ impl DecompositionOracle<PrimeCurve> for PkmMixedOracle {
         params: &Params,
         _ops: &mut GroupOps,
     ) -> Result<(), String> {
-        let spec = params.get("degrees").unwrap_or("");
-        self.degrees = spec
-            .split(|c| c == ',' || c == ';')
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(|s| s.parse::<u64>())
-            .collect::<Result<_, _>>()
-            .map_err(|_| format!("pkm-mixed: degrees must be a list of primes, not `{spec}`"))?;
-        if self.degrees.len() < 2 {
-            return Err("pkm-mixed: degrees=... needs at least two steps".into());
-        }
-        self.seed = params.u64_or("seed", 0)?;
-        self.max_curves = params.u64_or("max_curves", 400_000)?;
+        let spec = super::prime_tower::mixed_spec(params)?;
+        self.degrees = spec.degrees.clone();
+        self.seed = spec.seed;
+        self.max_curves = spec.max_curves;
         self.dmax = params.u64_or("dmax", 24)? as u32;
         self.budget_s = params.u64_or("budget", 60)?;
 
         let curve = ctx.group;
-        let s = self
-            .degrees
-            .iter()
-            .try_fold(1u64, |acc, &q| acc.checked_mul(q))
-            .ok_or("pkm-mixed: S overflows u64")?;
-        let found = st::search_aux_exact(curve.p, s, self.seed, self.max_curves)?;
-        let tower = st::isogeny_tower_on(
-            found.aux,
-            found.order,
-            found.q,
-            &self.degrees,
-            self.seed,
-            found.curves_tried,
-        )?;
-        tower.verify()?;
+        let (tower, _known) = super::prime_tower::mixed_chain(curve, ctx.generator, ctx.r, &spec)?;
 
         // The base must be this chain's zero set, not some other base.
         let v: HashSet<u64> = tower.v.iter().copied().collect();
