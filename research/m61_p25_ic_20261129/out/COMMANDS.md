@@ -63,3 +63,15 @@
 + ../native/target/release/p25 yield --k 31 --base ap --b 483 --targets 400 --seed 1 --base-seed 101 --no-project --deterministic --out k31-n1023-ap-full.json
 + ../native/target/release/p25 planted --k 31 --base root --n 1023 --count 16 --seed 3 --no-project --deterministic --out k31-n1023-planted-full.json
 + ../native/target/release/p25 solve --k 31 --base root --n 1023 --seed 5 --extra 16 --deterministic --out k31-n1023-solve.json
+# AMENDMENT2: one relation per target
++ ../native/target/release/p25 solve --k 17 --base root --n 102 --seed 5 --extra 16 --one-per-target --deterministic --out k17-n102-solve1-proj.json
++ ../native/target/release/p25 solve --k 17 --base root --n 102 --seed 5 --extra 16 --one-per-target --no-project --deterministic --out k17-n102-solve1-full.json
++ ../native/target/release/p25 solve --k 19 --base root --n 171 --seed 5 --extra 16 --one-per-target --deterministic --out k19-n171-solve1-proj.json
++ ../native/target/release/p25 solve --k 19 --base root --n 171 --seed 5 --extra 16 --one-per-target --no-project --deterministic --out k19-n171-solve1-full.json
++ ../native/target/release/p25 solve --k 19 --base root --n 342 --seed 5 --extra 16 --one-per-target --deterministic --out k19-n342-solve1-proj.json
++ ../native/target/release/p25 solve --k 19 --base root --n 342 --seed 5 --extra 16 --one-per-target --no-project --deterministic --out k19-n342-solve1-full.json
++ ../native/target/release/p25 solve --k 31 --base root --n 231 --seed 5 --extra 16 --one-per-target --deterministic --out k31-n231-solve1-proj.json
++ ../native/target/release/p25 solve --k 31 --base root --n 231 --seed 5 --extra 16 --one-per-target --no-project --deterministic --out k31-n231-solve1-full.json
++ ../native/target/release/p25 solve --k 31 --base root --n 462 --seed 5 --extra 16 --one-per-target --deterministic --out k31-n462-solve1-proj.json
++ ../native/target/release/p25 solve --k 31 --base root --n 462 --seed 5 --extra 16 --one-per-target --no-project --deterministic --out k31-n462-solve1-full.json
++ ../native/target/release/p25 solve --k 31 --base root --n 1023 --seed 5 --extra 16 --one-per-target --deterministic --out k31-n1023-solve1-proj.json
