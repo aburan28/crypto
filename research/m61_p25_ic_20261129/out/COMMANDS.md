@@ -105,3 +105,4 @@
 + ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 20000 --seed 21 --base-seed 209 --no-project --threads 4 --deterministic --out confirm/k31-n462-random209.json
 + ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 20000 --seed 21 --base-seed 210 --no-project --threads 4 --deterministic --out confirm/k31-n462-random210.json
 + ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 20000 --seed 21 --base-seed 211 --no-project --threads 4 --deterministic --out confirm/k31-n462-random211.json
++ ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 20000 --seed 21 --base-seed 212 --no-project --threads 4 --deterministic --out confirm/k31-n462-random212.json
