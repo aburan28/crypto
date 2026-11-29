@@ -70,3 +70,34 @@ The honest summary of the lever: **a median few×, whose upper tail is a
 percolation event, not a tunable gain.** Making it reliable would require
 anchors in every component by construction, which is a different (and larger)
 base design than anything measured here.
+
+## Making percolation reliable: ~12 % anchors, and it is also the optimum
+
+The percolation story predicted that a dense enough anchor set should collapse
+*every* seed. It does, and the reliable regime is also the cheapest. `2^26`,
+4 072 columns, brute-force plain median 2563.7:
+
+| `known_k` | anchors (fraction) | rows at pin, seeds 1–4/5 | S (seeds) | reliable? |
+|--:|:--|:--|:--|:--|
+| 500 000 | 60–92 (1.5–2.3 %) | 56, 388, 727, 814 | 147–1567 | no (1 of 4) |
+| 1 500 000 | 188–264 (4.6–6.5 %) | 56, 302, 365, 203 | 291, 720, 758, 581 | partial |
+| 2 200 000 | 282–382 (6.9–9.4 %) | 56, 264, 133, 203 | 392, 742, 510, 668 | mostly |
+| **3 300 000** | **423–573 (10.4–14.1 %)** | **56, 35, 18, 59, 48** | **549, 511, 500, 512, 497** | **5 of 5** |
+
+At `K = 3.3M` every seed collapses to 18–59 relations and `S` lands in
+499–549 — a 10 % spread instead of the 10× spread at `K = 500k`. **5.0× against
+plain, reliably.**
+
+And it is not a trade-off: the reliable setting is also the best median. At
+6–9 % anchors the run cost has not collapsed yet (rows 133–365) while the
+search is already paid, so `S ≈ 590–650`; at 12 % both terms are small
+(search ≈ 403 S, run ≈ 110 S, total ≈ 514). Above that the search grows
+linearly and dominates, so there is no reason to go higher.
+
+So the lever is tunable after all — not by hoping for a cascade, but by buying
+enough anchors to force one. The price is `p/S` group operations per anchor
+(~8 200 here), which is inherent: finding `k` with `[k]G ∈ V` costs about
+`p/|V|` trials and no cheaper method is known for it.
+
+This supersedes the "lottery" framing two sections up: the lottery exists
+below ~10 % anchors and disappears above it.
