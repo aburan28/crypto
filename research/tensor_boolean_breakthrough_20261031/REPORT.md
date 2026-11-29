@@ -151,7 +151,18 @@ result instantiates the pinned `L116.cap_bound` with the real decoder. The
 targeted build completes 9,672 jobs and the staged-source gate reports
 `PASS 587 thm 0 trusted`. Complete round/restart composition, explicit
 point/recovery bit costs, and the end-to-end expected bit-time theorem remain
-open. [pcc:unverified]
+open. `MachineRoundBridge` now constructs the exact `RoundSpec` used by the
+pinned round-failure and correctness theorems. It proves the prime-field root
+base is positive, uses that fact to construct the collector's default label
+tuple internally, and identifies the round's acceptance event with the actual
+machine decoder. The adaptive cap is summed over every planted shift
+`ν < ν₀`, giving a checked bound on nonaccepting pairs in the full
+`[0,ν₀) × tags` round space. Its targeted build completes 9,674 jobs and the
+staged-source gate reports `PASS 592 thm 0 trusted`. The remaining round work
+is to combine this acceptance cap with the planted-block singularity and
+local-lattice generation terms into a positive success fraction, then price
+retries and every semantic point/recovery operation in bit time.
+[pcc:unverified]
 
 ## Claim boundary
 
