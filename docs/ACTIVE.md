@@ -19,6 +19,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 - [x] Independently audit the exact tensor-network recurrence and its signed prime-field ECDLP reduction (Codex, completed 2026-11-29, branch codex/tensor-exact-recurrence-audit-20261129, result PR #5582; 34,368 native finite piece checks, conditional exponent ledger in research/tensor_exact_audit_20261129). [pcc:unverified]
+- [ ] Test a horizontal-fiber-complete P-192 quartic factor base and cross-fiber secant closure at fixed size (Codex, started 2026-11-29, branch codex/p192-horizontal-fiber-base-20261129, draft PR #5581, result PR #5583). [pcc:unverified]
 - [ ] Test batched five-sum witness localization on the certified M61 interval, with distinct-column controls and a full relation-cost ledger (Codex, started 2026-11-29, branch codex/m61-five-sum-grid-20261129, draft PR #5577).
 - [x] Measure and improve rank-aware witness width in the coordinate-input prime-field IC B677 pipeline (Codex, completed 2026-11-29, branch codex/primefield-ic-width-result-20261129, content PR #5574; tracking PR #5569 merged before source; native replay and exact saved-work result in research/primefield_ic_width_20261129). [pcc:unverified]
 - [x] Cost-gate coordinate-selected P-192 factor bases for structured chord closure (Codex, completed 2026-11-29, PR #5572; exact subgroup-closure constraint and conditional uniform-sum yield 9.64e-48 for the 4,946-point base). [pcc:unverified]

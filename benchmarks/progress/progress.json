@@ -157,12 +157,12 @@
       "sha256": "95485dfd5a3c23e120474d55320bb6eaf3c5c7557978a2e9039681f53cae6d78"
     }
   ],
-  "latest_record": "20261128T0345Z-quartic-diem-p0lines",
+  "latest_record": "20261129T0744Z-fp-ic-p25-x5-seed-panel",
   "note": "Every value is quoted from the record it names, in that record's unit. Percentages and ratios under 'derived' are computed here from those values and are not measurements. Series in different units are never compared. 31 digest-pinned historical measured records are excluded from all series and derived comparisons; recorded status counts retain them. See integrity_exclusions in progress.json and PROGRESS.md for reasons.",
   "records": {
     "censored": 20,
     "invalid": 11,
-    "measured": 352,
+    "measured": 354,
     "open": 67
   },
   "repo": "crypto",
@@ -29107,6 +29107,84 @@
     },
     {
       "better": "lower",
+      "first": 9208320.0,
+      "latest": 9208320.0,
+      "latest_derived": {},
+      "metric": "additions_b1200_vs_b677",
+      "points": [
+        {
+          "commit": "3461cee07d08",
+          "date": "2026-11-29",
+          "derived": {},
+          "n": 10,
+          "record": "20261129T0744Z-fp-ic-p25-x34-pair-spectrum-ladder",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            8632800.0,
+            11510400.0
+          ],
+          "summary": "pair-spectrum collector: counted theta 1.00; B=1200 needs 1.22x fewer additions than B=677 at 2^31-1; prime-ladder slope 0.667; replay under benchrec reproduced all 173 rows' counters; development check [pcc:unverified]",
+          "value": 9208320.0
+        }
+      ],
+      "problem": "ic:prime-field-pair-spectrum-ladder",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 1.0,
+      "latest": 1.0,
+      "latest_derived": {},
+      "metric": "per_query_cost_exponent_theta",
+      "points": [
+        {
+          "commit": "3461cee07d08",
+          "date": "2026-11-29",
+          "derived": {},
+          "n": 50,
+          "record": "20261129T0744Z-fp-ic-p25-x34-pair-spectrum-ladder",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            1.0,
+            1.0
+          ],
+          "summary": "pair-spectrum collector: counted theta 1.00; B=1200 needs 1.22x fewer additions than B=677 at 2^31-1; prime-ladder slope 0.667; replay under benchrec reproduced all 173 rows' counters; development check [pcc:unverified]",
+          "value": 1.0
+        }
+      ],
+      "problem": "ic:prime-field-pair-spectrum-ladder",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 0.667,
+      "latest": 0.667,
+      "latest_derived": {},
+      "metric": "prime_ladder_slope",
+      "points": [
+        {
+          "commit": "3461cee07d08",
+          "date": "2026-11-29",
+          "derived": {},
+          "n": 60,
+          "record": "20261129T0744Z-fp-ic-p25-x34-pair-spectrum-ladder",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            0.6666,
+            0.6679
+          ],
+          "summary": "pair-spectrum collector: counted theta 1.00; B=1200 needs 1.22x fewer additions than B=677 at 2^31-1; prime-ladder slope 0.667; replay under benchrec reproduced all 173 rows' counters; development check [pcc:unverified]",
+          "value": 0.667
+        }
+      ],
+      "problem": "ic:prime-field-pair-spectrum-ladder",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
       "first": 0.6998,
       "latest": 0.6998,
       "latest_derived": {},
@@ -29467,6 +29545,59 @@
         }
       ],
       "problem": "ic:prime-ladder-36-40",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 10987751.0,
+      "latest": 10987751.0,
+      "latest_derived": {
+        "value_over_reference": 428.489295
+      },
+      "metric": "ic_group_additions",
+      "points": [
+        {
+          "commit": "3461cee07d08",
+          "date": "2026-11-29",
+          "derived": {
+            "value_over_reference": 428.489295
+          },
+          "n": 8,
+          "record": "20261129T0744Z-fp-ic-p25-x5-seed-panel",
+          "reference": 25643.0,
+          "reference_kind": "matched_rho",
+          "spread": null,
+          "summary": "IC m=4 pair spectrum 10,987,751 additions vs matched seeded rho median 25,643 (428x) on the public B677 fixture; wall ratio median 5.4; replay under benchrec reproduced all counted fields (17/17); development check, shared host [pcc:unverified]",
+          "value": 10987751.0
+        }
+      ],
+      "problem": "ic:prime31-b677-pair-spectrum-vs-rho",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 5.37,
+      "latest": 5.37,
+      "latest_derived": {},
+      "metric": "wall_ratio_ic_over_rho",
+      "points": [
+        {
+          "commit": "3461cee07d08",
+          "date": "2026-11-29",
+          "derived": {},
+          "n": 8,
+          "record": "20261129T0744Z-fp-ic-p25-x5-seed-panel",
+          "reference": null,
+          "reference_kind": null,
+          "spread": [
+            2.47,
+            7.0
+          ],
+          "summary": "IC m=4 pair spectrum 10,987,751 additions vs matched seeded rho median 25,643 (428x) on the public B677 fixture; wall ratio median 5.4; replay under benchrec reproduced all counted fields (17/17); development check, shared host [pcc:unverified]",
+          "value": 5.37
+        }
+      ],
+      "problem": "ic:prime31-b677-pair-spectrum-vs-rho",
       "unit": "ratio"
     },
     {
