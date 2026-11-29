@@ -360,3 +360,43 @@ lets the target pin early (18 relations against 2048 columns at 2^24). So the
 its elimination cost is untouched, and at some size it must dominate. Folding
 `row_ops` into a single total is the next honest step, and it is the number
 that decides whether this construction is worth carrying further.
+
+## Total cost, including the linear algebra
+
+`row_ops` are priced by the harness's own calibration
+(`ns_per_row_op/ns_per_add ≈ 0.0126`). At `2^24` the plain run's 14 126
+row_ops are **0.04 S** against 1655 — four orders of magnitude below the
+relation phase. The rows have two non-zeros each, so incremental Gauss stays
+cheap; the matrix does not overtake anywhere in reach. The ratios below are
+therefore total-cost ratios, not relation-phase ones.
+
+## The 28× was a tail event: medians over four seeds
+
+Chasing the optimum, `K = 100 000` at `2^24` produced `S = 58.2` with the pin
+after **18** relations — a 28× result. Re-running it:
+
+| seed | 1 | 2 | 3 | 4 | median |
+|:--|--:|--:|--:|--:|--:|
+| `K=100k` | 58.2 | 1450.9 | 971.0 | 996.6 | **983.8** |
+
+So 18-row pins exist but are rare; the median at that `K` is 1.6×, not 28×.
+The same check on the other arms and the plain arm at `2^24`:
+
+| arm | S by seed 1…4 | median | vs plain |
+|:--|:--|--:|--:|
+| plain | 1654.7, 1633.6, 941.7, 1503.0 | 1568.3 | — |
+| `K=100k` | 58.2, 1450.9, 971.0, 996.6 | 983.8 | 1.6× |
+| `K=300k` | 115.9, 791.3, 305.5, 615.1 | 460.3 | 3.4× |
+| `K=1M` | 317.6, 443.3, 340.2, 319.7 | **330.0** | **4.75×** |
+| `K=1.5M` | 435.5 | — | (n=1) |
+| `K=2.5M` | 723.7 | — | (n=1) |
+
+**The defensible number is 4.75× at `2^24`, charged, LA included, median of
+four seeds.** The single-seed 5.2× I reported earlier happened to sit near
+that median, but the `K` sweep's apparent "optimum at 100k" was an artefact of
+the heavy tail: with four seeds the ordering reverses and `K = 1M` wins.
+
+The tail is the story worth remembering: the pin count has a distribution with
+occasional collapses (18 relations against 2048 columns) and a mode near 1000.
+Any single run — mine or anyone's — can land in either. The construction's
+expected value is what the medians say, and that is ~5×, not ~30×.
