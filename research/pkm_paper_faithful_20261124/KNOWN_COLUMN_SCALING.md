@@ -429,3 +429,32 @@ The optimum's *location* is still not fully explained (measured 6.8 % against a
 corrected prediction near 9 %), and that residual is the open item: it is
 within the geometric spread at three seeds, so more seeds rather than a new
 mechanism is the right next test.
+
+## Standard base `2^24`: the optimum is confirmed at 6.8 %, and `1/f²` is only an upper bound
+
+Full `K` sweep, three seeds per arm, `n = 2048`, plain median 1242.3:
+
+| `K` | anchors | rows at pin | `S` | median | vs plain |
+|--:|--:|:--|:--|--:|--:|
+| 100k | 34–39 (1.8 %) | 278, 774, 215 | 500.6, 1243.2, 317.2 | 500.6 | 2.48× |
+| 200k | 71–90 (4 %) | 35, 496, 215 | 122.6, 816.5, 346.5 | 346.5 | 3.58× |
+| **400k** | **130–149 (6.8 %)** | **35, 23, 18** | **180.3, 151.6, 152.8** | **152.8** | **8.13×** |
+| 700k | 216–260 (12 %) | 35, 23, 18 | 266.7, 241.4, 240.7 | 241.4 | 5.15× |
+| 1.4M | 455–501 (24 %) | 2, 23, 18 | 404.4, 450.9, 445.7 | 445.7 | 2.79× |
+
+The optimum is a genuine interior point — both neighbours are worse — at
+**6.8 % anchors**. Reliable collapse (every seed at 18–35 rows) begins there;
+below it seeds split (at 4 %, one seed still needed 496).
+
+**And `1/f²` is an upper bound, not the law.** At `f = 0.068`, `1/f² = 216`,
+but every seed pinned in 18–35 relations — six to twelve times faster. The
+geometric model counts only relations whose *two* summands are both anchored;
+in practice a relation with one anchored summand promotes the other column, and
+that cascade reaches the target far sooner. The `2^26` chain-base data matched
+`1/f²` closely (151 vs 152 at `f = 0.08`) because the chain base's anchors are
+scattered, whereas the interval base's are clustered in the smallest abscissas,
+which the cascade can sweep.
+
+So the corrected statement is: **`rows ≤ 1/f²`, with equality only when the
+anchors are scattered.** The model still predicts `f*` well enough to set `K`,
+but its anchored timescale is a worst case, not a typical one.
