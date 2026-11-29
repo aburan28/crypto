@@ -236,8 +236,21 @@ The null changes only the global wiring of interior ports while preserving the v
     independent-relation/restart theorem, explicitly costed point
     reconstruction and recovery, or the final expected bit-time ECDLP
     theorem. [pcc:unverified]
-19. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-20. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+19. **Kernel-checked 2026-11-29:** `MachineCollectorBridge` replaces the
+    semantic finite-choice oracle at the collector boundary with the actual
+    structured machine output and direct label decoder. Every decoded row
+    satisfies the exact target-sum equation. The oracle rejects the identity
+    explicitly because the upstream coordinate encoder uses `(0,0)` both for
+    infinity and potentially for an affine point. Endpoint-removed semantic
+    coverage is contained in machine acceptance uniformly over every history,
+    which discharges the acceptance premise of the pinned history-dependent
+    `L116.cap_bound`. `lake build MachineCollectorBridge` completes 9,672 jobs
+    and the staged-source proof gate reports `PASS 587 thm 0 trusted`. This
+    closes the machine-output-to-collector substitution, not the complete
+    round/restart assembly, point and recovery bit costs, or the final expected
+    bit-time theorem. [pcc:unverified]
+20. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+21. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 
