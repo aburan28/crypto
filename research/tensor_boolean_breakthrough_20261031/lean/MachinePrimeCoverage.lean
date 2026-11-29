@@ -125,6 +125,50 @@ theorem natural_budget_gives_half_ratio
   simpa only [Nat.cast_mul, Nat.cast_ofNat, mul_assoc, mul_left_comm, mul_comm]
     using budgetReal
 
+/-- A sufficiently large minimal root forces the complete endpoint/identity
+loss budget.  The threshold is explicit in the arity and coverage denominator
+and uses only the strict lower-root inequality `(T-1)^(n+1) < p`. -/
+theorem endpoint_budget_of_large_minimal_root
+    (p T n D : ℕ)
+    (TAtLeastTwo : 2 ≤ T)
+    (rootGap : (T - 1) ^ (n + 1) < p)
+    (rootLarge :
+      2 ^ (n + 1) *
+          (2 * D * (2 * (n + 1) * 2 ^ n + 1)) ≤ T) :
+    2 * D * (2 * (n + 1) * (2 * T) ^ n + 1) ≤ p := by
+  let K := 2 * D * (2 * (n + 1) * 2 ^ n + 1)
+  have TPositive : 0 < T := by omega
+  have TPowerPositive : 0 < T ^ n := pow_pos TPositive n
+  have innerBound :
+      2 * (n + 1) * (2 * T) ^ n + 1 ≤
+        (2 * (n + 1) * 2 ^ n + 1) * T ^ n := by
+    rw [mul_pow]
+    nlinarith
+  have lossBound :
+      2 * D * (2 * (n + 1) * (2 * T) ^ n + 1) ≤ K * T ^ n := by
+    simpa [K, mul_assoc] using Nat.mul_le_mul_left (2 * D) innerBound
+  have rootLarge' : 2 ^ (n + 1) * K ≤ T := by
+    simpa [K] using rootLarge
+  have scaledRootLarge :
+      2 ^ (n + 1) * (K * T ^ n) ≤ T ^ (n + 1) := by
+    calc
+      2 ^ (n + 1) * (K * T ^ n) =
+          (2 ^ (n + 1) * K) * T ^ n := by ring
+      _ ≤ T * T ^ n := Nat.mul_le_mul_right (T ^ n) rootLarge'
+      _ = T ^ (n + 1) := by rw [pow_succ]; ring
+  have TDoublePred : T ≤ 2 * (T - 1) := by omega
+  have powerComparison :
+      T ^ (n + 1) ≤ 2 ^ (n + 1) * (T - 1) ^ (n + 1) := by
+    have power := Nat.pow_le_pow_left TDoublePred (n + 1)
+    simpa [mul_pow] using power
+  have scaledLoss :
+      2 ^ (n + 1) * (K * T ^ n) ≤
+        2 ^ (n + 1) * (T - 1) ^ (n + 1) :=
+    scaledRootLarge.trans powerComparison
+  have KBound : K * T ^ n ≤ (T - 1) ^ (n + 1) := by
+    exact Nat.le_of_mul_le_mul_left scaledLoss (pow_pos (by omega) (n + 1))
+  exact (lossBound.trans KBound).trans rootGap.le
+
 /-- A lower bound `p/(2D)` on machine-compatible points is an explicit
 `1/(6D)` fraction of the curve, using only `#E(F_p) ≤ 3p`. -/
 theorem half_field_coverage_gives_curve_fraction
@@ -233,9 +277,10 @@ theorem zmodCanonical_oneTwelfth_machine_coverage_and_draws
     (intervalShort : 3 * X < modulus)
     (arityBelow :
       3 * (2 ^ (2 * (n + 1)) * (2 * (n + 1))) ^ 2 < modulus)
-    (uniformEndpointBudget :
-      2 * (48 * 4 ^ (n + 1) * zmodCanonicalEnergyLinearConstant n) *
-          (2 * (n + 1) * (2 * T.card) ^ n + 1) ≤ modulus) :
+    (rootLarge :
+      2 ^ (n + 1) *
+          (2 * (48 * 4 ^ (n + 1) * zmodCanonicalEnergyLinearConstant n) *
+            (2 * (n + 1) * 2 ^ n + 1)) ≤ T.card) :
     ∃ Good : Finset (ZMod modulus)ˣ,
       Fintype.card (ZMod modulus)ˣ ≤ 12 * Good.card ∧
       ∀ u ∈ Good,
@@ -270,6 +315,10 @@ theorem zmodCanonical_oneTwelfth_machine_coverage_and_draws
   have DPositive :
       0 < 48 * 4 ^ (n + 1) * zmodCanonicalEnergyLinearConstant n := by
     positivity
+  have uniformEndpointBudget := endpoint_budget_of_large_minimal_root
+    modulus T.card n
+    (48 * 4 ^ (n + 1) * zmodCanonicalEnergyLinearConstant n)
+    factorBaseAtLeastTwo minimalRoot rootLarge
   have uniformEndpointBudgetReal := natural_budget_gives_half_ratio
     modulus
     (48 * 4 ^ (n + 1) * zmodCanonicalEnergyLinearConstant n)

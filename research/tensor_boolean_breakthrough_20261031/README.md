@@ -373,18 +373,32 @@ The null changes only the global wiring of interior ports while preserving the v
     prime-order machine's coverage fraction and draw inequality on the checked
     canonical `A = 0` dilation family. At least one twelfth of nonzero
     dilations inherit the full decomposition lower bound. The exact endpoint
-    and identity loss is bounded uniformly using `|FB| <= 2|T|`; under
-    `2D(2(n+1)(2|T|)^n+1) <= p`, where
-    `D = 48*4^(n+1)*C_n`, the surviving machine density is `1/(6D)` and the
-    integer schedule `12D(2B+s)` satisfies the draw inequality exactly. The
+    and identity loss is bounded uniformly using `|FB| <= 2|T|`. Writing
+    `D = 48*4^(n+1)*C_n`, the minimal-root gap implies the needed loss budget
+    whenever
+    `2^(n+1) * 2D * (2(n+1)2^n+1) <= |T|`. The surviving machine density is
+    `1/(6D)`, and the integer schedule `12D(2B+s)` satisfies the draw
+    inequality exactly. The
     elementary `#E(F_p) <= 2p+1 <= 3p` bound is sufficient, so no Hasse
     approximation is introduced. `lake build MachinePrimeCoverage` completes
-    9,691 jobs and the staged proof gate reports `PASS 654 thm 0 trusted`.
+    9,691 jobs and the staged proof gate reports `PASS 655 thm 0 trusted`.
     This closes coverage/draw instantiation for this family, not the
     growing-arity cost theorem or a subexponential ECDLP result.
     [pcc:unverified]
-30. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-31. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+30. **Kernel-checked 2026-11-29:** `MachinePrimeCoverageGrowth` bounds the
+    exact energy constant by `(1024(n+2))^(3(n+1)+3)`, the coverage
+    denominator by `(1024(n+2))^(4(n+1)+4)`, and the complete sufficient
+    root threshold by `(1024(n+2))^(6(n+1)+6)`. It then proves that
+    `((1024(n+2))^(6(n+1)+6))^(n+1) < p`, together with root coverage
+    `p <= |T|^(n+1)`, forces the required root-size condition. Thus the
+    checked coverage-side field requirement has logarithm `O(n^2 log n)` and
+    is compatible with `n` below the square-root-log scale. `lake build
+    MachinePrimeCoverageGrowth` completes 9,692 jobs and the staged proof gate
+    reports `PASS 661 thm 0 trusted`. This is a sufficient, nonoptimal
+    envelope. It does not prove the growing-arity oracle or total bit cost.
+    [pcc:unverified]
+31. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+32. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 

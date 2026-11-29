@@ -2317,17 +2317,18 @@ direct-primary-source fallback was used and recorded. [pcc:unverified]
 one-twelfth dilation theorem with the production-to-machine boundary bridge.
 It proves the elementary curve-cardinality bound `#E(F_p) <= 3p`, the
 factor-base bound `|FB| <= 2|T|`, and the exact endpoint/identity loss bound.
-Writing `D = 48*4^(n+1)*C_n`, the denominator-free hypothesis
+Writing `D = 48*4^(n+1)*C_n`, the checked root-size hypothesis
 
 ```text
-2*D*(2*(n+1)*(2*|T|)^n + 1) <= p
+2^(n+1) * 2*D * (2*(n+1)*2^n + 1) <= |T|
 ```
 
-implies machine-compatible density `1/(6D)` on every selected good dilation.
-The concrete draw count `12*D*(2*B+s)` then satisfies the machine draw
-inequality by equality. The theorem preserves the source quantifier: at least
-one twelfth of nonzero dilations are good; it makes no claim for the fixed
-model `u = 1`.
+together with `(T-1)^(n+1) < p` implies the denominator-free endpoint budget
+and hence machine-compatible density `1/(6D)` on every selected good
+dilation. The concrete draw count `12*D*(2*B+s)` then satisfies the machine
+draw inequality by equality. The theorem preserves the source quantifier: at
+least one twelfth of nonzero dilations are good; it makes no claim for the
+fixed model `u = 1`.
 
 Validation commands:
 
@@ -2341,11 +2342,55 @@ The targeted build completes 9,691 jobs. With the source and Lake root staged,
 the full gate reports:
 
 ```text
-PASS 654 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+PASS 655 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
 ```
 
 This result removes the free coverage fraction, draw budget, average-energy
-parameter, and dilation-dependent endpoint-loss premise for the checked
-canonical family. It does not prove the uniform integer threshold from the
-minimal-root assumptions, growing-arity relation-generation cost, or a
-subexponential ECDLP algorithm. [pcc:unverified]
+parameter, dilation-dependent endpoint-loss premise, and free integer loss
+budget for the checked canonical family. It does not prove that the displayed
+root-size threshold is compatible with a growing-arity subexponential
+relation-generation cost, or a subexponential ECDLP algorithm.
+[pcc:unverified]
+
+## 2026-11-29 canonical coverage growth envelopes
+
+`MachinePrimeCoverageGrowth.lean` proves the following exact natural-number
+bounds:
+
+```text
+C_n <= (1024*(n+2))^(3*(n+1)+3)
+D_n <= (1024*(n+2))^(4*(n+1)+4)
+root_threshold_n <= (1024*(n+2))^(6*(n+1)+6)
+```
+
+It also proves the direct field-size corollary: if
+
+```text
+((1024*(n+2))^(6*(n+1)+6))^(n+1) < p
+```
+
+and `p <= |T|^(n+1)`, then `|T|` exceeds the sufficient canonical coverage
+threshold. The logarithm of this displayed sufficient field bound is
+`O(n^2 log n)`, so the coverage conditions permit arity below the
+square-root-log scale. The Big-O interpretation is ordinary arithmetic
+reading of the exact checked inequality; it is not a separately formalized
+asymptotics-library theorem.
+
+Validation commands:
+
+```text
+lake build MachinePrimeCoverageGrowth
+tools/lean/proof-gate.sh --out /tmp/machine-prime-coverage-growth-gate \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,692 jobs. The full staged gate reports:
+
+```text
+PASS 661 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+These bounds show that coverage-threshold growth is not the immediate
+asymptotic obstruction. They do not establish a growing-arity decomposition
+oracle cost, relation-collection cost, linear-algebra cost, or total
+subexponential ECDLP theorem. [pcc:unverified]
