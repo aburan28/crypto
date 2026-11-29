@@ -373,13 +373,15 @@ The null changes only the global wiring of interior ports while preserving the v
     prime-order machine's coverage fraction and draw inequality on the checked
     canonical `A = 0` dilation family. At least one twelfth of nonzero
     dilations inherit the full decomposition lower bound. The exact endpoint
-    and identity loss is bounded uniformly using `|FB| <= 2|T|`; under
-    `2D(2(n+1)(2|T|)^n+1) <= p`, where
-    `D = 48*4^(n+1)*C_n`, the surviving machine density is `1/(6D)` and the
-    integer schedule `12D(2B+s)` satisfies the draw inequality exactly. The
+    and identity loss is bounded uniformly using `|FB| <= 2|T|`. Writing
+    `D = 48*4^(n+1)*C_n`, the minimal-root gap implies the needed loss budget
+    whenever
+    `2^(n+1) * 2D * (2(n+1)2^n+1) <= |T|`. The surviving machine density is
+    `1/(6D)`, and the integer schedule `12D(2B+s)` satisfies the draw
+    inequality exactly. The
     elementary `#E(F_p) <= 2p+1 <= 3p` bound is sufficient, so no Hasse
     approximation is introduced. `lake build MachinePrimeCoverage` completes
-    9,691 jobs and the staged proof gate reports `PASS 654 thm 0 trusted`.
+    9,691 jobs and the staged proof gate reports `PASS 655 thm 0 trusted`.
     This closes coverage/draw instantiation for this family, not the
     growing-arity cost theorem or a subexponential ECDLP result.
     [pcc:unverified]
