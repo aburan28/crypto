@@ -140,19 +140,24 @@ substitute the uncharged selected cost for cold one-target cost.
 
 ## Ordered decision-diagram arm
 
-For each four-slot half, independently enumerate the signed alphabet of size
-`2B` per slot and the exact affine half sum. Build a reduced ordered
-multi-terminal decision diagram whose terminal is the resulting Kummer class.
-At each level, nodes with identical ordered child-ID vectors are hash-consed.
-This is a canonical representation for a fixed slot order.
+For each four-slot half, compile the signed alphabet of size `2B` per slot into
+a reduced ordered multi-terminal decision diagram whose terminal is the
+resulting Kummer class. The candidate memoizes equal `(level, affine-prefix-
+sum)` states and hash-conses nodes with identical ordered child-ID vectors.
+This is a canonical representation for a fixed slot order. The compiler may
+therefore avoid repeated suffix work when prefix sums collide; every transition
+it actually evaluates is charged.
 
 On development sizes, exhaust all 24 slot orders in each selected half. Choose
-the order by `(B8 edges, B8 nodes, B6 edges, canonical order)` and bind it in
-the same amendment as the contraction topology. Held-out runs use only that
-order. Record nodes and edges by level, terminal count, unique child vectors,
-full-tree entries, construction words, operation counters, bytes, wall/CPU,
-and RSS. All `(2B)^4` words used to build the diagram are charged. A tiny final
-diagram is not a pass when its construction remains fourth-power.
+the order by `(B8 transition evaluations, B8 edges, B8 nodes, B6 transition
+evaluations, canonical order)` and bind it in the same amendment as the
+contraction topology. Held-out runs use only that order. Record nodes and edges
+by level, terminal count, memo hits, unique prefix states, unique child vectors,
+full-tree entries, transition evaluations, operation counters, bytes, wall/CPU,
+and RSS. An independent complete `(2B)^4` enumeration must agree on every
+terminal on development sizes; its work is charged to the control, not silently
+to the candidate. A tiny final diagram is not a pass when candidate compilation
+still remains fourth-power.
 
 ## Matched generic 4+4 control
 
@@ -201,7 +206,7 @@ For each half and size report:
 - exact construction probes and outputs, peak live entries/bytes, and integer
   precision growth;
 - local log-log exponents between adjacent sizes for four-slot support,
-  candidate work, DD nodes/edges, generic words, wall, and RSS;
+  candidate work, DD nodes/edges/transitions, generic words, wall, and RSS;
 - Kummer-domain occupancy, so field saturation cannot masquerade as
   compression;
 - candidate/generic exact-work, memory, and wall ratios;
@@ -211,7 +216,7 @@ The structural continuation gate passes only if both held-out intervals
 `12 -> 16` and `16 -> 31` have local exponent below `3.75` for four-slot
 message entries and candidate construction probes, while each endpoint uses
 less than `1/32` of the available Kummer classes. The DD gate applies the same
-test to edges and construction words. The margin is a finite continuation
+test to edges and candidate transition evaluations. The margin is a finite continuation
 threshold, not an asymptotic theorem.
 
 A constant-factor stage lead is retained separately if, at both B16 and B31,

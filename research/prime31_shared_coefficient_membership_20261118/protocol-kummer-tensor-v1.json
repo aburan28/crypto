@@ -46,14 +46,19 @@
     "kind": "reduced-ordered-multi-terminal",
     "alphabet_per_slot": "2B-signed-points",
     "terminal": "Kummer-half-sum-class",
+    "candidate_compiler": "memoize-level-and-affine-prefix-sum-then-hash-cons-child-vectors",
+    "independent_control": "complete-(2B)^4-terminal-enumeration-on-development-sizes",
     "development_orders_per_half": 24,
     "selection_tuple": [
+      "b8_transition_evaluations",
       "b8_edges",
       "b8_nodes",
+      "b6_transition_evaluations",
       "b6_edges",
       "canonical_slot_order"
     ],
-    "all_construction_words_charged": true
+    "all_candidate_transitions_charged": true,
+    "full_enumeration_charged_to_control": true
   },
   "generic_control": {
     "method": "signed-affine-4-plus-4-MITM",
@@ -84,7 +89,7 @@
       "four_slot_message_entries",
       "candidate_construction_probes",
       "decision_diagram_edges",
-      "decision_diagram_construction_words"
+      "decision_diagram_transition_evaluations"
     ],
     "maximum_kummer_domain_occupancy": 0.03125
   },
