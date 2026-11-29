@@ -136,6 +136,64 @@ pub struct TargetSearchConfig {
     pub left_bits: Option<usize>,
 }
 
+/// Algebraic shape of a direct summation polynomial rewritten as a chain of
+/// `S_3` constraints with auxiliary bridge abscissas.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AuxiliaryChainShape {
+    /// Number of factor-base summands before the fixed target point.
+    pub summands: usize,
+    /// Per-variable degree of direct `S_(summands+1)`.
+    pub direct_per_variable_degree: usize,
+    /// New bridge-abscissa variables in the chained presentation.
+    pub auxiliary_variables: usize,
+    /// Number of chained `S_3` constraints.
+    pub s3_constraints: usize,
+    /// Per-variable degree of every chained `S_3` constraint.
+    pub chained_per_variable_degree: usize,
+}
+
+/// Exact branch and residual-system shape after fixing factor-base variables.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct VariableSplitShape {
+    /// Original factor-base summand count.
+    pub summands: usize,
+    /// Number of signed variables assigned outside the residual system.
+    pub fixed_variables: usize,
+    /// Number of signed choices for each fixed variable.
+    pub signed_domain_size: usize,
+    /// Exhaustive fixed-prefix branches.
+    pub branches: u128,
+    /// Factor-base variables retained in each residual system.
+    pub remaining_variables: usize,
+    /// Auxiliary bridge variables retained in each residual chained system.
+    pub remaining_auxiliary_variables: usize,
+    /// `S_3` constraints retained in each residual chained system.
+    pub remaining_s3_constraints: usize,
+}
+
+/// One meet-in-the-middle split for a prepared target-root search.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TargetSplitPlan {
+    /// Sign variables enumerated on the probe side.
+    pub left_bits: usize,
+    /// Sign variables represented by the reusable table.
+    pub right_bits: usize,
+    /// Signed sums materialized on the left.
+    pub left_states: u128,
+    /// Nominal signed sums represented on the right before quotienting.
+    pub right_signed_states: u128,
+    /// Auxiliary bridge states actually enumerated on the right.
+    pub right_enumerated_states: u128,
+    /// Left plus enumerated-right setup states.
+    pub setup_states: u128,
+    /// Worst-case lookups for both target orientations and every requested target.
+    pub max_table_lookups: u128,
+    /// Setup states plus worst-case lookups.
+    pub cold_state_visits_upper_bound: u128,
+    /// Whether the existing preparation heuristic selects this split.
+    pub selected_by_heuristic: bool,
+}
+
 /// Target-independent signed-sum tables. Setup and target queries are separate
 /// so callers can account for cold construction and online work independently.
 pub struct PreparedTargetSearch {
@@ -201,12 +259,27 @@ impl TargetQueryResult {
 pub enum SummationRootError {
     NoInputPoints,
     TooManySignBits(usize),
-    StateLimit { requested: usize, limit: usize },
+    StateLimit {
+        requested: usize,
+        limit: usize,
+    },
     AllocationFailed(usize),
     InvalidPoint(usize),
     UnliftableInput(u64),
-    SignMaskOutOfRange { mask: u64, sign_bits: usize },
-    InvalidTargetSplit { left_bits: usize, sign_bits: usize },
+    SignMaskOutOfRange {
+        mask: u64,
+        sign_bits: usize,
+    },
+    InvalidTargetSplit {
+        left_bits: usize,
+        sign_bits: usize,
+    },
+    InvalidSummandCount(usize),
+    InvalidVariableSplit {
+        summands: usize,
+        fixed_variables: usize,
+    },
+    SplitArithmeticOverflow,
     InvalidTargetCertificate,
 }
 
@@ -241,11 +314,80 @@ impl Display for SummationRootError {
                 f,
                 "target split uses {left_bits} left bits, but only {sign_bits} sign bits exist"
             ),
+            Self::InvalidSummandCount(summands) => {
+                write!(f, "summation system requires at least two summands, got {summands}")
+            }
+            Self::InvalidVariableSplit {
+                summands,
+                fixed_variables,
+            } => write!(
+                f,
+                "cannot fix {fixed_variables} of {summands} summation variables while retaining a two-variable residual"
+            ),
+            Self::SplitArithmeticOverflow => {
+                f.write_str("summation split accounting exceeds the integer format")
+            }
             Self::InvalidTargetCertificate => {
                 f.write_str("target search returned a certificate that does not replay")
             }
         }
     }
+}
+
+/// Describe the direct and chained-auxiliary presentations of an
+/// `m`-summand point decomposition equation.
+pub fn auxiliary_chain_shape(summands: usize) -> Result<AuxiliaryChainShape, SummationRootError> {
+    if summands < 2 {
+        return Err(SummationRootError::InvalidSummandCount(summands));
+    }
+    let exponent =
+        u32::try_from(summands - 1).map_err(|_| SummationRootError::SplitArithmeticOverflow)?;
+    let direct_per_variable_degree = 1usize
+        .checked_shl(exponent)
+        .ok_or(SummationRootError::SplitArithmeticOverflow)?;
+    Ok(AuxiliaryChainShape {
+        summands,
+        direct_per_variable_degree,
+        auxiliary_variables: summands - 2,
+        s3_constraints: summands - 1,
+        chained_per_variable_degree: 2,
+    })
+}
+
+/// Account for exhaustive fixed-prefix branching followed by a chained-S3
+/// residual system. `signed_domain_size` is normally twice the unfolded
+/// factor-base size, or the exact signed-choice count of a quotient base.
+pub fn variable_split_shape(
+    summands: usize,
+    fixed_variables: usize,
+    signed_domain_size: usize,
+) -> Result<VariableSplitShape, SummationRootError> {
+    if summands < 2 {
+        return Err(SummationRootError::InvalidSummandCount(summands));
+    }
+    if fixed_variables > summands - 2 {
+        return Err(SummationRootError::InvalidVariableSplit {
+            summands,
+            fixed_variables,
+        });
+    }
+    let mut branches = 1u128;
+    for _ in 0..fixed_variables {
+        branches = branches
+            .checked_mul(signed_domain_size as u128)
+            .ok_or(SummationRootError::SplitArithmeticOverflow)?;
+    }
+    let remaining_variables = summands - fixed_variables;
+    let residual = auxiliary_chain_shape(remaining_variables)?;
+    Ok(VariableSplitShape {
+        summands,
+        fixed_variables,
+        signed_domain_size,
+        branches,
+        remaining_variables,
+        remaining_auxiliary_variables: residual.auxiliary_variables,
+        remaining_s3_constraints: residual.s3_constraints,
+    })
 }
 
 impl Error for SummationRootError {}
@@ -440,6 +582,55 @@ fn target_split_bits(sign_bits: usize, targets: usize, table_mode: TargetTableMo
         }
     }
     best
+}
+
+/// Enumerate every feasible left/right split and its exact structural state
+/// counts. Lookup work is a worst-case upper bound because a query may stop at
+/// its first witness and some requested abscissas may not lift.
+pub fn target_split_frontier(
+    sign_bits: usize,
+    expected_targets: usize,
+    table_mode: TargetTableMode,
+) -> Result<Vec<TargetSplitPlan>, SummationRootError> {
+    if sign_bits >= u64::BITS as usize || sign_bits >= usize::BITS as usize {
+        return Err(SummationRootError::TooManySignBits(sign_bits));
+    }
+    let selected = target_split_bits(sign_bits, expected_targets, table_mode);
+    let target_orientations = 2u128
+        .checked_mul(expected_targets.max(1) as u128)
+        .ok_or(SummationRootError::SplitArithmeticOverflow)?;
+    let mut plans = Vec::with_capacity(sign_bits + 1);
+    for left_bits in 0..=sign_bits {
+        let right_bits = sign_bits - left_bits;
+        let left_states = 1u128 << left_bits;
+        let right_signed_states = 1u128 << right_bits;
+        let right_enumerated_states = match table_mode {
+            TargetTableMode::Full => right_signed_states,
+            TargetTableMode::NegationFolded if right_bits == 0 => 1,
+            TargetTableMode::NegationFolded => right_signed_states / 2,
+        };
+        let setup_states = left_states
+            .checked_add(right_enumerated_states)
+            .ok_or(SummationRootError::SplitArithmeticOverflow)?;
+        let max_table_lookups = target_orientations
+            .checked_mul(left_states)
+            .ok_or(SummationRootError::SplitArithmeticOverflow)?;
+        let cold_state_visits_upper_bound = setup_states
+            .checked_add(max_table_lookups)
+            .ok_or(SummationRootError::SplitArithmeticOverflow)?;
+        plans.push(TargetSplitPlan {
+            left_bits,
+            right_bits,
+            left_states,
+            right_signed_states,
+            right_enumerated_states,
+            setup_states,
+            max_table_lookups,
+            cold_state_visits_upper_bound,
+            selected_by_heuristic: left_bits == selected,
+        });
+    }
+    Ok(plans)
 }
 
 fn negation_key(curve: &FastCurve, point: Option<Pt>) -> (Option<Pt>, bool) {
@@ -1090,6 +1281,92 @@ mod tests {
             ),
             Err(SummationRootError::InvalidTargetSplit { .. })
         ));
+    }
+
+    #[test]
+    fn auxiliary_chain_and_fixed_prefix_shapes_charge_every_branch() {
+        assert!(matches!(
+            auxiliary_chain_shape(1),
+            Err(SummationRootError::InvalidSummandCount(1))
+        ));
+        assert!(matches!(
+            auxiliary_chain_shape(usize::BITS as usize + 1),
+            Err(SummationRootError::SplitArithmeticOverflow)
+        ));
+        let direct = auxiliary_chain_shape(4).unwrap();
+        assert_eq!(direct.direct_per_variable_degree, 8);
+        assert_eq!(direct.auxiliary_variables, 2);
+        assert_eq!(direct.s3_constraints, 3);
+        assert_eq!(direct.chained_per_variable_degree, 2);
+
+        let one_fixed = variable_split_shape(4, 1, 116).unwrap();
+        assert_eq!(one_fixed.branches, 116);
+        assert_eq!(one_fixed.remaining_variables, 3);
+        assert_eq!(one_fixed.remaining_auxiliary_variables, 1);
+        assert_eq!(one_fixed.remaining_s3_constraints, 2);
+
+        let two_fixed = variable_split_shape(4, 2, 116).unwrap();
+        assert_eq!(two_fixed.branches, 13_456);
+        assert_eq!(two_fixed.remaining_variables, 2);
+        assert_eq!(two_fixed.remaining_auxiliary_variables, 0);
+        assert_eq!(two_fixed.remaining_s3_constraints, 1);
+        assert!(matches!(
+            variable_split_shape(4, 3, 116),
+            Err(SummationRootError::InvalidVariableSplit { .. })
+        ));
+    }
+
+    #[test]
+    fn target_split_frontier_matches_preparation_heuristic_and_exact_counts() {
+        let curve = curve();
+        let points = points(&curve, 6);
+        let sign_bits = points.len() - 1;
+        for table_mode in [TargetTableMode::Full, TargetTableMode::NegationFolded] {
+            let plans = target_split_frontier(sign_bits, 8, table_mode).unwrap();
+            assert_eq!(plans.len(), sign_bits + 1);
+            assert_eq!(
+                plans
+                    .iter()
+                    .filter(|plan| plan.selected_by_heuristic)
+                    .count(),
+                1
+            );
+            for plan in &plans {
+                assert_eq!(plan.left_states, 1u128 << plan.left_bits);
+                assert_eq!(plan.right_signed_states, 1u128 << plan.right_bits);
+                assert_eq!(
+                    plan.setup_states,
+                    plan.left_states + plan.right_enumerated_states
+                );
+                assert_eq!(plan.max_table_lookups, 16 * plan.left_states);
+                assert_eq!(
+                    plan.cold_state_visits_upper_bound,
+                    plan.setup_states + plan.max_table_lookups
+                );
+            }
+            let selected = plans
+                .iter()
+                .find(|plan| plan.selected_by_heuristic)
+                .unwrap();
+            let prepared = prepare_target_search(
+                &curve,
+                &points,
+                8,
+                1 << sign_bits,
+                TargetSearchConfig {
+                    table_mode,
+                    left_bits: None,
+                },
+            )
+            .unwrap();
+            assert_eq!(prepared.left_bits(), selected.left_bits);
+            assert_eq!(prepared.right_bits(), selected.right_bits);
+            assert_eq!(prepared.left_count() as u128, selected.left_states);
+            assert_eq!(
+                prepared.right_enumerated_count() as u128,
+                selected.right_enumerated_states
+            );
+        }
     }
 
     #[test]
