@@ -368,29 +368,7 @@ fn main() {
         let r = curve.add(curve.mul(a, Some(g)), curve.mul(b, Some(q)));
         queries += 1;
         let Some(r) = r else { continue };
-        let mut witnesses = Vec::new();
-        let stats: QueryStats = match arm {
-            Arm::First => {
-                let (witness, stats) = projection.decompose_four(r.0);
-                witnesses.extend(witness);
-                stats
-            }
-            Arm::Multi(limit) => projection
-                .decompose_four_visit(r.0, |witness| {
-                    witnesses.push(witness);
-                    witnesses.len() < limit
-                })
-                .expect("multi-witness projection"),
-            Arm::All => projection
-                .decompose_four_visit(r.0, |witness| {
-                    witnesses.push(witness);
-                    true
-                })
-                .expect("all-witness projection"),
-        };
-        scanned += stats.quadratics;
-        compatible += stats.compatible_keys;
-        for witness in witnesses {
+        let mut process_witness = |witness: FourSumWitness| -> bool {
             emitted += 1;
             let lifts = signed_lifts(&curve, &points, &index, witness, Some(r));
             if lifts.is_empty() {
@@ -429,11 +407,39 @@ fn main() {
                     json!({"query_index":queries,"a":a,"b":b,"r":[r.0,r.1],"terms":terms,"raised_rank":raised_rank})
                 )
                 .expect("write transcript");
+                if let Some(d) = rank.target_log() {
+                    assert_eq!(curve.mul(d, Some(g)), Some(q), "wrong recovered scalar");
+                    recovered = Some(d);
+                    return false;
+                }
             }
-        }
-        if let Some(d) = rank.target_log() {
-            assert_eq!(curve.mul(d, Some(g)), Some(q), "wrong recovered scalar");
-            recovered = Some(d);
+            true
+        };
+        let stats: QueryStats = match arm {
+            Arm::First => {
+                let (witness, stats) = projection.decompose_four(r.0);
+                if let Some(witness) = witness {
+                    process_witness(witness);
+                }
+                stats
+            }
+            Arm::Multi(limit) => {
+                let mut width = 0;
+                projection
+                    .decompose_four_visit(r.0, |witness| {
+                        width += 1;
+                        process_witness(witness) && width < limit
+                    })
+                    .expect("multi-witness projection")
+            }
+            Arm::All => projection
+                .decompose_four_visit(r.0, &mut process_witness)
+                .expect("all-witness projection"),
+        };
+        drop(process_witness);
+        scanned += stats.quadratics;
+        compatible += stats.compatible_keys;
+        if recovered.is_some() {
             break;
         }
     }
