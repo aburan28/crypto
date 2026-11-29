@@ -1,0 +1,65 @@
+# Commands that produced the files in this directory (run from out/)
++ p25 info --k {17,19,31,61} > info-k*.json
++ ../native/target/release/p25 gate --out gate.json
++ ../native/target/release/p25 yield --k 17 --base root --n 102 --targets 400 --seed 1 --deterministic --out k17-n102-root-proj.json
++ ../native/target/release/p25 yield --k 17 --base random --b 53 --targets 400 --seed 1 --base-seed 101 --deterministic --out k17-n102-random101-proj.json
++ ../native/target/release/p25 yield --k 17 --base random --b 53 --targets 400 --seed 1 --base-seed 102 --deterministic --out k17-n102-random102-proj.json
++ ../native/target/release/p25 yield --k 17 --base random --b 53 --targets 400 --seed 1 --base-seed 103 --deterministic --out k17-n102-random103-proj.json
++ ../native/target/release/p25 yield --k 17 --base random --b 53 --targets 400 --seed 1 --base-seed 104 --deterministic --out k17-n102-random104-proj.json
++ ../native/target/release/p25 yield --k 17 --base random --b 53 --targets 400 --seed 1 --base-seed 105 --deterministic --out k17-n102-random105-proj.json
++ ../native/target/release/p25 yield --k 17 --base ap --b 53 --targets 400 --seed 1 --base-seed 101 --deterministic --out k17-n102-ap-proj.json
++ ../native/target/release/p25 planted --k 17 --base root --n 102 --count 16 --seed 3 --deterministic --out k17-n102-planted-proj.json
++ ../native/target/release/p25 yield --k 17 --base root --n 102 --targets 400 --seed 1 --no-project --deterministic --out k17-n102-root-full.json
++ ../native/target/release/p25 yield --k 17 --base random --b 54 --targets 400 --seed 1 --base-seed 101 --no-project --deterministic --out k17-n102-random101-full.json
++ ../native/target/release/p25 yield --k 17 --base random --b 54 --targets 400 --seed 1 --base-seed 102 --no-project --deterministic --out k17-n102-random102-full.json
++ ../native/target/release/p25 yield --k 17 --base random --b 54 --targets 400 --seed 1 --base-seed 103 --no-project --deterministic --out k17-n102-random103-full.json
++ ../native/target/release/p25 yield --k 17 --base random --b 54 --targets 400 --seed 1 --base-seed 104 --no-project --deterministic --out k17-n102-random104-full.json
++ ../native/target/release/p25 yield --k 17 --base random --b 54 --targets 400 --seed 1 --base-seed 105 --no-project --deterministic --out k17-n102-random105-full.json
++ ../native/target/release/p25 yield --k 17 --base ap --b 54 --targets 400 --seed 1 --base-seed 101 --no-project --deterministic --out k17-n102-ap-full.json
++ ../native/target/release/p25 planted --k 17 --base root --n 102 --count 16 --seed 3 --no-project --deterministic --out k17-n102-planted-full.json
++ ../native/target/release/p25 solve --k 17 --base root --n 102 --seed 5 --extra 16 --deterministic --out k17-n102-solve.json
++ ../native/target/release/p25 yield --k 19 --base root --n 171 --targets 400 --seed 1 --no-project --deterministic --out k19-n171-root-full.json
++ ../native/target/release/p25 yield --k 19 --base random --b 79 --targets 400 --seed 1 --base-seed 101 --no-project --deterministic --out k19-n171-random101-full.json
++ ../native/target/release/p25 yield --k 19 --base random --b 79 --targets 400 --seed 1 --base-seed 102 --no-project --deterministic --out k19-n171-random102-full.json
++ ../native/target/release/p25 yield --k 19 --base random --b 79 --targets 400 --seed 1 --base-seed 103 --no-project --deterministic --out k19-n171-random103-full.json
++ ../native/target/release/p25 yield --k 19 --base random --b 79 --targets 400 --seed 1 --base-seed 104 --no-project --deterministic --out k19-n171-random104-full.json
++ ../native/target/release/p25 yield --k 19 --base random --b 79 --targets 400 --seed 1 --base-seed 105 --no-project --deterministic --out k19-n171-random105-full.json
++ ../native/target/release/p25 yield --k 19 --base ap --b 79 --targets 400 --seed 1 --base-seed 101 --no-project --deterministic --out k19-n171-ap-full.json
++ ../native/target/release/p25 planted --k 19 --base root --n 171 --count 16 --seed 3 --no-project --deterministic --out k19-n171-planted-full.json
++ ../native/target/release/p25 solve --k 19 --base root --n 171 --seed 5 --extra 16 --deterministic --out k19-n171-solve.json
++ ../native/target/release/p25 yield --k 19 --base root --n 342 --targets 400 --seed 1 --no-project --deterministic --out k19-n342-root-full.json
++ ../native/target/release/p25 yield --k 19 --base random --b 178 --targets 400 --seed 1 --base-seed 101 --no-project --deterministic --out k19-n342-random101-full.json
++ ../native/target/release/p25 yield --k 19 --base random --b 178 --targets 400 --seed 1 --base-seed 102 --no-project --deterministic --out k19-n342-random102-full.json
++ ../native/target/release/p25 yield --k 19 --base random --b 178 --targets 400 --seed 1 --base-seed 103 --no-project --deterministic --out k19-n342-random103-full.json
++ ../native/target/release/p25 yield --k 19 --base random --b 178 --targets 400 --seed 1 --base-seed 104 --no-project --deterministic --out k19-n342-random104-full.json
++ ../native/target/release/p25 yield --k 19 --base random --b 178 --targets 400 --seed 1 --base-seed 105 --no-project --deterministic --out k19-n342-random105-full.json
++ ../native/target/release/p25 yield --k 19 --base ap --b 178 --targets 400 --seed 1 --base-seed 101 --no-project --deterministic --out k19-n342-ap-full.json
++ ../native/target/release/p25 planted --k 19 --base root --n 342 --count 16 --seed 3 --no-project --deterministic --out k19-n342-planted-full.json
++ ../native/target/release/p25 solve --k 19 --base root --n 342 --seed 5 --extra 16 --deterministic --out k19-n342-solve.json
++ ../native/target/release/p25 yield --k 31 --base root --n 231 --targets 20000 --seed 1 --no-project --deterministic --out k31-n231-root-full.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 20000 --seed 1 --base-seed 101 --no-project --deterministic --out k31-n231-random101-full.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 20000 --seed 1 --base-seed 102 --no-project --deterministic --out k31-n231-random102-full.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 20000 --seed 1 --base-seed 103 --no-project --deterministic --out k31-n231-random103-full.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 20000 --seed 1 --base-seed 104 --no-project --deterministic --out k31-n231-random104-full.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 20000 --seed 1 --base-seed 105 --no-project --deterministic --out k31-n231-random105-full.json
++ ../native/target/release/p25 yield --k 31 --base ap --b 98 --targets 20000 --seed 1 --base-seed 101 --no-project --deterministic --out k31-n231-ap-full.json
++ ../native/target/release/p25 planted --k 31 --base root --n 231 --count 16 --seed 3 --no-project --deterministic --out k31-n231-planted-full.json
++ ../native/target/release/p25 solve --k 31 --base root --n 231 --seed 5 --extra 16 --deterministic --out k31-n231-solve.json
++ ../native/target/release/p25 yield --k 31 --base root --n 462 --targets 4000 --seed 1 --no-project --deterministic --out k31-n462-root-full.json
++ ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 4000 --seed 1 --base-seed 101 --no-project --deterministic --out k31-n462-random101-full.json
++ ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 4000 --seed 1 --base-seed 102 --no-project --deterministic --out k31-n462-random102-full.json
++ ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 4000 --seed 1 --base-seed 103 --no-project --deterministic --out k31-n462-random103-full.json
++ ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 4000 --seed 1 --base-seed 104 --no-project --deterministic --out k31-n462-random104-full.json
++ ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 4000 --seed 1 --base-seed 105 --no-project --deterministic --out k31-n462-random105-full.json
++ ../native/target/release/p25 yield --k 31 --base ap --b 229 --targets 4000 --seed 1 --base-seed 101 --no-project --deterministic --out k31-n462-ap-full.json
++ ../native/target/release/p25 planted --k 31 --base root --n 462 --count 16 --seed 3 --no-project --deterministic --out k31-n462-planted-full.json
++ ../native/target/release/p25 solve --k 31 --base root --n 462 --seed 5 --extra 16 --deterministic --out k31-n462-solve.json
++ ../native/target/release/p25 yield --k 31 --base root --n 1023 --targets 400 --seed 1 --no-project --deterministic --out k31-n1023-root-full.json
++ ../native/target/release/p25 yield --k 31 --base random --b 483 --targets 400 --seed 1 --base-seed 101 --no-project --deterministic --out k31-n1023-random101-full.json
++ ../native/target/release/p25 yield --k 31 --base random --b 483 --targets 400 --seed 1 --base-seed 102 --no-project --deterministic --out k31-n1023-random102-full.json
++ ../native/target/release/p25 yield --k 31 --base random --b 483 --targets 400 --seed 1 --base-seed 103 --no-project --deterministic --out k31-n1023-random103-full.json
++ ../native/target/release/p25 yield --k 31 --base random --b 483 --targets 400 --seed 1 --base-seed 104 --no-project --deterministic --out k31-n1023-random104-full.json
++ ../native/target/release/p25 yield --k 31 --base random --b 483 --targets 400 --seed 1 --base-seed 105 --no-project --deterministic --out k31-n1023-random105-full.json
++ ../native/target/release/p25 yield --k 31 --base ap --b 483 --targets 400 --seed 1 --base-seed 101 --no-project --deterministic --out k31-n1023-ap-full.json
++ ../native/target/release/p25 planted --k 31 --base root --n 1023 --count 16 --seed 3 --no-project --deterministic --out k31-n1023-planted-full.json
++ ../native/target/release/p25 solve --k 31 --base root --n 1023 --seed 5 --extra 16 --deterministic --out k31-n1023-solve.json

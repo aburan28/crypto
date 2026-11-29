@@ -17,15 +17,23 @@ PALETTE = {"root": "#1b4f9c", "random": "#c2641b", "ap": "#6a6a6a", "planted": "
 
 def load_yield_records():
     recs = []
-    for path in sorted(glob.glob(os.path.join(OUT, "*.json"))):
+    for path in sorted(glob.glob(os.path.join(OUT, "k*-n*-*-*.json")) + glob.glob(os.path.join(OUT, "e40-*.json"))):
+        name = os.path.basename(path)
+        if "planted" in name or "solve" in name:
+            continue
         with open(path) as fh:
             try:
                 rec = json.load(fh)
             except json.JSONDecodeError:
                 continue
-        if not isinstance(rec, dict) or rec.get("command") not in ("yield",):
+        if not isinstance(rec, dict) or "hits" not in rec or "lambda_model" not in rec:
             continue
-        rec["_file"] = os.path.basename(path)
+        rec["_file"] = name
+        if not rec.get("projected"):
+            rec["lambda_model"] = rec.get("lambda_full_group", rec["lambda_model"])
+        rec["targets"] = rec.get("T")
+        kind = "root" if "-root-" in name else ("ap" if "-ap-" in name else "random")
+        rec["base"] = kind
         recs.append(rec)
     return recs
 
@@ -63,7 +71,7 @@ def plot_yield(recs, path):
     W, H = 640, 420
     L, R_, Tm, Bm = 70, 20, 20, 60
     lams = [p[0] for p in pts] + [p[1] + p[2] for p in pts if p[1] + p[2] > 0]
-    lo = 10 ** math.floor(math.log10(min(x for x in lams if x > 0)) - 0.2)
+    lo = 10 ** math.floor(math.log10(min(x for x in lams if x > 0)) - 0.7)
     hi = 10 ** math.ceil(math.log10(max(lams)) + 0.2)
 
     def sx(v):
@@ -124,11 +132,12 @@ def plot_gate(path_json, path_svg):
     L, R_, Tm, Bm = 70, 20, 20, 60
     Bs = [r["B"] for r in rows]
     series = [
-        ("budget_per_trial_ga", "per-trial budget left by matched rho", "#1b4f9c", True),
-        ("two_plus_two_per_trial_ga", "generic 2+2 cost per trial", "#c2641b", False),
-        ("one_plus_three_probes_per_trial", "generic 1+3 probes per trial", "#6a6a6a", False),
+        ("budget_per_trial", "per-trial budget left by matched rho (GA)", "#1b4f9c", True),
+        ("ga_2plus2_per_trial", "generic 2+2 cost per trial (GA)", "#c2641b", False),
+        ("probes_1plus3_per_trial", "generic 1+3 probes per trial (table of 8·C(B,3) sums)", "#6a6a6a", False),
     ]
-    vals = [r[k] for k, *_ in series for r in rows if r.get(k, 0) > 0]
+    rows = [r for r in rows if isinstance(r.get("B"), (int, float)) and r.get("B", 0) <= 20000]
+    vals = [r[k] for k, *_ in series for r in rows if isinstance(r.get(k), (int, float)) and r.get(k, 0) > 0]
     lo = 10 ** math.floor(math.log10(min(vals)))
     hi = 10 ** math.ceil(math.log10(max(vals)))
     bl, bh = min(Bs), max(Bs)

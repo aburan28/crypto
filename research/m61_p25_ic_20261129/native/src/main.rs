@@ -23,10 +23,12 @@ use std::time::Instant;
 
 /// XOR applied to --seed to derive the descent stream in `solve`.
 const DESCENT_XOR: u64 = 0xD1B5_4A32_D192_ED03;
+/// XOR applied to --seed to derive the --one-per-target pick stream.
+const PICK_XOR: u64 = 0x5EED_C0DE_5EED_C0DE;
 const HIT_LIST_LIMIT: u64 = 200;
 
 const VALUE_FLAGS: &[&str] = &["k", "base", "n", "b", "seed", "base-seed", "targets", "threads", "out", "count", "extra", "max-seconds", "max-relations"];
-const BOOL_FLAGS: &[&str] = &["no-project", "deterministic"];
+const BOOL_FLAGS: &[&str] = &["no-project", "deterministic", "one-per-target"];
 
 struct Args {
     vals: BTreeMap<String, String>,
@@ -446,10 +448,28 @@ fn cmd_solve(a: &Args) -> Result<(), String> {
     let (mut targets, mut targets_first, mut collected, mut gen_ga, mut verify_ga, mut vfail) = (0u64, 0u64, 0u64, 0u64, 0u64, 0u64);
     let mut st = QStats::default();
     let tq = Instant::now();
-    let max_rows = a.opt_u64("max-relations")?.map(|x| x as usize).unwrap_or(8 * b + extra);
-    // Collect whole targets: every verified decomposition of a used target is kept.
-    let mut collect = |goal: usize, rows: &mut Vec<(Vec<(usize, i8)>, u64)>| -> Result<(), String> {
-        while rows.len() < goal {
+    let explicit_cap = a.opt_u64("max-relations")?.map(|x| x as usize);
+    let max_rows = explicit_cap.unwrap_or(8 * b + extra);
+    // Per-target cap on decompositions taken in the default mode: applied only when
+    // --max-relations is given explicitly, so default outputs stay unchanged.
+    let per_target_cap = explicit_cap.unwrap_or(usize::MAX);
+    let mut truncated = 0u64;
+    let one_per_target = a.flag("one-per-target");
+    let per_target = tab.per_target_ga();
+    let (mut v, el) = if one_per_target {
+        // One uniformly chosen decomposition per target with at least one.
+        let pseed = seed ^ PICK_XOR;
+        let mut pick = Xs64::new(pseed)?;
+        let mut ech = linalg::Echelon::new(b, r);
+        let mut seen = vec![false; b];
+        let mut nrows = 0usize;
+        let mut no_dec = 0u64;
+        let mut first: Option<(usize, u64, usize, u64)> = None;
+        let mut until_full: Option<(usize, u64)> = None;
+        loop {
+            if nrows >= need && (ech.rank() == b || nrows >= max_rows) {
+                break;
+            }
             let at = tr.range1(gen.n_eff);
             let g0 = ga_get();
             let rp = c.mul(gen.g, at);
@@ -458,80 +478,193 @@ fn cmd_solve(a: &Args) -> Result<(), String> {
             let mut out = BTreeSet::new();
             st += tab.query(grp.f, rx, ry, &mut sc, &mut out);
             targets += 1;
-            if rows.len() < need {
-                targets_first += 1;
-            }
-            collected += out.len() as u64;
-            let g1 = ga_get();
-            for d in &out {
-                if !verify_decomp(&c, &pts, d, rp) {
-                    vfail += 1;
-                    continue;
-                }
-                rows.push((d.iter().map(|&(i, s)| (i as usize, s)).collect(), at % r));
-            }
-            verify_ga += ga_get() - g1;
             if targets > 10_000_000 {
                 return Err("relation collection did not finish".into());
             }
-        }
-        Ok(())
-    };
-    collect(need, &mut rows)?;
-    let empty_cols = |rs: &[(Vec<(usize, i8)>, u64)]| -> u64 {
-        let mut seen = vec![false; b];
-        for (terms, _) in rs {
-            for &(i, _) in terms {
+            collected += out.len() as u64;
+            if out.is_empty() {
+                no_dec += 1;
+                continue;
+            }
+            let idx = pick.below(out.len() as u64) as usize;
+            let d = *out.iter().nth(idx).unwrap();
+            let g1 = ga_get();
+            let ok = verify_decomp(&c, &pts, &d, rp);
+            verify_ga += ga_get() - g1;
+            if !ok {
+                vfail += 1;
+                continue;
+            }
+            let terms: Vec<(usize, i8)> = d.iter().map(|&(i, s)| (i as usize, s)).collect();
+            for &(i, _) in &terms {
                 seen[i] = true;
             }
+            ech.push(&terms, at % r);
+            nrows += 1;
+            if nrows == need {
+                let empty = seen.iter().filter(|&&x| !x).count() as u64;
+                first = Some((ech.rank(), empty, ech.inconsistent, targets));
+            }
+            if ech.rank() == b && until_full.is_none() {
+                until_full = Some((nrows, targets));
+            }
         }
-        seen.iter().filter(|&&x| !x).count() as u64
+        let la_secs = tq.elapsed().as_secs_f64();
+        let (rank_first, empty_first, inc_first, targets_first) = first.expect("need relations collected");
+        let el = ech.result();
+        let empty_all = seen.iter().filter(|&&x| !x).count() as u64;
+        let mut v = common_fields(&grp, &gen, &base);
+        v.push(kv("seed", u(seed)));
+        v.push(kv("extra", u(extra as u64)));
+        v.extend(table_fields(&tab, build_secs, det));
+        v.extend([
+            kv("per_target_ga", u(per_target)),
+            kv("lambda_model", J::F(lambda_model(b as u64, gen.n_eff))),
+            kv("mode", s("one_per_target")),
+            kv("pick_seed", u(pseed)),
+            kv("relations_needed", u(need as u64)),
+            kv("targets_for_first_B_plus_extra", u(targets_first)),
+            kv("rank_first_B_plus_extra", u(rank_first as u64)),
+            kv("empty_columns_first_B_plus_extra", u(empty_first)),
+            kv("dependencies_first_B_plus_extra", J::I((b as i128 - empty_first as i128) - rank_first as i128)),
+            kv("inconsistent_rows_first_B_plus_extra", u(inc_first as u64)),
+            kv("full_rank_first_B_plus_extra", J::B(rank_first == b)),
+            kv("relations_until_full_rank", until_full.map(|x| u(x.0 as u64)).unwrap_or(J::Null)),
+            kv("targets_until_full_rank", until_full.map(|x| u(x.1)).unwrap_or(J::Null)),
+            kv("relation_targets_used", u(targets)),
+            kv("targets_without_decomposition", u(no_dec)),
+            kv("relations_used_for_solve", u(nrows as u64)),
+            kv("max_relations", u(max_rows as u64)),
+            kv("decompositions_collected", u(collected)),
+            kv("relation_oracle_ga", u(per_target * targets)),
+            kv("relation_target_generation_ga", u(gen_ga)),
+            kv("relation_verify_ga", u(verify_ga)),
+            kv("relation_verify_failures", u(vfail)),
+            kv("relation_probes", u(st.probes)),
+            kv("rank_mod_r", u(el.rank as u64)),
+            kv("empty_columns", u(empty_all)),
+            kv("inconsistent_rows", u(el.inconsistent as u64)),
+            kv("full_rank", J::B(el.rank == b)),
+            kv("collect_and_la_seconds", if det { J::Null } else { J::F(la_secs) }),
+        ]);
+        if a.flag("no-project") {
+            // Unprojected K = 19 / 31 groups are not cyclic: rank measurements only.
+            for name in [
+                "logs_verified",
+                "log_verify_ga",
+                "log_verify_multiplier",
+                "descent_seed",
+                "k_planted",
+                "descent_trials",
+                "descent_oracle_ga",
+                "descent_scalar_and_check_ga",
+                "descent_probes",
+                "descent_decomposition",
+                "k_prime",
+                "k_prime_times_G_equals_Q",
+                "descent_check_multiplier",
+                "success",
+            ] {
+                v.push(kv(name, J::Null));
+            }
+            v.push(kv("solve_skipped", s("--no-project with --one-per-target: rank measurements only")));
+            return emit(a, &J::O(v));
+        }
+        (v, el)
+    } else {
+        // Collect whole targets: every verified decomposition of a used target is kept.
+        let mut collect = |goal: usize, rows: &mut Vec<(Vec<(usize, i8)>, u64)>| -> Result<(), String> {
+            while rows.len() < goal {
+                let at = tr.range1(gen.n_eff);
+                let g0 = ga_get();
+                let rp = c.mul(gen.g, at);
+                gen_ga += ga_get() - g0;
+                let (rx, ry) = aff(rp);
+                let mut out = BTreeSet::new();
+                st += tab.query(grp.f, rx, ry, &mut sc, &mut out);
+                targets += 1;
+                if rows.len() < need {
+                    targets_first += 1;
+                }
+                collected += out.len() as u64;
+                let g1 = ga_get();
+                for (taken, d) in out.iter().enumerate() {
+                    if taken >= per_target_cap {
+                        truncated += (out.len() - taken) as u64;
+                        break;
+                    }
+                    if !verify_decomp(&c, &pts, d, rp) {
+                        vfail += 1;
+                        continue;
+                    }
+                    rows.push((d.iter().map(|&(i, s)| (i as usize, s)).collect(), at % r));
+                }
+                verify_ga += ga_get() - g1;
+                if targets > 10_000_000 {
+                    return Err("relation collection did not finish".into());
+                }
+            }
+            Ok(())
+        };
+        collect(need, &mut rows)?;
+        let empty_cols = |rs: &[(Vec<(usize, i8)>, u64)]| -> u64 {
+            let mut seen = vec![false; b];
+            for (terms, _) in rs {
+                for &(i, _) in terms {
+                    seen[i] = true;
+                }
+            }
+            seen.iter().filter(|&&x| !x).count() as u64
+        };
+        // P2 as written: the first B + extra relations (target order, canonical order within a target).
+        let el_first = linalg::solve_mod(&rows[..need], b, r);
+        let empty_first = empty_cols(&rows[..need]);
+        // Completion: all relations of the targets used; if rank < B, keep collecting
+        // (goal x 5/4 each step) up to max_rows relations.
+        let mut el = linalg::solve_mod(&rows, b, r);
+        let rank_all_initial = el.rank;
+        let rows_initial = rows.len();
+        while el.rank < b && rows.len() < max_rows {
+            let goal = (rows.len() * 5 / 4).max(rows.len() + 1).min(max_rows);
+            collect(goal, &mut rows)?;
+            el = linalg::solve_mod(&rows, b, r);
+        }
+        let la_secs = tq.elapsed().as_secs_f64();
+        let mut v = common_fields(&grp, &gen, &base);
+        v.push(kv("seed", u(seed)));
+        v.push(kv("extra", u(extra as u64)));
+        v.extend(table_fields(&tab, build_secs, det));
+        v.extend([
+            kv("per_target_ga", u(per_target)),
+            kv("lambda_model", J::F(lambda_model(b as u64, gen.n_eff))),
+            kv("relations_needed", u(need as u64)),
+            kv("targets_for_first_B_plus_extra", u(targets_first)),
+            kv("rank_first_B_plus_extra", u(el_first.rank as u64)),
+            kv("empty_columns_first_B_plus_extra", u(empty_first)),
+            kv("inconsistent_rows_first_B_plus_extra", u(el_first.inconsistent as u64)),
+            kv("full_rank_first_B_plus_extra", J::B(el_first.rank == b)),
+            kv("relations_of_targets_for_first_B_plus_extra", u(rows_initial as u64)),
+            kv("rank_all_relations_of_those_targets", u(rank_all_initial as u64)),
+            kv("relation_targets_used", u(targets)),
+            kv("relations_used_for_solve", u(rows.len() as u64)),
+            kv("max_relations", u(max_rows as u64)),
+            kv("decompositions_collected", u(collected)),
+            kv("relation_oracle_ga", u(per_target * targets)),
+            kv("relation_target_generation_ga", u(gen_ga)),
+            kv("relation_verify_ga", u(verify_ga)),
+            kv("relation_verify_failures", u(vfail)),
+            kv("relation_probes", u(st.probes)),
+            kv("rank_mod_r", u(el.rank as u64)),
+            kv("empty_columns", u(empty_cols(&rows))),
+            kv("inconsistent_rows", u(el.inconsistent as u64)),
+            kv("full_rank", J::B(el.rank == b)),
+            kv("collect_and_la_seconds", if det { J::Null } else { J::F(la_secs) }),
+        ]);
+        if explicit_cap.is_some() {
+            v.push(kv("truncated_decompositions", u(truncated)));
+        }
+        (v, el)
     };
-    // P2 as written: the first B + extra relations (target order, canonical order within a target).
-    let el_first = linalg::solve_mod(&rows[..need], b, r);
-    let empty_first = empty_cols(&rows[..need]);
-    // Completion: all relations of the targets used; if rank < B, keep collecting
-    // (goal x 5/4 each step) up to max_rows relations.
-    let mut el = linalg::solve_mod(&rows, b, r);
-    let rank_all_initial = el.rank;
-    let rows_initial = rows.len();
-    while el.rank < b && rows.len() < max_rows {
-        let goal = (rows.len() * 5 / 4).max(rows.len() + 1).min(max_rows);
-        collect(goal, &mut rows)?;
-        el = linalg::solve_mod(&rows, b, r);
-    }
-    let la_secs = tq.elapsed().as_secs_f64();
-    let mut v = common_fields(&grp, &gen, &base);
-    v.push(kv("seed", u(seed)));
-    v.push(kv("extra", u(extra as u64)));
-    v.extend(table_fields(&tab, build_secs, det));
-    let per_target = tab.per_target_ga();
-    v.extend([
-        kv("per_target_ga", u(per_target)),
-        kv("lambda_model", J::F(lambda_model(b as u64, gen.n_eff))),
-        kv("relations_needed", u(need as u64)),
-        kv("targets_for_first_B_plus_extra", u(targets_first)),
-        kv("rank_first_B_plus_extra", u(el_first.rank as u64)),
-        kv("empty_columns_first_B_plus_extra", u(empty_first)),
-        kv("inconsistent_rows_first_B_plus_extra", u(el_first.inconsistent as u64)),
-        kv("full_rank_first_B_plus_extra", J::B(el_first.rank == b)),
-        kv("relations_of_targets_for_first_B_plus_extra", u(rows_initial as u64)),
-        kv("rank_all_relations_of_those_targets", u(rank_all_initial as u64)),
-        kv("relation_targets_used", u(targets)),
-        kv("relations_used_for_solve", u(rows.len() as u64)),
-        kv("max_relations", u(max_rows as u64)),
-        kv("decompositions_collected", u(collected)),
-        kv("relation_oracle_ga", u(per_target * targets)),
-        kv("relation_target_generation_ga", u(gen_ga)),
-        kv("relation_verify_ga", u(verify_ga)),
-        kv("relation_verify_failures", u(vfail)),
-        kv("relation_probes", u(st.probes)),
-        kv("rank_mod_r", u(el.rank as u64)),
-        kv("empty_columns", u(empty_cols(&rows))),
-        kv("inconsistent_rows", u(el.inconsistent as u64)),
-        kv("full_rank", J::B(el.rank == b)),
-        kv("collect_and_la_seconds", if det { J::Null } else { J::F(la_secs) }),
-    ]);
     let Some(logs) = el.sol else {
         v.push(kv("success", J::B(false)));
         v.push(kv("failure", s("rank < B after max_relations")));
@@ -588,7 +721,8 @@ fn cmd_solve(a: &Args) -> Result<(), String> {
     let success = kp == Some(k) && q_ok && logs_ok == b as u64;
     v.extend([
         kv("descent_seed", u(dseed)),
-        kv("k", u(k)),
+        // "k" is also the curve parameter K; --one-per-target uses a distinct key
+        kv(if one_per_target { "k_planted" } else { "k" }, u(k)),
         kv("descent_trials", u(trials)),
         kv("descent_oracle_ga", u(per_target * trials)),
         kv("descent_scalar_and_check_ga", u(descent_ga)),
@@ -684,7 +818,7 @@ fn cmd_gate(a: &Args) -> Result<(), String> {
 }
 
 fn usage() -> &'static str {
-    "usage:\n  p25 info --k K\n  p25 yield --k K --base root --n N | --base random|ap --b B  --targets T --seed S [--base-seed S2] [--no-project] [--threads TH] [--max-seconds SEC] [--deterministic] [--out FILE]\n  p25 planted --k K --base ... --count C --seed S [--no-project] [--out FILE]\n  p25 solve --k K --base root --n N --seed S [--extra 16] [--max-relations M] [--no-project] [--out FILE]\n  p25 gate [--out FILE]\n"
+    "usage:\n  p25 info --k K\n  p25 yield --k K --base root --n N | --base random|ap --b B  --targets T --seed S [--base-seed S2] [--no-project] [--threads TH] [--max-seconds SEC] [--deterministic] [--out FILE]\n  p25 planted --k K --base ... --count C --seed S [--no-project] [--out FILE]\n  p25 solve --k K --base root --n N --seed S [--extra 16] [--max-relations M] [--one-per-target] [--no-project] [--out FILE]\n  p25 gate [--out FILE]\n"
 }
 
 fn main() {
