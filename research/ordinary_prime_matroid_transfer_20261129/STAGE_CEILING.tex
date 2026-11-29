@@ -1,0 +1,25 @@
+\documentclass[tikz,border=4mm]{standalone}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  width=15cm,height=8cm,
+  xlabel={Paired cold round (11 rounds)},
+  ylabel={Cold internal wall (ms)},
+  xmin=0.5,xmax=11.5,ymin=60,ymax=110,
+  xtick={1,...,11},
+  ymajorgrids=true,
+  grid style={gray!20},
+  legend style={at={(0.5,-0.22)},anchor=north,draw=none,fill=white,font=\small},
+  legend columns=1,
+  every axis label/.append style={font=\small},
+  tick label style={font=\small},
+]
+\addplot+[only marks,mark=*,mark size=2.3pt,blue] table[x=round,y=cold_ms,col sep=comma]{stage-ceiling-paired.csv};
+\addlegendentry{Measured cold solve}
+\addplot+[only marks,mark=o,mark size=2.3pt,mark options={solid},orange!80!black] table[x=round,y=hypothetical_zero_stage_cold_ms,col sep=comma]{stage-ceiling-paired.csv};
+\addlegendentry{Hypothetical zero-stage floor}
+\end{axis}
+\end{tikzpicture}
+\end{document}

@@ -533,7 +533,7 @@ fn main() {
     assert_ne!(scale(N / 2, G, &mut Cost::default()), O);
     assert_ne!(scale(N / 5, G, &mut Cost::default()), O);
     if join_mode {
-        println!("d,accepted,recovered,setup_add,search_add,verify_add,setup_mul,search_mul,setup_inv,search_inv,pair_candidates,rho_add,rho_mul,rho_inv,search_scalar_mods,rho_scalar_mods,coord_compares,setup_hash_ops,search_hash_ops");
+        println!("d,accepted,recovered,setup_add,search_add,verify_add,setup_mul,search_mul,setup_inv,search_inv,pair_candidates,rho_add,rho_mul,rho_inv,search_scalar_mods,rho_scalar_mods,coord_compares,setup_hash_ops,search_hash_ops,verify_mul,verify_inv");
     } else {
         println!("d,accepted,recovered,setup_add,search_add,verify_add,setup_mul,search_mul,setup_inv,search_inv,candidates,rho_add,rho_mul,rho_inv,search_scalar_mods,rho_scalar_mods");
     }
@@ -575,8 +575,12 @@ fn main() {
         );
         if join_mode {
             println!(
-                "{row},{},{},{}",
-                trial.search.coord_compares, trial.setup.hash_ops, trial.search.hash_ops
+                "{row},{},{},{},{},{}",
+                trial.search.coord_compares,
+                trial.setup.hash_ops,
+                trial.search.hash_ops,
+                trial.verify.field_muls,
+                trial.verify.field_invs
             );
         } else {
             println!("{row}");

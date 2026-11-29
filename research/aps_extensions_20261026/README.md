@@ -124,7 +124,13 @@ none (per-target ratio 1.80–9.39). For `Q=17G`, it uses 166 versus 30.
 Falling back to rho on the 69 failed targets would take 11,791 additions
 across the panel, versus 3,229 for rho alone. The join record separately
 charges pair candidates, tower field work, kernel and coordinate checks,
-logical hash operations and coefficient checks. It is still a toy
+logical hash operations, coefficient checks and verification field work.
+On the 30 solved targets, its charged field vector is 13,161
+multiplications and 4,288 inversions, versus rho's 3,153 and 901;
+inversions are separate primitives rather than expanded into multiplications.
+The hash columns count logical inserts and lookups, not runtime probe work;
+that omitted overhead would increase the joined arm's cost.
+It is still a toy
 component diagnostic, not an optimized cryptographic-size attack.
 
 Both records are **lower bounds** on full attack cost: the two rational maps
@@ -138,8 +144,10 @@ sampled until one is informative, the base construction and search terms
 are paid on failed trials too; curve-level map setup can be amortized.
 `C_map` constructs the
 isogeny chain; `C_kernel_log` solves the final offset in its smooth kernel.
-A three-term two-sum join uses `Θ(t²)` additions and `Θ(t)` stored sums;
-materializing all labeled fiber points instead costs `td` translations and
+A three-term two-sum join uses `Θ(t²)` pair additions, `Θ(t²)` tower
+evaluations and expected `Θ(t²)` hash lookups, with `Θ(t)` stored
+quotient images; the kernel-membership and label checks must also be charged.
+Materializing all labeled fiber points instead costs `td` translations and
 labels. The CSV records expose the charged terms for the fixed public map, while
 the uncharged map derivation can only increase the attack cost.
 The original arm enumerates signed triples; the joined arm implements
