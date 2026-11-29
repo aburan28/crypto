@@ -19,6 +19,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 - [x] Analyze a signed-ordinate cubic lift for one PDP pair with exact exceptional charts and cold cost gate (Codex, completed 2026-11-29, tracking PR #5543, result PR pending; 9,501 raw-cubic false triples on F101 corrected by charts; explicit cold base construction remains polynomial in p). [pcc:unverified]
+- [x] Measure P-192 horizontal residual reuse and expanded-base rank (Codex, completed 2026-11-29, tracking PR #5533, result PR #5538; 936 closed rank, expanded-base gate false; artifact run 46229156408). [pcc:unverified]
 - [ ] Integrate recent generic prime-field index-calculus leads into a coordinate-input end-to-end solver (Codex, started 2026-11-29, branch codex/primefield-ic-e2e-implementation-20261129; tracking PR #5526 merged before source). [pcc:unverified]
 - [ ] Test an explicit residual-reuse relation law on a P-192 cover with measured closed rank and complete costs (Codex, started 2026-11-29, branch codex/p192-residual-reuse-20261129, draft PR #5532; prior search PRs #5524 and #5527).
 - [ ] Sweep the q-only pair-lift dense-reducer cap under cold PDP limits, then check F4 completion and uncensored relation rank (Codex, started 2026-11-29, branch codex/pdp-pairlift-cap-sweep-20261129, draft PR #5522).
