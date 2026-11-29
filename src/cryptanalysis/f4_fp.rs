@@ -3843,7 +3843,9 @@ fn sym_par_min_frontier() -> usize {
 /// tiles over threads (`F4_FP_PAR_FL_WORK`).
 fn fl_par_min_work() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    par_env(&C, "F4_FP_PAR_FL_WORK", 1 << 17)
+    // Default 256 Ki: on NTT m=3 t=5 @4t matched A/B preferred 1<<18 over
+    // the prior 1<<17 (~50–150 ms with FL_TILES=6).
+    par_env(&C, "F4_FP_PAR_FL_WORK", 1 << 18)
 }
 
 /// Column tiles per thread of the `B'` build (`F4_FP_PAR_FL_TILES`).
