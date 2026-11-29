@@ -1,0 +1,223 @@
+# m = 4 index calculus at the p^(2/5) balance on selected E40 (M61): mechanisms, cost ledgers, small tests
+
+2026-11-29 · Claude Code, branch `claude/index-calculus-ecdlp-hr5zxn`, draft PR #5556 ·
+protocol frozen before data in [PROTOCOL.md](PROTOCOL.md) (`REGISTRATION.sha256`) ·
+public synthetic curve, no security claim · every statement below is `[pcc:unverified]`;
+no `PCC-*` id is minted and no solver or speedup is implied (AGENTS.md §4, "Scoped
+Research Without a PCC Claim").
+
+**Standing.** This note answers the owner's 2026-11-29 goal at its honest scope. It (i)
+derives what an O(p^(2/5)) prime-field index calculus requires, (ii) reformulates the
+four-point decomposition problem on the selected curve geometrically, (iii) writes a
+miss-inclusive cost ledger for every relation-generation mechanism considered, each with
+its verdict, and (iv) measures the two oracle-independent halves of the balance (yield
+and rank) on the a = −3, b = 40 Mersenne family, plus the generic oracle's cost on E40
+itself. It does not supply the p^(o(1)) decomposition oracle that the exponent needs;
+section 6 states exactly what such an oracle must do. Section 0 is filled from the frozen
+outputs in `out/`.
+
+## 0. Outcome
+
+_Filled after the runs; see §5._
+
+## 1. Instance and prior state
+
+The selected curve is `E40: y² = x³ − 3x + 40` over `p = 2^61 − 1 = 2305843009213693951`
+with `#E = N = 2305843009662956113 = 7·r`, `r = 329406144237565159` prime, trace
+`−449262161` (ordinary; no rational 2-torsion since N is odd, so `x³ − 3x + 40` is
+irreducible over F_p). The lab's root-base fixture
+([`research/m61_root_relation_20261126/`](../m61_root_relation_20261126/README.md))
+certifies these facts natively, builds the multiplicative-root x-base `x ∈ μ_4950` with
+`B = 2447` lift-valid coordinates, counts cofactor classes exactly, verifies supplied
+rows, and provides a sparse Wiedemann solver; its
+[locator contract](../m61_root_relation_20261126/locator_contract.md) states that no
+relation locator exists and prices the direct routes (pair table Θ(B²), triple inventory
+Θ(B³), three-versus-four matching Θ(B⁴)). The matched rho reference for the order-r
+subgroup is `√(πr/4) ≈ 5.09×10⁸` group steps (negation map, random-walk model, not a
+measured benchmark). The scale markers are `p^(1/5) ≈ 4705` and `p^(2/5) ≈ 2.2×10⁷`.
+
+### Sources checked
+
+The shared `research-kb` MCP server and its CLI fallback were absent in this runtime
+(`scripts/research-kb status`: no executable), the `ecdb` MCP server was absent and the
+Secrets Manager read of `ecdb/api` was refused by the session's AWS identity, and the
+sibling `crypto-autoresearcher` checkout with the lead atlas is not cloned here. The
+prior-art check therefore used repository records only; this is not a claim that all
+prior art has been exhausted.
+
+| Source (`repo:path`) | What it settles for this note |
+| --- | --- |
+| `crypto:research/m61_root_relation_20261126/{README,locator_contract,three_pair_gap,large_prime_recombination,pair_energy,pair_sum_census}.md` | E40 census (`N = 7r`, `B = 2447`), exact pair-sum distinctness (no pair-collision compression), one-large-prime and three-pair random-model ledgers, root-vs-random pair-sum energy at toy scale (no enrichment). |
+| `crypto:research/p61_dickson_m7_20261127/REPORT.md` | The m = 7 Dickson-root analogue on the prime-order P-61 testbed: conditional p^(1/3) only with an exact seven-sum oracle at O(q^(4/3)); finite ledger method reused here for m = 4. |
+| `crypto:docs/session-logs/2026-11-22.md` (23:19Z, PR #4924) | Dense Θ(B⁴) materialization of degree-B symmetric m = 4 generators costs p^(4/5) cold at B ≈ p^(1/5); "naive p^(2/5) oracle-only aspiration" invalidated for that route. |
+| `crypto:docs/session-logs/2026-11-29.md` (ordinary graph-stage bound entry) | Generic 2+3 five-sum table law p^(5/9), fitted 0.547 [0.543, 0.554] on 36–48 bits; Kaarelson's p^(2/5+o(1)) needs a distinct p^(o(1)) oracle. |
+| `crypto:RESEARCH_PRIME_FIELD_BREAKTHROUGH_PROGRAM.md` §0–§1, §4.6 | Generic ceiling `S·T² ≳ n`; Coppersmith reach short of Semaev needs; multiplicative-subgroup bases make the membership polynomial sparse without changing the relation-search exponent (closed on paper 2026-10-08). |
+| `crypto:docs/leads/2026-11-18/fast-ecdlp-v2-assessment/REPORT.md`, `crypto:research/kaarelson_coverage_20261118/RESULT.md` | External p^(2/m+o(1)) claim and its standing (engine-conditional oracle, enormous constants); its coverage theorem reproduces engine-free at m = 2. |
+| `crypto:research/prime_ksum_k5_20261028/README.md` | Generic k-sum tables are bounded by BSGS and sit 9.7–11× above rho at 40–48 bits. |
+| `crypto:docs/ACTIVE.md` (2026-11-29) | A sibling Claude Code session (branch `claude/optimistic-pascal-ah2680`) works the same owner goal through the Prime31 chained-S3/graph pipeline, F4 and generalized root finding; this note covers the E40 m = 4 balance, the geometric reformulation and the yield/rank/oracle-cost measurements, and does not duplicate that lane. |
+
+## 2. What O(p^(2/5)) requires
+
+### 2.1 The balance point
+
+Let the factor base be B = p^a x-coordinates (2B signed points), decompositions use m
+points, and the relation phase decomposes known multiples R_t = [a_t]G. The expected
+number of index-distinct signed m-decompositions of a uniform target is
+λ_m = 2^m·C(B, m)/N_eff ≈ (2B)^m/(m!·N_eff). About B relations are needed, so the number
+of trials is T ≈ B/λ_m ≈ m!·N_eff/(2^m B^(m−1)), and the relation phase costs T·c_oracle.
+Sparse linear algebra on a B×B system with m nonzeros per row costs Õ(B²). With m = 4 and
+N_eff ≍ p:
+
+- trials T ≍ p^(1−3a), linear algebra ≍ p^(2a); the two balance at a = 1/5, where both are
+  p^(2/5); this is the only reason p^(2/5) is the natural target for m = 4;
+- the relation phase is p^(2/5)·c_oracle, so the exponent 2/5 survives only if
+  c_oracle = p^(o(1)) **per trial, misses included**;
+- to beat rho at all (total < p^(1/2)) with linear algebra below p^(1/2), one needs a < 1/4
+  and c_oracle < p^(3a−1/2); at a = 1/5 that is c_oracle < p^(1/10); at a = 0.24 it is
+  c_oracle < p^(0.22).
+
+Because 3a − 1/2 < a for every a < 1/4, the oracle's cost bound is always below B = p^a:
+**an m = 4 oracle that beats rho may not even read the factor base once per query.** Any
+mechanism that scans the base (or a table of size ≥ B) per target is excluded before any
+measurement. This single inequality is the filter applied to every mechanism in §4.
+
+### 2.2 What the generic-group bounds say
+
+In the generic group model with S words of target-independent advice and T group
+operations per target, S·T² ≳ N (Corrigan-Gibbs–Kogan 2018; the lab's program §1). An
+m = 4 index calculus at a = 1/5 stores S = B = p^(1/5) logs; its online descent is one
+decomposition of the target, T ≈ c_oracle·p^(1/5) (the descent repeats until a trial
+succeeds). The bound forces T ≳ p^(2/5), hence **any decomposition oracle that treats E as
+a black-box group with coordinate hashing costs ≳ p^(1/5) per query**, and the whole
+method costs ≳ p^(3/5). A p^(2/5) total is therefore necessarily non-generic: it must use
+the algebraic structure of coordinates in F_p, which is exactly what prime fields are
+short of (no subfield, no Frobenius, no nontrivial automorphism for generic j).
+
+The same bound shows what *is* available generically: Bernstein–Lange preprocessing rho
+with S = p^(1/5) distinguished points answers each target in about 2√(N/S) ≈ 2p^(2/5)
+online steps after a p^(3/5) precomputation. So "p^(2/5) per target with p^(1/5)
+advice" already exists; the content of the goal is p^(2/5) **including** the
+precomputation, which is the non-generic part.
+
+### 2.3 The known case where the oracle is algebraic
+
+On E(F_{q^n}) with n fixed, Gaudry and Diem's summation-polynomial index calculus takes a
+base of x ∈ F_q (size q = Q^(1/n), Q = q^n the group size) and decomposes into m = n points
+by Weil descent of S_{n+1}: the membership condition x^q = x descends to n cheap equations,
+so the oracle is a Gröbner basis of a fixed-size system, p^(o(1)) in Q. The exponent is
+Q^(2−2/n)/… = Q^((2n−2)/n²)·…; for n = 4 it is Q^(3/8) < Q^(2/5) and for n = 5 it is
+Q^(8/25). The comparable family on which "O(Q^(2/5))" is a *theorem* (with constants that
+are enormous and a crossover far above 61 bits) is therefore E over F_{q^4} or F_{q^5},
+and the lab's composite-binary goal already sits there. Over F_p the only subset of F_p
+whose membership polynomial has a polylogarithmic straight-line program is a
+multiplicative subgroup μ_n (x^n − 1), which the lab examined (§4.6 of the program) and
+PKM examined (PKC 2016, §3.3): the sparse membership does not lower the solving degree.
+
+Embedding E(F_p) into E(F_{p²}) does not create structure either: E(F_{p²}) ≅ E(F_p) ⊕
+E'(F_p) (coprime orders, E' the quadratic twist), the points with x ∈ F_p are exactly the
+union of the two summands, and the trace P ↦ P + π(P) kills the twist summand; a Weil
+descent decomposition of R + T (R ∈ E(F_p), T a twist point) into points with x ∈ F_p
+separates into a decomposition of R with the **whole** of E(F_p) as base. The extension
+adds an algebraic oracle only for a base of size p.
+
+## 3. Geometric reformulation on the selected curve
+
+Let V = L(5·O) be the five-dimensional space of functions on E with at most a quintuple
+pole at infinity: F = A(x) + y·B(x), deg A ≤ 2, deg B ≤ 1. The complete linear system |5O|
+embeds E as an **elliptic normal quintic** E ⊂ P⁴ = P(V*), the point Q going to the
+evaluation functional ev_Q. Hyperplane sections of this quintic are exactly the divisors
+Q_1 + … + Q_5 with Q_1 + … + Q_5 = O in the group. Hence:
+
+> R = s_1 P_1 + s_2 P_2 + s_3 P_3 + s_4 P_4 with P_i in the signed base **iff** the five
+> points s_1 P_1, …, s_4 P_4, −R of the quintic lie on one hyperplane of P⁴, i.e. the five
+> vectors ev_{s_i P_i}, ev_{−R} ∈ F_p⁵ are linearly dependent.
+
+Projecting from ev_{−R} maps the quintic to an **elliptic quartic E'_R ⊂ P³**, the
+complete intersection of two quadrics, and the base to 2B points on it; a decomposition
+of R is a set of four base points that are **coplanar** on E'_R. Dually, each projected
+base point gives a plane Π_Q in the space P³* of planes, and decompositions are the points
+of P³* lying on four of the 2B planes Π_Q (multiplicity-four points of the arrangement).
+This is the lab's seven-point evaluation determinant (`seven_eval_rank.rs`) in the
+m = 4 + 1 case, read as geometry. Three consequences:
+
+1. **It is 4SUM.** Coplanarity of four points of E'_R is the group relation
+   Σ s_i P_i = R; the geometry relabels the problem but cannot remove the generic-group
+   obstruction of §2.2. Any algebraic shortcut must use the *coordinates* of the base
+   points on the quartic, i.e. structure of the base as a subset of F_p.
+2. **Pencils reduce to enumeration.** For a line ℓ ⊂ P³ the planes through ℓ form a
+   pencil; the induced degree-4 map g_ℓ: E'_R → P¹ sends the 2B base points to roots of
+   P_ℓ(t) = ∏_Q (t − g_ℓ(Q)), of degree 2B, and a relation plane in the pencil is a root of
+   multiplicity four. Computing P_ℓ and gcd(P_ℓ, P_ℓ', P_ℓ'', P_ℓ''') costs Õ(B), the same as
+   evaluating g_ℓ on the base, and a fixed pencil contains a given relation plane only if
+   ℓ lies in it, probability about p^(−2); the per-target expectation of about 10⁻⁵
+   relation planes forces about p² pencils. The one-dimensional slice gives nothing; the
+   full three-dimensional arrangement needs its C(2B, 3) triple points, which is the
+   locator contract's Θ(B³) row. **Precise failure:** the pencil and arrangement views
+   reproduce the enumeration costs exactly and add no algebraic lever.
+3. **The quadric pencil's only coordinate structure is already used.** The pencil of
+   quadrics through E'_R has four singular members (cones), whose rulings pair the points
+   of E'_R by involutions P ↦ c_i − P with c_i − c_j ∈ E[2]. Since x³ − 3x + 40 is
+   irreducible over F_p, exactly one cone is F_p-rational, and its involution is the
+   negation P ↦ −P that the x-coordinate base already quotients by. A base stable under
+   a *nontrivial* involution P ↦ c − P would yield abundant but rank-deficient rows
+   (P + ιP = c), the CM-control phenomenon of the fixture; a generic base has none.
+
+The reformulation is kept because it is the correct language for any future algebraic
+attempt: an oracle is a procedure that finds multiplicity-four points of a plane
+arrangement whose 2B planes are indexed by a set with a cheap membership predicate, in
+time o(B). Section 6 records this as the open problem.
+
+## 4. Mechanisms considered, with miss-inclusive ledgers
+
+All costs are per trial unless marked; B = p^a with a = 1/5 for exponents; "GA" is one
+affine group addition. Verdicts: **analyzed failure** (exceeds the §2.1 filter by
+analysis, no measurement needed), **exponent-neutral** (changes constants only),
+**external** (claimed elsewhere, unverified here), **measured** (this study).
+
+| # | Mechanism | Per-trial cost (misses included) | Total exponent at a = 1/5 | Verdict |
+| --- | --- | --- | --- | --- |
+| M1 | Generic 2+2 meet-in-the-middle: table of B(B−1) signed pair sums, per target 2B(B−1) subtractions and probes | 2B(B−1) GA ≍ p^(2/5) | relation phase p^(4/5); table p^(2/5) | measured (§5); the finite constants on E40 are in Table 2 |
+| M2 | Generic 1+3: table of 8·C(B,3) signed triple sums, per target 2B probes | 2B GA ≍ p^(1/5); table p^(3/5) memory and time | p^(3/5) | analyzed failure (also the lab's p^(5/9) five-sum law is this family at m = 5) |
+| M3 | 2+1 with a doubled leaf (2P_i + P_j + P_k = R): table 4B², per target 2B probes | 2B GA; yield smaller by 1/B | p^(3/5) with worse constants | analyzed failure |
+| M4 | Root base x ∈ μ_n with the sparse membership x^n − 1; algebraic 2+2 via the pair-sum eliminant Φ₂(z) of degree 2B² and gcd(Φ₂(z), Res(S₃(z, ·, x_R), Φ₂)) | Õ(B²) (degree of the eliminant), same as scanning; the quotient-ring test x^n ≡ 1 mod N_F(x) verifies a *given* quartic in O(log n) but the search over the three-parameter family of F remains | p^(4/5) | analyzed failure; agrees with program §4.6 and PKM §3.3 |
+| M5 | Interval base x ∈ [1, B] with Coppersmith on S₅ (degree 8 in each of 4 unknowns) | polynomial, but the small-root reach is far below the needed product p^(4/5) of root bounds; the lab's lattice probes A–C confirm | no complete decompositions at a = 1/5 | analyzed failure (program §0) |
+| M6 | Cofactor projection by h (E[7] here): accept Σ s_i P_i − R ∈ E[h] | multiplies the yield by h | exponent-neutral relative to the subgroup order r (rho also runs in the order-r subgroup); a family with large smooth h just shrinks r | exponent-neutral; used in the finite ledger |
+| M7 | One or two large primes (partial rows with an unrestricted point L) | uniform-model collisions need about √r partial rows for one match | p^(7/12) at a = 1/6 in the lab's ledger; worse at a = 1/5 | analyzed failure (fixture note) |
+| M8 | Weil descent after extension to F_{p²} | polynomial-time oracle, but only for the base "all of E(F_p)" (§2.3) | linear algebra p² | analyzed failure |
+| M9 | Transport through F_p-isogenies (the 3.6×10⁸-vertex class census) | a relation on E_i among φ_i(S) pulls back to a relation on E in S with a relabeled target | unchanged | analyzed failure (relabels targets) |
+| M10 | Group-structured bases (P_i = [i]G₀ or [2^i]G₀): trivial oracle | O(√B) or polylog per query, but 4S covers ≤ 4B points so the yield is p^(−4/5) | p^(4/5) trials | analyzed failure; the cover/oracle trade-off is §2.2 in disguise |
+| M11 | Batched 3SUM over all trials by FFT/convolution, or by characters of E(F_p) | needs the isomorphism E(F_p) ≅ Z/N, i.e. the logarithm | circular | analyzed failure |
+| M12 | Pencil/arrangement multiplicity search (§3) | Õ(B) per pencil, p² pencils per target; or Θ(B³) triple points | ≥ p^(3/5) | analyzed failure |
+| M13 | Kaarelson v2 Boolean-network counting oracle for interval bases | claimed p^(o(1)) conditional on an unrefereed engine; constants place the crossover far beyond 61 bits (lab assessment) | p^(2/5+o(1)) if the claim stands | external, unverified; not testable here |
+| M14 | Doubling/halving fibres, [2^k]-torsion cosets, rational isogeny kernels as bases | need rational kernels; E40 has only E[7] rational, i.e. M6 | — | analyzed failure |
+
+No mechanism in the table reaches the §2.1 filter. The two that are *not* analyzed
+failures (M6, M13) do not supply an oracle. The measured mechanism M1 is the honest
+baseline that any proposal must be compared with, and §5 gives its constants.
+
+## 5. Measurements
+
+_See PROTOCOL.md for the frozen design; results are filled from `out/` after the runs._
+
+## 6. What a p^(2/5) oracle must do (the open problem, stated precisely)
+
+Given the 2B planes Π_Q of §3 for a base whose x-coordinates have a polylogarithmic
+membership predicate (μ_n is the only known kind), and a target-dependent projection,
+find a multiplicity-four point of the arrangement, or certify that none exists, in
+o(B) operations — i.e. without reading the base. Equivalently: solve 4SUM for 2B points
+of an elliptic normal quintic over F_p in o(B) time using only the coordinate structure of
+the point set. §2.2 shows no generic method can; §2.3 shows a subfield would suffice;
+§3–§4 show that pencils, multiplicative structure, cofactors, large primes, isogenies and
+field extensions do not. A proposal that passes the filter is testable at once with the
+instrument of §5: replace the 2+2 oracle by the candidate, keep the targets, and compare
+counted operations per trial against Table 2's budget.
+
+## 7. Reproduce
+
+```sh
+cd research/m61_p25_ic_20261129/native
+RUSTFLAGS="-D warnings" cargo build --release --offline
+cargo test --release --offline
+sha256sum -c ../SHA256SUMS
+# the commands that produced each file in ../out are listed in ../out/COMMANDS.md
+```
