@@ -16,6 +16,15 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic local component timing (outside the admitted IC table):
+[P-192 degree-311 evaluator, 2026-11-29](20261129-p192-degree311-local-timing/README.md).
+Median trace thread CPU 2.336 ms/call; nine paired rounds give original/trace
+9.503x and paired/trace 5.047x. Same-host OpenSSL P-192 addition references:
+0.502 us projective and 8.715 us including affine encoding. External comparison
+for the **same degree-311 computation: not run**; OpenSSL is an addition-cost
+reference. CPU A/A passed, trace wall A/A failed. Xeon Platinum 8573C KVM,
+local CPU0; no L2 admission. [pcc:unverified]
+
 Diagnostic component record awaiting admission:
 [H6 forced-divisor fiber pilot, 2026-11-24](20261124-h6-fiber-pilot-01/README.md).
 Nine fibers per arm: recorded F4+linear products 23,196,730 full-reference,

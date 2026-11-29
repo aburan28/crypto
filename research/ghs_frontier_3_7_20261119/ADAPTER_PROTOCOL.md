@@ -104,10 +104,23 @@ window maps validation, setup, and the walk to `rho_solve`, and maps internal
 candidate verification to `recovery_check`.
 
 V2 remains diagnostic-only. The parent runner's independent post-return
-candidate check is outside the method's phase ledger, native non-field work is
-still explicitly unpriced, and the matched M-equivalent calibration has not
-been applied. Consequently complete method-phase coverage does not authorize a
-timing run, an end-to-end claim, or a leaderboard change.
+candidate check is outside the method's phase ledger. The record therefore
+exports checked disjoint-sum ledgers for `method_call + parent_audit` and
+`process_wall + parent_audit`; the nested solve phases are not added again.
+Native non-field work is still explicitly unpriced in a raw V2 record, and the
+matched M-equivalent calibration has not been applied. Consequently complete
+method-phase coverage does not authorize a timing run, an end-to-end claim, or
+a leaderboard change.
+
+The source-bound implementation and calibration boundary is frozen in
+`ws5_matched_ghs/measurement_contract.json`. It binds V2 and its transitive
+producer/runner source closure, maps `fq_mul`, `fq_inv`, modular scalar
+multiplication, and the inherited band operations, and retains the weights
+`0, 0.1, 1`. A result calibration must carry 600 interleaved triples, positive
+kernel medians, ratios derived from those medians, kernel and receipt hashes,
+and the same receipt for IC and rho. The separate operator preflight requires
+all ten infrastructure/custody receipts and is not satisfied by the empty
+template.
 
 ## Required controls
 
@@ -127,6 +140,24 @@ timing run, an end-to-end claim, or a leaderboard change.
    phase has a wall clock, the phase clocks sum to `solve_wall_ns`, the online
    phases sum to the same wall time, and validation field counters are included
    in the complete field tally.
+8. A returned candidate has a parent-audit clock and both checked disjoint-sum
+   ledgers; a censored execution has none. Overflow is refused without partial
+   ledger mutation.
+9. Source drift, missing calibration medians, a ratio inconsistent with its
+   medians, fewer than 600 triples, different IC/rho receipts, an absent
+   operator receipt, or a non-L2/digest-bound preflight refuses admission.
+
+## Requirement-to-evidence map
+
+| Requirement | Current evidence | Remaining obligation |
+|:--|:--|:--|
+| Complete V2 method route | four exclusive V2 phases sum to `solve_wall_ns`; merged PR #5681 | isolated measured records |
+| Parent verification in E2E boundary | checked method-plus-audit and process-plus-audit record ledgers | admitted records with successful parent checks |
+| Frozen source identity | 11-file SHA-256 closure in `measurement_contract.json` | final Git revision, binary and image digests |
+| Matched M-eq calibration | executable schema/formula/median/ratio/600-triple checks | 33 real `(q, seed)` receipts |
+| Same pricing for IC and rho | each calibration requires `applied_to=[historical_ic,rho]` | raw arms bound to each receipt |
+| L2 and custody admission | ten-receipt operator-preflight validator | authorized operator receipts and executable split runner |
+| Frontier or leaderboard update | explicitly false in implementation contract | complete grid, replay, independent validation and PCC standing |
 
 ## Measurement remains blocked
 

@@ -1,5 +1,6 @@
 use ghs_matched_frontier_gate::{
-    read_json, selftest, validate_protocol, validate_results, validate_templates,
+    read_json, selftest, validate_measurement_contract, validate_operator_preflight,
+    validate_protocol, validate_results, validate_templates,
 };
 use std::env;
 use std::path::Path;
@@ -18,8 +19,31 @@ fn run() -> Result<(), String> {
                 "{{\"calibrations\":33,\"diagnostic_runs\":27,\"grid_sizes\":11,\"launch_ready\":false,\"primary_runs\":141,\"status\":\"contract_valid\"}}"
             );
         }
-        [_, command, protocol, manifest] if command == "results" => {
-            let summary = validate_results(Path::new(protocol), Path::new(manifest))?;
+        [_, command, protocol, contract, repo_root] if command == "contract" => {
+            let summary = validate_measurement_contract(
+                Path::new(protocol),
+                Path::new(contract),
+                Path::new(repo_root),
+            )?;
+            println!(
+                "{}",
+                serde_json::to_string(&summary).map_err(|error| error.to_string())?
+            );
+        }
+        [_, command, contract, preflight] if command == "preflight" => {
+            let summary = validate_operator_preflight(Path::new(contract), Path::new(preflight))?;
+            println!(
+                "{}",
+                serde_json::to_string(&summary).map_err(|error| error.to_string())?
+            );
+        }
+        [_, command, protocol, contract, preflight, manifest] if command == "results" => {
+            let summary = validate_results(
+                Path::new(protocol),
+                Path::new(contract),
+                Path::new(preflight),
+                Path::new(manifest),
+            )?;
             println!(
                 "{}",
                 serde_json::to_string(&summary).map_err(|error| error.to_string())?
@@ -27,7 +51,7 @@ fn run() -> Result<(), String> {
         }
         _ => {
             return Err(
-                "usage: ghs-m3-validate selftest | protocol PROTOCOL TEMPLATES | results PROTOCOL MANIFEST"
+                "usage: ghs-m3-validate selftest | protocol PROTOCOL TEMPLATES | contract PROTOCOL CONTRACT REPO_ROOT | preflight CONTRACT PREFLIGHT | results PROTOCOL CONTRACT PREFLIGHT MANIFEST"
                     .into(),
             );
         }

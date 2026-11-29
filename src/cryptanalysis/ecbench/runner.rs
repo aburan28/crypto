@@ -2413,10 +2413,16 @@ fn assemble(
         binary_sha256: capsule.build.binary_sha256.clone(),
         work: None,
     };
-    record.time.parent_audit_verification_ns = batch_evaluation
+    let parent_audit_verification_ns = batch_evaluation
         .as_ref()
         .map(|evaluation| evaluation.verification_ns)
         .or_else(|| audit_verification.map(|(_, ns)| ns));
+    if let Some(audit_ns) = parent_audit_verification_ns {
+        record
+            .time
+            .attach_parent_audit(audit_ns)
+            .expect("bounded parent audit and process intervals");
+    }
     record.time.online_clock_diagnostics =
         report
             .as_ref()
@@ -2897,6 +2903,21 @@ mod watchdog_record_tests {
         assert_eq!(completed.outcome.matches_target, Some(true));
         assert!(completed.time.parent_audit_verification_ns.is_some());
         assert_eq!(
+            completed.time.method_call_plus_parent_audit_ns,
+            completed
+                .time
+                .method_call_wall_ns
+                .zip(completed.time.parent_audit_verification_ns)
+                .map(|(method, audit)| method + audit)
+        );
+        assert_eq!(
+            completed.time.process_plus_parent_audit_ns,
+            completed
+                .time
+                .parent_audit_verification_ns
+                .map(|audit| completed.time.process_wall_ns + audit)
+        );
+        assert_eq!(
             completed
                 .time
                 .online_clock_diagnostics
@@ -2917,6 +2938,8 @@ mod watchdog_record_tests {
         assert_eq!(censored.outcome.recovered, None);
         assert_eq!(censored.outcome.matches_target, None);
         assert_eq!(censored.time.parent_audit_verification_ns, None);
+        assert_eq!(censored.time.method_call_plus_parent_audit_ns, None);
+        assert_eq!(censored.time.process_plus_parent_audit_ns, None);
         assert_eq!(censored.time.online_clock_diagnostics, None);
         assert_eq!(censored.cost.total_gae, None);
         assert_eq!(censored.cost.s, None);

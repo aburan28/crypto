@@ -5,6 +5,8 @@ use num_traits::{One, Zero};
 use serde_json::{json, Value};
 use std::cell::Cell;
 
+pub mod base_polynomial;
+
 pub type F = [BigUint; 5];
 pub type Point = Option<(F, F)>;
 
@@ -712,12 +714,24 @@ mod tests {
         );
         assert!(wrong.is_err());
         let map = Velu::new(curve, kernel.clone(), 11, 3).unwrap();
+        let polynomial = base_polynomial::BasePolynomial::from_velu(&map).unwrap();
+        let certificate = polynomial.rational_certificate();
+        assert_eq!(certificate["identity_zero"], true);
+        assert_eq!(certificate["mutated_y_numerator_rejected"], true);
         assert_eq!(map.reps.len(), 1);
         assert!(map.traced(&kernel).is_err());
+        assert!(polynomial.evaluate(&kernel).is_err());
         for p in &points {
             let direct = map.direct(p);
             assert_eq!(direct, map.paired(p));
             assert_eq!(direct, map.traced(p).unwrap());
+            let before = f.counts();
+            assert_eq!(direct, polynomial.evaluate(p).unwrap());
+            assert_eq!(
+                before,
+                f.counts(),
+                "base evaluation used extension arithmetic"
+            );
             assert!(map.target().on(&direct));
             assert!(map.verify_image(p, &direct));
             if let Some((x, y)) = &direct {
@@ -740,6 +754,10 @@ mod tests {
             .find(|p| !map.curve.on(p))
             .unwrap();
         assert!(map.traced(&invalid).is_err());
+        assert!(polynomial.evaluate(&invalid).is_err());
+        let mut noncanonical = points.iter().find(|p| p.is_some()).unwrap().clone();
+        noncanonical.as_mut().unwrap().0[0] += &f.p;
+        assert!(polynomial.evaluate(&noncanonical).is_err());
         assert!(!map.verify_image(&invalid, &None));
         assert!(
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| map.direct(&invalid)))
@@ -828,6 +846,10 @@ mod tests {
             reps: vec![],
             setup_counts: [Counts::default(); 3],
         };
+        let polynomial = base_polynomial::BasePolynomial::from_velu(&map).unwrap();
+        let certificate = polynomial.rational_certificate();
+        assert_eq!(certificate["identity_zero"], true);
+        assert_eq!(certificate["mutated_y_numerator_rejected"], true);
         let mut tested = 0;
         for i in 0..7 {
             let x = f.add(&f.z(), &f.constant(i));
@@ -847,6 +869,7 @@ mod tests {
         for p in &map.kernel {
             assert_eq!(map.direct(p), None);
             assert_eq!(map.paired(p), None);
+            assert_eq!(polynomial.evaluate(p).unwrap(), None);
         }
     }
 }
