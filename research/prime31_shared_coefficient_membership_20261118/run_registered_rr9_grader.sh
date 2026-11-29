@@ -14,7 +14,18 @@ memory_limit_kib=16777216
 
 repo="$(git rev-parse --show-toplevel)"
 cd "$repo"
-scripts/checkpoint.sh gate
+study=research/prime31_shared_coefficient_membership_20261118
+custody_mode="${PRIME31_RR9_CUSTODY:-s3}"
+custody_preflight=null
+if [ "$custody_mode" = git_only_owner_override_20261129 ]; then
+  time_binary="${PRIME31_TIME_BINARY:-}"
+  custody_preflight="$("$study/rr9_git_custody_gate.sh")"
+  receipt="$repo/$study/toolchain/rr9-git-custody-receipt-20261129.json"
+else
+  time_binary=/usr/bin/time
+  scripts/checkpoint.sh gate
+  receipt="$repo/$study/toolchain/build-receipt.json"
+fi
 
 case "$base_size" in 4|8) ;; *) echo "base size must be 4 or 8" >&2; exit 2 ;; esac
 case "$artifact_dir" in
@@ -22,12 +33,16 @@ case "$artifact_dir" in
 esac
 case "$wall_seconds" in *[!0-9]*|"") echo "wall-seconds must be a positive integer" >&2; exit 2;; esac
 [ "$wall_seconds" -gt 0 ] || { echo "wall-seconds must be positive" >&2; exit 2; }
-[ -x /usr/bin/time ] || { echo "GNU /usr/bin/time is required" >&2; exit 2; }
+[ -x "$time_binary" ] || { echo "executable GNU time is required: $time_binary" >&2; exit 2; }
+time_binary_sha256="$(sha256sum "$time_binary" | cut -d' ' -f1)"
 
-grader="$repo/research/prime31_shared_coefficient_membership_20261118/native/target/release/prime31_rr9_grader"
-receipt="$repo/research/prime31_shared_coefficient_membership_20261118/toolchain/build-receipt.json"
+grader="$repo/$study/native/target/release/prime31_rr9_grader"
 [ -x "$grader" ] || { echo "missing executable: $grader" >&2; exit 2; }
-expected_hash="$(jq -er '.rr9_grader_binary_sha256' "$receipt")"
+if [ "$custody_mode" = git_only_owner_override_20261129 ]; then
+  expected_hash="$(jq -er '.binaries.rr9_grader_binary_sha256' "$receipt")"
+else
+  expected_hash="$(jq -er '.rr9_grader_binary_sha256' "$receipt")"
+fi
 actual_hash="$(sha256sum "$grader" | cut -d' ' -f1)"
 [ "$actual_hash" = "$expected_hash" ] || {
   echo "RR9 grader binary hash mismatch: $actual_hash != $expected_hash" >&2
@@ -57,7 +72,7 @@ printf '\n' >>"$command_record"
 set +e
 (
   ulimit -v "$memory_limit_kib"
-  exec /usr/bin/time --quiet \
+  exec "$time_binary" --quiet \
     -f '{"user_seconds":%U,"system_seconds":%S,"elapsed_seconds":%e,"max_rss_kib":%M,"exit_status":%x}' \
     -o "$resource_record" "${grader_command[@]}"
 ) >"$grader_pending" 2>"$grader_stderr"
@@ -101,17 +116,23 @@ fi
 
 command_sha256="$(sha256sum "$command_record" | cut -d' ' -f1)"
 jq -n --arg status "$status" --argjson base_size "$base_size" \
+  --arg custody_mode "$custody_mode" --argjson custody_preflight "$custody_preflight" \
   --argjson grader_exit "$grader_exit" --argjson wall_cap_seconds "$wall_seconds" \
   --argjson memory_cap_bytes "$((memory_limit_kib * 1024))" \
   --arg grader_binary_sha256 "$actual_hash" --arg command_sha256 "$command_sha256" \
+  --arg time_binary_path "$time_binary" --arg time_binary_sha256 "$time_binary_sha256" \
   --arg grader_record_sha256 "$grader_record_sha256" --argjson panel "$panel" \
   --slurpfile resource "$resource_record" \
   '{schema:"prime31.rr9-grader-summary/v1",base_size:$base_size,status:$status,
     grader_exit:$grader_exit,wall_cap_seconds:$wall_cap_seconds,
     memory_cap_bytes:$memory_cap_bytes,grader_binary_sha256:$grader_binary_sha256,
-    command_sha256:$command_sha256,
+    command_sha256:$command_sha256,time_binary_path:$time_binary_path,
+    time_binary_sha256:$time_binary_sha256,
     grader_record_sha256:(if $grader_record_sha256 == "" then null else $grader_record_sha256 end),
     panel:$panel,process_resources:$resource[0],candidate_data_consumed:false,
+    custody_mode:$custody_mode,registered:($custody_mode == "s3"),
+    checkpoint_s3_admitted:($custody_mode == "s3"),
+    custody_preflight:$custody_preflight,evidence_class:"isolated_truth_only",
     pcc:"unverified"}' >"$summary"
 
 printf '%s\n' "$summary"

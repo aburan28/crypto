@@ -5,7 +5,8 @@ authorize a timing run and does not change a frontier or leaderboard row.
 
 Date frozen: 2026-11-29
 
-Implementation PR: #5654 (planning PR #5610 merged)
+Implementation PRs: #5654 (frozen V1, merged) and #5681 (complete-accounting
+V2, merged); planning PR #5610 merged
 
 ## Purpose
 
@@ -90,6 +91,24 @@ the adapter's solve clock and phase counters. That uncharged input-validation
 work is explicit in the report and is another reason correctness records are
 not performance records.
 
+## Complete-accounting successor
+
+The registered `rho.ghs_plane_strong_v1` report is frozen at the boundary
+above. It must not be reinterpreted or changed in place. The distinct
+`rho.ghs_plane_strong_v2` successor starts its target-dependent clock before
+canonical coordinate decoding, counts the selected native field route for the
+curve and subgroup checks, and records exclusive wall clocks for target
+validation, setup, walk/collision recovery, and internal scalar verification.
+Those method phases sum exactly to its `solve_wall_ns`; its generic online
+window maps validation, setup, and the walk to `rho_solve`, and maps internal
+candidate verification to `recovery_check`.
+
+V2 remains diagnostic-only. The parent runner's independent post-return
+candidate check is outside the method's phase ledger, native non-field work is
+still explicitly unpriced, and the matched M-equivalent calibration has not
+been applied. Consequently complete method-phase coverage does not authorize a
+timing run, an end-to-end claim, or a leaderboard change.
+
 ## Required controls
 
 1. Search and explicit forms produce identical cryptographic curve facts,
@@ -104,6 +123,10 @@ not performance records.
    check; it must not be recorded as accepted.
 6. The standalone scalar-input q=223 control retains its answer and counter
    trajectory after the source-sharing refactor.
+7. V2 recovers the same scalar and walk counters as frozen V1, every V2 method
+   phase has a wall clock, the phase clocks sum to `solve_wall_ns`, the online
+   phases sum to the same wall time, and validation field counters are included
+   in the complete field tally.
 
 ## Measurement remains blocked
 

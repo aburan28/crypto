@@ -1,0 +1,35 @@
+# syntax=docker/dockerfile:1.7
+# PROSPECTIVE TEMPLATE ONLY. Substitution is invalid until image-plan.json has
+# no null component/version/digest fields and an independent review accepts it.
+
+ARG BASE_IMAGE="<REVIEWED_REPOSITORY>@sha256:<REAL_BASE_DIGEST>"
+FROM ${BASE_IMAGE}
+
+# Build context must vendor these immutable inputs; no git clone, apt update,
+# curl, pip index access, or mutable package repository is admitted here.
+COPY vendor/msolve-5e72b9d.tar.zst /opt/a4/vendor/msolve.tar.zst
+COPY vendor/Singular-<REVIEWED_REVISION>.tar.zst /opt/a4/vendor/Singular.tar.zst
+COPY vendor/wheels/ /opt/a4/vendor/wheels/
+COPY source/sumpoly-splitting-20261124/ /opt/a4/source/
+COPY locks/sha256sums.txt /opt/a4/locks/sha256sums.txt
+COPY locks/requirements.txt /opt/a4/locks/requirements.txt
+COPY build/install-tools.sh /opt/a4/build/install-tools.sh
+
+RUN sha256sum -c /opt/a4/locks/sha256sums.txt \
+ && /opt/a4/build/install-tools.sh \
+ && python3 -m pip install --no-index --require-hashes \
+      --find-links=/opt/a4/vendor/wheels \
+      -r /opt/a4/locks/requirements.txt \
+ && test "$(sha256sum /opt/a4/source/harness/sph.py | cut -d' ' -f1)" \
+      = d64ffdf41d895f2044c362fdeff5e7e17d9e3eceac271788bc305c65f1a9caf0 \
+ && test "$(sha256sum /opt/a4/source/symblock/builders_symblock.py | cut -d' ' -f1)" \
+      = fed6f2067bc170e1de07abf28a29bfefdad5df612b6813672df3ae0c73403f01 \
+ && test "$(sha256sum /opt/a4/source/symblock/symint.py | cut -d' ' -f1)" \
+      = 9dbf69669fa24f7e86b0087c8a1105da2aaf0de724593722af97b7c7e10e0b97
+
+ENV PYTHONHASHSEED=0 \
+    OMP_NUM_THREADS=1 \
+    OPENBLAS_NUM_THREADS=1
+
+WORKDIR /opt/a4/source
+ENTRYPOINT ["python3", "/opt/a4/source/harness/sph.py"]

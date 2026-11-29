@@ -13,8 +13,8 @@ mod models;
 
 use clap::{Parser, Subcommand};
 use crypto_lib::prime_hyperelliptic::{
-    prime_proof_evidence, prime_proof_status, PrimeMontgomeryQuadraticCoverP, PrimeProofStatus,
-    PrimeQuadraticCoverP,
+    prime_proof_evidence, prime_proof_status, PrimeEdwardsModelP, PrimeEdwardsQuadraticCoverP,
+    PrimeMontgomeryQuadraticCoverP, PrimeProofStatus, PrimeQuadraticCoverP,
 };
 use num_bigint::BigUint;
 use num_traits::{One, Zero};
@@ -107,15 +107,17 @@ fn capabilities() -> Value {
                 "field_scope": "odd_prime_or_declared_extension_geometry",
                 "map_degree": 2,
                 "construction": "explicit_equations_and_map",
-                "jacobian_arithmetic": "implemented_for_checked_direct_prime_and_montgomery_normalized_models",
-                "induced_maps": "implemented_for_checked_direct_short_weierstrass_and_projective_montgomery_targets",
+                "jacobian_arithmetic": "implemented_on_checked_balanced_genus_2_split_sextic_source_only",
+                "target_coordinate_models": "short_weierstrass_montgomery_and_projective_edwards",
+                "induced_maps": "implemented_pullback_and_arbitrary_class_pushforward_via_checked_degree_one_target_coordinate_adapters",
                 "subgroup_evidence": "not_verified_by_sweep",
                 "implementation": "src/prime_hyperelliptic/cover_transfer.rs",
                 "implementation_paths": [
                     "src/prime_hyperelliptic/cover_transfer.rs",
+                    "src/prime_hyperelliptic/model_transfer.rs",
                     "src/prime_hyperelliptic/normalized_cover_transfer.rs"
                 ],
-                "limits": "Edwards exceptional-point adapters, extension arithmetic, and primes outside the accepted proof range remain structured unsupported cases",
+                "limits": "extension arithmetic and primes outside the accepted deterministic proof range remain structured unsupported cases; live subgroup preservation is separate",
             },
             {
                 "id": "prime_bielliptic_genus2_atlas_v1",
@@ -568,7 +570,9 @@ fn candidate(
         .as_ref()
         .and_then(|map| map["kind"].as_str());
     let montgomery_target = normalization_kind == Some("montgomery_from_short");
-    let unsupported_normalized_target = normalized_target && !montgomery_target;
+    let edwards_target = normalization_kind == Some("edwards_from_short");
+    let implemented_normalized_target = montgomery_target || edwards_target;
+    let unsupported_normalized_target = normalized_target && !implemented_normalized_target;
     let (prime_proof, transfer_runtime_constructor) = match &model.field {
         checker::Field::Prime(p) => {
             let evidence = serde_json::to_value(prime_proof_evidence(p))
@@ -594,28 +598,104 @@ fn candidate(
                             .ok_or_else(|| format!("normalized map is missing `{name}`"))
                             .and_then(checker::number)
                     };
-                    let runtime = PrimeMontgomeryQuadraticCoverP::try_new(
-                        p.clone(),
-                        read("montgomery_A")?,
-                        read("montgomery_B")?,
-                        coordinate_map[0].clone(),
-                    )
-                    .map_err(|error| {
-                        format!("runtime normalized Montgomery construction: {error}")
-                    })?;
-                    if runtime.adapter().short_a() != &model.a
-                        || runtime.adapter().short_b() != &model.b
-                        || normalization["shift_A_over_3"]
-                            .as_str()
-                            .and_then(|value| checker::number(value).ok())
-                            .as_ref()
-                            != Some(runtime.adapter().shift_a_over_3())
+                    let expected_source_model = json!({
+                        "v": "1",
+                        "form": "y^2=x^3+a*x+b",
+                        "p": p.to_string(),
+                        "field": format!("fp-{p}"),
+                        "a": model.a.to_string(),
+                        "b": model.b.to_string(),
+                    });
+                    if normalization.get("source_model") != Some(&expected_source_model)
+                        || normalization.get("target_model") != Some(&target.model)
                     {
                         return Err(
-                            "normalized Montgomery metadata differs from the typed adapter".into(),
+                            "normalized source/target model metadata differs from the exact resolved models"
+                                .into(),
                         );
                     }
-                    runtime.source_curve().f.coeffs.clone()
+                    let expected_shift = read("shift_A_over_3")?;
+                    let expected_edwards_scale = read("edwards_scale")?;
+                    if montgomery_target {
+                        let runtime = PrimeMontgomeryQuadraticCoverP::try_new(
+                            p.clone(),
+                            read("montgomery_A")?,
+                            read("montgomery_B")?,
+                            coordinate_map[0].clone(),
+                        )
+                        .map_err(|error| {
+                            format!("runtime normalized Montgomery construction: {error}")
+                        })?;
+                        runtime.validate().map_err(|error| {
+                            format!("runtime normalized Montgomery validation: {error}")
+                        })?;
+                        if runtime.adapter().short_a() != &model.a
+                            || runtime.adapter().short_b() != &model.b
+                            || &expected_shift != runtime.adapter().shift_a_over_3()
+                            || expected_edwards_scale != BigUint::one()
+                        {
+                            return Err(
+                                "normalized Montgomery metadata differs from the typed adapter"
+                                    .into(),
+                            );
+                        }
+                        runtime.source_curve().f.coeffs.clone()
+                    } else if edwards_target {
+                        let target_form = target.model["form"]
+                            .as_str()
+                            .ok_or_else(|| "normalized Edwards target lacks `form`".to_string())?;
+                        let coefficient = |name: &str| -> Result<BigUint, String> {
+                            target.model[name]
+                                .as_str()
+                                .ok_or_else(|| {
+                                    format!("normalized Edwards target is missing `{name}`")
+                                })
+                                .and_then(checker::number)
+                        };
+                        let edwards_model = match target_form {
+                            "a*x^2+y^2=1+d*x^2*y^2" => PrimeEdwardsModelP::Twisted {
+                                a: coefficient("a")?,
+                                d: coefficient("d")?,
+                            },
+                            "x^2+y^2=c^2*(1+d*x^2*y^2)" => PrimeEdwardsModelP::Scaled {
+                                c: coefficient("c")?,
+                                d: coefficient("d")?,
+                            },
+                            _ => {
+                                return Err(format!(
+                                    "unsupported normalized Edwards target form `{target_form}`"
+                                ))
+                            }
+                        };
+                        let runtime = PrimeEdwardsQuadraticCoverP::try_new(
+                            p.clone(),
+                            edwards_model,
+                            coordinate_map[0].clone(),
+                        )
+                        .map_err(|error| {
+                            format!("runtime normalized Edwards construction: {error}")
+                        })?;
+                        runtime.validate().map_err(|error| {
+                            format!("runtime normalized Edwards validation: {error}")
+                        })?;
+                        if runtime.adapter().short_a() != &model.a
+                            || runtime.adapter().short_b() != &model.b
+                            || runtime.adapter().montgomery_adapter().montgomery_a()
+                                != &read("montgomery_A")?
+                            || runtime.adapter().montgomery_adapter().montgomery_b()
+                                != &read("montgomery_B")?
+                            || runtime.adapter().montgomery_adapter().shift_a_over_3()
+                                != &expected_shift
+                            || runtime.adapter().scale() != &expected_edwards_scale
+                        {
+                            return Err(
+                                "normalized Edwards metadata differs from the typed adapter".into(),
+                            );
+                        }
+                        runtime.source_curve().f.coeffs.clone()
+                    } else {
+                        return Err("unsupported normalized target transfer backend".into());
+                    }
                 } else {
                     PrimeQuadraticCoverP::try_new(
                         p.clone(),
@@ -1065,6 +1145,18 @@ mod tests {
             .unwrap();
         assert_eq!(factor_search["routing"], "candidate_filter_not_transfer");
         assert_eq!(factor_search["induced_maps"], "not_constructed");
+        let prime = families
+            .iter()
+            .find(|family| family["id"] == "prime_quadratic_pullback_v1")
+            .unwrap();
+        assert_eq!(
+            prime["jacobian_arithmetic"],
+            "implemented_on_checked_balanced_genus_2_split_sextic_source_only"
+        );
+        assert_eq!(
+            prime["target_coordinate_models"],
+            "short_weierstrass_montgomery_and_projective_edwards"
+        );
     }
 
     #[test]
@@ -1153,11 +1245,12 @@ mod tests {
     }
 
     #[test]
-    fn edwards_normalized_target_keeps_the_projective_backend_gap_explicit() {
+    fn twisted_edwards_normalized_target_replays_the_composed_constructor() {
         let model = json!({
             "v":"1", "form":"a*x^2+y^2=1+d*x^2*y^2", "p":"11",
             "field":"fp-11", "a":"1", "d":"2"
         });
+        let target_model = model.clone();
         let result = sweep(
             request(model, SweepFamily::PrimeQuadraticPullbackV1, 0, 0),
             &empty_registry(),
@@ -1166,12 +1259,55 @@ mod tests {
         assert_eq!(result["summary"]["verified_candidates"], 1);
         assert_eq!(
             result["candidates"][0]["statuses"]["transfer_runtime_constructor"],
-            "unsupported_normalized_target_transfer_backend"
+            "runtime_transfer_constructor_replayed"
         );
         assert_eq!(
             result["candidates"][0]["statuses"]["composition_identities"],
-            "unsupported_normalized_target_transfer_backend"
+            "runtime_constructor_replayed_operations_not_replayed_by_sweep"
         );
+        let normalization = &result["candidates"][0]["map"]["record"]["target_model_map"];
+        assert_eq!(normalization["target_model"], target_model);
+        assert_eq!(
+            normalization["source_model"],
+            json!({
+                "v":"1", "form":"y^2=x^3+a*x+b", "p":"11",
+                "field":"fp-11", "a":"0", "b":"4"
+            })
+        );
+        assert_eq!(normalization["edwards_scale"], "0x1");
+    }
+
+    #[test]
+    fn scaled_edwards_normalized_target_replays_the_composed_constructor() {
+        let model = json!({
+            "v":"1", "form":"x^2+y^2=c^2*(1+d*x^2*y^2)", "p":"7",
+            "field":"fp-7", "c":"2", "d":"5"
+        });
+        let target_model = model.clone();
+        let result = sweep(
+            request(model, SweepFamily::PrimeQuadraticPullbackV1, 0, 0),
+            &empty_registry(),
+        )
+        .unwrap();
+        assert_eq!(result["summary"]["verified_candidates"], 1);
+        assert_eq!(
+            result["candidates"][0]["statuses"]["transfer_runtime_constructor"],
+            "runtime_transfer_constructor_replayed"
+        );
+        assert_eq!(
+            result["candidates"][0]["statuses"]["composition_identities"],
+            "runtime_constructor_replayed_operations_not_replayed_by_sweep"
+        );
+        let normalization = &result["candidates"][0]["map"]["record"]["target_model_map"];
+        assert_eq!(normalization["target_model"], target_model);
+        assert_eq!(
+            normalization["source_model"],
+            json!({
+                "v":"1", "form":"y^2=x^3+a*x+b", "p":"7",
+                "field":"fp-7", "a":"3", "b":"6"
+            })
+        );
+        assert_eq!(normalization["edwards_scale"], "0x2");
     }
 
     #[test]

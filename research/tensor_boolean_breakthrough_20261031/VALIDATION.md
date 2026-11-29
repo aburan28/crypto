@@ -2051,3 +2051,151 @@ positive success still requires a checked strict inequality placing its
 normalized right-hand side below one. Successful-round correctness, retry
 expectation, semantic point/recovery costs and the end-to-end complexity
 theorem remain open. [pcc:unverified]
+
+## 2026-11-29 actual-machine positive round success
+
+`MachinePositiveSuccess.lean` converts the total failure upper bound into an
+explicit successful-round witness:
+
+- `strict_card_bound_of_normalized_failure` converts a dimensionless budget
+  below one into a strict natural-number cardinality bound;
+- `exists_outside_of_real_card_bound` extracts a finite element outside a
+  real-bounded failure finset;
+- `normalized_machine_budget` checks cancellation of the exact tag-space
+  cardinality; and
+- `machineRoundSpec_positive_success` specializes all three steps to the
+  actual machine round, returning `ν < ν₀`, tags, acceptance, planted-block
+  nonsingularity and every `GoodAt` premise.
+
+Validation commands:
+
+```text
+lake build MachinePositiveSuccess
+tools/lean/proof-gate.sh --out /tmp/machine-positive-success-gate \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,676 jobs. The new source and Lake root were
+staged before the gate, which reports:
+
+```text
+PASS 606 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The proof uses the exact normalized condition
+`exp(-(2B+s)/4) + |I|*2B/ν₀ + sum_i 1/D_i < 1` and no independence premise.
+It has not yet established that condition for a chosen asymptotic parameter
+schedule. `round_output` still requires actual Howell/CRT and small-prime
+results, and retries plus every bit cost remain open. [pcc:unverified]
+
+## 2026-11-29 explicit prime-power machine parameter schedule
+
+`MachineParameterSchedule.lean` instantiates the normalized success theorem
+with the production prime-power generator bound:
+
+- `lattice_budget_quarter` proves that `D_i >= 4*|I|` makes the reciprocal
+  generator-budget sum at most `1/4`;
+- `explicit_normalized_budget` combines `s >= 4`,
+  `4*|I|*(2B) <= nu0`, and that lattice bound into a strict budget below one;
+- `prime_power_schedule_data` takes `D_i = ell_i^(s-3)/2`, derives positivity
+  from `8*|I| <= ell_i^(s-3)`, and invokes
+  `ECDLP.L116.genBound_primePow`; and
+- `machineRoundSpec_scheduled_positive_success` applies those facts to the
+  actual machine round and returns acceptance, planted-block nonsingularity,
+  and every selected `GoodAt` premise.
+
+Validation commands:
+
+```text
+lake build MachineParameterSchedule
+tools/lean/proof-gate.sh --out /tmp/machine-parameter-schedule-gate \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,685 jobs. The source and Lake root were staged
+before the gate, which reports:
+
+```text
+PASS 610 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The knowledge-base wrapper `scripts/research-kb` is absent in this checkout;
+the exact pinned sources inspected directly were
+`.lake/packages/ECDLPv2/v2/lean/ECDLPv2/L116_Main.lean`,
+`MachinePositiveSuccess.lean`, and Mathlib's
+`Analysis/Complex/ExponentialBounds.lean`. The result does not establish an
+asymptotic supply of suitable prime factors, discharge `nu0 <= ell_i`, build
+Howell/CRT or small-prime outputs, prove a retry bound, or account for bit
+costs. [pcc:unverified]
+
+## 2026-11-29 scheduled successful-round output composition
+
+`MachineRoundOutput.lean` composes the explicit schedule with the pinned
+successful-round correctness path. The theorem
+`machineRoundSpec_scheduled_output`:
+
+- extracts the successful `nu` and tag function from
+  `machineRoundSpec_scheduled_positive_success`;
+- preserves actual machine acceptance and selected planted-block
+  nonsingularity;
+- passes every generated-lattice `GoodAt` witness to
+  `ECDLP.L114.round_output`; and
+- concludes that `runFinal` returns `some o` with `o • P = Q` whenever the
+  supplied local results satisfy the exact Howell and PH specifications.
+
+Validation commands:
+
+```text
+lake build MachineRoundOutput
+tools/lean/proof-gate.sh --out /tmp/machine-round-output-gate \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,686 jobs. The full gate reports:
+
+```text
+PASS 611 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The knowledge-base wrapper `scripts/research-kb` remains absent. The exact
+pinned primary interfaces inspected directly were
+`.lake/packages/ECDLPv2/v2/lean/ECDLPv2/L114_Main.lean` (`HowellSpec`,
+`howell_localSol`, `round_output`) and `L114_Crt.lean` (`localSol_of_ph`,
+`runFinal_complete`, `runFinal_sound`). No executable Howell implementation
+exists in the pinned source tree. Accordingly, the theorem preserves Howell
+and PH specifications as assumptions and makes no runtime claim for them.
+[pcc:unverified]
+
+## 2026-11-29 prime-order singleton machine schedule
+
+`MachinePrimeOrderSchedule.lean` specializes the selected prime powers to a
+single prime group order. The theorem
+`machineRoundSpec_primeOrder_positive_success` fixes `q = ell = N`, exponent
+one, selected set `univ : Finset (Fin 1)`, and `nu0 = 8B`. It proves:
+
+- the prime-power, cofactor-one, coprimality, and nonzero conditions;
+- pairwise coprimality and `N = product_i q_i` as explicit conclusions;
+- the exact sample budget `4*(2B) <= 8B`;
+- the generator-size condition `8 <= N^(s-3)` from `8B <= N`, root-base
+  positivity, and `s >= 4`; and
+- existence of an accepted shift with unique-factor nonsingularity and
+  `GoodAt`.
+
+Validation commands:
+
+```text
+lake build MachinePrimeOrderSchedule
+tools/lean/proof-gate.sh --out \
+  /tmp/machine-prime-order-schedule-gate-final \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,686 jobs. The strengthened final gate reports:
+
+```text
+PASS 612 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This removes the abstract selected-factor-family hypothesis for prime-order
+groups, not the semantic coverage/draw hypotheses or the executable Howell,
+retry, and bit-cost obligations. [pcc:unverified]

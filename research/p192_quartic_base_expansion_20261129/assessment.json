@@ -1,0 +1,148 @@
+{
+  "format": "correspondence-assessment-v1",
+  "assessment_state": "measured-complete-bounded-run",
+  "authority": "companion artifact; not a ledger record or certificate",
+  "source": {
+    "object_uid": "NIST-P192-prime-order-subgroup",
+    "representation_uid": "prime192v1-affine-and-infinity",
+    "equations": "y^2=x^3-3x+b over F_p",
+    "field": "p=6277101735386680763835789423207666416083908700390324961279",
+    "dimension": 1,
+    "subgroup_order": "6277101735386680763835789423176059013767194773182842284081"
+  },
+  "destination": {
+    "object_uid": "P192-kernel3-plane-quartic-Jacobian",
+    "representation_uid": "retained-smooth-plane-quartic-KM-v3-expanded-vertical-base",
+    "equations": "research/nist_cover_three_tests_20261116/evidence/p192-d7-kernel3-plane-quartic.json",
+    "field": "F_p",
+    "dimension": 3,
+    "ambient_group_order": null
+  },
+  "transformation": {
+    "kind": "curve-cover-induced pullback/pushforward and Jacobian correspondence",
+    "family": "retained kernel-3 genus-3 construction",
+    "degree": 6,
+    "field_of_definition": "F_p",
+    "formulas": "retained F=phi o pi^* and B=pi_* o phi^vee; executable rational back map f_*",
+    "exceptional_cases": [
+      "source and destination infinity",
+      "old-shift -2G representation",
+      "local rational-map chart",
+      "repeated support",
+      "special Riemann--Roch dimension-two class",
+      "triple pole"
+    ],
+    "normalization": "B F=[6] on the retained P-192 subgroup"
+  },
+  "obligations": {
+    "existence": {
+      "state": "supported",
+      "evidence": ["research/p192_quartic_transfer_scale_20261128/REPORT.md"],
+      "scope": "retained smooth models and public P-192 subgroup"
+    },
+    "explicit_construction": {
+      "state": "supported",
+      "evidence": ["research/nist_cover_three_tests_20261116/evidence/elliptic-backmap-v1/result.json"],
+      "scope": "executable retained correspondence and back map"
+    },
+    "map_correctness": {
+      "state": "supported",
+      "evidence": [
+        "research/p192_quartic_transfer_scale_20261128/REPORT.md",
+        "research/nist_cover_three_tests_20261116/composition_verification_20261126"
+      ],
+      "scope": "B F=[6] plus retained exceptional-representation panels; unsigned separate arithmetic"
+    },
+    "subgroup_preservation": {
+      "state": "supported",
+      "evidence": ["B F=[6] and gcd(6,r)=1; accepted order-r image checks"],
+      "scope": "prime-order P-192 subgroup"
+    },
+    "computational_advantage": {
+      "state": "not-supported-in-bounded-run",
+      "evidence": [
+        "413 vertical rows raised rank from 428 to 841",
+        "203099714 new-anchor comparisons and 20089 tangents produced zero new nonvertical relation",
+        "left nullity remained zero and recovery was not reached"
+      ],
+      "scope": "the expansion supplies verified target relations but no dependency, target recovery or measured speedup"
+    },
+    "scaling_support": {
+      "state": "unknown",
+      "evidence": ["the 20,000-abscissa pool remains vastly below the asymptotic sqrt(p) factor-base scale"],
+      "scope": "no asymptotic extrapolation from this deterministic twofold coordinate-range expansion"
+    }
+  },
+  "preservation_certificate": {
+    "identity": "B o F=[6]",
+    "kernel_intersection": "trivial on the order-r subgroup because gcd(6,r)=1",
+    "recovery_map": "B",
+    "scalar_multiplier": 6,
+    "proof_artifact": "research/nist_cover_three_tests_20261116/composition_verification_20261126"
+  },
+  "mechanism": {
+    "proposed_benefit": "change line-section support and the residual universe by adding every rational point over a second deterministic 10,000-abscissa block",
+    "prediction": "newly closed line sections, if any, must contain a new point and are completely found by new-anchor slope scans plus all tangents",
+    "falsification_condition": "zero new supported nonvertical sections or no nonvertical rank gain after exact incremental closure",
+    "measured_outcome": "the second block added 10111 points and 413 independent vertical rows; incremental line closure found zero repeated slopes and zero nonvertical sections",
+    "assumptions": [
+      "the bounded coordinate expansion is not a random sample",
+      "the retained old pool and rows match exactly before reuse"
+    ]
+  },
+  "cost_comparison": {
+    "workload": "factor C(x,Y) for 0<=x<20000 and exhaust incremental line closure beyond the accepted 0<=x<10000 prefix",
+    "baseline": "9,978 points, 428 vertical rank and complete old fixed-base closure",
+    "units": "one-CPU wall/user/system seconds, KiB RSS, points, pairs, rows, ranks and bytes",
+    "construction": "retained path 2139.284 s; accepted continuation strict builds plus workers 672.247978381 s",
+    "transfer": "10111 new B evaluations and 413 transported vertical rows; producer 472.157332435 s includes construction, KM and transport",
+    "destination": "separate checker replayed 9978 old and 10111 new images, all rows and four composition companions in 173.764881892 s",
+    "recovery": "not reached: combined left nullity is zero",
+    "verification": "413 producer KM zero checks; separate 20000-restriction GMP geometry and OpenSSL replay",
+    "failed_attempts_and_duplicates": "zero repeated slopes, zero secant candidates, zero nonvertical closures; pre-run v1 path failure stopped before timing/build/arithmetic",
+    "memory_and_data": "1 GiB limits; producer/checker peak RSS 80868/84408 KiB; build peaks 460100/313996 KiB; producer result 3016948 bytes",
+    "setup_reuse": "retained-plus-continuation 2811.531978381 s; PP exploration 251.573196201 s separately, 3063.105174582 s when included",
+    "uncertainty": "single deterministic functional run; timing is not an isolated benchmark",
+    "evidence_label": "measured-pcc-unverified"
+  },
+  "controls": [
+    "accepted 9,978-point prefix and 429 fibres",
+    "old fixed-closure stream hashes",
+    "toy collinear-triple positive fixture",
+    "one accepted new vertical relation",
+    "point, anchor, tangent, multiplicity, coefficient and witness mutations"
+  ],
+  "protocol": {
+    "parameter_scope": "integer abscissae 0..19999; incremental pairs with at least one new point; all expanded-pool tangents",
+    "sample_selection": "deterministic x/root ordering and exact complete enumerations",
+    "stopping_rules": "finish the fixed range and complete incremental closure; stop on first mismatch",
+    "invalidation_rules": "input/prefix/hash drift, incomplete root factorization, failed KM/map/subgroup/sum/rank check or non-rejecting mutation",
+    "hardware_manifest": "one selected CPU, 1 GiB virtual memory per worker",
+    "execution_route": "repository run.sh with immutable source/input/binary manifests"
+  },
+  "exploration_boundary": {
+    "families": ["vertical hyperplane sections and newly supported line sections of the expanded deterministic pool"],
+    "parameters": "P-192 p and r; x in [0,20000); old prefix x in [0,10000)",
+    "completed_scope": "20000 vertical restrictions, 20089 points, 203099714 new-anchor comparisons, 20089 tangents, 413 new KM/transported relations and separate replay",
+    "completeness_claim": "none beyond the fixed expanded pool and its incremental line closure"
+  },
+  "composition": {
+    "edge_ids": ["F=phi o pi^*", "B=pi_* o phi^vee", "expanded line-section principal divisors"],
+    "junction_compatibility": "all objects, sections and maps are over F_p; every new image is checked in E[r]",
+    "weakest_open_obligation": "a relation mechanism producing dependencies with a declared target coefficient and an end-to-end recovery cost"
+  },
+  "sources": [
+    "https://doi.org/10.5802/jtnb.815",
+    "research/nist_cover_three_tests_20261116/closed_rank_20261127/REPORT.md",
+    "research/p192_quartic_transfer_scale_20261128/REPORT.md",
+    "research/p192_quartic_fixed_base_20261129/REPORT.md",
+    "research/p192_quartic_large_prime_20261129/REPORT.md"
+  ],
+  "open_obligations": [
+    "construct a different residual universe rather than extending the completed deterministic fixed-base schedule",
+    "if a future target-bearing dependency appears, independently execute scalar recovery",
+    "obtain a signed PCC verdict only through the separate PCC process"
+  ],
+  "recommended_next_action": "precommit either a nonlinear section family with a demonstrably confined residual set or a costed stagewise/large-prime expansion; do not extend this fixed-base schedule",
+  "official_status_change": "none"
+}
