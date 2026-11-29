@@ -6120,9 +6120,9 @@ const FL_PAIR_BLOCK: usize = 64;
 
 /// Free columns per tile in [`reduce_pairs_blocked`]: a block's
 /// accumulators over one tile (64 × 256 × 8 bytes) stay in L2.
-/// Free-column tile width for blocked pair updates.  Default 1024: on
-/// NTT m=3 t=5 matched A/B with chunk 128 preferred 1024 over
-/// 256/384/768 (same `field_ops`); override with `F4_FP_PAIR_TILE`.
+/// Free-column tile width for blocked pair updates.  Default 1536: on
+/// NTT m=3 t=5 matched A/B preferred 1536 over 1024/768/256 (same
+/// `field_ops`; tight ~3400 ms @4t); override with `F4_FP_PAIR_TILE`.
 fn fl_pair_tile() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *C.get_or_init(|| {
@@ -6130,7 +6130,7 @@ fn fl_pair_tile() -> usize {
             .ok()
             .and_then(|v| v.parse().ok())
             .filter(|&n| (32..=4096).contains(&n))
-            .unwrap_or(1024)
+            .unwrap_or(1536)
     })
 }
 
