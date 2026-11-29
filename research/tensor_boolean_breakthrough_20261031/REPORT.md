@@ -121,13 +121,18 @@ subset of the half-open interval searched by `ECDLP.strings`. Every surviving
 target therefore has a nonempty machine language. Output-soundness lemmas show
 that the `lexLeast` bitstring computed by upstream `L104` is a genuine member
 of that language, while `L104` supplies the fixed-arity subexponential-rate
-machine theorem. A checked threshold lemma
+machine theorem. `MachineLabelBridge` now strictly parses that flattened
+bitstring into the direct row labels `2*x+sign` in `Fin (2B)` and proves that
+the corresponding short-Weierstrass points sum to the queried target, removing
+the prior arbitrary factor-base enumeration from this boundary. A checked threshold lemma
 retains half of any real coverage lower bound when the explicit endpoint loss
-is at most half that bound. The 9,669-job target build and repository gate
-(`PASS 517 thm 0 trusted`) succeed. This still stops short of a full algorithm:
-the executed witness must be decoded into the collector's labels with its cost
-preserved, and independent-row, restart, recovery, and end-to-end bit-time
-bounds remain to be assembled. [pcc:unverified]
+is at most half that bound. The machine-language target build completed 9,669
+jobs; the label-bridge build completed 9,670 jobs, and the corrected
+staged-source repository gate reports `PASS 545 thm 0 trusted`. This still
+stops short of a full algorithm: the functional parser and semantic point
+reconstruction must be composed with an actual machine-time bound, and
+independent-row, restart, recovery, and end-to-end expected bit-time bounds
+remain to be assembled. [pcc:unverified]
 
 ## Claim boundary
 
