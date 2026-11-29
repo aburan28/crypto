@@ -85,8 +85,11 @@ cp -- "$receipt" "$artifact_dir/custody-receipt.json"
 run_command=(env RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1
   timeout --signal=TERM --kill-after=5s "${wall_seconds}s"
   "$binary" --case "$case_name" --presentation "$presentation")
-printf '%q ' "${run_command[@]}" >"$command_record"
-printf '\n' >>"$command_record"
+{
+  printf '%q' "${run_command[0]}"
+  printf ' %q' "${run_command[@]:1}"
+  printf '\n'
+} >"$command_record"
 date -u +%Y-%m-%dT%H:%M:%SZ >"$start_record"
 
 set +e
