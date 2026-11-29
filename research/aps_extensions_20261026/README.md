@@ -117,6 +117,17 @@ The record is a **lower bound** on full attack cost: the two rational maps
 are fixed public coefficients, so their derivation is uncharged; correctness
 audits are excluded, while the actual setup of `K`, four labeled points,
 four tower evaluations, relation search and final verification are charged.
+For a fresh curve and one target, the complete cost ledger is
+`C_map(d) + C_kernel(d) + t(2 C_scalar + C_add + C_phi) + C_search(t,m)
++ C_kernel_log(d) + C_verify` for an informative trial. If new bases are
+sampled until one is informative, the base construction and search terms
+are paid on failed trials too; curve-level map setup can be amortized.
+`C_map` constructs the
+isogeny chain; `C_kernel_log` solves the final offset in its smooth kernel.
+A three-term two-sum join uses `Θ(t²)` additions and `Θ(t)` stored sums;
+materializing all labeled fiber points instead costs `td` translations and
+labels. The CSV exposes the charged terms for the fixed public map, while
+the uncharged map derivation can only increase the attack cost.
 The search enumerates signed triples rather than using an optimized hash
 join, so this measurement cannot rule out a faster implementation. In the
 independent random quotient-image model with `gcd(M,6)=1`, nondegenerate
