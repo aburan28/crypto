@@ -3882,7 +3882,9 @@ const FL_TILES_MAX_ENTRIES: usize = 1 << 26;
 /// split into column tiles over threads (`F4_FP_PAR_FL_INBLOCK`).
 fn fl_inblock_par_work() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    par_env(&C, "F4_FP_PAR_FL_INBLOCK", 1 << 16)
+    // Default 32 Ki: on NTT m=3 t=5 @4t matched A/B preferred 1<<15 over
+    // the prior 1<<16 (~100 ms; cool med ~3520 / best ~5.25×).
+    par_env(&C, "F4_FP_PAR_FL_INBLOCK", 1 << 15)
 }
 
 /// `F4_FP_PAR_PROF=1`: count the row operations of every reduction section
