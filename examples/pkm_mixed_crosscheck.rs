@@ -25,9 +25,15 @@ fn main() {
         let Ok(found) = st::search_aux_exact(p, s, 11, 4000) else {
             continue;
         };
-        let tower =
-            st::isogeny_tower_on(found.aux, found.order, found.q, &degrees, 11, found.curves_tried)
-                .expect("tower");
+        let tower = st::isogeny_tower_on(
+            found.aux,
+            found.order,
+            found.q,
+            &degrees,
+            11,
+            found.curves_tried,
+        )
+        .expect("tower");
         tower.verify().expect("verify");
         assert_eq!(tower.v.len() as u64, s, "|V| != S");
         let dmax = *degrees.iter().max().unwrap() as u32 + 8;
