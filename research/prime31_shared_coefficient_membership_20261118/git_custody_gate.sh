@@ -14,9 +14,12 @@ cd "$repo"
 study=research/prime31_shared_coefficient_membership_20261118
 selector_receipt="$study/toolchain/selector-build-receipt-20261128.json"
 custody_receipt="$study/toolchain/git-custody-receipt-20261129.json"
+time_binary="${PRIME31_TIME_BINARY:-}"
 
 [ -f "$selector_receipt" ] || { echo "missing selector build receipt" >&2; exit 2; }
 [ -f "$custody_receipt" ] || { echo "missing Git custody receipt" >&2; exit 2; }
+[ -n "$time_binary" ] || { echo "Git custody gate requires PRIME31_TIME_BINARY" >&2; exit 2; }
+[ -x "$time_binary" ] || { echo "Git custody GNU time is not executable: $time_binary" >&2; exit 2; }
 jq -e '.schema == "prime31.selector-git-custody/v1"' "$custody_receipt" >/dev/null
 
 dirty="$(git status --porcelain=v1 --untracked-files=all)"
@@ -59,10 +62,14 @@ check_hash "$study/run_registered_grader.sh" grader_runner_sha256 "$custody_rece
 check_hash "$study/git_custody_gate.sh" git_custody_gate_sha256 "$custody_receipt"
 check_hash "$study/pack_git_artifacts.sh" artifact_packager_sha256 "$custody_receipt"
 check_hash "$study/GIT_CUSTODY_AMENDMENT_20261129.md" amendment_sha256 "$custody_receipt"
+check_hash "$time_binary" gnu_time_binary_sha256 "$custody_receipt"
+time_binary_sha256="$(sha256sum "$time_binary" | cut -d' ' -f1)"
 
 jq -cn \
   --arg schema prime31.selector-git-custody-preflight/v1 \
   --arg custody_mode "$required_mode" --arg head "$head" --arg branch "$branch" \
+  --arg time_binary_path "$time_binary" --arg time_binary_sha256 "$time_binary_sha256" \
   '{schema:$schema,custody_mode:$custody_mode,registered:false,
     checkpoint_s3_admitted:false,head:$head,branch:$branch,worktree_clean:true,
-    published_or_merged:true,pcc:"unverified"}'
+    published_or_merged:true,time_binary_path:$time_binary_path,
+    time_binary_sha256:$time_binary_sha256,pcc:"unverified"}'
