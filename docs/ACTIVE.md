@@ -19,7 +19,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 - [x] Publish the frozen symmetric pair-lift PDP cold panel with raw checksums, exactness and uncensored rank accounting (Codex, completed 2026-11-29, branch codex/pdp-pairlift-result-20261129, PR #5520; 80/80 exact outcomes, 27 replayed rows rank 5/5 only after solver censoring, uncensored rank 0/5). [pcc:unverified]
-- [ ] Sweep the q-only pair-lift dense-reducer cap under cold PDP limits, then check F4 completion and uncensored relation rank (Codex, started 2026-11-29, protocol PR #5522, implementation branch codex/pdp-pairlift-cap-impl-20261129).
+- [ ] Sweep the q-only pair-lift dense-reducer cap under cold PDP limits, then check F4 completion and uncensored relation rank (Codex, started 2026-11-29, protocol PR #5522, implementation PR #5525, branch codex/pdp-pairlift-cap-impl-20261129).
 - [ ] Specify and cost-gate a growing prime-order labeled tower candidate before any control run (Codex, started 2026-11-29, branch research/aps-pkm-prime-candidate-cost-gate-20261129, draft PR #5518; blocked at construction/cost gate, no control run)
 - [x] Build a reproducible Rust gate for prime-order labeled tower factor bases (Codex, started 2026-11-29, branch research/aps-pkm-prime-order-reproducer-20261129, tracking PR #5513, result PR #5515, rho correction draft PR #5517)
 - [ ] Correct the independent balanced F4 replication's comparison of two solver stop labels and re-render its PDF (Codex, started 2026-11-29, branch codex/pdp-replication-stop-clarify-20261129, draft PR pending). [pcc:unverified]
