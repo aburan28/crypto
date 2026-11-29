@@ -268,7 +268,9 @@ are in `out/COMMANDS.md`. Toy records carry no wall time.
   all signed four-sets on a 14-point base, projected and unprojected, for 60 targets each.
   The two sets are equal. Every reported decomposition in every run was re-summed
   directly, with zero failures.
-- **Planted targets.** All 112 planted four-sets across 7 cells were returned.
+- **Planted targets.** All 112 planted four-sets across 7 toy cells were returned. On
+  E40, all 16 planted four-sets were returned at B = 2447 and all 16 at B = 6502. Each E40
+  planted target had exactly one decomposition, the planted one (AMENDMENT3).
 - **Additive-progression control.** The control base `P_i = [i]G₀` returned 0
   decompositions in every K = 31 cell, as P4 predicts for 4B ≪ N. In the small cells it
   departs from the model by 23–135σ, with variance-to-mean ratios of 27 to 4.7×10⁵. The
@@ -289,7 +291,7 @@ events. P1's dispersion clause therefore fails in that one saturated cell and ho
 everywhere else. In projected runs the fraction of hits that are exact full-group relations is
 0.0265–0.0272, equal to 1/h = 1/37 = 0.0270. The additive-progression base gives 0.049.
 
-![Observed decompositions per target against the uniform model, all toy arms; open circles are zero counts with their 95 % upper bound.](reports/yield_vs_model.png)
+![Observed decompositions per target against the uniform model, all toy arms; open circles are zero counts with their 95 % upper bound.](reports/yield_vs_model.svg)
 
 | K | n | B | λ (model) | root mean (z) | random means, 5 bases | A/A 104 vs 105 |
 |---:|---:|---:|---:|---:|---|---:|
@@ -311,7 +313,17 @@ largest gap +2.64σ at K = 31 n = 231. That is below the frozen 3σ threshold, s
 confirmatory test of AMENDMENT3 ran on fresh target and base streams with 16 random
 bases.
 
-_Confirmatory result: filled from `out/confirm/` below._
+| n | B | T | root mean | mean of 16 random means | SD of random means | z | root / random |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 231 | 98 | 100,000 | 0.02658 | 0.02701 | 0.000467 | −0.80 | 0.984 |
+| 462 | 229 | 20,000 | 0.8344 | 0.8336 | 0.00653 | +0.11 | 1.001 |
+
+**Not confirmed** under the frozen rule (z < 2 at n = 231). On fresh targets the root base
+yields 0.984 times the random-base mean at n = 231 and 1.001 times at n = 462. The
+earlier +2.64σ gap was noise. The study therefore states without qualification that
+multiplicative-root x-bases have uniform-model four-point yield at these sizes. That is
+consistent with the lab's pair-energy result for the same family and the same bases
+(`research/m61_root_relation_20261126/pair_energy.md`).
 
 ### 5.4 Relation rank and complete toy solves (P2, P3, AMENDMENT2)
 
@@ -349,13 +361,31 @@ have full rank. They do not represent the λ < 1 regime of a p^(2/5) index calcu
 | 31 | 231 | projected | 98 | 98 | 0 | 0 | 98 | 126 |
 | 31 | 462 | full group | 229 | 229 | 0 | 0 | 243 | 344 |
 | 31 | 462 | projected | 229 | 225 | 4 | 0 | 306 | 344 |
+| 31 | 1023 | full group | 483 | 473 | 10 | 0 | 953 | 816 |
 
-Expectation E1 (no rank deficit on the touched columns) **fails in 2 of 10 cells**, by
-one rank each. The likely cause is combinatorial rather than arithmetic: near the
-coupon-collector threshold a few columns can appear only in rows that cannot separate
-them (a Hall-condition deficiency). That explanation is a hypothesis; the instrument
-does not compute structural rank. E2 holds: rank B was reached after 0.73–1.47 times the
-coupon-collector estimate, and after at most 1.89·B relations. Projected solves verified
+The projected K = 31 n = 1023 cell did not complete. It was stopped after 22 minutes of
+wall time: in the 20261-element subgroup each target has about 1.78 million
+decompositions, all enumerated before one is drawn. It is not reported. Its default-mode
+solve above covers the cell.
+
+Expectation E1 (no rank deficit on the touched columns) **fails in 2 of 11 cells**, by
+one rank each. An opt-in structural check (`--structural`, `out/struct/`) recomputed each
+deficit three ways: structural rank (maximum matching), rank modulo r, and rank modulo
+2^61 − 1.
+
+| cell | untouched | rank mod r | structural rank | rank mod 2^61−1 | relations to rank B | all three ranks at full rank |
+|---|---:|---:|---:|---:|---:|---:|
+| K = 19, n = 342, projected | 1 | 176 | 176 | 176 | 230 | 178 |
+| K = 31, n = 231, full group | 2 | 95 | 96 | 95 | 185 | 98 |
+| controls (K = 17 n = 102 proj., K = 19 n = 171 proj., K = 31 n = 462 full) | 0, 1, 0 | 53, 78, 229 | equal | equal | 53, 105, 243 | equal to B |
+
+The K = 19 deficit is **combinatorial**: the support pattern itself has no matching that
+covers the touched columns. The K = 31 deficit is a **sign cancellation**: the pattern
+admits a full matching, but the ±1 rows are dependent modulo both a 15-bit and a 61-bit
+prime, so the dependency very likely holds over Q (two primes, not an exact rational
+rank). Both are small-support effects of sparse rows near the coupon threshold, and both
+vanish as relations are added. E2 holds in every cell: rank B was reached after 0.73–1.47
+times the coupon-collector estimate, and after at most 1.89·B relations. Projected solves verified
 every log and recovered the planted logarithm in every cell. For the cost model of
 §2.1, this confirms that about B·(1 + o(1)) relations of weight four suffice. The
 B-relation assumption carries no hidden factor at these sizes.
@@ -366,7 +396,7 @@ _Filled from `out/e40-*.json` below._
 
 ### 5.6 Gate: what the generic oracles cost on E40
 
-![Per-trial cost of the generic 2+2 and 1+3 oracles against the per-trial budget that matched rho leaves, as a function of the factor-base size on E40.](reports/gate_budget.png)
+![Per-trial cost of the generic 2+2 and 1+3 oracles against the per-trial budget that matched rho leaves, as a function of the factor-base size on E40.](reports/gate_budget.svg)
 
 For B between 2447 and 20000 on E40, with cofactor-7 projection, the matched rho count
 `√(πr/4) = 5.09×10⁸` leaves between 14.9 and 1937 group additions per trial after the B²
@@ -390,12 +420,36 @@ field extensions do not. A proposal that passes the filter is testable at once w
 instrument of §5: replace the 2+2 oracle by the candidate, keep the targets, and compare
 counted operations per trial against Table 2's budget.
 
+### Next discriminating experiments
+
+1. **Any candidate oracle against the generic one.** The instrument's oracle is one
+   function (`Table::query` in `native/src/oracle.rs`). A candidate can replace it and run
+   on the same frozen targets, with the planted controls as its correctness gate. It is
+   then compared per trial against the budget in `out/gate.json`. A candidate that cannot
+   state its per-trial cost, misses included, is not ready for this test.
+2. **The comparable family, measured.** Joux–Vitse n − 1 decompositions on E(F_{q^5})
+   for a ladder of small q, built on the lab's `jv_cover` F4 machinery. This would fit the
+   Õ(q²) = Õ(Q^(2/5)) trend against matched rho on the same groups. It is the one route
+   where the goal's exponent exists; the new work would be the degree-5 system and the
+   fitted trend.
+3. **Kaarelson's exact-count network on a root base.** The P-61 Dickson audit's gate
+   applies unchanged at m = 4. It needs a network that counts generic decompositions over
+   x ∈ μ_n with every prefix exact, including empty answers, using O(L) shared bits.
+
 ## 7. Reproduce
 
 ```sh
 cd research/m61_p25_ic_20261129/native
 RUSTFLAGS="-D warnings" cargo build --release --offline
-cargo test --release --offline
-sha256sum -c ../SHA256SUMS
-# the commands that produced each file in ../out are listed in ../out/COMMANDS.md
+cargo test --release --offline            # 12 tests
+cd ../out
+./run_cells.sh            # toy cells (PROTOCOL + AMENDMENT1), deterministic
+./run_one_per_target.sh   # AMENDMENT2 (the projected K=31 n=1023 cell was stopped; see COMMANDS.md)
+./run_confirm.sh          # AMENDMENT3: confirmatory test and E40 planted controls
+./run_e40.sh              # two 60-minute E40 runs, 4 threads (wall-time bounded, so T varies by host)
+cd .. && sha256sum -c SHA256SUMS
+bash reports/render.sh    # SVG figures, reports/tables.md, REPORT.pdf (pandoc + Playwright Chromium)
 ```
+
+Every file in `out/` except the E40 yield records is byte-reproducible; the toy records
+null their wall-time fields. `out/COMMANDS.md` lists each command in the order it ran.
