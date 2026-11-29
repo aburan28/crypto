@@ -29,8 +29,15 @@ fn main() {
     let dmax: u32 = av.get(3).map(|s| s.parse().unwrap()).unwrap_or(30);
 
     let found = st::search_aux_exact(p, s, 11, 4000).expect("aux");
-    let tower = st::isogeny_tower_on(found.aux, found.order, found.q, &degrees, 11, found.curves_tried)
-        .expect("tower");
+    let tower = st::isogeny_tower_on(
+        found.aux,
+        found.order,
+        found.q,
+        &degrees,
+        11,
+        found.curves_tried,
+    )
+    .expect("tower");
     tower.verify().expect("verify");
     let e = st::Curve { p, a: 1, b: 3 };
     let r = e.random_point(&mut st::Rng(7)).expect("target");
@@ -46,7 +53,11 @@ fn main() {
     // APS needs disjoint domains per summand; split V into two halves.
     let v1: Vec<u64> = v.iter().step_by(2).copied().collect();
     let v2: Vec<u64> = v.iter().skip(1).step_by(2).copied().collect();
-    match aps::build_system(&fc, &[v1.clone(), v2.clone(), vec![r.0]], aps::Encoding::Partitioned3) {
+    match aps::build_system(
+        &fc,
+        &[v1.clone(), v2.clone(), vec![r.0]],
+        aps::Encoding::Partitioned3,
+    ) {
         Ok(sys) => {
             let t = Instant::now();
             // Reference path: F4 on the APS system, so both arms are algebraic.
@@ -95,7 +106,10 @@ fn main() {
         t.elapsed().as_secs_f64()
     );
 
-    println!("p={p} degrees={degrees:?} S={s} |V|={} dmax={dmax}", v.len());
+    println!(
+        "p={p} degrees={degrees:?} S={s} |V|={} dmax={dmax}",
+        v.len()
+    );
     println!("  {aps_row}");
     println!("  {pkm_row}");
 }
