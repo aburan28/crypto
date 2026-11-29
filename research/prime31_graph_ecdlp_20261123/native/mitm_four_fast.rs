@@ -1431,6 +1431,16 @@ impl XIndex {
         }
         self.head_unfiltered(x)
     }
+    /// `head_unfiltered` over a known bucket range `off[b] .. off[b + 1]`.
+    #[inline]
+    fn head_in(&self, x: u64, lo: u32, hi: u32) -> u32 {
+        for k in lo..hi {
+            if self.ent[k as usize] >> 32 == x {
+                return k;
+            }
+        }
+        EMPTY
+    }
     /// `head` without the filter test (for callers that already did it).
     #[inline]
     fn head_unfiltered(&self, x: u64) -> u32 {
@@ -1642,6 +1652,35 @@ mod avx2 {
         _mm256_movemask_ps(_mm256_castsi256_ps(all)) as u32
     }
 
+    /// Inverts the eight lane products in place with one field inversion
+    /// (Montgomery's trick across lanes: 7 + 14 multiplications) instead of
+    /// one inversion per lane. The products are nonzero (`den` never is).
+    fn invert_lanes(lanes: &mut [u32; 8], counts: &mut Counts, mults: &mut u64) {
+        let mut prefix = [0u64; 8];
+        let mut acc = 1u64;
+        for (k, &v) in lanes.iter().enumerate() {
+            prefix[k] = acc;
+            acc = if k == 0 {
+                v as u64
+            } else {
+                canon(fmul_lazy(acc, v as u64))
+            };
+        }
+        *mults += 7;
+        counts.fp_inversions += 1;
+        let mut inv = finv(acc, true, mults);
+        for k in (0..8).rev() {
+            let v = lanes[k] as u64;
+            lanes[k] = if k == 0 {
+                inv
+            } else {
+                canon(fmul_lazy(inv, prefix[k]))
+            } as u32;
+            inv = canon(fmul_lazy(inv, v));
+        }
+        *mults += 14;
+    }
+
     /// X and Y of block `s` (couples 8s .. 8s + 8 of `src`).
     #[inline]
     #[target_feature(enable = "avx2")]
@@ -1691,25 +1730,44 @@ mod avx2 {
             let sp = _mm256_cmpeq_epi32(x, rxv);
             _mm256_or_si256(sub8(x, rxv, p32), _mm256_and_si256(sp, one))
         };
-        let mut acc = one;
-        for s in 0..blocks {
-            let (x, _) = load_xy(src, s);
-            _mm256_storeu_si256(pre.add(s), acc);
-            acc = mul8(acc, den(x), p64, p32);
+        // Two independent chains, blocks [0, h) and [h, blocks), interleaved:
+        // the forward products are a serial multiply chain per lane, so two
+        // chains overlap their latency. One inversion per lane covers both
+        // (of the product of the two totals); each chain's starting inverse
+        // is that inverse times the other chain's total.
+        let h = blocks / 2;
+        let (mut acc_a, mut acc_b) = (one, one);
+        for s in 0..blocks - h {
+            if s < h {
+                let (x, _) = load_xy(src, s);
+                _mm256_storeu_si256(pre.add(s), acc_a);
+                acc_a = mul8(acc_a, den(x), p64, p32);
+            }
+            let (x, _) = load_xy(src, h + s);
+            _mm256_storeu_si256(pre.add(h + s), acc_b);
+            acc_b = mul8(acc_b, den(x), p64, p32);
         }
         let mut mults = len as u64;
         let mut lanes = [0u32; 8];
-        _mm256_storeu_si256(lanes.as_mut_ptr() as *mut __m256i, acc);
-        for v in &mut lanes {
-            counts.fp_inversions += 1;
-            *v = finv(canon(*v as u64), true, &mut mults) as u32;
-        }
-        let mut inv = _mm256_loadu_si256(lanes.as_ptr() as *const __m256i);
+        _mm256_storeu_si256(
+            lanes.as_mut_ptr() as *mut __m256i,
+            mul8(acc_a, acc_b, p64, p32),
+        );
+        invert_lanes(&mut lanes, counts, &mut mults);
+        let inv_ab = _mm256_loadu_si256(lanes.as_ptr() as *const __m256i);
+        let mut inv_a = mul8(inv_ab, acc_b, p64, p32);
+        let mut inv_b = mul8(inv_ab, acc_a, p64, p32);
+        // The joint product and the two starting inverses: three products
+        // per lane.
+        mults += 3 * 8;
         let (mut xs0, mut xs1, mut ss0, mut ss1) = ([0u32; 8], [0u32; 8], [0u32; 8], [0u32; 8]);
-        for s in (0..blocks).rev() {
+        // (x, slope, left entry) of each filter pass, and its bucket range.
+        let mut passes: Vec<(u32, u32, usize)> = Vec::with_capacity(len / 32);
+        let mut ranges: Vec<(u32, u32)> = Vec::with_capacity(len / 32);
+        let mut block = |s: usize, inv: &mut __m256i| {
             let (x, y) = load_xy(src, s);
-            let inv_q = mul8(inv, _mm256_loadu_si256(pre.add(s)), p64, p32);
-            inv = mul8(inv, den(x), p64, p32);
+            let inv_q = mul8(*inv, _mm256_loadu_si256(pre.add(s)), p64, p32);
+            *inv = mul8(*inv, den(x), p64, p32);
             // All operands canonical, so every result is in [0, p).
             let w = add8(rxv, x, p32);
             let s0 = mul8(sub8(nryv, y, p32), inv_q, p64, p32);
@@ -1721,7 +1779,7 @@ mod avx2 {
             let sp = _mm256_cmpeq_epi32(x, rxv);
             let special = _mm256_movemask_ps(_mm256_castsi256_ps(sp)) as u32;
             if (hit0 | hit1 | special) == 0 {
-                continue;
+                return;
             }
             _mm256_storeu_si256(xs0.as_mut_ptr() as *mut __m256i, x0);
             _mm256_storeu_si256(xs1.as_mut_ptr() as *mut __m256i, x1);
@@ -1749,22 +1807,48 @@ mod avx2 {
                     }
                 }
             }
+            // Filter passes are queued and looked up after the block loop,
+            // so their cache misses overlap instead of stalling one by one.
             for (hits, xs, ss, second) in [(hit0, &xs0, &ss0, false), (hit1, &xs1, &ss1, true)] {
                 let mut bits = hits & !special;
                 while bits != 0 {
                     let j = bits.trailing_zeros() as usize;
                     bits &= bits - 1;
-                    let xj = xs[j] as u64;
-                    let head = idx.head_unfiltered(xj);
-                    if head != EMPTY {
-                        let yj = canon(fsub_lazy(fmul_lazy(ss[j] as u64, fsub_lazy(rx, xj)), ry));
-                        mults += 1;
-                        let (e0, e1) = entries(j);
-                        record_x_matches(t, if second { e1 } else { e0 }, yj, head, idx, unique);
-                    }
+                    let (e0, e1) = entries(j);
+                    passes.push((xs[j], ss[j], if second { e1 } else { e0 }));
                 }
             }
+        };
+        for s in (0..blocks - h).rev() {
+            block(h + s, &mut inv_b);
+            if s < h {
+                block(s, &mut inv_a);
+            }
         }
+        // Three sweeps over the queued passes: prefetch the bucket offsets,
+        // then read them and prefetch each bucket's first entry, then scan
+        // the buckets and record matches exactly as the inline path did.
+        for &(x, _, _) in passes.iter() {
+            let b = XIndex::bucket(XIndex::hash(x as u64));
+            _mm_prefetch::<_MM_HINT_T0>(idx.off.as_ptr().add(b) as *const i8);
+        }
+        for &(x, _, _) in passes.iter() {
+            let b = XIndex::bucket(XIndex::hash(x as u64));
+            let (lo, hi) = (idx.off[b], idx.off[b + 1]);
+            _mm_prefetch::<_MM_HINT_T0>(idx.ent.as_ptr().add(lo as usize) as *const i8);
+            ranges.push((lo, hi));
+        }
+        for (&(x, sj, entry), &(lo, hi)) in passes.iter().zip(ranges.iter()) {
+            let xj = x as u64;
+            let head = idx.head_in(xj, lo, hi);
+            if head != EMPTY {
+                let yj = canon(fsub_lazy(fmul_lazy(sj as u64, fsub_lazy(rx, xj)), ry));
+                mults += 1;
+                record_x_matches(t, entry, yj, head, idx, unique);
+            }
+        }
+        passes.clear();
+        ranges.clear();
         // Per couple: forward 1 (above) and backward 2 + 4 multiplications;
         // couples with x(L) = x(r) are charged inside `exact_add` as well.
         mults += 6 * len as u64;
@@ -2046,10 +2130,11 @@ mod tests {
             assert!(!u_scalar.is_empty(), "the query must produce relations");
             assert_eq!(u_avx, u_scalar);
             assert_eq!(c_avx.group_additions, c_scalar.group_additions);
-            // Eight chains (one inversion each) against the scalar kernel's
-            // `LANES`; the special-path inversions are the same.
+            // One inversion for the eight chains (Montgomery's trick across
+            // lanes) against the scalar kernel's `LANES`; the special-path
+            // inversions are the same.
             assert_eq!(
-                c_avx.fp_inversions - 8,
+                c_avx.fp_inversions - 1,
                 c_scalar.fp_inversions - LANES as u64
             );
         }
