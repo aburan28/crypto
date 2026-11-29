@@ -38,3 +38,35 @@ transition measured earlier; it explains both the leverage and the variance.
 
 No exponent claim: the relation phase is `p¹` throughout and the known columns
 change only its constant.
+
+## The pin is seed-determined; known columns only decide whether a cascade is available
+
+Sweeping `known_k` at `2^26` (4 072 columns), three seeds each:
+
+| `known_k` | known at seed 1 / 2 / 3 | rows at pin, seed 1 / 2 / 3 |
+|--:|:--|:--|
+| 300 000 | 48 / 52 / 50 | **1728** / 388 / 727 |
+| 350 000 | 59 / 61 / 55 | **1728** / 388 / 727 |
+| 400 000 | 73 / 71 / 61 | **375** / 388 / 727 |
+| 500 000 | 92 / 91 / 60 | 56 / 388 / 727 |
+
+Read the columns, not the rows: **each seed keeps its own pin** (388, 727, 1728)
+almost independently of how many columns are known, until that seed's relation
+graph happens to percolate — at which point it collapses (seed 1: 1728 → 375 at
+73 known, → 56 at 92). Seeds 2 and 3 never collapse in this range.
+
+So the construction is not "more anchors, fewer relations" in any smooth sense.
+It is a **lottery conditional on the seed's relation graph**: most seeds sit at
+their intrinsic pin, and some become reachable once the anchor set crosses the
+percolation threshold. That single fact explains every anomaly recorded here —
+
+* the 28× at `2^24 / K=100k` (one collapsing seed, three normal ones),
+* the 17.4× at `2^26 / K=500k` (one collapsing seed, three normal ones),
+* why medians are ~3–5× while single runs show 17–28×,
+* why the ratio looked non-monotone across `p` (2.44 → 4.75 → 3.03): different
+  seed mixes, not different laws.
+
+The honest summary of the lever: **a median few×, whose upper tail is a
+percolation event, not a tunable gain.** Making it reliable would require
+anchors in every component by construction, which is a different (and larger)
+base design than anything measured here.
