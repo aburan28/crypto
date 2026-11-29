@@ -14,6 +14,12 @@ package checks these boundaries and refuses incomplete result manifests; its
 second binary is a deterministic analysis skeleton for an independently
 normalized complete aggregate. Neither binary submits a job.
 
+The native ECBench qualification route is now implemented offline at
+`taskq/deploy/eks-karpenter/specs/ghs-v2-q223-l2.json`. The image build binds
+this measurement contract, the Pod exports it, and exact-Pod readback checks
+it before accepting a V2 package. This closes a transport/custody code gap; no
+image has been published and no qualification or measurement Job has run.
+
 ## Exact question and boundary
 
 On the intentionally weak family
@@ -78,12 +84,11 @@ The solve-phase clock is nested in the method call and is never added again.
   derived `r_inv` and `r_lmul`, exactly 600 triples, kernel and receipt hashes,
   and an explicit same-receipt binding to historical IC and rho. Missing or
   inconsistent inputs are refused.
-- The template names the prospective `run_split.sh`, but the runner is absent
-  and `request_templates.json` records `present=false`. More importantly, the
-  current custom command-job bridge cannot earn L2 with native replay and A/A,
-  so `l2_admission_capable=false` is a machine-validated blocker. The request
-  objects are planning templates, not launch envelopes, until both fields can
-  be prospectively changed with the reviewed bridge and runner in the tree.
+- The old standalone/custom-command bridge remains non-admitting. The smaller
+  native route now reuses ECBench replay-all, isolation grading, matched A/A,
+  fresh-owner custody, and exact-Pod readback. Its frozen q=223 spec is route
+  qualification only; `request_templates.json` remains a non-launching WS5
+  planning artifact and does not become authorized through this integration.
 - The historical IC archive remains bound to SHA-256
   `aac9a25ce50ac5d23895f0dba8f907fb223aaac32a2a41391bc590e3c6bcca42`
   and 382,105 bytes. A hydrated file is not accepted without that identity.
@@ -119,6 +124,12 @@ cargo run --quiet --manifest-path \
   --bin ghs-m3-validate -- preflight \
   research/ghs_frontier_3_7_20261119/ws5_matched_ghs/measurement_contract.json \
   research/ghs_frontier_3_7_20261119/ws5_matched_ghs/operator_preflight.template.json
+
+taskq/deploy/eks-karpenter/test-ghs-v2-source-closure.sh
+taskq/deploy/eks-karpenter/test-ghs-v2-spec.sh
+taskq/deploy/eks-karpenter/remote/test-build-verification.sh
+taskq/deploy/eks-karpenter/remote/test-publish-image.sh
+taskq/deploy/eks-karpenter/test-censored-gates.sh
 ```
 
 An actual result is not admissible until `ghs-m3-validate results` accepts its

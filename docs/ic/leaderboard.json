@@ -966,6 +966,10 @@
   "relation_identity_component": {
    "path": "research/relation_degree_trace_20261115/native-identity-20261117/report-01/audit.json",
    "sha256": "18181c13ecc34dfc317ed6c48b0ff3790bac17094798e08c621f8a721abfb393"
+  },
+  "p192_basefield_component": {
+   "path": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/result.json",
+   "sha256": "b58aef592d824ad512826d7e0b79240869fad180bd16c4dd237f6d613d6f5b60"
   }
  },
  "validation_gate": {
@@ -349888,5 +349892,298 @@
    "schema": "native-identity-audit/v1"
   },
   "limits": "Fixed p2147483647, seed7, n3/4/6 polynomial kernels. Ordinary95 neutral controls reject n4/n6; prospective simultaneous screens pass. No15x, new-target, intrinsic-regularity or ranked ECDLP claim."
+ },
+ "p192_basefield_component": {
+  "source": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/result.json",
+  "class": "engineering component; local diagnostic outside tables A–C",
+  "report": "research/p192_fp5_velu_20261129/BASEFIELD_REPORT.pdf",
+  "measurement_date": "2026-11-29",
+  "rows": [
+   {
+    "label": "Thread CPU / trace_a",
+    "unit": "ns/call",
+    "max": 2446488.25,
+    "median": 2193283.5416666665,
+    "min": 2062807.375,
+    "n": 9
+   },
+   {
+    "label": "Thread CPU / polynomial_a",
+    "unit": "ns/call",
+    "max": 192995.30208333334,
+    "median": 162265.265625,
+    "min": 156242.19140625,
+    "n": 9
+   },
+   {
+    "label": "Thread CPU / paired trace:polynomial",
+    "unit": "ratio",
+    "max": 15.07709145624492,
+    "median": 13.02188887061269,
+    "min": 11.419549342441355,
+    "n": 9
+   },
+   {
+    "label": "Wall / trace_a",
+    "unit": "ns/call",
+    "max": 2628564.1666666665,
+    "median": 2194468.125,
+    "min": 2064333.8333333333,
+    "n": 9
+   },
+   {
+    "label": "Wall / polynomial_a",
+    "unit": "ns/call",
+    "max": 193444.30078125,
+    "median": 162287.73958333334,
+    "min": 156576.93098958334,
+    "n": 9
+   },
+   {
+    "label": "Wall / paired trace:polynomial",
+    "unit": "ratio",
+    "max": 16.196936215979036,
+    "median": 12.99855093687009,
+    "min": 11.39391541181882,
+    "n": 9
+   }
+  ],
+  "setup": {
+   "stages": [
+    {
+     "memory": {
+      "VmHWM_kib": 4060,
+      "VmRSS_kib": 4060
+     },
+     "stage": "reference_json_loading",
+     "thread_cpu_ns": 881252,
+     "wall_ns": 880347
+    },
+    {
+     "memory": {
+      "VmHWM_kib": 4236,
+      "VmRSS_kib": 4236
+     },
+     "stage": "field_candidates_and_frobenius_matrix",
+     "thread_cpu_ns": 17788875,
+     "wall_ns": 17892275
+    },
+    {
+     "memory": {
+      "VmHWM_kib": 4308,
+      "VmRSS_kib": 4308
+     },
+     "stage": "source_guards_and_extension_order",
+     "thread_cpu_ns": 3039281,
+     "wall_ns": 3038260
+    },
+    {
+     "memory": {
+      "VmHWM_kib": 4328,
+      "VmRSS_kib": 4328
+     },
+     "stage": "kernel_construction",
+     "thread_cpu_ns": 66481984,
+     "wall_ns": 66772943
+    },
+    {
+     "memory": {
+      "VmHWM_kib": 4660,
+      "VmRSS_kib": 4660
+     },
+     "stage": "kernel_enumeration_and_map_preparation",
+     "thread_cpu_ns": 25756552,
+     "wall_ns": 25751080
+    },
+    {
+     "memory": {
+      "VmHWM_kib": 4812,
+      "VmRSS_kib": 4812
+     },
+     "stage": "kernel_polynomial_construction_and_descent",
+     "thread_cpu_ns": 48381648,
+     "wall_ns": 48377619
+    },
+    {
+     "memory": {
+      "VmHWM_kib": 5596,
+      "VmRSS_kib": 5596
+     },
+     "stage": "exact_rational_identity_and_mutation",
+     "thread_cpu_ns": 536582083,
+     "wall_ns": 537403030
+    },
+    {
+     "memory": {
+      "VmHWM_kib": 5596,
+      "VmRSS_kib": 5596
+     },
+     "stage": "extended_full_point_qualification",
+     "thread_cpu_ns": 955624334,
+     "wall_ns": 963052627
+    },
+    {
+     "memory": {
+      "VmHWM_kib": 5596,
+      "VmRSS_kib": 5596
+     },
+     "stage": "fixture_and_addition_reference_generation",
+     "thread_cpu_ns": 242014981,
+     "wall_ns": 242291407
+    },
+    {
+     "memory": {
+      "VmHWM_kib": 5808,
+      "VmRSS_kib": 5808
+     },
+     "stage": "openssl_context_and_inputs",
+     "thread_cpu_ns": 597989,
+     "wall_ns": 596864
+    }
+   ],
+   "thread_cpu_ns": 1898533585,
+   "wall_ns": 1907509053
+  },
+  "aa_controls": [
+   {
+    "a": "trace_a",
+    "accepted": true,
+    "b": "trace_b",
+    "clock": "wall_ns_per_call",
+    "paired_ratios": [
+     0.9145471452999823,
+     1.010768481571646,
+     1.0984178387232197,
+     1.0071321570605238,
+     0.9886381668197595,
+     1.0562009484646504,
+     0.9034626203913877,
+     0.8376546728842841,
+     0.9931949468144189
+    ],
+    "summary": {
+     "max": 1.0984178387232197,
+     "median": 0.9931949468144189,
+     "min": 0.8376546728842841,
+     "n": 9
+    }
+   },
+   {
+    "a": "polynomial_a",
+    "accepted": true,
+    "b": "polynomial_b",
+    "clock": "wall_ns_per_call",
+    "paired_ratios": [
+     1.1934411004785284,
+     1.0230976785102393,
+     1.1666513089098371,
+     1.1425386382676532,
+     0.8625197217090589,
+     0.9699035939028531,
+     1.0151318173346666,
+     0.8837742615192519,
+     0.9452918795678179
+    ],
+    "summary": {
+     "max": 1.1934411004785284,
+     "median": 1.0151318173346666,
+     "min": 0.8625197217090589,
+     "n": 9
+    }
+   },
+   {
+    "a": "openssl_projective_a",
+    "accepted": true,
+    "b": "openssl_projective_b",
+    "clock": "wall_ns_per_call",
+    "paired_ratios": [
+     1.0327932164283053,
+     1.001743901831506,
+     1.1034866781595283,
+     0.8019350230998513,
+     1.0462617277260233,
+     0.9645769394796748,
+     1.045151385833838,
+     0.946400528789565,
+     0.9922624770951557
+    ],
+    "summary": {
+     "max": 1.1034866781595283,
+     "median": 1.001743901831506,
+     "min": 0.8019350230998513,
+     "n": 9
+    }
+   },
+   {
+    "a": "trace_a",
+    "accepted": true,
+    "b": "trace_b",
+    "clock": "thread_cpu_ns_per_call",
+    "paired_ratios": [
+     0.9190678473455445,
+     0.9456449632084749,
+     1.0937820932698266,
+     1.01162705569951,
+     0.9878320222266199,
+     1.056322487558687,
+     0.9039595409983978,
+     0.8335275611998689,
+     0.9925785719483348
+    ],
+    "summary": {
+     "max": 1.0937820932698266,
+     "median": 0.9878320222266199,
+     "min": 0.8335275611998689,
+     "n": 9
+    }
+   },
+   {
+    "a": "polynomial_a",
+    "accepted": true,
+    "b": "polynomial_b",
+    "clock": "thread_cpu_ns_per_call",
+    "paired_ratios": [
+     1.19438897495669,
+     1.0250226750372595,
+     1.1686147779152678,
+     1.1422551622486652,
+     0.8947721227767214,
+     0.9682571450902399,
+     1.0133533290026333,
+     0.8853381662289094,
+     0.9753501847138394
+    ],
+    "summary": {
+     "max": 1.19438897495669,
+     "median": 1.0133533290026333,
+     "min": 0.8853381662289094,
+     "n": 9
+    }
+   },
+   {
+    "a": "openssl_projective_a",
+    "accepted": true,
+    "b": "openssl_projective_b",
+    "clock": "thread_cpu_ns_per_call",
+    "paired_ratios": [
+     1.0328046160619269,
+     1.0017531575829168,
+     1.1034940699849043,
+     0.8019252465837288,
+     1.0463403247295753,
+     0.9645564482195399,
+     1.0258729073695183,
+     0.9471322000855179,
+     0.9916208060321762
+    ],
+    "summary": {
+     "max": 1.1034940699849043,
+     "median": 1.0017531575829168,
+     "min": 0.8019252465837288,
+     "n": 9
+    }
+   }
+  ],
+  "limits": "28 signed full-point fixtures, eight additive pairs and exact target identity pass. All six A/A controls pass. Setup is separately charged in the report. Partial host observability; no L2 admission, independent certificate replay or external same-map timing. OpenSSL is only an addition reference. Prior failed wall controls remain in their original record. Round-72 and carrier/return/walk costs remain open."
  }
 }

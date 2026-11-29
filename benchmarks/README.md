@@ -16,6 +16,14 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic local base-field evaluation (outside the admitted IC table):
+[P-192 degree-311 kernel polynomial, 2026-11-29](20261129-p192-degree311-basefield-local/README.md).
+Nine paired rounds: polynomial162.265 us CPU/call; trace/polynomial
+CPU13.022x and wall12.999x. All A/A controls and28 signed full-point
+fixtures pass; exact target-equation identity retained. Xeon8573C/KVM,
+localCPU0, no L2. Same-map external comparison: not run; OpenSSL is an
+addition reference. [pcc:unverified]
+
 Diagnostic local component timing (outside the admitted IC table):
 [P-192 degree-311 evaluator, 2026-11-29](20261129-p192-degree311-local-timing/README.md).
 Median trace thread CPU 2.336 ms/call; nine paired rounds give original/trace

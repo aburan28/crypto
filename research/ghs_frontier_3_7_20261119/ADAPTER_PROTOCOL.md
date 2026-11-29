@@ -112,6 +112,12 @@ matched M-equivalent calibration has not been applied. Consequently complete
 method-phase coverage does not authorize a timing run, an end-to-end claim, or
 a leaderboard change.
 
+The offline native L2 route carries V2 through the existing ECBench image,
+replay-all, isolation, A/A, and exact-Pod readback path. Its q=223
+reference/control spec is byte-identical and the frozen measurement-contract
+digest is checked in the bundle, image, Pod output, and launcher readback.
+This is route qualification code, not an executed measurement or authorization.
+
 The source-bound implementation and calibration boundary is frozen in
 `ws5_matched_ghs/measurement_contract.json`. It binds V2 and its transitive
 producer/runner source closure, maps `fq_mul`, `fq_inv`, modular scalar
@@ -156,7 +162,7 @@ template.
 | Frozen source identity | 11-file SHA-256 closure in `measurement_contract.json` | final Git revision, binary and image digests |
 | Matched M-eq calibration | executable schema/formula/median/ratio/600-triple checks | 33 real `(q, seed)` receipts |
 | Same pricing for IC and rho | each calibration requires `applied_to=[historical_ic,rho]` | raw arms bound to each receipt |
-| L2 and custody admission | ten-receipt operator-preflight validator | authorized operator receipts and executable split runner |
+| L2 and custody admission | native q=223 ECBench route plus contract-bound build/image/Pod/readback controls; ten-receipt preflight validator | published digest, executed qualification, authorized operator receipts, then the frozen full-grid launch envelopes |
 | Frontier or leaderboard update | explicitly false in implementation contract | complete grid, replay, independent validation and PCC standing |
 
 ## Measurement remains blocked
@@ -168,3 +174,5 @@ exactly those in `PROTOCOL.md` and
 section 18. They require the admission receipts in
 `problems/ghs-strong-rho-measurement-admission.md`. A failed admission check is
 an infrastructure outcome, not permission to shrink or substitute the run.
+The offline q=223 route spec does not replace any grid cell, repetition,
+calibration receipt, or promotion gate.

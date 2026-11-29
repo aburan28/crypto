@@ -5,6 +5,12 @@ geometry: margin=22mm
 fontsize: 10pt
 ---
 
+The subsequent base-field kernel-polynomial implementation is documented in
+BASEFIELD_REPORT.md: 28 signed P-192 full-point controls and an exact target
+identity pass; nine paired rounds give CPU13.022x and wall12.999x over trace,
+with construction and certification separately charged. [pcc:unverified]
+
+
 The native Rust implementation contains original full-point Vélu evaluation,
 a paired rational evaluator, and a Frobenius-trace evaluator for base-field
 inputs. The owner-authorized local P-192 qualification **passed** after repair
@@ -58,8 +64,9 @@ the paper's operation table is not transferred to it.
 The constructor also checks source/target nonsingularity, complete signed
 orbit coverage, Frobenius correspondence of every term, distinct poles and
 nonzero double-pole coefficients. The last checks are the programmed premises
-for a degree-311 pole argument; there is no new formal identity certificate
-or symbolic polynomial expansion in this delivery. Original and paired maps
+for a degree-311 pole argument. The original evaluator release had no
+symbolic polynomial expansion; the subsequent base-field certificate is
+documented in BASEFIELD_REPORT.md. No formal proof is supplied. Original and paired maps
 handle kernel points before inversion and assert source membership. The trace
 API returns an error for off-curve or extension-field inputs.
 
