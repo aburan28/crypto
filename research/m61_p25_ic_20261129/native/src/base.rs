@@ -23,6 +23,10 @@ pub struct Base {
     pub setup_ga: u64,
     /// Number of equal-x adjacent pairs in the working base (sorted x).
     pub dup_x: usize,
+    /// Lift-valid base points before projection.
+    pub candidates: usize,
+    /// Indices (in the unprojected base order) of points with [h]P = O, dropped.
+    pub dropped: Vec<u64>,
 }
 
 /// FNV-1a 64 over the little-endian bytes of the sorted x list.
@@ -107,17 +111,32 @@ impl Base {
         }
         let projected = project && grp.h > 1;
         let mut work = Vec::with_capacity(pts.len());
-        for &pt in &pts {
+        let mut kept = Vec::with_capacity(pts.len());
+        let mut dropped = Vec::new();
+        for (idx, &pt) in pts.iter().enumerate() {
+            if !c.on_curve(pt) {
+                return Err("base point not on the curve".into());
+            }
             let q = if projected { c.mul(pt, grp.h) } else { pt };
             match q {
-                Point::Aff(x, y) => work.push((x, y)),
-                Point::Inf => return Err("projected base point is the point at infinity".into()),
+                Point::Aff(x, y) => {
+                    work.push((x, y));
+                    kept.push(pt);
+                }
+                // [h]P = O: P has no component in the order-r subgroup (log mod r is 0);
+                // it is dropped from the working base and recorded.
+                Point::Inf => dropped.push(idx as u64),
             }
+        }
+        let candidates = pts.len();
+        let pts = kept;
+        if pts.len() < 4 {
+            return Err("base has fewer than 4 points after projection".into());
         }
         let mut xs: Vec<u64> = work.iter().map(|w| w.0).collect();
         xs.sort_unstable();
         let dup_x = xs.windows(2).filter(|w| w[0] == w[1]).count();
-        Ok(Base { spec: spec.clone(), pts, work, projected, setup_ga: ga_get() - ga0, dup_x })
+        Ok(Base { spec: spec.clone(), pts, work, projected, setup_ga: ga_get() - ga0, dup_x, candidates, dropped })
     }
 
     pub fn b(&self) -> usize {
@@ -148,6 +167,9 @@ impl Base {
             kv("n", n),
             kv("base_seed", seed),
             kv("B", u(self.b() as u64)),
+            kv("base_projected", J::B(self.projected)),
+            kv("base_points_before_projection", u(self.candidates as u64)),
+            kv("projected_to_infinity_dropped", J::A(self.dropped.iter().map(|&i| u(i)).collect())),
             kv("x_digest_fnv1a64", J::S(format!("{:016x}", fnv1a64_sorted(&xs)))),
             kv("working_x_digest_fnv1a64", J::S(format!("{:016x}", fnv1a64_sorted(&wx)))),
             kv("working_base_dup_x_pairs", u(self.dup_x as u64)),

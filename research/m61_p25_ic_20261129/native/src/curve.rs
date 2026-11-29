@@ -109,6 +109,7 @@ impl Curve {
         }
     }
 
+    #[cfg(test)]
     pub fn sub(&self, p: Point, q: Point) -> Point {
         self.add(p, self.neg(q))
     }

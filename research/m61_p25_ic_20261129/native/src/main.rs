@@ -509,7 +509,8 @@ fn cmd_solve(a: &Args) -> Result<(), String> {
     let mut dr = Xs64::new(dseed)?;
     let k = dr.range1(r);
     let g1 = ga_get();
-    let q = c.mul(gv, k);
+    let q = c.mul(gen.g, k);
+    let qv = c.mul(q, hv);
     let mut trials = 0u64;
     let mut kp = None;
     let mut used_decomp = None;
@@ -518,13 +519,11 @@ fn cmd_solve(a: &Args) -> Result<(), String> {
         trials += 1;
         let cc = dr.range1(r);
         let dd = dr.range1(r);
-        // R = [c]Q + [d]G in the working group (hv-multiple when unprojected composite)
-        let rp = c.add(c.mul(q, cc), c.mul(gv, dd));
+        // R = [c]Q + [d]G = [c k + d]G in the working group
+        let rp = c.add(c.mul(q, cc), c.mul(gen.g, dd));
         let Point::Aff(rx, ry) = rp else { continue };
         let mut out = BTreeSet::new();
         dst += tab.query(grp.f, rx, ry, &mut sc, &mut out);
-        // the table holds the unmultiplied working base; with hv > 1 the oracle runs on
-        // hv-multiples only if hv == 1. Restrict descent to hv == 1 semantics:
         if let Some(d) = out.iter().next() {
             let mut acc: u64 = 0;
             for &(i, sg) in d.iter() {
@@ -540,7 +539,7 @@ fn cmd_solve(a: &Args) -> Result<(), String> {
     }
     let descent_ga = ga_get() - g1;
     let kprime = kp.unwrap_or(0);
-    let q_ok = kp.is_some() && c.mul(gv, kprime) == q;
+    let q_ok = kp.is_some() && c.mul(gv, kprime) == qv;
     let success = kp == Some(k) && q_ok && logs_ok == b as u64;
     v.extend([
         kv("descent_seed", u(dseed)),
@@ -552,6 +551,7 @@ fn cmd_solve(a: &Args) -> Result<(), String> {
         kv("descent_decomposition", used_decomp.map(|d| decomp_json(&d)).unwrap_or(J::Null)),
         kv("k_prime", if kp.is_some() { u(kprime) } else { J::Null }),
         kv("k_prime_times_G_equals_Q", J::B(q_ok)),
+        kv("descent_check_multiplier", u(hv)),
         kv("success", J::B(success)),
     ]);
     emit(a, &J::O(v))
