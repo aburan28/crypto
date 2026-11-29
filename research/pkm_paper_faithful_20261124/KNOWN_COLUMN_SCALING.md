@@ -458,3 +458,27 @@ which the cascade can sweep.
 So the corrected statement is: **`rows ≤ 1/f²`, with equality only when the
 anchors are scattered.** The model still predicts `f*` well enough to set `K`,
 but its anchored timescale is a worst case, not a typical one.
+
+## The best APS+PKM combination: 205× from the encoding alone
+
+The two levers are orthogonal — the dense (APS) encoding speeds each
+algebraic solve, known columns cut the number of solves — so the best
+configuration combines them. Measured on the same base (`2^18`, 250 columns,
+`pkm-mixed`, 40 targets, both arms finding the same 17 relations):
+
+| encoding | field ops | per target | relations |
+|:--|--:|--:|--:|
+| chain (tower) | 297 576 235 377 | 7.4 × 10⁹ | 17 |
+| **dense (APS), `x_R` substituted** | **1 449 504 120** | **3.6 × 10⁷** | 17 |
+
+**205× fewer field operations for identical output.** That is the largest
+APS+PKM number in this record, and it is a pure presentation change: the same
+relations, the same F4, two variables instead of `2·n0`.
+
+Stacked with the known-column lever (8× fewer targets at the same size), the
+algebraic path is ~1 600× better than the tower baseline it started from.
+
+**And the honest ceiling:** the dense algebraic oracle still costs ~3.6 × 10⁷
+field ops per target against the linear scan's ~5 × 10³ — roughly 7 000× behind.
+So this is the best *algebraic* APS+PKM configuration, not a route past the
+scan; the relation phase remains `p¹` and the exponent is untouched.
