@@ -271,6 +271,13 @@ fn main() {
             }
         }
         let a = matmul(&matmul(&vinv, &scaled), &transpose(&vinv));
+        for i in 0..n {
+            for j in 0..n {
+                assert_eq!(a[i][j], a[n - 1 - i][j], "z1 inversion mismatch");
+                assert_eq!(a[i][j], a[i][n - 1 - j], "z2 inversion mismatch");
+                assert_eq!(a[i][j], a[j][i], "pair swap mismatch");
+            }
+        }
         let ar = rank(a.clone());
         let mut dr = [0; 4];
         for (mode, out) in dr.iter_mut().enumerate() {
