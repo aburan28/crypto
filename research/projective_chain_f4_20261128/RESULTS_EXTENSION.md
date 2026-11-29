@@ -41,6 +41,32 @@ The original cold boundary still applies: each target and arm had its own
 process, factor base and prepared system, with one CPU, 4 GiB address-space
 limit and 30-second deadline. Timings are local diagnostics. The data do not
 identify a smoother auxiliary curve map, prove an asymptotic cost, or complete
-the intended no-preprocessing PDP result. The `t=3` F4 censoring reason needs
-a narrower diagnostic of the solver's bound flags before changing another
-limit.
+the intended no-preprocessing PDP result. The `t=3` F4 censoring reason is
+examined in the adaptive diagnostic below.
+
+## Adaptive F4 stop diagnostic
+
+The frozen five-cell trace from source `3f8b144c02` and the four-cell
+stopped-step follow-up from source `49807d5326` are retained separately under
+`evidence/diagnostic-20261129-v1/` and
+`evidence/diagnostic-20261129-stopped-step/`. Both checksum manifests verified;
+all nine processes exited 0 and agreed with the independent group-law truth.
+[pcc:unverified]
+
+| `t=3,m=4,degree=12` arm and target | Aborted step sparse nonzeros | Aborted reducer block dense entries |
+|---|---:|---:|
+| Affine chain, cancellation | 121,981 | 1,978,903 |
+| Affine chain, fixed scalar | 122,006 | 1,978,903 |
+| Projective, cancellation | 143,847 | 5,456,295 |
+| Projective, fixed scalar | 129,533 | 4,553,488 |
+
+Each aborted step was degree 7. The sparse nonzero counts were below the
+configured one-million cap, while the planned dense reducer blocks exceeded
+it. The native report set `oversize=true`, `timed_out=false` and
+`pairs_above_bound=0` in all four `t=3` cases. The `t=2,degree=8` projective
+control set all three flags false. Thus the observed `t=3` censoring is the
+dense reducer block guard, not a degree-12 or 250 ms deadline stop. The
+projective arm's planned dense blocks were larger on both matched targets.
+Trace timing and memory are diagnostic only. A different chart, elimination
+order or chain topology would require its own exactness and charged-cost test;
+these data alone do not establish a smoother auxiliary map.
