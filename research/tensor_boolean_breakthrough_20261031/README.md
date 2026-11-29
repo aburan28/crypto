@@ -302,8 +302,20 @@ The null changes only the global wiring of interior ports while preserving the v
     for curve-order prime factors. The hypotheses `nu0 <= ell_i`, actual
     factor-base coverage and draws, Howell/CRT and small-prime output,
     restart expectation, and all bit costs remain open. [pcc:unverified]
-24. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-25. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+24. **Kernel-checked 2026-11-29:** `MachineRoundOutput` composes the explicit
+    prime-power schedule with the pinned `ECDLP.L114.round_output` theorem.
+    It extracts a concrete successful shift and tag function, then proves that
+    every local-result function satisfying the selected-prime `HowellSpec`
+    and complementary Pohlig--Hellman residue condition makes `runFinal`
+    return `some o` with `o • P = Q`. Acceptance and selected planted-block
+    nonsingularity remain in the conclusion. The theorem does not manufacture
+    Howell or PH results: their exact executable specifications remain visible
+    premises. `lake build MachineRoundOutput` completes 9,686 jobs and the
+    full proof gate reports `PASS 611 thm 0 trusted`. Executable local solvers,
+    retry expectation, curve-family coverage, and complete bit costs remain
+    open. [pcc:unverified]
+25. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+26. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 

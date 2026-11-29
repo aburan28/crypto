@@ -2127,3 +2127,41 @@ the exact pinned sources inspected directly were
 asymptotic supply of suitable prime factors, discharge `nu0 <= ell_i`, build
 Howell/CRT or small-prime outputs, prove a retry bound, or account for bit
 costs. [pcc:unverified]
+
+## 2026-11-29 scheduled successful-round output composition
+
+`MachineRoundOutput.lean` composes the explicit schedule with the pinned
+successful-round correctness path. The theorem
+`machineRoundSpec_scheduled_output`:
+
+- extracts the successful `nu` and tag function from
+  `machineRoundSpec_scheduled_positive_success`;
+- preserves actual machine acceptance and selected planted-block
+  nonsingularity;
+- passes every generated-lattice `GoodAt` witness to
+  `ECDLP.L114.round_output`; and
+- concludes that `runFinal` returns `some o` with `o • P = Q` whenever the
+  supplied local results satisfy the exact Howell and PH specifications.
+
+Validation commands:
+
+```text
+lake build MachineRoundOutput
+tools/lean/proof-gate.sh --out /tmp/machine-round-output-gate \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,686 jobs. The full gate reports:
+
+```text
+PASS 611 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The knowledge-base wrapper `scripts/research-kb` remains absent. The exact
+pinned primary interfaces inspected directly were
+`.lake/packages/ECDLPv2/v2/lean/ECDLPv2/L114_Main.lean` (`HowellSpec`,
+`howell_localSol`, `round_output`) and `L114_Crt.lean` (`localSol_of_ph`,
+`runFinal_complete`, `runFinal_sound`). No executable Howell implementation
+exists in the pinned source tree. Accordingly, the theorem preserves Howell
+and PH specifications as assumptions and makes no runtime claim for them.
+[pcc:unverified]
