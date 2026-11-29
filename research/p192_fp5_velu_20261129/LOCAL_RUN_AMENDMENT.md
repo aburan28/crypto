@@ -28,3 +28,31 @@ Main SHA-256:
 `f0d693c4aabdbb1a1785234eda45f77f05b17fb3021c79d475b589351da4c34f`.
 The source was published in merged PR #5666. No wall-time comparison or
 attack-level speed claim follows from this qualification run.
+
+## Corrected attempt, frozen after the initial failure
+
+The first attempt `runs/local-20261129T1951Z` exited 1 at the source-generator
+guard. The pinned b string had 49 hex digits and an extra C before its final
+9B1. OpenSSL 3.5.7's native `prime192v1` parameter output confirms the standard
+48-digit value `64210519E59C80E70FA7E9AB72243049FEB8DEECC146B9B1`.
+Its output is retained in `openssl-prime192v1.txt`. This repairs the intended
+standard-curve input; it does not change the selected curve to accommodate a
+result. The first failure and its original input hashes remain immutable.
+
+The corrected main now rejects noncanonical parameter encodings before field
+construction and separates off-curve from order failures. A new native test
+checks the generator equation using base integer arithmetic, its standard
+coordinates, and rejection of the original bad coefficient. All four unit
+tests and the optimized build pass.
+
+One materially corrected attempt, with the same limits and acceptance checks:
+
+```sh
+bash research/p192_fp5_velu_20261129/run_local.sh runs/local-20261129T1954Z
+```
+
+Corrected binary SHA-256:
+`0c68529ef2dfb8c4f0cf78b90cbffd4db686c06fbc2b390036af177f4ceeb924`.
+Corrected main SHA-256:
+`711ae8b05186715aa3b3ed7db80d542410dc26fb9b1a3fdcfb2d127bd6753b88`.
+Library and lockfile are unchanged. No unchanged retry is allowed.

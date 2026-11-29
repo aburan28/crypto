@@ -5,7 +5,7 @@ test "$#" = 1
 task_output=$1
 case "$task_output" in runs/local-*) ;; *) exit 2 ;; esac
 task_binary=native/target/release/p192-fp5-velu
-printf '%s  %s\n' ab84709fee0f58002345ecc2916a860c15b4f747bb749798cb3606f54ee0fca6 "$task_binary" | sha256sum -c -
+printf '%s  %s\n' 0c68529ef2dfb8c4f0cf78b90cbffd4db686c06fbc2b390036af177f4ceeb924 "$task_binary" | sha256sum -c -
 mkdir -p runs
 mkdir "$task_output"
 git rev-parse HEAD > "$task_output/local-source-commit.txt"
