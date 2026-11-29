@@ -254,6 +254,27 @@ condition with an executable solver. Those implementations and bit costs,
 plus restart expectation and curve-family coverage, remain separate
 obligations. [pcc:unverified]
 
+`MachinePrimeOrderSchedule` removes the abstract selected-factor supply issue
+for a prime-order group. It takes the singleton system
+
+```text
+index type = Fin 1,  q_0 = ell_0 = N,  v_0 = 1,
+I = univ,  nu0 = 8B,
+```
+
+and derives every schedule premise from `N` prime, `8B <= N`, and `s >= 4`.
+In particular, positivity of the checked root base gives `8 <= N`; monotonicity
+of powers gives `8 <= N^(s-3)`; the sample budget is exactly
+`4*(2B) <= 8B`; and the singleton cofactor is one. The conclusion explicitly
+includes pairwise coprimality and `N = product_i q_i`, along with the concrete
+successful-round witness and unique `GoodAt` result. The targeted build
+completes 9,686 jobs and the final proof gate reports
+`PASS 612 thm 0 trusted`.
+
+This specialization does not establish the factor-base coverage/draw bound or
+implement and cost Howell reduction. Retry expectation and end-to-end bit
+complexity remain separate obligations. [pcc:unverified]
+
 ## Claim boundary
 
 No result in the proposed rank census proves a subexponential ECDLP algorithm. E1 can identify or reject a finite-size compression mechanism. E4 can establish an exact-engine improvement on a frozen ladder. E5 can establish complete relation-oracle progress. A complexity claim still needs a proved family invariant and complete end-to-end cost theorem. [pcc:unverified]
