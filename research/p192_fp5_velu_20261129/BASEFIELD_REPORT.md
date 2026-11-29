@@ -42,7 +42,7 @@ arithmetic. The exact Sage source/formula citation is pinned in
 ![Construction, certificate and measured evaluation. Source: native result and operation counters.](basefield-flow.png){width=100%}
 
 The runner constructs $N=RD^2$ and $M=N'D-2ND'$, of degrees 311 and 465,
-and verifies every coefficient of
+and checks the coefficient identity
 
 $$fM^2-N^3-a'ND^4-b'D^6=0.$$
 
@@ -152,5 +152,5 @@ remain open. Raw evidence is `basefield/local-20261129-a/`; source commit
 `06eb2b83741b` and all input hashes are retained. The record suffix is
 `20261129T2219Z-p192-degree311-basefield-local`. The benchmark entry and daily
 exporter reproduce these measurements. Git custody is retained; no S3 upload
-or official PCC promotion is asserted. The IC scoreboard is unchanged because
-this component comparison adds no complete solver measurement.
+or official PCC promotion is asserted. A labeled diagnostic panel copies the
+measurements into the scoreboard and leaderboard; ranked IC results are unchanged.
