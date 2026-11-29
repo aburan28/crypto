@@ -40,6 +40,8 @@ theorem machineRoundSpec_primeOrder_positive_success
     let R := machineRoundSpec (N := N) (s := s) (draws := draws)
       n a b V hN nonsingular
     let Ω := Fin draws → (Fin 4 → ZMod N)
+    Pairwise (Function.onFun Nat.Coprime q) ∧
+    N = ∏ j, q j ∧
     ∃ ν : ℕ, ν < 8 * B ∧ ∃ tags : Ω,
       R.Acc (ECDLP.L114.trans (ECDLP.L114.evG V hN) R.Orc
         (R.shift ν) [] draws tags) ∧
@@ -59,6 +61,11 @@ theorem machineRoundSpec_primeOrder_positive_success
     intro i
     simp [e]
   have hprime : ∀ i, (q i).Prime := fun _ => Fact.out
+  have hpair : Pairwise (Function.onFun Nat.Coprime q) := by
+    intro i j hij
+    exact (hij (Subsingleton.elim i j)).elim
+  have hNprod : N = ∏ j, q j := by
+    simp [q]
   have hqM : ∀ i, q i * ECDLP.L114.cofac q i = N := by
     intro i
     fin_cases i
@@ -94,7 +101,8 @@ theorem machineRoundSpec_primeOrder_positive_success
     enoughSamples largePrimePower c cNonnegative cAtMostOne coverage enoughDraws
   dsimp only at success
   obtain ⟨ν, hν, tags, hAcc, hBlock, hGood⟩ := success
-  refine ⟨ν, hν, tags, hAcc, ?_, fun i => hGood i (Finset.mem_univ i)⟩
+  refine ⟨hpair, hNprod, ν, hν, tags, hAcc, ?_,
+    fun i => hGood i (Finset.mem_univ i)⟩
   simpa [q] using hBlock
 
 end TensorBoundaryBounds
