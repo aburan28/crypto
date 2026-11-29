@@ -51,9 +51,13 @@ Kaarelson's proposed source decomposes `R` into `m` factor-base points with `x <
 
 ## Ceiling from an existing ordinary Prime31 source
 
-The separate B677 M31 [11-round cold graph-control record](../prime31_graph_ecdlp_20261123/evidence/graph-15x-e2e-20261128/timing-e2e.jsonl) reports single-thread internal cold wall and its `g_sort_graph_replay` stage for each paired round (source SHA-256 `9bc22bf8aecbccdff6bac55b36e5644211abab553bbe8965963f0cee480910ca`). The [original run report](../prime31_graph_ecdlp_20261123/evidence/graph-15x-e2e-20261128/README.md) identifies its frozen source and host. This is a reanalysis of retained records, not a new run and not a comparison against a new rho arm.
+The separate B677 M31 [11-round cold graph-control record](../prime31_graph_ecdlp_20261123/evidence/graph-15x-e2e-20261128/timing-e2e.jsonl) reports single-thread internal cold wall and its `g_sort_graph_replay` stage for each paired round. Its source SHA-256 is:
 
-![Actual cold wall and a hypothetical zero-cost sort, graph and replay stage, 11 rounds](STAGE_CEILING.png)
+`9bc22bf8aecbccdff6bac55b36e5644211abab553bbe8965963f0cee480910ca`
+
+The [original run report](../prime31_graph_ecdlp_20261123/evidence/graph-15x-e2e-20261128/README.md) identifies the frozen source and host. This is a reanalysis of retained records, not a new run or a comparison against a new rho arm.
+
+![Actual cold wall and a hypothetical zero-cost sort, graph and replay stage, 11 rounds](STAGE_CEILING.png){ width=75% }
 
 Chart source: [PGFPlots file](STAGE_CEILING.tex), [SVG](STAGE_CEILING.svg), and [paired derived values](stage-ceiling-paired.csv). The blue points are measured; the orange points are **hypothetical**. For each of the 11 `cand_t1` records, the orange value is `cold_wall_ms − g_sort_graph_replay_us / 1000`. The stage includes sorting and replay as well as graph rank, so removing all of it is deliberately more generous than replacing only the graph solver.
 
@@ -65,6 +69,10 @@ Chart source: [PGFPlots file](STAGE_CEILING.tex), [SVG](STAGE_CEILING.svg), and 
 | Median paired actual/floor ratio | 1.102× | hypothetical upper ceiling for this frozen pipeline |
 
 The paired ratio ranges from 1.089× to 1.158×. A faster graph backend alone therefore cannot produce a large whole-solver gain on this relation source. This bound does **not** apply to a different relation generator, a changed table, the later collection kernels, or the four-thread pipeline where graph work overlaps collection. It does not bound prime-field index calculus in general. The next technical dependency is a natural ordinary-curve relation source whose fully charged cold cost changes the dominant collection work; the repository's balanced projective S3/F4 successor is a separate, still conditional source investigation.
+
+## Generic five-sum cost versus the algebraic oracle
+
+Write `B = Θ(p^{1/5})` for the size of Kaarelson's signed-point factor base and assume a prime-order group of size `Θ(p)`. A direct generic `2+3` meet-in-the-middle enumerates `Θ(B³)` three-sums for its table, then `Θ(B²)` two-sums per sampled point. Even optimistically obtaining `Θ(B)` useful rows, its cold table plus queries cost `Θ(B³) = Θ(p^{3/5})`, before rank and target descent. Reusing the table across many targets changes the online accounting, but a cold single-target solve still pays for it. The [repository's optimized generic five-sum table](../prime_ksum_k5_20261028/README.md) uses a different tuned base and has a `p^{5/9}` cost law; its retained 36–48-bit counted fit is `0.547 [0.543, 0.554]` and it costs 9.7× and 11.0× its rho reference at 40 and 48 bits, respectively (`w=0`). These are generic-decomposition results, not Kaarelson's `p^{o(1)}` algebraic decomposition oracle. The missing practical step is an ordinary-prime-field relation finder that avoids the generic sum-table cost while producing enough independent five-term rows. [pcc:unverified]
 
 ## Graph review and unresolved checks
 
