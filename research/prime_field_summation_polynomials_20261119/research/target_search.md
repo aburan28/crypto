@@ -106,7 +106,7 @@ worst-case lookup bound. It marks the split chosen by the existing heuristic,
 so a future benchmark can compare the heuristic with the complete structural
 frontier without changing the search implementation.
 
-The paired `isogeny-labs/cryptanalysis` integration in PR #2157 implements
+The paired `isogeny-labs/cryptanalysis` integration in result PR #2162 implements
 the corresponding executable branch: one or two public signed prefix terms
 form a bridge point, and the residual is solved by the retained pair index.
 Its exhaustive toy-field tests establish witness-existence parity and full
