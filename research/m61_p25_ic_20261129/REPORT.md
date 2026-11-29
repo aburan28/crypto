@@ -394,7 +394,10 @@ B-relation assumption carries no hidden factor at these sizes.
 
 Root x-bases on E40 with cofactor-7 projection, generic 2+2 oracle, targets
 R = [a_t]G for seeded a_t. Each run had 60 minutes on 4 threads on this 4-vCPU
-container; binary sha256 `608c30ac…6df6` (`out/e40-binary.sha256`).
+container; binary sha256 `608c30ac…6df6` (`out/e40-binary.sha256`). The first attempt
+at B = 6502 shared one wrapper with the B = 2447 run. The session's 2-hour
+background-task limit killed it seconds before it would have written its record, so
+nothing from it was observed. The identical command was rerun alone (`out/COMMANDS.md`).
 
 | n | B | targets T | λ (per target) | λT | relations found | exact 95 % interval for the mean | exact in the full group | GA per target | s per target per thread |
 |---:|---:|---:|---:|---:|---:|---|---:|---:|---:|

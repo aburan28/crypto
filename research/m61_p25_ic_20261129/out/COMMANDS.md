@@ -116,3 +116,5 @@
 + ../native/target/release/p25 solve --k 31 --base root --n 1023 --seed 5 --extra 16 --one-per-target --no-project --deterministic --out k31-n1023-solve1-full.json
 + ../native/target/release/p25 yield --k 61 --base root --n 4950 --targets 100000000 --seed 11 --threads 4 --max-seconds 3600 --out e40-n4950.json
 + ../native/target/release/p25 yield --k 61 --base root --n 12810 --targets 100000000 --seed 12 --threads 4 --max-seconds 3600 --out e40-n12810.json
+# 10:08Z: the first attempt of the n=12810 run was killed by the session's 2-hour background-task limit seconds before completion (both E40 runs shared one wrapper); no record was written; the identical command was rerun alone
++ ../native/target/release/p25 yield --k 61 --base root --n 12810 --targets 100000000 --seed 12 --threads 4 --max-seconds 3600 --out e40-n12810.json
