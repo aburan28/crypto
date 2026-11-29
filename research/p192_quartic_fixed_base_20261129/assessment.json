@@ -1,0 +1,46 @@
+{
+  "assessment_date": "2026-11-29",
+  "standing": "protocol frozen; experiment not yet run; producer-unverified and unsigned separate arithmetic",
+  "claim": "The complete line-section closure of the accepted 9978-point quartic factor base can be enumerated, checked in the quartic Jacobian, transported to P-192, and independently assessed for rank beyond the 428 accepted vertical rows.",
+  "objects": {
+    "source": "retained kernel-3 smooth plane quartic",
+    "destination": "NIST P-192 prime192v1",
+    "backward": "B=f_*",
+    "input_sha256": "2d774d5d1e6bfe68122e550daaf23f24d2630d007faaaf52cf520bbf46c74500",
+    "coefficient_order": "6277101735386680763835789423176059013767194773182842284081"
+  },
+  "obligations": {
+    "existence": "open: enumerate the complete declared line family",
+    "construction": "accepted quartic, map, points, images, and 428 rows are hash-bound prior inputs with charged costs",
+    "correctness": "open: exact restriction products and actual KM zero checks for every newly accepted line",
+    "subgroup_preservation": "accepted for all 9978 input images; open for independent row reconstruction",
+    "measured_advantage": "not supported; recovery and matched native measurement are absent",
+    "scaling": "finite 9978-point line-family experiment only; no asymptotic claim"
+  },
+  "frozen_acceptance": {
+    "factor_base_points": 9978,
+    "projected_columns": 9977,
+    "baseline_rows": 428,
+    "baseline_rank": 428,
+    "enumerate_all_vertical_groups": true,
+    "enumerate_all_nonvertical_collinear_triples": true,
+    "enumerate_tangent_at_every_point": true,
+    "actual_km_check_every_new_relation": true,
+    "independent_p192_check_every_new_relation": true,
+    "exact_sparse_rank_agreement": true,
+    "all_applicable_controls_reject": true,
+    "cost_receipt_every_stage": true
+  },
+  "primary_positive_gate": "combined transported rank greater than 428",
+  "dependency_gate": "every nonzero left-kernel witness multiplies to zero in the original sparse matrix",
+  "recovery_gate": "attempt only from a genuine verified dependency carrying the required target information",
+  "observed": null,
+  "open_obligations": [
+    "implement and run the frozen complete enumeration",
+    "perform actual KM and independent P-192 checks",
+    "measure combined rank, dependency yield, and complete cost",
+    "attempt recovery if and only if its gate is reached",
+    "run a matched measured native baseline before any speedup claim",
+    "obtain an independent signed verdict if PCC standing is required"
+  ]
+}
