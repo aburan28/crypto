@@ -25,6 +25,23 @@ two-parameter map before accepting a rejection. [pcc:unverified]
   frozen protocol.
 - Froze `research/n83_degree5_structured_fibers_20261129/PROTOCOL.md` and
   `REQUIREMENTS.md` before implementation or measurement.
+- Extended the certified cover transfer to factor effective supports through
+  degree five, retain repeated factors, norm each irreducible component by its
+  complete Frobenius orbit, reconstruct the support and sum the target images.
+- Added `n83_degree5_structured_fiber_audit`, which constructs the actual
+  two-parameter chart, verifies reconstruction and both norm-sum identities,
+  records exact factorization types and complete 2+3 fibers, and compares a
+  matched seeded random-label control.
+- The dedicated release target passes `cargo check`. The full library test
+  target is unavailable in this sparse checkout because unrelated unit tests
+  use many omitted `include_str!`/`include_bytes!` fixtures; the new path is
+  exercised end to end by the audit binary instead.
+- Development slice: scalar 1, all 261,632 `(k0,k1)` pairs, 43,948 type-2+3
+  candidates, all 127 labels reached, fiber sizes 285--416, 219--284 occupied
+  `k1` slices per label, no affine-line fiber, maximum deterministic first hit
+  5,435 candidates, and zero reconstruction/norm/projected-sum failures.
+  This is producer-local development evidence, not the registered primary
+  result. [pcc:unverified]
 
 ## Decisions
 
@@ -37,6 +54,9 @@ two-parameter map before accepting a rejection. [pcc:unverified]
   complete charged route can support rejection or advancement.
 - The merged PR remains historical; the correction is isolated in draft PR
   #5623.
+- The one-class fiber distribution is broadly similar to its matched random
+  control, but this does not cost an algebraic inverse-fiber solver and cannot
+  support rejection.
 
 ## Open threads
 
