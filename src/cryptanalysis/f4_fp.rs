@@ -4179,6 +4179,30 @@ fn sparse_bprime_enabled() -> bool {
     *ON.get_or_init(|| std::env::var("F4_FP_SPARSE_BPRIME").as_deref() != Ok("0"))
 }
 
+fn sparse_bp_num() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    // Default dens ≤ 2/5: interleaved cool A/B on NTT m=3 t=5 @4t
+    // preferred 2/5 over 1/2 (~70–90 ms) and over 1/3/1/4.
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_SPARSE_BP_NUM")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (1..=8).contains(&n))
+            .unwrap_or(2)
+    })
+}
+
+fn sparse_bp_den() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_SPARSE_BP_DEN")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (1..=16).contains(&n))
+            .unwrap_or(5)
+    })
+}
+
 /// Bottom-up sequential deferred back-substitution: each later pivot is
 /// already fully reduced (and often sparser) before it is applied.  Default
 /// off — parallel back-sub wins when later pivots stay dense; opt in with
@@ -6294,14 +6318,16 @@ fn reduce_pairs_blocked(
         "accumulator bound"
     );
     let simd = lazy_simd_kind();
-    // Pack sparse B' rows once for the whole call: many NTT FL steps have
-    // dens ≤ 1/4 on a majority of reducers, so each hit walks nnz entries
-    // instead of a dense SIMD tile of mostly zeros.
+    // Pack sparse B' rows once for the whole call: dens ≤ num/den (default
+    // 2/5; override with `F4_FP_SPARSE_BP_NUM` / `F4_FP_SPARSE_BP_DEN`) so
+    // each hit walks nnz entries instead of a dense SIMD tile of zeros.
+    let bp_num = sparse_bp_num();
+    let bp_den = sparse_bp_den();
     let bprime_sp: Vec<Option<Box<[(u32, u32)]>>> = if sparse_bprime_enabled() {
         bprime
             .iter()
             .enumerate()
-            .map(|(j, row)| sparse_tail_u32_thresh(row, bstart[j], 1, 2))
+            .map(|(j, row)| sparse_tail_u32_thresh(row, bstart[j], bp_num, bp_den))
             .collect()
     } else {
         Vec::new()
@@ -13518,7 +13544,7 @@ impl Drop for VisitAccountingSession<'_> {
     }
 }
 
-const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 42] = [
+const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 45] = [
     "F4_DEBUG",
     "F4_FP_BARRETT_SKIP",
     "F4_FP_BRANCH",
@@ -13556,6 +13582,9 @@ const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 42] = [
     "F4_FP_PAR_PROF",
     "F4_FP_PAR_SYM_FRONTIER",
     "F4_FP_PAR_SYM_SEEDS",
+    "F4_FP_SPARSE_BPRIME",
+    "F4_FP_SPARSE_BP_DEN",
+    "F4_FP_SPARSE_BP_NUM",
     "F4_FP_SPARSE_DEF_DEN",
     "F4_FP_SPARSE_DEF_NUM",
     "F4_FP_SYMBOLIC_PAR",
