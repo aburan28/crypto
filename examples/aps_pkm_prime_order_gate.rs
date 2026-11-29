@@ -542,54 +542,70 @@ fn subgroup_x(curve: Curve) -> HashSet<i64> {
     result
 }
 
+#[derive(Clone, Copy)]
+struct Walk {
+    point: Point,
+    a: i64,
+    b: i64,
+}
+
+fn rho_step(curve: Curve, q: Point, seed: i64, walk: &mut Walk, cost: &mut Cost) {
+    cost.scalar_mods += 1;
+    match (walk.point.x + seed).rem_euclid(3) {
+        0 => {
+            walk.point = curve.add(walk.point, curve.g, cost);
+            cost.scalar_mods += 1;
+            walk.a = (walk.a + 1).rem_euclid(curve.n);
+        }
+        1 => {
+            walk.point = curve.add(walk.point, q, cost);
+            cost.scalar_mods += 1;
+            walk.b = (walk.b + 1).rem_euclid(curve.n);
+        }
+        _ => {
+            walk.point = curve.add(walk.point, walk.point, cost);
+            cost.scalar_mods += 2;
+            walk.a = (2 * walk.a).rem_euclid(curve.n);
+            walk.b = (2 * walk.b).rem_euclid(curve.n);
+        }
+    }
+}
+
 fn rho(curve: Curve, q: Point) -> (i64, Cost) {
     let mut cost = Cost::default();
     for seed in 0_i64..200 {
         cost.scalar_mods += 2;
-        let mut a = (seed * 7 + 1).rem_euclid(curve.n);
-        let mut b = (seed * seed + 3).rem_euclid(curve.n);
-        let mut x = curve.add(
-            curve.scale(a, curve.g, &mut cost),
-            curve.scale(b, q, &mut cost),
-            &mut cost,
-        );
-        let mut seen: HashMap<Point, (i64, i64)> = HashMap::new();
+        let a = (seed * 7 + 1).rem_euclid(curve.n);
+        let b = (seed * seed + 3).rem_euclid(curve.n);
+        let initial = Walk {
+            point: curve.add(
+                curve.scale(a, curve.g, &mut cost),
+                curve.scale(b, q, &mut cost),
+                &mut cost,
+            ),
+            a,
+            b,
+        };
+        let mut tortoise = initial;
+        let mut hare = initial;
         for _ in 0..400 {
-            cost.hash_calls += 1;
-            if let Some(&(aa, bb)) = seen.get(&x) {
-                cost.scalar_mods += 2;
-                let da = (aa - a).rem_euclid(curve.n);
-                let db = (bb - b).rem_euclid(curve.n);
-                if let Some(inverse) = curve.inv_scalar(db, &mut cost) {
-                    cost.scalar_mods += 1;
-                    let answer = (-da * inverse).rem_euclid(curve.n);
-                    if curve.scale(answer, curve.g, &mut cost) == q {
-                        return (answer, cost);
-                    }
-                }
-                break;
+            rho_step(curve, q, seed, &mut tortoise, &mut cost);
+            rho_step(curve, q, seed, &mut hare, &mut cost);
+            rho_step(curve, q, seed, &mut hare, &mut cost);
+            if tortoise.point != hare.point {
+                continue;
             }
-            cost.hash_calls += 1;
-            seen.insert(x, (a, b));
-            cost.scalar_mods += 1;
-            match (x.x + seed).rem_euclid(3) {
-                0 => {
-                    x = curve.add(x, curve.g, &mut cost);
-                    cost.scalar_mods += 1;
-                    a = (a + 1).rem_euclid(curve.n);
-                }
-                1 => {
-                    x = curve.add(x, q, &mut cost);
-                    cost.scalar_mods += 1;
-                    b = (b + 1).rem_euclid(curve.n);
-                }
-                _ => {
-                    x = curve.add(x, x, &mut cost);
-                    cost.scalar_mods += 2;
-                    a = (2 * a).rem_euclid(curve.n);
-                    b = (2 * b).rem_euclid(curve.n);
+            cost.scalar_mods += 2;
+            let da = (tortoise.a - hare.a).rem_euclid(curve.n);
+            let db = (tortoise.b - hare.b).rem_euclid(curve.n);
+            if let Some(inverse) = curve.inv_scalar(db, &mut cost) {
+                cost.scalar_mods += 1;
+                let answer = (-da * inverse).rem_euclid(curve.n);
+                if curve.scale(answer, curve.g, &mut cost) == q {
+                    return (answer, cost);
                 }
             }
+            break;
         }
     }
     panic!("rho did not finish for Q={q:?}");
