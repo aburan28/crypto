@@ -5024,24 +5024,69 @@ fn rref_u32_barrett_deferred(
             };
             // Pivot residue already reduced into acc[c]. Fuse remaining
             // Barrett + monic scale into one pass (exact same residues);
-            // columns before c stay zero.
+            // columns before c stay zero.  Exact-zero after the first
+            // Barrett skips the inv multiply (common on sparse tails).
             let inv = invmod(acc[c], fp.p);
             let mut row = vec![0u32; acc.len()];
             let mut j = c;
-            while j + 4 <= acc.len() {
+            while j + 8 <= acc.len() {
                 let r0 = fp.reduce(acc[j]);
                 let r1 = fp.reduce(acc[j + 1]);
                 let r2 = fp.reduce(acc[j + 2]);
                 let r3 = fp.reduce(acc[j + 3]);
-                row[j] = fp.reduce(r0 * inv) as u32;
-                row[j + 1] = fp.reduce(r1 * inv) as u32;
-                row[j + 2] = fp.reduce(r2 * inv) as u32;
-                row[j + 3] = fp.reduce(r3 * inv) as u32;
-                j += 4;
+                let r4 = fp.reduce(acc[j + 4]);
+                let r5 = fp.reduce(acc[j + 5]);
+                let r6 = fp.reduce(acc[j + 6]);
+                let r7 = fp.reduce(acc[j + 7]);
+                row[j] = if r0 == 0 {
+                    0
+                } else {
+                    fp.reduce(r0 * inv) as u32
+                };
+                row[j + 1] = if r1 == 0 {
+                    0
+                } else {
+                    fp.reduce(r1 * inv) as u32
+                };
+                row[j + 2] = if r2 == 0 {
+                    0
+                } else {
+                    fp.reduce(r2 * inv) as u32
+                };
+                row[j + 3] = if r3 == 0 {
+                    0
+                } else {
+                    fp.reduce(r3 * inv) as u32
+                };
+                row[j + 4] = if r4 == 0 {
+                    0
+                } else {
+                    fp.reduce(r4 * inv) as u32
+                };
+                row[j + 5] = if r5 == 0 {
+                    0
+                } else {
+                    fp.reduce(r5 * inv) as u32
+                };
+                row[j + 6] = if r6 == 0 {
+                    0
+                } else {
+                    fp.reduce(r6 * inv) as u32
+                };
+                row[j + 7] = if r7 == 0 {
+                    0
+                } else {
+                    fp.reduce(r7 * inv) as u32
+                };
+                j += 8;
             }
             while j < acc.len() {
                 let r = fp.reduce(acc[j]);
-                row[j] = fp.reduce(r * inv) as u32;
+                row[j] = if r == 0 {
+                    0
+                } else {
+                    fp.reduce(r * inv) as u32
+                };
                 j += 1;
             }
             debug_assert_eq!(row[c], 1);
@@ -6124,9 +6169,10 @@ const FL_PAIR_BLOCK: usize = 64;
 
 /// Free columns per tile in [`reduce_pairs_blocked`]: a block's
 /// accumulators over one tile (64 × 256 × 8 bytes) stay in L2.
-/// Free-column tile width for blocked pair updates.  Default 1536: on
-/// NTT m=3 t=5 matched A/B preferred 1536 over 1024/768/256 (same
-/// `field_ops`; tight ~3400 ms @4t); override with `F4_FP_PAIR_TILE`.
+/// Free-column tile width for blocked pair updates.  Default 2048: on
+/// NTT m=3 t=5 matched A/B preferred 2048 over 1536/1024 (same
+/// `field_ops`; cool med ~3560 ms / best ~5.15× @4t); override with
+/// `F4_FP_PAIR_TILE`.
 fn fl_pair_tile() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *C.get_or_init(|| {
@@ -6134,7 +6180,7 @@ fn fl_pair_tile() -> usize {
             .ok()
             .and_then(|v| v.parse().ok())
             .filter(|&n| (32..=4096).contains(&n))
-            .unwrap_or(1536)
+            .unwrap_or(2048)
     })
 }
 
