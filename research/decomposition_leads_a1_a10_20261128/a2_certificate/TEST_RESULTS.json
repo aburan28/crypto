@@ -1,0 +1,83 @@
+{
+  "schema": "pkm-aux-isogeny-certificate-test-results/v1",
+  "date_utc": "2026-11-29",
+  "standing": "pcc:unverified",
+  "source": {
+    "repository": "isogeny-labs/cryptanalysis",
+    "revision": "a250e07c6c4258adcc7766196469f93901e72402",
+    "source_sha256": "d40c98ca130d9fbd7aad973d27370452ca3fe895c4c4a32d03542e255fa6c27e",
+    "cargo_lock_sha256": "6b70dc83b9bcd77f4d10171643fce9e66e1ce072a47b8fd9a7c0ee4e80bab6ab",
+    "binary_sha256": "3a3cfdeb44a10cf200110420605194b719216c1b7322a7d948b9303f671ff6a4"
+  },
+  "artifacts": {
+    "schema_sha256": "f60f45db253fd281810055d418616f734c5e76da9c0c600ea74e69cac1ce7695",
+    "validator_sha256": "38d1c012a8426adf73ecdf0e67ab9ec94a3f00e5250e7b3aa2f23fe1fc538c64",
+    "certificate_sha256": "eb3ac7a3d64ed90bb033b2f6cf8cbc56882bf1a5a92e3f39c9117b91f319e0e8",
+    "ms_sha256": "4b097e9822f217e178dddeb90d70e97fd90dcb492b0f3a6d1f6bbc585a30b1db",
+    "solution_sha256": "9ca2ab2fb0c8a2cd44e6ec9ee94d1ac88c68260bc02313321cf746167efc6970",
+    "producer_row_sha256": "e720bb02273c9d4f2b620864b23519dfaf5ef205b6e9a0638e52f7f3555a1362"
+  },
+  "builds": [
+    {
+      "command": "cargo build --release --locked --example pkm_tower_pilot",
+      "status": "failed",
+      "exit_code": 101,
+      "reason": "default rustc 1.87.0 is unsupported because sha2 0.11.1 requires rustc 1.88 or newer"
+    },
+    {
+      "command": "cargo +1.98.0 build --release --locked --example pkm_tower_pilot",
+      "status": "passed",
+      "exit_code": 0,
+      "rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+      "warnings": "two inherited dead-code warning groups in hashed-ecdl-tensor and one inherited unused graeffe_dickson warning"
+    }
+  ],
+  "producer_run": {
+    "status": "passed",
+    "exit_code": 0,
+    "rows": 1,
+    "planted_violations": 0,
+    "fixture": "p=127, t=2, m=2, degree-two auxiliary isogeny, one planted target, export-only"
+  },
+  "json_schema": {
+    "command": "python3 -c <Draft202012Validator.check_schema plus jsonschema.validate>",
+    "status": "passed"
+  },
+  "validator_with_source": {
+    "status": "passed",
+    "checks_passed": 40,
+    "mutations_rejected": [
+      "terminal_y",
+      "map_numerator",
+      "duplicate_fiber",
+      "column_id",
+      "ms_hash",
+      "ms_semantics",
+      "pole_policy",
+      "source_hash"
+    ]
+  },
+  "validator_without_source": {
+    "status": "passed",
+    "checks_passed": 37,
+    "mutations_rejected": [
+      "terminal_y",
+      "map_numerator",
+      "duplicate_fiber",
+      "column_id",
+      "ms_hash",
+      "ms_semantics",
+      "pole_policy"
+    ],
+    "not_checked": ["source_hash", "cargo_lock_hash", "source_revision"]
+  },
+  "development_corrections": [
+    {
+      "attempt": "portable self-test originally included the source-hash mutation while no source root was bound",
+      "observed": "the inapplicable mutation was accepted and the self-test rejected its own run",
+      "correction": "mutation_cases now omits source-custody mutations unless --source-root is supplied; the corrected portable run rejects all seven applicable mutations",
+      "scientific_effect": "none; the failed control exposed a test-harness expectation error before the result was frozen"
+    }
+  ],
+  "interpretation": "The bounded fixture and listed mutations pass the producer-independent validator. This is not independent PCC verification, not a general mixed-degree certificate, and not a speed or scaling result."
+}

@@ -1,0 +1,46 @@
+{
+  "schema": "a4.local-preflight/v1",
+  "date_utc": "2026-11-29",
+  "evidence_label": "pcc:unverified",
+  "source_revision": "eaf24f9d387f9a5331ce108f395d4799e2e93af6",
+  "amendment": {
+    "sha256": "2fcba804a4aac501862ca22453ee9f52089f9fcad010959fb4f58ac19a7e69ae",
+    "state": "prospective-ready-for-review",
+    "approved": false,
+    "controls_receipt_sha256": "91f260bbe6bf4cc99df202b5067d6de0b6879edef64964aa16c7665106528e1a",
+    "positive_control": "pass",
+    "mutation_negative_controls_passed": 9
+  },
+  "plan": {
+    "command": "python3 -B a4_adapter/run_ladder.py plan --source-root /tmp/a4-source-evidence-20261129/docs/notes/sumpoly-splitting-20261124",
+    "exit_code": 0,
+    "stdout_line_count": 7,
+    "stdout_sha256": "ef676f2ab37c2a7bf17dd62b504fd46be11239e37add5a65bcd5040a27cda4c4",
+    "interpretation": "parse control plus exact six requested cells emitted"
+  },
+  "check": {
+    "command": "python3 -B a4_adapter/run_ladder.py check --source-root /tmp/a4-source-evidence-20261129/docs/notes/sumpoly-splitting-20261124 --workspace-root /workspace/workspace-repo",
+    "exit_code": 1,
+    "stdout_stderr": "required tool is unavailable: msolve\n",
+    "stdout_stderr_sha256": "3c999c69727fb76fdd2d87d033097c261bf589d5f304349fd551617692a1cfbb",
+    "interpretation": "source and registry admission passed before missing-tool stop; Singular is also absent"
+  },
+  "run_admission": {
+    "command": "python3 -B a4_adapter/run_ladder.py run --source-root /tmp/a4-source-evidence-20261129/docs/notes/sumpoly-splitting-20261124 --workspace-root /workspace/workspace-repo --out /tmp/a4-admission-output-20261129 --deadline 2099-01-01T00:00:00Z --cost-ceiling-usd 1",
+    "exit_code": 1,
+    "stdout_stderr": "effective memory 16.00 GiB is below required 64 GiB\n",
+    "stdout_stderr_sha256": "84e52697692d3d9fe66e16f8de001c050212008c9a72626c114fbdda804b0498",
+    "output_directory_created": false,
+    "interpretation": "admission refusal occurred before any solver cell"
+  },
+  "environment": {
+    "effective_cgroup_memory_gib": 16,
+    "msolve_available": false,
+    "Singular_available": false,
+    "python": "3.12.14",
+    "sympy": "1.14.0",
+    "python_flint": "0.8.0",
+    "mpmath": "1.3.0"
+  },
+  "solver_cells_started": 0
+}

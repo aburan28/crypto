@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://isogeny-labs.invalid/a10/solver-result-v1.schema.json",
+  "title": "A10 solver result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "ir_sha256", "arm", "status"],
+  "properties": {
+    "schema": {"const": "a10.solver-result/v1"},
+    "ir_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "arm": {"enum": ["f4-native", "msolve", "mutantxl", "cdcl-t-fp", "minrank"]},
+    "status": {"enum": ["SAT", "UNSAT", "UNKNOWN"]},
+    "model": {"type": "object", "additionalProperties": {"type": "integer"}},
+    "minrank": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["order", "vector", "matrix"],
+      "properties": {
+        "order": {"type": "array", "items": {"type": "string"}},
+        "vector": {"type": "array", "items": {"type": "integer"}},
+        "matrix": {
+          "type": "array",
+          "items": {"type": "array", "items": {"type": "integer"}}
+        }
+      }
+    },
+    "unsat_proof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "sha256", "replay_receipt_sha256"],
+      "properties": {
+        "format": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "replay_receipt_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    }
+  }
+}
