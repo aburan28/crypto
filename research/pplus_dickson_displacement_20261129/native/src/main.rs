@@ -4,6 +4,7 @@ use std::fs;
 const P: u64 = 2_147_483_647;
 const W: usize = 17;
 type C = [[[u64; W]; W]; W];
+type Raw = [[[[u64; W]; W]; W]; W];
 fn add(a: u64, b: u64) -> u64 {
     let x = a + b;
     if x >= P {
@@ -201,6 +202,21 @@ fn evaluate(c: &C, x: &[u64; W], y: &[u64; W]) -> [u64; W] {
     f
 }
 
+fn specialize_z3(raw: &Raw, z3: u64) -> C {
+    let mut result = [[[0; W]; W]; W];
+    let powers = xp(z3);
+    for a in 0..W {
+        for b in 0..W {
+            for (k, &power) in powers.iter().enumerate() {
+                for d in 0..W {
+                    result[a][b][d] = add(result[a][b][d], mul(raw[a][b][k][d], power));
+                }
+            }
+        }
+    }
+    result
+}
+
 fn dickson_values(z: u64, count: usize) -> Vec<u64> {
     let mut result = vec![0; count];
     result[0] = 1;
@@ -248,9 +264,8 @@ fn main() {
         "usage: special-resultant <decompressed canonical map>"
     );
     let data = fs::read_to_string(&args[1]).unwrap();
-    let mut c = Box::new([[[0; W]; W]; W]);
+    let mut raw = Box::new([[[[0; W]; W]; W]; W]);
     let mut terms = 0;
-    let z = xp(2);
     let mut target = String::new();
     for line in data.lines() {
         if line.starts_with("META ") {
@@ -269,16 +284,18 @@ fn main() {
                 .map(|x| x.parse().unwrap())
                 .collect();
             assert_eq!(f.len(), 5);
-            let (a, b, d) = (
+            let (a, b, z, d) = (
                 (f[0] + 8) as usize,
                 (f[1] + 8) as usize,
+                (f[2] + 8) as usize,
                 (f[3] + 8) as usize,
             );
-            c[a][b][d] = add(c[a][b][d], mul(f[4] as u64, z[(f[2] + 8) as usize]));
+            raw[a][b][z][d] = f[4] as u64;
             terms += 1
         }
     }
     assert_eq!(terms, 83521);
+    let c = specialize_z3(&raw, 2);
     println!("META target={target} p={P} z3=2 input_terms={terms} seed_manifest=null");
     for m in [2, 4, 8] {
         let n = 16 * m + 1;
@@ -381,5 +398,22 @@ fn main() {
             checks += 1
         }
         println!("ROW n={} M={m} matrix={h}x{h} rank={br} shifts={},{},{},{} dickson={djr} samples={} heldout={checks} digest={:032x}",m/2,dr[0],dr[1],dr[2],dr[3],n*n,digest(&b));
+        let mut cross = vec![vec![0; 32]; 32];
+        for column in 0..32 {
+            let specialized = specialize_z3(&raw, (2 + 5 * column) as u64);
+            for row in 0..32 {
+                let x = xp((2 + row) as u64);
+                let y = xp((101 + 3 * row) as u64);
+                let f = evaluate(&specialized, &x, &y);
+                let value = resultant(&f, m);
+                if row < 8 && column == (3 * row + 1) % 32 {
+                    assert_eq!(value, sylvester(&f, m), "cross-pair Sylvester mismatch");
+                }
+                cross[row][column] = value;
+            }
+        }
+        let cross_digest = digest(&cross);
+        let cross_rank = rank(cross);
+        println!("CROSS n={} M={m} matrix=32x32 rank={cross_rank} samples=1024 sylvester=8 digest={cross_digest:032x}",m/2);
     }
 }
