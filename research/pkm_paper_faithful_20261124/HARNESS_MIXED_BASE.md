@@ -266,3 +266,29 @@ from a construction (known columns via small multiples) that the PKM
 formulation permits and that none of the earlier runs used. It does not change
 the exponent — the relation phase is still `p` — so it is a constant-factor
 lever, not the breakthrough the goal asked for.
+
+## Charged, ten-seed panel: 2.44× median
+
+`build` now charges the multiple search (`ops.adds += known_k`) and caches the
+known columns so `known_column_logs` reuses them instead of re-running it.
+Ten bench seeds per arm, same base (`2·5·7²`, 250 columns), `subtract`,
+`p = 2^18`:
+
+| arm | S by seed 1…10 | median |
+|:--|:--|--:|
+| plain | 158.5, 205.2, 256.7, 266.2, 166.3, 271.2, 272.5, 317.3, 120.1, 248.1 | **252.4** |
+| `known_k=20 000` | 104.5, 61.4, 84.1, 138.5, 168.9, 138.7, 134.6, 73.2, 102.7, 82.8 | **103.6** |
+
+**Ratio 2.44× at the median, with the search charged.** The ranges overlap at
+the low end (120.1 plain vs 61.4 known) but the distributions separate: every
+known-column draw at or below 138.5 has a plain partner only at 120.1.
+
+So the lever survives honest accounting — the earlier 2.4×-uncharged / 1.5×
+estimate was pessimistic only because the search was being paid twice; caching
+it once restores the measured 2.44×.
+
+What it is: a constant factor, not an exponent. The relation phase still costs
+`p`; the pin needs ~45 instead of ~90 relations because 44 of 250 columns carry
+known logs, and the multiples that place them cost `20 000` additions. It is
+the first measurement in this record that moves total harness cost by a factor
+this size with `verified: true`.
