@@ -91,6 +91,7 @@ pub mod frontier;
 pub mod full_price;
 pub mod generic;
 pub mod ghs_cover;
+pub mod ghs_plane_quartic;
 pub mod gpu;
 pub mod growing_arity;
 pub mod growth;

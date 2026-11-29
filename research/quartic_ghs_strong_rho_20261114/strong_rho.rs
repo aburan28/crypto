@@ -6,8 +6,8 @@
 //! field products (Karatsuba), with multiplication by the small defining
 //! constant implemented as additions.
 
-use crate::common::{inv_mod_u64, Rng, K, KONE, KZERO};
-use crate::ghs::{Inst, EP};
+use super::common::{inv_mod_u64, Rng, K, KONE, KZERO};
+use super::ghs::{Inst, EP};
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt::Write as _;
@@ -2117,7 +2117,8 @@ pub fn strong_rho_parallel_check(
 
 fn strong_rho_impl<const FIELD_COUNT: bool, N: NativeSink + Default>(
     inst: &Inst,
-    k_true: u64,
+    supplied_target: Option<EP>,
+    expected_scalar: Option<u64>,
     seed: u64,
     opts: StrongOpts,
 ) -> StrongOut {
@@ -2128,7 +2129,16 @@ fn strong_rho_impl<const FIELD_COUNT: bool, N: NativeSink + Default>(
     let ec = FastEc::from_instance(&f, inst);
     let mut native = N::default();
     let mut rng = Rng::new(seed ^ 0x4E45_47);
-    let target = ec.mul(&inst.g, k_true as u128);
+    // The legacy scalar-input wrappers deliberately construct the target
+    // through this counted arithmetic, preserving their frozen counters.  A
+    // native harness supplies public coordinates and therefore excludes
+    // target derivation from the solve.
+    let target = supplied_target.unwrap_or_else(|| {
+        ec.mul(
+            &inst.g,
+            expected_scalar.expect("a scalar is required when no target is supplied") as u128,
+        )
+    });
     let InitialState {
         ma,
         mb,
@@ -2282,7 +2292,7 @@ fn strong_rho_impl<const FIELD_COUNT: bool, N: NativeSink + Default>(
         .unwrap_or(false);
     let verify_end = f.counts();
     StrongOut {
-        ok: ok && found == Some(k_true),
+        ok: ok && expected_scalar.is_none_or(|k| found == Some(k)),
         found,
         steps,
         dps: table.len() as u64,
@@ -2303,13 +2313,19 @@ fn strong_rho_impl<const FIELD_COUNT: bool, N: NativeSink + Default>(
 /// Exactly counted reference path. Its field-operation totals remain the
 /// authoritative input to modeled-cost comparisons.
 pub fn strong_rho(inst: &Inst, k_true: u64, seed: u64, opts: StrongOpts) -> StrongOut {
-    strong_rho_impl::<true, CountedNative>(inst, k_true, seed, opts)
+    strong_rho_impl::<true, CountedNative>(inst, None, Some(k_true), seed, opts)
+}
+
+/// Exactly counted point-input path for native harnesses. Only the public
+/// target point crosses this boundary; no planted or known scalar is accepted.
+pub fn strong_rho_target(inst: &Inst, target: EP, seed: u64, opts: StrongOpts) -> StrongOut {
+    strong_rho_impl::<true, CountedNative>(inst, Some(target), None, seed, opts)
 }
 
 /// Production arithmetic path with field-operation counter updates removed at
 /// monomorphization time. Its zero field totals are intentionally non-authoritative.
 pub fn strong_rho_uncounted(inst: &Inst, k_true: u64, seed: u64, opts: StrongOpts) -> StrongOut {
-    strong_rho_impl::<false, CountedNative>(inst, k_true, seed, opts)
+    strong_rho_impl::<false, CountedNative>(inst, None, Some(k_true), seed, opts)
 }
 
 /// Selectable production path with both field and native counter mutation
@@ -2318,7 +2334,7 @@ pub fn strong_rho_uncounted(inst: &Inst, k_true: u64, seed: u64, opts: StrongOpt
 /// and field-counter-free arms.
 #[inline(never)]
 pub fn strong_rho_bare(inst: &Inst, k_true: u64, seed: u64, opts: StrongOpts) -> StrongOut {
-    strong_rho_impl::<false, BareNative>(inst, k_true, seed, opts)
+    strong_rho_impl::<false, BareNative>(inst, None, Some(k_true), seed, opts)
 }
 
 /// Deterministic development controls.  Kept outside Rust's test harness so
@@ -2382,7 +2398,7 @@ pub fn selftest() {
         }
     }
     eprintln!("selftest: masked and fallback partitions match modulo");
-    let check_inverses = |f: &FastF3, kf: &crate::common::Kf, seed: u64, label: &str| {
+    let check_inverses = |f: &FastF3, kf: &super::common::Kf, seed: u64, label: &str| {
         let mut rng = Rng::new(seed);
         let mut direct_range = (u64::MAX, 0u64);
         let mut reference_range = (u64::MAX, 0u64);
@@ -2493,8 +2509,8 @@ pub fn selftest() {
     }
     {
         let q = 223;
-        let kf = crate::common::Kf {
-            fp: crate::common::Fp { q },
+        let kf = super::common::Kf {
+            fp: super::common::Fp { q },
             c: 18,
             w: 39,
             w2: 183,
