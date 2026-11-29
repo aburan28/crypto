@@ -4,7 +4,7 @@
 - **Kind:** access/tool limit; experimental admission gap
 - **Affected work:** [strong-rho protocol](../research/quartic_ghs_strong_rho_20261114/PROTOCOL.md), [round-A amendment](../research/quartic_ghs_strong_rho_20261114/ROUND_A.md), [frontier report](../research/ecbench_e2e_frontier_20261031/REPORT.md)
 - **Next action owner:** authorized IsoLab budget/pool operator; experiment executor after every preflight gate passes
-- **Last updated:** 2026-11-19
+- **Last updated:** 2026-11-29
 
 ## Problem
 
@@ -63,6 +63,14 @@ it must not be silently reused for Round B.
   `cpu-l2-spot`. Integrate the GHS driver with ECBench or add an equivalent
   reviewed custom-binary L2 contract, then amend the pool binding before
   freezing the run. [pcc:unverified]
+- **Implemented control, not admission:** the V2 ECBench record now carries
+  checked `method_call + parent_audit` and `process_wall + parent_audit`
+  ledgers. The matched package freezes an 11-file source closure, exact
+  native-work mapping, 33-cell/600-triple calibration contract, and a
+  ten-receipt operator-preflight census. Its empty template is refused and the
+  implementation contract says `launch_ready=false`. No executable split
+  runner, authorized operator receipt, binary/image digest, or measurement was
+  produced. [pcc:unverified]
 - **Derived or proved:** no mathematical obstruction and no performance result
   is established by these access failures.
 - **Suspected explanation:** the selected runtime intentionally exposes no
@@ -128,4 +136,7 @@ the selected runtime's read-only access checks failed. Updated 2026-11-18 with
 the prospective five-product Round B candidate and a second checkpoint
 refusal. Updated 2026-11-19 with the exact current route audit, main-workflow
 failure, and standalone-command versus L2-contract gap. This record neither
-launches the panel nor changes the historical frontier.
+launches the panel nor changes the historical frontier. Updated 2026-11-29
+with the source-bound V2 accounting/calibration contract and explicit expected
+preflight refusal; operator admission and the executable split runner remain
+open.
