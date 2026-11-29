@@ -195,3 +195,35 @@ generator inside the base builder and a `(col, ±k)` known-log return, and it
 was not built here.
 
 Either way, the connectivity claim stands and this attempt does not test it.
+
+## The known-column lever, second attempt: it works and buys nothing
+
+With the joint search in place (`known_k=64`: try `[1]G … [64]G` against each
+coset until one abscissa lands in `V`), the base build finds a column with a
+known log — `k = 22` for this instance — and the harness enters the unit row
+(`rank = 93` with 92 relations, against `rank = 92` without it).
+
+The run, seed 1, `2·5·7²`, `subtract`, `p = 2^18`:
+
+| | rows at pin | rank | trials | S |
+|:--|--:|--:|--:|--:|
+| without known column | 92 | 92 | 223 | 158.5 |
+| with `[22]G` known | 92 | 93 | 223 | 158.5 |
+
+**No change at all.** The relation stream is identical (same base, same
+targets) and the pin fires at the same 92 relations, so one known column does
+not shorten the connectivity path. That is what the graph picture predicts at
+this density: the target pins when its component is determined, and adding one
+known node to a different component does not move that threshold until the two
+components merge — which costs about as many edges as before.
+
+So the connectivity account survives (it still explains the 70–159 spread) but
+the lever drawn from it does not: a single known column is not enough. What
+would be needed is a known node *inside every component*, i.e. many known
+columns — which the base can only supply if many small multiples of `G` lift
+into `V`, and at `|V| ≈ 490` of `p = 261 847` it supplies one in 64 tries.
+
+Status: the code (`mixed_spec`/`mixed_chain`/`known_k` + `known_column_logs`)
+is built and runnable in the build checkout but not pushed, because it sits on
+this checkout's older `prime_tower.rs`; landing it needs a rebase onto the
+branch tip or CI.
