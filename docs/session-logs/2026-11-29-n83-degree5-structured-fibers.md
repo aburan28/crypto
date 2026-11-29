@@ -14,7 +14,8 @@ two-parameter map before accepting a rejection. [pcc:unverified]
 - Confirmed PR #4759 is merged and created follow-up branch
   `codex/n83-degree5-structured-fibers-20261129` from current `origin/main`.
 - Added the lane to `docs/ACTIVE.md`, committed it alone, pushed it, and opened
-  draft PR #5623.
+  tracking PR #5623. That PR merged before the implementation commits; the
+  completed work is in draft PR #5672.
 - Read the transfer and report-evidence workflows. They require a typed map,
   subgroup and exceptional-case certificates, separate model/measurement
   evidence, complete costs and an explicit open boundary.
@@ -46,7 +47,7 @@ two-parameter map before accepting a rejection. [pcc:unverified]
   four shared workers. It found 5,559,012 type-2+3 candidates; every one of
   the 126 classes reached all 127 labels; all reconstruction, norm-sum and
   projected-sum checks passed. `validate.py` independently replayed compact
-  denominators, per-class summaries and digests (12/12 groups). [pcc:unverified]
+  denominators, per-class summaries and digests (13/13 groups). [pcc:unverified]
 - Derived the quadratic norm coordinates for `g=u^2+s*u+t` and
   `V=A*u+B mod g`. The generic formula passed 43,594/43,594 residue-orbit
   comparisons in a complete class; 354 `t+s^2=0` cases were isolated. Each
@@ -63,10 +64,12 @@ two-parameter map before accepting a rejection. [pcc:unverified]
   blocked by unrelated sparse-checkout fixture files, and `clippy -D warnings`
   reaches 12 pre-existing unrelated library warnings; neither is represented
   as a passing check for this branch.
-- Artifact policy selects the 5,076,969-byte `PRIMARY.json` for object storage.
-  This runtime has neither the AWS client nor artifact credentials, so the
-  exact producer file remains staged for the same-repository artifact-autofix
-  workflow; its SHA-256 is pinned in `RESULTS.md` and `VALIDATION.json`.
+- Artifact autofix could not upload the 5,076,969-byte producer certificate
+  because the configured AWS access key is invalid. `compact_primary.py`
+  removes only the repetitive per-label first-witness vectors, retaining each
+  class/arm maximum witness and all count, geometry and digest vectors. The
+  resulting 597,687-byte certificate passes policy and replay; both compact
+  and full-producer SHA-256 values are pinned in `RESULTS.md`.
 
 ## Decisions
 
@@ -77,8 +80,8 @@ two-parameter map before accepting a rejection. [pcc:unverified]
   and all `512*511` degree-five parameters are required.
 - A failed or missing inverse-fiber analysis leaves the route open. Only a
   complete charged route can support rejection or advancement.
-- The merged PR remains historical; the correction is isolated in draft PR
-  #5623.
+- The merged random-label PR and tracking PR remain historical; the completed
+  correction is isolated in draft PR #5672.
 - The one-class fiber distribution is broadly similar to its matched random
   control, but this does not cost an algebraic inverse-fiber solver and cannot
   support rejection.
