@@ -2394,3 +2394,56 @@ These bounds show that coverage-threshold growth is not the immediate
 asymptotic obstruction. They do not establish a growing-arity decomposition
 oracle cost, relation-collection cost, linear-algebra cost, or total
 subexponential ECDLP theorem. [pcc:unverified]
+
+## 2026-11-29 fixed-arity versus growing-arity quantifiers
+
+The primary formal source
+`.lake/packages/ECDLP/lean/ECDLP/L35_Challenge.lean` defines
+`SubexponentialRateStmt m` with quantifier order
+
+```text
+exists M_m, forall k >= 1, exists C_(m,k), forall L,
+  time(M_m,L) <= C_(m,k) * 2^(L/k).
+```
+
+`L104_Final.lean` proves `subexponentialRate_all : forall m,
+SubexponentialRateStmt m`. This permits the machine and constants to depend on
+the fixed arity. It does not state a single machine or constant bound uniform
+in growing `m`.
+
+The pinned primary paper `v2/paper.pdf`, Section 7, explicitly records the
+same limitation. Its Proposition 7.2 gives a paper-level uniform engine bound
+only under assumptions (E) and (N), and Theorem 7's `p^o(1)` algorithm is
+conditional on those assumptions. The repository research-KB executable is
+not exposed in this runtime, so this audit used the pinned theorem sources and
+paper directly.
+
+`GrowingArityQuantifierGap.lean` checks two directions:
+
+- `pointwise_does_not_imply_growing_diagonal` gives the exact countermodel
+  `cost(m,L)=2^m`: every fixed-arity row is subexponential, but the diagonal
+  `m=L` is not.
+- `uniform_exponent_bound_implies_along_schedule` proves a sufficient uniform
+  interface. If `cost(m,L) <= 2^e(m,L)` for all arities and lengths, and
+  `e(schedule(L),L) <= b_k + L/k`, then the scheduled cost is at most
+  `2^b_k * 2^(L/k)`.
+
+Validation command:
+
+```text
+lake build GrowingArityQuantifierGap
+```
+
+The targeted build completes 9,693 jobs. The logical countermodel does not
+refute the actual decomposition engine; it proves that the current fixed-arity
+theorem cannot alone discharge the growing-arity step. The remaining formal
+route is to prove an explicit uniform exponent bound corresponding to
+Proposition 7.2 (including its hypotheses and machine model), prove the chosen
+schedule makes that exponent sublinear, and compose relation collection and
+linear algebra. The full staged proof gate reports:
+
+```text
+PASS 664 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+[pcc:unverified]
