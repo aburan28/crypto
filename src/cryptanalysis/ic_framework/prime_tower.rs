@@ -1492,7 +1492,7 @@ pub struct MixedSpec {
 pub fn mixed_spec(params: &Params) -> Result<MixedSpec, String> {
     let spec = params.get("degrees").unwrap_or("");
     let degrees: Vec<u64> = spec
-        .split(|c| c == ',' || c == ';')
+        .split([',', ';'])
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(|s| s.parse::<u64>())
@@ -1533,7 +1533,13 @@ pub fn mixed_chain(
     g: PrimePoint,
     r: u64,
     spec: &MixedSpec,
-) -> Result<(crate::cryptanalysis::pkm_smooth_tower::SmoothTower, Vec<KnownCol>), String> {
+) -> Result<
+    (
+        crate::cryptanalysis::pkm_smooth_tower::SmoothTower,
+        Vec<KnownCol>,
+    ),
+    String,
+> {
     use crate::cryptanalysis::ic_boundary::GroupOps;
     use crate::cryptanalysis::pkm_smooth_tower as st;
     let p = curve.p;
@@ -1580,7 +1586,11 @@ pub fn mixed_chain(
                         if seen.insert(acc.x) {
                             let canon = y.min(p - y);
                             let log = if canon == acc.y { kk } else { r - kk };
-                            known.push(KnownCol { x: acc.x, log, k: kk });
+                            known.push(KnownCol {
+                                x: acc.x,
+                                log,
+                                k: kk,
+                            });
                         }
                     }
                 }
@@ -1628,7 +1638,11 @@ impl FactorBaseBuilder<PrimeCurve> for PrimeMixedIsogenyBase<'_> {
         format!(
             "mixed-degree Vélu chain degrees={}{} (aux search and chain build uncharged)",
             params.get("degrees").unwrap_or("?"),
-            if params.get("require_x").is_some() { ", coset chosen so require_x is in V" } else { "" }
+            if params.get("require_x").is_some() {
+                ", coset chosen so require_x is in V"
+            } else {
+                ""
+            }
         )
     }
 
