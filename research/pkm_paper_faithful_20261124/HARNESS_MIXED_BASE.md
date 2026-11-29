@@ -324,3 +324,39 @@ relation's cost, so the benefit shrinks as `p/S` grows. Extrapolating the same
 arithmetic, the lever should stop paying somewhere around `p ≈ 2^22–2^24` at
 this base size — a prediction this record has not tested, and `bits = 22/24`
 rosters exist to test it.
+
+## Boundary test 2^22 / 2^24: the lever *improves* with `p`
+
+The base was scaled to the density condition (`S = 2^{b/2}`: 2048 columns at
+2^22, 4096 at 2^24), which is what the model requires — with `S = p^{1/2}`,
+`p/S = √p` and `√r ≈ √p` cancel, so a known column costs ≈1 S at every size.
+Measured, one seed per arm, fully charged (`S` includes the multiple search):
+
+| p | base cols | arm | known | rows at pin | trials | S | vs plain |
+|:--|--:|:--|--:|--:|--:|--:|--:|
+| 2^22 | 1038 | plain | 0 | 471 | 759 | 577.6 | — |
+| 2^22 | 1038 | K=150k | 136 (13%) | 54 | 89 | **171.3** | **3.37×** |
+| 2^22 | 1038 | K=250k | 219 (21%) | 44 | 73 | 225.0 | 2.57× |
+| 2^22 | 1038 | K=400k | 368 (35%) | 13 | 24 | 288.1 | 2.00× |
+| 2^24 | 2048 | plain | 0 | 1095 | 2178 | 1654.7 | — |
+| 2^24 | 2048 | K=1M | 309 (15%) | 18 | 36 | **317.6** | **5.2×** |
+
+So the extrapolation I offered was wrong in direction: the lever does not die
+at 2^22–2^24, it **strengthens** — 2.44× (2^18) → 3.37× (2^22) → 5.2× (2^24).
+The reason is the density scaling: plain cost grows like `√p` (577 → 1655 for
+4× `p`), while the known-column arm stays roughly flat (171 → 318, of which
+244 S at 2^24 is the million-addition search). `S` is normalised by `√r`, so
+the plain exponent shows up directly.
+
+The optimum also stays in the 13–15 % band at both sizes (`K` chosen as
+`0.13·cols·p/S`: 150 k at 2^22, 1 M at 2^24), which is where the simulation
+put the knee.
+
+**What this does not show.** `S` counts group operations only. The linear
+algebra is a separate unit (`row_ops`) that grows like `n^ω` in the column
+count `n`, and the known-column construction does not shrink `n` — it only
+lets the target pin early (18 relations against 2048 columns at 2^24). So the
+5.2× is a *relation-phase* improvement; the matrix still has ~2048 columns and
+its elimination cost is untouched, and at some size it must dominate. Folding
+`row_ops` into a single total is the next honest step, and it is the number
+that decides whether this construction is worth carrying further.
