@@ -75,3 +75,33 @@
 + ../native/target/release/p25 solve --k 31 --base root --n 462 --seed 5 --extra 16 --one-per-target --deterministic --out k31-n462-solve1-proj.json
 + ../native/target/release/p25 solve --k 31 --base root --n 462 --seed 5 --extra 16 --one-per-target --no-project --deterministic --out k31-n462-solve1-full.json
 + ../native/target/release/p25 solve --k 31 --base root --n 1023 --seed 5 --extra 16 --one-per-target --deterministic --out k31-n1023-solve1-proj.json
+# AMENDMENT3: confirmatory root-vs-random and E40 planted controls
++ ../native/target/release/p25 yield --k 31 --base root --n 231 --targets 100000 --seed 21 --no-project --threads 4 --deterministic --out confirm/k31-n231-root.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 100000 --seed 21 --base-seed 201 --no-project --threads 4 --deterministic --out confirm/k31-n231-random201.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 100000 --seed 21 --base-seed 202 --no-project --threads 4 --deterministic --out confirm/k31-n231-random202.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 100000 --seed 21 --base-seed 203 --no-project --threads 4 --deterministic --out confirm/k31-n231-random203.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 100000 --seed 21 --base-seed 204 --no-project --threads 4 --deterministic --out confirm/k31-n231-random204.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 100000 --seed 21 --base-seed 205 --no-project --threads 4 --deterministic --out confirm/k31-n231-random205.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 100000 --seed 21 --base-seed 206 --no-project --threads 4 --deterministic --out confirm/k31-n231-random206.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 100000 --seed 21 --base-seed 207 --no-project --threads 4 --deterministic --out confirm/k31-n231-random207.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 100000 --seed 21 --base-seed 208 --no-project --threads 4 --deterministic --out confirm/k31-n231-random208.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 100000 --seed 21 --base-seed 209 --no-project --threads 4 --deterministic --out confirm/k31-n231-random209.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 100000 --seed 21 --base-seed 210 --no-project --threads 4 --deterministic --out confirm/k31-n231-random210.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 100000 --seed 21 --base-seed 211 --no-project --threads 4 --deterministic --out confirm/k31-n231-random211.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 100000 --seed 21 --base-seed 212 --no-project --threads 4 --deterministic --out confirm/k31-n231-random212.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 100000 --seed 21 --base-seed 213 --no-project --threads 4 --deterministic --out confirm/k31-n231-random213.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 100000 --seed 21 --base-seed 214 --no-project --threads 4 --deterministic --out confirm/k31-n231-random214.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 100000 --seed 21 --base-seed 215 --no-project --threads 4 --deterministic --out confirm/k31-n231-random215.json
++ ../native/target/release/p25 yield --k 31 --base random --b 98 --targets 100000 --seed 21 --base-seed 216 --no-project --threads 4 --deterministic --out confirm/k31-n231-random216.json
++ ../native/target/release/p25 yield --k 31 --base root --n 462 --targets 20000 --seed 21 --no-project --threads 4 --deterministic --out confirm/k31-n462-root.json
++ ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 20000 --seed 21 --base-seed 201 --no-project --threads 4 --deterministic --out confirm/k31-n462-random201.json
++ ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 20000 --seed 21 --base-seed 202 --no-project --threads 4 --deterministic --out confirm/k31-n462-random202.json
++ ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 20000 --seed 21 --base-seed 203 --no-project --threads 4 --deterministic --out confirm/k31-n462-random203.json
++ ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 20000 --seed 21 --base-seed 204 --no-project --threads 4 --deterministic --out confirm/k31-n462-random204.json
++ ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 20000 --seed 21 --base-seed 205 --no-project --threads 4 --deterministic --out confirm/k31-n462-random205.json
++ ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 20000 --seed 21 --base-seed 206 --no-project --threads 4 --deterministic --out confirm/k31-n462-random206.json
++ ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 20000 --seed 21 --base-seed 207 --no-project --threads 4 --deterministic --out confirm/k31-n462-random207.json
++ ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 20000 --seed 21 --base-seed 208 --no-project --threads 4 --deterministic --out confirm/k31-n462-random208.json
++ ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 20000 --seed 21 --base-seed 209 --no-project --threads 4 --deterministic --out confirm/k31-n462-random209.json
++ ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 20000 --seed 21 --base-seed 210 --no-project --threads 4 --deterministic --out confirm/k31-n462-random210.json
++ ../native/target/release/p25 yield --k 31 --base random --b 229 --targets 20000 --seed 21 --base-seed 211 --no-project --threads 4 --deterministic --out confirm/k31-n462-random211.json

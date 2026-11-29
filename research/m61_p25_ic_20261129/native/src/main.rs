@@ -25,10 +25,12 @@ use std::time::Instant;
 const DESCENT_XOR: u64 = 0xD1B5_4A32_D192_ED03;
 /// XOR applied to --seed to derive the --one-per-target pick stream.
 const PICK_XOR: u64 = 0x5EED_C0DE_5EED_C0DE;
+/// Second modulus for --structural rank checks (2^61 - 1, prime).
+const LARGE_PRIME: u64 = (1u64 << 61) - 1;
 const HIT_LIST_LIMIT: u64 = 200;
 
 const VALUE_FLAGS: &[&str] = &["k", "base", "n", "b", "seed", "base-seed", "targets", "threads", "out", "count", "extra", "max-seconds", "max-relations"];
-const BOOL_FLAGS: &[&str] = &["no-project", "deterministic", "one-per-target"];
+const BOOL_FLAGS: &[&str] = &["no-project", "deterministic", "one-per-target", "structural"];
 
 struct Args {
     vals: BTreeMap<String, String>,
@@ -466,6 +468,10 @@ fn cmd_solve(a: &Args) -> Result<(), String> {
         let mut no_dec = 0u64;
         let mut first: Option<(usize, u64, usize, u64)> = None;
         let mut until_full: Option<(usize, u64)> = None;
+        let structural = a.flag("structural");
+        // nonzero pattern of each relation (the 4 distinct indices), kept only with --structural
+        let mut patterns: Vec<Vec<usize>> = Vec::new();
+        let mut signed_rows: Vec<Vec<(usize, i8)>> = Vec::new();
         loop {
             if nrows >= need && (ech.rank() == b || nrows >= max_rows) {
                 break;
@@ -500,6 +506,10 @@ fn cmd_solve(a: &Args) -> Result<(), String> {
                 seen[i] = true;
             }
             ech.push(&terms, at % r);
+            if structural {
+                patterns.push(terms.iter().map(|e| e.0).collect());
+                signed_rows.push(terms.clone());
+            }
             nrows += 1;
             if nrows == need {
                 let empty = seen.iter().filter(|&&x| !x).count() as u64;
@@ -531,6 +541,43 @@ fn cmd_solve(a: &Args) -> Result<(), String> {
             kv("full_rank_first_B_plus_extra", J::B(rank_first == b)),
             kv("relations_until_full_rank", until_full.map(|x| u(x.0 as u64)).unwrap_or(J::Null)),
             kv("targets_until_full_rank", until_full.map(|x| u(x.1)).unwrap_or(J::Null)),
+        ]);
+        if structural {
+            // rank over F_q for q = 2^61 - 1 (rows are +-1 integer vectors)
+            let rank_q = |rs: &[Vec<(usize, i8)>]| -> usize {
+                let mut e = linalg::Echelon::new(b, LARGE_PRIME);
+                for row in rs {
+                    e.push(row, 0);
+                }
+                e.rank()
+            };
+            v.push(kv("large_prime", u(LARGE_PRIME)));
+            v.push(kv("rank_mod_large_prime_first_B_plus_extra", u(rank_q(&signed_rows[..need]) as u64)));
+            v.push(kv("rank_mod_large_prime_at_full_rank", until_full.map(|(nr, _)| u(rank_q(&signed_rows[..nr]) as u64)).unwrap_or(J::Null)));
+            let sr_first = linalg::structural_rank(&patterns[..need], b);
+            v.push(kv("structural_rank_first_B_plus_extra", u(sr_first as u64)));
+            v.push(kv("structural_deficit_first_B_plus_extra", J::I((b as i128 - empty_first as i128) - sr_first as i128)));
+            match until_full {
+                Some((nr, _)) => {
+                    let pats = &patterns[..nr];
+                    let mut seen_f = vec![false; b];
+                    for pt in pats {
+                        for &i in pt {
+                            seen_f[i] = true;
+                        }
+                    }
+                    let empty_f = seen_f.iter().filter(|&&x| !x).count() as i128;
+                    let sr = linalg::structural_rank(pats, b);
+                    v.push(kv("structural_rank_at_full_rank", u(sr as u64)));
+                    v.push(kv("structural_deficit_at_full_rank", J::I((b as i128 - empty_f) - sr as i128)));
+                }
+                None => {
+                    v.push(kv("structural_rank_at_full_rank", J::Null));
+                    v.push(kv("structural_deficit_at_full_rank", J::Null));
+                }
+            }
+        }
+        v.extend([
             kv("relation_targets_used", u(targets)),
             kv("targets_without_decomposition", u(no_dec)),
             kv("relations_used_for_solve", u(nrows as u64)),
@@ -818,7 +865,7 @@ fn cmd_gate(a: &Args) -> Result<(), String> {
 }
 
 fn usage() -> &'static str {
-    "usage:\n  p25 info --k K\n  p25 yield --k K --base root --n N | --base random|ap --b B  --targets T --seed S [--base-seed S2] [--no-project] [--threads TH] [--max-seconds SEC] [--deterministic] [--out FILE]\n  p25 planted --k K --base ... --count C --seed S [--no-project] [--out FILE]\n  p25 solve --k K --base root --n N --seed S [--extra 16] [--max-relations M] [--one-per-target] [--no-project] [--out FILE]\n  p25 gate [--out FILE]\n"
+    "usage:\n  p25 info --k K\n  p25 yield --k K --base root --n N | --base random|ap --b B  --targets T --seed S [--base-seed S2] [--no-project] [--threads TH] [--max-seconds SEC] [--deterministic] [--out FILE]\n  p25 planted --k K --base ... --count C --seed S [--no-project] [--out FILE]\n  p25 solve --k K --base root --n N --seed S [--extra 16] [--max-relations M] [--one-per-target [--structural]] [--no-project] [--out FILE]\n  p25 gate [--out FILE]\n"
 }
 
 fn main() {

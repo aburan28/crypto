@@ -132,6 +132,34 @@ pub fn solve_mod(rows: &[(Vec<(usize, i8)>, u64)], ncols: usize, r: u64) -> Elim
     e.result()
 }
 
+/// Structural rank: size of a maximum matching between rows and columns of the
+/// nonzero pattern (Kuhn augmenting paths).
+pub fn structural_rank(rows: &[Vec<usize>], ncols: usize) -> usize {
+    let mut col_match = vec![usize::MAX; ncols];
+    let mut size = 0;
+    for r0 in 0..rows.len() {
+        let mut visited = vec![false; ncols];
+        if augment(r0, rows, &mut col_match, &mut visited) {
+            size += 1;
+        }
+    }
+    size
+}
+
+fn augment(r: usize, rows: &[Vec<usize>], col_match: &mut [usize], visited: &mut [bool]) -> bool {
+    for &c in &rows[r] {
+        if visited[c] {
+            continue;
+        }
+        visited[c] = true;
+        if col_match[c] == usize::MAX || augment(col_match[c], rows, col_match, visited) {
+            col_match[c] = r;
+            return true;
+        }
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -156,6 +184,17 @@ mod tests {
         assert_eq!(e2.rank, 1);
         assert_eq!(e2.inconsistent, 1);
         assert!(e2.sol.is_none());
+    }
+
+    #[test]
+    fn structural_rank_small() {
+        // rows {0,1},{0,1},{0,1} on 3 columns: matching 2; plus {2}: 3
+        let mut rows = vec![vec![0, 1], vec![0, 1], vec![0, 1]];
+        assert_eq!(structural_rank(&rows, 3), 2);
+        rows.push(vec![2]);
+        assert_eq!(structural_rank(&rows, 3), 3);
+        // needs an augmenting path: {0,1} then {0}
+        assert_eq!(structural_rank(&[vec![0, 1], vec![0]], 2), 2);
     }
 
     /// Incremental elimination agrees with a straightforward dense reference.
