@@ -2087,3 +2087,43 @@ The proof uses the exact normalized condition
 It has not yet established that condition for a chosen asymptotic parameter
 schedule. `round_output` still requires actual Howell/CRT and small-prime
 results, and retries plus every bit cost remain open. [pcc:unverified]
+
+## 2026-11-29 explicit prime-power machine parameter schedule
+
+`MachineParameterSchedule.lean` instantiates the normalized success theorem
+with the production prime-power generator bound:
+
+- `lattice_budget_quarter` proves that `D_i >= 4*|I|` makes the reciprocal
+  generator-budget sum at most `1/4`;
+- `explicit_normalized_budget` combines `s >= 4`,
+  `4*|I|*(2B) <= nu0`, and that lattice bound into a strict budget below one;
+- `prime_power_schedule_data` takes `D_i = ell_i^(s-3)/2`, derives positivity
+  from `8*|I| <= ell_i^(s-3)`, and invokes
+  `ECDLP.L116.genBound_primePow`; and
+- `machineRoundSpec_scheduled_positive_success` applies those facts to the
+  actual machine round and returns acceptance, planted-block nonsingularity,
+  and every selected `GoodAt` premise.
+
+Validation commands:
+
+```text
+lake build MachineParameterSchedule
+tools/lean/proof-gate.sh --out /tmp/machine-parameter-schedule-gate \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,685 jobs. The source and Lake root were staged
+before the gate, which reports:
+
+```text
+PASS 610 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The knowledge-base wrapper `scripts/research-kb` is absent in this checkout;
+the exact pinned sources inspected directly were
+`.lake/packages/ECDLPv2/v2/lean/ECDLPv2/L116_Main.lean`,
+`MachinePositiveSuccess.lean`, and Mathlib's
+`Analysis/Complex/ExponentialBounds.lean`. The result does not establish an
+asymptotic supply of suitable prime factors, discharge `nu0 <= ell_i`, build
+Howell/CRT or small-prime outputs, prove a retry bound, or account for bit
+costs. [pcc:unverified]
