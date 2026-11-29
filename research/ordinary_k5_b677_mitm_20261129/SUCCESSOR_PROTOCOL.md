@@ -1,0 +1,7 @@
+# Frozen same-seed 10,000-query successor
+
+Frozen 2026-11-29 **after** observing and independently replaying the original arm's 5,000-query null, **before** implementing or running this successor. The primary [`PROTOCOL.md`](PROTOCOL.md) and its producer/verifier/output bytes remain unchanged. This arm is explicitly post-run follow-up evidence, not a preregistered primary result.
+
+Use the same public B677 prime-field fixture, SplitMix64 seed, signed x-column factor base, lexicographic generic triple table and ordered pair lookup, target tags, distinct-point filter, certificate rule, 120-second cold wall cap, 512-MiB RSS cap, operation counters and independent verification. Increase **only** the query cap from 5,000 to 10,000. Use separately pinned `run_successor.py` and `verify_successor.py`; record their hashes. Start a fresh process and charge its entire build plus all queries, including the first 5,000; never subtract or amortize the primary run. Require every admitted row and any recovered `d` to pass separate public replay. Retain a null if the new cap stops before recovery. One producer run, no seed change or further cap extension under this protocol.
+
+Prediction for interpretation: if the observed primary row rate 0.0064 persists, roughly 64 rows would appear by 10,000 queries, likely exceeding the 35 signed x-columns. This is only a heuristic for choosing the cap; rank and dependency are measured, and the oracle's cold work is compared with rho only as a diagnostic, not a speedup claim.
