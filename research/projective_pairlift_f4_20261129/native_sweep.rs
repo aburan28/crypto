@@ -167,6 +167,26 @@ fn run(args: &[String]) -> Result<Value, String> {
     let prepare_started = Instant::now();
     oracle.prepare(&ctx, &base, &oracle_params, &mut prepare_ops)?;
     let prepare_ns = prepare_started.elapsed().as_nanos();
+    let prepared = oracle
+        .prepared_system_artifact()
+        .ok_or("missing prepared system artifact")?;
+    let expected_free = if mode == "pairlift" { 4 } else { 2 };
+    if prepared["pair_lift"].as_bool() != Some(mode == "pairlift")
+        || prepared["free_variables"].as_u64() != Some(expected_free)
+    {
+        return Err("oracle prepared the wrong projective arm".into());
+    }
+    if mode == "pairlift" {
+        let degrees = prepared["original_equation_degrees"]
+            .as_array()
+            .ok_or("missing original degrees")?;
+        if degrees
+            .iter()
+            .any(|d| d.as_u64().is_none_or(|value| value > 4))
+        {
+            return Err("pair lift did not produce quartic-or-lower equations".into());
+        }
+    }
     let setup_native = oracle.setup_native();
     let (mut solve_ops, mut counters) = (GroupOps::default(), OracleCounters::default());
     let solve_started = Instant::now();
