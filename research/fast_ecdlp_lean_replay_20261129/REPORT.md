@@ -10,7 +10,7 @@ This replay checks the formal decomposition component that the complete-cost arg
 
 ## Source and reproduction
 
-The external repository was cloned at the exact `HEAD` above. Its `lean/lean-toolchain` pins Lean `v4.35.0`; `lean/lake-manifest.json` pins Mathlib at `56a005855ea17e0b0958f73ec801ae140b0a1679`. The paper PDF downloaded from the same GitHub revision has SHA-256 `eacf5acb66cedbd7eb656580322c9770d72f47ad6d95412e3d4e5c87309f696d`. Source review included `lean/Challenge.lean`, `lean/ECDLP/L35_Challenge.lean`, `lean/Solution.lean`, `lean/Verify.lean`, `v2/lean/ECDLPv2/L109_CountChallenge.lean`, `v2/lean/ECDLPv2/L132_Final.lean`, and `v2/lean/Verify.lean`. The root challenge and proof-side `L35` definitions agree textually apart from comments; the challenge states the same expression as a theorem with a deliberate `sorry`, whereas `L35` names it as a proposition. The external Comparator and second-kernel `nanoda` check were **not** run.
+The external repository was cloned at the exact `HEAD` above. Its `lean/lean-toolchain` pins Lean `v4.35.0`; `lean/lake-manifest.json` pins Mathlib at `56a005855ea17e0b0958f73ec801ae140b0a1679`. The paper PDF downloaded from the same GitHub revision has SHA-256 `eacf5acb66cedbd7eb656580322c9770d72f47ad6d95412e3d4e5c87309f696d`. Source review included `lean/Challenge.lean`, `lean/ECDLP/L35_Challenge.lean`, `lean/Solution.lean`, `lean/Verify.lean`, `v2/lean/ECDLPv2/L109_CountChallenge.lean`, `v2/lean/ECDLPv2/L132_Final.lean`, and `v2/lean/Verify.lean`. The root challenge and proof-side `L35` definitions agree textually apart from comments; the challenge states the same expression as a theorem with a deliberate `sorry`, whereas `L35` names it as a proposition.
 
 ```sh
 git clone --depth=1 https://github.com/kaarelkaarelson/fast-ecdlp.git
@@ -20,21 +20,26 @@ lake exe cache get
 LEAN_NUM_THREADS=1 lake build Solution
 cd ../v2/lean
 LEAN_NUM_THREADS=1 lake build Verify
+cd ../../lean
+LEAN_NUM_THREADS=1 lake comparator --config comparator.json --inadvisably-no-sandbox
 ```
 
-The successful builds ran in a local 17 GiB, 32 GiB-filesystem container. `lake update` first failed because Mathlib tried to write under a read-only home cache; setting `XDG_CACHE_HOME` to a writable temporary directory resolved that. `lake build -j 2` is not a supported Lake 5 option. An unconstrained parallel build approached the 17 GiB limit, so it was stopped; the single-worker replay reused completed artifacts and finished. Neither successful build reported an out-of-memory event or a proof error. The uncompressed raw outputs are 579,692 and 595,991 bytes; exact compressed copies are attached.
+The successful builds ran in a local 17 GiB, 32 GiB-filesystem container. `lake update` first failed because Mathlib tried to write under a read-only home cache; setting `XDG_CACHE_HOME` to a writable temporary directory resolved that. `lake build -j 2` is not a supported Lake 5 option. An unconstrained parallel build approached the 17 GiB limit, so it was stopped; the single-worker replay reused completed artifacts and finished. Neither successful build reported an out-of-memory event or a proof error. The uncompressed build outputs are 579,692 and 595,991 bytes; exact compressed copies are attached.
+
+Lean 4.35 bundles Comparator. Its default `bwrap` sandbox failed here with `setting up uid map: Read-only file system`; the documented unsandboxed mode was run on this already compiled public source. This retains the observed statement and kernel checks but weakens Comparator's process-isolation assurance. The successful uncompressed Comparator log is 577,557 bytes, SHA-256 `8d5ed62b896b3c1503a23e8d97e294ad822a64c1ca5be04575db3764daeb7306`.
 
 | Formal check | Observed result |
 | --- | --- |
 | `lean/Solution.lean`, `ECDLP.subexponentialRate` (Theorem 2(ii), search) | `Build completed successfully (9581 jobs)`; axioms `[propext, Classical.choice, Quot.sound]` |
 | `v2/lean/Verify.lean`, `ECDLP.L132.countingRate_all` (Theorem 2(i), counting) | `Build completed successfully (9644 jobs)`; same three axioms |
 | v2 relation lattice, recovery, CRT, planted kernel, row and Chernoff statements printed by `Verify.lean` | Each listed statement printed the same three axioms |
+| Root `lean/comparator.json`, search challenge versus `Solution` | Exit 0; `nanoda kernel accepts the solution`; `Lean default kernel accepts the solution`; `Your solution is okay!` |
 
-The first result is in [`SEARCH_BUILD.log.xz`](SEARCH_BUILD.log.xz); the v2 axiom output is in [`V2_VERIFY.log.xz`](V2_VERIFY.log.xz). `rg 'info: Solution.lean:|Build completed'` and `rg 'info: Verify.lean:|Build completed'` reproduce the condensed checks after decompression. Their SHA-256 values are listed in [`SHA256SUMS`](SHA256SUMS).
+The root build is in [`SEARCH_BUILD.log.xz`](SEARCH_BUILD.log.xz), the v2 axiom output in [`V2_VERIFY.log.xz`](V2_VERIFY.log.xz), and the completed interface check in [`COMPARATOR_UNSANDBOXED.log.xz`](COMPARATOR_UNSANDBOXED.log.xz). `rg 'info: Solution.lean:|Build completed'`, `rg 'info: Verify.lean:|Build completed'`, and `rg 'kernel accepts|Your solution is okay'` reproduce the condensed checks after decompression. The compressed files' SHA-256 values are in [`SHA256SUMS`](SHA256SUMS).
 
 ## Interpretation and next dependency
 
-This is independent compilation of the author's fixed-source formal **search and counting statements**, with no `sorryAx` in those theorem dependencies. It is substantial evidence for the proposed decomposition oracle. The external Comparator was not run, and this replay did not independently prove the paper's Theorem 3 coverage estimate, the complete Theorem 1 expected-time bound, or an executable small-constant implementation. Those are still separate checks before calling a below-rho ECDLP result established end to end. No cold ECDLP run, rho comparison, `PCC-*` claim, or security-size solve is implied by this replay.
+This is independent compilation of the author's fixed-source formal **search and counting statements**, with no `sorryAx` in those theorem dependencies. The root search challenge/proof interface additionally passed Comparator and two kernels, with the isolation caveat above. This is substantial evidence for the proposed decomposition oracle. The v2 counting challenge/proof interface was not separately compared, and this replay did not independently prove the paper's Theorem 3 coverage estimate, the complete Theorem 1 expected-time bound, or an executable small-constant implementation. Those are still separate checks before calling a below-rho ECDLP result established end to end. No cold ECDLP run, rho comparison, `PCC-*` claim, or security-size solve is implied by this replay.
 
 For the seeded graph solver, the practical next step remains a fully charged ordinary-prime relation source that produces enough independent higher-arity rows and completes target descent. The existing generic five-sum meet-in-the-middle table has a `p^{3/5}` cold table cost at factor-base size `p^{1/5}`; the formal oracle does not supply a practical replacement at present.
 
