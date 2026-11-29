@@ -5,7 +5,8 @@ authorize a timing run and does not change a frontier or leaderboard row.
 
 Date frozen: 2026-11-29
 
-Implementation PR: #5654 (planning PR #5610 merged)
+Implementation PRs: #5654 (frozen V1, merged) and #5681 (complete-accounting
+V2, draft); planning PR #5610 merged
 
 ## Purpose
 
