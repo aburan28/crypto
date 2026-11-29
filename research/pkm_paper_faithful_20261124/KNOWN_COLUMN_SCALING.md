@@ -399,3 +399,33 @@ Two things the chain base did not show.
 
 So on the repository's default base the lever is worth **8× at 2^24**, which is
 the largest measured gain at that size in this record.
+
+## The 2× hit rate is real, and it halves the anchor search
+
+Measured anchors against `K·|V|/p` at `2^24`, `n = 2048`:
+
+| `K` | known | `K·|V|/p` | ratio |
+|--:|--:|--:|--:|
+| 10 000 | 3 | 1.7 | 1.76 |
+| 20 000 | 5 | 3.4 | 1.47 |
+| 40 000 | 12 | 6.8 | 1.76 |
+| 80 000 | 28 | 13.6 | 2.06 |
+| 400 000 | 130–149 | 68 | ~2.0 |
+
+The hit rate is **`2|V|/p`**, not `|V|/p`, and the reason is structural:
+`x([k]G)` does not range over all of `F_p`. The group has `r ≈ p` elements and
+the abscissa map is 2-to-1, so `x` takes only about `p/2` distinct values — the
+ones that carry a point. The base's columns are exactly such abscissae, so
+
+    P(x([k]G) ∈ V) = |V| / (p/2) = 2|V|/p.
+
+**Consequence: the anchor search costs `p/(2|V|)` additions per anchor, half of
+what the model assumed.** That is a factor 2 on the dominant term of the lever,
+available on every base, and it explains why the measured optimum `f` sits
+below the `f*` computed with the old cost — the search is cheaper than modelled,
+so the model was over-buying anchors.
+
+The optimum's *location* is still not fully explained (measured 6.8 % against a
+corrected prediction near 9 %), and that residual is the open item: it is
+within the geometric spread at three seeds, so more seeds rather than a new
+mechanism is the right next test.
