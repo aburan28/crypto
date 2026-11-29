@@ -392,7 +392,32 @@ B-relation assumption carries no hidden factor at these sizes.
 
 ### 5.5 The selected curve E40 (P5, P6)
 
-_Filled from `out/e40-*.json` below._
+Root x-bases on E40 with cofactor-7 projection, generic 2+2 oracle, targets
+R = [a_t]G for seeded a_t. Each run had 60 minutes on 4 threads on this 4-vCPU
+container; binary sha256 `608c30ac…6df6` (`out/e40-binary.sha256`).
+
+| n | B | targets T | λ (per target) | λT | relations found | exact 95 % interval for the mean | exact in the full group | GA per target | s per target per thread |
+|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|
+| 4950 | 2447 | 37,333 | 7.24×10⁻⁵ | 2.70 | 4 | [1.09, 10.24] | 2 of 4 | 11,970,724 | 0.386 |
+| 12810 | 6502 | _pending_ | 3.61×10⁻³ | _pending_ | _pending_ | _pending_ | _pending_ | 84,539,004 | _pending_ |
+
+**P5 holds at B = 2447.** The expected count 2.70 lies inside the exact Poisson
+interval for the 4 observed relations, and P(X ≥ 4 | λT) = 0.29. All four are
+index-distinct signed four-sets. All four replay from first principles in an
+independent check (`reports/replay_e40_relations.py`, `out/e40-n4950-replay.txt`).
+That check rebuilds the root base from the least primitive root 37 and verifies
+Σ sᵢ[7]Pᵢ = [a_t]G with its own arithmetic. Two of the four also hold exactly in the
+full group of order 7r; the other two hold up to rational 7-torsion. **P6 holds:** the
+oracle charged exactly 2B(B − 1) group additions per target.
+
+**What these numbers say about the generic oracle on E40.** At B = 2447 the generic
+oracle produced one relation per 9,333 targets, that is 1.12×10¹¹ group additions per
+relation. A complete relation phase needs about B relations: 2.7×10¹⁴ group additions,
+or about 25 days on this 4-thread host. That is 5.4×10⁵ times the matched rho count
+√(πr/4) = 5.09×10⁸ group steps. The gate table in §5.6 predicted 8.0×10⁵ for the
+per-trial ratio. The measured relation rate agrees with the model within its Poisson
+error, so the gap is entirely oracle cost, as §2.1 says. These are distances remaining
+in the lab's counted unit, not a benchmark row.
 
 ### 5.6 Gate: what the generic oracles cost on E40
 
