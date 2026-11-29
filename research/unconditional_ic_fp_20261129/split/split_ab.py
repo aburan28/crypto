@@ -36,9 +36,9 @@ def is_prime(n):
         else: return False
     return True
 
-def instance(b, m, i):
-    r = rng_for(b, m, i)
-    k = max(3, round(2 ** (b / m)))
+def instance(b, m, i, k_override=None):
+    r = rng_for(b, m, i) if k_override is None else rng_for(b, m, i, "k", k_override)
+    k = k_override or max(3, round(2 ** (b / m)))
     while True:
         t = r.randrange((1 << (b - 1)) // k + 1, (1 << b) // k)
         p = 1 + k * t
@@ -174,11 +174,11 @@ def det_mod(M, p):
 if __name__ == "__main__":
     cfg = json.load(open(sys.argv[1])); outp = sys.argv[2]
     rows = []
-    for m, bits in cfg["ladder"].items():
-        m = int(m)
-        for b in bits:
+    jobs = [(int(m), b, None) for m, bits in cfg.get("ladder", {}).items() for b in bits]
+    jobs += [(int(m), spec["b"], k) for m, spec in cfg.get("k_sweep", {}).items() for k in spec["k"]]
+    for m, b, kov in jobs:
             for i in range(cfg["instances"]):
-                inst = instance(b, m, i)
+                inst = instance(b, m, i, kov)
                 fullp, build = full_poly(inst)
                 sysd = systems(inst, fullp)
                 arms = ["full"] + [a for a in sysd if a != "full"]
@@ -192,7 +192,7 @@ if __name__ == "__main__":
                 bf = brute(inst) if (m == 3 and b <= cfg["brute_max_bits"]) else None
                 okc = {r["sols"] for r in res if r["status"] == "ok"}
                 gate = (len(okc) <= 1) and (bf is None or not okc or okc == {bf})
-                row = dict({k: inst[k] for k in ("b", "m", "i", "p", "k", "A", "B", "N", "xR")}, build_s=build,
+                row = dict({k: inst[k] for k in ("b", "m", "i", "p", "k", "A", "B", "N", "xR")}, k_override=kov, build_s=build,
                            full_terms=fullp.count("+") + fullp.count("-") + 1, brute_X_tuples=bf, count_gate=gate, runs=res)
                 rows.append(row)
                 print(json.dumps({k: row[k] for k in ("b", "m", "i", "p", "k")}), [(r["arm"], r["status"], round(r["wall"], 3), r.get("sols")) for r in res], "gate", gate, file=sys.stderr, flush=True)
