@@ -4093,8 +4093,9 @@ fn eliminate_sparse(row: &mut [u64], nz: &[(u32, u64)], col: usize, fp: Barrett)
 /// RREF so each sparse pivot is walked once per row instead of as a dense
 /// SIMD update of mostly zeros.
 fn sparse_tail_u32(pivot: &[u32], col: usize) -> Option<Box<[(u32, u32)]>> {
-    // Default dens ≤ 1/4; override numerator/denominator with
-    // `F4_FP_SPARSE_DEF_NUM` / `F4_FP_SPARSE_DEF_DEN` for matched A/B.
+    // Default dens ≤ 1/3: on NTT m=3 t=5 @4t interleaved cool A/B
+    // (post-#5549 pair-block=96) preferred 1/3 over 1/4 (~30–50 ms);
+    // override with `F4_FP_SPARSE_DEF_NUM` / `F4_FP_SPARSE_DEF_DEN`.
     sparse_tail_u32_thresh(pivot, col, sparse_def_num(), sparse_def_den())
 }
 
@@ -4116,7 +4117,7 @@ fn sparse_def_den() -> usize {
             .ok()
             .and_then(|v| v.parse().ok())
             .filter(|&n| (1..=16).contains(&n))
-            .unwrap_or(4)
+            .unwrap_or(3)
     })
 }
 
@@ -5109,11 +5110,7 @@ fn rref_u32_barrett_deferred(
             }
             while j < acc.len() {
                 let r = fp.reduce(acc[j]);
-                row[j] = if r == 0 {
-                    0
-                } else {
-                    fp.reduce(r * inv) as u32
-                };
+                row[j] = if r == 0 { 0 } else { fp.reduce(r * inv) as u32 };
                 j += 1;
             }
             debug_assert_eq!(row[c], 1);
@@ -6255,10 +6252,7 @@ fn pairs_blocked_dispatch(pair_rows: &[Vec<(u32, u64)>], n_free: usize) -> (bool
         let threads = rayon::current_num_threads();
         let spread = threads > 1 && pair_rows.len() > 1 && entries * n_free / 2 > PAR_WORK;
         let per = if spread {
-            pair_rows
-                .len()
-                .div_ceil(2 * threads)
-                .clamp(8, block)
+            pair_rows.len().div_ceil(2 * threads).clamp(8, block)
         } else {
             block
         };
