@@ -19,5 +19,23 @@ the independent structural checks.
 
 This is a truth-only boundary. It does not authorize natural solver rows,
 degree-6 escalation, scientific performance claims, accounting promotion or
-B31. The next allowed action is the isolated B8 grader, but only after this
-checkpoint is committed and published.
+B31.
+
+## B8 isolated truth checkpoint
+
+After the B4 checkpoint was published, the isolated B8 grader completed from
+source head `a517435ea44004f9be7a36ba1b85deed06ff9616`. It enumerated 490,314
+signed eight-multisets, found 489,984 affine multisets and 187,136 distinct
+affine residuals, and labelled all 64 RR9 natural cases negative. The known
+chart had multiplicity one with the frozen all-positive, each-index-once
+witness. No candidate data was consumed. GNU time measured 0.58 seconds and
+36,556 KiB peak RSS.
+
+These RR9 labels are not the weighted-selector panel: its previously frozen
+46-positive/18-negative B8 split belongs to a different predicate and cannot
+be transferred here. `B8_GRADER_DECISION.json` records that separation and
+binds the B8 artifacts.
+
+The next allowed action is to generate and publish only the public B8
+known-chart case, followed by the non-scientific degree-4 compatibility
+preflight. Natural solver rows remain forbidden.
