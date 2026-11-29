@@ -5,12 +5,13 @@ abscissae `0 <= x < 10000` to `0 <= x < 20000`. It does not extend the
 completed old-old secant schedule: only new-anchor secants and all tangents
 are enumerated after the exact old prefix is recovered.
 
-From the repository root, reproduce the accepted run with:
+From the repository root, reproduce from the committed accepted input with:
 
 ```sh
-research/p192_quartic_base_expansion_20261129/run.sh \
-  research/p192_quartic_transfer_scale_20261128/evidence/replay-20261128-v4/relations/result.json \
-  research/p192_quartic_base_expansion_20261129/evidence/replay-20261129-v1
+study=research/p192_quartic_base_expansion_20261129
+"$study/run.sh" \
+  "$study/evidence/replay-20261129-v2/input/accepted-result.json" \
+  "$study/evidence/replay-reproduction-v1"
 ```
 
 The wrapper refuses an existing output directory, pins all retained input

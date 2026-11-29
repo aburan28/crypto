@@ -3,12 +3,22 @@ use p192_fp5_velu::*;
 use serde_json::{json, Value};
 use std::io::Write;
 
+const P: &str = "6277101735386680763835789423207666416083908700390324961279";
+const R: &str = "6277101735386680763835789423176059013767194773182842284081";
+const B_HEX: &[u8] = b"64210519E59C80E70FA7E9AB72243049FEB8DEECC146B9B1";
+const GX: &str = "602046282375688656758213480587526111916698976636884684818";
+const GY: &str = "174050332293622031404857552280219410364023488927386650641";
+
 fn z(s: &str) -> BigUint {
     s.parse().unwrap()
 }
 fn run() -> Result<Value, String> {
-    let p = z("6277101735386680763835789423207666416083908700390324961279");
-    let r = z("6277101735386680763835789423176059013767194773182842284081");
+    let p = z(P);
+    let r = z(R);
+    let b_integer = BigUint::parse_bytes(B_HEX, 16).unwrap();
+    if B_HEX.len() != 48 || b_integer >= p || z(GX) >= p || z(GY) >= p {
+        return Err("noncanonical P-192 parameter".into());
+    }
     let mut field_attempts = Vec::new();
     let mut field = None;
     for c in 1..=32 {
@@ -28,20 +38,14 @@ fn run() -> Result<Value, String> {
     let field_setup = f.counts().json();
     f.reset_counts();
     let a = f.base(&p - 3u32);
-    let b = f.base(
-        BigUint::parse_bytes(b"64210519E59C80E70FA7E9AB72243049FEB8DEECC146BC9B1", 16).unwrap(),
-    );
+    let b = f.base(b_integer);
     let curve = Curve { f: &f, a, b };
-    let g = Some((
-        f.base(z(
-            "602046282375688656758213480587526111916698976636884684818",
-        )),
-        f.base(z(
-            "174050332293622031404857552280219410364023488927386650641",
-        )),
-    ));
-    if !curve.on(&g) || curve.mul(&g, &r).is_some() {
-        return Err("standard source generator failed".into());
+    let g = Some((f.base(z(GX)), f.base(z(GY))));
+    if !curve.on(&g) {
+        return Err("standard source generator is off curve".into());
+    }
+    if curve.mul(&g, &r).is_some() {
+        return Err("standard source generator order failed".into());
     }
     let guard_cost = f.counts().json();
     f.reset_counts();
@@ -202,5 +206,40 @@ fn main() {
     writeln!(file, "{}", serde_json::to_string_pretty(&value).unwrap()).unwrap();
     if !success {
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn standard_generator_matches_canonical_coefficient_in_base_arithmetic() {
+        // Independent base-integer equation check; no Fp5 or point-law helper.
+        // Parameters cross-checked with OpenSSL prime192v1 explicit output.
+        let p = z(P);
+        let b = BigUint::parse_bytes(B_HEX, 16).unwrap();
+        let (x, y) = (z(GX), z(GY));
+        assert_eq!(B_HEX.len(), 48);
+        assert!(b < p);
+        assert_eq!(
+            (&y * &y) % &p,
+            ((&x * &x % &p) * &x + (&p - 3u32) * &x + &b) % &p
+        );
+        assert_eq!(
+            x.to_str_radix(16),
+            "188da80eb03090f67cbf20eb43a18800f4ff0afd82ff1012"
+        );
+        assert_eq!(
+            y.to_str_radix(16),
+            "7192b95ffc8da78631011ed6b24cdd573f977a11e794811"
+        );
+        let wrong =
+            BigUint::parse_bytes(b"64210519E59C80E70FA7E9AB72243049FEB8DEECC146BC9B1", 16).unwrap();
+        assert!(wrong >= p);
+        assert_ne!(
+            (&y * &y) % &p,
+            ((&x * &x % &p) * &x + (&p - 3u32) * &x + wrong) % &p
+        );
     }
 }

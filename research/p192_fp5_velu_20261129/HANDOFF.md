@@ -1,5 +1,19 @@
 # Degree-311 implementation handoff
 
+## Current status: local qualification passed
+
+After the owner's instruction “Run it locally,” the first attempt stopped at
+the source-generator check because b contained an extra hexadecimal digit.
+The corrected standard coefficient was checked against OpenSSL prime192v1,
+a base-integer regression test was added, and all four tests pass.
+`runs/local-20261129T1954Z/result.json` records the successful corrected run;
+`runs/local-20261129T1951Z/` preserves the failure. See LOCAL_RUN_REPORT.md and
+LOCAL_RUN_AMENDMENT.md. No S3 admission or timing advantage is claimed.
+The next research work is a separately frozen timing/control comparison;
+Round-72 remains separate. The earlier handoff below is historical.
+
+## Historical implementation handoff before local authorization
+
 Implementation source: `native/src/lib.rs` and `native/src/main.rs`; fixed
 protocol: `PROTOCOL.md`; evidence and limitations: `REPORT.md`.
 Tracking PR #5658 merged with only the ACTIVE entry and protocol. The source

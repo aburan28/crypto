@@ -1,0 +1,27 @@
+Local correction development receipt, 2026-11-29.
+Toolchain and single-build-job environment are as in development-checks.txt.
+Commands: cargo fmt; cargo test --offline --locked; cargo build --release
+--offline --locked, all with the study's native/Cargo.toml manifest.
+
+All commands exited 0.
+Library tests: 3 passed; 0 failed.
+Binary tests: 1 passed; 0 failed:
+standard_generator_matches_canonical_coefficient_in_base_arithmetic.
+Doc-tests: 0 tests.
+The additional test independently evaluates the base-integer curve equation,
+checks standard hexadecimal generator coordinates, and rejects the original
+49-digit coefficient. OpenSSL 3.5.7 prime192v1 output is separately retained.
+
+Corrected main SHA-256:
+711ae8b05186715aa3b3ed7db80d542410dc26fb9b1a3fdcfb2d127bd6753b88
+Corrected release binary SHA-256:
+0c68529ef2dfb8c4f0cf78b90cbffd4db686c06fbc2b390036af177f4ceeb924
+
+Both run output manifests passed sha256sum -c. The successful run's input
+manifest also passed against the executed binary, source, lockfile, protocol,
+amendment and launcher. JSON extraction confirmed identical evaluator count
+vectors on all six nonzero frozen fixtures and 310 retained kernel points.
+Those are checks of recorded output, not additional scientific executions.
+
+The initial failed run and corrected successful run are both retained.
+No unchanged retry, timeout, isolated benchmark admission, or timing comparison.
