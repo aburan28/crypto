@@ -19,7 +19,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Test factor-base embedding and exact large-prime recombination for the P-192 bielliptic cover (Codex, started 2026-11-29, branch codex/p192-large-prime-factor-base-20261129, PR pending). [pcc:unverified]
+- [x] Test factor-base embedding and exact large-prime recombination for the P-192 bielliptic cover (Codex, completed 2026-11-29, PR #5506; residual rank 3,664, zero closed rows, no P-192 solve). [pcc:unverified]
 - [ ] Test a balanced projective auxiliary split for the no-preprocessing PDP: exactness, dense reducer growth, fully charged per-target F4 work, and relation rank (Codex, started 2026-11-29, branch codex/pdp-balanced-aux-20261129, draft PR #5495). [pcc:unverified]
 - [ ] Transfer the signed-matroid graph IC machinery to ordinary nonweak prime-field ECDLP: check the native relation interface, implement a public-coordinate control if viable, and compare complete cold solves on eligible curves (Codex, started 2026-11-28, tracking PR #5480, result PR #5487, inline visual fix PR #5488; cold comparison open)
 - [x] Test APS-labeled isogeny tower with complete coordinate-input cost control (Codex, started 2026-11-28, tracking PR #5476, result PR #5481, ledger/fix PR #5482, join PR #5486, final accounting PR #5497; all-target native controls pass, repo-wide CI limits logged)
