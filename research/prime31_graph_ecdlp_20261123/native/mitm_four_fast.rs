@@ -1431,6 +1431,16 @@ impl XIndex {
         }
         self.head_unfiltered(x)
     }
+    /// `head_unfiltered` over a known bucket range `off[b] .. off[b + 1]`.
+    #[inline]
+    fn head_in(&self, x: u64, lo: u32, hi: u32) -> u32 {
+        for k in lo..hi {
+            if self.ent[k as usize] >> 32 == x {
+                return k;
+            }
+        }
+        EMPTY
+    }
     /// `head` without the filter test (for callers that already did it).
     #[inline]
     fn head_unfiltered(&self, x: u64) -> u32 {
@@ -1691,25 +1701,44 @@ mod avx2 {
             let sp = _mm256_cmpeq_epi32(x, rxv);
             _mm256_or_si256(sub8(x, rxv, p32), _mm256_and_si256(sp, one))
         };
-        let mut acc = one;
-        for s in 0..blocks {
-            let (x, _) = load_xy(src, s);
-            _mm256_storeu_si256(pre.add(s), acc);
-            acc = mul8(acc, den(x), p64, p32);
+        // Two independent chains, blocks [0, h) and [h, blocks), interleaved:
+        // the forward products are a serial multiply chain per lane, so two
+        // chains overlap their latency. One inversion per lane covers both
+        // (of the product of the two totals); each chain's starting inverse
+        // is that inverse times the other chain's total.
+        let h = blocks / 2;
+        let (mut acc_a, mut acc_b) = (one, one);
+        for s in 0..blocks - h {
+            if s < h {
+                let (x, _) = load_xy(src, s);
+                _mm256_storeu_si256(pre.add(s), acc_a);
+                acc_a = mul8(acc_a, den(x), p64, p32);
+            }
+            let (x, _) = load_xy(src, h + s);
+            _mm256_storeu_si256(pre.add(h + s), acc_b);
+            acc_b = mul8(acc_b, den(x), p64, p32);
         }
         let mut mults = len as u64;
         let mut lanes = [0u32; 8];
-        _mm256_storeu_si256(lanes.as_mut_ptr() as *mut __m256i, acc);
-        for v in &mut lanes {
-            counts.fp_inversions += 1;
-            *v = finv(canon(*v as u64), true, &mut mults) as u32;
-        }
-        let mut inv = _mm256_loadu_si256(lanes.as_ptr() as *const __m256i);
+        _mm256_storeu_si256(
+            lanes.as_mut_ptr() as *mut __m256i,
+            mul8(acc_a, acc_b, p64, p32),
+        );
+        invert_lanes(&mut lanes, counts, &mut mults);
+        let inv_ab = _mm256_loadu_si256(lanes.as_ptr() as *const __m256i);
+        let mut inv_a = mul8(inv_ab, acc_b, p64, p32);
+        let mut inv_b = mul8(inv_ab, acc_a, p64, p32);
+        // The joint product and the two starting inverses: three products
+        // per lane.
+        mults += 3 * 8;
         let (mut xs0, mut xs1, mut ss0, mut ss1) = ([0u32; 8], [0u32; 8], [0u32; 8], [0u32; 8]);
-        for s in (0..blocks).rev() {
+        // (x, slope, left entry) of each filter pass, and its bucket range.
+        let mut passes: Vec<(u32, u32, usize)> = Vec::with_capacity(len / 32);
+        let mut ranges: Vec<(u32, u32)> = Vec::with_capacity(len / 32);
+        let mut block = |s: usize, inv: &mut __m256i| {
             let (x, y) = load_xy(src, s);
-            let inv_q = mul8(inv, _mm256_loadu_si256(pre.add(s)), p64, p32);
-            inv = mul8(inv, den(x), p64, p32);
+            let inv_q = mul8(*inv, _mm256_loadu_si256(pre.add(s)), p64, p32);
+            *inv = mul8(*inv, den(x), p64, p32);
             // All operands canonical, so every result is in [0, p).
             let w = add8(rxv, x, p32);
             let s0 = mul8(sub8(nryv, y, p32), inv_q, p64, p32);
@@ -1721,7 +1750,7 @@ mod avx2 {
             let sp = _mm256_cmpeq_epi32(x, rxv);
             let special = _mm256_movemask_ps(_mm256_castsi256_ps(sp)) as u32;
             if (hit0 | hit1 | special) == 0 {
-                continue;
+                return;
             }
             _mm256_storeu_si256(xs0.as_mut_ptr() as *mut __m256i, x0);
             _mm256_storeu_si256(xs1.as_mut_ptr() as *mut __m256i, x1);
@@ -1749,22 +1778,48 @@ mod avx2 {
                     }
                 }
             }
+            // Filter passes are queued and looked up after the block loop,
+            // so their cache misses overlap instead of stalling one by one.
             for (hits, xs, ss, second) in [(hit0, &xs0, &ss0, false), (hit1, &xs1, &ss1, true)] {
                 let mut bits = hits & !special;
                 while bits != 0 {
                     let j = bits.trailing_zeros() as usize;
                     bits &= bits - 1;
-                    let xj = xs[j] as u64;
-                    let head = idx.head_unfiltered(xj);
-                    if head != EMPTY {
-                        let yj = canon(fsub_lazy(fmul_lazy(ss[j] as u64, fsub_lazy(rx, xj)), ry));
-                        mults += 1;
-                        let (e0, e1) = entries(j);
-                        record_x_matches(t, if second { e1 } else { e0 }, yj, head, idx, unique);
-                    }
+                    let (e0, e1) = entries(j);
+                    passes.push((xs[j], ss[j], if second { e1 } else { e0 }));
                 }
             }
+        };
+        for s in (0..blocks - h).rev() {
+            block(h + s, &mut inv_b);
+            if s < h {
+                block(s, &mut inv_a);
+            }
         }
+        // Three sweeps over the queued passes: prefetch the bucket offsets,
+        // then read them and prefetch each bucket's first entry, then scan
+        // the buckets and record matches exactly as the inline path did.
+        for &(x, _, _) in passes.iter() {
+            let b = XIndex::bucket(XIndex::hash(x as u64));
+            _mm_prefetch::<_MM_HINT_T0>(idx.off.as_ptr().add(b) as *const i8);
+        }
+        for &(x, _, _) in passes.iter() {
+            let b = XIndex::bucket(XIndex::hash(x as u64));
+            let (lo, hi) = (idx.off[b], idx.off[b + 1]);
+            _mm_prefetch::<_MM_HINT_T0>(idx.ent.as_ptr().add(lo as usize) as *const i8);
+            ranges.push((lo, hi));
+        }
+        for (&(x, sj, entry), &(lo, hi)) in passes.iter().zip(ranges.iter()) {
+            let xj = x as u64;
+            let head = idx.head_in(xj, lo, hi);
+            if head != EMPTY {
+                let yj = canon(fsub_lazy(fmul_lazy(sj as u64, fsub_lazy(rx, xj)), ry));
+                mults += 1;
+                record_x_matches(t, entry, yj, head, idx, unique);
+            }
+        }
+        passes.clear();
+        ranges.clear();
         // Per couple: forward 1 (above) and backward 2 + 4 multiplications;
         // couples with x(L) = x(r) are charged inside `exact_add` as well.
         mults += 6 * len as u64;
@@ -1773,7 +1828,246 @@ mod avx2 {
     }
 }
 
-/// Lever 8 probes for couples `q0..q1`: AVX2 kernel for whole blocks of 8
+/// Inverts the lane products in place with one field inversion (Montgomery's
+/// trick across lanes: (n - 1) + 2 (n - 1) multiplications) instead of one
+/// inversion per lane. The products are nonzero (`den` never is).
+fn invert_lanes(lanes: &mut [u32], counts: &mut Counts, mults: &mut u64) {
+    let n = lanes.len();
+    let mut prefix = [0u64; 16];
+    let mut acc = 1u64;
+    for (k, &v) in lanes.iter().enumerate() {
+        prefix[k] = acc;
+        acc = if k == 0 {
+            v as u64
+        } else {
+            canon(fmul_lazy(acc, v as u64))
+        };
+    }
+    *mults += n as u64 - 1;
+    counts.fp_inversions += 1;
+    let mut inv = finv(acc, true, mults);
+    for k in (0..n).rev() {
+        let v = lanes[k] as u64;
+        lanes[k] = if k == 0 {
+            inv
+        } else {
+            canon(fmul_lazy(inv, prefix[k]))
+        } as u32;
+        inv = canon(fmul_lazy(inv, v));
+    }
+    *mults += 2 * (n as u64 - 1);
+}
+
+/// AVX-512 kernel for lever 8 probes: the AVX2 kernel at 16 lanes. Two
+/// 64-byte loads of eight `[x, y]` couples each are deinterleaved into
+/// X = [x0, x8, x1, x9, ...] and Y alike (lane j holds couple
+/// `(j & 1) * 8 + j / 2`); filter and special tests give mask registers
+/// directly. Same values, matches and counts as the AVX2 kernel except that
+/// one inversion covers sixteen chains.
+#[cfg(target_arch = "x86_64")]
+mod avx512 {
+    use super::*;
+    use std::arch::x86_64::*;
+
+    const LANE_COUPLE: [usize; 16] = [0, 8, 1, 9, 2, 10, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15];
+    const ODD: __mmask16 = 0xaaaa;
+
+    #[inline]
+    #[target_feature(enable = "avx512f")]
+    unsafe fn mul16(a: __m512i, b: __m512i, p64: __m512i, p32: __m512i) -> __m512i {
+        let e = _mm512_mul_epu32(a, b);
+        let o = _mm512_mul_epu32(_mm512_srli_epi64(a, 32), _mm512_srli_epi64(b, 32));
+        let e = _mm512_add_epi64(_mm512_and_si512(e, p64), _mm512_srli_epi64(e, 31));
+        let o = _mm512_add_epi64(_mm512_and_si512(o, p64), _mm512_srli_epi64(o, 31));
+        let t = _mm512_mask_blend_epi32(ODD, e, _mm512_slli_epi64(o, 32));
+        _mm512_min_epu32(t, _mm512_sub_epi32(t, p32))
+    }
+
+    #[inline]
+    #[target_feature(enable = "avx512f")]
+    unsafe fn sub16(x: __m512i, y: __m512i, p32: __m512i) -> __m512i {
+        let d = _mm512_sub_epi32(x, y);
+        _mm512_min_epu32(d, _mm512_add_epi32(d, p32))
+    }
+
+    #[inline]
+    #[target_feature(enable = "avx512f")]
+    unsafe fn add16(x: __m512i, y: __m512i, p32: __m512i) -> __m512i {
+        let s = _mm512_add_epi32(x, y);
+        _mm512_min_epu32(s, _mm512_sub_epi32(s, p32))
+    }
+
+    /// Bloom prefilter for sixteen x values (exactly `XIndex::head`'s test).
+    #[inline]
+    #[target_feature(enable = "avx512f")]
+    unsafe fn filter16(idx: &XIndex, x: __m512i) -> u32 {
+        let h = _mm512_mullo_epi32(x, _mm512_set1_epi32(0x9e37_79b1_u32 as i32));
+        let w = _mm512_srl_epi32(h, _mm_cvtsi32_si128(idx.fshift as i32));
+        let words = _mm512_i32gather_epi32::<4>(w, idx.filter.as_ptr() as *const _);
+        let m31 = _mm512_set1_epi32(31);
+        let one = _mm512_set1_epi32(1);
+        let b0 = _mm512_and_si512(h, m31);
+        let b1 = _mm512_and_si512(_mm512_srli_epi32(h, 5), m31);
+        let b2 = _mm512_and_si512(_mm512_srli_epi32(h, 9), m31);
+        let mask = _mm512_or_si512(
+            _mm512_or_si512(_mm512_sllv_epi32(one, b0), _mm512_sllv_epi32(one, b1)),
+            _mm512_sllv_epi32(one, b2),
+        );
+        _mm512_cmpeq_epi32_mask(_mm512_and_si512(words, mask), mask) as u32
+    }
+
+    /// X and Y of block `s` (couples 16s .. 16s + 16 of `src`).
+    #[inline]
+    #[target_feature(enable = "avx512f")]
+    unsafe fn load_xy(src: *const __m512i, s: usize) -> (__m512i, __m512i) {
+        let v0 = _mm512_loadu_si512(src.add(2 * s) as *const _);
+        let v1 = _mm512_loadu_si512(src.add(2 * s + 1) as *const _);
+        let x = _mm512_mask_blend_epi32(ODD, v0, _mm512_slli_epi64(v1, 32));
+        let y = _mm512_mask_blend_epi32(ODD, _mm512_srli_epi64(v0, 32), v1);
+        (x, y)
+    }
+
+    /// Couples `q0 .. q0 + 16 * blocks`; same matches as the scalar kernel.
+    #[target_feature(enable = "avx512f")]
+    #[allow(clippy::too_many_arguments)]
+    pub(super) unsafe fn probe_blocks(
+        t: &CoupleTable,
+        idx: &XIndex,
+        r: Point,
+        q0: usize,
+        blocks: usize,
+        prefix: &mut Vec<u32>,
+        counts: &mut Counts,
+        unique: &mut HashSet<Vec<(u16, i8)>>,
+    ) {
+        let (rx, ry) = r.expect("query point is affine");
+        let len = 16 * blocks;
+        let xy = &t.xy[q0..q0 + len];
+        prefix.clear();
+        prefix.reserve(len);
+        // SAFETY: u32 has no invalid bit patterns or drop glue, capacity is
+        // at least `len`, and slots are written before being read.
+        unsafe { prefix.set_len(len) };
+        let p64 = _mm512_set1_epi64(P as i64);
+        let p32 = _mm512_set1_epi32(P as i32);
+        let rxv = _mm512_set1_epi32(rx as i32);
+        let ryv = _mm512_set1_epi32(ry as i32);
+        let nryv = _mm512_set1_epi32(fneg(ry) as i32);
+        let one = _mm512_set1_epi32(1);
+        let src = xy.as_ptr() as *const __m512i;
+        let pre = prefix.as_mut_ptr() as *mut __m512i;
+        // x - rx, with 1 in place of 0 (x = rx lanes take the special path).
+        let den = |x: __m512i| {
+            _mm512_mask_mov_epi32(sub16(x, rxv, p32), _mm512_cmpeq_epi32_mask(x, rxv), one)
+        };
+        // Two interleaved chains, as in the AVX2 kernel.
+        let h = blocks / 2;
+        let (mut acc_a, mut acc_b) = (one, one);
+        for s in 0..blocks - h {
+            if s < h {
+                let (x, _) = load_xy(src, s);
+                _mm512_storeu_si512(pre.add(s) as *mut _, acc_a);
+                acc_a = mul16(acc_a, den(x), p64, p32);
+            }
+            let (x, _) = load_xy(src, h + s);
+            _mm512_storeu_si512(pre.add(h + s) as *mut _, acc_b);
+            acc_b = mul16(acc_b, den(x), p64, p32);
+        }
+        let mut mults = len as u64;
+        let mut lanes = [0u32; 16];
+        _mm512_storeu_si512(lanes.as_mut_ptr() as *mut _, mul16(acc_a, acc_b, p64, p32));
+        invert_lanes(&mut lanes, counts, &mut mults);
+        let inv_ab = _mm512_loadu_si512(lanes.as_ptr() as *const _);
+        let mut inv_a = mul16(inv_ab, acc_b, p64, p32);
+        let mut inv_b = mul16(inv_ab, acc_a, p64, p32);
+        mults += 3 * 16;
+        let (mut xs0, mut xs1, mut ss0, mut ss1) = ([0u32; 16], [0u32; 16], [0u32; 16], [0u32; 16]);
+        let mut passes: Vec<(u32, u32, usize)> = Vec::with_capacity(len / 32);
+        let mut ranges: Vec<(u32, u32)> = Vec::with_capacity(len / 32);
+        let mut block = |s: usize, inv: &mut __m512i| {
+            let (x, y) = load_xy(src, s);
+            let inv_q = mul16(*inv, _mm512_loadu_si512(pre.add(s) as *const _), p64, p32);
+            *inv = mul16(*inv, den(x), p64, p32);
+            let w = add16(rxv, x, p32);
+            let s0 = mul16(sub16(nryv, y, p32), inv_q, p64, p32);
+            let x0 = sub16(mul16(s0, s0, p64, p32), w, p32);
+            let s1 = mul16(sub16(y, ryv, p32), inv_q, p64, p32);
+            let x1 = sub16(mul16(s1, s1, p64, p32), w, p32);
+            let hit0 = filter16(idx, x0);
+            let hit1 = filter16(idx, x1);
+            let special = _mm512_cmpeq_epi32_mask(x, rxv) as u32;
+            if (hit0 | hit1 | special) == 0 {
+                return;
+            }
+            _mm512_storeu_si512(xs0.as_mut_ptr() as *mut _, x0);
+            _mm512_storeu_si512(xs1.as_mut_ptr() as *mut _, x1);
+            _mm512_storeu_si512(ss0.as_mut_ptr() as *mut _, s0);
+            _mm512_storeu_si512(ss1.as_mut_ptr() as *mut _, s1);
+            let entries = |j: usize| {
+                let q = q0 + 16 * s + LANE_COUPLE[j];
+                let (m, c) = (q / 2, q % 2);
+                (4 * m + c, 4 * m + 3 - c)
+            };
+            let mut bits = special;
+            while bits != 0 {
+                let j = bits.trailing_zeros() as usize;
+                bits &= bits - 1;
+                let (e0, e1) = entries(j);
+                let [u, yl] = xy[16 * s + LANE_COUPLE[j]];
+                let (u, yl) = (u as u64, yl as u64);
+                for (left_entry, ly) in [(e0, yl), (e1, fneg(yl))] {
+                    if let Some((cx, cy)) = exact_add(r, Some((u, fneg(ly))), counts) {
+                        let head = idx.head(cx);
+                        if head != EMPTY {
+                            record_x_matches(t, left_entry, cy, head, idx, unique);
+                        }
+                    }
+                }
+            }
+            for (hits, xs, ss, second) in [(hit0, &xs0, &ss0, false), (hit1, &xs1, &ss1, true)] {
+                let mut bits = hits & !special;
+                while bits != 0 {
+                    let j = bits.trailing_zeros() as usize;
+                    bits &= bits - 1;
+                    let (e0, e1) = entries(j);
+                    passes.push((xs[j], ss[j], if second { e1 } else { e0 }));
+                }
+            }
+        };
+        for s in (0..blocks - h).rev() {
+            block(h + s, &mut inv_b);
+            if s < h {
+                block(s, &mut inv_a);
+            }
+        }
+        for &(x, _, _) in passes.iter() {
+            let b = XIndex::bucket(XIndex::hash(x as u64));
+            _mm_prefetch::<_MM_HINT_T0>(idx.off.as_ptr().add(b) as *const i8);
+        }
+        for &(x, _, _) in passes.iter() {
+            let b = XIndex::bucket(XIndex::hash(x as u64));
+            let (lo, hi) = (idx.off[b], idx.off[b + 1]);
+            _mm_prefetch::<_MM_HINT_T0>(idx.ent.as_ptr().add(lo as usize) as *const i8);
+            ranges.push((lo, hi));
+        }
+        for (&(x, sj, entry), &(lo, hi)) in passes.iter().zip(ranges.iter()) {
+            let xj = x as u64;
+            let head = idx.head_in(xj, lo, hi);
+            if head != EMPTY {
+                let yj = canon(fsub_lazy(fmul_lazy(sj as u64, fsub_lazy(rx, xj)), ry));
+                mults += 1;
+                record_x_matches(t, entry, yj, head, idx, unique);
+            }
+        }
+        mults += 6 * len as u64;
+        counts.group_additions += 2 * len as u64;
+        counts.fp_multiplications += mults;
+    }
+}
+
+/// Lever 8 probes for couples `q0..q1`: the widest kernel the CPU has
+/// (AVX-512 blocks of 16, then AVX2 blocks of 8), the scalar kernel for the
+/// rest.
 /// when the CPU has AVX2, the scalar kernel for the rest.
 fn couple_probe_range(
     t: &CoupleTable,
@@ -1786,7 +2080,18 @@ fn couple_probe_range(
     unique: &mut HashSet<Vec<(u16, i8)>>,
 ) {
     #[cfg(target_arch = "x86_64")]
-    if std::is_x86_feature_detected!("avx2") {
+    let q0 = if std::is_x86_feature_detected!("avx512f") {
+        let blocks = (q1 - q0) / 16;
+        if blocks > 0 {
+            // SAFETY: AVX-512F is available (checked above).
+            unsafe { avx512::probe_blocks(t, idx, r, q0, blocks, buf32, counts, unique) };
+        }
+        q0 + 16 * blocks
+    } else {
+        q0
+    };
+    #[cfg(target_arch = "x86_64")]
+    if q0 < q1 && std::is_x86_feature_detected!("avx2") {
         let blocks = (q1 - q0) / 8;
         if blocks > 0 {
             // SAFETY: AVX2 is available (checked above).
@@ -1798,7 +2103,9 @@ fn couple_probe_range(
         }
         return;
     }
-    couple_probe_chunk(t, idx, r, q0, q1, buf32, counts, unique);
+    if q0 < q1 {
+        couple_probe_chunk(t, idx, r, q0, q1, buf32, counts, unique);
+    }
 }
 
 /// Couples per work chunk: fixed boundaries, so the batch-inversion chains
@@ -1995,6 +2302,55 @@ mod tests {
         }
     }
 
+    /// The 16-lane AVX-512 kernel finds the same relations and charges the
+    /// same group additions as the scalar couple kernel over whole blocks of
+    /// 16, including x(L) = x(r) couples.
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    fn avx512_couple_kernel_matches_scalar_kernel() {
+        if !std::is_x86_feature_detected!("avx512f") {
+            return;
+        }
+        let mut ar = Arithmetic::default();
+        let signed: Vec<[Point; 2]> = (1..=40)
+            .map(|k| {
+                let p = point(&mut ar, k);
+                [p, ar.neg(PRIME31, p)]
+            })
+            .collect();
+        let mut build = Counts::default();
+        let t = CoupleTable::build(&signed, 1, &mut build).expect("distinct x");
+        let idx = XIndex::build(&t, 1);
+        let blocks = t.xy.len() / 16;
+        let couples = 16 * blocks;
+        for r in [point(&mut ar, 3), point(&mut ar, 100), point(&mut ar, 77)] {
+            let (mut c_scalar, mut u_scalar) = (Counts::default(), HashSet::new());
+            let mut buf = Vec::new();
+            couple_probe_chunk(
+                &t,
+                &idx,
+                r,
+                0,
+                couples,
+                &mut buf,
+                &mut c_scalar,
+                &mut u_scalar,
+            );
+            let (mut c_wide, mut u_wide) = (Counts::default(), HashSet::new());
+            // SAFETY: AVX-512F support was detected above.
+            unsafe {
+                avx512::probe_blocks(&t, &idx, r, 0, blocks, &mut buf, &mut c_wide, &mut u_wide)
+            };
+            assert!(!u_scalar.is_empty(), "the query must produce relations");
+            assert_eq!(u_wide, u_scalar);
+            assert_eq!(c_wide.group_additions, c_scalar.group_additions);
+            assert_eq!(
+                c_wide.fp_inversions - 1,
+                c_scalar.fp_inversions - LANES as u64
+            );
+        }
+    }
+
     /// The 8-lane AVX2 kernel finds the same relations and charges the
     /// same counts as the scalar couple kernel, including x(L) = x(r)
     /// couples (r = P_1 + P_2 is itself a couple sum).
@@ -2046,10 +2402,11 @@ mod tests {
             assert!(!u_scalar.is_empty(), "the query must produce relations");
             assert_eq!(u_avx, u_scalar);
             assert_eq!(c_avx.group_additions, c_scalar.group_additions);
-            // Eight chains (one inversion each) against the scalar kernel's
-            // `LANES`; the special-path inversions are the same.
+            // One inversion for the eight chains (Montgomery's trick across
+            // lanes) against the scalar kernel's `LANES`; the special-path
+            // inversions are the same.
             assert_eq!(
-                c_avx.fp_inversions - 8,
+                c_avx.fp_inversions - 1,
                 c_scalar.fp_inversions - LANES as u64
             );
         }

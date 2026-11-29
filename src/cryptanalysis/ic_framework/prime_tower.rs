@@ -1478,6 +1478,244 @@ impl FactorBaseBuilder<PrimeCurve> for PrimeIsogenyBase<'_> {
     }
 }
 
+/// Parsed spec for `prime-mixed-isogeny` / `pkm-mixed`.
+pub struct MixedSpec {
+    pub degrees: Vec<u64>,
+    pub s: u64,
+    pub seed: u64,
+    pub max_curves: u64,
+    pub require_x: Option<u64>,
+    /// Search `[1]G … [k]G` for a point whose abscissa lies in the coset.
+    pub known_k: Option<u64>,
+}
+
+pub fn mixed_spec(params: &Params) -> Result<MixedSpec, String> {
+    let spec = params.get("degrees").unwrap_or("");
+    let degrees: Vec<u64> = spec
+        .split([',', ';'])
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.parse::<u64>())
+        .collect::<Result<_, _>>()
+        .map_err(|_| format!("degrees must be a comma list of primes, not `{spec}`"))?;
+    if degrees.len() < 2 {
+        return Err("degrees needs at least two steps, e.g. degrees=3;5;7".into());
+    }
+    let s = degrees
+        .iter()
+        .try_fold(1u64, |acc, &q| acc.checked_mul(q))
+        .ok_or("S overflows u64")?;
+    Ok(MixedSpec {
+        degrees,
+        s,
+        seed: params.u64_or("seed", 0)?,
+        max_curves: params.u64_or("max_curves", 400_000)?,
+        require_x: params.get("require_x").and_then(|v| v.parse::<u64>().ok()),
+        known_k: params.get("known_k").and_then(|v| v.parse::<u64>().ok()),
+    })
+}
+
+/// Deterministic mixed chain. `require_x` retries the coset (the seed that
+/// `isogeny_tower_on` draws `R'` from) until `x` lies in the zero set — the
+/// way a known column is placed inside the base. Returns the seed actually
+/// used so the base and the oracle build the same chain.
+/// A factor-base column whose logarithm is known before the run: the abscissa
+/// `x`, the log of the column's canonical point, and which multiple of `G`.
+#[derive(Clone, Copy, Debug)]
+pub struct KnownCol {
+    pub x: u64,
+    pub log: u64,
+    pub k: u64,
+}
+
+pub fn mixed_chain(
+    curve: &PrimeCurve,
+    g: PrimePoint,
+    r: u64,
+    spec: &MixedSpec,
+) -> Result<
+    (
+        crate::cryptanalysis::pkm_smooth_tower::SmoothTower,
+        Vec<KnownCol>,
+    ),
+    String,
+> {
+    use crate::cryptanalysis::ic_boundary::GroupOps;
+    use crate::cryptanalysis::pkm_smooth_tower as st;
+    let p = curve.p;
+    let found = st::search_aux_exact(p, spec.s, spec.seed, spec.max_curves)?;
+    let aux = st::Curve {
+        p: found.aux.p,
+        a: found.aux.a,
+        b: found.aux.b,
+    };
+
+    // A required abscissa retries the coset; the known-column search does not,
+    // because the multiples are matched against one fixed zero set.
+    let draws = if spec.require_x.is_some() { 4096 } else { 1 };
+    let mut last = String::new();
+    for k in 0..draws {
+        let used = spec.seed.wrapping_add(k);
+        let tower = st::isogeny_tower_on(
+            aux,
+            found.order,
+            found.q,
+            &spec.degrees,
+            used,
+            found.curves_tried,
+        )?;
+        if let Some(x) = spec.require_x {
+            if !tower.v.contains(&x) {
+                last = format!("x = {x} not in V");
+                continue;
+            }
+        }
+        tower.verify()?;
+
+        // Every [k]G whose abscissa lies in this V is a column with a known log.
+        let kmax = spec.known_k.unwrap_or(0);
+        let mut known: Vec<KnownCol> = Vec::new();
+        if kmax > 0 && !g.infinity {
+            let in_v: std::collections::HashSet<u64> = tower.v.iter().copied().collect();
+            let mut ops = GroupOps::default();
+            let mut acc = g;
+            let mut seen: std::collections::HashSet<u64> = std::collections::HashSet::new();
+            for kk in 1..=kmax {
+                if !curve.is_identity(&acc) && in_v.contains(&acc.x) {
+                    if let Some(y) = curve.sqrt(curve.rhs(acc.x)) {
+                        if seen.insert(acc.x) {
+                            let canon = y.min(p - y);
+                            let log = if canon == acc.y { kk } else { r - kk };
+                            known.push(KnownCol {
+                                x: acc.x,
+                                log,
+                                k: kk,
+                            });
+                        }
+                    }
+                }
+                acc = curve.add(&mut ops, acc, g);
+            }
+        }
+        return Ok((tower, known));
+    }
+    Err(format!(
+        "no coset in {draws} draws has the required abscissa ({last})"
+    ))
+}
+
+/// The base over a **mixed-degree** Vélu chain:
+/// `prime-mixed-isogeny:degrees=3;5;7[,seed=S][,max_curves=C]`.
+///
+/// `S = ∏ degrees`; `pkm_smooth_tower::search_aux_exact` finds `E'/F_p` with a
+/// point `Q` of order `S`, `isogeny_tower_on` builds the chain and
+/// `V = x(R' + ⟨Q⟩)` of exactly `S` abscissae (PKM §3.4 with `B > 2`), and the
+/// base is every point of the curve above an abscissa of `V`, one column each.
+/// The auxiliary search and the chain build are recorded as counters and are
+/// not charged to `ops` in this cut, which the base's description says.
+pub struct PrimeMixedIsogenyBase<'i> {
+    pub instance: &'i PrimeInstance,
+    /// Known columns found by `build`, reused by `known_column_logs` so the
+    /// multiple search is paid once.
+    pub known: std::cell::RefCell<Option<Vec<KnownCol>>>,
+}
+
+impl<'i> PrimeMixedIsogenyBase<'i> {
+    pub fn new(instance: &'i PrimeInstance) -> Self {
+        Self {
+            instance,
+            known: std::cell::RefCell::new(None),
+        }
+    }
+}
+
+impl FactorBaseBuilder<PrimeCurve> for PrimeMixedIsogenyBase<'_> {
+    fn name(&self) -> &str {
+        "prime-mixed-isogeny"
+    }
+
+    fn describe(&self, params: &Params) -> String {
+        format!(
+            "mixed-degree Vélu chain degrees={}{} (aux search and chain build uncharged)",
+            params.get("degrees").unwrap_or("?"),
+            if params.get("require_x").is_some() {
+                ", coset chosen so require_x is in V"
+            } else {
+                ""
+            }
+        )
+    }
+
+    fn build(
+        &self,
+        ctx: &InstanceCtx<PrimeCurve>,
+        params: &Params,
+        ops: &mut GroupOps,
+    ) -> Result<FactorBase<PrimePoint>, String> {
+        let curve = &self.instance.curve;
+        let spec = mixed_spec(params)?;
+        // The multiple search is group additions: charge them to the base.
+        ops.adds += spec.known_k.unwrap_or(0);
+        let (tower, known) = mixed_chain(curve, ctx.generator, ctx.r, &spec)?;
+        let (s, seed) = (spec.s, spec.seed);
+        let mut xs = tower.v.clone();
+        xs.sort_unstable();
+        let degrees_text = params.get("degrees").unwrap_or("?").to_string();
+        let mut fb = lift_abscissae(self.instance, &xs, |columns| {
+            format!(
+                "mixed Vélu chain {degrees_text} (S = {s}, seed = {seed}), {columns} of {s} \
+                 abscissae on the curve"
+            )
+        })?;
+        fb.cost.count("tower_levels", spec.degrees.len() as u64);
+        fb.cost.count("chain_degree", s);
+        if let Some(kc) = known.first() {
+            fb.cost.count("known_column_k", kc.k);
+        }
+        fb.cost.count("known_columns", known.len() as u64);
+        *self.known.borrow_mut() = Some(known);
+        Ok(fb)
+    }
+
+    fn known_column_logs(
+        &self,
+        ctx: &InstanceCtx<PrimeCurve>,
+        params: &Params,
+    ) -> Result<Vec<(usize, u64)>, String> {
+        let spec = mixed_spec(params)?;
+        if spec.known_k.unwrap_or(0) == 0 && spec.require_x.is_none() {
+            return Ok(Vec::new());
+        }
+        let curve = &self.instance.curve;
+        let cached = self.known.borrow().clone();
+        let (tower, known) = match cached {
+            Some(k) => (mixed_chain(curve, ctx.generator, ctx.r, &spec)?.0, k),
+            None => mixed_chain(curve, ctx.generator, ctx.r, &spec)?,
+        };
+        if known.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut xs = tower.v.clone();
+        xs.sort_unstable();
+        let mut col_of: Vec<(u64, usize)> = Vec::new();
+        let mut col = 0usize;
+        for &v in &xs {
+            if curve.legendre(curve.rhs(v)) < 0 {
+                continue;
+            }
+            col_of.push((v, col));
+            col += 1;
+        }
+        let mut out = Vec::new();
+        for kc in known {
+            if let Some(&(_, c)) = col_of.iter().find(|&&(x, _)| x == kc.x) {
+                out.push((c, kc.log));
+            }
+        }
+        Ok(out)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

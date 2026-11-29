@@ -38,6 +38,7 @@
 //! Root extraction uses closed forms through degree two and a scan-versus-
 //! Frobenius cost estimate for higher degrees. [`solve_with_root_mode`]
 //! retains explicit scan and algebraic controls for matched comparisons.
+#![cfg_attr(test, allow(clippy::field_reassign_with_default))]
 //! An opt-in diagnostic policy (`F4_FP_LINEAR_ROOTS=1`, default off) first
 //! substitutes a pure univariate linear equation analytically. Other root
 //! finding and the final exact input check are unchanged.
@@ -3842,13 +3843,18 @@ fn sym_par_min_frontier() -> usize {
 /// tiles over threads (`F4_FP_PAR_FL_WORK`).
 fn fl_par_min_work() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    par_env(&C, "F4_FP_PAR_FL_WORK", 1 << 17)
+    // Default 256 Ki: on NTT m=3 t=5 @4t matched A/B preferred 1<<18 over
+    // the prior 1<<17 (~50–150 ms with FL_TILES=6).
+    par_env(&C, "F4_FP_PAR_FL_WORK", 1 << 18)
 }
 
 /// Column tiles per thread of the `B'` build (`F4_FP_PAR_FL_TILES`).
+/// Default 8: on NTT m=3 t=5 @4t with inblock=32Ki matched A/B preferred
+/// 8 over 6 (~30–50 ms; cool med ~3550 / gap ~36 ms to ≥5×); override
+/// with the env.
 fn fl_tiles_per_thread() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    par_env(&C, "F4_FP_PAR_FL_TILES", 3).max(1)
+    par_env(&C, "F4_FP_PAR_FL_TILES", 8).max(1)
 }
 
 /// How `B'` is built: by column tiles ([`bprime_tiled`]) or by row blocks
@@ -3877,7 +3883,9 @@ const FL_TILES_MAX_ENTRIES: usize = 1 << 26;
 /// split into column tiles over threads (`F4_FP_PAR_FL_INBLOCK`).
 fn fl_inblock_par_work() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    par_env(&C, "F4_FP_PAR_FL_INBLOCK", 1 << 16)
+    // Default 16 Ki: on NTT m=3 t=5 @4t matched A/B preferred 1<<14 over
+    // 1<<15 (~4.98× cool med / gap ~14 ms to ≥5×; best ~5.15×).
+    par_env(&C, "F4_FP_PAR_FL_INBLOCK", 1 << 14)
 }
 
 /// `F4_FP_PAR_PROF=1`: count the row operations of every reduction section
@@ -4085,7 +4093,31 @@ fn eliminate_sparse(row: &mut [u64], nz: &[(u32, u64)], col: usize, fp: Barrett)
 /// RREF so each sparse pivot is walked once per row instead of as a dense
 /// SIMD update of mostly zeros.
 fn sparse_tail_u32(pivot: &[u32], col: usize) -> Option<Box<[(u32, u32)]>> {
-    sparse_tail_u32_thresh(pivot, col, 1, 4)
+    // Default dens ≤ 1/4; override numerator/denominator with
+    // `F4_FP_SPARSE_DEF_NUM` / `F4_FP_SPARSE_DEF_DEN` for matched A/B.
+    sparse_tail_u32_thresh(pivot, col, sparse_def_num(), sparse_def_den())
+}
+
+fn sparse_def_num() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_SPARSE_DEF_NUM")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (1..=8).contains(&n))
+            .unwrap_or(1)
+    })
+}
+
+fn sparse_def_den() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_SPARSE_DEF_DEN")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (1..=16).contains(&n))
+            .unwrap_or(4)
+    })
 }
 
 /// Pack `(column, value)` when nnz/tail ≤ `num/den`.
@@ -4145,6 +4177,30 @@ fn sparse_deferred_enabled() -> bool {
 fn sparse_bprime_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("F4_FP_SPARSE_BPRIME").as_deref() != Ok("0"))
+}
+
+fn sparse_bp_num() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    // Default dens ≤ 1/2.  #5595 briefly set 2/5; post-merge interleaved
+    // recheck preferred 1/2 (~70 ms).  Override with F4_FP_SPARSE_BP_*.
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_SPARSE_BP_NUM")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (1..=8).contains(&n))
+            .unwrap_or(1)
+    })
+}
+
+fn sparse_bp_den() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_SPARSE_BP_DEN")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (1..=16).contains(&n))
+            .unwrap_or(2)
+    })
 }
 
 /// Bottom-up sequential deferred back-substitution: each later pivot is
@@ -4372,32 +4428,70 @@ fn normalize_lazy_from(acc: &mut [u64], from: usize, fp: Barrett) {
     reduce_u64_slice_barrett(&mut acc[from..], fp);
 }
 
-/// Barrett-reduce a `u64` slice.  Unrolled by 4 so independent
+/// Barrett-reduce a `u64` slice.  Unrolled by 8 so independent
 /// multiplies overlap on wide NTT store/normalize paths.
 #[inline]
+fn barrett_skip_reduced() -> bool {
+    // Default on: skip Barrett when `x < p`.  `F4_FP_BARRETT_SKIP=0` restores
+    // the always-multiply path for matched A/B.
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("F4_FP_BARRETT_SKIP").as_deref() != Ok("0"))
+}
+
 fn reduce_u64_slice_barrett(xs: &mut [u64], fp: Barrett) {
+    // Manual software pipelining: compute q's, then r's, to hide mul latency.
+    // Exact zeros and already-reduced residues (`x < p`) skip the u128 mul —
+    // common on sparse dirty tails after a prior normalize.
+    #[inline(always)]
+    fn barrett_one(x: u64, m: u64, p: u64, skip: bool) -> u64 {
+        if skip && x < p {
+            return x;
+        }
+        let q = ((u128::from(x) * u128::from(m)) >> 64) as u64;
+        let mut r = x - q * p;
+        if r >= p {
+            r -= p;
+        }
+        r
+    }
     let mut i = 0;
+    let m = fp.m;
+    let p = fp.p;
+    let skip = barrett_skip_reduced();
     while i + 8 <= xs.len() {
-        let a0 = fp.reduce(xs[i]);
-        let a1 = fp.reduce(xs[i + 1]);
-        let a2 = fp.reduce(xs[i + 2]);
-        let a3 = fp.reduce(xs[i + 3]);
-        let a4 = fp.reduce(xs[i + 4]);
-        let a5 = fp.reduce(xs[i + 5]);
-        let a6 = fp.reduce(xs[i + 6]);
-        let a7 = fp.reduce(xs[i + 7]);
-        xs[i] = a0;
-        xs[i + 1] = a1;
-        xs[i + 2] = a2;
-        xs[i + 3] = a3;
-        xs[i + 4] = a4;
-        xs[i + 5] = a5;
-        xs[i + 6] = a6;
-        xs[i + 7] = a7;
+        let x0 = xs[i];
+        let x1 = xs[i + 1];
+        let x2 = xs[i + 2];
+        let x3 = xs[i + 3];
+        let x4 = xs[i + 4];
+        let x5 = xs[i + 5];
+        let x6 = xs[i + 6];
+        let x7 = xs[i + 7];
+        // Fast lane: all eight already reduced → nothing to do.
+        if skip && (x0 | x1 | x2 | x3 | x4 | x5 | x6 | x7) < p {
+            i += 8;
+            continue;
+        }
+        let r0 = barrett_one(x0, m, p, skip);
+        let r1 = barrett_one(x1, m, p, skip);
+        let r2 = barrett_one(x2, m, p, skip);
+        let r3 = barrett_one(x3, m, p, skip);
+        let r4 = barrett_one(x4, m, p, skip);
+        let r5 = barrett_one(x5, m, p, skip);
+        let r6 = barrett_one(x6, m, p, skip);
+        let r7 = barrett_one(x7, m, p, skip);
+        xs[i] = r0;
+        xs[i + 1] = r1;
+        xs[i + 2] = r2;
+        xs[i + 3] = r3;
+        xs[i + 4] = r4;
+        xs[i + 5] = r5;
+        xs[i + 6] = r6;
+        xs[i + 7] = r7;
         i += 8;
     }
     while i < xs.len() {
-        xs[i] = fp.reduce(xs[i]);
+        xs[i] = barrett_one(xs[i], m, p, skip);
         i += 1;
     }
 }
@@ -4407,8 +4501,9 @@ fn reduce_u64_slice_barrett(xs: &mut [u64], fp: Barrett) {
 /// their reductions run in parallel; a smaller chunk finds pivots sooner
 /// for the rows after it, a larger one spreads better.
 /// Rows reduced together against the pivots known before the chunk.
-/// Larger than 64 amortises the deferred schedule on wide NTT free-column
-/// matrices (m=3 t=5 is ~28k rows); override with `F4_FP_DEFERRED_CHUNK`.
+/// Default 128 amortises the deferred schedule on wide NTT free-column
+/// matrices (m=3 t=5 is ~28k rows; matched A/B with pair-tile 1024
+/// preferred 128 over 96/64); override with `F4_FP_DEFERRED_CHUNK`.
 fn deferred_chunk_rows() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *C.get_or_init(|| {
@@ -4416,7 +4511,7 @@ fn deferred_chunk_rows() -> usize {
             .ok()
             .and_then(|v| v.parse().ok())
             .filter(|&n| (1..=4096).contains(&n))
-            .unwrap_or(64)
+            .unwrap_or(128)
     })
 }
 
@@ -4566,9 +4661,10 @@ fn reduce_chunk_by_known_gemm_par(
 
 /// How many unnormalised `add_lazy` updates may land on one accumulator
 /// before a full [`normalize_lazy`].  Bounded by the exact `u64` product
-/// limit for `p`, clamped to `[256, 4096]` (NTT primes have ~3×10⁷
-/// headroom; a higher cap was measured and did not beat 4096 on
-/// m=3 t=5).  Override with `F4_FP_NORMALIZE_AFTER`.
+/// limit for `p`, clamped to `[256, 32768]` (NTT primes have ~3×10⁷
+/// headroom).  On m=3 t=5 @4t, raising the prior 16384 cap to 32768 cut
+/// ~200–250 ms of dirty-tail Barrett; 65536 did not improve further.
+/// Override with `F4_FP_NORMALIZE_AFTER`.
 #[inline]
 fn normalize_after_for(p: u64) -> usize {
     static OVERRIDE: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
@@ -4581,9 +4677,9 @@ fn normalize_after_for(p: u64) -> usize {
         return n;
     }
     let lim = ((u64::MAX - p) / (p - 1).saturating_mul(p - 1).max(1)) as usize;
-    // Wide NTT rows (~10k cols) repay a longer lazy window: 4096 forced a
-    // Barrett sweep of the dirty tail too often on m=3 t=5.
-    lim.clamp(256, 16384)
+    // Wide NTT rows (~10k cols) repay a longer lazy window: 16384 still
+    // Barrett-swept the dirty tail too often on m=3 t=5 @4t.
+    lim.clamp(256, 32768)
 }
 
 /// Reduce `acc` (64-bit lazy accumulators of one row) by `known`, in
@@ -4875,7 +4971,10 @@ fn rref32_deferred(
         let mut acc: Vec<u64> = row.iter().copied().map(u64::from).collect();
         let mut pending = 0usize;
         reduce_lazy_by(&mut acc, &known[i + 1..], fp, simd, &mut pending);
-        acc.into_iter().map(|v| fp.reduce(v) as u32).collect()
+        // Same residues as `fp.reduce` per entry; skip exact zeros and
+        // already-reduced leading columns (Barrett-skip, #5591).
+        reduce_u64_slice_barrett(&mut acc, fp);
+        acc.into_iter().map(|v| v as u32).collect()
     };
     let o0 = pp_ops();
     let spread = parallel && known.len() * n_cols > PAR_WORK;
@@ -4974,24 +5073,65 @@ fn rref_u32_barrett_deferred(
             };
             // Pivot residue already reduced into acc[c]. Fuse remaining
             // Barrett + monic scale into one pass (exact same residues);
-            // columns before c stay zero.
+            // columns before c stay zero.  Exact-zero after the first
+            // Barrett skips the inv multiply (common on sparse tails).
             let inv = invmod(acc[c], fp.p);
             let mut row = vec![0u32; acc.len()];
             let mut j = c;
-            while j + 4 <= acc.len() {
+            while j + 8 <= acc.len() {
                 let r0 = fp.reduce(acc[j]);
                 let r1 = fp.reduce(acc[j + 1]);
                 let r2 = fp.reduce(acc[j + 2]);
                 let r3 = fp.reduce(acc[j + 3]);
-                row[j] = fp.reduce(r0 * inv) as u32;
-                row[j + 1] = fp.reduce(r1 * inv) as u32;
-                row[j + 2] = fp.reduce(r2 * inv) as u32;
-                row[j + 3] = fp.reduce(r3 * inv) as u32;
-                j += 4;
+                let r4 = fp.reduce(acc[j + 4]);
+                let r5 = fp.reduce(acc[j + 5]);
+                let r6 = fp.reduce(acc[j + 6]);
+                let r7 = fp.reduce(acc[j + 7]);
+                row[j] = if r0 == 0 {
+                    0
+                } else {
+                    fp.reduce(r0 * inv) as u32
+                };
+                row[j + 1] = if r1 == 0 {
+                    0
+                } else {
+                    fp.reduce(r1 * inv) as u32
+                };
+                row[j + 2] = if r2 == 0 {
+                    0
+                } else {
+                    fp.reduce(r2 * inv) as u32
+                };
+                row[j + 3] = if r3 == 0 {
+                    0
+                } else {
+                    fp.reduce(r3 * inv) as u32
+                };
+                row[j + 4] = if r4 == 0 {
+                    0
+                } else {
+                    fp.reduce(r4 * inv) as u32
+                };
+                row[j + 5] = if r5 == 0 {
+                    0
+                } else {
+                    fp.reduce(r5 * inv) as u32
+                };
+                row[j + 6] = if r6 == 0 {
+                    0
+                } else {
+                    fp.reduce(r6 * inv) as u32
+                };
+                row[j + 7] = if r7 == 0 {
+                    0
+                } else {
+                    fp.reduce(r7 * inv) as u32
+                };
+                j += 8;
             }
             while j < acc.len() {
                 let r = fp.reduce(acc[j]);
-                row[j] = fp.reduce(r * inv) as u32;
+                row[j] = if r == 0 { 0 } else { fp.reduce(r * inv) as u32 };
                 j += 1;
             }
             debug_assert_eq!(row[c], 1);
@@ -5070,7 +5210,7 @@ fn rref_u32_barrett_deferred(
         pp_add(PP_DEF_BACK_SER, pp_ops() - o0);
         let pivots: Vec<usize> = known.iter().map(|(c, _)| *c).collect();
         *rows = known.into_iter().map(|(_, r)| r).collect();
-        return Some(pivots);
+        Some(pivots)
     } else {
         let back = |i: usize| -> Vec<u32> {
             let (_, row) = &known[i];
@@ -5084,7 +5224,10 @@ fn rref_u32_barrett_deferred(
                 simd,
                 &mut pending,
             );
-            acc.into_iter().map(|v| fp.reduce(v) as u32).collect()
+            // Match the bottom-up path: slice Barrett with skip-if-reduced
+            // instead of an unconditional `fp.reduce` per column.
+            reduce_u64_slice_barrett(&mut acc, fp);
+            acc.into_iter().map(|v| v as u32).collect()
         };
         // Prefer GEMM panels for back-substitution when the trailing width and
         // pivot count amortise packing; otherwise the parallel lazy path.
@@ -6070,11 +6213,36 @@ fn fl_blocked_pairs() -> bool {
 }
 
 /// Pair rows reduced together in [`reduce_pairs_blocked`].
-const FL_PAIR_BLOCK: usize = 64;
+/// Default 112: on NTT m=3 t=5 @4t interleaved cool A/B preferred 112
+/// over 96/80/64/128 (~40 ms vs 96 on the same tip); override with
+/// `F4_FP_PAIR_BLOCK`.
+fn fl_pair_block() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_PAIR_BLOCK")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (8..=512).contains(&n))
+            .unwrap_or(112)
+    })
+}
 
 /// Free columns per tile in [`reduce_pairs_blocked`]: a block's
 /// accumulators over one tile (64 × 256 × 8 bytes) stay in L2.
-const FL_PAIR_TILE: usize = 256;
+/// Free-column tile width for blocked pair updates.  Default 2048: on
+/// NTT m=3 t=5 matched A/B preferred 2048 over 1536/1024 (same
+/// `field_ops`; cool med ~3560 ms / best ~5.15× @4t); override with
+/// `F4_FP_PAIR_TILE`.
+fn fl_pair_tile() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_PAIR_TILE")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (32..=4096).contains(&n))
+            .unwrap_or(2048)
+    })
+}
 
 /// Exact integer `u64` accumulators for blocked D−C·B' stay below overflow
 /// when every free entry receives at most one update per reducer and the
@@ -6098,8 +6266,9 @@ fn pair_u64_acc_safe(p: u64, n_reducers: usize) -> bool {
 /// blocks in parallel, and how many pair rows a block holds.  Shared by
 /// both forms so the f4-parallel dispatch applies to either kernel.
 fn pairs_blocked_dispatch(pair_rows: &[Vec<(u32, u64)>], n_free: usize) -> (bool, usize) {
+    let block = fl_pair_block();
     if par_old() {
-        (pair_rows.len() * n_free > PAR_WORK, FL_PAIR_BLOCK)
+        (pair_rows.len() * n_free > PAR_WORK, block)
     } else {
         // the update work (about half a row of `B'` per entry), and
         // blocks small enough to give every thread a few of them
@@ -6107,12 +6276,9 @@ fn pairs_blocked_dispatch(pair_rows: &[Vec<(u32, u64)>], n_free: usize) -> (bool
         let threads = rayon::current_num_threads();
         let spread = threads > 1 && pair_rows.len() > 1 && entries * n_free / 2 > PAR_WORK;
         let per = if spread {
-            pair_rows
-                .len()
-                .div_ceil(2 * threads)
-                .clamp(8, FL_PAIR_BLOCK)
+            pair_rows.len().div_ceil(2 * threads).clamp(8, block)
         } else {
-            FL_PAIR_BLOCK
+            block
         };
         (spread, per)
     }
@@ -6144,6 +6310,7 @@ fn reduce_pairs_blocked(
     fp: Barrett,
     deadline: Option<Instant>,
 ) -> Option<Vec<Vec<u32>>> {
+    let pair_tile = fl_pair_tile();
     // Fused site C wins on narrow primes; on wider primes (NTT) the
     // non-fused `add_lazy_range` path below is faster matched wall.
     if mem_site(2) && fp.p <= 1 << 16 {
@@ -6157,14 +6324,16 @@ fn reduce_pairs_blocked(
         "accumulator bound"
     );
     let simd = lazy_simd_kind();
-    // Pack sparse B' rows once for the whole call: many NTT FL steps have
-    // dens ≤ 1/4 on a majority of reducers, so each hit walks nnz entries
-    // instead of a dense SIMD tile of mostly zeros.
+    // Pack sparse B' rows once for the whole call: dens ≤ num/den (default
+    // 1/2; override with `F4_FP_SPARSE_BP_NUM` / `F4_FP_SPARSE_BP_DEN`) so
+    // each hit walks nnz entries instead of a dense SIMD tile of zeros.
+    let bp_num = sparse_bp_num();
+    let bp_den = sparse_bp_den();
     let bprime_sp: Vec<Option<Box<[(u32, u32)]>>> = if sparse_bprime_enabled() {
         bprime
             .iter()
             .enumerate()
-            .map(|(j, row)| sparse_tail_u32_thresh(row, bstart[j], 1, 2))
+            .map(|(j, row)| sparse_tail_u32_thresh(row, bstart[j], bp_num, bp_den))
             .collect()
     } else {
         Vec::new()
@@ -6190,15 +6359,29 @@ fn reduce_pairs_blocked(
         hits.sort_unstable_by_key(|&(j, i, _)| (j, i));
         let mut ops = 0usize;
         if use_sp {
-            // Sparse hits: one full-row scatter (no tile walk). Dense hits
-            // keep the tiled add_lazy_range schedule for SIMD.
+            // Sparse hits: unrolled scatter. Dense hits: pivot-outer then
+            // column tiles so each B' row stays hot across its hit rows.
             let mut dense_hits: Vec<(u32, u32, u64)> = Vec::new();
             for &(j, i, factor) in &hits {
                 let j = j as usize;
                 if let Some(nz) = bprime_sp[j].as_deref() {
                     let row = &mut acc[i as usize];
-                    for &(col, y) in nz {
-                        row[col as usize] += factor * u64::from(y);
+                    let mut k = 0;
+                    while k + 4 <= nz.len() {
+                        let (c0, y0) = nz[k];
+                        let (c1, y1) = nz[k + 1];
+                        let (c2, y2) = nz[k + 2];
+                        let (c3, y3) = nz[k + 3];
+                        row[c0 as usize] += factor * u64::from(y0);
+                        row[c1 as usize] += factor * u64::from(y1);
+                        row[c2 as usize] += factor * u64::from(y2);
+                        row[c3 as usize] += factor * u64::from(y3);
+                        k += 4;
+                    }
+                    while k < nz.len() {
+                        let (c, y) = nz[k];
+                        row[c as usize] += factor * u64::from(y);
+                        k += 1;
                     }
                     ops += nz.len();
                 } else {
@@ -6206,23 +6389,29 @@ fn reduce_pairs_blocked(
                     ops += n_free - bstart[j];
                 }
             }
-            let mut from = 0;
-            while from < n_free {
-                let to = (from + FL_PAIR_TILE).min(n_free);
-                for &(j, i, factor) in &dense_hits {
-                    let j = j as usize;
-                    let start = bstart[j].max(from);
-                    if start >= to {
-                        continue;
-                    }
-                    add_lazy_range(&mut acc[i as usize], &bprime[j], start, to, factor, simd);
+            // hits were sorted by (j,i); dense_hits preserves that.
+            let mut r = 0usize;
+            while r < dense_hits.len() {
+                let j = dense_hits[r].0 as usize;
+                let mut s = r + 1;
+                while s < dense_hits.len() && dense_hits[s].0 as usize == j {
+                    s += 1;
                 }
-                from = to;
+                let piv = &bprime[j];
+                let mut from = bstart[j];
+                while from < n_free {
+                    let to = (from + pair_tile).min(n_free);
+                    for &(_, i, factor) in &dense_hits[r..s] {
+                        add_lazy_range(&mut acc[i as usize], piv, from, to, factor, simd);
+                    }
+                    from = to;
+                }
+                r = s;
             }
         } else {
             let mut from = 0;
             while from < n_free {
-                let to = (from + FL_PAIR_TILE).min(n_free);
+                let to = (from + pair_tile).min(n_free);
                 for &(j, i, factor) in &hits {
                     let j = j as usize;
                     let start = bstart[j].max(from);
@@ -6283,6 +6472,7 @@ fn reduce_pairs_blocked_f64(
     };
     const NONE: u32 = u32::MAX;
     assert!(bprime.len() < 1 << 31, "reducer index fits u32");
+    let pair_tile = fl_pair_tile();
     let simd = detect_gemm_simd();
     let k_safe = k_safe_f64(fp.p).max(1);
     let bm = ((1u128 << 64) / u128::from(fp.p)) as u64;
@@ -6315,7 +6505,7 @@ fn reduce_pairs_blocked_f64(
         let mut pending = vec![0usize; rows.len()];
         let mut from = 0usize;
         while from < n_free {
-            let to = (from + FL_PAIR_TILE).min(n_free);
+            let to = (from + pair_tile).min(n_free);
             for &(j, i, factor) in &hits {
                 let j = j as usize;
                 let i = i as usize;
@@ -6417,9 +6607,12 @@ fn add_lazy_range(acc: &mut [u64], pivot: &[u32], from: usize, to: usize, factor
 // matched repeats).  `F4_FP_MEM=0` or `F4_FP_MEM_OLD=1` restores the
 // one-update path; `F4_FP_MEM_A=0` / `B=0` / `C=0` turn off one site each.
 
-/// Updates of one accumulator applied together.  Capped at 8: the AVX-512
-/// fused kernel is instantiated only for `n ≤ 8` ([`fused_apply`]).
-const MEM_K: usize = 8;
+/// Updates of one accumulator applied together.  Capped at 16: the AVX
+/// fused kernels are instantiated for `n ≤ 16` ([`fused_apply`]).  On NTT
+/// m=3 t=5 @4t, site-A fusion was already ~7.9/8 saturated at the prior
+/// cap of 8 (MEM_STATS ops/acc≈7.9); raising to 16 cuts accumulator
+/// re-streams roughly in half on the dense deferred tail.
+const MEM_K: usize = 16;
 
 /// Whether fused site `site` (0 deferred reduction, 1 `B'` build, 2
 /// blocked pair rows) is on.  Default on; `F4_FP_MEM=0` disables.
@@ -6526,20 +6719,36 @@ impl<'a> MemGroup<'a> {
     /// empty it; returns the accumulator words touched.  Starts are put in
     /// ascending order, then the columns between consecutive starts take
     /// the updates begun so far, so no pivot is read left of its start.
+    ///
+    /// Deferred site A pushes pivots in increasing column order, so the
+    /// starts are already sorted — skip the insertion sort on that path.
     fn flush(&mut self, acc: &mut [u64], lo: usize, hi: usize, simd: u8) -> u64 {
+        self.flush_sorted(acc, lo, hi, simd, /*assume_sorted=*/ false)
+    }
+
+    fn flush_sorted(
+        &mut self,
+        acc: &mut [u64],
+        lo: usize,
+        hi: usize,
+        simd: u8,
+        assume_sorted: bool,
+    ) -> u64 {
         let n = self.n;
         self.n = 0;
         if n == 0 {
             return 0;
         }
-        // insertion sort by start (n <= MEM_K)
-        for a in 1..n {
-            let mut b = a;
-            while b > 0 && self.from[b - 1] > self.from[b] {
-                self.from.swap(b - 1, b);
-                self.piv.swap(b - 1, b);
-                self.f.swap(b - 1, b);
-                b -= 1;
+        if !assume_sorted {
+            // insertion sort by start (n <= MEM_K)
+            for a in 1..n {
+                let mut b = a;
+                while b > 0 && self.from[b - 1] > self.from[b] {
+                    self.from.swap(b - 1, b);
+                    self.piv.swap(b - 1, b);
+                    self.f.swap(b - 1, b);
+                    b -= 1;
+                }
             }
         }
         let first = self.from[0].max(lo);
@@ -6576,7 +6785,7 @@ fn fused_apply(acc: &mut [u64], piv: &[&[u32]], f: &[u64], lo: usize, hi: usize,
                 }
             };
         }
-        go!(1, 2, 3, 4, 5, 6, 7, 8);
+        go!(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
         return;
     }
     #[cfg(target_arch = "x86_64")]
@@ -6590,7 +6799,7 @@ fn fused_apply(acc: &mut [u64], piv: &[&[u32]], f: &[u64], lo: usize, hi: usize,
                 }
             };
         }
-        go!(1, 2, 3, 4, 5, 6, 7, 8);
+        go!(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
         return;
     }
     let _ = simd;
@@ -6720,6 +6929,8 @@ fn reduce_lazy_by_fused(
     // Leftmost column dirtied since the last normalize; columns before it
     // are already reduced residues and never written again (pivots ascend).
     let mut dirty_from = len;
+    // Site A walks `known` in increasing pivot column, so MemGroup starts
+    // are already sorted — `flush_sorted(..., true)` skips insertion sort.
     let mut flush =
         |g: &mut MemGroup, acc: &mut [u64], pending: &mut usize, dirty_from: &mut usize| {
             if g.n > 0 {
@@ -6734,7 +6945,7 @@ fn reduce_lazy_by_fused(
                 *dirty_from = len;
             }
             *pending += g.n;
-            touched += g.flush(acc, 0, len, simd);
+            touched += g.flush_sorted(acc, 0, len, simd, true);
             flushes += 1;
         };
     for (i, (c, pivot)) in known.iter().enumerate() {
@@ -6757,7 +6968,14 @@ fn reduce_lazy_by_fused(
             for t in 0..g.n {
                 v += g.f[t] * u64::from(g.piv[t][c]);
             }
-            fp.reduce(v)
+            // Pending contribs are often zero at column `c` (sparse /
+            // already-cleared); skip Barrett when the sum is already a
+            // reduced residue — same value as `fp.reduce`.
+            if v < fp.p {
+                v
+            } else {
+                fp.reduce(v)
+            }
         };
         if f != 0 {
             let factor = fp.p - f;
@@ -6996,6 +7214,7 @@ fn reduce_pairs_blocked_mem(
         pair_u64_acc_safe(fp.p, bprime.len()) && bprime.len() < 1 << 31,
         "accumulator bound"
     );
+    let pair_tile = fl_pair_tile();
     let simd = lazy_simd_kind();
     let block = |rows: &[Vec<(u32, u64)>]| -> Option<Vec<Vec<u32>>> {
         if deadline.is_some_and(|d| Instant::now() > d) {
@@ -7018,7 +7237,7 @@ fn reduce_pairs_blocked_mem(
         let (mut touched, mut flushes) = (0u64, 0u64);
         let mut from = 0;
         while from < n_free {
-            let to = (from + FL_PAIR_TILE).min(n_free);
+            let to = (from + pair_tile).min(n_free);
             let mut h = 0;
             while h < hits.len() {
                 let i = hits[h].0;
@@ -9613,42 +9832,63 @@ fn f4_with_arithmetic(
             }
         }
         if matches!(account, VisitAccount::Off)
-            && lm_packed.is_some()
             && opts.resource_limits.is_none()
             && !new_polys.is_empty()
         {
-            // Batch the packed UPDATE calls: one path, no per-poly phase_scope.
-            let lmp = lm_packed.as_mut().unwrap();
-            let n = new_polys[0][0].0.len();
-            for f in new_polys {
-                basis_terms += f.len();
-                let k = basis.len();
-                let h = pack(&f[0].0);
-                let new = match gm_update_packed(
-                    h, lmp, &mut pairs, &mut above, &mut alive, k, gm, None, None,
-                ) {
-                    Ok(v) => v,
-                    Err(stop) => abort_call!(stop),
-                };
-                lmp.push(h);
-                for (i, lp) in new {
-                    let d = packed_degree(lp, n);
-                    let pair = Pair {
-                        i,
-                        j: k,
-                        lcm: Vec::new(),
-                        lcm_p: lp,
-                        degree: d,
+            if let Some(lmp) = lm_packed.as_mut() {
+                // Batch the packed UPDATE calls: one path, no per-poly phase_scope.
+                let n = new_polys[0][0].0.len();
+                for f in new_polys {
+                    basis_terms += f.len();
+                    let k = basis.len();
+                    let h = pack(&f[0].0);
+                    let new = match gm_update_packed(
+                        h, lmp, &mut pairs, &mut above, &mut alive, k, gm, None, None,
+                    ) {
+                        Ok(v) => v,
+                        Err(stop) => abort_call!(stop),
                     };
-                    if d > opts.max_degree {
-                        above.push(pair);
-                    } else {
-                        pairs.push(pair);
+                    lmp.push(h);
+                    for (i, lp) in new {
+                        let d = packed_degree(lp, n);
+                        let pair = Pair {
+                            i,
+                            j: k,
+                            lcm: Vec::new(),
+                            lcm_p: lp,
+                            degree: d,
+                        };
+                        if d > opts.max_degree {
+                            above.push(pair);
+                        } else {
+                            pairs.push(pair);
+                        }
                     }
+                    pairs_above_bound = above.len();
+                    basis.push(f);
+                    alive.push(true);
                 }
-                pairs_above_bound = above.len();
-                basis.push(f);
-                alive.push(true);
+            } else {
+                for f in new_polys {
+                    basis_terms += f.len();
+                    account_or_abort!(
+                        account.charge_usize(VisitAccountingCounter::BasisTerms, f.len())
+                    );
+                    admit!(add(
+                        f,
+                        &mut basis,
+                        &mut alive,
+                        &mut pairs,
+                        &mut above,
+                        opts.max_degree,
+                        &mut pairs_above_bound,
+                        gm,
+                        lm_packed.as_mut(),
+                        opts.resource_limits.as_ref(),
+                        opts.resource_limits.and(opts.deadline),
+                        account,
+                    ));
+                }
             }
         } else {
             for f in new_polys {
@@ -13320,8 +13560,9 @@ impl Drop for VisitAccountingSession<'_> {
     }
 }
 
-const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 36] = [
+const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 45] = [
     "F4_DEBUG",
+    "F4_FP_BARRETT_SKIP",
     "F4_FP_BRANCH",
     "F4_FP_DEFERRED_CHUNK",
     "F4_FP_DEFERRED_PAR",
@@ -13345,7 +13586,10 @@ const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 36] = [
     "F4_FP_MEM_STATS",
     "F4_FP_NARROW",
     "F4_FP_NARROW_ACC",
+    "F4_FP_NORMALIZE_AFTER",
     "F4_FP_PACKED",
+    "F4_FP_PAIR_BLOCK",
+    "F4_FP_PAIR_TILE",
     "F4_FP_PAR_FL_INBLOCK",
     "F4_FP_PAR_FL_MODE",
     "F4_FP_PAR_FL_TILES",
@@ -13354,6 +13598,11 @@ const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 36] = [
     "F4_FP_PAR_PROF",
     "F4_FP_PAR_SYM_FRONTIER",
     "F4_FP_PAR_SYM_SEEDS",
+    "F4_FP_SPARSE_BPRIME",
+    "F4_FP_SPARSE_BP_DEN",
+    "F4_FP_SPARSE_BP_NUM",
+    "F4_FP_SPARSE_DEF_DEN",
+    "F4_FP_SPARSE_DEF_NUM",
     "F4_FP_SYMBOLIC_PAR",
     "F4_FP_THREAD_OPS",
     "F4_STAIR",

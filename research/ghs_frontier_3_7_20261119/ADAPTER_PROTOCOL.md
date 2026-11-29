@@ -1,0 +1,116 @@
+# Restricted-GHS ECBench adapter protocol
+
+Status: frozen implementation/correctness protocol. This document does not
+authorize a timing run and does not change a frontier or leaderboard row.
+
+Date frozen: 2026-11-29
+
+Implementation PR: #5654 (planning PR #5610 merged)
+
+## Purpose
+
+Add a native ECBench workload and solver boundary for the restricted
+GHS-weak plane-quartic family `E_0/F_{q^3}` used by the matched WS5
+protocol. The adapter must let ECBench record and replay the existing strong
+rho implementation without exposing a planted or known scalar to the solver.
+
+The existing ECBench `ghs_fp6` / `transfer.ghs_cover` route is a distinct
+Joux--Vitse family over `F_{p^6}`. It is an infrastructure reference only and
+does not discharge this protocol.
+
+## Frozen development control
+
+The only implementation control run before measurement admission is:
+
+| field | value |
+|:--|:--|
+| characteristic `q` | 223 |
+| instance-search seed | 1 |
+| instance-search cap | 200,000 attempts |
+| target law | `ghs_ic_repeat_v1` (the historical IC preamble and first scalar, repeated for every target index) |
+| target seed | 1 |
+| rho seed | 3 |
+| batch width | 8 |
+| partition count | 32 |
+| multiplication kernel | five-evaluation candidate (`mul5`) |
+| setup table | reused for initial walkers |
+
+This is a deterministic correctness/replay control, not throughput evidence.
+It may be executed by unit or integration tests. No elapsed time from it is
+admissible for a performance claim.
+
+## Solver-secrecy boundary
+
+The workload builder may reconstruct the historical scalar transiently in
+order to derive the public target coordinates. It must store `planted = null`,
+label the target with `ghs_ic_repeat_v1`, and pass only the two encoded target
+coordinates plus the independent rho seed into the measured solver.
+
+The strong-rho implementation must expose a point-input entry point. The
+legacy scalar-input entry points remain source-compatible controls. ECBench's
+parent process independently checks every returned candidate with
+`[k]G = Q`.
+
+## Exact construction and replay identity
+
+The search form records `(q, instance_seed)` and uses the historical cap of
+200,000 attempts. Before a measured child starts, ECBench must replace it with
+an explicit form containing the selected quadratic `u`, full curve order,
+prime subgroup order, generator, plane-quartic coefficients, and search-attempt
+receipt. The explicit constructor re-derives the curve and quartic from `u`,
+checks `order = 4*ell`, prime `ell`, the order-`ell` generator, the exact
+quartic coefficients, and smoothness. Like ECBench's other explicit forms, it
+trusts the full-order and search-attempt receipts rather than recomputing the
+group order or replaying the search in the measured child; the parent retains
+the deterministic search specification.
+
+Curve, method, workload, source, binary, target-law, target-seed, target-index,
+and algorithm-seed identities remain in the normal ECBench record.
+
+## Accounting boundary
+
+The first adapter records, by setup/walk/verification phase:
+
+- logical elliptic-curve group additions (the ECBench GAE ledger);
+- base-field multiplications, inversions, additions, and exact small divisions;
+- cubic-field multiplications, squarings, inversions, and batch inversions;
+- RNG, hash, canonicalisation, look-ahead, DP/table, cycle, and scalar work;
+- steps, distinguished points, restarts, look-ahead work, cycles, and cycle
+  escape additions.
+
+Raw base-field and native counters are not the matched M-eq pricing result.
+The adapter must mark unpriced native work and say that calibrated
+`r_inv`, `r_lmul`, and band weights have not been applied. Phase wall-time
+coverage is incomplete until the producer adds phase clocks. Consequently the
+adapter can establish correctness and replay only; it cannot promote a
+frontier row.
+
+Canonical target decoding plus on-curve and subgroup validation happen before
+the adapter's solve clock and phase counters. That uncharged input-validation
+work is explicit in the report and is another reason correctness records are
+not performance records.
+
+## Required controls
+
+1. Search and explicit forms produce identical cryptographic curve facts,
+   generator, target, and workload identity while retaining distinct search
+   versus explicit provenance text.
+2. The point-input solver recovers the development target without receiving
+   its scalar.
+3. The report's phase GAE values sum exactly to `total_gae`; phase field
+   counters sum to the complete-route field tally.
+4. Replaying the same public input produces the same candidate and counters.
+5. A corrupted target or recovered scalar fails the independent multiplication
+   check; it must not be recorded as accepted.
+6. The standalone scalar-input q=223 control retains its answer and counter
+   trajectory after the source-sharing refactor.
+
+## Measurement remains blocked
+
+The matched q-grid, repetitions, diagnostics, deadlines, resource envelope,
+calibration triples, bootstrap rule, and conjunctive promotion gates remain
+exactly those in `PROTOCOL.md` and
+`research/quartic_ghs_strong_rho_parallel_20261118/IMPLEMENTATION_SPEC.md`
+section 18. They require the admission receipts in
+`problems/ghs-strong-rho-measurement-admission.md`. A failed admission check is
+an infrastructure outcome, not permission to shrink or substitute the run.

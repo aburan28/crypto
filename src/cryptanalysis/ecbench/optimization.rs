@@ -447,6 +447,12 @@ const POLICIES: &[PolicyDecl] = &[
         StandardBand
     ),
     policy!(
+        "rho.ghs_plane_strong_v1",
+        NativeGrid,
+        DiagnosticOnly,
+        StandardBand
+    ),
+    policy!(
         "ic.hyperelliptic",
         ReplayControl,
         FrozenHistorical,
@@ -803,11 +809,21 @@ const POLICIES: &[PolicyDecl] = &[
 
 fn parameter_role(method: &str, name: &str) -> Option<ParameterRole> {
     use ParameterRole::*;
-    if matches!(method, "ic.diem_kgrow" | "ic.growing_arity" | "ic.aux_tower_solver") {
+    if method == "rho.ghs_plane_strong_v1" {
         return match name {
-            "bits" | "p" | "k" | "k_min" | "k_max" | "oracle" | "planted" => {
-                Some(WorkloadScope)
+            "batch_width" | "partitions" | "dp_bits" | "field_kernel" | "reuse_setup_table" => {
+                Some(Knob)
             }
+            "max_steps" => Some(ResourceEnvelope),
+            _ => None,
+        };
+    }
+    if matches!(
+        method,
+        "ic.diem_kgrow" | "ic.growing_arity" | "ic.aux_tower_solver"
+    ) {
+        return match name {
+            "bits" | "p" | "k" | "k_min" | "k_max" | "oracle" | "planted" => Some(WorkloadScope),
             "trial_budget" => Some(ResourceEnvelope),
             _ => None,
         };
@@ -1441,6 +1457,30 @@ mod tests {
         assert_eq!(roles["batch_trials"], ParameterRole::Knob);
         assert_eq!(roles["fb_seed"], ParameterRole::Seed);
         assert_eq!(roles["max_trials"], ParameterRole::ResourceEnvelope);
+    }
+
+    #[test]
+    fn ghs_plane_strong_policy_is_diagnostic_and_keeps_the_cap_out_of_the_grid() {
+        let policy = policy_for("rho.ghs_plane_strong_v1").unwrap();
+        assert_eq!(policy.strategy, SearchStrategy::NativeGrid);
+        assert_eq!(policy.claim_scope, ClaimScope::DiagnosticOnly);
+        assert_eq!(policy.accounting_scope, AccountingScope::StandardBand);
+        for name in [
+            "batch_width",
+            "partitions",
+            "dp_bits",
+            "field_kernel",
+            "reuse_setup_table",
+        ] {
+            assert_eq!(
+                parameter_role("rho.ghs_plane_strong_v1", name),
+                Some(ParameterRole::Knob)
+            );
+        }
+        assert_eq!(
+            parameter_role("rho.ghs_plane_strong_v1", "max_steps"),
+            Some(ParameterRole::ResourceEnvelope)
+        );
     }
 
     #[test]
