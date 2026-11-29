@@ -81,6 +81,10 @@
 use crate::cryptanalysis::bsgs_fast::{FastCurve, FastField, FastJacobianPoint, FastPoint};
 use crate::cryptanalysis::ec_index_calculus_curves::{classify, CurveKind, ScaledInstance};
 use crate::cryptanalysis::fx_hash::FxMap;
+use crate::cryptanalysis::jv_sieve::two_large_prime::quadratic_pair_graph::{Class, LargeTerm};
+use crate::cryptanalysis::jv_signed_matroid_graph::{
+    MatroidOptions, MatroidStats, SignedMatroidGraph, ZWitness,
+};
 use crate::ecc::curve::CurveParams;
 use crate::ecc::point::Point;
 use num_bigint::BigUint;
@@ -2053,6 +2057,84 @@ fn certify_columns(
     (certified, stats, uncertified)
 }
 
+/// Apply the exact integer signed-matroid graph to a generic prime-field
+/// orbit collector's checked two-term rows. This is an opt-in transfer
+/// control: it accepts only unit gains, replays every closed witness modulo
+/// the subgroup order, and certifies each exported orbit log in E(F_p).
+/// It does not supply the Weil-cover quadratic descent or a cost advantage.
+pub fn certify_columns_signed_matroid(
+    c: &OrbitCurve,
+    fb: &OrbitFactorBase,
+    rows: &[Relation],
+    limits: MatroidOptions,
+) -> Result<(Vec<Option<u64>>, MatroidStats), &'static str> {
+    fn orbit_class(o: u32) -> Class {
+        [u64::from(o) + 1, 0, 0, 0, 0, 0]
+    }
+    fn witness_rhs(rows: &[Relation], witness: &ZWitness, r: u64) -> Result<u64, &'static str> {
+        let mut rhs = 0;
+        for &(source, weight) in witness {
+            let row = rows
+                .get(source)
+                .ok_or("matroid witness source out of range")?;
+            let term = mul_r(u64::from(weight.unsigned_abs()), row.rhs, r);
+            rhs = if weight < 0 {
+                sub_r(rhs, term, r)
+            } else {
+                add_r(rhs, term, r)
+            };
+        }
+        Ok(rhs)
+    }
+
+    let mut graph = SignedMatroidGraph::new(limits)?;
+    for (source, row) in rows.iter().enumerate() {
+        if row.rhs >= c.r || row.terms.len() > 2 {
+            return Err("ordinary matroid row must have at most two terms and reduced rhs");
+        }
+        let mut terms = Vec::with_capacity(row.terms.len());
+        for &(orbit, coefficient) in &row.terms {
+            if orbit as usize >= fb.len() {
+                return Err("ordinary matroid orbit out of range");
+            }
+            let sign = if coefficient == 1 {
+                1
+            } else if coefficient == c.r - 1 {
+                -1
+            } else {
+                return Err("ordinary matroid needs unit orbit gains");
+            };
+            terms.push(LargeTerm {
+                class: orbit_class(orbit),
+                coefficient: sign,
+            });
+        }
+        for witness in graph.accept(source, &terms)? {
+            if witness_rhs(rows, &witness, c.r)? != 0 {
+                return Err("closed matroid witness has nonzero generator rhs");
+            }
+        }
+    }
+    if graph.stats().capacity_refusals != 0 || graph.stats().witness_cap_refusals != 0 {
+        return Err("ordinary matroid graph refused a capacity or witness bound");
+    }
+    let (anchors, _, _) = graph.export_anchor_table();
+    let mut logs = vec![None; fb.len()];
+    for (orbit, log) in logs.iter_mut().enumerate() {
+        if let Some(anchor) = anchors.get(&orbit_class(orbit as u32)) {
+            let rhs = witness_rhs(rows, &anchor.witness, c.r)?;
+            let inv_scale = inv_r(u64::from(anchor.scale), c.r)
+                .ok_or("ordinary matroid anchor scale is not invertible")?;
+            let value = mul_r(rhs, inv_scale, c.r);
+            if c.mul_g(value) != fb.reps[orbit] {
+                return Err("ordinary matroid anchor failed elliptic group replay");
+            }
+            *log = Some(value);
+        }
+    }
+    Ok((logs, graph.stats().clone()))
+}
+
 /// The factor-base logarithm database.
 ///
 /// The certified base orbits and their logarithms, and — when the relations
@@ -2674,6 +2756,71 @@ mod tests {
 
     fn instance(kind: CurveKind, bits: u32, seed: u64) -> GeneratedInstance {
         generate_instance(ScaledShape::of_kind(kind), bits, None, seed).unwrap()
+    }
+
+    #[test]
+    fn signed_matroid_replays_ordinary_generic_rows_and_target() {
+        let inst = instance(CurveKind::Generic, 20, 6);
+        let c = &inst.curve;
+        assert_eq!(c.automorphism_order(), 2);
+        eprintln!(
+            "ordinary control: p={} a={} b={} r={} h={} G=({}, {}) Q=({}, {})",
+            c.fast.f.modulus(),
+            c.fast.f.from_mont(c.a),
+            c.fast.f.from_mont(c.b),
+            c.r,
+            c.h,
+            c.fast.f.from_mont(c.fast.g.x),
+            c.fast.f.from_mont(c.fast.g.y),
+            c.fast.f.from_mont(inst.target.x),
+            c.fast.f.from_mont(inst.target.y)
+        );
+        let opts = OrbitIcOptions {
+            orbits: 32,
+            seed: 6,
+            capture_relations: true,
+            ..OrbitIcOptions::default()
+        };
+        let fb = OrbitFactorBase::select(c, opts.orbits, opts.seed);
+        let (_, report) = solve_logs(c, &fb, &opts);
+        let rows = report.captured_relations.as_ref().unwrap();
+        let (matroid_logs, stats) = certify_columns_signed_matroid(
+            c,
+            &fb,
+            rows,
+            MatroidOptions {
+                max_sources: rows.len(),
+                max_vertices: fb.len(),
+                max_tree_edges: rows.len(),
+                ..MatroidOptions::default()
+            },
+        )
+        .unwrap();
+        let (native_logs, _, rejected) = certify_columns(c, &fb, rows);
+        assert_eq!(rejected, 0);
+        assert_eq!(matroid_logs, native_logs);
+        assert_eq!(stats.capacity_refusals + stats.witness_cap_refusals, 0);
+        assert!(matroid_logs.iter().flatten().count() > fb.len() * 3 / 4);
+        eprintln!(
+            "ordinary control: rows={} certified={} vertices={} emitted={}",
+            rows.len(),
+            matroid_logs.iter().flatten().count(),
+            stats.vertices,
+            stats.emitted_relations
+        );
+        let mut sweep = Sweep::default();
+        let mut charged_ops = 0;
+        let recovered = (0..10_000u64).find_map(|a| {
+            let probe = c.fast.add(c.mul_g(a), inst.target);
+            let terms = decompose(c, &fb, probe, &mut sweep, &mut charged_ops)?;
+            let sum = terms.iter().try_fold(0u64, |sum, &(orbit, eigenvalue)| {
+                matroid_logs[orbit as usize].map(|log| add_r(sum, mul_r(eigenvalue, log, c.r), c.r))
+            })?;
+            let d = sub_r(sum, a, c.r);
+            (c.mul_g(d) == inst.target).then_some(d)
+        });
+        assert_eq!(recovered, Some(inst.known_log));
+        assert!(charged_ops > 0);
     }
 
     #[test]
