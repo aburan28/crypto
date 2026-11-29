@@ -4407,11 +4407,33 @@ fn normalize_lazy_from(acc: &mut [u64], from: usize, fp: Barrett) {
 /// Barrett-reduce a `u64` slice.  Unrolled by 8 so independent
 /// multiplies overlap on wide NTT store/normalize paths.
 #[inline]
+fn barrett_skip_reduced() -> bool {
+    // Default on: skip Barrett when `x < p`.  `F4_FP_BARRETT_SKIP=0` restores
+    // the always-multiply path for matched A/B.
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("F4_FP_BARRETT_SKIP").as_deref() != Ok("0"))
+}
+
 fn reduce_u64_slice_barrett(xs: &mut [u64], fp: Barrett) {
     // Manual software pipelining: compute q's, then r's, to hide mul latency.
+    // Exact zeros and already-reduced residues (`x < p`) skip the u128 mul —
+    // common on sparse dirty tails after a prior normalize.
+    #[inline(always)]
+    fn barrett_one(x: u64, m: u64, p: u64, skip: bool) -> u64 {
+        if skip && x < p {
+            return x;
+        }
+        let q = ((u128::from(x) * u128::from(m)) >> 64) as u64;
+        let mut r = x - q * p;
+        if r >= p {
+            r -= p;
+        }
+        r
+    }
     let mut i = 0;
     let m = fp.m;
     let p = fp.p;
+    let skip = barrett_skip_reduced();
     while i + 8 <= xs.len() {
         let x0 = xs[i];
         let x1 = xs[i + 1];
@@ -4421,46 +4443,19 @@ fn reduce_u64_slice_barrett(xs: &mut [u64], fp: Barrett) {
         let x5 = xs[i + 5];
         let x6 = xs[i + 6];
         let x7 = xs[i + 7];
-        let q0 = ((u128::from(x0) * u128::from(m)) >> 64) as u64;
-        let q1 = ((u128::from(x1) * u128::from(m)) >> 64) as u64;
-        let q2 = ((u128::from(x2) * u128::from(m)) >> 64) as u64;
-        let q3 = ((u128::from(x3) * u128::from(m)) >> 64) as u64;
-        let q4 = ((u128::from(x4) * u128::from(m)) >> 64) as u64;
-        let q5 = ((u128::from(x5) * u128::from(m)) >> 64) as u64;
-        let q6 = ((u128::from(x6) * u128::from(m)) >> 64) as u64;
-        let q7 = ((u128::from(x7) * u128::from(m)) >> 64) as u64;
-        let mut r0 = x0 - q0 * p;
-        let mut r1 = x1 - q1 * p;
-        let mut r2 = x2 - q2 * p;
-        let mut r3 = x3 - q3 * p;
-        let mut r4 = x4 - q4 * p;
-        let mut r5 = x5 - q5 * p;
-        let mut r6 = x6 - q6 * p;
-        let mut r7 = x7 - q7 * p;
-        if r0 >= p {
-            r0 -= p;
+        // Fast lane: all eight already reduced → nothing to do.
+        if skip && (x0 | x1 | x2 | x3 | x4 | x5 | x6 | x7) < p {
+            i += 8;
+            continue;
         }
-        if r1 >= p {
-            r1 -= p;
-        }
-        if r2 >= p {
-            r2 -= p;
-        }
-        if r3 >= p {
-            r3 -= p;
-        }
-        if r4 >= p {
-            r4 -= p;
-        }
-        if r5 >= p {
-            r5 -= p;
-        }
-        if r6 >= p {
-            r6 -= p;
-        }
-        if r7 >= p {
-            r7 -= p;
-        }
+        let r0 = barrett_one(x0, m, p, skip);
+        let r1 = barrett_one(x1, m, p, skip);
+        let r2 = barrett_one(x2, m, p, skip);
+        let r3 = barrett_one(x3, m, p, skip);
+        let r4 = barrett_one(x4, m, p, skip);
+        let r5 = barrett_one(x5, m, p, skip);
+        let r6 = barrett_one(x6, m, p, skip);
+        let r7 = barrett_one(x7, m, p, skip);
         xs[i] = r0;
         xs[i + 1] = r1;
         xs[i + 2] = r2;
@@ -4472,7 +4467,7 @@ fn reduce_u64_slice_barrett(xs: &mut [u64], fp: Barrett) {
         i += 8;
     }
     while i < xs.len() {
-        xs[i] = fp.reduce(xs[i]);
+        xs[i] = barrett_one(xs[i], m, p, skip);
         i += 1;
     }
 }
@@ -5109,11 +5104,7 @@ fn rref_u32_barrett_deferred(
             }
             while j < acc.len() {
                 let r = fp.reduce(acc[j]);
-                row[j] = if r == 0 {
-                    0
-                } else {
-                    fp.reduce(r * inv) as u32
-                };
+                row[j] = if r == 0 { 0 } else { fp.reduce(r * inv) as u32 };
                 j += 1;
             }
             debug_assert_eq!(row[c], 1);
@@ -6255,10 +6246,7 @@ fn pairs_blocked_dispatch(pair_rows: &[Vec<(u32, u64)>], n_free: usize) -> (bool
         let threads = rayon::current_num_threads();
         let spread = threads > 1 && pair_rows.len() > 1 && entries * n_free / 2 > PAR_WORK;
         let per = if spread {
-            pair_rows
-                .len()
-                .div_ceil(2 * threads)
-                .clamp(8, block)
+            pair_rows.len().div_ceil(2 * threads).clamp(8, block)
         } else {
             block
         };
@@ -13530,8 +13518,9 @@ impl Drop for VisitAccountingSession<'_> {
     }
 }
 
-const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 41] = [
+const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 42] = [
     "F4_DEBUG",
+    "F4_FP_BARRETT_SKIP",
     "F4_FP_BRANCH",
     "F4_FP_DEFERRED_CHUNK",
     "F4_FP_DEFERRED_PAR",
