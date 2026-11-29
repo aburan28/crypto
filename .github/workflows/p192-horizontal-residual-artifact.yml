@@ -6,7 +6,6 @@ on:
     paths:
       - .github/workflows/p192-horizontal-residual-artifact.yml
       - research/p192_bielliptic_line_sweep_20261128/p192_horizontal_residual_completion.py
-      - experiments/p192-bielliptic-line-sweep/p192_horizontal_residual_completion.py
   workflow_dispatch:
 
 permissions:
@@ -24,13 +23,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          crypto_src=research/p192_bielliptic_line_sweep_20261128/p192_horizontal_residual_completion.py
-          cryptanalysis_src=experiments/p192-bielliptic-line-sweep/p192_horizontal_residual_completion.py
-          if [ -f "$crypto_src" ]; then
-            source_path="$crypto_src"
-          else
-            source_path="$cryptanalysis_src"
-          fi
+          source_path=research/p192_bielliptic_line_sweep_20261128/p192_horizontal_residual_completion.py
           test -f "$source_path"
           output_dir="$RUNNER_TEMP/p192-horizontal-residual"
           mkdir -p "$output_dir"
