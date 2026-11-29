@@ -351,3 +351,24 @@ order of its mean.
 The variance is the price of the leverage: the distribution is widest exactly
 where the lever is strongest, so single runs are worthless and medians need
 ≥5 seeds.
+
+## The lever is base-agnostic: it works on the standard interval base
+
+`prime-abscissa-known` wraps the repository's default prime base and adds the
+same `known_column_logs` hook. `2^18`, 250 columns, `subtract`, three seeds:
+
+| arm | anchors | rows at pin | `S` (seeds) | median | vs plain |
+|:--|--:|:--|:--|--:|--:|
+| plain `prime-abscissa` | 0 | 87, 130, 133 | 154.6, 254.8, 225.1 | 225.1 | — |
+| `known_k=15k` | 27 (11 %) | 51, 43, 27 | 108.6, 109.8, 81.9 | 108.6 | 2.07× |
+| `known_k=30k` | 62 (25 %) | 38, 3, 12 | 125.5, 63.4, 75.5 | **75.5** | **2.98×** |
+| `known_k=60k` | 113 (45 %) | 20, 3, 8 | 150.2, 122.0, 129.8 | 129.8 | 1.73× |
+
+The optimum sits at **25 % anchors**, against `f* = 0.232` predicted for
+`n = 250` — the same law, on a base that has nothing to do with PKM. Above it
+the search term dominates and the gain falls back to 1.73×.
+
+So the construction is a property of *any* factor base whose columns are
+abscissae, not of the isogeny chain: enter the multiples `[k]G` that land in
+the base, and the target pins after `1/f²` relations instead of `0.4n`. The
+chain only supplied a convenient `V`.
