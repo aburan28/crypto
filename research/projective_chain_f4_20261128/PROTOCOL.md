@@ -49,6 +49,8 @@ base, learned basis, or outcome crosses processes. Report construction,
 specialization, solver and extraction counters separately, plus process wall,
 peak RSS and exit status. A process has one CPU, 4 GiB memory and a 30-second
 wall deadline. No retries. Save every output, timeout and nonzero exit.
+The Rust process reads Linux `VmHWM` at exit; a forcibly terminated process
+has no trustworthy peak RSS and retains that field as unavailable.
 
 For each process, an independent group-law dynamic program enumerates all
 reachable curve points for `m` signed base leaves. It is reference work, not

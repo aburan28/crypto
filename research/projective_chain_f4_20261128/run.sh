@@ -27,12 +27,15 @@ run_case() {
   local p=$1 t=$2 m=$3 mode=$4 kind=$5 k=$6
   local id="p${p}-t${t}-m${m}-${mode}-${kind}-${k}"
   local code=0
-  /usr/bin/time -f 'wall_s=%e user_s=%U sys_s=%S maxrss_kib=%M' \
-    -o "$out/cases/$id.resource" \
-    timeout -s TERM -k 2s 30s \
+  local start_ns end_ns
+  start_ns=$(date +%s%N)
+  timeout -s TERM -k 2s 30s \
     taskset -c "$cpu" prlimit --as=4294967296 -- \
     "$binary" "$p" "$t" "$m" "$mode" "$kind" "$k" \
     > "$out/cases/$id.json" 2> "$out/cases/$id.stderr" || code=$?
+  end_ns=$(date +%s%N)
+  printf 'wall_ns=%s\npeak_rss_kib=%s\n' "$((end_ns - start_ns))" \
+    'see JSON; unavailable on forced termination' > "$out/cases/$id.resource"
   printf '%s\t%s\n' "$id" "$code" >> "$out/flow.tsv"
 }
 

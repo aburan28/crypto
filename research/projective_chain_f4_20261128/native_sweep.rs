@@ -10,9 +10,22 @@ use crypto_lib::cryptanalysis::{
 };
 use serde_json::{json, Value};
 use std::{
-    env,
+    env, fs,
     time::{Duration, Instant},
 };
+
+fn peak_rss_kib() -> Option<u64> {
+    fs::read_to_string("/proc/self/status")
+        .ok()?
+        .lines()
+        .find_map(|line| {
+            line.strip_prefix("VmHWM:")?
+                .split_whitespace()
+                .next()?
+                .parse()
+                .ok()
+        })
+}
 
 fn fixture(p: u64) -> Result<PrimeInstance, String> {
     let (a, b, r) = match p {
@@ -209,6 +222,7 @@ fn main() {
     let ok = result.is_ok();
     let mut record = result.unwrap_or_else(|error| json!({"status":"error","error":error}));
     record["process_ns"] = json!(started.elapsed().as_nanos());
+    record["peak_rss_kib"] = json!(peak_rss_kib());
     println!("{record}");
     if !ok {
         std::process::exit(1);
