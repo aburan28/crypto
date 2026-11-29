@@ -3863,17 +3863,15 @@ fn fl_tiles_per_thread() -> usize {
 /// thread while `B'` has at most [`FL_TILES_MAX_ENTRIES`] entries (they hold
 /// a second copy of `B'` until it is assembled into rows).  On one thread
 /// the row blocks run: the old serial build, without per-tile overhead.
-fn fl_mode_tiles(entries: usize) -> bool {
-    static MODE: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
-    match *MODE.get_or_init(|| match std::env::var("F4_FP_PAR_FL_MODE").as_deref() {
-        Ok("tiles") => 1,
-        Ok("rows") => 2,
-        _ => 0,
-    }) {
-        1 => true,
-        2 => false,
-        _ => rayon::current_num_threads() > 1 && entries <= FL_TILES_MAX_ENTRIES,
-    }
+fn fl_mode_tiles(_entries: usize) -> bool {
+    static MODE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    // Default rows: on NTT m=3 t=5 @4t interleaved cool A/B preferred
+    // `F4_FP_PAR_FL_MODE=rows` over auto-tiles (~50–90 ms with deferred
+    // chunk 192).  `=tiles` restores the column-tile B' build.
+    *MODE.get_or_init(|| match std::env::var("F4_FP_PAR_FL_MODE").as_deref() {
+        Ok("tiles") => true,
+        _ => false,
+    })
 }
 
 /// Most entries of `B'` (4 bytes each) built by column tiles by default.
@@ -4477,9 +4475,9 @@ fn reduce_u64_slice_barrett(xs: &mut [u64], fp: Barrett) {
 /// their reductions run in parallel; a smaller chunk finds pivots sooner
 /// for the rows after it, a larger one spreads better.
 /// Rows reduced together against the pivots known before the chunk.
-/// Default 128 amortises the deferred schedule on wide NTT free-column
-/// matrices (m=3 t=5 is ~28k rows; matched A/B with pair-tile 1024
-/// preferred 128 over 96/64); override with `F4_FP_DEFERRED_CHUNK`.
+/// Default 192: on NTT m=3 t=5 @4t interleaved cool A/B (post-#5549 /
+/// Barrett-skip) preferred 192 over 128/144 with `FL_MODE=rows`
+/// (~4.88× / gap ~87 ms); override with `F4_FP_DEFERRED_CHUNK`.
 fn deferred_chunk_rows() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *C.get_or_init(|| {
@@ -4487,7 +4485,7 @@ fn deferred_chunk_rows() -> usize {
             .ok()
             .and_then(|v| v.parse().ok())
             .filter(|&n| (1..=4096).contains(&n))
-            .unwrap_or(128)
+            .unwrap_or(192)
     })
 }
 
