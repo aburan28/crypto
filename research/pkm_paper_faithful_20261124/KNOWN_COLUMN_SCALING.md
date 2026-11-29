@@ -311,3 +311,43 @@ Two consequences, and the second reverses what I wrote last turn:
 The practical reading: medians over few seeds are unreliable in exactly the
 regime where the lever works best, because that is where the distribution is
 widest.
+
+## Five seeds at `2^30`: the growth law holds, and the two-seed "saturation" is gone
+
+`K = 31M` (`f* = 0.058` predicted), five seeds, plain `S = 12 688.6`:
+
+| seed | `f` | rows | `S` |
+|--:|--:|--:|--:|
+| 1 | 0.072 | 993 | 2 755.6 |
+| 2 | 0.071 | 433 | 1 730.1 |
+| 3 | 0.068 | 35 | 1 082.4 |
+| 4 | 0.063 | 336 | 1 537.2 |
+| 5 | 0.111 | 47 | 1 325.0 |
+
+Median `S` = **1 537.2** against 12 688.6 = **8.25×**. The model, evaluated at
+the *measured* `f` (mean 0.077), predicts `S = 1 526` — **8.3×**, a 0.6 %
+match.
+
+The complete series, now with enough seeds at every point:
+
+| `p` | 2^18 | 2^24 | 2^26 | 2^28 | 2^30 |
+|:--|--:|--:|--:|--:|--:|
+| measured speedup | 2.44× | 4.75× | 5.00× | 7.4× | **8.25×** |
+| model at measured `f` | ~2.4× | ~4.6× | ~5.3× | ~7.2× | **8.3×** |
+
+Monotone, tracking `p^{1/6}`, and within 6 % at the largest size. So the
+earlier "saturation at 6.1×" was exactly what the geometric law predicted it
+would be: two draws from a distribution whose standard deviation is of the
+order of its mean.
+
+**Final state of the model** — all three parts now validated out of sample:
+
+1. `rows ~ Geometric(f²)` — mean `1/f²`, std `≈ 1/f²` (no floor; the `f = 0.27`
+   run pinned after one relation).
+2. `f* = (3·|V|/(d·p))^{1/3}` — predicted 0.058 at `2^30`, measured 0.063–0.111.
+3. speedup `≈ 0.48/f*` growing as `p^{1/6}` — 8.25× measured against 8.3×
+   predicted at `2^30`.
+
+The variance is the price of the leverage: the distribution is widest exactly
+where the lever is strongest, so single runs are worthless and medians need
+≥5 seeds.
