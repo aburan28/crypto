@@ -130,11 +130,15 @@ the factor-base matrix entirely.
 
 ## Evidence and limitations
 
-- Primary certificate: `PRIMARY.json`, SHA-256
+- Compact primary certificate: `PRIMARY.json`, SHA-256
+  `f29519754aef172351c1b2d92e3c96950c3438d9cb06c64323e97c03cd926b1a`.
+  It retains every per-label count and geometry vector, all class digests, and
+  the worst first-hit witness per class/arm. The full producer certificate's
+  pinned SHA-256 is
   `9fccfd93c906b541b30baee0f2abbba1fa1fa8c6b90a365d74ba544aa9f67fd5`.
 - Aggregate validator: `VALIDATION.json`, SHA-256
-  `961a07ceaf5fa5a00e4da80112dc47382195906b1f868cea1d57d5d9f5796315`;
-  all 12 replay groups pass. It independently recomputes compact count and
+  `89a3fff5154ead6fa72bb0311abd485922edefa3ef2d9b627e380d5d593b7bd9`;
+  all 13 replay groups pass. It independently recomputes compact count and
   digest identities but does not re-execute the geometry.
 - Inverse development certificate: `DEVELOPMENT_INVERSE_CLASS1.json`, SHA-256
   `2266cd3f820e04a9df930e03a9ab007ae29d5ebe542f44d05f4f067e908b48a1`.
