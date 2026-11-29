@@ -1,45 +1,130 @@
-# Resume: crypto @ claude/index-calculus-ecdlp-hr5zxn (draft PR #5556) — m = 4 index calculus at the p^(2/5) balance on selected E40 (M61)
+# Resume: crypto @ codex/prime31-selector-sat-git-custody-result-20261129 (draft PR #5611) — Prime31 selector-SAT Git-only continuation
 
 ## Goal
 
-Owner goal (2026-11-29, `/goal`): develop and critically test a novel index-calculus
-path toward O(p^(2/5)) ECDLP on `y² = x³ − 3x + 40` over `p = 2^61 − 1` (selected E40,
-`#E = 7r`) or a comparable family; derive relation-generation ideas, analyze full
-complexity, run small reproducible tests, document leads and precise failures.
+Execute the frozen B4/B6/B8 weighted selector-SAT discriminator locally and
+test native CNF/XNF work growth against the generic `(2B)^4` half-table
+frontier, while preserving all correctness, replay, resource and stop gates.
 
 ## Lead / hypothesis
 
-p^(2/5) is the m = 4 balance (B = Θ(p^(1/5))) and holds only with a four-point
-decomposition oracle at p^(o(1)) per trial, misses included. No known mechanism passes
-the filter "may not read the base per query" (REPORT.md §2.1). The study therefore
-measures the oracle-independent halves: the uniform yield model λ = 16·C(B,4)/N_eff on
-root vs random x-bases, relation rank and complete toy solves on the a = −3, b = 40
-Mersenne family (K = 17, 19, 31), and the generic 2+2 oracle's counted cost on E40.
+The candidate is merged PR #4692's exact eight-slot signed-point Boolean
+circuit. It advances beyond B8 only if every selected frozen label agrees,
+every SAT witness independently replays, all forbidden counters are zero, all
+planned rows complete, and a solver-native work measure grows below `B^4`.
+Failure rejects only this encoding/backend combination.
 
 ## Spec
 
-- Protocol: `research/m61_p25_ic_20261129/PROTOCOL.md`, sha256 in `REGISTRATION.sha256`
-  (frozen before data).
-- Instrument: `research/m61_p25_ic_20261129/native/` (`p25` binary, no deps), built by a
-  subagent from the protocol; outputs to `research/m61_p25_ic_20261129/out/`.
-- Cells and seeds: PROTOCOL.md "Cells and arms" (random seeds 101–105, target stream
-  seeds per cell recorded in `out/COMMANDS.md`).
-- E40 runs: `--k 61 --base root --n 4950` and `--n 12810`, cofactor-7 projection, 60 min
-  each on 4 threads, `--threads 4`.
+- Original protocol and machine contract:
+  `research/prime31_shared_coefficient_membership_20261118/PROTOCOL_SELECTOR_SAT_20261120.md`
+  and `protocol-selector-sat-v1.json`.
+- Owner override: `GIT_CUSTODY_AMENDMENT_20261129.md`, receipt
+  `toolchain/git-custody-receipt-20261129.json`, mode
+  `PRIME31_SELECTOR_CUSTODY=git_only_owner_override_20261129`.
+- Rungs B4/B6/B8; planted index 00 plus the lowest grader-labelled negative;
+  native CNF priority then native XNF priority; 900 seconds, 16 GiB, one
+  thread, conflict budget 1,000,000,000.
+- Every override row is `registered=false` and `checkpoint_s3_admitted=false`.
 
 ## State
 
-Branch pushed through commit `d2aa25ad46` (REPORT.md §1–§4, §6–§7, protocol, session-log
-entry 06:45Z). Native crate in progress; no cell has run. Rendering path:
-`reports/render.sh` (pandoc → HTML → headless Chromium via node Playwright).
+Tracking PR #5606 auto-merged before its source commit. The retained source is
+published on draft result PR #5611. The exact candidate,
+grader and native solver binaries still match the 2026-11-28 receipt. The Git gate and raw-artifact packager are
+implemented; missing-mode and dirty-tree controls fail closed, and a synthetic
+95,000,000-byte pack/reconstruct control passed. No grader or solver row has
+run in this continuation. S3 is intentionally unused per the owner's 2026-11-29
+instruction, “Ignore s3 for now.”
 
 ## Next steps
 
-1. Build and test `native/`; run K = 17/19/31 cells (root, random×4, ap, A/A, planted,
-   solve), then the two E40 runs; freeze `out/` and `SHA256SUMS`.
-2. Fill REPORT.md §0 and §5 from `out/`; `reports/render.sh`; commit; session log.
-3. Tick the five ACTIVE items, mark PR #5556 ready, enable auto-merge, keep checking in.
+1. Commit and push the Git-custody amendment/gate/receipt and current resume.
+2. On a clean published HEAD, run the gate positively, then the B4 isolated
+   grader. Commit and push its complete output before any candidate input.
+3. Freeze the B4 selected-negative receipt and deterministic natural/planted
+   relation JSON; commit and push.
+4. Run B4 native-CNF planted, native-CNF negative, native-XNF planted, then
+   native-XNF negative. Pack files above 90 MiB, commit every row, and push
+   before the next row.
+5. Apply the frozen stop/growth gates before repeating at B6 and B8. Do not run
+   B12/B16/B31 or the complete B8 panel unless every prior gate passes.
+
+## Runs in flight
+
+None.
+
+## Stop and success conditions
+
+Wrong decoded answers, planted UNSAT, arithmetic disagreement, or failed EC
+replay are implementation failures. Timeout/OOM/UNKNOWN and unchecked UNSAT
+are inconclusive. Stop an arm after two consecutive rung timeouts or one OOM.
+Success is a complete Git-custody B4/B6/B8 smoke matrix with an evidence-bound
+verdict, not a registered-row or ECDLP-speedup claim.
+
+## Open questions
+
+- Whether B4 formula generation or native solving reaches the resource cap.
+- Which common solver-native counter supports the frozen CNF/XNF growth test.
+
+---
+
+# Historical resume entries retained below
+
+# Resume: crypto @ claude/optimistic-pascal-ah2680 (draft PR #5603) — open leads of the prime-field IC p^(2/5) study
+
+## Goal
+
+Owner request (2026-11-29): "Make pr but also keep trying to do the open leads" of
+`research/fp_ic_p25_20261129/report/REPORT.md` (merged in #5593): prime-field ECDLP index
+calculus toward an O(p^(2/5)) exponent, reported as distance remaining, never pass/fail.
+
+## Lead / hypothesis
+
+(a) The isogeny tower (non-degenerate at infinity) keeps the F4 solving degree flat as
+N = m·t grows while the Kummer tower's rises; X2 measured equal degrees at N = 8, 12 and
+was killed by memory at N = 16. (b) FLINT's fast root finding gives a constant factor
+over the schoolbook routine. (c) The Prime31 graph crate's pinned ranges are unchanged.
+(d) A non-generic decomposition engine faster than k-SUM by r^(1/5) per residual.
+
+## Spec
+
+- Protocol: `research/fp_ic_p25_20261129/leads/LEADS_PROTOCOL.md` (frozen before any lead run).
+- (a) runner `research/fp_ic_p25_20261129/leads/a_f4_n16/run_a.sh`: binary
+  `target/release/examples/pkm_tower_pilot` (sha256 prefix 3fd954f332c18670), seeds of the
+  X2 N = 16 cells, cap 14.5 GiB, 3 h per cell, Kummer then isogeny, never concurrent.
+- (b) `leads/b_flint/`, (c) `leads/c_prime31_pins/`, (d) `leads/d_engine/` (each its own RESULTS.md).
+
+## Runs in flight
+
+- (a) `leads/a_f4_n16/run_a.sh` (background, about 1 to 3 h per cell; log `leads/a_f4_n16/run.log`,
+  per-cell `*.meta.json` with wall, peak RSS and exit status). Restart: rerun the script; it
+  overwrites nothing outside `leads/a_f4_n16/`.
+- (b) and (c) run as Sonnet subagents writing only into their lead directories.
+
+## Stop and success conditions
+
+- (a) stops when both cells exit or hit the 3 h or 14.5 GiB cap; success = both cells finish,
+  giving D at N = 16 per tower; a killed cell is reported INCONCLUSIVE with the memory reached.
+- (b) success = FLINT installs and both arms agree on every root set; otherwise blocked, stated.
+- (c) success = an extracted-range diff for both pinned files and, only if identical, a
+  scratch build reproducing 10,987,751 additions; pins are never moved without that diff.
+- (d) stops after one round of three proposals and two refuters each.
+- No exponent or speed claim from any lead; every number [pcc:unverified].
+
+## State
+
+Branch at `3862263f05` (ACTIVE line only), draft PR #5603. Lead protocol written; (a)
+runner and wrapper written, not yet started; (b) and (c) subagents started.
+
+## Next steps
+
+1. Start (a) through the checkpoint gate; start (d) idea round (Sonnet only).
+2. Collect (a)–(d) RESULTS.md; update `research/fp_ic_p25_20261129/report/REPORT.md` with a
+   dated "open leads" section; session log; ACTIVE tick; PR ready.
 
 ## Failed approaches
 
-None yet in this task. Mechanism verdicts (analyzed failures) are in REPORT.md §4.
+- X2 at N = 16 with a 12 GiB cap on a shared host: both cells killed by memory.
+- A parallel study (`research/m61_p25_ic_20261129/`, PR #5556) derives that any oracle generic
+  in the group law costs at least about p^(1/5) per query; lead (d) must start from it.
