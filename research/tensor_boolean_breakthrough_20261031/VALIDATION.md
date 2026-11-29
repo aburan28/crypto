@@ -2317,17 +2317,18 @@ direct-primary-source fallback was used and recorded. [pcc:unverified]
 one-twelfth dilation theorem with the production-to-machine boundary bridge.
 It proves the elementary curve-cardinality bound `#E(F_p) <= 3p`, the
 factor-base bound `|FB| <= 2|T|`, and the exact endpoint/identity loss bound.
-Writing `D = 48*4^(n+1)*C_n`, the denominator-free hypothesis
+Writing `D = 48*4^(n+1)*C_n`, the checked root-size hypothesis
 
 ```text
-2*D*(2*(n+1)*(2*|T|)^n + 1) <= p
+2^(n+1) * 2*D * (2*(n+1)*2^n + 1) <= |T|
 ```
 
-implies machine-compatible density `1/(6D)` on every selected good dilation.
-The concrete draw count `12*D*(2*B+s)` then satisfies the machine draw
-inequality by equality. The theorem preserves the source quantifier: at least
-one twelfth of nonzero dilations are good; it makes no claim for the fixed
-model `u = 1`.
+together with `(T-1)^(n+1) < p` implies the denominator-free endpoint budget
+and hence machine-compatible density `1/(6D)` on every selected good
+dilation. The concrete draw count `12*D*(2*B+s)` then satisfies the machine
+draw inequality by equality. The theorem preserves the source quantifier: at
+least one twelfth of nonzero dilations are good; it makes no claim for the
+fixed model `u = 1`.
 
 Validation commands:
 
@@ -2341,11 +2342,12 @@ The targeted build completes 9,691 jobs. With the source and Lake root staged,
 the full gate reports:
 
 ```text
-PASS 654 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+PASS 655 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
 ```
 
 This result removes the free coverage fraction, draw budget, average-energy
-parameter, and dilation-dependent endpoint-loss premise for the checked
-canonical family. It does not prove the uniform integer threshold from the
-minimal-root assumptions, growing-arity relation-generation cost, or a
-subexponential ECDLP algorithm. [pcc:unverified]
+parameter, dilation-dependent endpoint-loss premise, and free integer loss
+budget for the checked canonical family. It does not prove that the displayed
+root-size threshold is compatible with a growing-arity subexponential
+relation-generation cost, or a subexponential ECDLP algorithm.
+[pcc:unverified]
