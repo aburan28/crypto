@@ -355,8 +355,22 @@ The null changes only the global wiring of interior ports while preserving the v
     `PASS 637 thm 0 trusted`. Coverage/draw instantiation, retry expectation,
     and the relation-generation bit-cost theorem remain open.
     [pcc:unverified]
-28. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-29. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+28. **Kernel-checked 2026-11-29:** `MachinePrimeRetry` strengthens the actual
+    prime-order machine schedule to a quantitative finite-seed bound. Under
+    `s >= 8`, `16B <= N`, and the existing stated coverage/draw hypotheses,
+    the checked three-event failure union occupies strictly less than half of
+    the `(nu,tags)` seed space. Therefore at least half the seeds are
+    successful. For fresh independent retries, Lean proves the exact
+    geometric tail and expected retry count `total / successful <= 2`.
+    Separate pointwise theorems prove that every seed in this same successful
+    event runs the executable Howell and final checker to an output `o` with
+    `o • P = Q`. `lake build MachinePrimeRetry` completes 9,690 jobs and the
+    staged proof gate reports `PASS 645 thm 0 trusted`. The theorem is
+    conditional on the explicit coverage/draw hypotheses; their uniform
+    curve-family instantiation and complete per-round bit cost remain open.
+    [pcc:unverified]
+29. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+30. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 
