@@ -197,12 +197,27 @@ The null changes only the global wiring of interior ports while preserving the v
     completes 9,669 jobs and the full proof gate reports
     `PASS 517 thm 0 trusted`. A reproducible one-token compatibility overlay
     marks upstream `L35_Challenge.strings` noncomputable under Lean 4.35; it
-    changes no theorem. Output-to-label decoding with the machine cost,
+    changes no theorem. At this checkpoint, output-to-label decoding with the machine cost,
     independent-row success/restarts, and the final expected bit-time theorem
     remain open, so this is not yet a proved subexponential ECDLP algorithm.
     [pcc:unverified]
-17. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-18. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+17. **Kernel-checked 2026-11-29:** `MachineLabelBridge` closes the functional
+    output-to-row gap. A strict executable parser reads the upstream
+    big-endian x blocks and sign bits, rejects malformed or trailing input,
+    and returns direct `Fin (2B)` labels `2*x+sign`. Exact round-trip theorems
+    cover individual blocks and the complete flattened witness. For every
+    actual `lexLeast = some s` output, `decodeMachineLabels_of_lexLeast`
+    produces `n+1` labels whose semantic short-Weierstrass points sum exactly
+    to the queried target; `canonicalDecTupleLabels_sum` is the corresponding
+    v2 collector row equation, with no arbitrary factor-base ranking.
+    `lake build MachineLabelBridge` completes 9,670 jobs and the corrected
+    staged-source proof gate reports `PASS 545 thm 0 trusted`.
+    The pinned `TM2ComputableInTime` API has no checked machine-composition
+    theorem, and `pointOfCanonicalLabel` remains a semantic point map, so
+    parser/reconstruction bit-time composition, independent rows/restarts,
+    recovery, and the final expected-time theorem remain open. [pcc:unverified]
+18. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+19. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 
