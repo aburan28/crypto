@@ -3,7 +3,14 @@
 Implementation source: `native/src/lib.rs` and `native/src/main.rs`; fixed
 protocol: `PROTOCOL.md`; evidence and limitations: `REPORT.md`.
 Tracking PR #5658 merged with only the ACTIVE entry and protocol. The source
-and report belong to branch `codex/p192-fp5-velu-implementation-20261129`.
+and report belong to branch `codex/p192-fp5-velu-implementation-20261129`,
+[implementation PR #5666](https://github.com/isogeny-labs/crypto/pull/5666).
+Initial substantive remote commit: `af14a0972079f2d61a0af7bfb595b6109e0075ab`.
+All twelve uploaded study artifact blobs matched their local Git object hashes.
+
+The local branch retains equivalent source/report commits made before connector
+publication. Its Git history is not the remote branch history: fetch and reconcile
+after CLI authentication is restored; do not force-push the local branch.
 
 Development commands:
 
