@@ -129,10 +129,18 @@ retains half of any real coverage lower bound when the explicit endpoint loss
 is at most half that bound. The machine-language target build completed 9,669
 jobs; the label-bridge build completed 9,670 jobs, and the corrected
 staged-source repository gate reports `PASS 545 thm 0 trusted`. This still
-stops short of a full algorithm: the functional parser and semantic point
-reconstruction must be composed with an actual machine-time bound, and
-independent-row, restart, recovery, and end-to-end expected bit-time bounds
-remain to be assembled. [pcc:unverified]
+stops short of a full algorithm, but the parser machine-time gap is now closed
+without machine composition. `MachineLabelRecode` proves that the upstream
+bits are an injective code for an executable structured coordinate/sign
+witness, gives the code an executable left inverse, and reuses the upstream
+finite machine with a definitionally identical `time` function. The structured
+machine retains the exact `2^(L/k)`-for-every-`k` theorem, and every successful
+structured output feeds the direct `Fin (2B)` label parser and exact target-sum
+row theorem. Its targeted build
+completes 9,671 jobs and the staged-source gate reports
+`PASS 576 thm 0 trusted`. Independent-row success, restart accounting,
+explicit point-reconstruction/recovery bit cost, and the end-to-end expected
+bit-time theorem remain to be assembled. [pcc:unverified]
 
 ## Claim boundary
 
