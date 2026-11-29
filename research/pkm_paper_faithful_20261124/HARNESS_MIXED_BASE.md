@@ -292,3 +292,35 @@ What it is: a constant factor, not an exponent. The relation phase still costs
 known logs, and the multiples that place them cost `20 000` additions. It is
 the first measurement in this record that moves total harness cost by a factor
 this size with `verified: true`.
+
+## Scaling the lever: it survives `p = 2^20`, with the optimum `K` moving
+
+Same base (`2·5·7²`, 250 columns, density `|F|²/2p ≈ 0.46`), `subtract`,
+three seeds per arm, `S` fully charged:
+
+| `p` | arm | known | S (seeds) | median | vs plain |
+|:--|:--|--:|:--|--:|--:|
+| 2^18 | plain | 0 | 158.5, 205.2, 120.1 (10 seeds: median 252.4) | 252.4 | — |
+| 2^18 | `K=20 000` | 44 | 104.5, 61.4, … (10 seeds: median 103.6) | 103.6 | **2.44×** |
+| 2^20 | plain | 0 | 661.7, 293.5, 417.8 | 417.8 | — |
+| 2^20 | `K=20 000` | 10 | 331.6, 313.0, 167.5 | 313.0 | 1.33× |
+| 2^20 | `K=60 000` | 28 | 202.0, 193.9, 206.6 | 202.0 | **2.07×** |
+| 2^20 | `K=100 000` | 49 | 241.1, 110.6, 245.7 | 241.1 | 1.73× |
+
+Three things the table says:
+
+1. **The lever is not a small-`p` artefact** — 2.07× survives at `p = 2^20`
+   with the search charged.
+2. **The optimum `K` moves with `p/S`**: 20 000 at `p = 2^18`
+   (`p/S = 534` per known column), 60 000 at `p = 2^20` (`p/S = 2 140`). The
+   move is 3× against a 4× change in `p/S`, so the cost model is roughly right.
+3. **The achievable ratio falls** (2.44 → 2.07), and `K = 100 000` is past the
+   optimum: 49 known columns pin after as few as 2 relations, but the 100 000
+   additions cost `100 000/√r ≈ 98` S on their own, more than the pin saves.
+
+The marginal test is the one to watch: a known column costs `p/S` additions
+(`≈ 1 S` at `p = 2^18`, `≈ 2 S` at `2^20`) and saves at most a fraction of a
+relation's cost, so the benefit shrinks as `p/S` grows. Extrapolating the same
+arithmetic, the lever should stop paying somewhere around `p ≈ 2^22–2^24` at
+this base size — a prediction this record has not tested, and `bits = 22/24`
+rosters exist to test it.
