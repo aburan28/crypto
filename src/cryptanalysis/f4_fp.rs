@@ -6882,8 +6882,8 @@ unsafe fn fused_avx512<const N: usize>(
 ) {
     use std::arch::x86_64::{
         __m256i, __m512i, _mm256_loadu_si256, _mm512_add_epi64, _mm512_cvtepu32_epi64,
-        _mm512_loadu_si512, _mm512_mul_epu32, _mm512_set1_epi64, _mm512_storeu_si512,
-        _mm_prefetch, _MM_HINT_T0,
+        _mm512_loadu_si512, _mm512_mul_epu32, _mm512_set1_epi64, _mm512_storeu_si512, _mm_prefetch,
+        _MM_HINT_T0,
     };
     let mut m = [_mm512_set1_epi64(0); N];
     let mut ptr = [std::ptr::null::<u32>(); N];
