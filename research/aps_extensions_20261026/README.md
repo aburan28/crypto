@@ -79,6 +79,73 @@ the tests explicitly reject it and recover the fixture answer from an
 informative relation across orbit blocks. Related GLV work already exists
 here; see the source map. Sparse equations alone do not imply cheaper F4.
 
+**APS-E3a — labeled isogeny fibers, exact toy cost control (2026-11-28).**
+This is an explicit intersection of APS labels with a decomposable coordinate
+polynomial, not a prime-order speedup. On `E: y²=x³+x+2` over `F_101`, let
+`G=(6,27)` have order 100, `K=25G` have order four, and choose four
+`R_i=u_iG+v_iQ` with labels `(30,38), (13,92), (50,61), (19,11)`. The base
+`{R_i+jK : 0≤j<4}` retains the known label `(u_i+25j,v_i)`. Its quotient
+coordinate map is the composition
+`h1(x)=(x²+x+4)/(x+1)`, `h2(z)=(z²−3z+8)/(z−3)`; with
+`c_i=h2(h1(x(R_i)))`, the root polynomial is
+`L(x)=∏_i(A(x)−c_i B(x))`, where `A/B=h2∘h1`. For the control target
+`Q=17G`, `c_i=(100,73,0,7)`, and the 16 rational roots are exactly the
+base coordinates. The native test checks both rational maps against Vélu
+on every rational curve point and checks the root set on every accepted
+target. The selected `Q=17G` fixture contains an informative relation;
+it was chosen to demonstrate existence, not sampled to estimate yield.
+
+The [coordinate-input control](../../examples/aps_pkm_labeled_tower_control.rs)
+passes only `(E,G,Q)` coordinates into the relation attempt, then independently
+generates all 99 nonzero control targets. It accepts 48/99 targets with four
+distinct quotient images and finds an informative three-term relation on
+30/99; every recovered log is checked against its coordinate target. A
+separate deterministic rho walk recovers all 99. The [per-target record](aps_pkm_control.csv)
+separates factor-base setup, relation search, verification and same-target
+rho. Its walk seeds are the fixed integers 0–199 in source; no random
+draws or target scalars enter either solver. On the 30 solved targets, the
+APS–PKM attempt uses 11,162 group
+additions against rho's 905 in total; it wins on none (per-target ratio
+3.67–45.28). The original `Q=17G` fixture uses 812 versus 30. Falling
+back to rho on the 69 failed targets would use 35,488 group additions
+across the panel, versus 3,229 for rho alone. Field multiplications,
+inversions, coefficient checks and candidate counts are recorded separately.
+These operation counts are deterministic diagnostics on this toy curve,
+not timings or a leaderboard result.
+
+The record is a **lower bound** on full attack cost: the two rational maps
+are fixed public coefficients, so their derivation is uncharged; correctness
+audits are excluded, while the actual setup of `K`, four labeled points,
+four tower evaluations, relation search and final verification are charged.
+For a fresh curve and one target, the complete cost ledger is
+`C_map(d) + C_kernel(d) + t(2 C_scalar + C_add + C_phi) + C_search(t,m)
++ C_kernel_log(d) + C_verify` for an informative trial. If new bases are
+sampled until one is informative, the base construction and search terms
+are paid on failed trials too; curve-level map setup can be amortized.
+`C_map` constructs the
+isogeny chain; `C_kernel_log` solves the final offset in its smooth kernel.
+A three-term two-sum join uses `Θ(t²)` additions and `Θ(t)` stored sums;
+materializing all labeled fiber points instead costs `td` translations and
+labels. The CSV exposes the charged terms for the fixed public map, while
+the uncharged map derivation can only increase the attack cost.
+The search enumerates signed triples rather than using an optimized hash
+join, so this measurement cannot rule out a faster implementation. In the
+independent random quotient-image model with `gcd(M,6)=1`, nondegenerate
+three-term relations have expected count `O(t³/M)` for quotient order
+`M=N/4`; constant yield needs `t=Ω(M^(1/3))`. The explicit two-sum
+table then costs `Θ(t²)=Θ(M^(2/3))`, above generic square-root scaling
+before setup. This prices that search, not every possible algebraic oracle. Also,
+the terminal polynomial has degree `t`; a tower of uniformly bounded
+stage degrees needs additional structure in the `c_i` when `t` grows.
+The prior isogeny-fiber result in `RESEARCH_ISOGENY_FIBERS_ECDLP.md` and
+the negative PKM closeout in
+`research/notes/pkm-structured-factor-base-closeout-20261119.md` cover
+the broader mechanism and measured prime-field controls. No novelty or
+cryptographic-size claim is made here.
+No Lean proof is claimed for this diagnostic; the curve and root identities
+are checked exhaustively in native Rust, and the random-image estimate is
+an explicitly scoped cost model.
+
 **APS-E4 — cover the excluded triples.** A deterministic bit-based
 three-color separating family covers every distinct triple without looking
 at its relation status. For a base of size `s`, it uses at most
@@ -130,12 +197,28 @@ concurrent solves. Setup, expression construction, point arithmetic,
 root decoding, duplicate handling and verification are not fully priced.
 No counter here is reported as a complete attack cost.
 
-There is no measured speedup, rho comparison, fitted exponent, leaderboard
-promotion, or conclusion about cryptographic-size curves. The implementation
-does not reproduce APS's `m=5` experiments. Arbitrary multiplicative-coset,
-trace, rational-map and isogeny-map bases are follow-ups, not completed arms.
+There is no measured speedup, fitted exponent, leaderboard promotion, or
+conclusion about cryptographic-size curves. The new toy rho comparison above
+does not price the baseline APS solver or reproduce APS's `m=5` experiments.
+Arbitrary multiplicative-coset, trace and rational-map bases remain follow-ups;
+the isogeny-map arm above is an exact toy diagnostic, not a performance
+validation of the APS solver.
 
 ## Reproduce correctness and proofs
+
+For the new deterministic APS–PKM toy control, run:
+
+```sh
+rustc --edition=2021 --test examples/aps_pkm_labeled_tower_control.rs -o /tmp/aps-pkm-tests
+/tmp/aps-pkm-tests
+rustc --edition=2021 -O examples/aps_pkm_labeled_tower_control.rs -o /tmp/aps-pkm-control
+/tmp/aps-pkm-control > /tmp/aps-pkm-control.csv
+cmp /tmp/aps-pkm-control.csv research/aps_extensions_20261026/aps_pkm_control.csv
+```
+
+The tests check all rational curve points against Vélu, the labeled
+`Q=17G` fixture, and the executable sweep checks every nonzero target,
+every accepted root set, every recovered log and every matched rho answer.
 
 ```sh
 cargo test --release --locked --lib aps_single_relation -- --test-threads=2
