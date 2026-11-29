@@ -86,7 +86,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Package the durable P-192 degree-311, E4 carrier, and later marked-response lineage into a source-linked assessment, while recording the replaced transient matrix/CM/toy evidence as unavailable rather than promoting it (Codex, completed 2026-11-28, tracking PR #5436, result PR #5445). [pcc:unverified]
 
 - [x] Screen a target-dependent genus-two cover trace for the P-192 ray sign (Codex, completed 2026-11-28, branch codex/p192-genus2-trace-20261128, PR #5438; complete 97/997 controls and P-192 `d=2` mismatch). [pcc:unverified]
-- [ ] Implement and independently validate the total projective Edwards transfer runtime, composed quadratic cover, CLI/sweeper integration, and proof-gated catalog classification (Codex, started 2026-11-28, branch codex/projective-edwards-runtime-20261128, draft PR #5435)
+- [x] Implement and independently validate the branch-complete projective Edwards transfer runtime, composed quadratic cover, CLI/sweeper integration, proof-gated catalog classification, and exact/adapted cryptanalysis mirror (Codex, started 2026-11-28, result branch codex/projective-edwards-runtime-result-20261128; tracking PR #5435 merged metadata-only; cryptanalysis PR #2151 merged; crypto result draft PR #5673). [pcc:unverified]
 - [x] Prove and replay the P-192 Lattès cycle jet degree and sign screen (Codex, completed 2026-11-28, branch codex/p192-lattes-jet-20261128, PR #5432; second-jet counterexample and fixed-order degree bound). [pcc:unverified]
 - [x] Scale the P-192 plane-quartic transfer to relation-matrix coverage, recover sparse dependencies, independently reconstruct/audit the maps including exceptional cases, and compare complete costs (Codex, completed 2026-11-28, branch codex/p192-quartic-transfer-scale-result-20261128, tracking PR #5430, result PR #5451)
 - [x] Screen symmetric midpoint EDS sign products and the disjoint P-192 holdout (Codex, completed 2026-11-28, branch codex/p192-midpoint-eds-20261128, tracking PR #5427, result PR #5428; complete 97/997 controls and 8,192-point holdout). [pcc:unverified]
@@ -664,9 +664,11 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   but merge/shipping remain blocked on artifact-store recovery or an approved
   replacement, classification of broad repository CI hydration failures,
   human/PCC review and signed standing, and an independently downloadable
-  package replay. Fully hydrated browser freshness, unsupported transfer
-  backends, the projective exceptional-point-safe Edwards adapter, and the
-  separate full Jacobian index-calculus solver remain open deliverables.
+  package replay. The projective exceptional-point-safe Edwards adapter is now
+  implemented only for its bounded admitted-prime scope; fully hydrated browser
+  freshness, unsupported transfer backends, an independent family-wide
+  divisor-map proof, live named-subgroup gates, and the separate full Jacobian
+  index-calculus solver remain open deliverables.
 
 - Conductor crossing continuation (#4690): local worker packaging and supplied 47-bit input are recorded. Registry publication/launcher integration, live budget/reservation/capacity checks, full 80-bit construction feasibility and matched endpoint measurements remain open. No large-case job was launched; the minimum 80-bit goal is unchanged.
 
