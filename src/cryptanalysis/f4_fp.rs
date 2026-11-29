@@ -3849,11 +3849,12 @@ fn fl_par_min_work() -> usize {
 }
 
 /// Column tiles per thread of the `B'` build (`F4_FP_PAR_FL_TILES`).
-/// Default 6: on NTT m=3 t=5 @4t matched A/B preferred 6 over 3
-/// (~100–200 ms); override with the env.
+/// Default 8: on NTT m=3 t=5 @4t with inblock=32Ki matched A/B preferred
+/// 8 over 6 (~30–50 ms; cool med ~3550 / gap ~36 ms to ≥5×); override
+/// with the env.
 fn fl_tiles_per_thread() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    par_env(&C, "F4_FP_PAR_FL_TILES", 6).max(1)
+    par_env(&C, "F4_FP_PAR_FL_TILES", 8).max(1)
 }
 
 /// How `B'` is built: by column tiles ([`bprime_tiled`]) or by row blocks
@@ -3882,7 +3883,9 @@ const FL_TILES_MAX_ENTRIES: usize = 1 << 26;
 /// split into column tiles over threads (`F4_FP_PAR_FL_INBLOCK`).
 fn fl_inblock_par_work() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    par_env(&C, "F4_FP_PAR_FL_INBLOCK", 1 << 16)
+    // Default 32 Ki: on NTT m=3 t=5 @4t matched A/B preferred 1<<15 over
+    // the prior 1<<16 (~100 ms; cool med ~3520 / best ~5.25×).
+    par_env(&C, "F4_FP_PAR_FL_INBLOCK", 1 << 15)
 }
 
 /// `F4_FP_PAR_PROF=1`: count the row operations of every reduction section
