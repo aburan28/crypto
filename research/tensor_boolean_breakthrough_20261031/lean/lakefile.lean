@@ -79,4 +79,4 @@ lean_lib TensorBoundaryBounds where
     `DilationScaleDegree, `DilationScaleExplicitDegree,
     `RecursiveSemaevNaturality, `FiniteFieldSemaevVanishing,
     `DilationSemaevBridge, `DilationNonzeroBounds, `SemaevRelationSigns,
-    `CollectorBinding, `MachineOracleBridge]
+    `CollectorBinding, `MachineOracleBridge, `MachineLabelBridge]

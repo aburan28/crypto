@@ -1842,3 +1842,50 @@ boundary and imports the upstream fixed-arity subexponential machine theorem.
 It does not yet parse the executed machine witness into collector labels while
 preserving the machine cost, prove independent-row success and restart cost, or
 assemble the final expected bit-time ECDLP theorem. [pcc:unverified]
+
+## 2026-11-29 executable machine-output labels
+
+`MachineLabelBridge.lean` replaces the semantic oracle's arbitrary
+`Fintype.equivFinOfCardEq` row ranking at the machine-output boundary with the
+direct numeric label `2*x+sign` in a `Fin (2*B)` row space. Its parser is a
+strict Lean definition: it decodes the upstream fixed-width big-endian x bits,
+requires one sign bit per point, consumes exactly the declared arity, and
+rejects both truncated and trailing input.
+
+The checked chain is:
+
+- `decodeBigEndian_encodeBigEndian` proves exact numeric recovery throughout
+  the advertised fixed-width range;
+- `decodeMachineLabels_encodeMachineLabels` proves the full flattened-list
+  round trip;
+- `pointOfCanonicalLabel_canonical` proves direct-label uniqueness for
+  nonzero points on short Weierstrass curves;
+- `canonicalDecTupleLabels_sum` proves the exact v2 collector row equation;
+- `decodeMachineLabels_of_mem_strings` binds every upstream language member to
+  such a sound row; and
+- `decodeMachineLabels_of_lexLeast` applies that result to the exact bitstring
+  returned by the upstream machine.
+
+Validation commands:
+
+```text
+lake build MachineLabelBridge
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,670 jobs. The first gate attempt repeated the
+old 517-theorem count because the new source had not yet been staged and the
+gate discovers sources through `git ls-files`; that attempt is excluded as
+evidence. After staging the module, the corrected gate reports:
+
+```text
+PASS 545 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This closes functional parsing and semantic row soundness for actual
+`lexLeast` output. It does not yet preserve the upstream Turing-machine time
+bound: the pinned Mathlib API exposes `TM2ComputableInTime` but no checked
+composition/postprocessing theorem, and the point-valued row map remains
+semantic rather than an explicitly costed square-root routine. Machine-time
+composition, independent rows and retries, executable recovery, and the final
+expected bit-time ECDLP theorem remain open. [pcc:unverified]
