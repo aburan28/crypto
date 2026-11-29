@@ -39,3 +39,15 @@ binds the B8 artifacts.
 The next allowed action is to generate and publish only the public B8
 known-chart case, followed by the non-scientific degree-4 compatibility
 preflight. Natural solver rows remain forbidden.
+
+## Published candidate input boundary
+
+The deterministic known-chart case is preserved under `b8-inputs/`. Its only
+top-level data are the schema/case ID, curve, eight public base points, public
+residual and monic support polynomial. It contains no truth label, witness,
+multiplicity, indices, signs, pair table or half table. A second generation
+matched byte for byte. `B8_KNOWN_CHART_INPUT_DECISION.json` binds both the raw
+and canonical-JSON hashes.
+
+Only this exact input may enter the degree-4 compatibility preflight. The B8
+grader record remains isolated and must not be supplied to the solver.
