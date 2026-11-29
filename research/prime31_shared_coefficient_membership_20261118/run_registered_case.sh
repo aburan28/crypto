@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run exactly one registered public-target selector-SAT row.
-# The checkpoint gate is intentionally the first mutating/solver action.
+# The selected custody gate is intentionally the first mutating/solver action.
 set -euo pipefail
 
 if [ "$#" -lt 4 ] || [ "$#" -gt 6 ]; then
@@ -18,7 +18,13 @@ memory_limit_kib=16777216
 
 repo="$(git rev-parse --show-toplevel)"
 cd "$repo"
-scripts/checkpoint.sh gate
+custody_mode="${PRIME31_SELECTOR_CUSTODY:-s3}"
+custody_preflight=null
+if [ "$custody_mode" = git_only_owner_override_20261129 ]; then
+  custody_preflight="$(research/prime31_shared_coefficient_membership_20261118/git_custody_gate.sh)"
+else
+  scripts/checkpoint.sh gate
+fi
 
 case "$artifact_dir" in
   ""|/|.|"$repo") echo "refusing unsafe artifact directory: $artifact_dir" >&2; exit 2 ;;
@@ -228,6 +234,8 @@ case "$solver" in
 esac
 jq -n \
   --arg case_id "$case_id" --arg arm "$arm" --arg solver "$solver" \
+  --arg custody_mode "$custody_mode" \
+  --argjson custody_preflight "$custody_preflight" \
   --arg branch_mode "$branch_mode" --arg status "$status" \
   --arg case_class "$case_class" --argjson base_size "$base_size" \
   --arg disposition "$disposition" --arg formula_sha256 "$formula_sha" \
@@ -249,6 +257,9 @@ jq -n \
     formula_sha256:$formula_sha256,solver_record_sha256:$solver_record_sha256,
     command_sha256:$command_sha256,candidate_binary_sha256:$candidate_binary_sha256,
     solver_binary_sha256:$solver_binary_sha256,encoding:$encoding[0].statistics,
+    custody_mode:$custody_mode,registered:($custody_mode == "s3"),
+    checkpoint_s3_admitted:($custody_mode == "s3"),
+    custody_preflight:$custody_preflight,
     process_resources:$resource[0],
     expected_label_consumed_by_solver:false,forbidden_counters_all_zero:true,pcc:"unverified"}' \
   >"$summary"

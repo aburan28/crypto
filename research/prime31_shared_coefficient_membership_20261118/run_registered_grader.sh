@@ -15,7 +15,13 @@ memory_limit_kib=16777216
 
 repo="$(git rev-parse --show-toplevel)"
 cd "$repo"
-scripts/checkpoint.sh gate
+custody_mode="${PRIME31_SELECTOR_CUSTODY:-s3}"
+custody_preflight=null
+if [ "$custody_mode" = git_only_owner_override_20261129 ]; then
+  custody_preflight="$(research/prime31_shared_coefficient_membership_20261118/git_custody_gate.sh)"
+else
+  scripts/checkpoint.sh gate
+fi
 
 case "$base_size" in 4|6|8) ;; *) echo "base size must be 4, 6, or 8" >&2; exit 2 ;; esac
 case "$artifact_dir" in
@@ -106,6 +112,8 @@ fi
 
 command_sha256="$(sha256sum "$command_record" | cut -d' ' -f1)"
 jq -n --arg status "$status" --argjson base_size "$base_size" \
+  --arg custody_mode "$custody_mode" \
+  --argjson custody_preflight "$custody_preflight" \
   --argjson grader_exit "$grader_exit" --argjson wall_cap_seconds "$wall_seconds" \
   --argjson memory_cap_bytes "$((memory_limit_kib * 1024))" \
   --arg grader_binary_sha256 "$actual_hash" --arg command_sha256 "$command_sha256" \
@@ -117,6 +125,9 @@ jq -n --arg status "$status" --argjson base_size "$base_size" \
     command_sha256:$command_sha256,
     grader_record_sha256:(if $grader_record_sha256 == "" then null else $grader_record_sha256 end),
     panel:$panel,process_resources:$resource[0],candidate_data_consumed:false,
+    custody_mode:$custody_mode,registered:($custody_mode == "s3"),
+    checkpoint_s3_admitted:($custody_mode == "s3"),
+    custody_preflight:$custody_preflight,
     pcc:"unverified"}' >"$summary"
 
 printf '%s\n' "$summary"

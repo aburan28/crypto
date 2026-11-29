@@ -1,0 +1,42 @@
+{
+  "schema": "prime31.selector-git-custody/v1",
+  "frozen_at_utc": "2026-11-29T11:58:00Z",
+  "prepared_base_commit": "d5ab81264a53dd9b31dc78954d4efe1f10d617dd",
+  "branch": "codex/prime31-selector-sat-git-custody-run-20261129",
+  "tracking_pull_request": 5606,
+  "result_pull_request": 5611,
+  "run_pull_request": 5613,
+  "owner_instruction": "Ignore s3 for now",
+  "registered_rows_before_freeze": 0,
+  "solver_rows_before_freeze": 0,
+  "custody_mode": "git_only_owner_override_20261129",
+  "registered": false,
+  "checkpoint_s3_admitted": false,
+  "parent_selector_receipt_sha256": "1006a5549f41bf1a459c0a2416a05a6301cc7f7bb285e8d523de34447cd19565",
+  "amendment_sha256": "3c3d7c78fef0a4fe4c5fdbc041a63a30784eddb1eaffde615e150a3fac491f5d",
+  "git_custody_gate_sha256": "875fb566919fd4de4b05b0f0eecdae87612f31857d5a7b23ae0ddabe8e465153",
+  "artifact_packager_sha256": "84f9b1ca7a8405bdf6f0255f8ae0adaa9cc33c496c6a1807f5e0a1a6ba49ed29",
+  "case_runner_sha256": "3d4565a82526d04dafd413505f825a43e5a9de708d62e29a68907c665641829d",
+  "grader_runner_sha256": "ca6a4bbfe8f17493b09db0e6df39b8d100857baffb351406df3a416501c9570d",
+  "unchanged_contract": {
+    "curve_panel_encoding": true,
+    "native_cnf_xnf_sources": true,
+    "semantic_priority": true,
+    "independent_ec_replay": true,
+    "forbidden_counters": true,
+    "wall_cap_seconds": 900,
+    "memory_cap_gib": 16,
+    "threads": 1,
+    "conflict_budget": 1000000000,
+    "rung_order": [4, 6, 8],
+    "generic_half_words": {"B4": 4096, "B6": 20736, "B8": 65536}
+  },
+  "smoke_selection": {
+    "planted_index": 0,
+    "natural_index_rule": "lowest natural panel index labelled negative by the isolated grader",
+    "arm_order": ["native-cnf-priority", "native-xnf-priority"]
+  },
+  "publication_rule": "Commit and push each rung's inputs, compact records, raw-artifact chunks, hashes, reassembly manifest, replay, and decision before the next rung.",
+  "raw_artifact_chunk_limit_bytes": 94371840,
+  "pcc": "unverified"
+}
