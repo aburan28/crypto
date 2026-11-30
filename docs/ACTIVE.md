@@ -43,6 +43,12 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `PAIR_NORM_DENSE_STOP`).
   [pcc:unverified]
 
+- [ ] Audit, preregister, implement, and test a coordinate-only elliptic-normal
+  secant locator with rational witness recovery and a matched random-linear-system
+  control (Codex, started 2026-11-30, branch
+  research/primefield-ic-elliptic-normal-secant-20261130, draft PR #5993).
+  [pcc:unverified]
+
 - [x] Freeze nonanomalous degree19/p1787 all20-line dense-polynomial/Rust parity control source; numerical execution follows completed44-bit dual (Codex, source completed 2026-11-30, branch research/conductor-miller19-control-source-20261130, PR #5973). [pcc:unverified]
 
 - [x] Execute degree3 all4-line GP geometry control and Rust all168-coordinate replay;336 altered tuples and5 malformed-input rejections pass, no larger-degree/scaling claim (Codex, completed 2026-11-30, branch research/conductor-miller-control-execution-20261130; source #5966). [pcc:unverified]
