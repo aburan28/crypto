@@ -1,0 +1,53 @@
+{
+  "schema": "prime31.kummer-pair-qfff-protocol/v1",
+  "frozen_utc": "2026-11-30T06:37:48Z",
+  "source_base": "4b8f6c72fc9e46c8e93b9edad7cfc5c85ba3a310",
+  "custody": "git-only",
+  "pcc": "unverified",
+  "curve": {
+    "p": 2147483647,
+    "a": 847514846,
+    "b": 2087444724,
+    "order": 2147446831
+  },
+  "development_b": [2, 3, 4, 6, 8],
+  "heldout_b": [12, 16, 31],
+  "arms": [
+    "product-gb",
+    "product-split",
+    "disjunction-split",
+    "lazy-support-fallback"
+  ],
+  "solver": {
+    "name": "cvc5",
+    "version": "1.4.2",
+    "asset": "cvc5-Linux-x86_64-static-gpl.zip",
+    "threads": 1,
+    "query_timeout_ms": 60000,
+    "outer_timeout_ms": 65000,
+    "address_space_bytes": 4294967296,
+    "resource_step_cap": 100000000
+  },
+  "formula_setup": {
+    "timeout_ms": 60000,
+    "address_space_bytes": 4294967296
+  },
+  "target_order": "lowest four finite planted trials in 0..32, then natural-00",
+  "advance": {
+    "required_verified_planted_sat_per_b": 4,
+    "required_forbidden_counters_zero": true,
+    "required_independent_replay": true,
+    "required_completed_sizes_for_slope": 3,
+    "maximum_leaf_base_work_slope": 4.0
+  },
+  "forbidden": [
+    "secret_scalar",
+    "planted_word",
+    "known_indices",
+    "known_signs",
+    "four_slot_support",
+    "half_table",
+    "complete_assignment_table",
+    "hidden_generic_fallback"
+  ]
+}
