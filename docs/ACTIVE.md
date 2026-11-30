@@ -305,8 +305,9 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `research/primefield-ic-fraction-free-schur-source-20261130` has draft PR
   #6165; source/Lean and byte-identical exhaustive toy-control evidence are in
   merged PR #6166; curve-structure draft PR #6170 auto-merged before source;
-  source-refreeze and byte-identical `p31,n5,fresh` structural evidence in PR
-  #6172; symbolic solver remains development-only).
+  source-refreeze PR #6172 and byte-identical `p31,n5,fresh` structural result
+  PR #6174 merged; prospective chart-0 candidate/random symbolic gate tracking
+  commit registered, with solver output still development-only).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
