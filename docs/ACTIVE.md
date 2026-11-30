@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Freeze nonanomalous degree19/p1787 all20-line dense-polynomial/Rust parity control source; no numerical execution while44-bit dual runs (Codex, started 2026-11-30, branch research/conductor-miller19-control-source-20261130). [pcc:unverified]
+
 - [x] Execute degree3 all4-line GP geometry control and Rust all168-coordinate replay;336 altered tuples and5 malformed-input rejections pass, no larger-degree/scaling claim (Codex, completed 2026-11-30, branch research/conductor-miller-control-execution-20261130; source #5966). [pcc:unverified]
 
 - [x] Prepare coordinate-input Rust Miller-cover source and unpriced field-operation ledger; compilation, independent controls and large-degree geometry pending (Codex, completed source preparation 2026-11-30, branch research/conductor-miller-native-frozen-20261130, PR #5959). [pcc:unverified]
