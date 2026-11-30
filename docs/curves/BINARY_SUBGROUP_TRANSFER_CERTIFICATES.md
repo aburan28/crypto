@@ -61,7 +61,7 @@ only about the named generated subgroup, not the ambient curve order.
 The repository-tracked corpus is
 `docs/curves/binary-subgroup-transfer-certificates.json`: 495,590 bytes,
 SHA-256
-`35b15eac1b4bbd0e74fe4ef013de39565b66de20bd667cf23d4ffc5f31344bfa`.
+`8d8fb1de5ea139ee76fdb95878d4dd2670115508c34611ed8ff3bbfa3b06fcd1`.
 It records producer revision
 `1f731506ba168593c0d51ec1d42faa51ee836ab7`, length-framed source digest
 `3d4ee6e7cad7361d674c433da1b2b6c901c770c00d2e85e52e5b7ac111ac708b`,
@@ -78,16 +78,38 @@ exact subgroup order.
 The Rust 1.98 canonical replay is retained at
 [`binary-transfer-catalog-canonical-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json).
 It is 1,681 bytes with SHA-256
-`b9ae6839a23b94a6ad524bd4b76c46d9e0b76da15eb0f89647bf47c4164130a3`.
+`0f02058124b32cba4d388c265de2c3bef570545575c0861dd7f1d836bc7e3d3e`.
 It reports `verified_complete`, exact canonical bytes, all 176 maps and 147
 named generators replayed, and zero failed records. The deterministic
 repository-mode source receipt is
 [`binary-transfer-catalog-source-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json),
 4,959 bytes with SHA-256
-`44b322e2c93af7fcb32749a448a11d7413d584008e484d338eb292f2c10cd665`.
+`34e63daa526c5357d8733e4e475426204cfceede6db2ad953862974432fe9914`.
 It binds all 21 reviewed paths to the producer Git tree and recomputes the
-recorded source digest with every check true. The local corpus-producing Rust
-1.98 `hyperelliptic-cover` executable is 14,345,336 bytes at SHA-256
+recorded source digest with every check true.
+
+The immediate metadata-only predecessor is preserved in repository history at
+package head `801f034025306ef71ae13cb9356dd8584a1659c7`. It bound registry
+SHA-256
+`2e927513f51802827ee918068a71462b86ef07601e8f236b987508b2eb2195f0`
+and cover-graph SHA-256
+`13273d6361fa6166cef3ef1690639e747e99a65674dba90bbfb4d4672039f348`:
+its 495,590-byte corpus had SHA-256
+`35b15eac1b4bbd0e74fe4ef013de39565b66de20bd667cf23d4ffc5f31344bfa`,
+its 1,681-byte canonical receipt had SHA-256
+`b9ae6839a23b94a6ad524bd4b76c46d9e0b76da15eb0f89647bf47c4164130a3`,
+and its 4,959-byte source receipt had SHA-256
+`44b322e2c93af7fcb32749a448a11d7413d584008e484d338eb292f2c10cd665`.
+The current successor binds registry
+`57bb99abf09a4e7b3f4cba00eac88cbca7524123c0bc0426d98b92a396f41885`
+and cover graph
+`32afa6661999572587a695fe7659207cc24961135b15c838fe7da8d76a963b29`.
+Only those input metadata digests changed: producer revision, framed source
+digest, 176-map inventory, 144/32 binding split, and 147/147 conditional result
+are unchanged. [pcc:unverified]
+
+The local corpus-producing Rust 1.98 `hyperelliptic-cover` executable is
+14,345,336 bytes at SHA-256
 `a87e5777ecd9265a0f494021613f94b867723ce1ae5b1661c47013e9e35b15a1`;
 its package-specific release build used optimization level 1 and 256 codegen
 units to remain below the local memory ceiling.
