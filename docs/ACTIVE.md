@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Construct and independently certify additional finite fields for the fixed80-bit compact isogeny parameter, evaluate nonkernel images with the qualified Rust binary, and extend matched endpoint data with preserved accounting (Codex, started 2026-11-30, branch research/conductor80-additional-fields-20261130). [pcc:unverified]
+
 - [ ] Implement and qualify the degree-311 quadratic-input bridge for the actual Round72 shift, then test source/codomain extraction and fully charged endpoint costs (Codex, started 2026-11-30, result branch codex/p192-degree311-quadratic-results-20261130; source PR #5892 merged; complete 48-point toy/23-check P192 qualification and fresh O2 replay pass, result publication in progress; --transport and source/codomain extraction unrun; predecessor results #5860 and tracking #5878 merged; broader root test was interrupted with 52 failures observed; complete P192 scalar extraction and KU backend remain open). [pcc:unverified]
 - [ ] Bind the actual80-bit compact model to a global normalization/genus/descent/dual/End-conductor certificate with executable hypotheses and explicit finite quotient controls; retain conventional80-bit coefficients as a separate criterion (Codex, started 2026-11-30, branch research/conductor80-compact-certificate-20261130, tracking PR #6034, continuation PR #6035). [pcc:unverified]
 
