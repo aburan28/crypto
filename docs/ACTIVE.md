@@ -25,8 +25,31 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Measure matched actual80 compact-projection/E/rescaled-generator endpoint ECDLP and scalar workloads with map/setup costs and independent replay (Codex, started 2026-11-30, branch research/conductor-compact-endpoints-20261130, PR #6011; source prepared). [pcc:unverified]
-- [x] Implement coordinate-only compact-point membership/projection/lift and explicit reverse-kernel certificate for the actual80-bit model before matched endpoint integration (Codex, started 2026-11-30, branch research/conductor-compact-point-interface-20261130, PR #6008; compiled and independently qualified; global certificate and endpoint integration separate). [pcc:unverified]
+- [x] Preregister and test a nonenumerative solver for the target-conditioned
+  elliptic-normal coefficient variety `q_F | (x^n-1)`, with exhaustive-section
+  and matched random-quartic controls (Codex, started 2026-11-30, branch
+  research/primefield-ic-coefficient-variety-20261130; tracking PR #6003
+  merged, protocol continuation branch
+  research/primefield-ic-coefficient-variety-protocol-20261130, ready PR #6004;
+  result PR #6005: 12/12 exact, triangular section-trial advance plus frozen
+  quartic-enumeration stop).
+  [pcc:unverified]
+
+- [ ] Eliminate explicit root-quartic enumeration by solving the four
+  `x^n-1 mod q_F` remainder equations directly in normalized section
+  coefficients, with predecessor and degree-matched random-system controls
+  (Codex, started 2026-11-30, branch
+  research/primefield-ic-remainder-ideal-20261130; tracking PR #6006 merged,
+  execution PR #6009 merged, diagnostics PR #6012; live p31/n10 F5B run).
+  [pcc:unverified]
+
+- [ ] Replace the degree-14 expanded remainder ideal by the equivalent
+  bilinear cofactor system `q_F*h=x^n-1`, and measure elimination, recovery,
+  and a support-matched random bilinear control (Codex, started 2026-11-30,
+  branch research/primefield-ic-bilinear-cofactor-20261130, draft PR #6013).
+  [pcc:unverified]
+
+- [ ] Implement coordinate-only compact-point membership/projection/lift and explicit reverse-kernel certificate for the actual80-bit model before matched endpoint integration (Codex, started 2026-11-30, branch research/conductor-compact-point-interface-20261130). [pcc:unverified]
 
 - [x] Qualify full-width Rust cofactor projection:3040 products/3fields,1487 exact legacy checks and full40target rho/BSGS/IC control pass independentGP;80target geometry/endpoints remainopen (Codex, completed 2026-11-30, branch research/conductor-wide-cofactor-20261130; source #5996). [pcc:unverified]
 
@@ -46,10 +69,12 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `PAIR_NORM_DENSE_STOP`).
   [pcc:unverified]
 
-- [ ] Audit, preregister, implement, and test a coordinate-only elliptic-normal
+- [x] Audit, preregister, implement, and test a coordinate-only elliptic-normal
   secant locator with rational witness recovery and a matched random-linear-system
-  control (Codex, started 2026-11-30, branch
-  research/primefield-ic-elliptic-normal-secant-20261130, draft PR #5993).
+  control (Codex, completed 2026-11-30, branch
+  research/primefield-ic-elliptic-normal-secant-20261130; tracking PRs #5993
+  and #5995 merged, source PR #5998, result PR #5999; 12/12 exact witness controls and
+  seven mutations pass, frozen `SECTION_ENUMERATION_STOP`).
   [pcc:unverified]
 
 - [x] Freeze nonanomalous degree19/p1787 all20-line dense-polynomial/Rust parity control source; numerical execution follows completed44-bit dual (Codex, source completed 2026-11-30, branch research/conductor-miller19-control-source-20261130, PR #5973). [pcc:unverified]
