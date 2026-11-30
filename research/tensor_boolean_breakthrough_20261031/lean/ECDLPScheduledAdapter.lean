@@ -18,7 +18,9 @@ overhead bounds.  It keeps two non-cost obligations explicit:
 The pinned paper's Section 6 gives paper-level relation and elimination cost
 estimates.  The checked machine files currently provide Howell/recovery
 correctness specifications but no natural-number operation-count theorem that
-instantiates the two remaining phase fields below.
+instantiates the two remaining phase fields below.  The overhead field must
+also charge evaluation of the bounded-search arity schedule and its explicit
+value exponent; `engFullH` receives that arity as an external parameter.
 -/
 
 namespace TensorBoundaryBounds
@@ -73,9 +75,9 @@ structure ConcreteScheduledRemainingPhasesCertificate
     AlongScheduleSubexponential overheadCost ProductionGrowingSchedule
 
 /-- Strongest checked schedule-specific adapter result currently supported by
-the concrete engine theorem.  Only relation/linear-algebra cost,
-recovery/verification cost, semantic correctness, and seed-independent round
-charging remain as named premises. -/
+the concrete engine theorem.  Only relation/linear-algebra cost, schedule and
+value-bound evaluation plus recovery/verification cost, semantic correctness,
+and seed-independent round charging remain as named premises. -/
 theorem concrete_scheduled_remaining_phases_imply_adapter_subexponential
     {SemanticallyCorrect RoundCostSeedIndependent : Prop}
     {relationCost overheadCost : ℕ → ℕ → ℕ}
