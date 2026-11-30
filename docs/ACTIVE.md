@@ -32,7 +32,14 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   retained parameter outcomes, deterministic replay, and explicit partial
   transfer statuses (Codex, completed local checks 2026-11-30, branch
   codex/genus3-rational-sweep-v2-20261130; tracking PR #5979 merged with zero
-  implementation files; successor implementation PR pending).
+  implementation files; successor implementation PR #6029 auto-merged as
+  `4b1134d706`; hosted package replay remains pending).
+  [pcc:unverified]
+
+- [x] Regenerate the cover-transfer assessment ledger after the genus-3
+  provider merge and add the constructor itself to the exact source-custody
+  closure (Codex, completed local checks 2026-11-30, branch
+  codex/genus3-assessment-refresh-20261130; successor PR pending).
   [pcc:unverified]
 
 - [x] Preregister and test a nonenumerative solver for the target-conditioned
