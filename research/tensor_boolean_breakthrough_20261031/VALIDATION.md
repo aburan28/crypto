@@ -2447,3 +2447,49 @@ PASS 664 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
 ```
 
 [pcc:unverified]
+
+## 2026-11-29 exact uniform-schedule balance
+
+Section 7.3 of the pinned `v2/paper.pdf` balances the conditional uniform
+engine exponent against the dense relation/linear-algebra exponent by choosing
+the arity at the square-root scale of the engine denominator. The new
+`UniformScheduleBalance.lean` isolates that arithmetic in natural numbers.
+
+For fixed coefficients `A`, `B`, and `H`, it defines
+
+```text
+e(m,L) = A * (m*L / (r(L)*r(L)))
+       + B * (L/m)
+       + H * (L/r(L)).
+```
+
+Lean checks all of the following:
+
+- at the schedule `m=r(L)>0`, the exponent equals
+  `(A+B+H)*(L/r(L))` exactly;
+- if `r(L)` eventually dominates `(A+B+H)*k` for every fixed `k`, the
+  scheduled exponent is eventually at most `L/k`;
+- the finitely many smaller lengths are absorbed by the explicit constant
+  `sum_{L<L0} e(r(L),L)`, producing the all-length form
+  `e(r(L),L) <= b_k + L/k`;
+- any cost uniformly bounded by `2^e(m,L)` therefore satisfies the scheduled
+  `C_k*2^(L/k)` bound.
+
+Validation command:
+
+```text
+lake build UniformScheduleBalance
+```
+
+The targeted build completes 9,694 jobs. This proves the balance and
+finite-prefix steps without asymptotic notation. It deliberately does not
+prove the premise `cost(m,L) <= 2^e(m,L)`: the pinned paper derives its
+corresponding estimate in Proposition 7.2 only under (E) and (N). Formalizing
+or replacing that uniform engine estimate remains the decisive engine-side
+obligation. The full staged proof gate reports:
+
+```text
+PASS 670 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+[pcc:unverified]

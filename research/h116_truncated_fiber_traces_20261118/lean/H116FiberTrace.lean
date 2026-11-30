@@ -652,6 +652,33 @@ theorem markedHalving_orbitPredicates_injective (a b : ℕ)
     a = b := by
   omega
 
+/-- Clearing the nonzero duplication denominator turns the second marked
+halving condition into the degree-eight polynomial equation used natively. -/
+theorem secondLift_crossMultiply (N D B : K) (hD : D ≠ 0) :
+    (N / D) ^ 2 = B ↔ N ^ 2 - B * D ^ 2 = 0 := by
+  rw [div_pow, div_eq_iff (pow_ne_zero 2 hD), sub_eq_zero]
+
+/-- A 16-point cycle census forces the frozen `(5,4,3,2,1)` binary widths
+for cycles of respective lengths `1,2,4,8,16`. -/
+theorem secondLift_cycleCount_bounds (c1 c2 c4 c8 c16 : ℕ)
+    (hcensus : c1 + 2 * c2 + 4 * c4 + 8 * c8 + 16 * c16 = 16) :
+    c1 < 32 ∧ c2 < 16 ∧ c4 < 8 ∧ c8 < 4 ∧ c16 < 2 := by
+  omega
+
+/-- Fixed-point counts over the power-of-two extensions recover the complete
+cycle multiset of a 16-point second-lift Frobenius permutation. -/
+theorem secondLift_fixedCounts_injective
+    (a1 a2 a4 a8 a16 b1 b2 b4 b8 b16 : ℕ)
+    (h1 : a1 = b1)
+    (h2 : a1 + 2 * a2 = b1 + 2 * b2)
+    (h4 : a1 + 2 * a2 + 4 * a4 = b1 + 2 * b2 + 4 * b4)
+    (h8 : a1 + 2 * a2 + 4 * a4 + 8 * a8 =
+      b1 + 2 * b2 + 4 * b4 + 8 * b8)
+    (h16 : a1 + 2 * a2 + 4 * a4 + 8 * a8 + 16 * a16 =
+      b1 + 2 * b2 + 4 * b4 + 8 * b8 + 16 * b16) :
+    a1 = b1 ∧ a2 = b2 ∧ a4 = b4 ∧ a8 = b8 ∧ a16 = b16 := by
+  omega
+
 /-- The shared normalized at-infinity series before subtracting the target
 coordinate. Under the remaining geometric bridge it represents `S(x)/x` at
 `w=1/x`. -/
@@ -5079,6 +5106,9 @@ theorem fixedPoint_frobeniusCocycle_zero
 #print axioms productMonicQuadratics_markedTwoIsogeny_coefficients
 #print axioms markedHalving_branchRadicand_product
 #print axioms markedHalving_orbitPredicates_injective
+#print axioms secondLift_crossMultiply
+#print axioms secondLift_cycleCount_bounds
+#print axioms secondLift_fixedCounts_injective
 #print axioms fiberDenominatorSeries_eq_normalizedMap_sub_linear
 #print axioms fiberDenominatorSeries_sub
 #print axioms bostanDenominatorsNonzero
