@@ -102,10 +102,10 @@ The checked-in corpus is
 Its raw artifact pins are:
 
 ```text
-CORPUS_SHA256=90817ceffb24c9ab1e55f2529196d6864e01c1cf2d468e5c47ad860572d54b2b
+CORPUS_SHA256=5c03df41947a114a93ac5a1ca9b90dd3a2220d5861e3ad4c490885509d333254
 CORPUS_BYTES=25956782
-PRODUCER_COMMIT=fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb
-PRODUCER_SOURCE_SHA256=427d025fa7767d41ea2869874cdb5c28288a868c2df9145002625fc17e866a78
+PRODUCER_COMMIT=9500a033722e819c27e7fa55541225bb7070feb8
+PRODUCER_SOURCE_SHA256=e413040eee307d08744fbefb3ef7a705a12899aa59943abcbafb07bfddd7f4cc
 ```
 
 It retains 33,697 odd maps and 1,084 named-subgroup records. The maps split
@@ -129,15 +129,33 @@ neither replay supplies signed PCC standing or independent Jacobian evidence.
 [pcc:unverified]
 
 The exact local receipts are retained as
+[`odd-transfer-catalog-canonical-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-9500a033.json)
+and
+[`odd-transfer-catalog-source-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json).
+The canonical receipt is 2,641 bytes at SHA-256
+`eb860cf6debd0e21e3d367f86ed7981bc2f3bc8df5b9613d8d9da19244e1f98e`;
+the source receipt is 798 bytes at SHA-256
+`e284830018bcd8b08fa7517c7426b93866db4b61eef70efa504f7702f0fda782`.
+
+The immediate source-custody predecessor remains immutable. Producer
+`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb`, with framed source digest
+`427d025fa7767d41ea2869874cdb5c28288a868c2df9145002625fc17e866a78`,
+emitted the same 25,956,782-byte semantic population at raw SHA-256
+`90817ceffb24c9ab1e55f2529196d6864e01c1cf2d468e5c47ad860572d54b2b`.
+Its retained canonical and source receipts are
 [`odd-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json)
 and
-[`odd-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json).
-The canonical receipt is 2,641 bytes at SHA-256
-`1aee743a25725b0374909346c2c6246910e15e076dcb4f09248355db969772f9`;
-the source receipt is 798 bytes at SHA-256
-`5889d3a64c7154f2ce0ef6dd6dec0f01ba2cb486b486fcaa7734bc47dcde0607`.
+[`odd-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json),
+at SHA-256
+`1aee743a25725b0374909346c2c6246910e15e076dcb4f09248355db969772f9`
+and
+`5889d3a64c7154f2ce0ef6dd6dec0f01ba2cb486b486fcaa7734bc47dcde0607`,
+respectively. Relative to that predecessor, the current corpus changes only
+producer/source-custody metadata; the maps, named records, certificates, and
+818/258/7/1 disposition are byte-identical after removing `producer`.
+[pcc:unverified]
 
-The immediate metadata-only predecessor is preserved in repository history at
+The older metadata-only predecessor is preserved in repository history at
 package head `801f034025306ef71ae13cb9356dd8584a1659c7`. With registry SHA-256
 `2e927513f51802827ee918068a71462b86ef07601e8f236b987508b2eb2195f0`
 and cover-graph SHA-256
@@ -146,17 +164,21 @@ its 25,956,782-byte corpus had SHA-256
 `3bbf098df06ab8dc9d3604dbce0e1d629a47cb9b7a97889d92bb47df80ee7485`
 and its 2,641-byte canonical receipt had SHA-256
 `0979d85a5be31a62bcbe7d5178dace2b7d0537895f3eeff3bcc28b95a29f3076`.
-Its 798-byte source receipt remains byte-identical at SHA-256
+Its 798-byte source receipt was byte-identical to the immediate predecessor at
+SHA-256
 `5889d3a64c7154f2ce0ef6dd6dec0f01ba2cb486b486fcaa7734bc47dcde0607`.
-The current successor changes only the registry and cover-graph input digests:
-producer revision, framed source digest, all 33,697 maps, 1,084 named records,
-and the 818/258/7/1 partition are unchanged. [pcc:unverified]
+That historical metadata successor changed only the registry and cover-graph
+input digests; it did not change the producer revision, framed source digest,
+map population, named records, or disposition. [pcc:unverified]
 
-The locally built Rust 1.98 `odd-transfer-catalog` executable is 9,952,216
+The locally built Rust 1.98.1 `odd-transfer-catalog` executable is 25,468,240
 bytes at SHA-256
-`515e91d1c5b0014bf2cd25f0c239981296d6a8e0116604e0b729d3f0c958b807`.
-These are local reproducibility records for the checks described above, not a
-published package, hosted run, or independent implementation.
+`9bba5842f3dc9e2a09d6883f10241adc0be2e4090c274c7866b8a27be4a68a4a`.
+It was built at the recorded clean producer with `--no-default-features` under
+the local memory ceiling. These are local reproducibility records for the
+checks described above, not a published package, hosted default-feature run,
+or independent implementation. Hosted default-feature replay remains an
+acceptance gate.
 
 The prior 25,939,897-byte pre-quadratic corpus at SHA-256
 `fc6c144a1dffde21c0a25186d6cfcd607c2028660ada7afbaba33bb4fb928728`,

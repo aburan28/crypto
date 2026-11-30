@@ -279,27 +279,70 @@ test body. Same-implementation corpus replay does not close that obligation.
 
 The current `odd-transfer-catalog` corpus contains all 33,697 odd maps and
 1,084 named bindings. Its 25,956,782 canonical bytes have SHA-256
-`90817ceffb24c9ab1e55f2529196d6864e01c1cf2d468e5c47ad860572d54b2b`.
+`5c03df41947a114a93ac5a1ca9b90dd3a2220d5861e3ad4c490885509d333254`.
 It was generated from producer commit
-`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` with framed source digest
-`427d025fa7767d41ea2869874cdb5c28288a868c2df9145002625fc17e866a78`.
+`9500a033722e819c27e7fa55541225bb7070feb8` with framed source digest
+`e413040eee307d08744fbefb3ef7a705a12899aa59943abcbafb07bfddd7f4cc`.
 Its named partition is 818 supported, 258 proof-gated, seven higher-extension
 unsupported, and one invalid target generator. Exact canonical replay returns
-the expected incomplete status and exit `1`; the 32-file-plus-proof source
-replay exits `0`. These are local same-implementation and source-custody
-receipts, not an independent divisor-map oracle or hosted package replay.
+the expected incomplete status and exit `1`; its 2,641-byte
+[`canonical receipt`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-9500a033.json)
+has SHA-256
+`eb860cf6debd0e21e3d367f86ed7981bc2f3bc8df5b9613d8d9da19244e1f98e`.
+The 32-file-plus-proof source replay exits `0`; its 798-byte
+[`source receipt`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json)
+has SHA-256
+`e284830018bcd8b08fa7517c7426b93866db4b61eef70efa504f7702f0fda782`.
 
 The current binary corpus is 495,590 bytes at SHA-256
-`8d8fb1de5ea139ee76fdb95878d4dd2670115508c34611ed8ff3bbfa3b06fcd1`,
-from producer `1f731506ba168593c0d51ec1d42faa51ee836ab7`, with source digest
-`3d4ee6e7cad7361d674c433da1b2b6c901c770c00d2e85e52e5b7ac111ac708b`.
+`e67070928040d848b503954db224e6a0e708b77ddac6f428c2bdbd9a71e1f3c4`,
+from producer `9500a033722e819c27e7fa55541225bb7070feb8`, with source digest
+`50892e9496842d9c55e6b86ead4f4779a3bd6735c35376ccc0d93f0002dd0509`.
 It retains all 176 binary rows: 144 maps carry 147 named bindings and 32 have
 none. All 147 named records pass the recorded conditional transfer checks and
 none fail. This does not by itself prove that each declared annihilator is the
-exact subgroup order.
+exact subgroup order. Its 1,681-byte
+[`canonical receipt`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-9500a033.json)
+has SHA-256
+`cf432476c02a5b75f94231da784db09b3d5f5ebb1ada1f6c7a371d054db3211f`,
+and its 4,959-byte
+[`source receipt`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json)
+has SHA-256
+`6d570a637e2c670108d35c910e2a1908f98725ea3405c066bbf6fe6be3d02222`.
+
+These are local same-implementation and source-custody receipts, not an
+independent divisor-map oracle or hosted package replay. The exact clean
+producer executables were built with Rust 1.98.1 and
+`--no-default-features`: `hyperelliptic-cover` is 26,639,304 bytes at SHA-256
+`65bc396497bad1f5cd5f18f13acd3282efb78a819274f08f7c8ed7bb80048710`,
+and `odd-transfer-catalog` is 25,468,240 bytes at SHA-256
+`9bba5842f3dc9e2a09d6883f10241adc0be2e4090c274c7866b8a27be4a68a4a`.
+Hosted default-feature replay remains an acceptance gate.
+
+The immutable immediate source-custody predecessors are separate. The binary
+producer `1f731506ba168593c0d51ec1d42faa51ee836ab7` used source digest
+`3d4ee6e7cad7361d674c433da1b2b6c901c770c00d2e85e52e5b7ac111ac708b`
+and emitted the 495,590-byte corpus at SHA-256
+`8d8fb1de5ea139ee76fdb95878d4dd2670115508c34611ed8ff3bbfa3b06fcd1`;
+its canonical/source receipt hashes were
+`0f02058124b32cba4d388c265de2c3bef570545575c0861dd7f1d836bc7e3d3e`
+and
+`34e63daa526c5357d8733e4e475426204cfceede6db2ad953862974432fe9914`.
+The odd producer `fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` used source digest
+`427d025fa7767d41ea2869874cdb5c28288a868c2df9145002625fc17e866a78`
+and emitted the 25,956,782-byte corpus at SHA-256
+`90817ceffb24c9ab1e55f2529196d6864e01c1cf2d468e5c47ad860572d54b2b`;
+its canonical/source receipt hashes were
+`1aee743a25725b0374909346c2c6246910e15e076dcb4f09248355db969772f9`
+and
+`5889d3a64c7154f2ce0ef6dd6dec0f01ba2cb486b486fcaa7734bc47dcde0607`.
+For each family, removing the `producer` object leaves the predecessor and
+current corpus byte-identical. Only producer/source-custody metadata changed;
+the map inventories, certificates, named-binding partitions, and arithmetic
+dispositions did not. [pcc:unverified]
 
 The package-head `801f034025306ef71ae13cb9356dd8584a1659c7` artifacts remain the
-immediate metadata-only predecessors. They bound registry SHA-256
+older metadata-only predecessors. They bound registry SHA-256
 `2e927513f51802827ee918068a71462b86ef07601e8f236b987508b2eb2195f0`
 and cover-graph SHA-256
 `13273d6361fa6166cef3ef1690639e747e99a65674dba90bbfb4d4672039f348`.
@@ -314,15 +357,14 @@ and
 `0979d85a5be31a62bcbe7d5178dace2b7d0537895f3eeff3bcc28b95a29f3076`,
 while the odd source receipt remains
 `5889d3a64c7154f2ce0ef6dd6dec0f01ba2cb486b486fcaa7734bc47dcde0607`.
-The current artifacts bind registry
+The current and immediate source-custody predecessor artifacts bind registry
 `57bb99abf09a4e7b3f4cba00eac88cbca7524123c0bc0426d98b92a396f41885`
 and cover graph
 `32afa6661999572587a695fe7659207cc24961135b15c838fe7da8d76a963b29`.
-Only those input metadata digests changed; the producers, source digests, map
-inventories, named-binding partitions, and arithmetic dispositions are
-unchanged. [pcc:unverified]
+That older historical transition changed only those input metadata digests.
+[pcc:unverified]
 
-The immediate binary predecessor from producer
+The still earlier binary predecessor from producer
 `fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` remains historical: its
 495,590-byte corpus has SHA-256
 `f13ba7aeca4735bc8d9d88ae9adb82e5fc3f2a8bcf353f111892bda0a675992a`
@@ -332,8 +374,8 @@ the retained canonical/source receipts are
 [`binary-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json)
 and
 [`binary-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json).
-The odd corpus remains currently bound to `fcd3eb16`; these binary historical
-records do not supersede that separate odd producer identity.
+That binary record does not supersede the separate odd use of `fcd3eb16` as
+the immediate odd source-custody predecessor.
 
 ### Historical 2026-11-18 inventory
 
