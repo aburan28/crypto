@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Extend and independently qualify the Rust endpoint cofactor projector beyond128bits for the actual80-bit source field, preserving prior solver controls and matched accounting (Codex, started 2026-11-30, branch research/conductor-wide-cofactor-20261130). [pcc:unverified]
+- [x] Qualify full-width Rust cofactor projection:3040 products/3fields,1487 exact legacy checks and full40target rho/BSGS/IC control pass independentGP;80target geometry/endpoints remainopen (Codex, completed 2026-11-30, branch research/conductor-wide-cofactor-20261130; source #5996). [pcc:unverified]
 
 - [x] Check explicit origin/finite-chart overlap:65contexts/960roundtrips/130negativebranches pass after retained precision-check correction; globalquotient/End/conventional80W/endpoints remainopen (Codex, completed 2026-11-30, branch research/conductor80-origin-chart-20261130; source #5989). [pcc:unverified]
 

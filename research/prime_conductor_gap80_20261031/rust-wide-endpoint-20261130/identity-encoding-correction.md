@@ -1,0 +1,3 @@
+# Canonical identity in the GP fixture
+
+[pcc:unverified] The first fixture stage exits2 at ambient membership before any native scalar/solver query. The declared point panel starts with infinity [0]; multiplying that encoding by Mod(1,p) loses its canonical group representation. The v2 GP sources explicitly retain [0] in group calls and apply affine membership only to finite points, with the same scalar/cohort/identity/truncation requirements. The original failed raw and original source remain unchanged. New qualify-v4.sh uses fresh output but the same compiled Rust1e65 binary; no arithmetic-body or acceptance change and no rebuild. New control has not run.
