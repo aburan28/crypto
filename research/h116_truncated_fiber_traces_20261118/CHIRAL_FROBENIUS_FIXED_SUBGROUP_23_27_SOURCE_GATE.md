@@ -10,8 +10,8 @@ novelty, or ECDLP claim. [pcc:unverified]
 ## Frozen inputs
 
 ```text
-0c91344182e657fce6aed9d3a6570e7f42aaaa0f81429fc1f912be7935b955f8  h116_fixed_subgroup_23_27.rs
-1db1d34b8d2d72738922120cb2e407bc5554a6192dc9491be461cba30db5fe72  h116_fixed_subgroup_23_27_verify.rs
+4036a544e25ee3cef48792a5a980cda5998e75bc04d0ac1bdd902b01109aa036  h116_fixed_subgroup_23_27.rs
+4d33d733fe1a4206ea29877e4d7ea527b5c202fd6cdf41b23518a52b498819cf  h116_fixed_subgroup_23_27_verify.rs
 e3085af9fdb4c4648c413cbff7a84ed8eae3fdffbcea50760e8eb276f4f8e7e6  h116_twist_anti_fixed_class.rs
 13ae152cbf87a48e12f4ecb6e1022ae135d2f8f4e19e173435d7f7c2b6526a93  h116_twist_anti_fixed_class_verify.rs
 e5f508ffb20586f500b0c54c8f6529a6157893a339f9dc42cdd5356c689ecdc8  h116_producer.rs
@@ -21,7 +21,11 @@ e5f508ffb20586f500b0c54c8f6529a6157893a339f9dc42cdd5356c689ecdc8  h116_producer.
 7eccc73e0234294ff247105fe4bd8cac4c67453345c65b0bfe58252803ddf399  CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_PROTOCOL.md
 38bdcd785643a5fc247513de30d2c31533489d5910ef83f4865fc756d8392c65  CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_SEEDS.json
 29e2fd5596ce3ed8e93933161e05b92229cd3065a892bc8ee59d6265f6fa2d99  COHORT_V2.json
+a18f7b60cff7a038263ad0e1c7b68d8fe9e8fc3caf8845361be1c1f269330c6b  CHIRAL_FROBENIUS_AFFINE_TORSOR_RESULT.json
+aeccf0e6dde5442811bb4c31d52ca67ca0637fd2807e574b521d9269f0882578  evidence/h116-r2t-46360683864/result.json
+57b59c581775b9086b5d04b42a24d46e381acfc48121fd4942a4dbeea9d65a0d  evidence/h116-affine-class-46370817790/result.json
 b84339c3e3602aa5030e2f06fc45077aac42b3f2d34b73098b2aa6f709eaca15  evidence/h116-twist-anti-fixed-46385827818/result.json
+2d4acdca272d6a6d7366ac1353b3d59a16dcc987931957b2cae24a8c501c8ffb  CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_LAUNCH.json
 ```
 
 The launch-manifest hash is filled into the hosted contract from the exact
@@ -44,7 +48,9 @@ Protocol 005 geometry ledger, apply the frozen signature, trace,
 determinant, rational-two-torsion, and reciprocal rational-four-torsion gates,
 and independently derive every shuffle and cyclic-placebo stream from the
 seed manifest. Both require 1,520 targets, 11,984 model rows, 20,520 unique
-seed-receipt rows, and byte-identical result serialization. [pcc:unverified]
+seed-receipt rows, all 16 rule cells in each of the three arms, explicit
+ordinary/twist `E[4]` and shuffle counts, and byte-identical result
+serialization. [pcc:unverified]
 
 The existing replay-qualified geometry producer freshly reconstructs every
 ordinary and canonical-twist curve. Its existing independent verifier checks

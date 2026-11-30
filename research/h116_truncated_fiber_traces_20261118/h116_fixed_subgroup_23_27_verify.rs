@@ -484,11 +484,13 @@ fn recompute(ledger: &Path, seed_path: &Path) -> Result<String, String> {
             "  \"protocol_id\":\"H116-CHIRAL-FROBENIUS-FIXED-SUBGROUP-23-27-006\",\n",
             "  \"targets\":{},\n  \"curves\":5,\n  \"ordered_features\":{},\n",
             "  \"admitted_models\":{},\n  \"point_enumerations\":{},\n  \"twist_point_enumerations\":{},\n  \"twist_sign_checks\":{},\n",
+            "  \"ordinary_e4_checks\":{},\n  \"twist_e4_checks\":{},\n  \"shuffle_replicates\":{},\n",
             "  \"seed_stream_rows\":{},\n  \"seed_stream_sha256\":\"{}\",\n",
             "  \"class_counts\":{{\"23\":{},\"27\":{},\"30_control\":{}}},\n",
             "  \"selected\":{},\n  \"signature_control\":{},\n  \"cyclic_placebo\":{},\n",
             "  \"exact_rules\":{},\n  \"covered_exact_rules\":{},\n  \"outcome\":\"{}\",\n",
-            "  \"features\":[{}],\n  \"placebo_features\":[{}],\n  \"per_curve\":[{}]\n}}\n"
+            "  \"features\":[{}],\n  \"signature_features\":[{}],\n",
+            "  \"placebo_features\":[{}],\n  \"per_curve\":[{}]\n}}\n"
         ),
         TARGET_COUNT,
         FEATURE_COUNT,
@@ -496,6 +498,9 @@ fn recompute(ledger: &Path, seed_path: &Path) -> Result<String, String> {
         totals.points,
         totals.twist_points,
         totals.sign_checks,
+        totals.rows,
+        totals.rows,
+        SHUFFLES,
         PANEL.len() * SHUFFLES + PANEL.len() * FEATURE_COUNT,
         receipt_hash,
         totals.class23,
@@ -508,6 +513,7 @@ fn recompute(ledger: &Path, seed_path: &Path) -> Result<String, String> {
         covered_exact,
         outcome,
         cells_json(&cases, &labels, Channel::Candidate),
+        cells_json(&cases, &labels, Channel::Constant),
         cells_json(&cases, &labels, Channel::Placebo),
         curves_json.join(",")
     ))

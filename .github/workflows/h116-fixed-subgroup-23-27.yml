@@ -6,8 +6,8 @@ permissions:
   contents: read
 
 env:
-  SCORER_SHA256: 0c91344182e657fce6aed9d3a6570e7f42aaaa0f81429fc1f912be7935b955f8
-  VERIFIER_SHA256: 1db1d34b8d2d72738922120cb2e407bc5554a6192dc9491be461cba30db5fe72
+  SCORER_SHA256: 4036a544e25ee3cef48792a5a980cda5998e75bc04d0ac1bdd902b01109aa036
+  VERIFIER_SHA256: 4d33d733fe1a4206ea29877e4d7ea527b5c202fd6cdf41b23518a52b498819cf
   GEOMETRY_PRODUCER_SHA256: e3085af9fdb4c4648c413cbff7a84ed8eae3fdffbcea50760e8eb276f4f8e7e6
   GEOMETRY_VERIFIER_SHA256: 13ae152cbf87a48e12f4ecb6e1022ae135d2f8f4e19e173435d7f7c2b6526a93
   SHARED_SHA256: e5f508ffb20586f500b0c54c8f6529a6157893a339f9dc42cdd5356c689ecdc8
@@ -17,9 +17,12 @@ env:
   PROTOCOL_SHA256: 7eccc73e0234294ff247105fe4bd8cac4c67453345c65b0bfe58252803ddf399
   SEEDS_SHA256: 38bdcd785643a5fc247513de30d2c31533489d5910ef83f4865fc756d8392c65
   COHORT_SHA256: 29e2fd5596ce3ed8e93933161e05b92229cd3065a892bc8ee59d6265f6fa2d99
+  AFFINE_CENSUS_SHA256: a18f7b60cff7a038263ad0e1c7b68d8fe9e8fc3caf8845361be1c1f269330c6b
+  COMPATIBLE_TABLE_SHA256: aeccf0e6dde5442811bb4c31d52ca67ca0637fd2807e574b521d9269f0882578
+  AFFINE_PREDECESSOR_SHA256: 57b59c581775b9086b5d04b42a24d46e381acfc48121fd4942a4dbeea9d65a0d
   PREDECESSOR_SHA256: b84339c3e3602aa5030e2f06fc45077aac42b3f2d34b73098b2aa6f709eaca15
-  LAUNCH_SHA256: e00f2eba275a5c19005d04beba355c6e41e5205a727d053eaec5c516aba0c15e
-  SOURCE_GATE_SHA256: b492934c71de35b3242c2b2ae74d46229c5fbeeb76b0a7951b45519fee70b09f
+  LAUNCH_SHA256: 2d4acdca272d6a6d7366ac1353b3d59a16dcc987931957b2cae24a8c501c8ffb
+  SOURCE_GATE_SHA256: 80fbc9e6de09f29d88c3fdb13cd2e2ce0c040355764bd2cd78e1a6a749557d1d
 
 jobs:
   contract:
@@ -37,6 +40,9 @@ jobs:
             /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_LAUNCH.json
             /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_SOURCE_GATE.md
             /research/h116_truncated_fiber_traces_20261118/COHORT_V2.json
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_RESULT.json
+            /research/h116_truncated_fiber_traces_20261118/evidence/h116-r2t-46360683864/result.json
+            /research/h116_truncated_fiber_traces_20261118/evidence/h116-affine-class-46370817790/result.json
             /research/h116_truncated_fiber_traces_20261118/evidence/h116-twist-anti-fixed-46385827818/result.json
             /research/h116_truncated_fiber_traces_20261118/h116_fixed_subgroup_23_27.rs
             /research/h116_truncated_fiber_traces_20261118/h116_fixed_subgroup_23_27_verify.rs
@@ -64,6 +70,9 @@ jobs:
             "$PROTOCOL_SHA256" "$study/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_PROTOCOL.md" \
             "$SEEDS_SHA256" "$study/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_SEEDS.json" \
             "$COHORT_SHA256" "$study/COHORT_V2.json" \
+            "$AFFINE_CENSUS_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_RESULT.json" \
+            "$COMPATIBLE_TABLE_SHA256" "$study/evidence/h116-r2t-46360683864/result.json" \
+            "$AFFINE_PREDECESSOR_SHA256" "$study/evidence/h116-affine-class-46370817790/result.json" \
             "$PREDECESSOR_SHA256" "$study/evidence/h116-twist-anti-fixed-46385827818/result.json" \
             "$LAUNCH_SHA256" "$study/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_LAUNCH.json" \
             "$SOURCE_GATE_SHA256" "$study/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_SOURCE_GATE.md" \
@@ -72,7 +81,10 @@ jobs:
             --arg geometry "$GEOMETRY_PRODUCER_SHA256" \
             --arg geometry_verifier "$GEOMETRY_VERIFIER_SHA256" \
             --arg protocol "$PROTOCOL_SHA256" --arg seeds "$SEEDS_SHA256" \
-            --arg cohort "$COHORT_SHA256" --arg predecessor "$PREDECESSOR_SHA256" \
+            --arg cohort "$COHORT_SHA256" --arg census "$AFFINE_CENSUS_SHA256" \
+            --arg compatible "$COMPATIBLE_TABLE_SHA256" \
+            --arg affine_predecessor "$AFFINE_PREDECESSOR_SHA256" \
+            --arg predecessor "$PREDECESSOR_SHA256" \
             '.schema=="h116-fixed-subgroup-23-27-launch/v1"
               and .protocol_id=="H116-CHIRAL-FROBENIUS-FIXED-SUBGROUP-23-27-006"
               and .scorer_source_sha256==$scorer
@@ -82,6 +94,9 @@ jobs:
               and .protocol_sha256==$protocol
               and .seed_manifest_sha256==$seeds
               and .cohort_sha256==$cohort
+              and .affine_torsor_census_sha256==$census
+              and .compatible_table_result_sha256==$compatible
+              and .affine_class_predecessor_sha256==$affine_predecessor
               and .predecessor_result_sha256==$predecessor
               and .targets==1520 and .expected_marked_models==11984
               and .shuffle_replicates==4096 and .seed_stream_rows==20520
@@ -106,6 +121,9 @@ jobs:
             /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_LAUNCH.json
             /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_SOURCE_GATE.md
             /research/h116_truncated_fiber_traces_20261118/COHORT_V2.json
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_RESULT.json
+            /research/h116_truncated_fiber_traces_20261118/evidence/h116-r2t-46360683864/result.json
+            /research/h116_truncated_fiber_traces_20261118/evidence/h116-affine-class-46370817790/result.json
             /research/h116_truncated_fiber_traces_20261118/evidence/h116-twist-anti-fixed-46385827818/result.json
             /research/h116_truncated_fiber_traces_20261118/h116_fixed_subgroup_23_27.rs
             /research/h116_truncated_fiber_traces_20261118/h116_fixed_subgroup_23_27_verify.rs
