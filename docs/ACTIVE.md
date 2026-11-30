@@ -39,7 +39,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `x^n-1 mod q_F` remainder equations directly in normalized section
   coefficients, with predecessor and degree-matched random-system controls
   (Codex, started 2026-11-30, branch
-  research/primefield-ic-remainder-ideal-20261130). [pcc:unverified]
+  research/primefield-ic-remainder-ideal-20261130, draft PR #6006).
+  [pcc:unverified]
 
 - [ ] Implement coordinate-only compact-point membership/projection/lift and explicit reverse-kernel certificate for the actual80-bit model before matched endpoint integration (Codex, started 2026-11-30, branch research/conductor-compact-point-interface-20261130). [pcc:unverified]
 
