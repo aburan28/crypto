@@ -756,5 +756,9 @@ four-torsion counts `(8,4)` versus `(4,8)`, retains the signature-only baseline,
 and adds a covered-bit cyclic placebo that preserves each curve-feature's
 coverage and bit marginal while breaking target alignment. Its separate
 [seed manifest](CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_SEEDS.json) fixes all
-4,096 family-wise shuffles and placebo rotations; the source gate and custody
-run remain the next steps. [pcc:unverified]
+4,096 family-wise shuffles and placebo rotations. Its
+[source gate](CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_SOURCE_GATE.md) freezes a
+scorer, a separately structured verifier, the Lean finite-module endpoints,
+three corruption controls, and a merged-main custody workflow before any
+class-`23/27` outcome is read. The custody run remains the next step.
+[pcc:unverified]

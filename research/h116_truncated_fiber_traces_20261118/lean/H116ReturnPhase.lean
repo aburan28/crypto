@@ -134,6 +134,71 @@ theorem antiFixedCount_selects_class28_class32 {C : Type*}
     hdistinct.symm h32 h28 (hcases.symm)
   exact ⟨h.2, h.1⟩
 
+/-- The shear representative underlying affine class 23. -/
+def class23Linear (v : Fin 2 → ZMod 4) : Fin 2 → ZMod 4
+  | 0 => v 0
+  | 1 => 2 * v 0 + v 1
+
+/-- The symmetric shear representative underlying affine class 27. -/
+def class27Linear (v : Fin 2 → ZMod 4) : Fin 2 → ZMod 4
+  | 0 => v 0 + 2 * v 1
+  | 1 => 2 * v 0 + v 1
+
+/-- Class 23 fixes exactly eight vectors in the rank-two module. -/
+theorem class23Linear_fixed_card :
+    Fintype.card {v : Fin 2 → ZMod 4 // class23Linear v = v} = 8 := by
+  decide
+
+/-- Class 27 fixes exactly four vectors in the rank-two module. -/
+theorem class27Linear_fixed_card :
+    Fintype.card {v : Fin 2 → ZMod 4 // class27Linear v = v} = 4 := by
+  decide
+
+/-- After the quadratic-twist sign, class 23 fixes four vectors. -/
+theorem class23Linear_antiFixed_card :
+    Fintype.card {v : Fin 2 → ZMod 4 // class23Linear v = -v} = 4 := by
+  decide
+
+/-- After the quadratic-twist sign, class 27 fixes eight vectors. -/
+theorem class27Linear_antiFixed_card :
+    Fintype.card {v : Fin 2 → ZMod 4 // class27Linear v = -v} = 8 := by
+  decide
+
+/-- The displayed affine representative of class 23, including its frozen
+translation vector. -/
+def class23Affine (v : Fin 2 → ZMod 4) : Fin 2 → ZMod 4
+  | 0 => v 0
+  | 1 => 2 * v 0 + v 1 + 1
+
+/-- The displayed affine representative of class 27, including its frozen
+translation vector. -/
+def class27Affine (v : Fin 2 → ZMod 4) : Fin 2 → ZMod 4
+  | 0 => v 0 + 2 * v 1
+  | 1 => 2 * v 0 + v 1 + 1
+
+/-- Class 23 has no fixed point on the marked sixteen-point torsor. -/
+theorem class23Affine_no_fixed (v : Fin 2 → ZMod 4) : class23Affine v ≠ v := by
+  revert v
+  decide
+
+/-- Class 27 has no fixed point on the marked sixteen-point torsor. -/
+theorem class27Affine_no_fixed (v : Fin 2 → ZMod 4) : class27Affine v ≠ v := by
+  revert v
+  decide
+
+/-- Once the supplied compatible-class table leaves only classes 23 and 27,
+the reciprocal ordinary/twist fixed counts select the exact class. -/
+theorem reciprocalCounts_selects_class23_class27 {C : Type*}
+    (counts : C → Nat × Nat) (class23 class27 candidate : C)
+    (hdistinct : class23 ≠ class27) (h23 : counts class23 = (8, 4))
+    (h27 : counts class27 = (4, 8))
+    (hcases : candidate = class23 ∨ candidate = class27) :
+    (counts candidate = (8, 4) ↔ candidate = class23) ∧
+      (counts candidate = (4, 8) ↔ candidate = class27) := by
+  rcases hcases with rfl | rfl
+  · simp [h23, hdistinct]
+  · simp [h27, hdistinct.symm]
+
 end H116ReturnPhase
 
 #print axioms H116ReturnPhase.cycleType_complete_for_returnPhase
@@ -146,3 +211,10 @@ end H116ReturnPhase
 #print axioms H116ReturnPhase.class28Linear_antiFixed_card
 #print axioms H116ReturnPhase.class32Linear_antiFixed_card
 #print axioms H116ReturnPhase.antiFixedCount_selects_class28_class32
+#print axioms H116ReturnPhase.class23Linear_fixed_card
+#print axioms H116ReturnPhase.class27Linear_fixed_card
+#print axioms H116ReturnPhase.class23Linear_antiFixed_card
+#print axioms H116ReturnPhase.class27Linear_antiFixed_card
+#print axioms H116ReturnPhase.class23Affine_no_fixed
+#print axioms H116ReturnPhase.class27Affine_no_fixed
+#print axioms H116ReturnPhase.reciprocalCounts_selects_class23_class27
