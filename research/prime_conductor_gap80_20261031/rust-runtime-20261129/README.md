@@ -118,3 +118,35 @@ Changing compiler streams stay local and are excluded by the scoped gitignore.
 Later completed setup evidence must use a new snapshot rather than editing the
 frozen archive. All package, source, executable and archive identities remain
 explicit; the current scientific obligations are unchanged.
+
+The follow-up `setup-b.tar.xz` is the whole7160-byte setup snapshot at
+2026-11-30T00:30:21Z, SHA256
+f0802be02568545f23aa51ebf4983d1c115125318f7db64f0e76e87275a38494.
+Extraction hashes and exact repack pass. It preserves final exits A=124,
+B=101 and C=124. D has no captured final status in this snapshot; its stream
+is a prefix. Both frozen capsules remain unchanged. [pcc:unverified]
+
+`build-cli-lowopt.sh` is the explicit subsequent full-runner build configuration:
+only package crypto uses optimization1/codegen-units256, while locked dependencies
+retain their release profiles. The profile label is release-root-O1-cgu256.
+This is a build fallback, not an observed runtime speedup. A resulting runner
+must be identified and qualified separately, and its timings must not be pooled
+with the old O3 instrument. The focused constructor keeps its own O3 build.
+[pcc:unverified]
+
+Final setup capsule `setup-c.tar.xz` is7196bytes, SHA256
+31d40fbb2aeb95aad97b6ca0ff98f5fe661d8c02748073eaf2ecda669e27cb0c.
+All extracted hashes and canonical repack pass. It captures final full-runner
+exits A=124, B=101, C=124 and D=124. No full CLI was emitted within these build
+budgets; neither optimization profile is described as a working ECDLP runner.
+The focused O3 constructor/qualifier and receipt executables remain built.
+All compiler attempts have ended and no curve experiment has run here.
+[pcc:unverified]
+
+The next runnable scientific step is numerical qualification of the focused
+constructor, then independent validation of the recovered40-bit source and an
+actual quotient/images attempt. That requires restored S3 checkpoint access or
+an explicit owner waiver permitting Git custody for this task. The storage choice
+is pending. Full-runner build work and the original80-bit endpoint measurements
+remain separate open obligations; no impossibility conclusion follows from a
+compiler cap.
