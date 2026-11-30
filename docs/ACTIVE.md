@@ -94,6 +94,14 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `CHARACTER_FOURIER_DENSE_STOP`; continuation result PR #6030).
   [pcc:unverified]
 
+- [ ] Preregister and test a dual-space pair-line section locator: turn each
+  factor-base point into an affine plane in target-normalized section space,
+  enumerate intersections of pair-lines through section parameters, recover
+  exact four-point witnesses, and compare with generic pair-sum and matched
+  random-plane controls (Codex, started 2026-11-30, branch
+  research/primefield-ic-dual-pair-lines-20261130; draft PR pending).
+  [pcc:unverified]
+
 - [ ] Implement coordinate-only compact-point membership/projection/lift and explicit reverse-kernel certificate for the actual80-bit model before matched endpoint integration (Codex, started 2026-11-30, branch research/conductor-compact-point-interface-20261130). [pcc:unverified]
 
 - [x] Qualify full-width Rust cofactor projection:3040 products/3fields,1487 exact legacy checks and full40target rho/BSGS/IC control pass independentGP;80target geometry/endpoints remainopen (Codex, completed 2026-11-30, branch research/conductor-wide-cofactor-20261130; source #5996). [pcc:unverified]
