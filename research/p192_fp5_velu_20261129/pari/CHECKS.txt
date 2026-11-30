@@ -1,0 +1,28 @@
+Native PARI result publication checks, 2026-11-29
+
+Scientific run: one frozen local call, exit 0, all 16 checks pass. No retry.
+Result SHA256: f0d9db5e4aa5dc9d57a41157f97649ae5fa2ded2d73f6b64f938c8da875efa37
+All 12 retained raw-file hashes pass; 13-input pre/post manifests match.
+Native upstream and adapter builds pass; explicit toy map, 12 points,
+144 additive pairs and kernel pole pass before freeze and inside qualifier.
+
+Five scoped dashboard tests pass, including rejection of each changed input
+hash. Existing timing, setup, A/A, GMP replay and unrelated leaderboard JSON
+fields remain unchanged. New exports are neutral correctness coverage only.
+Report prose lint: zero findings. Authored diff whitespace check: pass.
+Two report PDF pages visually inspected; source diagram retained as DOT/SVG/PNG.
+No performance experiment or benchmark record was added or rerun.
+
+Repository baseline: the last complete benchrec check (GMP publication) retains
+121 older-record issues across 454 records, with zero findings in this study.
+No historical record or integrity exclusion was changed. The full leaderboard
+baseline remains unqualified; only the existing component panel was refreshed.
+
+GitHub artifact-autofix for merged GMP PR #5751 failed at PutObject with
+InvalidAccessKeyId (run 46324278388, job 141539335748). This is an artifact-store
+credential failure, not a native arithmetic failure. Git raw custody was
+independently fetched and hash-verified. No S3 upload or wholly green merge
+is asserted; this result retains the same Git-only custody boundary.
+
+Committed-state exporter check: exactly 16 named checks, 28 stored fixtures and
+12 additional fixtures, all neutral count metrics. No query timing exported.
