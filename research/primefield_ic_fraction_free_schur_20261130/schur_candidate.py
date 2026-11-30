@@ -9,7 +9,6 @@ import hmac
 import importlib.util
 import itertools
 import json
-import time
 from pathlib import Path
 
 import sympy as S
@@ -462,6 +461,11 @@ def matched_random_pencil(coefficients, p, n, arm):
     ]
 
 
+def support_mask(coefficients):
+    return [[[bool(value) for value in row] for row in matrix]
+            for matrix in coefficients]
+
+
 def curve_structure(p, n, arm):
     coefficients, a, b, target, planted, target_seed, base, valid_x = curve_pencil(p, n, arm)
     d = len(coefficients[0])
@@ -655,6 +659,8 @@ def symbolic_chart(coefficients, p, chart):
         "left_digest": digest_json(left),
         "right_digest": digest_json(right),
         "transformed_digest": digest_json(transformed),
+        "determinant_digest": digest_json(str(det_a)),
+        "adjugate_digest": digest_json([str(value) for row in adjugate for value in row]),
         "determinant_degree": S.Poly(det_a, *variables, modulus=p).total_degree(),
         "determinant_terms": poly_terms(det_a, variables, p),
         "equation_degrees": [S.Poly(value, *variables, modulus=p).total_degree()
@@ -686,20 +692,21 @@ def roots_from_basis(polynomials, variable, p, substitutions):
 
 def solve_chart(p, n, arm, chart, random_control=False):
     coefficients, a, b, target, planted, target_seed, base, valid_x = curve_pencil(p, n, arm)
+    curve_coefficients = coefficients
+    curve_pencil_digest = digest_json(curve_coefficients)
+    curve_support = support_mask(curve_coefficients)
     kind = "random_control" if random_control else "candidate"
     if random_control:
         coefficients = matched_random_pencil(coefficients, p, n, arm)
-    started = time.perf_counter()
+    input_support = support_mask(coefficients)
+    require(input_support == curve_support, "random pencil support mismatch")
     variables, det_a, equations, construction = symbolic_chart(coefficients, p, chart)
-    construction_seconds = time.perf_counter() - started
     u = S.symbols("u")
     a1, a2, b0 = variables
     order = (u, a1, a2, b0)
     system = list(equations) + [reduce_expr(u * det_a - 1, order, p)]
     system.extend(reduce_expr(variable ** p - variable, order, p) for variable in variables)
-    started = time.perf_counter()
     basis = S.groebner(system, *order, modulus=p, order="lex", method="f5b")
-    groebner_seconds = time.perf_counter() - started
     polynomials = [item.as_expr() for item in basis.polys]
     triples = []
     evaluations = 0
@@ -756,6 +763,21 @@ def solve_chart(p, n, arm, chart, random_control=False):
                 "zero_ids": zero_ids,
                 "accepted": accepted,
             })
+    direct_parameters = []
+    if not random_control:
+        transformed = transform_pencil(curve_coefficients, p, chart)[0]
+        for ids in GEOMETRY.generic_witnesses(base, target, p, a):
+            triple = witness_parameters(base, ids, target, p)
+            require(triple is not None, "direct witness outside affine chart")
+            if numeric_chart_predicate(transformed, triple, p)[2]:
+                direct_parameters.append(triple)
+    direct_parameters = sorted(set(direct_parameters))
+    accepted_parameters = sorted(
+        tuple(row["parameters"]) for row in verified if row["accepted"]
+    )
+    ground_truth_equal = None if random_control else accepted_parameters == direct_parameters
+    zero_dimensional = bool(basis.is_zero_dimensional)
+    complete = zero_dimensional and shape and (random_control or ground_truth_equal)
     return {
         "schema": SCHEMA,
         "protocol_id": PROTOCOL,
@@ -765,6 +787,12 @@ def solve_chart(p, n, arm, chart, random_control=False):
         "target": list(target),
         "target_seed": target_seed,
         "planted_ids": planted,
+        "input": {
+            "curve_pencil_digest": curve_pencil_digest,
+            "input_pencil_digest": digest_json(coefficients),
+            "support_mask_digest": digest_json(input_support),
+            "matched_support_pass": input_support == curve_support,
+        },
         "construction": construction,
         "system": {
             "variables": len(order),
@@ -774,15 +802,21 @@ def solve_chart(p, n, arm, chart, random_control=False):
             "basis_size": len(basis.polys),
             "basis_degrees": [item.total_degree() for item in basis.polys],
             "basis_terms": [len(item.terms()) for item in basis.polys],
+            "basis_digest": digest_json([str(value) for value in polynomials]),
+            "zero_dimensional": zero_dimensional,
             "root_evaluations": evaluations,
             "shape": shape,
         },
         "triples": [list(row) for row in triples],
+        "triple_digest": digest_json([list(row) for row in triples]),
         "verified": verified,
-        "timing_diagnostic": {
-            "construction_seconds": construction_seconds,
-            "groebner_seconds": groebner_seconds,
+        "verification_digest": digest_json(verified),
+        "ground_truth": {
+            "direct_chart_parameters": [list(row) for row in direct_parameters],
+            "accepted_equal_direct": ground_truth_equal,
         },
+        "complete": complete,
+        "decision": "CHART_SOLVE_COMPLETE" if complete else "CHART_SOLVE_INCOMPLETE",
     }
 
 
