@@ -39,6 +39,8 @@ Sources (all committed, read at --ref unless noted):
                                 exact recovery counts and bounded two-target frontier; no L0 timing rank
   research/koblitz_n83_factor_base_sweep_20261008/verification/d18-full-orbit-20261025/ordered-cms-vsids-20261114/evidence/audit.json
                                 bounded D18 solver-policy gate on the a=0 N83 curve; no complete-cost rank
+  research/fp_ic_p25_20261129/goal_engine/round3_orbit_hash/evidence/report.json
+                                finite additive-defect support exponent on the public j=0 control
 Run: python3 tools/progress_metrics.py [--ref origin/main] [--since YYYY-MM-DD]
 """
 # ---- progress-metrics exporter boilerplate (copied verbatim into each repo's tools/progress_metrics.py) ----
@@ -1491,8 +1493,30 @@ def p192_round72_tail_multipoint(ref, since):
                  source=f"{path}@{commit}")
 
 
+def orbit_hash_support(ref, since):
+    """Export the frozen confirmation-panel support measurements."""
+    path = "research/fp_ic_p25_20261129/goal_engine/round3_orbit_hash/evidence/report.json"
+    for date, commit, text in file_history(ref, path, since):
+        report = json.loads(text)
+        if report.get("schema") != "isogeny-labs/orbit-additive-hash-check/v1":
+            continue
+        confirmation = ((report.get("summary") or {}).get("orbit_X") or {}).get("confirmation") or {}
+        source = f"{path}@{commit}"
+        emit("primefield.decomposition.orbit_hash.support_exponent",
+             confirmation.get("median_slope"), date=date, problem=P_IC,
+             unit="kappa", better="lower",
+             label="j=0 quotient-label additive-defect support exponent; bounded public control",
+             source=source)
+        emit("primefield.decomposition.orbit_hash.k999_fraction_m1024",
+             confirmation.get("median_k999_ratio_m1024"), date=date, problem=P_IC,
+             unit="fraction", better="lower",
+             label="j=0 quotient-label bins needed for 99.9% defect mass at M=1024",
+             source=source)
+
+
 def main():
     a = args()
+    orbit_hash_support(a.ref, a.since)
     p192_round72_tail_multipoint(a.ref, a.since)
     p192_round72_extractor(a.ref, a.since)
     p192_degree311_pari_qualification(a.ref, a.since)
