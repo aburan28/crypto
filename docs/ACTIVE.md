@@ -171,6 +171,17 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `PAIR_PENCIL_NO_COMPONENT_ADVANCE`).
   [pcc:unverified]
 
+- [ ] Preregister and test an elliptic-normal-quintic Cremona pair-code
+  successor: use the five Pfaffian quadrics to contract each factor-base
+  secant line, interpolate the target-complement correspondence on the
+  resulting pair-code surface, and test whether a sparse bounded-bidegree
+  relation can batch the Protocol-014 pair fibers below its pairwise symbolic
+  construction cost. Retain exact four-point replay, direct pair sums,
+  Protocol 013/014, matched random-code, degree-growth, dense-support and full
+  construction/evaluation/output-cost controls (Codex, started 2026-11-30,
+  branch `research/primefield-ic-cremona-pair-code-20261130`, draft PR #6083).
+  [pcc:unverified]
+
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
 - [x] Independently qualify coordinate-only compact-point membership/projection/lift and actual80-bit reverse-kernel parameter;1025point/1920altered-root/5malformed controls pass; global genus/dual/End certification separate (Codex, completed 2026-11-30, branch research/conductor-compact-point-interface-20261130, PR #6010). [pcc:unverified]
 
