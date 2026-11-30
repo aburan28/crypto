@@ -1373,6 +1373,26 @@ def conductor_fixed80_multifield_qualification(ref, since):
                      source=f"{path}@{commit}")
 
 
+def conductor_fixed80_multifield_endpoints(ref, since):
+    """Copy native completed-work counts, separately from timing and End-gap series."""
+    path = "research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/reports/run-20261130T1807Z/endpoint-evidence.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.fixed80-multifield-completed-endpoint/v1"
+                or data.get("execution_complete") is not True
+                or data.get("isogeny_parameter_bits") != 80
+                or data.get("ECDLP_subgroup_bits") != 32):
+            continue
+        for name in ("raw_rows", "recoveries_including_warmup_AA",
+                     "scalar_calls_including_warmup", "compact_scalar_lifts_including_warmup",
+                     "paired_solver_core_comparisons", "paired_scalar_core_comparisons"):
+            emit(f"conductor.fixed80_multifield.field{data['field_index']}.endpoint.{name.lower()}",
+                 data.get(name), date=date, problem="ordinary-prime-conductor-crossing",
+                 unit="count", better="neutral",
+                 label="Completed native and GP-replayed work count; fixed ell80/q32, L0 clocks unadmitted; End proof independent review open",
+                 source=f"{path}@{commit}")
+
+
 def conductor_source_candidate_sizes(ref, since):
     """Native candidate sizes are separate from actually crossed End ratios."""
     path = "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/native-candidate.json"
@@ -1759,8 +1779,25 @@ def p192_degree311_guarded_jet(ref, since):
                  source=f"{path}@{commit}")
 
 
+def p192_degree311_signed_extension_jet(ref, since):
+    """Copy recorded native counters; retain separate units and toy regression."""
+    path = "benchmarks/records/20261130T1856Z-p192-degree311-signed-extension-jet.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.degree311.signed_extension_jet.{metric['name']}", metric["value"],
+                 date=date, problem="p192-degree311-signed-extension-jet",
+                 unit=metric["unit"], better="neutral",
+                 label="Signed extension jets: native call counts; constants subset of M, toy regression retained; no timing or extraction admission",
+                 source=f"{path}@{commit}")
+
+
 def main():
     a = args()
+    p192_degree311_signed_extension_jet(a.ref, a.since)
     p192_degree311_guarded_jet(a.ref, a.since)
     p192_degree311_basex_carrier(a.ref, a.since)
     p192_degree311_endpoint_requalified(a.ref, a.since)
@@ -1784,6 +1821,7 @@ def main():
     conductor_compact_parameter80_endpoints(a.ref, a.since)
     conductor_compact_global_binding(a.ref, a.since)
     conductor_fixed80_multifield_qualification(a.ref, a.since)
+    conductor_fixed80_multifield_endpoints(a.ref, a.since)
     conductor_source_candidate_sizes(a.ref, a.since)
     conductor_memory_frontier(a.ref, a.since)
     jacobian_catalog(a.ref, a.since)

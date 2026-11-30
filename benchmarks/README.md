@@ -16,6 +16,16 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic signed-extension degree311 jets (outside admitted performance results):
+[Guarded Fp2 coordinates,2026-11-30](20261130-p192-degree311-signed-extension-jet/README.md).
+P192 nonpole core646M/632A/1I,654M/636A/1I with guards versus generic947M/938A/1I;
+toy with guards38M/20A/1I versus23M/14A/1I, retaining the regression.
+Three fresh semantic comparisons and ten corrupted-record rejections pass;
+both wrong-derivative controls stay on curve and reject exact signed equality.
+Xeon8573C/CPU0, descriptive resources, no L2/S3 or timing-ratio admission.
+[Report PDF](20261130-p192-degree311-signed-extension-jet/RESULTS.pdf).
+Full-order extraction and cheap same-curve CM action remain open. [pcc:unverified]
+
 Invalid endpoint-qualification attempt (outside admitted result tables):
 [Degree311/Round72 source and codomain, 2026-11-30](20261130-p192-degree311-round72-endpoint/README.md).
 Native arithmetic and per-case O2 comparisons passed, but replay aggregation
@@ -4670,6 +4680,8 @@ Supplementary native checks bind 1,213 files and reject all four mutations;
 72 replayed solver outputs and 36 identical endpoint ledgers retain six planted
 recoveries with added transport work. The first invalid record remains intact.
 Exact counters only; no timing ratio, S-score or external performance comparison.
+
+- 2026-11-30 — [Fixed80-prime/field239 complete matched endpoint panel](20261130-conductor80-field239-endpoints-resume-b-l0/): 6762rows,1372recovered logs,301056scalar calls,2240paired cores and both independent GP replays PASS; L0 timing INVALID/unadmitted. All32targets/six measured rounds/7scalars retained; q32bits, ell80bits. Censored predecessor preserved; global End proof review/conventional80 model open.
 
 Signed base-x dispatcher and CM carrier counts (outside the admitted speed table):
 [record1749Z](20261130-p192-degree311-basex-carrier/README.md). Complete48-point

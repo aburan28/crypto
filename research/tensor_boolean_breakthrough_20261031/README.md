@@ -566,9 +566,20 @@ The null changes only the global wiring of interior ports while preserving the v
     retains relation cost, other overhead, semantics, and retry independence
     as premises. It does not claim a checked runtime for Mathlib's `ZMod`
     evaluator or `Nat.gcdA`. `lake build MachinePrimeHowellBitCost` completes
-    9,704 jobs. [pcc:unverified]
-44. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-45. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+    9,704 jobs and the full scoped proof gate reports
+    `PASS 800 thm 0 trusted`. [pcc:unverified]
+44. **Kernel-checked 2026-11-30:** `MachinePrimeHowellRowBound` specializes
+    the pinned formal prime-order machine to exactly `s=4` relation rows and
+    proves that the eager solver still reaches the checked final output under
+    the existing coverage, draw, group, and verification premises. The
+    scheduled row function is therefore the degree-zero polynomial
+    `4*(L+1)^0`; the eager unit count is exactly bounded by `150`, and the
+    adapter no longer has a row-growth premise. The paper's displayed
+    Algorithm H uses the more conservative `s>=12`; four rows are claimed
+    only for the pinned Lean specialization. `lake build
+    MachinePrimeHowellRowBound` completes 9,705 jobs. [pcc:unverified]
+45. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+46. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 
@@ -637,6 +648,10 @@ This hybrid requirement is a pre-freeze clarification of the original tag-only d
   — conditional five-class bit pricing for the actual eager solver, its
   explicit row-count bridge, polynomial scheduled envelope, and retained
   end-to-end adapter premises.
+- [`lean/MachinePrimeHowellRowBound.lean`](lean/MachinePrimeHowellRowBound.lean)
+  — exact four-row specialization of the pinned prime-order machine, constant
+  scheduled row envelope, coefficient-150 eager bound, and adapter theorem
+  with no remaining row-growth premise.
 - [`lean-zsmul-torsion/`](lean-zsmul-torsion/) — exact-pin Lean proof that scalar torsion forces the full squared division polynomial `ΨSq` to vanish.
 - [`lean/DilationSemaevBridge.lean`](lean/DilationSemaevBridge.lean) — exact
   canonical-family bridge to upstream `DilationNondeg`; vanishing and the
