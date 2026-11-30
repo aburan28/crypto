@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Coordinate-index follow-up for synthetic split-cover relations (Codex, started 2026-11-30, branch codex/cover-coordinate-index-20261130, PR #6052)
+- [x] Coordinate-index follow-up for synthetic split-cover relations (Codex, started 2026-11-30, branch codex/cover-coordinate-index-20261130, PR #6052)
 
 - [ ] Exercise degree-311 public transport and compare Round72 source/codomain witnesses, recovered scalars and separate transport/solver/verification costs (Codex, started 2026-11-30, branch codex/p192-degree311-round72-endpoint-source-20261130; bridge results PR #6044 published with 23 remote study blobs checked; bridge source #5892 merged; nine-fixture endpoint matrix prospective, no complete endpoint run yet). [pcc:unverified]
 - [ ] Bind the actual80-bit compact model to a global normalization/genus/descent/dual/End-conductor certificate with executable hypotheses and explicit finite quotient controls; retain conventional80-bit coefficients as a separate criterion (Codex, started 2026-11-30, branch research/conductor80-compact-certificate-20261130, tracking PR #6034, continuation PR #6035). [pcc:unverified]
@@ -133,12 +133,16 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `DUAL_PAIR_LINE_EXACT_BUT_PAIR_DOMINATED`).
   [pcc:unverified]
 
-- [ ] Preregister and test a Klein-quadric/exterior-algebra successor that
-  preserves the corrected rank-three circuit semantics while replacing the
-  `p+1` point scan on every pair-line with batched polar-incidence queries;
-  retain generic pair-sum, complete pair-line, wrong-orientation, random, and
-  exact-replay controls and charge preprocessing plus candidate joins (Codex,
-  Protocol 013 proposed 2026-11-30).
+- [ ] Preregister and test a residual-quintic successor that preserves the
+  corrected rank-three section semantics while replacing the `p+1` scan on
+  every pair-line: three base points determine the section, whose norm has
+  the three selected abscissas and the fixed target abscissa as known roots,
+  so exact synthetic division leaves at most one residual abscissa. Retain
+  generic pair-sum, generic group triple-completion, complete pair-line,
+  wrong-orientation, direct replay, mutations, and Lean controls and charge
+  every triple and constant-degree polynomial operation (Codex, Protocol 013,
+  branch `research/primefield-ic-residual-quintic-20261130`, started
+  2026-11-30).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
@@ -837,7 +841,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] Construct the concrete prime-field ECDLP relation-network adapter into the audited uniform engine, prove semantic equality, and derive the uniform network/node-cost certificate needed to instantiate the engine phase of `ECDLPAdapterCostCertificate` (Codex, started 2026-11-30, branch codex/ecdlp-concrete-network-adapter-20261130, tracking PR #5819 merged early, result PR #5832; concrete `edgeCoreFL_real2` semantics, exact node/weight bounds, uniform `PB 200 V` node-expression costs, explicit arity-independent degree-4808 long-engine coefficient, and lookup-threshold envelope now checked; external-engine bridge, complete `engFullH` wrapper, scheduled `UniReq`, and phase-certificate instantiation remain open). [pcc:unverified]
 - [x] Prove a kernel-manageable arity-uniform cost envelope for the complete concrete `engFullH` wrapper and quantify the production `UniReq` obstruction without hiding growing-arity constants (Codex, completed 2026-11-30, branch codex/ecdlp-full-engine-uniform-envelope-20261130, tracking PR #5833 merged early, result PR #5853; full wrapper, one degree-4808 coefficient, concrete fixed-arity runtime theorem, and necessary growing-arity exponent/scale lower bounds checked; a matching growing-arity `UniReq` upper bound and phase-function instantiation are the successor task). [pcc:unverified]
 - [x] Derive a matching growing-arity upper bound for the production `UniReq` exponent on an explicit admissible schedule, and instantiate the concrete engine phase without importing fixed-arity constants (Codex, completed 2026-11-30, branch codex/ecdlp-growing-unireq-upper-bound-20261130, tracking PR #5856 merged early, result PR #6042; explicit `16*Zu+127` witness, executable bounded-search schedule, eventual unboundedness and actual scheduled `engFullH` subexponential runtime checked; 9,699-job build, `PASS 721 thm 0 trusted`; remaining pipeline phases stay separate). [pcc:unverified]
-- [ ] Connect the explicit scheduled `engFullH` runtime to the ECDLP adapter cost theorem, derive the strongest end-to-end scheduled bound supported by the checked relation/linear-algebra and recovery interfaces, and expose every remaining semantic or phase-cost premise (Codex, started 2026-11-30, branch codex/ecdlp-scheduled-adapter-composition-20261130, draft PR #6048). [pcc:unverified]
+- [x] Connect the explicit scheduled `engFullH` runtime to the ECDLP adapter cost theorem, derive the strongest end-to-end scheduled bound supported by the checked relation/linear-algebra and recovery interfaces, and expose every remaining semantic or phase-cost premise (Codex, completed 2026-11-30, branch codex/ecdlp-scheduled-adapter-composition-20261130, tracking PR #6048 merged early, result PR #6061; concrete scheduled engine instantiated, exact three-phase/two-retry composition checked, and relation/linear-algebra cost, recovery/verification cost, semantic correctness and seed-independent charging retained as the four remaining fields; 9,700-job build, `PASS 727 thm 0 trusted`). [pcc:unverified]
 - [x] Prove exact growing-schedule balance lemmas that turn a uniform engine exponent, relation/linear-algebra exponent, and finite-prefix overhead into the global `2^(L/k)` rate required by the prime-field ECDLP pipeline (Codex, completed 2026-11-30, branch codex/ecdlp-uniform-schedule-balance-20261129, tracking PR #5761 merged early, result PR #5774; targeted build 9,694 jobs, proof gate `PASS 670 thm 0 trusted`). [pcc:unverified]
 - [x] Formalize the fixed-arity versus growing-arity quantifier boundary for the prime-field ECDLP decomposition engine, prove whether pointwise subexponentiality implies the required diagonal rate, and state the exact uniform theorem still needed (Codex, completed 2026-11-29, branch codex/ecdlp-growing-arity-quantifier-gap-20261129, tracking PR #5749 merged early, result PR #5759; countermodel and uniform-exponent bridge checked, targeted build 9,693 jobs, proof gate `PASS 664 thm 0 trusted`). [pcc:unverified]
 - [x] Replace the prime-field ECDLP machine bridge's arbitrary factor-base ranking with an executable canonical `(x, sign)` parser and prove collector-row soundness in Lean (Codex, completed functional/semantic component 2026-11-29, branch codex/ecdlp-explicit-machine-labels-20261129-fix, tracking PR #5608 merged early; continuation PR #5609; 9,670-job build and corrected staged gate `PASS 545 thm 0 trusted`; parser machine-time composition and executable point reconstruction remain open). [pcc:unverified]
