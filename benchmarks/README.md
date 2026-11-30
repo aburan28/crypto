@@ -16,6 +16,17 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic 120-bit prime compact-isogeny construction (outside admitted performance results):
+[32 explicit images, 218 independently replayed steps and 64 altered-root rejections](20261130-conductor120-compact-qualification-a-l0/README.md).
+Exact prime/order/kernel checks pass; global conductor review, conventional target coefficients and matched120 endpoint measurements remain open. [pcc:unverified]
+
+Diagnostic Fp5 degree311 kernel-pole qualification (outside admitted performance results):
+[All310 supplied poles and selected signed cosets,2026-11-30](20261130-p192-degree311-fp5-poles/README.md).
+All323 original/fresh/checker inputs match; nine artifact corruptions reject.
+Guarded pole624M/622A versus generic160M/158A retains a regression; finite cosets
+654M/636A/1I versus947M/938A/1I. Native calls and descriptive resources only;
+arbitrary Fp5 outputs and full-order scalar extraction remain untested.
+
 Diagnostic Round72 public-coordinate coverage (outside admitted performance results):
 [Fixed prefixes and full controls, 2026-11-30](20261130-p192-round72-public-coverage/README.md).
 All 24 original/fresh cases match, with eight corruption rejections; main results
@@ -4702,3 +4713,5 @@ Guarded polynomial-jet counts (outside the admitted speed table):
 increases14M/10A to29M/16A. Complete signed scopes, fresh replay, eight corrupted
 copies and an on-curve wrong-derivative control qualify. No timing ratio,
 external performance comparison or full-order scalar extraction is claimed.
+
+- 2026-11-30 — [Field244 full endpoint panel and161/239/244-bit-field comparison](20261130-conductor80-field244-endpoints-v2-a-l0/):6762rows/1372recoveries/301056scalar calls/2240paired cores per field; both GP replays PASS. Six measured rounds,32targets and seven64-call scalar batches retained. Field244 one fresh process; L0 timing INVALID/unadmitted, fixed ell80/q32, global End proof review/conventional80 coefficients open.

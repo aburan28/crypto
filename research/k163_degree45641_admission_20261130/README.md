@@ -150,11 +150,15 @@ therefore reported.
 1. Reimplement the construction independently (PARI/Magma/Sage or a disjoint
    Rust field backend) and compare both endpoints, the mapped generator and
    both signed compositions.
-2. Bind the concrete retained-point order, Frobenius scalar action, and all
-   22,820 kernel abscissae to the reported Hasse aggregates in Lean. The
-   endpoint equation and three signed point-evaluation formulas are now
-   checked on exact base-field masks; the full kernel-to-aggregate and
-   additive-homomorphism obligations remain open.
+2. Bind the concrete retained-point order, Frobenius scalar action, and the
+   degree-22,820 kernel polynomial to the reported Hasse aggregates in Lean.
+   The generic theorem now proves that the producer's literal three-register
+   fold equals `h^[j](x)/h(x)` for `j = 1, 2, 3`; the endpoint equation, three
+   signed point-evaluation formulas, source-side equality
+   `dual(forward(G)) = [45641]G`, and endpoint-side equality
+   `forward(dual(forward(G))) = [45641]forward(G)` are also checked. The
+   concrete retained-line-to-polynomial identity, its exported evaluations,
+   and arbitrary-input additive-homomorphism obligation remain open.
 3. Run repeated, interleaved native-versus-endpoint scalar arithmetic and
    matched ECDLP controls with setup, map, recovery and verification charged.
 4. Only an endpoint arithmetic or solver reduction surviving that complete
@@ -195,13 +199,36 @@ ambiguous. [pcc:unverified]
 The v2 producer additionally freezes the three signed point evaluations as
 base-field values of `h'/h`, `h^[2]/h`, and `h^[3]/h`. The checker binds their
 digest (`2d361690...77aa56`), their forward→dual→forward coordinate links, and
-two new mutations. CryptoLean revision `e1df427` checks both coordinate
+two new mutations. CryptoLean revision `8234494` checks both coordinate
 formulas for all three evaluations, proves the links, and lifts the mask
-equalities into the concrete K-163 field. The local 2,095-job target passed;
-the mask theorems use `[propext]`, and the field lifts use only
+equalities into the concrete K-163 field. It also replays a 21-step binary
+chain with 15 doublings, six generator additions, every denominator inverse,
+and every intermediate source-curve equation. The theorem
+`dualForward_output_eq_degree45641` binds the exact exported `dual_forward`
+point to `[45641]G` in Mathlib's source elliptic-curve point group. A separate
+21-step endpoint chain proves `forwardDual_output_eq_degree45641`, binding the
+exact exported `forward_dual` point to `[45641]forward(G)`; its endpoint
+discriminant and nonzero `a6` are also explicit. The local 2,139-job target
+passed; both final theorems use only
 `[propext, Classical.choice, Quot.sound]`. [pcc:unverified]
 
-This is a concrete coordinate certificate, not yet a full formal isogeny:
-Lean does not yet derive the three aggregate values from every kernel
-abscissa or prove that the evaluator is an additive homomorphism.
+CryptoLean revision `708a502` adds
+`producerInverseAggregates_eq_hasseDeriv_div`. It proves, over an arbitrary
+field and finite root list, that the producer's literal left fold
+
+`e1 += z; e2 += old_e1*z; e3 += old_e2*z`, with `z = 1/(x+x_i)`,
+
+equals `h^[1](x)/h(x)`, `h^[2](x)/h(x)`, and `h^[3](x)/h(x)` for
+`h(T) = product_i (T+x_i)`, provided the input is not a listed root. Lean also
+proves adjacent updates commute, so traversal order is immaterial. The
+2,096-job target passed; the source SHA-256 is
+`404393e6f8748cb33f30a870538e8f7a6c6ac3d101a9f8206270f6a3e7b45941`,
+and the public theorem uses only
+`[propext, Classical.choice, Quot.sound]`. [pcc:unverified]
+
+This is a concrete composition certificate plus a generic aggregate bridge,
+not yet a full formal isogeny: Lean does not yet certify that the concrete
+degree-22,820 polynomial is exactly the retained kernel product, check its
+three exported evaluations, or prove that the evaluator is an additive
+homomorphism on arbitrary inputs.
 [pcc:unverified]

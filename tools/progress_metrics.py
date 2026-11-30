@@ -1375,21 +1375,40 @@ def conductor_fixed80_multifield_qualification(ref, since):
 
 def conductor_fixed80_multifield_endpoints(ref, since):
     """Copy native completed-work counts, separately from timing and End-gap series."""
-    path = "research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/reports/run-20261130T1807Z/endpoint-evidence.json"
+    for run in ("20261130T1807Z", "20261130T1846Z"):
+        path = f"research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/reports/run-{run}/endpoint-evidence.json"
+        for date, commit, text in file_history(ref, path, since):
+            data = json.loads(text)
+            if (data.get("schema") != "conductor.fixed80-multifield-completed-endpoint/v1"
+                    or data.get("execution_complete") is not True
+                    or data.get("isogeny_parameter_bits") != 80
+                    or data.get("ECDLP_subgroup_bits") != 32):
+                continue
+            for name in ("raw_rows", "recoveries_including_warmup_AA",
+                         "scalar_calls_including_warmup", "compact_scalar_lifts_including_warmup",
+                         "paired_solver_core_comparisons", "paired_scalar_core_comparisons"):
+                emit(f"conductor.fixed80_multifield.field{data['field_index']}.endpoint.{name.lower()}",
+                     data.get(name), date=date, problem="ordinary-prime-conductor-crossing",
+                     unit="count", better="neutral",
+                     label="Completed native and GP-replayed work count; fixed ell80/q32, L0 clocks unadmitted; End proof independent review open",
+                     source=f"{path}@{commit}")
+
+
+def conductor_compact120_qualification(ref, since):
+    """Qualified construction counts only; no conductor-size or timing promotion."""
+    path = "research/prime_conductor_gap80_20261031/rust-compact120-20261130/results/evidence.json"
     for date, commit, text in file_history(ref, path, since):
         data = json.loads(text)
-        if (data.get("schema") != "conductor.fixed80-multifield-completed-endpoint/v1"
-                or data.get("execution_complete") is not True
-                or data.get("isogeny_parameter_bits") != 80
+        if (data.get("schema") != "conductor.compact120-qualified-construction/v1"
+                or data.get("qualification_passed") is not True
+                or data.get("parameter_prime_bits") != 120
                 or data.get("ECDLP_subgroup_bits") != 32):
             continue
-        for name in ("raw_rows", "recoveries_including_warmup_AA",
-                     "scalar_calls_including_warmup", "compact_scalar_lifts_including_warmup",
-                     "paired_solver_core_comparisons", "paired_scalar_core_comparisons"):
-            emit(f"conductor.fixed80_multifield.field{data['field_index']}.endpoint.{name.lower()}",
-                 data.get(name), date=date, problem="ordinary-prime-conductor-crossing",
-                 unit="count", better="neutral",
-                 label="Completed native and GP-replayed work count; fixed ell80/q32, L0 clocks unadmitted; End proof independent review open",
+        for name in ("native_images", "independent_miller_steps",
+                     "rejected_corrupted_roots", "native_miller_step_calls"):
+            emit(f"conductor.compact120.qualification.{name}", data.get(name),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                 better="neutral", label="Independently replayed compact-construction count; prime degree120/q32; global conductor review and endpoint measurements remain open",
                  source=f"{path}@{commit}")
 
 
@@ -1812,8 +1831,25 @@ def p192_round72_public_coverage(ref, since):
                  source=f"{path}@{commit}")
 
 
+def p192_degree311_fp5_poles(ref, since):
+    """Copy exact native counters; retain pole regression and named boundaries."""
+    path = "benchmarks/records/20261130T2007Z-p192-degree311-fp5-poles.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.degree311.fp5_poles.{metric['name']}", metric["value"],
+                 date=date, problem="p192-degree311-fp5-poles",
+                 unit=metric["unit"], better="neutral",
+                 label="Fixed Fp5 kernel/coset native counts; pole regression retained; separate opaque/source-derived costs, no timing or extraction admission",
+                 source=f"{path}@{commit}")
+
+
 def main():
     a = args()
+    p192_degree311_fp5_poles(a.ref, a.since)
     p192_round72_public_coverage(a.ref, a.since)
     p192_degree311_signed_extension_jet(a.ref, a.since)
     p192_degree311_guarded_jet(a.ref, a.since)
@@ -1840,6 +1876,7 @@ def main():
     conductor_compact_global_binding(a.ref, a.since)
     conductor_fixed80_multifield_qualification(a.ref, a.since)
     conductor_fixed80_multifield_endpoints(a.ref, a.since)
+    conductor_compact120_qualification(a.ref, a.since)
     conductor_source_candidate_sizes(a.ref, a.since)
     conductor_memory_frontier(a.ref, a.since)
     jacobian_catalog(a.ref, a.since)

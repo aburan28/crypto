@@ -843,6 +843,74 @@ the pinned `v2/paper.pdf` Section 6.4 and Lemma 6.5,
 
 [pcc:unverified]
 
+## 2026-11-30 fixed-width prime-modulus Boolean multiplication
+
+`MachinePrimeModularGates.lean` replaces the modular-multiplication price in
+the four-row Fermat Howell bridge with an explicit Boolean circuit. The word
+width is `q+1` for a modulus `N<2^q`. One modular addition consists of a
+five-gate-per-bit ripple addition, a six-gate-per-bit complement/carry
+subtraction, and a three-gate-per-bit mux, for exactly `14*(q+1)` gates.
+Double-and-add uses two modular additions and one one-gate-per-bit mask for
+each of `q` multiplier bits, hence exactly `29*(q+1)*q` emitted XOR/AND/OR
+gates.
+
+The proof map is:
+
+| Claim | Lean declaration | Exact hypotheses / status |
+|---|---|---|
+| modular-add value | `modAddWord_nat` | `0<N`, `2*N<=2^width`, both inputs `<N`; verified |
+| modular-add residue | `modAddWord_nat_lt` | same hypotheses; verified |
+| exact modular-add count | `modAddWord_gates` | none; verified equality `14*width` |
+| multiplier value | `modMulBits_nat` | `0<N`, capacity, multiplicand `<N`; verified |
+| multiplier residue | `modMulBits_nat_lt` | same hypotheses; verified |
+| exact multiplier count | `modMulBits_gates` | none; verified equality `29*width*bits.length` |
+| canonical `ZMod` value | `canonicalPrimeModMulCircuit_value` | `[NeZero N]`; verified |
+| canonical exact count | `canonicalPrimeModMulCircuit_gates` | `[NeZero N]`; verified equality `29*(size N+1)*size N` |
+| scheduled price | `canonicalPrimeModMulCircuit_gates_le_scheduled` | `size N<=L`; verified |
+| quadratic price envelope | `primeModMulGateCost_le_lengthQuadratic` | none; verified |
+| Howell schedule | `fourRowConcretePrimeModHowell_along_production_schedule` | polynomial bounds for add/test/write/conversion only; verified |
+| adapter composition | `concretePrimeModHowell_bit_bounds_imply_adapter_subexponential` | relation, overhead, semantics, retry, and four non-multiplication bounds remain; verified |
+
+The count deliberately excludes input bit extraction, representation
+conversion, list storage/indexing/allocation, and memory. Those costs and the
+other adapter premises above remain visible; this theorem does not equate a
+gate count with a complete machine runtime.
+
+Sources checked: the KB MCP and repository wrapper were unavailable. Direct
+review used repository-history commit
+`d96ab324b559024e40a92cc4e9de5729bc08827d` (the prior five-gate full-adder,
+ripple-add, and power-of-two word multiplier), pinned
+`Mathlib/Data/Nat/Size.lean`, Lean's `Nat.mod_eq_sub_mod`, and the preceding
+`MachinePrimeHowellFermatInverse.lean` bridge.
+
+Validation commands and results on the reconciled result branch:
+
+```text
+lake build MachinePrimeModularGates
+Build completed successfully (9706 jobs).
+
+lake build
+Build completed successfully (9708 jobs).
+
+tools/lean/lean-health.sh --diff origin/main
+lean-health: 2 changed file(s), 0 advisory note(s) (never blocking)
+
+python3 tools/prepush_research_gate.py --base origin/main
+STATUS: OK (base=origin/main, claims_touched=0, unverified=0, added_md=0)
+
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+PASS                    933 thm   0 trusted  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The complete proof-gate root list contained `MachinePrimeModularGates` among
+40 modules. A temporary ten-endpoint `#print axioms` audit reported
+`[propext, Classical.choice, Quot.sound]` for the circuit semantics/counts,
+canonical multiplier, scheduled bridge, and adapter; the pure quadratic price
+bound used `[propext]`. No `sorryAx`, custom axiom, or trusted native decision
+appeared, and the temporary audit file was removed.
+
+[pcc:unverified]
+
 ## 2026-11-30 explicit growing-arity production schedule
 
 Requested scope was a growing-arity upper bound for the production `UniReq`
