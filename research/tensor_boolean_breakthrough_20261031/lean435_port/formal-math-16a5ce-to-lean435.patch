@@ -1,0 +1,825 @@
+diff --git a/eth/lake-manifest.json b/eth/lake-manifest.json
+index 296fefa..7f10ccb 100644
+--- a/eth/lake-manifest.json
++++ b/eth/lake-manifest.json
+@@ -1 +1 @@
+-{"version": "1.2.0",
++{"version": "1.3.0",
+@@ -8 +8 @@
+-   "rev": "0df444a360eaa60ab8c11dca51a86af692955474",
++   "rev": "cfc55fc58714a59dc06e6e79edc6d1d95140d3c2",
+@@ -11 +11 @@
+-   "inputRev": "0df444a360eaa60ab8c11dca51a86af692955474",
++   "inputRev": "cfc55fc58714a59dc06e6e79edc6d1d95140d3c2",
+@@ -18 +18 @@
+-   "rev": "b7eb3304aeae834b12dda98993a37f6a41f6f0bb",
++   "rev": "dfa4f38190d07c37e315953e08b90fe2d95b3c24",
+@@ -28 +28 @@
+-   "rev": "5f4d51b81cbd3f6b32b156bfad9056621a040404",
++   "rev": "d6b4c7be5be75ec4917c873ac50c756dc1436372",
+@@ -38 +38 @@
+-   "rev": "16f02aa7642864af59f1ff0e384a015994db9118",
++   "rev": "a41f0e9a4dea23188ea9cc1c41ac9f8bbafe0b93",
+@@ -48 +48 @@
+-   "rev": "4be2e3d5087eeb272cf5a8853b8f9dd025ef5957",
++   "rev": "df72b022e558978a1c50264cfc4d7fec86fa8e04",
+@@ -58 +58 @@
+-   "rev": "3448c0bcc5ce01b2d1546e483ec3620e32df3d0e",
++   "rev": "4a174c490d8707121c4a9290800489f105d85e07",
+@@ -68 +68 @@
+-   "rev": "92c15be17b7caf78c2ad767ec40f89052d908d81",
++   "rev": "dce0ad79c486cb1fb504af04f953c3466b0c6db8",
+@@ -78 +78 @@
+-   "rev": "4488d40d070b9700d4d5a6aa342f0d40c31b2a2d",
++   "rev": "66e469188fe07963e5cf666c7d4433f45b8131c5",
+@@ -88 +88 @@
+-   "rev": "6130a47896ce867c6a4a55373441e59e565bad0f",
++   "rev": "c24fe6078c630e89b489bffe59b3e20ac30d12c8",
+@@ -91 +91 @@
+-   "inputRev": "v4.33.0",
++   "inputRev": "v4.35.0",
+diff --git a/eth/lakefile.toml b/eth/lakefile.toml
+index 055ec8b..cdc92ce 100644
+--- a/eth/lakefile.toml
++++ b/eth/lakefile.toml
+@@ -28 +28 @@ git = "https://github.com/leanprover-community/mathlib4"
+-rev = "0df444a360eaa60ab8c11dca51a86af692955474"
++rev = "cfc55fc58714a59dc06e6e79edc6d1d95140d3c2"
+diff --git a/eth/lean-toolchain b/eth/lean-toolchain
+index a8afa7d..a6aff06 100644
+--- a/eth/lean-toolchain
++++ b/eth/lean-toolchain
+@@ -1 +1 @@
+-leanprover/lean4:v4.33.1
++leanprover/lean4:v4.35.0
+diff --git a/eth/proof/consequences/WidthK/Poly/Decode.lean b/eth/proof/consequences/WidthK/Poly/Decode.lean
+index 30a21be..3ab3094 100644
+--- a/eth/proof/consequences/WidthK/Poly/Decode.lean
++++ b/eth/proof/consequences/WidthK/Poly/Decode.lean
+@@ -29,0 +30 @@ variable {α : Type} [Enc α]
++set_option maxHeartbeats 800000 in
+diff --git a/eth/proof/machines/StepMachines/Prog/GridLoop.lean b/eth/proof/machines/StepMachines/Prog/GridLoop.lean
+index 1e2a8df..906c6da 100644
+--- a/eth/proof/machines/StepMachines/Prog/GridLoop.lean
++++ b/eth/proof/machines/StepMachines/Prog/GridLoop.lean
+@@ -31 +31 @@ theorem abs_value_le {J σ τ : Type} [Fintype J] [LinearOrder J] (N : Network J
+-    calc _ ≤ ∏ _a : J, (2 : ℤ) ^ B := Finset.prod_le_prod (fun _ _ => abs_nonneg _) fun a _ => h.abs_W a _
++    calc _ ≤ ∏ _a : J, (2 : ℤ) ^ B := Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun a _ => h.abs_W a _
+@@ -39 +39 @@ theorem abs_value_le {J σ τ : Type} [Fintype J] [LinearOrder J] (N : Network J
+-    calc _ ≤ ∏ _p ∈ pairs J, (2 : ℤ) ^ B := Finset.prod_le_prod (fun _ _ => abs_nonneg _) fun p hp =>
++    calc _ ≤ ∏ _p ∈ pairs J, (2 : ℤ) ^ B := Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun p hp =>
+@@ -45 +45 @@ theorem abs_value_le {J σ τ : Type} [Fintype J] [LinearOrder J] (N : Network J
+-    have : ∏ a, #(N.S a) ≤ ∏ _a : J, 2 ^ P := Finset.prod_le_prod (fun _ _ => Nat.zero_le _) fun a _ => h.card_S a
++    have : ∏ a, #(N.S a) ≤ ∏ _a : J, 2 ^ P := Finset.prod_le_prod fun a _ => h.card_S a
+diff --git a/eth/proof/machines/ToTuring/Lib/List1.lean b/eth/proof/machines/ToTuring/Lib/List1.lean
+index dc1d65d..42e47a2 100644
+--- a/eth/proof/machines/ToTuring/Lib/List1.lean
++++ b/eth/proof/machines/ToTuring/Lib/List1.lean
+@@ -126 +126,4 @@ theorem foldr_add {l : α → List ε} {a : α → γ} {g : α → ε → γ →
+-    | cons e r ih => cases hfe : f x e <;> simp [ih, hfe]
++    | cons e r ih =>
++      cases hfe : f x e
++      · simpa [hfe] using ih
++      · simpa [hfe] using ih
+@@ -181 +184,4 @@ theorem foldr_add {l : α → List ε} {a : α → γ} {g : α → ε → γ →
+-    | cons e r ih => cases hfe : f x e <;> simp [ih, hfe]
++    | cons e r ih =>
++      cases hfe : f x e
++      · simpa [hfe] using ih
++      · simp [ih, hfe]
+@@ -198 +204,4 @@ theorem foldr_add {l : α → List ε} {a : α → γ} {g : α → ε → γ →
+-    | cons e r ih => cases hfe : f x e <;> simp [ih, hfe]
++    | cons e r ih =>
++      cases hfe : f x e
++      · simpa [hfe] using ih
++      · simpa [hfe] using ih
+diff --git a/eth/proof/machines/ToTuring/Lib/List1b.lean b/eth/proof/machines/ToTuring/Lib/List1b.lean
+index 555736e..d5d0e59 100644
+--- a/eth/proof/machines/ToTuring/Lib/List1b.lean
++++ b/eth/proof/machines/ToTuring/Lib/List1b.lean
+@@ -123 +123,6 @@ theorem eqStep_poly [DecidableEq β] [EqT β] : PolyT fun p : (Bool × List β)
+-    (f := fun p c r => (p.1.1 && decide (p.2 = c), r)) (by fun_prop) (by fun_prop) (by fun_prop)).congr
++    (f := fun p c r => (p.1.1 && decide (p.2 = c), r)) (by fun_prop) (by fun_prop) (by
++      apply prodMk
++      · apply and'
++        · fun_prop
++        · exact decide_eq (by fun_prop) (by fun_prop)
++      · fun_prop)).congr
+diff --git a/eth/proof/machines/ToTuring/Lib/List3.lean b/eth/proof/machines/ToTuring/Lib/List3.lean
+index d88b0f0..1332202 100644
+--- a/eth/proof/machines/ToTuring/Lib/List3.lean
++++ b/eth/proof/machines/ToTuring/Lib/List3.lean
+@@ -26 +26,2 @@ from `DecidableEq`. -/
+-  have h : PolyT (fun x => (l x).any fun e => decide (b x = e)) := by fun_prop
++  have h : PolyT (fun x => (l x).any fun e => decide (b x = e)) :=
++    any (decide_eq (comp hb (by fun_prop)) (by fun_prop)) hl
+@@ -82 +83,4 @@ it. -/
+-    | cons e r ih => cases hfe : f x e <;> simp [ih, hfe]
++    | cons e r ih =>
++      cases hfe : f x e
++      · simpa [hfe] using ih
++      · simpa [hfe] using congrArg (List.cons e) ih
+diff --git a/eth/proof/machines/ToTuring/Lib/Nat1.lean b/eth/proof/machines/ToTuring/Lib/Nat1.lean
+index 0394df4..82d956b 100644
+--- a/eth/proof/machines/ToTuring/Lib/Nat1.lean
++++ b/eth/proof/machines/ToTuring/Lib/Nat1.lean
+@@ -319 +319,2 @@ instance : EqT ℕ := ⟨by
+-  have h : PolyT (fun p : ℕ × ℕ => decide (Nat.bits p.1 = Nat.bits p.2)) := by fun_prop
++  have h : PolyT (fun p : ℕ × ℕ => decide (Nat.bits p.1 = Nat.bits p.2)) :=
++    decide_eq (bits (by fun_prop)) (bits (by fun_prop))
+diff --git a/eth/proof/machines/ToTuring/Lib/Nat1b.lean b/eth/proof/machines/ToTuring/Lib/Nat1b.lean
+index 7e58011..b263b76 100644
+--- a/eth/proof/machines/ToTuring/Lib/Nat1b.lean
++++ b/eth/proof/machines/ToTuring/Lib/Nat1b.lean
+@@ -8,0 +9 @@ public import ToTuring.Lib.Nat1
++public import Mathlib.Data.Nat.Bitwise
+@@ -149 +150,2 @@ found so far. -/
+-  (countP (f := fun x e => decide (e = b x)) (by fun_prop) hl).congr fun x => by
++  (countP (f := fun x e => decide (e = b x))
++    (decide_eq (by fun_prop) (comp hb (by fun_prop))) hl).congr fun x => by
+@@ -160 +162,5 @@ for `PolyT.beq'`). -/
+-    refine foldr (g := fun x e c => if e = b x then 0 else c + 1) hl (by fun_prop) (by fun_prop)
++    refine foldr (g := fun x e c => if e = b x then 0 else c + 1) hl (by fun_prop) (by
++      apply ite'
++      · exact decide_eq (by fun_prop) (comp hb (by fun_prop))
++      · fun_prop
++      · fun_prop)
+diff --git a/eth/proof/machines/ToTuring/Poly/Decode.lean b/eth/proof/machines/ToTuring/Poly/Decode.lean
+index 19fdba0..788e292 100644
+--- a/eth/proof/machines/ToTuring/Poly/Decode.lean
++++ b/eth/proof/machines/ToTuring/Poly/Decode.lean
+@@ -30,0 +31 @@ variable {α : Type} [Enc α]
++set_option maxHeartbeats 800000 in
+diff --git a/eth/proof/machines/ToTuring/Poly/Sat.lean b/eth/proof/machines/ToTuring/Poly/Sat.lean
+index e49f260..8167cf2 100644
+--- a/eth/proof/machines/ToTuring/Poly/Sat.lean
++++ b/eth/proof/machines/ToTuring/Poly/Sat.lean
+@@ -29 +29,3 @@ theorem hasNil_polyT : PolyT hasNil := by unfold hasNil; fun_prop
+-theorem posZ_polyT : PolyT posZ := by unfold posZ; fun_prop
++theorem posZ_polyT : PolyT posZ := by
++  unfold posZ
++  exact PolyT.decide_ltZ (PolyT.const 0) PolyT.id'
+diff --git a/eth/proof/networks/Eight/SecCrossing_Cert.lean b/eth/proof/networks/Eight/SecCrossing_Cert.lean
+index 5fc690c..4de1751 100644
+--- a/eth/proof/networks/Eight/SecCrossing_Cert.lean
++++ b/eth/proof/networks/Eight/SecCrossing_Cert.lean
+@@ -201,0 +202,2 @@ theorem fTop_polyT : PolyT fTop := by
++  have hcat : PolyT fun q : Arg => q.2.2.1 ++ q.2.2.2.1 := by fun_prop
++  have htheta : PolyT fun q : Arg => q.2.2.2.2 := by fun_prop
+@@ -204 +206,2 @@ theorem fTop_polyT : PolyT fTop := by
+-    (PolyT.ite' card_polyT topLong_polyT (PolyT.const 0)) (PolyT.ite' (by fun_prop) (PolyT.const 1) (PolyT.const 0))
++    (PolyT.ite' card_polyT topLong_polyT (PolyT.const 0))
++    (PolyT.ite' (PolyT.decide_eq hcat htheta) (PolyT.const 1) (PolyT.const 0))
+diff --git a/eth/proof/networks/Eight/SecCrossing_Fact.lean b/eth/proof/networks/Eight/SecCrossing_Fact.lean
+index 76704b1..a1c9440 100644
+--- a/eth/proof/networks/Eight/SecCrossing_Fact.lean
++++ b/eth/proof/networks/Eight/SecCrossing_Fact.lean
+@@ -151 +151 @@ theorem abs_prodL_le {t : ℕ} {f : ℕ → ℤ} (h : ∀ s, |f s| ≤ 1) : |pro
+-  exact prod_le_one (fun _ _ => abs_nonneg _) fun s _ => h s
++  exact prod_le_one₀ (fun _ _ => abs_nonneg _) fun s _ => h s
+diff --git a/eth/proof/networks/Eight/SecCrossing_PiecesAC.lean b/eth/proof/networks/Eight/SecCrossing_PiecesAC.lean
+index d3fd76c..1058cc2 100644
+--- a/eth/proof/networks/Eight/SecCrossing_PiecesAC.lean
++++ b/eth/proof/networks/Eight/SecCrossing_PiecesAC.lean
+@@ -139 +139 @@ theorem abs_A_le_choose (lam i : ℕ) (x y u v : Pieces.Bits lam) : |A lam i x y
+-    refine prod_le_one (fun _ _ => abs_nonneg _) fun s _ => ?_
++    refine prod_le_one₀ (fun _ _ => abs_nonneg _) fun s _ => ?_
+diff --git a/eth/proof/networks/Groundwork/Cross/Bit.lean b/eth/proof/networks/Groundwork/Cross/Bit.lean
+index a061220..0128f8c 100644
+--- a/eth/proof/networks/Groundwork/Cross/Bit.lean
++++ b/eth/proof/networks/Groundwork/Cross/Bit.lean
+@@ -52 +52 @@ theorem abs_prod_le_one {ι : Type} (S : Finset ι) (f : ι → ℤ) (h : ∀ k,
+-  exact prod_le_one (fun _ _ => abs_nonneg _) fun k _ => h k
++  exact prod_le_one₀ (fun _ _ => abs_nonneg _) fun k _ => h k
+diff --git a/eth/proof/networks/Groundwork/Grid/Size.lean b/eth/proof/networks/Groundwork/Grid/Size.lean
+index 742cf1d..9ea275d 100644
+--- a/eth/proof/networks/Groundwork/Grid/Size.lean
++++ b/eth/proof/networks/Groundwork/Grid/Size.lean
+@@ -32 +32 @@ private theorem abs_prod_le_pow {ι : Type} (s : Finset ι) (f : ι → ℤ) (B
+-    _ ≤ ∏ _i ∈ s, (2 : ℤ) ^ B := prod_le_prod (fun _ _ => abs_nonneg _) h
++    _ ≤ ∏ _i ∈ s, (2 : ℤ) ^ B := prod_le_prod₀ (fun _ _ => abs_nonneg _) h
+@@ -127 +127 @@ private theorem card_labels_le {g L : ℕ} (hγ : Fintype.card γ = g) (hα : Fi
+-  exact Nat.mul_le_mul_left _ (prod_le_prod (fun _ _ => Nat.zero_le _) fun k _ => h k)
++  exact Nat.mul_le_mul_left _ (prod_le_prod fun k _ => h k)
+diff --git a/eth/proof/rates/ClauseBound/Alg/CertLevel.lean b/eth/proof/rates/ClauseBound/Alg/CertLevel.lean
+index 66d10b1..bc4464f 100644
+--- a/eth/proof/rates/ClauseBound/Alg/CertLevel.lean
++++ b/eth/proof/rates/ClauseBound/Alg/CertLevel.lean
+@@ -61 +61,3 @@ theorem divZ_polyT {a : α → ℤ} {b : α → ℕ} (ha : PolyT a) (hb : PolyT
+-    fun_prop
++    exact PolyT.ite' (PolyT.decide_leZ (PolyT.const 0) ha) (PolyT.natCast hq)
++      (PolyT.ite' (PolyT.decide_eq hb (PolyT.const 0)) (PolyT.const 0)
++        (PolyT.negZ (PolyT.natCast (PolyT.add hr (PolyT.const 1)))))
+diff --git a/eth/proof/rates/ClauseBound/Alg/Decode.lean b/eth/proof/rates/ClauseBound/Alg/Decode.lean
+index 45afd21..71cb946 100644
+--- a/eth/proof/rates/ClauseBound/Alg/Decode.lean
++++ b/eth/proof/rates/ClauseBound/Alg/Decode.lean
+@@ -55,0 +56 @@ theorem clauseDec_polyT {k w : α → ℕ} {b : α → List Bool} (hk : Unary k)
++set_option maxHeartbeats 800000 in
+diff --git a/eth/proof/rates/ClauseBound/Alg/Level.lean b/eth/proof/rates/ClauseBound/Alg/Level.lean
+index 7148d2d..a5916ce 100644
+--- a/eth/proof/rates/ClauseBound/Alg/Level.lean
++++ b/eth/proof/rates/ClauseBound/Alg/Level.lean
+@@ -79 +79 @@ theorem abs_value_le {J σ τ : Type} [Fintype J] [LinearOrder J] (N : Network J
+-    calc _ ≤ ∏ _a : J, (2 : ℤ) ^ B := Finset.prod_le_prod (fun _ _ => abs_nonneg _) fun a _ => h.abs_W a _
++    calc _ ≤ ∏ _a : J, (2 : ℤ) ^ B := Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun a _ => h.abs_W a _
+@@ -84 +84 @@ theorem abs_value_le {J σ τ : Type} [Fintype J] [LinearOrder J] (N : Network J
+-    calc _ ≤ ∏ _p ∈ pairs J, (2 : ℤ) ^ B := Finset.prod_le_prod (fun _ _ => abs_nonneg _) fun p hp =>
++    calc _ ≤ ∏ _p ∈ pairs J, (2 : ℤ) ^ B := Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun p hp =>
+@@ -89 +89 @@ theorem abs_value_le {J σ τ : Type} [Fintype J] [LinearOrder J] (N : Network J
+-    have : ∏ a, #(N.S a) ≤ ∏ _a : J, 2 ^ n := Finset.prod_le_prod (fun _ _ => Nat.zero_le _) fun a _ => hn a
++    have : ∏ a, #(N.S a) ≤ ∏ _a : J, 2 ^ n := Finset.prod_le_prod₀ (fun _ _ => Nat.zero_le _) fun a _ => hn a
+diff --git a/eth/proof/rates/ClauseBound/Grid/Size.lean b/eth/proof/rates/ClauseBound/Grid/Size.lean
+index ede62a6..e138f5d 100644
+--- a/eth/proof/rates/ClauseBound/Grid/Size.lean
++++ b/eth/proof/rates/ClauseBound/Grid/Size.lean
+@@ -44 +44 @@ theorem abs_prod_le_pow {ι : Type} (s : Finset ι) (f : ι → ℤ) (B : ℕ) (
+-    _ ≤ ∏ _i ∈ s, (2 : ℤ) ^ B := prod_le_prod (fun _ _ => abs_nonneg _) h
++    _ ≤ ∏ _i ∈ s, (2 : ℤ) ^ B := prod_le_prod₀ (fun _ _ => abs_nonneg _) h
+@@ -121 +121 @@ theorem card_labels_le {d L : ℕ} (hγ : Fintype.card γ = d) (hα : Fintype.ca
+-  exact Nat.mul_le_mul_left _ (prod_le_prod (fun _ _ => Nat.zero_le _) fun k _ => h k)
++  exact Nat.mul_le_mul_left _ (prod_le_prod fun k _ => h k)
+diff --git a/eth/proof/rates/ClauseBound/Inst/CertHalfPart.lean b/eth/proof/rates/ClauseBound/Inst/CertHalfPart.lean
+index bcedb7e..d72d436 100644
+--- a/eth/proof/rates/ClauseBound/Inst/CertHalfPart.lean
++++ b/eth/proof/rates/ClauseBound/Inst/CertHalfPart.lean
+@@ -76 +76,2 @@ theorem pzF_polyT {T : α → List ℕ} {E : α → ℤ} (hT : PolyT T) (hE : Po
+-  unfold pzF; fun_prop
++  unfold pzF
++  exact PolyT.ite' (PolyT.decide_leZ (PolyT.const 0) hE) (by fun_prop) (PolyT.const 0)
+diff --git a/eth/proof/rates/ClauseBound/Inst/CertHalfTab.lean b/eth/proof/rates/ClauseBound/Inst/CertHalfTab.lean
+index 8c59472..b7bdb23 100644
+--- a/eth/proof/rates/ClauseBound/Inst/CertHalfTab.lean
++++ b/eth/proof/rates/ClauseBound/Inst/CertHalfTab.lean
+@@ -44 +44,2 @@ variable {α : Type} [Enc α]
+-  unfold betF; fun_prop
++  unfold betF
++  exact PolyT.ite' (PolyT.decide_eq hr (PolyT.const 0)) (PolyT.const 0) (by fun_prop)
+@@ -68 +69,4 @@ theorem tab_polyT {flat : α → List (List ℕ)} {f : α → List ℕ → List
+-  exact tab_polyT (f := fun _ π σ => if π = σ then 1 else 0) hf (by fun_prop)
++  have hπ : PolyT fun p : α × List ℕ × List ℕ => p.2.1 := by fun_prop
++  have hσ : PolyT fun p : α × List ℕ × List ℕ => p.2.2 := by fun_prop
++  exact tab_polyT (f := fun _ π σ => if π = σ then 1 else 0) hf
++    (PolyT.ite' (PolyT.decide_eq hπ hσ) (PolyT.const 1) (PolyT.const 0))
+@@ -152 +156,3 @@ theorem topF_polyT {pad : α → U} {W h i : α → ℕ} {flat : α → List (Li
+-  unfold topF; fun_prop
++  unfold topF
++  exact PolyT.ite' (PolyT.decide_eq hr (PolyT.subZ (PolyT.natCast (PolyT.sum hπ)) (PolyT.natCast (PolyT.sum hσ))))
++    (PolyT.mulZ (sgnZ_polyT (PolyT.natCast hi)) hs) (PolyT.const 0)
+diff --git a/eth/proof/rates/ClauseBound/ParityChecks/Approx.lean b/eth/proof/rates/ClauseBound/ParityChecks/Approx.lean
+index 22ca979..4924962 100644
+--- a/eth/proof/rates/ClauseBound/ParityChecks/Approx.lean
++++ b/eth/proof/rates/ClauseBound/ParityChecks/Approx.lean
+@@ -42 +42 @@ theorem abs_prod_ev_le (s : Finset ℕ) (q : ℕ → ℕ) : |∏ i ∈ s, ev (q
+-  exact Finset.prod_le_one (fun i _ => ev_nonneg _) fun i _ => ev_le_one _
++  exact Finset.prod_le_one₀ (fun i _ => ev_nonneg _) fun i _ => ev_le_one _
+diff --git a/eth/proof/rates/ClauseBound/Part/Lower.lean b/eth/proof/rates/ClauseBound/Part/Lower.lean
+index 7d4e8b7..616dfd7 100644
+--- a/eth/proof/rates/ClauseBound/Part/Lower.lean
++++ b/eth/proof/rates/ClauseBound/Part/Lower.lean
+@@ -8,0 +9 @@ public import ClauseBound.Part.Rec
++public import Mathlib.Analysis.PSeries
+diff --git a/eth/proof/rates/CountedRecursion/CliqueReads.lean b/eth/proof/rates/CountedRecursion/CliqueReads.lean
+index ee281c5..5a6a596 100644
+--- a/eth/proof/rates/CountedRecursion/CliqueReads.lean
++++ b/eth/proof/rates/CountedRecursion/CliqueReads.lean
+@@ -95 +95 @@ theorem Net.abs_value_le {g : ℕ} (N : Net g) {P B : ℕ} (h : N.Is P B) : |N.v
+-    calc _ ≤ ∏ _a : Fin g, (2 : ℤ) ^ B := Finset.prod_le_prod (fun _ _ => abs_nonneg _) fun a _ => (h.ii_W a _ (Fintype.mem_piFinset.1 hz a)).le
++    calc _ ≤ ∏ _a : Fin g, (2 : ℤ) ^ B := Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun a _ => (h.ii_W a _ (Fintype.mem_piFinset.1 hz a)).le
+@@ -100 +100 @@ theorem Net.abs_value_le {g : ℕ} (N : Net g) {P B : ℕ} (h : N.Is P B) : |N.v
+-    calc _ ≤ ∏ _p ∈ pairs (Fin g), (2 : ℤ) ^ B := Finset.prod_le_prod (fun _ _ => abs_nonneg _) fun p hp =>
++    calc _ ≤ ∏ _p ∈ pairs (Fin g), (2 : ℤ) ^ B := Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun p hp =>
+@@ -110 +110 @@ theorem Net.abs_value_le {g : ℕ} (N : Net g) {P B : ℕ} (h : N.Is P B) : |N.v
+-    have : ∏ a, #(N.S a) ≤ ∏ _a : Fin g, 2 ^ P := Finset.prod_le_prod (fun _ _ => Nat.zero_le _) fun a _ => h1 a
++    have : ∏ a, #(N.S a) ≤ ∏ _a : Fin g, 2 ^ P := Finset.prod_le_prod₀ (fun _ _ => Nat.zero_le _) fun a _ => h1 a
+diff --git a/eth/proof/rates/CountedRecursion/PatternIs.lean b/eth/proof/rates/CountedRecursion/PatternIs.lean
+index 0409dd9..92443bd 100644
+--- a/eth/proof/rates/CountedRecursion/PatternIs.lean
++++ b/eth/proof/rates/CountedRecursion/PatternIs.lean
+@@ -88 +88 @@ theorem abs_weight_lt (hg : 1 ≤ g) (hlam : 1 ≤ lam) (hW : ∀ w < g * g, ∀
+-      refine (Finset.prod_le_prod (g := fun _ => (2 : ℤ) ^ B) (fun i _ => abs_nonneg _) fun i hi => ?_).trans (le_of_eq ?_)
++      refine (Finset.prod_le_prod₀ (g := fun _ => (2 : ℤ) ^ B) (fun i _ => abs_nonneg _) fun i hi => ?_).trans (le_of_eq ?_)
+diff --git a/eth/proof/rates/ExplicitCost/GroupingCall.lean b/eth/proof/rates/ExplicitCost/GroupingCall.lean
+index 8abb27b..64ba610 100644
+--- a/eth/proof/rates/ExplicitCost/GroupingCall.lean
++++ b/eth/proof/rates/ExplicitCost/GroupingCall.lean
+@@ -57 +57 @@ theorem abs_value_le {g : ℕ} {N : Net g} {P B : ℕ} (h : N.Is P B) : |N.value
+-    calc ∏ a, #(N.S a) ≤ ∏ _a : Fin g, 2 ^ P := Finset.prod_le_prod (fun _ _ => Nat.zero_le _) fun a _ =>
++    calc ∏ a, #(N.S a) ≤ ∏ _a : Fin g, 2 ^ P := Finset.prod_le_prod₀ (fun _ _ => Nat.zero_le _) fun a _ =>
+diff --git a/eth/proof/rates/ExplicitCost/SameRuns.lean b/eth/proof/rates/ExplicitCost/SameRuns.lean
+index bb869a6..c969f18 100644
+--- a/eth/proof/rates/ExplicitCost/SameRuns.lean
++++ b/eth/proof/rates/ExplicitCost/SameRuns.lean
+@@ -188,0 +189 @@ theorem mirrors_entryData : Mirrors (tableQ K g asked) entryData (widen K g) (4
++set_option maxHeartbeats 4000000 in
+diff --git a/eth/proof/rates/GeneralPieces/DefGenPieces/MayAssume.lean b/eth/proof/rates/GeneralPieces/DefGenPieces/MayAssume.lean
+index d2c6aeb..2903e5d 100644
+--- a/eth/proof/rates/GeneralPieces/DefGenPieces/MayAssume.lean
++++ b/eth/proof/rates/GeneralPieces/DefGenPieces/MayAssume.lean
+@@ -116 +116,6 @@ theorem trimV_isPieces (h : IsPieces ρ c P A val) : IsPieces ρ c (trimV P val
+-    time_top := by unfold trimV; dsimp only; fun_prop
++    time_top := by
++      unfold trimV
++      dsimp only
++      exact PolyT.cond' hlong
++        (PolyT.ite' (PolyT.decide_eq (by fun_prop) (by fun_prop)) (PolyT.const 1) (PolyT.const 0))
++        (by fun_prop)
+diff --git a/eth/proof/rates/GeneralPieces/GenF/Borel.lean b/eth/proof/rates/GeneralPieces/GenF/Borel.lean
+index a43ecca..eb044e2 100644
+--- a/eth/proof/rates/GeneralPieces/GenF/Borel.lean
++++ b/eth/proof/rates/GeneralPieces/GenF/Borel.lean
+@@ -38 +38 @@ noncomputable def pdL : List Y → MvPowerSeries Y R → MvPowerSeries Y R
+-  | i :: L, F => pdL L (pderiv R i F)
++  | i :: L, F => pdL L (pderiv i F)
+@@ -42 +42 @@ theorem pdL_nil (F : MvPowerSeries Y R) : pdL [] F = F := rfl
+-theorem pdL_cons (i : Y) (L : List Y) (F : MvPowerSeries Y R) : pdL (i :: L) F = pdL L (pderiv R i F) := rfl
++theorem pdL_cons (i : Y) (L : List Y) (F : MvPowerSeries Y R) : pdL (i :: L) F = pdL L (pderiv i F) := rfl
+@@ -65 +65 @@ theorem pdL_sum {ι : Type} (L : List Y) (s : Finset ι) (F : ι → MvPowerSeri
+-theorem pderiv_C_mul (i : Y) (c : R) (F : MvPowerSeries Y R) : pderiv R i (C c * F) = C c * pderiv R i F := by
++theorem pderiv_C_mul (i : Y) (c : R) (F : MvPowerSeries Y R) : pderiv i (C c * F) = C c * pderiv i F := by
+@@ -74 +74 @@ theorem pdL_C_mul (L : List Y) (c : R) (F : MvPowerSeries Y R) : pdL L (C c * F)
+-theorem pderiv_pderiv (i j : Y) (F : MvPowerSeries Y R) : pderiv R i (pderiv R j F) = pderiv R j (pderiv R i F) := by
++theorem pderiv_pderiv (i j : Y) (F : MvPowerSeries Y R) : pderiv i (pderiv j F) = pderiv j (pderiv i F) := by
+@@ -82 +82 @@ theorem pderiv_pderiv (i j : Y) (F : MvPowerSeries Y R) : pderiv R i (pderiv R j
+-theorem pderiv_pdL (i : Y) (L : List Y) (F : MvPowerSeries Y R) : pderiv R i (pdL L F) = pdL L (pderiv R i F) := by
++theorem pderiv_pdL (i : Y) (L : List Y) (F : MvPowerSeries Y R) : pderiv i (pdL L F) = pdL L (pderiv i F) := by
+@@ -91 +91 @@ theorem borel_step (β : Y →₀ ℕ) (i : Y) (F : MvPowerSeries Y R) :
+-    fac (β + Finsupp.single i 1) • coeff (β + Finsupp.single i 1) F = fac β • coeff β (pderiv R i F) := by
++    fac (β + Finsupp.single i 1) • coeff (β + Finsupp.single i 1) F = fac β • coeff β (pderiv i F) := by
+diff --git a/eth/proof/rates/GeneralPieces/GenF/Bra.lean b/eth/proof/rates/GeneralPieces/GenF/Bra.lean
+index 5e0162c..339476c 100644
+--- a/eth/proof/rates/GeneralPieces/GenF/Bra.lean
++++ b/eth/proof/rates/GeneralPieces/GenF/Bra.lean
+@@ -29,0 +30,3 @@ open GeneralPieces.Series ClauseBound.Boson LaurentPolynomial
++private theorem mvPolynomial_coeff_zero {R Y : Type} [CommSemiring R] (m : Y →₀ ℕ) :
++    (0 : MvPolynomial Y R).coeff m = 0 := rfl
++
+@@ -105 +108 @@ end Bil
+-theorem coeff_bra (σ : Multiset ℕ) (f : Tv) (y : ℤ) : (bra σ f).coeff y = MvPolynomial.coeff (Multiset.toFinsupp σ) (f.coeff y) := rfl
++theorem coeff_bra (σ : Multiset ℕ) (f : Tv) (y : ℤ) : (bra σ f).coeff y = (f.coeff y).coeff (Multiset.toFinsupp σ) := rfl
+@@ -109 +112 @@ theorem coeff_emb (s : S) (y : ℤ) : (emb s).coeff y = MvPolynomial.C (s.coeff
+-theorem support_bra (σ : Multiset ℕ) (f : Tv) : (bra σ f).support ⊆ f.support := fun y hy h => hy (by rw [coeff_bra, h, MvPolynomial.coeff_zero])
++theorem support_bra (σ : Multiset ℕ) (f : Tv) : (bra σ f).support ⊆ f.support := fun y hy h => hy (by rw [coeff_bra, h, mvPolynomial_coeff_zero])
+@@ -115 +118 @@ theorem bra_zero (σ : Multiset ℕ) : bra σ 0 = 0 := by
+-  rw [coeff_bra, HahnSeries.coeff_zero, HahnSeries.coeff_zero, MvPolynomial.coeff_zero]
++  rw [coeff_bra, HahnSeries.coeff_zero, HahnSeries.coeff_zero, mvPolynomial_coeff_zero]
+@@ -181,2 +184,2 @@ theorem eq_single_of_degree {Y : Type} {m : Y →₀ ℕ} (h : m.degree = 1) :
+-theorem coeff_linear_mul {p : Vu} (hp : ∀ m, MvPolynomial.coeff m p ≠ 0 → m.degree = 1) (q : Vu) (m : ℕ →₀ ℕ) :
+-    MvPolynomial.coeff m (p * q) = ∑ l ∈ m.support, MvPolynomial.coeff (Finsupp.single l 1) p * MvPolynomial.coeff (m - Finsupp.single l 1) q := by
++theorem coeff_linear_mul {p : Vu} (hp : ∀ m, p.coeff m ≠ 0 → m.degree = 1) (q : Vu) (m : ℕ →₀ ℕ) :
++    (p * q).coeff m = ∑ l ∈ m.support, p.coeff (Finsupp.single l 1) * q.coeff (m - Finsupp.single l 1) := by
+@@ -188 +191 @@ theorem coeff_linear_mul {p : Vu} (hp : ∀ m, MvPolynomial.coeff m p ≠ 0 →
+-  rw [← Finset.sum_image (f := fun x : (ℕ →₀ ℕ) × (ℕ →₀ ℕ) => MvPolynomial.coeff x.1 p * MvPolynomial.coeff x.2 q) hinj]
++  rw [← Finset.sum_image (f := fun x : (ℕ →₀ ℕ) × (ℕ →₀ ℕ) => p.coeff x.1 * q.coeff x.2) hinj]
+@@ -205 +208 @@ theorem coeff_linear_mul {p : Vu} (hp : ∀ m, MvPolynomial.coeff m p ≠ 0 →
+-@[expose] def Lin1 (g : Tv) : Prop := ∀ (y : ℤ) (m : ℕ →₀ ℕ), MvPolynomial.coeff m (g.coeff y) ≠ 0 → m.degree = 1
++@[expose] def Lin1 (g : Tv) : Prop := ∀ (y : ℤ) (m : ℕ →₀ ℕ), (g.coeff y).coeff m ≠ 0 → m.degree = 1
+@@ -220 +223 @@ theorem bra_lin_mul {g : Tv} (hg : Lin1 g) (σ : Multiset ℕ) (f : Tv) : bra σ
+-theorem coeff_single_X (l k : ℕ) : MvPolynomial.coeff (Finsupp.single l 1) (MvPolynomial.X k : Vu) = if l = k then 1 else 0 := by
++theorem coeff_single_X (l k : ℕ) : (MvPolynomial.X k : Vu).coeff (Finsupp.single l 1) = if l = k then 1 else 0 := by
+@@ -228 +231 @@ theorem coeff_single_X (l k : ℕ) : MvPolynomial.coeff (Finsupp.single l 1) (Mv
+-theorem degree_of_coeff_C_mul_X {c : Lu} {k : ℕ} {m : ℕ →₀ ℕ} (h : MvPolynomial.coeff m (MvPolynomial.C c * MvPolynomial.X k : Vu) ≠ 0) : m.degree = 1 := by
++theorem degree_of_coeff_C_mul_X {c : Lu} {k : ℕ} {m : ℕ →₀ ℕ} (h : (MvPolynomial.C c * MvPolynomial.X k : Vu).coeff m ≠ 0) : m.degree = 1 := by
+@@ -242 +245 @@ theorem lin1_tT (k : ℕ) : Lin1 (tT k) := fun y m h => by
+-  · exact absurd (MvPolynomial.coeff_zero m) h
++  · exact absurd (mvPolynomial_coeff_zero m) h
+@@ -251 +254 @@ theorem bra_single_tT (l k : ℕ) : bra {l} (tT k) = if l = k then 1 else 0 := b
+-  · rw [if_neg hy, MvPolynomial.coeff_zero]
++  · rw [if_neg hy, mvPolynomial_coeff_zero]
+@@ -276 +279 @@ theorem lin1_JpV (n : ℕ) : Lin1 (JpV n) := fun y m h => by
+-  · exact absurd (MvPolynomial.coeff_zero m) h
++  · exact absurd (mvPolynomial_coeff_zero m) h
+@@ -295 +298 @@ theorem bra_single_JpV (l n : ℕ) : bra {l} (JpV n) = (bet n l : ℚ) • mo 0
+-  · rw [if_neg hy, MvPolynomial.coeff_zero]
++  · rw [if_neg hy, mvPolynomial_coeff_zero]
+@@ -314 +317 @@ theorem lin1_JpU (E n : ℕ) : Lin1 (HahnSeries.C (JpU E n)) := fun y m h => by
+-  · exact absurd (MvPolynomial.coeff_zero m) h
++  · exact absurd (mvPolynomial_coeff_zero m) h
+@@ -333 +336 @@ theorem bra_single_JpU {E l : ℕ} (hl : l ≤ E) (n : ℕ) : bra {l} (HahnSerie
+-  · rw [if_neg hy, if_neg hy, MvPolynomial.coeff_zero]
++  · rw [if_neg hy, if_neg hy, mvPolynomial_coeff_zero]
+@@ -381 +384 @@ theorem braW_embW_mul (σ : Multiset ℕ) (e : PS) (w : W) : braW σ (embW e * w
+-theorem pderiv_braW (σ : Multiset ℕ) (i : X) (w : W) : MvPowerSeries.pderiv S i (braW σ w) = braW σ (MvPowerSeries.pderiv Tv i w) := by
++theorem pderiv_braW (σ : Multiset ℕ) (i : X) (w : W) : MvPowerSeries.pderiv i (braW σ w) = braW σ (MvPowerSeries.pderiv i w) := by
+diff --git a/eth/proof/rates/GeneralPieces/GenF/Coeff.lean b/eth/proof/rates/GeneralPieces/GenF/Coeff.lean
+index a64be93..46b1b40 100644
+--- a/eth/proof/rates/GeneralPieces/GenF/Coeff.lean
++++ b/eth/proof/rates/GeneralPieces/GenF/Coeff.lean
+@@ -68 +68 @@ omit [Algebra ℚ A] in
+-theorem pderiv_lin (c : X → A) (i : X) : pderiv A i (lin c) = C (c i) := by
++theorem pderiv_lin (c : X → A) (i : X) : pderiv i (lin c) = C (c i) := by
+diff --git a/eth/proof/rates/GeneralPieces/GenF/Normal.lean b/eth/proof/rates/GeneralPieces/GenF/Normal.lean
+index 467a947..65bca8f 100644
+--- a/eth/proof/rates/GeneralPieces/GenF/Normal.lean
++++ b/eth/proof/rates/GeneralPieces/GenF/Normal.lean
+@@ -67,2 +67,2 @@ theorem Normal.mapD_C (d : Derivation ℚ A A) (a : A) : mapD (X := Y) d (MvPowe
+-theorem Normal.pderiv_rat_smul (i : Y) (q : ℚ) (f : MvPowerSeries Y A) : MvPowerSeries.pderiv A i (q • f) = q • MvPowerSeries.pderiv A i f :=
+-  map_rat_smul (MvPowerSeries.pderiv A i).toLinearMap q f
++theorem Normal.pderiv_rat_smul (i : Y) (q : ℚ) (f : MvPowerSeries Y A) : MvPowerSeries.pderiv i (q • f) = q • MvPowerSeries.pderiv i f :=
++  map_rat_smul (MvPowerSeries.pderiv i).toLinearMap q f
+@@ -76,3 +76,3 @@ theorem pderiv_expD_prod {D : Y → Derivation ℚ A A} (hc : ∀ i j a, D i (D
+-    (f g : ι → MvPowerSeries Y A) (hf : ∀ k, MvPowerSeries.pderiv A i (f k) + mapD (D i) (f k) = g k) (hg : ∀ k, expD D (g k) = g k) :
+-    MvPowerSeries.pderiv A i (expD D (s.map f).prod) = ∑ k ∈ s.toFinset, s.count k • (g k * expD D ((s.erase k).map f).prod) := by
+-  have h1 := der_multiset_prod ((MvPowerSeries.pderiv A i : MvPowerSeries Y A →ₗ[A] MvPowerSeries Y A).toAddMonoidHom)
++    (f g : ι → MvPowerSeries Y A) (hf : ∀ k, MvPowerSeries.pderiv i (f k) + mapD (D i) (f k) = g k) (hg : ∀ k, expD D (g k) = g k) :
++    MvPowerSeries.pderiv i (expD D (s.map f).prod) = ∑ k ∈ s.toFinset, s.count k • (g k * expD D ((s.erase k).map f).prod) := by
++  have h1 := der_multiset_prod ((MvPowerSeries.pderiv (R := A) i : MvPowerSeries Y A →ₗ[A] MvPowerSeries Y A).toAddMonoidHom)
+@@ -80 +80 @@ theorem pderiv_expD_prod {D : Y → Derivation ℚ A A} (hc : ∀ i j a, D i (D
+-      show MvPowerSeries.pderiv A i (a * b) = a * MvPowerSeries.pderiv A i b + MvPowerSeries.pderiv A i a * b
++      show MvPowerSeries.pderiv i (a * b) = a * MvPowerSeries.pderiv i b + MvPowerSeries.pderiv i a * b
+@@ -83 +83 @@ theorem pderiv_expD_prod {D : Y → Derivation ℚ A A} (hc : ∀ i j a, D i (D
+-  have h1' : MvPowerSeries.pderiv A i (s.map f).prod = ∑ k ∈ s.toFinset, s.count k • (MvPowerSeries.pderiv A i (f k) * ((s.erase k).map f).prod) := h1
++  have h1' : MvPowerSeries.pderiv i (s.map f).prod = ∑ k ∈ s.toFinset, s.count k • (MvPowerSeries.pderiv i (f k) * ((s.erase k).map f).prod) := h1
+@@ -91,2 +91,2 @@ theorem pderiv_three (i : Y) {a b : MvPowerSeries Y A} (ha : MvPowerSeries.const
+-    MvPowerSeries.pderiv A i (expW a * (expW b * c)) =
+-      (MvPowerSeries.pderiv A i a + MvPowerSeries.pderiv A i b) * (expW a * (expW b * c)) + expW a * (expW b * MvPowerSeries.pderiv A i c) := by
++    MvPowerSeries.pderiv i (expW a * (expW b * c)) =
++      (MvPowerSeries.pderiv i a + MvPowerSeries.pderiv i b) * (expW a * (expW b * c)) + expW a * (expW b * MvPowerSeries.pderiv i c) := by
+@@ -160 +160 @@ theorem der_factor (rd : Bool) (i : X) (k : ℕ) :
+-    MvPowerSeries.pderiv Tv i (MvPowerSeries.C (tT k) + (k : ℚ) • embW (sfB' rd k)) + mapD (DD rd i) (MvPowerSeries.C (tT k) + (k : ℚ) • embW (sfB' rd k)) =
++    MvPowerSeries.pderiv i (MvPowerSeries.C (tT k) + (k : ℚ) • embW (sfB' rd k)) + mapD (DD rd i) (MvPowerSeries.C (tT k) + (k : ℚ) • embW (sfB' rd k)) =
+@@ -162 +162 @@ theorem der_factor (rd : Bool) (i : X) (k : ℕ) :
+-  have h1 : MvPowerSeries.pderiv Tv i (MvPowerSeries.C (tT k) + (k : ℚ) • embW (sfB' rd k)) =
++  have h1 : MvPowerSeries.pderiv i (MvPowerSeries.C (tT k) + (k : ℚ) • embW (sfB' rd k)) =
+@@ -174 +174 @@ theorem pderiv_Phi_ket (rd : Bool) (i : X) (σ' : Multiset ℕ) :
+-    MvPowerSeries.pderiv Tv i (Phi rd (ket rd σ')) =
++    MvPowerSeries.pderiv i (Phi rd (ket rd σ')) =
+@@ -206 +206 @@ theorem pderiv_normal (rd : Bool) {E : ℕ} {σ : Multiset ℕ} (hσ : σ.sum
+-    MvPowerSeries.pderiv S i (normal rd E σ σ') =
++    MvPowerSeries.pderiv i (normal rd E σ σ') =
+@@ -209 +209 @@ theorem pderiv_normal (rd : Bool) {E : ℕ} {σ : Multiset ℕ} (hσ : σ.sum
+-  have hp : MvPowerSeries.pderiv Tv i (Ap rd E) + MvPowerSeries.pderiv Tv i (Bp rd) = MvPowerSeries.C (sel rd (fun n => HahnSeries.C (JpU E n)) JpV i) := by
++  have hp : MvPowerSeries.pderiv i (Ap rd E) + MvPowerSeries.pderiv i (Bp rd) = MvPowerSeries.C (sel rd (fun n => HahnSeries.C (JpU E n)) JpV i) := by
+diff --git a/eth/proof/rates/GeneralPieces/GenF/NormalL.lean b/eth/proof/rates/GeneralPieces/GenF/NormalL.lean
+index 242ede1..35e003f 100644
+--- a/eth/proof/rates/GeneralPieces/GenF/NormalL.lean
++++ b/eth/proof/rates/GeneralPieces/GenF/NormalL.lean
+@@ -37 +37 @@ one for every different part k of σ' (from A⁻ or B⁻). -/
+-  MvPowerSeries.pderiv S i (normal rd E σ σ') =
++  MvPowerSeries.pderiv i (normal rd E σ σ') =
+@@ -57 +57 @@ theorem coeff_add_single (F : PS) (γ : X →₀ ℕ) (i : X) :
+-    MvPowerSeries.coeff (γ + Finsupp.single i 1) F = ((γ i : ℚ) + 1)⁻¹ • MvPowerSeries.coeff γ (MvPowerSeries.pderiv S i F) := by
++    MvPowerSeries.coeff (γ + Finsupp.single i 1) F = ((γ i : ℚ) + 1)⁻¹ • MvPowerSeries.coeff γ (MvPowerSeries.pderiv i F) := by
+diff --git a/eth/proof/rates/GeneralPieces/GenF/PDeriv.lean b/eth/proof/rates/GeneralPieces/GenF/PDeriv.lean
+index 13964a4..9bc6432 100644
+--- a/eth/proof/rates/GeneralPieces/GenF/PDeriv.lean
++++ b/eth/proof/rates/GeneralPieces/GenF/PDeriv.lean
+@@ -36 +36 @@ theorem inv_factorial_succ_mul (n : ℕ) : (((n + 1).factorial : ℚ)⁻¹) * ((
+-theorem pderiv_expN (i : X) (N : ℕ) (w : MvPowerSeries X A) : pderiv A i (expN (N + 1) w) = pderiv A i w * expN N w := by
++theorem pderiv_expN (i : X) (N : ℕ) (w : MvPowerSeries X A) : pderiv i (expN (N + 1) w) = pderiv i w * expN N w := by
+@@ -39 +39 @@ theorem pderiv_expN (i : X) (N : ℕ) (w : MvPowerSeries X A) : pderiv A i (expN
+-  have h0 : pderiv A i (((Nat.factorial 0 : ℚ)⁻¹) • w ^ 0) = 0 := by rw [map_rat_smul, pow_zero, pderiv_one, smul_zero]
++  have h0 : pderiv i (((Nat.factorial 0 : ℚ)⁻¹) • w ^ 0) = 0 := by rw [map_rat_smul, pow_zero, pderiv_one, smul_zero]
+@@ -46 +46 @@ theorem pderiv_expN (i : X) (N : ℕ) (w : MvPowerSeries X A) : pderiv A i (expN
+-theorem pderiv_expW (i : X) {w : MvPowerSeries X A} (hw : constantCoeff w = 0) : pderiv A i (expW w) = pderiv A i w * expW w := by
++theorem pderiv_expW (i : X) {w : MvPowerSeries X A} (hw : constantCoeff w = 0) : pderiv i (expW w) = pderiv i w * expW w := by
+@@ -52 +52 @@ theorem pderiv_expW (i : X) {w : MvPowerSeries X A} (hw : constantCoeff w = 0) :
+-theorem pderiv_mapE (D : A →ₗ[ℚ] A) (i : X) (f : MvPowerSeries X A) : pderiv A i (mapE D f) = mapE D (pderiv A i f) := by
++theorem pderiv_mapE (D : A →ₗ[ℚ] A) (i : X) (f : MvPowerSeries X A) : pderiv i (mapE D f) = mapE D (pderiv i f) := by
+@@ -59 +59 @@ theorem pderiv_mapE (D : A →ₗ[ℚ] A) (i : X) (f : MvPowerSeries X A) : pder
+-theorem pderiv_opX (O : X → A →ₗ[ℚ] A) (i : X) (f : MvPowerSeries X A) : pderiv A i (opX O f) = opX O (pderiv A i f) + mapE (O i) f := by
++theorem pderiv_opX (O : X → A →ₗ[ℚ] A) (i : X) (f : MvPowerSeries X A) : pderiv i (opX O f) = opX O (pderiv i f) + mapE (O i) f := by
+@@ -65 +65 @@ theorem pderiv_opX (O : X → A →ₗ[ℚ] A) (i : X) (f : MvPowerSeries X A) :
+-  have h : ∀ v, pderiv A i (MvPowerSeries.X v * mapE (O v) f) = MvPowerSeries.X v * mapE (O v) (pderiv A i f) + if v = i then mapE (O v) f else 0 := fun v => by
++  have h : ∀ v, pderiv i (MvPowerSeries.X v * mapE (O v) f) = MvPowerSeries.X v * mapE (O v) (pderiv i f) + if v = i then mapE (O v) f else 0 := fun v => by
+@@ -88 +88 @@ theorem pderiv_iterate {O : X → A →ₗ[ℚ] A} (hc : ∀ v v' a, O v (O v' a
+-    pderiv A i ((opX O)^[n + 1] f) = (opX O)^[n + 1] (pderiv A i f) + (n + 1) • (opX O)^[n] (mapE (O i) f) := by
++    pderiv i ((opX O)^[n + 1] f) = (opX O)^[n + 1] (pderiv i f) + (n + 1) • (opX O)^[n] (mapE (O i) f) := by
+@@ -98 +98 @@ theorem pderiv_opN {O : X → A →ₗ[ℚ] A} (hc : ∀ v v' a, O v (O v' a) =
+-    pderiv A i (opN O (N + 1) f) = opN O (N + 1) (pderiv A i f) + opN O N (mapE (O i) f) := by
++    pderiv i (opN O (N + 1) f) = opN O (N + 1) (pderiv i f) + opN O N (mapE (O i) f) := by
+@@ -100 +100 @@ theorem pderiv_opN {O : X → A →ₗ[ℚ] A} (hc : ∀ v v' a, O v (O v' a) =
+-  rw [sum_range_succ', sum_range_succ' (fun n => ((n.factorial : ℚ)⁻¹) • (opX O)^[n] (pderiv A i f)), map_add, map_sum, add_right_comm, ← sum_add_distrib]
++  rw [sum_range_succ', sum_range_succ' (fun n => ((n.factorial : ℚ)⁻¹) • (opX O)^[n] (pderiv i f)), map_add, map_sum, add_right_comm, ← sum_add_distrib]
+@@ -109 +109 @@ theorem pderiv_expOp {O : X → A →ₗ[ℚ] A} (hc : ∀ v v' a, O v (O v' a)
+-    pderiv A i (expOp O f) = expOp O (pderiv A i f) + expOp O (mapE (O i) f) := by
++    pderiv i (expOp O f) = expOp O (pderiv i f) + expOp O (mapE (O i) f) := by
+@@ -116 +116 @@ theorem pderiv_expD {D : X → Derivation ℚ A A} (hc : ∀ i j a, D i (D j a)
+-    pderiv A i (expD D w) = expD D (pderiv A i w) + expD D (mapD (D i) w) :=
++    pderiv i (expD D w) = expD D (pderiv i w) + expD D (mapD (D i) w) :=
+diff --git a/eth/proof/rates/GeneralPieces/GenF/Y.lean b/eth/proof/rates/GeneralPieces/GenF/Y.lean
+index c43848a..802c4d0 100644
+--- a/eth/proof/rates/GeneralPieces/GenF/Y.lean
++++ b/eth/proof/rates/GeneralPieces/GenF/Y.lean
+@@ -104 +104 @@ variable {Z R : Type} [CommRing R] [Algebra ℚ R]
+-theorem pderiv_rat_smul (i : Z) (q : ℚ) (F : MvPowerSeries Z R) : pderiv R i (q • F) = q • pderiv R i F := map_rat_smul (pderiv R i).toLinearMap q F
++theorem pderiv_rat_smul (i : Z) (q : ℚ) (F : MvPowerSeries Z R) : pderiv i (q • F) = q • pderiv i F := map_rat_smul (pderiv i).toLinearMap q F
+@@ -137 +137 @@ theorem embW_lin (c : X → S) : embW (lin c) = lin fun i => emb (c i) := by
+-theorem pderiv_factor (rd : Bool) (i : X) (k : ℕ) : pderiv Tv i (C (tT k) + (k : ℚ) • embW (sfB' rd k)) = C (emb ((k : ℚ) • cB rd k i)) := by
++theorem pderiv_factor (rd : Bool) (i : X) (k : ℕ) : pderiv i (C (tT k) + (k : ℚ) • embW (sfB' rd k)) = C (emb ((k : ℚ) • cB rd k i)) := by
+@@ -143,2 +143,2 @@ theorem pderiv_ket (rd : Bool) (i : X) (σ' : Multiset ℕ) :
+-    pderiv Tv i (ket rd σ') = ∑ k ∈ σ'.toFinset, C (emb (((k : ℚ) * σ'.count k) • cB rd k i)) * ket rd (σ'.erase k) := by
+-  rw [ket, der_prod (R := Tv) (B := W) (pderiv Tv i) σ']
++    pderiv i (ket rd σ') = ∑ k ∈ σ'.toFinset, C (emb (((k : ℚ) * σ'.count k) • cB rd k i)) * ket rd (σ'.erase k) := by
++  rw [ket, der_prod (R := Tv) (B := W) (pderiv i) σ']
+@@ -155 +155 @@ theorem pderiv_xo_outer (rd : Bool) {n : ℕ} (hn : 1 ≤ n) (σ' : Multiset ℕ
+-    pderiv Tv (xo rd n) (outer rd σ') = C (JpV n) * outer rd σ' +
++    pderiv (xo rd n) (outer rd σ') = C (JpV n) * outer rd σ' +
+@@ -165 +165 @@ theorem pderiv_xo_outer (rd : Bool) {n : ℕ} (hn : 1 ≤ n) (σ' : Multiset ℕ
+-theorem pderiv_xi_outer (rd : Bool) (n : ℕ) (σ' : Multiset ℕ) : pderiv Tv (xi rd n) (outer rd σ') = 0 := by
++theorem pderiv_xi_outer (rd : Bool) (n : ℕ) (σ' : Multiset ℕ) : pderiv (xi rd n) (outer rd σ') = 0 := by
+diff --git a/eth/proof/rates/GeneralPieces/GenF/Y2.lean b/eth/proof/rates/GeneralPieces/GenF/Y2.lean
+index a1fc9c3..21cffb6 100644
+--- a/eth/proof/rates/GeneralPieces/GenF/Y2.lean
++++ b/eth/proof/rates/GeneralPieces/GenF/Y2.lean
+@@ -36 +36 @@ open GeneralPieces.Series ClauseBound.Boson LaurentPolynomial Finset
+-theorem y0_nil (σ : Multiset ℕ) (p : Vu) : y0 [] σ p = MvPolynomial.coeff (Multiset.toFinsupp σ) p := rfl
++theorem y0_nil (σ : Multiset ℕ) (p : Vu) : y0 [] σ p = p.coeff (Multiset.toFinsupp σ) := rfl
+@@ -102 +102 @@ theorem mapD_zero (w : W) : mapD (0 : Derivation ℚ Tv Tv) w = 0 := by
+-theorem pderiv_prod (rd : Bool) (E : ℕ) (i : X) (w : W) : MvPowerSeries.pderiv Tv i (expW (Ap rd E) * Phi rd w) =
++theorem pderiv_prod (rd : Bool) (E : ℕ) (i : X) (w : W) : MvPowerSeries.pderiv i (expW (Ap rd E) * Phi rd w) =
+@@ -104,2 +104,2 @@ theorem pderiv_prod (rd : Bool) (E : ℕ) (i : X) (w : W) : MvPowerSeries.pderiv
+-      expW (Ap rd E) * (Phi rd (MvPowerSeries.pderiv Tv i w) + Phi rd (mapD (DD rd i) w)) := by
+-  have h1 : MvPowerSeries.pderiv Tv i (expW (Ap rd E)) = MvPowerSeries.C (sel rd (fun n => HahnSeries.C (JpU E n)) 0 i) * expW (Ap rd E) := by
++      expW (Ap rd E) * (Phi rd (MvPowerSeries.pderiv i w) + Phi rd (mapD (DD rd i) w)) := by
++  have h1 : MvPowerSeries.pderiv i (expW (Ap rd E)) = MvPowerSeries.C (sel rd (fun n => HahnSeries.C (JpU E n)) 0 i) * expW (Ap rd E) := by
+@@ -107 +107 @@ theorem pderiv_prod (rd : Bool) (E : ℕ) (i : X) (w : W) : MvPowerSeries.pderiv
+-  have h2 : MvPowerSeries.pderiv Tv i (Phi rd w) = Phi rd (MvPowerSeries.pderiv Tv i w) + Phi rd (mapD (DD rd i) w) := pderiv_expD (DD_comm rd) i w
++  have h2 : MvPowerSeries.pderiv i (Phi rd w) = Phi rd (MvPowerSeries.pderiv i w) + Phi rd (mapD (DD rd i) w) := pderiv_expD (DD_comm rd) i w
+@@ -113 +113 @@ theorem pderiv_GG_xo (rd : Bool) (E : ℕ) (σ : Multiset ℕ) (n : ℕ) (w : W)
+-    MvPowerSeries.pderiv S (xo rd n) (GG rd E σ w) = GG rd E σ (MvPowerSeries.pderiv Tv (xo rd n) w) := by
++    MvPowerSeries.pderiv (xo rd n) (GG rd E σ w) = GG rd E σ (MvPowerSeries.pderiv (xo rd n) w) := by
+@@ -123,2 +123,2 @@ theorem pderiv_GG_xo (rd : Bool) (E : ℕ) (σ : Multiset ℕ) (n : ℕ) (w : W)
+-theorem pderiv_GG_xi (rd : Bool) {E : ℕ} {σ : Multiset ℕ} (hσ : σ.sum ≤ E) {n : ℕ} (hn : 1 ≤ n) {w : W} (hw : MvPowerSeries.pderiv Tv (xi rd n) w = 0) :
+-    MvPowerSeries.pderiv S (xi rd n) (GG rd E σ w) =
++theorem pderiv_GG_xi (rd : Bool) {E : ℕ} {σ : Multiset ℕ} (hσ : σ.sum ≤ E) {n : ℕ} (hn : 1 ≤ n) {w : W} (hw : MvPowerSeries.pderiv (xi rd n) w = 0) :
++    MvPowerSeries.pderiv (xi rd n) (GG rd E σ w) =
+@@ -152 +152 @@ x^μ. -/
+-theorem Y2 (rd : Bool) (E : ℕ) (a : List ℕ) : Pos a → ∀ (σ : Multiset ℕ) (w : W), σ.sum ≤ E → (∀ n, MvPowerSeries.pderiv Tv (xi rd n) w = 0) →
++theorem Y2 (rd : Bool) (E : ℕ) (a : List ℕ) : Pos a → ∀ (σ : Multiset ℕ) (w : W), σ.sum ≤ E → (∀ n, MvPowerSeries.pderiv (xi rd n) w = 0) →
+@@ -162 +162 @@ theorem Y2 (rd : Bool) (E : ℕ) (a : List ℕ) : Pos a → ∀ (σ : Multiset
+-    have hw' : ∀ m, MvPowerSeries.pderiv Tv (xi rd m) (mapD (JmT n) w) = 0 := fun m => by
++    have hw' : ∀ m, MvPowerSeries.pderiv (xi rd m) (mapD (JmT n) w) = 0 := fun m => by
+diff --git a/eth/proof/rates/GeneralPieces/GenF/YY.lean b/eth/proof/rates/GeneralPieces/GenF/YY.lean
+index e1786fe..39e91a6 100644
+--- a/eth/proof/rates/GeneralPieces/GenF/YY.lean
++++ b/eth/proof/rates/GeneralPieces/GenF/YY.lean
+@@ -39 +39 @@ the coefficient ⟨τ|Y(t^ν, v)|σ'⟩ = ⟨τ|t^ν[r]|σ'⟩·v^{r−|ν|} wit
+-@[expose] def StY1' : Prop := ∀ (rd : Bool) (n : ℕ) (σ' : Multiset ℕ), MvPowerSeries.pderiv Tv (xi rd n) (expW (Bp rd) * ket rd σ') = 0
++@[expose] def StY1' : Prop := ∀ (rd : Bool) (n : ℕ) (σ' : Multiset ℕ), MvPowerSeries.pderiv (xi rd n) (expW (Bp rd) * ket rd σ') = 0
+@@ -50 +50 @@ inner family. -/
+-    ∀ w : W, (∀ n, MvPowerSeries.pderiv Tv (xi rd n) w = 0) →
++    ∀ w : W, (∀ n, MvPowerSeries.pderiv (xi rd n) w = 0) →
+@@ -59 +59 @@ inner family. -/
+-theorem form_eq_sum (ℓ : Vu →ₗ[Lu] Lu) (p : Vu) : ℓ p = ∑ m ∈ p.support, MvPolynomial.coeff m p * ℓ (MvPolynomial.monomial m 1) := by
++theorem form_eq_sum (ℓ : Vu →ₗ[Lu] Lu) (p : Vu) : ℓ p = ∑ m ∈ p.support, p.coeff m * ℓ (MvPolynomial.monomial m 1) := by
+@@ -63 +63 @@ theorem form_eq_sum (ℓ : Vu →ₗ[Lu] Lu) (p : Vu) : ℓ p = ∑ m ∈ p.supp
+-  have e : MvPolynomial.monomial m (MvPolynomial.coeff m p) = MvPolynomial.coeff m p • MvPolynomial.monomial m (1 : Lu) := by
++  have e : MvPolynomial.monomial m (p.coeff m) = p.coeff m • MvPolynomial.monomial m (1 : Lu) := by
+@@ -76 +76 @@ theorem map_eq_fP (h0 : StOp0) {a b : List ℕ} {σ σ' : Multiset ℕ} (hσ' :
+-  have hc : ∀ τ : Multiset ℕ, MvPolynomial.coeff (Multiset.toFinsupp τ) (g.coeff y) =
++  have hc : ∀ τ : Multiset ℕ, (g.coeff y).coeff (Multiset.toFinsupp τ) =
+@@ -81 +81 @@ theorem map_eq_fP (h0 : StOp0) {a b : List ℕ} {σ σ' : Multiset ℕ} (hσ' :
+-    have e1 : ∑ m ∈ (g.coeff y).support, MvPolynomial.coeff m (g.coeff y) * ℓ (MvPolynomial.monomial m 1) =
++    have e1 : ∑ m ∈ (g.coeff y).support, (g.coeff y).coeff m * ℓ (MvPolynomial.monomial m 1) =
+@@ -83 +83 @@ theorem map_eq_fP (h0 : StOp0) {a b : List ℕ} {σ σ' : Multiset ℕ} (hσ' :
+-          MvPolynomial.coeff (Multiset.toFinsupp τ) (g.coeff y) * ℓ (MvPolynomial.monomial (Multiset.toFinsupp τ) 1) := by
++          (g.coeff y).coeff (Multiset.toFinsupp τ) * ℓ (MvPolynomial.monomial (Multiset.toFinsupp τ) 1) := by
+@@ -98 +98 @@ theorem map_eq_fP (h0 : StOp0) {a b : List ℕ} {σ σ' : Multiset ℕ} (hσ' :
+-      have h4 : MvPolynomial.coeff (Multiset.toFinsupp τ) (g.coeff y) = 0 := by
++      have h4 : (g.coeff y).coeff (Multiset.toFinsupp τ) = 0 := by
+@@ -121 +121 @@ theorem stY_of (h1 : StY1) (h1' : StY1') (h0 : StOp0) (h2 : StY2) (hxo : StXo) :
+-  have hfree : ∀ n, MvPowerSeries.pderiv Tv (xi rd n) (pdL (b.map (xo rd)) (expW (Bp rd) * ket rd σ')) = 0 := fun n =>
++  have hfree : ∀ n, MvPowerSeries.pderiv (xi rd n) (pdL (b.map (xo rd)) (expW (Bp rd) * ket rd σ')) = 0 := fun n =>
+diff --git a/eth/proof/rates/GeneralPieces/Group/Lemma.lean b/eth/proof/rates/GeneralPieces/Group/Lemma.lean
+index 037e1e5..b21eb6f 100644
+--- a/eth/proof/rates/GeneralPieces/Group/Lemma.lean
++++ b/eth/proof/rates/GeneralPieces/Group/Lemma.lean
+@@ -122 +122 @@ theorem abs_toInst_merge_le [Fintype J] [LinearOrder J] [Fintype J'] [LinearOrde
+-      refine Finset.prod_le_prod (fun _ _ => abs_nonneg _) fun b _ => ?_
++      refine Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun b _ => ?_
+diff --git a/eth/proof/rates/GeneralPieces/Half/List.lean b/eth/proof/rates/GeneralPieces/Half/List.lean
+index 7f2552e..1f29267 100644
+--- a/eth/proof/rates/GeneralPieces/Half/List.lean
++++ b/eth/proof/rates/GeneralPieces/Half/List.lean
+@@ -189 +189 @@ theorem coef_op_polyK (k : ℤ × List ℕ → ℚ) {A : ClauseBound.Boson.FA} (
+-    have h3 : ∀ f g : V, coef π (f + g) = coef π f + coef π g := fun f g => coeff_add _ f g
++    have h3 : ∀ f g : V, coef π (f + g) = coef π f + coef π g := fun f g => MvPolynomial.coeff_add _ f g
+diff --git a/eth/proof/rates/GeneralPieces/Ring/Basic.lean b/eth/proof/rates/GeneralPieces/Ring/Basic.lean
+index ad550b6..27255ec 100644
+--- a/eth/proof/rates/GeneralPieces/Ring/Basic.lean
++++ b/eth/proof/rates/GeneralPieces/Ring/Basic.lean
+@@ -118 +118 @@ theorem mem_VE_iff (E : ℤ) (f : V) : f ∈ VE E ↔ ∀ μ, coef μ f ≠ 0
+-      exact absurd (coeff_zero _) hμ
++      simp [coef] at hμ
+@@ -122 +122 @@ theorem mem_VE_iff (E : ℤ) (f : V) : f ∈ VE E ↔ ∀ μ, coef μ f ≠ 0
+-      have h0 : coef π (0 : V) = 0 := coeff_zero _
++      have h0 : coef π (0 : V) = 0 := by simp [coef]
+@@ -131 +131 @@ theorem tpow_mem_VE (μ : Ptn) : tpow μ ∈ VE (wt μ : ℤ) := by
+-theorem eq_sum_tpow (f : V) : f = ∑ d ∈ f.support, coeff d f • tpow (Finsupp.toMultiset d) := by
++theorem eq_sum_tpow (f : V) : f = ∑ d ∈ f.support, f.coeff d • tpow (Finsupp.toMultiset d) := by
+@@ -145 +145 @@ theorem mem_VE_zero (f : V) : f ∈ VE 0 ↔ ∃ q : ℚ, f = C q := by
+-    refine ⟨coeff 0 f, ext_coef fun π => ?_⟩
++    refine ⟨f.coeff 0, ext_coef fun π => ?_⟩
+diff --git a/eth/proof/rates/GeneralPieces/Ring/LemmaQ.lean b/eth/proof/rates/GeneralPieces/Ring/LemmaQ.lean
+index 1b82205..ef6a0a9 100644
+--- a/eth/proof/rates/GeneralPieces/Ring/LemmaQ.lean
++++ b/eth/proof/rates/GeneralPieces/Ring/LemmaQ.lean
+@@ -55 +55 @@ the column of b of the matrix of a[−h]. -/
+-theorem coef_add (π : Ptn) (f g : V) : coef π (f + g) = coef π f + coef π g := coeff_add _ _ _
++theorem coef_add (π : Ptn) (f g : V) : coef π (f + g) = coef π f + coef π g := MvPolynomial.coeff_add _ _ _
+@@ -59 +59 @@ theorem coef_sub (π : Ptn) (f g : V) : coef π (f - g) = coef π f - coef π g
+-theorem coef_zero (π : Ptn) : coef π (0 : V) = 0 := coeff_zero _
++theorem coef_zero (π : Ptn) : coef π (0 : V) = 0 := by simp [coef]
+@@ -220 +220 @@ theorem tri_pairing (hOp : OpFacts) (h : ℕ) : Tri fun a b f => pairing h a b
+-  add₁ a a' b f := by rw [pairing, hOp.add_left, coeff_add, add_smul]; rfl
++  add₁ a a' b f := by rw [pairing, hOp.add_left, MvPolynomial.coeff_add, add_smul]; rfl
+@@ -222 +222 @@ theorem tri_pairing (hOp : OpFacts) (h : ℕ) : Tri fun a b f => pairing h a b
+-  add₂ a b b' f := by rw [pairing, hOp.add_right, coeff_add, add_smul]; rfl
++  add₂ a b b' f := by rw [pairing, hOp.add_right, MvPolynomial.coeff_add, add_smul]; rfl
+diff --git a/eth/proof/rates/GeneralPieces/Ring/Op.lean b/eth/proof/rates/GeneralPieces/Ring/Op.lean
+index 0b75a94..fa5624f 100644
+--- a/eth/proof/rates/GeneralPieces/Ring/Op.lean
++++ b/eth/proof/rates/GeneralPieces/Ring/Op.lean
+@@ -65 +65 @@ theorem isInt_add {f g : V} (hf : IsInt f) (hg : IsInt g) : IsInt (f + g) := fun
+-  exact ⟨z + z', by rw [coeff_add, hz, hz']; push_cast; rfl⟩
++  exact ⟨z + z', by rw [MvPolynomial.coeff_add, hz, hz']; push_cast; rfl⟩
+diff --git a/eth/proof/rates/GeneralPieces/Ring/OpFacts.lean b/eth/proof/rates/GeneralPieces/Ring/OpFacts.lean
+index a764933..dad8773 100644
+--- a/eth/proof/rates/GeneralPieces/Ring/OpFacts.lean
++++ b/eth/proof/rates/GeneralPieces/Ring/OpFacts.lean
+@@ -72 +72 @@ theorem Bd.add {f g : V} {E : ℤ} (hf : Bd f E) (hg : Bd g E) : Bd (f + g) E :=
+-    rw [coeff_add, h, h', add_zero]
++    rw [MvPolynomial.coeff_add, h, h', add_zero]
+@@ -262 +262 @@ theorem op_eq_sum (a : V) (r : ℤ) (f : V) {S : Finset (ℕ+ →₀ ℕ)} (hS :
+-    op a r f = ∑ m ∈ S, coeff m a • opMon (Finsupp.toMultiset m).toList r f := by
++    op a r f = ∑ m ∈ S, a.coeff m • opMon (Finsupp.toMultiset m).toList r f := by
+@@ -285 +285 @@ theorem op_add_left (a a' : V) (r : ℤ) (f : V) : op (a + a') r f = op a r f +
+-  exact sum_congr rfl fun m _ => by rw [coeff_add, add_smul]
++  exact sum_congr rfl fun m _ => by rw [MvPolynomial.coeff_add, add_smul]
+diff --git a/eth/proof/rates/GeneralPieces/Ring/Pieces.lean b/eth/proof/rates/GeneralPieces/Ring/Pieces.lean
+index 42444ca..dad9173 100644
+--- a/eth/proof/rates/GeneralPieces/Ring/Pieces.lean
++++ b/eth/proof/rates/GeneralPieces/Ring/Pieces.lean
+@@ -132 +132 @@ theorem isInt_add {f g : V} (hf : IsInt f) (hg : IsInt g) : IsInt (f + g) := fun
+-  exact ⟨z + w, by rw [coeff_add, hz, hw]; push_cast; rfl⟩
++  exact ⟨z + w, by rw [MvPolynomial.coeff_add, hz, hw]; push_cast; rfl⟩
+diff --git a/eth/proof/rates/GeneralPieces/Ring/Sizes.lean b/eth/proof/rates/GeneralPieces/Ring/Sizes.lean
+index d581111..78698e4 100644
+--- a/eth/proof/rates/GeneralPieces/Ring/Sizes.lean
++++ b/eth/proof/rates/GeneralPieces/Ring/Sizes.lean
+@@ -220 +220 @@ theorem abs_entry_le' {h : ℕ} (hh : 1 ≤ h) (a : List ℕ+) (ha : (toL a).sum
+-@[expose] noncomputable def l1 (a : V) : ℚ := ∑ m ∈ a.support, |coeff m a|
++@[expose] noncomputable def l1 (a : V) : ℚ := ∑ m ∈ a.support, |a.coeff m|
+@@ -222 +222 @@ theorem abs_entry_le' {h : ℕ} (hh : 1 ≤ h) (a : List ℕ+) (ha : (toL a).sum
+-theorem l1_eq_sum {a : V} {S : Finset (ℕ+ →₀ ℕ)} (hS : a.support ⊆ S) : l1 a = ∑ m ∈ S, |coeff m a| :=
++theorem l1_eq_sum {a : V} {S : Finset (ℕ+ →₀ ℕ)} (hS : a.support ⊆ S) : l1 a = ∑ m ∈ S, |a.coeff m| :=
+@@ -233 +233 @@ theorem l1_add_le (a b : V) : l1 (a + b) ≤ l1 a + l1 b := by
+-  exact sum_le_sum fun m _ => by rw [coeff_add]; exact abs_add_le _ _
++  exact sum_le_sum fun m _ => by rw [MvPolynomial.coeff_add]; exact abs_add_le _ _
+@@ -252 +252 @@ theorem l1_mul_le (a b : V) : l1 (a * b) ≤ l1 a * l1 b := by
+-  have e : a * b = ∑ m ∈ a.support, ∑ m' ∈ b.support, monomial (m + m') (coeff m a * coeff m' b) := by
++  have e : a * b = ∑ m ∈ a.support, ∑ m' ∈ b.support, monomial (m + m') (a.coeff m * b.coeff m') := by
+@@ -256 +256 @@ theorem l1_mul_le (a b : V) : l1 (a * b) ≤ l1 a * l1 b := by
+-  calc l1 (a * b) ≤ ∑ m ∈ a.support, ∑ m' ∈ b.support, |coeff m a| * |coeff m' b| := by
++  calc l1 (a * b) ≤ ∑ m ∈ a.support, ∑ m' ∈ b.support, |a.coeff m| * |b.coeff m'| := by
+@@ -296 +296 @@ theorem coeff_angle (h i : ℕ) (a : V) (m : ℕ+ →₀ ℕ) :
+-    coeff m (angle h i a) = if Finsupp.weight wgt m ≤ h then ((Finsupp.weight wgt m + h).choose i : ℚ) * coeff m a else 0 := by
++    (angle h i a).coeff m = if Finsupp.weight wgt m ≤ h then ((Finsupp.weight wgt m + h).choose i : ℚ) * a.coeff m else 0 := by
+@@ -350 +350 @@ theorem coef_op (a : V) (r : ℤ) (σ' σ : Ptn) :
+-    coef σ' (op a r (tpow σ)) = ∑ m ∈ a.support, coeff m a * coef σ' (opMon (Finsupp.toMultiset m).toList r (tpow σ)) := by
++    coef σ' (op a r (tpow σ)) = ∑ m ∈ a.support, a.coeff m * coef σ' (opMon (Finsupp.toMultiset m).toList r (tpow σ)) := by
+diff --git a/eth/proof/rates/PaddedDescent/Col/Colouring.lean b/eth/proof/rates/PaddedDescent/Col/Colouring.lean
+index 3542fa3..13dff5f 100644
+--- a/eth/proof/rates/PaddedDescent/Col/Colouring.lean
++++ b/eth/proof/rates/PaddedDescent/Col/Colouring.lean
+@@ -8,0 +9 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
++public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+@@ -100 +101 @@ theorem sum_exp_le (x : ι → ℝ) (hx0 : ∀ b, 0 ≤ x b) (hx1 : ∀ b, x b
+-        refine Finset.prod_le_prod (fun b _ => ?_) fun b _ => e4 b
++        refine Finset.prod_le_prod₀ (fun b _ => ?_) fun b _ => e4 b
+diff --git a/eth/proof/rates/PaddedDescent/F/MarkPi.lean b/eth/proof/rates/PaddedDescent/F/MarkPi.lean
+index b80a91d..63608c7 100644
+--- a/eth/proof/rates/PaddedDescent/F/MarkPi.lean
++++ b/eth/proof/rates/PaddedDescent/F/MarkPi.lean
+@@ -258,2 +257,0 @@ public theorem card_layP_vset (σ : ℕ → Bool) (Ls : List Fml) (i : ℕ) : (l
+-  ext e
+-  simp [clAt]
+diff --git a/eth/proof/rates/PaddedDescent/F/MarkSize.lean b/eth/proof/rates/PaddedDescent/F/MarkSize.lean
+index 4ca9554..f16a664 100644
+--- a/eth/proof/rates/PaddedDescent/F/MarkSize.lean
++++ b/eth/proof/rates/PaddedDescent/F/MarkSize.lean
+@@ -166,2 +165,0 @@ theorem sum_length_tst_le (k i : ℕ) (hk : ∀ C ∈ Ls.getD i [], C.length ≤
+-      ext e
+-      simp
+@@ -191,2 +188,0 @@ theorem sum_length_tst_le (k i : ℕ) (hk : ∀ C ∈ Ls.getD i [], C.length ≤
+-  ext e
+-  simp [clAt]
+@@ -230,2 +225,0 @@ theorem sum_length_tst_node_le {a : ℕ} (ha : a < g) :
+-    ext e
+-    simp
+diff --git a/eth/proof/rates/PiecesCounted/Assume.lean b/eth/proof/rates/PiecesCounted/Assume.lean
+index e625ea3..83392e2 100644
+--- a/eth/proof/rates/PiecesCounted/Assume.lean
++++ b/eth/proof/rates/PiecesCounted/Assume.lean
+@@ -61 +61 @@ theorem assume_computes {D : Data} {ρ : ℝ} {c : ℕ} {Alg : Stepped (List Uni
+-        rfl
++        simp [afterFirst]
+@@ -79,2 +79,3 @@ theorem assume_computes {D : Data} {ρ : ℝ} {c : ℕ} {Alg : Stepped (List Uni
+-        have e : afterFirst ((u, .inr (.inr (.inr (.inr ((tr, side), i, l1, l2, θ))))), .inl (D.cap u.length tr i : ℤ)) = .inr (u, .inr (.inr (.inr (.inr ((tr, side), i, l1, l2, θ))))) :=
+-          if_pos hp
++        have e : afterFirst ((u, .inr (.inr (.inr (.inr ((tr, side), i, l1, l2, θ))))), .inl (D.cap u.length tr i : ℤ)) = .inr (u, .inr (.inr (.inr (.inr ((tr, side), i, l1, l2, θ))))) := by
++          simp [afterFirst]
++          omega
+@@ -89 +90,3 @@ theorem assume_computes {D : Data} {ρ : ℝ} {c : ℕ} {Alg : Stepped (List Uni
+-        · have e : afterFirst ((u, .inr (.inr (.inr (.inr ((tr, false), i, l1, l2, θ))))), .inl (D.cap u.length tr i : ℤ)) = .inl (.inl (if l1 ++ l2 = θ then 1 else 0)) := if_neg hn
++        · have e : afterFirst ((u, .inr (.inr (.inr (.inr ((tr, false), i, l1, l2, θ))))), .inl (D.cap u.length tr i : ℤ)) = .inl (.inl (if l1 ++ l2 = θ then 1 else 0)) := by
++            simp [afterFirst]
++            omega
+@@ -95 +98,3 @@ theorem assume_computes {D : Data} {ρ : ℝ} {c : ℕ} {Alg : Stepped (List Uni
+-                .inr (u, .inr (.inr (.inr (.inl (i, θ.take u.length, θ.drop u.length, l1, l2))))) := if_neg hn
++                .inr (u, .inr (.inr (.inr (.inl (i, θ.take u.length, θ.drop u.length, l1, l2))))) := by
++              simp [afterFirst]
++              omega
+@@ -100 +105,3 @@ theorem assume_computes {D : Data} {ρ : ℝ} {c : ℕ} {Alg : Stepped (List Uni
+-                .inr (u, .inr (.inr (.inr (.inl (i, θ.take u.length, l1, θ.drop u.length, l2))))) := if_neg hn
++                .inr (u, .inr (.inr (.inr (.inl (i, θ.take u.length, l1, θ.drop u.length, l2))))) := by
++              simp [afterFirst]
++              omega
+diff --git a/eth/proof/rates/PiecesCounted/Trimmed.lean b/eth/proof/rates/PiecesCounted/Trimmed.lean
+index 627d574..4364b6b 100644
+--- a/eth/proof/rates/PiecesCounted/Trimmed.lean
++++ b/eth/proof/rates/PiecesCounted/Trimmed.lean
+@@ -142,0 +143,40 @@ number of bits of that factorization. -/
++/-- The comparison used to truncate an integer answer. -/
++@[expose] def capWithinB (p : (List Unit × Question) × ℤ) : Bool :=
++  decide (p.2 ≤ ((2 * p.1.1.length : ℕ) : ℤ))
++
++@[fun_prop] theorem capWithinB_polyT : PolyT capWithinB := by
++  apply PolyT.decide_leZ
++  · fun_prop
++  · exact PolyT.natCast (by fun_prop)
++
++@[simp] theorem capWithinB_eq (p : (List Unit × Question) × ℤ) :
++    capWithinB p = decide (p.2 ≤ ((2 * p.1.1.length : ℕ) : ℤ)) := rfl
++
++attribute [irreducible] capWithinB
++
++/-- The same comparison after forgetting whether the oracle answer is an integer or a list. -/
++@[expose] def answerWithinB (p : (List Unit × Question) × Answer) : Bool :=
++  decide (p.2.elim (fun z => z) (fun _ => 0) ≤ ((2 * p.1.1.length : ℕ) : ℤ))
++
++@[fun_prop] theorem answerWithinB_polyT : PolyT answerWithinB := by
++  apply PolyT.decide_leZ
++  · fun_prop
++  · exact PolyT.natCast (by fun_prop)
++
++@[simp] theorem answerWithinB_eq (p : (List Unit × Question) × Answer) :
++    answerWithinB p = decide (p.2.elim (fun z => z) (fun _ => 0) ≤ ((2 * p.1.1.length : ℕ) : ℤ)) := rfl
++
++attribute [irreducible] answerWithinB
++
++/-- Check whether two list fragments concatenate to a third list. -/
++@[expose] def joinedB (p : List Bool × List Bool × List Bool) : Bool :=
++  decide (p.1 ++ p.2.1 = p.2.2)
++
++@[fun_prop] theorem joinedB_polyT : PolyT joinedB :=
++  PolyT.decide_eq (by fun_prop) (by fun_prop)
++
++@[simp] theorem joinedB_eq (p : List Bool × List Bool × List Bool) :
++    joinedB p = decide (p.1 ++ p.2.1 = p.2.2) := rfl
++
++attribute [irreducible] joinedB
++
+@@ -143,0 +184 @@ number of bits of that factorization. -/
++
+@@ -146 +187 @@ number of bits of that factorization. -/
+-    q.elim (fun _ => .inl (p.2.elim (fun z => .inl (if z ≤ ((2 * p.1.1.length : ℕ) : ℤ) then z else ((2 * p.1.1.length : ℕ) : ℤ))) fun l => .inr l)) fun q =>
++    q.elim (fun _ => .inl (p.2.elim (fun z => .inl (bif capWithinB (p.1, z) then z else ((2 * p.1.1.length : ℕ) : ℤ))) fun l => .inr l)) fun q =>
+@@ -148 +189 @@ number of bits of that factorization. -/
+-        if p.2.elim (fun z => z) (fun _ => 0) ≤ ((2 * p.1.1.length : ℕ) : ℤ) then .inr p.1
++        bif answerWithinB p then .inr p.1
+@@ -152 +193 @@ number of bits of that factorization. -/
+-        else .inl (.inl (if q.2.2.1 ++ q.2.2.2.1 = q.2.2.2.2 then 1 else 0))
++        else .inl (.inl (bif joinedB (q.2.2.1, q.2.2.2.1, q.2.2.2.2) then 1 else 0))
+@@ -163 +204,3 @@ theorem firstQ_polyT : PolyT firstQ := by unfold firstQ; fun_prop
+-theorem afterFirst_polyT : PolyT afterFirst := by unfold afterFirst; fun_prop
++theorem afterFirst_polyT : PolyT afterFirst := by
++  unfold afterFirst
++  fun_prop
+diff --git a/eth/proof/statements/AppHalfPiecesStatement.lean b/eth/proof/statements/AppHalfPiecesStatement.lean
+index a0d93a2..78a34d5 100644
+--- a/eth/proof/statements/AppHalfPiecesStatement.lean
++++ b/eth/proof/statements/AppHalfPiecesStatement.lean
+@@ -79 +79 @@ noncomputable def tpow (μ : Ptn) : V := monomial (Multiset.toFinsupp μ) 1
+-noncomputable def coef (μ : Ptn) (f : V) : ℚ := coeff (Multiset.toFinsupp μ) f
++noncomputable def coef (μ : Ptn) (f : V) : ℚ := f.coeff (Multiset.toFinsupp μ)
+@@ -105 +105 @@ noncomputable def opMon (μ : List ℕ+) (r : ℤ) (f : V) : V := ∑ᶠ ks ∈
+-noncomputable def op (a : V) (r : ℤ) (f : V) : V := ∑ m ∈ a.support, coeff m a • opMon (Finsupp.toMultiset m).toList r f
++noncomputable def op (a : V) (r : ℤ) (f : V) : V := ∑ m ∈ a.support, a.coeff m • opMon (Finsupp.toMultiset m).toList r f
+@@ -120 +120 @@ structure OpFacts : Prop where
+-def IsInt (f : V) : Prop := ∀ m, ∃ z : ℤ, coeff m f = z
++def IsInt (f : V) : Prop := ∀ m, ∃ z : ℤ, f.coeff m = z
+@@ -131 +131 @@ structure O1 : Prop where
+-noncomputable def pairing (h : ℕ) (a b : V) : ℚ := coeff 0 (op a (-(h : ℤ)) b)
++noncomputable def pairing (h : ℕ) (a b : V) : ℚ := (op a (-(h : ℤ)) b).coeff 0
+diff --git a/eth/proof/threesat/Printed/GroupingEntry.lean b/eth/proof/threesat/Printed/GroupingEntry.lean
+index 637a2b9..93c4d0b 100644
+--- a/eth/proof/threesat/Printed/GroupingEntry.lean
++++ b/eth/proof/threesat/Printed/GroupingEntry.lean
+@@ -197 +197 @@ theorem abs_prod_le_pow {ι : Type} (s : Finset ι) (f : ι → ℤ) (m : ℤ) (
+-  exact Finset.prod_le_prod (fun i _ => abs_nonneg _) h
++  exact Finset.prod_le_prod₀ (fun i _ => abs_nonneg _) h
+@@ -244 +244 @@ theorem card_settings_le (h : N.Is P B) (hK0 : 0 < K) (x : ℕ) (γ : Fin K) (hG
+-  calc ∏ a with Paper.grouping hK0 x a = γ, #(N.S a) ≤ ∏ a with Paper.grouping hK0 x a = γ, 2 ^ P := Finset.prod_le_prod (fun _ _ => Nat.zero_le _) fun a _ =>
++  calc ∏ a with Paper.grouping hK0 x a = γ, #(N.S a) ≤ ∏ a with Paper.grouping hK0 x a = γ, 2 ^ P := Finset.prod_le_prod₀ (fun _ _ => Nat.zero_le _) fun a _ =>
