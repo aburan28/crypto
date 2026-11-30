@@ -1394,6 +1394,24 @@ def conductor_fixed80_multifield_endpoints(ref, since):
                      source=f"{path}@{commit}")
 
 
+def conductor_compact120_qualification(ref, since):
+    """Qualified construction counts only; no conductor-size or timing promotion."""
+    path = "research/prime_conductor_gap80_20261031/rust-compact120-20261130/results/evidence.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.compact120-qualified-construction/v1"
+                or data.get("qualification_passed") is not True
+                or data.get("parameter_prime_bits") != 120
+                or data.get("ECDLP_subgroup_bits") != 32):
+            continue
+        for name in ("native_images", "independent_miller_steps",
+                     "rejected_corrupted_roots", "native_miller_step_calls"):
+            emit(f"conductor.compact120.qualification.{name}", data.get(name),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                 better="neutral", label="Independently replayed compact-construction count; prime degree120/q32; global conductor review and endpoint measurements remain open",
+                 source=f"{path}@{commit}")
+
+
 def conductor_source_candidate_sizes(ref, since):
     """Native candidate sizes are separate from actually crossed End ratios."""
     path = "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/native-candidate.json"
@@ -1858,6 +1876,7 @@ def main():
     conductor_compact_global_binding(a.ref, a.since)
     conductor_fixed80_multifield_qualification(a.ref, a.since)
     conductor_fixed80_multifield_endpoints(a.ref, a.since)
+    conductor_compact120_qualification(a.ref, a.since)
     conductor_source_candidate_sizes(a.ref, a.since)
     conductor_memory_frontier(a.ref, a.since)
     jacobian_catalog(a.ref, a.since)
