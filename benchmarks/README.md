@@ -16,6 +16,10 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic 120-bit prime compact-isogeny construction (outside admitted performance results):
+[32 explicit images, 218 independently replayed steps and 64 altered-root rejections](20261130-conductor120-compact-qualification-a-l0/README.md).
+Exact prime/order/kernel checks pass; global conductor review, conventional target coefficients and matched120 endpoint measurements remain open. [pcc:unverified]
+
 Diagnostic Fp5 degree311 kernel-pole qualification (outside admitted performance results):
 [All310 supplied poles and selected signed cosets,2026-11-30](20261130-p192-degree311-fp5-poles/README.md).
 All323 original/fresh/checker inputs match; nine artifact corruptions reject.

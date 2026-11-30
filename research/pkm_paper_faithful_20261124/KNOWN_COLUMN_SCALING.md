@@ -961,3 +961,37 @@ the F4 exceeded the bound on every system (the oracle fell back to the exact
 `|V|^m` grid). Whether the binding internal limit at the highest bounds is
 degree or nnz, the m = 5 system never decides under any setting tried, while
 m = 4 decides at 7 under the identical protocol.
+
+## PROVISIONAL — `D_reg(5) > 20` is engine-dependent; the tower order may solve m = 5 at D = 8
+
+The degree-20 refusal above was measured with the bench's plain `f4` engine.
+That engine is **not** a neutral instrument on these tower systems: with an
+explicit cap it fails to decide the *m = 4* density-1 cell at cap 9 (85 s,
+`cols_to_sol = cols`) — a cell the pilot's `f4_fp_tower` engine solves in 5 s
+at `D = 7`. So its refusals at m = 5 bound the plain F4, not the system.
+
+Two runs today bear directly on this:
+
+- **Tower order, long budget** (`pkm_tower_pilot --engine tower`, p = 281,
+  m = 5, t = 3, density 0.97, budget 1800 s): the run **completed without a
+  timeout** at 1453 s with `Dmax = 8, reached = 9, cols_to_sol = 88126 <
+  cols = 300163` — the exact signature of the solved m = 2–4 cells
+  (timeouts show `Dmax = reached` and `cols_to_sol = cols`). If confirmed, the
+  m = 5 system decides at **D = 8 = m + 3** and the linear law holds one step
+  further; the `sig` order, by contrast, climbed to weighted degree 23 without
+  solving (624 s), so the result is order-specific. The `hky*` engines could
+  not be run under the planted protocol (they return zeros on every cell,
+  including the trivial m = 2 control; they are a fall-degree mode needing
+  their own driver).
+- **Caveat on the signature**: `f4_fp_tower` sets `max_cols_to_solution` and
+  `steps_to_solution` on *both* the solved branch and the inconsistent branch,
+  so the no-timeout line alone does not exclude an inconsistent termination.
+  An unfiltered re-run (summary JSON, `planted_violations`, violation flag) is
+  in progress, together with the decisive m = 6 long run (p = 577, budget
+  7200 s).
+
+Until those land, treat the two preceding sections as follows: the solved
+optimization table and its sensitivity analysis stand (they are arithmetic);
+the statement "the crossover does not exist in the measured cost model" is
+**withdrawn pending verification** — it rested on an engine whose m = 4
+behaviour already disqualified it.
