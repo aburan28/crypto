@@ -5291,7 +5291,8 @@ mod tests {
     #[test]
     fn quadratic_verify_compares_vertical_map_by_field_value() {
         let model_value = quadratic_f25_model();
-        let model = strict_model(&model_value).unwrap();
+        let model = strict_model(&model_value)
+            .unwrap_or_else(|_| panic!("quadratic verification fixture must parse"));
         let mut certificate = checker::construct(&model);
         assert_eq!(certificate.y_v, vec!["0x1".to_string()]);
         certificate.y_v = vec!["1".into()];
