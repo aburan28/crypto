@@ -1591,3 +1591,37 @@ claim that the missing Frobenius jet constructor exists or is fast.
 
 No `maxHeartbeats`, `maxRecDepth`, `native_decide`, copied curve group law or
 per-curve theorem is permitted.
+
+## Affine Frobenius fixed/anti-fixed finite-module gate
+
+1. **Structure above.** The formal object is the explicit rank-two module
+   `(Fin 2 -> ZMod 4)`. The class-16 identity, class-25 shear, class-28
+   symmetric shear and class-32 negative identity are concrete endomorphisms.
+2. **Theorems used as stated.** `Fintype.card` and decidable equality on the
+   finite module are inherited from Mathlib. The cardinals are closed by
+   kernel-checked `decide`; `native_decide` is not used.
+3. **Object as an instance.** Protocol 004 counts ordinary fixed vectors
+   `Mv=v`. Protocol 005 changes the supplied Frobenius action by the quadratic
+   twist sign and counts anti-fixed vectors `Mv=-v`, equivalently fixed
+   vectors of `-M`.
+4. **Assembly probe.** `lake build H116ReturnPhase` and the scoped proof auditor
+   must pass at default limits. The source prints the axiom dependencies for
+   every endpoint.
+5. **Missing components only.** The finite cardinalities and conditional
+   two-class selectors do not identify a native curve enumerator with
+   Frobenius or supply a scalar predicate. They also do not prove [pcc:unverified]
+   the quadratic-twist isomorphism. Those are explicit
+   experimental and geometric obligations.
+6. **Inheritance table.** Finite functions, negation, multiplication and
+   cardinality are inherited from Mathlib. H116 adds only the four concrete
+   actions, cardinality endpoints and conditional selectors.
+
+| Statement | Kind | Owner | Quantified structure | Hypotheses |
+| --- | --- | --- | --- | --- |
+| class 16 has 16 ordinary fixed vectors | finite-module instance | H116 | `(ZMod 4)^2` | concrete identity action |
+| class 25 has 8 ordinary fixed vectors | finite-module instance | H116 | `(ZMod 4)^2` | concrete shear action |
+| fixed count 16/8 selects class 16/25 | conditional assembly | H116 | arbitrary supplied class type | distinct classes, two-class table and supplied counts |
+| class 28 has 8 anti-fixed vectors | finite-module instance | H116 | `(ZMod 4)^2` | concrete symmetric-shear action |
+| class 32 has 16 anti-fixed vectors | finite-module instance | H116 | `(ZMod 4)^2` | concrete negative-identity action |
+| anti-fixed count 8/16 selects class 28/32 | conditional assembly | H116 | arbitrary supplied class type | distinct classes, two-class table and supplied counts |
+| twist rational `E[4]` realizes `ker(M+I)` | endpoint obligation | future native/geometric owner | elliptic curve and quadratic twist over `F_p` | explicit twist isomorphism and Frobenius sign |

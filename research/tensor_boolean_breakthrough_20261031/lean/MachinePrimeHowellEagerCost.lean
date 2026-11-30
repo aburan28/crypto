@@ -1,0 +1,242 @@
+import MachinePrimeHowellCost
+
+/-!
+# Eager counted prime-order Howell recovery
+
+This file refines the concrete prime-order Howell solver through array-backed
+`Vector`s.  Both clearing stages materialize every row and all four
+coordinates before the next pivot scan.  The unit-work counter charges:
+
+* one unit for every zero test;
+* one unit for every field negation, inversion, multiplication, or subtraction;
+* one unit for every row or coordinate written by `Vector.ofFn`; and
+* one unit for the successful residue-to-integer conversion.
+
+Array reads and input-function evaluation are not charged.  This is an
+algebraic/unit-work theorem, not a bit-complexity theorem for `ZMod`.
+-/
+
+namespace TensorBoundaryBounds.PrimeHowellEagerCost
+
+open PrimeHowellCost
+
+abbrev EagerRows (K : Type*) (s : ℕ) := Vector (Vector K 4) s
+
+def rowsValue {K : Type*} {s : ℕ} (rows : EagerRows K s) :
+    Fin s → Fin 4 → K :=
+  fun j i => (rows.get j).get i
+
+/-- Materialize all `4*s` coordinates.  The counter also charges one outer
+array write per row. -/
+def materialize {K : Type*} {s : ℕ} (μ : Fin s → Fin 4 → K) :
+    EagerRows K s :=
+  Vector.ofFn fun j => Vector.ofFn fun i => μ j i
+
+@[simp] theorem rowsValue_materialize {K : Type*} {s : ℕ}
+    (μ : Fin s → Fin 4 → K) :
+    rowsValue (materialize μ) = μ := by
+  funext j i
+  simp [rowsValue, materialize]
+
+def MaterializeCost (s : ℕ) : ℕ := 5 * s
+
+def countedMaterialize {K : Type*} {s : ℕ} (μ : Fin s → Fin 4 → K) :
+    Counted (EagerRows K s) :=
+  (materialize μ, MaterializeCost s)
+
+/-- Scan an already materialized coordinate column. -/
+def eagerPivot {K : Type*} {s : ℕ} [Field K] [DecidableEq K]
+    (rows : EagerRows K s) (c : Fin 4) : Counted (Option (Fin s)) :=
+  countedPivot (rawRows (rowsValue rows)) c
+
+theorem eagerPivot_value {K : Type*} {s : ℕ} [Field K] [DecidableEq K]
+    (rows : EagerRows K s) (c : Fin 4) :
+    (eagerPivot rows c).1 = PrimeHowell.pivot (rowsValue rows) c := by
+  exact countedPivot_value (rawRows (rowsValue rows)) c
+
+theorem eagerPivot_cost {K : Type*} {s : ℕ} [Field K] [DecidableEq K]
+    (rows : EagerRows K s) (c : Fin 4) :
+    (eagerPivot rows c).2 ≤ s := by
+  simpa [eagerPivot] using
+    countedPivot_cost (rawRows (rowsValue rows)) c 0
+      (rawRows_cost (rowsValue rows))
+
+/-- Eagerly clear one coordinate.  On a successful pivot the inverse is
+computed once.  Each row then costs one multiplier multiplication, four
+coordinate multiplications, four subtractions, four coordinate writes and one
+outer row write: `14` units per row, plus the single inverse. -/
+def eagerClearStage {K : Type*} {s : ℕ} [Field K] [DecidableEq K]
+    (rows : EagerRows K s) (c : Fin 4) : Counted (EagerRows K s) :=
+  let p := eagerPivot rows c
+  match p.1 with
+  | none => (rows, p.2)
+  | some q =>
+      let pivotInv := (rowsValue rows q c)⁻¹
+      let out := Vector.ofFn fun j =>
+        let multiplier := rowsValue rows j c * pivotInv
+        Vector.ofFn fun i =>
+          rowsValue rows j i - multiplier * rowsValue rows q i
+      (out, p.2 + 1 + 14 * s)
+
+theorem eagerClearStage_value {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K]
+    (rows : EagerRows K s) (c : Fin 4) :
+    rowsValue (eagerClearStage rows c).1 =
+      PrimeHowell.clearStage (rowsValue rows) c := by
+  rcases hp : eagerPivot rows c with ⟨p, pivotCost⟩
+  have hpval : p = PrimeHowell.pivot (rowsValue rows) c := by
+    simpa [hp] using eagerPivot_value rows c
+  cases p with
+  | none =>
+      have hpOrig : PrimeHowell.pivot (rowsValue rows) c = none := hpval.symm
+      simp [eagerClearStage, hp, PrimeHowell.clearStage, hpOrig]
+  | some q =>
+      have hpOrig : PrimeHowell.pivot (rowsValue rows) c = some q := hpval.symm
+      funext j i
+      simp [eagerClearStage, hp, rowsValue, PrimeHowell.clearStage, hpOrig,
+        PrimeHowell.clearMap_apply]
+
+def EagerClearStageCostBound (s : ℕ) : ℕ := 15 * s + 1
+
+theorem eagerClearStage_cost {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K]
+    (rows : EagerRows K s) (c : Fin 4) :
+    (eagerClearStage rows c).2 ≤ EagerClearStageCostBound s := by
+  rcases hp : eagerPivot rows c with ⟨p, pivotCost⟩
+  have hpCost := eagerPivot_cost rows c
+  rw [hp] at hpCost
+  cases p <;> simp only [eagerClearStage, hp] <;>
+    unfold EagerClearStageCostBound <;> omega
+
+def EagerTwoStageCostBound (s : ℕ) : ℕ :=
+  MaterializeCost s + 2 * EagerClearStageCostBound s
+
+/-- Convert the input to arrays, then completely materialize each clearing
+stage before the next scan. -/
+def eagerTwoStage {K : Type*} {s : ℕ} [Field K] [DecidableEq K]
+    (μ : Fin s → Fin 4 → K) : Counted (EagerRows K s) :=
+  let initial := countedMaterialize μ
+  let first := eagerClearStage initial.1 0
+  let second := eagerClearStage first.1 1
+  (second.1, initial.2 + first.2 + second.2)
+
+theorem eagerTwoStage_value {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K] (μ : Fin s → Fin 4 → K) :
+    rowsValue (eagerTwoStage μ).1 = PrimeHowell.twoStage μ := by
+  rw [eagerTwoStage]
+  change rowsValue
+      (eagerClearStage (eagerClearStage (materialize μ) 0).1 1).1 = _
+  rw [eagerClearStage_value]
+  rw [eagerClearStage_value, rowsValue_materialize]
+  rfl
+
+theorem eagerTwoStage_cost {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K] (μ : Fin s → Fin 4 → K) :
+    (eagerTwoStage μ).2 ≤ EagerTwoStageCostBound s := by
+  have hfirst := eagerClearStage_cost (materialize μ) 0
+  have hsecond := eagerClearStage_cost
+    (eagerClearStage (materialize μ) 0).1 1
+  simp only [eagerTwoStage, countedMaterialize]
+  unfold EagerTwoStageCostBound
+  omega
+
+def EagerFieldHowellCostBound (s : ℕ) : ℕ :=
+  EagerTwoStageCostBound s + s + 3
+
+def eagerFieldHowell {K : Type*} {s : ℕ} [Field K] [DecidableEq K]
+    (μ : Fin s → Fin 4 → K) : Counted (Option K) :=
+  let two := eagerTwoStage μ
+  let p := eagerPivot two.1 3
+  match p.1 with
+  | none => (none, two.2 + p.2)
+  | some i =>
+      let r2 := rowsValue two.1 i 2
+      let r3 := rowsValue two.1 i 3
+      (some (-(r2) / r3), two.2 + p.2 + 3)
+
+theorem eagerFieldHowell_value {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K] (μ : Fin s → Fin 4 → K) :
+    (eagerFieldHowell μ).1 = PrimeHowell.fieldHowell μ := by
+  let two := eagerTwoStage μ
+  rcases hp : eagerPivot two.1 3 with ⟨p, pivotCost⟩
+  have hpval : p = PrimeHowell.pivot (PrimeHowell.twoStage μ) 3 := by
+    calc
+      p = PrimeHowell.pivot (rowsValue two.1) 3 := by
+        simpa [hp] using eagerPivot_value two.1 3
+      _ = PrimeHowell.pivot (PrimeHowell.twoStage μ) 3 := by
+        rw [eagerTwoStage_value]
+  cases p with
+  | none =>
+      have hpOrig : PrimeHowell.pivot (PrimeHowell.twoStage μ) 3 = none :=
+        hpval.symm
+      simp [eagerFieldHowell, two, hp, PrimeHowell.fieldHowell, hpOrig]
+  | some q =>
+      have hpOrig : PrimeHowell.pivot (PrimeHowell.twoStage μ) 3 = some q :=
+        hpval.symm
+      simp [eagerFieldHowell, two, hp, PrimeHowell.fieldHowell, hpOrig,
+        eagerTwoStage_value]
+
+theorem eagerFieldHowell_cost {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K] (μ : Fin s → Fin 4 → K) :
+    (eagerFieldHowell μ).2 ≤ EagerFieldHowellCostBound s := by
+  let two := eagerTwoStage μ
+  rcases hp : eagerPivot two.1 3 with ⟨p, pivotCost⟩
+  have htwo := eagerTwoStage_cost μ
+  have hpCost := eagerPivot_cost two.1 3
+  rw [hp] at hpCost
+  cases p <;> simp only [eagerFieldHowell, two, hp] <;>
+    unfold EagerFieldHowellCostBound <;> omega
+
+def EagerPrimeHowellCostBound (s : ℕ) : ℕ :=
+  EagerFieldHowellCostBound s + 1
+
+def eagerPrimeHowell {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : Fin s → Fin 4 → ZMod N) : Counted (Option ℤ) :=
+  let result := eagerFieldHowell μ
+  match result.1 with
+  | none => (none, result.2)
+  | some z => (some (z.val : ℤ), result.2 + 1)
+
+theorem eagerPrimeHowell_value {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : Fin s → Fin 4 → ZMod N) :
+    (eagerPrimeHowell μ).1 = PrimeHowell.primeHowell μ := by
+  rcases hr : eagerFieldHowell μ with ⟨result, cost⟩
+  have hvalue := eagerFieldHowell_value μ
+  rw [hr] at hvalue
+  cases result <;>
+    simp [eagerPrimeHowell, hr, PrimeHowell.primeHowell, ← hvalue]
+
+theorem eagerPrimeHowell_spec {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : Fin s → Fin 4 → ZMod N) :
+    ECDLP.L114.HowellSpec μ (eagerPrimeHowell μ).1 := by
+  rw [eagerPrimeHowell_value]
+  exact PrimeHowell.primeHowell_spec μ
+
+theorem eagerPrimeHowell_cost {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : Fin s → Fin 4 → ZMod N) :
+    (eagerPrimeHowell μ).2 ≤ EagerPrimeHowellCostBound s := by
+  rcases hr : eagerFieldHowell μ with ⟨result, cost⟩
+  have hcost := eagerFieldHowell_cost μ
+  rw [hr] at hcost
+  cases result with
+  | none =>
+      simp only [eagerPrimeHowell, hr]
+      unfold EagerPrimeHowellCostBound
+      omega
+  | some z =>
+      simp only [eagerPrimeHowell, hr]
+      exact Nat.add_le_add_right hcost 1
+
+theorem eagerPrimeHowellCostBound_eq (s : ℕ) :
+    EagerPrimeHowellCostBound s = 36 * s + 6 := by
+  unfold EagerPrimeHowellCostBound EagerFieldHowellCostBound
+    EagerTwoStageCostBound EagerClearStageCostBound MaterializeCost
+  ring
+
+theorem eagerPrimeHowell_linear_cost {N s : ℕ}
+    [NeZero N] [Fact N.Prime] (μ : Fin s → Fin 4 → ZMod N) :
+    (eagerPrimeHowell μ).2 ≤ 36 * s + 6 := by
+  rw [← eagerPrimeHowellCostBound_eq]
+  exact eagerPrimeHowell_cost μ
+
+end TensorBoundaryBounds.PrimeHowellEagerCost

@@ -1,0 +1,23 @@
+digraph result {
+  graph [rankdir=TB, bgcolor="white", pad="0.25", nodesep="0.38", ranksep="0.52"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, color="#263238", fillcolor="#F6F8FA"];
+  edge [fontname="Helvetica", fontsize=9, color="#546E7A"];
+
+  frozen [label="Frozen candidate\nclasses 16 / 25\n|E(F_p)[4]| = 16 / 8", fillcolor="#E3F2FD", color="#1565C0"];
+  census [label="Complete finite-field census\n1,520 targets\n11,984 marked models"];
+  sparse [label="Observed candidate locus\n198 class realizations\nonly p = 241", fillcolor="#FFF8E1", color="#F57F17"];
+  score [label="Best frozen rule\ncoverage 27 / 1,520\nmatches 19 / 27"];
+  shuffle [label="Family-wise calibration\np = 0.234561874542\ncontrol p = 0.824993897974", fillcolor="#FFEBEE", color="#C62828"];
+  verdict [label="CALIBRATED_NONEXACT\n0 exact rules\n0 covered-exact rules", fillcolor="#FFEBEE", color="#C62828"];
+  next [label="Frozen successor: 28 / 32\nquadratic-twist E[4]\n|ker(M+I)| = 8 / 16", fillcolor="#E8F5E9", color="#2E7D32"];
+
+  { rank=same; frozen; census; sparse; score; }
+  { rank=same; shuffle; verdict; next; }
+
+  frozen -> census;
+  census -> sparse;
+  sparse -> score;
+  score -> shuffle;
+  shuffle -> verdict;
+  verdict -> next [label="preregistered decision rule"];
+}

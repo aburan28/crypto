@@ -39,3 +39,23 @@ the already-passed independent source check. Retain any timeout/progress and
 all failures. Runtime/count observations remain L0 diagnostics; no wall speed
 or complete-cost claim follows. Further construction/field panels require
 separately declared inputs/bounds and do not replace the original target.
+
+Both strategy qualifiers pass18/470/8 with fresh PARI point checks. In14 batch
+output fixtures a nonunit-product fallback is actually exercised. The complete
+33-point26-bit control reproduces all prior independently checked mathematical
+fields for both modes: individual34 inverses; batch1 inverse plus99 products
+and34 reductions, no fallback/GCD checks in this particular full control.
+[Source-linked control report](../reports/run-20261130T0607Z/REPORT.md) and
+[PDF](../reports/run-20261130T0607Z/report.pdf) retain one fixed-order process
+observation per mode (8.207/6.597s), L0 unadmitted. No34x whole-constructor
+speedup follows from inverse counts; added work is explicit. Whole raw control
+archive passes extracted hashes/exact repack. control.sha256 pins both full
+outputs/comparisons and the successful control before original80 retry.
+[pcc:unverified]
+
+Original80-a on the qualified batch build reaches the exact60second limit,
+exit124, no quotient/result file or nonkernel image output. The last record is
+norm-batch-start at i0,j23680 with elapsed_ns59944193832. This is partial
+kernel processing, not a completed80-bit crossing. The complete original80-a
+raw archive, its hashes and extraction/exact-repack receipt are retained;
+no retry/seed selection or budget increase occurred. [pcc:unverified]

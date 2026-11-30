@@ -1,6 +1,8 @@
 //! Complete square-root Velu and twist transport in Rust.
 //! Public inputs only. Existing Montgomery/Jacobian arithmetic is included from
 //! its repository source; FLINT primitives are loaded through the small C ABI.
+#[path = "isogeny_eval/candidate.rs"]
+pub mod candidate;
 #[path = "isogeny_eval/flint.rs"]
 mod flint;
 // Treat the unchanged included arithmetic as the existing library dependency:
@@ -242,6 +244,10 @@ struct Norm {
     h: Poly,
     hi: Poly,
     weights: Poly,
+    preinverse_reduction: bool,
+    newton_remainders: std::cell::Cell<u128>,
+    generic_remainders: std::cell::Cell<u128>,
+    leading_cancellations: std::cell::Cell<u128>,
     inverse_attempts: std::cell::Cell<u128>,
     separate_gcd_checks: std::cell::Cell<u128>,
     batch_calls: std::cell::Cell<u128>,
@@ -251,7 +257,7 @@ struct Norm {
     peak_denominators: std::cell::Cell<usize>,
 }
 impl Norm {
-    fn new(h: Poly) -> Result<Self, String> {
+    fn new(h: Poly, preinverse_reduction: bool) -> Result<Self, String> {
         let n = h.len().checked_sub(1).ok_or("zero norm modulus")?;
         require(
             n > 0 && h.coefficient(n)? == BigUint::one(),
@@ -263,6 +269,10 @@ impl Norm {
             h,
             hi,
             weights,
+            preinverse_reduction,
+            newton_remainders: std::cell::Cell::new(0),
+            generic_remainders: std::cell::Cell::new(0),
+            leading_cancellations: std::cell::Cell::new(0),
             inverse_attempts: std::cell::Cell::new(0),
             separate_gcd_checks: std::cell::Cell::new(0),
             batch_calls: std::cell::Cell::new(0),
@@ -272,11 +282,33 @@ impl Norm {
             peak_denominators: std::cell::Cell::new(0),
         })
     }
+    fn reduce(&self, value: &Poly) -> Result<Poly, String> {
+        if !self.preinverse_reduction {
+            self.generic_remainders
+                .set(self.generic_remainders.get() + 1);
+            return Ok(value.remainder(&self.h));
+        }
+        let (value, work) = value.remainder_preinv(&self.h, &self.hi)?;
+        self.newton_remainders
+            .set(self.newton_remainders.get() + work.newton_calls);
+        self.generic_remainders
+            .set(self.generic_remainders.get() + work.generic_calls);
+        self.leading_cancellations
+            .set(self.leading_cancellations.get() + work.leading_cancellations);
+        Ok(value)
+    }
     fn evaluate(&self, j: &Jet, field: &Field) -> Result<Option<[F; 3]>, String> {
         // Inversion already computes coprimality. Avoid a second large GCD on
         // successful queries; keep it on failure to preserve kernel vs error.
         self.inverse_attempts.set(self.inverse_attempts.get() + 1);
-        let gi = match j[0].inverse_mod(&self.h) {
+        let reduced;
+        let denominator = if self.preinverse_reduction {
+            reduced = self.reduce(&j[0])?;
+            &reduced
+        } else {
+            &j[0]
+        };
+        let gi = match denominator.inverse_mod(&self.h) {
             Ok(inverse) => inverse,
             Err(reason) => {
                 self.separate_gcd_checks
@@ -290,9 +322,16 @@ impl Norm {
         self.evaluate_with_inverse(j, &gi, field).map(Some)
     }
     fn evaluate_with_inverse(&self, j: &Jet, gi: &Poly, field: &Field) -> Result<[F; 3], String> {
-        let u = j[1].mulmod(gi, &self.h);
-        let v = j[2].mulmod(gi, &self.h);
-        let w = j[3].mulmod(gi, &self.h);
+        let product = |value: &Poly| -> Result<Poly, String> {
+            if self.preinverse_reduction {
+                Ok(self.reduce(value)?.mulmod_preinv(gi, &self.h, &self.hi))
+            } else {
+                Ok(value.mulmod(gi, &self.h))
+            }
+        };
+        let u = product(&j[1])?;
+        let v = product(&j[2])?;
+        let w = product(&j[3])?;
         let u2 = u.mulmod_preinv(&u, &self.h, &self.hi);
         let u3 = u2.mulmod_preinv(&u, &self.h, &self.hi);
         let uv = u.mulmod_preinv(&v, &self.h, &self.hi);
@@ -326,8 +365,8 @@ impl Norm {
         // operands, so charge and retain each actual denominator reduction.
         let denominators: Vec<_> = jets
             .iter()
-            .map(|(_, jet)| jet[0].remainder(&self.h))
-            .collect();
+            .map(|(_, jet)| self.reduce(&jet[0]))
+            .collect::<Result<_, _>>()?;
         self.denominator_reductions
             .set(self.denominator_reductions.get() + denominators.len() as u128);
         let product = |a: &Poly, b: &Poly| {
@@ -462,6 +501,9 @@ struct Work {
     norm_batch_modular_products: u128,
     norm_denominator_reductions: u128,
     norm_peak_denominators: usize,
+    norm_newton_remainders: u128,
+    norm_generic_remainders: u128,
+    norm_leading_cancellations: u128,
     walk: Walk,
 }
 
@@ -616,6 +658,11 @@ fn construct(
         Err(std::env::VarError::NotPresent) => "batch".to_string(),
         _ => return Err("CONDUCTOR_NORM_STRATEGY must be individual or batch".into()),
     };
+    let reduction_strategy = match std::env::var("CONDUCTOR_POLY_REDUCTION") {
+        Ok(value) if value == "generic" || value == "preinverse" => value,
+        Err(std::env::VarError::NotPresent) => "generic".to_string(),
+        _ => return Err("CONDUCTOR_POLY_REDUCTION must be generic or preinverse".into()),
+    };
     let mut work = Work::default();
     let mut progress = Progress::new()?;
     progress.mark("setup-complete", bcount, gcount, None)?;
@@ -638,7 +685,10 @@ fn construct(
         let roots = f.walk_x(start, baby_step, a, ni, batch, &mut work.walk)?;
         work.baby_additions += ni.saturating_sub(1) as u128;
         let roots: Vec<BigUint> = roots.into_iter().map(|x| f.leave(x)).collect();
-        let norm = Norm::new(Poly::roots(ctx.clone(), &roots)?)?;
+        let norm = Norm::new(
+            Poly::roots(ctx.clone(), &roots)?,
+            reduction_strategy == "preinverse",
+        )?;
         progress.mark("baby-prepared", i, 0, None)?;
         work.baby_products += 1;
         for j in (0..gcount).step_by(block) {
@@ -713,6 +763,9 @@ fn construct(
         work.norm_batch_fallbacks += norm.batch_fallbacks.get();
         work.norm_batch_modular_products += norm.batch_modular_products.get();
         work.norm_denominator_reductions += norm.denominator_reductions.get();
+        work.norm_newton_remainders += norm.newton_remainders.get();
+        work.norm_generic_remainders += norm.generic_remainders.get();
+        work.norm_leading_cancellations += norm.leading_cancellations.get();
         work.norm_peak_denominators = work
             .norm_peak_denominators
             .max(norm.peak_denominators.get());
@@ -828,7 +881,7 @@ fn construct(
         json!({"status":"complete_evaluation","implementation":"rust_complete_twist_v1","p":f.p.to_string(),"source":[f.leave(sourcea).to_string(),f.leave(sourceb).to_string()],"ell":ell.to_string(),"auxiliary_kernel":f.encoded(k),"twist_scale":f.leave(twist).to_string(),"auxiliary_source":[f.leave(a).to_string(),f.leave(b).to_string()],"codomain":[f.leave(ca).to_string(),f.leave(cb).to_string()],"baby_count":bcount,"giant_count":gcount,"block":block,"max_window":max_window,"kernel_pairs_covered":n.to_string(),"images":images,
        "work_counts":{"baby_products":work.baby_products.to_string(),"baby_scalar_starts":work.baby_starts.to_string(),"baby_recurrence_additions":work.baby_additions.to_string(),"giant_scalar_starts":work.giant_starts.to_string(),"giant_recurrence_additions":work.giant_additions.to_string(),"leftover_scalar_starts":work.leftover_starts.to_string(),"leftover_recurrence_additions":work.leftover_additions.to_string(),"rectangles":work.tiles.to_string(),"lognorm_calls":work.norm_calls.to_string()},
        "walk_backend":{"name":"rust_existing_mont_jacobian","batch_cap":batch,"batch_inverse_calls":work.walk.inverse_calls.to_string(),"projective_additions":work.walk.additions.to_string(),"projective_points":work.walk.points.to_string(),"peak_batch_points":work.walk.peak},
-       "norm_backend":{"name":"rust_prepared_flint_batch_inverse_v3","strategy":norm_strategy,"modulus_preparations":work.baby_products.to_string(),"evaluations":work.prepared_calls.to_string(),"inverse_attempts":work.norm_inverse_attempts.to_string(),"separate_gcd_checks":work.norm_separate_gcd_checks.to_string(),"batch_calls":work.norm_batch_calls.to_string(),"batch_fallbacks":work.norm_batch_fallbacks.to_string(),"batch_modular_products":work.norm_batch_modular_products.to_string(),"denominator_reductions":work.norm_denominator_reductions.to_string(),"peak_denominators":work.norm_peak_denominators,"decimal_ffi_marshalling":true},"ordinary_status":null,"conductor_gap":null,"runtime_measurements":null,"cost_accounting":"native arithmetic and FFI conversion work unpriced; no performance admission"}),
+       "norm_backend":{"name":"rust_prepared_flint_preinverse_reduction_v4","strategy":norm_strategy,"reduction_strategy":reduction_strategy,"newton_remainder_calls":work.norm_newton_remainders.to_string(),"explicit_generic_remainder_calls":work.norm_generic_remainders.to_string(),"monic_leading_cancellations":work.norm_leading_cancellations.to_string(),"modulus_preparations":work.baby_products.to_string(),"evaluations":work.prepared_calls.to_string(),"inverse_attempts":work.norm_inverse_attempts.to_string(),"separate_gcd_checks":work.norm_separate_gcd_checks.to_string(),"batch_calls":work.norm_batch_calls.to_string(),"batch_fallbacks":work.norm_batch_fallbacks.to_string(),"batch_modular_products":work.norm_batch_modular_products.to_string(),"denominator_reductions":work.norm_denominator_reductions.to_string(),"peak_denominators":work.norm_peak_denominators,"decimal_ffi_marshalling":true},"ordinary_status":null,"conductor_gap":null,"runtime_measurements":null,"cost_accounting":"native arithmetic and FFI conversion work unpriced; no performance admission"}),
     )
 }
 

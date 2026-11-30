@@ -56,29 +56,117 @@ apply its local probable-prime test above that cutoff. This conclusion is
 only about the named generated subgroup, not the ambient curve order.
 [pcc:unverified]
 
-## Tracked 2026-11-19 successor snapshot
+## Tracked 2026-11-30 current-inventory successor
 
 The repository-tracked corpus is
-`docs/curves/binary-subgroup-transfer-certificates.json`: 500,924 bytes,
+`docs/curves/binary-subgroup-transfer-certificates.json`: 495,590 bytes,
 SHA-256
-`a55c7f9a0c836614281388f19b3b31fa622eeb1650ddc00c59e4e78562471392`.
+`e67070928040d848b503954db224e6a0e708b77ddac6f428c2bdbd9a71e1f3c4`.
 It records producer revision
-`5c6e43a6f0cffe0afc4c962ff54056716cf6437e`, length-framed source digest
-`e7a12f60c219624b2442bb54a79bb114ad8c89cfd1d33f6f0ca4643af7bae7dd`,
-174 maps, 150 supported named-subgroup records, 102 locally proved exact
-generated orders, 48 unknown exact orders, and zero failed records. The
+`9500a033722e819c27e7fa55541225bb7070feb8`, length-framed source digest
+`50892e9496842d9c55e6b86ead4f4779a3bd6735c35376ccc0d93f0002dd0509`,
+176 maps, 144 maps with named subgroups, 32 without, 147 supported
+named-subgroup records, and zero failed records. The
 producer revision and compiler string inside the JSON are caller-supplied;
 the source digest binds the binary module routing and deterministic primality
 implementation used by exact-order evidence. Exact regeneration is the
-executable binding. The 500,924-byte `67142558…` / `e0ae0fe5…` snapshot and
-the earlier 500,925-byte `f402ccd4…` / `8c61e842…` snapshot remain historical;
-neither is the current exact-replay target.
+executable binding. The corpus proves the recorded annihilation and recovery
+claims, but does not by itself prove that each declared annihilator is the
+exact subgroup order.
 [pcc:unverified]
 
 The Rust 1.98 canonical replay is retained at
-[`binary-transfer-catalog-canonical-replay-5c6e43a6.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-5c6e43a6.json).
+[`binary-transfer-catalog-canonical-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-9500a033.json).
 It is 1,681 bytes with SHA-256
-`31df0daef4b583eeb87f9589460b83bd73345bd8a81a68c74c11ee8d0a2101d6`.
+`cf432476c02a5b75f94231da784db09b3d5f5ebb1ada1f6c7a371d054db3211f`.
+It reports `verified_complete`, exact canonical bytes, all 176 maps and 147
+named generators replayed, and zero failed records. The deterministic
+repository-mode source receipt is
+[`binary-transfer-catalog-source-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json),
+4,959 bytes with SHA-256
+`6d570a637e2c670108d35c910e2a1908f98725ea3405c066bbf6fe6be3d02222`.
+It binds all 21 reviewed paths to the producer Git tree and recomputes the
+recorded source digest with every check true.
+
+The immediate source-custody predecessor is preserved as the 495,590-byte
+corpus from producer `1f731506ba168593c0d51ec1d42faa51ee836ab7`, at
+SHA-256
+`8d8fb1de5ea139ee76fdb95878d4dd2670115508c34611ed8ff3bbfa3b06fcd1`
+with source digest
+`3d4ee6e7cad7361d674c433da1b2b6c901c770c00d2e85e52e5b7ac111ac708b`.
+Its 1,681-byte canonical receipt
+[`binary-transfer-catalog-canonical-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json)
+has SHA-256
+`0f02058124b32cba4d388c265de2c3bef570545575c0861dd7f1d836bc7e3d3e`,
+and its 4,959-byte source receipt
+[`binary-transfer-catalog-source-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json)
+has SHA-256
+`34e63daa526c5357d8733e4e475426204cfceede6db2ad953862974432fe9914`.
+The current and immediate-predecessor corpora are identical after removing
+the `producer` object: the source-routing custody refresh changes producer
+metadata, not the 176-map inventory or any recorded arithmetic disposition.
+[pcc:unverified]
+
+The older metadata-only predecessor is preserved in repository history at
+package head `801f034025306ef71ae13cb9356dd8584a1659c7`. It bound registry
+SHA-256
+`2e927513f51802827ee918068a71462b86ef07601e8f236b987508b2eb2195f0`
+and cover-graph SHA-256
+`13273d6361fa6166cef3ef1690639e747e99a65674dba90bbfb4d4672039f348`:
+its 495,590-byte corpus had SHA-256
+`35b15eac1b4bbd0e74fe4ef013de39565b66de20bd667cf23d4ffc5f31344bfa`,
+its 1,681-byte canonical receipt had SHA-256
+`b9ae6839a23b94a6ad524bd4b76c46d9e0b76da15eb0f89647bf47c4164130a3`,
+and its 4,959-byte source receipt had SHA-256
+`44b322e2c93af7fcb32749a448a11d7413d584008e484d338eb292f2c10cd665`.
+The current successor binds registry
+`57bb99abf09a4e7b3f4cba00eac88cbca7524123c0bc0426d98b92a396f41885`
+and cover graph
+`32afa6661999572587a695fe7659207cc24961135b15c838fe7da8d76a963b29`.
+Those two input metadata digests distinguish the package-head predecessor
+from the `1f731506` successor; the later `9500a033` custody refresh leaves
+them and the 176-map, 144/32 binding, and 147/147 conditional-result
+population unchanged. [pcc:unverified]
+
+The local corpus-producing Rust 1.98 `hyperelliptic-cover` executable is
+26,639,304 bytes at SHA-256
+`65bc396497bad1f5cd5f18f13acd3282efb78a819274f08f7c8ed7bb80048710`.
+It was built from the exact `9500a033` source with Rust 1.98.1 and
+`--no-default-features` under the local memory ceiling. These are local
+same-implementation and source-custody receipts; hosted default-feature
+replay, independent arithmetic, signed standing, and required review remain
+open.
+[pcc:unverified]
+
+## Historical package and corpus evidence
+
+The earlier pre-compile-fix binary predecessor from producer
+`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` remains immutable historical
+evidence: its 495,590-byte corpus has SHA-256
+`f13ba7aeca4735bc8d9d88ae9adb82e5fc3f2a8bcf353f111892bda0a675992a`
+and source digest
+`dd095205672b78b21e451a431ebd921870cdc0a0db44cab61e26b190bf30b3e4`.
+Its 1,681-byte canonical receipt
+[`binary-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json)
+has SHA-256
+`66f887352b93c348c06e592e6d4bf49cd28bbdc0ebb7e84236f2b2f6b2caa4f9`;
+its 4,959-byte source receipt
+[`binary-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json)
+has SHA-256
+`2baafb39ede15e37bb2725815841cd7abdf0176cffa75333711d41a1e89189a4`.
+The retained local producer executable was 10,532,448 bytes at SHA-256
+`7b682ff34c984dbe19584f6fb194a61f3dcdd9f24179ae01446e11feaa1387b8`.
+Its map and named-binding population is identical to the current corpus; the
+new producer changes the source-bound test fixture and provenance, not those
+arithmetic dispositions. [pcc:unverified]
+
+The prior 2026-11-19 corpus is 500,924 bytes at SHA-256
+`a55c7f9a0c836614281388f19b3b31fa622eeb1650ddc00c59e4e78562471392`,
+producer `5c6e43a6f0cffe0afc4c962ff54056716cf6437e`, and source digest
+`e7a12f60c219624b2442bb54a79bb114ad8c89cfd1d33f6f0ca4643af7bae7dd`.
+It retains 174 maps and 150 supported named bindings; it is historical rather
+than the current exact-replay target. Its Rust 1.98 canonical receipt is
+[`binary-transfer-catalog-canonical-replay-5c6e43a6.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-5c6e43a6.json).
 Release run `44605953074`, Rust GNU job `135849755976`, observed successful
 executable builds at checked-out head `3f4706b2…`, passed 8/8 source controls,
 the 21-file Git-tree
@@ -177,13 +265,14 @@ replay recomputes the aggregate rather than trusting the displayed digest.
 
 ## Coverage and replay boundary
 
-For the 2026-11-18 live graph, the acceptance target is one map record for
-each of 174 binary maps. Of those, 147 maps carry 150 named EC1 bindings and
-27 carry no named subgroup input. The generator must recompute these counts
-from the hash-pinned registry and graph; the JSON Schema cannot enforce
-cross-file completeness, uniqueness, hash preimages, or count arithmetic.
-A semantic replay must fail closed on a missing, duplicate, stale, or foreign
-ICV1/EC1/HC1/CV1 binding.
+For the current graph, the acceptance target is one map record for each of 176
+binary maps. Of those, 144 maps carry 147 named EC1 bindings and 32 carry no
+named subgroup input. The current canonical replay checks all 176 map records,
+all 147 named generators, and zero failed records. The generator must recompute
+these counts from the hash-pinned registry and graph; the JSON Schema cannot
+enforce cross-file completeness, uniqueness, hash preimages, or count
+arithmetic. A semantic replay must fail closed on a missing, duplicate, stale,
+or foreign ICV1/EC1/HC1/CV1 binding.
 
 The corpus covers only `binary_cubic_pullback_v1`, the same-field genus-three
 source with one rational infinity point and map degree three. It does not
@@ -205,5 +294,6 @@ The current small-field norm oracle independently checks support
 factorization, residue fields, Frobenius trace, and the target group law for
 its fixed GF(8) fixture, but still uses production source-Jacobian addition.
 It is not a catalog-wide independent source-group oracle. Exact-order
-promotion, independent replay, package publication, cryptanalysis parity,
-and required review gates remain separate evidence obligations.
+promotion where the declared annihilator lacks independent proof, independent
+catalog-wide replay, package publication, cryptanalysis parity, and required
+review gates remain separate evidence obligations.

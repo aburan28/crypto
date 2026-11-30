@@ -83,7 +83,12 @@ lean_lib TensorBoundaryBounds where
     `MachineLabelRecode, `MachineCollectorBridge, `MachineRoundBridge,
     `MachineFailureBound, `MachinePositiveSuccess, `MachineParameterSchedule,
     `MachineRoundOutput, `MachinePrimeOrderSchedule, `MachinePrimeOrderOutput,
-    `MachinePrimeHowell, `MachinePrimeRetry, `MachinePrimeCoverage,
+    `MachinePrimeHowell, `MachinePrimeHowellCost, `MachinePrimeHowellEagerCost,
+    `MachinePrimeHowellBitCost, `MachinePrimeHowellFermatInverse,
+    `MachinePrimeHowellRowBound,
+    `MachinePrimeRetry, `MachinePrimeCoverage,
     `MachinePrimeCoverageGrowth, `GrowingArityQuantifierGap,
+    `GrowingArityDiagonalSchedule,
     `UniformScheduleBalance, `UniformEngineCertificate, `ECDLPAdapterCost,
+    `ECDLPScheduledAdapter, `ECDLPScheduledPhaseBounds,
     `ECDLPConcreteNetworkAdapter, `ECDLPFullEngineEnvelope]

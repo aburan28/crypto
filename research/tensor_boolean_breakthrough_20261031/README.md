@@ -496,8 +496,91 @@ The null changes only the global wiring of interior ports while preserving the v
     completes 9,698 jobs; the audited public theorems use only `propext`,
     `Classical.choice`, and `Quot.sound`, and the full scoped proof gate
     reports `PASS 705 thm 0 trusted`. [pcc:unverified]
-38. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-39. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+38. **Kernel-checked 2026-11-30:** `GrowingArityDiagonalSchedule` exposes the
+    production exponent as the choice-free formula
+    `16*(edgeFamily r).Zu L+127`, proves it satisfies `UniReq`, and defines an
+    executable bounded-search schedule that selects the largest `r ≤ L`
+    meeting all exponent requests through stage `r`. Lean proves this schedule
+    eventually reaches every fixed arity and that the actual complete
+    `engFullH` runtime along it is `C_k*2^(L/k)` for every `k ≥ 1`. The
+    exponent and schedule definitions have no `Classical.choice` dependency;
+    the asymptotic proofs use the standard Mathlib axiom set. This is a
+    rigorous growing-arity bound for the complete engine phase. Relation
+    collection, linear algebra, recovery, verification, and semantic
+    end-to-end composition remain separate. `lake build
+    GrowingArityDiagonalSchedule` completes 9,699 jobs and the full scoped
+    proof gate reports `PASS 721 thm 0 trusted`. [pcc:unverified]
+39. **Kernel-checked 2026-11-30:** `ECDLPScheduledAdapter` removes the
+    unnecessarily strong all-arities-uniform engine premise from the final
+    cost composition. Three phase costs that are independently
+    subexponential on `ProductionGrowingSchedule` remain subexponential after
+    summation and the exact two-retry charge. Instantiating the engine field
+    with `ConcreteExplicitEngineCost` leaves exactly four named obligations:
+    scheduled relation/linear-algebra cost, scheduled arity/value-bound setup
+    plus recovery/verification cost, complete semantic correctness, and
+    seed-independent round charging.
+    The arithmetic bridge uses only `propext`; its concrete instantiation uses
+    the standard Mathlib axiom set. `lake build ECDLPScheduledAdapter`
+    completes 9,700 jobs and the full scoped proof gate reports
+    `PASS 727 thm 0 trusted`. [pcc:unverified]
+40. **Kernel-checked 2026-11-30:** `ECDLPScheduledPhaseBounds` proves that
+    eventual unboundedness of `ProductionGrowingSchedule` absorbs the dense
+    relation exponent `c*L/m`. It also proves that a fixed polynomial
+    residual times `2^(c*L/m)` and any fixed polynomial schedule/setup,
+    recovery, and verification cost are subexponential on that schedule, and
+    composes those bounds with the concrete engine and two-retry adapter. The
+    final theorem retains the actual machine-to-envelope inequalities,
+    semantic correctness, and seed-independent charging as explicit inputs;
+    paper notation `p^(3/m+o(1))` does not instantiate them. `lake build
+    ECDLPScheduledPhaseBounds` completes 9,701 jobs and the full scoped proof
+    gate reports `PASS 737 thm 0 trusted`. [pcc:unverified]
+41. **Kernel-checked 2026-11-30:** `MachinePrimeHowellCost` instruments the
+    concrete prime-order local solver with a path-sensitive unit-operation
+    counter and proves that erasing the counter returns exactly
+    `PrimeHowell.primeHowell`, hence still satisfies the pinned `HowellSpec`.
+    The conservative functional-evaluation bound has the exact closed form
+    `s^3 + 11*s^2 + 39*s + 44` and is at most `64*(s+1)^3`. This bound counts
+    field operations, zero tests, and the successful residue conversion; it
+    is not a `ZMod` bit-complexity theorem. `lake build
+    MachinePrimeHowellCost` completes 9,690 jobs and the full scoped proof
+    gate reports `PASS 768 thm 0 trusted`. [pcc:unverified]
+42. **Kernel-checked 2026-11-30:** `MachinePrimeHowellEagerCost` replaces the
+    nested function-valued clearing stages with array-backed `Vector`
+    materialization. It proves exact value and `HowellSpec` equivalence and a
+    linear unit-work envelope `36*s+6`. This deliberately conservative count
+    includes every zero test, field operation, outer-row/coordinate array
+    write, and successful residue conversion; it excludes array reads and
+    evaluation cost of the supplied input function. It remains separate from
+    `ZMod` bit complexity. `lake build MachinePrimeHowellEagerCost` completes
+    9,691 jobs and the full scoped proof gate reports
+    `PASS 791 thm 0 trusted`. [pcc:unverified]
+43. **Kernel-checked 2026-11-30:** `MachinePrimeHowellBitCost` prices the
+    actual eager solver's `36*s+6` count by the maximum of five supplied bit
+    costs: modular ring arithmetic, inverse, zero test, array write, and
+    residue conversion. An explicit bridge sends a concrete `s`-row call to
+    the scheduled envelope whenever `s <= rows m L`. If rows are at most
+    `C_r*(L+1)^d_r` and every supplied unit cost is at most
+    `C_u*(L+1)^d_u`, Lean proves the actual call and scheduled Howell work are
+    bounded by `((36*C_r+6)*C_u)*(L+1)^(d_r+d_u)`, hence the scheduled phase
+    is subexponential on `ProductionGrowingSchedule`. The adapter theorem
+    retains relation cost, other overhead, semantics, and retry independence
+    as premises. It does not claim a checked runtime for Mathlib's `ZMod`
+    evaluator or `Nat.gcdA`. `lake build MachinePrimeHowellBitCost` completes
+    9,704 jobs and the full scoped proof gate reports
+    `PASS 800 thm 0 trusted`. [pcc:unverified]
+44. **Kernel-checked 2026-11-30:** `MachinePrimeHowellRowBound` specializes
+    the pinned formal prime-order machine to exactly `s=4` relation rows and
+    proves that the eager solver still reaches the checked final output under
+    the existing coverage, draw, group, and verification premises. The
+    scheduled row function is therefore the degree-zero polynomial
+    `4*(L+1)^0`; the eager unit count is exactly bounded by `150`, and the
+    adapter no longer has a row-growth premise. The paper's displayed
+    Algorithm H uses the more conservative `s>=12`; four rows are claimed
+    only for the pinned Lean specialization. `lake build
+    MachinePrimeHowellRowBound` completes 9,705 jobs and the full scoped proof
+    gate reports `PASS 808 thm 0 trusted`. [pcc:unverified]
+45. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+46. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 
@@ -545,6 +628,31 @@ This hybrid requirement is a pre-freeze clarification of the original tag-only d
   — concrete all-arity ECDLP network semantics, exact network-size formulas,
   uniform node-expression cost, explicit long-engine coefficient, and the
   checked lookup-threshold envelope.
+- [`lean/GrowingArityDiagonalSchedule.lean`](lean/GrowingArityDiagonalSchedule.lean)
+  — explicit production `UniReq` exponent, executable bounded-search growing
+  schedule, eventual-unboundedness proof, and complete scheduled `engFullH`
+  subexponential runtime theorem.
+- [`lean/ECDLPScheduledAdapter.lean`](lean/ECDLPScheduledAdapter.lean) — exact
+  schedule-specific three-phase/two-retry composition and the concrete
+  remaining-phases certificate after instantiating the engine bound.
+- [`lean/ECDLPScheduledPhaseBounds.lean`](lean/ECDLPScheduledPhaseBounds.lean)
+  — exact dense `2^(cL/m)` plus polynomial-residual relation envelope,
+  polynomial-overhead bridge, and conditional concrete adapter composition.
+- [`lean/MachinePrimeHowellCost.lean`](lean/MachinePrimeHowellCost.lean) —
+  counted value refinement of the concrete prime-order Howell solver, exact
+  `HowellSpec` preservation, and a checked cubic unit-operation envelope in
+  the number of relation rows.
+- [`lean/MachinePrimeHowellEagerCost.lean`](lean/MachinePrimeHowellEagerCost.lean)
+  — array-backed eager value refinement with explicit materialization charges
+  and a checked `36*s+6` unit-work envelope.
+- [`lean/MachinePrimeHowellBitCost.lean`](lean/MachinePrimeHowellBitCost.lean)
+  — conditional five-class bit pricing for the actual eager solver, its
+  explicit row-count bridge, polynomial scheduled envelope, and retained
+  end-to-end adapter premises.
+- [`lean/MachinePrimeHowellRowBound.lean`](lean/MachinePrimeHowellRowBound.lean)
+  — exact four-row specialization of the pinned prime-order machine, constant
+  scheduled row envelope, coefficient-150 eager bound, and adapter theorem
+  with no remaining row-growth premise.
 - [`lean-zsmul-torsion/`](lean-zsmul-torsion/) — exact-pin Lean proof that scalar torsion forces the full squared division polynomial `ΨSq` to vanish.
 - [`lean/DilationSemaevBridge.lean`](lean/DilationSemaevBridge.lean) — exact
   canonical-family bridge to upstream `DilationNondeg`; vanishing and the

@@ -71,10 +71,11 @@ required because the executable does not embed a registry. The repository's
 release workflow stages `docs/curves/registry.json`, `covers.json`, and
 `cover-links.yaml` beside the executables. Callers may use that exact bundled
 registry after a new package is published or supply another explicit path.
-Ordinary command, registry, and traits inputs are capped at 32 MiB; the live
-cover graph accepted by `transfer-catalog-export` is capped at 96 MiB. A
-larger file or standard-input stream returns `invalid_input` rather than being
-partially parsed.
+Ordinary command and traits inputs are capped at 32 MiB. Registry and cover
+graph inputs accepted by the catalog commands are capped at 96 MiB, which is
+large enough for the current 34,688,802-byte registry. A larger file or
+standard-input stream returns `invalid_input` rather than being partially
+parsed.
 
 Command response status and process exit status are distinct and stable:
 
@@ -164,6 +165,15 @@ The supported constructors are deliberately separate:
   `binary_cubic_pullback_v1`, producing a genus-three odd-degree model with
   one rational infinity point.
 
+For a direct short-Weierstrass model over an explicitly recorded polynomial
+basis of `GF(p^2)`, the odd constructor preserves that basis and emits the
+same quadratic-pullback family. The exact word-sized quadratic backend then
+checks deterministic primality of `p`, irreducibility of the recorded monic
+quadratic, and the source equation before enabling balanced arithmetic and
+induced maps. Higher extension degrees may still reach verified construction,
+but return `unsupported_extension_degree` for those operations. This is an
+implementation boundary, not a nonexistence statement.
+
 An unsuccessful bounded construction never proves that no cover exists.
 The `construct`, `verify`, and arithmetic `model` paths reject additional
 properties even when the required coefficients are otherwise valid.
@@ -177,7 +187,7 @@ following members:
 | Member | Required | Contract |
 |---|---|---|
 | `schema` | yes | Exact string `hyperelliptic-jacobian-operation/v1` |
-| `model` | exactly one curve selector | Exact binary or prime elliptic model object accepted by `construct`; a supported prime model reconstructs its split-sextic cover |
+| `model` | exactly one curve selector | Exact binary, prime-field, or recorded-basis quadratic-extension elliptic model object accepted by `construct`; a supported odd model reconstructs its split-sextic cover |
 | `odd_curve` | exactly one curve selector | Separately typed odd-prime one-infinity or split-sextic hyperelliptic curve object |
 | `operation` | yes | `validate`, `identity`, `equal`, `negate`, `add`, or `scalar_multiply` |
 | `left` | by operation | Required by `validate`, `equal`, `negate`, `add`, and `scalar_multiply` |
@@ -217,6 +227,22 @@ Split-sextic balanced divisors add the required infinity counter:
 The balanced identity is `{"u":["0x1"],"v":[],"n_plus":1}`.
 `n_plus` is rejected on binary and odd-prime one-infinity inputs, and is
 required on split-sextic inputs. The two representations are not coerced.
+
+Exact-basis quadratic-extension divisors use separate coefficient arrays so
+they cannot be mistaken for prime-field coefficients. Each field element is
+`[c0,c1]`, meaning `c0+c1*t` in the model's recorded basis:
+
+```json
+{
+  "u_k2": [["1", "0"]],
+  "v_k2": [],
+  "n_plus": 1
+}
+```
+
+The legacy `u` and `v` arrays are empty in a serialized quadratic divisor.
+Supplying packed scalar coefficients instead of `u_k2` and `v_k2`, mixing the
+two encodings, or using noncanonical basis coordinates is `invalid_input`.
 
 The two curve selectors are intentionally not interchangeable.
 
@@ -318,7 +344,7 @@ Its complete successful response is:
 }
 ```
 
-## Prime split-sextic balanced arithmetic
+## Prime-field and quadratic-extension split-sextic arithmetic
 
 Passing a supported prime elliptic `model` to `arithmetic` reconstructs and
 replays its monic sextic cover, then initializes the distinct balanced
@@ -368,6 +394,31 @@ The canonical triple `(u,v,n_plus)` has `deg(u)<=2` and
 equality, negation, addition, and scalar multiplication. Reference enumeration
 is separately capped at `p<=31`; ordinary arithmetic is not an enumeration.
 
+The same operations are available over an exact recorded quadratic basis.
+For example, this complete model uses `GF(5)[t]/(t^2+2)` and returns the
+balanced identity with `u_k2=[["0x1","0x0"]]`:
+
+```json
+{
+  "schema": "hyperelliptic-jacobian-operation/v1",
+  "model": {
+    "v": "1",
+    "form": "y^2=x^3+a*x+b",
+    "p": "5",
+    "k": "2",
+    "field": "fpk-5-2-90ac2fda",
+    "modulus": ["2", "0"],
+    "a": ["0", "0"],
+    "b": ["1", "0"]
+  },
+  "operation": "identity"
+}
+```
+
+The runtime does not change bases: coefficients, the modulus
+`t^2+c1*t+c0`, the cover shift, and all divisor and point coordinates stay in
+the recorded ordered basis `(1,t)`.
+
 The same balanced representation now supports the induced maps for a direct
 short-Weierstrass prime-field cover and for its checked projective composition
 with a Montgomery target model. The checked formulas implement pullback,
@@ -378,11 +429,13 @@ complete `u64` witness set, plus the first sixteen prime bases through 53
 under the exclusive Sorenson--Webster bound
 `3317044064679887385961981`. A Montgomery request inside that boundary parses
 points only in the original Montgomery coordinates and conjugates both maps
-through the checked degree-one isomorphism. Edwards normalization still
-returns `unsupported_normalized_target_transfer_backend` before parsing a
-point, because its rational charts need typed projective exceptional-point
-handling. Extension fields remain unsupported for balanced arithmetic and
-induced maps.
+through the checked degree-one isomorphism. The prime-field Edwards path uses
+its separate branch-complete projective adapter; neither normalized adapter
+supplies missing field or subgroup-order evidence. Extension fields remain
+unsupported for balanced arithmetic and induced maps except for direct
+short-Weierstrass targets over an admitted exact recorded quadratic basis. No
+quadratic-extension Montgomery or Edwards adapter is claimed, and higher
+extension degrees remain structured unsupported.
 [pcc:unverified]
 
 The production-independent split-sextic oracle now has a second exact wrapper
@@ -401,7 +454,10 @@ proof-gated Montgomery bindings or establish family-wide or catalog-wide
 coverage, a subgroup result, a solver, scaling, or computational advantage.
 [pcc:unverified]
 
-Odd extension fields return structured `unsupported_extension_field`.
+An admitted exact-basis `GF(p^2)` model reaches checked balanced arithmetic
+and the degree-two maps. A quadratic model whose characteristic or modulus
+does not fit the word-sized exact backend returns a structured field-backend
+status, and degree greater than two returns `unsupported_extension_degree`.
 All-passing prime moduli outside the strict proof bound return structured
 `unsupported_without_primality_certificate`; a Miller--Rabin witness remains
 an unconditional composite result at any size. A supplied nonprime, nonsquarefree, nonmonic,
@@ -417,8 +473,7 @@ prime bases below the strict `psi_13` bound. Its response serializes the
 method, configured bases, and exclusive bound. The separate one-infinity
 `HyperellipticCurveP` still retains its pre-existing cached probable-prime
 screen for wider inputs, so callers must not cite that path as a primality
-proof. The
-optional quadratic-extension reference backend
+proof. The optional quadratic-extension point-counting reference backend
 has the narrower `p <= 4096` boundary, matching the bounded quadratic point
 counter: `Fp2Ctx` rechecks that `p` is an odd prime, constructs and validates
 a canonical nonzero quadratic nonresidue, and every element operation
@@ -433,36 +488,40 @@ algorithms:
 
 Requests outside a checked bound return a structured error where the API is
 fallible; convenience wrappers may panic and are not public-input entry
-points. These counting bounds do not restrict ordinary Jacobian arithmetic
-within its declared field-validation contract.
+points. These counting bounds do not restrict ordinary exact-basis quadratic
+Jacobian arithmetic within its word-sized field-validation contract.
 
 ## Transfer boundary and evidence records
 
 The structured `transfer` command supports the checked binary degree-three
-family and the direct short-Weierstrass prime-field degree-two family. Every
-request has exact schema `hyperelliptic-transfer-operation/v1`, an exact
-elliptic `model`, one operation, and only that operation's operands:
+family and the degree-two family over direct prime fields or admitted exact
+quadratic bases. Every request has exact schema
+`hyperelliptic-transfer-operation/v1`, an exact elliptic `model`, one
+operation, and only that operation's operands:
 
-| Operation | Required operands | Binary cubic | Direct odd-prime quadratic |
-|---|---|---|---|
-| `pushforward` | `divisor` | Elliptic image of any valid reduced one-infinity class | Elliptic image of any canonical balanced class |
-| `pushforward_certificate` | `divisor` | Closed-point components, reconstructed support, and component-sum checks | Same checked image as `pushforward`, with the symmetric base-field method identified |
-| `image_endomorphism_certificate` | `divisor` | Checked image endomorphism and kernel relation fields | Unsupported binary-only certificate shape |
-| `torsion_projector_certificate` | `divisor`, declared `order` | Conditional projector; exactness of `order` is not checked | Unsupported binary-only certificate shape |
-| `deck_transform` | `divisor` | Unsupported odd-prime-only operation | Checked `(u,v)->(-u,v)` action, including the infinity-branch swap |
-| `pullback` | target `point` | Pullback of a rational elliptic point class | Balanced pullback of a rational elliptic point class |
-| `pull_push_composition_certificate` | target `point` | Typed `phi_* phi^*=[3]` witness | Typed `pi_* pi^*=[2]` witness |
-| `push_pull_composition_certificate` | `divisor` | Unsupported odd-prime-only operation | Typed `pi^* pi_*=1+deck_*` witness |
-| `pullback_closed_point_certificate` | target `point` | Fiber and closed-point component witness | Unsupported binary-only certificate shape |
-| `generated_subgroup_certificate` | target `point`, declared `order` | Named-generator annihilation, pullback, norm, degree-three composition, and recovery checks | Named-generator annihilation, pullback, degree-two composition, and recovery checks |
-| `subgroup_status` | declared `order` | Conditional degree-three coprimality/kernel status | Conditional degree-two coprimality/kernel status |
+| Operation | Required operands | Binary cubic | Prime-field quadratic | Exact-basis `GF(p^2)` quadratic |
+|---|---|---|---|---|
+| `pushforward` | `divisor` | Elliptic image of any valid reduced one-infinity class | Elliptic image of any canonical balanced class | Same, using `u_k2`/`v_k2` |
+| `pushforward_certificate` | `divisor` | Closed-point components, reconstructed support, and component-sum checks | Same checked image as `pushforward`, with the symmetric base-field method identified | Checked exact-basis symmetric norm result |
+| `image_endomorphism_certificate` | `divisor` | Checked image endomorphism and kernel relation fields | Unsupported binary-only certificate shape | Unsupported binary-only certificate shape |
+| `torsion_projector_certificate` | `divisor`, declared `order` | Conditional projector; exactness of `order` is not checked | Unsupported binary-only certificate shape | Unsupported binary-only certificate shape |
+| `deck_transform` | `divisor` | Unsupported odd-only operation | Checked `(u,v)->(-u,v)` action, including the infinity-branch swap | Same in the recorded basis |
+| `pullback` | target `point` | Pullback of a rational elliptic point class | Balanced pullback of a rational elliptic point class | Same from `affine_k2` or infinity |
+| `pull_push_composition_certificate` | target `point` | Typed `phi_* phi^*=[3]` witness | Typed `pi_* pi^*=[2]` witness | Same identity in `GF(p^2)` |
+| `push_pull_composition_certificate` | `divisor` | Unsupported odd-only operation | Typed `pi^* pi_*=1+deck_*` witness | Same identity in `GF(p^2)` |
+| `pullback_closed_point_certificate` | target `point` | Fiber and closed-point component witness | Unsupported binary-only certificate shape | Unsupported binary-only certificate shape |
+| `generated_subgroup_certificate` | target `point`, declared `order` | Named-generator annihilation, pullback, norm, degree-three composition, and recovery checks | Named-generator annihilation, pullback, degree-two composition, and recovery checks | Same checks; exactness of the supplied annihilator is not inferred |
+| `subgroup_status` | declared `order` | Conditional degree-three coprimality/kernel status | Conditional degree-two coprimality/kernel status | Conditional degree-two coprimality/kernel status |
 
 Unknown fields, missing operands, and irrelevant operands are rejected. Target
 points use `{"kind":"infinity"}` or canonical affine coordinates. Binary
 coordinates are hexadecimal polynomial-basis bitsets; prime coordinates may
-be decimal or `0x` strings. Binary divisors use canonical one-infinity `(u,v)`
-pairs and must not include `n_plus`. Direct prime-cover divisors use canonical
-balanced `(u,v,n_plus)` triples.
+be decimal or `0x` strings. Quadratic target points use
+`{"kind":"affine_k2","x":[c0,c1],"y":[c0,c1]}` with canonical recorded-basis
+coordinates. Binary divisors use canonical one-infinity `(u,v)` pairs and
+must not include `n_plus`. Direct prime-cover divisors use canonical balanced
+`(u,v,n_plus)` triples; quadratic divisors use the distinct
+`(u_k2,v_k2,n_plus)` wire form.
 
 This complete non-F8 F2^7 request checks the ramified infinity composition:
 
@@ -509,19 +568,26 @@ class. This complete request checks the target-side composition over F5:
 
 The result explicitly compares the pushforward with `[2]` of the input. The
 source-side composition takes a balanced `divisor` and compares the pullback
-of its image with the input plus its deck transform. Direct prime-field
-transfer rejects extension models and moduli outside the strict deterministic
-proof range with a structured `unsupported` response. Geometry construction
-over an extension field remains supported separately; transfer support is not
-inferred from that construction. A bounded five-row `GF(5^2)`/`GF(7^2)` pilot
-locally checks the exact catalog polynomial bases with implementation-separated
-finite-field arithmetic, source-sextic squarefreeness, the separable
-degree-two map, all rational points and fibers, and the two unramified infinity
-branches. Graph regeneration still uses the repository checker and the basis
-comparison is differential against `Fp2Ctx`, so this is not an independent
-source-Jacobian implementation. It implements no general source-Jacobian
-reduction or arbitrary-class transfer, and those five rows have no named EC1
-binding; the other 1,400 odd-extension rows remain structured unsupported.
+of its image with the input plus its deck transform. An extension model is
+accepted for transfer only when it is a direct short-Weierstrass model over a
+deterministically checked, word-sized, irreducible recorded quadratic basis.
+The implementation then provides canonical balanced reduction, equality,
+negation, addition, scalar multiplication, arbitrary-class pushforward,
+pullback, deck action, and both compositions without changing that basis.
+Other extension shapes return a structured `unsupported` response after
+geometry construction; support is never inferred from construction alone.
+
+The independent quadratic oracle fixes two tiny exact-basis controls. Over
+`GF(25)=GF(5)[t]/(t^2+2)` it enumerates 441 Jacobian classes and compares all
+194,481 production additions. Over
+`GF(49)=GF(7)[t]/(t^2+t+3)` it enumerates 1,443 classes, checks every class,
+map, certificate, and a deterministic `1,443 x 96` addition slice by default;
+the 2,082,249-pair production comparison is an explicitly ignored focused
+release test. The oracle derives a separate two-elliptic-quotient label law,
+exercises shared and repeated support plus infinity/deck cases, and includes
+off-curve and malformed-divisor mutations. These two fixtures do not establish
+family-wide correctness, large-field scaling, or a computational advantage.
+[pcc:unverified]
 
 The Montgomery-to-short projective isomorphism is a checked typed module with
 exhaustive adapter tests over `p=5,7,11`, including infinity and an independent
@@ -530,7 +596,8 @@ API. A complete `p=7` fixture checks all 12 target points and all 72 balanced
 classes, both compositions, and pullback/pushforward additivity. All six live
 Montgomery normalizations have moduli outside the accepted deterministic
 prime-proof range, so no normalized live row is promoted. Edwards
-normalization remains geometry-only.
+normalization has its own projective transfer adapter, but rows without the
+accepted field and order evidence are not promoted by adapter availability.
 
 `pushforward_arbitrary_jacobian_class` handles every valid reduced class of
 support degree at most three on the supplied checked binary model. It factors
@@ -641,15 +708,25 @@ representations. “Assessed” means that every declared claim in that frozen
 cohort has an explicit status; it does not mean that every capability is
 supported or that later rows inherit a result.
 
-The 2026-11-18 live graph instead has 22,417 maps and 22,415 distinct covers:
+The frozen 2026-11-18 graph had 22,417 maps and 22,415 distinct covers:
 174 binary, 20,808 direct prime-field, 30 normalized-target prime-field, and
 1,405 odd-extension maps. It links 1,090 EC1 representations: 150 binary, 909
 direct prime, 22 normalized prime, and 9 odd extension. Every live
 `subgroup_transport` field remains `not_tested` with null evidence. Geometry
 coverage and identity linkage do not promote a transfer or subgroup claim.
-The separate `transfer-catalog-export` command replays the 174 binary maps and
-their named EC1 generators into a new hash-bound corpus; it does not rewrite
-those historical graph fields.
+At that historical snapshot, the separate `transfer-catalog-export` command
+replayed the 174 binary maps and their named EC1 generators into a hash-bound
+corpus; it did not rewrite those graph fields. The current 176-map successor
+inventory and its replay pins are recorded below.
+
+The exact extension partition is 63 recorded-basis quadratic maps and 1,342
+higher-extension maps. The quadratic runtime admits all 63 constructors in
+their catalog bases. Of the nine named extension bindings, two are quadratic
+and reach the checked generator, composition, coprimality, and recovery path;
+the remaining seven have degree greater than two and stay structured
+unsupported. This partition is coverage accounting, not a claim that every
+quadratic subgroup has a useful transfer or that a higher-degree transfer does
+not exist. [pcc:unverified]
 
 Current binary source has checked one-infinity arithmetic and arbitrary-class
 degree-at-most-three transfer. The bounded direct odd-prime backend supplies
@@ -657,16 +734,16 @@ balanced arithmetic and the induced degree-two maps for checked split sextics.
 Its deterministic proof boundary covers 20,539 live direct-prime maps and 675
 linked EC1 records, including the two 73-bit rows at
 `p=5902977611310272157103`. The other 269 wide-direct maps and 234 bindings,
-normalized targets, and extensions do not receive direct-backend support: the
-current canonical odd corpus classifies 240 bindings as proof-range
-unsupported, 15 as Edwards normalized-backend unsupported, 9 as
-extension-backend unsupported, and one as invalid target-generator data. The
+and normalized targets do not receive direct-backend support. The separate
+exact-basis quadratic backend covers the 63 maps and two named bindings above;
+the seven named higher-extension bindings remain unsupported. The successor
+odd-corpus partition retains 258 proof-gated bindings, seven higher-extension
+gaps, and one invalid target generator. The
 seven Montgomery bindings have a composed backend but remain in the proof-gap
 bucket because their fields or declared orders lack accepted certificates;
 they are not live-supported. The widened live catalog support is therefore
-exactly a two-row pilot under the strict exclusive `psi_13` proof bound, not a
-general wide-prime claim. Numeric exact-order evidence remains a separate
-per-record field.
+bounded by the recorded fields and models above, not a general extension-field
+claim. Numeric exact-order evidence remains a separate per-record field.
 The supplied traits file is recorded as advisory provenance and cannot
 promote that field. The exporter records non-`unknown` evidence only from its
 bounded deterministic small-prime check; the named-subgroup certificate
@@ -675,11 +752,13 @@ evidence includes the order-29 overlay and the
 implementation-separated cardinality-486 certificate for the separate fixed
 F8 source fixture. The latter is not an EC1 subgroup-order certificate. All
 computational-advantage and end-to-end solver costs for both the 15,791-row
-historical assessment and the larger live graph remain unknown. Cryptanalysis
-implementation/custody head
+historical assessment and the current source-bound inventory remain unknown.
+The historical cryptanalysis implementation/custody head
 `69b803d2a31f39737674e2a33da623197a304157` mirrors the exact/adapted
 12-record source closure through crypto producer
-`5c6e43a6f0cffe0afc4c962ff54056716cf6437e`. The direct and composed transfer
+`5c6e43a6f0cffe0afc4c962ff54056716cf6437e`; it does not yet mirror current
+binary or odd producer `9500a033722e819c27e7fa55541225bb7070feb8`.
+The direct and composed transfer
 modules are byte-exact; the prime module omits only the unmirrored
 operation-pricing module, and the integration test changes only the crate path.
 Local implementation validation passed the composed integration target 3 of
@@ -761,28 +840,101 @@ finite candidate inventories:
   --output REPLAY.json
 ```
 
-It resolves an exact EC1 alias, ICV1 identity/slug, or model and enumerates
-only requested parameters from `binary_cubic_pullback_v1` and
-`prime_quadratic_pullback_v1`. Requests declare inclusive prime-shift bounds,
-maximum attempts, field bits, genus, and degree. Search spaces larger than the
-declared attempt budget fail rather than returning a truncated prefix.
+It resolves an exact EC1 alias, ICV1 identity/slug, or model. Request v1
+retains its original `binary_cubic_pullback_v1` and
+`prime_quadratic_pullback_v1` providers. Additive request v2 also admits
+`prime_rational_quadratic_pullback_genus3_v1`, with an inclusive canonical
+prime-field `gamma` interval. Requests declare inclusive finite parameter
+bounds, maximum attempts, field bits, genus, and degree. Search spaces larger
+than the declared attempt budget fail rather than returning a truncated
+prefix; `gamma=0` is retained as a rejected attempt, not silently skipped.
+Every declared gamma is also counted and retained when the target family is
+incompatible, rather than collapsing the interval to one incompatibility row.
+The summary still counts distinct incompatible families: three retained gamma
+rows for one family report `incompatible_families=1`.
 
-Every output retains exact coefficients, HC1/CV1 identities, map formulas,
-field, degree, attempt dispositions, subgroup obligations, and separate
-construction/arithmetic/transfer/solver statuses. “Exhaustive” means only the
-declared finite family and bounds. Zero candidates is not a proof that no
-cover, isogeny, correspondence, higher-dimensional representation, or
-transfer exists. The sweeper is not an index-calculus solver and does not
-establish an advantage.
+Each admitted-primality-proof prime-field `prime_quadratic_pullback_v1`
+candidate also records the complementary elliptic quotient of the same source;
+other prime-field candidates retain a structured unsupported block with null
+target and map. Odd extension-field candidates retain a separate structured
+`unsupported_non_prime_field_companion_backend` block with their exact declared
+basis scope and null target/map, rather than a bare null. This does not create a
+second candidate or consume an unreported search attempt. If
+`G(T)=g0+g1*T+g2*T^2+T^3` and the retained source is `v^2=G(u^2)`, the added
+target and map are exactly
 
-The `curve-transfer-sweep-capabilities/v1` inventory lists six repository
-shapes but marks only the binary-cubic and prime-quadratic pullbacks as
-integrated request families. The bielliptic atlas and selected genus-three
-hyperelliptic constructor route to separate bounded tools. The plane-quartic
-row is an elliptic norm projection without a full quartic Jacobian group, and
-the small-`F_2` factor search constructs no transfer map. See
+```text
+E2: w^2 = z^3 + g1*z^2 + g2*g0*z + g0^2
+pi2(u,v) = (g0/u^2, g0*v/u^3).
+```
+
+The record checks the shifted coefficients, source identity, companion
+discriminant, and cleared-denominator substitution.  It also records the two
+source infinities mapping to `(0,+/-g0)` and the geometric fiber over target
+infinity above `u=0`. Separability and infinity behavior are explicitly marked
+theorem-derived, while same-field definition follows from the exact checked
+coefficients; projective behavior is not mislabeled as a sweep runtime replay.
+The legacy backend has focused same-implementation coverage of
+`P1*N1+P2*N2=[2]` on arbitrary Jacobian classes, but the sweep records that
+full-Jacobian identity as not replayed per candidate. For `p<=4096`, the older
+`p<2^31` bielliptic backend is invoked only when its
+rational-Weierstrass-point conversion is available; E1
+and E2 generic-fiber counts are retained separately.  Larger supported fields,
+missing rational Weierstrass points, and moduli outside the accepted
+deterministic primality-proof range receive distinct non-runtime dispositions.
+The result summary counts primary candidates separately from nested companion
+maps and retains exact-construction, structured-unsupported, runtime-replayed,
+and per-disposition companion counters. Both natural cross composites
+`pi2_* pi1^*` and `pi1_* pi2^*` are zero: neither injects a nontrivial subgroup
+of the other elliptic factor. The nested target and map are
+sweep-internal records, are not promoted to EC1/ICV1/CV1, and establish neither
+subgroup preservation, a solver, nor an advantage. [pcc:unverified]
+
+Every output retains exact coefficients, map formulas, field, degree, attempt
+dispositions, subgroup obligations, and separate
+construction/arithmetic/transfer/solver statuses. The original polynomial-map
+families retain their HC1/CV1 identities. The rational genus-three family
+emits hash-bound, sweep-internal source/map records; those nested records are
+not asserted to validate against an HC1/CV1 or other catalog schema and are
+not promoted to the current cover graph. “Exhaustive” means only the declared
+finite family and bounds. Zero candidates is not a proof that no cover,
+isogeny, correspondence, higher-dimensional representation, or transfer
+exists. The sweeper is not an index-calculus solver and does not establish an
+advantage.
+
+The `curve-transfer-sweep-capabilities/v1` inventory lists seven repository
+shapes and marks the binary-cubic, prime-quadratic, and v2 rational
+prime-genus-three pullbacks as integrated request families. For the third
+family, the typed constructor checks smoothness, genus, and the
+cleared-denominator identity. Degree, separability, and infinity behavior are
+theorem-derived from the checked family witnesses/local valuations, not
+independently runtime-verified. The candidate statuses say
+`map_degree=theorem_derived_degree_2_from_checked_family_witness`,
+`map_separability=theorem_derived_separable_in_admitted_odd_characteristic`,
+and `infinity_behavior=theorem_derived_from_checked_family_witness`. The
+checked one-infinity Jacobian backend is recorded as available but not
+replayed, and no typed pullback is bound to the new candidate
+(`point_class_pullback=legacy_bounded_backend_not_bound_to_this_typed_candidate`).
+The bounded u64 toy pullback belongs only to the legacy selected-instance
+`nist_genus3_hyperelliptic_cover_v1` capability. Arbitrary-class pushforward,
+compositions, subgroup transfer, solver evidence, and advantage remain
+unsupported or unverified. The bielliptic atlas and legacy constructor remain
+separate bounded tools. The plane-quartic row is an elliptic norm projection
+without a full quartic Jacobian group, and the small-`F_2` factor search
+constructs no transfer map. See
 [`CURVE_TRANSFER_SWEEP.md`](CURVE_TRANSFER_SWEEP.md) for the exact routing and
 claim boundaries.
+[pcc:unverified]
+
+The v2 gamma interval uses inclusive `u32` bounds. Its total attempt box must
+fit `max_attempts`, with a hard ceiling of 100,000. The integrated rational
+genus-three provider accepts direct short-Weierstrass targets in
+characteristic `p>3` only when the modulus has the deterministic `u64` or
+`psi13` primality-proof status; other characteristics, proof statuses, and
+normalized target models remain structured unsupported. The same limits are
+machine-readable in its capability row's `parameter_box` and `admission_gate`
+objects.
+[pcc:unverified]
 
 ## Catalog export
 
@@ -805,7 +957,7 @@ The exported catalog identifies its wrapper with
 `producer_source_sha256` is SHA-256 of the exact UTF-8 checker source, model
 normalization source, and `hyperelliptic-cover` wrapper source concatenated in
 that order. At this revision that digest is
-`07de7a833349cab197c8accb7ee5b67059f78630a62ef13e29333c23c3b0ffea`.
+`6ac09eef8097c346c4443d4bff0c13f1c2ddce8cbcf5c16687ddc2536a129aa5`.
 Read the value from the exact export rather than copying a digest from an
 earlier revision. Changing any of the three producer inputs changes the
 provenance digest, so this literal must change with them. Both
@@ -866,7 +1018,86 @@ caller-supplied metadata; a successful same-implementation replay is not an
 independent execution attestation or a claim of exact order where the record
 still says unknown.
 
-For the tracked 2026-11-19 source-custody successor, `CORPUS_SHA256` is
+The current 2026-11-30 local successor corpus is 495,590 bytes with SHA-256
+`e67070928040d848b503954db224e6a0e708b77ddac6f428c2bdbd9a71e1f3c4`.
+It records producer revision
+`9500a033722e819c27e7fa55541225bb7070feb8` and length-framed producer-source
+digest
+`50892e9496842d9c55e6b86ead4f4779a3bd6735c35376ccc0d93f0002dd0509`.
+Its bounded population is 176 binary maps: 144 maps carry 147 named-generator
+bindings and 32 have no named subgroup input. All 147 named bindings pass the
+recorded transfer obligations and none fail; this does not by itself establish
+the exact cardinality of a subgroup whose record lacks independent exact-order
+evidence. Canonical same-implementation replay is recorded by the 1,681-byte
+[`binary-transfer-catalog-canonical-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-9500a033.json)
+at SHA-256
+`cf432476c02a5b75f94231da784db09b3d5f5ebb1ada1f6c7a371d054db3211f`.
+Repository source replay binds 21 files in the 4,959-byte
+[`binary-transfer-catalog-source-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json)
+at SHA-256
+`6d570a637e2c670108d35c910e2a1908f98725ea3405c066bbf6fe6be3d02222`.
+The immediate source-custody predecessor from producer
+`1f731506ba168593c0d51ec1d42faa51ee836ab7` remains immutable: its corpus
+has SHA-256
+`8d8fb1de5ea139ee76fdb95878d4dd2670115508c34611ed8ff3bbfa3b06fcd1`
+and source digest
+`3d4ee6e7cad7361d674c433da1b2b6c901c770c00d2e85e52e5b7ac111ac708b`;
+its canonical and source receipts remain
+[`binary-transfer-catalog-canonical-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json)
+and
+[`binary-transfer-catalog-source-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json),
+at SHA-256
+`0f02058124b32cba4d388c265de2c3bef570545575c0861dd7f1d836bc7e3d3e`
+and
+`34e63daa526c5357d8733e4e475426204cfceede6db2ad953862974432fe9914`.
+The current and immediate-predecessor corpora are identical after removing
+the `producer` object; the refresh changes source custody, not map inventory
+or recorded arithmetic dispositions. [pcc:unverified]
+
+The older metadata-only predecessor at package head
+`801f034025306ef71ae13cb9356dd8584a1659c7` bound registry
+`2e927513f51802827ee918068a71462b86ef07601e8f236b987508b2eb2195f0`
+and cover graph
+`13273d6361fa6166cef3ef1690639e747e99a65674dba90bbfb4d4672039f348`;
+its corpus/canonical/source hashes were respectively
+`35b15eac1b4bbd0e74fe4ef013de39565b66de20bd667cf23d4ffc5f31344bfa`,
+`b9ae6839a23b94a6ad524bd4b76c46d9e0b76da15eb0f89647bf47c4164130a3`,
+and
+`44b322e2c93af7fcb32749a448a11d7413d584008e484d338eb292f2c10cd665`.
+The current registry/graph hashes are
+`57bb99abf09a4e7b3f4cba00eac88cbca7524123c0bc0426d98b92a396f41885`
+and
+`32afa6661999572587a695fe7659207cc24961135b15c838fe7da8d76a963b29`;
+these metadata inputs distinguish that package-head predecessor from the
+later source-custody successors. [pcc:unverified]
+The local corpus-producing `hyperelliptic-cover` executable is 26,639,304 bytes
+at
+SHA-256
+`65bc396497bad1f5cd5f18f13acd3282efb78a819274f08f7c8ed7bb80048710`.
+It was built from exact `9500a033` source with Rust 1.98.1 and
+`--no-default-features` under the local memory ceiling. These are local
+producer and same-implementation replay records; hosted default-feature
+replay, an independent arithmetic oracle, the cryptanalysis mirror, and
+required review remain open.
+
+The earlier pre-compile-fix binary predecessor remains historical evidence.
+Producer `fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` emitted a 495,590-byte
+corpus at SHA-256
+`f13ba7aeca4735bc8d9d88ae9adb82e5fc3f2a8bcf353f111892bda0a675992a`
+with source digest
+`dd095205672b78b21e451a431ebd921870cdc0a0db44cab61e26b190bf30b3e4`.
+Its retained canonical receipt
+[`binary-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json)
+has SHA-256
+`66f887352b93c348c06e592e6d4bf49cd28bbdc0ebb7e84236f2b2f6b2caa4f9`,
+and its source receipt
+[`binary-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json)
+has SHA-256
+`2baafb39ede15e37bb2725815841cd7abdf0176cffa75333711d41a1e89189a4`.
+The odd corpus now has its own `9500a033` successor; `fcd3eb16` remains its
+immutable immediate source-custody predecessor.
+
+For the historical 2026-11-19 source-custody package, `CORPUS_SHA256` is
 `a55c7f9a0c836614281388f19b3b31fa622eeb1650ddc00c59e4e78562471392`
 and `CORPUS_BYTES` is `500924`. It records producer revision
 `5c6e43a6f0cffe0afc4c962ff54056716cf6437e` with length-framed producer-source
@@ -909,23 +1140,87 @@ The earlier `67142558…` / `e0ae0fe5…` and `f402ccd4…` / `8c61e842…` corp
 remain historical evidence, not the current same-implementation replay target.
 [pcc:unverified]
 
-For the 2026-11-18 graph, the expected bounded population is 174 binary map
-records, 147 maps with 150 named generator bindings, and 27 maps without a
-named subgroup input. Of the 150 bindings, 102 have locally proved exact
-generated order and 48 deliberately retain unknown exact order; none failed
-the recorded transfer obligations. A nonzero process exit accompanies any
-retained failed obligation. Successful named-generator records prove only the
-scoped injectivity result described above. They are not solver, timing, or
+For the historical 2026-11-18 graph, the expected bounded population is 174
+binary map records, 147 maps with 150 named generator bindings, and 27 maps
+without a named subgroup input. Of the 150 bindings, 102 have locally proved
+exact generated order and 48 deliberately retain unknown exact order; none
+failed the recorded transfer obligations. A nonzero process exit accompanies
+any retained failed obligation. Successful named-generator records prove only
+the scoped injectivity result described above. They are not solver, timing, or
 computational-advantage records.
 [pcc:unverified]
 
 ## Odd-characteristic catalog certificates
 
 `odd-transfer-catalog` is a separate standalone exporter and exact replay
-tool for the 22,243 odd-characteristic maps and 940 named bindings. Its command
+tool. Its command
 contract and fail-closed exit semantics are documented in
 [`ODD_SUBGROUP_TRANSFER_CERTIFICATES.md`](ODD_SUBGROUP_TRANSFER_CERTIFICATES.md).
-The tracked 17,879,292-byte canonical corpus has SHA-256
+The current 2026-11-30 local successor is a 25,956,782-byte canonical corpus
+with SHA-256
+`5c03df41947a114a93ac5a1ca9b90dd3a2220d5861e3ad4c490885509d333254`.
+It records producer revision
+`9500a033722e819c27e7fa55541225bb7070feb8` and length-framed producer-source
+digest
+`e413040eee307d08744fbefb3ef7a705a12899aa59943abcbafb07bfddd7f4cc`.
+The 33,697-map population contains 32,262 direct prime-field maps, 30
+normalized-target prime-field maps, 63 exact-basis quadratic maps, and 1,342
+higher-extension maps. Its 1,084 named bindings partition as 818 supported,
+258 proof-gated, seven structured unsupported for extension degree greater than
+two, and one invalid target generator; two of the supported bindings use the
+quadratic backend. A failed or unsupported row is not a nonexistence result.
+Canonical same-implementation replay exits `1` for the deliberately incomplete
+binding population and is recorded by the 2,641-byte
+[`odd-transfer-catalog-canonical-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-9500a033.json)
+at SHA-256
+`eb860cf6debd0e21e3d367f86ed7981bc2f3bc8df5b9613d8d9da19244e1f98e`.
+Repository source replay binds 32 files plus the conditional proof artifact in
+the 798-byte
+[`odd-transfer-catalog-source-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json)
+at SHA-256
+`e284830018bcd8b08fa7517c7426b93866db4b61eef70efa504f7702f0fda782`.
+
+The immediate source-custody predecessor remains immutable. Producer
+`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb`, with source digest
+`427d025fa7767d41ea2869874cdb5c28288a868c2df9145002625fc17e866a78`,
+emitted the 25,956,782-byte corpus at SHA-256
+`90817ceffb24c9ab1e55f2529196d6864e01c1cf2d468e5c47ad860572d54b2b`.
+Its retained 2,641-byte canonical and 798-byte source receipts are
+[`odd-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json)
+and
+[`odd-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json),
+at SHA-256
+`1aee743a25725b0374909346c2c6246910e15e076dcb4f09248355db969772f9`
+and
+`5889d3a64c7154f2ce0ef6dd6dec0f01ba2cb486b486fcaa7734bc47dcde0607`.
+Relative to it, only producer/source-custody metadata changed; removing the
+`producer` object leaves the corpus value byte-identical. No arithmetic,
+certificate, inventory, named-record disposition, subgroup, solver, or
+advantage result changed. [pcc:unverified]
+
+The older package-head `801f034025306ef71ae13cb9356dd8584a1659c7`
+metadata-only predecessor used registry
+`2e927513f51802827ee918068a71462b86ef07601e8f236b987508b2eb2195f0`
+and cover graph
+`13273d6361fa6166cef3ef1690639e747e99a65674dba90bbfb4d4672039f348`;
+its corpus/canonical hashes were
+`3bbf098df06ab8dc9d3604dbce0e1d629a47cb9b7a97889d92bb47df80ee7485`
+and
+`0979d85a5be31a62bcbe7d5178dace2b7d0537895f3eeff3bcc28b95a29f3076`,
+while the source receipt was byte-identical to the immediate predecessor.
+That historical successor changed only the registry and cover-graph input
+digests. [pcc:unverified]
+The locally built Rust 1.98.1 `odd-transfer-catalog` executable is 25,468,240
+bytes at SHA-256
+`9bba5842f3dc9e2a09d6883f10241adc0be2e4090c274c7866b8a27be4a68a4a`.
+It was compiled from the recorded clean producer with
+`--no-default-features` under the local memory ceiling. Packaging, hosted
+default-feature replay, an independent divisor-map oracle over this full
+population, cryptanalysis mirroring, and required review remain open. No row
+supplies relation collection, target decomposition, a solver, scaling support,
+or computational-advantage evidence.
+
+The historical 2026-11-19 tracked 17,879,292-byte canonical corpus has SHA-256
 `1ecfabcdaecc3e00d78ab2ce7eebeb94607e1c2c224f261fb5718a4f53b65268`.
 It was generated from clean producer commit
 `8c94831426fa35040fa7b38b1379299bf6e6d957` with framed source digest
@@ -939,16 +1234,18 @@ and 0 transfer-arithmetic failures. Canonical same-implementation replay exits
 `0` after binding all 29 source files and the Lean artifact to the producer
 commit. Malformed or stale input exits `3`.
 
-This corpus is additional evidence, not a rewrite of the generated graph.
-The seven Montgomery bindings use the composed backend but remain proof-gated
-because accepted field/order evidence is absent; all fifteen Edwards rows and
-the extension rows still need their typed backends. The one invalid generator
+That historical corpus is additional evidence, not a rewrite of the generated
+graph.
+At that historical producer revision, the seven Montgomery bindings used the
+composed backend but remained proof-gated because accepted field/order evidence
+was absent; all fifteen Edwards rows and the extension rows still needed their
+typed backends. The one invalid generator
 is not relabelled as a missing proof. The recorded Rust compiler label is
 caller-supplied and unverified, and the local unsigned Lean theorem proves only
 the conditional structural implication under supplied hypotheses.
 Independent downloaded-package replay, exact-current-head stable publication,
 and the remaining source-order certificates are separate release gates.
-Trusted artifact migration selected this exact 17,879,292-byte corpus but
+Trusted artifact migration selected that exact 17,879,292-byte corpus but
 stopped on an ambiguous S3 HTTP 403 before any upload, manifest staging, or
 remote-byte replay. Repository documentation records the configured write-once
 store as externally disabled. Store restoration and exact full-byte replay are
