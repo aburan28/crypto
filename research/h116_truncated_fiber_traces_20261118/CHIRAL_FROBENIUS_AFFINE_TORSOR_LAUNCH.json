@@ -1,0 +1,28 @@
+{
+  "schema": "h116-chiral-frobenius-affine-torsor-launch/v1",
+  "protocol_id": "H116-CHIRAL-FROBENIUS-AFFINE-TORSOR-001",
+  "source_revision_rule": "execute the first pushed commit containing this manifest and the exact hashes in CHIRAL_FROBENIUS_AFFINE_TORSOR_SOURCE_GATE.md",
+  "candidate_group": "AGL(2,Z/4)",
+  "candidate_elements": 1536,
+  "control_group": "AGL(2,F2)",
+  "control_elements": 24,
+  "control_conjugacy_classes": 5,
+  "observable": "canonical quotient-mod-2 orbit profiles decorated by complete full-leaf cycle counts",
+  "candidate": "exact affine conjugacy class",
+  "primary_statistic": "number of quotient-decorated signatures containing more than one affine conjugacy class",
+  "success_condition": "primary statistic is positive; preserve the smallest canonical collision",
+  "null_condition": "primary statistic is zero; repeat the frozen group census at modulus 8 without scalar labels",
+  "commands": {
+    "build": ["rustc", "--edition=2021", "-O", "-D", "warnings", "h116_affine_torsor_conjugacy.rs", "-o", "/tmp/h116_affine_torsor_conjugacy"],
+    "selftest": ["/tmp/h116_affine_torsor_conjugacy", "--selftest"],
+    "run": ["/tmp/h116_affine_torsor_conjugacy", "--run", "CHIRAL_FROBENIUS_AFFINE_TORSOR_RESULT.json"],
+    "replay": ["/tmp/h116_affine_torsor_conjugacy", "--run", "CHIRAL_FROBENIUS_AFFINE_TORSOR_RESULT_REPLAY.json"]
+  },
+  "outputs": [
+    "CHIRAL_FROBENIUS_AFFINE_TORSOR_RESULT.json",
+    "CHIRAL_FROBENIUS_AFFINE_TORSOR_RESULT_REPLAY.json",
+    "CHIRAL_FROBENIUS_AFFINE_TORSOR_RUN.txt",
+    "CHIRAL_FROBENIUS_AFFINE_TORSOR_SHA256SUMS"
+  ],
+  "claim_boundary": "finite group-theoretic screen only; no scalar labels, finite-field curve result, ECDLP algorithm, or runtime comparison"
+}

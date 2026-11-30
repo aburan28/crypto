@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Build the frozen H116 affine-torsor census from an exact published revision.
+set -euo pipefail
+[[ $# == 3 ]] || { echo 'usage: build-bundle SOURCE_DIR SOURCE_REVISION NEW_OUTPUT_DIR' >&2; exit 2; }
+source_dir=$(realpath "$1")
+revision=$2
+output=$3
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+[[ ! -e "$output" ]] || { echo "output already exists: $output" >&2; exit 2; }
+test "$(git -C "$source_dir" rev-parse HEAD)" = "$revision"
+
+study="$source_dir/research/h116_truncated_fiber_traces_20261118"
+source_file="$study/h116_affine_torsor_conjugacy.rs"
+protocol="$study/CHIRAL_FROBENIUS_RETURN_PHASE_PROTOCOL.md"
+launch="$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_LAUNCH.json"
+source_gate="$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_SOURCE_GATE.md"
+
+(
+  cd "$study"
+  printf '%s  %s\n' \
+    fbbb481d1cbb6a6686205d4fd194efd6dabb677b68738ecc4c9f6392b5d17fac h116_affine_torsor_conjugacy.rs \
+    e5b8e3e08ef1317d4f1f72bea433f3fb056e08bd2f8726d763f0d4d3fcfaee7a CHIRAL_FROBENIUS_RETURN_PHASE_PROTOCOL.md \
+    173e849ed53d461be492eb129e6d7ac18f5ee2eecf9dfbbfa46609af98cfce39 CHIRAL_FROBENIUS_AFFINE_TORSOR_LAUNCH.json \
+    d5099c5bd74737a9cbb9dfcbef4b1d90ad76de9f572ec3d5a9ec484d1d2803d9 CHIRAL_FROBENIUS_AFFINE_TORSOR_SOURCE_GATE.md \
+    | sha256sum -c -
+)
+
+mkdir -p "$output"
+rustc +1.100.0 --edition=2021 -O -D warnings -C target-cpu=x86-64 \
+  --target x86_64-unknown-linux-musl "$source_file" -o "$output/h116-affine-torsor"
+readelf -h "$output/h116-affine-torsor" | grep -q 'Advanced Micro Devices X86-64'
+if readelf -l "$output/h116-affine-torsor" | grep -q INTERP; then
+  echo 'H116 census binary must be statically linked' >&2
+  exit 2
+fi
+"$output/h116-affine-torsor" --selftest > "$output/selftest.txt"
+
+install -m644 "$source_file" "$output/h116_affine_torsor_conjugacy.rs"
+install -m644 "$protocol" "$output/protocol.md"
+install -m644 "$launch" "$output/launch.json"
+install -m644 "$source_gate" "$output/source-gate.md"
+binary_sha=$(sha256sum "$output/h116-affine-torsor" | cut -d' ' -f1)
+jq -n --arg revision "$revision" --arg binary "$binary_sha" \
+  '{schema:"h116.affine-torsor-build/v1",source_revision:$revision,
+    binary_sha256:$binary,
+    source_sha256:"fbbb481d1cbb6a6686205d4fd194efd6dabb677b68738ecc4c9f6392b5d17fac",
+    protocol_sha256:"e5b8e3e08ef1317d4f1f72bea433f3fb056e08bd2f8726d763f0d4d3fcfaee7a",
+    launch_sha256:"173e849ed53d461be492eb129e6d7ac18f5ee2eecf9dfbbfa46609af98cfce39",
+    source_gate_sha256:"d5099c5bd74737a9cbb9dfcbef4b1d90ad76de9f572ec3d5a9ec484d1d2803d9",
+    rust_toolchain:"1.100.0",target:"x86_64-unknown-linux-musl"}' \
+  > "$output/build-info.json"
+sha256sum "$output"/* > "$output/build.sha256"

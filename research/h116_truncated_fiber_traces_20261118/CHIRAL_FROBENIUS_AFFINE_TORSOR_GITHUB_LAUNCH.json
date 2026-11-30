@@ -1,0 +1,54 @@
+{
+  "schema": "h116-chiral-frobenius-affine-torsor-github-launch/v1",
+  "protocol_id": "H116-CHIRAL-FROBENIUS-AFFINE-TORSOR-GITHUB-CUSTODY-002",
+  "parent_protocol_id": "H116-CHIRAL-FROBENIUS-AFFINE-TORSOR-001",
+  "filed_before_modulus_4_result": true,
+  "source_revision": "84a34d439f752977d376a0f5bade906f7254b552",
+  "producer_source_sha256": "fbbb481d1cbb6a6686205d4fd194efd6dabb677b68738ecc4c9f6392b5d17fac",
+  "independent_verifier_sha256": "c3a41e66342356a7c7120fbce6f4538afa82ca2adec4f3eb2c02dc166fd39c44",
+  "execution_route": "manual main-only GitHub Actions workflow with no AWS identity or id-token permission",
+  "build": {
+    "toolchain": "rustc 1.100.0",
+    "target": "x86_64-unknown-linux-musl",
+    "flags": ["--edition=2021", "-O", "-D", "warnings", "-C", "target-cpu=x86-64"],
+    "pre_run_entry_point": "producer and verifier modulus-2 self-tests only"
+  },
+  "run": {
+    "candidate_group": "AGL(2,Z/4)",
+    "candidate_elements": 1536,
+    "primary_statistic": "number of quotient-decorated signatures containing more than one exact affine conjugacy class",
+    "decision_rule": "positive means SUCCESSOR_SURVIVES; zero means SUCCESSOR_REDUNDANT and freezes the already-preregistered modulus-8 successor",
+    "producer_repetitions": 3,
+    "independent_implementations": 2,
+    "timing_scientific": false
+  },
+  "custody": {
+    "build_artifact": "GitHub Actions artifact with internal SHA256SUMS",
+    "result_artifact": "GitHub Actions artifact with producer, replay, independent-verifier and run receipts",
+    "verified_artifact": "separate replay job with third producer execution and second independent verification",
+    "retention_days": 30
+  },
+  "prior_infrastructure_failures": [
+    {
+      "run_id": 46347997608,
+      "classification": "INFRA_BUILD_CLOSURE",
+      "scientific_entry_point_executed": false
+    },
+    {
+      "run_id": 46350125965,
+      "classification": "INFRA_OIDC_STALE_REPOSITORY_SUBJECT",
+      "scientific_entry_point_executed": false
+    }
+  ],
+  "outputs": [
+    "result.json",
+    "result-replay.json",
+    "verification.json",
+    "run.json",
+    "SHA256SUMS",
+    "actions-replay.json",
+    "verification-replay.json",
+    "replay.sha256"
+  ],
+  "claim_boundary": "fixed finite group-theoretic screen only; no scalar labels, finite-field decoder, ECDLP runtime, speedup, or subexponential claim"
+}

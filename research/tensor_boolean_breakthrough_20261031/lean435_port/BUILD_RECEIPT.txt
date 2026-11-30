@@ -1,0 +1,82 @@
+Uniform engine Lean 4.35 port receipt
+=====================================
+
+Date (UTC): 2026-11-30
+Base repository: https://github.com/anthropics/formal-math
+Base commit: 16a5ce41304fcdaea4e0be7c132e1c361dc26da5
+Project: eth
+Lean: leanprover/lean4:v4.35.0
+Mathlib: cfc55fc58714a59dc06e6e79edc6d1d95140d3c2
+Patch: formal-math-16a5ce-to-lean435.patch
+Patch SHA-256: a38c01d859efea9b766332b2840d6a1c8de2103a48726f3ab582bc1e32579182
+Patch size: 61249 bytes, 825 lines
+Tracked delta: 54 files, 267 insertions, 172 deletions
+
+Successful integration command
+------------------------------
+
+lake --fail-fast build ExplicitCost.GroupingLemma CountedRecursion.Main
+
+Result:
+
+Build completed successfully (4534 jobs).
+
+The build was repeated after replacing the development-only path dependency
+with the portable git pin above. It again completed all 4534 jobs.
+
+Axiom command
+-------------
+
+Audit435.lean contained:
+
+import ExplicitCost.GroupingLemma
+import CountedRecursion.Main
+
+#print axioms ExplicitCost.groupingExplicit
+#print axioms ExplicitCost.recursionSolves
+
+lake env lean Audit435.lean
+
+Exact output:
+
+'ExplicitCost.groupingExplicit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExplicitCost.recursionSolves' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+Patch replay
+------------
+
+A second detached checkout at the exact base commit passed `git apply
+--unidiff-zero --check` and applied the archived zero-context patch without
+fuzz or rejects.
+
+An independent patched checkout then built `eth` from an empty project build
+directory while reusing only the clean dependency cache at the exact manifest
+revisions. It completed all 4,534 jobs:
+
+lake --fail-fast build ExplicitCost.GroupingLemma CountedRecursion.Main
+Build completed successfully (4534 jobs).
+
+Its separate axiom print reproduced exactly:
+
+'ExplicitCost.groupingExplicit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExplicitCost.recursionSolves' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+Before that successful replay, a fully cold dependency materialization reached
+ENOSPC in the 32 GiB workspace. The first failing dependency targets were
+Mathlib.Tactic.GRewrite.Core and Mathlib.Tactic.CongrExclamation; no ported
+`eth` target reported a proof error. That infrastructure failure is retained
+and is not counted as a proof run.
+
+Static checks
+-------------
+
+git diff --check: pass
+portable absolute-path scan: pass
+patch SHA-256 check: pass at freeze time
+
+Trust and claim boundary
+------------------------
+
+The exported theorem declarations are byte-unchanged from the pinned base.
+This receipt proves successful compilation and records kernel dependencies; it
+does not prove the separate ECDLP adapter assumptions.
