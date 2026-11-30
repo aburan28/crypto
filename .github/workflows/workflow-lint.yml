@@ -48,6 +48,7 @@ jobs:
           import glob, sys, yaml
 
           bad = []
+          run_limit = 21_000
           files = sorted(glob.glob('.github/workflows/*.yml')
                          + glob.glob('.github/workflows/*.yaml'))
           for path in files:
@@ -62,6 +63,15 @@ jobs:
                   bad.append('%s: no `on:` triggers' % path)
               if not doc.get('jobs'):
                   bad.append('%s: no `jobs:`' % path)
+              for job_id, job in (doc.get('jobs') or {}).items():
+                  for step_index, step in enumerate(job.get('steps') or []):
+                      command = step.get('run')
+                      if isinstance(command, str) and len(command) > run_limit:
+                          bad.append(
+                              '%s: jobs.%s.steps[%d].run has %d characters; '
+                              'GitHub Actions permits at most %d'
+                              % (path, job_id, step_index, len(command), run_limit)
+                          )
           for line in bad:
               print(line)
           print('checked %d workflows, %d problems' % (len(files), len(bad)))

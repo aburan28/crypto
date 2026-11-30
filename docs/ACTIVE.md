@@ -24,12 +24,14 @@ Previous pinned goal: Develop and independently validate a Rust index-calculus m
 Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrough for the DLP in Jacobians of genus g >= 2 hyperelliptic curves over prime fields: a measured, fully charged improvement in exponent or constant over the lab's best index calculus, and over matched rho where IC already wins. Targets: genus 3 prime-order Jacobians (exponent 1 via a transfer to a plane quartic and Diem's index calculus, against 4/3 for double large prime and 3/2 for rho), genus 2 (no known IC beats rho's exponent, so constants and structure), and the genus-g exponent ladder. (Owner, 2026-11-20. Previous goal, kept for reference: subexponential IC for ordinary elliptic curves over prime fields.)
 
 ## Active items
+- [ ] Search and qualify a 120-bit prime compact ordinary-isogeny candidate using exact GP parameter checks and32 images from the unchanged bounded Rust constructor; retain independent global-review/conventional-model obligations (Codex, started2026-11-30, branch research/conductor120-compact-construction-20261130; tracking PR #6151 merged; frozen-source PR #6152, qualification2021 registered). [pcc:unverified]
+- [x] Restore all 29 full journal entries omitted by the external PR6143 merge and record its publication episode, preserving unchanged scientific evidence (Codex, completed2026-11-30, branch fix/conductor80-journal-preservation-20261130; PR #6147). [pcc:unverified]
 - [ ] f4_fp memory-traffic fixes from the f4-vs-msolve profile: (1) stop re-zeroing dense buffers every step, (2) reuse a row arena instead of per-row Vec allocations, (3) cache-friendlier monomial interning; outputs must stay bit-identical (basis fingerprints), with paired before/after timing on the Semaev systems and the f4_fp_bench suite (claude, started 2026-11-30, branch claude/ecstatic-babbage-tmob9u). Notes: `research/unconditional_ic_fp_20261129/f4_vs_msolve/`. [pcc:unverified]
 
-- [ ] Qualify the explicit degree-311 evaluator at nonrational-x Fp5 kernel poles and signed off-kernel points, retaining direct references, complete costs and corrupted-input controls; keep Round72 full-order coordinate selection open (Codex, started 2026-11-30, branch codex/p192-degree311-fp5-poles-20261130; tracking PR #6134). [pcc:unverified]
+- [x] Qualify the supplied degree311 Fp5 kernel poles and selected signed cosets: all323 original/fresh/full-checker rows match generic/direct references; nine artifact corruptions reject. Pole624M/622A guarded versus generic160M/158A retains regression; selected finite cosets654M/636A/1I versus947M/938A/1I. Record2007Z closed with98 neutral native counters; arbitrary Fp5 coverage remains outside scope (Codex,2026-11-30, tracking PR #6134; source PR #6144 merged; results branch codex/p192-degree311-fp5-poles-results-20261130). [pcc:unverified]
 
 - [x] Qualify finite nonpole signed extension-point jets over Fp2: complete F49,45-call P192 and five-point CM carrier scopes, two signed derivative controls, three fresh comparisons and ten corruptions passed; P192 extension core646M/632A/1I, toy regression retained (Codex,2026-11-30, source PR #6109 merged; results PR #6116 published, all44 result blobs verified). No physical or full-order extraction admission. [pcc:unverified]
-- [ ] Pursue Round72 full-order unknown-index localization and CM coordinate selection: source PR #6129 merged; fixed public-prefix study completed with 24 main no-hits through index 4095, full zero/label controls, fresh comparisons and eight artifact rejections. Publish results and retain priced selector/point-descent obligation; cached fifth-coordinate baseline already exists in Round44 (Codex, 2026-11-30, branch codex/p192-round72-public-coverage-results-20261130; results PR #6132 published, scoped checks complete). [pcc:unverified]
+- [ ] Pursue Round72 full-order unknown-index localization and CM coordinate selection: source PR #6129 merged; fixed public-prefix study completed with 24 main no-hits through index 4095, full zero/label controls, fresh comparisons and eight artifact rejections. Results PR #6132 merged; retain priced selector/point-descent obligation. Round49 already avoids dense coefficient expansion conditionally, but its fixture supplies k; Round52 Fp graph equations do not supply the needed Fr circuit; Round60 compressed norms lose Q/-Q marked information. Cached fifth-coordinate baseline already exists in Round44 (Codex, 2026-11-30, branch codex/p192-round72-public-coverage-results-20261130; results PR #6132 published, scoped checks complete). [pcc:unverified]
 
 - [x] Execute full32target/sixround fixed80 compact endpoint panels over239/244-bit fields: both6762row panels/native Rust analysis and both independent GP replays PASS, field2396174/field2446175endpoint checks plus1601compact checks each; original161-bit panel preserved (Codex, completed execution2026-11-30, branch research/conductor80-field244-endpoints-20261130; field239 PR #6107, tracking-only #6110 merged, completed-results PR #6143; original1706 immutable CENSORED, L0 clocks unadmitted, End proof review/conventional80 model open). [pcc:unverified]
 
@@ -90,8 +92,13 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   Actions' 21,000-character `run` limit, preserve every installed-binary
   assertion, and add a static regression guard before replaying publication
   from an exact successor head (Codex, started 2026-11-30, branch
-  codex/release-installed-sweep-split-20261130; local successor pending the
-  active PCC lane before draft-PR publication). [pcc:unverified]
+  codex/release-installed-sweep-split-20261130; local split commands are 8,419
+  and 14,163 characters, their payloads reproduce the 22,089-character
+  predecessor byte-for-byte, and static YAML/actionlint/bash/897-workflow
+  length gates pass; tracking-only PR #6142 auto-merged before implementation;
+  implementation draft PR #6145; hosted release and artifact custody remain
+  pending).
+  [pcc:unverified]
 
 - [ ] Add a separately typed, deterministic non-hyperelliptic genus-3 Picard
   lane for each supported direct short-Weierstrass target using
@@ -280,7 +287,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   exact multiplication pencil, with exhaustive chart-coverage witnesses,
   matched random linear pencils, direct-pair and Protocol 006/016 controls
   (Codex, started 2026-11-30, branch
-  `research/primefield-ic-fraction-free-schur-20261130`, draft PR #6141).
+  `research/primefield-ic-fraction-free-schur-20261130`, registration PR #6141
+  auto-merged; protocol continuation draft PR #6146).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
@@ -325,7 +333,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Finish canonical merge for published6240 independent polynomial controls, four full-map panels and six33-point construction observations with exact raw/correctness/PDF/catalog custody; generic default unchanged (Codex, continued 2026-11-30, branch research/conductor-preinverse-canonical-results-20261130; source #5923/map #5928/tracking #5933). [pcc:unverified]
 - [x] Package the key-independent K-163 degree-45,641 forward/dual admission lane (Codex, completed 2026-11-30, branch codex/k163-degree45641-admission-20261130, tracking PR #5838, result PR #5891): the public retained x-coordinate constructs explicit forward/dual endpoints, both signed compositions and public subgroup recovery pass producer/checker controls, and a source-linked visual/cost record is included; KEY was not used, independent replay and destination advantage remain open. [pcc:unverified]
-- [ ] Preregister and implement matched K-163 source-versus-degree-45,641-endpoint scalar-arithmetic and transfer-cost measurements: fixed public scalar panel, paired/interleaved source and endpoint arms, coordinate-isomorphism null control, map/recovery/verification charging, hardware/seed manifests and no destination-DLP or weakness inference from arithmetic alone (Codex, started 2026-11-30; source PRs #6039/#6055 merged; CI-fix tracking #6062 and continuation #6066 merged; retained-certificate fixture tracking PR #6078 merged, native implementation draft PR #6097 merged; concrete forward/dual map-binding PR #6114 and independent degree-73 result PR #6119 merged; signed evaluation-chain successor draft PR #6131 on branch codex/k163-signed-evaluation-result-20261130). [pcc:unverified]
+- [ ] Preregister and implement matched K-163 source-versus-degree-45,641-endpoint scalar-arithmetic and transfer-cost measurements: fixed public scalar panel, paired/interleaved source and endpoint arms, coordinate-isomorphism null control, map/recovery/verification charging, hardware/seed manifests and no destination-DLP or weakness inference from arithmetic alone (Codex, started 2026-11-30; source PRs #6039/#6055 merged; CI-fix tracking #6062 and continuation #6066 merged; retained-certificate fixture tracking PR #6078 merged, native implementation draft PR #6097 merged; concrete forward/dual map-binding PR #6114, independent degree-73 result PR #6119, and signed evaluation-chain PR #6131 merged; CryptoLean revision `0f36b59` proves the source-side signed output is `[45641]G`; proof-receipt successor draft PR #6149 on branch codex/k163-scalar-proof-receipt-20261130). [pcc:unverified]
 
 - [x] Replay the native Prime31 B677 graph pipeline and measure its factor-base retuning against matched tuned rho (Codex, 2026-11-30, tracking PR #5876, results PR #5883; archived and current fixtures replayed, 50/50 native solves, 72,305 signed rows checked, B1200 saved 21.4% median additions, B677 led cold wall). [pcc:unverified]
 
