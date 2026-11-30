@@ -83,6 +83,21 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   remain pending).
   [pcc:unverified]
 
+- [ ] Add a separately typed, deterministic non-hyperelliptic genus-3 Picard
+  lane for each supported direct short-Weierstrass target using
+  `C: V^4=X^3*Z+a*X*Z^3+b*Z^4` and
+  `pi([X:V:Z])=[X*Z:V^2:Z^2]`; bind the exact cover, genuine
+  `plane_quartic_pic` arithmetic, elliptic-to-Picard pullback, deck/norm
+  projectors, rational-point-class pushforward, structured unsupported
+  arbitrary-class pushforward and non-prime cases, and mutation/oracle
+  controls into `curve-transfer-sweep` without changing the existing
+  `quartic_ic` line-section experiment or claiming a solver, advantage,
+  catalog promotion, nonexistence, or full completion (Codex, started
+  2026-11-30, branch codex/plane-quartic-picard-transfer-20261130, draft PR
+  #6130; repository
+  Picard implementation and its Shaska/Galbraith transfer references reviewed;
+  shared KB executable unavailable, so no novelty claim). [pcc:unverified]
+
 - [x] Preregister and test a nonenumerative solver for the target-conditioned
   elliptic-normal coefficient variety `q_F | (x^n-1)`, with exhaustive-section
   and matched random-quartic controls (Codex, started 2026-11-30, branch
