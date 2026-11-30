@@ -85,8 +85,9 @@ official gate output was again:
 > CHECKPOINT_UPLOAD_TOKEN, no /home/agent/.config/checkpoint/upload-token
 
 The protocol, deterministic input manifest, native producer, separate
-GMP/OpenSSL checker and exact run command are published in draft PR #5812.
-Static audit found and repaired missing promised mutation/fixture controls;
+GMP/OpenSSL checker and exact run command were merged in PR #5812; the control
+audit and pending result continuation are in draft PR #5816. Static audit
+found and repaired missing promised mutation/fixture controls;
 both native workers then passed strict `-Werror` compilation.  No source point
 has been classified and no relation, yield, rank, closure or performance
 outcome has been observed.  The next discriminating step is unchanged: attach
