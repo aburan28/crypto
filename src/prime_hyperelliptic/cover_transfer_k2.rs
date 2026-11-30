@@ -474,7 +474,7 @@ impl QuadraticCoverK2 {
             (0..=degree)
                 .map(|index| {
                     let coefficient = divisor.u.coeff(index);
-                    if (degree + index) % 2 == 0 {
+                    if (degree + index).is_multiple_of(2) {
                         Ok(coefficient)
                     } else {
                         self.field.neg(coefficient)
