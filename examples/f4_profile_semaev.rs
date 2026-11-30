@@ -80,6 +80,10 @@ fn main() {
                    "run_log": log.steps.iter().map(|s| json!({"degree": s.degree, "pairs": s.pairs, "rows": s.rows,
                         "all_rows": s.all_rows, "ops": s.ops, "new_polys": s.new_polys})).collect::<Vec<_>>()})
         }
+        "dump" => {
+            let r = f4_fp::f4(&input, n, p, &opts);
+            json!({"mode": "dump", "inconsistent": r.inconsistent, "basis": r.basis})
+        }
         m => panic!("unknown mode {m}"),
     };
     println!("{out}");
