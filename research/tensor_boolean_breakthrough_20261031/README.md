@@ -552,9 +552,23 @@ The null changes only the global wiring of interior ports while preserving the v
     write, and successful residue conversion; it excludes array reads and
     evaluation cost of the supplied input function. It remains separate from
     `ZMod` bit complexity. `lake build MachinePrimeHowellEagerCost` completes
-    9,691 jobs. [pcc:unverified]
-43. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-44. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+    9,691 jobs and the full scoped proof gate reports
+    `PASS 791 thm 0 trusted`. [pcc:unverified]
+43. **Kernel-checked 2026-11-30:** `MachinePrimeHowellBitCost` prices the
+    actual eager solver's `36*s+6` count by the maximum of five supplied bit
+    costs: modular ring arithmetic, inverse, zero test, array write, and
+    residue conversion. An explicit bridge sends a concrete `s`-row call to
+    the scheduled envelope whenever `s <= rows m L`. If rows are at most
+    `C_r*(L+1)^d_r` and every supplied unit cost is at most
+    `C_u*(L+1)^d_u`, Lean proves the actual call and scheduled Howell work are
+    bounded by `((36*C_r+6)*C_u)*(L+1)^(d_r+d_u)`, hence the scheduled phase
+    is subexponential on `ProductionGrowingSchedule`. The adapter theorem
+    retains relation cost, other overhead, semantics, and retry independence
+    as premises. It does not claim a checked runtime for Mathlib's `ZMod`
+    evaluator or `Nat.gcdA`. `lake build MachinePrimeHowellBitCost` completes
+    9,704 jobs. [pcc:unverified]
+44. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+45. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 
@@ -619,6 +633,10 @@ This hybrid requirement is a pre-freeze clarification of the original tag-only d
 - [`lean/MachinePrimeHowellEagerCost.lean`](lean/MachinePrimeHowellEagerCost.lean)
   — array-backed eager value refinement with explicit materialization charges
   and a checked `36*s+6` unit-work envelope.
+- [`lean/MachinePrimeHowellBitCost.lean`](lean/MachinePrimeHowellBitCost.lean)
+  — conditional five-class bit pricing for the actual eager solver, its
+  explicit row-count bridge, polynomial scheduled envelope, and retained
+  end-to-end adapter premises.
 - [`lean-zsmul-torsion/`](lean-zsmul-torsion/) — exact-pin Lean proof that scalar torsion forces the full squared division polynomial `ΨSq` to vanish.
 - [`lean/DilationSemaevBridge.lean`](lean/DilationSemaevBridge.lean) — exact
   canonical-family bridge to upstream `DilationNondeg`; vanishing and the
