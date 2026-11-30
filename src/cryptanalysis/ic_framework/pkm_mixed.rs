@@ -39,6 +39,9 @@ pub struct PkmMixedOracle {
     budget_s: u64,
     tower: Option<st::SmoothTower>,
     curve: Option<st::Curve>,
+    /// Use the dense (single-polynomial) membership encoding instead of the
+    /// chain: 3 variables at `m = 2`, degree `|V|` -- the APS presentation.
+    dense: bool,
     native: BTreeMap<String, u64>,
 }
 
@@ -53,6 +56,7 @@ impl PkmMixedOracle {
             budget_s: 60,
             tower: None,
             curve: None,
+            dense: false,
             native: BTreeMap::new(),
         }
     }
@@ -73,10 +77,11 @@ impl DecompositionOracle<PrimeCurve> for PkmMixedOracle {
 
     fn describe(&self, params: &Params) -> String {
         format!(
-            "PKM isogeny form on a mixed-degree Vélu chain degrees={}, m = {}, generic F4 \
+            "PKM isogeny form on a mixed-degree Vélu chain degrees={}, m = {}, {} \
              (degree-q steps are not quadratic rewrites)",
             params.get("degrees").unwrap_or("?"),
-            self.m
+            self.m,
+            if self.dense { "dense membership (APS)" } else { "chain membership" }
         )
     }
 
@@ -93,6 +98,7 @@ impl DecompositionOracle<PrimeCurve> for PkmMixedOracle {
         self.max_curves = spec.max_curves;
         self.dmax = params.u64_or("dmax", 24)? as u32;
         self.budget_s = params.u64_or("budget", 60)?;
+        self.dense = params.get("dense").is_some_and(|v| v != "0");
 
         let curve = ctx.group;
         let (tower, _known) = super::prime_tower::mixed_chain(curve, ctx.generator, ctx.r, &spec)?;
@@ -129,14 +135,25 @@ impl DecompositionOracle<PrimeCurve> for PkmMixedOracle {
         }
         let tower = self.tower.as_ref()?;
         let curve = self.curve.as_ref()?;
-        let dec = st::algebraic_decompose(
-            curve,
-            tower,
-            self.m as usize,
-            (point.x, point.y),
-            self.dmax,
-            Duration::from_secs(self.budget_s),
-        );
+        let dec = if self.dense {
+            st::algebraic_decompose_dense(
+                curve,
+                &tower.v,
+                self.m as usize,
+                (point.x, point.y),
+                self.dmax,
+                Duration::from_secs(self.budget_s),
+            )
+        } else {
+            st::algebraic_decompose(
+                curve,
+                tower,
+                self.m as usize,
+                (point.x, point.y),
+                self.dmax,
+                Duration::from_secs(self.budget_s),
+            )
+        };
         self.bump("pkm_mixed_field_ops", dec.field_ops);
         if dec.undetermined {
             self.bump("pkm_mixed_undetermined", 1);
