@@ -25,6 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Measure matched actual80 compact-projection/E/rescaled-generator endpoint ECDLP and scalar workloads with map/setup costs and independent replay (Codex, started 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
 - [x] Implement coordinate-only compact-point membership/projection/lift and explicit reverse-kernel certificate for the actual80-bit model before matched endpoint integration (Codex, started 2026-11-30, branch research/conductor-compact-point-interface-20261130, PR #6008; compiled and independently qualified; global certificate and endpoint integration separate). [pcc:unverified]
 
 - [x] Qualify full-width Rust cofactor projection:3040 products/3fields,1487 exact legacy checks and full40target rho/BSGS/IC control pass independentGP;80target geometry/endpoints remainopen (Codex, completed 2026-11-30, branch research/conductor-wide-cofactor-20261130; source #5996). [pcc:unverified]
