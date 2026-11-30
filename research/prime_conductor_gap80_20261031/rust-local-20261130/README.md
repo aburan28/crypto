@@ -245,3 +245,9 @@ Successful main-check outputs, audit vector, actual constructed result and
 independent source certificate/probe input are frozen in main-verified.sha256.
 Next: `bash endpoint-run.sh probe-map a`. Publish its complete output before
 `bash endpoint-run.sh probe-check a`; no independent audit overlaps that map. [pcc:unverified]
+
+Probe-map-a completes, exit0, empty stderr and finite image of the independently
+selected auxiliary point. Boundaries03:52:53Z–04:00:30Z span457seconds, an L0
+construction diagnostic. Whole probe-map-a archive and extraction/repack
+receipts are retained; the independent probe check remains the next step.
+No ECDLP runtime or speed ratio is inferred. [pcc:unverified]
