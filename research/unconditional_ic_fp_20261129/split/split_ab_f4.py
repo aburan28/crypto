@@ -16,7 +16,24 @@ from split_ab import instance, full_poly, systems, S3coef
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
 BIN = os.path.join(ROOT, "target/release/examples/split_semaev_f4")
 
+def fast_terms(vars_, poly, p):
+    """Parse an expanded Singular polynomial string (no parentheses) into [[exps], coef]."""
+    import re
+    idx = {name: j for j, name in enumerate(vars_)}
+    acc = {}
+    for sign, body in re.findall(r"([+-]?)([^+-]+)", poly.replace(" ", "")):
+        c, e = 1, [0] * len(vars_)
+        for f in body.split("*"):
+            if f[0].isdigit(): c *= int(f)
+            else:
+                name, _, ex = f.partition("^"); e[idx[name]] += int(ex) if ex else 1
+        c = (-c if sign == "-" else c) % p
+        acc[tuple(e)] = (acc.get(tuple(e), 0) + c) % p
+    return [[list(k), c] for k, c in acc.items() if c]
+
 def terms(vars_, poly, p):
+    if "(" not in poly:
+        return fast_terms(vars_, poly, p)
     v = sp.symbols(vars_)
     P = sp.Poly(sp.sympify(poly.replace("^", "**")), *v, modulus=p)
     return [[list(map(int, mon)), int(c) % p] for mon, c in P.terms()]
