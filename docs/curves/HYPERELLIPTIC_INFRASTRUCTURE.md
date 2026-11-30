@@ -853,6 +853,43 @@ incompatible, rather than collapsing the interval to one incompatibility row.
 The summary still counts distinct incompatible families: three retained gamma
 rows for one family report `incompatible_families=1`.
 
+Each admitted-primality-proof prime-field `prime_quadratic_pullback_v1`
+candidate also records the complementary elliptic quotient of the same source;
+other prime-field candidates retain a structured unsupported block with null
+target and map. Odd extension-field candidates retain a separate structured
+`unsupported_non_prime_field_companion_backend` block with their exact declared
+basis scope and null target/map, rather than a bare null. This does not create a
+second candidate or consume an unreported search attempt. If
+`G(T)=g0+g1*T+g2*T^2+T^3` and the retained source is `v^2=G(u^2)`, the added
+target and map are exactly
+
+```text
+E2: w^2 = z^3 + g1*z^2 + g2*g0*z + g0^2
+pi2(u,v) = (g0/u^2, g0*v/u^3).
+```
+
+The record checks the shifted coefficients, source identity, companion
+discriminant, and cleared-denominator substitution.  It also records the two
+source infinities mapping to `(0,+/-g0)` and the geometric fiber over target
+infinity above `u=0`. Separability and infinity behavior are explicitly marked
+theorem-derived, while same-field definition follows from the exact checked
+coefficients; projective behavior is not mislabeled as a sweep runtime replay.
+The legacy backend has focused same-implementation coverage of
+`P1*N1+P2*N2=[2]` on arbitrary Jacobian classes, but the sweep records that
+full-Jacobian identity as not replayed per candidate. For `p<=4096`, the older
+`p<2^31` bielliptic backend is invoked only when its
+rational-Weierstrass-point conversion is available; E1
+and E2 generic-fiber counts are retained separately.  Larger supported fields,
+missing rational Weierstrass points, and moduli outside the accepted
+deterministic primality-proof range receive distinct non-runtime dispositions.
+The result summary counts primary candidates separately from nested companion
+maps and retains exact-construction, structured-unsupported, runtime-replayed,
+and per-disposition companion counters. Both natural cross composites
+`pi2_* pi1^*` and `pi1_* pi2^*` are zero: neither injects a nontrivial subgroup
+of the other elliptic factor. The nested target and map are
+sweep-internal records, are not promoted to EC1/ICV1/CV1, and establish neither
+subgroup preservation, a solver, nor an advantage. [pcc:unverified]
+
 Every output retains exact coefficients, map formulas, field, degree, attempt
 dispositions, subgroup obligations, and separate
 construction/arithmetic/transfer/solver statuses. The original polynomial-map
