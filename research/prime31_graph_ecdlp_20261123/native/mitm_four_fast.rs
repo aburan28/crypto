@@ -51,9 +51,6 @@ use std::time::Instant;
 const Q: Point = Some((976_979_610, 1_228_979_761));
 const FB: usize = 509;
 const LP: usize = 168;
-const TARGET: usize = FB + LP;
-const RHS: usize = TARGET + 1;
-const WIDTH: usize = RHS + 1;
 
 #[derive(Clone, Copy)]
 struct Pair {
@@ -95,7 +92,7 @@ fn mod_inverse(mut x: u64) -> u64 {
     result
 }
 
-struct GraphRank {
+struct GraphRank<const REGULAR: usize> {
     lp_pivots: Vec<Option<Vec<u64>>>,
     fb_pivots: Vec<Option<Vec<u64>>>,
     lp_rank: usize,
@@ -103,11 +100,15 @@ struct GraphRank {
     projected_rows: usize,
 }
 
-impl GraphRank {
+impl<const REGULAR: usize> GraphRank<REGULAR> {
+    const TARGET: usize = REGULAR + LP;
+    const RHS: usize = Self::TARGET + 1;
+    const WIDTH: usize = Self::RHS + 1;
+
     fn new() -> Self {
         Self {
             lp_pivots: vec![None; LP],
-            fb_pivots: vec![None; FB + 1],
+            fb_pivots: vec![None; REGULAR + 1],
             lp_rank: 0,
             fb_rank: 0,
             projected_rows: 0,
@@ -115,7 +116,7 @@ impl GraphRank {
     }
 
     fn eliminate(row: &mut [u64], pivot: &[u64], coefficient: u64) {
-        for col in 0..WIDTH {
+        for col in 0..Self::WIDTH {
             if pivot[col] != 0 {
                 row[col] = mod_sub(row[col], mod_mul(coefficient, pivot[col]));
             }
@@ -132,9 +133,9 @@ impl GraphRank {
     }
 
     fn add(&mut self, mut row: Vec<u64>) {
-        assert_eq!(row.len(), WIDTH);
+        assert_eq!(row.len(), Self::WIDTH);
         for at in 0..LP {
-            let col = FB + at;
+            let col = REGULAR + at;
             let coefficient = row[col];
             if coefficient == 0 {
                 continue;
@@ -149,8 +150,8 @@ impl GraphRank {
             }
         }
         self.projected_rows += 1;
-        for col in 0..=TARGET {
-            if (FB..TARGET).contains(&col) {
+        for col in 0..=Self::TARGET {
+            if (REGULAR..Self::TARGET).contains(&col) {
                 assert_eq!(row[col], 0);
                 continue;
             }
@@ -158,7 +159,7 @@ impl GraphRank {
             if coefficient == 0 {
                 continue;
             }
-            let at = if col == TARGET { FB } else { col };
+            let at = if col == Self::TARGET { REGULAR } else { col };
             if let Some(pivot) = &self.fb_pivots[at] {
                 Self::eliminate(&mut row, pivot, coefficient);
             } else {
@@ -168,11 +169,11 @@ impl GraphRank {
                 return;
             }
         }
-        assert_eq!(row[RHS], 0, "replayed relations cannot contradict");
+        assert_eq!(row[Self::RHS], 0, "replayed relations cannot contradict");
     }
 
     fn target_scalar(&self) -> Option<u64> {
-        self.fb_pivots[FB].as_ref().map(|row| row[RHS])
+        self.fb_pivots[REGULAR].as_ref().map(|row| row[Self::RHS])
     }
 }
 
@@ -184,7 +185,7 @@ impl GraphRank {
 /// each elimination adds `(n - c) * pivot` into u64 accumulators (three fit
 /// before a reduction), coefficients are reduced when read. Same pivots,
 /// ranks and recovered scalar as `GraphRank`, which reduces every operation.
-struct LazyRank {
+struct LazyRank<const REGULAR: usize> {
     lp_pivots: Vec<Option<Vec<u32>>>,
     fb_pivots: Vec<Option<Vec<u32>>>,
     lp_rank: usize,
@@ -201,11 +202,15 @@ const _: () = {
     assert!(m + PENDING as u128 * m * m < 1u128 << 64);
 };
 
-impl LazyRank {
+impl<const REGULAR: usize> LazyRank<REGULAR> {
+    const TARGET: usize = REGULAR + LP;
+    const RHS: usize = Self::TARGET + 1;
+    const WIDTH: usize = Self::RHS + 1;
+
     fn new() -> Self {
         Self {
             lp_pivots: vec![None; LP],
-            fb_pivots: vec![None; FB + 1],
+            fb_pivots: vec![None; REGULAR + 1],
             lp_rank: 0,
             fb_rank: 0,
             projected_rows: 0,
@@ -330,15 +335,15 @@ impl LazyRank {
 
     /// Exact delayed-reduction elimination. Stored pivots are canonical and
     /// vanish on known spans: the LP pivot at `at` on LP columns below `at`
-    /// (earlier LP columns were cleared before it was stored), and an FB
+    /// (earlier LP columns were cleared before it was stored), and an REGULAR
     /// pivot at column `c` on [0, c) and on every LP column. Those spans are
     /// skipped in the axpy; residues are identical to the dense loop.
     fn add(&mut self, row: Vec<u64>) {
-        assert_eq!(row.len(), WIDTH);
+        assert_eq!(row.len(), Self::WIDTH);
         let mut acc = row;
         let mut pending = 0;
         for at in 0..LP {
-            let col = FB + at;
+            let col = REGULAR + at;
             if acc[col] == 0 {
                 continue;
             }
@@ -349,12 +354,12 @@ impl LazyRank {
             }
             if let Some(pivot) = &self.lp_pivots[at] {
                 let m = PRIME31.n - coefficient;
-                Self::axpy(&mut acc, m, pivot, 0, FB);
-                Self::axpy(&mut acc, m, pivot, col, WIDTH);
+                Self::axpy(&mut acc, m, pivot, 0, REGULAR);
+                Self::axpy(&mut acc, m, pivot, col, Self::WIDTH);
                 pending += 1;
                 if pending == PENDING {
-                    Self::reduce_range(&mut acc, 0, FB);
-                    Self::reduce_range(&mut acc, col, WIDTH);
+                    Self::reduce_range(&mut acc, 0, REGULAR);
+                    Self::reduce_range(&mut acc, col, Self::WIDTH);
                     pending = 0;
                 }
             } else {
@@ -364,9 +369,9 @@ impl LazyRank {
             }
         }
         self.projected_rows += 1;
-        // LP columns are all cleared; FB pivots vanish there, so jump from
-        // the FB block straight to TARGET.
-        let cols = (0..FB).chain(std::iter::once(TARGET));
+        // LP columns are all cleared; REGULAR pivots vanish there, so jump from
+        // the REGULAR block straight to the target column.
+        let cols = (0..REGULAR).chain(std::iter::once(Self::TARGET));
         for col in cols {
             if acc[col] == 0 {
                 continue;
@@ -376,19 +381,19 @@ impl LazyRank {
             if coefficient == 0 {
                 continue;
             }
-            let at = if col == TARGET { FB } else { col };
+            let at = if col == Self::TARGET { REGULAR } else { col };
             if let Some(pivot) = &self.fb_pivots[at] {
                 let m = PRIME31.n - coefficient;
-                if col < FB {
-                    Self::axpy(&mut acc, m, pivot, col, FB);
+                if col < REGULAR {
+                    Self::axpy(&mut acc, m, pivot, col, REGULAR);
                 }
-                Self::axpy(&mut acc, m, pivot, TARGET, WIDTH);
+                Self::axpy(&mut acc, m, pivot, Self::TARGET, Self::WIDTH);
                 pending += 1;
                 if pending == PENDING {
-                    if col < FB {
-                        Self::reduce_range(&mut acc, col, FB);
+                    if col < REGULAR {
+                        Self::reduce_range(&mut acc, col, REGULAR);
                     }
-                    Self::reduce_range(&mut acc, TARGET, WIDTH);
+                    Self::reduce_range(&mut acc, Self::TARGET, Self::WIDTH);
                     pending = 0;
                 }
             } else {
@@ -397,27 +402,27 @@ impl LazyRank {
                 return;
             }
         }
-        for col in FB..TARGET {
+        for col in REGULAR..Self::TARGET {
             assert!(acc[col] == 0 || acc[col] % PRIME31.n == 0);
         }
         assert_eq!(
-            acc[RHS] % PRIME31.n,
+            acc[Self::RHS] % PRIME31.n,
             0,
             "replayed relations cannot contradict"
         );
     }
 
     fn target_scalar(&self) -> Option<u64> {
-        self.fb_pivots[FB].as_ref().map(|row| row[RHS] as u64)
+        self.fb_pivots[REGULAR].as_ref().map(|row| row[Self::RHS] as u64)
     }
 }
 
-enum Rank {
-    Plain(GraphRank),
-    Lazy(LazyRank),
+enum Rank<const REGULAR: usize> {
+    Plain(GraphRank<REGULAR>),
+    Lazy(LazyRank<REGULAR>),
 }
 
-impl Rank {
+impl<const REGULAR: usize> Rank<REGULAR> {
     fn add(&mut self, row: Vec<u64>) {
         match self {
             Rank::Plain(r) => r.add(row),
@@ -2185,10 +2190,55 @@ fn main() {
         .and_then(|value| value.parse::<usize>().ok())
         .unwrap_or(1);
     assert!((1..=64).contains(&threads));
+    let tail: Vec<_> = std::env::args().skip(4).collect();
+    let (support, input) = match tail.as_slice() {
+        [] => (FB + LP, RunInput::HISTORICAL),
+        [flag, support, seed, x, y] if flag == "--panel" => (
+            support.parse().expect("total support size"),
+            RunInput {
+                target: Some((x.parse().expect("target x"), y.parse().expect("target y"))),
+                seed: u64::from_str_radix(seed, 16).expect("hex residual seed"),
+                panel: true,
+            },
+        ),
+        _ => panic!("expected --panel <support> <hex seed> <target x> <target y>"),
+    };
     if levers.fast_hash {
-        run::<FastBuild>(max_queries, levers, threads)
+        dispatch::<FastBuild>(support, max_queries, levers, threads, input)
     } else {
-        run::<RandomState>(max_queries, levers, threads)
+        dispatch::<RandomState>(support, max_queries, levers, threads, input)
+    }
+}
+
+#[derive(Clone, Copy)]
+struct RunInput {
+    target: Point,
+    seed: u64,
+    panel: bool,
+}
+
+impl RunInput {
+    const HISTORICAL: Self = Self {
+        target: Q,
+        seed: 0x7033_315f_6d34_0101,
+        panel: false,
+    };
+}
+
+fn dispatch<S: BuildHasher + Default>(
+    support: usize,
+    max_queries: usize,
+    levers: Levers,
+    threads: usize,
+    input: RunInput,
+) {
+    match support {
+        677 => run::<S, FB>(max_queries, levers, threads, input),
+        900 => run::<S, { 900 - LP }>(max_queries, levers, threads, input),
+        1050 => run::<S, { 1050 - LP }>(max_queries, levers, threads, input),
+        1200 => run::<S, { 1200 - LP }>(max_queries, levers, threads, input),
+        1500 => run::<S, { 1500 - LP }>(max_queries, levers, threads, input),
+        _ => panic!("unsupported total support size {support}"),
     }
 }
 
@@ -2293,10 +2343,10 @@ mod tests {
             values.push(x);
         }
         for &v in &values {
-            assert_eq!(LazyRank::fold(v), v % n, "v={v}");
+            assert_eq!(LazyRank::<FB>::fold(v), v % n, "v={v}");
         }
         let mut lanes = values.clone();
-        LazyRank::reduce(&mut lanes);
+        LazyRank::<FB>::reduce(&mut lanes);
         for (r, v) in lanes.iter().zip(&values) {
             assert_eq!(*r, v % n, "v={v}");
         }
@@ -2495,21 +2545,47 @@ impl Ledger {
     }
 }
 
-fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: usize) {
+fn run<S: BuildHasher + Default, const REGULAR: usize>(
+    max_queries: usize,
+    levers: Levers,
+    threads: usize,
+    input: RunInput,
+) {
+    let target_col = REGULAR + LP;
+    let rhs_col = target_col + 1;
+    let width = rhs_col + 1;
     let cold = Instant::now();
     let mut ledger = Ledger::new(cold);
     let fixture = Hybrid677::build().expect("frozen public B677 support");
     let fixture_ms = cold.elapsed().as_millis();
     ledger.lap("a_fixture");
-    let points = fixture.points();
-    let base: Vec<_> = points
+    let original = fixture.points();
+    let mut points = original.to_vec();
+    let mut base: Vec<_> = original
         .iter()
         .map(|(x, _)| dickson1024(*x) == fixture.terminal())
         .collect();
-    assert_eq!(base.iter().filter(|&&flag| flag).count(), 509);
-    assert_eq!(points.len(), 677);
+    assert_eq!(base.iter().filter(|&&flag| flag).count(), FB);
+    assert_eq!(points.len(), FB + LP);
     let mut ar = Arithmetic::default();
-    assert!(ar.on_curve(PRIME31, Q));
+    let (target_x, target_y) = input.target.expect("affine public target");
+    assert!(target_x < PRIME31.p && target_y < PRIME31.p);
+    assert!(ar.on_curve(PRIME31, input.target));
+    for x in 0..PRIME31.p {
+        if points.len() == target_col {
+            break;
+        }
+        if original.binary_search_by_key(&x, |point| point.0).is_ok() {
+            continue;
+        }
+        let rhs = ar.rhs(PRIME31, x);
+        if let Some(y) = ar.sqrt(rhs, PRIME31.p).filter(|&y| y != 0) {
+            points.push((x, y.min(PRIME31.p - y)));
+            base.push(true);
+        }
+    }
+    assert_eq!(points.len(), target_col);
+    let support_work = ar.counts;
     let signed: Vec<[Point; 2]> = points
         .iter()
         .map(|&point| [Some(point), ar.neg(PRIME31, Some(point))])
@@ -2566,7 +2642,7 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
     ledger.lap("c_table");
     let mut columns = vec![usize::MAX; points.len()];
     let mut fb_next = 0;
-    let mut lp_next = FB;
+    let mut lp_next = REGULAR;
     for (i, &is_base) in base.iter().enumerate() {
         if is_base {
             columns[i] = fb_next;
@@ -2576,10 +2652,10 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
             lp_next += 1;
         }
     }
-    assert_eq!((fb_next, lp_next), (FB, TARGET));
+    assert_eq!((fb_next, lp_next), (REGULAR, target_col));
     assert!((1..=128).contains(&max_queries));
-    let mut seed = 0x7033_315f_6d34_0101u64;
-    let mut rank = if couple_ok {
+    let mut seed = input.seed;
+    let mut rank: Rank<REGULAR> = if couple_ok {
         Rank::Lazy(LazyRank::new())
     } else {
         Rank::Plain(GraphRank::new())
@@ -2606,7 +2682,7 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
                      a: u64,
                      b: u64,
                      r: Point,
-                     rank: &mut Rank| {
+                     rank: &mut Rank<REGULAR>| {
             let mut gc = Counts::default();
             let mut relations: Vec<_> = unique.into_iter().collect();
             relations.sort();
@@ -2616,7 +2692,7 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
             for terms in &relations {
                 let mut sum = None;
                 let mut base_terms = 0;
-                let mut row = vec![0u64; WIDTH];
+                let mut row = vec![0u64; width];
                 for &(i, sign) in terms {
                     let i = i as usize;
                     base_terms += usize::from(base[i]);
@@ -2632,8 +2708,8 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
                 classes[base_terms] += 1;
                 rows.push(row_value(label, terms));
                 if base_terms >= 2 {
-                    row[TARGET] = mod_sub(0, b);
-                    row[RHS] = a;
+                    row[target_col] = mod_sub(0, b);
+                    row[rhs_col] = a;
                     rank.add(row);
                 }
             }
@@ -2655,7 +2731,7 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
                 let a = next_word(&mut seed) % PRIME31.n;
                 let b = next_word(&mut seed) % PRIME31.n;
                 let ag = ar.scalar(PRIME31, a, Some(PRIME31.g));
-                let bq = ar.scalar(PRIME31, b, Q);
+                let bq = ar.scalar(PRIME31, b, input.target);
                 let r = ar.add(PRIME31, ag, bq);
                 assert!(r.is_some());
                 let setup = std::mem::replace(&mut ar.counts, saved);
@@ -2708,7 +2784,7 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
                 );
                 ledger.lap("h_query_record");
                 if let Some(d) = rank.target_scalar() {
-                    assert_eq!(ar.scalar(PRIME31, d, Some(PRIME31.g)), Q);
+                    assert_eq!(ar.scalar(PRIME31, d, Some(PRIME31.g)), input.target);
                     recovered = Some(d);
                     ledger.lap("i_recovery_check");
                     break;
@@ -2728,7 +2804,7 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
         let a = next_word(&mut seed) % PRIME31.n;
         let b = next_word(&mut seed) % PRIME31.n;
         let ag = ar.scalar(PRIME31, a, Some(PRIME31.g));
-        let bq = ar.scalar(PRIME31, b, Q);
+        let bq = ar.scalar(PRIME31, b, input.target);
         let r = ar.add(PRIME31, ag, bq);
         assert!(r.is_some());
         ledger.lap("e_query_scalar_setup");
@@ -2781,7 +2857,7 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
         for terms in &relations {
             let mut sum = None;
             let mut base_terms = 0;
-            let mut row = vec![0u64; WIDTH];
+            let mut row = vec![0u64; width];
             for &(i, sign) in terms {
                 let i = i as usize;
                 base_terms += usize::from(base[i]);
@@ -2801,8 +2877,8 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
             classes[base_terms] += 1;
             all_rows.push(row_value(label, terms));
             if base_terms >= 2 {
-                row[TARGET] = mod_sub(0, b);
-                row[RHS] = a;
+                row[target_col] = mod_sub(0, b);
+                row[rhs_col] = a;
                 rank.add(row);
             }
         }
@@ -2832,7 +2908,7 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
         );
         ledger.lap("h_query_record");
         if let Some(d) = rank.target_scalar() {
-            assert_eq!(ar.scalar(PRIME31, d, Some(PRIME31.g)), Q);
+            assert_eq!(ar.scalar(PRIME31, d, Some(PRIME31.g)), input.target);
             recovered = Some(d);
             ledger.lap("i_recovery_check");
             break;
@@ -2845,10 +2921,10 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
             "variant": "mitm_four_fast",
             "levers": levers.label(),
             "curve": PRIME31,
-            "public_target": Q,
-            "seed": "0x7033315f6d340101",
+            "public_target": input.target,
+            "seed": format!("0x{:016x}", input.seed),
             "fixture_certificate": fixture.certificate(),
-            "base_size": FB,
+            "base_size": REGULAR,
             "lp_pool_size": LP,
             "pair_entries": pair_entries,
             "distinct_pair_sums": match &xidx {
@@ -2874,6 +2950,10 @@ fn run<S: BuildHasher + Default>(max_queries: usize, levers: Levers, threads: us
     });
     // Moved in, not cloned by `json!`; the map is sorted, so the output is
     // the same.
+    if input.panel {
+        record["support_size"] = json!(target_col);
+        record["support_and_target_work"] = json!(support_work);
+    }
     record["relation_rows"] = serde_json::Value::Array(all_rows);
     println!("{}", serde_json::to_string_pretty(&record).unwrap());
     // The record is complete; with lever 8, flush and exit without running

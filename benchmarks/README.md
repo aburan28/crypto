@@ -16,6 +16,28 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic42-bit forward conductor crossing (outside admitted performance results):
+[Actual quotient/three images,2026-11-30](20261130-conductor42-forward-l0/README.md).
+Prime End-ratio3124112184107, independent PARI endpoint/order/scalar checks pass;
+one process observation1695.499seconds is L0 unadmitted. Dual/endpoint stages
+pending; original80-bit minimum unchanged. [Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0654Z/REPORT.md)
+and [PDF](20261130-conductor42-forward-l0/report.pdf). [pcc:unverified]
+
+Censored original80-bit construction (outside admitted performance results):
+[Qualified batch Rust attempt, 2026-11-30](20261130-conductor-batch-original80-cap/README.md).
+Exact33-point input,60second/12GiB cap, exit124, no quotient/images. Partial
+native progress only; no coverage fraction or speed comparison. Full80-bit
+crossing remains open. [Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0617Z/REPORT.md)
+and [PDF](20261130-conductor-batch-original80-cap/report.pdf). [pcc:unverified]
+
+Diagnostic batched norm construction (outside the admitted performance table):
+[Degree33555419, 2026-11-30](20261130-conductor-batch-norm-l0/README.md).
+All33 images match the prior PARI reference; inverse calls34→1 with99 extra
+modular products and34 reductions. Single fixed-order process observations
+8.207/6.597seconds remain L0 unadmitted; no established speed ratio.
+[Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0607Z/REPORT.md)
+and [PDF](20261130-conductor-batch-norm-l0/report.pdf). [pcc:unverified]
+
 Diagnostic four-arm row evaluation (outside the admitted IC table):
 [Round72 paired tails and FLINT rows, 2026-11-30](20261130-p192-round72-tail-multipoint/README.md).
 F211 cubic paired/FLINT CPU ratio 0.607389 versus explicit/direct;

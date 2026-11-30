@@ -1,0 +1,108 @@
+{
+  "branch": "research/conductor-batch-norm-controls-20261130",
+  "closed_utc": "2026-11-30T06:12:25+00:00",
+  "commands": [
+    {
+      "argv": [
+        "bash",
+        "research/prime_conductor_gap80_20261031/rust-batch-norm-20261130/control26.sh",
+        "/workspace/recovery-tools/conductor-batch-runs/control26-a"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-11-30T06:07:12+00:00",
+      "wall_s": 14.831
+    }
+  ],
+  "commit": "c617e9cd254a892abe5d05484426ed84393ee0c8",
+  "commit_dirty": false,
+  "created_utc": "2026-11-30T06:07:12+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261130-conductor-batch-norm-l0"
+  ],
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus_online": 5,
+    "hostname": "9bedc0b21723",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41"
+  },
+  "id": "20261130T0607Z-conductor-batch-norm-l0",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": null,
+      "name": "individual_inverse_calls",
+      "note": "",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 34.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": null,
+      "name": "batch_inverse_calls",
+      "note": "",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 1.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": null,
+      "name": "batch_extra_modular_products",
+      "note": "",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 99.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": null,
+      "name": "batch_denominator_reductions",
+      "note": "",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 34.0
+    }
+  ],
+  "problem": "isogeny:batch-norm-diagnostic",
+  "raw": [
+    {
+      "bytes": 8372,
+      "path": "research/prime_conductor_gap80_20261031/rust-batch-norm-20261130/control26-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/4d/4d7f109d2b97c71382472007dfdad59a61d54fae09d4987ea2f081f04fe91182",
+      "sha256": "4d7f109d2b97c71382472007dfdad59a61d54fae09d4987ea2f081f04fe91182",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "research/prime_conductor_gap80_20261031/reports/run-20261130T0607Z/report.pdf",
+    "png": [
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T0607Z/control.png"
+    ],
+    "svg": [
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T0607Z/control.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "conductor-batch-norm-l0",
+  "status": "invalid",
+  "summary": "L0 fixed-order one-run-per-strategy control, not admitted wall performance: both complete33-point outputs match prior PARI reference; inverse calls34 to1 with99 extra modular products and34 reductions. Qualifiers pass. Original80-bit crossing still open.",
+  "validation": null
+}
