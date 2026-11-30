@@ -2,10 +2,10 @@ Source and raw evidence use the existing local/Git custody authorization.
 No S3 receipt or L2 measurement admission is claimed. PR6044's artifact
 migration failed with InvalidAccessKeyId; the retained log is in development/.
 
-From the repository root, check ARCHIVE.sha256, then extract the immutable
-frozen-executables.tar.gz archive with tar -xzf. It restores the four separately
-copied build/frozen-* files. chmod555 is preserved in the archive. All source,
-input, header and runtime-library hashes in FROZEN_INPUTS.sha256 must match before
+From the repository root, check ARCHIVE.v2.sha256, then extract the immutable
+frozen-executables.v2.tar.gz archive with tar -xzf. It restores the four separately
+copied build/frozen-* files (driver-v2, bridge, extractor, timed_exec). chmod555 is preserved in the archive. All source,
+input, header and runtime-library hashes in FROZEN_INPUTS.v2.sha256 must match before
 scientific execution. Source publication custody is retained separately after
 remote blobs are checked. Runtime source strings alone are not build evidence.
 
@@ -15,3 +15,7 @@ relative. Library paths under /workspace/.p192-flint-deps and .p192-replay-deps
 must be restored or explicitly adapted and reported on a different machine.
 No timing portability is asserted. Source/manifest/executable files are frozen;
 new implementation work uses a successor source checkpoint and run identifier.
+
+The original unversioned freeze/archive belongs to unexecuted commit3075340dab2.
+It is historical, not the active pre-call manifest. Its exact source files are
+retained in that Git commit; do not represent current checkout as that checkpoint.

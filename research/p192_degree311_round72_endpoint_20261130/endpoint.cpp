@@ -103,7 +103,10 @@ struct MapData {
     P d,n,m;Z a,b;
     explicit MapData(const Base &base){
         require(digest(reference_file)=="d805fd0a3622d05bcb5a661f01fff412eefbf1a8d266b0680b6daac3438d1183"&&digest(polynomial_file)=="b58aef592d824ad512826d7e0b79240869fad180bd16c4dd237f6d613d6f5b60","frozen map input changed");
-        J ref=read(reference_file),saved=read(polynomial_file);const auto &cert=saved.at("rational_certificate");d=poly(cert.at("D"),base.p,156);n=poly(cert.at("N"),base.p,312);m=poly(cert.at("M"),base.p,466);
+        // These two hash-pinned legacy records also contain descriptive timing
+        // floats. Only their canonical integer-string map fields are consumed;
+        // all new inputs/results still pass the strict no_floats reader.
+        J ref=J::parse(read_bytes(reference_file)),saved=J::parse(read_bytes(polynomial_file));const auto &cert=saved.at("rational_certificate");d=poly(cert.at("D"),base.p,156);n=poly(cert.at("N"),base.p,312);m=poly(cert.at("M"),base.p,466);
         P ca=poly(ref.at("codomain").at("a"),base.p,5),cb=poly(ref.at("codomain").at("b"),base.p,5);a=base.f.base(ca);b=base.f.base(cb);
         const auto &r=base.f.r;require(m==r.sub(r.mul(r.derivative(n),d),r.scale(r.mul(n,r.derivative(d)),2)),"normalized map certificate");
     }

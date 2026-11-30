@@ -5,9 +5,9 @@ study=research/p192_degree311_round72_endpoint_20261130
 original=${1:-$study/runs/local-20261130-a}
 out=${2:-$study/qualification/local-20261130-a}
 test ! -e "$out"
-sha256sum -c "$study/FROZEN_INPUTS.sha256"
+sha256sum -c "$study/FROZEN_INPUTS.v2.sha256"
 mkdir -p "$out/build" "$out/checks"
-cp "$study/FROZEN_INPUTS.sha256" "$out/pre-replay.sha256"
+cp "$study/FROZEN_INPUTS.v2.sha256" "$out/pre-replay.sha256"
 bash "$study/build.sh" "$out/build/driver" -O2 > "$out/driver-build.stdout" 2> "$out/driver-build.stderr"
 bash research/p192_degree311_quadratic_bridge_20261130/build.sh "$out/build/bridge" -O2 > "$out/bridge-build.stdout" 2> "$out/bridge-build.stderr"
 bash research/p192_round72_tail_multipoint_20261130/build.sh "$out/build/extractor" -O2 > "$out/extractor-build.stdout" 2> "$out/extractor-build.stderr"
@@ -45,6 +45,6 @@ for mutation in y cost scalar removed; do
   test "$rc" -eq 1
  fi
 done
-sha256sum -c "$study/FROZEN_INPUTS.sha256" > "$out/post-replay-check.txt"
+sha256sum -c "$study/FROZEN_INPUTS.v2.sha256" > "$out/post-replay-check.txt"
 date -u +%FT%TZ > "$out/end-utc.txt"
 find "$out" -type f ! -name output-sha256.txt -print0 | sort -z | xargs -0 sha256sum > "$out/output-sha256.txt"
