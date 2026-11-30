@@ -413,8 +413,21 @@ The null changes only the global wiring of interior ports while preserving the v
     obligation. `lake build GrowingArityQuantifierGap` completes 9,693 jobs,
     and the staged proof gate reports `PASS 664 thm 0 trusted`.
     [pcc:unverified]
-32. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-33. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+32. **Kernel-checked 2026-11-29:** `UniformScheduleBalance` proves the exact
+    schedule arithmetic behind a uniform engine theorem. For the exponent
+    template
+    `A*(mL/r(L)^2) + B*(L/m) + H*(L/r(L))`, substituting `m=r(L)` gives
+    `(A+B+H)*(L/r(L))`. If `r(L)` eventually dominates every fixed multiple
+    of `A+B+H`, Lean proves the exponent is eventually below `L/k` for every
+    `k`, absorbs the finite prefix into an explicit sum constant, and applies
+    the uniform-exponent bridge to obtain the all-length scheduled
+    `C_k*2^(L/k)` bound. The result is exact natural-number arithmetic and
+    keeps the uniform cost estimate as a premise; it does not formalize or
+    discharge paper assumptions (E) and (N). `lake build
+    UniformScheduleBalance` completes 9,694 jobs, and the staged proof gate
+    reports `PASS 670 thm 0 trusted`. [pcc:unverified]
+33. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+34. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 
