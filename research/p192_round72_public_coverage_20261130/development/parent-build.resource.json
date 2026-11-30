@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "timeout",
+    "--signal=TERM",
+    "--kill-after=5s",
+    "120s",
+    "taskset",
+    "-c",
+    "0",
+    "bash",
+    "research/p192_round72_public_coverage_20261130/build.sh",
+    "research/p192_round72_public_coverage_20261130/build/frozen-driver",
+    "-O3"
+  ],
+  "boundary": "wait4 child-command resource observation including timeout/taskset wrapper and process startup; descriptive only, not solver online timing",
+  "exit": 0,
+  "max_rss_kib": 765336,
+  "raw_wait_status": 0,
+  "schema": "endpoint-command-resource/v1",
+  "system_cpu_us": 3541883,
+  "user_cpu_us": 32501781,
+  "wall_ns": 36067143319
+}
