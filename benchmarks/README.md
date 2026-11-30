@@ -16,6 +16,20 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic completed compact endpoint panel for an80-bit prime parameter (outside admitted performance results):
+[32 targets/six rounds/three arms,2026-11-30](20261130-conductor80-compact-endpoints-resume-v6-f-l0/README.md).
+161-bit field/32-bit subgroup; cold E/C medians rho228.063/241.172ms,
+BSGS395.606/407.982ms; bounded IC0/192 each at B32/cap10,000.
+6179 endpoint plus1601 compact GP checks pass;301056 scalar calls/100352 actual lifts.
+AMD EPYC9V74/localLinux; L0 clocks unadmitted. Whole-round restart preserves all failures
+and separate-process provenance; global80End/conventional domain equation remain open.
+[Three-page report](20261130-conductor80-compact-endpoints-resume-v6-f-l0/report.pdf). [pcc:unverified]
+
+Diagnostic resource-censored predecessor:
+[6342 rows retained at1,800s cap](20261130-conductor80-compact-endpoints-v3-c-l0/report.pdf);
+5796 complete-round rows validated for reuse,546 original partial rows preserved.
+Closed censored record unchanged; the completed successor is reported separately. [pcc:unverified]
+
 Diagnostic actual80 compact-endpoint failed trials (outside admitted performance results):
 [Preparation format failure,2026-11-30](20261130-conductor80-compact-endpoints-a-l0/report.pdf)
 and [seven-row assertion format failure](20261130-conductor80-compact-endpoints-v2-b-l0/report.pdf).
