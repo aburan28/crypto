@@ -25,6 +25,12 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [x] Refresh the standards-to-curve registry join after exact-head GF(p^2)
+  transfer CI passed every arithmetic/oracle gate but found one missing P-521
+  standards source link (Codex, completed local check 2026-11-30, branch
+  codex/standards-registry-join-fix-20261130; successor PR pending).
+  [pcc:unverified]
+
 - [ ] Preregister and test a nonenumerative solver for the target-conditioned
   elliptic-normal coefficient variety `q_F | (x^n-1)`, with exhaustive-section
   and matched random-quartic controls (Codex, started 2026-11-30, branch
