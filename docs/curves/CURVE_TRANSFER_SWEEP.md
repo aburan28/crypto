@@ -256,7 +256,7 @@ or two named bindings by inference. [pcc:unverified]
 Catalog-wide odd-map disposition is recorded separately in the canonical
 `odd-transfer-catalog` corpus, not inferred from a sweep result. The current
 25,956,782-byte artifact at SHA-256
-`3bbf098df06ab8dc9d3604dbce0e1d629a47cb9b7a97889d92bb47df80ee7485`
+`90817ceffb24c9ab1e55f2529196d6864e01c1cf2d468e5c47ad860572d54b2b`
 retains 33,697 maps and 1,084 named bindings: 818 supported, 258 proof-gated,
 seven higher-extension unsupported, and one invalid generator. For producer
 `fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb`, exact canonical

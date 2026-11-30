@@ -982,7 +982,7 @@ independent execution attestation or a claim of exact order where the record
 still says unknown.
 
 The current 2026-11-30 local successor corpus is 495,590 bytes with SHA-256
-`35b15eac1b4bbd0e74fe4ef013de39565b66de20bd667cf23d4ffc5f31344bfa`.
+`8d8fb1de5ea139ee76fdb95878d4dd2670115508c34611ed8ff3bbfa3b06fcd1`.
 It records producer revision
 `1f731506ba168593c0d51ec1d42faa51ee836ab7` and length-framed producer-source
 digest
@@ -994,11 +994,26 @@ the exact cardinality of a subgroup whose record lacks independent exact-order
 evidence. Canonical same-implementation replay is recorded by the 1,681-byte
 [`binary-transfer-catalog-canonical-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json)
 at SHA-256
-`b9ae6839a23b94a6ad524bd4b76c46d9e0b76da15eb0f89647bf47c4164130a3`.
+`0f02058124b32cba4d388c265de2c3bef570545575c0861dd7f1d836bc7e3d3e`.
 Repository source replay binds 21 files in the 4,959-byte
 [`binary-transfer-catalog-source-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json)
 at SHA-256
+`34e63daa526c5357d8733e4e475426204cfceede6db2ad953862974432fe9914`.
+The package-head `801f034025306ef71ae13cb9356dd8584a1659c7`
+metadata-only predecessor bound registry
+`2e927513f51802827ee918068a71462b86ef07601e8f236b987508b2eb2195f0`
+and cover graph
+`13273d6361fa6166cef3ef1690639e747e99a65674dba90bbfb4d4672039f348`;
+its corpus/canonical/source hashes were respectively
+`35b15eac1b4bbd0e74fe4ef013de39565b66de20bd667cf23d4ffc5f31344bfa`,
+`b9ae6839a23b94a6ad524bd4b76c46d9e0b76da15eb0f89647bf47c4164130a3`,
+and
 `44b322e2c93af7fcb32749a448a11d7413d584008e484d338eb292f2c10cd665`.
+The current registry/graph hashes are
+`57bb99abf09a4e7b3f4cba00eac88cbca7524123c0bc0426d98b92a396f41885`
+and
+`32afa6661999572587a695fe7659207cc24961135b15c838fe7da8d76a963b29`;
+only these metadata inputs changed. [pcc:unverified]
 The local corpus-producing `hyperelliptic-cover` executable is 14,345,336 bytes
 at
 SHA-256
@@ -1087,7 +1102,7 @@ contract and fail-closed exit semantics are documented in
 [`ODD_SUBGROUP_TRANSFER_CERTIFICATES.md`](ODD_SUBGROUP_TRANSFER_CERTIFICATES.md).
 The current 2026-11-30 local successor is a 25,956,782-byte canonical corpus
 with SHA-256
-`3bbf098df06ab8dc9d3604dbce0e1d629a47cb9b7a97889d92bb47df80ee7485`.
+`90817ceffb24c9ab1e55f2529196d6864e01c1cf2d468e5c47ad860572d54b2b`.
 It records producer revision
 `fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` and length-framed producer-source
 digest
@@ -1102,12 +1117,24 @@ Canonical same-implementation replay exits `1` for the deliberately incomplete
 binding population and is recorded by the 2,641-byte
 [`odd-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json)
 at SHA-256
-`0979d85a5be31a62bcbe7d5178dace2b7d0537895f3eeff3bcc28b95a29f3076`.
+`1aee743a25725b0374909346c2c6246910e15e076dcb4f09248355db969772f9`.
 Repository source replay binds 32 files plus the conditional proof artifact in
 the 798-byte
 [`odd-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json)
 at SHA-256
 `5889d3a64c7154f2ce0ef6dd6dec0f01ba2cb486b486fcaa7734bc47dcde0607`.
+The package-head `801f034025306ef71ae13cb9356dd8584a1659c7`
+metadata-only predecessor used registry
+`2e927513f51802827ee918068a71462b86ef07601e8f236b987508b2eb2195f0`
+and cover graph
+`13273d6361fa6166cef3ef1690639e747e99a65674dba90bbfb4d4672039f348`;
+its corpus/canonical hashes were
+`3bbf098df06ab8dc9d3604dbce0e1d629a47cb9b7a97889d92bb47df80ee7485`
+and
+`0979d85a5be31a62bcbe7d5178dace2b7d0537895f3eeff3bcc28b95a29f3076`,
+while the source receipt remains byte-identical. The producer, source digest,
+33,697-map inventory, 1,084 named records, and 818/258/7/1 disposition are
+unchanged. [pcc:unverified]
 The locally built `odd-transfer-catalog` executable is 9,952,216 bytes at
 SHA-256
 `515e91d1c5b0014bf2cd25f0c239981296d6a8e0116604e0b729d3f0c958b807`.

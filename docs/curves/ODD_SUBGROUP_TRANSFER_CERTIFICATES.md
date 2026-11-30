@@ -102,7 +102,7 @@ The checked-in corpus is
 Its raw artifact pins are:
 
 ```text
-CORPUS_SHA256=3bbf098df06ab8dc9d3604dbce0e1d629a47cb9b7a97889d92bb47df80ee7485
+CORPUS_SHA256=90817ceffb24c9ab1e55f2529196d6864e01c1cf2d468e5c47ad860572d54b2b
 CORPUS_BYTES=25956782
 PRODUCER_COMMIT=fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb
 PRODUCER_SOURCE_SHA256=427d025fa7767d41ea2869874cdb5c28288a868c2df9145002625fc17e866a78
@@ -133,9 +133,25 @@ The exact local receipts are retained as
 and
 [`odd-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json).
 The canonical receipt is 2,641 bytes at SHA-256
-`0979d85a5be31a62bcbe7d5178dace2b7d0537895f3eeff3bcc28b95a29f3076`;
+`1aee743a25725b0374909346c2c6246910e15e076dcb4f09248355db969772f9`;
 the source receipt is 798 bytes at SHA-256
 `5889d3a64c7154f2ce0ef6dd6dec0f01ba2cb486b486fcaa7734bc47dcde0607`.
+
+The immediate metadata-only predecessor is preserved in repository history at
+package head `801f034025306ef71ae13cb9356dd8584a1659c7`. With registry SHA-256
+`2e927513f51802827ee918068a71462b86ef07601e8f236b987508b2eb2195f0`
+and cover-graph SHA-256
+`13273d6361fa6166cef3ef1690639e747e99a65674dba90bbfb4d4672039f348`,
+its 25,956,782-byte corpus had SHA-256
+`3bbf098df06ab8dc9d3604dbce0e1d629a47cb9b7a97889d92bb47df80ee7485`
+and its 2,641-byte canonical receipt had SHA-256
+`0979d85a5be31a62bcbe7d5178dace2b7d0537895f3eeff3bcc28b95a29f3076`.
+Its 798-byte source receipt remains byte-identical at SHA-256
+`5889d3a64c7154f2ce0ef6dd6dec0f01ba2cb486b486fcaa7734bc47dcde0607`.
+The current successor changes only the registry and cover-graph input digests:
+producer revision, framed source digest, all 33,697 maps, 1,084 named records,
+and the 818/258/7/1 partition are unchanged. [pcc:unverified]
+
 The locally built Rust 1.98 `odd-transfer-catalog` executable is 9,952,216
 bytes at SHA-256
 `515e91d1c5b0014bf2cd25f0c239981296d6a8e0116604e0b729d3f0c958b807`.

@@ -19,13 +19,14 @@ def mul(left,right):
 
 def norm_quotient(p,a,b,target):
  a1,a2,b0=S.symbols("a1 a2 b0"); r,s=target
+ reduce=lambda z:S.Poly(S.expand(z),a1,a2,b0,modulus=p).as_expr()
  a0=s*(r+b0)-a1*r-a2*r*r
  aa=mul([a0,a1,a2],[a0,a1,a2])+[0]
  bb=mul([b0,1],[b0,1]); fbb=mul([b,a,0,1],bb)
  n=[S.expand(aa[i]-fbb[i]) for i in range(6)]
- neg=[-x for x in n]; q=[S.Integer(0)]*5; q[4]=S.Integer(1)
- for k in range(3,-1,-1): q[k]=S.expand(neg[k+1]+r*q[k+1])
- assert S.expand(neg[0]+r*q[0])==0
+ neg=[reduce(-x) for x in n]; q=[S.Integer(0)]*5; q[4]=S.Integer(1)
+ for k in range(3,-1,-1): q[k]=reduce(neg[k+1]+r*q[k+1])
+ assert S.Poly(neg[0]+r*q[0],a1,a2,b0,modulus=p).is_zero
  return (a1,a2,b0),q
 
 def modmul(left,right,q):
@@ -57,7 +58,7 @@ def roots_all(polys,var,p,subs):
 
 def lex_solutions(p,a,b,n,target):
  variables,q,eqs=equations(p,a,b,n,target); a1,a2,b0=variables
- start=time.perf_counter(); basis=S.groebner(eqs,a1,a2,b0,modulus=p,order="lex"); wall=time.perf_counter()-start
+ start=time.perf_counter(); basis=S.groebner(eqs,a1,a2,b0,modulus=p,order="lex",method="f5b"); wall=time.perf_counter()-start
  polys=[g.as_expr() for g in basis.polys]; triples=[]; evaluations=0; shape=True
  b0s,c=roots_all(polys,b0,p,{}); evaluations+=c
  if b0s is None: shape=False; b0s=[]
