@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [x] Replay the native Prime31 B677 graph pipeline and measure its factor-base retuning against matched tuned rho (Codex, 2026-11-30, tracking PR #5876, results branch codex/prime31-native-graph-retuning-results-20261130; archived and current fixtures replayed, 50/50 native solves, 72,305 signed rows checked, B1200 saved 21.4% median additions, B677 led cold wall). [pcc:unverified]
+- [x] Replay the native Prime31 B677 graph pipeline and measure its factor-base retuning against matched tuned rho (Codex, 2026-11-30, tracking PR #5876, results PR #5883; archived and current fixtures replayed, 50/50 native solves, 72,305 signed rows checked, B1200 saved 21.4% median additions, B677 led cold wall). [pcc:unverified]
 - [ ] Split vs full Semaev, m = 4 third compared rung: add b = 13, 15 at the frozen 180 s deadline and b = 16 at a longer deadline (Amendment 5, frozen before data), so the preregistered rule can decide m = 4 (claude, started 2026-11-30, branch claude/ecstatic-babbage-tmob9u). Notes: `research/unconditional_ic_fp_20261129/split/`. [pcc:unverified]
 - [ ] Profile the in-house `f4_fp` against msolve on the FULL m = 3 Semaev systems (about 3.5x apart at b = 15): separate F4 from substitution and root finding, compare like-for-like Groebner-basis-only runs, and locate the hot phase (claude, started 2026-11-30, branch claude/ecstatic-babbage-tmob9u). Notes: `research/unconditional_ic_fp_20261129/f4_vs_msolve/`. [pcc:unverified]
 
