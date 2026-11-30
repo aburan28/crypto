@@ -42,7 +42,7 @@ for m in range(3):
     stats = [groups[f"scalar/{k}/model{m}"]["native_group_additions_plus_doublings"] for k in scalars]
     axis.plot(range(7), [s["median"] for s in stats], marker=["o","s","^"][m], color=colors[m], label=models[m], alpha=.8)
 axis.set_xticks(range(7), [str(k) for k in scalars], rotation=18)
-axis.set_ylabel("Native group additions + doublings / scalar multiply")
+axis.set_ylabel("Native adds + doublings\nper scalar multiplication")
 axis.set_xlabel("Public scalar")
 axis.set_title("Matched scalar operation counts; overlapping model curves")
 axis.legend(fontsize=8)
