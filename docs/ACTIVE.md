@@ -25,7 +25,16 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Execute frozen all4-line degree3 Miller-cover geometry control once; retain failures, then build/replay Rust prototype only if actual independent control passes (Codex, started 2026-11-30, branch research/conductor-miller-control-execution-20261130). [pcc:unverified]
+- [ ] Test the nonlinear first-pair Dickson norm residue in torus-character
+  coordinates on a frozen three-field `n=8..64` panel, with exact Semaev
+  resultants, fresh/planted targets, shuffled/rank-one controls, A/A and an
+  independent verifier (Codex, started 2026-11-30, branch
+  research/primefield-ic-geometric-decoder-20261130; Protocol 003 frozen,
+  source and numerical execution pending). [pcc:unverified]
+
+- [ ] Freeze nonanomalous degree19/p1787 all20-line dense-polynomial/Rust parity control source; no numerical execution while44-bit dual runs (Codex, started 2026-11-30, branch research/conductor-miller19-control-source-20261130). [pcc:unverified]
+
+- [x] Execute degree3 all4-line GP geometry control and Rust all168-coordinate replay;336 altered tuples and5 malformed-input rejections pass, no larger-degree/scaling claim (Codex, completed 2026-11-30, branch research/conductor-miller-control-execution-20261130; source #5966). [pcc:unverified]
 
 - [x] Prepare coordinate-input Rust Miller-cover source and unpriced field-operation ledger; compilation, independent controls and large-degree geometry pending (Codex, completed source preparation 2026-11-30, branch research/conductor-miller-native-frozen-20261130, PR #5959). [pcc:unverified]
 
@@ -53,7 +62,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Exhaust the currently implemented compatible local degree-311 evaluator benchmarks (Codex, completed 2026-11-30; external matrix #5785: 594 batches, 55/66 A/A pass; native resultant source #5790 and result branch codex/p192-degree311-resultant-results-20261130: 432 batches, 30/48 A/A pass; all signed-output checks agree; finite matrix complete with failures retained. Unavailable engines, new specialization/degree scaling, the complete E4 walk and Round-72 extraction remain separate). [pcc:unverified]
 - [x] Split S_3-chain (auxiliary-variable) vs full S_{m+1} decomposition systems over F_p: paired msolve A/B (superseded by the in-house Rust F4 at the owner's request; result: m = 3 chain 2.0–2.8× slower, m = 4 tree 12–17× faster on 8/8, planted 3.3–14×, every gate passed; completed 2026-11-30) on identical seeded instances (factor base μ_k, m = 3, 4), brute-force solution-count control, A/A repeat; development check, no speed claim vs rho (claude, started 2026-11-29, branch claude/ecstatic-babbage-tmob9u, PR #5765). Notes: `research/unconditional_ic_fp_20261129/split/`. [pcc:unverified]
-- [ ] Pursue original80-bit evaluated End-conductor crossing; checked44-bit forward quotient complete, native complementary probe exit0 in1359.769s L0; archive/publish then independent probe/dual/endpoints (Codex, continued 2026-11-30, branch research/conductor44-probe-outcome-20261130). [pcc:unverified]
+- [ ] Pursue original80-bit evaluated End-conductor crossing; checked44-bit forward quotient and exact dual-kernel probe complete, scoped report/catalog closed L0; execute actual3-point dual then compositions/endpoints (Codex, continued 2026-11-30, branch research/conductor44-probe-outcome-20261130; native #5960). [pcc:unverified]
 
 - [x] Qualify the P-192 degree-311 map with native PARI 2.19.1: exact codomain and all D/N/M coefficients match; 40 signed full-point outputs and all 16 frozen checks pass; correctness only (Codex, completed 2026-11-29, tracking PR #5752; source PR #5755; result PR #5760, branch codex/p192-degree311-pari-result-20261129). [pcc:unverified]
 - [x] Replay the frozen P-192 degree-311 certificate with separate GMP arithmetic: all 310 kernel points, D/N/M coefficients, 28 saved and 12 additional signed outputs, and 34 named checks pass; same author/host, no external signature (Codex, completed 2026-11-29, tracking PR #5739; merged source PR #5744; tracking/result PRs #5739/#5744/#5748; final result PR #5751, branch codex/p192-degree311-replay-complete-20261129). [pcc:unverified]
@@ -746,4 +755,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - Vieta: PR #4525 merged with failed checks; official record0418 closed censored in follow-up #4987 after main added a hash-pinned historical comparison exclusion. Original504/504 primary and72/72 calibration calls and canonical seed-registration360/60 failures retained; no L2 admission or new run. Shared crypto-lean PR26 billing-lock observation is historical; full general tower NF instance and independently signed standing remain unverified.
 - [x] Formalize whether the semantic-rank premises imply a no-subexponential-ECDLP goal, with an explicit Lean countermodel or bridge theorem (Codex, completed 2026-11-18: implication refuted, sufficient universal-work bridge and architecture endpoint checked, real-ECDLP universal lower bound remains open, branch codex/extend-ecdlp-obligation-graph-20261118, PR #4704)
 - [ ] Audit and pursue the conditional tensor-contraction and alternative-parameter routes toward an explicit subexponential prime-field ECDLP algorithm (Codex, started 2026-11-18, branch codex/extend-ecdlp-obligation-graph-20261118, PR #4704; objective remains open until an end-to-end algorithm and proof are supplied)
-- [ ] Construct and falsify a coordinate-defined geometric factor base with deterministic sub-square-root decomposition and an explicit relation-rank theorem for prime-field ECDLP; formalize every valid bridge in Lean and preserve the missing end-to-end obligation (Codex, started 2026-11-30, branch research/primefield-ic-geometric-decoder-20261130, draft PR #5961) [pcc:unverified]
+- [ ] Construct and falsify a coordinate-defined geometric factor base with deterministic sub-square-root decomposition and an explicit relation-rank theorem for prime-field ECDLP; formalize every valid bridge in Lean and preserve the missing end-to-end obligation (Codex, started 2026-11-30, branch research/primefield-ic-geometric-decoder-20261130; tracking #5961, protocol #5965/#5970 merged; cyclic result #5969, tensor result draft #5972) [pcc:unverified]

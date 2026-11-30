@@ -1,0 +1,5 @@
+# Checked44-bit auxiliary probe: diagnostic only
+
+[pcc:unverified] One native map completes with1image,1359.769s wall/1869.866user/94.627sys; independent PARI checks exact quotient/count/nonkernel image/exact12201618579739-order dual kernel and3-point dual input. Single L0 observation,n1,no matched comparator or priced bit-work; invalid for timing admission while scoped probe math passes. No timing ratio, full44 dual/endpoint or80-bit claim. Exact counts1inverse/3batchproducts/2reductions/8Newton/24leadingcancel/0GCDfallback are different unpriced API operations.
+
+[Source-linked report](../../research/prime_conductor_gap80_20261031/reports/run-20261130T1051Z/REPORT.md), inspected2-pagePDF and canonical volcano/counter graphs copied here; only2actual vertices. Raw archives/hash/extraction/exact-repack receipts and pre-execution catalog metadata retained. User-authorized Git custody; no localS3upload. Full-root release gate unestablished. Actualdual and endpoint panel pending. [pcc:unverified]

@@ -4612,3 +4612,7 @@ cold IC total or matched rho, so it remains outside the admitted results table.
 
 
 | 2026-11-17 | Vieta half-GCD: full factor-base construction + query | word62/m16384 conditioned n=6: half8.072s vs Euclid/Newton4.944s vs schoolbook12.448s query; diagnostic clocks only; seed-registration360/60 failures retained | AMD EPYC9V74 KVM, CPU4, belowL2 | [study](../research/vieta_coset_rust_20261115/speed-20261117/RESULTS.md) · [PDF](20261117-vieta-half-gcd-cold-speed/report.pdf) |
+
+### 20261130-conductor44-probe-l0 — diagnostic, outside admitted table
+
+[pcc:unverified] Independently checked44-bit auxiliary quotient/nonkernel image/exact prime-order dual kernel and3-point dual input. One1-image native map,1359.769s wall,n1,L0 unadmitted; no timing ratio or priced bit-work. Source/field/curve scopes remain distinct from pending full44dual/endpoints and original80 goal. [Evidence and inspected PDF/graphs](20261130-conductor44-probe-l0/README.md).
