@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# One fixed, zero-retry P-192 tangent relation run with durable negative outcomes.
+set -euo pipefail
+[[ $# == 2 ]] || { echo 'usage: run SOURCE_REVISION BUILD_INFO_SHA256' >&2; exit 2; }
+revision=$1 expected_build=$2
+[[ "$revision" =~ ^[a-f0-9]{40}$ && "$expected_build" =~ ^[a-f0-9]{64}$ ]]
+bundle=${P192_TANGENT_BUNDLE_DIR:-/opt/isolab/p192-tangent-relations}
+output=${P192_TANGENT_OUTPUT_DIR:-${ISOLAB_OUTPUT_DIR:?}}
+results_uri=${ISOLAB_RESULTS_URI:?}
+[[ "$results_uri" == s3://isolab-results-104186811093-us-east-2/runs/* ]]
+[[ -d "$bundle" && ! -e "$output" ]]
+mkdir -p "$output"
+child=''
+finish() {
+  local status=$?
+  trap - EXIT
+  set +e
+  accepted=false
+  scientific=false
+  [[ -f "$output/acceptance.json" ]] && accepted=$(jq -r '.accepted == true' "$output/acceptance.json" 2>/dev/null)
+  [[ -f "$output/run.json" ]] && scientific=$(jq -r '.scientific_run_completed == true' "$output/run.json" 2>/dev/null)
+  jq -n --argjson status "$status" --arg revision "$revision" --argjson accepted "$accepted" \
+    --argjson scientific "$scientific" \
+    '{schema:"p192.tangent-relations-job-exit/v1",exit_status:$status,source_revision:$revision,
+      scientific_run_completed:$scientific,positive_gate_accepted:$accepted}' > "$output/job-exit.json" || status=92
+  (
+    cd "$output" || exit 1
+    : > SHA256SUMS
+    find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+  ) || status=92
+  aws s3 cp "$output/" "$results_uri" --recursive --only-show-errors || exit 91
+  exit "$status"
+}
+trap finish EXIT
+stop_child() {
+  local status=$1 pid=${child:-}
+  trap '' TERM INT
+  [[ -n "$pid" ]] && { kill -KILL -- "-$pid" "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; }
+  exit "$status"
+}
+trap 'stop_child 143' TERM
+trap 'stop_child 130' INT
+
+(cd "$bundle" && sha256sum -c bundle.sha256) > "$output/bundle-check.txt"
+[[ $(sha256sum "$bundle/build-info.json" | cut -d' ' -f1) == "$expected_build" ]]
+jq -e --arg revision "$revision" '
+  .schema=="p192.tangent-relations-build/v1" and .source_revision==$revision
+  and .scientific_run_executed==false' "$bundle/build-info.json" >/dev/null
+for binary in producer checker timed-exec; do
+  [[ $(sha256sum "$bundle/bin/$binary" | cut -d' ' -f1) == \
+    "$(jq -er --arg binary "$binary" '.binary_sha256[$binary]' "$bundle/build-info.json")" ]]
+done
+cp "$bundle/build-info.json" "$bundle/PROTOCOL.md" "$bundle/CAPACITY.md" "$bundle/source.sha256" \
+  "$output/"
+[[ -f "$bundle/runtime-packages.txt" ]] && cp "$bundle/runtime-packages.txt" "$output/"
+
+timer=$bundle/bin/timed-exec
+model=$bundle/input/evidence/p192-d7-kernel3-plane-quartic.json
+backmap=$bundle/input/backmap.json
+accepted=$bundle/input/accepted-result.json
+conic=$bundle/input/conic-result.json
+run_timed() {
+  local name=$1 limit=$2
+  shift 2
+  set +e
+  setsid "$timer" "$output/$name-cost.json" "$limit" "$@" > "$output/$name.stdout" 2> "$output/$name.stderr" &
+  child=$!
+  wait "$child"
+  local status=$?
+  child=''
+  set -e
+  printf '%s\n' "$status" > "$output/$name-EXIT_CODE.txt"
+  jq -e --argjson status "$status" '.exit_code==$status' "$output/$name-cost.json" >/dev/null
+  [[ "$status" == 0 ]]
+}
+
+started=$(date -u +%FT%TZ)
+start_ns=$(date +%s%N)
+run_timed producer 7200 "$bundle/bin/producer" "$model" "$backmap" "$accepted" "$conic" "$output/result.json"
+sed -n 's/^STAGES //p' "$output/producer.stderr" > "$output/producer-stages.json"
+jq -e '.stages | length==6' "$output/producer-stages.json" >/dev/null
+sha256sum "$output/result.json" > "$output/checker-input.sha256"
+run_timed checker 7200 "$bundle/bin/checker" "$model" "$backmap" "$accepted" "$conic" "$output/result.json"
+cp "$output/checker.stdout" "$output/checker-result.json"
+run_timed deterministic-replay 7200 "$bundle/bin/producer" "$model" "$backmap" "$accepted" "$conic" "$output/result-replay.json"
+cmp "$output/result.json" "$output/result-replay.json"
+sed -n 's/^STAGES //p' "$output/deterministic-replay.stderr" > "$output/deterministic-replay-stages.json"
+cmp "$output/producer-stages.json" "$output/deterministic-replay-stages.json"
+
+# These are validity checks, not the positive research gate.
+jq -e '.source_points==1536 and .actual_KM_checks==.admitted_relations
+  and .transported_P192_checks==.admitted_relations and .controls>=16' "$output/result.json" >/dev/null
+jq -e '.tangent_source_checks==1536 and .producer_KM_checks_bound==.tangent_relation_checks
+  and .public_composition_checks==4 and .corruption_controls>=15' "$output/checker-result.json" >/dev/null
+set +e
+jq -e '.source_points==1536 and .admitted_relations>=512 and .actual_KM_checks==.admitted_relations
+  and .transported_P192_checks==.admitted_relations and .rank_gain>0
+  and .new_projected_columns <= (2*.rank_gain) and .efficiency_gate==true and .controls>=16' \
+  "$output/result.json" >/dev/null
+producer_gate=$?
+jq -e '.tangent_source_checks==1536 and .tangent_relation_checks>=512
+  and .producer_KM_checks_bound==.tangent_relation_checks and .rank_gain>0
+  and .new_projected_columns <= (2*.rank_gain) and .public_composition_checks==4
+  and .corruption_controls>=15' "$output/checker-result.json" >/dev/null
+checker_gate=$?
+set -e
+accepted_gate=false
+[[ "$producer_gate" == 0 && "$checker_gate" == 0 ]] && accepted_gate=true
+jq -n --argjson producer "$producer_gate" --argjson checker "$checker_gate" --argjson accepted "$accepted_gate" \
+  '{producer_gate_exit:$producer,checker_gate_exit:$checker,accepted:$accepted}' > "$output/acceptance.json"
+
+end_ns=$(date +%s%N)
+finished=$(date -u +%FT%TZ)
+result_sha=$(sha256sum "$output/result.json" | cut -d' ' -f1)
+jq -n --arg revision "$revision" --arg started "$started" --arg finished "$finished" \
+  --arg result "$result_sha" --argjson elapsed_ns "$((end_ns-start_ns))" --argjson accepted "$accepted_gate" \
+  --slurpfile producer "$output/producer-cost.json" --slurpfile checker "$output/checker-cost.json" \
+  --slurpfile replay "$output/deterministic-replay-cost.json" \
+  '{schema:"p192.tangent-relations-run/v1",source_revision:$revision,started_at:$started,finished_at:$finished,
+    elapsed_ns:$elapsed_ns,result_sha256:$result,positive_gate_accepted:$accepted,
+    scientific_run_completed:true,replay_byte_identical:true,
+    costs:{producer:$producer[0],checker:$checker[0],deterministic_replay:$replay[0]},
+    predecessor_one_cpu_wall_seconds:2628.583335713,
+    timing_scope:"functional one-pinned-CPU observations; Kubernetes request is two CPUs because the standard pool rejects one-CPU pods"}' \
+  > "$output/run.json"
+printf 'accepted=%s result_sha256=%s\n' "$accepted_gate" "$result_sha"
