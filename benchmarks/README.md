@@ -16,6 +16,22 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic conductor endpoint panel (outside the admitted IC table):
+[40-bit prime End-conductor ratio, 2026-11-30](20261130-conductor40-endpoints-l0/README.md).
+32 matched targets, three models, six measured rounds plus warmup:1372 independently
+replayed recoveries and4704 scalar-batch outputs (301056 scalar executions including
+warmup/A-A). E/C rho medians109.988/108.357ms and BSGS175.526/178.842ms are
+L0 unadmitted wall observations; scalar operation counts match across models.
+Local host lacks PSI/PMU admission. [Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0457Z/RESULTS.md)
+and [PDF](20261130-conductor40-endpoints-l0/report.pdf). [pcc:unverified]
+
+Diagnostic coordinate-extractor controls (outside the admitted IC table):
+[Round72 and CM, 2026-11-30](20261130-p192-round72-extractor/README.md).
+450 complete finite cases, 876 zero-denominator controls and 398 cases per CM arm
+pass; nine synthetic P192 prefix recoveries. CM complete transport preserves
+every solver ledger and adds work. Exact counters, no timing comparison.
+Xeon8573C/CPU0, partial host visibility; [report](20261130-p192-round72-extractor/RESULTS.pdf).
+
 Diagnostic native resultant matrix (outside the admitted IC table):
 [P-192 degree-311, 2026-11-30](20261130-p192-degree311-resultant/README.md).
 Legacy-six CPU median 3,503,528.194 ns/call; paired resultant/GMP 34.324512
