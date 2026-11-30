@@ -21,6 +21,7 @@ const originals = Object.fromEntries(Object.entries(inputs).map(([key, path]) =>
     cwd: root,
     encoding: "utf8",
     maxBuffer: 128 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "pipe"],
   })),
 ]));
 
@@ -126,7 +127,9 @@ export function legacyFormulaSnapshotBytes() {
         writeFileSync(join(fixture, path), JSON.stringify(data[key]));
       }
       const result = spawnSync(process.execPath, [join(fixture, generator), "--write"], {
-        encoding: "utf8", timeout: 30_000,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+        timeout: 30_000,
       });
       assert.equal(result.error, undefined);
       assert.notEqual(result.status, 0);
