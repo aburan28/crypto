@@ -762,3 +762,15 @@ scorer, a separately structured verifier, the Lean finite-module endpoints,
 three corruption controls, and a merged-main custody workflow before any
 class-`23/27` outcome is read. The custody run remains the next step.
 [pcc:unverified]
+
+The replay-qualified
+[class-23/27 experiment](CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_EXPERIMENT.md)
+finds 63/1,520 candidate-covered targets, all on the `p=241` curve.  The
+candidate matches 39/63 with family-wise `p=0.386380`; the signature-only
+control matches 26/49 with `p=0.999268`, and the covered-bit cyclic placebo
+matches 42/66 with `p=0.212839`.  No rule is total exact or covered exact.
+Run `46407409078` produced three byte-identical geometry/result/seed-receipt
+sets, two independent verifier passes and rejection of all three frozen
+mutations.  The named reciprocal fixed-subgroup rule is therefore
+`CALIBRATED_NONEXACT` on this panel; no replacement rule, scalar decoder or
+ECDLP claim is inferred. [pcc:unverified]
