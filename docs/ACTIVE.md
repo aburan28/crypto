@@ -25,9 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Construct and independently certify additional finite fields for the fixed80-bit compact isogeny parameter, evaluate nonkernel images with the qualified Rust binary, and extend matched endpoint data with preserved accounting (Codex, started 2026-11-30, branch research/conductor80-additional-fields-20261130, tracking PR #6047, continuation PR #6051). [pcc:unverified]
-
-- [ ] Implement and qualify the degree-311 quadratic-input bridge for the actual Round72 shift, then test source/codomain extraction and fully charged endpoint costs (Codex, started 2026-11-30, result branch codex/p192-degree311-quadratic-results-20261130; source PR #5892 merged; complete 48-point toy/23-check P192 qualification and fresh O2 replay pass, result publication in progress; --transport and source/codomain extraction unrun; predecessor results #5860 and tracking #5878 merged; broader root test was interrupted with 52 failures observed; complete P192 scalar extraction and KU backend remain open). [pcc:unverified]
+- [ ] Exercise degree-311 public transport and compare Round72 source/codomain witnesses, recovered scalars and separate transport/solver/verification costs (Codex, started 2026-11-30, branch codex/p192-degree311-round72-endpoint-source-20261130; bridge results PR #6044 published with 23 remote study blobs checked; bridge source #5892 merged; nine-fixture endpoint matrix prospective, no complete endpoint run yet). [pcc:unverified]
 - [ ] Bind the actual80-bit compact model to a global normalization/genus/descent/dual/End-conductor certificate with executable hypotheses and explicit finite quotient controls; retain conventional80-bit coefficients as a separate criterion (Codex, started 2026-11-30, branch research/conductor80-compact-certificate-20261130, tracking PR #6034, continuation PR #6035). [pcc:unverified]
 
 - [x] Integrate the existing odd-prime genus-3 rational quadratic cover as a
@@ -118,11 +116,27 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   controls passed; continuation result PR #6036).
   [pcc:unverified]
 
-- [ ] Preregister and test the corrected-sign projective dual pair-line
+- [x] Preregister and test the corrected-sign projective dual pair-line
   locator using `F(-T)=0`, with the complete Protocol-011 `F(T)=0` row as a
   frozen negative orientation control, generic pair-sum ground truth, matched
   random projective rows, independent reconstruction, mutations, and Lean
-  algebra (Codex, Protocol 012, started 2026-11-30).
+  algebra (Codex, Protocol 012, started 2026-11-30, branch
+  `research/primefield-ic-dual-pair-lines-corrected-20261130`, registration-only
+  PR #6041 merged before implementation/output, continuation result PR #6050;
+  protocol/seed registration committed before implementation and
+  corrected-target output; byte-identical 22-cell replay recovered all
+  2,390 witnesses versus 0 for the frozen wrong-orientation control, while
+  606,456 candidate line visits exceeded 4,508 generic pair additions in
+  every nonempty cell; all controls and eight mutations passed;
+  `DUAL_PAIR_LINE_EXACT_BUT_PAIR_DOMINATED`).
+  [pcc:unverified]
+
+- [ ] Preregister and test a Klein-quadric/exterior-algebra successor that
+  preserves the corrected rank-three circuit semantics while replacing the
+  `p+1` point scan on every pair-line with batched polar-incidence queries;
+  retain generic pair-sum, complete pair-line, wrong-orientation, random, and
+  exact-replay controls and charge preprocessing plus candidate joins (Codex,
+  Protocol 013 proposed 2026-11-30).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
@@ -554,7 +568,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Integrate restricted-GHS V2 with the existing audited ECBench image, replay-all, reference/control A/A, L2 grading, and exact Pod-UID readback route, fail-closed and without launching (Codex, completed 2026-11-29, tracking PR #5720 merged early, implementation PR #5729 merged, CI/custody follow-up PR #5730)
 - [ ] Execute the operator-gated restricted-GHS V2 q=223 live ECBench qualification, matched IC/strong-rho comparison, promotion gate, and adjacent restricted-GHS size sweep, preserving publication, launch, custody, replay, L2, A/A, complete-cost, and validation receipts (Codex, started 2026-11-29, closeout on branch codex/ghs-v2-q223-admission-closeout-20261130, draft PR #5847; admission retry/evidence and narrow budget/capacity repair merged in PR #5843 after tracking PRs #5835/#5839; blocked before image/compute until an authorized AWS operator deploys and reads back immutable subject `repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main`, then budget/checkpoint/all-tenant L2 pool gates pass)
 - [x] Execute the frozen restricted-GHS V2 q=223 plan locally as a non-L2 diagnostic, retaining exact host, binary, raw session, replay, parent-verification and A/A evidence without substituting it for the EKS qualification (Codex, completed 2026-11-30 on branch codex/ghs-v2-q223-local-diagnostic-result-20261130, PR #5771 marked ready early, populated successor draft PR #5772; 14/14 records verified, 12/12 measured records replayed, exact 1.0000 operation A/A ratio over six pairs, all wall evidence L0 and non-admissible)
-- [ ] Resume the owner-requested non-AWS restricted-GHS continuation: replace the legacy Python reducer with native Rust, execute the frozen high/top cells where locally feasible, preserve every timeout/failure, and retain the L0/non-admissible boundary without substituting it for EKS L2 (Codex, resumed 2026-11-30, branch codex/ghs-v2-local-high-top-20261130; prior tracking/result/custody PRs #5874/#5890/#5906/#5909 merged; draft PR #6040)
+- [ ] Resume the owner-requested non-AWS restricted-GHS continuation: replace the legacy Python reducer with native Rust, execute the frozen high/top cells where locally feasible, preserve every timeout/failure, and retain the L0/non-admissible boundary without substituting it for EKS L2 (Codex, resumed 2026-11-30, branch codex/ghs-v2-local-high-top-20261130; prior tracking/result/custody PRs #5874/#5890/#5906/#5909 and native-reducer PR #6040 merged; high/top draft PR #6049)
 
 - [x] Prime31 certify x-only [16] Kummer permutation on curve/twist, eliminate phantom chain branching (automation, started 2026-11-19, branch automation/prime31-kummer-doubling-twist-20261119, PR #4810; source-specific Rust CI passed; extractor/speedup still open)
 - [ ] Audit and benchmark public-x Semaev F3 batch-root two-summand extraction on original Prime31 Rust curve; compare generic affine recovery and freeze negative controls (automation, started 2026-11-19, branch automation/prime31-f3-batch-root-gate-20261119, PR #4809)
@@ -821,6 +835,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] Construct the concrete prime-field ECDLP relation-network adapter into the audited uniform engine, prove semantic equality, and derive the uniform network/node-cost certificate needed to instantiate the engine phase of `ECDLPAdapterCostCertificate` (Codex, started 2026-11-30, branch codex/ecdlp-concrete-network-adapter-20261130, tracking PR #5819 merged early, result PR #5832; concrete `edgeCoreFL_real2` semantics, exact node/weight bounds, uniform `PB 200 V` node-expression costs, explicit arity-independent degree-4808 long-engine coefficient, and lookup-threshold envelope now checked; external-engine bridge, complete `engFullH` wrapper, scheduled `UniReq`, and phase-certificate instantiation remain open). [pcc:unverified]
 - [x] Prove a kernel-manageable arity-uniform cost envelope for the complete concrete `engFullH` wrapper and quantify the production `UniReq` obstruction without hiding growing-arity constants (Codex, completed 2026-11-30, branch codex/ecdlp-full-engine-uniform-envelope-20261130, tracking PR #5833 merged early, result PR #5853; full wrapper, one degree-4808 coefficient, concrete fixed-arity runtime theorem, and necessary growing-arity exponent/scale lower bounds checked; a matching growing-arity `UniReq` upper bound and phase-function instantiation are the successor task). [pcc:unverified]
 - [x] Derive a matching growing-arity upper bound for the production `UniReq` exponent on an explicit admissible schedule, and instantiate the concrete engine phase without importing fixed-arity constants (Codex, completed 2026-11-30, branch codex/ecdlp-growing-unireq-upper-bound-20261130, tracking PR #5856 merged early, result PR #6042; explicit `16*Zu+127` witness, executable bounded-search schedule, eventual unboundedness and actual scheduled `engFullH` subexponential runtime checked; 9,699-job build, `PASS 721 thm 0 trusted`; remaining pipeline phases stay separate). [pcc:unverified]
+- [ ] Connect the explicit scheduled `engFullH` runtime to the ECDLP adapter cost theorem, derive the strongest end-to-end scheduled bound supported by the checked relation/linear-algebra and recovery interfaces, and expose every remaining semantic or phase-cost premise (Codex, started 2026-11-30, branch codex/ecdlp-scheduled-adapter-composition-20261130, draft PR #6048). [pcc:unverified]
 - [x] Prove exact growing-schedule balance lemmas that turn a uniform engine exponent, relation/linear-algebra exponent, and finite-prefix overhead into the global `2^(L/k)` rate required by the prime-field ECDLP pipeline (Codex, completed 2026-11-30, branch codex/ecdlp-uniform-schedule-balance-20261129, tracking PR #5761 merged early, result PR #5774; targeted build 9,694 jobs, proof gate `PASS 670 thm 0 trusted`). [pcc:unverified]
 - [x] Formalize the fixed-arity versus growing-arity quantifier boundary for the prime-field ECDLP decomposition engine, prove whether pointwise subexponentiality implies the required diagonal rate, and state the exact uniform theorem still needed (Codex, completed 2026-11-29, branch codex/ecdlp-growing-arity-quantifier-gap-20261129, tracking PR #5749 merged early, result PR #5759; countermodel and uniform-exponent bridge checked, targeted build 9,693 jobs, proof gate `PASS 664 thm 0 trusted`). [pcc:unverified]
 - [x] Replace the prime-field ECDLP machine bridge's arbitrary factor-base ranking with an executable canonical `(x, sign)` parser and prove collector-row soundness in Lean (Codex, completed functional/semantic component 2026-11-29, branch codex/ecdlp-explicit-machine-labels-20261129-fix, tracking PR #5608 merged early; continuation PR #5609; 9,670-job build and corrected staged gate `PASS 545 thm 0 trusted`; parser machine-time composition and executable point reconstruction remain open). [pcc:unverified]
