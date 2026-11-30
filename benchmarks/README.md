@@ -16,6 +16,15 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic quadratic-input bridge (outside the admitted IC table):
+[Degree311 actual Round72 shift, 2026-11-30](20261130-p192-degree311-quadratic-bridge/README.md).
+48 toy points and all 23 P192 named checks pass; fresh O2 replay matches.
+Actual shift: 947 extension multiply calls, 938 add calls and one inversion,
+including two curve guards. These opaque calls have different internal costs.
+Xeon8573C/CPU0, no dedicated occupancy monitor or L2 admission; descriptive
+timing only. [Report PDF](20261130-p192-degree311-quadratic-bridge/RESULTS.pdf).
+[pcc:unverified]
+
 Diagnostic completed compact endpoint panel for an80-bit prime parameter (outside admitted performance results):
 [32 targets/six rounds/three arms,2026-11-30](20261130-conductor80-compact-endpoints-resume-v6-f-l0/README.md).
 161-bit field/32-bit subgroup; cold E/C medians rho228.063/241.172ms,
