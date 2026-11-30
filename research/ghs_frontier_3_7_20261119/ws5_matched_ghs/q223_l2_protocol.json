@@ -1,0 +1,72 @@
+{
+  "acceptance": {
+    "aa_control_admitted": true,
+    "all_measured_records_isolation": "L2",
+    "independent_exact_pod_readback": true,
+    "leaderboard_promotion": false,
+    "parent_verification_passed": true,
+    "replay_all_passed": true
+  },
+  "arms": [
+    {
+      "instrument": {
+        "commit": "46c1c50e301033f6887f8785a445dcacefcd3236",
+        "method_id": "rho.ghs_plane_strong_v2"
+      },
+      "name": "ghs-v2-ref",
+      "role": "reference"
+    },
+    {
+      "instrument": {
+        "commit": "46c1c50e301033f6887f8785a445dcacefcd3236",
+        "method_id": "rho.ghs_plane_strong_v2"
+      },
+      "name": "ghs-v2-aa",
+      "role": "control"
+    }
+  ],
+  "budget": {
+    "all_attempts_usd": 5.0,
+    "builds_and_failed_attempts_included": true,
+    "concurrency": 1,
+    "deadline_seconds": 2400,
+    "instance_type": "c8a.2xlarge",
+    "measurement_retries": 0,
+    "pool_check": {
+      "cpu": 8,
+      "memory": "8Gi",
+      "pool": "cpu-l2-spot"
+    }
+  },
+  "description": "Prospective route qualification for the public q=223 restricted-GHS V2 ECBench integration. It does not authorize a frontier or leaderboard claim.",
+  "extensions": {
+    "aps_export": {
+      "plan_sha256": "82b135595cdd906c6a06ae0a049e433328298376d4d24a5a89ed7f641ecb16b0"
+    },
+    "ghs_v2": {
+      "measurement_contract_sha256": "5a53130b70ab17ce00e27714446cde8ebd787665feb89b785d24f9b95f6eed81",
+      "operator_preflight_required": true,
+      "qualification_only": true
+    }
+  },
+  "freeze": {
+    "commit": "46c1c50e301033f6887f8785a445dcacefcd3236",
+    "filed_before_affected_data": true,
+    "protocol_sha256": "889d801ad917a4bd5df879a722e2d6c43f021849efd32a6f8a8221c16ac132ed",
+    "status": "frozen"
+  },
+  "inputs": {
+    "measurement_contract": "research/ghs_frontier_3_7_20261119/ws5_matched_ghs/measurement_contract.json",
+    "plan": "research/ghs_frontier_3_7_20261119/ws5_matched_ghs/q223_l2_plan.json",
+    "spec": "taskq/deploy/eks-karpenter/specs/ghs-v2-q223-l2.json",
+    "spec_sha256": "3a7c62545414b3370037d3476127e14690877c77ab004c13248d649307046465"
+  },
+  "question": "Does the native q=223 route pass source/image custody, exact replay, parent verification, all-record L2 grading, and byte-identical A/A admission?",
+  "schema": "experiment.protocol/v1",
+  "scope": {
+    "curve_family": "restricted GHS-weak E_0/F_(q^3)",
+    "q": 223,
+    "target_kind": "public",
+    "timing_interpretation": "route qualification only"
+  }
+}
