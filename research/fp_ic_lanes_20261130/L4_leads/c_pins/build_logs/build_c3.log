@@ -1,0 +1,64 @@
+   Compiling rr5-original-f4-closure v0.1.0 (/tmp/L4/c/repo/research/prime31_four_summand_20261122/native/f4-source)
+error[E0432]: unresolved import `super::fp_gemm`
+    --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/f4_fp/mod.rs:4567:16
+     |
+4567 |     use super::fp_gemm::{detect_gemm_simd, k_safe_f64, reduce_f64_slice_mod_p, spmm_or_gemm_f64};
+     |                ^^^^^^^ could not find `fp_gemm` in `super`
+
+error[E0432]: unresolved import `super::fp_gemm`
+    --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/f4_fp/mod.rs:6470:16
+     |
+6470 |     use super::fp_gemm::{
+     |                ^^^^^^^ could not find `fp_gemm` in `super`
+
+error[E0433]: cannot find `fp_gemm` in `super`
+    --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/f4_fp/mod.rs:4548:19
+     |
+4548 |         && super::fp_gemm::supports_f64_gemm(p)
+     |                   ^^^^^^^ could not find `fp_gemm` in `super`
+
+error[E0433]: cannot find `fp_gemm` in `super`
+    --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/f4_fp/mod.rs:5819:37
+     |
+5819 |     if fl_blocked_pairs() && super::fp_gemm::supports_f64_gemm(fp.p) && fp.p > 1 << 16 {
+     |                                     ^^^^^^^ could not find `fp_gemm` in `super`
+
+error[E0433]: cannot find `fp_gemm` in `super`
+    --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/f4_fp/mod.rs:9373:31
+     |
+9373 |                     && super::fp_gemm::supports_f64_gemm(p);
+     |                               ^^^^^^^ could not find `fp_gemm` in `super`
+
+error[E0433]: cannot find `fp_gemm` in `super`
+    --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/f4_fp/mod.rs:9618:51
+     |
+9618 | ...                   && super::fp_gemm::supports_f64_gemm(p)
+     |                                 ^^^^^^^ could not find `fp_gemm` in `super`
+
+error[E0433]: cannot find module or crate `libc` in this scope
+     --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/f4_fp/mod.rs:12400:17
+      |
+12400 |     if unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut ts) } != 0 {
+      |                 ^^^^ use of unresolved module or unlinked crate `libc`
+      |
+      = help: if you wanted to use a crate named `libc`, use `cargo add libc` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `libc` in this scope
+     --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/f4_fp/mod.rs:12400:37
+      |
+12400 |     if unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut ts) } != 0 {
+      |                                     ^^^^ use of unresolved module or unlinked crate `libc`
+      |
+      = help: if you wanted to use a crate named `libc`, use `cargo add libc` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `libc` in this scope
+     --> /tmp/L4/target_c/release/build/rr5-original-f4-closure-d93f1ff2663710d9/out/f4_fp/mod.rs:12394:18
+      |
+12394 |     let mut ts = libc::timespec {
+      |                  ^^^^ use of unresolved module or unlinked crate `libc`
+      |
+      = help: if you wanted to use a crate named `libc`, use `cargo add libc` to add it to your `Cargo.toml`
+
+Some errors have detailed explanations: E0432, E0433.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `rr5-original-f4-closure` (lib) due to 9 previous errors
