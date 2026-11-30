@@ -16,6 +16,13 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic coordinate-extractor controls (outside the admitted IC table):
+[Round72 and CM, 2026-11-30](20261130-p192-round72-extractor/README.md).
+450 complete finite cases, 876 zero-denominator controls and 398 cases per CM arm
+pass; nine synthetic P192 prefix recoveries. CM complete transport preserves
+every solver ledger and adds work. Exact counters, no timing comparison.
+Xeon8573C/CPU0, partial host visibility; [report](20261130-p192-round72-extractor/RESULTS.pdf).
+
 Diagnostic native resultant matrix (outside the admitted IC table):
 [P-192 degree-311, 2026-11-30](20261130-p192-degree311-resultant/README.md).
 Legacy-six CPU median 3,503,528.194 ns/call; paired resultant/GMP 34.324512
