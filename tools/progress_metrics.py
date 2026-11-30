@@ -1206,6 +1206,7 @@ def evaluated_prime_end_conductor(ref, since):
     cases = (
         (40, "841409508619", "rust-local-20261130/conductor40-certificate.json"),
         (42, "3124112184107", "rust-candidate42-20261130/conductor42-certificate.json"),
+        (44, "12201618579739", "rust-candidate44-20261130/conductor44-certificate.json"),
     )
     for bits, ratio, relative in cases:
         path = f"research/prime_conductor_gap80_20261031/{relative}"
@@ -1268,18 +1269,19 @@ def conductor_preinverse_controls(ref, since):
 
 def conductor_measured_endpoints(ref, since):
     """Recorded endpoint work counts only; independent of conductor-gap size."""
-    path = "research/prime_conductor_gap80_20261031/rust-candidate42-20261130/endpoint42-evidence.json"
-    for date, commit, text in file_history(ref, path, since):
-        data = json.loads(text)
-        if (data.get("schema") != "conductor.measured-endpoints-evidence/v1"
-                or data.get("independent_PARI_replay_passed") is not True
-                or data.get("prime_End_conductor_ratio") != "3124112184107"):
-            continue
-        for field in ("measured_targets", "measured_rounds", "native_recovered_including_warmup_AA", "scalar_multiplications_including_warmup"):
-            emit(f"conductor.endpoint42.{field}", data.get(field),
-                 date=date, problem="ordinary-prime-conductor-crossing", unit="count",
-                 better="neutral", label="Recorded endpoint panel count; L0 wall unadmitted, PCC unverified",
-                 source=f"{path}@{commit}")
+    for bits, expected in [(42, "3124112184107"), (44, "12201618579739")]:
+        path = f"research/prime_conductor_gap80_20261031/rust-candidate{bits}-20261130/endpoint{bits}-evidence.json"
+        for date, commit, text in file_history(ref, path, since):
+            data = json.loads(text)
+            if (data.get("schema") != "conductor.measured-endpoints-evidence/v1"
+                    or data.get("independent_PARI_replay_passed") is not True
+                    or data.get("prime_End_conductor_ratio") != expected):
+                continue
+            for field in ("measured_targets", "measured_rounds", "native_recovered_including_warmup_AA", "scalar_multiplications_including_warmup"):
+                emit(f"conductor.endpoint{bits}.{field}", data.get(field),
+                     date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                     better="neutral", label="Recorded endpoint panel count; L0 wall unadmitted, PCC unverified",
+                     source=f"{path}@{commit}")
 
 
 def conductor_source_candidate_sizes(ref, since):

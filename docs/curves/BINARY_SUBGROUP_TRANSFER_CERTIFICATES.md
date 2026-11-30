@@ -61,10 +61,10 @@ only about the named generated subgroup, not the ambient curve order.
 The repository-tracked corpus is
 `docs/curves/binary-subgroup-transfer-certificates.json`: 495,590 bytes,
 SHA-256
-`f13ba7aeca4735bc8d9d88ae9adb82e5fc3f2a8bcf353f111892bda0a675992a`.
+`35b15eac1b4bbd0e74fe4ef013de39565b66de20bd667cf23d4ffc5f31344bfa`.
 It records producer revision
-`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb`, length-framed source digest
-`dd095205672b78b21e451a431ebd921870cdc0a0db44cab61e26b190bf30b3e4`,
+`1f731506ba168593c0d51ec1d42faa51ee836ab7`, length-framed source digest
+`3d4ee6e7cad7361d674c433da1b2b6c901c770c00d2e85e52e5b7ac111ac708b`,
 176 maps, 144 maps with named subgroups, 32 without, 147 supported
 named-subgroup records, and zero failed records. The
 producer revision and compiler string inside the JSON are caller-supplied;
@@ -76,25 +76,47 @@ exact subgroup order.
 [pcc:unverified]
 
 The Rust 1.98 canonical replay is retained at
-[`binary-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json).
+[`binary-transfer-catalog-canonical-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json).
 It is 1,681 bytes with SHA-256
-`66f887352b93c348c06e592e6d4bf49cd28bbdc0ebb7e84236f2b2f6b2caa4f9`.
+`b9ae6839a23b94a6ad524bd4b76c46d9e0b76da15eb0f89647bf47c4164130a3`.
 It reports `verified_complete`, exact canonical bytes, all 176 maps and 147
 named generators replayed, and zero failed records. The deterministic
 repository-mode source receipt is
-[`binary-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json),
+[`binary-transfer-catalog-source-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json),
 4,959 bytes with SHA-256
-`2baafb39ede15e37bb2725815841cd7abdf0176cffa75333711d41a1e89189a4`.
+`44b322e2c93af7fcb32749a448a11d7413d584008e484d338eb292f2c10cd665`.
 It binds all 21 reviewed paths to the producer Git tree and recomputes the
-recorded source digest with every check true. The locally built Rust 1.98
-`hyperelliptic-cover` executable is 10,532,448 bytes at SHA-256
-`7b682ff34c984dbe19584f6fb194a61f3dcdd9f24179ae01446e11feaa1387b8`.
+recorded source digest with every check true. The local corpus-producing Rust
+1.98 `hyperelliptic-cover` executable is 14,345,336 bytes at SHA-256
+`a87e5777ecd9265a0f494021613f94b867723ce1ae5b1661c47013e9e35b15a1`;
+its package-specific release build used optimization level 1 and 256 codegen
+units to remain below the local memory ceiling.
 These are local same-implementation and source-custody receipts; hosted package
 replay, independent arithmetic, signed standing, and required review remain
 open.
 [pcc:unverified]
 
 ## Historical package and corpus evidence
+
+The immediate binary predecessor from producer
+`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` remains immutable historical
+evidence: its 495,590-byte corpus has SHA-256
+`f13ba7aeca4735bc8d9d88ae9adb82e5fc3f2a8bcf353f111892bda0a675992a`
+and source digest
+`dd095205672b78b21e451a431ebd921870cdc0a0db44cab61e26b190bf30b3e4`.
+Its 1,681-byte canonical receipt
+[`binary-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json)
+has SHA-256
+`66f887352b93c348c06e592e6d4bf49cd28bbdc0ebb7e84236f2b2f6b2caa4f9`;
+its 4,959-byte source receipt
+[`binary-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json)
+has SHA-256
+`2baafb39ede15e37bb2725815841cd7abdf0176cffa75333711d41a1e89189a4`.
+The retained local producer executable was 10,532,448 bytes at SHA-256
+`7b682ff34c984dbe19584f6fb194a61f3dcdd9f24179ae01446e11feaa1387b8`.
+Its map and named-binding population is identical to the current corpus; the
+new producer changes the source-bound test fixture and provenance, not those
+arithmetic dispositions. [pcc:unverified]
 
 The prior 2026-11-19 corpus is 500,924 bytes at SHA-256
 `a55c7f9a0c836614281388f19b3b31fa622eeb1650ddc00c59e4e78562471392`,
