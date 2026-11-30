@@ -1,9 +1,15 @@
 # Degree311 quadratic-input bridge
 
-Source checkpoint for a signed evaluator over the actual Round72 quadratic
-field. The four selected development points and ten named checks pass;
-complete toy/P192 qualification and endpoint extraction remain unexecuted.
-[Protocol](PROTOCOL.md), [source report](SOURCE.pdf), [development output](development/dev-01.json).
+The complete quadratic-input qualification and fresh-source semantic replay
+pass: all 48 toy points agree with direct Vélu, and all 23 P192 checks pass,
+including the actual Round72 shift and signed translations. Its evaluation
+records 947 extension multiply calls, 938 add calls and one inversion, including
+both curve guards. These are exact interface counts, not timing weights.
+[Results](RESULTS.md), [results PDF](RESULTS.pdf), [run report](RUN.pdf),
+[raw records](publication/MANIFEST.json), and [protocol](PROTOCOL.md).
+The [source report](SOURCE.pdf) preserves the historical pre-run checkpoint.
+Public transport and the source/codomain Round72 extraction experiment remain
+unrun and are the next obligation.
 
 The new `bridge.cpp` reuses the frozen GMP replay arithmetic without changing
 its base-only evaluator. It reconstructs the supplied degree311 map over Fp5,
@@ -33,7 +39,8 @@ It accepts exactly `p,D,a,b,r,G,Q,P,U,alpha,beta,coverage,width`, maps all four
 points and curve coefficients, and preserves public labels and layout.
 `OUTPUT.json.receipt.json` records setup, guards and conversion costs.
 No generating scalar is accepted or emitted in the solver input. This CLI
-has not yet been qualified on full P192 input at this source checkpoint.
+has not yet been exercised on public Round72 input; the separate complete
+P192 qualification does not establish that interface.
 
 Dependencies: g++14.2, GMP6.3.0, OpenSSL3.5.7, nlohmann JSON3.11.3 at
 `/workspace/.p192-replay-deps/nlohmann/json.hpp` (override `JSON_INCLUDE`).
