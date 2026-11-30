@@ -1242,6 +1242,25 @@ def evaluated_prime_end_conductor(ref, since):
              source=f"{path}@{commit}")
 
 
+def conductor_preinverse_controls(ref, since):
+    """Copy declared completed control counts; never infer timing admission."""
+    path = "research/prime_conductor_gap80_20261031/rust-preinverse-reduction-20261130/qualified-controls.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.preinverse-qualified-controls/v1"
+                or data.get("corrected_replay") != "polycheck-b"
+                or data.get("generic_default") is not True):
+            continue
+        for field, suffix, label in (
+                ("independent_PARI_polynomial_cases", "pari_polynomial_cases", "Independent PARI polynomial cases"),
+                ("complete_map_mode_panels", "complete_map_mode_panels", "Completed frozen full-map mode panels"),
+                ("full33_point_repeats", "full33_point_repeats", "Full33-image exact-reference construction repeats")):
+            emit(f"conductor.preinverse_controls.{suffix}", data.get(field),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                 better="neutral", label=label + "; timing unadmitted, PCC unverified",
+                 source=f"{path}@{commit}")
+
+
 def conductor_memory_frontier(ref, since):
     """Exact source-model bounds; neither RSS nor an evaluated crossing."""
     path = "research/prime_conductor_gap80_20261031/memory-frontier-20261118/summary.json"
@@ -1550,6 +1569,7 @@ def main():
     p192_fixed_synthesis(a.ref, a.since)
     fixed_lucas_conductor(a.ref, a.since)
     evaluated_prime_end_conductor(a.ref, a.since)
+    conductor_preinverse_controls(a.ref, a.since)
     conductor_memory_frontier(a.ref, a.since)
     jacobian_catalog(a.ref, a.since)
     leaderboard(a.ref, a.since)

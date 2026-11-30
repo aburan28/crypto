@@ -1,6 +1,6 @@
 # Opt-in guarded reciprocal reductions
 
-[pcc:unverified] Rust implementation and focused build/Clippy checks are complete; numerical qualification has not run. Generic reduction remains the default. CONDUCTOR_POLY_REDUCTION=preinverse selects the proposed path; generic selects the retained path. CONDUCTOR_NORM_STRATEGY=batch|individual remains independently selectable. This scoped component preserves the original80-bit evaluated conductor/endpoint goal.
+[pcc:unverified] Rust implementation, focused build/Clippy and numerical controls pass:6240 native/PARI cases, four complete-map mode panels and six33-point repeats. Generic reduction remains the default. CONDUCTOR_POLY_REDUCTION=preinverse selects the proposed path; generic selects the retained path. CONDUCTOR_NORM_STRATEGY=batch|individual remains independently selectable. This scoped component preserves the original80-bit evaluated conductor/endpoint goal.
 
 The generic FLINT2.9 remainder path already uses divide-and-conquer. This proposal reuses the existing reciprocal and reduces log-jet numerators before modular multiplication. Newton's public preinverse division requires len(A)<=2*deg(h). Monic cancellation handles at most4 excess coefficients; wider unbalanced inputs retain generic remainder. The reciprocal and every multiplication remain in the same ring Fp[X]/h; no irreducibility assumption is added. Existing nonunit/GCD/kernel fallback behavior stays intact. Counters record actual Newton/general remainder calls and leading cancellations; they do not price full bit work.
 
@@ -24,3 +24,7 @@ Sources checked: actual [FLINT2.9 header inline dispatch](https://github.com/fli
 ## First native/replay receipts
 
 [pcc:unverified] poly-a exits0/postcheck0 with all6240 generic/preinverse outputs equal and24 expected API rejections. Actual Newton calls2013, generic2784, monic cancellations1852, initially trivial inputs1440; categories are call ledgers, not a disjoint case partition. Independent replay-a exits2 with an unsupported GP function name. Whole failed raw is retained; installed GP help confirms polrem unknown and the replacement uses the built-in polynomial remainder operator. All acceptance predicates and native vectors remain unchanged. Fresh polycheck b generic batch a binds producer-a explicitly; no new native run is substituted.
+
+## Completed qualification and six-repeat panel
+
+[pcc:unverified] All declared stages completed; failed unsupported-function replay-a remains retained. Corrected replay-b checked unchanged native vectors. See [qualified results](qualified-controls.json) and [source-linked run report, graph and PDF](../reports/run-20261130T0854Z/REPORT.md). Six raw L0 process observations are reported individually; no timing admission, full bit-work price or endpoint speed claim. Generic remains default.
