@@ -1,6 +1,6 @@
 {
   "format": "k163-degree45641-admission-v2",
-  "state": "public_reconstruction_passed",
+  "state": "public_reconstruction_and_concrete_evaluation_chain_passed",
   "authority": "public NIST sect163k1 parameters and retained public transcript; no KEY or private target",
   "claim_boundary": "explicit construction, signed correctness, subgroup transport and recovery; no ECDLP advantage or weakness claim",
   "curve": {
@@ -12,16 +12,23 @@
   },
   "lean": {
     "repository": "aburan28/crypto-lean",
-    "revision": "81b0391",
+    "revision": "e1df4277d3d113b7604a0357ece6b23d7ac8213c",
     "theorems": [
       "CryptoLean.Curve.K163ConductorGap.gapDegree_coprime_subgroupOrder",
       "CryptoLean.Curve.K163ConductorGap.map_generator_order_eq",
-      "CryptoLean.Curve.K163ConductorGap.dlog_transfer_degree45641"
+      "CryptoLean.Curve.K163ConductorGap.dlog_transfer_degree45641",
+      "CryptoLean.Curve.K163EndpointCertificate.endpoint_coordinates_on_curve",
+      "CryptoLean.Curve.K163VeluEvaluation.concrete_signed_evaluation_chain",
+      "CryptoLean.Curve.K163VeluEvaluation.forwardGenerator_valid_over_base_field",
+      "CryptoLean.Curve.K163VeluEvaluation.dualForward_valid_over_base_field",
+      "CryptoLean.Curve.K163VeluEvaluation.forwardDual_valid_over_base_field"
     ],
     "source_sha256": {
-      "K163BinaryTower.lean": "b23b83f0b0a2eeb20a8a26b0169fb394f9c4cd241c2f0cf3ec54959e20cdce3e",
-      "K163RetainedWitness.lean": "c360c2eda882f2475b2db4c897d1576fcd682a261c3023ccbd603ebdf05558ed",
-      "K163ConductorGap.lean": "b02fb59877687e6963175fa1081d9f3e967bf06148153e956fefef380c62d4df"
+      "K163BinaryTower.lean": "6c1aa36ba4eb8d7fb35ee816084fcf4d45abe31727ec6bc7f79ce8aac6dff35b",
+      "K163RetainedWitness.lean": "55c98fe6f6b04374a0bd68245bcf971cfa50a40581f11e95ab6e278c5b80fef1",
+      "K163ConductorGap.lean": "b02fb59877687e6963175fa1081d9f3e967bf06148153e956fefef380c62d4df",
+      "K163EndpointCertificate.lean": "d9411104c846dba34639782373e7749cd48dfe45a6cf6cb1026b738ae6f6aa7e",
+      "K163VeluEvaluation.lean": "b4c0b6aaf9e947123868d603651266a33fcfb24921db49ef3b595c0cc4cddd5c"
     }
   },
   "degree73_preflight": {
@@ -56,15 +63,20 @@
     "known_scalar": 12345678,
     "known_scalar_transport_matches": true,
     "recovery_scalar_hex": "2df3a0667cccd1651742c675d44e79534fe888ce7",
-    "recovered_target_matches": true
+    "recovered_target_matches": true,
+    "point_evaluations_sha256": "2d36169076124c64edcfb5e30fdf514f7df2a7a9aa71211c0b067467ac77aa56",
+    "lean_concrete_signed_evaluation_chain": true,
+    "lean_kernel_to_aggregate_binding": false
   },
   "cost_observation": {
-    "runs": 1,
+    "runs": 3,
     "base_field_additions": 772441690,
     "base_field_multiplications": 503048058,
     "base_field_squarings": 1361004,
     "elapsed_ns": 122173554854,
-    "interpretation": "correctness run only; no timing confidence interval or performance claim"
+    "rerun_elapsed_ns": 126006777687,
+    "formal_witness_elapsed_ns": 142722506992,
+    "interpretation": "correctness runs only; no timing confidence interval or performance claim"
   },
   "evidence": {
     "forward_dual": {
@@ -83,6 +95,15 @@
       "path": "degree73-control/evidence/degree73-independent-forward-dual.json",
       "sha256": "92d4e3ea8cbe15f1629d56627bd253ed000271830c358c2857ea11b57b084ce7",
       "dual_kernel_sha256": "8eee83b3e91d960164c50f62560a3918f53f7f455b941d0c7b5c50ee39ff3db3"
+    },
+    "forward_dual_v2_formal": {
+      "path": "standalone/evidence/forward-dual-v2-formal.json",
+      "sha256": "d9b1e67e70a87a966955a2c906acba978e561e75149019cc7d1406934eb4cf01",
+      "point_evaluations_sha256": "2d36169076124c64edcfb5e30fdf514f7df2a7a9aa71211c0b067467ac77aa56"
+    },
+    "admitted_rerun_receipt": {
+      "path": "standalone/evidence/rerun-20261130.json",
+      "sha256": "bcf86d57d3a1bc25afa0301020519795f94a193fab14292e9906d2c36a36e919"
     }
   },
   "controls": [
@@ -93,7 +114,9 @@
     "both x-only and signed degree compositions",
     "known-scalar transport and inverse-degree recovery",
     "checker mutations for endpoint, composition and image coefficients",
-    "independent degree-73 dual-kernel derivation and wrong-b=1 rejection"
+    "independent degree-73 dual-kernel derivation and wrong-b=1 rejection",
+    "v2 point-evaluation chain and aggregate-digest mutation",
+    "CryptoLean concrete signed Hasse-formula evaluation chain"
   ],
   "open_obligations": [
     "independent implementation replay",

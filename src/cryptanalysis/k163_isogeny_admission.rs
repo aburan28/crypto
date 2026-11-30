@@ -495,10 +495,34 @@ fn point_mul_big(point: &TowerPoint, scalar: &BigUint) -> Option<TowerPoint> {
     accumulator
 }
 
-fn velu_point_from_roots(
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct TowerVeluEvaluation {
+    image: TowerPoint,
+    inverse_elementary_1: K163TowerElement,
+    inverse_elementary_2: K163TowerElement,
+    inverse_elementary_3: K163TowerElement,
+}
+
+/// Base-field values sufficient to replay one signed characteristic-two
+/// Vélu evaluation from the Hasse-derivative formula. The aggregate values
+/// are still producer outputs; a separate proof must bind them to the full
+/// kernel line.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BaseFieldVeluEvaluation {
+    pub kernel_abscissae: usize,
+    pub input_x_hex: String,
+    pub input_y_hex: String,
+    pub inverse_elementary_1_hex: String,
+    pub inverse_elementary_2_hex: String,
+    pub inverse_elementary_3_hex: String,
+    pub output_x_hex: String,
+    pub output_y_hex: String,
+}
+
+fn velu_point_evaluation_from_roots(
     point: &TowerPoint,
     roots: &[K163TowerElement],
-) -> Result<TowerPoint, String> {
+) -> Result<TowerVeluEvaluation, String> {
     let mut prefixes = Vec::with_capacity(roots.len());
     let mut product = K163TowerElement::one();
     for root in roots {
@@ -547,9 +571,54 @@ fn velu_point_from_roots(
         .add(&point.x.mul(&a2.add(&a)))
         .add(&a)
         .add(&z3_sum);
-    Ok(TowerPoint {
-        x: image_x,
-        y: image_y,
+    Ok(TowerVeluEvaluation {
+        image: TowerPoint {
+            x: image_x,
+            y: image_y,
+        },
+        inverse_elementary_1: e1,
+        inverse_elementary_2: e2,
+        inverse_elementary_3: e3,
+    })
+}
+
+fn velu_point_from_roots(
+    point: &TowerPoint,
+    roots: &[K163TowerElement],
+) -> Result<TowerPoint, String> {
+    Ok(velu_point_evaluation_from_roots(point, roots)?.image)
+}
+
+fn base_hex(value: &K163TowerElement, label: &str) -> Result<String, String> {
+    value
+        .base_coefficient()
+        .map(|coefficient| coefficient.to_biguint().to_str_radix(16))
+        .ok_or_else(|| format!("{label} did not descend to GF(2^163)"))
+}
+
+fn base_field_velu_evaluation(
+    input: &TowerPoint,
+    roots: &[K163TowerElement],
+    evaluation: &TowerVeluEvaluation,
+) -> Result<BaseFieldVeluEvaluation, String> {
+    Ok(BaseFieldVeluEvaluation {
+        kernel_abscissae: roots.len(),
+        input_x_hex: base_hex(&input.x, "point-map input x")?,
+        input_y_hex: base_hex(&input.y, "point-map input y")?,
+        inverse_elementary_1_hex: base_hex(
+            &evaluation.inverse_elementary_1,
+            "point-map inverse elementary sum e1",
+        )?,
+        inverse_elementary_2_hex: base_hex(
+            &evaluation.inverse_elementary_2,
+            "point-map inverse elementary sum e2",
+        )?,
+        inverse_elementary_3_hex: base_hex(
+            &evaluation.inverse_elementary_3,
+            "point-map inverse elementary sum e3",
+        )?,
+        output_x_hex: base_hex(&evaluation.image.x, "point-map output x")?,
+        output_y_hex: base_hex(&evaluation.image.y, "point-map output y")?,
     })
 }
 
@@ -607,6 +676,9 @@ pub struct ForwardDualPreflight {
     pub dual_target_matches_degree_multiple: bool,
     pub recovery_scalar_hex: String,
     pub recovered_target_matches: bool,
+    pub forward_generator_evaluation: BaseFieldVeluEvaluation,
+    pub dual_forward_evaluation: BaseFieldVeluEvaluation,
+    pub forward_dual_evaluation: BaseFieldVeluEvaluation,
 }
 
 pub fn retained_forward_dual() -> Result<ForwardDualPreflight, String> {
@@ -660,16 +732,22 @@ pub fn retained_forward_dual() -> Result<ForwardDualPreflight, String> {
             163,
         )),
     };
-    let forward_generator_point = velu_point_from_roots(&source_generator, &forward_roots)?;
+    let forward_generator_tower_evaluation =
+        velu_point_evaluation_from_roots(&source_generator, &forward_roots)?;
+    let forward_generator_point = forward_generator_tower_evaluation.image.clone();
     let forward_generator_is_on_endpoint = is_on_curve(&forward_generator_point, &forward_endpoint);
     let forward_generator_rejects_wrong_source_endpoint =
         !is_on_curve(&forward_generator_point, &source_a6);
-    let dual_forward_point = velu_point_from_roots(&forward_generator_point, &dual_roots)?;
+    let dual_forward_tower_evaluation =
+        velu_point_evaluation_from_roots(&forward_generator_point, &dual_roots)?;
+    let dual_forward_point = dual_forward_tower_evaluation.image.clone();
     let expected_source_point = point_mul(&source_generator, GAP_DEGREE)
         .ok_or("signed degree multiple killed the K-163 generator")?;
     let dual_forward_composition_signed_matches_degree =
         dual_forward_point == expected_source_point;
-    let forward_dual_point = velu_point_from_roots(&dual_forward_point, &forward_roots)?;
+    let forward_dual_tower_evaluation =
+        velu_point_evaluation_from_roots(&dual_forward_point, &forward_roots)?;
+    let forward_dual_point = forward_dual_tower_evaluation.image.clone();
     let expected_endpoint_point = point_mul(&forward_generator_point, GAP_DEGREE)
         .ok_or("signed degree multiple killed the endpoint generator")?;
     let forward_dual_composition_signed_matches_degree =
@@ -694,6 +772,21 @@ pub fn retained_forward_dual() -> Result<ForwardDualPreflight, String> {
     let recovered_target = point_mul_big(&dual_target, &recovery_scalar)
         .ok_or("recovery scalar unexpectedly produced the identity")?;
     let recovered_target_matches = recovered_target == source_target;
+    let forward_generator_evaluation = base_field_velu_evaluation(
+        &source_generator,
+        &forward_roots,
+        &forward_generator_tower_evaluation,
+    )?;
+    let dual_forward_evaluation = base_field_velu_evaluation(
+        &forward_generator_point,
+        &dual_roots,
+        &dual_forward_tower_evaluation,
+    )?;
+    let forward_dual_evaluation = base_field_velu_evaluation(
+        &dual_forward_point,
+        &forward_roots,
+        &forward_dual_tower_evaluation,
+    )?;
     Ok(ForwardDualPreflight {
         tau_image_independent,
         forward_endpoint_a6_hex: forward_endpoint
@@ -739,6 +832,9 @@ pub fn retained_forward_dual() -> Result<ForwardDualPreflight, String> {
         dual_target_matches_degree_multiple,
         recovery_scalar_hex: recovery_scalar.to_str_radix(16),
         recovered_target_matches,
+        forward_generator_evaluation,
+        dual_forward_evaluation,
+        forward_dual_evaluation,
     })
 }
 
