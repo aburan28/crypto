@@ -23,7 +23,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Exhaust the available local degree-311 evaluator benchmarks, starting with matched Rust-polynomial/PARI setup and full-point query costs, signed fixtures, paired CPU/wall rounds and A/A controls (Codex, started 2026-11-29, branch codex/p192-degree311-external-bench-20261129). [pcc:unverified]
+- [ ] Exhaust the available local degree-311 evaluator benchmarks, starting with matched Rust-polynomial/PARI setup and full-point query costs, signed fixtures, paired CPU/wall rounds and A/A controls (Codex, started 2026-11-29, tracking PR #5768; source branch codex/p192-degree311-external-source-20261130). [pcc:unverified]
 - [ ] Split S_3-chain (auxiliary-variable) vs full S_{m+1} decomposition systems over F_p: paired msolve A/B on identical seeded instances (factor base μ_k, m = 3, 4), brute-force solution-count control, A/A repeat; development check, no speed claim vs rho (claude, started 2026-11-29, branch claude/ecstatic-babbage-tmob9u, PR #5765). Notes: `research/unconditional_ic_fp_20261129/split/`. [pcc:unverified]
 - [ ] Rebuild the Rust conductor experiment's local native runtime and assess the retained large-degree evaluation alternatives; prepare executable dependencies before the S3-held curve runs, preserving the original 80-bit crossing and matched endpoint ECDLP criteria (Codex, started 2026-11-29, branch research/conductor-rust-runtime-20261129).
 
