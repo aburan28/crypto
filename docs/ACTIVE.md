@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Execute frozen all4-line degree3 Miller-cover geometry control once; retain failures, then build/replay Rust prototype only if actual independent control passes (Codex, started 2026-11-30, branch research/conductor-miller-control-execution-20261130). [pcc:unverified]
+
 - [x] Prepare coordinate-input Rust Miller-cover source and unpriced field-operation ledger; compilation, independent controls and large-degree geometry pending (Codex, completed source preparation 2026-11-30, branch research/conductor-miller-native-frozen-20261130, PR #5959). [pcc:unverified]
 
 - [x] Freeze bounded Miller-cover coordinate-control source/protocol; numerical validation pending existing44-bit probe, original80-bit criterion unchanged (Codex, completed source preparation 2026-11-30, branch research/conductor-miller-frozen-source-20261130, PR #5956). [pcc:unverified]
