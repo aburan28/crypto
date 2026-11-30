@@ -53,3 +53,18 @@ Sources and prior results: retained rust-runtime-20261129/README.md source
 review, rust-evaluator-20261119/PROTOCOL.md, rust-cm40-20261129/check-candidate.gp
 and check-main.gp. The same CM family and production evaluator are reused.
 KB remains unavailable; no novelty or world-record claim is made.
+
+## Qualification result
+
+Fresh execution qualify-a passes18 complete cases/470 point observations and
+8 expected rejections on fields11/71. Raw child exits, commands, source/host
+checkpoint and exact oracle checks are in the whole9380-byte qualify-a.tar.xz,
+SHA2569ca5b31ecebfc10bf9d7b703e0fb100d8644262e5bee0c1e2402340a27e.
+All extracted hashes and exact canonical repack pass. This is correctness
+qualification of the replacement native runtime, without a timing claim.
+[pcc:unverified]
+
+The first packaging manifest incorrectly included itself and failed its own
+checksum. That9384-byte packaging attempt and failed extraction receipt are
+retained separately; no numerical call was repeated. The corrected manifest
+excludes only itself and retains every original raw file. [pcc:unverified]
