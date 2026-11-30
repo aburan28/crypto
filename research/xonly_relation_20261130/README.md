@@ -1,0 +1,49 @@
+# X-only differential addition relation (2026-11-30)
+
+The affine `grouplaw-smallx` relation spends a modular inversion on the slope.
+This relation removes the inversion and the ordinates from the sum, using the
+x-only differential identity
+
+```
+x_R x_D (x2-x1)^2 = (x1 x2 - a)^2 - 4b (x1 + x2)   (mod p),
+```
+
+with `A1, A2` free small-x points, `R` the target, and `D` a free auxiliary
+difference point. No `y` enters the sum and no inversion is used; the four
+points are held to the curve equation. The relation is up to signs, which the
+signed small-x factor base already admits.
+
+## Measurements (`tensor-treewidth`, `xonly-smallx`)
+
+| b | multiplier | lower | min-fill upper | edges |
+|---:|---|---:|---:|---:|
+| 8 | schoolbook | 20 | 82 | 9,564 |
+| 8 | karatsuba | 19 | 82 | 9,564 |
+| 12 | schoolbook | 27 | 116 | 16,282 |
+| 12 | karatsuba | 29 | 154 | 22,664 |
+| 16 | schoolbook | 35 | 220 | 31,722 |
+| 16 | karatsuba | 37 | 218 | 44,314 |
+
+Affine `grouplaw-smallx` census (schoolbook): lower 26/35/43 and min-fill
+upper ~126/191/193 at `b=8/12/16`. The x-only lower bound is lower by 6/8/8;
+the lower-bound slope is ~1.9 per bit versus ~2.1--2.7 for the affine relation,
+and the edge count is smaller. The min-fill upper is better at 8/12 but worse
+at 16 (220 vs 193), so the heuristic does not confirm a uniform upper-bound
+gain; the lower bound is the reliable indicator.
+
+## Conclusion
+
+The x-only differential addition is a real **size lever**: it removes the
+inversion, cuts the lower-bound slope by ~10--18%, and reduces edges. It does
+not reach `< b/2`; the width floor is ~2.2b, so no sub-`sqrt(r)` oracle is
+established. The validation harness has no independent oracle for this
+language; the identity was checked numerically, and the width measurement does
+not use the validation loop.
+
+## Reproduction
+
+```
+cargo run --release --manifest-path crates/hashed-ecdl-tensor/Cargo.toml \
+  --bin tensor-treewidth -- --bits 8,12,16 --relations xonly-smallx \
+  --multipliers schoolbook,karatsuba --minfill-max-bits 16 --validate-max-bits 0
+```
