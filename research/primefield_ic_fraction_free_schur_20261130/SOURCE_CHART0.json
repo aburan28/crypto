@@ -1,0 +1,47 @@
+{
+  "schema": "primefield-ic-fraction-free-schur-chart-source/v1",
+  "protocol_id": "PRIMEFIELD-IC-FRACTION-FREE-SCHUR-018",
+  "refrozen_at_utc": "2026-11-30T21:07:02Z",
+  "scope": "p31-n5-fresh chart-0 candidate and realized-support-matched random control",
+  "pre_run_repository_commit": "a7d503e6ba91c6abe04099f6c18f6dffffb7972f",
+  "files": {
+    "PROTOCOL.md": "ecf96839c72839ad55a304b6ec12266b458746f5fbeb5568974a1fe0a26dcf95",
+    "SEEDS.json": "0127d707370512c0d1b59c4a0ab6b6f1d05920350aa1671f2bc5601e9a3d9385",
+    "SOURCE_CURVE_STRUCTURE.json": "c33fa2828d4d16bf361f3d2bdebd3d823a07e24e319a6d45c27c4b4158a496cb",
+    "schur_candidate.py": "c15c75ae58db7a580d3ababdb4699ed1c1876e1d2c84b174035bcbbfdffb573a",
+    "verify_curve_structure.py": "038fd42a3e3c9540e08a1e5189c0f6c512a63cd17eed554d31f5b9f464cd691d",
+    "verify_chart_solver.py": "177fa061ea548a4aee9e43a897fc654d2afd8acae46d119aff0368fdbc3e2771",
+    "test_schur_candidate.py": "1860fbfc9028713f6f79a7d0666b6fe4bc630b82b15b2d7e1d8f78184a321740",
+    "FractionFreeSchur.lean": "0b3e3172eeabb485b36d78e2dc0c8feb69b3b66eb2ecf0c63203745856ba25ec"
+  },
+  "inherited_files": {
+    "development/curve_structure/RESULT.md": "01c554efe44944c3c8bb1bd26a9d32f2c285a6c651ba71df5c36def21cb1efc1"
+  },
+  "dependencies": {
+    "python": "3.12.14",
+    "sympy": "1.14.0"
+  },
+  "commands": {
+    "unit_tests": "python3 -B -m unittest test_schur_candidate.py",
+    "candidate": "ulimit -v 4194304; timeout --signal=TERM --kill-after=30s 900s python3 -B schur_candidate.py --solve-chart --p 31 --n 5 --arm fresh --chart 0",
+    "random_control": "ulimit -v 4194304; timeout --signal=TERM --kill-after=30s 900s python3 -B schur_candidate.py --solve-chart --p 31 --n 5 --arm fresh --chart 0 --random-control",
+    "verifier": "python3 -B verify_chart_solver.py <chart-receipt.json> --mutations"
+  },
+  "schema_repairs": {
+    "scientific_timing_removed": true,
+    "input_and_support_digests_added": true,
+    "determinant_adjugate_basis_and_recovery_digests_added": true,
+    "zero_dimensional_shape_ground_truth_and_decision_gates_added": true
+  },
+  "test_receipt": {
+    "python_tests": 6,
+    "status": "PASS",
+    "symbolic_control": "independent dual symbolic construction exactly matches the producer on frozen toy-p7 chart 0"
+  },
+  "admission": {
+    "chart0_candidate_and_random": "source-frozen development gate; output requires byte identity and independent reconstruction",
+    "other_charts_and_cells": "not admitted by this refreeze",
+    "full_protocol_panel": "not admitted by this one-chart development gate"
+  },
+  "solver_output_exists_at_refreeze": false
+}
