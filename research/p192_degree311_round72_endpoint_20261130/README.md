@@ -1,10 +1,19 @@
 # Degree311 Round72 endpoint controls
 
-Prospective source checkpoint. [Protocol](PROTOCOL.md) fixes nine synthetic
-coordinate-only fixtures, nine public transports and 72 solver outputs across
-both curves and four arms, followed by fresh O2 replay and four mutations.
-No scientific mode has run at this checkpoint. Source/codomain witnesses,
-scalar recovery and original-point verification are the next evidence.
+The retained endpoint matrix is now requalified: all72 solver results match
+fresh O2 results,48 original-point scalar checks repeat six planted recoveries,
+and all36 same-arm source/codomain stage ledgers match. Transport adds recorded
+work; no reduction in counted solver work occurred at this endpoint/layout.
+[Results](RESULTS.md), [results PDF](RESULTS.pdf), [run report](RUN.pdf), and
+[final native receipt](publication/requalified-summary.json).
+
+The original checker failed complete byte binding; its first record remains
+invalid, with [failure report](FIRST_ATTEMPT.md) and [PDF](FIRST_ATTEMPT.pdf).
+A separately published supplementary verifier bound existing outputs and all
+four original mutation controls passed by rejecting their altered records.
+The final receipt binds1,213 files. No positive bridge/solver outputs were
+regenerated for the repair. [Protocol](PROTOCOL.md), [repair protocol](REPAIR.md)
+and [SOURCE.pdf](SOURCE.pdf) preserve the pre-run specifications.
 
 The implementation uses the frozen extractor arithmetic through a generated
 adapter that renames only its CLI entry point; predecessor source files stay

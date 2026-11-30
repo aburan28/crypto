@@ -7,9 +7,7 @@
 
 use std::{fs, path::Path};
 
-use crypto_lib::cryptanalysis::k163_endpoint_cost::{
-    CostContext, EndpointFixture, ScalarPanel,
-};
+use crypto_lib::cryptanalysis::k163_endpoint_cost::{CostContext, EndpointFixture, ScalarPanel};
 use crypto_lib::cryptanalysis::k163_isogeny_admission::retained_forward_dual;
 use serde_json::json;
 

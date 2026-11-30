@@ -178,26 +178,30 @@ SemanticallyCorrect /\
 | Executable unbounded arity schedule | `ProductionGrowingSchedule`, `productionGrowingSchedule_eventually_unbounded` | Verified; bounded search, no choice in the definition |
 | Scheduled complete-engine rate | `concrete_full_engine_explicit_growing_arity_subexponential` | Verified for every admitted `engFullH` call on the explicit schedule |
 | Schedule-specific adapter composition | `concrete_scheduled_remaining_phases_imply_adapter_subexponential` | Verified with the concrete engine field instantiated |
-| Remaining relation/linear-algebra and recovery/verification phase bounds | `semantic_correct` and remaining phase-bound fields | Open |
+| Dense `2^(cL/m)` schedule balance | `denseRelationEnvelope_along_schedule` | Verified |
+| Polynomial relation residual and overhead absorption | `denseRelationPolynomialEnvelope_along_schedule`, `lengthPolynomialCost_along_schedule` | Verified |
+| Concrete sufficient adapter inequalities | `dense_relation_polynomial_overhead_imply_adapter_subexponential` | Verified conditionally on machine-to-envelope, semantic, and seed-independence inputs |
+| Remaining operational relation/linear-algebra and schedule-setup/recovery/verification bounds | Pointwise `relationBound` and `overheadBound` inputs | Open |
 
-The target build completed 9,696 jobs and the full scoped proof gate reports
-`PASS 689 thm 0 trusted`.  `#print axioms` reports
-`[propext, Quot.sound]` for the phase and certificate bound, and additionally
-`Classical.choice` for the retry bridge and final scheduled theorem.  No
-project-specific axiom occurs.
+The latest target build completed 9,701 jobs and the full scoped proof gate
+reports `PASS 737 thm 0 trusted`. `#print axioms` reports no dependency for
+the unboundedness-to-denominator bridge, `[propext, Quot.sound]` for product
+closure, and the standard `[propext, Classical.choice, Quot.sound]` set for
+the dense, polynomial, and final adapter theorems. No project-specific axiom
+occurs.
 
 ## Remaining formal obligations
 
-1. Connect the new scheduled concrete-wrapper theorem to the exact engine
-   phase field consumed by the end-to-end adapter, without strengthening it
-   to a false all-arities-uniform statement.
-2. Supply the remaining explicit phase bounds required by
-   `ECDLPAdapterCostCertificate`; the generic natural-number exponent,
-   half-density retry multiplication, and schedule composition are now
-   checked.
+1. Prove an operation-count inequality from the concrete relation assembly
+   and linear-algebra implementation to the checked polynomial-residual
+   `2^(cL/m)` envelope.
+2. Prove a polynomial operation-count inequality for evaluating the explicit
+   bounded-search schedule and value exponent, Howell recovery, and final
+   verification.
 3. Prove the per-round cost is seed-independent or replace the fixed-cost
    multiplication with a seed-dependent expected-work theorem.
-4. Only then instantiate the checked consumer theorem as a subexponential
-   prime-field ECDLP theorem.
+4. Supply the end-to-end semantic correctness theorem and only then
+   instantiate the checked consumer as a subexponential prime-field ECDLP
+   theorem.
 
 [pcc:unverified]
