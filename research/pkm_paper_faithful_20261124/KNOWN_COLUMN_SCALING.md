@@ -823,3 +823,84 @@ asymptotic itself), and it validates the rule this record has converged on:
 lever remains the best point of the family at every size, and the final map —
 plain `Θ(p)`, merge `Θ(p)` (dominated), lever `Θ(p^{5/6})`, rho `Θ(p^{1/2})`
 at the corner — is unchanged by the expansion.
+
+## The relation-finding optimization, solved: FB forced, LA slack, D_reg everything — and D_reg breaks at m = 5
+
+The subexponential promise is a three-term balance — factor-base size, degree of
+regularity, linear algebra — optimised over the decomposition length `m`. With
+this program's constants the optimization can be solved rather than sketched,
+and each term has a verdict:
+
+- **FB size is not free.** The density-1 condition pins `|F| ≈ (m!·p)^{1/m}`;
+  the tower construction ties the base to the decomposition density, so the
+  classical freedom to choose a "right-sized" base does not exist here.
+- **Variables are pinned.** `V = m·t ≈ log₂p` at density, independent of `m`:
+  the m-lever trades relation count against D_reg and nothing else.
+- **LA never binds.** `2.5·log₂|F|` sits below relations×Gröbner at every
+  optimum, even at dense ω = 2.5.
+- **D_reg is the whole game.** Under the linear law `D = m+3` the optimum is
+  interior and the crossover with rho sits at `p ≈ 2^465`:
+
+| `L = log₂p` | m* | IC total | rho | verdict |
+|--:|--:|--:|--:|:--|
+| 192 | 4 | 2^151.5 | 2^96 | lose 2^55.5 |
+| 256 | 4 | 2^174.4 | 2^128 | lose 2^46.4 |
+| 384 | 5 | 2^211.7 | 2^192 | lose 2^19.7 |
+| 448 | 6 | 2^228.6 | 2^224 | lose 2^4.6 |
+| 512 | 6 | 2^243.4 | 2^256 | **win 2^12.6** |
+
+—and it is decided by one integer: `D = m+4` loses at `L = 512` by `2^1.8`,
+`D = m+5` by `2^15.8`, `D = 2m` by `2^18.4`.
+
+**The density-1 D_reg ridge, measured** (`pkm_tower_pilot`, kummer, planted,
+`--engine tower`, density-1 primes chosen so `|V|^m/(m!·p) ≈ 1`; full log in
+`results/dreg_ridge_20261130.log`):
+
+| m | t | p | density | N | D | outcome |
+|--:|--:|--:|--:|--:|--:|:--|
+| 2 | 5 | 577 | 0.89 | 10 | 4 | solved, 34 ms |
+| 3 | 4 | 769 | 0.87 | 12 | 6 | solved, 1.2 s |
+| 4 | 3 | 241 | 0.71 | 12 | 7 | solved, 5.3 s |
+| 5 | 3 | 281 | **0.97** | 15 | **> 8** | 300 s, zero progress (`cols_to_sol = cols`), stuck at degree 8 |
+| 6 | 3 | 577 | 0.63 | 18 | **> 8** | 300 s, zero progress, stuck at degree 8 |
+
+The law is **4, 6, 7, then no solve** — and the earlier ladder already said
+this: the `m = 5, 6` rows at `p = 3907` returned `D = 0` with the F4 exceeding
+degree bounds 8, 10 and 12 on the same 18-variable shape. Today's runs close
+the loophole that those cells sat below density: the density-**1** instances
+behave identically (D_reg is a property of the system shape — monomial
+structure, not of the prime), so the linear-`D_reg` assumption is refuted
+exactly where the interior optimum needs it (`m* = 5–6` with `D = 8–9`), and
+the crossover at `2^465` does not exist in the measured world.
+
+**Structure is not a knob.** kummer / dickson / isogeny at the same cell
+(`p = 769, m = 3, t = 4`): identical `D = 6`, 1.2 / 2.2 / 1.9 s. And D_reg
+grows when the tower *exceeds* density too (`m = 3`: `t = 4 → 6`, `t = 5 → 7`;
+`m = 2`: `t = 5 → 4`, `t = 6 → 5`): density-1 is the D_reg sweet spot. The
+only way to contain D at `m = 5` is shrinking the tower, and the bench's
+`(m = 5, t = 2)` — which does solve, at `D = 7` — sits at density 0.0022,
+≈ 460 targets per relation. **The right-sized factor base and the bounded
+degree of regularity cannot be had simultaneously.**
+
+**The constrained optimum (m ≤ 4, the measured regime):**
+
+| `L` | m* | IC | rho | margin |
+|--:|--:|--:|--:|--:|
+| 192 | 4 | 2^151.5 | 2^96 | lose 2^55.5 |
+| 320 | 4 | 2^202.9 | 2^160 | lose 2^42.9 |
+| 384 | 4 | 2^242.9 | 2^192 | lose 2^50.9 |
+| 512 | 4 | 2^322.9 | 2^256 | lose 2^66.9 |
+
+The best legal arm loses to rho at **every** size, minimum margin `2^42.9` near
+`L ≈ 320`, growing both ways — LA-bound at `0.625·L` against rho's `0.5·L` at
+large sizes. With `D_reg(5) = 13` (the bench bound), `m = 5` costs `2^207.9`
+at `L = 192` — worse than `m = 4` — so the optimum collapses to `m = 4` and
+the family is dominated everywhere.
+
+**Closing.** The beauty of the subexponential algorithm is exactly the
+m-lever: a relation-finding optimization that yields the right-sized base and
+keeps the degree of regularity bounded. That lever is now measured end-to-end
+in this construction: the base size is forced by density, the degree of
+regularity is minimized at density and breaks the linear law at `m = 5`, no
+tower family moves it, and shrinking the tower trades it away for a 460×
+relation penalty. The optimization has no winning interior point at any size.
