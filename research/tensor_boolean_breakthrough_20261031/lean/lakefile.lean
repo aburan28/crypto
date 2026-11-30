@@ -87,4 +87,5 @@ lean_lib TensorBoundaryBounds where
     `MachinePrimeCoverageGrowth, `GrowingArityQuantifierGap,
     `GrowingArityDiagonalSchedule,
     `UniformScheduleBalance, `UniformEngineCertificate, `ECDLPAdapterCost,
+    `ECDLPScheduledAdapter,
     `ECDLPConcreteNetworkAdapter, `ECDLPFullEngineEnvelope]
