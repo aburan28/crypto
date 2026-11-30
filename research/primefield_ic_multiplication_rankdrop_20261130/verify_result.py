@@ -11,7 +11,7 @@ import struct
 from pathlib import Path
 
 PROTOCOL = "PRIMEFIELD-IC-MULTIPLICATION-RANKDROP-QUOTIENT-016"
-SCHEMA = "primefield-ic-multiplication-rankdrop/v1"
+SCHEMA = "primefield-ic-multiplication-rankdrop/v2"
 MASTER016 = bytes.fromhex("83e159d617d648d085428512f394e4cdb9a3d4287e9cda9ee5dc7f2dfb01209a")
 MASTER004 = bytes.fromhex("cdc27cba94a574af70eeaf4effdb2dab1efccf9eef907db1159fd7806bbf85cc")
 MASK = (1 << 64) - 1
@@ -175,22 +175,51 @@ def verify_quotient(q, h, n, p):
     require(product == expected, "quotient product")
 
 
-def cyclic_matrix(values, n, p):
-    coefficients = [0] * n
-    for index, value in enumerate(values):
-        coefficients[index % n] = (coefficients[index % n] + value) % p
-    return [[coefficients[(row - column) % n] for column in range(n)] for row in range(n)]
+def factor_base_modulus(roots, p):
+    modulus = [1]
+    for x in roots:
+        out = [0] * (len(modulus) + 1)
+        for i, value in enumerate(modulus):
+            out[i] = (out[i] - x * value) % p
+            out[i + 1] = (out[i + 1] + value) % p
+        modulus = out
+    return modulus
 
 
-def multiplication_matrix(p, a, b, n, target, triple):
+def reduce_modulus(values, modulus, p):
+    degree = len(modulus) - 1
+    work = [value % p for value in values]
+    while len(work) > degree:
+        leading = work[-1] % p
+        shift = len(work) - len(modulus)
+        if leading:
+            for j, value in enumerate(modulus):
+                work[shift + j] = (work[shift + j] - leading * value) % p
+        work.pop()
+    return work + [0] * (degree - len(work))
+
+
+def multiplication_block(values, modulus, p):
+    degree = len(modulus) - 1
+    matrix = [[0] * degree for _ in range(degree)]
+    for column in range(degree):
+        image = reduce_modulus([0] * column + list(values), modulus, p)
+        for row, value in enumerate(image):
+            matrix[row][column] = value
+    return matrix
+
+
+def multiplication_matrix(p, a, b, roots, target, triple):
     q, coefficients = norm_quartic(p, a, b, target, triple)
     a0, a1, a2, b0 = coefficients
-    ma = cyclic_matrix([a0, a1, a2], n, p)
-    mb = cyclic_matrix([b0, 1], n, p)
-    mbf = cyclic_matrix(poly_mul([b0, 1], [b, a, 0, 1], p), n, p)
-    matrix = [ma[row] + mbf[row] for row in range(n)]
-    matrix += [mb[row] + ma[row] for row in range(n)]
-    return matrix, coefficients, q
+    modulus = factor_base_modulus(roots, p)
+    degree = len(roots)
+    ma = multiplication_block([a0, a1, a2], modulus, p)
+    mb = multiplication_block([b0, 1], modulus, p)
+    mbf = multiplication_block(poly_mul([b0, 1], [b, a, 0, 1], p), modulus, p)
+    matrix = [ma[row] + mbf[row] for row in range(degree)]
+    matrix += [mb[row] + ma[row] for row in range(degree)]
+    return matrix, coefficients, q, modulus
 
 
 def matrix_rank(matrix, p):
@@ -227,12 +256,10 @@ def section_value(point, coefficients, p):
     return (a0 + a1 * x + a2 * x * x + (x + b0) * y) % p
 
 
-def dft_block_nullity(p, a, b, n, coefficients):
+def dft_block_nullity(p, a, b, roots, coefficients):
     a0, a1, a2, b0 = coefficients
     total = blocks = 0
-    for x in range(1, p):
-        if pow(x, n, p) != 1:
-            continue
+    for x in roots:
         av = (a0 + a1 * x + a2 * x * x) % p
         bv = (b0 + x) % p
         block = [[av, bv * rhs(x, p, a, b) % p], [bv, av]]
@@ -242,21 +269,23 @@ def dft_block_nullity(p, a, b, n, coefficients):
     return blocks, total
 
 
-def verify_receipt(receipt, p, a, b, n, target, base):
+def verify_receipt(receipt, p, a, b, n, target, base, roots):
     triple = tuple(receipt["parameters"])
-    matrix, coefficients, _ = multiplication_matrix(p, a, b, n, target, triple)
+    matrix, coefficients, _, modulus = multiplication_matrix(p, a, b, roots, target, triple)
     rank, operations = matrix_rank(matrix, p)
     zeros = [i for i, point in enumerate(base) if section_value(point, coefficients, p) == 0]
-    blocks, block_nullity = dft_block_nullity(p, a, b, n, coefficients)
+    blocks, block_nullity = dft_block_nullity(p, a, b, roots, coefficients)
     require(receipt["coefficients"] == coefficients, "receipt coefficients")
-    require(receipt["matrix_dimension"] == 2 * n, "matrix dimension")
+    require(receipt["factor_base_modulus"] == modulus, "factor-base modulus")
+    require(receipt["matrix"] == matrix, "multiplication matrix")
+    require(receipt["matrix_dimension"] == 2 * len(roots), "matrix dimension")
     require(receipt["matrix_nonzeros"] == sum(v != 0 for row in matrix for v in row), "matrix nonzeros")
-    require(receipt["rank"] == rank and receipt["nullity"] == 2 * n - rank, "rank receipt")
+    require(receipt["rank"] == rank and receipt["nullity"] == 2 * len(roots) - rank, "rank receipt")
     require(receipt["zero_ids"] == zeros, "zero IDs")
     require(receipt["dft_blocks"] == blocks and receipt["dft_block_nullity"] == block_nullity,
             "DFT receipt")
     require(receipt["rank_operations"] == operations, "rank operations")
-    require(2 * n - rank == len(zeros) == block_nullity, "nullity bridge")
+    require(2 * len(roots) - rank == len(zeros) == block_nullity, "nullity bridge")
 
 
 def stream_value(p, n, arm, stream, index):
@@ -281,7 +310,9 @@ def verify_document(document):
     p, a, b, n, arm = cell["p"], cell["a"], cell["b"], cell["n"], cell["arm"]
     require(p in FIXTURES and (a, b) == FIXTURES[p] and n in (5, 10), "cell")
     base, roots = factor_base(p, a, b, n)
-    require(len(base) == 2 * n and len(roots) == n, "split base")
+    require(len(roots) >= 4 and len(base) == 2 * len(roots), "separable factor base")
+    require(all(len({point[1] for point in base if point[0] == x}) == 2 for x in roots),
+            "separable fibers")
     target, planted, seed = derive_target(p, a, b, n, arm, base)
     require(document["target"] == list(target) and document["target_seed"] == seed, "target")
     require(document["planted_ids"] == planted, "plant")
@@ -295,7 +326,7 @@ def verify_document(document):
     item_map = {tuple(item["parameters"]): item for item in candidate_items}
     require(len(item_map) == len(candidate_items), "duplicate parameters")
     for receipt in receipts:
-        verify_receipt(receipt, p, a, b, n, target, base)
+        verify_receipt(receipt, p, a, b, n, target, base, roots)
         triple = tuple(receipt["parameters"])
         item = item_map[triple]
         q, _ = norm_quartic(p, a, b, target, triple)
@@ -312,7 +343,7 @@ def verify_document(document):
         q, _ = norm_quartic(p, a, b, target, triple)
         require(certificate["q"] == q, "certificate q")
         verify_quotient(q, certificate["h"], n, p)
-        verify_receipt(certificate["matrix"], p, a, b, n, target, base)
+        verify_receipt(certificate["matrix"], p, a, b, n, target, base, roots)
         require(tuple(certificate["matrix"]["zero_ids"]) == ids, "certificate zeros")
         recovered.append(ids)
     recovered = sorted(set(recovered))
@@ -326,7 +357,7 @@ def verify_document(document):
         expected = [stream_value(p, n, arm, "random_projective_section", 3 * index + j)
                     for j in range(3)]
         require(receipt["parameters"] == expected, "random stream")
-        verify_receipt(receipt, p, a, b, n, target, base)
+        verify_receipt(receipt, p, a, b, n, target, base, roots)
     require(document["random_nullity_bridge_pass"] is True, "random bridge flag")
 
     coefficients = dense_coefficients(p, n, arm)
@@ -368,6 +399,8 @@ def mutation_suite(document):
     reject("target_sign", lambda d: d["target"].__setitem__(1, -d["target"][1] % d["cell"]["p"]))
     reject("operation", lambda d: d["random_projective_sections"][0]["rank_operations"].__setitem__(
         "additions", d["random_projective_sections"][0]["rank_operations"]["additions"] + 1))
+    reject("matrix_entry", lambda d: d["random_projective_sections"][0]["matrix"][0].__setitem__(
+        0, (d["random_projective_sections"][0]["matrix"][0][0] + 1) % d["cell"]["p"]))
     reject("random_coefficient", lambda d: d["dense_random_quartic_coefficients"][0].__setitem__(
         0, (d["dense_random_quartic_coefficients"][0][0] + 1) % d["cell"]["p"]))
     reject("predecessor", lambda d: d["bindings"].__setitem__("protocol015_result_sha256", "0" * 64))
@@ -387,7 +420,7 @@ def selftest():
     base, roots = factor_base(31, 5, 10, 5)
     require(len(base) == 10 and len(roots) == 5, "base")
     target, _, _ = derive_target(31, 5, 10, 5, "fresh", base)
-    matrix, coefficients, _ = multiplication_matrix(31, 5, 10, 5, target, (1, 2, 3))
+    matrix, coefficients, _, _ = multiplication_matrix(31, 5, 10, roots, target, (1, 2, 3))
     rank, _ = matrix_rank(matrix, 31)
     zeros = [point for point in base if section_value(point, coefficients, 31) == 0]
     require(10 - rank == len(zeros), "nullity")
