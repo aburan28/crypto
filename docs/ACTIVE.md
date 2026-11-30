@@ -56,7 +56,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   with complete quartics and deterministically shuffled pairings (Codex,
   started 2026-11-30, branch
   research/primefield-ic-reciprocal-quartic-20261130, source PR #6018 merged;
-  continuation PR pending).
+  continuation branch research/primefield-ic-reciprocal-quartic-result-20261130,
+  draft PR #6020).
   [pcc:unverified]
 
 - [ ] Implement coordinate-only compact-point membership/projection/lift and explicit reverse-kernel certificate for the actual80-bit model before matched endpoint integration (Codex, started 2026-11-30, branch research/conductor-compact-point-interface-20261130). [pcc:unverified]
