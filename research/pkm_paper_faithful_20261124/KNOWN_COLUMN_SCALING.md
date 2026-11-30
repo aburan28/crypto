@@ -482,3 +482,39 @@ algebraic path is ~1 600× better than the tower baseline it started from.
 field ops per target against the linear scan's ~5 × 10³ — roughly 7 000× behind.
 So this is the best *algebraic* APS+PKM configuration, not a route past the
 scan; the relation phase remains `p¹` and the exponent is untouched.
+
+## The principal benchmark `p = 2^31 − 1`: supersingular tower free, lever 10.6×
+
+**Smooth `p` and the supersingular tower.** For a Mersenne prime
+`p = 2^31 − 1`, `p + 1 = 2^31` is a pure 2-power, so a supersingular curve has
+`#E = p + 1 = 2^31` and the whole 31-level tower exists with **no auxiliary
+search**: the run reports `aux_curves_tried: 1`, `aux_search_gae: 0`,
+`aux_supersingular: 1`. At `t = 15` and `t = 16`:
+
+| `t` | columns | rows at pin | `S` |
+|--:|--:|--:|--:|
+| 15 | 16 156 | 7 052 | 19 889.2 |
+| 16 | 32 831 | 16 330 | 19 841.3 |
+
+Both complete and verified, and `S` is flat across a 2× change in base size —
+at 31 bits the per-target cost is dominated by the `aP + bQ` scalar
+multiplications, not the scan, so the base size stops mattering.
+
+**The lever on the ordinary mixed base** (`degrees = 2^15`, 16 352 columns):
+
+| arm | anchors | rows at pin | `S` | median |
+|:--|--:|:--|:--|--:|
+| plain | 0 | 8845, 8424, 8871 | 24 476.6, 23 320.4, 24 492.1 | 24 476.6 |
+| `K = 23.5M` | 340 (2.1 %) | 1017, 270 | 3 287.6, 1 331.8 | 2 309.7 |
+
+**10.6× at `p = 2^31 − 1`** — the largest measured gain in this record, at the
+repository's principal benchmark. Two seeds only, with a 2.5× spread, so treat
+it as a signal rather than a settled median; the anchor fraction (2.1 %) is
+also below the model's `f* = 0.0455`, so there is likely more to be had by
+raising `K`.
+
+**What this says about the goal's variants.** The auxiliary-curve search is
+*not* the binding cost: on smooth `p` it vanishes entirely (supersingular),
+and elsewhere it is `p/(2|V|)` per anchor — a term the known-column lever
+already prices in. Auxiliary *twists* would at most halve that search, which is
+now a small part of the total; the lever is where the factor is.
