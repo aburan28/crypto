@@ -25,6 +25,14 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [x] Integrate the existing odd-prime genus-3 rational quadratic cover as a
+  third bounded `curve-transfer-sweep` provider, with checked geometry,
+  retained parameter outcomes, deterministic replay, and explicit partial
+  transfer statuses (Codex, completed local checks 2026-11-30, branch
+  codex/genus3-rational-sweep-v2-20261130; tracking PR #5979 merged with zero
+  implementation files; successor implementation PR pending).
+  [pcc:unverified]
+
 - [x] Preregister and test a nonenumerative solver for the target-conditioned
   elliptic-normal coefficient variety `q_F | (x^n-1)`, with exhaustive-section
   and matched random-quartic controls (Codex, started 2026-11-30, branch
