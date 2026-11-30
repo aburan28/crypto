@@ -95,11 +95,12 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   assertion, and add a static regression guard before replaying publication
   from an exact successor head (Codex, completed 2026-11-30; tracking-only PR
   #6142 contained no workflow fix; implementation PR #6145 merged as
-  `12e18adc4685`; the predecessor YAML `run` scalar was 22,089 characters,
-  while its command payload after the prologue was 21,596 characters; the
-  successor scalars are 8,419 and 14,163 characters and their 7,926- and
-  13,670-character payloads concatenate byte-for-byte to that 21,596-character
-  payload; Release run `46503572312` executed both split installed-command
+  `12e18adc4685`; final custody PR #6167; the predecessor YAML `run` scalar was
+  22,089 characters, while its command payload after the prologue was 21,596
+  characters; the successor scalars are 8,419 and 14,163 characters; their
+  7,926- and 13,670-character payloads concatenate byte-for-byte to the original
+  21,596-character payload; Release run `46503572312` executed both
+  split installed-command
   steps successfully, uploaded artifact `15421286639`, and an independent
   download matched its API digest and embedded source revision; the run's
   separate zero-step macOS cancellation is an inherited unsupported-runner
