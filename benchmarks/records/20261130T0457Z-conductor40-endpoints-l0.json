@@ -1,0 +1,104 @@
+{
+  "branch": "research/conductor40-endpoint-panel-20261130",
+  "closed_utc": "2026-11-30T05:17:22+00:00",
+  "commands": [
+    {
+      "argv": [
+        "timeout",
+        "--kill-after=60s",
+        "3600s",
+        "/workspace/recovery-tools/conductor-endpoint-target/release/conductor-endpoint-bench",
+        "bench",
+        "/workspace/recovery-tools/conductor-local-runs/endpoint-prepare-a/data/cases.json",
+        "/workspace/recovery-tools/conductor-local-runs/endpoint-bench-a/data"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-11-30T04:57:54+00:00",
+      "wall_s": 810.955
+    }
+  ],
+  "commit": "f13aa43879aa642f9f23e895d0d009bbb45655c4",
+  "commit_dirty": false,
+  "created_utc": "2026-11-30T04:57:54+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261130-conductor40-endpoints-l0"
+  ],
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus_online": 5,
+    "hostname": "9bedc0b21723",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41"
+  },
+  "id": "20261130T0457Z-conductor40-endpoints-l0",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 2058,
+      "name": "native_recovered_with_warmup_aa",
+      "note": "",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 1372.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 4704,
+      "name": "scalar_executions_with_warmup",
+      "note": "",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 301056.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": null,
+      "name": "scalar_batches_independently_replayed",
+      "note": "",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 4704.0
+    }
+  ],
+  "problem": "conductor40:endpoint-diagnostics",
+  "raw": [
+    {
+      "bytes": 215348,
+      "path": "research/prime_conductor_gap80_20261031/rust-local-20261130/endpoint-bench-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c9/c9909248c9f4ca94196d95a110de686ddc28f509cb615cac6d6d32047b7aca4a",
+      "sha256": "c9909248c9f4ca94196d95a110de686ddc28f509cb615cac6d6d32047b7aca4a",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "research/prime_conductor_gap80_20261031/reports/run-20261130T0457Z/report.pdf",
+    "png": [
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T0457Z/solver-diagnostics.png",
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T0457Z/scalar-counts.png",
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T0457Z/volcano.png"
+    ],
+    "svg": [
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T0457Z/solver-diagnostics.svg",
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T0457Z/scalar-counts.svg",
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T0457Z/volcano.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "conductor40-endpoints-l0",
+  "status": "invalid",
+  "summary": "L0 diagnostic: native/replay completion passes; quiet wall admission refused (PSI unavailable; PMU/frequency/IPC not established). Exact ledgers and all exhausted IC calls retained; no admitted speed comparison or80-bit crossing.",
+  "validation": null
+}
