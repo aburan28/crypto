@@ -1,0 +1,84 @@
+warning: struct `BitSampleIndex` is never constructed
+  --> crates/hashed-ecdl-tensor/src/factor_base_lsh.rs:14:19
+   |
+14 | pub(crate) struct BitSampleIndex {
+   |                   ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated items `new`, `signature`, and `contains_exact` are never used
+  --> crates/hashed-ecdl-tensor/src/factor_base_lsh.rs:21:19
+   |
+20 | impl BitSampleIndex {
+   | ------------------- associated items in this implementation
+21 |     pub(crate) fn new(
+   |                   ^^^
+...
+79 |     fn signature(&self, point: &Point) -> Option<u32> {
+   |        ^^^^^^^^^
+...
+97 |     pub(crate) fn contains_exact(
+   |                   ^^^^^^^^^^^^^^
+
+warning: `hashed-ecdl-tensor` (lib) generated 2 warnings
+   Compiling crypto v0.1.0 (/workspace/crypto)
+error: couldn't read `/workspace/crypto/research/notes/ecc2k130/disjoint_cold_v2_20261001/FROZEN.json`: No such file or directory (os error 2)
+   --> src/cryptanalysis/binary_field_basis.rs:281:62
+    |
+281 |           let frozen: serde_json::Value = serde_json::from_str(include_str!(concat!(
+    |  ______________________________________________________________^
+282 | |             env!("CARGO_MANIFEST_DIR"),
+283 | |             "/research/notes/ecc2k130/disjoint_cold_v2_20261001/FROZEN.json"
+284 | |         )))
+    | |__________^
+
+error: couldn't read `/workspace/crypto/research/notes/ecc2k130/disjoint_cold_v2_20261001/fixtures/n37_L1024_b00.points.jsonl`: No such file or directory (os error 2)
+   --> src/cryptanalysis/binary_field_basis.rs:349:22
+    |
+349 |           let points = include_str!(concat!(
+    |  ______________________^
+350 | |             env!("CARGO_MANIFEST_DIR"),
+351 | |             "/research/notes/ecc2k130/disjoint_cold_v2_20261001/fixtures/n37_L1024_b00.points.jsonl"
+352 | |         ));
+    | |__________^
+
+error: couldn't read `/workspace/crypto/research/koblitz_isogeny_descent_37_results_20260925/raw.json.gz`: No such file or directory (os error 2)
+    --> src/cryptanalysis/binary_velu.rs:1632:21
+     |
+1632 |           let bytes = include_bytes!(concat!(
+     |  _____________________^
+1633 | |             env!("CARGO_MANIFEST_DIR"),
+1634 | |             "/research/koblitz_isogeny_descent_37_results_20260925/raw.json.gz"
+1635 | |         ));
+     | |__________^
+
+error: couldn't read `/workspace/crypto/research/notes/ecc2k130/disjoint_cold_v2_20261001/FROZEN.json`: No such file or directory (os error 2)
+    --> src/cryptanalysis/binary_velu.rs:1740:62
+     |
+1740 |           let frozen: serde_json::Value = serde_json::from_str(include_str!(concat!(
+     |  ______________________________________________________________^
+1741 | |             env!("CARGO_MANIFEST_DIR"),
+1742 | |             "/research/notes/ecc2k130/disjoint_cold_v2_20261001/FROZEN.json"
+1743 | |         )))
+     | |__________^
+
+error: couldn't read `/workspace/crypto/research/notes/ecc2k130/disjoint_cold_v2_20261001/fixtures/n37_L1024_b00.points.jsonl`: No such file or directory (os error 2)
+    --> src/cryptanalysis/binary_velu.rs:1821:22
+     |
+1821 |           let points = include_str!(concat!(
+     |  ______________________^
+1822 | |             env!("CARGO_MANIFEST_DIR"),
+1823 | |             "/research/notes/ecc2k130/disjoint_cold_v2_20261001/fixtures/n37_L1024_b00.points.jsonl"
+1824 | |         ));
+     | |__________^
+
+error: couldn't read `/workspace/crypto/research/notes/ecc2k130/n37_native_basis_bridge_20261002/NATIVE42.json`: No such file or directory (os error 2)
+    --> src/cryptanalysis/binary_velu.rs:1917:71
+     |
+1917 |           let frozen_manifest: serde_json::Value = serde_json::from_str(include_str!(concat!(
+     |  _______________________________________________________________________^
+1918 | |             env!("CARGO_MANIFEST_DIR"),
+1919 | |             "/research/notes/ecc2k130/n37_native_basis_bridge_20261002/NATIVE42.json"
+1920 | |         )))
+     | |__________^
+
