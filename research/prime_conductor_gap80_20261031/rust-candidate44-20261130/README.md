@@ -23,3 +23,9 @@ Sources checked: current candidate.rs/Field/FLINT implementation and retained42-
 ## Actual source/kernel stage
 
 [pcc:unverified] Native44-bit degree12201618579739 over90-bit field and chosen32-bit subgroup2499571427 now pass independent PARI counts/orders/nonstable-line checks, exit0. Original native snapshot flags remain unchanged; no quotient/images yet. Whole generation/check archives and success manifest accompany the [source report/graph/PDF](../reports/run-20261130T0941Z/REPORT.md). Frozen pre-execution protocol PDF remains a historical plan.
+
+## Guarded endpoint pipeline prepared during main evaluation
+
+[pcc:unverified] endpoints.sh prepare/bench requires actual dual-success before any endpoint operation. The unchanged ce540 backend is bound to compiled-source f13aa43879aa642f9f23e895d0d009bbb45655c4; live runtime and exact old positive-control receipts are checked. Existing all40 nonzero order41/three-method control and505-check independent replay are reused byte-for-byte for this exact unchanged backend, without a new qualifier run. This preserves the protocol's finite positive control. Actual90-bit field32-target/six-round/three-model rho/BSGS/bounded IC and7-scalar panel still requires a fresh actual input and independent full replay. No44-bit endpoint operation has run.
+
+Analysis uses the unchanged c35 native Rust analyzer, gated by completed native/GP receipts. Renderer reads actual fixture conductor/scalars;44-bit title applies only after the required crossing checks. Metadata initializes before future benchmark; all failures retained, L0 wall unadmitted. Shell syntax and frozen source/native/control digest checks pass. No new native build/control/experiment overlaps the running main map. Existing protocolPDF is a historical pre-execution snapshot; actual source report and live main checkpoint are separate.
