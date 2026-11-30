@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Off-worker hash, schema and independent-checker replay.
+set -euo pipefail
+[[ $# == 4 ]] || { echo 'usage: verify-artifacts BUNDLE ARTIFACTS REVISION NEW_OUTPUT' >&2; exit 2; }
+bundle=$(realpath "$1") artifacts=$(realpath "$2") revision=$3 requested_output=$4
+[[ "$revision" =~ ^[a-f0-9]{40}$ && ! -e "$requested_output" ]]
+mkdir -p "$requested_output"
+output=$(realpath "$requested_output")
+(cd "$artifacts" && sha256sum -c SHA256SUMS) > "$output/payload-hashes.txt"
+cmp "$artifacts/result.json" "$artifacts/result-replay.json"
+jq -e --arg revision "$revision" '
+  .schema=="p192.degree2-closed-places-run/v1" and .source_revision==$revision
+  and .scientific_run_completed==true and .replay_byte_identical==true' "$artifacts/run.json" >/dev/null
+jq -e --arg revision "$revision" '
+  .schema=="p192.degree2-closed-places-job-exit/v1" and .source_revision==$revision
+  and .exit_status==0 and .scientific_run_completed==true' "$artifacts/job-exit.json" >/dev/null
+[[ $(sha256sum "$bundle/build-info.json" | cut -d' ' -f1) == $(sha256sum "$artifacts/build-info.json" | cut -d' ' -f1) ]]
+timer=$bundle/bin/timed-exec
+set +e
+"$timer" "$output/independent-checker-cost.json" 7200 "$bundle/bin/checker" \
+  "$bundle/input/evidence/p192-d7-kernel3-plane-quartic.json" "$bundle/input/backmap.json" \
+  "$bundle/input/accepted-result.json" "$bundle/input/conic-result.json" "$artifacts/result.json" \
+  > "$output/independent-checker.json" 2> "$output/independent-checker.stderr"
+status=$?
+set -e
+printf '%s\n' "$status" > "$output/independent-checker-EXIT_CODE.txt"
+[[ "$status" == 0 ]]
+cmp "$artifacts/checker-result.json" "$output/independent-checker.json"
+jq -n --arg revision "$revision" --arg result "$(sha256sum "$artifacts/result.json" | cut -d' ' -f1)" \
+  --arg checker "$(sha256sum "$output/independent-checker.json" | cut -d' ' -f1)" \
+  --argjson accepted "$(jq -r .accepted "$artifacts/acceptance.json")" \
+  '{schema:"p192.degree2-closed-places-off-worker-verification/v1",source_revision:$revision,
+    result_sha256:$result,independent_checker_sha256:$checker,positive_gate_accepted:$accepted,
+    payload_hashes_verified:true,replay_byte_identical:true,independent_checker_byte_identical:true}' \
+  > "$output/verification.json"
+(cd "$output" && sha256sum ./* > SHA256SUMS)
