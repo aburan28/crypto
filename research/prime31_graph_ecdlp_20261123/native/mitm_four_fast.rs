@@ -2343,10 +2343,10 @@ mod tests {
             values.push(x);
         }
         for &v in &values {
-            assert_eq!(LazyRank::fold(v), v % n, "v={v}");
+            assert_eq!(LazyRank::<FB>::fold(v), v % n, "v={v}");
         }
         let mut lanes = values.clone();
-        LazyRank::reduce(&mut lanes);
+        LazyRank::<FB>::reduce(&mut lanes);
         for (r, v) in lanes.iter().zip(&values) {
             assert_eq!(*r, v % n, "v={v}");
         }

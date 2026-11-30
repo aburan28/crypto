@@ -9,7 +9,7 @@ import json
 import os
 from pathlib import Path
 import platform
-import resource
+import signal
 from statistics import median
 import subprocess
 import sys
@@ -100,6 +100,10 @@ def cases(frozen):
             yield replicate, "rho", True, target, ws
 
 
+def expired(signum, frame):
+    raise TimeoutError("native panel arm exceeded its wall limit")
+
+
 def run(args, frozen):
     args.raw.mkdir(exist_ok=False, parents=True)
     hashes = {str(path): sha(path) for path in (args.graph, args.rho)}
@@ -108,25 +112,32 @@ def run(args, frozen):
                "seed_sha256": sha(HERE / "seeds.json"), "timeout_s": 60}
     (args.raw / "manifest.json").write_text(json.dumps(receipt, indent=2) + "\n")
 
+    signal.signal(signal.SIGALRM, expired)
     with (args.raw / "commands.jsonl").open("x") as log:
         for replicate, arm, repeat, target, seed in cases(frozen):
             prefix = f"{replicate:02}-{arm}" + ("-aa" if repeat else "")
             command = [str(args.graph), str(frozen["max_queries"]), frozen["levers"], str(frozen["threads"]),
                        "--panel", str(arm), seed] if arm != "rho" else [str(args.rho), seed]
             command += list(map(str, target))
-            prev = resource.getrusage(resource.RUSAGE_CHILDREN)
             started = datetime.now(timezone.utc).isoformat()
             start = time.perf_counter_ns()
             with (args.raw / f"{prefix}.out").open("xb") as out, (args.raw / f"{prefix}.err").open("xb") as err:
+                process = subprocess.Popen(command, stdout=out, stderr=err)
+                signal.setitimer(signal.ITIMER_REAL, 60)
                 try:
-                    exit_code = subprocess.run(command, stdout=out, stderr=err, timeout=60).returncode
-                except subprocess.TimeoutExpired:
+                    _, status, usage = os.wait4(process.pid, 0)
+                    exit_code = os.waitstatus_to_exitcode(status)
+                except TimeoutError:
+                    process.kill()
+                    _, status, usage = os.wait4(process.pid, 0)
                     exit_code = 124
+                finally:
+                    signal.setitimer(signal.ITIMER_REAL, 0)
+                process.returncode = os.waitstatus_to_exitcode(status)
             elapsed = time.perf_counter_ns() - start
-            usage = resource.getrusage(resource.RUSAGE_CHILDREN)
             record = {"id": prefix, "replicate": replicate, "arm": arm, "repeat": repeat, "target": target,
                       "seed": seed, "argv": command, "exit": exit_code, "started_utc": started, "wall_ns": elapsed,
-                      "cpu_s": usage.ru_stime + usage.ru_utime - prev.ru_stime - prev.ru_utime,
+                      "cpu_s": usage.ru_stime + usage.ru_utime,
                       "out_sha256": sha(args.raw / f"{prefix}.out"), "err_sha256": sha(args.raw / f"{prefix}.err")}
             log.write(json.dumps(record) + "\n")
             log.flush()
