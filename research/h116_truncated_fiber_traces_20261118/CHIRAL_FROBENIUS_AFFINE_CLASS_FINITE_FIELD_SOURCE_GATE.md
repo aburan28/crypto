@@ -12,6 +12,8 @@ mathematical, scalar-recovery, complexity, or ECDLP claim. [pcc:unverified]
 6f17b54782042fa4a462184fc08bbf89f415fca96fbb95550d27911aa345a8a1  h116_affine_class_finite_field.rs
 482ba70ac37121e538c96f32dd3bd30d2f791fc07bb840d6c727806b0266c90e  h116_affine_class_finite_field_verify.rs
 e5f508ffb20586f500b0c54c8f6529a6157893a339f9dc42cdd5356c689ecdc8  h116_producer.rs
+577015b44fae9828b9bddf1b2afc0403e4f44d732b3a01325f42253f0982cc82  h116_field.rs
+2bafe271f1b2f6e6eb1a100f672f81e2b16bbe30b6db29ac579c0740dfe9eddf  ../../src/hash/sha256.rs
 ae7ff8e493f0c4c01f520fa9860a7e01e15500becdb862f1da51a7f4f03d67e7  lean/H116ReturnPhase.lean
 d64141ef43119286a9341b5471b3757447f0bbd42aaaa0822111a6ee0c01e13d  CHIRAL_FROBENIUS_AFFINE_CLASS_FINITE_FIELD_PROTOCOL.md
 e6cf65c4e64e7b909892c72c1a952a18996100d48312afe9f807020ac4295caa  CHIRAL_FROBENIUS_AFFINE_CLASS_FINITE_FIELD_LAUNCH.json
@@ -54,6 +56,12 @@ gate reported `PASS 258 thm 0 trusted`. The three new endpoints use only
 The scored producer `--run` and verifier `--verify` entry points have not
 executed at this gate. No candidate bit, scalar score, selected feature,
 shuffle statistic, or finite-field class count has been read. [pcc:unverified]
+
+Qualified attempt `46369859245` passed the merged contract and then stopped in
+the build job because sparse checkout omitted `h116_field.rs` and
+`src/hash/sha256.rs`. Its run and replay jobs were skipped. This revised gate
+binds those already-pinned dependencies explicitly; no scored entry point ran
+in the failed attempt. [pcc:unverified]
 
 ## Qualified execution rule
 
