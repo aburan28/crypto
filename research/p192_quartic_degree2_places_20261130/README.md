@@ -21,7 +21,9 @@ The reproducible entry point is:
 It builds both executables with strict warnings, runs zero-input algebraic
 controls, performs one complete producer/checker run, repeats the producer for
 byte determinism, checks immutable inputs and emits per-stage wall, CPU and RSS
-receipts.  See `PROTOCOL.md` and `CAPACITY.md` for the frozen schedule and
+receipts.  Stage timings are retained outside the deterministic scientific
+payload; replay requires identical payload bytes and stage names, not identical
+clock readings.  See `PROTOCOL.md` and `CAPACITY.md` for the frozen schedule and
 execution gate.
 
 ## Current standing
