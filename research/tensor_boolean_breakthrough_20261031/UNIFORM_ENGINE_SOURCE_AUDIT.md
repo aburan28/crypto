@@ -177,7 +177,8 @@ SemanticallyCorrect /\
 | Explicit production `UniReq` exponent | `ProductionExplicitExponent`, `productionExplicitExponent_req` | Verified with `16*(edgeFamily r).Zu L+127` |
 | Executable unbounded arity schedule | `ProductionGrowingSchedule`, `productionGrowingSchedule_eventually_unbounded` | Verified; bounded search, no choice in the definition |
 | Scheduled complete-engine rate | `concrete_full_engine_explicit_growing_arity_subexponential` | Verified for every admitted `engFullH` call on the explicit schedule |
-| Remaining relation/linear-algebra and recovery/verification phase bounds | `semantic_correct` and remaining phase-bound fields | Open |
+| Schedule-specific adapter composition | `concrete_scheduled_remaining_phases_imply_adapter_subexponential` | Verified with the concrete engine field instantiated |
+| Remaining relation/linear-algebra and schedule-setup/recovery/verification phase bounds | `semantic_correct` and remaining phase-bound fields | Open |
 
 The target build completed 9,696 jobs and the full scoped proof gate reports
 `PASS 689 thm 0 trusted`.  `#print axioms` reports
