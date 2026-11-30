@@ -1,0 +1,121 @@
+Post-publication CI log excerpt; final 120 lines only. Full log: https://github.com/isogeny-labs/crypto/actions/jobs/142095643114
+2026-11-30T18:51:50.7248809Z ##[group]Determining the checkout info
+2026-11-30T18:51:50.7248990Z ##[endgroup]
+2026-11-30T18:51:50.7249185Z ##[group]Setting up sparse checkout
+2026-11-30T18:51:50.7249314Z [command]/usr/bin/git config core.sparseCheckout true
+2026-11-30T18:51:50.7249673Z [command]/usr/bin/git rev-parse --git-path info/sparse-checkout
+2026-11-30T18:51:50.7249763Z .git/info/sparse-checkout
+2026-11-30T18:51:50.7250160Z ##[endgroup]
+2026-11-30T18:51:50.7250363Z ##[group]Checking out the ref
+2026-11-30T18:51:50.7250572Z [command]/usr/bin/git checkout --progress --force d4c17ac0a92fd51c3f5eaf9209b575440521b2e7
+2026-11-30T18:51:53.0412499Z Updating files:   5% (1/18)
+2026-11-30T18:51:53.0418271Z Updating files:  11% (2/18)
+2026-11-30T18:51:53.0419977Z Updating files:  16% (3/18)
+2026-11-30T18:51:53.0421050Z Updating files:  22% (4/18)
+2026-11-30T18:51:53.0425591Z Updating files:  27% (5/18)
+2026-11-30T18:51:53.0426574Z Updating files:  33% (6/18)
+2026-11-30T18:51:53.0432502Z Updating files:  38% (7/18)
+2026-11-30T18:51:53.0438453Z Updating files:  44% (8/18)
+2026-11-30T18:51:53.0439174Z Updating files:  50% (9/18)
+2026-11-30T18:51:53.0442955Z Updating files:  55% (10/18)
+2026-11-30T18:51:53.0470617Z Updating files:  61% (11/18)
+2026-11-30T18:51:53.0472381Z Updating files:  66% (12/18)
+2026-11-30T18:51:53.0473393Z Updating files:  72% (13/18)
+2026-11-30T18:51:53.0477977Z Updating files:  77% (14/18)
+2026-11-30T18:51:53.0524346Z Updating files:  83% (15/18)
+2026-11-30T18:51:53.0526396Z Updating files:  88% (16/18)
+2026-11-30T18:51:53.0527956Z Updating files:  94% (17/18)
+2026-11-30T18:51:53.0528727Z Updating files: 100% (18/18)
+2026-11-30T18:51:53.0529016Z Updating files: 100% (18/18), done.
+2026-11-30T18:51:53.4529918Z Note: switching to 'd4c17ac0a92fd51c3f5eaf9209b575440521b2e7'.
+2026-11-30T18:51:53.4530396Z 
+2026-11-30T18:51:53.4530863Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-30T18:51:53.4531668Z changes and commit them, and you can discard any commits you make in this
+2026-11-30T18:51:53.4532273Z state without impacting any branches by switching back to a branch.
+2026-11-30T18:51:53.4532622Z 
+2026-11-30T18:51:53.4532888Z If you want to create a new branch to retain commits you create, you may
+2026-11-30T18:51:53.4533458Z do so (now or later) by using -c with the switch command. Example:
+2026-11-30T18:51:53.4533777Z 
+2026-11-30T18:51:53.4533913Z   git switch -c <new-branch-name>
+2026-11-30T18:51:53.4534154Z 
+2026-11-30T18:51:53.4534282Z Or undo this operation with:
+2026-11-30T18:51:53.4534627Z 
+2026-11-30T18:51:53.4534743Z   git switch -
+2026-11-30T18:51:53.4534852Z 
+2026-11-30T18:51:53.4535021Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-30T18:51:53.4535265Z 
+2026-11-30T18:51:53.4535591Z HEAD is now at d4c17ac0a9 Merge remote-tracking branch 'origin/main' into codex/p192-degree311-signed-extension-jet-source-20261130
+2026-11-30T18:51:53.4616506Z ##[endgroup]
+2026-11-30T18:51:53.4654936Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T18:51:53.4678892Z d4c17ac0a92fd51c3f5eaf9209b575440521b2e7
+2026-11-30T18:51:53.4819444Z ##[group]Run cmp trusted/.artifacts/config.json candidate/.artifacts/config.json
+2026-11-30T18:51:53.4819943Z [36;1mcmp trusted/.artifacts/config.json candidate/.artifacts/config.json[0m
+2026-11-30T18:51:53.4850897Z shell: /usr/bin/bash -e {0}
+2026-11-30T18:51:53.4851123Z ##[endgroup]
+2026-11-30T18:51:53.4941978Z ##[group]Run set -euo pipefail
+2026-11-30T18:51:53.4942242Z [36;1mset -euo pipefail[0m
+2026-11-30T18:51:53.4942448Z [36;1mcd candidate[0m
+2026-11-30T18:51:53.4942671Z [36;1mbase=$(git merge-base "$BASE_SHA" HEAD)[0m
+2026-11-30T18:51:53.4943037Z [36;1mpython3 ../workflow-tools/.github/scripts/artifact_prefetch.py "$base" HEAD[0m
+2026-11-30T18:51:53.4969718Z shell: /usr/bin/bash -e {0}
+2026-11-30T18:51:53.4969942Z env:
+2026-11-30T18:51:53.4970153Z   BASE_SHA: c8c1a3cb68e2930bfbd2eb69136fdb829971ee2a
+2026-11-30T18:51:53.4970416Z ##[endgroup]
+2026-11-30T18:51:54.1406280Z {"batches": 1, "changed_blobs": 29, "missing_blobs": 29}
+2026-11-30T18:51:54.2197001Z ##[group]Run set -euo pipefail
+2026-11-30T18:51:54.2197334Z [36;1mset -euo pipefail[0m
+2026-11-30T18:51:54.2197647Z [36;1mtest -n "$AWS_ACCESS_KEY_ID" && test -n "$AWS_SECRET_ACCESS_KEY"[0m
+2026-11-30T18:51:54.2198038Z [36;1mcd candidate[0m
+2026-11-30T18:51:54.2198263Z [36;1mbase=$(git merge-base "$BASE_SHA" HEAD)[0m
+2026-11-30T18:51:54.2198689Z [36;1mpython3 ../trusted/tools/artifacts/artifacts.py migrate "$base" HEAD[0m
+2026-11-30T18:51:54.2199026Z [36;1mgit diff --cached --check[0m
+2026-11-30T18:51:54.2230788Z shell: /usr/bin/bash -e {0}
+2026-11-30T18:51:54.2231003Z env:
+2026-11-30T18:51:54.2231320Z   AWS_ACCESS_KEY_ID: ***
+2026-11-30T18:51:54.2231618Z   AWS_SECRET_ACCESS_KEY: ***
+2026-11-30T18:51:54.2231832Z   AWS_REGION: us-west-2
+2026-11-30T18:51:54.2232069Z   BASE_SHA: c8c1a3cb68e2930bfbd2eb69136fdb829971ee2a
+2026-11-30T18:51:54.2232316Z ##[endgroup]
+2026-11-30T18:52:00.7555145Z artifacts: upload store/sha256/eb/ebe1fd85523490ae56b13454472df9916f8175f42e4c839ee985e437e6e06832: aws: [ERROR]: An error occurred (InvalidAccessKeyId) when calling the PutObject operation: The AWS Access Key Id you provided does not exist in our records.
+2026-11-30T18:52:00.7680388Z ##[error]Process completed with exit code 2.
+2026-11-30T18:52:00.7775487Z Post job cleanup.
+2026-11-30T18:52:00.8475163Z [command]/usr/bin/git version
+2026-11-30T18:52:00.8508577Z git version 2.56.1
+2026-11-30T18:52:00.8542335Z Temporarily overriding HOME='/home/runner/work/_temp/89dce36c-fffe-4853-92c5-115ea39c70a1' before making global git config changes
+2026-11-30T18:52:00.8543176Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T18:52:00.8547329Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/crypto/crypto/candidate
+2026-11-30T18:52:00.8582794Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T18:52:00.8613580Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T18:52:01.5754925Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T18:52:01.5779167Z http.https://github.com/.extraheader
+2026-11-30T18:52:01.5787726Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-11-30T18:52:01.5818327Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T18:52:01.6806374Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T18:52:01.6842183Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T18:52:01.7950169Z Post job cleanup.
+2026-11-30T18:52:01.8667328Z [command]/usr/bin/git version
+2026-11-30T18:52:01.8706895Z git version 2.56.1
+2026-11-30T18:52:01.8736588Z Temporarily overriding HOME='/home/runner/work/_temp/1d96a664-00e9-48fb-8f87-1101a3e05f50' before making global git config changes
+2026-11-30T18:52:01.8737834Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T18:52:01.8741389Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/crypto/crypto/workflow-tools
+2026-11-30T18:52:01.8777631Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T18:52:01.8809007Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T18:52:01.9843467Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T18:52:01.9880936Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T18:52:02.0830854Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T18:52:02.0865323Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T18:52:02.1988425Z Post job cleanup.
+2026-11-30T18:52:02.2691995Z [command]/usr/bin/git version
+2026-11-30T18:52:02.2731556Z git version 2.56.1
+2026-11-30T18:52:02.2762628Z Temporarily overriding HOME='/home/runner/work/_temp/439877c4-6eb6-4c25-b8e9-d854f2449dbb' before making global git config changes
+2026-11-30T18:52:02.2763705Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T18:52:02.2767000Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/crypto/crypto/trusted
+2026-11-30T18:52:02.2803826Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T18:52:02.2837081Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T18:52:02.3902855Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T18:52:02.3940750Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T18:52:02.4914825Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T18:52:02.4950583Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T18:52:02.6070582Z Cleaning up orphan processes
+2026-11-30T18:52:02.6448501Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+

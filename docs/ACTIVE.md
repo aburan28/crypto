@@ -25,7 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Qualify finite nonpole signed extension-point jets over Fp2 using the existing formula, complete F49 and ten nonrational-x P192 translations, full canonical/curve/sign controls and separate costs (Codex, started 2026-11-30, branch codex/p192-degree311-signed-extension-jet-source-20261130; predecessor result PR #6098 merged, 35 final result blobs verified; tracking PR #6100 merged before implementation publication; source review/compile in progress; Round72 full-order scalar extraction and cheap same-curve CM action remain open). [pcc:unverified]
+- [x] Qualify finite nonpole signed extension-point jets over Fp2: complete F49,45-call P192 and five-point CM carrier scopes, two signed derivative controls, three fresh comparisons and ten corruptions passed; P192 extension core646M/632A/1I, toy regression retained (Codex,2026-11-30, source PR #6109 merged; results PR #6116 published, all44 result blobs verified). No physical or full-order extraction admission. [pcc:unverified]
+- [ ] Pursue Round72 unknown-index localization on the original public coordinate targets, with fully charged coverage/row-evaluation controls; native bounded recovery works once a nonzero-denominator witness exists, but full-order scalar extraction and cheap same-curve CM action remain open (Codex,2026-11-30). [pcc:unverified]
 
 - [ ] Complete full32target/sixround fixed80 compact endpoint panels over239/244-bit fields: field239 successor1807 complete and published in PR #6107; field244 record1846 registered under separately frozen3600s budget, unchanged full workload; tracking PR #6108 (Codex, started2026-11-30, branch research/conductor80-field244-endpoints-20261130; original1706 immutable CENSORED, L0 clocks unadmitted, End proof review/conventional80 model open). [pcc:unverified]
 
