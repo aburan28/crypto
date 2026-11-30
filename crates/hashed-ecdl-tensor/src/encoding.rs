@@ -1226,6 +1226,65 @@ impl Encoder {
         Ok(Self::slice(&product, 0, out_width))
     }
 
+    /// Build the **evaluation subgraph** of a Toom-3 multiplication as a
+    /// standalone network, for a width lower-bound measurement only. It is
+    /// not a valid multiplier (no interpolation): the four products below are
+    /// a subgraph of any full Toom-3 circuit, so a width lower bound here is a
+    /// lower bound for the full gadget.
+    pub fn toom3_evaluation_network(
+        bits: usize,
+        multiplier: Multiplier,
+        meter: &Meter,
+    ) -> Result<Network> {
+        let mut encoder = Encoder::new();
+        encoder.set_multiplier(multiplier);
+        let a = encoder.input_word(bits, meter)?;
+        let b = encoder.input_word(bits, meter)?;
+        let h = bits / 3;
+        if h == 0 {
+            return Err(invalid("toom3 proxy width"));
+        }
+        let hw = bits - 2 * h;
+        let a0 = Self::pad(&Self::slice(&a, 0, h), hw)?;
+        let a1 = Self::pad(&Self::slice(&a, h, h), hw)?;
+        let a2 = Self::slice(&a, 2 * h, hw);
+        let b0 = Self::pad(&Self::slice(&b, 0, h), hw)?;
+        let b1 = Self::pad(&Self::slice(&b, h, h), hw)?;
+        let b2 = Self::slice(&b, 2 * h, hw);
+        let sw = hw + 2;
+        let sum3 = |encoder: &mut Encoder, x: &Word, y: &Word, z: &Word| -> Result<Word> {
+            let x = Self::pad(x, sw)?;
+            let y = Self::pad(y, sw)?;
+            let z = Self::pad(z, sw)?;
+            let s = encoder.integer_add(&x, &y, meter)?;
+            let s = Self::slice(&s, 0, sw);
+            let s = encoder.integer_add(&s, &z, meter)?;
+            Ok(Self::slice(&s, 0, sw))
+        };
+        let sa = sum3(&mut encoder, &a0, &a1, &a2)?;
+        let sb = sum3(&mut encoder, &b0, &b1, &b2)?;
+        let a1s = Self::shift_left(&a1, 1, sw)?;
+        let a2s = Self::shift_left(&a2, 2, sw)?;
+        let b1s = Self::shift_left(&b1, 1, sw)?;
+        let b2s = Self::shift_left(&b2, 2, sw)?;
+        let a0p = Self::pad(&a0, sw)?;
+        let b0p = Self::pad(&b0, sw)?;
+        let s2a = encoder.integer_add(&a0p, &a1s, meter)?;
+        let s2a = Self::slice(&s2a, 0, sw);
+        let s2a = encoder.integer_add(&s2a, &a2s, meter)?;
+        let s2a = Self::slice(&s2a, 0, sw);
+        let s2b = encoder.integer_add(&b0p, &b1s, meter)?;
+        let s2b = Self::slice(&s2b, 0, sw);
+        let s2b = encoder.integer_add(&s2b, &b2s, meter)?;
+        let s2b = Self::slice(&s2b, 0, sw);
+        // Four of the five Toom-3 pointwise products (0, 1, 2, infinity).
+        let _p0 = encoder.multiply(&a0, &b0, meter)?;
+        let _p1 = encoder.multiply(&sa, &sb, meter)?;
+        let _p2 = encoder.multiply(&s2a, &s2b, meter)?;
+        let _pinf = encoder.multiply(&a2, &b2, meter)?;
+        encoder.finish(meter)
+    }
+
     fn karatsuba_mul(
         &mut self,
         a: &Word,
