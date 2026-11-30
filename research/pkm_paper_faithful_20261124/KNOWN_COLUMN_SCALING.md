@@ -589,3 +589,20 @@ double-anchored relation pin it.
 2 on the auxiliary search. That search is `f·p/2 ≈ 48M` additions against a
 total of ~1 800 S, so the twist is worth at most ~15 % here, and nothing on
 smooth `p` where the supersingular tower already removes the search entirely.
+
+## `2^31 − 1` settled: 13.4× on five seeds, flat peak
+
+Five seeds at `K = 48M` (707 anchors, 4.3 %), all collapsed to 102–356 rows, all
+verified:
+
+| seed | 1 | 2 | 3 | 4 | 5 |
+|:--|--:|--:|--:|--:|--:|
+| `S` | 1 345.1 | 1 828.8 | 1 928.1 | 1 402.8 | 1 995.6 |
+
+Median **1 828.8** (spread 1.5×) against plain 24 476.6 = **13.4×**.
+`K = 60M` (868 anchors, 5.3 %) gives 1 382.8 / 2 087.8 — the same within noise —
+so the peak is flat across 4–5 % and there is nothing further from raising `K`.
+
+That is the settled best number of this program: a base-agnostic,
+model-guided, five-seed-verified **13.4×** on the repository's principal
+benchmark `p = 2^31 − 1`.
