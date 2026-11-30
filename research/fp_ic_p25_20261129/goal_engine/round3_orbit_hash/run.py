@@ -349,6 +349,7 @@ def main() -> int:
             "platform": platform.platform(),
             "machine": platform.machine(),
         },
+        "command": [sys.executable, *sys.argv],
         "manifest_sha256": hashlib.sha256(MANIFEST_PATH.read_bytes()).hexdigest(),
         "raw_sha256": raw_hash,
         "wall_seconds": time.perf_counter() - started,
