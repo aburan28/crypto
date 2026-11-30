@@ -24,13 +24,14 @@ Previous pinned goal: Develop and independently validate a Rust index-calculus m
 Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrough for the DLP in Jacobians of genus g >= 2 hyperelliptic curves over prime fields: a measured, fully charged improvement in exponent or constant over the lab's best index calculus, and over matched rho where IC already wins. Targets: genus 3 prime-order Jacobians (exponent 1 via a transfer to a plane quartic and Diem's index calculus, against 4/3 for double large prime and 3/2 for rho), genus 2 (no known IC beats rho's exponent, so constants and structure), and the genus-g exponent ladder. (Owner, 2026-11-20. Previous goal, kept for reference: subexponential IC for ordinary elliptic curves over prime fields.)
 
 ## Active items
+- [ ] f4_fp memory-traffic fixes from the f4-vs-msolve profile: (1) stop re-zeroing dense buffers every step, (2) reuse a row arena instead of per-row Vec allocations, (3) cache-friendlier monomial interning; outputs must stay bit-identical (basis fingerprints), with paired before/after timing on the Semaev systems and the f4_fp_bench suite (claude, started 2026-11-30, branch claude/ecstatic-babbage-tmob9u). Notes: `research/unconditional_ic_fp_20261129/f4_vs_msolve/`. [pcc:unverified]
 
-- [ ] Qualify the explicit degree-311 evaluator at nonrational-x Fp5 kernel poles and signed off-kernel points, retaining direct references, complete costs and corrupted-input controls; keep Round72 full-order coordinate selection open (Codex, started 2026-11-30, branch codex/p192-degree311-fp5-poles-20261130). [pcc:unverified]
+- [ ] Qualify the explicit degree-311 evaluator at nonrational-x Fp5 kernel poles and signed off-kernel points, retaining direct references, complete costs and corrupted-input controls; keep Round72 full-order coordinate selection open (Codex, started 2026-11-30, branch codex/p192-degree311-fp5-poles-20261130; tracking PR #6134). [pcc:unverified]
 
 - [x] Qualify finite nonpole signed extension-point jets over Fp2: complete F49,45-call P192 and five-point CM carrier scopes, two signed derivative controls, three fresh comparisons and ten corruptions passed; P192 extension core646M/632A/1I, toy regression retained (Codex,2026-11-30, source PR #6109 merged; results PR #6116 published, all44 result blobs verified). No physical or full-order extraction admission. [pcc:unverified]
 - [ ] Pursue Round72 full-order unknown-index localization and CM coordinate selection: source PR #6129 merged; fixed public-prefix study completed with 24 main no-hits through index 4095, full zero/label controls, fresh comparisons and eight artifact rejections. Publish results and retain priced selector/point-descent obligation; cached fifth-coordinate baseline already exists in Round44 (Codex, 2026-11-30, branch codex/p192-round72-public-coverage-results-20261130; results PR #6132 published, scoped checks complete). [pcc:unverified]
 
-- [ ] Complete full32target/sixround fixed80 compact endpoint panels over239/244-bit fields: field239 successor1807 complete and published in PR #6107; field244 record1846 registered under separately frozen3600s budget, unchanged full workload; tracking PR #6108 (Codex, started2026-11-30, branch research/conductor80-field244-endpoints-20261130; original1706 immutable CENSORED, L0 clocks unadmitted, End proof review/conventional80 model open). [pcc:unverified]
+- [x] Execute full32target/sixround fixed80 compact endpoint panels over239/244-bit fields: both6762row panels/native Rust analysis and both independent GP replays PASS, field2396174/field2446175endpoint checks plus1601compact checks each; original161-bit panel preserved (Codex, completed execution2026-11-30, branch research/conductor80-field244-endpoints-20261130; field239 PR #6107, tracking-only #6110 merged, completed-results PR #6143; original1706 immutable CENSORED, L0 clocks unadmitted, End proof review/conventional80 model open). [pcc:unverified]
 
 - [x] Coordinate-index follow-up for synthetic split-cover relations (Codex, started 2026-11-30, branch codex/cover-coordinate-index-20261130, PR #6052)
 
@@ -84,6 +85,13 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   publication, independent divisor-map replay, catalog promotion, and review
   remain pending).
   [pcc:unverified]
+
+- [ ] Split the companion-quotient package verification command below GitHub
+  Actions' 21,000-character `run` limit, preserve every installed-binary
+  assertion, and add a static regression guard before replaying publication
+  from an exact successor head (Codex, started 2026-11-30, branch
+  codex/release-installed-sweep-split-20261130; local successor pending the
+  active PCC lane before draft-PR publication). [pcc:unverified]
 
 - [ ] Add a separately typed, deterministic non-hyperelliptic genus-3 Picard
   lane for each supported direct short-Weierstrass target using
@@ -262,7 +270,17 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   remainder, Protocol 016 quotient, direct-pair and support-matched random
   bilinear controls (Codex, started 2026-11-30, branch
   `research/primefield-ic-signed-mumford-lift-20261130`, registration PR #6122
-  and protocol PR #6124 auto-merged; source draft PR #6128).
+  and protocol PR #6124 auto-merged; source PR #6128 merged; first frozen
+  `p31,n5,fresh,main,candidate` local arm exited 124 at 900 seconds with empty
+  partial output and stderr; development evidence retained, qualified panel
+  open; result PR #6136).
+  [pcc:unverified]
+
+- [ ] Preregister and test fraction-free Schur-complement rank charts for the
+  exact multiplication pencil, with exhaustive chart-coverage witnesses,
+  matched random linear pencils, direct-pair and Protocol 006/016 controls
+  (Codex, started 2026-11-30, branch
+  `research/primefield-ic-fraction-free-schur-20261130`, draft PR #6141).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
@@ -327,7 +345,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Exhaust the currently implemented compatible local degree-311 evaluator benchmarks (Codex, completed 2026-11-30; external matrix #5785: 594 batches, 55/66 A/A pass; native resultant source #5790 and result branch codex/p192-degree311-resultant-results-20261130: 432 batches, 30/48 A/A pass; all signed-output checks agree; finite matrix complete with failures retained. Unavailable engines, new specialization/degree scaling, the complete E4 walk and Round-72 extraction remain separate). [pcc:unverified]
 - [x] Split S_3-chain (auxiliary-variable) vs full S_{m+1} decomposition systems over F_p: paired msolve A/B (superseded by the in-house Rust F4 at the owner's request; result: m = 3 chain 2.0–2.8× slower, m = 4 tree 12–17× faster on 8/8, planted 3.3–14×, every gate passed; completed 2026-11-30) on identical seeded instances (factor base μ_k, m = 3, 4), brute-force solution-count control, A/A repeat; development check, no speed claim vs rho (claude, started 2026-11-29, branch claude/ecstatic-babbage-tmob9u, PR #5765). Notes: `research/unconditional_ic_fp_20261129/split/`. [pcc:unverified]
-- [ ] Pursue original80-bit evaluated End-conductor crossing: conventional44-bit full crossing/endpoints checked; actual80-bit prime parameter compact point/kernel/wide-cofactor components and full32target/sixround endpoint panel now replayed. Next certify global normalized-cover/genus/descent/dual/End identification and retain conventional80-bit domain-equation criterion; high-fidelity wall/additional80fields remain open (Codex, continued 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
+- [ ] Pursue original80-bit evaluated End-conductor crossing: conventional44-bit full crossing/endpoints checked; actual80-bit prime parameter compact point/kernel/wide-cofactor components and full32target/sixround endpoint panel now replayed. Next certify global normalized-cover/genus/descent/dual/End identification and retain conventional80-bit domain-equation criterion; additional161/239/244-bit field panels complete; high-fidelity wall admission remains open (Codex, continued 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
 
 - [x] Qualify the P-192 degree-311 map with native PARI 2.19.1: exact codomain and all D/N/M coefficients match; 40 signed full-point outputs and all 16 frozen checks pass; correctness only (Codex, completed 2026-11-29, tracking PR #5752; source PR #5755; result PR #5760, branch codex/p192-degree311-pari-result-20261129). [pcc:unverified]
 - [x] Replay the frozen P-192 degree-311 certificate with separate GMP arithmetic: all 310 kernel points, D/N/M coefficients, 28 saved and 12 additional signed outputs, and 34 named checks pass; same author/host, no external signature (Codex, completed 2026-11-29, tracking PR #5739; merged source PR #5744; tracking/result PRs #5739/#5744/#5748; final result PR #5751, branch codex/p192-degree311-replay-complete-20261129). [pcc:unverified]
