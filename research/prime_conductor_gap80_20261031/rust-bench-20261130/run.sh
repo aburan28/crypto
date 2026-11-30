@@ -1,13 +1,15 @@
 #!/bin/bash
 set -euo pipefail
 stage=${1:?qualify, qual-check, prepare, bench or check}
+label=${2:-a}
+[[ "$label" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 2
 [[ "$stage" =~ ^(qualify|qual-check|prepare|bench|check)$ ]] || exit 2
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"
 study=research/prime_conductor_gap80_20261031
 bench="$study/rust-bench-20261130"
 runs=/workspace/recovery-tools/conductor-local-runs
-out="$runs/endpoint-$stage-a"
+out="$runs/endpoint-$stage-$label"
 bash "$study/rust-local-20261130/git-custody.sh" "$out" inverse
 sha256sum -c "$bench/backend.sha256" > "$out/backend-check.txt"
 sha256sum -c "$study/rust-local-20261130/dual-success.sha256" > "$out/dual-check.txt"
@@ -18,12 +20,12 @@ ulimit -v 12582912
 if [[ "$stage" == qualify ]]; then
   cmd=(timeout --kill-after=60s 300s "$binary" qualify "$out/data")
 elif [[ "$stage" == prepare ]]; then
-  test "$(cat "$runs/endpoint-qual-check-a/exit")" = 0
-  rg -q '^PASS independent endpoint replay' "$runs/endpoint-qual-check-a/stdout"
+  test "$(cat "$runs/endpoint-qual-check-b/exit")" = 0
+  rg -q '^PASS independent endpoint replay' "$runs/endpoint-qual-check-b/stdout"
   cmd=(timeout --kill-after=60s 120s "$binary" prepare "$study/rust-cm40-20261129/candidate.json" "$study/rust-local-20261130/constructed40-result.json" "$out/data")
 elif [[ "$stage" == bench ]]; then
-  test "$(cat "$runs/endpoint-qual-check-a/exit")" = 0
-  rg -q '^PASS independent endpoint replay' "$runs/endpoint-qual-check-a/stdout"
+  test "$(cat "$runs/endpoint-qual-check-b/exit")" = 0
+  rg -q '^PASS independent endpoint replay' "$runs/endpoint-qual-check-b/stdout"
   sha256sum -c "$bench/inputs.sha256" > "$out/input-check.txt"
   cmd=(timeout --kill-after=60s 3600s "$binary" bench "$runs/endpoint-prepare-a/data/cases.json" "$out/data")
 else

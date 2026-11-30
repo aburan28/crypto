@@ -1,7 +1,8 @@
 must(v,msg)=if(!v,error(msg));
+readvec(path)=eval(strjoin(readstr(path),""));
 {
  iferr(
- my(v=read(getenv("BENCH_REPLAY")),answers=read(getenv("BENCH_ANSWERS")),pr=v[1],N=v[2],q=v[3],models=v[4],points=v[5],solved=v[6],scalars=v[7],ic=v[8],curves,checks=0);
+ my(v=readvec(getenv("BENCH_REPLAY")),answers=readvec(getenv("BENCH_ANSWERS")),pr=v[1],N=v[2],q=v[3],models=v[4],points=v[5],solved=v[6],scalars=v[7],ic=v[8],curves,checks=0);
  must(isprime(pr)&&isprime(q)&&N%q==0&&N%q^2!=0,"prime field/subgroup and exact cofactor");
  curves=vector(#models,jj,ellinit([0,0,0,models[jj][1],models[jj][2]],pr));
  for(mm=1,#models,
