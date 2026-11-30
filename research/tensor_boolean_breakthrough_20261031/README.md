@@ -441,7 +441,8 @@ The null changes only the global wiring of interior ports while preserving the v
     engine hypotheses and an explicit exponent, followed by total-cost
     composition. See
     [`UNIFORM_ENGINE_SOURCE_AUDIT.md`](UNIFORM_ENGINE_SOURCE_AUDIT.md).
-    `lake build UniformEngineCertificate` completes 9,695 jobs.
+    `lake build UniformEngineCertificate` completes 9,695 jobs, and the full
+    staged proof gate reports `PASS 672 thm 0 trusted`.
     [pcc:unverified]
 34. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
 35. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.

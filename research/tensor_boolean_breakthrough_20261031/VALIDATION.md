@@ -2566,4 +2566,11 @@ uniform size/node-cost bounds and the hypotheses corresponding to (E) and
 (N), derivation of the explicit exponent certificate, and composition with
 relation collection, linear algebra, recovery, and verification. Therefore
 this is not yet a subexponential prime-field ECDLP theorem.
+
+The full staged proof gate reports:
+
+```text
+PASS 672 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
 [pcc:unverified]
