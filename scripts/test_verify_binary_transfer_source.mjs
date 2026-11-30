@@ -27,7 +27,7 @@ const verifier = join(root, "scripts/verify_binary_transfer_source.mjs");
 const corpusPath = join(root, "docs/curves/binary-subgroup-transfer-certificates.json");
 const receiptPath = join(
   root,
-  "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json",
+  "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json",
 );
 
 function corpus() {

@@ -1,0 +1,9 @@
+# Actual42-bit forward construction, L0 diagnostic
+
+[pcc:unverified] Local AMD EPYC9V74 VM,2026-11-30: native Rust evaluates prime degree3124112184107 over an86-bit field and emits the explicit quotient/three nonkernel images. Independent PARI endpoint/order/scalar checks pass. One process observation1695.499seconds remains L0 unadmitted; no matched timing or full bit-work claim. Norm1 inverse/9 extra modular products/4 reductions,0 GCD/fallback. Dual/endpoint panel pending; original80-bit criterion unchanged.
+
+[Study/report](../../research/prime_conductor_gap80_20261031/reports/run-20261130T0654Z/REPORT.md), [PDF](report.pdf), [graph](forward-crossing.svg). Raw main/check archives, source/native/input hashes, independent checker, extraction/repack and retrospective bench.record are linked there. Catalog status invalid means timing admission, not a failed forward mathematical check. Git custody is owner-authorized; no local S3 upload asserted.
+
+[pcc:unverified] Auxiliary follow-up: one actual probe image has exact prime order3124112184107 and the quotient/twist/fresh count checks pass; dual input contains all3 actual main images. One849.214second observation remains L0 unadmitted. [Probe report](../../research/prime_conductor_gap80_20261031/reports/run-20261130T0730Z/REPORT.md), [PDF](probe-report.pdf), [order graph](probe-order.svg). The separate retrospective probe catalog record is invalid for timing admission; no new ECDLP panel is claimed.
+
+[pcc:unverified] Original dual follow-up: actual double quotient/three compositions and subgroup inverse transfers pass independent PARI. One1717.951second process observation is L0 unadmitted. [Full42-bit report](../../research/prime_conductor_gap80_20261031/reports/run-20261130T0804Z/REPORT.md), [PDF](full-crossing-report.pdf), [checked relations](checked-crossing.svg). Separate retrospective dual catalog invalid for timing admission; no new endpoint solver runtime is claimed.

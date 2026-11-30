@@ -174,7 +174,10 @@ SemanticallyCorrect /\
 | Arity-independent long-engine coefficient | `concrete_long_engine_uniform_coefficient` | Verified |
 | Complete concrete engine wrapper | `concrete_full_engine_uniform_envelope` | Verified under `UniReq` and `r <= inputLength` |
 | Fixed-arity concrete engine rate | `concrete_full_engine_fixed_arity_subexponential` | Verified with quantifiers `forall r, forall k, exists C` |
-| Growing-arity `UniReq` upper bound and remaining phase bounds | `semantic_correct` and phase-bound fields | Open |
+| Explicit production `UniReq` exponent | `ProductionExplicitExponent`, `productionExplicitExponent_req` | Verified with `16*(edgeFamily r).Zu L+127` |
+| Executable unbounded arity schedule | `ProductionGrowingSchedule`, `productionGrowingSchedule_eventually_unbounded` | Verified; bounded search, no choice in the definition |
+| Scheduled complete-engine rate | `concrete_full_engine_explicit_growing_arity_subexponential` | Verified for every admitted `engFullH` call on the explicit schedule |
+| Remaining relation/linear-algebra and recovery/verification phase bounds | `semantic_correct` and remaining phase-bound fields | Open |
 
 The target build completed 9,696 jobs and the full scoped proof gate reports
 `PASS 689 thm 0 trusted`.  `#print axioms` reports
@@ -184,22 +187,16 @@ project-specific axiom occurs.
 
 ## Remaining formal obligations
 
-1. Prove a growing-arity upper bound for the production `UniReq` value. The
-   checked lower bound shows that every exponent already pays
-   `20532*(r+1)*Xs(n)^3`; a balanced upper bound of order `n/(r+1)` can hold
-   only when `20532*(r+1)^2*Xs(n)^3` fits in a constant multiple of `n`.
-   The fixed-family `uniReq_expG` theorem does not establish this quantifier
-   order.
-2. Connect the checked concrete wrapper to the engine phase function used by
-   `ECDLPAdapterCostCertificate`, using the growing-arity `UniReq` upper bound
-   rather than a hidden fixed-`r` constant.
-3. Supply the remaining explicit phase bounds required by
+1. Connect the new scheduled concrete-wrapper theorem to the exact engine
+   phase field consumed by the end-to-end adapter, without strengthening it
+   to a false all-arities-uniform statement.
+2. Supply the remaining explicit phase bounds required by
    `ECDLPAdapterCostCertificate`; the generic natural-number exponent,
    half-density retry multiplication, and schedule composition are now
    checked.
-4. Prove the per-round cost is seed-independent or replace the fixed-cost
+3. Prove the per-round cost is seed-independent or replace the fixed-cost
    multiplication with a seed-dependent expected-work theorem.
-5. Only then instantiate the checked consumer theorem as a subexponential
+4. Only then instantiate the checked consumer theorem as a subexponential
    prime-field ECDLP theorem.
 
 [pcc:unverified]

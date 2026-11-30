@@ -1,0 +1,347 @@
+name: H116 twist anti-fixed class custody
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PRODUCER_SHA256: e3085af9fdb4c4648c413cbff7a84ed8eae3fdffbcea50760e8eb276f4f8e7e6
+  VERIFIER_SHA256: 13ae152cbf87a48e12f4ecb6e1022ae135d2f8f4e19e173435d7f7c2b6526a93
+  SHARED_SHA256: e5f508ffb20586f500b0c54c8f6529a6157893a339f9dc42cdd5356c689ecdc8
+  FIELD_SHA256: 577015b44fae9828b9bddf1b2afc0403e4f44d732b3a01325f42253f0982cc82
+  HASH_SHA256: 2bafe271f1b2f6e6eb1a100f672f81e2b16bbe30b6db29ac579c0740dfe9eddf
+  LEAN_SHA256: 5e71528efd0884842bc59fb6afcea879e360694b909fe4982a6c953f2b1a4a7f
+  PROTOCOL_SHA256: f1218a90ecdcfb1f5697294265d96d4f3b3909c3394527528f648842148ab8a8
+  LAUNCH_SHA256: af6e7cc9dbb8262428cdb4715854581dea9dc72413c65f84d2e584fc6f7ed9c0
+  SOURCE_GATE_SHA256: 242a3aedcae16d9bd63abadef3e10d5b6c4cdbc988ab9b9f94998d44679c7303
+  COHORT_SHA256: 29e2fd5596ce3ed8e93933161e05b92229cd3065a892bc8ee59d6265f6fa2d99
+  LIFT_SOURCE_SHA256: 674bbf55476b18b8444daccd3639262303355e454735a3a9c5915370781145b8
+  LIFT_RESULT_SHA256: f066f40a89efbfb6195ddb5ba8f71f0a0bcb50331157a0133356c8c541c3e85c
+  R2T_PRODUCER_SHA256: 8da02901c5621f24e2c1678bce73f3d098b2e409eaf4b05789dae1ebdc5d222d
+  R2T_VERIFIER_SHA256: 3e30e2e92bbc77e11d14819a2f0ceb21a74e52b728e515256f5624b82053bbfe
+  R2T_RESULT_SHA256: aeccf0e6dde5442811bb4c31d52ca67ca0637fd2807e574b521d9269f0882578
+  PREDECESSOR_RESULT_SHA256: 57b59c581775b9086b5d04b42a24d46e381acfc48121fd4942a4dbeea9d65a0d
+  PREDECESSOR_LEDGER_XZ_SHA256: 9b21c02a1c98662e26b84f8d43216abb347e5a4b4e1dbfc61c42dbecf8514860
+  PREDECESSOR_LEDGER_SHA256: bc39a9812eb7e0433d436f0609315e72d598b4e6381756541a3240b059494414
+  PREDECESSOR_VERIFIER_SHA256: 482ba70ac37121e538c96f32dd3bd30d2f791fc07bb840d6c727806b0266c90e
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/h116-twist-anti-fixed-class.yml
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_PROTOCOL.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_LAUNCH.json
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_SOURCE_GATE.md
+            /research/h116_truncated_fiber_traces_20261118/COHORT_V2.json
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_PARENT_CHILD_FROBENIUS_LIFT_TREE_RESULT.json
+            /research/h116_truncated_fiber_traces_20261118/evidence/h116-r2t-46360683864/result.json
+            /research/h116_truncated_fiber_traces_20261118/evidence/h116-affine-class-46370817790/result.json
+            /research/h116_truncated_fiber_traces_20261118/evidence/h116-affine-class-46370817790/models.tsv.xz
+            /research/h116_truncated_fiber_traces_20261118/h116_twist_anti_fixed_class.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_twist_anti_fixed_class_verify.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_affine_class_finite_field_verify.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_producer.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_field.rs
+            /src/hash/sha256.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_chiral_branch_residual_parity.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_rational_two_torsion.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_rational_two_torsion_verify.rs
+            /research/h116_truncated_fiber_traces_20261118/lean/H116ReturnPhase.lean
+      - name: Verify the merged pre-result contract
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          study=research/h116_truncated_fiber_traces_20261118
+          printf '%s  %s\n' \
+            "$PRODUCER_SHA256" "$study/h116_twist_anti_fixed_class.rs" \
+            "$VERIFIER_SHA256" "$study/h116_twist_anti_fixed_class_verify.rs" \
+            "$SHARED_SHA256" "$study/h116_producer.rs" \
+            "$FIELD_SHA256" "$study/h116_field.rs" \
+            "$HASH_SHA256" "src/hash/sha256.rs" \
+            "$LEAN_SHA256" "$study/lean/H116ReturnPhase.lean" \
+            "$PROTOCOL_SHA256" "$study/CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_PROTOCOL.md" \
+            "$LAUNCH_SHA256" "$study/CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_LAUNCH.json" \
+            "$SOURCE_GATE_SHA256" "$study/CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_SOURCE_GATE.md" \
+            "$COHORT_SHA256" "$study/COHORT_V2.json" \
+            "$LIFT_SOURCE_SHA256" "$study/h116_chiral_branch_residual_parity.rs" \
+            "$LIFT_RESULT_SHA256" "$study/CHIRAL_PARENT_CHILD_FROBENIUS_LIFT_TREE_RESULT.json" \
+            "$R2T_PRODUCER_SHA256" "$study/h116_affine_torsor_rational_two_torsion.rs" \
+            "$R2T_VERIFIER_SHA256" "$study/h116_affine_torsor_rational_two_torsion_verify.rs" \
+            "$R2T_RESULT_SHA256" "$study/evidence/h116-r2t-46360683864/result.json" \
+            "$PREDECESSOR_RESULT_SHA256" "$study/evidence/h116-affine-class-46370817790/result.json" \
+            "$PREDECESSOR_LEDGER_XZ_SHA256" "$study/evidence/h116-affine-class-46370817790/models.tsv.xz" \
+            "$PREDECESSOR_VERIFIER_SHA256" "$study/h116_affine_class_finite_field_verify.rs" \
+            | sha256sum -c -
+          jq -e --arg producer "$PRODUCER_SHA256" --arg verifier "$VERIFIER_SHA256" \
+            --arg field "$FIELD_SHA256" --arg hash "$HASH_SHA256" \
+            --arg cohort "$COHORT_SHA256" --arg lift "$LIFT_RESULT_SHA256" \
+            --arg r2t "$R2T_RESULT_SHA256" --arg predecessor "$PREDECESSOR_RESULT_SHA256" \
+            --arg predecessor_xz "$PREDECESSOR_LEDGER_XZ_SHA256" \
+            --arg predecessor_ledger "$PREDECESSOR_LEDGER_SHA256" \
+            '.schema=="h116-twist-anti-fixed-class-launch/v1"
+              and .protocol_id=="H116-CHIRAL-FROBENIUS-TWIST-ANTI-FIXED-005"
+              and .producer_source_sha256==$producer
+              and .independent_verifier_sha256==$verifier
+              and .field_source_sha256==$field
+              and .sha256_source_sha256==$hash
+              and .cohort_sha256==$cohort
+              and .lift_tree_result_sha256==$lift
+              and .compatible_table_result_sha256==$r2t
+              and .predecessor_result_sha256==$predecessor
+              and .predecessor_ledger_xz_sha256==$predecessor_xz
+              and .predecessor_ledger_sha256==$predecessor_ledger
+              and .targets==1520
+              and .expected_marked_models==11984
+              and .shuffle_replicates==4096
+              and .producer_repetitions==3
+              and .independent_implementations==2
+              and .timing_scientific==false
+              and .scientific_run_executed==false' \
+            "$study/CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_LAUNCH.json" >/dev/null
+
+  build:
+    needs: contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_PROTOCOL.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_LAUNCH.json
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_SOURCE_GATE.md
+            /research/h116_truncated_fiber_traces_20261118/COHORT_V2.json
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_PARENT_CHILD_FROBENIUS_LIFT_TREE_RESULT.json
+            /research/h116_truncated_fiber_traces_20261118/evidence/h116-r2t-46360683864/result.json
+            /research/h116_truncated_fiber_traces_20261118/evidence/h116-affine-class-46370817790/result.json
+            /research/h116_truncated_fiber_traces_20261118/evidence/h116-affine-class-46370817790/models.tsv.xz
+            /research/h116_truncated_fiber_traces_20261118/h116_twist_anti_fixed_class.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_twist_anti_fixed_class_verify.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_affine_class_finite_field_verify.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_producer.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_field.rs
+            /src/hash/sha256.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_chiral_branch_residual_parity.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_rational_two_torsion.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_rational_two_torsion_verify.rs
+            /research/h116_truncated_fiber_traces_20261118/lean/H116ReturnPhase.lean
+      - name: Install pinned Rust
+        run: rustup toolchain install 1.100.0 --profile minimal
+      - name: Build and run label-free self-tests
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          study=research/h116_truncated_fiber_traces_20261118
+          printf '%s  %s\n' \
+            "$PRODUCER_SHA256" "$study/h116_twist_anti_fixed_class.rs" \
+            "$VERIFIER_SHA256" "$study/h116_twist_anti_fixed_class_verify.rs" \
+            "$SHARED_SHA256" "$study/h116_producer.rs" \
+            "$FIELD_SHA256" "$study/h116_field.rs" \
+            "$HASH_SHA256" "src/hash/sha256.rs" \
+            "$LEAN_SHA256" "$study/lean/H116ReturnPhase.lean" \
+            "$PROTOCOL_SHA256" "$study/CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_PROTOCOL.md" \
+            "$LAUNCH_SHA256" "$study/CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_LAUNCH.json" \
+            "$SOURCE_GATE_SHA256" "$study/CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_SOURCE_GATE.md" \
+            "$COHORT_SHA256" "$study/COHORT_V2.json" \
+            "$LIFT_SOURCE_SHA256" "$study/h116_chiral_branch_residual_parity.rs" \
+            "$LIFT_RESULT_SHA256" "$study/CHIRAL_PARENT_CHILD_FROBENIUS_LIFT_TREE_RESULT.json" \
+            "$R2T_PRODUCER_SHA256" "$study/h116_affine_torsor_rational_two_torsion.rs" \
+            "$R2T_VERIFIER_SHA256" "$study/h116_affine_torsor_rational_two_torsion_verify.rs" \
+            "$R2T_RESULT_SHA256" "$study/evidence/h116-r2t-46360683864/result.json" \
+            "$PREDECESSOR_RESULT_SHA256" "$study/evidence/h116-affine-class-46370817790/result.json" \
+            "$PREDECESSOR_LEDGER_XZ_SHA256" "$study/evidence/h116-affine-class-46370817790/models.tsv.xz" \
+            "$PREDECESSOR_VERIFIER_SHA256" "$study/h116_affine_class_finite_field_verify.rs" \
+            | sha256sum -c -
+          output="$RUNNER_TEMP/h116-twist-anti-fixed-build"
+          mkdir -p "$output"
+          rustc +1.100.0 --edition=2021 -O -D warnings \
+            "$study/h116_twist_anti_fixed_class.rs" -o "$output/producer"
+          rustc +1.100.0 --edition=2021 -O -D warnings \
+            "$study/h116_twist_anti_fixed_class_verify.rs" -o "$output/verifier"
+          rustc +1.100.0 --edition=2021 -O -D warnings \
+            "$study/h116_affine_class_finite_field_verify.rs" -o "$output/predecessor-verifier"
+          rustc +1.100.0 --edition=2021 -O -D warnings \
+            "$study/h116_chiral_branch_residual_parity.rs" -o "$output/lift-tree-control"
+          rustc +1.100.0 --edition=2021 -O -D warnings \
+            "$study/h116_affine_torsor_rational_two_torsion.rs" -o "$output/r2t-control"
+          rustc +1.100.0 --edition=2021 -O -D warnings \
+            "$study/h116_affine_torsor_rational_two_torsion_verify.rs" -o "$output/r2t-verifier"
+          "$output/producer" --selftest > "$output/producer-selftest.txt"
+          "$output/verifier" --selftest > "$output/verifier-selftest.txt"
+          "$output/predecessor-verifier" --selftest > "$output/predecessor-verifier-selftest.txt"
+          "$output/lift-tree-control" --selftest > "$output/lift-tree-selftest.txt"
+          "$output/r2t-control" --selftest > "$output/r2t-selftest.txt"
+          "$output/r2t-verifier" --selftest > "$output/r2t-verifier-selftest.txt"
+          predecessor_ledger="$RUNNER_TEMP/h116-affine-predecessor.tsv"
+          xz -dc "$study/evidence/h116-affine-class-46370817790/models.tsv.xz" \
+            > "$predecessor_ledger"
+          printf '%s  %s\n' "$PREDECESSOR_LEDGER_SHA256" "$predecessor_ledger" | sha256sum -c -
+          "$output/predecessor-verifier" --verify \
+            "$study/evidence/h116-affine-class-46370817790/result.json" \
+            "$predecessor_ledger" > "$output/predecessor-verification.txt"
+          rm -f "$predecessor_ledger"
+          install -m644 "$study/CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_PROTOCOL.md" "$output/protocol.md"
+          install -m644 "$study/CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_LAUNCH.json" "$output/launch.json"
+          install -m644 "$study/CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_SOURCE_GATE.md" "$output/source-gate.md"
+          install -m644 "$study/CHIRAL_PARENT_CHILD_FROBENIUS_LIFT_TREE_RESULT.json" "$output/lift-tree-expected.json"
+          install -m644 "$study/evidence/h116-r2t-46360683864/result.json" "$output/r2t-expected.json"
+          install -m644 "$study/evidence/h116-affine-class-46370817790/result.json" \
+            "$output/predecessor-result.json"
+          install -m644 "$study/evidence/h116-affine-class-46370817790/models.tsv.xz" \
+            "$output/predecessor-models.tsv.xz"
+          jq -n --arg workflow "$GITHUB_SHA" --arg producer "$PRODUCER_SHA256" \
+            --arg verifier "$VERIFIER_SHA256" \
+            '{schema:"h116.twist-anti-fixed-class-build/v1",workflow_revision:$workflow,
+              producer_source_sha256:$producer,independent_verifier_sha256:$verifier,
+              rust_toolchain:"1.100.0",aws_credentials_present:false,scientific_run_executed:false}' \
+            > "$output/build-info.json"
+          manifest="$RUNNER_TEMP/h116-twist-anti-fixed-build.sha256"
+          (cd "$output" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' \
+            | sort -z | xargs -0 sha256sum > "$manifest")
+          install -m644 "$manifest" "$output/SHA256SUMS"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h116-twist-anti-fixed-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-twist-anti-fixed-build
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  run:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h116-twist-anti-fixed-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-twist-anti-fixed-build
+      - name: Run two producers, predecessor controls, and one verifier
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          build="$RUNNER_TEMP/h116-twist-anti-fixed-build"
+          evidence="$RUNNER_TEMP/h116-twist-anti-fixed-evidence"
+          mkdir -p "$evidence"
+          (cd "$build" && sha256sum -c SHA256SUMS)
+          chmod 0555 "$build/producer" "$build/verifier" "$build/lift-tree-control" \
+            "$build/r2t-control" "$build/r2t-verifier"
+          "$build/lift-tree-control" --run-lift-tree "$evidence/lift-tree-replay.json" \
+            > "$evidence/lift-tree.stdout" 2> "$evidence/lift-tree.stderr"
+          cmp "$build/lift-tree-expected.json" "$evidence/lift-tree-replay.json"
+          "$build/r2t-control" --run "$evidence/r2t-replay.json" \
+            > "$evidence/r2t.stdout" 2> "$evidence/r2t.stderr"
+          cmp "$build/r2t-expected.json" "$evidence/r2t-replay.json"
+          "$build/r2t-verifier" --verify "$evidence/r2t-replay.json" \
+            > "$evidence/r2t-verifier.stdout" 2> "$evidence/r2t-verifier.stderr"
+          "$build/producer" --run "$evidence/result.json" "$evidence/models.tsv" \
+            > "$evidence/producer.stdout" 2> "$evidence/producer.stderr"
+          "$build/producer" --run "$evidence/result-replay.json" "$evidence/models-replay.tsv" \
+            > "$evidence/producer-replay.stdout" 2> "$evidence/producer-replay.stderr"
+          cmp "$evidence/result.json" "$evidence/result-replay.json"
+          cmp "$evidence/models.tsv" "$evidence/models-replay.tsv"
+          "$build/verifier" --verify "$evidence/result.json" "$evidence/models.tsv" \
+            > "$evidence/verifier.stdout" 2> "$evidence/verifier.stderr"
+          awk -F '\t' 'BEGIN{OFS="\t"} NR<=2{print; next} !done && $23 != 0 {$21=($21==8?16:8); done=1} {print} END{if(!done) exit 2}' \
+            "$evidence/models.tsv" > "$evidence/mutated-models.tsv"
+          if "$build/verifier" --verify "$evidence/result.json" "$evidence/mutated-models.tsv" \
+            > "$evidence/mutation.stdout" 2> "$evidence/mutation.stderr"; then
+            echo 'independent verifier accepted a mutated twist E[4] count' >&2
+            exit 1
+          fi
+          rm -f "$evidence/mutated-models.tsv"
+          result_sha=$(sha256sum "$evidence/result.json" | cut -d' ' -f1)
+          ledger_sha=$(sha256sum "$evidence/models.tsv" | cut -d' ' -f1)
+          jq -n --arg workflow "$GITHUB_SHA" --arg result "$result_sha" --arg ledger "$ledger_sha" \
+            '{schema:"h116.twist-anti-fixed-class-verification/v1",workflow_revision:$workflow,
+              producer_result_sha256:$result,producer_ledger_sha256:$ledger,
+              independent_model_reconstruction:true,independent_recomputation:true,matched:true}' \
+            > "$evidence/verification.json"
+          verdict=$(jq -r 'if .selected.exact_rules > 0 then "TOTAL_EXACT"
+            elif .selected.covered_exact_rules > 0 then "PARTIAL_EXACT"
+            else "CALIBRATED_NONEXACT" end' "$evidence/result.json")
+          jq -n --arg workflow "$GITHUB_SHA" --arg verdict "$verdict" \
+            '{schema:"h116.twist-anti-fixed-class-run/v1",workflow_revision:$workflow,
+              verdict:$verdict,producer_executions:2,independent_verifications:1,
+              producer_results_byte_identical:true,producer_ledgers_byte_identical:true,
+              lift_tree_control_byte_identical:true,compatible_table_control_byte_identical:true,
+              compatible_table_independently_verified:true,aws_credentials_present:false,
+              timing_scope:"transport diagnostics only"}' > "$evidence/run.json"
+          manifest="$RUNNER_TEMP/h116-twist-anti-fixed-evidence.sha256"
+          (cd "$evidence" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' \
+            | sort -z | xargs -0 sha256sum > "$manifest")
+          install -m644 "$manifest" "$evidence/SHA256SUMS"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h116-twist-anti-fixed-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-twist-anti-fixed-evidence
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  replay:
+    needs: run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h116-twist-anti-fixed-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-twist-anti-fixed-build
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h116-twist-anti-fixed-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-twist-anti-fixed-evidence
+      - name: Run third producer and second independent verification
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          build="$RUNNER_TEMP/h116-twist-anti-fixed-build"
+          evidence="$RUNNER_TEMP/h116-twist-anti-fixed-evidence"
+          replay="$RUNNER_TEMP/h116-twist-anti-fixed-verified"
+          mkdir -p "$replay"
+          (cd "$build" && sha256sum -c SHA256SUMS)
+          (cd "$evidence" && sha256sum -c SHA256SUMS)
+          chmod 0555 "$build/producer" "$build/verifier" "$build/r2t-verifier"
+          "$build/producer" --run "$replay/actions-replay.json" "$replay/models-replay.tsv" \
+            > "$replay/producer.stdout" 2> "$replay/producer.stderr"
+          cmp "$evidence/result.json" "$replay/actions-replay.json"
+          cmp "$evidence/models.tsv" "$replay/models-replay.tsv"
+          "$build/verifier" --verify "$replay/actions-replay.json" "$replay/models-replay.tsv" \
+            > "$replay/verifier.stdout" 2> "$replay/verifier.stderr"
+          "$build/r2t-verifier" --verify "$evidence/r2t-replay.json" \
+            > "$replay/r2t-verifier.stdout" 2> "$replay/r2t-verifier.stderr"
+          cp "$evidence/result.json" "$replay/result.json"
+          cp "$evidence/models.tsv" "$replay/models.tsv"
+          cp "$evidence/lift-tree-replay.json" "$replay/lift-tree-replay.json"
+          cp "$evidence/r2t-replay.json" "$replay/r2t-replay.json"
+          cp "$evidence/verification.json" "$replay/verification.json"
+          cp "$evidence/run.json" "$replay/run.json"
+          jq -n --arg workflow "$GITHUB_SHA" \
+            '{schema:"h116.twist-anti-fixed-class-replay/v1",workflow_revision:$workflow,
+              third_producer_result_byte_identical:true,third_producer_ledger_byte_identical:true,
+              second_independent_verification_matched:true,
+              compatible_table_second_verification_matched:true,
+              aws_credentials_present:false}' > "$replay/replay.json"
+          manifest="$RUNNER_TEMP/h116-twist-anti-fixed-replay.sha256"
+          (cd "$replay" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' \
+            | sort -z | xargs -0 sha256sum > "$manifest")
+          install -m644 "$manifest" "$replay/SHA256SUMS"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h116-twist-anti-fixed-verified-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-twist-anti-fixed-verified
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
