@@ -12,9 +12,12 @@
 
 `record` adds the provenance a wall-time series needs (commit, UTC time,
 CPU model, core count, rustc, panel hash) to the binary's JSON and writes
-one file per run.  `render` draws one small panel per step (relation
-finding, F4, F5, brute-force decomposer, SAT), median seconds per run on a
-log scale, one line per curve of the panel, and writes a Markdown table of
+one file per run.  With `--fp-binary`, it also times the prime-field F4
+(`examples/f4_fp_bench`) on the panel's `prime_field_f4` cases at several
+threads, unpinned, and fails the run when a case's basis fingerprint differs
+from the previous run's.  `render` draws one small panel per step (relation
+finding, F4, F5, brute-force decomposer, SAT, prime-field F4), median seconds
+per run on a log scale, one line per curve or case, and writes a Markdown table of
 the latest run against the previous one and the first.  A change of CPU
 model or panel breaks the line: timings across hosts are not comparable.
 Wall time on shared CI hosts is noisy; a step under ~10 % on one run is
@@ -39,6 +42,7 @@ STEPS = [
     ("f5", "F5"),
     ("decomposer", "Brute-force decomposer"),
     ("sat", "SAT"),
+    ("prime_field_f4", "Prime-field F4, 4 threads"),
 ]
 # Reference categorical palette (dataviz skill), fixed order, light mode.
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
@@ -66,6 +70,35 @@ def cpu_model() -> str:
     return platform.processor() or platform.machine()
 
 
+def prime_field_f4(binary: str, spec: dict) -> tuple[list[dict], list[dict], int]:
+    """Time the prime-field F4 cases at spec["threads"] threads, unpinned."""
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("F4_FP_", "F4_AB_", "KIC_")) and k != "RAYON_NUM_THREADS"}
+    env["RAYON_NUM_THREADS"] = str(spec["threads"])
+    cmd = [binary, str(spec["repeats"]), spec["tier"]]
+    print(f"+ RAYON_NUM_THREADS={spec['threads']} " + " ".join(cmd), file=sys.stderr)
+    proc = subprocess.run(cmd, stdout=subprocess.PIPE, text=True, env=env)
+    lines = {}
+    for line in proc.stdout.splitlines():
+        if line.startswith("{"):
+            d = json.loads(line)
+            lines[d["case"]] = d
+    cells, results, missing = [], [], 0
+    for case in spec["cases"]:
+        d = lines.get(case)
+        if d is None:
+            print(f"prime-field F4 case {case} missing from the benchmark output", file=sys.stderr)
+            missing += 1
+            continue
+        cells.append({"name": case, "max_rows": d["max_rows"], "max_cols": d["max_cols"],
+                      "basis_len": d["basis_len"]})
+        results.append({"step": "prime_field_f4", "cell": case, "skipped": False,
+                        "threads": spec["threads"], "median_s": d["f4_ms"] / 1e3,
+                        "basis_fp": d["basis_fp"], "field_ops": d["field_ops"],
+                        "f4_steps": d["steps"]})
+    return cells, results, (proc.returncode or (1 if missing else 0))
+
+
 def cmd_record(a: argparse.Namespace) -> int:
     panel_bytes = Path(a.panel).read_bytes()
     cmd = [a.binary, "run", "--panel", a.panel, "--threads", str(a.threads)]
@@ -77,6 +110,26 @@ def cmd_record(a: argparse.Namespace) -> int:
         print(f"benchmark produced no output (exit {proc.returncode})", file=sys.stderr)
         return proc.returncode or 1
     run = json.loads(proc.stdout)
+    code = proc.returncode
+    checks = [] if code == 0 else [f"decomposers failed (exit {code})"]
+    spec = json.loads(panel_bytes).get("prime_field_f4")
+    if spec and a.fp_binary:
+        cells, results, fp_code = prime_field_f4(a.fp_binary, spec)
+        run["fp_cells"] = cells
+        run["results"] += results
+        if fp_code:
+            checks.append(f"prime-field F4 failed (exit {fp_code})")
+            code = code or fp_code
+        # the same fixed system must give the same basis every week
+        previous = load_runs(a.history) if Path(a.history).is_dir() else []
+        last = {x["cell"]: x for x in (previous[-1]["results"] if previous else [])
+                if x["step"] == "prime_field_f4"}
+        for x in results:
+            old = last.get(x["cell"])
+            if old and old.get("basis_fp") != x["basis_fp"]:
+                print(f"prime-field F4 {x['cell']}: basis changed from the previous run", file=sys.stderr)
+                checks.append(f"prime-field F4 basis changed on {x['cell']}")
+                code = code or 3
     now = dt.datetime.now(dt.timezone.utc)
     commit = a.commit or sh("git", "rev-parse", "HEAD")
     run["meta"] = {
@@ -89,14 +142,14 @@ def cmd_record(a: argparse.Namespace) -> int:
         "panel_sha256": hashlib.sha256(panel_bytes).hexdigest(),
         "runner": os.environ.get("RUNNER_NAME", platform.node()),
         "note": a.note or "",
-        "verdict_check": "ok" if proc.returncode == 0 else f"failed (exit {proc.returncode})",
+        "verdict_check": "; ".join(checks) if checks else "ok",
     }
     out = Path(a.history)
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{now.strftime('%Y%m%dT%H%MZ')}-{commit[:10] or 'local'}.json"
     path.write_text(json.dumps(run, indent=1) + "\n")
     print(path)
-    return proc.returncode
+    return code
 
 
 def when(r: dict) -> str:
@@ -124,7 +177,7 @@ def series(runs: list[dict]) -> tuple[list[str], dict]:
     cells: list[str] = []
     data: dict = {}
     for i, r in enumerate(runs):
-        for c in r["cells"]:
+        for c in r["cells"] + r.get("fp_cells", []):
             if c["name"] not in cells:
                 cells.append(c["name"])
         seg = (r["meta"]["cpu"], r["meta"]["panel_sha256"])
@@ -163,6 +216,14 @@ def cmd_render(a: argparse.Namespace) -> int:
     if len(cells) > len(SERIES):
         print("more cells than palette slots; extend the figure before adding cells", file=sys.stderr)
     labels = [when(r)[:10] for r in runs]
+    fp_names = {c["name"] for r in runs for c in r.get("fp_cells", [])}
+
+    def pairs():
+        # each step with the cells it runs on: curves for the Koblitz steps, cases for prime-field F4
+        for step, title in STEPS:
+            for c in cells:
+                if (step == "prime_field_f4") == (c in fp_names):
+                    yield step, title, c
 
     if a.png:
         import matplotlib
@@ -217,7 +278,7 @@ def cmd_render(a: argparse.Namespace) -> int:
                    bbox_to_anchor=(0.5, 1.0))
         last = runs[-1]["meta"]
         fig.text(0.01, 0.005,
-                 f"Shared Koblitz panel, one thread, median of each run's repeats. "
+                 f"Koblitz panel on one pinned thread, prime-field F4 on 4. Median of each run's repeats. "
                  f"Latest: {last['commit'][:10]} on {last['cpu']}. Lower is faster.",
                  fontsize=8, color=INK_2)
         fig.tight_layout(rect=(0, 0.04, 1, 0.92))
@@ -253,32 +314,33 @@ def cmd_render(a: argparse.Namespace) -> int:
             lines += ["The latest run is on a different CPU or panel than the one before it, "
                       "so its change column is not a speed change.", ""]
         faster, slower = [], []
-        for step, title in STEPS:
-            for c in cells:
-                x, p = lookup(last, step, c), lookup(prev, step, c)
-                if not (x and p and same_host and p["median_s"] > 0):
-                    continue
-                g = (p["median_s"] - x["median_s"]) / p["median_s"]
-                line = (f"- **{title}, {c}:** {fmt_s(p['median_s'])} to "
-                        f"{fmt_s(x['median_s'])} ({pct(x['median_s'], p['median_s'])})")
-                if g >= SPEEDUP:
-                    faster.append(line)
-                elif g <= -SPEEDUP:
-                    slower.append(line)
+        for step, title, c in pairs():
+            x, p = lookup(last, step, c), lookup(prev, step, c)
+            if not (x and p and same_host and p["median_s"] > 0):
+                continue
+            g = (p["median_s"] - x["median_s"]) / p["median_s"]
+            line = (f"- **{title}, {c}:** {fmt_s(p['median_s'])} to "
+                    f"{fmt_s(x['median_s'])} ({pct(x['median_s'], p['median_s'])})")
+            if g >= SPEEDUP:
+                faster.append(line)
+            elif g <= -SPEEDUP:
+                slower.append(line)
         lines += ["## Faster than last run", ""] + (faster or ["- Nothing got 10 % faster."]) + [""]
         lines += ["## Slower than last run", ""] + (slower or ["- Nothing got 10 % slower."]) + [""]
         lines += ["## Latest run", "",
                   "| step | curve | median | vs previous | vs first | decided | found |",
                   "|:--|:--|--:|--:|--:|--:|--:|"]
-        for step, title in STEPS:
-            for c in cells:
-                x = lookup(last, step, c)
-                if x is None:
-                    lines.append(f"| {title} | {c} | skipped | | | | |")
-                    continue
-                p, f = lookup(prev, step, c), lookup(first, step, c)
-                vp = pct(x["median_s"], p["median_s"]) if p and same_host else "–"
-                vf = pct(x["median_s"], f["median_s"]) if f and f is not x else "–"
+        for step, title, c in pairs():
+            x = lookup(last, step, c)
+            if x is None:
+                lines.append(f"| {title} | {c} | skipped | | | | |")
+                continue
+            p, f = lookup(prev, step, c), lookup(first, step, c)
+            vp = pct(x["median_s"], p["median_s"]) if p and same_host else "–"
+            vf = pct(x["median_s"], f["median_s"]) if f and f is not x else "–"
+            if step == "prime_field_f4":
+                lines.append(f"| {title} | {c} | {fmt_s(x['median_s'])} | {vp} | {vf} | – | – |")
+            else:
                 lines.append(f"| {title} | {c} | {fmt_s(x['median_s'])} | {vp} | {vf} | "
                              f"{x['decided']}/{x['targets']} | {x['found']} |")
         lines += ["", "Positive percentages are faster. For relation finding, decided/found are "
@@ -288,6 +350,13 @@ def cmd_render(a: argparse.Namespace) -> int:
         for c in last["cells"]:
             lines.append(f"| {c['name']} | {c['a']} | {c['n']} | {c['ell']} | {c['m']} | "
                          f"{c['factor_base_points']} | {c['planted']} + {c['random']} |")
+        if last.get("fp_cells"):
+            fps = {x["cell"]: x["basis_fp"] for x in last["results"] if x["step"] == "prime_field_f4"}
+            lines += ["", "Prime-field F4 cases (`examples/f4_fp_bench`, fixed seeds, 4 threads, unpinned):",
+                      "", "| case | largest matrix | basis size | basis fingerprint |", "|:--|--:|--:|:--|"]
+            for c in last["fp_cells"]:
+                lines.append(f"| {c['name']} | {c['max_rows']} x {c['max_cols']} | {c['basis_len']} | "
+                             f"`{fps.get(c['name'], '')[:16]}` |")
         Path(a.md).write_text("\n".join(lines) + "\n")
         print(a.md)
     return 0
@@ -304,6 +373,8 @@ def main() -> int:
     r.add_argument("--taskset", default="", help="pin to these CPUs, e.g. 1")
     r.add_argument("--commit", default="")
     r.add_argument("--note", default="")
+    r.add_argument("--fp-binary", default="",
+                   help="examples/f4_fp_bench binary; times the panel's prime_field_f4 cases")
     d = sub.add_parser("render")
     d.add_argument("--history", required=True)
     d.add_argument("--png")

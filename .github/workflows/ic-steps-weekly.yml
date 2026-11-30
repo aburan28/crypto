@@ -3,7 +3,10 @@ name: ic steps weekly
 # Week-over-week speed of every index-calculus step on one shared Koblitz
 # curve panel (docs/perf/ic-steps-panel.json): relation finding, F4, F5, the
 # brute-force decomposer and SAT, each timed on the same curves and targets
-# by examples/ic_steps_weekly.rs. One run file per week is appended to the
+# by examples/ic_steps_weekly.rs on one pinned thread, plus the prime-field
+# F4 (examples/f4_fp_bench) on the panel's fixed cases at 4 threads, unpinned,
+# so a change that is slower only with several threads shows up. One run
+# file per week is appended to the
 # `ic-steps-history` branch together with the rendered IC_STEPS.md table and
 # the ic-steps.png speed-over-time graph (scripts/perf/ic_steps_weekly.py).
 # The branch keeps measurements off main, as perf-history does. Read with
@@ -11,7 +14,8 @@ name: ic steps weekly
 #
 # Informational: nothing is blocked on a slower step. The run fails only when
 # the decomposers disagree on a target or return a witness that does not sum
-# to it, since a "speedup" that answers differently is not one.
+# to it, or a prime-field F4 case returns a different basis than last week,
+# since a "speedup" that answers differently is not one.
 
 on:
   schedule:
@@ -69,8 +73,8 @@ jobs:
             scripts/perf/ic_steps_weekly.py docs/perf/ic-steps-panel.json
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Build the benchmark
-        run: cargo build --release --example ic_steps_weekly
+      - name: Build the benchmarks
+        run: cargo build --release --example ic_steps_weekly --example f4_fp_bench
       - name: Measure every step on the shared panel
         id: measure
         run: |
@@ -78,6 +82,7 @@ jobs:
             --binary target/release/examples/ic_steps_weekly \
             --panel docs/perf/ic-steps-panel.json \
             --history history/runs --taskset 1 \
+            --fp-binary target/release/examples/f4_fp_bench \
             --commit "$(git rev-parse HEAD)" --note "${{ inputs.note }}" \
             || echo "verdict_failed=1" >> "$GITHUB_OUTPUT"
       - name: Render the graph and table
@@ -112,5 +117,5 @@ jobs:
       - name: Fail on a verdict disagreement
         if: steps.measure.outputs.verdict_failed == '1'
         run: |
-          echo "::error::the decomposers disagreed on a target or returned a bad witness; see the run file"
+          echo "::error::the decomposers disagreed, a witness was bad, or a prime-field F4 basis changed; see verdict_check in the run file"
           exit 1
