@@ -1,0 +1,15 @@
+{
+  "action": "Use an explicit namespace-qualified distinct helper name and assert the complete expected evidence-path roster before accepting the report; include mutable, const and temporary paths in real qualification coverage.",
+  "created": "2026-11-30T17:09:12Z",
+  "evidence": [
+    "research/p192_degree311_round72_endpoint_20261130/FIRST_ATTEMPT.md",
+    "research/p192_degree311_round72_endpoint_20261130/endpoint.cpp"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "report-evidence"
+  ],
+  "trigger": "A native C++ evidence helper takes standard-library arguments and shares a name such as bind with a standard function",
+  "why": "Unqualified bind calls in the degree311 endpoint checker selected std::bind for some argument categories, silently leaving missing hashes despite passing arithmetic and compilation. Aggregate replay exposed the empty map."
+}

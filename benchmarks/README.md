@@ -16,6 +16,14 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Invalid endpoint-qualification attempt (outside admitted result tables):
+[Degree311/Round72 source and codomain, 2026-11-30](20261130-p192-degree311-round72-endpoint/README.md).
+Native arithmetic and per-case O2 comparisons passed, but replay aggregation
+failed with missing file bindings; planned mutations were not reached.
+Existing outputs are retained for separately recorded supplementary qualification.
+[Failure report](20261130-p192-degree311-round72-endpoint/FIRST_ATTEMPT.pdf).
+[pcc:unverified]
+
 Diagnostic quadratic-input bridge (outside the admitted IC table):
 [Degree311 actual Round72 shift, 2026-11-30](20261130-p192-degree311-quadratic-bridge/README.md).
 48 toy points and all 23 P192 named checks pass; fresh O2 replay matches.
