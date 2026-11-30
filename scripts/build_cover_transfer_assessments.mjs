@@ -1254,7 +1254,7 @@ async function buildSourceArtifacts() {
       ),
     ),
     sourceArtifact(
-      "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json",
+      "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json",
       "current binary catalog canonical same-implementation replay receipt",
       freshness(
         "supported",
@@ -1262,7 +1262,7 @@ async function buildSourceArtifacts() {
         "The receipt records local same-implementation canonical replay. Hosted staged-package replay of this successor remains pending; the receipt is not evidence of exact subgroup order/cardinality, an independent arithmetic oracle, open build attestation, signed standing, solver, or advantage result.",
         [
           "docs/curves/binary-subgroup-transfer-certificates.json",
-          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json",
+          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json",
         ],
       ),
     ),
@@ -1275,7 +1275,7 @@ async function buildSourceArtifacts() {
         "The verifier disables Git replacement objects, checks each displayed source path against its normalized include_str target, reads the exact commit blobs, and recomputes the framed source digest. This binds source provenance only; it does not attest an executable build or independently replay arithmetic.",
         [
           "scripts/verify_binary_transfer_source.mjs",
-          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json",
+          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json",
         ],
       ),
     ),
@@ -1300,14 +1300,38 @@ async function buildSourceArtifacts() {
       ),
     ),
     sourceArtifact(
-      "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json",
+      "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json",
       "current deterministic binary transfer producer Git-tree receipt",
       freshness(
         "supported",
-        "the binary corpus source digest dd095205672b78b21e451a431ebd921870cdc0a0db44cab61e26b190bf30b3e4 and reviewed 21-path closure at producer commit fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb",
+        "the binary corpus source digest 3d4ee6e7cad7361d674c433da1b2b6c901c770c00d2e85e52e5b7ac111ac708b and reviewed 21-path closure at producer commit 1f731506ba168593c0d51ec1d42faa51ee836ab7",
         "The receipt binds the saved source digest to exact Git blobs and the verifier version. It does not prove that the packaged executable was built from that commit, supply independent arithmetic, signed standing, a solver, or computational advantage.",
         [
           "docs/curves/binary-subgroup-transfer-certificates.json",
+          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json",
+        ],
+      ),
+    ),
+    sourceArtifact(
+      "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json",
+      "historical pre-compile-fix 176-map binary catalog canonical replay receipt",
+      freshness(
+        "supported",
+        "the immutable 495,590-byte immediate-predecessor corpus replay at producer fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb, with the same 176-map/147-named-record population",
+        "This retained same-implementation receipt is historical evidence from before the test-only quadratic fixture compile correction. It is not current producer evidence and does not independently verify arithmetic, exact orders, a solver, or an advantage.",
+        [
+          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json",
+        ],
+      ),
+    ),
+    sourceArtifact(
+      "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json",
+      "historical pre-compile-fix binary producer Git-tree receipt",
+      freshness(
+        "supported",
+        "the immutable immediate-predecessor 21-path source closure at producer fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb",
+        "This retained receipt binds the historical corpus to its recorded Git tree. It is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
+        [
           "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json",
         ],
       ),
