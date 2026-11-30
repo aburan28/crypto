@@ -63,7 +63,7 @@
     },
     {
       "path": "scripts/build_cover_transfer_assessments.mjs",
-      "sha256": "01ccb81c8c11a45f7b4ffb59fadf8ac0bbce2f5624fe8fb90d421753c9560463",
+      "sha256": "7f73eda0cd9b09ef761d2052a1c1222d8285e115f31749edf1368304da35ef6c",
       "role": "deterministic catalog-wide ledger generator",
       "freshness": {
         "status": "supported",
@@ -141,7 +141,7 @@
     },
     {
       "path": "src/bin/hyperelliptic_cover.rs",
-      "sha256": "7721374da2b7cc12a7b8d4bf996437c4fdae744af6ca8c47ecd4d2b6aeebdb39",
+      "sha256": "5f345b68df30e264716a7a2189a2b88b1b3f1192fa3eb496cf608b8e701e8ba3",
       "role": "standalone construction, arithmetic, transfer, and catalog command plus native binary subgroup batch certificate",
       "freshness": {
         "status": "supported",
@@ -323,7 +323,7 @@
     },
     {
       "path": "src/bin/curve_transfer_sweep.rs",
-      "sha256": "f07e7c22fccfb485f64433b4001c6561c1df67127719a35c34238a04f009b9da",
+      "sha256": "fc9aa7cc4196ab36eef1d4521d564c52d8d9bb97feabbdf13abc9b4f130ed512",
       "role": "parameter sweeper and runtime-constructor cross-check",
       "freshness": {
         "status": "supported",
@@ -364,7 +364,7 @@
     },
     {
       "path": "src/binary_ecc/cover_transfer.rs",
-      "sha256": "e1336ef5e5fb6ab32d58be956e72a8732adc43aca30d46a4f8ce45b03cdcdad5",
+      "sha256": "2e33419979251c1365dd264ca823e2c24ddeeb2045f56e15809a0542c0cd9595",
       "role": "general binary pullback, arbitrary-class norm, image/Prym projector, and composition implementation",
       "freshness": {
         "status": "supported",
@@ -377,7 +377,7 @@
     },
     {
       "path": "src/binary_ecc/hyperelliptic.rs",
-      "sha256": "816d2316e80b74220b912ff0c3cfc8d1173d67aacc945fff4a2e63c5afa59c15",
+      "sha256": "781e564be70330b73cefea1ae850e8739d20ae12aa50aa79ce9849cd105512fc",
       "role": "one-infinity binary Jacobian implementation",
       "freshness": {
         "status": "supported",
@@ -455,12 +455,12 @@
     },
     {
       "path": "src/prime_hyperelliptic/model_transfer.rs",
-      "sha256": "cf8d723a0aadd9a4bbdcd2dd56e581ee4bdc0253513d6da9deba95fc5f67ec50",
-      "role": "checked projective Montgomery/short-Weierstrass target-model isomorphism",
+      "sha256": "91b188548d085232530ddb55e3c9e2b9cdef8521e615bd293b4790d004fbccd2",
+      "role": "checked projective Montgomery/Edwards to short-Weierstrass target-model isomorphisms",
       "freshness": {
         "status": "supported",
-        "scope": "smooth Montgomery prime-field targets admitted by the shared deterministic proof gate",
-        "rationale": "The implementation validates both models, every projective point map, and the degree-one inverse identities. Edwards affine charts and their exceptional points remain outside this adapter.",
+        "scope": "smooth Montgomery and declared twisted/scaled projective-Edwards prime-field targets admitted by the shared deterministic proof gate",
+        "rationale": "The implementation validates the selected model, every produced projective point, and the degree-one inverse identities. The bounded adapter and oracle fixtures do not establish one global formal projective-atlas theorem.",
         "evidence_refs": [
           "src/prime_hyperelliptic/model_transfer.rs"
         ]
@@ -468,12 +468,12 @@
     },
     {
       "path": "src/prime_hyperelliptic/normalized_cover_transfer.rs",
-      "sha256": "35f81b57d72b4f12e1c14a2392e2510982ca9225843117798c0f1e80d16a571a",
-      "role": "typed composition of the quadratic cover with the projective Montgomery target isomorphism",
+      "sha256": "34d01715cdb20c7956a308039fe62f09ed75ff9acc51287bf15c9b97510412b7",
+      "role": "typed composition of the quadratic cover with projective Montgomery and Edwards target isomorphisms",
       "freshness": {
         "status": "supported",
-        "scope": "Montgomery prime-field covers admitted by the shared deterministic proof gate, with original-coordinate target inputs and outputs",
-        "rationale": "The implementation supplies target arithmetic, pi^*, pi_*, pi_*pi^*=[2], and pi^*pi_*=1+deck_* after the degree-one model change. Its bounded F7 fixtures do not establish a catalog-wide independent oracle, exact subgroup orders, solver integration, scaling, or advantage.",
+        "scope": "Montgomery and declared twisted/scaled projective-Edwards prime-field covers admitted by the shared deterministic proof gate, with original-coordinate target inputs and outputs",
+        "rationale": "The implementation supplies target arithmetic, pi^*, pi_*, pi_*pi^*=[2], and pi^*pi_*=1+deck_* after the degree-one model change. Its bounded F7 fixtures do not establish a family-wide theorem, exact live subgroup orders, solver integration, scaling, or advantage.",
         "evidence_refs": [
           "src/prime_hyperelliptic/normalized_cover_transfer.rs"
         ]
@@ -507,22 +507,24 @@
     },
     {
       "path": "tests/common/prime_split_sextic_oracle.rs",
-      "sha256": "982b562bdb059a1bc1454979e78a32e4671e463026bc4a99cffac936cda087d6",
+      "sha256": "d8015ce1b2c75491cecf9db1d2744690a9aa880868997d1ad1e191e7a6802fa4",
       "role": "shared production-independent split-sextic Picard-class oracle core",
       "freshness": {
         "status": "supported",
-        "scope": "exactly the direct F5 wrapper and the composed-Montgomery F7 wrapper configured by the two separately bound test sources",
-        "rationale": "The shared core constructs its own finite-field arithmetic, Picard-class table, target group law, divisor maps, and both composition identities before any production comparison. Its evidence is exhaustive only for the two configured tiny-field fixtures; it does not establish family-wide, catalog-wide, scaling, solver, subgroup, or advantage claims.",
+        "scope": "exactly the direct F5, composed-Montgomery F7, twisted-Edwards F7, and scaled-Edwards F7 wrappers configured by four separately bound test sources",
+        "rationale": "The shared core constructs its own finite-field arithmetic, Picard-class table, target group law, divisor maps, and both composition identities before any production comparison. Its evidence is exhaustive only for four configured tiny-field fixtures. The two Edwards wrappers share this core and replay published forward coordinate formulas; they do not establish a family-wide theorem, global inverse atlas, live subgroup certificate, scaling result, solver, or advantage.",
         "evidence_refs": [
           "tests/common/prime_split_sextic_oracle.rs",
           "tests/prime_cover_transfer_oracle.rs",
-          "tests/prime_montgomery_composed_transfer_oracle.rs"
+          "tests/prime_montgomery_composed_transfer_oracle.rs",
+          "tests/prime_edwards_twisted_transfer_oracle.rs",
+          "tests/prime_edwards_scaled_transfer_oracle.rs"
         ]
       }
     },
     {
       "path": "tests/prime_cover_transfer_oracle.rs",
-      "sha256": "2e552e3eb6a249eac31c8b8adf828b9c7109c07e513a3e6126d059e444527276",
+      "sha256": "c74acf9c144b99031985e845765d3634e5ff48697661d8c417f0e74b70281eb4",
       "role": "direct F5 configuration wrapper for the shared independent split-sextic oracle",
       "freshness": {
         "status": "supported",
@@ -536,7 +538,7 @@
     },
     {
       "path": "tests/prime_montgomery_composed_transfer_oracle.rs",
-      "sha256": "d1d2b9adc0abfb5049e366f7fa65723327a3406e7fdc213038156400d8215116",
+      "sha256": "d91ede2b88d0f222fb02369c6c4b7d228a88ba2dbeeb3b0e7e8815a8828c4a60",
       "role": "composed-Montgomery F7 configuration wrapper for the shared independent split-sextic oracle",
       "freshness": {
         "status": "supported",
@@ -549,8 +551,36 @@
       }
     },
     {
+      "path": "tests/prime_edwards_twisted_transfer_oracle.rs",
+      "sha256": "0386c9c433575a2eadcbf6b28ced819fe84a4898193dde10d2f45c6926a8d989",
+      "role": "normalized twisted-Edwards F7 configuration wrapper for the shared independent split-sextic oracle",
+      "freshness": {
+        "status": "supported",
+        "scope": "the single p=7 twisted-Edwards fixture a=5, d=1, shift=0, with short model y^2=x^3+5x+1 and source v^2=u^6+5u^2+1",
+        "rationale": "The wrapper fixes N1=10, N2=58, #Jac=72, and #E=12. With the shared core it exhausts all 72 source classes, all 5,184 ordered source sums, all 373,248 associativity triples, all 12 projective target points and both induced-map compositions before production comparison. It supplies finite-fixture evidence only; it does not cover the absent rational Z=0,Y=0 branch or promote a live binding, theorem, solver, scaling, subgroup, or advantage claim.",
+        "evidence_refs": [
+          "tests/common/prime_split_sextic_oracle.rs",
+          "tests/prime_edwards_twisted_transfer_oracle.rs"
+        ]
+      }
+    },
+    {
+      "path": "tests/prime_edwards_scaled_transfer_oracle.rs",
+      "sha256": "68bb237ab57f6beb9bf7fe49e55688452279713148469f8777b8be8f69962bad",
+      "role": "normalized scaled-Edwards F7 configuration wrapper for the shared independent split-sextic oracle",
+      "freshness": {
+        "status": "supported",
+        "scope": "the single p=7 scaled-Edwards fixture c=2, d=5, shift=0, with short model y^2=x^3+3x+6 and source v^2=u^6+3u^2+6",
+        "rationale": "The wrapper fixes d*c^4=3, N1=2, N2=58, #Jac=24, and #E=4. With the shared core it exhausts all 24 source classes, all 576 ordered source sums, all 13,824 associativity triples, all four projective target points and both induced-map compositions before production comparison. It supplies finite-fixture evidence only; this fixture has no rational Z=0 branch and does not promote a live binding, theorem, solver, scaling, subgroup, or advantage claim.",
+        "evidence_refs": [
+          "tests/common/prime_split_sextic_oracle.rs",
+          "tests/prime_edwards_scaled_transfer_oracle.rs"
+        ]
+      }
+    },
+    {
       "path": "Cargo.toml",
-      "sha256": "c10489f74b7db80cf9bc9889bfed6d58637a9db6ae4ae90f40b8faae1cd6a9b3",
+      "sha256": "bb06e055ce73e837be764f726112cfa8ca5acdd238dc7a8bf70dbe3f6e0e1ed9",
       "role": "exact implementation-version dependency: Cargo.toml",
       "freshness": {
         "status": "supported",
@@ -563,7 +593,7 @@
     },
     {
       "path": "Cargo.lock",
-      "sha256": "430a56316353412d28492dc9e3f9d77bd6e1243442c663a5dcbea6b5028e46ba",
+      "sha256": "192c1d7e8bf2c3bbfb084721d192a6ab08d86d67adbb452cc3f79cff70ccfec0",
       "role": "exact implementation-version dependency: Cargo.lock",
       "freshness": {
         "status": "supported",
@@ -576,7 +606,7 @@
     },
     {
       "path": ".github/workflows/curve-covers.yml",
-      "sha256": "062d50640a0db78f5623702f2dfccc14c232fa784055ae41da9c04ab9f800229",
+      "sha256": "9bbd7aa87f420b3548eae66bce88e00ed85e2422805f92a6dbff6bcbec7be080",
       "role": "exact implementation-version dependency: .github/workflows/curve-covers.yml",
       "freshness": {
         "status": "supported",
@@ -589,7 +619,7 @@
     },
     {
       "path": ".github/workflows/release.yml",
-      "sha256": "15b187dbbec24029f92a0d9d05d18215802af78cf4c4d019ceafc7af0b373d5b",
+      "sha256": "2b057554058b2e5dcb0a1460687d957abc64cc72a2834d32a078f48eca8c7f73",
       "role": "exact implementation-version dependency: .github/workflows/release.yml",
       "freshness": {
         "status": "supported",
@@ -602,7 +632,7 @@
     },
     {
       "path": "src/lib.rs",
-      "sha256": "a730550ab748d47d7f5b4118485ef828ec9562dd8f3be7309470ef79d6b2b9e7",
+      "sha256": "a6a4880c0bb912f3afaa6a6a2c7bf43ec31ee0fbced0c949543f61631a8996c9",
       "role": "exact implementation-version dependency: src/lib.rs",
       "freshness": {
         "status": "supported",
@@ -628,7 +658,7 @@
     },
     {
       "path": "src/binary_ecc/f2m.rs",
-      "sha256": "dcf5cbe5632ec4de0dd171fdf1aee24d721e849fcc46e35b3533ac79f5397ee5",
+      "sha256": "60442d9f0824094cfc63beb6c5748982eef1f44362c2a7dbfbd0204a67b52075",
       "role": "exact implementation-version dependency: src/binary_ecc/f2m.rs",
       "freshness": {
         "status": "supported",
@@ -654,7 +684,7 @@
     },
     {
       "path": "src/binary_ecc/curve.rs",
-      "sha256": "936e2061e4c51ee91b7afef8e3ef4fdb2b82fa5b48b988d9001cc958f05310e9",
+      "sha256": "bab14201d4357649100cfacd293fcf62ab785090a4678ca0d6f63c7d23e1f9b3",
       "role": "exact implementation-version dependency: src/binary_ecc/curve.rs",
       "freshness": {
         "status": "supported",
@@ -667,7 +697,7 @@
     },
     {
       "path": "src/cryptanalysis/mod.rs",
-      "sha256": "2657030f5da1b52a4c301d8836109ae62390689863eff43697237c51a8499594",
+      "sha256": "e32e46d1941119a5e4ae05218af135422957fda587fcee5b9073986e198718b4",
       "role": "exact implementation-version dependency: src/cryptanalysis/mod.rs",
       "freshness": {
         "status": "supported",
@@ -719,7 +749,7 @@
     },
     {
       "path": "src/prime_hyperelliptic/mod.rs",
-      "sha256": "e199bbc9bd33e6df119f4f71a153737f7bdf6e1da3303fc702f6347a4a8e6766",
+      "sha256": "7d7523b33adbd20c68ee50d04b004a8949a6fd94b9dc2db4dbc9b1234b840780",
       "role": "exact implementation-version dependency: src/prime_hyperelliptic/mod.rs",
       "freshness": {
         "status": "supported",
@@ -801,7 +831,7 @@
     },
     {
       "path": "docs/curves/JACOBIAN_TRANSFERS.md",
-      "sha256": "391ee84b5e13cf1118abea5fc13eab3f11a70f19ecc9f367f993a87fa54d29d2",
+      "sha256": "633c70568888c71608a45234147937a9757e05d02f6becebb1f30441f71c8b50",
       "role": "legacy formula-screen documentation pinned for the stale-inventory finding",
       "freshness": {
         "status": "supported",
