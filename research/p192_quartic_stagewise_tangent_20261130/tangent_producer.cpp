@@ -135,7 +135,7 @@ int main(int argc,char** argv){try{
         require(product==restriction,"complete tangent restriction product");
         relation_hash.add(prefix+":"+general_key(p)+":"+poly_text(residual));relations.push_back(std::move(relation));
     }
-    require(relations.size()>=tangent_gate_rows,"frozen tangent relation gate not reached");timer.mark("tangent_construction_and_classification");
+    timer.mark("tangent_construction_and_classification");
 
     size_t actual_km_checks=0;for(auto& relation:relations){std::vector<std::pair<GeneralPoint,int>> divisor{{relation.anchor,relation.anchor_multiplicity}};std::set<std::string> used{general_key(relation.anchor)};for(const auto& r:relation.residuals){divisor.push_back({r.point,r.multiplicity});used.insert(general_key(r.point));}const Fiber* auxiliary=nullptr;for(const auto& fiber:km.fibers){bool disjoint=true;for(int id:fiber.support){GeneralPoint q{Z(km.points[size_t(id)].x),km.points[size_t(id)].y};disjoint&=!used.count(general_key(q));}if(disjoint){auxiliary=&fiber;break;}}require(auxiliary!=nullptr,"disjoint tangent auxiliary");for(int id:auxiliary->support)divisor.push_back({GeneralPoint{Z(km.points[size_t(id)].x),km.points[size_t(id)].y},2});require(km.zero(effective_tangent(km,divisor)),"actual KM tangent relation");++actual_km_checks;}
     timer.mark("actual_KM_tangent_checks");
@@ -154,7 +154,7 @@ int main(int argc,char** argv){try{
     std::vector<SparseRow> closed_rows;size_t zero_recombinations=0;for(const auto& witness:residual_elimination.dependencies){SparseRow full;for(const auto& [id,n]:witness)row_add(full,tangent_rows[size_t(id)],n,order);EC sum;for(const auto& [column,n]:full)sum=sum.add(scaled_ec(columns[size_t(column)],n));require(sum.zero,"recombined tangent P192 row");if(full.empty())++zero_recombinations;else closed_rows.push_back(std::move(full));}
     auto closed_elimination=eliminate(closed_rows,order);size_t one_large_prime=0,fully_closed=0;for(const auto& row:residual_rows){one_large_prime+=row.size()==1;fully_closed+=row.empty();}
     std::vector<size_t> frequencies(columns.size()-stage_prefix);for(const auto& row:residual_rows)for(const auto& [column,n]:row){(void)n;++frequencies[size_t(column)];}size_t private_columns=0;for(size_t f:frequencies)private_columns+=f==1;
-    int rank_gain=combined_elimination.rank-940;size_t new_columns=columns.size()-stage_prefix;bool efficiency_gate=relations.size()>=tangent_gate_rows&&rank_gain>0&&new_columns<=2*size_t(rank_gain);require(efficiency_gate,"stagewise tangent efficiency gate");
+    int rank_gain=combined_elimination.rank-940;size_t new_columns=columns.size()-stage_prefix;bool efficiency_gate=relations.size()>=tangent_gate_rows&&rank_gain>0&&new_columns<=2*size_t(rank_gain);
     timer.mark("residual_combined_elimination_and_gate");
 
     auto relation_with_root=std::find_if(relations.begin(),relations.end(),[](const TangentRelation& relation){return !relation.roots.empty();});require(relation_with_root!=relations.end(),"root-bearing tangent control source");

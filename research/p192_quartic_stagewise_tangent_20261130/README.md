@@ -18,8 +18,10 @@ for the predecessor conic stage.  Nullity and closure are measured, not
 assumed.  This directory does not claim a complete DLP solve or scaling result.
 
 Tracking PR #5806 and continuation PR #5809 auto-merged their planning
-commits.  PR #5812 merged the frozen protocol and native implementation.
-Draft PR #5816 owns the pre-run control audit and pending result continuation.
+commits.  PR #5812 merged the frozen protocol and native implementation, and
+PR #5816 merged the exceptional-control audit, and PR #5820 merged the ledger
+fallback note.  PR #5823 owns the post-evidence acceptance gate and pending
+result continuation.
 
 The first official `scripts/checkpoint.sh gate` attempt on 30 November 2026
 stopped before execution because this runtime has no AWS profile, checkpoint
