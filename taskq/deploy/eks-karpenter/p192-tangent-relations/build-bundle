@@ -18,6 +18,8 @@ backmap=$parent/evidence/elliptic-backmap-v1/result.json
 headers=$parent/evidence/opaque-km-primary-v2/source
 fixed=research/p192_quartic_fixed_base_20261129/fixed_base_producer.cpp
 openssl_source=$parent/relation_openssl_check.cpp
+gnu_time=${P192_GNU_TIME:-/usr/bin/time}
+[[ "$gnu_time" == /* && -x "$gnu_time" ]] || { echo "GNU time is unavailable: $gnu_time" >&2; exit 2; }
 for path in "$mode/build-bundle" "$mode/run" "$mode/verify-artifacts" "$mode/timed_exec.cpp" \
   "$mode/Dockerfile" "$mode/publish-image" "$mode/RESUME.md" "$study" "$accepted" "$conic" \
   "$archive" "$parent/evidence/kernel3-resume-v1.archive.sha256" "$backmap" "$headers" \
@@ -64,7 +66,7 @@ build_timed() {
   local name=$1
   shift
   set +e
-  /usr/bin/time -f '{"wall_seconds":%e,"user_seconds":%U,"system_seconds":%S,"max_rss_kib":%M,"exit_code":%x}' \
+  "$gnu_time" -f '{"wall_seconds":%e,"user_seconds":%U,"system_seconds":%S,"max_rss_kib":%M,"exit_code":%x}' \
     -o "$output/$name-cost.json" "$@" > "$output/$name.stdout" 2> "$output/$name.stderr"
   local status=$?
   set -e
