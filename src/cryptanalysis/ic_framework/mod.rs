@@ -75,6 +75,7 @@ pub mod linalg;
 pub mod linalg_mixed;
 pub mod parity_guard;
 pub mod pkm_mixed;
+pub mod prime_abscissa_known;
 pub mod pkm_semaev;
 pub mod planner;
 pub mod plugins;
