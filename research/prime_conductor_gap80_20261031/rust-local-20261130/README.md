@@ -1,0 +1,55 @@
+# Local Rust execution with Git checkpoints
+
+The owner answered Yes on2026-11-30 to using Git checkpoints instead of S3 for
+this conductor task and enabling auto-merge of PR #5788. That PR has merged.
+This is a task-scoped storage exception to AGENTS.md section704; it does not
+authorize other lanes or relax mathematical checks. No S3 upload is asserted.
+
+The original acceptance criterion is a minimum80-bit prime ratio of ordinary
+endomorphism conductors, actually evaluated quotient/non-kernel images and
+matched endpoint ECDLP measurements. The recovered40-bit candidate is intermediate.
+
+## Frozen execution sequence
+
+Use the previously built O3 Rust constructor and qualification runner, exact
+source/lock/native hashes and restored PARI oracle bytes. `launch.sh` runs only
+the supplied public synthetic inputs. Thin shell orchestration calls Rust and
+PARI; no Python research code is introduced. Raw directories are fresh under
+`/workspace/recovery-tools/conductor-local-runs/`.
+
+1. `bash launch.sh qualify a`: unchanged Rust qualifier,18 complete cases,
+   470 input observations on fields11/71,8 expected rejections. Require exit0
+   and exact summary counts. Timeout120seconds/12GiB. No performance inference.
+2. Archive/commit/push the entire raw directory, then `bash launch.sh source a`:
+   unchanged Rust receipt serializer and independent PARI checker; primality,
+   counts, ordinary CM source, exact kernel and subgroup, three target laws,
+   independent probe and non-CM-stable kernel. Require exit0, empty stderr,
+   PASS, nonempty certificate and probe. Timeout120seconds/512MB GP stack/12GiB.
+3. Archive/commit/push the source result. Only after both preceding stages pass,
+   attempt the original40-bit `main.txt` with twist2, window/block1000000,
+   projective batch64; timeout900seconds/12GiB. Native evaluator's lock applies.
+   No other build or heavy work may overlap. A complete quotient, exact coverage
+   and three images are required before independent target/dual checks.
+
+Every launch requires a clean repository and an exact remote copy of HEAD,
+records commit, executable/source/input hashes and host identity before calls,
+and refuses an existing output. Preserve failed stages and timeouts. Freeze
+each stage's actual command before executing it; no numerical timing claim
+is admitted from these correctness/capacity stages. The full ECDLP runner and
+32-target/six-round paired protocol remain open. No new PCC IDs are minted.
+
+## Custody and resumption
+
+After every stage, preserve all raw files in one whole naturally compressed
+archive, verify extracted hashes and exact canonical repack, commit/push its
+digest, exit and scoped interpretation before starting the next stage. Do not
+split large data to fit Git policy. Existing frozen archives stay unchanged.
+The unrelated tracked root `.resume/RESUME.md` is preserved. This README and
+the dated session log are this task's durable Git handoff; the gate records
+the actual published commit. No experiment is described as complete from a
+checkpoint, build or candidate parameter alone.
+
+Sources and prior results: retained rust-runtime-20261129/README.md source
+review, rust-evaluator-20261119/PROTOCOL.md, rust-cm40-20261129/check-candidate.gp
+and check-main.gp. The same CM family and production evaluator are reused.
+KB remains unavailable; no novelty or world-record claim is made.
