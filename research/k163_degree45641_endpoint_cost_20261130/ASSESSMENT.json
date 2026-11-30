@@ -1,0 +1,134 @@
+{
+  "format": "correspondence-assessment-draft-v1",
+  "assessment_state": "draft",
+  "authority": "companion artifact; not a ledger record or certificate",
+  "source": {
+    "object_uid": "icv1-f2m163-tm4845466632539410776804317-e15e581e",
+    "representation_uid": "EC1N163Csect163k1h38cbcc381b09",
+    "equations": "y^2+x*y=x^3+x^2+1",
+    "field": "GF(2^163), polynomial z^163+z^7+z^6+z^3+1",
+    "dimension": 1,
+    "subgroup_order": "0x4000000000000000000020108a2e0cc0d99f8a5ef"
+  },
+  "destination": {
+    "object_uid": "pending distinct ICV1 registration: k163-degree45641-endpoint-a6-7b575404640ce600978ba371e5885cb908ded72c4",
+    "representation_uid": "local explicit binary-affine representation; global EC1 registration pending",
+    "equations": "y^2+x*y=x^3+x^2+0x7b575404640ce600978ba371e5885cb908ded72c4",
+    "field": "GF(2^163), polynomial z^163+z^7+z^6+z^3+1",
+    "dimension": 1,
+    "ambient_group_order": "same trace/order as sect163k1; exact subgroup order checked on mapped generator"
+  },
+  "transformation": {
+    "kind": "separable elliptic-curve isogeny with explicit dual",
+    "family": "characteristic-two Velu map from retained degree-45641 kernel line",
+    "degree": 45641,
+    "field_of_definition": "GF(2^163); kernel abscissae constructed over a relative degree-20 field and kernel sums descend",
+    "formulas": "src/cryptanalysis/k163_isogeny_admission.rs: endpoint_from_roots and velu_point_from_roots",
+    "exceptional_cases": ["point at infinity", "forward-kernel inputs", "dual-kernel inputs", "zero batch denominator"],
+    "normalization": "dual endpoint is exactly source a6=1; both signed compositions equal [45641]"
+  },
+  "obligations": {
+    "existence": {
+      "state": "observed",
+      "evidence": ["research/k163_degree45641_admission_20261130/ADMISSION.json"],
+      "scope": "producer/checker observation; independently unverified"
+    },
+    "explicit_construction": {
+      "state": "observed",
+      "evidence": ["forward-dual evidence SHA-256 d0b2049ae4aa7f2217cb0f5d0f27f187a6398cb040c7c5cbe4731823a2437523"],
+      "scope": "22,820 forward and 22,820 dual kernel abscissae; no independent backend replay"
+    },
+    "map_correctness": {
+      "state": "observed",
+      "evidence": ["both x-only and signed compositions equal [45641] in predecessor evidence"],
+      "scope": "tested named generator/targets and construction controls, not a new universal Lean proof of concrete formulas"
+    },
+    "subgroup_preservation": {
+      "state": "observed",
+      "evidence": ["mapped SEC 2 generator killed by n; known-scalar transport and inverse-degree recovery pass"],
+      "scope": "named prime-order subgroup"
+    },
+    "computational_advantage": {
+      "state": "unknown",
+      "evidence": [],
+      "scope": "scalar arms and protocol prepared; no admitted count or timing panel"
+    },
+    "scaling_support": {
+      "state": "unknown",
+      "evidence": [],
+      "scope": "one named curve and endpoint; no conductor-gap family inference"
+    }
+  },
+  "preservation_certificate": {
+    "identity": "dual(forward(P))=[45641]P and forward(dual(Q))=[45641]Q",
+    "kernel_intersection": "gcd(45641,n)=1 on the named subgroup",
+    "recovery_map": "[45641^-1 mod n] after the dual",
+    "scalar_multiplier": "0x2df3a0667cccd1651742c675d44e79534fe888ce7",
+    "proof_artifact": "research/k163_degree45641_admission_20261130/ADMISSION.json and cited CryptoLean conditional transfer theorems"
+  },
+  "mechanism": {
+    "proposed_benefit": "test whether the vertical endpoint changes native scalar arithmetic after the Koblitz-specific source route and transfer costs are charged",
+    "prediction": "generic ladders have matched formula shape; the endpoint does not inherit the source's exact coordinate-squaring tau endomorphism merely from isogeny",
+    "falsification_condition": "endpoint exhibits a validated equally cheap endomorphism route, or complete paired costs show no material representation effect",
+    "assumptions": ["predecessor endpoint and mapped generator reproduce", "same host and public scalar panel", "setup reuse is reported separately"]
+  },
+  "cost_comparison": {
+    "workload": "variable-time public known-scalar multiplication on one fixed generator; complete transfer accounting is a separate required phase",
+    "baseline": "both source Lopez-Dahab and source tau-NAF; fastest validated source retained",
+    "units": "GF(2^163) add/mul/square, wall_ns, cpu_ns, bytes",
+    "construction": "predecessor aggregate correctness ledger exists but is not phase-separated or benchmark-qualified",
+    "transfer": "open: forward per-point and dual per-point costs must be isolated",
+    "destination": "implemented endpoint Lopez-Dahab arm; unrun",
+    "recovery": "formula observed; per-point cost unmeasured",
+    "verification": "curve membership and exact output checks implemented; unrun",
+    "failed_attempts_and_duplicates": "retain wrong-b mutation, source A/A, identity null, all failures and contended trials",
+    "memory_and_data": "root tables and peak RSS pending fixture production",
+    "setup_reuse": "report N=1,10,1000 only after separated ledgers exist",
+    "uncertainty": "seven interleaved rounds; paired nested bootstrap and Holm correction specified in PROTOCOL.md",
+    "evidence_label": "unmeasured"
+  },
+  "controls": [
+    "source Lopez-Dahab A/A",
+    "identity coordinate-isomorphism null",
+    "source tau-NAF equals source Lopez-Dahab",
+    "wrong endpoint b=1 rejected",
+    "every output on named curve",
+    "degree-73 predecessor positive/mutation control"
+  ],
+  "protocol": {
+    "parameter_scope": "public sect163k1 and one explicit degree-45641 endpoint",
+    "sample_selection": "20 frozen public scalars, including 12 hash-derived and 8 boundary/diagnostic values",
+    "stopping_rules": "stop on checkpoint, fixture, correctness, isolation, record, disk or memory failure; retain failure",
+    "invalidation_rules": "no silent exclusions, rerolls, post-outcome threshold changes or overwritten evidence",
+    "hardware_manifest": "required by isolated benchmark record; no hardware claim yet",
+    "execution_route": "checkpoint -> bench.record/v1 -> isolated_bench; currently blocked before checkpoint"
+  },
+  "exploration_boundary": {
+    "families": ["generic Lopez-Dahab", "source tau-NAF", "identity-isomorphism null"],
+    "parameters": "one degree-45641 endpoint, fixed generator workload",
+    "completed_scope": "source and protocol only",
+    "completeness_claim": "none"
+  },
+  "composition": {
+    "edge_ids": ["sect163k1--degree45641-forward-->explicit-endpoint", "explicit-endpoint--degree45641-dual-->sect163k1"],
+    "junction_compatibility": "predecessor signed composition observation",
+    "weakest_open_obligation": "complete phase-separated transfer and matched cost measurement"
+  },
+  "sources": [
+    "SEC 2 v2.0 section 3.1",
+    "Solinas 2000 Efficient Arithmetic on Koblitz Curves",
+    "Lopez-Dahab 1999 Fast Multiplication over GF(2^m)",
+    "Koshelev-Sanso ePrint 2024/1985",
+    "docs/endomorphism-rules.md",
+    "docs/experiment-seeds.md"
+  ],
+  "open_obligations": [
+    "register a distinct endpoint ICV1/EC1 identity",
+    "produce and independently replay the endpoint fixture",
+    "separate forward, dual, recovery and verification costs",
+    "run deterministic counts and admitted isolated timing",
+    "implement any unknown-scalar destination experiment only under a separate protocol"
+  ],
+  "recommended_next_action": "restore checkpoint transport, produce the endpoint fixture, then run deterministic cross-check/counting before any timed panel",
+  "official_status_change": "none"
+}
