@@ -61,4 +61,7 @@ grep -q 'accepted=false' "$tmp/run.stdout"
 jq -e '.accepted==false' "$output/acceptance.json" >/dev/null
 jq -e '.scientific_run_completed==true and .positive_gate_accepted==false' "$output/job-exit.json" >/dev/null
 (cd "$output" && sha256sum -c SHA256SUMS >/dev/null)
+"$here/verify-artifacts" "$bundle" "$output" "$revision" "$tmp/verification"
+jq -e '.positive_gate_accepted==false and .payload_hashes_verified==true
+  and .independent_checker_byte_identical==true' "$tmp/verification/verification.json" >/dev/null
 echo 'P-192 tangent fixed-run contract OK'

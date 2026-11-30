@@ -9,6 +9,7 @@ source_dir=$(realpath "$1") revision=$2 requested_output=$3
 [[ ! -e "$requested_output" ]] || { echo "output already exists: $requested_output" >&2; exit 2; }
 
 mode=taskq/deploy/eks-karpenter/p192-tangent-relations
+workflow=.github/workflows/p192-tangent-relations.yml
 study=research/p192_quartic_stagewise_tangent_20261130
 accepted=research/p192_quartic_transfer_scale_20261128/evidence/replay-20261128-v4/relations/result.json
 conic=research/p192_quartic_conic_expansion_20261129/evidence/replay-20261129-v2/result.json
@@ -20,7 +21,7 @@ fixed=research/p192_quartic_fixed_base_20261129/fixed_base_producer.cpp
 openssl_source=$parent/relation_openssl_check.cpp
 gnu_time=${P192_GNU_TIME:-/usr/bin/time}
 [[ "$gnu_time" == /* && -x "$gnu_time" ]] || { echo "GNU time is unavailable: $gnu_time" >&2; exit 2; }
-for path in "$mode/build-bundle" "$mode/run" "$mode/verify-artifacts" "$mode/timed_exec.cpp" \
+for path in "$workflow" "$mode/build-bundle" "$mode/run" "$mode/verify-artifacts" "$mode/timed_exec.cpp" \
   "$mode/Dockerfile" "$mode/publish-image" "$mode/RESUME.md" "$study" "$accepted" "$conic" \
   "$archive" "$parent/evidence/kernel3-resume-v1.archive.sha256" "$backmap" "$headers" \
   "$fixed" "$openssl_source"; do
@@ -57,7 +58,7 @@ install -m555 "$mode/verify-artifacts" "$output/verify-artifacts"
 install -m444 "$study/PROTOCOL.md" "$output/PROTOCOL.md"
 install -m444 "$study/CAPACITY.md" "$output/CAPACITY.md"
 
-git ls-files -z -- "$mode" "$study" "$accepted" "$conic" "$archive" \
+git ls-files -z -- "$workflow" "$mode" "$study" "$accepted" "$conic" "$archive" \
   "$parent/evidence/kernel3-resume-v1.archive.sha256" "$backmap" "$headers" "$fixed" "$openssl_source" \
   | sort -z | xargs -0 sha256sum > "$output/source.sha256"
 sha256sum -c "$output/source.sha256" > "$output/source-before.txt"
