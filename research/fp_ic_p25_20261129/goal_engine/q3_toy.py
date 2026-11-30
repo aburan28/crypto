@@ -168,7 +168,7 @@ def run(p, X, label, a, b, rng, nnull=200000):
     # null: random pair-of-pairs of V x-values (no relation)
     null = []
     for _ in range(nnull):
-        i, j, k, l = (rng.choice(xs) for _ in range(4))
+        i, j, k, l = rng.sample(xs, 4)
         null.append(stats(tuple(sorted((i, j))), tuple(sorted((k, l)))))
     rs = [stats(*r) for r in rel]
     out = []
