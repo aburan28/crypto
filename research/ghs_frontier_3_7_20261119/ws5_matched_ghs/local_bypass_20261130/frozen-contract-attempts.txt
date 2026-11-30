@@ -1,0 +1,10 @@
+attempt 1: full detached worktree checkout at measured revision 1132a0eb649ad49894eb2390a7cfc063af84004b
+result: checkout failed before tests at 66 percent with "No space left on device"; Git cleaned the incomplete checkout and did not register a worktree
+
+attempt 2: sparse detached worktree at the same measured revision
+result: source closure hydrated; initial cargo --locked invocation refused because Cargo.lock is intentionally not tracked in this research crate
+
+attempt 3: same sparse measured-revision worktree, cargo --offline
+result: exit 0; all three library tests passed, including frozen_contract_and_tamper_matrix
+
+cleanup: removed only the exact temporary sparse worktree created for attempts 2 and 3, then pruned the worktree registry
