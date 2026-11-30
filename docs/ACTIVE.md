@@ -46,7 +46,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] Replace the degree-14 expanded remainder ideal by the equivalent
   bilinear cofactor system `q_F*h=x^n-1`, and measure elimination, recovery,
   and a support-matched random bilinear control (Codex, started 2026-11-30,
-  branch research/primefield-ic-bilinear-cofactor-20261130).
+  branch research/primefield-ic-bilinear-cofactor-20261130, draft PR #6013).
   [pcc:unverified]
 
 - [ ] Implement coordinate-only compact-point membership/projection/lift and explicit reverse-kernel certificate for the actual80-bit model before matched endpoint integration (Codex, started 2026-11-30, branch research/conductor-compact-point-interface-20261130). [pcc:unverified]
