@@ -63,12 +63,15 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   mutations passed; `RECIPROCAL_SECTOR_COVERAGE`).
   [pcc:unverified]
 
-- [ ] Preregister and test the character-neutral quartic sector: select four
+- [x] Preregister and test the character-neutral quartic sector: select four
   roots of unity with product one, compare exact witness coverage against a
   frozen nontrivial product coset using the same inversion/recovery pipeline,
   and retain complete-quartic and generic-witness controls (Codex, started
-  2026-11-30, branch research/primefield-ic-character-sector-20261130, draft
-  PR #6024).
+  2026-11-30, branch research/primefield-ic-character-sector-20261130, source
+  PR #6024 merged early; byte-identical replay recovered 23/255 product-one
+  witnesses versus 25/255 matched-control witnesses, both with zero false
+  positives; independent reconstruction rejected all eight mutations;
+  `CHARACTER_NEUTRAL_COVERAGE`; continuation result PR #6027).
   [pcc:unverified]
 
 - [ ] Implement coordinate-only compact-point membership/projection/lift and explicit reverse-kernel certificate for the actual80-bit model before matched endpoint integration (Codex, started 2026-11-30, branch research/conductor-compact-point-interface-20261130). [pcc:unverified]
