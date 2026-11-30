@@ -530,6 +530,16 @@ lake build ECDLPAdapterCost
 Build completed successfully (9696 jobs).
 ```
 
+The complete scoped repository proof gate reports:
+
+```text
+PASS 689 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+`tools/lean/lean-health.sh --diff origin/main` reports two changed Lean-project
+files and zero advisory notes.  The research gate reports `STATUS: OK` with no
+touched claims, unverified debt, or new standalone research Markdown file.
+
 A temporary audit module imported the target and ran `#print axioms`:
 
 ```text
@@ -546,7 +556,10 @@ A temporary audit module imported the target and ran `#print axioms`:
 The temporary module was removed after the audit.  The result proves the
 generic cost composition.  The concrete ECDLP network semantics, (E)/(N)
 instantiation, the three phase bounds, and fixed per-seed round-cost premise
-are not supplied by this theorem. [pcc:unverified]
+are not supplied by this theorem.  An additional command, `lake env
+leanchecker --fresh ECDLPAdapterCost`, remained CPU-active and silent for
+approximately 23 minutes and was manually interrupted; it is not credited as
+a passing check. [pcc:unverified]
 
 No performance run, ECDLP solve, benchmark record, progress point, or
 leaderboard change was produced.

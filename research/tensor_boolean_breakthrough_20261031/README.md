@@ -461,7 +461,8 @@ The null changes only the global wiring of interior ports while preserving the v
     theorem returns the supplied semantic-correctness proposition together
     with the `C_k*2^(L/k)` cost result; it does not construct that semantic
     proof or instantiate the phase bounds. `lake build ECDLPAdapterCost`
-    completes 9,696 jobs. See
+    completes 9,696 jobs, and the full scoped proof gate reports
+    `PASS 689 thm 0 trusted`. See
     [`UNIFORM_ENGINE_SOURCE_AUDIT.md`](UNIFORM_ENGINE_SOURCE_AUDIT.md).
     [pcc:unverified]
 36. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.

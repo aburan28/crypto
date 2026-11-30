@@ -171,7 +171,8 @@ SemanticallyCorrect /\
 | Balanced growing schedule | `balanced_adapter_certificate_implies_subexponential` | Verified conditionally on the adapter certificate |
 | Concrete ECDLP semantic adapter and instantiated bounds | `semantic_correct` and three phase-bound fields | Open |
 
-The target build completed 9,696 jobs.  `#print axioms` reports
+The target build completed 9,696 jobs and the full scoped proof gate reports
+`PASS 689 thm 0 trusted`.  `#print axioms` reports
 `[propext, Quot.sound]` for the phase and certificate bound, and additionally
 `Classical.choice` for the retry bridge and final scheduled theorem.  No
 project-specific axiom occurs.
