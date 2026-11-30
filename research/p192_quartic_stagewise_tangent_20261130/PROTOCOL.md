@@ -229,6 +229,12 @@ build limits and 7,200-second worker limits.  CPU and wall values are functional
 cost observations only, not an isolated performance benchmark or rho
 comparison.
 
+`CAPACITY.md` charges the accepted predecessor's slowest per-relation KM and
+per-residual map observations to the exact tangent workload ceilings, with a
+separate three-times KM stress multiplier and 600-second planning reserve.  It
+supports retaining the frozen limits; it is not new scientific evidence and
+does not substitute projected costs for the actual run ledger.
+
 The run ends after all 1,536 sources and a deterministic producer replay.  A
 positive efficiency gate is scoped to this finite stage.  A null closure is
 scoped to these tangent residuals and does not cover other base expansions,
