@@ -270,7 +270,7 @@ fn main() {
     let n_rho: usize = arg(&a, "--rho", 4);
     let rho_max_ops: f64 = arg(&a, "--rho-max-ops", 4.0e7);
     let dlp: u8 = arg(&a, "--dlp", 0);
-    let max_attempts: u64 = arg(&a, "--max-attempts", 50_000_000);
+    let max_attempts_arg: u64 = arg(&a, "--max-attempts", 0);
     let rate_secs: f64 = arg(&a, "--rate-secs", 0.0);
     let max_cof: u128 = arg(&a, "--max-cofactor", 64);
     let replay: u8 = arg(&a, "--replay", 1);
@@ -423,6 +423,8 @@ fn main() {
     // 5. relation collection, MITM oracle standing in for F4 (identical sets
     //    on every F4 trial above); each attempt is charged C_trial.
     if dlp == 1 || rate_secs > 0.0 {
+        let census = order as f64 / (16.0 * ((m * (m - 1) * (m - 2) * (m - 3) / 24) as f64).max(1.0));
+        let max_attempts: u64 = if max_attempts_arg > 0 { max_attempts_arg } else { (60.0 * (m as f64 + 1.0) * census) as u64 };
         let mut rows: Vec<(Vec<(usize, i8)>, u128, u128)> = Vec::new();
         let mut attempts = 0u64;
         let mut succ = 0u64;
@@ -500,7 +502,7 @@ fn main() {
         let online = attempts as f64 * c_trial + gen_muls as f64 + la_ops as f64;
         emit(&out, &json!({"kind":"ic","q":q,"seed":seed,"complete_dlp":dlp==1,
             "k":k_ic.map(|k|k.to_string()),"verified":ic_ok,"matches_planted":k_ic==Some(k_secret),
-            "attempts":attempts,"successful_attempts":succ,"rows":rows.len(),"unknowns":m+1,
+            "attempts":attempts,"max_attempts":max_attempts,"censored":k_ic.is_none(),"census_attempts_per_success":census,"successful_attempts":succ,"rows":rows.len(),"unknowns":m+1,
             "attempts_per_success":attempts as f64/(succ.max(1) as f64),
             "linear_algebra_mulmods_final_solve":la_ops,"target_gen_muls_oracle_run":gen_muls,
             "C_trial_mean_used":c_trial,"online_muls_charged":online,
