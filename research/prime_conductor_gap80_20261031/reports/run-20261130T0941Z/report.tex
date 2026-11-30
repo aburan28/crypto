@@ -1,0 +1,31 @@
+\documentclass[10pt]{article}\usepackage[margin=.55in]{geometry}\usepackage{graphicx,hyperref,amsmath}
+\title{Actual 44-bit source and kernel pass independent checks}
+\author{Public synthetic ordinary curves, local Rust and independent PARI}\date{30 November 2026}
+\begin{document}\sloppy\maketitle
+Native source/kernel/three target coordinates and independent PARI source checks complete, exit 0 with empty stderr. Actual prime degree and field/subgroup parameters:
+\[
+\ell=12201618579739\ (44\text{ bits}),\quad q=2499571427\ (32\text{ bits}),
+\]
+\[
+p=744397479827147655887960867\ (90\text{ bits}).
+\]
+This is a checked source, not an evaluated quotient/crossing. Largest fully checked retained crossing remains 42 bits. Original 80-bit criterion unchanged.
+
+\begin{center}\includegraphics[width=.8\linewidth]{source-parameters.pdf}\end{center}
+
+\paragraph{Actual source.} Independent counts: $\#E=744397479827135454269381131$,
+$\#T=744397479827159857506540605$. Source equations and points:
+\begin{align*}
+a_E&=744397479827138244448598819,& b_E&=744397468703278079036603171,\\
+a_T&=744397479827145303028120355,& b_T&=744397478436663958781541155.
+\end{align*}
+K on T: (623794152714815935902793450, 478619307995921325437160464).\\
+G on E: (678751626251990047169047147, 359348989608061955860050546).\\
+Three public scalars: 1, 661176191, 870212909; complete target coordinates retained.
+
+\paragraph{Checks.} Separate PARI establishes primes, ordinary trace/discriminant $-19\ell^2$, maximal $j=-884736$, exact kernel/five-torsion/chosen subgroup orders and all three scalar laws. Independent auxiliary probe and non-CM-stable descending line pass Weil-pairing/normalized horizontal 5-isogeny checks. Requested degree/field ranges, u64 cofactor and declared-window obligations pass. Destination equation/images remain uncomputed.
+
+\paragraph{Search and custody.} Actual 34 q draws, 4 q primes, 1 splitting q, 171 degree candidates, 15 degree primes, 1 field prime, 20 x candidates; zero repeated-subgroup-factor rejections. Seed 2026113044; declared 100000/1000000/4096 budgets unchanged. Producer 300s/12GiB, source check 120s/512MB stack/12GiB. No failure/retry. Same qualified 070c binary/bf8c54f3ba source/094a bridge; native checkpoint 17ad04cb2d, verifier e7a02235d3. Whole raw archives extracted/rehashed/exact-repacked; success digests pin actual inputs. Owner-authorized Git custody; no local S3 upload claimed. Earlier CI mirror InvalidAccessKeyId recorded.
+
+\paragraph{Next actual computation.} Main/probe/dual each 3600s/12GiB, window and block 2200000, projective batch 64, preinverse reduction/batch normalization, scales 2/1/2 and 3/1/3 images. Prior 6240 polynomial/four-mode/six-repeat exact-binary qualification reused without numerical rerun. Actual quotient/dual checks and matched endpoint measurements remain open. Wall is L0 unadmitted; full bit/FFI price and full-root release gate unestablished. No speed, record, novelty or formal-proof claim. Source references, native inputs, independent receipts and raw hashes linked in REPORT.md and protocol README. KB unavailable (wrapper127).
+\end{document}

@@ -19,3 +19,7 @@ Every stage uses a fresh directory under /workspace/recovery-tools/conductor44-r
 Sources checked: current candidate.rs/Field/FLINT implementation and retained42-bit mathematical/native records, [ordinary isogeny-volcano order theory](https://antsmath.org/ANTSXVI/papers/Galbraith.pdf), [Galbraith–Gilchrist–Robert ordinary-order framework](https://www.math.u-bordeaux.fr/~damienrobert/pro/publications/articles/climbing_volcanoes.pdf), [FLINT2.9 bounded preinverse division](https://github.com/flintlib/flint/blob/v2.9.0/fmpz_mod_poly/divrem_newton_n_preinv.c), plus the earlier archived primary-reference/build custody. KB unavailable: scripts/research-kb status127; no executable/tool, no novelty claim. This parameter increase uses the existing mechanism.
 
 [Execution plan diagram](planned-pipeline.svg) and [source protocol PDF](protocol.pdf) are a pre-execution snapshot. Later actual stages receive separate descriptive reports. Required result graphs/rankings update only from recorded data; no planned value enters a performance leaderboard.
+
+## Actual source/kernel stage
+
+[pcc:unverified] Native44-bit degree12201618579739 over90-bit field and chosen32-bit subgroup2499571427 now pass independent PARI counts/orders/nonstable-line checks, exit0. Original native snapshot flags remain unchanged; no quotient/images yet. Whole generation/check archives and success manifest accompany the [source report/graph/PDF](../reports/run-20261130T0941Z/REPORT.md). Frozen pre-execution protocol PDF remains a historical plan.
