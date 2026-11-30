@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Publish requalified degree311/Round72 endpoint results, then test base-field-x dispatch and the coordinate CM continuation (Codex, started 2026-11-30, branch codex/p192-degree311-round72-qualified-publication-20261130; tracking PR #6074 merged; final result PR pending; source PR #6072 merged; supplementary binding passed 1,213 files, all four mutations rejected, 72 outputs replayed and 36 same-arm ledgers identical; original record1656Z remains invalid; full scalar extraction remains open). [pcc:unverified]
+- [ ] Implement and test degree-311 base-field-x dispatch and the transported CM carrier square, with signed-coordinate controls and separate costs (Codex, started 2026-11-30, branch codex/p192-degree311-basex-carrier-20261130; endpoint results published in PR #6076, 22 remote result blobs checked; full scalar extraction remains open). [pcc:unverified]
 
 - [ ] Measure fixed80-bit compact isogeny endpoints on the independently qualified239/244-bit fields: field239 full native run active under20261130T1706Z-conductor80-field239-endpoints-l0; field244 queued, original32target/sixround workload retained (Codex, branch research/conductor80-additional-fields-20261130; source PRs6047/6051/6060/6063 merged, result continuation pending). [pcc:unverified]
 
