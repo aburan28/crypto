@@ -518,3 +518,35 @@ raising `K`.
 and elsewhere it is `p/(2|V|)` per anchor — a term the known-column lever
 already prices in. Auxiliary *twists* would at most halve that search, which is
 now a small part of the total; the lever is where the factor is.
+
+## `2^31 − 1` at `f*`: 13.4×
+
+Raising `K` to put the anchors on the model's `f* = 0.0455` (707 of 16 352
+columns = **4.3 %**; at this size the hit rate is `|V|/p`, so `K = 48M`):
+
+| seed | anchors | rows at pin | `S` |
+|--:|--:|--:|--:|
+| 1 | 707 | 102 | 1 345.1 |
+| 2 | 707 | 264 | 1 828.8 |
+| 3 | 707 | 302 | 1 928.1 |
+
+Median `S` = **1 828.8** against plain 24 476.6 = **13.4×**, every seed
+collapsed (102–302 rows against 8 845), every run verified.
+
+So moving from 2.1 % to 4.3 % anchors took the gain from 10.6× to 13.4×, and
+the model's `f*` is where the data says to be. This is the best number in the
+record, at the repository's principal benchmark, with three seeds (spread 1.4×
+— tighter than the smaller sizes, because `n` is large enough for the geometric
+spread to average out within a run).
+
+**The full series, best arm at each size:**
+
+| `p` | 2^18 | 2^24 | 2^26 | 2^28 | 2^30 | 2^31−1 |
+|:--|--:|--:|--:|--:|--:|--:|
+| gain | 2.44× | 4.75× | 5.00× | 7.4× | 8.25× | **13.4×** |
+
+The last point is not on the `p^{1/6}` line — it is above it — and the reason is
+visible in the plain arm: at 31 bits the per-target `aP + bQ` dominates the
+scan, so the known-column lever removes a larger *fraction* of a target's cost
+than the `|V|/2`-scan model assumes. The model sets `f*` well here; its
+speedup formula, which ignores that overhead, does not.
