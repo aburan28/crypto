@@ -82,3 +82,7 @@ The frozen backend performs one warmup plus six measured rounds, rotating model 
 [pcc:unverified] probe-a and check-probe-a pass: actual auxiliary quotient/count, twist identity with C, nonzero exact ell-order image and3 actual main images for dual input. Whole raw/result manifests plus [report/graph/PDF](../reports/run-20261130T0730Z/REPORT.md) preserve the stage; actual dual compositions remain pending.
 
 The frozen e33 program's build-source files are checked from committed9c16eb67568b22af94a95d02b2eed86ac8c3e958 against their original run-manifest hashes. Runtime native files, actually executed scripts and inputs still hash in place, and the current checkpoint must be clean/exactly published. Thus subsequent source development does not substitute an unqualified executable into this frozen run. frozen-source-binding.txt records the unchanged source digests.
+
+## Completed original normalized dual
+
+[pcc:unverified] Original e33 dual-a and independent check-dual-a pass all3 actual normalized compositions, fresh counts/coefficients, exact coprime prime subgroup/cofactor and inverse transfers. Full companion [conductor42-certificate.json](conductor42-certificate.json), [report/graph/PDF](../reports/run-20261130T0804Z/REPORT.md) and whole raw/extraction/repack preserve the result. This is the largest fully evaluated retained prime End-ratio,3124112184107 (42bits). Existing evaluated metric adds42; historical native/forward snapshots remain byte-equal. New endpoint panel and original80-bit target remain pending.

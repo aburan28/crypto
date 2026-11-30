@@ -1203,21 +1203,26 @@ def fixed_lucas_conductor(ref, since):
 
 def evaluated_prime_end_conductor(ref, since):
     """Copy completed crossing certificates, separate from Frobenius parameters."""
-    path = "research/prime_conductor_gap80_20261031/rust-local-20261130/conductor40-certificate.json"
-    for date, commit, text in file_history(ref, path, since):
-        data = json.loads(text)
-        if (data.get("schema") != "conductor.evaluated-crossing-evidence/v1"
-                or data.get("prime_End_conductor_ratio") != "841409508619"
-                or data.get("source_End_conductor") != "1"
-                or data.get("target_End_conductor") != "841409508619"
-                or data.get("explicit_quotient_and_nonkernel_images") != 3
-                or data.get("independently_checked_normalized_dual_compositions") != 3
-                or data.get("prime_ratio_bits") != 40):
-            continue
-        emit("conductor.evaluated_prime_end_ratio.bits", data["prime_ratio_bits"],
-             date=date, problem="ordinary-prime-conductor-crossing", unit="bits",
-             better="higher", label="Actual quotient and three PARI-checked dual compositions; PCC unverified",
-             source=f"{path}@{commit}")
+    cases = (
+        (40, "841409508619", "rust-local-20261130/conductor40-certificate.json"),
+        (42, "3124112184107", "rust-candidate42-20261130/conductor42-certificate.json"),
+    )
+    for bits, ratio, relative in cases:
+        path = f"research/prime_conductor_gap80_20261031/{relative}"
+        for date, commit, text in file_history(ref, path, since):
+            data = json.loads(text)
+            if (data.get("schema") != "conductor.evaluated-crossing-evidence/v1"
+                    or data.get("prime_End_conductor_ratio") != ratio
+                    or data.get("source_End_conductor") != "1"
+                    or data.get("target_End_conductor") != ratio
+                    or data.get("explicit_quotient_and_nonkernel_images") != 3
+                    or data.get("independently_checked_normalized_dual_compositions") != 3
+                    or data.get("prime_ratio_bits") != bits):
+                continue
+            emit("conductor.evaluated_prime_end_ratio.bits", data["prime_ratio_bits"],
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="bits",
+                 better="higher", label="Actual quotient and three PARI-checked dual compositions; PCC unverified",
+                 source=f"{path}@{commit}")
 
     # A checked forward map is recorded separately while dual checks are pending.
     path = "research/prime_conductor_gap80_20261031/rust-candidate42-20261130/forward42-evidence.json"
