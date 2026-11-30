@@ -88,10 +88,30 @@ The protocol, deterministic input manifest, native producer, separate
 GMP/OpenSSL checker and exact run command were merged in PR #5812; the control
 audit merged in PR #5816, the ledger note merged in PR #5820, and the
 post-evidence acceptance gate merged in PR #5823. Capacity and pending result
-continuation are in draft PR #5830. Static audit found and repaired missing
+continuation merged in PR #5830. Static audit found and repaired missing
 promised mutation/fixture controls;
 both native workers then passed strict `-Werror` compilation.  No source point
 has been classified and no relation, yield, rank, closure or performance
-outcome has been observed.  The next discriminating step is unchanged: attach
-an existing supported checkpoint transport, pass the official gate, and run
-the one frozen 1,536-source command without schedule changes or retries.
+outcome had been observed at that point.
+
+PR #5837 then merged the exact main-only transport and the one frozen dispatch,
+[run 46354839927](https://github.com/isogeny-labs/crypto/actions/runs/46354839927),
+passed contracts and its 47-second static build but failed at the first AWS
+credential step with `sts:AssumeRoleWithWebIdentity` denied.  The 134-second
+experiment job did not run checkpoint, budget, pool, image, request, EKS,
+producer, checker or replay stages.  A separate H116 dispatch using the same
+role failed identically, so this is a shared role-trust boundary rather than a
+P-192 command failure.  The complete pre-scientific receipt is retained as
+unsigned, unverified evidence under the P-192 study directory.
+[pcc:unverified]
+
+The repository now uses GitHub's immutable OIDC subject format.  Its observed
+prefix is `repo:isogeny-labs@347052081/crypto@1221029056`; the required exact
+main subject is
+`repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main`.  An
+authorized AWS deployment operator must read back the current trust and run
+the existing parameterized `remote/deploy-remote` entrypoint with precisely
+that `ISOLAB_GITHUB_SUBJECT`.  No wildcard or laptop credential substitution is
+needed.  After trust readback/repair, pass the official gate and run the one
+frozen 1,536-source command without schedule changes or retries.  The transport
+preserves bounded-negative results and replays the separate checker off-worker.
