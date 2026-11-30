@@ -1261,6 +1261,22 @@ def conductor_preinverse_controls(ref, since):
                  source=f"{path}@{commit}")
 
 
+def conductor_measured_endpoints(ref, since):
+    """Recorded endpoint work counts only; independent of conductor-gap size."""
+    path = "research/prime_conductor_gap80_20261031/rust-candidate42-20261130/endpoint42-evidence.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.measured-endpoints-evidence/v1"
+                or data.get("independent_PARI_replay_passed") is not True
+                or data.get("prime_End_conductor_ratio") != "3124112184107"):
+            continue
+        for field in ("measured_targets", "measured_rounds", "native_recovered_including_warmup_AA", "scalar_multiplications_including_warmup"):
+            emit(f"conductor.endpoint42.{field}", data.get(field),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                 better="neutral", label="Recorded endpoint panel count; L0 wall unadmitted, PCC unverified",
+                 source=f"{path}@{commit}")
+
+
 def conductor_memory_frontier(ref, since):
     """Exact source-model bounds; neither RSS nor an evaluated crossing."""
     path = "research/prime_conductor_gap80_20261031/memory-frontier-20261118/summary.json"
@@ -1570,6 +1586,7 @@ def main():
     fixed_lucas_conductor(a.ref, a.since)
     evaluated_prime_end_conductor(a.ref, a.since)
     conductor_preinverse_controls(a.ref, a.since)
+    conductor_measured_endpoints(a.ref, a.since)
     conductor_memory_frontier(a.ref, a.since)
     jacobian_catalog(a.ref, a.since)
     leaderboard(a.ref, a.since)

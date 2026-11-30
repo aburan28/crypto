@@ -16,6 +16,15 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic measured42-bit crossing endpoints (outside admitted performance results):
+[32 targets/six rounds/three models,2026-11-30](20261130-conductor42-endpoints-l0/README.md).
+192 measured calls per model/method; E/C rho113.568/108.808ms,
+coldBSGS207.093/205.422ms, bounded IC0/192 each at fixed budget.
+All seven scalar native count curves match; independent PARI replay passes6174 checks.
+AMD EPYC9V74/localCPU4; L0 wall unadmitted, no causal/admitted speed ratio.
+[Report](../research/prime_conductor_gap80_20261031/reports/run-20261130T0911Z/REPORT.md)
+and [PDF](20261130-conductor42-endpoints-l0/report.pdf). [pcc:unverified]
+
 Diagnostic complete42-bit crossing (outside admitted performance results):
 [Three normalized dual compositions,2026-11-30](20261130-conductor42-forward-l0/README.md).
 Actual prime End-ratio3124112184107 and all3 inverse subgroup transfers pass
