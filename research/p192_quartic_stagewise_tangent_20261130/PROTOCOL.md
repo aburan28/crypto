@@ -234,6 +234,14 @@ positive efficiency gate is scoped to this finite stage.  A null closure is
 scoped to these tangent residuals and does not cover other base expansions,
 nonlinear sections, map fibres, extension places or large-prime trees.
 
+The positive gate is evaluated only after the producer result, separate
+checker, deterministic replay, immutable-byte check and result manifest have
+all completed.  A scientifically valid run below the relation, rank or
+column-efficiency threshold therefore retains the same complete evidence tree
+and an `acceptance.json` with `accepted=false`; the wrapper then exits nonzero.
+Arithmetic, factorization, subgroup, KM or replay mismatches still fail at the
+point of detection and retain their partial run tree.
+
 ## Sources checked before the freeze
 
 - Claus Diem, *Index Calculus in Class Groups of Plane Curves of Small

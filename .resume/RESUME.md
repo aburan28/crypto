@@ -26,9 +26,9 @@ Protocol:
 `research/p192_quartic_stagewise_tangent_20261130/PROTOCOL.md`.
 Deterministic manifest:
 `research/p192_quartic_stagewise_tangent_20261130/seed-manifest.json`.
-Published source base: `2e25a4371a` in merged PR #5812; control/result draft
-PR #5816. Tracking PRs #5806 and #5809 auto-merged earlier records. Frozen
-hashes are model `38df7f...540`,
+Published source base: `2e25a4371a` in merged PR #5812; control audit merged
+in PR #5816; result continuation PR #5820. Tracking PRs #5806 and #5809
+auto-merged earlier records. Frozen hashes are model `38df7f...540`,
 accepted base `2d774d...500`, backmap `72f2b7...129`, accepted conic result
 `d715ce...bb1`. Curve is OpenSSL `prime192v1`, subgroup order
 `6277101735386680763835789423176059013767194773182842284081`.
@@ -58,7 +58,7 @@ claim. Conductor and research-KB are also unavailable and recorded in the log.
    fails, preserve the entire v1 directory and fix only the implementation;
    never tune the schedule from the outcome.
 4. Update this checkpoint, commit accepted evidence, write RESULTS/REPORT,
-   render the required visual/PDF, run repository gates and update PR #5816 or
+   render the required visual/PDF, run repository gates and update PR #5820 or
    a continuation result PR if automation merged it.
 
 ## Runs in flight
