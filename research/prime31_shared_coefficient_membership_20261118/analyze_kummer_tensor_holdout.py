@@ -25,6 +25,13 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def evidence_label(path: Path, study: Path) -> str:
+    try:
+        return str(path.relative_to(study))
+    except ValueError:
+        return str(path)
+
+
 def exponent(old: int, new: int, old_b: int, new_b: int) -> float:
     return round(math.log(new / old) / math.log(new_b / old_b), 9)
 
@@ -46,7 +53,7 @@ def main() -> None:
     if replay.get("schema") != "prime31.kummer-tensor-independent-holdout-replay/v1" or not replay.get("all_checks_pass"):
         raise SystemExit("independent held-out replay is absent or failed")
 
-    evidence: dict[str, str] = {str(replay_path.relative_to(study)): digest(replay_path)}
+    evidence: dict[str, str] = {evidence_label(replay_path, study): digest(replay_path)}
     rows: list[dict[str, Any]] = []
     raw: dict[int, dict[str, dict[str, Any]]] = {}
 
@@ -213,7 +220,7 @@ def main() -> None:
             "claim_boundary": "no asymptotic lower bound and no complete ECDLP speedup claim",
         },
         "independent_replay": {
-            "path": str(replay_path.relative_to(study)),
+            "path": evidence_label(replay_path, study),
             "sha256": digest(replay_path),
             "all_checks_pass": True,
             "witnesses_replayed": replay["witnesses_replayed"],
