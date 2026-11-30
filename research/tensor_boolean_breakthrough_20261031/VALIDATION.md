@@ -771,6 +771,62 @@ Mathlib's `Data/ZMod/Basic.lean` implementation of `ZMod.inv` via `Nat.gcdA`.
 
 [pcc:unverified]
 
+## 2026-11-30 four-row prime-order Howell specialization
+
+`MachinePrimeHowellRowBound.lean` discharges the scheduled row-count premise
+for the pinned formal prime-order machine. The machine parameter `s` is the
+cardinality of the local kernel-row family supplied to Howell. The checked
+prime-order success theorem accepts every `s >= 4`; specializing it to `s=4`
+gives an actual `Fin 4 -> Fin 4 -> ZMod N` eager solver input and preserves the
+existing coverage, draw-count, group, and final-verification premises.
+
+The scheduled row function is definitionally constant:
+
+```text
+PrimeOrderHowellRows m L = 4
+PrimeOrderHowellRows m L <= 4 * (L+1)^0.
+```
+
+Consequently, the eager unit envelope is `36*4+6 = 150`. Given the same five
+common polynomial unit-cost bounds as the preceding bridge, Lean proves
+
+```text
+EagerHowellScheduledBitWork <=
+  (150*C_u) * (L+1)^d_u.
+```
+
+The schedule theorem and adapter specialization therefore have no row-growth
+hypothesis. Modular ring/inverse/test/write/conversion bounds, relation cost,
+other overhead, semantic correctness, and retry seed-independence remain
+explicit.
+
+This is specifically a specialization of the pinned Lean machine. Direct
+review of Section 6.4 and Algorithm H in the pinned paper found the displayed
+choice `s >= 12`; no claim is made that the paper itself selects four rows.
+The upstream Lean theorem `ECDLP.L116.genBound_primePow` proves the formal
+failure envelope `2*l^(3-s)` and the local repository's prime-order schedule
+requires only `s >= 4`, which is the checked basis for this specialization.
+
+Validation command and result:
+
+```text
+lake build MachinePrimeHowellRowBound
+Build completed successfully (9705 jobs).
+```
+
+A temporary `#print axioms` audit reported `[propext, Quot.sound]` for the
+constant row and scheduled polynomial theorems, and
+`[propext, Classical.choice, Quot.sound]` for the fixed eager bit-work,
+adapter, and four-row machine-output theorems. The audit file was removed.
+
+Sources checked: the repository KB wrapper was unavailable. Direct review used
+the pinned `v2/paper.pdf` Section 6.4 and Lemma 6.5,
+`ECDLPv2/L116_Main.lean`, `MachineParameterSchedule.lean`,
+`MachinePrimeOrderOutput.lean`, `MachinePrimeHowell.lean`, and
+`MachinePrimeHowellBitCost.lean`.
+
+[pcc:unverified]
+
 ## 2026-11-30 explicit growing-arity production schedule
 
 Requested scope was a growing-arity upper bound for the production `UniReq`
