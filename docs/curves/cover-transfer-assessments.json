@@ -63,7 +63,7 @@
     },
     {
       "path": "scripts/build_cover_transfer_assessments.mjs",
-      "sha256": "0c520b504206cdcbfeee7ef293d76ef3cfa3569f7b0902dbd9af774357ffffb2",
+      "sha256": "e5f1b05a1d29286394ef29e745008b8f35c0c57e2c54ebbb4a10b42c21fa95b8",
       "role": "deterministic catalog-wide ledger generator",
       "freshness": {
         "status": "supported",
@@ -76,7 +76,7 @@
     },
     {
       "path": "scripts/test_cover_transfer_assessment.mjs",
-      "sha256": "36f6bb9a4cd62bec7a842143cefea169b53ad213b882d626a663575a191605f0",
+      "sha256": "b5cd47cfd8ab3d1d451dbdba02f72ae2ea867f7fd132b289162d9e4b3bce7931",
       "role": "catalog-membership and prime-proof partition negative controls",
       "freshness": {
         "status": "supported",
@@ -141,12 +141,12 @@
     },
     {
       "path": "src/bin/hyperelliptic_cover.rs",
-      "sha256": "5f345b68df30e264716a7a2189a2b88b1b3f1192fa3eb496cf608b8e701e8ba3",
+      "sha256": "d3b75863db5cdd50e954419e29989708c019888b57a7e36e1a5aa3e7dac0613b",
       "role": "standalone construction, arithmetic, transfer, and catalog command plus native binary subgroup batch certificate",
       "freshness": {
         "status": "supported",
-        "scope": "all 142 exact linked binary EC1 triples, direct short-Weierstrass prime-field rows inside the deterministic proof gate, and explicit fail-closed responses outside that runtime boundary",
-        "rationale": "The batch test is cited only for the checks it performs; it is not proof of every numeric order's primality. Direct-prime support requires proved_u64 or proved_psi13, normalized targets fail closed, and extension fields retain geometry without a transfer backend.",
+        "scope": "all 147 exact current linked binary EC1 triples, direct short-Weierstrass prime-field rows inside the deterministic proof gate, exact-basis quadratic-extension rows inside the bounded degree-two backend, and explicit fail-closed responses outside those runtime boundaries",
+        "rationale": "The batch and catalog certificates are cited only for the checks they perform. They do not prove that every declared binary annihilator is an exact or prime order, and they do not turn the bounded odd transfer backends into a family-wide solver or advantage result.",
         "evidence_refs": [
           "src/bin/hyperelliptic_cover.rs#every_binary_ec1_generator_has_checked_typed_transfer_hypotheses",
           "src/bin/hyperelliptic_cover.rs#strict_psi13_wide_prime_reaches_arithmetic_and_transfer_but_fails_closed_above_bound"
@@ -155,12 +155,12 @@
     },
     {
       "path": "docs/curves/binary-subgroup-transfer-certificates.json",
-      "sha256": "a55c7f9a0c836614281388f19b3b31fa622eeb1650ddc00c59e4e78562471392",
+      "sha256": "f13ba7aeca4735bc8d9d88ae9adb82e5fc3f2a8bcf353f111892bda0a675992a",
       "role": "binary named-subgroup transfer certificate corpus",
       "freshness": {
         "status": "supported",
-        "scope": "the exact 500,924-byte corpus identity, 174 map records, 150 named bindings, 102 proved exact-order records, 48 unknown-order records, and zero recorded transfer failures",
-        "rationale": "The artifact digest pins the saved corpus and its bounded named-subgroup witnesses. It does not convert unknown orders into proofs, extend the certificates to arbitrary classes, independently replay arithmetic, attest a build, or establish a solver or computational advantage.",
+        "scope": "the exact 495,590-byte current corpus identity: 176 map records, 144 maps with named-subgroup bindings, 32 without, 147 named-subgroup records, all 147 declared-annihilator certificates supported, and zero recorded transfer failures",
+        "rationale": "The artifact digest pins the saved corpus and its bounded named-generated-subgroup witnesses. The corpus explicitly does not imply exact subgroup order/cardinality from a declared annihilator, independently replay arithmetic, attest a build, or establish a solver or computational advantage.",
         "evidence_refs": [
           "docs/curves/binary-subgroup-transfer-certificates.json"
         ]
@@ -180,16 +180,16 @@
       }
     },
     {
-      "path": "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-5c6e43a6.json",
-      "sha256": "31df0daef4b583eeb87f9589460b83bd73345bd8a81a68c74c11ee8d0a2101d6",
-      "role": "binary catalog canonical same-implementation replay receipt",
+      "path": "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json",
+      "sha256": "66f887352b93c348c06e592e6d4bf49cd28bbdc0ebb7e84236f2b2f6b2caa4f9",
+      "role": "current binary catalog canonical same-implementation replay receipt",
       "freshness": {
         "status": "supported",
-        "scope": "byte-exact native replay of the 500,924-byte binary corpus with zero failed named-subgroup records",
-        "rationale": "The receipt records same-implementation canonical replay and is separately exercised from the staged package layout. It is not an independent arithmetic oracle, open build attestation, signed standing, solver, or advantage result.",
+        "scope": "byte-exact native replay of the 495,590-byte binary corpus: 176 maps, 144 with named-subgroup bindings, 32 without, 147 named-subgroup records, all 147 supported, and zero failures",
+        "rationale": "The receipt records local same-implementation canonical replay. Hosted staged-package replay of this successor remains pending; the receipt is not evidence of exact subgroup order/cardinality, an independent arithmetic oracle, open build attestation, signed standing, solver, or advantage result.",
         "evidence_refs": [
           "docs/curves/binary-subgroup-transfer-certificates.json",
-          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-5c6e43a6.json"
+          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json"
         ]
       }
     },
@@ -203,13 +203,13 @@
         "rationale": "The verifier disables Git replacement objects, checks each displayed source path against its normalized include_str target, reads the exact commit blobs, and recomputes the framed source digest. This binds source provenance only; it does not attest an executable build or independently replay arithmetic.",
         "evidence_refs": [
           "scripts/verify_binary_transfer_source.mjs",
-          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json"
+          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json"
         ]
       }
     },
     {
       "path": "scripts/test_verify_binary_transfer_source.mjs",
-      "sha256": "e341b84716bdeadfc2afce08f2c0ba4fc5aa3973a4327f88e43859aeef562f2a",
+      "sha256": "77fb4e11d1e009530b0003f33a4a7f88158047e129c382da6fa8c143f58c9efd",
       "role": "binary producer-source mutation and substitution controls",
       "freshness": {
         "status": "supported",
@@ -234,15 +234,41 @@
       }
     },
     {
-      "path": "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json",
-      "sha256": "38405fb08dc6ec3e30c0b59035a63f156476c6a0838048afd6b89f2088e01433",
-      "role": "deterministic binary transfer producer Git-tree receipt",
+      "path": "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json",
+      "sha256": "2baafb39ede15e37bb2725815841cd7abdf0176cffa75333711d41a1e89189a4",
+      "role": "current deterministic binary transfer producer Git-tree receipt",
       "freshness": {
         "status": "supported",
-        "scope": "the binary corpus source digest and reviewed 21-path closure at producer commit 5c6e43a6f0cffe0afc4c962ff54056716cf6437e",
+        "scope": "the binary corpus source digest dd095205672b78b21e451a431ebd921870cdc0a0db44cab61e26b190bf30b3e4 and reviewed 21-path closure at producer commit fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb",
         "rationale": "The receipt binds the saved source digest to exact Git blobs and the verifier version. It does not prove that the packaged executable was built from that commit, supply independent arithmetic, signed standing, a solver, or computational advantage.",
         "evidence_refs": [
           "docs/curves/binary-subgroup-transfer-certificates.json",
+          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json"
+        ]
+      }
+    },
+    {
+      "path": "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-5c6e43a6.json",
+      "sha256": "31df0daef4b583eeb87f9589460b83bd73345bd8a81a68c74c11ee8d0a2101d6",
+      "role": "historical 174-map binary catalog canonical replay receipt",
+      "freshness": {
+        "status": "supported",
+        "scope": "the immutable 500,924-byte historical corpus replay at producer 5c6e43a6f0cffe0afc4c962ff54056716cf6437e",
+        "rationale": "This retained receipt is historical evidence for its recorded 174-map/150-binding population. It is not current-inventory evidence and does not independently verify arithmetic, exact orders, a solver, or an advantage.",
+        "evidence_refs": [
+          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-5c6e43a6.json"
+        ]
+      }
+    },
+    {
+      "path": "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json",
+      "sha256": "38405fb08dc6ec3e30c0b59035a63f156476c6a0838048afd6b89f2088e01433",
+      "role": "historical binary producer Git-tree receipt",
+      "freshness": {
+        "status": "supported",
+        "scope": "the immutable historical 21-path source closure at producer 5c6e43a6f0cffe0afc4c962ff54056716cf6437e",
+        "rationale": "This retained receipt binds the historical corpus to its recorded Git tree. It is not current-inventory, build-attestation, independent-arithmetic, solver, or advantage evidence.",
+        "evidence_refs": [
           "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json"
         ]
       }
@@ -277,13 +303,54 @@
       }
     },
     {
-      "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-8c948314.json",
-      "sha256": "c371c4ce15eb3a279dbb58c2c5f75fcc99cbcb4de5944f6170a1f6faf1a3f50e",
-      "role": "odd transfer catalog canonical replay receipt",
+      "path": "docs/curves/odd-subgroup-transfer-certificates.json",
+      "sha256": "3bbf098df06ab8dc9d3604dbce0e1d629a47cb9b7a97889d92bb47df80ee7485",
+      "role": "current odd named-subgroup transfer certificate corpus",
       "freshness": {
         "status": "supported",
-        "scope": "the exact 17,879,292-byte odd corpus regeneration and its recorded 22,243-map, 940-binding supported/unsupported/failure partition",
-        "rationale": "This is a same-implementation canonical replay with an intentionally incomplete named-subgroup status. It does not independently verify catalog-wide Jacobian arithmetic, source custody, a relation solver, or computational advantage.",
+        "scope": "the exact 25,956,782-byte current corpus identity: 33,697 maps, 1,078 maps with named-subgroup bindings, 32,619 without, and 1,084 named-subgroup records partitioned as 818 supported, 258 unsupported without a primality certificate, 7 unsupported by the higher-extension transfer backend, and 1 invalid-target-generator failure, with zero transfer-arithmetic failures",
+        "rationale": "The artifact digest pins the saved corpus and its structured supported, unsupported, and failure dispositions. It does not imply support for every named record or map, independently verify catalog-wide Jacobian arithmetic, attest a packaged build, implement a relation solver, or establish computational advantage.",
+        "evidence_refs": [
+          "docs/curves/odd-subgroup-transfer-certificates.json"
+        ]
+      }
+    },
+    {
+      "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json",
+      "sha256": "0979d85a5be31a62bcbe7d5178dace2b7d0537895f3eeff3bcc28b95a29f3076",
+      "role": "current odd transfer catalog canonical same-implementation replay receipt",
+      "freshness": {
+        "status": "supported",
+        "scope": "byte-exact native replay of the 25,956,782-byte current odd corpus and its 33,697-map, 1,084-named-record supported/unsupported/failure partition",
+        "rationale": "The receipt records local same-implementation canonical replay with an intentionally incomplete named-subgroup status. Hosted staged-package replay of this successor remains pending; the receipt is not an independent catalog-wide Jacobian arithmetic oracle, build attestation, relation solver, or advantage result.",
+        "evidence_refs": [
+          "docs/curves/odd-subgroup-transfer-certificates.json",
+          "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json"
+        ]
+      }
+    },
+    {
+      "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json",
+      "sha256": "5889d3a64c7154f2ce0ef6dd6dec0f01ba2cb486b486fcaa7734bc47dcde0607",
+      "role": "current odd transfer producer Git-tree receipt",
+      "freshness": {
+        "status": "supported",
+        "scope": "the odd corpus framed source digest 427d025fa7767d41ea2869874cdb5c28288a868c2df9145002625fc17e866a78, reviewed 32-path closure, and one conditional Lean proof artifact at producer commit fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb",
+        "rationale": "The receipt binds the saved source manifest and conditional proof-artifact bytes to the recorded Git tree. It does not attest a packaged executable, provide signed PCC standing, independently prove the concrete geometry or arithmetic, implement a relation solver, or establish computational advantage.",
+        "evidence_refs": [
+          "docs/curves/odd-subgroup-transfer-certificates.json",
+          "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json"
+        ]
+      }
+    },
+    {
+      "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-8c948314.json",
+      "sha256": "c371c4ce15eb3a279dbb58c2c5f75fcc99cbcb4de5944f6170a1f6faf1a3f50e",
+      "role": "historical 22,243-map odd transfer catalog canonical replay receipt",
+      "freshness": {
+        "status": "supported",
+        "scope": "the immutable 17,879,292-byte historical corpus replay and its recorded 22,243-map, 940-named-record supported/unsupported/failure partition at producer 8c94831426fa35040fa7b38b1379299bf6e6d957",
+        "rationale": "This retained same-implementation receipt is historical evidence with an intentionally incomplete named-subgroup status. It is not current-inventory evidence and does not independently verify catalog-wide Jacobian arithmetic, source custody, a relation solver, or computational advantage.",
         "evidence_refs": [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-8c948314.json"
         ]
@@ -292,11 +359,11 @@
     {
       "path": "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-8c948314.json",
       "sha256": "19fb8345d4c132f4e9fca977bbb6096d0e5a67b102504d628f3b84110167b39f",
-      "role": "odd transfer producer Git-tree receipt",
+      "role": "historical odd transfer producer Git-tree receipt",
       "freshness": {
         "status": "supported",
-        "scope": "the odd corpus framed source digest, reviewed 29-path closure, and conditional Lean artifact at producer commit 8c94831426fa35040fa7b38b1379299bf6e6d957",
-        "rationale": "The receipt binds saved source and proof-artifact bytes to the recorded Git tree. It does not provide signed standing, independently prove the concrete geometry or arithmetic, implement a solver, or establish computational advantage.",
+        "scope": "the immutable historical framed source digest, reviewed 29-path closure, and conditional Lean artifact at producer commit 8c94831426fa35040fa7b38b1379299bf6e6d957",
+        "rationale": "This retained receipt binds historical source and proof-artifact bytes to their recorded Git tree. It is not current-inventory or packaged-build evidence and does not provide signed standing, independently prove the concrete geometry or arithmetic, implement a solver, or establish computational advantage.",
         "evidence_refs": [
           "research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-8c948314.json"
         ]
@@ -323,7 +390,7 @@
     },
     {
       "path": "src/bin/curve_transfer_sweep.rs",
-      "sha256": "fc9aa7cc4196ab36eef1d4521d564c52d8d9bb97feabbdf13abc9b4f130ed512",
+      "sha256": "771485d42b587057054bdecd0166196a57627c376e7fa1276b6ecf18550e043b",
       "role": "parameter sweeper and runtime-constructor cross-check",
       "freshness": {
         "status": "supported",
@@ -606,7 +673,7 @@
     },
     {
       "path": ".github/workflows/curve-covers.yml",
-      "sha256": "06d6e31042272571303f1ade654b15e87dc9db605be0f5f46cd729c408605dc0",
+      "sha256": "b8b0225645d2b3024171734275cdf7e670f34b995cbb11adf182f2c76bb269a4",
       "role": "exact implementation-version dependency: .github/workflows/curve-covers.yml",
       "freshness": {
         "status": "supported",
@@ -619,7 +686,7 @@
     },
     {
       "path": ".github/workflows/release.yml",
-      "sha256": "2b057554058b2e5dcb0a1460687d957abc64cc72a2834d32a078f48eca8c7f73",
+      "sha256": "84c0bb55e1a805e27c3d16ee7a50102ac450cf9c62e19eb564f8dfe38b87042a",
       "role": "exact implementation-version dependency: .github/workflows/release.yml",
       "freshness": {
         "status": "supported",
@@ -749,7 +816,7 @@
     },
     {
       "path": "src/prime_hyperelliptic/mod.rs",
-      "sha256": "7d7523b33adbd20c68ee50d04b004a8949a6fd94b9dc2db4dbc9b1234b840780",
+      "sha256": "d146837bdc6a8ff805ce1e987dd152f9be8a18e2e964e7b161381a5e5ef376a6",
       "role": "exact implementation-version dependency: src/prime_hyperelliptic/mod.rs",
       "freshness": {
         "status": "supported",
@@ -844,7 +911,7 @@
     },
     {
       "path": "docs/curves/COVERS.md",
-      "sha256": "454f8ee96011cf7d1a253c3f080cfa43452e36b8bfa4fdbef609bb6631518ff4",
+      "sha256": "103166a73df972ff384e5d714548d7c595b3084a5be789a74037be10086eb0c7",
       "role": "catalog geometry contract and proof boundary",
       "freshness": {
         "status": "supported",
@@ -857,7 +924,7 @@
     },
     {
       "path": "docs/curves/HYPERELLIPTIC_INFRASTRUCTURE.md",
-      "sha256": "9df21f470eed66984bcdb3e43d9abeaa0f8ab0e7756c6b22cd39c4015a21f54d",
+      "sha256": "7e50b0490b57f85d1666102927fb2206135c605845d5ff0b8e60ebd259af23bd",
       "role": "standalone CLI and supported-model documentation",
       "freshness": {
         "status": "supported",

@@ -95,23 +95,6 @@ one or more named records remain explicitly unsupported or failed. Exit code
 error exit. Consumers must inspect the structured status and must not use
 `|| true` without checking it.
 
-## Successor population pending canonical export
-
-Replaying the current live inputs through the successor implementation yields
-33,697 odd maps: 32,262 direct prime-field, 30 normalized prime-field, and
-1,405 extension maps. The extension maps split into 63 exact quadratic and
-1,342 higher-extension rows. The expected 1,084 named-record partition is 818
-supported (including two quadratic bindings), 258 proof-gated, seven
-higher-extension unsupported, and one invalid generator. The supported rows
-split into 666 ordinary fibers and 152 ramified repeated-support fibers.
-
-These are expected deterministic membership counts, not a promoted artifact.
-Promotion requires a clean producer identity, the final canonical corpus hash
-and byte length, schema validation, exact same-implementation replay, source
-tree replay, and the hosted checks. Until those receipts exist, the older
-tracked corpus below remains the canonical evidence and does not cover the new
-quadratic implementation. [pcc:unverified]
-
 ## Tracked canonical corpus
 
 The checked-in corpus is
@@ -119,46 +102,55 @@ The checked-in corpus is
 Its raw artifact pins are:
 
 ```text
-CORPUS_SHA256=1ecfabcdaecc3e00d78ab2ce7eebeb94607e1c2c224f261fb5718a4f53b65268
-CORPUS_BYTES=17879292
-PRODUCER_COMMIT=8c94831426fa35040fa7b38b1379299bf6e6d957
-PRODUCER_SOURCE_SHA256=a5412b92e5e027b281d79c541cc34df130e16d9c71a7034f2065c6e181d8b3ef
+CORPUS_SHA256=3bbf098df06ab8dc9d3604dbce0e1d629a47cb9b7a97889d92bb47df80ee7485
+CORPUS_BYTES=25956782
+PRODUCER_COMMIT=fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb
+PRODUCER_SOURCE_SHA256=427d025fa7767d41ea2869874cdb5c28288a868c2df9145002625fc17e866a78
 ```
 
-It retains 22,243 odd maps and 940 named-subgroup records. The exact record
-partition is 675 supported, 240 unsupported without an accepted primality
-certificate, 0 unsupported kernel-intersection records, 15 unsupported
-normalized-target records, 9 unsupported extension-field records, 1 failed
-invalid target generator, 0 failed other named-subgroup data records, and 0
-transfer-arithmetic failures. The seven reclassified normalized records are
-Montgomery bindings whose composed backend is implemented but whose field or
-declared order lacks an accepted proof certificate; they are not live-supported.
-All fifteen remaining normalized-backend records are Edwards bindings. Of the
-supported records, 542 use ordinary fibers and 133 use ramified repeated
-support.
+It retains 33,697 odd maps and 1,084 named-subgroup records. The maps split
+into 32,262 direct prime-field, 30 normalized prime-field, 63 exact-basis
+quadratic-extension, and 1,342 higher-extension rows. The exact named-record
+partition is 818 supported, 258 unsupported without an accepted primality
+certificate, seven higher-extension unsupported, one invalid target
+generator, and zero records in every other unsupported or arithmetic-failure
+category. The supported set contains 816 prime-field bindings and both
+quadratic bindings; it splits into 666 ordinary fibers and 152 ramified
+repeated-support fibers. All 22 normalized bindings remain proof-gated.
 
 External Draft 2020-12 schema validation passed. Canonical
 same-implementation replay with both raw pins returns exit `1` and
 `status=verified_named_subgroup_incomplete`; repository source replay returns
-exit `0` after checking 29 ordered source blobs plus the recorded Lean artifact
+exit `0` after checking 32 ordered source blobs plus the recorded Lean artifact
 against the producer tree. The saved Rust compiler label remains
 `caller_supplied_unverified`. The Lean record remains
 `local_unsigned_unverified` and proves only its conditional abstract theorem;
 neither replay supplies signed PCC standing or independent Jacobian evidence.
 [pcc:unverified]
 
-The exact local successor receipts are retained as
-[`odd-transfer-catalog-canonical-replay-8c948314.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-8c948314.json)
+The exact local receipts are retained as
+[`odd-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json)
 and
-[`odd-transfer-catalog-source-replay-8c948314.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-8c948314.json).
-They are reproducibility records for the checks described above, not an
-independent implementation.
+[`odd-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json).
+The canonical receipt is 2,641 bytes at SHA-256
+`0979d85a5be31a62bcbe7d5178dace2b7d0537895f3eeff3bcc28b95a29f3076`;
+the source receipt is 798 bytes at SHA-256
+`5889d3a64c7154f2ce0ef6dd6dec0f01ba2cb486b486fcaa7734bc47dcde0607`.
+The locally built Rust 1.98 `odd-transfer-catalog` executable is 9,952,216
+bytes at SHA-256
+`515e91d1c5b0014bf2cd25f0c239981296d6a8e0116604e0b729d3f0c958b807`.
+These are local reproducibility records for the checks described above, not a
+published package, hosted run, or independent implementation.
 
-The prior 17,879,352-byte pre-composition corpus at SHA-256
+The prior 25,939,897-byte pre-quadratic corpus at SHA-256
+`fc6c144a1dffde21c0a25186d6cfcd607c2028660ada7afbaba33bb4fb928728`,
+producer `0ef48efe0ae9593e2420f3b3795e6b5530684606`, and partition
+816/258/9/1 remains immutable historical evidence. The still earlier
+17,879,352-byte pre-composition corpus at SHA-256
 `7c60fc122c73abbe7b0df1413d24abbb064a9842bb35c2da8248d30c87f65670`,
 producer `e0ae0fe5d09c0492a8b50600e88d0b9da68afef1`, and partition
-675/233/22/9/1 remains immutable historical evidence. Its `e0ae0fe5` replay
-receipts are preserved and are not the current replay target.
+675/233/22/9/1 is also preserved. Their replay receipts are not the current
+replay target.
 
 ## Exact replay
 

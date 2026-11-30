@@ -708,15 +708,16 @@ representations. “Assessed” means that every declared claim in that frozen
 cohort has an explicit status; it does not mean that every capability is
 supported or that later rows inherit a result.
 
-The 2026-11-18 live graph instead has 22,417 maps and 22,415 distinct covers:
+The frozen 2026-11-18 graph had 22,417 maps and 22,415 distinct covers:
 174 binary, 20,808 direct prime-field, 30 normalized-target prime-field, and
 1,405 odd-extension maps. It links 1,090 EC1 representations: 150 binary, 909
 direct prime, 22 normalized prime, and 9 odd extension. Every live
 `subgroup_transport` field remains `not_tested` with null evidence. Geometry
 coverage and identity linkage do not promote a transfer or subgroup claim.
-The separate `transfer-catalog-export` command replays the 174 binary maps and
-their named EC1 generators into a new hash-bound corpus; it does not rewrite
-those historical graph fields.
+At that historical snapshot, the separate `transfer-catalog-export` command
+replayed the 174 binary maps and their named EC1 generators into a hash-bound
+corpus; it did not rewrite those graph fields. The current 176-map successor
+inventory and its replay pins are recorded below.
 
 The exact extension partition is 63 recorded-basis quadratic maps and 1,342
 higher-extension maps. The quadratic runtime admits all 63 constructors in
@@ -751,11 +752,12 @@ evidence includes the order-29 overlay and the
 implementation-separated cardinality-486 certificate for the separate fixed
 F8 source fixture. The latter is not an EC1 subgroup-order certificate. All
 computational-advantage and end-to-end solver costs for both the 15,791-row
-historical assessment and the larger live graph remain unknown. Cryptanalysis
-implementation/custody head
+historical assessment and the current source-bound inventory remain unknown.
+The historical cryptanalysis implementation/custody head
 `69b803d2a31f39737674e2a33da623197a304157` mirrors the exact/adapted
 12-record source closure through crypto producer
-`5c6e43a6f0cffe0afc4c962ff54056716cf6437e`. The direct and composed transfer
+`5c6e43a6f0cffe0afc4c962ff54056716cf6437e`; it does not yet mirror successor
+producer `fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb`. The direct and composed transfer
 modules are byte-exact; the prime module omits only the unmirrored
 operation-pricing module, and the integration test changes only the crate path.
 Local implementation validation passed the composed integration target 3 of
@@ -942,7 +944,32 @@ caller-supplied metadata; a successful same-implementation replay is not an
 independent execution attestation or a claim of exact order where the record
 still says unknown.
 
-For the tracked 2026-11-19 source-custody successor, `CORPUS_SHA256` is
+The current 2026-11-30 local successor corpus is 495,590 bytes with SHA-256
+`f13ba7aeca4735bc8d9d88ae9adb82e5fc3f2a8bcf353f111892bda0a675992a`.
+It records producer revision
+`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` and length-framed producer-source
+digest
+`dd095205672b78b21e451a431ebd921870cdc0a0db44cab61e26b190bf30b3e4`.
+Its bounded population is 176 binary maps: 144 maps carry 147 named-generator
+bindings and 32 have no named subgroup input. All 147 named bindings pass the
+recorded transfer obligations and none fail; this does not by itself establish
+the exact cardinality of a subgroup whose record lacks independent exact-order
+evidence. Canonical same-implementation replay is recorded by the 1,681-byte
+[`binary-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json)
+at SHA-256
+`66f887352b93c348c06e592e6d4bf49cd28bbdc0ebb7e84236f2b2f6b2caa4f9`.
+Repository source replay binds 21 files in the 4,959-byte
+[`binary-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json)
+at SHA-256
+`2baafb39ede15e37bb2725815841cd7abdf0176cffa75333711d41a1e89189a4`.
+The locally built `hyperelliptic-cover` executable is 10,532,448 bytes at
+SHA-256
+`7b682ff34c984dbe19584f6fb194a61f3dcdd9f24179ae01446e11feaa1387b8`.
+These are local producer and same-implementation replay records, not a hosted
+package, independent arithmetic oracle, cryptanalysis mirror, or required
+review receipt.
+
+For the historical 2026-11-19 source-custody package, `CORPUS_SHA256` is
 `a55c7f9a0c836614281388f19b3b31fa622eeb1650ddc00c59e4e78562471392`
 and `CORPUS_BYTES` is `500924`. It records producer revision
 `5c6e43a6f0cffe0afc4c962ff54056716cf6437e` with length-framed producer-source
@@ -985,23 +1012,54 @@ The earlier `67142558…` / `e0ae0fe5…` and `f402ccd4…` / `8c61e842…` corp
 remain historical evidence, not the current same-implementation replay target.
 [pcc:unverified]
 
-For the 2026-11-18 graph, the expected bounded population is 174 binary map
-records, 147 maps with 150 named generator bindings, and 27 maps without a
-named subgroup input. Of the 150 bindings, 102 have locally proved exact
-generated order and 48 deliberately retain unknown exact order; none failed
-the recorded transfer obligations. A nonzero process exit accompanies any
-retained failed obligation. Successful named-generator records prove only the
-scoped injectivity result described above. They are not solver, timing, or
+For the historical 2026-11-18 graph, the expected bounded population is 174
+binary map records, 147 maps with 150 named generator bindings, and 27 maps
+without a named subgroup input. Of the 150 bindings, 102 have locally proved
+exact generated order and 48 deliberately retain unknown exact order; none
+failed the recorded transfer obligations. A nonzero process exit accompanies
+any retained failed obligation. Successful named-generator records prove only
+the scoped injectivity result described above. They are not solver, timing, or
 computational-advantage records.
 [pcc:unverified]
 
 ## Odd-characteristic catalog certificates
 
 `odd-transfer-catalog` is a separate standalone exporter and exact replay
-tool for the 22,243 odd-characteristic maps and 940 named bindings. Its command
+tool. Its command
 contract and fail-closed exit semantics are documented in
 [`ODD_SUBGROUP_TRANSFER_CERTIFICATES.md`](ODD_SUBGROUP_TRANSFER_CERTIFICATES.md).
-The tracked 17,879,292-byte canonical corpus has SHA-256
+The current 2026-11-30 local successor is a 25,956,782-byte canonical corpus
+with SHA-256
+`3bbf098df06ab8dc9d3604dbce0e1d629a47cb9b7a97889d92bb47df80ee7485`.
+It records producer revision
+`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` and length-framed producer-source
+digest
+`427d025fa7767d41ea2869874cdb5c28288a868c2df9145002625fc17e866a78`.
+The 33,697-map population contains 32,262 direct prime-field maps, 30
+normalized-target prime-field maps, 63 exact-basis quadratic maps, and 1,342
+higher-extension maps. Its 1,084 named bindings partition as 818 supported,
+258 proof-gated, seven structured unsupported for extension degree greater than
+two, and one invalid target generator; two of the supported bindings use the
+quadratic backend. A failed or unsupported row is not a nonexistence result.
+Canonical same-implementation replay exits `1` for the deliberately incomplete
+binding population and is recorded by the 2,641-byte
+[`odd-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json)
+at SHA-256
+`0979d85a5be31a62bcbe7d5178dace2b7d0537895f3eeff3bcc28b95a29f3076`.
+Repository source replay binds 32 files plus the conditional proof artifact in
+the 798-byte
+[`odd-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json)
+at SHA-256
+`5889d3a64c7154f2ce0ef6dd6dec0f01ba2cb486b486fcaa7734bc47dcde0607`.
+The locally built `odd-transfer-catalog` executable is 9,952,216 bytes at
+SHA-256
+`515e91d1c5b0014bf2cd25f0c239981296d6a8e0116604e0b729d3f0c958b807`.
+Packaging, hosted replay, an independent divisor-map oracle over this full
+population, cryptanalysis mirroring, and required review remain open. No row
+supplies relation collection, target decomposition, a solver, scaling support,
+or computational-advantage evidence.
+
+The historical 2026-11-19 tracked 17,879,292-byte canonical corpus has SHA-256
 `1ecfabcdaecc3e00d78ab2ce7eebeb94607e1c2c224f261fb5718a4f53b65268`.
 It was generated from clean producer commit
 `8c94831426fa35040fa7b38b1379299bf6e6d957` with framed source digest
@@ -1015,7 +1073,8 @@ and 0 transfer-arithmetic failures. Canonical same-implementation replay exits
 `0` after binding all 29 source files and the Lean artifact to the producer
 commit. Malformed or stale input exits `3`.
 
-This corpus is additional evidence, not a rewrite of the generated graph.
+That historical corpus is additional evidence, not a rewrite of the generated
+graph.
 At that historical producer revision, the seven Montgomery bindings used the
 composed backend but remained proof-gated because accepted field/order evidence
 was absent; all fifteen Edwards rows and the extension rows still needed their
@@ -1025,7 +1084,7 @@ caller-supplied and unverified, and the local unsigned Lean theorem proves only
 the conditional structural implication under supplied hypotheses.
 Independent downloaded-package replay, exact-current-head stable publication,
 and the remaining source-order certificates are separate release gates.
-Trusted artifact migration selected this exact 17,879,292-byte corpus but
+Trusted artifact migration selected that exact 17,879,292-byte corpus but
 stopped on an ambiguous S3 HTTP 403 before any upload, manifest staging, or
 remote-byte replay. Repository documentation records the configured write-once
 store as externally disabled. Store restoration and exact full-byte replay are
