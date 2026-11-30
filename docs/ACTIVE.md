@@ -118,8 +118,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   self-compositions, both cross-zero composites, full-J decomposition,
   exceptional fibres, mutations, and exact production-class comparison
   without reusing production Cantor arithmetic (Codex, started 2026-11-30,
-  branch codex/companion-independent-oracle-20261130; implementation complete
-  locally and publication authorized; exact-source Rust 1.98.1 test passed,
+  branch codex/companion-independent-oracle-20261130; draft PR #6177;
+  implementation complete locally; exact-source Rust 1.98.1 test passed,
   including a post-rebase 1/1 pass in 11.88 seconds, while the monolithic
   default-feature release attempt was resource-aborted before the test body).
   This bounded fixture supplies no subgroup, scaling, solver, or
