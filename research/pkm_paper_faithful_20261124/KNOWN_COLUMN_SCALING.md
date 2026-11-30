@@ -1042,3 +1042,20 @@ Consequences:
 4. Order matters: the `sig` order climbed to weighted degree 23 without
    solving on the same cell. The tower order is not one option among several —
    it is the one that makes the construction's systems decidable at all.
+
+## The m = 6 density-1 cell: a cost wall at 2 hours, not a verdict
+
+`pkm_tower_pilot --engine tower`, p = 577, m = 6, t = 3 (density 0.63), planted,
+budget 7200 s, solo: `Dmax = 8, reached = 8, cols_to_sol = cols = 419 564`,
+**TIMEOUT** at 7211 s on ~5 cores. The run never completed the degree-9 step,
+so it neither solves nor refuses — unlike m = 5, where degree 8 is reached in
+300 s and the degree-9 step completes at 1453 s with the solve.
+
+The matrices at degree 8 are 419 564 / 88 126 ≈ 4.8× wider than m = 5's, so if
+`D(6) = 9` the degree-9 step should cost ~(4.8)^2.5 ≈ 50× m = 5's ~1150 s
+≈ 16 h. A 48-hour solo run (budget 172 800 s, `m6long48.txt`) is in flight to
+decide it: termination without `PLANTED-VIOLATION`/`TIMEOUT` means the law
+holds at the crossover's own `m*`; a 48-hour timeout means either `D(6) > 9`
+or the `C(V+D, D)^{2.5}` cost calibration is off by more than 2.5× at this
+cell — in both cases the crossover at `p ≈ 2^465` loses its supporting point,
+since that is exactly the `m` it needs.
