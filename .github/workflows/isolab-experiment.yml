@@ -161,7 +161,20 @@ jobs:
       - name: Materialize native build inputs
         if: '!inputs.rr5_b677_gate'
         working-directory: source
-        run: ../control/scripts/sparse-checkout.sh apply --profile minimal --path isogeny_algos --path crates --path research/pencil_large_prime_20261029 --path research/five_leads_e2e_20261019/native --path research/prime_leads_chase_20261113/norm-branch-census --path research/h116_truncated_fiber_traces_20261118 --path .artifacts --path taskq/deploy/eks-karpenter/resume/fresh-owner
+        run: >-
+          ../control/scripts/sparse-checkout.sh apply --profile minimal
+          --path isogeny_algos
+          --path crates
+          --path research/pencil_large_prime_20261029
+          --path research/five_leads_e2e_20261019/native
+          --path research/prime_leads_chase_20261113/norm-branch-census
+          --path research/h116_truncated_fiber_traces_20261118
+          --path research/ghs_frontier_3_7_20261119/ws5_matched_ghs/measurement_contract.json
+          --path research/quartic_ghs_strong_rho_20261114/strong_rho.rs
+          --path research/quartic_n4_20261019/common.rs
+          --path research/quartic_n4_20261019/ghs.rs
+          --path .artifacts
+          --path taskq/deploy/eks-karpenter/resume/fresh-owner
       - name: Materialize the complete fixed RR5 source closure
         if: inputs.rr5_b677_gate
         working-directory: source
