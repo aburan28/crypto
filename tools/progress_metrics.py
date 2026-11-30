@@ -1219,6 +1219,23 @@ def evaluated_prime_end_conductor(ref, since):
              better="higher", label="Actual quotient and three PARI-checked dual compositions; PCC unverified",
              source=f"{path}@{commit}")
 
+    # A checked forward map is recorded separately while dual checks are pending.
+    path = "research/prime_conductor_gap80_20261031/rust-candidate42-20261130/forward42-evidence.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.evaluated-forward-evidence/v1"
+                or data.get("prime_End_conductor_ratio") != "3124112184107"
+                or data.get("source_End_conductor") != "1"
+                or data.get("target_End_conductor") != "3124112184107"
+                or data.get("explicit_quotient_and_nonkernel_images") != 3
+                or data.get("independent_main_check_passed") is not True
+                or data.get("prime_ratio_bits") != 42):
+            continue
+        emit("conductor.evaluated_forward_prime_end_ratio.bits", data["prime_ratio_bits"],
+             date=date, problem="ordinary-prime-conductor-crossing", unit="bits",
+             better="higher", label="Actual quotient and three PARI-checked forward images; dual/endpoint pending; PCC unverified",
+             source=f"{path}@{commit}")
+
 
 def conductor_memory_frontier(ref, since):
     """Exact source-model bounds; neither RSS nor an evaluated crossing."""
