@@ -234,8 +234,10 @@ def verify(args, frozen):
     for policy in (5, 6):
         left, right = (results[0, "rho", repeat][policy] for repeat in (False, True))
         assert {k: v for k, v in left.items() if k != "wall_ns"} == {k: v for k, v in right.items() if k != "wall_ns"}
-    for name in ("archived", "current", "panel-historical"):
+    for name in ("archived", "current", "panel-historical", "panel-legacy-cli"):
         result = load_ic(args.raw / f"{name}.json")
+        assert tuple(result["public_target"]) == Q
+        assert result["recovered_scalar"] == 987_654_321 and mul(result["recovered_scalar"], G) == Q
         assert result["total_group_additions"] == 10_987_751
         assert normalized(args.raw / f"{name}.json") == frozen["historical_replay"]["normalized_sha256"]
 
