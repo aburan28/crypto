@@ -131,12 +131,16 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `DUAL_PAIR_LINE_EXACT_BUT_PAIR_DOMINATED`).
   [pcc:unverified]
 
-- [ ] Preregister and test a Klein-quadric/exterior-algebra successor that
-  preserves the corrected rank-three circuit semantics while replacing the
-  `p+1` point scan on every pair-line with batched polar-incidence queries;
-  retain generic pair-sum, complete pair-line, wrong-orientation, random, and
-  exact-replay controls and charge preprocessing plus candidate joins (Codex,
-  Protocol 013 proposed 2026-11-30).
+- [ ] Preregister and test a residual-quintic successor that preserves the
+  corrected rank-three section semantics while replacing the `p+1` scan on
+  every pair-line: three base points determine the section, whose norm has
+  the three selected abscissas and the fixed target abscissa as known roots,
+  so exact synthetic division leaves at most one residual abscissa. Retain
+  generic pair-sum, generic group triple-completion, complete pair-line,
+  wrong-orientation, direct replay, mutations, and Lean controls and charge
+  every triple and constant-degree polynomial operation (Codex, Protocol 013,
+  branch `research/primefield-ic-residual-quintic-20261130`, started
+  2026-11-30).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
