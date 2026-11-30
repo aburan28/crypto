@@ -24,7 +24,8 @@ cpu=${affinity%%,*}
 cpu=${cpu%%-*}
 test -n "$cpu"
 mkdir "$out/source" "$out/input" "$out/bin" "$out/p192_quartic_fixed_base_20261129" "$out/nist_cover_three_tests_20261116"
-cp degree2_producer.cpp degree2_checker.cpp PROTOCOL.md CAPACITY.md README.md seed-manifest.json run.sh "$out/source/"
+cp degree2_producer.cpp degree2_checker.cpp PROTOCOL.md CAPACITY.md README.md assessment.json \
+    seed-manifest.json control-receipt.json run.sh "$out/source/"
 cp "$root/research/p192_quartic_fixed_base_20261129/fixed_base_producer.cpp" "$out/p192_quartic_fixed_base_20261129/"
 cp "$parent/relation_openssl_check.cpp" "$out/nist_cover_three_tests_20261116/"
 cp "$headers/"*.hpp "$out/source/"
@@ -69,15 +70,34 @@ jq -e '.scientific_sources_read == 0 and .field_fixture == true and .frobenius_f
 jq -e '.scientific_sources_read == 0 and .pair_field_fixture == true and .inverse_fixture == true and .conjugation_fixture == true' "$out/checker-controls.stdout" >/dev/null
 sha256sum "$out/source/"* "$out/p192_quartic_fixed_base_20261129/"* "$out/nist_cover_three_tests_20261116/"* "$out/input/"*.json "$out/input/evidence/"*.json "$out/bin/"* > "$out/pre-call-manifest.sha256"
 run_timed producer 7200 "$out/bin/producer" "$out/input/evidence/p192-d7-kernel3-plane-quartic.json" "$out/input/backmap.json" "$out/input/accepted-result.json" "$out/input/conic-result.json" "$out/result.json"
+sed -n 's/^STAGES //p' "$out/producer.stderr" > "$out/producer-stages.json"
+jq -e '.stages | length == 6' "$out/producer-stages.json" >/dev/null
 sha256sum "$out/result.json" > "$out/checker-input-manifest.sha256"
 run_timed checker 7200 "$out/bin/checker" "$out/input/evidence/p192-d7-kernel3-plane-quartic.json" "$out/input/backmap.json" "$out/input/accepted-result.json" "$out/input/conic-result.json" "$out/result.json"
 cp "$out/checker.stdout" "$out/checker-result.json"
 run_timed deterministic-replay 7200 "$out/bin/producer" "$out/input/evidence/p192-d7-kernel3-plane-quartic.json" "$out/input/backmap.json" "$out/input/accepted-result.json" "$out/input/conic-result.json" "$out/result-replay.json"
 cmp "$out/result.json" "$out/result-replay.json"
+sed -n 's/^STAGES //p' "$out/deterministic-replay.stderr" > "$out/deterministic-replay-stages.json"
+jq -S '.stages | map(.name)' "$out/producer-stages.json" > "$out/producer-stage-names.json"
+jq -S '.stages | map(.name)' "$out/deterministic-replay-stages.json" > "$out/deterministic-replay-stage-names.json"
+cmp "$out/producer-stage-names.json" "$out/deterministic-replay-stage-names.json"
 printf '%s\n' 'result.json and result-replay.json are byte-identical' > "$out/deterministic-replay.txt"
-sha256sum degree2_producer.cpp degree2_checker.cpp PROTOCOL.md CAPACITY.md README.md seed-manifest.json run.sh > "$out/post-call-source-manifest.sha256"
+sha256sum degree2_producer.cpp degree2_checker.cpp PROTOCOL.md CAPACITY.md README.md assessment.json \
+    seed-manifest.json control-receipt.json run.sh > "$out/post-call-source-manifest.sha256"
 sha256sum -c "$out/pre-call-manifest.sha256" > "$out/unchanged-bytes.txt"
 sha256sum "$out/result.json" "$out/result-replay.json" "$out/checker-result.json" > "$out/result-manifest.sha256"
+jq -e '
+  .source_points == 1536 and
+  (.degree_drop_or_infinity + .ordinary_split + .ordinary_irreducible + .ordinary_double + .flex_linear + .hyperflex) == 1536 and
+  .admitted_relations == .actual_KM_checks and
+  .admitted_relations == .transported_P192_checks and
+  .distinct_degree2_places <= .admitted_relations and
+  .stage_count == 6 and .controls >= 10
+' "$out/result.json" >/dev/null
+jq -e '
+  .source_checks == 1536 and .degree2_relation_checks == .producer_KM_checks_bound and
+  .conjugate_map_checks == (2 * .degree2_relation_checks) and .corruption_controls >= 6
+' "$out/checker-result.json" >/dev/null
 set +e
 jq -e '
   .source_points == 1536 and
@@ -96,5 +116,4 @@ jq -e '
 checker_gate=$?
 set -e
 printf '{"producer_gate_exit":%d,"checker_gate_exit":%d,"accepted":%s}\n' "$producer_gate" "$checker_gate" "$([ "$producer_gate" -eq 0 ] && [ "$checker_gate" -eq 0 ] && printf true || printf false)" > "$out/acceptance.json"
-test "$producer_gate" -eq 0 -a "$checker_gate" -eq 0
-printf '%s\n' 'accepted degree-two closed-place run complete'
+printf 'completed degree-two closed-place run: accepted=%s\n' "$([ "$producer_gate" -eq 0 ] && [ "$checker_gate" -eq 0 ] && printf true || printf false)"

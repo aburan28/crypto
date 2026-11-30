@@ -43,11 +43,22 @@ def run_arm(vars_, polys, p, max_degree, deadline):
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
         json.dump(body, fh); path = fh.name
     t = time.perf_counter()
+    mem = int(os.environ.get("SPLIT_AB_MEM_GIB", "0"))
+    def limit():  # address-space cap so a run that outgrows memory fails cleanly instead of OOM-killing
+        if mem:
+            import resource
+            resource.setrlimit(resource.RLIMIT_AS, (mem << 30, mem << 30))
     try:
-        out = subprocess.run([BIN, path], capture_output=True, text=True, timeout=deadline + 30, env=dict(os.environ, RAYON_NUM_THREADS="1"))
-        r = json.loads(out.stdout.strip().splitlines()[-1]); r["process_wall_s"] = time.perf_counter() - t
-        if out.returncode != 0: r["status"] = f"rc{out.returncode}"
-        else: r["status"] = "timeout" if r["timed_out"] else ("undetermined" if r["verdict"] == "undetermined" else "ok")
+        out = subprocess.run([BIN, path], capture_output=True, text=True, timeout=deadline + 30,
+                             env=dict(os.environ, RAYON_NUM_THREADS="1"), preexec_fn=limit)
+        lines = out.stdout.strip().splitlines()
+        if out.returncode != 0 or not lines:
+            # no report: allocation failure under the cap, OOM kill, or crash -- recorded as unfinished
+            r = dict(status="memory_limit" if ("memory allocation" in out.stderr or out.returncode in (-6, 134)) else f"rc{out.returncode}",
+                     wall_s=time.perf_counter() - t, stderr_tail=out.stderr[-300:], mem_cap_gib=mem)
+        else:
+            r = json.loads(lines[-1]); r["process_wall_s"] = time.perf_counter() - t
+            r["status"] = "timeout" if r["timed_out"] else ("undetermined" if r["verdict"] == "undetermined" else "ok")
     except subprocess.TimeoutExpired:
         r = dict(status="killed", wall_s=deadline + 30)
     finally:

@@ -1,0 +1,33 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tikz,hyperref}
+\usetikzlibrary{positioning,arrows.meta}
+\begin{document}
+\title{Executed bounded Miller-cover geometry control}
+\author{Degree3 over $\mathbf F_{43}$; anomalous geometry fixture}\date{2026-11-30}\maketitle
+\noindent\textbf{Observed result.} One frozen PARI run, exit0 and empty stderr. All4 cyclic lines,168 nonzero point images,7396 ordered group laws including the origins,168 wrong-norm component rejections and complete plane point counts pass. No timing, ECDLP advantage or large-degree result is reported.
+\begin{center}
+\begin{tikzpicture}[>=Stealth,every node/.style={draw,rounded corners,align=center},node distance=12mm and 12mm]
+\node (e) {$E:y^2=x^3+22x+30$\\42 nonzero points};
+\node (root) [right=of e] {Norm-selected root\\four cyclic lines};
+\node (v) [below=of root] {Independent V\'elu maps\\168 exact coordinate matches};
+\node (w) [left=of v] {Explicit plane cubics\\$j=33,23,25,18$};
+\draw[->](e)--(root);\draw[->](root)--(v);\draw[->](v)--(w);
+\end{tikzpicture}
+\end{center}
+\noindent Auxiliary $T:y^2=x^3+27x+36$, $d=2$, monic $f_{3,K}=\lambda X+\beta-Y$. Proposed cubic $A^3+6AB^2+\lambda A^2U-2\lambda B^2U-y_KU^3=0$ was explicitly transformed to Weierstrass form and checked against an independent same-kernel PARI quotient.
+\begin{center}\begin{tabular}{ccccc}\toprule
+$K\in T[3]$ & $(a_2,a_4,a_6)$ & $j$ & affine count & infinity count\\\midrule
+$(29,28)$ & $(7,5,27)$ &33&42&1\\
+$(28,30)$ & $(29,33,32)$ &23&42&1\\
+$(33,20)$ & $(5,25,42)$ &25&42&1\\
+$(39,6)$ & $(2,21,39)$ &18&42&1\\\bottomrule
+\end{tabular}\end{center}
+\noindent\textbf{Scope.} The order43 source over $\mathbf F_{43}$ is anomalous. This result tests geometry and implementation formulas only. It does not establish the uncompiled Rust evaluator, general odd-degree normalization/duality, an80-bit conductor crossing, conventional large-degree coefficients or endpoint runtime claims. Original80-bit objective remains open. No PCC identifier minted. [pcc:unverified]
+
+\medskip\noindent\textbf{Custody and reproduction.} Frozen \texttt{control3.gp} and \texttt{run-control.sh}; execution checkpoint \texttt{5004d86587aa}. Whole raw archive \texttt{control3-a.tar.xz},4620B; SHA256\newline\texttt{3e8040b010611b9d7ee05d9dea69b9ffc705fb62f64d0971b27cedde496b91dd}. Internal manifest, extraction and deterministic exact repack pass. Source/runtime/command/environment/UTC, all168 coordinate rows and actual status retained. No failure or retry. No overlap with the44-bit native probe. No benchmark clocks collected. Full-root release gate unestablished.
+
+\medskip\noindent\textbf{Next control.} Isolated offline Rust build under300s/4GiB, then same actual public points and exact GP cover-coordinate replay. Nonanomalous degree19 and large-degree source/model experiments require separate controls. Ordinary44-bit dual-map/composition checks continue separately.
+
+\medskip\noindent\textbf{Sources.} Original frozen protocol and actual GP output; \href{https://math.mit.edu/classes/18.783/2022/LectureSlides23.pdf}{MIT18.783 normalized Miller functions}; \href{https://arxiv.org/pdf/1010.3334}{Miller--Stoll\S2}; \href{https://stacks.math.columbia.edu/tag/03PK}{Stacks03PK}. General representation claims remain separate obligations. KB wrapper unavailable, no novelty assertion.
+\end{document}
