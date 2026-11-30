@@ -688,3 +688,15 @@ only 777/1,479 with family-wise `p=0.983891`, however, and no rule is exact.
 Two Lean theorems raise the audit to 245 theorems.  The next lead tests the
 second 2-adic lift layer, the 16-point fibers `[4]^{-1}(T)`.
 [pcc:unverified]
+
+The [second-lift Frobenius-cycle test](CHIRAL_SECOND_LIFT_FROBENIUS_CYCLE_PARITY_EXPERIMENT.md)
+then derives and factors the degree-eight x-coordinate polynomial for each
+16-point fiber `[4]^{-1}(T)`.  All 11,984 admitted fibers pass squarefree,
+denominator, factorization, irreducibility, character, cycle-census and
+fixed-root controls.  Their complete cycle-count tuple distinguishes
+1,408/1,520 target signs, but the selected bit is only 773/1,497 with
+family-wise `p=0.944838` and no rule is exact.  Three Lean theorems raise the
+audit to 248 theorems.  The next lead retains the parent-child incidence in
+the depth-two marked Frobenius lift tree rather than flattening it to cycle
+counts.
+[pcc:unverified]
