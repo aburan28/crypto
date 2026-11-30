@@ -16,14 +16,16 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
-Diagnostic conductor endpoint panel (outside the admitted IC table):
-[40-bit prime End-conductor ratio, 2026-11-30](20261130-conductor40-endpoints-l0/README.md).
-32 matched targets, three models, six measured rounds plus warmup:1372 independently
-replayed recoveries and4704 scalar-batch outputs (301056 scalar executions including
-warmup/A-A). E/C rho medians109.988/108.357ms and BSGS175.526/178.842ms are
-L0 unadmitted wall observations; scalar operation counts match across models.
-Local host lacks PSI/PMU admission. [Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0457Z/RESULTS.md)
-and [PDF](20261130-conductor40-endpoints-l0/report.pdf). [pcc:unverified]
+Diagnostic four-arm row evaluation (outside the admitted IC table):
+[Round72 paired tails and FLINT rows, 2026-11-30](20261130-p192-round72-tail-multipoint/README.md).
+F211 cubic paired/FLINT CPU ratio 0.607389 versus explicit/direct;
+paired-tail-only ratio 1.310574 (slower). Nine rounds, two replicas and two
+fixed targets per repetition; all F211 A/A conditions pass. P192 timing is
+rejected by baseline A/A. All 398 full-CM solver ledgers match per arm, with
+transport costs separate. Local CPU0, partial visibility, no L2. External
+complete-extractor comparison: not run; this compares four native component
+variants, with no fastest-implementation claim.
+[Report PDF](20261130-p192-round72-tail-multipoint/RESULTS.pdf). [pcc:unverified]
 
 Diagnostic coordinate-extractor controls (outside the admitted IC table):
 [Round72 and CM, 2026-11-30](20261130-p192-round72-extractor/README.md).
