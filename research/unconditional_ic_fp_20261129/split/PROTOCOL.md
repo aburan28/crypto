@@ -89,3 +89,11 @@ Amendment 5 execution note (2026-11-30): the first A5a attempt overlapped a `car
 profiling example, which recompiled the library on all cores. Its rows are retained as
 `a5_rungs_CONTAMINATED_out.json` / `.log` and are excluded. A5a is re-run from scratch, unchanged,
 once no build or other heavy process is running (checked with `pgrep cargo rustc` before launch).
+
+Amendment 5 execution note 2 (2026-11-30): the first A5b attempt ended when the kernel OOM-killed
+FULL at m = 4, b = 16, instance 0 (13.9 GB resident of 16 GB; dmesg) before the 900 s deadline, and
+the driver crashed on the empty report. The driver now records a run with no report as unfinished
+(`memory_limit` or `rcN`) and caps each solver process at SPLIT_AB_MEM_GIB = 12 GiB of address space
+(RLIMIT_AS), so a run that outgrows memory fails cleanly. This changes no timing of finished runs; an
+arm that hits the cap counts as not finished, like a timeout. A5b is re-run from scratch with the cap,
+after the f4-vs-msolve follow-up (no overlap).
