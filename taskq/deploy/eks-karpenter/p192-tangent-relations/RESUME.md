@@ -9,8 +9,9 @@ a retained scientific outcome, not an infrastructure failure.
 
 ## Frozen scope
 
-The exact source, accepted 9,978-point base, accepted conic result, quartic
-model and back map are bound by `source.sha256` and `build-info.json`.  The
+The exact source, byte-identical Git-retained `.json5` copy of the accepted
+9,978-point base, accepted conic result, quartic model and back map are bound
+by `source.sha256` and `build-info.json`.  The
 schedule, positive gate and exceptional-representation suite are in
 `research/p192_quartic_stagewise_tangent_20261130/PROTOCOL.md`.  Do not extend
 the old fixed-base line or five-anchor conic schedules.
