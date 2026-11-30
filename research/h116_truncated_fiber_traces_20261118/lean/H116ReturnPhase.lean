@@ -1,4 +1,5 @@
 import Mathlib.GroupTheory.Perm.Cycle.Type
+import Mathlib.Data.ZMod.Basic
 
 /-!
 # H116 return-phase obstruction endpoints
@@ -32,7 +33,28 @@ theorem returnPhase_conjugator_lifts [Group G]
   obtain ⟨k, rfl⟩ := hρ π
   exact ⟨k, hπ⟩
 
+/-- The common mod-two linear part of census classes 3, 6, and 9. -/
+def orderThreeLinear (v : Fin 2 → ZMod 2) : Fin 2 → ZMod 2
+  | 0 => v 1
+  | 1 => v 0 + v 1
+
+/-- The order-three linear part in the first census collision fixes only the
+zero two-torsion vector.  Hence it cannot be the reduction of Frobenius on a
+marked model whose nonzero two-torsion point is rational. -/
+theorem orderThreeLinear_fixed_eq_zero (v : Fin 2 → ZMod 2)
+    (hfixed : orderThreeLinear v = v) : v = 0 := by
+  revert v
+  decide
+
+/-- Contrapositive form used by the rational-two-torsion compatibility screen. -/
+theorem orderThreeLinear_no_nonzero_fixed (v : Fin 2 → ZMod 2) (hv : v ≠ 0) :
+    orderThreeLinear v ≠ v := by
+  intro hfixed
+  exact hv (orderThreeLinear_fixed_eq_zero v hfixed)
+
 end H116ReturnPhase
 
 #print axioms H116ReturnPhase.cycleType_complete_for_returnPhase
 #print axioms H116ReturnPhase.returnPhase_conjugator_lifts
+#print axioms H116ReturnPhase.orderThreeLinear_fixed_eq_zero
+#print axioms H116ReturnPhase.orderThreeLinear_no_nonzero_fixed
