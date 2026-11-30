@@ -18,8 +18,9 @@ for s in 1 2 3; do run 31 $s 8 24 1 2e8; done
 for s in 1 2 3; do run 41 $s 8 24 1 2e8; done
 for s in 1 2; do run 61 $s 8 24 1 2e8; done
 for s in 1 2; do run 71 $s 8 24 1 2e8; done
-for s in 1 2; do run 101 $s 8 24 1 2e8; done
-run 131 1 8 24 1 2e8
-run 151 1 8 24 1 2e8
+for s in 1 2; do run 101 $s 8 24 1 2e8; done  # (first launch: s1 run by the earlier driver instance)
+# q=131,151: complete DLP would take ~1 h and ~1.7 h of MITM-oracle time at 1 thread; run as model cells
+run 131 1 8 24 0 2e9
+run 151 1 8 24 0 2e9
 # IC per-attempt cost + rho only (relation search modelled from calibrated census)
 for q in 211 251 311 401 521 641 761 1021; do run $q 1 8 16 0 2e9; done
