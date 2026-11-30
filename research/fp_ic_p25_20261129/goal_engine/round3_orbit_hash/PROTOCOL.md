@@ -115,4 +115,3 @@ checker output, exit status, and unsuccessful gates.
 - The repository's Q1 round-2 report and P2 additive-hook experiment. Those
   fix the quotient labels, prior hash family, dlog control, and the need for an
   endomorphism-free multiplier comparison.
-
