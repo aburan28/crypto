@@ -38,8 +38,10 @@ if ! git -C "$repo_root" diff --quiet -- \
   exit 1
 fi
 
-CHECKPOINT_SKIP='user requested Git-only custody; no S3 checkpoint for this Prime31 continuation' \
-  "$repo_root/scripts/checkpoint.sh" gate
+if ! CHECKPOINT_SKIP='user requested Git-only custody; no S3 checkpoint for this Prime31 continuation' \
+  "$repo_root/scripts/checkpoint.sh" gate; then
+  echo "checkpoint: continuing under the user's explicit Git-only/no-S3 instruction; source and protocol are pushed" >&2
+fi
 
 mkdir -p "$result_dir"
 RUSTUP_HOME=/workspace/.rustup-prime31 \

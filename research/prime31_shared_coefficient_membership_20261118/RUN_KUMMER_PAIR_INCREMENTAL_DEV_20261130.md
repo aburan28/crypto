@@ -3,8 +3,10 @@
 Run only after the exact runner/verifier source is committed and pushed. The
 script rejects a source commit that differs from either local `HEAD` or the
 tracked upstream branch. It invokes the repository checkpoint gate with the
-user-authorized Git-only/no-S3 reason, builds the pinned native binaries, sets
-an 8-GiB address-space limit, and executes the four preregistered native arms.
+user-authorized Git-only/no-S3 reason and records the expected no-upload failure
+without blocking pushed Git custody. It then builds the pinned native binaries,
+sets an 8-GiB address-space limit, and executes the four preregistered native
+arms.
 
 ```bash
 commit=$(git rev-parse HEAD)
