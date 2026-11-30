@@ -1199,6 +1199,25 @@ def fixed_lucas_conductor(ref, since):
                  source=f"{path}@{commit}")
 
 
+def evaluated_prime_end_conductor(ref, since):
+    """Copy completed crossing certificates, separate from Frobenius parameters."""
+    path = "research/prime_conductor_gap80_20261031/rust-local-20261130/conductor40-certificate.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.evaluated-crossing-evidence/v1"
+                or data.get("prime_End_conductor_ratio") != "841409508619"
+                or data.get("source_End_conductor") != "1"
+                or data.get("target_End_conductor") != "841409508619"
+                or data.get("explicit_quotient_and_nonkernel_images") != 3
+                or data.get("independently_checked_normalized_dual_compositions") != 3
+                or data.get("prime_ratio_bits") != 40):
+            continue
+        emit("conductor.evaluated_prime_end_ratio.bits", data["prime_ratio_bits"],
+             date=date, problem="ordinary-prime-conductor-crossing", unit="bits",
+             better="higher", label="Actual quotient and three PARI-checked dual compositions; PCC unverified",
+             source=f"{path}@{commit}")
+
+
 def conductor_memory_frontier(ref, since):
     """Exact source-model bounds; neither RSS nor an evaluated crossing."""
     path = "research/prime_conductor_gap80_20261031/memory-frontier-20261118/summary.json"
@@ -1484,6 +1503,7 @@ def main():
     p192_degree311_local_timing(a.ref, a.since)
     p192_fixed_synthesis(a.ref, a.since)
     fixed_lucas_conductor(a.ref, a.since)
+    evaluated_prime_end_conductor(a.ref, a.since)
     conductor_memory_frontier(a.ref, a.since)
     jacobian_catalog(a.ref, a.since)
     leaderboard(a.ref, a.since)
