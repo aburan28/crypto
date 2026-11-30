@@ -5559,11 +5559,6 @@ fn fl_enabled() -> bool {
     *FL.get_or_init(|| std::env::var("F4_FP_FL").as_deref() != Ok("0"))
 }
 
-/// The pair rows reduced by the reducers, over the free columns, in the
-/// Faugère–Lachartre form (see the call site).  `reducer_at[c]` is the
-/// reducer led by column `c` or `u32::MAX`; `free_cols` is ascending.
-/// Entries are `< p`; `None` when the deadline passed.
-#[allow(clippy::too_many_arguments)]
 thread_local! {
     /// All-zero `u64` accumulators reused by [`reduce_pairs_fl`]'s reducer rows.
     static ACC_POOL: std::cell::RefCell<Vec<Vec<u64>>> = const { std::cell::RefCell::new(Vec::new()) };
@@ -5612,6 +5607,11 @@ fn acc_give(mut v: Vec<u64>, from: usize) {
     });
 }
 
+/// The pair rows reduced by the reducers, over the free columns, in the
+/// Faugère–Lachartre form (see the call site).  `reducer_at[c]` is the
+/// reducer led by column `c` or `u32::MAX`; `free_cols` is ascending.
+/// Entries are `< p`; `None` when the deadline passed.
+#[allow(clippy::too_many_arguments)]
 fn reduce_pairs_fl(
     pair_rows: &[Vec<(u32, u64)>],
     reducers: &[Vec<(u32, u64)>],
