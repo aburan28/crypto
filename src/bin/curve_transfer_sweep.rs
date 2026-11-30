@@ -14,10 +14,11 @@ mod models;
 use clap::{Parser, Subcommand};
 use crypto_lib::prime_hyperelliptic::{
     prime_proof_evidence, prime_proof_status, PrimeEdwardsModelP, PrimeEdwardsQuadraticCoverP,
-    PrimeMontgomeryQuadraticCoverP, PrimeProofStatus, PrimeQuadraticCoverP,
+    PrimeMontgomeryQuadraticCoverP, PrimeProofStatus, PrimeQuadraticCoverP, QuadraticCoverK2,
+    QuadraticField,
 };
 use num_bigint::BigUint;
-use num_traits::{One, Zero};
+use num_traits::{One, ToPrimitive, Zero};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
@@ -104,20 +105,23 @@ fn capabilities() -> Value {
                 "id": "prime_quadratic_pullback_v1",
                 "routing": "integrated_constructive_sweep",
                 "shape": "genus_2_hyperelliptic_split_two_infinity",
-                "field_scope": "odd_prime_or_declared_extension_geometry",
+                "field_scope": "same_field_geometry_over_odd_prime_and_declared_odd_extensions; transfer_runtime_over_odd_prime_and_exact_polynomial_basis_quadratic_extensions",
                 "map_degree": 2,
                 "construction": "explicit_equations_and_map",
-                "jacobian_arithmetic": "implemented_on_checked_balanced_genus_2_split_sextic_source_only",
-                "target_coordinate_models": "short_weierstrass_montgomery_and_projective_edwards",
-                "induced_maps": "implemented_pullback_and_arbitrary_class_pushforward_via_checked_degree_one_target_coordinate_adapters",
+                "jacobian_arithmetic": "implemented_on_checked_balanced_genus_2_split_sextic_sources_over_admitted_prime_and_quadratic_fields",
+                "target_coordinate_models": "prime_fields: direct_short_weierstrass_plus_checked_montgomery_and_projective_edwards_adapters; exact_quadratic_extensions: direct_short_weierstrass_only",
+                "induced_maps": "direct_short_weierstrass_pullback_and_arbitrary_class_pushforward_over_admitted_prime_and_quadratic_fields; checked_degree_one_montgomery_and_projective_edwards_target_adapters_over_prime_fields_only",
                 "subgroup_evidence": "not_verified_by_sweep",
                 "implementation": "src/prime_hyperelliptic/cover_transfer.rs",
                 "implementation_paths": [
                     "src/prime_hyperelliptic/cover_transfer.rs",
+                    "src/prime_hyperelliptic/extension_field.rs",
+                    "src/prime_hyperelliptic/balanced_k2.rs",
+                    "src/prime_hyperelliptic/cover_transfer_k2.rs",
                     "src/prime_hyperelliptic/model_transfer.rs",
                     "src/prime_hyperelliptic/normalized_cover_transfer.rs"
                 ],
-                "limits": "extension arithmetic and primes outside the accepted deterministic proof range remain structured unsupported cases; live subgroup preservation is separate",
+                "limits": "the geometry checker retains declared odd extensions, while Jacobian arithmetic and induced-transfer runtime support only prime fields and exact recorded quadratic extensions; higher extension degrees and characteristics outside the accepted deterministic proof range remain structured unsupported for runtime transfer; live subgroup preservation is separate",
             },
             {
                 "id": "prime_bielliptic_genus2_atlas_v1",
@@ -573,7 +577,7 @@ fn candidate(
     let edwards_target = normalization_kind == Some("edwards_from_short");
     let implemented_normalized_target = montgomery_target || edwards_target;
     let unsupported_normalized_target = normalized_target && !implemented_normalized_target;
-    let (prime_proof, transfer_runtime_constructor) = match &model.field {
+    let (prime_proof, extension_field_evidence, transfer_runtime_constructor) = match &model.field {
         checker::Field::Prime(p) => {
             let evidence = serde_json::to_value(prime_proof_evidence(p))
                 .map_err(|error| format!("serialize prime proof: {error}"))?;
@@ -719,16 +723,93 @@ fn candidate(
             } else {
                 "unsupported_without_primality_certificate"
             };
-            (evidence, status)
+            (evidence, Value::Null, status)
         }
         checker::Field::Binary(_) => (
             Value::Null,
+            Value::Null,
             "implemented_in_library_not_replayed_by_this_sweep",
         ),
-        checker::Field::Extension { .. } => (
-            Value::Null,
-            "unsupported_odd_extension_field_transfer_backend",
-        ),
+        checker::Field::Extension { p, low } => {
+            let evidence = serde_json::to_value(prime_proof_evidence(p))
+                .map_err(|error| format!("serialize base-characteristic proof: {error}"))?;
+            let basis = (0..low.len())
+                .map(|degree| match degree {
+                    0 => "1".to_string(),
+                    1 => "t".to_string(),
+                    _ => format!("t^{degree}"),
+                })
+                .collect::<Vec<_>>();
+            let mut extension_evidence = json!({
+                "degree": low.len(),
+                "basis": {
+                    "kind": "ordered_power_basis",
+                    "elements": basis,
+                },
+                "modulus": {
+                    "shape": "t^k + low(t)",
+                    "low_coefficients": low.iter().map(|value| value.to_string()).collect::<Vec<_>>(),
+                },
+                "basis_policy": "exact_recorded_polynomial_basis_no_change_of_basis",
+                "runtime_validation": "unsupported_extension_degree",
+            });
+            let status = if low.len() != 2 {
+                "unsupported_odd_extension_degree_transfer_backend"
+            } else if let (Some(characteristic), Some(c0), Some(c1)) =
+                (p.to_u64(), low[0].to_u64(), low[1].to_u64())
+            {
+                let field = QuadraticField::try_new(characteristic, [c0, c1])
+                    .map_err(|error| format!("runtime quadratic field construction: {error}"))?;
+                let coordinate_map = checker::decoded(&certificate.x, &model.field)
+                    .map_err(|reason| format!("decode verified coordinate map: {reason}"))?;
+                if coordinate_map.len() != 3
+                    || !coordinate_map[1].is_zero()
+                    || coordinate_map[2] != BigUint::one()
+                {
+                    return Err(
+                        "verified quadratic-extension candidate has an unexpected coordinate map"
+                            .into(),
+                    );
+                }
+                let target_a = field
+                    .unpack(&model.a)
+                    .map_err(|error| format!("decode exact-basis target a: {error}"))?;
+                let target_b = field
+                    .unpack(&model.b)
+                    .map_err(|error| format!("decode exact-basis target b: {error}"))?;
+                let shift = field
+                    .unpack(&coordinate_map[0])
+                    .map_err(|error| format!("decode exact-basis map shift: {error}"))?;
+                let runtime = QuadraticCoverK2::try_new(field, target_a, target_b, shift).map_err(
+                    |error| format!("runtime quadratic-extension transfer construction: {error}"),
+                )?;
+                runtime.validate().map_err(|error| {
+                    format!("runtime quadratic-extension transfer validation: {error}")
+                })?;
+                let runtime_source = runtime
+                    .source_curve()
+                    .f
+                    .coefficients()
+                    .iter()
+                    .map(|coefficient| runtime.field().pack(*coefficient))
+                    .collect::<Result<Vec<_>, _>>()
+                    .map_err(|error| format!("encode runtime quadratic source: {error}"))?;
+                if encoded(runtime_source) != certificate.f {
+                    return Err(
+                        "runtime quadratic-extension transfer source differs from the verified family certificate"
+                            .into(),
+                    );
+                }
+                extension_evidence["runtime_validation"] =
+                    json!("proved_irreducible_recorded_quadratic_and_constructor_replayed");
+                "runtime_k2_transfer_constructor_replayed"
+            } else {
+                extension_evidence["runtime_validation"] =
+                    json!("unsupported_outside_word_sized_exact_basis_backend");
+                "unsupported_odd_extension_field_transfer_backend"
+            };
+            (evidence, extension_evidence, status)
+        }
     };
     let proved_runtime_prime = matches!(
         &model.field,
@@ -739,6 +820,8 @@ fn candidate(
                     PrimeProofStatus::ProvedU64 | PrimeProofStatus::ProvedPsi13
                 )
     );
+    let proved_runtime_k2 =
+        transfer_runtime_constructor == "runtime_k2_transfer_constructor_replayed";
     let jacobian_arithmetic = match &model.field {
         checker::Field::Binary(_) => "implemented_checked_one_infinity_model",
         checker::Field::Prime(p)
@@ -750,6 +833,12 @@ fn candidate(
             "strict_proof_split_sextic_backend_available_not_replayed_by_sweep"
         }
         checker::Field::Prime(_) => "unsupported_without_primality_certificate",
+        checker::Field::Extension { .. } if proved_runtime_k2 => {
+            "exact_basis_k2_balanced_backend_available_not_replayed_by_sweep"
+        }
+        checker::Field::Extension { low, .. } if low.len() != 2 => {
+            "unsupported_odd_extension_degree_backend"
+        }
         checker::Field::Extension { .. } => "unsupported_odd_extension_field_backend",
     };
     let arbitrary_class_pushforward = match &model.field {
@@ -764,6 +853,12 @@ fn candidate(
             "unsupported_odd_transfer_requires_characteristic_greater_than_three"
         }
         checker::Field::Prime(_) => "unsupported_without_primality_certificate",
+        checker::Field::Extension { .. } if proved_runtime_k2 => {
+            "runtime_k2_constructor_replayed_operations_not_replayed_by_sweep"
+        }
+        checker::Field::Extension { low, .. } if low.len() != 2 => {
+            "unsupported_odd_extension_degree_transfer_backend"
+        }
         checker::Field::Extension { .. } => "unsupported_odd_extension_field_transfer_backend",
     };
     Ok(json!({
@@ -788,6 +883,7 @@ fn candidate(
             "relation": "same_as_target",
             "field": target.model["field"],
             "prime_proof": prime_proof,
+            "extension_field": extension_field_evidence,
         },
         "statuses": {
             "explicit_construction": "verified",
@@ -807,8 +903,12 @@ fn candidate(
                 "unsupported_normalized_target_transfer_backend"
             } else if proved_runtime_prime {
                 "runtime_constructor_replayed_operations_not_replayed_by_sweep"
+            } else if proved_runtime_k2 {
+                "runtime_k2_constructor_replayed_operations_not_replayed_by_sweep"
             } else if matches!(&model.field, checker::Field::Prime(_)) {
                 "unsupported_without_primality_certificate"
+            } else if matches!(&model.field, checker::Field::Extension { low, .. } if low.len() != 2) {
+                "unsupported_odd_extension_degree_transfer_backend"
             } else if matches!(&model.field, checker::Field::Extension { .. }) {
                 "unsupported_odd_extension_field_transfer_backend"
             } else {
@@ -910,6 +1010,22 @@ fn sweep(request: SweepRequest, registry_bytes: &[u8]) -> Result<Value, String> 
                 candidates.push(item);
             }
             SweepFamily::PrimeQuadraticPullbackV1 => {
+                let characteristic = match &model.field {
+                    checker::Field::Prime(p) | checker::Field::Extension { p, .. } => p,
+                    checker::Field::Binary(_) => {
+                        unreachable!("binary targets are rejected by the family boundary")
+                    }
+                };
+                let requested_shift_count = BigUint::from(
+                    u64::from(request.bounds.prime_shift_end)
+                        - u64::from(request.bounds.prime_shift_start)
+                        + 1,
+                );
+                if &requested_shift_count > characteristic {
+                    return Err(format!(
+                        "prime shift interval contains duplicate prime-subfield residues modulo characteristic {characteristic}; request a range of at most {characteristic} consecutive shifts"
+                    ));
+                }
                 for shift in request.bounds.prime_shift_start..=request.bounds.prime_shift_end {
                     attempted += 1;
                     if attempted > request.bounds.max_attempts {
@@ -988,7 +1104,7 @@ fn sweep(request: SweepRequest, registry_bytes: &[u8]) -> Result<Value, String> 
         "search_space": {
             "exhaustiveness": "exhaustive_only_within_declared_families_and_finite_bounds",
             "failure_semantics": "zero candidates means no verified candidate was found in this search space; it is not a proof of nonexistence",
-            "implemented_family_boundary": "same-field binary cubic and odd-characteristic quadratic pullback constructors only",
+            "implemented_family_boundary": "same-field binary cubic and odd-characteristic quadratic pullback constructors; extension arithmetic is exact recorded-basis GF(p^2) only",
         },
         "attempts": attempts,
         "candidates": candidates,
@@ -1101,6 +1217,28 @@ mod tests {
         json!({"v":"1","form":"y^2=x^3+a*x+b","p":"5","field":"fp-5","a":"1","b":"1"})
     }
 
+    fn quadratic_model(p: u64, modulus: [u64; 2], a: [u64; 2], b: [u64; 2]) -> Value {
+        let listed = format!("{},{}", modulus[0], modulus[1]);
+        let hash = checker::digest(format!("fpk-modulus:{p}:{listed}").as_bytes());
+        json!({
+            "v":"1", "form":"y^2=x^3+a*x+b", "p":p.to_string(), "k":"2",
+            "field":format!("fpk-{p}-2-{}", &hash[..8]),
+            "modulus":[modulus[0].to_string(), modulus[1].to_string()],
+            "a":[a[0].to_string(), a[1].to_string()],
+            "b":[b[0].to_string(), b[1].to_string()],
+        })
+    }
+
+    fn cubic_model() -> Value {
+        let hash = checker::digest(b"fpk-modulus:5:1,1,0");
+        json!({
+            "v":"1", "form":"y^2=x^3+a*x+b", "p":"5", "k":"3",
+            "field":format!("fpk-5-3-{}", &hash[..8]),
+            "modulus":["1","1","0"],
+            "a":["1","0","0"], "b":["1","0","0"],
+        })
+    }
+
     fn request(model: Value, family: SweepFamily, start: u32, end: u32) -> SweepRequest {
         SweepRequest {
             schema: REQUEST_SCHEMA.into(),
@@ -1151,11 +1289,128 @@ mod tests {
             .unwrap();
         assert_eq!(
             prime["jacobian_arithmetic"],
-            "implemented_on_checked_balanced_genus_2_split_sextic_source_only"
+            "implemented_on_checked_balanced_genus_2_split_sextic_sources_over_admitted_prime_and_quadratic_fields"
+        );
+        assert_eq!(
+            prime["field_scope"],
+            "same_field_geometry_over_odd_prime_and_declared_odd_extensions; transfer_runtime_over_odd_prime_and_exact_polynomial_basis_quadratic_extensions"
         );
         assert_eq!(
             prime["target_coordinate_models"],
-            "short_weierstrass_montgomery_and_projective_edwards"
+            "prime_fields: direct_short_weierstrass_plus_checked_montgomery_and_projective_edwards_adapters; exact_quadratic_extensions: direct_short_weierstrass_only"
+        );
+        assert_eq!(
+            prime["induced_maps"],
+            "direct_short_weierstrass_pullback_and_arbitrary_class_pushforward_over_admitted_prime_and_quadratic_fields; checked_degree_one_montgomery_and_projective_edwards_target_adapters_over_prime_fields_only"
+        );
+        assert_eq!(
+            prime["limits"],
+            "the geometry checker retains declared odd extensions, while Jacobian arithmetic and induced-transfer runtime support only prime fields and exact recorded quadratic extensions; higher extension degrees and characteristics outside the accepted deterministic proof range remain structured unsupported for runtime transfer; live subgroup preservation is separate"
+        );
+    }
+
+    #[test]
+    fn exact_basis_quadratic_sweep_replays_the_runtime_constructor() {
+        let registry = empty_registry();
+        let result = sweep(
+            request(
+                quadratic_model(5, [1, 1], [1, 0], [1, 0]),
+                SweepFamily::PrimeQuadraticPullbackV1,
+                0,
+                0,
+            ),
+            &registry,
+        )
+        .unwrap();
+        assert_eq!(result["summary"]["verified_candidates"], 1);
+        let candidate = &result["candidates"][0];
+        assert_eq!(
+            candidate["statuses"]["transfer_runtime_constructor"],
+            "runtime_k2_transfer_constructor_replayed"
+        );
+        assert_eq!(
+            candidate["statuses"]["jacobian_arithmetic"],
+            "exact_basis_k2_balanced_backend_available_not_replayed_by_sweep"
+        );
+        assert_eq!(
+            candidate["statuses"]["arbitrary_class_pushforward"],
+            "runtime_k2_constructor_replayed_operations_not_replayed_by_sweep"
+        );
+        assert_eq!(
+            candidate["statuses"]["composition_identities"],
+            "runtime_k2_constructor_replayed_operations_not_replayed_by_sweep"
+        );
+        assert_eq!(
+            candidate["field_of_definition"]["extension_field"]["modulus"]["low_coefficients"],
+            json!(["1", "1"])
+        );
+        assert_eq!(
+            candidate["field_of_definition"]["extension_field"]["runtime_validation"],
+            "proved_irreducible_recorded_quadratic_and_constructor_replayed"
+        );
+        assert_eq!(verify(result, &registry).unwrap()["status"], "verified");
+    }
+
+    #[test]
+    fn live_nonzero_linear_quadratic_basis_is_replayed_without_conversion() {
+        let result = sweep(
+            request(
+                quadratic_model(
+                    2_147_483_647,
+                    [996_971_330, 270_963_791],
+                    [459_164_876, 1_077_033_002],
+                    [87_384_810, 1_624_838_696],
+                ),
+                SweepFamily::PrimeQuadraticPullbackV1,
+                0,
+                0,
+            ),
+            &empty_registry(),
+        )
+        .unwrap();
+        let candidate = &result["candidates"][0];
+        assert_eq!(
+            candidate["statuses"]["transfer_runtime_constructor"],
+            "runtime_k2_transfer_constructor_replayed"
+        );
+        assert_eq!(
+            candidate["field_of_definition"]["extension_field"]["basis_policy"],
+            "exact_recorded_polynomial_basis_no_change_of_basis"
+        );
+        assert_eq!(
+            candidate["field_of_definition"]["extension_field"]["modulus"]["low_coefficients"],
+            json!(["996971330", "270963791"])
+        );
+    }
+
+    #[test]
+    fn higher_odd_extension_degree_remains_structured_unsupported() {
+        let result = sweep(
+            request(cubic_model(), SweepFamily::PrimeQuadraticPullbackV1, 0, 0),
+            &empty_registry(),
+        )
+        .unwrap();
+        assert_eq!(result["summary"]["verified_candidates"], 1);
+        let candidate = &result["candidates"][0];
+        assert_eq!(
+            candidate["statuses"]["transfer_runtime_constructor"],
+            "unsupported_odd_extension_degree_transfer_backend"
+        );
+        assert_eq!(
+            candidate["statuses"]["jacobian_arithmetic"],
+            "unsupported_odd_extension_degree_backend"
+        );
+        assert_eq!(
+            candidate["statuses"]["composition_identities"],
+            "unsupported_odd_extension_degree_transfer_backend"
+        );
+        assert_eq!(
+            candidate["field_of_definition"]["extension_field"]["runtime_validation"],
+            "unsupported_extension_degree"
+        );
+        assert_eq!(
+            candidate["field_of_definition"]["extension_field"]["basis"]["elements"],
+            json!(["1", "t", "t^2"])
         );
     }
 
@@ -1390,6 +1645,16 @@ mod tests {
         assert!(sweep(request, &empty_registry())
             .unwrap_err()
             .contains("not truncated"));
+    }
+
+    #[test]
+    fn shift_interval_rejects_duplicate_prime_subfield_residues() {
+        let error = sweep(
+            request(prime_model(), SweepFamily::PrimeQuadraticPullbackV1, 0, 5),
+            &empty_registry(),
+        )
+        .unwrap_err();
+        assert!(error.contains("duplicate prime-subfield residues modulo characteristic 5"));
     }
 
     #[test]
