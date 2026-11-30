@@ -19,7 +19,7 @@ fn main() {
         println!(
             "{}",
             serde_json::to_string_pretty(&json!({
-                "schema": "k163-degree45641-forward-dual-v1",
+                "schema": "k163-degree45641-forward-dual-v2",
                 "curve": "sect163k1",
                 "degree": 45641,
                 "tau_image_independent": result.tau_image_independent,
@@ -33,6 +33,7 @@ fn main() {
                 "dual_endpoint_is_base_field": result.dual_endpoint_is_base_field,
                 "dual_returns_to_source_model": result.dual_returns_to_source_model,
                 "source_generator_forward_image_is_base_field": result.source_generator_forward_image_is_base_field,
+                "forward_generator_x_hex": result.forward_generator_x_hex,
                 "dual_forward_composition_x_matches_degree": result.dual_forward_composition_x_matches_degree,
                 "forward_dual_composition_x_matches_degree": result.forward_dual_composition_x_matches_degree,
                 "forward_generator_y_hex": result.forward_generator_y_hex,
@@ -46,6 +47,38 @@ fn main() {
                 "dual_target_matches_degree_multiple": result.dual_target_matches_degree_multiple,
                 "recovery_scalar_hex": result.recovery_scalar_hex,
                 "recovered_target_matches": result.recovered_target_matches,
+                "point_evaluations": {
+                    "forward_generator": {
+                        "kernel_abscissae": result.forward_generator_evaluation.kernel_abscissae,
+                        "input_x_hex": result.forward_generator_evaluation.input_x_hex,
+                        "input_y_hex": result.forward_generator_evaluation.input_y_hex,
+                        "inverse_elementary_1_hex": result.forward_generator_evaluation.inverse_elementary_1_hex,
+                        "inverse_elementary_2_hex": result.forward_generator_evaluation.inverse_elementary_2_hex,
+                        "inverse_elementary_3_hex": result.forward_generator_evaluation.inverse_elementary_3_hex,
+                        "output_x_hex": result.forward_generator_evaluation.output_x_hex,
+                        "output_y_hex": result.forward_generator_evaluation.output_y_hex
+                    },
+                    "dual_forward": {
+                        "kernel_abscissae": result.dual_forward_evaluation.kernel_abscissae,
+                        "input_x_hex": result.dual_forward_evaluation.input_x_hex,
+                        "input_y_hex": result.dual_forward_evaluation.input_y_hex,
+                        "inverse_elementary_1_hex": result.dual_forward_evaluation.inverse_elementary_1_hex,
+                        "inverse_elementary_2_hex": result.dual_forward_evaluation.inverse_elementary_2_hex,
+                        "inverse_elementary_3_hex": result.dual_forward_evaluation.inverse_elementary_3_hex,
+                        "output_x_hex": result.dual_forward_evaluation.output_x_hex,
+                        "output_y_hex": result.dual_forward_evaluation.output_y_hex
+                    },
+                    "forward_dual": {
+                        "kernel_abscissae": result.forward_dual_evaluation.kernel_abscissae,
+                        "input_x_hex": result.forward_dual_evaluation.input_x_hex,
+                        "input_y_hex": result.forward_dual_evaluation.input_y_hex,
+                        "inverse_elementary_1_hex": result.forward_dual_evaluation.inverse_elementary_1_hex,
+                        "inverse_elementary_2_hex": result.forward_dual_evaluation.inverse_elementary_2_hex,
+                        "inverse_elementary_3_hex": result.forward_dual_evaluation.inverse_elementary_3_hex,
+                        "output_x_hex": result.forward_dual_evaluation.output_x_hex,
+                        "output_y_hex": result.forward_dual_evaluation.output_y_hex
+                    }
+                },
                 "base_field_operations": operations,
                 "elapsed_ns": started.elapsed().as_nanos(),
                 "scope": "public forward and dual construction, signed compositions and subgroup recovery; ECDLP advantage and weakness remain open"
