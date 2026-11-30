@@ -1,10 +1,13 @@
 # Degree311 Round72 endpoint controls
 
-Prospective source checkpoint. [Protocol](PROTOCOL.md) fixes nine synthetic
-coordinate-only fixtures, nine public transports and 72 solver outputs across
-both curves and four arms, followed by fresh O2 replay and four mutations.
-No scientific mode has run at this checkpoint. Source/codomain witnesses,
-scalar recovery and original-point verification are the next evidence.
+The first matrix completed72 solver arithmetic checks and48 original-point
+scalar checks across six planted targets; all36 endpoint ledgers matched.
+Full qualification failed because checker hash maps were incomplete. The first
+record is invalid; [failure report](FIRST_ATTEMPT.md) and [PDF](FIRST_ATTEMPT.pdf)
+preserve that outcome. A [supplementary native verifier](REPAIR.md) will bind the
+existing original/fresh outputs and check the four unreached mutation controls.
+It has not executed at this checkpoint. [Protocol](PROTOCOL.md) and
+[SOURCE.pdf](SOURCE.pdf) remain the historical pre-run specification.
 
 The implementation uses the frozen extractor arithmetic through a generated
 adapter that renames only its CLI entry point; predecessor source files stay
