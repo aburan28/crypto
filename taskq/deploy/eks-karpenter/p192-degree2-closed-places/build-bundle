@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Build the exact P-192 degree-two closed-place producer, separate checker and resource wrapper.
+set -euo pipefail
+[[ $# == 3 ]] || { echo 'usage: build-bundle SOURCE_DIR REVISION NEW_OUTPUT_DIR' >&2; exit 2; }
+source_dir=$(realpath "$1") revision=$2 requested_output=$3
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+[[ $(git -C "$source_dir" rev-parse HEAD) == "$revision" ]]
+[[ -z $(git -C "$source_dir" status --porcelain --untracked-files=no) ]]
+[[ ! -e "$requested_output" ]] || { echo "output already exists: $requested_output" >&2; exit 2; }
+
+mode=taskq/deploy/eks-karpenter/p192-degree2-closed-places
+workflow=.github/workflows/p192-degree2-closed-places.yml
+study=research/p192_quartic_degree2_places_20261130
+accepted=taskq/deploy/eks-karpenter/p192-tangent-relations/accepted-result.json5
+conic=research/p192_quartic_conic_expansion_20261129/evidence/replay-20261129-v2/result.json
+parent=research/nist_cover_three_tests_20261116
+archive=$parent/evidence/kernel3-resume-v1.tar.gz
+backmap=$parent/evidence/elliptic-backmap-v1/result.json
+headers=$parent/evidence/opaque-km-primary-v2/source
+fixed=research/p192_quartic_fixed_base_20261129/fixed_base_producer.cpp
+openssl_source=$parent/relation_openssl_check.cpp
+gnu_time=${P192_GNU_TIME:-/usr/bin/time}
+[[ "$gnu_time" == /* && -x "$gnu_time" ]] || { echo "GNU time is unavailable: $gnu_time" >&2; exit 2; }
+for path in "$workflow" "$mode/build-bundle" "$mode/run" "$mode/verify-artifacts" "$mode/timed_exec.cpp" \
+  "$mode/Dockerfile" "$mode/publish-image" "$mode/RESUME.md" "$study" "$accepted" "$conic" \
+  "$archive" "$parent/evidence/kernel3-resume-v1.archive.sha256" "$backmap" "$headers" \
+  "$fixed" "$openssl_source"; do
+  [[ -e "$source_dir/$path" ]] || { echo "missing source input: $path" >&2; exit 2; }
+done
+cmp "$0" "$source_dir/$mode/build-bundle"
+
+cd "$source_dir"
+[[ $(sha256sum "$accepted" | cut -d' ' -f1) == 2d774d5d1e6bfe68122e550daaf23f24d2630d007faaaf52cf520bbf46c74500 ]]
+[[ $(sha256sum "$conic" | cut -d' ' -f1) == d715ce902e5bba18487610da294f1b98a5e07554e2bfd85ea43ae123c8b4f1bb ]]
+[[ $(sha256sum "$archive" | cut -d' ' -f1) == 0467ebe1f8ecfa93c45cda13dcca67f255211819c99cb638b718790ff4bcb748 ]]
+[[ $(sha256sum "$backmap" | cut -d' ' -f1) == 72f2b79819fdb80adbf6bdd2536bec3f2906a84e629116009a24623fe8bef129 ]]
+(cd "$parent/evidence" && sha256sum -c kernel3-resume-v1.archive.sha256) >/dev/null
+
+mkdir -p "$requested_output"
+output=$(realpath "$requested_output")
+mkdir -p "$output/source" "$output/input/evidence" "$output/bin" \
+  "$output/p192_quartic_fixed_base_20261129" "$output/nist_cover_three_tests_20261116"
+install -m444 "$study"/degree2_producer.cpp "$study"/degree2_checker.cpp "$study"/PROTOCOL.md \
+  "$study"/CAPACITY.md "$study"/README.md "$study"/assessment.json "$study"/seed-manifest.json \
+  "$study"/control-receipt.json \
+  "$output/source/"
+install -m444 "$headers"/*.hpp "$output/source/"
+install -m444 "$fixed" "$output/p192_quartic_fixed_base_20261129/fixed_base_producer.cpp"
+install -m444 "$openssl_source" "$output/nist_cover_three_tests_20261116/relation_openssl_check.cpp"
+install -m444 "$accepted" "$output/input/accepted-result.json"
+install -m444 "$conic" "$output/input/conic-result.json"
+install -m444 "$backmap" "$output/input/backmap.json"
+prefix=kernel3-resume-v1/replay/nist_cover_three_tests_20261116
+tar -xzf "$archive" -C "$output/input" --strip-components=3 \
+  "$prefix/evidence/p192-d7-kernel3-plane-quartic.json"
+[[ $(sha256sum "$output/input/evidence/p192-d7-kernel3-plane-quartic.json" | cut -d' ' -f1) == 38df7f8a2635de0d241fce94e3a9ba3060d04373cee48c8d4fd73e96229ea540 ]]
+install -m555 "$mode/run" "$output/run"
+install -m555 "$mode/verify-artifacts" "$output/verify-artifacts"
+install -m444 "$study/PROTOCOL.md" "$output/PROTOCOL.md"
+install -m444 "$study/CAPACITY.md" "$output/CAPACITY.md"
+
+git ls-files -z -- "$workflow" "$mode" "$study" "$accepted" "$conic" "$archive" \
+  "$parent/evidence/kernel3-resume-v1.archive.sha256" "$backmap" "$headers" "$fixed" "$openssl_source" \
+  | sort -z | xargs -0 sha256sum > "$output/source.sha256"
+sha256sum -c "$output/source.sha256" > "$output/source-before.txt"
+
+build_timed() {
+  local name=$1
+  shift
+  set +e
+  "$gnu_time" -f '{"wall_seconds":%e,"user_seconds":%U,"system_seconds":%S,"max_rss_kib":%M,"exit_code":%x}' \
+    -o "$output/$name-cost.json" "$@" > "$output/$name.stdout" 2> "$output/$name.stderr"
+  local status=$?
+  set -e
+  printf '%s\n' "$status" > "$output/$name-EXIT_CODE.txt"
+  [[ "$status" == 0 ]]
+}
+common=(-std=c++17 -O2 -Wall -Wextra -Werror -pedantic -static -I "$output/source")
+libraries=(-lgmpxx -lgmp -lcrypto -lz -lzstd -ldl -pthread)
+build_timed timed-exec-build g++ "${common[@]}" "$mode/timed_exec.cpp" -o "$output/bin/timed-exec"
+build_timed producer-build g++ "${common[@]}" "$output/source/degree2_producer.cpp" \
+  "${libraries[@]}" -o "$output/bin/producer"
+build_timed checker-build g++ "${common[@]}" "$output/source/degree2_checker.cpp" \
+  "${libraries[@]}" -o "$output/bin/checker"
+chmod 0555 "$output/bin/"*
+for binary in timed-exec producer checker; do
+  file "$output/bin/$binary" | grep -q 'statically linked'
+  if readelf -l "$output/bin/$binary" | grep -q INTERP; then
+    echo "$binary must be statically linked" >&2
+    exit 2
+  fi
+done
+build_timed producer-controls "$output/bin/producer" --self-test
+build_timed checker-controls "$output/bin/checker" --self-test
+jq -e '.scientific_sources_read==0 and .field_fixture==true
+  and .frobenius_fixture==true and .series_fixture==true' "$output/producer-controls.stdout" >/dev/null
+jq -e '.scientific_sources_read==0 and .pair_field_fixture==true
+  and .inverse_fixture==true and .conjugation_fixture==true' "$output/checker-controls.stdout" >/dev/null
+
+sha256sum -c "$output/source.sha256" > "$output/source-after.txt"
+[[ -z $(git status --porcelain --untracked-files=no) ]]
+producer_sha=$(sha256sum "$output/bin/producer" | cut -d' ' -f1)
+checker_sha=$(sha256sum "$output/bin/checker" | cut -d' ' -f1)
+timer_sha=$(sha256sum "$output/bin/timed-exec" | cut -d' ' -f1)
+protocol_sha=$(sha256sum "$output/PROTOCOL.md" | cut -d' ' -f1)
+source_manifest_sha=$(sha256sum "$output/source.sha256" | cut -d' ' -f1)
+jq -n --arg revision "$revision" --arg protocol "$protocol_sha" \
+  --arg producer "$producer_sha" --arg checker "$checker_sha" --arg timer "$timer_sha" \
+  --arg source_manifest "$source_manifest_sha" --arg compiler "$(g++ --version | head -1)" \
+  --arg built "$(date -u +%FT%TZ)" \
+  '{schema:"p192.degree2-closed-places-build/v1",source_repository:"https://github.com/isogeny-labs/crypto",
+    source_revision:$revision,protocol_sha256:$protocol,source_manifest_sha256:$source_manifest,
+    target:"x86_64-unknown-linux-gnu-static",architecture:"linux/amd64",compiler:$compiler,built_at:$built,
+    binary_sha256:{producer:$producer,checker:$checker,"timed-exec":$timer},
+    input_sha256:{model:"38df7f8a2635de0d241fce94e3a9ba3060d04373cee48c8d4fd73e96229ea540",
+      backmap:"72f2b79819fdb80adbf6bdd2536bec3f2906a84e629116009a24623fe8bef129",
+      accepted:"2d774d5d1e6bfe68122e550daaf23f24d2630d007faaaf52cf520bbf46c74500",
+      conic:"d715ce902e5bba18487610da294f1b98a5e07554e2bfd85ea43ae123c8b4f1bb"},
+    scientific_run_executed:false,signed_pcc:false}' > "$output/build-info.json"
+(
+  cd "$output"
+  : > bundle.sha256
+  mapfile -d '' files < <(find . -type f ! -name bundle.sha256 -printf '%P\0' | sort -z)
+  for file in "${files[@]}"; do sha256sum "$file" >> bundle.sha256; done
+)
