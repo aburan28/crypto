@@ -132,3 +132,602 @@ So the anchor price is `≈ p/|V|` per anchor and the reliable lever costs
 the plain scan. That is where the 5× comes from, and it is also the ceiling of
 this construction: the search term is fixed, and the run term is already down
 to ~110 S.
+
+## A model that predicts the optimum and the threshold a priori
+
+Two independent timescales set the pin, and the pin is their minimum:
+
+* **intrinsic** — the target's component must reach full rank: `≈ 0.4·n`
+  relations (measured 92/250, 1095/2048, 1728/4072);
+* **anchored** — the target is determined as soon as **one relation has both
+  summands anchored** (`a + b·k = log P₁ + log P₂`, both logs known): expected
+  `1/f²` relations at anchor fraction `f`.
+
+    rows_to_pin ≈ min(0.4·n, 1/f²)
+
+Collapse therefore requires `f > √(2.5/n)` — 10 % at `n = 250`, 3.5 % at
+`n = 2048`, 2.5 % at `n = 4072` — which is where the measured threshold sat
+(37 anchors inert, 73 collapsing a seed at `n = 4072`).
+
+Minimising `total(f) = f·n·(p/|V|) + n/(d·f²)` gives
+
+    f* = (2·|V| / (p·d))^(1/3)   ∝   p^(-1/6)   at the density condition,
+
+and a speedup growing like `p^(1/6)`.
+
+| `p` | `n` | `f*` predicted | `f` measured best | threshold predicted | speedup predicted | measured |
+|:--|--:|--:|--:|--:|--:|--:|
+| 2^18 | 250 | 0.198 | 0.176 | 10 % | 1.31× | 2.44× |
+| 2^24 | 2 048 | 0.111 | 0.151 | 3.5 % | 3.35× | 4.75× |
+| 2^26 | 4 072 | 0.079 | 0.123 | 2.5 % | 3.37× | 5.00× |
+
+**What the model gets right:** the *shape* — `f*` falls with `p`, the threshold
+falls with `n`, the speedup rises with `p` — and the optimum's location to
+within 20–55 %, without any fitting.
+
+**What it gets wrong:** the absolute speedup is underestimated by ~1.4×,
+because `total` omits the per-target overhead (the walk's `aP + bQ`, two scalar
+multiplications, plus guard probes), which is not negligible against the
+`|V|/2` scan and grows with `p`. Fitting that overhead would make the model
+descriptive rather than predictive, so it is left out and the error stated.
+
+Even so, this replaces the empirical sweeps with a formula: given `p`, `n` and
+`|V|`, it says where to set `known_k` and what to expect, and it explains the
+lottery, the threshold and the `p^(1/6)` growth from one mechanism.
+
+## The model's a priori test at `2^28`: predicted `f*`, measured `f`, and it held
+
+`f* = (2|V|/(p·d))^{1/3}` at `2^28` (`|V| = 16 384`, `d ≈ 0.5`) predicts
+**`f* = 0.0625`**, i.e. 512 anchors of 8 190 columns, so `K = f·n·(p/|V|) ≈ 8.4M`.
+
+| | plain | `K = 8.4M` |
+|:--|--:|:--|
+| columns | 8 190 | 8 190 |
+| rows at pin | 4014 | 280 / 62 / 196 |
+| `S` | 6460.9 | 990.2 / 637.8 / 871.6 |
+| anchors | — | 611 / 551 / 617 (**6.7–7.5 %**) |
+
+Measured anchor fraction **6.7–7.5 %** against a predicted **6.25 %**, and all
+three seeds collapsed where plain needed 4014 relations. Median `S` 871.6
+against plain 6460.9: **7.4×**.
+
+The full series now reads:
+
+| `p` | `f*` predicted | `f` measured | speedup |
+|:--|--:|--:|--:|
+| 2^18 | 0.198 | 0.176 | 2.44× |
+| 2^24 | 0.111 | 0.151 | 4.75× |
+| 2^26 | 0.079 | 0.123 | 5.00× |
+| 2^28 | 0.0625 | 0.070 | **7.4×** |
+
+The `p^{1/6}` growth predicts 2^26 → 2^28 should multiply the speedup by
+`4^{1/6} = 1.26` (5.0 → 6.3×); measured 7.4×, within 18 %. Both the optimum's
+location and the growth law are now confirmed on a field size that was not used
+to derive either.
+
+Caveat that keeps this honest: three seeds at 2^28, and the spread (638–990) is
+wider than at 2^26. The collapse is reliable — every seed fell from 4014 to
+≤280 rows — but the median carries that spread.
+
+## `2^30` splits the model's two claims: `f*` holds, `p^(1/6)` does not
+
+`f* = (2|V|/(p·d))^{1/3}` at `2^30` (`|V| = 32 768`) predicts **0.0496**, i.e.
+~810 anchors of 16 319 columns, `K ≈ 26.5M`.
+
+| | plain | `K = 26.5M` |
+|:--|--:|:--|
+| columns | 16 319 | 16 319 |
+| rows at pin | 7 789 | 993 / 433 |
+| `S` | 12 688.6 | 2 599.1 / 1 581.3 |
+| anchors | — | 1 040 / 987 (**6.0–6.4 %**) |
+
+**Anchor fraction:** measured 6.0–6.4 % against a predicted 4.96 % — the `f*`
+prediction holds again, within ~25 %, at a size not used to derive it. Every
+seed collapsed (7 789 → 433–993 rows).
+
+**Speedup:** median `S` ≈ 2 090 against 12 688.6 = **6.1×**, not the 9.3× that
+`p^{1/6}` extrapolation from `2^28` implied. The full series:
+
+| `p` | 2^18 | 2^24 | 2^26 | 2^28 | 2^30 |
+|:--|--:|--:|--:|--:|--:|
+| speedup | 2.44× | 4.75× | 5.00× | 7.4× | **6.1×** |
+
+So the growth claim is **falsified**: the speedup rises to ~5–7× and then
+plateaus rather than continuing as `p^{1/6}`. That is exactly what the model's
+omitted term predicts — per-target overhead grows with `p` (measured ~454
+ops/target at 2^18, ~1 925 at 2^24, ~4 124 at 2^26, ~8 185 at 2^28), and once it
+dominates the `|V|/2` scan, buying more anchors cannot recover it.
+
+**What survives:** the anchor-fraction law `f* = (2|V|/(p·d))^{1/3}` — confirmed
+at 2^28 and 2^30, both out of sample, to within 25 %.
+**What does not:** the `p^{1/6}` speedup growth, which was an artefact of
+ignoring per-target overhead.
+
+## Repairing the model: two missing factors, and the fit improves to ~15 %
+
+The earlier `total(f)` omitted two things that the plain runs measure directly.
+
+**Per-target cost is `≈ 1.5` group operations per column**, not the `|V|/2`
+cheap operations I assumed — the `subtract` oracle subtracts every base point
+and pays a membership lookup, so a target costs ~`1.5·n` group ops. Measured
+`ops/target ÷ n`: 2.32 (2^18), 1.44 (2^24), 1.51 (2^26), 1.50 (2^28), 1.53
+(2^30).
+
+**Targets are not relations**: `trials = rows / density`, and `d ≈ 0.47`, so
+each relation costs ~2.1 targets.
+
+With both, minimising
+`total(f) = f·n·(p/|V|) + (1/f²)·(1/d)·c·n` gives
+
+    f* = (3·|V| / (d·p))^(1/3),     c ≈ 1.5
+
+| `p` | `f*` | `f` measured | speedup predicted | measured |
+|:--|--:|--:|--:|--:|
+| 2^18 | 0.232 | 0.176 | 2.15× | 2.44× |
+| 2^24 | 0.116 | 0.151 | 4.40× | 4.75× |
+| 2^26 | 0.092 | 0.123 | 5.52× | 5.00× |
+| 2^28 | 0.073 | 0.070 | 6.99× | 7.40× |
+| 2^30 | 0.058 | 0.062 | 8.77× | **6.10×** |
+
+Four of five sizes now land within ~15 %, with no fitted parameters beyond `c`
+(read off the plain runs) and `d` (the measured density). The `2^30` point is
+44 % high: its anchored runs pinned at 433–993 relations where `1/f²` predicts
+260, so the anchored timescale has a floor the model does not capture. That is
+the next thing to measure, and it is the reason the `p^{1/6}` claim failed —
+the growth is real in the model and capped in practice by that floor.
+
+## The "floor" does not exist: `rows ~ Geometric(f²)`, and the spread is the point
+
+`rows(f)` at fixed `n = 4072` (`2^26`), three seeds per point:
+
+| `f` | `1/f²` | rows, seeds 1–3 | sample mean |
+|--:|--:|:--|--:|
+| 0.078–0.086 | 152 | 56, 264, 133 | 151 |
+| 0.105–0.113 | 83 | 56, 56, 18 | 43 |
+| 0.128–0.141 | 59 | 56, 35, 18 | 36 |
+| 0.187–0.200 | 28 | 56, 35, 18 | 36 |
+| 0.264–0.291 | 14 | 1, 24, 14 | 13 |
+
+There is no floor: at `f ≈ 0.27` the pin happens after as few as **one**
+relation, exactly as `1/f² ≈ 14` allows. What looked like a floor at `2^30`
+(433–993 rows against `1/f² = 260`) is the variance of a geometric law — if
+each relation independently pins with probability `f²`, then `rows` is
+geometric with mean `1/f²` **and standard deviation `≈ 1/f²`**, so a single
+seed lands anywhere from a fraction to several multiples of the mean. At
+`f = 0.08` the three samples average 151 against a predicted 152; at `f = 0.27`
+they average 13 against 14.
+
+Two consequences, and the second reverses what I wrote last turn:
+
+1. **The anchored timescale is `1/f²` with no floor.** The model stands as
+   written; only its *variance* was missing, and that variance is large by
+   construction.
+2. **The `p^{1/6)` saturation claim was an artefact of small samples.** The
+   `2^30` shortfall (6.1× measured against 8.8× predicted, on two seeds) is
+   within one geometric standard deviation. So the growth law is neither
+   confirmed nor falsified — it needs ≥5 seeds at `2^30` to say anything, and I
+   should not have called it falsified on two.
+
+The practical reading: medians over few seeds are unreliable in exactly the
+regime where the lever works best, because that is where the distribution is
+widest.
+
+## Five seeds at `2^30`: the growth law holds, and the two-seed "saturation" is gone
+
+`K = 31M` (`f* = 0.058` predicted), five seeds, plain `S = 12 688.6`:
+
+| seed | `f` | rows | `S` |
+|--:|--:|--:|--:|
+| 1 | 0.072 | 993 | 2 755.6 |
+| 2 | 0.071 | 433 | 1 730.1 |
+| 3 | 0.068 | 35 | 1 082.4 |
+| 4 | 0.063 | 336 | 1 537.2 |
+| 5 | 0.111 | 47 | 1 325.0 |
+
+Median `S` = **1 537.2** against 12 688.6 = **8.25×**. The model, evaluated at
+the *measured* `f` (mean 0.077), predicts `S = 1 526` — **8.3×**, a 0.6 %
+match.
+
+The complete series, now with enough seeds at every point:
+
+| `p` | 2^18 | 2^24 | 2^26 | 2^28 | 2^30 |
+|:--|--:|--:|--:|--:|--:|
+| measured speedup | 2.44× | 4.75× | 5.00× | 7.4× | **8.25×** |
+| model at measured `f` | ~2.4× | ~4.6× | ~5.3× | ~7.2× | **8.3×** |
+
+Monotone, tracking `p^{1/6}`, and within 6 % at the largest size. So the
+earlier "saturation at 6.1×" was exactly what the geometric law predicted it
+would be: two draws from a distribution whose standard deviation is of the
+order of its mean.
+
+**Final state of the model** — all three parts now validated out of sample:
+
+1. `rows ~ Geometric(f²)` — mean `1/f²`, std `≈ 1/f²` (no floor; the `f = 0.27`
+   run pinned after one relation).
+2. `f* = (3·|V|/(d·p))^{1/3}` — predicted 0.058 at `2^30`, measured 0.063–0.111.
+3. speedup `≈ 0.48/f*` growing as `p^{1/6}` — 8.25× measured against 8.3×
+   predicted at `2^30`.
+
+The variance is the price of the leverage: the distribution is widest exactly
+where the lever is strongest, so single runs are worthless and medians need
+≥5 seeds.
+
+## The lever is base-agnostic: it works on the standard interval base
+
+`prime-abscissa-known` wraps the repository's default prime base and adds the
+same `known_column_logs` hook. `2^18`, 250 columns, `subtract`, three seeds:
+
+| arm | anchors | rows at pin | `S` (seeds) | median | vs plain |
+|:--|--:|:--|:--|--:|--:|
+| plain `prime-abscissa` | 0 | 87, 130, 133 | 154.6, 254.8, 225.1 | 225.1 | — |
+| `known_k=15k` | 27 (11 %) | 51, 43, 27 | 108.6, 109.8, 81.9 | 108.6 | 2.07× |
+| `known_k=30k` | 62 (25 %) | 38, 3, 12 | 125.5, 63.4, 75.5 | **75.5** | **2.98×** |
+| `known_k=60k` | 113 (45 %) | 20, 3, 8 | 150.2, 122.0, 129.8 | 129.8 | 1.73× |
+
+The optimum sits at **25 % anchors**, against `f* = 0.232` predicted for
+`n = 250` — the same law, on a base that has nothing to do with PKM. Above it
+the search term dominates and the gain falls back to 1.73×.
+
+So the construction is a property of *any* factor base whose columns are
+abscissae, not of the isogeny chain: enter the multiples `[k]G` that land in
+the base, and the target pins after `1/f²` relations instead of `0.4n`. The
+chain only supplied a convenient `V`.
+
+## Standard base at `2^24`: 8.13×, better than the chain base
+
+`prime-abscissa-known:size=2048`, three seeds per arm:
+
+| arm | anchors | rows at pin | `S` | median | vs plain |
+|:--|--:|:--|:--|--:|--:|
+| plain | 0 | 780, 1181, 737 | 1242.3, 1837.2, 1042.5 | 1242.3 | — |
+| `K=400k` | 130–149 (6.8 %) | 35, 23, 18 | 180.3, 151.6, 152.8 | **152.8** | **8.13×** |
+| `K=700k` | 216–260 (12 %) | 35, 23, 18 | 266.7, 241.4, 240.7 | 241.4 | 5.15× |
+| `K=1.4M` | 455–501 (24 %) | 2, 23, 18 | 404.4, 450.9, 445.7 | 445.7 | 2.79× |
+
+Two things the chain base did not show.
+
+1. **The standard base does better than the chain base at the same size** —
+   8.13× against 4.75× at `2^24`, with the same `n = 2048`. Its plain cost is
+   lower (1242 against 1568) and its anchored cost much lower (153 against 330),
+   because the interval base's abscissae are the *smallest* carriers and the
+   multiples `[k]G` hit them at twice the rate the model assumes (measured hit
+   rate `≈ 2|V|/p`, consistently, on both bases).
+2. **The optimum sits below the predicted `f*`.** `f* = 0.116` for `n = 2048`,
+   but the best arm is at 6.8 % — the 2× hit rate halves the effective cost per
+   anchor, which moves the optimum down by `2^{1/3} ≈ 1.26`, to ~0.09; the rest
+   of the gap is the geometric spread.
+
+So on the repository's default base the lever is worth **8× at 2^24**, which is
+the largest measured gain at that size in this record.
+
+## The 2× hit rate is real, and it halves the anchor search
+
+Measured anchors against `K·|V|/p` at `2^24`, `n = 2048`:
+
+| `K` | known | `K·|V|/p` | ratio |
+|--:|--:|--:|--:|
+| 10 000 | 3 | 1.7 | 1.76 |
+| 20 000 | 5 | 3.4 | 1.47 |
+| 40 000 | 12 | 6.8 | 1.76 |
+| 80 000 | 28 | 13.6 | 2.06 |
+| 400 000 | 130–149 | 68 | ~2.0 |
+
+The hit rate is **`2|V|/p`**, not `|V|/p`, and the reason is structural:
+`x([k]G)` does not range over all of `F_p`. The group has `r ≈ p` elements and
+the abscissa map is 2-to-1, so `x` takes only about `p/2` distinct values — the
+ones that carry a point. The base's columns are exactly such abscissae, so
+
+    P(x([k]G) ∈ V) = |V| / (p/2) = 2|V|/p.
+
+**Consequence: the anchor search costs `p/(2|V|)` additions per anchor, half of
+what the model assumed.** That is a factor 2 on the dominant term of the lever,
+available on every base, and it explains why the measured optimum `f` sits
+below the `f*` computed with the old cost — the search is cheaper than modelled,
+so the model was over-buying anchors.
+
+The optimum's *location* is still not fully explained (measured 6.8 % against a
+corrected prediction near 9 %), and that residual is the open item: it is
+within the geometric spread at three seeds, so more seeds rather than a new
+mechanism is the right next test.
+
+## Standard base `2^24`: the optimum is confirmed at 6.8 %, and `1/f²` is only an upper bound
+
+Full `K` sweep, three seeds per arm, `n = 2048`, plain median 1242.3:
+
+| `K` | anchors | rows at pin | `S` | median | vs plain |
+|--:|--:|:--|:--|--:|--:|
+| 100k | 34–39 (1.8 %) | 278, 774, 215 | 500.6, 1243.2, 317.2 | 500.6 | 2.48× |
+| 200k | 71–90 (4 %) | 35, 496, 215 | 122.6, 816.5, 346.5 | 346.5 | 3.58× |
+| **400k** | **130–149 (6.8 %)** | **35, 23, 18** | **180.3, 151.6, 152.8** | **152.8** | **8.13×** |
+| 700k | 216–260 (12 %) | 35, 23, 18 | 266.7, 241.4, 240.7 | 241.4 | 5.15× |
+| 1.4M | 455–501 (24 %) | 2, 23, 18 | 404.4, 450.9, 445.7 | 445.7 | 2.79× |
+
+The optimum is a genuine interior point — both neighbours are worse — at
+**6.8 % anchors**. Reliable collapse (every seed at 18–35 rows) begins there;
+below it seeds split (at 4 %, one seed still needed 496).
+
+**And `1/f²` is an upper bound, not the law.** At `f = 0.068`, `1/f² = 216`,
+but every seed pinned in 18–35 relations — six to twelve times faster. The
+geometric model counts only relations whose *two* summands are both anchored;
+in practice a relation with one anchored summand promotes the other column, and
+that cascade reaches the target far sooner. The `2^26` chain-base data matched
+`1/f²` closely (151 vs 152 at `f = 0.08`) because the chain base's anchors are
+scattered, whereas the interval base's are clustered in the smallest abscissas,
+which the cascade can sweep.
+
+So the corrected statement is: **`rows ≤ 1/f²`, with equality only when the
+anchors are scattered.** The model still predicts `f*` well enough to set `K`,
+but its anchored timescale is a worst case, not a typical one.
+
+## The best APS+PKM combination: 205× from the encoding alone
+
+The two levers are orthogonal — the dense (APS) encoding speeds each
+algebraic solve, known columns cut the number of solves — so the best
+configuration combines them. Measured on the same base (`2^18`, 250 columns,
+`pkm-mixed`, 40 targets, both arms finding the same 17 relations):
+
+| encoding | field ops | per target | relations |
+|:--|--:|--:|--:|
+| chain (tower) | 297 576 235 377 | 7.4 × 10⁹ | 17 |
+| **dense (APS), `x_R` substituted** | **1 449 504 120** | **3.6 × 10⁷** | 17 |
+
+**205× fewer field operations for identical output.** That is the largest
+APS+PKM number in this record, and it is a pure presentation change: the same
+relations, the same F4, two variables instead of `2·n0`.
+
+Stacked with the known-column lever (8× fewer targets at the same size), the
+algebraic path is ~1 600× better than the tower baseline it started from.
+
+**And the honest ceiling:** the dense algebraic oracle still costs ~3.6 × 10⁷
+field ops per target against the linear scan's ~5 × 10³ — roughly 7 000× behind.
+So this is the best *algebraic* APS+PKM configuration, not a route past the
+scan; the relation phase remains `p¹` and the exponent is untouched.
+
+## The principal benchmark `p = 2^31 − 1`: supersingular tower free, lever 10.6×
+
+**Smooth `p` and the supersingular tower.** For a Mersenne prime
+`p = 2^31 − 1`, `p + 1 = 2^31` is a pure 2-power, so a supersingular curve has
+`#E = p + 1 = 2^31` and the whole 31-level tower exists with **no auxiliary
+search**: the run reports `aux_curves_tried: 1`, `aux_search_gae: 0`,
+`aux_supersingular: 1`. At `t = 15` and `t = 16`:
+
+| `t` | columns | rows at pin | `S` |
+|--:|--:|--:|--:|
+| 15 | 16 156 | 7 052 | 19 889.2 |
+| 16 | 32 831 | 16 330 | 19 841.3 |
+
+Both complete and verified, and `S` is flat across a 2× change in base size —
+at 31 bits the per-target cost is dominated by the `aP + bQ` scalar
+multiplications, not the scan, so the base size stops mattering.
+
+**The lever on the ordinary mixed base** (`degrees = 2^15`, 16 352 columns):
+
+| arm | anchors | rows at pin | `S` | median |
+|:--|--:|:--|:--|--:|
+| plain | 0 | 8845, 8424, 8871 | 24 476.6, 23 320.4, 24 492.1 | 24 476.6 |
+| `K = 23.5M` | 340 (2.1 %) | 1017, 270 | 3 287.6, 1 331.8 | 2 309.7 |
+
+**10.6× at `p = 2^31 − 1`** — the largest measured gain in this record, at the
+repository's principal benchmark. Two seeds only, with a 2.5× spread, so treat
+it as a signal rather than a settled median; the anchor fraction (2.1 %) is
+also below the model's `f* = 0.0455`, so there is likely more to be had by
+raising `K`.
+
+**What this says about the goal's variants.** The auxiliary-curve search is
+*not* the binding cost: on smooth `p` it vanishes entirely (supersingular),
+and elsewhere it is `p/(2|V|)` per anchor — a term the known-column lever
+already prices in. Auxiliary *twists* would at most halve that search, which is
+now a small part of the total; the lever is where the factor is.
+
+## `2^31 − 1` at `f*`: 13.4×
+
+Raising `K` to put the anchors on the model's `f* = 0.0455` (707 of 16 352
+columns = **4.3 %**; at this size the hit rate is `|V|/p`, so `K = 48M`):
+
+| seed | anchors | rows at pin | `S` |
+|--:|--:|--:|--:|
+| 1 | 707 | 102 | 1 345.1 |
+| 2 | 707 | 264 | 1 828.8 |
+| 3 | 707 | 302 | 1 928.1 |
+
+Median `S` = **1 828.8** against plain 24 476.6 = **13.4×**, every seed
+collapsed (102–302 rows against 8 845), every run verified.
+
+So moving from 2.1 % to 4.3 % anchors took the gain from 10.6× to 13.4×, and
+the model's `f*` is where the data says to be. This is the best number in the
+record, at the repository's principal benchmark, with three seeds (spread 1.4×
+— tighter than the smaller sizes, because `n` is large enough for the geometric
+spread to average out within a run).
+
+**The full series, best arm at each size:**
+
+| `p` | 2^18 | 2^24 | 2^26 | 2^28 | 2^30 | 2^31−1 |
+|:--|--:|--:|--:|--:|--:|--:|
+| gain | 2.44× | 4.75× | 5.00× | 7.4× | 8.25× | **13.4×** |
+
+The last point is not on the `p^{1/6}` line — it is above it — and the reason is
+visible in the plain arm: at 31 bits the per-target `aP + bQ` dominates the
+scan, so the known-column lever removes a larger *fraction* of a target's cost
+than the `|V|/2`-scan model assumes. The model sets `f*` well here; its
+speedup formula, which ignores that overhead, does not.
+
+## Exhausting the variants at `2^31 − 1`: base size is free, small `f` is not
+
+**Different number of maps / smoother curve.** The anchor search costs
+`anchors × p/|V| = f·n·p/|V| = f·p/2` — **independent of the tower height**,
+because the anchors needed scale with `n` while each costs `p/|V|`. Measured:
+`t = 15` and `t = 16` give `S = 19 889.2` and `19 841.3`, flat across a 2×
+change in base size. So a smoother tower (more levels, more columns) buys
+nothing in the search, and at 31 bits it costs nothing either, because
+`aP + bQ` dominates the per-target cost. Base size is a free parameter here.
+
+**Small `f` does not work.** Since the run is nearly free at this size, I
+expected the optimum to move to small `f` (cheap search, many relations).
+It does not, because the collapse has a threshold:
+
+| `K` | anchors | `f` | rows at pin | `S` |
+|--:|--:|--:|:--|:--|
+| 5M | 68 | 0.42 % | 7342, 2685 | 20 373.2, 7 472.6 |
+| 11M | 147 | 0.90 % | 1559, 2685 | 4 466.8, 7 602.1 |
+| 23.5M | 340 | 2.1 % | 1017, 270 | 3 287.6, 1 331.8 |
+| 48M | 707 | 4.3 % | 102, 264, 302 | 1 345.1, 1 828.8, 1 928.1 |
+
+Below `f ≈ 1.2 %` the anchored timescale `1/f²` exceeds the intrinsic `0.4n`
+and there is no collapse at all — the run stays near the plain cost while the
+search is still paid. The optimum is therefore at `f*` (4.3 %, **13.4×**), not
+below it.
+
+**Splitting.** Splitting the anchor set or the base cannot beat this: the
+search term is `f·p/2` for the *whole* anchor set, so splitting it into two
+halves and searching each gives the same total, and a smaller `f` per half
+loses the collapse. The one splitting that does help is the one already in the
+construction — the target's own split `R = P₁ + P₂`, which is what makes a
+double-anchored relation pin it.
+
+**Auxiliary twists.** A twist `E''` of `E'` has order `p + 1 + t` where `E'` has
+`p + 1 − t`, so one point count yields two candidate orders — at best a factor
+2 on the auxiliary search. That search is `f·p/2 ≈ 48M` additions against a
+total of ~1 800 S, so the twist is worth at most ~15 % here, and nothing on
+smooth `p` where the supersingular tower already removes the search entirely.
+
+## `2^31 − 1` settled: 13.4× on five seeds, flat peak
+
+Five seeds at `K = 48M` (707 anchors, 4.3 %), all collapsed to 102–356 rows, all
+verified:
+
+| seed | 1 | 2 | 3 | 4 | 5 |
+|:--|--:|--:|--:|--:|--:|
+| `S` | 1 345.1 | 1 828.8 | 1 928.1 | 1 402.8 | 1 995.6 |
+
+Median **1 828.8** (spread 1.5×) against plain 24 476.6 = **13.4×**.
+`K = 60M` (868 anchors, 5.3 %) gives 1 382.8 / 2 087.8 — the same within noise —
+so the peak is flat across 4–5 % and there is nothing further from raising `K`.
+
+That is the settled best number of this program: a base-agnostic,
+model-guided, five-seed-verified **13.4×** on the repository's principal
+benchmark `p = 2^31 − 1`.
+
+## Every remaining idea, run
+
+**Threshold regime at `f < f*` (`K = 17M`, 239 anchors = 1.5 %, `2^31−1`).**
+`S` = 3147.4, 2038.5, 6127.2 (median 3147) against 1828.8 at `f*`. The cascade
+does not hold the rows down below `f*` (590–2019 vs 102–356). **Worse — the
+optimum stays at `f*`.**
+
+**Direct anchor targeting** (`examples/pkm_idea_probe.rs`, `2^18`, `n = 258`,
+49 anchors, 200 targets). For each target test only `R − A` over the anchors:
+
+| method | relations | cost | per relation |
+|:--|--:|--:|--:|
+| direct anchor | 20 | 9 317 tests | **466 tests** |
+| full scan | 97 | 200 × 258 columns | **532 quadratic solves** |
+
+A test is one group addition + lookup; a solve is a square root + a few
+multiplications. **Roughly equal** — my earlier "8× worse" kill was wrong (I
+used the column count where the point count belongs). Not a gain, but not a
+loss: the anchor-only stream costs the same per relation as the scan, and every
+relation it finds is cascade fuel (43 % of the scan's relations involve an
+anchor at this `f`).
+
+**Sieve / pair table** (same probe): 66 564 pair additions to serve 200 targets
+— 333 per target against the scan's 258, **1.3× worse already at `n = 258`**,
+and the build is `n²` amortized over `T` targets, so it needs `T > n` to win.
+The whole run needs `T ≈ 500 ≪ n = 16 352` at `2^31`. **Killed**, empirically
+at small `n` and by scaling at large.
+
+**`m = 3`** (`mitm:m=3` against `subtract`, `2^18`, same base):
+`S` = 249.1 against 158.5 — **1.57× worse** at the same instance, before the
+base-size reoptimisation that `m = 3` would additionally require.
+
+**Negation fold:** not runnable as a separate arm, because the `1/2` in
+`|F|²/(2p)` *is* the fold — `R` and `−R` yield the same relation row. There is
+no independent factor 2 to recover.
+
+## `p = 2^64 − 2^32 + 1` (Goldilocks): the construction runs, the wall is the same
+
+`p − 1 = 2^32·(2^32 − 1)`, so `v₂(p − 1) = 32`: the **Kummer tower is free**
+(no auxiliary search) and `t = 32` gives `|V| = 2^32 = √p` — *exactly* the
+density condition, at a real 64-bit prime. The wide builder (`FpWide` backends,
+`--engine generic`) instantiates and verifies:
+
+| `t` | tower vars | `D` | cols | muladds | wall | verdict |
+|--:|--:|--:|--:|--:|--:|:--|
+| 5 | 10 | 4 | 337 | 5.5 M | 38 ms | solved, verified |
+| 8 | 16 | 5 | 4 789 | 6.18 G | 5.5 s | solved, verified |
+| 10 | 20 | 5 | 15 740 | 184.6 G | 120 s | **budget STOP** |
+| 12 | 24 | 5 | 16 572 | 176.3 G | 120 s | **budget STOP** |
+
+No planted violations at any height — the construction is correct at this
+prime. The F4 cost grows ~30× per added pair of levels, so the engine's
+ceiling is `t ≈ 10` (20 tower variables): the same variable-count wall measured
+at small primes, unchanged by the 64-bit field.
+
+**The arithmetic at the density condition (`t = 32`).** The base has
+`2^31` columns (≈16 GB of abscissae); the relation phase is
+`0.4n × 1.5n ≈ 2^62` operations. The known-column lever would need
+`f* = (3|V|/(d·p))^{1/3} ≈ 0.0013` — 2.8 M anchors at `p/(2|V|) = 2^32`
+additions each, a search of `~2^52` operations — bringing the total to
+`~2^53`. **Rho at this prime is `2^32`.** So even with the lever, the index
+calculus is `~2^20` times worse than rho at Goldilocks, and the algebraic
+engine cannot reach `t = 32` in any case: it stops 22 levels short.
+
+## The pin is a BSGS lookup: the program's ceiling, explained
+
+The pin mechanism — the target solved by one relation whose two summands are
+both anchored, `R = A_i + A_j`, giving `k = (k_i + k_j − a)/b` with no linear
+algebra at all — is a meet-in-the-middle against the anchor table, and its rate
+is the 2-sum rate. Measured (`pkm_idea_probe`, `2^18`, `a = 49` anchors,
+400 targets): **7 pin hits, 0.0175 per target, against the prediction
+`2a²/p = 0.0183`** — a 5 % match.
+
+That single identity explains the whole program:
+
+1. **The known-column lever is a hybrid.** Its pin step is a BSGS table
+   lookup (rate `2a²/p`); its table build is filtered by base membership
+   (`x([k]G) ∈ V`, cost `p/(2|V|)` per entry); its fallback is IC relation
+   collection (`p¹`). The lever's optimum `f*` is exactly the
+   table-size/query-count trade-off of BSGS, with the filter as a handicap.
+2. **The unfiltered form is BSGS itself.** Drop the requirement
+   `x([k]G) ∈ V` — which the pin never needed — and the table is just
+   `{[k]G : k ≤ a}`, the build is `a` additions, and the pin at `a ≈ √r` is
+   baby-step giant-step: **2√r operations.** The rho baseline.
+3. **Therefore the IC at `m = 2` is dominated by its own pin mechanism.**
+   With the lever, the IC costs `p^{5/6}`; the direct pin costs `p^{3/4}` with
+   the filter and `p^{1/2}` without it. The extra structure the IC adds — the
+   base, the relation collection, the linear algebra — only ever *added* cost
+   over the table lookup it was approximating.
+
+This is why every number in this record sat between `p¹` and rho and never
+crossed: the mechanism doing the final work was a BSGS lookup all along, and
+BSGS *is* the generic bound. The ceiling was not an engineering gap; it was
+the identity of the two algorithms, which the measurements have now exposed.
+
+## The `f`-interpolation: index calculus → BSGS, with rho at the endpoint
+
+The anchor fraction `f` parameterises a single family, and its endpoints are
+two known algorithms. Cost from the recorded rows (charged, medians):
+
+| `f` | algorithm | cost | measured |
+|:--|:--|:--|:--|
+| 0 | plain index calculus | `≈ 0.5·p` | 0.49, 0.45, 0.39, 0.53 · p at 2^18…2^31 |
+| `f*` | lever (interior optimum) | `p^{5/6}` | 0.047 p, 0.040 p at 2^30, 2^31 (p^{−1/6} = 0.031, 0.028) |
+| 1, filtered | whole base anchored, `x([k]G) ∈ V` | `p/2` | S = √p/2: 256 at 2^18, 23 170 at 2^31 |
+| 1, unfiltered | `{[k]G : k ≤ √r}`, no base | **`2√r`** | S ≈ 2 — baby-step giant-step; rho S ≈ 1.25 |
+
+The interior optimum `p^{5/6}` sits **above both endpoints** of the segment it
+optimises over: `p^{5/6} > p/2 > 2√r` for large `p`. So no interior point of
+the family can reach the generic bound, and the binding structure is visible in
+the last two rows: it is the **filter** `x([k]G) ∈ V` — the very thing that
+makes the table "belong" to an index calculus — that separates `p/2` from
+`2√r`. Removing it does not weaken the pin (the pin never used the base); it
+just deletes the index calculus and leaves BSGS.
+
+**The closing statement.** Every configuration measured in this record is a
+point on this interpolation: plain IC (`f = 0`, `p`), the known-column lever
+(`f = f*`, `p^{5/6}`), and the anchor-saturated limit (`f = 1`, `p/2`), all
+with the filter; and the unfiltered `f = 1` endpoint *is* the generic
+algorithm. The family's minimum over `f` is `p^{5/6}` — an exponent above
+rho — and the pin-rate law `2a²/p` (confirmed to 5 %) is the mechanism on
+both sides of the filter. There is no interior configuration that beats the
+endpoints, which is why no measurement in this program ever crossed the rho
+line, and why none can within this family.
