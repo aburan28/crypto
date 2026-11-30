@@ -54,6 +54,8 @@ LEDGER_COVERED_THROUGH = 24
 
 SOURCES = {
     "p192_basefield_component": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/result.json",
+    "p192_basefield_replay": "research/p192_fp5_velu_20261129/replay/runs/local-20261129-a/result.json",
+    "p192_basefield_pari": "research/p192_fp5_velu_20261129/pari/runs/local-20261129-a/result.json",
     "relation_identity_component": "research/relation_degree_trace_20261115/native-identity-20261117/report-01/audit.json",
     "n83_basis_cold": "research/n83_basis_setup_20261015/reports/run-20261015T1842Z/native_statistics.json",
     "n83_basis_final": "research/n83_basis_setup_20261015/reports/final-20261016/native_final.json",
@@ -3284,15 +3286,52 @@ def p192_basefield_component() -> dict:
                      **paired["summary"]})
     if any(row["n"] != 9 for row in rows):
         raise ValueError("P-192 timing requires all nine frozen rounds")
+    replay = load(SOURCES["p192_basefield_replay"])
+    if (replay.get("schema") != "p192-degree311-gmp-replay/v1"
+            or replay.get("status") != "all_replay_checks_passed"
+            or replay.get("backend") != "GMP"
+            or replay.get("input_sha256", {}).get("polynomial") != sha256(SOURCES["p192_basefield_component"])
+            or len(replay.get("checks", {})) != 34
+            or not all(value is True for value in replay["checks"].values())
+            or len(replay.get("fixture_outputs", [])) != 28
+            or len(replay.get("fresh_outputs", [])) != 12):
+        raise ValueError("GMP replay must pass and bind this exact polynomial run")
+    external = load(SOURCES["p192_basefield_pari"])
+    if (external.get("schema") != "p192-degree311-pari-qualification/v1"
+            or external.get("status") != "all_qualification_checks_passed"
+            or external.get("backend") != "PARI"
+            or external.get("input_sha256", {}).get("polynomial") != sha256(SOURCES["p192_basefield_component"])
+            or external.get("input_sha256", {}).get("gmp_replay") != sha256(SOURCES["p192_basefield_replay"])
+            or external.get("input_sha256", {}).get("reference") != replay["input_sha256"]["reference"]
+            or len(external.get("checks", {})) != 16
+            or not all(value is True for value in external["checks"].values())
+            or len(external.get("stored_outputs", [])) != 28
+            or len(external.get("additional_outputs", [])) != 12):
+        raise ValueError("PARI qualification must pass and bind both exact input runs")
     return {"source": SOURCES["p192_basefield_component"],
             "class": "engineering component; local diagnostic outside tables A–C",
             "report": "research/p192_fp5_velu_20261129/BASEFIELD_REPORT.pdf",
             "measurement_date": "2026-11-29", "rows": rows,
             "setup": raw["setup"], "aa_controls": raw["aa_controls"],
+            "replay": {"source": SOURCES["p192_basefield_replay"],
+                       "report": "research/p192_fp5_velu_20261129/replay/REPORT.pdf",
+                       "checks": replay["checks"], "input_sha256": replay["input_sha256"],
+                       "stored_fixtures": len(replay["fixture_outputs"]),
+                       "additional_fixtures": len(replay["fresh_outputs"]),
+                       "independence": replay["independence"]},
+            "external_correctness": {"source": SOURCES["p192_basefield_pari"],
+                       "report": "research/p192_fp5_velu_20261129/pari/REPORT.pdf",
+                       "checks": external["checks"], "input_sha256": external["input_sha256"],
+                       "version": external["version"], "stored_fixtures": 28,
+                       "additional_fixtures": 12, "scope": external["scope"]},
             "limits": "28 signed full-point fixtures, eight additive pairs and exact target identity pass. "
                       "All six A/A controls pass. Setup is separately charged in the report. "
-                      "Partial host observability; no L2 admission, independent certificate replay "
-                      "or external same-map timing. OpenSSL is only an addition reference. "
+                      "Separate GMP replay reconstructs the kernel and coefficients and matches 28 stored "
+                      "plus 12 additional signed outputs; same author and host, no external signature. "
+                      "PARI 2.19.1 also constructs identical coefficients and matches all 40 outputs "
+                      "from the source curve and D; external library correctness only. "
+                      "Partial host observability; no L2 admission or external same-map timing. "
+                      "OpenSSL is only an addition reference. "
                       "Prior failed wall controls remain in their original record. "
                       "Round-72 and carrier/return/walk costs remain open."}
 
@@ -3308,6 +3347,8 @@ def p192_basefield_md(component: dict) -> list[str]:
     for row in component["rows"]:
         lines.append(f"|{row['label']}|{row['unit']}|{row['min']:.9g}|{row['median']:.9g}|{row['max']:.9g}|{row['n']}|")
     lines += ["", f"[Report and setup accounting](../../{component['report']}); "
+              f"[separate GMP replay](../../{component['replay']['report']}); "
+              f"[PARI qualification](../../{component['external_correctness']['report']}); "
               f"native source `{component['source']}`. [pcc:unverified]", ""]
     return lines
 
@@ -3323,7 +3364,9 @@ def p192_basefield_html(component: dict) -> str:
             + cells(header, "th") + '</tr></thead><tbody>'
             + "".join('<tr>' + cells(row, "td") + '</tr>' for row in rows)
             + '</tbody></table></div><p><a href="https://github.com/isogeny-labs/crypto/blob/main/'
-            + component["report"] + '">Report and setup accounting</a>. [pcc:unverified]</p></section>')
+            + component["report"] + '">Report and setup accounting</a>; <a href="https://github.com/isogeny-labs/crypto/blob/main/'
+            + component["replay"]["report"] + '">separate GMP replay</a>; <a href="https://github.com/isogeny-labs/crypto/blob/main/'
+            + component["external_correctness"]["report"] + '">PARI qualification</a>. [pcc:unverified]</p></section>')
 
 
 def refresh_p192_basefield() -> int:
@@ -3333,6 +3376,11 @@ def refresh_p192_basefield() -> int:
     original["p192_basefield_component"] = component
     original["sources"]["p192_basefield_component"] = {
         "path": component["source"], "sha256": sha256(component["source"])}
+    original["sources"]["p192_basefield_replay"] = {
+        "path": component["replay"]["source"], "sha256": sha256(component["replay"]["source"])}
+    original["sources"]["p192_basefield_pari"] = {
+        "path": component["external_correctness"]["source"],
+        "sha256": sha256(component["external_correctness"]["source"])}
     updates = {OUT_JSON: json.dumps(original, indent=1, ensure_ascii=False) + "\n"}
     start, end = "<!-- BEGIN P192 BASEFIELD 20261129 -->", "<!-- END P192 BASEFIELD 20261129 -->"
     md, rendered = "\n".join(p192_basefield_md(component)), p192_basefield_html(component)

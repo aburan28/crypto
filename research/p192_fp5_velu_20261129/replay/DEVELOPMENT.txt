@@ -1,0 +1,21 @@
+Attempt 1: compile failed (GMP expression-template get_str); no P-192 run.
+replay.cpp: In function ‘void replay(const J&, const J&, J&)’:
+replay.cpp:333:51: error: ‘class __gmp_expr<__mpz_struct [1], __gmp_binary_expr<__gmp_expr<__mpz_struct [1], __mpz_struct [1]>, __gmp_expr<__mpz_struct [1], __mpz_struct [1]>, __gmp_binary_plus> >’ has no member named ‘get_str’
+  333 |     J bad_d=certificate.at("D");bad_d[0]=(d[0]+p).get_str();
+      |                                                   ^~~~~~~
+
+Attempt 2: release compile and native toy self-test.
+{
+  "backend": "GMP",
+  "compiler": "14.2.0",
+  "gmp_version": "6.3.0",
+  "independence": "separate arithmetic and formulas; same author and host; no external signature",
+  "schema": "p192-degree311-gmp-replay/v1",
+  "status": "toy_tests_passed",
+  "toy_tests": {
+    "field_inverse_cases": 48,
+    "ordered_additive_pairs": 144,
+    "rational_points": 12,
+    "status": "passed"
+  }
+}

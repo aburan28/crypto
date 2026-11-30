@@ -1,5 +1,28 @@
 # Degree-311 implementation handoff
 
+## Current external PARI qualification
+
+`pari/REPORT.md` and `pari/runs/local-20261129-a/result.json` retain the
+external-library construction and application checks. PARI 2.19.1 receives
+only the source curve and kernel polynomial D; it reproduces every D/N/M
+coefficient, the codomain and all 40 signed full-point outputs. All 16 frozen
+checks pass. Raw SHA256 starts `f0d9db5e4aa5`; source freeze `8410d78823e`.
+This qualifies external implementation correctness on the same host, using
+GMP underneath PARI; it is not an independent reviewer signature or query
+timing. The next measurement needs matched setup and query intervals for
+the existing polynomial evaluator and PARI. [pcc:unverified]
+
+## Current GMP replay result
+
+`replay/REPORT.md` and `replay/runs/local-20261129-a/result.json` retain the
+separate C++/GMP reconstruction: all 310 kernel points, D/N/M coefficients,
+target curve, 28 stored and 12 additional signed outputs match. All 34 named
+checks pass, including a negated-M control that passes the target equation
+but fails normalization. Source freeze70dead82a45e, result hash264293c97014.
+This is separate arithmetic by the same author/host, not an external reviewer
+signature or a new performance measurement. External same-map timings and
+carrier/return/walk costs remain open; Round-72 stays separate. [pcc:unverified]
+
 ## Current base-field polynomial result
 
 `BASEFIELD_REPORT.md` records the new same-map implementation: all 28 signed
@@ -10,8 +33,8 @@ Nine paired rounds give CPU13.022x and wall12.999x over trace; all A/A pairs
 pass. Polynomial construction CPU48.382 ms and certification536.582 ms are
 separately charged. Raw `basefield/local-20261129-a`, frozen source06eb2b83741b,
 record20261129T2219Z-p192-degree311-basefield-local. Same-map external timings,
-independent certificate replay and actual return/carrier/walk costs remain
-open. Round-72 is separate. The preceding timing study's wall failure below
+external adjudication and actual return/carrier/walk costs remain
+open. The subsequent GMP arithmetic replay is documented above. Round-72 is separate. The preceding timing study's wall failure below
 remains historical evidence. [pcc:unverified]
 
 ## Historical trace timing evidence
