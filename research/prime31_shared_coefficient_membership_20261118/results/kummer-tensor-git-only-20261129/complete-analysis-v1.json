@@ -1,0 +1,181 @@
+{
+  "schema": "prime31.kummer-complete-analysis/v1",
+  "protocol": "PROTOCOL_KUMMER_COMPLETE_IC_20261130.md",
+  "cohort_comparison": [
+    {
+      "target_count": 1,
+      "candidate": {
+        "point_add_calls": 14823818,
+        "wall_seconds": [
+          6.880855412,
+          9.002443553
+        ],
+        "wall_seconds_min": 6.880855412,
+        "wall_seconds_max": 9.002443553,
+        "peak_rss_kib": [
+          349152,
+          349112
+        ],
+        "peak_rss_kib_min": 349112,
+        "peak_rss_kib_max": 349152
+      },
+      "selected_bsgs": {
+        "m": 32768,
+        "point_add_calls": 37030,
+        "wall_seconds": 0.029966209,
+        "peak_rss_kib": 3152
+      },
+      "ratios": {
+        "candidate_to_bsgs_point_add_calls": 400.319146638,
+        "candidate_to_bsgs_wall_min": 229.620483926,
+        "candidate_to_bsgs_wall_max": 300.419834654,
+        "candidate_to_bsgs_peak_rss_min": 110.758883249,
+        "candidate_to_bsgs_peak_rss_max": 110.771573604
+      },
+      "candidate_work_pass": false,
+      "candidate_rss_pass": false
+    },
+    {
+      "target_count": 64,
+      "candidate": {
+        "point_add_calls": 14902397,
+        "wall_seconds": [
+          6.915913242,
+          9.056518515
+        ],
+        "wall_seconds_min": 6.915913242,
+        "wall_seconds_max": 9.056518515,
+        "peak_rss_kib": [
+          349152,
+          349112
+        ],
+        "peak_rss_kib_min": 349112,
+        "peak_rss_kib_max": 349152
+      },
+      "selected_bsgs": {
+        "m": 262144,
+        "point_add_calls": 399107,
+        "wall_seconds": 0.153504962,
+        "peak_rss_kib": 14324
+      },
+      "ratios": {
+        "candidate_to_bsgs_point_add_calls": 37.339352605,
+        "candidate_to_bsgs_wall_min": 45.053353011,
+        "candidate_to_bsgs_wall_max": 58.998213458,
+        "candidate_to_bsgs_peak_rss_min": 24.372521642,
+        "candidate_to_bsgs_peak_rss_max": 24.375314158
+      },
+      "candidate_work_pass": false,
+      "candidate_rss_pass": false
+    },
+    {
+      "target_count": 1024,
+      "candidate": {
+        "point_add_calls": 16063720,
+        "wall_seconds": [
+          7.388962811,
+          9.810363053
+        ],
+        "wall_seconds_min": 7.388962811,
+        "wall_seconds_max": 9.810363053,
+        "peak_rss_kib": [
+          349152,
+          349112
+        ],
+        "peak_rss_kib_min": 349112,
+        "peak_rss_kib_max": 349152
+      },
+      "selected_bsgs": {
+        "m": 1048576,
+        "point_add_calls": 1664685,
+        "wall_seconds": 0.674103626,
+        "peak_rss_kib": 52776
+      },
+      "ratios": {
+        "candidate_to_bsgs_point_add_calls": 9.6497055,
+        "candidate_to_bsgs_wall_min": 10.96116758,
+        "candidate_to_bsgs_wall_max": 14.553197275,
+        "candidate_to_bsgs_peak_rss_min": 6.614976504,
+        "candidate_to_bsgs_peak_rss_max": 6.615734425
+      },
+      "candidate_work_pass": false,
+      "candidate_rss_pass": false
+    }
+  ],
+  "candidate": {
+    "rank": 31,
+    "relation_queries": 1,
+    "decoded_rows": 31,
+    "dependent_rows": 0,
+    "verified_factor_logs": 31,
+    "verified_targets": 1024,
+    "failed_online_queries": 0,
+    "setup_point_add_calls": 14784024,
+    "setup_fraction_of_1024_work": 0.920336261,
+    "online_1024_compatibility_probes": 75023,
+    "linear_algebra_modular_work": {
+      "additions_or_subtractions": 16376,
+      "multiplications": 18763,
+      "inversions": 31,
+      "inversion_pow_multiplications": 1643
+    },
+    "candidate_ab_nontiming_identical": true
+  },
+  "gates": {
+    "heldout_sparse_structural": false,
+    "heldout_mtdd_structural": false,
+    "heldout_stage_constant_factor": true,
+    "complete_correctness": true,
+    "complete_work_at_all_cohorts": false,
+    "complete_rss_at_all_cohorts": false,
+    "complete_speed_lead": false,
+    "wall_claim_admitted": false
+  },
+  "historical_context": {
+    "shared_bsgs_1024_seconds": 0.170113434,
+    "mixed_ic_1024_seconds": 2.221473761,
+    "rho_unfolded_1024_seconds": 2.246126471,
+    "same_runner_w8_signed_bsgs_seconds": 3.3427934425,
+    "same_runner_w8_old_ic_seconds": 9.1225885375,
+    "same_runner_w8_ternary_ic_seconds": 7.8349334925,
+    "w8_complete_group_additions": 44516323,
+    "candidate_to_w8_complete_add_ratio": 0.360850109,
+    "comparison_boundary": "historical rows are cross-run context, not matched wall evidence"
+  },
+  "decision": {
+    "explicit_sparse_kummer_and_mtdd_exhausted": true,
+    "stage_constant_retained_but_complete_lead_rejected": true,
+    "materialized_b31_support_should_continue": false,
+    "sat_encodings_exhausted_under_registered_caps": true,
+    "sat_or_implicit_tensor_universal_lower_bound": false,
+    "next_mechanism_requirement": "avoid materializing the B^4 half support and beat cohort-tuned full BSGS setup, work, and memory"
+  },
+  "independent_replay": {
+    "path": "results/kummer-tensor-git-only-20261129/complete-independent-replay-v1.json",
+    "sha256": "40d0ef6627f0668d7ccece76014d35586384e82807b81b881cf4b78e0183ac26",
+    "all_checks_pass": true,
+    "accepted_relations_replayed": 62,
+    "factor_logs_replayed": 62,
+    "target_logs_replayed": 5120
+  },
+  "evidence_sha256": {
+    "prime31_shared_coefficient_membership_20261118/results/kummer-tensor-git-only-20261129/complete-candidate-a-t1024/prime31-kummer-complete-candidate-topology-t1024.json": "b8390bc7b4ed9e48f48308ad1fd1e5ce47f1595cb929f4050d817ca2fe51ff72",
+    "prime31_shared_coefficient_membership_20261118/results/kummer-tensor-git-only-20261129/complete-candidate-a-t1024/prime31-kummer-complete-candidate-topology-t1024.resource.json": "4a7f96850acdb2114f69a6dccc6b939683b080ca046fca1b2a4f3ce6d9a6864e",
+    "prime31_shared_coefficient_membership_20261118/results/kummer-tensor-git-only-20261129/complete-candidate-b-t1024/prime31-kummer-complete-candidate-topology-t1024.json": "37a540202aeba7616bccea2adc4728b94cde64ac5aaf359d96f62536258be349",
+    "prime31_shared_coefficient_membership_20261118/results/kummer-tensor-git-only-20261129/complete-candidate-b-t1024/prime31-kummer-complete-candidate-topology-t1024.resource.json": "92ee7ff9914b0a60a376fcf67221581fd3585c6174773a926ce16290cf4d0ede",
+    "prime31_shared_coefficient_membership_20261118/results/kummer-tensor-git-only-20261129/complete-bsgs-m32768-t1024/prime31-kummer-complete-bsgs-m32768-t1024.json": "1aeb9502932c24488e210fc105733a427b57d2a3247e55fba84c748a955c27f4",
+    "prime31_shared_coefficient_membership_20261118/results/kummer-tensor-git-only-20261129/complete-bsgs-m32768-t1024/prime31-kummer-complete-bsgs-m32768-t1024.resource.json": "a66cc87eee690bab34d3886357ca6c795eb8b21b4c9bbe594dc3ab80f0b41b59",
+    "prime31_shared_coefficient_membership_20261118/results/kummer-tensor-git-only-20261129/complete-bsgs-m262144-t1024/prime31-kummer-complete-bsgs-m262144-t1024.json": "0bcb5befc12609e54c3379a1d4352154077bfd141a111490edefe47fdd0607a4",
+    "prime31_shared_coefficient_membership_20261118/results/kummer-tensor-git-only-20261129/complete-bsgs-m262144-t1024/prime31-kummer-complete-bsgs-m262144-t1024.resource.json": "b8a97d481e3e9815df39ec95aacdd3ded0f01f379ce9d06c3522f468aa96bcb2",
+    "prime31_shared_coefficient_membership_20261118/results/kummer-tensor-git-only-20261129/complete-bsgs-m1048576-t1024/prime31-kummer-complete-bsgs-m1048576-t1024.json": "e0e74f3f83f4e8cc4f5c95dfd0a86d52f115837bf53338cb938e6ce3a080dab3",
+    "prime31_shared_coefficient_membership_20261118/results/kummer-tensor-git-only-20261129/complete-bsgs-m1048576-t1024/prime31-kummer-complete-bsgs-m1048576-t1024.resource.json": "ba662c1344dc5c7afb2490fd1e1925282e9242a8c28b5a975c640b9093516440",
+    "prime31_shared_coefficient_membership_20261118/results/kummer-tensor-git-only-20261129/complete-independent-replay-v1.json": "40d0ef6627f0668d7ccece76014d35586384e82807b81b881cf4b78e0183ac26",
+    "prime31_shared_coefficient_membership_20261118/results/kummer-tensor-git-only-20261129/holdout-metrics-v1.json": "9d74e10e101c7fb765ef01bec89436a35ccb14360579f3800927883d0546cf4c",
+    "prime31_ic_20261115/mixed_base/SHARED_BSGS_1024Q_INDEPENDENT_AUDIT_20261117.json": "03ca8d1f61892ef4ce897ed3fe4f9ace960347e3ede1debbf00d76e766eaaedb",
+    "prime31_ic_20261115/rr9/W8_MATCHED_SIGNED_BSGS_SUMMARY_20261119.json": "2368df9f66de27cd3eb13555785b01a52d9feced90664085ba65552693e35cc5",
+    "prime31_ic_20261115/rr9/W8_WINDOWED_B8_RANK_SUMMARY_20261118.json": "f813ae9bda83a7d2bda2ad81f31e6cb1dba1efe83862516f1146ee7a94647d2a"
+  },
+  "registered": false,
+  "checkpoint_s3_admitted": false,
+  "pcc": "unverified"
+}

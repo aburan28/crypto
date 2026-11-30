@@ -56,6 +56,10 @@ SOURCES = {
     "p192_basefield_component": "research/p192_fp5_velu_20261129/basefield/local-20261129-a/result.json",
     "p192_basefield_replay": "research/p192_fp5_velu_20261129/replay/runs/local-20261129-a/result.json",
     "p192_basefield_pari": "research/p192_fp5_velu_20261129/pari/runs/local-20261129-a/result.json",
+    "p192_external_matrix": "research/p192_fp5_velu_20261129/external/runs/local-20261130-a/result.json",
+    "p192_external_audit": "research/p192_fp5_velu_20261129/external/AUDIT.json",
+    "p192_resultant_matrix": "research/p192_fp5_velu_20261129/resultant/runs/local-20261130-a/result.json",
+    "p192_resultant_audit": "research/p192_fp5_velu_20261129/resultant/AUDIT.json",
     "relation_identity_component": "research/relation_degree_trace_20261115/native-identity-20261117/report-01/audit.json",
     "n83_basis_cold": "research/n83_basis_setup_20261015/reports/run-20261015T1842Z/native_statistics.json",
     "n83_basis_final": "research/n83_basis_setup_20261015/reports/final-20261016/native_final.json",
@@ -3308,10 +3312,38 @@ def p192_basefield_component() -> dict:
             or len(external.get("stored_outputs", [])) != 28
             or len(external.get("additional_outputs", [])) != 12):
         raise ValueError("PARI qualification must pass and bind both exact input runs")
+    matrix = load(SOURCES["p192_external_matrix"])
+    audit = load(SOURCES["p192_external_audit"])
+    if (audit.get("schema") != "p192-degree311-external-audit/v1"
+            or audit.get("status") != "native_replay_passed"
+            or audit.get("result_sha256") != sha256(SOURCES["p192_external_matrix"])
+            or len(matrix.get("rounds", [])) != 594
+            or len(audit.get("rows", [])) != 132
+            or len(audit.get("comparisons", [])) != 36
+            or matrix["setup"]["native_stage_detail"]["input_sha256"]["polynomial"] != sha256(SOURCES["p192_basefield_component"])):
+        raise ValueError("external matrix audit must bind the exact complete native run")
+    resultant = load(SOURCES["p192_resultant_matrix"])
+    resultant_audit = load(SOURCES["p192_resultant_audit"])
+    if (resultant_audit.get("schema") != "p192-degree311-resultant-audit/v1"
+            or resultant_audit.get("status") != "native_replay_passed"
+            or resultant_audit.get("result_sha256") != sha256(SOURCES["p192_resultant_matrix"])
+            or len(resultant.get("rounds", [])) != 432
+            or resultant.get("qualification", {}).get("passed") is not True
+            or len(resultant_audit.get("rows", [])) != 96
+            or len(resultant_audit.get("comparisons", [])) != 96):
+        raise ValueError("resultant matrix audit must bind the exact complete native run")
     return {"source": SOURCES["p192_basefield_component"],
             "class": "engineering component; local diagnostic outside tables A–C",
             "report": "research/p192_fp5_velu_20261129/BASEFIELD_REPORT.pdf",
             "measurement_date": "2026-11-29", "rows": rows,
+            "resultant_matrix": {"source": SOURCES["p192_resultant_matrix"],
+                                 "audit_source": SOURCES["p192_resultant_audit"],
+                                 "report": "research/p192_fp5_velu_20261129/resultant/RESULTS.pdf",
+                                 "measurement_date": "2026-11-30", "audit": resultant_audit},
+            "external_matrix": {"source": SOURCES["p192_external_matrix"],
+                                "audit_source": SOURCES["p192_external_audit"],
+                                "report": "research/p192_fp5_velu_20261129/external/REPORT.pdf",
+                                "measurement_date": "2026-11-30", "audit": audit},
             "setup": raw["setup"], "aa_controls": raw["aa_controls"],
             "replay": {"source": SOURCES["p192_basefield_replay"],
                        "report": "research/p192_fp5_velu_20261129/replay/REPORT.pdf",
@@ -3330,13 +3362,59 @@ def p192_basefield_component() -> dict:
                       "plus 12 additional signed outputs; same author and host, no external signature. "
                       "PARI 2.19.1 also constructs identical coefficients and matches all 40 outputs "
                       "from the source curve and D; external library correctness only. "
-                      "Partial host observability; no L2 admission or external same-map timing. "
-                      "OpenSSL is only an addition reference. "
+                      "Those historical timings used the older boundary. The separately frozen external "
+                      "matrix below includes full guards/encoding and preserves all failed controls. "
+                      "Partial host observability; no L2 admission. OpenSSL is only an addition reference. "
                       "Prior failed wall controls remain in their original record. "
                       "Round-72 and carrier/return/walk costs remain open."}
 
 
-def p192_basefield_md(component: dict) -> list[str]:
+def p192_external_table(component: dict) -> list[str]:
+    ext = component["external_matrix"]
+    audit = ext["audit"]
+    lines = ["### Matched external matrix — 2026-11-30", "",
+             "594 batches and 40 signed fixtures pass; 55/66 A/A controls pass. "
+             "All cells are retained below. Native arm-A medians in ns/call, nine rounds; "
+             "FAIL means timing admission failed, not an arithmetic mismatch. "
+             "Setup/import are separately charged in the report. No walk or L2 admission. [pcc:unverified]", "",
+             "|Workload / family|CPU ns/call|CPU A/A|Wall ns/call|Wall A/A|",
+             "|---|---:|---|---:|---|"]
+    for item in audit["rows"]:
+        if item["clock"] != "thread_cpu_ns_per_call" or not item["arm"].endswith("_a"):
+            continue
+        wall = next(x for x in audit["rows"] if x["workload"] == item["workload"]
+                    and x["arm"] == item["arm"] and x["clock"] == "wall_ns_per_call")
+        lines.append(f"|{item['workload']} / {item['arm'][:-2]}|{item['summary']['median']:.9g}|"
+                     f"{'Pass' if item['admitted'] else 'FAIL'}|{wall['summary']['median']:.9g}|"
+                     f"{'Pass' if wall['admitted'] else 'FAIL'}|")
+    lines += ["", f"[Complete ranges, paired ratios, controls, setup and conditional models](../../{ext['report']}); "
+              f"native result `{ext['source']}`, arithmetic replay `{ext['audit_source']}`. [pcc:unverified]", ""]
+    return lines
+
+
+def p192_resultant_table(component: dict) -> list[str]:
+    ext = component["resultant_matrix"]
+    lines = ["### Native resultant matrix — 2026-11-30", "",
+             "All 432 batches and full signed-output checks pass; 30/48 A/A controls pass. "
+             "Every map family passes A/A on the legacy-six workload. The resultant is slower there; "
+             "single-point and signed-40 resultant comparisons fail admission. "
+             "All native arm-A medians remain visible, in ns/call, nine rounds; "
+             "FAIL denotes timing admission. Setup is separately charged. [pcc:unverified]", "",
+             "|Workload / family|CPU ns/call|CPU A/A|Wall ns/call|Wall A/A|",
+             "|---|---:|---|---:|---|"]
+    for row in ext["audit"]["rows"]:
+        if row["clock"] != "thread_cpu_ns_per_call" or not row["arm"].endswith("_a"):
+            continue
+        wall = next(x for x in ext["audit"]["rows"] if x["workload"] == row["workload"]
+                    and x["arm"] == row["arm"] and x["clock"] == "wall_ns_per_call")
+        lines.append(f"|{row['workload']} / {row['family']}|{row['summary']['median']:.9g}|"
+                     f"{'Pass' if row['admitted'] else 'FAIL'}|{wall['summary']['median']:.9g}|"
+                     f"{'Pass' if wall['admitted'] else 'FAIL'}|")
+    return lines + ["", f"[Native resultant report, ranges, setup and controls](../../{ext['report']}); "
+                    f"source `{ext['source']}`, replay `{ext['audit_source']}`. [pcc:unverified]", ""]
+
+
+def p192_basefield_md(component: dict, include_external: bool = True) -> list[str]:
     lines = ["## P-192 degree-311 evaluation: local component comparison", "",
              component["class"] + ". " + component["limits"] + " [pcc:unverified]", "",
              "The trace arm is the same-run before reference. Ratios are native medians "
@@ -3350,14 +3428,29 @@ def p192_basefield_md(component: dict) -> list[str]:
               f"[separate GMP replay](../../{component['replay']['report']}); "
               f"[PARI qualification](../../{component['external_correctness']['report']}); "
               f"native source `{component['source']}`. [pcc:unverified]", ""]
-    return lines
+    return lines + (p192_external_table(component) + p192_resultant_table(component) if include_external else [])
 
 
 def p192_basefield_html(component: dict) -> str:
-    lines = p192_basefield_md(component)
+    lines = p192_basefield_md(component, include_external=False)
     header = next(line for line in lines if line.startswith("|Clock"))
     rows = [line for line in lines if line.startswith("|") and not line.startswith("|---") and line != header]
     cells = lambda line, tag: "".join(f"<{tag}>{html.escape(x)}</{tag}>" for x in line.strip("|").split("|"))
+    ext = component["external_matrix"]
+    extra = p192_external_table(component)
+    extra_rows = [s for s in extra if s.startswith("|") and not s.startswith("|---")]
+    external_html = ('<h3>Matched external matrix · 2026-11-30</h3><p>' + html.escape(extra[2])
+                     + '</p><div class="scroll"><table><thead><tr>' + cells(extra_rows[0], "th")
+                     + '</tr></thead><tbody>' + ''.join('<tr>' + cells(s, "td") + '</tr>' for s in extra_rows[1:])
+                     + '</tbody></table></div><p><a href="https://github.com/isogeny-labs/crypto/blob/main/'
+                     + ext["report"] + '">Full matrix report, ranges, setup and admission</a>. [pcc:unverified]</p>')
+    newer = p192_resultant_table(component)
+    newer_rows = [s for s in newer if s.startswith("|") and not s.startswith("|---")]
+    resultant_html = ('<h3>Native resultant matrix · 2026-11-30</h3><p>' + html.escape(newer[2])
+                      + '</p><div class="scroll"><table><thead><tr>' + cells(newer_rows[0], "th")
+                      + '</tr></thead><tbody>' + ''.join('<tr>' + cells(s, "td") + '</tr>' for s in newer_rows[1:])
+                      + '</tbody></table></div><p><a href="https://github.com/isogeny-labs/crypto/blob/main/'
+                      + component["resultant_matrix"]["report"] + '">Resultant report and exact controls</a>. [pcc:unverified]</p>')
     return ('<section id="p192-basefield-20261129"><h2>P-192 degree-311 evaluation: local component comparison</h2><p>'
             + html.escape(component["class"] + ". " + component["limits"]) + ' [pcc:unverified]</p><p>'
             + html.escape(lines[4]) + '</p><div class="scroll"><table><thead><tr>'
@@ -3366,7 +3459,8 @@ def p192_basefield_html(component: dict) -> str:
             + '</tbody></table></div><p><a href="https://github.com/isogeny-labs/crypto/blob/main/'
             + component["report"] + '">Report and setup accounting</a>; <a href="https://github.com/isogeny-labs/crypto/blob/main/'
             + component["replay"]["report"] + '">separate GMP replay</a>; <a href="https://github.com/isogeny-labs/crypto/blob/main/'
-            + component["external_correctness"]["report"] + '">PARI qualification</a>. [pcc:unverified]</p></section>')
+            + component["external_correctness"]["report"] + '">PARI qualification</a>. [pcc:unverified]</p>'
+            + external_html + resultant_html + '</section>')
 
 
 def refresh_p192_basefield() -> int:
@@ -3381,6 +3475,8 @@ def refresh_p192_basefield() -> int:
     original["sources"]["p192_basefield_pari"] = {
         "path": component["external_correctness"]["source"],
         "sha256": sha256(component["external_correctness"]["source"])}
+    for key in ("p192_external_matrix", "p192_external_audit", "p192_resultant_matrix", "p192_resultant_audit"):
+        original["sources"][key] = {"path": SOURCES[key], "sha256": sha256(SOURCES[key])}
     updates = {OUT_JSON: json.dumps(original, indent=1, ensure_ascii=False) + "\n"}
     start, end = "<!-- BEGIN P192 BASEFIELD 20261129 -->", "<!-- END P192 BASEFIELD 20261129 -->"
     md, rendered = "\n".join(p192_basefield_md(component)), p192_basefield_html(component)

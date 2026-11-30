@@ -765,6 +765,7 @@ Lean verifier and retains unverified signed standing. [pcc:unverified]
 
 The theorem proves `rows^(3m) <= 3^(3m) p^3` from `rows <= 3X` and `X^m <= p`.
 [pcc:unverified]
+
 This is the exact natural form of the dense `p^(3/m)` exponent. It does not
 implement the Howell procedure, count its ring operations, or bound operand
 bit lengths.
@@ -2444,6 +2445,132 @@ linear algebra. The full staged proof gate reports:
 
 ```text
 PASS 664 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+[pcc:unverified]
+
+## 2026-11-29 exact uniform-schedule balance
+
+Section 7.3 of the pinned `v2/paper.pdf` balances the conditional uniform
+engine exponent against the dense relation/linear-algebra exponent by choosing
+the arity at the square-root scale of the engine denominator. The new
+`UniformScheduleBalance.lean` isolates that arithmetic in natural numbers.
+
+For fixed coefficients `A`, `B`, and `H`, it defines
+
+```text
+e(m,L) = A * (m*L / (r(L)*r(L)))
+       + B * (L/m)
+       + H * (L/r(L)).
+```
+
+Lean checks all of the following:
+
+- at the schedule `m=r(L)>0`, the exponent equals
+  `(A+B+H)*(L/r(L))` exactly;
+- if `r(L)` eventually dominates `(A+B+H)*k` for every fixed `k`, the
+  scheduled exponent is eventually at most `L/k`;
+- the finitely many smaller lengths are absorbed by the explicit constant
+  `sum_{L<L0} e(r(L),L)`, producing the all-length form
+  `e(r(L),L) <= b_k + L/k`;
+- any cost uniformly bounded by `2^e(m,L)` therefore satisfies the scheduled
+  `C_k*2^(L/k)` bound.
+
+Validation command:
+
+```text
+lake build UniformScheduleBalance
+```
+
+The targeted build completes 9,694 jobs. This proves the balance and
+finite-prefix steps without asymptotic notation. It deliberately does not
+prove the premise `cost(m,L) <= 2^e(m,L)`: the pinned paper derives its
+corresponding estimate in Proposition 7.2 only under (E) and (N). Formalizing
+or replacing that uniform engine estimate remains the decisive engine-side
+obligation. The full staged proof gate reports:
+
+```text
+PASS 670 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+[pcc:unverified]
+
+## 2026-11-30 uniform engine primary-source audit and certificate interface
+
+The external theorem names absent from the pinned ECDLP dependency were
+located in Anthropic's public `formal-math` repository. The `eth` project was
+introduced by commit
+`16a5ce41304fcdaea4e0be7c132e1c361dc26da5` on 2026-10-26. Its `eth` tree hash
+is `6215627c537a6acb2f2d307021027e565b9bc111`, identical to the tree at the
+audited current repository commit
+`db8472ee0fe3ebea21765160a6e3a04f5eaba4c5`.
+
+The source audit found the exact quantifier order:
+
+```text
+GroupingExplicit := exists C1, forall alpha E arg a b K g N P B tau T SE, ...
+RecursionSolves := forall c, exists C0, forall rho x0 D Alg, ...
+```
+
+Therefore `C1` is uniform over every machine, network, and arity input; `C0`
+depends only on the fixed piece exponent `c` and is uniform over recursion
+level, clique arity, label length, instance, and input tables. The closed
+source theorems are `ExplicitCost.groupingExplicit` and
+`ExplicitCost.recursionSolves`.
+
+The exact source hashes are recorded in
+`UNIFORM_ENGINE_SOURCE_AUDIT.md`. A token scan found no `sorry`, `admit`,
+`axiom`, or `native_decide` in either target proof file. GitHub Actions run
+40442388505, job `verify (eth)`, succeeded for the introduction commit on
+2026-10-27; its build and comparator steps passed.
+
+The initial local cache command could not fetch Mathlib binaries because
+`lakecache.blob.core.windows.net` returned HTTP 403. The audit therefore used
+the pinned Lean 4.33.1 toolchain and Mathlib commit
+`0df444a360eaa60ab8c11dca51a86af692955474` to compile from source:
+
+```text
+lake build ExplicitCost.GroupingLemma CountedRecursion.Main
+Build completed successfully (4399 jobs).
+```
+
+A fresh `AuditUniform.lean` importing the two targets and printing their
+axioms produced:
+
+```text
+'ExplicitCost.groupingExplicit' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+'ExplicitCost.recursionSolves' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+```
+
+No project-specific axiom appears in either theorem's kernel dependency set.
+
+Locally, `UniformEngineCertificate.lean` defines one eventual threshold for
+all admitted arities and proves that such a uniform binary-exponent bound,
+eventual schedule admissibility, and scheduled sublinearity imply the global
+all-length `C_k*2^(L/k)` rate. It explicitly charges the finite exceptional
+prefix to a sum. Its paper-exponent specialization composes directly with
+`UniformScheduleBalance.lean`.
+
+Validation command:
+
+```text
+lake build UniformEngineCertificate
+```
+
+The targeted build completes 9,695 jobs. The external source theorems validate
+the abstract engine's uniform quantifier order; they do not instantiate the
+ECDLP network. Still open are a formal adapter proving network correctness,
+uniform size/node-cost bounds and the hypotheses corresponding to (E) and
+(N), derivation of the explicit exponent certificate, and composition with
+relation collection, linear algebra, recovery, and verification. Therefore
+this is not yet a subexponential prime-field ECDLP theorem.
+
+The full staged proof gate reports:
+
+```text
+PASS 672 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
 ```
 
 [pcc:unverified]

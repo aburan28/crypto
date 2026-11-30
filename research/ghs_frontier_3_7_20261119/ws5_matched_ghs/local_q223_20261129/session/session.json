@@ -1,0 +1,127 @@
+{
+  "schema": "ecbench.session/v1",
+  "session_id": "ECBS1h700aa5af0936",
+  "label": "Restricted GHS V2 q=223 audited ECBench route qualification",
+  "spec_id": "ECS1h29fff8091d76",
+  "spec_sha256": "29fff8091d76028a587b522918746eff767ff1fb4077a6aba1ac656f1b27bbce",
+  "env_class_id": "ECBENV3h8756b061d3c3",
+  "host_sha256": "aff244b4cf259a873217471f75eb70cbab6ec295b00a93b94acc745904adc6d1",
+  "plan_sha256": "82b135595cdd906c6a06ae0a049e433328298376d4d24a5a89ed7f641ecb16b0",
+  "binary_sha256": "99152167d30a9239d5e9e673afeabba0e9ddadbdfb05215eb1fdb66c7b3f9dd1",
+  "git_commit": null,
+  "git_dirty": null,
+  "options": {
+    "cpus": "auto",
+    "lock_path": "/tmp/crypto-bench.lock",
+    "wait_for_lock": false,
+    "allow_busy": true,
+    "thresholds": {
+      "settle_seconds": 2.0,
+      "max_other_cpu": 0.1,
+      "max_psi": 5.0,
+      "max_preemptions_per_second": 50.0
+    },
+    "exe": "/proc/self/exe"
+  },
+  "cpu_plan": {
+    "run_cpu": 4,
+    "reserved": [
+      4
+    ],
+    "node": 0,
+    "request": "auto",
+    "unreserved_siblings": [],
+    "observed": [
+      4
+    ]
+  },
+  "preflight": {
+    "quiet": false,
+    "reasons": [
+      "PSI cpu unavailable",
+      "PSI memory unavailable"
+    ],
+    "settle_seconds": 2.0,
+    "reserved_busy_seconds": {
+      "4": 0.0
+    },
+    "before": {
+      "unix_ms": 1795996911995,
+      "loadavg": [
+        0.16552734375,
+        0.1533203125,
+        0.1083984375
+      ],
+      "psi_cpu_some_avg10": null,
+      "psi_cpu_some_total_us": null,
+      "psi_memory_some_avg10": null,
+      "psi_memory_some_total_us": null,
+      "reserved_ticks": {
+        "4": {
+          "busy": 224028,
+          "idle": 2422177,
+          "steal": 8368
+        }
+      }
+    },
+    "after": {
+      "unix_ms": 1795996914001,
+      "loadavg": [
+        0.15185546875,
+        0.150390625,
+        0.107421875
+      ],
+      "psi_cpu_some_avg10": null,
+      "psi_cpu_some_total_us": null,
+      "psi_memory_some_avg10": null,
+      "psi_memory_some_total_us": null,
+      "reserved_ticks": {
+        "4": {
+          "busy": 224028,
+          "idle": 2422377,
+          "steal": 8368
+        }
+      }
+    }
+  },
+  "eviction": {
+    "moved_count": 353,
+    "failed_user_threads": 43,
+    "failed_kernel_threads": 0,
+    "irq_unmovable": 23,
+    "irq_note": "irq 24: Permission denied (os error 13)"
+  },
+  "runner_on_run_cpu": false,
+  "runner_cpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "ticks_per_second": 100,
+  "grading_version": 3,
+  "accounting_versions": {
+    "f6_ic_tree": 2,
+    "inherited_f4_specialise": 2
+  },
+  "child_env_sha256": "21462d12c003b99716a7e6cf9699a85d482509c228f2085ae297582000980499",
+  "child_env": {
+    "HOME": "/home/agent",
+    "LC_ALL": "C",
+    "OMP_NUM_THREADS": "1",
+    "PATH": "/home/agent/.cargo/bin:/home/agent/.local/bin:/opt/codex/runtimes/codex-primary-runtime/dependencies/bin/override:/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin:/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin:/opt/codex/runtimes/codex-primary-runtime/dependencies/bin:/opt/codex/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/home/agent/.local/bin:/opt/codex/runtimes/codex-primary-runtime/dependencies/bin/fallback",
+    "RAYON_NUM_THREADS": "1",
+    "RUST_BACKTRACE": "0",
+    "RUST_MIN_STACK": "8388608"
+  },
+  "started_unix_ms": 1795996914014,
+  "finished_unix_ms": 1795996914199,
+  "status": "complete",
+  "executions_planned": 14,
+  "records_written": 14,
+  "records_sha256": "82236353b2fa75b8006e8198ed20ed0d83fac234ed3396f9fb9d0cad81f550bf",
+  "status_counts": {
+    "verified": 14
+  },
+  "last_seq": 13
+}
