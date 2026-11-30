@@ -14,7 +14,7 @@ map has degree 311 on standard P-192; Round-72 is a separate open extractor.
 | Setup charged separately | Source/field/kernel, D, rational construction, representation import, qualification and memory snapshots | Complete single-stage receipt; repeated cold-start distribution not measured |
 | Noise and repeatability | Two identical arms per family/workload, nine paired rounds, both clocks | Complete: 55/66 pass, all 11 failures retained |
 | Cost/correctness ledger | Full output equality, Rust operation counts, opaque native-library accounting, stage times and memory | Complete: native run and AUDIT.json |
-| Publication | Native raw receipts, benchmark record, report/plots/PDF, dashboard/progress and PR | Raw/native audit/report complete; PR and dashboard publication in progress |
+| Publication | Native raw receipts, benchmark record, report/plots/PDF, dashboard/progress and PR | Complete: result PR #5785, report, closed benchrec and four dashboard views |
 | Other external engines | Sage standard/square-root Vélu and Magma IsogenyFromKernel inventory | Assessed below; not measured locally |
 | Walk/cadence/carrier implications | Existing conditional overhead model only; no implemented carrier/return/walk benchmark located here | Remains separate; no optimal m inference |
 
@@ -75,3 +75,13 @@ Additional primary references:
 The generic native square-root route and any repeated-cold-setup study remain
 possible follow-ups. The full E4/return/walk and Round-72 requirements are
 separate open work, not discharged by this matrix or its conditional models.
+
+Fallback source assessment: the archived SQISign implementation at commit
+`103333d817573ae6e1f0d25e4a96bdc2a2416895` is retrievable from GitHub.
+Its `src/mont.c` defines `xISOG_many`, with a `sqrtvelu` branch and polynomial
+multipoint evaluation (lines480–737), on `fp2` projective x-coordinates.
+This is a source lead, not a matched P-192 evaluator or measurement. It needs
+a field/model/full-signed-output adaptation; no runtime result is attributed.
+Source: https://github.com/SQISign/sqisign-ac20-obsolete/blob/103333d817573ae6e1f0d25e4a96bdc2a2416895/src/mont.c
+Observed source SHA256:
+`2c7b81c1bfb799b8942725c14346bcc6f13f4ef43b03ae327a848286d52b1f6c`.
