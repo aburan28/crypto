@@ -15,6 +15,7 @@ env:
   GITHUB_LAUNCH_SHA256: f7ab0cfc694477b5e39ecd7e1463c9874c6474ad9e5a81e355a64a6480960625
   CUSTODY_AMENDMENT_SHA256: b23d948806072ad1c03e950ed01b674c5575414ec6d389b9aba63b23c539341e
   CUSTODY_ERRATUM_SHA256: 77134a6eb14d70817150888b1632fb0677584ad07e841caf4fba6eeb7059d853
+  REPLAY_ERRATUM_SHA256: aec649c2cbc1c9a33c3b7093f8669e59f7d3546156d8adbff511f8ce0fc13a60
 
 jobs:
   contract:
@@ -29,6 +30,7 @@ jobs:
             /.github/workflows/h116-affine-torsor-github-custody.yml
             /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_AMENDMENT.md
             /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_ERRATUM.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_REPLAY_ERRATUM.md
             /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_LAUNCH.json
             /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_verify.py
       - name: Verify the merged pre-result custody contract
@@ -40,6 +42,7 @@ jobs:
           printf '%s  %s\n' \
             "$CUSTODY_AMENDMENT_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_AMENDMENT.md" \
             "$CUSTODY_ERRATUM_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_ERRATUM.md" \
+            "$REPLAY_ERRATUM_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_REPLAY_ERRATUM.md" \
             "$GITHUB_LAUNCH_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_LAUNCH.json" \
             "$VERIFIER_SHA256" "$study/h116_affine_torsor_verify.py" \
             | sha256sum -c -
@@ -81,6 +84,7 @@ jobs:
           sparse-checkout: |
             /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_AMENDMENT.md
             /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_ERRATUM.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_REPLAY_ERRATUM.md
             /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_LAUNCH.json
             /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_verify.py
       - name: Install the pinned static Rust toolchain
@@ -101,6 +105,7 @@ jobs:
             "$PARENT_SOURCE_GATE_SHA256" "$source_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_SOURCE_GATE.md" \
             "$CUSTODY_AMENDMENT_SHA256" "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_AMENDMENT.md" \
             "$CUSTODY_ERRATUM_SHA256" "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_ERRATUM.md" \
+            "$REPLAY_ERRATUM_SHA256" "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_REPLAY_ERRATUM.md" \
             "$GITHUB_LAUNCH_SHA256" "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_LAUNCH.json" \
             "$VERIFIER_SHA256" "$control_study/h116_affine_torsor_verify.py" \
             | sha256sum -c -
@@ -124,6 +129,7 @@ jobs:
           install -m644 "$source_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_SOURCE_GATE.md" "$output/parent-source-gate.md"
           install -m644 "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_AMENDMENT.md" "$output/custody-amendment.md"
           install -m644 "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_ERRATUM.md" "$output/custody-erratum.md"
+          install -m644 "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_REPLAY_ERRATUM.md" "$output/replay-erratum.md"
           install -m644 "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_LAUNCH.json" "$output/github-launch.json"
           install -m755 "$control_study/h116_affine_torsor_verify.py" "$output/independent-verifier.py"
           binary_sha=$(sha256sum "$output/h116-affine-torsor" | cut -d' ' -f1)
@@ -216,11 +222,17 @@ jobs:
           retention-days: 30
           compression-level: 0
       - name: Report the finite-screen outcome
+        continue-on-error: true
         run: |
           result="$RUNNER_TEMP/h116-evidence/result.json"
-          jq -r --arg source "$SOURCE_REVISION" \
-            '"H116 affine-torsor GitHub-custody census: **\(if .collided_signatures > 0 then \"SUCCESSOR_SURVIVES\" else \"SUCCESSOR_REDUNDANT\" end)**. [pcc:unverified]\n\nFrozen source: `\($source)`\n\nAffine elements: \(.affine_elements); exact classes: \(.conjugacy_classes); quotient-decorated signatures: \(.quotient_decorated_signatures); collided signatures: \(.collided_signatures). [pcc:unverified]\n\nTwo producer executions were byte-identical and the independent Python census matched the complete result object. A separate replay job remains required. No timing or ECDLP speed claim is made."' \
-            "$result" >> "$GITHUB_STEP_SUMMARY"
+          verdict=$(jq -er 'if .collided_signatures > 0 then "SUCCESSOR_SURVIVES" else "SUCCESSOR_REDUNDANT" end' "$result")
+          affine=$(jq -er .affine_elements "$result")
+          classes=$(jq -er .conjugacy_classes "$result")
+          signatures=$(jq -er .quotient_decorated_signatures "$result")
+          collisions=$(jq -er .collided_signatures "$result")
+          printf 'H116 affine-torsor GitHub-custody census: **%s**. [pcc:unverified]\n\nFrozen source: %s\n\nAffine elements: %s; exact classes: %s; quotient-decorated signatures: %s; collided signatures: %s. [pcc:unverified]\n\nTwo producer executions were byte-identical and the independent Python census matched the complete result object. A separate replay job remains required. No timing or ECDLP speed claim is made.\n' \
+            "$verdict" "$SOURCE_REVISION" "$affine" "$classes" "$signatures" "$collisions" \
+            >> "$GITHUB_STEP_SUMMARY"
 
   replay:
     needs: run
