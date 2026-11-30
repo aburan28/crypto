@@ -241,6 +241,8 @@ struct Norm {
     h: Poly,
     hi: Poly,
     weights: Poly,
+    inverse_attempts: std::cell::Cell<u128>,
+    separate_gcd_checks: std::cell::Cell<u128>,
 }
 impl Norm {
     fn new(h: Poly) -> Result<Self, String> {
@@ -251,13 +253,29 @@ impl Norm {
         )?;
         let hi = h.reverse(n + 1).inverse_series(n);
         let weights = h.derivative().reverse(n).mullow(&hi, n);
-        Ok(Self { h, hi, weights })
+        Ok(Self {
+            h,
+            hi,
+            weights,
+            inverse_attempts: std::cell::Cell::new(0),
+            separate_gcd_checks: std::cell::Cell::new(0),
+        })
     }
     fn evaluate(&self, j: &Jet, field: &Field) -> Result<Option<[F; 3]>, String> {
-        if self.h.gcd(&j[0]).len() > 1 {
-            return Ok(None);
-        }
-        let gi = j[0].inverse_mod(&self.h)?;
+        // Inversion already computes coprimality. Avoid a second large GCD on
+        // successful queries; keep it on failure to preserve kernel vs error.
+        self.inverse_attempts.set(self.inverse_attempts.get() + 1);
+        let gi = match j[0].inverse_mod(&self.h) {
+            Ok(inverse) => inverse,
+            Err(reason) => {
+                self.separate_gcd_checks
+                    .set(self.separate_gcd_checks.get() + 1);
+                if self.h.gcd(&j[0]).len() > 1 {
+                    return Ok(None);
+                }
+                return Err(reason);
+            }
+        };
         let u = j[1].mulmod(&gi, &self.h);
         let v = j[2].mulmod(&gi, &self.h);
         let w = j[3].mulmod(&gi, &self.h);
@@ -355,7 +373,36 @@ struct Work {
     tiles: u128,
     norm_calls: u128,
     prepared_calls: u128,
+    norm_inverse_attempts: u128,
+    norm_separate_gcd_checks: u128,
     walk: Walk,
+}
+
+/// Optional construction diagnostics, separate from mathematical output and
+/// timing admission. A fresh file is mandatory; no per-point-loop I/O.
+struct Progress(Option<std::fs::File>);
+impl Progress {
+    fn new() -> Result<Self, String> {
+        std::env::var_os("CONDUCTOR_ISOGENY_PROGRESS")
+            .map(|path| {
+                std::fs::OpenOptions::new()
+                    .create_new(true)
+                    .write(true)
+                    .open(path)
+                    .map_err(|e| format!("fresh progress file: {e}"))
+            })
+            .transpose()
+            .map(Self)
+    }
+    fn mark(&mut self, phase: &str, i: usize, j: usize, q: Option<usize>) -> Result<(), String> {
+        if let Some(file) = self.0.as_mut() {
+            use std::io::Write;
+            serde_json::to_writer(&mut *file, &json!({"phase":phase,"i":i,"j":j,"target":q}))
+                .map_err(|e| e.to_string())?;
+            file.write_all(b"\n").map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
 }
 struct Input {
     field: Field,
@@ -472,6 +519,8 @@ fn construct(
     }
     let mut coverage = Coverage::new(bcount, gcount, block, &n)?;
     let mut work = Work::default();
+    let mut progress = Progress::new()?;
+    progress.mark("setup-complete", bcount, gcount, None)?;
     let mut sums = vec![[[0; 4]; 3]; points.len() + 1];
     let mut kernel: Vec<bool> = points.iter().map(Option::is_none).collect();
     let constant = |x: F| Poly::constant(ctx.clone(), &f.leave(x));
@@ -484,6 +533,7 @@ fn construct(
     let four = f.small(4);
     let twelve = f.small(12);
     for i in (0..bcount).step_by(block) {
+        progress.mark("baby-start", i, 0, None)?;
         let ni = block.min(bcount - i);
         let start = f.multiply(k, &(BigUint::from(i) * 2u8 + 1u8), a)?;
         work.baby_starts += 1;
@@ -491,8 +541,10 @@ fn construct(
         work.baby_additions += ni.saturating_sub(1) as u128;
         let roots: Vec<BigUint> = roots.into_iter().map(|x| f.leave(x)).collect();
         let norm = Norm::new(Poly::roots(ctx.clone(), &roots)?)?;
+        progress.mark("baby-prepared", i, 0, None)?;
         work.baby_products += 1;
         for j in (0..gcount).step_by(block) {
+            progress.mark("giant-start", i, j, None)?;
             let nj = block.min(gcount - j);
             let mut bins: Vec<Vec<Option<Jet>>> =
                 (0..points.len() + 1).map(|_| Vec::new()).collect();
@@ -530,8 +582,10 @@ fn construct(
                 }
             }
             work.giant_additions += nj.saturating_sub(1) as u128;
+            progress.mark("giant-jets-built", i, j, None)?;
             for q in 0..sums.len() {
                 if q == 0 || !kernel[q - 1] {
+                    progress.mark("norm-start", i, j, Some(q))?;
                     work.norm_calls += 1;
                     let value = norm.evaluate(&finish(&mut bins[q], &ctx), f)?;
                     work.prepared_calls += 1;
@@ -543,12 +597,17 @@ fn construct(
                         require(q > 0, "infinity-jet collision")?;
                         kernel[q - 1] = true;
                     }
+                    progress.mark("norm-complete", i, j, Some(q))?;
                 }
             }
             coverage.tile(i, ni, j, nj)?;
             work.tiles += 1;
+            progress.mark("rectangle-complete", i, j, None)?;
         }
+        work.norm_inverse_attempts += norm.inverse_attempts.get();
+        work.norm_separate_gcd_checks += norm.separate_gcd_checks.get();
     }
+    progress.mark("leftover-start", bcount, gcount, None)?;
     let mut moments = [
         f.neg(sums[0][0]),
         f.neg(f.mul(two, sums[0][1])),
@@ -593,6 +652,7 @@ fn construct(
         }
     }
     coverage.complete(&n)?;
+    progress.mark("leftover-complete", bcount, gcount, None)?;
     let nf = f.enter(&n);
     let ef = f.enter(ell);
     let ca = f.mul(
@@ -653,11 +713,12 @@ fn construct(
         require(f.on(image, ca, cb), "destination membership")?;
         images.push(json!({"input":f.encoded(points[q]),"image":f.encoded(image)}));
     }
+    progress.mark("map-complete", bcount, gcount, None)?;
     Ok(
         json!({"status":"complete_evaluation","implementation":"rust_complete_twist_v1","p":f.p.to_string(),"source":[f.leave(sourcea).to_string(),f.leave(sourceb).to_string()],"ell":ell.to_string(),"auxiliary_kernel":f.encoded(k),"twist_scale":f.leave(twist).to_string(),"auxiliary_source":[f.leave(a).to_string(),f.leave(b).to_string()],"codomain":[f.leave(ca).to_string(),f.leave(cb).to_string()],"baby_count":bcount,"giant_count":gcount,"block":block,"max_window":max_window,"kernel_pairs_covered":n.to_string(),"images":images,
        "work_counts":{"baby_products":work.baby_products.to_string(),"baby_scalar_starts":work.baby_starts.to_string(),"baby_recurrence_additions":work.baby_additions.to_string(),"giant_scalar_starts":work.giant_starts.to_string(),"giant_recurrence_additions":work.giant_additions.to_string(),"leftover_scalar_starts":work.leftover_starts.to_string(),"leftover_recurrence_additions":work.leftover_additions.to_string(),"rectangles":work.tiles.to_string(),"lognorm_calls":work.norm_calls.to_string()},
        "walk_backend":{"name":"rust_existing_mont_jacobian","batch_cap":batch,"batch_inverse_calls":work.walk.inverse_calls.to_string(),"projective_additions":work.walk.additions.to_string(),"projective_points":work.walk.points.to_string(),"peak_batch_points":work.walk.peak},
-       "norm_backend":{"name":"rust_prepared_flint_primitives_v1","modulus_preparations":work.baby_products.to_string(),"evaluations":work.prepared_calls.to_string(),"decimal_ffi_marshalling":true},"ordinary_status":null,"conductor_gap":null,"runtime_measurements":null,"cost_accounting":"native arithmetic and FFI conversion work unpriced; no performance admission"}),
+       "norm_backend":{"name":"rust_prepared_flint_inverse_first_v2","modulus_preparations":work.baby_products.to_string(),"evaluations":work.prepared_calls.to_string(),"inverse_attempts":work.norm_inverse_attempts.to_string(),"separate_gcd_checks":work.norm_separate_gcd_checks.to_string(),"decimal_ffi_marshalling":true},"ordinary_status":null,"conductor_gap":null,"runtime_measurements":null,"cost_accounting":"native arithmetic and FFI conversion work unpriced; no performance admission"}),
     )
 }
 

@@ -17,5 +17,14 @@ at most two promoted P-192 columns per unit of rank gain, compared with three
 for the predecessor conic stage.  Nullity and closure are measured, not
 assumed.  This directory does not claim a complete DLP solve or scaling result.
 
-Tracking PR #5806 auto-merged its ACTIVE-only commit.  Continuation draft PR
-#5809 owns the protocol, implementation, run evidence and report.
+Tracking PR #5806 and continuation PR #5809 auto-merged their planning
+commits.  PR #5812 merged the frozen protocol and native implementation.
+Draft PR #5816 owns the pre-run control audit and pending result continuation.
+
+The first official `scripts/checkpoint.sh gate` attempt on 30 November 2026
+stopped before execution because this runtime has no AWS profile, checkpoint
+upload token, or token file.  That configured-access condition is tracked by
+the canonical
+[checkpoint-gate problem](../../problems/quotient-target-calibration-checkpoint-gate.md).
+No tangent candidate has been evaluated.  The scientific run remains frozen
+until the official gate succeeds or the owner records a task-scoped waiver.
