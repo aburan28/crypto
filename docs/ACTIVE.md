@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Prepare coordinate-input Rust Miller-cover evaluator source with explicit field-operation ledger, leaving compile/control/scaling pending existing44-bit probe (Codex, started 2026-11-30, branch research/conductor-miller-native-frozen-20261130; continuation after #5957). [pcc:unverified]
+- [x] Prepare coordinate-input Rust Miller-cover source and unpriced field-operation ledger; compilation, independent controls and large-degree geometry pending (Codex, completed source preparation 2026-11-30, branch research/conductor-miller-native-frozen-20261130, PR #5959). [pcc:unverified]
 
 - [x] Freeze bounded Miller-cover coordinate-control source/protocol; numerical validation pending existing44-bit probe, original80-bit criterion unchanged (Codex, completed source preparation 2026-11-30, branch research/conductor-miller-frozen-source-20261130, PR #5956). [pcc:unverified]
 - [x] Split vs full Semaev, m = 4 third compared rung (done 2026-11-30: TREE meets "split faster" on b = 13–15; CHAIN undecided; at b = 16 FULL exceeds 12 GiB, TREE about 30 s): add b = 13, 15 at the frozen 180 s deadline and b = 16 at a longer deadline (Amendment 5, frozen before data), so the preregistered rule can decide m = 4 (claude, started 2026-11-30, branch claude/ecstatic-babbage-tmob9u). Notes: `research/unconditional_ic_fp_20261129/split/`. [pcc:unverified]
