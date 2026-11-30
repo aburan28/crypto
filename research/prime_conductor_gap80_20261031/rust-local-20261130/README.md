@@ -251,3 +251,11 @@ selected auxiliary point. Boundaries03:52:53Z–04:00:30Z span457seconds, an L0
 construction diagnostic. Whole probe-map-a archive and extraction/repack
 receipts are retained; the independent probe check remains the next step.
 No ECDLP runtime or speed ratio is inferred. [pcc:unverified]
+
+Probe-check-a passes, exit0 and empty stderr: exact auxiliary quotient under
+the same twist, fresh auxiliary point count, exact independently selected
+probe input and nonzero ell-order image. It constructs the dual input from
+that checked image and all three actual main images. Whole raw archive and
+extraction/repack receipts are preserved; dual-prerequisites.sha256 freezes
+the successful check, kernel certificate and generated input before dual-map-a.
+No dual composition has yet been evaluated. [pcc:unverified]
