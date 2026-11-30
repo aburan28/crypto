@@ -43,10 +43,21 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   execution PR #6009 merged, diagnostics PR #6012; live p31/n10 F5B run).
   [pcc:unverified]
 
-- [ ] Replace the degree-14 expanded remainder ideal by the equivalent
+- [x] Replace the degree-14 expanded remainder ideal by the equivalent
   bilinear cofactor system `q_F*h=x^n-1`, and measure elimination, recovery,
   and a support-matched random bilinear control (Codex, started 2026-11-30,
-  branch research/primefield-ic-bilinear-cofactor-20261130, draft PR #6013).
+  branch research/primefield-ic-bilinear-cofactor-20261130; source PR #6013,
+  result PR #6015: both p31/n10 arms timed out at 300 seconds, frozen
+  `LIFTED_COFACTOR_STOP`).
+  [pcc:unverified]
+
+- [ ] Test the reciprocal-quartic sector: generate candidates as two inverse
+  root pairs, apply exact triangular inversion, and compare witness coverage
+  with complete quartics and deterministically shuffled pairings (Codex,
+  started 2026-11-30, branch
+  research/primefield-ic-reciprocal-quartic-20261130, source PR #6018 merged;
+  continuation branch research/primefield-ic-reciprocal-quartic-result-20261130,
+  draft PR #6020).
   [pcc:unverified]
 
 - [ ] Implement coordinate-only compact-point membership/projection/lift and explicit reverse-kernel certificate for the actual80-bit model before matched endpoint integration (Codex, started 2026-11-30, branch research/conductor-compact-point-interface-20261130). [pcc:unverified]
