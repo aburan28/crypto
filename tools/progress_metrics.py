@@ -1284,6 +1284,23 @@ def conductor_measured_endpoints(ref, since):
                      source=f"{path}@{commit}")
 
 
+def conductor_compact_point_qualification(ref, since):
+    """Exact independently replayed point-control counts, not an End crossing."""
+    path = "research/prime_conductor_gap80_20261031/rust-compact-point-20261130/results-v2-b/evidence.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.compact-point-qualification/v1"
+                or data.get("status") != "passed"
+                or data.get("independent_replay_passed") is not True):
+            continue
+        for field in ("contexts", "point_queries", "finite_roundtrips", "origin_queries",
+                      "altered_root_rejections", "malformed_api_rejections"):
+            emit(f"conductor.compact_point.{field}", data.get(field),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                 better="neutral", label="Replayed compact-point control count; global End and endpoint timing separate; PCC unverified",
+                 source=f"{path}@{commit}")
+
+
 def conductor_source_candidate_sizes(ref, since):
     """Native candidate sizes are separate from actually crossed End ratios."""
     path = "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/native-candidate.json"
@@ -1608,6 +1625,7 @@ def main():
     evaluated_prime_end_conductor(a.ref, a.since)
     conductor_preinverse_controls(a.ref, a.since)
     conductor_measured_endpoints(a.ref, a.since)
+    conductor_compact_point_qualification(a.ref, a.since)
     conductor_source_candidate_sizes(a.ref, a.since)
     conductor_memory_frontier(a.ref, a.since)
     jacobian_catalog(a.ref, a.since)
