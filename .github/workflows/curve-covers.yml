@@ -252,6 +252,52 @@ jobs:
         # A fully hydrated browser-output freshness check remains separate.
         run: python3 scripts/test_build_lab_browser.py
 
+  edwards-divisor-oracles:
+    name: Edwards divisor-map oracles
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: '1'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - name: Free runner disk
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Cargo.toml
+            /Cargo.lock
+            /.cargo/
+            /rust-toolchain*
+            /.github/scripts/
+            /tools/artifacts/
+            /.artifacts/config.json
+            /.artifacts/recovery/index.json
+            /.artifacts/recovery/534e58ced979e05ec747eb462aa1d63135d8004813d094c522a4d7160c03c4a4-selected-representatives.csv.gz
+            /.artifacts/recovery/8970667e2f18587eeb08d033123dab029b94042ac5c07c870b08988f1ee5b738-targetwalk-records.jsonl.gz
+            /research/n83_d18_subgroup_orbit_census_20261018/run-20261019T0142Z/.artifacts.json
+            /build.rs
+            /src/
+            /tests/
+      - name: Materialize compile-time inputs without research archives
+        run: |
+          node .github/scripts/ci-scope.mjs --materialize
+          python3 tools/artifacts/artifacts.py pull --source git research/n83_d18_subgroup_orbit_census_20261018/run-20261019T0142Z/selected-representatives.csv
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.98'
+      - uses: Swatinem/rust-cache@v2
+      - name: Exhaust both frozen Edwards divisor-map fixtures
+        run: |
+          cargo test --release --locked --test prime_edwards_twisted_transfer_oracle -- --nocapture --test-threads=1
+          cargo test --release --locked --test prime_edwards_scaled_transfer_oracle -- --nocapture --test-threads=1
+
   transfer-assessment:
     name: Cover transfer assessment
     runs-on: ubuntu-latest
