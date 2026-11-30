@@ -4,6 +4,8 @@ stage=${1:?poly, polycheck, qualify or panel26}
 label=${2:?fresh label}
 reduction=${3:-generic}
 norm=${4:-batch}
+producer=${5:-$label}
+[[ "$producer" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 2
 [[ "$stage" =~ ^(poly|polycheck|qualify|panel26)$ && "$label" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 2
 [[ "$reduction" =~ ^(generic|preinverse)$ && "$norm" =~ ^(batch|individual)$ ]] || exit 2
 repo=$(git rev-parse --show-toplevel)
@@ -23,7 +25,8 @@ library_sha=094a409e5e7ad253d55e15a2ae25ac0308aef88dc2b0cad6c8e8b7edb5b71cbf
 if [[ "$stage" == poly ]]; then
   cmd=(timeout --kill-after=5s 120s /workspace/recovery-tools/focused-preinverse-target/release/conductor-poly-control "$library" "$library_sha" "$out/raw")
 elif [[ "$stage" == polycheck ]]; then
-  previous="$runs/poly-$label"
+  previous="$runs/poly-$producer"
+  printf 'producer_label=%s\n' "$producer" >> "$out/config.txt"
   test "$(cat "$previous/exit")" = 0
   test ! -s "$previous/stderr"
   export POLYNOMIAL_INPUT="$previous/raw/vectors.gpvec"

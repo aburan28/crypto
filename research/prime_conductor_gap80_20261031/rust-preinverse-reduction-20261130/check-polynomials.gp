@@ -14,7 +14,7 @@ polynomial(v,p)=sum(ii=1,#v,Mod(v[ii],p)*x^(ii-1));
   h1=x^n+sum(ii=0,n-1,Mod(if(pr>2^64,-1,1)*(3*ii^2+7*ii+5),pr)*x^ii);h2=(Mod(1,pr)*x-1)^n;
   must(H==h1||H==h2,"declared mixed/repeated-root modulus");
   must(w[2][n+1]==1&&poldegree(H)==n,"nonconstant monic modulus");
-  must(polrem(A,H)==R&&poldegree(R)<n,"independent PARI remainder");
+  must(A%H==R&&poldegree(R)<n,"independent PARI remainder");
   must((w[5]==0||w[5]==1)&&(w[6]==0||w[6]==1)&&w[5]+w[6]<=1&&w[7]>=0&&w[7]<=4,"native call/cancellation ledger");
   if(w[6]==1,must(#w[3]>2*n+4&&w[7]==0,"generic fallback bound"));
   if(w[5]==1,must(#w[3]<=2*n+4,"Newton guard bound"));
