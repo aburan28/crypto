@@ -433,7 +433,7 @@ jobs:
             cd "dist/$name"
             "./curve-transfer-sweep$ext" capabilities \
               --output transfer-capabilities-smoke.json
-            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-capabilities-smoke.json")); if(r.schema_version!=="curve-transfer-sweep-capabilities/v1"||r.integrated_request_families.length!==2||r.families.length!==6) process.exit(1);'
+            node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-capabilities-smoke.json")); const g=r.families.find(f=>f.id==="prime_rational_quadratic_pullback_genus3_v1"), b=g&&g.parameter_box, a=g&&g.admission_gate; if(r.schema_version!=="curve-transfer-sweep-capabilities/v1"||r.integrated_request_families.length!==3||r.families.length!==7||!r.request_schemas.includes("curve-transfer-sweep-request/v1")||!r.request_schemas.includes("curve-transfer-sweep-request/v2")||!r.families.some(f=>f.id==="nist_genus3_hyperelliptic_cover_v1"&&f.routing==="separate_bounded_constructor")||!g||g.induced_maps!=="legacy_bounded_nonexceptional_point_class_pullback_not_bound_to_typed_sweep_candidates"||b.gamma_start_type!=="u32"||b.gamma_end_type!=="u32"||b.interval!=="inclusive"||b.canonical_requirement!=="gamma_end_less_than_prime_characteristic"||b.hard_max_attempts!==100000||a.target_model!=="direct_short_weierstrass"||a.characteristic!=="prime_greater_than_3"||a.primality_proof!=="proved_u64_or_proved_psi13") process.exit(1);'
             printf '%s\n' \
               '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"a":"0x0","b":"0x1","field":"f2m-7-e1a6f45a","form":"y^2+xy=x^3+a*x^2+b","modulus":"0x83","v":"1"}},"families":["binary_cubic_pullback_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"max_attempts":1,"max_field_bits":7,"max_genus":3,"max_degree":3}}' \
               > binary-transfer-sweep-request.json
@@ -458,6 +458,30 @@ jobs:
               --registry docs/curves/registry.json \
               --output odd-transfer-sweep-verify-smoke.json
             node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("odd-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("odd-transfer-sweep-verify-smoke.json")); if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==4||s.summary.verified_candidates!==4||v.status!=="verified"||v.candidate_count!==4) process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"curve-transfer-sweep-request/v2","selector":{"kind":"model","value":{"v":"1","form":"y^2=x^3+a*x+b","p":"5","field":"fp-5","a":"1","b":"1"}},"families":["prime_rational_quadratic_pullback_genus3_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"gamma_start":1,"gamma_end":4,"max_attempts":4,"max_field_bits":3,"max_genus":3,"max_degree":2}}' \
+              > genus3-rational-transfer-sweep-request.json
+            "./curve-transfer-sweep$ext" sweep \
+              --request genus3-rational-transfer-sweep-request.json \
+              --registry docs/curves/registry.json \
+              --output genus3-rational-transfer-sweep-smoke.json
+            "./curve-transfer-sweep$ext" verify \
+              --input genus3-rational-transfer-sweep-smoke.json \
+              --registry docs/curves/registry.json \
+              --output genus3-rational-transfer-sweep-verify-smoke.json
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("genus3-rational-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("genus3-rational-transfer-sweep-verify-smoke.json")); const c=s.candidates&&s.candidates[0], st=c&&c.statuses, sr=c&&c.source&&c.source.record, mr=c&&c.map&&c.map.record; if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==4||s.summary.verified_candidates!==4||c.family!=="prime_rational_quadratic_pullback_genus3_v1"||c.parameters.gamma!==1||sr.record_kind!=="curve_transfer_sweep_internal_hyperelliptic_model"||sr.catalog_schema_status!=="not_an_hc1_or_hyperelliptic_infrastructure_record"||mr.record_kind!=="curve_transfer_sweep_internal_rational_cover_map"||mr.catalog_schema_status!=="not_a_cv1_or_hyperelliptic_infrastructure_record"||st.explicit_construction!=="verified"||st.smoothness_and_genus!=="verified_by_typed_constructor"||st.defining_equation_identity!=="verified_cleared_denominator_polynomial_identity"||st.map_degree!=="theorem_derived_degree_2_from_checked_family_witness"||st.map_separability!=="theorem_derived_separable_in_admitted_odd_characteristic"||st.infinity_behavior!=="theorem_derived_from_checked_family_witness"||st.transfer_runtime_constructor!=="typed_geometry_constructor_replayed"||st.jacobian_arithmetic!=="checked_one_infinity_genus_3_backend_available_not_replayed_by_sweep"||st.point_class_pullback!=="legacy_bounded_backend_not_bound_to_this_typed_candidate"||st.arbitrary_class_pushforward!=="unsupported_not_implemented"||st.composition_identities!=="unsupported_not_verified"||st.subgroup_transfer!=="unsupported_not_verified"||st.solver_evidence!=="unsupported_not_implemented"||st.dlp_advantage!=="unsupported_not_evaluated"||v.status!=="verified"||v.candidate_count!==4) process.exit(1);'
+            printf '%s\n' \
+              '{"schema":"curve-transfer-sweep-request/v2","selector":{"kind":"model","value":{"a":"0x0","b":"0x1","field":"f2m-7-e1a6f45a","form":"y^2+xy=x^3+a*x^2+b","modulus":"0x83","v":"1"}},"families":["prime_rational_quadratic_pullback_genus3_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"gamma_start":1,"gamma_end":3,"max_attempts":3,"max_field_bits":7,"max_genus":3,"max_degree":2}}' \
+              > genus3-incompatible-transfer-sweep-request.json
+            "./curve-transfer-sweep$ext" sweep \
+              --request genus3-incompatible-transfer-sweep-request.json \
+              --registry docs/curves/registry.json \
+              --output genus3-incompatible-transfer-sweep-smoke.json
+            "./curve-transfer-sweep$ext" verify \
+              --input genus3-incompatible-transfer-sweep-smoke.json \
+              --registry docs/curves/registry.json \
+              --output genus3-incompatible-transfer-sweep-verify-smoke.json
+            node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("genus3-incompatible-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("genus3-incompatible-transfer-sweep-verify-smoke.json")); const a=s.attempts||[]; if(s.record_state!=="bounded_search_result"||s.summary.parameter_points_attempted!==3||s.summary.verified_candidates!==0||s.summary.incompatible_families!==1||a.length!==3||a.map(x=>x.parameters.gamma).join(",")!=="1,2,3"||a.some(x=>x.disposition!=="unsupported_for_input_model")||v.status!=="verified"||v.candidate_count!==0) process.exit(1);'
             printf '%s\n' \
               '{"schema":"curve-transfer-sweep-request/v1","selector":{"kind":"model","value":{"v":"1","form":"B*y^2=x^3+A*x^2+x","p":"11","field":"fp-11","A":"3","B":"1"}},"families":["prime_quadratic_pullback_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"max_attempts":1,"max_field_bits":4,"max_genus":2,"max_degree":2}}' \
               > montgomery-transfer-sweep-request.json
@@ -517,6 +541,12 @@ jobs:
                binary-transfer-sweep-smoke.json binary-transfer-sweep-verify-smoke.json \
                odd-transfer-sweep-request.json odd-transfer-sweep-smoke.json \
                odd-transfer-sweep-verify-smoke.json \
+               genus3-rational-transfer-sweep-request.json \
+               genus3-rational-transfer-sweep-smoke.json \
+               genus3-rational-transfer-sweep-verify-smoke.json \
+               genus3-incompatible-transfer-sweep-request.json \
+               genus3-incompatible-transfer-sweep-smoke.json \
+               genus3-incompatible-transfer-sweep-verify-smoke.json \
                montgomery-transfer-sweep-request.json \
                montgomery-transfer-sweep-smoke.json \
                montgomery-transfer-sweep-verify-smoke.json \

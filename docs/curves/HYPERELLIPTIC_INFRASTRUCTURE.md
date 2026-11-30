@@ -840,28 +840,64 @@ finite candidate inventories:
   --output REPLAY.json
 ```
 
-It resolves an exact EC1 alias, ICV1 identity/slug, or model and enumerates
-only requested parameters from `binary_cubic_pullback_v1` and
-`prime_quadratic_pullback_v1`. Requests declare inclusive prime-shift bounds,
-maximum attempts, field bits, genus, and degree. Search spaces larger than the
-declared attempt budget fail rather than returning a truncated prefix.
+It resolves an exact EC1 alias, ICV1 identity/slug, or model. Request v1
+retains its original `binary_cubic_pullback_v1` and
+`prime_quadratic_pullback_v1` providers. Additive request v2 also admits
+`prime_rational_quadratic_pullback_genus3_v1`, with an inclusive canonical
+prime-field `gamma` interval. Requests declare inclusive finite parameter
+bounds, maximum attempts, field bits, genus, and degree. Search spaces larger
+than the declared attempt budget fail rather than returning a truncated
+prefix; `gamma=0` is retained as a rejected attempt, not silently skipped.
+Every declared gamma is also counted and retained when the target family is
+incompatible, rather than collapsing the interval to one incompatibility row.
+The summary still counts distinct incompatible families: three retained gamma
+rows for one family report `incompatible_families=1`.
 
-Every output retains exact coefficients, HC1/CV1 identities, map formulas,
-field, degree, attempt dispositions, subgroup obligations, and separate
-construction/arithmetic/transfer/solver statuses. “Exhaustive” means only the
-declared finite family and bounds. Zero candidates is not a proof that no
-cover, isogeny, correspondence, higher-dimensional representation, or
-transfer exists. The sweeper is not an index-calculus solver and does not
-establish an advantage.
+Every output retains exact coefficients, map formulas, field, degree, attempt
+dispositions, subgroup obligations, and separate
+construction/arithmetic/transfer/solver statuses. The original polynomial-map
+families retain their HC1/CV1 identities. The rational genus-three family
+emits hash-bound, sweep-internal source/map records; those nested records are
+not asserted to validate against an HC1/CV1 or other catalog schema and are
+not promoted to the current cover graph. “Exhaustive” means only the declared
+finite family and bounds. Zero candidates is not a proof that no cover,
+isogeny, correspondence, higher-dimensional representation, or transfer
+exists. The sweeper is not an index-calculus solver and does not establish an
+advantage.
 
-The `curve-transfer-sweep-capabilities/v1` inventory lists six repository
-shapes but marks only the binary-cubic and prime-quadratic pullbacks as
-integrated request families. The bielliptic atlas and selected genus-three
-hyperelliptic constructor route to separate bounded tools. The plane-quartic
-row is an elliptic norm projection without a full quartic Jacobian group, and
-the small-`F_2` factor search constructs no transfer map. See
+The `curve-transfer-sweep-capabilities/v1` inventory lists seven repository
+shapes and marks the binary-cubic, prime-quadratic, and v2 rational
+prime-genus-three pullbacks as integrated request families. For the third
+family, the typed constructor checks smoothness, genus, and the
+cleared-denominator identity. Degree, separability, and infinity behavior are
+theorem-derived from the checked family witnesses/local valuations, not
+independently runtime-verified. The candidate statuses say
+`map_degree=theorem_derived_degree_2_from_checked_family_witness`,
+`map_separability=theorem_derived_separable_in_admitted_odd_characteristic`,
+and `infinity_behavior=theorem_derived_from_checked_family_witness`. The
+checked one-infinity Jacobian backend is recorded as available but not
+replayed, and no typed pullback is bound to the new candidate
+(`point_class_pullback=legacy_bounded_backend_not_bound_to_this_typed_candidate`).
+The bounded u64 toy pullback belongs only to the legacy selected-instance
+`nist_genus3_hyperelliptic_cover_v1` capability. Arbitrary-class pushforward,
+compositions, subgroup transfer, solver evidence, and advantage remain
+unsupported or unverified. The bielliptic atlas and legacy constructor remain
+separate bounded tools. The plane-quartic row is an elliptic norm projection
+without a full quartic Jacobian group, and the small-`F_2` factor search
+constructs no transfer map. See
 [`CURVE_TRANSFER_SWEEP.md`](CURVE_TRANSFER_SWEEP.md) for the exact routing and
 claim boundaries.
+[pcc:unverified]
+
+The v2 gamma interval uses inclusive `u32` bounds. Its total attempt box must
+fit `max_attempts`, with a hard ceiling of 100,000. The integrated rational
+genus-three provider accepts direct short-Weierstrass targets in
+characteristic `p>3` only when the modulus has the deterministic `u64` or
+`psi13` primality-proof status; other characteristics, proof statuses, and
+normalized target models remain structured unsupported. The same limits are
+machine-readable in its capability row's `parameter_box` and `admission_gate`
+objects.
+[pcc:unverified]
 
 ## Catalog export
 
