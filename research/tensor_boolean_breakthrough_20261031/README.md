@@ -444,7 +444,14 @@ The null changes only the global wiring of interior ports while preserving the v
     `lake build UniformEngineCertificate` completes 9,695 jobs, and the full
     staged proof gate reports `PASS 672 thm 0 trusted`.
     [pcc:unverified]
-34. **Kernel-checked 2026-11-30:** `ECDLPAdapterCost` closes the generic
+34. **Source-checked 2026-11-30:** the complete dependency closure of
+    `ExplicitCost.GroupingLemma` and `CountedRecursion.Main` now builds jointly
+    on Lean 4.35.0 with pinned mathlib. Both theorem declarations are unchanged,
+    the 4,534-job build passes, and their axiom sets remain exactly `propext`,
+    `Classical.choice`, and `Quot.sound`. The portable 54-file source patch,
+    verifier and retained replay receipt are in
+    [`lean435_port/`](lean435_port/). [pcc:unverified]
+35. **Kernel-checked 2026-11-30:** `ECDLPAdapterCost` closes the generic
     phase-composition step. Three eventual uniform phase bounds—engine,
     relation/linear algebra, and recovery/verification overhead—plus the
     checked half-density retry theorem give an expected-work envelope of
@@ -457,8 +464,8 @@ The null changes only the global wiring of interior ports while preserving the v
     completes 9,696 jobs. See
     [`UNIFORM_ENGINE_SOURCE_AUDIT.md`](UNIFORM_ENGINE_SOURCE_AUDIT.md).
     [pcc:unverified]
-35. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-36. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+36. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+37. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 
