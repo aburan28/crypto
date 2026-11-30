@@ -3435,12 +3435,22 @@ thread_local! {
 
 /// `F4_FP_LAZY_POLY=0` builds every new basis element as a full `Poly` again.
 fn lazy_poly_on() -> bool {
+    lazy_poly_resolved() && !visit_accounting_active()
+}
+
+/// The environment-resolved value behind [`lazy_poly_on`].
+fn lazy_poly_resolved() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("F4_FP_LAZY_POLY").as_deref() != Ok("0"))
 }
 
 /// `F4_FP_MONO_HINT=0` restores the fixed 256-slot starting table.
 fn mono_hint_on() -> bool {
+    mono_hint_resolved() && !visit_accounting_active()
+}
+
+/// The environment-resolved value behind [`mono_hint_on`].
+fn mono_hint_resolved() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("F4_FP_MONO_HINT").as_deref() != Ok("0"))
 }
@@ -5566,6 +5576,12 @@ thread_local! {
 
 /// `F4_FP_ACC_POOL=0` turns the accumulator pool off (every reducer row allocates a zeroed buffer).
 fn acc_pool_on() -> bool {
+    acc_pool_resolved() && !visit_accounting_active()
+}
+
+/// The environment-resolved value behind [`acc_pool_on`]; an accounted call runs
+/// the frozen allocation path whatever it is.
+fn acc_pool_resolved() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("F4_FP_ACC_POOL").as_deref() != Ok("0"))
 }
@@ -6700,8 +6716,18 @@ fn add_lazy_range(acc: &mut [u64], pivot: &[u32], from: usize, to: usize, factor
 const MEM_K: usize = 16;
 
 /// Whether fused site `site` (0 deferred reduction, 1 `B'` build, 2
-/// blocked pair rows) is on.  Default on; `F4_FP_MEM=0` disables.
+/// blocked pair rows) is on for this call.  Default on; `F4_FP_MEM=0` disables.
+/// An accounted visitor call ([`solve_visit_accounted_v1`]) always runs the
+/// one-update path: `VisitAccountingV1` was frozen on it and has not reviewed
+/// the fused passes' memory and operation charges, so its preflight requires
+/// the resolved default ([`mem_site_resolved`]) and the call itself turns the
+/// fused sites off on its thread.
 fn mem_site(site: usize) -> bool {
+    mem_site_resolved(site) && !visit_accounting_active()
+}
+
+/// The process-wide, environment-resolved value behind [`mem_site`].
+fn mem_site_resolved(site: usize) -> bool {
     static ON: std::sync::OnceLock<[bool; 3]> = std::sync::OnceLock::new();
     ON.get_or_init(|| {
         let on = std::env::var("F4_FP_MEM").as_deref() != Ok("0")
@@ -13731,8 +13757,9 @@ impl Drop for VisitAccountingSession<'_> {
     }
 }
 
-const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 45] = [
+const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 48] = [
     "F4_DEBUG",
+    "F4_FP_ACC_POOL",
     "F4_FP_BARRETT_SKIP",
     "F4_FP_BRANCH",
     "F4_FP_DEFERRED_CHUNK",
@@ -13745,6 +13772,7 @@ const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 45] = [
     "F4_FP_GM",
     "F4_FP_WIDE_DEFERRED",
     "F4_FP_LAZY_AVX2",
+    "F4_FP_LAZY_POLY",
     "F4_FP_LAZY_AVX512",
     "F4_FP_LAZY_SIMD",
     "F4_FP_LINEAR_INTERREDUCE",
@@ -13755,6 +13783,7 @@ const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 45] = [
     "F4_FP_MEM_C",
     "F4_FP_MEM_OLD",
     "F4_FP_MEM_STATS",
+    "F4_FP_MONO_HINT",
     "F4_FP_NARROW",
     "F4_FP_NARROW_ACC",
     "F4_FP_NORMALIZE_AFTER",
@@ -13901,7 +13930,10 @@ fn visit_accounting_resolved_configuration_error() -> Option<String> {
         || par_old()
         || par_prof()
         || mem_stats()
-        || (0..3).any(mem_site)
+        || !(0..3).all(mem_site_resolved)
+        || !acc_pool_resolved()
+        || !mono_hint_resolved()
+        || !lazy_poly_resolved()
         || !deferred_parallel()
         || stair_scan()
         || thread_ops_mode()
@@ -25372,23 +25404,40 @@ mod sibling_batch_tests {
             vec![(vec![1, 1], 1), (vec![1, 0], 7), (vec![0, 0], 29)],
             vec![(vec![0, 2], 1), (vec![1, 0], 11), (vec![0, 1], 3)],
         ];
-        super::super::jv_bitops::enable(false);
-        let (rep_off, trace_off) = f4_record(&system, 2, p, &opts);
+        // `F4Report::field_ops` is a difference of the process-wide counter, so
+        // F4 tests running in parallel leak into it (CI read 668 and 629 for
+        // 312).  Run both solves on one dedicated worker and compare that
+        // thread's own operation count, as the Hilbert-stop test does.
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(1)
+            .build()
+            .unwrap()
+            .install(|| {
+                let counted = || {
+                    FIELD_OPS_THREAD.with(|counter| {
+                        let before = counter.get();
+                        let (report, trace) = f4_record(&system, 2, p, &opts);
+                        (report, trace, counter.get() - before)
+                    })
+                };
+                super::super::jv_bitops::enable(false);
+                let (rep_off, trace_off, ops_off) = counted();
 
-        super::super::jv_bitops::enable(true);
-        super::super::jv_bitops::claim();
-        super::super::jv_bitops::set_moduli(p, p);
-        let _guard = super::super::jv_bitops::enter(super::super::jv_bitops::Phase::Descent);
-        let before = super::super::jv_bitops::snapshot();
-        let (rep_on, trace_on) = f4_record(&system, 2, p, &opts);
-        let delta = super::super::jv_bitops::snapshot().since(&before).total();
-        drop(_guard);
-        super::super::jv_bitops::enable(false);
+                super::super::jv_bitops::enable(true);
+                super::super::jv_bitops::claim();
+                super::super::jv_bitops::set_moduli(p, p);
+                let guard = super::super::jv_bitops::enter(super::super::jv_bitops::Phase::Descent);
+                let before = super::super::jv_bitops::snapshot();
+                let (rep_on, trace_on, ops_on) = counted();
+                let delta = super::super::jv_bitops::snapshot().since(&before).total();
+                drop(guard);
+                super::super::jv_bitops::enable(false);
 
-        assert_eq!(rep_off.field_ops, rep_on.field_ops);
-        assert_eq!(rep_off.basis, rep_on.basis);
-        assert_eq!(trace_off.steps.len(), trace_on.steps.len());
-        assert!(delta.get(super::super::jv_bitops::Kind::FieldMul) > rep_on.field_ops);
-        assert!(delta.get(super::super::jv_bitops::Kind::WordOp) > 0);
+                assert_eq!(ops_off, ops_on);
+                assert_eq!(rep_off.basis, rep_on.basis);
+                assert_eq!(trace_off.steps.len(), trace_on.steps.len());
+                assert!(delta.get(super::super::jv_bitops::Kind::FieldMul) > ops_on);
+                assert!(delta.get(super::super::jv_bitops::Kind::WordOp) > 0);
+            });
     }
 }

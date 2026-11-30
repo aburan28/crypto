@@ -2325,7 +2325,7 @@ impl PkmSemaevOracle {
                 (PkmMode::Full, _) => unreachable!("checked in read_params"),
                 (PkmMode::Projective, _) if self.pair_lift => {
                     let one = Pol::constant(n, 1, p);
-                    let leaves: Vec<_> = (0..m).map(|i| x(i)).collect();
+                    let leaves: Vec<_> = (0..m).map(&x).collect();
                     projective_s3_balanced_pairlift_m4(
                         &leaves,
                         (&xr, &one),
