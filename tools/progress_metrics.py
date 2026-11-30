@@ -1206,6 +1206,7 @@ def evaluated_prime_end_conductor(ref, since):
     cases = (
         (40, "841409508619", "rust-local-20261130/conductor40-certificate.json"),
         (42, "3124112184107", "rust-candidate42-20261130/conductor42-certificate.json"),
+        (44, "12201618579739", "rust-candidate44-20261130/conductor44-certificate.json"),
     )
     for bits, ratio, relative in cases:
         path = f"research/prime_conductor_gap80_20261031/{relative}"
