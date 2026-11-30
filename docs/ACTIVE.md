@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Synthetic prime-field cover relation study and mixed-support follow-up (Codex, started 2026-11-30, branch codex/prime-field-cover-relations-20261130)
+- [ ] Synthetic prime-field cover relation study and mixed-support follow-up (Codex, started 2026-11-30, branch codex/prime-field-cover-relations-20261130, PR #5879)
 - [ ] Split vs full Semaev, m = 4 third compared rung: add b = 13, 15 at the frozen 180 s deadline and b = 16 at a longer deadline (Amendment 5, frozen before data), so the preregistered rule can decide m = 4 (claude, started 2026-11-30, branch claude/ecstatic-babbage-tmob9u). Notes: `research/unconditional_ic_fp_20261129/split/`. [pcc:unverified]
 - [ ] Profile the in-house `f4_fp` against msolve on the FULL m = 3 Semaev systems (about 3.5x apart at b = 15): separate F4 from substitution and root finding, compare like-for-like Groebner-basis-only runs, and locate the hot phase (claude, started 2026-11-30, branch claude/ecstatic-babbage-tmob9u). Notes: `research/unconditional_ic_fp_20261129/f4_vs_msolve/`. [pcc:unverified]
 
