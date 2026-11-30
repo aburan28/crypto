@@ -4,13 +4,39 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use std::{cmp::Ordering, env, fs, path::Path, process};
 
-const Q_VALUES: [u64; 9] = [
-    4_051, 8_191, 16_363, 32_719, 65_479, 131_071, 262_111, 524_287, 1_048_507,
+const Q_VALUES: [u64; 11] = [
+    4_051, 8_191, 16_363, 32_719, 65_479, 131_071, 262_111, 524_287, 1_048_507, 2_097_091,
+    4_194_271,
 ];
 const SEEDS: [u64; 3] = [1, 2, 3];
 const ARMS: [&str; 8] = ["B0", "S", "L0", "L1", "L", "D", "DL1", "DL"];
 const WEIGHTS: [(&str, &str); 3] = [("w0", "meq_w0"), ("w01", "meq_w01"), ("w1", "meq_w1")];
 const BOOTSTRAPS: usize = 10_000;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum GridMode {
+    LowMid,
+    Full,
+}
+
+impl GridMode {
+    fn q_values(self) -> &'static [u64] {
+        match self {
+            Self::LowMid => &Q_VALUES[..9],
+            Self::Full => &Q_VALUES,
+        }
+    }
+
+    fn expected_ic_arms(self, q: u64) -> &'static [&'static str] {
+        if self == Self::Full && q == 4_194_271 {
+            // The frozen archive contains no B0 unit at the top size. This is
+            // an explicit historical omission, not an imputed failure or zero.
+            &ARMS[1..]
+        } else {
+            &ARMS
+        }
+    }
+}
 
 struct Input {
     rows: Vec<Value>,
@@ -152,13 +178,14 @@ fn rows_for(rows: &[Value], q: u64, seed: Option<u64>) -> Vec<&Value> {
         .collect()
 }
 
-fn exact_census(primary: &[Value], ic: &[Value], diagnostics: &[Value]) {
-    if primary.len() != 123 {
-        refuse(format!("primary census is {}, expected 123", primary.len()));
-    }
-    if ic.len() != 216 {
-        refuse(format!("IC census is {}, expected 216", ic.len()));
-    }
+fn exact_census(primary: &[Value], ic: &[Value], diagnostics: &[Value]) -> GridMode {
+    let mode = match (primary.len(), ic.len()) {
+        (123, 216) => GridMode::LowMid,
+        (141, 261) => GridMode::Full,
+        (primary_count, ic_count) => refuse(format!(
+            "unsupported primary/IC census {primary_count}/{ic_count}; expected 123/216 or 141/261"
+        )),
+    };
     if diagnostics.len() != 27 {
         refuse(format!(
             "diagnostic census is {}, expected 27",
@@ -166,7 +193,7 @@ fn exact_census(primary: &[Value], ic: &[Value], diagnostics: &[Value]) {
         ));
     }
 
-    for q in Q_VALUES {
+    for &q in mode.q_values() {
         for seed in SEEDS {
             let runs = rows_for(primary, q, Some(seed));
             let mut indices: Vec<u64> = runs.iter().map(|row| u64_field(row, "i")).collect();
@@ -190,7 +217,7 @@ fn exact_census(primary: &[Value], ic: &[Value], diagnostics: &[Value]) {
             let units = rows_for(ic, q, Some(seed));
             let mut arms: Vec<&str> = units.iter().map(|row| str_field(row, "arm")).collect();
             arms.sort_unstable();
-            let mut expected_arms = ARMS.to_vec();
+            let mut expected_arms = mode.expected_ic_arms(q).to_vec();
             expected_arms.sort_unstable();
             if arms != expected_arms || units.iter().any(|row| !bool_field(row, "success")) {
                 refuse(format!(
@@ -219,15 +246,16 @@ fn exact_census(primary: &[Value], ic: &[Value], diagnostics: &[Value]) {
             }
         }
     }
+    mode
 }
 
 fn build_result(paths: [&str; 3], primary: &Input, ic: &Input, diagnostics: &Input) -> Value {
-    exact_census(&primary.rows, &ic.rows, &diagnostics.rows);
+    let mode = exact_census(&primary.rows, &ic.rows, &diagnostics.rows);
     let mut sizes = Vec::new();
     let mut every_upper_below_one = true;
     let mut every_step_gate = true;
 
-    for q in Q_VALUES {
+    for &q in mode.q_values() {
         let primary_q = rows_for(&primary.rows, q, None);
         let mut rho_seed = [[0.0_f64; 3]; 3];
         let mut steps_by_seed = [0.0_f64; 3];
@@ -253,7 +281,8 @@ fn build_result(paths: [&str; 3], primary: &Input, ic: &Input, diagnostics: &Inp
 
         let mut weight_rows = Vec::new();
         for (weight_index, (weight, field)) in WEIGHTS.iter().enumerate() {
-            let mut arm_means: Vec<(f64, &str)> = ARMS
+            let mut arm_means: Vec<(f64, &str)> = mode
+                .expected_ic_arms(q)
                 .iter()
                 .map(|arm| {
                     let values: Vec<f64> = ic
@@ -366,16 +395,55 @@ fn build_result(paths: [&str; 3], primary: &Input, ic: &Input, diagnostics: &Inp
     inputs.insert(paths[0].to_owned(), json!(primary.sha256));
     inputs.insert(paths[1].to_owned(), json!(ic.sha256));
     inputs.insert(paths[2].to_owned(), json!(diagnostics.sha256));
+    let all_admission_gates_pass = every_upper_below_one && every_step_gate;
+    let (schema, scope, local_disposition, frontier_disposition, limitations) = match mode {
+        GridMode::LowMid => (
+            "ghs.local-bypass.result/v1",
+            "restricted GHS-weak E_0/F_(q^3) low and mid splits only",
+            if all_admission_gates_pass {
+                "low_and_mid_splits_support_restricted_family_IC_exception"
+            } else {
+                "low_and_mid_splits_unresolved_by_admission_gate"
+            },
+            "unchanged_missing_high_top_and_L2",
+            vec![
+                "Only q=4051 through q=1048507 were run in this local continuation.",
+                "Only three independent instance-seed clusters are available per q.",
+                "Local wall observations are descriptive and not admissible performance evidence.",
+                "The result is specific to the restricted GHS-weak family and does not transfer to generic or standardized curves.",
+            ],
+        ),
+        GridMode::Full => (
+            "ghs.local-bypass.result-full/v1",
+            "restricted GHS-weak E_0/F_(q^3) complete frozen grid",
+            if all_admission_gates_pass {
+                "full_local_grid_supports_restricted_family_IC_exception"
+            } else {
+                "full_local_grid_unresolved_by_admission_gate"
+            },
+            if all_admission_gates_pass {
+                "unchanged_L0_only"
+            } else {
+                "unchanged_excluded_sizes_and_L2"
+            },
+            vec![
+                "Only three independent instance-seed clusters are available per q.",
+                "The frozen archive has no B0 unit at q=4194271; the top-size selection is among the seven archived successful arms.",
+                "Local wall observations are descriptive and not admissible performance evidence.",
+                "The result is specific to the restricted GHS-weak family and does not transfer to generic or standardized curves.",
+            ],
+        ),
+    };
     json!({
-        "schema": "ghs.local-bypass.result/v1",
-        "scope": "restricted GHS-weak E_0/F_(q^3) low and mid splits only",
+        "schema": schema,
+        "scope": scope,
         "evidence_level": "L0-diagnostic-only",
         "leaderboard_eligible": false,
         "can_replace_required_L2": false,
         "wall_time_claim_allowed": false,
         "inputs": inputs,
         "census": {
-            "q_values": Q_VALUES,
+            "q_values": mode.q_values(),
             "primary_walks": primary.rows.len(),
             "historical_ic_units": ic.rows.len(),
             "diagnostic_walks": diagnostics.rows.len(),
@@ -386,18 +454,9 @@ fn build_result(paths: [&str; 3], primary: &Input, ic: &Input, diagnostics: &Inp
         },
         "sizes": sizes,
         "diagnostics": diagnostic_rows,
-        "local_disposition": if every_upper_below_one && every_step_gate {
-            "low_and_mid_splits_support_restricted_family_IC_exception"
-        } else {
-            "low_and_mid_splits_unresolved_by_admission_gate"
-        },
-        "frontier_disposition": "unchanged_missing_high_top_and_L2",
-        "limitations": [
-            "Only q=4051 through q=1048507 were run in this local continuation.",
-            "Only three independent instance-seed clusters are available per q.",
-            "Local wall observations are descriptive and not admissible performance evidence.",
-            "The result is specific to the restricted GHS-weak family and does not transfer to generic or standardized curves.",
-        ],
+        "local_disposition": local_disposition,
+        "frontier_disposition": frontier_disposition,
+        "limitations": limitations,
     })
 }
 
@@ -439,5 +498,13 @@ mod tests {
         let values: Vec<f64> = (0..10_000).rev().map(|value| value as f64).collect();
         assert_eq!(percentile(values.clone(), 250), 250.0);
         assert_eq!(percentile(values, 9_749), 9_749.0);
+    }
+
+    #[test]
+    fn top_size_declares_archive_omission() {
+        assert_eq!(GridMode::Full.expected_ic_arms(4_194_271), &ARMS[1..]);
+        assert_eq!(GridMode::Full.expected_ic_arms(2_097_091), &ARMS);
+        assert_eq!(GridMode::LowMid.q_values().len(), 9);
+        assert_eq!(GridMode::Full.q_values().len(), 11);
     }
 }
