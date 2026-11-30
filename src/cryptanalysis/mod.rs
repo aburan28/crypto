@@ -348,7 +348,6 @@ pub mod modular_polynomial;
 pub mod mov_attack;
 pub mod mq_fes;
 pub mod mq_monica;
-pub mod multi_key_hnp;
 pub mod native_signed_mitm;
 pub mod nist_cover_quartic;
 pub mod nist_seed_provenance;
@@ -566,7 +565,6 @@ pub use legacy_curve_attacks::{
     bounded_bsgs_binary, bounded_bsgs_prime, legacy_curve_attack_report,
     run_legacy_curve_attack_demos, BoundedDlpSolution, LegacyCurveAttackDemo,
 };
-pub use multi_key_hnp::{build_transcript, multi_key_hnp_recover_master, ChildKeySignature};
 pub use pollard_rho::{
     pollard_rho_dlp, pollard_rho_dlp_zp, pollard_rho_dlp_zp_multi, pollard_rho_dp_dlp_zp,
     pollard_rho_dp_dlp_zp_multi, DpRhoOptions, RhoOptions, RhoSolution,
