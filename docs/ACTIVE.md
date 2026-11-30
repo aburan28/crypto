@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Implement and check pointed origin/finite-chart overlap for the actual80-bit compact function model, with typed descent/dual/End obligations and conventional quotient criterion retained (Codex, started 2026-11-30, branch research/conductor80-origin-chart-20261130). [pcc:unverified]
+
 - [x] Execute bounded CM19/80-bit compact-function component: source certified,100 circuit instructions/32 coordinate tuples/64 altered-root rejects pass; global quotient/End/conventionalW/endpoints remain open (Codex, completed 2026-11-30, branch research/conductor80-compact-source-20261130; source #5985). [pcc:unverified]
 
 - [x] Execute degree19 all20-line dense/native control:760 exact matches,35400 fibres,1520 altered tuples and5 malformed inputs rejected; no large-degree claim (Codex, completed 2026-11-30, branch research/conductor-miller19-control-execution-20261130; tracking #5977). [pcc:unverified]
