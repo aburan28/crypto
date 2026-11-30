@@ -53,3 +53,74 @@ Sources and prior results: retained rust-runtime-20261129/README.md source
 review, rust-evaluator-20261119/PROTOCOL.md, rust-cm40-20261129/check-candidate.gp
 and check-main.gp. The same CM family and production evaluator are reused.
 KB remains unavailable; no novelty or world-record claim is made.
+
+## Qualification result
+
+Fresh execution qualify-a passes18 complete cases/470 point observations and
+8 expected rejections on fields11/71. Raw child exits, commands, source/host
+checkpoint and exact oracle checks are in the whole9380-byte qualify-a.tar.xz,
+SHA2569ca5b31ecebfc10bf9d7b703e0fb100d8644262e5bee0c1e2402340a27e.
+All extracted hashes and exact canonical repack pass. This is correctness
+qualification of the replacement native runtime, without a timing claim.
+[pcc:unverified]
+
+The first packaging manifest incorrectly included itself and failed its own
+checksum. That9384-byte packaging attempt and failed extraction receipt are
+retained separately; no numerical call was repeated. The corrected manifest
+excludes only itself and retains every original raw file. [pcc:unverified]
+
+## Independent source result and next call
+
+Fresh source-a exits0 with empty stderr and PASS for all declared checks,
+including the independent probe and non-CM-stable descending kernel. Whole
+archive4260bytes SHA2565566d7cce95a37b6f767424d666738bef4b403c94b90c353839dc960b2bf795e
+passes all extracted hashes and canonical repack. This certifies the supplied
+source-side checks, not an evaluated target. [pcc:unverified]
+
+`bash main.sh a` is the next frozen command. It pins the successful source/probe
+and qualification bytes, then calls the unchanged Rust evaluator on main.txt
+under the originally declared900second/12GiB limits. No heavy job may overlap.
+Output and diagnostics are preserved regardless of exit. Internal benchmark
+lock is retained; this is a capacity/correctness attempt with no admitted native
+timing comparison. Complete output triggers independent target and dual checks,
+not automatic acceptance of a crossing or80-bit result.
+
+## Main-a outcome and four-thread amendment
+
+Main-a reaches its900second cap, exit124, empty stdout/stderr and no quotient
+or image receipt. Raw4060byte archive SHA256f3233cd291b1493c7eba9f778c89494ab1bdd0bbccdb47db009329afbe7c0f6b
+passes all extracted hashes and exact canonical repack. Memory samples are
+roughly1.7GiB at the larger observations; the process stays active on one CPU.
+These are L0 capacity diagnostics, not endpoint timings. [pcc:unverified]
+
+The selected remedy requests four FLINT threads via a tiny primitive-wrapper
+variant; all Rust constructor arithmetic, candidate values, three-point input,
+window/block/batch,900second cap and12GiB bound remain fixed. First run
+`bash launch.sh qualify4 a`, with the complete unchanged18/470/8 matrix. Only
+if that passes and its exact summary is checkpointed may
+`bash main.sh b threads4` run. Permit one such changed-configuration large
+attempt. No four-thread scaling or completion is assumed. No builds/heavy
+jobs may overlap it; no native timing advantage is admitted from this test.
+
+The separately built thread-report executable returns4, and all shared-library
+relocations resolve. First build used ordinary include directories and failed
+on upstream unused-parameter warnings; retained that command/stdout/stderr.
+The successful recipe marks external headers as system headers and retains
+-Wall/-Wextra/-Werror for this wrapper. No scientific call was involved.
+[pcc:unverified]
+
+Sources: [FLINT thread support](https://flintlib.org/doc/thread_support/index.html),
+installed2.9.0 flint.h and fmpz_mod_poly.h, and exact upstream
+[v2.9 invmod](https://github.com/flintlib/flint/blob/v2.9.0/fmpz_mod_poly/invmod.c)/
+[gcdinv](https://github.com/flintlib/flint/blob/v2.9.0/fmpz_mod_poly/gcdinv.c).
+The current documentation has an LLM-content notice; installed headers, builds
+and the direct getter independently confirm the configuration API here.
+The source already uses half-GCD for large inversions through xgcd, so no
+quadratic-inverse defect or unimplemented fast-inverse shortcut is asserted.
+
+Four-thread qualify4-a passes the same18/470/8 reference/rejection panel,
+exit0 and empty stderr. Its summary bytes equal the original qualification.
+The whole raw archive and extraction/repack receipts are retained as
+qualify4-a.*; exact success receipt hashes are frozen in
+parallel-prerequisites.sha256 before main-b. This establishes correctness on
+the panel, not observed parallel scaling. [pcc:unverified]
