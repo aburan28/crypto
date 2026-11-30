@@ -59,3 +59,9 @@ gives no paired comparison; b = 17 already had CHAIN unfinished on 4/4. The rema
 both arms finished, so it is unaffected. The m = 3 rows are kept in `ladder_f4_m3_out.json` / `.log`.
 The run restarts with m = 4 (`ladder_f4_m4.json`, same ladder rungs, seeds and settings), then
 Amendment 1's k-sweep (`mechanism_f4.json`).
+
+## Amendment 4 (2026-11-30, same stop rule as Amendment 3)
+
+At m = 4, b = 18 (instance 0) FULL, CHAIN and TREE all ended unfinished at 180 s, so the rung gives no
+comparison. The remaining m = 4 rungs (b = 18 instances 1-3, b = 20, 22, 24) are dropped. The m = 4 rows
+are kept in `ladder_f4_m4_final_out.json` / `.log`. The k-sweep (`mechanism_f4.json`) runs next, unchanged.

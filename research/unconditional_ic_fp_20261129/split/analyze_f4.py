@@ -38,7 +38,7 @@ def table(rows, key):
     return out, summ
 
 hdr = "| m | {} | k | arm | finished | median wall s | median ratio arm/full | arm faster on | A/A max spread | solving degree | median max cols | gate pass |\n|--:|--:|--:|:--|--:|--:|--:|--:|--:|:--|--:|--:|"
-lad = load("ladder_f4_m3_out.json") + load("ladder_f4_m4_out.json"); mech = load("mechanism_f4_out.json")
+lad = load("ladder_f4_m3_out.json") + load("ladder_f4_m4_final_out.json"); mech = load("mechanism_f4_out.json")
 L, Ls = table(lad, "b"); M, Ms = table(mech, "k")
 md = "## Ladder (k = round(2^{b/m}))\n\n" + hdr.format("bits") + "\n" + "\n".join(L) + "\n\n## Mechanism k-sweep (b = 16)\n\n" + hdr.format("k") + "\n" + "\n".join(M) + "\n"
 dec = []
