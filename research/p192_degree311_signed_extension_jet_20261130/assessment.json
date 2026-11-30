@@ -1,0 +1,206 @@
+{
+  "format": "correspondence-assessment-draft-v1",
+  "assessment_state": "draft companion; guarded signed extension-jet component locally qualified at fixed scope",
+  "authority": "companion artifact; not a ledger record or certificate",
+  "source": {
+    "object_uid": "EC1P192Cp192h20829656e5e9",
+    "representation_uid": null,
+    "equations": {
+      "model": "short Weierstrass",
+      "a": "6277101735386680763835789423207666416083908700390324961276",
+      "b": "2455155546008943817740293915197451784769108058161191238065"
+    },
+    "field": {
+      "characteristic": "6277101735386680763835789423207666416083908700390324961279",
+      "working_degree": 2,
+      "polynomial": "W^2+1"
+    },
+    "dimension": 1,
+    "subgroup_order": "6277101735386680763835789423176059013767194773182842284081"
+  },
+  "destination": {
+    "object_uid": null,
+    "representation_uid": null,
+    "equations": {
+      "model": "short Weierstrass",
+      "a": "4679462306466533085595554053439449673050831262480649301724",
+      "b": "4583243917422882878560161125735743877775646924939169702010"
+    },
+    "field": {
+      "characteristic": "6277101735386680763835789423207666416083908700390324961279",
+      "working_degree": 2,
+      "polynomial": "W^2+1"
+    },
+    "dimension": 1,
+    "ambient_group_order": null
+  },
+  "transformation": {
+    "kind": "elliptic_isogeny",
+    "family": "normalized Velu from supplied Fp5 cyclic kernel",
+    "degree": 311,
+    "field_of_definition": "Fp",
+    "formulas": "Four divided derivatives of D; R=ell*x-2s-2fprime*L+4f*S2, Rprime=ell-2fsecond*L+6fprime*S2-8f*S3; rational-x output uses full signed-y scale, nonrational-x output uses Field::mul(y,Rprime)",
+    "exceptional_cases": [
+      "infinity",
+      "D(x)=0 maps to infinity"
+    ],
+    "normalization": "M=Nprime*D-2*N*Dprime; exact existing polynomial certificate"
+  },
+  "obligations": {
+    "existence": {
+      "state": "supported",
+      "evidence": [
+        "research/p192_degree311_quadratic_bridge_20261130/RESULTS.md"
+      ],
+      "scope": "Retained explicit normalized degree-311 map from supplied kernel; prior certificate scope unchanged."
+    },
+    "explicit_construction": {
+      "state": "supported",
+      "evidence": [
+        "dispatch.cpp",
+        "publication/source-custody.json",
+        "publication/p192.json"
+      ],
+      "scope": "Published native guarded signed extension-jet arm with complete-y multiplication and counted actual conversions; previously qualified rational-x jet arithmetic retained; frozen generic evaluator is a separate reference, never an error fallback."
+    },
+    "map_correctness": {
+      "state": "supported",
+      "evidence": [
+        "RESULTS.md",
+        "publication/toy.json",
+        "publication/p192.json",
+        "publication/qualification.tar.gz"
+      ],
+      "scope": "Complete 48-point F49 curve and negatives, 45 main P192 candidate/reference pairs and five carrier images; separate base R6 and extension j=1 wrong-derivative controls; both malformed extension-input controls; three fresh semantic comparisons and ten artifact rejections passed. Shared field/group arithmetic; no nonrational-x pole fixture and no new all-input proof."
+    },
+    "subgroup_preservation": {
+      "state": "supported",
+      "evidence": [
+        "publication/carrier.json",
+        "RESULTS.md"
+      ],
+      "scope": "Five actual source and codomain r-subgroup points checked; coordinate scalar-image square and signed matrix action match. Actual [r]R6 is nonzero. Fixed-coordinate evidence supplements the retained degree-coprimality argument."
+    },
+    "computational_advantage": {
+      "state": "unknown",
+      "evidence": [
+        "RESULTS.md",
+        "publication/p192.json"
+      ],
+      "scope": "Native finite nonpole P192 extension core 646M/632A/1I; separate guards give 654M/636A/1I versus frozen generic reference 947M/938A/1I. Toy guarded calls regress 23M/14A/1I to 38M/20A/1I. Candidate core conversions 171 plus four guard calls are instrumented; reference 938 conversions are source-derived. Constant multiplications are a non-additive subset. Physical and full-solver benefit remain unknown."
+    },
+    "scaling_support": {
+      "state": "unknown",
+      "evidence": [],
+      "scope": "Only fixed degree311/P192 and degree3/F49. No asymptotic or quotient-walk claim."
+    }
+  },
+  "preservation_certificate": {
+    "identity": "Retained normalized rational-map identity; five coordinate phi([mu^i]G)=[mu^i]phi(G) equalities now checked",
+    "kernel_intersection": "Prior degree311 restriction argument plus five finite noncollapsed transported r-subgroup points; not a new all-input proof",
+    "recovery_map": null,
+    "scalar_multiplier": null,
+    "proof_artifact": "publication/carrier.json"
+  },
+  "mechanism": {
+    "proposed_benefit": "Reuse the existing monic four-component extension jet formula, one inverse and cached x squared to evaluate the full supplied signed point",
+    "prediction": "Exact signed output and guards preserved; fewer named P192 extension calls at the guarded boundary; small-degree toy regression retained",
+    "falsification_condition": "Any output mismatch, guard escape, incomplete scope or accepted required corruption fails the fixed component",
+    "assumptions": [
+      "Pinned descended D/N/M coefficients and normalized supplied-kernel setup",
+      "Four coefficient embeddings cached within each evaluation, not across queries",
+      "No y sign reconstruction",
+      "Same Field::mul API for constant products; subset counts not additive",
+      "No timing or GAE substitution"
+    ]
+  },
+  "cost_comparison": {
+    "workload": "Same 146 main candidate/reference pairs as predecessor; separately charged base R6 and extension j=1 derivative controls, giving 148 saved candidate outputs and generic references per original/fresh schedule; seven rejected input-dispatch invocations additional",
+    "baseline": "Frozen generic signed D/N/M evaluator on every point; unchanged predecessor rational-x jet arithmetic",
+    "units": [
+      "base arithmetic calls",
+      "extension Field arithmetic calls",
+      "constant-multiply subset of extension M",
+      "instrumented candidate conversion calls",
+      "source-derived reference conversion invocations",
+      "separate guard/scale/boxing calls",
+      "group/control invocation counts with opaque internals",
+      "descriptive native resource receipts"
+    ],
+    "construction": "Supplied-kernel reconstruction per P192 mode; exact jet constants and setup duration separate; toy jet clock overlaps toy setup; kernel discovery unpriced",
+    "transfer": "Complete signed candidate and reference ledgers, separate guards and scale/boxing; extension core includes full-y multiplication",
+    "destination": "Coordinate and carrier qualification only",
+    "recovery": "Full-order scalar extraction absent",
+    "verification": "Strict fresh O2 semantic replay, ten artifact corruptions, two nonvacuous wrong-derivative controls and two new malformed extension controls; shared arithmetic",
+    "failed_attempts_and_duplicates": "Keep every failed command and duplicate call; no amortization",
+    "memory_and_data": "Native wait4 RSS, argv, exits and CPU/wall receipts in both raw archives",
+    "setup_reuse": "No cross-mode amortization",
+    "uncertainty": "No nonrational-x pole fixture; shared field/group primitives, opaque internals and no timing inference",
+    "evidence_label": "Native exact calls at named boundaries; reference conversions and fixed setup/helper invocation counts explicitly source-derived; no performance admission"
+  },
+  "controls": [
+    "Complete 48-point F49 census, both signs and 96 direct Velu references",
+    "28 signed rational fixtures and frozen-base outputs",
+    "Actual R6 and signed translations, ten nonrational-x main calls",
+    "Base R6 and extension j=1 wrong-derivative controls remain on curve and fail signed reference",
+    "Noncanonical second extension x coefficient and off-curve extension ordinate",
+    "Retained normalization/target/canonical/offcurve controls",
+    "Five carrier images and ten signed-distinct points; subgroup/sign/matrix controls",
+    "Three fresh O2 strict semantic comparisons",
+    "Five one-sided and five self-comparison corrupted artifacts"
+  ],
+  "protocol": {
+    "parameter_scope": "PROTOCOL.md",
+    "sample_selection": "fixed before execution",
+    "stopping_rules": "120 seconds/2 GiB per command; failed mode retained",
+    "invalidation_rules": "Any failed required scope/control; no unchanged success rerun",
+    "hardware_manifest": "benchmarks/records/20261130T1856Z-p192-degree311-signed-extension-jet.json",
+    "execution_route": "native local CPU0 wrappers under owner authorization"
+  },
+  "exploration_boundary": {
+    "families": [
+      "Existing degree311 normalized map over Fp2",
+      "Complete degree3 F49 control",
+      "Coordinatewise E4 to codomain E4 carrier"
+    ],
+    "parameters": "fixed inputs, not a parameter search",
+    "completed_scope": "Three original modes, three fresh modes, three strict comparisons, ten artifact rejections, two derivative-sign controls and two extension input-rejection controls; fresh qualification ended 2026-11-30T18:57:32Z",
+    "completeness_claim": "none"
+  },
+  "composition": {
+    "edge_ids": [],
+    "junction_compatibility": "Actual source/codomain subgroup checks and transported carrier matrix square passed on five supplied scalar points",
+    "weakest_open_obligation": "Full-order scalar extraction or a priced coordinate-derived selector; cheap same-curve action and quotient walk absent"
+  },
+  "sources": [
+    "PROTOCOL.md",
+    "RESULTS.md",
+    "RUN.md",
+    "publication/source-custody.json",
+    "publication/toy.json",
+    "publication/p192.json",
+    "publication/carrier.json",
+    "publication/RESULT_INPUTS.sha256",
+    "https://github.com/isogeny-labs/crypto/pull/6109",
+    "../p192_degree311_guarded_jet_20261130/RESULTS.md",
+    "../p192_degree311_basex_carrier_20261130/RESULTS.md",
+    "../p192_degree311_quadratic_bridge_20261130/RESULTS.md",
+    "../p192_fp5_velu_20261129/native/src/base_polynomial.rs",
+    "../p192_fp5_velu_20261129/resultant/flint_jet.hpp",
+    "../p192_fp5_velu_20261129/resultant/runner.cpp",
+    "https://cs.uwaterloo.ca/~eschost/publications/BoMoSaSc06.pdf",
+    "https://arxiv.org/pdf/2306.16072",
+    "../p192_round72_tail_multipoint_20261130/extractor.cpp",
+    "../p192_round72_tail_multipoint_20261130/row_evaluator.inc",
+    "../p192_degree311_round72_endpoint_20261130/RESULTS.md"
+  ],
+  "open_obligations": [
+    "Nonrational-x kernel-pole fixture for the implemented extension branch",
+    "Physical full-map benefit under a separately frozen matched workload, with all setup and validation costs",
+    "Kernel discovery; opaque arithmetic, conversion and allocation internals",
+    "Cheap mu action, same-curve return and quotient walk",
+    "Full-order unknown-index coverage or concrete priced coordinate-derived selector; no full-order scalar extraction"
+  ],
+  "recommended_next_action": "For the separately open Round72 lead, retain the three original public P192 targets and U=G, prospectively test all four arms at coverage/width 1024/32 and 4096/64 with separately charged sequential references, original G,Q scalar verification and invalid-label/zero-denominator/incomplete-record controls. This bounded engineering test has not run and cannot substitute for full-order extraction. Separately qualify an extension-pole fixture before claiming that branch.",
+  "official_status_change": "none"
+}
