@@ -103,7 +103,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   before the protocol or implementation; Protocol 011 retained as
   `INVALID_EXPERIMENT` after the frozen row conditioned on `T` rather than
   `-T`, recovering 0/2,390 exact witnesses while 11/11 planted random-line
-  controls passed; continuation result PR pending).
+  controls passed; continuation result PR #6036).
   [pcc:unverified]
 
 - [ ] Preregister and test the corrected-sign projective dual pair-line
