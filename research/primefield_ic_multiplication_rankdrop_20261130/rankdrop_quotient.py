@@ -11,7 +11,7 @@ from pathlib import Path
 import sympy as S
 
 PROTOCOL = "PRIMEFIELD-IC-MULTIPLICATION-RANKDROP-QUOTIENT-016"
-SCHEMA = "primefield-ic-multiplication-rankdrop/v1"
+SCHEMA = "primefield-ic-multiplication-rankdrop/v2"
 MASTER = bytes.fromhex("83e159d617d648d085428512f394e4cdb9a3d4287e9cda9ee5dc7f2dfb01209a")
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = {31: (5, 10), 61: (6, 29), 101: (8, 15)}
@@ -208,34 +208,58 @@ def quotient_solver(p, a, b, n, target, random_coefficients=None):
     }
 
 
-def cyclic_coefficients(values, n, p):
-    out = [0] * n
-    for index, value in enumerate(values):
-        out[index % n] = (out[index % n] + value) % p
-    return out
+def factor_base_modulus(valid_x, p):
+    modulus = [1]
+    for x in valid_x:
+        out = [0] * (len(modulus) + 1)
+        for i, value in enumerate(modulus):
+            out[i] = (out[i] - x * value) % p
+            out[i + 1] = (out[i + 1] + value) % p
+        modulus = out
+    return modulus
 
 
-def cyclic_matrix(values, n, p):
-    coefficients = cyclic_coefficients(values, n, p)
-    return [[coefficients[(row - column) % n] for column in range(n)] for row in range(n)]
+def reduce_modulus(values, modulus, p):
+    degree = len(modulus) - 1
+    work = [int(value) % p for value in values]
+    while len(work) > degree:
+        leading = work[-1] % p
+        shift = len(work) - len(modulus)
+        if leading:
+            for j, value in enumerate(modulus):
+                work[shift + j] = (work[shift + j] - leading * value) % p
+        work.pop()
+    return work + [0] * (degree - len(work))
 
 
-def multiplication_matrix(p, a, b, n, target, triple):
+def multiplication_block(values, modulus, p):
+    degree = len(modulus) - 1
+    matrix = [[0] * degree for _ in range(degree)]
+    for column in range(degree):
+        image = reduce_modulus([0] * column + list(values), modulus, p)
+        for row, value in enumerate(image):
+            matrix[row][column] = value
+    return matrix
+
+
+def multiplication_matrix(p, a, b, valid_x, target, triple):
     a1, a2, b0 = triple
     r, s = target
     a0 = (s * (r + b0) - a1 * r - a2 * r * r) % p
     poly_a = [a0, a1, a2]
     poly_b = [b0, 1]
     poly_bf = [int(value) % p for value in poly_mul(poly_b, [b, a, 0, 1])]
-    ma = cyclic_matrix(poly_a, n, p)
-    mb = cyclic_matrix(poly_b, n, p)
-    mbf = cyclic_matrix(poly_bf, n, p)
+    modulus = factor_base_modulus(valid_x, p)
+    degree = len(valid_x)
+    ma = multiplication_block(poly_a, modulus, p)
+    mb = multiplication_block(poly_b, modulus, p)
+    mbf = multiplication_block(poly_bf, modulus, p)
     matrix = []
-    for row in range(n):
+    for row in range(degree):
         matrix.append(ma[row] + mbf[row])
-    for row in range(n):
+    for row in range(degree):
         matrix.append(mb[row] + ma[row])
-    return matrix, (a0, a1, a2, b0)
+    return matrix, (a0, a1, a2, b0), modulus
 
 
 def matrix_rank(matrix, p):
@@ -272,15 +296,13 @@ def section_value(point, coefficients, p):
     return (a0 + a1 * x + a2 * x * x + (x + b0) * y) % p
 
 
-def block_rank_sum(p, a, b, n, target, triple):
+def block_rank_sum(p, a, b, valid_x, target, triple):
     a1, a2, b0 = triple
     r, s = target
     a0 = (s * (r + b0) - a1 * r - a2 * r * r) % p
     total_nullity = 0
     blocks = 0
-    for x in range(1, p):
-        if pow(x, n, p) != 1:
-            continue
+    for x in valid_x:
         av = (a0 + a1 * x + a2 * x * x) % p
         bv = (b0 + x) % p
         fv = (x**3 + a * x + b) % p
@@ -290,15 +312,17 @@ def block_rank_sum(p, a, b, n, target, triple):
     return blocks, total_nullity
 
 
-def section_receipt(p, a, b, n, target, base, triple):
-    matrix, coefficients = multiplication_matrix(p, a, b, n, target, triple)
+def section_receipt(p, a, b, valid_x, target, base, triple):
+    matrix, coefficients, modulus = multiplication_matrix(p, a, b, valid_x, target, triple)
     rank, operations = matrix_rank(matrix, p)
     zero_ids = [i for i, point in enumerate(base) if section_value(point, coefficients, p) == 0]
-    blocks, block_nullity = block_rank_sum(p, a, b, n, target, triple)
+    blocks, block_nullity = block_rank_sum(p, a, b, valid_x, target, triple)
     require(len(matrix) - rank == len(zero_ids) == block_nullity, "nullity bridge")
     return {
         "parameters": list(triple),
         "coefficients": list(coefficients),
+        "factor_base_modulus": modulus,
+        "matrix": matrix,
         "matrix_dimension": len(matrix),
         "matrix_nonzeros": sum(value != 0 for row in matrix for value in row),
         "rank": rank,
@@ -315,12 +339,12 @@ def stream_value(p, n, arm, stream, index):
     return int.from_bytes(hmac.new(MASTER, message, hashlib.sha256).digest(), "big") % p
 
 
-def random_section_receipts(p, a, b, n, arm, target, base):
+def random_section_receipts(p, a, b, n, arm, target, base, valid_x):
     rows = []
     for index in range(32):
         triple = tuple(stream_value(p, n, arm, "random_projective_section", 3 * index + j)
                        for j in range(3))
-        rows.append(section_receipt(p, a, b, n, target, base, triple))
+        rows.append(section_receipt(p, a, b, valid_x, target, base, triple))
     return rows
 
 
@@ -328,12 +352,12 @@ def witness_hash(rows):
     return GEOMETRY.solution_hash(rows)
 
 
-def curve_certificates(p, a, b, n, target, base, solver):
+def curve_certificates(p, a, b, n, target, base, valid_x, solver):
     found = {}
     receipts = []
     for item in solver["triples"]:
         triple = tuple(item["parameters"])
-        receipt = section_receipt(p, a, b, n, target, base, triple)
+        receipt = section_receipt(p, a, b, valid_x, target, base, triple)
         ids = receipt["zero_ids"]
         if len(ids) == 4 and len({base[i][0] for i in ids}) == 4:
             key = tuple(sorted(ids))
@@ -351,17 +375,18 @@ def solve_cell(p, n, arm, include_random_solver=True):
     require(p in FIXTURES and n in (5, 10) and arm in ("fresh", "planted"), "cell")
     a, b = FIXTURES[p]
     base, valid_x = GEOMETRY.factor_base(p, a, b, n)
-    require(len(valid_x) == n and len(base) == 2 * n, "split factor base")
+    require(len(valid_x) >= 4 and len(base) == 2 * len(valid_x), "separable factor base")
     require(all(len({point[1] for point in base if point[0] == x}) == 2 for x in valid_x),
             "separable fibers")
     target, planted, target_seed = GEOMETRY.derive_target(p, a, b, n, arm, base)
     solver = quotient_solver(p, a, b, n, target)
-    certificates, section_receipts, rows = curve_certificates(p, a, b, n, target, base, solver)
+    certificates, section_receipts, rows = curve_certificates(
+        p, a, b, n, target, base, valid_x, solver)
     generic = GEOMETRY.generic_witnesses(base, target, p, a)
     random_coefficients = dense_random_quartic(p, n, arm)
     random_solver = (quotient_solver(p, a, b, n, target, random_coefficients)
                      if include_random_solver else None)
-    random_sections = random_section_receipts(p, a, b, n, arm, target, base)
+    random_sections = random_section_receipts(p, a, b, n, arm, target, base, valid_x)
     return {
         "schema": SCHEMA,
         "protocol_id": PROTOCOL,
@@ -404,7 +429,7 @@ def selftest():
     base, valid_x = GEOMETRY.factor_base(p, a, b, n)
     require(len(base) == 2 * n and len(valid_x) == n, "selftest base")
     for triple in ((0, 0, 0), (1, 2, 3), (30, 4, 9)):
-        receipt = section_receipt(p, a, b, n, target, base, triple)
+        receipt = section_receipt(p, a, b, valid_x, target, base, triple)
         require(receipt["nullity"] == len(receipt["zero_ids"]), "selftest nullity")
     print("rankdrop quotient selftest: pass")
 
