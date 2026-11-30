@@ -52,13 +52,31 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   source-custody regression by regenerating both corpora and their canonical
   and Git-tree source receipts from exact producer
   `9500a033722e819c27e7fa55541225bb7070feb8`, then refreshing the generated
-  assessment and non-authoritative plan pins (Codex, completed local focused
-  replay 2026-11-30, branch
-  codex/genus3-catalog-digest-repair-20261130, draft PR #6096; semantic map
-  and named-record inventories are unchanged from the `1f731506` binary and
-  `fcd3eb16` odd predecessors; hosted default-feature CI replay, publication,
-  and review remain pending; opening the draft is not review evidence; no
-  arithmetic, subgroup, solver, scaling, or advantage claim follows).
+  assessment and non-authoritative plan pins (Codex, merged as PR #6103,
+  final head `42bfbc918d100bb1384f9f0db170de59fcaf4a6e`, merge
+  `8a081962d33864fdd4ea41ba8807f0b623f97b76`; #6096 was prep-only;
+  semantic map and named-record inventories are unchanged from the `1f731506`
+  binary and `fcd3eb16` odd predecessors; hosted artifact-autofix run
+  46486851054 failed at the external AWS store before manifest/removal, and
+  other hosted matrix/review evidence remains pending; automation merge alone
+  is not publication or review evidence; no arithmetic, subgroup, solver,
+  scaling, or advantage claim follows).
+  [pcc:unverified]
+
+- [x] Enrich each admitted-primality-proof direct-prime
+  `prime_quadratic_pullback_v1` sweep candidate with the existing complementary
+  elliptic quotient of the same shifted genus-2 source, explicit quotient
+  formulas, bounded runtime replay, and a fail-closed cross-map nontransport
+  status; retain a structured unsupported block for other direct-prime
+  candidates and declared odd extensions (Codex, completed local evidence
+  2026-11-30, branch codex/companion-quotient-sweep-20261130; isolated
+  exact-source companion harness 4/4, production-source metadata typechecks
+  for the sweeper and plan validator, byte-exact generated assessment at
+  SHA-256 `a1441b0475aae5821f2eb880e78ad15f410f2c9a963be12f784f38239210792f`,
+  plan UID `ef1b51d0db2a7112e764cb44c3692b58b5cc9679e18cd465e70def6fd1312e65`,
+  and assessment semantic verifier zero problems; hosted CI, artifact-store
+  publication, independent divisor-map replay, catalog promotion, and review
+  remain pending).
   [pcc:unverified]
 
 - [x] Preregister and test a nonenumerative solver for the target-conditioned
