@@ -1,0 +1,90 @@
+{
+  "format": "k163-degree45641-admission-v2",
+  "state": "public_reconstruction_passed",
+  "authority": "public NIST sect163k1 parameters and retained public transcript; no KEY or private target",
+  "claim_boundary": "explicit construction, signed correctness, subgroup transport and recovery; no ECDLP advantage or weakness claim",
+  "curve": {
+    "name": "sect163k1",
+    "field": "GF(2^163)",
+    "equation": "y^2 + x*y = x^3 + x^2 + 1",
+    "degree": 45641,
+    "subgroup_order_hex": "4000000000000000000020108A2E0CC0D99F8A5EF"
+  },
+  "lean": {
+    "repository": "aburan28/crypto-lean",
+    "revision": "81b0391",
+    "theorems": [
+      "CryptoLean.Curve.K163ConductorGap.gapDegree_coprime_subgroupOrder",
+      "CryptoLean.Curve.K163ConductorGap.map_generator_order_eq",
+      "CryptoLean.Curve.K163ConductorGap.dlog_transfer_degree45641"
+    ],
+    "source_sha256": {
+      "K163BinaryTower.lean": "b23b83f0b0a2eeb20a8a26b0169fb394f9c4cd241c2f0cf3ec54959e20cdce3e",
+      "K163RetainedWitness.lean": "c360c2eda882f2475b2db4c897d1576fcd682a261c3023ccbd603ebdf05558ed",
+      "K163ConductorGap.lean": "b02fb59877687e6963175fa1081d9f3e967bf06148153e956fefef380c62d4df"
+    }
+  },
+  "degree73_preflight": {
+    "pr": 5782,
+    "merged_head": "f7252ec78f8e25da5feda69be22c010837aaa091",
+    "merge_commit": "58baee40fe369d996eb96bd3a8d6905e5e99f0b4",
+    "positive_samples": 8,
+    "wrong_endpoint_rejections": 8,
+    "frozen_targets": 1024,
+    "native_pullbacks": 42,
+    "state": "passed_and_merged"
+  },
+  "observed": {
+    "forward_kernel_abscissae": 22820,
+    "forward_kernel_sum_hex": "7e8ebeca048c24cc9fce0bd6e5c0947c75dc1cd50",
+    "forward_endpoint_a6_hex": "7b575404640ce600978ba371e5885cb908ded72c4",
+    "dual_kernel_abscissae": 22820,
+    "dual_kernel_sum_hex": "7e8ebeca048c24cc9fce0bd6e5c0947c75dc1cd50",
+    "dual_endpoint_a6_hex": "1",
+    "signed_compositions_equal_degree": true,
+    "wrong_a6_1_endpoint_rejected": true,
+    "subgroup_generator_order_preserved": true,
+    "known_scalar": 12345678,
+    "known_scalar_transport_matches": true,
+    "recovery_scalar_hex": "2df3a0667cccd1651742c675d44e79534fe888ce7",
+    "recovered_target_matches": true
+  },
+  "cost_observation": {
+    "runs": 1,
+    "base_field_additions": 772441690,
+    "base_field_multiplications": 503048058,
+    "base_field_squarings": 1361004,
+    "elapsed_ns": 122173554854,
+    "interpretation": "correctness run only; no timing confidence interval or performance claim"
+  },
+  "evidence": {
+    "forward_dual": {
+      "path": "standalone/evidence/forward-dual.json",
+      "sha256": "d0b2049ae4aa7f2217cb0f5d0f27f187a6398cb040c7c5cbe4731823a2437523"
+    },
+    "retained_preflight": {
+      "path": "standalone/evidence/preflight.json",
+      "sha256": "a14a04882f93022e7fdb651ad3225b1cc03fabe0b466056745effbf3839fac4a"
+    },
+    "rejected_small_tau_predicate": {
+      "path": "standalone/evidence/rejected-small-tau-predicate.json",
+      "sha256": "2ab8dcd24d73a3b5d32c72e960f5b1a480727972b023fb2a2842707a2a291df2"
+    }
+  },
+  "controls": [
+    "exact-order and big-Frobenius retained-witness preflight",
+    "small-tau eigenline rejected before complementary-line use",
+    "forward and dual endpoint descent to GF(2^163)",
+    "wrong source-shaped a6=1 endpoint rejection",
+    "both x-only and signed degree compositions",
+    "known-scalar transport and inverse-degree recovery",
+    "checker mutations for endpoint, composition and image coefficients"
+  ],
+  "open_obligations": [
+    "independent implementation replay",
+    "Lean proof of the concrete point, endpoint and composition certificates",
+    "repeated matched endpoint-versus-native arithmetic measurements",
+    "matched destination ECDLP and complete end-to-end cost comparison"
+  ],
+  "official_status_change": "none"
+}
