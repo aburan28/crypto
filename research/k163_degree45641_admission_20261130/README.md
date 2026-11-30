@@ -164,3 +164,19 @@ derivations (Lopez--Dahab x-only arithmetic and characteristic-two Velu), the
 retained CryptoLean certificate, the merged degree-73 control, and the prior
 K-163 transfer classification. `research-kb` was unavailable (`no executable
 found`), so no novelty claim is made.
+
+## Independent degree-73 forward/dual control
+
+The successor lane adds a disjoint GF(2^37) backend under `degree73-control/`.
+Starting only from the archived forward kernel, it reconstructed the monic
+degree-36 dual kernel by resultant interpolation, checked that it divides the
+endpoint `psi_73`, and returned the endpoint to the source `b = 1` model. Both
+signed compositions equalled multiplication by 73 on eight deterministic
+prime-subgroup points; seven adjacent homomorphism pairs and the known scalar
+12,345,678 passed; the wrong-`b=1` endpoint rejected 8/8 forward images. The
+dual-kernel coefficient commitment is
+`8eee83b3e91d960164c50f62560a3918f53f7f455b941d0c7b5c50ee39ff3db3`.
+[pcc:unverified]
+
+This closes the small control gate only. It does not independently reproduce
+the degree-45,641 K-163 kernel or establish a destination ECDLP advantage.
