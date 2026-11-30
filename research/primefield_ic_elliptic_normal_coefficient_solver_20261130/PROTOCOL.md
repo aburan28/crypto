@@ -102,3 +102,4 @@ loses no section with `B1 != 0`, prove soundness by full coefficient and point
 replay, and prove completeness only for the declared `B1 != 0`, distinct-root
 domain. Sections with `B1=0` are counted and reported as an explicit uncovered
 chart unless a separate frozen branch is added before execution.
+[pcc:unverified]
