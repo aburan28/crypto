@@ -221,6 +221,51 @@ pub struct TensorRunReport {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct ReusableTensorSetupReport {
+    pub schema: &'static str,
+    pub case_id: String,
+    pub base_size: usize,
+    pub topology: RootTopology,
+    pub topology_canonical: String,
+    pub left_entries: usize,
+    pub right_entries: usize,
+    pub peak_live_entries: usize,
+    pub retained_bytes: u64,
+    pub construction_pair_probes: u64,
+    pub construction_point_add_calls: u64,
+    pub construction_local_outputs: u64,
+    pub construction_elapsed_ns: u64,
+    pub messages: Vec<MessageStatistics>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct ReusableQueryReport {
+    pub target: AffinePoint,
+    pub iterated_side: String,
+    pub compatibility_probes: u64,
+    pub compatible_outputs: u64,
+    pub root_point_add_calls: u64,
+    pub binary_searches: u64,
+    pub lookup_hits: u64,
+    pub verified_witnesses: u64,
+    pub sign_vectors_tested: u64,
+    pub sign_replay_point_add_calls: u64,
+    pub stopped_early: bool,
+    pub relation_present: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub first_witness: Option<SelectorWitness>,
+    pub elapsed_ns: u64,
+}
+
+#[derive(Debug)]
+pub struct ReusableKummerIndex {
+    relation: RelationSpec,
+    left: Message,
+    right: Message,
+    setup: ReusableTensorSetupReport,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct DdOrderReport {
     pub slots: [usize; 4],
     pub alphabet_size: usize,
@@ -710,6 +755,134 @@ fn query_messages(
         sign_vectors_tested,
         replay_ok,
     })
+}
+
+impl ReusableKummerIndex {
+    pub fn build(relation: &RelationSpec, topology: &RootTopology) -> Result<Self, String> {
+        relation.validate().map_err(|error| error.to_string())?;
+        topology.validate_balanced()?;
+        let start = Instant::now();
+        let left = build_tree(relation, &topology.left)?;
+        let right = build_tree(relation, &topology.right)?;
+        let construction_elapsed_ns = elapsed_ns(start);
+        let mut messages = left.stats.clone();
+        messages.extend(right.stats.clone());
+        let construction_pair_probes = messages.iter().map(|row| row.child_pair_probes).sum();
+        let construction_point_add_calls = messages.iter().map(|row| row.point_add_calls).sum();
+        let construction_local_outputs = messages.iter().map(|row| row.local_outputs).sum();
+        let retained_bytes =
+            ((left.entries.len() + right.entries.len()) * size_of::<SupportEntry>()) as u64;
+        let peak_buffer_entries = messages
+            .iter()
+            .map(|row| row.output_buffer_bytes as usize / size_of::<SupportEntry>())
+            .max()
+            .unwrap_or(0);
+        let setup = ReusableTensorSetupReport {
+            schema: "prime31.kummer-reusable-setup/v1",
+            case_id: relation.case_id.clone(),
+            base_size: relation.base_size(),
+            topology: topology.clone(),
+            topology_canonical: topology.canonical(),
+            left_entries: left.entries.len(),
+            right_entries: right.entries.len(),
+            peak_live_entries: left
+                .entries
+                .len()
+                .saturating_add(right.entries.len())
+                .max(peak_buffer_entries),
+            retained_bytes,
+            construction_pair_probes,
+            construction_point_add_calls,
+            construction_local_outputs,
+            construction_elapsed_ns,
+            messages,
+        };
+        Ok(Self {
+            relation: relation.clone(),
+            left,
+            right,
+            setup,
+        })
+    }
+
+    pub const fn setup(&self) -> &ReusableTensorSetupReport {
+        &self.setup
+    }
+
+    pub fn visit_witnesses<F>(
+        &self,
+        target: AffinePoint,
+        mut visitor: F,
+    ) -> Result<ReusableQueryReport, String>
+    where
+        F: FnMut(&SelectorWitness) -> Result<bool, String>,
+    {
+        if !self.relation.curve.on_curve(target) {
+            return Err("reusable Kummer query target is off curve".into());
+        }
+        let mut query_relation = self.relation.clone();
+        query_relation.target = target;
+        let target_entry = support_entry(self.relation.curve, Some(target), 0);
+        let (iterated_side, small, other) = if self.left.entries.len() <= self.right.entries.len() {
+            ("left", &self.left, &self.right)
+        } else {
+            ("right", &self.right, &self.left)
+        };
+        let start = Instant::now();
+        let mut compatibility_probes = 0u64;
+        let mut compatible_outputs = 0u64;
+        let mut root_point_add_calls = 0u64;
+        let mut binary_searches = 0u64;
+        let mut lookup_hits = 0u64;
+        let mut verified_witnesses = 0u64;
+        let mut sign_vectors_tested = 0u64;
+        let mut first_witness = None;
+        let mut stopped_early = false;
+
+        'entries: for entry in &small.entries {
+            compatibility_probes += 1;
+            let (outputs, additions) = combine_points(self.relation.curve, *entry, target_entry, 0);
+            root_point_add_calls += additions;
+            for output in outputs.into_iter().flatten() {
+                compatible_outputs += 1;
+                binary_searches += 1;
+                if let Some(matched) = lookup_support(&other.entries, output.key) {
+                    lookup_hits += 1;
+                    let (witness, tested) =
+                        recover_signs(&query_relation, entry.witness | matched.witness)?;
+                    sign_vectors_tested += u64::from(tested);
+                    verified_witnesses += 1;
+                    if first_witness.is_none() {
+                        first_witness = Some(witness.clone());
+                    }
+                    if visitor(&witness)? {
+                        stopped_early = true;
+                        break 'entries;
+                    }
+                }
+            }
+        }
+        Ok(ReusableQueryReport {
+            target,
+            iterated_side: iterated_side.into(),
+            compatibility_probes,
+            compatible_outputs,
+            root_point_add_calls,
+            binary_searches,
+            lookup_hits,
+            verified_witnesses,
+            sign_vectors_tested,
+            sign_replay_point_add_calls: sign_vectors_tested.saturating_mul(8),
+            stopped_early,
+            relation_present: first_witness.is_some(),
+            first_witness,
+            elapsed_ns: elapsed_ns(start),
+        })
+    }
+
+    pub fn query_first(&self, target: AffinePoint) -> Result<ReusableQueryReport, String> {
+        self.visit_witnesses(target, |_| Ok(true))
+    }
 }
 
 pub fn run_topology(
@@ -1565,5 +1738,25 @@ mod tests {
                 Some(changed_relation.target)
             );
         }
+    }
+
+    #[test]
+    fn reusable_index_stops_only_after_a_verified_witness() {
+        let relation = toy_relation(31);
+        let topology = search_balanced_topologies(&relation).unwrap().selected;
+        let index = ReusableKummerIndex::build(&relation, &topology).unwrap();
+        let report = index.query_first(relation.target).unwrap();
+        assert!(report.relation_present);
+        assert!(report.stopped_early);
+        assert_eq!(report.verified_witnesses, 1);
+        assert!(
+            report.compatibility_probes
+                <= index.setup().left_entries.max(index.setup().right_entries) as u64
+        );
+        let witness = report.first_witness.unwrap();
+        assert_eq!(
+            relation.replay(&witness.indices, &witness.signs),
+            Some(relation.target)
+        );
     }
 }

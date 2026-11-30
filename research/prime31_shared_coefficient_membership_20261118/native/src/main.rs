@@ -1,4 +1,5 @@
 use prime31_selector_sat::circuit::{validate_dimacs, BooleanEncoding};
+use prime31_selector_sat::complete_ic::{run_complete_bsgs, run_complete_candidate};
 use prime31_selector_sat::kummer::{topology_scores, KummerEncoding};
 use prime31_selector_sat::kummer_tensor::{
     run_decision_diagrams, run_generic_control, run_topology, search_balanced_topologies,
@@ -85,6 +86,8 @@ fn usage() -> String {
         "  prime31-selector-sat kummer-dd-search <relation.json> <search-or-topology.json>",
         "  prime31-selector-sat kummer-dd-run <relation.json> <holdout-amendment.json>",
         "  prime31-selector-sat kummer-generic-control <relation.json> <search-or-topology.json>",
+        "  prime31-selector-sat kummer-complete-candidate <search-or-topology.json> <targets>",
+        "  prime31-selector-sat kummer-complete-bsgs <m> <targets>",
         "  prime31-selector-sat rr9-generate <B> <known-chart|natural-N> <case.json>",
         "  prime31-selector-sat rr9-stats <case.json>",
         "  prime31-selector-sat tower-shapes",
@@ -305,6 +308,26 @@ fn main() -> Result<(), String> {
             let relation = read_relation(&arguments[1])?;
             let topology = read_topology(&arguments[2])?;
             let report = run_generic_control(&relation, &topology)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?
+            );
+        }
+        "kummer-complete-candidate" if arguments.len() == 3 => {
+            let topology = read_topology(&arguments[1])?;
+            let targets = parse_usize("target count", &arguments[2])?;
+            let report = run_complete_candidate(&topology, targets)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?
+            );
+        }
+        "kummer-complete-bsgs" if arguments.len() == 3 => {
+            let m = arguments[1]
+                .parse::<u64>()
+                .map_err(|_| format!("invalid BSGS m: {}", arguments[1]))?;
+            let targets = parse_usize("target count", &arguments[2])?;
+            let report = run_complete_bsgs(m, targets)?;
             println!(
                 "{}",
                 serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?
