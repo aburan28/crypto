@@ -1323,6 +1323,26 @@ def conductor_compact_parameter80_endpoints(ref, since):
                  source=f"{path}@{commit}")
 
 
+
+def conductor_compact_global_binding(ref, since):
+    """Exact geometry/divisor counts; unreviewed End inference is not a gap record."""
+    path = "research/prime_conductor_gap80_20261031/rust-compact-global-certificate-20261130/evidence.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.compact-global-binding/v1"
+                or data.get("controls_passed") is not True
+                or data.get("parameter_prime") != "604462909808096348171963"):
+            continue
+        for field in ("actual_miller_prefixes", "exact_cubic_norm_identities",
+                      "changed_input_rejections", "degree3_polynomial_identities",
+                      "degree3_point_checks", "degree3_group_pairs",
+                      "degree5_horizontal_lines", "degree5_descending_lines"):
+            emit(f"conductor.compact_geometry.{field}", data.get(field),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                 better="neutral", label="Exact compact geometry control count; global proof independent review pending; not a certified End-gap or timing record",
+                 source=f"{path}@{commit}")
+
+
 def conductor_source_candidate_sizes(ref, since):
     """Native candidate sizes are separate from actually crossed End ratios."""
     path = "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/native-candidate.json"
@@ -1649,6 +1669,7 @@ def main():
     conductor_measured_endpoints(a.ref, a.since)
     conductor_compact_point_qualification(a.ref, a.since)
     conductor_compact_parameter80_endpoints(a.ref, a.since)
+    conductor_compact_global_binding(a.ref, a.since)
     conductor_source_candidate_sizes(a.ref, a.since)
     conductor_memory_frontier(a.ref, a.since)
     jacobian_catalog(a.ref, a.since)
