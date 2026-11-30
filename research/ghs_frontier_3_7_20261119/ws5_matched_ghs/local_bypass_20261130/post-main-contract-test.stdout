@@ -1,0 +1,23 @@
+current_head=ab4d1d7ff4141488d1547854a7228173781c4c5b
+eabd5f4870ea4f5903af28b4815d729973998017e3a7e7a55f56f05c8cf3efcf  src/bin/ecbench.rs
+frozen_sha256=a6a64c7567ef2ad7257fe01b52ecc3139e9f71242639933508fb33d6351d44e0
+
+running 3 tests
+test tests::calibration_refuses_unmatched_or_under_sampled_inputs ... ok
+test tests::expected_run_census ... ok
+test tests::frozen_contract_and_tamper_matrix ... FAILED
+
+failures:
+
+---- tests::frozen_contract_and_tamper_matrix stdout ----
+
+thread 'tests::frozen_contract_and_tamper_matrix' (86952) panicked at src/lib.rs:1171:20:
+called `Result::unwrap()` on an `Err` value: "source-closure identity mismatch: src/bin/ecbench.rs"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::frozen_contract_and_tamper_matrix
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

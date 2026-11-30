@@ -1,0 +1,13 @@
+--- pinned
++++ current
+@@ -480,8 +480,8 @@
+             let px = f.to_mont(p.x);
+             let py = f.to_mont(p.y);
+             ops.field_ops.muls += 2; // parent once
+-            // Interleave up to 4 λ chains when m is large enough that
+-            // the mul latency would otherwise serialize (sib=8 typical).
++                                     // Interleave up to 4 λ chains when m is large enough that
++                                     // the mul latency would otherwise serialize (sib=8 typical).
+             for s in 0..k {
+                 let (i, j, want_minus) = slots[s];
+                 let inv = dxs[s]; // Montgomery

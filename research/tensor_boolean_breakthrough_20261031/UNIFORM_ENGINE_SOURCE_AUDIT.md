@@ -174,32 +174,34 @@ SemanticallyCorrect /\
 | Arity-independent long-engine coefficient | `concrete_long_engine_uniform_coefficient` | Verified |
 | Complete concrete engine wrapper | `concrete_full_engine_uniform_envelope` | Verified under `UniReq` and `r <= inputLength` |
 | Fixed-arity concrete engine rate | `concrete_full_engine_fixed_arity_subexponential` | Verified with quantifiers `forall r, forall k, exists C` |
-| Growing-arity `UniReq` upper bound and remaining phase bounds | `semantic_correct` and phase-bound fields | Open |
+| Explicit production `UniReq` exponent | `ProductionExplicitExponent`, `productionExplicitExponent_req` | Verified with `16*(edgeFamily r).Zu L+127` |
+| Executable unbounded arity schedule | `ProductionGrowingSchedule`, `productionGrowingSchedule_eventually_unbounded` | Verified; bounded search, no choice in the definition |
+| Scheduled complete-engine rate | `concrete_full_engine_explicit_growing_arity_subexponential` | Verified for every admitted `engFullH` call on the explicit schedule |
+| Schedule-specific adapter composition | `concrete_scheduled_remaining_phases_imply_adapter_subexponential` | Verified with the concrete engine field instantiated |
+| Dense `2^(cL/m)` schedule balance | `denseRelationEnvelope_along_schedule` | Verified |
+| Polynomial relation residual and overhead absorption | `denseRelationPolynomialEnvelope_along_schedule`, `lengthPolynomialCost_along_schedule` | Verified |
+| Concrete sufficient adapter inequalities | `dense_relation_polynomial_overhead_imply_adapter_subexponential` | Verified conditionally on machine-to-envelope, semantic, and seed-independence inputs |
+| Remaining operational relation/linear-algebra and schedule-setup/recovery/verification bounds | Pointwise `relationBound` and `overheadBound` inputs | Open |
 
-The target build completed 9,696 jobs and the full scoped proof gate reports
-`PASS 689 thm 0 trusted`.  `#print axioms` reports
-`[propext, Quot.sound]` for the phase and certificate bound, and additionally
-`Classical.choice` for the retry bridge and final scheduled theorem.  No
-project-specific axiom occurs.
+The latest target build completed 9,701 jobs and the full scoped proof gate
+reports `PASS 737 thm 0 trusted`. `#print axioms` reports no dependency for
+the unboundedness-to-denominator bridge, `[propext, Quot.sound]` for product
+closure, and the standard `[propext, Classical.choice, Quot.sound]` set for
+the dense, polynomial, and final adapter theorems. No project-specific axiom
+occurs.
 
 ## Remaining formal obligations
 
-1. Prove a growing-arity upper bound for the production `UniReq` value. The
-   checked lower bound shows that every exponent already pays
-   `20532*(r+1)*Xs(n)^3`; a balanced upper bound of order `n/(r+1)` can hold
-   only when `20532*(r+1)^2*Xs(n)^3` fits in a constant multiple of `n`.
-   The fixed-family `uniReq_expG` theorem does not establish this quantifier
-   order.
-2. Connect the checked concrete wrapper to the engine phase function used by
-   `ECDLPAdapterCostCertificate`, using the growing-arity `UniReq` upper bound
-   rather than a hidden fixed-`r` constant.
-3. Supply the remaining explicit phase bounds required by
-   `ECDLPAdapterCostCertificate`; the generic natural-number exponent,
-   half-density retry multiplication, and schedule composition are now
-   checked.
-4. Prove the per-round cost is seed-independent or replace the fixed-cost
+1. Prove an operation-count inequality from the concrete relation assembly
+   and linear-algebra implementation to the checked polynomial-residual
+   `2^(cL/m)` envelope.
+2. Prove a polynomial operation-count inequality for evaluating the explicit
+   bounded-search schedule and value exponent, Howell recovery, and final
+   verification.
+3. Prove the per-round cost is seed-independent or replace the fixed-cost
    multiplication with a seed-dependent expected-work theorem.
-5. Only then instantiate the checked consumer theorem as a subexponential
-   prime-field ECDLP theorem.
+4. Supply the end-to-end semantic correctness theorem and only then
+   instantiate the checked consumer as a subexponential prime-field ECDLP
+   theorem.
 
 [pcc:unverified]

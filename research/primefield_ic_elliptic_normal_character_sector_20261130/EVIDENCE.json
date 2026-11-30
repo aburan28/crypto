@@ -1,0 +1,102 @@
+{
+  "protocol_id": "PRIMEFIELD-IC-ELLIPTIC-NORMAL-CHARACTER-009",
+  "source_commit": "2b92a95f15",
+  "source_pr": 6024,
+  "result_pr": 6027,
+  "replay": {
+    "byte_identical": true,
+    "result_bytes": 45217,
+    "result_a_sha256": "163e132624ebf8ae40d6043afbe91fabcac2be41ce21268141e752aa28390244",
+    "result_b_sha256": "163e132624ebf8ae40d6043afbe91fabcac2be41ce21268141e752aa28390244"
+  },
+  "verification": {
+    "status": "VERIFIED",
+    "bytes": 292,
+    "sha256": "baf11d10eb00695688599a26b6a0527489d9666b8c93749a7c9c5235bc4fafc0",
+    "mutations_rejected": [
+      "target",
+      "primitive_root",
+      "coset",
+      "quartic",
+      "section",
+      "witness",
+      "control_hash",
+      "decision"
+    ]
+  },
+  "lean": {
+    "version": "4.34.1",
+    "mathlib_revision": "d13f23b723b8a846827a245b89c10fc7d3f11612",
+    "source_sha256": "9717d2f7bae98eb800bd0c91be182909ea133756d81af88a4f9bda1265af0652",
+    "theorems": [
+      "CharacterSector.completion_sound",
+      "CharacterSector.completion_complete",
+      "CharacterSector.valid_iff_emitted",
+      "CharacterSector.sector_five_neutral_count",
+      "CharacterSector.sector_five_control_count",
+      "CharacterSector.sector_ten_neutral_count",
+      "CharacterSector.sector_ten_control_count"
+    ],
+    "sorry_ax": false,
+    "axioms": ["propext", "Classical.choice", "Quot.sound"]
+  },
+  "candidate": {
+    "cosets": {"5": 0, "10": 0},
+    "targets_recalled": 8,
+    "targets_total": 12,
+    "witnesses_recalled": 23,
+    "witnesses_total": 255,
+    "false_positives": 0,
+    "quartics_evaluated": 138,
+    "triple_attempts": 780,
+    "inverse_trials": 8878,
+    "planted_witnesses_recalled": 1,
+    "planted_cells": 6
+  },
+  "control": {
+    "cosets": {"5": 1, "10": 2},
+    "targets_recalled": 8,
+    "targets_total": 12,
+    "witnesses_recalled": 25,
+    "witnesses_total": 255,
+    "false_positives": 0,
+    "quartics_evaluated": 138,
+    "triple_attempts": 780,
+    "inverse_trials": 8878,
+    "planted_witnesses_recalled": 1,
+    "planted_cells": 6
+  },
+  "complete_quartic_control": {
+    "quartics": 1290,
+    "inverse_trials": 82990,
+    "inverse_trial_reduction_ratio": 9.347826086956522
+  },
+  "membership": {
+    "overlap": 0,
+    "candidate_only": 23,
+    "control_only": 25,
+    "note": "the frozen product cosets are disjoint by construction"
+  },
+  "cells": [
+    {"p": 31, "n": 5, "arm": "fresh", "generic": 3, "candidate": 2, "control": 1},
+    {"p": 31, "n": 5, "arm": "planted", "generic": 4, "candidate": 0, "control": 0},
+    {"p": 31, "n": 10, "arm": "fresh", "generic": 41, "candidate": 6, "control": 3},
+    {"p": 31, "n": 10, "arm": "planted", "generic": 55, "candidate": 3, "control": 7},
+    {"p": 61, "n": 5, "arm": "fresh", "generic": 0, "candidate": 0, "control": 0},
+    {"p": 61, "n": 5, "arm": "planted", "generic": 3, "candidate": 1, "control": 0},
+    {"p": 61, "n": 10, "arm": "fresh", "generic": 45, "candidate": 4, "control": 2},
+    {"p": 61, "n": 10, "arm": "planted", "generic": 45, "candidate": 2, "control": 3},
+    {"p": 101, "n": 5, "arm": "fresh", "generic": 0, "candidate": 0, "control": 0},
+    {"p": 101, "n": 5, "arm": "planted", "generic": 1, "candidate": 0, "control": 1},
+    {"p": 101, "n": 10, "arm": "fresh", "generic": 26, "candidate": 1, "control": 2},
+    {"p": 101, "n": 10, "arm": "planted", "generic": 32, "candidate": 4, "control": 6}
+  ],
+  "decision": "CHARACTER_NEUTRAL_COVERAGE",
+  "limits": [
+    "The product-one sector is incomplete.",
+    "Candidate witness recall does not exceed the matched nonzero coset.",
+    "The panel contains three small toy curves with root-of-unity factor bases.",
+    "The Lean proof certifies sector generation and finite counts, not witness yield or runtime.",
+    "No complete target descent, scalar recovery, or generic-prime-field asymptotic result is established."
+  ]
+}

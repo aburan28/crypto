@@ -65,3 +65,35 @@ Amendment 1's k-sweep (`mechanism_f4.json`).
 At m = 4, b = 18 (instance 0) FULL, CHAIN and TREE all ended unfinished at 180 s, so the rung gives no
 comparison. The remaining m = 4 rungs (b = 18 instances 1-3, b = 20, 22, 24) are dropped. The m = 4 rows
 are kept in `ladder_f4_m4_final_out.json` / `.log`. The k-sweep (`mechanism_f4.json`) runs next, unchanged.
+
+## Amendment 5 (2026-11-30, written before any data it governs)
+
+Purpose: give the m = 4 decision rule three compared rungs. Only b = 12 and 14 had FULL and the split
+arms both finished at the 180 s deadline.
+
+- Runs A5a (`a5_rungs.json`): m = 4, b in {12, 13, 14, 15}, 4 instances, 180 s deadline, otherwise
+  unchanged (seeds, arms, order, A/A, gate, D = 2k + 16, one thread). b = 13 gives k = 10, b = 15 gives
+  k = 13. Rungs b = 12 and 14 reuse the frozen seeds, so they replay the original instances; their
+  times serve as a replay check against `ladder_f4_m4_final_out.json`.
+- Run A5b (`a5_long16.json`): m = 4, b = 16, 4 instances, deadline 900 s for every arm.
+- Solver: unchanged source. No commit touches `src/cryptanalysis/f4_fp*`, `groebner_f4.rs`, `fx_hash.rs`,
+  `Cargo.toml` or `Cargo.lock` between the original ladder and now; the example changed only by rustfmt.
+  Binary sha256: 7c9cd693e014c7f5e7b5186b34c45772c997a211ba1730589b4a518245ef15bb.
+- Decision rule: unchanged, applied to the A5a/A5b rows. Top three rungs where every arm finished on
+  4/4 instances, split faster (or slower) on >= 3/4 per rung, median ratio beyond the A/A spread.
+  A5b counts only if FULL finishes within 900 s on 4/4.
+- Replay criterion: an A5a b = 12/14 instance replays if its solution projection is equal and every
+  arm's wall time is within max(25 %, 3 x A/A spread) of the original.
+
+Amendment 5 execution note (2026-11-30): the first A5a attempt overlapped a `cargo build` of the
+profiling example, which recompiled the library on all cores. Its rows are retained as
+`a5_rungs_CONTAMINATED_out.json` / `.log` and are excluded. A5a is re-run from scratch, unchanged,
+once no build or other heavy process is running (checked with `pgrep cargo rustc` before launch).
+
+Amendment 5 execution note 2 (2026-11-30): the first A5b attempt ended when the kernel OOM-killed
+FULL at m = 4, b = 16, instance 0 (13.9 GB resident of 16 GB; dmesg) before the 900 s deadline, and
+the driver crashed on the empty report. The driver now records a run with no report as unfinished
+(`memory_limit` or `rcN`) and caps each solver process at SPLIT_AB_MEM_GIB = 12 GiB of address space
+(RLIMIT_AS), so a run that outgrows memory fails cleanly. This changes no timing of finished runs; an
+arm that hits the cap counts as not finished, like a timeout. A5b is re-run from scratch with the cap,
+after the f4-vs-msolve follow-up (no overlap).
