@@ -61,10 +61,10 @@ only about the named generated subgroup, not the ambient curve order.
 The repository-tracked corpus is
 `docs/curves/binary-subgroup-transfer-certificates.json`: 495,590 bytes,
 SHA-256
-`8d8fb1de5ea139ee76fdb95878d4dd2670115508c34611ed8ff3bbfa3b06fcd1`.
+`e67070928040d848b503954db224e6a0e708b77ddac6f428c2bdbd9a71e1f3c4`.
 It records producer revision
-`1f731506ba168593c0d51ec1d42faa51ee836ab7`, length-framed source digest
-`3d4ee6e7cad7361d674c433da1b2b6c901c770c00d2e85e52e5b7ac111ac708b`,
+`9500a033722e819c27e7fa55541225bb7070feb8`, length-framed source digest
+`50892e9496842d9c55e6b86ead4f4779a3bd6735c35376ccc0d93f0002dd0509`,
 176 maps, 144 maps with named subgroups, 32 without, 147 supported
 named-subgroup records, and zero failed records. The
 producer revision and compiler string inside the JSON are caller-supplied;
@@ -76,19 +76,38 @@ exact subgroup order.
 [pcc:unverified]
 
 The Rust 1.98 canonical replay is retained at
-[`binary-transfer-catalog-canonical-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json).
+[`binary-transfer-catalog-canonical-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-9500a033.json).
 It is 1,681 bytes with SHA-256
-`0f02058124b32cba4d388c265de2c3bef570545575c0861dd7f1d836bc7e3d3e`.
+`cf432476c02a5b75f94231da784db09b3d5f5ebb1ada1f6c7a371d054db3211f`.
 It reports `verified_complete`, exact canonical bytes, all 176 maps and 147
 named generators replayed, and zero failed records. The deterministic
 repository-mode source receipt is
-[`binary-transfer-catalog-source-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json),
+[`binary-transfer-catalog-source-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json),
 4,959 bytes with SHA-256
-`34e63daa526c5357d8733e4e475426204cfceede6db2ad953862974432fe9914`.
+`6d570a637e2c670108d35c910e2a1908f98725ea3405c066bbf6fe6be3d02222`.
 It binds all 21 reviewed paths to the producer Git tree and recomputes the
 recorded source digest with every check true.
 
-The immediate metadata-only predecessor is preserved in repository history at
+The immediate source-custody predecessor is preserved as the 495,590-byte
+corpus from producer `1f731506ba168593c0d51ec1d42faa51ee836ab7`, at
+SHA-256
+`8d8fb1de5ea139ee76fdb95878d4dd2670115508c34611ed8ff3bbfa3b06fcd1`
+with source digest
+`3d4ee6e7cad7361d674c433da1b2b6c901c770c00d2e85e52e5b7ac111ac708b`.
+Its 1,681-byte canonical receipt
+[`binary-transfer-catalog-canonical-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json)
+has SHA-256
+`0f02058124b32cba4d388c265de2c3bef570545575c0861dd7f1d836bc7e3d3e`,
+and its 4,959-byte source receipt
+[`binary-transfer-catalog-source-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json)
+has SHA-256
+`34e63daa526c5357d8733e4e475426204cfceede6db2ad953862974432fe9914`.
+The current and immediate-predecessor corpora are identical after removing
+the `producer` object: the source-routing custody refresh changes producer
+metadata, not the 176-map inventory or any recorded arithmetic disposition.
+[pcc:unverified]
+
+The older metadata-only predecessor is preserved in repository history at
 package head `801f034025306ef71ae13cb9356dd8584a1659c7`. It bound registry
 SHA-256
 `2e927513f51802827ee918068a71462b86ef07601e8f236b987508b2eb2195f0`
@@ -104,23 +123,24 @@ The current successor binds registry
 `57bb99abf09a4e7b3f4cba00eac88cbca7524123c0bc0426d98b92a396f41885`
 and cover graph
 `32afa6661999572587a695fe7659207cc24961135b15c838fe7da8d76a963b29`.
-Only those input metadata digests changed: producer revision, framed source
-digest, 176-map inventory, 144/32 binding split, and 147/147 conditional result
-are unchanged. [pcc:unverified]
+Those two input metadata digests distinguish the package-head predecessor
+from the `1f731506` successor; the later `9500a033` custody refresh leaves
+them and the 176-map, 144/32 binding, and 147/147 conditional-result
+population unchanged. [pcc:unverified]
 
 The local corpus-producing Rust 1.98 `hyperelliptic-cover` executable is
-14,345,336 bytes at SHA-256
-`a87e5777ecd9265a0f494021613f94b867723ce1ae5b1661c47013e9e35b15a1`;
-its package-specific release build used optimization level 1 and 256 codegen
-units to remain below the local memory ceiling.
-These are local same-implementation and source-custody receipts; hosted package
+26,639,304 bytes at SHA-256
+`65bc396497bad1f5cd5f18f13acd3282efb78a819274f08f7c8ed7bb80048710`.
+It was built from the exact `9500a033` source with Rust 1.98.1 and
+`--no-default-features` under the local memory ceiling. These are local
+same-implementation and source-custody receipts; hosted default-feature
 replay, independent arithmetic, signed standing, and required review remain
 open.
 [pcc:unverified]
 
 ## Historical package and corpus evidence
 
-The immediate binary predecessor from producer
+The earlier pre-compile-fix binary predecessor from producer
 `fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` remains immutable historical
 evidence: its 495,590-byte corpus has SHA-256
 `f13ba7aeca4735bc8d9d88ae9adb82e5fc3f2a8bcf353f111892bda0a675992a`

@@ -699,6 +699,63 @@ Lemma 6.5 and Section 6.4 of the pinned `ECDLPv2/v2/paper.pdf`, the merged
 
 [pcc:unverified]
 
+## 2026-11-30 conditional eager Howell bit-work bridge
+
+`MachinePrimeHowellBitCost.lean` converts the checked eager count into an
+explicit conditional bit-work theorem without assigning constant bit time to
+`ZMod` operations. `HowellUnitBitCost` is the maximum of five supplied prices:
+modular ring arithmetic, modular inverse, zero test, array write, and residue
+conversion. Thus the concrete solver call obeys
+
+```text
+EagerPrimeHowellBitWork <=
+  (36*s+6) * max(ring, inverse, zero-test, write, conversion).
+```
+
+The theorem `eagerPrimeHowellBitWork_le_scheduled` connects that actual call
+to `EagerHowellScheduledBitWork` under the sole shape premise
+`s <= rows m L`. Given
+
+```text
+rows m L <= C_r * (L+1)^d_r
+each supplied unit cost m L <= C_u * (L+1)^d_u,
+```
+
+`eagerPrimeHowellBitWork_le_lengthPolynomial` and
+`eagerHowellScheduledBitWork_le_lengthPolynomial` prove the common envelope
+
+```text
+((36*C_r+6)*C_u) * (L+1)^(d_r+d_u).
+```
+
+The scheduled Howell phase is consequently subexponential on
+`ProductionGrowingSchedule`. The final adapter theorem fills this component
+while preserving the relation bound, other overhead bound, semantic
+correctness, and retry seed-independence as explicit premises. The five unit
+cost bounds and the polynomial row bound are also premises: the theorem does
+not establish a Turing-machine runtime for Mathlib's evaluator. In particular,
+the pinned `ZMod.inv` delegates to `Nat.gcdA`, for which the reviewed source
+contains correctness but no checked bit-runtime theorem.
+
+Validation command and result:
+
+```text
+lake build MachinePrimeHowellBitCost
+Build completed successfully (9704 jobs).
+```
+
+A temporary `#print axioms` audit reported `[propext]` for the pure scheduled
+polynomial envelope and `[propext, Classical.choice, Quot.sound]` for the
+fixed-solver, actual-to-scheduled, actual polynomial, scheduled asymptotic, and
+adapter theorems. The audit file was removed.
+
+Sources checked: the repository KB wrapper was unavailable. Direct pinned
+source review used `TensorBoundaryBounds.lean`,
+`ECDLPScheduledPhaseBounds.lean`, `MachinePrimeHowellEagerCost.lean`, and
+Mathlib's `Data/ZMod/Basic.lean` implementation of `ZMod.inv` via `Nat.gcdA`.
+
+[pcc:unverified]
+
 ## 2026-11-30 explicit growing-arity production schedule
 
 Requested scope was a growing-arity upper bound for the production `UniReq`
