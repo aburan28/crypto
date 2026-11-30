@@ -1309,10 +1309,11 @@ fn exhaustive_picard_oracle_checks_arithmetic_and_both_transfer_compositions() {
     // zero repeated finite support. Pinned counters distinguish that absence
     // from a weakened or accidentally skipped coverage check; unpinned
     // fixtures retain the historical positive-support discovery gate.
-    if EXPECTED_SUPPORT_COUNTERS
-        .map(|expected| expected.1 > 0)
-        .unwrap_or(true)
-    {
+    let require_repeated_support = match EXPECTED_SUPPORT_COUNTERS {
+        Some(expected) => expected.1 > 0,
+        None => true,
+    };
+    if require_repeated_support {
         assert!(repeated_support > 0);
     }
     assert!(shared_support_pairs > 0);
