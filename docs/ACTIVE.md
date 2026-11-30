@@ -99,7 +99,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   enumerate intersections of pair-lines through section parameters, recover
   exact four-point witnesses, and compare with generic pair-sum and matched
   random-plane controls (Codex, started 2026-11-30, branch
-  research/primefield-ic-dual-pair-lines-20261130; draft PR pending).
+  research/primefield-ic-dual-pair-lines-20261130; draft PR #6032).
   [pcc:unverified]
 
 - [ ] Implement coordinate-only compact-point membership/projection/lift and explicit reverse-kernel certificate for the actual80-bit model before matched endpoint integration (Codex, started 2026-11-30, branch research/conductor-compact-point-interface-20261130). [pcc:unverified]
