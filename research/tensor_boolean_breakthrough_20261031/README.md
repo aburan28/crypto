@@ -552,7 +552,8 @@ The null changes only the global wiring of interior ports while preserving the v
     write, and successful residue conversion; it excludes array reads and
     evaluation cost of the supplied input function. It remains separate from
     `ZMod` bit complexity. `lake build MachinePrimeHowellEagerCost` completes
-    9,691 jobs. [pcc:unverified]
+    9,691 jobs and the full scoped proof gate reports
+    `PASS 791 thm 0 trusted`. [pcc:unverified]
 43. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
 44. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
