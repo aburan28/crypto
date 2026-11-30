@@ -1,0 +1,145 @@
+# K-163 degree-45,641 public forward/dual reconstruction
+
+This lane reconstructs an explicit degree-45,641 isogeny and its dual for the
+public NIST sect163k1 curve without mounting `KEY`, reading an encrypted
+producer, or using a private target. It turns the retained public x-coordinate
+from CryptoLean PR #47 into an executable kernel line, constructs both
+endpoints, evaluates signed point maps, checks both compositions, and recovers
+a transported public subgroup target.
+
+The result is a construction/correctness/transfer certificate. It does not
+show that the endpoint DLP is cheaper and does not establish a weak curve.
+No PCC claim is minted.
+
+## Result
+
+The source-exact Rust run in
+`standalone/evidence/forward-dual.json` (SHA-256
+`d0b2049ae4aa7f2217cb0f5d0f27f187a6398cb040c7c5cbe4731823a2437523`)
+records:
+
+| check | observed result |
+|---|---|
+| retained x-coordinate | nonzero, exact order 45,641 |
+| big Frobenius | `x(pi(P)) = x([7196]P)`, exact relative x-period 20 |
+| forward kernel | 22,820 nonzero abscissae |
+| forward kernel sum | `0x7e8ebeca048c24cc9fce0bd6e5c0947c75dc1cd50` in GF(2^163) |
+| forward endpoint | `a6 = 0x7b575404640ce600978ba371e5885cb908ded72c4` |
+| complementary line | `tau(P)` is independent of `P`; its forward image has exact order 45,641 |
+| dual kernel | 22,820 nonzero abscissae; sum is the same base-field value |
+| dual endpoint | exactly `a6 = 1`, the original sect163k1 model |
+| compositions | forward-dual and dual-forward equal signed `[45641]`, not only up to sign |
+| wrong endpoint | the certified generator image is off the source-shaped `a6 = 1` mutation |
+| NIST subgroup | the mapped generator retains order `n` |
+| known-log control | scalar 12,345,678 transports unchanged |
+| recovery | dual gives `[45641]Q`; multiplication by `45641^-1 mod n` recovers `Q` |
+
+The recovery scalar is
+`0x2df3a0667cccd1651742c675d44e79534fe888ce7`.
+
+The raw result's final `scope` string is stale: it was written before the same
+run reached the signed-composition and subgroup-recovery fields and still says
+those checks are open. The Boolean fields and coordinates above are the actual
+observations; this typed admission record corrects the scope label without
+rewriting the frozen raw bytes.
+
+The initially attempted predicate, “the retained point lies on a small-tau
+eigenline,” was false and is preserved in
+`standalone/evidence/rejected-small-tau-predicate.json`. That failure supplied
+the complementary line: because the only tau eigenvalues modulo 45,641 are
+19,683 and 25,959, failure of both equalities proves `tau(P)` is independent
+of `P`. Both roots raised to 163 equal 7,196, so the big Frobenius is scalar
+on every line even though small tau is not.
+
+## Evidence chain
+
+- CryptoLean revision `81b0391`, PR
+  [#47](https://github.com/aburan28/crypto-lean/pull/47):
+  - `K163BinaryTower.lean` SHA-256
+    `b23b83f0b0a2eeb20a8a26b0169fb394f9c4cd241c2f0cf3ec54959e20cdce3e`;
+  - `K163RetainedWitness.lean` SHA-256
+    `c360c2eda882f2475b2db4c897d1576fcd682a261c3023ccbd603ebdf05558ed`;
+  - `K163ConductorGap.lean` SHA-256
+    `b02fb59877687e6963175fa1081d9f3e967bf06148153e956fefef380c62d4df`.
+- Lean theorem names used at the transfer boundary:
+  `gapDegree_coprime_subgroupOrder`, `map_generator_order_eq`, and
+  `dlog_transfer_degree45641`.
+- Degree-73 positive/wrong-endpoint control: crypto PR
+  [#5782](https://github.com/isogeny-labs/crypto/pull/5782), merged head
+  `f7252ec78f8e25da5feda69be22c010837aaa091`, merge commit
+  `58baee40fe369d996eb96bd3a8d6905e5e99f0b4`.
+- Producer: `src/cryptanalysis/k163_isogeny_admission.rs`.
+- Repository CLI: `src/bin/k163_isogeny_preflight.rs`.
+- Source-exact isolated driver and checker: `standalone/`.
+- Source-linked visual record: [`REPORT.md`](REPORT.md), editable
+  [`map-certificate.svg`](map-certificate.svg), and rendered
+  [`REPORT.pdf`](REPORT.pdf).
+
+Rebuild the rendered visual from this directory with:
+
+```sh
+XDG_CACHE_HOME=/tmp/k163-report-cache \
+  inkscape map-certificate.svg --export-filename=map-certificate.png --export-width=1800
+XDG_CACHE_HOME=/tmp/k163-report-cache \
+  pandoc REPORT.md --pdf-engine=xelatex --resource-path=. \
+    -V mainfont='DejaVu Sans' -V geometry:margin=18mm \
+    -V colorlinks=true -V linkcolor=blue -V urlcolor=blue -o REPORT.pdf
+```
+
+The checker validates exact endpoints, all correctness booleans, operation
+counts, the 20-coefficient forward-image digest, and three known-false
+mutations (wrong endpoint, failed signed composition, changed image). Its
+self-test passes on the frozen result.
+
+## Cost boundary
+
+The accepted single run reports 772,441,690 GF(2^163) additions,
+503,048,058 multiplications, 1,361,004 squarings, and 122.173554854 seconds
+of process-internal elapsed time on this shared development container. These
+counts include forward/dual construction, multiple full point evaluations,
+both compositions, subgroup-order checking and recovery.
+
+This is one correctness run, not a benchmark panel. The complete comparison
+remains:
+
+`C_new = C_construction + C_transfer + C_destination + C_recovery + C_verification`.
+
+`C_construction`, sampled transfer, recovery and verification now have an
+executable ledger. `C_destination` and matched native-versus-endpoint ECDLP
+measurements are unmeasured. No timing confidence interval or speed claim is
+therefore reported.
+
+## Artifact and replay policy
+
+- Every replay uses a fresh output directory; `run-fresh.sh` refuses an
+  existing path and a `KEY`-bearing environment.
+- The checked-in JSON is small. Derived `target/` trees and build stderr are
+  excluded. Any future root lists, kernel polynomials, or output above 10 MiB
+  go to the artifact store with a checked-in SHA-256 manifest, not Git.
+- Never overwrite the frozen evidence. A new source revision receives a new
+  output directory and schema/manifest receipt.
+- Future scientific reruns require `scripts/checkpoint.sh gate`. The current
+  host lacks the upload token/profile; the final packaging checker was run,
+  but no further mathematical run was launched after that gate failed.
+- Preserve failures. The rejected small-tau predicate and the monolithic
+  build/disk failures remain disclosed; they are not recast as curve results.
+
+## Remaining obligations
+
+1. Reimplement the construction independently (PARI/Magma/Sage or a disjoint
+   Rust field backend) and compare both endpoints, the mapped generator and
+   both signed compositions.
+2. Formalize the concrete retained-point order, Frobenius scalar action,
+   endpoint coefficients and map compositions in Lean; the current Lean
+   theorem is conditional on a forward/dual pair.
+3. Run repeated, interleaved native-versus-endpoint scalar arithmetic and
+   matched ECDLP controls with setup, map, recovery and verification charged.
+4. Only an endpoint arithmetic or solver reduction surviving that complete
+   cost comparison could support a weakness assertion. The conductor gap by
+   itself cannot.
+
+Sources checked: the repository's `binary_torsion_walk` and `binary_velu`
+derivations (Lopez--Dahab x-only arithmetic and characteristic-two Velu), the
+retained CryptoLean certificate, the merged degree-73 control, and the prior
+K-163 transfer classification. `research-kb` was unavailable (`no executable
+found`), so no novelty claim is made.
