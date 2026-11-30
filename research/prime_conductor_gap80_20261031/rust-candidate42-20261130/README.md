@@ -76,3 +76,9 @@ The frozen backend performs one warmup plus six measured rounds, rotating model 
 ## Checked forward outcome
 
 [pcc:unverified] main-a completes with quotient a13381251106875372845017158/b13962764551097964890709350 and all3 actual images, full1562056092053 pair coverage. Independent check-main-a passes fresh endpoint counts, exact q-order/scalar laws and End-order predicates, establishing source1/target3124112184107. Whole raw/certificate/report are separate from immutable native candidate flags. [Report,graph,PDF](../reports/run-20261130T0654Z/REPORT.md). The dedicated forward-only progress metric records42bits; the existing dual-backed metric stays40bits pending the new dual. Probe/dual and new endpoint panel are not yet completed. Construction cost is L0 diagnostic/unpriced, not admitted speed evidence.
+
+## Checked auxiliary image and source custody
+
+[pcc:unverified] probe-a and check-probe-a pass: actual auxiliary quotient/count, twist identity with C, nonzero exact ell-order image and3 actual main images for dual input. Whole raw/result manifests plus [report/graph/PDF](../reports/run-20261130T0730Z/REPORT.md) preserve the stage; actual dual compositions remain pending.
+
+The frozen e33 program's build-source files are checked from committed9c16eb67568b22af94a95d02b2eed86ac8c3e958 against their original run-manifest hashes. Runtime native files, actually executed scripts and inputs still hash in place, and the current checkpoint must be clean/exactly published. Thus subsequent source development does not substitute an unqualified executable into this frozen run. frozen-source-binding.txt records the unchanged source digests.
