@@ -19,10 +19,10 @@ a vertical becomes $g-dx_AU^2$, with the original square flags. All denominators
  A_w=dBU,\quad B_w=AU;\qquad
  X=\frac{g}{dU^2},\ C=-\frac{g}{d^2U^3},\ A=\frac{B_w}{U},\ B=\frac{A_w}{dU}.
 \]
-\begin{center}\begin{tikzpicture}[>=Stealth,node distance=9mm and10mm,every node/.style={draw,rounded corners,align=center,font=\small}]
+\begin{center}\begin{tikzpicture}[>=Stealth,node distance=9mm and35mm,every node/.style={draw,rounded corners,align=center,font=\small}]
 \node(f){Finite chart\\actual saved tuples};\node(o)[right=of f]{Origin unit chart\\explicitO=(0,0,1,0)};
 \node(g)[below=of o,dashed]{Global smooth normalization\\descent/dual/End inference};
-\draw[<->](f)--node[above,draw=none]{exact transition}(o);\draw[->,dashed](o)--(g);
+\draw[<->](f)--node[above,draw=none,font=\scriptsize]{exact transition}(o);\draw[->,dashed](o)--(g);
 \end{tikzpicture}\end{center}
 \noindent\textbf{Executable controls.} GP checks formal source series through order15, F(0)=1, unit-root/log-exp/root/norm identities, Jacobian minor, all eligible saved-point transitions and exact round trips. X=0/C=0 remain finite-chart points and are counted as excluded from the overlap. Per context a nonroot and a nontrivial Kummer branch with wrong descent norm must fail. Fixed4 degree3,60 degree19 and1 degree80 contexts; no unexecuted count is a result. Copier30s/GP120s,2GiB VM/512MB stack. Preserve all failures before correction. [pcc:unverified]
 \newpage
