@@ -1667,8 +1667,23 @@ def p192_degree311_quadratic_bridge(ref, since):
                  source=f"{path}@{commit}")
 
 
+def p192_degree311_endpoint_invalid_attempt(ref, since):
+    """Record a closed failed qualification, never its unqualified performance counters."""
+    path = "benchmarks/records/20261130T1656Z-p192-degree311-round72-endpoint.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") == "bench.record/v1" and record.get("status") == "invalid":
+            emit("p192.degree311.round72_endpoint.invalid_qualification", 1,
+                 date=date, problem="p192-degree311-round72-endpoint",
+                 unit="count", better="neutral", kind="event",
+                 label="First qualification invalid: incomplete byte bindings; no performance admission",
+                 source=f"{path}@{commit}")
+
+
 def main():
     a = args()
+    p192_degree311_endpoint_invalid_attempt(a.ref, a.since)
     p192_degree311_quadratic_bridge(a.ref, a.since)
     orbit_hash_support(a.ref, a.since)
     p192_round72_tail_multipoint(a.ref, a.since)
