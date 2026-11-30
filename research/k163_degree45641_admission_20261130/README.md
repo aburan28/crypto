@@ -150,8 +150,9 @@ therefore reported.
 1. Reimplement the construction independently (PARI/Magma/Sage or a disjoint
    Rust field backend) and compare both endpoints, the mapped generator and
    both signed compositions.
-2. Bind the concrete retained-point order, Frobenius scalar action, and the
-   degree-22,820 kernel polynomial to the reported Hasse aggregates in Lean.
+2. Bind the concrete retained-point order and Frobenius scalar action, then
+   bind the resulting 1,141 degree-20 orbit factors and degree-22,820 kernel
+   polynomial to the reported Hasse aggregates in Lean.
    The generic theorem now proves that the producer's literal three-register
    fold equals `h^[j](x)/h(x)` for `j = 1, 2, 3`; the endpoint equation, three
    signed point-evaluation formulas, source-side equality
@@ -212,7 +213,7 @@ discriminant and nonzero `a6` are also explicit. The local 2,139-job target
 passed; both final theorems use only
 `[propext, Classical.choice, Quot.sound]`. [pcc:unverified]
 
-CryptoLean revision `708a502` adds
+CryptoLean revision `d2ff008` adds
 `producerInverseAggregates_eq_hasseDeriv_div`. It proves, over an arbitrary
 field and finite root list, that the producer's literal left fold
 
@@ -221,8 +222,12 @@ field and finite root list, that the producer's literal left fold
 equals `h^[1](x)/h(x)`, `h^[2](x)/h(x)`, and `h^[3](x)/h(x)` for
 `h(T) = product_i (T+x_i)`, provided the input is not a listed root. Lean also
 proves adjacent updates commute, so traversal order is immaterial. The
-2,096-job target passed; the source SHA-256 is
-`404393e6f8748cb33f30a870538e8f7a6c6ac3d101a9f8206270f6a3e7b45941`,
+same revision proves that 7,196 has exact signed period 20 modulo 45,641 and
+that `22,820 = 1,141 * 20`. These facts justify a 1,141-factor orbit
+certificate once the concrete retained-line Frobenius action is bound; they
+do not establish that action by themselves. The 2,096-job target passed; the
+source SHA-256 is
+`9d66bb242447bb2da0e3f84673c078502e3483e9d1e4d550fcffb568dcd16f80`,
 and the public theorem uses only
 `[propext, Classical.choice, Quot.sound]`. [pcc:unverified]
 
