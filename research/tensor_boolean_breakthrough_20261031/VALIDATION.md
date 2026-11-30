@@ -581,6 +581,64 @@ file was removed.
 
 [pcc:unverified]
 
+## 2026-11-30 counted prime-order Howell recovery
+
+`MachinePrimeHowellCost.lean` refines the concrete
+`PrimeHowell.primeHowell` implementation with an executable natural-number
+counter. A pivot scan charges each evaluated row entry plus one zero test. A
+successful clearing call charges one inverse, two multiplications and one
+subtraction; final recovery charges one negation, one inverse and one
+multiplication; the residue-to-integer conversion is charged only on the
+successful branch.
+
+The checked value theorem erases this accounting and returns exactly
+`PrimeHowell.primeHowell`. Therefore `countedPrimeHowell_spec` obtains the
+same exact `ECDLP.L114.HowellSpec`, including both the sound `some` branch and
+complete `none` branch. The recursive evaluator bounds close to
+
+```text
+PrimeHowellCostBound s = s^3 + 11*s^2 + 39*s + 44
+PrimeHowellCostBound s <= 64*(s+1)^3.
+```
+
+The counter is path-sensitive; these formulas are conservative worst-case
+envelopes because a pivot can be found early and a failed final scan performs
+no conversion. They describe the existing function-valued implementation,
+whose nested row evaluators can be recomputed on demand. The source-level
+linear estimate for an eagerly materialized pair of four-coordinate clearing
+passes is therefore a stronger implementation idea, not silently substituted
+for this checked bound. The units are algebraic field operations, equality
+tests, and one successful conversion—not bit operations for `ZMod`, memory
+traffic, or a bound on relation generation.
+
+Validation command and result:
+
+```text
+lake build MachinePrimeHowellCost
+Build completed successfully (9690 jobs).
+```
+
+The complete staged proof gate reports:
+
+```text
+PASS 768 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+A temporary `#print axioms` audit reported `[propext]` for the exact closed
+form and `[propext, Classical.choice, Quot.sound]` for the value,
+specification, recursive-cost, and polynomial-envelope theorems. The audit
+file was removed.
+
+Sources checked: the repository knowledge-base wrapper was unavailable in
+this runtime. Direct primary-source review used Lemma 6.5 and the Section 6.4
+cost accounting in the pinned `ECDLPv2/v2/paper.pdf`, plus
+`ECDLPv2/L114_Main.lean`, `ECDLPv2/L114_Crt.lean`, and
+`MachinePrimeHowell.lean`. Lemma 6.5 supplies the two-coordinate elimination
+and final unit-coordinate readout; the paper's dense-elimination estimate is
+context, not a substitute for this executable theorem.
+
+[pcc:unverified]
+
 ## 2026-11-30 explicit growing-arity production schedule
 
 Requested scope was a growing-arity upper bound for the production `UniReq`
