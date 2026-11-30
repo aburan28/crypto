@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Qualify finite nonpole signed extension-point jets over Fp2 using the existing formula, complete F49 and ten nonrational-x P192 translations, full canonical/curve/sign controls and separate costs (Codex, started 2026-11-30, branch codex/p192-degree311-signed-extension-jet-20261130; predecessor result PR #6098 merged, 35 final result blobs verified; implementation not started; Round72 full-order scalar extraction and cheap same-curve CM action remain open). [pcc:unverified]
+- [ ] Qualify finite nonpole signed extension-point jets over Fp2 using the existing formula, complete F49 and ten nonrational-x P192 translations, full canonical/curve/sign controls and separate costs (Codex, started 2026-11-30, branch codex/p192-degree311-signed-extension-jet-20261130; predecessor result PR #6098 merged, 35 final result blobs verified; tracking PR #6100; implementation not started; Round72 full-order scalar extraction and cheap same-curve CM action remain open). [pcc:unverified]
 
 - [ ] Complete full32target/sixround fixed80 compact endpoint panels over239/244-bit fields: original field239 record1706 is CENSORED at4080rows; successor1807 registered, field244 queued (Codex, branch research/conductor80-additional-fields-20261130; two-field qualification complete, End proof review/conventional80 model open). [pcc:unverified]
 
