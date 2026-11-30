@@ -291,3 +291,39 @@ points, and non-CM-stable kernel using a Weil-pairing witness. This supports
 the descending candidate; the explicit80-bit quotient/images still require
 the map stage. Raw source archive/extraction/exact repack retained.
 [pcc:unverified]
+
+Original80-map-a reaches the declared60second cap (exit124) during kernel
+rectangle processing; no quotient/result file was produced. The complete
+progress stream and raw output are preserved with extraction/exact repack.
+Original80-bit evaluated crossing remains open. This cap supplies no proof
+that a larger construction is impossible. [pcc:unverified]
+
+Focused endpoint protocol (rust-bench-20261130): release Rust1.100, locked
+Cargo dependencies, unchanged production Mont4/group law, negation rho and
+cold BSGS selected by AST without changing function bodies. Build source
+snapshots are retained. The disabled primality-only telemetry hook is a
+facade; input validation is outside solver timing and PARI certifies inputs.
+The added IC arm is classical random-x/cofactor-projected factor-base signed
+two-sum relations and incremental modular Gaussian elimination, not a Semaev
+oracle or a new asymptotic result. Cold setup/search/verification and misses
+are included; sampler square roots have explicit semantic counters, no
+bit-operation price or universal complete-cost claim.
+
+Before benchmarking require all40 nonzero targets on p223,r41 to recover with
+all3 methods, plus160 scalar outputs, and independent PARI replay of recoveries,
+relations and ranks. Main fixture has32 distinct seeded public scalars with
+answers stored separately from coordinate-only solver inputs, same targets
+across maximal/nonmaximal endpoints and a u=2 source isomorphism control.
+One warmup and6 measured rounds, rotating model order, same solver seeds,
+A/A two identical calls per method/round with all nonclock outputs equal.
+Seven scalar values1,2,3,17,65537,1073741823,r-1, each batch64 repeats.
+IC B32,10000 trials, all exhausted attempts retained. Qualifier B8,10000 trials.
+Main3600seconds/12GiB, qualifier300seconds, replay300seconds/512MB PARI stack.
+Run serially with production benchmark lock/preflight and placement attempt;
+record before/after conditions. All wall values remain L0 unadmitted because
+PMU/frequency/IPC controls are not established. Analyze main measured rounds
+separately from warmup/A/A. No conductor-causal or high-fidelity wall conclusion.
+Known-scalar fixture preparation is excluded and supplies no online unknown-
+target isogeny-transfer measurement. All actual map setup diagnostics remain
+separate. Larger fields/additional endpoint pairs remain future work.
+[pcc:unverified]
