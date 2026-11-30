@@ -4662,9 +4662,18 @@ cold IC total or matched rho, so it remains outside the admitted results table.
 
 [pcc:unverified] Independently checked44-bit auxiliary quotient/nonkernel image/exact prime-order dual kernel and3-point dual input. One1-image native map,1359.769s wall,n1,L0 unadmitted; no timing ratio or priced bit-work. Source/field/curve scopes remain distinct from pending full44dual/endpoints and original80 goal. [Evidence and inspected PDF/graphs](20261130-conductor44-probe-l0/README.md).
 
+- 2026-11-30 — [Fixed80-prime/239-bit-field endpoint segment](20261130-conductor80-field239-endpoints-l0/): CENSORED by1800s cap,4080complete raw JSON rows retained including a partial round. Both new239/244-bit fields and32target panels independently point-qualified. Full six measured rounds/GP timed-output replay pending; L0 clocks unadmitted, q32/ell80, global End proof review/conventional80 model open.
+
 Requalified retained endpoint counts (outside the admitted speed table):
 [degree-311 / Round72, record 1716Z](20261130-p192-degree311-round72-requalified/README.md).
 Supplementary native checks bind 1,213 files and reject all four mutations;
 72 replayed solver outputs and 36 identical endpoint ledgers retain six planted
 recoveries with added transport work. The first invalid record remains intact.
 Exact counters only; no timing ratio, S-score or external performance comparison.
+
+Signed base-x dispatcher and CM carrier counts (outside the admitted speed table):
+[record1749Z](20261130-p192-degree311-basex-carrier/README.md). Complete48-point
+F49 signed census,45P192 calls and five transported carrier points match their
+references; fresh O2 replay and eight corruption controls pass. ActualR6 core
+938M/934A/1I, with scaling and both guards separate. No equivalent-cost ratio,
+external performance comparison or full-order scalar extraction is claimed.
