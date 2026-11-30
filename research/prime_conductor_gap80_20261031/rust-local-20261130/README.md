@@ -84,3 +84,43 @@ Output and diagnostics are preserved regardless of exit. Internal benchmark
 lock is retained; this is a capacity/correctness attempt with no admitted native
 timing comparison. Complete output triggers independent target and dual checks,
 not automatic acceptance of a crossing or80-bit result.
+
+## Main-a outcome and four-thread amendment
+
+Main-a reaches its900second cap, exit124, empty stdout/stderr and no quotient
+or image receipt. Raw4060byte archive SHA256f3233cd291b1493c7eba9f778c89494ab1bdd0bbccdb47db009329afbe7c0f6b
+passes all extracted hashes and exact canonical repack. Memory samples are
+roughly1.7GiB at the larger observations; the process stays active on one CPU.
+These are L0 capacity diagnostics, not endpoint timings. [pcc:unverified]
+
+The selected remedy requests four FLINT threads via a tiny primitive-wrapper
+variant; all Rust constructor arithmetic, candidate values, three-point input,
+window/block/batch,900second cap and12GiB bound remain fixed. First run
+`bash launch.sh qualify4 a`, with the complete unchanged18/470/8 matrix. Only
+if that passes and its exact summary is checkpointed may
+`bash main.sh b threads4` run. Permit one such changed-configuration large
+attempt. No four-thread scaling or completion is assumed. No builds/heavy
+jobs may overlap it; no native timing advantage is admitted from this test.
+
+The separately built thread-report executable returns4, and all shared-library
+relocations resolve. First build used ordinary include directories and failed
+on upstream unused-parameter warnings; retained that command/stdout/stderr.
+The successful recipe marks external headers as system headers and retains
+-Wall/-Wextra/-Werror for this wrapper. No scientific call was involved.
+[pcc:unverified]
+
+Sources: [FLINT thread support](https://flintlib.org/doc/thread_support/index.html),
+installed2.9.0 flint.h and fmpz_mod_poly.h, and exact upstream
+[v2.9 invmod](https://github.com/flintlib/flint/blob/v2.9.0/fmpz_mod_poly/invmod.c)/
+[gcdinv](https://github.com/flintlib/flint/blob/v2.9.0/fmpz_mod_poly/gcdinv.c).
+The current documentation has an LLM-content notice; installed headers, builds
+and the direct getter independently confirm the configuration API here.
+The source already uses half-GCD for large inversions through xgcd, so no
+quadratic-inverse defect or unimplemented fast-inverse shortcut is asserted.
+
+Four-thread qualify4-a passes the same18/470/8 reference/rejection panel,
+exit0 and empty stderr. Its summary bytes equal the original qualification.
+The whole raw archive and extraction/repack receipts are retained as
+qualify4-a.*; exact success receipt hashes are frozen in
+parallel-prerequisites.sha256 before main-b. This establishes correctness on
+the panel, not observed parallel scaling. [pcc:unverified]
