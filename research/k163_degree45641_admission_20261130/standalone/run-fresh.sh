@@ -17,8 +17,9 @@ if [[ -e "$output" ]]; then
 fi
 mkdir -p "$output"
 
-cargo run --release --locked --offline >"$output/preflight.json" 2>"$output/preflight.stderr"
-cargo run --release --locked --offline -- --forward-dual \
+cargo run --release --locked --offline --bin k163-degree45641-preflight -- \
+  >"$output/preflight.json" 2>"$output/preflight.stderr"
+cargo run --release --locked --offline --bin k163-degree45641-preflight -- --forward-dual \
   >"$output/forward-dual.json" 2>"$output/forward-dual.stderr"
 cargo run --release --locked --offline --bin k163-degree45641-check -- \
   --self-test "$output/forward-dual.json" >"$output/check.stdout" 2>"$output/check.stderr"
