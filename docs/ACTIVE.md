@@ -25,11 +25,12 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Publish requalified degree311/Round72 endpoint results, then test base-field-x dispatch and the coordinate CM continuation (Codex, started 2026-11-30, branch codex/p192-degree311-round72-qualified-publication-20261130; tracking PR #6074 merged; final result PR pending; source PR #6072 merged; supplementary binding passed 1,213 files, all four mutations rejected, 72 outputs replayed and 36 same-arm ledgers identical; original record1656Z remains invalid; full scalar extraction remains open). [pcc:unverified]
+
 - [ ] Measure fixed80-bit compact isogeny endpoints on the independently qualified239/244-bit fields: field239 full native run active under20261130T1706Z-conductor80-field239-endpoints-l0; field244 queued, original32target/sixround workload retained (Codex, branch research/conductor80-additional-fields-20261130; source PRs6047/6051/6060/6063 merged, result continuation pending). [pcc:unverified]
 
 - [x] Coordinate-index follow-up for synthetic split-cover relations (Codex, started 2026-11-30, branch codex/cover-coordinate-index-20261130, PR #6052)
 
-- [ ] Exercise degree-311 public transport and compare Round72 source/codomain witnesses, recovered scalars and separate transport/solver/verification costs (Codex, started 2026-11-30, branch codex/p192-degree311-round72-endpoint-source-20261130; bridge results PR #6044 published with 23 remote study blobs checked; bridge source #5892 merged; nine-fixture endpoint matrix prospective, no complete endpoint run yet). [pcc:unverified]
 - [ ] Complete independent mathematical review of the actual80 compact normalization/descent/dual/CM-stability proof argument (merged PR6045) and compute conventional80-bit target Weierstrass coefficients; native100-prefix/99-identity binding and explicit finite quotient controls are complete, original certified80-bit goal stays active (Codex, branch research/conductor80-compact-certificate-20261130). [pcc:unverified]
 
 - [x] Integrate the existing odd-prime genus-3 rational quadratic cover as a
