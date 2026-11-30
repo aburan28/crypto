@@ -150,12 +150,15 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `RESIDUAL_QUINTIC_LINE_SCAN_ADVANCE_BUT_TRIPLE_DOMINATED`).
   [pcc:unverified]
 
-- [ ] Preregister a batched residual-section experiment that removes or
-  amortizes the cubic triple layer—starting from the measured 25,052 unique
-  sections versus 32,984 triples—using exterior/Klein incidence or a product
-  tree, with an explicit output-sensitive complexity expression and the same
-  generic-pair, residual-quintic, wrong-orientation, replay, mutation, and Lean
-  controls (Codex, Protocol 014 proposed 2026-11-30).
+- [ ] Preregister and test a pair-pencil Dickson-gcd locator that replaces the
+  cubic triple layer: for each base-point pair, divide the target-conditioned
+  section-pencil norm by its three known roots, then solve the two
+  root-of-unity conditions `P(t)^n=1` and `D_n(S(t),P(t))=2` by a univariate
+  gcd in the projective pencil parameter. Retain direct pencil enumeration,
+  residual-quintic, generic-pair, wrong-orientation, exact replay, mutation,
+  and Lean controls with complete symbolic-polynomial/gcd accounting (Codex,
+  Protocol 014, branch `research/primefield-ic-pair-pencil-dickson-20261130`,
+  started 2026-11-30).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
