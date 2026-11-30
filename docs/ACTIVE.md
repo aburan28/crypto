@@ -27,7 +27,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [ ] Qualify finite nonpole signed extension-point jets over Fp2 using the existing formula, complete F49 and ten nonrational-x P192 translations, full canonical/curve/sign controls and separate costs (Codex, started 2026-11-30, branch codex/p192-degree311-signed-extension-jet-20261130; predecessor result PR #6098 merged, 35 final result blobs verified; tracking PR #6100; implementation not started; Round72 full-order scalar extraction and cheap same-curve CM action remain open). [pcc:unverified]
 
-- [ ] Complete full32target/sixround fixed80 compact endpoint panels over239/244-bit fields: field239 successor1807 complete and published in PR #6107; field244 in progress under separately frozen3600s budget, unchanged full workload (Codex, started2026-11-30, branch research/conductor80-field244-endpoints-20261130; original1706 immutable CENSORED, L0 clocks unadmitted, End proof review/conventional80 model open). [pcc:unverified]
+- [ ] Complete full32target/sixround fixed80 compact endpoint panels over239/244-bit fields: field239 successor1807 complete and published in PR #6107; field244 record1846 registered under separately frozen3600s budget, unchanged full workload; tracking PR #6108 (Codex, started2026-11-30, branch research/conductor80-field244-endpoints-20261130; original1706 immutable CENSORED, L0 clocks unadmitted, End proof review/conventional80 model open). [pcc:unverified]
 
 - [x] Coordinate-index follow-up for synthetic split-cover relations (Codex, started 2026-11-30, branch codex/cover-coordinate-index-20261130, PR #6052)
 
