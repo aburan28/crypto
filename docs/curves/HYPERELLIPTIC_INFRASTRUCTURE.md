@@ -71,10 +71,11 @@ required because the executable does not embed a registry. The repository's
 release workflow stages `docs/curves/registry.json`, `covers.json`, and
 `cover-links.yaml` beside the executables. Callers may use that exact bundled
 registry after a new package is published or supply another explicit path.
-Ordinary command, registry, and traits inputs are capped at 32 MiB; the live
-cover graph accepted by `transfer-catalog-export` is capped at 96 MiB. A
-larger file or standard-input stream returns `invalid_input` rather than being
-partially parsed.
+Ordinary command and traits inputs are capped at 32 MiB. Registry and cover
+graph inputs accepted by the catalog commands are capped at 96 MiB, which is
+large enough for the current 34,688,802-byte registry. A larger file or
+standard-input stream returns `invalid_input` rather than being partially
+parsed.
 
 Command response status and process exit status are distinct and stable:
 
@@ -164,6 +165,15 @@ The supported constructors are deliberately separate:
   `binary_cubic_pullback_v1`, producing a genus-three odd-degree model with
   one rational infinity point.
 
+For a direct short-Weierstrass model over an explicitly recorded polynomial
+basis of `GF(p^2)`, the odd constructor preserves that basis and emits the
+same quadratic-pullback family. The exact word-sized quadratic backend then
+checks deterministic primality of `p`, irreducibility of the recorded monic
+quadratic, and the source equation before enabling balanced arithmetic and
+induced maps. Higher extension degrees may still reach verified construction,
+but return `unsupported_extension_degree` for those operations. This is an
+implementation boundary, not a nonexistence statement.
+
 An unsuccessful bounded construction never proves that no cover exists.
 The `construct`, `verify`, and arithmetic `model` paths reject additional
 properties even when the required coefficients are otherwise valid.
@@ -177,7 +187,7 @@ following members:
 | Member | Required | Contract |
 |---|---|---|
 | `schema` | yes | Exact string `hyperelliptic-jacobian-operation/v1` |
-| `model` | exactly one curve selector | Exact binary or prime elliptic model object accepted by `construct`; a supported prime model reconstructs its split-sextic cover |
+| `model` | exactly one curve selector | Exact binary, prime-field, or recorded-basis quadratic-extension elliptic model object accepted by `construct`; a supported odd model reconstructs its split-sextic cover |
 | `odd_curve` | exactly one curve selector | Separately typed odd-prime one-infinity or split-sextic hyperelliptic curve object |
 | `operation` | yes | `validate`, `identity`, `equal`, `negate`, `add`, or `scalar_multiply` |
 | `left` | by operation | Required by `validate`, `equal`, `negate`, `add`, and `scalar_multiply` |
@@ -217,6 +227,22 @@ Split-sextic balanced divisors add the required infinity counter:
 The balanced identity is `{"u":["0x1"],"v":[],"n_plus":1}`.
 `n_plus` is rejected on binary and odd-prime one-infinity inputs, and is
 required on split-sextic inputs. The two representations are not coerced.
+
+Exact-basis quadratic-extension divisors use separate coefficient arrays so
+they cannot be mistaken for prime-field coefficients. Each field element is
+`[c0,c1]`, meaning `c0+c1*t` in the model's recorded basis:
+
+```json
+{
+  "u_k2": [["1", "0"]],
+  "v_k2": [],
+  "n_plus": 1
+}
+```
+
+The legacy `u` and `v` arrays are empty in a serialized quadratic divisor.
+Supplying packed scalar coefficients instead of `u_k2` and `v_k2`, mixing the
+two encodings, or using noncanonical basis coordinates is `invalid_input`.
 
 The two curve selectors are intentionally not interchangeable.
 
@@ -318,7 +344,7 @@ Its complete successful response is:
 }
 ```
 
-## Prime split-sextic balanced arithmetic
+## Prime-field and quadratic-extension split-sextic arithmetic
 
 Passing a supported prime elliptic `model` to `arithmetic` reconstructs and
 replays its monic sextic cover, then initializes the distinct balanced
@@ -368,6 +394,31 @@ The canonical triple `(u,v,n_plus)` has `deg(u)<=2` and
 equality, negation, addition, and scalar multiplication. Reference enumeration
 is separately capped at `p<=31`; ordinary arithmetic is not an enumeration.
 
+The same operations are available over an exact recorded quadratic basis.
+For example, this complete model uses `GF(5)[t]/(t^2+2)` and returns the
+balanced identity with `u_k2=[["0x1","0x0"]]`:
+
+```json
+{
+  "schema": "hyperelliptic-jacobian-operation/v1",
+  "model": {
+    "v": "1",
+    "form": "y^2=x^3+a*x+b",
+    "p": "5",
+    "k": "2",
+    "field": "fpk-5-2-90ac2fda",
+    "modulus": ["2", "0"],
+    "a": ["0", "0"],
+    "b": ["1", "0"]
+  },
+  "operation": "identity"
+}
+```
+
+The runtime does not change bases: coefficients, the modulus
+`t^2+c1*t+c0`, the cover shift, and all divisor and point coordinates stay in
+the recorded ordered basis `(1,t)`.
+
 The same balanced representation now supports the induced maps for a direct
 short-Weierstrass prime-field cover and for its checked projective composition
 with a Montgomery target model. The checked formulas implement pullback,
@@ -378,11 +429,13 @@ complete `u64` witness set, plus the first sixteen prime bases through 53
 under the exclusive Sorenson--Webster bound
 `3317044064679887385961981`. A Montgomery request inside that boundary parses
 points only in the original Montgomery coordinates and conjugates both maps
-through the checked degree-one isomorphism. Edwards normalization still
-returns `unsupported_normalized_target_transfer_backend` before parsing a
-point, because its rational charts need typed projective exceptional-point
-handling. Extension fields remain unsupported for balanced arithmetic and
-induced maps.
+through the checked degree-one isomorphism. The prime-field Edwards path uses
+its separate branch-complete projective adapter; neither normalized adapter
+supplies missing field or subgroup-order evidence. Extension fields remain
+unsupported for balanced arithmetic and induced maps except for direct
+short-Weierstrass targets over an admitted exact recorded quadratic basis. No
+quadratic-extension Montgomery or Edwards adapter is claimed, and higher
+extension degrees remain structured unsupported.
 [pcc:unverified]
 
 The production-independent split-sextic oracle now has a second exact wrapper
@@ -401,7 +454,10 @@ proof-gated Montgomery bindings or establish family-wide or catalog-wide
 coverage, a subgroup result, a solver, scaling, or computational advantage.
 [pcc:unverified]
 
-Odd extension fields return structured `unsupported_extension_field`.
+An admitted exact-basis `GF(p^2)` model reaches checked balanced arithmetic
+and the degree-two maps. A quadratic model whose characteristic or modulus
+does not fit the word-sized exact backend returns a structured field-backend
+status, and degree greater than two returns `unsupported_extension_degree`.
 All-passing prime moduli outside the strict proof bound return structured
 `unsupported_without_primality_certificate`; a Miller--Rabin witness remains
 an unconditional composite result at any size. A supplied nonprime, nonsquarefree, nonmonic,
@@ -417,8 +473,7 @@ prime bases below the strict `psi_13` bound. Its response serializes the
 method, configured bases, and exclusive bound. The separate one-infinity
 `HyperellipticCurveP` still retains its pre-existing cached probable-prime
 screen for wider inputs, so callers must not cite that path as a primality
-proof. The
-optional quadratic-extension reference backend
+proof. The optional quadratic-extension point-counting reference backend
 has the narrower `p <= 4096` boundary, matching the bounded quadratic point
 counter: `Fp2Ctx` rechecks that `p` is an odd prime, constructs and validates
 a canonical nonzero quadratic nonresidue, and every element operation
@@ -433,36 +488,40 @@ algorithms:
 
 Requests outside a checked bound return a structured error where the API is
 fallible; convenience wrappers may panic and are not public-input entry
-points. These counting bounds do not restrict ordinary Jacobian arithmetic
-within its declared field-validation contract.
+points. These counting bounds do not restrict ordinary exact-basis quadratic
+Jacobian arithmetic within its word-sized field-validation contract.
 
 ## Transfer boundary and evidence records
 
 The structured `transfer` command supports the checked binary degree-three
-family and the direct short-Weierstrass prime-field degree-two family. Every
-request has exact schema `hyperelliptic-transfer-operation/v1`, an exact
-elliptic `model`, one operation, and only that operation's operands:
+family and the degree-two family over direct prime fields or admitted exact
+quadratic bases. Every request has exact schema
+`hyperelliptic-transfer-operation/v1`, an exact elliptic `model`, one
+operation, and only that operation's operands:
 
-| Operation | Required operands | Binary cubic | Direct odd-prime quadratic |
-|---|---|---|---|
-| `pushforward` | `divisor` | Elliptic image of any valid reduced one-infinity class | Elliptic image of any canonical balanced class |
-| `pushforward_certificate` | `divisor` | Closed-point components, reconstructed support, and component-sum checks | Same checked image as `pushforward`, with the symmetric base-field method identified |
-| `image_endomorphism_certificate` | `divisor` | Checked image endomorphism and kernel relation fields | Unsupported binary-only certificate shape |
-| `torsion_projector_certificate` | `divisor`, declared `order` | Conditional projector; exactness of `order` is not checked | Unsupported binary-only certificate shape |
-| `deck_transform` | `divisor` | Unsupported odd-prime-only operation | Checked `(u,v)->(-u,v)` action, including the infinity-branch swap |
-| `pullback` | target `point` | Pullback of a rational elliptic point class | Balanced pullback of a rational elliptic point class |
-| `pull_push_composition_certificate` | target `point` | Typed `phi_* phi^*=[3]` witness | Typed `pi_* pi^*=[2]` witness |
-| `push_pull_composition_certificate` | `divisor` | Unsupported odd-prime-only operation | Typed `pi^* pi_*=1+deck_*` witness |
-| `pullback_closed_point_certificate` | target `point` | Fiber and closed-point component witness | Unsupported binary-only certificate shape |
-| `generated_subgroup_certificate` | target `point`, declared `order` | Named-generator annihilation, pullback, norm, degree-three composition, and recovery checks | Named-generator annihilation, pullback, degree-two composition, and recovery checks |
-| `subgroup_status` | declared `order` | Conditional degree-three coprimality/kernel status | Conditional degree-two coprimality/kernel status |
+| Operation | Required operands | Binary cubic | Prime-field quadratic | Exact-basis `GF(p^2)` quadratic |
+|---|---|---|---|---|
+| `pushforward` | `divisor` | Elliptic image of any valid reduced one-infinity class | Elliptic image of any canonical balanced class | Same, using `u_k2`/`v_k2` |
+| `pushforward_certificate` | `divisor` | Closed-point components, reconstructed support, and component-sum checks | Same checked image as `pushforward`, with the symmetric base-field method identified | Checked exact-basis symmetric norm result |
+| `image_endomorphism_certificate` | `divisor` | Checked image endomorphism and kernel relation fields | Unsupported binary-only certificate shape | Unsupported binary-only certificate shape |
+| `torsion_projector_certificate` | `divisor`, declared `order` | Conditional projector; exactness of `order` is not checked | Unsupported binary-only certificate shape | Unsupported binary-only certificate shape |
+| `deck_transform` | `divisor` | Unsupported odd-only operation | Checked `(u,v)->(-u,v)` action, including the infinity-branch swap | Same in the recorded basis |
+| `pullback` | target `point` | Pullback of a rational elliptic point class | Balanced pullback of a rational elliptic point class | Same from `affine_k2` or infinity |
+| `pull_push_composition_certificate` | target `point` | Typed `phi_* phi^*=[3]` witness | Typed `pi_* pi^*=[2]` witness | Same identity in `GF(p^2)` |
+| `push_pull_composition_certificate` | `divisor` | Unsupported odd-only operation | Typed `pi^* pi_*=1+deck_*` witness | Same identity in `GF(p^2)` |
+| `pullback_closed_point_certificate` | target `point` | Fiber and closed-point component witness | Unsupported binary-only certificate shape | Unsupported binary-only certificate shape |
+| `generated_subgroup_certificate` | target `point`, declared `order` | Named-generator annihilation, pullback, norm, degree-three composition, and recovery checks | Named-generator annihilation, pullback, degree-two composition, and recovery checks | Same checks; exactness of the supplied annihilator is not inferred |
+| `subgroup_status` | declared `order` | Conditional degree-three coprimality/kernel status | Conditional degree-two coprimality/kernel status | Conditional degree-two coprimality/kernel status |
 
 Unknown fields, missing operands, and irrelevant operands are rejected. Target
 points use `{"kind":"infinity"}` or canonical affine coordinates. Binary
 coordinates are hexadecimal polynomial-basis bitsets; prime coordinates may
-be decimal or `0x` strings. Binary divisors use canonical one-infinity `(u,v)`
-pairs and must not include `n_plus`. Direct prime-cover divisors use canonical
-balanced `(u,v,n_plus)` triples.
+be decimal or `0x` strings. Quadratic target points use
+`{"kind":"affine_k2","x":[c0,c1],"y":[c0,c1]}` with canonical recorded-basis
+coordinates. Binary divisors use canonical one-infinity `(u,v)` pairs and
+must not include `n_plus`. Direct prime-cover divisors use canonical balanced
+`(u,v,n_plus)` triples; quadratic divisors use the distinct
+`(u_k2,v_k2,n_plus)` wire form.
 
 This complete non-F8 F2^7 request checks the ramified infinity composition:
 
@@ -509,19 +568,26 @@ class. This complete request checks the target-side composition over F5:
 
 The result explicitly compares the pushforward with `[2]` of the input. The
 source-side composition takes a balanced `divisor` and compares the pullback
-of its image with the input plus its deck transform. Direct prime-field
-transfer rejects extension models and moduli outside the strict deterministic
-proof range with a structured `unsupported` response. Geometry construction
-over an extension field remains supported separately; transfer support is not
-inferred from that construction. A bounded five-row `GF(5^2)`/`GF(7^2)` pilot
-locally checks the exact catalog polynomial bases with implementation-separated
-finite-field arithmetic, source-sextic squarefreeness, the separable
-degree-two map, all rational points and fibers, and the two unramified infinity
-branches. Graph regeneration still uses the repository checker and the basis
-comparison is differential against `Fp2Ctx`, so this is not an independent
-source-Jacobian implementation. It implements no general source-Jacobian
-reduction or arbitrary-class transfer, and those five rows have no named EC1
-binding; the other 1,400 odd-extension rows remain structured unsupported.
+of its image with the input plus its deck transform. An extension model is
+accepted for transfer only when it is a direct short-Weierstrass model over a
+deterministically checked, word-sized, irreducible recorded quadratic basis.
+The implementation then provides canonical balanced reduction, equality,
+negation, addition, scalar multiplication, arbitrary-class pushforward,
+pullback, deck action, and both compositions without changing that basis.
+Other extension shapes return a structured `unsupported` response after
+geometry construction; support is never inferred from construction alone.
+
+The independent quadratic oracle fixes two tiny exact-basis controls. Over
+`GF(25)=GF(5)[t]/(t^2+2)` it enumerates 441 Jacobian classes and compares all
+194,481 production additions. Over
+`GF(49)=GF(7)[t]/(t^2+t+3)` it enumerates 1,443 classes, checks every class,
+map, certificate, and a deterministic `1,443 x 96` addition slice by default;
+the 2,082,249-pair production comparison is an explicitly ignored focused
+release test. The oracle derives a separate two-elliptic-quotient label law,
+exercises shared and repeated support plus infinity/deck cases, and includes
+off-curve and malformed-divisor mutations. These two fixtures do not establish
+family-wide correctness, large-field scaling, or a computational advantage.
+[pcc:unverified]
 
 The Montgomery-to-short projective isomorphism is a checked typed module with
 exhaustive adapter tests over `p=5,7,11`, including infinity and an independent
@@ -530,7 +596,8 @@ API. A complete `p=7` fixture checks all 12 target points and all 72 balanced
 classes, both compositions, and pullback/pushforward additivity. All six live
 Montgomery normalizations have moduli outside the accepted deterministic
 prime-proof range, so no normalized live row is promoted. Edwards
-normalization remains geometry-only.
+normalization has its own projective transfer adapter, but rows without the
+accepted field and order evidence are not promoted by adapter availability.
 
 `pushforward_arbitrary_jacobian_class` handles every valid reduced class of
 support degree at most three on the supplied checked binary model. It factors
@@ -651,22 +718,31 @@ The separate `transfer-catalog-export` command replays the 174 binary maps and
 their named EC1 generators into a new hash-bound corpus; it does not rewrite
 those historical graph fields.
 
+The exact extension partition is 63 recorded-basis quadratic maps and 1,342
+higher-extension maps. The quadratic runtime admits all 63 constructors in
+their catalog bases. Of the nine named extension bindings, two are quadratic
+and reach the checked generator, composition, coprimality, and recovery path;
+the remaining seven have degree greater than two and stay structured
+unsupported. This partition is coverage accounting, not a claim that every
+quadratic subgroup has a useful transfer or that a higher-degree transfer does
+not exist. [pcc:unverified]
+
 Current binary source has checked one-infinity arithmetic and arbitrary-class
 degree-at-most-three transfer. The bounded direct odd-prime backend supplies
 balanced arithmetic and the induced degree-two maps for checked split sextics.
 Its deterministic proof boundary covers 20,539 live direct-prime maps and 675
 linked EC1 records, including the two 73-bit rows at
 `p=5902977611310272157103`. The other 269 wide-direct maps and 234 bindings,
-normalized targets, and extensions do not receive direct-backend support: the
-current canonical odd corpus classifies 240 bindings as proof-range
-unsupported, 15 as Edwards normalized-backend unsupported, 9 as
-extension-backend unsupported, and one as invalid target-generator data. The
+and normalized targets do not receive direct-backend support. The separate
+exact-basis quadratic backend covers the 63 maps and two named bindings above;
+the seven named higher-extension bindings remain unsupported. The successor
+odd-corpus partition retains 258 proof-gated bindings, seven higher-extension
+gaps, and one invalid target generator. The
 seven Montgomery bindings have a composed backend but remain in the proof-gap
 bucket because their fields or declared orders lack accepted certificates;
 they are not live-supported. The widened live catalog support is therefore
-exactly a two-row pilot under the strict exclusive `psi_13` proof bound, not a
-general wide-prime claim. Numeric exact-order evidence remains a separate
-per-record field.
+bounded by the recorded fields and models above, not a general extension-field
+claim. Numeric exact-order evidence remains a separate per-record field.
 The supplied traits file is recorded as advisory provenance and cannot
 promote that field. The exporter records non-`unknown` evidence only from its
 bounded deterministic small-prime check; the named-subgroup certificate
@@ -940,9 +1016,10 @@ and 0 transfer-arithmetic failures. Canonical same-implementation replay exits
 commit. Malformed or stale input exits `3`.
 
 This corpus is additional evidence, not a rewrite of the generated graph.
-The seven Montgomery bindings use the composed backend but remain proof-gated
-because accepted field/order evidence is absent; all fifteen Edwards rows and
-the extension rows still need their typed backends. The one invalid generator
+At that historical producer revision, the seven Montgomery bindings used the
+composed backend but remained proof-gated because accepted field/order evidence
+was absent; all fifteen Edwards rows and the extension rows still needed their
+typed backends. The one invalid generator
 is not relabelled as a missing proof. The recorded Rust compiler label is
 caller-supplied and unverified, and the local unsigned Lean theorem proves only
 the conditional structural implication under supplied hypotheses.

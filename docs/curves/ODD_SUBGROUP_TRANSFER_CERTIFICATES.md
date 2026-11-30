@@ -5,10 +5,11 @@ the odd-characteristic rows in the exact EC1/ICV1 cover graph. It retains every
 odd map and every named EC1 binding. It does not rewrite the historical
 `subgroup_transport: not_tested` fields in `cover-links.yaml`.
 
-The supported arithmetic slice is deliberately narrow: a direct
-short-Weierstrass target over a proved prime field, the checked genus-two
-quadratic pullback `pi(u,v)=(u^2+c,v)`, and a named generator whose declared
-annihilator is itself proved prime. For such a row the exporter checks:
+The supported arithmetic slice is deliberately narrow: a checked genus-two
+quadratic pullback `pi(u,v)=(u^2+c,v)` targeting either a supported prime-field
+model or a direct short-Weierstrass model over an admitted exact polynomial
+basis of `GF(p^2)`, plus a named generator whose declared annihilator is itself
+proved prime. For such a row the exporter checks:
 
 - exact graph, model, field, generator, curve, cover, and map identity joins;
 - generator membership and nonidentity;
@@ -19,26 +20,40 @@ annihilator is itself proved prime. For such a row the exporter checks:
 
 Prime-field rows outside the accepted deterministic primality-proof range,
 exact-order subgroups whose trivial degree-two kernel intersection is not
-certified by coprimality, Edwards targets without an exceptional-point-safe
-projective adapter, extension-field rows without a general balanced-Jacobian backend, invalid
+certified by coprimality, quadratic bases outside the word-sized exact backend,
+higher extension degrees, target models without a checked adapter, invalid
 catalog data, and transfer-arithmetic failures have distinct statuses. An
 unsupported proof range is not a failed generator, and a failed generator is
 never silently downgraded to unsupported. The tracked successor corpus knows
-the composed Montgomery backend, but its seven Montgomery bindings remain
-outside the accepted field/order proof boundary and are therefore proof-gated,
-not supported. The other fifteen normalized bindings are Edwards rows and
-remain backend-unsupported.
+the composed Montgomery and projective-Edwards backends. A normalized binding
+outside the accepted field/order proof boundary remains proof-gated; adapter
+availability does not supply missing field or order evidence.
 
 | Record status | Meaning |
 |---|---|
 | `supported_on_named_generated_subgroup` | The concrete generator, exact prime order, pullback, pushforward, composition, and recovery checks passed. |
 | `unsupported_without_primality_certificate` | The field or declared order is outside the accepted deterministic proof range. |
 | `unsupported_kernel_intersection` | The declared prime order annihilates the nonidentity generator, but coprimality with degree two does not certify a trivial kernel intersection. |
-| `unsupported_normalized_target_transfer_backend` | The target generator was preflighted, but its normalized target family has no checked projective transfer backend. In the current successor corpus this is reserved for the fifteen Edwards bindings. |
-| `unsupported_odd_extension_field_transfer_backend` | The catalog-basis generator was preflighted, but general extension-field transfer is absent. |
+| `unsupported_normalized_target_transfer_backend` | The target generator was preflighted, but its normalized target family has no checked projective transfer backend. |
+| `unsupported_odd_extension_field_transfer_backend` | A quadratic catalog basis was identified, but its characteristic or modulus is outside the word-sized exact-basis backend. |
+| `unsupported_odd_higher_extension_degree_transfer_backend` | The catalog-basis generator was preflighted, but induced extension-field maps are implemented only for degree two. |
 | `failed_invalid_target_generator` | The encoded generator is malformed, noncanonical, the identity, or off the linked target. |
 | `failed_invalid_named_subgroup_data` | A field/model/order binding or annihilation claim is invalid. |
 | `failed_transfer_arithmetic` | A checked pullback, pushforward, composition, scalar action, or recovery operation failed. |
+
+For an admitted quadratic row, the record binds the characteristic, degree,
+ordered basis `(1,t)`, both low coefficients of the monic modulus, target and
+source coefficients as `[c0,c1]` pairs, the map shift, and the named generator
+without a basis change. It records balanced-class validity, generator and
+pullback annihilation, `pi_*pi^*=[2]`, the degree-two coprimality result, and
+degree-inverse recovery. These checks support only that named generated
+subgroup; the existence of the cover alone is insufficient.
+
+The live extension population contains 1,405 maps: 63 exact quadratic maps
+and 1,342 maps of higher degree. It has nine named extension bindings. Two are
+quadratic and reach the supported named-subgroup status; the other seven have
+degree greater than two and remain explicitly unsupported. A failed search is
+never emitted as proof that another cover or transfer does not exist.
 
 ## Export
 
@@ -79,6 +94,23 @@ one or more named records remain explicitly unsupported or failed. Exit code
 `3` means generation, replay, or output failed; Clap retains its own argument
 error exit. Consumers must inspect the structured status and must not use
 `|| true` without checking it.
+
+## Successor population pending canonical export
+
+Replaying the current live inputs through the successor implementation yields
+33,697 odd maps: 32,262 direct prime-field, 30 normalized prime-field, and
+1,405 extension maps. The extension maps split into 63 exact quadratic and
+1,342 higher-extension rows. The expected 1,084 named-record partition is 818
+supported (including two quadratic bindings), 258 proof-gated, seven
+higher-extension unsupported, and one invalid generator. The supported rows
+split into 666 ordinary fibers and 152 ramified repeated-support fibers.
+
+These are expected deterministic membership counts, not a promoted artifact.
+Promotion requires a clean producer identity, the final canonical corpus hash
+and byte length, schema validation, exact same-implementation replay, source
+tree replay, and the hosted checks. Until those receipts exist, the older
+tracked corpus below remains the canonical evidence and does not cover the new
+quadratic implementation. [pcc:unverified]
 
 ## Tracked canonical corpus
 
@@ -179,7 +211,8 @@ replay-receipt formats.
 
 The corpus certifies only the named generated subgroups in records marked
 supported. It is not catalog-wide independent Jacobian arithmetic, does not
-resolve unsupported normalized or extension backends, and does not establish
+resolve proof-gated, higher-extension, or other unsupported backends, and does
+not establish
 an index-calculus solver, target decomposition, key recovery, scaling result,
 or computational advantage. A full Jacobian relation solver remains a
 separate deliverable with its own relations, linear algebra, output checks,

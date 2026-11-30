@@ -1,4 +1,4 @@
-//! # Prime-field hyperelliptic curves and Jacobian arithmetic.
+//! # Odd-characteristic hyperelliptic curves and Jacobian arithmetic.
 //!
 //! Companion to [`crate::binary_ecc::hyperelliptic`] for **odd
 //! characteristic** (`p ≠ 2`).  Provides:
@@ -19,6 +19,13 @@
 //!   branches and must not be interchanged with the one-infinity pair. This
 //!   backend accepts only primes proved by the complete word-sized test or
 //!   the strict Sorenson--Webster `psi_13` bound.
+//! - [`extension_field::QuadraticField`],
+//!   [`balanced_k2::SplitHyperellipticCurveK2`], and
+//!   [`cover_transfer_k2::QuadraticCoverK2`] — exact recorded polynomial-basis
+//!   `GF(p^2)` arithmetic, a distinct balanced split-sextic Jacobian backend,
+//!   and degree-two pullback/pushforward maps.  The basis is never changed or
+//!   inferred from the field cardinality, and higher extension degrees remain
+//!   fail-closed.
 //! - [`normalized_cover_transfer::PrimeMontgomeryQuadraticCoverP`] and
 //!   [`normalized_cover_transfer::PrimeEdwardsQuadraticCoverP`] — checked
 //!   compositions of the split-sextic cover with degree-one target-model
@@ -48,9 +55,10 @@
 //!
 //! - [`curve`] supports one rational point at infinity only and rejects
 //!   even-degree input.  [`balanced`] separately supports monic split sextics
-//!   of genus two over checked odd prime fields.  Extension fields,
-//!   non-split infinity, and higher-genus even-degree models remain
-//!   unsupported.
+//!   of genus two over checked odd prime fields; [`balanced_k2`] provides the
+//!   corresponding exact-basis implementation only for admitted quadratic
+//!   extensions. Non-split infinity, extension degrees other than two, and
+//!   higher-genus even-degree models remain unsupported.
 //! - Projective Edwards transfer is limited to deterministically proved prime
 //!   `p > 3`, canonical twisted or scaled parameters, and the explicit `P^3`
 //!   graph completion.  It does not infer extension-field models, square
@@ -62,8 +70,11 @@
 //!   not enumerate the field.
 
 pub mod balanced;
+pub mod balanced_k2;
 pub mod cover_transfer;
+pub mod cover_transfer_k2;
 pub mod curve;
+pub mod extension_field;
 pub mod fp2;
 pub mod fp_poly;
 pub mod model_transfer;
@@ -75,9 +86,18 @@ pub use balanced::{
     BalancedDivisorP, BalancedHyperellipticError, SplitHyperellipticCurveP,
     MAX_BALANCED_ENUMERATION_PRIME,
 };
+pub use balanced_k2::{
+    BalancedDivisorK2, BalancedK2Error, SplitHyperellipticCurveK2,
+    MAX_BALANCED_K2_ENUMERATION_ORDER,
+};
 pub use cover_transfer::{
     PrimeEllipticPointP, PrimePullPushCertificate, PrimePushPullCertificate,
     PrimeQuadraticCoverError, PrimeQuadraticCoverP, PrimeSubgroupTransferStatus,
+};
+pub use cover_transfer_k2::{
+    QuadraticCoverK2, QuadraticCoverK2Error, QuadraticEllipticPointK2,
+    QuadraticPullPushCertificateK2, QuadraticPushPullCertificateK2,
+    QuadraticSubgroupTransferStatusK2,
 };
 pub use curve::{
     brute_force_jac_order, brute_force_jac_order_via_lpoly, count_points, count_points_fp2,
@@ -85,6 +105,7 @@ pub use curve::{
     HyperellipticCurveP, MumfordDivisorP, PrimeHyperellipticError, MAX_CHECKED_PRIME_BITS,
     MAX_POINT_ENUMERATION_PRIME, MAX_QUADRATIC_POINT_COUNT_PRIME,
 };
+pub use extension_field::{QuadraticElement, QuadraticField, QuadraticFieldError, QuadraticPoly};
 pub use fp2::{enumerate_fp2, Fp2, Fp2ContextError, Fp2Ctx, MAX_FP2_MODULUS};
 pub use fp_poly::FpPoly;
 pub use model_transfer::{
