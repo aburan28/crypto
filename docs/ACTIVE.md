@@ -119,7 +119,10 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   locator using `F(-T)=0`, with the complete Protocol-011 `F(T)=0` row as a
   frozen negative orientation control, generic pair-sum ground truth, matched
   random projective rows, independent reconstruction, mutations, and Lean
-  algebra (Codex, Protocol 012, started 2026-11-30).
+  algebra (Codex, Protocol 012, started 2026-11-30, branch
+  `research/primefield-ic-dual-pair-lines-corrected-20261130`, draft PR
+  #6041; protocol/seed registration committed before implementation and
+  corrected-target output).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
