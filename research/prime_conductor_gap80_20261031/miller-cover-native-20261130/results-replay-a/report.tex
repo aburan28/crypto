@@ -1,0 +1,31 @@
+\documentclass[10pt]{article}
+\usepackage[margin=.8in]{geometry}\usepackage{amsmath,booktabs,tikz,hyperref}
+\usetikzlibrary{positioning,arrows.meta}
+\begin{document}
+\title{Rust degree3 cover replay: bounded parity passes}
+\author{Public anomalous $p=43$, order43 geometry control}\date{2026-11-30}\maketitle
+\noindent\textbf{Observed result.} Four native runs cover all42 nonzero source points per kernel line. All168 exact source/cover coordinate tuples agree with the independent GP expectations. All positive native/GP stages exit0 with empty stderr. GP rejects336 altered coordinate tuples; all5 malformed native inputs return exit2 with the expected error and no successful output.
+\begin{center}\begin{tikzpicture}[>=Stealth,node distance=12mm and 14mm,every node/.style={draw,rounded corners,align=center}]
+\node (gp) {Checked independent GP fixture\\4lines,42points each};
+\node (rust) [right=of gp] {Rust coordinate-input evaluator\\binary1a92838d};
+\node (cmp) [below=of rust] {168 exact matches\\336 altered tuples rejected};
+\node (bad) [left=of cmp] {5 malformed input rejections\\source/kernel/twist/schema/subgroup};
+\draw[->](gp)--(rust);\draw[->](rust)--(cmp);\draw[->](rust)--(bad);
+\end{tikzpicture}\end{center}
+\noindent Source $E:y^2=x^3+22x+30$, auxiliary $T:y^2=x^3+27x+36$, twist $d=2$. The native generic binary Miller evaluator matches the independent degree3 tangent-function/root construction at every declared input. The independent fixture additionally checked all7396 ordered group laws and explicit cubic-to-Weierstrass/V\'elu coordinates. Native origin API and direct target arithmetic are not implemented.
+
+\medskip\begin{center}\begin{tabular}{lr}\toprule
+Per42-point run, including setup & Recorded calls\\\midrule
+Fp multiplications, including powers &13631\\
+Fp inverses, with their power/product checks &759\\
+Fp$^2$ multiplications (overlap Fp calls)&504\\
+Affine group additions, including doubling&885\\
+Miller steps&84\\\bottomrule\end{tabular}\end{center}
+\noindent\textbf{Accounting scope.} Overlapping unpriced API counts, not common work units. Allocation, comparison and reduction internals are not separately priced. No wall-time, bit-work, memory-use or speed conclusion. Full setup/query/total ledgers and flushed partial journals retained.
+
+\medskip\noindent\textbf{Custody.} Frozen native source and exact lock compiled once; binary SHA256\newline\texttt{1a92838dc4f09d584b8b99f11b1318f1171fb00154259ff2094d4ebe84d0ed05}. Source checkpoint3be8ebd59c5e; replay checkpoint7ef48c35856c. Whole replay archive contains every coordinate, command/status and expected rejection. Internal manifest, extraction and exact deterministic repack pass. No positive-stage failure or retry; no overlap with the live44-bit dual. Source/native historical false/null flags preserved; bounded independent companion added.
+
+\medskip\noindent\textbf{Remaining obligations.} This anomalous geometry fixture establishes degree3 parity only. Nonvertical generic Miller-addition branches need the planned nonanomalous degree19 control. General normalization/duality, origin handling, conventional large-degree coefficients, original80-bit crossing and endpoint measurements remain open. Full-root release gate unestablished. No PCC identifier or novelty claim. [pcc:unverified]
+
+\medskip\noindent\textbf{Source links.} \texttt{src/main.rs}, exact \texttt{source.sha256}, actual GP fixture from \texttt{miller-cover-20261130}, frozen \texttt{replay-protocol.md}, full source/prior-art/KB-unavailable receipts in the original README. All mathematical comparisons ran in PARI; Python only copied JSON literals.
+\end{document}

@@ -39,6 +39,8 @@ Sources (all committed, read at --ref unless noted):
                                 exact recovery counts and bounded two-target frontier; no L0 timing rank
   research/koblitz_n83_factor_base_sweep_20261008/verification/d18-full-orbit-20261025/ordered-cms-vsids-20261114/evidence/audit.json
                                 bounded D18 solver-policy gate on the a=0 N83 curve; no complete-cost rank
+  research/fp_ic_p25_20261129/goal_engine/round3_orbit_hash/evidence/report.json
+                                finite additive-defect support exponent on the public j=0 control
 Run: python3 tools/progress_metrics.py [--ref origin/main] [--since YYYY-MM-DD]
 """
 # ---- progress-metrics exporter boilerplate (copied verbatim into each repo's tools/progress_metrics.py) ----
@@ -1201,21 +1203,138 @@ def fixed_lucas_conductor(ref, since):
 
 def evaluated_prime_end_conductor(ref, since):
     """Copy completed crossing certificates, separate from Frobenius parameters."""
-    path = "research/prime_conductor_gap80_20261031/rust-local-20261130/conductor40-certificate.json"
+    cases = (
+        (40, "841409508619", "rust-local-20261130/conductor40-certificate.json"),
+        (42, "3124112184107", "rust-candidate42-20261130/conductor42-certificate.json"),
+        (44, "12201618579739", "rust-candidate44-20261130/conductor44-certificate.json"),
+    )
+    for bits, ratio, relative in cases:
+        path = f"research/prime_conductor_gap80_20261031/{relative}"
+        for date, commit, text in file_history(ref, path, since):
+            data = json.loads(text)
+            if (data.get("schema") != "conductor.evaluated-crossing-evidence/v1"
+                    or data.get("prime_End_conductor_ratio") != ratio
+                    or data.get("source_End_conductor") != "1"
+                    or data.get("target_End_conductor") != ratio
+                    or data.get("explicit_quotient_and_nonkernel_images") != 3
+                    or data.get("independently_checked_normalized_dual_compositions") != 3
+                    or data.get("prime_ratio_bits") != bits):
+                continue
+            emit("conductor.evaluated_prime_end_ratio.bits", data["prime_ratio_bits"],
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="bits",
+                 better="higher", label="Actual quotient and three PARI-checked dual compositions; PCC unverified",
+                 source=f"{path}@{commit}")
+
+    # Forward milestones remain separate from full dual/endpoint evidence.
+    forward_cases = (
+        (42, "3124112184107", "rust-candidate42-20261130/forward42-evidence.json"),
+        (44, "12201618579739", "rust-candidate44-20261130/forward44-evidence.json"),
+    )
+    for bits, ratio, relative in forward_cases:
+        path = f"research/prime_conductor_gap80_20261031/{relative}"
+        for date, commit, text in file_history(ref, path, since):
+            data = json.loads(text)
+            if (data.get("schema") != "conductor.evaluated-forward-evidence/v1"
+                    or data.get("prime_End_conductor_ratio") != ratio
+                    or data.get("source_End_conductor") != "1"
+                    or data.get("target_End_conductor") != ratio
+                    or data.get("explicit_quotient_and_nonkernel_images") != 3
+                    or data.get("independent_main_check_passed") is not True
+                    or data.get("prime_ratio_bits") != bits):
+                continue
+            emit("conductor.evaluated_forward_prime_end_ratio.bits", data["prime_ratio_bits"],
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="bits",
+                 better="higher", label="Actual quotient and three PARI-checked forward images; full-cycle status separate; PCC unverified",
+                 source=f"{path}@{commit}")
+
+
+def conductor_preinverse_controls(ref, since):
+    """Copy declared completed control counts; never infer timing admission."""
+    path = "research/prime_conductor_gap80_20261031/rust-preinverse-reduction-20261130/qualified-controls.json"
     for date, commit, text in file_history(ref, path, since):
         data = json.loads(text)
-        if (data.get("schema") != "conductor.evaluated-crossing-evidence/v1"
-                or data.get("prime_End_conductor_ratio") != "841409508619"
-                or data.get("source_End_conductor") != "1"
-                or data.get("target_End_conductor") != "841409508619"
-                or data.get("explicit_quotient_and_nonkernel_images") != 3
-                or data.get("independently_checked_normalized_dual_compositions") != 3
-                or data.get("prime_ratio_bits") != 40):
+        if (data.get("schema") != "conductor.preinverse-qualified-controls/v1"
+                or data.get("corrected_replay") != "polycheck-b"
+                or data.get("generic_default") is not True):
             continue
-        emit("conductor.evaluated_prime_end_ratio.bits", data["prime_ratio_bits"],
-             date=date, problem="ordinary-prime-conductor-crossing", unit="bits",
-             better="higher", label="Actual quotient and three PARI-checked dual compositions; PCC unverified",
-             source=f"{path}@{commit}")
+        for field, suffix, label in (
+                ("independent_PARI_polynomial_cases", "pari_polynomial_cases", "Independent PARI polynomial cases"),
+                ("complete_map_mode_panels", "complete_map_mode_panels", "Completed frozen full-map mode panels"),
+                ("full33_point_repeats", "full33_point_repeats", "Full33-image exact-reference construction repeats")):
+            emit(f"conductor.preinverse_controls.{suffix}", data.get(field),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                 better="neutral", label=label + "; timing unadmitted, PCC unverified",
+                 source=f"{path}@{commit}")
+
+
+def conductor_measured_endpoints(ref, since):
+    """Recorded endpoint work counts only; independent of conductor-gap size."""
+    for bits, expected in [(42, "3124112184107"), (44, "12201618579739")]:
+        path = f"research/prime_conductor_gap80_20261031/rust-candidate{bits}-20261130/endpoint{bits}-evidence.json"
+        for date, commit, text in file_history(ref, path, since):
+            data = json.loads(text)
+            if (data.get("schema") != "conductor.measured-endpoints-evidence/v1"
+                    or data.get("independent_PARI_replay_passed") is not True
+                    or data.get("prime_End_conductor_ratio") != expected):
+                continue
+            for field in ("measured_targets", "measured_rounds", "native_recovered_including_warmup_AA", "scalar_multiplications_including_warmup"):
+                emit(f"conductor.endpoint{bits}.{field}", data.get(field),
+                     date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                     better="neutral", label="Recorded endpoint panel count; L0 wall unadmitted, PCC unverified",
+                     source=f"{path}@{commit}")
+
+
+def conductor_compact_point_qualification(ref, since):
+    """Exact independently replayed point-control counts, not an End crossing."""
+    path = "research/prime_conductor_gap80_20261031/rust-compact-point-20261130/results-v2-b/evidence.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.compact-point-qualification/v1"
+                or data.get("status") != "passed"
+                or data.get("independent_replay_passed") is not True):
+            continue
+        for field in ("contexts", "point_queries", "finite_roundtrips", "origin_queries",
+                      "altered_root_rejections", "malformed_api_rejections"):
+            emit(f"conductor.compact_point.{field}", data.get(field),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                 better="neutral", label="Replayed compact-point control count; global End and endpoint timing separate; PCC unverified",
+                 source=f"{path}@{commit}")
+
+
+def conductor_compact_parameter80_endpoints(ref, since):
+    """Replayed work counts, separate from certified End ratios and timing ranks."""
+    path = "research/prime_conductor_gap80_20261031/rust-compact-endpoints-20261130/endpoint80-compact-evidence.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.compact-endpoint-measurement/v1"
+                or data.get("independent_replay_passed") is not True
+                or data.get("parameter_prime") != "604462909808096348171963"
+                or data.get("parameter_bits") != 80 or data.get("subgroup_bits") != 32):
+            continue
+        for field in ("measured_targets", "measured_rounds", "raw_rows",
+                      "native_recovered_including_warmup_AA",
+                      "scalar_multiplications_including_warmup",
+                      "compact_scalar_lifts_including_warmup",
+                      "paired_solver_core_checks", "paired_scalar_core_checks",
+                      "independent_endpoint_checks", "independent_compact_checks"):
+            emit(f"conductor.compact_parameter80.{field}", data.get(field),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                 better="neutral", label="Replayed compact panel count; 80-bit prime parameter/32-bit subgroup; End certificate separate, L0 clocks unadmitted; PCC unverified",
+                 source=f"{path}@{commit}")
+
+
+def conductor_source_candidate_sizes(ref, since):
+    """Native candidate sizes are separate from actually crossed End ratios."""
+    path = "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/native-candidate.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if data.get("schema") != "conductor.native-coordinate-candidate/v1":
+            continue
+        for field in ("ell_bits", "field_bits", "r_bits"):
+            emit(f"conductor.source_candidate.{field}", data.get(field),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="bits",
+                 better="neutral", label="Native coordinate candidate size; no evaluated crossing; PCC unverified",
+                 source=f"{path}@{commit}")
 
 
 def conductor_memory_frontier(ref, since):
@@ -1491,6 +1610,27 @@ def p192_round72_tail_multipoint(ref, since):
                  source=f"{path}@{commit}")
 
 
+def orbit_hash_support(ref, since):
+    """Export the frozen confirmation-panel support measurements."""
+    path = "research/fp_ic_p25_20261129/goal_engine/round3_orbit_hash/evidence/report.json"
+    for date, commit, text in file_history(ref, path, since):
+        report = json.loads(text)
+        if report.get("schema") != "isogeny-labs/orbit-additive-hash-check/v1":
+            continue
+        confirmation = ((report.get("summary") or {}).get("orbit_X") or {}).get("confirmation") or {}
+        source = f"{path}@{commit}"
+        emit("primefield.decomposition.orbit_hash.support_exponent",
+             confirmation.get("median_slope"), date=date, problem=P_IC,
+             unit="kappa", better="lower",
+             label="j=0 quotient-label additive-defect support exponent; bounded public control",
+             source=source)
+        emit("primefield.decomposition.orbit_hash.k999_fraction_m1024",
+             confirmation.get("median_k999_ratio_m1024"), date=date, problem=P_IC,
+             unit="fraction", better="lower",
+             label="j=0 quotient-label bins needed for 99.9% defect mass at M=1024",
+             source=source)
+
+
 def p192_degree311_quadratic_bridge(ref, since):
     """Copy native scope/call counters; never promote descriptive timings."""
     path = "benchmarks/records/20261130T0635Z-p192-degree311-quadratic-bridge.json"
@@ -1510,6 +1650,7 @@ def p192_degree311_quadratic_bridge(ref, since):
 def main():
     a = args()
     p192_degree311_quadratic_bridge(a.ref, a.since)
+    orbit_hash_support(a.ref, a.since)
     p192_round72_tail_multipoint(a.ref, a.since)
     p192_round72_extractor(a.ref, a.since)
     p192_degree311_pari_qualification(a.ref, a.since)
@@ -1521,6 +1662,11 @@ def main():
     p192_fixed_synthesis(a.ref, a.since)
     fixed_lucas_conductor(a.ref, a.since)
     evaluated_prime_end_conductor(a.ref, a.since)
+    conductor_preinverse_controls(a.ref, a.since)
+    conductor_measured_endpoints(a.ref, a.since)
+    conductor_compact_point_qualification(a.ref, a.since)
+    conductor_compact_parameter80_endpoints(a.ref, a.since)
+    conductor_source_candidate_sizes(a.ref, a.since)
     conductor_memory_frontier(a.ref, a.since)
     jacobian_catalog(a.ref, a.since)
     leaderboard(a.ref, a.since)

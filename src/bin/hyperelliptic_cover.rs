@@ -1,11 +1,12 @@
 //! Standalone, structured interface to the repository's explicit
 //! hyperelliptic-cover certificates and checked Jacobian arithmetic.
 //!
-//! This is deliberately not a discrete-log solver.  Prime-field split sextic
-//! covers use a distinct checked balanced `(u,v,n_plus)` representation for
-//! their two rational infinity points; they are never reinterpreted as
-//! one-infinity Mumford pairs.  Binary covers use the separate checked
-//! characteristic-two one-infinity implementation.
+//! This is deliberately not a discrete-log solver.  Prime-field and exact
+//! polynomial-basis `GF(p^2)` split sextic covers use distinct checked
+//! balanced `(u,v,n_plus)` representations for their two rational infinity
+//! points; they are never reinterpreted as one-infinity Mumford pairs or as
+//! each other's coefficient representation. Binary covers use the separate
+//! checked characteristic-two one-infinity implementation.
 
 #[path = "curve_cover_check/checker.rs"]
 mod checker;
@@ -20,16 +21,18 @@ use crypto_lib::binary_ecc::{
     MumfordDivisor, OrdinaryBinaryCover, PullbackFiberKind, SubgroupTransferStatus,
 };
 use crypto_lib::prime_hyperelliptic::{
-    prime_proof_evidence, prime_proof_status, BalancedDivisorP, BalancedHyperellipticError, FpPoly,
-    HyperellipticCurveP, MumfordDivisorP, PrimeEdwardsAdapterError, PrimeEdwardsAdapterP,
-    PrimeEdwardsModelP, PrimeEdwardsProjectivePointP, PrimeEdwardsQuadraticCoverError,
-    PrimeEdwardsQuadraticCoverP, PrimeEllipticPointP, PrimeMontgomeryAdapterError,
-    PrimeMontgomeryAdapterP, PrimeMontgomeryPointP, PrimeMontgomeryQuadraticCoverError,
-    PrimeMontgomeryQuadraticCoverP, PrimeProofStatus, PrimeQuadraticCoverError,
-    PrimeQuadraticCoverP, PrimeSubgroupTransferStatus, SplitHyperellipticCurveP,
+    prime_proof_evidence, prime_proof_status, BalancedDivisorK2, BalancedDivisorP,
+    BalancedHyperellipticError, FpPoly, HyperellipticCurveP, MumfordDivisorP,
+    PrimeEdwardsAdapterError, PrimeEdwardsAdapterP, PrimeEdwardsModelP,
+    PrimeEdwardsProjectivePointP, PrimeEdwardsQuadraticCoverError, PrimeEdwardsQuadraticCoverP,
+    PrimeEllipticPointP, PrimeMontgomeryAdapterError, PrimeMontgomeryAdapterP,
+    PrimeMontgomeryPointP, PrimeMontgomeryQuadraticCoverError, PrimeMontgomeryQuadraticCoverP,
+    PrimeProofStatus, PrimeQuadraticCoverError, PrimeQuadraticCoverP, PrimeSubgroupTransferStatus,
+    QuadraticCoverK2, QuadraticElement, QuadraticEllipticPointK2, QuadraticField, QuadraticPoly,
+    QuadraticSubgroupTransferStatusK2, SplitHyperellipticCurveK2, SplitHyperellipticCurveP,
 };
 use num_bigint::BigUint;
-use num_traits::Zero;
+use num_traits::{ToPrimitive, Zero};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
@@ -77,7 +80,7 @@ enum Command {
         #[arg(long)]
         output: Option<PathBuf>,
     },
-    /// Run checked arithmetic on supported binary, odd-prime one-infinity, or split-sextic Jacobians.
+    /// Run checked arithmetic on supported binary, odd-prime, or exact-basis GF(p²) Jacobians.
     Arithmetic {
         /// Arithmetic request JSON, or `-` for stdin.
         #[arg(long)]
@@ -86,8 +89,8 @@ enum Command {
         #[arg(long)]
         output: Option<PathBuf>,
     },
-    /// Evaluate and certify induced maps for checked binary, direct odd-prime,
-    /// and admitted projective Montgomery/Edwards normalized odd-prime cover families.
+    /// Evaluate induced maps for checked binary, odd-prime, and exact-basis
+    /// GF(p²) cover families.
     Transfer {
         /// Transfer request JSON, or `-` for stdin.
         #[arg(long)]
@@ -163,9 +166,18 @@ struct VerifyRequest {
 #[serde(deny_unknown_fields)]
 struct DivisorWire {
     /// Coefficients in ascending powers, as canonical unsigned integers.
+    #[serde(default)]
     u: Vec<String>,
     /// Coefficients in ascending powers, as canonical unsigned integers.
+    #[serde(default)]
     v: Vec<String>,
+    /// Coefficients in ascending powers, each as `[c0,c1]` in the exact
+    /// recorded quadratic basis `(1,t)`.  This is mutually exclusive with
+    /// the scalar `u`/`v` fields.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    u_k2: Option<Vec<[String; 2]>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    v_k2: Option<Vec<[String; 2]>>,
     /// Infinity-plus multiplicity for the distinct split-sextic balanced
     /// representation.  It is required there and rejected for `(u,v)` models.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -181,6 +193,11 @@ enum BinaryPointWire {
     Affine {
         x: String,
         y: String,
+    },
+    /// Exact quadratic-basis coordinates, each `[c0,c1]` for `c0+c1*t`.
+    AffineK2 {
+        x: [String; 2],
+        y: [String; 2],
     },
     /// Homogeneous extended Edwards coordinates. This shape is accepted only
     /// for a normalized Edwards target; all other target families reject it.
@@ -526,6 +543,89 @@ fn replay_prime_composed_runtime(
     }
 }
 
+/// Reconstruct the exact catalog-basis quadratic runtime when the checker
+/// model lies inside the word-sized degree-two support boundary. `None`
+/// denotes a structured unsupported extension shape, never nonexistence.
+fn quadratic_runtime_cover(
+    model: &checker::Model,
+    certificate: &checker::Certificate,
+) -> Result<Option<QuadraticCoverK2>, String> {
+    let checker::Field::Extension { p, low } = &model.field else {
+        return Err("quadratic runtime requested for a non-extension field".into());
+    };
+    if low.len() != 2 {
+        return Ok(None);
+    }
+    let Some(characteristic) = p.to_u64() else {
+        return Ok(None);
+    };
+    let (Some(modulus_constant), Some(modulus_linear)) = (low[0].to_u64(), low[1].to_u64()) else {
+        return Ok(None);
+    };
+    let field = QuadraticField::try_new(characteristic, [modulus_constant, modulus_linear])
+        .map_err(|error| format!("exact quadratic field validation failed: {error}"))?;
+    let coordinate_map = checker::decoded(&certificate.x, &model.field)
+        .map_err(|reason| format!("decode verified quadratic coordinate map: {reason}"))?;
+    let y_v = checker::decoded(&certificate.y_v, &model.field)
+        .map_err(|reason| format!("decode verified quadratic vertical map: {reason}"))?;
+    let y_0 = checker::decoded(&certificate.y_0, &model.field)
+        .map_err(|reason| format!("decode verified quadratic vertical offset: {reason}"))?;
+    if coordinate_map.len() != 3
+        || !coordinate_map[1].is_zero()
+        || coordinate_map[2] != BigUint::from(1u32)
+        || y_v != vec![BigUint::from(1u32)]
+        || !y_0.is_empty()
+        || certificate.target_model_map.is_some()
+    {
+        return Err("verified extension certificate is not the direct x=u^2+c,y=v family".into());
+    }
+    let target_a = field
+        .unpack(&model.a)
+        .map_err(|error| format!("decode exact-basis target a: {error}"))?;
+    let target_b = field
+        .unpack(&model.b)
+        .map_err(|error| format!("decode exact-basis target b: {error}"))?;
+    let shift = field
+        .unpack(&coordinate_map[0])
+        .map_err(|error| format!("decode exact-basis cover shift: {error}"))?;
+    let cover = QuadraticCoverK2::try_new(field, target_a, target_b, shift)
+        .map_err(|error| format!("exact-basis quadratic cover construction failed: {error}"))?;
+    cover
+        .validate()
+        .map_err(|error| format!("exact-basis quadratic cover replay failed: {error}"))?;
+
+    let certificate_source = checker::decoded(&certificate.f, &model.field)
+        .map_err(|reason| format!("decode verified quadratic source: {reason}"))?;
+    let runtime_source = cover
+        .source_curve()
+        .f
+        .coefficients()
+        .iter()
+        .map(|coefficient| cover.field().pack(*coefficient))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| format!("encode exact-basis quadratic source: {error}"))?;
+    if runtime_source != certificate_source {
+        return Err(
+            "exact-basis quadratic runtime source differs from the verified certificate".into(),
+        );
+    }
+    Ok(Some(cover))
+}
+
+fn quadratic_field_evidence(cover: &QuadraticCoverK2) -> Value {
+    let [constant, linear] = cover.field().modulus_low();
+    json!({
+        "characteristic": cover.field().characteristic().to_string(),
+        "degree": 2,
+        "basis": ["1", "t"],
+        "modulus": {
+            "shape": "t^2+c1*t+c0",
+            "low_coefficients": [constant.to_string(), linear.to_string()],
+        },
+        "basis_policy": "exact_recorded_polynomial_basis_no_change_of_basis",
+    })
+}
+
 fn proof_receipt(
     model: &checker::Model,
     certificate: &checker::Certificate,
@@ -613,23 +713,60 @@ fn proof_receipt(
             }))
         }
         // The same sextic cover over `GF(p^k)`; the checker also applies
-        // Rabin's irreducibility test to the modulus over `GF(p)`.
-        checker::Field::Extension { .. } => Ok(json!({
-            "construction": "explicit",
-            "field_of_definition": "same_as_target",
-            "field_validation": "fixed-base_probable_prime_screen_of_p_and_rabin_irreducible_modulus",
-            "target_smoothness": "verified_by_discriminant",
-            "source_smoothness": "verified_by_squarefree_sextic",
-            "genus": "verified_genus_2",
-            "defining_equation_identity": "verified_exact_polynomial_identity",
-            "degree": "verified_degree_2",
-            "separability": "verified_characteristic_not_2",
-            "infinity": "two_base_field_rational_points",
-            "jacobian_arithmetic": "unsupported_extension_field_balanced_backend",
-            "pullback": "not_implemented_for_this_cover_family",
-            "pushforward": "not_implemented_for_this_cover_family",
-            "subgroup_transfer": "unknown",
-        })),
+        // Rabin's irreducibility test to the modulus over `GF(p)`.  The
+        // arithmetic runtime intentionally admits only exact word-sized
+        // quadratic bases.
+        checker::Field::Extension { p, low } => {
+            let runtime = quadratic_runtime_cover(model, certificate)?;
+            if let Some(cover) = runtime {
+                Ok(json!({
+                    "construction": "explicit",
+                    "field_of_definition": "same_as_target",
+                    "field_validation": "deterministic_u64_prime_and_irreducible_recorded_quadratic",
+                    "prime_proof": prime_proof_evidence(p),
+                    "extension_field": quadratic_field_evidence(&cover),
+                    "target_smoothness": "verified_by_discriminant",
+                    "source_smoothness": "verified_by_squarefree_sextic",
+                    "genus": "verified_genus_2",
+                    "defining_equation_identity": "verified_exact_polynomial_identity",
+                    "degree": "verified_degree_2",
+                    "separability": "verified_characteristic_not_2",
+                    "infinity": "two_base_field_rational_points",
+                    "jacobian_arithmetic": "implemented_checked_exact_basis_k2_balanced_split_sextic",
+                    "jacobian_representation": "canonical_balanced_(u,v,n_plus)_with_explicit_[c0,c1]_coefficients",
+                    "typed_runtime_replay": "reconstructed_and_validated_for_this_certificate",
+                    "pullback": "implemented_for_rational_target_point_classes",
+                    "pushforward": "implemented_for_every_canonical_balanced_genus_two_class",
+                    "composition": "implemented_checked_certificate_operations_available_not_replayed_by_construct_or_verify",
+                    "subgroup_transfer": "conditional_on_a_checked_annihilator_coprime_to_2_for_a_named_generated_subgroup; exact order and primality remain separate evidence",
+                }))
+            } else {
+                Ok(json!({
+                    "construction": "explicit",
+                    "field_of_definition": "same_as_target",
+                    "field_validation": "fixed-base_probable_prime_screen_of_p_and_rabin_irreducible_modulus",
+                    "prime_proof": prime_proof_evidence(p),
+                    "extension_degree": low.len(),
+                    "target_smoothness": "verified_by_discriminant",
+                    "source_smoothness": "verified_by_squarefree_sextic",
+                    "genus": "verified_genus_2",
+                    "defining_equation_identity": "verified_exact_polynomial_identity",
+                    "degree": "verified_degree_2",
+                    "separability": "verified_characteristic_not_2",
+                    "infinity": "two_base_field_rational_points",
+                    "jacobian_arithmetic": if low.len() == 2 {
+                        "unsupported_quadratic_characteristic_or_modulus_outside_word_sized_backend"
+                    } else {
+                        "unsupported_extension_degree"
+                    },
+                    "pullback": "not_implemented_for_this_extension_shape",
+                    "pushforward": "not_implemented_for_this_extension_shape",
+                    "composition": "not_implemented_for_this_extension_shape",
+                    "subgroup_transfer": "unknown",
+                    "failure_semantics": "unsupported is not a proof that no transfer exists",
+                }))
+            }
+        }
         checker::Field::Binary(irreducible) => {
             let cover = OrdinaryBinaryCover::new(
                 irreducible.degree,
@@ -765,6 +902,9 @@ fn divisor_from_wire(
     field: &checker::Field,
     curve: &HyperellipticCurve,
 ) -> Result<MumfordDivisor, String> {
+    if wire.u_k2.is_some() || wire.v_k2.is_some() {
+        return Err("binary divisors do not accept quadratic-basis coefficients".into());
+    }
     if wire.n_plus.is_some() {
         return Err("binary one-infinity divisors do not accept `n_plus`".into());
     }
@@ -784,6 +924,8 @@ fn divisor_to_wire(divisor: &MumfordDivisor) -> DivisorWire {
     DivisorWire {
         u: encoded_poly(&divisor.u),
         v: encoded_poly(&divisor.v),
+        u_k2: None,
+        v_k2: None,
         n_plus: None,
     }
 }
@@ -801,6 +943,9 @@ fn binary_point_from_wire(wire: &BinaryPointWire, m: u32) -> Result<BinaryPoint,
                 x: F2mElement::from_biguint(&x, m),
                 y: F2mElement::from_biguint(&y, m),
             })
+        }
+        BinaryPointWire::AffineK2 { .. } => {
+            Err("quadratic-basis point encoding is not valid for a binary target".into())
         }
         BinaryPointWire::Projective { .. } => {
             Err("projective point encoding is only valid for an Edwards target".into())
@@ -834,6 +979,9 @@ fn prime_point_from_wire(
                 );
             }
             Ok(PrimeEllipticPointP::Affine { x, y })
+        }
+        BinaryPointWire::AffineK2 { .. } => {
+            Err("quadratic-basis point encoding is not valid for a prime target".into())
         }
         BinaryPointWire::Projective { .. } => {
             Err("projective point encoding is only valid for an Edwards target".into())
@@ -901,6 +1049,9 @@ fn prime_edwards_point_from_wire(
                 z: BigUint::from(1u32),
                 t,
             })
+        }
+        BinaryPointWire::AffineK2 { .. } => {
+            Err("quadratic-basis point encoding is not valid for an Edwards target".into())
         }
         BinaryPointWire::Projective { x, y, z, t } => {
             Ok(PrimeEdwardsProjectivePointP {
@@ -1107,6 +1258,73 @@ fn model_split_sextic_arithmetic(
     )
 }
 
+fn model_quadratic_arithmetic(
+    request: &ArithmeticRequest,
+    model_value: &Value,
+    model: &checker::Model,
+    certificate: &checker::Certificate,
+) -> (Value, i32) {
+    let cover = match quadratic_runtime_cover(model, certificate) {
+        Ok(Some(cover)) => cover,
+        Ok(None) => {
+            let degree = match &model.field {
+                checker::Field::Extension { low, .. } => low.len(),
+                _ => unreachable!("quadratic arithmetic called for an extension model"),
+            };
+            return (
+                response(
+                    "arithmetic",
+                    "unsupported",
+                    json!({
+                        "reason": if degree == 2 {
+                            "the exact quadratic cover is constructed, but its characteristic or modulus lies outside the word-sized exact-basis backend"
+                        } else {
+                            "the explicit extension cover is constructed, but balanced extension arithmetic supports degree two only"
+                        },
+                        "construction_status": "explicit_verified",
+                        "extension_degree": degree,
+                        "arithmetic_status": if degree == 2 {
+                            "unsupported_outside_word_sized_exact_basis_backend"
+                        } else {
+                            "unsupported_extension_degree"
+                        },
+                        "failure_semantics": "unsupported is not a proof that no transfer exists",
+                    }),
+                ),
+                2,
+            );
+        }
+        Err(reason) => {
+            return (
+                response("arithmetic", "error", json!({"reason": reason})),
+                1,
+            )
+        }
+    };
+    quadratic_arithmetic_for_curve(
+        request,
+        cover.source_curve(),
+        json!({
+            "family": "quadratic_extension_pullback_v1_split_sextic_balanced",
+            "target_model": model_value,
+            "curve_construction": certificate,
+            "field": quadratic_field_evidence(&cover),
+            "infinity_configuration": "two_rational_points",
+            "infinity_labels": {"plus": "y/u^3=+1", "minus": "y/u^3=-1"},
+            "infinity_polynomial_plus": cover
+                .source_curve()
+                .infinity_polynomial_plus()
+                .coefficients()
+                .iter()
+                .copied()
+                .map(quadratic_element_to_wire)
+                .collect::<Vec<_>>(),
+            "representation": "canonical_balanced_(u,v,n_plus)_with_explicit_[c0,c1]_coefficients",
+            "scope": "checked exact-basis GF(p^2) Jacobian arithmetic; higher extension degrees, solver, scaling, and comparative-cost claims are outside this command",
+        }),
+    )
+}
+
 fn model_arithmetic(request: &ArithmeticRequest, model_value: &Value) -> (Value, i32) {
     let model = match strict_model(model_value) {
         Ok(model) => model,
@@ -1121,18 +1339,7 @@ fn model_arithmetic(request: &ArithmeticRequest, model_value: &Value) -> (Value,
     }
     let irr = match &model.field {
         checker::Field::Extension { .. } => {
-            return (
-                response(
-                    "arithmetic",
-                    "unsupported",
-                    json!({
-                        "reason": "the explicit GF(p^k) cover is constructed and replayed, but the split-sextic balanced backend currently supports prime fields only",
-                        "construction_status": "explicit_verified",
-                        "arithmetic_status": "unsupported_extension_field",
-                    }),
-                ),
-                2,
-            )
+            return model_quadratic_arithmetic(request, model_value, &model, &certificate)
         }
         checker::Field::Prime(p) => {
             return model_split_sextic_arithmetic(request, model_value, &certificate, p)
@@ -1248,6 +1455,9 @@ fn prime_divisor_from_wire(
     wire: &DivisorWire,
     curve: &HyperellipticCurveP,
 ) -> Result<MumfordDivisorP, String> {
+    if wire.u_k2.is_some() || wire.v_k2.is_some() {
+        return Err("prime-field divisors do not accept quadratic-basis coefficients".into());
+    }
     if wire.n_plus.is_some() {
         return Err("odd one-infinity divisors do not accept `n_plus`".into());
     }
@@ -1267,6 +1477,8 @@ fn prime_divisor_to_wire(divisor: &MumfordDivisorP) -> DivisorWire {
     DivisorWire {
         u: encoded_prime_poly(&divisor.u),
         v: encoded_prime_poly(&divisor.v),
+        u_k2: None,
+        v_k2: None,
         n_plus: None,
     }
 }
@@ -1275,6 +1487,11 @@ fn balanced_divisor_from_wire(
     wire: &DivisorWire,
     curve: &SplitHyperellipticCurveP,
 ) -> Result<BalancedDivisorP, String> {
+    if wire.u_k2.is_some() || wire.v_k2.is_some() {
+        return Err(
+            "prime-field balanced divisors do not accept quadratic-basis coefficients".into(),
+        );
+    }
     let n_plus = wire
         .n_plus
         .ok_or_else(|| "split-sextic balanced divisors require `n_plus`".to_string())?;
@@ -1287,7 +1504,132 @@ fn balanced_divisor_to_wire(divisor: &BalancedDivisorP) -> DivisorWire {
     DivisorWire {
         u: encoded_prime_poly(&divisor.u),
         v: encoded_prime_poly(&divisor.v),
+        u_k2: None,
+        v_k2: None,
         n_plus: Some(divisor.n_plus),
+    }
+}
+
+fn quadratic_element_from_wire(
+    encoded: &[String; 2],
+    field: &QuadraticField,
+    label: &str,
+) -> Result<QuadraticElement, String> {
+    let c0 = parse_number(&encoded[0])?
+        .to_u64()
+        .ok_or_else(|| format!("{label} constant coefficient does not fit u64"))?;
+    let c1 = parse_number(&encoded[1])?
+        .to_u64()
+        .ok_or_else(|| format!("{label} linear coefficient does not fit u64"))?;
+    field
+        .element(c0, c1)
+        .map_err(|error| format!("{label} is not canonical in the recorded basis: {error}"))
+}
+
+fn quadratic_element_to_wire(value: QuadraticElement) -> [String; 2] {
+    [format!("0x{:x}", value.c0), format!("0x{:x}", value.c1)]
+}
+
+fn quadratic_poly_from_wire(
+    encoded: &[[String; 2]],
+    field: &QuadraticField,
+    label: &str,
+) -> Result<QuadraticPoly, String> {
+    if encoded.len() > 8194 {
+        return Err(format!(
+            "{label} exceeds the supported polynomial-size limit"
+        ));
+    }
+    let coefficients = encoded
+        .iter()
+        .enumerate()
+        .map(|(index, coefficient)| {
+            quadratic_element_from_wire(coefficient, field, &format!("{label}[{index}]"))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    QuadraticPoly::from_coeffs(coefficients, field.clone())
+        .map_err(|error| format!("invalid exact-basis polynomial {label}: {error}"))
+}
+
+fn quadratic_divisor_from_wire(
+    wire: &DivisorWire,
+    curve: &SplitHyperellipticCurveK2,
+) -> Result<BalancedDivisorK2, String> {
+    if !wire.u.is_empty() || !wire.v.is_empty() {
+        return Err(
+            "quadratic balanced divisors require `u_k2`/`v_k2`, not packed scalar coefficients"
+                .into(),
+        );
+    }
+    let n_plus = wire
+        .n_plus
+        .ok_or_else(|| "split-sextic balanced divisors require `n_plus`".to_string())?;
+    let u = wire
+        .u_k2
+        .as_deref()
+        .ok_or_else(|| "quadratic balanced divisors require `u_k2`".to_string())
+        .and_then(|encoded| quadratic_poly_from_wire(encoded, &curve.field, "u_k2"))?;
+    let v = wire
+        .v_k2
+        .as_deref()
+        .ok_or_else(|| "quadratic balanced divisors require `v_k2`".to_string())
+        .and_then(|encoded| quadratic_poly_from_wire(encoded, &curve.field, "v_k2"))?;
+    BalancedDivisorK2::try_from_polynomials(curve, u, v, n_plus).map_err(|error| error.to_string())
+}
+
+fn quadratic_divisor_to_wire(divisor: &BalancedDivisorK2) -> DivisorWire {
+    DivisorWire {
+        u: Vec::new(),
+        v: Vec::new(),
+        u_k2: Some(
+            divisor
+                .u
+                .coefficients()
+                .iter()
+                .copied()
+                .map(quadratic_element_to_wire)
+                .collect(),
+        ),
+        v_k2: Some(
+            divisor
+                .v
+                .coefficients()
+                .iter()
+                .copied()
+                .map(quadratic_element_to_wire)
+                .collect(),
+        ),
+        n_plus: Some(divisor.n_plus),
+    }
+}
+
+fn quadratic_point_from_wire(
+    wire: &BinaryPointWire,
+    field: &QuadraticField,
+) -> Result<QuadraticEllipticPointK2, String> {
+    match wire {
+        BinaryPointWire::Infinity => Ok(QuadraticEllipticPointK2::Infinity),
+        BinaryPointWire::AffineK2 { x, y } => Ok(QuadraticEllipticPointK2::Affine {
+            x: quadratic_element_from_wire(x, field, "point x")?,
+            y: quadratic_element_from_wire(y, field, "point y")?,
+        }),
+        BinaryPointWire::Affine { .. } => {
+            Err("quadratic targets require explicit `affine_k2` basis-coordinate points".into())
+        }
+        BinaryPointWire::Projective { .. } => {
+            Err("projective point encoding is not valid for a quadratic target".into())
+        }
+    }
+}
+
+fn quadratic_point_to_json(point: &QuadraticEllipticPointK2) -> Value {
+    match point {
+        QuadraticEllipticPointK2::Infinity => json!({"kind": "infinity"}),
+        QuadraticEllipticPointK2::Affine { x, y } => json!({
+            "kind": "affine_k2",
+            "x": quadratic_element_to_wire(*x),
+            "y": quadratic_element_to_wire(*y),
+        }),
     }
 }
 
@@ -1453,6 +1795,60 @@ fn balanced_arithmetic_for_curve(
                 .map_err(|error| error.to_string())?;
             Ok(json!({
                 "divisor": balanced_divisor_to_wire(&result),
+                "scalar": format!("0x{scalar:x}"),
+            }))
+        })(),
+    };
+    arithmetic_result(request.operation, context, computed)
+}
+
+fn quadratic_arithmetic_for_curve(
+    request: &ArithmeticRequest,
+    curve: &SplitHyperellipticCurveK2,
+    context: Value,
+) -> (Value, i32) {
+    let parse = |wire: &Option<DivisorWire>, name: &str| -> Result<BalancedDivisorK2, String> {
+        quadratic_divisor_from_wire(required_divisor(wire, name)?, curve)
+    };
+    let computed: Result<Value, String> = match request.operation {
+        ArithmeticOperation::Identity => BalancedDivisorK2::try_identity(curve)
+            .map(|divisor| json!({"divisor": quadratic_divisor_to_wire(&divisor)}))
+            .map_err(|error| error.to_string()),
+        ArithmeticOperation::Validate => parse(&request.left, "left")
+            .map(|divisor| json!({"valid": true, "divisor": quadratic_divisor_to_wire(&divisor)})),
+        ArithmeticOperation::Equal => (|| {
+            let left = parse(&request.left, "left")?;
+            let right = parse(&request.right, "right")?;
+            let equal = left
+                .checked_eq(&right, curve)
+                .map_err(|error| error.to_string())?;
+            Ok(json!({"equal": equal}))
+        })(),
+        ArithmeticOperation::Negate => (|| {
+            let left = parse(&request.left, "left")?;
+            let result = left.checked_neg(curve).map_err(|error| error.to_string())?;
+            Ok(json!({"divisor": quadratic_divisor_to_wire(&result)}))
+        })(),
+        ArithmeticOperation::Add => (|| {
+            let left = parse(&request.left, "left")?;
+            let right = parse(&request.right, "right")?;
+            let result = left
+                .checked_add(&right, curve)
+                .map_err(|error| error.to_string())?;
+            Ok(json!({"divisor": quadratic_divisor_to_wire(&result)}))
+        })(),
+        ArithmeticOperation::ScalarMultiply => (|| {
+            let left = parse(&request.left, "left")?;
+            let scalar = request
+                .scalar
+                .as_deref()
+                .ok_or_else(|| "operation requires `scalar`".to_string())
+                .and_then(parse_number)?;
+            let result = left
+                .checked_scalar_mul(&scalar, curve)
+                .map_err(|error| error.to_string())?;
+            Ok(json!({
+                "divisor": quadratic_divisor_to_wire(&result),
                 "scalar": format!("0x{scalar:x}"),
             }))
         })(),
@@ -2009,7 +2405,7 @@ fn prime_transfer(
             .point
             .as_ref()
             .ok_or_else(|| "operation requires `point`".to_string())?;
-        match &target_adapter {
+        let point = match &target_adapter {
             TargetAdapter::Direct => prime_point_from_wire(wire, &p),
             TargetAdapter::Montgomery(adapter) => {
                 let point = prime_montgomery_point_from_wire(wire, &p)?;
@@ -2023,7 +2419,11 @@ fn prime_transfer(
                     .edwards_to_short(&point)
                     .map_err(|error| error.to_string())
             }
-        }
+        }?;
+        cover
+            .validate_target_point(&point)
+            .map_err(|error| format!("invalid target point: {error}"))?;
+        Ok(point)
     };
     let point_json = |point: &PrimeEllipticPointP| -> Result<Value, String> {
         match &target_adapter {
@@ -2340,6 +2740,332 @@ fn prime_transfer(
     }
 }
 
+fn quadratic_transfer(
+    request: TransferRequest,
+    model: checker::Model,
+    curve_construction: checker::Certificate,
+) -> (Value, i32) {
+    if matches!(
+        request.operation,
+        TransferOperation::ImageEndomorphismCertificate
+            | TransferOperation::TorsionProjectorCertificate
+            | TransferOperation::PullbackClosedPointCertificate
+    ) {
+        return (
+            response(
+                "transfer",
+                "unsupported",
+                json!({
+                    "operation": transfer_operation_name(request.operation),
+                    "reason": "this binary-only certificate shape is not implemented for the exact-basis quadratic family",
+                }),
+            ),
+            2,
+        );
+    }
+    let cover = match quadratic_runtime_cover(&model, &curve_construction) {
+        Ok(Some(cover)) => cover,
+        Ok(None) => {
+            let degree = match &model.field {
+                checker::Field::Extension { low, .. } => low.len(),
+                _ => unreachable!("quadratic transfer called for a non-extension model"),
+            };
+            return (
+                response(
+                    "transfer",
+                    "unsupported",
+                    json!({
+                        "reason": if degree == 2 {
+                            "quadratic cover geometry is verified, but the characteristic or modulus lies outside the word-sized exact-basis backend"
+                        } else {
+                            "extension cover geometry is verified, but induced extension-field maps support degree two only"
+                        },
+                        "construction_status": "explicit_verified",
+                        "extension_degree": degree,
+                        "transfer_status": if degree == 2 {
+                            "unsupported_outside_word_sized_exact_basis_backend"
+                        } else {
+                            "unsupported_extension_degree"
+                        },
+                        "failure_semantics": "unsupported is not a proof that no transfer exists",
+                    }),
+                ),
+                2,
+            );
+        }
+        Err(reason) => return (response("transfer", "error", json!({"reason": reason})), 1),
+    };
+
+    let divisor = || -> Result<BalancedDivisorK2, String> {
+        let wire = request
+            .divisor
+            .as_ref()
+            .ok_or_else(|| "operation requires `divisor`".to_string())?;
+        quadratic_divisor_from_wire(wire, cover.source_curve())
+    };
+    let point = || -> Result<QuadraticEllipticPointK2, String> {
+        let wire = request
+            .point
+            .as_ref()
+            .ok_or_else(|| "operation requires `point`".to_string())?;
+        let point = quadratic_point_from_wire(wire, cover.field())?;
+        cover
+            .validate_target_point(&point)
+            .map_err(|error| format!("invalid target point: {error}"))?;
+        Ok(point)
+    };
+    let order = || -> Result<BigUint, String> {
+        request
+            .order
+            .as_deref()
+            .ok_or_else(|| "operation requires `order`".to_string())
+            .and_then(parse_number)
+    };
+
+    let computed: Result<Value, String> = match request.operation {
+        TransferOperation::Pushforward | TransferOperation::PushforwardCertificate => (|| {
+            let divisor = divisor()?;
+            let image = cover
+                .pushforward_arbitrary_balanced_class(&divisor)
+                .map_err(|error| {
+                    format!("internal quadratic pushforward invariant failed: {error}")
+                })?;
+            Ok(json!({
+                "input": quadratic_divisor_to_wire(&divisor),
+                "image": quadratic_point_to_json(&image),
+                "method": "checked_symmetric_exact_basis_norm_for_every_canonical_balanced_class",
+            }))
+        })(),
+        TransferOperation::DeckTransform => (|| {
+            let divisor = divisor()?;
+            let transformed = cover.deck_transform(&divisor).map_err(|error| {
+                format!("internal quadratic deck-transform invariant failed: {error}")
+            })?;
+            Ok(json!({
+                "input": quadratic_divisor_to_wire(&divisor),
+                "deck_transform": quadratic_divisor_to_wire(&transformed),
+                "deck_map": "(u,v)->(-u,v); infinity_plus<->infinity_minus",
+            }))
+        })(),
+        TransferOperation::Pullback => (|| {
+            let point = point()?;
+            let pullback = cover.pullback_point_class(&point).map_err(|error| {
+                format!("internal quadratic pullback invariant failed: {error}")
+            })?;
+            Ok(json!({
+                "input": quadratic_point_to_json(&point),
+                "pullback": quadratic_divisor_to_wire(&pullback),
+            }))
+        })(),
+        TransferOperation::PullPushCompositionCertificate => (|| {
+            let point = point()?;
+            let certificate = cover
+                .pull_push_composition_certificate(&point)
+                .map_err(|error| {
+                    format!("internal quadratic pull-push composition invariant failed: {error}")
+                })?;
+            Ok(json!({
+                "input": quadratic_point_to_json(&certificate.input),
+                "pullback": quadratic_divisor_to_wire(&certificate.pullback),
+                "pushforward": quadratic_point_to_json(&certificate.pushforward),
+                "twice_input": quadratic_point_to_json(&certificate.twice_input),
+                "identity": "pi_* pi^* = [2]",
+                "identity_holds": certificate.identity_holds,
+            }))
+        })(),
+        TransferOperation::PushPullCompositionCertificate => (|| {
+            let divisor = divisor()?;
+            let certificate =
+                cover
+                    .push_pull_composition_certificate(&divisor)
+                    .map_err(|error| {
+                        format!(
+                            "internal quadratic push-pull composition invariant failed: {error}"
+                        )
+                    })?;
+            Ok(json!({
+                "input": quadratic_divisor_to_wire(&certificate.input),
+                "pushforward": quadratic_point_to_json(&certificate.pushforward),
+                "pullback": quadratic_divisor_to_wire(&certificate.pullback),
+                "deck_transform": quadratic_divisor_to_wire(&certificate.deck_transform),
+                "input_plus_deck": quadratic_divisor_to_wire(&certificate.input_plus_deck),
+                "identity": "pi^* pi_* = 1 + deck_*",
+                "identity_holds": certificate.identity_holds,
+            }))
+        })(),
+        TransferOperation::GeneratedSubgroupCertificate => (|| {
+            let generator = point()?;
+            if generator == QuadraticEllipticPointK2::Infinity {
+                return Err("named generator must be nonidentity".into());
+            }
+            let annihilator = order()?;
+            let degree_inverse = match cover
+                .subgroup_transfer_status(&annihilator)
+                .map_err(|error| error.to_string())?
+            {
+                QuadraticSubgroupTransferStatusK2::InjectiveIfExactSubgroupOrder {
+                    degree_inverse_mod_order,
+                    ..
+                } => degree_inverse_mod_order,
+                QuadraticSubgroupTransferStatusK2::KernelIntersectionUnresolved {
+                    common_factor,
+                    ..
+                } => {
+                    return Err(format!(
+                        "checked annihilator is not coprime to degree two (gcd={common_factor})"
+                    ))
+                }
+            };
+            if cover
+                .checked_target_scalar_mul(&generator, &annihilator)
+                .map_err(|error| {
+                    format!(
+                        "internal quadratic target scalar-multiplication invariant failed: {error}"
+                    )
+                })?
+                != QuadraticEllipticPointK2::Infinity
+            {
+                return Err("checked annihilator does not kill the named generator".into());
+            }
+            let certificate = cover
+                .pull_push_composition_certificate(&generator)
+                .map_err(|error| {
+                    format!("internal quadratic pull-push composition invariant failed: {error}")
+                })?;
+            if certificate.pullback.is_identity() {
+                return Err(
+                    "internal quadratic subgroup invariant failed: named nonidentity generator had identity pullback"
+                        .into(),
+                );
+            }
+            if !certificate
+                .pullback
+                .checked_scalar_mul(&annihilator, cover.source_curve())
+                .map_err(|error| {
+                    format!("internal quadratic pullback scalar-multiplication invariant failed: {error}")
+                })?
+                .is_identity()
+            {
+                return Err(
+                    "internal quadratic subgroup invariant failed: checked annihilator did not kill the generator pullback"
+                        .into(),
+                );
+            }
+            let recovered = cover
+                .checked_target_scalar_mul(&certificate.pushforward, &degree_inverse)
+                .map_err(|error| {
+                    format!("internal quadratic target recovery invariant failed: {error}")
+                })?;
+            if recovered != generator {
+                return Err(
+                    "internal quadratic subgroup invariant failed: degree-inverse pushforward did not recover the named generator"
+                        .into(),
+                );
+            }
+            Ok(json!({
+                "claim_scope": "pullback_is_injective_on_the_named_generated_subgroup; annihilator_exactness_and_primality_not_claimed",
+                "generator": quadratic_point_to_json(&generator),
+                "annihilator": annihilator.to_str_radix(10),
+                "map_degree": 2,
+                "degree_inverse_mod_annihilator": degree_inverse.to_str_radix(10),
+                "checks": {
+                    "generator_is_on_target": true,
+                    "generator_is_nonidentity": true,
+                    "generator_is_annihilated": true,
+                    "pullback_is_nonidentity": true,
+                    "pullback_is_annihilated": true,
+                    "pull_push_composition_holds": certificate.identity_holds,
+                    "recovery_matches_generator": true,
+                },
+                "pullback": quadratic_divisor_to_wire(&certificate.pullback),
+                "pushforward": quadratic_point_to_json(&certificate.pushforward),
+                "twice_generator": quadratic_point_to_json(&certificate.twice_input),
+                "recovered_generator": quadratic_point_to_json(&recovered),
+                "exact_order_or_primality_claimed": false,
+                "proof_reference": "research/chained_jacobian_transfers_20261110/lean/ChainTransfer.lean#injective_with_recovery",
+            }))
+        })(),
+        TransferOperation::SubgroupStatus => (|| {
+            let order = order()?;
+            let status = cover
+                .subgroup_transfer_status(&order)
+                .map_err(|error| error.to_string())?;
+            Ok(match status {
+                QuadraticSubgroupTransferStatusK2::InjectiveIfExactSubgroupOrder {
+                    order,
+                    degree_inverse_mod_order,
+                } => json!({
+                    "status": "injective_if_exact_subgroup_order",
+                    "order": order.to_str_radix(10),
+                    "degree_inverse_mod_order": degree_inverse_mod_order.to_str_radix(10),
+                    "exact_order_verified_by_command": false,
+                }),
+                QuadraticSubgroupTransferStatusK2::KernelIntersectionUnresolved {
+                    order,
+                    common_factor,
+                } => json!({
+                    "status": "kernel_intersection_unresolved",
+                    "order": order.to_str_radix(10),
+                    "common_factor": common_factor,
+                    "exact_order_verified_by_command": false,
+                }),
+            })
+        })(),
+        TransferOperation::ImageEndomorphismCertificate
+        | TransferOperation::TorsionProjectorCertificate
+        | TransferOperation::PullbackClosedPointCertificate => {
+            unreachable!("unsupported quadratic operations return before evaluation")
+        }
+    };
+
+    let operation = transfer_operation_name(request.operation);
+    match computed {
+        Ok(result) => (
+            response(
+                "transfer",
+                "ok",
+                json!({
+                    "operation": operation,
+                    "context": {
+                        "family": "quadratic_extension_pullback_v1_split_sextic_balanced",
+                        "target_model": request.model,
+                        "curve_construction": curve_construction,
+                        "field": quadratic_field_evidence(&cover),
+                        "source_genus": 2,
+                        "map_degree": 2,
+                        "map": {
+                            "x": ["u^2+c0", "exact_basis_shift_recorded_in_curve_construction"],
+                            "y": "v",
+                            "shift": quadratic_element_to_wire(cover.shift()),
+                        },
+                        "coordinate_scope": "target points and balanced divisors use explicit [c0,c1] coefficients in the exact recorded basis",
+                        "infinity": "two_base_field_rational_points_both_mapping_to_target_identity",
+                    },
+                    "result": result,
+                    "scope": "checked induced map over an exact word-sized GF(p^2) polynomial basis; higher extension degrees, exact subgroup-order, solver, scaling, and comparative-cost claims are outside this command",
+                }),
+            ),
+            0,
+        ),
+        Err(reason) if reason.starts_with("internal ") => (
+            response(
+                "transfer",
+                "error",
+                json!({"operation": operation, "reason": reason}),
+            ),
+            1,
+        ),
+        Err(reason) => (
+            response(
+                "transfer",
+                "invalid_input",
+                json!({"operation": operation, "reason": reason}),
+            ),
+            3,
+        ),
+    }
+}
+
 fn transfer(request: TransferRequest) -> (Value, i32) {
     if request.schema != TRANSFER_SCHEMA {
         return (
@@ -2384,17 +3110,7 @@ fn transfer(request: TransferRequest) -> (Value, i32) {
         return prime_transfer(request, model, curve_construction, p);
     }
     if matches!(&model.field, checker::Field::Extension { .. }) {
-        return (
-            response(
-                "transfer",
-                "unsupported",
-                json!({
-                    "reason": "odd-characteristic extension-field cover geometry is available, but balanced divisor arithmetic and induced maps currently support direct prime fields only",
-                    "transfer_status": "unsupported_extension_field_balanced_backend",
-                }),
-            ),
-            2,
-        );
+        return quadratic_transfer(request, model, curve_construction);
     }
     let checker::Field::Binary(irreducible) = &model.field else {
         unreachable!("prime and extension fields returned above")
@@ -3227,25 +3943,27 @@ fn execute(command: Command) -> (Value, i32, Option<PathBuf>) {
                 ),
             }
         }
-        Command::CatalogExport { registry, output } => match read_bytes(&registry) {
-            Ok(bytes) => match checker::catalog(&bytes) {
-                Ok(mut catalog) => {
-                    catalog["generated_by"] = json!("hyperelliptic-cover catalog-export");
-                    catalog["producer_source_sha256"] = json!(catalog_producer_source_digest());
-                    (catalog, 0, output)
-                }
+        Command::CatalogExport { registry, output } => {
+            match read_bytes_with_limit(&registry, MAX_CATALOG_INPUT_BYTES) {
+                Ok(bytes) => match checker::catalog(&bytes) {
+                    Ok(mut catalog) => {
+                        catalog["generated_by"] = json!("hyperelliptic-cover catalog-export");
+                        catalog["producer_source_sha256"] = json!(catalog_producer_source_digest());
+                        (catalog, 0, output)
+                    }
+                    Err(reason) => (
+                        response("catalog_export", "invalid_input", json!({"reason": reason})),
+                        3,
+                        output,
+                    ),
+                },
                 Err(reason) => (
                     response("catalog_export", "invalid_input", json!({"reason": reason})),
                     3,
                     output,
                 ),
-            },
-            Err(reason) => (
-                response("catalog_export", "invalid_input", json!({"reason": reason})),
-                3,
-                output,
-            ),
-        },
+            }
+        }
         Command::TransferCatalogExport {
             registry,
             cover_graph,
@@ -3254,7 +3972,7 @@ fn execute(command: Command) -> (Value, i32, Option<PathBuf>) {
             rustc_version,
             output,
         } => {
-            let generated = read_bytes(&registry)
+            let generated = read_bytes_with_limit(&registry, MAX_CATALOG_INPUT_BYTES)
                 .and_then(|registry_bytes| {
                     read_bytes_with_limit(&cover_graph, MAX_CATALOG_INPUT_BYTES)
                         .map(|graph_bytes| (registry_bytes, graph_bytes))
@@ -3296,7 +4014,8 @@ fn execute(command: Command) -> (Value, i32, Option<PathBuf>) {
         } => {
             let verified = read_bytes_with_limit(&input, MAX_CATALOG_INPUT_BYTES)
                 .and_then(|corpus_bytes| {
-                    read_bytes(&registry).map(|registry_bytes| (corpus_bytes, registry_bytes))
+                    read_bytes_with_limit(&registry, MAX_CATALOG_INPUT_BYTES)
+                        .map(|registry_bytes| (corpus_bytes, registry_bytes))
                 })
                 .and_then(|(corpus_bytes, registry_bytes)| {
                     read_bytes_with_limit(&cover_graph, MAX_CATALOG_INPUT_BYTES)
@@ -3415,6 +4134,48 @@ mod tests {
             "a": "0",
             "b": "1",
         })
+    }
+
+    fn quadratic_model(p: u64, modulus: &[u64], a: &[u64], b: &[u64]) -> Value {
+        let listed = modulus
+            .iter()
+            .map(u64::to_string)
+            .collect::<Vec<_>>()
+            .join(",");
+        let hash = checker::digest(format!("fpk-modulus:{p}:{listed}").as_bytes());
+        json!({
+            "v": "1",
+            "form": "y^2=x^3+a*x+b",
+            "p": p.to_string(),
+            "k": modulus.len().to_string(),
+            "field": format!("fpk-{p}-{}-{}", modulus.len(), &hash[..8]),
+            "modulus": modulus.iter().map(u64::to_string).collect::<Vec<_>>(),
+            "a": a.iter().map(u64::to_string).collect::<Vec<_>>(),
+            "b": b.iter().map(u64::to_string).collect::<Vec<_>>(),
+        })
+    }
+
+    fn quadratic_f25_model() -> Value {
+        quadratic_model(5, &[2, 0], &[0, 0], &[1, 0])
+    }
+
+    fn quadratic_f25_nonzero_linear_model() -> Value {
+        quadratic_model(5, &[1, 1], &[0, 0], &[1, 0])
+    }
+
+    fn cubic_f125_model() -> Value {
+        // t^3+t+1 has no root in F5, hence is irreducible.
+        quadratic_model(5, &[1, 1, 0], &[0, 0, 0], &[1, 0, 0])
+    }
+
+    fn quadratic_identity_divisor() -> DivisorWire {
+        DivisorWire {
+            u: Vec::new(),
+            v: Vec::new(),
+            u_k2: Some(vec![["1".into(), "0".into()]]),
+            v_k2: Some(Vec::new()),
+            n_plus: Some(1),
+        }
     }
 
     fn twisted_edwards_f7_model() -> Value {
@@ -3718,6 +4479,8 @@ mod tests {
             divisor: Some(DivisorWire {
                 u: vec!["0x1".into()],
                 v: vec![],
+                u_k2: None,
+                v_k2: None,
                 n_plus: None,
             }),
             point: None,
@@ -3767,6 +4530,8 @@ mod tests {
             divisor: Some(DivisorWire {
                 u: vec!["0x0".into(), "0x1".into()],
                 v: vec![],
+                u_k2: None,
+                v_k2: None,
                 n_plus: None,
             }),
             point: None,
@@ -3834,6 +4599,8 @@ mod tests {
             divisor: Some(DivisorWire {
                 u: vec![],
                 v: vec![],
+                u_k2: None,
+                v_k2: None,
                 n_plus: None,
             }),
             point: None,
@@ -3865,6 +4632,8 @@ mod tests {
             divisor: Some(DivisorWire {
                 u: vec!["0x1".into()],
                 v: vec![],
+                u_k2: None,
+                v_k2: None,
                 n_plus: None,
             }),
             point: None,
@@ -4270,6 +5039,8 @@ mod tests {
         let divisor = DivisorWire {
             u: vec!["0".into(), "1".into()],
             v: vec!["1".into()],
+            u_k2: None,
+            v_k2: None,
             n_plus: Some(0),
         };
         let push_pull_request = TransferRequest {
@@ -4322,7 +5093,7 @@ mod tests {
     }
 
     #[test]
-    fn prime_transfer_keeps_extension_and_even_order_boundaries_structured() {
+    fn transfer_keeps_quadratic_and_even_order_boundaries_structured() {
         let even_order = TransferRequest {
             schema: TRANSFER_SCHEMA.into(),
             model: prime_f5_model(),
@@ -4338,26 +5109,245 @@ mod tests {
             "kernel_intersection_unresolved"
         );
 
-        let label_hash = checker::digest(b"fpk-modulus:5:2,0");
         let extension = TransferRequest {
             schema: TRANSFER_SCHEMA.into(),
-            model: json!({
-                "v":"1", "form":"y^2=x^3+a*x+b", "p":"5", "k":"2",
-                "modulus":["2", "0"],
-                "field":format!("fpk-5-2-{}", &label_hash[..8]),
-                "a":["1", "0"], "b":["1", "0"]
-            }),
+            model: quadratic_f25_model(),
             operation: TransferOperation::SubgroupStatus,
             divisor: None,
             point: None,
             order: Some("3".into()),
         };
-        let (unsupported, unsupported_code) = transfer(extension);
-        assert_eq!(unsupported_code, 2, "{unsupported}");
-        assert_eq!(unsupported["status"], "unsupported");
+        let (supported, supported_code) = transfer(extension);
+        assert_eq!(supported_code, 0, "{supported}");
         assert_eq!(
-            unsupported["result"]["transfer_status"],
-            "unsupported_extension_field_balanced_backend"
+            supported["result"]["result"]["status"],
+            "injective_if_exact_subgroup_order"
+        );
+    }
+
+    #[test]
+    fn quadratic_construct_arithmetic_and_transfer_use_explicit_basis_wires() {
+        let model = quadratic_f25_model();
+        let (constructed, construct_code) = construct(model.clone());
+        assert_eq!(construct_code, 0, "{constructed}");
+        assert_eq!(
+            constructed["result"]["verification"]["field_validation"],
+            "deterministic_u64_prime_and_irreducible_recorded_quadratic"
+        );
+        assert_eq!(
+            constructed["result"]["verification"]["extension_field"]["modulus"]["low_coefficients"],
+            json!(["2", "0"])
+        );
+
+        let arithmetic_request = ArithmeticRequest {
+            schema: ARITHMETIC_SCHEMA.into(),
+            model: Some(model.clone()),
+            odd_curve: None,
+            operation: ArithmeticOperation::Add,
+            left: Some(quadratic_identity_divisor()),
+            right: Some(quadratic_identity_divisor()),
+            scalar: None,
+        };
+        let (arithmetic_answer, arithmetic_code) = arithmetic(arithmetic_request);
+        assert_eq!(arithmetic_code, 0, "{arithmetic_answer}");
+        assert_eq!(
+            arithmetic_answer["result"]["result"]["divisor"]["u_k2"],
+            json!([["0x1", "0x0"]])
+        );
+        assert_eq!(
+            arithmetic_answer["result"]["result"]["divisor"]["u"],
+            json!([])
+        );
+
+        let point = BinaryPointWire::AffineK2 {
+            x: ["0".into(), "0".into()],
+            y: ["1".into(), "0".into()],
+        };
+        let pull_push_request = TransferRequest {
+            schema: TRANSFER_SCHEMA.into(),
+            model: model.clone(),
+            operation: TransferOperation::PullPushCompositionCertificate,
+            divisor: None,
+            point: Some(point.clone()),
+            order: None,
+        };
+        let (pull_push, pull_push_code) = transfer(pull_push_request);
+        assert_eq!(pull_push_code, 0, "{pull_push}");
+        assert_eq!(pull_push["result"]["result"]["identity_holds"], true);
+        assert_eq!(
+            pull_push["result"]["context"]["field"]["basis_policy"],
+            "exact_recorded_polynomial_basis_no_change_of_basis"
+        );
+
+        let push_pull_request = TransferRequest {
+            schema: TRANSFER_SCHEMA.into(),
+            model: model.clone(),
+            operation: TransferOperation::PushPullCompositionCertificate,
+            divisor: Some(quadratic_identity_divisor()),
+            point: None,
+            order: None,
+        };
+        let (push_pull, push_pull_code) = transfer(push_pull_request);
+        assert_eq!(push_pull_code, 0, "{push_pull}");
+        assert_eq!(push_pull["result"]["result"]["identity_holds"], true);
+
+        let subgroup_request = TransferRequest {
+            schema: TRANSFER_SCHEMA.into(),
+            model,
+            operation: TransferOperation::GeneratedSubgroupCertificate,
+            divisor: None,
+            point: Some(point),
+            order: Some("3".into()),
+        };
+        let (subgroup, subgroup_code) = transfer(subgroup_request);
+        assert_eq!(subgroup_code, 0, "{subgroup}");
+        assert_eq!(
+            subgroup["result"]["result"]["checks"]["recovery_matches_generator"],
+            true
+        );
+    }
+
+    #[test]
+    fn quadratic_nonzero_linear_basis_and_malformed_coordinates_are_explicit() {
+        let model = quadratic_f25_nonzero_linear_model();
+        let (constructed, construct_code) = construct(model.clone());
+        assert_eq!(construct_code, 0, "{constructed}");
+        assert_eq!(
+            constructed["result"]["verification"]["extension_field"]["modulus"]["low_coefficients"],
+            json!(["1", "1"])
+        );
+
+        let malformed = TransferRequest {
+            schema: TRANSFER_SCHEMA.into(),
+            model,
+            operation: TransferOperation::Pullback,
+            divisor: None,
+            point: Some(BinaryPointWire::AffineK2 {
+                x: ["5".into(), "0".into()],
+                y: ["1".into(), "0".into()],
+            }),
+            order: None,
+        };
+        let (answer, code) = transfer(malformed);
+        assert_eq!(code, 3, "{answer}");
+        assert!(answer["result"]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("not canonical"));
+    }
+
+    #[test]
+    fn off_curve_points_are_invalid_input_across_prime_and_quadratic_targets() {
+        let cases = [
+            (
+                prime_f5_model(),
+                BinaryPointWire::Affine {
+                    x: "0".into(),
+                    y: "0".into(),
+                },
+            ),
+            (
+                quadratic_f25_model(),
+                BinaryPointWire::AffineK2 {
+                    x: ["0".into(), "0".into()],
+                    y: ["0".into(), "0".into()],
+                },
+            ),
+            (
+                json!({
+                    "v":"1", "form":"B*y^2=x^3+A*x^2+x", "p":"11",
+                    "field":"fp-11", "A":"3", "B":"1"
+                }),
+                BinaryPointWire::Affine {
+                    x: "0".into(),
+                    y: "1".into(),
+                },
+            ),
+            (
+                twisted_edwards_f7_model(),
+                BinaryPointWire::Affine {
+                    x: "0".into(),
+                    y: "0".into(),
+                },
+            ),
+        ];
+        for (model, point) in cases {
+            let request = TransferRequest {
+                schema: TRANSFER_SCHEMA.into(),
+                model,
+                operation: TransferOperation::Pullback,
+                divisor: None,
+                point: Some(point),
+                order: None,
+            };
+            let (answer, code) = transfer(request);
+            assert_eq!(code, 3, "{answer}");
+            assert_eq!(answer["status"], "invalid_input");
+            let reason = answer["result"]["reason"].as_str().unwrap();
+            assert!(!reason.starts_with("internal "), "{reason}");
+        }
+    }
+
+    #[test]
+    fn quadratic_verify_compares_vertical_map_by_field_value() {
+        let model_value = quadratic_f25_model();
+        let model = strict_model(&model_value)
+            .unwrap_or_else(|_| panic!("quadratic verification fixture must parse"));
+        let mut certificate = checker::construct(&model);
+        assert_eq!(certificate.y_v, vec!["0x1".to_string()]);
+        certificate.y_v = vec!["1".into()];
+
+        let (answer, code) = verify(VerifyRequest {
+            model: model_value,
+            certificate,
+        });
+        assert_eq!(code, 0, "{answer}");
+        assert_eq!(answer["status"], "ok");
+        assert_eq!(
+            answer["result"]["verification"]["typed_runtime_replay"],
+            "reconstructed_and_validated_for_this_certificate"
+        );
+    }
+
+    #[test]
+    fn higher_extension_degree_remains_structured_unsupported() {
+        let model = cubic_f125_model();
+        let (constructed, construct_code) = construct(model.clone());
+        assert_eq!(construct_code, 0, "{constructed}");
+        assert_eq!(
+            constructed["result"]["verification"]["jacobian_arithmetic"],
+            "unsupported_extension_degree"
+        );
+
+        let arithmetic_request = ArithmeticRequest {
+            schema: ARITHMETIC_SCHEMA.into(),
+            model: Some(model.clone()),
+            odd_curve: None,
+            operation: ArithmeticOperation::Identity,
+            left: None,
+            right: None,
+            scalar: None,
+        };
+        let (arithmetic_answer, arithmetic_code) = arithmetic(arithmetic_request);
+        assert_eq!(arithmetic_code, 2, "{arithmetic_answer}");
+        assert_eq!(
+            arithmetic_answer["result"]["arithmetic_status"],
+            "unsupported_extension_degree"
+        );
+
+        let transfer_request = TransferRequest {
+            schema: TRANSFER_SCHEMA.into(),
+            model,
+            operation: TransferOperation::SubgroupStatus,
+            divisor: None,
+            point: None,
+            order: Some("3".into()),
+        };
+        let (transfer_answer, transfer_code) = transfer(transfer_request);
+        assert_eq!(transfer_code, 2, "{transfer_answer}");
+        assert_eq!(
+            transfer_answer["result"]["transfer_status"],
+            "unsupported_extension_degree"
         );
     }
 
@@ -4463,14 +5453,8 @@ mod tests {
     }
 
     #[test]
-    fn extension_cover_reaches_verified_construction_and_structured_arithmetic_boundary() {
-        let label_hash = checker::digest(b"fpk-modulus:5:2,0");
-        let model = json!({
-            "v":"1", "form":"y^2=x^3+a*x+b", "p":"5", "k":"2",
-            "modulus":["2", "0"],
-            "field":format!("fpk-5-2-{}", &label_hash[..8]),
-            "a":["1", "0"], "b":["1", "0"]
-        });
+    fn extension_cover_reaches_verified_construction_and_checked_arithmetic() {
+        let model = quadratic_model(5, &[2, 0], &[1, 0], &[1, 0]);
         let (constructed, construct_code) = construct(model.clone());
         assert_eq!(construct_code, 0, "{constructed}");
         assert_eq!(constructed["status"], "ok");
@@ -4485,11 +5469,11 @@ mod tests {
             scalar: None,
         };
         let (answer, code) = arithmetic(request);
-        assert_eq!(code, 2, "{answer}");
-        assert_eq!(answer["status"], "unsupported");
+        assert_eq!(code, 0, "{answer}");
+        assert_eq!(answer["status"], "ok");
         assert_eq!(
-            answer["result"]["arithmetic_status"],
-            "unsupported_extension_field"
+            answer["result"]["context"]["representation"],
+            "canonical_balanced_(u,v,n_plus)_with_explicit_[c0,c1]_coefficients"
         );
     }
 
@@ -4555,6 +5539,8 @@ mod tests {
         let divisor = DivisorWire {
             u: vec!["0".into(), "0".into(), "1".into()],
             v: vec!["1".into()],
+            u_k2: None,
+            v_k2: None,
             n_plus: Some(0),
         };
         let pushforward_request = TransferRequest {
@@ -4849,6 +5835,8 @@ mod tests {
             left: Some(DivisorWire {
                 u: Vec::new(),
                 v: Vec::new(),
+                u_k2: None,
+                v_k2: None,
                 n_plus: None,
             }),
             right: None,
@@ -4869,6 +5857,8 @@ mod tests {
             left: Some(DivisorWire {
                 u: vec!["1".into()],
                 v: Vec::new(),
+                u_k2: None,
+                v_k2: None,
                 n_plus: None,
             }),
             right: None,
@@ -4889,11 +5879,15 @@ mod tests {
             left: Some(DivisorWire {
                 u: vec!["1".into()],
                 v: Vec::new(),
+                u_k2: None,
+                v_k2: None,
                 n_plus: None,
             }),
             right: Some(DivisorWire {
                 u: vec!["1".into()],
                 v: Vec::new(),
+                u_k2: None,
+                v_k2: None,
                 n_plus: None,
             }),
             scalar: Some("2".into()),
@@ -4927,6 +5921,8 @@ mod tests {
             left: Some(DivisorWire {
                 u: vec!["0".into(), "1".into()],
                 v: Vec::new(),
+                u_k2: None,
+                v_k2: None,
                 n_plus: None,
             }),
             right: None,
@@ -4957,6 +5953,8 @@ mod tests {
         DivisorWire {
             u: vec!["1".into()],
             v: Vec::new(),
+            u_k2: None,
+            v_k2: None,
             n_plus: Some(n_plus),
         }
     }
@@ -4965,6 +5963,8 @@ mod tests {
         DivisorWire {
             u: vec!["0".into(), "1".into()],
             v: vec![y.into()],
+            u_k2: None,
+            v_k2: None,
             n_plus: Some(n_plus),
         }
     }
@@ -5042,6 +6042,8 @@ mod tests {
             left: Some(DivisorWire {
                 u: vec!["1".into()],
                 v: Vec::new(),
+                u_k2: None,
+                v_k2: None,
                 n_plus: None,
             }),
             right: None,
@@ -5059,6 +6061,8 @@ mod tests {
             left: Some(DivisorWire {
                 u: vec!["1".into()],
                 v: Vec::new(),
+                u_k2: None,
+                v_k2: None,
                 n_plus: Some(1),
             }),
             right: None,

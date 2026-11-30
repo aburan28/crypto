@@ -1,0 +1,23 @@
+\documentclass[10pt]{article}\usepackage[margin=.8in]{geometry}\usepackage{amsmath,amssymb,tikz,hyperref,booktabs}\usetikzlibrary{positioning,arrows.meta}
+\begin{document}\sloppy\title{Full-width endpoint cofactor qualification}\author{New Rust adapter; frozen production backend and independent PARI}\date{2026-11-30}\maketitle
+\noindent\textbf{Pre-execution source.} No new compilation or qualification result yet. Actual80-bit source cofactor733973467456812042917061525370395150437 exceeds the predecessor's u64 limit. The new adapter retains full BigUint bits and charges every double/add to setup. It never reduces the cofactor modulo q for an ambient point. The u64 branch calls the exact previous routine.
+\begin{center}\begin{tikzpicture}[>=Stealth,node distance=12mm and12mm,every node/.style={draw,rounded corners,align=center,font=\small}]
+\node (p) {Ambient sampled point\\full cofactor h=N/q};
+\node (m) [right=of p] {Counted full-width scalar product\\exact legacy branch when h fitsu64};
+\node (s) [below=of m] {q-subgroup point\\unchanged IC relation/rank/verification};
+\node (g) [left=of s] {Independent GP full/low64/low128\\and all40 finite ECDLP targets};
+\draw[->](p)--(m);\draw[->](m)--(s);\draw[->](m)--(g);
+\end{tikzpicture}\end{center}
+\noindent\textbf{Frozen arithmetic.} Rho/BSGS/Mont4/group/field bodies are exactf13 Git blobs. Only IC cofactor storage/projection and metadata change. New IC method identifier distinguishes this adapter. No independent destination-curve arithmetic or geometry is asserted.
+\begin{center}\begin{tabular}{lr}\toprule
+Predeclared qualification scope&Count\\\midrule
+Curve models over3 prime fields&4\\
+Full scalar-product rows&3040\\
+Actual cofactor/q-membership checks&304\\
+Identity input/scalar cases&40\\
+Finite nonzero order41 targets, each of3 solvers&40\\\bottomrule\end{tabular}\end{center}
+\noindent\textbf{High-bit controls.} Use full p223 group and32 ambient points plus identity on source44/target44/source80. Ten scalars include actual h, $2^{64}+1$, $2^{128}+1$, $2^{192}+1$, $h+(2^{60}+1)N$ and $h+(2^{90}+1)N$. Compare full and deliberately truncated results with independent GP. Require detectable low64/low128 errors in each model. Narrow results and counters must match unchanged legacy multiplication. No unexecuted count is a positive result.
+\paragraph{Budget and custody.} Build300s/4GiB; fixtureGP120s/nativeprojector300s/projectorGP120s/finite-solvers300s/finiteGP120s; copier30s. Clean exact remote checkpoint and source/binary pins before each stage; no overlapping jobs or hidden retries. Retain whole raw/build errors/partial rows and status before correcting any failure. Correctness clocks are unused; no timing/speed/full-bit-work claim.
+\paragraph{Remaining goal.} Compact-point membership/projection interface and80-bit endpoint measurement are still unimplemented. Global quotient/descent/dual/End certificate and conventional80-bit Weierstrass coordinates remain separate open obligations. Source/function/origin results do not silently replace them. Owner-authorized Git custody, no localS3upload/full-root-green claim. [pcc:unverified]
+\paragraph{Sources.} Exact production scalar/Mont4/IC code and retained44/80/PARI certificates; predecessor complete finite control. KB unavailable as recorded. No new mechanism, novelty, world-record or formal-proof claim. Editable diagram, source manifest and protocol are retained together.
+\end{document}

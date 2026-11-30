@@ -160,9 +160,9 @@
   "latest_record": "20261130T0635Z-p192-degree311-quadratic-bridge",
   "note": "Every value is quoted from the record it names, in that record's unit. Percentages and ratios under 'derived' are computed here from those values and are not measurements. Series in different units are never compared. 31 digest-pinned historical measured records are excluded from all series and derived comparisons; recorded status counts retain them. See integrity_exclusions in progress.json and PROGRESS.md for reasons.",
   "records": {
-    "censored": 20,
-    "invalid": 12,
-    "measured": 362,
+    "censored": 22,
+    "invalid": 25,
+    "measured": 363,
     "open": 67
   },
   "repo": "crypto",
@@ -29783,6 +29783,56 @@
       ],
       "problem": "ic:prime31-b677-pair-spectrum-vs-rho",
       "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 0.1325665015,
+      "latest": 0.1325665015,
+      "latest_derived": {},
+      "metric": "b1200-cold-process-wall",
+      "points": [
+        {
+          "commit": "f8c05969e1a5",
+          "date": "2026-11-30",
+          "derived": {},
+          "n": 10,
+          "record": "20261130T0615Z-prime31-native-graph-retuning",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Single-thread native Prime31 graph retuning with five support sizes and two matched native rho policies",
+          "value": 0.1325665015
+        }
+      ],
+      "problem": "ic:prime31-native-graph",
+      "unit": "wall_s"
+    },
+    {
+      "better": "lower",
+      "first": 8638361.5,
+      "latest": 8638361.5,
+      "latest_derived": {
+        "value_over_reference": 184.564599
+      },
+      "metric": "b1200-group-additions",
+      "points": [
+        {
+          "commit": "f8c05969e1a5",
+          "date": "2026-11-30",
+          "derived": {
+            "value_over_reference": 184.564599
+          },
+          "n": 10,
+          "record": "20261130T0615Z-prime31-native-graph-retuning",
+          "reference": 46804.0,
+          "reference_kind": "matched_rho",
+          "spread": null,
+          "summary": "Single-thread native Prime31 graph retuning with five support sizes and two matched native rho policies",
+          "value": 8638361.5
+        }
+      ],
+      "problem": "ic:prime31-native-graph",
+      "unit": "gae"
     },
     {
       "better": "lower",
