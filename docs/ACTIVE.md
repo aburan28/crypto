@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Implement and check pointed origin/finite-chart overlap for the actual80-bit compact function model, with typed descent/dual/End obligations and conventional quotient criterion retained (Codex, started 2026-11-30, branch research/conductor80-origin-chart-20261130). [pcc:unverified]
+- [x] Check explicit origin/finite-chart overlap:65contexts/960roundtrips/130negativebranches pass after retained precision-check correction; globalquotient/End/conventional80W/endpoints remainopen (Codex, completed 2026-11-30, branch research/conductor80-origin-chart-20261130; source #5989). [pcc:unverified]
 
 - [x] Execute bounded CM19/80-bit compact-function component: source certified,100 circuit instructions/32 coordinate tuples/64 altered-root rejects pass; global quotient/End/conventionalW/endpoints remain open (Codex, completed 2026-11-30, branch research/conductor80-compact-source-20261130; source #5985). [pcc:unverified]
 
