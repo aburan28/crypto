@@ -9,10 +9,12 @@ env:
   PRODUCER_SHA256: 6f17b54782042fa4a462184fc08bbf89f415fca96fbb95550d27911aa345a8a1
   VERIFIER_SHA256: 482ba70ac37121e538c96f32dd3bd30d2f791fc07bb840d6c727806b0266c90e
   SHARED_SHA256: e5f508ffb20586f500b0c54c8f6529a6157893a339f9dc42cdd5356c689ecdc8
+  FIELD_SHA256: 577015b44fae9828b9bddf1b2afc0403e4f44d732b3a01325f42253f0982cc82
+  HASH_SHA256: 2bafe271f1b2f6e6eb1a100f672f81e2b16bbe30b6db29ac579c0740dfe9eddf
   LEAN_SHA256: ae7ff8e493f0c4c01f520fa9860a7e01e15500becdb862f1da51a7f4f03d67e7
   PROTOCOL_SHA256: d64141ef43119286a9341b5471b3757447f0bbd42aaaa0822111a6ee0c01e13d
-  LAUNCH_SHA256: e6cf65c4e64e7b909892c72c1a952a18996100d48312afe9f807020ac4295caa
-  SOURCE_GATE_SHA256: 053f2f257b192fc8005a22deda4a09734280b6e1e14e5fbefca90b169b237d5d
+  LAUNCH_SHA256: ee84de8cb8a203bcd06c3390f269bda5fad8869097c004bb5ef1283875bba5bb
+  SOURCE_GATE_SHA256: 4f156172b530ce851082f70da9bd7e56bafb675e0f8be50ed65cdbdb8e4ac977
   COHORT_SHA256: 29e2fd5596ce3ed8e93933161e05b92229cd3065a892bc8ee59d6265f6fa2d99
   LIFT_SOURCE_SHA256: 674bbf55476b18b8444daccd3639262303355e454735a3a9c5915370781145b8
   LIFT_RESULT_SHA256: f066f40a89efbfb6195ddb5ba8f71f0a0bcb50331157a0133356c8c541c3e85c
@@ -40,6 +42,8 @@ jobs:
             /research/h116_truncated_fiber_traces_20261118/h116_affine_class_finite_field.rs
             /research/h116_truncated_fiber_traces_20261118/h116_affine_class_finite_field_verify.rs
             /research/h116_truncated_fiber_traces_20261118/h116_producer.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_field.rs
+            /src/hash/sha256.rs
             /research/h116_truncated_fiber_traces_20261118/h116_chiral_branch_residual_parity.rs
             /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_rational_two_torsion.rs
             /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_rational_two_torsion_verify.rs
@@ -54,6 +58,8 @@ jobs:
             "$PRODUCER_SHA256" "$study/h116_affine_class_finite_field.rs" \
             "$VERIFIER_SHA256" "$study/h116_affine_class_finite_field_verify.rs" \
             "$SHARED_SHA256" "$study/h116_producer.rs" \
+            "$FIELD_SHA256" "$study/h116_field.rs" \
+            "$HASH_SHA256" "src/hash/sha256.rs" \
             "$LEAN_SHA256" "$study/lean/H116ReturnPhase.lean" \
             "$PROTOCOL_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_CLASS_FINITE_FIELD_PROTOCOL.md" \
             "$LAUNCH_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_CLASS_FINITE_FIELD_LAUNCH.json" \
@@ -66,12 +72,15 @@ jobs:
             "$R2T_RESULT_SHA256" "$study/evidence/h116-r2t-46360683864/result.json" \
             | sha256sum -c -
           jq -e --arg producer "$PRODUCER_SHA256" --arg verifier "$VERIFIER_SHA256" \
+            --arg field "$FIELD_SHA256" --arg hash "$HASH_SHA256" \
             --arg cohort "$COHORT_SHA256" --arg lift "$LIFT_RESULT_SHA256" \
             --arg r2t "$R2T_RESULT_SHA256" \
             '.schema=="h116-affine-class-finite-field-launch/v1"
               and .protocol_id=="H116-CHIRAL-FROBENIUS-AFFINE-CLASS-FINITE-FIELD-004"
               and .producer_source_sha256==$producer
               and .independent_verifier_sha256==$verifier
+              and .field_source_sha256==$field
+              and .sha256_source_sha256==$hash
               and .cohort_sha256==$cohort
               and .lift_tree_result_sha256==$lift
               and .compatible_table_result_sha256==$r2t
@@ -103,6 +112,8 @@ jobs:
             /research/h116_truncated_fiber_traces_20261118/h116_affine_class_finite_field.rs
             /research/h116_truncated_fiber_traces_20261118/h116_affine_class_finite_field_verify.rs
             /research/h116_truncated_fiber_traces_20261118/h116_producer.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_field.rs
+            /src/hash/sha256.rs
             /research/h116_truncated_fiber_traces_20261118/h116_chiral_branch_residual_parity.rs
             /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_rational_two_torsion.rs
             /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_rational_two_torsion_verify.rs
@@ -118,6 +129,8 @@ jobs:
             "$PRODUCER_SHA256" "$study/h116_affine_class_finite_field.rs" \
             "$VERIFIER_SHA256" "$study/h116_affine_class_finite_field_verify.rs" \
             "$SHARED_SHA256" "$study/h116_producer.rs" \
+            "$FIELD_SHA256" "$study/h116_field.rs" \
+            "$HASH_SHA256" "src/hash/sha256.rs" \
             "$LEAN_SHA256" "$study/lean/H116ReturnPhase.lean" \
             "$PROTOCOL_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_CLASS_FINITE_FIELD_PROTOCOL.md" \
             "$LAUNCH_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_CLASS_FINITE_FIELD_LAUNCH.json" \
