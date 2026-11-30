@@ -66,6 +66,11 @@ ran. These are validation runtimes, not transfer-cost, scaling, or advantage
 measurements. In the same exact-head run, deterministic assessment generation,
 negative membership controls, schema validation, typed evidence bindings, the
 fresh-kernel Lean theorem build, and its transitive-axiom audit all passed.
+The workflow's overall conclusion was nevertheless `failure`: the unrelated
+legacy certificates job read `docs/curves/registry.json` (34,688,802 bytes)
+through the generic 33,554,432-byte input path. The 500,924-byte pinned
+certificate corpus was within its bound, and the focused Edwards job remained
+successful.
 [pcc:unverified]
 
 The adapter harness census covered 264 nonsingular twisted or scaled models

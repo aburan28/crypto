@@ -186,7 +186,12 @@
       },
       {
         "kind": "hosted_native_oracle_replay",
-        "status": "success",
+        "focused_job_status": "success",
+        "workflow_conclusion": "failure",
+        "workflow_failure": {
+          "scope": "unrelated legacy certificates job",
+          "cause": "docs/curves/registry.json was 34,688,802 bytes and was read through the generic 33,554,432-byte input path; the 500,924-byte pinned certificate corpus was within its bound"
+        },
         "oracle_source_commit": "c2c81ba53512483c235484494f97e9297fabe310",
         "workflow_head": "5a30dc6ac830c1e230432d7b47cb3830d296cee4",
         "workflow_run_id": 46364740607,
@@ -465,8 +470,9 @@
       "reference": "https://github.com/isogeny-labs/crypto/actions/runs/46364740607/job/141667706949",
       "workflow_head": "5a30dc6ac830c1e230432d7b47cb3830d296cee4",
       "oracle_source_commit": "c2c81ba53512483c235484494f97e9297fabe310",
-      "status": "success",
-      "scope_limit": "two frozen F7 fixtures only"
+      "focused_job_status": "success",
+      "workflow_conclusion": "failure",
+      "scope_limit": "two frozen F7 fixtures only; the overall workflow failure came from the unrelated legacy certificates job reading the 34,688,802-byte registry through the generic 33,554,432-byte input path"
     },
     {
       "kind": "canonical_corpus",
