@@ -93,8 +93,9 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   codex/release-installed-sweep-split-20261130; local split commands are 8,419
   and 14,163 characters, their payloads reproduce the 22,089-character
   predecessor byte-for-byte, and static YAML/actionlint/bash/897-workflow
-  length gates pass; draft PR #6142; hosted release and artifact custody
-  remain pending).
+  length gates pass; tracking-only PR #6142 auto-merged before implementation;
+  implementation draft PR #6145; hosted release and artifact custody remain
+  pending).
   [pcc:unverified]
 
 - [ ] Add a separately typed, deterministic non-hyperelliptic genus-3 Picard
