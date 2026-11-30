@@ -1456,8 +1456,25 @@ def p192_round72_extractor(ref, since):
                  source=f"{path}@{commit}")
 
 
+def p192_round72_tail_multipoint(ref, since):
+    """Copy qualified F211 component ratios and exact native verification counts."""
+    path = "benchmarks/records/20261130T0447Z-p192-round72-tail-multipoint.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.round72.tail_multipoint.{metric['name']}", metric["value"],
+                 date=date, problem="p192-round72-tail-multipoint-component",
+                 unit=metric["unit"], better=metric.get("better", "neutral"),
+                 label="A/A-qualified F211 two-target engineering batches and native checks; P192 timing excluded; no L2/PCC admission",
+                 source=f"{path}@{commit}")
+
+
 def main():
     a = args()
+    p192_round72_tail_multipoint(a.ref, a.since)
     p192_round72_extractor(a.ref, a.since)
     p192_degree311_pari_qualification(a.ref, a.since)
     p192_degree311_external_matrix(a.ref, a.since)

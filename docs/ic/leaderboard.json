@@ -994,6 +994,18 @@
   "p192_resultant_audit": {
    "path": "research/p192_fp5_velu_20261129/resultant/AUDIT.json",
    "sha256": "305e56ce3d33abebb9739dbf6d4665aa4fec417be6db32ac63317155c3cbc092"
+  },
+  "p192_round72_timing": {
+   "path": "research/p192_round72_tail_multipoint_20261130/publication/timing.json",
+   "sha256": "2e232b6f068c31e78997612bbe8337a2052b1380e32ce3d549cc7368f26c706d"
+  },
+  "p192_round72_scope": {
+   "path": "research/p192_round72_tail_multipoint_20261130/publication/SCOPE.json",
+   "sha256": "e796a5c7b6bf5ea0eb0e89da0ba5557d99e3fd0ff8d0be0756b7019c8053ec82"
+  },
+  "p192_round72_audit": {
+   "path": "research/p192_round72_tail_multipoint_20261130/publication/AUDIT.json",
+   "sha256": "5e17d3d39aac091f5c5bfbec71e25ae5042766a6fc7dea7b67b55cc68238f89e"
   }
  },
  "validation_gate": {
@@ -362029,5 +362041,374 @@
    "scope": "external library implementation; same author/host; correctness only"
   },
   "limits": "28 signed full-point fixtures, eight additive pairs and exact target identity pass. All six A/A controls pass. Setup is separately charged in the report. Separate GMP replay reconstructs the kernel and coefficients and matches 28 stored plus 12 additional signed outputs; same author and host, no external signature. PARI 2.19.1 also constructs identical coefficients and matches all 40 outputs from the source curve and D; external library correctness only. Those historical timings used the older boundary. The separately frozen external matrix below includes full guards/encoding and preserves all failed controls. Partial host observability; no L2 admission. OpenSSL is only an addition reference. Prior failed wall controls remain in their original record. Round-72 and carrier/return/walk costs remain open."
+ },
+ "p192_round72_component": {
+  "class": "engineering diagnostic outside tables A–C",
+  "measurement_date": "2026-11-30",
+  "study": "research/p192_round72_tail_multipoint_20261130",
+  "sources": {
+   "p192_round72_timing": "research/p192_round72_tail_multipoint_20261130/publication/timing.json",
+   "p192_round72_scope": "research/p192_round72_tail_multipoint_20261130/publication/SCOPE.json",
+   "p192_round72_audit": "research/p192_round72_tail_multipoint_20261130/publication/AUDIT.json"
+  },
+  "report": "research/p192_round72_tail_multipoint_20261130/RESULTS.md",
+  "report_pdf": "research/p192_round72_tail_multipoint_20261130/RESULTS.pdf",
+  "protocol": "research/p192_round72_tail_multipoint_20261130/PROTOCOL.md",
+  "figure": "research/p192_round72_tail_multipoint_20261130/query-costs.svg",
+  "source_pr": "https://github.com/isogeny-labs/crypto/pull/5831",
+  "raw_archive": "research/p192_round72_tail_multipoint_20261130/publication/local-20261130-a.tar.gz",
+  "qualification_archive": "research/p192_round72_tail_multipoint_20261130/publication/qualification.tar.gz",
+  "rounds": 9,
+  "normalized_batch_observations_per_arm": 18,
+  "fixed_targets_per_batch": 2,
+  "rows": [
+   {
+    "workload": "F211_sqrt",
+    "label": "0: explicit tail / direct (baseline)",
+    "coverage": 199,
+    "width": 7,
+    "aa_median_relative_difference": 0.0026550121209845123,
+    "aa_paired_median_difference": 0.016237335976306833,
+    "aa_pass": true,
+    "aa_wall_median_relative_difference": 0.0026664324542982065,
+    "arm": 0,
+    "comparison_aa_pass": true,
+    "cpu_ratio_to_baseline": 1.0,
+    "max_cpu_ns_per_query": 7971560.125,
+    "median_cpu_ns_per_query": 6985650.625,
+    "min_cpu_ns_per_query": 6726636.0,
+    "solver_result_sha256": "d4918c6c5c0afc7d12eb3da591a3c2d91ef2db2cd5a4ce0057b7a983d2727533"
+   },
+   {
+    "workload": "F211_sqrt",
+    "label": "1: paired tail / direct",
+    "coverage": 199,
+    "width": 7,
+    "aa_median_relative_difference": 0.0338471273794545,
+    "aa_paired_median_difference": 0.02400113931214931,
+    "aa_pass": true,
+    "aa_wall_median_relative_difference": 0.03369464119137766,
+    "arm": 1,
+    "comparison_aa_pass": true,
+    "cpu_ratio_to_baseline": 1.0648276408756128,
+    "max_cpu_ns_per_query": 8960016.0,
+    "median_cpu_ns_per_query": 7438513.875,
+    "min_cpu_ns_per_query": 7108083.75,
+    "solver_result_sha256": "93228bc37edf4a54532a7104d88da36d0ff22558acdeb84883644ea2d7326a93"
+   },
+   {
+    "workload": "F211_sqrt",
+    "label": "2: explicit tail / FLINT rows",
+    "coverage": 199,
+    "width": 7,
+    "aa_median_relative_difference": 0.025013274751386483,
+    "aa_paired_median_difference": 0.020556501445029185,
+    "aa_pass": true,
+    "aa_wall_median_relative_difference": 0.02501477049686529,
+    "arm": 2,
+    "comparison_aa_pass": true,
+    "cpu_ratio_to_baseline": 0.7080331279092561,
+    "max_cpu_ns_per_query": 7369154.4375,
+    "median_cpu_ns_per_query": 4946072.0625,
+    "min_cpu_ns_per_query": 4729433.6875,
+    "solver_result_sha256": "baeaa4cbf4b6bbe0be49e6f7dbf30b2a5f867b53fc6740ab4ff85b06993c8ad5"
+   },
+   {
+    "workload": "F211_sqrt",
+    "label": "3: paired tail / FLINT rows",
+    "coverage": 199,
+    "width": 7,
+    "aa_median_relative_difference": 0.01073403574102405,
+    "aa_paired_median_difference": 0.018271268865113433,
+    "aa_pass": true,
+    "aa_wall_median_relative_difference": 0.008865448649356344,
+    "arm": 3,
+    "comparison_aa_pass": true,
+    "cpu_ratio_to_baseline": 0.716905771393341,
+    "max_cpu_ns_per_query": 6611816.375,
+    "median_cpu_ns_per_query": 5008053.25,
+    "min_cpu_ns_per_query": 4753711.8125,
+    "solver_result_sha256": "4d85dadeed457cf3972b1750c399fe1d22e1de7472a9096ec27879214bd55e78"
+   },
+   {
+    "workload": "F211_cubic",
+    "label": "0: explicit tail / direct (baseline)",
+    "coverage": 199,
+    "width": 35,
+    "aa_median_relative_difference": 0.0022547543851587637,
+    "aa_paired_median_difference": 0.028271455740621954,
+    "aa_pass": true,
+    "aa_wall_median_relative_difference": 0.001389782725171429,
+    "arm": 0,
+    "comparison_aa_pass": true,
+    "cpu_ratio_to_baseline": 1.0,
+    "max_cpu_ns_per_query": 4642102.1875,
+    "median_cpu_ns_per_query": 3804926.8125,
+    "min_cpu_ns_per_query": 3606022.375,
+    "solver_result_sha256": "eb34dbc5a2e2f53ac1da56a6fdb10d5961aac4f4a5ee2a1a4ca7bc548231ffd3"
+   },
+   {
+    "workload": "F211_cubic",
+    "label": "1: paired tail / direct",
+    "coverage": 199,
+    "width": 35,
+    "aa_median_relative_difference": 0.008826876665873784,
+    "aa_paired_median_difference": 0.019893574025742544,
+    "aa_pass": true,
+    "aa_wall_median_relative_difference": 0.008830635122708208,
+    "arm": 1,
+    "comparison_aa_pass": true,
+    "cpu_ratio_to_baseline": 1.310573927103624,
+    "max_cpu_ns_per_query": 5290965.375,
+    "median_cpu_ns_per_query": 4986637.875,
+    "min_cpu_ns_per_query": 4725350.1875,
+    "solver_result_sha256": "8c16e6a3f6e6e28874f4d388de4d981248cee7beaaeeedfa61a798925bc9bbc8"
+   },
+   {
+    "workload": "F211_cubic",
+    "label": "2: explicit tail / FLINT rows",
+    "coverage": 199,
+    "width": 35,
+    "aa_median_relative_difference": 0.008202689360544801,
+    "aa_paired_median_difference": 0.012126618101950815,
+    "aa_pass": true,
+    "aa_wall_median_relative_difference": 0.008122564590889114,
+    "arm": 2,
+    "comparison_aa_pass": true,
+    "cpu_ratio_to_baseline": 0.6943216746169674,
+    "max_cpu_ns_per_query": 3125214.6875,
+    "median_cpu_ns_per_query": 2641843.15625,
+    "min_cpu_ns_per_query": 2482344.34375,
+    "solver_result_sha256": "5db2442e1bff5d99ad7925e4d2b75df6a9896c7a25a62a90905a118a4cec3a6e"
+   },
+   {
+    "workload": "F211_cubic",
+    "label": "3: paired tail / FLINT rows",
+    "coverage": 199,
+    "width": 35,
+    "aa_median_relative_difference": 0.013618392682351432,
+    "aa_paired_median_difference": 0.02069879529932428,
+    "aa_pass": true,
+    "aa_wall_median_relative_difference": 0.013613463418572946,
+    "arm": 3,
+    "comparison_aa_pass": true,
+    "cpu_ratio_to_baseline": 0.6073893438390544,
+    "max_cpu_ns_per_query": 6135192.96875,
+    "median_cpu_ns_per_query": 2311072.0,
+    "min_cpu_ns_per_query": 2151477.3125,
+    "solver_result_sha256": "e15cb066a2cd77589343634bfc84b8d976385b316434a28014d2312d9da60991"
+   },
+   {
+    "workload": "P192_prefix28",
+    "label": "0: explicit tail / direct (baseline)",
+    "coverage": 28,
+    "width": 4,
+    "aa_median_relative_difference": 0.050308156400960424,
+    "aa_paired_median_difference": 0.06363215233337771,
+    "aa_pass": false,
+    "aa_wall_median_relative_difference": 0.050306459540629955,
+    "arm": 0,
+    "comparison_aa_pass": false,
+    "cpu_ratio_to_baseline": 1.0,
+    "max_cpu_ns_per_query": 8461871.875,
+    "median_cpu_ns_per_query": 7808684.875,
+    "min_cpu_ns_per_query": 7435139.125,
+    "solver_result_sha256": "b9447ae762a522ab10348476cf29067e3c9ff9f3dc8946323a21172379419720"
+   },
+   {
+    "workload": "P192_prefix28",
+    "label": "1: paired tail / direct",
+    "coverage": 28,
+    "width": 4,
+    "aa_median_relative_difference": 0.0025691688182845063,
+    "aa_paired_median_difference": 0.05323874138563456,
+    "aa_pass": true,
+    "aa_wall_median_relative_difference": 0.0025659654382004238,
+    "arm": 1,
+    "comparison_aa_pass": false,
+    "cpu_ratio_to_baseline": 1.0579925598547093,
+    "max_cpu_ns_per_query": 9271953.5,
+    "median_cpu_ns_per_query": 8261530.5,
+    "min_cpu_ns_per_query": 7773613.375,
+    "solver_result_sha256": "0d7c58524cb9b7733b5970a99a10cfbabc1c1602685c415537afb779d44afe5e"
+   },
+   {
+    "workload": "P192_prefix28",
+    "label": "2: explicit tail / FLINT rows",
+    "coverage": 28,
+    "width": 4,
+    "aa_median_relative_difference": 0.014972863386751856,
+    "aa_paired_median_difference": 0.027538441533641378,
+    "aa_pass": true,
+    "aa_wall_median_relative_difference": 0.014972559301174249,
+    "arm": 2,
+    "comparison_aa_pass": false,
+    "cpu_ratio_to_baseline": 1.0098146968698105,
+    "max_cpu_ns_per_query": 8208777.75,
+    "median_cpu_ns_per_query": 7885324.75,
+    "min_cpu_ns_per_query": 7318104.875,
+    "solver_result_sha256": "04f06cd80776cc11ece0ae5e5efbabdcff6f47ca68c0dfab525b70b273542345"
+   },
+   {
+    "workload": "P192_prefix28",
+    "label": "3: paired tail / FLINT rows",
+    "coverage": 28,
+    "width": 4,
+    "aa_median_relative_difference": 0.008960805036453356,
+    "aa_paired_median_difference": 0.025914843627472872,
+    "aa_pass": true,
+    "aa_wall_median_relative_difference": 0.008960980154916531,
+    "arm": 3,
+    "comparison_aa_pass": false,
+    "cpu_ratio_to_baseline": 1.0256819814360865,
+    "max_cpu_ns_per_query": 8595759.25,
+    "median_cpu_ns_per_query": 8009227.375,
+    "min_cpu_ns_per_query": 7505152.0,
+    "solver_result_sha256": "5ef098ec2fe67ace9170f24d6f06034b2c79f736871133d517c911779c2084a2"
+   }
+  ],
+  "cm_rows": [
+   {
+    "arm": 0,
+    "label": "0: explicit tail / direct (baseline)",
+    "full_cm_rows": 398,
+    "same_solver_ledgers": 398,
+    "recorded_transport_operation_totals": {
+     "extension_mul_outside_group": 1590
+    },
+    "target_only_transport_source_derived": {
+     "classification": "source-derived; not measured counters",
+     "extension_mul_outside_group": 396,
+     "fixture_basis": "complete unique F211 standard fixtures; only k=0 is infinity",
+     "infinite_calls": 2,
+     "non_infinite_calls": 396,
+     "saved_counters_changed": false,
+     "source": "extractor.cpp:284,290: psi(Q) multiplies x once unless Q is infinity"
+    },
+    "recorded_cm_setup": {
+     "lambda": "106",
+     "scope": "F211 j=0 only",
+     "setup_costs": {
+      "cm_public_generator_calibration": {
+       "extension_mul_outside_group": 1,
+       "group_add_calls": 20
+      }
+     },
+     "zeta": "14"
+    }
+   },
+   {
+    "arm": 1,
+    "label": "1: paired tail / direct",
+    "full_cm_rows": 398,
+    "same_solver_ledgers": 398,
+    "recorded_transport_operation_totals": {
+     "extension_mul_outside_group": 1590
+    },
+    "target_only_transport_source_derived": {
+     "classification": "source-derived; not measured counters",
+     "extension_mul_outside_group": 396,
+     "fixture_basis": "complete unique F211 standard fixtures; only k=0 is infinity",
+     "infinite_calls": 2,
+     "non_infinite_calls": 396,
+     "saved_counters_changed": false,
+     "source": "extractor.cpp:284,290: psi(Q) multiplies x once unless Q is infinity"
+    },
+    "recorded_cm_setup": {
+     "lambda": "106",
+     "scope": "F211 j=0 only",
+     "setup_costs": {
+      "cm_public_generator_calibration": {
+       "extension_mul_outside_group": 1,
+       "group_add_calls": 20
+      }
+     },
+     "zeta": "14"
+    }
+   },
+   {
+    "arm": 2,
+    "label": "2: explicit tail / FLINT rows",
+    "full_cm_rows": 398,
+    "same_solver_ledgers": 398,
+    "recorded_transport_operation_totals": {
+     "extension_mul_outside_group": 1590
+    },
+    "target_only_transport_source_derived": {
+     "classification": "source-derived; not measured counters",
+     "extension_mul_outside_group": 396,
+     "fixture_basis": "complete unique F211 standard fixtures; only k=0 is infinity",
+     "infinite_calls": 2,
+     "non_infinite_calls": 396,
+     "saved_counters_changed": false,
+     "source": "extractor.cpp:284,290: psi(Q) multiplies x once unless Q is infinity"
+    },
+    "recorded_cm_setup": {
+     "lambda": "106",
+     "scope": "F211 j=0 only",
+     "setup_costs": {
+      "cm_public_generator_calibration": {
+       "extension_mul_outside_group": 1,
+       "group_add_calls": 20
+      }
+     },
+     "zeta": "14"
+    }
+   },
+   {
+    "arm": 3,
+    "label": "3: paired tail / FLINT rows",
+    "full_cm_rows": 398,
+    "same_solver_ledgers": 398,
+    "recorded_transport_operation_totals": {
+     "extension_mul_outside_group": 1590
+    },
+    "target_only_transport_source_derived": {
+     "classification": "source-derived; not measured counters",
+     "extension_mul_outside_group": 396,
+     "fixture_basis": "complete unique F211 standard fixtures; only k=0 is infinity",
+     "infinite_calls": 2,
+     "non_infinite_calls": 396,
+     "saved_counters_changed": false,
+     "source": "extractor.cpp:284,290: psi(Q) multiplies x once unless Q is infinity"
+    },
+    "recorded_cm_setup": {
+     "lambda": "106",
+     "scope": "F211 j=0 only",
+     "setup_costs": {
+      "cm_public_generator_calibration": {
+       "extension_mul_outside_group": 1,
+       "group_add_calls": 20
+      }
+     },
+     "zeta": "14"
+    }
+   }
+  ],
+  "workload_setup_cpu_ns": [
+   {
+    "workload": "F211_sqrt",
+    "fixture_and_reference_setup_cpu_ns": 83412908
+   },
+   {
+    "workload": "F211_cubic",
+    "fixture_and_reference_setup_cpu_ns": 60941358
+   },
+   {
+    "workload": "P192_prefix28",
+    "fixture_and_reference_setup_cpu_ns": 94809701
+   }
+  ],
+  "accounting": "Whole solve, transcript, tree setup/conversion/teardown, JSON result construction and exact per-query equality check; fixture/reference setup separately timed. No FLINT-internal field counts or L2 admission.",
+  "native_comparison_checks": {
+   "four_arm_result_comparisons": 8916,
+   "old_baseline_cost_comparisons": 2158,
+   "surface_transcript_comparisons": 5944
+  },
+  "journal_records_checked": 8704,
+  "scope_limit": "Complete fixed fixture membership, mandatory CM objects, result layout/record consistency, independently recomputed summaries and exact ordered journals. No field/group arithmetic is executed; this is not independent arithmetic verification. Frozen evaluator/direct-reference arithmetic is shared. Whole-result diagnostic replay remains required.",
+  "isolation": "Local CPU0, reported uncontended; other-process CPU 0.03 s. PSI unavailable and partial host visibility; no L2 admission. The root compiler was paused during measurement and replay.",
+  "boundary": "Each observation is a batch containing two fixed targets and fresh complete instrumented solver calls. Native normalized-batch medians and ratios are copied, including regressions and rejected comparisons. They are not one-target superiority results and do not move tables A–C.",
+  "limits": "No PCC ID, S score, matched-rho or L2 price, fastest-implementation or full-order P192 claim. The row evaluator is not KU MME; full-order extraction remains open. Field/group arithmetic is shared with the reference; supplementary scope checking is not independent arithmetic verification."
  }
 }
