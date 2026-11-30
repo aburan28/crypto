@@ -64,6 +64,24 @@ All extracted hashes and exact canonical repack pass. This is correctness
 qualification of the replacement native runtime, without a timing claim.
 [pcc:unverified]
 
+Update 04:49Z: dual-check-a passes all three normalized compositions, exact
+chosen prime subgroup/cofactor checks and inverse transfer. The whole archive
+passes extracted hashes and exact repack. conductor40-certificate.json is an
+additive summary linking the completed main/probe/dual evidence. Prime End
+conductors1 and841409508619 establish the40-bit ratio; no80-bit result follows.
+Endpoint ECDLP and scalar measurements remain the next empirical task.
+[pcc:unverified]
+
+Original80 retry protocol: original80-run.sh source a fresh independent source
+validation on the exact original202-bit field/80-bit prime/33 signed points;
+the map stage requires its successful output. Then run the qualified
+inverse-first evaluator and four-thread primitive bridge with unchanged33
+points, scale1, max-window500000000000, block64, batch64,60seconds/12GiB.
+This materially changed evaluator justifies a new bounded attempt. Preserve
+timeouts and all progress, never infer an evaluated crossing from the source
+certificate. Source validation120seconds/512MB PARI stack/12GiB; no heavy job
+overlaps either stage. original80-inputs.sha256 freezes the exact inputs.
+
 The first packaging manifest incorrectly included itself and failed its own
 checksum. That9384-byte packaging attempt and failed extraction receipt are
 retained separately; no numerical call was repeated. The corrected manifest
@@ -265,4 +283,11 @@ and three finite dual outputs. Boundaries04:09:35Z–04:25:07Z span932seconds,
 an L0 constructor diagnostic only. Whole raw archive and extraction/repack
 receipts are preserved as dual-map-a.*. Normalized compositions and inverse
 transfer remain pending until `bash endpoint-run.sh dual-check a` passes.
+[pcc:unverified]
+
+Original80-source-a independently passes: fresh source cardinality, ordinary
+maximal CM source, exact80-bit-prime kernel, all33 nonzero chosen subgroup
+points, and non-CM-stable kernel using a Weil-pairing witness. This supports
+the descending candidate; the explicit80-bit quotient/images still require
+the map stage. Raw source archive/extraction/exact repack retained.
 [pcc:unverified]
