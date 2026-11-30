@@ -185,6 +185,152 @@ proved below one to obtain a nonempty successful-round set. Correctness via
 `round_output`, restart expectation and explicit semantic/recovery bit costs
 remain separate obligations. [pcc:unverified]
 
+`MachinePositiveSuccess` now discharges that strict finite-cardinality step.
+It proves the exact normalization
+
+```text
+exp(-(2B+s)/4) + |I|*2B/nu0 + sum i in I, 1/D_i < 1
+```
+
+implies the three-event failure finset has cardinality strictly below
+`nu0*|Omega|`. Mathlib finite-set strictness then yields an explicit
+`nu < nu0` and tag function outside failure. Unpacking that witness gives
+actual machine acceptance, absence of every selected planted-block
+singularity, and `GoodAt` for every selected local lattice—the exact generated
+lattice premise consumed by `L114.round_output`. The proof also normalizes
+`|Fin draws -> (Fin 4 -> ZMod N)|` against
+`|Fin 4 -> ZMod N|^draws` rather than treating them informally as the same
+sample space. The targeted build completes 9,676 jobs and the staged-source
+proof gate reports `PASS 606 thm 0 trusted`.
+
+The theorem is conditional on the displayed strict parameter inequality; an
+explicit asymptotic schedule has not yet been substituted. Howell/CRT and
+small-prime result construction, restart expectation, and the bit costs of
+semantic point operations and final recovery remain open. [pcc:unverified]
+
+`MachineParameterSchedule` now gives a finite prime-power schedule that makes
+that strict inequality automatic. If
+
+```text
+s >= 4,
+4*|I|*(2B) <= nu0, and
+8*|I| <= ell_i^(s-3)  for every i in I,
+```
+
+then the exponential term is strictly below `1/2`, the sample term is at most
+`1/4`, and the sum of reciprocal generator bounds is at most `1/4`. Taking
+`D_i = ell_i^(s-3)/2`, the pinned theorem
+`ECDLP.L116.genBound_primePow` discharges every selected `GenBound` premise.
+The resulting specialization returns an explicit shift and tag function for
+which the actual machine round accepts, every selected planted block is
+nonsingular, and every local `GoodAt` premise holds. The targeted build
+completes 9,685 jobs and the staged-source gate reports
+`PASS 610 thm 0 trusted`.
+
+This is a sufficient finite schedule, not a proof that arbitrary or chosen
+asymptotic prime-field curve-order families contain prime powers satisfying
+it. The separate `nu0 <= ell_i` condition, factor-base coverage and draw
+budget, Howell/CRT and small-prime result construction, retry expectation,
+and complete bit complexity remain open. [pcc:unverified]
+
+`MachineRoundOutput` now closes the logical composition from that scheduled
+successful round to the checked final-output theorem. It retains the concrete
+accepted shift and tags and selected planted-block nonsingularity. For any
+local-result function `res`, if selected indices satisfy the exact pinned
+`HowellSpec` on the generated combined kernel rows and complementary indices
+satisfy the Pohlig--Hellman residue divisibility condition, the theorem proves
+
+```text
+exists o, runFinal q P Q res = some o and o • P = Q.
+```
+
+This uses the generated-lattice `GoodAt` witnesses supplied by the schedule,
+`howell_localSol` for selected prime powers, `localSol_of_ph` elsewhere, and
+the checked CRT/final phase. The targeted build completes 9,686 jobs and the
+full proof gate reports `PASS 611 thm 0 trusted`.
+
+The theorem intentionally does not replace `HowellSpec` or the PH residue
+condition with an executable solver. Those implementations and bit costs,
+plus restart expectation and curve-family coverage, remain separate
+obligations. [pcc:unverified]
+
+`MachinePrimeOrderSchedule` removes the abstract selected-factor supply issue
+for a prime-order group. It takes the singleton system
+
+```text
+index type = Fin 1,  q_0 = ell_0 = N,  v_0 = 1,
+I = univ,  nu0 = 8B,
+```
+
+and derives every schedule premise from `N` prime, `8B <= N`, and `s >= 4`.
+In particular, positivity of the checked root base gives `8 <= N`; monotonicity
+of powers gives `8 <= N^(s-3)`; the sample budget is exactly
+`4*(2B) <= 8B`; and the singleton cofactor is one. The conclusion explicitly
+includes pairwise coprimality and `N = product_i q_i`, along with the concrete
+successful-round witness and unique `GoodAt` result. The targeted build
+completes 9,686 jobs and the final proof gate reports
+`PASS 612 thm 0 trusted`.
+
+This specialization does not establish the factor-base coverage/draw bound or
+implement and cost Howell reduction. Retry expectation and end-to-end bit
+complexity remain separate obligations. [pcc:unverified]
+
+`MachinePrimeOrderOutput` closes the next composition step. It feeds the
+singleton schedule's pairwise/product identities and unique `GoodAt` witness
+into `ECDLP.L114.round_output`. Since the selected set is
+`univ : Finset (Fin 1)`, any complementary index assumption contradicts
+membership in `univ`; the Pohlig--Hellman branch is therefore vacuous. For
+every local-result function whose unique entry satisfies the exact pinned
+`HowellSpec`, the checked conclusion is
+
+```text
+exists o, runFinal q P Q res = some o and o • P = Q.
+```
+
+The targeted build completes 9,688 jobs and the staged full proof gate reports
+`PASS 613 thm 0 trusted`. This reduces prime-order recovery to one visible
+Howell certificate; it does not construct that certificate or assign it a
+runtime. Coverage/draw instantiation, retry expectation, local-solver cost,
+and complete bit complexity remain open. [pcc:unverified]
+
+`MachinePrimeHowell` constructs that certificate for prime order. The general
+paper algorithm uses minimum-valuation pivots over `Z/ell^v`; here `v = 1`, so
+two ordinary field projections over `ZMod N` eliminate coordinates zero and
+one. The formal span invariant for each projection is
+
+```text
+span(clearStage rows c) = span(rows) intersection ker(coord c).
+```
+
+After both passes, the solver scans for a row with nonzero fourth coordinate
+and returns `-r_2/r_3`. Lean proves both halves of the exact pinned
+`HowellSpec`: every returned value has `(0,0,z,-1)` in the original additive
+closure, and `none` excludes every such value. The composed theorem applies
+this executable result directly to the machine rows and returns a verified
+final discrete logarithm with no Howell premise.
+
+The implementation has three length-`s` pivot scans and two fixed-width row
+projections. This gives `O(s)` field operations and, using standard modular
+arithmetic, `O(s * poly(log N))` bit operations. The correctness theorem is
+kernel-checked; this bit-cost envelope is derived from the source structure
+and is not yet represented by a Lean machine-cost semantics. The targeted
+build completes 9,689 jobs and the staged full proof gate reports
+`PASS 637 thm 0 trusted`. Coverage/draw instantiation, retry expectation, and
+the complete relation-generation bit-cost theorem remain open.
+[pcc:unverified]
+
+`MachinePrimeRetry` converts the checked failure count into a quantitative
+retry theorem without treating existence as probability. Stronger explicit
+conditions `s >= 8` and `16B <= N` split the normalized failure budget into an
+exponential term below `1/4` and two terms at most `1/8`, so fewer than half of
+the actual finite `(nu,tags)` seeds fail. At least half therefore succeed, and
+fresh independent retries have the exact geometric tail with expected retry
+count at most two. A pointwise bridge proves that membership in that same
+successful event reaches the executable Howell/final-check output `o • P = Q`.
+The targeted build completes 9,690 jobs and the staged proof gate reports
+`PASS 645 thm 0 trusted`. Uniform coverage/draw instantiation and complete
+per-round bit complexity remain separate obligations. [pcc:unverified]
+
 ## Claim boundary
 
 No result in the proposed rank census proves a subexponential ECDLP algorithm. E1 can identify or reject a finite-size compression mechanism. E4 can establish an exact-engine improvement on a frozen ladder. E5 can establish complete relation-oracle progress. A complexity claim still needs a proved family invariant and complete end-to-end cost theorem. [pcc:unverified]

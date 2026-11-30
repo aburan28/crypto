@@ -1,7 +1,8 @@
 # A4 radical symmetric divisor tower workstream
 
-Status: adapter implemented and locally validated; six high-memory cells not
-started. Every statement below is `[pcc:unverified]`.
+Status: adapter and prospective external-builder amendment implemented and
+locally validated; amendment ready for review but not approved; six high-memory
+cells not started. Every statement below is `[pcc:unverified]`.
 
 ## Result of the implementation audit
 
@@ -23,6 +24,19 @@ runs one process at a time through the lead-sweep `watched_run` implementation;
 uses the required 58 GiB process-tree ceiling, 2 GiB host-available floor and
 10-hour wall; retains the exact msolve input; parses one solver record; and
 applies the requested degree rule separately at m=4 and m=5.
+
+The protocol-preparation package now also contains:
+
+- `PROTOCOL_AMENDMENT.md`, the prospective narrow exception;
+- `amendment.json` and `amendment.schema.json`, the normative machine record;
+- `check_amendment.py`, a standard-library binding/lint checker;
+- `amendment-controls.json`, the frozen positive plus nine mutation-negative
+  control results; and
+- `oci/image-plan.json` plus `oci/Dockerfile.a4.in`, a deliberately blocked
+  digest-pinned construction plan.
+
+The amendment is **ready for review, not approved**. A passing checker proves
+that the prospective record binds this adapter; it does not authorize a run.
 
 This audit found two custody differences from the earlier launch note:
 
@@ -135,6 +149,14 @@ prefix is not a boundedness proof.
   unavailable: msolve` on this 16 GiB runtime. `Singular` is also unavailable.
 - The runtime's cgroup memory limit is 16 GiB, so `run` would also refuse it
   before starting a cell.
+- `check_amendment.py --self-test`: positive binding control passes; all nine
+  mutations reject (spec hash, transitive source hash, RSS ceiling, host floor,
+  cell order, parse degree, decision rule, retry count, premature approval).
+- JSON syntax for the spec, amendment, amendment schema, frozen control receipt
+  and OCI image plan: pass.
+- The OCI plan remains non-launchable: base-image, Singular, source-archive,
+  wheel, binary and final image digests are deliberately null until real
+  reviewed values exist.
 
 The connected research-KB MCP and its local executable are unavailable in this
 runtime. Sources used instead: the frozen PR-123 plan/report/builders, the
@@ -142,8 +164,8 @@ current lead-testing protocol/registry/runner, and the parent sweep protocol.
 
 ## Remaining blocker
 
-No solver cell has started. A4 remains open until the external-builder
-amendment or a cryptanalysis port is reviewed, and a >=64 GiB Isolab job has a
-digest-pinned image containing the exact sources plus msolve 0.6.5, Singular,
-SymPy and python-flint. Missing tool/image/runner admission is not solver
-evidence.
+No solver cell has started. The external-builder amendment is prepared but not
+approved. A4 remains open until that amendment or a cryptanalysis port is
+reviewed, every real OCI dependency/output digest is filled and qualified, and
+a >=64 GiB Isolab job is admitted. Missing approval, tool/image pins or runner
+capacity is not solver evidence.

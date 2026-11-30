@@ -7,17 +7,17 @@ use std::fmt::Write as _;
 pub const ENCODING_SCHEMA: &str = "prime31.selector-circuit/v1";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Lit {
+pub(crate) enum Lit {
     Const(bool),
     Var { id: u32, negated: bool },
 }
 
 impl Lit {
-    const fn positive(id: u32) -> Self {
+    pub(crate) const fn positive(id: u32) -> Self {
         Self::Var { id, negated: false }
     }
 
-    const fn not(self) -> Self {
+    pub(crate) const fn not(self) -> Self {
         match self {
             Self::Const(value) => Self::Const(!value),
             Self::Var { id, negated } => Self::Var {
@@ -27,14 +27,14 @@ impl Lit {
         }
     }
 
-    const fn value(self, assignment: &[bool]) -> bool {
+    pub(crate) const fn value(self, assignment: &[bool]) -> bool {
         match self {
             Self::Const(value) => value,
             Self::Var { id, negated } => assignment[id as usize] ^ negated,
         }
     }
 
-    const fn signed(self) -> Option<i64> {
+    pub(crate) const fn signed(self) -> Option<i64> {
         match self {
             Self::Const(_) => None,
             Self::Var { id, negated } => Some(if negated { -(id as i64) } else { id as i64 }),
@@ -43,19 +43,19 @@ impl Lit {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum GateKind {
+pub(crate) enum GateKind {
     And(Lit, Lit),
     Xor(Lit, Lit),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-struct Gate {
-    output: u32,
-    kind: GateKind,
+pub(crate) struct Gate {
+    pub(crate) output: u32,
+    pub(crate) kind: GateKind,
 }
 
-type Word = Vec<Lit>;
-type Constraints = (Vec<Vec<i64>>, Vec<(Vec<u32>, bool)>);
+pub(crate) type Word = Vec<Lit>;
+pub(crate) type Constraints = (Vec<Vec<i64>>, Vec<(Vec<u32>, bool)>);
 
 #[derive(Clone, Debug)]
 struct PointBits {
@@ -122,12 +122,12 @@ pub struct SelectorWitness {
 }
 
 #[derive(Default)]
-struct CircuitBuilder {
-    next_id: u32,
-    input_ids: Vec<u32>,
-    gates: Vec<Gate>,
-    assertions: Vec<Lit>,
-    arithmetic: ArithmeticCounts,
+pub(crate) struct CircuitBuilder {
+    pub(crate) next_id: u32,
+    pub(crate) input_ids: Vec<u32>,
+    pub(crate) gates: Vec<Gate>,
+    pub(crate) assertions: Vec<Lit>,
+    pub(crate) arithmetic: ArithmeticCounts,
 }
 
 impl CircuitBuilder {
@@ -139,7 +139,7 @@ impl CircuitBuilder {
         Ok(self.next_id)
     }
 
-    fn input(&mut self) -> Result<Lit, String> {
+    pub(crate) fn input(&mut self) -> Result<Lit, String> {
         let id = self.fresh_id()?;
         self.input_ids.push(id);
         Ok(Lit::positive(id))
@@ -151,7 +151,7 @@ impl CircuitBuilder {
         Ok(Lit::positive(output))
     }
 
-    fn and(&mut self, left: Lit, right: Lit) -> Result<Lit, String> {
+    pub(crate) fn and(&mut self, left: Lit, right: Lit) -> Result<Lit, String> {
         match (left, right) {
             (Lit::Const(false), _) | (_, Lit::Const(false)) => Ok(Lit::Const(false)),
             (Lit::Const(true), value) | (value, Lit::Const(true)) => Ok(value),
@@ -161,7 +161,7 @@ impl CircuitBuilder {
         }
     }
 
-    fn xor(&mut self, left: Lit, right: Lit) -> Result<Lit, String> {
+    pub(crate) fn xor(&mut self, left: Lit, right: Lit) -> Result<Lit, String> {
         match (left, right) {
             (Lit::Const(false), value) | (value, Lit::Const(false)) => Ok(value),
             (Lit::Const(true), value) | (value, Lit::Const(true)) => Ok(value.not()),
@@ -171,15 +171,26 @@ impl CircuitBuilder {
         }
     }
 
-    fn or(&mut self, left: Lit, right: Lit) -> Result<Lit, String> {
+    pub(crate) fn or(&mut self, left: Lit, right: Lit) -> Result<Lit, String> {
         let both_false = self.and(left.not(), right.not())?;
         Ok(both_false.not())
     }
 
-    fn and_many(&mut self, values: impl IntoIterator<Item = Lit>) -> Result<Lit, String> {
+    pub(crate) fn and_many(
+        &mut self,
+        values: impl IntoIterator<Item = Lit>,
+    ) -> Result<Lit, String> {
         let mut result = Lit::Const(true);
         for value in values {
             result = self.and(result, value)?;
+        }
+        Ok(result)
+    }
+
+    pub(crate) fn or_many(&mut self, values: impl IntoIterator<Item = Lit>) -> Result<Lit, String> {
+        let mut result = Lit::Const(false);
+        for value in values {
+            result = self.or(result, value)?;
         }
         Ok(result)
     }
@@ -224,16 +235,20 @@ impl CircuitBuilder {
         })
     }
 
-    fn assert_true(&mut self, value: Lit) {
+    pub(crate) fn assert_true(&mut self, value: Lit) {
         if value != Lit::Const(true) {
             self.assertions.push(value);
         }
     }
 
-    fn constant_word(value: u64, width: usize) -> Word {
+    pub(crate) fn constant_word(value: u64, width: usize) -> Word {
         (0..width)
             .map(|bit| Lit::Const((value >> bit) & 1 != 0))
             .collect()
+    }
+
+    pub(crate) fn input_word(&mut self, width: usize) -> Result<Word, String> {
+        (0..width).map(|_| self.input()).collect()
     }
 
     fn full_adder(&mut self, a: Lit, b: Lit, carry: Lit) -> Result<(Lit, Lit), String> {
@@ -278,7 +293,7 @@ impl CircuitBuilder {
             .collect()
     }
 
-    fn field_add(&mut self, left: &[Lit], right: &[Lit]) -> Result<Word, String> {
+    pub(crate) fn field_add(&mut self, left: &[Lit], right: &[Lit]) -> Result<Word, String> {
         if left.len() != right.len() || left.is_empty() {
             return Err("field-add width mismatch".into());
         }
@@ -289,22 +304,22 @@ impl CircuitBuilder {
         self.canonicalize_mersenne(&folded)
     }
 
-    fn field_neg(&mut self, value: &[Lit]) -> Result<Word, String> {
+    pub(crate) fn field_neg(&mut self, value: &[Lit]) -> Result<Word, String> {
         self.arithmetic.field_negations += 1;
         let complemented = value.iter().copied().map(Lit::not).collect::<Vec<_>>();
         self.canonicalize_mersenne(&complemented)
     }
 
-    fn field_sub(&mut self, left: &[Lit], right: &[Lit]) -> Result<Word, String> {
+    pub(crate) fn field_sub(&mut self, left: &[Lit], right: &[Lit]) -> Result<Word, String> {
         let negative = self.field_neg(right)?;
         self.field_add(left, &negative)
     }
 
-    fn field_double(&mut self, value: &[Lit]) -> Result<Word, String> {
+    pub(crate) fn field_double(&mut self, value: &[Lit]) -> Result<Word, String> {
         self.field_add(value, value)
     }
 
-    fn field_mul(&mut self, left: &[Lit], right: &[Lit]) -> Result<Word, String> {
+    pub(crate) fn field_mul(&mut self, left: &[Lit], right: &[Lit]) -> Result<Word, String> {
         if left.len() != right.len() || left.is_empty() {
             return Err("field-multiply width mismatch".into());
         }
@@ -345,13 +360,25 @@ impl CircuitBuilder {
         Ok(reduced)
     }
 
-    fn field_square(&mut self, value: &[Lit]) -> Result<Word, String> {
+    pub(crate) fn field_square(&mut self, value: &[Lit]) -> Result<Word, String> {
         self.field_mul(value, value)
     }
 
-    fn field_zero(&mut self, value: &[Lit]) -> Result<Lit, String> {
+    pub(crate) fn field_zero(&mut self, value: &[Lit]) -> Result<Lit, String> {
         self.arithmetic.field_zero_tests += 1;
         self.and_many(value.iter().copied().map(Lit::not))
+    }
+
+    pub(crate) fn word_equal(&mut self, left: &[Lit], right: &[Lit]) -> Result<Lit, String> {
+        if left.len() != right.len() {
+            return Err("field equality width mismatch".into());
+        }
+        let mut equal = Lit::Const(true);
+        for (left, right) in left.iter().copied().zip(right.iter().copied()) {
+            let different = self.xor(left, right)?;
+            equal = self.and(equal, different.not())?;
+        }
+        Ok(equal)
     }
 
     fn assert_word_equal(&mut self, left: &[Lit], right: &[Lit]) -> Result<(), String> {
@@ -365,7 +392,11 @@ impl CircuitBuilder {
         Ok(())
     }
 
-    fn assert_less_than_constant(&mut self, word: &[Lit], constant: usize) -> Result<(), String> {
+    pub(crate) fn assert_less_than_constant(
+        &mut self,
+        word: &[Lit],
+        constant: usize,
+    ) -> Result<(), String> {
         let mut borrow = Lit::Const(false);
         for (bit, input) in word.iter().copied().enumerate() {
             let constant_bit = (constant >> bit) & 1 != 0;
@@ -379,7 +410,7 @@ impl CircuitBuilder {
         Ok(())
     }
 
-    fn select_constant_word(
+    pub(crate) fn select_constant_word(
         &mut self,
         selector: &[Lit],
         constants: &[u64],
@@ -923,7 +954,7 @@ impl BooleanEncoding {
     }
 }
 
-fn evaluate_gates(gates: &[Gate], assignment: &mut [bool]) {
+pub(crate) fn evaluate_gates(gates: &[Gate], assignment: &mut [bool]) {
     for gate in gates {
         assignment[gate.output as usize] = match gate.kind {
             GateKind::And(left, right) => left.value(assignment) & right.value(assignment),
@@ -932,7 +963,7 @@ fn evaluate_gates(gates: &[Gate], assignment: &mut [bool]) {
     }
 }
 
-const fn forbid_value(literal: Lit, value: bool) -> Lit {
+pub(crate) const fn forbid_value(literal: Lit, value: bool) -> Lit {
     if value {
         literal.not()
     } else {
@@ -940,7 +971,7 @@ const fn forbid_value(literal: Lit, value: bool) -> Lit {
     }
 }
 
-fn push_clause(clauses: &mut Vec<Vec<i64>>, literals: &[Lit]) {
+pub(crate) fn push_clause(clauses: &mut Vec<Vec<i64>>, literals: &[Lit]) {
     let mut clause = BTreeSet::new();
     for literal in literals {
         match literal {
@@ -958,7 +989,7 @@ fn push_clause(clauses: &mut Vec<Vec<i64>>, literals: &[Lit]) {
     clauses.push(clause.into_iter().collect());
 }
 
-fn normalize_xor(literals: &[Lit]) -> (Vec<u32>, bool) {
+pub(crate) fn normalize_xor(literals: &[Lit]) -> (Vec<u32>, bool) {
     let mut variables = BTreeSet::new();
     let mut rhs = false;
     for literal in literals {
@@ -975,7 +1006,7 @@ fn normalize_xor(literals: &[Lit]) -> (Vec<u32>, bool) {
     (variables.into_iter().collect(), rhs)
 }
 
-fn hex_digest(bytes: &[u8]) -> String {
+pub(crate) fn hex_digest(bytes: &[u8]) -> String {
     Sha256::digest(bytes)
         .iter()
         .map(|byte| format!("{byte:02x}"))

@@ -1,0 +1,80 @@
+{
+  "schema": "a10.finite-field-polynomial-ir/v1",
+  "source_binding": {
+    "label": "fixtures/source.polys",
+    "sha256": "18a239924cec7128562e00762edb1e2c8d9781f129eb7f5e260e95ad92ae3eab",
+    "byte_length": 120
+  },
+  "field": {
+    "kind": "prime",
+    "modulus": 17
+  },
+  "variables": [
+    {"name": "q", "role": "auxiliary"},
+    {"name": "s1", "role": "auxiliary"},
+    {"name": "s2", "role": "auxiliary"},
+    {"name": "st", "role": "auxiliary"},
+    {"name": "x1", "role": "coordinate"},
+    {"name": "x2", "role": "coordinate"},
+    {"name": "xt", "role": "coordinate"},
+    {"name": "y1", "role": "coordinate"},
+    {"name": "y2", "role": "coordinate"},
+    {"name": "yt", "role": "coordinate"}
+  ],
+  "polynomials": [
+    {
+      "id": "f_link",
+      "terms": [
+        {"coefficient": 16, "powers": [0, 0, 0, 0, 1, 1, 0, 0, 0, 0]},
+        {"coefficient": 1, "powers": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0]}
+      ]
+    },
+    {
+      "id": "f_p1",
+      "terms": [
+        {"coefficient": 15, "powers": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+        {"coefficient": 1, "powers": [0, 0, 0, 0, 0, 0, 0, 2, 0, 0]},
+        {"coefficient": 15, "powers": [0, 0, 0, 0, 1, 0, 0, 0, 0, 0]},
+        {"coefficient": 16, "powers": [0, 1, 0, 0, 1, 0, 0, 0, 0, 0]}
+      ]
+    },
+    {
+      "id": "f_p2",
+      "terms": [
+        {"coefficient": 15, "powers": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+        {"coefficient": 1, "powers": [0, 0, 0, 0, 0, 0, 0, 0, 2, 0]},
+        {"coefficient": 15, "powers": [0, 0, 0, 0, 0, 1, 0, 0, 0, 0]},
+        {"coefficient": 16, "powers": [0, 0, 1, 0, 0, 1, 0, 0, 0, 0]}
+      ]
+    },
+    {
+      "id": "f_target",
+      "terms": [
+        {"coefficient": 15, "powers": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+        {"coefficient": 1, "powers": [0, 0, 0, 0, 0, 0, 0, 0, 0, 2]},
+        {"coefficient": 15, "powers": [0, 0, 0, 0, 0, 0, 1, 0, 0, 0]},
+        {"coefficient": 16, "powers": [0, 0, 0, 1, 0, 0, 1, 0, 0, 0]}
+      ]
+    }
+  ],
+  "quadratization_links": [
+    {"aux": "q", "left": "x1", "right": "x2"},
+    {"aux": "s1", "left": "x1", "right": "x1"},
+    {"aux": "s2", "left": "x2", "right": "x2"},
+    {"aux": "st", "left": "xt", "right": "xt"}
+  ],
+  "group_replay": {
+    "curve": {"a": 2, "b": 2},
+    "summands": [
+      {"x": {"var": "x1"}, "y": {"var": "y1"}},
+      {"x": {"var": "x2"}, "y": {"var": "y2"}}
+    ],
+    "target": {"x": {"var": "xt"}, "y": {"var": "yt"}},
+    "relation": "sum_equals_target"
+  },
+  "arm_contract": {
+    "allowed_arms": ["f4-native", "msolve", "mutantxl", "cdcl-t-fp", "minrank"],
+    "same_ir_bytes_required": true,
+    "unsat_requires_replay": true
+  }
+}

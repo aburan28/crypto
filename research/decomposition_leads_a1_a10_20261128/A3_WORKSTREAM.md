@@ -102,24 +102,32 @@ and one isogeny system with SHA-256
 both rows reported `solver_invoked=false` and `planted_ok=true`. These are
 development input fixtures, not degree results.
 
-The complete-panel custody attempt is retained in cryptanalysis PR #2156.
-Attempt 1 generated 36 raw systems and 36 solution sidecars in 2.771 seconds
+The first two complete-panel custody attempts are retained in cryptanalysis PR
+#2158. Attempt 1 generated 36 raw systems and 36 solution sidecars in 2.771 seconds
 at 0.0151 GiB peak RSS, but the wrapper invocation omitted the program's
 separate `--out` argument. Only a one-row summary was retained, not the 36
 required `pkm-system-export/v1` receipts, so the attempt is `INVALID` under
 its frozen acceptance rule. A separately frozen corrected attempt named an
 output inside a parent directory that had not been created; it crashed before
-the first cell in 0.021 seconds (exit 101, 0.0151 GiB peak RSS). No third
-attempt was made under the no-retry rule. Neither attempt supplies an accepted
-input panel or any solving degree.
+the first cell in 0.021 seconds (exit 101, 0.0151 GiB peak RSS). Both remain
+`INVALID` and supply no solving degree.
 
-The next authorized protocol step is therefore a fresh, explicitly reviewed
-complete paired `m=5,t=3..5` input freeze with all parent directories created
-before launch. After acceptance, replay
-the `m=4,t=3` controls against E2LOCMS45, then run msolve sequentially under
-the same 58-GiB/36,000-second envelope. A4's `blockdiv4` ladder can inform the
-same bounded-degree question, but it is a different symmetric presentation
-and does not replace this raw control.
+After the owner's explicit continuation, a newly frozen third attempt created
+and write-tested its output parents before its one permitted launch. It is
+retained in cryptanalysis PR #2168 and passed its complete acceptance rule:
+36 `pkm-system-export/v1` rows plus one summary; six rows in every
+Kummer/isogeny `t=3,4,5` cell; 18 planted and 18 random targets; all 18 planted
+checks true; 36 raw systems and 36 solution sidecars; all row/sidecar hashes
+matching; and no solver degree or matrix fields. The watchdog returned exit 0
+in 2.769 seconds at 0.0151 GiB peak RSS under the frozen 4-GiB/1,800-second
+envelope. This accepts the input panel only; `solver_invoked=false` in every
+row, so it supplies no degree. `[pcc:unverified]`
+
+The next protocol step is to replay the `m=4,t=3` controls against E2LOCMS45,
+then run the sealed m=4 P1/P2 inputs and accepted m=5 panel sequentially under
+the same 58-GiB/36,000-second per-cell envelope. A4's `blockdiv4` ladder can
+inform the same bounded-degree question, but it is a different symmetric
+presentation and does not replace this raw control.
 
 ## Submission state and duplicate guard
 

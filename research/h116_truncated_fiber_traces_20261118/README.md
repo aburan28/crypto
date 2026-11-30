@@ -678,3 +678,36 @@ tuple distinguishes 1,376/1,520 target signs, but the selected rule is only
 identity raises the audit to 243 theorems.  The next lead retains the complete
 Frobenius cycle type on each four-point halving fiber.
 [pcc:unverified]
+
+The [complete marked-halving Frobenius-orbit test](CHIRAL_MARKED_HALVING_FROBENIUS_ORBIT_PARITY_EXPERIMENT.md)
+then classifies each source/dual four-point fiber as `1^4`, `1^2 2`, `2^2`,
+or `4`.  Independent explicit degree-four Frobenius permutations and
+base-character formulas agree on all 11,984 admitted fibers, and the tuple
+distinguishes 1,458/1,520 target signs.  The selected single/pair-xor rule is
+only 777/1,479 with family-wise `p=0.983891`, however, and no rule is exact.
+Two Lean theorems raise the audit to 245 theorems.  The next lead tests the
+second 2-adic lift layer, the 16-point fibers `[4]^{-1}(T)`.
+[pcc:unverified]
+
+The [second-lift Frobenius-cycle test](CHIRAL_SECOND_LIFT_FROBENIUS_CYCLE_PARITY_EXPERIMENT.md)
+then derives and factors the degree-eight x-coordinate polynomial for each
+16-point fiber `[4]^{-1}(T)`.  All 11,984 admitted fibers pass squarefree,
+denominator, factorization, irreducibility, character, cycle-census and
+fixed-root controls.  Their complete cycle-count tuple distinguishes
+1,408/1,520 target signs, but the selected bit is only 773/1,497 with
+family-wise `p=0.944838` and no rule is exact.  Three Lean theorems raise the
+audit to 248 theorems.  The next lead retains the parent-child incidence in
+the depth-two marked Frobenius lift tree rather than flattening it to cycle
+counts.
+[pcc:unverified]
+
+The [parent-child Frobenius lift-tree test](CHIRAL_PARENT_CHILD_FROBENIUS_LIFT_TREE_EXPERIMENT.md)
+then preserves which first-lift parent x orbit receives every second-lift
+point cycle.  Its canonical two-slot profile distinguishes 1,496/1,520 target
+signs, compared with 1,408 for the flat census, and all 18,054 parent-profile
+and 42,252 child-incidence controls pass.  The selected bit is nevertheless
+only 781/1,497 with family-wise `p=0.897974` and no rule is exact.  The flat
+control reproduces its prior result exactly.  Three Lean theorems raise the
+audit to 251 theorems.  The next lead retains the point-level kernel-valued
+return phase of the complete two-level Frobenius tree automorphism.
+[pcc:unverified]
