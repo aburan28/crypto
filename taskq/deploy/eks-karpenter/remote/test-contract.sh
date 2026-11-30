@@ -118,3 +118,36 @@ if STALE_RESOURCE=ec2nodeclass/cpu-l2 ready >/dev/null 2>&1; then
   echo 'Readiness accepted a stale benchmark class' >&2; exit 1
 fi
 printf 'Pool routing, resource guarantees and readiness rejection cases passed\n'
+
+# The main-branch GitHub route must be able to perform the frozen no-compute
+# admission reads before it can publish an image or submit a Job. Keep the AWS
+# permission narrowed to the three named budgets and the Kubernetes expansion
+# read-only: all-namespace Pods/Nodes plus the isolab ResourceQuota.
+python3 - "$here/bridge.yaml" "$here/readiness-rbac.yaml" <<'PY'
+import pathlib
+import re
+import sys
+
+bridge = pathlib.Path(sys.argv[1]).read_text()
+rbac = pathlib.Path(sys.argv[2]).read_text()
+
+assert re.search(r"Action: budgets:ViewBudget\n\s+Resource:", bridge)
+for name in (
+    "isolab-daily-cost-100",
+    "spot-experiments-daily-25",
+    "isolab-monthly-account-cost",
+):
+    assert bridge.count(f"budget/{name}") == 1
+
+assert re.search(
+    r"resources: \[nodes, pods\]\n\s+verbs: \[get, list\]", rbac
+)
+assert re.search(
+    r"name: isolab-capacity-readiness\n\s+namespace: isolab\n"
+    r"rules:\n\s+- apiGroups: \[''\]\n\s+resources: \[resourcequotas\]\n"
+    r"\s+verbs: \[get, list\]",
+    rbac,
+)
+assert "verbs: [create" not in rbac
+PY
+printf 'OIDC budget and all-tenant capacity-read permissions passed\n'

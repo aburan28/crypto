@@ -2,9 +2,9 @@
 
 - **Status:** `open`
 - **Kind:** configured access; upload authorization is recorded
-- **Affected work:** [native target continuation](../research/quotient_calibration_20261025/target-native/README.md)
+- **Affected work:** [native target continuation](../research/quotient_calibration_20261025/target-native/README.md); [P-192 stagewise tangent expansion](../research/p192_quartic_stagewise_tangent_20261130/README.md)
 - **Next action owner:** user for the environment connection; then the repository operator
-- **Last updated:** 2026-10-30
+- **Last updated:** 2026-11-30
 
 ## Requirement and observed blocker
 
@@ -74,3 +74,26 @@ The [preparation report](../research/quotient_calibration_20261025/reports/prepa
 links the implemented work, fixed checks and proof record. A successful
 checkpoint resolves this access blocker; it does not prove a calibration,
 inverse transfer, global identity, speed improvement or vulnerability.
+
+## P-192 stagewise tangent continuation, 2026-11-30
+
+The same configured-access condition stopped the frozen P-192 nonlinear
+tangent/large-prime run before its first scientific invocation.  The exact
+official gate output was again:
+
+> no way to upload: no AWS profile 'ecc-challenges-new', no
+> CHECKPOINT_UPLOAD_TOKEN, no /home/agent/.config/checkpoint/upload-token
+
+The protocol, deterministic input manifest, native producer, separate
+GMP/OpenSSL checker and exact run command were merged in PR #5812; the control
+audit merged in PR #5816, the ledger note merged in PR #5820, and the
+post-evidence acceptance gate merged in PR #5823. Capacity and pending result
+continuation merged in PR #5830. Static audit found and repaired missing
+promised mutation/fixture controls;
+both native workers then passed strict `-Werror` compilation.  No source point
+has been classified and no relation, yield, rank, closure or performance
+outcome has been observed.  The next discriminating step is unchanged: attach
+the fixed GitHub OIDC/EKS transport, pass the official gate, and run the one
+frozen 1,536-source command without schedule changes or retries.  The transport
+also preserves bounded-negative results and replays the separate checker
+off-worker.
