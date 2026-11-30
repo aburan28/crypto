@@ -133,7 +133,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `DUAL_PAIR_LINE_EXACT_BUT_PAIR_DOMINATED`).
   [pcc:unverified]
 
-- [ ] Preregister and test a residual-quintic successor that preserves the
+- [x] Preregister and test a residual-quintic successor that preserves the
   corrected rank-three section semantics while replacing the `p+1` scan on
   every pair-line: three base points determine the section, whose norm has
   the three selected abscissas and the fixed target abscissa as known roots,
@@ -142,7 +142,20 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   wrong-orientation, direct replay, mutations, and Lean controls and charge
   every triple and constant-degree polynomial operation (Codex, Protocol 013,
   branch `research/primefield-ic-residual-quintic-20261130`, started
-  2026-11-30).
+  2026-11-30, registration/source PR #6058 merged before the complete result,
+  continuation result PR #6067; byte-identical 22-cell replay recovered
+  all 2,390 witnesses with 32,984 rank-three triples and 131,936 exact
+  synthetic divisions versus 606,456 pair-line visits, while every nonempty
+  cell remained above the 4,508-pair generic control; nine mutations passed;
+  `RESIDUAL_QUINTIC_LINE_SCAN_ADVANCE_BUT_TRIPLE_DOMINATED`).
+  [pcc:unverified]
+
+- [ ] Preregister a batched residual-section experiment that removes or
+  amortizes the cubic triple layer—starting from the measured 25,052 unique
+  sections versus 32,984 triples—using exterior/Klein incidence or a product
+  tree, with an explicit output-sensitive complexity expression and the same
+  generic-pair, residual-quintic, wrong-orientation, replay, mutation, and Lean
+  controls (Codex, Protocol 014 proposed 2026-11-30).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
