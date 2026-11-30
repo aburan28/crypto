@@ -195,6 +195,13 @@ What this changes, and what it does not:
 So the split trick is the right engineering for O2 (solving). It does not
 touch O1 (density), and it does not turn C2 into a theorem.
 
+**Measured (2026-11-30, [`split/`](split/README.md), in-house Rust F4, single thread):**
+- **m = 3:** the S_3 chain is 2.0–2.8× *slower* than full S_4 on every ladder rung (b = 11–16). This
+  meets the preregistered "split slower" rule.
+- **m = 4:** the balanced S_3 tree is 12–17× faster than full S_5 (median ratios; b = 12, 14; faster on 8/8 paired instances), and
+  3.3–14× faster on planted instances that do have decompositions. At b = 16 only the tree finished.
+- **Scope:** a constant-factor gain per attempt; O1, O2 and C2 are untouched. `[pcc:unverified]`
+
 ### 3.2 Balance
 
 Relation collection vs linear algebra balance (heuristic, C1 assumed): a
@@ -231,7 +238,7 @@ convolution of `log_G(F_B)` in `Z/N`. No randomness: seed policy
 `isogeny-labs/experiment-seeds/v1` is satisfied trivially (no PRNG; the
 enumeration order is fixed and the output is a pure function of the prime
 list). Raw rows: `census.json` (sha256 in §7); summary: `census_summary.md`,
-`census_summary.json`; figure: `census.svg`, `census.png`.
+`census_summary.json`; figure: `census.svg`; raw rows `census.json` are not tracked (artifact-store policy; regenerate with `census.py`, verify with `SHA256SUMS`).
 
 Key rows (full table in `census_summary.md`):
 
@@ -247,7 +254,7 @@ Reading: below the counting threshold some target always fails on every curve
 target decomposes on every tested curve — but "every tested curve at six small
 primes" is evidence for C1, not a proof for all `p`.
 
-![census](census.png)
+![census](census.svg)
 
 ## 6. Strongest justified result and the precise obstacles
 

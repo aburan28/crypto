@@ -701,12 +701,13 @@ the depth-two marked Frobenius lift tree rather than flattening it to cycle
 counts.
 [pcc:unverified]
 
-The [parent-child Frobenius lift-tree protocol](CHIRAL_PARENT_CHILD_FROBENIUS_LIFT_TREE_PROTOCOL.md)
-now preserves which first-lift parent x orbit receives every second-lift point
-cycle.  Its canonical two-slot profile records parent degree, parent
-y-splitting and the complete child-cycle census: 36 bits per marked fiber,
-288 candidate features and 576 bit/complement rules.  The prior 120-feature
-flat census is frozen as a control on identical labels and shuffles.  The
-source gate and a 296-model small-field algebraic selftest are committed
-before any scalar-label scoring.
+The [parent-child Frobenius lift-tree test](CHIRAL_PARENT_CHILD_FROBENIUS_LIFT_TREE_EXPERIMENT.md)
+then preserves which first-lift parent x orbit receives every second-lift
+point cycle.  Its canonical two-slot profile distinguishes 1,496/1,520 target
+signs, compared with 1,408 for the flat census, and all 18,054 parent-profile
+and 42,252 child-incidence controls pass.  The selected bit is nevertheless
+only 781/1,497 with family-wise `p=0.897974` and no rule is exact.  The flat
+control reproduces its prior result exactly.  Three Lean theorems raise the
+audit to 251 theorems.  The next lead retains the point-level kernel-valued
+return phase of the complete two-level Frobenius tree automorphism.
 [pcc:unverified]
