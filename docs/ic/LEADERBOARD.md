@@ -1727,3 +1727,52 @@ All 432 batches and full signed-output checks pass; 30/48 A/A controls pass. Eve
 [Native resultant report, ranges, setup and controls](../../research/p192_fp5_velu_20261129/resultant/RESULTS.pdf); source `research/p192_fp5_velu_20261129/resultant/runs/local-20261130-a/result.json`, replay `research/p192_fp5_velu_20261129/resultant/AUDIT.json`. [pcc:unverified]
 
 <!-- END P192 BASEFIELD 20261129 -->
+
+<!-- BEGIN P192 ROUND72 20261130 -->
+## Round72 paired tails and FLINT rows · local component diagnostic
+
+engineering diagnostic outside tables A–C. Each observation is a batch containing two fixed targets and fresh complete instrumented solver calls. Native normalized-batch medians and ratios are copied, including regressions and rejected comparisons. They are not one-target superiority results and do not move tables A–C. [pcc:unverified]
+
+Nine rounds × two A/A replicas give 18 normalized batch observations per arm. Each repetition in a batch contains two fixed targets; the ns/query values are normalized batch readings. The range is observed minimum–maximum, not a confidence interval. Arm 0 retains the predecessor explicit-tail/direct evaluator. Ratios above one remain visible, including both F211 paired-tail-only regressions. [pcc:unverified]
+
+All F211 arms pass the frozen A/A rule. No P192 timing comparison is admitted: the baseline CPU median discrepancy is 0.050308156401 and the wall discrepancy is 0.0503064595406, both above 0.05. The other P192 arms pass their own A/A checks; that does not admit comparisons against the rejected baseline. [pcc:unverified]
+
+Whole solve, transcript, tree setup/conversion/teardown, JSON result construction and exact per-query equality check; fixture/reference setup separately timed. No FLINT-internal field counts or L2 admission. [pcc:unverified]
+
+Local CPU0, reported uncontended; other-process CPU 0.03 s. PSI unavailable and partial host visibility; no L2 admission. The root compiler was paused during measurement and replay. [pcc:unverified]
+
+Native comparison checks: 8,916 cross-arm results, 5,944 surface fingerprints, 2,158 predecessor ledgers; the supplementary checker verifies 8,704 ordered journal records and complete fixture membership. [pcc:unverified]
+
+|Workload|Arm|Median CPU ns/query|Observed min–max ns/query|Recorded CPU ratio / arm 0|Own A/A|Comparison A/A|
+|---|---|---:|---|---:|---|---|
+|F211_sqrt|0: explicit tail / direct (baseline)|6985650.62|6726636–7971560.12|1.000000000|Pass|Reference|
+|F211_sqrt|1: paired tail / direct|7438513.88|7108083.75–8960016|1.064827641|Pass|Admitted|
+|F211_sqrt|2: explicit tail / FLINT rows|4946072.06|4729433.69–7369154.44|0.708033128|Pass|Admitted|
+|F211_sqrt|3: paired tail / FLINT rows|5008053.25|4753711.81–6611816.38|0.716905771|Pass|Admitted|
+|F211_cubic|0: explicit tail / direct (baseline)|3804926.81|3606022.38–4642102.19|1.000000000|Pass|Reference|
+|F211_cubic|1: paired tail / direct|4986637.88|4725350.19–5290965.38|1.310573927|Pass|Admitted|
+|F211_cubic|2: explicit tail / FLINT rows|2641843.16|2482344.34–3125214.69|0.694321675|Pass|Admitted|
+|F211_cubic|3: paired tail / FLINT rows|2311072|2151477.31–6135192.97|0.607389344|Pass|Admitted|
+|P192_prefix28|0: explicit tail / direct (baseline)|7808684.88|7435139.12–8461871.88|1.000000000 (retained only)|FAIL|REJECTED: baseline A/A|
+|P192_prefix28|1: paired tail / direct|8261530.5|7773613.38–9271953.5|1.057992560 (retained only)|Pass|REJECTED: baseline A/A|
+|P192_prefix28|2: explicit tail / FLINT rows|7885324.75|7318104.88–8208777.75|1.009814697 (retained only)|Pass|REJECTED: baseline A/A|
+|P192_prefix28|3: paired tail / FLINT rows|8009227.38|7505152–8595759.25|1.025681981 (retained only)|Pass|REJECTED: baseline A/A|
+
+Full-CM solver ledgers match in every arm. Recorded full-transport counts and the source-derived target-only conversion counts below remain separate. The latter follow from psi(Q) performing one outside-group field multiplication for each non-infinite fixture; saved measured counters are unchanged. Recorded CM calibration is retained; its cubic-root search is not expanded into the operation ledger. There is no measured CM timing benefit in this study. [pcc:unverified]
+
+|Arm|Matching full-CM solver ledgers|Recorded full-transport field multiplications|Source-derived target-only multiplications (not measured)|Recorded calibration group-add calls|Recorded calibration field multiplications|
+|---|---:|---:|---:|---:|---:|
+|0: explicit tail / direct (baseline)|398/398|1590|396|20|1|
+|1: paired tail / direct|398/398|1590|396|20|1|
+|2: explicit tail / FLINT rows|398/398|1590|396|20|1|
+|3: paired tail / FLINT rows|398/398|1590|396|20|1|
+
+Combined fixture/reference/four-arm qualification CPU setup, recorded separately and excluded from query medians: F211_sqrt: 83412908 ns; F211_cubic: 60941358 ns; P192_prefix28: 94809701 ns. [pcc:unverified]
+
+No PCC ID, S score, matched-rho or L2 price, fastest-implementation or full-order P192 claim. The row evaluator is not KU MME; full-order extraction remains open. Field/group arithmetic is shared with the reference; supplementary scope checking is not independent arithmetic verification. [pcc:unverified]
+
+[Results](../../research/p192_round72_tail_multipoint_20261130/RESULTS.md) · [PDF](../../research/p192_round72_tail_multipoint_20261130/RESULTS.pdf) · [Recorded-value figure](../../research/p192_round72_tail_multipoint_20261130/query-costs.svg) · [Protocol](../../research/p192_round72_tail_multipoint_20261130/PROTOCOL.md) · [Source PR #5831](https://github.com/isogeny-labs/crypto/pull/5831) · [Raw run](../../research/p192_round72_tail_multipoint_20261130/publication/local-20261130-a.tar.gz) · [Replay and mutation evidence](../../research/p192_round72_tail_multipoint_20261130/publication/qualification.tar.gz).
+
+Native source pins: `research/p192_round72_tail_multipoint_20261130/publication/timing.json`, `research/p192_round72_tail_multipoint_20261130/publication/SCOPE.json`, `research/p192_round72_tail_multipoint_20261130/publication/AUDIT.json`.
+
+<!-- END P192 ROUND72 20261130 -->

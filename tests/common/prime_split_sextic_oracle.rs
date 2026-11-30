@@ -751,13 +751,7 @@ fn edwards_parameters(fixture: EdwardsFixture) -> (u8, u8, u8, u8, u8) {
         field_mul(field_add(effective_a, effective_d), inverse_difference),
     );
     let montgomery_b = field_mul(4 % P, inverse_difference);
-    (
-        scale,
-        effective_a,
-        effective_d,
-        montgomery_a,
-        montgomery_b,
-    )
+    (scale, effective_a, effective_d, montgomery_a, montgomery_b)
 }
 
 fn edwards_quadrics(point: OracleEdwardsPoint, fixture: EdwardsFixture) -> (bool, bool) {
@@ -792,10 +786,7 @@ fn edwards_on_curve(point: OracleEdwardsPoint, fixture: EdwardsFixture) -> bool 
     first_quadric && graph_quadric
 }
 
-fn canonical_edwards(
-    point: OracleEdwardsPoint,
-    fixture: EdwardsFixture,
-) -> OracleEdwardsPoint {
+fn canonical_edwards(point: OracleEdwardsPoint, fixture: EdwardsFixture) -> OracleEdwardsPoint {
     assert!(edwards_on_curve(point, fixture));
     let pivot = if point.z != 0 {
         point.z
@@ -881,28 +872,14 @@ fn short_to_oracle_edwards_with_parameters(
     montgomery_b: u8,
 ) -> OracleEdwardsPoint {
     canonical_edwards(
-        short_to_oracle_edwards_raw_with_parameters(
-            point,
-            scale,
-            montgomery_a,
-            montgomery_b,
-        ),
+        short_to_oracle_edwards_raw_with_parameters(point, scale, montgomery_a, montgomery_b),
         fixture,
     )
 }
 
-fn short_to_oracle_edwards(
-    point: OraclePoint,
-    fixture: EdwardsFixture,
-) -> OracleEdwardsPoint {
+fn short_to_oracle_edwards(point: OraclePoint, fixture: EdwardsFixture) -> OracleEdwardsPoint {
     let (scale, _, _, montgomery_a, montgomery_b) = edwards_parameters(fixture);
-    short_to_oracle_edwards_with_parameters(
-        point,
-        fixture,
-        scale,
-        montgomery_a,
-        montgomery_b,
-    )
+    short_to_oracle_edwards_with_parameters(point, fixture, scale, montgomery_a, montgomery_b)
 }
 
 fn production_edwards_point(point: OracleEdwardsPoint) -> PrimeEdwardsProjectivePointP {
@@ -1395,8 +1372,7 @@ fn assert_edwards_production_matches(
     table: &[Vec<usize>],
     identity: usize,
 ) {
-    let (scale, effective_a, effective_d, montgomery_a, montgomery_b) =
-        edwards_parameters(fixture);
+    let (scale, effective_a, effective_d, montgomery_a, montgomery_b) = edwards_parameters(fixture);
     assert_eq!(MONTGOMERY_MODEL, Some((montgomery_a, montgomery_b)));
 
     let short_points = target_points();
@@ -1474,8 +1450,7 @@ fn assert_edwards_production_matches(
         .iter()
         .copied()
         .find(|point| {
-            *point != OraclePoint::Infinity
-                && target_add(*point, *point) == OraclePoint::Infinity
+            *point != OraclePoint::Infinity && target_add(*point, *point) == OraclePoint::Infinity
         })
         .expect("the normalized Edwards fixture has rational two-torsion");
     assert_eq!(
@@ -1500,12 +1475,8 @@ fn assert_edwards_production_matches(
         let mistaken_b = field_mul(4 % P, mistaken_inverse);
         assert_ne!((mistaken_a, mistaken_b), (montgomery_a, montgomery_b));
         assert!(short_points.iter().copied().any(|point| {
-            let mutation = short_to_oracle_edwards_raw_with_parameters(
-                point,
-                scale,
-                mistaken_a,
-                mistaken_b,
-            );
+            let mutation =
+                short_to_oracle_edwards_raw_with_parameters(point, scale, mistaken_a, mistaken_b);
             !edwards_on_curve(mutation, fixture)
         }));
     }
@@ -1537,14 +1508,8 @@ fn assert_edwards_production_matches(
     }
     .unwrap();
     cover.validate().unwrap();
-    assert_eq!(
-        cover.adapter().effective_a(),
-        &BigUint::from(effective_a)
-    );
-    assert_eq!(
-        cover.adapter().effective_d(),
-        &BigUint::from(effective_d)
-    );
+    assert_eq!(cover.adapter().effective_a(), &BigUint::from(effective_a));
+    assert_eq!(cover.adapter().effective_d(), &BigUint::from(effective_d));
     assert_eq!(
         cover.adapter().montgomery_adapter().montgomery_a(),
         &BigUint::from(montgomery_a)

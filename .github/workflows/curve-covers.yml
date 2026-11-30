@@ -190,8 +190,8 @@ jobs:
           cargo test --release --bin odd_extension_transfer_pilot -- --test-threads=1
           cargo test --release --locked --test prime_cover_transfer_oracle -- --test-threads=1
           cargo test --release --locked --test prime_montgomery_composed_transfer_oracle -- --test-threads=1
-          cargo test --release --locked --test prime_edwards_twisted_transfer_oracle -- --test-threads=1
-          cargo test --release --locked --test prime_edwards_scaled_transfer_oracle -- --test-threads=1
+          cargo test --release --locked --test prime_edwards_twisted_transfer_oracle -- --nocapture --test-threads=1
+          cargo test --release --locked --test prime_edwards_scaled_transfer_oracle -- --nocapture --test-threads=1
           cargo test --release --test prime_montgomery_transfer_adapter -- --test-threads=1
           cargo test --release --test prime_montgomery_composed_transfer -- --test-threads=1
           cargo test --release --test prime_edwards_transfer_adapter -- --test-threads=1
