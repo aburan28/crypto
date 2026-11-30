@@ -266,7 +266,10 @@ fn main() -> Result<(), String> {
         .map_err(|error| format!("read runner report {}: {error}", arguments[0]))?;
     let report: RunnerReport =
         serde_json::from_slice(&input_bytes).map_err(|error| error.to_string())?;
-    if report.schema != "prime31.kummer-pair-incremental-run/v1" {
+    if !matches!(
+        report.schema.as_str(),
+        "prime31.kummer-pair-incremental-run/v1" | "prime31.kummer-pair-cms-run/v1"
+    ) {
         return Err("runner report schema mismatch".into());
     }
     if report.source_commit != arguments[2] {
