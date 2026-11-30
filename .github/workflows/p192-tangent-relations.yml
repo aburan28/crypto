@@ -144,6 +144,36 @@ jobs:
             unzip -q "$RUNNER_TEMP/awscliv2.zip" -d "$RUNNER_TEMP/awscli-install"
             sudo "$RUNNER_TEMP/awscli-install/aws/install"
           fi
+      - name: Record and require the exact GitHub OIDC subject
+        env:
+          EXPECTED_OIDC_SUB: repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/p192-tangent-receipts"
+          mkdir -p "$receipts"
+          response=$(curl --fail --silent --show-error \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com")
+          token=$(jq -er .value <<<"$response")
+          payload=${token#*.}
+          payload=${payload%%.*}
+          payload=${payload//-/+}
+          payload=${payload//_/\/}
+          case $((${#payload} % 4)) in
+            0) ;;
+            2) payload="${payload}==" ;;
+            3) payload="${payload}=" ;;
+            *) echo 'invalid OIDC JWT payload length' >&2; exit 1 ;;
+          esac
+          printf '%s' "$payload" | base64 --decode | jq -e \
+            '{iss,aud,sub,repository,repository_id,repository_owner,
+              repository_owner_id,ref,sha,event_name,workflow_ref,
+              job_workflow_ref,runner_environment}' > "$receipts/oidc-claims.json"
+          jq -e --arg subject "$EXPECTED_OIDC_SUB" \
+            '.iss=="https://token.actions.githubusercontent.com" and
+             .aud=="sts.amazonaws.com" and .sub==$subject and
+             .repository=="isogeny-labs/crypto" and .ref=="refs/heads/main"' \
+            "$receipts/oidc-claims.json" >/dev/null
       - name: Obtain temporary AWS credentials for checkpoint and admission
         uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
         with:
@@ -174,6 +204,7 @@ jobs:
           git update-ref refs/remotes/origin/checkpoint-source "$SOURCE_REVISION"
           install -d -m755 .resume
           install -m644 ../control/taskq/deploy/eks-karpenter/p192-tangent-relations/RESUME.md .resume/RESUME.md
+          # shellcheck disable=SC2016 # Backticks are literal Markdown in the format string.
           printf '\nWorkflow run: `%s/%s`; exact tested source: `%s`.\n' \
             "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$SOURCE_REVISION" >> .resume/RESUME.md
           ../control/scripts/checkpoint.sh gate
@@ -272,6 +303,15 @@ jobs:
           receipts="$RUNNER_TEMP/p192-tangent-receipts"
           final="$receipts/final-result.json"
           [[ -f "$final" ]] || final="$receipts/launch/result.json"
+          if [[ ! -f "$final" ]]; then
+            jq -n --arg revision "$SOURCE_REVISION" \
+              '{schema:"p192.tangent-relations-collection/v1",source_revision:$revision,
+                payload_available:false,off_worker_verification_executed:false,
+                reason:"no launcher result; workflow stopped before scientific launch"}' \
+              > "$receipts/collection.json"
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           job=$(jq -er .job_name "$final")
           pod=$(jq -er '.pods[0].uid' "$final")
           artifacts="$RUNNER_TEMP/p192-tangent-artifacts"
@@ -281,6 +321,7 @@ jobs:
           jq -e '.state=="succeeded" and ([.pods[] | select(.exit_code==0)] | length)==1' "$final" >/dev/null
           control/taskq/deploy/eks-karpenter/p192-tangent-relations/verify-artifacts \
             "$RUNNER_TEMP/p192-tangent-build" "$artifacts" "$SOURCE_REVISION" "$verification"
+          echo 'available=true' >> "$GITHUB_OUTPUT"
       - name: Retain checkpoint, admission, launch, payload, costs and independent replay
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -303,6 +344,10 @@ jobs:
               '"P-192 tangent stage: **\(if .efficiency_gate then \"POSITIVE_GATE\" else \"BOUNDED_NEGATIVE\" end)**. [pcc:unverified]\n\nTested source: `\($revision)`; admitted relations: \(.admitted_relations); rank gain: \(.rank_gain); new projected columns: \(.new_projected_columns); residual nullity: \(.residual_nullity // \"see result\").\n\nThe worker replay was byte-identical and the distinct checker replayed off-worker; inspect retained cost and checkpoint receipts."' \
               "$result" >> "$GITHUB_STEP_SUMMARY"
           else
-            printf 'No independently verified P-192 tangent result. Inspect retained checkpoint, launch and partial payload receipts; no scientific conclusion was recorded.\n' >> "$GITHUB_STEP_SUMMARY"
+            if [[ -f "$RUNNER_TEMP/p192-tangent-receipts/final-result.json" ||
+                  -f "$RUNNER_TEMP/p192-tangent-receipts/launch/result.json" ]]; then
+              printf 'A launcher result exists but no independently verified P-192 tangent result was retained. Inspect the launch and partial payload receipts; no scientific conclusion was recorded.\n' >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            printf 'The workflow stopped before scientific launch. No P-192 tangent result exists; inspect the OIDC, checkpoint or admission receipts for the primary failure.\n' >> "$GITHUB_STEP_SUMMARY"
           fi
-          [[ "${{ steps.p192_collect.outcome }}" == success ]]
