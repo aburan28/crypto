@@ -50,3 +50,12 @@ binary's in-process `wall_s` around `solve`; process start and JSON parsing are 
 separately (`process_wall_s`). An arm that ends `undetermined` (degree bound hit) or `timeout` counts as
 not finished. The decision rule and Amendment 1 (k-sweep) are unchanged and run on this solver.
 Configs: `ladder_f4.json`, `mechanism_f4.json`.
+
+## Amendment 3 (2026-11-30, stop rule; no outcome data used beyond completion status)
+
+At m = 3, b = 18 (instance 0) both arms ended unfinished (FULL timeout x2, CHAIN timeout), so the rung
+gives no paired comparison; b = 17 already had CHAIN unfinished on 4/4. The remaining m = 3 rungs
+(b = 18 instances 1-3, b = 19, b = 20) are dropped. The decision rule already uses only rungs where
+both arms finished, so it is unaffected. The m = 3 rows are kept in `ladder_f4_m3_out.json` / `.log`.
+The run restarts with m = 4 (`ladder_f4_m4.json`, same ladder rungs, seeds and settings), then
+Amendment 1's k-sweep (`mechanism_f4.json`).
