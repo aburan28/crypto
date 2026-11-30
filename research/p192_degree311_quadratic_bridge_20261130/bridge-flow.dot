@@ -1,0 +1,13 @@
+digraph bridge {
+  graph [rankdir=TB, bgcolor="white", pad="0.2", nodesep="0.35", ranksep="0.45"];
+  node [shape=box, style="rounded,filled", fillcolor="#eaf1f6", color="#48647a", fontname="DejaVu Sans", fontsize=12];
+  edge [color="#48647a", arrowsize=0.8, fontname="DejaVu Sans", fontsize=10];
+  kernel [label="Supplied kernel certificate\nFp5 reconstruction + setup"];
+  map [label="Descended D, N, M in Fp\nNormalization + curve identity"];
+  input [label="Public points over Fp2\nG, Q, actual shift P, U"];
+  eval [label="New signed evaluator\nHorner + inversion + guards"];
+  output [label="Isogenous endpoint\nG', Q', P', U'; same labels"];
+  next [label="Later Round72 endpoint study\nOriginal G,Q verification", fillcolor="#fff3db", style="rounded,dashed,filled"];
+  {rank=same; kernel; input;}
+  kernel -> map; map -> eval; input -> eval; eval -> output; output -> next [style=dashed];
+}
