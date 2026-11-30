@@ -68,7 +68,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   frozen nontrivial product coset using the same inversion/recovery pipeline,
   and retain complete-quartic and generic-witness controls (Codex, started
   2026-11-30, branch research/primefield-ic-character-sector-20261130, draft
-  PR pending).
+  PR #6024).
   [pcc:unverified]
 
 - [ ] Implement coordinate-only compact-point membership/projection/lift and explicit reverse-kernel certificate for the actual80-bit model before matched endpoint integration (Codex, started 2026-11-30, branch research/conductor-compact-point-interface-20261130). [pcc:unverified]
