@@ -327,3 +327,27 @@ Known-scalar fixture preparation is excluded and supplies no online unknown-
 target isogeny-transfer measurement. All actual map setup diagnostics remain
 separate. Larger fields/additional endpoint pairs remain future work.
 [pcc:unverified]
+
+Completed endpoint-bench-a:32 fixed distinct targets on maximal E, actual
+nonmaximal C and a source coordinate-isomorphism control, one warmup and6
+measured rounds. All6762 raw rows retained;1372 recovered scalars (repeated
+queries, including warmup/A-A),4704 scalar-batch outputs and686 IC calls pass
+independent PARI replay,6181 checks. Scalar batches execute301056 total
+multiplications. All measured rho/BSGS calls recover; bounded IC exhausts
+its10000-trial cap on the32-bit subgroup, while all40 finite-control targets
+solve with each method. Counts match across models for scalar arithmetic.
+Whole endpoint-bench-a.tar.xz is215348bytes and passes extraction/exact repack.
+This is owner-authorized Git custody; no local S3 upload is asserted.
+[pcc:unverified]
+
+[Native statistical summary and full identities](../reports/run-20261130T0457Z/RESULTS.md)
+and [inspected PDF](../reports/run-20261130T0457Z/report.pdf) distinguish measured
+rounds from warmup/A-A, native counters from unpriced work and L0 clocks from
+admitted comparisons. Main E/C rho medians109.988/108.357ms and BSGS175.526/
+178.842ms are diagnostic only. PSI is unavailable and PMU/frequency/IPC admission
+is unestablished. The bench record closes invalid for wall admission; native
+execution/replay pass. The companion crossing certificate predates this panel;
+its pending-ECDLP flag is historical. Current panel completion is recorded in
+completed.json and the native analysis summary beside the report. Original80-bit
+crossing, additional-field panels and high-fidelity wall measurements stay open.
+[pcc:unverified]
