@@ -749,6 +749,21 @@ polynomial envelope and `[propext, Classical.choice, Quot.sound]` for the
 fixed-solver, actual-to-scheduled, actual polynomial, scheduled asymptotic, and
 adapter theorems. The audit file was removed.
 
+Repository gates on the committed result branch reported:
+
+```text
+tools/lean/lean-health.sh --diff origin/main
+lean-health: 2 changed file(s), 0 advisory note(s) (never blocking)
+
+python3 tools/prepush_research_gate.py --base origin/main
+STATUS: OK (base=origin/main, claims_touched=0, unverified=0, added_md=0)
+
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+PASS                    800 thm   0 trusted  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The proof-gate process list explicitly contained `MachinePrimeHowellBitCost`.
+
 Sources checked: the repository KB wrapper was unavailable. Direct pinned
 source review used `TensorBoundaryBounds.lean`,
 `ECDLPScheduledPhaseBounds.lean`, `MachinePrimeHowellEagerCost.lean`, and
