@@ -103,6 +103,25 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `CHARACTER_FOURIER_DENSE_STOP`; continuation result PR #6030).
   [pcc:unverified]
 
+- [x] Preregister and test a dual-space pair-line section locator: turn each
+  factor-base point into an affine plane in target-normalized section space,
+  enumerate intersections of pair-lines through section parameters, recover
+  exact four-point witnesses, and compare with generic pair-sum and matched
+  random-plane controls (Codex, started 2026-11-30, branch
+  research/primefield-ic-dual-pair-lines-20261130; tracking PR #6032 merged
+  before the protocol or implementation; Protocol 011 retained as
+  `INVALID_EXPERIMENT` after the frozen row conditioned on `T` rather than
+  `-T`, recovering 0/2,390 exact witnesses while 11/11 planted random-line
+  controls passed; continuation result PR #6036).
+  [pcc:unverified]
+
+- [ ] Preregister and test the corrected-sign projective dual pair-line
+  locator using `F(-T)=0`, with the complete Protocol-011 `F(T)=0` row as a
+  frozen negative orientation control, generic pair-sum ground truth, matched
+  random projective rows, independent reconstruction, mutations, and Lean
+  algebra (Codex, Protocol 012, started 2026-11-30).
+  [pcc:unverified]
+
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
 - [x] Independently qualify coordinate-only compact-point membership/projection/lift and actual80-bit reverse-kernel parameter;1025point/1920altered-root/5malformed controls pass; global genus/dual/End certification separate (Codex, completed 2026-11-30, branch research/conductor-compact-point-interface-20261130, PR #6010). [pcc:unverified]
 
