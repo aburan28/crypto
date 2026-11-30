@@ -995,3 +995,50 @@ optimization table and its sensitivity analysis stand (they are arithmetic);
 the statement "the crossover does not exist in the measured cost model" is
 **withdrawn pending verification** — it rested on an engine whose m = 4
 behaviour already disqualified it.
+
+## Resolved: the m = 5 system solves at `D = 8 = m + 3` under the tower order
+
+The verification re-run timed out — but only because it shared the CPU with
+the m = 6 job: it reached degree 8 (`cols = 88 126`, identical to every
+earlier m = 5 run) and did not finish the degree-9 step within 1800 s, whereas
+the solo run finished degree 9 (`cols = 300 163`) and terminated at 1453 s.
+The termination itself is decided by the pilot's own flag logic rather than by
+the re-run:
+
+- `pkm_tower_pilot.rs:2362` — tower engine:
+  `planted_ok = sol.map(|s| !r.inconsistent && r.basis.iter().all(|f| ring.eval(f, s) == 0))`,
+  and the row prints `PLANTED-VIOLATION` iff `planted_ok == Some(false)`.
+- The solo run's row (`engsweep2.log`): `m=5 tower t=3 N=15 planted Dmax=8
+  reached=9 cols_to_sol=88126 cols=300163 1453260.4 ms` — **no
+  `PLANTED-VIOLATION`, no `TIMEOUT`**. In planted mode `sol` is set, so
+  `planted_ok` is `Some(true)`: the basis is not the unit ideal and vanishes
+  at the planted point. A solve.
+
+So the linear law holds one step further than the ridge showed:
+**`D = 4/5, 6, 7, 8` at `m = 2, 3, 4, 5`** (tower order), and the bench's
+plain-`f4` refusals up to degree 20 are an engine artifact — that engine also
+fails the m = 4 cell at cap 9. Every `D_reg` statement in this record must be
+read off the tower engine; the bench ladder's `D = 0` rows at `m = 5, 6` bound
+the instrument, not the system.
+
+Consequences:
+
+1. **The withdrawal stands and is now final**: "the subexponential crossover
+   does not exist in the measured cost model" is retracted. The optimization
+   table under `D = m + 3` is the live model: interior optimum, rho crossover
+   at `p ≈ 2^465`, `m* = 6` there.
+2. **`m = 6` is now the whole question.** If the tower order solves the
+   density-1 m = 6 cell at `D = 9`, the law holds at the crossover's own
+   `m*` and the asymptotic claim stands under the measured law (with the
+   standing caveat that the Gröbner *cost* calibration is extrapolated from
+   `V ≤ 24`). If it breaks at 6, the optimum is capped at `m = 5`, which
+   loses to rho by `2^3.5` at `L = 512` — the crossover moves to `L ≈ 540`
+   instead of vanishing. That run (p = 577, density 0.63, budget 7200 s) is
+   in flight.
+3. **Cost, honestly**: the m = 5 solve took 1453 s at p = 281 against 5 s at
+   m = 4 — a ~300× step for one increment of `m` at this size, consistent
+   with the `C(V+D, D)^{2.5}` scaling. The law's *intercept* is not the
+   problem; the slope of the cost is, and that was never in doubt.
+4. Order matters: the `sig` order climbed to weighted degree 23 without
+   solving on the same cell. The tower order is not one option among several —
+   it is the one that makes the construction's systems decidable at all.
