@@ -95,4 +95,3 @@ Raw runner, independent verification, and GNU Time files are in `b2/`. The
 source-linked visualization is `B2_NATIVE_SUMMARY.svg` with rendered
 `B2_NATIVE_SUMMARY.pdf`; the rendered report is `B2_NATIVE_REPORT.pdf`. Source commit:
 `1189938e5d8b2879dc1caac54d11da6b53f5103e`.
-

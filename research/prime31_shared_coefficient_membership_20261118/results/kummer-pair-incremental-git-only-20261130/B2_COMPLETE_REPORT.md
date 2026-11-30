@@ -120,4 +120,3 @@ Native source commit: `1189938e5d8b2879dc1caac54d11da6b53f5103e`.
 CryptoMiniSat source/receipt commit:
 `e2274953e65cff3a9f1183ddc792821a9aaf6d71`. All custody is Git-only; no S3
 checkpoint, token, object, or result was used.
-
