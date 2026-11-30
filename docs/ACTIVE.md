@@ -57,10 +57,18 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   started 2026-11-30, branch
   research/primefield-ic-reciprocal-quartic-20261130, source PR #6018 merged;
   continuation branch research/primefield-ic-reciprocal-quartic-result-20261130,
-  source/control PR #6020 merged early, final result PR pending;
+  source/control PR #6020 merged early, final result PR #6022 merged;
   byte-identical candidate/control replay recalled 7/255 versus 12/255
   witnesses with zero false positives, independent reconstruction and seven
   mutations passed; `RECIPROCAL_SECTOR_COVERAGE`).
+  [pcc:unverified]
+
+- [ ] Preregister and test the character-neutral quartic sector: select four
+  roots of unity with product one, compare exact witness coverage against a
+  frozen nontrivial product coset using the same inversion/recovery pipeline,
+  and retain complete-quartic and generic-witness controls (Codex, started
+  2026-11-30, branch research/primefield-ic-character-sector-20261130, draft
+  PR #6024).
   [pcc:unverified]
 
 - [ ] Implement coordinate-only compact-point membership/projection/lift and explicit reverse-kernel certificate for the actual80-bit model before matched endpoint integration (Codex, started 2026-11-30, branch research/conductor-compact-point-interface-20261130). [pcc:unverified]
