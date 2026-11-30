@@ -262,11 +262,98 @@ fn rho_neg(
     }
 }
 
+
+/// Negation-map rho with distinguished points (single thread): r-adding walk
+/// (R = 32) on canonical representatives, ring of recent x for fruitless short
+/// cycles (escape by doubling), walks abandoned after `cap` steps without a
+/// distinguished point.  Returns (k, walk ops, walk F_p muls, setup ops,
+/// abandoned walks, escapes, dp_bits).
+fn rho_dp(
+    c: &Curve5,
+    pp: &Pt5,
+    qq: &Pt5,
+    ell: u128,
+    rng: &mut StdRng,
+) -> (Option<u128>, u64, u64, u64, u32, u32, u32) {
+    const R: usize = 32;
+    let o0 = c.ops();
+    let mults: Vec<(u128, u128, Pt5)> = (0..R)
+        .map(|_| {
+            let a = rng.gen_range(0..ell);
+            let b = rng.gen_range(0..ell);
+            (a, b, c.add(&c.mul(pp, a), &c.mul(qq, b)))
+        })
+        .collect();
+    let setup_ops = c.ops() - o0;
+    let idx = |pt: &Pt5| -> usize {
+        if pt.inf { 0 } else { ((pt.x.0[0].wrapping_mul(7) + pt.x.0[1] * 3 + pt.x.0[2]) % R as u64) as usize }
+    };
+    let dbits = ((ell as f64).sqrt() / 64.0).log2().floor().max(0.0) as u32;
+    let mask = (1u64 << dbits) - 1;
+    let is_dp = |pt: &Pt5| -> bool {
+        let x = &pt.x.0;
+        let h = x[0].wrapping_mul(0x9E3779B97F4A7C15)
+            ^ x[1].wrapping_mul(0xC2B2AE3D27D4EB4F)
+            ^ x[2].wrapping_mul(0x165667B19E3779F9)
+            ^ x[3].wrapping_mul(0x27D4EB2F165667C5)
+            ^ x[4].wrapping_mul(0x94D049BB133111EB);
+        (h >> 29) & mask == 0
+    };
+    let cap = 40 * (1u64 << dbits) + 200;
+    let mut table: HashMap<E5, (u128, u128)> = HashMap::new();
+    let (mut abandoned, mut escapes) = (0u32, 0u32);
+    let o1 = c.ops();
+    let m1 = c.f.muls();
+    loop {
+        let (mut a, mut b) = (rng.gen_range(0..ell), rng.gen_range(0..ell));
+        let (mut x, fl) = canon(c, c.add(&c.mul(pp, a), &c.mul(qq, b)));
+        if fl { a = (ell - a) % ell; b = (ell - b) % ell; }
+        let mut ring: [E5; 16] = [E5::ZERO; 16];
+        let mut rpos = 0usize;
+        let mut steps = 0u64;
+        loop {
+            if !x.inf && is_dp(&x) {
+                if let Some(&(a0, b0)) = table.get(&x.x) {
+                    if (a0, b0) != (a, b) && b0 != b {
+                        let db = (b0 + ell - b) % ell;
+                        let da = (a + ell - a0) % ell;
+                        let k = mulm(da, inv_mod(db, ell), ell);
+                        return (Some(k), c.ops() - o1, c.f.muls() - m1, setup_ops, abandoned, escapes, dbits);
+                    }
+                } else {
+                    table.insert(x.x, (a, b));
+                }
+                break;
+            }
+            if steps > cap { abandoned += 1; break; }
+            let j = idx(&x);
+            let mut nx = c.add(&x, &mults[j].2);
+            let (mut na, mut nb) = ((a + mults[j].0) % ell, (b + mults[j].1) % ell);
+            let (cn, fl) = canon(c, nx);
+            nx = cn;
+            if fl { na = (ell - na) % ell; nb = (ell - nb) % ell; }
+            if !nx.inf && ring.contains(&nx.x) {
+                escapes += 1;
+                let (cd, fl2) = canon(c, c.add(&x, &x));
+                let (mut da, mut db) = ((2 * a) % ell, (2 * b) % ell);
+                if fl2 { da = (ell - da) % ell; db = (ell - db) % ell; }
+                nx = cd; na = da; nb = db;
+            }
+            ring[rpos] = x.x;
+            rpos = (rpos + 1) % 16;
+            x = nx; a = na; b = nb;
+            steps += 1;
+        }
+        if abandoned > 100_000 { return (None, c.ops() - o1, c.f.muls() - m1, setup_ops, abandoned, escapes, dbits); }
+    }
+}
+
 fn main() {
     let a: Vec<String> = env::args().skip(1).collect();
     let q: u64 = arg(&a, "--q", 11);
     let seed: u64 = arg(&a, "--seed", 1);
     let n_f4: usize = arg(&a, "--f4", 6);
+    let rho_only: u8 = arg(&a, "--rho-only", 0);
     let n_rho: usize = arg(&a, "--rho", 4);
     let rho_max_ops: f64 = arg(&a, "--rho-max-ops", 4.0e7);
     let dlp: u8 = arg(&a, "--dlp", 0);
@@ -354,7 +441,7 @@ fn main() {
     let mut tm = Vec::new();
     let mut agree_all = true;
     let mut cons_all = 0;
-    for t in 0..n_f4 {
+    for t in 0..(if rho_only == 1 { 0 } else { n_f4 }) {
         let c = Curve5::with_params(q, ca, cb);
         let (ta, tb) = (rng.gen_range(0..ell), rng.gen_range(0..ell));
         let g0 = c.f.muls();
@@ -403,12 +490,12 @@ fn main() {
             let tq = c.mul(&pp, kk);
             let mut rr = StdRng::seed_from_u64(seed ^ (t as u64 + 1) * 0x9e37 ^ q);
             let tt = Instant::now();
-            let (k, ops, muls, sops, restarts, esc) = rho_neg(&c, &pp, &tq, ell, &mut rr);
+            let (k, ops, muls, sops, restarts, esc, dbits) = rho_dp(&c, &pp, &tq, ell, &mut rr);
             let ms = tt.elapsed().as_secs_f64() * 1e3;
             let ok = k.map_or(false, |k| c.mul(&pp, k) == tq);
             rho_rows.push((ops as f64, muls as f64, ms));
             emit(&out, &json!({"kind":"rho","q":q,"seed":seed,"target":t,"verified":ok,
-                "walk_ops":ops,"walk_muls":muls,"setup_ops":sops,"restarts":restarts,
+                "walk_ops":ops,"walk_muls":muls,"setup_ops":sops,"abandoned_walks":restarts,"dp_bits":dbits,"algo":"neg-map rho, distinguished points, R=32",
                 "escapes":esc,"ms":ms,"expected_ops_sqrt_pi_ell_over_4":rho_exp_ops}));
         }
     }

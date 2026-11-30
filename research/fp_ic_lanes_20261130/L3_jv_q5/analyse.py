@@ -44,8 +44,19 @@ for f in sorted(glob.glob('data/q*_s*.jsonl')):
     d.update(C_trial=fs['C_trial_mean'], C_sd=fs['C_trial_sd'], ms_trial=fs['ms_trial_mean'], n_f4=fs['n'],
              agree=fs['mitm_agree_all'])
     rs = kinds['rho_summary'][0]
-    d.update(rho_ops=rs['ops_mean'], rho_muls=rs['muls_mean'], c_add=rs['c_add'], rho_n=rs['n'], rho_model_ops=rs['model_ops'])
     rv = [r for r in kinds.get('rho', [])]
+    d['rho_brent_ops_first_pass'] = rs['ops_mean']
+    rf = f.replace('data/', 'data_rho/')
+    if os.path.exists(rf):
+        rr = [json.loads(l) for l in open(rf) if l.strip()]
+        rk = {}
+        for r in rr: rk.setdefault(r['kind'], []).append(r)
+        if 'cell_done' in rk:
+            assert int(rk['cell'][0]['order']) == d['order'] and rk['cell'][0]['curve_a'] == c['curve_a'], 'rho pass on a different curve'
+            rs = rk['rho_summary'][0]; rv = rk.get('rho', [])
+            d['rho_pass'] = 'dp'
+    d.update(rho_ops=rs['ops_mean'], rho_muls=rs['muls_mean'], c_add=rs['c_add'], rho_n=rs['n'], rho_model_ops=rs['model_ops'])
+    d['rho_ops_over_model'] = rs['ops_mean'] / rs['model_ops']
     d['rho_all_verified'] = all(r['verified'] for r in rv)
     d['rho_ops_list'] = [r['walk_ops'] for r in rv]
     d['census_attempts_per_success'] = d['order'] / (16.0 * comb4(d['m']))
@@ -102,6 +113,8 @@ fits['ic_meas_perq'] = ols([X(r['Q']) for r in mq], [lb(r['ic_meas']) for r in m
 mc = [d for d in C if d['ic_meas_muls']]
 fits['ic_meas_cells'] = ols([X(d['Q']) for d in mc], [lb(d['ic_meas_muls']) for d in mc]) if len(mc) > 2 else None
 rc = C
+fits['ic_model_cells'] = ols([X(d['Q']) for d in C], [lb(d['ic_model_muls']) for d in C])
+fits['rho_ideal_cells'] = ols([X(d['Q']) for d in C], [lb(d['rho_model_ops']*d['c_add']) for d in C])
 fits['rho_cells'] = ols([X(d['Q']) for d in rc], [lb(d['rho_muls']) for d in rc])
 # attempts alone (no C_trial): the number of decomposition attempts, model & measured
 fits['attempts_model'] = ols([X(r['Q']) for r in per_q], [lb(r['ic_attempts_model']) for r in per_q])
@@ -114,13 +127,13 @@ for r in per_q:
 # crossover from the fitted lines (log2 Q where lines meet), bootstrap over per-q points
 def cross(fa, fb):
     return (fb['icpt'] - fa['icpt']) / (fa['slope'] - fb['slope']) if fa['slope'] != fb['slope'] else float('nan')
-x_cross = cross(fits['ic_model'], fits['rho'])
+x_cross = cross(fits['ic_model_cells'], fits['rho_cells'])
 random.seed(20261130)
 bs = []
-xs = [X(r['Q']) for r in per_q]; ya = [lb(r['ic_model']) for r in per_q]; yb = [lb(r['rho_muls']) for r in per_q]
+xs = [X(d['Q']) for d in C]; ya = [lb(d['ic_model_muls']) for d in C]; yb = [lb(d['rho_muls']) for d in C]
 for _ in range(4000):
     idx = [random.randrange(len(xs)) for _ in xs]
-    if len(set(idx)) < 3: continue
+    if len(set(xs[i] for i in idx)) < 3: continue
     fa = ols([xs[i] for i in idx], [ya[i] for i in idx]); fb = ols([xs[i] for i in idx], [yb[i] for i in idx])
     if fa['slope'] < fb['slope']:
         bs.append(cross(fa, fb))
@@ -128,11 +141,12 @@ bs.sort()
 x_cross_ci = (bs[int(0.025 * len(bs))], bs[int(0.975 * len(bs))]) if len(bs) > 100 else None
 frac_bs_cross = len(bs) / 4000.0
 # slope-difference bootstrap too
-ratio_fit = ols(xs, [lb(r['ratio_model']) for r in per_q])
+ratio_fit = ols(xs, [a - b for a, b in zip(ya, yb)])
+x_cross_ideal = cross(fits['ic_model_cells'], fits['rho_ideal_cells'])
 
 out = dict(policy='isogeny-labs/experiment-seeds/v1 (explicit seeds in data/*.jsonl; seed ^ (q<<20) ^ 0x13051130)',
            label='[pcc:unverified]', kappa_gm=kappa_gm, kappa_n=len(kap), kappa_sd_log=kappa_sd_log,
-           kappa_values=kap, fits=fits, crossover_log2Q=x_cross, crossover_log2Q_ci95=x_cross_ci,
+           kappa_values=kap, fits=fits, crossover_log2Q=x_cross, crossover_log2Q_vs_ideal_rho=x_cross_ideal, crossover_log2Q_ci95=x_cross_ci,
            crossover_bootstrap_fraction_with_crossing=frac_bs_cross,
            ratio_model_fit=ratio_fit, per_q=per_q,
            cells=[{k: v for k, v in d.items() if k not in ('ic',)} | ({'ic_summary': {k: d['ic'][k] for k in ('attempts','successful_attempts','rows','unknowns','verified','matches_planted','online_muls_charged','oracle_wall_s','projected_f4_wall_s','linear_algebra_mulmods_final_solve')}} if 'ic' in d else {}) for d in C])
@@ -146,7 +160,7 @@ for r in per_q:
 for k, v in fits.items():
     if v: print(f"fit {k}: slope {v['slope']:.4f} [{v['lo']:.4f},{v['hi']:.4f}] n={v['n']} resid_sd={v['resid_sd']:.3f} (log2)")
 print('kappa gm', kappa_gm, 'n', len(kap), 'sd(log)', kappa_sd_log)
-print('crossover log2Q', x_cross, x_cross_ci, 'frac boot crossing', frac_bs_cross)
+print('crossover log2Q', x_cross, 'vs ideal rho', x_cross_ideal, x_cross_ci, 'frac boot crossing', frac_bs_cross)
 
 # ---- figure (hand-written SVG; no plotting library on this host)
 def svg_fig(path):
@@ -169,23 +183,23 @@ def svg_fig(path):
     xa = [X(r['Q']) for r in per_q]
     xhi = max(max(xa) + 2, min(x_cross + 8, 330)) if x_cross == x_cross and x_cross > 0 else max(xa) + 2
     ya_all = [lb(r['ic_model']) for r in per_q] + [lb(r['rho_muls']) for r in per_q]
-    yhi_A = max(fits['ic_model']['icpt'] + fits['ic_model']['slope'] * xhi, fits['rho']['icpt'] + fits['rho']['slope'] * xhi) + 4
+    yhi_A = max(fits['ic_model_cells']['icpt'] + fits['ic_model_cells']['slope'] * xhi, fits['rho_cells']['icpt'] + fits['rho_cells']['slope'] * xhi) + 4
     sx, sy = panel(70, 40, 470, 380, 10, xhi, 20, yhi_A, list(range(20, int(xhi), 40)), list(range(20, int(yhi_A), 20)),
                    'log2 Q  (Q = q^5)', 'log2 total cost (F_p mults)', 'A  cost vs Q: fits extended to the crossover')
     def line(fit, col, dash=''):
         a = (10, fit['icpt'] + fit['slope'] * 10); b = (xhi, fit['icpt'] + fit['slope'] * xhi)
         L.append(f'<line x1="{sx(a[0]):.1f}" y1="{sy(a[1]):.1f}" x2="{sx(b[0]):.1f}" y2="{sy(b[1]):.1f}" stroke="{col}" stroke-width="1.5" {dash}/>')
-    line(fits['ic_model'], '#d95f02', 'stroke-dasharray="5,3"'); line(fits['rho'], '#1b9e77', 'stroke-dasharray="5,3"')
+    line(fits['ic_model_cells'], '#d95f02', 'stroke-dasharray="5,3"'); line(fits['rho_cells'], '#1b9e77', 'stroke-dasharray="5,3"')
     for r in per_q:
         L.append(f'<circle cx="{sx(X(r["Q"])):.1f}" cy="{sy(lb(r["ic_model"])):.1f}" r="3.5" fill="none" stroke="#d95f02"/>')
         L.append(f'<circle cx="{sx(X(r["Q"])):.1f}" cy="{sy(lb(r["rho_muls"])):.1f}" r="3.5" fill="#1b9e77"/>')
         if r['ic_meas']:
             L.append(f'<circle cx="{sx(X(r["Q"])):.1f}" cy="{sy(lb(r["ic_meas"])):.1f}" r="3.5" fill="#d95f02"/>')
     if x_cross == x_cross and 10 < x_cross < xhi:
-        yc = fits['rho']['icpt'] + fits['rho']['slope'] * x_cross
+        yc = 0
         L.append(f'<line x1="{sx(x_cross):.1f}" y1="40" x2="{sx(x_cross):.1f}" y2="420" stroke="#666" stroke-dasharray="2,3"/><text x="{sx(x_cross)-4:.1f}" y="56" font-size="11" text-anchor="end">crossover log2 Q = {x_cross:.0f}</text>')
-    L.append(f'<text x="80" y="62" font-size="11" fill="#d95f02">IC (Joux-Vitse n-1): slope {fits["ic_model"]["slope"]:.3f} [{fits["ic_model"]["lo"]:.3f}, {fits["ic_model"]["hi"]:.3f}]</text>')
-    L.append(f'<text x="80" y="78" font-size="11" fill="#1b9e77">rho (negation map): slope {fits["rho"]["slope"]:.3f} [{fits["rho"]["lo"]:.3f}, {fits["rho"]["hi"]:.3f}]</text>')
+    L.append(f'<text x="80" y="62" font-size="11" fill="#d95f02">IC (Joux-Vitse n-1): slope {fits["ic_model_cells"]["slope"]:.3f} [{fits["ic_model_cells"]["lo"]:.3f}, {fits["ic_model_cells"]["hi"]:.3f}]</text>')
+    L.append(f'<text x="80" y="78" font-size="11" fill="#1b9e77">rho (negation map): slope {fits["rho_cells"]["slope"]:.3f} [{fits["rho_cells"]["lo"]:.3f}, {fits["rho_cells"]["hi"]:.3f}]</text>')
     L.append('<text x="80" y="94" font-size="10" fill="#444">filled orange = complete verified DLP; hollow = calibrated model; green = measured rho</text>')
     # panel B: ratio IC/rho vs log2 Q in the measured range
     rb = [lb(r['ratio_model']) for r in per_q]
