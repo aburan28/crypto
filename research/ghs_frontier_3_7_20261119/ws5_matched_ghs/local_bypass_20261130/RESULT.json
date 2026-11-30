@@ -5,9 +5,9 @@
     "bootstrap_prng": "splitmix64-v1",
     "bootstrap_resamples": 10000,
     "diagnostic_walks": 27,
-    "historical_ic_units": 168,
+    "historical_ic_units": 216,
     "primary_estimator": "ratio_of_seed_cluster_means",
-    "primary_walks": 105,
+    "primary_walks": 123,
     "q_values": [
       4051,
       8191,
@@ -15,7 +15,9 @@
       32719,
       65479,
       131071,
-      262111
+      262111,
+      524287,
+      1048507
     ]
   },
   "diagnostics": [
@@ -102,22 +104,22 @@
     }
   ],
   "evidence_level": "L0-diagnostic-only",
-  "frontier_disposition": "unchanged_missing_mid_high_top_and_L2",
+  "frontier_disposition": "unchanged_missing_high_top_and_L2",
   "inputs": {
     "research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/diagnostics-derived.jsonl": "fe0492d83a3135a0f31a3267286a004f189926dc30dbca9efbb6299a1665347c",
-    "research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/historical-ic-repriced.jsonl": "4a09099c15ab08bd85c599c6703e93c9c02f478bea45274e8028d3266abd757f",
-    "research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/primary-complete-derived.jsonl": "73e24f3a4fccac99bbddb0d56d38a8635cf97b71bbce66a6ea2f7ec3dc7b440b"
+    "research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/historical-ic-repriced-all.jsonl": "f9eddb2b04a3305a33a790a2b57e617bbc40fc5c4190e1d8c8e22d0c4060d520",
+    "research/ghs_frontier_3_7_20261119/ws5_matched_ghs/local_bypass_20261130/primary-complete-derived-all.jsonl": "0ec55c23160b25cc44b02a9fedc514b90cca40576b68b6d6646fc70810c80bfb"
   },
   "leaderboard_eligible": false,
   "limitations": [
-    "Only q=4051 through q=262111 were run in this local continuation.",
+    "Only q=4051 through q=1048507 were run in this local continuation.",
     "Only three independent instance-seed clusters are available per q.",
     "Local wall observations are descriptive and not admissible performance evidence.",
     "The result is specific to the restricted GHS-weak family and does not transfer to generic or standardized curves."
   ],
-  "local_disposition": "low_split_supports_restricted_family_IC_exception",
+  "local_disposition": "low_and_mid_splits_unresolved_by_admission_gate",
   "schema": "ghs.local-bypass.result/v1",
-  "scope": "restricted GHS-weak E_0/F_(q^3) low split only",
+  "scope": "restricted GHS-weak E_0/F_(q^3) low and mid splits only",
   "sizes": [
     {
       "q": 4051,
@@ -373,6 +375,80 @@
             0.010938730056829615
           ],
           "ic_over_rho": 0.007107952463592246,
+          "selected_ic_arm": "DL1",
+          "weight": "w1"
+        }
+      ]
+    },
+    {
+      "q": 524287,
+      "rho_mean_steps_over_sqrt_ell": 1.1343832637327809,
+      "rho_mean_wall_s_descriptive_only": 65.74941230388889,
+      "rho_repetitions_per_seed": 3,
+      "rho_step_interval_pass": true,
+      "seed_clusters": 3,
+      "weights": [
+        {
+          "ci95": [
+            0.00809498565810441,
+            0.012449377188761886
+          ],
+          "ic_over_rho": 0.00942490719063383,
+          "selected_ic_arm": "DL1",
+          "weight": "w0"
+        },
+        {
+          "ci95": [
+            0.00593459961652895,
+            0.009126555111691019
+          ],
+          "ic_over_rho": 0.006910880996114655,
+          "selected_ic_arm": "DL1",
+          "weight": "w01"
+        },
+        {
+          "ci95": [
+            0.004008052105431424,
+            0.006163331992381979
+          ],
+          "ic_over_rho": 0.004668912936776952,
+          "selected_ic_arm": "DL1",
+          "weight": "w1"
+        }
+      ]
+    },
+    {
+      "q": 1048507,
+      "rho_mean_steps_over_sqrt_ell": 1.3890497031283935,
+      "rho_mean_wall_s_descriptive_only": 220.50802140011112,
+      "rho_repetitions_per_seed": 3,
+      "rho_step_interval_pass": false,
+      "seed_clusters": 3,
+      "weights": [
+        {
+          "ci95": [
+            0.0058765148266762554,
+            0.00823975446572951
+          ],
+          "ic_over_rho": 0.00675331595440264,
+          "selected_ic_arm": "DL1",
+          "weight": "w0"
+        },
+        {
+          "ci95": [
+            0.004048243107630574,
+            0.00567447438672681
+          ],
+          "ic_over_rho": 0.0046519395120673025,
+          "selected_ic_arm": "DL1",
+          "weight": "w01"
+        },
+        {
+          "ci95": [
+            0.0024518539377615506,
+            0.003434529603322471
+          ],
+          "ic_over_rho": 0.0028170735599635744,
           "selected_ic_arm": "DL1",
           "weight": "w1"
         }
