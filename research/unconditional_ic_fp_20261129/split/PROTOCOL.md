@@ -84,3 +84,8 @@ arms both finished at the 180 s deadline.
   A5b counts only if FULL finishes within 900 s on 4/4.
 - Replay criterion: an A5a b = 12/14 instance replays if its solution projection is equal and every
   arm's wall time is within max(25 %, 3 x A/A spread) of the original.
+
+Amendment 5 execution note (2026-11-30): the first A5a attempt overlapped a `cargo build` of the
+profiling example, which recompiled the library on all cores. Its rows are retained as
+`a5_rungs_CONTAMINATED_out.json` / `.log` and are excluded. A5a is re-run from scratch, unchanged,
+once no build or other heavy process is running (checked with `pgrep cargo rustc` before launch).
