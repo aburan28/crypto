@@ -701,3 +701,33 @@ This is why every number in this record sat between `p¹` and rho and never
 crossed: the mechanism doing the final work was a BSGS lookup all along, and
 BSGS *is* the generic bound. The ceiling was not an engineering gap; it was
 the identity of the two algorithms, which the measurements have now exposed.
+
+## The `f`-interpolation: index calculus → BSGS, with rho at the endpoint
+
+The anchor fraction `f` parameterises a single family, and its endpoints are
+two known algorithms. Cost from the recorded rows (charged, medians):
+
+| `f` | algorithm | cost | measured |
+|:--|:--|:--|:--|
+| 0 | plain index calculus | `≈ 0.5·p` | 0.49, 0.45, 0.39, 0.53 · p at 2^18…2^31 |
+| `f*` | lever (interior optimum) | `p^{5/6}` | 0.047 p, 0.040 p at 2^30, 2^31 (p^{−1/6} = 0.031, 0.028) |
+| 1, filtered | whole base anchored, `x([k]G) ∈ V` | `p/2` | S = √p/2: 256 at 2^18, 23 170 at 2^31 |
+| 1, unfiltered | `{[k]G : k ≤ √r}`, no base | **`2√r`** | S ≈ 2 — baby-step giant-step; rho S ≈ 1.25 |
+
+The interior optimum `p^{5/6}` sits **above both endpoints** of the segment it
+optimises over: `p^{5/6} > p/2 > 2√r` for large `p`. So no interior point of
+the family can reach the generic bound, and the binding structure is visible in
+the last two rows: it is the **filter** `x([k]G) ∈ V` — the very thing that
+makes the table "belong" to an index calculus — that separates `p/2` from
+`2√r`. Removing it does not weaken the pin (the pin never used the base); it
+just deletes the index calculus and leaves BSGS.
+
+**The closing statement.** Every configuration measured in this record is a
+point on this interpolation: plain IC (`f = 0`, `p`), the known-column lever
+(`f = f*`, `p^{5/6}`), and the anchor-saturated limit (`f = 1`, `p/2`), all
+with the filter; and the unfiltered `f = 1` endpoint *is* the generic
+algorithm. The family's minimum over `f` is `p^{5/6}` — an exponent above
+rho — and the pin-rate law `2a²/p` (confirmed to 5 %) is the mechanism on
+both sides of the filter. There is no interior configuration that beats the
+endpoints, which is why no measurement in this program ever crossed the rho
+line, and why none can within this family.
