@@ -54,6 +54,14 @@ actual build, producer, checker and replay costs without replacing them by this
 projection.  A timeout, memory failure or large deviation is retained as the
 bounded outcome and is not automatically retried.
 
+The fixed EKS transport adds a 6,600-second aggregate Job deadline.  It asks
+Kubernetes for two CPUs because the standard pool contract rejects a one-CPU
+pod, while the static resource wrapper pins each producer/checker invocation to
+one allowed CPU.  This scheduler reservation is reported separately from the
+one-CPU functional observations.  The aggregate deadline covers two projected
+producer invocations plus the separate checker and transport margin; exceeding
+it is retained as the one bounded infrastructure outcome, never retried.
+
 The mandatory checkpoint gate remains independent of this capacity decision.
 This preflight does not authorize a local run without a successful official
 checkpoint or a task-scoped owner waiver.

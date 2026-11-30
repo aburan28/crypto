@@ -88,10 +88,12 @@ The protocol, deterministic input manifest, native producer, separate
 GMP/OpenSSL checker and exact run command were merged in PR #5812; the control
 audit merged in PR #5816, the ledger note merged in PR #5820, and the
 post-evidence acceptance gate merged in PR #5823. Capacity and pending result
-continuation are in draft PR #5830. Static audit found and repaired missing
+continuation merged in PR #5830. Static audit found and repaired missing
 promised mutation/fixture controls;
 both native workers then passed strict `-Werror` compilation.  No source point
 has been classified and no relation, yield, rank, closure or performance
 outcome has been observed.  The next discriminating step is unchanged: attach
-an existing supported checkpoint transport, pass the official gate, and run
-the one frozen 1,536-source command without schedule changes or retries.
+the fixed GitHub OIDC/EKS transport, pass the official gate, and run the one
+frozen 1,536-source command without schedule changes or retries.  The transport
+also preserves bounded-negative results and replays the separate checker
+off-worker.
