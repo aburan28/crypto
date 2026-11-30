@@ -883,6 +883,32 @@ ripple-add, and power-of-two word multiplier), pinned
 `Mathlib/Data/Nat/Size.lean`, Lean's `Nat.mod_eq_sub_mod`, and the preceding
 `MachinePrimeHowellFermatInverse.lean` bridge.
 
+Validation commands and results on the reconciled result branch:
+
+```text
+lake build MachinePrimeModularGates
+Build completed successfully (9706 jobs).
+
+lake build
+Build completed successfully (9708 jobs).
+
+tools/lean/lean-health.sh --diff origin/main
+lean-health: 2 changed file(s), 0 advisory note(s) (never blocking)
+
+python3 tools/prepush_research_gate.py --base origin/main
+STATUS: OK (base=origin/main, claims_touched=0, unverified=0, added_md=0)
+
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+PASS                    933 thm   0 trusted  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The complete proof-gate root list contained `MachinePrimeModularGates` among
+40 modules. A temporary ten-endpoint `#print axioms` audit reported
+`[propext, Classical.choice, Quot.sound]` for the circuit semantics/counts,
+canonical multiplier, scheduled bridge, and adapter; the pure quadratic price
+bound used `[propext]`. No `sorryAx`, custom axiom, or trusted native decision
+appeared, and the temporary audit file was removed.
+
 [pcc:unverified]
 
 ## 2026-11-30 explicit growing-arity production schedule
