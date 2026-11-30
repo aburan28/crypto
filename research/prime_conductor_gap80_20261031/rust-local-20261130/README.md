@@ -117,3 +117,10 @@ The current documentation has an LLM-content notice; installed headers, builds
 and the direct getter independently confirm the configuration API here.
 The source already uses half-GCD for large inversions through xgcd, so no
 quadratic-inverse defect or unimplemented fast-inverse shortcut is asserted.
+
+Four-thread qualify4-a passes the same18/470/8 reference/rejection panel,
+exit0 and empty stderr. Its summary bytes equal the original qualification.
+The whole raw archive and extraction/repack receipts are retained as
+qualify4-a.*; exact success receipt hashes are frozen in
+parallel-prerequisites.sha256 before main-b. This establishes correctness on
+the panel, not observed parallel scaling. [pcc:unverified]
