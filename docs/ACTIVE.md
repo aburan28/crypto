@@ -116,11 +116,27 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   controls passed; continuation result PR #6036).
   [pcc:unverified]
 
-- [ ] Preregister and test the corrected-sign projective dual pair-line
+- [x] Preregister and test the corrected-sign projective dual pair-line
   locator using `F(-T)=0`, with the complete Protocol-011 `F(T)=0` row as a
   frozen negative orientation control, generic pair-sum ground truth, matched
   random projective rows, independent reconstruction, mutations, and Lean
-  algebra (Codex, Protocol 012, started 2026-11-30).
+  algebra (Codex, Protocol 012, started 2026-11-30, branch
+  `research/primefield-ic-dual-pair-lines-corrected-20261130`, registration-only
+  PR #6041 merged before implementation/output, continuation result PR #6050;
+  protocol/seed registration committed before implementation and
+  corrected-target output; byte-identical 22-cell replay recovered all
+  2,390 witnesses versus 0 for the frozen wrong-orientation control, while
+  606,456 candidate line visits exceeded 4,508 generic pair additions in
+  every nonempty cell; all controls and eight mutations passed;
+  `DUAL_PAIR_LINE_EXACT_BUT_PAIR_DOMINATED`).
+  [pcc:unverified]
+
+- [ ] Preregister and test a Klein-quadric/exterior-algebra successor that
+  preserves the corrected rank-three circuit semantics while replacing the
+  `p+1` point scan on every pair-line with batched polar-incidence queries;
+  retain generic pair-sum, complete pair-line, wrong-orientation, random, and
+  exact-replay controls and charge preprocessing plus candidate joins (Codex,
+  Protocol 013 proposed 2026-11-30).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
