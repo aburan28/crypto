@@ -16,6 +16,7 @@ use std::time::Instant;
 pub const KUMMER_TENSOR_SEARCH_SCHEMA: &str = "prime31.kummer-tensor-search/v1";
 pub const KUMMER_TENSOR_RUN_SCHEMA: &str = "prime31.kummer-tensor-run/v1";
 pub const KUMMER_DD_SEARCH_SCHEMA: &str = "prime31.kummer-mtdd-search/v1";
+pub const KUMMER_DD_RUN_SCHEMA: &str = "prime31.kummer-mtdd-run/v1";
 pub const KUMMER_GENERIC_CONTROL_SCHEMA: &str = "prime31.signed-mitm-control/v1";
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -220,6 +221,51 @@ pub struct TensorRunReport {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct ReusableTensorSetupReport {
+    pub schema: &'static str,
+    pub case_id: String,
+    pub base_size: usize,
+    pub topology: RootTopology,
+    pub topology_canonical: String,
+    pub left_entries: usize,
+    pub right_entries: usize,
+    pub peak_live_entries: usize,
+    pub retained_bytes: u64,
+    pub construction_pair_probes: u64,
+    pub construction_point_add_calls: u64,
+    pub construction_local_outputs: u64,
+    pub construction_elapsed_ns: u64,
+    pub messages: Vec<MessageStatistics>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct ReusableQueryReport {
+    pub target: AffinePoint,
+    pub iterated_side: String,
+    pub compatibility_probes: u64,
+    pub compatible_outputs: u64,
+    pub root_point_add_calls: u64,
+    pub binary_searches: u64,
+    pub lookup_hits: u64,
+    pub verified_witnesses: u64,
+    pub sign_vectors_tested: u64,
+    pub sign_replay_point_add_calls: u64,
+    pub stopped_early: bool,
+    pub relation_present: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub first_witness: Option<SelectorWitness>,
+    pub elapsed_ns: u64,
+}
+
+#[derive(Debug)]
+pub struct ReusableKummerIndex {
+    relation: RelationSpec,
+    left: Message,
+    right: Message,
+    setup: ReusableTensorSetupReport,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct DdOrderReport {
     pub slots: [usize; 4],
     pub alphabet_size: usize,
@@ -233,6 +279,7 @@ pub struct DdOrderReport {
     pub unique_prefix_states_by_level: [usize; 5],
     pub unique_nodes_by_level: [usize; 4],
     pub full_tree_words: u64,
+    pub control_executed: bool,
     pub control_words: u64,
     pub control_point_add_calls: u64,
     pub control_mismatches: u64,
@@ -710,6 +757,134 @@ fn query_messages(
     })
 }
 
+impl ReusableKummerIndex {
+    pub fn build(relation: &RelationSpec, topology: &RootTopology) -> Result<Self, String> {
+        relation.validate().map_err(|error| error.to_string())?;
+        topology.validate_balanced()?;
+        let start = Instant::now();
+        let left = build_tree(relation, &topology.left)?;
+        let right = build_tree(relation, &topology.right)?;
+        let construction_elapsed_ns = elapsed_ns(start);
+        let mut messages = left.stats.clone();
+        messages.extend(right.stats.clone());
+        let construction_pair_probes = messages.iter().map(|row| row.child_pair_probes).sum();
+        let construction_point_add_calls = messages.iter().map(|row| row.point_add_calls).sum();
+        let construction_local_outputs = messages.iter().map(|row| row.local_outputs).sum();
+        let retained_bytes =
+            ((left.entries.len() + right.entries.len()) * size_of::<SupportEntry>()) as u64;
+        let peak_buffer_entries = messages
+            .iter()
+            .map(|row| row.output_buffer_bytes as usize / size_of::<SupportEntry>())
+            .max()
+            .unwrap_or(0);
+        let setup = ReusableTensorSetupReport {
+            schema: "prime31.kummer-reusable-setup/v1",
+            case_id: relation.case_id.clone(),
+            base_size: relation.base_size(),
+            topology: topology.clone(),
+            topology_canonical: topology.canonical(),
+            left_entries: left.entries.len(),
+            right_entries: right.entries.len(),
+            peak_live_entries: left
+                .entries
+                .len()
+                .saturating_add(right.entries.len())
+                .max(peak_buffer_entries),
+            retained_bytes,
+            construction_pair_probes,
+            construction_point_add_calls,
+            construction_local_outputs,
+            construction_elapsed_ns,
+            messages,
+        };
+        Ok(Self {
+            relation: relation.clone(),
+            left,
+            right,
+            setup,
+        })
+    }
+
+    pub const fn setup(&self) -> &ReusableTensorSetupReport {
+        &self.setup
+    }
+
+    pub fn visit_witnesses<F>(
+        &self,
+        target: AffinePoint,
+        mut visitor: F,
+    ) -> Result<ReusableQueryReport, String>
+    where
+        F: FnMut(&SelectorWitness) -> Result<bool, String>,
+    {
+        if !self.relation.curve.on_curve(target) {
+            return Err("reusable Kummer query target is off curve".into());
+        }
+        let mut query_relation = self.relation.clone();
+        query_relation.target = target;
+        let target_entry = support_entry(self.relation.curve, Some(target), 0);
+        let (iterated_side, small, other) = if self.left.entries.len() <= self.right.entries.len() {
+            ("left", &self.left, &self.right)
+        } else {
+            ("right", &self.right, &self.left)
+        };
+        let start = Instant::now();
+        let mut compatibility_probes = 0u64;
+        let mut compatible_outputs = 0u64;
+        let mut root_point_add_calls = 0u64;
+        let mut binary_searches = 0u64;
+        let mut lookup_hits = 0u64;
+        let mut verified_witnesses = 0u64;
+        let mut sign_vectors_tested = 0u64;
+        let mut first_witness = None;
+        let mut stopped_early = false;
+
+        'entries: for entry in &small.entries {
+            compatibility_probes += 1;
+            let (outputs, additions) = combine_points(self.relation.curve, *entry, target_entry, 0);
+            root_point_add_calls += additions;
+            for output in outputs.into_iter().flatten() {
+                compatible_outputs += 1;
+                binary_searches += 1;
+                if let Some(matched) = lookup_support(&other.entries, output.key) {
+                    lookup_hits += 1;
+                    let (witness, tested) =
+                        recover_signs(&query_relation, entry.witness | matched.witness)?;
+                    sign_vectors_tested += u64::from(tested);
+                    verified_witnesses += 1;
+                    if first_witness.is_none() {
+                        first_witness = Some(witness.clone());
+                    }
+                    if visitor(&witness)? {
+                        stopped_early = true;
+                        break 'entries;
+                    }
+                }
+            }
+        }
+        Ok(ReusableQueryReport {
+            target,
+            iterated_side: iterated_side.into(),
+            compatibility_probes,
+            compatible_outputs,
+            root_point_add_calls,
+            binary_searches,
+            lookup_hits,
+            verified_witnesses,
+            sign_vectors_tested,
+            sign_replay_point_add_calls: sign_vectors_tested.saturating_mul(8),
+            stopped_early,
+            relation_present: first_witness.is_some(),
+            first_witness,
+            elapsed_ns: elapsed_ns(start),
+        })
+    }
+
+    pub fn query_first(&self, target: AffinePoint) -> Result<ReusableQueryReport, String> {
+        self.visit_witnesses(target, |_| Ok(true))
+    }
+}
+
 pub fn run_topology(
     relation: &RelationSpec,
     topology: &RootTopology,
@@ -1126,7 +1301,11 @@ impl DdCompiler {
     }
 }
 
-fn compile_dd_order(relation: &RelationSpec, order: [usize; 4]) -> Result<DdOrderReport, String> {
+fn compile_dd_order(
+    relation: &RelationSpec,
+    order: [usize; 4],
+    run_control: bool,
+) -> Result<DdOrderReport, String> {
     let start = Instant::now();
     let base_size = relation.base_size();
     let alphabet_size = 2 * base_size;
@@ -1136,32 +1315,34 @@ fn compile_dd_order(relation: &RelationSpec, order: [usize; 4]) -> Result<DdOrde
     let mut control_words = 0u64;
     let mut control_point_add_calls = 0u64;
     let mut control_mismatches = 0u64;
-    for a in 0..alphabet_size {
-        for b in 0..alphabet_size {
-            for c in 0..alphabet_size {
-                for d in 0..alphabet_size {
-                    let choices = [a, b, c, d];
-                    let mut sum = None;
-                    for (level, choice) in choices.iter().copied().enumerate() {
-                        sum = relation
-                            .curve
-                            .point_add(sum, compiler.choices[level][choice].point);
-                        control_point_add_calls += 1;
-                    }
-                    let expected = kummer_key_from_affine(affine_key(sum));
-                    let actual = compiler.evaluate(root, &choices)?;
-                    control_words += 1;
-                    if expected != actual {
-                        control_mismatches += 1;
+    if run_control {
+        for a in 0..alphabet_size {
+            for b in 0..alphabet_size {
+                for c in 0..alphabet_size {
+                    for d in 0..alphabet_size {
+                        let choices = [a, b, c, d];
+                        let mut sum = None;
+                        for (level, choice) in choices.iter().copied().enumerate() {
+                            sum = relation
+                                .curve
+                                .point_add(sum, compiler.choices[level][choice].point);
+                            control_point_add_calls += 1;
+                        }
+                        let expected = kummer_key_from_affine(affine_key(sum));
+                        let actual = compiler.evaluate(root, &choices)?;
+                        control_words += 1;
+                        if expected != actual {
+                            control_mismatches += 1;
+                        }
                     }
                 }
             }
         }
-    }
-    if control_words != full_tree_words || control_mismatches != 0 {
-        return Err(format!(
-            "decision diagram control failed: words={control_words}, mismatches={control_mismatches}"
-        ));
+        if control_words != full_tree_words || control_mismatches != 0 {
+            return Err(format!(
+                "decision diagram control failed: words={control_words}, mismatches={control_mismatches}"
+            ));
+        }
     }
     let retained_edges = compiler
         .nodes
@@ -1184,6 +1365,7 @@ fn compile_dd_order(relation: &RelationSpec, order: [usize; 4]) -> Result<DdOrde
         unique_prefix_states_by_level: compiler.prefix_states,
         unique_nodes_by_level: compiler.nodes_by_level,
         full_tree_words,
+        control_executed: run_control,
         control_words,
         control_point_add_calls,
         control_mismatches,
@@ -1232,7 +1414,7 @@ fn search_dd_half(
 ) -> Result<DdHalfSearchReport, String> {
     let orders = permutations4(array4(slots.clone())?)
         .into_iter()
-        .map(|order| compile_dd_order(relation, order))
+        .map(|order| compile_dd_order(relation, order, true))
         .collect::<Result<Vec<_>, _>>()?;
     let selected = orders
         .iter()
@@ -1269,6 +1451,52 @@ pub fn search_decision_diagrams(
         halves: vec![
             search_dd_half(relation, "left", topology.left.slots()?)?,
             search_dd_half(relation, "right", topology.right.slots()?)?,
+        ],
+        pcc: "unverified",
+    })
+}
+
+fn run_dd_half(
+    relation: &RelationSpec,
+    half: &str,
+    topology_slots: Vec<usize>,
+    order: [usize; 4],
+) -> Result<DdHalfSearchReport, String> {
+    let mut expected = topology_slots.clone();
+    expected.sort_unstable();
+    let mut actual = order.to_vec();
+    actual.sort_unstable();
+    if actual != expected {
+        return Err(format!(
+            "{half} DD order {order:?} does not match topology slots {topology_slots:?}"
+        ));
+    }
+    let selected = compile_dd_order(relation, order, false)?;
+    Ok(DdHalfSearchReport {
+        half: half.into(),
+        topology_slots,
+        orders_scored: 1,
+        orders: vec![selected.clone()],
+        selected,
+    })
+}
+
+pub fn run_decision_diagrams(
+    relation: &RelationSpec,
+    topology: &RootTopology,
+    left_order: [usize; 4],
+    right_order: [usize; 4],
+) -> Result<DdSearchReport, String> {
+    relation.validate().map_err(|error| error.to_string())?;
+    topology.validate_balanced()?;
+    Ok(DdSearchReport {
+        schema: KUMMER_DD_RUN_SCHEMA,
+        case_id: relation.case_id.clone(),
+        base_size: relation.base_size(),
+        topology: topology.clone(),
+        halves: vec![
+            run_dd_half(relation, "left", topology.left.slots()?, left_order)?,
+            run_dd_half(relation, "right", topology.right.slots()?, right_order)?,
         ],
         pcc: "unverified",
     })
@@ -1449,13 +1677,28 @@ mod tests {
             let topology = search_balanced_topologies(&relation).unwrap().selected;
             let report = search_decision_diagrams(&relation, &topology).unwrap();
             assert_eq!(report.halves.len(), 2);
-            for half in report.halves {
+            for half in &report.halves {
                 assert_eq!(half.orders_scored, 24);
                 assert!(half
                     .orders
                     .iter()
-                    .all(|order| order.control_mismatches == 0));
+                    .all(|order| order.control_executed && order.control_mismatches == 0));
             }
+            let selected = run_decision_diagrams(
+                &relation,
+                &topology,
+                report.halves[0].selected.slots,
+                report.halves[1].selected.slots,
+            )
+            .unwrap();
+            assert_eq!(selected.schema, KUMMER_DD_RUN_SCHEMA);
+            assert!(selected.halves.iter().all(|half| {
+                half.orders_scored == 1
+                    && half.orders.len() == 1
+                    && !half.selected.control_executed
+                    && half.selected.control_words == 0
+                    && half.selected.control_point_add_calls == 0
+            }));
         }
     }
 
@@ -1495,5 +1738,25 @@ mod tests {
                 Some(changed_relation.target)
             );
         }
+    }
+
+    #[test]
+    fn reusable_index_stops_only_after_a_verified_witness() {
+        let relation = toy_relation(31);
+        let topology = search_balanced_topologies(&relation).unwrap().selected;
+        let index = ReusableKummerIndex::build(&relation, &topology).unwrap();
+        let report = index.query_first(relation.target).unwrap();
+        assert!(report.relation_present);
+        assert!(report.stopped_early);
+        assert_eq!(report.verified_witnesses, 1);
+        assert!(
+            report.compatibility_probes
+                <= index.setup().left_entries.max(index.setup().right_entries) as u64
+        );
+        let witness = report.first_witness.unwrap();
+        assert_eq!(
+            relation.replay(&witness.indices, &witness.signs),
+            Some(relation.target)
+        );
     }
 }

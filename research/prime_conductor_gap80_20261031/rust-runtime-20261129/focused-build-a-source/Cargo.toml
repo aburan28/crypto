@@ -1,0 +1,24 @@
+[package]
+name = "conductor-isogeny-focused"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "conductor-isogeny"
+path = "main.rs"
+# The included arithmetic's tests use the full library. Numerical qualification
+# remains the independent fixture/checker route; this is a focused build target.
+test = false
+
+[dependencies]
+clap = { version = "=4.6.7", features = ["derive"] }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.151", features = ["arbitrary_precision"] }
+num-bigint = "=0.4.8"
+num-traits = "=0.2.19"
+sha2 = "=0.10.9"
+hex = "=0.4.3"
+libc = "=0.2.190"
