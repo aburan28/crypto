@@ -1,6 +1,8 @@
 //! Complete square-root Velu and twist transport in Rust.
 //! Public inputs only. Existing Montgomery/Jacobian arithmetic is included from
 //! its repository source; FLINT primitives are loaded through the small C ABI.
+#[path = "isogeny_eval/candidate.rs"]
+pub mod candidate;
 #[path = "isogeny_eval/flint.rs"]
 mod flint;
 // Treat the unchanged included arithmetic as the existing library dependency:
