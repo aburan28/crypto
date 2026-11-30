@@ -27,7 +27,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [ ] Implement and test degree-311 base-field-x dispatch and the transported CM carrier square, with signed-coordinate controls and separate costs (Codex, started 2026-11-30, branch codex/p192-degree311-basex-carrier-20261130; endpoint results published in PR #6076, 22 remote result blobs checked; full scalar extraction remains open). [pcc:unverified]
 
-- [ ] Complete full32target/sixround fixed80 compact endpoint panels over239/244-bit fields: original field239 record1706 is CENSORED at4080rows; successor1807 registered, field244 queued (Codex, branch research/conductor80-additional-fields-20261130; two-field qualification complete, End proof review/conventional80 model open). [pcc:unverified]
+- [ ] Complete full32target/sixround fixed80 compact endpoint panels over239/244-bit fields: field239 successor1807 complete,6762rows/both GP replays/Rust analysis pass; original1706 immutable CENSORED, field244 prepared and queued (Codex, branch research/conductor80-additional-fields-20261130; L0 clocks unadmitted, End proof review/conventional80 model open). [pcc:unverified]
 
 - [x] Coordinate-index follow-up for synthetic split-cover relations (Codex, started 2026-11-30, branch codex/cover-coordinate-index-20261130, PR #6052)
 

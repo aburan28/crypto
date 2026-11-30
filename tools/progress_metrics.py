@@ -1373,6 +1373,26 @@ def conductor_fixed80_multifield_qualification(ref, since):
                      source=f"{path}@{commit}")
 
 
+def conductor_fixed80_multifield_endpoints(ref, since):
+    """Copy native completed-work counts, separately from timing and End-gap series."""
+    path = "research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/reports/run-20261130T1807Z/endpoint-evidence.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.fixed80-multifield-completed-endpoint/v1"
+                or data.get("execution_complete") is not True
+                or data.get("isogeny_parameter_bits") != 80
+                or data.get("ECDLP_subgroup_bits") != 32):
+            continue
+        for name in ("raw_rows", "recoveries_including_warmup_AA",
+                     "scalar_calls_including_warmup", "compact_scalar_lifts_including_warmup",
+                     "paired_solver_core_comparisons", "paired_scalar_core_comparisons"):
+            emit(f"conductor.fixed80_multifield.field{data['field_index']}.endpoint.{name.lower()}",
+                 data.get(name), date=date, problem="ordinary-prime-conductor-crossing",
+                 unit="count", better="neutral",
+                 label="Completed native and GP-replayed work count; fixed ell80/q32, L0 clocks unadmitted; End proof independent review open",
+                 source=f"{path}@{commit}")
+
+
 def conductor_source_candidate_sizes(ref, since):
     """Native candidate sizes are separate from actually crossed End ratios."""
     path = "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/native-candidate.json"
@@ -1750,6 +1770,7 @@ def main():
     conductor_compact_parameter80_endpoints(a.ref, a.since)
     conductor_compact_global_binding(a.ref, a.since)
     conductor_fixed80_multifield_qualification(a.ref, a.since)
+    conductor_fixed80_multifield_endpoints(a.ref, a.since)
     conductor_source_candidate_sizes(a.ref, a.since)
     conductor_memory_frontier(a.ref, a.since)
     jacobian_catalog(a.ref, a.since)
