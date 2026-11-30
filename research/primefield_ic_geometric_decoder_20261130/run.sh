@@ -12,9 +12,9 @@ g++ -std=c++20 -O3 -Wall -Wextra -Werror -pedantic \
 sha256sum "$study_dir/cyclic_zero_test.cpp" > "$evidence_dir/source.sha256"
 g++ --version > "$evidence_dir/compiler.txt"
 
-/usr/bin/time -v "$evidence_dir/cyclic-zero-test" \
+{ time -p "$evidence_dir/cyclic-zero-test"; } \
   > "$evidence_dir/raw-a.jsonl" 2> "$evidence_dir/run-a.time"
-/usr/bin/time -v "$evidence_dir/cyclic-zero-test" \
+{ time -p "$evidence_dir/cyclic-zero-test"; } \
   > "$evidence_dir/raw-b.jsonl" 2> "$evidence_dir/run-b.time"
 
 sha256sum "$evidence_dir/raw-a.jsonl" "$evidence_dir/raw-b.jsonl" \
