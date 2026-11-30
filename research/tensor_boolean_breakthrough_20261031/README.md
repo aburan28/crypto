@@ -566,7 +566,8 @@ The null changes only the global wiring of interior ports while preserving the v
     retains relation cost, other overhead, semantics, and retry independence
     as premises. It does not claim a checked runtime for Mathlib's `ZMod`
     evaluator or `Nat.gcdA`. `lake build MachinePrimeHowellBitCost` completes
-    9,704 jobs. [pcc:unverified]
+    9,704 jobs and the full scoped proof gate reports
+    `PASS 800 thm 0 trusted`. [pcc:unverified]
 44. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
 45. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
