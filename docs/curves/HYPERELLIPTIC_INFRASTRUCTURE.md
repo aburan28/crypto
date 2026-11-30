@@ -883,7 +883,7 @@ The exported catalog identifies its wrapper with
 `producer_source_sha256` is SHA-256 of the exact UTF-8 checker source, model
 normalization source, and `hyperelliptic-cover` wrapper source concatenated in
 that order. At this revision that digest is
-`809f4f72f4e929d558706d42511fddd69fdc4c73b56c0d9f8e725f1cd9b42b9e`.
+`b1623965af8886dcab5772204176f8cc01df816c008943c7858823f45f1a668e`.
 Read the value from the exact export rather than copying a digest from an
 earlier revision. Changing any of the three producer inputs changes the
 provenance digest, so this literal must change with them. Both
