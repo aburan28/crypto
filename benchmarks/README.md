@@ -16,6 +16,17 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic four-arm row evaluation (outside the admitted IC table):
+[Round72 paired tails and FLINT rows, 2026-11-30](20261130-p192-round72-tail-multipoint/README.md).
+F211 cubic paired/FLINT CPU ratio 0.607389 versus explicit/direct;
+paired-tail-only ratio 1.310574 (slower). Nine rounds, two replicas and two
+fixed targets per repetition; all F211 A/A conditions pass. P192 timing is
+rejected by baseline A/A. All 398 full-CM solver ledgers match per arm, with
+transport costs separate. Local CPU0, partial visibility, no L2. External
+complete-extractor comparison: not run; this compares four native component
+variants, with no fastest-implementation claim.
+[Report PDF](20261130-p192-round72-tail-multipoint/RESULTS.pdf). [pcc:unverified]
+
 Diagnostic coordinate-extractor controls (outside the admitted IC table):
 [Round72 and CM, 2026-11-30](20261130-p192-round72-extractor/README.md).
 450 complete finite cases, 876 zero-denominator controls and 398 cases per CM arm
