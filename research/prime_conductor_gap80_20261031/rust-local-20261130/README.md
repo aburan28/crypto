@@ -284,3 +284,10 @@ an L0 constructor diagnostic only. Whole raw archive and extraction/repack
 receipts are preserved as dual-map-a.*. Normalized compositions and inverse
 transfer remain pending until `bash endpoint-run.sh dual-check a` passes.
 [pcc:unverified]
+
+Original80-source-a independently passes: fresh source cardinality, ordinary
+maximal CM source, exact80-bit-prime kernel, all33 nonzero chosen subgroup
+points, and non-CM-stable kernel using a Weil-pairing witness. This supports
+the descending candidate; the explicit80-bit quotient/images still require
+the map stage. Raw source archive/extraction/exact repack retained.
+[pcc:unverified]
