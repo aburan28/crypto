@@ -68,3 +68,19 @@ The first packaging manifest incorrectly included itself and failed its own
 checksum. That9384-byte packaging attempt and failed extraction receipt are
 retained separately; no numerical call was repeated. The corrected manifest
 excludes only itself and retains every original raw file. [pcc:unverified]
+
+## Independent source result and next call
+
+Fresh source-a exits0 with empty stderr and PASS for all declared checks,
+including the independent probe and non-CM-stable descending kernel. Whole
+archive4260bytes SHA2565566d7cce95a37b6f767424d666738bef4b403c94b90c353839dc960b2bf795e
+passes all extracted hashes and canonical repack. This certifies the supplied
+source-side checks, not an evaluated target. [pcc:unverified]
+
+`bash main.sh a` is the next frozen command. It pins the successful source/probe
+and qualification bytes, then calls the unchanged Rust evaluator on main.txt
+under the originally declared900second/12GiB limits. No heavy job may overlap.
+Output and diagnostics are preserved regardless of exit. Internal benchmark
+lock is retained; this is a capacity/correctness attempt with no admitted native
+timing comparison. Complete output triggers independent target and dual checks,
+not automatic acceptance of a crossing or80-bit result.
