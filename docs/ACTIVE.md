@@ -47,7 +47,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   secant locator with rational witness recovery and a matched random-linear-system
   control (Codex, completed 2026-11-30, branch
   research/primefield-ic-elliptic-normal-secant-20261130; tracking PRs #5993
-  and #5995 merged, source/result PR #5998; 12/12 exact witness controls and
+  and #5995 merged, source PR #5998, result PR #5999; 12/12 exact witness controls and
   seven mutations pass, frozen `SECTION_ENUMERATION_STOP`).
   [pcc:unverified]
 
