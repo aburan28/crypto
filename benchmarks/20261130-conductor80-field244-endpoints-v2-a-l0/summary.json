@@ -1,0 +1,1566 @@
+{
+  "schema": "conductor.fixed80-multifield-summary/v1",
+  "fields": [
+    {
+      "field_bits": 161,
+      "record_suffix": "1539Z",
+      "process_provenance": "validated prefix plus one resumed measured round",
+      "analysis_path": "research/prime_conductor_gap80_20261031/rust-compact-endpoints-20261130/reports/run-20261130T1539Z/analysis.json",
+      "analysis_sha256": "0c0d7143cd0e687d63ffcee08b4c57b195adfa69df4e4b118b8ac6acff68f558",
+      "raw_sha256": "4303c821f7fd2dd33e2cb3ab20cf72a9264175aba0c9a1de8507b64f4989202c",
+      "raw_rows": 6762,
+      "recoveries_including_warmup_AA": 1372,
+      "scalar_calls_including_warmup": 301056,
+      "compact_scalar_lifts_including_warmup": 100352,
+      "paired_solver_core_comparisons": 672,
+      "paired_scalar_core_comparisons": 1568,
+      "endpoint_replay": "PASS independent endpoint replay: models=3 targets_per_model=32 recovered=1372 scalar_outputs=4704 IC_calls=686 checks=6179",
+      "compact_replay": "PASS independent compact endpoint replay:1601 root/norm/projection checks;32targets/1568scalaroutputs, each declared64actual lifts; global group/End inference separately typed",
+      "endpoint_check_count": 6179,
+      "compact_check_count": 1601,
+      "solvers": [
+        {
+          "model": 0,
+          "method": "rho.negation",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 538.607004,
+            "median": 228.0631545,
+            "min": 21.933727,
+            "n": 192,
+            "q25": 159.89081875,
+            "q75": 309.84082925
+          },
+          "core_ms": {
+            "max": 537.663068,
+            "median": 226.437843,
+            "min": 20.703542,
+            "n": 192,
+            "q25": 158.87642875,
+            "q75": 308.855191
+          }
+        },
+        {
+          "model": 0,
+          "method": "bsgs.prime_mont4_v1",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 611.14807,
+            "median": 395.605635,
+            "min": 240.659628,
+            "n": 192,
+            "q25": 330.7888105,
+            "q75": 430.6387815
+          },
+          "core_ms": {
+            "max": 609.579206,
+            "median": 394.71392349999996,
+            "min": 239.672377,
+            "n": 192,
+            "q25": 329.8222525,
+            "q75": 429.680244
+          }
+        },
+        {
+          "model": 0,
+          "method": "ic.generic_signed_2sum_bigcofactor_v2",
+          "attempts": 192,
+          "recovered": 0,
+          "cold_total_ms": {
+            "max": 1844.824158,
+            "median": 1552.2447545,
+            "min": 1455.803362,
+            "n": 192,
+            "q25": 1523.4223835,
+            "q75": 1596.53777625
+          },
+          "core_ms": {
+            "max": 1837.574114,
+            "median": 1550.5570345,
+            "min": 1455.058435,
+            "n": 192,
+            "q25": 1521.83837675,
+            "q75": 1595.7751939999998
+          }
+        },
+        {
+          "model": 1,
+          "method": "rho.negation",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 564.932328,
+            "median": 241.17159049999998,
+            "min": 39.356068,
+            "n": 192,
+            "q25": 163.3631495,
+            "q75": 324.194022
+          },
+          "core_ms": {
+            "max": 543.722839,
+            "median": 215.579206,
+            "min": 19.243561,
+            "n": 192,
+            "q25": 137.30610375,
+            "q75": 293.96306625
+          }
+        },
+        {
+          "model": 1,
+          "method": "bsgs.prime_mont4_v1",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 602.818061,
+            "median": 407.98245299999996,
+            "min": 263.797586,
+            "n": 192,
+            "q25": 353.2863995,
+            "q75": 457.9906855
+          },
+          "core_ms": {
+            "max": 573.197929,
+            "median": 384.9330235,
+            "min": 243.055601,
+            "n": 192,
+            "q25": 330.2719755,
+            "q75": 433.974927
+          }
+        },
+        {
+          "model": 1,
+          "method": "ic.generic_signed_2sum_bigcofactor_v2",
+          "attempts": 192,
+          "recovered": 0,
+          "cold_total_ms": {
+            "max": 2033.166592,
+            "median": 1569.5052565,
+            "min": 1478.553004,
+            "n": 192,
+            "q25": 1538.06938,
+            "q75": 1615.307233
+          },
+          "core_ms": {
+            "max": 1986.193485,
+            "median": 1544.4371335,
+            "min": 1460.829114,
+            "n": 192,
+            "q25": 1517.4682930000001,
+            "q75": 1594.43702625
+          }
+        },
+        {
+          "model": 2,
+          "method": "rho.negation",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 561.101162,
+            "median": 213.9357395,
+            "min": 18.803231,
+            "n": 192,
+            "q25": 140.7675305,
+            "q75": 292.85932575000004
+          },
+          "core_ms": {
+            "max": 560.052297,
+            "median": 212.89034149999998,
+            "min": 17.893135,
+            "n": 192,
+            "q25": 139.7954,
+            "q75": 291.76869725
+          }
+        },
+        {
+          "model": 2,
+          "method": "bsgs.prime_mont4_v1",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 585.673407,
+            "median": 382.5970425,
+            "min": 246.668907,
+            "n": 192,
+            "q25": 324.48257424999997,
+            "q75": 433.13720325
+          },
+          "core_ms": {
+            "max": 584.667037,
+            "median": 381.0903785,
+            "min": 245.780813,
+            "n": 192,
+            "q25": 323.31815424999996,
+            "q75": 432.229256
+          }
+        },
+        {
+          "model": 2,
+          "method": "ic.generic_signed_2sum_bigcofactor_v2",
+          "attempts": 192,
+          "recovered": 0,
+          "cold_total_ms": {
+            "max": 1989.941084,
+            "median": 1556.014349,
+            "min": 1473.752045,
+            "n": 192,
+            "q25": 1525.951977,
+            "q75": 1593.66424625
+          },
+          "core_ms": {
+            "max": 1988.32436,
+            "median": 1554.8113790000002,
+            "min": 1471.653893,
+            "n": 192,
+            "q25": 1523.6615004999999,
+            "q75": 1591.4358092500001
+          }
+        }
+      ],
+      "scalars": [
+        {
+          "model": 0,
+          "scalar": 1,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 2.706411,
+            "median": 0.7204995000000001,
+            "min": 0.635944,
+            "n": 192,
+            "q25": 0.6714765,
+            "q75": 0.8281755
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 2,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 3.213722,
+            "median": 0.9411315,
+            "min": 0.899622,
+            "n": 192,
+            "q25": 0.920657,
+            "q75": 1.00335875
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 3,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 3.138761,
+            "median": 1.2310370000000002,
+            "min": 1.172409,
+            "n": 192,
+            "q25": 1.19237075,
+            "q75": 1.312397
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 17,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 6.301415,
+            "median": 2.0909275,
+            "min": 1.98277,
+            "n": 192,
+            "q25": 2.013594,
+            "q75": 2.20136925
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 65537,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 10.611983,
+            "median": 5.4713345,
+            "min": 5.218029,
+            "n": 192,
+            "q25": 5.333540749999999,
+            "q75": 5.767994
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 1073741823,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 26.455918,
+            "median": 17.104955500000003,
+            "min": 16.280776,
+            "n": 192,
+            "q25": 16.7159695,
+            "q75": 17.702115499999998
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 2489023278,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 27.855457,
+            "median": 14.4140105,
+            "min": 13.536304,
+            "n": 192,
+            "q25": 13.969839,
+            "q75": 14.908443250000001
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 1,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 396.793548,
+            "median": 246.909156,
+            "min": 218.558304,
+            "n": 192,
+            "q25": 235.7433165,
+            "q75": 260.81816075
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 2,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 451.539668,
+            "median": 247.05818399999998,
+            "min": 218.734273,
+            "n": 192,
+            "q25": 236.82853,
+            "q75": 259.25510175
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 3,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 412.040598,
+            "median": 246.073285,
+            "min": 218.775529,
+            "n": 192,
+            "q25": 236.4051995,
+            "q75": 258.84223425000005
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 17,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 446.687837,
+            "median": 244.74425100000002,
+            "min": 222.724937,
+            "n": 192,
+            "q25": 235.18558324999998,
+            "q75": 259.27709175
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 65537,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 436.544655,
+            "median": 248.7755205,
+            "min": 225.656689,
+            "n": 192,
+            "q25": 239.845291,
+            "q75": 265.71210825
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 1073741823,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 348.988861,
+            "median": 260.907513,
+            "min": 235.430327,
+            "n": 192,
+            "q25": 252.61774275,
+            "q75": 277.281631
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 2489023278,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 342.605145,
+            "median": 257.084889,
+            "min": 236.92956,
+            "n": 192,
+            "q25": 248.61012875,
+            "q75": 275.670972
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 1,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 3.293818,
+            "median": 0.7003185000000001,
+            "min": 0.655915,
+            "n": 192,
+            "q25": 0.6775909999999999,
+            "q75": 0.79563375
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 2,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 3.389093,
+            "median": 0.974573,
+            "min": 0.918678,
+            "n": 192,
+            "q25": 0.946283,
+            "q75": 1.0508872500000002
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 3,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 10.308639,
+            "median": 1.271202,
+            "min": 1.195524,
+            "n": 192,
+            "q25": 1.21533,
+            "q75": 1.41160875
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 17,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 6.625339,
+            "median": 2.1099055,
+            "min": 2.001161,
+            "n": 192,
+            "q25": 2.03186,
+            "q75": 2.30118375
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 65537,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 10.988985,
+            "median": 5.526162,
+            "min": 5.2321,
+            "n": 192,
+            "q25": 5.35576625,
+            "q75": 5.872859
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 1073741823,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 29.377272,
+            "median": 17.214788,
+            "min": 16.237361,
+            "n": 192,
+            "q25": 16.76182025,
+            "q75": 17.941739
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 2489023278,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 40.194611,
+            "median": 14.402666,
+            "min": 13.608023,
+            "n": 192,
+            "q25": 14.043807,
+            "q75": 15.0522625
+          }
+        }
+      ]
+    },
+    {
+      "field_bits": 239,
+      "record_suffix": "1807Z",
+      "process_provenance": "validated prefix plus three resumed measured rounds",
+      "analysis_path": "research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/reports/run-20261130T1807Z/analysis.json",
+      "analysis_sha256": "317d3d3d3243507145a2477aed14d8fc8005c54dd1db92d9fbbdabc2aadcf042",
+      "raw_sha256": "b6744974982bde4cbb1a4599ce953d7b324d89a6b16baf485d1e04f9131a47bc",
+      "raw_rows": 6762,
+      "recoveries_including_warmup_AA": 1372,
+      "scalar_calls_including_warmup": 301056,
+      "compact_scalar_lifts_including_warmup": 100352,
+      "paired_solver_core_comparisons": 672,
+      "paired_scalar_core_comparisons": 1568,
+      "endpoint_replay": "PASS independent endpoint replay: models=3 targets_per_model=32 recovered=1372 scalar_outputs=4704 IC_calls=686 checks=6174",
+      "compact_replay": "PASS independent compact endpoint replay:1601 root/norm/projection checks;32targets/1568scalaroutputs, each declared64actual lifts; global group/End inference separately typed",
+      "endpoint_check_count": 6174,
+      "compact_check_count": 1601,
+      "solvers": [
+        {
+          "model": 0,
+          "method": "rho.negation",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 877.673239,
+            "median": 330.2018245,
+            "min": 14.987046,
+            "n": 192,
+            "q25": 233.40405049999998,
+            "q75": 491.22659649999997
+          },
+          "core_ms": {
+            "max": 876.201911,
+            "median": 328.6378025,
+            "min": 13.573395,
+            "n": 192,
+            "q25": 231.82574975,
+            "q75": 489.75942799999996
+          }
+        },
+        {
+          "model": 0,
+          "method": "bsgs.prime_mont4_v1",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 842.656006,
+            "median": 631.5869600000001,
+            "min": 399.291323,
+            "n": 192,
+            "q25": 538.332677,
+            "q75": 695.240174
+          },
+          "core_ms": {
+            "max": 841.010055,
+            "median": 630.032565,
+            "min": 397.869469,
+            "n": 192,
+            "q25": 536.771425,
+            "q75": 693.72381725
+          }
+        },
+        {
+          "model": 0,
+          "method": "ic.generic_signed_2sum_bigcofactor_v2",
+          "attempts": 192,
+          "recovered": 0,
+          "cold_total_ms": {
+            "max": 2872.077942,
+            "median": 2591.8082775000003,
+            "min": 2461.593055,
+            "n": 192,
+            "q25": 2546.9062062499997,
+            "q75": 2649.1672962499997
+          },
+          "core_ms": {
+            "max": 2870.723509,
+            "median": 2590.620139,
+            "min": 2460.422222,
+            "n": 192,
+            "q25": 2545.523814,
+            "q75": 2647.3471689999997
+          }
+        },
+        {
+          "model": 1,
+          "method": "rho.negation",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 812.841762,
+            "median": 340.93021650000003,
+            "min": 48.160256,
+            "n": 192,
+            "q25": 244.00840575,
+            "q75": 488.3284015
+          },
+          "core_ms": {
+            "max": 785.867864,
+            "median": 312.4238345,
+            "min": 22.123919,
+            "n": 192,
+            "q25": 215.19940825,
+            "q75": 460.88659624999997
+          }
+        },
+        {
+          "model": 1,
+          "method": "bsgs.prime_mont4_v1",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 894.161371,
+            "median": 657.9362155,
+            "min": 426.229137,
+            "n": 192,
+            "q25": 564.0537017500001,
+            "q75": 722.48597875
+          },
+          "core_ms": {
+            "max": 864.201468,
+            "median": 630.9572909999999,
+            "min": 400.189848,
+            "n": 192,
+            "q25": 536.105881,
+            "q75": 692.0736227499999
+          }
+        },
+        {
+          "model": 1,
+          "method": "ic.generic_signed_2sum_bigcofactor_v2",
+          "attempts": 192,
+          "recovered": 0,
+          "cold_total_ms": {
+            "max": 2975.257907,
+            "median": 2610.4931525,
+            "min": 2483.118569,
+            "n": 192,
+            "q25": 2573.9375515,
+            "q75": 2663.9073037499998
+          },
+          "core_ms": {
+            "max": 2950.329833,
+            "median": 2587.412836,
+            "min": 2461.553105,
+            "n": 192,
+            "q25": 2550.08722075,
+            "q75": 2638.938415
+          }
+        },
+        {
+          "model": 2,
+          "method": "rho.negation",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 776.815145,
+            "median": 308.3098165,
+            "min": 26.070728,
+            "n": 192,
+            "q25": 220.15665074999998,
+            "q75": 461.01999924999996
+          },
+          "core_ms": {
+            "max": 775.337867,
+            "median": 306.7486065,
+            "min": 24.580746,
+            "n": 192,
+            "q25": 218.579202,
+            "q75": 459.26142175
+          }
+        },
+        {
+          "model": 2,
+          "method": "bsgs.prime_mont4_v1",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 807.438397,
+            "median": 633.332852,
+            "min": 397.012693,
+            "n": 192,
+            "q25": 530.09725475,
+            "q75": 693.66589625
+          },
+          "core_ms": {
+            "max": 804.930934,
+            "median": 631.5859795,
+            "min": 395.436006,
+            "n": 192,
+            "q25": 528.47520275,
+            "q75": 690.74743525
+          }
+        },
+        {
+          "model": 2,
+          "method": "ic.generic_signed_2sum_bigcofactor_v2",
+          "attempts": 192,
+          "recovered": 0,
+          "cold_total_ms": {
+            "max": 2901.41842,
+            "median": 2595.1961655,
+            "min": 2457.986238,
+            "n": 192,
+            "q25": 2551.7117547499997,
+            "q75": 2649.698278
+          },
+          "core_ms": {
+            "max": 2899.737783,
+            "median": 2593.248001,
+            "min": 2456.827699,
+            "n": 192,
+            "q25": 2550.3791677500003,
+            "q75": 2648.351152
+          }
+        }
+      ],
+      "scalars": [
+        {
+          "model": 0,
+          "scalar": 1,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 2.179309,
+            "median": 1.1134944999999998,
+            "min": 1.064668,
+            "n": 192,
+            "q25": 1.08923975,
+            "q75": 1.19913475
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 2,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 3.741637,
+            "median": 1.568254,
+            "min": 1.51261,
+            "n": 192,
+            "q25": 1.53420825,
+            "q75": 1.65949575
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 3,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 4.766323,
+            "median": 2.0614689999999998,
+            "min": 1.956465,
+            "n": 192,
+            "q25": 1.9921164999999998,
+            "q75": 2.2053682500000003
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 17,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 6.134096,
+            "median": 3.4770615,
+            "min": 3.319427,
+            "n": 192,
+            "q25": 3.3762075,
+            "q75": 3.59954675
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 65537,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 31.13199,
+            "median": 9.145042,
+            "min": 8.750348,
+            "n": 192,
+            "q25": 8.92461825,
+            "q75": 9.443087499999999
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 1073741823,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 45.513575,
+            "median": 28.599046,
+            "min": 27.380055,
+            "n": 192,
+            "q25": 28.14142,
+            "q75": 29.50878425
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 2489023278,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 32.761748,
+            "median": 23.8982045,
+            "min": 22.801075,
+            "n": 192,
+            "q25": 23.5250205,
+            "q75": 24.90668025
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 1,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 354.690896,
+            "median": 294.56344349999995,
+            "min": 274.691552,
+            "n": 192,
+            "q25": 288.31874949999997,
+            "q75": 304.06466274999997
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 2,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 364.696908,
+            "median": 294.96234100000004,
+            "min": 275.601119,
+            "n": 192,
+            "q25": 288.9305615,
+            "q75": 305.0703895
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 3,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 359.5147,
+            "median": 294.4307425,
+            "min": 277.564804,
+            "n": 192,
+            "q25": 289.22600025,
+            "q75": 305.97758475
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 17,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 395.919225,
+            "median": 297.89775799999995,
+            "min": 280.386354,
+            "n": 192,
+            "q25": 291.71209425,
+            "q75": 308.43148775
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 65537,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 348.238703,
+            "median": 302.72126549999996,
+            "min": 286.108947,
+            "n": 192,
+            "q25": 297.0567675,
+            "q75": 311.35256075
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 1073741823,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 445.142116,
+            "median": 324.32701099999997,
+            "min": 301.374848,
+            "n": 192,
+            "q25": 315.800906,
+            "q75": 334.2035925
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 2489023278,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 398.285207,
+            "median": 318.547372,
+            "min": 298.297801,
+            "n": 192,
+            "q25": 311.5944135,
+            "q75": 327.439576
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 1,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 2.706458,
+            "median": 1.1379625,
+            "min": 1.089175,
+            "n": 192,
+            "q25": 1.1079255000000001,
+            "q75": 1.18910925
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 2,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 5.232477,
+            "median": 1.6071819999999999,
+            "min": 1.531869,
+            "n": 192,
+            "q25": 1.55819075,
+            "q75": 1.7078405
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 3,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 4.739062,
+            "median": 2.073386,
+            "min": 1.988755,
+            "n": 192,
+            "q25": 2.01462025,
+            "q75": 2.20584
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 17,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 6.655638,
+            "median": 3.470899,
+            "min": 3.332709,
+            "n": 192,
+            "q25": 3.3809957500000003,
+            "q75": 3.6220480000000004
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 65537,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 18.971175,
+            "median": 9.1883275,
+            "min": 8.776744,
+            "n": 192,
+            "q25": 8.956556,
+            "q75": 9.491617
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 1073741823,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 40.549397,
+            "median": 28.784654,
+            "min": 27.347293,
+            "n": 192,
+            "q25": 28.094462,
+            "q75": 29.70277
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 2489023278,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 45.612035,
+            "median": 23.9774175,
+            "min": 22.825197,
+            "n": 192,
+            "q25": 23.446722,
+            "q75": 24.76394125
+          }
+        }
+      ]
+    },
+    {
+      "field_bits": 244,
+      "record_suffix": "1846Z",
+      "process_provenance": "one fresh full native process",
+      "analysis_path": "research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/reports/run-20261130T1846Z/analysis.json",
+      "analysis_sha256": "309d665ebbafc6c6186c10895196529b38fd1674e1ca3dd4ca2a53ef9ccf30ea",
+      "raw_sha256": "abca2cd50a4cb7b1dc5f9918f06a4f85d8d7035d15a7d67b53b83effe37b1b43",
+      "raw_rows": 6762,
+      "recoveries_including_warmup_AA": 1372,
+      "scalar_calls_including_warmup": 301056,
+      "compact_scalar_lifts_including_warmup": 100352,
+      "paired_solver_core_comparisons": 672,
+      "paired_scalar_core_comparisons": 1568,
+      "endpoint_replay": "PASS independent endpoint replay: models=3 targets_per_model=32 recovered=1372 scalar_outputs=4704 IC_calls=686 checks=6175",
+      "compact_replay": "PASS independent compact endpoint replay:1601 root/norm/projection checks;32targets/1568scalaroutputs, each declared64actual lifts; global group/End inference separately typed",
+      "endpoint_check_count": 6175,
+      "compact_check_count": 1601,
+      "solvers": [
+        {
+          "model": 0,
+          "method": "rho.negation",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 951.200429,
+            "median": 347.12170649999996,
+            "min": 35.404198,
+            "n": 192,
+            "q25": 236.36023625,
+            "q75": 467.92115
+          },
+          "core_ms": {
+            "max": 949.417531,
+            "median": 345.52414999999996,
+            "min": 33.913321,
+            "n": 192,
+            "q25": 234.80615725,
+            "q75": 466.22116575
+          }
+        },
+        {
+          "model": 0,
+          "method": "bsgs.prime_mont4_v1",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 803.216528,
+            "median": 623.0167285,
+            "min": 397.669927,
+            "n": 192,
+            "q25": 519.2781257500001,
+            "q75": 695.8942915
+          },
+          "core_ms": {
+            "max": 801.40038,
+            "median": 621.5177585,
+            "min": 396.17923,
+            "n": 192,
+            "q25": 517.3423594999999,
+            "q75": 694.3194355
+          }
+        },
+        {
+          "model": 0,
+          "method": "ic.generic_signed_2sum_bigcofactor_v2",
+          "attempts": 192,
+          "recovered": 0,
+          "cold_total_ms": {
+            "max": 3114.98863,
+            "median": 2607.900172,
+            "min": 2487.299539,
+            "n": 192,
+            "q25": 2571.8195275,
+            "q75": 2654.78378575
+          },
+          "core_ms": {
+            "max": 3112.745123,
+            "median": 2606.4865355,
+            "min": 2486.14792,
+            "n": 192,
+            "q25": 2570.672141,
+            "q75": 2653.4275005
+          }
+        },
+        {
+          "model": 1,
+          "method": "rho.negation",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 975.799557,
+            "median": 361.63503349999996,
+            "min": 57.66286,
+            "n": 192,
+            "q25": 247.51004475000002,
+            "q75": 527.91430575
+          },
+          "core_ms": {
+            "max": 949.430175,
+            "median": 335.045327,
+            "min": 29.679859,
+            "n": 192,
+            "q25": 220.35801825,
+            "q75": 500.428464
+          }
+        },
+        {
+          "model": 1,
+          "method": "bsgs.prime_mont4_v1",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 915.646273,
+            "median": 653.9402885,
+            "min": 419.821379,
+            "n": 192,
+            "q25": 552.0806095,
+            "q75": 714.916376
+          },
+          "core_ms": {
+            "max": 889.99602,
+            "median": 626.446015,
+            "min": 393.417475,
+            "n": 192,
+            "q25": 521.90042875,
+            "q75": 686.806462
+          }
+        },
+        {
+          "model": 1,
+          "method": "ic.generic_signed_2sum_bigcofactor_v2",
+          "attempts": 192,
+          "recovered": 0,
+          "cold_total_ms": {
+            "max": 2969.671778,
+            "median": 2633.789847,
+            "min": 2511.745178,
+            "n": 192,
+            "q25": 2589.8159945,
+            "q75": 2679.21707325
+          },
+          "core_ms": {
+            "max": 2939.893299,
+            "median": 2609.82499,
+            "min": 2490.507105,
+            "n": 192,
+            "q25": 2566.6312285,
+            "q75": 2656.0876975
+          }
+        },
+        {
+          "model": 2,
+          "method": "rho.negation",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 959.693201,
+            "median": 333.885809,
+            "min": 33.956108,
+            "n": 192,
+            "q25": 217.8841825,
+            "q75": 495.234607
+          },
+          "core_ms": {
+            "max": 958.251857,
+            "median": 332.233094,
+            "min": 32.180943,
+            "n": 192,
+            "q25": 216.20628125,
+            "q75": 493.62713925
+          }
+        },
+        {
+          "model": 2,
+          "method": "bsgs.prime_mont4_v1",
+          "attempts": 192,
+          "recovered": 192,
+          "cold_total_ms": {
+            "max": 810.264838,
+            "median": 632.6670965000001,
+            "min": 395.025094,
+            "n": 192,
+            "q25": 525.694737,
+            "q75": 689.409885
+          },
+          "core_ms": {
+            "max": 808.723223,
+            "median": 630.875292,
+            "min": 393.420185,
+            "n": 192,
+            "q25": 523.90910975,
+            "q75": 687.9314205
+          }
+        },
+        {
+          "model": 2,
+          "method": "ic.generic_signed_2sum_bigcofactor_v2",
+          "attempts": 192,
+          "recovered": 0,
+          "cold_total_ms": {
+            "max": 3084.695899,
+            "median": 2615.5619815,
+            "min": 2487.712468,
+            "n": 192,
+            "q25": 2565.9963005,
+            "q75": 2661.1186660000003
+          },
+          "core_ms": {
+            "max": 3083.4308,
+            "median": 2614.305066,
+            "min": 2486.539071,
+            "n": 192,
+            "q25": 2564.810386,
+            "q75": 2659.8649075000003
+          }
+        }
+      ],
+      "scalars": [
+        {
+          "model": 0,
+          "scalar": 1,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 2.228249,
+            "median": 1.120643,
+            "min": 1.077247,
+            "n": 192,
+            "q25": 1.0974169999999999,
+            "q75": 1.173784
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 2,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 4.482414,
+            "median": 1.579266,
+            "min": 1.528594,
+            "n": 192,
+            "q25": 1.552212,
+            "q75": 1.6989855
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 3,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 3.361635,
+            "median": 2.063829,
+            "min": 1.988373,
+            "n": 192,
+            "q25": 2.0128090000000003,
+            "q75": 2.17723475
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 17,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 10.712489,
+            "median": 3.5215889999999996,
+            "min": 3.357423,
+            "n": 192,
+            "q25": 3.4129232500000004,
+            "q75": 3.66603975
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 65537,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 19.464782,
+            "median": 9.2582205,
+            "min": 8.865912,
+            "n": 192,
+            "q25": 9.0164685,
+            "q75": 9.679143250000001
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 1073741823,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 40.528229,
+            "median": 28.801851999999997,
+            "min": 27.59873,
+            "n": 192,
+            "q25": 28.346996,
+            "q75": 29.543293499999997
+          }
+        },
+        {
+          "model": 0,
+          "scalar": 2489023278,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 32.817861,
+            "median": 24.142761999999998,
+            "min": 23.028924,
+            "n": 192,
+            "q25": 23.5706875,
+            "q75": 24.802023000000002
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 1,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 344.275121,
+            "median": 285.7521035,
+            "min": 268.903241,
+            "n": 192,
+            "q25": 280.49359825,
+            "q75": 293.2012095
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 2,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 358.35698,
+            "median": 285.5096835,
+            "min": 268.953582,
+            "n": 192,
+            "q25": 279.76080525,
+            "q75": 295.37860450000005
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 3,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 441.479186,
+            "median": 286.066395,
+            "min": 270.447967,
+            "n": 192,
+            "q25": 280.34970275,
+            "q75": 295.20351925
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 17,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 342.537134,
+            "median": 289.0745205,
+            "min": 271.987505,
+            "n": 192,
+            "q25": 283.364002,
+            "q75": 297.9216645
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 65537,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 388.564781,
+            "median": 292.78216499999996,
+            "min": 276.269708,
+            "n": 192,
+            "q25": 286.74298825,
+            "q75": 301.07744049999997
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 1073741823,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 397.991925,
+            "median": 313.1054875,
+            "min": 296.178413,
+            "n": 192,
+            "q25": 306.557283,
+            "q75": 321.77989225
+          }
+        },
+        {
+          "model": 1,
+          "scalar": 2489023278,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 364.443859,
+            "median": 307.880245,
+            "min": 290.31799,
+            "n": 192,
+            "q25": 302.70447575000003,
+            "q75": 316.23488299999997
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 1,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 4.151385,
+            "median": 1.144578,
+            "min": 1.102134,
+            "n": 192,
+            "q25": 1.119961,
+            "q75": 1.2380757500000001
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 2,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 3.567052,
+            "median": 1.607307,
+            "min": 1.550365,
+            "n": 192,
+            "q25": 1.5740844999999999,
+            "q75": 1.68964625
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 3,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 3.238307,
+            "median": 2.1080385,
+            "min": 2.009505,
+            "n": 192,
+            "q25": 2.036604,
+            "q75": 2.1848345
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 17,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 6.205406,
+            "median": 3.5216345000000002,
+            "min": 3.379962,
+            "n": 192,
+            "q25": 3.421319,
+            "q75": 3.655398
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 65537,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 21.154517,
+            "median": 9.2906415,
+            "min": 8.887791,
+            "n": 192,
+            "q25": 9.084831,
+            "q75": 9.570986750000001
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 1073741823,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 49.933949,
+            "median": 28.9559635,
+            "min": 27.680295,
+            "n": 192,
+            "q25": 28.3293045,
+            "q75": 29.672797250000002
+          }
+        },
+        {
+          "model": 2,
+          "scalar": 2489023278,
+          "batches": 192,
+          "calls_per_batch": 64,
+          "whole_batch_ms": {
+            "max": 38.285405,
+            "median": 24.042198499999998,
+            "min": 23.129017,
+            "n": 192,
+            "q25": 23.6442695,
+            "q75": 24.5274095
+          }
+        }
+      ]
+    }
+  ],
+  "fixed_isogeny_prime": "604462909808096348171963",
+  "fixed_isogeny_prime_bits": 80,
+  "fixed_ECDLP_subgroup_prime": "2489023279",
+  "fixed_ECDLP_subgroup_bits": 32,
+  "scalar_values": [
+    1,
+    2,
+    3,
+    17,
+    65537,
+    1073741823,
+    2489023278
+  ],
+  "same_scalar_answer_cohort_across_fields": true,
+  "comparison": "descriptive L0 only; no confidence interval, independence, scaling fit or causal conductor effect",
+  "wall_clock_admitted": false,
+  "global_End_independently_reviewed": false,
+  "conventional80_target_coefficients": null,
+  "original80bit_goal_complete": false
+}
