@@ -113,6 +113,19 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   configuration, not a Rust packaging failure).
   [pcc:unverified]
 
+- [ ] Add an exhaustive independent F5 Picard-class oracle for both degree-two
+  quotients of the nontrivially shifted companion fixture, including both
+  self-compositions, both cross-zero composites, full-J decomposition,
+  exceptional fibres, mutations, and exact production-class comparison
+  without reusing production Cantor arithmetic (Codex, started 2026-11-30,
+  branch codex/companion-independent-oracle-20261130; implementation complete
+  locally and publication authorized; exact-source Rust 1.98.1 test passed,
+  including a post-rebase 1/1 pass in 11.88 seconds, while the monolithic
+  default-feature release attempt was resource-aborted before the test body).
+  This bounded fixture supplies no subgroup, scaling, solver, or
+  computational-advantage claim.
+  [pcc:unverified]
+
 - [ ] Add a separately typed, deterministic non-hyperelliptic genus-3 Picard
   lane for each supported direct short-Weierstrass target using
   `C: V^4=X^3*Z+a*X*Z^3+b*Z^4` and
