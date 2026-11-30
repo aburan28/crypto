@@ -1,0 +1,97 @@
+{
+  "protocol_id": "PRIMEFIELD-IC-ELLIPTIC-NORMAL-CHARACTER-FOURIER-010",
+  "source_commit": "9992d39030",
+  "tracking_pr": 6028,
+  "result_pr": 6030,
+  "replay": {
+    "byte_identical": true,
+    "result_bytes": 22896,
+    "result_a_sha256": "ae225649a2d859ede3b2397b250fe9453a15cdf90bc35bb253511f3371204940",
+    "result_b_sha256": "ae225649a2d859ede3b2397b250fe9453a15cdf90bc35bb253511f3371204940"
+  },
+  "verification": {
+    "status": "VERIFIED",
+    "bytes": 199,
+    "sha256": "228fac4b20f0907c382b5314f0cea6c1072efca6af80fff9f40cf9497884fad1",
+    "cells": 22,
+    "witnesses_reconstructed": 2390,
+    "mutations_rejected": [
+      "target",
+      "permutation",
+      "witness",
+      "capacity",
+      "residual",
+      "rank",
+      "positive",
+      "decision"
+    ]
+  },
+  "lean": {
+    "version": "4.34.1",
+    "mathlib_revision": "d13f23b723b8a846827a245b89c10fc7d3f11612",
+    "source_sha256": "ad7bdbdf7a520016570fbd9638ae5a9427023e900519ba534fed5634ffdfe49a",
+    "theorems": [
+      "CharacterFourier.bucket_mass",
+      "CharacterFourier.bucket_transform",
+      "CharacterFourier.centered_residual_mass_zero"
+    ],
+    "sorry_ax": false,
+    "axioms": ["propext", "Classical.choice", "Quot.sound"]
+  },
+  "aggregate": {
+    "cells": 22,
+    "legacy_cells": 12,
+    "oos_cells": 10,
+    "eligible_cells": 20,
+    "oos_eligible_cells": 10,
+    "witnesses": 2390,
+    "legacy_witnesses": 255,
+    "oos_witnesses": 2135,
+    "signed_point_capacity": 181872,
+    "legacy_capacity": 17952,
+    "oos_capacity": 163920,
+    "eligible_native_maximum_rank_cells": 20,
+    "oos_native_maximum_rank_cells": 10,
+    "oos_control_spectra": 320,
+    "oos_control_maximum_rank_spectra": 316,
+    "all_eligible_control_spectra": 640,
+    "all_eligible_control_maximum_rank_spectra": 636,
+    "oos_native_below_control_q10": 0,
+    "median_oos_native_rank_ratio": {"numerator": 1, "denominator": 1},
+    "median_oos_native_to_control_median": {"numerator": 1, "denominator": 1},
+    "positive_control_rank_one_cells": 22
+  },
+  "cells": [
+    {"panel":"legacy","p":31,"n":5,"arm":"fresh","witnesses":3,"capacity":80,"rank":4,"maximum":4,"control_q10":4},
+    {"panel":"legacy","p":31,"n":5,"arm":"planted","witnesses":4,"capacity":80,"rank":4,"maximum":4,"control_q10":4},
+    {"panel":"legacy","p":31,"n":10,"arm":"fresh","witnesses":41,"capacity":2016,"rank":9,"maximum":9,"control_q10":9},
+    {"panel":"legacy","p":31,"n":10,"arm":"planted","witnesses":55,"capacity":2016,"rank":9,"maximum":9,"control_q10":9},
+    {"panel":"legacy","p":61,"n":5,"arm":"fresh","witnesses":0,"capacity":80,"rank":0,"maximum":4,"control_q10":0},
+    {"panel":"legacy","p":61,"n":5,"arm":"planted","witnesses":3,"capacity":80,"rank":4,"maximum":4,"control_q10":4},
+    {"panel":"legacy","p":61,"n":10,"arm":"fresh","witnesses":45,"capacity":3360,"rank":9,"maximum":9,"control_q10":9},
+    {"panel":"legacy","p":61,"n":10,"arm":"planted","witnesses":45,"capacity":3360,"rank":9,"maximum":9,"control_q10":9},
+    {"panel":"legacy","p":101,"n":5,"arm":"fresh","witnesses":0,"capacity":80,"rank":0,"maximum":4,"control_q10":0},
+    {"panel":"legacy","p":101,"n":5,"arm":"planted","witnesses":1,"capacity":80,"rank":4,"maximum":4,"control_q10":4},
+    {"panel":"legacy","p":101,"n":10,"arm":"fresh","witnesses":26,"capacity":3360,"rank":9,"maximum":9,"control_q10":9},
+    {"panel":"legacy","p":101,"n":10,"arm":"planted","witnesses":32,"capacity":3360,"rank":9,"maximum":9,"control_q10":9},
+    {"panel":"oos","p":41,"n":20,"arm":"fresh","witnesses":6,"capacity":240,"rank":19,"maximum":19,"control_q10":19},
+    {"panel":"oos","p":41,"n":20,"arm":"planted","witnesses":6,"capacity":240,"rank":19,"maximum":19,"control_q10":19},
+    {"panel":"oos","p":41,"n":40,"arm":"fresh","witnesses":820,"capacity":29120,"rank":39,"maximum":39,"control_q10":39},
+    {"panel":"oos","p":41,"n":40,"arm":"planted","witnesses":820,"capacity":29120,"rank":39,"maximum":39,"control_q10":39},
+    {"panel":"oos","p":181,"n":20,"arm":"fresh","witnesses":105,"capacity":21840,"rank":19,"maximum":19,"control_q10":19},
+    {"panel":"oos","p":181,"n":20,"arm":"planted","witnesses":108,"capacity":21840,"rank":19,"maximum":19,"control_q10":19},
+    {"panel":"oos","p":241,"n":20,"arm":"fresh","witnesses":17,"capacity":5280,"rank":19,"maximum":19,"control_q10":19},
+    {"panel":"oos","p":241,"n":20,"arm":"planted","witnesses":25,"capacity":5280,"rank":19,"maximum":19,"control_q10":19},
+    {"panel":"oos","p":241,"n":40,"arm":"fresh","witnesses":112,"capacity":25480,"rank":39,"maximum":39,"control_q10":39},
+    {"panel":"oos","p":241,"n":40,"arm":"planted","witnesses":116,"capacity":25480,"rank":39,"maximum":39,"control_q10":39}
+  ],
+  "decision": "CHARACTER_FOURIER_DENSE_STOP",
+  "limits": [
+    "The result stops only the direct native product-bucket Fourier locator on the frozen panel.",
+    "The bucket vectors were constructed after exact witness enumeration; no subenumerative character-moment oracle was supplied.",
+    "The panel contains small toy curves and root-of-unity factor bases, including deliberately new n=20,40 cells.",
+    "Circulant rank is a necessary compression diagnostic, not a lower bound for nonlinear representations or other coordinates.",
+    "The Lean proof certifies finite bucket and centering identities, not measured ranks or runtime.",
+    "No complete descent, scalar recovery, generic-prime-field algorithm, or subexponential runtime is established."
+  ]
+}

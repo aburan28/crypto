@@ -25,6 +25,14 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [x] Integrate the existing odd-prime genus-3 rational quadratic cover as a
+  third bounded `curve-transfer-sweep` provider, with checked geometry,
+  retained parameter outcomes, deterministic replay, and explicit partial
+  transfer statuses (Codex, completed local checks 2026-11-30, branch
+  codex/genus3-rational-sweep-v2-20261130; tracking PR #5979 merged with zero
+  implementation files; successor implementation PR pending).
+  [pcc:unverified]
+
 - [x] Preregister and test a nonenumerative solver for the target-conditioned
   elliptic-normal coefficient variety `q_F | (x^n-1)`, with exhaustive-section
   and matched random-quartic controls (Codex, started 2026-11-30, branch
@@ -74,12 +82,16 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `CHARACTER_NEUTRAL_COVERAGE`; continuation result PR #6027).
   [pcc:unverified]
 
-- [ ] Preregister and test the all-coset character-Fourier locator: partition
+- [x] Preregister and test the all-coset character-Fourier locator: partition
   every exact quartic witness by root-product exponent, measure exact cyclic
   Fourier/circulant support against frozen exponent-label permutations, and
   retain a synthetic rank-one positive control plus full witness replay
   (Codex, started 2026-11-30, branch
-  research/primefield-ic-character-fourier-20261130; draft PR pending).
+  research/primefield-ic-character-fourier-20261130; tracking PR #6028 merged
+  early; all 10 OOS native spectra had maximum centered rank, 316/320 OOS
+  permutation controls were also maximum, independent reconstruction found
+  2,390 witnesses and rejected eight mutations;
+  `CHARACTER_FOURIER_DENSE_STOP`; continuation result PR #6030).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
