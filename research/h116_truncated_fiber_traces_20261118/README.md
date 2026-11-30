@@ -739,4 +739,12 @@ same cohort and family-wise control. Its
 [source gate](CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_SOURCE_GATE.md) freezes
 separate producer/verifier implementations, predecessor replay, mutation
 rejection and a merged-main custody workflow before any scored field run.
+The replay-qualified
+[twist anti-fixed experiment](CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_EXPERIMENT.md)
+finds 41/1,520 covered targets, again all on the `p=241` curve. Its selected
+rule is 25/41 with family-wise `p=0.792043`; the signature control is 22/41
+with `p=0.981450`, and no rule is total exact or covered exact. All 11,984
+ordinary/twist checks and 60,264 explicit Frobenius-sign checks pass across
+three byte-identical producers and two independent verifier executions. The
+frozen decision rule therefore advances to the untouched `23/27` collision.
 [pcc:unverified]
