@@ -27,7 +27,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [ ] Implement, freeze and qualify a guarded polynomial-jet degree-311 evaluator with full signed-extension coordinates, fallback and the existing toy/P192/CM-carrier scopes (Codex, started 2026-11-30, branch codex/p192-degree311-guarded-jet-20261130; results PR #6086 ready with 35 remote blobs verified, source PR #6084 merged; full-order scalar extraction remains open). [pcc:unverified]
 
-- [ ] Measure fixed80-bit compact isogeny endpoints on the independently qualified239/244-bit fields: field239 full native run active under20261130T1706Z-conductor80-field239-endpoints-l0; field244 queued, original32target/sixround workload retained (Codex, branch research/conductor80-additional-fields-20261130; source PRs6047/6051/6060/6063 merged, result continuation pending). [pcc:unverified]
+- [ ] Complete full32target/sixround fixed80 compact endpoint panels over239/244-bit fields: original field239 record1706 is CENSORED at4080rows; qualified whole-round successor next, field244 queued (Codex, branch research/conductor80-additional-fields-20261130; two-field qualification complete, End proof review/conventional80 model open). [pcc:unverified]
 
 - [x] Coordinate-index follow-up for synthetic split-cover relations (Codex, started 2026-11-30, branch codex/cover-coordinate-index-20261130, PR #6052)
 
