@@ -4,6 +4,8 @@
     python3 scripts/build_ic_leaderboard.py                 # write the three outputs
     python3 scripts/build_ic_leaderboard.py --check         # fail if any is stale
     python3 scripts/build_ic_leaderboard.py --artifact P    # also a publishable copy
+    python3 scripts/build_ic_leaderboard.py --refresh-p192-round72  # scoped component only
+    python3 scripts/build_ic_leaderboard.py --check-p192-round72    # scoped rendering check
 
 Outputs, all derived and never measured here:
 
@@ -60,6 +62,9 @@ SOURCES = {
     "p192_external_audit": "research/p192_fp5_velu_20261129/external/AUDIT.json",
     "p192_resultant_matrix": "research/p192_fp5_velu_20261129/resultant/runs/local-20261130-a/result.json",
     "p192_resultant_audit": "research/p192_fp5_velu_20261129/resultant/AUDIT.json",
+    "p192_round72_timing": "research/p192_round72_tail_multipoint_20261130/publication/timing.json",
+    "p192_round72_scope": "research/p192_round72_tail_multipoint_20261130/publication/SCOPE.json",
+    "p192_round72_audit": "research/p192_round72_tail_multipoint_20261130/publication/AUDIT.json",
     "relation_identity_component": "research/relation_degree_trace_20261115/native-identity-20261117/report-01/audit.json",
     "n83_basis_cold": "research/n83_basis_setup_20261015/reports/run-20261015T1842Z/native_statistics.json",
     "n83_basis_final": "research/n83_basis_setup_20261015/reports/final-20261016/native_final.json",
@@ -3500,6 +3505,234 @@ def refresh_p192_basefield() -> int:
     return 0
 
 
+P192_ROUND72_KEYS = ("p192_round72_timing", "p192_round72_scope", "p192_round72_audit")
+P192_ROUND72_START = "<!-- BEGIN P192 ROUND72 20261130 -->"
+P192_ROUND72_END = "<!-- END P192 ROUND72 20261130 -->"
+
+
+def p192_round72_component() -> dict:
+    """Copy native medians, ratios, decisions and counts; compute no research statistic."""
+    timing = load(SOURCES["p192_round72_timing"])
+    scope = load(SOURCES["p192_round72_scope"])
+    audit = load(SOURCES["p192_round72_audit"])
+    if (timing.get("schema") != "round72-tail-multipoint-timing/v1"
+            or timing.get("rounds") != 9
+            or scope.get("schema") != "round72-supplementary-scope/v1"
+            or scope.get("all_checks_pass") is not True
+            or scope.get("journal_records_checked") != 8704
+            or audit.get("schema") != "round72-tail-multipoint-audit/v1"
+            or audit.get("passed") is not True
+            or audit.get("checks") != {"four_arm_result_comparisons": 8916,
+                                      "old_baseline_cost_comparisons": 2158,
+                                      "surface_transcript_comparisons": 5944}):
+        raise ValueError("complete native Round72 timing/scope/comparison records required")
+    names = ["F211_sqrt", "F211_cubic", "P192_prefix28"]
+    labels = ["0: explicit tail / direct (baseline)", "1: paired tail / direct",
+              "2: explicit tail / FLINT rows", "3: paired tail / FLINT rows"]
+    if [w.get("name") for w in timing.get("workloads", [])] != names:
+        raise ValueError("Round72 fixed timing workload set changed")
+    rows, setups = [], []
+    expected_slots = {(r, a, replica) for r in range(9) for a in range(4) for replica in range(2)}
+    for workload in timing["workloads"]:
+        if (workload.get("queries_per_repetition") != 2
+                or [a.get("arm") for a in workload.get("arms", [])] != [0, 1, 2, 3]
+                or len(workload.get("samples", [])) != 72
+                or {(s.get("round"), s.get("arm"), s.get("replica"))
+                    for s in workload["samples"]} != expected_slots):
+            raise ValueError("Round72 requires all nine rounds, two replicas and four arms")
+        expected_aa = [False, True, True, True] if workload["name"] == "P192_prefix28" else [True] * 4
+        expected_comparison = [False] * 4 if workload["name"] == "P192_prefix28" else [True] * 4
+        if ([a.get("aa_pass") for a in workload["arms"]] != expected_aa
+                or [a.get("comparison_aa_pass") for a in workload["arms"]] != expected_comparison):
+            raise ValueError("Round72 frozen A/A decisions changed, including rejected P192 baseline")
+        setups.append({"workload": workload["name"],
+                       "fixture_and_reference_setup_cpu_ns": workload["fixture_and_reference_setup_cpu_ns"]})
+        for arm in workload["arms"]:
+            rows.append({"workload": workload["name"], "label": labels[arm["arm"]],
+                         "coverage": workload["coverage"], "width": workload["width"], **arm})
+    if [a.get("arm") for a in scope.get("arms", [])] != [0, 1, 2, 3]:
+        raise ValueError("Round72 supplementary scope must cover every arm")
+    cm_rows = []
+    for arm in scope["arms"]:
+        small, p192 = arm["small"], arm["p192"]
+        expected_small = {"standard_rows": 450, "zero_denominator_controls": 876,
+                          "cm_complete_rows": 398, "cm_target_only_rows": 398,
+                          "prefix_rows": 796, "journal_records": 2122}
+        expected_p192 = {"original_rows": 36, "prefix_rows": 18, "journal_records": 54}
+        derived = small["target_only_transport_source_derived"]
+        if (any(small.get(k) != v for k, v in expected_small.items())
+                or any(p192.get(k) != v for k, v in expected_p192.items())
+                or small["recomputed_summary"].get("cm_complete_same_cost_ledgers") != 398
+                or small["recomputed_summary"].get("cm_complete_same_witness_sets") != 398
+                or small["cm_complete_transport_recorded_operation_totals"].get("extension_mul_outside_group") != 1590
+                or derived.get("classification") != "source-derived; not measured counters"
+                or derived.get("extension_mul_outside_group") != 396
+                or derived.get("saved_counters_changed") is not False):
+            raise ValueError("Round72 complete CM/control counts and separate source-derived accounting required")
+        cm_rows.append({"arm": arm["arm"], "label": labels[arm["arm"]],
+                        "full_cm_rows": small["cm_complete_rows"],
+                        "same_solver_ledgers": small["recomputed_summary"]["cm_complete_same_cost_ledgers"],
+                        "recorded_transport_operation_totals": small["cm_complete_transport_recorded_operation_totals"],
+                        "target_only_transport_source_derived": derived,
+                        "recorded_cm_setup": small["cm_setup_recorded"]})
+    study = "research/p192_round72_tail_multipoint_20261130"
+    return {"class": "engineering diagnostic outside tables A–C",
+            "measurement_date": "2026-11-30", "study": study,
+            "sources": {key: SOURCES[key] for key in P192_ROUND72_KEYS},
+            "report": study + "/RESULTS.md", "report_pdf": study + "/RESULTS.pdf",
+            "protocol": study + "/PROTOCOL.md", "figure": study + "/query-costs.svg",
+            "source_pr": "https://github.com/isogeny-labs/crypto/pull/5831",
+            "raw_archive": study + "/publication/local-20261130-a.tar.gz",
+            "qualification_archive": study + "/publication/qualification.tar.gz",
+            "rounds": timing["rounds"], "normalized_batch_observations_per_arm": 18,
+            "fixed_targets_per_batch": 2, "rows": rows, "cm_rows": cm_rows,
+            "workload_setup_cpu_ns": setups, "accounting": timing["accounting"],
+            "native_comparison_checks": audit["checks"],
+            "journal_records_checked": scope["journal_records_checked"],
+            "scope_limit": scope["scope"],
+            "isolation": "Local CPU0, reported uncontended; other-process CPU 0.03 s. PSI unavailable and partial host visibility; no L2 admission. The root compiler was paused during measurement and replay.",
+            "boundary": "Each observation is a batch containing two fixed targets and fresh complete instrumented solver calls. Native normalized-batch medians and ratios are copied, including regressions and rejected comparisons. They are not one-target superiority results and do not move tables A–C.",
+            "limits": "No PCC ID, S score, matched-rho or L2 price, fastest-implementation or full-order P192 claim. The row evaluator is not KU MME; full-order extraction remains open. Field/group arithmetic is shared with the reference; supplementary scope checking is not independent arithmetic verification."}
+
+
+def p192_round72_tables(component: dict) -> tuple[list[str], list[list[str]], list[str], list[list[str]]]:
+    """Presentation of native-recorded fields only, including rejected cells."""
+    header = ["Workload", "Arm", "Median CPU ns/query", "Observed min–max ns/query",
+              "Recorded CPU ratio / arm 0", "Own A/A", "Comparison A/A"]
+    rows = []
+    for row in component["rows"]:
+        status = ("Reference" if row["arm"] == 0 else "Admitted") if row["comparison_aa_pass"] else "REJECTED: baseline A/A"
+        ratio = f"{row['cpu_ratio_to_baseline']:.9f}"
+        if not row["comparison_aa_pass"]:
+            ratio += " (retained only)"
+        rows.append([row["workload"], row["label"], f"{row['median_cpu_ns_per_query']:.9g}",
+                     f"{row['min_cpu_ns_per_query']:.9g}–{row['max_cpu_ns_per_query']:.9g}",
+                     ratio, "Pass" if row["aa_pass"] else "FAIL", status])
+    cm_header = ["Arm", "Matching full-CM solver ledgers", "Recorded full-transport field multiplications",
+                 "Source-derived target-only multiplications (not measured)",
+                 "Recorded calibration group-add calls", "Recorded calibration field multiplications"]
+    cm_rows = [[row["label"], f"{row['same_solver_ledgers']}/{row['full_cm_rows']}",
+                str(row["recorded_transport_operation_totals"]["extension_mul_outside_group"]),
+                str(row["target_only_transport_source_derived"]["extension_mul_outside_group"]),
+                str(row["recorded_cm_setup"]["setup_costs"]["cm_public_generator_calibration"]["group_add_calls"]),
+                str(row["recorded_cm_setup"]["setup_costs"]["cm_public_generator_calibration"]["extension_mul_outside_group"])]
+               for row in component["cm_rows"]]
+    return header, rows, cm_header, cm_rows
+
+
+def p192_round72_text(component: dict) -> list[str]:
+    baseline = next(row for row in component["rows"] if row["workload"] == "P192_prefix28" and row["arm"] == 0)
+    checks = component["native_comparison_checks"]
+    return [component["class"] + ". " + component["boundary"],
+            "Nine rounds × two A/A replicas give 18 normalized batch observations per arm. "
+            "Each repetition in a batch contains two fixed targets; the ns/query values are normalized batch readings. "
+            "The range is observed minimum–maximum, not a confidence interval. "
+            "Arm 0 retains the predecessor explicit-tail/direct evaluator. Ratios above one remain visible, including both F211 paired-tail-only regressions.",
+            "All F211 arms pass the frozen A/A rule. No P192 timing comparison is admitted: "
+            f"the baseline CPU median discrepancy is {baseline['aa_median_relative_difference']:.12g} and "
+            f"the wall discrepancy is {baseline['aa_wall_median_relative_difference']:.12g}, both above 0.05. "
+            "The other P192 arms pass their own A/A checks; that does not admit comparisons against the rejected baseline.",
+            component["accounting"],
+            component["isolation"],
+            f"Native comparison checks: {checks['four_arm_result_comparisons']:,} cross-arm results, "
+            f"{checks['surface_transcript_comparisons']:,} surface fingerprints, "
+            f"{checks['old_baseline_cost_comparisons']:,} predecessor ledgers; "
+            f"the supplementary checker verifies {component['journal_records_checked']:,} ordered journal records and complete fixture membership.",
+            "Full-CM solver ledgers match in every arm. Recorded full-transport counts and the source-derived "
+            "target-only conversion counts below remain separate. The latter follow from psi(Q) performing one "
+            "outside-group field multiplication for each non-infinite fixture; saved measured counters are unchanged. "
+            "Recorded CM calibration is retained; its cubic-root search is not expanded into the operation ledger. "
+            "There is no measured CM timing benefit in this study.",
+            component["limits"]]
+
+
+def p192_round72_md(component: dict) -> list[str]:
+    header, rows, cm_header, cm_rows = p192_round72_tables(component)
+    paragraphs = p192_round72_text(component)
+    lines = ["## Round72 paired tails and FLINT rows · local component diagnostic", ""]
+    for paragraph in paragraphs[:6]:
+        lines += [paragraph + " [pcc:unverified]", ""]
+    lines += ["|" + "|".join(header) + "|", "|---|---|---:|---|---:|---|---|"]
+    lines += ["|" + "|".join(row) + "|" for row in rows]
+    lines += ["", paragraphs[6] + " [pcc:unverified]", "", "|" + "|".join(cm_header) + "|", "|---|---:|---:|---:|---:|---:|"]
+    lines += ["|" + "|".join(row) + "|" for row in cm_rows]
+    lines += ["", "Combined fixture/reference/four-arm qualification CPU setup, recorded separately and excluded from query medians: "
+              + "; ".join(f"{row['workload']}: {row['fixture_and_reference_setup_cpu_ns']} ns" for row in component["workload_setup_cpu_ns"])
+              + ". [pcc:unverified]", "", paragraphs[7] + " [pcc:unverified]", "",
+              f"[Results](../../{component['report']}) · [PDF](../../{component['report_pdf']}) · "
+              f"[Recorded-value figure](../../{component['figure']}) · [Protocol](../../{component['protocol']}) · "
+              f"[Source PR #5831]({component['source_pr']}) · [Raw run](../../{component['raw_archive']}) · "
+              f"[Replay and mutation evidence](../../{component['qualification_archive']}).", "",
+              "Native source pins: " + ", ".join(f"`{path}`" for path in component["sources"].values()) + ".", ""]
+    return lines
+
+
+def p192_round72_html(component: dict) -> str:
+    header, rows, cm_header, cm_rows = p192_round72_tables(component)
+    paragraphs = p192_round72_text(component)
+    esc = html.escape
+    def table(head, values):
+        return ('<div class="scroll"><table><thead><tr>'
+                + ''.join('<th>' + esc(cell) + '</th>' for cell in head)
+                + '</tr></thead><tbody>'
+                + ''.join('<tr>' + ''.join('<td>' + esc(cell) + '</td>' for cell in row) + '</tr>' for row in values)
+                + '</tbody></table></div>')
+    links = [(component["report"], "Results"), (component["report_pdf"], "PDF"),
+             (component["figure"], "Recorded-value figure"), (component["protocol"], "Protocol"),
+             (component["raw_archive"], "Raw run"), (component["qualification_archive"], "Replay and mutation evidence")]
+    setup = "Combined fixture/reference/four-arm qualification CPU setup, recorded separately and excluded from query medians: " + "; ".join(
+        f"{row['workload']}: {row['fixture_and_reference_setup_cpu_ns']} ns" for row in component["workload_setup_cpu_ns"])
+    return ('<section class="card" id="p192-round72-20261130"><h2>Round72 paired tails and FLINT rows · local component diagnostic</h2>'
+            + ''.join('<p>' + esc(paragraph) + ' [pcc:unverified]</p>' for paragraph in paragraphs[:6])
+            + table(header, rows) + '<p>' + esc(paragraphs[6]) + ' [pcc:unverified]</p>' + table(cm_header, cm_rows)
+            + '<p>' + esc(setup) + '. [pcc:unverified]</p><p>' + esc(paragraphs[7]) + ' [pcc:unverified]</p><p>'
+            + ' · '.join('<a href="https://github.com/isogeny-labs/crypto/blob/main/' + esc(path) + '">' + esc(label) + '</a>' for path, label in links)
+            + ' · <a href="' + esc(component["source_pr"]) + '">Source PR #5831</a></p><p>Native source pins: '
+            + ', '.join('<code>' + esc(path) + '</code>' for path in component["sources"].values()) + '.</p></section>')
+
+
+def refresh_p192_round72(check_only: bool = False) -> int:
+    """Update/check only this component; never certify unrelated historical inputs."""
+    original = load(str(OUT_JSON.relative_to(REPO)))
+    component = p192_round72_component()
+    pins = {key: {"path": SOURCES[key], "sha256": sha256(SOURCES[key])} for key in P192_ROUND72_KEYS}
+    blocks = {OUT_MD: "\n".join(p192_round72_md(component)), OUT_HTML: p192_round72_html(component)}
+    if check_only:
+        if (original.get("p192_round72_component") != component
+                or any(original["sources"].get(key) != pin for key, pin in pins.items())):
+            raise ValueError("Round72 JSON component or source pins are stale")
+        for target, content in blocks.items():
+            text = target.read_text()
+            expected = P192_ROUND72_START + "\n" + content + "\n" + P192_ROUND72_END
+            if (text.count(P192_ROUND72_START) != 1 or text.count(P192_ROUND72_END) != 1
+                    or expected not in text):
+                raise ValueError(f"Round72 rendered component is stale: {target}")
+        print("Round72 component and native source pins match; no full historical dashboard certification")
+        return 0
+    original["p192_round72_component"] = component
+    original["sources"].update(pins)
+    updates = {OUT_JSON: json.dumps(original, indent=1, ensure_ascii=False) + "\n"}
+    for target, content in blocks.items():
+        text = target.read_text()
+        block = P192_ROUND72_START + "\n" + content + "\n" + P192_ROUND72_END
+        if P192_ROUND72_START in text:
+            if text.count(P192_ROUND72_START) != 1 or text.count(P192_ROUND72_END) != 1:
+                raise ValueError(f"ambiguous Round72 component markers: {target}")
+            first, last = text.index(P192_ROUND72_START), text.index(P192_ROUND72_END) + len(P192_ROUND72_END)
+            text = text[:first] + block + text[last:]
+        elif target == OUT_HTML:
+            if text.count("</body>") != 1:
+                raise ValueError(f"missing or ambiguous HTML body boundary: {target}")
+            text = text.replace("</body>", block + "\n</body>")
+        else:
+            text += "\n" + block + "\n"
+        updates[target] = text
+    for target, text in updates.items():
+        target.write_text(text)
+        print(f"component-only refresh {target.relative_to(REPO)}; full baseline not certified")
+    return 0
+
+
 def relation_identity_component() -> dict:
     """Copy native frozen evidence; no Python measurement or statistic."""
     value = load(SOURCES["relation_identity_component"])
@@ -4089,6 +4322,7 @@ def build(allow_unvalidated: bool = False) -> dict:
     return {
         "p192_basefield_component": p192_basefield_component(),
         "relation_identity_component": relation_identity_component(),
+        "p192_round72_component": p192_round72_component(),
         "schema_version": 1,
         "generated_by": "scripts/build_ic_leaderboard.py",
         "unit": "none: the board has three families, each with its own unit, reference and floor "
@@ -5767,6 +6001,7 @@ def markdown(doc: dict) -> str:
           f"and [validator report](../../{k['e41']['validator_report']}).", ""]
     L += ["<!-- BEGIN P192 BASEFIELD 20261129 -->"] + p192_basefield_md(doc["p192_basefield_component"]) + ["<!-- END P192 BASEFIELD 20261129 -->"]
     L += ["<!-- BEGIN RELATION IDENTITY 20261117 -->"] + relation_identity_md(doc["relation_identity_component"]) + ["<!-- END RELATION IDENTITY 20261117 -->"]
+    L += [P192_ROUND72_START] + p192_round72_md(doc["p192_round72_component"]) + [P192_ROUND72_END]
     return "\n".join(L) + "\n"
 
 
@@ -7696,6 +7931,7 @@ def page(doc: dict, standalone: bool) -> str:
     body = "\n".join(P)
     body += "<!-- BEGIN P192 BASEFIELD 20261129 -->\n" + p192_basefield_html(doc["p192_basefield_component"]) + "\n<!-- END P192 BASEFIELD 20261129 -->\n"
     body += "<!-- BEGIN RELATION IDENTITY 20261117 -->\n" + relation_identity_html(doc["relation_identity_component"]) + "\n<!-- END RELATION IDENTITY 20261117 -->\n"
+    body += P192_ROUND72_START + "\n" + p192_round72_html(doc["p192_round72_component"]) + "\n" + P192_ROUND72_END + "\n"
     if standalone:
         return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
                 '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
@@ -7727,12 +7963,19 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--refresh-p192-basefield", action="store_true", help="refresh local component only; no full-build/gate assertion")
     ap.add_argument("--refresh-relation-identity", action="store_true", help="refresh only frozen identity component; no full-build/gate assertion")
+    ap.add_argument("--refresh-p192-round72", action="store_true", help="refresh only frozen Round72 component; no full-build/gate assertion")
+    ap.add_argument("--check-p192-round72", action="store_true", help="check only Round72 rendering and source pins; no full-build/gate assertion")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--artifact", type=Path)
     ap.add_argument("--allow-unvalidated", action="store_true",
                     help="local build only: mark rows without a VALIDATION.json 'unvalidated' "
                          "instead of refusing them (CI never passes this)")
     args = ap.parse_args()
+    if args.refresh_p192_round72 or args.check_p192_round72:
+        if (args.check or args.allow_unvalidated or args.artifact or args.refresh_p192_basefield
+                or args.refresh_relation_identity or (args.refresh_p192_round72 and args.check_p192_round72)):
+            ap.error("Round72 component mode must be used alone; it does not replace full --check")
+        return refresh_p192_round72(check_only=args.check_p192_round72)
     if args.refresh_p192_basefield:
         if args.check or args.allow_unvalidated or args.artifact or args.refresh_relation_identity:
             ap.error("component-only refresh cannot stand in for full --check")
@@ -7752,6 +7995,7 @@ def main() -> int:
     serialized["n83_basis_setup_diagnostic"] = doc["n83_basis_setup_diagnostic"]
     serialized["relation_identity_component"] = doc["relation_identity_component"]
     serialized["p192_basefield_component"] = doc["p192_basefield_component"]
+    serialized["p192_round72_component"] = doc["p192_round72_component"]
     outs = {OUT_JSON: json.dumps(serialized, indent=1, ensure_ascii=False) + "\n",
             OUT_MD: markdown(doc), OUT_HTML: page(doc, standalone=True)}
     if args.check:

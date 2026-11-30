@@ -1489,21 +1489,21 @@ async function buildSourceArtifacts() {
     ),
     sourceArtifact(
       "src/prime_hyperelliptic/model_transfer.rs",
-      "checked projective Montgomery/short-Weierstrass target-model isomorphism",
+      "checked projective Montgomery/Edwards to short-Weierstrass target-model isomorphisms",
       freshness(
         "supported",
-        "smooth Montgomery prime-field targets admitted by the shared deterministic proof gate",
-        "The implementation validates both models, every projective point map, and the degree-one inverse identities. Edwards affine charts and their exceptional points remain outside this adapter.",
+        "smooth Montgomery and declared twisted/scaled projective-Edwards prime-field targets admitted by the shared deterministic proof gate",
+        "The implementation validates the selected model, every produced projective point, and the degree-one inverse identities. The bounded adapter and oracle fixtures do not establish one global formal projective-atlas theorem.",
         ["src/prime_hyperelliptic/model_transfer.rs"],
       ),
     ),
     sourceArtifact(
       "src/prime_hyperelliptic/normalized_cover_transfer.rs",
-      "typed composition of the quadratic cover with the projective Montgomery target isomorphism",
+      "typed composition of the quadratic cover with projective Montgomery and Edwards target isomorphisms",
       freshness(
         "supported",
-        "Montgomery prime-field covers admitted by the shared deterministic proof gate, with original-coordinate target inputs and outputs",
-        "The implementation supplies target arithmetic, pi^*, pi_*, pi_*pi^*=[2], and pi^*pi_*=1+deck_* after the degree-one model change. Its bounded F7 fixtures do not establish a catalog-wide independent oracle, exact subgroup orders, solver integration, scaling, or advantage.",
+        "Montgomery and declared twisted/scaled projective-Edwards prime-field covers admitted by the shared deterministic proof gate, with original-coordinate target inputs and outputs",
+        "The implementation supplies target arithmetic, pi^*, pi_*, pi_*pi^*=[2], and pi^*pi_*=1+deck_* after the degree-one model change. Its bounded F7 fixtures do not establish a family-wide theorem, exact live subgroup orders, solver integration, scaling, or advantage.",
         ["src/prime_hyperelliptic/normalized_cover_transfer.rs"],
       ),
     ),
@@ -1532,12 +1532,14 @@ async function buildSourceArtifacts() {
       "shared production-independent split-sextic Picard-class oracle core",
       freshness(
         "supported",
-        "exactly the direct F5 wrapper and the composed-Montgomery F7 wrapper configured by the two separately bound test sources",
-        "The shared core constructs its own finite-field arithmetic, Picard-class table, target group law, divisor maps, and both composition identities before any production comparison. Its evidence is exhaustive only for the two configured tiny-field fixtures; it does not establish family-wide, catalog-wide, scaling, solver, subgroup, or advantage claims.",
+        "exactly the direct F5, composed-Montgomery F7, twisted-Edwards F7, and scaled-Edwards F7 wrappers configured by four separately bound test sources",
+        "The shared core constructs its own finite-field arithmetic, Picard-class table, target group law, divisor maps, and both composition identities before any production comparison. Its evidence is exhaustive only for four configured tiny-field fixtures. The two Edwards wrappers share this core and replay published forward coordinate formulas; they do not establish a family-wide theorem, global inverse atlas, live subgroup certificate, scaling result, solver, or advantage.",
         [
           "tests/common/prime_split_sextic_oracle.rs",
           "tests/prime_cover_transfer_oracle.rs",
           "tests/prime_montgomery_composed_transfer_oracle.rs",
+          "tests/prime_edwards_twisted_transfer_oracle.rs",
+          "tests/prime_edwards_scaled_transfer_oracle.rs",
         ],
       ),
     ),
@@ -1564,6 +1566,32 @@ async function buildSourceArtifacts() {
         [
           "tests/common/prime_split_sextic_oracle.rs",
           "tests/prime_montgomery_composed_transfer_oracle.rs",
+        ],
+      ),
+    ),
+    sourceArtifact(
+      "tests/prime_edwards_twisted_transfer_oracle.rs",
+      "normalized twisted-Edwards F7 configuration wrapper for the shared independent split-sextic oracle",
+      freshness(
+        "supported",
+        "the single p=7 twisted-Edwards fixture a=5, d=1, shift=0, with short model y^2=x^3+5x+1 and source v^2=u^6+5u^2+1",
+        "The wrapper fixes N1=10, N2=58, #Jac=72, and #E=12. With the shared core it exhausts all 72 source classes, all 5,184 ordered source sums, all 373,248 associativity triples, all 12 projective target points and both induced-map compositions before production comparison. It supplies finite-fixture evidence only; it does not cover the absent rational Z=0,Y=0 branch or promote a live binding, theorem, solver, scaling, subgroup, or advantage claim.",
+        [
+          "tests/common/prime_split_sextic_oracle.rs",
+          "tests/prime_edwards_twisted_transfer_oracle.rs",
+        ],
+      ),
+    ),
+    sourceArtifact(
+      "tests/prime_edwards_scaled_transfer_oracle.rs",
+      "normalized scaled-Edwards F7 configuration wrapper for the shared independent split-sextic oracle",
+      freshness(
+        "supported",
+        "the single p=7 scaled-Edwards fixture c=2, d=5, shift=0, with short model y^2=x^3+3x+6 and source v^2=u^6+3u^2+6",
+        "The wrapper fixes d*c^4=3, N1=2, N2=58, #Jac=24, and #E=4. With the shared core it exhausts all 24 source classes, all 576 ordered source sums, all 13,824 associativity triples, all four projective target points and both induced-map compositions before production comparison. It supplies finite-fixture evidence only; this fixture has no rational Z=0 branch and does not promote a live binding, theorem, solver, scaling, subgroup, or advantage claim.",
+        [
+          "tests/common/prime_split_sextic_oracle.rs",
+          "tests/prime_edwards_scaled_transfer_oracle.rs",
         ],
       ),
     ),
