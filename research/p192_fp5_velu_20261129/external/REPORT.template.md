@@ -118,7 +118,7 @@ base-field output contract has not been implemented here. The upstream
 C+FLINT archive fetch returned HTTP502; no result is attributed to it.
 
 Round-72 extraction, the E4 carrier/return map, complete orbit walks, hardware
-bandwidth and attack-level speedups remain outside these measurements.
+bandwidth and attack-level performance remain outside these measurements.
 There is no new PCC claim, novelty claim or globally fastest-tool claim.
 PARI and the separate GMP implementation share GMP integer arithmetic;
 their isogeny and polynomial implementations differ. This is same-author,
