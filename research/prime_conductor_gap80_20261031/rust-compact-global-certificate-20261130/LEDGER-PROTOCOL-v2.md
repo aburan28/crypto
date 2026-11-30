@@ -1,0 +1,3 @@
+# Ledger v2 negative-control correction
+
+Native v1 build passed, but the run exited2 because the altered first square flag was accepted. That mutation was semantically neutral at initial K with f1=1. V2 changes only the square mutation index from step1 to step2, where doubling2K versus addingK differs. This explicitly corrects an invalid negative-control specification; all positive checks, input, caps, five changed-input rejection requirements and output schema remain unchanged. Original source/protocol/raw failure are preserved. Use ledger-v2/Cargo.toml with dedicated target-b, ledger-build-b and ledger-b directories.
