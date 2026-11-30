@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Implement and qualify the degree-311 quadratic-input bridge for the actual Round72 shift, then test source/codomain extraction and fully charged endpoint costs (Codex, started 2026-11-30, result branch codex/p192-degree311-quadratic-results-20261130; source PR #5892 merged; complete 48-point toy/23-check P192 qualification and fresh O2 replay pass, result publication in progress; --transport and source/codomain extraction unrun; predecessor results #5860 and tracking #5878 merged; broader root test was interrupted with 52 failures observed; complete P192 scalar extraction and KU backend remain open). [pcc:unverified]
+- [ ] Exercise degree-311 public transport and compare Round72 source/codomain witnesses, recovered scalars and separate transport/solver/verification costs (Codex, started 2026-11-30, branch codex/p192-degree311-round72-endpoint-source-20261130; bridge results PR #6044 published with 23 remote study blobs checked; bridge source #5892 merged; nine-fixture endpoint matrix prospective, no complete endpoint run yet). [pcc:unverified]
 - [ ] Bind the actual80-bit compact model to a global normalization/genus/descent/dual/End-conductor certificate with executable hypotheses and explicit finite quotient controls; retain conventional80-bit coefficients as a separate criterion (Codex, started 2026-11-30, branch research/conductor80-compact-certificate-20261130, tracking PR #6034, continuation PR #6035). [pcc:unverified]
 
 - [x] Integrate the existing odd-prime genus-3 rational quadratic cover as a
