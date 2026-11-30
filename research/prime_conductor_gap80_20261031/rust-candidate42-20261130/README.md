@@ -54,3 +54,7 @@ checker changes the requested degree to42 and adds explicit subgroup/field
 bit checks; it retains every existing mathematical check from the40-bit
 checker. No prior parameter/source certificate is promoted to a quotient.
 [pcc:unverified]
+
+## Qualification receipt
+
+[pcc:unverified] Frozen qualifier `qualify-a` exits0 with18 complete-map controls,470 PARI reference point inputs and8 negative controls. Binarye33d4068 and library094a409e identities are pinned in the raw archive and prerequisite manifest. The whole raw archive is9,660bytes, SHA256 `8897dbca39e24eac09999276b961661846d531fff354d437c43d56002e20439d`; extraction hashes and exact repack pass. This qualifies the evaluator, not a new candidate or crossing. No generator was run before this receipt.
