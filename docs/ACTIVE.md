@@ -79,7 +79,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   Fourier/circulant support against frozen exponent-label permutations, and
   retain a synthetic rank-one positive control plus full witness replay
   (Codex, started 2026-11-30, branch
-  research/primefield-ic-character-fourier-20261130; draft PR pending).
+  research/primefield-ic-character-fourier-20261130; draft PR #6028).
   [pcc:unverified]
 
 - [ ] Implement coordinate-only compact-point membership/projection/lift and explicit reverse-kernel certificate for the actual80-bit model before matched endpoint integration (Codex, started 2026-11-30, branch research/conductor-compact-point-interface-20261130). [pcc:unverified]
