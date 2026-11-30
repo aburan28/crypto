@@ -1,0 +1,16 @@
+[package]
+name = "conductor-compact120-search"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "conductor-compact120-search"
+path = "search.rs"
+
+[dependencies]
+num-bigint = "=0.4.8"
+num-traits = "=0.2.19"
+serde_json = { version = "=1.0.151", features = ["arbitrary_precision"] }

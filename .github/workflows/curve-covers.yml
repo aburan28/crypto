@@ -22,6 +22,7 @@ on:
       - 'tests/binary_cover_transfer_oracle.rs'
       - 'tests/common/prime_split_sextic_oracle.rs'
       - 'tests/prime_cover_transfer_oracle.rs'
+      - 'tests/prime_companion_quotient_oracle.rs'
       - 'tests/prime_extension_balanced_transfer_oracle.rs'
       - 'tests/prime_montgomery_transfer_adapter.rs'
       - 'tests/prime_montgomery_composed_transfer.rs'
@@ -195,6 +196,7 @@ jobs:
           cargo test --release --bin odd-transfer-catalog -- --test-threads=1
           cargo test --release --bin odd_extension_transfer_pilot -- --test-threads=1
           cargo test --release --locked --test prime_cover_transfer_oracle -- --test-threads=1
+          cargo test --release --locked --test prime_companion_quotient_oracle -- --nocapture --test-threads=1
           cargo test --release --locked --test prime_extension_balanced_transfer_oracle -- --nocapture --test-threads=1
           cargo test --release --locked --test prime_montgomery_composed_transfer_oracle -- --test-threads=1
           cargo test --release --locked --test prime_edwards_twisted_transfer_oracle -- --nocapture --test-threads=1
@@ -340,6 +342,7 @@ jobs:
             /tests/binary_cover_transfer_f2_source_oracle.rs
             /tests/common/prime_split_sextic_oracle.rs
             /tests/prime_cover_transfer_oracle.rs
+            /tests/prime_companion_quotient_oracle.rs
             /tests/prime_extension_balanced_transfer_oracle.rs
             /tests/prime_montgomery_composed_transfer.rs
             /tests/prime_montgomery_composed_transfer_oracle.rs

@@ -13,17 +13,22 @@
 //! We separately enumerate every projective function in `L(3D_0)` and
 //! retain the complete zero divisors, including infinity, that can match sums
 //! of canonical graph places. Tiny byte-polynomial and quadratic-field
-//! implementations then check the entire group table and both transfer
-//! compositions.
+//! implementations then check the entire group table and the configured
+//! transfer compositions.
 //! This is exhaustive evidence for this one fixture, not a general proof,
 //! scaling result, or solver.
 
 use super::{
-    COVER_SHIFT, CURVE_COEFFICIENTS, EXPECTED_JACOBIAN_ORDER, EXPECTED_PRINCIPAL_ZERO_DIVISORS,
-    EXPECTED_SOURCE_FQ2_POINTS, EXPECTED_SOURCE_FQ_POINTS, EXPECTED_SUPPORT_COUNTERS,
-    EXPECTED_TARGET_ORDER, EXTENSION_NON_SQUARE, MONTGOMERY_MODEL, P, SCALED_EDWARDS_MODEL,
-    TARGET_A, TARGET_B, TWISTED_EDWARDS_MODEL,
+    COMPANION_EXPECTATION, COVER_SHIFT, CURVE_COEFFICIENTS, EXPECTED_JACOBIAN_ORDER,
+    EXPECTED_PRINCIPAL_ZERO_DIVISORS, EXPECTED_SOURCE_FQ2_POINTS, EXPECTED_SOURCE_FQ_POINTS,
+    EXPECTED_SUPPORT_COUNTERS, EXPECTED_TARGET_ORDER, EXTENSION_NON_SQUARE, MONTGOMERY_MODEL, P,
+    SCALED_EDWARDS_MODEL, TARGET_A, TARGET_B, TWISTED_EDWARDS_MODEL,
 };
+use crypto_lib::cryptanalysis::chained_transfer::bielliptic::{
+    Bielliptic, CompanionQuotientGeometry, Quotient,
+};
+use crypto_lib::cryptanalysis::chained_transfer::field::F2 as ProductionF2;
+use crypto_lib::cryptanalysis::genus2_fp::Divisor as ProductionDivisor;
 use crypto_lib::prime_hyperelliptic::{
     BalancedDivisorP, FpPoly, PrimeEdwardsProjectivePointP, PrimeEdwardsQuadraticCoverP,
     PrimeEllipticPointP, PrimeMontgomeryPointP, PrimeMontgomeryQuadraticCoverP,
@@ -373,6 +378,42 @@ impl EffectiveDivisor {
         }
         result
     }
+
+    /// Deck action of the reciprocal quotient: `(x,y) -> (-x,-y)`.
+    fn companion_deck_transform(&self) -> Self {
+        let mut result = Self {
+            finite: BTreeMap::new(),
+            infinity_plus: self.infinity_plus,
+            infinity_minus: self.infinity_minus,
+        };
+        for (place, multiplicity) in &self.finite {
+            let degree = place.h.degree().unwrap();
+            let transformed_h = Poly::new(
+                place
+                    .h
+                    .0
+                    .iter()
+                    .enumerate()
+                    .map(|(index, coefficient)| {
+                        if (degree + index) % 2 == 0 {
+                            *coefficient
+                        } else {
+                            fp(-i16::from(*coefficient))
+                        }
+                    })
+                    .collect(),
+            );
+            assert_eq!(transformed_h.coefficient(degree), 1);
+            result.add_place(
+                Place {
+                    v: place.v.compose_neg().neg().rem(&transformed_h),
+                    h: transformed_h,
+                },
+                *multiplicity,
+            );
+        }
+        result
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -623,7 +664,7 @@ fn oracle_scalar_mul(
 }
 
 /// `F_(p^2) = F_p[t]/(t^2-EXTENSION_NON_SQUARE)`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 struct Fp2 {
     a: u8,
     b: u8,
@@ -636,6 +677,10 @@ impl Fp2 {
 
     fn base(value: u8) -> Self {
         Self::new(value, 0)
+    }
+
+    fn is_zero(self) -> bool {
+        self == Self::default()
     }
 
     fn add(self, other: Self) -> Self {
@@ -694,6 +739,73 @@ fn roots_fp2(polynomial: &Poly) -> Vec<Fp2> {
 enum OraclePoint {
     Infinity,
     Affine { x: Fp2, y: Fp2 },
+}
+
+/// Independent arithmetic for `y^2=x^3+a2*x^2+a4*x+a6`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct OracleCubic {
+    a2: u8,
+    a4: u8,
+    a6: u8,
+}
+
+impl OracleCubic {
+    fn rhs(self, x: Fp2) -> Fp2 {
+        x.add(Fp2::base(self.a2))
+            .mul(x)
+            .add(Fp2::base(self.a4))
+            .mul(x)
+            .add(Fp2::base(self.a6))
+    }
+
+    fn on_curve(self, point: OraclePoint) -> bool {
+        match point {
+            OraclePoint::Infinity => true,
+            OraclePoint::Affine { x, y } => y.square() == self.rhs(x),
+        }
+    }
+
+    fn add(self, left: OraclePoint, right: OraclePoint) -> OraclePoint {
+        let (x1, y1, x2, y2) = match (left, right) {
+            (OraclePoint::Infinity, point) | (point, OraclePoint::Infinity) => return point,
+            (OraclePoint::Affine { x: x1, y: y1 }, OraclePoint::Affine { x: x2, y: y2 }) => {
+                (x1, y1, x2, y2)
+            }
+        };
+        let slope = if x1 == x2 {
+            if y1.add(y2).is_zero() {
+                return OraclePoint::Infinity;
+            }
+            Fp2::base(3)
+                .mul(x1.square())
+                .add(Fp2::base(2 * self.a2 % P).mul(x1))
+                .add(Fp2::base(self.a4))
+                .mul(Fp2::base(2).mul(y1).inv())
+        } else {
+            y2.sub(y1).mul(x2.sub(x1).inv())
+        };
+        let x3 = slope.square().sub(Fp2::base(self.a2)).sub(x1).sub(x2);
+        let y3 = slope.mul(x1.sub(x3)).sub(y1);
+        let result = OraclePoint::Affine { x: x3, y: y3 };
+        assert!(self.on_curve(result));
+        result
+    }
+
+    fn points(self) -> Vec<OraclePoint> {
+        let mut points = vec![OraclePoint::Infinity];
+        for x in 0..P {
+            for y in 0..P {
+                let point = OraclePoint::Affine {
+                    x: Fp2::base(x),
+                    y: Fp2::base(y),
+                };
+                if self.on_curve(point) {
+                    points.push(point);
+                }
+            }
+        }
+        points
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1045,6 +1157,125 @@ fn oracle_pullback(point: OraclePoint, classes: &[ClassTriple]) -> usize {
     class_index(classes, &triple)
 }
 
+fn companion_curve(coefficients: [u8; 3]) -> OracleCubic {
+    OracleCubic {
+        a2: coefficients[0],
+        a4: coefficients[1],
+        a6: coefficients[2],
+    }
+}
+
+fn companion_affine_image(source_x: Fp2, source_y: Fp2, scale: u8) -> OraclePoint {
+    if source_x.is_zero() {
+        return OraclePoint::Infinity;
+    }
+    let x2 = source_x.square();
+    let x3 = x2.mul(source_x);
+    OraclePoint::Affine {
+        x: Fp2::base(scale).mul(x2.inv()),
+        y: Fp2::base(scale).mul(source_y).mul(x3.inv()),
+    }
+}
+
+fn oracle_companion_pushforward_with_infinities(
+    divisor: &EffectiveDivisor,
+    curve: OracleCubic,
+    g0: u8,
+    include_infinities: bool,
+) -> OraclePoint {
+    let mut sum = OraclePoint::Infinity;
+    for (place, multiplicity) in &divisor.finite {
+        let degree = place.h.degree().unwrap();
+        assert!(degree <= 2, "canonical support must split over F_(p^2)");
+        let roots = roots_fp2(&place.h);
+        assert_eq!(roots.len(), degree);
+        for root in roots {
+            let source_y = eval_fp2(&place.v, root);
+            assert_eq!(source_y.square(), eval_fp2(&curve_polynomial(), root));
+            let image = companion_affine_image(root, source_y, g0);
+            assert!(curve.on_curve(image));
+            for _ in 0..*multiplicity {
+                sum = curve.add(sum, image);
+            }
+        }
+    }
+    if include_infinities {
+        let plus = OraclePoint::Affine {
+            x: Fp2::default(),
+            y: Fp2::base(g0),
+        };
+        let minus = OraclePoint::Affine {
+            x: Fp2::default(),
+            y: Fp2::base(fp(-i16::from(g0))),
+        };
+        assert!(curve.on_curve(plus));
+        assert!(curve.on_curve(minus));
+        for _ in 0..divisor.infinity_plus {
+            sum = curve.add(sum, plus);
+        }
+        for _ in 0..divisor.infinity_minus {
+            sum = curve.add(sum, minus);
+        }
+    }
+    match sum {
+        OraclePoint::Infinity => {}
+        OraclePoint::Affine { x, y } => {
+            assert_eq!(x.b, 0, "companion pushforward x did not descend to F_p");
+            assert_eq!(y.b, 0, "companion pushforward y did not descend to F_p");
+        }
+    }
+    sum
+}
+
+fn oracle_companion_pushforward(
+    divisor: &EffectiveDivisor,
+    curve: OracleCubic,
+    g0: u8,
+) -> OraclePoint {
+    oracle_companion_pushforward_with_infinities(divisor, curve, g0, true)
+}
+
+fn oracle_companion_pullback(
+    point: OraclePoint,
+    classes: &[ClassTriple],
+    curve: OracleCubic,
+    g0: u8,
+) -> usize {
+    assert!(curve.on_curve(point));
+    let triple = match point {
+        OraclePoint::Infinity => ClassTriple {
+            u: Poly::one(),
+            v: Poly::zero(),
+            n_plus: 1,
+        },
+        OraclePoint::Affine { x, y } => {
+            assert_eq!(x.b, 0);
+            assert_eq!(y.b, 0);
+            if x.is_zero() {
+                assert_eq!(y.square(), Fp2::base(g0).square());
+                ClassTriple {
+                    u: Poly::one(),
+                    v: Poly::zero(),
+                    n_plus: if y == Fp2::base(g0) { 2 } else { 0 },
+                }
+            } else {
+                let reciprocal_x = x.inv();
+                let source_square = Fp2::base(g0).mul(reciprocal_x);
+                let ordinate_slope = y.mul(reciprocal_x);
+                assert_eq!(source_square.b, 0);
+                assert_eq!(ordinate_slope.b, 0);
+                ClassTriple {
+                    u: Poly::new(vec![fp(-i16::from(source_square.a)), 0, 1]),
+                    v: Poly::new(vec![0, ordinate_slope.a]),
+                    n_plus: 0,
+                }
+            }
+        }
+    };
+    assert!(valid_class(&triple));
+    class_index(classes, &triple)
+}
+
 fn fp_poly(polynomial: &Poly) -> FpPoly {
     FpPoly::from_coeffs(
         polynomial
@@ -1112,6 +1343,186 @@ fn to_production_point(point: OraclePoint) -> PrimeEllipticPointP {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum SourceGeometricPoint {
+    InfinityMinus,
+    InfinityPlus,
+    Affine { x: Fp2, y: Fp2 },
+}
+
+fn effective_signature(divisor: &EffectiveDivisor) -> Vec<SourceGeometricPoint> {
+    let mut signature = Vec::with_capacity(2);
+    for _ in 0..divisor.infinity_minus {
+        signature.push(SourceGeometricPoint::InfinityMinus);
+    }
+    for _ in 0..divisor.infinity_plus {
+        signature.push(SourceGeometricPoint::InfinityPlus);
+    }
+    for (place, multiplicity) in &divisor.finite {
+        let roots = roots_fp2(&place.h);
+        assert_eq!(roots.len(), place.h.degree().unwrap());
+        for root in roots {
+            let point = SourceGeometricPoint::Affine {
+                x: root,
+                y: eval_fp2(&place.v, root),
+            };
+            for _ in 0..*multiplicity {
+                signature.push(point);
+            }
+        }
+    }
+    signature.sort();
+    assert_eq!(signature.len(), 2);
+    signature
+}
+
+fn quintic_point_to_source(t: Fp2, ordinate: Fp2, x0: u8) -> SourceGeometricPoint {
+    if t.is_zero() {
+        assert_eq!(ordinate.square(), Fp2::base(1));
+        return if ordinate == Fp2::base(1) {
+            SourceGeometricPoint::InfinityPlus
+        } else {
+            assert_eq!(ordinate, Fp2::base(P - 1));
+            SourceGeometricPoint::InfinityMinus
+        };
+    }
+    let t_inverse = t.inv();
+    SourceGeometricPoint::Affine {
+        x: Fp2::base(x0).add(t_inverse),
+        y: ordinate.mul(t_inverse.square().mul(t_inverse)),
+    }
+}
+
+fn production_support_signature(divisor: &ProductionDivisor, x0: u8) -> Vec<SourceGeometricPoint> {
+    let degree = divisor.degree();
+    if degree == 0 {
+        return Vec::new();
+    }
+    let support = Poly::new(
+        divisor
+            .u_coeffs()
+            .into_iter()
+            .map(|coefficient| coefficient as u8)
+            .collect(),
+    );
+    let ordinate = Poly::new(
+        divisor
+            .v_coeffs()
+            .into_iter()
+            .map(|coefficient| coefficient as u8)
+            .collect(),
+    );
+    let roots = roots_fp2(&support);
+    assert!(!roots.is_empty());
+    let repetitions = match (degree, roots.len()) {
+        (1, 1) | (2, 2) => 1,
+        (2, 1) => 2,
+        _ => panic!("unexpected production support splitting"),
+    };
+    let mut signature = Vec::with_capacity(degree);
+    for root in roots {
+        let point = quintic_point_to_source(root, eval_fp2(&ordinate, root), x0);
+        for _ in 0..repetitions {
+            signature.push(point);
+        }
+    }
+    signature.sort();
+    assert_eq!(signature.len(), degree);
+    signature
+}
+
+fn production_class_index(
+    divisor: &ProductionDivisor,
+    effective: &[EffectiveDivisor],
+    identity: usize,
+    x0: u8,
+) -> usize {
+    if divisor.is_identity() {
+        return identity;
+    }
+    let mut signature = production_support_signature(divisor, x0);
+    if divisor.degree() == 1 {
+        signature.push(SourceGeometricPoint::Affine {
+            x: Fp2::base(x0),
+            y: Fp2::default(),
+        });
+        signature.sort();
+    }
+    assert_eq!(signature.len(), 2);
+    effective
+        .iter()
+        .position(|candidate| effective_signature(candidate) == signature)
+        .expect("production odd-chart class must have an independent balanced representative")
+}
+
+fn enumerate_production_divisors(bielliptic: &Bielliptic) -> Vec<ProductionDivisor> {
+    let mut divisors = bielliptic.jac.divisors_with_u(&[1]).unwrap();
+    for constant in 0..u64::from(P) {
+        divisors.extend(bielliptic.jac.divisors_with_u(&[constant, 1]).unwrap());
+    }
+    for constant in 0..u64::from(P) {
+        for linear in 0..u64::from(P) {
+            divisors.extend(
+                bielliptic
+                    .jac
+                    .divisors_with_u(&[constant, linear, 1])
+                    .unwrap(),
+            );
+        }
+    }
+    divisors.sort();
+    divisors.dedup();
+    divisors
+}
+
+fn chained_point(point: OraclePoint) -> Option<(ProductionF2, ProductionF2)> {
+    match point {
+        OraclePoint::Infinity => None,
+        OraclePoint::Affine { x, y } => {
+            assert_eq!(x.b, 0);
+            assert_eq!(y.b, 0);
+            Some((
+                ProductionF2::base(u64::from(x.a)),
+                ProductionF2::base(u64::from(y.a)),
+            ))
+        }
+    }
+}
+
+fn oracle_chained_point(point: &Option<(ProductionF2, ProductionF2)>) -> OraclePoint {
+    match point {
+        None => OraclePoint::Infinity,
+        Some((x, y)) => {
+            assert_eq!(x.b, 0);
+            assert_eq!(y.b, 0);
+            OraclePoint::Affine {
+                x: Fp2::base(x.a as u8),
+                y: Fp2::base(y.a as u8),
+            }
+        }
+    }
+}
+
+fn original_to_shifted(point: OraclePoint) -> OraclePoint {
+    match point {
+        OraclePoint::Infinity => OraclePoint::Infinity,
+        OraclePoint::Affine { x, y } => OraclePoint::Affine {
+            x: x.sub(Fp2::base(COVER_SHIFT)),
+            y,
+        },
+    }
+}
+
+fn shifted_to_original(point: OraclePoint) -> OraclePoint {
+    match point {
+        OraclePoint::Infinity => OraclePoint::Infinity,
+        OraclePoint::Affine { x, y } => OraclePoint::Affine {
+            x: x.add(Fp2::base(COVER_SHIFT)),
+            y,
+        },
+    }
+}
+
 fn short_to_montgomery_coordinates(
     point: OraclePoint,
     montgomery_a: u8,
@@ -1139,6 +1550,303 @@ fn montgomery_on_curve(point: &PrimeMontgomeryPointP, a: u8, b: u8) -> bool {
             let y = y.to_u8().unwrap();
             b * y % P * y % P == (x * x % P * x + a * x % P * x + x) % P
         }
+    }
+}
+
+fn verify_independent_companion(
+    classes: &[ClassTriple],
+    effective: &[EffectiveDivisor],
+    table: &[Vec<usize>],
+    identity: usize,
+) -> (OracleCubic, u8) {
+    let (expected_g, expected_companion, expected_order, _) =
+        COMPANION_EXPECTATION.expect("companion expectation is configured");
+    let actual_g = [
+        CURVE_COEFFICIENTS[0],
+        CURVE_COEFFICIENTS[2],
+        CURVE_COEFFICIENTS[4],
+        CURVE_COEFFICIENTS[6],
+    ];
+    assert_eq!(actual_g, expected_g);
+    assert_eq!(actual_g[3], 1);
+    let g0 = actual_g[0];
+    assert_ne!(g0, 0);
+    let actual_companion = [actual_g[1], actual_g[2] * g0 % P, g0 * g0 % P];
+    assert_eq!(actual_companion, expected_companion);
+    let curve = companion_curve(actual_companion);
+    let points = curve.points();
+    assert_eq!(points.len(), expected_order);
+
+    // Independently close the tiny target law before using it in a map check.
+    for left in points.iter().copied() {
+        for right in points.iter().copied() {
+            let sum = curve.add(left, right);
+            assert!(points.contains(&sum));
+            assert_eq!(curve.add(left, right), curve.add(right, left));
+            for third in points.iter().copied() {
+                assert_eq!(
+                    curve.add(curve.add(left, right), third),
+                    curve.add(left, curve.add(right, third))
+                );
+            }
+        }
+    }
+
+    let pushes = effective
+        .iter()
+        .map(|divisor| oracle_companion_pushforward(divisor, curve, g0))
+        .collect::<Vec<_>>();
+    let deck = effective
+        .iter()
+        .map(|divisor| effective_index(effective, &divisor.companion_deck_transform()))
+        .collect::<Vec<_>>();
+
+    for point in points.iter().copied() {
+        let pulled = oracle_companion_pullback(point, classes, curve, g0);
+        assert_eq!(
+            pushes[pulled],
+            curve.add(point, point),
+            "independent companion pi_* pi^* = [2] failed"
+        );
+        assert_eq!(
+            oracle_pushforward(&effective[pulled]),
+            OraclePoint::Infinity,
+            "independent primary pi_* companion_pi^* cross composite was nonzero"
+        );
+    }
+    for point in target_points() {
+        let pulled = oracle_pullback(point, classes);
+        assert_eq!(
+            pushes[pulled],
+            OraclePoint::Infinity,
+            "independent companion_pi_* primary_pi^* cross composite was nonzero"
+        );
+    }
+
+    let mut wrong_deck_rejected = false;
+    let mut missing_infinity_rejected = false;
+    for (index, divisor) in effective.iter().enumerate() {
+        let pulled = oracle_companion_pullback(pushes[index], classes, curve, g0);
+        assert_eq!(
+            pulled, table[index][deck[index]],
+            "independent companion pi^* pi_* = 1 + deck_* failed for class {index}"
+        );
+        assert_eq!(
+            divisor
+                .companion_deck_transform()
+                .companion_deck_transform(),
+            *divisor
+        );
+        assert_eq!(
+            divisor.companion_deck_transform(),
+            divisor.deck_transform().involution()
+        );
+        let wrong_deck = effective_index(effective, &divisor.deck_transform());
+        wrong_deck_rejected |= table[index][wrong_deck] != pulled;
+
+        let primary_component = oracle_pullback(oracle_pushforward(divisor), classes);
+        let companion_component = pulled;
+        assert_eq!(
+            table[primary_component][companion_component],
+            oracle_scalar_mul(table, identity, index, 2),
+            "independent full-J decomposition failed for class {index}"
+        );
+
+        if divisor.infinity_plus != 0 || divisor.infinity_minus != 0 {
+            missing_infinity_rejected |=
+                oracle_companion_pushforward_with_infinities(divisor, curve, g0, false)
+                    != pushes[index];
+        }
+    }
+    assert!(
+        wrong_deck_rejected,
+        "forgetting the companion ordinate sign was not rejected"
+    );
+    assert!(
+        missing_infinity_rejected,
+        "dropping the companion infinity correction was not rejected"
+    );
+
+    for left in 0..effective.len() {
+        for right in 0..effective.len() {
+            assert_eq!(
+                pushes[table[left][right]],
+                curve.add(pushes[left], pushes[right]),
+                "independent companion pushforward was not additive for {left}+{right}"
+            );
+        }
+    }
+
+    // The reciprocal map must use g0 in both coordinates. This fixture has
+    // g0 != 1, so the tempting unscaled formula is a genuine known-false arm.
+    let wrong_scale_rejected = (1..P).any(|source_x| {
+        (0..P).any(|source_y| {
+            let source_x_fp2 = Fp2::base(source_x);
+            let source_y_fp2 = Fp2::base(source_y);
+            source_y_fp2.square() == eval_fp2(&curve_polynomial(), source_x_fp2)
+                && !curve.on_curve(companion_affine_image(source_x_fp2, source_y_fp2, 1))
+        })
+    });
+    assert!(
+        wrong_scale_rejected,
+        "the unscaled reciprocal mutation unexpectedly survived"
+    );
+
+    // z=0 is the pair of ramified infinity images, not an absent fibre.
+    let zero_points = points
+        .iter()
+        .copied()
+        .filter(|point| matches!(point, OraclePoint::Affine { x, .. } if x.is_zero()))
+        .collect::<Vec<_>>();
+    assert_eq!(zero_points.len(), 2);
+    for point in zero_points {
+        let pulled = oracle_companion_pullback(point, classes, curve, g0);
+        assert_ne!(pulled, identity);
+        assert!(matches!(classes[pulled].u.degree(), Some(0)));
+        assert!(matches!(classes[pulled].n_plus, 0 | 2));
+    }
+
+    eprintln!(
+        "independent companion counters: source_classes={}, primary_target_self={}, primary_source_self={}, companion_target_self={}, companion_source_self={}, cross_compositions={}, full_j_classes={}",
+        effective.len(),
+        target_points().len(),
+        effective.len(),
+        points.len(),
+        effective.len(),
+        points.len() + target_points().len(),
+        effective.len(),
+    );
+    (curve, g0)
+}
+
+fn verify_production_companion(
+    classes: &[ClassTriple],
+    effective: &[EffectiveDivisor],
+    table: &[Vec<usize>],
+    identity: usize,
+    companion_curve: OracleCubic,
+    g0: u8,
+) {
+    let (expected_g, expected_companion, expected_order, expected_x0) =
+        COMPANION_EXPECTATION.expect("companion expectation is configured");
+    let geometry = CompanionQuotientGeometry::try_new(
+        BigUint::from(P),
+        BigUint::from(TARGET_A),
+        BigUint::from(TARGET_B),
+        BigUint::from(COVER_SHIFT),
+    )
+    .unwrap();
+    assert_eq!(
+        geometry
+            .shifted_cubic()
+            .each_ref()
+            .map(|value| value.to_u8().unwrap()),
+        expected_g
+    );
+    assert_eq!(
+        geometry
+            .companion_coefficients()
+            .each_ref()
+            .map(|value| value.to_u8().unwrap()),
+        expected_companion
+    );
+
+    let bielliptic = Bielliptic::new(u64::from(P), expected_g.map(u64::from)).unwrap();
+    assert_eq!(bielliptic.x0, u64::from(expected_x0));
+    assert_eq!(
+        bielliptic.jac.jacobian_order().unwrap() as usize,
+        EXPECTED_JACOBIAN_ORDER
+    );
+    assert_eq!(bielliptic.e1.order() as usize, EXPECTED_TARGET_ORDER);
+    assert_eq!(bielliptic.e2.order() as usize, expected_order);
+    assert_eq!(
+        [bielliptic.e2.a2, bielliptic.e2.a4, bielliptic.e2.a6],
+        expected_companion.map(u64::from)
+    );
+
+    let production = enumerate_production_divisors(&bielliptic);
+    assert_eq!(production.len(), EXPECTED_JACOBIAN_ORDER);
+    let mapping = production
+        .iter()
+        .map(|divisor| production_class_index(divisor, effective, identity, expected_x0))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        mapping.iter().copied().collect::<BTreeSet<_>>().len(),
+        effective.len()
+    );
+
+    // The explicit chart bridge is checked before production map outputs.
+    // No production group operation participates in this class bijection.
+    for left in 0..production.len() {
+        for right in 0..production.len() {
+            let sum = bielliptic.jac.add(&production[left], &production[right]);
+            assert_eq!(
+                production_class_index(&sum, effective, identity, expected_x0),
+                table[mapping[left]][mapping[right]],
+                "production odd-chart group law mismatch for {left}+{right}"
+            );
+        }
+    }
+
+    for (position, divisor) in production.iter().enumerate() {
+        let index = mapping[position];
+        let primary_push = shifted_to_original(oracle_chained_point(
+            &bielliptic.push(Quotient::E1, divisor),
+        ));
+        let companion_push = oracle_chained_point(&bielliptic.push(Quotient::E2, divisor));
+        assert_eq!(primary_push, oracle_pushforward(&effective[index]));
+        assert_eq!(
+            companion_push,
+            oracle_companion_pushforward(&effective[index], companion_curve, g0)
+        );
+
+        let primary_pull = bielliptic.pull(Quotient::E1, &bielliptic.push(Quotient::E1, divisor));
+        let companion_pull = bielliptic.pull(Quotient::E2, &bielliptic.push(Quotient::E2, divisor));
+        let primary_index = production_class_index(&primary_pull, effective, identity, expected_x0);
+        let companion_index =
+            production_class_index(&companion_pull, effective, identity, expected_x0);
+        assert_eq!(
+            primary_index,
+            oracle_pullback(oracle_pushforward(&effective[index]), classes)
+        );
+        assert_eq!(
+            companion_index,
+            oracle_companion_pullback(
+                oracle_companion_pushforward(&effective[index], companion_curve, g0),
+                classes,
+                companion_curve,
+                g0,
+            )
+        );
+        assert_eq!(
+            production_class_index(
+                &bielliptic.jac.add(&primary_pull, &companion_pull),
+                effective,
+                identity,
+                expected_x0,
+            ),
+            oracle_scalar_mul(table, identity, index, 2)
+        );
+    }
+
+    for point in target_points() {
+        let shifted = original_to_shifted(point);
+        let production_point = chained_point(shifted);
+        let pulled = bielliptic.pull(Quotient::E1, &production_point);
+        assert_eq!(
+            production_class_index(&pulled, effective, identity, expected_x0),
+            oracle_pullback(point, classes)
+        );
+        assert_eq!(bielliptic.push(Quotient::E2, &pulled), None);
+    }
+    for point in companion_curve.points() {
+        let production_point = chained_point(point);
+        let pulled = bielliptic.pull(Quotient::E2, &production_point);
+        assert_eq!(
+            production_class_index(&pulled, effective, identity, expected_x0),
+            oracle_companion_pullback(point, classes, companion_curve, g0)
+        );
+        assert_eq!(bielliptic.push(Quotient::E1, &pulled), None);
     }
 }
 
@@ -1358,6 +2066,11 @@ fn exhaustive_picard_oracle_checks_arithmetic_and_both_transfer_compositions() {
 
     assert_eq!(target_points().len(), EXPECTED_TARGET_ORDER);
 
+    // Optional paired-quotient fixture: complete every independent
+    // companion and full-J assertion before constructing production objects.
+    let independent_companion = COMPANION_EXPECTATION
+        .map(|_| verify_independent_companion(&classes, &effective, &table, identity));
+
     // Only now compare production code against the complete oracle above.
     if let Some(fixture) = edwards_fixture() {
         assert_edwards_production_matches(fixture, &classes, &effective, &table, identity);
@@ -1372,6 +2085,9 @@ fn exhaustive_picard_oracle_checks_arithmetic_and_both_transfer_compositions() {
         );
     } else {
         assert_direct_production_matches(&classes, &effective, &table, identity);
+    }
+    if let Some((curve, g0)) = independent_companion {
+        verify_production_companion(&classes, &effective, &table, identity, curve, g0);
     }
 }
 
