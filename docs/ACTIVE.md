@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [x] Bind actual80 Miller divisor/norm identities in independent Rust (100 prefixes/99 cubic identities/5 changed-input rejects), qualify degree3 explicit Weierstrass controls (168 points/7396 pairs), and publish the source-linked global proof argument for review; canonical End-gap promotion withheld (Codex, completed component 2026-11-30, branch research/conductor80-compact-certificate-20261130, tracking PR #6034, source PRs #6035/#6037; result continuation pending). [pcc:unverified]
+- [x] Bind actual80 Miller divisor/norm identities in independent Rust (100 prefixes/99 cubic identities/5 changed-input rejects), qualify degree3 explicit Weierstrass controls (168 points/7396 pairs), and publish the source-linked global proof argument for review; canonical End-gap promotion withheld (Codex, completed component 2026-11-30, branch research/conductor80-compact-certificate-20261130, tracking PR #6034, source PRs #6035/#6037; result PR #6045). [pcc:unverified]
 - [ ] Obtain independent review of the actual80 compact normalization/descent/dual/CM-stability proof and compute the conventional80-bit target Weierstrass coefficients; original certified80-bit conductor-crossing goal remains active (Codex, branch research/conductor80-compact-certificate-20261130; see rust-compact-global-certificate-20261130/REPORT.md). [pcc:unverified]
 
 - [x] Integrate the existing odd-prime genus-3 rational quadratic cover as a
