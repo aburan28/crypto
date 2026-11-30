@@ -279,7 +279,7 @@ test body. Same-implementation corpus replay does not close that obligation.
 
 The current `odd-transfer-catalog` corpus contains all 33,697 odd maps and
 1,084 named bindings. Its 25,956,782 canonical bytes have SHA-256
-`3bbf098df06ab8dc9d3604dbce0e1d629a47cb9b7a97889d92bb47df80ee7485`.
+`90817ceffb24c9ab1e55f2529196d6864e01c1cf2d468e5c47ad860572d54b2b`.
 It was generated from producer commit
 `fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` with framed source digest
 `427d025fa7767d41ea2869874cdb5c28288a868c2df9145002625fc17e866a78`.
@@ -290,13 +290,37 @@ replay exits `0`. These are local same-implementation and source-custody
 receipts, not an independent divisor-map oracle or hosted package replay.
 
 The current binary corpus is 495,590 bytes at SHA-256
-`35b15eac1b4bbd0e74fe4ef013de39565b66de20bd667cf23d4ffc5f31344bfa`,
+`8d8fb1de5ea139ee76fdb95878d4dd2670115508c34611ed8ff3bbfa3b06fcd1`,
 from producer `1f731506ba168593c0d51ec1d42faa51ee836ab7`, with source digest
 `3d4ee6e7cad7361d674c433da1b2b6c901c770c00d2e85e52e5b7ac111ac708b`.
 It retains all 176 binary rows: 144 maps carry 147 named bindings and 32 have
 none. All 147 named records pass the recorded conditional transfer checks and
 none fail. This does not by itself prove that each declared annihilator is the
 exact subgroup order.
+
+The package-head `801f034025306ef71ae13cb9356dd8584a1659c7` artifacts remain the
+immediate metadata-only predecessors. They bound registry SHA-256
+`2e927513f51802827ee918068a71462b86ef07601e8f236b987508b2eb2195f0`
+and cover-graph SHA-256
+`13273d6361fa6166cef3ef1690639e747e99a65674dba90bbfb4d4672039f348`.
+The binary corpus/canonical/source hashes were respectively
+`35b15eac1b4bbd0e74fe4ef013de39565b66de20bd667cf23d4ffc5f31344bfa`,
+`b9ae6839a23b94a6ad524bd4b76c46d9e0b76da15eb0f89647bf47c4164130a3`,
+and
+`44b322e2c93af7fcb32749a448a11d7413d584008e484d338eb292f2c10cd665`;
+the odd corpus/canonical hashes were
+`3bbf098df06ab8dc9d3604dbce0e1d629a47cb9b7a97889d92bb47df80ee7485`
+and
+`0979d85a5be31a62bcbe7d5178dace2b7d0537895f3eeff3bcc28b95a29f3076`,
+while the odd source receipt remains
+`5889d3a64c7154f2ce0ef6dd6dec0f01ba2cb486b486fcaa7734bc47dcde0607`.
+The current artifacts bind registry
+`57bb99abf09a4e7b3f4cba00eac88cbca7524123c0bc0426d98b92a396f41885`
+and cover graph
+`32afa6661999572587a695fe7659207cc24961135b15c838fe7da8d76a963b29`.
+Only those input metadata digests changed; the producers, source digests, map
+inventories, named-binding partitions, and arithmetic dispositions are
+unchanged. [pcc:unverified]
 
 The immediate binary predecessor from producer
 `fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` remains historical: its
