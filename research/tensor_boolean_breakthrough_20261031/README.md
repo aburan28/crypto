@@ -510,8 +510,32 @@ The null changes only the global wiring of interior ports while preserving the v
     end-to-end composition remain separate. `lake build
     GrowingArityDiagonalSchedule` completes 9,699 jobs and the full scoped
     proof gate reports `PASS 721 thm 0 trusted`. [pcc:unverified]
-39. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-40. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+39. **Kernel-checked 2026-11-30:** `ECDLPScheduledAdapter` removes the
+    unnecessarily strong all-arities-uniform engine premise from the final
+    cost composition. Three phase costs that are independently
+    subexponential on `ProductionGrowingSchedule` remain subexponential after
+    summation and the exact two-retry charge. Instantiating the engine field
+    with `ConcreteExplicitEngineCost` leaves exactly four named obligations:
+    scheduled relation/linear-algebra cost, scheduled arity/value-bound setup
+    plus recovery/verification cost, complete semantic correctness, and
+    seed-independent round charging.
+    The arithmetic bridge uses only `propext`; its concrete instantiation uses
+    the standard Mathlib axiom set. `lake build ECDLPScheduledAdapter`
+    completes 9,700 jobs and the full scoped proof gate reports
+    `PASS 727 thm 0 trusted`. [pcc:unverified]
+40. **Kernel-checked 2026-11-30:** `ECDLPScheduledPhaseBounds` proves that
+    eventual unboundedness of `ProductionGrowingSchedule` absorbs the dense
+    relation exponent `c*L/m`. It also proves that a fixed polynomial
+    residual times `2^(c*L/m)` and any fixed polynomial schedule/setup,
+    recovery, and verification cost are subexponential on that schedule, and
+    composes those bounds with the concrete engine and two-retry adapter. The
+    final theorem retains the actual machine-to-envelope inequalities,
+    semantic correctness, and seed-independent charging as explicit inputs;
+    paper notation `p^(3/m+o(1))` does not instantiate them. `lake build
+    ECDLPScheduledPhaseBounds` completes 9,701 jobs and the full scoped proof
+    gate reports `PASS 737 thm 0 trusted`. [pcc:unverified]
+41. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+42. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 
@@ -563,6 +587,12 @@ This hybrid requirement is a pre-freeze clarification of the original tag-only d
   — explicit production `UniReq` exponent, executable bounded-search growing
   schedule, eventual-unboundedness proof, and complete scheduled `engFullH`
   subexponential runtime theorem.
+- [`lean/ECDLPScheduledAdapter.lean`](lean/ECDLPScheduledAdapter.lean) — exact
+  schedule-specific three-phase/two-retry composition and the concrete
+  remaining-phases certificate after instantiating the engine bound.
+- [`lean/ECDLPScheduledPhaseBounds.lean`](lean/ECDLPScheduledPhaseBounds.lean)
+  — exact dense `2^(cL/m)` plus polynomial-residual relation envelope,
+  polynomial-overhead bridge, and conditional concrete adapter composition.
 - [`lean-zsmul-torsion/`](lean-zsmul-torsion/) — exact-pin Lean proof that scalar torsion forces the full squared division polynomial `ΨSq` to vanish.
 - [`lean/DilationSemaevBridge.lean`](lean/DilationSemaevBridge.lean) — exact
   canonical-family bridge to upstream `DilationNondeg`; vanishing and the

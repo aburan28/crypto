@@ -503,6 +503,84 @@ PCC-20261118-06e657  semantic-premise countermodel
 
 [pcc:unverified]
 
+## 2026-11-30 schedule-specific ECDLP adapter composition
+
+`ECDLPScheduledAdapter.lean` proves that three phase costs which are each
+subexponential on the same schedule remain subexponential after their exact
+sum and the two-retry charge. It then instantiates the engine phase with
+`ConcreteExplicitEngineCost` on `ProductionGrowingSchedule`.
+
+The resulting certificate retains four fields rather than silently claiming
+them: semantic correctness, seed-independent round cost, scheduled
+relation/linear-algebra cost, and scheduled arity/value-bound setup plus
+recovery/verification cost. The `engFullH` theorem receives the selected arity
+as a parameter, so it does not charge evaluation of the bounded-search
+schedule; that work belongs in the remaining overhead field.
+Repository/source search found no checked natural-number operation-count
+theorem for `primeHowell`/`fieldHowell`; those files currently establish
+correctness specifications. The pinned paper's Section 6 cost discussion is
+therefore a source for the intended estimates, not a Lean instantiation.
+
+Validation command and result:
+
+```text
+lake build ECDLPScheduledAdapter
+Build completed successfully (9700 jobs).
+```
+
+The complete staged proof gate reports:
+
+```text
+PASS 727 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+A temporary axiom audit reported `[propext]` for
+`along_schedule_three_phase_two_retry` and
+`[propext, Classical.choice, Quot.sound]` for the concrete scheduled adapter
+theorem. The temporary file was removed.
+
+[pcc:unverified]
+
+## 2026-11-30 scheduled relation and polynomial-overhead bridges
+
+`ECDLPScheduledPhaseBounds.lean` proves that eventual unboundedness of
+`ProductionGrowingSchedule` implies domination of every fixed denominator.
+Consequently the exact dense exponent `c*(L/m)` is sublinear on that schedule.
+The file separately imports the checked upstream `poly_subexp` theorem and
+proves closure under products, yielding a relation envelope
+
+```text
+polyCoefficient * (L+1)^degree * 2^(relationCoefficient * (L/m)).
+```
+
+It also proves that any fixed polynomial overhead is subexponential on every
+schedule. The final adapter theorem consumes pointwise inequalities from the
+actual relation and overhead costs to these envelopes, plus semantic
+correctness and seed-independent round charging. Those inputs remain
+premises: this result does not turn the paper's `p^(3/m+o(1))` notation into
+an executable operation-count theorem.
+
+Validation command and result:
+
+```text
+lake build ECDLPScheduledPhaseBounds
+Build completed successfully (9701 jobs).
+```
+
+The complete staged proof gate reports:
+
+```text
+PASS 737 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+A temporary axiom audit found no project-specific axiom. The unboundedness to
+denominator theorem is axiom-free; product closure uses `[propext,
+Quot.sound]`; the dense, polynomial, and final composition theorems use the
+standard `[propext, Classical.choice, Quot.sound]` set. The temporary audit
+file was removed.
+
+[pcc:unverified]
+
 ## 2026-11-30 explicit growing-arity production schedule
 
 Requested scope was a growing-arity upper bound for the production `UniReq`
