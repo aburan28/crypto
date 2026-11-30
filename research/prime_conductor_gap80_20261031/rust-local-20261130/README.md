@@ -259,3 +259,10 @@ that checked image and all three actual main images. Whole raw archive and
 extraction/repack receipts are preserved; dual-prerequisites.sha256 freezes
 the successful check, kernel certificate and generated input before dual-map-a.
 No dual composition has yet been evaluated. [pcc:unverified]
+
+Dual-map-a completes, exit0 and empty stderr, all three actual main-image inputs
+and three finite dual outputs. Boundaries04:09:35Z–04:25:07Z span932seconds,
+an L0 constructor diagnostic only. Whole raw archive and extraction/repack
+receipts are preserved as dual-map-a.*. Normalized compositions and inverse
+transfer remain pending until `bash endpoint-run.sh dual-check a` passes.
+[pcc:unverified]
