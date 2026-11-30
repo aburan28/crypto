@@ -11,6 +11,7 @@ implementation or execution:
 - `PROTOCOL.md`
 - `seed-manifest.json`
 - `assessment.json`
+- `CAPACITY.md` (existing-evidence resource preflight; no tangent outcomes)
 
 The bounded gate is at least 512 independently replayed tangent relations and
 at most two promoted P-192 columns per unit of rank gain, compared with three
