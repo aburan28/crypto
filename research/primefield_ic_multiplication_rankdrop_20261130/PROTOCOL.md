@@ -45,31 +45,35 @@ The research KB was unavailable: `scripts/research-kb status` returned
   pair-code representation remains pair dominated, and A10 requires a
   structural parameter rather than syntax-only MinRank lifting.
 
-No checked source was found applying the exact split factor-base
+No checked source was found applying the exact rational factor-base
 multiplication pencil and quotient-lift presentation below. That search gap is
 not a novelty or priority proof.
 
 ## Exact algebraic bridge
 
-For `E: y^2=x^3+a*x+b`, let `n | p-1`, require `p` not divide `2n`, and
-require every `zeta in mu_n(F_p)` to give two distinct rational curve points.
-The frozen panels meet these split/separable preconditions. Define
+For `E: y^2=x^3+a*x+b`, let `n | p-1` and require `p` not divide `2n`.
+Let `V` be the roots `zeta in mu_n(F_p)` for which the curve fiber consists
+of two distinct rational points, and put
 
 ```text
-R_n = F_p[x,y] / (x^n-1, y^2-(x^3+a*x+b)).
+g_FB(x) = product_(zeta in V) (x-zeta),
+R_FB = F_p[x,y] / (g_FB(x), y^2-(x^3+a*x+b)).
 ```
 
-In the basis `(1,x,...,x^(n-1), y,xy,...,x^(n-1)y)`, multiplication by
-`F=A(x)+B(x)y` is the `2n` square block-circulant pencil
+The frozen panels are separable but not all fully split: `p=31,n=10` has nine
+rational root fibers. In the basis
+`(1,x,...,x^(|V|-1), y,xy,...,x^(|V|-1)y)`, multiplication by
+`F=A(x)+B(x)y` is the `2|V|` square structured pencil
 
 ```text
 M_F = [ M_A       M_(B*f) ]
       [ M_B       M_A     ],       f=x^3+a*x+b,
 ```
 
-where every block is cyclic convolution modulo `x^n-1`. Chinese remaindering
-and the two rational square roots diagonalize `M_F` to the values `F(P)` at
-the `2n` factor-base points. Therefore
+where every block is polynomial multiplication modulo `g_FB`; it is cyclic
+convolution exactly when `g_FB=x^n-1`. Chinese remaindering and the two
+rational square roots diagonalize `M_F` to the values `F(P)` at the `2|V|`
+factor-base points. Therefore
 
 ```text
 nullity(M_F) = #{P in factor base : F(P)=0}.
@@ -90,11 +94,13 @@ Then `F(-T)=0`. With `N=A^2-f*B^2`, exact division defines the monic quartic
 q_F = -N/(x-r).
 ```
 
-Under the split hypotheses, `nullity(M_F)>=4` from four distinct factor-base
-zeros is equivalent to `q_F | x^n-1` after rejecting repeated-abscissa and
-extra-zero exceptions by direct replay. This is exactly Protocol 006's
-remainder zero locus. The only candidate difference is the solver
-presentation below.
+Four distinct factor-base zeros imply `q_F | x^n-1`. Conversely, exact
+divisibility supplies four distinct roots in `mu_n`; a nonsplit fiber cannot be
+a simple norm root over `F_p` (a norm zero there forces both section
+coefficients to vanish and hence a repeated root), while `x^n-1` is squarefree.
+Direct factor-base recovery and group replay remain mandatory. Thus this is
+the Protocol 006 remainder zero locus at the accepted outputs; the only
+candidate difference is the solver presentation below.
 
 ## Frozen quotient-lift candidate
 
@@ -147,7 +153,8 @@ For every cell retain:
    only for its frozen protocol and is not restarted or fitted here.
 2. Direct generic four-point ground truth through the existing 2+2 pair
    control, including exact witness hash and replay.
-3. Multiplication-matrix construction counts, matrix dimension/nonzeros,
+3. Rational-factor-base multiplication-matrix construction counts, its
+   `g_FB` coefficients, matrix dimension/nonzeros,
    direct finite-field ranks, factor-base zero counts, DFT `2x2` block ranks,
    and remainder truth for every recovered section and 32 frozen random
    projective sections per cell.
@@ -202,9 +209,9 @@ The pinned Lean file must prove, over an abstract field where appropriate:
    monic `q` supplies the quotient; and
 5. the target normalization gives `F(-T)=0` and the norm has factor `x-r`.
 
-The proof does not certify the CRT preconditions for empirical curves, the
-Python implementation, solver completeness, timings, or an ECDLP complexity
-claim. No `sorry` or `admit` is allowed.
+The proof does not certify the CRT preconditions or `g_FB` construction for
+the empirical curves, the Python implementation, solver completeness,
+timings, or an ECDLP complexity claim. No `sorry` or `admit` is allowed.
 
 ## Frozen decisions
 
