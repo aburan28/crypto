@@ -503,6 +503,64 @@ PCC-20261118-06e657  semantic-premise countermodel
 
 [pcc:unverified]
 
+## 2026-11-30 ECDLP adapter phase/retry cost composition
+
+The local sources checked before implementation were
+`GrowingArityQuantifierGap.lean`, `UniformScheduleBalance.lean`,
+`UniformEngineCertificate.lean`, `MachinePrimeRetry.lean`, and the pinned
+external theorem audit in `UNIFORM_ENGINE_SOURCE_AUDIT.md`.  The repository
+research-KB wrapper was unavailable, so no KB search result is claimed.
+
+`ECDLPAdapterCost.lean` adds an exact consumer certificate and proves:
+
+- the half-density geometric retry theorem implies fixed-round expected work
+  at most `2 * roundCost`;
+- three phase bounds `cost_i <= 2^e_i` imply the two-retry envelope is at most
+  `2^(3 + e_engine + e_relation + e_overhead)`;
+- one uniform threshold for the three phase bounds produces an
+  `EventualUniformBinaryExponentBound`;
+- the exact balanced phase exponents and the existing schedule hypotheses
+  yield `AlongScheduleSubexponential`, paired with the certificate's supplied
+  semantic-correctness proof.
+
+Validation command and result:
+
+```text
+lake build ECDLPAdapterCost
+Build completed successfully (9696 jobs).
+```
+
+The complete scoped repository proof gate reports:
+
+```text
+PASS 689 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+`tools/lean/lean-health.sh --diff origin/main` reports two changed Lean-project
+files and zero advisory notes.  The research gate reports `STATUS: OK` with no
+touched claims, unverified debt, or new standalone research Markdown file.
+
+A temporary audit module imported the target and ran `#print axioms`:
+
+```text
+'TensorBoundaryBounds.half_density_retry_expected_work' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+'TensorBoundaryBounds.two_retry_three_phase_bound' depends on axioms:
+  [propext, Quot.sound]
+'TensorBoundaryBounds.ECDLPAdapterCostCertificate.eventual_uniform_bound'
+  depends on axioms: [propext, Quot.sound]
+'TensorBoundaryBounds.balanced_adapter_certificate_implies_subexponential'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+The temporary module was removed after the audit.  The result proves the
+generic cost composition.  The concrete ECDLP network semantics, (E)/(N)
+instantiation, the three phase bounds, and fixed per-seed round-cost premise
+are not supplied by this theorem.  An additional command, `lake env
+leanchecker --fresh ECDLPAdapterCost`, remained CPU-active and silent for
+approximately 23 minutes and was manually interrupted; it is not credited as
+a passing check. [pcc:unverified]
+
 No performance run, ECDLP solve, benchmark record, progress point, or
 leaderboard change was produced.
 
@@ -2572,5 +2630,19 @@ The full staged proof gate reports:
 ```text
 PASS 672 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
 ```
+
+[pcc:unverified]
+
+## 2026-11-30 Lean 4.35 source-port replay
+
+The pinned external source was also ported to Lean 4.35.0 and mathlib commit
+`cfc55fc58714a59dc06e6e79edc6d1d95140d3c2`. The exported theorem source
+files are unchanged. The joint target command completed 4,534 jobs, and a new
+axiom print returned the same three standard axioms for both theorems. The
+portable patch, exact pins, verifier, retained ENOSPC attempt and succeeding
+independent replay are recorded in
+[`lean435_port/`](lean435_port/README.md). The patch itself passed a
+detached-base `git apply --unidiff-zero --check`, applied without fuzz, and
+the replay completed all 4,534 jobs with the same axiom output.
 
 [pcc:unverified]
