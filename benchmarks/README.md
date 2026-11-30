@@ -4661,3 +4661,10 @@ cold IC total or matched rho, so it remains outside the admitted results table.
 ### 20261130-conductor44-probe-l0 — diagnostic, outside admitted table
 
 [pcc:unverified] Independently checked44-bit auxiliary quotient/nonkernel image/exact prime-order dual kernel and3-point dual input. One1-image native map,1359.769s wall,n1,L0 unadmitted; no timing ratio or priced bit-work. Source/field/curve scopes remain distinct from pending full44dual/endpoints and original80 goal. [Evidence and inspected PDF/graphs](20261130-conductor44-probe-l0/README.md).
+
+Requalified retained endpoint counts (outside the admitted speed table):
+[degree-311 / Round72, record 1716Z](20261130-p192-degree311-round72-requalified/README.md).
+Supplementary native checks bind 1,213 files and reject all four mutations;
+72 replayed solver outputs and 36 identical endpoint ledgers retain six planted
+recoveries with added transport work. The first invalid record remains intact.
+Exact counters only; no timing ratio, S-score or external performance comparison.
