@@ -606,3 +606,39 @@ so the peak is flat across 4–5 % and there is nothing further from raising `K`
 That is the settled best number of this program: a base-agnostic,
 model-guided, five-seed-verified **13.4×** on the repository's principal
 benchmark `p = 2^31 − 1`.
+
+## Every remaining idea, run
+
+**Threshold regime at `f < f*` (`K = 17M`, 239 anchors = 1.5 %, `2^31−1`).**
+`S` = 3147.4, 2038.5, 6127.2 (median 3147) against 1828.8 at `f*`. The cascade
+does not hold the rows down below `f*` (590–2019 vs 102–356). **Worse — the
+optimum stays at `f*`.**
+
+**Direct anchor targeting** (`examples/pkm_idea_probe.rs`, `2^18`, `n = 258`,
+49 anchors, 200 targets). For each target test only `R − A` over the anchors:
+
+| method | relations | cost | per relation |
+|:--|--:|--:|--:|
+| direct anchor | 20 | 9 317 tests | **466 tests** |
+| full scan | 97 | 200 × 258 columns | **532 quadratic solves** |
+
+A test is one group addition + lookup; a solve is a square root + a few
+multiplications. **Roughly equal** — my earlier "8× worse" kill was wrong (I
+used the column count where the point count belongs). Not a gain, but not a
+loss: the anchor-only stream costs the same per relation as the scan, and every
+relation it finds is cascade fuel (43 % of the scan's relations involve an
+anchor at this `f`).
+
+**Sieve / pair table** (same probe): 66 564 pair additions to serve 200 targets
+— 333 per target against the scan's 258, **1.3× worse already at `n = 258`**,
+and the build is `n²` amortized over `T` targets, so it needs `T > n` to win.
+The whole run needs `T ≈ 500 ≪ n = 16 352` at `2^31`. **Killed**, empirically
+at small `n` and by scaling at large.
+
+**`m = 3`** (`mitm:m=3` against `subtract`, `2^18`, same base):
+`S` = 249.1 against 158.5 — **1.57× worse** at the same instance, before the
+base-size reoptimisation that `m = 3` would additionally require.
+
+**Negation fold:** not runnable as a separate arm, because the `1/2` in
+`|F|²/(2p)` *is* the fold — `R` and `−R` yield the same relation row. There is
+no independent factor 2 to recover.
