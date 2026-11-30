@@ -492,6 +492,10 @@ impl PairParametricEncoding {
         &self.domains
     }
 
+    pub fn semantic_variable_ids(&self) -> &[u32] {
+        &self.semantic_ids
+    }
+
     pub fn target_assumptions(&self, relation: &RelationSpec) -> Result<Vec<i64>, String> {
         self.check_relation(relation)?;
         Ok(self
@@ -675,6 +679,23 @@ impl PairParametricEncoding {
             };
         }
         evaluate_gates(&self.gates, &mut assignment);
+        self.decode_assignment(relation, &assignment)
+    }
+
+    pub fn decode_native_model(
+        &self,
+        relation: &RelationSpec,
+        model: &[bool],
+    ) -> Result<PairRecovery, String> {
+        if model.len() != self.max_variable as usize {
+            return Err(format!(
+                "native model has {} variables; expected {}",
+                model.len(),
+                self.max_variable
+            ));
+        }
+        let mut assignment = vec![false; model.len() + 1];
+        assignment[1..].copy_from_slice(model);
         self.decode_assignment(relation, &assignment)
     }
 
