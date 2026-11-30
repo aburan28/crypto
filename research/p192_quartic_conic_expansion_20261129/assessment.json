@@ -1,6 +1,6 @@
 {
   "format": "correspondence-assessment-draft-v1",
-  "assessment_state": "prospective-bounded-experiment",
+  "assessment_state": "measured-bounded-collection-gain",
   "authority": "companion artifact; not a ledger record or certificate",
   "source": {
     "object_uid": "NIST-P192-prime-order-subgroup",
@@ -59,9 +59,12 @@
       "scope": "prime-order P-192 subgroup"
     },
     "computational_advantage": {
-      "state": "open",
-      "evidence": ["frozen conic experiment not yet run"],
-      "scope": "promoted projected columns per independent conic relation versus 10111/413 vertical comparator"
+      "state": "supported-in-bounded-collection-gate",
+      "evidence": [
+        "research/p192_quartic_conic_expansion_20261129/evidence/replay-20261129-v2/result.json",
+        "research/p192_quartic_conic_expansion_20261129/evidence/replay-20261129-v2/checker-result.json"
+      ],
+      "scope": "3 promoted projected columns per rank gain versus 10111/413=24.482 for the accepted vertical comparator; 8.1606x column-efficiency gain, with zero matrix nullity"
     },
     "scaling_support": {
       "state": "unknown",
@@ -78,8 +81,8 @@
   },
   "mechanism": {
     "proposed_benefit": "replace two-point line residuals with five-anchor conics whose residual divisor has degree three, then explicitly promote it",
-    "prediction": "a split conic relation needs at most three new projected columns and can improve bounded relation yield per promoted column",
-    "falsification_condition": "the cap misses 512 rows, any arithmetic/replay check fails, rank gain is zero, or promoted columns per rank gain exceeds six",
+    "prediction": "confirmed on the frozen prefix: every split conic relation used three new private projected columns and added one rank",
+    "falsification_condition": "the predeclared gate would fail if the cap missed 512 rows, any arithmetic/replay check failed, rank gain were zero, or promoted columns per rank gain exceeded six; none occurred in v2",
     "assumptions": [
       "no unmeasured full-matrix scaling inference",
       "every promoted residual is an exact rational quartic point",
@@ -87,19 +90,19 @@
     ]
   },
   "cost_comparison": {
-    "workload": "first 512 admitted split residual cubics within 8,192 frozen conic candidates",
+    "workload": "first 512 admitted split residual cubics, reached after 2,869 of 8,192 frozen conic candidates",
     "baseline": "retained rank 428; accepted vertical continuation added 10,111 columns and rank 413",
     "units": "one-CPU wall/user/system seconds, KiB RSS, candidates, rows, points, columns and bytes",
-    "construction": "retained path 2,139.284 s plus new strict builds and full candidate schedule",
-    "transfer": "all residual back-map evaluations and order checks must be included",
-    "destination": "all transported conic rows must pass producer and separate OpenSSL replay",
-    "recovery": "not reached unless a declared target coefficient appears and replays",
-    "verification": "actual KM per admitted conic plus separate geometry/map/rank controls",
-    "failed_attempts_and_duplicates": "all classifications, degeneracies, collisions and duplicate conics charged",
-    "memory_and_data": "1 GiB limit; exact peak RSS and output bytes required",
+    "construction": "retained path 2,139.284 s; accepted primary continuation 276.995243977 s; replay-qualified v2 489.299335713 s",
+    "transfer": "1,536 residual back-map evaluations, P-192 incidence/order checks and 512 producer sums included",
+    "destination": "512 transported rows pass producer and separate OpenSSL replay; 9,978 old images and four public composition companions replayed",
+    "recovery": "not reached because conic and combined left nullity are zero; not priced as zero",
+    "verification": "512 actual KM checks; 2,869 separate candidate reconstructions; 512 separate P-192 sums; 15 producer/checker controls",
+    "failed_attempts_and_duplicates": "2,357 nonsplit residual cubics charged; no degeneracy, duplicate conic, repeated point or image collision; failed strict v1 charged separately at 462.367658627 s",
+    "memory_and_data": "1 GiB limit; peak 459,200 KiB during producer build; accepted result and replay are byte-identical",
     "setup_reuse": "retained construction charged once, not amortized to zero",
-    "uncertainty": "single deterministic functional run, not an isolated matched benchmark",
-    "evidence_label": "prospective; unsigned [pcc:unverified]"
+    "uncertainty": "single deterministic functional run plus byte-identical replay, not an isolated matched benchmark; no full-matrix scaling evidence",
+    "evidence_label": "measured separate replay; unsigned [pcc:unverified]"
   },
   "controls": [
     "small-field five-anchor split-conic fixture",
@@ -118,13 +121,13 @@
   "exploration_boundary": {
     "families": ["nonsingular conics through five scheduled accepted quartic points with a distinct rational three-point residual"],
     "parameters": "8,192 raw candidates, 512 admitted target, p and r fixed to P-192",
-    "completed_scope": "none before the frozen run",
+    "completed_scope": "2,869 frozen candidates, 512 admitted conics, 1,536 promoted points/columns, conic rank 512 and combined rank 940/nullity zero",
     "completeness_claim": "none beyond the deterministic bounded schedule"
   },
   "composition": {
     "edge_ids": ["F=phi o pi^*", "B=pi_* o phi^vee", "conic-section principal divisors", "explicit residual promotion"],
     "junction_compatibility": "all objects and maps are over F_p; residuals are exact rational quartic points",
-    "weakest_open_obligation": "measure whether nonlinear residual promotion gains independent rows cheaply enough to pass the frozen efficiency gate"
+    "weakest_open_obligation": "make promoted residuals recur across independently verified rows without adding three private columns per relation"
   },
   "sources": [
     "https://doi.org/10.5802/jtnb.815",
@@ -135,11 +138,11 @@
     "research/p192_bielliptic_line_sweep_20261128/REPORT.md"
   ],
   "open_obligations": [
-    "implement producer and independent checker only after this freeze",
-    "run once under the frozen cap and preserve failures",
-    "report actual promotion/rank yield and total charged cost",
-    "attempt target recovery only if its predeclared coefficient gate opens"
+    "design and freeze a second nonlinear or rooted-tree stage that reuses the 1,536 promoted points",
+    "measure whether recurrence creates nonzero nullity and full rows",
+    "attempt target recovery only if its predeclared coefficient gate opens",
+    "do not extrapolate the 8.1606x bounded column-efficiency gain to a complete ECDLP or asymptotic speedup"
   ],
-  "recommended_next_action": "implement and run the frozen nonlinear conic family without changing its schedule after observation",
+  "recommended_next_action": "use the promoted residual set as a frozen second-stage target for conics or an FP-rooted tree, and require verified reuse/nullity before further base growth",
   "official_status_change": "none"
 }
