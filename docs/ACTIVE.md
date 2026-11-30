@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Execute frozen degree19 all20-line dense-polynomial/native parity control once, preserving every failure before corrections (Codex, started 2026-11-30, branch research/conductor-miller19-control-execution-20261130). [pcc:unverified]
+- [x] Execute degree19 all20-line dense/native control:760 exact matches,35400 fibres,1520 altered tuples and5 malformed inputs rejected; no large-degree claim (Codex, completed 2026-11-30, branch research/conductor-miller19-control-execution-20261130; tracking #5977). [pcc:unverified]
 
 - [ ] Test the nonlinear first-pair Dickson norm residue in torus-character
   coordinates on a frozen three-field `n=8..64` panel, with exact Semaev
