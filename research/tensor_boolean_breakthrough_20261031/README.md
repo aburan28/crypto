@@ -496,8 +496,22 @@ The null changes only the global wiring of interior ports while preserving the v
     completes 9,698 jobs; the audited public theorems use only `propext`,
     `Classical.choice`, and `Quot.sound`, and the full scoped proof gate
     reports `PASS 705 thm 0 trusted`. [pcc:unverified]
-38. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-39. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+38. **Kernel-checked 2026-11-30:** `GrowingArityDiagonalSchedule` exposes the
+    production exponent as the choice-free formula
+    `16*(edgeFamily r).Zu L+127`, proves it satisfies `UniReq`, and defines an
+    executable bounded-search schedule that selects the largest `r ≤ L`
+    meeting all exponent requests through stage `r`. Lean proves this schedule
+    eventually reaches every fixed arity and that the actual complete
+    `engFullH` runtime along it is `C_k*2^(L/k)` for every `k ≥ 1`. The
+    exponent and schedule definitions have no `Classical.choice` dependency;
+    the asymptotic proofs use the standard Mathlib axiom set. This is a
+    rigorous growing-arity bound for the complete engine phase. Relation
+    collection, linear algebra, recovery, verification, and semantic
+    end-to-end composition remain separate. `lake build
+    GrowingArityDiagonalSchedule` completes 9,699 jobs and the full scoped
+    proof gate reports `PASS 721 thm 0 trusted`. [pcc:unverified]
+39. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+40. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 
@@ -545,6 +559,10 @@ This hybrid requirement is a pre-freeze clarification of the original tag-only d
   — concrete all-arity ECDLP network semantics, exact network-size formulas,
   uniform node-expression cost, explicit long-engine coefficient, and the
   checked lookup-threshold envelope.
+- [`lean/GrowingArityDiagonalSchedule.lean`](lean/GrowingArityDiagonalSchedule.lean)
+  — explicit production `UniReq` exponent, executable bounded-search growing
+  schedule, eventual-unboundedness proof, and complete scheduled `engFullH`
+  subexponential runtime theorem.
 - [`lean-zsmul-torsion/`](lean-zsmul-torsion/) — exact-pin Lean proof that scalar torsion forces the full squared division polynomial `ΨSq` to vanish.
 - [`lean/DilationSemaevBridge.lean`](lean/DilationSemaevBridge.lean) — exact
   canonical-family bridge to upstream `DilationNondeg`; vanishing and the
