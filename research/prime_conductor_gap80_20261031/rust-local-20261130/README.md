@@ -175,3 +175,9 @@ No build, audit or other heavy job overlaps a large call. Complete output still
 requires independent target and dual checks. The original80-bit crossing and
 matched endpoint ECDLP remain open. No new PCC ID or causal speed claim follows
 from this amendment. [pcc:unverified]
+
+Inverse-first qualify-a passes the complete18/470/8 matrix, exit0 and empty
+stderr. The whole raw archive inverse-qualify-a.tar.xz and all extraction/repack
+receipts are preserved. Its exact summary/exit hashes in
+inverse-qualification.sha256 are mandatory for the next26-bit regression.
+No complete larger crossing or runtime advantage is inferred. [pcc:unverified]
