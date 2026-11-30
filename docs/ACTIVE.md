@@ -153,7 +153,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `RESIDUAL_QUINTIC_LINE_SCAN_ADVANCE_BUT_TRIPLE_DOMINATED`).
   [pcc:unverified]
 
-- [ ] Preregister and test a pair-pencil Dickson-gcd locator that replaces the
+- [x] Preregister and test a pair-pencil Dickson-gcd locator that replaces the
   cubic triple layer: for each base-point pair, divide the target-conditioned
   section-pencil norm by its three known roots, then solve the two
   root-of-unity conditions `P(t)^n=1` and `D_n(S(t),P(t))=2` by a univariate
@@ -161,7 +161,14 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   residual-quintic, generic-pair, wrong-orientation, exact replay, mutation,
   and Lean controls with complete symbolic-polynomial/gcd accounting (Codex,
   Protocol 014, branch `research/primefield-ic-pair-pencil-dickson-20261130`,
-  started 2026-11-30, draft registration PR #6069).
+  completed 2026-11-30, registration PR #6069 and source PR #6080 merged,
+  result PR #6082;
+  byte-identical 22-cell replay recovered all 2,390 witnesses from 4,508 pair
+  pencils, reducing 606,456 direct parameters to 23,529 gcd roots/charts, but
+  only 6/10 OOS cells beat 32,984 residual triples and charged 126,415,807
+  versus 2,323,851 residual field operations; zero wrong-orientation hits,
+  five synthetic controls and 11 mutations passed;
+  `PAIR_PENCIL_NO_COMPONENT_ADVANCE`).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
