@@ -4677,3 +4677,10 @@ F49 signed census,45P192 calls and five transported carrier points match their
 references; fresh O2 replay and eight corruption controls pass. ActualR6 core
 938M/934A/1I, with scaling and both guards separate. No equivalent-cost ratio,
 external performance comparison or full-order scalar extraction is claimed.
+
+Guarded polynomial-jet counts (outside the admitted speed table):
+[record1815Z](20261130-p192-degree311-guarded-jet/README.md). Actual P192 core
+938M/934A/1I to645M/632A/1I, retaining scaling and both guards; toy finite cost
+increases14M/10A to29M/16A. Complete signed scopes, fresh replay, eight corrupted
+copies and an on-curve wrong-derivative control qualify. No timing ratio,
+external performance comparison or full-order scalar extraction is claimed.

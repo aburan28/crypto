@@ -1743,8 +1743,25 @@ def p192_degree311_basex_carrier(ref, since):
                  source=f"{path}@{commit}")
 
 
+def p192_degree311_guarded_jet(ref, since):
+    """Copy qualified native jet call counts, including the toy cost increase."""
+    path = "benchmarks/records/20261130T1815Z-p192-degree311-guarded-jet.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.degree311.guarded_jet.{metric['name']}", metric["value"],
+                 date=date, problem="p192-degree311-guarded-jet",
+                 unit=metric["unit"], better="neutral",
+                 label="Guarded jets: fixed signed-coordinate call counts; toy regression retained, no timing or extraction admission",
+                 source=f"{path}@{commit}")
+
+
 def main():
     a = args()
+    p192_degree311_guarded_jet(a.ref, a.since)
     p192_degree311_basex_carrier(a.ref, a.since)
     p192_degree311_endpoint_requalified(a.ref, a.since)
     p192_degree311_endpoint_invalid_attempt(a.ref, a.since)
