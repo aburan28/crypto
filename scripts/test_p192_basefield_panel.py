@@ -27,16 +27,20 @@ class BasefieldPanel(unittest.TestCase):
         self.assertEqual(component["replay"]["additional_fixtures"], 12)
         self.assertEqual(len(component["external_correctness"]["checks"]), 16)
         self.assertEqual(component["external_matrix"]["audit"]["aa_failed"], 11)
+        self.assertEqual(component["resultant_matrix"]["audit"]["aa_failed"], 18)
+        self.assertIn("30/48 A/A", builder.p192_basefield_html(component))
         self.assertIn("FAIL", builder.p192_basefield_html(component))
 
     def test_matrix_audit_cannot_bind_a_different_run(self):
         original_load = builder.load
-        audit = original_load(builder.SOURCES["p192_external_audit"])
-        audit["result_sha256"] = "0" * 64
-        with patch.object(builder, "load", side_effect=lambda path: (
-                audit if path == builder.SOURCES["p192_external_audit"] else original_load(path))):
-            with self.assertRaisesRegex(ValueError, "bind the exact complete native run"):
-                builder.p192_basefield_component()
+        for key in ("p192_external_audit", "p192_resultant_audit"):
+            with self.subTest(key=key):
+                audit = original_load(builder.SOURCES[key])
+                audit["result_sha256"] = "0" * 64
+                with patch.object(builder, "load", side_effect=lambda path: (
+                        audit if path == builder.SOURCES[key] else original_load(path))):
+                    with self.assertRaisesRegex(ValueError, "bind the exact complete native run"):
+                        builder.p192_basefield_component()
 
     def test_external_comparison_cannot_bind_changed_inputs(self):
         original_load = builder.load
@@ -105,6 +109,8 @@ class BasefieldPanel(unittest.TestCase):
             updated["sources"].pop("p192_basefield_pari")
             updated["sources"].pop("p192_external_matrix")
             updated["sources"].pop("p192_external_audit")
+            updated["sources"].pop("p192_resultant_matrix")
+            updated["sources"].pop("p192_resultant_audit")
             self.assertEqual(updated, original)
             self.assertTrue(out_md.read_text().startswith("Prior content stays.\n"))
             self.assertTrue(out_html.read_text().startswith("<body>Prior HTML stays."))

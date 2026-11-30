@@ -1693,4 +1693,37 @@ The trace arm is the same-run before reference. Ratios are native medians of pai
 
 [Complete ranges, paired ratios, controls, setup and conditional models](../../research/p192_fp5_velu_20261129/external/REPORT.pdf); native result `research/p192_fp5_velu_20261129/external/runs/local-20261130-a/result.json`, arithmetic replay `research/p192_fp5_velu_20261129/external/AUDIT.json`. [pcc:unverified]
 
+### Native resultant matrix — 2026-11-30
+
+All 432 batches and full signed-output checks pass; 30/48 A/A controls pass. Every map family passes A/A on the legacy-six workload. The resultant is slower there; single-point and signed-40 resultant comparisons fail admission. All native arm-A medians remain visible, in ns/call, nine rounds; FAIL denotes timing admission. Setup is separately charged. [pcc:unverified]
+
+|Workload / family|CPU ns/call|CPU A/A|Wall ns/call|Wall A/A|
+|---|---:|---|---:|---|
+|single / flint_resultant_fp5|3440098.66|FAIL|3439963.47|FAIL|
+|single / flint_horner_fp5|192413.492|FAIL|192407.773|FAIL|
+|single / flint_horner_fp|191980.391|FAIL|192138.695|FAIL|
+|single / gmp_rational|100309.447|Pass|100305.787|Pass|
+|single / pari|153426.746|Pass|153421.268|Pass|
+|single / gmp_affine|12505.1724|Pass|12504.7227|Pass|
+|single / pari_affine|3059.92261|Pass|3060.00879|Pass|
+|single / openssl_affine|8746.47632|Pass|8746.16284|Pass|
+|legacy6 / flint_resultant_fp5|3503528.19|Pass|3550295.06|Pass|
+|legacy6 / flint_horner_fp5|192795.402|Pass|192788.947|Pass|
+|legacy6 / flint_horner_fp|191264.612|Pass|191257.019|Pass|
+|legacy6 / gmp_rational|100551.769|Pass|100547.641|Pass|
+|legacy6 / pari|150552.343|Pass|150546.422|Pass|
+|legacy6 / gmp_affine|12632.082|Pass|12631.551|Pass|
+|legacy6 / pari_affine|3143.398|FAIL|3143.31406|FAIL|
+|legacy6 / openssl_affine|8633.52635|FAIL|8633.18643|FAIL|
+|signed40 / flint_resultant_fp5|3472297.5|FAIL|3472517.83|FAIL|
+|signed40 / flint_horner_fp5|194318.462|Pass|194311.094|Pass|
+|signed40 / flint_horner_fp|192480.379|FAIL|192472.518|FAIL|
+|signed40 / gmp_rational|100331.771|FAIL|100327.598|FAIL|
+|signed40 / pari|151396.84|FAIL|151391.029|FAIL|
+|signed40 / gmp_affine|12344.8553|Pass|12344.4097|Pass|
+|signed40 / pari_affine|3054.33204|Pass|3056.34175|Pass|
+|signed40 / openssl_affine|8552.14272|Pass|8551.84393|Pass|
+
+[Native resultant report, ranges, setup and controls](../../research/p192_fp5_velu_20261129/resultant/RESULTS.pdf); source `research/p192_fp5_velu_20261129/resultant/runs/local-20261130-a/result.json`, replay `research/p192_fp5_velu_20261129/resultant/AUDIT.json`. [pcc:unverified]
+
 <!-- END P192 BASEFIELD 20261129 -->
