@@ -577,7 +577,8 @@ The null changes only the global wiring of interior ports while preserving the v
     adapter no longer has a row-growth premise. The paper's displayed
     Algorithm H uses the more conservative `s>=12`; four rows are claimed
     only for the pinned Lean specialization. `lake build
-    MachinePrimeHowellRowBound` completes 9,705 jobs. [pcc:unverified]
+    MachinePrimeHowellRowBound` completes 9,705 jobs and the full scoped proof
+    gate reports `PASS 808 thm 0 trusted`. [pcc:unverified]
 45. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
 46. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
