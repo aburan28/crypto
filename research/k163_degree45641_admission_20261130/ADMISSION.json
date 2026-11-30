@@ -1,6 +1,6 @@
 {
   "format": "k163-degree45641-admission-v2",
-  "state": "public_reconstruction_concrete_evaluation_and_source_scalar_binding_passed",
+  "state": "public_reconstruction_concrete_evaluation_and_both_scalar_bindings_passed",
   "authority": "public NIST sect163k1 parameters and retained public transcript; no KEY or private target",
   "claim_boundary": "explicit construction, signed correctness, subgroup transport and recovery; no ECDLP advantage or weakness claim",
   "curve": {
@@ -12,7 +12,7 @@
   },
   "lean": {
     "repository": "aburan28/crypto-lean",
-    "revision": "0f36b59525f3402cabb9a0a8f672e532a9d42ad3",
+    "revision": "82344942d14a71287c3f78c6656aba23edf3717d",
     "theorems": [
       "CryptoLean.Curve.K163ConductorGap.gapDegree_coprime_subgroupOrder",
       "CryptoLean.Curve.K163ConductorGap.map_generator_order_eq",
@@ -22,7 +22,8 @@
       "CryptoLean.Curve.K163VeluEvaluation.forwardGenerator_valid_over_base_field",
       "CryptoLean.Curve.K163VeluEvaluation.dualForward_valid_over_base_field",
       "CryptoLean.Curve.K163VeluEvaluation.forwardDual_valid_over_base_field",
-      "CryptoLean.Curve.K163ScalarCertificate.dualForward_output_eq_degree45641"
+      "CryptoLean.Curve.K163ScalarCertificate.dualForward_output_eq_degree45641",
+      "CryptoLean.Curve.K163ScalarCertificate.forwardDual_output_eq_degree45641"
     ],
     "source_sha256": {
       "K163BinaryTower.lean": "6c1aa36ba4eb8d7fb35ee816084fcf4d45abe31727ec6bc7f79ce8aac6dff35b",
@@ -30,7 +31,7 @@
       "K163ConductorGap.lean": "b02fb59877687e6963175fa1081d9f3e967bf06148153e956fefef380c62d4df",
       "K163EndpointCertificate.lean": "d9411104c846dba34639782373e7749cd48dfe45a6cf6cb1026b738ae6f6aa7e",
       "K163VeluEvaluation.lean": "b4c0b6aaf9e947123868d603651266a33fcfb24921db49ef3b595c0cc4cddd5c",
-      "K163ScalarCertificate.lean": "787df74907bdbd12197af9482c12d24ad4e08b61402e5cbfd4c9c979b833ec31"
+      "K163ScalarCertificate.lean": "5cb528742b379db3ed82a219aca750d51934f034c9d9a8ce1d1d32e65fea3d03"
     }
   },
   "degree73_preflight": {
@@ -69,6 +70,7 @@
     "point_evaluations_sha256": "2d36169076124c64edcfb5e30fdf514f7df2a7a9aa71211c0b067467ac77aa56",
     "lean_concrete_signed_evaluation_chain": true,
     "lean_dual_forward_equals_degree_times_generator": true,
+    "lean_forward_dual_equals_degree_times_mapped_generator": true,
     "lean_kernel_to_aggregate_binding": false
   },
   "cost_observation": {
@@ -120,12 +122,12 @@
     "independent degree-73 dual-kernel derivation and wrong-b=1 rejection",
     "v2 point-evaluation chain and aggregate-digest mutation",
     "CryptoLean concrete signed Hasse-formula evaluation chain",
-    "CryptoLean 21-step source scalar chain with every denominator inverse and intermediate curve equation"
+    "CryptoLean 21-step source scalar chain with every denominator inverse and intermediate curve equation",
+    "CryptoLean 21-step endpoint scalar chain with endpoint discriminant and every intermediate curve equation"
   ],
   "open_obligations": [
     "independent implementation replay",
     "Lean binding of all 22,820 kernel abscissae to the Hasse aggregates and a full additive map",
-    "Lean endpoint-side binding of forward-dual output to degree times the mapped generator",
     "repeated matched endpoint-versus-native arithmetic measurements",
     "matched destination ECDLP and complete end-to-end cost comparison"
   ],
