@@ -42,7 +42,10 @@ Thm. 1; for `m ≥ 3`). Recomputed here (`semaev_degrees.py` →
 variable 4, total 12, 439 monomials, symmetric under `x1↔x3`; `S_5` degree 8 in
 `x1` after specialising `x2..x5, a = −3, b = 40` mod `q = 1000003`. So the
 `m`-decomposition polynomial `S_{m+1}(x_1..x_m, x_R)` has degree `2^{m−1}` in
-each unknown and Bezout number `2^{m(m−1)}` for the full system.
+each unknown and total degree `m·2^{m−1}` (`S_3`: 4, `S_4`: 12, matching the
+computation). The script builds `S_4` and `S_5` exactly by the split identity
+of §3.1, `S_{j+k−2}(X, Z) = Res_Y(S_j(X, Y), S_k(Z, Y))`, so it also checks
+that identity at `m = 4, 5`.
 
 ### Lemma 1 (m = 2: every target decomposes over a `p^{3/4}` interval; proved)
 
@@ -143,11 +146,56 @@ for *linear* equations in `H`; nothing comparable is known for the degree-
 | Interval base, `m ≥ 3`, Semaev + completion | Prop. 3: certifiable `|F| ≥ N^{1/2+1/(2m)}` even granting Deligne | barrier |
 | Interval base, decomposition as small-root problem of `S_{m+1}` (Coppersmith) | lattice reach falls short of IC needs by a factor in the exponent growing with `m` (`RESEARCH_PRIME_FIELD_BREAKTHROUGH_PROGRAM.md` §2.2, measured Probes A–C) | known negative |
 | Gröbner/resultant solving of `S_{m+1}` over `F_p` | `F_p` has no proper subfield, so there is **no Weil descent**: the factor-base constraint is not polynomial of low degree, and the system has no finite-dimensional algebraic encoding of "x ∈ F" except a degree-`|F|` polynomial `Π(x − f)`; the only unconditional solving-degree bound (Macaulay/Lazard `Σ(d_i − 1) + 1`, needing no solutions at infinity, itself unverified here) costs more than enumeration | no unconditional bound |
-| Algebraic factor bases over `F_p` (Petit–Kosters–Messeng 2016; Amadori–Pintore–Sala 2018) | cost rests on degree-of-regularity / first-fall heuristics (Petit–Quisquater 2012); measured worse than rho | conditional, and negative in practice |
+| Algebraic factor bases over `F_p` (Petit–Kosters–Messeng 2016; Amadori–Pintore–Sala 2018), incl. split `S_3`/`S_4` systems with auxiliary variables (§3.1) | cost rests on degree-of-regularity / first-fall heuristics (Petit–Quisquater 2012) and the `T ≈ T′` assumption; experiments only to 22 bits, compared to Petit et al. rather than rho | conditional, and negative in practice |
 | Weil descent / covers `C → E` over `F_p` | no subfield; a cover moves the problem into `J(C)/F_p` where the best IC is `Õ(p^{2−2/g})` (Gaudry, Diem, Enge–Gaudry), `≥ p` for `g ≥ 2` | negative (`2 − 2/g ≥ 1 > 1/2`) |
 | Extension-field results (Gaudry 2009, Diem 2011/2013) | apply to `E/F_{q^n}` only; **not transported** to `F_p` (firewall respected) | out of scope |
 | Hashed-factor-base tensor contraction (Akshima et al.) | conditional on an unproved contraction theorem (`research/prime_ic_lead_review_20261031/`) | conditional |
 | In-repo machine-checked retry theorem (ACTIVE.md, `A = 0`, density `1/(6D)`) | its own record says it does not establish growing-arity subexponential cost; not re-audited here | not a break |
+
+### 3.1 Split systems (auxiliary variables) for m > 3
+
+In practice nobody hands `S_{m+1}` to a Gröbner engine for `m ≥ 3`: following
+Faugère et al. and Petit et al., Amadori–Pintore–Sala (2018, §3.3) replace
+`S_4(X_1..X_4) = 0` with `{S_3(X_1,X_2,Y) = 0, S_3(X_3,X_4,Y) = 0}`, and
+`S_5 = 0` with `{S_3(X_1,X_2,Y) = 0, S_4(X_3,X_4,X_5,Y) = 0}`. In general a chain
+`S_3(X_1,X_2,Y_1), S_3(Y_1,X_3,Y_2), …, S_3(Y_{m−2},X_m,x_R)` has `m − 1`
+equations of degree 2 in each variable (total degree 4) in `2m − 2` unknowns,
+instead of one equation of degree `2^{m−1}` per variable. Each auxiliary
+`Y_j` is the x-coordinate of a partial sum. Adding the factor-base equations
+`f_i(X_i) = 0` closes the system.
+
+What this changes, and what it does not:
+
+- **Solution set: unchanged.** Eliminating the `Y_j` gives back `S_{m+1}`
+  (resultant identity, checked at `m = 4, 5` in `semaev_degrees.py`). Over
+  `F_p`, the projection is onto exactly the decompositions with every partial
+  sum in `E(F_p)`. Those are all of them, because partial sums of rational
+  points are rational. So decomposition density, Lemma 1, Lemma 2 and the
+  completion barrier (Prop. 3) are untouched: they are about which `R`
+  decompose, not about how a solver finds the decomposition.
+- **Solving cost: lower degree, still no proof.** The split system is much
+  sparser, with lower degrees, and it is what makes the
+  Amadori–Pintore–Sala / Petit et al. experiments feasible. But the
+  factor-base equations `f_i` have degree `|F| = N^{1/m}`, so any Macaulay-
+  or Lazard-type unconditional solving-degree bound is at least `|F|`. That
+  costs at least `|F|^{ω}`-type work per relation attempt, which is more
+  than enumeration. The paper says it plainly (§3.2): proving their
+  assumption `T(E,m,V) ≈ T′(E,m,V)` "is a challenging issue", and their
+  experiments only give it "heuristic evidence".
+- **Their evidence does not reach the target.**
+  - The experiments use `p` of 11–22 bits and `m ∈ {3,4,5}`.
+  - Each figure is the worst of ten curves, each curve's figure being an
+    average over ten instances. That is an average-case measurement on
+    sampled curves, not a worst-case one.
+  - The comparison is against Petit et al.'s system-solving time, not
+    against rho. Their crossover table (`m = 3..8` against bit sizes
+    `7, 14, 24, 37, 52, 70`) says where they beat Petit et al.
+  - It is conditional on the same heuristic.
+
+So the split trick is the right engineering for O2 (solving). It does not
+touch O1 (density), and it does not turn C2 into a theorem.
+
+### 3.2 Balance
 
 Relation collection vs linear algebra balance (heuristic, C1 assumed): a
 random target decomposes with probability `≈ |F|^m/(m! N)`, so `|F|` relations

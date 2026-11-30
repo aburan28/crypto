@@ -53,10 +53,14 @@ run_timed checker-build 600 c++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -
 chmod 0555 "$out/bin/producer" "$out/bin/checker"
 sha256sum "$out/source/"* "$out/p192_quartic_fixed_base_20261129/"* "$out/nist_cover_three_tests_20261116/"* "$out/input/"*.json "$out/input/evidence/"*.json "$out/bin/"* > "$out/pre-call-manifest.sha256"
 run_timed producer 7200 "$out/bin/producer" "$out/input/evidence/p192-d7-kernel3-plane-quartic.json" "$out/input/backmap.json" "$out/input/accepted-result.json" "$out/result.json"
+sed -n 's/^STAGES //p' "$out/producer.stderr" > "$out/producer-stages.json"
+jq -e '.stages | length == 6' "$out/producer-stages.json" >/dev/null
 sha256sum "$out/result.json" > "$out/checker-input-manifest.sha256"
 run_timed checker 7200 "$out/bin/checker" "$out/input/evidence/p192-d7-kernel3-plane-quartic.json" "$out/input/backmap.json" "$out/input/accepted-result.json" "$out/result.json"
 cp "$out/checker.stdout" "$out/checker-result.json"
 run_timed deterministic-replay 7200 "$out/bin/producer" "$out/input/evidence/p192-d7-kernel3-plane-quartic.json" "$out/input/backmap.json" "$out/input/accepted-result.json" "$out/result-replay.json"
+sed -n 's/^STAGES //p' "$out/deterministic-replay.stderr" > "$out/deterministic-replay-stages.json"
+jq -e '.stages | length == 6' "$out/deterministic-replay-stages.json" >/dev/null
 cmp "$out/result.json" "$out/result-replay.json"
 printf '%s\n' 'result.json and result-replay.json are byte-identical' > "$out/deterministic-replay.txt"
 jq -e '.target_relations == 512 and .actual_KM_checks == 512 and .transported_P192_checks == 512 and .rank_gain > 0 and .efficiency_gate == true and .controls >= 8' "$out/result.json" >/dev/null
