@@ -32,3 +32,21 @@ b = 16 (m = 4), 4 instances each, same arms, order, A/A and gate. Prediction und
 CHAIN/FULL ratio decreases as k falls and reaches <= 1 for k <= 2^{m-1} (4 for m = 3, 8 for m = 4).
 H1 is refuted if the ratio stays > 1 with no downward trend in k. Config: `mechanism.json`;
 driver flag: instance k override (`k_override`), otherwise unchanged code.
+
+## Amendment 2 (2026-11-30, owner instruction: use the in-house Rust F4, not msolve)
+
+The msolve ladder was stopped at m = 3, b = 15 (instances i = 0, 1). Its 18 instances stay in
+`ladder_out.json` / `ladder.log`, marked superseded and not used for the decision rule.
+
+Solver for every arm from here on: `crypto_lib::cryptanalysis::f4_fp::solve` (degree-bounded F4 over F_p
+plus substitution), driven by `examples/split_semaev_f4.rs` through `split_ab_f4.py`, with
+`RAYON_NUM_THREADS=1`, grevlex, degree bound D = max_degree_mult * k + max_degree_add, and the per-call
+deadline `deadline_s`. Instances, seeds, arms, arm order and the A/A repeat are unchanged.
+
+`f4_fp.solve` returns F_p-rational solutions. The gate is therefore on X-projections:
+proj(CHAIN) = proj(TREE) = {X in proj(FULL) : the S_3 chain has an F_p partial-sum witness}. The
+right-hand side is checked independently in Python (`chain_witness`). The timed quantity is the
+binary's in-process `wall_s` around `solve`; process start and JSON parsing are excluded and recorded
+separately (`process_wall_s`). An arm that ends `undetermined` (degree bound hit) or `timeout` counts as
+not finished. The decision rule and Amendment 1 (k-sweep) are unchanged and run on this solver.
+Configs: `ladder_f4.json`, `mechanism_f4.json`.
