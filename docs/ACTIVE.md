@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Qualify the explicit degree-311 evaluator at nonrational-x Fp5 kernel poles and signed off-kernel points, retaining direct references, complete costs and corrupted-input controls; keep Round72 full-order coordinate selection open (Codex, started 2026-11-30, branch codex/p192-degree311-fp5-poles-20261130). [pcc:unverified]
+- [ ] Qualify the explicit degree-311 evaluator at nonrational-x Fp5 kernel poles and signed off-kernel points, retaining direct references, complete costs and corrupted-input controls; keep Round72 full-order coordinate selection open (Codex, started 2026-11-30, branch codex/p192-degree311-fp5-poles-20261130; tracking PR #6134). [pcc:unverified]
 
 - [x] Qualify finite nonpole signed extension-point jets over Fp2: complete F49,45-call P192 and five-point CM carrier scopes, two signed derivative controls, three fresh comparisons and ten corruptions passed; P192 extension core646M/632A/1I, toy regression retained (Codex,2026-11-30, source PR #6109 merged; results PR #6116 published, all44 result blobs verified). No physical or full-order extraction admission. [pcc:unverified]
 - [ ] Pursue Round72 full-order unknown-index localization and CM coordinate selection: source PR #6129 merged; fixed public-prefix study completed with 24 main no-hits through index 4095, full zero/label controls, fresh comparisons and eight artifact rejections. Publish results and retain priced selector/point-descent obligation; cached fifth-coordinate baseline already exists in Round44 (Codex, 2026-11-30, branch codex/p192-round72-public-coverage-results-20261130; results PR #6132 published, scoped checks complete). [pcc:unverified]

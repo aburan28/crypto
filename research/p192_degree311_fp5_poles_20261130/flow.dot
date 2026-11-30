@@ -1,0 +1,15 @@
+digraph fp5 {
+ graph [rankdir=TB,bgcolor="white",fontname="DejaVu Sans",label="Fixed Fp5 signed-coordinate qualification — prospective",labelloc=t];
+ node [shape=box,style="rounded,filled",fillcolor="#edf3f6",fontname="DejaVu Sans",fontsize=11];
+ edge [fontname="DejaVu Sans",fontsize=10];
+ setup [label="Supplied degree-311 kernel\nReconstruct 310 points + D/N/M\nCold setup retained; discovery unpriced"];
+ inputs [label="323 ordered public inputs\n310 poles + infinity + ±G\n±(G+Kj), j=1,2,17,155,310"];
+ jet [label="Unchanged signed four-jet evaluator\nPole: no inversion\nCore, guards and conversions separate"];
+ generic [label="Generic signed D/N/M\nDenominator-only pole shortcut\nOwn full ledger"];
+ direct [label="Counted direct Vélu\nEarly kernel-lookup costs\nGroup and coordinate work separate"];
+ check [label="Exact signed equality + pole classification\nCoset/sign checks and five live controls\nSetup/references/checking all charged"];
+ fresh [label="Fresh O2 suite + one full checker suite\nNine corrupted-artifact rejections\nSource/record/custody identities preserved"];
+ gap [label="Qualified component if all checks pass\nFull-order index selection remains open",fillcolor="#fff1d6"];
+ setup -> inputs; inputs -> jet; inputs -> generic; inputs -> direct;
+ jet -> check; generic -> check; direct -> check; check -> fresh; fresh -> gap;
+}
