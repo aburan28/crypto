@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720">
+  <rect width="1200" height="720" fill="#0b1020"/>
+  <style>
+    text { font-family: DejaVu Sans, sans-serif; fill: #e8eefc; }
+    .muted { fill: #9eabc7; }
+    .old { fill: #60708f; }
+    .new { fill: #4ecdc4; }
+    .bad { fill: #ff6b6b; }
+    .grid { stroke: #27324d; stroke-width: 1; }
+  </style>
+  <text x="55" y="55" font-size="30" font-weight="700">Pair compression shrank B2; native DPLL(XOR) still capped</text>
+  <text x="55" y="87" font-size="16" class="muted">Source 1189938e5d · exact known-SAT controls · 180-second query cap · [pcc:unverified]</text>
+
+  <text x="55" y="135" font-size="21" font-weight="700">Formula size versus frozen seven-relation B2</text>
+  <line x1="200" y1="165" x2="200" y2="395" class="grid"/>
+  <line x1="410" y1="165" x2="410" y2="395" class="grid"/>
+  <line x1="620" y1="165" x2="620" y2="395" class="grid"/>
+  <text x="190" y="415" font-size="13" class="muted">0%</text>
+  <text x="398" y="415" font-size="13" class="muted">50%</text>
+  <text x="604" y="415" font-size="13" class="muted">100%</text>
+
+  <text x="55" y="200" font-size="16">Variables</text>
+  <rect x="200" y="180" width="420" height="18" rx="4" class="old"/>
+  <rect x="200" y="203" width="201" height="18" rx="4" class="new"/>
+  <text x="632" y="195" font-size="14">295,962</text>
+  <text x="413" y="218" font-size="14">141,460 (47.80%)</text>
+
+  <text x="55" y="270" font-size="16">AND gates</text>
+  <rect x="200" y="250" width="420" height="18" rx="4" class="old"/>
+  <rect x="200" y="273" width="202" height="18" rx="4" class="new"/>
+  <text x="632" y="265" font-size="14">151,748</text>
+  <text x="414" y="288" font-size="14">73,151 (48.21%)</text>
+
+  <text x="55" y="340" font-size="16">XOR rows</text>
+  <rect x="200" y="320" width="420" height="18" rx="4" class="old"/>
+  <rect x="200" y="343" width="199" height="18" rx="4" class="new"/>
+  <text x="632" y="335" font-size="14">144,014</text>
+  <text x="411" y="358" font-size="14">68,202 (47.36%)</text>
+
+  <rect x="735" y="130" width="410" height="290" rx="12" fill="#141c31" stroke="#2b3859"/>
+  <text x="765" y="170" font-size="21" font-weight="700">First known-SAT query</text>
+  <text x="765" y="205" font-size="16">Incremental forward</text><text x="1090" y="205" font-size="16" class="bad" text-anchor="end">unknown</text>
+  <text x="765" y="245" font-size="16">Incremental reverse</text><text x="1090" y="245" font-size="16" class="bad" text-anchor="end">unknown</text>
+  <text x="765" y="285" font-size="16">Fresh assumptions</text><text x="1090" y="285" font-size="16" class="bad" text-anchor="end">unknown</text>
+  <text x="765" y="325" font-size="16">Fresh target units</text><text x="1090" y="325" font-size="16" class="bad" text-anchor="end">unknown</text>
+  <line x1="765" y1="345" x2="1115" y2="345" class="grid"/>
+  <text x="765" y="375" font-size="15" class="muted">23–25 conflicts · 370.5–400.8B word ops</text>
+  <text x="765" y="400" font-size="15" class="muted">2.46 GB peak RSS · no model recovered</text>
+
+  <rect x="55" y="465" width="1090" height="170" rx="14" fill="#141c31" stroke="#2b3859"/>
+  <text x="85" y="510" font-size="22" font-weight="700">Decision</text>
+  <text x="85" y="550" font-size="18">Native arm stops at B2; B3 and held-out sizes remain closed.</text>
+  <text x="85" y="584" font-size="16" class="muted">The exact pair quotient survives. The direct three-relation field-bit-blast does not.</text>
+  <text x="85" y="614" font-size="16" class="muted">Next registered control: same formula and targets under CryptoMiniSat assumptions.</text>
+  <text x="55" y="685" font-size="13" class="muted">Raw JSON, independent 65,536-assignment truth controls, and GNU Time records: b2/</text>
+</svg>
