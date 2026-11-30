@@ -343,20 +343,51 @@ void emit(Fixture f, const std::string& arm, int stream, uint64_t setup,
               << result.pivots_used << '\n';
 }
 
+std::set<Pair> diagonal_and_inverse(const Base& base, const Curve& source) {
+    std::map<Point, int> index;
+    const int size = static_cast<int>(base.source.size());
+    for (int i = 0; i < size; ++i) index[base.source[i]] = i;
+    std::set<Pair> pairs;
+    for (int i = 0; i < size; ++i) {
+        pairs.emplace(i, i);
+        const auto other = index.find(source.neg(base.source[i]));
+        if (other != index.end() && i < other->second) pairs.emplace(i, other->second);
+    }
+    return pairs;
+}
+
 int main(int argc, char** argv) {
-    if (argc != 2) {
-        std::cerr << "usage: census fixtures.tsv\n";
+    const bool zero_control = argc == 3 && std::string(argv[2]) == "--zero-control";
+    if (argc != 2 && !zero_control) {
+        std::cerr << "usage: census fixtures.tsv [--zero-control]\n";
         return 2;
     }
     std::ifstream input(argv[1]);
     if (!input) return 2;
-    std::cout << "p,model,base,r,B,arm,stream,shared_setup_adds,source_adds,aux_adds,"
+    if (zero_control) {
+        std::cout << "p,model,base,B,single_zero_pairs,all_zero_pairs,source_only_pairs,source_rank\n";
+    } else {
+        std::cout << "p,model,base,r,B,arm,stream,shared_setup_adds,source_adds,aux_adds,"
                  "lookups,lift_witnesses,row_proposals,zero_rows,unique_rows,verify_adds,rank,pivot_updates\n";
+    }
     Fixture f{};
     size_t cells = 0;
     while (input >> f.p >> f.a >> f.b >> f.model >> f.base >> f.r >> f.h >> f.size >> f.seed) {
         Curve source{f.p, f.a, f.b}, other{f.p, f.b, f.a};
         const Base base = select_base(f, source, other);
+        if (zero_control) {
+            const auto direct = diagonal_and_inverse(base, source);
+            const auto all = auxiliary_pairs(base, other, 1, true, false);
+            const auto single = auxiliary_pairs(base, other, 1, false, false);
+            assert(all.pairs == direct);
+            assert(std::includes(direct.begin(), direct.end(), single.pairs.begin(), single.pairs.end()));
+            const auto rank = collect(source, base, direct, f.r).rank;
+            std::cout << f.p << ',' << f.model << ',' << f.base << ',' << f.size << ','
+                      << single.pairs.size() << ',' << all.pairs.size() << ',' << direct.size()
+                      << ',' << rank << '\n';
+            ++cells;
+            continue;
+        }
         const uint64_t setup = source.additions;
         const size_t domain = size_t(f.size) * (f.size + 1) / 2;
         const Result full = collect(source, base, direct_pairs(f.size, domain, f.seed), f.r);
