@@ -210,7 +210,9 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   construction/solve/output accounting (Codex, started 2026-11-30, branch
   `research/primefield-ic-multiplication-rankdrop-20261130`, registration PR
   #6095, source PR #6105 and execution-registration PR #6106 auto-merged;
-  rational-factor-base source refreeze draft PR #6112).
+  rational-factor-base source refreeze draft PR #6112; exact on both retained
+  `p31,n5` development cells, post-refreeze `p31,n10,fresh` exited 124 at the
+  frozen 900-second limit with no scientific JSON; qualified panel open).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
