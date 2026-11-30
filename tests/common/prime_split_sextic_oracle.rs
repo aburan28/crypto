@@ -21,11 +21,13 @@
 use super::{
     COVER_SHIFT, CURVE_COEFFICIENTS, EXPECTED_JACOBIAN_ORDER, EXPECTED_PRINCIPAL_ZERO_DIVISORS,
     EXPECTED_SOURCE_FQ2_POINTS, EXPECTED_SOURCE_FQ_POINTS, EXPECTED_SUPPORT_COUNTERS,
-    EXPECTED_TARGET_ORDER, EXTENSION_NON_SQUARE, MONTGOMERY_MODEL, P, TARGET_A, TARGET_B,
+    EXPECTED_TARGET_ORDER, EXTENSION_NON_SQUARE, MONTGOMERY_MODEL, P, SCALED_EDWARDS_MODEL,
+    TARGET_A, TARGET_B, TWISTED_EDWARDS_MODEL,
 };
 use crypto_lib::prime_hyperelliptic::{
-    BalancedDivisorP, FpPoly, PrimeEllipticPointP, PrimeMontgomeryPointP,
-    PrimeMontgomeryQuadraticCoverP, PrimeQuadraticCoverP,
+    BalancedDivisorP, FpPoly, PrimeEdwardsProjectivePointP, PrimeEdwardsQuadraticCoverP,
+    PrimeEllipticPointP, PrimeMontgomeryPointP, PrimeMontgomeryQuadraticCoverP,
+    PrimeQuadraticCoverP,
 };
 use num_bigint::BigUint;
 use num_traits::ToPrimitive;
@@ -694,6 +696,210 @@ enum OraclePoint {
     Affine { x: Fp2, y: Fp2 },
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum EdwardsFixture {
+    Twisted { a: u8, d: u8 },
+    Scaled { c: u8, d: u8 },
+}
+
+fn edwards_fixture() -> Option<EdwardsFixture> {
+    match (TWISTED_EDWARDS_MODEL, SCALED_EDWARDS_MODEL) {
+        (Some((a, d)), None) => Some(EdwardsFixture::Twisted { a, d }),
+        (None, Some((c, d))) => Some(EdwardsFixture::Scaled { c, d }),
+        (None, None) => None,
+        (Some(_), Some(_)) => panic!("a fixture cannot be both twisted and scaled Edwards"),
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct OracleEdwardsPoint {
+    x: u8,
+    y: u8,
+    z: u8,
+    t: u8,
+}
+
+fn field_add(left: u8, right: u8) -> u8 {
+    (left + right) % P
+}
+
+fn field_sub(left: u8, right: u8) -> u8 {
+    fp(i16::from(left) - i16::from(right))
+}
+
+fn field_mul(left: u8, right: u8) -> u8 {
+    left * right % P
+}
+
+fn field_square(value: u8) -> u8 {
+    field_mul(value, value)
+}
+
+fn edwards_parameters(fixture: EdwardsFixture) -> (u8, u8, u8, u8, u8) {
+    let (scale, effective_a, effective_d) = match fixture {
+        EdwardsFixture::Twisted { a, d } => (1, a, d),
+        EdwardsFixture::Scaled { c, d } => {
+            let c_fourth = field_square(field_square(c));
+            (c, 1, field_mul(d, c_fourth))
+        }
+    };
+    let difference = field_sub(effective_a, effective_d);
+    assert_ne!(difference, 0);
+    let inverse_difference = fp_inv(difference);
+    let montgomery_a = field_mul(
+        2 % P,
+        field_mul(field_add(effective_a, effective_d), inverse_difference),
+    );
+    let montgomery_b = field_mul(4 % P, inverse_difference);
+    (scale, effective_a, effective_d, montgomery_a, montgomery_b)
+}
+
+fn edwards_quadrics(point: OracleEdwardsPoint, fixture: EdwardsFixture) -> (bool, bool) {
+    let x_squared = field_square(point.x);
+    let y_squared = field_square(point.y);
+    let z_squared = field_square(point.z);
+    let t_squared = field_square(point.t);
+    let first_quadric = match fixture {
+        EdwardsFixture::Twisted { a, d } => {
+            field_add(field_mul(a, x_squared), y_squared)
+                == field_add(z_squared, field_mul(d, t_squared))
+        }
+        EdwardsFixture::Scaled { c, d } => {
+            field_add(x_squared, y_squared)
+                == field_mul(
+                    field_square(c),
+                    field_add(z_squared, field_mul(d, t_squared)),
+                )
+        }
+    };
+    (
+        first_quadric,
+        field_mul(point.x, point.y) == field_mul(point.z, point.t),
+    )
+}
+
+fn edwards_on_curve(point: OracleEdwardsPoint, fixture: EdwardsFixture) -> bool {
+    if point.x == 0 && point.y == 0 && point.z == 0 && point.t == 0 {
+        return false;
+    }
+    let (first_quadric, graph_quadric) = edwards_quadrics(point, fixture);
+    first_quadric && graph_quadric
+}
+
+fn canonical_edwards(point: OracleEdwardsPoint, fixture: EdwardsFixture) -> OracleEdwardsPoint {
+    assert!(edwards_on_curve(point, fixture));
+    let pivot = if point.z != 0 {
+        point.z
+    } else if point.x != 0 {
+        point.x
+    } else {
+        assert_ne!(point.y, 0);
+        point.y
+    };
+    let inverse = fp_inv(pivot);
+    let canonical = OracleEdwardsPoint {
+        x: field_mul(point.x, inverse),
+        y: field_mul(point.y, inverse),
+        z: field_mul(point.z, inverse),
+        t: field_mul(point.t, inverse),
+    };
+    assert!(edwards_on_curve(canonical, fixture));
+    canonical
+}
+
+fn enumerate_edwards_points(fixture: EdwardsFixture) -> BTreeSet<OracleEdwardsPoint> {
+    let mut points = BTreeSet::new();
+    for x in 0..P {
+        for y in 0..P {
+            for z in 0..P {
+                for t in 0..P {
+                    let point = OracleEdwardsPoint { x, y, z, t };
+                    if edwards_on_curve(point, fixture) {
+                        points.insert(canonical_edwards(point, fixture));
+                    }
+                }
+            }
+        }
+    }
+    points
+}
+
+fn short_to_oracle_edwards_raw_with_parameters(
+    point: OraclePoint,
+    scale: u8,
+    montgomery_a: u8,
+    montgomery_b: u8,
+) -> OracleEdwardsPoint {
+    match point {
+        OraclePoint::Infinity => OracleEdwardsPoint {
+            x: 0,
+            y: scale,
+            z: 1,
+            t: 0,
+        },
+        OraclePoint::Affine { x, y } => {
+            assert_eq!(x.b, 0);
+            assert_eq!(y.b, 0);
+            let a_over_three = field_mul(montgomery_a, fp_inv(3 % P));
+            let u = field_sub(field_mul(montgomery_b, x.a), a_over_three);
+            let w = field_mul(montgomery_b, y.a);
+            if u == 0 && w == 0 {
+                OracleEdwardsPoint {
+                    x: 0,
+                    y: field_sub(0, scale),
+                    z: 1,
+                    t: 0,
+                }
+            } else {
+                let u_plus_one = field_add(u, 1);
+                let u_minus_one = field_sub(u, 1);
+                OracleEdwardsPoint {
+                    x: field_mul(scale, field_mul(u, u_plus_one)),
+                    y: field_mul(scale, field_mul(w, u_minus_one)),
+                    z: field_mul(w, u_plus_one),
+                    t: field_mul(field_square(scale), field_mul(u, u_minus_one)),
+                }
+            }
+        }
+    }
+}
+
+fn short_to_oracle_edwards_with_parameters(
+    point: OraclePoint,
+    fixture: EdwardsFixture,
+    scale: u8,
+    montgomery_a: u8,
+    montgomery_b: u8,
+) -> OracleEdwardsPoint {
+    canonical_edwards(
+        short_to_oracle_edwards_raw_with_parameters(point, scale, montgomery_a, montgomery_b),
+        fixture,
+    )
+}
+
+fn short_to_oracle_edwards(point: OraclePoint, fixture: EdwardsFixture) -> OracleEdwardsPoint {
+    let (scale, _, _, montgomery_a, montgomery_b) = edwards_parameters(fixture);
+    short_to_oracle_edwards_with_parameters(point, fixture, scale, montgomery_a, montgomery_b)
+}
+
+fn production_edwards_point(point: OracleEdwardsPoint) -> PrimeEdwardsProjectivePointP {
+    PrimeEdwardsProjectivePointP {
+        x: BigUint::from(point.x),
+        y: BigUint::from(point.y),
+        z: BigUint::from(point.z),
+        t: BigUint::from(point.t),
+    }
+}
+
+fn oracle_edwards_point(point: &PrimeEdwardsProjectivePointP) -> OracleEdwardsPoint {
+    OracleEdwardsPoint {
+        x: point.x.to_u8().unwrap(),
+        y: point.y.to_u8().unwrap(),
+        z: point.z.to_u8().unwrap(),
+        t: point.t.to_u8().unwrap(),
+    }
+}
+
 fn target_add(left: OraclePoint, right: OraclePoint) -> OraclePoint {
     let (x1, y1, x2, y2) = match (left, right) {
         (OraclePoint::Infinity, point) | (point, OraclePoint::Infinity) => return point,
@@ -715,6 +921,28 @@ fn target_add(left: OraclePoint, right: OraclePoint) -> OraclePoint {
     let x3 = slope.square().sub(x1).sub(x2);
     let y3 = slope.mul(x1.sub(x3)).sub(y1);
     OraclePoint::Affine { x: x3, y: y3 }
+}
+
+fn target_neg(point: OraclePoint) -> OraclePoint {
+    match point {
+        OraclePoint::Infinity => OraclePoint::Infinity,
+        OraclePoint::Affine { x, y } => OraclePoint::Affine { x, y: y.neg() },
+    }
+}
+
+fn target_scalar_mul(point: OraclePoint, mut scalar: usize) -> OraclePoint {
+    let mut accumulator = OraclePoint::Infinity;
+    let mut addend = point;
+    while scalar != 0 {
+        if scalar & 1 != 0 {
+            accumulator = target_add(accumulator, addend);
+        }
+        scalar >>= 1;
+        if scalar != 0 {
+            addend = target_add(addend, addend);
+        }
+    }
+    accumulator
 }
 
 fn target_points() -> Vec<OraclePoint> {
@@ -1121,7 +1349,9 @@ fn exhaustive_picard_oracle_checks_arithmetic_and_both_transfer_compositions() {
     assert_eq!(target_points().len(), EXPECTED_TARGET_ORDER);
 
     // Only now compare production code against the complete oracle above.
-    if let Some((montgomery_a, montgomery_b)) = MONTGOMERY_MODEL {
+    if let Some(fixture) = edwards_fixture() {
+        assert_edwards_production_matches(fixture, &classes, &effective, &table, identity);
+    } else if let Some((montgomery_a, montgomery_b)) = MONTGOMERY_MODEL {
         assert_montgomery_production_matches(
             montgomery_a,
             montgomery_b,
@@ -1133,6 +1363,291 @@ fn exhaustive_picard_oracle_checks_arithmetic_and_both_transfer_compositions() {
     } else {
         assert_direct_production_matches(&classes, &effective, &table, identity);
     }
+}
+
+fn assert_edwards_production_matches(
+    fixture: EdwardsFixture,
+    classes: &[ClassTriple],
+    effective: &[EffectiveDivisor],
+    table: &[Vec<usize>],
+    identity: usize,
+) {
+    let (scale, effective_a, effective_d, montgomery_a, montgomery_b) = edwards_parameters(fixture);
+    assert_eq!(MONTGOMERY_MODEL, Some((montgomery_a, montgomery_b)));
+
+    let short_points = target_points();
+    let mapped_points = short_points
+        .iter()
+        .copied()
+        .map(|point| short_to_oracle_edwards(point, fixture))
+        .collect::<BTreeSet<_>>();
+    let enumerated_points = enumerate_edwards_points(fixture);
+    assert_eq!(mapped_points, enumerated_points);
+    assert_eq!(mapped_points.len(), EXPECTED_TARGET_ORDER);
+
+    let boundary_points = mapped_points.iter().filter(|point| point.z == 0).count();
+    eprintln!(
+        "independent Edwards counters: points={}, boundary_points={boundary_points}",
+        mapped_points.len()
+    );
+
+    // Known-false projective controls are checked before constructing the
+    // production adapter. Each individual quadric admits tuples that the
+    // other rejects, so neither equation may be used as the full model.
+    let all_tuples = (0..P).flat_map(|x| {
+        (0..P).flat_map(move |y| {
+            (0..P).flat_map(move |z| (0..P).map(move |t| OracleEdwardsPoint { x, y, z, t }))
+        })
+    });
+    let mut first_only = false;
+    let mut graph_only = false;
+    for point in all_tuples {
+        if point.x == 0 && point.y == 0 && point.z == 0 && point.t == 0 {
+            continue;
+        }
+        let (first, graph) = edwards_quadrics(point, fixture);
+        first_only |= first && !graph;
+        graph_only |= graph && !first;
+    }
+    assert!(first_only);
+    assert!(graph_only);
+
+    let confused_fixture = match fixture {
+        EdwardsFixture::Twisted { d, .. } => EdwardsFixture::Scaled { c: 2, d },
+        EdwardsFixture::Scaled { d, .. } => EdwardsFixture::Twisted { a: 1, d },
+    };
+    assert!(
+        mapped_points
+            .iter()
+            .copied()
+            .any(|point| !edwards_on_curve(point, confused_fixture)),
+        "model-tag confusion unexpectedly preserved every target point"
+    );
+
+    let corrupted_t = mapped_points
+        .iter()
+        .copied()
+        .find_map(|point| {
+            (0..P)
+                .filter(|candidate| *candidate != point.t)
+                .find_map(|t| {
+                    let mutation = OracleEdwardsPoint { t, ..point };
+                    (!edwards_on_curve(mutation, fixture)).then_some(mutation)
+                })
+        })
+        .expect("a T-coordinate mutation must be rejected");
+
+    assert_eq!(
+        short_to_oracle_edwards(OraclePoint::Infinity, fixture),
+        OracleEdwardsPoint {
+            x: 0,
+            y: scale,
+            z: 1,
+            t: 0,
+        }
+    );
+    let two_torsion = short_points
+        .iter()
+        .copied()
+        .find(|point| {
+            *point != OraclePoint::Infinity && target_add(*point, *point) == OraclePoint::Infinity
+        })
+        .expect("the normalized Edwards fixture has rational two-torsion");
+    assert_eq!(
+        short_to_oracle_edwards(two_torsion, fixture),
+        OracleEdwardsPoint {
+            x: 0,
+            y: field_sub(0, scale),
+            z: 1,
+            t: 0,
+        }
+    );
+
+    if let EdwardsFixture::Scaled { c, d } = fixture {
+        let mistaken_effective_d = field_mul(d, field_square(c));
+        assert_ne!(mistaken_effective_d, effective_d);
+        let mistaken_difference = field_sub(1, mistaken_effective_d);
+        let mistaken_inverse = fp_inv(mistaken_difference);
+        let mistaken_a = field_mul(
+            2 % P,
+            field_mul(field_add(1, mistaken_effective_d), mistaken_inverse),
+        );
+        let mistaken_b = field_mul(4 % P, mistaken_inverse);
+        assert_ne!((mistaken_a, mistaken_b), (montgomery_a, montgomery_b));
+        assert!(short_points.iter().copied().any(|point| {
+            let mutation =
+                short_to_oracle_edwards_raw_with_parameters(point, scale, mistaken_a, mistaken_b);
+            !edwards_on_curve(mutation, fixture)
+        }));
+    }
+
+    // This independently parameterized Montgomery replay checks the shared
+    // source arithmetic and divisor maps before the composed Edwards wrapper.
+    assert_montgomery_production_matches(
+        montgomery_a,
+        montgomery_b,
+        classes,
+        effective,
+        table,
+        identity,
+    );
+
+    let cover = match fixture {
+        EdwardsFixture::Twisted { a, d } => PrimeEdwardsQuadraticCoverP::try_new_twisted(
+            BigUint::from(P),
+            BigUint::from(a),
+            BigUint::from(d),
+            BigUint::from(COVER_SHIFT),
+        ),
+        EdwardsFixture::Scaled { c, d } => PrimeEdwardsQuadraticCoverP::try_new_scaled(
+            BigUint::from(P),
+            BigUint::from(c),
+            BigUint::from(d),
+            BigUint::from(COVER_SHIFT),
+        ),
+    }
+    .unwrap();
+    cover.validate().unwrap();
+    assert_eq!(cover.adapter().effective_a(), &BigUint::from(effective_a));
+    assert_eq!(cover.adapter().effective_d(), &BigUint::from(effective_d));
+    assert_eq!(
+        cover.adapter().montgomery_adapter().montgomery_a(),
+        &BigUint::from(montgomery_a)
+    );
+    assert_eq!(
+        cover.adapter().montgomery_adapter().montgomery_b(),
+        &BigUint::from(montgomery_b)
+    );
+    assert_eq!(cover.adapter().short_a(), &BigUint::from(TARGET_A));
+    assert_eq!(cover.adapter().short_b(), &BigUint::from(TARGET_B));
+    assert_eq!(cover.source_curve().f, fp_poly(&curve_polynomial()));
+
+    let production = classes
+        .iter()
+        .map(|triple| production_divisor(cover.short_cover(), triple))
+        .collect::<Vec<_>>();
+
+    for (index, divisor) in production.iter().enumerate() {
+        let oracle_push = oracle_pushforward(&effective[index]);
+        let expected_push = short_to_oracle_edwards(oracle_push, fixture);
+        let production_push = cover.pushforward_arbitrary_balanced_class(divisor).unwrap();
+        assert_eq!(oracle_edwards_point(&production_push), expected_push);
+
+        let oracle_deck = effective_index(effective, &effective[index].deck_transform());
+        assert_eq!(
+            production_class(&cover.deck_transform(divisor).unwrap()),
+            classes[oracle_deck]
+        );
+        let certificate = cover.push_pull_composition_certificate(divisor).unwrap();
+        assert!(certificate.identity_holds);
+        assert_eq!(
+            production_class(&certificate.pullback),
+            classes[table[index][oracle_deck]]
+        );
+        assert_eq!(
+            production_class(&certificate.input_plus_deck),
+            classes[table[index][oracle_deck]]
+        );
+
+        let oracle_pull = oracle_pullback(oracle_push, classes);
+        assert_eq!(
+            production_class(
+                &cover
+                    .pullback_point_class(&production_edwards_point(expected_push))
+                    .unwrap()
+            ),
+            classes[oracle_pull]
+        );
+        assert_eq!(oracle_pull, table[index][oracle_deck]);
+    }
+
+    let mapped = short_points
+        .iter()
+        .copied()
+        .map(|point| short_to_oracle_edwards(point, fixture))
+        .collect::<Vec<_>>();
+    for (index, point) in short_points.iter().copied().enumerate() {
+        let production_point = production_edwards_point(mapped[index]);
+        cover.validate_target_point(&production_point).unwrap();
+        let oracle_pull = oracle_pullback(point, classes);
+        assert_eq!(
+            production_class(&cover.pullback_point_class(&production_point).unwrap()),
+            classes[oracle_pull]
+        );
+        let certificate = cover
+            .pull_push_composition_certificate(&production_point)
+            .unwrap();
+        assert!(certificate.identity_holds);
+        assert_eq!(
+            oracle_edwards_point(&certificate.pushforward),
+            short_to_oracle_edwards(target_add(point, point), fixture)
+        );
+        assert_eq!(
+            oracle_edwards_point(&cover.checked_target_neg(&production_point).unwrap()),
+            short_to_oracle_edwards(target_neg(point), fixture)
+        );
+        for scalar in 0..=EXPECTED_TARGET_ORDER {
+            assert_eq!(
+                oracle_edwards_point(
+                    &cover
+                        .checked_target_scalar_mul(&production_point, &BigUint::from(scalar))
+                        .unwrap()
+                ),
+                short_to_oracle_edwards(target_scalar_mul(point, scalar), fixture)
+            );
+        }
+
+        for scalar in 1..P {
+            let scaled = PrimeEdwardsProjectivePointP {
+                x: BigUint::from(field_mul(mapped[index].x, scalar)),
+                y: BigUint::from(field_mul(mapped[index].y, scalar)),
+                z: BigUint::from(field_mul(mapped[index].z, scalar)),
+                t: BigUint::from(field_mul(mapped[index].t, scalar)),
+            };
+            cover.validate_target_point(&scaled).unwrap();
+            assert_eq!(
+                production_class(&cover.pullback_point_class(&scaled).unwrap()),
+                classes[oracle_pull]
+            );
+            assert_eq!(
+                oracle_edwards_point(&cover.adapter().canonicalize_projective(&scaled).unwrap()),
+                mapped[index]
+            );
+        }
+    }
+
+    for (left_index, left) in short_points.iter().copied().enumerate() {
+        for (right_index, right) in short_points.iter().copied().enumerate() {
+            let production_sum = cover
+                .checked_target_add(
+                    &production_edwards_point(mapped[left_index]),
+                    &production_edwards_point(mapped[right_index]),
+                )
+                .unwrap();
+            assert_eq!(
+                oracle_edwards_point(&production_sum),
+                short_to_oracle_edwards(target_add(left, right), fixture)
+            );
+        }
+    }
+
+    let all_zero = PrimeEdwardsProjectivePointP {
+        x: BigUint::from(0u8),
+        y: BigUint::from(0u8),
+        z: BigUint::from(0u8),
+        t: BigUint::from(0u8),
+    };
+    assert!(cover.validate_target_point(&all_zero).is_err());
+    let out_of_range = PrimeEdwardsProjectivePointP {
+        x: BigUint::from(P),
+        y: BigUint::from(0u8),
+        z: BigUint::from(1u8),
+        t: BigUint::from(0u8),
+    };
+    assert!(cover.validate_target_point(&out_of_range).is_err());
+    assert!(cover
+        .validate_target_point(&production_edwards_point(corrupted_t))
+        .is_err());
 }
 
 fn assert_direct_production_matches(

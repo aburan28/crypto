@@ -1,0 +1,38 @@
+{
+  "schema": "h116-chiral-frobenius-affine-torsor-r2t-launch/v1",
+  "protocol_id": "H116-CHIRAL-FROBENIUS-AFFINE-TORSOR-R2T-003",
+  "parent_protocol_id": "H116-CHIRAL-FROBENIUS-AFFINE-TORSOR-001",
+  "parent_result_sha256": "a18f7b60cff7a038263ad0e1c7b68d8fe9e8fc3caf8845361be1c1f269330c6b",
+  "source_revision_rule": "execute the first merged main revision containing this manifest and the exact hashes in CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_SOURCE_GATE.md",
+  "producer_source_sha256": "8da02901c5621f24e2c1678bce73f3d098b2e409eaf4b05789dae1ebdc5d222d",
+  "independent_verifier_sha256": "3e30e2e92bbc77e11d14819a2f0ceb21a74e52b728e515256f5624b82053bbfe",
+  "lean_source_sha256": "429ef0d68ceeafa2c8030d4cb8b0ac071e1925bdb5315908b01d7401037e9d48",
+  "candidate_linear_group": "GL(2,Z/8)",
+  "candidate_linear_elements": 1536,
+  "marked_torsion_candidates_per_element": 3,
+  "origins_per_admitted_fiber": 16,
+  "fiber_points": 16,
+  "observable": "exact AGL(2,Z/4) class induced on [4]^-1(T) by a linear Z/8 action fixing nonzero T in V8[2]",
+  "primary_statistic": "collided quotient-decorated signatures remaining after rational-two-torsion lift compatibility",
+  "success_condition": "primary statistic is positive; preserve the lexicographically first signature and two smallest compatible class IDs",
+  "obstruction_condition": "primary statistic is zero; record the restriction and move to the predeclared deeper or alternate-marking successor",
+  "frozen_prediction": "classes 3, 6, and 9 have zero compatible lifts",
+  "producer_repetitions": 3,
+  "independent_implementations": 2,
+  "execution_route": "manual main-only GitHub Actions with no AWS identity or id-token permission",
+  "build": {
+    "toolchain": "rustc 1.100.0",
+    "target": "x86_64-unknown-linux-gnu",
+    "flags": ["--edition=2021", "-O", "-D", "warnings"]
+  },
+  "commands": {
+    "producer_build": ["rustc", "--edition=2021", "-O", "-D", "warnings", "h116_affine_torsor_rational_two_torsion.rs", "-o", "/tmp/h116_affine_torsor_r2t"],
+    "verifier_build": ["rustc", "--edition=2021", "-O", "-D", "warnings", "h116_affine_torsor_rational_two_torsion_verify.rs", "-o", "/tmp/h116_affine_torsor_r2t_verify"],
+    "producer_selftest": ["/tmp/h116_affine_torsor_r2t", "--selftest"],
+    "verifier_selftest": ["/tmp/h116_affine_torsor_r2t_verify", "--selftest"],
+    "producer_run": ["/tmp/h116_affine_torsor_r2t", "--run", "CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_RESULT.json"],
+    "verifier_run": ["/tmp/h116_affine_torsor_r2t_verify", "--verify", "CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_RESULT.json"]
+  },
+  "timing_scientific": false,
+  "claim_boundary": "fixed finite compatibility screen only; no scalar labels, finite-field target result, ECDLP runtime, speedup, or subexponential claim"
+}

@@ -1,0 +1,64 @@
+\documentclass[10pt]{article}
+\usepackage[margin=.7in]{geometry}
+\usepackage{graphicx,booktabs,hyperref,amssymb}
+\hypersetup{colorlinks=true,urlcolor=blue}
+\title{Full 33-point batched norm control}
+\author{Isogeny Labs: public synthetic local experiment}
+\date{30 November 2026}
+\begin{document}\maketitle
+Both native strategies reproduce all mathematical fields and all 33 images
+of the prior independently PARI-checked degree 33555419 map over
+$p=5629830687772387$. Each separately passes the frozen 18-map/470-point/
+8-rejection qualifier. The batch qualifier exercises nonunit fallback in 14
+retained output fixtures. These are finite correctness controls, not the
+original 80-bit evaluated crossing.
+\begin{center}\begin{tabular}{lrrrrr}\toprule
+Strategy & Inverses & Extra products & Reductions & Wall s (L0) & User CPU s\\\midrule
+Individual &34&0&0&8.207&7.967\\
+Batch &1&99&34&6.597&6.329\\\bottomrule
+\end{tabular}\end{center}
+\includegraphics[width=\linewidth]{control.pdf}
+One observation per strategy; fixed individual-then-batch order. Same Rust
+binary/native library, all 33 signed points, twist 2, window/block 4096 and
+batch 64, 300 seconds/12GiB per process. Times include input checks, setup,
+complete map assembly and process output; exact prior-reference comparison
+follows and is excluded. System CPU observations are 0.178 and 0.217 seconds.
+No host/PMU/frequency/IPC or A/A/repeated timing admission is established;
+all clocks remain L0 unadmitted. Different primitives have different costs:
+34 to 1 inverse calls does not imply a 34x constructor or ECDLP speedup.
+
+\paragraph{Method and accounting.}
+Montgomery prefix/backward inversion in the commutative ring $\mathbb F_p[X]/h$,
+not assumed a field. Reduce denominators, invert their product once, then
+recover inverses. A noninvertible product falls back to individual inverse/GCD
+checks; unexplained failure remains an error. Count added products/remainders
+and retain extra prefix/jet storage in execution. Both full control modes
+have zero fallbacks/GCD checks; fallback is covered by the separate qualifier.
+Reference correctness for this full 33-point case comes from the prior PARI
+run; this comparison is an exact regression. Both qualifier panels use fresh PARI.
+
+\paragraph{Evidence and limits.}
+Whole raw archive and extraction/exact-repack receipts:
+\path{research/prime_conductor_gap80_20261031/rust-batch-norm-20261130/control26-a.tar.xz}.
+Native source:\path{src/bin/ecbench/isogeny_eval.rs}; SHA-pinned binary and
+library, source/lock, protocol, commands/exits, counts, progress and raw times
+are retained. Source revision c617e9cd25; benchmark record
+\path{benchmarks/records/20261130T0607Z-conductor-batch-norm-l0.json}.
+Git custody is owner-authorized; no S3 upload is asserted locally.
+Independent mathematics/reference status is distinct from wall admission.
+
+\paragraph{Original request.}
+The minimum 80-bit prime End-conductor ratio must still be crossed by an
+explicitly evaluated quotient/non-kernel images with matched endpoint ECDLP
+measurements. Next apply this qualified changed binary to the exact original
+202-bit field/80-bit prime/33-point input, 60 seconds/12GiB. No smaller control
+replaces it. The completed 40-bit crossing and its endpoint data stay retained;
+this control adds no new largest-conductor or admitted IC leaderboard result.
+
+\paragraph{Sources.}
+Bernstein et al., OpenSSLNTRU, USENIX Security 2022, section 2.2:
+\url{https://www.usenix.org/system/files/sec22-bernstein.pdf}.
+Reviewed existing Rust batch inversion and exact FLINT2.9 source/primitives;
+KB executable unavailable. Source-linked Markdown report and plotting input
+accompany this PDF. No new algebraic theorem or PCC claim is introduced.
+\end{document}

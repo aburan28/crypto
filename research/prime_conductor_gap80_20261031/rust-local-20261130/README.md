@@ -64,6 +64,24 @@ All extracted hashes and exact canonical repack pass. This is correctness
 qualification of the replacement native runtime, without a timing claim.
 [pcc:unverified]
 
+Update 04:49Z: dual-check-a passes all three normalized compositions, exact
+chosen prime subgroup/cofactor checks and inverse transfer. The whole archive
+passes extracted hashes and exact repack. conductor40-certificate.json is an
+additive summary linking the completed main/probe/dual evidence. Prime End
+conductors1 and841409508619 establish the40-bit ratio; no80-bit result follows.
+Endpoint ECDLP and scalar measurements remain the next empirical task.
+[pcc:unverified]
+
+Original80 retry protocol: original80-run.sh source a fresh independent source
+validation on the exact original202-bit field/80-bit prime/33 signed points;
+the map stage requires its successful output. Then run the qualified
+inverse-first evaluator and four-thread primitive bridge with unchanged33
+points, scale1, max-window500000000000, block64, batch64,60seconds/12GiB.
+This materially changed evaluator justifies a new bounded attempt. Preserve
+timeouts and all progress, never infer an evaluated crossing from the source
+certificate. Source validation120seconds/512MB PARI stack/12GiB; no heavy job
+overlaps either stage. original80-inputs.sha256 freezes the exact inputs.
+
 The first packaging manifest incorrectly included itself and failed its own
 checksum. That9384-byte packaging attempt and failed extraction receipt are
 retained separately; no numerical call was repeated. The corrected manifest
@@ -265,4 +283,71 @@ and three finite dual outputs. Boundaries04:09:35Z–04:25:07Z span932seconds,
 an L0 constructor diagnostic only. Whole raw archive and extraction/repack
 receipts are preserved as dual-map-a.*. Normalized compositions and inverse
 transfer remain pending until `bash endpoint-run.sh dual-check a` passes.
+[pcc:unverified]
+
+Original80-source-a independently passes: fresh source cardinality, ordinary
+maximal CM source, exact80-bit-prime kernel, all33 nonzero chosen subgroup
+points, and non-CM-stable kernel using a Weil-pairing witness. This supports
+the descending candidate; the explicit80-bit quotient/images still require
+the map stage. Raw source archive/extraction/exact repack retained.
+[pcc:unverified]
+
+Original80-map-a reaches the declared60second cap (exit124) during kernel
+rectangle processing; no quotient/result file was produced. The complete
+progress stream and raw output are preserved with extraction/exact repack.
+Original80-bit evaluated crossing remains open. This cap supplies no proof
+that a larger construction is impossible. [pcc:unverified]
+
+Focused endpoint protocol (rust-bench-20261130): release Rust1.100, locked
+Cargo dependencies, unchanged production Mont4/group law, negation rho and
+cold BSGS selected by AST without changing function bodies. Build source
+snapshots are retained. The disabled primality-only telemetry hook is a
+facade; input validation is outside solver timing and PARI certifies inputs.
+The added IC arm is classical random-x/cofactor-projected factor-base signed
+two-sum relations and incremental modular Gaussian elimination, not a Semaev
+oracle or a new asymptotic result. Cold setup/search/verification and misses
+are included; sampler square roots have explicit semantic counters, no
+bit-operation price or universal complete-cost claim.
+
+Before benchmarking require all40 nonzero targets on p223,r41 to recover with
+all3 methods, plus160 scalar outputs, and independent PARI replay of recoveries,
+relations and ranks. Main fixture has32 distinct seeded public scalars with
+answers stored separately from coordinate-only solver inputs, same targets
+across maximal/nonmaximal endpoints and a u=2 source isomorphism control.
+One warmup and6 measured rounds, rotating model order, same solver seeds,
+A/A two identical calls per method/round with all nonclock outputs equal.
+Seven scalar values1,2,3,17,65537,1073741823,r-1, each batch64 repeats.
+IC B32,10000 trials, all exhausted attempts retained. Qualifier B8,10000 trials.
+Main3600seconds/12GiB, qualifier300seconds, replay300seconds/512MB PARI stack.
+Run serially with production benchmark lock/preflight and placement attempt;
+record before/after conditions. All wall values remain L0 unadmitted because
+PMU/frequency/IPC controls are not established. Analyze main measured rounds
+separately from warmup/A/A. No conductor-causal or high-fidelity wall conclusion.
+Known-scalar fixture preparation is excluded and supplies no online unknown-
+target isogeny-transfer measurement. All actual map setup diagnostics remain
+separate. Larger fields/additional endpoint pairs remain future work.
+[pcc:unverified]
+
+Completed endpoint-bench-a:32 fixed distinct targets on maximal E, actual
+nonmaximal C and a source coordinate-isomorphism control, one warmup and6
+measured rounds. All6762 raw rows retained;1372 recovered scalars (repeated
+queries, including warmup/A-A),4704 scalar-batch outputs and686 IC calls pass
+independent PARI replay,6181 checks. Scalar batches execute301056 total
+multiplications. All measured rho/BSGS calls recover; bounded IC exhausts
+its10000-trial cap on the32-bit subgroup, while all40 finite-control targets
+solve with each method. Counts match across models for scalar arithmetic.
+Whole endpoint-bench-a.tar.xz is215348bytes and passes extraction/exact repack.
+This is owner-authorized Git custody; no local S3 upload is asserted.
+[pcc:unverified]
+
+[Native statistical summary and full identities](../reports/run-20261130T0457Z/RESULTS.md)
+and [inspected PDF](../reports/run-20261130T0457Z/report.pdf) distinguish measured
+rounds from warmup/A-A, native counters from unpriced work and L0 clocks from
+admitted comparisons. Main E/C rho medians109.988/108.357ms and BSGS175.526/
+178.842ms are diagnostic only. PSI is unavailable and PMU/frequency/IPC admission
+is unestablished. The bench record closes invalid for wall admission; native
+execution/replay pass. The companion crossing certificate predates this panel;
+its pending-ECDLP flag is historical. Current panel completion is recorded in
+completed.json and the native analysis summary beside the report. Original80-bit
+crossing, additional-field panels and high-fidelity wall measurements stay open.
 [pcc:unverified]
