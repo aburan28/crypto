@@ -147,3 +147,62 @@ for k, v in fits.items():
     if v: print(f"fit {k}: slope {v['slope']:.4f} [{v['lo']:.4f},{v['hi']:.4f}] n={v['n']} resid_sd={v['resid_sd']:.3f} (log2)")
 print('kappa gm', kappa_gm, 'n', len(kap), 'sd(log)', kappa_sd_log)
 print('crossover log2Q', x_cross, x_cross_ci, 'frac boot crossing', frac_bs_cross)
+
+# ---- figure (hand-written SVG; no plotting library on this host)
+def svg_fig(path):
+    W, H = 1100, 520
+    L = []
+    def panel(x0, y0, w, h, xlo, xhi, ylo, yhi, xt, yt, xl, yl, title):
+        sx = lambda v: x0 + (v - xlo) / (xhi - xlo) * w
+        sy = lambda v: y0 + h - (v - ylo) / (yhi - ylo) * h
+        L.append(f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" fill="none" stroke="#888"/>')
+        for t in xt:
+            L.append(f'<line x1="{sx(t):.1f}" y1="{y0}" x2="{sx(t):.1f}" y2="{y0+h}" stroke="#ddd"/><text x="{sx(t):.1f}" y="{y0+h+16}" font-size="11" text-anchor="middle">{t}</text>')
+        for t in yt:
+            L.append(f'<line x1="{x0}" y1="{sy(t):.1f}" x2="{x0+w}" y2="{sy(t):.1f}" stroke="#ddd"/><text x="{x0-6}" y="{sy(t)+4:.1f}" font-size="11" text-anchor="end">{t}</text>')
+        L.append(f'<text x="{x0+w/2}" y="{y0+h+36}" font-size="12" text-anchor="middle">{xl}</text>')
+        L.append(f'<text x="{x0-44}" y="{y0+h/2}" font-size="12" text-anchor="middle" transform="rotate(-90 {x0-44} {y0+h/2})">{yl}</text>')
+        L.append(f'<text x="{x0}" y="{y0-10}" font-size="13" font-weight="bold">{title}</text>')
+        return sx, sy
+    L.append(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="sans-serif"><rect width="{W}" height="{H}" fill="white"/>')
+    # panel A: cost vs log2 Q, data range + extension to the crossover
+    xa = [X(r['Q']) for r in per_q]
+    xhi = max(max(xa) + 2, min(x_cross + 8, 330)) if x_cross == x_cross and x_cross > 0 else max(xa) + 2
+    ya_all = [lb(r['ic_model']) for r in per_q] + [lb(r['rho_muls']) for r in per_q]
+    yhi_A = max(fits['ic_model']['icpt'] + fits['ic_model']['slope'] * xhi, fits['rho']['icpt'] + fits['rho']['slope'] * xhi) + 4
+    sx, sy = panel(70, 40, 470, 380, 10, xhi, 20, yhi_A, list(range(20, int(xhi), 40)), list(range(20, int(yhi_A), 20)),
+                   'log2 Q  (Q = q^5)', 'log2 total cost (F_p mults)', 'A  cost vs Q: fits extended to the crossover')
+    def line(fit, col, dash=''):
+        a = (10, fit['icpt'] + fit['slope'] * 10); b = (xhi, fit['icpt'] + fit['slope'] * xhi)
+        L.append(f'<line x1="{sx(a[0]):.1f}" y1="{sy(a[1]):.1f}" x2="{sx(b[0]):.1f}" y2="{sy(b[1]):.1f}" stroke="{col}" stroke-width="1.5" {dash}/>')
+    line(fits['ic_model'], '#d95f02', 'stroke-dasharray="5,3"'); line(fits['rho'], '#1b9e77', 'stroke-dasharray="5,3"')
+    for r in per_q:
+        L.append(f'<circle cx="{sx(X(r["Q"])):.1f}" cy="{sy(lb(r["ic_model"])):.1f}" r="3.5" fill="none" stroke="#d95f02"/>')
+        L.append(f'<circle cx="{sx(X(r["Q"])):.1f}" cy="{sy(lb(r["rho_muls"])):.1f}" r="3.5" fill="#1b9e77"/>')
+        if r['ic_meas']:
+            L.append(f'<circle cx="{sx(X(r["Q"])):.1f}" cy="{sy(lb(r["ic_meas"])):.1f}" r="3.5" fill="#d95f02"/>')
+    if x_cross == x_cross and 10 < x_cross < xhi:
+        yc = fits['rho']['icpt'] + fits['rho']['slope'] * x_cross
+        L.append(f'<line x1="{sx(x_cross):.1f}" y1="40" x2="{sx(x_cross):.1f}" y2="420" stroke="#666" stroke-dasharray="2,3"/><text x="{sx(x_cross)-4:.1f}" y="56" font-size="11" text-anchor="end">crossover log2 Q = {x_cross:.0f}</text>')
+    L.append(f'<text x="80" y="62" font-size="11" fill="#d95f02">IC (Joux-Vitse n-1): slope {fits["ic_model"]["slope"]:.3f} [{fits["ic_model"]["lo"]:.3f}, {fits["ic_model"]["hi"]:.3f}]</text>')
+    L.append(f'<text x="80" y="78" font-size="11" fill="#1b9e77">rho (negation map): slope {fits["rho"]["slope"]:.3f} [{fits["rho"]["lo"]:.3f}, {fits["rho"]["hi"]:.3f}]</text>')
+    L.append('<text x="80" y="94" font-size="10" fill="#444">filled orange = complete verified DLP; hollow = calibrated model; green = measured rho</text>')
+    # panel B: ratio IC/rho vs log2 Q in the measured range
+    rb = [lb(r['ratio_model']) for r in per_q]
+    lo, hi = math.floor(min(rb)) - 1, math.ceil(max(rb)) + 1
+    xlo2, xhi2 = min(xa) - 2, max(xa) + 2
+    sx2, sy2 = panel(630, 40, 430, 380, xlo2, xhi2, lo, hi, list(range(int(xlo2) // 5 * 5 + 5, int(xhi2), 5)), list(range(lo, hi + 1, 2)),
+                     'log2 Q  (Q = q^5)', 'log2 (IC cost / rho cost)', 'B  distance remaining: IC / matched rho')
+    pts = ' '.join(f'{sx2(X(r["Q"])):.1f},{sy2(lb(r["ratio_model"])):.1f}' for r in per_q)
+    L.append(f'<polyline points="{pts}" fill="none" stroke="#d95f02" stroke-dasharray="3,2"/>')
+    for r in per_q:
+        L.append(f'<circle cx="{sx2(X(r["Q"])):.1f}" cy="{sy2(lb(r["ratio_model"])):.1f}" r="3.5" fill="none" stroke="#d95f02"/>')
+        if r['ratio_meas']:
+            L.append(f'<circle cx="{sx2(X(r["Q"])):.1f}" cy="{sy2(lb(r["ratio_meas"])):.1f}" r="3.5" fill="#d95f02"/>')
+    L.append(f'<text x="640" y="62" font-size="11">ratio slope in log2 Q: {ratio_fit["slope"]:.3f} [{ratio_fit["lo"]:.3f}, {ratio_fit["hi"]:.3f}]</text>')
+    L.append(f'<text x="640" y="78" font-size="11">IC wins only if ratio &lt; 1 (log2 &lt; 0): distance remaining shown</text>')
+    L.append('<text x="70" y="500" font-size="10" fill="#444">[pcc:unverified] counts in F_p multiplications, 1 thread, contended host; vendored f4_fp engine; relation oracle = MITM (set-equal to F4 on all checked cases), each attempt charged measured F4 cost.</text>')
+    L.append('</svg>')
+    open(path, 'w').write('\n'.join(L))
+svg_fig('fig_cost_vs_Q.svg')
+os.system('convert -density 150 fig_cost_vs_Q.svg fig_cost_vs_Q.png 2>/dev/null')
