@@ -503,6 +503,58 @@ PCC-20261118-06e657  semantic-premise countermodel
 
 [pcc:unverified]
 
+## 2026-11-30 explicit growing-arity production schedule
+
+Requested scope was a growing-arity upper bound for the production `UniReq`
+exponent and a concrete engine-phase instantiation without importing hidden
+fixed-arity constants. `GrowingArityDiagonalSchedule.lean` supplies:
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| Explicit production exponent | `ProductionExplicitExponent r L = 16*(edgeFamily r).Zu L+127` | Verified |
+| Production requirement | `productionExplicitExponent_req` | Verified |
+| Executable schedule | `ProductionGrowingSchedule` bounded search | Verified definition |
+| Schedule grows without bound | `productionGrowingSchedule_eventually_unbounded` | Verified |
+| Complete scheduled envelope | `concreteExplicitEngineCost_along_schedule` | Verified |
+| Actual complete engine runtime | `concrete_full_engine_explicit_growing_arity_subexponential` | Verified |
+| End-to-end prime-field ECDLP runtime | Relation/linear-algebra, recovery/verification, and adapter composition | Open |
+
+Validation command and result:
+
+```text
+lake build GrowingArityDiagonalSchedule
+Build completed successfully (9699 jobs).
+```
+
+The complete staged proof gate reports:
+
+```text
+PASS 721 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+A temporary axiom audit reported:
+
+```text
+ProductionExplicitExponent: [propext, Quot.sound]
+ProductionGrowingSchedule: [propext, Quot.sound]
+productionExplicitExponent_req: [propext, Classical.choice, Quot.sound]
+productionGrowingSchedule_eventually_unbounded: [propext, Classical.choice, Quot.sound]
+concreteExplicitEngineCost_along_schedule: [propext, Classical.choice, Quot.sound]
+concrete_full_engine_explicit_growing_arity_subexponential:
+  [propext, Classical.choice, Quot.sound]
+```
+
+Thus the exponent and bounded-search schedule definitions do not select
+fixed-row constants. The proofs use the standard Mathlib axiom set through
+the upstream asymptotic lemmas. The temporary audit file was removed.
+
+Sources checked were the pinned `L60_Exp2`, `L60_Exp3`, `L60_Main`,
+`L65_Fam`, `L65_Spec`, and `ECDLPFullEngineEnvelope` sources. In particular,
+`uni_exp_gen` constructs the explicit witness `F.Zu`; the new proof exposes
+that witness instead of applying the existential interface opaquely.
+
+[pcc:unverified]
+
 ## 2026-11-30 ECDLP adapter phase/retry cost composition
 
 The local sources checked before implementation were
