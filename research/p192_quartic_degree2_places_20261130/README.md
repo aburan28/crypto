@@ -2,7 +2,7 @@
 
 This directory implements the first preregistered successor to the frozen
 tangent experiment.  It retains every ordinary irreducible tangent residual as
-one degree-two closed place, verifies the corresponding quartic relation with
+one degree-two closed place, checks the corresponding quartic relation with
 actual KM arithmetic, evaluates both Frobenius conjugates through the retained
 map, descends their trace to P-192 and checks the transported relation.
 
