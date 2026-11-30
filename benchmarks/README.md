@@ -16,6 +16,30 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic reciprocal construction controls (outside admitted performance results):
+[Six33-point repeats,2026-11-30](20261130-conductor-preinverse-l0/README.md).
+Fixed-order preinverse5.868/6.423/6.059s and generic6.875/7.027/7.094s,
+3 observations per mode; all33 outputs match the retained PARI reference.
+AMD EPYC9V74/local L0 unadmitted;6240 independent polynomial cases and four
+complete-map mode panels pass. Generic stays default, no admitted timing ratio.
+[Report](../research/prime_conductor_gap80_20261031/reports/run-20261130T0854Z/REPORT.md)
+and [PDF](20261130-conductor-preinverse-l0/report.pdf). [pcc:unverified]
+
+Diagnostic complete42-bit crossing (outside admitted performance results):
+[Three normalized dual compositions,2026-11-30](20261130-conductor42-forward-l0/README.md).
+Actual prime End-ratio3124112184107 and all3 inverse subgroup transfers pass
+independent PARI. One dual process observation1717.951seconds is L0 unadmitted;
+endpoint measurements and original80-bit minimum remain open.
+[Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0804Z/REPORT.md)
+and [PDF](20261130-conductor42-forward-l0/full-crossing-report.pdf). [pcc:unverified]
+
+Diagnostic42-bit auxiliary probe (outside admitted performance results):
+[Exact-order image/dual input,2026-11-30](20261130-conductor42-forward-l0/README.md).
+Independent PARI twist/count/exact-prime-order checks pass; one849.214second
+observation is L0 unadmitted. Actual dual/ECDLP panel pending.
+[Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0730Z/REPORT.md)
+and [PDF](20261130-conductor42-forward-l0/probe-report.pdf). [pcc:unverified]
+
 Diagnostic42-bit forward conductor crossing (outside admitted performance results):
 [Actual quotient/three images,2026-11-30](20261130-conductor42-forward-l0/README.md).
 Prime End-ratio3124112184107, independent PARI endpoint/order/scalar checks pass;
