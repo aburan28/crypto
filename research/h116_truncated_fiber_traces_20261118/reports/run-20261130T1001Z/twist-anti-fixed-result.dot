@@ -1,0 +1,25 @@
+digraph result {
+  graph [rankdir=TB, bgcolor="white", pad="0.25", nodesep="0.38", ranksep="0.52"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, color="#263238", fillcolor="#F6F8FA"];
+  edge [fontname="Helvetica", fontsize=9, color="#546E7A"];
+
+  frozen [label="Frozen candidate\nclasses 28 / 32\n|ker(M+I)| = 8 / 16", fillcolor="#E3F2FD", color="#1565C0"];
+  twist [label="Canonical quadratic twist\nleast nonsquare d\nE^d(F_p)[4] = ker(M+I)"];
+  census [label="Complete finite-field census\n1,520 targets\n11,984 marked models"];
+  sparse [label="Observed candidate locus\n252 class realizations\nonly p = 241", fillcolor="#FFF8E1", color="#F57F17"];
+  score [label="Best frozen rule\ncoverage 41 / 1,520\nmatches 25 / 41"];
+  shuffle [label="Family-wise calibration\np = 0.792042958262\ncontrol p = 0.981449841347", fillcolor="#FFEBEE", color="#C62828"];
+  verdict [label="CALIBRATED_NONEXACT\n0 exact rules\n0 covered-exact rules", fillcolor="#FFEBEE", color="#C62828"];
+  next [label="Frozen successor: 23 / 27\nshared affine signature\n|ker(M-I)| = 8 / 4", fillcolor="#E8F5E9", color="#2E7D32"];
+
+  { rank=same; frozen; twist; census; sparse; }
+  { rank=same; score; shuffle; verdict; next; }
+
+  frozen -> twist;
+  twist -> census;
+  census -> sparse;
+  sparse -> score;
+  score -> shuffle;
+  shuffle -> verdict;
+  verdict -> next [label="preregistered decision rule"];
+}
