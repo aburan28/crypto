@@ -642,3 +642,31 @@ base-size reoptimisation that `m = 3` would additionally require.
 **Negation fold:** not runnable as a separate arm, because the `1/2` in
 `|F|²/(2p)` *is* the fold — `R` and `−R` yield the same relation row. There is
 no independent factor 2 to recover.
+
+## `p = 2^64 − 2^32 + 1` (Goldilocks): the construction runs, the wall is the same
+
+`p − 1 = 2^32·(2^32 − 1)`, so `v₂(p − 1) = 32`: the **Kummer tower is free**
+(no auxiliary search) and `t = 32` gives `|V| = 2^32 = √p` — *exactly* the
+density condition, at a real 64-bit prime. The wide builder (`FpWide` backends,
+`--engine generic`) instantiates and verifies:
+
+| `t` | tower vars | `D` | cols | muladds | wall | verdict |
+|--:|--:|--:|--:|--:|--:|:--|
+| 5 | 10 | 4 | 337 | 5.5 M | 38 ms | solved, verified |
+| 8 | 16 | 5 | 4 789 | 6.18 G | 5.5 s | solved, verified |
+| 10 | 20 | 5 | 15 740 | 184.6 G | 120 s | **budget STOP** |
+| 12 | 24 | 5 | 16 572 | 176.3 G | 120 s | **budget STOP** |
+
+No planted violations at any height — the construction is correct at this
+prime. The F4 cost grows ~30× per added pair of levels, so the engine's
+ceiling is `t ≈ 10` (20 tower variables): the same variable-count wall measured
+at small primes, unchanged by the 64-bit field.
+
+**The arithmetic at the density condition (`t = 32`).** The base has
+`2^31` columns (≈16 GB of abscissae); the relation phase is
+`0.4n × 1.5n ≈ 2^62` operations. The known-column lever would need
+`f* = (3|V|/(d·p))^{1/3} ≈ 0.0013` — 2.8 M anchors at `p/(2|V|) = 2^32`
+additions each, a search of `~2^52` operations — bringing the total to
+`~2^53`. **Rho at this prime is `2^32`.** So even with the lever, the index
+calculus is `~2^20` times worse than rho at Goldilocks, and the algebraic
+engine cannot reach `t = 32` in any case: it stops 22 levels short.
