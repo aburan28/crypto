@@ -215,9 +215,9 @@ pub fn selected_topology() -> Result<KummerTopologyScore, String> {
 }
 
 #[derive(Clone, Debug)]
-struct StateBits {
-    infinity: Lit,
-    x: Word,
+pub(crate) struct StateBits {
+    pub(crate) infinity: Lit,
+    pub(crate) x: Word,
 }
 
 #[derive(Clone, Debug)]
@@ -290,7 +290,10 @@ fn semaev_s3_zero(
     builder.word_equal(&left, &right)
 }
 
-fn constrain_state(builder: &mut CircuitBuilder, state: &StateBits) -> Result<(), String> {
+pub(crate) fn constrain_state(
+    builder: &mut CircuitBuilder,
+    state: &StateBits,
+) -> Result<(), String> {
     let all_ones = builder.and_many(state.x.iter().copied())?;
     builder.assert_true(all_ones.not());
     let zero = builder.field_zero(&state.x)?;
@@ -299,7 +302,7 @@ fn constrain_state(builder: &mut CircuitBuilder, state: &StateBits) -> Result<()
     Ok(())
 }
 
-fn constrain_kummer_add(
+pub(crate) fn constrain_kummer_add(
     builder: &mut CircuitBuilder,
     curve: Curve,
     left: &StateBits,

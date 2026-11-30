@@ -16,6 +16,52 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic measured42-bit crossing endpoints (outside admitted performance results):
+[32 targets/six rounds/three models,2026-11-30](20261130-conductor42-endpoints-l0/README.md).
+192 measured calls per model/method; E/C rho113.568/108.808ms,
+coldBSGS207.093/205.422ms, bounded IC0/192 each at fixed budget.
+All seven scalar native count curves match; independent PARI replay passes6174 checks.
+AMD EPYC9V74/localCPU4; L0 wall unadmitted, no causal/admitted speed ratio.
+[Report](../research/prime_conductor_gap80_20261031/reports/run-20261130T0911Z/REPORT.md)
+and [PDF](20261130-conductor42-endpoints-l0/report.pdf). [pcc:unverified]
+
+Diagnostic complete42-bit crossing (outside admitted performance results):
+[Three normalized dual compositions,2026-11-30](20261130-conductor42-forward-l0/README.md).
+Actual prime End-ratio3124112184107 and all3 inverse subgroup transfers pass
+independent PARI. One dual process observation1717.951seconds is L0 unadmitted;
+endpoint measurements and original80-bit minimum remain open.
+[Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0804Z/REPORT.md)
+and [PDF](20261130-conductor42-forward-l0/full-crossing-report.pdf). [pcc:unverified]
+
+Diagnostic42-bit auxiliary probe (outside admitted performance results):
+[Exact-order image/dual input,2026-11-30](20261130-conductor42-forward-l0/README.md).
+Independent PARI twist/count/exact-prime-order checks pass; one849.214second
+observation is L0 unadmitted. Actual dual/ECDLP panel pending.
+[Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0730Z/REPORT.md)
+and [PDF](20261130-conductor42-forward-l0/probe-report.pdf). [pcc:unverified]
+
+Diagnostic42-bit forward conductor crossing (outside admitted performance results):
+[Actual quotient/three images,2026-11-30](20261130-conductor42-forward-l0/README.md).
+Prime End-ratio3124112184107, independent PARI endpoint/order/scalar checks pass;
+one process observation1695.499seconds is L0 unadmitted. Dual/endpoint stages
+pending; original80-bit minimum unchanged. [Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0654Z/REPORT.md)
+and [PDF](20261130-conductor42-forward-l0/report.pdf). [pcc:unverified]
+
+Censored original80-bit construction (outside admitted performance results):
+[Qualified batch Rust attempt, 2026-11-30](20261130-conductor-batch-original80-cap/README.md).
+Exact33-point input,60second/12GiB cap, exit124, no quotient/images. Partial
+native progress only; no coverage fraction or speed comparison. Full80-bit
+crossing remains open. [Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0617Z/REPORT.md)
+and [PDF](20261130-conductor-batch-original80-cap/report.pdf). [pcc:unverified]
+
+Diagnostic batched norm construction (outside the admitted performance table):
+[Degree33555419, 2026-11-30](20261130-conductor-batch-norm-l0/README.md).
+All33 images match the prior PARI reference; inverse calls34→1 with99 extra
+modular products and34 reductions. Single fixed-order process observations
+8.207/6.597seconds remain L0 unadmitted; no established speed ratio.
+[Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0607Z/REPORT.md)
+and [PDF](20261130-conductor-batch-norm-l0/report.pdf). [pcc:unverified]
+
 Diagnostic four-arm row evaluation (outside the admitted IC table):
 [Round72 paired tails and FLINT rows, 2026-11-30](20261130-p192-round72-tail-multipoint/README.md).
 F211 cubic paired/FLINT CPU ratio 0.607389 versus explicit/direct;

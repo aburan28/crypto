@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+  <rect width="1200" height="760" fill="#0b1020"/>
+  <style>
+    text { font-family: DejaVu Sans, sans-serif; fill: #e8eefc; }
+    .muted { fill: #9eabc7; }
+    .old { fill: #60708f; }
+    .pair { fill: #4ecdc4; }
+    .native { fill: #7c8db5; }
+    .cms { fill: #f6c85f; }
+    .bad { fill: #ff6b6b; }
+    .line { stroke: #2b3859; stroke-width: 1; }
+  </style>
+  <text x="55" y="55" font-size="30" font-weight="700">Exact pair quotient survives; direct SAT bit-blast does not</text>
+  <text x="55" y="88" font-size="16" class="muted">Prime31 B2 · 65,536-assignment truth control · two XOR engines · [pcc:unverified]</text>
+
+  <rect x="55" y="125" width="520" height="300" rx="14" fill="#141c31" stroke="#2b3859"/>
+  <text x="85" y="165" font-size="21" font-weight="700">Boolean graph reduction</text>
+  <text x="85" y="195" font-size="14" class="muted">Frozen seven-relation B2 = 100%</text>
+  <text x="85" y="240" font-size="16">Variables</text>
+  <rect x="205" y="220" width="300" height="17" rx="4" class="old"/>
+  <rect x="205" y="243" width="143" height="17" rx="4" class="pair"/>
+  <text x="360" y="257" font-size="13">47.80%</text>
+  <text x="85" y="310" font-size="16">AND gates</text>
+  <rect x="205" y="290" width="300" height="17" rx="4" class="old"/>
+  <rect x="205" y="313" width="145" height="17" rx="4" class="pair"/>
+  <text x="362" y="327" font-size="13">48.21%</text>
+  <text x="85" y="380" font-size="16">XOR rows</text>
+  <rect x="205" y="360" width="300" height="17" rx="4" class="old"/>
+  <rect x="205" y="383" width="142" height="17" rx="4" class="pair"/>
+  <text x="359" y="397" font-size="13">47.36%</text>
+
+  <rect x="625" y="125" width="520" height="300" rx="14" fill="#141c31" stroke="#2b3859"/>
+  <text x="655" y="165" font-size="21" font-weight="700">First known-SAT B2 query</text>
+  <text x="655" y="205" font-size="16" class="native">Native DPLL(XOR)</text>
+  <text x="1095" y="205" font-size="17" class="bad" text-anchor="end">4 / 4 unknown</text>
+  <text x="675" y="240" font-size="14">23–25 conflicts</text>
+  <text x="675" y="266" font-size="14">370.5–400.8B charged word ops</text>
+  <text x="675" y="292" font-size="14">2.46 GB peak RSS</text>
+  <line x1="655" y1="315" x2="1115" y2="315" class="line"/>
+  <text x="655" y="350" font-size="16" class="cms">CryptoMiniSat 5.8.0-rust1</text>
+  <text x="1095" y="350" font-size="17" class="bad" text-anchor="end">4 / 4 unknown</text>
+  <text x="675" y="385" font-size="14">204,867–218,695 conflicts · 267–315 MB RSS</text>
+
+  <rect x="55" y="470" width="1090" height="190" rx="14" fill="#141c31" stroke="#2b3859"/>
+  <text x="85" y="515" font-size="22" font-weight="700">Frozen decision</text>
+  <text x="85" y="555" font-size="18">Stop at B2. B3–B31 remain closed for this direct encoding.</text>
+  <text x="85" y="591" font-size="16" class="muted">Order, fresh solver, assumptions, and ordinary target units do not change the cold outcome.</text>
+  <text x="85" y="623" font-size="16" class="muted">Successor must change the three-relation representation—not tune or enlarge this graph.</text>
+  <text x="55" y="710" font-size="13" class="muted">No model recovered · all queried targets independently satisfiable · no four-slot support · Git-only custody</text>
+</svg>

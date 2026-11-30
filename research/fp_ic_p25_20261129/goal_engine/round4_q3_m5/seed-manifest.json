@@ -1,0 +1,49 @@
+{
+  "schema": "fp_ic_p25.q3_m5.v1",
+  "date_frozen": "2026-11-30",
+  "prime": 100000007,
+  "models": {
+    "random": {
+      "a": 58331705,
+      "b": 12739402
+    },
+    "minimal": {
+      "a": -500,
+      "b": -35622
+    },
+    "isomorphism": {
+      "u": 62713829,
+      "u2": 72529561
+    }
+  },
+  "factor_base_x_bounds": [128, 192, 288, 432],
+  "residual_count": 16,
+  "discovery_residuals": [0, 1, 2, 3, 4, 5, 6, 7],
+  "confirmation_residuals": [8, 9, 10, 11, 12, 13, 14, 15],
+  "defect_moduli": [32, 128, 512],
+  "integer_labels": ["x", "num", "den", "num_plus_den"],
+  "random_label_streams": 8,
+  "label_permutations": 128,
+  "height_thresholds": [0.25, 0.30, 0.35, 0.40, 0.45],
+  "diagnostic_primes": [3, 5, 7, 11, 13],
+  "stream_keys": {
+    "fixture": "fp_ic_p25:q3_m5:fixture:v1",
+    "residual": "fp_ic_p25:q3_m5:residual:v1:<i>",
+    "random_label": "fp_ic_p25:q3_m5:random_label:v1:<stream>",
+    "permutation": "fp_ic_p25:q3_m5:permutation:v1:<model>:<X>:<j>",
+    "height_positive": "fp_ic_p25:q3_m5:height_positive:v1"
+  },
+  "advance_gate": {
+    "pooled_confirmation_recall": 0.999,
+    "per_residual_recall": 0.99,
+    "per_residual_min_relations": 100,
+    "max_keep_fraction_multiplier_over_inverse_base": 4.0,
+    "max_ratio_to_random_model": 0.5,
+    "max_ratio_to_best_random_hash": 0.5,
+    "required_x_bounds": [288, 432]
+  },
+  "limits": {
+    "max_rss_bytes": 2147483648,
+    "max_cell_seconds": 1200
+  }
+}

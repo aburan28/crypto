@@ -1,0 +1,16 @@
+\documentclass[10pt]{article}
+\usepackage[margin=.7in]{geometry}
+\usepackage{graphicx,hyperref}
+\title{Compiled opt-in reciprocal reduction: qualification pending}
+\author{Local Rust implementation and declared controls}\date{30 November 2026}
+\begin{document}\sloppy\maketitle
+The Rust implementation builds and passes warnings-denied checks. Generic reduction stays the default. The opt-in helper enforces FLINT2.9's Newton input-length bound, handles up to4 excess coefficients by monic cancellation, and retains general remainder for wider inputs. Existing unit/GCD/kernel behavior is unchanged. No numerical qualification or measured speed claim is made at this checkpoint.
+
+\noindent\includegraphics[width=\linewidth]{control-flow.pdf}
+
+\paragraph{Declared tests.} Retain3120 cases over5,7,11,71 and add3120 across61/86/127/202-bit prime fields, including large coefficients, repeated roots, exact bounds, trivial inputs, fallback and24 API-precondition rejections. Independent PARI must check all6240 unique vectors. Then four mode panels each retain18 complete maps/470 fresh PARI point inputs/8 negatives. Finally six full33-point degree33555419 controls, three repeats per mode in fixed order, compare every mathematical field against the prior independent reference. These are polynomial/isogeny construction controls; endpoint ECDLP panels remain separate.
+
+\paragraph{Limits and provenance.} No numerical job starts while the original frozen42-bit dual is active. Native controls/qualification120s each, GP120s/512MB stack, six full controls300s each/1900s panel cap; all12GiB. L0 wall observations stay unadmitted and arithmetic/FFI work unpriced. Source/build A/B/C/compiler/primary references/KB failure are archived, with extracted hashes/exact repack. Final constructorSHA070c43b7; controla1150415; comparator9781b8db (full identities in README.md and manifest). Focused checks do not establish the full-root release gate.
+
+\paragraph{Sources and next step.} FLINT2.9 header dispatch, mulmod and bounded Newton preinverse source are linked in README.md and retained in the build archive. Generic dispatch already uses divide-and-conquer; a cost benefit from reciprocal reuse remains an empirical question. KB wrapper127 unavailable. Wait for the original dual, then execute/preserve all declared native/PARI/control stages. Original80-bit evaluated crossing and endpoint requirements remain unchanged. No new PCC, formal-proof or world-record claim. Owner-authorized Git custody, no local S3 assertion.
+\end{document}
