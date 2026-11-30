@@ -550,3 +550,42 @@ visible in the plain arm: at 31 bits the per-target `aP + bQ` dominates the
 scan, so the known-column lever removes a larger *fraction* of a target's cost
 than the `|V|/2`-scan model assumes. The model sets `f*` well here; its
 speedup formula, which ignores that overhead, does not.
+
+## Exhausting the variants at `2^31 − 1`: base size is free, small `f` is not
+
+**Different number of maps / smoother curve.** The anchor search costs
+`anchors × p/|V| = f·n·p/|V| = f·p/2` — **independent of the tower height**,
+because the anchors needed scale with `n` while each costs `p/|V|`. Measured:
+`t = 15` and `t = 16` give `S = 19 889.2` and `19 841.3`, flat across a 2×
+change in base size. So a smoother tower (more levels, more columns) buys
+nothing in the search, and at 31 bits it costs nothing either, because
+`aP + bQ` dominates the per-target cost. Base size is a free parameter here.
+
+**Small `f` does not work.** Since the run is nearly free at this size, I
+expected the optimum to move to small `f` (cheap search, many relations).
+It does not, because the collapse has a threshold:
+
+| `K` | anchors | `f` | rows at pin | `S` |
+|--:|--:|--:|:--|:--|
+| 5M | 68 | 0.42 % | 7342, 2685 | 20 373.2, 7 472.6 |
+| 11M | 147 | 0.90 % | 1559, 2685 | 4 466.8, 7 602.1 |
+| 23.5M | 340 | 2.1 % | 1017, 270 | 3 287.6, 1 331.8 |
+| 48M | 707 | 4.3 % | 102, 264, 302 | 1 345.1, 1 828.8, 1 928.1 |
+
+Below `f ≈ 1.2 %` the anchored timescale `1/f²` exceeds the intrinsic `0.4n`
+and there is no collapse at all — the run stays near the plain cost while the
+search is still paid. The optimum is therefore at `f*` (4.3 %, **13.4×**), not
+below it.
+
+**Splitting.** Splitting the anchor set or the base cannot beat this: the
+search term is `f·p/2` for the *whole* anchor set, so splitting it into two
+halves and searching each gives the same total, and a smaller `f` per half
+loses the collapse. The one splitting that does help is the one already in the
+construction — the target's own split `R = P₁ + P₂`, which is what makes a
+double-anchored relation pin it.
+
+**Auxiliary twists.** A twist `E''` of `E'` has order `p + 1 + t` where `E'` has
+`p + 1 − t`, so one point count yields two candidate orders — at best a factor
+2 on the auxiliary search. That search is `f·p/2 ≈ 48M` additions against a
+total of ~1 800 S, so the twist is worth at most ~15 % here, and nothing on
+smooth `p` where the supersingular tower already removes the search entirely.
