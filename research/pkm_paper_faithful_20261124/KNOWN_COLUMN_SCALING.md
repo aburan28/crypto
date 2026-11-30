@@ -731,3 +731,40 @@ rho — and the pin-rate law `2a²/p` (confirmed to 5 %) is the mechanism on
 both sides of the filter. There is no interior configuration that beats the
 endpoints, which is why no measurement in this program ever crossed the rho
 line, and why none can within this family.
+
+## Expansion: the merge scheme (`--targets residual`) joins the family
+
+The merge idea — hash `R_j − P_i` across targets and collide, each collision
+giving a row on two base columns — is the repo's residual collector. Measured
+at `2^18` (`n = 250`, three seeds, all verified):
+
+| scheme | rows at stop | trials | `S` |
+|:--|--:|--:|--:|
+| plain IC (`subtract` + walk) | 92 | 223 | 158.5–252 |
+| merge (`residual`) | **251 = n+1 (full rank)** | 6 455–6 680 | **163.2–165.2** |
+| merge + 44 anchors | 207 = n+1−a | 5 725–5 942 | 145.9–148.6 |
+| lever (`subtract` + anchors) | 46 | 127 | **104.5** (best) |
+
+Three findings:
+
+1. **The merge scheme is a birthday search over structured points.** Trials
+   scale as `√(2·(n+1)·p)` (predicted ~11 k, measured 6.5–6.7 k — constants
+   rough), each trial ~13 operations. At the density condition its cost is
+   `~13·√(2np) = Θ(p^{3/4})` — **asymptotically better than the lever's
+   `p^{5/6}`**, crossing near `p ≈ 2^32`.
+2. **At measurable sizes it loses**, for two counted reasons: it stops at full
+   rank (`n+1` rows, not the walk scheme's early pin at `0.4n`), and its
+   per-trial cost is ~13 operations, not 1.
+3. **The levers compose exactly as rank arithmetic says** — 44 anchors reduce
+   the required rows from 251 to 207, one per anchor, no more — but the
+   composition (147) still loses to `subtract` + anchors (104), because the
+   early pin is worth more than the birthday saving at this size.
+
+So the family is now two-parameter — base size `n` and anchor fraction `f` —
+with four measured members at `2^18`: plain IC (`p`), merge (`p^{3/4}`),
+lever (`p^{5/6}`), and rho at the `n = 1` corner (`p^{1/2}`), where the merge
+scheme degenerates into an ordinary birthday search. Every measured point sits
+on or above the rho corner. The expansion found one new asymptotic ordering
+(merge beats lever above `~2^32`) and one new composition law (anchors reduce
+merge rows exactly one-for-one), and it confirms the closing statement: no
+interior point of the family reaches the generic bound.
