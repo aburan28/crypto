@@ -101,8 +101,9 @@ places is a valid bounded-negative census. A positive base expansion requires
 at least one distinct quadratic place, but is not a relation result. In either
 case, do not choose a nonlinear relation schedule from partial output.
 
-The scientific call is capped at 7,200 seconds, one pinned CPU and 1 GiB. The
-same cap applies independently to the checker and deterministic replay.
+The EKS Job is capped at 7,200 seconds, one pinned CPU and 1 GiB. Producer,
+checker and replay also carry 7,200-second inner guards, but the aggregate Job
+deadline is authoritative and can terminate a later stage.
 
 ## Requirement-to-evidence table
 

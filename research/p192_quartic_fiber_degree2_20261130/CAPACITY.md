@@ -18,9 +18,9 @@ new complete-factor workload.
 - Worker: one pinned x86-64 CPU; request two vCPUs only to obtain one stable
   schedulable CPU.
 - Memory: 1 GiB hard address-space limit.
-- Producer timeout: 7,200 seconds.
-- Checker timeout: 7,200 seconds.
-- Deterministic replay timeout: 7,200 seconds.
+- EKS Job aggregate timeout: 7,200 seconds.
+- Producer, checker and replay each retain a 7,200-second inner guard; the
+  aggregate Job deadline is authoritative and can terminate a later stage.
 - Attempts: one; zero scientific retry.
 - Expected output: under 4 MiB (225 degree-six fibers plus factor witnesses).
 
