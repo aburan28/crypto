@@ -639,6 +639,59 @@ context, not a substitute for this executable theorem.
 
 [pcc:unverified]
 
+## 2026-11-30 eager prime-order Howell linear bound
+
+`MachinePrimeHowellEagerCost.lean` implements each row as `Vector K 4` and
+the complete matrix as `Vector (Vector K 4) s`. Lean 4's `Vector` wraps an
+`Array`; `Vector.ofFn` invokes recursive `Array.ofFn`, which evaluates each
+indexed entry and pushes it into the output array before returning. The second
+pivot scan therefore reads a fully materialized first clearing stage, and the
+final scan reads a fully materialized second stage.
+
+The successful clearing branch computes the pivot inverse once. Per row it
+computes one multiplier, performs four multiply/subtract coordinate updates,
+writes four coordinates, and writes the completed row. Including the pivot
+scan, the checked stage envelope is `15*s+1`. Initial materialization costs
+`5*s`; final scan/readout costs at most `s+3`; successful residue conversion
+costs one. Lean proves
+
+```text
+EagerPrimeHowellCostBound s = 36*s+6
+(eagerPrimeHowell μ).2 <= 36*s+6.
+```
+
+The value proof is independent of the counter: each eager stage projects
+exactly to `PrimeHowell.clearStage`, two stages project to
+`PrimeHowell.twoStage`, and the final result is exactly
+`PrimeHowell.primeHowell`. Consequently `eagerPrimeHowell_spec` proves the
+same pinned `ECDLP.L114.HowellSpec` without a new semantic premise.
+
+This unit model charges zero tests, field negation/inversion/multiplication/
+subtraction, every outer-row and coordinate array write, and the successful
+residue conversion. Array reads and evaluation cost of the supplied input
+function are excluded explicitly. No claim is made that one unit is constant
+bit time for `ZMod N`; a modular-arithmetic bit-cost bridge remains separate.
+
+Validation command and result:
+
+```text
+lake build MachinePrimeHowellEagerCost
+Build completed successfully (9691 jobs).
+```
+
+A temporary `#print axioms` audit reported `[propext]` for the exact linear
+closed form and `[propext, Classical.choice, Quot.sound]` for the stage-value,
+final-value, specification, and linear-cost theorems. The audit file was
+removed.
+
+Sources checked: the repository KB wrapper was unavailable. Direct review used
+Lemma 6.5 and Section 6.4 of the pinned `ECDLPv2/v2/paper.pdf`, the merged
+`MachinePrimeHowell.lean` and `MachinePrimeHowellCost.lean`, and Lean 4's
+`Init/Data/Vector/Basic.lean` plus `Init/Data/Array/Basic.lean` definitions of
+`Vector`, `Vector.ofFn`, and `Array.ofFn`.
+
+[pcc:unverified]
+
 ## 2026-11-30 explicit growing-arity production schedule
 
 Requested scope was a growing-arity upper bound for the production `UniReq`
