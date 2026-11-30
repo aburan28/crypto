@@ -1301,6 +1301,28 @@ def conductor_compact_point_qualification(ref, since):
                  source=f"{path}@{commit}")
 
 
+def conductor_compact_parameter80_endpoints(ref, since):
+    """Replayed work counts, separate from certified End ratios and timing ranks."""
+    path = "research/prime_conductor_gap80_20261031/rust-compact-endpoints-20261130/endpoint80-compact-evidence.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.compact-endpoint-measurement/v1"
+                or data.get("independent_replay_passed") is not True
+                or data.get("parameter_prime") != "604462909808096348171963"
+                or data.get("parameter_bits") != 80 or data.get("subgroup_bits") != 32):
+            continue
+        for field in ("measured_targets", "measured_rounds", "raw_rows",
+                      "native_recovered_including_warmup_AA",
+                      "scalar_multiplications_including_warmup",
+                      "compact_scalar_lifts_including_warmup",
+                      "paired_solver_core_checks", "paired_scalar_core_checks",
+                      "independent_endpoint_checks", "independent_compact_checks"):
+            emit(f"conductor.compact_parameter80.{field}", data.get(field),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+                 better="neutral", label="Replayed compact panel count; 80-bit prime parameter/32-bit subgroup; End certificate separate, L0 clocks unadmitted; PCC unverified",
+                 source=f"{path}@{commit}")
+
+
 def conductor_source_candidate_sizes(ref, since):
     """Native candidate sizes are separate from actually crossed End ratios."""
     path = "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/native-candidate.json"
@@ -1626,6 +1648,7 @@ def main():
     conductor_preinverse_controls(a.ref, a.since)
     conductor_measured_endpoints(a.ref, a.since)
     conductor_compact_point_qualification(a.ref, a.since)
+    conductor_compact_parameter80_endpoints(a.ref, a.since)
     conductor_source_candidate_sizes(a.ref, a.since)
     conductor_memory_frontier(a.ref, a.since)
     jacobian_catalog(a.ref, a.since)
