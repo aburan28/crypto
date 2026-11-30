@@ -63,7 +63,7 @@
     },
     {
       "path": "scripts/build_cover_transfer_assessments.mjs",
-      "sha256": "e5f1b05a1d29286394ef29e745008b8f35c0c57e2c54ebbb4a10b42c21fa95b8",
+      "sha256": "a144144049dc5252868ed53a209765d574efff2c7b5c95ee451362c10ad5707a",
       "role": "deterministic catalog-wide ledger generator",
       "freshness": {
         "status": "supported",
@@ -141,7 +141,7 @@
     },
     {
       "path": "src/bin/hyperelliptic_cover.rs",
-      "sha256": "d3b75863db5cdd50e954419e29989708c019888b57a7e36e1a5aa3e7dac0613b",
+      "sha256": "e8c47a1efadc823278eefbe2ade6b43b1725faa5ad7c3613f9a483a63f06ef19",
       "role": "standalone construction, arithmetic, transfer, and catalog command plus native binary subgroup batch certificate",
       "freshness": {
         "status": "supported",
@@ -155,7 +155,7 @@
     },
     {
       "path": "docs/curves/binary-subgroup-transfer-certificates.json",
-      "sha256": "f13ba7aeca4735bc8d9d88ae9adb82e5fc3f2a8bcf353f111892bda0a675992a",
+      "sha256": "35b15eac1b4bbd0e74fe4ef013de39565b66de20bd667cf23d4ffc5f31344bfa",
       "role": "binary named-subgroup transfer certificate corpus",
       "freshness": {
         "status": "supported",
@@ -180,8 +180,8 @@
       }
     },
     {
-      "path": "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json",
-      "sha256": "66f887352b93c348c06e592e6d4bf49cd28bbdc0ebb7e84236f2b2f6b2caa4f9",
+      "path": "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json",
+      "sha256": "b9ae6839a23b94a6ad524bd4b76c46d9e0b76da15eb0f89647bf47c4164130a3",
       "role": "current binary catalog canonical same-implementation replay receipt",
       "freshness": {
         "status": "supported",
@@ -189,7 +189,7 @@
         "rationale": "The receipt records local same-implementation canonical replay. Hosted staged-package replay of this successor remains pending; the receipt is not evidence of exact subgroup order/cardinality, an independent arithmetic oracle, open build attestation, signed standing, solver, or advantage result.",
         "evidence_refs": [
           "docs/curves/binary-subgroup-transfer-certificates.json",
-          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json"
+          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json"
         ]
       }
     },
@@ -203,13 +203,13 @@
         "rationale": "The verifier disables Git replacement objects, checks each displayed source path against its normalized include_str target, reads the exact commit blobs, and recomputes the framed source digest. This binds source provenance only; it does not attest an executable build or independently replay arithmetic.",
         "evidence_refs": [
           "scripts/verify_binary_transfer_source.mjs",
-          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json"
+          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json"
         ]
       }
     },
     {
       "path": "scripts/test_verify_binary_transfer_source.mjs",
-      "sha256": "77fb4e11d1e009530b0003f33a4a7f88158047e129c382da6fa8c143f58c9efd",
+      "sha256": "2adedbd53ac8cec2e4655fb1b957f2938922cfebcd1c3d2d371ee2b77c62eaaa",
       "role": "binary producer-source mutation and substitution controls",
       "freshness": {
         "status": "supported",
@@ -234,15 +234,41 @@
       }
     },
     {
-      "path": "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json",
-      "sha256": "2baafb39ede15e37bb2725815841cd7abdf0176cffa75333711d41a1e89189a4",
+      "path": "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json",
+      "sha256": "44b322e2c93af7fcb32749a448a11d7413d584008e484d338eb292f2c10cd665",
       "role": "current deterministic binary transfer producer Git-tree receipt",
       "freshness": {
         "status": "supported",
-        "scope": "the binary corpus source digest dd095205672b78b21e451a431ebd921870cdc0a0db44cab61e26b190bf30b3e4 and reviewed 21-path closure at producer commit fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb",
+        "scope": "the binary corpus source digest 3d4ee6e7cad7361d674c433da1b2b6c901c770c00d2e85e52e5b7ac111ac708b and reviewed 21-path closure at producer commit 1f731506ba168593c0d51ec1d42faa51ee836ab7",
         "rationale": "The receipt binds the saved source digest to exact Git blobs and the verifier version. It does not prove that the packaged executable was built from that commit, supply independent arithmetic, signed standing, a solver, or computational advantage.",
         "evidence_refs": [
           "docs/curves/binary-subgroup-transfer-certificates.json",
+          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json"
+        ]
+      }
+    },
+    {
+      "path": "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json",
+      "sha256": "66f887352b93c348c06e592e6d4bf49cd28bbdc0ebb7e84236f2b2f6b2caa4f9",
+      "role": "historical pre-compile-fix 176-map binary catalog canonical replay receipt",
+      "freshness": {
+        "status": "supported",
+        "scope": "the immutable 495,590-byte immediate-predecessor corpus replay at producer fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb, with the same 176-map/147-named-record population",
+        "rationale": "This retained same-implementation receipt is historical evidence from before the test-only quadratic fixture compile correction. It is not current producer evidence and does not independently verify arithmetic, exact orders, a solver, or an advantage.",
+        "evidence_refs": [
+          "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json"
+        ]
+      }
+    },
+    {
+      "path": "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json",
+      "sha256": "2baafb39ede15e37bb2725815841cd7abdf0176cffa75333711d41a1e89189a4",
+      "role": "historical pre-compile-fix binary producer Git-tree receipt",
+      "freshness": {
+        "status": "supported",
+        "scope": "the immutable immediate-predecessor 21-path source closure at producer fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb",
+        "rationale": "This retained receipt binds the historical corpus to its recorded Git tree. It is not current producer, build-attestation, independent-arithmetic, solver, or advantage evidence.",
+        "evidence_refs": [
           "research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json"
         ]
       }
@@ -673,7 +699,7 @@
     },
     {
       "path": ".github/workflows/curve-covers.yml",
-      "sha256": "3d8fa4eb1338f7949b35a76a6f9f8889bf6af756d2477acc5e3671801c96c344",
+      "sha256": "3dff79984f770f946b64322a979305d8942e63d05c451961bca34727826a7d0a",
       "role": "exact implementation-version dependency: .github/workflows/curve-covers.yml",
       "freshness": {
         "status": "supported",
@@ -686,7 +712,7 @@
     },
     {
       "path": ".github/workflows/release.yml",
-      "sha256": "29fc55b79c70aa2bd4743ade87881a0b0c8fd68126d41fc800d424516fe9712e",
+      "sha256": "17af09dbffc9f39ba984064561e744889ce1702ab7f32a2d5257268387932001",
       "role": "exact implementation-version dependency: .github/workflows/release.yml",
       "freshness": {
         "status": "supported",
@@ -911,7 +937,7 @@
     },
     {
       "path": "docs/curves/COVERS.md",
-      "sha256": "103166a73df972ff384e5d714548d7c595b3084a5be789a74037be10086eb0c7",
+      "sha256": "07360bec9c2e4cbfeabd852d217816c1ccd19edd8aae25021ad938ce3ba98e8c",
       "role": "catalog geometry contract and proof boundary",
       "freshness": {
         "status": "supported",
@@ -924,7 +950,7 @@
     },
     {
       "path": "docs/curves/HYPERELLIPTIC_INFRASTRUCTURE.md",
-      "sha256": "4a2baf70fd9b11c5e2820088a2af11151ba8185bfe435895c52628537667005f",
+      "sha256": "9490faab1001ffdfcab32aa7364a958682de99e2616371ba1bee30e61f140b17",
       "role": "standalone CLI and supported-model documentation",
       "freshness": {
         "status": "supported",
