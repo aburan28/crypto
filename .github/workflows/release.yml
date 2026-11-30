@@ -236,7 +236,7 @@ jobs:
           ' "$RUNNER_TEMP/binary-transfer-source-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/binary-transfer-source-replay.json" \
             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json
-      - name: Stage the archive
+      - name: Stage the archive tree
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
         shell: bash
         run: |
@@ -291,6 +291,15 @@ jobs:
           done
           odd_producer_commit="$(node -e 'const c=require("./docs/curves/odd-subgroup-transfer-certificates.json"); process.stdout.write(c.producer.git_commit)')"
           git fetch --no-tags --filter=blob:none --recurse-submodules=no origin "$odd_producer_commit"
+      - name: Verify the installed catalog package
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          set -E
+          trap 'code=$?; set +e; printf "::error::installed catalog verification failed (exit %s): %s\n" "$code" "$BASH_COMMAND" >&2; for diagnostic in *-smoke.json *-replay.json; do [ -f "$diagnostic" ] || continue; printf "::group::%s\n" "$diagnostic" >&2; tail -c 8192 "$diagnostic" >&2; printf "\n::endgroup::\n" >&2; done; exit "$code"' ERR
+          name="crypto-${{ needs.meta.outputs.tag }}-${{ matrix.target }}"
+          ext=""
+          [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
           # Exercise the installed layout, not just binaries in target/. The
           # generated verification request reuses the constructor's exact
           # certificate, while native catalog checking consumes the staged
@@ -404,6 +413,18 @@ jobs:
               --repo-root . \
               > fixed-f8-order-smoke.json
             node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("fixed-f8-order-smoke.json")); if(r.status!=="verified"||r.jacobian_order_over_f8!==486) process.exit(1);'
+          )
+      - name: Verify installed sweep and transfer commands
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          set -E
+          trap 'code=$?; set +e; printf "::error::installed sweep/transfer verification failed (exit %s): %s\n" "$code" "$BASH_COMMAND" >&2; for diagnostic in *-smoke.json *-replay.json; do [ -f "$diagnostic" ] || continue; printf "::group::%s\n" "$diagnostic" >&2; tail -c 8192 "$diagnostic" >&2; printf "\n::endgroup::\n" >&2; done; exit "$code"' ERR
+          name="crypto-${{ needs.meta.outputs.tag }}-${{ matrix.target }}"
+          ext=""
+          [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
+          (
+            cd "dist/$name"
             "./curve-transfer-sweep$ext" capabilities \
               --output transfer-capabilities-smoke.json
             node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("transfer-capabilities-smoke.json")); if(r.schema_version!=="curve-transfer-sweep-capabilities/v1"||r.integrated_request_families.length!==2||r.families.length!==6) process.exit(1);'
@@ -502,6 +523,13 @@ jobs:
                odd-transfer-catalog-replay.json odd-transfer-source-replay.json \
                transfer-capabilities-smoke.json
           )
+      - name: Archive the verified tree
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          set -E
+          trap 'code=$?; printf "::error::archive creation failed (exit %s): %s\n" "$code" "$BASH_COMMAND" >&2; exit "$code"' ERR
+          name="crypto-${{ needs.meta.outputs.tag }}-${{ matrix.target }}"
           cd dist
           if [ "${{ runner.os }}" = "Windows" ]; then
             7z a -tzip "$name.zip" "$name" > /dev/null
