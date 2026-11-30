@@ -169,7 +169,12 @@ SemanticallyCorrect /\
 | Three-phase exponent sum | `two_retry_three_phase_bound` | Verified |
 | One threshold uniform in admitted arity | `ECDLPAdapterCostCertificate.eventual_uniform_bound` | Verified conditionally on its fields |
 | Balanced growing schedule | `balanced_adapter_certificate_implies_subexponential` | Verified conditionally on the adapter certificate |
-| Concrete ECDLP semantic adapter and instantiated bounds | `semantic_correct` and three phase-bound fields | Open |
+| Concrete ECDLP network semantics | `concrete_network_semantics_all_arities` | Verified for `edgeCoreFL_real2` |
+| Concrete network size and node-expression cost | `concrete_network_size_bounds`, `concrete_node_expression_costs` | Verified |
+| Arity-independent long-engine coefficient | `concrete_long_engine_uniform_coefficient` | Verified |
+| Complete concrete engine wrapper | `concrete_full_engine_uniform_envelope` | Verified under `UniReq` and `r <= inputLength` |
+| Fixed-arity concrete engine rate | `concrete_full_engine_fixed_arity_subexponential` | Verified with quantifiers `forall r, forall k, exists C` |
+| Growing-arity `UniReq` upper bound and remaining phase bounds | `semantic_correct` and phase-bound fields | Open |
 
 The target build completed 9,696 jobs and the full scoped proof gate reports
 `PASS 689 thm 0 trusted`.  `#print axioms` reports
@@ -179,12 +184,16 @@ project-specific axiom occurs.
 
 ## Remaining formal obligations
 
-1. Define the ECDLP network/pieces adapter and prove semantic equality with
-   the checked relation oracle.
-2. Instantiate every engine hypothesis uniformly for the growing schedule,
-   including the network-size and per-node bit-cost bounds corresponding to
-   (E) and (N).
-3. Supply the three explicit phase bounds required by
+1. Prove a growing-arity upper bound for the production `UniReq` value. The
+   checked lower bound shows that every exponent already pays
+   `20532*(r+1)*Xs(n)^3`; a balanced upper bound of order `n/(r+1)` can hold
+   only when `20532*(r+1)^2*Xs(n)^3` fits in a constant multiple of `n`.
+   The fixed-family `uniReq_expG` theorem does not establish this quantifier
+   order.
+2. Connect the checked concrete wrapper to the engine phase function used by
+   `ECDLPAdapterCostCertificate`, using the growing-arity `UniReq` upper bound
+   rather than a hidden fixed-`r` constant.
+3. Supply the remaining explicit phase bounds required by
    `ECDLPAdapterCostCertificate`; the generic natural-number exponent,
    half-density retry multiplication, and schedule composition are now
    checked.

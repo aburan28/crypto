@@ -221,13 +221,29 @@ and binary hashes, exits, wall/user/system seconds, peak RSS, output bytes and
 every failed invocation.  Recovery is `not reached`, never zero cost, unless a
 replayed dependency contains a separately declared target coefficient.
 
-The repository-preferred EKS Spot skill and AWS CLI are absent in this
-runtime (`skills.list` returned no executor skills; `aws` is not installed).
-This bounded functional run therefore uses the predecessor's strict local
-one-CPU route: one pinned CPU, 1 GiB virtual-memory cap per worker, 600-second
-build limits and 7,200-second worker limits.  CPU and wall values are functional
-cost observations only, not an isolated performance benchmark or rho
-comparison.
+The interactive runtime has neither AWS credentials nor the AWS CLI, so it
+does not execute the experiment locally.  The fixed
+`p192-tangent-relations.yml` workflow obtains short-lived GitHub OIDC
+credentials, passes the same official checkpoint, checks live budget and pool
+headroom, and launches one zero-retry EKS Spot command.  Static native workers
+retain a 1 GiB virtual-memory cap and 7,200-second per-process limits.  The
+standard pool requires a two-CPU Kubernetes request; the resource wrapper pins
+each scientific worker to exactly one allowed CPU.  The Job has a separate
+6,600-second aggregate deadline.  CPU and wall values are functional cost
+observations only, not an isolated performance benchmark or rho comparison.
+
+The worker uploads both positive and bounded-negative scientific outcomes to
+the fixed private results prefix.  After hash and byte-identical producer
+replay checks, the separate checker runs again on the GitHub runner against
+the downloaded result.  Build, producer, checker, replay, off-worker checker,
+publication, checkpoint, admission and transport receipts are retained.  The
+maximum charged attempt is USD 3.00 and launch retries remain zero.
+
+`CAPACITY.md` charges the accepted predecessor's slowest per-relation KM and
+per-residual map observations to the exact tangent workload ceilings, with a
+separate three-times KM stress multiplier and 600-second planning reserve.  It
+supports retaining the frozen limits; it is not new scientific evidence and
+does not substitute projected costs for the actual run ledger.
 
 The run ends after all 1,536 sources and a deterministic producer replay.  A
 positive efficiency gate is scoped to this finite stage.  A null closure is
