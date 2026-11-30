@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Execute frozen degree19 all20-line dense-polynomial/native parity control once, preserving every failure before corrections (Codex, started 2026-11-30, branch research/conductor-miller19-control-execution-20261130). [pcc:unverified]
+
 - [ ] Test the nonlinear first-pair Dickson norm residue in torus-character
   coordinates on a frozen three-field `n=8..64` panel, with exact Semaev
   resultants, fresh/planted targets, shuffled/rank-one controls, A/A and an
@@ -32,7 +34,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   research/primefield-ic-geometric-decoder-20261130; Protocol 003 frozen,
   source and numerical execution pending). [pcc:unverified]
 
-- [ ] Freeze nonanomalous degree19/p1787 all20-line dense-polynomial/Rust parity control source; no numerical execution while44-bit dual runs (Codex, started 2026-11-30, branch research/conductor-miller19-control-source-20261130). [pcc:unverified]
+- [x] Freeze nonanomalous degree19/p1787 all20-line dense-polynomial/Rust parity control source; numerical execution follows completed44-bit dual (Codex, source completed 2026-11-30, branch research/conductor-miller19-control-source-20261130, PR #5973). [pcc:unverified]
 
 - [x] Execute degree3 all4-line GP geometry control and Rust all168-coordinate replay;336 altered tuples and5 malformed-input rejections pass, no larger-degree/scaling claim (Codex, completed 2026-11-30, branch research/conductor-miller-control-execution-20261130; source #5966). [pcc:unverified]
 
