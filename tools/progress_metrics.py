@@ -1277,6 +1277,20 @@ def conductor_measured_endpoints(ref, since):
                  source=f"{path}@{commit}")
 
 
+def conductor_source_candidate_sizes(ref, since):
+    """Native candidate sizes are separate from actually crossed End ratios."""
+    path = "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/native-candidate.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if data.get("schema") != "conductor.native-coordinate-candidate/v1":
+            continue
+        for field in ("ell_bits", "field_bits", "r_bits"):
+            emit(f"conductor.source_candidate.{field}", data.get(field),
+                 date=date, problem="ordinary-prime-conductor-crossing", unit="bits",
+                 better="neutral", label="Native coordinate candidate size; no evaluated crossing; PCC unverified",
+                 source=f"{path}@{commit}")
+
+
 def conductor_memory_frontier(ref, since):
     """Exact source-model bounds; neither RSS nor an evaluated crossing."""
     path = "research/prime_conductor_gap80_20261031/memory-frontier-20261118/summary.json"
@@ -1587,6 +1601,7 @@ def main():
     evaluated_prime_end_conductor(a.ref, a.since)
     conductor_preinverse_controls(a.ref, a.since)
     conductor_measured_endpoints(a.ref, a.since)
+    conductor_source_candidate_sizes(a.ref, a.since)
     conductor_memory_frontier(a.ref, a.since)
     jacobian_catalog(a.ref, a.since)
     leaderboard(a.ref, a.since)
