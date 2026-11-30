@@ -75,7 +75,7 @@ jq -e '.stages | length == 6' "$out/deterministic-replay-stages.json" >/dev/null
 cmp "$out/result.json" "$out/result-replay.json"
 printf '%s\n' 'result.json and result-replay.json are byte-identical' > "$out/deterministic-replay.txt"
 jq -e '.source_points == 1536 and .admitted_relations >= 512 and .actual_KM_checks == .admitted_relations and .transported_P192_checks == .admitted_relations and .rank_gain > 0 and .new_projected_columns <= (2 * .rank_gain) and .efficiency_gate == true and .controls >= 16' "$out/result.json" >/dev/null
-jq -e '.tangent_source_checks == 1536 and .tangent_relation_checks >= 512 and .producer_KM_checks_bound == .tangent_relation_checks and .rank_gain > 0 and .new_projected_columns <= (2 * .rank_gain) and .public_composition_checks == 4 and .corruption_controls >= 13' "$out/checker-result.json" >/dev/null
+jq -e '.tangent_source_checks == 1536 and .tangent_relation_checks >= 512 and .producer_KM_checks_bound == .tangent_relation_checks and .rank_gain > 0 and .new_projected_columns <= (2 * .rank_gain) and .public_composition_checks == 4 and .corruption_controls >= 15' "$out/checker-result.json" >/dev/null
 sha256sum tangent_producer.cpp tangent_checker.cpp PROTOCOL.md assessment.json seed-manifest.json README.md run.sh > "$out/post-call-source-manifest.sha256"
 sha256sum -c "$out/pre-call-manifest.sha256" > "$out/unchanged-bytes.txt"
 sha256sum "$out/result.json" "$out/result-replay.json" "$out/checker-result.json" > "$out/result-manifest.sha256"

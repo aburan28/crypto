@@ -158,6 +158,8 @@ int main(int argc,char** argv){try{
     timer.mark("residual_combined_elimination_and_gate");
 
     auto relation_with_root=std::find_if(relations.begin(),relations.end(),[](const TangentRelation& relation){return !relation.roots.empty();});require(relation_with_root!=relations.end(),"root-bearing tangent control source");
+    GeneralPoint changed_source=sources[0];Z changed_source_value;bool have_changed_source=false;for(int axis=0;axis<2&&!have_changed_source;++axis)for(int delta=1;delta<=5&&!have_changed_source;++delta){changed_source=sources[0];(axis?changed_source.y:changed_source.x)=(axis?sources[0].y:sources[0].x)+Z(delta);changed_source_value=Z(0);for(const auto& [e,c]:terms)changed_source_value=changed_source_value+c*zpow(changed_source.x,e[0])*zpow(changed_source.y,e[1]);have_changed_source=changed_source_value!=Z(0);}require(have_changed_source,"construct changed source coordinate");
+    Z changed_root;bool have_changed_root=false;for(int delta=1;delta<=3&&!have_changed_root;++delta){changed_root=relation_with_root->roots[0].first+Z(delta);have_changed_root=relation_with_root->residual.eval(changed_root)!=Z(0);}require(have_changed_root,"construct changed residual root");
     int controls=0;
     {Poly<Z> fixture{Z(6),Z(-5),Z(1)};auto roots=rational_roots_with_multiplicity(fixture);require(roots.size()==2&&roots[0].first==Z(2)&&roots[1].first==Z(3),"split tangent fixture");++controls;}
     {Poly<Z> fixture{Z(4),Z(-4),Z(1)};auto roots=rational_roots_with_multiplicity(fixture);require(roots.size()==1&&roots[0].first==Z(2)&&roots[0].second==2,"double tangent fixture");++controls;}
@@ -166,10 +168,10 @@ int main(int argc,char** argv){try{
     {std::vector<SparseRow> rows{{{0,1},{1,1}},{{0,order-1},{1,order-1}}};auto e=eliminate(rows,order);require(e.rank==1&&e.dependencies.size()==1,"coefficient cancelling control");++controls;}
     {std::vector<SparseRow> rows{{{0,1},{1,1}},{{0,order-1},{1,1}}};auto e=eliminate(rows,order);require(e.rank==2&&e.dependencies.empty(),"coefficient noncancelling odd control");++controls;}
     {std::vector<SparseRow> rows{{{0,1},{1,1}},{{0,order-1},{1,order-1}}};auto e=eliminate(rows,order);require(e.dependencies.size()==1,"dependency mutation fixture");auto bad=e.dependencies[0];++bad.begin()->second;reject_control([&]{SparseRow product;for(const auto& [id,n]:bad)row_add(product,rows[size_t(id)],n,order);require(product.empty(),"changed dependency coefficient");});++controls;}
-    reject_control([&]{auto p=sources[0];p.x=p.x+Z(1);Z curve;for(const auto& [e,c]:terms)curve=curve+c*zpow(p.x,e[0])*zpow(p.y,e[1]);require(curve==Z(0),"changed source coordinate");});++controls;
+    reject_control([&]{require(changed_source_value==Z(0),"changed source coordinate");});++controls;
     reject_control([&]{auto bad=relations[0].restriction;bad.c[0]=bad.c[0]+Z(1);require(bad.eval(relations[0].anchor_parameter)==Z(0),"changed tangent coefficient");});++controls;
-    reject_control([&]{require(relations[0].anchor_multiplicity-1>=2,"changed anchor multiplicity");});++controls;
-    reject_control([&]{auto bad=relation_with_root->roots[0].first+Z(1);require(relation_with_root->residual.eval(bad)==Z(0),"changed residual root");});++controls;
+    reject_control([&]{const auto& relation=relations[0];Poly<Z> product{relation.restriction.c.back()},factor{-relation.anchor_parameter,Z(1)};for(int i=1;i<relation.anchor_multiplicity;++i)product=product*factor;for(const auto& [root,m]:relation.roots)for(int i=0;i<m;++i)product=product*Poly<Z>{-root,Z(1)};require(product==relation.restriction,"changed anchor multiplicity");});++controls;
+    reject_control([&]{require(relation_with_root->residual.eval(changed_root)==Z(0),"changed residual root");});++controls;
     reject_control([&]{auto bad=relations[0].row;++bad.begin()->second;EC sum;for(const auto& [column,n]:bad)sum=sum.add(scaled_ec(columns[size_t(column)],n));require(sum.zero,"changed tangent row");});++controls;
     reject_control([&]{require(relations[0].source+1==0,"changed source ordinal");});++controls;
     reject_control([&]{require(sources.size()-1==tangent_sources,"omitted tangent source");});++controls;
