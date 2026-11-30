@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""Q1 falsifier: does an Aut-closed (endomorphism-twisted) m=4 index calculus gain more than a constant?
+
+Curves y^2 = x^3 + b (j = 0, Aut order 6) and y^2 = x^3 + a x (j = 1728, Aut order 4) over F_p, prime order r.
+Arms (same code, same curve, same seeded residual stream):
+  H = {+-1}            plain signed base (what the lab baseline uses)
+  H = full Aut(E)      orbit-closed base, one unknown log per orbit, coefficients u(lambda) in F_r
+Cost (counted group additions): setup scalar mults + pair-table build + probes (one subtraction per probe);
+LA charged 4*cols^2 field ops (Wiedemann convention), reported separately.
+Every relation is verified against the planted logs.  All numbers [pcc:unverified].
+"""
+import random, sys, time, math, json
+import numpy as np
+
+OPS = {"grp": 0}
+
+def is_prime(n):
+    if n < 2: return False
+    for q in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
+        if n % q == 0: return n == q
+    d, s = n - 1, 0
+    while d % 2 == 0: d //= 2; s += 1
+    for a in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
+        x = pow(a, d, n)
+        if x in (1, n - 1): continue
+        for _ in range(s - 1):
+            x = x * x % n
+            if x == n - 1: break
+        else: return False
+    return True
+
+def count_points(p, a, b):
+    xs = np.arange(p, dtype=np.int64)
+    f = (xs * xs % p * xs + a * xs + b) % p
+    sq = np.zeros(p, dtype=np.int8); sq[(xs * xs) % p] = 1
+    chi = np.where(f == 0, 0, np.where(sq[f] == 1, 1, -1))
+    return p + 1 + int(chi.sum())
+
+class EC:
+    def __init__(s, p, a, b): s.p, s.a, s.b = p, a, b
+    def add(s, P, Q):
+        if P is None: return Q
+        if Q is None: return P
+        p = s.p; x1, y1 = P; x2, y2 = Q
+        if x1 == x2:
+            if (y1 + y2) % p == 0: return None
+            l = (3 * x1 * x1 + s.a) * pow(2 * y1, -1, p) % p
+        else:
+            l = (y2 - y1) * pow(x2 - x1, -1, p) % p
+        x3 = (l * l - x1 - x2) % p
+        OPS["grp"] += 1
+        return (x3, (l * (x1 - x3) - y1) % p)
+    def neg(s, P): return None if P is None else (P[0], (-P[1]) % s.p)
+    def mul(s, k, P):
+        R = None; Q = P
+        while k:
+            if k & 1: R = s.add(R, Q)
+            Q = s.add(Q, Q); k >>= 1
+        return R
+
+def sqrt_mod(a, p):
+    a %= p
+    if a == 0: return 0
+    if pow(a, (p - 1) // 2, p) != 1: return None
+    # Tonelli-Shanks
+    q, s = p - 1, 0
+    while q % 2 == 0: q //= 2; s += 1
+    z = 2
+    while pow(z, (p - 1) // 2, p) != p - 1: z += 1
+    m, c, t, r = s, pow(z, q, p), pow(a, q, p), pow(a, (q + 1) // 2, p)
+    while t != 1:
+        i, t2 = 0, t
+        while t2 != 1: t2 = t2 * t2 % p; i += 1
+        b = pow(c, 1 << (m - i - 1), p)
+        m, c, t, r = i, b * b % p, t * b * b % p, r * b % p
+    return r
+
+def make_curve(p, kind, seed):
+    """return (EC, G, r, full_aut_list [(sx, ty)], lam_of_generator-info) with prime order"""
+    rng = random.Random(seed)
+    while True:
+        if kind == "j0":
+            b = rng.randrange(1, p); a = 0
+        else:
+            a = rng.randrange(1, p); b = 0
+        N = count_points(p, a, b)
+        cof = 1
+        if kind != "j0":      # j=1728 always has the 2-torsion point (0,0): accept N = cof * r, cof in {2,4}
+            cof = next((c for c in (2, 4) if N % c == 0 and is_prime(N // c)), None)
+            if cof is None: continue
+            break
+        if is_prime(N): break
+    E = EC(p, a, b); r = N // cof
+    while True:
+        x = rng.randrange(p); f = (x ** 3 + a * x + b) % p
+        y = sqrt_mod(f, p)
+        if y is not None and f != 0:
+            G = E.mul(cof, (x, y))
+            if G is not None: break
+    if kind == "j0":
+        zeta = next(pow(g, (p - 1) // 3, p) for g in range(2, p) if pow(g, (p - 1) // 3, p) != 1)
+        gens = (zeta, 1)                       # (x,y) -> (zeta x, y)
+        auts = [(pow(zeta, k, p), t) for k in range(3) for t in (1, p - 1)]
+        roots = [l for l in range(2, r) if False]  # placeholder, solved below
+        # lambda: root of l^2 + l + 1 mod r
+        d = sqrt_mod(-3 % r, r)
+        cands = [((-1 + d) * pow(2, -1, r)) % r, ((-1 - d) * pow(2, -1, r)) % r]
+    else:
+        i4 = next(pow(g, (p - 1) // 4, p) for g in range(2, p) if pow(pow(g, (p - 1) // 4, p), 2, p) == p - 1)
+        gens = (p - 1, i4)                     # (x,y) -> (-x, i y)
+        auts = []
+        sx, ty = 1, 1
+        for k in range(4):
+            auts.append((sx, ty)); sx = sx * gens[0] % p; ty = ty * gens[1] % p
+        d = sqrt_mod(-1 % r, r)
+        cands = [d, (-d) % r]
+    # find which candidate lambda matches psi = gens on G
+    psiG = ((gens[0] * G[0]) % p, (gens[1] * G[1]) % p)
+    lam = None
+    for c in cands:
+        if E.mul(c, G) == psiG: lam = c
+    assert lam is not None, "no lambda matches the endomorphism"
+    # eigenvalue of every automorphism (sx,ty): compute by brute generator powers
+    eig = {}
+    cur, curl = (1, 1), 1
+    gen_pairs = []
+    # enumerate group generated by gens (and -1)
+    pts = {(1, 1): 1}
+    frontier = [((1, 1), 1)]
+    while frontier:
+        (sx, ty), l = frontier.pop()
+        for g, gl in (((gens[0], gens[1]), lam), ((1, p - 1), r - 1)):
+            n = ((sx * g[0]) % p, (ty * g[1]) % p); nl = l * gl % r
+            if n not in pts: pts[n] = nl; frontier.append((n, nl))
+    auts = list(pts.keys()); eigs = [pts[u] for u in auts]
+    return E, G, r, auts, eigs
+
+def solve_mod(rows, rhs, ncols, r):
+    """Gaussian elimination mod prime r; returns solution list or None if rank < ncols."""
+    M = [row[:] + [v] for row, v in zip(rows, rhs)]
+    piv_row = 0
+    where = [-1] * ncols
+    for c in range(ncols):
+        pr = None
+        for i in range(piv_row, len(M)):
+            if M[i][c] % r: pr = i; break
+        if pr is None: return None
+        M[piv_row], M[pr] = M[pr], M[piv_row]
+        iv = pow(M[piv_row][c], -1, r)
+        M[piv_row] = [v * iv % r for v in M[piv_row]]
+        for i in range(len(M)):
+            if i != piv_row and M[i][c]:
+                f = M[i][c]; M[i] = [(vi - f * vp) % r for vi, vp in zip(M[i], M[piv_row])]
+        where[c] = piv_row; piv_row += 1
+    return [M[where[c]][ncols] for c in range(ncols)]
+
+def run_arm(curve, H_mode, B0, seed, k_secret):
+    """One full index-calculus solve; returns dict of counted costs and success flag."""
+    E, G, r, auts_full, eigs_full = curve
+    p = E.p
+    if H_mode == "pm":
+        idx = [i for i, u in enumerate(auts_full) if u in ((1, 1), (1, p - 1))]
+    else:
+        idx = list(range(len(auts_full)))
+    H = [auts_full[i] for i in idx]; Heig = [eigs_full[i] for i in idx]
+    h = len(H)
+    OPS["grp"] = 0
+    rng = random.Random(seed)
+    Q = E.mul(k_secret, G)
+    # reps with planted logs
+    logs, reps = [], []
+    seen = set()
+    while len(reps) < B0:
+        g = rng.randrange(1, r); P = E.mul(g, G)
+        key = canon(P, H, p)[0]
+        if key in seen: continue
+        seen.add(key); reps.append(P); logs.append(g)
+    S = []   # (point, rep index, coefficient)
+    for j, P in enumerate(reps):
+        for u, l in zip(H, Heig):
+            S.append((((u[0] * P[0]) % p, (u[1] * P[1]) % p), j, l))
+    # pair table keyed by canonical key; build from rep_i (identity) + any point of S
+    table = {}
+    for i, P in enumerate(reps):
+        for (Pp, j, l) in S:
+            s = E.add(P, Pp)
+            if s is None: continue
+            key, uidx = canon(s, H, p)
+            if key not in table: table[key] = (i, Heig[uidx], j, l)
+    build = OPS["grp"]
+    entries = list(table.items())    # canonical point -> decomposition
+    # full S2 points: every H-image of canonical entries
+    s2_list = []
+    for key, (i, eb, j, l) in entries:
+        s_pt = key
+        for u, ul in zip(H, Heig):
+            s2_list.append(((u[0] * s_pt[0]) % p, (u[1] * s_pt[1]) % p, ul, key))
+    ncols = B0 + 1
+    rows, rhs = [], []
+    attempts = 0
+    probes = 0
+    sol = None
+    max_attempts = 4000
+    rank_try = ncols + 4
+    rr = random.Random(seed ^ 0xA5A5)
+    while attempts < max_attempts:
+        attempts += 1
+        a_t, b_t = rr.randrange(1, r), rr.randrange(1, r)
+        R = E.add(E.mul(a_t, G), E.mul(b_t, Q))
+        if R is None: continue
+        found = {}
+        for (sx, sy, ul, skey) in s2_list:
+            probes += 1
+            D = E.add(R, (sx, (-sy) % p))     # R - s1
+            if D is None: continue
+            key2, _ = canon(D, H, p)
+            if key2 in table and (skey, key2) not in found and (key2, skey) not in found:
+                found[(skey, key2)] = (ul, D)
+        for (skey, key2), (ul1, D) in found.items():
+            # s1 = u1 * skey with eigen ul1 ; s2 = D = u2 * key2, find u2 by matching
+            row = [0] * ncols
+            ok = True
+            def acc(key, point, u_eig, sign):
+                i, eb, j, l = table[key]
+                # key = rep_i + u_j(rep_j)  (as canonical point); point = w * key for some w in H
+                w = None
+                for ww, wl in zip(H, Heig):
+                    if ((ww[0] * key[0]) % p, (ww[1] * key[1]) % p) == point: w = wl; break
+                if w is None: return False
+                row[i] = (row[i] + sign * w * eb) % r
+                row[j] = (row[j] + sign * w * eb * l) % r
+                return True
+            # s1 point: u1*skey where eigen ul1; recover its coordinates
+            s1pt = None
+            for ww, wl in zip(H, Heig):
+                if wl == ul1:
+                    s1pt = ((ww[0] * skey[0]) % p, (ww[1] * skey[1]) % p); break
+            ok = acc(skey, s1pt, ul1, 1) and acc(key2, D, None, 1)
+            if not ok: continue
+            # R = s1 + s2 => a_t + b_t k = sum row . logs
+            full = row[:B0] + [(-b_t) % r]
+            rows.append(full); rhs.append(a_t % r)
+        if len(rows) >= rank_try:
+            sol = solve_mod(rows, rhs, ncols, r)
+            if sol is not None: break
+            rank_try = len(rows) + 3
+    ok = False
+    if sol is not None:
+        ok = (sol[B0] == k_secret % r) and all(sol[j] == logs[j] % r for j in range(B0))
+    la = 4 * ncols * ncols
+    return dict(h=h, B0=B0, B=B0 * h, build=build, probes=probes, setup_and_misc=OPS["grp"] - build - probes,
+                attempts=attempts, rows=len(rows), ok=ok, la_ops=la,
+                grp_total=OPS["grp"], tot_w1=OPS["grp"] + la, tot_w01=OPS["grp"] + 0.1 * la)
+
+def canon(P, H, p):
+    best = None; bu = 0
+    for ui, u in enumerate(H):
+        c = ((u[0] * P[0]) % p, (u[1] * P[1]) % p)
+        if best is None or c < best: best, bu = c, ui
+    return best, bu
+
+def find_prime(bits, mod12=1):
+    n = (1 << bits) + 1
+    while True:
+        n += 1
+        if n % 12 == 1 and is_prime(n): return n
+
+if __name__ == "__main__":
+    kind = sys.argv[1]; bits_list = [int(x) for x in sys.argv[2].split(",")]
+    nseed = int(sys.argv[3]); outpath = sys.argv[4]
+    t0 = time.time(); results = []
+    for bits in bits_list:
+        p = find_prime(bits)
+        curve = make_curve(p, kind, seed=bits)
+        E, G, r, auts, eigs = curve
+        hfull = len(auts)
+        for mode in ("pm", "full"):
+            h = 2 if mode == "pm" else hfull
+            Bp = (r / h) ** (1 / 3)
+            B0c = [max(4, int(Bp / h * f)) for f in (0.3, 0.45, 0.65, 1.0, 1.5, 2.2, 3.2)]
+            for B0 in sorted(set(B0c)):
+                for s in range(nseed):
+                    rng = random.Random(1000 * bits + s)
+                    k = rng.randrange(2, r)
+                    res = run_arm(curve, mode, B0, 7919 * (s + 1) + bits, k)
+                    res.update(dict(kind=kind, bits=bits, p=p, r=r, mode=mode, seed=s, hfull=hfull))
+                    results.append(res)
+                    print(json.dumps(res), flush=True)
+    json.dump(results, open(outpath, "w"))
+    print("elapsed", round(time.time() - t0, 1), file=sys.stderr)

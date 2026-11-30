@@ -3,7 +3,9 @@
 Native C++20/GMP/FLINT four-arm implementation and prospective local study.
 The source checkpoint is [SOURCE.md](SOURCE.md) / [SOURCE.pdf](SOURCE.pdf);
 the exact scope, controls, cost boundary and failure rules are in
-[PROTOCOL.md](PROTOCOL.md). Full scientific execution is pending at this commit.
+[PROTOCOL.md](PROTOCOL.md). The complete local matrix, fresh-source replay and
+five mutation checks passed. [RESULTS.md](RESULTS.md) / [RESULTS.pdf](RESULTS.pdf)
+report the admitted F211 comparisons and the rejected P192 timing comparison.
 
 Arms: 0 explicit/direct, 1 paired/direct, 2 explicit/FLINT, 3 paired/FLINT.
 All use the same coordinate-only input boundary. Direct versus FLINT arms
@@ -21,7 +23,20 @@ python3 tools/benchrec.py run RECORD -- bash research/p192_round72_tail_multipoi
 # Fresh-source diagnostic and native exact replay:
 bash research/p192_round72_tail_multipoint_20261130/build.sh research/p192_round72_tail_multipoint_20261130/build/diagnostic -O2
 bash research/p192_round72_tail_multipoint_20261130/qualify.sh
+# Supplementary scope/journal checks and three additional mutation controls:
+g++ -O2 -std=c++20 -I/workspace/.p192-replay-deps research/p192_round72_tail_multipoint_20261130/scope_check.cpp -lcrypto -o research/p192_round72_tail_multipoint_20261130/build/scope_check
+bash research/p192_round72_tail_multipoint_20261130/qualify-extra.sh
 ```
+
+Raw trees are retained in [the run archive](publication/local-20261130-a.tar.gz)
+and [qualification archive](publication/qualification.tar.gz). Extract from
+the repository root with `tar -xzf ARCHIVE`; paths are repository-relative.
+Validate archive and summary bytes with `sha256sum -c
+research/p192_round72_tail_multipoint_20261130/publication/RESULT_INPUTS.sha256`.
+The exact [native comparison](publication/AUDIT.json), [timing record](publication/timing.json)
+and [supplementary scope check](publication/SCOPE.json) are also directly readable.
+The archives include every original result, journal, manifest, resource receipt
+and retained mutation failure. Extraction restores the paths required by replay.
 
 The separately frozen qualifier is stored as
 [publication/qualifier.gz](publication/qualifier.gz); reconstruction instructions
@@ -51,3 +66,14 @@ predecessor directories. No old result/source file is changed. Research scripts
 and verifiers are native; Python is used only for repository metadata wrappers
 and presentation. KU implementation, independent arithmetic replication and
 full-order P192 extraction remain separate open obligations.
+
+Repository-wide validation is separate from the completed native study. The
+one-job release library build finished after 66m 23s and started 8,531 tests;
+the attempt ended by SIGKILL with 52 observed failures and no final test summary. The timestamped
+[partial log receipt](development/cargo-test-07-snapshot/receipt.json) is not a
+complete run. The later [termination receipt](development/cargo-test-07-termination.json) binds the full retained attempt logs; the cause of SIGKILL is unknown. An isolated diagnostic reproduces the unchanged curve-traits
+catalog/input digest mismatch at `src/cryptanalysis/curve_traits/query.rs:195`;
+its [stderr](development/cargo-catalog-diagnostic.stderr) is retained. The
+artifact migration CI job also failed with `InvalidAccessKeyId`;
+[exact CI failure](publication/ci-artifact-migrate-failure.txt). Neither failure
+is treated as a passed check or changes the native experiment's admission.

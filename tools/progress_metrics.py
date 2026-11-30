@@ -39,6 +39,8 @@ Sources (all committed, read at --ref unless noted):
                                 exact recovery counts and bounded two-target frontier; no L0 timing rank
   research/koblitz_n83_factor_base_sweep_20261008/verification/d18-full-orbit-20261025/ordered-cms-vsids-20261114/evidence/audit.json
                                 bounded D18 solver-policy gate on the a=0 N83 curve; no complete-cost rank
+  research/fp_ic_p25_20261129/goal_engine/round3_orbit_hash/evidence/report.json
+                                finite additive-defect support exponent on the public j=0 control
 Run: python3 tools/progress_metrics.py [--ref origin/main] [--since YYYY-MM-DD]
 """
 # ---- progress-metrics exporter boilerplate (copied verbatim into each repo's tools/progress_metrics.py) ----
@@ -1199,6 +1201,25 @@ def fixed_lucas_conductor(ref, since):
                  source=f"{path}@{commit}")
 
 
+def evaluated_prime_end_conductor(ref, since):
+    """Copy completed crossing certificates, separate from Frobenius parameters."""
+    path = "research/prime_conductor_gap80_20261031/rust-local-20261130/conductor40-certificate.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.evaluated-crossing-evidence/v1"
+                or data.get("prime_End_conductor_ratio") != "841409508619"
+                or data.get("source_End_conductor") != "1"
+                or data.get("target_End_conductor") != "841409508619"
+                or data.get("explicit_quotient_and_nonkernel_images") != 3
+                or data.get("independently_checked_normalized_dual_compositions") != 3
+                or data.get("prime_ratio_bits") != 40):
+            continue
+        emit("conductor.evaluated_prime_end_ratio.bits", data["prime_ratio_bits"],
+             date=date, problem="ordinary-prime-conductor-crossing", unit="bits",
+             better="higher", label="Actual quotient and three PARI-checked dual compositions; PCC unverified",
+             source=f"{path}@{commit}")
+
+
 def conductor_memory_frontier(ref, since):
     """Exact source-model bounds; neither RSS nor an evaluated crossing."""
     path = "research/prime_conductor_gap80_20261031/memory-frontier-20261118/summary.json"
@@ -1456,8 +1477,47 @@ def p192_round72_extractor(ref, since):
                  source=f"{path}@{commit}")
 
 
+def p192_round72_tail_multipoint(ref, since):
+    """Copy qualified F211 component ratios and exact native verification counts."""
+    path = "benchmarks/records/20261130T0447Z-p192-round72-tail-multipoint.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.round72.tail_multipoint.{metric['name']}", metric["value"],
+                 date=date, problem="p192-round72-tail-multipoint-component",
+                 unit=metric["unit"], better=metric.get("better", "neutral"),
+                 label="A/A-qualified F211 two-target engineering batches and native checks; P192 timing excluded; no L2/PCC admission",
+                 source=f"{path}@{commit}")
+
+
+def orbit_hash_support(ref, since):
+    """Export the frozen confirmation-panel support measurements."""
+    path = "research/fp_ic_p25_20261129/goal_engine/round3_orbit_hash/evidence/report.json"
+    for date, commit, text in file_history(ref, path, since):
+        report = json.loads(text)
+        if report.get("schema") != "isogeny-labs/orbit-additive-hash-check/v1":
+            continue
+        confirmation = ((report.get("summary") or {}).get("orbit_X") or {}).get("confirmation") or {}
+        source = f"{path}@{commit}"
+        emit("primefield.decomposition.orbit_hash.support_exponent",
+             confirmation.get("median_slope"), date=date, problem=P_IC,
+             unit="kappa", better="lower",
+             label="j=0 quotient-label additive-defect support exponent; bounded public control",
+             source=source)
+        emit("primefield.decomposition.orbit_hash.k999_fraction_m1024",
+             confirmation.get("median_k999_ratio_m1024"), date=date, problem=P_IC,
+             unit="fraction", better="lower",
+             label="j=0 quotient-label bins needed for 99.9% defect mass at M=1024",
+             source=source)
+
+
 def main():
     a = args()
+    orbit_hash_support(a.ref, a.since)
+    p192_round72_tail_multipoint(a.ref, a.since)
     p192_round72_extractor(a.ref, a.since)
     p192_degree311_pari_qualification(a.ref, a.since)
     p192_degree311_external_matrix(a.ref, a.since)
@@ -1467,6 +1527,7 @@ def main():
     p192_degree311_local_timing(a.ref, a.since)
     p192_fixed_synthesis(a.ref, a.since)
     fixed_lucas_conductor(a.ref, a.since)
+    evaluated_prime_end_conductor(a.ref, a.since)
     conductor_memory_frontier(a.ref, a.since)
     jacobian_catalog(a.ref, a.since)
     leaderboard(a.ref, a.since)

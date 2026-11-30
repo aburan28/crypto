@@ -1,4 +1,5 @@
 import Mathlib.GroupTheory.Perm.Cycle.Type
+import Mathlib.Data.ZMod.Basic
 
 /-!
 # H116 return-phase obstruction endpoints
@@ -32,7 +33,78 @@ theorem returnPhase_conjugator_lifts [Group G]
   obtain ⟨k, rfl⟩ := hρ π
   exact ⟨k, hπ⟩
 
+/-- The common mod-two linear part of census classes 3, 6, and 9. -/
+def orderThreeLinear (v : Fin 2 → ZMod 2) : Fin 2 → ZMod 2
+  | 0 => v 1
+  | 1 => v 0 + v 1
+
+/-- The order-three linear part in the first census collision fixes only the
+zero two-torsion vector.  Hence it cannot be the reduction of Frobenius on a
+marked model whose nonzero two-torsion point is rational. -/
+theorem orderThreeLinear_fixed_eq_zero (v : Fin 2 → ZMod 2)
+    (hfixed : orderThreeLinear v = v) : v = 0 := by
+  revert v
+  decide
+
+/-- Contrapositive form used by the rational-two-torsion compatibility screen. -/
+theorem orderThreeLinear_no_nonzero_fixed (v : Fin 2 → ZMod 2) (hv : v ≠ 0) :
+    orderThreeLinear v ≠ v := by
+  intro hfixed
+  exact hv (orderThreeLinear_fixed_eq_zero v hfixed)
+
+/-- The identity representative underlying affine class 16. -/
+def class16Linear (v : Fin 2 → ZMod 4) : Fin 2 → ZMod 4 := v
+
+/-- The shear representative underlying affine class 25. -/
+def class25Linear (v : Fin 2 → ZMod 4) : Fin 2 → ZMod 4
+  | 0 => v 0
+  | 1 => 2 * v 0 + v 1
+
+/-- The identity fixes all sixteen points of the rank-two module over
+`ZMod 4`. -/
+theorem class16Linear_fixed_card :
+    Fintype.card {v : Fin 2 → ZMod 4 // class16Linear v = v} = 16 := by
+  decide
+
+/-- The nontrivial shear fixes exactly the eight vectors whose first
+coordinate is even. -/
+theorem class25Linear_fixed_card :
+    Fintype.card {v : Fin 2 → ZMod 4 // class25Linear v = v} = 8 := by
+  decide
+
+/-- Once all preceding invariants restrict a supplied object to two distinct
+classes with fixed-point counts sixteen and eight, the fixed count selects
+the class.  The hypotheses deliberately expose the finite-table premise. -/
+theorem fixedCount_selects_twoClass {C : Type*} (fixedCount : C → Nat)
+    (class16 class25 candidate : C) (hdistinct : class16 ≠ class25)
+    (h16 : fixedCount class16 = 16) (h25 : fixedCount class25 = 8)
+    (hcases : candidate = class16 ∨ candidate = class25) :
+    (fixedCount candidate = 16 ↔ candidate = class16) ∧
+      (fixedCount candidate = 8 ↔ candidate = class25) := by
+  rcases hcases with rfl | rfl
+  · constructor
+    · exact ⟨fun _ => rfl, fun _ => h16⟩
+    · constructor
+      · intro h
+        have : (16 : Nat) = 8 := h16.symm.trans h
+        omega
+      · intro h
+        exact (hdistinct h).elim
+  · constructor
+    · constructor
+      · intro h
+        have : (8 : Nat) = 16 := h25.symm.trans h
+        omega
+      · intro h
+        exact (hdistinct h.symm).elim
+    · exact ⟨fun _ => rfl, fun _ => h25⟩
+
 end H116ReturnPhase
 
 #print axioms H116ReturnPhase.cycleType_complete_for_returnPhase
 #print axioms H116ReturnPhase.returnPhase_conjugator_lifts
+#print axioms H116ReturnPhase.orderThreeLinear_fixed_eq_zero
+#print axioms H116ReturnPhase.orderThreeLinear_no_nonzero_fixed
+#print axioms H116ReturnPhase.class16Linear_fixed_card
+#print axioms H116ReturnPhase.class25Linear_fixed_card
+#print axioms H116ReturnPhase.fixedCount_selects_twoClass

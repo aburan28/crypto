@@ -107,6 +107,7 @@ pub(super) struct Api {
     sub: Binary,
     mul: Binary,
     gcd: Binary,
+    rem: Binary,
     reverse: SizedUnary,
     inv_series: SizedUnary,
     derivative: Unary,
@@ -155,6 +156,7 @@ impl Api {
                 sub: sym!(c"fmpz_mod_poly_sub"),
                 mul: sym!(c"fmpz_mod_poly_mul"),
                 gcd: sym!(c"fmpz_mod_poly_gcd"),
+                rem: sym!(c"fmpz_mod_poly_rem"),
                 reverse: sym!(c"fmpz_mod_poly_reverse"),
                 inv_series: sym!(c"fmpz_mod_poly_inv_series"),
                 derivative: sym!(c"fmpz_mod_poly_derivative"),
@@ -295,6 +297,9 @@ impl Poly {
     }
     pub(super) fn gcd(&self, b: &Self) -> Self {
         self.binary(b, self.ctx.api.gcd)
+    }
+    pub(super) fn remainder(&self, h: &Self) -> Self {
+        self.binary(h, self.ctx.api.rem)
     }
     pub(super) fn scaled(&self, n: &BigUint) -> Self {
         let out = Self::zero(self.ctx.clone());

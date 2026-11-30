@@ -1,0 +1,19 @@
+[package]
+name = "l2-mitm-generic"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "l2-mitm"
+path = "src/mitm_generic.rs"
+
+[[bin]]
+name = "l2-rho"
+path = "src/rho_generic.rs"
+
+[dependencies]
+prime31-algebraic-ic = { path = "../../prime31_four_summand_20261122/native/original-native" }
+serde_json = "1"
