@@ -552,7 +552,8 @@ The null changes only the global wiring of interior ports while preserving the v
     write, and successful residue conversion; it excludes array reads and
     evaluation cost of the supplied input function. It remains separate from
     `ZMod` bit complexity. `lake build MachinePrimeHowellEagerCost` completes
-    9,691 jobs. [pcc:unverified]
+    9,691 jobs and the full scoped proof gate reports
+    `PASS 791 thm 0 trusted`. [pcc:unverified]
 43. **Kernel-checked 2026-11-30:** `MachinePrimeHowellBitCost` prices the
     actual eager solver's `36*s+6` count by the maximum of five supplied bit
     costs: modular ring arithmetic, inverse, zero test, array write, and

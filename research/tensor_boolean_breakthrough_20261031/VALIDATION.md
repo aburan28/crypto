@@ -679,6 +679,13 @@ lake build MachinePrimeHowellEagerCost
 Build completed successfully (9691 jobs).
 ```
 
+The complete staged proof gate, with the eager module present in its explicit
+37-module input list, reports:
+
+```text
+PASS 791 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
 A temporary `#print axioms` audit reported `[propext]` for the exact linear
 closed form and `[propext, Classical.choice, Quot.sound]` for the stage-value,
 final-value, specification, and linear-cost theorems. The audit file was
