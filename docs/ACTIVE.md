@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Coordinate-index follow-up for synthetic split-cover relations (Codex, started 2026-11-30, branch codex/cover-coordinate-index-20261130, PR #6052)
+
 - [ ] Exercise degree-311 public transport and compare Round72 source/codomain witnesses, recovered scalars and separate transport/solver/verification costs (Codex, started 2026-11-30, branch codex/p192-degree311-round72-endpoint-source-20261130; bridge results PR #6044 published with 23 remote study blobs checked; bridge source #5892 merged; nine-fixture endpoint matrix prospective, no complete endpoint run yet). [pcc:unverified]
 - [ ] Bind the actual80-bit compact model to a global normalization/genus/descent/dual/End-conductor certificate with executable hypotheses and explicit finite quotient controls; retain conventional80-bit coefficients as a separate criterion (Codex, started 2026-11-30, branch research/conductor80-compact-certificate-20261130, tracking PR #6034, continuation PR #6035). [pcc:unverified]
 
