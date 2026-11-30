@@ -1263,38 +1263,15 @@ pub fn registry() -> &'static [MethodDecl] {
             summary: "counted strong Pollard rho for the restricted GHS-weak E_0/F_{q^3} plane-quartic family; coordinate-only target boundary, batched affine additions, negation quotient, raw base-field/native counters, and an internal candidate check; matched M-eq calibration and phase wall coverage are not yet applied, so records are not leaderboard-eligible",
             entry: "ecbench::ghs_plane_quartic::solve (research/quartic_ghs_strong_rho_20261114/strong_rho.rs)",
             applies: Applies::Any,
-            params: &[
-                ParamDecl {
-                    name: "batch_width",
-                    default: Some("8"),
-                    help: "lockstep walker batch width, 1 through 64",
-                },
-                ParamDecl {
-                    name: "partitions",
-                    default: Some("32"),
-                    help: "r-adding-walk partition count, 1 through 1024",
-                },
-                ParamDecl {
-                    name: "dp_bits",
-                    default: Some("auto"),
-                    help: "distinguished-point zero-bit count, or auto",
-                },
-                ParamDecl {
-                    name: "max_steps",
-                    default: Some("auto"),
-                    help: "complete walk-step cap, or auto",
-                },
-                ParamDecl {
-                    name: "field_kernel",
-                    default: Some("mul5"),
-                    help: "cubic-field multiplication kernel: mul5 or mul6",
-                },
-                ParamDecl {
-                    name: "reuse_setup_table",
-                    default: Some("true"),
-                    help: "reuse the cold joint table for initial walkers",
-                },
-            ],
+            params: crate::cryptanalysis::ecbench::ghs_plane_quartic::PARAMS,
+        },
+        MethodDecl {
+            id: crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID_V2,
+            family: "rho",
+            summary: "complete-route counted strong Pollard rho for the restricted GHS-weak E_0/F_{q^3} plane-quartic family; canonical decode, curve/subgroup validation, setup, walk/collision recovery, and internal verification have exclusive wall clocks and native field counters; matched M-eq calibration is still required before leaderboard admission",
+            entry: "ecbench::ghs_plane_quartic::solve_complete (research/quartic_ghs_strong_rho_20261114/strong_rho.rs)",
+            applies: Applies::Any,
+            params: crate::cryptanalysis::ecbench::ghs_plane_quartic::PARAMS,
         },
         MethodDecl {
             id: "ic.hyperelliptic",
@@ -3959,7 +3936,11 @@ pub fn applicable(m: &ResolvedMethod, inst: &Instance, curve: &CurveFacts) -> Re
         neg_strong_params(m, 2)?;
         return Ok(());
     }
-    if id == crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID {
+    if matches!(
+        id,
+        crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID
+            | crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID_V2
+    ) {
         if !matches!(inst, Instance::GhsPlaneQuartic(_)) {
             return Err(format!(
                 "`{id}` runs on restricted GHS plane-quartic curves only; {} is {}",
@@ -3970,8 +3951,9 @@ pub fn applicable(m: &ResolvedMethod, inst: &Instance, curve: &CurveFacts) -> Re
     }
     if matches!(inst, Instance::GhsPlaneQuartic(_)) {
         return Err(format!(
-            "`{id}` has no restricted GHS plane-quartic adapter; use `{}`",
-            crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID
+            "`{id}` has no restricted GHS plane-quartic adapter; use `{}` for complete accounting or `{}` for frozen v1 replay",
+            crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID_V2,
+            crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID,
         ));
     }
     match inst {
@@ -4538,7 +4520,11 @@ pub fn solve_measured(
             solve_inner(m, inst, curve, d, tx as u64, ty as u64, seed, None)?
         }
     } else if let Instance::GhsPlaneQuartic(i) = inst {
-        crate::cryptanalysis::ecbench::ghs_plane_quartic::solve(m, i, target, seed)?
+        if m.id == crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID_V2 {
+            crate::cryptanalysis::ecbench::ghs_plane_quartic::solve_complete(m, i, target, seed)?
+        } else {
+            crate::cryptanalysis::ecbench::ghs_plane_quartic::solve(m, i, target, seed)?
+        }
     } else if matches!(
         inst,
         Instance::Genus2(_) | Instance::Quartic(_) | Instance::Ghs(_)

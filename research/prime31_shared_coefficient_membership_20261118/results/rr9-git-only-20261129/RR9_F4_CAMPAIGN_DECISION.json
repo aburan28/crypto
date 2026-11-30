@@ -1,0 +1,89 @@
+{
+  "schema": "prime31.rr9-git-custody-campaign-decision/v1",
+  "decided_at_utc": "2026-11-29T20:50:02Z",
+  "protocol": "PROTOCOL_RR9_F4_20261120.md",
+  "protocol_machine": "protocol-rr9-f4-v1.json",
+  "custody_amendment": "RR9_GIT_CUSTODY_AMENDMENT_20261129.md",
+  "custody_mode": "git_only_owner_override_20261129",
+  "registered": false,
+  "checkpoint_s3_admitted": false,
+  "question": "Can the current source-linked normal-grevlex F4 engine establish compatibility with the exact 52-variable B8 common-support RR9 tower on its frozen known-positive control under 900 seconds and 16 GiB?",
+  "source_boundary": {
+    "bridge_commit": "9fb8adc8c2",
+    "pull_request": 5693,
+    "pull_request_state": "merged",
+    "rr9_f4_binary_sha256": "d9c373d44a649989b203a1575efef6cebba9b5f54e82a438522b198889250029",
+    "grader_binary_sha256": "521400f45a874a10f162797cfc8883e401a7a2aa36fbc3349d441a745ad1613d",
+    "generator_binary_sha256": "36e977e45a0a8d3196fe4665d3878f55c1a1bac4271c28ad8fb36e4fff45d7c2"
+  },
+  "isolated_truth": {
+    "b4": {
+      "status": "complete",
+      "summary_sha256": "03cf296da06883edf091f0ed52323e598cfcefd2dabb851e5ab8aead53db3139",
+      "total_signed_multisets": 6435,
+      "natural_positives": 0,
+      "natural_negatives": 64,
+      "elapsed_seconds": 0.03,
+      "max_rss_kib": 1436,
+      "candidate_data_consumed": false
+    },
+    "b8": {
+      "status": "complete",
+      "summary_sha256": "eb3813415933c8cca55745cbb34a07a05686ac7560d3604194da764b685e7ffc",
+      "total_signed_multisets": 490314,
+      "natural_positives": 0,
+      "natural_negatives": 64,
+      "known_chart_multiplicity": 1,
+      "elapsed_seconds": 0.58,
+      "max_rss_kib": 36556,
+      "candidate_data_consumed": false
+    }
+  },
+  "public_input": {
+    "case_id": "prime31-rr9-b8-known-chart",
+    "case_sha256": "e0261f7d5b1aeaf66a292246e632a8f9b3f66965370104416e9265cda07c8156",
+    "grader_label_or_witness_present": false,
+    "deterministic_reproduction_matches": true
+  },
+  "compatibility_row": {
+    "arm": "rr9-f4-d4",
+    "degree_cap": 4,
+    "status": "timeout_unknown",
+    "disposition": "timeout_unknown",
+    "solver_exit": 124,
+    "elapsed_seconds": 901.86,
+    "user_seconds": 866.41,
+    "system_seconds": 34.44,
+    "max_rss_kib": 16089592,
+    "memory_cap_bytes": 17179869184,
+    "summary_sha256": "de31c27ed4844722b6a4f43748f504357c6d9387d2cbbba8bffc69a919ffcb24",
+    "solver_record_sha256": "b5e5266e117e031b9aeda7d8395129804733120fa8983ae9a45dfaeaa68248ca",
+    "raw_artifact_manifest_sha256": "df176b95188e1fe88ac22c02412dad41b160b8b33e389f43863c31696f6b3bf6",
+    "sat_or_unsat_result": false,
+    "model_emitted": false,
+    "independent_replay_applicable": false,
+    "grader_data_consumed_by_solver": false,
+    "forbidden_counters_all_zero": null,
+    "forbidden_counter_reason": "The process timed out before emitting a native solver record; unavailable counters are retained as null, not inferred as zero.",
+    "accounting_complete": false,
+    "scientific_admission": false
+  },
+  "gates": {
+    "b4_truth_complete": true,
+    "b8_truth_complete": true,
+    "known_chart_degree4_completed": false,
+    "known_chart_degree6_authorized": false,
+    "natural_solver_rows_authorized": false,
+    "b12_b16_b24_b31_authorized": false,
+    "accounting_complete": false,
+    "whole_collector_ledger_present": false,
+    "fully_charged_scaling_demonstrated": false,
+    "b31_authorized": false
+  },
+  "decision": "not_advanced_current_v1_f4_path",
+  "engineering_conclusion": "The exact 52-variable B8 RR9 tower with the current source-linked normal-grevlex F4 arm is exhausted at the sole authorized compatibility row under the frozen 900-second/16-GiB limits. It produced no result or replay and cannot advance to natural cases or larger rungs.",
+  "scope_limit": "This timeout does not decide the known-positive ideal, refute the common-support predicate, prove an F4 lower bound, or refute a materially smaller representation or different algebraic algorithm.",
+  "next_lead_constraint": "Do not spend the next run on degree 6 or a larger v1 tower. A successor must prospectively change the representation or algorithm, restore a positive-control completion margin, and retain exact witness replay before any scaling claim.",
+  "accounting_blocker": "operation_memory_work_ownership_and_whole_collector_gaps",
+  "pcc": "unverified"
+}

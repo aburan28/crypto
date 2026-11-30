@@ -1,0 +1,11 @@
+digraph G {
+ graph [rankdir=LR, bgcolor="white", nodesep=0.3, ranksep=0.4];
+ node [shape=box, style="rounded,filled", fillcolor="#eef4fa", color="#406580", fontname="DejaVu Sans", fontsize=11];
+ edge [color="#406580"];
+ kernel [label="Qualified Fp5 kernel\n155 sign-paired roots"];
+ d [label="Construct D(X)\n156 coefficients in Fp"];
+ cert [label="Exact target equation\nD/N/M degrees 155/311/465\nMutation rejected",fillcolor="#e8f3e8"];
+ eval [label="Per-point Taylor jets over Fp\n648 multiplies + 1 inversion\nFull x and y"];
+ verify [label="28 signed P-192 outputs match\n9 paired rounds: CPU 13.02x\nAll A/A controls pass",fillcolor="#e8f3e8"];
+ kernel -> d; d -> cert [label="setup",fontsize=10]; d -> eval [label="query",fontsize=10]; eval -> verify;
+}

@@ -44,6 +44,8 @@ struct PanelRecord {
     right: HalfSummary,
     natural: Vec<Trial>,
     planted: Vec<Trial>,
+    planted_invalid_indices: Vec<usize>,
+    lowest_finite_planted_case_id: String,
     natural_positives: usize,
     natural_negatives: usize,
     natural_multiplicity_sum: u64,
@@ -166,11 +168,13 @@ fn query(relation: &RelationSpec, left: &Half, right: &Half) -> Result<Trial, St
 }
 
 fn run(base_size: usize) -> Result<PanelRecord, String> {
-    if !matches!(base_size, 4 | 6 | 8) {
-        return Err("registered grader base size must be 4, 6, or 8".into());
+    if !matches!(base_size, 2 | 3 | 4 | 6 | 8) {
+        return Err("grader base size must be 2, 3, 4, 6, or 8".into());
     }
     let started = Instant::now();
-    let template = prime31_weighted_relation(base_size, PanelTarget::Planted(0))?;
+    // A planted word may sum to infinity at tiny B.  Use a finite natural
+    // relation only to obtain the frozen public slot domains.
+    let template = prime31_weighted_relation(base_size, PanelTarget::Natural(0))?;
     let left = build_half(&template, 0)?;
     let right = build_half(&template, 4)?;
     let left_summary = HalfSummary {
@@ -196,8 +200,16 @@ fn run(base_size: usize) -> Result<PanelRecord, String> {
         natural.push(query(&relation, &left, &right)?);
     }
     let mut planted = Vec::with_capacity(8);
+    let mut planted_invalid_indices = Vec::new();
     for trial in 0..8 {
-        let relation = prime31_weighted_relation(base_size, PanelTarget::Planted(trial))?;
+        let relation = match prime31_weighted_relation(base_size, PanelTarget::Planted(trial)) {
+            Ok(relation) => relation,
+            Err(error) if error == "planted word sums to infinity" => {
+                planted_invalid_indices.push(trial);
+                continue;
+            }
+            Err(error) => return Err(error),
+        };
         let result = query(&relation, &left, &right)?;
         let (indices, signs) = planted_word(base_size, trial);
         if relation.replay(&indices, &signs) != Some(relation.target) || result.multiplicity == 0 {
@@ -205,6 +217,11 @@ fn run(base_size: usize) -> Result<PanelRecord, String> {
         }
         planted.push(result);
     }
+    let lowest_finite_planted_case_id = planted
+        .first()
+        .ok_or_else(|| "all frozen planted targets sum to infinity".to_owned())?
+        .case_id
+        .clone();
     let natural_positives = natural
         .iter()
         .filter(|trial| trial.multiplicity != 0)
@@ -227,6 +244,8 @@ fn run(base_size: usize) -> Result<PanelRecord, String> {
         natural_multiplicity_sum,
         natural,
         planted,
+        planted_invalid_indices,
+        lowest_finite_planted_case_id,
         elapsed_ns: started.elapsed().as_nanos().to_string(),
         candidate_forbidden_transfer:
             "only case_id, public target, and zero/nonzero label may cross after candidate completion; never tables, multiplicities, or witnesses",
@@ -237,7 +256,7 @@ fn run(base_size: usize) -> Result<PanelRecord, String> {
 fn main() -> Result<(), String> {
     let arguments = env::args().skip(1).collect::<Vec<_>>();
     if arguments.len() != 1 {
-        return Err("usage: prime31_selector_grader <B:4|6|8>".into());
+        return Err("usage: prime31_selector_grader <B:2|3|4|6|8>".into());
     }
     let base_size = arguments[0]
         .parse::<usize>()

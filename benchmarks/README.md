@@ -16,6 +16,48 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic coordinate-extractor controls (outside the admitted IC table):
+[Round72 and CM, 2026-11-30](20261130-p192-round72-extractor/README.md).
+450 complete finite cases, 876 zero-denominator controls and 398 cases per CM arm
+pass; nine synthetic P192 prefix recoveries. CM complete transport preserves
+every solver ledger and adds work. Exact counters, no timing comparison.
+Xeon8573C/CPU0, partial host visibility; [report](20261130-p192-round72-extractor/RESULTS.pdf).
+
+Diagnostic native resultant matrix (outside the admitted IC table):
+[P-192 degree-311, 2026-11-30](20261130-p192-degree311-resultant/README.md).
+Legacy-six CPU median 3,503,528.194 ns/call; paired resultant/GMP 34.324512
+and resultant/PARI 22.827680 (higher means slower), nine rounds with those
+controls passing. All 432 batches complete; 30/48 A/A controls pass, all
+18 failures retained. Xeon8573C/CPU0, partial host visibility, no L2.
+[Study](../research/p192_fp5_velu_20261129/resultant/RESULTS.md) and
+[report PDF](20261130-p192-degree311-resultant/RESULTS.pdf). [pcc:unverified]
+
+Diagnostic matched external matrix (outside the admitted IC table):
+[P-192 degree-311, 2026-11-30](20261130-p192-degree311-external-matrix/README.md).
+Signed40 CPU medians: GMP rational108.751 us, PARI167.550 us,
+Rust polynomial174.383 us; paired GMP/PARI0.651259 and Rust/PARI1.040784,
+nine rounds. 594 batches complete; 55/66 A/A pass, eleven failures retained.
+Xeon8573C/CPU0; local partial host visibility, no L2 or complete-walk claim.
+[Study](../research/p192_fp5_velu_20261129/external/REPORT.md) and
+[report PDF](20261130-p192-degree311-external-matrix/REPORT.pdf). [pcc:unverified]
+
+Diagnostic local base-field evaluation (outside the admitted IC table):
+[P-192 degree-311 kernel polynomial, 2026-11-29](20261129-p192-degree311-basefield-local/README.md).
+Nine paired rounds: polynomial162.265 us CPU/call; trace/polynomial
+CPU13.022x and wall12.999x. All A/A controls and28 signed full-point
+fixtures pass; exact target-equation identity retained. Xeon8573C/KVM,
+localCPU0, no L2. Same-map external comparison: not run; OpenSSL is an
+addition reference. [pcc:unverified]
+
+Diagnostic local component timing (outside the admitted IC table):
+[P-192 degree-311 evaluator, 2026-11-29](20261129-p192-degree311-local-timing/README.md).
+Median trace thread CPU 2.336 ms/call; nine paired rounds give original/trace
+9.503x and paired/trace 5.047x. Same-host OpenSSL P-192 addition references:
+0.502 us projective and 8.715 us including affine encoding. External comparison
+for the **same degree-311 computation: not run**; OpenSSL is an addition-cost
+reference. CPU A/A passed, trace wall A/A failed. Xeon Platinum 8573C KVM,
+local CPU0; no L2 admission. [pcc:unverified]
+
 Diagnostic component record awaiting admission:
 [H6 forced-divisor fiber pilot, 2026-11-24](20261124-h6-fiber-pilot-01/README.md).
 Nine fibers per arm: recorded F4+linear products 23,196,730 full-reference,

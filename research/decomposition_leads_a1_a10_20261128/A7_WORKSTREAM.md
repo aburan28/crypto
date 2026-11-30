@@ -15,19 +15,21 @@ take the randomized `subset_core_plus_shell_n3` branch unless
 Joint `d=5` has 81,922 modes and is also rejected before allocation by the
 source's fixed 6-GiB dense-matrix guard, even on a 64-GiB worker.
 
-The source-frozen probe was built locally, but the mandatory live replay of
-the c=5 closure certificate timed out at the predeclared 1,200-second local
-wall bound. It reached 3.0048 GiB peak process-tree RSS and emitted no result
-before the watchdog killed it. This is `INCOMPLETE`; exact joint `d=4` was
-therefore not admitted or run.
+The first 1,200-second local closure-certificate replay was `INCOMPLETE`. A
+separately authorized 3,600-second replay then passed in 866.541 seconds and
+admitted one exact joint `d=4` run with `CHARDESIGN_EXACT_LIMIT=20686`. That
+run built the complete 18,569 by 20,686 Fourier matrix but reached only exact
+RREF rank 1,500 before its 3,600-second wall fired. It is `INCOMPLETE`, not a
+negative, and the c=5 joint design degree remains unknown.
 
-The first discriminating run is therefore exact joint `d=4` with
-`CHARDESIGN_EXACT_LIMIT=20686`. If it separates, stop: the observed joint
-degree is 4. If it does not separate, a small reviewed source amendment must
-make the matrix guard configurable before exact joint `d=5` can run. The
-dense-matrix payloads, excluding the closure basis and allocator overhead, are
-2.862 GiB for joint `d=4`, 3.002 GiB for ball `d=5`, and 11.334 GiB for joint
-`d=5`.
+The next discriminating run is the already frozen 10-hour exact joint `d=4`
+cell on the admitted high-memory route, or a separately reviewed exact linear-
+algebra implementation that emits an independently checkable result. If `d=4`
+eventually separates, stop with observed joint degree 4. If it does not, a
+reviewed source amendment must make the fixed 6-GiB matrix guard configurable
+before exact joint `d=5` can run. Dense-matrix payloads, excluding the closure
+basis and allocator overhead, are 2.862 GiB for joint `d=4`, 3.002 GiB for
+ball `d=5`, and 11.334 GiB for joint `d=5`.
 
 ## Source and input custody
 
@@ -79,6 +81,23 @@ the watchdog receipt is `a7_local/c5-chaincheck-watchdog.json`:
 
 Per the no-retry rule, no second local replay was started. Because the input
 replay gate did not finish, no character-design rank cell was launched.
+
+The user's later explicit continuation authorized one separately frozen second
+replay. `a7_local/ATTEMPT2_PROTOCOL.md` used four OpenMP threads, a 14-GiB
+process-tree ceiling, and a 3,600-second wall. It finished in 866.541 seconds
+at 3.0054 GiB peak RSS and exactly matched the cached independent c=5 closure
+verdict: rank 18,569, completed lower sweep over 3,163 eligible rows, and zero
+bad shifts. The child log SHA-256 is
+`c3cbf3541fc8d87f5a6df3fdafdf5d6f5455ca995d67d80ac4c98e9dbe64a7b1`.
+
+That PASS admitted one separately frozen exact joint `d=4` run with the full
+20,686-mode set. The producer rebuilt the closure basis, built all 18,569
+Fourier rows, and reached exact RREF rank 1,500 at column 1,500. The external
+3,600-second wall then fired at 5.9114 GiB peak RSS. Its raw log SHA-256 is
+`eb1e4c2284d18cb3db1d8380492671e73a812e96e302dd6b0c267c471418006f`.
+There is no terminal rank or separator Boolean, so this cell is `INCOMPLETE`,
+not a negative result. No d=5 cell ran. Full receipts and commands are in
+`a7_local/RESULT.md` and `a7_local/D4_EXACT_PROTOCOL.md`.
 
 ## Evidence already available
 

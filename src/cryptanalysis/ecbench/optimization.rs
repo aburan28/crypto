@@ -453,6 +453,12 @@ const POLICIES: &[PolicyDecl] = &[
         StandardBand
     ),
     policy!(
+        "rho.ghs_plane_strong_v2",
+        NativeGrid,
+        DiagnosticOnly,
+        StandardBand
+    ),
+    policy!(
         "ic.hyperelliptic",
         ReplayControl,
         FrozenHistorical,
@@ -809,7 +815,10 @@ const POLICIES: &[PolicyDecl] = &[
 
 fn parameter_role(method: &str, name: &str) -> Option<ParameterRole> {
     use ParameterRole::*;
-    if method == "rho.ghs_plane_strong_v1" {
+    if matches!(
+        method,
+        "rho.ghs_plane_strong_v1" | "rho.ghs_plane_strong_v2"
+    ) {
         return match name {
             "batch_width" | "partitions" | "dp_bits" | "field_kernel" | "reuse_setup_table" => {
                 Some(Knob)
@@ -1460,27 +1469,26 @@ mod tests {
     }
 
     #[test]
-    fn ghs_plane_strong_policy_is_diagnostic_and_keeps_the_cap_out_of_the_grid() {
-        let policy = policy_for("rho.ghs_plane_strong_v1").unwrap();
-        assert_eq!(policy.strategy, SearchStrategy::NativeGrid);
-        assert_eq!(policy.claim_scope, ClaimScope::DiagnosticOnly);
-        assert_eq!(policy.accounting_scope, AccountingScope::StandardBand);
-        for name in [
-            "batch_width",
-            "partitions",
-            "dp_bits",
-            "field_kernel",
-            "reuse_setup_table",
-        ] {
+    fn ghs_plane_strong_policies_are_diagnostic_and_keep_the_cap_out_of_the_grid() {
+        for method in ["rho.ghs_plane_strong_v1", "rho.ghs_plane_strong_v2"] {
+            let policy = policy_for(method).unwrap();
+            assert_eq!(policy.strategy, SearchStrategy::NativeGrid);
+            assert_eq!(policy.claim_scope, ClaimScope::DiagnosticOnly);
+            assert_eq!(policy.accounting_scope, AccountingScope::StandardBand);
+            for name in [
+                "batch_width",
+                "partitions",
+                "dp_bits",
+                "field_kernel",
+                "reuse_setup_table",
+            ] {
+                assert_eq!(parameter_role(method, name), Some(ParameterRole::Knob));
+            }
             assert_eq!(
-                parameter_role("rho.ghs_plane_strong_v1", name),
-                Some(ParameterRole::Knob)
+                parameter_role(method, "max_steps"),
+                Some(ParameterRole::ResourceEnvelope)
             );
         }
-        assert_eq!(
-            parameter_role("rho.ghs_plane_strong_v1", "max_steps"),
-            Some(ParameterRole::ResourceEnvelope)
-        );
     }
 
     #[test]

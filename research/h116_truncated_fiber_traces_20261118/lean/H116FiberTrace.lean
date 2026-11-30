@@ -634,6 +634,78 @@ theorem productMonicQuadratics_markedTwoIsogeny_coefficients
   · ring
   constructor <;> ring
 
+/-- The two square-root radicands over the marked kernel x-coordinates have
+product controlled by the dual two-isogeny coefficient.  This is the
+algebraic character cross-check behind the halving-fiber Frobenius types. -/
+theorem markedHalving_branchRadicand_product (A B s : K) (hs : s ^ 2 = B) :
+    (B * (A + 2 * s)) * (B * (A - 2 * s)) = B ^ 2 * (A ^ 2 - 4 * B) := by
+  rw [← hs]
+  ring
+
+/-- The three frozen orbit predicates separate the four possible cycle
+partitions `1^4`, `1^2 2`, `2^2`, and `4`. -/
+theorem markedHalving_orbitPredicates_injective (a b : ℕ)
+    (ha : a < 4) (hb : b < 4)
+    (hfixed : (a ≤ 1 ↔ b ≤ 1))
+    (hall : (a = 0 ↔ b = 0))
+    (hfour : (a = 3 ↔ b = 3)) :
+    a = b := by
+  omega
+
+/-- Clearing the nonzero duplication denominator turns the second marked
+halving condition into the degree-eight polynomial equation used natively. -/
+theorem secondLift_crossMultiply (N D B : K) (hD : D ≠ 0) :
+    (N / D) ^ 2 = B ↔ N ^ 2 - B * D ^ 2 = 0 := by
+  rw [div_pow, div_eq_iff (pow_ne_zero 2 hD), sub_eq_zero]
+
+/-- A 16-point cycle census forces the frozen `(5,4,3,2,1)` binary widths
+for cycles of respective lengths `1,2,4,8,16`. -/
+theorem secondLift_cycleCount_bounds (c1 c2 c4 c8 c16 : ℕ)
+    (hcensus : c1 + 2 * c2 + 4 * c4 + 8 * c8 + 16 * c16 = 16) :
+    c1 < 32 ∧ c2 < 16 ∧ c4 < 8 ∧ c8 < 4 ∧ c16 < 2 := by
+  omega
+
+/-- Fixed-point counts over the power-of-two extensions recover the complete
+cycle multiset of a 16-point second-lift Frobenius permutation. -/
+theorem secondLift_fixedCounts_injective
+    (a1 a2 a4 a8 a16 b1 b2 b4 b8 b16 : ℕ)
+    (h1 : a1 = b1)
+    (h2 : a1 + 2 * a2 = b1 + 2 * b2)
+    (h4 : a1 + 2 * a2 + 4 * a4 = b1 + 2 * b2 + 4 * b4)
+    (h8 : a1 + 2 * a2 + 4 * a4 + 8 * a8 =
+      b1 + 2 * b2 + 4 * b4 + 8 * b8)
+    (h16 : a1 + 2 * a2 + 4 * a4 + 8 * a8 + 16 * a16 =
+      b1 + 2 * b2 + 4 * b4 + 8 * b8 + 16 * b16) :
+    a1 = b1 ∧ a2 = b2 ∧ a4 = b4 ∧ a8 = b8 ∧ a16 = b16 := by
+  omega
+
+/-- The two first-lift parent x branches reconstruct `U²-B` once a square
+root of the marked coefficient is chosen.  The native lift-tree code uses the
+same identity without choosing an ordering of the two factors. -/
+theorem liftTree_parentFactor_reconstruction (U B s : K) (hs : s ^ 2 = B) :
+    (U - s) * (U + s) = U ^ 2 - B := by
+  rw [← hs]
+  ring
+
+/-- A child profile above a parent x orbit of degree at most two fits the
+same frozen `(5,4,3,2,1)` count widths as the flat 16-point census. -/
+theorem liftTree_childProfile_bounds (e c1 c2 c4 c8 c16 : ℕ)
+    (he : e ≤ 2)
+    (hcensus : c1 + 2 * c2 + 4 * c4 + 8 * c8 + 16 * c16 = 8 * e) :
+    c1 < 32 ∧ c2 < 16 ∧ c4 < 8 ∧ c8 < 4 ∧ c16 < 2 := by
+  omega
+
+/-- The weighted child censuses over the canonically retained parent x
+orbits reconstruct the complete 16-point second-lift fiber. -/
+theorem liftTree_childProfiles_reconstruct_census
+    (e₁ e₂ a1 a2 a4 a8 a16 b1 b2 b4 b8 b16 : ℕ)
+    (he : e₁ + e₂ = 2)
+    (ha : a1 + 2 * a2 + 4 * a4 + 8 * a8 + 16 * a16 = 8 * e₁)
+    (hb : b1 + 2 * b2 + 4 * b4 + 8 * b8 + 16 * b16 = 8 * e₂) :
+    (a1 + b1) + 2 * (a2 + b2) + 4 * (a4 + b4) +
+      8 * (a8 + b8) + 16 * (a16 + b16) = 16 := by
+  omega
+
 /-- The shared normalized at-infinity series before subtracting the target
 coordinate. Under the remaining geometric bridge it represents `S(x)/x` at
 `w=1/x`. -/
@@ -5059,6 +5131,14 @@ theorem fixedPoint_frobeniusCocycle_zero
 #print axioms monicQuartic_trace_normalization
 #print axioms productMonicQuadratics_binaryQuartic_invariant_discriminant
 #print axioms productMonicQuadratics_markedTwoIsogeny_coefficients
+#print axioms markedHalving_branchRadicand_product
+#print axioms markedHalving_orbitPredicates_injective
+#print axioms secondLift_crossMultiply
+#print axioms secondLift_cycleCount_bounds
+#print axioms secondLift_fixedCounts_injective
+#print axioms liftTree_parentFactor_reconstruction
+#print axioms liftTree_childProfile_bounds
+#print axioms liftTree_childProfiles_reconstruct_census
 #print axioms fiberDenominatorSeries_eq_normalizedMap_sub_linear
 #print axioms fiberDenominatorSeries_sub
 #print axioms bostanDenominatorsNonzero

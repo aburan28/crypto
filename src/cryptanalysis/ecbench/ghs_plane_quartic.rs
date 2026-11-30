@@ -27,17 +27,51 @@ use serde_json::{json, Value};
 
 use super::canonical::sha256_hex;
 use super::exact_scalar::ExactScalar;
-use super::methods::{PhaseRecord, ResolvedMethod, SolveReport};
+use super::methods::{OnlineWindow, ParamDecl, PhaseRecord, ResolvedMethod, SolveReport};
 use crate::cryptanalysis::ic_boundary::FieldOps;
 use crate::cryptanalysis::ic_measurement::{self as measurement, Phase};
 
 use common::{is_prime, Rng, K};
 use ghs::{Inst, EP};
-use strong_rho::{strong_rho_target, FieldCounts, NativeCounts, StrongOpts};
+use strong_rho::{strong_rho_target, validate_target, FieldCounts, NativeCounts, StrongOpts};
 
 pub const SEARCH_LIMIT: u64 = 200_000;
 pub const TARGET_LAW: &str = "ghs_ic_repeat_v1";
 pub const METHOD_ID: &str = "rho.ghs_plane_strong_v1";
+pub const METHOD_ID_V2: &str = "rho.ghs_plane_strong_v2";
+
+pub const PARAMS: &[ParamDecl] = &[
+    ParamDecl {
+        name: "batch_width",
+        default: Some("8"),
+        help: "lockstep walker batch width, 1 through 64",
+    },
+    ParamDecl {
+        name: "partitions",
+        default: Some("32"),
+        help: "r-adding-walk partition count, 1 through 1024",
+    },
+    ParamDecl {
+        name: "dp_bits",
+        default: Some("auto"),
+        help: "distinguished-point zero-bit count, or auto",
+    },
+    ParamDecl {
+        name: "max_steps",
+        default: Some("auto"),
+        help: "complete walk-step cap, or auto",
+    },
+    ParamDecl {
+        name: "field_kernel",
+        default: Some("mul5"),
+        help: "cubic-field multiplication kernel: mul5 or mul6",
+    },
+    ParamDecl {
+        name: "reuse_setup_table",
+        default: Some("true"),
+        help: "reuse the cold joint table for initial walkers",
+    },
+];
 
 // The shared research field implementation retains historical counters in
 // `static mut` variables. Serialize every adapter call into that arithmetic;
@@ -182,14 +216,18 @@ impl GhsPlaneQuarticInstance {
         ]
     }
 
-    pub fn decode(&self, encoded: &[String; 2]) -> Result<EP, String> {
+    fn decode_coordinates(&self, encoded: &[String; 2]) -> Result<EP, String> {
         let top = u128::from(self.inner.q).pow(3);
         let x = parse_hex(&encoded[0])?;
         let y = parse_hex(&encoded[1])?;
         if x >= top || y >= top {
             return Err("a coordinate is not three canonical base-q digits".into());
         }
-        let point = EP::A(unpack(self.inner.q, x), unpack(self.inner.q, y));
+        Ok(EP::A(unpack(self.inner.q, x), unpack(self.inner.q, y)))
+    }
+
+    pub fn decode(&self, encoded: &[String; 2]) -> Result<EP, String> {
+        let point = self.decode_coordinates(encoded)?;
         let _guard = research_arithmetic();
         if !self.inner.ec.on(&point) {
             return Err("the point is not on the restricted GHS curve".into());
@@ -279,7 +317,12 @@ fn append_native(map: &mut BTreeMap<String, u64>, counts: NativeCounts) {
     ]);
 }
 
-fn phase(name: &str, field: FieldCounts, native_counts: NativeCounts) -> PhaseRecord {
+fn phase(
+    name: &str,
+    field: FieldCounts,
+    native_counts: NativeCounts,
+    wall_ns: Option<u64>,
+) -> PhaseRecord {
     let mut native = field_native(field);
     append_native(&mut native, native_counts);
     PhaseRecord {
@@ -288,7 +331,7 @@ fn phase(name: &str, field: FieldCounts, native_counts: NativeCounts) -> PhaseRe
         doubles: 0,
         scalar_mults: 0,
         gae: field.group_add as f64,
-        wall_ns: None,
+        wall_ns,
         native,
         work_native: BTreeMap::new(),
     }
@@ -394,16 +437,10 @@ pub fn applicable(method: &ResolvedMethod) -> Result<(), String> {
     Ok(())
 }
 
-/// Run the counted strong rho on a coordinate-only target.
-pub fn solve(
+fn options(
     method: &ResolvedMethod,
     instance: &GhsPlaneQuarticInstance,
-    target: &[String; 2],
-    seed: u64,
-) -> Result<SolveReport, String> {
-    applicable(method)?;
-    let target = instance.decode(target)?;
-    debug_assert_ne!(target, EP::Inf);
+) -> Result<StrongOpts, String> {
     let mut options =
         StrongOpts::for_instance(&instance.inner, parse_usize(method, "batch_width")?);
     options.r = parse_usize(method, "partitions")?;
@@ -420,28 +457,139 @@ pub fn solve(
     options.use_mul5 = method.params["field_kernel"] == "mul5";
     options.reuse_setup_table_for_walkers = parse_bool(method, "reuse_setup_table")?;
     options.batch_setup = true;
+    Ok(options)
+}
 
-    measurement::begin_online(Phase::RhoSolve);
-    let started = Instant::now();
-    let output = strong_rho_target(&instance.inner, target, seed, options);
-    let solve_wall_ns = started.elapsed().as_nanos() as u64;
-    measurement::end_online();
+/// Frozen correctness-only adapter. Target validation and phase walls remain
+/// outside this v1 report exactly as registered in PR #5654.
+pub fn solve(
+    method: &ResolvedMethod,
+    instance: &GhsPlaneQuarticInstance,
+    target: &[String; 2],
+    seed: u64,
+) -> Result<SolveReport, String> {
+    solve_impl(method, instance, target, seed, false)
+}
 
-    let total_field = sum_field(&[output.setup_field, output.walk_field, output.verify_field]);
+/// Complete-route adapter for an admission-gated matched measurement. This
+/// still reports raw counters only; calibration and leaderboard admission are
+/// separate downstream gates.
+pub fn solve_complete(
+    method: &ResolvedMethod,
+    instance: &GhsPlaneQuarticInstance,
+    target: &[String; 2],
+    seed: u64,
+) -> Result<SolveReport, String> {
+    solve_impl(method, instance, target, seed, true)
+}
+
+fn solve_impl(
+    method: &ResolvedMethod,
+    instance: &GhsPlaneQuarticInstance,
+    encoded_target: &[String; 2],
+    seed: u64,
+    complete_accounting: bool,
+) -> Result<SolveReport, String> {
+    applicable(method)?;
+    let (target, options, validation, validation_wall_ns, output, solve_wall_ns) =
+        if complete_accounting {
+            let options = options(method, instance)?;
+            measurement::begin_online(Phase::RhoSolve);
+            let validation_started = Instant::now();
+            let decoded = instance.decode_coordinates(encoded_target);
+            let validation_result = decoded.map(|target| {
+                let validation = validate_target(&instance.inner, &target, options.use_mul5);
+                (target, validation)
+            });
+            let validation_wall_ns = validation_started.elapsed().as_nanos() as u64;
+            let (target, validation) = match validation_result {
+                Ok((_target, validation)) if !validation.on_curve => {
+                    measurement::end_online();
+                    return Err("the point is not on the restricted GHS curve".into());
+                }
+                Ok((_target, validation)) if !validation.in_subgroup => {
+                    measurement::end_online();
+                    return Err("the point is not in the recorded prime-order subgroup".into());
+                }
+                Ok(ok) => ok,
+                Err(error) => {
+                    measurement::end_online();
+                    return Err(error);
+                }
+            };
+            debug_assert_ne!(target, EP::Inf);
+            let output = strong_rho_target(&instance.inner, target, seed, options);
+            measurement::end_online();
+            let solve_wall_ns = validation_wall_ns
+                .checked_add(output.setup_wall_ns)
+                .and_then(|wall| wall.checked_add(output.walk_wall_ns))
+                .and_then(|wall| wall.checked_add(output.verify_wall_ns))
+                .ok_or_else(|| "complete-route wall clock overflow".to_string())?;
+            (
+                target,
+                options,
+                Some(validation),
+                validation_wall_ns,
+                output,
+                solve_wall_ns,
+            )
+        } else {
+            let target = instance.decode(encoded_target)?;
+            debug_assert_ne!(target, EP::Inf);
+            let options = options(method, instance)?;
+            measurement::begin_online(Phase::RhoSolve);
+            let started = Instant::now();
+            let output = strong_rho_target(&instance.inner, target, seed, options);
+            let solve_wall_ns = started.elapsed().as_nanos() as u64;
+            measurement::end_online();
+            (target, options, None, 0, output, solve_wall_ns)
+        };
+    debug_assert_ne!(target, EP::Inf);
+
+    let validation_field = validation.map_or_else(FieldCounts::default, |value| value.field);
+    let total_field = sum_field(&[
+        validation_field,
+        output.setup_field,
+        output.walk_field,
+        output.verify_field,
+    ]);
     let total_native = sum_native(&[output.setup_native, output.walk_native]);
-    let phases = vec![
-        phase("setup", output.setup_field, output.setup_native),
+    let mut phases = Vec::with_capacity(if complete_accounting { 4 } else { 3 });
+    if complete_accounting {
+        let mut validation_phase = phase(
+            "target_validation",
+            validation_field,
+            NativeCounts::default(),
+            Some(validation_wall_ns),
+        );
+        validation_phase
+            .native
+            .insert("coordinate_decodes_uncharged".into(), 2);
+        validation_phase
+            .native
+            .insert("canonical_hex_checks_uncharged".into(), 2);
+        phases.push(validation_phase);
+    }
+    phases.extend([
+        phase(
+            "setup",
+            output.setup_field,
+            output.setup_native,
+            complete_accounting.then_some(output.setup_wall_ns),
+        ),
         phase(
             "walk_collision_recovery",
             output.walk_field,
             output.walk_native,
+            complete_accounting.then_some(output.walk_wall_ns),
         ),
         phase(
             "internal_verification",
             output.verify_field,
             NativeCounts::default(),
+            complete_accounting.then_some(output.verify_wall_ns),
         ),
-    ];
+    ]);
     let total_gae = phases.iter().map(|record| record.gae).sum();
 
     let mut counters: BTreeMap<String, u64> = BTreeMap::from([
@@ -501,6 +649,14 @@ pub fn solve(
             total_native.scalar_invs,
         ),
     ]);
+    if let Some(validation) = validation {
+        counters.insert("target_coordinate_decodes_uncharged".into(), 2);
+        counters.insert("target_canonical_hex_checks_uncharged".into(), 2);
+        counters.insert(
+            "target_validation_reciprocal_divisions_uncharged".into(),
+            validation.setup_reciprocal_div,
+        );
+    }
     counters.retain(|_, value| *value > 0);
     let unpriced = counters
         .keys()
@@ -508,19 +664,41 @@ pub fn solve(
         .cloned()
         .collect();
 
-    Ok(SolveReport {
-        recovered: output.found.map(ExactScalar::from),
-        exhausted: output.found.is_none(),
-        phases,
-        total_gae,
-        automorphisms_used: 2,
-        counters,
-        unpriced,
-        deterministic: true,
-        nondeterminism: Vec::new(),
-        solve_wall_ns,
-        factor_base: None,
-        detail: json!({
+    let detail = if complete_accounting {
+        json!({
+            "adapter": "restricted_ghs_plane_quartic_v2",
+            "source_curve": "E_0/F_{q^3}",
+            "target_boundary": "coordinates_only",
+            "known_answer_available_to_solver": false,
+            "pre_solve_target_validation": {
+                "canonical_decode": true,
+                "curve_check": true,
+                "subgroup_check": true,
+                "included_in_solve_wall_ns": true,
+                "included_in_phase_counters": true,
+            },
+            "internal_candidate_check": output.ok,
+            "field_kernel": method.params["field_kernel"],
+            "setup_table_reused_for_walkers": options.reuse_setup_table_for_walkers,
+            "phase_field_counts": {
+                "target_validation": field_json(validation_field),
+                "setup": field_json(output.setup_field),
+                "walk_collision_recovery": field_json(output.walk_field),
+                "internal_verification": field_json(output.verify_field),
+            },
+            "accounting": {
+                "logical_group_additions_charged_as_gae": true,
+                "doublings_collapsed_into_group_additions": true,
+                "raw_base_field_counts_complete": true,
+                "matched_m_eq_pricing_applied": false,
+                "calibrated_r_inv_available": false,
+                "calibrated_r_lmul_available": false,
+                "phase_wall_complete": true,
+                "leaderboard_eligible": false,
+            },
+        })
+    } else {
+        json!({
             "adapter": "restricted_ghs_plane_quartic_v1",
             "source_curve": "E_0/F_{q^3}",
             "target_boundary": "coordinates_only",
@@ -550,8 +728,46 @@ pub fn solve(
                 "phase_wall_complete": false,
                 "leaderboard_eligible": false,
             },
-        }),
-        online: None,
+        })
+    };
+    let online = complete_accounting.then(|| {
+        let rho_solve = validation_wall_ns + output.setup_wall_ns + output.walk_wall_ns;
+        OnlineWindow {
+            wall_ns: solve_wall_ns,
+            phases_ns: BTreeMap::from([
+                ("rho_solve".into(), rho_solve),
+                ("recovery_check".into(), output.verify_wall_ns),
+            ]),
+            zero_phases: BTreeMap::new(),
+            start_event: "canonical public-target decoding before curve and subgroup validation"
+                .into(),
+            stop_event: "internal scalar recovery check completed".into(),
+            included_stages: vec![
+                "canonical target decoding".into(),
+                "curve and subgroup validation".into(),
+                "rho setup".into(),
+                "walk, collision handling, and recovery".into(),
+                "internal recovered-scalar verification".into(),
+            ],
+            mapping: "decode/validation, setup, and walk map to rho_solve; the final independent multiplication maps to recovery_check"
+                .into(),
+        }
+    });
+
+    Ok(SolveReport {
+        recovered: output.found.map(ExactScalar::from),
+        exhausted: output.found.is_none(),
+        phases,
+        total_gae,
+        automorphisms_used: 2,
+        counters,
+        unpriced,
+        deterministic: true,
+        nondeterminism: Vec::new(),
+        solve_wall_ns,
+        factor_base: None,
+        detail,
+        online,
         online_error: None,
         solver: None,
         field_ops: Some(FieldOps {
@@ -569,6 +785,14 @@ mod tests {
     fn method() -> ResolvedMethod {
         super::super::methods::resolve(&super::super::methods::MethodSpec {
             id: METHOD_ID.into(),
+            params: BTreeMap::new(),
+        })
+        .unwrap()
+    }
+
+    fn method_v2() -> ResolvedMethod {
+        super::super::methods::resolve(&super::super::methods::MethodSpec {
+            id: METHOD_ID_V2.into(),
             params: BTreeMap::new(),
         })
         .unwrap()
@@ -633,5 +857,105 @@ mod tests {
         assert_eq!(sum("fq_mul"), field_ops.muls);
         assert_eq!(sum("fq_inv"), field_ops.invs);
         assert_eq!(sum("group_add") as f64, report.total_gae);
+    }
+
+    #[test]
+    fn complete_route_clocks_and_counts_validation_without_changing_the_walk() {
+        let instance = GhsPlaneQuarticInstance::search(223, 1).unwrap();
+        let target = instance.ic_repeat_target(1);
+        let report = solve_complete(&method_v2(), &instance, &target, 3).unwrap();
+        let replay = solve_complete(&method_v2(), &instance, &target, 3).unwrap();
+        let frozen = solve(&method(), &instance, &target, 3).unwrap();
+
+        assert_eq!(report.recovered, frozen.recovered);
+        assert_eq!(report.recovered, replay.recovered);
+        assert_eq!(report.counters, replay.counters);
+        assert_eq!(report.total_gae, replay.total_gae);
+        assert_eq!(
+            report
+                .phases
+                .iter()
+                .map(|phase| phase.name.as_str())
+                .collect::<Vec<_>>(),
+            vec![
+                "target_validation",
+                "setup",
+                "walk_collision_recovery",
+                "internal_verification",
+            ]
+        );
+        for (left, right) in report.phases.iter().zip(&replay.phases) {
+            assert_eq!(left.name, right.name);
+            assert_eq!(left.adds, right.adds);
+            assert_eq!(left.doubles, right.doubles);
+            assert_eq!(left.scalar_mults, right.scalar_mults);
+            assert_eq!(left.gae, right.gae);
+            assert_eq!(left.native, right.native);
+        }
+        assert!(report.phases.iter().all(|phase| phase.wall_ns.is_some()));
+        assert_eq!(
+            report
+                .phases
+                .iter()
+                .map(|phase| phase.wall_ns.unwrap())
+                .sum::<u64>(),
+            report.solve_wall_ns
+        );
+        let online = report.online.as_ref().unwrap();
+        assert_eq!(online.wall_ns, report.solve_wall_ns);
+        assert_eq!(online.phases_ns.values().sum::<u64>(), online.wall_ns);
+        assert_eq!(
+            report.detail["pre_solve_target_validation"]["included_in_solve_wall_ns"],
+            true
+        );
+        assert_eq!(
+            report.detail["pre_solve_target_validation"]["included_in_phase_counters"],
+            true
+        );
+        assert_eq!(report.detail["accounting"]["phase_wall_complete"], true);
+        assert_eq!(report.detail["accounting"]["leaderboard_eligible"], false);
+        assert!(report.counters["target_coordinate_decodes_uncharged"] > 0);
+        assert!(report.counters["target_validation_reciprocal_divisions_uncharged"] > 0);
+
+        let phase_field = &report.detail["phase_field_counts"];
+        let sum = |name: &str| {
+            [
+                "target_validation",
+                "setup",
+                "walk_collision_recovery",
+                "internal_verification",
+            ]
+            .iter()
+            .map(|phase| phase_field[*phase][name].as_u64().unwrap())
+            .sum::<u64>()
+        };
+        let field_ops = report.field_ops.unwrap();
+        assert_eq!(sum("fq_mul"), field_ops.muls);
+        assert_eq!(sum("fq_inv"), field_ops.invs);
+        assert_eq!(sum("group_add") as f64, report.total_gae);
+
+        let outside_field = [
+            format!("0x{:x}", u128::from(223u64).pow(3)),
+            target[1].clone(),
+        ];
+        assert!(solve_complete(&method_v2(), &instance, &outside_field, 3).is_err());
+        let noncanonical = ["0x00".into(), target[1].clone()];
+        assert!(solve_complete(&method_v2(), &instance, &noncanonical, 3).is_err());
+        let outside_subgroup = {
+            let _guard = research_arithmetic();
+            let mut rng = Rng::new(0x5a17);
+            loop {
+                let point = instance.inner.ec.rand_point(&mut rng);
+                if point != EP::Inf
+                    && instance.inner.ec.mul(&point, u128::from(instance.ell())) != EP::Inf
+                {
+                    break instance.encode(point);
+                }
+            }
+        };
+        assert_eq!(
+            solve_complete(&method_v2(), &instance, &outside_subgroup, 3).unwrap_err(),
+            "the point is not in the recorded prime-order subgroup"
+        );
     }
 }

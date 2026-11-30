@@ -1,0 +1,132 @@
+{
+  "schema": "prime31.rr5-b677-git-custody/v1",
+  "frozen_at_utc": "2026-11-29T21:12:00Z",
+  "prepared_base_commit": "a571394407e9c48f3928a557411572841c738e2b",
+  "branch": "codex/prime31-rr5-b677-git-local-20261129",
+  "owner_instruction": "Ignore s3 for now",
+  "custody_mode": "git_only_owner_override_20261129",
+  "registered": false,
+  "checkpoint_s3_admitted": false,
+  "registered_b677_rows_before_freeze": 0,
+  "git_only_b677_rows_before_freeze": 0,
+  "authorization": {
+    "positive_structured": true,
+    "positive_cofactor": true,
+    "conditional_h0_structured": true,
+    "conditional_w0_structured": true,
+    "h0_or_w0_without_completed_replayed_structured_positive": false,
+    "alternative_presentations": false,
+    "split_sector_solver_rows": false,
+    "changed_limits": false,
+    "additional_targets": false,
+    "retries": false
+  },
+  "frozen_limits": {
+    "max_degree": 10,
+    "candidate_deadline_seconds": 30,
+    "outer_wall_seconds": 180,
+    "address_space_limit_kib": 2097152,
+    "max_polynomial_terms": 20000,
+    "max_assignments": 4096,
+    "max_pairs": 20000,
+    "max_symbolic_monomials": 8192,
+    "max_matrix_entries": 2000000,
+    "rayon_workers": 1
+  },
+  "binary": {
+    "name": "rr5-b677-gate",
+    "sha256": "e2a3b2fcf56a8f4a6585c643c8bae860a82b3cf696bd31dc9f0965999981916c",
+    "elf_build_id_sha1": "a0e8719fb4499cdc11d970b3e77a4583482b15c7",
+    "build_command": "env RUSTUP_HOME=/workspace/.rustup-prime31 CARGO_HOME=/workspace/.cargo-prime31 RUSTUP_TOOLCHAIN=1.99.1-x86_64-unknown-linux-gnu CARGO_BUILD_JOBS=2 CARGO_TARGET_DIR=/workspace/.rr5-b677-target-20261129 cargo build --locked --offline --release --bin rr5-b677-gate --manifest-path research/prime31_four_summand_20261122/native/Cargo.toml"
+  },
+  "build_source_manifest": {
+    "schema": "rr5-original-f4-source-manifest/v1",
+    "sha256": "86b8099326610d53f5790753bb1bc4e761ef808272bc45405b83c1d9992eab9f",
+    "candidate_source_included": true,
+    "f4_solver_included": true,
+    "algorithm_substitutions": false,
+    "counter_stubs": false,
+    "correctness_qualification_only": true,
+    "complete_hermetic_build_manifest": false
+  },
+  "bound_files": [
+    {
+      "path": "research/prime31_four_summand_20261122/native/query_pipeline.rs",
+      "sha256": "aa1debc45b269217bcc806b5c9d5efacf7d2db56cf45fd709f9cf6b3cea2145f"
+    },
+    {
+      "path": "research/prime31_four_summand_20261122/native/selector_sectors.rs",
+      "sha256": "33589e2f414ea1c4c252382ba3a60ccc6dd8e67c31f7ab0766ecf33aef5e44bb"
+    },
+    {
+      "path": "research/prime31_four_summand_20261122/native/split_selector.rs",
+      "sha256": "960f9479fd280ab7fbb4360fde23b94a10d78dedccbed025f95be2701a4b4b76"
+    },
+    {
+      "path": "research/prime31_four_summand_20261122/native/streaming_tests.rs",
+      "sha256": "7a1d62ed638858da65d291dce7c8873fe8f4969c1753d6b0b03aa2406c846687"
+    },
+    {
+      "path": "research/prime31_four_summand_20261122/scaling-b677/PROTOCOL.md",
+      "sha256": "7c38c80b2a7261d8629c094a90c62b374fbc291357511afa488aa6abb5f63d36"
+    },
+    {
+      "path": "research/prime31_four_summand_20261122/scaling-b677/MATHEMATICS.md",
+      "sha256": "3711130dc22591c3176c4c67f4ff439f700d226c12202a90fbe5f19734a06ab3"
+    },
+    {
+      "path": "research/prime31_four_summand_20261122/scaling-b677/SOURCE_CORRECTION.md",
+      "sha256": "32e630f133cf73d63781540a39e3cb044cc0df51869f4c0e532f1d30bf053d92"
+    },
+    {
+      "path": "research/prime31_four_summand_20261122/scaling-b677/REPORT.md",
+      "sha256": "a88d7b090573ac950662dae1a97b72d6048e6d827e9b5a39a59fec677ed6828d"
+    },
+    {
+      "path": "research/prime31_four_summand_20261122/scaling-b677/ADMISSION.md",
+      "sha256": "74e3c6eee5cee54d3c234ea3ba31c7f491839fbeb07d87ac0037ff62b3366886"
+    },
+    {
+      "path": "research/prime31_four_summand_20261122/scaling-b677/RR5_GIT_CUSTODY_AMENDMENT_20261129.md",
+      "sha256": "5f7ca099861b939d4b40c7810ad7a2595f093279b1fd529d260bf9d8934deca5"
+    },
+    {
+      "path": "research/prime31_four_summand_20261122/scaling-b677/rr5_git_custody_gate.sh",
+      "sha256": "ee802788b608199198ce215e54bab4abb4f2e26ac99d9f26bdc07c4d26033e6a"
+    },
+    {
+      "path": "research/prime31_four_summand_20261122/scaling-b677/run_rr5_b677_git_case.sh",
+      "sha256": "8caaef6e8b75bde44efea07170c29f6419c5339741ad23e362cea08bc43097d0"
+    }
+  ],
+  "gnu_time": {
+    "version": "GNU Time 1.9",
+    "path": "/workspace/.prime31-tools/bin/time",
+    "binary_sha256": "eda8165477ace65d36b88a4a9a972d9c69212c047a3ea7d7615376e1495bc165"
+  },
+  "tool_versions": {
+    "rustc": "1.99.1 (58cf8f9c3 2026-10-13)",
+    "cargo": "1.99.1 (5f94df478 2026-08-27)"
+  },
+  "pre_data_controls": {
+    "native_release_tests": "46/46 pass",
+    "native_test_binary_sha256": "24b4e58ebe5cca1fb6631e54d46f3cb118930adff288a6c823b8d35dcc519f97",
+    "native_elapsed_seconds": 2.26,
+    "native_max_rss_kib": 79064,
+    "public_example_release_tests": "8/8 pass",
+    "public_example_binary_sha256": "f9805e045c1f0829d7f67f617e2c81c374fb998131cccfb96bc6d4150004c9fc",
+    "public_example_elapsed_seconds": 0.01,
+    "public_example_max_rss_kib": 4816,
+    "frozen_envelope": "one Rayon/test worker; 180-second outer timeout; 2-GiB address-space cap",
+    "b677_extraction_calls_executed_before_freeze": 0
+  },
+  "accounting_gates": {
+    "candidate_phase_accounting_complete": false,
+    "complete_hermetic_build_manifest": false,
+    "complete_relation_collection_ledger": false,
+    "fully_charged_label_authorized": false,
+    "performance_or_scaling_claim_authorized": false
+  },
+  "publication_rule": "Commit and push this prospective boundary and every case artifact set before the next authorized call.",
+  "pcc": "unverified"
+}

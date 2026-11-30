@@ -1329,8 +1329,142 @@ def p192_fixed_synthesis(ref, since):
                  source=f"{path}@{commit}")
 
 
+def p192_degree311_local_timing(ref, since):
+    """Copy admitted local CPU metrics; keep failed wall controls out of the series."""
+    path = "benchmarks/records/20261129T2143Z-p192-degree311-local-timing.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            if metric.get("unit") not in ("cpu_s", "ratio"):
+                continue
+            emit(f"p192.degree311.local_cpu.{metric['name']}", metric["value"],
+                 date=date, problem="p192-degree311-evaluator", unit=metric["unit"],
+                 better=metric.get("better", "neutral"),
+                 label="Local thread CPU, nine rounds; wall A/A failed, no L2 admission; PCC unverified",
+                 source=f"{path}@{commit}")
+
+
+def p192_degree311_pari_qualification(ref, since):
+    """External implementation correctness coverage, not a performance series."""
+    path = "research/p192_fp5_velu_20261129/pari/runs/local-20261129-a/result.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        result = json.loads(text)
+        if (result.get("schema") != "p192-degree311-pari-qualification/v1"
+                or result.get("status") != "all_qualification_checks_passed"
+                or not result.get("checks")
+                or not all(value is True for value in result["checks"].values())):
+            continue
+        for name, value in (("named_checks", len(result["checks"])),
+                            ("stored_signed_fixtures", len(result["stored_outputs"])),
+                            ("additional_signed_fixtures", len(result["additional_outputs"]))):
+            emit(f"p192.degree311.pari_qualification.{name}", value, date=date,
+                 problem="p192-degree311-external-correctness", unit="count", better="neutral",
+                 label="PARI 2.19.1 external implementation; same author/host; correctness only",
+                 source=f"{path}@{commit}")
+
+
+def p192_degree311_external_matrix(ref, since):
+    """Copy native audit rows and admission flags, including rejected controls."""
+    path = "research/p192_fp5_velu_20261129/external/AUDIT.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        audit = json.loads(text)
+        if audit.get("status") != "native_replay_passed":
+            continue
+        for row in audit["rows"]:
+            if not row["arm"].endswith("_a"):
+                continue
+            clock = "cpu" if row["clock"] == "thread_cpu_ns_per_call" else "wall"
+            name = f"{row['workload']}.{row['arm'][:-2]}.{clock}"
+            emit(f"p192.degree311.external.{name}", row["summary"]["median"], date=date,
+                 problem="p192-degree311-fullpoint-component", unit="ns/call", better="neutral",
+                 label=("Native median, nine rounds; local control " +
+                        ("passed" if row["admitted"] else "FAILED; not admitted") +
+                        "; complete output boundary; no L2/walk claim"), source=f"{path}@{commit}")
+
+
+def p192_degree311_resultant_matrix(ref, since):
+    """Copy the native resultant audit's values and admission flags unchanged."""
+    path = "research/p192_fp5_velu_20261129/resultant/AUDIT.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        audit = json.loads(text)
+        if audit.get("status") != "native_replay_passed":
+            continue
+        for row in audit["rows"]:
+            if not row["arm"].endswith("_a"):
+                continue
+            clock = "cpu" if row["clock"] == "thread_cpu_ns_per_call" else "wall"
+            emit(f"p192.degree311.resultant.{row['workload']}.{row['family']}.{clock}",
+                 row["summary"]["median"], date=date, problem="p192-degree311-resultant-component",
+                 unit="ns/call", better="neutral", label=("Native median, nine rounds; local control " +
+                 ("passed" if row["admitted"] else "FAILED; not admitted") +
+                 "; full signed boundary; no L2/walk claim"), source=f"{path}@{commit}")
+
+
+def p192_degree311_gmp_replay(ref, since):
+    """Record completed fixture replay coverage; never export resource time as speed."""
+    path = "research/p192_fp5_velu_20261129/replay/runs/local-20261129-a/result.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        result = json.loads(text)
+        if (result.get("schema") != "p192-degree311-gmp-replay/v1"
+                or result.get("status") != "all_replay_checks_passed"):
+            continue
+        for name, value in (("named_checks", len(result["checks"])),
+                            ("stored_signed_fixtures", len(result["fixture_outputs"])),
+                            ("additional_signed_fixtures", len(result["fresh_outputs"]))):
+            emit(f"p192.degree311.gmp_replay.{name}", value, date=date,
+                 problem="p192-degree311-correctness-replay", unit="count", better="neutral",
+                 label="Separate GMP replay; same author/host, no external signature or timing claim",
+                 source=f"{path}@{commit}")
+
+
+def p192_degree311_basefield(ref, since):
+    """Copy this run's admitted native CPU/wall observations, not cadence models."""
+    path = "benchmarks/records/20261129T2219Z-p192-degree311-basefield-local.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.degree311.basefield.{metric['name']}", metric["value"],
+                 date=date, problem="p192-degree311-basefield-evaluator",
+                 unit=metric["unit"], better=metric.get("better", "neutral"),
+                 label="Local base-field evaluator; nine rounds, all A/A pass; no L2 admission, PCC unverified",
+                 source=f"{path}@{commit}")
+
+
+def p192_round72_extractor(ref, since):
+    """Export exact native scope counts, never wrapper time as solver speed."""
+    path = "benchmarks/records/20261130T0302Z-p192-round72-extractor.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.round72.extractor.{metric['name']}", metric["value"],
+                 date=date, problem="p192-round72-coordinate-extractor",
+                 unit=metric["unit"], better="neutral",
+                 label="Complete tiny controls and fixed P192 prefix; exact counts, no timing claim",
+                 source=f"{path}@{commit}")
+
+
 def main():
     a = args()
+    p192_round72_extractor(a.ref, a.since)
+    p192_degree311_pari_qualification(a.ref, a.since)
+    p192_degree311_external_matrix(a.ref, a.since)
+    p192_degree311_resultant_matrix(a.ref, a.since)
+    p192_degree311_gmp_replay(a.ref, a.since)
+    p192_degree311_basefield(a.ref, a.since)
+    p192_degree311_local_timing(a.ref, a.since)
     p192_fixed_synthesis(a.ref, a.since)
     fixed_lucas_conductor(a.ref, a.since)
     conductor_memory_frontier(a.ref, a.since)

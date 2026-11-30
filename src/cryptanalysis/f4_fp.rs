@@ -6428,9 +6428,15 @@ fn reduce_pairs_blocked(
                 .sum();
         }
         count_ops(ops);
+        // Same residues as `fp.reduce` per entry; skip exact zeros and
+        // already-reduced free columns (Barrett-skip), matching deferred
+        // back-sub / store (#5591).
         Some(
             acc.into_iter()
-                .map(|a| a.into_iter().map(|x| fp.reduce(x) as u32).collect())
+                .map(|mut a| {
+                    reduce_u64_slice_barrett(&mut a, fp);
+                    a.into_iter().map(|x| x as u32).collect()
+                })
                 .collect(),
         )
     };
@@ -6877,6 +6883,7 @@ unsafe fn fused_avx512<const N: usize>(
     use std::arch::x86_64::{
         __m256i, __m512i, _mm256_loadu_si256, _mm512_add_epi64, _mm512_cvtepu32_epi64,
         _mm512_loadu_si512, _mm512_mul_epu32, _mm512_set1_epi64, _mm512_storeu_si512,
+        _mm_prefetch, _MM_HINT_T0,
     };
     let mut m = [_mm512_set1_epi64(0); N];
     let mut ptr = [std::ptr::null::<u32>(); N];
@@ -6887,6 +6894,18 @@ unsafe fn fused_avx512<const N: usize>(
     let a = acc.as_mut_ptr();
     let mut i = lo;
     while i + 8 <= hi {
+        // Prefetch the next cache line of each pivot and the accumulator so
+        // the mul/add pipeline is not stalled on L2 misses (NTT rows ~10k).
+        // Matched A/B @4t: ~120 ms wall cut vs tip, same field_ops; dual
+        // (+128 T1) prefetch regressed.
+        if i + 64 <= hi {
+            unsafe {
+                _mm_prefetch(a.add(i + 64) as *const i8, _MM_HINT_T0);
+                for t in 0..N {
+                    _mm_prefetch(ptr[t].add(i + 64) as *const i8, _MM_HINT_T0);
+                }
+            }
+        }
         // SAFETY: the caller asserted `hi` within the accumulator and every
         // pivot row; loads and stores accept unaligned pointers.
         let mut cur = unsafe { _mm512_loadu_si512(a.add(i) as *const __m512i) };

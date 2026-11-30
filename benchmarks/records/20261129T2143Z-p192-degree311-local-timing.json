@@ -1,0 +1,330 @@
+{
+  "branch": "codex/p192-degree311-local-timing-result-20261129",
+  "closed_utc": "2026-11-29T21:56:44+00:00",
+  "commands": [
+    {
+      "argv": [
+        "bash",
+        "research/p192_fp5_velu_20261129/run_timing.sh"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-11-29T21:43:22+00:00",
+      "wall_s": 14.214
+    }
+  ],
+  "commit": "15b789118b0d0dc92bd51da13f126516271237e2",
+  "commit_dirty": false,
+  "created_utc": "2026-11-29T21:43:13+00:00",
+  "curve_uid": "EC1P192Cp192h20829656e5e9",
+  "entries": [
+    "benchmarks/20261129-p192-degree311-local-timing"
+  ],
+  "host": {
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cpus_online": 5,
+    "hostname": "86d76b122cee",
+    "isolation": "local-pinned-CPU0-pending-admission",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41"
+  },
+  "id": "20261129T2143Z-p192-degree311-local-timing",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "openssl_affine_cpu_s_per_call",
+      "note": "Median local native thread CPU per call; min/max across nine batches. CPU A/A passed; wall A/A failed. Setup excluded and separately retained; no L2 admission.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        7.706081217447917e-06,
+        9.928888020833334e-06
+      ],
+      "unit": "cpu_s",
+      "value": 8.714932942708333e-06
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "openssl_projective_a_cpu_s_per_call",
+      "note": "Median local native thread CPU per call; min/max across nine batches. CPU A/A passed; wall A/A failed. Setup excluded and separately retained; no L2 admission.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        4.702684733072917e-07,
+        5.65140380859375e-07
+      ],
+      "unit": "cpu_s",
+      "value": 5.015462646484375e-07
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "openssl_projective_b_cpu_s_per_call",
+      "note": "Median local native thread CPU per call; min/max across nine batches. CPU A/A passed; wall A/A failed. Setup excluded and separately retained; no L2 admission.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        4.86799560546875e-07,
+        5.544784342447916e-07
+      ],
+      "unit": "cpu_s",
+      "value": 5.238905436197917e-07
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "original_cpu_s_per_call",
+      "note": "Median local native thread CPU per call; min/max across nine batches. CPU A/A passed; wall A/A failed. Setup excluded and separately retained; no L2 admission.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        0.020421813541666667,
+        0.02651216625
+      ],
+      "unit": "cpu_s",
+      "value": 0.021449273
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "paired_cpu_s_per_call",
+      "note": "Median local native thread CPU per call; min/max across nine batches. CPU A/A passed; wall A/A failed. Setup excluded and separately retained; no L2 admission.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        0.010800966958333333,
+        0.013470838541666665
+      ],
+      "unit": "cpu_s",
+      "value": 0.011045496125
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "rust_affine_cpu_s_per_call",
+      "note": "Median local native thread CPU per call; min/max across nine batches. CPU A/A passed; wall A/A failed. Setup excluded and separately retained; no L2 admission.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        1.6427560709635417e-05,
+        1.9130827311197916e-05
+      ],
+      "unit": "cpu_s",
+      "value": 1.740803955078125e-05
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "trace_a_cpu_s_per_call",
+      "note": "Median local native thread CPU per call; min/max across nine batches. CPU A/A passed; wall A/A failed. Setup excluded and separately retained; no L2 admission.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        0.002076372125,
+        0.002959958
+      ],
+      "unit": "cpu_s",
+      "value": 0.0023359347083333334
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 9,
+      "name": "trace_b_cpu_s_per_call",
+      "note": "Median local native thread CPU per call; min/max across nine batches. CPU A/A passed; wall A/A failed. Setup excluded and separately retained; no L2 admission.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        0.0020364838333333333,
+        0.00240156
+      ],
+      "unit": "cpu_s",
+      "value": 0.0021995435416666664
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 9,
+      "name": "original_over_trace_cpu_ratio",
+      "note": "Native median of paired baseline/trace thread-CPU ratios across nine rounds. Same fixtures and backend; local comparison only, failed wall A/A retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        7.2464788351726614,
+        12.316927314590426
+      ],
+      "unit": "ratio",
+      "value": 9.502578484841552
+    },
+    {
+      "baseline": null,
+      "better": "higher",
+      "n": 9,
+      "name": "paired_over_trace_cpu_ratio",
+      "note": "Native median of paired baseline/trace thread-CPU ratios across nine rounds. Same fixtures and backend; local comparison only, failed wall A/A retained.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        4.096894181719246,
+        5.435993640430261
+      ],
+      "unit": "ratio",
+      "value": 5.046545576085271
+    }
+  ],
+  "problem": "kernel:p192-degree311-native-local",
+  "raw": [
+    {
+      "bytes": 14,
+      "path": "research/p192_fp5_velu_20261129/timing/local-20261129-a/cpu-max.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/bd/bd8ea316d63ccab47af9329b4b4b427cb510d04fe500195f5aa332d211d9fd3f",
+      "sha256": "bd8ea316d63ccab47af9329b4b4b427cb510d04fe500195f5aa332d211d9fd3f",
+      "uploaded": false
+    },
+    {
+      "bytes": 36,
+      "path": "research/p192_fp5_velu_20261129/timing/local-20261129-a/end-utc.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/2a/2a97e39e95ea95c79674ef2e6b7a9e6a3a20bcc6ff815cf1eb486ea4af141e35",
+      "sha256": "2a97e39e95ea95c79674ef2e6b7a9e6a3a20bcc6ff815cf1eb486ea4af141e35",
+      "uploaded": false
+    },
+    {
+      "bytes": 2,
+      "path": "research/p192_fp5_velu_20261129/timing/local-20261129-a/exit-status.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/9a/9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "uploaded": false
+    },
+    {
+      "bytes": 80,
+      "path": "research/p192_fp5_velu_20261129/timing/local-20261129-a/host.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c2/c20bcfba274fa4a72dee907f60e7b15094684de34f15e0c421c8f2b1a712fbdc",
+      "sha256": "c20bcfba274fa4a72dee907f60e7b15094684de34f15e0c421c8f2b1a712fbdc",
+      "uploaded": false
+    },
+    {
+      "bytes": 1165,
+      "path": "research/p192_fp5_velu_20261129/timing/local-20261129-a/initial-process-status.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/df/df1c2cd2b1bc7d4e771cfcdc27cf025137180d5c974a744f61f1775ff7097ec7",
+      "sha256": "df1c2cd2b1bc7d4e771cfcdc27cf025137180d5c974a744f61f1775ff7097ec7",
+      "uploaded": false
+    },
+    {
+      "bytes": 2224,
+      "path": "research/p192_fp5_velu_20261129/timing/local-20261129-a/isolation.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/41/41f2b0b4b5696169b9ef0107f646d2b8ada1c73028e574341f6a87a0d0411826",
+      "sha256": "41f2b0b4b5696169b9ef0107f646d2b8ada1c73028e574341f6a87a0d0411826",
+      "uploaded": false
+    },
+    {
+      "bytes": 514,
+      "path": "research/p192_fp5_velu_20261129/timing/local-20261129-a/linked-libraries.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/32/326889982ebab1983b2aa030986a651336d1b5e26605ec603f13289c6cc455b6",
+      "sha256": "326889982ebab1983b2aa030986a651336d1b5e26605ec603f13289c6cc455b6",
+      "uploaded": false
+    },
+    {
+      "bytes": 3144,
+      "path": "research/p192_fp5_velu_20261129/timing/local-20261129-a/lscpu.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/56/5657e7a302cfe61014860f39d70ac36b3d1f82dc493ef2e21cdae02767f6b640",
+      "sha256": "5657e7a302cfe61014860f39d70ac36b3d1f82dc493ef2e21cdae02767f6b640",
+      "uploaded": false
+    },
+    {
+      "bytes": 1359,
+      "path": "research/p192_fp5_velu_20261129/timing/local-20261129-a/output-sha256.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/fe/fef6d8c6be1465b07d3bf8d43dce8e9ff97e6baf3c216965121576b43fe8384a",
+      "sha256": "fef6d8c6be1465b07d3bf8d43dce8e9ff97e6baf3c216965121576b43fe8384a",
+      "uploaded": false
+    },
+    {
+      "bytes": 41542,
+      "path": "research/p192_fp5_velu_20261129/timing/local-20261129-a/result.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/f0/f02aadf97035a2b4a6562a0a482d07b3a67cb9da052ed127f00ed9acd14c0980",
+      "sha256": "f02aadf97035a2b4a6562a0a482d07b3a67cb9da052ed127f00ed9acd14c0980",
+      "uploaded": false
+    },
+    {
+      "bytes": 41,
+      "path": "research/p192_fp5_velu_20261129/timing/local-20261129-a/source-commit.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/52/52f7f7542f582ff93a7b9b6452b92d16ccf5c800d51365d5d8dea6bc7a1053e6",
+      "sha256": "52f7f7542f582ff93a7b9b6452b92d16ccf5c800d51365d5d8dea6bc7a1053e6",
+      "uploaded": false
+    },
+    {
+      "bytes": 36,
+      "path": "research/p192_fp5_velu_20261129/timing/local-20261129-a/start-utc.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/45/459976dbbd038ff8dd9212da13749298db5027ee1863492be46979546a8b38e8",
+      "sha256": "459976dbbd038ff8dd9212da13749298db5027ee1863492be46979546a8b38e8",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/p192_fp5_velu_20261129/timing/local-20261129-a/stderr.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/p192_fp5_velu_20261129/timing/local-20261129-a/stdout.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 823,
+      "path": "research/p192_fp5_velu_20261129/TIMING_INPUTS.sha256",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c7/c70ce5e85c4e70f6b60b8fa5c04b742c03a85226299ff35a12ac8c6213e0e279",
+      "sha256": "c70ce5e85c4e70f6b60b8fa5c04b742c03a85226299ff35a12ac8c6213e0e279",
+      "uploaded": false
+    },
+    {
+      "bytes": 1573,
+      "path": "research/p192_fp5_velu_20261129/TIMING_BUILD.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/cc/ccd6eb1f42d622820fe71bd91720ff34faddc9fd405c44012ee2f24ac557ed4e",
+      "sha256": "ccd6eb1f42d622820fe71bd91720ff34faddc9fd405c44012ee2f24ac557ed4e",
+      "uploaded": false
+    },
+    {
+      "bytes": 4081,
+      "path": "research/p192_fp5_velu_20261129/TIMING_PROTOCOL.md",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e9/e92624c10361242df892239a651a4d6795553800499081038fe37506cfa324d5",
+      "sha256": "e92624c10361242df892239a651a4d6795553800499081038fe37506cfa324d5",
+      "uploaded": false
+    },
+    {
+      "bytes": 1090,
+      "path": "research/p192_fp5_velu_20261129/TIMING_CURVE_IDENTITY.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c0/c0a861fbfe1fcf50ddd84496c5ee239007555b8037f8bd801249c713db8c2a31",
+      "sha256": "c0a861fbfe1fcf50ddd84496c5ee239007555b8037f8bd801249c713db8c2a31",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "benchmarks/20261129-p192-degree311-local-timing/TIMING_REPORT.pdf",
+    "png": [
+      "benchmarks/20261129-p192-degree311-local-timing/timing-cpu.png",
+      "benchmarks/20261129-p192-degree311-local-timing/timing-aa.png"
+    ],
+    "svg": [
+      "benchmarks/20261129-p192-degree311-local-timing/timing-cpu.svg",
+      "benchmarks/20261129-p192-degree311-local-timing/timing-aa.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "p192-degree311-local-timing",
+  "status": "measured",
+  "summary": "Local native thread-CPU comparison, nine rounds: trace median 2.336 ms/call; paired original/trace 9.503 and paired/trace 5.047. CPU A/A passes; trace wall A/A fails and is retained. Setup excluded from per-call costs and recorded separately. Partial host observability, no L2 or external same-map claim.",
+  "validation": "research/p192_fp5_velu_20261129/TIMING_VALIDATION.json"
+}
