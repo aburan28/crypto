@@ -181,3 +181,17 @@ stderr. The whole raw archive inverse-qualify-a.tar.xz and all extraction/repack
 receipts are preserved. Its exact summary/exit hashes in
 inverse-qualification.sha256 are mandatory for the next26-bit regression.
 No complete larger crossing or runtime advantage is inferred. [pcc:unverified]
+
+Inverse-control26-a completes and its separate comparator passes: all33 images
+and the quotient equal the retained independently checked reference, with34
+inverse attempts and0 separate GCD checks. The earlier implementation performs
+a separate GCD before each norm query; no wall-time ratio is inferred here.
+The whole raw archive, full progress, counter summary and extraction/repack
+receipts are preserved as inverse-control26-a.*. These are new regression data
+for the retained26-bit crossing, not a new larger crossing. [pcc:unverified]
+
+Successful control result/exit/comparison/progress hashes are now frozen in
+inverse-prerequisites.sha256. The next actual command is
+`bash inverse-run.sh main a`, with the predeclared1800second/12GiB construction
+budget, three frozen40-bit input points and four-thread primitive configuration.
+Output and last completed phase remain evidence even if construction is capped.
