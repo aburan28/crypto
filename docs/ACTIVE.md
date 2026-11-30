@@ -120,8 +120,9 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   frozen negative orientation control, generic pair-sum ground truth, matched
   random projective rows, independent reconstruction, mutations, and Lean
   algebra (Codex, Protocol 012, started 2026-11-30, branch
-  `research/primefield-ic-dual-pair-lines-corrected-20261130`, draft PR
-  #6041; protocol/seed registration committed before implementation and
+  `research/primefield-ic-dual-pair-lines-corrected-20261130`, registration-only
+  PR #6041 merged before implementation/output, continuation result PR #6050;
+  protocol/seed registration committed before implementation and
   corrected-target output; byte-identical 22-cell replay recovered all
   2,390 witnesses versus 0 for the frozen wrong-orientation control, while
   606,456 candidate line visits exceeded 4,508 generic pair additions in
