@@ -358,13 +358,16 @@ std::set<Pair> diagonal_and_inverse(const Base& base, const Curve& source) {
 
 int main(int argc, char** argv) {
     const bool zero_control = argc == 3 && std::string(argv[2]) == "--zero-control";
-    if (argc != 2 && !zero_control) {
-        std::cerr << "usage: census fixtures.tsv [--zero-control]\n";
+    const bool base_records = argc == 3 && std::string(argv[2]) == "--base-records";
+    if (argc != 2 && !zero_control && !base_records) {
+        std::cerr << "usage: census fixtures.tsv [--zero-control|--base-records]\n";
         return 2;
     }
     std::ifstream input(argv[1]);
     if (!input) return 2;
-    if (zero_control) {
+    if (base_records) {
+        std::cout << "p,model,base,r,h,a,b,index,x,y\n";
+    } else if (zero_control) {
         std::cout << "p,model,base,B,single_zero_pairs,all_zero_pairs,source_only_pairs,source_rank\n";
     } else {
         std::cout << "p,model,base,r,B,arm,stream,shared_setup_adds,source_adds,aux_adds,"
@@ -375,6 +378,15 @@ int main(int argc, char** argv) {
     while (input >> f.p >> f.a >> f.b >> f.model >> f.base >> f.r >> f.h >> f.size >> f.seed) {
         Curve source{f.p, f.a, f.b}, other{f.p, f.b, f.a};
         const Base base = select_base(f, source, other);
+        if (base_records) {
+            for (size_t i = 0; i < base.source.size(); ++i) {
+                const auto [x, y] = base.source[i];
+                std::cout << f.p << ',' << f.model << ',' << f.base << ',' << f.r << ','
+                          << f.h << ',' << f.a << ',' << f.b << ',' << i << ',' << x << ',' << y << '\n';
+            }
+            ++cells;
+            continue;
+        }
         if (zero_control) {
             const auto direct = diagonal_and_inverse(base, source);
             const auto all = auxiliary_pairs(base, other, 1, true, false);
