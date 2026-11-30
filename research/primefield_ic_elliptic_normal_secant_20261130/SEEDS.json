@@ -1,0 +1,35 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "primefield-ic-elliptic-normal-section-004",
+  "protocol_id": "PRIMEFIELD-IC-ELLIPTIC-NORMAL-SECTION-004",
+  "status": "frozen-before-implementation-output",
+  "master_seed": {
+    "encoding": "32 raw bytes represented as 64 lowercase hexadecimal characters",
+    "derivation": "SHA-256 of the exact UTF-8 string isogeny-labs/crypto/primefield-ic/elliptic-normal-section/004/2026-11-30/v1",
+    "hex": "cdc27cba94a574af70eeaf4effdb2dab1efccf9eef907db1159fd7806bbf85cc"
+  },
+  "streams": [
+    {
+      "name": "target",
+      "domain_utf8": "elliptic-normal-section/target/v1",
+      "case_key": "domain || 0x00 || master seed || p,u64be || n,u64be || arm UTF-8",
+      "consumer": "fresh affine-point selection or planted distinct-abscissa point selection"
+    },
+    {
+      "name": "basis-change",
+      "domain_utf8": "elliptic-normal-section/basis/v1",
+      "case_key": "domain || 0x00 || master seed || p,u64be || n,u64be || arm UTF-8",
+      "consumer": "deterministic invertible GL4 basis change"
+    },
+    {
+      "name": "random-linear-control",
+      "domain_utf8": "elliptic-normal-section/random-linear/v1",
+      "case_key": "domain || 0x00 || master seed || p,u64be || n,u64be || arm UTF-8",
+      "consumer": "uniform nonzero rows and the planted projective coefficient"
+    }
+  ],
+  "child_seed": "first eight bytes of SHA-256(case_key), interpreted as unsigned u64 big-endian",
+  "prng": "SplitMix64 with wrapping constants 0x9e3779b97f4a7c15, 0xbf58476d1ce4e5b9, 0x94d049bb133111eb",
+  "rejection_rule": "consume the next word in the same stream; never replace the child seed",
+  "replay": "two producer outputs and all logical child-seed receipts must be byte-identical"
+}
