@@ -20,3 +20,7 @@ Build custody: A implements the small-field draft, B adds large fields and compa
 Sources checked: actual [FLINT2.9 header inline dispatch](https://github.com/flintlib/flint/blob/v2.9.0/fmpz_mod_poly.h), [mulmod](https://github.com/flintlib/flint/blob/v2.9.0/fmpz_mod_poly/mulmod.c), [bounded Newton preinverse division](https://github.com/flintlib/flint/blob/v2.9.0/fmpz_mod_poly/divrem_newton_n_preinv.c), installed exported symbols and retained norm/finite-map controls. Initial rem.c/divrem.c requests returned404; actual dispatch is in the header. KB wrapper status127, unavailable. No novelty or broad algorithmic claim. Existing theorem/order references and original80-bit capped attempt remain unchanged.
 
 [Compiled-flow diagram](control-flow.svg) · [proposal PDF](proposal.pdf). This diagram lays out the implementation and planned controls; it does not report numerical outcomes.
+
+## First native/replay receipts
+
+[pcc:unverified] poly-a exits0/postcheck0 with all6240 generic/preinverse outputs equal and24 expected API rejections. Actual Newton calls2013, generic2784, monic cancellations1852, initially trivial inputs1440; categories are call ledgers, not a disjoint case partition. Independent replay-a exits2 with an unsupported GP function name. Whole failed raw is retained; installed GP help confirms polrem unknown and the replacement uses the built-in polynomial remainder operator. All acceptance predicates and native vectors remain unchanged. Fresh polycheck b generic batch a binds producer-a explicitly; no new native run is substituted.

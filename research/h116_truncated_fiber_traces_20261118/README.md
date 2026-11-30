@@ -735,4 +735,8 @@ decision rule therefore advances to the untouched `28/32` collision. The
 [twist anti-fixed protocol](CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_PROTOCOL.md)
 uses rational four-torsion on a canonical quadratic twist to count
 `ker(M+I)`, which is 8 for class 28 and 16 for class 32, while retaining the
-same cohort and family-wise control. [pcc:unverified]
+same cohort and family-wise control. Its
+[source gate](CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_SOURCE_GATE.md) freezes
+separate producer/verifier implementations, predecessor replay, mutation
+rejection and a merged-main custody workflow before any scored field run.
+[pcc:unverified]
