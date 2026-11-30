@@ -503,8 +503,173 @@ PCC-20261118-06e657  semantic-premise countermodel
 
 [pcc:unverified]
 
+## 2026-11-30 ECDLP adapter phase/retry cost composition
+
+The local sources checked before implementation were
+`GrowingArityQuantifierGap.lean`, `UniformScheduleBalance.lean`,
+`UniformEngineCertificate.lean`, `MachinePrimeRetry.lean`, and the pinned
+external theorem audit in `UNIFORM_ENGINE_SOURCE_AUDIT.md`.  The repository
+research-KB wrapper was unavailable, so no KB search result is claimed.
+
+`ECDLPAdapterCost.lean` adds an exact consumer certificate and proves:
+
+- the half-density geometric retry theorem implies fixed-round expected work
+  at most `2 * roundCost`;
+- three phase bounds `cost_i <= 2^e_i` imply the two-retry envelope is at most
+  `2^(3 + e_engine + e_relation + e_overhead)`;
+- one uniform threshold for the three phase bounds produces an
+  `EventualUniformBinaryExponentBound`;
+- the exact balanced phase exponents and the existing schedule hypotheses
+  yield `AlongScheduleSubexponential`, paired with the certificate's supplied
+  semantic-correctness proof.
+
+Validation command and result:
+
+```text
+lake build ECDLPAdapterCost
+Build completed successfully (9696 jobs).
+```
+
+The complete scoped repository proof gate reports:
+
+```text
+PASS 689 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+`tools/lean/lean-health.sh --diff origin/main` reports two changed Lean-project
+files and zero advisory notes.  The research gate reports `STATUS: OK` with no
+touched claims, unverified debt, or new standalone research Markdown file.
+
+A temporary audit module imported the target and ran `#print axioms`:
+
+```text
+'TensorBoundaryBounds.half_density_retry_expected_work' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+'TensorBoundaryBounds.two_retry_three_phase_bound' depends on axioms:
+  [propext, Quot.sound]
+'TensorBoundaryBounds.ECDLPAdapterCostCertificate.eventual_uniform_bound'
+  depends on axioms: [propext, Quot.sound]
+'TensorBoundaryBounds.balanced_adapter_certificate_implies_subexponential'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+The temporary module was removed after the audit.  The result proves the
+generic cost composition.  The concrete ECDLP network semantics, (E)/(N)
+instantiation, the three phase bounds, and fixed per-seed round-cost premise
+are not supplied by this theorem.  An additional command, `lake env
+leanchecker --fresh ECDLPAdapterCost`, remained CPU-active and silent for
+approximately 23 minutes and was manually interrupted; it is not credited as
+a passing check. [pcc:unverified]
+
 No performance run, ECDLP solve, benchmark record, progress point, or
 leaderboard change was produced.
+
+## 2026-11-30 concrete ECDLP network adapter and uniform local costs
+
+Source review corrected an earlier overly broad gap statement. The pinned
+`ECDLP` dependency already contains the concrete clamped prime-field edge
+network and its fixed-arity semantic proof. The new
+`ECDLPConcreteNetworkAdapter.lean` exposes the strongest all-arity facts
+without changing their quantifiers:
+
+- `concrete_network_semantics_all_arities` proves `EdgeNetValueF` for the
+  actual `edgeCoreFL_real2 r` at every `1 ≤ r`;
+- `concrete_network_size_bounds` gives at most
+  `828*(r+1)*Xs(n)^2` nodes and total weight at most
+  `1544832*(r+1)*Xs(n)^4`;
+- `concrete_node_expression_costs` uses `FieldsAt.bnd`, `ExSyn 200`, and
+  `cost_le_PBD` to bound each of `sz`, `W`, `c`, `l`, and `r` by
+  `PB 200 V`, uniformly in arity;
+- `concrete_long_engine_uniform_coefficient` opens the witness constructed
+  by `uniCF_cost'` and proves the long command costs at most
+  `200*(4*4096^200)^4*(V+1)^4808`, with neither coefficient nor degree
+  depending on `r`;
+- `concrete_threshold_uniform_bound` proves
+  `T1 r ≤ (4*1544832^4+22)*(V+1)^4` under `r ≤ n ≤ V`.
+
+Validation command and result:
+
+```text
+lake build ECDLPConcreteNetworkAdapter
+Build completed successfully (9697 jobs).
+```
+
+The complete staged proof gate reports:
+
+```text
+PASS 695 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+`tools/lean/lean-health.sh --diff origin/main` reports two changed Lean
+project files and zero advisory notes. `prepush_research_gate.py` reports
+`STATUS: OK` with no touched claims, unverified debt, or new standalone
+research Markdown file.
+
+A temporary audit module printed the axioms of all five public theorems.
+Each depends only on:
+
+```text
+[propext, Classical.choice, Quot.sound]
+```
+
+The audit module was removed. A proposed monolithic theorem combining the
+short lookup and long counting branches of `engFullH` was not retained:
+although both branch inequalities reduced to the checked bounds above,
+kernel checking repeatedly reached the deterministic heartbeat limit and
+approximately 10–15 GB resident memory. It is an open proof-engineering
+obligation, not a credited theorem.
+
+This component establishes concrete semantics, exact network size, uniform
+local expression cost, and an explicit arity-independent long-engine
+coefficient. It does not yet instantiate `ECDLPAdapterCostCertificate`: the
+scheduled `UniReq` value bound, complete wrapper, relation generation/dense
+linear algebra, recovery/verification phase, and paper assumptions (E)/(N)
+still require an end-to-end bridge. No ECDLP solve or benchmark is claimed.
+[pcc:unverified]
+
+## 2026-11-30 complete concrete wrapper and fixed-arity rate
+
+`ECDLPFullEngineEnvelope.lean` avoids the monolithic kernel expansion above
+by proving the lookup and counting branch costs separately. It checks:
+
+- the complete concrete `engFullH` wrapper costs at most
+  `ConcreteFullEngineEnvelope V` under `Good`, `FrameIn'`, `r <= inputLength`,
+  and the production `(edgeFamily r).UniReq V inputLength`;
+- the two envelope terms are absorbed by one arity-independent coefficient
+  times `(V+1)^4808`;
+- for every fixed `r` and every `k >= 1`, there is a constant `C` such that
+  every admitted concrete call costs at most `C*2^(inputLength/k)`; the
+  quantifier order is exactly `forall r, forall k, exists C`;
+- every production `UniReq (2^Z) n` necessarily has
+  `20532*(r+1)*Xs(n)^3 <= Z`; if additionally
+  `Z <= c*(n/(r+1))`, then
+  `20532*(r+1)^2*Xs(n)^3 <= c*n`.
+
+Validation command and result:
+
+```text
+lake build ECDLPFullEngineEnvelope
+Build completed successfully (9698 jobs).
+```
+
+The complete staged proof gate reports:
+
+```text
+PASS 705 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+A temporary axiom audit printed exactly
+`[propext, Classical.choice, Quot.sound]` for the complete wrapper, fixed-arity
+runtime theorem, requirement lower bound, and balanced-scale consequence; the
+temporary file was removed.
+
+The source review used the pinned definitions `NetFamily.UniReq`,
+`NetFamily.uniReq_expG`, `EdgeReq`, `Pb`, and `Wm`. The research-KB and
+Conductor executables were unavailable in this runtime. The result closes the
+complete-wrapper proof-engineering gap and makes the necessary arity scale
+kernel-checked. It does not supply the growing-arity `UniReq` upper bound or
+the relation/linear-algebra and recovery/verification phase certificates.
+[pcc:unverified]
 
 ## 2026-11-18 fixed-arity universal-scheduler follow-up
 
@@ -2572,5 +2737,19 @@ The full staged proof gate reports:
 ```text
 PASS 672 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
 ```
+
+[pcc:unverified]
+
+## 2026-11-30 Lean 4.35 source-port replay
+
+The pinned external source was also ported to Lean 4.35.0 and mathlib commit
+`cfc55fc58714a59dc06e6e79edc6d1d95140d3c2`. The exported theorem source
+files are unchanged. The joint target command completed 4,534 jobs, and a new
+axiom print returned the same three standard axioms for both theorems. The
+portable patch, exact pins, verifier, retained ENOSPC attempt and succeeding
+independent replay are recorded in
+[`lean435_port/`](lean435_port/README.md). The patch itself passed a
+detached-base `git apply --unidiff-zero --check`, applied without fuzz, and
+the replay completed all 4,534 jobs with the same axiom output.
 
 [pcc:unverified]

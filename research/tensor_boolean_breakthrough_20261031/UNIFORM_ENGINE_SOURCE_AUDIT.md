@@ -130,17 +130,76 @@ The interface is deliberately a consumer theorem.  It neither imports the
 external Anthropic project nor asserts that the ECDLP network has already
 been connected to `GroupingExplicit` and `RecursionSolves`.
 
+## Checked phase and retry composition
+
+`lean/ECDLPAdapterCost.lean` now formalizes the next consumer layer.  The
+certificate has one uniform length threshold and separate binary-exponent
+bounds for the engine, relation/linear-algebra, and overhead phases.  Its
+`semantic_correct` field has the caller-supplied proposition
+`SemanticallyCorrect`; the arithmetic theorem cannot synthesize that proof.
+
+The exact retry bridge invokes `half_density_retry_tail`.  If a fixed-cost
+round has a finite fresh-seed success density of at least one half, Lean
+retains the geometric-tail `HasSum` statement and proves
+
+```text
+(expected trial count) * roundCost <= 2 * roundCost.
+```
+
+For phase bounds `cost_i <= 2^e_i`, Lean then proves
+
+```text
+2 * (cost_engine + cost_relation + cost_overhead)
+  <= 2^(3 + e_engine + e_relation + e_overhead).
+```
+
+Two exponent bits absorb the sum of three powers of two and the third absorbs
+the retry factor.  Specializing the three exponents to the terms of
+`PaperBalancedExponent` and applying the previously checked schedule theorem
+gives
+
+```text
+SemanticallyCorrect /\
+  AlongScheduleSubexponential TwoRetryAdapterCost rate.
+```
+
+| Requirement | Lean evidence | Status |
+|---|---|---|
+| Exact half-density retry/work bridge | `half_density_retry_expected_work` | Verified |
+| Three-phase exponent sum | `two_retry_three_phase_bound` | Verified |
+| One threshold uniform in admitted arity | `ECDLPAdapterCostCertificate.eventual_uniform_bound` | Verified conditionally on its fields |
+| Balanced growing schedule | `balanced_adapter_certificate_implies_subexponential` | Verified conditionally on the adapter certificate |
+| Concrete ECDLP network semantics | `concrete_network_semantics_all_arities` | Verified for `edgeCoreFL_real2` |
+| Concrete network size and node-expression cost | `concrete_network_size_bounds`, `concrete_node_expression_costs` | Verified |
+| Arity-independent long-engine coefficient | `concrete_long_engine_uniform_coefficient` | Verified |
+| Complete concrete engine wrapper | `concrete_full_engine_uniform_envelope` | Verified under `UniReq` and `r <= inputLength` |
+| Fixed-arity concrete engine rate | `concrete_full_engine_fixed_arity_subexponential` | Verified with quantifiers `forall r, forall k, exists C` |
+| Growing-arity `UniReq` upper bound and remaining phase bounds | `semantic_correct` and phase-bound fields | Open |
+
+The target build completed 9,696 jobs and the full scoped proof gate reports
+`PASS 689 thm 0 trusted`.  `#print axioms` reports
+`[propext, Quot.sound]` for the phase and certificate bound, and additionally
+`Classical.choice` for the retry bridge and final scheduled theorem.  No
+project-specific axiom occurs.
+
 ## Remaining formal obligations
 
-1. Define the ECDLP network/pieces adapter and prove semantic equality with
-   the checked relation oracle.
-2. Instantiate every engine hypothesis uniformly for the growing schedule,
-   including the network-size and per-node bit-cost bounds corresponding to
-   (E) and (N).
-3. Derive an explicit natural-number exponent accepted by
-   `EventualUniformBinaryExponentBound`.
-4. Compose that engine certificate with the checked coverage/retry machine,
-   relation count, linear algebra, recovery, and final verification costs.
-5. Only then promote the result to a subexponential prime-field ECDLP theorem.
+1. Prove a growing-arity upper bound for the production `UniReq` value. The
+   checked lower bound shows that every exponent already pays
+   `20532*(r+1)*Xs(n)^3`; a balanced upper bound of order `n/(r+1)` can hold
+   only when `20532*(r+1)^2*Xs(n)^3` fits in a constant multiple of `n`.
+   The fixed-family `uniReq_expG` theorem does not establish this quantifier
+   order.
+2. Connect the checked concrete wrapper to the engine phase function used by
+   `ECDLPAdapterCostCertificate`, using the growing-arity `UniReq` upper bound
+   rather than a hidden fixed-`r` constant.
+3. Supply the remaining explicit phase bounds required by
+   `ECDLPAdapterCostCertificate`; the generic natural-number exponent,
+   half-density retry multiplication, and schedule composition are now
+   checked.
+4. Prove the per-round cost is seed-independent or replace the fixed-cost
+   multiplication with a seed-dependent expected-work theorem.
+5. Only then instantiate the checked consumer theorem as a subexponential
+   prime-field ECDLP theorem.
 
 [pcc:unverified]

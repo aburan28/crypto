@@ -444,8 +444,60 @@ The null changes only the global wiring of interior ports while preserving the v
     `lake build UniformEngineCertificate` completes 9,695 jobs, and the full
     staged proof gate reports `PASS 672 thm 0 trusted`.
     [pcc:unverified]
-34. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-35. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+34. **Source-checked 2026-11-30:** the complete dependency closure of
+    `ExplicitCost.GroupingLemma` and `CountedRecursion.Main` now builds jointly
+    on Lean 4.35.0 with pinned mathlib. Both theorem declarations are unchanged,
+    the 4,534-job build passes, and their axiom sets remain exactly `propext`,
+    `Classical.choice`, and `Quot.sound`. The portable 54-file source patch,
+    verifier and retained replay receipt are in
+    [`lean435_port/`](lean435_port/). [pcc:unverified]
+35. **Kernel-checked 2026-11-30:** `ECDLPAdapterCost` closes the generic
+    phase-composition step. Three eventual uniform phase bounds—engine,
+    relation/linear algebra, and recovery/verification overhead—plus the
+    checked half-density retry theorem give an expected-work envelope of
+    twice the one-round cost. Lean proves this envelope is bounded by the
+    three phase exponents plus exactly three exponent bits, then specializes
+    the result to `PaperBalancedExponent` and the growing schedule. The final
+    theorem returns the supplied semantic-correctness proposition together
+    with the `C_k*2^(L/k)` cost result; it does not construct that semantic
+    proof or instantiate the phase bounds. `lake build ECDLPAdapterCost`
+    completes 9,696 jobs, and the full scoped proof gate reports
+    `PASS 689 thm 0 trusted`. See
+    [`UNIFORM_ENGINE_SOURCE_AUDIT.md`](UNIFORM_ENGINE_SOURCE_AUDIT.md).
+    [pcc:unverified]
+36. **Kernel-checked 2026-11-30:** `ECDLPConcreteNetworkAdapter` proves that
+    the pinned clamped prime-field edge network computes the checked ECDLP
+    edge count for every positive arity. It exposes the exact bounds
+    `828(r+1)Xs(n)^2` nodes and `1544832(r+1)Xs(n)^4` total weight, proves all
+    five node expressions cost at most `PB 200 V`, and lifts the hidden
+    witness in `uniCF_cost'` to one arity-independent long-engine coefficient
+    `200(4·4096^200)^4` with degree `4808`. The lookup threshold is uniformly
+    at most `(4·1544832^4+22)(V+1)^4` when `r ≤ inputLength ≤ V`.
+    A monolithic `engFullH` wrapper proof was not accepted: repeated attempts
+    reached Lean's deterministic kernel limit and 10–15 GB resident memory,
+    so no full-wrapper or `ECDLPAdapterCostCertificate` instantiation is
+    claimed. `lake build ECDLPConcreteNetworkAdapter` completes 9,697 jobs;
+    the full scoped proof gate reports `PASS 695 thm 0 trusted`, and the five
+    audited public theorems use only `propext`, `Classical.choice`, and
+    `Quot.sound`. [pcc:unverified]
+37. **Kernel-checked 2026-11-30:** `ECDLPFullEngineEnvelope` factors the
+    previously intractable wrapper proof by branch and proves the complete
+    concrete `engFullH` runtime is at most `ConcreteFullEngineEnvelope V`,
+    with one arity-independent coefficient and degree `4808`, whenever
+    `r ≤ inputLength` and `UniReq V inputLength`. It then proves the actual
+    fixed-arity runtime statement `∀r ∀k ∃C`, not merely an abstract cost
+    interface. Expanding the production requirements gives a matching
+    necessary lower bound: any `UniReq (2^Z) n` has
+    `20532(r+1)Xs(n)^3 ≤ Z`; hence a balanced upper bound
+    `Z ≤ c·n/(r+1)` forces
+    `20532(r+1)^2Xs(n)^3 ≤ c·n`. This identifies the exact growing-arity
+    upper-bound obligation and prevents the fixed-family theorem from being
+    misused as a uniform theorem. `lake build ECDLPFullEngineEnvelope`
+    completes 9,698 jobs; the audited public theorems use only `propext`,
+    `Classical.choice`, and `Quot.sound`, and the full scoped proof gate
+    reports `PASS 705 thm 0 trusted`. [pcc:unverified]
+38. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+39. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 
@@ -484,8 +536,15 @@ This hybrid requirement is a pre-freeze clarification of the original tag-only d
 - [`SEMANTIC_RANK_BOUND.md`](SEMANTIC_RANK_BOUND.md) and `semantic-rank-20261118.pdf` — source-threshold semantic upper bound, matrix-scope split, Lean map and visual.
 - [`FIXED_ARITY_DIAGONAL.md`](FIXED_ARITY_DIAGONAL.md) — universal capped-repetition scheduler, fixed-arity specialization, primary-source pins and remaining ECDLP obligations.
 - [`UNIFORM_ENGINE_SOURCE_AUDIT.md`](UNIFORM_ENGINE_SOURCE_AUDIT.md) — pinned
-  primary-source quantifier audit, independent rebuild and exact ECDLP adapter
-  obligations for the uniform engine.
+  primary-source quantifier audit, independent rebuild, checked phase/retry
+  cost composition and exact remaining ECDLP adapter obligations.
+- [`lean/ECDLPAdapterCost.lean`](lean/ECDLPAdapterCost.lean) — exact
+  three-phase, two-retry exponent composition and balanced growing-schedule
+  theorem with semantic correctness retained as a named certificate field.
+- [`lean/ECDLPConcreteNetworkAdapter.lean`](lean/ECDLPConcreteNetworkAdapter.lean)
+  — concrete all-arity ECDLP network semantics, exact network-size formulas,
+  uniform node-expression cost, explicit long-engine coefficient, and the
+  checked lookup-threshold envelope.
 - [`lean-zsmul-torsion/`](lean-zsmul-torsion/) — exact-pin Lean proof that scalar torsion forces the full squared division polynomial `ΨSq` to vanish.
 - [`lean/DilationSemaevBridge.lean`](lean/DilationSemaevBridge.lean) — exact
   canonical-family bridge to upstream `DilationNondeg`; vanishing and the
