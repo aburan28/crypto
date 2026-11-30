@@ -150,9 +150,11 @@ therefore reported.
 1. Reimplement the construction independently (PARI/Magma/Sage or a disjoint
    Rust field backend) and compare both endpoints, the mapped generator and
    both signed compositions.
-2. Formalize the concrete retained-point order, Frobenius scalar action,
-   endpoint coefficients and map compositions in Lean; the current Lean
-   theorem is conditional on a forward/dual pair.
+2. Bind the concrete retained-point order, Frobenius scalar action, and all
+   22,820 kernel abscissae to the reported Hasse aggregates in Lean. The
+   endpoint equation and three signed point-evaluation formulas are now
+   checked on exact base-field masks; the full kernel-to-aggregate and
+   additive-homomorphism obligations remain open.
 3. Run repeated, interleaved native-versus-endpoint scalar arithmetic and
    matched ECDLP controls with setup, map, recovery and verification charged.
 4. Only an endpoint arithmetic or solver reduction surviving that complete
@@ -180,3 +182,26 @@ dual-kernel coefficient commitment is
 
 This closes the small control gate only. It does not independently reproduce
 the degree-45,641 K-163 kernel or establish a destination ECDLP advantage.
+
+## Concrete signed evaluation chain
+
+A fresh KEY-free v1 rerun passed the standalone checker and matched the frozen
+certificate in every non-timing field. Its 126.007-second wall time was 1.031×
+the prior single run, while the three field-operation counts were identical;
+these correctness runs are not a benchmark. The repaired runner now names its
+binary explicitly after an added fixture binary made bare `cargo run`
+ambiguous. [pcc:unverified]
+
+The v2 producer additionally freezes the three signed point evaluations as
+base-field values of `h'/h`, `h^[2]/h`, and `h^[3]/h`. The checker binds their
+digest (`2d361690...77aa56`), their forward→dual→forward coordinate links, and
+two new mutations. CryptoLean revision `e1df427` checks both coordinate
+formulas for all three evaluations, proves the links, and lifts the mask
+equalities into the concrete K-163 field. The local 2,095-job target passed;
+the mask theorems use `[propext]`, and the field lifts use only
+`[propext, Classical.choice, Quot.sound]`. [pcc:unverified]
+
+This is a concrete coordinate certificate, not yet a full formal isogeny:
+Lean does not yet derive the three aggregate values from every kernel
+abscissa or prove that the evaluator is an additive homomorphism.
+[pcc:unverified]
