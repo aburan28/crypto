@@ -480,8 +480,24 @@ The null changes only the global wiring of interior ports while preserving the v
     the full scoped proof gate reports `PASS 695 thm 0 trusted`, and the five
     audited public theorems use only `propext`, `Classical.choice`, and
     `Quot.sound`. [pcc:unverified]
-37. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-38. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+37. **Kernel-checked 2026-11-30:** `ECDLPFullEngineEnvelope` factors the
+    previously intractable wrapper proof by branch and proves the complete
+    concrete `engFullH` runtime is at most `ConcreteFullEngineEnvelope V`,
+    with one arity-independent coefficient and degree `4808`, whenever
+    `r ≤ inputLength` and `UniReq V inputLength`. It then proves the actual
+    fixed-arity runtime statement `∀r ∀k ∃C`, not merely an abstract cost
+    interface. Expanding the production requirements gives a matching
+    necessary lower bound: any `UniReq (2^Z) n` has
+    `20532(r+1)Xs(n)^3 ≤ Z`; hence a balanced upper bound
+    `Z ≤ c·n/(r+1)` forces
+    `20532(r+1)^2Xs(n)^3 ≤ c·n`. This identifies the exact growing-arity
+    upper-bound obligation and prevents the fixed-family theorem from being
+    misused as a uniform theorem. `lake build ECDLPFullEngineEnvelope`
+    completes 9,698 jobs; the audited public theorems use only `propext`,
+    `Classical.choice`, and `Quot.sound`, and the full scoped proof gate
+    reports `PASS 705 thm 0 trusted`. [pcc:unverified]
+38. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+39. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 

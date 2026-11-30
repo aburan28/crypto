@@ -4,6 +4,8 @@ use std::fs::File;
 use std::io::Write;
 use std::time::Instant;
 
+mod paired;
+
 #[derive(Clone, Copy)]
 struct Curve { p: u64, a: u64, b: u64 }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -194,7 +196,7 @@ impl Table {
 }
 
 type Key = ([u16; 4], [i8; 4]);
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 struct Row { key: Key, a: u64, b: u64 }
 
 fn canon(e: &Ent, f: &Ent) -> Key {
@@ -211,10 +213,10 @@ fn canon(e: &Ent, f: &Ent) -> Key {
 }
 
 #[derive(Default, Clone)]
-struct Stats { probe_adds: u64, lookups: u64, checks: u64, hits: u64, to_thr: u64 }
+struct Stats { probe_adds: u64, lookups: u64, checks: u64, hits: u64, to_thr: u64, denominators: u64 }
 
 // one query: all D probes
-fn probe_query(c: &Curve, t: &Table, r: Pt, a: u64, b: u64, set: &mut HashSet<Key>, rows: &mut Vec<Row>, st: &mut Stats, thr: usize, rows_before: usize) {
+fn probe_query<const SHARE_DENOMINATORS: bool>(c: &Curve, t: &Table, r: Pt, a: u64, b: u64, set: &mut HashSet<Key>, rows: &mut Vec<Row>, st: &mut Stats, thr: usize, rows_before: usize) {
     let p = c.p; const CH: usize = 512;
     let mut dx = [0u64; CH]; let mut pre = [0u64; CH];
     let mut base = 0usize;
@@ -224,10 +226,19 @@ fn probe_query(c: &Curve, t: &Table, r: Pt, a: u64, b: u64, set: &mut HashSet<Ke
         for k in 0..n {
             let e = &t.ent[base + k];
             let d = (e.x as u64 + p - r.x) % p;
-            dx[k] = d; pre[k] = acc;
-            if d != 0 { acc = acc * d % p; }
+            dx[k] = d;
+            pre[k] = if SHARE_DENOMINATORS && k > 0 && dx[k - 1] == d {
+                pre[k - 1]
+            } else {
+                acc
+            };
+            if d != 0 && (!SHARE_DENOMINATORS || k == 0 || dx[k - 1] != d) {
+                acc = acc * d % p;
+                st.denominators += 1;
+            }
         }
         let mut ia = inv(acc, p);
+        let mut shared_inverse = 0;
         for k in (0..n).rev() {
             let e = t.ent[base + k];
             st.probe_adds += 1;
@@ -236,7 +247,11 @@ fn probe_query(c: &Curve, t: &Table, r: Pt, a: u64, b: u64, set: &mut HashSet<Ke
                 tp = c.add(r, c.neg(Pt { x: e.x as u64, y: e.y as u64, inf: false }));
                 if tp.inf { continue; }
             } else {
-                let id = ia * pre[k] % p; ia = ia * dx[k] % p;
+                if !SHARE_DENOMINATORS || k + 1 == n || dx[k + 1] != dx[k] {
+                    shared_inverse = ia * pre[k] % p;
+                    ia = ia * dx[k] % p;
+                }
+                let id = shared_inverse;
                 let lam = (2 * p - e.y as u64 - r.y) % p * id % p;
                 let x3 = (lam * lam % p + 2 * p - r.x - e.x as u64) % p;
                 let y3 = (lam * ((r.x + p - x3) % p) % p + p - r.y) % p;
@@ -305,12 +320,13 @@ fn eliminate(rows: &[Row], bcols: usize, n: u64, want_solution: bool) -> LaOut {
 }
 
 // ---------- per-target run ----------
-struct TRes { queries: u64, rows: usize, rank: usize, ncols: usize, solved: Option<bool>, st: Stats, ring_ops: u64, invs: u64, wall_probe: f64, wall_rank: f64, retries: u32, status: &'static str, d: u64, rows_trace: Vec<usize>, verify_adds: u64, thr0: usize }
+struct TRes { queries: u64, rows: usize, rank: usize, ncols: usize, solved: Option<bool>, st: Stats, ring_ops: u64, invs: u64, wall_probe: f64, wall_rank: f64, retries: u32, status: &'static str, d: u64, rows_trace: Vec<usize>, verify_adds: u64, thr0: usize, residual_adds: u64 }
 
 fn run_target(c: &Curve, t: &Table, n: u64, g: Pt, tseed: u64, solve: bool, qcap: u64) -> TRes {
     let b = t.b; let mut rng = Rng(tseed);
     let d = 1 + rng.below(n - 1);
     let mut tmp = 0u64; let qpt = c.mul(d, g, &mut tmp);
+    tmp = 0; // Public target generation is outside the measured solve.
     let mut thr = (1.05 * b as f64).ceil() as usize + 10; let thr0 = thr;
     let mut rows: Vec<Row> = vec![]; let mut st = Stats::default();
     let mut queries = 0u64; let mut trace = vec![]; let mut retries = 0u32;
@@ -324,11 +340,12 @@ fn run_target(c: &Curve, t: &Table, n: u64, g: Pt, tseed: u64, solve: bool, qcap
             let a = 1 + rng.below(n - 1); let bb = 1 + rng.below(n - 1);
             let ra = c.mul(a, g, &mut tmp); let rb = c.mul(bb, qpt, &mut tmp);
             let r = c.add(ra, rb);
+            tmp += 1;
             if r.inf { continue; }
             set = HashSet::new();
             let t0 = Instant::now(); let before = rows.len();
             let mut newrows = vec![];
-            probe_query(c, t, r, a, bb, &mut set, &mut newrows, &mut st, thr, before);
+            probe_query::<false>(c, t, r, a, bb, &mut set, &mut newrows, &mut st, thr, before);
             wp += t0.elapsed().as_secs_f64();
             rows.extend(newrows); queries += 1;
             if queries <= 64 { trace.push(rows.len()); }
@@ -347,7 +364,7 @@ fn run_target(c: &Curve, t: &Table, n: u64, g: Pt, tseed: u64, solve: bool, qcap
         }
         retries += 1; thr = rows.len() + 1;
     }
-    TRes { queries, rows: rows.len(), rank, ncols, solved, st, ring_ops: ops, invs, wall_probe: wp, wall_rank: wr, retries, status, d, rows_trace: trace, verify_adds: vadds, thr0 }
+    TRes { queries, rows: rows.len(), rank, ncols, solved, st, ring_ops: ops, invs, wall_probe: wp, wall_rank: wr, retries, status, d, rows_trace: trace, verify_adds: vadds, thr0, residual_adds: tmp }
 }
 
 struct Cell<'a> { out: &'a mut File }
@@ -394,6 +411,10 @@ fn fixture() -> (Curve, u64, Pt) {
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let mode = args.get(1).map(|s| s.as_str()).unwrap_or("all");
+    if mode == "paired" {
+        paired::run(&args[2..]);
+        return;
+    }
     let ntar_big: u32 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(10);
     let mut out = File::create(if mode == "ref" { "rows_ref.jsonl" } else { "rows.jsonl" }).unwrap();
     let (fc, fn_, fg) = fixture();

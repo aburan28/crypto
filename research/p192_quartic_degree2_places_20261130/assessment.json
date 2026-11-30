@@ -1,0 +1,162 @@
+{
+  "format": "correspondence-assessment-draft-v1",
+  "assessment_state": "implemented-awaiting-scientific-run",
+  "authority": "companion artifact; not a ledger record or certificate",
+  "source": {
+    "object_uid": "NIST-P192-prime-order-subgroup",
+    "representation_uid": "prime192v1-affine-projective-exceptional-safe",
+    "equations": "y^2=x^3-3x+b over F_p",
+    "field": "p=6277101735386680763835789423207666416083908700390324961279",
+    "dimension": 1,
+    "subgroup_order": "6277101735386680763835789423176059013767194773182842284081"
+  },
+  "destination": {
+    "object_uid": "P192-kernel3-plane-quartic-Jacobian",
+    "representation_uid": "retained-smooth-plane-quartic-KM-degree12-and-degree2-places",
+    "equations": "research/nist_cover_three_tests_20261116/evidence/kernel3-resume-v1.tar.gz:p192-d7-kernel3-plane-quartic.json",
+    "field": "F_p",
+    "dimension": 3,
+    "ambient_group_order": null
+  },
+  "transformation": {
+    "kind": "curve-cover pullback/pushforward and Jacobian correspondence",
+    "family": "F=phi o pi^*, B=pi_* o phi^vee",
+    "degree": 6,
+    "field_of_definition": "F_p",
+    "formulas": "retained correspondence plus executable degree-six quartic-to-P192 rational map",
+    "exceptional_cases": [
+      "source and destination infinity",
+      "old-shift -2G representation",
+      "local rational-map chart",
+      "repeated support",
+      "special Riemann--Roch dimension-two class",
+      "triple-pole representative",
+      "degree-two Frobenius orbit and trace descent"
+    ],
+    "normalization": "quartic place keys remain distinct from sign-canonicalized P-192 trace keys"
+  },
+  "obligations": {
+    "existence": {
+      "state": "supported",
+      "evidence": [
+        "research/p192_quartic_transfer_scale_20261128/REPORT.md"
+      ],
+      "scope": "retained smooth P-192/quartic instance"
+    },
+    "explicit_construction": {
+      "state": "supported",
+      "evidence": [
+        "research/nist_cover_three_tests_20261116/evidence/elliptic-backmap-v1/result.json"
+      ],
+      "scope": "retained executable correspondence and back map"
+    },
+    "map_correctness": {
+      "state": "supported",
+      "evidence": [
+        "research/nist_cover_three_tests_20261116/composition_verification_20261126",
+        "research/p192_quartic_transfer_scale_20261128/REPORT.md"
+      ],
+      "scope": "B o F=[6] on the supplied P-192 subgroup and retained exceptional-representation panels; this experiment separately checks both degree-two conjugates"
+    },
+    "subgroup_preservation": {
+      "state": "supported",
+      "evidence": [
+        "B o F=[6], gcd(6,r)=1, and retained order-r image checks"
+      ],
+      "scope": "prime-order P-192 subgroup"
+    },
+    "computational_advantage": {
+      "state": "unknown",
+      "evidence": [],
+      "scope": "degree-two closed-place schedule has not executed scientifically"
+    },
+    "scaling_support": {
+      "state": "unknown",
+      "evidence": [],
+      "scope": "no extrapolation from the frozen 1,536-source schedule"
+    }
+  },
+  "preservation_certificate": {
+    "identity": "B o F=[6] on E[r]",
+    "kernel_intersection": "trivial because 6 is invertible modulo prime r",
+    "recovery_map": "[6^{-1}] o B",
+    "scalar_multiplier": 6,
+    "proof_artifact": "research/nist_cover_three_tests_20261116/composition_verification_20261126"
+  },
+  "mechanism": {
+    "proposed_benefit": "retain irreducible tangent residual quadratics as canonical degree-two closed places and use their Frobenius traces as separate target columns",
+    "prediction": "the changed residual universe may create independently replayed target-rank gain at a cost comparable to the split-tangent arm",
+    "falsification_condition": "zero target-rank gain, no closed recombination, or any arithmetic, custody, map, trace, subgroup or replay mismatch",
+    "assumptions": [
+      "the accepted base, conic result, source order, quartic model and back map remain byte-identical",
+      "source-place and target-trace namespaces are never conflated"
+    ]
+  },
+  "cost_comparison": {
+    "workload": "all 1,536 frozen tangent sources with every classification charged",
+    "baseline": "accepted predecessor path charged once at 2628.583335713 one-CPU wall seconds",
+    "units": "one-CPU wall/user/system seconds, KiB RSS, bytes, candidates, relations, places, columns and ranks",
+    "construction": "pending scientific run",
+    "transfer": "pending scientific run",
+    "destination": "pending scientific run",
+    "recovery": "pending and not priced as zero",
+    "verification": "static producer/checker controls measured separately; full checker and off-worker replay pending",
+    "failed_attempts_and_duplicates": "pending scientific run",
+    "memory_and_data": "1 GiB hard limit; exact receipts pending",
+    "setup_reuse": "retained predecessor cost is charged once, not amortized to zero",
+    "uncertainty": "planned single functional observation; no speed or scaling inference",
+    "evidence_label": "unmeasured scientific mechanism; unsigned [pcc:unverified]"
+  },
+  "controls": [
+    "irreducible and reducible quadratic fixtures",
+    "repeated or inseparable quadratic rejection",
+    "changed residual, row and dependency coefficients",
+    "source-place versus target-trace namespace separation",
+    "two independent conjugate map evaluations",
+    "local-chart and extension-infinity cases",
+    "omitted relation and changed trace mutations",
+    "byte-identical deterministic payload replay"
+  ],
+  "protocol": {
+    "parameter_scope": "one supplied P-192/quartic instance and 1,536 deterministic sources",
+    "sample_selection": "stored conic relation order and residual-slot order",
+    "stopping_rules": "process all sources once; zero retries; stop immediately on an invariant failure",
+    "invalidation_rules": "input/source drift, omitted source, arithmetic mismatch, namespace collision, non-rejecting mutation, custody failure or nonreproducible payload",
+    "hardware_manifest": "one pinned CPU in a two-vCPU standard-pool request, 1 GiB memory; exact host receipt pending",
+    "execution_route": "zero-retry EKS route after exact GitHub OIDC subject trust is repaired and read back"
+  },
+  "exploration_boundary": {
+    "families": [
+      "irreducible quadratic residuals of tangents at the 1,536 frozen conic-promoted points"
+    ],
+    "parameters": "1,536 sources, exact F_p and F_p^2 arithmetic",
+    "completed_scope": "producer and separate checker implemented; scientific schedule not launched",
+    "completeness_claim": "none beyond the bounded deterministic schedule"
+  },
+  "composition": {
+    "edge_ids": [
+      "F=phi o pi^*",
+      "B=pi_* o phi^vee",
+      "tangent-section principal divisors",
+      "degree-two Frobenius trace descent"
+    ],
+    "junction_compatibility": "all maps are over F_p; each admitted place is a length-two Frobenius orbit and its trace descends to P-192",
+    "weakest_open_obligation": "scientifically measure recurrence, closed-row yield, target-rank gain and complete cost"
+  },
+  "sources": [
+    "https://doi.org/10.5802/jtnb.815",
+    "https://cacr.uwaterloo.ca/techreports/2004/corr2004-29.pdf",
+    "research/p192_quartic_transfer_scale_20261128/REPORT.md",
+    "research/p192_quartic_conic_expansion_20261129/assessment.json",
+    "research/p192_quartic_stagewise_tangent_20261130/assessment.json"
+  ],
+  "open_obligations": [
+    "repair and independently read back the exact GitHub OIDC subject trust",
+    "execute the frozen schedule once without retry",
+    "retain and verify quartic relations, transported P-192 relations, independence, yield and all stage costs",
+    "attempt scalar recovery only if a predeclared dependency gate opens",
+    "do not infer a complete ECDLP or asymptotic speedup from the bounded result"
+  ],
+  "recommended_next_action": "complete the no-dispatch workflow contract now, then launch exactly once only after the OIDC gate passes",
+  "official_status_change": "none"
+}

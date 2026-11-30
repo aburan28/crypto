@@ -711,3 +711,19 @@ control reproduces its prior result exactly.  Three Lean theorems raise the
 audit to 251 theorems.  The next lead retains the point-level kernel-valued
 return phase of the complete two-level Frobenius tree automorphism.
 [pcc:unverified]
+
+The [return-phase algebraic screen](reports/search-20261130T0247Z/REPORT.md)
+first proves that an individual four-child affine return map has no invariant
+beyond cycle type because `AGL(2,2)` is the full `S_4`.  Its successor then
+enumerates all 1,536 elements of `AGL(2,Z/4)`: 33 exact conjugacy classes map
+to only 15 quotient-decorated signatures, with nine collided signatures.
+The replay-qualified
+[rational-two-torsion compatibility experiment](CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_EXPERIMENT.md)
+then lifts through `GL(2,Z/8)`.  It excludes the preregistered order-three
+classes `3/6/9` but retains 18 compatible classes, five collided signatures
+and 11 class pairs.  The first survivor `17/22` is separated by determinant
+and therefore cannot vary within one base prime; the next frozen
+[finite-field protocol](CHIRAL_FROBENIUS_AFFINE_CLASS_FINITE_FIELD_PROTOCOL.md)
+tests the first same-trace, same-determinant pair `16/25`, distinguished by
+`|E(F_p)[4]|=16` versus `8`, against a signature-only control on the unchanged
+panel. [pcc:unverified]

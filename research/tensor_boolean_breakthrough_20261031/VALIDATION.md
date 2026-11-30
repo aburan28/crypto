@@ -627,6 +627,50 @@ linear algebra, recovery/verification phase, and paper assumptions (E)/(N)
 still require an end-to-end bridge. No ECDLP solve or benchmark is claimed.
 [pcc:unverified]
 
+## 2026-11-30 complete concrete wrapper and fixed-arity rate
+
+`ECDLPFullEngineEnvelope.lean` avoids the monolithic kernel expansion above
+by proving the lookup and counting branch costs separately. It checks:
+
+- the complete concrete `engFullH` wrapper costs at most
+  `ConcreteFullEngineEnvelope V` under `Good`, `FrameIn'`, `r <= inputLength`,
+  and the production `(edgeFamily r).UniReq V inputLength`;
+- the two envelope terms are absorbed by one arity-independent coefficient
+  times `(V+1)^4808`;
+- for every fixed `r` and every `k >= 1`, there is a constant `C` such that
+  every admitted concrete call costs at most `C*2^(inputLength/k)`; the
+  quantifier order is exactly `forall r, forall k, exists C`;
+- every production `UniReq (2^Z) n` necessarily has
+  `20532*(r+1)*Xs(n)^3 <= Z`; if additionally
+  `Z <= c*(n/(r+1))`, then
+  `20532*(r+1)^2*Xs(n)^3 <= c*n`.
+
+Validation command and result:
+
+```text
+lake build ECDLPFullEngineEnvelope
+Build completed successfully (9698 jobs).
+```
+
+The complete staged proof gate reports:
+
+```text
+PASS 705 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+A temporary axiom audit printed exactly
+`[propext, Classical.choice, Quot.sound]` for the complete wrapper, fixed-arity
+runtime theorem, requirement lower bound, and balanced-scale consequence; the
+temporary file was removed.
+
+The source review used the pinned definitions `NetFamily.UniReq`,
+`NetFamily.uniReq_expG`, `EdgeReq`, `Pb`, and `Wm`. The research-KB and
+Conductor executables were unavailable in this runtime. The result closes the
+complete-wrapper proof-engineering gap and makes the necessary arity scale
+kernel-checked. It does not supply the growing-arity `UniReq` upper bound or
+the relation/linear-algebra and recovery/verification phase certificates.
+[pcc:unverified]
+
 ## 2026-11-18 fixed-arity universal-scheduler follow-up
 
 The instance-gate assembly probe type-checked before the module edit. The final
