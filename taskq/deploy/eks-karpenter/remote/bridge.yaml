@@ -175,6 +175,12 @@ Resources:
                 Action: [codebuild:BatchGetBuilds, codebuild:StopBuild]
                 Resource: !GetAtt Project.Arn
               - Effect: Allow
+                Action: budgets:ViewBudget
+                Resource:
+                  - !Sub arn:${AWS::Partition}:budgets::${AWS::AccountId}:budget/isolab-daily-cost-100
+                  - !Sub arn:${AWS::Partition}:budgets::${AWS::AccountId}:budget/spot-experiments-daily-25
+                  - !Sub arn:${AWS::Partition}:budgets::${AWS::AccountId}:budget/isolab-monthly-account-cost
+              - Effect: Allow
                 Action: s3:PutObject
                 Resource: !Sub arn:${AWS::Partition}:s3:::${ResultsBucket}/inputs/requests/*
               - Effect: Allow
