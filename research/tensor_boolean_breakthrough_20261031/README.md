@@ -451,8 +451,22 @@ The null changes only the global wiring of interior ports while preserving the v
     `Classical.choice`, and `Quot.sound`. The portable 54-file source patch,
     verifier and retained replay receipt are in
     [`lean435_port/`](lean435_port/). [pcc:unverified]
-35. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-36. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+35. **Kernel-checked 2026-11-30:** `ECDLPAdapterCost` closes the generic
+    phase-composition step. Three eventual uniform phase bounds—engine,
+    relation/linear algebra, and recovery/verification overhead—plus the
+    checked half-density retry theorem give an expected-work envelope of
+    twice the one-round cost. Lean proves this envelope is bounded by the
+    three phase exponents plus exactly three exponent bits, then specializes
+    the result to `PaperBalancedExponent` and the growing schedule. The final
+    theorem returns the supplied semantic-correctness proposition together
+    with the `C_k*2^(L/k)` cost result; it does not construct that semantic
+    proof or instantiate the phase bounds. `lake build ECDLPAdapterCost`
+    completes 9,696 jobs, and the full scoped proof gate reports
+    `PASS 689 thm 0 trusted`. See
+    [`UNIFORM_ENGINE_SOURCE_AUDIT.md`](UNIFORM_ENGINE_SOURCE_AUDIT.md).
+    [pcc:unverified]
+36. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+37. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 
@@ -491,8 +505,11 @@ This hybrid requirement is a pre-freeze clarification of the original tag-only d
 - [`SEMANTIC_RANK_BOUND.md`](SEMANTIC_RANK_BOUND.md) and `semantic-rank-20261118.pdf` — source-threshold semantic upper bound, matrix-scope split, Lean map and visual.
 - [`FIXED_ARITY_DIAGONAL.md`](FIXED_ARITY_DIAGONAL.md) — universal capped-repetition scheduler, fixed-arity specialization, primary-source pins and remaining ECDLP obligations.
 - [`UNIFORM_ENGINE_SOURCE_AUDIT.md`](UNIFORM_ENGINE_SOURCE_AUDIT.md) — pinned
-  primary-source quantifier audit, independent rebuild and exact ECDLP adapter
-  obligations for the uniform engine.
+  primary-source quantifier audit, independent rebuild, checked phase/retry
+  cost composition and exact remaining ECDLP adapter obligations.
+- [`lean/ECDLPAdapterCost.lean`](lean/ECDLPAdapterCost.lean) — exact
+  three-phase, two-retry exponent composition and balanced growing-schedule
+  theorem with semantic correctness retained as a named certificate field.
 - [`lean-zsmul-torsion/`](lean-zsmul-torsion/) — exact-pin Lean proof that scalar torsion forces the full squared division polynomial `ΨSq` to vanish.
 - [`lean/DilationSemaevBridge.lean`](lean/DilationSemaevBridge.lean) — exact
   canonical-family bridge to upstream `DilationNondeg`; vanishing and the
