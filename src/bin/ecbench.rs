@@ -79,6 +79,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
+    /// Bounded native source/kernel/probe coordinates; quotient not evaluated.
+    IsogenyCandidate(isogeny_eval::candidate::Args),
     /// Complete public-input isogeny evaluation in Rust with FLINT primitives.
     IsogenyEvaluate {
         #[arg(long)]
@@ -1434,6 +1436,7 @@ fn compare_pooled_cmd(
 
 fn run(cli: Cli) -> Result<ExitCode, String> {
     match cli.cmd {
+        Cmd::IsogenyCandidate(args) => isogeny_eval::candidate::run(&args)?,
         Cmd::IsogenyEvaluate {
             input,
             out,
