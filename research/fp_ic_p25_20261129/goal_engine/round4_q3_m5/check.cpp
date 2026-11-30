@@ -313,7 +313,12 @@ void check_cell(const Raw& raw, const Ec& ec, int bound, const std::array<Pt, 16
         require(expected_query.overlaps == overlaps, "overlap mismatch");
         require(expected_query.replay_rejects == rejects, "replay reject mismatch");
         require(expected_query.relations == got_relations.size(), "relation count mismatch");
-        require(raw.relations.at(query_key) == got_relations, "relation set mismatch");
+        std::vector<std::array<int, 5>> expected_relations;
+        if (auto found = raw.relations.find(query_key); found != raw.relations.end()) {
+            expected_relations = found->second;
+        }
+        std::sort(expected_relations.begin(), expected_relations.end());
+        require(expected_relations == got_relations, "relation set mismatch");
         relation_total += got_relations.size();
         for (int l = 0; l < 12; ++l) for (int mi = 0; mi < 3; ++mi) {
             require(raw.hist.at({ec.name, bound, rid, NAMES[l], MODS[mi]}) == got_hist[l][mi], "histogram mismatch");
