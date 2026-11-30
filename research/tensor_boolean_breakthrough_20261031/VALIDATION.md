@@ -2574,3 +2574,17 @@ PASS 672 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
 ```
 
 [pcc:unverified]
+
+## 2026-11-30 Lean 4.35 source-port replay
+
+The pinned external source was also ported to Lean 4.35.0 and mathlib commit
+`cfc55fc58714a59dc06e6e79edc6d1d95140d3c2`. The exported theorem source
+files are unchanged. The joint target command completed 4,534 jobs, and a new
+axiom print returned the same three standard axioms for both theorems. The
+portable patch, exact pins, verifier, retained ENOSPC attempt and succeeding
+independent replay are recorded in
+[`lean435_port/`](lean435_port/README.md). The patch itself passed a
+detached-base `git apply --unidiff-zero --check`, applied without fuzz, and
+the replay completed all 4,534 jobs with the same axiom output.
+
+[pcc:unverified]
