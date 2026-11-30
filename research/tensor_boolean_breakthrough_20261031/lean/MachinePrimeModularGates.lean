@@ -1,0 +1,816 @@
+import MachinePrimeHowellFermatInverse
+
+/-!
+# Boolean-gate implementation of prime-modulus multiplication
+
+This file refines modular multiplication into explicit fixed-width Boolean
+circuits.  The full-adder and word layer is a cleaned extraction of the
+repository-history proof at commit `d96ab324b559024e40a92cc4e9de5729bc08827d`.
+The new prime-modulus layer uses one-subtraction modular addition and a
+double-and-add multiplier.
+
+Only emitted XOR/AND/OR gates are counted.  Input bit extraction, list storage,
+indexing, allocation, and conversion remain separate costs.
+-/
+
+namespace TensorBoundaryBounds.PrimeModularGates
+
+/-- A circuit result paired with its emitted Boolean-gate count. -/
+structure Gated (α : Type*) where
+  value : α
+  gates : ℕ
+
+def emitXor (a b : Bool) : Gated Bool := ⟨a ^^ b, 1⟩
+def emitAnd (a b : Bool) : Gated Bool := ⟨a && b, 1⟩
+def emitOr (a b : Bool) : Gated Bool := ⟨a || b, 1⟩
+
+/-- Standard five-gate full adder: two XOR, two AND, and one OR. -/
+def fullAdder (a b carry : Bool) : Gated (Bool × Bool) :=
+  let p := emitXor a b
+  let sum := emitXor p.value carry
+  let g := emitAnd a b
+  let h := emitAnd p.value carry
+  let nextCarry := emitOr g.value h.value
+  ⟨(sum.value, nextCarry.value),
+    p.gates + sum.gates + g.gates + h.gates + nextCarry.gates⟩
+
+theorem fullAdder_identity (a b carry : Bool) :
+    a.toNat + b.toNat + carry.toNat =
+      (fullAdder a b carry).value.1.toNat +
+        2 * (fullAdder a b carry).value.2.toNat := by
+  cases a <;> cases b <;> cases carry <;> decide
+
+@[simp] theorem fullAdder_gates (a b carry : Bool) :
+    (fullAdder a b carry).gates = 5 := by
+  rfl
+
+/-- Decode an LSB-first Boolean word. -/
+def decode : List Bool → ℕ
+  | [] => 0
+  | b :: bits => b.toNat + 2 * decode bits
+
+theorem decode_bound (bits : List Bool) : decode bits < 2 ^ bits.length := by
+  induction bits with
+  | nil => decide
+  | cons b bits ih =>
+      cases b <;>
+        simp only [decode, Bool.toNat_false, Bool.toNat_true, List.length_cons,
+          pow_succ] <;> omega
+
+/-- LSB-first ripple addition.  The arithmetic theorems admit equal-length
+inputs and retain the final carry. -/
+def ripple : Bool → List Bool → List Bool → Gated (List Bool × Bool)
+  | carry, [], [] => ⟨([], carry), 0⟩
+  | carry, a :: as, b :: bs =>
+      let head := fullAdder a b carry
+      let tail := ripple head.value.2 as bs
+      ⟨(head.value.1 :: tail.value.1, tail.value.2),
+        head.gates + tail.gates⟩
+  | carry, _, _ => ⟨([], carry), 0⟩
+
+theorem ripple_length (carry : Bool) (xs ys : List Bool)
+    (hLength : xs.length = ys.length) :
+    (ripple carry xs ys).value.1.length = xs.length := by
+  induction xs generalizing ys carry with
+  | nil =>
+      cases ys with
+      | nil => rfl
+      | cons _ _ => simp at hLength
+  | cons a as ih =>
+      cases ys with
+      | nil => simp at hLength
+      | cons b bs =>
+          have hTail : as.length = bs.length := Nat.succ.inj hLength
+          have h := ih (carry := (fullAdder a b carry).value.2)
+            (ys := bs) hTail
+          simpa only [ripple, List.length_cons] using congrArg Nat.succ h
+
+theorem ripple_identity (carry : Bool) (xs ys : List Bool)
+    (hLength : xs.length = ys.length) :
+    decode (ripple carry xs ys).value.1 +
+        2 ^ xs.length * (ripple carry xs ys).value.2.toNat =
+      decode xs + decode ys + carry.toNat := by
+  induction xs generalizing ys carry with
+  | nil =>
+      cases ys with
+      | nil => simp [ripple, decode]
+      | cons _ _ => simp at hLength
+  | cons a as ih =>
+      cases ys with
+      | nil => simp at hLength
+      | cons b bs =>
+          have hTail : as.length = bs.length := Nat.succ.inj hLength
+          have hInd := ih (carry := (fullAdder a b carry).value.2)
+            (ys := bs) hTail
+          have hHead := fullAdder_identity a b carry
+          simp only [ripple, decode, List.length_cons, pow_succ]
+          nlinarith [hInd, hHead]
+
+theorem ripple_gates (carry : Bool) (xs ys : List Bool)
+    (hLength : xs.length = ys.length) :
+    (ripple carry xs ys).gates = 5 * xs.length := by
+  induction xs generalizing ys carry with
+  | nil =>
+      cases ys with
+      | nil => rfl
+      | cons _ _ => simp at hLength
+  | cons a as ih =>
+      cases ys with
+      | nil => simp at hLength
+      | cons b bs =>
+          have hTail : as.length = bs.length := Nat.succ.inj hLength
+          have hInd := ih (carry := (fullAdder a b carry).value.2)
+            (ys := bs) hTail
+          simp only [ripple, fullAdder_gates, hInd, List.length_cons]
+          omega
+
+theorem ripple_residue (carry : Bool) (xs ys : List Bool)
+    (hLength : xs.length = ys.length) :
+    decode (ripple carry xs ys).value.1 =
+      (decode xs + decode ys + carry.toNat) % (2 ^ xs.length) := by
+  have hIdentity := ripple_identity carry xs ys hLength
+  have hBound := decode_bound (ripple carry xs ys).value.1
+  rw [ripple_length carry xs ys hLength] at hBound
+  calc
+    decode (ripple carry xs ys).value.1 =
+        (decode (ripple carry xs ys).value.1 +
+          2 ^ xs.length * (ripple carry xs ys).value.2.toNat) %
+            (2 ^ xs.length) := by
+      simp [Nat.add_mod, Nat.mod_eq_of_lt hBound]
+    _ = (decode xs + decode ys + carry.toNat) % (2 ^ xs.length) :=
+      congrArg (fun n => n % (2 ^ xs.length)) hIdentity
+
+/-! ### Fixed-width words -/
+
+def encode : ℕ → ℕ → List Bool
+  | 0, _ => []
+  | width + 1, n => n.bodd :: encode width (n / 2)
+
+theorem encode_length (width n : ℕ) : (encode width n).length = width := by
+  induction width generalizing n with
+  | zero => rfl
+  | succ width ih => simp only [encode, List.length_cons, ih]
+
+theorem encode_quotient (width n : ℕ) :
+    decode (encode width n) + 2 ^ width * (n / 2 ^ width) = n := by
+  induction width generalizing n with
+  | zero => simp [encode, decode]
+  | succ width ih =>
+      have hInd := ih (n / 2)
+      have hDiv : n / 2 / 2 ^ width = n / 2 ^ (width + 1) := by
+        rw [Nat.div_div_eq_div_mul, pow_succ, Nat.mul_comm 2 (2 ^ width)]
+      rw [hDiv, pow_succ] at hInd
+      have hModDiv := Nat.mod_add_div n 2
+      simp only [encode, decode]
+      rw [← Nat.mod_two_of_bodd, pow_succ]
+      nlinarith [hInd, hModDiv]
+
+theorem encode_mod (width n : ℕ) :
+    decode (encode width n) = n % 2 ^ width := by
+  have hIdentity := encode_quotient width n
+  have hBound := decode_bound (encode width n)
+  rw [encode_length] at hBound
+  calc
+    decode (encode width n) =
+        (decode (encode width n) + 2 ^ width * (n / 2 ^ width)) %
+          2 ^ width := by
+      simp [Nat.add_mod, Nat.mod_eq_of_lt hBound]
+    _ = n % 2 ^ width := congrArg (fun value => value % 2 ^ width) hIdentity
+
+abbrev Word (width : ℕ) := {bits : List Bool // bits.length = width}
+
+def ofNatWord (width n : ℕ) : Word width :=
+  ⟨encode width n, encode_length width n⟩
+
+def wordNat {width : ℕ} (word : Word width) : ℕ := decode word.val
+
+theorem ofNatWord_nat (width n : ℕ) :
+    wordNat (ofNatWord width n) = n % 2 ^ width := by
+  exact encode_mod width n
+
+theorem wordNat_lt {width : ℕ} (word : Word width) :
+    wordNat word < 2 ^ width := by
+  simpa only [wordNat, word.property] using decode_bound word.val
+
+def addWord {width : ℕ} (x y : Word width) : Gated (Word width) :=
+  let sum := ripple false x.val y.val
+  ⟨⟨sum.value.1,
+      (ripple_length false x.val y.val
+        (x.property.trans y.property.symm)).trans x.property⟩,
+    sum.gates⟩
+
+theorem addWord_nat {width : ℕ} (x y : Word width) :
+    wordNat (addWord x y).value = (wordNat x + wordNat y) % 2 ^ width := by
+  simpa only [addWord, wordNat, x.property, Bool.toNat_false, Nat.add_zero]
+    using ripple_residue false x.val y.val
+      (x.property.trans y.property.symm)
+
+@[simp] theorem addWord_gates {width : ℕ} (x y : Word width) :
+    (addWord x y).gates = 5 * width := by
+  simpa only [addWord, x.property] using
+    ripple_gates false x.val y.val (x.property.trans y.property.symm)
+
+/-! ### Complement, subtraction, and Boolean mux -/
+
+def invertBits : List Bool → Gated (List Bool)
+  | [] => ⟨[], 0⟩
+  | bit :: bits =>
+      let head := emitXor bit true
+      let tail := invertBits bits
+      ⟨head.value :: tail.value, head.gates + tail.gates⟩
+
+theorem invertBits_length (bits : List Bool) :
+    (invertBits bits).value.length = bits.length := by
+  induction bits with
+  | nil => rfl
+  | cons bit bits ih => simp only [invertBits, List.length_cons, ih]
+
+theorem invertBits_sum (bits : List Bool) :
+    decode (invertBits bits).value + decode bits + 1 = 2 ^ bits.length := by
+  induction bits with
+  | nil => rfl
+  | cons bit bits ih =>
+      cases bit with
+      | false =>
+          change (1 + 2 * decode (invertBits bits).value) +
+            (0 + 2 * decode bits) + 1 = 2 ^ (bits.length + 1)
+          rw [pow_succ]
+          omega
+      | true =>
+          change (0 + 2 * decode (invertBits bits).value) +
+            (1 + 2 * decode bits) + 1 = 2 ^ (bits.length + 1)
+          rw [pow_succ]
+          omega
+
+@[simp] theorem invertBits_gates (bits : List Bool) :
+    (invertBits bits).gates = bits.length := by
+  induction bits with
+  | nil => rfl
+  | cons bit bits ih =>
+      simp only [invertBits, emitXor, ih, List.length_cons]
+      omega
+
+/-- Fixed-width subtraction with the final no-borrow carry retained. -/
+def subWord {width : ℕ} (x y : Word width) : Gated (Word width × Bool) :=
+  let inverted := invertBits y.val
+  let difference := ripple true x.val inverted.value
+  ⟨(⟨difference.value.1,
+      (ripple_length true x.val inverted.value
+        (x.property.trans
+          (y.property.symm.trans (invertBits_length y.val).symm))).trans
+            x.property⟩,
+      difference.value.2),
+    inverted.gates + difference.gates⟩
+
+theorem subWord_identity {width : ℕ} (x y : Word width) :
+    wordNat (subWord x y).value.1 +
+        2 ^ width * (subWord x y).value.2.toNat + wordNat y =
+      wordNat x + 2 ^ width := by
+  have hLength : x.val.length = (invertBits y.val).value.length :=
+    x.property.trans (y.property.symm.trans (invertBits_length y.val).symm)
+  have hRipple := ripple_identity true x.val (invertBits y.val).value hLength
+  have hInvert := invertBits_sum y.val
+  simp only [Bool.toNat_true] at hRipple
+  simp only [subWord, wordNat, x.property, y.property] at hRipple hInvert ⊢
+  omega
+
+theorem subWord_carry_eq_true_iff {width : ℕ} (x y : Word width) :
+    (subWord x y).value.2 = true ↔ wordNat y ≤ wordNat x := by
+  have hIdentity := subWord_identity x y
+  have hDifferenceBound := wordNat_lt (subWord x y).value.1
+  cases hCarry : (subWord x y).value.2 with
+  | false =>
+      simp only [hCarry, Bool.toNat_false, Nat.mul_zero, Nat.add_zero] at hIdentity
+      simp only [Bool.false_eq_true, false_iff]
+      intro hLe
+      omega
+  | true =>
+      simp only [hCarry, Bool.toNat_true] at hIdentity
+      simp only [true_iff]
+      omega
+
+theorem subWord_nat_of_le {width : ℕ} (x y : Word width)
+    (hLe : wordNat y ≤ wordNat x) :
+    wordNat (subWord x y).value.1 = wordNat x - wordNat y := by
+  have hIdentity := subWord_identity x y
+  have hCarry := (subWord_carry_eq_true_iff x y).mpr hLe
+  simp only [hCarry, Bool.toNat_true] at hIdentity
+  omega
+
+theorem subWord_nat_of_lt {width : ℕ} (x y : Word width)
+    (hLt : wordNat x < wordNat y) :
+    wordNat (subWord x y).value.1 =
+      wordNat x + 2 ^ width - wordNat y := by
+  have hIdentity := subWord_identity x y
+  have hCarry : (subWord x y).value.2 = false := by
+    cases h : (subWord x y).value.2
+    · rfl
+    · exact (Nat.not_le_of_lt hLt ((subWord_carry_eq_true_iff x y).mp h)).elim
+  simp only [hCarry, Bool.toNat_false, Nat.mul_zero, Nat.add_zero] at hIdentity
+  omega
+
+@[simp] theorem subWord_gates {width : ℕ} (x y : Word width) :
+    (subWord x y).gates = 6 * width := by
+  have hLength : x.val.length = (invertBits y.val).value.length :=
+    x.property.trans (y.property.symm.trans (invertBits_length y.val).symm)
+  simp only [subWord, invertBits_gates, ripple_gates true x.val
+    (invertBits y.val).value hLength, y.property]
+  omega
+
+/-- Three-gate Boolean mux: output `x` when `select` is true, else `y`. -/
+def muxBit (select x y : Bool) : Gated Bool :=
+  let difference := emitXor x y
+  let chosen := emitAnd select difference.value
+  let output := emitXor y chosen.value
+  ⟨output.value, difference.gates + chosen.gates + output.gates⟩
+
+theorem muxBit_value (select x y : Bool) :
+    (muxBit select x y).value = if select then x else y := by
+  cases select <;> cases x <;> cases y <;> decide
+
+@[simp] theorem muxBit_gates (select x y : Bool) :
+    (muxBit select x y).gates = 3 := by
+  rfl
+
+def muxBits (select : Bool) : List Bool → List Bool → Gated (List Bool)
+  | [], [] => ⟨[], 0⟩
+  | x :: xs, y :: ys =>
+      let head := muxBit select x y
+      let tail := muxBits select xs ys
+      ⟨head.value :: tail.value, head.gates + tail.gates⟩
+  | _, _ => ⟨[], 0⟩
+
+theorem muxBits_value (select : Bool) (xs ys : List Bool)
+    (hLength : xs.length = ys.length) :
+    (muxBits select xs ys).value = if select then xs else ys := by
+  induction xs generalizing ys with
+  | nil =>
+      cases ys with
+      | nil => simp [muxBits]
+      | cons _ _ => simp at hLength
+  | cons x xs ih =>
+      cases ys with
+      | nil => simp at hLength
+      | cons y ys =>
+          have hTail : xs.length = ys.length := Nat.succ.inj hLength
+          simp only [muxBits, muxBit_value, ih ys hTail]
+          split <;> rfl
+
+theorem muxBits_length (select : Bool) (xs ys : List Bool)
+    (hLength : xs.length = ys.length) :
+    (muxBits select xs ys).value.length = xs.length := by
+  rw [muxBits_value select xs ys hLength]
+  split <;> simp [hLength]
+
+theorem muxBits_gates (select : Bool) (xs ys : List Bool)
+    (hLength : xs.length = ys.length) :
+    (muxBits select xs ys).gates = 3 * xs.length := by
+  induction xs generalizing ys with
+  | nil =>
+      cases ys with
+      | nil => rfl
+      | cons _ _ => simp at hLength
+  | cons x xs ih =>
+      cases ys with
+      | nil => simp at hLength
+      | cons y ys =>
+          have hTail : xs.length = ys.length := Nat.succ.inj hLength
+          simp only [muxBits, muxBit_gates, ih ys hTail, List.length_cons]
+          omega
+
+def muxWord {width : ℕ} (select : Bool) (x y : Word width) :
+    Gated (Word width) :=
+  let output := muxBits select x.val y.val
+  ⟨⟨output.value,
+      (muxBits_length select x.val y.val
+        (x.property.trans y.property.symm)).trans x.property⟩,
+    output.gates⟩
+
+theorem muxWord_value {width : ℕ} (select : Bool) (x y : Word width) :
+    (muxWord select x y).value = if select then x else y := by
+  cases select with
+  | false =>
+      apply Subtype.ext
+      change (muxBits false x.val y.val).value = y.val
+      simpa using
+        muxBits_value false x.val y.val (x.property.trans y.property.symm)
+  | true =>
+      apply Subtype.ext
+      change (muxBits true x.val y.val).value = x.val
+      simpa using
+        muxBits_value true x.val y.val (x.property.trans y.property.symm)
+
+@[simp] theorem muxWord_gates {width : ℕ} (select : Bool)
+    (x y : Word width) :
+    (muxWord select x y).gates = 3 * width := by
+  simpa only [muxWord, x.property] using
+    muxBits_gates select x.val y.val (x.property.trans y.property.symm)
+
+/-! ### One-subtraction modular addition -/
+
+def modAddWord {width : ℕ} (modulus : ℕ) (x y : Word width) :
+    Gated (Word width) :=
+  let sum := addWord x y
+  let reduced := subWord sum.value (ofNatWord width modulus)
+  let selected := muxWord reduced.value.2 reduced.value.1 sum.value
+  ⟨selected.value, sum.gates + reduced.gates + selected.gates⟩
+
+@[simp] theorem modAddWord_gates {width : ℕ} (modulus : ℕ)
+    (x y : Word width) :
+    (modAddWord modulus x y).gates = 14 * width := by
+  simp only [modAddWord, addWord_gates, subWord_gates, muxWord_gates]
+  omega
+
+theorem modAddWord_value {width : ℕ} (modulus : ℕ) (x y : Word width) :
+    (modAddWord modulus x y).value =
+      if (subWord (addWord x y).value
+          (ofNatWord width modulus)).value.2 then
+        (subWord (addWord x y).value (ofNatWord width modulus)).value.1
+      else (addWord x y).value := by
+  simp only [modAddWord, muxWord_value]
+
+theorem addWord_nat_of_sum_lt {width : ℕ} (x y : Word width)
+    (hSum : wordNat x + wordNat y < 2 ^ width) :
+    wordNat (addWord x y).value = wordNat x + wordNat y := by
+  rw [addWord_nat, Nat.mod_eq_of_lt hSum]
+
+theorem modAddWord_nat {width modulus : ℕ} (x y : Word width)
+    (_hModulusPositive : 0 < modulus)
+    (hCapacity : 2 * modulus ≤ 2 ^ width)
+    (hx : wordNat x < modulus)
+    (hy : wordNat y < modulus) :
+    wordNat (modAddWord modulus x y).value =
+      (wordNat x + wordNat y) % modulus := by
+  have hSumCapacity : wordNat x + wordNat y < 2 ^ width := by omega
+  have hSum := addWord_nat_of_sum_lt x y hSumCapacity
+  have hModWord : wordNat (ofNatWord width modulus) = modulus := by
+    rw [ofNatWord_nat, Nat.mod_eq_of_lt]
+    omega
+  by_cases hReduce : modulus ≤ wordNat x + wordNat y
+  · have hCarry :
+        (subWord (addWord x y).value
+          (ofNatWord width modulus)).value.2 = true := by
+      apply (subWord_carry_eq_true_iff _ _).mpr
+      rw [hSum, hModWord]
+      exact hReduce
+    have hDifference := subWord_nat_of_le (addWord x y).value
+      (ofNatWord width modulus) (by rw [hSum, hModWord]; exact hReduce)
+    have hDifferenceSmall : wordNat x + wordNat y - modulus < modulus := by
+      omega
+    have hMod : (wordNat x + wordNat y) % modulus =
+        wordNat x + wordNat y - modulus := by
+      rw [Nat.mod_eq_sub_mod hReduce,
+        Nat.mod_eq_of_lt hDifferenceSmall]
+    rw [modAddWord_value, hCarry, ite_eq_left rfl]
+    rw [hDifference, hSum, hModWord, hMod]
+  · have hLt : wordNat x + wordNat y < modulus := Nat.lt_of_not_ge hReduce
+    have hCarry :
+        (subWord (addWord x y).value
+          (ofNatWord width modulus)).value.2 = false := by
+      cases h : (subWord (addWord x y).value
+          (ofNatWord width modulus)).value.2
+      · rfl
+      · have hLe := (subWord_carry_eq_true_iff (addWord x y).value
+          (ofNatWord width modulus)).mp h
+        rw [hSum, hModWord] at hLe
+        exact (Nat.not_le_of_lt hLt hLe).elim
+    have hMod := Nat.mod_eq_of_lt hLt
+    rw [modAddWord_value, hCarry, ite_eq_right Bool.false_ne_true, hSum, hMod]
+
+theorem modAddWord_nat_lt {width modulus : ℕ} (x y : Word width)
+    (hModulusPositive : 0 < modulus)
+    (hCapacity : 2 * modulus ≤ 2 ^ width)
+    (hx : wordNat x < modulus)
+    (hy : wordNat y < modulus) :
+    wordNat (modAddWord modulus x y).value < modulus := by
+  rw [modAddWord_nat x y hModulusPositive hCapacity hx hy]
+  exact Nat.mod_lt _ hModulusPositive
+
+/-! ### Conditional words and double-and-add multiplication -/
+
+/-- Mask a Boolean word with one selector bit.  This emits one AND gate per
+word bit. -/
+def maskBits (select : Bool) : List Bool → Gated (List Bool)
+  | [] => ⟨[], 0⟩
+  | bit :: bits =>
+      let head := emitAnd select bit
+      let tail := maskBits select bits
+      ⟨head.value :: tail.value, head.gates + tail.gates⟩
+
+theorem maskBits_length (select : Bool) (bits : List Bool) :
+    (maskBits select bits).value.length = bits.length := by
+  induction bits with
+  | nil => rfl
+  | cons bit bits ih => simp only [maskBits, List.length_cons, ih]
+
+theorem maskBits_decode (select : Bool) (bits : List Bool) :
+    decode (maskBits select bits).value = select.toNat * decode bits := by
+  induction bits with
+  | nil => simp [maskBits, decode]
+  | cons bit bits ih =>
+      cases select <;> cases bit <;>
+        simp only [maskBits, emitAnd, decode, Bool.false_and, Bool.true_and,
+          Bool.toNat_false, Bool.toNat_true, ih] <;> omega
+
+@[simp] theorem maskBits_gates (select : Bool) (bits : List Bool) :
+    (maskBits select bits).gates = bits.length := by
+  induction bits with
+  | nil => rfl
+  | cons bit bits ih =>
+      simp only [maskBits, emitAnd, ih, List.length_cons]
+      omega
+
+def maskWord {width : ℕ} (select : Bool) (word : Word width) :
+    Gated (Word width) :=
+  let output := maskBits select word.val
+  ⟨⟨output.value, (maskBits_length select word.val).trans word.property⟩,
+    output.gates⟩
+
+theorem maskWord_nat {width : ℕ} (select : Bool) (word : Word width) :
+    wordNat (maskWord select word).value = select.toNat * wordNat word := by
+  exact maskBits_decode select word.val
+
+@[simp] theorem maskWord_gates {width : ℕ} (select : Bool)
+    (word : Word width) :
+    (maskWord select word).gates = width := by
+  simpa only [maskWord, word.property] using maskBits_gates select word.val
+
+/-- LSB-first double-and-add multiplication.  Each multiplier bit performs
+two modular additions and one word mask. -/
+def modMulBits {width : ℕ} (modulus : ℕ) :
+    Word width → List Bool → Gated (Word width)
+  | _, [] => ⟨ofNatWord width 0, 0⟩
+  | multiplicand, bit :: bits =>
+      let doubled := modAddWord modulus multiplicand multiplicand
+      let tail := modMulBits modulus doubled.value bits
+      let selected := maskWord bit multiplicand
+      let output := modAddWord modulus selected.value tail.value
+      ⟨output.value,
+        doubled.gates + tail.gates + selected.gates + output.gates⟩
+
+@[simp] theorem modMulBits_gates {width : ℕ} (modulus : ℕ)
+    (multiplicand : Word width) (bits : List Bool) :
+    (modMulBits modulus multiplicand bits).gates =
+      29 * width * bits.length := by
+  induction bits generalizing multiplicand with
+  | nil => simp [modMulBits]
+  | cons bit bits ih =>
+      simp only [modMulBits, modAddWord_gates, maskWord_gates,
+        ih, List.length_cons, Nat.mul_succ]
+      omega
+
+theorem maskWord_nat_lt {width modulus : ℕ} (select : Bool)
+    (word : Word width) (hModulusPositive : 0 < modulus)
+    (hWord : wordNat word < modulus) :
+    wordNat (maskWord select word).value < modulus := by
+  rw [maskWord_nat]
+  cases select <;> simp only [Bool.toNat_false, Bool.toNat_true,
+    Nat.zero_mul, Nat.one_mul]
+  · exact hModulusPositive
+  · exact hWord
+
+theorem modMulBits_nat_lt {width modulus : ℕ}
+    (multiplicand : Word width) (bits : List Bool)
+    (hModulusPositive : 0 < modulus)
+    (hCapacity : 2 * modulus ≤ 2 ^ width)
+    (hMultiplicand : wordNat multiplicand < modulus) :
+    wordNat (modMulBits modulus multiplicand bits).value < modulus := by
+  induction bits generalizing multiplicand with
+  | nil =>
+      simp only [modMulBits, ofNatWord_nat, Nat.zero_mod]
+      exact hModulusPositive
+  | cons bit bits ih =>
+      have hDoubled := modAddWord_nat_lt multiplicand multiplicand
+        hModulusPositive hCapacity hMultiplicand hMultiplicand
+      have hTail := ih (modAddWord modulus multiplicand multiplicand).value
+        hDoubled
+      have hSelected := maskWord_nat_lt bit multiplicand
+        hModulusPositive hMultiplicand
+      exact modAddWord_nat_lt _ _ hModulusPositive hCapacity hSelected hTail
+
+theorem modMulBits_nat {width modulus : ℕ}
+    (multiplicand : Word width) (bits : List Bool)
+    (hModulusPositive : 0 < modulus)
+    (hCapacity : 2 * modulus ≤ 2 ^ width)
+    (hMultiplicand : wordNat multiplicand < modulus) :
+    wordNat (modMulBits modulus multiplicand bits).value =
+      (wordNat multiplicand * decode bits) % modulus := by
+  induction bits generalizing multiplicand with
+  | nil => simp [modMulBits, decode, ofNatWord_nat]
+  | cons bit bits ih =>
+      have hDoubled := modAddWord_nat_lt multiplicand multiplicand
+        hModulusPositive hCapacity hMultiplicand hMultiplicand
+      have hTail := modMulBits_nat_lt
+        (modAddWord modulus multiplicand multiplicand).value bits
+        hModulusPositive hCapacity hDoubled
+      have hSelected := maskWord_nat_lt bit multiplicand
+        hModulusPositive hMultiplicand
+      rw [modMulBits]
+      rw [modAddWord_nat _ _ hModulusPositive hCapacity hSelected hTail]
+      rw [maskWord_nat]
+      rw [ih (modAddWord modulus multiplicand multiplicand).value hDoubled]
+      rw [modAddWord_nat multiplicand multiplicand hModulusPositive hCapacity
+        hMultiplicand hMultiplicand]
+      simp only [decode]
+      change
+        (bit.toNat * wordNat multiplicand +
+            ((wordNat multiplicand + wordNat multiplicand) % modulus *
+              decode bits) % modulus) % modulus =
+          (wordNat multiplicand * (bit.toNat + 2 * decode bits)) % modulus
+      change
+        bit.toNat * wordNat multiplicand +
+            ((wordNat multiplicand + wordNat multiplicand) % modulus *
+              decode bits) % modulus ≡
+          wordNat multiplicand * (bit.toNat + 2 * decode bits) [MOD modulus]
+      calc
+        bit.toNat * wordNat multiplicand +
+              ((wordNat multiplicand + wordNat multiplicand) % modulus *
+                decode bits) % modulus ≡
+            bit.toNat * wordNat multiplicand +
+              (wordNat multiplicand + wordNat multiplicand) * decode bits
+              [MOD modulus] :=
+          (Nat.ModEq.refl _).add
+            ((Nat.mod_modEq _ _).trans
+              ((Nat.mod_modEq _ _).mul (Nat.ModEq.refl _)))
+        _ = wordNat multiplicand * (bit.toNat + 2 * decode bits) := by ring
+
+/-! ### Prime-modulus specialization -/
+
+/-- Multiply two natural representatives using `q` multiplier bits and
+`q+1`-bit working words. -/
+def primeModMulCircuit (modulus q a b : ℕ) : Gated (Word (q + 1)) :=
+  modMulBits modulus (ofNatWord (q + 1) a) (encode q b)
+
+@[simp] theorem primeModMulCircuit_gates (modulus q a b : ℕ) :
+    (primeModMulCircuit modulus q a b).gates = 29 * (q + 1) * q := by
+  simp only [primeModMulCircuit, modMulBits_gates, encode_length]
+
+theorem primeModMulCircuit_nat (modulus q a b : ℕ)
+    (hModulusPositive : 0 < modulus)
+    (hModulusWidth : modulus < 2 ^ q)
+    (ha : a < modulus) (hb : b < modulus) :
+    wordNat (primeModMulCircuit modulus q a b).value =
+      (a * b) % modulus := by
+  have hCapacity : 2 * modulus ≤ 2 ^ (q + 1) := by
+    rw [pow_succ]
+    omega
+  have haWidth : a < 2 ^ (q + 1) := by
+    rw [pow_succ]
+    have hPowerPositive : 0 < 2 ^ q := pow_pos (by decide) q
+    omega
+  have haWord : wordNat (ofNatWord (q + 1) a) = a := by
+    rw [ofNatWord_nat, Nat.mod_eq_of_lt haWidth]
+  have hbBits : decode (encode q b) = b := by
+    rw [encode_mod, Nat.mod_eq_of_lt (hb.trans hModulusWidth)]
+  rw [primeModMulCircuit]
+  rw [modMulBits_nat _ _ hModulusPositive hCapacity (by simpa [haWord])]
+  rw [haWord, hbBits]
+
+theorem primeModMulCircuit_nat_lt (modulus q a b : ℕ)
+    (hModulusPositive : 0 < modulus)
+    (hModulusWidth : modulus < 2 ^ q)
+    (ha : a < modulus) (hb : b < modulus) :
+    wordNat (primeModMulCircuit modulus q a b).value < modulus := by
+  rw [primeModMulCircuit_nat modulus q a b hModulusPositive hModulusWidth ha hb]
+  exact Nat.mod_lt _ hModulusPositive
+
+/-- Canonical prime-field multiplier, with `Nat.size N` input bits and one
+extra working bit. -/
+def canonicalPrimeModMulCircuit {N : ℕ} [NeZero N] (a b : ZMod N) :
+    Gated (Word (Nat.size N + 1)) :=
+  primeModMulCircuit N (Nat.size N) a.val b.val
+
+@[simp] theorem canonicalPrimeModMulCircuit_gates {N : ℕ} [NeZero N]
+    (a b : ZMod N) :
+    (canonicalPrimeModMulCircuit a b).gates =
+      29 * (Nat.size N + 1) * Nat.size N := by
+  exact primeModMulCircuit_gates N (Nat.size N) a.val b.val
+
+theorem canonicalPrimeModMulCircuit_nat {N : ℕ} [NeZero N]
+    (a b : ZMod N) :
+    wordNat (canonicalPrimeModMulCircuit a b).value = (a * b).val := by
+  have hPositive : 0 < N := Nat.pos_of_ne_zero (NeZero.ne N)
+  rw [canonicalPrimeModMulCircuit,
+    primeModMulCircuit_nat N (Nat.size N) a.val b.val hPositive
+      (Nat.lt_size_self N) a.val_lt b.val_lt]
+  exact (ZMod.val_mul a b).symm
+
+/-- Interpret the output word as a residue modulo `N`. -/
+def wordValueMod (N : ℕ) {width : ℕ} (word : Word width) : ZMod N :=
+  wordNat word
+
+theorem canonicalPrimeModMulCircuit_value {N : ℕ} [NeZero N]
+    (a b : ZMod N) :
+    wordValueMod N (canonicalPrimeModMulCircuit a b).value = a * b := by
+  unfold wordValueMod
+  rw [canonicalPrimeModMulCircuit_nat]
+  exact ZMod.natCast_zmod_val (a * b)
+
+theorem canonicalPrimeModMulCircuit_nat_lt {N : ℕ} [NeZero N]
+    (a b : ZMod N) :
+    wordNat (canonicalPrimeModMulCircuit a b).value < N := by
+  rw [canonicalPrimeModMulCircuit_nat]
+  exact (a * b).val_lt
+
+end TensorBoundaryBounds.PrimeModularGates
+
+namespace TensorBoundaryBounds.PrimeModularGates
+
+open PrimeHowellFermatInverse
+
+/-! ### Concrete Howell multiplication price -/
+
+/-- Boolean gates charged for one `L`-bit modular multiplication.  The first
+argument is retained to match the scheduled-cost interface.  This price counts
+only emitted gates, not input extraction, representation, allocation, memory,
+or conversion. -/
+def PrimeModMulGateCost (_m L : ℕ) : ℕ := 29 * (L + 1) * L
+
+theorem canonicalPrimeModMulCircuit_gates_le_scheduled
+    {N : ℕ} [NeZero N] (a b : ZMod N) (m L : ℕ)
+    (hBits : Nat.size N ≤ L) :
+    (canonicalPrimeModMulCircuit a b).gates ≤ PrimeModMulGateCost m L := by
+  rw [canonicalPrimeModMulCircuit_gates]
+  unfold PrimeModMulGateCost
+  calc
+    29 * (Nat.size N + 1) * Nat.size N =
+        29 * ((Nat.size N + 1) * Nat.size N) := by ring
+    _ ≤ 29 * ((L + 1) * L) := Nat.mul_le_mul_left 29
+      (Nat.mul_le_mul (Nat.add_le_add_right hBits 1) hBits)
+    _ = 29 * (L + 1) * L := by ring
+
+theorem primeModMulGateCost_le_lengthQuadratic (m L : ℕ) :
+    PrimeModMulGateCost m L ≤ 29 * (L + 1) ^ 2 := by
+  unfold PrimeModMulGateCost
+  calc
+    29 * (L + 1) * L ≤ 29 * (L + 1) * (L + 1) :=
+      Nat.mul_le_mul_left (29 * (L + 1)) (Nat.le_succ L)
+    _ = 29 * (L + 1) ^ 2 := by ring
+
+/-- The four-row Fermat Howell component is subexponential along the
+production schedule with the multiplication price instantiated by the
+verified double-and-add circuit.  No multiplication-cost premise remains. -/
+theorem fourRowConcretePrimeModHowell_along_production_schedule
+    (addSubNegBitCost zeroTestBitCost writeBitCost conversionBitCost :
+      ℕ → ℕ → ℕ)
+    (addSubNegBound : ∀ m L,
+      addSubNegBitCost m L ≤ 29 * (L + 1) ^ 2)
+    (zeroTestBound : ∀ m L,
+      zeroTestBitCost m L ≤ 29 * (L + 1) ^ 2)
+    (writeBound : ∀ m L,
+      writeBitCost m L ≤ 29 * (L + 1) ^ 2)
+    (conversionBound : ∀ m L,
+      conversionBitCost m L ≤ 29 * (L + 1) ^ 2) :
+    AlongScheduleSubexponential
+      (FourRowFermatHowellScheduledBitWork addSubNegBitCost
+        PrimeModMulGateCost zeroTestBitCost writeBitCost conversionBitCost)
+      ProductionGrowingSchedule := by
+  exact fourRowFermatHowellScheduledBitWork_along_production_schedule
+    addSubNegBitCost PrimeModMulGateCost zeroTestBitCost writeBitCost
+    conversionBitCost 29 2 addSubNegBound primeModMulGateCost_le_lengthQuadratic
+    zeroTestBound writeBound conversionBound
+
+/-- Adapter composition with the verified modular multiplier substituted for
+the formerly abstract multiplication-price function.  Relation collection,
+non-Howell overhead, semantic correctness, and retry independence remain
+explicit premises. -/
+theorem concretePrimeModHowell_bit_bounds_imply_adapter_subexponential
+    {SemanticallyCorrect RoundCostSeedIndependent : Prop}
+    {relationCost otherOverhead : ℕ → ℕ → ℕ}
+    (addSubNegBitCost zeroTestBitCost writeBitCost conversionBitCost :
+      ℕ → ℕ → ℕ)
+    (semanticCorrect : SemanticallyCorrect)
+    (roundCostSeedIndependent : RoundCostSeedIndependent)
+    (relationCoefficient relationPolynomialCoefficient relationDegree : ℕ)
+    (relationCoefficientPositive : 0 < relationCoefficient)
+    (relationBound : ∀ m L,
+      relationCost m L ≤ DenseRelationPolynomialEnvelope relationCoefficient
+        relationPolynomialCoefficient relationDegree m L)
+    (otherCoefficient otherDegree : ℕ)
+    (otherBound : ∀ m L,
+      otherOverhead m L ≤
+        LengthPolynomialCost otherCoefficient otherDegree m L)
+    (addSubNegBound : ∀ m L,
+      addSubNegBitCost m L ≤ 29 * (L + 1) ^ 2)
+    (zeroTestBound : ∀ m L,
+      zeroTestBitCost m L ≤ 29 * (L + 1) ^ 2)
+    (writeBound : ∀ m L,
+      writeBitCost m L ≤ 29 * (L + 1) ^ 2)
+    (conversionBound : ∀ m L,
+      conversionBitCost m L ≤ 29 * (L + 1) ^ 2) :
+    SemanticallyCorrect ∧ RoundCostSeedIndependent ∧
+      AlongScheduleSubexponential
+        (TwoRetryAdapterCost ConcreteExplicitEngineCost relationCost
+          (FermatHowellAugmentedOverhead otherOverhead addSubNegBitCost
+            PrimeModMulGateCost zeroTestBitCost writeBitCost
+            conversionBitCost))
+        ProductionGrowingSchedule := by
+  exact fourRowFermatHowell_bit_bounds_imply_adapter_subexponential
+    addSubNegBitCost PrimeModMulGateCost zeroTestBitCost writeBitCost
+    conversionBitCost semanticCorrect roundCostSeedIndependent
+    relationCoefficient relationPolynomialCoefficient relationDegree
+    relationCoefficientPositive relationBound otherCoefficient otherDegree
+    otherBound 29 2 addSubNegBound primeModMulGateCost_le_lengthQuadratic
+    zeroTestBound writeBound conversionBound
+
+end TensorBoundaryBounds.PrimeModularGates
