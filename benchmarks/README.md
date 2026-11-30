@@ -4672,3 +4672,17 @@ recoveries with added transport work. The first invalid record remains intact.
 Exact counters only; no timing ratio, S-score or external performance comparison.
 
 - 2026-11-30 — [Fixed80-prime/field239 complete matched endpoint panel](20261130-conductor80-field239-endpoints-resume-b-l0/): 6762rows,1372recovered logs,301056scalar calls,2240paired cores and both independent GP replays PASS; L0 timing INVALID/unadmitted. All32targets/six measured rounds/7scalars retained; q32bits, ell80bits. Censored predecessor preserved; global End proof review/conventional80 model open.
+
+Signed base-x dispatcher and CM carrier counts (outside the admitted speed table):
+[record1749Z](20261130-p192-degree311-basex-carrier/README.md). Complete48-point
+F49 signed census,45P192 calls and five transported carrier points match their
+references; fresh O2 replay and eight corruption controls pass. ActualR6 core
+938M/934A/1I, with scaling and both guards separate. No equivalent-cost ratio,
+external performance comparison or full-order scalar extraction is claimed.
+
+Guarded polynomial-jet counts (outside the admitted speed table):
+[record1815Z](20261130-p192-degree311-guarded-jet/README.md). Actual P192 core
+938M/934A/1I to645M/632A/1I, retaining scaling and both guards; toy finite cost
+increases14M/10A to29M/16A. Complete signed scopes, fresh replay, eight corrupted
+copies and an on-curve wrong-derivative control qualify. No timing ratio,
+external performance comparison or full-order scalar extraction is claimed.

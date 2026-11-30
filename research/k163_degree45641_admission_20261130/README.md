@@ -91,6 +91,27 @@ counts, the 20-coefficient forward-image digest, and three known-false
 mutations (wrong endpoint, failed signed composition, changed image). Its
 self-test passes on the frozen result.
 
+The repository cost-study fixture can be reconstructed without rerunning the
+degree-45,641 producer. `k163_endpoint_cost prepare-retained` binds the frozen
+`forward-dual.json` bytes to the SHA-256 above, forms the curve-equation cubic
+for its retained generator y-coordinate, and requires
+`gcd(f, X^(2^163) + X)` to have degree one before accepting the recovered
+base-field x-coordinate. It then applies the ordinary on-curve, wrong-model,
+and subgroup-order checks. This is deterministic certificate extraction, not
+a cost experiment or weakness result.
+
+For low-footprint independent replay of that extraction boundary, the
+standalone crate also provides `k163-retained-fixture-check`. It imports the
+repository field, polynomial, and curve sources directly, rather than linking
+the monolithic library, and applies the same digest, degree-one gcd,
+wrong-model, and subgroup gates.
+
+The native checker reconstructs
+`x = 0x457fab51168db11117dc1614ced7e56c07ba0d957`; the degree-one gcd,
+endpoint equation, wrong-`b=1` rejection, and multiplication by the NIST
+subgroup order all pass. [pcc:unverified] This coordinate is a deterministic
+fixture value, not evidence that the endpoint DLP is cheaper.
+
 ## Cost boundary
 
 The accepted single run reports 772,441,690 GF(2^163) additions,
