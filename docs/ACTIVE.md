@@ -25,10 +25,12 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Measure fixed80-bit compact isogeny endpoints on the independently qualified239/244-bit fields: field239 full native run active under20261130T1706Z-conductor80-field239-endpoints-l0; field244 queued, original32target/sixround workload retained (Codex, branch research/conductor80-additional-fields-20261130; source PRs6047/6051/6060/6063 merged, result continuation pending). [pcc:unverified]
+
 - [x] Coordinate-index follow-up for synthetic split-cover relations (Codex, started 2026-11-30, branch codex/cover-coordinate-index-20261130, PR #6052)
 
 - [ ] Exercise degree-311 public transport and compare Round72 source/codomain witnesses, recovered scalars and separate transport/solver/verification costs (Codex, started 2026-11-30, branch codex/p192-degree311-round72-endpoint-source-20261130; bridge results PR #6044 published with 23 remote study blobs checked; bridge source #5892 merged; nine-fixture endpoint matrix prospective, no complete endpoint run yet). [pcc:unverified]
-- [ ] Bind the actual80-bit compact model to a global normalization/genus/descent/dual/End-conductor certificate with executable hypotheses and explicit finite quotient controls; retain conventional80-bit coefficients as a separate criterion (Codex, started 2026-11-30, branch research/conductor80-compact-certificate-20261130, tracking PR #6034, continuation PR #6035). [pcc:unverified]
+- [ ] Complete independent mathematical review of the actual80 compact normalization/descent/dual/CM-stability proof argument (merged PR6045) and compute conventional80-bit target Weierstrass coefficients; native100-prefix/99-identity binding and explicit finite quotient controls are complete, original certified80-bit goal stays active (Codex, branch research/conductor80-compact-certificate-20261130). [pcc:unverified]
 
 - [x] Integrate the existing odd-prime genus-3 rational quadratic cover as a
   third bounded `curve-transfer-sweep` provider, with checked geometry,
@@ -150,12 +152,15 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `RESIDUAL_QUINTIC_LINE_SCAN_ADVANCE_BUT_TRIPLE_DOMINATED`).
   [pcc:unverified]
 
-- [ ] Preregister a batched residual-section experiment that removes or
-  amortizes the cubic triple layer—starting from the measured 25,052 unique
-  sections versus 32,984 triples—using exterior/Klein incidence or a product
-  tree, with an explicit output-sensitive complexity expression and the same
-  generic-pair, residual-quintic, wrong-orientation, replay, mutation, and Lean
-  controls (Codex, Protocol 014 proposed 2026-11-30).
+- [ ] Preregister and test a pair-pencil Dickson-gcd locator that replaces the
+  cubic triple layer: for each base-point pair, divide the target-conditioned
+  section-pencil norm by its three known roots, then solve the two
+  root-of-unity conditions `P(t)^n=1` and `D_n(S(t),P(t))=2` by a univariate
+  gcd in the projective pencil parameter. Retain direct pencil enumeration,
+  residual-quintic, generic-pair, wrong-orientation, exact replay, mutation,
+  and Lean controls with complete symbolic-polynomial/gcd accounting (Codex,
+  Protocol 014, branch `research/primefield-ic-pair-pencil-dickson-20261130`,
+  started 2026-11-30, draft registration PR #6069).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
