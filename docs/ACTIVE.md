@@ -51,13 +51,16 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `LIFTED_COFACTOR_STOP`).
   [pcc:unverified]
 
-- [ ] Test the reciprocal-quartic sector: generate candidates as two inverse
+- [x] Test the reciprocal-quartic sector: generate candidates as two inverse
   root pairs, apply exact triangular inversion, and compare witness coverage
   with complete quartics and deterministically shuffled pairings (Codex,
   started 2026-11-30, branch
   research/primefield-ic-reciprocal-quartic-20261130, source PR #6018 merged;
   continuation branch research/primefield-ic-reciprocal-quartic-result-20261130,
-  draft PR #6020).
+  source/control PR #6020 merged early, final result PR pending;
+  byte-identical candidate/control replay recalled 7/255 versus 12/255
+  witnesses with zero false positives, independent reconstruction and seven
+  mutations passed; `RECIPROCAL_SECTOR_COVERAGE`).
   [pcc:unverified]
 
 - [ ] Implement coordinate-only compact-point membership/projection/lift and explicit reverse-kernel certificate for the actual80-bit model before matched endpoint integration (Codex, started 2026-11-30, branch research/conductor-compact-point-interface-20261130). [pcc:unverified]
