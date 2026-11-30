@@ -84,6 +84,8 @@ lean_lib TensorBoundaryBounds where
     `MachineFailureBound, `MachinePositiveSuccess, `MachineParameterSchedule,
     `MachineRoundOutput, `MachinePrimeOrderSchedule, `MachinePrimeOrderOutput,
     `MachinePrimeHowell, `MachinePrimeHowellCost, `MachinePrimeHowellEagerCost,
+    `MachinePrimeHowellBitCost, `MachinePrimeHowellFermatInverse,
+    `MachinePrimeHowellRowBound,
     `MachinePrimeRetry, `MachinePrimeCoverage,
     `MachinePrimeCoverageGrowth, `GrowingArityQuantifierGap,
     `GrowingArityDiagonalSchedule,

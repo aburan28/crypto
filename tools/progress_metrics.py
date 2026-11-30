@@ -1780,8 +1780,43 @@ def p192_degree311_guarded_jet(ref, since):
                  source=f"{path}@{commit}")
 
 
+def p192_degree311_signed_extension_jet(ref, since):
+    """Copy recorded native counters; retain separate units and toy regression."""
+    path = "benchmarks/records/20261130T1856Z-p192-degree311-signed-extension-jet.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.degree311.signed_extension_jet.{metric['name']}", metric["value"],
+                 date=date, problem="p192-degree311-signed-extension-jet",
+                 unit=metric["unit"], better="neutral",
+                 label="Signed extension jets: native call counts; constants subset of M, toy regression retained; no timing or extraction admission",
+                 source=f"{path}@{commit}")
+
+
+
+def p192_round72_public_coverage(ref, since):
+    """Copy native bounded-coverage counters; keep units and opaque costs separate."""
+    path = "benchmarks/records/20261130T1939Z-p192-round72-public-coverage.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.round72.public_coverage.{metric['name']}", metric["value"],
+                 date=date, problem="p192-round72-public-coverage",
+                 unit=metric["unit"], better="neutral",
+                 label="Native fixed-prefix coordinate search and checker counters; no full-order extraction or timing admission",
+                 source=f"{path}@{commit}")
+
+
 def main():
     a = args()
+    p192_round72_public_coverage(a.ref, a.since)
+    p192_degree311_signed_extension_jet(a.ref, a.since)
     p192_degree311_guarded_jet(a.ref, a.since)
     p192_degree311_basex_carrier(a.ref, a.since)
     p192_degree311_endpoint_requalified(a.ref, a.since)

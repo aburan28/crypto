@@ -699,6 +699,150 @@ Lemma 6.5 and Section 6.4 of the pinned `ECDLPv2/v2/paper.pdf`, the merged
 
 [pcc:unverified]
 
+## 2026-11-30 conditional eager Howell bit-work bridge
+
+`MachinePrimeHowellBitCost.lean` converts the checked eager count into an
+explicit conditional bit-work theorem without assigning constant bit time to
+`ZMod` operations. `HowellUnitBitCost` is the maximum of five supplied prices:
+modular ring arithmetic, modular inverse, zero test, array write, and residue
+conversion. Thus the concrete solver call obeys
+
+```text
+EagerPrimeHowellBitWork <=
+  (36*s+6) * max(ring, inverse, zero-test, write, conversion).
+```
+
+The theorem `eagerPrimeHowellBitWork_le_scheduled` connects that actual call
+to `EagerHowellScheduledBitWork` under the sole shape premise
+`s <= rows m L`. Given
+
+```text
+rows m L <= C_r * (L+1)^d_r
+each supplied unit cost m L <= C_u * (L+1)^d_u,
+```
+
+`eagerPrimeHowellBitWork_le_lengthPolynomial` and
+`eagerHowellScheduledBitWork_le_lengthPolynomial` prove the common envelope
+
+```text
+((36*C_r+6)*C_u) * (L+1)^(d_r+d_u).
+```
+
+The scheduled Howell phase is consequently subexponential on
+`ProductionGrowingSchedule`. The final adapter theorem fills this component
+while preserving the relation bound, other overhead bound, semantic
+correctness, and retry seed-independence as explicit premises. The five unit
+cost bounds and the polynomial row bound are also premises: the theorem does
+not establish a Turing-machine runtime for Mathlib's evaluator. In particular,
+the pinned `ZMod.inv` delegates to `Nat.gcdA`, for which the reviewed source
+contains correctness but no checked bit-runtime theorem.
+
+Validation command and result:
+
+```text
+lake build MachinePrimeHowellBitCost
+Build completed successfully (9704 jobs).
+```
+
+A temporary `#print axioms` audit reported `[propext]` for the pure scheduled
+polynomial envelope and `[propext, Classical.choice, Quot.sound]` for the
+fixed-solver, actual-to-scheduled, actual polynomial, scheduled asymptotic, and
+adapter theorems. The audit file was removed.
+
+Repository gates on the committed result branch reported:
+
+```text
+tools/lean/lean-health.sh --diff origin/main
+lean-health: 2 changed file(s), 0 advisory note(s) (never blocking)
+
+python3 tools/prepush_research_gate.py --base origin/main
+STATUS: OK (base=origin/main, claims_touched=0, unverified=0, added_md=0)
+
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+PASS                    800 thm   0 trusted  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The proof-gate process list explicitly contained `MachinePrimeHowellBitCost`.
+
+Sources checked: the repository KB wrapper was unavailable. Direct pinned
+source review used `TensorBoundaryBounds.lean`,
+`ECDLPScheduledPhaseBounds.lean`, `MachinePrimeHowellEagerCost.lean`, and
+Mathlib's `Data/ZMod/Basic.lean` implementation of `ZMod.inv` via `Nat.gcdA`.
+
+[pcc:unverified]
+
+## 2026-11-30 four-row prime-order Howell specialization
+
+`MachinePrimeHowellRowBound.lean` discharges the scheduled row-count premise
+for the pinned formal prime-order machine. The machine parameter `s` is the
+cardinality of the local kernel-row family supplied to Howell. The checked
+prime-order success theorem accepts every `s >= 4`; specializing it to `s=4`
+gives an actual `Fin 4 -> Fin 4 -> ZMod N` eager solver input and preserves the
+existing coverage, draw-count, group, and final-verification premises.
+
+The scheduled row function is definitionally constant:
+
+```text
+PrimeOrderHowellRows m L = 4
+PrimeOrderHowellRows m L <= 4 * (L+1)^0.
+```
+
+Consequently, the eager unit envelope is `36*4+6 = 150`. Given the same five
+common polynomial unit-cost bounds as the preceding bridge, Lean proves
+
+```text
+EagerHowellScheduledBitWork <=
+  (150*C_u) * (L+1)^d_u.
+```
+
+The schedule theorem and adapter specialization therefore have no row-growth
+hypothesis. Modular ring/inverse/test/write/conversion bounds, relation cost,
+other overhead, semantic correctness, and retry seed-independence remain
+explicit.
+
+This is specifically a specialization of the pinned Lean machine. Direct
+review of Section 6.4 and Algorithm H in the pinned paper found the displayed
+choice `s >= 12`; no claim is made that the paper itself selects four rows.
+The upstream Lean theorem `ECDLP.L116.genBound_primePow` proves the formal
+failure envelope `2*l^(3-s)` and the local repository's prime-order schedule
+requires only `s >= 4`, which is the checked basis for this specialization.
+
+Validation command and result:
+
+```text
+lake build MachinePrimeHowellRowBound
+Build completed successfully (9705 jobs).
+```
+
+A temporary `#print axioms` audit reported `[propext, Quot.sound]` for the
+constant row and scheduled polynomial theorems, and
+`[propext, Classical.choice, Quot.sound]` for the fixed eager bit-work,
+adapter, and four-row machine-output theorems. The audit file was removed.
+
+Repository gates on the committed result branch reported:
+
+```text
+tools/lean/lean-health.sh --diff origin/main
+lean-health: 2 changed file(s), 0 advisory note(s) (never blocking)
+
+python3 tools/prepush_research_gate.py --base origin/main
+STATUS: OK (base=origin/main, claims_touched=0, unverified=0, added_md=0)
+
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+PASS                    808 thm   0 trusted  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The proof-gate process list explicitly contained
+`MachinePrimeHowellRowBound` among 38 modules.
+
+Sources checked: the repository KB wrapper was unavailable. Direct review used
+the pinned `v2/paper.pdf` Section 6.4 and Lemma 6.5,
+`ECDLPv2/L116_Main.lean`, `MachineParameterSchedule.lean`,
+`MachinePrimeOrderOutput.lean`, `MachinePrimeHowell.lean`, and
+`MachinePrimeHowellBitCost.lean`.
+
+[pcc:unverified]
+
 ## 2026-11-30 explicit growing-arity production schedule
 
 Requested scope was a growing-arity upper bound for the production `UniReq`

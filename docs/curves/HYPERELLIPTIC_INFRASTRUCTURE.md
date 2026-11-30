@@ -757,8 +757,8 @@ The historical cryptanalysis implementation/custody head
 `69b803d2a31f39737674e2a33da623197a304157` mirrors the exact/adapted
 12-record source closure through crypto producer
 `5c6e43a6f0cffe0afc4c962ff54056716cf6437e`; it does not yet mirror current
-binary producer `1f731506ba168593c0d51ec1d42faa51ee836ab7` or current odd producer
-`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb`. The direct and composed transfer
+binary or odd producer `9500a033722e819c27e7fa55541225bb7070feb8`.
+The direct and composed transfer
 modules are byte-exact; the prime module omits only the unmirrored
 operation-pricing module, and the integration test changes only the crate path.
 Local implementation validation passed the composed integration target 3 of
@@ -852,6 +852,43 @@ Every declared gamma is also counted and retained when the target family is
 incompatible, rather than collapsing the interval to one incompatibility row.
 The summary still counts distinct incompatible families: three retained gamma
 rows for one family report `incompatible_families=1`.
+
+Each admitted-primality-proof prime-field `prime_quadratic_pullback_v1`
+candidate also records the complementary elliptic quotient of the same source;
+other prime-field candidates retain a structured unsupported block with null
+target and map. Odd extension-field candidates retain a separate structured
+`unsupported_non_prime_field_companion_backend` block with their exact declared
+basis scope and null target/map, rather than a bare null. This does not create a
+second candidate or consume an unreported search attempt. If
+`G(T)=g0+g1*T+g2*T^2+T^3` and the retained source is `v^2=G(u^2)`, the added
+target and map are exactly
+
+```text
+E2: w^2 = z^3 + g1*z^2 + g2*g0*z + g0^2
+pi2(u,v) = (g0/u^2, g0*v/u^3).
+```
+
+The record checks the shifted coefficients, source identity, companion
+discriminant, and cleared-denominator substitution.  It also records the two
+source infinities mapping to `(0,+/-g0)` and the geometric fiber over target
+infinity above `u=0`. Separability and infinity behavior are explicitly marked
+theorem-derived, while same-field definition follows from the exact checked
+coefficients; projective behavior is not mislabeled as a sweep runtime replay.
+The legacy backend has focused same-implementation coverage of
+`P1*N1+P2*N2=[2]` on arbitrary Jacobian classes, but the sweep records that
+full-Jacobian identity as not replayed per candidate. For `p<=4096`, the older
+`p<2^31` bielliptic backend is invoked only when its
+rational-Weierstrass-point conversion is available; E1
+and E2 generic-fiber counts are retained separately.  Larger supported fields,
+missing rational Weierstrass points, and moduli outside the accepted
+deterministic primality-proof range receive distinct non-runtime dispositions.
+The result summary counts primary candidates separately from nested companion
+maps and retains exact-construction, structured-unsupported, runtime-replayed,
+and per-disposition companion counters. Both natural cross composites
+`pi2_* pi1^*` and `pi1_* pi2^*` are zero: neither injects a nontrivial subgroup
+of the other elliptic factor. The nested target and map are
+sweep-internal records, are not promoted to EC1/ICV1/CV1, and establish neither
+subgroup preservation, a solver, nor an advantage. [pcc:unverified]
 
 Every output retains exact coefficients, map formulas, field, degree, attempt
 dispositions, subgroup obligations, and separate
@@ -982,25 +1019,43 @@ independent execution attestation or a claim of exact order where the record
 still says unknown.
 
 The current 2026-11-30 local successor corpus is 495,590 bytes with SHA-256
-`8d8fb1de5ea139ee76fdb95878d4dd2670115508c34611ed8ff3bbfa3b06fcd1`.
+`e67070928040d848b503954db224e6a0e708b77ddac6f428c2bdbd9a71e1f3c4`.
 It records producer revision
-`1f731506ba168593c0d51ec1d42faa51ee836ab7` and length-framed producer-source
+`9500a033722e819c27e7fa55541225bb7070feb8` and length-framed producer-source
 digest
-`3d4ee6e7cad7361d674c433da1b2b6c901c770c00d2e85e52e5b7ac111ac708b`.
+`50892e9496842d9c55e6b86ead4f4779a3bd6735c35376ccc0d93f0002dd0509`.
 Its bounded population is 176 binary maps: 144 maps carry 147 named-generator
 bindings and 32 have no named subgroup input. All 147 named bindings pass the
 recorded transfer obligations and none fail; this does not by itself establish
 the exact cardinality of a subgroup whose record lacks independent exact-order
 evidence. Canonical same-implementation replay is recorded by the 1,681-byte
-[`binary-transfer-catalog-canonical-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json)
+[`binary-transfer-catalog-canonical-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-9500a033.json)
 at SHA-256
-`0f02058124b32cba4d388c265de2c3bef570545575c0861dd7f1d836bc7e3d3e`.
+`cf432476c02a5b75f94231da784db09b3d5f5ebb1ada1f6c7a371d054db3211f`.
 Repository source replay binds 21 files in the 4,959-byte
-[`binary-transfer-catalog-source-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json)
+[`binary-transfer-catalog-source-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json)
 at SHA-256
+`6d570a637e2c670108d35c910e2a1908f98725ea3405c066bbf6fe6be3d02222`.
+The immediate source-custody predecessor from producer
+`1f731506ba168593c0d51ec1d42faa51ee836ab7` remains immutable: its corpus
+has SHA-256
+`8d8fb1de5ea139ee76fdb95878d4dd2670115508c34611ed8ff3bbfa3b06fcd1`
+and source digest
+`3d4ee6e7cad7361d674c433da1b2b6c901c770c00d2e85e52e5b7ac111ac708b`;
+its canonical and source receipts remain
+[`binary-transfer-catalog-canonical-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json)
+and
+[`binary-transfer-catalog-source-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json),
+at SHA-256
+`0f02058124b32cba4d388c265de2c3bef570545575c0861dd7f1d836bc7e3d3e`
+and
 `34e63daa526c5357d8733e4e475426204cfceede6db2ad953862974432fe9914`.
-The package-head `801f034025306ef71ae13cb9356dd8584a1659c7`
-metadata-only predecessor bound registry
+The current and immediate-predecessor corpora are identical after removing
+the `producer` object; the refresh changes source custody, not map inventory
+or recorded arithmetic dispositions. [pcc:unverified]
+
+The older metadata-only predecessor at package head
+`801f034025306ef71ae13cb9356dd8584a1659c7` bound registry
 `2e927513f51802827ee918068a71462b86ef07601e8f236b987508b2eb2195f0`
 and cover graph
 `13273d6361fa6166cef3ef1690639e747e99a65674dba90bbfb4d4672039f348`;
@@ -1013,20 +1068,21 @@ The current registry/graph hashes are
 `57bb99abf09a4e7b3f4cba00eac88cbca7524123c0bc0426d98b92a396f41885`
 and
 `32afa6661999572587a695fe7659207cc24961135b15c838fe7da8d76a963b29`;
-only these metadata inputs changed. [pcc:unverified]
-The local corpus-producing `hyperelliptic-cover` executable is 14,345,336 bytes
+these metadata inputs distinguish that package-head predecessor from the
+later source-custody successors. [pcc:unverified]
+The local corpus-producing `hyperelliptic-cover` executable is 26,639,304 bytes
 at
 SHA-256
-`a87e5777ecd9265a0f494021613f94b867723ce1ae5b1661c47013e9e35b15a1`;
-its package-specific release build used optimization level 1 and 256 codegen
-units to remain below the local memory ceiling.
-These are local producer and same-implementation replay records, not a hosted
-package, independent arithmetic oracle, cryptanalysis mirror, or required
-review receipt.
+`65bc396497bad1f5cd5f18f13acd3282efb78a819274f08f7c8ed7bb80048710`.
+It was built from exact `9500a033` source with Rust 1.98.1 and
+`--no-default-features` under the local memory ceiling. These are local
+producer and same-implementation replay records; hosted default-feature
+replay, an independent arithmetic oracle, the cryptanalysis mirror, and
+required review remain open.
 
-The immediate binary predecessor remains historical evidence. Producer
-`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` emitted a 495,590-byte corpus at
-SHA-256
+The earlier pre-compile-fix binary predecessor remains historical evidence.
+Producer `fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` emitted a 495,590-byte
+corpus at SHA-256
 `f13ba7aeca4735bc8d9d88ae9adb82e5fc3f2a8bcf353f111892bda0a675992a`
 with source digest
 `dd095205672b78b21e451a431ebd921870cdc0a0db44cab61e26b190bf30b3e4`.
@@ -1038,8 +1094,8 @@ and its source receipt
 [`binary-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json)
 has SHA-256
 `2baafb39ede15e37bb2725815841cd7abdf0176cffa75333711d41a1e89189a4`.
-The odd corpus remains currently bound to this producer; only the binary
-evidence is superseded here.
+The odd corpus now has its own `9500a033` successor; `fcd3eb16` remains its
+immutable immediate source-custody predecessor.
 
 For the historical 2026-11-19 source-custody package, `CORPUS_SHA256` is
 `a55c7f9a0c836614281388f19b3b31fa622eeb1650ddc00c59e4e78562471392`
@@ -1102,11 +1158,11 @@ contract and fail-closed exit semantics are documented in
 [`ODD_SUBGROUP_TRANSFER_CERTIFICATES.md`](ODD_SUBGROUP_TRANSFER_CERTIFICATES.md).
 The current 2026-11-30 local successor is a 25,956,782-byte canonical corpus
 with SHA-256
-`90817ceffb24c9ab1e55f2529196d6864e01c1cf2d468e5c47ad860572d54b2b`.
+`5c03df41947a114a93ac5a1ca9b90dd3a2220d5861e3ad4c490885509d333254`.
 It records producer revision
-`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` and length-framed producer-source
+`9500a033722e819c27e7fa55541225bb7070feb8` and length-framed producer-source
 digest
-`427d025fa7767d41ea2869874cdb5c28288a868c2df9145002625fc17e866a78`.
+`e413040eee307d08744fbefb3ef7a705a12899aa59943abcbafb07bfddd7f4cc`.
 The 33,697-map population contains 32,262 direct prime-field maps, 30
 normalized-target prime-field maps, 63 exact-basis quadratic maps, and 1,342
 higher-extension maps. Its 1,084 named bindings partition as 818 supported,
@@ -1115,15 +1171,34 @@ two, and one invalid target generator; two of the supported bindings use the
 quadratic backend. A failed or unsupported row is not a nonexistence result.
 Canonical same-implementation replay exits `1` for the deliberately incomplete
 binding population and is recorded by the 2,641-byte
-[`odd-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json)
+[`odd-transfer-catalog-canonical-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-9500a033.json)
 at SHA-256
-`1aee743a25725b0374909346c2c6246910e15e076dcb4f09248355db969772f9`.
+`eb860cf6debd0e21e3d367f86ed7981bc2f3bc8df5b9613d8d9da19244e1f98e`.
 Repository source replay binds 32 files plus the conditional proof artifact in
 the 798-byte
-[`odd-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json)
+[`odd-transfer-catalog-source-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json)
 at SHA-256
+`e284830018bcd8b08fa7517c7426b93866db4b61eef70efa504f7702f0fda782`.
+
+The immediate source-custody predecessor remains immutable. Producer
+`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb`, with source digest
+`427d025fa7767d41ea2869874cdb5c28288a868c2df9145002625fc17e866a78`,
+emitted the 25,956,782-byte corpus at SHA-256
+`90817ceffb24c9ab1e55f2529196d6864e01c1cf2d468e5c47ad860572d54b2b`.
+Its retained 2,641-byte canonical and 798-byte source receipts are
+[`odd-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-fcd3eb16.json)
+and
+[`odd-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-fcd3eb16.json),
+at SHA-256
+`1aee743a25725b0374909346c2c6246910e15e076dcb4f09248355db969772f9`
+and
 `5889d3a64c7154f2ce0ef6dd6dec0f01ba2cb486b486fcaa7734bc47dcde0607`.
-The package-head `801f034025306ef71ae13cb9356dd8584a1659c7`
+Relative to it, only producer/source-custody metadata changed; removing the
+`producer` object leaves the corpus value byte-identical. No arithmetic,
+certificate, inventory, named-record disposition, subgroup, solver, or
+advantage result changed. [pcc:unverified]
+
+The older package-head `801f034025306ef71ae13cb9356dd8584a1659c7`
 metadata-only predecessor used registry
 `2e927513f51802827ee918068a71462b86ef07601e8f236b987508b2eb2195f0`
 and cover graph
@@ -1132,13 +1207,15 @@ its corpus/canonical hashes were
 `3bbf098df06ab8dc9d3604dbce0e1d629a47cb9b7a97889d92bb47df80ee7485`
 and
 `0979d85a5be31a62bcbe7d5178dace2b7d0537895f3eeff3bcc28b95a29f3076`,
-while the source receipt remains byte-identical. The producer, source digest,
-33,697-map inventory, 1,084 named records, and 818/258/7/1 disposition are
-unchanged. [pcc:unverified]
-The locally built `odd-transfer-catalog` executable is 9,952,216 bytes at
-SHA-256
-`515e91d1c5b0014bf2cd25f0c239981296d6a8e0116604e0b729d3f0c958b807`.
-Packaging, hosted replay, an independent divisor-map oracle over this full
+while the source receipt was byte-identical to the immediate predecessor.
+That historical successor changed only the registry and cover-graph input
+digests. [pcc:unverified]
+The locally built Rust 1.98.1 `odd-transfer-catalog` executable is 25,468,240
+bytes at SHA-256
+`9bba5842f3dc9e2a09d6883f10241adc0be2e4090c274c7866b8a27be4a68a4a`.
+It was compiled from the recorded clean producer with
+`--no-default-features` under the local memory ceiling. Packaging, hosted
+default-feature replay, an independent divisor-map oracle over this full
 population, cryptanalysis mirroring, and required review remain open. No row
 supplies relation collection, target decomposition, a solver, scaling support,
 or computational-advantage evidence.

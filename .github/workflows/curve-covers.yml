@@ -34,6 +34,8 @@ on:
       - 'src/bin/ecdlp_audit/**'
       - 'src/binary_ecc/**'
       - 'src/prime_hyperelliptic/**'
+      - 'src/cryptanalysis/chained_transfer/**'
+      - 'src/cryptanalysis/genus2_fp.rs'
       - 'src/cryptanalysis/ecc2k130_guard.rs'
       - 'src/cryptanalysis/bitops.rs'
       - 'src/cryptanalysis/mod.rs'
@@ -165,7 +167,7 @@ jobs:
             --registry docs/curves/registry.json \
             --cover-graph docs/curves/cover-links.yaml \
             --traits docs/curves/traits.json \
-            --expected-sha256 8d8fb1de5ea139ee76fdb95878d4dd2670115508c34611ed8ff3bbfa3b06fcd1 \
+            --expected-sha256 e67070928040d848b503954db224e6a0e708b77ddac6f428c2bdbd9a71e1f3c4 \
             --expected-bytes 495590 \
             --output "$RUNNER_TEMP/binary-transfer-catalog-replay.json"
           cmp "$RUNNER_TEMP/binary-transfer-catalog-replay.json" \
@@ -184,7 +186,7 @@ jobs:
             research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-9500a033.json
       - name: Optimized independent oracles and odd-transfer catalog controls
         run: |
-          odd_corpus_sha256="90817ceffb24c9ab1e55f2529196d6864e01c1cf2d468e5c47ad860572d54b2b"
+          odd_corpus_sha256="5c03df41947a114a93ac5a1ca9b90dd3a2220d5861e3ad4c490885509d333254"
           odd_corpus_bytes="25956782"
           actual_odd_sha256="$(sha256sum docs/curves/odd-subgroup-transfer-certificates.json | awk '{print $1}')"
           actual_odd_bytes="$(wc -c < docs/curves/odd-subgroup-transfer-certificates.json)"

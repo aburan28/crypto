@@ -256,15 +256,35 @@ or two named bindings by inference. [pcc:unverified]
 Catalog-wide odd-map disposition is recorded separately in the canonical
 `odd-transfer-catalog` corpus, not inferred from a sweep result. The current
 25,956,782-byte artifact at SHA-256
-`90817ceffb24c9ab1e55f2529196d6864e01c1cf2d468e5c47ad860572d54b2b`
+`5c03df41947a114a93ac5a1ca9b90dd3a2220d5861e3ad4c490885509d333254`
 retains 33,697 maps and 1,084 named bindings: 818 supported, 258 proof-gated,
 seven higher-extension unsupported, and one invalid generator. For producer
-`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb`, exact canonical
-same-implementation verification returns the expected incomplete-corpus exit
-`1`, while the 32-file-plus-proof Git-tree source replay exits `0`. Neither
-replay turns this bounded family sweeper into a complete cover search,
-independent catalog-wide Jacobian oracle, relation solver, or advantage result.
+`9500a033722e819c27e7fa55541225bb7070feb8`, with framed source digest
+`e413040eee307d08744fbefb3ef7a705a12899aa59943abcbafb07bfddd7f4cc`,
+exact canonical same-implementation verification returns the expected
+incomplete-corpus exit `1`, while the 32-file-plus-proof Git-tree source replay
+exits `0`. The saved receipts are
+[`odd-transfer-catalog-canonical-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-canonical-replay-9500a033.json)
+at SHA-256
+`eb860cf6debd0e21e3d367f86ed7981bc2f3bc8df5b9613d8d9da19244e1f98e`
+and
+[`odd-transfer-catalog-source-replay-9500a033.json`](../../research/curve_transfer_infrastructure_20261118/odd-transfer-catalog-source-replay-9500a033.json)
+at SHA-256
+`e284830018bcd8b08fa7517c7426b93866db4b61eef70efa504f7702f0fda782`.
+The local producer used `--no-default-features`; hosted default-feature replay
+remains pending. Neither replay turns this bounded family sweeper into a
+complete cover search, independent catalog-wide Jacobian oracle, relation
+solver, or advantage result.
 [pcc:unverified]
+
+The immutable immediate source-custody predecessor is producer
+`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb`, source digest
+`427d025fa7767d41ea2869874cdb5c28288a868c2df9145002625fc17e866a78`,
+and corpus SHA-256
+`90817ceffb24c9ab1e55f2529196d6864e01c1cf2d468e5c47ad860572d54b2b`.
+After removing producer metadata, its corpus is byte-identical to the current
+one; no map inventory, certificate, arithmetic disposition, subgroup claim,
+solver result, or advantage claim changed.
 
 The prior 25,939,897-byte `fc6c144…` pre-quadratic corpus and earlier
 17,879,352-byte `7c60fc…` corpus remain immutable historical evidence.

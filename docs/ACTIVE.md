@@ -25,7 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Qualify finite nonpole signed extension-point jets over Fp2 using the existing formula, complete F49 and ten nonrational-x P192 translations, full canonical/curve/sign controls and separate costs (Codex, started 2026-11-30, branch codex/p192-degree311-signed-extension-jet-20261130; predecessor result PR #6098 merged, 35 final result blobs verified; tracking PR #6100; implementation not started; Round72 full-order scalar extraction and cheap same-curve CM action remain open). [pcc:unverified]
+- [x] Qualify finite nonpole signed extension-point jets over Fp2: complete F49,45-call P192 and five-point CM carrier scopes, two signed derivative controls, three fresh comparisons and ten corruptions passed; P192 extension core646M/632A/1I, toy regression retained (Codex,2026-11-30, source PR #6109 merged; results PR #6116 published, all44 result blobs verified). No physical or full-order extraction admission. [pcc:unverified]
+- [ ] Pursue Round72 full-order unknown-index localization and CM coordinate selection: source PR #6129 merged; fixed public-prefix study completed with 24 main no-hits through index 4095, full zero/label controls, fresh comparisons and eight artifact rejections. Publish results and retain priced selector/point-descent obligation; cached fifth-coordinate baseline already exists in Round44 (Codex, 2026-11-30, branch codex/p192-round72-public-coverage-results-20261130; results PR #6132 published, scoped checks complete). [pcc:unverified]
 
 - [x] Execute full32target/sixround fixed80 compact endpoint panels over239/244-bit fields: both6762row panels/native Rust analysis and both independent GP replays PASS, field2396174/field2446175endpoint checks plus1601compact checks each; original161-bit panel preserved (Codex, completed execution2026-11-30, branch research/conductor80-field244-endpoints-20261130; field239 PR #6107, tracking-only #6110 merged, finalfield244publication in progress; original1706 immutable CENSORED, L0 clocks unadmitted, End proof review/conventional80 model open). [pcc:unverified]
 
@@ -47,6 +48,55 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   closure (Codex, completed local checks 2026-11-30, branch
   codex/genus3-assessment-refresh-20261130; successor PR pending).
   [pcc:unverified]
+
+- [x] Repair the post-#6029/#6033 binary and odd transfer-catalog
+  source-custody regression by regenerating both corpora and their canonical
+  and Git-tree source receipts from exact producer
+  `9500a033722e819c27e7fa55541225bb7070feb8`, then refreshing the generated
+  assessment and non-authoritative plan pins (Codex, merged as PR #6103,
+  final head `42bfbc918d100bb1384f9f0db170de59fcaf4a6e`, merge
+  `8a081962d33864fdd4ea41ba8807f0b623f97b76`; #6096 was prep-only;
+  semantic map and named-record inventories are unchanged from the `1f731506`
+  binary and `fcd3eb16` odd predecessors; hosted artifact-autofix run
+  46486851054 failed at the external AWS store before manifest/removal, and
+  other hosted matrix/review evidence remains pending; automation merge alone
+  is not publication or review evidence; no arithmetic, subgroup, solver,
+  scaling, or advantage claim follows).
+  [pcc:unverified]
+
+- [x] Enrich each admitted-primality-proof direct-prime
+  `prime_quadratic_pullback_v1` sweep candidate with the existing complementary
+  elliptic quotient of the same shifted genus-2 source, explicit quotient
+  formulas, bounded runtime replay, and a fail-closed cross-map nontransport
+  status; retain a structured unsupported block for other direct-prime
+  candidates and declared odd extensions (Codex, completed local evidence
+  2026-11-30, branch codex/companion-quotient-sweep-20261130, merged PR #6121,
+  final head `c32e60fff1cc4187af75676f16051d8a60b6d479`, merge
+  `b72d0a74527aec978ffea7c8d6119dc5dc1402d7`, custody successor PR #6126;
+  isolated
+  exact-source companion harness 4/4, production-source metadata typechecks
+  for the sweeper and plan validator, byte-exact generated assessment at
+  SHA-256 `a1441b0475aae5821f2eb880e78ad15f410f2c9a963be12f784f38239210792f`,
+  plan UID `ef1b51d0db2a7112e764cb44c3692b58b5cc9679e18cd465e70def6fd1312e65`,
+  and assessment semantic verifier zero problems; hosted CI, artifact-store
+  publication, independent divisor-map replay, catalog promotion, and review
+  remain pending).
+  [pcc:unverified]
+
+- [ ] Add a separately typed, deterministic non-hyperelliptic genus-3 Picard
+  lane for each supported direct short-Weierstrass target using
+  `C: V^4=X^3*Z+a*X*Z^3+b*Z^4` and
+  `pi([X:V:Z])=[X*Z:V^2:Z^2]`; bind the exact cover, genuine
+  `plane_quartic_pic` arithmetic, elliptic-to-Picard pullback, deck/norm
+  projectors, rational-point-class pushforward, structured unsupported
+  arbitrary-class pushforward and non-prime cases, and mutation/oracle
+  controls into `curve-transfer-sweep` without changing the existing
+  `quartic_ic` line-section experiment or claiming a solver, advantage,
+  catalog promotion, nonexistence, or full completion (Codex, started
+  2026-11-30, branch codex/plane-quartic-picard-transfer-20261130, draft PR
+  #6130; repository
+  Picard implementation and its Shaska/Galbraith transfer references reviewed;
+  shared KB executable unavailable, so no novelty claim). [pcc:unverified]
 
 - [x] Preregister and test a nonenumerative solver for the target-conditioned
   elliptic-normal coefficient variety `q_F | (x^n-1)`, with exhaustive-section
@@ -190,12 +240,27 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [ ] Preregister and test a structured multiplication-algebra rank-drop
   locator: encode corrected `L(5O)` sections as a four-parameter
-  block-circulant multiplication pencil over the root-of-unity factor-base
-  algebra, prove the split/separable nullity-to-zero-count bridge, and test a
+  structured multiplication pencil over the exact rational factor-base
+  algebra, prove the separable nullity-to-zero-count bridge, and test a
   compressed rank-drop solver against direct-pair, random-pencil,
   dense-support, Protocol 006 and Protocol 015 controls with complete
   construction/solve/output accounting (Codex, started 2026-11-30, branch
-  `research/primefield-ic-multiplication-rankdrop-20261130`, draft PR #6095).
+  `research/primefield-ic-multiplication-rankdrop-20261130`, registration PR
+  #6095, source PR #6105 and execution-registration PR #6106 auto-merged;
+  rational-factor-base source refreeze draft PR #6112; exact on both retained
+  `p31,n5` development cells, post-refreeze `p31,n10,fresh` exited 124 at the
+  frozen 900-second limit with no scientific JSON; result PR #6118; qualified
+  panel open).
+  [pcc:unverified]
+
+- [ ] Preregister and test a signed Mumford-pair relation locator: represent
+  four distinct factor-base points by `q | x^n-1` and a cubic sign polynomial
+  `Y` with `q | Y^2-f`, impose the target divisor class through a sparse
+  section equation, and compare complete solve/recovery work with Protocol 006
+  remainder, Protocol 016 quotient, direct-pair and support-matched random
+  bilinear controls (Codex, started 2026-11-30, branch
+  `research/primefield-ic-signed-mumford-lift-20261130`, registration PR #6122
+  and protocol PR #6124 auto-merged; source draft PR #6128).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
@@ -240,7 +305,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Finish canonical merge for published6240 independent polynomial controls, four full-map panels and six33-point construction observations with exact raw/correctness/PDF/catalog custody; generic default unchanged (Codex, continued 2026-11-30, branch research/conductor-preinverse-canonical-results-20261130; source #5923/map #5928/tracking #5933). [pcc:unverified]
 - [x] Package the key-independent K-163 degree-45,641 forward/dual admission lane (Codex, completed 2026-11-30, branch codex/k163-degree45641-admission-20261130, tracking PR #5838, result PR #5891): the public retained x-coordinate constructs explicit forward/dual endpoints, both signed compositions and public subgroup recovery pass producer/checker controls, and a source-linked visual/cost record is included; KEY was not used, independent replay and destination advantage remain open. [pcc:unverified]
-- [ ] Preregister and implement matched K-163 source-versus-degree-45,641-endpoint scalar-arithmetic and transfer-cost measurements: fixed public scalar panel, paired/interleaved source and endpoint arms, coordinate-isomorphism null control, map/recovery/verification charging, hardware/seed manifests and no destination-DLP or weakness inference from arithmetic alone (Codex, started 2026-11-30; source PRs #6039/#6055 merged; CI-fix tracking #6062 and continuation #6066 merged; retained-certificate fixture tracking PR #6078 merged, native implementation draft PR #6097 on branch codex/k163-certificate-fixture-20261130). [pcc:unverified]
+- [ ] Preregister and implement matched K-163 source-versus-degree-45,641-endpoint scalar-arithmetic and transfer-cost measurements: fixed public scalar panel, paired/interleaved source and endpoint arms, coordinate-isomorphism null control, map/recovery/verification charging, hardware/seed manifests and no destination-DLP or weakness inference from arithmetic alone (Codex, started 2026-11-30; source PRs #6039/#6055 merged; CI-fix tracking #6062 and continuation #6066 merged; retained-certificate fixture tracking PR #6078 merged, native implementation draft PR #6097 merged; concrete forward/dual map-binding PR #6114 and independent degree-73 result PR #6119 merged; signed evaluation-chain successor draft PR #6131 on branch codex/k163-signed-evaluation-result-20261130). [pcc:unverified]
 
 - [x] Replay the native Prime31 B677 graph pipeline and measure its factor-base retuning against matched tuned rho (Codex, 2026-11-30, tracking PR #5876, results PR #5883; archived and current fixtures replayed, 50/50 native solves, 72,305 signed rows checked, B1200 saved 21.4% median additions, B677 led cold wall). [pcc:unverified]
 
@@ -249,7 +314,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] Run a fresh-residual Q3 m = 5 panel with a preregistered streaming permutation analysis under the original filter gates, retaining the censored v1 evidence unchanged (Codex, started 2026-11-30, branch codex/decomp-q3-m5-streaming-v2-20261130).
 - [x] Measure Prime31 X34 shared-denominator query and B677 retuning on paired public inputs, with exact RhoV3 v5/v6 controls (Codex, 2026-11-30, tracking PR #5858, result PR #5867; 40 exact query pairs, 50 verified tuning cells, 20 matched rho recoveries; query probe count stayed linear and the native graph-pipeline retuning remains open). [pcc:unverified]
 - [x] Add independent complete Picard/divisor-map oracles for normalized projective-Edwards degree-two covers on frozen twisted and scaled F7 fixtures, including both composition identities, exceptional support, mutation controls, generated evidence, and explicit bounded claims; hosted run #46364740607 job #141667706949 passed both fixtures, while live subgroup, advantage, scaling, and the full solver remain separate (Codex, completed 2026-11-30, branch codex/edwards-divisor-oracle-corrective-20261130; tracking PR #5848, result PR #5855, and corrective PR #5861 merged before final evidence PR #5905; rustfmt/evidence-hash follow-up PR #5912). [pcc:unverified]
-- [ ] Promote the exact-basis GF(p^2) odd-extension pilot into checked balanced genus-2 Jacobian arithmetic and degree-two pull/push maps for the 63 k=2 catalog maps and two named bindings, with independent small-field oracles while every k>2 row remains fail-closed (Codex, continued 2026-11-30, successor branch codex/odd-k2-balanced-transfer-impl-20261130; tracking-only PR #5915 auto-merged before the implementation push; implementation draft PR #5964). Current odd producer `fcd3eb16` and binary producer `1f731506` corpora plus same-implementation source/canonical replays are pinned; the exact historical `4410e9bc` Linux package gate and downloaded-artifact replay passed, while post-refresh exact-head gates, independent catalog-wide replay, cryptanalysis mirroring, and required review remain open. [pcc:unverified]
+- [ ] Promote the exact-basis GF(p^2) odd-extension pilot into checked balanced genus-2 Jacobian arithmetic and degree-two pull/push maps for the 63 k=2 catalog maps and two named bindings, with independent small-field oracles while every k>2 row remains fail-closed (Codex, continued 2026-11-30, successor branch codex/odd-k2-balanced-transfer-impl-20261130; tracking-only PR #5915 auto-merged before the implementation push; implementation draft PR #5964). Current exact producer `9500a033` binary and odd corpora plus same-implementation source/canonical replays are pinned; `1f731506` and `fcd3eb16` remain their respective immutable immediate source-custody predecessors. The exact historical `4410e9bc` Linux package gate and downloaded-artifact replay passed, while hosted default-feature current-head replay, independent catalog-wide replay, cryptanalysis mirroring, and required review remain open. [pcc:unverified]
 - [x] Refresh the registry/cover-graph join and binary/odd transfer-corpus evidence chain after the P-521 source-record correction, preserving the metadata-only predecessors and unchanged arithmetic populations (Codex, completed 2026-11-30, branch codex/registry-cover-graph-refresh-20261130; local graph, canonical/source replay, assessment, and plan gates passed; exact-head hosted replay recorded separately). [pcc:unverified]
 - [ ] Build and test a stagewise nonlinear/one-large-prime residual collector over the frozen P-192 quartic conic output, with a costed base expansion, independent quartic/P-192 replay, rank/nullity/yield accounting, and no extension of the closed fixed-base schedule (Codex, resumed 2026-11-30, continuation branch codex/p192-degree2-eks-packaging-20261130; tracking PRs #5857/#5875 and source/control PR #5868 merged early; result PR #5884 merged, receipt-contract follow-up PR #5885; degree-2 closed-place producer, separate pair-field/OpenSSL checker, frozen protocol, deterministic payload/stage-cost split, static zero-retry EKS closure and bounded-negative/off-worker replay contract implemented and passing; 1,536-source dispatch remains blocked before checkpoint/launch at immutable OIDC trust; contact-conic/base-expansion/two-large-prime successors remain predeclared but disabled). [pcc:unverified]
 - [ ] Census the complete degree-six quartic fibers over all 225 accepted P-192 target columns, factor every support over F_p, retain degree-two places with independently checked trace identity `Tr(B(Z))=[2]Q`, and cost the resulting mixed-base expansion before freezing any conic schedule (Codex, started 2026-11-30, branch codex/p192-fiber-degree2-census-20261130, continuation codex/p192-fiber-degree2-oidc-receipt-20261130; tracking PR #6038, source/protocol PR #6056, EKS-wrapper PR #6065 and receipt PR #6071 merged, contact-pencil successor PR #6073; no-compute readback run #46470724863 still rejects the exact main OIDC subject before budget or launch; rational-fiber and same-image conic families remain completed null controls). [pcc:unverified]
@@ -897,6 +962,9 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Connect the explicit scheduled `engFullH` runtime to the ECDLP adapter cost theorem, derive the strongest end-to-end scheduled bound supported by the checked relation/linear-algebra and recovery interfaces, and expose every remaining semantic or phase-cost premise (Codex, completed 2026-11-30, branch codex/ecdlp-scheduled-adapter-composition-20261130, tracking PR #6048 merged early, result PR #6061, accounting follow-up PR #6064; concrete scheduled engine instantiated, exact three-phase/two-retry composition checked, and relation/linear-algebra cost, arity/value-bound setup plus recovery/verification cost, semantic correctness and seed-independent charging retained as the four remaining fields; 9,700-job build, `PASS 727 thm 0 trusted`). [pcc:unverified]
 - [x] Instrument the concrete prime-order Howell solver with an exact field-operation counter, prove value/specification equivalence, and derive a polynomial row-count bound without conflating unit field operations with bit complexity (Codex, completed 2026-11-30, tracking branch codex/ecdlp-prime-howell-cost-20261130, merged tracking PR #6077; merged WIP PR #6081; result branch codex/ecdlp-prime-howell-cost-result-20261130, result PR #6085; target build 9,690 jobs, proof gate `PASS 768 thm 0 trusted`, research gate `STATUS: OK`). [pcc:unverified]
 - [x] Implement an eager/materialized prime-order Howell refinement, prove value/specification equivalence, and replace the conservative cubic evaluator envelope with a checked linear unit-operation bound in the relation-row count (Codex, completed 2026-11-30, branch codex/ecdlp-prime-howell-eager-linear-20261130, merged tracking PR #6090, result PR #6094; target build 9,691 jobs, proof gate `PASS 791 thm 0 trusted`, research gate `STATUS: OK`). [pcc:unverified]
+- [x] Derive an explicit modular bit-work bridge for the eager prime-order Howell solver and compose it with a scheduled row-count bound, preserving modular-operation cost assumptions rather than claiming unproved evaluator runtime (Codex, completed 2026-11-30, tracking PR #6101 merged before implementation, result branch codex/ecdlp-prime-howell-bit-cost-result-20261130, result PR #6104; targeted build 9,704 jobs, proof gate `PASS 800 thm 0 trusted`, Lean health 0 advisories, research gate `STATUS: OK`). [pcc:unverified]
+- [x] Derive and instantiate a concrete polynomial row-count bound for the prime-order Howell call from the existing collector/output schedule, preserving any missing coverage or success hypotheses explicitly (Codex, completed 2026-11-30, tracking PR #6113 merged before implementation, result branch codex/ecdlp-prime-howell-row-bound-result-20261130, result PR #6115; exact four-row specialization, targeted build 9,705 jobs, proof gate `PASS 808 thm 0 trusted`, Lean health 0 advisories, research gate `STATUS: OK`). [pcc:unverified]
+- [ ] Replace the prime-field Howell inverse-cost premise with an explicit Fermat-powering implementation, prove equality with nonzero `ZMod` inversion, and derive a checked multiplication-count bound while retaining modular-multiplication bit cost separately (Codex, started 2026-11-30, branch codex/ecdlp-fermat-inverse-result-20261130; tracking PRs #6123/#6125 merged, draft result PR #6127). [pcc:unverified]
 - [x] Prove exact growing-schedule balance lemmas that turn a uniform engine exponent, relation/linear-algebra exponent, and finite-prefix overhead into the global `2^(L/k)` rate required by the prime-field ECDLP pipeline (Codex, completed 2026-11-30, branch codex/ecdlp-uniform-schedule-balance-20261129, tracking PR #5761 merged early, result PR #5774; targeted build 9,694 jobs, proof gate `PASS 670 thm 0 trusted`). [pcc:unverified]
 - [x] Formalize the fixed-arity versus growing-arity quantifier boundary for the prime-field ECDLP decomposition engine, prove whether pointwise subexponentiality implies the required diagonal rate, and state the exact uniform theorem still needed (Codex, completed 2026-11-29, branch codex/ecdlp-growing-arity-quantifier-gap-20261129, tracking PR #5749 merged early, result PR #5759; countermodel and uniform-exponent bridge checked, targeted build 9,693 jobs, proof gate `PASS 664 thm 0 trusted`). [pcc:unverified]
 - [x] Replace the prime-field ECDLP machine bridge's arbitrary factor-base ranking with an executable canonical `(x, sign)` parser and prove collector-row soundness in Lean (Codex, completed functional/semantic component 2026-11-29, branch codex/ecdlp-explicit-machine-labels-20261129-fix, tracking PR #5608 merged early; continuation PR #5609; 9,670-job build and corrected staged gate `PASS 545 thm 0 trusted`; parser machine-time composition and executable point reconstruction remain open). [pcc:unverified]

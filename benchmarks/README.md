@@ -16,6 +16,22 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic Round72 public-coordinate coverage (outside admitted performance results):
+[Fixed prefixes and full controls, 2026-11-30](20261130-p192-round72-public-coverage/README.md).
+All 24 original/fresh cases match, with eight corruption rejections; main results
+are bounded no-hits through index 4095. Separate native costs and descriptive
+resources on Xeon 8573C/CPU 0; no full-order extraction or timing admission.
+
+Diagnostic signed-extension degree311 jets (outside admitted performance results):
+[Guarded Fp2 coordinates,2026-11-30](20261130-p192-degree311-signed-extension-jet/README.md).
+P192 nonpole core646M/632A/1I,654M/636A/1I with guards versus generic947M/938A/1I;
+toy with guards38M/20A/1I versus23M/14A/1I, retaining the regression.
+Three fresh semantic comparisons and ten corrupted-record rejections pass;
+both wrong-derivative controls stay on curve and reject exact signed equality.
+Xeon8573C/CPU0, descriptive resources, no L2/S3 or timing-ratio admission.
+[Report PDF](20261130-p192-degree311-signed-extension-jet/RESULTS.pdf).
+Full-order extraction and cheap same-curve CM action remain open. [pcc:unverified]
+
 Invalid endpoint-qualification attempt (outside admitted result tables):
 [Degree311/Round72 source and codomain, 2026-11-30](20261130-p192-degree311-round72-endpoint/README.md).
 Native arithmetic and per-case O2 comparisons passed, but replay aggregation

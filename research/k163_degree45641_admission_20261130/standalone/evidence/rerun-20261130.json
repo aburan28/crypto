@@ -1,0 +1,29 @@
+{
+  "schema": "k163-degree45641-admitted-rerun-receipt-v1",
+  "authority": "public sect163k1 parameters; KEY absent",
+  "first_attempt": {
+    "state": "rejected_before_arithmetic",
+    "reason": "bare cargo run became ambiguous after a third binary was added",
+    "fix": "run-fresh.sh now names k163-degree45641-preflight explicitly"
+  },
+  "v1_replay": {
+    "checker": "passed",
+    "preflight_sha256": "fcae32014b67d9646f77942919ec075b97d1a01fb0ade801237745ab8e2b129a",
+    "forward_dual_sha256": "63bd40c8d3c199f2599dd9d5aee5311f793b2de9a1618efa759b3e5ce90fe69c",
+    "non_timing_sha256": "fdd77b5d135170bc24b2236424525eda321b79a2d13f1ea027247f9ee1ff701b",
+    "prior_non_timing_sha256": "fdd77b5d135170bc24b2236424525eda321b79a2d13f1ea027247f9ee1ff701b",
+    "elapsed_ns": 126006777687,
+    "prior_elapsed_ns": 122173554854,
+    "elapsed_ratio": 1.031375225494427,
+    "operation_counts_equal_prior": true
+  },
+  "v2_formal_witness": {
+    "checker": "passed_with_endpoint_composition_image_chain_and_aggregate_mutations",
+    "preflight_sha256": "098b826b3a9ef3b3ac85ed018647a6d8b9b5aefa23bcd07eadca81147b494e76",
+    "forward_dual_sha256": "d9b1e67e70a87a966955a2c906acba978e561e75149019cc7d1406934eb4cf01",
+    "point_evaluations_sha256": "2d36169076124c64edcfb5e30fdf514f7df2a7a9aa71211c0b067467ac77aa56",
+    "elapsed_ns": 142722506992,
+    "operation_counts_equal_v1": true
+  },
+  "claim_boundary": "correctness reruns and concrete point-evaluation witnesses only; not a benchmark, independent K-163 replay, ECDLP advantage, or weak-curve claim"
+}
