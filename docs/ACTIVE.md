@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Implement guarded reciprocal-based native polynomial reductions; preserve old path, exact outputs, kernel handling and all budgets, then qualify and compare after the frozen42-bit probe completes (Codex, started 2026-11-30, branch research/conductor-preinverse-reduction-20261130). [pcc:unverified]
+- [ ] Implement guarded reciprocal-based native polynomial reductions; preserve generic path, kernel handling and all budgets, then3120 independent polynomial controls and frozen full-map panels after running42-bit probe (Codex, continued 2026-11-30, branch research/conductor-preinverse-source-20261130; tracking #5914 merged). [pcc:unverified]
 - [x] Package the key-independent K-163 degree-45,641 forward/dual admission lane (Codex, completed 2026-11-30, branch codex/k163-degree45641-admission-20261130, tracking PR #5838, result PR #5891): the public retained x-coordinate constructs explicit forward/dual endpoints, both signed compositions and public subgroup recovery pass producer/checker controls, and a source-linked visual/cost record is included; KEY was not used, independent replay and destination advantage remain open. [pcc:unverified]
 
 - [x] Replay the native Prime31 B677 graph pipeline and measure its factor-base retuning against matched tuned rho (Codex, 2026-11-30, tracking PR #5876, results PR #5883; archived and current fixtures replayed, 50/50 native solves, 72,305 signed rows checked, B1200 saved 21.4% median additions, B677 led cold wall). [pcc:unverified]
