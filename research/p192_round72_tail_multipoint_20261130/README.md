@@ -66,3 +66,14 @@ predecessor directories. No old result/source file is changed. Research scripts
 and verifiers are native; Python is used only for repository metadata wrappers
 and presentation. KU implementation, independent arithmetic replication and
 full-order P192 extraction remain separate open obligations.
+
+Repository-wide validation is separate from the completed native study. The
+one-job release library build finished after 66m 23s and started 8,531 tests;
+failures are already present and the suite is still running. The timestamped
+[partial log receipt](development/cargo-test-07-snapshot/receipt.json) is not a
+complete run. An isolated diagnostic reproduces the unchanged curve-traits
+catalog/input digest mismatch at `src/cryptanalysis/curve_traits/query.rs:195`;
+its [stderr](development/cargo-catalog-diagnostic.stderr) is retained. The
+artifact migration CI job also failed with `InvalidAccessKeyId`;
+[exact CI failure](publication/ci-artifact-migrate-failure.txt). Neither failure
+is treated as a passed check or changes the native experiment's admission.
