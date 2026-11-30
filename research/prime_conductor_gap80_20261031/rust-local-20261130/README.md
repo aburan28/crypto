@@ -195,3 +195,53 @@ inverse-prerequisites.sha256. The next actual command is
 `bash inverse-run.sh main a`, with the predeclared1800second/12GiB construction
 budget, three frozen40-bit input points and four-thread primitive configuration.
 Output and last completed phase remain evidence even if construction is capped.
+
+## Complete40-bit main output; independent checks pending
+
+Inverse-main-a completes with exit0, empty stderr, three finite point images
+and exact coverage420704754309 kernel pairs. Output coefficient pair is
+[1896780906403926781868166,1728119272763427117157599] over the original82-bit
+field. Four norm inverse attempts and0 separate GCD checks are recorded.
+The phase trace reaches map-complete; boundaries03:32:27Z–03:48:08Z span941
+seconds including stage checks/native evaluation/output, an L0 construction
+diagnostic. No solver runtime or speed ratio follows. Whole raw archive and
+canonical extraction/repack receipts are preserved as inverse-main-a.*.
+[pcc:unverified]
+
+Publish the complete output before running `bash verify-main.sh a`, which
+serializes through the unchanged Rust helper and independently checks source/
+target counts, chosen q-order, three scalar-image identities and the End-order
+conductor inference. Construction output alone is not yet that independent
+certificate. All original80-bit and matched-ECDLP obligations remain open.
+
+Prepared next stages are code only and have not run. `endpoint-run.sh` supports
+probe-map, probe-check, dual-map and dual-check, with label a. Before probe-map,
+freeze main-verified.sha256 containing the successful main check, full audit
+vector, source certificate/probe input and constructed result. Before dual-map,
+freeze dual-prerequisites.sha256 containing the successful probe audit, exact
+ell-order kernel certificate and generated three-point dual input. Gate refuses
+missing prerequisites. Each native map gets1800seconds/12GiB; independent PARI
+checks get120seconds/512MB stack/12GiB. Checkpoint every complete raw stage
+before the next. No unrelated build/audit/heavy work overlaps a native call. [pcc:unverified]
+
+Probe uses the independently selected auxiliary R, same kernel and twist1;
+check its actual quotient equals the main target untwisted by2 and its image
+has exact ell-order. The checker then creates the dual input from that image
+and all three actual main images. Dual uses twist2. Check normalized double
+quotient coefficients ell^4*a,ell^6*b and each normalized composition [ell]P,
+then inverse transfer modulo the separately chosen32-bit q. Retain the ambient
+cofactor N/q; do not substitute N=q as in the old26-bit case.
+
+Independent verify-main-a exits0 with empty stderr and PASS: fresh endpoint
+counts, all three point/scalar identities and exact chosen prime q-order;
+ordinary Dpi=-19*ell^2, maximal source and nonmaximal target establish End
+conductors1 and841409508619 by ordinary-order theory. This is a40-bit prime
+ratio and exceeds the retained26-bit example; it is not the80-bit goal or a
+formal proof. The complete raw verifier archive and extraction/repack receipts
+are preserved. Probe/dual and matched endpoint runtimes remain open.
+[pcc:unverified]
+
+Successful main-check outputs, audit vector, actual constructed result and
+independent source certificate/probe input are frozen in main-verified.sha256.
+Next: `bash endpoint-run.sh probe-map a`. Publish its complete output before
+`bash endpoint-run.sh probe-check a`; no independent audit overlaps that map. [pcc:unverified]
