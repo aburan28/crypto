@@ -231,3 +231,17 @@ and all three actual main images. Dual uses twist2. Check normalized double
 quotient coefficients ell^4*a,ell^6*b and each normalized composition [ell]P,
 then inverse transfer modulo the separately chosen32-bit q. Retain the ambient
 cofactor N/q; do not substitute N=q as in the old26-bit case.
+
+Independent verify-main-a exits0 with empty stderr and PASS: fresh endpoint
+counts, all three point/scalar identities and exact chosen prime q-order;
+ordinary Dpi=-19*ell^2, maximal source and nonmaximal target establish End
+conductors1 and841409508619 by ordinary-order theory. This is a40-bit prime
+ratio and exceeds the retained26-bit example; it is not the80-bit goal or a
+formal proof. The complete raw verifier archive and extraction/repack receipts
+are preserved. Probe/dual and matched endpoint runtimes remain open.
+[pcc:unverified]
+
+Successful main-check outputs, audit vector, actual constructed result and
+independent source certificate/probe input are frozen in main-verified.sha256.
+Next: `bash endpoint-run.sh probe-map a`. Publish its complete output before
+`bash endpoint-run.sh probe-check a`; no independent audit overlaps that map. [pcc:unverified]
