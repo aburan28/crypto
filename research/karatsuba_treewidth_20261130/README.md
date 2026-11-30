@@ -48,3 +48,31 @@ cargo run --release --manifest-path crates/hashed-ecdl-tensor/Cargo.toml --bin t
   --bits 8,12,16 --relations grouplaw-hash --multipliers fourier,schoolbook,karatsuba \
   --out results/karatsuba.json --validate-max-bits 12
 ```
+
+## Optimization sweep (2026-11-30)
+
+The gadget was then optimized for size: no power-of-two padding, leaf width
+4/8/16, and unequal splits 1/2, 1/3, 1/4. `grouplaw-hash`, `b=16`:
+
+| variant | lower | min-fill upper | edges |
+|---|---:|---:|---:|
+| schoolbook | 39 | 226 | 18,785 |
+| karatsuba, leaf 8, split 1/2 (no pad) | **40** | **203** | 22,765 |
+| karatsuba, leaf 4, split 1/2 | 41 | 228 | 34,984 |
+| karatsuba, leaf 16, split 1/2 | 38 | 226 | 18,785 |
+| karatsuba, split 1/3 | 43 | 237 | 47,336 |
+| karatsuba, split 1/4 | 49 | 318 | 111,611 |
+
+At `b=20`, no-padding reduces the min-fill upper bound to 254 (schoolbook
+320) with the same lower bound 47. At `b=12`, no-padding reduces the edges
+from 17,446 to 12,561. The lower bound slope is ~2.5 per bit in every row.
+
+## Final conclusion
+
+The best variant is leaf 8, split 1/2, no padding: it trims edges and the
+min-fill upper bound, but the lower-bound width remains ~2.5b, about 5x
+rho's `b/2`. Unequal splits and smaller leaves make the width worse. The
+low-treewidth-multiplier route is closed at the tested sizes: no Karatsuba
+variant reaches a width `< b/2`, so no unconditional sub-`sqrt(r)` oracle is
+established. The only known sub-`sqrt(r)` oracle remains the conditional
+hashed-factor-base BTC oracle.
