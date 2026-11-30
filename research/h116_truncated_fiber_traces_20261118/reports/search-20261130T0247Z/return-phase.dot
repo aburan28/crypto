@@ -1,0 +1,19 @@
+digraph ReturnPhase {
+  graph [rankdir=LR, bgcolor="white", pad="0.18", nodesep="0.38", ranksep="0.58"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, color="#264653", fillcolor="#eef6f7"];
+  edge [fontname="Helvetica", fontsize=10, color="#457b9d", arrowsize=0.75];
+
+  parent [label="parent point orbit\nlength m"];
+  local [label="four-child return map\nE[2] torsor ≅ F₂²"];
+  s4 [label="AGL(2,2) ≅ S₄\n5 classes = 5 cycle types", fillcolor="#fef3c7", color="#b45309"];
+  control [label="existing cycle census\nalready determines local class", fillcolor="#fee2e2", color="#b91c1c"];
+  full [label="full 16-point action\nE[4] torsor ≅ (Z/4)²"];
+  census [label="frozen successor\nAGL(2,Z/4) conjugacy\nvs quotient-decorated cycles", fillcolor="#dcfce7", color="#15803d"];
+
+  parent -> local [label="Frob^m"];
+  local -> s4 [label="affine coordinates"];
+  s4 -> control [label="cycle type"];
+  control -> full [label="individual phase closes;\nretain simultaneous data"];
+  full -> census [label="1,536-element finite census"];
+}
+
