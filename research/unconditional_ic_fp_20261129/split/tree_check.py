@@ -17,28 +17,32 @@ def fp_roots(c, p):
     s = sqrt_ts(d, p); inv = pow(2 * a2, -1, p)
     return {(-a1 + s) * inv % p, (-a1 - s) * inv % p}
 
-rows = json.load(open(sys.argv[1])); out = []
-for r in rows:
-    if r["m"] != 4 or r["gate"] is not None: continue
-    tr = [x for x in r["runs"] if x["arm"] == "tree"]
-    if not tr or tr[0]["status"] != "ok": continue
-    inst = instance(r["b"], 4, r["i"], r.get("k_override"))
-    p, A, B, xR = inst["p"], inst["A"], inst["B"], inst["xR"]
-    pair = {}
-    for u, v in itertools.product(inst["mu"], repeat=2):
-        pair[(u, v)] = fp_roots(S3coef(u, v, A, B, p), p)
-    want = set()
-    for X in itertools.product(inst["mu"], repeat=4):
-        Y1s, Y2s = pair[X[:2]], pair[X[2:]]
-        if Y1s is None or Y2s is None: continue  # degenerate identically-zero S_3: none occur at these sizes
-        if any(((y1 - y2) ** 2 * xR * xR - 2 * ((y1 + y2) * (y1 * y2 + A) + 2 * B) * xR + (y1 * y2 - A) ** 2 - 4 * B * (y1 + y2)) % p == 0
-               for y1 in Y1s for y2 in Y2s):
-            want.add(X)
-    fullp, _ = full_poly(inst); v, ps = systems(inst, fullp)["tree"]
-    res = run_arm(v, ps, p, 2 * inst["k"] + 16, 180)
-    # run_arm drops nothing; solutions are in res
-    got = {tuple(s[:4]) for s in res.get("solutions", [])} if res["status"] == "ok" else None
-    ok = got == want
-    out.append(dict(b=r["b"], i=r["i"], k=inst["k"], brute=len(want), tree=None if got is None else len(got), wall_s=res.get("wall_s"), match=ok))
-    print(out[-1], flush=True)
-json.dump(out, open("tree_check_out.json", "w"), indent=1)
+def main():
+  rows = json.load(open(sys.argv[1])); out = []
+  for r in rows:
+      if r["m"] != 4 or r["gate"] is not None: continue
+      tr = [x for x in r["runs"] if x["arm"] == "tree"]
+      if not tr or tr[0]["status"] != "ok": continue
+      inst = instance(r["b"], 4, r["i"], r.get("k_override"))
+      p, A, B, xR = inst["p"], inst["A"], inst["B"], inst["xR"]
+      pair = {}
+      for u, v in itertools.product(inst["mu"], repeat=2):
+          pair[(u, v)] = fp_roots(S3coef(u, v, A, B, p), p)
+      want = set()
+      for X in itertools.product(inst["mu"], repeat=4):
+          Y1s, Y2s = pair[X[:2]], pair[X[2:]]
+          if Y1s is None or Y2s is None: continue  # degenerate identically-zero S_3: none occur at these sizes
+          if any(((y1 - y2) ** 2 * xR * xR - 2 * ((y1 + y2) * (y1 * y2 + A) + 2 * B) * xR + (y1 * y2 - A) ** 2 - 4 * B * (y1 + y2)) % p == 0
+                 for y1 in Y1s for y2 in Y2s):
+              want.add(X)
+      fullp, _ = full_poly(inst); v, ps = systems(inst, fullp)["tree"]
+      res = run_arm(v, ps, p, 2 * inst["k"] + 16, 180)
+      # run_arm drops nothing; solutions are in res
+      got = {tuple(s[:4]) for s in res.get("solutions", [])} if res["status"] == "ok" else None
+      ok = got == want
+      out.append(dict(b=r["b"], i=r["i"], k=inst["k"], brute=len(want), tree=None if got is None else len(got), wall_s=res.get("wall_s"), match=ok))
+      print(out[-1], flush=True)
+  json.dump(out, open("tree_check_out.json", "w"), indent=1)
+
+if __name__ == "__main__":
+    main()
