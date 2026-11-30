@@ -1,0 +1,31 @@
+{
+  "schema": "degree311-quadratic-publication-manifest/v1",
+  "classification": "metadata inventory of retained native records; not an arithmetic verifier",
+  "source_commit": "89ce9b8ca410b0e5e5403addad2674184ff9444f",
+  "source_pr": "https://github.com/isogeny-labs/crypto/pull/5892",
+  "record": "benchmarks/records/20261130T0635Z-p192-degree311-quadratic-bridge.json",
+  "run": "research/p192_degree311_quadratic_bridge_20261130/runs/local-20261130-a",
+  "qualification": "research/p192_degree311_quadratic_bridge_20261130/qualification/local-20261130-a",
+  "native_compare_stdout": {
+    "toy": "All semantic fields and full fixed scope match.\n",
+    "p192": "All semantic fields and full fixed scope match.\n"
+  },
+  "native_mutation_failures": {
+    "changed-y": {
+      "exit": 1,
+      "stderr": "semantic native replay differs\n"
+    },
+    "changed-cost": {
+      "exit": 1,
+      "stderr": "semantic native replay differs\n"
+    },
+    "false-check": {
+      "exit": 1,
+      "stderr": "failed/nonboolean check\n"
+    },
+    "remove-point": {
+      "exit": 1,
+      "stderr": "complete toy scope\n"
+    }
+  }
+}

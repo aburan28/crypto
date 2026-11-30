@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Validate and print the frozen restricted-GHS V2 measurement-contract digest.
+set -euo pipefail
+[[ $# == 2 ]] || { echo 'Usage: validate-ghs-v2-source-closure REPOSITORY CONTRACT' >&2; exit 2; }
+root=$(realpath "$1")
+[[ -f "$2" && ! -L "$2" ]]
+contract=$(realpath "$2")
+jq -e '
+  .identity.schema == "ghs.matched-frontier.measurement-contract/v1"
+  and .accounting.method_id == "rho.ghs_plane_strong_v2"
+  and .accounting.adapter == "restricted_ghs_plane_quartic_v2"
+  and .admission.measurement_authorized_by_contract == false
+  and .admission.leaderboard_authorized_by_contract == false
+  and (.identity.source_closure | length == 11)
+' "$contract" >/dev/null
+expected_paths=$(cat <<'EOF'
+research/quartic_ghs_strong_rho_20261114/strong_rho.rs
+research/quartic_n4_20261019/common.rs
+research/quartic_n4_20261019/ghs.rs
+src/bin/ecbench.rs
+src/cryptanalysis/ecbench/ghs_plane_quartic.rs
+src/cryptanalysis/ecbench/measurement.rs
+src/cryptanalysis/ecbench/methods.rs
+src/cryptanalysis/ecbench/record.rs
+src/cryptanalysis/ecbench/runner.rs
+src/cryptanalysis/ecbench/spec.rs
+src/cryptanalysis/ecbench/workload.rs
+EOF
+)
+observed_paths=$(jq -r '.identity.source_closure[].path' "$contract" | LC_ALL=C sort)
+[[ "$observed_paths" == "$expected_paths" ]]
+while IFS=$'\t' read -r relative expected; do
+  [[ "$relative" != /* && "$relative" != *$'\n'* && "$relative" != *$'\r'* ]]
+  case "/$relative/" in */../*|*/./*) exit 2;; esac
+  source_input="$root/$relative"
+  [[ -f "$source_input" && ! -L "$source_input" ]]
+  source_path=$(realpath "$source_input")
+  [[ "$source_path" == "$root"/* ]]
+  [[ "$expected" =~ ^[a-f0-9]{64}$ ]]
+  [[ $(sha256sum "$source_path" | cut -d' ' -f1) == "$expected" ]]
+done < <(jq -r '.identity.source_closure[] | [.path,.sha256] | @tsv' "$contract")
+sha256sum "$contract" | cut -d' ' -f1

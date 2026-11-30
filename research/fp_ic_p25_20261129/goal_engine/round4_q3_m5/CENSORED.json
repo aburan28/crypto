@@ -1,0 +1,50 @@
+{
+  "schema": "fp_ic_p25.q3_m5.censored.v1",
+  "status": "censored",
+  "date": "2026-11-30",
+  "source_commit": "cb234198a5f2b831b906ab06992334808f489683",
+  "producer_complete": true,
+  "analysis_complete": false,
+  "scientific_decision": null,
+  "reason": "The frozen 128-permutation analysis exceeded 1200 seconds and was interrupted without producing report.json.",
+  "observed_limits": {
+    "analysis_elapsed_seconds_at_interrupt_at_least": 1211,
+    "wrapper_elapsed_seconds_at_interrupt_at_least": 1238,
+    "analysis_peak_rss_kib_observed": 1480504,
+    "memory_limit_bytes": 2147483648,
+    "time_limit_seconds": 1200
+  },
+  "producer_cells_seconds": {
+    "random_128": 0.278110867,
+    "random_192": 0.778144898,
+    "random_288": 2.07561247,
+    "random_432": 7.35573879,
+    "minimal_128": 0.287894843,
+    "minimal_192": 0.846459555,
+    "minimal_288": 2.18681283,
+    "minimal_432": 6.65542523
+  },
+  "retained_raw": {
+    "uncompressed_bytes": 5495812,
+    "uncompressed_lines": 54843,
+    "uncompressed_sha256": "42563c903aa5186f746f55961583e6346e670968b8b58913edcb8a8854222d4a",
+    "gzip_sha256": "30263f775dbf3a61da8e01b6aadcbfa556a8c58c53dfd78e11c1e6ff682c8e4f"
+  },
+  "independent_native_replay": {
+    "status": "pass",
+    "relations": 50066,
+    "histogram_bins": 1032192,
+    "replay_rejects": 0,
+    "checker_source_sha256_after_ordering_fix": "3e2187a23b25775e4374d1a27cb159740b4924091b32697ac28f519928d61f41"
+  },
+  "mutation_control": {
+    "mutation": "Changed the final point id of the first retained relation from 100 to 101.",
+    "checker_exit": 1,
+    "checker_error": "relation set mismatch"
+  },
+  "outcome_access": {
+    "filter_outcome_inspected": false,
+    "diagnostic_outcome_inspected": false,
+    "only_aggregate_relation_count_observed": true
+  }
+}

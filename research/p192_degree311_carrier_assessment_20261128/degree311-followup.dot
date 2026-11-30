@@ -1,0 +1,17 @@
+digraph G {
+  rankdir=LR;
+  graph [bgcolor="white", pad="0.25", nodesep="0.45", ranksep="0.7"];
+  node [shape=box, style="rounded,filled", fillcolor="#f8fafc", color="#334155", fontname="Helvetica"];
+  edge [fontname="Helvetica", color="#475569"];
+
+  K [label="ker(phi_311) subset E[311]\nFrobenius lambda=6, order 5\ngenerator coordinates over Fp5", fillcolor="#fef3c7"];
+  E [label="E(Fp)[r]\nP-192 prime subgroup"];
+  Q [label="E'(Fp)[r]\ndegree-311 quotient subgroup"];
+  E4 [label="E(Fp)^4\norder-five carrier"];
+
+  K -> Q [label="Fast-and-Frobenius\nkernel-product evaluation", color="#d97706"];
+  E -> Q [label="phi_311 | E[r]\nbijection", color="#2563eb"];
+  Q -> E [label="[311^-1] phi_hat\nexact recovery", color="#2563eb"];
+  E -> E4 [label="Psi_mu", color="#7c3aed"];
+  Q -> E4 [label="T uses dual recovery\ncorrectness control only", style=dashed, color="#dc2626"];
+}

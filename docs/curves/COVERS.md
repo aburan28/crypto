@@ -156,8 +156,8 @@ The separate generated
 [`cover-transfer-assessments.json`](cover-transfer-assessments.json) v2 ledger
 is a historical assessment bound to catalog commit
 `728304718cb0ab6df70da620a908a5f76f175293`: 15,791 maps and 979 linked EC1
-representations. It is not a classification of the live graph below, and later
-catalog additions inherit no transfer status from it. Current binary code has
+representations. It is not a classification of the current inventory below,
+and later catalog additions inherit no transfer status from it. Current binary code has
 general arbitrary-class pushforward and a structured CLI. Its separate
 `transfer-catalog-export` path replays all live binary map rows and named EC1
 generators into a hash-bound corpus while keeping annihilator checks distinct
@@ -255,13 +255,93 @@ Pass `--links PATH` alongside custom registry/report paths. `--check` replays
 both the report and the graph. An unresolved source import is recorded in
 `standards/coverage.json` and is not evidence of cover nonexistence.
 
-## 2026-11-18 live catalog inventory
+## Current 2026-11-30 source-bound certificate inventory
 
-The regenerated live graph binds all 22,417 registry models to 22,417 maps and
-22,415 distinct cover models. Its 1,090 EC1 representations remain exact
-identity links, not subgroup-transfer certificates.
+The two current certificate corpora retain 33,873 map records, 33,871 distinct
+cover models, and 1,231 named EC1 bindings from the exact registry and cover
+graph. A linked identity is not automatically a supported subgroup-transfer
+certificate.
 
-| Live profile | Maps | Linked EC1 representations |
+| Current profile | Maps | Named EC1 bindings |
+| --- | ---: | ---: |
+| Binary cubic | 176 | 147 |
+| Direct odd prime field | 32,262 | 1,053 |
+| Normalized odd prime field | 30 | 22 |
+| Odd extension field | 1,405 | 9 |
+| **Total** | **33,873** | **1,231** |
+
+The exact-basis quadratic runtime admits 63 of the extension maps and two of
+the nine named extension bindings. The other 1,342 maps and seven bindings
+have degree greater than two and remain structured unsupported. The bounded
+GF(5²)/GF(7²) independent oracle is still source/compile evidence rather than
+a passed hosted oracle: a prior linked attempt was resource-aborted before its
+test body. Same-implementation corpus replay does not close that obligation.
+
+The current `odd-transfer-catalog` corpus contains all 33,697 odd maps and
+1,084 named bindings. Its 25,956,782 canonical bytes have SHA-256
+`90817ceffb24c9ab1e55f2529196d6864e01c1cf2d468e5c47ad860572d54b2b`.
+It was generated from producer commit
+`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` with framed source digest
+`427d025fa7767d41ea2869874cdb5c28288a868c2df9145002625fc17e866a78`.
+Its named partition is 818 supported, 258 proof-gated, seven higher-extension
+unsupported, and one invalid target generator. Exact canonical replay returns
+the expected incomplete status and exit `1`; the 32-file-plus-proof source
+replay exits `0`. These are local same-implementation and source-custody
+receipts, not an independent divisor-map oracle or hosted package replay.
+
+The current binary corpus is 495,590 bytes at SHA-256
+`8d8fb1de5ea139ee76fdb95878d4dd2670115508c34611ed8ff3bbfa3b06fcd1`,
+from producer `1f731506ba168593c0d51ec1d42faa51ee836ab7`, with source digest
+`3d4ee6e7cad7361d674c433da1b2b6c901c770c00d2e85e52e5b7ac111ac708b`.
+It retains all 176 binary rows: 144 maps carry 147 named bindings and 32 have
+none. All 147 named records pass the recorded conditional transfer checks and
+none fail. This does not by itself prove that each declared annihilator is the
+exact subgroup order.
+
+The package-head `801f034025306ef71ae13cb9356dd8584a1659c7` artifacts remain the
+immediate metadata-only predecessors. They bound registry SHA-256
+`2e927513f51802827ee918068a71462b86ef07601e8f236b987508b2eb2195f0`
+and cover-graph SHA-256
+`13273d6361fa6166cef3ef1690639e747e99a65674dba90bbfb4d4672039f348`.
+The binary corpus/canonical/source hashes were respectively
+`35b15eac1b4bbd0e74fe4ef013de39565b66de20bd667cf23d4ffc5f31344bfa`,
+`b9ae6839a23b94a6ad524bd4b76c46d9e0b76da15eb0f89647bf47c4164130a3`,
+and
+`44b322e2c93af7fcb32749a448a11d7413d584008e484d338eb292f2c10cd665`;
+the odd corpus/canonical hashes were
+`3bbf098df06ab8dc9d3604dbce0e1d629a47cb9b7a97889d92bb47df80ee7485`
+and
+`0979d85a5be31a62bcbe7d5178dace2b7d0537895f3eeff3bcc28b95a29f3076`,
+while the odd source receipt remains
+`5889d3a64c7154f2ce0ef6dd6dec0f01ba2cb486b486fcaa7734bc47dcde0607`.
+The current artifacts bind registry
+`57bb99abf09a4e7b3f4cba00eac88cbca7524123c0bc0426d98b92a396f41885`
+and cover graph
+`32afa6661999572587a695fe7659207cc24961135b15c838fe7da8d76a963b29`.
+Only those input metadata digests changed; the producers, source digests, map
+inventories, named-binding partitions, and arithmetic dispositions are
+unchanged. [pcc:unverified]
+
+The immediate binary predecessor from producer
+`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` remains historical: its
+495,590-byte corpus has SHA-256
+`f13ba7aeca4735bc8d9d88ae9adb82e5fc3f2a8bcf353f111892bda0a675992a`
+and source digest
+`dd095205672b78b21e451a431ebd921870cdc0a0db44cab61e26b190bf30b3e4`;
+the retained canonical/source receipts are
+[`binary-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json)
+and
+[`binary-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json).
+The odd corpus remains currently bound to `fcd3eb16`; these binary historical
+records do not supersede that separate odd producer identity.
+
+### Historical 2026-11-18 inventory
+
+At the frozen 2026-11-18 snapshot, the graph bound 22,417 registry models to
+22,417 maps and 22,415 distinct cover models, with 1,090 linked EC1
+representations:
+
+| Historical profile | Maps | Linked EC1 representations |
 | --- | ---: | ---: |
 | Binary cubic | 174 | 150 |
 | Direct odd prime field | 20,808 | 909 |
@@ -269,49 +349,21 @@ identity links, not subgroup-transfer certificates.
 | Odd extension field | 1,405 | 9 |
 | **Total** | **22,417** | **1,090** |
 
-A bounded pilot locally replays the five smallest degree-two extension rows
-(two over `GF(5^2)`, three over `GF(7^2)`) with implementation-separated
-finite-field arithmetic in their exact catalog polynomial bases. It verifies
-source smoothness, separability, rational points, fibers, and infinity
-geometry, but its graph regeneration uses the repository checker and its
-basis comparison is differential against `Fp2Ctx`; it is not an independent
-Jacobian implementation. Those five rows have no named EC1 binding; the
-remaining 1,400 extension maps retain structured unsupported records. This
-pilot therefore changes neither the nine linked subgroup statuses nor the
-graph's historical fields.
-
-The separate tracked `odd-transfer-catalog` corpus contains all 22,243 odd
-maps and 940 named bindings. Its 17,879,292 canonical bytes have SHA-256
-`1ecfabcdaecc3e00d78ab2ce7eebeb94607e1c2c224f261fb5718a4f53b65268`.
-It was generated by the clean producer commit
-`8c94831426fa35040fa7b38b1379299bf6e6d957` and records the framed source
+The historical 17,879,292-byte odd corpus at SHA-256
+`1ecfabcdaecc3e00d78ab2ce7eebeb94607e1c2c224f261fb5718a4f53b65268`
+came from producer `8c94831426fa35040fa7b38b1379299bf6e6d957`, with framed source
 digest `a5412b92e5e027b281d79c541cc34df130e16d9c71a7034f2065c6e181d8b3ef`
-over 29 source files. Its binding partition is 675 supported direct-prime
-certificates, 240 unsupported without an accepted primality certificate, 0
-kernel-intersection rows, 15 unsupported Edwards normalized-target rows, 9
-unsupported extension rows, 1 failed invalid target generator, 0 other invalid
-rows, and 0 transfer-arithmetic failures. The seven Montgomery bindings moved
-from the historical normalized
-bucket to the proof-gated bucket because their composed backend is implemented
-but their fields or declared orders lack an accepted certificate; none is
-claimed live-supported. Exact same-implementation replay returns the expected
-incomplete status and exit `1`; repository source replay binds all 29 source
-blobs and the Lean artifact to that commit and exits `0`. The compiler label remains
-caller-supplied and unverified, and the local unsigned Lean theorem proves only
-its conditional abstract implication. Independent replay and installed-package
-replay remain separate release obligations; these receipts do not rewrite the
-graph or historical assessment and establish no solver, scaling, or
-computational-advantage claim. [pcc:unverified]
-
-The earlier 17,879,352-byte `7c60fc…` corpus from producer `e0ae0fe5…` and
-partition 675/233/22/9/1 remains immutable historical evidence.
+over 29 files. It retained 22,243 odd maps, 940 named bindings, and partition
+675 supported, 240 proof-gated, 15 unsupported Edwards, nine unsupported
+extension, and one invalid target generator. The still earlier 17,879,352-byte
+`7c60fc…` corpus from producer `e0ae0fe5…`, with partition 675/233/22/9/1,
+also remains immutable historical evidence. The historical binary corpus had
+174 maps and 150 bindings on 147 maps, with 27 maps carrying no named input.
 
 All graph `subgroup_transport` fields remain `not_tested` with null evidence.
 The historical [2026-10-22 catalog refresh](../../research/quadratic_twist_evidence_20261021/reports/catalog-20261022/README.md)
-and the dated transfer assessment retain their original populations; neither
-is silently relabelled as live evidence. Geometry coverage, general binary
-map code, named-generator replay, and bounded direct-prime induced maps are
-separate facts. The binary certificate exporter targets all 174 binary rows,
-including 150 EC1 bindings on 147 maps and 27 maps without a named subgroup;
-its records leave exact order as separate evidence. None establishes an
-index-calculus solver, key recovery, or a computational advantage.
+and dated transfer assessment retain their original populations; neither is
+silently relabelled as current evidence. Geometry coverage, map code,
+named-generator replay, exact-order evidence, and independent arithmetic are
+separate facts. None of these corpora establishes an index-calculus solver,
+key recovery, scaling support, or a computational advantage.

@@ -1729,9 +1729,9 @@ impl PkmSemaevOracle {
             ));
         }
         if self.engine != PkmEngine::F4 || !self.descent || self.crosscheck {
-            if !(2..=3).contains(&self.m) {
+            if !(2..=5).contains(&self.m) {
                 return Err(format!(
-                    "pkm-semaev: grid/crosscheck modes take m in 2..=3, not {}",
+                    "pkm-semaev: grid/crosscheck modes take m in 2..=5, not {}",
                     self.m
                 ));
             }
@@ -2709,7 +2709,31 @@ impl PkmSemaevOracle {
                     }
                 }
             }
-            _ => unreachable!("read_params admits m ≤ 3"),
+            m => {
+                let m = m as usize;
+                let mut idx = vec![0usize; m];
+                loop {
+                    let xs: Vec<u64> = idx.iter().map(|&i| v[i]).collect();
+                    if Self::semaev_zero_m(curve, a, b, &xs, x_r, &mut mults) {
+                        out.push(xs);
+                        if first_only {
+                            return (out, mults);
+                        }
+                    }
+                    let mut k = m;
+                    loop {
+                        if k == 0 {
+                            return (out, mults);
+                        }
+                        k -= 1;
+                        idx[k] += 1;
+                        if idx[k] < v.len() {
+                            break;
+                        }
+                        idx[k] = 0;
+                    }
+                }
+            }
         }
         (out, mults)
     }

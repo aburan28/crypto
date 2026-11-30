@@ -4179,6 +4179,30 @@ fn sparse_bprime_enabled() -> bool {
     *ON.get_or_init(|| std::env::var("F4_FP_SPARSE_BPRIME").as_deref() != Ok("0"))
 }
 
+fn sparse_bp_num() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    // Default dens ≤ 1/2.  #5595 briefly set 2/5; post-merge interleaved
+    // recheck preferred 1/2 (~70 ms).  Override with F4_FP_SPARSE_BP_*.
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_SPARSE_BP_NUM")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (1..=8).contains(&n))
+            .unwrap_or(1)
+    })
+}
+
+fn sparse_bp_den() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_SPARSE_BP_DEN")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (1..=16).contains(&n))
+            .unwrap_or(2)
+    })
+}
+
 /// Bottom-up sequential deferred back-substitution: each later pivot is
 /// already fully reduced (and often sparser) before it is applied.  Default
 /// off — parallel back-sub wins when later pivots stay dense; opt in with
@@ -4407,11 +4431,33 @@ fn normalize_lazy_from(acc: &mut [u64], from: usize, fp: Barrett) {
 /// Barrett-reduce a `u64` slice.  Unrolled by 8 so independent
 /// multiplies overlap on wide NTT store/normalize paths.
 #[inline]
+fn barrett_skip_reduced() -> bool {
+    // Default on: skip Barrett when `x < p`.  `F4_FP_BARRETT_SKIP=0` restores
+    // the always-multiply path for matched A/B.
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("F4_FP_BARRETT_SKIP").as_deref() != Ok("0"))
+}
+
 fn reduce_u64_slice_barrett(xs: &mut [u64], fp: Barrett) {
     // Manual software pipelining: compute q's, then r's, to hide mul latency.
+    // Exact zeros and already-reduced residues (`x < p`) skip the u128 mul —
+    // common on sparse dirty tails after a prior normalize.
+    #[inline(always)]
+    fn barrett_one(x: u64, m: u64, p: u64, skip: bool) -> u64 {
+        if skip && x < p {
+            return x;
+        }
+        let q = ((u128::from(x) * u128::from(m)) >> 64) as u64;
+        let mut r = x - q * p;
+        if r >= p {
+            r -= p;
+        }
+        r
+    }
     let mut i = 0;
     let m = fp.m;
     let p = fp.p;
+    let skip = barrett_skip_reduced();
     while i + 8 <= xs.len() {
         let x0 = xs[i];
         let x1 = xs[i + 1];
@@ -4421,46 +4467,19 @@ fn reduce_u64_slice_barrett(xs: &mut [u64], fp: Barrett) {
         let x5 = xs[i + 5];
         let x6 = xs[i + 6];
         let x7 = xs[i + 7];
-        let q0 = ((u128::from(x0) * u128::from(m)) >> 64) as u64;
-        let q1 = ((u128::from(x1) * u128::from(m)) >> 64) as u64;
-        let q2 = ((u128::from(x2) * u128::from(m)) >> 64) as u64;
-        let q3 = ((u128::from(x3) * u128::from(m)) >> 64) as u64;
-        let q4 = ((u128::from(x4) * u128::from(m)) >> 64) as u64;
-        let q5 = ((u128::from(x5) * u128::from(m)) >> 64) as u64;
-        let q6 = ((u128::from(x6) * u128::from(m)) >> 64) as u64;
-        let q7 = ((u128::from(x7) * u128::from(m)) >> 64) as u64;
-        let mut r0 = x0 - q0 * p;
-        let mut r1 = x1 - q1 * p;
-        let mut r2 = x2 - q2 * p;
-        let mut r3 = x3 - q3 * p;
-        let mut r4 = x4 - q4 * p;
-        let mut r5 = x5 - q5 * p;
-        let mut r6 = x6 - q6 * p;
-        let mut r7 = x7 - q7 * p;
-        if r0 >= p {
-            r0 -= p;
+        // Fast lane: all eight already reduced → nothing to do.
+        if skip && (x0 | x1 | x2 | x3 | x4 | x5 | x6 | x7) < p {
+            i += 8;
+            continue;
         }
-        if r1 >= p {
-            r1 -= p;
-        }
-        if r2 >= p {
-            r2 -= p;
-        }
-        if r3 >= p {
-            r3 -= p;
-        }
-        if r4 >= p {
-            r4 -= p;
-        }
-        if r5 >= p {
-            r5 -= p;
-        }
-        if r6 >= p {
-            r6 -= p;
-        }
-        if r7 >= p {
-            r7 -= p;
-        }
+        let r0 = barrett_one(x0, m, p, skip);
+        let r1 = barrett_one(x1, m, p, skip);
+        let r2 = barrett_one(x2, m, p, skip);
+        let r3 = barrett_one(x3, m, p, skip);
+        let r4 = barrett_one(x4, m, p, skip);
+        let r5 = barrett_one(x5, m, p, skip);
+        let r6 = barrett_one(x6, m, p, skip);
+        let r7 = barrett_one(x7, m, p, skip);
         xs[i] = r0;
         xs[i + 1] = r1;
         xs[i + 2] = r2;
@@ -4472,7 +4491,7 @@ fn reduce_u64_slice_barrett(xs: &mut [u64], fp: Barrett) {
         i += 8;
     }
     while i < xs.len() {
-        xs[i] = fp.reduce(xs[i]);
+        xs[i] = barrett_one(xs[i], m, p, skip);
         i += 1;
     }
 }
@@ -4952,7 +4971,10 @@ fn rref32_deferred(
         let mut acc: Vec<u64> = row.iter().copied().map(u64::from).collect();
         let mut pending = 0usize;
         reduce_lazy_by(&mut acc, &known[i + 1..], fp, simd, &mut pending);
-        acc.into_iter().map(|v| fp.reduce(v) as u32).collect()
+        // Same residues as `fp.reduce` per entry; skip exact zeros and
+        // already-reduced leading columns (Barrett-skip, #5591).
+        reduce_u64_slice_barrett(&mut acc, fp);
+        acc.into_iter().map(|v| v as u32).collect()
     };
     let o0 = pp_ops();
     let spread = parallel && known.len() * n_cols > PAR_WORK;
@@ -5109,11 +5131,7 @@ fn rref_u32_barrett_deferred(
             }
             while j < acc.len() {
                 let r = fp.reduce(acc[j]);
-                row[j] = if r == 0 {
-                    0
-                } else {
-                    fp.reduce(r * inv) as u32
-                };
+                row[j] = if r == 0 { 0 } else { fp.reduce(r * inv) as u32 };
                 j += 1;
             }
             debug_assert_eq!(row[c], 1);
@@ -5206,7 +5224,10 @@ fn rref_u32_barrett_deferred(
                 simd,
                 &mut pending,
             );
-            acc.into_iter().map(|v| fp.reduce(v) as u32).collect()
+            // Match the bottom-up path: slice Barrett with skip-if-reduced
+            // instead of an unconditional `fp.reduce` per column.
+            reduce_u64_slice_barrett(&mut acc, fp);
+            acc.into_iter().map(|v| v as u32).collect()
         };
         // Prefer GEMM panels for back-substitution when the trailing width and
         // pivot count amortise packing; otherwise the parallel lazy path.
@@ -6192,9 +6213,9 @@ fn fl_blocked_pairs() -> bool {
 }
 
 /// Pair rows reduced together in [`reduce_pairs_blocked`].
-/// Default 96: on NTT m=3 t=5 @4t interleaved cool A/B preferred 96 over
-/// 64/128 (~4.99× / gap ~10 ms to cool-median ≥5× with inblock=16Ki);
-/// override with `F4_FP_PAIR_BLOCK`.
+/// Default 112: on NTT m=3 t=5 @4t interleaved cool A/B preferred 112
+/// over 96/80/64/128 (~40 ms vs 96 on the same tip); override with
+/// `F4_FP_PAIR_BLOCK`.
 fn fl_pair_block() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *C.get_or_init(|| {
@@ -6202,7 +6223,7 @@ fn fl_pair_block() -> usize {
             .ok()
             .and_then(|v| v.parse().ok())
             .filter(|&n| (8..=512).contains(&n))
-            .unwrap_or(96)
+            .unwrap_or(112)
     })
 }
 
@@ -6255,10 +6276,7 @@ fn pairs_blocked_dispatch(pair_rows: &[Vec<(u32, u64)>], n_free: usize) -> (bool
         let threads = rayon::current_num_threads();
         let spread = threads > 1 && pair_rows.len() > 1 && entries * n_free / 2 > PAR_WORK;
         let per = if spread {
-            pair_rows
-                .len()
-                .div_ceil(2 * threads)
-                .clamp(8, block)
+            pair_rows.len().div_ceil(2 * threads).clamp(8, block)
         } else {
             block
         };
@@ -6306,14 +6324,16 @@ fn reduce_pairs_blocked(
         "accumulator bound"
     );
     let simd = lazy_simd_kind();
-    // Pack sparse B' rows once for the whole call: many NTT FL steps have
-    // dens ≤ 1/4 on a majority of reducers, so each hit walks nnz entries
-    // instead of a dense SIMD tile of mostly zeros.
+    // Pack sparse B' rows once for the whole call: dens ≤ num/den (default
+    // 1/2; override with `F4_FP_SPARSE_BP_NUM` / `F4_FP_SPARSE_BP_DEN`) so
+    // each hit walks nnz entries instead of a dense SIMD tile of zeros.
+    let bp_num = sparse_bp_num();
+    let bp_den = sparse_bp_den();
     let bprime_sp: Vec<Option<Box<[(u32, u32)]>>> = if sparse_bprime_enabled() {
         bprime
             .iter()
             .enumerate()
-            .map(|(j, row)| sparse_tail_u32_thresh(row, bstart[j], 1, 2))
+            .map(|(j, row)| sparse_tail_u32_thresh(row, bstart[j], bp_num, bp_den))
             .collect()
     } else {
         Vec::new()
@@ -6408,9 +6428,15 @@ fn reduce_pairs_blocked(
                 .sum();
         }
         count_ops(ops);
+        // Same residues as `fp.reduce` per entry; skip exact zeros and
+        // already-reduced free columns (Barrett-skip), matching deferred
+        // back-sub / store (#5591).
         Some(
             acc.into_iter()
-                .map(|a| a.into_iter().map(|x| fp.reduce(x) as u32).collect())
+                .map(|mut a| {
+                    reduce_u64_slice_barrett(&mut a, fp);
+                    a.into_iter().map(|x| x as u32).collect()
+                })
                 .collect(),
         )
     };
@@ -6587,9 +6613,12 @@ fn add_lazy_range(acc: &mut [u64], pivot: &[u32], from: usize, to: usize, factor
 // matched repeats).  `F4_FP_MEM=0` or `F4_FP_MEM_OLD=1` restores the
 // one-update path; `F4_FP_MEM_A=0` / `B=0` / `C=0` turn off one site each.
 
-/// Updates of one accumulator applied together.  Capped at 8: the AVX-512
-/// fused kernel is instantiated only for `n ≤ 8` ([`fused_apply`]).
-const MEM_K: usize = 8;
+/// Updates of one accumulator applied together.  Capped at 16: the AVX
+/// fused kernels are instantiated for `n ≤ 16` ([`fused_apply`]).  On NTT
+/// m=3 t=5 @4t, site-A fusion was already ~7.9/8 saturated at the prior
+/// cap of 8 (MEM_STATS ops/acc≈7.9); raising to 16 cuts accumulator
+/// re-streams roughly in half on the dense deferred tail.
+const MEM_K: usize = 16;
 
 /// Whether fused site `site` (0 deferred reduction, 1 `B'` build, 2
 /// blocked pair rows) is on.  Default on; `F4_FP_MEM=0` disables.
@@ -6762,7 +6791,7 @@ fn fused_apply(acc: &mut [u64], piv: &[&[u32]], f: &[u64], lo: usize, hi: usize,
                 }
             };
         }
-        go!(1, 2, 3, 4, 5, 6, 7, 8);
+        go!(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
         return;
     }
     #[cfg(target_arch = "x86_64")]
@@ -6776,7 +6805,7 @@ fn fused_apply(acc: &mut [u64], piv: &[&[u32]], f: &[u64], lo: usize, hi: usize,
                 }
             };
         }
-        go!(1, 2, 3, 4, 5, 6, 7, 8);
+        go!(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
         return;
     }
     let _ = simd;
@@ -6854,6 +6883,7 @@ unsafe fn fused_avx512<const N: usize>(
     use std::arch::x86_64::{
         __m256i, __m512i, _mm256_loadu_si256, _mm512_add_epi64, _mm512_cvtepu32_epi64,
         _mm512_loadu_si512, _mm512_mul_epu32, _mm512_set1_epi64, _mm512_storeu_si512,
+        _mm_prefetch, _MM_HINT_T0,
     };
     let mut m = [_mm512_set1_epi64(0); N];
     let mut ptr = [std::ptr::null::<u32>(); N];
@@ -6864,6 +6894,18 @@ unsafe fn fused_avx512<const N: usize>(
     let a = acc.as_mut_ptr();
     let mut i = lo;
     while i + 8 <= hi {
+        // Prefetch the next cache line of each pivot and the accumulator so
+        // the mul/add pipeline is not stalled on L2 misses (NTT rows ~10k).
+        // Matched A/B @4t: ~120 ms wall cut vs tip, same field_ops; dual
+        // (+128 T1) prefetch regressed.
+        if i + 64 <= hi {
+            unsafe {
+                _mm_prefetch(a.add(i + 64) as *const i8, _MM_HINT_T0);
+                for t in 0..N {
+                    _mm_prefetch(ptr[t].add(i + 64) as *const i8, _MM_HINT_T0);
+                }
+            }
+        }
         // SAFETY: the caller asserted `hi` within the accumulator and every
         // pivot row; loads and stores accept unaligned pointers.
         let mut cur = unsafe { _mm512_loadu_si512(a.add(i) as *const __m512i) };
@@ -6945,7 +6987,14 @@ fn reduce_lazy_by_fused(
             for t in 0..g.n {
                 v += g.f[t] * u64::from(g.piv[t][c]);
             }
-            fp.reduce(v)
+            // Pending contribs are often zero at column `c` (sparse /
+            // already-cleared); skip Barrett when the sum is already a
+            // reduced residue — same value as `fp.reduce`.
+            if v < fp.p {
+                v
+            } else {
+                fp.reduce(v)
+            }
         };
         if f != 0 {
             let factor = fp.p - f;
@@ -13530,8 +13579,9 @@ impl Drop for VisitAccountingSession<'_> {
     }
 }
 
-const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 41] = [
+const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 45] = [
     "F4_DEBUG",
+    "F4_FP_BARRETT_SKIP",
     "F4_FP_BRANCH",
     "F4_FP_DEFERRED_CHUNK",
     "F4_FP_DEFERRED_PAR",
@@ -13567,6 +13617,9 @@ const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 41] = [
     "F4_FP_PAR_PROF",
     "F4_FP_PAR_SYM_FRONTIER",
     "F4_FP_PAR_SYM_SEEDS",
+    "F4_FP_SPARSE_BPRIME",
+    "F4_FP_SPARSE_BP_DEN",
+    "F4_FP_SPARSE_BP_NUM",
     "F4_FP_SPARSE_DEF_DEN",
     "F4_FP_SPARSE_DEF_NUM",
     "F4_FP_SYMBOLIC_PAR",

@@ -1,0 +1,21 @@
+\documentclass[10pt]{article}
+\usepackage[margin=.55in]{geometry}
+\usepackage{graphicx,hyperref,booktabs}
+\title{Qualified reciprocal reduction: six full-map controls}
+\author{Public synthetic local Rust / FLINT / independent PARI}
+\date{30 November 2026}
+\begin{document}\sloppy\maketitle
+All6240 native polynomial cases agree and pass separate PARI replay across8 prime fields (up to202-bit coefficients). Four reduction/normalization mode panels each pass18 complete maps/470 reference point inputs/8 negatives. Six degree33555419 controls each match all33 point images and full equations against the retained prior independently checked PARI reference. Generic remains default; reciprocal reduction is opt-in.
+
+\begin{center}\includegraphics[width=.74\linewidth]{construction-times.pdf}\end{center}
+
+\paragraph{Recorded observations.} Fixed mode order and process seconds: preinverse5.868, generic6.875, generic7.027, preinverse6.423, preinverse6.059, generic7.094. Three observations per mode, all retained. L0 unadmitted; no timing ratio, confidence interval or causal interpretation. Field5629830687772387, scale2/window-block4096/projective-batch64/batch normalization, same binary and input. No warmup discarded. AMD EPYC9V74,5 CPUs online; PSI/PMU/frequency/IPC admission unavailable. Bash process interval includes construction/evaluation/output; comparator outside.
+
+\paragraph{Accounting.} Every control has1 inverse,99 batch modular products,34 denominator reductions, zero GCD/fallback. Preinverse has136 Newton divisions/136 leading cancellations/zero general remainder calls; generic has34 general remainder calls/zero Newton divisions. Counters are unpriced implementation ledgers, not full bit work. FLINT2.9 generic remainder already uses divide-and-conquer; no asymptotic or fastest-tool claim follows.
+
+\paragraph{Failures and checks.} Polynomial cohort preserves3120 original small-field and3120 large-field cases,24 expected API rejections;2013 Newton/2784 generic/1852 leading cancellations/1440 trivial inputs are not a partition. GP replay-a exits2 because polrem is unsupported. Whole failed raw retained; replay-b uses supported A\%H on unchanged6240 vectors/predicates and passes. Four mode panels pass, including individual normalization. Repeated-map comparisons reuse the prior independently checked reference; no fresh GP per repeat claimed.
+
+\paragraph{Custody and limits.} Source bf8c54f3ba, panel checkpoint2c5833e47c, constructor070c43b78e, bridge094a409e5e, exact full digests in REPORT.md and raw manifests. Whole raw archives/extracted hashes/exact repacks retained; metadata initialized before panel. Focused builds/Clippy pass; full-root release gate remains unestablished. Owner-authorized Git custody; no local S3 upload asserted. This measures construction, not endpoint ECDLP or online unknown-target isogeny transfer. Original80-bit target remains open. Canonical admitted leaderboard unchanged.
+
+\paragraph{Sources.} FLINTv2.9.0 header/mulmod/bounded Newton implementation and native/PARI controls, linked in study README/build-custody. KB unavailable (wrapper127), no novelty claim. Exact vectors, all commands/UTC/host/exits, stage archives and plot-input.json linked in REPORT.md; plot.py renders recorded values only. Historical proposal remains a pre-execution snapshot.
+\end{document}

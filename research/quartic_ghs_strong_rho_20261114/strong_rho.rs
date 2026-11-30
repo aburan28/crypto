@@ -6,8 +6,8 @@
 //! field products (Karatsuba), with multiplication by the small defining
 //! constant implemented as additions.
 
-use crate::common::{inv_mod_u64, Rng, K, KONE, KZERO};
-use crate::ghs::{Inst, EP};
+use super::common::{inv_mod_u64, Rng, K, KONE, KZERO};
+use super::ghs::{Inst, EP};
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt::Write as _;
@@ -606,6 +606,20 @@ impl<'a, const COUNT: bool> FastEc<'a, COUNT> {
         }
     }
 
+    pub fn on(&self, p: &EP, a6: &K) -> bool {
+        match p {
+            EP::Inf => true,
+            EP::A(x, y) => {
+                let x2 = self.f.sq(x);
+                let rhs = self.f.add(
+                    &self.f.add(&self.f.mul(&x2, x), &self.f.mul(&self.a2, &x2)),
+                    &self.f.add(&self.f.mul(&self.a4, x), a6),
+                );
+                self.f.sq(y) == rhs
+            }
+        }
+    }
+
     pub fn add(&self, p: &EP, q: &EP) -> EP {
         self.f.bump(|c| c.group_add += 1);
         match (p, q) {
@@ -844,6 +858,30 @@ impl<'a, const COUNT: bool> FastEc<'a, COUNT> {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TargetValidation {
+    pub on_curve: bool,
+    pub in_subgroup: bool,
+    pub field: FieldCounts,
+    pub setup_reciprocal_div: u64,
+}
+
+/// Count the complete arithmetic route for a public target before rho starts.
+/// Coordinate parsing remains the caller's responsibility so its wall clock
+/// can include canonical decoding as the first target-dependent event.
+pub fn validate_target(inst: &Inst, target: &EP, use_mul5: bool) -> TargetValidation {
+    let f = FastF3::<true>::from_instance_with_mul5(inst, use_mul5);
+    let ec = FastEc::from_instance(&f, inst);
+    let on_curve = *target != EP::Inf && ec.on(target, &inst.ec.a6);
+    let in_subgroup = on_curve && ec.mul(target, u128::from(inst.ell)) == EP::Inf;
+    TargetValidation {
+        on_curve,
+        in_subgroup,
+        field: f.counts(),
+        setup_reciprocal_div: f.setup_reciprocal_div,
+    }
+}
+
 /// Minimal, dependency-free SHA-256 used to bind deterministic worker starts
 /// and transcripts in the standalone `rustc` build.  This is deliberately
 /// local to the research driver: the production library uses its normal hash
@@ -987,6 +1025,9 @@ pub struct StrongOut {
     pub verify_field: FieldCounts,
     pub setup_native: NativeCounts,
     pub walk_native: NativeCounts,
+    pub setup_wall_ns: u64,
+    pub walk_wall_ns: u64,
+    pub verify_wall_ns: u64,
     pub wall_s: f64,
 }
 
@@ -2117,18 +2158,28 @@ pub fn strong_rho_parallel_check(
 
 fn strong_rho_impl<const FIELD_COUNT: bool, N: NativeSink + Default>(
     inst: &Inst,
-    k_true: u64,
+    supplied_target: Option<EP>,
+    expected_scalar: Option<u64>,
     seed: u64,
     opts: StrongOpts,
 ) -> StrongOut {
     assert!(opts.batch > 0 && opts.r > 0 && opts.dp_bits < 63 && opts.snapshot_period > 0);
-    let start = Instant::now();
+    let started = Instant::now();
     let n = inst.ell;
     let f = FastF3::<FIELD_COUNT>::from_instance_with_mul5(inst, opts.use_mul5);
     let ec = FastEc::from_instance(&f, inst);
     let mut native = N::default();
     let mut rng = Rng::new(seed ^ 0x4E45_47);
-    let target = ec.mul(&inst.g, k_true as u128);
+    // The legacy scalar-input wrappers deliberately construct the target
+    // through this counted arithmetic, preserving their frozen counters.  A
+    // native harness supplies public coordinates and therefore excludes
+    // target derivation from the solve.
+    let target = supplied_target.unwrap_or_else(|| {
+        ec.mul(
+            &inst.g,
+            expected_scalar.expect("a scalar is required when no target is supplied") as u128,
+        )
+    });
     let InitialState {
         ma,
         mb,
@@ -2149,6 +2200,7 @@ fn strong_rho_impl<const FIELD_COUNT: bool, N: NativeSink + Default>(
     );
     let setup_field = f.counts();
     let setup_native = native.snapshot();
+    let setup_done = Instant::now();
     let mask = (1u64 << opts.dp_bits) - 1;
     let tail_cap = 20u64 << opts.dp_bits;
     let mut table: HashMap<K, (K, u64, u64)> = HashMap::with_capacity(128);
@@ -2277,12 +2329,17 @@ fn strong_rho_impl<const FIELD_COUNT: bool, N: NativeSink + Default>(
 
     let walk_field_end = f.counts();
     let walk_native_end = native.snapshot();
+    let walk_done = Instant::now();
     let ok = found
         .map(|k| ec.mul(&inst.g, k as u128) == target)
         .unwrap_or(false);
     let verify_end = f.counts();
+    let verify_done = Instant::now();
+    let setup_wall_ns = setup_done.duration_since(started).as_nanos() as u64;
+    let walk_wall_ns = walk_done.duration_since(setup_done).as_nanos() as u64;
+    let verify_wall_ns = verify_done.duration_since(walk_done).as_nanos() as u64;
     StrongOut {
-        ok: ok && found == Some(k_true),
+        ok: ok && expected_scalar.is_none_or(|k| found == Some(k)),
         found,
         steps,
         dps: table.len() as u64,
@@ -2296,20 +2353,29 @@ fn strong_rho_impl<const FIELD_COUNT: bool, N: NativeSink + Default>(
         verify_field: verify_end.since(walk_field_end),
         setup_native,
         walk_native: walk_native_end.since(setup_native),
-        wall_s: start.elapsed().as_secs_f64(),
+        setup_wall_ns,
+        walk_wall_ns,
+        verify_wall_ns,
+        wall_s: (setup_wall_ns + walk_wall_ns + verify_wall_ns) as f64 / 1e9,
     }
 }
 
 /// Exactly counted reference path. Its field-operation totals remain the
 /// authoritative input to modeled-cost comparisons.
 pub fn strong_rho(inst: &Inst, k_true: u64, seed: u64, opts: StrongOpts) -> StrongOut {
-    strong_rho_impl::<true, CountedNative>(inst, k_true, seed, opts)
+    strong_rho_impl::<true, CountedNative>(inst, None, Some(k_true), seed, opts)
+}
+
+/// Exactly counted point-input path for native harnesses. Only the public
+/// target point crosses this boundary; no planted or known scalar is accepted.
+pub fn strong_rho_target(inst: &Inst, target: EP, seed: u64, opts: StrongOpts) -> StrongOut {
+    strong_rho_impl::<true, CountedNative>(inst, Some(target), None, seed, opts)
 }
 
 /// Production arithmetic path with field-operation counter updates removed at
 /// monomorphization time. Its zero field totals are intentionally non-authoritative.
 pub fn strong_rho_uncounted(inst: &Inst, k_true: u64, seed: u64, opts: StrongOpts) -> StrongOut {
-    strong_rho_impl::<false, CountedNative>(inst, k_true, seed, opts)
+    strong_rho_impl::<false, CountedNative>(inst, None, Some(k_true), seed, opts)
 }
 
 /// Selectable production path with both field and native counter mutation
@@ -2318,7 +2384,7 @@ pub fn strong_rho_uncounted(inst: &Inst, k_true: u64, seed: u64, opts: StrongOpt
 /// and field-counter-free arms.
 #[inline(never)]
 pub fn strong_rho_bare(inst: &Inst, k_true: u64, seed: u64, opts: StrongOpts) -> StrongOut {
-    strong_rho_impl::<false, BareNative>(inst, k_true, seed, opts)
+    strong_rho_impl::<false, BareNative>(inst, None, Some(k_true), seed, opts)
 }
 
 /// Deterministic development controls.  Kept outside Rust's test harness so
@@ -2382,7 +2448,7 @@ pub fn selftest() {
         }
     }
     eprintln!("selftest: masked and fallback partitions match modulo");
-    let check_inverses = |f: &FastF3, kf: &crate::common::Kf, seed: u64, label: &str| {
+    let check_inverses = |f: &FastF3, kf: &super::common::Kf, seed: u64, label: &str| {
         let mut rng = Rng::new(seed);
         let mut direct_range = (u64::MAX, 0u64);
         let mut reference_range = (u64::MAX, 0u64);
@@ -2493,8 +2559,8 @@ pub fn selftest() {
     }
     {
         let q = 223;
-        let kf = crate::common::Kf {
-            fp: crate::common::Fp { q },
+        let kf = super::common::Kf {
+            fp: super::common::Fp { q },
             c: 18,
             w: 39,
             w2: 183,

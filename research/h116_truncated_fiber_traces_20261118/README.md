@@ -678,3 +678,99 @@ tuple distinguishes 1,376/1,520 target signs, but the selected rule is only
 identity raises the audit to 243 theorems.  The next lead retains the complete
 Frobenius cycle type on each four-point halving fiber.
 [pcc:unverified]
+
+The [complete marked-halving Frobenius-orbit test](CHIRAL_MARKED_HALVING_FROBENIUS_ORBIT_PARITY_EXPERIMENT.md)
+then classifies each source/dual four-point fiber as `1^4`, `1^2 2`, `2^2`,
+or `4`.  Independent explicit degree-four Frobenius permutations and
+base-character formulas agree on all 11,984 admitted fibers, and the tuple
+distinguishes 1,458/1,520 target signs.  The selected single/pair-xor rule is
+only 777/1,479 with family-wise `p=0.983891`, however, and no rule is exact.
+Two Lean theorems raise the audit to 245 theorems.  The next lead tests the
+second 2-adic lift layer, the 16-point fibers `[4]^{-1}(T)`.
+[pcc:unverified]
+
+The [second-lift Frobenius-cycle test](CHIRAL_SECOND_LIFT_FROBENIUS_CYCLE_PARITY_EXPERIMENT.md)
+then derives and factors the degree-eight x-coordinate polynomial for each
+16-point fiber `[4]^{-1}(T)`.  All 11,984 admitted fibers pass squarefree,
+denominator, factorization, irreducibility, character, cycle-census and
+fixed-root controls.  Their complete cycle-count tuple distinguishes
+1,408/1,520 target signs, but the selected bit is only 773/1,497 with
+family-wise `p=0.944838` and no rule is exact.  Three Lean theorems raise the
+audit to 248 theorems.  The next lead retains the parent-child incidence in
+the depth-two marked Frobenius lift tree rather than flattening it to cycle
+counts.
+[pcc:unverified]
+
+The [parent-child Frobenius lift-tree test](CHIRAL_PARENT_CHILD_FROBENIUS_LIFT_TREE_EXPERIMENT.md)
+then preserves which first-lift parent x orbit receives every second-lift
+point cycle.  Its canonical two-slot profile distinguishes 1,496/1,520 target
+signs, compared with 1,408 for the flat census, and all 18,054 parent-profile
+and 42,252 child-incidence controls pass.  The selected bit is nevertheless
+only 781/1,497 with family-wise `p=0.897974` and no rule is exact.  The flat
+control reproduces its prior result exactly.  Three Lean theorems raise the
+audit to 251 theorems.  The next lead retains the point-level kernel-valued
+return phase of the complete two-level Frobenius tree automorphism.
+[pcc:unverified]
+
+The [return-phase algebraic screen](reports/search-20261130T0247Z/REPORT.md)
+first proves that an individual four-child affine return map has no invariant
+beyond cycle type because `AGL(2,2)` is the full `S_4`.  Its successor then
+enumerates all 1,536 elements of `AGL(2,Z/4)`: 33 exact conjugacy classes map
+to only 15 quotient-decorated signatures, with nine collided signatures.
+The replay-qualified
+[rational-two-torsion compatibility experiment](CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_EXPERIMENT.md)
+then lifts through `GL(2,Z/8)`.  It excludes the preregistered order-three
+classes `3/6/9` but retains 18 compatible classes, five collided signatures
+and 11 class pairs.  The first survivor `17/22` is separated by determinant
+and therefore cannot vary within one base prime; the next frozen
+[finite-field protocol](CHIRAL_FROBENIUS_AFFINE_CLASS_FINITE_FIELD_PROTOCOL.md)
+tests the first same-trace, same-determinant pair `16/25`, distinguished by
+`|E(F_p)[4]|=16` versus `8`, against a signature-only control on the unchanged
+panel. The replay-qualified
+[finite-field experiment](CHIRAL_FROBENIUS_AFFINE_CLASS_FINITE_FIELD_EXPERIMENT.md)
+finds only 27/1,520 covered targets, all on the `p=241` curve. Its selected
+rule is 19/27 with family-wise `p=0.234562`; the signature control is 12/19
+with `p=0.824994`, and no rule is total exact or covered exact. The frozen
+decision rule therefore advances to the untouched `28/32` collision. The
+[twist anti-fixed protocol](CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_PROTOCOL.md)
+uses rational four-torsion on a canonical quadratic twist to count
+`ker(M+I)`, which is 8 for class 28 and 16 for class 32, while retaining the
+same cohort and family-wise control. Its
+[source gate](CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_SOURCE_GATE.md) freezes
+separate producer/verifier implementations, predecessor replay, mutation
+rejection and a merged-main custody workflow before any scored field run.
+The replay-qualified
+[twist anti-fixed experiment](CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_EXPERIMENT.md)
+finds 41/1,520 covered targets, again all on the `p=241` curve. Its selected
+rule is 25/41 with family-wise `p=0.792043`; the signature control is 22/41
+with `p=0.981450`, and no rule is total exact or covered exact. All 11,984
+ordinary/twist checks and 60,264 explicit Frobenius-sign checks pass across
+three byte-identical producers and two independent verifier executions. The
+frozen decision rule therefore advances to the untouched `23/27` collision.
+[pcc:unverified]
+
+The [class-23/27 reciprocal fixed-subgroup
+protocol](CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_PROTOCOL.md) freezes that next
+collision before field scoring. It requires reciprocal ordinary/twist rational
+four-torsion counts `(8,4)` versus `(4,8)`, retains the signature-only baseline,
+and adds a covered-bit cyclic placebo that preserves each curve-feature's
+coverage and bit marginal while breaking target alignment. Its separate
+[seed manifest](CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_SEEDS.json) fixes all
+4,096 family-wise shuffles and placebo rotations. Its
+[source gate](CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_SOURCE_GATE.md) freezes a
+scorer, a separately structured verifier, the Lean finite-module endpoints,
+three corruption controls, and a merged-main custody workflow before any
+class-`23/27` outcome is read. The custody run remains the next step.
+[pcc:unverified]
+
+The replay-qualified
+[class-23/27 experiment](CHIRAL_FROBENIUS_FIXED_SUBGROUP_23_27_EXPERIMENT.md)
+finds 63/1,520 candidate-covered targets, all on the `p=241` curve.  The
+candidate matches 39/63 with family-wise `p=0.386380`; the signature-only
+control matches 26/49 with `p=0.999268`, and the covered-bit cyclic placebo
+matches 42/66 with `p=0.212839`.  No rule is total exact or covered exact.
+Run `46407409078` produced three byte-identical geometry/result/seed-receipt
+sets, two independent verifier passes and rejection of all three frozen
+mutations.  The named reciprocal fixed-subgroup rule is therefore
+`CALIBRATED_NONEXACT` on this panel; no replacement rule, scalar decoder or
+ECDLP claim is inferred. [pcc:unverified]

@@ -79,4 +79,13 @@ lean_lib TensorBoundaryBounds where
     `DilationScaleDegree, `DilationScaleExplicitDegree,
     `RecursiveSemaevNaturality, `FiniteFieldSemaevVanishing,
     `DilationSemaevBridge, `DilationNonzeroBounds, `SemaevRelationSigns,
-    `CollectorBinding, `MachineOracleBridge]
+    `CollectorBinding, `MachineOracleBridge, `MachineLabelBridge,
+    `MachineLabelRecode, `MachineCollectorBridge, `MachineRoundBridge,
+    `MachineFailureBound, `MachinePositiveSuccess, `MachineParameterSchedule,
+    `MachineRoundOutput, `MachinePrimeOrderSchedule, `MachinePrimeOrderOutput,
+    `MachinePrimeHowell, `MachinePrimeRetry, `MachinePrimeCoverage,
+    `MachinePrimeCoverageGrowth, `GrowingArityQuantifierGap,
+    `GrowingArityDiagonalSchedule,
+    `UniformScheduleBalance, `UniformEngineCertificate, `ECDLPAdapterCost,
+    `ECDLPScheduledAdapter,
+    `ECDLPConcreteNetworkAdapter, `ECDLPFullEngineEnvelope]

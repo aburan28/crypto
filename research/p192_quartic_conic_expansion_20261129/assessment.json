@@ -1,0 +1,148 @@
+{
+  "format": "correspondence-assessment-draft-v1",
+  "assessment_state": "measured-bounded-collection-gain",
+  "authority": "companion artifact; not a ledger record or certificate",
+  "source": {
+    "object_uid": "NIST-P192-prime-order-subgroup",
+    "representation_uid": "prime192v1-affine-and-infinity",
+    "equations": "y^2=x^3-3x+b over F_p",
+    "field": "p=6277101735386680763835789423207666416083908700390324961279",
+    "dimension": 1,
+    "subgroup_order": "6277101735386680763835789423176059013767194773182842284081"
+  },
+  "destination": {
+    "object_uid": "P192-kernel3-plane-quartic-Jacobian",
+    "representation_uid": "retained-smooth-plane-quartic-KM-v3",
+    "equations": "research/nist_cover_three_tests_20261116/evidence/p192-d7-kernel3-plane-quartic.json",
+    "field": "F_p",
+    "dimension": 3,
+    "ambient_group_order": null
+  },
+  "transformation": {
+    "kind": "curve cover induced pullback/pushforward and Jacobian correspondence",
+    "family": "retained kernel-3 genus-3 construction",
+    "degree": 6,
+    "field_of_definition": "F_p",
+    "formulas": "retained F=phi o pi^* and B=pi_* o phi^vee; executable rational back map f_*",
+    "exceptional_cases": [
+      "source and destination infinity",
+      "old-shift -2G representation",
+      "local rational-map chart",
+      "repeated support",
+      "special Riemann--Roch dimension-two class",
+      "triple pole"
+    ],
+    "normalization": "B F=[6] on the retained P-192 subgroup"
+  },
+  "obligations": {
+    "existence": {
+      "state": "supported",
+      "evidence": ["research/p192_quartic_transfer_scale_20261128/REPORT.md"],
+      "scope": "retained smooth models and public P-192 subgroup"
+    },
+    "explicit_construction": {
+      "state": "supported",
+      "evidence": ["research/nist_cover_three_tests_20261116/evidence/elliptic-backmap-v1/result.json"],
+      "scope": "executable retained correspondence and back map"
+    },
+    "map_correctness": {
+      "state": "supported",
+      "evidence": [
+        "research/p192_quartic_transfer_scale_20261128/REPORT.md",
+        "research/nist_cover_three_tests_20261116/composition_verification_20261126"
+      ],
+      "scope": "B F=[6] and retained exceptional representations"
+    },
+    "subgroup_preservation": {
+      "state": "supported",
+      "evidence": ["B F=[6], gcd(6,r)=1 and accepted order-r checks"],
+      "scope": "prime-order P-192 subgroup"
+    },
+    "computational_advantage": {
+      "state": "supported-in-bounded-collection-gate",
+      "evidence": [
+        "research/p192_quartic_conic_expansion_20261129/evidence/replay-20261129-v2/result.json",
+        "research/p192_quartic_conic_expansion_20261129/evidence/replay-20261129-v2/checker-result.json"
+      ],
+      "scope": "3 promoted projected columns per rank gain versus 10111/413=24.482 for the accepted vertical comparator; 8.1606x column-efficiency gain, with zero matrix nullity"
+    },
+    "scaling_support": {
+      "state": "unknown",
+      "evidence": ["bounded 8,192-candidate schedule only"],
+      "scope": "no full-matrix or asymptotic extrapolation"
+    }
+  },
+  "preservation_certificate": {
+    "identity": "B o F=[6]",
+    "kernel_intersection": "trivial on the order-r subgroup because gcd(6,r)=1",
+    "recovery_map": "B",
+    "scalar_multiplier": 6,
+    "proof_artifact": "research/nist_cover_three_tests_20261116/composition_verification_20261126"
+  },
+  "mechanism": {
+    "proposed_benefit": "replace two-point line residuals with five-anchor conics whose residual divisor has degree three, then explicitly promote it",
+    "prediction": "confirmed on the frozen prefix: every split conic relation used three new private projected columns and added one rank",
+    "falsification_condition": "the predeclared gate would fail if the cap missed 512 rows, any arithmetic/replay check failed, rank gain were zero, or promoted columns per rank gain exceeded six; none occurred in v2",
+    "assumptions": [
+      "no unmeasured full-matrix scaling inference",
+      "every promoted residual is an exact rational quartic point",
+      "all failed candidates are charged"
+    ]
+  },
+  "cost_comparison": {
+    "workload": "first 512 admitted split residual cubics, reached after 2,869 of 8,192 frozen conic candidates",
+    "baseline": "retained rank 428; accepted vertical continuation added 10,111 columns and rank 413",
+    "units": "one-CPU wall/user/system seconds, KiB RSS, candidates, rows, points, columns and bytes",
+    "construction": "retained path 2,139.284 s; accepted primary continuation 276.995243977 s; replay-qualified v2 489.299335713 s",
+    "transfer": "1,536 residual back-map evaluations, P-192 incidence/order checks and 512 producer sums included",
+    "destination": "512 transported rows pass producer and separate OpenSSL replay; 9,978 old images and four public composition companions replayed",
+    "recovery": "not reached because conic and combined left nullity are zero; not priced as zero",
+    "verification": "512 actual KM checks; 2,869 separate candidate reconstructions; 512 separate P-192 sums; 15 producer/checker controls",
+    "failed_attempts_and_duplicates": "2,357 nonsplit residual cubics charged; no degeneracy, duplicate conic, repeated point or image collision; failed strict v1 charged separately at 462.367658627 s",
+    "memory_and_data": "1 GiB limit; peak 459,200 KiB during producer build; accepted result and replay are byte-identical",
+    "setup_reuse": "retained construction charged once, not amortized to zero",
+    "uncertainty": "single deterministic functional run plus byte-identical replay, not an isolated matched benchmark; no full-matrix scaling evidence",
+    "evidence_label": "measured separate replay; unsigned [pcc:unverified]"
+  },
+  "controls": [
+    "small-field five-anchor split-conic fixture",
+    "duplicate-row and private-column rank fixtures",
+    "retained vertical and exceptional-map fixtures",
+    "conic, factor, residual, coordinate, image, coefficient, attempt and witness mutations"
+  ],
+  "protocol": {
+    "parameter_scope": "8,192 raw five-anchor conics on the accepted 9,978-point base; stop at 512 admitted split residual cubics",
+    "sample_selection": "fixed offsets [0,1997,3991,5987,7981] modulo 9978",
+    "stopping_rules": "accept exactly 512 or invalidate the positive gate at 8,192 raw candidates; abort on first correctness mismatch",
+    "invalidation_rules": "input/source drift, cap shortfall, failed conic/factor/KM/map/subgroup/sum/rank check or non-rejecting mutation",
+    "hardware_manifest": "one selected CPU, 1 GiB virtual memory per process",
+    "execution_route": "repository run.sh with immutable source/input/binary manifests; local fallback because isolab-eks is unavailable"
+  },
+  "exploration_boundary": {
+    "families": ["nonsingular conics through five scheduled accepted quartic points with a distinct rational three-point residual"],
+    "parameters": "8,192 raw candidates, 512 admitted target, p and r fixed to P-192",
+    "completed_scope": "2,869 frozen candidates, 512 admitted conics, 1,536 promoted points/columns, conic rank 512 and combined rank 940/nullity zero",
+    "completeness_claim": "none beyond the deterministic bounded schedule"
+  },
+  "composition": {
+    "edge_ids": ["F=phi o pi^*", "B=pi_* o phi^vee", "conic-section principal divisors", "explicit residual promotion"],
+    "junction_compatibility": "all objects and maps are over F_p; residuals are exact rational quartic points",
+    "weakest_open_obligation": "make promoted residuals recur across independently verified rows without adding three private columns per relation"
+  },
+  "sources": [
+    "https://doi.org/10.5802/jtnb.815",
+    "research/p192_quartic_transfer_scale_20261128/REPORT.md",
+    "research/p192_quartic_fixed_base_20261129/REPORT.md",
+    "research/p192_quartic_large_prime_20261129/REPORT.md",
+    "research/p192_quartic_base_expansion_20261129/REPORT.md",
+    "research/p192_bielliptic_line_sweep_20261128/REPORT.md"
+  ],
+  "open_obligations": [
+    "design and freeze a second nonlinear or rooted-tree stage that reuses the 1,536 promoted points",
+    "measure whether recurrence creates nonzero nullity and full rows",
+    "attempt target recovery only if its predeclared coefficient gate opens",
+    "do not extrapolate the 8.1606x bounded column-efficiency gain to a complete ECDLP or asymptotic speedup"
+  ],
+  "recommended_next_action": "use the promoted residual set as a frozen second-stage target for conics or an FP-rooted tree, and require verified reuse/nullity before further base growth",
+  "official_status_change": "none"
+}

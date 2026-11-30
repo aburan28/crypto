@@ -1632,3 +1632,147 @@ Ratios above1 favor the denominator.25 paired main blocks/case; work and full-pa
 [Result](../../research/relation_degree_trace_20261115/native-identity-20261117/RESULT.md); native source `research/relation_degree_trace_20261115/native-identity-20261117/report-01/audit.json`. All checks remain included; old rejected studies retained. [pcc:unverified]
 
 <!-- END RELATION IDENTITY 20261117 -->
+
+<!-- BEGIN P192 BASEFIELD 20261129 -->
+## P-192 degree-311 evaluation: local component comparison
+
+engineering component; local diagnostic outside tables A–C. 28 signed full-point fixtures, eight additive pairs and exact target identity pass. All six A/A controls pass. Setup is separately charged in the report. Separate GMP replay reconstructs the kernel and coefficients and matches 28 stored plus 12 additional signed outputs; same author and host, no external signature. PARI 2.19.1 also constructs identical coefficients and matches all 40 outputs from the source curve and D; external library correctness only. Those historical timings used the older boundary. The separately frozen external matrix below includes full guards/encoding and preserves all failed controls. Partial host observability; no L2 admission. OpenSSL is only an addition reference. Prior failed wall controls remain in their original record. Round-72 and carrier/return/walk costs remain open. [pcc:unverified]
+
+The trace arm is the same-run before reference. Ratios are native medians of paired rounds; ranges are observed min–max, not confidence intervals. Units stay as recorded; no model estimate enters this panel.
+
+|Clock / arm|Unit|Minimum|Median|Maximum|Rounds|
+|---|---|---:|---:|---:|---:|
+|Thread CPU / trace_a|ns/call|2062807.38|2193283.54|2446488.25|9|
+|Thread CPU / polynomial_a|ns/call|156242.191|162265.266|192995.302|9|
+|Thread CPU / paired trace:polynomial|ratio|11.4195493|13.0218889|15.0770915|9|
+|Wall / trace_a|ns/call|2064333.83|2194468.12|2628564.17|9|
+|Wall / polynomial_a|ns/call|156576.931|162287.74|193444.301|9|
+|Wall / paired trace:polynomial|ratio|11.3939154|12.9985509|16.1969362|9|
+
+[Report and setup accounting](../../research/p192_fp5_velu_20261129/BASEFIELD_REPORT.pdf); [separate GMP replay](../../research/p192_fp5_velu_20261129/replay/REPORT.pdf); [PARI qualification](../../research/p192_fp5_velu_20261129/pari/REPORT.pdf); native source `research/p192_fp5_velu_20261129/basefield/local-20261129-a/result.json`. [pcc:unverified]
+
+### Matched external matrix — 2026-11-30
+
+594 batches and 40 signed fixtures pass; 55/66 A/A controls pass. All cells are retained below. Native arm-A medians in ns/call, nine rounds; FAIL means timing admission failed, not an arithmetic mismatch. Setup/import are separately charged in the report. No walk or L2 admission. [pcc:unverified]
+
+|Workload / family|CPU ns/call|CPU A/A|Wall ns/call|Wall A/A|
+|---|---:|---|---:|---|
+|single / rust_direct|20820172.5|FAIL|20818781|FAIL|
+|single / rust_paired|11179225.1|Pass|11178386.4|Pass|
+|single / rust_trace|2280411.5|Pass|2280178.75|Pass|
+|single / rust_polynomial|171353.297|Pass|171336.375|Pass|
+|single / gmp_direct|16835802|Pass|16837692.4|Pass|
+|single / gmp_rational|107911.051|Pass|107901.842|Pass|
+|single / pari|167282.379|FAIL|169636.941|FAIL|
+|single / rust_affine|19031.8672|Pass|19029.5254|Pass|
+|single / gmp_affine|13146.7|Pass|13145.7068|Pass|
+|single / pari_affine|3236.65479|Pass|3236.25488|Pass|
+|single / openssl_affine|9510.73804|Pass|9509.96143|Pass|
+|legacy6 / rust_direct|21018900.3|Pass|21017604.3|Pass|
+|legacy6 / rust_paired|10988879.8|Pass|10989072.1|Pass|
+|legacy6 / rust_trace|2245175|Pass|2244978.94|Pass|
+|legacy6 / rust_polynomial|171736.205|Pass|171713.886|Pass|
+|legacy6 / gmp_direct|16921116.4|Pass|16920216.5|Pass|
+|legacy6 / gmp_rational|109377.333|Pass|109369.054|Pass|
+|legacy6 / pari|163524.101|Pass|163513.471|Pass|
+|legacy6 / rust_affine|19594.4025|Pass|19591.8275|Pass|
+|legacy6 / gmp_affine|14315.1291|FAIL|14313.9553|FAIL|
+|legacy6 / pari_affine|3360.67374|Pass|3360.08053|Pass|
+|legacy6 / openssl_affine|9297.55222|Pass|9296.66374|Pass|
+|signed40 / rust_direct|21166312.8|FAIL|21165655.2|FAIL|
+|signed40 / rust_paired|11237857.5|Pass|11237537.6|Pass|
+|signed40 / rust_trace|2295858.08|Pass|2295701.52|Pass|
+|signed40 / rust_polynomial|174383.169|Pass|174363.775|Pass|
+|signed40 / gmp_direct|17045473.5|Pass|17044892.9|Pass|
+|signed40 / gmp_rational|108750.788|Pass|108741.787|Pass|
+|signed40 / pari|167549.815|Pass|167785.458|Pass|
+|signed40 / rust_affine|18399.8644|FAIL|18397.3913|FAIL|
+|signed40 / gmp_affine|13429.4308|Pass|13428.2995|Pass|
+|signed40 / pari_affine|3285.16578|Pass|3291.25728|Pass|
+|signed40 / openssl_affine|9388.8932|Pass|9388.04782|FAIL|
+
+[Complete ranges, paired ratios, controls, setup and conditional models](../../research/p192_fp5_velu_20261129/external/REPORT.pdf); native result `research/p192_fp5_velu_20261129/external/runs/local-20261130-a/result.json`, arithmetic replay `research/p192_fp5_velu_20261129/external/AUDIT.json`. [pcc:unverified]
+
+### Native resultant matrix — 2026-11-30
+
+All 432 batches and full signed-output checks pass; 30/48 A/A controls pass. Every map family passes A/A on the legacy-six workload. The resultant is slower there; single-point and signed-40 resultant comparisons fail admission. All native arm-A medians remain visible, in ns/call, nine rounds; FAIL denotes timing admission. Setup is separately charged. [pcc:unverified]
+
+|Workload / family|CPU ns/call|CPU A/A|Wall ns/call|Wall A/A|
+|---|---:|---|---:|---|
+|single / flint_resultant_fp5|3440098.66|FAIL|3439963.47|FAIL|
+|single / flint_horner_fp5|192413.492|FAIL|192407.773|FAIL|
+|single / flint_horner_fp|191980.391|FAIL|192138.695|FAIL|
+|single / gmp_rational|100309.447|Pass|100305.787|Pass|
+|single / pari|153426.746|Pass|153421.268|Pass|
+|single / gmp_affine|12505.1724|Pass|12504.7227|Pass|
+|single / pari_affine|3059.92261|Pass|3060.00879|Pass|
+|single / openssl_affine|8746.47632|Pass|8746.16284|Pass|
+|legacy6 / flint_resultant_fp5|3503528.19|Pass|3550295.06|Pass|
+|legacy6 / flint_horner_fp5|192795.402|Pass|192788.947|Pass|
+|legacy6 / flint_horner_fp|191264.612|Pass|191257.019|Pass|
+|legacy6 / gmp_rational|100551.769|Pass|100547.641|Pass|
+|legacy6 / pari|150552.343|Pass|150546.422|Pass|
+|legacy6 / gmp_affine|12632.082|Pass|12631.551|Pass|
+|legacy6 / pari_affine|3143.398|FAIL|3143.31406|FAIL|
+|legacy6 / openssl_affine|8633.52635|FAIL|8633.18643|FAIL|
+|signed40 / flint_resultant_fp5|3472297.5|FAIL|3472517.83|FAIL|
+|signed40 / flint_horner_fp5|194318.462|Pass|194311.094|Pass|
+|signed40 / flint_horner_fp|192480.379|FAIL|192472.518|FAIL|
+|signed40 / gmp_rational|100331.771|FAIL|100327.598|FAIL|
+|signed40 / pari|151396.84|FAIL|151391.029|FAIL|
+|signed40 / gmp_affine|12344.8553|Pass|12344.4097|Pass|
+|signed40 / pari_affine|3054.33204|Pass|3056.34175|Pass|
+|signed40 / openssl_affine|8552.14272|Pass|8551.84393|Pass|
+
+[Native resultant report, ranges, setup and controls](../../research/p192_fp5_velu_20261129/resultant/RESULTS.pdf); source `research/p192_fp5_velu_20261129/resultant/runs/local-20261130-a/result.json`, replay `research/p192_fp5_velu_20261129/resultant/AUDIT.json`. [pcc:unverified]
+
+<!-- END P192 BASEFIELD 20261129 -->
+
+<!-- BEGIN P192 ROUND72 20261130 -->
+## Round72 paired tails and FLINT rows · local component diagnostic
+
+engineering diagnostic outside tables A–C. Each observation is a batch containing two fixed targets and fresh complete instrumented solver calls. Native normalized-batch medians and ratios are copied, including regressions and rejected comparisons. They are not one-target superiority results and do not move tables A–C. [pcc:unverified]
+
+Nine rounds × two A/A replicas give 18 normalized batch observations per arm. Each repetition in a batch contains two fixed targets; the ns/query values are normalized batch readings. The range is observed minimum–maximum, not a confidence interval. Arm 0 retains the predecessor explicit-tail/direct evaluator. Ratios above one remain visible, including both F211 paired-tail-only regressions. [pcc:unverified]
+
+All F211 arms pass the frozen A/A rule. No P192 timing comparison is admitted: the baseline CPU median discrepancy is 0.050308156401 and the wall discrepancy is 0.0503064595406, both above 0.05. The other P192 arms pass their own A/A checks; that does not admit comparisons against the rejected baseline. [pcc:unverified]
+
+Whole solve, transcript, tree setup/conversion/teardown, JSON result construction and exact per-query equality check; fixture/reference setup separately timed. No FLINT-internal field counts or L2 admission. [pcc:unverified]
+
+Local CPU0, reported uncontended; other-process CPU 0.03 s. PSI unavailable and partial host visibility; no L2 admission. The root compiler was paused during measurement and replay. [pcc:unverified]
+
+Native comparison checks: 8,916 cross-arm results, 5,944 surface fingerprints, 2,158 predecessor ledgers; the supplementary checker verifies 8,704 ordered journal records and complete fixture membership. [pcc:unverified]
+
+|Workload|Arm|Median CPU ns/query|Observed min–max ns/query|Recorded CPU ratio / arm 0|Own A/A|Comparison A/A|
+|---|---|---:|---|---:|---|---|
+|F211_sqrt|0: explicit tail / direct (baseline)|6985650.62|6726636–7971560.12|1.000000000|Pass|Reference|
+|F211_sqrt|1: paired tail / direct|7438513.88|7108083.75–8960016|1.064827641|Pass|Admitted|
+|F211_sqrt|2: explicit tail / FLINT rows|4946072.06|4729433.69–7369154.44|0.708033128|Pass|Admitted|
+|F211_sqrt|3: paired tail / FLINT rows|5008053.25|4753711.81–6611816.38|0.716905771|Pass|Admitted|
+|F211_cubic|0: explicit tail / direct (baseline)|3804926.81|3606022.38–4642102.19|1.000000000|Pass|Reference|
+|F211_cubic|1: paired tail / direct|4986637.88|4725350.19–5290965.38|1.310573927|Pass|Admitted|
+|F211_cubic|2: explicit tail / FLINT rows|2641843.16|2482344.34–3125214.69|0.694321675|Pass|Admitted|
+|F211_cubic|3: paired tail / FLINT rows|2311072|2151477.31–6135192.97|0.607389344|Pass|Admitted|
+|P192_prefix28|0: explicit tail / direct (baseline)|7808684.88|7435139.12–8461871.88|1.000000000 (retained only)|FAIL|REJECTED: baseline A/A|
+|P192_prefix28|1: paired tail / direct|8261530.5|7773613.38–9271953.5|1.057992560 (retained only)|Pass|REJECTED: baseline A/A|
+|P192_prefix28|2: explicit tail / FLINT rows|7885324.75|7318104.88–8208777.75|1.009814697 (retained only)|Pass|REJECTED: baseline A/A|
+|P192_prefix28|3: paired tail / FLINT rows|8009227.38|7505152–8595759.25|1.025681981 (retained only)|Pass|REJECTED: baseline A/A|
+
+Full-CM solver ledgers match in every arm. Recorded full-transport counts and the source-derived target-only conversion counts below remain separate. The latter follow from psi(Q) performing one outside-group field multiplication for each non-infinite fixture; saved measured counters are unchanged. Recorded CM calibration is retained; its cubic-root search is not expanded into the operation ledger. There is no measured CM timing benefit in this study. [pcc:unverified]
+
+|Arm|Matching full-CM solver ledgers|Recorded full-transport field multiplications|Source-derived target-only multiplications (not measured)|Recorded calibration group-add calls|Recorded calibration field multiplications|
+|---|---:|---:|---:|---:|---:|
+|0: explicit tail / direct (baseline)|398/398|1590|396|20|1|
+|1: paired tail / direct|398/398|1590|396|20|1|
+|2: explicit tail / FLINT rows|398/398|1590|396|20|1|
+|3: paired tail / FLINT rows|398/398|1590|396|20|1|
+
+Combined fixture/reference/four-arm qualification CPU setup, recorded separately and excluded from query medians: F211_sqrt: 83412908 ns; F211_cubic: 60941358 ns; P192_prefix28: 94809701 ns. [pcc:unverified]
+
+No PCC ID, S score, matched-rho or L2 price, fastest-implementation or full-order P192 claim. The row evaluator is not KU MME; full-order extraction remains open. Field/group arithmetic is shared with the reference; supplementary scope checking is not independent arithmetic verification. [pcc:unverified]
+
+[Results](../../research/p192_round72_tail_multipoint_20261130/RESULTS.md) · [PDF](../../research/p192_round72_tail_multipoint_20261130/RESULTS.pdf) · [Recorded-value figure](../../research/p192_round72_tail_multipoint_20261130/query-costs.svg) · [Protocol](../../research/p192_round72_tail_multipoint_20261130/PROTOCOL.md) · [Source PR #5831](https://github.com/isogeny-labs/crypto/pull/5831) · [Raw run](../../research/p192_round72_tail_multipoint_20261130/publication/local-20261130-a.tar.gz) · [Replay and mutation evidence](../../research/p192_round72_tail_multipoint_20261130/publication/qualification.tar.gz).
+
+Native source pins: `research/p192_round72_tail_multipoint_20261130/publication/timing.json`, `research/p192_round72_tail_multipoint_20261130/publication/SCOPE.json`, `research/p192_round72_tail_multipoint_20261130/publication/AUDIT.json`.
+
+<!-- END P192 ROUND72 20261130 -->

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/aburan28/crypto/blob/main/docs/curves/odd-subgroup-transfer-certificates.schema.json",
   "title": "Odd-characteristic cover named-subgroup transfer corpus",
-  "description": "Structural contract for the retained odd-characteristic cover population. Supported rows bind a direct short-Weierstrass prime-field map to one exact-prime-order named generated subgroup. Unsupported proof ranges, unresolved kernel intersections, missing normalized or extension-field backends, invalid input data, and transfer-arithmetic failures remain distinct. Schema validity alone does not verify arithmetic, hashes, coverage, source provenance, or PCC standing.",
+  "description": "Structural contract for the retained odd-characteristic cover population. Supported rows bind either a direct short-Weierstrass prime-field map, a typed Montgomery/projective-Edwards normalization followed by that map, or an exact-recorded-basis quadratic-extension map to one exact-prime-order named generated subgroup. Unsupported proof ranges, unresolved kernel intersections, higher extension degrees, invalid input data, and transfer-arithmetic failures remain distinct. Schema validity alone does not verify arithmetic, hashes, coverage, source provenance, or PCC standing.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -36,6 +36,56 @@
       "items": { "$ref": "#/$defs/mapRecord" }
     }
   },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "scope": {
+            "properties": {
+              "supported_family": { "const": "direct_short_weierstrass_typed_normalized_prime_and_exact_basis_quadratic_extension_pullback_v1" }
+            },
+            "required": ["supported_family"]
+          }
+        },
+        "required": ["scope"]
+      },
+      "then": {
+        "properties": {
+          "scope": {
+            "properties": {
+              "extension_field_backend": { "const": "exact_polynomial_basis_degree_two_implemented_higher_degrees_unsupported" }
+            }
+          },
+          "summary": {
+            "required": [
+              "quadratic_extension_maps",
+              "unsupported_higher_extension_maps",
+              "supported_quadratic_extension_named_subgroup_records",
+              "unsupported_odd_higher_extension_degree_transfer_backend",
+              "unsupported_odd_quadratic_extension_backend_limit"
+            ]
+          },
+          "membership": {
+            "required": [
+              "supported_prime_field_bindings_sha256",
+              "supported_quadratic_extension_bindings_sha256",
+              "unsupported_higher_extension_bindings_sha256",
+              "unsupported_quadratic_backend_bindings_sha256"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "scope": {
+            "properties": {
+              "extension_field_backend": { "const": "unsupported" }
+            }
+          }
+        }
+      }
+    }
+  ],
   "$defs": {
     "nonemptyString": { "type": "string", "minLength": 1 },
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
@@ -57,6 +107,7 @@
       "pattern": "^urn:curve-cover-map:1:sha256:[0-9a-f]{64}$"
     },
     "hexElement": { "type": "string", "pattern": "^0x[0-9a-f]+$" },
+    "decimalNonnegative": { "type": "string", "pattern": "^(?:0|[1-9][0-9]*)$" },
     "decimalPositive": { "type": "string", "pattern": "^[1-9][0-9]*$" },
     "producer": {
       "type": "object",
@@ -177,27 +228,38 @@
         "map_degree",
         "supported_claim",
         "normalized_target_backend",
+        "normalized_supported_record_certificate",
         "extension_field_backend",
         "independent_source_jacobian_oracle",
         "solver_assessment",
-        "computational_advantage"
+        "computational_advantage",
+        "scaling_support",
+        "transfer_costs"
       ],
       "properties": {
-        "supported_family": { "const": "direct_short_weierstrass_prime_quadratic_pullback_v1" },
-        "source": { "const": "genus_2_split_sextic_with_two_rational_infinities" },
-        "map": { "const": "pi(u,v)=(u^2+c,v)" },
-        "map_degree": { "const": 2 },
-        "supported_claim": { "const": "exact-prime-order_named-generated-subgroup_pullback_is_injective_with_checked_recovery" },
-        "normalized_target_backend": {
+        "supported_family": {
           "enum": [
-            "unsupported",
-            "montgomery_implemented_live_rows_primality_gated_edwards_unsupported"
+            "direct_short_weierstrass_and_typed_normalized_prime_quadratic_pullback_v1",
+            "direct_short_weierstrass_typed_normalized_prime_and_exact_basis_quadratic_extension_pullback_v1"
           ]
         },
-        "extension_field_backend": { "const": "unsupported" },
+        "source": { "const": "genus_2_split_sextic_with_two_rational_infinities" },
+        "map": { "const": "pi_s(u,v)=(u^2+c,v), optionally followed by a degree-one same-field target isomorphism" },
+        "map_degree": { "const": 2 },
+        "supported_claim": { "const": "exact-prime-order_named-generated-subgroup_pullback_is_injective_with_checked_recovery" },
+        "normalized_target_backend": { "const": "montgomery_and_projective_edwards_typed_composed_runtime_implemented_live_rows_primality_gated" },
+        "normalized_supported_record_certificate": { "const": "integrated_for_deterministically_admitted_exact_prime_order_named_subgroups" },
+        "extension_field_backend": {
+          "enum": [
+            "unsupported",
+            "exact_polynomial_basis_degree_two_implemented_higher_degrees_unsupported"
+          ]
+        },
         "independent_source_jacobian_oracle": { "const": "not_provided_catalog_wide" },
         "solver_assessment": { "const": "not_provided" },
-        "computational_advantage": { "const": "not_assessed" }
+        "computational_advantage": { "const": "not_assessed" },
+        "scaling_support": { "const": "not_assessed" },
+        "transfer_costs": { "const": "not_measured" }
       }
     },
     "summary": {
@@ -215,6 +277,7 @@
         "supported_ramified_repeated_support_records",
         "supported_ordinary_fiber_records",
         "unsupported_without_primality_certificate",
+        "unsupported_nonprime_named_subgroup_order",
         "unsupported_kernel_intersection",
         "unsupported_normalized_target_transfer_backend",
         "unsupported_odd_extension_field_transfer_backend",
@@ -227,16 +290,46 @@
         "direct_prime_maps": { "type": "integer", "minimum": 0 },
         "normalized_prime_maps": { "type": "integer", "minimum": 0 },
         "odd_extension_maps": { "type": "integer", "minimum": 0 },
+        "quadratic_extension_maps": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Retained exact-basis degree-two map rows, including any row outside the bounded runtime backend; the pinned current catalog producer asserts 63 and currently admits all 63."
+        },
+        "unsupported_higher_extension_maps": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Retained extension-degree-greater-than-two map rows; the pinned current catalog producer asserts 1342."
+        },
         "maps_with_named_subgroups": { "type": "integer", "minimum": 0 },
         "maps_without_named_subgroups": { "type": "integer", "minimum": 0 },
         "named_subgroup_records": { "type": "integer", "minimum": 0 },
         "supported_named_subgroup_records": { "type": "integer", "minimum": 0 },
+        "supported_quadratic_extension_named_subgroup_records": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Supported exact-basis quadratic named bindings; the pinned current catalog producer asserts 2."
+        },
         "supported_ramified_repeated_support_records": { "type": "integer", "minimum": 0 },
         "supported_ordinary_fiber_records": { "type": "integer", "minimum": 0 },
         "unsupported_without_primality_certificate": { "type": "integer", "minimum": 0 },
+        "unsupported_nonprime_named_subgroup_order": { "type": "integer", "minimum": 0 },
         "unsupported_kernel_intersection": { "type": "integer", "minimum": 0 },
         "unsupported_normalized_target_transfer_backend": { "type": "integer", "minimum": 0 },
-        "unsupported_odd_extension_field_transfer_backend": { "type": "integer", "minimum": 0 },
+        "unsupported_odd_extension_field_transfer_backend": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Aggregate count of unsupported odd-extension named bindings. The producer and replay checks require this to partition into the higher-extension-degree and quadratic-backend-limit counts; JSON Schema cannot express that arithmetic equality."
+        },
+        "unsupported_odd_higher_extension_degree_transfer_backend": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Named bindings retained as unsupported because their extension degree exceeds two; the pinned current catalog producer asserts 7."
+        },
+        "unsupported_odd_quadratic_extension_backend_limit": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Degree-two named bindings retained as unsupported because their exact field lies outside the bounded quadratic runtime backend; the pinned current catalog producer asserts 0."
+        },
         "failed_invalid_target_generator": { "type": "integer", "minimum": 0 },
         "failed_invalid_named_subgroup_data": { "type": "integer", "minimum": 0 },
         "failed_transfer_arithmetic": { "type": "integer", "minimum": 0 }
@@ -249,9 +342,11 @@
         "canonical_encoding",
         "odd_maps_sha256",
         "all_bindings_sha256",
+        "supported_bindings_sha256",
         "supported_direct_bindings_sha256",
         "unsupported_or_failed_direct_bindings_sha256",
         "unsupported_primality_bindings_sha256",
+        "unsupported_nonprime_order_bindings_sha256",
         "unsupported_kernel_intersection_bindings_sha256",
         "unsupported_normalized_bindings_sha256",
         "unsupported_extension_bindings_sha256",
@@ -262,12 +357,39 @@
         "canonical_encoding": { "const": "C-sorted LF-terminated map UIDs and map_uid<TAB>ec1<TAB>curve_uid tuples" },
         "odd_maps_sha256": { "$ref": "#/$defs/sha256" },
         "all_bindings_sha256": { "$ref": "#/$defs/sha256" },
-        "supported_direct_bindings_sha256": { "$ref": "#/$defs/sha256" },
+        "supported_bindings_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Digest of every supported binding family."
+        },
+        "supported_direct_bindings_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Historical v1 compatibility alias for supported_bindings_sha256. Despite the legacy name, this digest covers every family supported by that corpus version, including exact-basis quadratic-extension bindings in the successor producer. The producer and replay checks require the alias and aggregate digest values to be identical; JSON Schema cannot express cross-property equality."
+        },
+        "supported_prime_field_bindings_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Digest of supported direct short-Weierstrass and normalized Montgomery/projective-Edwards bindings over prime fields only. This membership set is disjoint from supported_quadratic_extension_bindings_sha256, and their union is exactly supported_bindings_sha256; JSON Schema cannot express those set relations."
+        },
+        "supported_quadratic_extension_bindings_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Digest of the supported exact-recorded-basis quadratic-extension bindings only."
+        },
         "unsupported_or_failed_direct_bindings_sha256": { "$ref": "#/$defs/sha256" },
         "unsupported_primality_bindings_sha256": { "$ref": "#/$defs/sha256" },
+        "unsupported_nonprime_order_bindings_sha256": { "$ref": "#/$defs/sha256" },
         "unsupported_kernel_intersection_bindings_sha256": { "$ref": "#/$defs/sha256" },
         "unsupported_normalized_bindings_sha256": { "$ref": "#/$defs/sha256" },
-        "unsupported_extension_bindings_sha256": { "$ref": "#/$defs/sha256" },
+        "unsupported_extension_bindings_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Digest of the aggregate unsupported odd-extension binding set. Producer and replay checks require it to be the disjoint union of the higher-degree and quadratic-backend-limit sets."
+        },
+        "unsupported_higher_extension_bindings_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Digest of unsupported bindings whose extension degree exceeds two."
+        },
+        "unsupported_quadratic_backend_bindings_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Digest of degree-two bindings whose exact field lies outside the bounded quadratic runtime backend."
+        },
         "failed_invalid_data_bindings_sha256": { "$ref": "#/$defs/sha256" },
         "failed_transfer_arithmetic_bindings_sha256": { "$ref": "#/$defs/sha256" }
       }
@@ -304,6 +426,7 @@
             "unsupported_without_primality_certificate",
             "unsupported_normalized_target_transfer_backend",
             "unsupported_odd_extension_field_transfer_backend",
+            "unsupported_odd_higher_extension_degree_transfer_backend",
             "failed_invalid_map_field_data",
             "failed_invalid_named_subgroup_data",
             "failed_transfer_arithmetic"
@@ -344,6 +467,8 @@
     "subgroupRecord": {
       "oneOf": [
         { "$ref": "#/$defs/supportedSubgroup" },
+        { "$ref": "#/$defs/normalizedSupportedSubgroup" },
+        { "$ref": "#/$defs/quadraticSupportedSubgroup" },
         { "$ref": "#/$defs/unsupportedSubgroup" },
         { "$ref": "#/$defs/failedTargetGeneratorSubgroup" },
         { "$ref": "#/$defs/failedInvalidNamedSubgroupData" },
@@ -381,6 +506,102 @@
         }
       ]
     },
+    "quadraticElement": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        { "$ref": "#/$defs/decimalNonnegative" },
+        { "$ref": "#/$defs/decimalNonnegative" }
+      ],
+      "items": false
+    },
+    "quadraticPoint": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": { "kind": { "const": "infinity" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "x", "y"],
+          "properties": {
+            "kind": { "const": "affine" },
+            "x": { "$ref": "#/$defs/quadraticElement" },
+            "y": { "$ref": "#/$defs/quadraticElement" }
+          }
+        }
+      ]
+    },
+    "quadraticField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "characteristic", "degree", "modulus_low", "basis"],
+      "properties": {
+        "kind": { "const": "exact_polynomial_basis_quadratic_extension" },
+        "characteristic": { "$ref": "#/$defs/decimalPositive" },
+        "degree": { "const": 2 },
+        "modulus_low": { "$ref": "#/$defs/quadraticElement" },
+        "basis": { "const": ["1", "t"] }
+      }
+    },
+    "normalizedMontgomeryPoint": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["model", "kind"],
+          "properties": {
+            "model": { "const": "montgomery" },
+            "kind": { "const": "infinity" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["model", "kind", "x", "y"],
+          "properties": {
+            "model": { "const": "montgomery" },
+            "kind": { "const": "affine" },
+            "x": { "$ref": "#/$defs/hexElement" },
+            "y": { "$ref": "#/$defs/hexElement" }
+          }
+        }
+      ]
+    },
+    "normalizedEdwardsProjectivePoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "kind", "x", "y", "z", "t"],
+      "properties": {
+        "model": { "const": "projective_edwards_p3" },
+        "kind": { "const": "projective" },
+        "x": { "$ref": "#/$defs/hexElement" },
+        "y": { "$ref": "#/$defs/hexElement" },
+        "z": { "$ref": "#/$defs/hexElement" },
+        "t": { "$ref": "#/$defs/hexElement" }
+      }
+    },
+    "normalizedPoint": {
+      "oneOf": [
+        { "$ref": "#/$defs/normalizedMontgomeryPoint" },
+        { "$ref": "#/$defs/normalizedEdwardsProjectivePoint" }
+      ]
+    },
+    "coordinateIsomorphism": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["degree", "field", "status", "distinct_from_degree_two_cover"],
+      "properties": {
+        "degree": { "const": 1 },
+        "field": { "type": "string", "pattern": "^fp-[1-9][0-9]*$" },
+        "status": { "const": "branch_complete_implementation_with_named_generator_roundtrip_checked" },
+        "distinct_from_degree_two_cover": { "const": true }
+      }
+    },
     "divisor": {
       "type": "object",
       "additionalProperties": false,
@@ -388,6 +609,16 @@
       "properties": {
         "u": { "type": "array", "items": { "$ref": "#/$defs/hexElement" } },
         "v": { "type": "array", "items": { "$ref": "#/$defs/hexElement" } },
+        "n_plus": { "type": "integer", "minimum": 0, "maximum": 2 }
+      }
+    },
+    "quadraticDivisor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["u", "v", "n_plus"],
+      "properties": {
+        "u": { "type": "array", "items": { "$ref": "#/$defs/quadraticElement" } },
+        "v": { "type": "array", "items": { "$ref": "#/$defs/quadraticElement" } },
         "n_plus": { "type": "integer", "minimum": 0, "maximum": 2 }
       }
     },
@@ -471,6 +702,76 @@
         "degree_inverse_recovers_generator": { "const": true }
       }
     },
+    "quadraticSupportedChecks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_cover_reconstructed_and_valid",
+        "exact_recorded_quadratic_basis_retained",
+        "target_generator_on_curve",
+        "target_generator_nonidentity",
+        "target_generator_coordinates_canonical",
+        "annihilator_kills_target_generator",
+        "annihilator_is_prime_and_exact_order",
+        "pullback_valid",
+        "pullback_nonidentity",
+        "annihilator_kills_pullback",
+        "pushforward_valid",
+        "pull_push_equals_degree_times_generator",
+        "degree_inverse_recovers_generator"
+      ],
+      "properties": {
+        "source_cover_reconstructed_and_valid": { "const": true },
+        "exact_recorded_quadratic_basis_retained": { "const": true },
+        "target_generator_on_curve": { "const": true },
+        "target_generator_nonidentity": { "const": true },
+        "target_generator_coordinates_canonical": { "const": true },
+        "annihilator_kills_target_generator": { "const": true },
+        "annihilator_is_prime_and_exact_order": { "const": true },
+        "pullback_valid": { "const": true },
+        "pullback_nonidentity": { "const": true },
+        "annihilator_kills_pullback": { "const": true },
+        "pushforward_valid": { "const": true },
+        "pull_push_equals_degree_times_generator": { "const": true },
+        "degree_inverse_recovers_generator": { "const": true }
+      }
+    },
+    "normalizedSupportedChecks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_cover_reconstructed_and_valid",
+        "target_generator_on_curve",
+        "target_generator_nonidentity",
+        "target_generator_coordinates_canonical",
+        "annihilator_kills_target_generator",
+        "annihilator_is_prime_and_exact_order",
+        "coordinate_isomorphism_degree_one",
+        "pullback_valid",
+        "pullback_nonidentity",
+        "annihilator_kills_pullback",
+        "pushforward_valid",
+        "pull_push_equals_degree_times_generator",
+        "degree_inverse_recovers_generator",
+        "recovery_compared_in_original_coordinates"
+      ],
+      "properties": {
+        "source_cover_reconstructed_and_valid": { "const": true },
+        "target_generator_on_curve": { "const": true },
+        "target_generator_nonidentity": { "const": true },
+        "target_generator_coordinates_canonical": { "const": true },
+        "annihilator_kills_target_generator": { "const": true },
+        "annihilator_is_prime_and_exact_order": { "const": true },
+        "coordinate_isomorphism_degree_one": { "const": true },
+        "pullback_valid": { "const": true },
+        "pullback_nonidentity": { "const": true },
+        "annihilator_kills_pullback": { "const": true },
+        "pushforward_valid": { "const": true },
+        "pull_push_equals_degree_times_generator": { "const": true },
+        "degree_inverse_recovers_generator": { "const": true },
+        "recovery_compared_in_original_coordinates": { "const": true }
+      }
+    },
     "supportedSubgroup": {
       "type": "object",
       "additionalProperties": false,
@@ -517,6 +818,132 @@
         "failures": { "type": "array", "maxItems": 0 }
       }
     },
+    "quadraticSupportedSubgroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "claim_scope",
+        "ec1",
+        "curve_uid",
+        "generator",
+        "annihilator",
+        "map_degree",
+        "gcd_degree_annihilator",
+        "degree_inverse_mod_annihilator",
+        "fiber_kind",
+        "pullback_witness",
+        "typed_pushforward",
+        "twice_generator",
+        "recovered_generator",
+        "field",
+        "field_primality",
+        "exact_order_evidence",
+        "checks",
+        "proof_reference",
+        "failures"
+      ],
+      "properties": {
+        "status": { "const": "supported_on_named_generated_subgroup" },
+        "claim_scope": { "const": "named_generated_subgroup_of_exact_prime_order" },
+        "ec1": { "$ref": "#/$defs/ec1" },
+        "curve_uid": { "$ref": "#/$defs/curveUid" },
+        "generator": { "$ref": "#/$defs/quadraticPoint" },
+        "annihilator": { "$ref": "#/$defs/decimalPositive" },
+        "map_degree": { "const": 2 },
+        "gcd_degree_annihilator": { "const": 1 },
+        "degree_inverse_mod_annihilator": { "$ref": "#/$defs/decimalPositive" },
+        "fiber_kind": { "enum": ["ramified_repeated_support", "ordinary_degree_two_fiber"] },
+        "pullback_witness": { "$ref": "#/$defs/quadraticDivisor" },
+        "typed_pushforward": { "$ref": "#/$defs/quadraticPoint" },
+        "twice_generator": { "$ref": "#/$defs/quadraticPoint" },
+        "recovered_generator": { "$ref": "#/$defs/quadraticPoint" },
+        "field": { "$ref": "#/$defs/quadraticField" },
+        "field_primality": { "$ref": "#/$defs/primeProofEvidence" },
+        "exact_order_evidence": { "$ref": "#/$defs/exactOrderEvidence" },
+        "checks": { "$ref": "#/$defs/quadraticSupportedChecks" },
+        "proof_reference": { "const": "lean:ChainedTransfer.injective_with_recovery" },
+        "failures": { "type": "array", "maxItems": 0 }
+      }
+    },
+    "normalizedSupportedSubgroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "claim_scope",
+        "ec1",
+        "curve_uid",
+        "target_coordinate_model",
+        "generator",
+        "normalized_short_generator",
+        "annihilator",
+        "coordinate_isomorphism",
+        "map_degree",
+        "gcd_degree_annihilator",
+        "degree_inverse_mod_annihilator",
+        "fiber_kind",
+        "pullback_witness",
+        "typed_pushforward",
+        "twice_generator",
+        "recovered_generator",
+        "field_primality",
+        "exact_order_evidence",
+        "checks",
+        "proof_reference",
+        "failures"
+      ],
+      "properties": {
+        "status": { "const": "supported_on_named_generated_subgroup" },
+        "claim_scope": { "const": "named_generated_subgroup_of_exact_prime_order" },
+        "ec1": { "$ref": "#/$defs/ec1" },
+        "curve_uid": { "$ref": "#/$defs/curveUid" },
+        "target_coordinate_model": {
+          "enum": ["montgomery", "projective_edwards_p3"]
+        },
+        "generator": { "$ref": "#/$defs/normalizedPoint" },
+        "normalized_short_generator": { "$ref": "#/$defs/point" },
+        "annihilator": { "$ref": "#/$defs/decimalPositive" },
+        "coordinate_isomorphism": { "$ref": "#/$defs/coordinateIsomorphism" },
+        "map_degree": { "const": 2 },
+        "gcd_degree_annihilator": { "const": 1 },
+        "degree_inverse_mod_annihilator": { "$ref": "#/$defs/decimalPositive" },
+        "fiber_kind": { "enum": ["ramified_repeated_support", "ordinary_degree_two_fiber"] },
+        "pullback_witness": { "$ref": "#/$defs/divisor" },
+        "typed_pushforward": { "$ref": "#/$defs/normalizedPoint" },
+        "twice_generator": { "$ref": "#/$defs/normalizedPoint" },
+        "recovered_generator": { "$ref": "#/$defs/normalizedPoint" },
+        "field_primality": { "$ref": "#/$defs/primeProofEvidence" },
+        "exact_order_evidence": { "$ref": "#/$defs/exactOrderEvidence" },
+        "checks": { "$ref": "#/$defs/normalizedSupportedChecks" },
+        "proof_reference": { "const": "lean:ChainedTransfer.injective_with_recovery" },
+        "failures": { "type": "array", "maxItems": 0 }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "target_coordinate_model": { "const": "montgomery" } },
+            "required": ["target_coordinate_model"]
+          },
+          "then": {
+            "properties": {
+              "generator": { "$ref": "#/$defs/normalizedMontgomeryPoint" },
+              "typed_pushforward": { "$ref": "#/$defs/normalizedMontgomeryPoint" },
+              "twice_generator": { "$ref": "#/$defs/normalizedMontgomeryPoint" },
+              "recovered_generator": { "$ref": "#/$defs/normalizedMontgomeryPoint" }
+            }
+          },
+          "else": {
+            "properties": {
+              "generator": { "$ref": "#/$defs/normalizedEdwardsProjectivePoint" },
+              "typed_pushforward": { "$ref": "#/$defs/normalizedEdwardsProjectivePoint" },
+              "twice_generator": { "$ref": "#/$defs/normalizedEdwardsProjectivePoint" },
+              "recovered_generator": { "$ref": "#/$defs/normalizedEdwardsProjectivePoint" }
+            }
+          }
+        }
+      ]
+    },
     "backendIndependentChecks": {
       "type": "object",
       "additionalProperties": false,
@@ -559,9 +986,11 @@
         "status": {
           "enum": [
             "unsupported_without_primality_certificate",
+            "unsupported_nonprime_named_subgroup_order",
             "unsupported_kernel_intersection",
             "unsupported_normalized_target_transfer_backend",
-            "unsupported_odd_extension_field_transfer_backend"
+            "unsupported_odd_extension_field_transfer_backend",
+            "unsupported_odd_higher_extension_degree_transfer_backend"
           ]
         },
         "claim_scope": { "const": "named_generated_subgroup_only" },
@@ -606,6 +1035,27 @@
                   "annihilator_action_checked": { "const": false },
                   "exact_order_established": { "const": false }
                 }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "status": { "const": "unsupported_nonprime_named_subgroup_order" } },
+            "required": ["status"]
+          },
+          "then": {
+            "properties": {
+              "field_primality": { "$ref": "#/$defs/primeProofEvidence" },
+              "annihilator_primality": {
+                "allOf": [
+                  { "$ref": "#/$defs/primeProofEvidence" },
+                  {
+                    "type": "object",
+                    "required": ["status"],
+                    "properties": { "status": { "const": "composite" } }
+                  }
+                ]
               }
             }
           }
@@ -698,6 +1148,12 @@
                   "obligation": {
                     "enum": [
                       "annihilator_kills_target_generator",
+                      "target_generator_membership",
+                      "quadratic_cover_validation",
+                      "normalized_cover_construction",
+                      "normalized_cover_validation",
+                      "normalized_cover_coefficients",
+                      "normalized_coordinate_isomorphism",
                       "pull_push_composition",
                       "pullback_nonidentity",
                       "annihilator_kills_pullback",

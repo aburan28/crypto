@@ -1,0 +1,21 @@
+digraph audit {
+  graph [rankdir=LR, bgcolor="white", fontname="Helvetica", labelloc=t,
+         label="Exact tensor route: evidence and dependency boundary"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10,
+        color="#46566a", fillcolor="#e8f4ee"];
+  edge [color="#46566a", arrowsize=0.7];
+  cross [label="Integral crossing pieces\n34,368 finite entries checked\nmutation rejected", fillcolor="#d7f2df"];
+  width [label="Width <= log2(12) per bit\nrho = 0.89624", fillcolor="#e5f2d9"];
+  recur [label="Clique grouping recurrence\ne_i = O(rho^i)", fillcolor="#fff0cb"];
+  counter [label="Uniform exact ring counter\n2^{O(s / (log s)^alpha)}", fillcolor="#ffe4cb"];
+  encoding [label="Signed coordinate-input network\ns = O(m b)", fillcolor="#e6e9f7"];
+  reduction [label="Relation collection + elimination\nO(r^{1/m}) calls; O(r^{3/m}) field work", fillcolor="#e6e9f7"];
+  claim [label="Conditional ECDLP exponent\nO(b / (log b)^(alpha/2))", fillcolor="#ffe4cb"];
+  cross -> width -> recur -> counter -> claim;
+  encoding -> reduction -> claim;
+  subgraph cluster_legend {
+    label="Green: bounded check / direct algebra    Amber: paper-level obligation    Blue: cited reduction";
+    color="#ffffff";
+    fontsize=9;
+  }
+}

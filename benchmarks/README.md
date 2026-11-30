@@ -16,6 +16,151 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic quadratic-input bridge (outside the admitted IC table):
+[Degree311 actual Round72 shift, 2026-11-30](20261130-p192-degree311-quadratic-bridge/README.md).
+48 toy points and all 23 P192 named checks pass; fresh O2 replay matches.
+Actual shift: 947 extension multiply calls, 938 add calls and one inversion,
+including two curve guards. These opaque calls have different internal costs.
+Xeon8573C/CPU0, no dedicated occupancy monitor or L2 admission; descriptive
+timing only. [Report PDF](20261130-p192-degree311-quadratic-bridge/RESULTS.pdf).
+[pcc:unverified]
+
+Diagnostic completed compact endpoint panel for an80-bit prime parameter (outside admitted performance results):
+[32 targets/six rounds/three arms,2026-11-30](20261130-conductor80-compact-endpoints-resume-v6-f-l0/README.md).
+161-bit field/32-bit subgroup; cold E/C medians rho228.063/241.172ms,
+BSGS395.606/407.982ms; bounded IC0/192 each at B32/cap10,000.
+6179 endpoint plus1601 compact GP checks pass;301056 scalar calls/100352 actual lifts.
+AMD EPYC9V74/localLinux; L0 clocks unadmitted. Whole-round restart preserves all failures
+and separate-process provenance; global80End/conventional domain equation remain open.
+[Three-page report](20261130-conductor80-compact-endpoints-resume-v6-f-l0/report.pdf). [pcc:unverified]
+
+Diagnostic resource-censored predecessor:
+[6342 rows retained at1,800s cap](20261130-conductor80-compact-endpoints-v3-c-l0/report.pdf);
+5796 complete-round rows validated for reuse,546 original partial rows preserved.
+Closed censored record unchanged; the completed successor is reported separately. [pcc:unverified]
+
+Diagnostic actual80 compact-endpoint failed trials (outside admitted performance results):
+[Preparation format failure,2026-11-30](20261130-conductor80-compact-endpoints-a-l0/report.pdf)
+and [seven-row assertion format failure](20261130-conductor80-compact-endpoints-v2-b-l0/report.pdf).
+Both trials are retained whole and closed invalid; no paired endpoint panel completed.
+AMD EPYC9V74/localLinux, L0 only. Versioned correction retains the original cohort/caps;
+actual80 conductor/quotient certification remains separate. [pcc:unverified]
+
+Diagnostic measured44-bit crossing endpoints (outside admitted performance results):
+[32 targets/six rounds/three models,2026-11-30](20261130-conductor44-endpoints-l0/README.md).
+Full quotient/three images/three normalized dual compositions pass independent GP.
+Rho E/C128.355/123.385ms medians; coldBSGS220.757/222.546ms, bounded IC0/192 each.
+6178 replay checks pass; all seven scalar native operation-count curves match.
+L0 wall unadmitted; original80-bit criterion remains open. [pcc:unverified]
+
+Diagnostic actual44-bit forward crossing (outside admitted performance results):
+[Actual quotient/three images,2026-11-30](20261130-conductor44-forward-l0/README.md).
+Prime End-ratio12201618579739 passes independent PARI counts/j/subgroup/scalar checks.
+One2538.466second wrapper/native observation is L0 unadmitted, with native norm
+ledger1inverse/9batchproducts/4reductions/16Newton/48leading cancellations.
+AMD EPYC9V74/localcgroup; dual/endpoint work pending, original80-bit criterion open.
+[Report](../research/prime_conductor_gap80_20261031/reports/run-20261130T0946Z/REPORT.md)
+and [PDF](20261130-conductor44-forward-l0/report.pdf). [pcc:unverified]
+
+Diagnostic measured42-bit crossing endpoints (outside admitted performance results):
+[32 targets/six rounds/three models,2026-11-30](20261130-conductor42-endpoints-l0/README.md).
+192 measured calls per model/method; E/C rho113.568/108.808ms,
+coldBSGS207.093/205.422ms, bounded IC0/192 each at fixed budget.
+All seven scalar native count curves match; independent PARI replay passes6174 checks.
+AMD EPYC9V74/localCPU4; L0 wall unadmitted, no causal/admitted speed ratio.
+[Report](../research/prime_conductor_gap80_20261031/reports/run-20261130T0911Z/REPORT.md)
+and [PDF](20261130-conductor42-endpoints-l0/report.pdf). [pcc:unverified]
+
+Diagnostic complete42-bit crossing (outside admitted performance results):
+[Three normalized dual compositions,2026-11-30](20261130-conductor42-forward-l0/README.md).
+Actual prime End-ratio3124112184107 and all3 inverse subgroup transfers pass
+independent PARI. One dual process observation1717.951seconds is L0 unadmitted;
+endpoint measurements and original80-bit minimum remain open.
+[Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0804Z/REPORT.md)
+and [PDF](20261130-conductor42-forward-l0/full-crossing-report.pdf). [pcc:unverified]
+
+Diagnostic42-bit auxiliary probe (outside admitted performance results):
+[Exact-order image/dual input,2026-11-30](20261130-conductor42-forward-l0/README.md).
+Independent PARI twist/count/exact-prime-order checks pass; one849.214second
+observation is L0 unadmitted. Actual dual/ECDLP panel pending.
+[Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0730Z/REPORT.md)
+and [PDF](20261130-conductor42-forward-l0/probe-report.pdf). [pcc:unverified]
+
+Diagnostic42-bit forward conductor crossing (outside admitted performance results):
+[Actual quotient/three images,2026-11-30](20261130-conductor42-forward-l0/README.md).
+Prime End-ratio3124112184107, independent PARI endpoint/order/scalar checks pass;
+one process observation1695.499seconds is L0 unadmitted. Dual/endpoint stages
+pending; original80-bit minimum unchanged. [Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0654Z/REPORT.md)
+and [PDF](20261130-conductor42-forward-l0/report.pdf). [pcc:unverified]
+
+Censored original80-bit construction (outside admitted performance results):
+[Qualified batch Rust attempt, 2026-11-30](20261130-conductor-batch-original80-cap/README.md).
+Exact33-point input,60second/12GiB cap, exit124, no quotient/images. Partial
+native progress only; no coverage fraction or speed comparison. Full80-bit
+crossing remains open. [Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0617Z/REPORT.md)
+and [PDF](20261130-conductor-batch-original80-cap/report.pdf). [pcc:unverified]
+
+Diagnostic batched norm construction (outside the admitted performance table):
+[Degree33555419, 2026-11-30](20261130-conductor-batch-norm-l0/README.md).
+All33 images match the prior PARI reference; inverse calls34→1 with99 extra
+modular products and34 reductions. Single fixed-order process observations
+8.207/6.597seconds remain L0 unadmitted; no established speed ratio.
+[Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0607Z/REPORT.md)
+and [PDF](20261130-conductor-batch-norm-l0/report.pdf). [pcc:unverified]
+
+Diagnostic four-arm row evaluation (outside the admitted IC table):
+[Round72 paired tails and FLINT rows, 2026-11-30](20261130-p192-round72-tail-multipoint/README.md).
+F211 cubic paired/FLINT CPU ratio 0.607389 versus explicit/direct;
+paired-tail-only ratio 1.310574 (slower). Nine rounds, two replicas and two
+fixed targets per repetition; all F211 A/A conditions pass. P192 timing is
+rejected by baseline A/A. All 398 full-CM solver ledgers match per arm, with
+transport costs separate. Local CPU0, partial visibility, no L2. External
+complete-extractor comparison: not run; this compares four native component
+variants, with no fastest-implementation claim.
+[Report PDF](20261130-p192-round72-tail-multipoint/RESULTS.pdf). [pcc:unverified]
+
+Diagnostic coordinate-extractor controls (outside the admitted IC table):
+[Round72 and CM, 2026-11-30](20261130-p192-round72-extractor/README.md).
+450 complete finite cases, 876 zero-denominator controls and 398 cases per CM arm
+pass; nine synthetic P192 prefix recoveries. CM complete transport preserves
+every solver ledger and adds work. Exact counters, no timing comparison.
+Xeon8573C/CPU0, partial host visibility; [report](20261130-p192-round72-extractor/RESULTS.pdf).
+
+Diagnostic native resultant matrix (outside the admitted IC table):
+[P-192 degree-311, 2026-11-30](20261130-p192-degree311-resultant/README.md).
+Legacy-six CPU median 3,503,528.194 ns/call; paired resultant/GMP 34.324512
+and resultant/PARI 22.827680 (higher means slower), nine rounds with those
+controls passing. All 432 batches complete; 30/48 A/A controls pass, all
+18 failures retained. Xeon8573C/CPU0, partial host visibility, no L2.
+[Study](../research/p192_fp5_velu_20261129/resultant/RESULTS.md) and
+[report PDF](20261130-p192-degree311-resultant/RESULTS.pdf). [pcc:unverified]
+
+Diagnostic matched external matrix (outside the admitted IC table):
+[P-192 degree-311, 2026-11-30](20261130-p192-degree311-external-matrix/README.md).
+Signed40 CPU medians: GMP rational108.751 us, PARI167.550 us,
+Rust polynomial174.383 us; paired GMP/PARI0.651259 and Rust/PARI1.040784,
+nine rounds. 594 batches complete; 55/66 A/A pass, eleven failures retained.
+Xeon8573C/CPU0; local partial host visibility, no L2 or complete-walk claim.
+[Study](../research/p192_fp5_velu_20261129/external/REPORT.md) and
+[report PDF](20261130-p192-degree311-external-matrix/REPORT.pdf). [pcc:unverified]
+
+Diagnostic local base-field evaluation (outside the admitted IC table):
+[P-192 degree-311 kernel polynomial, 2026-11-29](20261129-p192-degree311-basefield-local/README.md).
+Nine paired rounds: polynomial162.265 us CPU/call; trace/polynomial
+CPU13.022x and wall12.999x. All A/A controls and28 signed full-point
+fixtures pass; exact target-equation identity retained. Xeon8573C/KVM,
+localCPU0, no L2. Same-map external comparison: not run; OpenSSL is an
+addition reference. [pcc:unverified]
+
+Diagnostic local component timing (outside the admitted IC table):
+[P-192 degree-311 evaluator, 2026-11-29](20261129-p192-degree311-local-timing/README.md).
+Median trace thread CPU 2.336 ms/call; nine paired rounds give original/trace
+9.503x and paired/trace 5.047x. Same-host OpenSSL P-192 addition references:
+0.502 us projective and 8.715 us including affine encoding. External comparison
+for the **same degree-311 computation: not run**; OpenSSL is an addition-cost
+reference. CPU A/A passed, trace wall A/A failed. Xeon Platinum 8573C KVM,
+local CPU0; no L2 admission. [pcc:unverified]
+
 Diagnostic component record awaiting admission:
 [H6 forced-divisor fiber pilot, 2026-11-24](20261124-h6-fiber-pilot-01/README.md).
 Nine fibers per arm: recorded F4+linear products 23,196,730 full-reference,
@@ -4504,3 +4649,7 @@ cold IC total or matched rho, so it remains outside the admitted results table.
 
 
 | 2026-11-17 | Vieta half-GCD: full factor-base construction + query | word62/m16384 conditioned n=6: half8.072s vs Euclid/Newton4.944s vs schoolbook12.448s query; diagnostic clocks only; seed-registration360/60 failures retained | AMD EPYC9V74 KVM, CPU4, belowL2 | [study](../research/vieta_coset_rust_20261115/speed-20261117/RESULTS.md) · [PDF](20261117-vieta-half-gcd-cold-speed/report.pdf) |
+
+### 20261130-conductor44-probe-l0 — diagnostic, outside admitted table
+
+[pcc:unverified] Independently checked44-bit auxiliary quotient/nonkernel image/exact prime-order dual kernel and3-point dual input. One1-image native map,1359.769s wall,n1,L0 unadmitted; no timing ratio or priced bit-work. Source/field/curve scopes remain distinct from pending full44dual/endpoints and original80 goal. [Evidence and inspected PDF/graphs](20261130-conductor44-probe-l0/README.md).

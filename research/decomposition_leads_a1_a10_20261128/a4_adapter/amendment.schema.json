@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://isogeny-labs.example/schemas/lead-testing.external-builder-amendment-v1.json",
+  "title": "Prospective external-builder amendment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "amendment_id",
+    "state",
+    "approved",
+    "scope",
+    "bindings",
+    "resources",
+    "fixed_inputs",
+    "parse_control",
+    "cells",
+    "custody",
+    "invalidation",
+    "decision_rule",
+    "oci_plan"
+  ],
+  "properties": {
+    "schema": {"const": "lead-testing.external-builder-amendment/v1"},
+    "amendment_id": {"const": "A4-radical-divisor-external-builder-20261129"},
+    "state": {"enum": ["prospective-ready-for-review", "approved", "rejected", "superseded"]},
+    "approved": {"type": "boolean"},
+    "scope": {"type": "object"},
+    "bindings": {"type": "object"},
+    "resources": {"type": "object"},
+    "fixed_inputs": {"type": "object"},
+    "parse_control": {"type": "object"},
+    "cells": {"type": "array", "minItems": 6, "maxItems": 6},
+    "custody": {"type": "object"},
+    "invalidation": {"type": "array", "minItems": 12, "uniqueItems": true},
+    "decision_rule": {"type": "string", "minLength": 100},
+    "oci_plan": {"type": "object"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"state": {"const": "prospective-ready-for-review"}}},
+      "then": {"properties": {"approved": {"const": false}}}
+    },
+    {
+      "if": {"properties": {"state": {"const": "approved"}}},
+      "then": {"properties": {"approved": {"const": true}}}
+    }
+  ]
+}

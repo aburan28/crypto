@@ -1,0 +1,116 @@
+{
+  "format": "p192-quartic-conic-expansion-result-v1",
+  "standing": "measured separate replay; pcc:unverified",
+  "accepted_run": "evidence/replay-20261129-v2",
+  "failed_run": "evidence/replay-20261129-v1",
+  "source_commit": "eef1d33b07f090bfcff1e8ea311944bdb40fef4b",
+  "schedule": {
+    "anchor_offsets": [0, 1997, 3991, 5987, 7981],
+    "candidate_cap": 8192,
+    "raw_candidates_used": 2869,
+    "admitted_target": 512,
+    "nonsplit_residual_cubics": 2357,
+    "split_residual_cubics": 512,
+    "split_rate": 0.17845939351690485,
+    "degenerate_or_duplicate_candidates": 0
+  },
+  "factor_base_expansion": {
+    "old_quartic_points": 9978,
+    "old_projected_columns": 9977,
+    "residual_point_occurrences": 1536,
+    "old_point_hits": 0,
+    "promoted_quartic_points": 1536,
+    "repeated_promoted_points": 0,
+    "promoted_projected_columns": 1536,
+    "projected_collisions": 0,
+    "private_promoted_columns": 1536
+  },
+  "relations": {
+    "conic_relations": 512,
+    "actual_KM_zero_checks": 512,
+    "transported_P192_checks": 512,
+    "conic_rank": 512,
+    "conic_left_nullity": 0,
+    "baseline_rows": 428,
+    "combined_rows": 940,
+    "combined_rank": 940,
+    "combined_left_nullity": 0,
+    "rank_gain": 512,
+    "recovery": "not reached: no dependency or predeclared target coefficient"
+  },
+  "transport": {
+    "old_image_replays": 9978,
+    "old_local_chart_checks": 1,
+    "old_infinity_checks": 1,
+    "new_local_map_points": 0,
+    "new_infinity_images": 0,
+    "public_BF_equals_6_companions": 4,
+    "separate_OpenSSL_relation_checks": 512
+  },
+  "efficiency": {
+    "promoted_points_per_rank_gain": 3.0,
+    "promoted_columns_per_rank_gain": 3.0,
+    "frozen_gate_maximum": 6.0,
+    "gate_passed": true,
+    "vertical_comparator_columns_per_rank": 24.4818401937046,
+    "column_efficiency_improvement": 8.160613397901534,
+    "conic_primary_wall_per_rank_second": 0.5410063358925781,
+    "vertical_wall_per_rank_second": 1.6277190759830509,
+    "functional_wall_per_rank_improvement": 3.0086876400394873,
+    "timing_comparison_scope": "single functional runs with different collectors; not an isolated matched benchmark"
+  },
+  "separate_checker": {
+    "raw_candidate_checks": 2869,
+    "conic_relation_checks": 512,
+    "promoted_quartic_points": 1536,
+    "promoted_projected_columns": 1536,
+    "conic_rank": 512,
+    "combined_rank": 940,
+    "rank_gain": 512,
+    "public_composition_checks": 4,
+    "corruption_controls": 7,
+    "signed_independent_verdict": false
+  },
+  "cost_seconds": {
+    "producer_build_wall": 22.491707106,
+    "checker_build_wall": 7.045752154,
+    "producer_wall": 236.211285907,
+    "checker_wall": 11.24649881,
+    "primary_continuation_wall": 276.995243977,
+    "primary_continuation_user": 274.418256,
+    "primary_continuation_system": 2.229089,
+    "deterministic_replay_wall": 212.304091736,
+    "accepted_replay_qualified_wall": 489.299335713,
+    "accepted_replay_qualified_user": 486.447264,
+    "accepted_replay_qualified_system": 2.29591,
+    "retained_prior_path": 2139.284,
+    "retained_plus_primary": 2416.279243977,
+    "retained_plus_replay_qualified": 2628.583335713,
+    "failed_v1_strict_wall_separate": 462.367658627,
+    "retained_plus_all_strict_development_and_v2": 3090.95099434
+  },
+  "peak_rss_kib": {
+    "producer_build": 459200,
+    "checker_build": 328668,
+    "producer": 53452,
+    "checker": 57372,
+    "deterministic_replay": 53412
+  },
+  "controls": {
+    "producer": 8,
+    "checker": 7,
+    "pre_run_path_failure": "stopped before output creation, build or arithmetic; no resource receipt",
+    "failed_v1": "all arithmetic matched; mandatory byte comparison rejected embedded stage clocks"
+  },
+  "sha256": {
+    "accepted_input": "2d774d5d1e6bfe68122e550daaf23f24d2630d007faaaf52cf520bbf46c74500",
+    "quartic_model": "38df7f8a2635de0d241fce94e3a9ba3060d04373cee48c8d4fd73e96229ea540",
+    "backmap": "72f2b79819fdb80adbf6bdd2536bec3f2906a84e629116009a24623fe8bef129",
+    "producer_result": "d715ce902e5bba18487610da294f1b98a5e07554e2bfd85ea43ae123c8b4f1bb",
+    "producer_replay_result": "d715ce902e5bba18487610da294f1b98a5e07554e2bfd85ea43ae123c8b4f1bb",
+    "checker_result": "536c935946f34553193eae5965ff4356316fb140355ba026b475032d5725b7a4",
+    "candidate_stream": "cbd544d52486e011064b2dd45f6ecd898eef9c5372056150eb67c03f3fd24cee",
+    "relation_stream": "9dab250beaf22f96de9daa03270dac5244b4f22d1c65067317e21500f68f3637"
+  },
+  "interpretation": "The frozen nonlinear conic family passed its bounded collection-efficiency gate: 512 actual quartic relations added rank 512 at three promoted projected columns per rank, an 8.1606x column-efficiency improvement over the accepted vertical expansion. Every promoted column is private, so the matrix still has nullity zero and this result is not a target solve, complete ECDLP or asymptotic speedup."
+}

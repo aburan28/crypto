@@ -1,0 +1,19 @@
+[package]
+name = "p25"
+version = "0.1.0"
+edition = "2021"
+description = "m = 4 index-calculus yield/rank/oracle-cost instrument for y^2 = x^3 - 3x + 40 over Mersenne primes (PROTOCOL.md)"
+publish = false
+
+[dependencies]
+
+[[bin]]
+name = "p25"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = true
+panic = "abort"
+debug = false

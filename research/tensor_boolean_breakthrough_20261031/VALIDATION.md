@@ -503,8 +503,260 @@ PCC-20261118-06e657  semantic-premise countermodel
 
 [pcc:unverified]
 
+## 2026-11-30 schedule-specific ECDLP adapter composition
+
+`ECDLPScheduledAdapter.lean` proves that three phase costs which are each
+subexponential on the same schedule remain subexponential after their exact
+sum and the two-retry charge. It then instantiates the engine phase with
+`ConcreteExplicitEngineCost` on `ProductionGrowingSchedule`.
+
+The resulting certificate retains four fields rather than silently claiming
+them: semantic correctness, seed-independent round cost, scheduled
+relation/linear-algebra cost, and scheduled recovery/verification cost.
+Repository/source search found no checked natural-number operation-count
+theorem for `primeHowell`/`fieldHowell`; those files currently establish
+correctness specifications. The pinned paper's Section 6 cost discussion is
+therefore a source for the intended estimates, not a Lean instantiation.
+
+Validation command and result:
+
+```text
+lake build ECDLPScheduledAdapter
+Build completed successfully (9700 jobs).
+```
+
+The complete staged proof gate reports:
+
+```text
+PASS 727 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+A temporary axiom audit reported `[propext]` for
+`along_schedule_three_phase_two_retry` and
+`[propext, Classical.choice, Quot.sound]` for the concrete scheduled adapter
+theorem. The temporary file was removed.
+
+[pcc:unverified]
+
+## 2026-11-30 explicit growing-arity production schedule
+
+Requested scope was a growing-arity upper bound for the production `UniReq`
+exponent and a concrete engine-phase instantiation without importing hidden
+fixed-arity constants. `GrowingArityDiagonalSchedule.lean` supplies:
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| Explicit production exponent | `ProductionExplicitExponent r L = 16*(edgeFamily r).Zu L+127` | Verified |
+| Production requirement | `productionExplicitExponent_req` | Verified |
+| Executable schedule | `ProductionGrowingSchedule` bounded search | Verified definition |
+| Schedule grows without bound | `productionGrowingSchedule_eventually_unbounded` | Verified |
+| Complete scheduled envelope | `concreteExplicitEngineCost_along_schedule` | Verified |
+| Actual complete engine runtime | `concrete_full_engine_explicit_growing_arity_subexponential` | Verified |
+| End-to-end prime-field ECDLP runtime | Relation/linear-algebra, recovery/verification, and adapter composition | Open |
+
+Validation command and result:
+
+```text
+lake build GrowingArityDiagonalSchedule
+Build completed successfully (9699 jobs).
+```
+
+The complete staged proof gate reports:
+
+```text
+PASS 721 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+A temporary axiom audit reported:
+
+```text
+ProductionExplicitExponent: [propext, Quot.sound]
+ProductionGrowingSchedule: [propext, Quot.sound]
+productionExplicitExponent_req: [propext, Classical.choice, Quot.sound]
+productionGrowingSchedule_eventually_unbounded: [propext, Classical.choice, Quot.sound]
+concreteExplicitEngineCost_along_schedule: [propext, Classical.choice, Quot.sound]
+concrete_full_engine_explicit_growing_arity_subexponential:
+  [propext, Classical.choice, Quot.sound]
+```
+
+Thus the exponent and bounded-search schedule definitions do not select
+fixed-row constants. The proofs use the standard Mathlib axiom set through
+the upstream asymptotic lemmas. The temporary audit file was removed.
+
+Sources checked were the pinned `L60_Exp2`, `L60_Exp3`, `L60_Main`,
+`L65_Fam`, `L65_Spec`, and `ECDLPFullEngineEnvelope` sources. In particular,
+`uni_exp_gen` constructs the explicit witness `F.Zu`; the new proof exposes
+that witness instead of applying the existential interface opaquely.
+
+[pcc:unverified]
+
+## 2026-11-30 ECDLP adapter phase/retry cost composition
+
+The local sources checked before implementation were
+`GrowingArityQuantifierGap.lean`, `UniformScheduleBalance.lean`,
+`UniformEngineCertificate.lean`, `MachinePrimeRetry.lean`, and the pinned
+external theorem audit in `UNIFORM_ENGINE_SOURCE_AUDIT.md`.  The repository
+research-KB wrapper was unavailable, so no KB search result is claimed.
+
+`ECDLPAdapterCost.lean` adds an exact consumer certificate and proves:
+
+- the half-density geometric retry theorem implies fixed-round expected work
+  at most `2 * roundCost`;
+- three phase bounds `cost_i <= 2^e_i` imply the two-retry envelope is at most
+  `2^(3 + e_engine + e_relation + e_overhead)`;
+- one uniform threshold for the three phase bounds produces an
+  `EventualUniformBinaryExponentBound`;
+- the exact balanced phase exponents and the existing schedule hypotheses
+  yield `AlongScheduleSubexponential`, paired with the certificate's supplied
+  semantic-correctness proof.
+
+Validation command and result:
+
+```text
+lake build ECDLPAdapterCost
+Build completed successfully (9696 jobs).
+```
+
+The complete scoped repository proof gate reports:
+
+```text
+PASS 689 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+`tools/lean/lean-health.sh --diff origin/main` reports two changed Lean-project
+files and zero advisory notes.  The research gate reports `STATUS: OK` with no
+touched claims, unverified debt, or new standalone research Markdown file.
+
+A temporary audit module imported the target and ran `#print axioms`:
+
+```text
+'TensorBoundaryBounds.half_density_retry_expected_work' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+'TensorBoundaryBounds.two_retry_three_phase_bound' depends on axioms:
+  [propext, Quot.sound]
+'TensorBoundaryBounds.ECDLPAdapterCostCertificate.eventual_uniform_bound'
+  depends on axioms: [propext, Quot.sound]
+'TensorBoundaryBounds.balanced_adapter_certificate_implies_subexponential'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+The temporary module was removed after the audit.  The result proves the
+generic cost composition.  The concrete ECDLP network semantics, (E)/(N)
+instantiation, the three phase bounds, and fixed per-seed round-cost premise
+are not supplied by this theorem.  An additional command, `lake env
+leanchecker --fresh ECDLPAdapterCost`, remained CPU-active and silent for
+approximately 23 minutes and was manually interrupted; it is not credited as
+a passing check. [pcc:unverified]
+
 No performance run, ECDLP solve, benchmark record, progress point, or
 leaderboard change was produced.
+
+## 2026-11-30 concrete ECDLP network adapter and uniform local costs
+
+Source review corrected an earlier overly broad gap statement. The pinned
+`ECDLP` dependency already contains the concrete clamped prime-field edge
+network and its fixed-arity semantic proof. The new
+`ECDLPConcreteNetworkAdapter.lean` exposes the strongest all-arity facts
+without changing their quantifiers:
+
+- `concrete_network_semantics_all_arities` proves `EdgeNetValueF` for the
+  actual `edgeCoreFL_real2 r` at every `1 ≤ r`;
+- `concrete_network_size_bounds` gives at most
+  `828*(r+1)*Xs(n)^2` nodes and total weight at most
+  `1544832*(r+1)*Xs(n)^4`;
+- `concrete_node_expression_costs` uses `FieldsAt.bnd`, `ExSyn 200`, and
+  `cost_le_PBD` to bound each of `sz`, `W`, `c`, `l`, and `r` by
+  `PB 200 V`, uniformly in arity;
+- `concrete_long_engine_uniform_coefficient` opens the witness constructed
+  by `uniCF_cost'` and proves the long command costs at most
+  `200*(4*4096^200)^4*(V+1)^4808`, with neither coefficient nor degree
+  depending on `r`;
+- `concrete_threshold_uniform_bound` proves
+  `T1 r ≤ (4*1544832^4+22)*(V+1)^4` under `r ≤ n ≤ V`.
+
+Validation command and result:
+
+```text
+lake build ECDLPConcreteNetworkAdapter
+Build completed successfully (9697 jobs).
+```
+
+The complete staged proof gate reports:
+
+```text
+PASS 695 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+`tools/lean/lean-health.sh --diff origin/main` reports two changed Lean
+project files and zero advisory notes. `prepush_research_gate.py` reports
+`STATUS: OK` with no touched claims, unverified debt, or new standalone
+research Markdown file.
+
+A temporary audit module printed the axioms of all five public theorems.
+Each depends only on:
+
+```text
+[propext, Classical.choice, Quot.sound]
+```
+
+The audit module was removed. A proposed monolithic theorem combining the
+short lookup and long counting branches of `engFullH` was not retained:
+although both branch inequalities reduced to the checked bounds above,
+kernel checking repeatedly reached the deterministic heartbeat limit and
+approximately 10–15 GB resident memory. It is an open proof-engineering
+obligation, not a credited theorem.
+
+This component establishes concrete semantics, exact network size, uniform
+local expression cost, and an explicit arity-independent long-engine
+coefficient. It does not yet instantiate `ECDLPAdapterCostCertificate`: the
+scheduled `UniReq` value bound, complete wrapper, relation generation/dense
+linear algebra, recovery/verification phase, and paper assumptions (E)/(N)
+still require an end-to-end bridge. No ECDLP solve or benchmark is claimed.
+[pcc:unverified]
+
+## 2026-11-30 complete concrete wrapper and fixed-arity rate
+
+`ECDLPFullEngineEnvelope.lean` avoids the monolithic kernel expansion above
+by proving the lookup and counting branch costs separately. It checks:
+
+- the complete concrete `engFullH` wrapper costs at most
+  `ConcreteFullEngineEnvelope V` under `Good`, `FrameIn'`, `r <= inputLength`,
+  and the production `(edgeFamily r).UniReq V inputLength`;
+- the two envelope terms are absorbed by one arity-independent coefficient
+  times `(V+1)^4808`;
+- for every fixed `r` and every `k >= 1`, there is a constant `C` such that
+  every admitted concrete call costs at most `C*2^(inputLength/k)`; the
+  quantifier order is exactly `forall r, forall k, exists C`;
+- every production `UniReq (2^Z) n` necessarily has
+  `20532*(r+1)*Xs(n)^3 <= Z`; if additionally
+  `Z <= c*(n/(r+1))`, then
+  `20532*(r+1)^2*Xs(n)^3 <= c*n`.
+
+Validation command and result:
+
+```text
+lake build ECDLPFullEngineEnvelope
+Build completed successfully (9698 jobs).
+```
+
+The complete staged proof gate reports:
+
+```text
+PASS 705 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+A temporary axiom audit printed exactly
+`[propext, Classical.choice, Quot.sound]` for the complete wrapper, fixed-arity
+runtime theorem, requirement lower bound, and balanced-scale consequence; the
+temporary file was removed.
+
+The source review used the pinned definitions `NetFamily.UniReq`,
+`NetFamily.uniReq_expG`, `EdgeReq`, `Pb`, and `Wm`. The research-KB and
+Conductor executables were unavailable in this runtime. The result closes the
+complete-wrapper proof-engineering gap and makes the necessary arity scale
+kernel-checked. It does not supply the growing-arity `UniReq` upper bound or
+the relation/linear-algebra and recovery/verification phase certificates.
+[pcc:unverified]
 
 ## 2026-11-18 fixed-arity universal-scheduler follow-up
 
@@ -765,6 +1017,7 @@ Lean verifier and retains unverified signed standing. [pcc:unverified]
 
 The theorem proves `rows^(3m) <= 3^(3m) p^3` from `rows <= 3X` and `X^m <= p`.
 [pcc:unverified]
+
 This is the exact natural form of the dense `p^(3/m)` exponent. It does not
 implement the Howell procedure, count its ring operations, or bound operand
 bit lengths.
@@ -1842,3 +2095,748 @@ boundary and imports the upstream fixed-arity subexponential machine theorem.
 It does not yet parse the executed machine witness into collector labels while
 preserving the machine cost, prove independent-row success and restart cost, or
 assemble the final expected bit-time ECDLP theorem. [pcc:unverified]
+
+## 2026-11-29 executable machine-output labels
+
+`MachineLabelBridge.lean` replaces the semantic oracle's arbitrary
+`Fintype.equivFinOfCardEq` row ranking at the machine-output boundary with the
+direct numeric label `2*x+sign` in a `Fin (2*B)` row space. Its parser is a
+strict Lean definition: it decodes the upstream fixed-width big-endian x bits,
+requires one sign bit per point, consumes exactly the declared arity, and
+rejects both truncated and trailing input.
+
+The checked chain is:
+
+- `decodeBigEndian_encodeBigEndian` proves exact numeric recovery throughout
+  the advertised fixed-width range;
+- `decodeMachineLabels_encodeMachineLabels` proves the full flattened-list
+  round trip;
+- `pointOfCanonicalLabel_canonical` proves direct-label uniqueness for
+  nonzero points on short Weierstrass curves;
+- `canonicalDecTupleLabels_sum` proves the exact v2 collector row equation;
+- `decodeMachineLabels_of_mem_strings` binds every upstream language member to
+  such a sound row; and
+- `decodeMachineLabels_of_lexLeast` applies that result to the exact bitstring
+  returned by the upstream machine.
+
+Validation commands:
+
+```text
+lake build MachineLabelBridge
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,670 jobs. The first gate attempt repeated the
+old 517-theorem count because the new source had not yet been staged and the
+gate discovers sources through `git ls-files`; that attempt is excluded as
+evidence. After staging the module, the corrected gate reports:
+
+```text
+PASS 545 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This closes functional parsing and semantic row soundness for actual
+`lexLeast` output. It does not yet preserve the upstream Turing-machine time
+bound: the pinned Mathlib API exposes `TM2ComputableInTime` but no checked
+composition/postprocessing theorem, and the point-valued row map remains
+semantic rather than an explicitly costed square-root routine. Machine-time
+composition, independent rows and retries, executable recovery, and the final
+expected bit-time ECDLP theorem remain open. [pcc:unverified]
+
+## 2026-11-29 zero-overhead structured machine output
+
+`MachineLabelRecode.lean` avoids an unavailable generic
+`TM2ComputableInTime` composition theorem. The upstream machine already emits
+the canonical flattened coordinate/sign bits, so the new output
+specification uses those identical bits as an injective encoding of a strict
+parsed witness.
+
+The checked chain is:
+
+- `decodeMachinePoints_encodeMachineLabels` proves exact coordinate/sign
+  parsing on fixed-width chunks;
+- `decodeSelfDescribingPoints_encode` proves that positive arity and total
+  encoded length recover the chunk width and the complete point list;
+- `decodeParsedMachineOutput_encode` gives the structured output code an
+  executable left inverse, and `encodeParsedMachineOutput_injective` proves
+  injectivity directly;
+- `decodeSelfDescribingPoints_of_mem_strings` proves that every actual member
+  of the upstream witness language passes the strict parser;
+- `encodeParsedMachineOutput_parsedLexLeast` proves byte-for-byte equality
+  with `ECDLP.encOut`; and
+- `parsedLexLeast_row_sound` binds every successful structured result to the
+  direct `Fin (2B)` labels whose semantic points sum to the queried target;
+  and
+- `recodeLexLeastMachine_time` is `rfl`, while
+  `parsed_decomposition_machine_subexponential` carries over the complete
+  upstream `2^(L/k)`-for-every-`k` bound.
+
+Validation commands:
+
+```text
+lake build MachineLabelRecode
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,671 jobs. The module was staged before the
+full gate, which reports:
+
+```text
+PASS 576 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This closes exact machine-time preservation for the structured output in the
+checked encoding. It does not prove independent relation rows, restart cost,
+an explicitly costed point-reconstruction/recovery implementation, or the
+final expected bit-time ECDLP theorem. [pcc:unverified]
+
+## 2026-11-29 structured machine collector bridge
+
+`MachineCollectorBridge.lean` instantiates the pinned history-dependent v2
+collector with the structured output of `MachineLabelRecode`:
+
+- `machineHistoryOracle` returns the parsed machine witness and rejects the
+  identity before coordinate encoding. This guard is required because
+  `ECDLP.L30.coord` represents infinity as `(0,0)`, which can collide with the
+  coordinates of an affine point;
+- `machineAnswerDecoder` strictly decodes the witness bits into an exact
+  `Fin (n+1) → Fin (2B)` tuple;
+- `machineHistoryOracle_hOrc` proves that every accepted decoded row sums to
+  the queried curve point;
+- `endpoint_removed_machineAcceptance_lower_bound` proves, for every oracle
+  history, that endpoint-removed semantic coverage is contained in actual
+  machine-decoder acceptance; and
+- `machineDecompositionOracle_cap_bound` applies the pinned
+  `ECDLP.L116.cap_bound` to this oracle and decoder, carrying the existing
+  exponential collector-failure cap to actual machine outputs.
+
+Validation commands:
+
+```text
+lake build MachineCollectorBridge
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,672 jobs. The new module and Lake root were
+staged before the full gate, which reports:
+
+```text
+PASS 587 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This closes the semantic-oracle substitution at the collector boundary. It
+does not yet assemble the checked round-success and retry theorems with the
+machine runtime, price semantic point reconstruction and recovery in bit
+operations, or prove the final expected bit-time ECDLP theorem.
+[pcc:unverified]
+
+## 2026-11-29 machine collector round-space bound
+
+`MachineRoundBridge.lean` packages the structured machine collector as the
+concrete `ECDLP.L114.RoundSpec` consumed by the pinned round-failure and
+successful-output theorems:
+
+- `machineRootBase_pos` proves that the minimal prime-field root base is
+  positive, and `machineDefaultLabels` uses it to remove an artificial
+  default-row inhabitance parameter;
+- `machineRoundSpec` instantiates `ECDLP.L116.algSpec` with the actual machine
+  oracle, direct decoder, canonical factor-base semantics and checked row
+  equation;
+- `machineRoundSpec_acceptance` identifies its `Acc` field with the concrete
+  first-accepted-row collector event;
+- `machineRoundSpec_acceptance_cap_bound` transfers the adaptive cap to the
+  round's own acceptance event for each planted shift; and
+- `machineRoundSpec_pair_acceptance_cap_bound` sums those bounds over every
+  `ν < ν₀`, proving that the nonaccepting subset of `[0,ν₀) × tags`, multiplied
+  by `exp((2B+s)/4)`, is at most `ν₀·|A|^draws`.
+
+Validation commands:
+
+```text
+lake build MachineRoundBridge
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,674 jobs. The new source and Lake root were
+staged before the full gate, which reports:
+
+```text
+PASS 592 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This aligns the actual machine acceptance cap with the finite probability
+space of the checked round theorem. It does not yet combine the other two
+round-failure terms into a positive success fraction, derive retry expected
+time, price semantic point/recovery operations, or prove the final
+subexponential ECDLP theorem. [pcc:unverified]
+
+## 2026-11-29 actual-machine total round-failure bound
+
+`MachineFailureBound.lean` closes the additive three-event counting step:
+
+- `failure_bound_of_round_and_cap` divides a rejection-count cap by
+  `Real.exp`, using its strict positivity;
+- `failure_bound_of_rat_round_and_cap` transports the pinned rational round
+  budget to the real-valued exponential bound;
+- `machineRoundSpec_total_failure_of_round_bound` applies that combination to
+  the actual machine round's exact rejection event; and
+- `machineRoundSpec_total_failure_bound` specializes
+  `ECDLP.L114.round_failure_le`, retaining the exact planted-block and local
+  lattice-generation terms.
+
+Validation commands:
+
+```text
+lake build MachineFailureBound
+tools/lean/proof-gate.sh --out /tmp/machine-failure-gate-attached \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,675 jobs. The source and Lake root were staged
+before the gate, which reports:
+
+```text
+PASS 602 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+No independence assumption is used. The theorem is an explicit upper bound;
+positive success still requires a checked strict inequality placing its
+normalized right-hand side below one. Successful-round correctness, retry
+expectation, semantic point/recovery costs and the end-to-end complexity
+theorem remain open. [pcc:unverified]
+
+## 2026-11-29 actual-machine positive round success
+
+`MachinePositiveSuccess.lean` converts the total failure upper bound into an
+explicit successful-round witness:
+
+- `strict_card_bound_of_normalized_failure` converts a dimensionless budget
+  below one into a strict natural-number cardinality bound;
+- `exists_outside_of_real_card_bound` extracts a finite element outside a
+  real-bounded failure finset;
+- `normalized_machine_budget` checks cancellation of the exact tag-space
+  cardinality; and
+- `machineRoundSpec_positive_success` specializes all three steps to the
+  actual machine round, returning `ν < ν₀`, tags, acceptance, planted-block
+  nonsingularity and every `GoodAt` premise.
+
+Validation commands:
+
+```text
+lake build MachinePositiveSuccess
+tools/lean/proof-gate.sh --out /tmp/machine-positive-success-gate \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,676 jobs. The new source and Lake root were
+staged before the gate, which reports:
+
+```text
+PASS 606 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The proof uses the exact normalized condition
+`exp(-(2B+s)/4) + |I|*2B/ν₀ + sum_i 1/D_i < 1` and no independence premise.
+It has not yet established that condition for a chosen asymptotic parameter
+schedule. `round_output` still requires actual Howell/CRT and small-prime
+results, and retries plus every bit cost remain open. [pcc:unverified]
+
+## 2026-11-29 explicit prime-power machine parameter schedule
+
+`MachineParameterSchedule.lean` instantiates the normalized success theorem
+with the production prime-power generator bound:
+
+- `lattice_budget_quarter` proves that `D_i >= 4*|I|` makes the reciprocal
+  generator-budget sum at most `1/4`;
+- `explicit_normalized_budget` combines `s >= 4`,
+  `4*|I|*(2B) <= nu0`, and that lattice bound into a strict budget below one;
+- `prime_power_schedule_data` takes `D_i = ell_i^(s-3)/2`, derives positivity
+  from `8*|I| <= ell_i^(s-3)`, and invokes
+  `ECDLP.L116.genBound_primePow`; and
+- `machineRoundSpec_scheduled_positive_success` applies those facts to the
+  actual machine round and returns acceptance, planted-block nonsingularity,
+  and every selected `GoodAt` premise.
+
+Validation commands:
+
+```text
+lake build MachineParameterSchedule
+tools/lean/proof-gate.sh --out /tmp/machine-parameter-schedule-gate \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,685 jobs. The source and Lake root were staged
+before the gate, which reports:
+
+```text
+PASS 610 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The knowledge-base wrapper `scripts/research-kb` is absent in this checkout;
+the exact pinned sources inspected directly were
+`.lake/packages/ECDLPv2/v2/lean/ECDLPv2/L116_Main.lean`,
+`MachinePositiveSuccess.lean`, and Mathlib's
+`Analysis/Complex/ExponentialBounds.lean`. The result does not establish an
+asymptotic supply of suitable prime factors, discharge `nu0 <= ell_i`, build
+Howell/CRT or small-prime outputs, prove a retry bound, or account for bit
+costs. [pcc:unverified]
+
+## 2026-11-29 scheduled successful-round output composition
+
+`MachineRoundOutput.lean` composes the explicit schedule with the pinned
+successful-round correctness path. The theorem
+`machineRoundSpec_scheduled_output`:
+
+- extracts the successful `nu` and tag function from
+  `machineRoundSpec_scheduled_positive_success`;
+- preserves actual machine acceptance and selected planted-block
+  nonsingularity;
+- passes every generated-lattice `GoodAt` witness to
+  `ECDLP.L114.round_output`; and
+- concludes that `runFinal` returns `some o` with `o • P = Q` whenever the
+  supplied local results satisfy the exact Howell and PH specifications.
+
+Validation commands:
+
+```text
+lake build MachineRoundOutput
+tools/lean/proof-gate.sh --out /tmp/machine-round-output-gate \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,686 jobs. The full gate reports:
+
+```text
+PASS 611 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The knowledge-base wrapper `scripts/research-kb` remains absent. The exact
+pinned primary interfaces inspected directly were
+`.lake/packages/ECDLPv2/v2/lean/ECDLPv2/L114_Main.lean` (`HowellSpec`,
+`howell_localSol`, `round_output`) and `L114_Crt.lean` (`localSol_of_ph`,
+`runFinal_complete`, `runFinal_sound`). No executable Howell implementation
+exists in the pinned source tree. Accordingly, the theorem preserves Howell
+and PH specifications as assumptions and makes no runtime claim for them.
+[pcc:unverified]
+
+## 2026-11-29 prime-order singleton machine schedule
+
+`MachinePrimeOrderSchedule.lean` specializes the selected prime powers to a
+single prime group order. The theorem
+`machineRoundSpec_primeOrder_positive_success` fixes `q = ell = N`, exponent
+one, selected set `univ : Finset (Fin 1)`, and `nu0 = 8B`. It proves:
+
+- the prime-power, cofactor-one, coprimality, and nonzero conditions;
+- pairwise coprimality and `N = product_i q_i` as explicit conclusions;
+- the exact sample budget `4*(2B) <= 8B`;
+- the generator-size condition `8 <= N^(s-3)` from `8B <= N`, root-base
+  positivity, and `s >= 4`; and
+- existence of an accepted shift with unique-factor nonsingularity and
+  `GoodAt`.
+
+Validation commands:
+
+```text
+lake build MachinePrimeOrderSchedule
+tools/lean/proof-gate.sh --out \
+  /tmp/machine-prime-order-schedule-gate-final \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,686 jobs. The strengthened final gate reports:
+
+```text
+PASS 612 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This removes the abstract selected-factor-family hypothesis for prime-order
+groups, not the semantic coverage/draw hypotheses or the executable Howell,
+retry, and bit-cost obligations. [pcc:unverified]
+
+## 2026-11-29 prime-order final-output composition
+
+`MachinePrimeOrderOutput.lean` composes
+`machineRoundSpec_primeOrder_positive_success` with the pinned
+`ECDLP.L114.round_output` theorem. The selected set is all of `Fin 1`, so the
+complementary Pohlig--Hellman premise is impossible. The remaining local
+recovery input is one exact `HowellSpec` result for the unique factor. From
+that result the theorem returns `o` satisfying both
+`runFinal q P Q res = some o` and `o • P = Q`, while preserving acceptance,
+the tags, and unique-block nonsingularity.
+
+Validation commands:
+
+```text
+lake build MachinePrimeOrderOutput
+tools/lean/proof-gate.sh --out \
+  /tmp/machine-prime-order-output-gate-final \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,688 jobs. With the new source and Lake root
+staged, the full gate reports:
+
+```text
+PASS 613 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The repository KB wrapper was unavailable. Direct primary-source checks used
+the pinned `ECDLPv2/L114_Main.lean` and `L114_Crt.lean`. Those files prove
+correctness from `HowellSpec` but do not contain an executable Howell
+implementation. Coverage/draw instantiation, retry expectation, a costed
+local solver, and complete bit complexity remain separate obligations.
+[pcc:unverified]
+
+## 2026-11-29 executable prime-order Howell recovery
+
+`MachinePrimeHowell.lean` implements the `v = 1` specialization of Lemma 6.5
+from the pinned paper. It uses `Fin.find?` to select a nonzero pivot, applies
+two field projections to clear coordinates zero and one, then returns
+`-r_2/r_3` from a row with nonzero coordinate three. The formal development
+proves:
+
+- additive closure of the input rows equals their `ZMod N` linear span;
+- each clear stage preserves exactly the old span intersected with the
+  corresponding coordinate kernel;
+- the two cleared coordinates remain zero;
+- `primeHowell_spec`, including sound `some` and complete `none` branches; and
+- `machineRoundSpec_primeOrder_howell_output`, which runs the solver on the
+  actual machine rows and reaches checked final output without a Howell
+  premise.
+
+Validation commands:
+
+```text
+lake build MachinePrimeHowell
+tools/lean/proof-gate.sh --out /tmp/machine-prime-howell-gate \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,689 jobs. With the source and Lake root staged,
+the full gate reports:
+
+```text
+PASS 637 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+Primary sources checked were `ECDLPv2/L114_Main.lean`, `L114_Crt.lean`, Lemma
+6.5 in the pinned `v2/paper.pdf`, and the two independent Python references in
+`scripts/index_calculus/theorem1_planted/impl_a` and `impl_b`; the repository
+KB wrapper was unavailable. Three length-`s` scans and two four-coordinate
+projection passes give `O(s)` field operations and
+`O(s * poly(log N))` bit operations under standard modular arithmetic. That
+cost is a source-level bound, not a theorem in the Lean machine-cost model.
+Coverage/draw instantiation, retry expectation, and complete
+relation-generation bit complexity remain separate obligations.
+[pcc:unverified]
+
+## 2026-11-29 prime-order retry density and expectation
+
+`MachinePrimeRetry.lean` audits the finite one-round seed space used by the
+actual machine theorem. It proves the eighth-budget arithmetic, applies the
+pinned three-event failure count, derives that at least half the seeds avoid
+the failure union, and invokes the existing exact finite geometric-tail
+theorem for fresh independent retries. It also proves pointwise that every
+seed in the counted successful event reaches `runFinal = some o` and
+`o • P = Q` through the executable prime Howell solver.
+
+Validation commands:
+
+```text
+lake build MachinePrimeRetry
+tools/lean/proof-gate.sh --out /tmp/machine-prime-retry-gate \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,690 jobs. With the module and Lake root staged,
+the full proof gate reports:
+
+```text
+PASS 645 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The exact scope is conditional: `s >= 8`, `16B <= N`, and the theorem's
+explicit coverage and sufficient-draw hypotheses. Independence is not inferred
+from an existential witness; it appears only in the geometric law for fresh
+independent repetitions of the finite uniform seed experiment. The primary
+sources were Theorem 1 and Lemmas 6.4--6.10 of the pinned `v2/paper.pdf`,
+`ECDLPv2/L114_Main.lean`, `ECDLPv2/L116_Main.lean`, and
+`MachineFailureBound.lean`. The repository KB tools were unavailable, so the
+direct-primary-source fallback was used and recorded. [pcc:unverified]
+
+## 2026-11-29 canonical prime-field machine coverage and draws
+
+`MachinePrimeCoverage.lean` composes the checked canonical `A = 0`
+one-twelfth dilation theorem with the production-to-machine boundary bridge.
+It proves the elementary curve-cardinality bound `#E(F_p) <= 3p`, the
+factor-base bound `|FB| <= 2|T|`, and the exact endpoint/identity loss bound.
+Writing `D = 48*4^(n+1)*C_n`, the checked root-size hypothesis
+
+```text
+2^(n+1) * 2*D * (2*(n+1)*2^n + 1) <= |T|
+```
+
+together with `(T-1)^(n+1) < p` implies the denominator-free endpoint budget
+and hence machine-compatible density `1/(6D)` on every selected good
+dilation. The concrete draw count `12*D*(2*B+s)` then satisfies the machine
+draw inequality by equality. The theorem preserves the source quantifier: at
+least one twelfth of nonzero dilations are good; it makes no claim for the
+fixed model `u = 1`.
+
+Validation commands:
+
+```text
+lake build MachinePrimeCoverage
+tools/lean/proof-gate.sh --out /tmp/machine-prime-coverage-gate \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,691 jobs. With the source and Lake root staged,
+the full gate reports:
+
+```text
+PASS 655 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+This result removes the free coverage fraction, draw budget, average-energy
+parameter, dilation-dependent endpoint-loss premise, and free integer loss
+budget for the checked canonical family. It does not prove that the displayed
+root-size threshold is compatible with a growing-arity subexponential
+relation-generation cost, or a subexponential ECDLP algorithm.
+[pcc:unverified]
+
+## 2026-11-29 canonical coverage growth envelopes
+
+`MachinePrimeCoverageGrowth.lean` proves the following exact natural-number
+bounds:
+
+```text
+C_n <= (1024*(n+2))^(3*(n+1)+3)
+D_n <= (1024*(n+2))^(4*(n+1)+4)
+root_threshold_n <= (1024*(n+2))^(6*(n+1)+6)
+```
+
+It also proves the direct field-size corollary: if
+
+```text
+((1024*(n+2))^(6*(n+1)+6))^(n+1) < p
+```
+
+and `p <= |T|^(n+1)`, then `|T|` exceeds the sufficient canonical coverage
+threshold. The logarithm of this displayed sufficient field bound is
+`O(n^2 log n)`, so the coverage conditions permit arity below the
+square-root-log scale. The Big-O interpretation is ordinary arithmetic
+reading of the exact checked inequality; it is not a separately formalized
+asymptotics-library theorem.
+
+Validation commands:
+
+```text
+lake build MachinePrimeCoverageGrowth
+tools/lean/proof-gate.sh --out /tmp/machine-prime-coverage-growth-gate \
+  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The targeted build completes 9,692 jobs. The full staged gate reports:
+
+```text
+PASS 661 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+These bounds show that coverage-threshold growth is not the immediate
+asymptotic obstruction. They do not establish a growing-arity decomposition
+oracle cost, relation-collection cost, linear-algebra cost, or total
+subexponential ECDLP theorem. [pcc:unverified]
+
+## 2026-11-29 fixed-arity versus growing-arity quantifiers
+
+The primary formal source
+`.lake/packages/ECDLP/lean/ECDLP/L35_Challenge.lean` defines
+`SubexponentialRateStmt m` with quantifier order
+
+```text
+exists M_m, forall k >= 1, exists C_(m,k), forall L,
+  time(M_m,L) <= C_(m,k) * 2^(L/k).
+```
+
+`L104_Final.lean` proves `subexponentialRate_all : forall m,
+SubexponentialRateStmt m`. This permits the machine and constants to depend on
+the fixed arity. It does not state a single machine or constant bound uniform
+in growing `m`.
+
+The pinned primary paper `v2/paper.pdf`, Section 7, explicitly records the
+same limitation. Its Proposition 7.2 gives a paper-level uniform engine bound
+only under assumptions (E) and (N), and Theorem 7's `p^o(1)` algorithm is
+conditional on those assumptions. The repository research-KB executable is
+not exposed in this runtime, so this audit used the pinned theorem sources and
+paper directly.
+
+`GrowingArityQuantifierGap.lean` checks two directions:
+
+- `pointwise_does_not_imply_growing_diagonal` gives the exact countermodel
+  `cost(m,L)=2^m`: every fixed-arity row is subexponential, but the diagonal
+  `m=L` is not.
+- `uniform_exponent_bound_implies_along_schedule` proves a sufficient uniform
+  interface. If `cost(m,L) <= 2^e(m,L)` for all arities and lengths, and
+  `e(schedule(L),L) <= b_k + L/k`, then the scheduled cost is at most
+  `2^b_k * 2^(L/k)`.
+
+Validation command:
+
+```text
+lake build GrowingArityQuantifierGap
+```
+
+The targeted build completes 9,693 jobs. The logical countermodel does not
+refute the actual decomposition engine; it proves that the current fixed-arity
+theorem cannot alone discharge the growing-arity step. The remaining formal
+route is to prove an explicit uniform exponent bound corresponding to
+Proposition 7.2 (including its hypotheses and machine model), prove the chosen
+schedule makes that exponent sublinear, and compose relation collection and
+linear algebra. The full staged proof gate reports:
+
+```text
+PASS 664 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+[pcc:unverified]
+
+## 2026-11-29 exact uniform-schedule balance
+
+Section 7.3 of the pinned `v2/paper.pdf` balances the conditional uniform
+engine exponent against the dense relation/linear-algebra exponent by choosing
+the arity at the square-root scale of the engine denominator. The new
+`UniformScheduleBalance.lean` isolates that arithmetic in natural numbers.
+
+For fixed coefficients `A`, `B`, and `H`, it defines
+
+```text
+e(m,L) = A * (m*L / (r(L)*r(L)))
+       + B * (L/m)
+       + H * (L/r(L)).
+```
+
+Lean checks all of the following:
+
+- at the schedule `m=r(L)>0`, the exponent equals
+  `(A+B+H)*(L/r(L))` exactly;
+- if `r(L)` eventually dominates `(A+B+H)*k` for every fixed `k`, the
+  scheduled exponent is eventually at most `L/k`;
+- the finitely many smaller lengths are absorbed by the explicit constant
+  `sum_{L<L0} e(r(L),L)`, producing the all-length form
+  `e(r(L),L) <= b_k + L/k`;
+- any cost uniformly bounded by `2^e(m,L)` therefore satisfies the scheduled
+  `C_k*2^(L/k)` bound.
+
+Validation command:
+
+```text
+lake build UniformScheduleBalance
+```
+
+The targeted build completes 9,694 jobs. This proves the balance and
+finite-prefix steps without asymptotic notation. It deliberately does not
+prove the premise `cost(m,L) <= 2^e(m,L)`: the pinned paper derives its
+corresponding estimate in Proposition 7.2 only under (E) and (N). Formalizing
+or replacing that uniform engine estimate remains the decisive engine-side
+obligation. The full staged proof gate reports:
+
+```text
+PASS 670 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+[pcc:unverified]
+
+## 2026-11-30 uniform engine primary-source audit and certificate interface
+
+The external theorem names absent from the pinned ECDLP dependency were
+located in Anthropic's public `formal-math` repository. The `eth` project was
+introduced by commit
+`16a5ce41304fcdaea4e0be7c132e1c361dc26da5` on 2026-10-26. Its `eth` tree hash
+is `6215627c537a6acb2f2d307021027e565b9bc111`, identical to the tree at the
+audited current repository commit
+`db8472ee0fe3ebea21765160a6e3a04f5eaba4c5`.
+
+The source audit found the exact quantifier order:
+
+```text
+GroupingExplicit := exists C1, forall alpha E arg a b K g N P B tau T SE, ...
+RecursionSolves := forall c, exists C0, forall rho x0 D Alg, ...
+```
+
+Therefore `C1` is uniform over every machine, network, and arity input; `C0`
+depends only on the fixed piece exponent `c` and is uniform over recursion
+level, clique arity, label length, instance, and input tables. The closed
+source theorems are `ExplicitCost.groupingExplicit` and
+`ExplicitCost.recursionSolves`.
+
+The exact source hashes are recorded in
+`UNIFORM_ENGINE_SOURCE_AUDIT.md`. A token scan found no `sorry`, `admit`,
+`axiom`, or `native_decide` in either target proof file. GitHub Actions run
+40442388505, job `verify (eth)`, succeeded for the introduction commit on
+2026-10-27; its build and comparator steps passed.
+
+The initial local cache command could not fetch Mathlib binaries because
+`lakecache.blob.core.windows.net` returned HTTP 403. The audit therefore used
+the pinned Lean 4.33.1 toolchain and Mathlib commit
+`0df444a360eaa60ab8c11dca51a86af692955474` to compile from source:
+
+```text
+lake build ExplicitCost.GroupingLemma CountedRecursion.Main
+Build completed successfully (4399 jobs).
+```
+
+A fresh `AuditUniform.lean` importing the two targets and printing their
+axioms produced:
+
+```text
+'ExplicitCost.groupingExplicit' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+'ExplicitCost.recursionSolves' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+```
+
+No project-specific axiom appears in either theorem's kernel dependency set.
+
+Locally, `UniformEngineCertificate.lean` defines one eventual threshold for
+all admitted arities and proves that such a uniform binary-exponent bound,
+eventual schedule admissibility, and scheduled sublinearity imply the global
+all-length `C_k*2^(L/k)` rate. It explicitly charges the finite exceptional
+prefix to a sum. Its paper-exponent specialization composes directly with
+`UniformScheduleBalance.lean`.
+
+Validation command:
+
+```text
+lake build UniformEngineCertificate
+```
+
+The targeted build completes 9,695 jobs. The external source theorems validate
+the abstract engine's uniform quantifier order; they do not instantiate the
+ECDLP network. Still open are a formal adapter proving network correctness,
+uniform size/node-cost bounds and the hypotheses corresponding to (E) and
+(N), derivation of the explicit exponent certificate, and composition with
+relation collection, linear algebra, recovery, and verification. Therefore
+this is not yet a subexponential prime-field ECDLP theorem.
+
+The full staged proof gate reports:
+
+```text
+PASS 672 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+[pcc:unverified]
+
+## 2026-11-30 Lean 4.35 source-port replay
+
+The pinned external source was also ported to Lean 4.35.0 and mathlib commit
+`cfc55fc58714a59dc06e6e79edc6d1d95140d3c2`. The exported theorem source
+files are unchanged. The joint target command completed 4,534 jobs, and a new
+axiom print returned the same three standard axioms for both theorems. The
+portable patch, exact pins, verifier, retained ENOSPC attempt and succeeding
+independent replay are recorded in
+[`lean435_port/`](lean435_port/README.md). The patch itself passed a
+detached-base `git apply --unidiff-zero --check`, applied without fuzz, and
+the replay completed all 4,534 jobs with the same axiom output.
+
+[pcc:unverified]

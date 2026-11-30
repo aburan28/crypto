@@ -134,6 +134,10 @@ fn f4_layout(root: &Path, out: &Path) -> Value {
         ("src/cryptanalysis/f4_fp.rs", "mod.rs"),
         ("src/cryptanalysis/f4_fp/reuse.rs", "reuse.rs"),
         (
+            "src/cryptanalysis/f4_fp/canonical_row.rs",
+            "canonical_row.rs",
+        ),
+        (
             "src/cryptanalysis/f4_fp/pair_certificate.rs",
             "pair_certificate.rs",
         ),
@@ -156,10 +160,27 @@ fn f4_layout(root: &Path, out: &Path) -> Value {
             "rewritten": false
         }));
     }
+    let fp_gemm = read(root, "src/cryptanalysis/fp_gemm.rs");
+    let fp_gemm_path = out.join("fp_gemm.rs");
+    fs::write(&fp_gemm_path, &fp_gemm).expect("copy complete fp_gemm source file");
+    assert_eq!(
+        fs::read(&fp_gemm_path).expect("read back complete fp_gemm source copy"),
+        fp_gemm,
+        "fp_gemm copy must equal its complete production source"
+    );
+    copied.push(json!({
+        "path": "src/cryptanalysis/fp_gemm.rs",
+        "selection": "whole_file_verbatim_copy",
+        "generated_relative_path": "fp_gemm.rs",
+        "source_and_copy_sha256": digest(&fp_gemm),
+        "bytes": fp_gemm.len(),
+        "rewritten": false
+    }));
     let module_path = directory.join("mod.rs");
     let binding = format!(
-        "#[path = {:?}]\npub mod f4_fp;\n",
-        module_path.to_str().expect("UTF-8 F4 module path")
+        "#[path = {:?}]\npub mod fp_gemm;\n#[path = {:?}]\npub mod f4_fp;\n",
+        fp_gemm_path.to_str().expect("UTF-8 fp_gemm module path"),
+        module_path.to_str().expect("UTF-8 F4 module path"),
     );
     fs::write(out.join("f4_binding.rs"), &binding).expect("write F4 module binding");
     json!({
@@ -217,7 +238,7 @@ fn main() {
             &root,
             &out,
             "src/cryptanalysis/glv_invariant_base.rs",
-            "32c38ce6d7207030b50696b36e109fc7acebda7ba3ee518c7083e3fb08722336",
+            "7d68d79c441713afcd57278efb74ae6a8d7a89e855dd4faf3ad9ee440988a9b4",
             &[
                 Range {
                     start: "/// `a·b mod m` without overflow, `m < 2^63`.\n",
@@ -248,9 +269,9 @@ fn main() {
             &root,
             &out,
             "src/cryptanalysis/ic_boundary.rs",
-            // Reviewed in scaling-b677/payload-integration/SOURCE_REVIEW.md.
-            // Only two cfg(test) helpers changed inside the selected ranges.
-            "7a7ff906dd2206b236a31155f0bdaa2d753b890b2edd79a67aaeb5cb52d72311",
+            // The 2026-11-29 current-source review retained these exact
+            // production ranges and requalified their root/accounting controls.
+            "36feaa1a910b71541b9041bfd24219932d98de87639c7d264955def8e3d449f7",
             &[
                 Range {
                     start: "/// The field operations behind the group operations: modular\n",
@@ -301,7 +322,7 @@ fn main() {
             &root,
             &out,
             "src/cryptanalysis/prime_fast.rs",
-            "0aaac6eaa73a9766cfe46e19f0cb26e125c7b4e2d1f5d8dc848865ab000dde6d",
+            "6a9dc015b1558045935912688beebf141a6b4161c045c821faac81fc3a430bc1",
             &[
                 Range {
                     start: "/// Largest field size the Montgomery layer supports (`p < 2^62` keeps\n",
@@ -339,7 +360,7 @@ fn main() {
             "src/cryptanalysis/semaev_prime_poly.rs",
             // The selected Fp implementation is byte-identical; changes are
             // outside this range (SOURCE_REVIEW.md records both digests).
-            "e77ebb1576469b24e399cf2cd62059b80607eb65eeaa486847782e6f11714f9b",
+            "ee4e1f9c83508847c0530b340652dc37dafa4c5f7076358df0380c847f029cfc",
             &[Range {
                 start: "/// `F_p` arithmetic for `p < 2^62`.\n",
                 end: "/// The curve `y² = x³ + ax + b` over `F_p`, coefficients reduced.\n",
@@ -386,12 +407,20 @@ fn main() {
             "complete actual F4 trace child",
         ),
         (
+            "src/cryptanalysis/f4_fp/canonical_row.rs",
+            "complete actual F4 canonical-row child",
+        ),
+        (
             "src/cryptanalysis/f4_fp/pair_certificate.rs",
             "complete actual F4 pair-certificate child",
         ),
         (
             "src/cryptanalysis/f4_fp/certified.rs",
             "complete actual certified-relation adapter child",
+        ),
+        (
+            "src/cryptanalysis/fp_gemm.rs",
+            "complete actual F4 matrix-kernel dependency",
         ),
         ("src/cryptanalysis/fx_hash.rs", "complete actual F4 hasher"),
         (

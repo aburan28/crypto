@@ -1,0 +1,70 @@
+{
+  "schema": "prime31.kummer-s3-sat-campaign-decision/v1",
+  "protocol": "PROTOCOL_KUMMER_SAT_20261129.md plus amendments 1 and 2",
+  "status": "bounded_engineering_exhausted_at_B2",
+  "hypothesis_advanced": false,
+  "correctness": {
+    "development_tests_passed": 23,
+    "typed_local_relation_exhausted": true,
+    "toy_B2_index_words": 256,
+    "sign_vectors_per_word": 256,
+    "mutation_controls_passed": true,
+    "ordinate_independence_passed": true,
+    "topology_shapes_scored": 429,
+    "selected_topology": "(((0,1),(2,3)),((4,5),(6,7)))"
+  },
+  "input_preflight": {
+    "initial_planted_00_status": "identity_invalid_for_finite_target_IR",
+    "preserved_failure": true,
+    "amended_selected_positive": "prime31-w8-b2-planted-01",
+    "selected_negative": "prime31-w8-b2-natural-00",
+    "natural_panel_positives": 0,
+    "natural_panel_negatives": 64
+  },
+  "B2_solver_rows": {
+    "attempted": 6,
+    "timeouts": 6,
+    "oom": 0,
+    "sat_models": 0,
+    "unsat_results": 0,
+    "replays": 0,
+    "wall_seconds_range": [180.02, 180.04],
+    "max_rss_kib_range": [439664, 508284]
+  },
+  "arms": {
+    "cms_xnf": "stopped_after_two_consecutive_B2_timeouts",
+    "cms_cnf": "stopped_after_two_consecutive_B2_timeouts",
+    "cadical_cnf": "stopped_after_two_consecutive_B2_timeouts"
+  },
+  "matched_planted_formula_control": {
+    "kummer_variables": 295449,
+    "full_coordinate_variables": 851891,
+    "variable_ratio": 0.346815,
+    "kummer_cnf_clauses": 1029492,
+    "full_coordinate_cnf_clauses": 2961117,
+    "cnf_clause_ratio": 0.347670,
+    "kummer_field_multiplications": 56,
+    "full_coordinate_field_multiplications": 151,
+    "multiplication_ratio": 0.370861,
+    "kummer_semantic_input_bits": 200,
+    "full_coordinate_semantic_input_bits": 16,
+    "semantic_input_ratio": 12.5
+  },
+  "advancement": {
+    "B3_authorized": false,
+    "B4_holdout_opened": false,
+    "conflict_growth_available": false,
+    "propagation_growth_available": false,
+    "reason": "No B2 selected row completed, so no arm passed the first advancement gate."
+  },
+  "scientific_scope": {
+    "generic_bit_blast_lead_rejected_for_scale_up": true,
+    "SAT_lower_bound_claimed": false,
+    "Kummer_mathematical_disproof_claimed": false,
+    "index_calculus_speedup_claimed": false,
+    "next_method_requirement": "Avoid or eliminate the six existential 31-bit internal states and first complete a smaller exact instance with a preregistered trend."
+  },
+  "registered": false,
+  "checkpoint_s3_admitted": false,
+  "pcc": "unverified"
+}

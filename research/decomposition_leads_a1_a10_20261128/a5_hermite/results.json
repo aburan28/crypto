@@ -1,0 +1,91 @@
+{
+  "schema": "a5-hermite-jet-desk-summary/v1",
+  "scope": "producer-local deterministic finite-field desk check; pcc:unverified",
+  "command": "python3 a5_hermite/check_hermite.py --random-cases-per-curve 2000",
+  "checker_sha256": "1b4ffc72026ae3ed2977d49d2503758618238222bc7e6758d5f1f96346763bcc",
+  "stdout_sha256": "04af46b647e33d4aa92b69d7893279ebf90bacafa1cb6d88f6c25cb3cb7fe8e6",
+  "hypotheses": {
+    "model": "short Weierstrass y^2=x^3+a*x+b",
+    "characteristic": "prime p>5",
+    "divisor": "effective affine degree six; five affine factor-base leaves plus affine -T",
+    "basis_L6": ["1", "x", "y", "x^2", "x*y", "x^3"],
+    "derivation": "D=2*y*d/dx+(3*x^2+a)*d/dy",
+    "jet_orders": "0 through multiplicity-1, at most 5"
+  },
+  "curves": [
+    {
+      "p": 11,
+      "a": 10,
+      "b": 0,
+      "group_order": 12,
+      "affine_points": 11,
+      "rational_two_torsion_points": 3,
+      "random_positive": 163,
+      "random_negative": 1837,
+      "random_target_collisions": 740,
+      "random_two_torsion_cases": 1714
+    },
+    {
+      "p": 13,
+      "a": 2,
+      "b": 3,
+      "group_order": 18,
+      "affine_points": 17,
+      "rational_two_torsion_points": 1,
+      "random_positive": 99,
+      "random_negative": 1901,
+      "random_target_collisions": 554,
+      "random_two_torsion_cases": 629
+    },
+    {
+      "p": 17,
+      "a": 0,
+      "b": 1,
+      "group_order": 18,
+      "affine_points": 17,
+      "rational_two_torsion_points": 1,
+      "random_positive": 120,
+      "random_negative": 1880,
+      "random_target_collisions": 519,
+      "random_two_torsion_cases": 612
+    },
+    {
+      "p": 19,
+      "a": 2,
+      "b": 2,
+      "group_order": 24,
+      "affine_points": 23,
+      "rational_two_torsion_points": 1,
+      "random_positive": 101,
+      "random_negative": 1899,
+      "random_target_collisions": 376,
+      "random_two_torsion_cases": 497
+    }
+  ],
+  "multiplicity_partitions": [
+    [6],
+    [5, 1],
+    [4, 2],
+    [4, 1, 1],
+    [3, 3],
+    [3, 2, 1],
+    [3, 1, 1, 1],
+    [2, 2, 2],
+    [2, 2, 1, 1],
+    [2, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1]
+  ],
+  "controls": {
+    "positive_partition_fixtures": 11,
+    "positive_target_controls": 35,
+    "divisor_mutation_controls": 35,
+    "matrix_mutation_controls": 11,
+    "random_cases": 8000,
+    "random_positive": 483,
+    "random_negative": 7517,
+    "random_target_collisions": 2189,
+    "random_two_torsion_cases": 3452,
+    "tangent_nonzero_checks": 68
+  },
+  "verdict": "PASS"
+}

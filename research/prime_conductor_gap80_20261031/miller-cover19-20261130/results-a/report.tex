@@ -1,0 +1,33 @@
+\documentclass[10pt]{article}\usepackage[margin=.8in]{geometry}\usepackage{amsmath,booktabs,tikz,hyperref}
+\usetikzlibrary{positioning,arrows.meta}
+\begin{document}
+\title{Nonanomalous degree19 native/dense parity passes}
+\author{Public $p=1787$, CM--19 source, order1771}\date{2026-11-30}\maketitle
+\noindent\textbf{Observed result.} One frozen trial: dense GP, all60 native contexts and exact GP replay exit0 with empty positive-stage stderr. All760 source/cover/function/norm tuples match;1520 altered tuples and5 malformed native inputs are rejected. No positive-stage failure or retry.
+\begin{center}\begin{tikzpicture}[>=Stealth,node distance=12mm and 12mm,every node/.style={draw,rounded corners,align=center,font=\small}]
+\node (dense) {Independent dense function\\18$\times$18 Taylor/Riemann--Roch};
+\node (rust) [right=of dense] {Existing Rust binary Miller circuit\\generic finite addition exercised};
+\node (cmp) [below=of rust] {760 exact native/GP tuples\\1520 altered tuples rejected};
+\node (fib) [left=of cmp] {35400 finite projection fibres\\20 kernel directions};
+\draw[->](dense)--(cmp);\draw[->](rust)--(cmp);\draw[->](dense)--(fib);
+\end{tikzpicture}\end{center}
+\noindent\textbf{Independent scope.} The GP oracle checks exact order19 vanishing and
+\[
+ A(X)^2-B(X)^2(X^3+a_TX+b_T)=-(X-x_K)^{19}.
+\]
+The function, root and norm values agree with the unchanged native implementation on all declared queries. Prime cohorts7/11/23 supply6/10/22 distinct nonzero source points per line. The source is nonanomalous. Every one of the1770 finite base points is used in each direction's GP fibre construction; this is not exhaustive enumeration of every ambient tuple. Conventional same-kernel PARI quotient counts/j/scalar laws give1 horizontal and19 descending classes.
+
+\medskip\begin{center}\begin{tabular}{lr}\toprule
+Actual coverage & Count\\\midrule
+Cyclic kernel directions&20\\
+Native contexts&60\\
+Exact native/GP witness matches&760\\
+Constructed/checked finite projection fibres&35400\\
+Rejected altered coordinate records&1520\\
+Rejected malformed native inputs&5\\\bottomrule\end{tabular}\end{center}
+\noindent\textbf{Representation limits.} Compact-cover-to-Weierstrass coordinate conversion beyond3 is not implemented. General pointed normalization/descent/duality and large-degree End certification remain separate obligations. Origin API, direct cover arithmetic and original80-bit crossing/endpoints remain open. No timing, bit-work, security or scaling conclusion. Native historical false/null flags preserved. [pcc:unverified]
+
+\medskip\noindent\textbf{Custody.} Whole raw archive80220B, SHA256\newline\texttt{c1bd8763a29bf8b2f3e60578c4ee35aee3a81b4b654002af685da0138ca2ddfb}. Full source enumeration/dense polynomials/native/GP witnesses/partial journals/statuses retained. Manifest, extraction and exact deterministic repack pass. Owner-authorized task-scoped Git fallback used for the archive above64KiB; noS3upload asserted, shared CI mirror previously failed InvalidAccessKeyId. No data splitting/omission. Full-root release gate unestablished.
+
+\medskip\noindent\textbf{Reproduction.} Frozen \texttt{control19.gp}/\texttt{source.sha256}, native1a92838d, compiled source3be8ebd59c5e; run checkpoint709165f3f3. Every mathematical comparison ran in GP/Rust; Python only copied literals. No overlap with the44-bit dual or the later endpoint benchmark. Primary-source and KB-unavailable receipts remain in the original protocol. No new PCC identifier or novelty claim.
+\end{document}

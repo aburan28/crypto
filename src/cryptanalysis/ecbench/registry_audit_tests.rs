@@ -49,6 +49,7 @@ enum Fx {
     F2m4,
     Genus2,
     Ghs,
+    GhsPlaneQuartic,
     Hyper,
     Hec,
     Hashed7,
@@ -142,6 +143,7 @@ fn spec(fx: Fx) -> CurveSpec {
             max_cofactor: 16,
         },
         Fx::Ghs => CurveSpec::GhsFp6Search { p: 13, seed: 1 },
+        Fx::GhsPlaneQuartic => CurveSpec::GhsPlaneQuarticSearch { q: 223, seed: 1 },
         Fx::Hyper => CurveSpec::HyperellipticThread { p: 23, genus: 3 },
         Fx::Hec => CurveSpec::HecThread { p: 41, genus: 2 },
         Fx::Hashed7 => CurveSpec::PrimeExplicit {
@@ -522,6 +524,16 @@ const CASES: &[(&str, Fx, P)] = &[
     ("ic.hyperelliptic", Fx::Genus2, &[]),
     ("ic.hyperelliptic_v2", Fx::Genus2, &[]),
     ("transfer.ghs_cover", Fx::Ghs, &[]),
+    (
+        crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID,
+        Fx::GhsPlaneQuartic,
+        &[],
+    ),
+    (
+        crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID_V2,
+        Fx::GhsPlaneQuartic,
+        &[],
+    ),
     (
         "ic.hyperelliptic_thread",
         Fx::Hyper,
