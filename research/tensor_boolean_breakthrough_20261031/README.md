@@ -426,8 +426,26 @@ The null changes only the global wiring of interior ports while preserving the v
     discharge paper assumptions (E) and (N). `lake build
     UniformScheduleBalance` completes 9,694 jobs, and the staged proof gate
     reports `PASS 670 thm 0 trusted`. [pcc:unverified]
-33. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-34. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+33. **Kernel-checked 2026-11-30:** `UniformEngineCertificate` formalizes the
+    exact eventual, uniform-in-arity certificate required by the growing
+    diagonal: one threshold works for every `2 <= m <= L`. Together with
+    eventual schedule admissibility and scheduled exponent sublinearity, Lean
+    absorbs the exceptional finite prefix into an explicit sum and proves the
+    global `C_k*2^(L/k)` bound. A primary-source audit located the public
+    Anthropic proofs `groupingExplicit` and `recursionSolves`: their constants
+    are genuinely uniform in the network/arity inputs, the pinned source was
+    rebuilt locally in 4,399 jobs, and `#print axioms` reports only `propext`,
+    `Classical.choice`, and `Quot.sound`. This validates the abstract engine's
+    quantifier order, not its ECDLP instantiation. The missing theorem remains
+    a uniform adapter from the ECDLP network and assumptions (E)/(N) to the
+    engine hypotheses and an explicit exponent, followed by total-cost
+    composition. See
+    [`UNIFORM_ENGINE_SOURCE_AUDIT.md`](UNIFORM_ENGINE_SOURCE_AUDIT.md).
+    `lake build UniformEngineCertificate` completes 9,695 jobs, and the full
+    staged proof gate reports `PASS 672 thm 0 trusted`.
+    [pcc:unverified]
+34. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+35. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 
@@ -465,6 +483,9 @@ This hybrid requirement is a pre-freeze clarification of the original tag-only d
 - [`RIGOROUS_BOUNDS.md`](RIGOROUS_BOUNDS.md) — finite separator bounds, conditional family/work theorem, certificate contract and proof map.
 - [`SEMANTIC_RANK_BOUND.md`](SEMANTIC_RANK_BOUND.md) and `semantic-rank-20261118.pdf` — source-threshold semantic upper bound, matrix-scope split, Lean map and visual.
 - [`FIXED_ARITY_DIAGONAL.md`](FIXED_ARITY_DIAGONAL.md) — universal capped-repetition scheduler, fixed-arity specialization, primary-source pins and remaining ECDLP obligations.
+- [`UNIFORM_ENGINE_SOURCE_AUDIT.md`](UNIFORM_ENGINE_SOURCE_AUDIT.md) — pinned
+  primary-source quantifier audit, independent rebuild and exact ECDLP adapter
+  obligations for the uniform engine.
 - [`lean-zsmul-torsion/`](lean-zsmul-torsion/) — exact-pin Lean proof that scalar torsion forces the full squared division polynomial `ΨSq` to vanish.
 - [`lean/DilationSemaevBridge.lean`](lean/DilationSemaevBridge.lean) — exact
   canonical-family bridge to upstream `DilationNondeg`; vanishing and the
