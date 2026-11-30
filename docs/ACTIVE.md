@@ -31,12 +31,14 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Execute degree19 all20-line dense/native control:760 exact matches,35400 fibres,1520 altered tuples and5 malformed inputs rejected; no large-degree claim (Codex, completed 2026-11-30, branch research/conductor-miller19-control-execution-20261130; tracking #5977). [pcc:unverified]
 
-- [ ] Test the nonlinear first-pair Dickson norm residue in torus-character
+- [x] Test the nonlinear first-pair Dickson norm residue in torus-character
   coordinates on a frozen three-field `n=8..64` panel, with exact Semaev
   resultants, fresh/planted targets, shuffled/rank-one controls, A/A and an
   independent verifier (Codex, started 2026-11-30, branch
-  research/primefield-ic-geometric-decoder-20261130; Protocol 003 frozen,
-  implementation and numerical execution resumed in draft PR #5980).
+  research/primefield-ic-pair-norm-result-20261130; Protocol 003 tracking
+  #5980 merged before publication, result PR #5988: 24/24 cells full
+  rank/support, independent verifier and six mutations pass the frozen
+  `PAIR_NORM_DENSE_STOP`).
   [pcc:unverified]
 
 - [x] Freeze nonanomalous degree19/p1787 all20-line dense-polynomial/Rust parity control source; numerical execution follows completed44-bit dual (Codex, source completed 2026-11-30, branch research/conductor-miller19-control-source-20261130, PR #5973). [pcc:unverified]
@@ -762,4 +764,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - Vieta: PR #4525 merged with failed checks; official record0418 closed censored in follow-up #4987 after main added a hash-pinned historical comparison exclusion. Original504/504 primary and72/72 calibration calls and canonical seed-registration360/60 failures retained; no L2 admission or new run. Shared crypto-lean PR26 billing-lock observation is historical; full general tower NF instance and independently signed standing remain unverified.
 - [x] Formalize whether the semantic-rank premises imply a no-subexponential-ECDLP goal, with an explicit Lean countermodel or bridge theorem (Codex, completed 2026-11-18: implication refuted, sufficient universal-work bridge and architecture endpoint checked, real-ECDLP universal lower bound remains open, branch codex/extend-ecdlp-obligation-graph-20261118, PR #4704)
 - [ ] Audit and pursue the conditional tensor-contraction and alternative-parameter routes toward an explicit subexponential prime-field ECDLP algorithm (Codex, started 2026-11-18, branch codex/extend-ecdlp-obligation-graph-20261118, PR #4704; objective remains open until an end-to-end algorithm and proof are supplied)
-- [ ] Construct and falsify a coordinate-defined geometric factor base with deterministic sub-square-root decomposition and an explicit relation-rank theorem for prime-field ECDLP; formalize every valid bridge in Lean and preserve the missing end-to-end obligation (Codex, started 2026-11-30, branch research/primefield-ic-geometric-decoder-20261130; tracking #5961, protocol #5965/#5970 merged; cyclic result #5969, tensor result draft #5972) [pcc:unverified]
+- [ ] Construct and falsify a coordinate-defined geometric factor base with deterministic sub-square-root decomposition and an explicit relation-rank theorem for prime-field ECDLP; formalize every valid bridge in Lean and preserve the missing end-to-end obligation (Codex, started 2026-11-30, branch research/primefield-ic-geometric-decoder-20261130; tracking #5961, protocol #5965/#5970/#5980 merged; cyclic result #5969, tensor result #5972, pair-norm result #5988) [pcc:unverified]
