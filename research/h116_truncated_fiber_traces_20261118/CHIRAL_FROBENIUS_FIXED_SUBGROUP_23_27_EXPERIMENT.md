@@ -83,11 +83,11 @@ The tracked evidence package is
 `evidence/h116-fixed-subgroup-23-27-46407409078/`.  It retains all three
 original manifests, the exact result/geometry/run/verification/replay JSON,
 three mutation receipts, process receipts, a deterministic lossless
-binary-XZ marked-model ledger and the exact seed-stream TSV under XZ.
+binary-XZ marked-model ledger and an exact seed-stream regeneration receipt.
 
 The checked columnar codec reconstructs `models.tsv` with SHA-256
 `9d2beaf10acda872c64122b1a3cd50e6c6c93e0b21927ccd06bc8a18b5062361`.
-`xz -dc` reconstructs `seed-streams.tsv` with SHA-256
+The retained scorer regenerates `seed-streams.tsv` with SHA-256
 `bc051fe6cb5375608155ae9a999ea1a049452139b1d7b391aebd47fa71621c0a`.
 The scored result SHA-256 is
 `ad1896caf881661083f8f96e5826295afd9d517a98e0e74c408e355ef348c4ba`.
