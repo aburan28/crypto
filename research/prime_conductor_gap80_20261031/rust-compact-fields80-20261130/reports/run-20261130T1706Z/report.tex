@@ -1,0 +1,16 @@
+\documentclass[10pt]{article}\usepackage[margin=.75in]{geometry}\usepackage{amsmath,graphicx,hyperref,fvextra}
+\DefineVerbatimEnvironment{code}{Verbatim}{breaklines=true,breakanywhere=true,fontsize=\small}
+\begin{document}\sloppy
+\begin{center}{\Large\bfseries Field239 endpoint segment: resource-censored}\\[4pt]
+Record20261130T1706Z-conductor80-field239-endpoints-l0\end{center}
+\noindent\textbf{Observed outcome.} The full native panel reached its declared1800-second cap. It started17:07:42Z and stopped17:37:46Z; GNU timeout returned124 and the enclosing launcher returned1. The recorded launcher wall interval was1805.377s, including its guard/setup and termination grace. Native stderr retains the timeout-triggered \texttt{interrupted} panic at endpoint\_api-v6.rs344. No equation/counter/recovery mismatch was reported before interruption.
+\begin{center}\includegraphics[width=.98\linewidth]{coverage.png}\end{center}
+\paragraph{Actual retained data.} The5,334,548-byte raw file contains4,080complete newline-terminated JSON rows. The last row is round4,target6,model0,scalar (zero-based tags), after the native loop completed warmup and three measured rounds and entered a partial fourth measured round. Earlier4,057was a live snapshot before final flush. The qualified restart validator must still check the complete-round keys, seeds, inputs and paired core counters before retaining any prefix; this report does not assert that independent prefix validation has happened.
+\paragraph{Original workload remains required.}32targets, six measured rounds plus warmup, three arms, three solvers, seven scalar values and64actual calls per scalar batch. The full panel would contain6,762rows. No completed native marker or final independent GP replay vectors were produced. No partial timing distribution or fully replayed measurement result is reported. The source/point-panel qualification remains independently passed; full timed-output replay is pending.
+\paragraph{Custody.} The entire censored stage, all successful rows, partial-round data, inputs, source/binary hashes, command, UTC/status, host/conditions and interruption stderr are retained. Whole archive238,964B, SHA256:
+\begin{code}
+efdc1f24855f9bdef3476d61d9e9ca00405ae80b658d6bd4e134c5c70d2a7fce
+\end{code}
+Every internal member hash and exact deterministic repack pass. Owner-authorized whole Git custody; no S3-upload assertion. Source and actual raw data remain unchanged.
+\paragraph{Continuation and scope.} Use the unchanged qualified binary on identical case bytes in a fresh successor record. Retain only validated complete rounds, preserve the entire old partial round, rerun the whole incomplete round, then obtain full independent GP replay and native Rust statistics. These are L0 diagnostics with a32-bit subgroup and80-bit isogeny-prime parameter. Global End-conductor proof review, conventional80-bit target coefficients and high-fidelity clock admission remain open. Status: \textbf{CENSORED}; no full-goal, PCC, speed or world-record claim.
+\end{document}

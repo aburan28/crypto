@@ -25,9 +25,9 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Implement and test degree-311 base-field-x dispatch and the transported CM carrier square, with signed-coordinate controls and separate costs (Codex, started 2026-11-30, branch codex/p192-degree311-basex-carrier-20261130; endpoint results published in PR #6076, 22 remote result blobs checked; full scalar extraction remains open). [pcc:unverified]
+- [ ] Implement, freeze and qualify a guarded polynomial-jet degree-311 evaluator with full signed-extension coordinates, fallback and the existing toy/P192/CM-carrier scopes (Codex, started 2026-11-30, branch codex/p192-degree311-guarded-jet-source-20261130, tracking PR #6088 merged before implementation; results PR #6086 merged with 35 remote blobs verified, source PR #6084 merged; full-order scalar extraction remains open). [pcc:unverified]
 
-- [ ] Measure fixed80-bit compact isogeny endpoints on the independently qualified239/244-bit fields: field239 full native run active under20261130T1706Z-conductor80-field239-endpoints-l0; field244 queued, original32target/sixround workload retained (Codex, branch research/conductor80-additional-fields-20261130; source PRs6047/6051/6060/6063 merged, result continuation pending). [pcc:unverified]
+- [ ] Complete full32target/sixround fixed80 compact endpoint panels over239/244-bit fields: original field239 record1706 is CENSORED at4080rows; successor1807 registered, field244 queued (Codex, branch research/conductor80-additional-fields-20261130; two-field qualification complete, End proof review/conventional80 model open). [pcc:unverified]
 
 - [x] Coordinate-index follow-up for synthetic split-cover relations (Codex, started 2026-11-30, branch codex/cover-coordinate-index-20261130, PR #6052)
 
@@ -182,6 +182,23 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   versus 2,323,851 residual field operations; zero wrong-orientation hits,
   five synthetic controls and 11 mutations passed;
   `PAIR_PENCIL_NO_COMPONENT_ADVANCE`).
+  [pcc:unverified]
+
+- [x] Preregister and test an elliptic-normal-quintic Cremona pair-code
+  successor: use the five Pfaffian quadrics to contract each factor-base
+  secant line, interpolate the target-complement correspondence on the
+  resulting pair-code surface, and test whether a sparse bounded-bidegree
+  relation can batch the Protocol-014 pair fibers below its pairwise symbolic
+  construction cost. Retain exact four-point replay, direct pair sums,
+  Protocol 013/014, matched random-code, degree-growth, dense-support and full
+  construction/evaluation/output-cost controls (Codex, started 2026-11-30,
+  branch `research/primefield-ic-cremona-pair-code-20261130`, registration PR
+  #6083 merged before source/result, continuation result PR #6092;
+  byte-identical 22-cell replay contracted all 4,508 secants and recovered all
+  2,390 witnesses with an exact degree-two sum map, charging 607,806 field
+  operations versus 504,122 direct and 126,415,807 Protocol-014 operations;
+  all 1,508 degree-two holdouts, six synthetics and ten mutations passed;
+  `CREMONA_CODE_REPLACES_SYMBOLIC_PENCILS_BUT_GENERIC_DOMINATED`).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
@@ -881,7 +898,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Prove a kernel-manageable arity-uniform cost envelope for the complete concrete `engFullH` wrapper and quantify the production `UniReq` obstruction without hiding growing-arity constants (Codex, completed 2026-11-30, branch codex/ecdlp-full-engine-uniform-envelope-20261130, tracking PR #5833 merged early, result PR #5853; full wrapper, one degree-4808 coefficient, concrete fixed-arity runtime theorem, and necessary growing-arity exponent/scale lower bounds checked; a matching growing-arity `UniReq` upper bound and phase-function instantiation are the successor task). [pcc:unverified]
 - [x] Derive a matching growing-arity upper bound for the production `UniReq` exponent on an explicit admissible schedule, and instantiate the concrete engine phase without importing fixed-arity constants (Codex, completed 2026-11-30, branch codex/ecdlp-growing-unireq-upper-bound-20261130, tracking PR #5856 merged early, result PR #6042; explicit `16*Zu+127` witness, executable bounded-search schedule, eventual unboundedness and actual scheduled `engFullH` subexponential runtime checked; 9,699-job build, `PASS 721 thm 0 trusted`; remaining pipeline phases stay separate). [pcc:unverified]
 - [x] Connect the explicit scheduled `engFullH` runtime to the ECDLP adapter cost theorem, derive the strongest end-to-end scheduled bound supported by the checked relation/linear-algebra and recovery interfaces, and expose every remaining semantic or phase-cost premise (Codex, completed 2026-11-30, branch codex/ecdlp-scheduled-adapter-composition-20261130, tracking PR #6048 merged early, result PR #6061, accounting follow-up PR #6064; concrete scheduled engine instantiated, exact three-phase/two-retry composition checked, and relation/linear-algebra cost, arity/value-bound setup plus recovery/verification cost, semantic correctness and seed-independent charging retained as the four remaining fields; 9,700-job build, `PASS 727 thm 0 trusted`). [pcc:unverified]
-- [ ] Instrument the concrete prime-order Howell solver with an exact field-operation counter, prove value/specification equivalence, and derive a polynomial row-count bound without conflating unit field operations with bit complexity (Codex, started 2026-11-30, tracking branch codex/ecdlp-prime-howell-cost-20261130, merged tracking PR #6077; result branch codex/ecdlp-prime-howell-cost-result-20261130, draft PR #6081). [pcc:unverified]
+- [x] Instrument the concrete prime-order Howell solver with an exact field-operation counter, prove value/specification equivalence, and derive a polynomial row-count bound without conflating unit field operations with bit complexity (Codex, completed 2026-11-30, tracking branch codex/ecdlp-prime-howell-cost-20261130, merged tracking PR #6077; merged WIP PR #6081; result branch codex/ecdlp-prime-howell-cost-result-20261130, result PR #6085; target build 9,690 jobs, proof gate `PASS 768 thm 0 trusted`, research gate `STATUS: OK`). [pcc:unverified]
+- [ ] Implement an eager/materialized prime-order Howell refinement, prove value/specification equivalence, and replace the conservative cubic evaluator envelope with a checked linear unit-operation bound in the relation-row count (Codex, started 2026-11-30, branch codex/ecdlp-prime-howell-eager-linear-20261130, draft PR #6090). [pcc:unverified]
 - [x] Prove exact growing-schedule balance lemmas that turn a uniform engine exponent, relation/linear-algebra exponent, and finite-prefix overhead into the global `2^(L/k)` rate required by the prime-field ECDLP pipeline (Codex, completed 2026-11-30, branch codex/ecdlp-uniform-schedule-balance-20261129, tracking PR #5761 merged early, result PR #5774; targeted build 9,694 jobs, proof gate `PASS 670 thm 0 trusted`). [pcc:unverified]
 - [x] Formalize the fixed-arity versus growing-arity quantifier boundary for the prime-field ECDLP decomposition engine, prove whether pointwise subexponentiality implies the required diagonal rate, and state the exact uniform theorem still needed (Codex, completed 2026-11-29, branch codex/ecdlp-growing-arity-quantifier-gap-20261129, tracking PR #5749 merged early, result PR #5759; countermodel and uniform-exponent bridge checked, targeted build 9,693 jobs, proof gate `PASS 664 thm 0 trusted`). [pcc:unverified]
 - [x] Replace the prime-field ECDLP machine bridge's arbitrary factor-base ranking with an executable canonical `(x, sign)` parser and prove collector-row soundness in Lean (Codex, completed functional/semantic component 2026-11-29, branch codex/ecdlp-explicit-machine-labels-20261129-fix, tracking PR #5608 merged early; continuation PR #5609; 9,670-job build and corrected staged gate `PASS 545 thm 0 trusted`; parser machine-time composition and executable point reconstruction remain open). [pcc:unverified]
