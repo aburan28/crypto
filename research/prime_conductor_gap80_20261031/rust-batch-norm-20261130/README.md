@@ -52,3 +52,10 @@ speedup follows from inverse counts; added work is explicit. Whole raw control
 archive passes extracted hashes/exact repack. control.sha256 pins both full
 outputs/comparisons and the successful control before original80 retry.
 [pcc:unverified]
+
+Original80-a on the qualified batch build reaches the exact60second limit,
+exit124, no quotient/result file or nonkernel image output. The last record is
+norm-batch-start at i0,j23680 with elapsed_ns59944193832. This is partial
+kernel processing, not a completed80-bit crossing. The complete original80-a
+raw archive, its hashes and extraction/exact-repack receipt are retained;
+no retry/seed selection or budget increase occurred. [pcc:unverified]
