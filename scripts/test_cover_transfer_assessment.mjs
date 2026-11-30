@@ -58,6 +58,22 @@ const widePilot = (model) =>
 const normalizedPrime = (model) =>
   model.field.startsWith("fp-") && model.form !== "y^2=x^3+a*x+b";
 
+test("genus-3 rational-cover constructor is bound as an implementation dependency", () => {
+  const sourcePath = "src/prime_hyperelliptic/rational_cover.rs";
+  const ledger = JSON.parse(readFileSync(join(root, "docs/curves/cover-transfer-assessments.json")));
+  const artifact = ledger.source_artifacts.find((row) => row.path === sourcePath);
+  assert.notEqual(artifact, undefined, "rational-cover source artifact missing");
+  assert.equal(
+    artifact.role,
+    `exact implementation-version dependency: ${sourcePath}`,
+  );
+  assert.equal(artifact.freshness.status, "supported");
+  assert.equal(
+    artifact.sha256,
+    createHash("sha256").update(readFileSync(join(root, sourcePath))).digest("hex"),
+  );
+});
+
 // Join mutations must fail at the catalog join; proof-boundary mutations must
 // fail at their dedicated classifier/count controls. Every case must stop
 // before reading unrelated source artifacts.
