@@ -32,6 +32,11 @@
 //!   isomorphisms.  Edwards targets use the four-coordinate `P^3` graph
 //!   completion, retaining both affine exceptional points and both `Z=0`
 //!   boundary charts.
+//! - [`rational_cover::PrimeGenus3QuadraticCoverP`] — checked geometry for
+//!   the odd-prime degree-two rational pullback with a monic degree-seven,
+//!   one-infinity genus-three source.  This constructor does not promote the
+//!   existing bounded point pullback into an arbitrary-class pushforward or
+//!   subgroup certificate.
 //! - **Cantor's algorithm**, char-`p` form: composition `gcd(u_1,
 //!   u_2) → d_1`, `gcd(d_1, v_1 + v_2) → d`, combine; reduce by
 //!   `u_new = (f − v²)/u` until `deg u ≤ g`.  The "no `h(x)`"
@@ -81,6 +86,7 @@ pub mod model_transfer;
 pub mod normalized_cover_transfer;
 pub mod ops;
 pub mod primality;
+pub mod rational_cover;
 
 pub use balanced::{
     BalancedDivisorP, BalancedHyperellipticError, SplitHyperellipticCurveP,
@@ -123,4 +129,10 @@ pub use primality::{
     prime_proof_evidence, prime_proof_status, PrimeProofEvidence, PrimeProofStatus,
     DETERMINISTIC_U64_BASES, PRIME_BASES_THROUGH_53, PSI13_EXCLUSIVE_BOUND_DECIMAL,
     PSI13_THEOREM_REFERENCE, U64_EXCLUSIVE_BOUND_DECIMAL,
+};
+pub(crate) use rational_cover::genus3_quadratic_source_coefficients;
+pub use rational_cover::{
+    PrimeGenus3DegreeSeparabilityWitness, PrimeGenus3GeometryCertificate,
+    PrimeGenus3LocalValuationWitness, PrimeGenus3QuadraticCoverError, PrimeGenus3QuadraticCoverP,
+    PrimeGenus3SourcePointP,
 };

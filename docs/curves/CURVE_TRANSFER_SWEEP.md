@@ -4,7 +4,8 @@
 the repository implements for one exact elliptic model. It is a construction
 and evidence-inventory tool, not a discrete-log solver.
 
-The request schema supports two integrated families:
+The original `curve-transfer-sweep-request/v1` schema supports two integrated
+families:
 
 - `binary_cubic_pullback_v1`, the fixed genus-three degree-three cover in
   characteristic two;
@@ -16,12 +17,36 @@ The request schema supports two integrated families:
   recorded-basis quadratic extensions accept direct short-Weierstrass targets
   only.
 
+The additive `curve-transfer-sweep-request/v2` schema retains those exact v1
+requests and adds:
+
+- `prime_rational_quadratic_pullback_genus3_v1`, the degree-two rational map
+  from the monic odd-degree genus-three source
+
+  \[
+  H_\gamma:v^2=u\big((u^2+\gamma)^3+a u^2(u^2+\gamma)+b u^3\big)
+  \longrightarrow E:y^2=x^3+ax+b,
+  \qquad
+  (u,v)\longmapsto\left((u^2+\gamma)/u,v/u^2\right),
+  \]
+
+  swept over an explicit inclusive interval of canonical prime-field
+  representatives for `gamma`. Every parameter is retained as an accepted
+  candidate or a structured rejected attempt; `gamma=0` is retained and
+  rejected rather than skipped. The typed constructor checks the target
+  discriminant, source squarefreeness, genus, and the cleared-denominator
+  equation identity. Degree two, odd-characteristic separability, and the
+  fiber behavior at `u=0` and infinity are recorded as family theorems/local
+  valuation witnesses derived from that checked shape, not as independently
+  executed runtime-map verification.
+
 It does not search arbitrary rational functions, unimplemented Xarles
 families, isogenies, correspondences, non-hyperelliptic curves, or all curves
-of a genus. “Exhaustive” in an output means only every parameter point in the
-declared finite family/shift bounds was checked. Zero candidates means no
-candidate passed the family checker in that search space; it is not evidence
-that no cover exists.
+of a genus. The new family is one fixed rational-function shape, not a search
+over rational functions. “Exhaustive” in an output means only every parameter
+point in the declared finite family and shift/gamma bounds was checked. Zero
+candidates means no candidate passed the family checker in that search space;
+it is not evidence that no cover exists.
 
 ## Capability inventory
 
@@ -32,14 +57,26 @@ other bounded constructors and searches in the repository:
 curve-transfer-sweep capabilities --output capabilities.json
 ```
 
-The `curve-transfer-sweep-capabilities/v1` result contains six rows. Only
-`binary_cubic_pullback_v1` and `prime_quadratic_pullback_v1` are accepted by
-the `sweep` request schema. The other four rows are routing records:
+The `curve-transfer-sweep-capabilities/v1` result contains seven rows. The
+integrated inventory contains `binary_cubic_pullback_v1`,
+`prime_quadratic_pullback_v1`, and
+`prime_rational_quadratic_pullback_genus3_v1`; the third family requires a v2
+request. The other four rows are routing records:
 
 - the bounded genus-two bielliptic atlas and chained-transfer backend;
-- the selected genus-three hyperelliptic constructor;
+- the legacy selected-instance `nist_genus3_hyperelliptic_cover_v1`
+  constructor, retained as a separate specialized-tool capability;
 - the genus-three non-hyperelliptic plane-quartic diagnostic; and
 - the bounded small-`F_2` characteristic-polynomial factor search.
+
+The integrated genus-three row explicitly reports
+`induced_maps=legacy_bounded_nonexceptional_point_class_pullback_not_bound_to_typed_sweep_candidates`;
+the legacy row remains the only routing record for that toy pullback. The
+integrated provider accepts direct short-Weierstrass targets only, with
+characteristic `p>3` under the deterministic `u64` or `psi13` primality-proof
+gate. Its gamma bounds are `u32` values, and the global hard attempt ceiling is
+100,000. These limits are repeated in the capability row's `parameter_box`
+and `admission_gate` objects rather than existing only in prose.
 
 The quartic row explicitly reports an elliptic norm projection without a full
 quartic Jacobian group. The small-`F_2` row is a candidate filter and constructs
@@ -85,8 +122,9 @@ the result then says so and does not invent EC1/ICV1 links.
 Every candidate retains:
 
 - exact target and source coefficients;
-- field of definition, map formula, degree, HC1/CV1 content identities, and
-  the replayable construction certificate;
+- field of definition, map formula, degree, the polynomial families' HC1/CV1
+  content identities or the rational family's sweep-internal source/map
+  records, and the replayable construction certificate;
 - separate statuses for construction, geometry, Jacobian arithmetic,
   arbitrary-class pushforward, subgroup transfer, solver evidence, and DLP
   advantage;
@@ -115,6 +153,69 @@ alone never promotes either case.
 The command rejects a search whose parameter count exceeds `max_attempts`;
 it never returns a silently truncated prefix. Incompatible families and
 invalid parameter points remain in `attempts` with structured dispositions.
+For the parameterized genus-three provider, every declared gamma is counted
+and retained even when the target model/field is incompatible; incompatibility
+does not collapse the interval to one family-level attempt. The summary field
+`incompatible_families` counts distinct incompatible requested families, not
+attempt rows: one incompatible family with three gamma values has three
+attempts but `incompatible_families=1`.
+
+For the genus-three rational family, both `gamma_start` and `gamma_end` are
+required in `bounds`, and only in a v2 request. They are inclusive and must be
+present together, with `gamma_end` strictly smaller than the prime
+characteristic. Both bounds use the JSON `u32` range. The complete declared
+search, across all requested families, must fit `max_attempts`, whose hard
+ceiling is 100,000. A v1 request rejects the new family and either gamma field;
+a v2 request rejects a half-specified interval or gamma bounds that are unused
+by its selected families. For example:
+
+```json
+{
+  "schema": "curve-transfer-sweep-request/v2",
+  "selector": {
+    "kind": "model",
+    "value": {
+      "v": "1",
+      "form": "y^2=x^3+a*x+b",
+      "p": "5",
+      "field": "fp-5",
+      "a": "1",
+      "b": "1"
+    }
+  },
+  "families": ["prime_rational_quadratic_pullback_genus3_v1"],
+  "bounds": {
+    "prime_shift_start": 0,
+    "prime_shift_end": 0,
+    "gamma_start": 1,
+    "gamma_end": 4,
+    "max_attempts": 4,
+    "max_field_bits": 3,
+    "max_genus": 3,
+    "max_degree": 2
+  }
+}
+```
+
+An accepted genus-three candidate reports checked construction, smoothness,
+genus, and equation identity. It separately labels degree, separability, and
+infinity behavior as
+`theorem_derived_degree_2_from_checked_family_witness`,
+`theorem_derived_separable_in_admitted_odd_characteristic`, and
+`theorem_derived_from_checked_family_witness`, respectively. These are derived
+from the checked family witnesses/local valuations. The existing one-infinity
+genus-three Jacobian backend is recorded as available but is not replayed by
+the sweep. No typed pullback is bound to the candidate:
+`point_class_pullback=legacy_bounded_backend_not_bound_to_this_typed_candidate`.
+The older bounded u64 toy pullback remains a separate legacy specialized-tool
+capability and supplies no inferred support here.
+Arbitrary-class pushforward, composition identities, subgroup transfer,
+solver evidence, and DLP advantage remain explicitly unsupported or
+unverified. In particular, this integration does not validate the nested
+sweep-internal records as HC1/CV1 or another catalog schema, does not promote
+the family into `cover-links.yaml`, and does not turn the older plane-quartic
+norm projection into full Picard/Jacobian arithmetic.
+[pcc:unverified]
 
 ## Replay
 
