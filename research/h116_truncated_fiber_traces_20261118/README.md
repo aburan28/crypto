@@ -700,3 +700,13 @@ audit to 248 theorems.  The next lead retains the parent-child incidence in
 the depth-two marked Frobenius lift tree rather than flattening it to cycle
 counts.
 [pcc:unverified]
+
+The [parent-child Frobenius lift-tree protocol](CHIRAL_PARENT_CHILD_FROBENIUS_LIFT_TREE_PROTOCOL.md)
+now preserves which first-lift parent x orbit receives every second-lift point
+cycle.  Its canonical two-slot profile records parent degree, parent
+y-splitting and the complete child-cycle census: 36 bits per marked fiber,
+288 candidate features and 576 bit/complement rules.  The prior 120-feature
+flat census is frozen as a control on identical labels and shuffles.  The
+source gate and a 296-model small-field algebraic selftest are committed
+before any scalar-label scoring.
+[pcc:unverified]
