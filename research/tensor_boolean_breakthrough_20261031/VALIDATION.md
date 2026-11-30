@@ -503,6 +503,41 @@ PCC-20261118-06e657  semantic-premise countermodel
 
 [pcc:unverified]
 
+## 2026-11-30 schedule-specific ECDLP adapter composition
+
+`ECDLPScheduledAdapter.lean` proves that three phase costs which are each
+subexponential on the same schedule remain subexponential after their exact
+sum and the two-retry charge. It then instantiates the engine phase with
+`ConcreteExplicitEngineCost` on `ProductionGrowingSchedule`.
+
+The resulting certificate retains four fields rather than silently claiming
+them: semantic correctness, seed-independent round cost, scheduled
+relation/linear-algebra cost, and scheduled recovery/verification cost.
+Repository/source search found no checked natural-number operation-count
+theorem for `primeHowell`/`fieldHowell`; those files currently establish
+correctness specifications. The pinned paper's Section 6 cost discussion is
+therefore a source for the intended estimates, not a Lean instantiation.
+
+Validation command and result:
+
+```text
+lake build ECDLPScheduledAdapter
+Build completed successfully (9700 jobs).
+```
+
+The complete staged proof gate reports:
+
+```text
+PASS 727 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
+A temporary axiom audit reported `[propext]` for
+`along_schedule_three_phase_two_retry` and
+`[propext, Classical.choice, Quot.sound]` for the concrete scheduled adapter
+theorem. The temporary file was removed.
+
+[pcc:unverified]
+
 ## 2026-11-30 explicit growing-arity production schedule
 
 Requested scope was a growing-arity upper bound for the production `UniReq`

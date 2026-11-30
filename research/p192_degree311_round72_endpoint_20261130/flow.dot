@@ -1,0 +1,11 @@
+digraph endpoint {
+ graph [rankdir=LR,bgcolor="white",pad="0.2"];
+ node [shape=box,style="rounded,filled",fillcolor="#e8f1f6",fontname="DejaVu Sans",fontsize=10];
+ edge [color="#4d6375"];
+ input [label="9 public-coordinate fixtures\nprivate answers kept separate"];
+ source [label="Source curve\n4 Round72 solver arms"];
+ map [label="Degree311 public transport\nG,Q,P,U + supplied-map setup\ncharged for every invocation"];
+ target [label="Constructed codomain\n4 Round72 solver arms"];
+ check [label="Compare witnesses, status, scalar\nverify scalar on original G,Q\nretain separate cost ledgers"];
+ input -> source;input -> map;map -> target;source -> check;target -> check;
+}
