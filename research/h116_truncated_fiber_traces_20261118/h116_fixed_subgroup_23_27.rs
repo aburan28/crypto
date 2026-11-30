@@ -541,6 +541,7 @@ fn run(output: &Path, ledger: &Path, seed_receipt: &Path) -> Result<(), String> 
     let signature_json = rule_json(signature, exceed[1]);
     let placebo_json = rule_json(placebo, exceed[2]);
     let candidate_features = feature_json(&targets, &labels, Arm::Candidate);
+    let signature_features = feature_json(&targets, &labels, Arm::Signature);
     let placebo_features = feature_json(&targets, &labels, Arm::Placebo);
     let json = format!(
         concat!(
@@ -548,12 +549,14 @@ fn run(output: &Path, ledger: &Path, seed_receipt: &Path) -> Result<(), String> 
             "  \"protocol_id\":\"H116-CHIRAL-FROBENIUS-FIXED-SUBGROUP-23-27-006\",\n",
             "  \"targets\":{},\n  \"curves\":5,\n  \"ordered_features\":{},\n",
             "  \"admitted_models\":{},\n  \"point_enumerations\":{},\n  \"twist_point_enumerations\":{},\n  \"twist_sign_checks\":{},\n",
+            "  \"ordinary_e4_checks\":{},\n  \"twist_e4_checks\":{},\n  \"shuffle_replicates\":{},\n",
             "  \"seed_stream_rows\":{},\n  \"seed_stream_sha256\":\"{}\",\n",
             "  \"class_counts\":{{\"23\":{},\"27\":{},\"30_control\":{}}},\n",
             "  \"selected\":{},\n  \"signature_control\":{},\n  \"cyclic_placebo\":{},\n",
             "  \"exact_rules\":{},\n  \"covered_exact_rules\":{},\n",
             "  \"outcome\":\"{}\",\n",
-            "  \"features\":[{}],\n  \"placebo_features\":[{}],\n  \"per_curve\":[{}]\n}}\n"
+            "  \"features\":[{}],\n  \"signature_features\":[{}],\n",
+            "  \"placebo_features\":[{}],\n  \"per_curve\":[{}]\n}}\n"
         ),
         TARGETS,
         FEATURES,
@@ -561,6 +564,9 @@ fn run(output: &Path, ledger: &Path, seed_receipt: &Path) -> Result<(), String> 
         counts.point_enumerations,
         counts.twist_point_enumerations,
         counts.twist_sign_checks,
+        counts.admitted_models,
+        counts.admitted_models,
+        REPLICATES,
         seed_rows,
         seed_sha,
         counts.class23,
@@ -573,6 +579,7 @@ fn run(output: &Path, ledger: &Path, seed_receipt: &Path) -> Result<(), String> 
         covered_exact_rules,
         outcome,
         candidate_features,
+        signature_features,
         placebo_features,
         per_curve.join(",")
     );
