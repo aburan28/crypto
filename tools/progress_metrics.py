@@ -1697,8 +1697,25 @@ def p192_degree311_endpoint_requalified(ref, since):
                  source=f"{path}@{commit}")
 
 
+def p192_degree311_basex_carrier(ref, since):
+    """Copy native component counts; no timing or full-solver inference."""
+    path = "benchmarks/records/20261130T1749Z-p192-degree311-basex-carrier.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.degree311.basex_carrier.{metric['name']}", metric["value"],
+                 date=date, problem="p192-degree311-basex-carrier",
+                 unit=metric["unit"], better="neutral",
+                 label="Signed map and carrier coordinates: exact native counts; no timing or scalar-extraction admission",
+                 source=f"{path}@{commit}")
+
+
 def main():
     a = args()
+    p192_degree311_basex_carrier(a.ref, a.since)
     p192_degree311_endpoint_requalified(a.ref, a.since)
     p192_degree311_endpoint_invalid_attempt(a.ref, a.since)
     p192_degree311_quadratic_bridge(a.ref, a.since)

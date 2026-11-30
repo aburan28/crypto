@@ -4668,3 +4668,10 @@ Supplementary native checks bind 1,213 files and reject all four mutations;
 72 replayed solver outputs and 36 identical endpoint ledgers retain six planted
 recoveries with added transport work. The first invalid record remains intact.
 Exact counters only; no timing ratio, S-score or external performance comparison.
+
+Signed base-x dispatcher and CM carrier counts (outside the admitted speed table):
+[record1749Z](20261130-p192-degree311-basex-carrier/README.md). Complete48-point
+F49 signed census,45P192 calls and five transported carrier points match their
+references; fresh O2 replay and eight corruption controls pass. ActualR6 core
+938M/934A/1I, with scaling and both guards separate. No equivalent-cost ratio,
+external performance comparison or full-order scalar extraction is claimed.
