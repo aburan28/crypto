@@ -1,0 +1,104 @@
+{
+  "schema": "ecbench.local-diagnostic-result/v1",
+  "started_utc_date": "2026-11-29",
+  "completed_utc_date": "2026-11-30",
+  "scope": "restricted-GHS V2 q=223 local diagnostic",
+  "session_id": "ECBS1h700aa5af0936",
+  "comparison_id": "ECC1h04b3c681b72b",
+  "inputs": {
+    "spec": "taskq/deploy/eks-karpenter/specs/ghs-v2-q223-l2.json",
+    "plan": "research/ghs_frontier_3_7_20261119/ws5_matched_ghs/q223_l2_plan.json",
+    "protocol": "research/ghs_frontier_3_7_20261119/ws5_matched_ghs/q223_l2_protocol.json",
+    "executable_revision": "46c1c50e301033f6887f8785a445dcacefcd3236",
+    "binary_sha256": "99152167d30a9239d5e9e673afeabba0e9ddadbdfb05215eb1fdb66c7b3f9dd1",
+    "plan_sha256": "82b135595cdd906c6a06ae0a049e433328298376d4d24a5a89ed7f641ecb16b0"
+  },
+  "attempts": [
+    {
+      "name": "wrapper-attempt1",
+      "exit_status": 127,
+      "solver_started": false,
+      "result": "wrapper refused because /usr/bin/time was unavailable"
+    },
+    {
+      "name": "attempt2",
+      "exit_status": 2,
+      "solver_started": false,
+      "result": "diagnostic-launch value was interpreted as a required receipt path"
+    },
+    {
+      "name": "attempt3",
+      "exit_status": 2,
+      "solver_started": false,
+      "result": "strict host preflight refused because PSI CPU and memory telemetry were unavailable"
+    },
+    {
+      "name": "attempt4",
+      "exit_status": 0,
+      "solver_started": true,
+      "amendment": "--allow-busy",
+      "result": "complete local diagnostic session"
+    }
+  ],
+  "execution": {
+    "planned_executions": 14,
+    "written_executions": 14,
+    "warmup_executions": 2,
+    "measured_executions": 12,
+    "verified_executions": 14,
+    "isolation_levels": {
+      "L0": 14
+    },
+    "isolation_reasons": [
+      "PSI CPU telemetry unavailable",
+      "PSI memory telemetry unavailable",
+      "allow_busy=true"
+    ]
+  },
+  "replay": {
+    "exit_status": 0,
+    "ok": true,
+    "problems": [],
+    "selection": "all",
+    "candidates": 12,
+    "reproduced": 12,
+    "audit_receipt_sha256": "23ce8ef879b4ae5f14284fa37b709a50db40c1259dc7705b86ec10b46866acd8"
+  },
+  "comparison": {
+    "exit_status": 0,
+    "arms": [
+      "ghs-v2-ref",
+      "ghs-v2-aa"
+    ],
+    "method": "rho.ghs_plane_strong_v2",
+    "paired_measured_seeds": 6,
+    "verified_pairs": 6,
+    "operation_ratio_b_over_a": 1.0,
+    "operation_ci95": [
+      1.0,
+      1.0
+    ],
+    "operation_status": "ok",
+    "operation_scope": "indicative within one workload; unpriced work means the ratio does not bound full cost",
+    "wall_status": "descriptive",
+    "wall_ratio_b_over_a": 0.9814536816535233,
+    "wall_ci95": null,
+    "wall_pairs": 6,
+    "wall_admitted_pairs": 0,
+    "wall_required_level": "L2",
+    "wall_reasons": [
+      "6 of 6 pairs did not reach L2",
+      "0 admitted pairs; at least 5 are needed"
+    ],
+    "quality_score": 0,
+    "receipt_sha256": "9f398dfc94422e29426baf77e3fc5ea31f4399ee8041b12267a2125296f64c5a"
+  },
+  "qualification": {
+    "local_strict_passed": false,
+    "eks_l2_passed": false,
+    "wall_result_admissible": false,
+    "leaderboard_eligible": false,
+    "frontier_changed": false,
+    "conclusion": "The local diagnostic establishes deterministic implementation equivalence for this frozen q=223 workload. It does not establish an admissible wall-time result and cannot substitute for the pending EKS L2 qualification."
+  }
+}

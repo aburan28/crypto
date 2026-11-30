@@ -1367,6 +1367,26 @@ def p192_degree311_pari_qualification(ref, since):
                  source=f"{path}@{commit}")
 
 
+def p192_degree311_external_matrix(ref, since):
+    """Copy native audit rows and admission flags, including rejected controls."""
+    path = "research/p192_fp5_velu_20261129/external/AUDIT.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        audit = json.loads(text)
+        if audit.get("status") != "native_replay_passed":
+            continue
+        for row in audit["rows"]:
+            if not row["arm"].endswith("_a"):
+                continue
+            clock = "cpu" if row["clock"] == "thread_cpu_ns_per_call" else "wall"
+            name = f"{row['workload']}.{row['arm'][:-2]}.{clock}"
+            emit(f"p192.degree311.external.{name}", row["summary"]["median"], date=date,
+                 problem="p192-degree311-fullpoint-component", unit="ns/call", better="neutral",
+                 label=("Native median, nine rounds; local control " +
+                        ("passed" if row["admitted"] else "FAILED; not admitted") +
+                        "; complete output boundary; no L2/walk claim"), source=f"{path}@{commit}")
+
+
 def p192_degree311_gmp_replay(ref, since):
     """Record completed fixture replay coverage; never export resource time as speed."""
     path = "research/p192_fp5_velu_20261129/replay/runs/local-20261129-a/result.json"
@@ -1404,6 +1424,7 @@ def p192_degree311_basefield(ref, since):
 def main():
     a = args()
     p192_degree311_pari_qualification(a.ref, a.since)
+    p192_degree311_external_matrix(a.ref, a.since)
     p192_degree311_gmp_replay(a.ref, a.since)
     p192_degree311_basefield(a.ref, a.since)
     p192_degree311_local_timing(a.ref, a.since)

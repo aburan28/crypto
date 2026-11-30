@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [ "$#" -ne 4 ]; then
-  echo "usage: $0 <search|tensor|dd|generic> <relation.json> <topology.json|-> <new-artifact-dir>" >&2
+  echo "usage: $0 <search|tensor|dd|dd-run|generic> <relation.json> <topology.json|-> <new-artifact-dir>" >&2
   exit 2
 fi
 
@@ -22,6 +22,7 @@ case "$mode" in
   search) command_name="kummer-tensor-search" ;;
   tensor) command_name="kummer-tensor-run" ;;
   dd) command_name="kummer-dd-search" ;;
+  dd-run) command_name="kummer-dd-run" ;;
   generic) command_name="kummer-generic-control" ;;
   *) echo "unknown mode: $mode" >&2; exit 2 ;;
 esac

@@ -7,6 +7,7 @@
 
 pub mod algebra;
 pub mod circuit;
+pub mod complete_ic;
 pub mod ir;
 pub mod kummer;
 pub mod kummer_tensor;
@@ -16,13 +17,17 @@ pub mod rr9_panel;
 
 pub use algebra::{AffinePoint, Curve};
 pub use circuit::{BooleanEncoding, EncodingStatistics, SelectorWitness};
+pub use complete_ic::{
+    run_complete_bsgs, run_complete_candidate, CompleteBsgsReport, CompleteCandidateReport,
+};
 pub use ir::{LoweringError, RelationSpec, SlotDomain};
 pub use kummer::{
     KummerEncoding, KummerEncodingStatistics, KummerRecovery, KummerSemanticWitness, KummerState,
     KummerTopologyScore,
 };
 pub use kummer_tensor::{
-    DdSearchReport, GenericControlReport, RootTopology, TensorRunReport, TopologySearchReport,
+    DdSearchReport, GenericControlReport, ReusableKummerIndex, ReusableQueryReport,
+    ReusableTensorSetupReport, RootTopology, TensorRunReport, TopologySearchReport,
 };
 
 pub const PRIME31_P: u64 = 2_147_483_647;

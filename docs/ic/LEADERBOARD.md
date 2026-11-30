@@ -1636,7 +1636,7 @@ Ratios above1 favor the denominator.25 paired main blocks/case; work and full-pa
 <!-- BEGIN P192 BASEFIELD 20261129 -->
 ## P-192 degree-311 evaluation: local component comparison
 
-engineering component; local diagnostic outside tables A–C. 28 signed full-point fixtures, eight additive pairs and exact target identity pass. All six A/A controls pass. Setup is separately charged in the report. Separate GMP replay reconstructs the kernel and coefficients and matches 28 stored plus 12 additional signed outputs; same author and host, no external signature. PARI 2.19.1 also constructs identical coefficients and matches all 40 outputs from the source curve and D; external library correctness only. Partial host observability; no L2 admission or external same-map timing. OpenSSL is only an addition reference. Prior failed wall controls remain in their original record. Round-72 and carrier/return/walk costs remain open. [pcc:unverified]
+engineering component; local diagnostic outside tables A–C. 28 signed full-point fixtures, eight additive pairs and exact target identity pass. All six A/A controls pass. Setup is separately charged in the report. Separate GMP replay reconstructs the kernel and coefficients and matches 28 stored plus 12 additional signed outputs; same author and host, no external signature. PARI 2.19.1 also constructs identical coefficients and matches all 40 outputs from the source curve and D; external library correctness only. Those historical timings used the older boundary. The separately frozen external matrix below includes full guards/encoding and preserves all failed controls. Partial host observability; no L2 admission. OpenSSL is only an addition reference. Prior failed wall controls remain in their original record. Round-72 and carrier/return/walk costs remain open. [pcc:unverified]
 
 The trace arm is the same-run before reference. Ratios are native medians of paired rounds; ranges are observed min–max, not confidence intervals. Units stay as recorded; no model estimate enters this panel.
 
@@ -1650,5 +1650,47 @@ The trace arm is the same-run before reference. Ratios are native medians of pai
 |Wall / paired trace:polynomial|ratio|11.3939154|12.9985509|16.1969362|9|
 
 [Report and setup accounting](../../research/p192_fp5_velu_20261129/BASEFIELD_REPORT.pdf); [separate GMP replay](../../research/p192_fp5_velu_20261129/replay/REPORT.pdf); [PARI qualification](../../research/p192_fp5_velu_20261129/pari/REPORT.pdf); native source `research/p192_fp5_velu_20261129/basefield/local-20261129-a/result.json`. [pcc:unverified]
+
+### Matched external matrix — 2026-11-30
+
+594 batches and 40 signed fixtures pass; 55/66 A/A controls pass. All cells are retained below. Native arm-A medians in ns/call, nine rounds; FAIL means timing admission failed, not an arithmetic mismatch. Setup/import are separately charged in the report. No walk or L2 admission. [pcc:unverified]
+
+|Workload / family|CPU ns/call|CPU A/A|Wall ns/call|Wall A/A|
+|---|---:|---|---:|---|
+|single / rust_direct|20820172.5|FAIL|20818781|FAIL|
+|single / rust_paired|11179225.1|Pass|11178386.4|Pass|
+|single / rust_trace|2280411.5|Pass|2280178.75|Pass|
+|single / rust_polynomial|171353.297|Pass|171336.375|Pass|
+|single / gmp_direct|16835802|Pass|16837692.4|Pass|
+|single / gmp_rational|107911.051|Pass|107901.842|Pass|
+|single / pari|167282.379|FAIL|169636.941|FAIL|
+|single / rust_affine|19031.8672|Pass|19029.5254|Pass|
+|single / gmp_affine|13146.7|Pass|13145.7068|Pass|
+|single / pari_affine|3236.65479|Pass|3236.25488|Pass|
+|single / openssl_affine|9510.73804|Pass|9509.96143|Pass|
+|legacy6 / rust_direct|21018900.3|Pass|21017604.3|Pass|
+|legacy6 / rust_paired|10988879.8|Pass|10989072.1|Pass|
+|legacy6 / rust_trace|2245175|Pass|2244978.94|Pass|
+|legacy6 / rust_polynomial|171736.205|Pass|171713.886|Pass|
+|legacy6 / gmp_direct|16921116.4|Pass|16920216.5|Pass|
+|legacy6 / gmp_rational|109377.333|Pass|109369.054|Pass|
+|legacy6 / pari|163524.101|Pass|163513.471|Pass|
+|legacy6 / rust_affine|19594.4025|Pass|19591.8275|Pass|
+|legacy6 / gmp_affine|14315.1291|FAIL|14313.9553|FAIL|
+|legacy6 / pari_affine|3360.67374|Pass|3360.08053|Pass|
+|legacy6 / openssl_affine|9297.55222|Pass|9296.66374|Pass|
+|signed40 / rust_direct|21166312.8|FAIL|21165655.2|FAIL|
+|signed40 / rust_paired|11237857.5|Pass|11237537.6|Pass|
+|signed40 / rust_trace|2295858.08|Pass|2295701.52|Pass|
+|signed40 / rust_polynomial|174383.169|Pass|174363.775|Pass|
+|signed40 / gmp_direct|17045473.5|Pass|17044892.9|Pass|
+|signed40 / gmp_rational|108750.788|Pass|108741.787|Pass|
+|signed40 / pari|167549.815|Pass|167785.458|Pass|
+|signed40 / rust_affine|18399.8644|FAIL|18397.3913|FAIL|
+|signed40 / gmp_affine|13429.4308|Pass|13428.2995|Pass|
+|signed40 / pari_affine|3285.16578|Pass|3291.25728|Pass|
+|signed40 / openssl_affine|9388.8932|Pass|9388.04782|FAIL|
+
+[Complete ranges, paired ratios, controls, setup and conditional models](../../research/p192_fp5_velu_20261129/external/REPORT.pdf); native result `research/p192_fp5_velu_20261129/external/runs/local-20261130-a/result.json`, arithmetic replay `research/p192_fp5_velu_20261129/external/AUDIT.json`. [pcc:unverified]
 
 <!-- END P192 BASEFIELD 20261129 -->

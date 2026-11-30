@@ -1,0 +1,47 @@
+{
+  "schema": "prime31.kummer-complete-ic-protocol/v1",
+  "frozen_date_utc": "2026-11-30",
+  "preimplementation": true,
+  "parent_protocol": "PROTOCOL_KUMMER_TENSOR_20261129.md",
+  "protocol_markdown": "PROTOCOL_KUMMER_COMPLETE_IC_20261130.md",
+  "curve": {
+    "p": 2147483647,
+    "a": 847514846,
+    "b": 2087444724,
+    "n": 2147446831,
+    "cofactor": 1,
+    "generator": [625037715, 2100627251]
+  },
+  "factor_base_size": 31,
+  "weights": [1, 3, 5, 7, 11, 13, 17, 19],
+  "topology": "(((0,1),(2,7)),((3,4),(5,6)))",
+  "cohorts": [1, 64, 1024],
+  "relation_query_cap": 32,
+  "target_shift_cap": 32,
+  "bsgs_m": [32768, 262144, 1048576],
+  "seeds": {
+    "root": "0x7738423442383231",
+    "training_xor": "0x57494e444f575338",
+    "target_xor": "0x5441524745545338"
+  },
+  "heldout_bindings": {
+    "independent_replay_sha256": "dede17fed177f1aa67b971bb13d1012af9a7ef162b30a49c53d6b3aed38097fd",
+    "analysis_sha256": "9d74e10e101c7fb765ef01bec89436a35ccb14360579f3800927883d0546cf4c"
+  },
+  "candidate": {
+    "reuse_supports": true,
+    "multiple_relations_per_known_target": true,
+    "stop_training_at_rank": 31,
+    "stop_online_at_first_verified_witness": true,
+    "fixture_secrets_visible_to_solver": false
+  },
+  "resources": {
+    "threads": 1,
+    "wall_seconds": 600,
+    "virtual_memory_bytes": 8589934592,
+    "retries": 0
+  },
+  "registered": false,
+  "checkpoint_s3_admitted": false,
+  "pcc": "unverified"
+}

@@ -16,6 +16,15 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic matched external matrix (outside the admitted IC table):
+[P-192 degree-311, 2026-11-30](20261130-p192-degree311-external-matrix/README.md).
+Signed40 CPU medians: GMP rational108.751 us, PARI167.550 us,
+Rust polynomial174.383 us; paired GMP/PARI0.651259 and Rust/PARI1.040784,
+nine rounds. 594 batches complete; 55/66 A/A pass, eleven failures retained.
+Xeon8573C/CPU0; local partial host visibility, no L2 or complete-walk claim.
+[Study](../research/p192_fp5_velu_20261129/external/REPORT.md) and
+[report PDF](20261130-p192-degree311-external-matrix/REPORT.pdf). [pcc:unverified]
+
 Diagnostic local base-field evaluation (outside the admitted IC table):
 [P-192 degree-311 kernel polynomial, 2026-11-29](20261129-p192-degree311-basefield-local/README.md).
 Nine paired rounds: polynomial162.265 us CPU/call; trace/polynomial
