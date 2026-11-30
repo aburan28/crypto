@@ -67,8 +67,7 @@ impl EndpointFixture {
                 "research/k163_degree45641_admission_20261130/standalone/evidence/forward-dual.json"
                     .into(),
             source_certificate_sha256:
-                "d0b2049ae4aa7f2217cb0f5d0f27f187a6398cb040c7c5cbe4731823a2437523"
-                    .into(),
+                "d0b2049ae4aa7f2217cb0f5d0f27f187a6398cb040c7c5cbe4731823a2437523".into(),
         })
     }
 
@@ -137,7 +136,9 @@ impl ScalarPanel {
         let required = ScalarArm::ALL;
         for order in &self.arm_order_by_round {
             if order.len() != required.len()
-                || required.iter().any(|arm| order.iter().filter(|seen| *seen == arm).count() != 1)
+                || required
+                    .iter()
+                    .any(|arm| order.iter().filter(|seen| *seen == arm).count() != 1)
             {
                 return Err("every round must contain every arm exactly once".into());
             }
@@ -210,15 +211,11 @@ impl CostContext {
 
     pub fn execute(&self, arm: ScalarArm, scalar: &BigUint) -> BinaryPoint {
         match arm {
-            ScalarArm::SourceLdA
-            | ScalarArm::SourceLdB
-            | ScalarArm::IdentityIsomorphismNull => {
+            ScalarArm::SourceLdA | ScalarArm::SourceLdB | ScalarArm::IdentityIsomorphismNull => {
                 scalar_mul(&self.source, &self.source.generator, scalar)
             }
             ScalarArm::SourceTauNaf => self.tau_mul(scalar),
-            ScalarArm::EndpointLd => {
-                scalar_mul(&self.endpoint, &self.endpoint.generator, scalar)
-            }
+            ScalarArm::EndpointLd => scalar_mul(&self.endpoint, &self.endpoint.generator, scalar),
         }
     }
 
