@@ -43,3 +43,18 @@ GMP/FLINT arithmetic is shared with the reference; no independent arithmetic
 implementation is claimed. Kernel discovery is supplied/unpriced, opaque costs
 are named in RESULTS.md, and no units are collapsed into GAE. Existing artifact
 migration failure is retained; no S3 upload or repaired credentials are claimed.
+
+## Supplementary qualification
+
+The original O2 aggregate failed missing file bindings and the first record is
+invalid. Source PR6072 adds a separate native binder; preserve all original data
+and run `run-repair.sh ORIGINAL_RUN ORIGINAL_QUALIFICATION NEW_REQUALIFICATION`.
+Its explicit REPAIR_INPUTS.sha256 must pass after restoring the published
+supplemental qualifier and both original archives. It invokes no new positive
+bridge/solver run; mutations use the retained O2 v2 driver.
+
+Recorded requalification1716Z ran17:17:30Z–17:17:32Z, wrapper2.277s. Binding,
+four mutation creations and final verification exited0; four mutant checks
+exited1 with the expected exact error classes. The final native report binds
+1,213 files. No input, scope or threshold changed during either fixed schedule.
+The original failed aggregate stays in its archive and invalid record.
