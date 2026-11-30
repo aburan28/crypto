@@ -75,13 +75,17 @@ parent-child lift-tree and rational-two-torsion predecessor artifacts exactly.
 The final verified GitHub artifact has ID `15355639878`, name [pcc:unverified]
 `h116-affine-class-verified-46370817790-1`, and digest
 `sha256:a8e9a5600cfe5f63578c6c7a171959086008d1110c779b9f849f7639cb63c191`.
-Its internal manifest passes and the tracked payload is stored under
+Its downloaded internal manifest passes. The producer and replay ledgers were
+byte-identical, so the tracked payload stores one deterministic XZ-compressed
+copy under
 [`evidence/h116-affine-class-46370817790/`](evidence/h116-affine-class-46370817790/).
-The scientific result and ledger hashes are
+`ORIGINAL_SHA256SUMS` preserves the artifact manifest; `SHA256SUMS` covers the
+tracked package. The scientific result and ledger hashes are
 
 ```text
 57b59c581775b9086b5d04b42a24d46e381acfc48121fd4942a4dbeea9d65a0d  result.json
-bc39a9812eb7e0433d436f0609315e72d598b4e6381756541a3240b059494414  models.tsv
+9b21c02a1c98662e26b84f8d43216abb347e5a4b4e1dbfc61c42dbecf8514860  models.tsv.xz
+bc39a9812eb7e0433d436f0609315e72d598b4e6381756541a3240b059494414  xz -dc models.tsv.xz
 ```
 
 The workflow revision was

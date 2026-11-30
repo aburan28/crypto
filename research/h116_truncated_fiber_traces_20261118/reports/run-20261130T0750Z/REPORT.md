@@ -38,8 +38,11 @@ The verified artifact [pcc:unverified] is GitHub artifact `15355639878`, with ar
 a8e9a5600cfe5f63578c6c7a171959086008d1110c779b9f849f7639cb63c191
 ```
 
-The exact tracked payload is
+The tracked payload is
 [`evidence/h116-affine-class-46370817790/`](../../evidence/h116-affine-class-46370817790/).
+It preserves the original artifact manifest and one deterministic
+XZ-compressed copy of the two byte-identical ledgers; decompression has the
+original ledger SHA-256 `bc39a981...494414`.
 Independent replay is not a signed PCC verification.
 
 # Exact contingency
