@@ -30,7 +30,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   and matched random-quartic controls (Codex, started 2026-11-30, branch
   research/primefield-ic-coefficient-variety-20261130; tracking PR #6003
   merged, protocol continuation branch
-  research/primefield-ic-coefficient-variety-protocol-20261130).
+  research/primefield-ic-coefficient-variety-protocol-20261130, draft PR #6004).
   [pcc:unverified]
 
 - [ ] Implement coordinate-only compact-point membership/projection/lift and explicit reverse-kernel certificate for the actual80-bit model before matched endpoint integration (Codex, started 2026-11-30, branch research/conductor-compact-point-interface-20261130). [pcc:unverified]
