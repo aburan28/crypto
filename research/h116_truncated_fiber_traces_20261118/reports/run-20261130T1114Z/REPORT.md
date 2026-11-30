@@ -42,7 +42,8 @@ The GitHub verification artifact is `15373046978`, archive SHA-256
 archive SHA-256 `b64d1171...479e780`; the build artifact is `15373990572`,
 archive SHA-256 `ef9d1ba3...cdb7dee`.  All archive and internal manifests
 pass.  The tracked evidence package preserves lossless compressed ledgers,
-all three mutation receipts and the exact replay metadata.
+an exact seed-stream regeneration receipt, all three mutation receipts and
+the exact replay metadata.
 
 # Exact reading
 
