@@ -116,11 +116,27 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   controls passed; continuation result PR #6036).
   [pcc:unverified]
 
-- [ ] Preregister and test the corrected-sign projective dual pair-line
+- [x] Preregister and test the corrected-sign projective dual pair-line
   locator using `F(-T)=0`, with the complete Protocol-011 `F(T)=0` row as a
   frozen negative orientation control, generic pair-sum ground truth, matched
   random projective rows, independent reconstruction, mutations, and Lean
-  algebra (Codex, Protocol 012, started 2026-11-30).
+  algebra (Codex, Protocol 012, started 2026-11-30, branch
+  `research/primefield-ic-dual-pair-lines-corrected-20261130`, registration-only
+  PR #6041 merged before implementation/output, continuation result PR #6050;
+  protocol/seed registration committed before implementation and
+  corrected-target output; byte-identical 22-cell replay recovered all
+  2,390 witnesses versus 0 for the frozen wrong-orientation control, while
+  606,456 candidate line visits exceeded 4,508 generic pair additions in
+  every nonempty cell; all controls and eight mutations passed;
+  `DUAL_PAIR_LINE_EXACT_BUT_PAIR_DOMINATED`).
+  [pcc:unverified]
+
+- [ ] Preregister and test a Klein-quadric/exterior-algebra successor that
+  preserves the corrected rank-three circuit semantics while replacing the
+  `p+1` point scan on every pair-line with batched polar-incidence queries;
+  retain generic pair-sum, complete pair-line, wrong-orientation, random, and
+  exact-replay controls and charge preprocessing plus candidate joins (Codex,
+  Protocol 013 proposed 2026-11-30).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
@@ -552,7 +568,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Integrate restricted-GHS V2 with the existing audited ECBench image, replay-all, reference/control A/A, L2 grading, and exact Pod-UID readback route, fail-closed and without launching (Codex, completed 2026-11-29, tracking PR #5720 merged early, implementation PR #5729 merged, CI/custody follow-up PR #5730)
 - [ ] Execute the operator-gated restricted-GHS V2 q=223 live ECBench qualification, matched IC/strong-rho comparison, promotion gate, and adjacent restricted-GHS size sweep, preserving publication, launch, custody, replay, L2, A/A, complete-cost, and validation receipts (Codex, started 2026-11-29, closeout on branch codex/ghs-v2-q223-admission-closeout-20261130, draft PR #5847; admission retry/evidence and narrow budget/capacity repair merged in PR #5843 after tracking PRs #5835/#5839; blocked before image/compute until an authorized AWS operator deploys and reads back immutable subject `repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main`, then budget/checkpoint/all-tenant L2 pool gates pass)
 - [x] Execute the frozen restricted-GHS V2 q=223 plan locally as a non-L2 diagnostic, retaining exact host, binary, raw session, replay, parent-verification and A/A evidence without substituting it for the EKS qualification (Codex, completed 2026-11-30 on branch codex/ghs-v2-q223-local-diagnostic-result-20261130, PR #5771 marked ready early, populated successor draft PR #5772; 14/14 records verified, 12/12 measured records replayed, exact 1.0000 operation A/A ratio over six pairs, all wall evidence L0 and non-admissible)
-- [ ] Resume the owner-requested non-AWS restricted-GHS continuation: replace the legacy Python reducer with native Rust, execute the frozen high/top cells where locally feasible, preserve every timeout/failure, and retain the L0/non-admissible boundary without substituting it for EKS L2 (Codex, resumed 2026-11-30, branch codex/ghs-v2-local-high-top-20261130; prior tracking/result/custody PRs #5874/#5890/#5906/#5909 merged; draft PR #6040)
+- [ ] Resume the owner-requested non-AWS restricted-GHS continuation: replace the legacy Python reducer with native Rust, execute the frozen high/top cells where locally feasible, preserve every timeout/failure, and retain the L0/non-admissible boundary without substituting it for EKS L2 (Codex, resumed 2026-11-30, branch codex/ghs-v2-local-high-top-20261130; prior tracking/result/custody PRs #5874/#5890/#5906/#5909 and native-reducer PR #6040 merged; high/top draft PR #6049)
 
 - [x] Prime31 certify x-only [16] Kummer permutation on curve/twist, eliminate phantom chain branching (automation, started 2026-11-19, branch automation/prime31-kummer-doubling-twist-20261119, PR #4810; source-specific Rust CI passed; extractor/speedup still open)
 - [ ] Audit and benchmark public-x Semaev F3 batch-root two-summand extraction on original Prime31 Rust curve; compare generic affine recovery and freeze negative controls (automation, started 2026-11-19, branch automation/prime31-f3-batch-root-gate-20261119, PR #4809)
