@@ -58,3 +58,11 @@ checker. No prior parameter/source certificate is promoted to a quotient.
 ## Qualification receipt
 
 [pcc:unverified] Frozen qualifier `qualify-a` exits0 with18 complete-map controls,470 PARI reference point inputs and8 negative controls. Binarye33d4068 and library094a409e identities are pinned in the raw archive and prerequisite manifest. The whole raw archive is9,660bytes, SHA256 `8897dbca39e24eac09999276b961661846d531fff354d437c43d56002e20439d`; extraction hashes and exact repack pass. This qualifies the evaluator, not a new candidate or crossing. No generator was run before this receipt.
+
+## Actual42-bit map protocol
+
+[pcc:unverified] Native generate-a and independent verify-a pass for ell3124112184107, p48800384694425925204753139, q2172037831. New-binary control26-a exactly matches all33 retained reference images, with1 inverse/99 products/34 reductions. The source-round [report/PDF/recorded-count graph](../reports/run-20261130T0649Z/REPORT.md) links full raw archives.
+
+Before any large map, freeze maps.sh: sequential main,check-main,probe,check-probe,dual,check-dual, fresh label a. Each actual map has3600seconds/12GiB, max-window=block=2000000, projective-batch64, norm=batch; twist scales2/1/2. Main reads the actual three native E points. Probe reads the independent PARI-selected auxiliary point. Dual input is produced only after the probe checker establishes exact ell-order of its actual image and the twist identity with the actual main quotient. Each GP check has120seconds/512MB stack/12GiB. No heavy work overlaps a map.
+
+Require complete kernel coverage, exact input panels, fresh endpoint counts, nonsingular nonmaximal target j, all three scalar image laws/exact q-order; then auxiliary quotient/count and exact-order dual kernel; finally all three normalized dual compositions and inverse subgroup transfers. Checkers copy the retained40-bit mathematical predicates unchanged; all candidate values come from the fresh42-bit audit vector. Conditional next-stage manifests pin actual success outputs. Any timeout/failure remains retained and blocks dependent stages. No inferred quotient from parameters. New target-field endpoint measurements follow only after actual crossings pass.
