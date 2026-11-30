@@ -12,7 +12,7 @@ Follows `RESULT_RESGCD_M3_T11_COSTMODEL_20261128.md`. Every claim is
 |---|--:|--:|--:|--:|--:|
 | classical (Karatsuba, Euclid) | 10/10 | 374,720,630,955 | 62,683,896,040 | 309,076,412,214 | 1 |
 | NTT, classical gcd | 10/10 | 351,143,396,979 | 39,106,662,064 | 309,076,412,214 | 0.937 |
-| half on Karatsuba | HALF_KAR_ROW |
+| half on Karatsuba | 10/10 | 296,493,365,132 | 62,683,896,040 | 230,849,146,391 | 0.791 |
 | half + NTT | 10/10 | 130,215,996,634 | 39,106,662,064 | 88,149,011,869 | 0.348 |
 | grid | 10/10 | 91,743,457,280 | | | |
 
@@ -47,6 +47,8 @@ target), the half + NTT gcd 4.74×, the NTT product tree 4.88×.
   p^{1/2} for the whole problem. A crossover between two arms that are both
   above rho moves a constant, not the exponent.
 - Wall times (five arms on 4 vCPU, host-dependent): grid 3106 s, half + NTT
-  4993 s, NTT 10701 s, classical 12631 s; HALF_KAR_WALL.
+  4993 s, NTT 10701 s, classical 12631 s, half on Karatsuba 16474 s.
+- Half-GCD on Karatsuba alone cuts the gcd phase to 0.747× classical Euclid
+  (0.963× at t = 11); with the NTT underneath it is 0.285×.
 
 Data: `t12_m3_costmodel_part_{a,b,c,d,grid}.jsonl`.
