@@ -1,9 +1,11 @@
 //! Native producer/checker for the preregistered K-163 endpoint cost study.
 //!
 //! `prepare` executes the expensive public forward/dual producer and emits an
-//! endpoint fixture. `check` performs deterministic exact/counting checks.
-//! Neither command is a timing benchmark; admitted wall measurements use a
-//! separate bench-record wrapper after the checkpoint gate passes.
+//! endpoint fixture. `prepare-retained` derives the same fixture from the
+//! digest-bound retained certificate. `check` performs deterministic
+//! exact/counting checks. Neither command is a timing benchmark; admitted wall
+//! measurements use a separate bench-record wrapper after the checkpoint gate
+//! passes.
 
 use std::{fs, path::Path};
 
@@ -32,6 +34,17 @@ fn run() -> Result<(), String> {
             }
             let result = retained_forward_dual()?;
             let fixture = EndpointFixture::from_forward_dual(&result)?;
+            fixture.validate_subgroup()?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&fixture).map_err(|error| error.to_string())?
+            );
+        }
+        Some("prepare-retained") => {
+            if args.next().is_some() {
+                return Err("usage: k163_endpoint_cost prepare-retained".into());
+            }
+            let fixture = EndpointFixture::from_retained_certificate()?;
             fixture.validate_subgroup()?;
             println!(
                 "{}",
@@ -75,7 +88,11 @@ fn run() -> Result<(), String> {
                 .map_err(|error| error.to_string())?
             );
         }
-        _ => return Err("usage: k163_endpoint_cost prepare | check FIXTURE PANEL".into()),
+        _ => {
+            return Err(
+                "usage: k163_endpoint_cost prepare | prepare-retained | check FIXTURE PANEL".into(),
+            )
+        }
     }
     Ok(())
 }
