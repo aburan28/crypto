@@ -14,6 +14,7 @@ env:
   VERIFIER_SHA256: c3a41e66342356a7c7120fbce6f4538afa82ca2adec4f3eb2c02dc166fd39c44
   GITHUB_LAUNCH_SHA256: f7ab0cfc694477b5e39ecd7e1463c9874c6474ad9e5a81e355a64a6480960625
   CUSTODY_AMENDMENT_SHA256: b23d948806072ad1c03e950ed01b674c5575414ec6d389b9aba63b23c539341e
+  CUSTODY_ERRATUM_SHA256: 77134a6eb14d70817150888b1632fb0677584ad07e841caf4fba6eeb7059d853
 
 jobs:
   contract:
@@ -27,6 +28,7 @@ jobs:
           sparse-checkout: |
             /.github/workflows/h116-affine-torsor-github-custody.yml
             /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_AMENDMENT.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_ERRATUM.md
             /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_LAUNCH.json
             /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_verify.py
       - name: Verify the merged pre-result custody contract
@@ -37,6 +39,7 @@ jobs:
           study=research/h116_truncated_fiber_traces_20261118
           printf '%s  %s\n' \
             "$CUSTODY_AMENDMENT_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_AMENDMENT.md" \
+            "$CUSTODY_ERRATUM_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_ERRATUM.md" \
             "$GITHUB_LAUNCH_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_LAUNCH.json" \
             "$VERIFIER_SHA256" "$study/h116_affine_torsor_verify.py" \
             | sha256sum -c -
@@ -77,6 +80,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_AMENDMENT.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_ERRATUM.md
             /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_LAUNCH.json
             /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_verify.py
       - name: Install the pinned static Rust toolchain
@@ -96,6 +100,7 @@ jobs:
             "$PARENT_LAUNCH_SHA256" "$source_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_LAUNCH.json" \
             "$PARENT_SOURCE_GATE_SHA256" "$source_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_SOURCE_GATE.md" \
             "$CUSTODY_AMENDMENT_SHA256" "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_AMENDMENT.md" \
+            "$CUSTODY_ERRATUM_SHA256" "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_ERRATUM.md" \
             "$GITHUB_LAUNCH_SHA256" "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_LAUNCH.json" \
             "$VERIFIER_SHA256" "$control_study/h116_affine_torsor_verify.py" \
             | sha256sum -c -
@@ -118,6 +123,7 @@ jobs:
           install -m644 "$source_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_LAUNCH.json" "$output/parent-launch.json"
           install -m644 "$source_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_SOURCE_GATE.md" "$output/parent-source-gate.md"
           install -m644 "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_AMENDMENT.md" "$output/custody-amendment.md"
+          install -m644 "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_CUSTODY_ERRATUM.md" "$output/custody-erratum.md"
           install -m644 "$control_study/CHIRAL_FROBENIUS_AFFINE_TORSOR_GITHUB_LAUNCH.json" "$output/github-launch.json"
           install -m755 "$control_study/h116_affine_torsor_verify.py" "$output/independent-verifier.py"
           binary_sha=$(sha256sum "$output/h116-affine-torsor" | cut -d' ' -f1)
@@ -165,6 +171,7 @@ jobs:
           evidence="$RUNNER_TEMP/h116-evidence"
           mkdir -p "$evidence"
           (cd "$build" && sha256sum -c build.sha256)
+          chmod 0555 "$build/h116-affine-torsor" "$build/independent-verifier.py"
           jq -e --arg source "$SOURCE_REVISION" --arg workflow "$GITHUB_SHA" \
             '.schema=="h116.affine-torsor-github-build/v1"
               and .source_revision==$source and .workflow_revision==$workflow
@@ -239,6 +246,7 @@ jobs:
           replay="$RUNNER_TEMP/h116-verified"
           mkdir -p "$replay"
           (cd "$build" && sha256sum -c build.sha256)
+          chmod 0555 "$build/h116-affine-torsor" "$build/independent-verifier.py"
           (cd "$evidence" && sha256sum -c SHA256SUMS)
           "$build/h116-affine-torsor" --run "$replay/actions-replay.json" \
             > "$replay/actions-replay.stdout" 2> "$replay/actions-replay.stderr"
