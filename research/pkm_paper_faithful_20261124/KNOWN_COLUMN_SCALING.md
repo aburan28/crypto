@@ -670,3 +670,34 @@ additions each, a search of `~2^52` operations — bringing the total to
 `~2^53`. **Rho at this prime is `2^32`.** So even with the lever, the index
 calculus is `~2^20` times worse than rho at Goldilocks, and the algebraic
 engine cannot reach `t = 32` in any case: it stops 22 levels short.
+
+## The pin is a BSGS lookup: the program's ceiling, explained
+
+The pin mechanism — the target solved by one relation whose two summands are
+both anchored, `R = A_i + A_j`, giving `k = (k_i + k_j − a)/b` with no linear
+algebra at all — is a meet-in-the-middle against the anchor table, and its rate
+is the 2-sum rate. Measured (`pkm_idea_probe`, `2^18`, `a = 49` anchors,
+400 targets): **7 pin hits, 0.0175 per target, against the prediction
+`2a²/p = 0.0183`** — a 5 % match.
+
+That single identity explains the whole program:
+
+1. **The known-column lever is a hybrid.** Its pin step is a BSGS table
+   lookup (rate `2a²/p`); its table build is filtered by base membership
+   (`x([k]G) ∈ V`, cost `p/(2|V|)` per entry); its fallback is IC relation
+   collection (`p¹`). The lever's optimum `f*` is exactly the
+   table-size/query-count trade-off of BSGS, with the filter as a handicap.
+2. **The unfiltered form is BSGS itself.** Drop the requirement
+   `x([k]G) ∈ V` — which the pin never needed — and the table is just
+   `{[k]G : k ≤ a}`, the build is `a` additions, and the pin at `a ≈ √r` is
+   baby-step giant-step: **2√r operations.** The rho baseline.
+3. **Therefore the IC at `m = 2` is dominated by its own pin mechanism.**
+   With the lever, the IC costs `p^{5/6}`; the direct pin costs `p^{3/4}` with
+   the filter and `p^{1/2}` without it. The extra structure the IC adds — the
+   base, the relation collection, the linear algebra — only ever *added* cost
+   over the table lookup it was approximating.
+
+This is why every number in this record sat between `p¹` and rho and never
+crossed: the mechanism doing the final work was a BSGS lookup all along, and
+BSGS *is* the generic bound. The ceiling was not an engineering gap; it was
+the identity of the two algorithms, which the measurements have now exposed.

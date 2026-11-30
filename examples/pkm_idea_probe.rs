@@ -51,11 +51,10 @@ fn main() {
         let mut acc = g;
         let mut seen: HashSet<u64> = HashSet::new();
         for k in 1..=kmax {
-            if !e.add(acc, Some(g)).map(|_| 0).is_some() { /* unreachable */ }
             if st::sqrtm(e.rhs(acc.0), p).is_some() && set.contains(&acc.0) && seen.insert(acc.0) {
                 anchors.push((acc.0, k));
             }
-            acc = e.add(acc, Some(g)).unwrap_or(acc);
+            acc = e.add(Some(acc), Some(g)).unwrap_or(acc);
         }
     }
     let anchor_search_ops = kmax;
@@ -68,22 +67,24 @@ fn main() {
         .map(|_| e.random_point(&mut rng).expect("target"))
         .collect();
 
-    // (a) Direct anchor targeting: R - A in V?
+    // (a) Direct anchor targeting: R - A in V?  (a') Direct PIN: R - A in the
+    // anchor set itself -- one equation, k solved, no linear algebra.
     let t1 = Instant::now();
     let mut anchor_rels = 0usize;
+    let mut pin_hits = 0usize;
     let mut anchor_tests = 0usize;
+    let anchor_set: HashSet<u64> = anchors.iter().map(|&(x, _)| x).collect();
     for &r in &targets {
         for &(ax, _k) in &anchors {
             anchor_tests += 1;
-            if let Some(diff) = e.add(r, Some((ax, st::sqrtm(e.rhs(ax), p).unwrap()))) {
-                // r - A: negate A first
-                let _ = diff;
-            }
-            let neg_a = (ax, p - st::sqrtm(e.rhs(ax), p).unwrap());
-            if let Some(d) = e.add(r, Some(neg_a)) {
+            let ay = st::sqrtm(e.rhs(ax), p).unwrap();
+            let neg_a = (ax, p - ay);
+            if let Some(d) = e.add(Some(r), Some(neg_a)) {
                 if set.contains(&d.0) {
                     anchor_rels += 1;
-                    break;
+                }
+                if anchor_set.contains(&d.0) {
+                    pin_hits += 1;
                 }
             }
         }
@@ -124,8 +125,10 @@ fn main() {
     let sieve_hits: usize = targets.iter().filter(|r| table.contains_key(&r.0)).count();
 
     println!("targets={}", ntargets);
-    println!("(a) direct-anchor: {} hits / {} tests ({:.4} per target), probe {:.2}s",
-             anchor_rels, anchor_tests, anchor_rels as f64 / ntargets as f64, anchor_probe_s);
+    println!("(a) direct-anchor: {} hits / {} tests ({:.4} per target); direct PIN hits {} ({:.5} per target), probe {:.2}s",
+             anchor_rels, anchor_tests, anchor_rels as f64 / ntargets as f64,
+             pin_hits, pin_hits as f64 / ntargets as f64, anchor_probe_s);
+    println!("    predicted pin rate 2a^2/p = {:.5}", 2.0 * (a * a) as f64 / p as f64);
     println!("(b) scan: {} relations ({:.3} per target), {:.2}s; of which {} involve an anchor",
              scan_rels, scan_rels as f64 / ntargets as f64, scan_s, scan_anchor_rels);
     println!("(b') sieve: {} pair additions, build {:.2}s, {} of {} targets hit",
