@@ -35,11 +35,10 @@ fn parse_pairs(path: &str) -> Option<PairRow> {
         if toks[i] == "ell" && toks.get(i + 1) == Some(&"=") {
             ell = toks.get(i + 2).and_then(|s| s.parse().ok());
         }
-        if toks[i] == "N" && toks.get(i + 1) == Some(&"=") {
-            if toks.get(i + 2) == Some(&"#E") && toks.get(i + 3) == Some(&"=") {
+        if toks[i] == "N" && toks.get(i + 1) == Some(&"=")
+            && toks.get(i + 2) == Some(&"#E") && toks.get(i + 3) == Some(&"=") {
                 n = toks.get(i + 4).and_then(|s| s.trim_end_matches('(').parse().ok());
             }
-        }
         if toks[i] == "q" && toks.get(i + 1) == Some(&"=") {
             q = toks.get(i + 2).and_then(|s| s.parse::<u128>().ok());
         }
@@ -47,7 +46,7 @@ fn parse_pairs(path: &str) -> Option<PairRow> {
     let ell = ell?;
     let n = n?;
     let q = q?;
-    let q_bits = (128 - q.leading_zeros()) as u32;
+    let q_bits = (128 - q.leading_zeros());
     Some(PairRow { ell, n, q_bits })
 }
 

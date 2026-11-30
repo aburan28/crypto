@@ -165,9 +165,7 @@ fn main() {
                     .flat_map(|x| (0..P).flat_map(move |y| (0..P).map(move |z| [x, y, z])))
                     .filter(|&v| v != [0; 3])
                     .filter(|&v| {
-                        (coefficients[0] * v[0] + coefficients[1] * v[1] + coefficients[2] * v[2])
-                            % P
-                            == 0
+                        (coefficients[0] * v[0] + coefficients[1] * v[1] + coefficients[2] * v[2]).is_multiple_of(P)
                     })
                     .map(normalize)
                     .collect::<BTreeSet<_>>()
