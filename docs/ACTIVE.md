@@ -89,8 +89,12 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   Actions' 21,000-character `run` limit, preserve every installed-binary
   assertion, and add a static regression guard before replaying publication
   from an exact successor head (Codex, started 2026-11-30, branch
-  codex/release-installed-sweep-split-20261130; local successor pending the
-  active PCC lane before draft-PR publication). [pcc:unverified]
+  codex/release-installed-sweep-split-20261130; local split commands are 8,419
+  and 14,163 characters, their payloads reproduce the 22,089-character
+  predecessor byte-for-byte, and static YAML/actionlint/bash/897-workflow
+  length gates pass; draft PR #6142; hosted release and artifact custody
+  remain pending).
+  [pcc:unverified]
 
 - [ ] Add a separately typed, deterministic non-hyperelliptic genus-3 Picard
   lane for each supported direct short-Weierstrass target using
