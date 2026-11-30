@@ -13,6 +13,11 @@ SPEC = importlib.util.spec_from_file_location("schur_candidate_under_test", PATH
 CANDIDATE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CANDIDATE)
 
+VERIFY_PATH = Path(__file__).with_name("verify_curve_structure.py")
+VERIFY_SPEC = importlib.util.spec_from_file_location("schur_curve_verifier_under_test", VERIFY_PATH)
+VERIFY = importlib.util.module_from_spec(VERIFY_SPEC)
+VERIFY_SPEC.loader.exec_module(VERIFY)
+
 
 class SchurCandidateTests(unittest.TestCase):
     def test_preconditioners_are_invertible_and_domain_separated(self):
@@ -47,6 +52,28 @@ class SchurCandidateTests(unittest.TestCase):
         for triple in ((0, 0, 0), (1, 2, 3), (30, 29, 28), (7, 0, 11)):
             direct = CANDIDATE.multiplication_matrix(31, 5, 10, valid_x, target, triple)
             self.assertEqual(CANDIDATE.evaluate_pencil(coefficients, triple, 31), direct)
+
+    def test_independent_curve_reconstruction_primitives_match(self):
+        produced = CANDIDATE.curve_pencil(31, 5, "fresh")
+        verified = VERIFY.curve_pencil(31, 5, "fresh")
+        self.assertEqual(produced, verified)
+        coefficients, a, _b, target, _planted, _seed, base, _valid_x = produced
+        direct = CANDIDATE.GEOMETRY.generic_witnesses(base, target, 31, a)
+        self.assertEqual(direct, VERIFY.generic_witnesses(base, target, 31, a))
+        for ids in direct:
+            self.assertEqual(
+                CANDIDATE.witness_parameters(base, ids, target, 31),
+                VERIFY.witness_parameters(base, ids, target, 31),
+            )
+        for chart in (0, 15):
+            self.assertEqual(
+                CANDIDATE.transform_pencil(coefficients, 31, chart)[0],
+                VERIFY.transform(coefficients, 31, chart),
+            )
+        self.assertEqual(
+            CANDIDATE.matched_random_pencil(coefficients, 31, 5, "fresh"),
+            VERIFY.matched_random_pencil(coefficients, 31, 5, "fresh"),
+        )
 
     def test_forced_singular_chart_refuses_zero_numerators(self):
         result = CANDIDATE.singular_chart_control()
