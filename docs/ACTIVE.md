@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Coordinate-index follow-up for synthetic split-cover relations (Codex, started 2026-11-30, branch codex/cover-coordinate-index-20261130, PR #6052)
+- [x] Coordinate-index follow-up for synthetic split-cover relations (Codex, started 2026-11-30, branch codex/cover-coordinate-index-20261130, PR #6052)
 
 - [ ] Exercise degree-311 public transport and compare Round72 source/codomain witnesses, recovered scalars and separate transport/solver/verification costs (Codex, started 2026-11-30, branch codex/p192-degree311-round72-endpoint-source-20261130; bridge results PR #6044 published with 23 remote study blobs checked; bridge source #5892 merged; nine-fixture endpoint matrix prospective, no complete endpoint run yet). [pcc:unverified]
 - [ ] Bind the actual80-bit compact model to a global normalization/genus/descent/dual/End-conductor certificate with executable hypotheses and explicit finite quotient controls; retain conventional80-bit coefficients as a separate criterion (Codex, started 2026-11-30, branch research/conductor80-compact-certificate-20261130, tracking PR #6034, continuation PR #6035). [pcc:unverified]
@@ -133,12 +133,16 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `DUAL_PAIR_LINE_EXACT_BUT_PAIR_DOMINATED`).
   [pcc:unverified]
 
-- [ ] Preregister and test a Klein-quadric/exterior-algebra successor that
-  preserves the corrected rank-three circuit semantics while replacing the
-  `p+1` point scan on every pair-line with batched polar-incidence queries;
-  retain generic pair-sum, complete pair-line, wrong-orientation, random, and
-  exact-replay controls and charge preprocessing plus candidate joins (Codex,
-  Protocol 013 proposed 2026-11-30).
+- [ ] Preregister and test a residual-quintic successor that preserves the
+  corrected rank-three section semantics while replacing the `p+1` scan on
+  every pair-line: three base points determine the section, whose norm has
+  the three selected abscissas and the fixed target abscissa as known roots,
+  so exact synthetic division leaves at most one residual abscissa. Retain
+  generic pair-sum, generic group triple-completion, complete pair-line,
+  wrong-orientation, direct replay, mutations, and Lean controls and charge
+  every triple and constant-degree polynomial operation (Codex, Protocol 013,
+  branch `research/primefield-ic-residual-quintic-20261130`, started
+  2026-11-30).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
@@ -183,7 +187,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Finish canonical merge for published6240 independent polynomial controls, four full-map panels and six33-point construction observations with exact raw/correctness/PDF/catalog custody; generic default unchanged (Codex, continued 2026-11-30, branch research/conductor-preinverse-canonical-results-20261130; source #5923/map #5928/tracking #5933). [pcc:unverified]
 - [x] Package the key-independent K-163 degree-45,641 forward/dual admission lane (Codex, completed 2026-11-30, branch codex/k163-degree45641-admission-20261130, tracking PR #5838, result PR #5891): the public retained x-coordinate constructs explicit forward/dual endpoints, both signed compositions and public subgroup recovery pass producer/checker controls, and a source-linked visual/cost record is included; KEY was not used, independent replay and destination advantage remain open. [pcc:unverified]
-- [ ] Preregister and implement matched K-163 source-versus-degree-45,641-endpoint scalar-arithmetic and transfer-cost measurements: fixed public scalar panel, paired/interleaved source and endpoint arms, coordinate-isomorphism null control, map/recovery/verification charging, hardware/seed manifests and no destination-DLP or weakness inference from arithmetic alone (Codex, started 2026-11-30, branch codex/k163-endpoint-native-cost-source-20261130, tracking PR #6039 auto-merged; continuation draft PR #6055). [pcc:unverified]
+- [ ] Preregister and implement matched K-163 source-versus-degree-45,641-endpoint scalar-arithmetic and transfer-cost measurements: fixed public scalar panel, paired/interleaved source and endpoint arms, coordinate-isomorphism null control, map/recovery/verification charging, hardware/seed manifests and no destination-DLP or weakness inference from arithmetic alone (Codex, started 2026-11-30; source PRs #6039/#6055 merged; CI-fix branch codex/k163-endpoint-cost-ci-fix-20261130 pending draft PR). [pcc:unverified]
 
 - [x] Replay the native Prime31 B677 graph pipeline and measure its factor-base retuning against matched tuned rho (Codex, 2026-11-30, tracking PR #5876, results PR #5883; archived and current fixtures replayed, 50/50 native solves, 72,305 signed rows checked, B1200 saved 21.4% median additions, B677 led cold wall). [pcc:unverified]
 
