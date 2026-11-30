@@ -63,7 +63,7 @@
     },
     {
       "path": "scripts/build_cover_transfer_assessments.mjs",
-      "sha256": "a144144049dc5252868ed53a209765d574efff2c7b5c95ee451362c10ad5707a",
+      "sha256": "bbf2fa4cbdcb9d9c129e2ab65b3a46a834e80bf3507bef31aacc3df38d8ce5ce",
       "role": "deterministic catalog-wide ledger generator",
       "freshness": {
         "status": "supported",
@@ -76,7 +76,7 @@
     },
     {
       "path": "scripts/test_cover_transfer_assessment.mjs",
-      "sha256": "b5cd47cfd8ab3d1d451dbdba02f72ae2ea867f7fd132b289162d9e4b3bce7931",
+      "sha256": "888896846b4b31b9c5354e966c28a8cb528a183ea380afec37c3c77761b063d1",
       "role": "catalog-membership and prime-proof partition negative controls",
       "freshness": {
         "status": "supported",
@@ -416,7 +416,7 @@
     },
     {
       "path": "src/bin/curve_transfer_sweep.rs",
-      "sha256": "771485d42b587057054bdecd0166196a57627c376e7fa1276b6ecf18550e043b",
+      "sha256": "cbfc73725de7d9af32c92b9b0f57df052d93e0df1806d8e48520fcf96b07ef63",
       "role": "parameter sweeper and runtime-constructor cross-check",
       "freshness": {
         "status": "supported",
@@ -712,7 +712,7 @@
     },
     {
       "path": ".github/workflows/release.yml",
-      "sha256": "cced6193d1b58a673bcc1d64dce661220d05a763d05394244174fb70f320c46b",
+      "sha256": "ead14bedb329e8c97069525b7089d71ad5ab4cbc9bcbcc3e4d0d369a0602c543",
       "role": "exact implementation-version dependency: .github/workflows/release.yml",
       "freshness": {
         "status": "supported",
@@ -842,7 +842,7 @@
     },
     {
       "path": "src/prime_hyperelliptic/mod.rs",
-      "sha256": "d146837bdc6a8ff805ce1e987dd152f9be8a18e2e964e7b161381a5e5ef376a6",
+      "sha256": "9feac3b6d38e9506432c228a44041d1a5bbd4721b26b7893681731a2a11da410",
       "role": "exact implementation-version dependency: src/prime_hyperelliptic/mod.rs",
       "freshness": {
         "status": "supported",
@@ -850,6 +850,19 @@
         "rationale": "The digest fixes the implementation version for replay. It does not widen arithmetic, transfer, subgroup, or performance support.",
         "evidence_refs": [
           "src/prime_hyperelliptic/mod.rs"
+        ]
+      }
+    },
+    {
+      "path": "src/prime_hyperelliptic/rational_cover.rs",
+      "sha256": "5755cb8f4779e1aaa23b301ec00ccd14c6f98cb3f7b8d13338f2b87a6443a269",
+      "role": "exact implementation-version dependency: src/prime_hyperelliptic/rational_cover.rs",
+      "freshness": {
+        "status": "supported",
+        "scope": "byte identity of a local source, dependency manifest, lockfile, or toolchain workflow used by the assessed implementation",
+        "rationale": "The digest fixes the implementation version for replay. It does not widen arithmetic, transfer, subgroup, or performance support.",
+        "evidence_refs": [
+          "src/prime_hyperelliptic/rational_cover.rs"
         ]
       }
     },
@@ -950,7 +963,7 @@
     },
     {
       "path": "docs/curves/HYPERELLIPTIC_INFRASTRUCTURE.md",
-      "sha256": "2259020081bd7eebe7506fd2516956fa39b67392ceddfb606a37de4ed1c4aa84",
+      "sha256": "a2dc4658e65841f562fac86dabc4c10915831ac4d2b5d5ba33ea5a8978a6f6fd",
       "role": "standalone CLI and supported-model documentation",
       "freshness": {
         "status": "supported",

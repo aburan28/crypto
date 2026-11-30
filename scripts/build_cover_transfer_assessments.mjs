@@ -1113,6 +1113,7 @@ const IMPLEMENTATION_VERSION_PATHS = [
   "src/hash/mod.rs",
   "src/hash/sha256.rs",
   "src/prime_hyperelliptic/mod.rs",
+  "src/prime_hyperelliptic/rational_cover.rs",
   "src/prime_hyperelliptic/fp2.rs",
   "src/prime_hyperelliptic/fp_poly.rs",
   "src/utils/mod.rs",
