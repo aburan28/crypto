@@ -16,6 +16,7 @@ be solved as a zero-dimensional ideal in the three remaining section
 coefficients, without enumerating either `P^3(F_p)` or the `binom(n,4)` root
 quartics? Measure the complete elimination and root-recovery work and compare
 the geometry with a degree-matched random polynomial system.
+[pcc:unverified]
 
 ## Sources and implementation boundary
 
@@ -58,7 +59,7 @@ signed factor-base points, and group sums exactly as in Protocol 005.
 
 - Exact witness hashes must equal Protocol 005 and generic 2+2 in every cell.
 - Report input equation degrees/terms, Groebner basis degrees/terms, eliminant
-  degrees, root evaluations, candidate triples, verified sections, and wall
+  degrees, root evaluations, candidate triples, checked sections, and wall
   time separately from point recovery.
 - Apply a deterministic invertible affine coefficient change and require the
   same witnesses.
