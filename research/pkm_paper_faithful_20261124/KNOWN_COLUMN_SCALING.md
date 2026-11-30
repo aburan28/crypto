@@ -1089,3 +1089,21 @@ exponent of **2.16** on the monomial count. Recomputing the optimum with it
 
 The m = 6 cell is now the single measurement that the whole asymptotic claim
 turns on, and it is running with enough budget to decide it either way.
+
+## In flight: the m = 6 cell (10-day budget); the parallel exponent point is not reachable with this driver
+
+- **m = 6, p = 577, t = 3, tower order, `--trace`, budget 864 000 s**
+  (`m6long10d.txt`). Progress is observable: `tower step k: degree d, …
+  pairs left n` — step 57 at degree 8 after ~35 min. A `D = 9` solve is
+  projected at ~101 h under the measured exponent.
+- **A second exponent point at larger `V` was attempted and cannot be had from
+  `pkm_tower_pilot` as built.** The density-1 `(m = 5, t = 4)` cell (p = 8753,
+  `V = 23`) and the `(m = 4, t = 4)` cell (p = 2753, `V = 18`) — the two
+  cheapest shapes with the same `Δlog₂C = 3.75` as the measured m-step — are
+  **silently skipped**: the pilot runs only the four `t = 4` ladder controls
+  and exits with `rows: 4` in under a second, for planted and random targets
+  alike. `(3, 4)`, `(3, 5)`, `(5, 3)` and `(6, 3)` all run, so it is not a
+  bound on `m·t`, on `V`, on `need` (which is just `m`), or on
+  `--planted-max-t` (default `usize::MAX`); the cause is unidentified. Until
+  it is, the exponent 2.16 rests on the single m = 4 → 5 ratio and the m = 6
+  run is the only measurement that can move the picture.
