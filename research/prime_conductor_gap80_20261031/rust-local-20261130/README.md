@@ -124,3 +124,54 @@ The whole raw archive and extraction/repack receipts are retained as
 qualify4-a.*; exact success receipt hashes are frozen in
 parallel-prerequisites.sha256 before main-b. This establishes correctness on
 the panel, not observed parallel scaling. [pcc:unverified]
+
+## Main-b outcome and inverse-first Rust amendment
+
+Main-b also reaches900seconds, exit124, empty stdout/stderr and no quotient or
+images. Its whole4396-byte raw archive SHA256fa9587fb927fd6e5305eb6ccc86aac068bc617a63642b51ca725776fd1a9066b
+passes all extracted hashes and exact canonical repack. Four threads and CPU
+use above one core are observed; no complete-run speedup is established.
+[pcc:unverified]
+
+The next implementation change is in Rust Norm::evaluate: try the checked
+polynomial inverse first. Its successful result already establishes
+coprimality. On failure, compute the GCD to retain the original distinction
+between a kernel collision and an unexpected inverse failure. All prime,
+point, coverage and output checks remain. Expose actual inverse attempts and
+separate GCD checks in norm_backend; these are API-call units, not bit costs.
+The native primitive backend and the three-point candidate input stay fixed.
+
+Optional CONDUCTOR_ISOGENY_PROGRESS names a fresh phase JSONL file. Diagnostics
+contain phase/rectangle/target indices, no admitted timing measurements, and
+are absent by default. An existing file is refused. The norm phase includes
+finishing its accumulated jet product; it is not a pure inverse timer.
+
+The new binary is built separately; the old executables and pre-call manifests
+remain unchanged. pre-run-inverse.sha256 binds the new source/binary and the
+retained independent-reference identities. git-custody.sh's explicit inverse
+mode uses that manifest, keeping the original checkpoint gate intact for
+historical replays at their original revisions.
+
+Before the next large call, run these stages and checkpoint each complete raw
+directory in Git, including failures:
+
+1. `bash inverse-run.sh qualify a`: unchanged copied18/470/8 qualifier against
+   the new evaluator and previously qualified four-thread primitive library;
+  120seconds/12GiB. Require all old reference/rejection checks.
+2. `bash inverse-run.sh control26 a`: actual retained33555419-degree33-point
+   input,300seconds/12GiB. Require full mathematical output equality to the
+   immutable signed-v2 reference, exact33-image count, one inverse attempt per
+   log-norm call and zero separate GCD checks. The Rust comparator is separate;
+   prior independent PARI validation supplies reference provenance, not a newly
+   executed PARI check. Also require complete phase diagnostics.
+3. Only after those pass and their exact hashes are published,
+   `bash inverse-run.sh main a`: unchanged40-bit three-point input,
+   twist2/window1000000/block1000000/batch64,1800second/12GiB cap, four-thread
+   primitive configuration. One attempt under this changed implementation and
+   separately declared larger construction budget. Earlier900second runs stay
+   censored; heterogeneous budgets cannot establish an implementation speedup. [pcc:unverified]
+
+No build, audit or other heavy job overlaps a large call. Complete output still
+requires independent target and dual checks. The original80-bit crossing and
+matched endpoint ECDLP remain open. No new PCC ID or causal speed claim follows
+from this amendment. [pcc:unverified]
