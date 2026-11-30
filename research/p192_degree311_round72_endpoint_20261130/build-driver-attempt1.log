@@ -1,0 +1,1089 @@
+9f7b0f302b4dfd26e1e235d8784156371acec33870fb2fa696ec7505f7fec91e  research/p192_round72_tail_multipoint_20261130/extractor.cpp
+41c033a73ff37970681d6b00576ca2d636eb9d4d0b66b128d80e143b5c63a92e  research/p192_degree311_round72_endpoint_20261130/build/frozen-extractor.inc
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp: In function ‘J endpoint311::pins()’:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:36:28: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+   36 | J pins(){J out=J::object();for(const auto &p:std::vector<std::string>{
+      |                            ^~~
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:41:123: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+   41 |     bridge_study+"/bridge.cpp",old_study+"/replay/replay.cpp",reference_file,polynomial_file,shift_file})out[p]=digest(p);return out;}
+      |                                                                                                                           ^~~~~~
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp: In function ‘void endpoint311::verify_bound_files(const J&)’:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:226: error: no match for ‘operator==’ (operand types are ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} and ‘const nlohmann::json_abi_v3_11_3::basic_json<>’)
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                  ~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+      |                                                                                                                                                                                                                        |                   |
+      |                                                                                                                                                                                                                        |                   const nlohmann::json_abi_v3_11_3::basic_json<>
+      |                                                                                                                                                                                                                        std::string {aka std::__cxx11::basic_string<char>}
+In file included from research/p192_round72_tail_multipoint_20261130/../p192_fp5_velu_20261129/replay/replay.cpp:4,
+                 from research/p192_degree311_round72_endpoint_20261130/build/frozen-extractor.inc:3,
+                 from research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:3:
+/workspace/.p192-replay-deps/nlohmann/json.hpp:23001:10: note: candidate: ‘template<class ScalarType>  requires  is_scalar_v<ScalarType> bool nlohmann::json_abi_v3_11_3::basic_json<ObjectType, ArrayType, StringType, BooleanType, NumberIntegerType, NumberUnsignedType, NumberFloatType, AllocatorType, JSONSerializer, BinaryType, CustomBaseClass>::operator==(ScalarType) const [with ObjectType = std::map; ArrayType = std::vector; StringType = std::__cxx11::basic_string<char>; BooleanType = bool; NumberIntegerType = long int; NumberUnsignedType = long unsigned int; NumberFloatType = double; AllocatorType = std::allocator; JSONSerializer = nlohmann::json_abi_v3_11_3::adl_serializer; BinaryType = std::vector<unsigned char>; CustomBaseClass = void]’ (reversed)
+23001 |     bool operator==(ScalarType rhs) const noexcept
+      |          ^~~~~~~~
+/workspace/.p192-replay-deps/nlohmann/json.hpp:23001:10: note:   template argument deduction/substitution failed:
+/workspace/.p192-replay-deps/nlohmann/json.hpp:23001:10: note: constraints not satisfied
+/workspace/.p192-replay-deps/nlohmann/json.hpp: In substitution of ‘template<class ScalarType>  requires  is_scalar_v<ScalarType> bool nlohmann::json_abi_v3_11_3::basic_json<>::operator==(ScalarType) const [with ScalarType = std::map]’:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237:   required from here
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/workspace/.p192-replay-deps/nlohmann/json.hpp:23001:10:   required by the constraints of ‘template<template<class, class, class ...> class ObjectType, template<class, class ...> class ArrayType, class StringType, class BooleanType, class NumberIntegerType, class NumberUnsignedType, class NumberFloatType, template<class> class AllocatorType, template<class, class> class JSONSerializer, class BinaryType, class CustomBaseClass> template<class ScalarType>  requires  is_scalar_v<ScalarType> bool nlohmann::json_abi_v3_11_3::basic_json<ObjectType, ArrayType, StringType, BooleanType, NumberIntegerType, NumberUnsignedType, NumberFloatType, AllocatorType, JSONSerializer, BinaryType, CustomBaseClass>::operator==(ScalarType) const’
+/workspace/.p192-replay-deps/nlohmann/json.hpp:23000:19: note: the expression ‘is_scalar_v<ScalarType> [with ScalarType = std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >]’ evaluated to ‘false’
+23000 |     requires std::is_scalar_v<ScalarType>
+      |              ~~~~~^~~~~~~~~~~~~~~~~~~~~~~
+In file included from research/p192_round72_tail_multipoint_20261130/../p192_fp5_velu_20261129/replay/replay.cpp:3:
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U, class V, class W> bool operator==(const __gmp_expr<T, U>&, const __gmp_expr<V, W>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, signed char)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(signed char, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, unsigned char)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(unsigned char, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, int)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(int, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, unsigned int)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(unsigned int, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, short int)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(short int, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, short unsigned int)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(short unsigned int, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, long int)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(long int, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, long unsigned int)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(long unsigned int, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, float)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(float, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, double)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(double, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/x86_64-linux-gnu/c++/14/bits/c++allocator.h:33,
+                 from /usr/include/c++/14/bits/allocator.h:46,
+                 from /usr/include/c++/14/string:43,
+                 from /usr/include/gmpxx.h:41:
+/usr/include/c++/14/bits/new_allocator.h:215:9: note: candidate: ‘template<class _Up> constexpr bool std::operator==(const __new_allocator<unsigned char>&, const __new_allocator<_Tp>&)’ (reversed)
+  215 |         operator==(const __new_allocator&, const __new_allocator<_Up>&)
+      |         ^~~~~~~~
+/usr/include/c++/14/bits/new_allocator.h:215:9: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::__new_allocator<_Tp>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/new_allocator.h:215:9: note: candidate: ‘template<class _Up> constexpr bool std::operator==(const __new_allocator<char>&, const __new_allocator<_Tp>&)’ (reversed)
+  215 |         operator==(const __new_allocator&, const __new_allocator<_Up>&)
+      |         ^~~~~~~~
+/usr/include/c++/14/bits/new_allocator.h:215:9: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::__new_allocator<_Tp>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/utility:69,
+                 from /usr/include/gmpxx.h:39:
+/usr/include/c++/14/bits/stl_pair.h:1010:5: note: candidate: ‘template<class _T1, class _T2, class _U1, class _U2> constexpr bool std::operator==(const pair<_T1, _T2>&, const pair<_U1, _U2>&)’ (reversed)
+ 1010 |     operator==(const pair<_T1, _T2>& __x, const pair<_U1, _U2>& __y)
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_pair.h:1010:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::pair<_T1, _T2>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/bits/stl_algobase.h:67,
+                 from /usr/include/c++/14/algorithm:60,
+                 from /usr/include/gmpxx.h:40:
+/usr/include/c++/14/bits/stl_iterator.h:527:5: note: candidate: ‘template<class _IteratorL, class _IteratorR> constexpr bool std::operator==(const reverse_iterator<_IteratorL>&, const reverse_iterator<_IteratorR>&) requires requires{{std::operator==::__x->base() == std::operator==::__y->base()} -> decltype(auto) [requires std::convertible_to<<placeholder>, bool>];}’ (reversed)
+  527 |     operator==(const reverse_iterator<_IteratorL>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_iterator.h:527:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::reverse_iterator<_IteratorL>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/stl_iterator.h:1667:5: note: candidate: ‘template<class _IteratorL, class _IteratorR> constexpr bool std::operator==(const move_iterator<_IteratorL>&, const move_iterator<_IteratorR>&) requires requires{{std::operator==::__x->base() == std::operator==::__y->base()} -> decltype(auto) [requires std::convertible_to<<placeholder>, bool>];}’ (reversed)
+ 1667 |     operator==(const move_iterator<_IteratorL>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_iterator.h:1667:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::move_iterator<_IteratorL>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/allocator.h:235:5: note: candidate: ‘template<class _T1, class _T2> constexpr bool std::operator==(const allocator<_CharT>&, const allocator<_T2>&)’ (reversed)
+  235 |     operator==(const allocator<_T1>&, const allocator<_T2>&)
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/allocator.h:235:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::allocator<_CharT>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/bits/basic_string.h:47,
+                 from /usr/include/c++/14/string:54:
+/usr/include/c++/14/string_view:612:5: note: candidate: ‘template<class _CharT, class _Traits> constexpr bool std::operator==(basic_string_view<_CharT, _Traits>, type_identity_t<basic_string_view<_CharT, _Traits> >)’ (reversed)
+  612 |     operator==(basic_string_view<_CharT, _Traits> __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/string_view:612:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘std::basic_string_view<_CharT, _Traits>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/basic_string.h:3772:5: note: candidate: ‘template<class _CharT, class _Traits, class _Alloc> constexpr bool std::operator==(const __cxx11::basic_string<_CharT, _Traits, _Allocator>&, const _CharT*)’ (reversed)
+ 3772 |     operator==(const basic_string<_CharT, _Traits, _Alloc>& __lhs,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/basic_string.h:3772:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::__cxx11::basic_string<_CharT, _Traits, _Allocator>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/bits/uses_allocator_args.h:39,
+                 from /usr/include/c++/14/bits/memory_resource.h:41,
+                 from /usr/include/c++/14/string:68:
+/usr/include/c++/14/tuple:2558:5: note: candidate: ‘template<class ... _TElements, class ... _UElements> constexpr bool std::operator==(const tuple<_UTypes ...>&, const tuple<_Elements ...>&)’ (reversed)
+ 2558 |     operator==(const tuple<_TElements...>& __t,
+      |     ^~~~~~~~
+/usr/include/c++/14/tuple:2558:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::tuple<_UTypes ...>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/functional:59,
+                 from /workspace/.p192-replay-deps/nlohmann/json.hpp:23:
+/usr/include/c++/14/bits/std_function.h:743:5: note: candidate: ‘template<class _Res, class ... _Args> bool std::operator==(const function<_Res(_ArgTypes ...)>&, nullptr_t)’ (reversed)
+  743 |     operator==(const function<_Res(_Args...)>& __f, nullptr_t) noexcept
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/std_function.h:743:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::function<_Res(_ArgTypes ...)>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/memory:78,
+                 from /workspace/.p192-replay-deps/nlohmann/json.hpp:29:
+/usr/include/c++/14/bits/unique_ptr.h:838:5: note: candidate: ‘template<class _Tp, class _Dp, class _Up, class _Ep> bool std::operator==(const unique_ptr<_Tp, _Dp>&, const unique_ptr<_Up, _Ep>&)’ (reversed)
+  838 |     operator==(const unique_ptr<_Tp, _Dp>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/unique_ptr.h:838:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::unique_ptr<_Tp, _Dp>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/unique_ptr.h:846:5: note: candidate: ‘template<class _Tp, class _Dp> bool std::operator==(const unique_ptr<_Tp, _Dp>&, nullptr_t)’ (reversed)
+  846 |     operator==(const unique_ptr<_Tp, _Dp>& __x, nullptr_t) noexcept
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/unique_ptr.h:846:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::unique_ptr<_Tp, _Dp>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/bits/shared_ptr.h:53,
+                 from /usr/include/c++/14/memory:80:
+/usr/include/c++/14/bits/shared_ptr_base.h:1797:5: note: candidate: ‘template<class _Tp1, class _Tp2, __gnu_cxx::_Lock_policy _Lp> bool std::operator==(const __shared_ptr<_Tp1, _Lp>&, const __shared_ptr<_Tp2, _Lp>&)’ (reversed)
+ 1797 |     operator==(const __shared_ptr<_Tp1, _Lp>& __a,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/shared_ptr_base.h:1797:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::__shared_ptr<_Tp1, _Lp>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/shared_ptr_base.h:1803:5: note: candidate: ‘template<class _Tp, __gnu_cxx::_Lock_policy _Lp> bool std::operator==(const __shared_ptr<_Tp, _Lp>&, nullptr_t)’ (reversed)
+ 1803 |     operator==(const __shared_ptr<_Tp, _Lp>& __a, nullptr_t) noexcept
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/shared_ptr_base.h:1803:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::__shared_ptr<_Tp, _Lp>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/shared_ptr.h:554:5: note: candidate: ‘template<class _Tp, class _Up> bool std::operator==(const shared_ptr<_Tp>&, const shared_ptr<_Tp>&)’ (reversed)
+  554 |     operator==(const shared_ptr<_Tp>& __a, const shared_ptr<_Up>& __b) noexcept
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/shared_ptr.h:554:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::shared_ptr<_Tp>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/shared_ptr.h:560:5: note: candidate: ‘template<class _Tp> bool std::operator==(const shared_ptr<_Tp>&, nullptr_t)’ (reversed)
+  560 |     operator==(const shared_ptr<_Tp>& __a, nullptr_t) noexcept
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/shared_ptr.h:560:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::shared_ptr<_Tp>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/ranges:44,
+                 from /workspace/.p192-replay-deps/nlohmann/json.hpp:5164:
+/usr/include/c++/14/optional:1292:5: note: candidate: ‘template<class _Tp> constexpr bool std::operator==(const optional<_Tp>&, nullopt_t)’ (reversed)
+ 1292 |     operator==(const optional<_Tp>& __lhs, nullopt_t) noexcept
+      |     ^~~~~~~~
+/usr/include/c++/14/optional:1292:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::optional<_Tp>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/bits/ios_base.h:46,
+                 from /usr/include/c++/14/streambuf:43,
+                 from /usr/include/c++/14/bits/streambuf_iterator.h:35,
+                 from /usr/include/c++/14/iterator:66,
+                 from /workspace/.p192-replay-deps/nlohmann/json.hpp:28:
+/usr/include/c++/14/system_error:465:3: note: candidate: ‘bool std::operator==(const error_code&, const error_condition&)’ (reversed)
+  465 |   operator==(const error_code& __lhs, const error_condition& __rhs) noexcept
+      |   ^~~~~~~~
+/usr/include/c++/14/system_error:465:32: note:   no known conversion for argument 1 from ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ to ‘const std::error_code&’
+  465 |   operator==(const error_code& __lhs, const error_condition& __rhs) noexcept
+      |              ~~~~~~~~~~~~~~~~~~^~~~~
+In file included from /usr/include/c++/14/iosfwd:42,
+                 from /usr/include/gmpxx.h:35:
+/usr/include/c++/14/bits/postypes.h:192:5: note: candidate: ‘template<class _StateT> bool std::operator==(const fpos<_StateT>&, const fpos<_StateT>&)’
+  192 |     operator==(const fpos<_StateT>& __lhs, const fpos<_StateT>& __rhs)
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/postypes.h:192:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::fpos<_StateT>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/stl_iterator.h:586:5: note: candidate: ‘template<class _Iterator> constexpr bool std::operator==(const reverse_iterator<_IteratorL>&, const reverse_iterator<_IteratorL>&) requires requires{{std::operator==::__x->base() == std::operator==::__y->base()} -> decltype(auto) [requires std::convertible_to<<placeholder>, bool>];}’
+  586 |     operator==(const reverse_iterator<_Iterator>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_iterator.h:586:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::reverse_iterator<_IteratorL>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/stl_iterator.h:1737:5: note: candidate: ‘template<class _Iterator> constexpr bool std::operator==(const move_iterator<_IteratorL>&, const move_iterator<_IteratorL>&)’
+ 1737 |     operator==(const move_iterator<_Iterator>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_iterator.h:1737:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::move_iterator<_IteratorL>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/basic_string.h:3755:5: note: candidate: ‘template<class _CharT, class _Traits, class _Alloc> constexpr bool std::operator==(const __cxx11::basic_string<_CharT, _Traits, _Allocator>&, const __cxx11::basic_string<_CharT, _Traits, _Allocator>&)’
+ 3755 |     operator==(const basic_string<_CharT, _Traits, _Alloc>& __lhs,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/basic_string.h:3755:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::__cxx11::basic_string<_CharT, _Traits, _Allocator>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/unordered_map:41,
+                 from /usr/include/c++/14/functional:63:
+/usr/include/c++/14/bits/unordered_map.h:2144:5: note: candidate: ‘template<class _Key1, class _Tp1, class _Hash1, class _Pred1, class _Alloc1> bool std::operator==(const unordered_map<_Key1, _Tp1, _Hash1, _Pred1, _Alloc1>&, const unordered_map<_Key1, _Tp1, _Hash1, _Pred1, _Alloc1>&)’
+ 2144 |     operator==(const unordered_map<_Key, _Tp, _Hash, _Pred, _Alloc>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/unordered_map.h:2144:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::unordered_map<_Key1, _Tp1, _Hash1, _Pred1, _Alloc1>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/unordered_map.h:2158:5: note: candidate: ‘template<class _Key1, class _Tp1, class _Hash1, class _Pred1, class _Alloc1> bool std::operator==(const unordered_multimap<_Key1, _Tp1, _Hash1, _Pred1, _Alloc1>&, const unordered_multimap<_Key1, _Tp1, _Hash1, _Pred1, _Alloc1>&)’
+ 2158 |     operator==(const unordered_multimap<_Key, _Tp, _Hash, _Pred, _Alloc>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/unordered_map.h:2158:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::unordered_multimap<_Key1, _Tp1, _Hash1, _Pred1, _Alloc1>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/vector:66,
+                 from /usr/include/c++/14/functional:64:
+/usr/include/c++/14/bits/stl_vector.h:2050:5: note: candidate: ‘template<class _Tp, class _Alloc> constexpr bool std::operator==(const vector<_Tp, _Alloc>&, const vector<_Tp, _Alloc>&)’
+ 2050 |     operator==(const vector<_Tp, _Alloc>& __x, const vector<_Tp, _Alloc>& __y)
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_vector.h:2050:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::vector<_Tp, _Alloc>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/functional:65:
+/usr/include/c++/14/array:303:5: note: candidate: ‘template<class _Tp, long unsigned int _Nm> constexpr bool std::operator==(const array<_Tp, _Nm>&, const array<_Tp, _Nm>&)’
+  303 |     operator==(const array<_Tp, _Nm>& __one, const array<_Tp, _Nm>& __two)
+      |     ^~~~~~~~
+/usr/include/c++/14/array:303:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::array<_Tp, _Nm>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/streambuf_iterator.h:234:5: note: candidate: ‘template<class _CharT, class _Traits> bool std::operator==(const istreambuf_iterator<_CharT, _Traits>&, const istreambuf_iterator<_CharT, _Traits>&)’
+  234 |     operator==(const istreambuf_iterator<_CharT, _Traits>& __a,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/streambuf_iterator.h:234:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::istreambuf_iterator<_CharT, _Traits>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/forward_list:42,
+                 from /workspace/.p192-replay-deps/nlohmann/json.hpp:162:
+/usr/include/c++/14/bits/forward_list.tcc:393:5: note: candidate: ‘template<class _Tp, class _Alloc> bool std::operator==(const forward_list<_Tp, _Alloc>&, const forward_list<_Tp, _Alloc>&)’
+  393 |     operator==(const forward_list<_Tp, _Alloc>& __lx,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/forward_list.tcc:393:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::forward_list<_Tp, _Alloc>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/map:63,
+                 from /workspace/.p192-replay-deps/nlohmann/json.hpp:164:
+/usr/include/c++/14/bits/stl_map.h:1512:5: note: candidate: ‘template<class _Key, class _Tp, class _Compare, class _Alloc> bool std::operator==(const map<_Key, _Tp, _Compare, _Allocator>&, const map<_Key, _Tp, _Compare, _Allocator>&)’
+ 1512 |     operator==(const map<_Key, _Tp, _Compare, _Alloc>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_map.h:1512:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::map<_Key, _Tp, _Compare, _Allocator>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/map:64:
+/usr/include/c++/14/bits/stl_multimap.h:1134:5: note: candidate: ‘template<class _Key, class _Tp, class _Compare, class _Alloc> bool std::operator==(const multimap<_Key, _Tp, _Compare, _Allocator>&, const multimap<_Key, _Tp, _Compare, _Allocator>&)’
+ 1134 |     operator==(const multimap<_Key, _Tp, _Compare, _Alloc>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_multimap.h:1134:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::multimap<_Key, _Tp, _Compare, _Allocator>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/valarray:605,
+                 from /workspace/.p192-replay-deps/nlohmann/json.hpp:170:
+/usr/include/c++/14/bits/valarray_after.h:417:5: note: candidate: ‘template<class _Dom1, class _Dom2> std::_Expr<std::__detail::_BinClos<std::__equal_to, std::_Expr, std::_Expr, _Dom1, _Dom2>, typename std::__fun<std::__equal_to, typename _Dom1::value_type>::result_type> std::operator==(const _Expr<_Dom1, typename _Dom1::value_type>&, const _Expr<_Dom2, typename _Dom2::value_type>&)’
+  417 |     _DEFINE_EXPR_BINARY_OPERATOR(==, struct std::__equal_to)
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/bits/valarray_after.h:417:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::_Expr<_Dom1, typename _Dom1::value_type>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/valarray_after.h:417:5: note: candidate: ‘template<class _Dom> std::_Expr<std::__detail::_BinClos<std::__equal_to, std::_Expr, std::_Constant, _Dom, typename _Dom::value_type>, typename std::__fun<std::__equal_to, typename _Dom1::value_type>::result_type> std::operator==(const _Expr<_Dom1, typename _Dom1::value_type>&, const typename _Dom::value_type&)’
+  417 |     _DEFINE_EXPR_BINARY_OPERATOR(==, struct std::__equal_to)
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/bits/valarray_after.h:417:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::_Expr<_Dom1, typename _Dom1::value_type>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/valarray_after.h:417:5: note: candidate: ‘template<class _Dom> std::_Expr<std::__detail::_BinClos<std::__equal_to, std::_Constant, std::_Expr, typename _Dom::value_type, _Dom>, typename std::__fun<std::__equal_to, typename _Dom1::value_type>::result_type> std::operator==(const typename _Dom::value_type&, const _Expr<_Dom1, typename _Dom1::value_type>&)’
+  417 |     _DEFINE_EXPR_BINARY_OPERATOR(==, struct std::__equal_to)
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/bits/valarray_after.h:417:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::_Expr<_Dom1, typename _Dom1::value_type>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/valarray_after.h:417:5: note: candidate: ‘template<class _Dom> std::_Expr<std::__detail::_BinClos<std::__equal_to, std::_Expr, std::_ValArray, _Dom, typename _Dom::value_type>, typename std::__fun<std::__equal_to, typename _Dom1::value_type>::result_type> std::operator==(const _Expr<_Dom1, typename _Dom1::value_type>&, const valarray<typename _Dom::value_type>&)’
+  417 |     _DEFINE_EXPR_BINARY_OPERATOR(==, struct std::__equal_to)
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/bits/valarray_after.h:417:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::_Expr<_Dom1, typename _Dom1::value_type>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/valarray_after.h:417:5: note: candidate: ‘template<class _Dom> std::_Expr<std::__detail::_BinClos<std::__equal_to, std::_ValArray, std::_Expr, typename _Dom::value_type, _Dom>, typename std::__fun<std::__equal_to, typename _Dom1::value_type>::result_type> std::operator==(const valarray<typename _Dom::value_type>&, const _Expr<_Dom1, typename _Dom1::value_type>&)’
+  417 |     _DEFINE_EXPR_BINARY_OPERATOR(==, struct std::__equal_to)
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/bits/valarray_after.h:417:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::_Expr<_Dom1, typename _Dom1::value_type>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/valarray:1208:1: note: candidate: ‘template<class _Tp> std::_Expr<std::__detail::_BinClos<std::__equal_to, std::_ValArray, std::_ValArray, _Tp, _Tp>, typename std::__fun<std::__equal_to, _Tp>::result_type> std::operator==(const valarray<_Tp>&, const valarray<_Tp>&)’
+ 1208 | _DEFINE_BINARY_OPERATOR(==, __equal_to)
+      | ^~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/valarray:1208:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::valarray<_Tp>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/valarray:1208:1: note: candidate: ‘template<class _Tp> std::_Expr<std::__detail::_BinClos<std::__equal_to, std::_ValArray, std::_Constant, _Tp, _Tp>, typename std::__fun<std::__equal_to, _Tp>::result_type> std::operator==(const valarray<_Tp>&, const typename valarray<_Tp>::value_type&)’
+ 1208 | _DEFINE_BINARY_OPERATOR(==, __equal_to)
+      | ^~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/valarray:1208:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::valarray<_Tp>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/valarray:1208:1: note: candidate: ‘template<class _Tp> std::_Expr<std::__detail::_BinClos<std::__equal_to, std::_Constant, std::_ValArray, _Tp, _Tp>, typename std::__fun<std::__equal_to, _Tp>::result_type> std::operator==(const typename valarray<_Tp>::value_type&, const valarray<_Tp>&)’
+ 1208 | _DEFINE_BINARY_OPERATOR(==, __equal_to)
+      | ^~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/valarray:1208:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::valarray<_Tp>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/optional:1232:5: note: candidate: ‘template<class _Tp, class _Up> constexpr std::__optional_eq_t<_Tp, _Up> std::operator==(const optional<_Tp>&, const optional<_Up>&)’
+ 1232 |     operator==(const optional<_Tp>& __lhs, const optional<_Up>& __rhs)
+      |     ^~~~~~~~
+/usr/include/c++/14/optional:1232:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::optional<_Tp>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/optional:1360:5: note: candidate: ‘template<class _Tp, class _Up> constexpr std::__optional_eq_t<_Tp, _Up> std::operator==(const optional<_Tp>&, const _Up&)’
+ 1360 |     operator==(const optional<_Tp>& __lhs, const _Up& __rhs)
+      |     ^~~~~~~~
+/usr/include/c++/14/optional:1360:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::optional<_Tp>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/optional:1366:5: note: candidate: ‘template<class _Tp, class _Up> constexpr std::__optional_eq_t<_Up, _Tp> std::operator==(const _Up&, const optional<_Tp>&)’
+ 1366 |     operator==(const _Up& __lhs, const optional<_Tp>& __rhs)
+      |     ^~~~~~~~
+/usr/include/c++/14/optional:1366:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘const nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::optional<_Tp>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/format:52,
+                 from /usr/include/c++/14/bits/chrono_io.h:39,
+                 from /usr/include/c++/14/chrono:3360,
+                 from research/p192_round72_tail_multipoint_20261130/../p192_fp5_velu_20261129/replay/replay.cpp:7:
+/usr/include/c++/14/variant:1266:3: note: candidate: ‘template<class ... _Types> constexpr bool std::operator==(const variant<_Types ...>&, const variant<_Types ...>&)’
+ 1266 |   _VARIANT_RELATION_FUNCTION_TEMPLATE(==, equal)
+      |   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/variant:1266:3: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::variant<_Types ...>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/set:63,
+                 from research/p192_round72_tail_multipoint_20261130/../p192_fp5_velu_20261129/replay/replay.cpp:11:
+/usr/include/c++/14/bits/stl_set.h:987:5: note: candidate: ‘template<class _Key, class _Compare, class _Alloc> bool std::operator==(const set<_Key, _Compare, _Allocator>&, const set<_Key, _Compare, _Allocator>&)’
+  987 |     operator==(const set<_Key, _Compare, _Alloc>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_set.h:987:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::set<_Key, _Compare, _Allocator>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+In file included from /usr/include/c++/14/set:64:
+/usr/include/c++/14/bits/stl_multiset.h:973:5: note: candidate: ‘template<class _Key, class _Compare, class _Alloc> bool std::operator==(const multiset<_Key, _Compare, _Allocator>&, const multiset<_Key, _Compare, _Allocator>&)’
+  973 |     operator==(const multiset<_Key, _Compare, _Alloc>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_multiset.h:973:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:99:237: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::multiset<_Key, _Compare, _Allocator>’
+   99 | void verify_bound_files(const J &report){require(report.at("files").is_object()&&!report.at("files").empty(),"missing file bindings");for(auto it=report["files"].begin();it!=report["files"].end();++it)require(digest(it.key())==it.value(),"bound file changed: "+it.key());}
+      |                                                                                                                                                                                                                                             ^
+/usr/include/c++/14/bits/allocator.h:214:7: note: candidate: ‘constexpr bool std::operator==(const allocator<unsigned char>&, const allocator<unsigned char>&)’
+  214 |       operator==(const allocator&, const allocator&) _GLIBCXX_NOTHROW
+      |       ^~~~~~~~
+/usr/include/c++/14/bits/allocator.h:214:18: note:   no known conversion for argument 1 from ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} to ‘const std::allocator<unsigned char>&’
+  214 |       operator==(const allocator&, const allocator&) _GLIBCXX_NOTHROW
+      |                  ^~~~~~~~~~~~~~~~
+/usr/include/c++/14/bits/allocator.h:214:7: note: candidate: ‘constexpr bool std::operator==(const allocator<char>&, const allocator<char>&)’
+  214 |       operator==(const allocator&, const allocator&) _GLIBCXX_NOTHROW
+      |       ^~~~~~~~
+/usr/include/c++/14/bits/allocator.h:214:18: note:   no known conversion for argument 1 from ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} to ‘const std::allocator<char>&’
+  214 |       operator==(const allocator&, const allocator&) _GLIBCXX_NOTHROW
+      |                  ^~~~~~~~~~~~~~~~
+/usr/include/c++/14/system_error:449:3: note: candidate: ‘bool std::operator==(const error_code&, const error_code&)’
+  449 |   operator==(const error_code& __lhs, const error_code& __rhs) noexcept
+      |   ^~~~~~~~
+/usr/include/c++/14/system_error:449:32: note:   no known conversion for argument 1 from ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} to ‘const std::error_code&’
+  449 |   operator==(const error_code& __lhs, const error_code& __rhs) noexcept
+      |              ~~~~~~~~~~~~~~~~~~^~~~~
+/usr/include/c++/14/system_error:480:3: note: candidate: ‘bool std::operator==(const error_condition&, const error_condition&)’
+  480 |   operator==(const error_condition& __lhs,
+      |   ^~~~~~~~
+/usr/include/c++/14/system_error:480:37: note:   no known conversion for argument 1 from ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} to ‘const std::error_condition&’
+  480 |   operator==(const error_condition& __lhs,
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~~~~
+/usr/include/c++/14/variant:1273:18: note: candidate: ‘constexpr bool std::operator==(monostate, monostate)’
+ 1273 |   constexpr bool operator==(monostate, monostate) noexcept { return true; }
+      |                  ^~~~~~~~
+/usr/include/c++/14/variant:1273:29: note:   no known conversion for argument 1 from ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} to ‘std::monostate’
+ 1273 |   constexpr bool operator==(monostate, monostate) noexcept { return true; }
+      |                             ^~~~~~~~~
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp: In function ‘J endpoint311::validate_transport(const Base&, const MapData&, const std::filesystem::__cxx11::path&, const J&, const std::filesystem::__cxx11::path&, const J&, const std::filesystem::__cxx11::path&)’:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:113: error: no match for ‘operator==’ (operand types are ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} and ‘nlohmann::json_abi_v3_11_3::basic_json<>’)
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                 ~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+      |                                                                                                       |                   |
+      |                                                                                                       |                   nlohmann::json_abi_v3_11_3::basic_json<>
+      |                                                                                                       std::string {aka std::__cxx11::basic_string<char>}
+/workspace/.p192-replay-deps/nlohmann/json.hpp:23001:10: note: candidate: ‘template<class ScalarType>  requires  is_scalar_v<ScalarType> bool nlohmann::json_abi_v3_11_3::basic_json<ObjectType, ArrayType, StringType, BooleanType, NumberIntegerType, NumberUnsignedType, NumberFloatType, AllocatorType, JSONSerializer, BinaryType, CustomBaseClass>::operator==(ScalarType) const [with ObjectType = std::map; ArrayType = std::vector; StringType = std::__cxx11::basic_string<char>; BooleanType = bool; NumberIntegerType = long int; NumberUnsignedType = long unsigned int; NumberFloatType = double; AllocatorType = std::allocator; JSONSerializer = nlohmann::json_abi_v3_11_3::adl_serializer; BinaryType = std::vector<unsigned char>; CustomBaseClass = void]’ (reversed)
+23001 |     bool operator==(ScalarType rhs) const noexcept
+      |          ^~~~~~~~
+/workspace/.p192-replay-deps/nlohmann/json.hpp:23001:10: note:   template argument deduction/substitution failed:
+/workspace/.p192-replay-deps/nlohmann/json.hpp:23001:10: note: constraints not satisfied
+/workspace/.p192-replay-deps/nlohmann/json.hpp: In substitution of ‘template<class ScalarType>  requires  is_scalar_v<ScalarType> bool nlohmann::json_abi_v3_11_3::basic_json<>::operator==(ScalarType) const [with ScalarType = std::map]’:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124:   required from here
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/workspace/.p192-replay-deps/nlohmann/json.hpp:23001:10:   required by the constraints of ‘template<template<class, class, class ...> class ObjectType, template<class, class ...> class ArrayType, class StringType, class BooleanType, class NumberIntegerType, class NumberUnsignedType, class NumberFloatType, template<class> class AllocatorType, template<class, class> class JSONSerializer, class BinaryType, class CustomBaseClass> template<class ScalarType>  requires  is_scalar_v<ScalarType> bool nlohmann::json_abi_v3_11_3::basic_json<ObjectType, ArrayType, StringType, BooleanType, NumberIntegerType, NumberUnsignedType, NumberFloatType, AllocatorType, JSONSerializer, BinaryType, CustomBaseClass>::operator==(ScalarType) const’
+/workspace/.p192-replay-deps/nlohmann/json.hpp:23000:19: note: the expression ‘is_scalar_v<ScalarType> [with ScalarType = std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >]’ evaluated to ‘false’
+23000 |     requires std::is_scalar_v<ScalarType>
+      |              ~~~~~^~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U, class V, class W> bool operator==(const __gmp_expr<T, U>&, const __gmp_expr<V, W>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, signed char)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(signed char, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, unsigned char)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(unsigned char, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, int)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(int, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, unsigned int)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(unsigned int, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, short int)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(short int, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, short unsigned int)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(short unsigned int, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, long int)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(long int, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, long unsigned int)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(long unsigned int, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, float)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(float, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(const __gmp_expr<T, U>&, double)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/gmpxx.h:3339:1: note: candidate: ‘template<class T, class U> bool operator==(double, const __gmp_expr<T, U>&)’ (reversed)
+ 3339 | __GMP_DEFINE_BINARY_TYPE_FUNCTION(bool, operator==, __gmp_binary_equal)
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/gmpxx.h:3339:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const __gmp_expr<T, U>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/new_allocator.h:215:9: note: candidate: ‘template<class _Up> constexpr bool std::operator==(const __new_allocator<unsigned char>&, const __new_allocator<_Tp>&)’ (reversed)
+  215 |         operator==(const __new_allocator&, const __new_allocator<_Up>&)
+      |         ^~~~~~~~
+/usr/include/c++/14/bits/new_allocator.h:215:9: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::__new_allocator<_Tp>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/new_allocator.h:215:9: note: candidate: ‘template<class _Up> constexpr bool std::operator==(const __new_allocator<char>&, const __new_allocator<_Tp>&)’ (reversed)
+  215 |         operator==(const __new_allocator&, const __new_allocator<_Up>&)
+      |         ^~~~~~~~
+/usr/include/c++/14/bits/new_allocator.h:215:9: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::__new_allocator<_Tp>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/stl_pair.h:1010:5: note: candidate: ‘template<class _T1, class _T2, class _U1, class _U2> constexpr bool std::operator==(const pair<_T1, _T2>&, const pair<_U1, _U2>&)’ (reversed)
+ 1010 |     operator==(const pair<_T1, _T2>& __x, const pair<_U1, _U2>& __y)
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_pair.h:1010:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::pair<_T1, _T2>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/stl_iterator.h:527:5: note: candidate: ‘template<class _IteratorL, class _IteratorR> constexpr bool std::operator==(const reverse_iterator<_IteratorL>&, const reverse_iterator<_IteratorR>&) requires requires{{std::operator==::__x->base() == std::operator==::__y->base()} -> decltype(auto) [requires std::convertible_to<<placeholder>, bool>];}’ (reversed)
+  527 |     operator==(const reverse_iterator<_IteratorL>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_iterator.h:527:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::reverse_iterator<_IteratorL>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/stl_iterator.h:1667:5: note: candidate: ‘template<class _IteratorL, class _IteratorR> constexpr bool std::operator==(const move_iterator<_IteratorL>&, const move_iterator<_IteratorR>&) requires requires{{std::operator==::__x->base() == std::operator==::__y->base()} -> decltype(auto) [requires std::convertible_to<<placeholder>, bool>];}’ (reversed)
+ 1667 |     operator==(const move_iterator<_IteratorL>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_iterator.h:1667:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::move_iterator<_IteratorL>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/allocator.h:235:5: note: candidate: ‘template<class _T1, class _T2> constexpr bool std::operator==(const allocator<_CharT>&, const allocator<_T2>&)’ (reversed)
+  235 |     operator==(const allocator<_T1>&, const allocator<_T2>&)
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/allocator.h:235:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::allocator<_CharT>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/string_view:612:5: note: candidate: ‘template<class _CharT, class _Traits> constexpr bool std::operator==(basic_string_view<_CharT, _Traits>, type_identity_t<basic_string_view<_CharT, _Traits> >)’ (reversed)
+  612 |     operator==(basic_string_view<_CharT, _Traits> __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/string_view:612:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘std::basic_string_view<_CharT, _Traits>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/basic_string.h:3772:5: note: candidate: ‘template<class _CharT, class _Traits, class _Alloc> constexpr bool std::operator==(const __cxx11::basic_string<_CharT, _Traits, _Allocator>&, const _CharT*)’ (reversed)
+ 3772 |     operator==(const basic_string<_CharT, _Traits, _Alloc>& __lhs,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/basic_string.h:3772:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::__cxx11::basic_string<_CharT, _Traits, _Allocator>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/tuple:2558:5: note: candidate: ‘template<class ... _TElements, class ... _UElements> constexpr bool std::operator==(const tuple<_UTypes ...>&, const tuple<_Elements ...>&)’ (reversed)
+ 2558 |     operator==(const tuple<_TElements...>& __t,
+      |     ^~~~~~~~
+/usr/include/c++/14/tuple:2558:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::tuple<_UTypes ...>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/std_function.h:743:5: note: candidate: ‘template<class _Res, class ... _Args> bool std::operator==(const function<_Res(_ArgTypes ...)>&, nullptr_t)’ (reversed)
+  743 |     operator==(const function<_Res(_Args...)>& __f, nullptr_t) noexcept
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/std_function.h:743:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::function<_Res(_ArgTypes ...)>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/unique_ptr.h:838:5: note: candidate: ‘template<class _Tp, class _Dp, class _Up, class _Ep> bool std::operator==(const unique_ptr<_Tp, _Dp>&, const unique_ptr<_Up, _Ep>&)’ (reversed)
+  838 |     operator==(const unique_ptr<_Tp, _Dp>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/unique_ptr.h:838:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::unique_ptr<_Tp, _Dp>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/unique_ptr.h:846:5: note: candidate: ‘template<class _Tp, class _Dp> bool std::operator==(const unique_ptr<_Tp, _Dp>&, nullptr_t)’ (reversed)
+  846 |     operator==(const unique_ptr<_Tp, _Dp>& __x, nullptr_t) noexcept
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/unique_ptr.h:846:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::unique_ptr<_Tp, _Dp>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/shared_ptr_base.h:1797:5: note: candidate: ‘template<class _Tp1, class _Tp2, __gnu_cxx::_Lock_policy _Lp> bool std::operator==(const __shared_ptr<_Tp1, _Lp>&, const __shared_ptr<_Tp2, _Lp>&)’ (reversed)
+ 1797 |     operator==(const __shared_ptr<_Tp1, _Lp>& __a,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/shared_ptr_base.h:1797:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::__shared_ptr<_Tp1, _Lp>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/shared_ptr_base.h:1803:5: note: candidate: ‘template<class _Tp, __gnu_cxx::_Lock_policy _Lp> bool std::operator==(const __shared_ptr<_Tp, _Lp>&, nullptr_t)’ (reversed)
+ 1803 |     operator==(const __shared_ptr<_Tp, _Lp>& __a, nullptr_t) noexcept
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/shared_ptr_base.h:1803:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::__shared_ptr<_Tp, _Lp>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/shared_ptr.h:554:5: note: candidate: ‘template<class _Tp, class _Up> bool std::operator==(const shared_ptr<_Tp>&, const shared_ptr<_Tp>&)’ (reversed)
+  554 |     operator==(const shared_ptr<_Tp>& __a, const shared_ptr<_Up>& __b) noexcept
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/shared_ptr.h:554:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::shared_ptr<_Tp>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/shared_ptr.h:560:5: note: candidate: ‘template<class _Tp> bool std::operator==(const shared_ptr<_Tp>&, nullptr_t)’ (reversed)
+  560 |     operator==(const shared_ptr<_Tp>& __a, nullptr_t) noexcept
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/shared_ptr.h:560:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::shared_ptr<_Tp>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/optional:1292:5: note: candidate: ‘template<class _Tp> constexpr bool std::operator==(const optional<_Tp>&, nullopt_t)’ (reversed)
+ 1292 |     operator==(const optional<_Tp>& __lhs, nullopt_t) noexcept
+      |     ^~~~~~~~
+/usr/include/c++/14/optional:1292:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::optional<_Tp>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/system_error:465:3: note: candidate: ‘bool std::operator==(const error_code&, const error_condition&)’ (reversed)
+  465 |   operator==(const error_code& __lhs, const error_condition& __rhs) noexcept
+      |   ^~~~~~~~
+/usr/include/c++/14/system_error:465:32: note:   no known conversion for argument 1 from ‘nlohmann::json_abi_v3_11_3::basic_json<>’ to ‘const std::error_code&’
+  465 |   operator==(const error_code& __lhs, const error_condition& __rhs) noexcept
+      |              ~~~~~~~~~~~~~~~~~~^~~~~
+/usr/include/c++/14/bits/postypes.h:192:5: note: candidate: ‘template<class _StateT> bool std::operator==(const fpos<_StateT>&, const fpos<_StateT>&)’
+  192 |     operator==(const fpos<_StateT>& __lhs, const fpos<_StateT>& __rhs)
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/postypes.h:192:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::fpos<_StateT>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/stl_iterator.h:586:5: note: candidate: ‘template<class _Iterator> constexpr bool std::operator==(const reverse_iterator<_IteratorL>&, const reverse_iterator<_IteratorL>&) requires requires{{std::operator==::__x->base() == std::operator==::__y->base()} -> decltype(auto) [requires std::convertible_to<<placeholder>, bool>];}’
+  586 |     operator==(const reverse_iterator<_Iterator>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_iterator.h:586:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::reverse_iterator<_IteratorL>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/stl_iterator.h:1737:5: note: candidate: ‘template<class _Iterator> constexpr bool std::operator==(const move_iterator<_IteratorL>&, const move_iterator<_IteratorL>&)’
+ 1737 |     operator==(const move_iterator<_Iterator>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_iterator.h:1737:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::move_iterator<_IteratorL>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/basic_string.h:3755:5: note: candidate: ‘template<class _CharT, class _Traits, class _Alloc> constexpr bool std::operator==(const __cxx11::basic_string<_CharT, _Traits, _Allocator>&, const __cxx11::basic_string<_CharT, _Traits, _Allocator>&)’
+ 3755 |     operator==(const basic_string<_CharT, _Traits, _Alloc>& __lhs,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/basic_string.h:3755:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::__cxx11::basic_string<_CharT, _Traits, _Allocator>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/unordered_map.h:2144:5: note: candidate: ‘template<class _Key1, class _Tp1, class _Hash1, class _Pred1, class _Alloc1> bool std::operator==(const unordered_map<_Key1, _Tp1, _Hash1, _Pred1, _Alloc1>&, const unordered_map<_Key1, _Tp1, _Hash1, _Pred1, _Alloc1>&)’
+ 2144 |     operator==(const unordered_map<_Key, _Tp, _Hash, _Pred, _Alloc>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/unordered_map.h:2144:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::unordered_map<_Key1, _Tp1, _Hash1, _Pred1, _Alloc1>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/unordered_map.h:2158:5: note: candidate: ‘template<class _Key1, class _Tp1, class _Hash1, class _Pred1, class _Alloc1> bool std::operator==(const unordered_multimap<_Key1, _Tp1, _Hash1, _Pred1, _Alloc1>&, const unordered_multimap<_Key1, _Tp1, _Hash1, _Pred1, _Alloc1>&)’
+ 2158 |     operator==(const unordered_multimap<_Key, _Tp, _Hash, _Pred, _Alloc>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/unordered_map.h:2158:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::unordered_multimap<_Key1, _Tp1, _Hash1, _Pred1, _Alloc1>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/stl_vector.h:2050:5: note: candidate: ‘template<class _Tp, class _Alloc> constexpr bool std::operator==(const vector<_Tp, _Alloc>&, const vector<_Tp, _Alloc>&)’
+ 2050 |     operator==(const vector<_Tp, _Alloc>& __x, const vector<_Tp, _Alloc>& __y)
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_vector.h:2050:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::vector<_Tp, _Alloc>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/array:303:5: note: candidate: ‘template<class _Tp, long unsigned int _Nm> constexpr bool std::operator==(const array<_Tp, _Nm>&, const array<_Tp, _Nm>&)’
+  303 |     operator==(const array<_Tp, _Nm>& __one, const array<_Tp, _Nm>& __two)
+      |     ^~~~~~~~
+/usr/include/c++/14/array:303:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::array<_Tp, _Nm>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/streambuf_iterator.h:234:5: note: candidate: ‘template<class _CharT, class _Traits> bool std::operator==(const istreambuf_iterator<_CharT, _Traits>&, const istreambuf_iterator<_CharT, _Traits>&)’
+  234 |     operator==(const istreambuf_iterator<_CharT, _Traits>& __a,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/streambuf_iterator.h:234:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::istreambuf_iterator<_CharT, _Traits>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/forward_list.tcc:393:5: note: candidate: ‘template<class _Tp, class _Alloc> bool std::operator==(const forward_list<_Tp, _Alloc>&, const forward_list<_Tp, _Alloc>&)’
+  393 |     operator==(const forward_list<_Tp, _Alloc>& __lx,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/forward_list.tcc:393:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::forward_list<_Tp, _Alloc>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/stl_map.h:1512:5: note: candidate: ‘template<class _Key, class _Tp, class _Compare, class _Alloc> bool std::operator==(const map<_Key, _Tp, _Compare, _Allocator>&, const map<_Key, _Tp, _Compare, _Allocator>&)’
+ 1512 |     operator==(const map<_Key, _Tp, _Compare, _Alloc>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_map.h:1512:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::map<_Key, _Tp, _Compare, _Allocator>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/stl_multimap.h:1134:5: note: candidate: ‘template<class _Key, class _Tp, class _Compare, class _Alloc> bool std::operator==(const multimap<_Key, _Tp, _Compare, _Allocator>&, const multimap<_Key, _Tp, _Compare, _Allocator>&)’
+ 1134 |     operator==(const multimap<_Key, _Tp, _Compare, _Alloc>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_multimap.h:1134:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::multimap<_Key, _Tp, _Compare, _Allocator>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/valarray_after.h:417:5: note: candidate: ‘template<class _Dom1, class _Dom2> std::_Expr<std::__detail::_BinClos<std::__equal_to, std::_Expr, std::_Expr, _Dom1, _Dom2>, typename std::__fun<std::__equal_to, typename _Dom1::value_type>::result_type> std::operator==(const _Expr<_Dom1, typename _Dom1::value_type>&, const _Expr<_Dom2, typename _Dom2::value_type>&)’
+  417 |     _DEFINE_EXPR_BINARY_OPERATOR(==, struct std::__equal_to)
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/bits/valarray_after.h:417:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::_Expr<_Dom1, typename _Dom1::value_type>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/valarray_after.h:417:5: note: candidate: ‘template<class _Dom> std::_Expr<std::__detail::_BinClos<std::__equal_to, std::_Expr, std::_Constant, _Dom, typename _Dom::value_type>, typename std::__fun<std::__equal_to, typename _Dom1::value_type>::result_type> std::operator==(const _Expr<_Dom1, typename _Dom1::value_type>&, const typename _Dom::value_type&)’
+  417 |     _DEFINE_EXPR_BINARY_OPERATOR(==, struct std::__equal_to)
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/bits/valarray_after.h:417:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::_Expr<_Dom1, typename _Dom1::value_type>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/valarray_after.h:417:5: note: candidate: ‘template<class _Dom> std::_Expr<std::__detail::_BinClos<std::__equal_to, std::_Constant, std::_Expr, typename _Dom::value_type, _Dom>, typename std::__fun<std::__equal_to, typename _Dom1::value_type>::result_type> std::operator==(const typename _Dom::value_type&, const _Expr<_Dom1, typename _Dom1::value_type>&)’
+  417 |     _DEFINE_EXPR_BINARY_OPERATOR(==, struct std::__equal_to)
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/bits/valarray_after.h:417:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::_Expr<_Dom1, typename _Dom1::value_type>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/valarray_after.h:417:5: note: candidate: ‘template<class _Dom> std::_Expr<std::__detail::_BinClos<std::__equal_to, std::_Expr, std::_ValArray, _Dom, typename _Dom::value_type>, typename std::__fun<std::__equal_to, typename _Dom1::value_type>::result_type> std::operator==(const _Expr<_Dom1, typename _Dom1::value_type>&, const valarray<typename _Dom::value_type>&)’
+  417 |     _DEFINE_EXPR_BINARY_OPERATOR(==, struct std::__equal_to)
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/bits/valarray_after.h:417:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::_Expr<_Dom1, typename _Dom1::value_type>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/valarray_after.h:417:5: note: candidate: ‘template<class _Dom> std::_Expr<std::__detail::_BinClos<std::__equal_to, std::_ValArray, std::_Expr, typename _Dom::value_type, _Dom>, typename std::__fun<std::__equal_to, typename _Dom1::value_type>::result_type> std::operator==(const valarray<typename _Dom::value_type>&, const _Expr<_Dom1, typename _Dom1::value_type>&)’
+  417 |     _DEFINE_EXPR_BINARY_OPERATOR(==, struct std::__equal_to)
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/bits/valarray_after.h:417:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::_Expr<_Dom1, typename _Dom1::value_type>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/valarray:1208:1: note: candidate: ‘template<class _Tp> std::_Expr<std::__detail::_BinClos<std::__equal_to, std::_ValArray, std::_ValArray, _Tp, _Tp>, typename std::__fun<std::__equal_to, _Tp>::result_type> std::operator==(const valarray<_Tp>&, const valarray<_Tp>&)’
+ 1208 | _DEFINE_BINARY_OPERATOR(==, __equal_to)
+      | ^~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/valarray:1208:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::valarray<_Tp>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/valarray:1208:1: note: candidate: ‘template<class _Tp> std::_Expr<std::__detail::_BinClos<std::__equal_to, std::_ValArray, std::_Constant, _Tp, _Tp>, typename std::__fun<std::__equal_to, _Tp>::result_type> std::operator==(const valarray<_Tp>&, const typename valarray<_Tp>::value_type&)’
+ 1208 | _DEFINE_BINARY_OPERATOR(==, __equal_to)
+      | ^~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/valarray:1208:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::valarray<_Tp>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/valarray:1208:1: note: candidate: ‘template<class _Tp> std::_Expr<std::__detail::_BinClos<std::__equal_to, std::_Constant, std::_ValArray, _Tp, _Tp>, typename std::__fun<std::__equal_to, _Tp>::result_type> std::operator==(const typename valarray<_Tp>::value_type&, const valarray<_Tp>&)’
+ 1208 | _DEFINE_BINARY_OPERATOR(==, __equal_to)
+      | ^~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/valarray:1208:1: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::valarray<_Tp>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/optional:1232:5: note: candidate: ‘template<class _Tp, class _Up> constexpr std::__optional_eq_t<_Tp, _Up> std::operator==(const optional<_Tp>&, const optional<_Up>&)’
+ 1232 |     operator==(const optional<_Tp>& __lhs, const optional<_Up>& __rhs)
+      |     ^~~~~~~~
+/usr/include/c++/14/optional:1232:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::optional<_Tp>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/optional:1360:5: note: candidate: ‘template<class _Tp, class _Up> constexpr std::__optional_eq_t<_Tp, _Up> std::operator==(const optional<_Tp>&, const _Up&)’
+ 1360 |     operator==(const optional<_Tp>& __lhs, const _Up& __rhs)
+      |     ^~~~~~~~
+/usr/include/c++/14/optional:1360:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::optional<_Tp>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/optional:1366:5: note: candidate: ‘template<class _Tp, class _Up> constexpr std::__optional_eq_t<_Up, _Tp> std::operator==(const _Up&, const optional<_Tp>&)’
+ 1366 |     operator==(const _Up& __lhs, const optional<_Tp>& __rhs)
+      |     ^~~~~~~~
+/usr/include/c++/14/optional:1366:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘nlohmann::json_abi_v3_11_3::basic_json<>’ is not derived from ‘const std::optional<_Tp>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/variant:1266:3: note: candidate: ‘template<class ... _Types> constexpr bool std::operator==(const variant<_Types ...>&, const variant<_Types ...>&)’
+ 1266 |   _VARIANT_RELATION_FUNCTION_TEMPLATE(==, equal)
+      |   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/usr/include/c++/14/variant:1266:3: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::variant<_Types ...>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/stl_set.h:987:5: note: candidate: ‘template<class _Key, class _Compare, class _Alloc> bool std::operator==(const set<_Key, _Compare, _Allocator>&, const set<_Key, _Compare, _Allocator>&)’
+  987 |     operator==(const set<_Key, _Compare, _Alloc>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_set.h:987:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::set<_Key, _Compare, _Allocator>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/stl_multiset.h:973:5: note: candidate: ‘template<class _Key, class _Compare, class _Alloc> bool std::operator==(const multiset<_Key, _Compare, _Allocator>&, const multiset<_Key, _Compare, _Allocator>&)’
+  973 |     operator==(const multiset<_Key, _Compare, _Alloc>& __x,
+      |     ^~~~~~~~
+/usr/include/c++/14/bits/stl_multiset.h:973:5: note:   template argument deduction/substitution failed:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:125:124: note:   ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} is not derived from ‘const std::multiset<_Key, _Compare, _Allocator>’
+  125 |     for(auto it=receipt["input_sha256"].begin();it!=receipt["input_sha256"].end();++it){require(digest(it.key())==it.value(),"transport input hash");if(abs_path(it.key())==abs_path(source_path))source_bound=true;else require(it.key()==reference_file||it.key()==polynomial_file,"unexpected transport input binding");}require(source_bound,"transport source binding absent");
+      |                                                                                                                            ^
+/usr/include/c++/14/bits/allocator.h:214:7: note: candidate: ‘constexpr bool std::operator==(const allocator<unsigned char>&, const allocator<unsigned char>&)’
+  214 |       operator==(const allocator&, const allocator&) _GLIBCXX_NOTHROW
+      |       ^~~~~~~~
+/usr/include/c++/14/bits/allocator.h:214:18: note:   no known conversion for argument 1 from ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} to ‘const std::allocator<unsigned char>&’
+  214 |       operator==(const allocator&, const allocator&) _GLIBCXX_NOTHROW
+      |                  ^~~~~~~~~~~~~~~~
+/usr/include/c++/14/bits/allocator.h:214:7: note: candidate: ‘constexpr bool std::operator==(const allocator<char>&, const allocator<char>&)’
+  214 |       operator==(const allocator&, const allocator&) _GLIBCXX_NOTHROW
+      |       ^~~~~~~~
+/usr/include/c++/14/bits/allocator.h:214:18: note:   no known conversion for argument 1 from ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} to ‘const std::allocator<char>&’
+  214 |       operator==(const allocator&, const allocator&) _GLIBCXX_NOTHROW
+      |                  ^~~~~~~~~~~~~~~~
+/usr/include/c++/14/system_error:449:3: note: candidate: ‘bool std::operator==(const error_code&, const error_code&)’
+  449 |   operator==(const error_code& __lhs, const error_code& __rhs) noexcept
+      |   ^~~~~~~~
+/usr/include/c++/14/system_error:449:32: note:   no known conversion for argument 1 from ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} to ‘const std::error_code&’
+  449 |   operator==(const error_code& __lhs, const error_code& __rhs) noexcept
+      |              ~~~~~~~~~~~~~~~~~~^~~~~
+/usr/include/c++/14/system_error:480:3: note: candidate: ‘bool std::operator==(const error_condition&, const error_condition&)’
+  480 |   operator==(const error_condition& __lhs,
+      |   ^~~~~~~~
+/usr/include/c++/14/system_error:480:37: note:   no known conversion for argument 1 from ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} to ‘const std::error_condition&’
+  480 |   operator==(const error_condition& __lhs,
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~~~~
+/usr/include/c++/14/variant:1273:18: note: candidate: ‘constexpr bool std::operator==(monostate, monostate)’
+ 1273 |   constexpr bool operator==(monostate, monostate) noexcept { return true; }
+      |                  ^~~~~~~~
+/usr/include/c++/14/variant:1273:29: note:   no known conversion for argument 1 from ‘std::string’ {aka ‘std::__cxx11::basic_string<char>’} to ‘std::monostate’
+ 1273 |   constexpr bool operator==(monostate, monostate) noexcept { return true; }
+      |                             ^~~~~~~~~
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:135:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  135 |     for(const std::string name:{"transport_input_import_duration","transport_guards_and_field_setup_duration","transport_coordinate_conversion_duration","transport_target_verification_duration","total_duration"})duration(receipt.at(name));natural(receipt.at("max_rss_kib"));
+      |     ^~~
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:135:240: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  135 |     for(const std::string name:{"transport_input_import_duration","transport_guards_and_field_setup_duration","transport_coordinate_conversion_duration","transport_target_verification_duration","total_duration"})duration(receipt.at(name));natural(receipt.at("max_rss_kib"));
+      |                                                                                                                                                                                                                                                ^~~~~~~
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp: In function ‘J endpoint311::without_observations(J)’:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:199:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  199 |     for(const std::string name:{"G","Q","P","U"})require(j["transport_points"][name].erase("evaluation_duration")==1,"missing evaluation observation");return j;
+      |     ^~~
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:199:152: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  199 |     for(const std::string name:{"G","Q","P","U"})require(j["transport_points"][name].erase("evaluation_duration")==1,"missing evaluation observation");return j;
+      |                                                                                                                                                        ^~~~~~
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp: In function ‘int main(int, char**)’:
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:244:9: warning: this ‘else’ clause does not guard... [-Wmisleading-indentation]
+  244 |         else throw std::runtime_error("unknown mode");write_new(out,result);std::cout<<"completed "<<mode<<'\n';return 0;
+      |         ^~~~
+research/p192_degree311_round72_endpoint_20261130/endpoint.cpp:244:55: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘else’
+  244 |         else throw std::runtime_error("unknown mode");write_new(out,result);std::cout<<"completed "<<mode<<'\n';return 0;
+      |                                                       ^~~~~~~~~
