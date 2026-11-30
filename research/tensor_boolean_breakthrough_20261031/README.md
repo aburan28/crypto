@@ -397,8 +397,37 @@ The null changes only the global wiring of interior ports while preserving the v
     reports `PASS 661 thm 0 trusted`. This is a sufficient, nonoptimal
     envelope. It does not prove the growing-arity oracle or total bit cost.
     [pcc:unverified]
-31. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-32. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+31. **Kernel-checked 2026-11-29:** `GrowingArityQuantifierGap` formalizes the
+    distinction between a subexponential theorem for every fixed arity and a
+    theorem after substituting a growing arity. A concrete cost family
+    `cost(m,L)=2^m` is pointwise subexponential for every `m`, while its
+    diagonal `m=L` is not; hence the quantifier order of the pinned
+    `subexponentialRate_all` theorem alone cannot justify a growing schedule.
+    The module also proves a positive bridge: a uniform binary-exponent bound
+    whose exponent is sublinear after schedule substitution implies the
+    required diagonal `2^(L/k)` rate, with the multiplicative constant made
+    explicit. The countermodel is about logical implication only and is not a
+    lower bound for the actual ECDLP machine. The pinned paper's Proposition
+    7.2 supplies such uniformity only conditionally on (E) and (N); formalizing
+    and verifying that uniform engine bound remains the next engine-side
+    obligation. `lake build GrowingArityQuantifierGap` completes 9,693 jobs,
+    and the staged proof gate reports `PASS 664 thm 0 trusted`.
+    [pcc:unverified]
+32. **Kernel-checked 2026-11-29:** `UniformScheduleBalance` proves the exact
+    schedule arithmetic behind a uniform engine theorem. For the exponent
+    template
+    `A*(mL/r(L)^2) + B*(L/m) + H*(L/r(L))`, substituting `m=r(L)` gives
+    `(A+B+H)*(L/r(L))`. If `r(L)` eventually dominates every fixed multiple
+    of `A+B+H`, Lean proves the exponent is eventually below `L/k` for every
+    `k`, absorbs the finite prefix into an explicit sum constant, and applies
+    the uniform-exponent bridge to obtain the all-length scheduled
+    `C_k*2^(L/k)` bound. The result is exact natural-number arithmetic and
+    keeps the uniform cost estimate as a premise; it does not formalize or
+    discharge paper assumptions (E) and (N). `lake build
+    UniformScheduleBalance` completes 9,694 jobs, and the staged proof gate
+    reports `PASS 670 thm 0 trusted`. [pcc:unverified]
+33. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+34. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 

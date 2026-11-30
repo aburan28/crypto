@@ -1347,6 +1347,26 @@ def p192_degree311_local_timing(ref, since):
                  source=f"{path}@{commit}")
 
 
+def p192_degree311_pari_qualification(ref, since):
+    """External implementation correctness coverage, not a performance series."""
+    path = "research/p192_fp5_velu_20261129/pari/runs/local-20261129-a/result.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        result = json.loads(text)
+        if (result.get("schema") != "p192-degree311-pari-qualification/v1"
+                or result.get("status") != "all_qualification_checks_passed"
+                or not result.get("checks")
+                or not all(value is True for value in result["checks"].values())):
+            continue
+        for name, value in (("named_checks", len(result["checks"])),
+                            ("stored_signed_fixtures", len(result["stored_outputs"])),
+                            ("additional_signed_fixtures", len(result["additional_outputs"]))):
+            emit(f"p192.degree311.pari_qualification.{name}", value, date=date,
+                 problem="p192-degree311-external-correctness", unit="count", better="neutral",
+                 label="PARI 2.19.1 external implementation; same author/host; correctness only",
+                 source=f"{path}@{commit}")
+
+
 def p192_degree311_gmp_replay(ref, since):
     """Record completed fixture replay coverage; never export resource time as speed."""
     path = "research/p192_fp5_velu_20261129/replay/runs/local-20261129-a/result.json"
@@ -1383,6 +1403,7 @@ def p192_degree311_basefield(ref, since):
 
 def main():
     a = args()
+    p192_degree311_pari_qualification(a.ref, a.since)
     p192_degree311_gmp_replay(a.ref, a.since)
     p192_degree311_basefield(a.ref, a.since)
     p192_degree311_local_timing(a.ref, a.since)

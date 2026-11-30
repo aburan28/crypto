@@ -974,6 +974,10 @@
   "p192_basefield_replay": {
    "path": "research/p192_fp5_velu_20261129/replay/runs/local-20261129-a/result.json",
    "sha256": "264293c97014c4a057bd93170e711f6eee3bc36b10c505ead10c8ccfb80db76c"
+  },
+  "p192_basefield_pari": {
+   "path": "research/p192_fp5_velu_20261129/pari/runs/local-20261129-a/result.json",
+   "sha256": "f0d9db5e4aa5dc9d57a41157f97649ae5fa2ded2d73f6b64f938c8da875efa37"
   }
  },
  "validation_gate": {
@@ -350235,6 +350239,37 @@
    "additional_fixtures": 12,
    "independence": "separate arithmetic and formulas; same author and host; no external signature"
   },
-  "limits": "28 signed full-point fixtures, eight additive pairs and exact target identity pass. All six A/A controls pass. Setup is separately charged in the report. Separate GMP replay reconstructs the kernel and coefficients and matches 28 stored plus 12 additional signed outputs; same author and host, no external signature. Partial host observability; no L2 admission or external same-map timing. OpenSSL is only an addition reference. Prior failed wall controls remain in their original record. Round-72 and carrier/return/walk costs remain open."
+  "external_correctness": {
+   "source": "research/p192_fp5_velu_20261129/pari/runs/local-20261129-a/result.json",
+   "report": "research/p192_fp5_velu_20261129/pari/REPORT.pdf",
+   "checks": {
+    "additional_signed_fixtures_12": true,
+    "additive_pairs_8": true,
+    "codomain_matches": true,
+    "fixed_standard_source": true,
+    "full_map_matches": true,
+    "infinity": true,
+    "kernel_polynomial_matches": true,
+    "mutated_saved_output_rejected": true,
+    "negated_y_map_rejected": true,
+    "noncanonical_input_rejected": true,
+    "off_curve_input_rejected": true,
+    "signed_stored_fixtures_28": true,
+    "source_generator_order": true,
+    "target_image_order": true,
+    "x_numerator_matches": true,
+    "y_numerator_matches": true
+   },
+   "input_sha256": {
+    "gmp_replay": "264293c97014c4a057bd93170e711f6eee3bc36b10c505ead10c8ccfb80db76c",
+    "polynomial": "b58aef592d824ad512826d7e0b79240869fad180bd16c4dd237f6d613d6f5b60",
+    "reference": "d805fd0a3622d05bcb5a661f01fff412eefbf1a8d266b0680b6daac3438d1183"
+   },
+   "version": "[2, 19, 1]",
+   "stored_fixtures": 28,
+   "additional_fixtures": 12,
+   "scope": "external library implementation; same author/host; correctness only"
+  },
+  "limits": "28 signed full-point fixtures, eight additive pairs and exact target identity pass. All six A/A controls pass. Setup is separately charged in the report. Separate GMP replay reconstructs the kernel and coefficients and matches 28 stored plus 12 additional signed outputs; same author and host, no external signature. PARI 2.19.1 also constructs identical coefficients and matches all 40 outputs from the source curve and D; external library correctness only. Partial host observability; no L2 admission or external same-map timing. OpenSSL is only an addition reference. Prior failed wall controls remain in their original record. Round-72 and carrier/return/walk costs remain open."
  }
 }
