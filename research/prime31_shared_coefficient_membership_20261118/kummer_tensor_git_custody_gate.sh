@@ -4,7 +4,7 @@ set -euo pipefail
 repo="$(git rev-parse --show-toplevel)"
 cd "$repo"
 root="research/prime31_shared_coefficient_membership_20261118"
-receipt="$root/toolchain/kummer-tensor-git-custody-receipt-20261129.json"
+receipt="$root/toolchain/kummer-tensor-heldout-git-custody-receipt-20261129.json"
 expected_mode="git_only_owner_override_20261129"
 
 [ "${PRIME31_KUMMER_TENSOR_CUSTODY:-}" = "$expected_mode" ] || {
@@ -65,6 +65,7 @@ check_source panel_rs "$root/native/src/panel.rs"
 check_source protocol_md "$root/PROTOCOL_KUMMER_TENSOR_20261129.md"
 check_source protocol_json "$root/protocol-kummer-tensor-v1.json"
 check_source seeds_json "$root/kummer-tensor-seeds-v1.json"
+check_source holdout_amendment "$root/amendment-kummer-tensor-holdout-v1.json"
 check_source custody_gate "$root/kummer_tensor_git_custody_gate.sh"
 check_source case_runner "$root/run_kummer_tensor_case.sh"
 
