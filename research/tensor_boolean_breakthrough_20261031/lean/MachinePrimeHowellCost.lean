@@ -255,17 +255,24 @@ theorem countedFieldHowell_cost {K : Type*} {s : ℕ}
       unfold FieldHowellCostBound
       omega
 
-/-- The concrete prime-modulus wrapper, charging one conversion of the
-residue representative to an integer. -/
+/-- The concrete prime-modulus wrapper.  Its successful branch charges one
+conversion of the residue representative to an integer; the `none` branch
+performs no conversion. -/
 def countedPrimeHowell {N s : ℕ} [NeZero N] [Fact N.Prime]
     (μ : Fin s → Fin 4 → ZMod N) : Counted (Option ℤ) :=
   let result := countedFieldHowell μ
-  (result.1.map fun z => (z.val : ℤ), result.2 + 1)
+  match result.1 with
+  | none => (none, result.2)
+  | some z => (some (z.val : ℤ), result.2 + 1)
 
 theorem countedPrimeHowell_value {N s : ℕ} [NeZero N] [Fact N.Prime]
     (μ : Fin s → Fin 4 → ZMod N) :
     (countedPrimeHowell μ).1 = PrimeHowell.primeHowell μ := by
-  simp [countedPrimeHowell, PrimeHowell.primeHowell, countedFieldHowell_value]
+  rcases hr : countedFieldHowell μ with ⟨result, cost⟩
+  have hvalue := countedFieldHowell_value μ
+  rw [hr] at hvalue
+  cases result <;>
+    simp [countedPrimeHowell, hr, PrimeHowell.primeHowell, ← hvalue]
 
 theorem countedPrimeHowell_spec {N s : ℕ} [NeZero N] [Fact N.Prime]
     (μ : Fin s → Fin 4 → ZMod N) :
@@ -278,8 +285,24 @@ def PrimeHowellCostBound (s : ℕ) : ℕ := FieldHowellCostBound s + 1
 theorem countedPrimeHowell_cost {N s : ℕ} [NeZero N] [Fact N.Prime]
     (μ : Fin s → Fin 4 → ZMod N) :
     (countedPrimeHowell μ).2 ≤ PrimeHowellCostBound s := by
-  simp only [countedPrimeHowell, PrimeHowellCostBound]
-  exact Nat.add_le_add_right (countedFieldHowell_cost μ) 1
+  rcases hr : countedFieldHowell μ with ⟨result, cost⟩
+  have hcost := countedFieldHowell_cost μ
+  rw [hr] at hcost
+  cases result with
+  | none =>
+      simp only [countedPrimeHowell, hr]
+      unfold PrimeHowellCostBound
+      omega
+  | some z =>
+      simp only [countedPrimeHowell, hr]
+      exact Nat.add_le_add_right hcost 1
+
+/-- Exact closed form of the conservative functional-evaluation envelope. -/
+theorem primeHowellCostBound_eq (s : ℕ) :
+    PrimeHowellCostBound s = s ^ 3 + 11 * s ^ 2 + 39 * s + 44 := by
+  unfold PrimeHowellCostBound FieldHowellCostBound TwoStageCostBound
+    FirstStageCostBound ClearStageCostBound
+  ring
 
 /-- Coarse closed polynomial envelope for the complete counted solver. -/
 theorem primeHowellCostBound_polynomial (s : ℕ) :
