@@ -819,6 +819,22 @@ constant row and scheduled polynomial theorems, and
 `[propext, Classical.choice, Quot.sound]` for the fixed eager bit-work,
 adapter, and four-row machine-output theorems. The audit file was removed.
 
+Repository gates on the committed result branch reported:
+
+```text
+tools/lean/lean-health.sh --diff origin/main
+lean-health: 2 changed file(s), 0 advisory note(s) (never blocking)
+
+python3 tools/prepush_research_gate.py --base origin/main
+STATUS: OK (base=origin/main, claims_touched=0, unverified=0, added_md=0)
+
+tools/lean/proof-gate.sh research/tensor_boolean_breakthrough_20261031/lean
+PASS                    808 thm   0 trusted  research/tensor_boolean_breakthrough_20261031/lean
+```
+
+The proof-gate process list explicitly contained
+`MachinePrimeHowellRowBound` among 38 modules.
+
 Sources checked: the repository KB wrapper was unavailable. Direct review used
 the pinned `v2/paper.pdf` Section 6.4 and Lemma 6.5,
 `ECDLPv2/L116_Main.lean`, `MachineParameterSchedule.lean`,
