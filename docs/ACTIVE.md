@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Implement, freeze and qualify a guarded polynomial-jet degree-311 evaluator with full signed-extension coordinates, fallback and the existing toy/P192/CM-carrier scopes (Codex, started 2026-11-30, branch codex/p192-degree311-guarded-jet-source-20261130, tracking PR #6088 merged before implementation; results PR #6086 merged with 35 remote blobs verified, source PR #6084 merged; full-order scalar extraction remains open). [pcc:unverified]
+- [ ] Publish qualified degree-311 guarded-jet results and identify the remaining extension-input cost/control gap; keep Round72 full-order extraction and cheap same-curve CM action open (Codex, branch codex/p192-degree311-guarded-jet-results-20261130; source PR #6093 merged; 645M/632A P192 core, toy regression, fresh O2 and eight corruptions plus wrong-derivative control qualified; results PR pending). [pcc:unverified]
 
 - [ ] Complete full32target/sixround fixed80 compact endpoint panels over239/244-bit fields: original field239 record1706 is CENSORED at4080rows; qualified whole-round successor next, field244 queued (Codex, branch research/conductor80-additional-fields-20261130; two-field qualification complete, End proof review/conventional80 model open). [pcc:unverified]
 
