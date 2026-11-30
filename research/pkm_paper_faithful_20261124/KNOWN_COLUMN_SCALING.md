@@ -1059,3 +1059,33 @@ holds at the crossover's own `m*`; a 48-hour timeout means either `D(6) > 9`
 or the `C(V+D, D)^{2.5}` cost calibration is off by more than 2.5× at this
 cell — in both cases the crossover at `p ≈ 2^465` loses its supporting point,
 since that is exactly the `m` it needs.
+
+## The Gröbner exponent, measured: 2.16, not 2.5 — the crossover moves to `p ≈ 2^387`
+
+The optimization table used `T = C(V+D, D)^{2.5}` for the Gröbner cost per
+solve. The tower engine's measured times on the density-1 ridge now give that
+exponent directly: m = 4 solves in 5.34 s (`V = 14, D = 7`), m = 5 in 1453 s
+(`V = 18, D = 8`) — a ratio of 272× across `Δlog₂C = 3.75`, i.e. an effective
+exponent of **2.16** on the monomial count. Recomputing the optimum with it
+(`best(L, e)` as in the table, LA at 2.5):
+
+| `L` | exp 2.5: `m*`, IC | exp 2.16: `m*`, IC | rho |
+|--:|--:|--:|--:|
+| 192 | 4, 2^151.5 | 4, 2^137.3 | 2^96 |
+| 256 | 4, 2^174.4 | 5, 2^158.0 | 2^128 |
+| 384 | 5, 2^211.7 | **6, 2^192.8** | 2^192 |
+| 512 | 6, 2^243.4 | 6, 2^221.9 | 2^256 |
+
+- Rho crossover under exp 2.5: `L = 465` (reproduces the table). Under the
+  measured 2.16: **`L = 387`** — NIST P-384 size — with `m* = 6`.
+- So the construction ties rho at ~384 bits and beats it above, *if* two
+  things hold: `D(6) = 9`, and the exponent 2.16 persists from `V = 18` to
+  `V ≈ 400` (a 20× extrapolation in variables — now the central caveat).
+- m = 6 solve-time projection if `D(6) = 9` at exp 2.16: 1453 s ×
+  2^(2.16·3.69) ≈ **101 h**. The earlier 48 h budget would have timed out
+  even on a solve; the run was restarted (1.2 h in) with a 10-day budget
+  (172 800 → 864 000 s) and `--trace`, so progress is observable
+  (`m6long10d.txt`: `tower step k: degree d, … pairs left n`).
+
+The m = 6 cell is now the single measurement that the whole asymptotic claim
+turns on, and it is running with enough budget to decide it either way.
