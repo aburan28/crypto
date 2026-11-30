@@ -32,7 +32,16 @@
     "wrong_endpoint_rejections": 8,
     "frozen_targets": 1024,
     "native_pullbacks": 42,
-    "state": "passed_and_merged"
+    "state": "passed_and_merged",
+    "independent_forward_dual_control": {
+      "backend": "standalone u64 GF(2^37); no repository field, point, division-polynomial or Velu linkage",
+      "dual_kernel_sha256": "8eee83b3e91d960164c50f62560a3918f53f7f455b941d0c7b5c50ee39ff3db3",
+      "positive_samples": 8,
+      "wrong_b1_rejections": 8,
+      "adjacent_homomorphism_pairs": 7,
+      "signed_compositions_equal_degree": true,
+      "state": "passed_locally"
+    }
   },
   "observed": {
     "forward_kernel_abscissae": 22820,
@@ -69,6 +78,11 @@
     "rejected_small_tau_predicate": {
       "path": "standalone/evidence/rejected-small-tau-predicate.json",
       "sha256": "2ab8dcd24d73a3b5d32c72e960f5b1a480727972b023fb2a2842707a2a291df2"
+    },
+    "degree73_independent_forward_dual": {
+      "path": "degree73-control/evidence/degree73-independent-forward-dual.json",
+      "sha256": "92d4e3ea8cbe15f1629d56627bd253ed000271830c358c2857ea11b57b084ce7",
+      "dual_kernel_sha256": "8eee83b3e91d960164c50f62560a3918f53f7f455b941d0c7b5c50ee39ff3db3"
     }
   },
   "controls": [
@@ -78,7 +92,8 @@
     "wrong source-shaped a6=1 endpoint rejection",
     "both x-only and signed degree compositions",
     "known-scalar transport and inverse-degree recovery",
-    "checker mutations for endpoint, composition and image coefficients"
+    "checker mutations for endpoint, composition and image coefficients",
+    "independent degree-73 dual-kernel derivation and wrong-b=1 rejection"
   ],
   "open_obligations": [
     "independent implementation replay",
