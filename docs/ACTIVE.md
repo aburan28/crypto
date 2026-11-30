@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Publish qualified degree-311 base-x/CM-carrier results, then test a separate guarded polynomial-jet evaluator with the same signed scopes and full costs (Codex, branch codex/p192-degree311-basex-carrier-results-20261130; source PR #6084 merged, earlier CI artifact credentials and inherited lesson-entry failures retained; all three modes, fresh O2 replay and eight mutations passed; results PR pending; full-order scalar extraction remains open). [pcc:unverified]
+- [ ] Implement, freeze and qualify a guarded polynomial-jet degree-311 evaluator with full signed-extension coordinates, fallback and the existing toy/P192/CM-carrier scopes (Codex, started 2026-11-30, branch codex/p192-degree311-guarded-jet-20261130; results PR #6086 ready with 35 remote blobs verified, source PR #6084 merged; full-order scalar extraction remains open). [pcc:unverified]
 
 - [ ] Measure fixed80-bit compact isogeny endpoints on the independently qualified239/244-bit fields: field239 full native run active under20261130T1706Z-conductor80-field239-endpoints-l0; field244 queued, original32target/sixround workload retained (Codex, branch research/conductor80-additional-fields-20261130; source PRs6047/6051/6060/6063 merged, result continuation pending). [pcc:unverified]
 
