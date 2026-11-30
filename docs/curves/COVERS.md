@@ -290,13 +290,26 @@ replay exits `0`. These are local same-implementation and source-custody
 receipts, not an independent divisor-map oracle or hosted package replay.
 
 The current binary corpus is 495,590 bytes at SHA-256
-`f13ba7aeca4735bc8d9d88ae9adb82e5fc3f2a8bcf353f111892bda0a675992a`,
-also from producer `fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb`, with source digest
-`dd095205672b78b21e451a431ebd921870cdc0a0db44cab61e26b190bf30b3e4`.
+`35b15eac1b4bbd0e74fe4ef013de39565b66de20bd667cf23d4ffc5f31344bfa`,
+from producer `1f731506ba168593c0d51ec1d42faa51ee836ab7`, with source digest
+`3d4ee6e7cad7361d674c433da1b2b6c901c770c00d2e85e52e5b7ac111ac708b`.
 It retains all 176 binary rows: 144 maps carry 147 named bindings and 32 have
 none. All 147 named records pass the recorded conditional transfer checks and
 none fail. This does not by itself prove that each declared annihilator is the
 exact subgroup order.
+
+The immediate binary predecessor from producer
+`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` remains historical: its
+495,590-byte corpus has SHA-256
+`f13ba7aeca4735bc8d9d88ae9adb82e5fc3f2a8bcf353f111892bda0a675992a`
+and source digest
+`dd095205672b78b21e451a431ebd921870cdc0a0db44cab61e26b190bf30b3e4`;
+the retained canonical/source receipts are
+[`binary-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json)
+and
+[`binary-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json).
+The odd corpus remains currently bound to `fcd3eb16`; these binary historical
+records do not supersede that separate odd producer identity.
 
 ### Historical 2026-11-18 inventory
 

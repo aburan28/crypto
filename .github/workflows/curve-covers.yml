@@ -162,11 +162,11 @@ jobs:
             --registry docs/curves/registry.json \
             --cover-graph docs/curves/cover-links.yaml \
             --traits docs/curves/traits.json \
-            --expected-sha256 f13ba7aeca4735bc8d9d88ae9adb82e5fc3f2a8bcf353f111892bda0a675992a \
+            --expected-sha256 35b15eac1b4bbd0e74fe4ef013de39565b66de20bd667cf23d4ffc5f31344bfa \
             --expected-bytes 495590 \
             --output "$RUNNER_TEMP/binary-transfer-catalog-replay.json"
           cmp "$RUNNER_TEMP/binary-transfer-catalog-replay.json" \
-            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json
+            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json
           binary_producer_commit="$(jq -r .producer.git_commit docs/curves/binary-subgroup-transfer-certificates.json)"
           git fetch --no-tags --filter=blob:none --recurse-submodules=no origin "$binary_producer_commit"
           node scripts/test_verify_binary_transfer_source.mjs
@@ -181,7 +181,7 @@ jobs:
             ([.checks[]] | all(. == true))
           ' "$RUNNER_TEMP/binary-transfer-source-replay.json" >/dev/null
           cmp "$RUNNER_TEMP/binary-transfer-source-replay.json" \
-            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json
+            research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json
       - name: Optimized independent oracles and odd-transfer catalog controls
         run: |
           odd_corpus_sha256="3bbf098df06ab8dc9d3604dbce0e1d629a47cb9b7a97889d92bb47df80ee7485"
@@ -351,6 +351,8 @@ jobs:
             /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-5c6e43a6.json
             /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json
             /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json
+            /research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44585934651.json
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44596599220.json
             /research/curve_transfer_infrastructure_20261118/standalone-package-run-44605953074.json
@@ -416,7 +418,7 @@ jobs:
         run: |
           python -m jsonschema -i docs/curves/cover-transfer-assessments.json docs/curves/cover-transfer-assessment.schema.json
           python -m jsonschema -i docs/curves/binary-subgroup-transfer-certificates.json docs/curves/binary-subgroup-transfer-certificates.schema.json
-          python -m jsonschema -i research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json docs/curves/binary-subgroup-transfer-source-verification.schema.json
+          python -m jsonschema -i research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json docs/curves/binary-subgroup-transfer-source-verification.schema.json
           python -m jsonschema -i docs/curves/odd-subgroup-transfer-certificates.json docs/curves/odd-subgroup-transfer-certificates.schema.json
       - name: Install native PDF metadata reader
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils

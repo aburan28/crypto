@@ -756,8 +756,9 @@ historical assessment and the current source-bound inventory remain unknown.
 The historical cryptanalysis implementation/custody head
 `69b803d2a31f39737674e2a33da623197a304157` mirrors the exact/adapted
 12-record source closure through crypto producer
-`5c6e43a6f0cffe0afc4c962ff54056716cf6437e`; it does not yet mirror successor
-producer `fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb`. The direct and composed transfer
+`5c6e43a6f0cffe0afc4c962ff54056716cf6437e`; it does not yet mirror current
+binary producer `1f731506ba168593c0d51ec1d42faa51ee836ab7` or current odd producer
+`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb`. The direct and composed transfer
 modules are byte-exact; the prime module omits only the unmirrored
 operation-pricing module, and the integration test changes only the crate path.
 Local implementation validation passed the composed integration target 3 of
@@ -945,29 +946,49 @@ independent execution attestation or a claim of exact order where the record
 still says unknown.
 
 The current 2026-11-30 local successor corpus is 495,590 bytes with SHA-256
-`f13ba7aeca4735bc8d9d88ae9adb82e5fc3f2a8bcf353f111892bda0a675992a`.
+`35b15eac1b4bbd0e74fe4ef013de39565b66de20bd667cf23d4ffc5f31344bfa`.
 It records producer revision
-`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` and length-framed producer-source
+`1f731506ba168593c0d51ec1d42faa51ee836ab7` and length-framed producer-source
 digest
-`dd095205672b78b21e451a431ebd921870cdc0a0db44cab61e26b190bf30b3e4`.
+`3d4ee6e7cad7361d674c433da1b2b6c901c770c00d2e85e52e5b7ac111ac708b`.
 Its bounded population is 176 binary maps: 144 maps carry 147 named-generator
 bindings and 32 have no named subgroup input. All 147 named bindings pass the
 recorded transfer obligations and none fail; this does not by itself establish
 the exact cardinality of a subgroup whose record lacks independent exact-order
 evidence. Canonical same-implementation replay is recorded by the 1,681-byte
-[`binary-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json)
+[`binary-transfer-catalog-canonical-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-1f731506.json)
 at SHA-256
-`66f887352b93c348c06e592e6d4bf49cd28bbdc0ebb7e84236f2b2f6b2caa4f9`.
+`b9ae6839a23b94a6ad524bd4b76c46d9e0b76da15eb0f89647bf47c4164130a3`.
 Repository source replay binds 21 files in the 4,959-byte
-[`binary-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json)
+[`binary-transfer-catalog-source-replay-1f731506.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-1f731506.json)
 at SHA-256
-`2baafb39ede15e37bb2725815841cd7abdf0176cffa75333711d41a1e89189a4`.
-The locally built `hyperelliptic-cover` executable is 10,532,448 bytes at
+`44b322e2c93af7fcb32749a448a11d7413d584008e484d338eb292f2c10cd665`.
+The local corpus-producing `hyperelliptic-cover` executable is 14,345,336 bytes
+at
 SHA-256
-`7b682ff34c984dbe19584f6fb194a61f3dcdd9f24179ae01446e11feaa1387b8`.
+`a87e5777ecd9265a0f494021613f94b867723ce1ae5b1661c47013e9e35b15a1`;
+its package-specific release build used optimization level 1 and 256 codegen
+units to remain below the local memory ceiling.
 These are local producer and same-implementation replay records, not a hosted
 package, independent arithmetic oracle, cryptanalysis mirror, or required
 review receipt.
+
+The immediate binary predecessor remains historical evidence. Producer
+`fcd3eb16b813e8c32ca56bcdd51281b14aad3dbb` emitted a 495,590-byte corpus at
+SHA-256
+`f13ba7aeca4735bc8d9d88ae9adb82e5fc3f2a8bcf353f111892bda0a675992a`
+with source digest
+`dd095205672b78b21e451a431ebd921870cdc0a0db44cab61e26b190bf30b3e4`.
+Its retained canonical receipt
+[`binary-transfer-catalog-canonical-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-canonical-replay-fcd3eb16.json)
+has SHA-256
+`66f887352b93c348c06e592e6d4bf49cd28bbdc0ebb7e84236f2b2f6b2caa4f9`,
+and its source receipt
+[`binary-transfer-catalog-source-replay-fcd3eb16.json`](../../research/curve_transfer_infrastructure_20261118/binary-transfer-catalog-source-replay-fcd3eb16.json)
+has SHA-256
+`2baafb39ede15e37bb2725815841cd7abdf0176cffa75333711d41a1e89189a4`.
+The odd corpus remains currently bound to this producer; only the binary
+evidence is superseded here.
 
 For the historical 2026-11-19 source-custody package, `CORPUS_SHA256` is
 `a55c7f9a0c836614281388f19b3b31fa622eeb1650ddc00c59e4e78562471392`
