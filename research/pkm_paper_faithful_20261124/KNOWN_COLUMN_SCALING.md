@@ -794,3 +794,32 @@ IC's `Θ(p)` is not yet visible: the crossover is estimated beyond `p ≈ 2^30`,
 and the crossover over the *lever* (`p^{5/6}`) later still. Within every size
 this program can measure, the lever remains the best point of the family, and
 the merge scheme is dominated at both ends.
+
+## `2^26` and `2^28` refute the merge scheme's predicted crossover
+
+The `p^{3/4}` prediction assumed a constant per-trial cost. It is not
+constant — measured per-trial cost of the merge scheme: **13 ops (`2^18`),
+57 (`2^24`), 455–463 (`2^26`), 1099 (`2^28`)** — growing like `√p`, which
+makes the total `Θ(p)` or worse, not `p^{3/4}`.
+
+| scheme | 2^18 | 2^24 | 2^26 | 2^28 |
+|:--|--:|--:|--:|--:|
+| plain IC (`S`) | 225.1 | 1 242.3 | 2 563.7 | 6 460.9 |
+| merge (`S`) | 163.2 | 3 422.7 | **20 233 / 21 098** | **72 898.7** |
+| lever (`S`) | 103.6 | 152.8 | 846.1 | 871.6 |
+| merge / plain | 0.73 | 2.8 | **8.1** | **11.3** |
+
+The merge scheme tied plain at `2^18` and the ratio grows monotonically with
+`p` — 0.73, 2.8, 8.1, 11.3 — so it is **dominated at every size ≥ `2^24` and
+diverging**, not converging. The `Θ(p^{3/4})` classification from the small
+rungs was an artefact of the constant-per-trial assumption; with the measured
+`√p` growth the merge scheme is `Θ(p)` with a worse constant than plain IC,
+and the crossover beyond `2^30` does not exist.
+
+This is the third ordering in this program that flipped between rungs
+(tower-vs-dense at `m = 2`, the merge-vs-plain ratio, and now the merge
+asymptotic itself), and it validates the rule this record has converged on:
+**`2^18` is a tie detector, `2^24` ranks, and only `≥ 2^26` classifies.** The
+lever remains the best point of the family at every size, and the final map —
+plain `Θ(p)`, merge `Θ(p)` (dominated), lever `Θ(p^{5/6})`, rho `Θ(p^{1/2})`
+at the corner — is unchanged by the expansion.
