@@ -4702,3 +4702,5 @@ Guarded polynomial-jet counts (outside the admitted speed table):
 increases14M/10A to29M/16A. Complete signed scopes, fresh replay, eight corrupted
 copies and an on-curve wrong-derivative control qualify. No timing ratio,
 external performance comparison or full-order scalar extraction is claimed.
+
+- 2026-11-30 — [Field244 full endpoint panel and161/239/244-bit-field comparison](20261130-conductor80-field244-endpoints-v2-a-l0/):6762rows/1372recoveries/301056scalar calls/2240paired cores per field; both GP replays PASS. Six measured rounds,32targets and seven64-call scalar batches retained. Field244 one fresh process; L0 timing INVALID/unadmitted, fixed ell80/q32, global End proof review/conventional80 coefficients open.

@@ -152,9 +152,10 @@ therefore reported.
    both signed compositions.
 2. Bind the concrete retained-point order, Frobenius scalar action, and all
    22,820 kernel abscissae to the reported Hasse aggregates in Lean. The
-   endpoint equation and three signed point-evaluation formulas are now
-   checked on exact base-field masks; the full kernel-to-aggregate and
-   additive-homomorphism obligations remain open.
+   endpoint equation, three signed point-evaluation formulas, and source-side
+   equality `dual(forward(G)) = [45641]G` are now checked. The full
+   kernel-to-aggregate, arbitrary-input additive-homomorphism, and
+   endpoint-side `[45641]forward(G)` obligations remain open.
 3. Run repeated, interleaved native-versus-endpoint scalar arithmetic and
    matched ECDLP controls with setup, map, recovery and verification charged.
 4. Only an endpoint arithmetic or solver reduction surviving that complete
@@ -195,13 +196,18 @@ ambiguous. [pcc:unverified]
 The v2 producer additionally freezes the three signed point evaluations as
 base-field values of `h'/h`, `h^[2]/h`, and `h^[3]/h`. The checker binds their
 digest (`2d361690...77aa56`), their forward→dual→forward coordinate links, and
-two new mutations. CryptoLean revision `e1df427` checks both coordinate
+two new mutations. CryptoLean revision `0f36b59` checks both coordinate
 formulas for all three evaluations, proves the links, and lifts the mask
-equalities into the concrete K-163 field. The local 2,095-job target passed;
-the mask theorems use `[propext]`, and the field lifts use only
+equalities into the concrete K-163 field. It also replays a 21-step binary
+chain with 15 doublings, six generator additions, every denominator inverse,
+and every intermediate source-curve equation. The theorem
+`dualForward_output_eq_degree45641` binds the exact exported `dual_forward`
+point to `[45641]G` in Mathlib's actual elliptic-curve point group. The local
+2,139-job target passed; the final theorem uses only
 `[propext, Classical.choice, Quot.sound]`. [pcc:unverified]
 
-This is a concrete coordinate certificate, not yet a full formal isogeny:
-Lean does not yet derive the three aggregate values from every kernel
-abscissa or prove that the evaluator is an additive homomorphism.
+This is a concrete source-composition certificate, not yet a full formal
+isogeny: Lean does not yet derive the three aggregate values from every kernel
+abscissa, prove that the evaluator is an additive homomorphism on arbitrary
+inputs, or bind the endpoint-side composition to `[45641]forward(G)`.
 [pcc:unverified]
