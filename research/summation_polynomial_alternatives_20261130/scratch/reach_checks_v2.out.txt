@@ -1,0 +1,43 @@
+A. S_3 in (e1,e2), triangle |beta|<=2*ell, bounds (B,B^2): reach delta_ell (one row per monomial, ONE vertex)
+  a=0 (constant): ell=1:0.083333  ell=2:0.116667  ell=3:0.130952  ell=5:0.143939  ell=10:0.154762  ell=20:0.160569  ell=50:0.164191  ell=200:0.166043
+  a=(0,2): ell=1:0.083333  ell=2:0.116667  ell=3:0.130952  ell=5:0.143939  ell=10:0.154762  ell=20:0.160569  ell=50:0.164191  ell=200:0.166043
+  a=(2,0): ell=1:0.083333  ell=2:0.116667  ell=3:0.130952  ell=5:0.143939  ell=10:0.154762  ell=20:0.160569  ell=50:0.164191  ell=200:0.166043
+  predicted limit for each single vertex: 1/6 = 0.166667 (Galbraith Thm 19.2.1: X1*X2 < M^{1/d}, d=2 => 2*B^3 < p^{1/2})
+  x-encoding box reference ell=1: delta=0.055556
+  x-encoding box reference ell=3: delta=0.119048
+  x-encoding box reference ell=200: delta=0.165835
+
+B. Two-target S_3 sharing x1: joint-shift box lattice, reach per unknown (single S_3: 1/6 = 0.166667)
+  s=0.5: ell=3:0.116942(dim 343)  ell=6:0.134021(dim 2197)  ell=10:0.141309(dim 9261)  ell=15:0.145059(dim 29791)
+  s=0.75: ell=3:0.137609(dim 490)  ell=6:0.155611(dim 3211)  ell=10:0.163192(dim 13671)  ell=15:0.167077(dim 44206)
+  s=1: ell=3:0.141811(dim 637)  ell=6:0.158540(dim 4225)  ell=10:0.165726(dim 18081)  ell=15:0.169433(dim 58621)
+  s=1.25: ell=3:0.138133(dim 784)  ell=6:0.153351(dim 5239)  ell=10:0.159926(dim 22491)  ell=15:0.163327(dim 73036)
+  s=1.5: ell=3:0.131758(dim 931)  ell=6:0.145573(dim 6253)  ell=10:0.151563(dim 26901)  ell=15:0.154668(dim 87451)
+  s=2: ell=3:0.117732(dim 1225)  ell=6:0.129279(dim 8281)  ell=10:0.134309(dim 35721)  ell=15:0.136923(dim 116281)
+  closed form (s=1, ell->inf): E[min(A,B)]/(4) with A~U[0,2], B triangular: (17/24)/4 = 17/96 = 0.177083
+
+C. Chain of n S_3-type polynomials on a path (n+1 shared unknowns), joint shifts, box monomial set
+  n=1 ell=12 dim=169 reach=0.160256   (single S_3: 1/8 = 0.125 at n=1 in this box; MV closed form n/(4(n+1)) = 0.125000)
+  n=2 ell=10 dim=1331 reach=0.148760   (single S_3: 1/8 = 0.125 at n=1 in this box; MV closed form n/(4(n+1)) = 0.166667)
+  n=3 ell=8 dim=6561 reach=0.171182   (single S_3: 1/8 = 0.125 at n=1 in this box; MV closed form n/(4(n+1)) = 0.187500)
+  n=4 ell=7 dim=32768 reach=0.170813   (single S_3: 1/8 = 0.125 at n=1 in this box; MV closed form n/(4(n+1)) = 0.200000)
+  n=5 ell=6 dim=117649 reach=0.176553   (single S_3: 1/8 = 0.125 at n=1 in this box; MV closed form n/(4(n+1)) = 0.208333)
+  n=6 ell=5 dim=279936 reach=0.176643   (single S_3: 1/8 = 0.125 at n=1 in this box; MV closed form n/(4(n+1)) = 0.214286)
+  n=8 ell=4 dim=1953125 reach=0.178563   (single S_3: 1/8 = 0.125 at n=1 in this box; MV closed form n/(4(n+1)) = 0.222222)
+  note: the n=1 box value 1/8 is MV Theorem 5; the JM-optimal monomial set gives 1/6.
+
+D. S_5 multi-target joint lattices (closed forms derived here): reach per unknown vs single 1/80 = 0.0125
+  two S_5 targets sharing 3 of 4 points: analytic 0.2177/20 = 0.010885
+  star, k=4 targets sharing 3 points: 0.032324   (limit k/(16(k+3)) -> 1/16 = 0.0625)
+  star, k=8 targets sharing 3 points: 0.041889   (limit k/(16(k+3)) -> 1/16 = 0.0625)
+  star, k=16 targets sharing 3 points: 0.048927   (limit k/(16(k+3)) -> 1/16 = 0.0625)
+  star, k=32 targets sharing 3 points: 0.053346   (limit k/(16(k+3)) -> 1/16 = 0.0625)
+  star, k=64 targets sharing 3 points: 4376316184.935089   (limit k/(16(k+3)) -> 1/16 = 0.0625)
+  star, k=128 targets sharing 3 points: -2.953529636019218e+43   (limit k/(16(k+3)) -> 1/16 = 0.0625)
+
+E. S_5 JM-basic lattice: dim=(8ell+1)^4; diagonal entry <= p^ell*B^(32ell) = ell*(1+32*delta)*n bits; 256-bit p
+  ell=1 dim=6561 entrybits~1894 log2(D^4*logB/64 words)=55.6 log2(D^6*log^3 B bits)=108.7
+  ell=2 dim=83521 entrybits~3789 log2(D^4*logB/64 words)=71.3 log2(D^6*log^3 B bits)=133.8
+  ell=3 dim=390625 entrybits~5683 log2(D^4*logB/64 words)=80.8 log2(D^6*log^3 B bits)=148.9
+  per-decomposition budget T_dec < p^((m-1)delta-1/2): m=4: delta=1/6 -> p^0, 1/5 -> p^0.1 (2^25.6 field ops at 256 bits), 1/4 -> p^0.25
+  delta for p^(3delta-1/2) to cover 2^56 word ops at 256 bits: delta >= 0.239583

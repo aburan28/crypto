@@ -1,0 +1,48 @@
+A. S_3 (e1,e2) triangle, bounds (B,B^2): reach delta_ell (one row per monomial, best vertex)
+  ell=1 dim=6 delta=0.166667  (x^delta)^3 bound: lambda1+lambda2=0.500000 -> 1/2
+  ell=2 dim=15 delta=0.216667  (x^delta)^3 bound: lambda1+lambda2=0.650000 -> 1/2
+  ell=3 dim=28 delta=0.226190  (x^delta)^3 bound: lambda1+lambda2=0.678571 -> 1/2
+  ell=5 dim=66 delta=0.236364  (x^delta)^3 bound: lambda1+lambda2=0.709091 -> 1/2
+  ell=10 dim=231 delta=0.243506  (x^delta)^3 bound: lambda1+lambda2=0.730519 -> 1/2
+  ell=20 dim=861 delta=0.246806  (x^delta)^3 bound: lambda1+lambda2=0.740418 -> 1/2
+  ell=50 dim=5151 delta=0.248738  (x^delta)^3 bound: lambda1+lambda2=0.746214 -> 1/2
+  ell=100 dim=20301 delta=0.249372  (x^delta)^3 bound: lambda1+lambda2=0.748116 -> 1/2
+  ell=200 dim=80601 delta=0.249687  (x^delta)^3 bound: lambda1+lambda2=0.749060 -> 1/2
+  ell=400 dim=321201 delta=0.249844  (x^delta)^3 bound: lambda1+lambda2=0.749531 -> 1/2
+  limit predicted: 1/6 = 0.166667
+
+B. Two-target S_3(x1,x2,t1)=0, S_3(x1,x3,t2)=0 mod p, joint-shift box lattice: reach per unknown
+  s=0.5  ell=5:0.049832  ell=10:0.062246  ell=20:0.069124  ell=30:0.071502
+  s=0.75  ell=5:0.061905  ell=10:0.074319  ell=20:0.080748  ell=30:0.082975
+  s=1  ell=5:0.065079  ell=10:0.076648  ell=20:0.082417  ell=30:0.084417
+  s=1.25  ell=5:0.063818  ell=10:0.074578  ell=20:0.079707  ell=30:0.081492
+  s=1.5  ell=5:0.061075  ell=10:0.071020  ell=20:0.075621  ell=30:0.077227
+  predicted (s=1, ell->inf): 17/96 = 0.177083 ; single-polynomial S_3: 1/6 = 0.166667 ; ratio 17/96 / (1/6) = 1.062500
+
+C. Chain f_k(y_{k-1},y_k)=S3-type, n polynomials, n+1 shared unknowns, simplex |beta|<4t
+  n=1 t=30 dim=7260  one-row-per-monomial reach=0.123437   all-rows (MV accounting)=0.123437   MV closed form n/(4(n+1))=0.125000
+  n=2 t=20 dim=88560  one-row-per-monomial reach=0.109713   all-rows (MV accounting)=0.162525   MV closed form n/(4(n+1))=0.166667
+  n=3 t=14 dim=455126  one-row-per-monomial reach=0.103165   all-rows (MV accounting)=0.179274   MV closed form n/(4(n+1))=0.187500
+  n=4 t=11 dim=1712304  one-row-per-monomial reach=0.094531   all-rows (MV accounting)=0.186805   MV closed form n/(4(n+1))=0.200000
+  n=5 t=9 dim=4496388  one-row-per-monomial reach=0.087688   all-rows (MV accounting)=0.189125   MV closed form n/(4(n+1))=0.208333
+  n=6 t=8 dim=12620256  one-row-per-monomial reach=0.081831   all-rows (MV accounting)=0.189404   MV closed form n/(4(n+1))=0.214286
+  n=8 t=6 dim=28048800  one-row-per-monomial reach=0.072979   all-rows (MV accounting)=0.181697   MV closed form n/(4(n+1))=0.222222
+
+D. Product-polynomial (JM basic on prod f_j mod p^w): delta* = 2w/((N+1) sum D_i)
+  S3 single (reference): delta*=0.166667
+  S4 single (reference): delta*=0.041667
+  S5 single (reference): delta*=0.012500
+  S3 two-target, share x1: delta*=0.125000
+  S5 two-target, share x1: delta*=0.007813
+  S5 two-target, share 3: delta*=0.010417
+  S5 star k targets share 3 (k=4): delta*=0.007813
+  S3 + 2 curve eqs (y_i full-size: lambda=1): condition 10*delta + 4 < 2*3/5 = 1.200000 -> infeasible (4 > 1.2)
+  S4(x1,x2,x3,u)*S3(u,x4,t), u full-size: condition 14*delta + 4 < 2*2/6 = 0.666667 -> infeasible
+  S3 chain x1,x2,u1,x3,u2,x4 all small, product of 3 S3 (N=6,w=3, sumD=16): 0.053571
+
+E. S5 JM-basic lattice: dim=(8ell+1)^4; diagonal entry <= p^ell * B^(32 ell) bits = ell*(1+32*delta)*n bits
+  ell=1 dim=6561 entrybits~1894  log2(D^4*logB/64 words)=55.6  log2(classical D^6 log^3B bits)=108.7  budget at delta=1/5, 256-bit p: p^0.1 = 2^25.6 field ops
+  ell=2 dim=83521 entrybits~3789  log2(D^4*logB/64 words)=71.3  log2(classical D^6 log^3B bits)=133.8  budget at delta=1/5, 256-bit p: p^0.1 = 2^25.6 field ops
+  ell=3 dim=390625 entrybits~5683  log2(D^4*logB/64 words)=80.8  log2(classical D^6 log^3B bits)=148.9  budget at delta=1/5, 256-bit p: p^0.1 = 2^25.6 field ops
+  delta needed so that p^(3 delta-1/2) covers 2^56 word ops at 256 bits: delta >= 0.239583
+  relation-cost gate: T_dec < p^((m-1) delta - 1/2); m=4: delta=1/6 -> p^0, delta=1/5 -> p^0.1, delta=1/4 -> p^0.25
