@@ -85,6 +85,13 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   remain pending).
   [pcc:unverified]
 
+- [ ] Split the companion-quotient package verification command below GitHub
+  Actions' 21,000-character `run` limit, preserve every installed-binary
+  assertion, and add a static regression guard before replaying publication
+  from an exact successor head (Codex, started 2026-11-30, branch
+  codex/release-installed-sweep-split-20261130; local successor pending the
+  active PCC lane before draft-PR publication). [pcc:unverified]
+
 - [ ] Add a separately typed, deterministic non-hyperelliptic genus-3 Picard
   lane for each supported direct short-Weierstrass target using
   `C: V^4=X^3*Z+a*X*Z^3+b*Z^4` and
