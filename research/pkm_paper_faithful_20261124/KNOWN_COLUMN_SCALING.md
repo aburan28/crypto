@@ -904,3 +904,60 @@ in this construction: the base size is forced by density, the degree of
 regularity is minimized at density and breaks the linear law at `m = 5`, no
 tower family moves it, and shrinking the tower trades it away for a 460×
 relation penalty. The optimization has no winning interior point at any size.
+
+## The m = 5 refusal pushed to degree 20: `D_reg(5) > 20`, the crossover is dead
+
+The ridge measurement left one soft edge: the `> 12` bound on `D_reg(5)` came
+from the recorded ladder at degree bounds 8/10/12, while the crossover's
+sensitivity was ±1 integer. Today the same bench ladder — same instance
+(`icv1-fp12-t19-d4a315df`, p = 3907), same seed, with the m = 4 control
+reproducing `D = 7` — was extended (`results/m5d16/18/20.json`,
+`m5t4d12.json`):
+
+| cell | degree bound | D | wall |
+|:--|--:|--:|--:|
+| m = 4, t = 3 (control) | 8 | **7** | ~4 s |
+| m = 5, t = 3 (recorded) | 8, 10, 12 | 0 | 291–466 s |
+| m = 5, t = 3 (today) | 16, 18, **20** | **0** | 483–516 s |
+| m = 5, t = 4, over density (today) | 12 | 0 | 3 743 s |
+
+**`D_reg(5) > 20`.** The m = 4 system decides at degree 7; the m = 5 system —
+same instance, same protocol, fourteen extra degrees of headroom — never
+decides. The t = 4 bracket closes the density loophole from the other side: an
+over-density tower (20 tower variables) is worse still — 62 minutes, no
+decision. The refusal is intrinsic to the five-summand chain, not a density
+artifact in either direction.
+
+Consequences for the solved optimization:
+
+- Under `D = m+3` the interior optimum needed `m* = 5–6` with `D = 8–9` and
+  crossed rho at `p ≈ 2^465`; `D = m+4` already lost (`2^1.8` at L = 512).
+- The measured `D_reg(5) ≥ 21 = m+16` excludes the m = 5 arm outright:
+
+| `L` | m = 5, D = 21 | m = 4 (best legal) | rho |
+|--:|--:|--:|--:|
+| 192 | 2^281.1 | 2^151.5 | 2^96 |
+| 256 | 2^313.8 | 2^174.4 | 2^128 |
+| 384 | 2^368.2 | 2^242.9 | 2^192 |
+| 512 | 2^414.6 | 2^322.9 | 2^256 |
+
+- The recorded m = 6 row (`D = 0` at bound 12) is worse by monotonicity; the
+  tip build's chain mode caps at m ≤ 5, so the m = 6 ladder cannot be extended
+  there.
+- The optimum is therefore m = 4, and the constrained table stands: the best
+  legal arm loses to rho at every size, minimum margin `2^42.9` near
+  `L ≈ 320`, growing to `2^66.9` at `L = 512`.
+
+**The subexponential crossover of this family does not exist** — not
+"unreachable in practice", absent from the measured cost model: the one
+parameter that could have bought it (a degree of regularity affine in `m`) is
+refuted by fourteen degrees at exactly the step where the balance needed it.
+
+Protocol: `ic bench --bits 12 --family generic --seed 123212651130
+--factor-base "prime-isogeny:t=3,seed=0,aux=ordinary" --oracle
+"pkm-semaev:m=5,engine=f4,mode=chain,degree=D" --targets walk --linalg
+incremental-gauss --max-trials 1 --json`. `D = 0` per the ladder's semantics:
+the F4 exceeded the bound on every system (the oracle fell back to the exact
+`|V|^m` grid). Whether the binding internal limit at the highest bounds is
+degree or nnz, the m = 5 system never decides under any setting tried, while
+m = 4 decides at 7 under the identical protocol.
