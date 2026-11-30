@@ -1,11 +1,11 @@
 {
   "protocol_id": "PRIMEFIELD-IC-ELLIPTIC-NORMAL-CREMONA-PAIR-CODE-015",
-  "status": "source-frozen-before-qualified-panel-output",
-  "frozen_at_utc": "2026-11-30T17:59:00Z",
+  "status": "source-refrozen-after-nonqualifying-aa-custody-failure-before-qualified-panel-output",
+  "frozen_at_utc": "2026-11-30T18:10:00Z",
   "files": {
     "research/primefield_ic_elliptic_normal_cremona_pair_code_20261130/PROTOCOL.md": "6302aab1ed9a4a7084ff19f4e7160414824e0f5737a9f9d4b02c6bc17700ab81",
     "research/primefield_ic_elliptic_normal_cremona_pair_code_20261130/SEEDS.json": "6de3a66d18293ddb060020529179b43000a7a45d03086b7a70c5a255d990f03a",
-    "research/primefield_ic_elliptic_normal_cremona_pair_code_20261130/cremona_pair_code.py": "2661e841b2d3ee59808767a46859bff804e46a2c3da75e19a249395d1b9a5173",
+    "research/primefield_ic_elliptic_normal_cremona_pair_code_20261130/cremona_pair_code.py": "bcf18d15876d190a1d30cbf8a6dd088d3f52fd6092b30739d07aab45bf3c038d",
     "research/primefield_ic_elliptic_normal_cremona_pair_code_20261130/verify_result.py": "5a1d4b47e4bda299ee02bd1631fb821f1354ae2eb0c1b9fefef1d63babf08149",
     "research/primefield_ic_elliptic_normal_cremona_pair_code_20261130/CremonaPairCode.lean": "3a6831dbbcd3b2f5ce85eae728fc724dfd108359b4884675ea8dd92d2cf9e177",
     "research/primefield_ic_elliptic_normal_cremona_pair_code_20261130/run.sh": "0d2e1cb942f11035aa2a263b63fd1fe0d1afa5fdf882f8f3d042cc3ee1898a43",
@@ -39,5 +39,13 @@
     "wrong_target_replays": 0,
     "disclosure": "Run after protocol freeze but before source freeze to test implementation plumbing. The later producer edit added only retained first-pair code/Sigma receipt fields; it did not change candidate formulas, controls, costs, fixtures, thresholds, or scientific outputs. This cell is excluded from qualification."
   },
-  "qualified_output_exists_at_freeze": false
+  "qualified_output_exists_at_freeze": false,
+  "prior_failed_trial": {
+    "qualification": false,
+    "manifest_sha256": "a9696ac546b8201461af45d310a6582f50a0250c8405c00d92fbeb70e24fc912",
+    "result_a_sha256": "80a10e0174104736df9e562d518f776782d3181ea07e7b7f7454106b5fc6ea30",
+    "result_b_sha256": "ba6eab81fd39f1942f319064132d8782e3532a4adc7794bbbbdc439fbc59c05b",
+    "failure": "only 22 wall_ns_diagnostic values differed; A/A stopped before verification and qualification",
+    "repair_scope": "removed nondeterministic wall_ns_diagnostic from serialized output only"
+  }
 }

@@ -7,7 +7,6 @@ import hmac
 import importlib.util
 import itertools
 import json
-import time
 from pathlib import Path
 
 PROTOCOL = "PRIMEFIELD-IC-ELLIPTIC-NORMAL-CREMONA-PAIR-CODE-015"
@@ -574,7 +573,6 @@ def load_protocol014():
 
 
 def solve_cell(panel, p, a, b, n, arm, prior):
-    started = time.perf_counter_ns()
     if (4 * a**3 + 27 * b**2) % p == 0:
         raise ValueError("singular curve")
     base, valid_x = G.factor_base(p, a, b, n)
@@ -668,7 +666,6 @@ def solve_cell(panel, p, a, b, n, arm, prior):
             "residual_charged_field_operations": predecessor["residual_charged_field_operations"],
             "candidate_witness_hash": predecessor["candidate_witness_hash"],
         },
-        "wall_ns_diagnostic": time.perf_counter_ns() - started,
     }
 
 
