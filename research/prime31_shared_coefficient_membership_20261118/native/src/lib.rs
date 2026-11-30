@@ -11,6 +11,7 @@ pub mod complete_ic;
 pub mod ir;
 pub mod kummer;
 pub mod kummer_tensor;
+pub mod pair_incremental;
 pub mod panel;
 pub mod rr9;
 pub mod rr9_panel;
@@ -28,6 +29,10 @@ pub use kummer::{
 pub use kummer_tensor::{
     DdSearchReport, GenericControlReport, ReusableKummerIndex, ReusableQueryReport,
     ReusableTensorSetupReport, RootTopology, TensorRunReport, TopologySearchReport,
+};
+pub use pair_incremental::{
+    PairDomain, PairDomainEntry, PairDomainSet, PairDomainStatistics, PairLeafWitness,
+    PairParametricEncoding, PairParametricStatistics, PairRecovery,
 };
 
 pub const PRIME31_P: u64 = 2_147_483_647;

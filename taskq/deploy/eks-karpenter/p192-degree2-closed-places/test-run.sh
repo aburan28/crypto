@@ -15,7 +15,11 @@ cat > "$bundle/bin/producer" <<'EOF'
 set -euo pipefail
 out=${!#}
 printf '%s\n' '{"source_points":1536,"degree_drop_or_infinity":0,"ordinary_split":760,"ordinary_irreducible":768,"ordinary_double":0,"flex_linear":8,"hyperflex":0,"admitted_relations":768,"distinct_degree2_places":768,"actual_KM_checks":768,"transported_P192_checks":768,"rank_gain":0,"efficiency_gate":false,"stage_count":6,"controls":10}' > "$out"
-printf '%s\n' 'STAGES {"stages":[{"name":"inputs_map_and_prefix_validation","wall_us":1,"cpu_us":1},{"name":"complete_classification_and_place_construction","wall_us":1,"cpu_us":1},{"name":"actual_KM_degree2_checks","wall_us":1,"cpu_us":1},{"name":"extension_map_trace_and_P192_checks","wall_us":1,"cpu_us":1},{"name":"place_target_and_combined_elimination","wall_us":1,"cpu_us":1},{"name":"mutation_and_exception_controls","wall_us":1,"cpu_us":1}]}' >&2
+clock=1
+[[ "$out" == *result-replay.json ]] && clock=2
+printf 'STAGES {"stages":[{"name":"inputs_map_and_prefix_validation","wall_us":%d,"cpu_us":%d},{"name":"complete_classification_and_place_construction","wall_us":%d,"cpu_us":%d},{"name":"actual_KM_degree2_checks","wall_us":%d,"cpu_us":%d},{"name":"extension_map_trace_and_P192_checks","wall_us":%d,"cpu_us":%d},{"name":"place_target_and_combined_elimination","wall_us":%d,"cpu_us":%d},{"name":"mutation_and_exception_controls","wall_us":%d,"cpu_us":%d}]}\n' \
+  "$clock" "$clock" "$clock" "$clock" "$clock" "$clock" \
+  "$clock" "$clock" "$clock" "$clock" "$clock" "$clock" >&2
 EOF
 cat > "$bundle/bin/checker" <<'EOF'
 #!/usr/bin/env bash
@@ -61,6 +65,8 @@ PATH="$tmp/fakebin:$PATH" P192_DEGREE2_BUNDLE_DIR="$bundle" P192_DEGREE2_OUTPUT_
 grep -q 'accepted=false' "$tmp/run.stdout"
 jq -e '.accepted==false' "$output/acceptance.json" >/dev/null
 jq -e '.scientific_run_completed==true and .positive_gate_accepted==false' "$output/job-exit.json" >/dev/null
+jq -e '.stages[0].wall_us==1' "$output/producer-stages.json" >/dev/null
+jq -e '.stages[0].wall_us==2' "$output/deterministic-replay-stages.json" >/dev/null
 (cd "$output" && sha256sum -c SHA256SUMS >/dev/null)
 "$here/verify-artifacts" "$bundle" "$output" "$revision" "$tmp/verification"
 jq -e '.positive_gate_accepted==false and .payload_hashes_verified==true
