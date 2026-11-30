@@ -140,7 +140,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   wrong-orientation, direct replay, mutations, and Lean controls and charge
   every triple and constant-degree polynomial operation (Codex, Protocol 013,
   branch `research/primefield-ic-residual-quintic-20261130`, started
-  2026-11-30, registration PR #6058; byte-identical 22-cell replay recovered
+  2026-11-30, registration/source PR #6058 merged before the complete result,
+  continuation result PR #6067; byte-identical 22-cell replay recovered
   all 2,390 witnesses with 32,984 rank-three triples and 131,936 exact
   synthetic divisions versus 606,456 pair-line visits, while every nonempty
   cell remained above the 4,508-pair generic control; nine mutations passed;
