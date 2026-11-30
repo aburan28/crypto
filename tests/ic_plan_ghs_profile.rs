@@ -3,6 +3,8 @@
 //! This checks only that the ECBench research family remains unsupported by
 //! the generic planner. It supplies no IC recipe or advantage claim.
 
+// The planner module is shared with the `ic` binary; this test uses part of it.
+#[allow(dead_code)]
 #[path = "../src/bin/ic/plan.rs"]
 mod plan;
 

@@ -436,6 +436,8 @@ fn main() {
                 .decompose_four_visit(r.0, &mut process_witness)
                 .expect("all-witness projection"),
         };
+        // ends the visitor closure's borrows before the counters are read again
+        #[allow(clippy::drop_non_drop)]
         drop(process_witness);
         scanned += stats.quadratics;
         compatible += stats.compatible_keys;
