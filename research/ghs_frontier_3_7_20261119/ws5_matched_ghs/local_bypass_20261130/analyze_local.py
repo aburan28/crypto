@@ -7,9 +7,9 @@ import math
 import pathlib
 import sys
 
-Q_VALUES = [4051, 8191, 16363, 32719, 65479, 131071, 262111]
+Q_VALUES = [4051, 8191, 16363, 32719, 65479, 131071, 262111, 524287, 1048507]
 SEEDS = [1, 2, 3]
-INDICES = [0, 1, 2, 3, 4]
+LOW_Q = set(Q_VALUES[:7])
 ARMS = ["B0", "S", "L0", "L1", "L", "D", "DL1", "DL"]
 WEIGHTS = [("w0", "meq_w0"), ("w01", "meq_w01"), ("w1", "meq_w1")]
 BOOTSTRAPS = 10_000
@@ -52,16 +52,19 @@ def percentile(values, p):
 
 
 def exact_census(primary, ic, diagnostics):
-    if len(primary) != 7 * 3 * 5:
-        fail(f"primary census is {len(primary)}, expected 105")
-    if len(ic) != 7 * 3 * 8:
-        fail(f"IC census is {len(ic)}, expected 168")
+    expected_primary = 7 * 3 * 5 + 2 * 3 * 3
+    expected_ic = 9 * 3 * 8
+    if len(primary) != expected_primary:
+        fail(f"primary census is {len(primary)}, expected {expected_primary}")
+    if len(ic) != expected_ic:
+        fail(f"IC census is {len(ic)}, expected {expected_ic}")
     if len(diagnostics) != 3 * 3 * 3:
         fail(f"diagnostic census is {len(diagnostics)}, expected 27")
     for q in Q_VALUES:
         for seed in SEEDS:
             runs = [r for r in primary if r["q"] == q and r["seed"] == seed]
-            if sorted(r["i"] for r in runs) != INDICES:
+            expected_indices = [0, 1, 2, 3, 4] if q in LOW_Q else [0, 1, 2]
+            if sorted(r["i"] for r in runs) != expected_indices:
                 fail(f"primary indices incomplete at q={q}, seed={seed}")
             if not all(r["ok"] and r["arm"] == "strong-b8-mul5-walker-table" for r in runs):
                 fail(f"primary correctness/arm failure at q={q}, seed={seed}")
@@ -133,7 +136,7 @@ def main():
         sizes.append({
             "q": q,
             "seed_clusters": 3,
-            "rho_repetitions_per_seed": 5,
+            "rho_repetitions_per_seed": 5 if q in LOW_Q else 3,
             "rho_mean_steps_over_sqrt_ell": mean_steps,
             "rho_step_interval_pass": step_gate,
             "rho_mean_wall_s_descriptive_only": mean([r["wall_s"] for r in primary_q]),
@@ -159,7 +162,7 @@ def main():
 
     result = {
         "schema": "ghs.local-bypass.result/v1",
-        "scope": "restricted GHS-weak E_0/F_(q^3) low split only",
+        "scope": "restricted GHS-weak E_0/F_(q^3) low and mid splits only",
         "evidence_level": "L0-diagnostic-only",
         "leaderboard_eligible": False,
         "can_replace_required_L2": False,
@@ -182,13 +185,13 @@ def main():
         "sizes": sizes,
         "diagnostics": diagnostic_rows,
         "local_disposition": (
-            "low_split_supports_restricted_family_IC_exception"
+            "low_and_mid_splits_support_restricted_family_IC_exception"
             if every_upper_below_one and every_step_gate
-            else "low_split_unresolved"
+            else "low_and_mid_splits_unresolved_by_admission_gate"
         ),
-        "frontier_disposition": "unchanged_missing_mid_high_top_and_L2",
+        "frontier_disposition": "unchanged_missing_high_top_and_L2",
         "limitations": [
-            "Only q=4051 through q=262111 were run in this local continuation.",
+            "Only q=4051 through q=1048507 were run in this local continuation.",
             "Only three independent instance-seed clusters are available per q.",
             "Local wall observations are descriptive and not admissible performance evidence.",
             "The result is specific to the restricted GHS-weak family and does not transfer to generic or standardized curves.",
