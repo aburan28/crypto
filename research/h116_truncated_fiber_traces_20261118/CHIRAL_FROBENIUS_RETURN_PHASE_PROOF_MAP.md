@@ -44,12 +44,20 @@ cycle census.
    computational control, not a Lean proof of that assertion.
 6. **Inheritance table.** See below.
 
+The rational-two-torsion successor uses the existing finite module
+`Fin 2 → ZMod 2`. Its selected linear part is the explicit endomorphism
+`(x,y) ↦ (y,x+y)`. The checked endpoint enumerates the four vectors through
+Lean's ordinary decidable proposition evaluator; it does not use
+`native_decide`, a custom axiom, or a study-local field implementation.
+
 ## Statement table
 
 | Statement | Kind | Owner | Structure | Hypotheses |
 | --- | --- | --- | --- | --- |
 | `cycleType_complete_for_returnPhase` | endpoint | H116 study | `Equiv.Perm α` | finite decidable domain |
 | `returnPhase_conjugator_lifts` | endpoint | H116 study | surjective `G ->* Equiv.Perm α` | group, finite decidable domain, surjectivity, cycle-type equality |
+| `orderThreeLinear_fixed_eq_zero` | finite endpoint | H116 study | `Fin 2 → ZMod 2` | fixed by `(x,y) ↦ (y,x+y)` |
+| `orderThreeLinear_no_nonzero_fixed` | corollary | H116 study | `Fin 2 → ZMod 2` | nonzero vector |
 
 No new generic law is introduced.  There is currently no upstream candidate.
 
@@ -63,6 +71,9 @@ No new generic law is introduced.  There is currently no upstream candidate.
 | conjugating-element equation | existing group theorem `isConj_iff` |
 | affine action composition | supplied `MonoidHom ρ` |
 | affine conjugator in `G` | supplied `Function.Surjective ρ` |
+| two-torsion field and addition | existing `ZMod 2` commutative-field instance |
+| two-dimensional finite module | existing function-space instance `Fin 2 → ZMod 2` |
+| explicit four-vector decision | kernel-reduced `decide`, not `native_decide` |
 
 ## Proof chain
 
@@ -74,12 +85,21 @@ For `g h : G` with equal cycle types of `ρ g` and `ρ h`:
 3. Replace `π` by `ρ k` using surjectivity of `ρ`.
 4. Return the unchanged conjugacy equation with witness `k`.
 
+For the rational-two-torsion obstruction, unfold the explicit common mod-two
+matrix of classes 3, 6, and 9 and decide its fixed-vector equation on the four
+elements of `(Z/2)^2`. The only fixed vector is zero. Therefore a nonzero
+rational two-torsion vector, which Frobenius must fix, excludes all three
+classes.
+
 ## Cost and open obligations
 
 The theorem has no algorithmic cost claim.  In the frozen census, the reported
 `point_evaluations` field counts only signature-action evaluations; it is not a
 total operation count.  Conjugator applications and wall time are reported
-separately.  Remaining obligations are: instantiate the concrete affine action
-in Lean, run and independently replay the modulus-four census, audit any
-signature collision, and connect a surviving invariant to ECDLP relation
-generation and decoding before making any complexity claim.
+separately. The modulus-four census now has a byte-identical third producer and
+a second independent recomputation. [pcc:unverified] Remaining obligations are:
+formalize the general restriction from a linear `Z/8` action to its affine
+fiber, run and independently replay the rational-two-torsion lift screen,
+realize the first compatible collision on the frozen curve panel, and connect
+any surviving invariant to relation generation and decoding before making a
+complexity claim.
