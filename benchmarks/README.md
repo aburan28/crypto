@@ -16,6 +16,13 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic42-bit auxiliary probe (outside admitted performance results):
+[Exact-order image/dual input,2026-11-30](20261130-conductor42-forward-l0/README.md).
+Independent PARI twist/count/exact-prime-order checks pass; one849.214second
+observation is L0 unadmitted. Actual dual/ECDLP panel pending.
+[Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0730Z/REPORT.md)
+and [PDF](20261130-conductor42-forward-l0/probe-report.pdf). [pcc:unverified]
+
 Diagnostic42-bit forward conductor crossing (outside admitted performance results):
 [Actual quotient/three images,2026-11-30](20261130-conductor42-forward-l0/README.md).
 Prime End-ratio3124112184107, independent PARI endpoint/order/scalar checks pass;

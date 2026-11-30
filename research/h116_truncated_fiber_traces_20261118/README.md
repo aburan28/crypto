@@ -726,4 +726,13 @@ and therefore cannot vary within one base prime; the next frozen
 [finite-field protocol](CHIRAL_FROBENIUS_AFFINE_CLASS_FINITE_FIELD_PROTOCOL.md)
 tests the first same-trace, same-determinant pair `16/25`, distinguished by
 `|E(F_p)[4]|=16` versus `8`, against a signature-only control on the unchanged
-panel. [pcc:unverified]
+panel. The replay-qualified
+[finite-field experiment](CHIRAL_FROBENIUS_AFFINE_CLASS_FINITE_FIELD_EXPERIMENT.md)
+finds only 27/1,520 covered targets, all on the `p=241` curve. Its selected
+rule is 19/27 with family-wise `p=0.234562`; the signature control is 12/19
+with `p=0.824994`, and no rule is total exact or covered exact. The frozen
+decision rule therefore advances to the untouched `28/32` collision. The
+[twist anti-fixed protocol](CHIRAL_FROBENIUS_TWIST_ANTI_FIXED_CLASS_PROTOCOL.md)
+uses rational four-torsion on a canonical quadratic twist to count
+`ker(M+I)`, which is 8 for class 28 and 16 for class 32, while retaining the
+same cohort and family-wise control. [pcc:unverified]
