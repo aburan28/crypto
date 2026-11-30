@@ -16,6 +16,13 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic measured44-bit crossing endpoints (outside admitted performance results):
+[32 targets/six rounds/three models,2026-11-30](20261130-conductor44-endpoints-l0/README.md).
+Full quotient/three images/three normalized dual compositions pass independent GP.
+Rho E/C128.355/123.385ms medians; coldBSGS220.757/222.546ms, bounded IC0/192 each.
+6178 replay checks pass; all seven scalar native operation-count curves match.
+L0 wall unadmitted; original80-bit criterion remains open. [pcc:unverified]
+
 Diagnostic actual44-bit forward crossing (outside admitted performance results):
 [Actual quotient/three images,2026-11-30](20261130-conductor44-forward-l0/README.md).
 Prime End-ratio12201618579739 passes independent PARI counts/j/subgroup/scalar checks.
