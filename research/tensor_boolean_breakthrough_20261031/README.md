@@ -579,8 +579,21 @@ The null changes only the global wiring of interior ports while preserving the v
     only for the pinned Lean specialization. `lake build
     MachinePrimeHowellRowBound` completes 9,705 jobs and the full scoped proof
     gate reports `PASS 808 thm 0 trusted`. [pcc:unverified]
-45. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
-46. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
+45. **Kernel-checked 2026-11-30:** `MachinePrimeModularGates` implements the
+    formerly abstract prime-field multiplication price with fixed-width
+    Boolean circuits. A modular addition costs exactly `14*w` emitted gates;
+    the LSB-first double-and-add multiplier costs exactly `29*w*q`, preserves
+    the canonical residue invariant, and returns multiplication modulo the
+    supplied positive modulus. At `q=Nat.size N` and `w=q+1`, its output
+    denotes `a*b : ZMod N` and the exact price is
+    `29*(Nat.size N+1)*Nat.size N`. The four-row Fermat Howell schedule and
+    adapter now use `29*(L+1)*L` directly and have no multiplication-cost
+    premise. Input extraction, representation/conversion, storage/allocation,
+    memory, the other primitive costs, relation generation, semantics, and
+    retry independence remain explicit or outside this gate count.
+    [pcc:unverified]
+46. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
+47. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 
 The current `Network` stores predicates behind `Arc<dyn Predicate>`, so closure identity cannot be serialized faithfully. E0 therefore uses a hybrid semantic representation: predicates at or below 16 ports carry their complete truth table; larger production predicates carry a strict typed operation that is also their live evaluator. Tag, parameters, truth table or typed program, port order, interface and pins are bound into one SHA-256 identity. Untagged predicates are admitted only through an explicit bounded-truth-table policy for tiny fixtures and controls. Canonicalizing graph shape alone would be insufficient.
 
@@ -653,6 +666,13 @@ This hybrid requirement is a pre-freeze clarification of the original tag-only d
   — exact four-row specialization of the pinned prime-order machine, constant
   scheduled row envelope, coefficient-150 eager bound, and adapter theorem
   with no remaining row-growth premise.
+- [`lean/MachinePrimeHowellFermatInverse.lean`](lean/MachinePrimeHowellFermatInverse.lean)
+  — executable Fermat powering for all three inversions in the four-row Howell
+  path, with separate multiplication and other-operation ledgers.
+- [`lean/MachinePrimeModularGates.lean`](lean/MachinePrimeModularGates.lean)
+  — fixed-width Boolean modular addition and double-and-add multiplication,
+  exact quadratic emitted-gate count, `ZMod` semantic refinement, and concrete
+  Howell schedule/adapter substitution.
 - [`lean-zsmul-torsion/`](lean-zsmul-torsion/) — exact-pin Lean proof that scalar torsion forces the full squared division polynomial `ΨSq` to vanish.
 - [`lean/DilationSemaevBridge.lean`](lean/DilationSemaevBridge.lean) — exact
   canonical-family bridge to upstream `DilationNondeg`; vanishing and the
