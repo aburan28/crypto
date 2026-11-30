@@ -16,6 +16,13 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic actual80 compact-endpoint failed trials (outside admitted performance results):
+[Preparation format failure,2026-11-30](20261130-conductor80-compact-endpoints-a-l0/report.pdf)
+and [seven-row assertion format failure](20261130-conductor80-compact-endpoints-v2-b-l0/report.pdf).
+Both trials are retained whole and closed invalid; no paired endpoint panel completed.
+AMD EPYC9V74/localLinux, L0 only. Versioned correction retains the original cohort/caps;
+actual80 conductor/quotient certification remains separate. [pcc:unverified]
+
 Diagnostic measured44-bit crossing endpoints (outside admitted performance results):
 [32 targets/six rounds/three models,2026-11-30](20261130-conductor44-endpoints-l0/README.md).
 Full quotient/three images/three normalized dual compositions pass independent GP.
