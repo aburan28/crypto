@@ -29,7 +29,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   third bounded `curve-transfer-sweep` provider, with exact geometry checks,
   retained rejected parameters, deterministic replay, and explicit partial
   transfer statuses (Codex, started 2026-11-30, branch
-  codex/genus3-rational-sweep-v2-20261130; draft PR pending).
+  codex/genus3-rational-sweep-v2-20261130; draft PR #5979).
 
 - [ ] Test the nonlinear first-pair Dickson norm residue in torus-character
   coordinates on a frozen three-field `n=8..64` panel, with exact Semaev
