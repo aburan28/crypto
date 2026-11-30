@@ -25,9 +25,9 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Implement and test degree-311 base-field-x dispatch and the transported CM carrier square, with signed-coordinate controls and separate costs (Codex, started 2026-11-30, branch codex/p192-degree311-basex-carrier-source-20261130; tracking PR #6079 merged; endpoint results PR #6076 merged, 22 remote result blobs checked; full scalar extraction remains open). [pcc:unverified]
+- [ ] Implement, freeze and qualify a guarded polynomial-jet degree-311 evaluator with full signed-extension coordinates, fallback and the existing toy/P192/CM-carrier scopes (Codex, started 2026-11-30, branch codex/p192-degree311-guarded-jet-source-20261130, tracking PR #6088 merged before implementation; results PR #6086 merged with 35 remote blobs verified, source PR #6084 merged; full-order scalar extraction remains open). [pcc:unverified]
 
-- [ ] Measure fixed80-bit compact isogeny endpoints on the independently qualified239/244-bit fields: field239 full native run active under20261130T1706Z-conductor80-field239-endpoints-l0; field244 queued, original32target/sixround workload retained (Codex, branch research/conductor80-additional-fields-20261130; source PRs6047/6051/6060/6063 merged, result continuation pending). [pcc:unverified]
+- [ ] Complete full32target/sixround fixed80 compact endpoint panels over239/244-bit fields: original field239 record1706 is CENSORED at4080rows; successor1807 registered, field244 queued (Codex, branch research/conductor80-additional-fields-20261130; two-field qualification complete, End proof review/conventional80 model open). [pcc:unverified]
 
 - [x] Coordinate-index follow-up for synthetic split-cover relations (Codex, started 2026-11-30, branch codex/cover-coordinate-index-20261130, PR #6052)
 
@@ -171,7 +171,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `PAIR_PENCIL_NO_COMPONENT_ADVANCE`).
   [pcc:unverified]
 
-- [ ] Preregister and test an elliptic-normal-quintic Cremona pair-code
+- [x] Preregister and test an elliptic-normal-quintic Cremona pair-code
   successor: use the five Pfaffian quadrics to contract each factor-base
   secant line, interpolate the target-complement correspondence on the
   resulting pair-code surface, and test whether a sparse bounded-bidegree
@@ -179,7 +179,13 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   construction cost. Retain exact four-point replay, direct pair sums,
   Protocol 013/014, matched random-code, degree-growth, dense-support and full
   construction/evaluation/output-cost controls (Codex, started 2026-11-30,
-  branch `research/primefield-ic-cremona-pair-code-20261130`, draft PR #6083).
+  branch `research/primefield-ic-cremona-pair-code-20261130`, registration PR
+  #6083 merged before source/result, continuation result PR #6092;
+  byte-identical 22-cell replay contracted all 4,508 secants and recovered all
+  2,390 witnesses with an exact degree-two sum map, charging 607,806 field
+  operations versus 504,122 direct and 126,415,807 Protocol-014 operations;
+  all 1,508 degree-two holdouts, six synthetics and ten mutations passed;
+  `CREMONA_CODE_REPLACES_SYMBOLIC_PENCILS_BUT_GENERIC_DOMINATED`).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]

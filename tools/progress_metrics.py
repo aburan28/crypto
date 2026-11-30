@@ -1343,6 +1343,36 @@ def conductor_compact_global_binding(ref, since):
                  source=f"{path}@{commit}")
 
 
+
+def conductor_fixed80_multifield_qualification(ref, since):
+    """Exact field/input controls; no promotion of conductor or timing records."""
+    path = "research/prime_conductor_gap80_20261031/rust-compact-fields80-20261130/reports/qualification/qualification-evidence.json"
+    for date, commit, text in file_history(ref, path, since):
+        data = json.loads(text)
+        if (data.get("schema") != "conductor.fixed80-multifield-qualification/v1"
+                or data.get("all_qualification_passed") is not True
+                or data.get("fixed_prime_parameter_bits") != 80
+                or data.get("fixed_ECDLP_subgroup_bits") != 32):
+            continue
+        fields = data.get("fields", [])
+        emit("conductor.fixed80_multifield.qualified_fields", len(fields),
+             date=date, problem="ordinary-prime-conductor-crossing", unit="count",
+             better="neutral", label="Additional fields with native and GP point qualification; global End proof review and full timings separate",
+             source=f"{path}@{commit}")
+        for field in fields:
+            for name, unit in (("field_bits", "bits"),
+                               ("native_constructor_queries", "count"),
+                               ("native_Miller_steps", "count"),
+                               ("new_random_targets", "count"),
+                               ("new_origin_queries", "count"),
+                               ("new_random_root_rejections", "count")):
+                emit(f"conductor.fixed80_multifield.field{field['field_index']}.{name}",
+                     field.get(name), date=date, problem="ordinary-prime-conductor-crossing",
+                     unit=unit, better="neutral",
+                     label="Verified additional-field control; fixed ell80/q32; field width is not certified End gap or ECDLP security",
+                     source=f"{path}@{commit}")
+
+
 def conductor_source_candidate_sizes(ref, since):
     """Native candidate sizes are separate from actually crossed End ratios."""
     path = "research/prime_conductor_gap80_20261031/rust-candidate44-20261130/native-candidate.json"
@@ -1697,8 +1727,25 @@ def p192_degree311_endpoint_requalified(ref, since):
                  source=f"{path}@{commit}")
 
 
+def p192_degree311_basex_carrier(ref, since):
+    """Copy native component counts; no timing or full-solver inference."""
+    path = "benchmarks/records/20261130T1749Z-p192-degree311-basex-carrier.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.degree311.basex_carrier.{metric['name']}", metric["value"],
+                 date=date, problem="p192-degree311-basex-carrier",
+                 unit=metric["unit"], better="neutral",
+                 label="Signed map and carrier coordinates: exact native counts; no timing or scalar-extraction admission",
+                 source=f"{path}@{commit}")
+
+
 def main():
     a = args()
+    p192_degree311_basex_carrier(a.ref, a.since)
     p192_degree311_endpoint_requalified(a.ref, a.since)
     p192_degree311_endpoint_invalid_attempt(a.ref, a.since)
     p192_degree311_quadratic_bridge(a.ref, a.since)
@@ -1719,6 +1766,7 @@ def main():
     conductor_compact_point_qualification(a.ref, a.since)
     conductor_compact_parameter80_endpoints(a.ref, a.since)
     conductor_compact_global_binding(a.ref, a.since)
+    conductor_fixed80_multifield_qualification(a.ref, a.since)
     conductor_source_candidate_sizes(a.ref, a.since)
     conductor_memory_frontier(a.ref, a.since)
     jacobian_catalog(a.ref, a.since)
