@@ -516,8 +516,9 @@ The null changes only the global wiring of interior ports while preserving the v
     subexponential on `ProductionGrowingSchedule` remain subexponential after
     summation and the exact two-retry charge. Instantiating the engine field
     with `ConcreteExplicitEngineCost` leaves exactly four named obligations:
-    scheduled relation/linear-algebra cost, scheduled recovery/verification
-    cost, complete semantic correctness, and seed-independent round charging.
+    scheduled relation/linear-algebra cost, scheduled arity/value-bound setup
+    plus recovery/verification cost, complete semantic correctness, and
+    seed-independent round charging.
     The arithmetic bridge uses only `propext`; its concrete instantiation uses
     the standard Mathlib axiom set. `lake build ECDLPScheduledAdapter`
     completes 9,700 jobs and the full scoped proof gate reports

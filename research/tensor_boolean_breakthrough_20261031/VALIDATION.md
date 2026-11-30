@@ -512,7 +512,10 @@ sum and the two-retry charge. It then instantiates the engine phase with
 
 The resulting certificate retains four fields rather than silently claiming
 them: semantic correctness, seed-independent round cost, scheduled
-relation/linear-algebra cost, and scheduled recovery/verification cost.
+relation/linear-algebra cost, and scheduled arity/value-bound setup plus
+recovery/verification cost. The `engFullH` theorem receives the selected arity
+as a parameter, so it does not charge evaluation of the bounded-search
+schedule; that work belongs in the remaining overhead field.
 Repository/source search found no checked natural-number operation-count
 theorem for `primeHowell`/`fieldHowell`; those files currently establish
 correctness specifications. The pinned paper's Section 6 cost discussion is
