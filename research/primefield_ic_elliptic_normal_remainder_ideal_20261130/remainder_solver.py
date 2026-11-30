@@ -58,7 +58,7 @@ def roots_all(polys,var,p,subs):
 
 def lex_solutions(p,a,b,n,target):
  variables,q,eqs=equations(p,a,b,n,target); a1,a2,b0=variables
- start=time.perf_counter(); basis=S.groebner(eqs,a1,a2,b0,modulus=p,order="lex"); wall=time.perf_counter()-start
+ start=time.perf_counter(); basis=S.groebner(eqs,a1,a2,b0,modulus=p,order="lex",method="f5b"); wall=time.perf_counter()-start
  polys=[g.as_expr() for g in basis.polys]; triples=[]; evaluations=0; shape=True
  b0s,c=roots_all(polys,b0,p,{}); evaluations+=c
  if b0s is None: shape=False; b0s=[]
