@@ -1107,3 +1107,29 @@ turns on, and it is running with enough budget to decide it either way.
   `--planted-max-t` (default `usize::MAX`); the cause is unidentified. Until
   it is, the exponent 2.16 rests on the single m = 4 → 5 ratio and the m = 6
   run is the only measurement that can move the picture.
+
+## Correction: the skip was `--max-t-m4` (default 3), not a bug — both exponent-point cells are running
+
+The pilot chooses its maximum tower height per `m`: `max_t_m3` defaults to 5
+(which is why the m = 3 cells auto-ran t = 4 and 5) and `max_t_m4` — used for
+every `m ≥ 4` — defaults to **3**, overriding `--max-t`. The `(5, 4)` and
+`(4, 4)` cells therefore never entered the plan until `--max-t-m4 4` was
+passed. Withdrawn: the "silently skipped, cause unidentified" paragraph
+above, in its diagnosis (the symptom description stands).
+
+Both cells are now in flight, at their density-1 primes, tower order, traced,
+`nice 15` behind the m = 6 run:
+
+| cell | p | density | `V` | expected `D` | predicted time (exp 2.16) |
+|:--|--:|--:|--:|--:|--:|
+| (4, 4) | 2753 | 0.99 | 18 | 8 | ~275× (4, 3)'s 5.3 s ≈ 25 min solo |
+| (5, 4) | 8753 | 0.998 | 23 | 9 | ~390× (5, 3)'s 1453 s ≈ 160 h solo |
+
+Each has the same `Δlog₂C = 3.75` against its t = 3 sibling as the measured
+m-step, so each yields an independent exponent along the *t* direction. Three
+outcomes matter: exponent ≈ 2.16 again (the law is isotropic in `V` — the
+table's extrapolation gains its second and third points); exponent notably
+higher (the cost grows faster with tower height than with `m`, and the
+crossover recedes); or `D` one above expectation (the t-trend `D ≈ t + 2`
+seen at m = 2, 3 continues, adding a further factor). Files: `m4t4.txt`,
+`m5t4.txt`, alongside `m6long10d.txt`.
