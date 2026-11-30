@@ -768,3 +768,29 @@ on or above the rho corner. The expansion found one new asymptotic ordering
 (merge beats lever above `~2^32`) and one new composition law (anchors reduce
 merge rows exactly one-for-one), and it confirms the closing statement: no
 interior point of the family reaches the generic bound.
+
+## The four family members in parallel, both sizes
+
+| scheme | `2^18` (`n = 250`), `S` | `2^24` (`n = 2048`), `S` |
+|:--|:--|:--|
+| 1. plain IC (`subtract` + walk) | 158.5, 254.8, 225.1 → **225.1** | 1242.3, 1837.2, 1042.5 → **1242.3** |
+| 2. merge (`residual`) | 165.2, 162.8, 163.2 → **163.2** | 1819.8, 3422.7, 5019.8 → **3422.7** |
+| 3. merge + anchors | 148.6, 145.9, 147.0 → **147.0** | 7497.1, 4096.7, 4050.6 → **4096.7** |
+| 4. lever (`subtract` + anchors) | 104.5, 61.4, 84.1 → **84.1** | 180.3, 151.6, 152.8 → **152.8** |
+
+(lever medians over 10 and 3 seeds respectively: 103.6 and 152.8.)
+
+The `2^24` column overturns the `2^18` ordering. At `2^18` the four are within
+a factor 1.5 of each other and the merge scheme ties plain IC (163 vs 158). At
+`2^24` the merge scheme is **2.8× worse than plain** (3422 vs 1242) and the
+anchor addition makes it worse still (4097) — the anchor search charge
+(`known_k = 400k` at this size, `S ≈ 98` of search plus the base rebuild)
+exceeds the 118-row saving. The lever's lead grows from 1.6× (over plain, at
+2^18) to 8.1× (at 2^24).
+
+The measured per-trial cost of the merge scheme also grows with `p` — ~13 ops
+at `2^18`, ~57 at `2^24` — so its `Θ(p^{3/4})` asymptotic advantage over plain
+IC's `Θ(p)` is not yet visible: the crossover is estimated beyond `p ≈ 2^30`,
+and the crossover over the *lever* (`p^{5/6}`) later still. Within every size
+this program can measure, the lever remains the best point of the family, and
+the merge scheme is dominated at both ends.
