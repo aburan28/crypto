@@ -1440,8 +1440,25 @@ def p192_degree311_basefield(ref, since):
                  source=f"{path}@{commit}")
 
 
+def p192_round72_extractor(ref, since):
+    """Export exact native scope counts, never wrapper time as solver speed."""
+    path = "benchmarks/records/20261130T0302Z-p192-round72-extractor.json"
+    since_day = since + "T00:00:00Z" if len(since) == 10 else since
+    for date, commit, text in file_history(ref, path, since_day):
+        record = json.loads(text)
+        if record.get("schema") != "bench.record/v1" or record.get("status") != "measured":
+            continue
+        for metric in record.get("metrics", []):
+            emit(f"p192.round72.extractor.{metric['name']}", metric["value"],
+                 date=date, problem="p192-round72-coordinate-extractor",
+                 unit=metric["unit"], better="neutral",
+                 label="Complete tiny controls and fixed P192 prefix; exact counts, no timing claim",
+                 source=f"{path}@{commit}")
+
+
 def main():
     a = args()
+    p192_round72_extractor(a.ref, a.since)
     p192_degree311_pari_qualification(a.ref, a.since)
     p192_degree311_external_matrix(a.ref, a.since)
     p192_degree311_resultant_matrix(a.ref, a.since)
