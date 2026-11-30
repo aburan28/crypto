@@ -160,7 +160,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   residual-quintic, generic-pair, wrong-orientation, exact replay, mutation,
   and Lean controls with complete symbolic-polynomial/gcd accounting (Codex,
   Protocol 014, branch `research/primefield-ic-pair-pencil-dickson-20261130`,
-  completed 2026-11-30, registration PR #6069 and source PR #6080 merged;
+  completed 2026-11-30, registration PR #6069 and source PR #6080 merged,
+  result PR #6082;
   byte-identical 22-cell replay recovered all 2,390 witnesses from 4,508 pair
   pencils, reducing 606,456 direct parameters to 23,529 gcd roots/charts, but
   only 6/10 OOS cells beat 32,984 residual triples and charged 126,415,807
