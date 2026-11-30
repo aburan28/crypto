@@ -84,12 +84,19 @@ def make_curve(p, kind, seed):
         else:
             a = rng.randrange(1, p); b = 0
         N = count_points(p, a, b)
+        cof = 1
+        if kind != "j0":      # j=1728 always has the 2-torsion point (0,0): accept N = cof * r, cof in {2,4}
+            cof = next((c for c in (2, 4) if N % c == 0 and is_prime(N // c)), None)
+            if cof is None: continue
+            break
         if is_prime(N): break
-    E = EC(p, a, b); r = N
+    E = EC(p, a, b); r = N // cof
     while True:
         x = rng.randrange(p); f = (x ** 3 + a * x + b) % p
         y = sqrt_mod(f, p)
-        if y is not None and f != 0: G = (x, y); break
+        if y is not None and f != 0:
+            G = E.mul(cof, (x, y))
+            if G is not None: break
     if kind == "j0":
         zeta = next(pow(g, (p - 1) // 3, p) for g in range(2, p) if pow(g, (p - 1) // 3, p) != 1)
         gens = (zeta, 1)                       # (x,y) -> (zeta x, y)

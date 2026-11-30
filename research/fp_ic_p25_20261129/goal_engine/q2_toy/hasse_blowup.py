@@ -77,76 +77,101 @@ def collisions(images):
         seen[im] = seen.get(im, 0) + 1
     return sum(k*(k-1)//2 for k in seen.values())
 
-def run_cell(p, curve, S, sqrt_tab):
+def spectrum(p, add, pts, k):
+    """collisions among images of unordered k-subsets (k=2,3) of pts, excluding subsets with an inverse pair."""
+    n = len(pts)
+    idx = {pt: i for i, pt in enumerate(pts)}
+    inv = [idx.get((x, (p - y) % p), -1) for (x, y) in pts]
+    seen = {}
+    cnt = 0
+    for i in range(n):
+        for j in range(i, n) if k == 2 else range(i + 1, n):
+            if inv[i] == j: continue
+            sij = add(pts[i], pts[j])
+            if k == 2:
+                seen[sij] = seen.get(sij, 0) + 1; cnt += 1
+            else:
+                for l in range(j + 1, n):
+                    if inv[i] == l or inv[j] == l: continue
+                    s = add(sij, pts[l])
+                    seen[s] = seen.get(s, 0) + 1; cnt += 1
+    return cnt, sum(v*(v-1)//2 for v in seen.values())
+
+def images(p, curve, S, sqrt_tab):
     a, b, c, n1, n2 = curve
-    add1 = adder(p, a, b)
-    add2 = adder(p, b, a*c % p)
     V = base_points(p, a, b, c, S, sqrt_tab)
-    cinv = pow(c, 1, p)
-    # images on E1 and E2
     P1, P2 = [], []
     for (x, y) in V:
         P1.append(((x*x) % p, y))
         xi2 = pow(x*x % p, -1, p)
         P2.append((c*xi2 % p, c*y % p * xi2 % p * pow(x, -1, p) % p))
+    return V, P1, P2
+
+def run_cell(p, curve, S, sqrt_tab, k):
+    a, b, c, n1, n2 = curve
+    add1 = adder(p, a, b); add2 = adder(p, b, a*c % p)
+    V, P1, P2 = images(p, curve, S, sqrt_tab)
+    # J arm: image of each k-subset of V under iota=(pi1,pi2): combine both sums
     nV = len(V)
-    imJ, im1 = [], []
+    inv = {}
+    idx = {pt: i for i, pt in enumerate(V)}
+    invi = [idx.get((x, (p - y) % p), -1) for (x, y) in V]
+    seen = {}; nJ = 0
     for i in range(nV):
-        for j in range(i, nV):
-            if V[i][0] == V[j][0] and (V[i][1] + V[j][1]) % p == 0:
-                continue  # P2 = -P1 (iota) trivial class
+        for j in (range(i, nV) if k == 2 else range(i + 1, nV)):
+            if invi[i] == j: continue
             s1 = add1(P1[i], P1[j]); s2 = add2(P2[i], P2[j])
-            imJ.append((s1, s2))
+            if k == 2:
+                key = (s1, s2); seen[key] = seen.get(key, 0) + 1; nJ += 1
+            else:
+                for l in range(j + 1, nV):
+                    if invi[i] == l or invi[j] == l: continue
+                    key = (add1(s1, P1[l]), add2(s2, P2[l]))
+                    seen[key] = seen.get(key, 0) + 1; nJ += 1
+    cJ = sum(v*(v-1)//2 for v in seen.values())
     W = sorted(set(P1))
-    for i in range(len(W)):
-        for j in range(i, len(W)):
-            if W[i][0] == W[j][0] and (W[i][1] + W[j][1]) % p == 0:
-                continue
-            im1.append(add1(W[i], W[j]))
-    cJ, cE = collisions(imJ), collisions(im1)
-    nJ, nE = len(imJ), len(im1)
+    nE, cE = spectrum(p, add1, W, k)
     estJ = nJ*(nJ-1)/2/cJ if cJ else float('inf')
     estE = nE*(nE-1)/2/cE if cE else float('inf')
     return dict(nV=nV, nW=len(W), nJ=nJ, nE=nE, cJ=cJ, cE=cE, estJ=estJ, estE=estE)
 
 def main():
-    targets = [int(t) for t in sys.argv[1:]] or [2**12, 2**13, 2**14, 2**15, 2**16]
+    k = int(sys.argv[1]); expo = 1/2 if k == 2 else 1/3
+    targets = [int(t) for t in sys.argv[2:]]
     rng_master = random.Random(20261130)
-    print("p, d, seed, arm, #E1(r), #E2, nV, nW, nJ, nE, cJ, cE, imgJ_est, imgE_est, ratio, #E2")
+    print(f"# k={k} (k-subset spectra: k=2 is the m=4 2+2 pair spectrum, k=3 the m=6 3+3)")
+    print("p, d, seed, arm, #E1(r), #E2, nV, nW, nJ, nE, cJ, cE, imgJ_est, imgE_est, imgJ/imgE, #E2")
     rows = []
     for T in targets:
-        # prime near T with an even divisor of p-1 near 4*sqrt(p)
         p = T
         while True:
             p += 1
             if not isprime(p): continue
-            ds = [d for d in divisors(p - 1) if d % 2 == 0 and 3.2*math.sqrt(p) <= d <= 4.8*math.sqrt(p)]
+            ds = [d for d in divisors(p - 1) if d % 2 == 0 and 3.0*p**expo <= d <= 6.0*p**expo]
             if ds: break
-        d = min(ds, key=lambda d: abs(d - 4*math.sqrt(p)))
+        d = min(ds, key=lambda d: abs(d - 4.5*p**expo))
         chi = chi_table(p)
         sqrt_tab = [-1] * p
         for y in range(p): sqrt_tab[y*y % p] = y
-        # element of order d
         while True:
             g = rng_master.randrange(2, p)
             h = pow(g, (p - 1)//d, p)
             if all(pow(h, d//q, p) != 1 for q in set(f for f in range(2, d+1) if d % f == 0 and isprime(f))):
                 break
-        mu = [pow(h, k, p) for k in range(d)]
+        mu = [pow(h, kk, p) for kk in range(d)]
         for seed in (1, 2):
             rng = random.Random(1000*p + seed)
             curve = make_curve(p, rng, chi)
             for arm in ("mu_d", "random"):
                 S = mu if arm == "mu_d" else rng.sample(range(1, p), d)
                 t0 = time.time()
-                r = run_cell(p, curve, S, sqrt_tab)
-                ratio = r['estE']/r['estJ'] if r['cJ'] and r['cE'] else float('nan')
+                r = run_cell(p, curve, S, sqrt_tab, k)
+                q = r['estJ']/r['estE'] if (r['cJ'] and r['cE']) else float('nan')
                 print(f"{p}, {d}, {seed}, {arm}, {curve[3]}, {curve[4]}, {r['nV']}, {r['nW']}, {r['nJ']}, {r['nE']}, "
-                      f"{r['cJ']}, {r['cE']}, {r['estJ']:.4g}, {r['estE']:.4g}, {r['estJ']/r['estE']:.4g}, {curve[4]}  ({time.time()-t0:.1f}s)", flush=True)
-                rows.append((p, arm, r['estJ']/r['estE'], curve[4]))
-    # log-log slope of (J image / E1 image) against p, per arm
+                      f"{r['cJ']}, {r['cE']}, {r['estJ']:.4g}, {r['estE']:.4g}, {q:.4g}, {curve[4]}  ({time.time()-t0:.1f}s)", flush=True)
+                rows.append((p, arm, q))
     for arm in ("mu_d", "random"):
-        pts = [(math.log(p), math.log(q)) for (p, a, q, _) in rows if a == arm and q == q and q > 0 and q != float('inf')]
+        pts = [(math.log(p), math.log(q)) for (p, a, q) in rows if a == arm and q == q and q > 0 and q != float('inf')]
         n = len(pts)
         if n >= 2:
             mx = sum(x for x, _ in pts)/n; my = sum(y for _, y in pts)/n
