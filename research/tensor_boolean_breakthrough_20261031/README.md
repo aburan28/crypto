@@ -532,7 +532,8 @@ The null changes only the global wiring of interior ports while preserving the v
     final theorem retains the actual machine-to-envelope inequalities,
     semantic correctness, and seed-independent charging as explicit inputs;
     paper notation `p^(3/m+o(1))` does not instantiate them. `lake build
-    ECDLPScheduledPhaseBounds` completes 9,701 jobs. [pcc:unverified]
+    ECDLPScheduledPhaseBounds` completes 9,701 jobs and the full scoped proof
+    gate reports `PASS 737 thm 0 trusted`. [pcc:unverified]
 41. **Next:** add the production semantic cut generator, matched rewired-null constructor and fresh-process A/A runner; then run only scratch preflight fixtures disjoint from the declared ladder and fill binary, analysis, runtime, memory, and power fields.
 42. **Only after that:** freeze and commit `protocol.json`, derive seeds from its hash, and generate E1 data.
 

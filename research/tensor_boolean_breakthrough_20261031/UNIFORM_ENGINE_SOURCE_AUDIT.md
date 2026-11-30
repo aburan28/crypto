@@ -183,11 +183,12 @@ SemanticallyCorrect /\
 | Concrete sufficient adapter inequalities | `dense_relation_polynomial_overhead_imply_adapter_subexponential` | Verified conditionally on machine-to-envelope, semantic, and seed-independence inputs |
 | Remaining operational relation/linear-algebra and schedule-setup/recovery/verification bounds | Pointwise `relationBound` and `overheadBound` inputs | Open |
 
-The target build completed 9,696 jobs and the full scoped proof gate reports
-`PASS 689 thm 0 trusted`.  `#print axioms` reports
-`[propext, Quot.sound]` for the phase and certificate bound, and additionally
-`Classical.choice` for the retry bridge and final scheduled theorem.  No
-project-specific axiom occurs.
+The latest target build completed 9,701 jobs and the full scoped proof gate
+reports `PASS 737 thm 0 trusted`. `#print axioms` reports no dependency for
+the unboundedness-to-denominator bridge, `[propext, Quot.sound]` for product
+closure, and the standard `[propext, Classical.choice, Quot.sound]` set for
+the dense, polynomial, and final adapter theorems. No project-specific axiom
+occurs.
 
 ## Remaining formal obligations
 

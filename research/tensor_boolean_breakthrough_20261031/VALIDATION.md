@@ -567,6 +567,12 @@ lake build ECDLPScheduledPhaseBounds
 Build completed successfully (9701 jobs).
 ```
 
+The complete staged proof gate reports:
+
+```text
+PASS 737 thm 0 trusted research/tensor_boolean_breakthrough_20261031/lean
+```
+
 A temporary axiom audit found no project-specific axiom. The unboundedness to
 denominator theorem is axiom-free; product closure uses `[propext,
 Quot.sound]`; the dense, polynomial, and final composition theorems use the
