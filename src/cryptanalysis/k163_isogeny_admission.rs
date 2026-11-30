@@ -590,6 +590,10 @@ pub struct ForwardDualPreflight {
     pub dual_endpoint_is_base_field: bool,
     pub dual_returns_to_source_model: bool,
     pub source_generator_forward_image_is_base_field: bool,
+    /// Base-field x-coordinate of the certified image of the SEC 2 generator.
+    /// Kept separate from the dual-kernel generator recorded in
+    /// `forward_image_coefficients_hex`.
+    pub forward_generator_x_hex: String,
     pub dual_forward_composition_x_matches_degree: bool,
     pub forward_dual_composition_x_matches_degree: bool,
     pub forward_generator_y_hex: String,
@@ -714,6 +718,10 @@ pub fn retained_forward_dual() -> Result<ForwardDualPreflight, String> {
         dual_endpoint_is_base_field: dual_endpoint_base.is_some(),
         dual_returns_to_source_model: dual_endpoint == source_a6,
         source_generator_forward_image_is_base_field,
+        forward_generator_x_hex: source_generator_forward
+            .base_coefficient()
+            .map(|value| value.to_biguint().to_str_radix(16))
+            .unwrap_or_default(),
         dual_forward_composition_x_matches_degree,
         forward_dual_composition_x_matches_degree,
         forward_generator_y_hex: forward_generator_point

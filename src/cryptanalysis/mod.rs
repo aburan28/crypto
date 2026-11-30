@@ -302,6 +302,7 @@ pub mod klein_v4;
 pub mod koblitz_bench;
 pub mod koblitz_big;
 pub mod k163_isogeny_admission;
+pub mod k163_endpoint_cost;
 pub mod koblitz_factor_base_search;
 pub mod koblitz_fast;
 pub mod koblitz_fast_arith;
