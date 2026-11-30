@@ -265,7 +265,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   and protocol PR #6124 auto-merged; source PR #6128 merged; first frozen
   `p31,n5,fresh,main,candidate` local arm exited 124 at 900 seconds with empty
   partial output and stderr; development evidence retained, qualified panel
-  open).
+  open; result PR #6136).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
