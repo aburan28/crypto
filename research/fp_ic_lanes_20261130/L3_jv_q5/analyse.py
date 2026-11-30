@@ -115,6 +115,9 @@ fits['ic_meas_cells'] = ols([X(d['Q']) for d in mc], [lb(d['ic_meas_muls']) for 
 rc = C
 fits['ic_model_cells'] = ols([X(d['Q']) for d in C], [lb(d['ic_model_muls']) for d in C])
 fits['rho_ideal_cells'] = ols([X(d['Q']) for d in C], [lb(d['rho_model_ops']*d['c_add']) for d in C])
+fits['ic_model_vs_order'] = ols([math.log2(d['order']) for d in C], [lb(d['ic_model_muls']) for d in C])
+fits['rho_vs_ell'] = ols([math.log2(d['ell']) for d in C], [lb(d['rho_muls']) for d in C])
+fits['ic_model_vs_order_slope_note'] = None
 fits['rho_cells'] = ols([X(d['Q']) for d in rc], [lb(d['rho_muls']) for d in rc])
 # attempts alone (no C_trial): the number of decomposition attempts, model & measured
 fits['attempts_model'] = ols([X(r['Q']) for r in per_q], [lb(r['ic_attempts_model']) for r in per_q])
@@ -144,7 +147,17 @@ frac_bs_cross = len(bs) / 4000.0
 ratio_fit = ols(xs, [a - b for a, b in zip(ya, yb)])
 x_cross_ideal = cross(fits['ic_model_cells'], fits['rho_ideal_cells'])
 
-out = dict(policy='isogeny-labs/experiment-seeds/v1 (explicit seeds in data/*.jsonl; seed ^ (q<<20) ^ 0x13051130)',
+# asymptotic closed form with measured constants: IC = 12 kappa q^2 C_trial ; rho = (sqrt(pi)/2) q^2.5 c_add rho_over_model
+Cbar = float(np.mean([d['C_trial'] for d in C])); cadd = float(np.mean([d['c_add'] for d in C]))
+big = [d['rho_ops_over_model'] for d in C if d['q'] >= 101]
+rho_f = float(np.mean(big))
+def qstar(kappa, Ct, ca, rf): return (12 * kappa * Ct / ((math.sqrt(math.pi) / 2) * ca * rf)) ** 2
+kap_se = kappa_sd_log / math.sqrt(max(len(kap), 1))
+cf = dict(C_trial=Cbar, c_add=cadd, rho_over_model_q_ge_101=rho_f, kappa=kappa_gm,
+          log2_q_star=math.log2(qstar(kappa_gm, Cbar, cadd, rho_f)),
+          log2_q_star_kappa_ci=[math.log2(qstar(kappa_gm * math.exp(s_ * 2 * kap_se), Cbar, cadd, rho_f)) for s_ in (-1, 1)])
+cf['log2_Q_star'] = 5 * cf['log2_q_star']
+out = dict(closed_form_crossover=cf, policy='isogeny-labs/experiment-seeds/v1 (explicit seeds in data/*.jsonl; seed ^ (q<<20) ^ 0x13051130)',
            label='[pcc:unverified]', kappa_gm=kappa_gm, kappa_n=len(kap), kappa_sd_log=kappa_sd_log,
            kappa_values=kap, fits=fits, crossover_log2Q=x_cross, crossover_log2Q_vs_ideal_rho=x_cross_ideal, crossover_log2Q_ci95=x_cross_ci,
            crossover_bootstrap_fraction_with_crossing=frac_bs_cross,
@@ -158,65 +171,105 @@ print('q  cells  m   log2Q  C_trial   ms/trial  rho_muls   rho_ops(model)  IC_me
 for r in per_q:
     print(f"{r['q']:5d} {r['n_cells']:2d} {r['m']:6.1f} {X(r['Q']):6.2f} {r['C_trial']:.3g} {r['ms_trial']:.0f} {r['rho_muls']:.3g} {r['rho_ops']:.0f}({r['rho_model_ops']:.0f}) {f(r['ic_meas'])} {r['ic_model']:.3g} {r['ratio_model']:.3g} [{r['ratio_band'][0]:.3g},{r['ratio_band'][1]:.3g}] {f(r['ratio_meas'])}")
 for k, v in fits.items():
-    if v: print(f"fit {k}: slope {v['slope']:.4f} [{v['lo']:.4f},{v['hi']:.4f}] n={v['n']} resid_sd={v['resid_sd']:.3f} (log2)")
+    if v and isinstance(v, dict): print(f"fit {k}: slope {v['slope']:.4f} [{v['lo']:.4f},{v['hi']:.4f}] n={v['n']} resid_sd={v['resid_sd']:.3f} (log2)")
 print('kappa gm', kappa_gm, 'n', len(kap), 'sd(log)', kappa_sd_log)
 print('crossover log2Q', x_cross, 'vs ideal rho', x_cross_ideal, x_cross_ci, 'frac boot crossing', frac_bs_cross)
 
-# ---- figure (hand-written SVG; no plotting library on this host)
-def svg_fig(path):
-    W, H = 1100, 520
-    L = []
+
+print('closed-form crossover', cf)
+
+# ---- figure: one drawing description rendered to SVG and PNG (PIL; no rsvg on this host)
+from PIL import Image, ImageDraw, ImageFont
+class Canvas:
+    def __init__(self, w, h, scale=2):
+        self.w, self.h, self.k = w, h, scale
+        self.svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="sans-serif"><rect width="{w}" height="{h}" fill="white"/>']
+        self.img = Image.new('RGB', (w * scale, h * scale), 'white'); self.d = ImageDraw.Draw(self.img)
+    def _f(self, size): return ImageFont.load_default(size=int(size * self.k))
+    def line(self, x1, y1, x2, y2, col='#000', sw=1, dash=None):
+        da = f' stroke-dasharray="{dash}"' if dash else ''
+        self.svg.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{col}" stroke-width="{sw}"{da}/>')
+        k = self.k
+        if dash:
+            on, off = [float(v) for v in dash.split(',')]
+            L = math.hypot(x2 - x1, y2 - y1); n = max(int(L / (on + off)), 1)
+            for i in range(n + 1):
+                a = i * (on + off) / L; b = min((i * (on + off) + on) / L, 1)
+                if a > 1: break
+                self.d.line([((x1 + (x2 - x1) * a) * k, (y1 + (y2 - y1) * a) * k), ((x1 + (x2 - x1) * b) * k, (y1 + (y2 - y1) * b) * k)], fill=col, width=int(sw * k))
+        else:
+            self.d.line([(x1 * k, y1 * k), (x2 * k, y2 * k)], fill=col, width=int(sw * k))
+    def rect(self, x, y, w, h, col='#888'):
+        self.svg.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="none" stroke="{col}"/>')
+        self.d.rectangle([x * self.k, y * self.k, (x + w) * self.k, (y + h) * self.k], outline=col, width=self.k)
+    def circle(self, x, y, r, col, fill=False):
+        self.svg.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{col if fill else "none"}" stroke="{col}"/>')
+        k = self.k
+        self.d.ellipse([(x - r) * k, (y - r) * k, (x + r) * k, (y + r) * k], outline=col, fill=col if fill else None, width=k)
+    def text(self, x, y, t, size=11, col='#000', anchor='start', rot=False, bold=False):
+        te = t.replace('&', '&amp;').replace('<', '&lt;')
+        tr = f' transform="rotate(-90 {x} {y})"' if rot else ''
+        self.svg.append(f'<text x="{x}" y="{y}" font-size="{size}" fill="{col}" text-anchor="{anchor}"{tr}{" font-weight=\"bold\"" if bold else ""}>{te}</text>')
+        f = self._f(size); k = self.k
+        bb = self.d.textbbox((0, 0), t, font=f); tw, th = bb[2] - bb[0], bb[3] - bb[1] + 4 * k
+        if rot:
+            im = Image.new('RGBA', (tw + 4, th + 4), (255, 255, 255, 0)); ImageDraw.Draw(im).text((2, 0), t, font=f, fill=col)
+            im = im.rotate(90, expand=True); px = int(x * k - im.width / 2 - 3 * k); py = int(y * k - im.height / 2)
+            self.img.paste(im, (px, py), im)
+        else:
+            ox = {'start': 0, 'middle': tw / 2, 'end': tw}[anchor]
+            self.d.text((x * k - ox, y * k - th + 2 * k), t, font=f, fill=col)
+    def save(self, base):
+        open(base + '.svg', 'w').write('\n'.join(self.svg) + '</svg>')
+        self.img.save(base + '.png')
+
+def fig(base):
+    cv = Canvas(1120, 540)
+    OR, GR = '#d95f02', '#1b9e77'
     def panel(x0, y0, w, h, xlo, xhi, ylo, yhi, xt, yt, xl, yl, title):
         sx = lambda v: x0 + (v - xlo) / (xhi - xlo) * w
         sy = lambda v: y0 + h - (v - ylo) / (yhi - ylo) * h
-        L.append(f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" fill="none" stroke="#888"/>')
-        for t in xt:
-            L.append(f'<line x1="{sx(t):.1f}" y1="{y0}" x2="{sx(t):.1f}" y2="{y0+h}" stroke="#ddd"/><text x="{sx(t):.1f}" y="{y0+h+16}" font-size="11" text-anchor="middle">{t}</text>')
-        for t in yt:
-            L.append(f'<line x1="{x0}" y1="{sy(t):.1f}" x2="{x0+w}" y2="{sy(t):.1f}" stroke="#ddd"/><text x="{x0-6}" y="{sy(t)+4:.1f}" font-size="11" text-anchor="end">{t}</text>')
-        L.append(f'<text x="{x0+w/2}" y="{y0+h+36}" font-size="12" text-anchor="middle">{xl}</text>')
-        L.append(f'<text x="{x0-44}" y="{y0+h/2}" font-size="12" text-anchor="middle" transform="rotate(-90 {x0-44} {y0+h/2})">{yl}</text>')
-        L.append(f'<text x="{x0}" y="{y0-10}" font-size="13" font-weight="bold">{title}</text>')
+        cv.rect(x0, y0, w, h)
+        for t in xt: cv.line(sx(t), y0, sx(t), y0 + h, '#ddd'); cv.text(sx(t), y0 + h + 16, str(t), 11, anchor='middle')
+        for t in yt: cv.line(x0, sy(t), x0 + w, sy(t), '#ddd'); cv.text(x0 - 6, sy(t) + 4, str(t), 11, anchor='end')
+        cv.text(x0 + w / 2, y0 + h + 36, xl, 12, anchor='middle'); cv.text(x0 - 40, y0 + h / 2, yl, 12, anchor='middle', rot=True)
+        cv.text(x0, y0 - 10, title, 13, bold=True)
         return sx, sy
-    L.append(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="sans-serif"><rect width="{W}" height="{H}" fill="white"/>')
-    # panel A: cost vs log2 Q, data range + extension to the crossover
+    fi, fr = fits['ic_model_cells'], fits['rho_cells']
     xa = [X(r['Q']) for r in per_q]
-    xhi = max(max(xa) + 2, min(x_cross + 8, 330)) if x_cross == x_cross and x_cross > 0 else max(xa) + 2
-    ya_all = [lb(r['ic_model']) for r in per_q] + [lb(r['rho_muls']) for r in per_q]
-    yhi_A = max(fits['ic_model_cells']['icpt'] + fits['ic_model_cells']['slope'] * xhi, fits['rho_cells']['icpt'] + fits['rho_cells']['slope'] * xhi) + 4
-    sx, sy = panel(70, 40, 470, 380, 10, xhi, 20, yhi_A, list(range(20, int(xhi), 40)), list(range(20, int(yhi_A), 20)),
-                   'log2 Q  (Q = q^5)', 'log2 total cost (F_p mults)', 'A  cost vs Q: fits extended to the crossover')
-    def line(fit, col, dash=''):
-        a = (10, fit['icpt'] + fit['slope'] * 10); b = (xhi, fit['icpt'] + fit['slope'] * xhi)
-        L.append(f'<line x1="{sx(a[0]):.1f}" y1="{sy(a[1]):.1f}" x2="{sx(b[0]):.1f}" y2="{sy(b[1]):.1f}" stroke="{col}" stroke-width="1.5" {dash}/>')
-    line(fits['ic_model_cells'], '#d95f02', 'stroke-dasharray="5,3"'); line(fits['rho_cells'], '#1b9e77', 'stroke-dasharray="5,3"')
+    xc = cf['log2_Q_star']
+    xhi = max(xc + 12, max(xa) + 2)
+    yat = lambda f_, x: f_['icpt'] + f_['slope'] * x
+    ylo, yhi = 20, max(yat(fi, xhi), yat(fr, xhi)) + 6
+    sx, sy = panel(80, 60, 470, 380, 10, xhi, ylo, yhi, list(range(20, int(xhi), 60)), list(range(20, int(yhi), 40)),
+                   'log2 Q  (Q = q^5)', 'log2 total cost (F_p mults)', 'A  cost vs Q; fitted lines extended past the data')
+    for f_, col in ((fi, OR), (fr, GR)):
+        cv.line(sx(10), sy(yat(f_, 10)), sx(xhi), sy(yat(f_, xhi)), col, 1.5, '5,3')
+    # the measured range
+    cv.rect(sx(min(xa)), 60, sx(max(xa)) - sx(min(xa)), 380, '#bbb')
     for r in per_q:
-        L.append(f'<circle cx="{sx(X(r["Q"])):.1f}" cy="{sy(lb(r["ic_model"])):.1f}" r="3.5" fill="none" stroke="#d95f02"/>')
-        L.append(f'<circle cx="{sx(X(r["Q"])):.1f}" cy="{sy(lb(r["rho_muls"])):.1f}" r="3.5" fill="#1b9e77"/>')
-        if r['ic_meas']:
-            L.append(f'<circle cx="{sx(X(r["Q"])):.1f}" cy="{sy(lb(r["ic_meas"])):.1f}" r="3.5" fill="#d95f02"/>')
-    if x_cross == x_cross and 10 < x_cross < xhi:
-        yc = 0
-        L.append(f'<line x1="{sx(x_cross):.1f}" y1="40" x2="{sx(x_cross):.1f}" y2="420" stroke="#666" stroke-dasharray="2,3"/><text x="{sx(x_cross)-4:.1f}" y="56" font-size="11" text-anchor="end">crossover log2 Q = {x_cross:.0f}</text>')
-    L.append(f'<text x="80" y="62" font-size="11" fill="#d95f02">IC (Joux-Vitse n-1): slope {fits["ic_model_cells"]["slope"]:.3f} [{fits["ic_model_cells"]["lo"]:.3f}, {fits["ic_model_cells"]["hi"]:.3f}]</text>')
-    L.append(f'<text x="80" y="78" font-size="11" fill="#1b9e77">rho (negation map): slope {fits["rho_cells"]["slope"]:.3f} [{fits["rho_cells"]["lo"]:.3f}, {fits["rho_cells"]["hi"]:.3f}]</text>')
-    L.append('<text x="80" y="94" font-size="10" fill="#444">filled orange = complete verified DLP; hollow = calibrated model; green = measured rho</text>')
-    # panel B: ratio IC/rho vs log2 Q in the measured range
+        cv.circle(sx(X(r['Q'])), sy(lb(r['ic_model'])), 3.5, OR)
+        cv.circle(sx(X(r['Q'])), sy(lb(r['rho_muls'])), 3.5, GR, True)
+        if r['ic_meas']: cv.circle(sx(X(r['Q'])), sy(lb(r['ic_meas'])), 3.5, OR, True)
+    cv.line(sx(xc), 60, sx(xc), 440, '#666', 1, '2,3')
+    cv.text(sx(xc) - 4, 76, f'closed-form crossover log2 Q = {xc:.0f}', 11, anchor='end')
+    cv.text(90, 82, f'IC: free fit slope {fi["slope"]:.3f} [{fi["lo"]:.3f}, {fi["hi"]:.3f}]', 11, OR)
+    cv.text(90, 98, f'rho (neg. map): free fit slope {fr["slope"]:.3f} [{fr["lo"]:.3f}, {fr["hi"]:.3f}]', 11, GR)
+    cv.text(90, 114, 'filled orange: complete verified DLP; hollow: calibrated cost; green: measured rho', 10, '#444')
+    cv.text(90, 128, 'grey box: measured range q = 11..1021', 10, '#444')
     rb = [lb(r['ratio_model']) for r in per_q]
     lo, hi = math.floor(min(rb)) - 1, math.ceil(max(rb)) + 1
     xlo2, xhi2 = min(xa) - 2, max(xa) + 2
-    sx2, sy2 = panel(630, 40, 430, 380, xlo2, xhi2, lo, hi, list(range(int(xlo2) // 5 * 5 + 5, int(xhi2), 5)), list(range(lo, hi + 1, 2)),
+    sx2, sy2 = panel(650, 60, 440, 380, xlo2, xhi2, lo, hi, list(range(int(xlo2) // 5 * 5 + 5, int(xhi2), 5)), list(range(lo, hi + 1, 2)),
                      'log2 Q  (Q = q^5)', 'log2 (IC cost / rho cost)', 'B  distance remaining: IC / matched rho')
-    pts = ' '.join(f'{sx2(X(r["Q"])):.1f},{sy2(lb(r["ratio_model"])):.1f}' for r in per_q)
-    L.append(f'<polyline points="{pts}" fill="none" stroke="#d95f02" stroke-dasharray="3,2"/>')
+    pts = [(sx2(X(r['Q'])), sy2(lb(r['ratio_model']))) for r in per_q]
+    for (a, b), (c_, d_) in zip(pts, pts[1:]): cv.line(a, b, c_, d_, OR, 1, '3,2')
     for r in per_q:
-        L.append(f'<circle cx="{sx2(X(r["Q"])):.1f}" cy="{sy2(lb(r["ratio_model"])):.1f}" r="3.5" fill="none" stroke="#d95f02"/>')
-        if r['ratio_meas']:
-            L.append(f'<circle cx="{sx2(X(r["Q"])):.1f}" cy="{sy2(lb(r["ratio_meas"])):.1f}" r="3.5" fill="#d95f02"/>')
-    L.append(f'<text x="640" y="62" font-size="11">ratio slope in log2 Q: {ratio_fit["slope"]:.3f} [{ratio_fit["lo"]:.3f}, {ratio_fit["hi"]:.3f}]</text>')
-    L.append(f'<text x="640" y="78" font-size="11">IC wins only if ratio &lt; 1 (log2 &lt; 0): distance remaining shown</text>')
-    L.append('<text x="70" y="500" font-size="10" fill="#444">[pcc:unverified] counts in F_p multiplications, 1 thread, contended host; vendored f4_fp engine; relation oracle = MITM (set-equal to F4 on all checked cases), each attempt charged measured F4 cost.</text>')
-    L.append('</svg>')
-    open(path, 'w').write('\n'.join(L))
-svg_fig('fig_cost_vs_Q.svg')
-os.system('convert -density 150 fig_cost_vs_Q.svg fig_cost_vs_Q.png 2>/dev/null')
+        cv.circle(sx2(X(r['Q'])), sy2(lb(r['ratio_model'])), 3.5, OR)
+        if r['ratio_meas']: cv.circle(sx2(X(r['Q'])), sy2(lb(r['ratio_meas'])), 3.5, OR, True)
+    cv.line(sx2(xlo2), sy2(yat({'icpt': ratio_fit['icpt'], 'slope': ratio_fit['slope']}, xlo2)), sx2(xhi2), sy2(yat({'icpt': ratio_fit['icpt'], 'slope': ratio_fit['slope']}, xhi2)), '#555', 1.2)
+    cv.text(660, 82, f'ratio slope per log2 Q: {ratio_fit["slope"]:.3f} [{ratio_fit["lo"]:.3f}, {ratio_fit["hi"]:.3f}]', 11)
+    cv.text(660, 98, 'IC beats rho only below log2 ratio = 0', 11)
+    cv.text(80, 520, '[pcc:unverified]  F_p multiplications, 1 thread, contended host.  Relation oracle = MITM (set-equal to F4 on every checked case); each attempt charged the measured F4 cost.', 10, '#444')
+    cv.save(base)
+fig('fig_cost_vs_Q')

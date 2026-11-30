@@ -288,7 +288,7 @@ fn rho_dp(
     let idx = |pt: &Pt5| -> usize {
         if pt.inf { 0 } else { ((pt.x.0[0].wrapping_mul(7) + pt.x.0[1] * 3 + pt.x.0[2]) % R as u64) as usize }
     };
-    let dbits = ((ell as f64).sqrt() / 64.0).log2().floor().max(0.0) as u32;
+    let dbits = ((ell as f64).sqrt() / 32.0).log2().floor().max(1.0) as u32;
     let mask = (1u64 << dbits) - 1;
     let is_dp = |pt: &Pt5| -> bool {
         let x = &pt.x.0;
@@ -304,15 +304,15 @@ fn rho_dp(
     let (mut abandoned, mut escapes) = (0u32, 0u32);
     let o1 = c.ops();
     let m1 = c.f.muls();
+    let (mut a, mut b) = (rng.gen_range(0..ell), rng.gen_range(0..ell));
+    let (mut x, fl) = canon(c, c.add(&c.mul(pp, a), &c.mul(qq, b)));
+    if fl { a = (ell - a) % ell; b = (ell - b) % ell; }
     loop {
-        let (mut a, mut b) = (rng.gen_range(0..ell), rng.gen_range(0..ell));
-        let (mut x, fl) = canon(c, c.add(&c.mul(pp, a), &c.mul(qq, b)));
-        if fl { a = (ell - a) % ell; b = (ell - b) % ell; }
         let mut ring: [E5; 16] = [E5::ZERO; 16];
         let mut rpos = 0usize;
         let mut steps = 0u64;
         loop {
-            if !x.inf && is_dp(&x) {
+            if steps > 0 && !x.inf && is_dp(&x) {
                 if let Some(&(a0, b0)) = table.get(&x.x) {
                     if (a0, b0) != (a, b) && b0 != b {
                         let db = (b0 + ell - b) % ell;
@@ -323,9 +323,23 @@ fn rho_dp(
                 } else {
                     table.insert(x.x, (a, b));
                 }
+                // restart one random multiplier away from this distinguished point
+                let j = rng.gen_range(0..R);
+                let (cn, fl) = canon(c, c.add(&x, &mults[j].2));
+                a = (a + mults[j].0) % ell; b = (b + mults[j].1) % ell;
+                if fl { a = (ell - a) % ell; b = (ell - b) % ell; }
+                x = cn;
                 break;
             }
-            if steps > cap { abandoned += 1; break; }
+            if steps > cap {
+                abandoned += 1;
+                let j = rng.gen_range(0..R);
+                let (cn, fl) = canon(c, c.add(&x, &mults[j].2));
+                a = (a + mults[j].0) % ell; b = (b + mults[j].1) % ell;
+                if fl { a = (ell - a) % ell; b = (ell - b) % ell; }
+                x = cn;
+                break;
+            }
             let j = idx(&x);
             let mut nx = c.add(&x, &mults[j].2);
             let (mut na, mut nb) = ((a + mults[j].0) % ell, (b + mults[j].1) % ell);
