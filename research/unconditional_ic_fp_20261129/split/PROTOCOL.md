@@ -20,3 +20,48 @@ summation polynomial S_{m+1}, and how does each scale with log p?
   "split faster" requires the paired ratio to hold on >= 3 of 4 instances on each of the top
   three finished rungs and to exceed the A/A spread.
 - Kill: per-call timeout 180 s (recorded as timeout, not dropped).
+
+## Amendment 1 (2026-11-29, written after the first 14 m=3 instances, before any mechanism data)
+
+Observation that motivated it: at m = 3, b = 11..14, CHAIN is 1.7-3.7x slower than FULL and its
+largest F4 matrix is 4-8x larger. Hypothesis H1: the factor-base equations X_i^k = 1 (degree k)
+dominate when k >> 2^{m-1} (the per-variable Semaev degree), so splitting only adds variables.
+Mechanism check (exploratory, labelled as such): same instance generator and seeds, but k fixed
+below or near the Semaev degree, k in {3, 4, 6, 8, 12} at b = 16 (m = 3) and k in {3, 4, 6, 8} at
+b = 16 (m = 4), 4 instances each, same arms, order, A/A and gate. Prediction under H1: the
+CHAIN/FULL ratio decreases as k falls and reaches <= 1 for k <= 2^{m-1} (4 for m = 3, 8 for m = 4).
+H1 is refuted if the ratio stays > 1 with no downward trend in k. Config: `mechanism.json`;
+driver flag: instance k override (`k_override`), otherwise unchanged code.
+
+## Amendment 2 (2026-11-30, owner instruction: use the in-house Rust F4, not msolve)
+
+The msolve ladder was stopped at m = 3, b = 15 (instances i = 0, 1). Its 18 instances stay in
+`ladder_out.json` / `ladder.log`, marked superseded and not used for the decision rule.
+
+Solver for every arm from here on: `crypto_lib::cryptanalysis::f4_fp::solve` (degree-bounded F4 over F_p
+plus substitution), driven by `examples/split_semaev_f4.rs` through `split_ab_f4.py`, with
+`RAYON_NUM_THREADS=1`, grevlex, degree bound D = max_degree_mult * k + max_degree_add, and the per-call
+deadline `deadline_s`. Instances, seeds, arms, arm order and the A/A repeat are unchanged.
+
+`f4_fp.solve` returns F_p-rational solutions. The gate is therefore on X-projections:
+proj(CHAIN) = proj(TREE) = {X in proj(FULL) : the S_3 chain has an F_p partial-sum witness}. The
+right-hand side is checked independently in Python (`chain_witness`). The timed quantity is the
+binary's in-process `wall_s` around `solve`; process start and JSON parsing are excluded and recorded
+separately (`process_wall_s`). An arm that ends `undetermined` (degree bound hit) or `timeout` counts as
+not finished. The decision rule and Amendment 1 (k-sweep) are unchanged and run on this solver.
+Configs: `ladder_f4.json`, `mechanism_f4.json`.
+
+## Amendment 3 (2026-11-30, stop rule; no outcome data used beyond completion status)
+
+At m = 3, b = 18 (instance 0) both arms ended unfinished (FULL timeout x2, CHAIN timeout), so the rung
+gives no paired comparison; b = 17 already had CHAIN unfinished on 4/4. The remaining m = 3 rungs
+(b = 18 instances 1-3, b = 19, b = 20) are dropped. The decision rule already uses only rungs where
+both arms finished, so it is unaffected. The m = 3 rows are kept in `ladder_f4_m3_out.json` / `.log`.
+The run restarts with m = 4 (`ladder_f4_m4.json`, same ladder rungs, seeds and settings), then
+Amendment 1's k-sweep (`mechanism_f4.json`).
+
+## Amendment 4 (2026-11-30, same stop rule as Amendment 3)
+
+At m = 4, b = 18 (instance 0) FULL, CHAIN and TREE all ended unfinished at 180 s, so the rung gives no
+comparison. The remaining m = 4 rungs (b = 18 instances 1-3, b = 20, 22, 24) are dropped. The m = 4 rows
+are kept in `ladder_f4_m4_final_out.json` / `.log`. The k-sweep (`mechanism_f4.json`) runs next, unchanged.

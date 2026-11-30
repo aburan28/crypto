@@ -6,7 +6,7 @@ fig, ax = plt.subplots(1, 3, figsize=(15, 4.4))
 cols = {101: '#9aa', 211: '#7a9', 503: '#59b', 1009: '#36c', 2003: '#c63', 4001: '#a12'}
 for x in r:
     lam = x['F'] ** x['m'] / x['N'] / math.factorial(x['m'])
-    ax[0].scatter(lam, x['uncovered'] + 1e-6, s=4, c=cols[x['p']], marker='o' if x['m'] == 2 else '^', alpha=.5)
+    ax[0].scatter(lam, x['uncovered'] + 1e-6, s=4, c=cols[x['p']], marker='o' if x['m'] == 2 else '^', alpha=.5, rasterized=True)
 ls = [i / 50 for i in range(1, 500)]
 ax[0].plot(ls, [math.exp(-l) for l in ls], 'k-', lw=1, label='Poisson e^{-λ} (heuristic)')
 ax[0].set_yscale('log'); ax[0].set_xscale('log'); ax[0].set_ylim(1e-6 * .8, 1.2); ax[0].set_xlim(.05, 12)
@@ -27,4 +27,4 @@ ax[2].plot(ms, [(m + 1) / (2 * m) for m in ms], 's-', label='certifiable: N^{(m+
 ax[2].axhline(.5, c='k', ls='--', label='rho / Shoup: N^{1/2}')
 ax[2].set_xlabel('decomposition arity m'); ax[2].set_ylabel('exponent of factor-base size'); ax[2].set_ylim(0, 1)
 ax[2].set_title('the gap: provable density stops above √N'); ax[2].legend(fontsize=7)
-plt.tight_layout(); plt.savefig('census.svg'); plt.savefig('census.png', dpi=130)
+plt.tight_layout(); plt.savefig('census.svg', dpi=110)
