@@ -188,6 +188,16 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   `CREMONA_CODE_REPLACES_SYMBOLIC_PENCILS_BUT_GENERIC_DOMINATED`).
   [pcc:unverified]
 
+- [ ] Preregister and test a structured multiplication-algebra rank-drop
+  locator: encode corrected `L(5O)` sections as a four-parameter
+  block-circulant multiplication pencil over the root-of-unity factor-base
+  algebra, prove the split/separable nullity-to-zero-count bridge, and test a
+  compressed rank-drop solver against direct-pair, random-pencil,
+  dense-support, Protocol 006 and Protocol 015 controls with complete
+  construction/solve/output accounting (Codex, started 2026-11-30, branch
+  `research/primefield-ic-multiplication-rankdrop-20261130`, draft PR #6095).
+  [pcc:unverified]
+
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
 - [x] Independently qualify coordinate-only compact-point membership/projection/lift and actual80-bit reverse-kernel parameter;1025point/1920altered-root/5malformed controls pass; global genus/dual/End certification separate (Codex, completed 2026-11-30, branch research/conductor-compact-point-interface-20261130, PR #6010). [pcc:unverified]
 
@@ -230,7 +240,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Finish canonical merge for published6240 independent polynomial controls, four full-map panels and six33-point construction observations with exact raw/correctness/PDF/catalog custody; generic default unchanged (Codex, continued 2026-11-30, branch research/conductor-preinverse-canonical-results-20261130; source #5923/map #5928/tracking #5933). [pcc:unverified]
 - [x] Package the key-independent K-163 degree-45,641 forward/dual admission lane (Codex, completed 2026-11-30, branch codex/k163-degree45641-admission-20261130, tracking PR #5838, result PR #5891): the public retained x-coordinate constructs explicit forward/dual endpoints, both signed compositions and public subgroup recovery pass producer/checker controls, and a source-linked visual/cost record is included; KEY was not used, independent replay and destination advantage remain open. [pcc:unverified]
-- [ ] Preregister and implement matched K-163 source-versus-degree-45,641-endpoint scalar-arithmetic and transfer-cost measurements: fixed public scalar panel, paired/interleaved source and endpoint arms, coordinate-isomorphism null control, map/recovery/verification charging, hardware/seed manifests and no destination-DLP or weakness inference from arithmetic alone (Codex, started 2026-11-30; source PRs #6039/#6055 merged; CI-fix tracking #6062 and continuation #6066 merged; native retained-certificate fixture continuation on branch codex/k163-certificate-fixture-20261130, draft PR #6078). [pcc:unverified]
+- [ ] Preregister and implement matched K-163 source-versus-degree-45,641-endpoint scalar-arithmetic and transfer-cost measurements: fixed public scalar panel, paired/interleaved source and endpoint arms, coordinate-isomorphism null control, map/recovery/verification charging, hardware/seed manifests and no destination-DLP or weakness inference from arithmetic alone (Codex, started 2026-11-30; source PRs #6039/#6055 merged; CI-fix tracking #6062 and continuation #6066 merged; retained-certificate fixture tracking PR #6078 merged, native implementation draft PR #6097 on branch codex/k163-certificate-fixture-20261130). [pcc:unverified]
 
 - [x] Replay the native Prime31 B677 graph pipeline and measure its factor-base retuning against matched tuned rho (Codex, 2026-11-30, tracking PR #5876, results PR #5883; archived and current fixtures replayed, 50/50 native solves, 72,305 signed rows checked, B1200 saved 21.4% median additions, B677 led cold wall). [pcc:unverified]
 
