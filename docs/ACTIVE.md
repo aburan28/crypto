@@ -208,7 +208,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   compressed rank-drop solver against direct-pair, random-pencil,
   dense-support, Protocol 006 and Protocol 015 controls with complete
   construction/solve/output accounting (Codex, started 2026-11-30, branch
-  `research/primefield-ic-multiplication-rankdrop-20261130`, draft PR #6095).
+  `research/primefield-ic-multiplication-rankdrop-20261130`, registration PR
+  #6095 auto-merged before protocol/source, continuation draft PR #6105).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
