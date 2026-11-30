@@ -36,11 +36,13 @@ cadd(P,Q,K,a,d,p)={
   my(al=-D/(27*d),be=-m^2/(3*d),ga=-2*m/(9*d),de=-1/(27*d),Ws=ellinit([al*ga-be^2/3,2*be^3/27-be*al*ga/3+al^2*de],43));
   my(iso=ellisogeny(E,x-d*r),V=ellinit(iso[1],43),u2=V.a6*Ws.a4/(V.a4*Ws.a6),u=sqrt(u2));
   my(src=concat([[0]],vector(42,i,fixtures[ci][2][i][1..2])),cp=concat([[0]],vector(42,i,fixtures[ci][2][i][3..6])),Wimages=List());
+  must(#Set(src)==43&&ellmul(ellinit([27,36],43),K,3)==[0],"all distinct source points and exact small kernel");
   must(Ws.disc!=0&&Ws.j==V.j&&ellcard(Ws)==43,"independent degree3 quotient");
   my(first=compactmap(cp[2],K,al,be,43),firstV=ellisogenyapply(iso[2],mp(src[2],43)));
   if([u2*first[1],u2*u*first[2]]!=firstV,u=-u);
   must(V.a4==u2^2*Ws.a4&&V.a6==u2^3*Ws.a6,"quotient normalization");
   for(i=1,43,
+   must(ellisoncurve(E,mp(src[i],43)),"source reference membership");
    my(Q=compactmap(cp[i],K,al,be,43),QV=if(Q==[0],[0],[u2*Q[1],u2*u*Q[2]]));
    must(QV==ellisogenyapply(iso[2],mp(src[i],43)),"fixed input compact/Velu reference");listput(Wimages,QV);pointchecks++;
   );
@@ -63,6 +65,7 @@ cadd(P,Q,K,a,d,p)={
  my(field=getenv("COCYCLE_FIELD"),v=read(Str(field,"/source/candidate-audit.gpvec")),p=v[1],ell=v[2],q=v[3],d=Mod(2,p),K=Mod(1,p)*v[8],T=ellinit(Mod(1,p)*v[6],p),Et=ellinit(Mod(1,p)*v[7],p),G=Mod(1,p)*v[11]);
  read(Str(field,"/native-audit.gpvec"));
  must(isprime(p)&&isprime(ell)&&isprime(q)&&exponent(ell)+1==120&&ellcard(Et)==v[4]&&gcd(q,p+1)==1,"large declared class and torus separation");
+ must(ell==1329227995784915872903164452570400763&&q==2489023279&&G!=[0]&&ellmul(Et,G,q)==[0],"exact large instance and subgroup binding");
  my(points=vector(65,i,phi(Et,ellmul(Et,G,i-1),ell,d,K,native_program,p)),largepairs=0,inverses=0,mutants=0,s=Mod(z,Mod(1,p)*(z^2-2)),unit=(1+s)/(1-s),large=List());
  must(unit!=1&&unit*unit^p==1&&gcd(ell,p+1)==1,"nontrivial norm-unit mutation");
  for(i=1,32,must(points[i+1]==native_rows[i][3..6],"large oracle/native input binding"));
