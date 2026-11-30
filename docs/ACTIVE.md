@@ -83,6 +83,21 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   remain pending).
   [pcc:unverified]
 
+- [ ] Add a separately typed, deterministic non-hyperelliptic genus-3 Picard
+  lane for each supported direct short-Weierstrass target using
+  `C: V^4=X^3*Z+a*X*Z^3+b*Z^4` and
+  `pi([X:V:Z])=[X*Z:V^2:Z^2]`; bind the exact cover, genuine
+  `plane_quartic_pic` arithmetic, elliptic-to-Picard pullback, deck/norm
+  projectors, rational-point-class pushforward, structured unsupported
+  arbitrary-class pushforward and non-prime cases, and mutation/oracle
+  controls into `curve-transfer-sweep` without changing the existing
+  `quartic_ic` line-section experiment or claiming a solver, advantage,
+  catalog promotion, nonexistence, or full completion (Codex, started
+  2026-11-30, branch codex/plane-quartic-picard-transfer-20261130, draft PR
+  #6130; repository
+  Picard implementation and its Shaska/Galbraith transfer references reviewed;
+  shared KB executable unavailable, so no novelty claim). [pcc:unverified]
+
 - [x] Preregister and test a nonenumerative solver for the target-conditioned
   elliptic-normal coefficient variety `q_F | (x^n-1)`, with exhaustive-section
   and matched random-quartic controls (Codex, started 2026-11-30, branch
@@ -244,7 +259,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   section equation, and compare complete solve/recovery work with Protocol 006
   remainder, Protocol 016 quotient, direct-pair and support-matched random
   bilinear controls (Codex, started 2026-11-30, branch
-  `research/primefield-ic-signed-mumford-lift-20261130`, draft PR #6122).
+  `research/primefield-ic-signed-mumford-lift-20261130`, registration PR #6122
+  and protocol PR #6124 auto-merged; source draft PR #6128).
   [pcc:unverified]
 
 - [x] Measure full32target/sixround compact-projection endpoint panel and verify whole-round restart;6762rows/1372recoveries/301056scalar calls/100352lifts/6179endpoint+1601compact GP checks pass; L0 only, no global80End certificate (Codex, completed measurement component 2026-11-30, branch research/conductor-compact-endpoints-20261130). [pcc:unverified]
@@ -948,7 +964,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Implement an eager/materialized prime-order Howell refinement, prove value/specification equivalence, and replace the conservative cubic evaluator envelope with a checked linear unit-operation bound in the relation-row count (Codex, completed 2026-11-30, branch codex/ecdlp-prime-howell-eager-linear-20261130, merged tracking PR #6090, result PR #6094; target build 9,691 jobs, proof gate `PASS 791 thm 0 trusted`, research gate `STATUS: OK`). [pcc:unverified]
 - [x] Derive an explicit modular bit-work bridge for the eager prime-order Howell solver and compose it with a scheduled row-count bound, preserving modular-operation cost assumptions rather than claiming unproved evaluator runtime (Codex, completed 2026-11-30, tracking PR #6101 merged before implementation, result branch codex/ecdlp-prime-howell-bit-cost-result-20261130, result PR #6104; targeted build 9,704 jobs, proof gate `PASS 800 thm 0 trusted`, Lean health 0 advisories, research gate `STATUS: OK`). [pcc:unverified]
 - [x] Derive and instantiate a concrete polynomial row-count bound for the prime-order Howell call from the existing collector/output schedule, preserving any missing coverage or success hypotheses explicitly (Codex, completed 2026-11-30, tracking PR #6113 merged before implementation, result branch codex/ecdlp-prime-howell-row-bound-result-20261130, result PR #6115; exact four-row specialization, targeted build 9,705 jobs, proof gate `PASS 808 thm 0 trusted`, Lean health 0 advisories, research gate `STATUS: OK`). [pcc:unverified]
-- [ ] Replace the prime-field Howell inverse-cost premise with an explicit Fermat-powering implementation, prove equality with nonzero `ZMod` inversion, and derive a checked multiplication-count bound while retaining modular-multiplication bit cost separately (Codex, started 2026-11-30, branch codex/ecdlp-fermat-inverse-result-20261130; tracking PR #6123 merged, draft result PR #6125). [pcc:unverified]
+- [ ] Replace the prime-field Howell inverse-cost premise with an explicit Fermat-powering implementation, prove equality with nonzero `ZMod` inversion, and derive a checked multiplication-count bound while retaining modular-multiplication bit cost separately (Codex, started 2026-11-30, branch codex/ecdlp-fermat-inverse-result-20261130; tracking PRs #6123/#6125 merged, draft result PR #6127). [pcc:unverified]
 - [x] Prove exact growing-schedule balance lemmas that turn a uniform engine exponent, relation/linear-algebra exponent, and finite-prefix overhead into the global `2^(L/k)` rate required by the prime-field ECDLP pipeline (Codex, completed 2026-11-30, branch codex/ecdlp-uniform-schedule-balance-20261129, tracking PR #5761 merged early, result PR #5774; targeted build 9,694 jobs, proof gate `PASS 670 thm 0 trusted`). [pcc:unverified]
 - [x] Formalize the fixed-arity versus growing-arity quantifier boundary for the prime-field ECDLP decomposition engine, prove whether pointwise subexponentiality implies the required diagonal rate, and state the exact uniform theorem still needed (Codex, completed 2026-11-29, branch codex/ecdlp-growing-arity-quantifier-gap-20261129, tracking PR #5749 merged early, result PR #5759; countermodel and uniform-exponent bridge checked, targeted build 9,693 jobs, proof gate `PASS 664 thm 0 trusted`). [pcc:unverified]
 - [x] Replace the prime-field ECDLP machine bridge's arbitrary factor-base ranking with an executable canonical `(x, sign)` parser and prove collector-row soundness in Lean (Codex, completed functional/semantic component 2026-11-29, branch codex/ecdlp-explicit-machine-labels-20261129-fix, tracking PR #5608 merged early; continuation PR #5609; 9,670-job build and corrected staged gate `PASS 545 thm 0 trusted`; parser machine-time composition and executable point reconstruction remain open). [pcc:unverified]
