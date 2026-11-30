@@ -1,0 +1,15 @@
+digraph G {
+ rankdir=LR; graph [bgcolor="transparent", pad="0.15"];
+ node [shape=box, style="rounded,filled", fillcolor="#edf3f7", fontname="DejaVu Sans", fontsize=10];
+ edge [color="#40647a", fontname="DejaVu Sans", fontsize=9];
+ input [label="Public coordinates\ncanonical + source guard"];
+ dispatch [label="x in Fp?"];
+ base [label="Fp Horner D/N/M\nX=N/D²; Y=y·M/D³"];
+ generic [label="Frozen generic evaluator\nnonrational x"];
+ target [label="Target guard\nexact signed coordinates"];
+ control [label="Generic + direct toy controls\nfresh O2 + mutations"];
+ carrier [label="Five carrier points on E′\nscalar orbit + matrix checks"];
+ input -> dispatch; dispatch -> base [label="yes"];
+ dispatch -> generic [label="no"]; base -> target; generic -> target;
+ target -> control; target -> carrier;
+}
