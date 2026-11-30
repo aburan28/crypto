@@ -24,7 +24,7 @@ Tracking PR #5806 and continuation PR #5809 auto-merged their planning
 commits.  PR #5812 merged the frozen protocol and native implementation, and
 PR #5816 merged the exceptional-control audit, PR #5820 merged the ledger
 fallback note, PR #5823 merged the post-evidence acceptance gate, and PR #5830
-merged the capacity preflight.  The fixed EKS/OIDC continuation owns the
+merged the capacity preflight.  Fixed EKS/OIDC continuation PR #5837 owns the
 official checkpoint, single zero-retry run, durable negative-result transport,
 and off-worker checker replay.
 
