@@ -17,8 +17,11 @@ use serde_json::{json, Value};
 use std::time::{Duration, Instant};
 
 fn main() {
-    let path = std::env::args().nth(1).expect("usage: split_semaev_f4 system.json");
-    let v: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("read")).expect("json");
+    let path = std::env::args()
+        .nth(1)
+        .expect("usage: split_semaev_f4 system.json");
+    let v: Value =
+        serde_json::from_str(&std::fs::read_to_string(&path).expect("read")).expect("json");
     let p = v["p"].as_u64().expect("p");
     let n = v["n_vars"].as_u64().expect("n_vars") as usize;
     let max_degree = v["max_degree"].as_u64().expect("max_degree") as u32;
@@ -33,7 +36,12 @@ fn main() {
                 .expect("poly")
                 .iter()
                 .map(|t| {
-                    let e: Vec<u32> = t[0].as_array().expect("exps").iter().map(|x| x.as_u64().expect("e") as u32).collect();
+                    let e: Vec<u32> = t[0]
+                        .as_array()
+                        .expect("exps")
+                        .iter()
+                        .map(|x| x.as_u64().expect("e") as u32)
+                        .collect();
                     assert_eq!(e.len(), n, "exponent vector length");
                     (e, t[1].as_u64().expect("coef") % p)
                 })
