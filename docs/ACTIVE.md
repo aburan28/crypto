@@ -72,7 +72,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   candidates and declared odd extensions (Codex, completed local evidence
   2026-11-30, branch codex/companion-quotient-sweep-20261130, merged PR #6121,
   final head `c32e60fff1cc4187af75676f16051d8a60b6d479`, merge
-  `b72d0a74527aec978ffea7c8d6119dc5dc1402d7`; isolated
+  `b72d0a74527aec978ffea7c8d6119dc5dc1402d7`, custody successor PR #6126;
+  isolated
   exact-source companion harness 4/4, production-source metadata typechecks
   for the sweeper and plan validator, byte-exact generated assessment at
   SHA-256 `a1441b0475aae5821f2eb880e78ad15f410f2c9a963be12f784f38239210792f`,
