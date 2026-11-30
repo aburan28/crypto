@@ -63,7 +63,7 @@
     },
     {
       "path": "scripts/build_cover_transfer_assessments.mjs",
-      "sha256": "7f73eda0cd9b09ef761d2052a1c1222d8285e115f31749edf1368304da35ef6c",
+      "sha256": "0c520b504206cdcbfeee7ef293d76ef3cfa3569f7b0902dbd9af774357ffffb2",
       "role": "deterministic catalog-wide ledger generator",
       "freshness": {
         "status": "supported",
@@ -507,7 +507,7 @@
     },
     {
       "path": "tests/common/prime_split_sextic_oracle.rs",
-      "sha256": "a17288e2c90470e1cdc7805a42f04c206e084323829d09dfa28a3a7128014d00",
+      "sha256": "a16c6d735b2ac6e29264791193e5b30f18d0c2a830fa64928f9f65f37c8977ae",
       "role": "shared production-independent split-sextic Picard-class oracle core",
       "freshness": {
         "status": "supported",
@@ -552,12 +552,12 @@
     },
     {
       "path": "tests/prime_edwards_twisted_transfer_oracle.rs",
-      "sha256": "0386c9c433575a2eadcbf6b28ced819fe84a4898193dde10d2f45c6926a8d989",
+      "sha256": "13d3791d5c5cdafd8e1d2372b391575fbea01342db218f35e7893e2378c2247e",
       "role": "normalized twisted-Edwards F7 configuration wrapper for the shared independent split-sextic oracle",
       "freshness": {
         "status": "supported",
         "scope": "the single p=7 twisted-Edwards fixture a=5, d=1, shift=0, with short model y^2=x^3+5x+1 and source v^2=u^6+5u^2+1",
-        "rationale": "The wrapper fixes N1=10, N2=58, #Jac=72, and #E=12. With the shared core it exhausts all 72 source classes, all 5,184 ordered source sums, all 373,248 associativity triples, all 12 projective target points and both induced-map compositions before production comparison. It supplies finite-fixture evidence only; it does not cover the absent rational Z=0,Y=0 branch or promote a live binding, theorem, solver, scaling, subgroup, or advantage claim.",
+        "rationale": "The wrapper fixes N1=10, N2=58, #Jac=72, #E=12, 2,581 principal zero divisors, and support counters (22 irreducible-quadratic classes, 6 repeated-support classes, 645 shared-support ordered pairs, 645 conjugate-support ordered pairs). With the shared core it exhausts all 72 source classes, all 5,184 ordered source sums, all 373,248 associativity triples, all 12 projective target points and both induced-map compositions before production comparison. It supplies finite-fixture evidence only; it does not cover the absent rational Z=0,Y=0 branch or promote a live binding, theorem, solver, scaling, subgroup, or advantage claim.",
         "evidence_refs": [
           "tests/common/prime_split_sextic_oracle.rs",
           "tests/prime_edwards_twisted_transfer_oracle.rs"
@@ -566,12 +566,12 @@
     },
     {
       "path": "tests/prime_edwards_scaled_transfer_oracle.rs",
-      "sha256": "68bb237ab57f6beb9bf7fe49e55688452279713148469f8777b8be8f69962bad",
+      "sha256": "ea9b18efe9bc8381b6b04978e1467d263ca41d2527b7a5886560db6c4c818a52",
       "role": "normalized scaled-Edwards F7 configuration wrapper for the shared independent split-sextic oracle",
       "freshness": {
         "status": "supported",
         "scope": "the single p=7 scaled-Edwards fixture c=2, d=5, shift=0, with short model y^2=x^3+3x+6 and source v^2=u^6+3u^2+6",
-        "rationale": "The wrapper fixes d*c^4=3, N1=2, N2=58, #Jac=24, and #E=4. With the shared core it exhausts all 24 source classes, all 576 ordered source sums, all 13,824 associativity triples, all four projective target points and both induced-map compositions before production comparison. It supplies finite-fixture evidence only; this fixture has no rational Z=0 branch and does not promote a live binding, theorem, solver, scaling, subgroup, or advantage claim.",
+        "rationale": "The wrapper fixes d*c^4=3, N1=2, N2=58, #Jac=24, #E=4, 2,479 principal zero divisors, and support counters (21 irreducible-quadratic classes, 0 repeated-support classes, 21 shared-support ordered pairs, 21 conjugate-support ordered pairs). With the shared core it exhausts all 24 source classes, all 576 ordered source sums, all 13,824 associativity triples, all four projective target points and both induced-map compositions before production comparison. The zero repeated-support count is pinned rather than treated as a missing check because this source has no rational affine point. It supplies finite-fixture evidence only; this fixture has no rational Z=0 branch and does not promote a live binding, theorem, solver, scaling, subgroup, or advantage claim.",
         "evidence_refs": [
           "tests/common/prime_split_sextic_oracle.rs",
           "tests/prime_edwards_scaled_transfer_oracle.rs"
