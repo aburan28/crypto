@@ -57,7 +57,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
   started 2026-11-30, branch
   research/primefield-ic-reciprocal-quartic-20261130, source PR #6018 merged;
   continuation branch research/primefield-ic-reciprocal-quartic-result-20261130,
-  source/control PR #6020 merged early, final result PR pending;
+  source/control PR #6020 merged early, final result draft PR #6022;
   byte-identical candidate/control replay recalled 7/255 versus 12/255
   witnesses with zero false positives, independent reconstruction and seven
   mutations passed; `RECIPROCAL_SECTOR_COVERAGE`).
