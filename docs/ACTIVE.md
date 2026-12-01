@@ -1171,3 +1171,5 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Implement canonical Howell input layout and entry point (Codex, started 2026-12-01, branch codex/howell-input-layout-20261201, PR #6316)
 
 - [x] Encode Howell netlists in fixed-width bit storage (Codex, started 2026-12-01, branch codex/howell-bit-storage-20261201, PR #6321)
+
+- [ ] Implement binary-address wire lookup and bit-list cost refinement (Codex, started 2026-12-01, branch codex/binary-wire-lookup-20261201)
