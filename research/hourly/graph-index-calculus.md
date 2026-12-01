@@ -580,3 +580,45 @@ Total 33393 exhaustive assignments, all passed. Separately tested 1536 seeded ra
 **Reproduction:** For cactus cycle lengths (), (3), (4), (3,3), (3,4), share vertex 0, allocate fresh consecutive vertices for every remaining cycle vertex and add respectively 2,0,0,1,0 pendant edges at 0. Store each cycle's edges consecutively in cyclic traversal order, orient each individual edge from smaller to larger vertex. Enumerate itertools.product(range(1,p),repeat=m). For any graph compute L directly by adding w to endpoint diagonals and subtracting w at symmetric off-diagonals. Scan edges in order, use union-find to retain a forest; whenever an edge u->v is rejected, construct a cycle vector with +1 on that edge and signed entries on the unique current forest path v->u, zero elsewhere. Verify Bz=0 by endpoint updates. Form H from pairwise cycle-vector dot products weighted by pow(w,-1,p). Compute rank via modular pivot row elimination, with pivots normalized by their modular inverse. Assert n-c-rank(L)==len(cycles)-rank(H). On cactus cases additionally assert this equals the number of zero reciprocal sums on cycle blocks. Convolve rational probabilities t_l and compare exact counts. For random validation use a single random.Random(20261201); loop p in (2,3,5), n in (4,5,6,7), trial in range(128); include each lexicographic itertools.combinations(range(n),2) edge iff rng.randrange(2) is nonzero, then sample each edge weight by rng.randrange(1,p). For independent diamond check enumerate itertools.product(range(3),repeat=4) and count vectors with all Laplacian row dot products zero mod 3. All reported checks executed locally. Documentation-only update; no Rust executable or repository CI run.
 
 **Limitations / untested:** No new conjecture or acceleration claim. General hypergraph matrices, dependent coefficient models, zero weights, arbitrary overlapping-cycle defect distributions, external replication and repository CI remain untested. Fixed-topology synthetic controls cannot certify rank distributions of algebraically generated relations. No deployed curves, real keys, group operations or solver changes. Do not automatically merge.
+
+
+### Run 19: Exact weighted theta-graph defect distribution (2026-12-01)
+
+**Status:** elementary finite-field proof, exact synthetic validation, and a negative result about independent-cycle models. Follow-up to merged #6443 and initial #6205. Current charter and previous results reviewed. Bounded PR searches for theta Laplacian and open graph index calculus found no matches; repository-wide uniqueness not certified.
+
+**Literature:** Bronski, DeVille and Ferguson, *Graph Homology and Stability of Coupled Oscillator Networks* (2016), https://doi.org/10.1137/15M1034258, treats real weighted Laplacian inertia via cycle-space matrices, including graphs with two loops; original publisher and author abstracts checked. The finite-field probability law below is independently derived, not an application of real inertia. Cooper and Frieze (2022), https://doi.org/10.1137/21M1467572, analyzes a distinct random Boolean incidence model (publisher abstract checked). Gaudry, Thomé, Thériault and Diem (2007), https://doi.org/10.1090/S0025-5718-06-01900-4, distinguishes heuristic and rigorously analyzed double-large-prime models in small-genus Jacobians (original article text indexed via mirror checked). Diem (2006), https://arxiv.org/abs/math/0606607, proves an expected fixed-genus bound under bounded-degree plane-model and cyclic class-group hypotheses (author abstract checked). None of these results identifies the distribution of arbitrary algebraic relation matrices with that of synthetic weighted Laplacians. No literature-wide priority claim.
+
+**Proof:** A theta graph consists of three internally vertex-disjoint paths between two distinct vertices, of lengths l1,l2,l3 >=1, at most one of length 1 for a simple graph. Orient every path from the same endpoint to the other. Give every edge an independent uniform nonzero weight in F_p. Let a,b,c be the sums of reciprocal weights on the three paths. The cycle-space basis given by path 1 minus path 3 and path 2 minus path 3 has reciprocal-weight Gram matrix H=[[a+c,c],[c,b+c]]. By the proven Run 18 duality, the connected graph's defect delta=n-1-rank(L_w) equals 2-rank(H). Hence delta=2 iff a=b=c=0; otherwise delta=1 iff ab+ac+bc=0, and delta=0 otherwise. This holds in all prime characteristics including 2.
+
+Let t_i=(1+(-1)^l_i/(p-1)^(l_i-1))/p and u_i=1-t_i. By Run 18's recurrence and disjoint edge sets, the three path sums are independent, with zero probabilities t_i. Conditional on being nonzero, each is uniform on F_p^*, by scaling all reciprocal weights. Exactly two zero sums give defect 1; exactly one zero sum gives defect 0. With all three nonzero, ab+ac+bc=0 has a unique nonzero solution c=-ab/(a+b) iff a+b is nonzero. The conditional probability is therefore (p-2)/(p-1)^2. This establishes the exact probability law:
+
+    P(delta=2) = t1*t2*t3
+    P(delta=1) = t1*t2*u3 + t1*u2*t3 + u1*t2*t3
+                 + u1*u2*u3*(p-2)/(p-1)^2
+    P(delta=0) = 1-P(delta=1)-P(delta=2).
+
+**Corollary (fixed odd p):** As all three path lengths tend to infinity, each t_i tends to 1/p. Thus the limiting probabilities for defects 0,1,2 are respectively 1-1/p, (p^2-1)/p^3, and 1/p^3. This differs from the limit of two independent long cactus cycles, for which defect 2 has probability 1/p^2. The fixed-p limit does not apply at p=2, where every weight is 1 and the path sums are determined by parity.
+
+**Negative result:** The diamond theta with lengths (1,2,2) over F3 has exact defect probabilities (22,10,0)/32. Its two triangle basis cycles each have zero reciprocal-sum probability 1/4; treating those events as independent rank-defect contributions would predict defect 2 with probability 1/16, whereas this event is impossible because the length-one path sum is nonzero. This is an explicit probabilistic failure of the cactus rule, beyond Run 18's deterministic diamond witness.
+
+**Executed validation:** Python 3.13.5 standard library, exact modular and rational arithmetic. For each topology and field below, enumerate every nonzero edge-weight assignment, build the vertex Laplacian by edge updates, calculate its rank via modular elimination, and compare with the path-sum defect formula. Compare each histogram with the exact probability law.
+
+| Path lengths | p | Assignments | Defect 0,1,2 counts |
+| --- | ---: | ---: | --- |
+| (1,2,2) | 2 | 1 | 0,1,0 |
+| (1,2,2) | 3 | 32 | 22,10,0 |
+| (1,2,2) | 5 | 1024 | 852,172,0 |
+| (1,2,3) | 2 | 1 | 1,0,0 |
+| (1,2,3) | 3 | 64 | 50,14,0 |
+| (1,2,3) | 5 | 4096 | 3436,660,0 |
+| (2,2,2) | 2 | 1 | 0,0,1 |
+| (2,2,2) | 3 | 64 | 30,26,8 |
+| (2,2,2) | 5 | 4096 | 3132,900,64 |
+| (2,3,3) | 2 | 1 | 1,0,0 |
+| (2,3,3) | 3 | 256 | 174,74,8 |
+
+All 9636 exhaustive assignments and 11 histogram comparisons passed. Separately, 512 seeded random theta graph/field cases passed the pointwise defect check. An independent enumeration of all 81 vertex vectors for the all-unit-weight diamond over F3 counted exactly three kernel vectors, confirming defect zero without elimination.
+
+**Reproduction:** Reserve vertices 0,1 for the common endpoints; for each path in order allocate l_i-1 fresh consecutive interior vertices starting at 2, and append edges in traversal order from 0 to 1. For each listed topology and p enumerate itertools.product(range(1,p),repeat=sum(l_i)). For each edge (u,v) of weight w add w to L[u,u] and L[v,v], subtract w from L[u,v] and L[v,u]. Compute rank over F_p using nonzero pivots, inverse scaling and elimination below the pivot. Independently form path sums from pow(w,-1,p); assert n-1-rank(L) equals 2 if all three sums vanish and otherwise int((a*b+a*c+b*c)%p==0). Compare the Counter of defects divided by the assignment count to the three exact fractions above. For the random checks use random.Random(20261201); loop p in (2,3,5,7), 128 trials each, draw three lengths using rng.randrange(2,6), then all edge weights with rng.randrange(1,p); apply the same pointwise assertion. For the independent diamond kernel count enumerate itertools.product(range(3),repeat=4), accumulate x[u]-x[v] at u and x[v]-x[u] at v on every edge and count all-zero residues. Rust was unavailable on PATH; documentation-only update, no new executable or repository CI run.
+
+**Limitations / untested:** Exact laws apply to fixed theta topologies with independent uniform nonzero weights, not arbitrary random graphs, correlated coefficients, zero weights or weighted hypergraphs. The long-path limit is proof-derived, not numerically benchmarked. No deployed curves, real keys, group operations, solver changes, acceleration or new conjecture. Do not automatically merge.
