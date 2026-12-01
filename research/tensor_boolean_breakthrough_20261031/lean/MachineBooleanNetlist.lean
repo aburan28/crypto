@@ -560,4 +560,149 @@ theorem runCompiled_ripple_steps_le (carry offset : ℕ) (pairs : List (ℕ × �
 example : (runCompiled (compileRipple 0 0 [(1,3),(2,4)])
     [false,true,true,true,false]).value = [false,false,true] := by decide
 example : (runCompiled (compileRipple 0 0 []) [true]).value = [true] := by decide
+/-! ### Subtraction netlist compilation -/
+
+/-- Complement the subtrahend using an explicit true wire, then add with carry. -/
+def compileSubBit (a b carry truth : ℕ) : List Gate :=
+  [⟨.xor, b, truth⟩] ++ (compileFullAdder (a+1) 0 (carry+1)).gates
+
+@[simp] theorem compileSubBit_length (a b carry truth : ℕ) :
+    (compileSubBit a b carry truth).length = 6 := rfl
+
+theorem compileSubBit_sum (a b carry truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) :
+    (eval (compileSubBit a b carry truth) wires).getD 3 false =
+      (PrimeModularGates.fullAdder (wires.getD a false) (!(wires.getD b false))
+        (wires.getD carry false)).value.1 := by
+  simp only [compileSubBit, eval_append, fullAdder_eval_sum, eval, evalGate, Op.apply]
+  rw [ht]
+  simp [List.getD]
+
+theorem compileSubBit_carry (a b carry truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) :
+    (eval (compileSubBit a b carry truth) wires).getD 0 false =
+      (PrimeModularGates.fullAdder (wires.getD a false) (!(wires.getD b false))
+        (wires.getD carry false)).value.2 := by
+  simp only [compileSubBit, eval_append, fullAdder_eval_carry, eval, evalGate, Op.apply]
+  rw [ht]
+  simp [List.getD]
+
+theorem compileSubBit_wellFormed (a b carry truth n : ℕ)
+    (ha : a < n) (hb : b < n) (hc : carry < n) (ht : truth < n) :
+    WellFormed n (compileSubBit a b carry truth) := by
+  rw [compileSubBit, wellFormed_append]
+  constructor
+  · simp [WellFormed, hb, ht]
+  · apply compileFullAdder_wellFormed <;> simp only [List.length_cons, List.length_nil] <;> omega
+
+/-- Six gates per bit, retaining difference bits followed by no-borrow carry.
+truth is an original-store true-wire index; carry is a current-store index. -/
+def compileSubtract (carry truth offset : ℕ) : List (ℕ × ℕ) → CompiledWord
+  | [] => ⟨[], [carry]⟩
+  | (a,b) :: pairs =>
+    let head := compileSubBit (a+offset) (b+offset) carry (truth+offset)
+    let tail := compileSubtract 0 truth (offset+6) pairs
+    ⟨head ++ tail.gates, (3+tail.gates.length) :: tail.outputs⟩
+
+@[simp] theorem compileSubtract_length (carry truth offset : ℕ) (pairs : List (ℕ × ℕ)) :
+    (compileSubtract carry truth offset pairs).gates.length = 6*pairs.length := by
+  induction pairs generalizing carry offset with
+  | nil => rfl
+  | cons p ps ih => simp [compileSubtract, ih]; omega
+
+@[simp] theorem compileSubtract_outputs_length (carry truth offset : ℕ) (pairs : List (ℕ × ℕ)) :
+    (compileSubtract carry truth offset pairs).outputs.length = pairs.length+1 := by
+  induction pairs generalizing carry offset with
+  | nil => rfl
+  | cons p ps ih => simp [compileSubtract, ih]
+
+theorem compileSubtract_value (carry truth offset : ℕ) (pairs : List (ℕ × ℕ)) (wires : List Bool)
+    (ht : wires.getD (truth+offset) false = true) :
+    readOutputs (eval (compileSubtract carry truth offset pairs).gates wires)
+      (compileSubtract carry truth offset pairs).outputs =
+      let result := PrimeModularGates.ripple (wires.getD carry false)
+        (pairs.map (fun p => wires.getD (p.1+offset) false))
+        (pairs.map (fun p => !(wires.getD (p.2+offset) false)))
+      result.value.1 ++ [result.value.2] := by
+  induction pairs generalizing carry offset wires with
+  | nil => simp [compileSubtract, readOutputs, eval, PrimeModularGates.ripple]
+  | cons p ps ih =>
+    have hs (i : ℕ) :
+        (eval (compileSubBit (p.1+offset) (p.2+offset) carry (truth+offset)) wires).getD
+          (i+(offset+6)) false = wires.getD (i+offset) false := by
+      simpa only [compileSubBit_length, Nat.add_assoc] using
+        eval_getD_old (compileSubBit (p.1+offset) (p.2+offset) carry (truth+offset)) wires (i+offset)
+    simp only [compileSubtract, eval_append, readOutputs_cons, eval_getD_old,
+      compileSubBit_sum _ _ _ _ wires ht]
+    rw [ih _ _ _ (by rw [hs]; exact ht)]
+    simp only [compileSubBit_carry _ _ _ _ wires ht, hs, List.map_cons,
+      PrimeModularGates.ripple, List.cons_append]
+
+theorem compileSubtract_wellFormed (carry truth offset n : ℕ) (pairs : List (ℕ × ℕ))
+    (hc : carry < n) (ht : truth+offset < n)
+    (hp : ∀ p ∈ pairs, p.1+offset < n ∧ p.2+offset < n) :
+    WellFormed n (compileSubtract carry truth offset pairs).gates := by
+  induction pairs generalizing carry offset n with
+  | nil => trivial
+  | cons p ps ih =>
+    simp only [compileSubtract, wellFormed_append, compileSubBit_length]
+    constructor
+    · exact compileSubBit_wellFormed _ _ _ _ _ (hp p (List.mem_cons_self)).1
+        (hp p (List.mem_cons_self)).2 hc ht
+    · apply ih 0 (offset+6) (n+6) (by omega) (by omega)
+      intro q hq
+      have h := hp q (List.mem_cons_of_mem _ hq)
+      omega
+
+theorem compileSubtract_outputs_in_range (carry truth offset n : ℕ) (pairs : List (ℕ × ℕ))
+    (hc : carry < n) :
+    ∀ i ∈ (compileSubtract carry truth offset pairs).outputs,
+      i < n + (compileSubtract carry truth offset pairs).gates.length := by
+  induction pairs generalizing carry offset n with
+  | nil => simpa [compileSubtract] using hc
+  | cons p ps ih =>
+    intro i hi
+    simp only [compileSubtract, List.mem_cons] at hi
+    rcases hi with rfl | hi
+    · simp only [compileSubtract, List.length_append, compileSubBit_length]
+      omega
+    · have h := ih 0 (offset+6) (n+6) (by omega) i hi
+      simp only [compileSubtract, List.length_append, compileSubBit_length]
+      omega
+
+theorem invertBits_eq_map_not (bits : List Bool) :
+    (PrimeModularGates.invertBits bits).value = bits.map Bool.not := by
+  induction bits with
+  | nil => rfl
+  | cons b bs ih => simp [PrimeModularGates.invertBits, PrimeModularGates.emitXor, ih]
+
+/-- A true initial carry produces subtraction, with the same retained
+no-borrow bit as subWord. The true input wire is a caller obligation. -/
+theorem runCompiled_subtract_matches_subWord {width : ℕ} (truth : ℕ)
+    (pairs : List (ℕ × ℕ)) (wires : List Bool) (x y : PrimeModularGates.Word width)
+    (ht : wires.getD truth false = true)
+    (hx : pairs.map (fun p => wires.getD p.1 false) = x.val)
+    (hy : pairs.map (fun p => wires.getD p.2 false) = y.val) :
+    (runCompiled (compileSubtract truth truth 0 pairs) wires).value =
+      (PrimeModularGates.subWord x y).value.1.val ++ [(PrimeModularGates.subWord x y).value.2] := by
+  rw [runCompiled_value, compileSubtract_value _ _ _ _ _ (by simpa using ht)]
+  simp only [Nat.add_zero, ht, hx]
+  have hn : pairs.map (fun p => !(wires.getD p.2 false)) = (PrimeModularGates.invertBits y.val).value := by
+    rw [invertBits_eq_map_not, ← hy, List.map_map]
+    rfl
+  rw [hn]
+  rfl
+
+theorem runCompiled_subtract_steps_le (carry truth offset : ℕ) (pairs : List (ℕ × ℕ)) (wires : List Bool) :
+    (runCompiled (compileSubtract carry truth offset pairs) wires).steps ≤
+      5+wires.length+13*wires.length*pairs.length+78*pairs.length^2+39*pairs.length := by
+  have h := runCompiled_steps_le (compileSubtract carry truth offset pairs) wires
+  rw [compileSubtract_length, compileSubtract_outputs_length] at h
+  nlinarith
+
+example : (runCompiled (compileSubtract 0 0 0 [(1,3),(2,4)])
+    [true,false,true,true,false]).value = [true,false,true] := by decide
+example : (runCompiled (compileSubtract 0 0 0 [(1,3),(2,4)])
+    [true,true,false,false,true]).value = [true,true,false] := by decide
+
 end TensorBoundaryBounds.BooleanNetlist
