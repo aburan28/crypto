@@ -977,4 +977,163 @@ example : (runCompiled (compileModNeg 0 1 [(2,5),(3,6),(4,7)])
 example : (runCompiled (compileModNeg 0 1 [(2,5),(3,6),(4,7)])
     [false,true,true,false,true,false,false,false]).value = [false,false,false] := by decide
 
+/-! ### Conditional reduction netlist compilation -/
+
+def reductionSub (truth : ℕ) (pairs : List (ℕ × ℕ)) : CompiledWord :=
+  compileSubtract truth truth 0 pairs
+
+/-- Address of the retained no-borrow output, including the empty-word case. -/
+def reductionCarry (truth : ℕ) (pairs : List (ℕ × ℕ)) : ℕ :=
+  (reductionSub truth pairs).outputs[pairs.length]'(by simp [reductionSub])
+
+def reductionPairs (truth : ℕ) (pairs : List (ℕ × ℕ)) : List (ℕ × ℕ) :=
+  ((reductionSub truth pairs).outputs.take pairs.length).zip
+    (pairs.map (fun p => p.1 + (reductionSub truth pairs).gates.length))
+
+/-- One conditional subtraction. The modulus and true wire are input data;
+netlist construction and input preparation are outside execution cost. -/
+def compileReduce (truth : ℕ) (pairs : List (ℕ × ℕ)) : CompiledWord :=
+  let s := reductionSub truth pairs
+  let m := compileWordMux (reductionCarry truth pairs) (reductionPairs truth pairs)
+  ⟨s.gates ++ m.gates, m.outputs⟩
+
+@[simp] theorem reductionPairs_length (t : ℕ) (pairs : List (ℕ × ℕ)) :
+    (reductionPairs t pairs).length = pairs.length := by
+  simp [reductionPairs, reductionSub]
+@[simp] theorem compileReduce_length (t : ℕ) (pairs : List (ℕ × ℕ)) :
+    (compileReduce t pairs).gates.length = 9*pairs.length := by
+  simp [compileReduce, reductionSub]; omega
+@[simp] theorem compileReduce_outputs_length (t : ℕ) (pairs : List (ℕ × ℕ)) :
+    (compileReduce t pairs).outputs.length = pairs.length := by simp [compileReduce]
+
+theorem reductionCarry_value {width : ℕ} (t : ℕ) (pairs : List (ℕ × ℕ))
+    (wires : List Bool) (x m : PrimeModularGates.Word width)
+    (ht : wires.getD t false = true)
+    (hx : pairs.map (fun p => wires.getD p.1 false) = x.val)
+    (hm : pairs.map (fun p => wires.getD p.2 false) = m.val) :
+    (eval (reductionSub t pairs).gates wires).getD (reductionCarry t pairs) false =
+      (PrimeModularGates.subWord x m).value.2 := by
+  have hw : pairs.length = width := by
+    simpa only [List.length_map, x.property] using congrArg List.length hx
+  have h := runCompiled_subtract_matches_subWord t pairs wires x m ht hx hm
+  rw [runCompiled_value] at h
+  have hlast := congrArg (fun l : List Bool => l[pairs.length]?) h
+  have hi : pairs.length < (compileSubtract t t 0 pairs).outputs.length := by simp
+  simp only [readOutputs, List.getElem?_map] at hlast
+  rw [List.getElem?_eq_getElem hi] at hlast
+  rw [List.getElem?_append_right (by simp [(PrimeModularGates.subWord x m).value.1.property, hw])] at hlast
+  simpa [reductionCarry, reductionSub, hw, (PrimeModularGates.subWord x m).value.1.property] using hlast
+
+theorem compileWordMux_zip_value (s : ℕ) (xs ys : List ℕ) (wires : List Bool)
+    (hl : xs.length = ys.length) :
+    readOutputs (eval (compileWordMux s (xs.zip ys)).gates wires)
+      (compileWordMux s (xs.zip ys)).outputs =
+      if wires.getD s false then readOutputs wires xs else readOutputs wires ys := by
+  rw [← run_value, compileWordMux_matches_muxBits]
+  have hx : (xs.zip ys).map (fun p => wires.getD p.1 false) = readOutputs wires xs := by
+    rw [show (fun p : ℕ × ℕ => wires.getD p.1 false) = (fun i => wires.getD i false) ∘ Prod.fst from rfl,
+      ← List.map_map, List.map_fst_zip (by omega)]
+    rfl
+  have hy : (xs.zip ys).map (fun p => wires.getD p.2 false) = readOutputs wires ys := by
+    rw [show (fun p : ℕ × ℕ => wires.getD p.2 false) = (fun i => wires.getD i false) ∘ Prod.snd from rfl,
+      ← List.map_map, List.map_snd_zip (by omega)]
+    rfl
+  rw [hx, hy, PrimeModularGates.muxBits_value _ _ _ (by simpa [readOutputs] using hl)]
+
+theorem compileReduce_value {width : ℕ} (t : ℕ) (pairs : List (ℕ × ℕ))
+    (wires : List Bool) (x m : PrimeModularGates.Word width)
+    (ht : wires.getD t false = true)
+    (hx : pairs.map (fun p => wires.getD p.1 false) = x.val)
+    (hm : pairs.map (fun p => wires.getD p.2 false) = m.val) :
+    (runCompiled (compileReduce t pairs) wires).value =
+      if (PrimeModularGates.subWord x m).value.2 then
+        (PrimeModularGates.subWord x m).value.1.val else x.val := by
+  have hw : pairs.length = width := by
+    simpa only [List.length_map, x.property] using congrArg List.length hx
+  have hs := runCompiled_subtract_matches_subWord t pairs wires x m ht hx hm
+  rw [runCompiled_value] at hs
+  have hd : readOutputs (eval (reductionSub t pairs).gates wires)
+      ((reductionSub t pairs).outputs.take pairs.length) = (PrimeModularGates.subWord x m).value.1.val := by
+    rw [readOutputs, List.map_take, ← readOutputs, reductionSub, hs, hw]
+    simpa only [(PrimeModularGates.subWord x m).value.1.property] using
+      (List.take_left (l₁ := (PrimeModularGates.subWord x m).value.1.val)
+        (l₂ := [(PrimeModularGates.subWord x m).value.2]))
+  rw [runCompiled_value]
+  simp only [compileReduce, eval_append, reductionPairs]
+  rw [compileWordMux_zip_value _ _ _ _ (by simp [reductionSub]),
+    reductionCarry_value t pairs wires x m ht hx hm, hd]
+  simp only [readOutputs, List.map_map, Function.comp_def, eval_getD_old, hx]
+
+theorem compileReduce_valid (t n : ℕ) (pairs : List (ℕ × ℕ))
+    (ht : t < n) (hp : ∀ p ∈ pairs, p.1 < n ∧ p.2 < n) :
+    WellFormed n (compileReduce t pairs).gates ∧
+      ∀ i ∈ (compileReduce t pairs).outputs,
+        i < n + (compileReduce t pairs).gates.length := by
+  have hs : WellFormed n (reductionSub t pairs).gates := by
+    exact compileSubtract_wellFormed t t 0 n pairs ht (by simpa using ht)
+      (by simpa only [Nat.add_zero] using hp)
+  have ho : ∀ i ∈ (reductionSub t pairs).outputs,
+      i < n + (reductionSub t pairs).gates.length :=
+    compileSubtract_outputs_in_range t t 0 n pairs ht
+  have hc : reductionCarry t pairs < n + (reductionSub t pairs).gates.length :=
+    ho _ (List.getElem_mem _)
+  have hm : WellFormed (n + (reductionSub t pairs).gates.length)
+      (compileWordMux (reductionCarry t pairs) (reductionPairs t pairs)).gates := by
+    apply compileWordMux_wellFormed _ _ _ hc
+    intro p hmem
+    have hleft : p.1 ∈ (reductionPairs t pairs).map Prod.fst := List.mem_map.mpr ⟨p, hmem, rfl⟩
+    have hright : p.2 ∈ (reductionPairs t pairs).map Prod.snd := List.mem_map.mpr ⟨p, hmem, rfl⟩
+    simp only [reductionPairs] at hleft hright
+    rw [List.map_fst_zip (by simp [reductionSub])] at hleft
+    rw [List.map_snd_zip (by simp [reductionSub])] at hright
+    obtain ⟨q, hq, heq⟩ := List.mem_map.mp hright
+    have hqbound := (hp q hq).1
+    exact ⟨ho _ (List.mem_of_mem_take hleft), by omega⟩
+  constructor
+  · exact (wellFormed_append _ _ _).mpr ⟨hs, hm⟩
+  · intro i hi
+    have h := compileWordMux_outputs_in_range (reductionCarry t pairs)
+      (n + (reductionSub t pairs).gates.length) (reductionPairs t pairs) i hi
+    simpa only [compileReduce, List.length_append, Nat.add_assoc] using h
+
+theorem compileReduce_steps_le (t : ℕ) (pairs : List (ℕ × ℕ)) (wires : List Bool) :
+    (runCompiled (compileReduce t pairs) wires).steps ≤
+      2 + 19*wires.length*pairs.length + 171*pairs.length^2 + 48*pairs.length := by
+  have h := runCompiled_steps_le (compileReduce t pairs) wires
+  rw [compileReduce_length, compileReduce_outputs_length] at h
+  nlinarith
+
+theorem compileReduce_nat {width : ℕ} (t : ℕ) (pairs : List (ℕ × ℕ))
+    (wires : List Bool) (x m : PrimeModularGates.Word width)
+    (ht : wires.getD t false = true)
+    (hx : pairs.map (fun p => wires.getD p.1 false) = x.val)
+    (hm : pairs.map (fun p => wires.getD p.2 false) = m.val)
+    (_hPositive : 0 < PrimeModularGates.wordNat m)
+    (hRange : PrimeModularGates.wordNat x < 2 * PrimeModularGates.wordNat m) :
+    PrimeModularGates.decode (runCompiled (compileReduce t pairs) wires).value =
+      PrimeModularGates.wordNat x % PrimeModularGates.wordNat m := by
+  rw [compileReduce_value t pairs wires x m ht hx hm]
+  by_cases hle : PrimeModularGates.wordNat m ≤ PrimeModularGates.wordNat x
+  · have hc := (PrimeModularGates.subWord_carry_eq_true_iff x m).mpr hle
+    simp only [hc, ↓reduceIte]
+    change PrimeModularGates.wordNat (PrimeModularGates.subWord x m).value.1 = _
+    rw [PrimeModularGates.subWord_nat_of_le x m hle, Nat.mod_eq_sub_mod hle,
+      Nat.mod_eq_of_lt (by omega)]
+  · have hc : (PrimeModularGates.subWord x m).value.2 = false := by
+      cases h : (PrimeModularGates.subWord x m).value.2
+      · rfl
+      · exact (hle ((PrimeModularGates.subWord_carry_eq_true_iff x m).mp h)).elim
+    simp only [hc, Bool.false_eq_true, ↓reduceIte]
+    change PrimeModularGates.wordNat x = _
+    exact (Nat.mod_eq_of_lt (by omega)).symm
+
+example : (runCompiled (compileReduce 0 [(1,4),(2,5),(3,6)])
+    [true,true,true,true,true,false,true]).value = [false,true,false] := by decide
+example : (runCompiled (compileReduce 0 [(1,4),(2,5),(3,6)])
+    [true,false,true,false,true,false,true]).value = [false,true,false] := by decide
+example : (runCompiled (compileReduce 0 [(1,4),(2,5),(3,6)])
+    [true,true,false,true,true,false,true]).value = [false,false,false] := by decide
+
+example : (runCompiled (compileReduce 0 []) [true]).value = [] := by decide
+
 end TensorBoundaryBounds.BooleanNetlist
