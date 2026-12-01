@@ -4751,4 +4751,116 @@ theorem compileClearStage_field {width N : ℕ} [NeZero N] [Fact N.Prime] (f t c
 
 end ClearStageCompilation
 
+section TwoStageCompilation
+
+attribute [local irreducible] compileClearStage
+
+/-- Column one consumes the actual output references of the column-zero circuit. -/
+def secondClearStage (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledRows 16 :=
+  let first := compileClearStage f t N f f width cells ones mi
+  compileClearStage (f+first.gates.length) (t+first.gates.length) N
+    (t+first.gates.length) (f+first.gates.length) width
+    (fun r c => first.outputs (storeIndex r c))
+    (shiftRefs ones first.gates.length) (shiftRefs mi first.gates.length)
+
+/-- Sequential clearing of columns zero and one. No intermediate store is supplied as an oracle. -/
+def compileTwoStage (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledRows 16 :=
+  let first := compileClearStage f t N f f width cells ones mi
+  let second := secondClearStage f t N width cells ones mi
+  ⟨first.gates ++ second.gates, second.outputs⟩
+
+theorem secondClearStage_lengths (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (secondClearStage f t N width cells ones mi).gates.length =
+      4*((58*width*width+3*width)*Nat.size (N-2))+580*width*width+1644*width+271 ∧
+    ∀ i, ((secondClearStage f t N width cells ones mi).outputs i).length = width := by
+  let first := compileClearStage f t N f f width cells ones mi
+  have h := compileClearStage_lengths f t N f f width cells ones mi hc ho hm
+  exact compileClearStage_lengths _ _ N _ _ width _ _ _ (fun r c => h.2 (storeIndex r c))
+    (by simpa only [shiftRefs_length] using ho) (by simpa only [shiftRefs_length] using hm)
+
+theorem compileTwoStage_lengths (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (compileTwoStage f t N width cells ones mi).gates.length =
+      8*((58*width*width+3*width)*Nat.size (N-2))+1160*width*width+3288*width+542 ∧
+    ∀ i, ((compileTwoStage f t N width cells ones mi).outputs i).length = width := by
+  constructor
+  · simp only [compileTwoStage, List.length_append,
+      (compileClearStage_lengths f t N f f width cells ones mi hc ho hm).1,
+      (secondClearStage_lengths f t N width cells ones mi hc ho hm).1]
+    ring
+  · exact (secondClearStage_lengths f t N width cells ones mi hc ho hm).2
+
+theorem compileTwoStage_value {width : ℕ} (f t N : ℕ) (refs : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (wires : List Bool) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) (r c : Fin 4) :
+    readOutputs (eval (compileTwoStage f t N width refs ones mi).gates wires)
+      ((compileTwoStage f t N width refs ones mi).outputs (storeIndex r c)) =
+      ((PrimeModularGates.twoStageWordStore4 N cells).value r c).val := by
+  let first := compileClearStage f t N f f width refs ones mi
+  let next := (PrimeModularGates.clearStageWordStore4 N false false cells).value
+  have hfirst (r c : Fin 4) : readOutputs (eval first.gates wires) (first.outputs (storeIndex r c)) = (next r c).val := by
+    have h := compileClearStage_value f t N f f refs ones mi wires cells hc hf ht ho hm r c
+    simpa only [hf] using h
+  have h := compileClearStage_value (f+first.gates.length) (t+first.gates.length) N
+    (t+first.gates.length) (f+first.gates.length) (fun r c => first.outputs (storeIndex r c))
+    (shiftRefs ones first.gates.length) (shiftRefs mi first.gates.length) (eval first.gates wires) next hfirst
+    (by rw [eval_getD_old]; exact hf) (by rw [eval_getD_old]; exact ht)
+    (by rw [read_shiftRefs]; exact ho) (by rw [read_shiftRefs]; exact hm) r c
+  simp only [eval_getD_old, hf, ht] at h
+  simp only [compileTwoStage, secondClearStage, eval_append, PrimeModularGates.twoStageWordStore4]
+  exact h
+
+theorem compileTwoStage_valid (f t N width size : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width)
+    (hf : f < size) (ht : t < size) (href : ∀ r c, ∀ i ∈ cells r c, i < size)
+    (hone : ∀ i ∈ ones, i < size) (hmod : ∀ i ∈ mi, i < size) :
+    WellFormed size (compileTwoStage f t N width cells ones mi).gates ∧
+      ∀ r, ∀ i ∈ (compileTwoStage f t N width cells ones mi).outputs r,
+        i < size+(compileTwoStage f t N width cells ones mi).gates.length := by
+  let first := compileClearStage f t N f f width cells ones mi
+  have hfirst := compileClearStage_valid f t N f f width size cells ones mi hc ho hm hf ht hf hf href hone hmod
+  have hlen := (compileClearStage_lengths f t N f f width cells ones mi hc ho hm).2
+  have hsecond := compileClearStage_valid (f+first.gates.length) (t+first.gates.length) N
+    (t+first.gates.length) (f+first.gates.length) width (size+first.gates.length)
+    (fun r c => first.outputs (storeIndex r c)) (shiftRefs ones first.gates.length) (shiftRefs mi first.gates.length)
+    (fun r c => hlen (storeIndex r c)) (by simpa only [shiftRefs_length] using ho)
+    (by simpa only [shiftRefs_length] using hm) (by omega) (by omega) (by omega) (by omega)
+    (fun r c => hfirst.2 (storeIndex r c)) (shiftRefs_valid _ size _ hone) (shiftRefs_valid _ size _ hmod)
+  constructor
+  · simp only [compileTwoStage, wellFormed_append]
+    exact ⟨hfirst.1, hsecond.1⟩
+  · intro r i hi
+    have h := hsecond.2 r i hi
+    simpa only [compileTwoStage, secondClearStage, List.length_append, Nat.add_assoc] using h
+
+theorem compileTwoStage_steps_le (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (wires : List Bool) (hc : ∀ r c, (cells r c).length = width)
+    (ho : ones.length = width) (hm : mi.length = width) :
+    let g := 8*((58*width*width+3*width)*Nat.size (N-2))+1160*width*width+3288*width+542
+    (runCompiled (flattenRows (compileTwoStage f t N width cells ones mi)) wires).steps ≤
+      2+g*(2*wires.length+2*g+5)+(16*width)*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (flattenRows (compileTwoStage f t N width cells ones mi)) wires
+  rw [flattenRows_outputs_length _ _ (compileTwoStage_lengths f t N width cells ones mi hc ho hm).2] at h
+  simpa only [flattenRows, (compileTwoStage_lengths f t N width cells ones mi hc ho hm).1] using h
+
+theorem compileTwoStage_field {width N : ℕ} [NeZero N] [Fact N.Prime] (f t : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val)
+    (hCapacity : 2*N ≤ 2^width) (hReduced : ∀ r c, PrimeModularGates.wordNat (cells r c) < N) (r c : Fin 4) :
+    (PrimeModularGates.decode (readOutputs (eval (compileTwoStage f t N width refs ones mi).gates wires)
+      ((compileTwoStage f t N width refs ones mi).outputs (storeIndex r c))) : ZMod N) =
+      PrimeHowell.twoStage (fun r c => PrimeModularGates.wordValueMod N (cells r c)) r c := by
+  rw [compileTwoStage_value f t N refs ones mi wires cells hc hf ht ho hm r c]
+  exact congrFun (congrFun (PrimeModularGates.twoStageWordStore4_value cells hCapacity hReduced) r) c
+
+end TwoStageCompilation
+
 end TensorBoundaryBounds.BooleanNetlist
