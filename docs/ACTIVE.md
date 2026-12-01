@@ -36,7 +36,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Prove a uniform fixed-arity engine runtime over all prefix-query lengths (Codex, started 2026-12-01, branch codex/ecdlp-prefix-window-20261201, registration PR #6431; implementation PR #6433)
 
 - [x] Discharge the scheduled canonical coverage field-size threshold and identify the fixed-arity prefix interface (Codex, started 2026-12-01, branch codex/ecdlp-coverage-threshold-20261201, registration PR #6427; implementation PR #6428)
-- [ ] Graph-IC relation-collection phase (69% of the L1+C1 end-to-end cost): operation breakdown, find and test a counted saving (claude, started 2026-12-01, branch aburan28/charming-clarke-qfc2gp)
+- [x] Graph-IC relation-collection phase (69% of the L1+C1 end-to-end cost): operation breakdown, find and test a counted saving (claude, started 2026-12-01, branch aburan28/charming-clarke-qfc2gp). Done: relroots R_relations 0.779 (0.776–0.782), MATERIAL-REDUCTION, outputs identical; distance to rho 0.0195 → 0.0166 (lower bounds) [pcc:unverified]
 
 - [x] Bound the exact canonical coverage draw allowance on the production schedule, including growing density loss (Codex, 2026-12-01, branch codex/ecdlp-relation-search-20261201, registration PR #6415; implementation PR #6426).
 

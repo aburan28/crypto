@@ -179,3 +179,16 @@ All results are [pcc:unverified], exploratory and post hoc. No new compute was r
   - Distance to rho at w = 0, a ratio of lower bounds that cannot be ranked: 0.0195 against registered negation rho and 0.031 against the Karatsuba model.
 - **L2, single target: not worth running.** The upper bound on its saving (the whole L1+C1 descent) pays for at most about 24% more sources. That is far below where `D_exact` grows. Multi-target amortization on one curve stays open.
 - **Next lever:** the relation-collection phase, and closing the null-count gaps that block a §5a ranking.
+
+## Round 9 (2026-12-01): relroots, reusing the sieve's roots in relation collection
+
+All results are [pcc:unverified].
+
+- [relroots/runs](relroots/runs/README.md): a frozen, identity-preserving change. The candidate step uses the base roots that the line sieve already found instead of re-finding them by table evaluation and a membership loop.
+  - On the 128 targets of l1c1-cost run 1, every output is byte-identical (IDENTITY, PC1 and PC0 pass).
+  - **R_relations = 0.779 (95% 0.776–0.782): MATERIAL-REDUCTION.** Front end 0.818, end to end with the L1+C1 descent 0.848.
+  - Indicative CPU of the whole prepare: 0.725.
+- **End to end (post hoc):** 2.57e12 mean bitops, against 3.03e12 with L1+C1 alone and 4.29e12 for the original baseline (0.599 of baseline, 95% 0.572–0.627).
+  - Distance to rho at w = 0 is now 0.0166 registered (0.026 Karatsuba), from 0.0195. These are lower bounds and §5a forbids ranking.
+- **Next levers in collection:** line enumeration per B (23% of the old relations cost) and the line sieve (26%), now larger shares of a smaller phase.
+
