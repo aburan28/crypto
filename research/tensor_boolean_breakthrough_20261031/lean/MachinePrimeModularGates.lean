@@ -1793,4 +1793,603 @@ theorem fermatInverseWord_gates_le_cubic {width N L : ℕ} (x : Word width)
     _ ≤ (58 * (L + 1) * (L + 1) + 3 * (L + 1)) * (L + 1) :=
       Nat.mul_le_mul (by nlinarith) hk
     _ ≤ 61 * (L + 1)^3 := by nlinarith
+
+/-! ### Flagged elimination-scalar computation -/
+
+/-- Compute the row entry divided by the first nonzero column pivot. Both
+reads, inversion and multiplication execute unconditionally. A final charged
+mux returns zero when the retained no-pivot flag is true. -/
+def eliminationScalarWordStore4 {width : ℕ} (N : ℕ) (rowLo rowHi colLo colHi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) : Gated (Word width × Bool) :=
+  let pivot := readPivotWordStore4 colLo colHi cells
+  let entry := readWordStore4 rowLo rowHi colLo colHi cells
+  let inverse := fermatInverseWord N pivot.value.1
+  let quotient := modMulWords N entry.value inverse.value
+  let output := muxWord pivot.value.2 (ofNatWord width 0) quotient.value
+  ⟨(output.value, pivot.value.2),
+    pivot.gates + entry.gates + inverse.gates + quotient.gates + output.gates⟩
+
+@[simp] theorem eliminationScalarWordStore4_gates {width : ℕ} (N : ℕ)
+    (rl rh cl ch : Bool) (cells : Fin 4 → Fin 4 → Word width) :
+    (eliminationScalarWordStore4 N rl rh cl ch cells).gates =
+      (58 * width * width + 3 * width) * Nat.size (N - 2) +
+        29 * width * width + 133 * width + 16 := by
+  simp only [eliminationScalarWordStore4, readPivotWordStore4_gates,
+    readWordStore4_gates, fermatInverseWord_gates, modMulWords_gates, muxWord_gates]
+  omega
+
+theorem eliminationScalarWordStore4_flag {width : ℕ} (N : ℕ) (rl rh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (eliminationScalarWordStore4 N rl rh cl ch cells).value.2 = true ↔
+      ∀ i, wordNat (cells i (wordIndex2 cl ch)) = 0 := by
+  simpa only [eliminationScalarWordStore4, readPivotWordStore4] using
+    pivotAddressWordStore4_empty cl ch cells
+
+theorem eliminationScalarWordStore4_empty {width : ℕ} (N : ℕ) (rl rh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width)
+    (h : (eliminationScalarWordStore4 N rl rh cl ch cells).value.2 = true) :
+    (eliminationScalarWordStore4 N rl rh cl ch cells).value.1 = ofNatWord width 0 := by
+  change (readPivotWordStore4 cl ch cells).value.2 = true at h
+  simp only [eliminationScalarWordStore4, muxWord_value, h, ↓reduceIte]
+
+theorem eliminationScalarWordStore4_reduced {width N : ℕ} (rl rh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (hN : 0 < N)
+    (hCapacity : 2 * N ≤ 2 ^ width) (hReduced : ∀ r c, wordNat (cells r c) < N) :
+    wordNat (eliminationScalarWordStore4 N rl rh cl ch cells).value.1 < N := by
+  simp only [eliminationScalarWordStore4, muxWord_value]
+  split
+  · simpa only [ofNatWord_nat, Nat.zero_mod] using hN
+  · apply modMulWords_reduced _ _ hN hCapacity
+    simpa only [readWordStore4_value] using hReduced (wordIndex2 rl rh) (wordIndex2 cl ch)
+
+theorem readPivotWordStore4_reduced {width N : ℕ} (cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (hReduced : ∀ r c, wordNat (cells r c) < N) :
+    wordNat (readPivotWordStore4 cl ch cells).value.1 < N := by
+  simpa only [readPivotWordStore4, readWordStore4_value] using hReduced
+    (wordIndex2 (pivotAddressWordStore4 cl ch cells).value.1.1
+      (pivotAddressWordStore4 cl ch cells).value.1.2) (wordIndex2 cl ch)
+
+theorem eliminationScalarWordStore4_value {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (rl rh cl ch : Bool) (cells : Fin 4 → Fin 4 → Word width)
+    (hCapacity : 2 * N ≤ 2 ^ width) (hReduced : ∀ r c, wordNat (cells r c) < N)
+    (h : (eliminationScalarWordStore4 N rl rh cl ch cells).value.2 = false) :
+    wordValueMod N (eliminationScalarWordStore4 N rl rh cl ch cells).value.1 =
+      wordValueMod N (cells (wordIndex2 rl rh) (wordIndex2 cl ch)) /
+        wordValueMod N (readPivotWordStore4 cl ch cells).value.1 := by
+  change (readPivotWordStore4 cl ch cells).value.2 = false at h
+  have hx : wordNat (readWordStore4 rl rh cl ch cells).value < N := by
+    simpa only [readWordStore4_value] using hReduced (wordIndex2 rl rh) (wordIndex2 cl ch)
+  simp only [eliminationScalarWordStore4, muxWord_value, h, Bool.false_eq_true, ↓reduceIte]
+  rw [modMulWords_value _ _ hCapacity hx,
+    fermatInverseWord_value _ hCapacity (readPivotWordStore4_reduced cl ch cells hReduced)
+      (readPivotWordStore4_field_nonzero cl ch cells hReduced h), readWordStore4_value]
+  rfl
+
+theorem eliminationScalarWordStore4_gates_le_cubic {width N L : ℕ}
+    (rl rh cl ch : Bool) (cells : Fin 4 → Fin 4 → Word width)
+    (hWidth : width ≤ L + 1) (hBits : Nat.size N ≤ L) :
+    (eliminationScalarWordStore4 N rl rh cl ch cells).gates ≤ 239 * (L + 1)^3 := by
+  have hi := fermatInverseWord_gates_le_cubic
+    (readPivotWordStore4 cl ch cells).value.1 hWidth hBits
+  rw [fermatInverseWord_gates] at hi
+  rw [eliminationScalarWordStore4_gates]
+  have hs := Nat.mul_self_le_mul_self hWidth
+  have hsc : (L + 1)^2 ≤ (L + 1)^3 := by nlinarith
+  nlinarith
+
+/-! ### Scalar-connected guarded row clearing -/
+
+/-- Compute four coordinate differences from existing scalar and row wires. -/
+def scaledRowWords {width : ℕ} (N : ℕ) (k : Word width)
+    (x y : Fin 4 → Word width) : Gated (Fin 4 → Word width) :=
+  let p := fun c => modMulWords N k (y c)
+  let d := fun c => modSubWord N (x c) (p c).value
+  ⟨fun c => (d c).value, ∑ c : Fin 4, ((p c).gates + (d c).gates)⟩
+
+@[simp] theorem scaledRowWords_gates {width : ℕ} (N : ℕ) (k : Word width)
+    (x y : Fin 4 → Word width) :
+    (scaledRowWords N k x y).gates = 116 * width * width + 96 * width + 4 := by
+  simp [scaledRowWords]
+  ring
+
+theorem scaledRowWords_value {width N : ℕ} [NeZero N] (k : Word width)
+    (x y : Fin 4 → Word width) (hc : 2 * N ≤ 2^width)
+    (hk : wordNat k < N) (hx : ∀ c, wordNat (x c) < N) (c : Fin 4) :
+    wordValueMod N ((scaledRowWords N k x y).value c) =
+      wordValueMod N (x c) - wordValueMod N k * wordValueMod N (y c) := by
+  have hp := modMulWords_reduced k (y c) (NeZero.pos N) hc hk
+  have hv := modMulWords_value k (y c) hc hk
+  unfold scaledRowWords wordValueMod at *
+  rw [modSubWord_nat _ _ (NeZero.pos N) hc (hx c) hp, ZMod.natCast_mod]
+  simpa [Nat.cast_sub hp.le, sub_eq_add_neg] using
+    congrArg (fun v : ZMod N => (wordNat (x c) : ZMod N) + -v) hv
+
+/-- Enable only the destination row, excluding the pivot and empty-column cases. -/
+def clearRowEnable (dl dh pl ph empty : Bool) : Gated (Fin 4 → Bool) :=
+  let dst := decodeAddress2 dl dh
+  let pivot := decodeAddress2 pl ph
+  let valid := emitXor empty true
+  let nonpivot := fun r => emitXor (pivot.value r) true
+  let target := fun r => emitAnd (dst.value r) (nonpivot r).value
+  let enabled := fun r => emitAnd (target r).value valid.value
+  ⟨fun r => (enabled r).value, dst.gates + pivot.gates + valid.gates +
+    ∑ r : Fin 4, ((nonpivot r).gates + (target r).gates + (enabled r).gates)⟩
+
+@[simp] theorem clearRowEnable_gates (dl dh pl ph empty : Bool) :
+    (clearRowEnable dl dh pl ph empty).gates = 25 := by
+  simp [clearRowEnable, emitXor, emitAnd]
+
+theorem clearRowEnable_value (dl dh pl ph empty : Bool) (r : Fin 4) :
+    (clearRowEnable dl dh pl ph empty).value r = true ↔
+      r = wordIndex2 dl dh ∧ r ≠ wordIndex2 pl ph ∧ empty = false := by
+  simp [clearRowEnable, emitXor, emitAnd, decodeAddress2_value, and_assoc]
+
+/-- Concrete one-row clearing. The second pivot search is deliberately charged;
+sharing it with the scalar circuit is a future optimization. -/
+def clearOneRowWordStore4 {width : ℕ} (N : ℕ) (dl dh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) : Gated (Fin 4 → Fin 4 → Word width) :=
+  let a := pivotAddressWordStore4 cl ch cells
+  let k := eliminationScalarWordStore4 N dl dh cl ch cells
+  let x := fun c => readFourWords dl dh (fun r => cells r c)
+  let y := fun c => readFourWords a.value.1.1 a.value.1.2 (fun r => cells r c)
+  let d := scaledRowWords N k.value.1 (fun c => (x c).value) (fun c => (y c).value)
+  let enabled := clearRowEnable dl dh a.value.1.1 a.value.1.2 a.value.2
+  let output := fun r c => muxWord (enabled.value r) (d.value c) (cells r c)
+  ⟨fun r c => (output r c).value, a.gates + k.gates +
+    (∑ c : Fin 4, ((x c).gates + (y c).gates)) + d.gates + enabled.gates +
+    ∑ r : Fin 4, ∑ c : Fin 4, (output r c).gates⟩
+
+@[simp] theorem clearOneRowWordStore4_gates {width : ℕ} (N : ℕ) (dl dh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (clearOneRowWordStore4 N dl dh cl ch cells).gates =
+      (58*width*width+3*width)*Nat.size (N - 2) + 145*width*width + 389*width + 61 := by
+  simp [clearOneRowWordStore4]
+  ring
+
+theorem clearOneRowWordStore4_word {width : ℕ} (N : ℕ) (dl dh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (r c : Fin 4) :
+    let a := (pivotAddressWordStore4 cl ch cells).value
+    (clearOneRowWordStore4 N dl dh cl ch cells).value r c =
+      if r = wordIndex2 dl dh ∧ r ≠ wordIndex2 a.1.1 a.1.2 ∧ a.2 = false then
+        (scaledRowWords N (eliminationScalarWordStore4 N dl dh cl ch cells).value.1
+          (fun c => cells (wordIndex2 dl dh) c)
+          (fun c => cells (wordIndex2 a.1.1 a.1.2) c)).value c
+      else cells r c := by
+  simp only [clearOneRowWordStore4, muxWord_value, clearRowEnable_value, readFourWords_value]
+
+theorem clearOneRowWordStore4_empty {width : ℕ} (N : ℕ) (dl dh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width)
+    (h : (pivotAddressWordStore4 cl ch cells).value.2 = true) (r c : Fin 4) :
+    (clearOneRowWordStore4 N dl dh cl ch cells).value r c = cells r c := by
+  simp [clearOneRowWordStore4_word, h]
+
+theorem clearOneRowWordStore4_preserves_pivot {width : ℕ} (N : ℕ) (dl dh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (c : Fin 4) :
+    let a := (pivotAddressWordStore4 cl ch cells).value.1
+    (clearOneRowWordStore4 N dl dh cl ch cells).value (wordIndex2 a.1 a.2) c =
+      cells (wordIndex2 a.1 a.2) c := by
+  simp [clearOneRowWordStore4_word]
+
+theorem clearOneRowWordStore4_clears {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (dl dh cl ch : Bool) (cells : Fin 4 → Fin 4 → Word width)
+    (hc : 2*N ≤ 2^width) (hr : ∀ r c, wordNat (cells r c) < N)
+    (hValid : (pivotAddressWordStore4 cl ch cells).value.2 = false)
+    (hOther : wordIndex2 dl dh ≠ wordIndex2 (pivotAddressWordStore4 cl ch cells).value.1.1
+      (pivotAddressWordStore4 cl ch cells).value.1.2) :
+    wordValueMod N ((clearOneRowWordStore4 N dl dh cl ch cells).value
+      (wordIndex2 dl dh) (wordIndex2 cl ch)) = 0 := by
+  rw [clearOneRowWordStore4_word]
+  simp only [hOther, hValid, ne_eq, not_false_eq_true, and_self, ↓reduceIte]
+  rw [scaledRowWords_value _ _ _ hc
+    (eliminationScalarWordStore4_reduced dl dh cl ch cells (NeZero.pos N) hc hr)
+    (fun c => hr _ c), eliminationScalarWordStore4_value dl dh cl ch cells hc hr hValid]
+  have hn := readPivotWordStore4_field_nonzero cl ch cells hr hValid
+  have hv : (readPivotWordStore4 cl ch cells).value.1 =
+      cells (wordIndex2 (pivotAddressWordStore4 cl ch cells).value.1.1
+        (pivotAddressWordStore4 cl ch cells).value.1.2) (wordIndex2 cl ch) := by
+    simp only [readPivotWordStore4, readWordStore4_value]
+  rw [← hv, div_mul_cancel₀ _ hn, sub_self]
+theorem clearOneRowWordStore4_reduced {width N : ℕ} (dl dh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (hN : 0 < N)
+    (hc : 2 * N ≤ 2 ^ width) (hr : ∀ r c, wordNat (cells r c) < N) (r c : Fin 4) :
+    wordNat ((clearOneRowWordStore4 N dl dh cl ch cells).value r c) < N := by
+  rw [clearOneRowWordStore4_word]
+  split
+  · simp only [scaledRowWords]
+    rw [modSubWord_nat _ _ hN hc (hr _ _)
+      (modMulWords_reduced _ _ hN hc
+        (eliminationScalarWordStore4_reduced dl dh cl ch cells hN hc hr))]
+    exact Nat.mod_lt _ hN
+  · exact hr r c
+
+theorem clearOneRowWordStore4_preserves_other {width : ℕ} (N : ℕ) (dl dh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (r c : Fin 4) (h : r ≠ wordIndex2 dl dh) :
+    (clearOneRowWordStore4 N dl dh cl ch cells).value r c = cells r c := by
+  simp [clearOneRowWordStore4_word, h]
+
+/-! ### Complete clearing-stage refinement -/
+
+def fixedRowLo (r : Fin 4) : Bool := ![false, true, false, true] r
+def fixedRowHi (r : Fin 4) : Bool := ![false, false, true, true] r
+@[simp] theorem fixedRow_index (r : Fin 4) : wordIndex2 (fixedRowLo r) (fixedRowHi r) = r := by
+  fin_cases r <;> rfl
+
+/-- Four guarded row circuits operate on the same original store. Howell's
+kernel projection also zeros the pivot row, so a charged final mask does that
+only when a pivot exists. Static row labels are wiring constants. -/
+def clearStageWordStore4 {width : ℕ} (N : ℕ) (cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) : Gated (Fin 4 → Fin 4 → Word width) :=
+  let a := pivotAddressWordStore4 cl ch cells
+  let rows := fun r => clearOneRowWordStore4 N (fixedRowLo r) (fixedRowHi r) cl ch cells
+  let decoded := decodeAddress2 a.value.1.1 a.value.1.2
+  let valid := emitXor a.value.2 true
+  let mask := fun r => emitAnd (decoded.value r) valid.value
+  let output := fun r c => muxWord (mask r).value (ofNatWord width 0) ((rows r).value r c)
+  ⟨fun r c => (output r c).value,
+    a.gates + (∑ r : Fin 4, (rows r).gates) + decoded.gates + valid.gates +
+      (∑ r : Fin 4, (mask r).gates) + ∑ r : Fin 4, ∑ c : Fin 4, (output r c).gates⟩
+
+@[simp] theorem clearStageWordStore4_gates {width : ℕ} (N : ℕ) (cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (clearStageWordStore4 N cl ch cells).gates =
+      4 * ((58*width*width+3*width)*Nat.size (N-2)) + 580*width*width + 1644*width + 271 := by
+  simp [clearStageWordStore4, emitXor, emitAnd]
+  ring
+
+theorem clearStageWordStore4_word {width : ℕ} (N : ℕ) (cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (r c : Fin 4) :
+    let a := (pivotAddressWordStore4 cl ch cells).value
+    (clearStageWordStore4 N cl ch cells).value r c =
+      if r = wordIndex2 a.1.1 a.1.2 ∧ a.2 = false then ofNatWord width 0
+      else (clearOneRowWordStore4 N (fixedRowLo r) (fixedRowHi r) cl ch cells).value r c := by
+  simp [clearStageWordStore4, muxWord_value, emitAnd, emitXor, decodeAddress2_value]
+
+theorem pivotAddressWordStore4_howell {width N : ℕ} [NeZero N] [Fact N.Prime] (cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (hr : ∀ r c, wordNat (cells r c) < N) :
+    let a := (pivotAddressWordStore4 cl ch cells).value
+    PrimeHowell.pivot (fun r c => wordValueMod N (cells r c)) (wordIndex2 cl ch) =
+      if a.2 then none else some (wordIndex2 a.1.1 a.1.2) := by
+  dsimp only
+  cases he : (pivotAddressWordStore4 cl ch cells).value.2 with
+  | true =>
+    simp only [↓reduceIte]
+    rw [PrimeHowell.pivot, Fin.find?_eq_none_iff]
+    have hz := (pivotAddressWordStore4_empty cl ch cells).mp he
+    intro i
+    simp [wordValueMod, hz i]
+  | false =>
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [← Option.mem_def, PrimeHowell.pivot, Fin.mem_find?_iff]
+    have hf := pivotAddressWordStore4_first cl ch cells he
+    simp only [decide_eq_true_eq, ne_eq, not_not]
+    exact ⟨fun h => hf.1 ((reducedWord_zero_iff _ (hr _ _)).mp h),
+      fun j hj => (reducedWord_zero_iff _ (hr _ _)).mpr (hf.2 j hj)⟩
+
+theorem clearStageWordStore4_value {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cl ch : Bool) (cells : Fin 4 → Fin 4 → Word width)
+    (hc : 2 * N ≤ 2 ^ width) (hr : ∀ r c, wordNat (cells r c) < N) (r c : Fin 4) :
+    wordValueMod N ((clearStageWordStore4 N cl ch cells).value r c) =
+      PrimeHowell.clearStage (fun r c => wordValueMod N (cells r c)) (wordIndex2 cl ch) r c := by
+  have hp := pivotAddressWordStore4_howell cl ch cells hr
+  cases he : (pivotAddressWordStore4 cl ch cells).value.2 with
+  | true =>
+    simp only [he, ↓reduceIte] at hp
+    rw [PrimeHowell.clearStage, hp]
+    rw [clearStageWordStore4_word]
+    simp only [he, Bool.true_eq_false, and_false, ↓reduceIte]
+    rw [clearOneRowWordStore4_empty N _ _ cl ch cells he]
+  | false =>
+    simp only [he, Bool.false_eq_true, ↓reduceIte] at hp
+    rw [PrimeHowell.clearStage, hp]
+    have hn := readPivotWordStore4_field_nonzero cl ch cells hr he
+    have hv : (readPivotWordStore4 cl ch cells).value.1 =
+        cells (wordIndex2 (pivotAddressWordStore4 cl ch cells).value.1.1
+          (pivotAddressWordStore4 cl ch cells).value.1.2) (wordIndex2 cl ch) := by
+      simp only [readPivotWordStore4, readWordStore4_value]
+    rw [hv] at hn
+    rw [clearStageWordStore4_word]
+    by_cases hrow : r = wordIndex2 (pivotAddressWordStore4 cl ch cells).value.1.1
+      (pivotAddressWordStore4 cl ch cells).value.1.2
+    · simp only [hrow, he, and_self, ↓reduceIte]
+      simp only [PrimeHowell.clearMap_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+        mul_inv_cancel₀ hn, one_mul, sub_self]
+      simp [wordValueMod, ofNatWord_nat]
+    · simp only [hrow, false_and, ↓reduceIte]
+      rw [clearOneRowWordStore4_word]
+      simp only [fixedRow_index, hrow, ne_eq, not_false_eq_true, he, and_self, ↓reduceIte]
+      rw [scaledRowWords_value _ _ _ hc
+        (eliminationScalarWordStore4_reduced _ _ cl ch cells (NeZero.pos N) hc hr)
+        (fun c => hr _ c), eliminationScalarWordStore4_value _ _ cl ch cells hc hr he]
+      simp only [fixedRow_index, hv]
+      simp [PrimeHowell.clearMap_apply, div_eq_mul_inv]
+
+theorem clearStageWordStore4_reduced {width N : ℕ} (cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (hN : 0 < N) (hc : 2*N ≤ 2^width)
+    (hr : ∀ r c, wordNat (cells r c) < N) (r c : Fin 4) :
+    wordNat ((clearStageWordStore4 N cl ch cells).value r c) < N := by
+  rw [clearStageWordStore4_word]
+  split
+  · simpa only [ofNatWord_nat, Nat.zero_mod] using hN
+  · exact clearOneRowWordStore4_reduced _ _ _ _ cells hN hc hr r c
+
+/-! ### Complete Boolean Howell recovery -/
+
+def twoStageWordStore4 {width : ℕ} (N : ℕ) (cells : Fin 4 → Fin 4 → Word width) :
+    Gated (Fin 4 → Fin 4 → Word width) :=
+  let first := clearStageWordStore4 N false false cells
+  let second := clearStageWordStore4 N true false first.value
+  ⟨second.value, first.gates + second.gates⟩
+
+theorem twoStageWordStore4_reduced {width N : ℕ} (cells : Fin 4 → Fin 4 → Word width)
+    (hN : 0 < N) (hc : 2*N ≤ 2^width) (hr : ∀ r c, wordNat (cells r c) < N) :
+    ∀ r c, wordNat ((twoStageWordStore4 N cells).value r c) < N := by
+  simp only [twoStageWordStore4]
+  exact clearStageWordStore4_reduced true false _ hN hc
+    (clearStageWordStore4_reduced false false cells hN hc hr)
+
+theorem twoStageWordStore4_value {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → Word width) (hc : 2*N ≤ 2^width)
+    (hr : ∀ r c, wordNat (cells r c) < N) :
+    (fun r c => wordValueMod N ((twoStageWordStore4 N cells).value r c)) =
+      PrimeHowell.twoStage (fun r c => wordValueMod N (cells r c)) := by
+  have hf : (fun r c => wordValueMod N ((clearStageWordStore4 N false false cells).value r c)) =
+      PrimeHowell.clearStage (fun r c => wordValueMod N (cells r c)) 0 := by
+    funext r c
+    exact clearStageWordStore4_value false false cells hc hr r c
+  funext r c
+  simp only [twoStageWordStore4]
+  rw [clearStageWordStore4_value true false _ hc
+    (clearStageWordStore4_reduced false false cells (NeZero.pos N) hc hr), hf]
+  rfl
+
+/-- Final scalar recovery on already-cleared rows. Arithmetic is unconditional;
+the output zero mux and failure flag explicitly handle missing pivots. -/
+def recoverWordStore4 {width : ℕ} (N : ℕ) (cells : Fin 4 → Fin 4 → Word width) :
+    Gated (Word width × Bool) :=
+  let a := pivotAddressWordStore4 true true cells
+  let x := readWordStore4 a.value.1.1 a.value.1.2 false true cells
+  let y := readWordStore4 a.value.1.1 a.value.1.2 true true cells
+  let neg := modSubWord N (ofNatWord width 0) x.value
+  let inv := fermatInverseWord N y.value
+  let quotient := modMulWords N neg.value inv.value
+  let output := muxWord a.value.2 (ofNatWord width 0) quotient.value
+  ⟨(output.value, a.value.2), a.gates + x.gates + y.gates + neg.gates + inv.gates +
+    quotient.gates + output.gates⟩
+
+/-- Interpret circuit wires as an optional field result. This interpretation
+is a specification boundary, not an uncharged executable Option conversion. -/
+def decodeOptionalWord {width : ℕ} (N : ℕ) (result : Word width × Bool) : Option (ZMod N) :=
+  if result.2 then none else some (wordValueMod N result.1)
+
+theorem recoverWordStore4_value {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → Word width) (hc : 2*N ≤ 2^width)
+    (hr : ∀ r c, wordNat (cells r c) < N) :
+    decodeOptionalWord N (recoverWordStore4 N cells).value =
+      match PrimeHowell.pivot (fun r c => wordValueMod N (cells r c)) 3 with
+      | none => none
+      | some i => some (-(wordValueMod N (cells i 2)) / wordValueMod N (cells i 3)) := by
+  have hp := pivotAddressWordStore4_howell true true cells hr
+  change PrimeHowell.pivot (fun r c => wordValueMod N (cells r c)) 3 = _ at hp
+  rw [hp]
+  cases he : (pivotAddressWordStore4 true true cells).value.2 with
+  | true => simp [decodeOptionalWord, recoverWordStore4, he]
+  | false =>
+    let a := (pivotAddressWordStore4 true true cells).value.1
+    let x := (readWordStore4 a.1 a.2 false true cells).value
+    let y := (readWordStore4 a.1 a.2 true true cells).value
+    have hx : wordNat x < N := by
+      simpa only [x, readWordStore4_value] using hr (wordIndex2 a.1 a.2) (wordIndex2 false true)
+    have hy : wordNat y < N := by
+      simpa only [y, readWordStore4_value] using hr (wordIndex2 a.1 a.2) (wordIndex2 true true)
+    have hz : wordNat (ofNatWord width 0) < N := by
+      simpa only [ofNatWord_nat, Nat.zero_mod] using NeZero.pos N
+    have hn : wordValueMod N y ≠ 0 := readPivotWordStore4_field_nonzero true true cells hr he
+    have hneg : wordNat (modSubWord N (ofNatWord width 0) x).value < N := by
+      rw [modSubWord_nat _ _ (NeZero.pos N) hc hz hx]
+      exact Nat.mod_lt _ (NeZero.pos N)
+    have hvneg : wordValueMod N (modSubWord N (ofNatWord width 0) x).value = -wordValueMod N x := by
+      unfold wordValueMod
+      rw [modSubWord_nat _ _ (NeZero.pos N) hc hz hx, ZMod.natCast_mod]
+      simp [ofNatWord_nat, Nat.cast_sub hx.le]
+    simp only [decodeOptionalWord, recoverWordStore4, he, Bool.false_eq_true, ↓reduceIte,
+      muxWord_value]
+    change some (wordValueMod N (modMulWords N (modSubWord N (ofNatWord width 0) x).value
+      (fermatInverseWord N y).value).value) = _
+    rw [modMulWords_value _ _ hc hneg, hvneg, fermatInverseWord_value y hc hy hn]
+    simp only [x, y, readWordStore4_value, div_eq_mul_inv]
+    rfl
+
+/-- Complete four-row Boolean Howell circuit on already-materialized words. -/
+def fieldHowellWordStore4 {width : ℕ} (N : ℕ) (cells : Fin 4 → Fin 4 → Word width) :
+    Gated (Word width × Bool) :=
+  let rows := twoStageWordStore4 N cells
+  let result := recoverWordStore4 N rows.value
+  ⟨result.value, rows.gates + result.gates⟩
+
+theorem fieldHowellWordStore4_value {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → Word width) (hc : 2*N ≤ 2^width)
+    (hr : ∀ r c, wordNat (cells r c) < N) :
+    decodeOptionalWord N (fieldHowellWordStore4 N cells).value =
+      PrimeHowell.fieldHowell (fun r c => wordValueMod N (cells r c)) := by
+  simp only [fieldHowellWordStore4]
+  rw [recoverWordStore4_value _ hc (twoStageWordStore4_reduced cells (NeZero.pos N) hc hr)]
+  have hv := twoStageWordStore4_value cells hc hr
+  change (match PrimeHowell.pivot (fun r c => wordValueMod N ((twoStageWordStore4 N cells).value r c)) 3 with
+    | none => none
+    | some i => some (-((fun r c => wordValueMod N ((twoStageWordStore4 N cells).value r c)) i 2) /
+        ((fun r c => wordValueMod N ((twoStageWordStore4 N cells).value r c)) i 3))) = _
+  rw [hv]
+  simp only [PrimeHowell.fieldHowell]
+  split <;> simp_all only
+
+@[simp] theorem fieldHowellWordStore4_gates {width : ℕ} (N : ℕ)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (fieldHowellWordStore4 N cells).gates =
+      9 * ((58*width*width+3*width)*Nat.size (N-2)) + 1189*width*width + 3445*width + 559 := by
+  simp [fieldHowellWordStore4, twoStageWordStore4, recoverWordStore4]
+  ring
+theorem fieldHowellWordStore4_spec {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → Word width) (hc : 2*N ≤ 2^width)
+    (hr : ∀ r c, wordNat (cells r c) < N) :
+    PrimeHowell.FieldHowellSpec (fun r c => wordValueMod N (cells r c))
+      (decodeOptionalWord N (fieldHowellWordStore4 N cells).value) := by
+  rw [fieldHowellWordStore4_value cells hc hr]
+  exact PrimeHowell.fieldHowell_spec _
+
+theorem fieldHowellWordStore4_gates_le_cubic {width N L : ℕ}
+    (cells : Fin 4 → Fin 4 → Word width) (hw : width ≤ L + 1) (hb : Nat.size N ≤ L) :
+    (fieldHowellWordStore4 N cells).gates ≤ 5742 * (L + 1)^3 := by
+  have hi := fermatInverseWord_gates_le_cubic (cells 0 0) hw hb
+  rw [fermatInverseWord_gates] at hi
+  rw [fieldHowellWordStore4_gates]
+  have hs := Nat.mul_self_le_mul_self hw
+  have hsc : (L + 1)^2 ≤ (L + 1)^3 := by nlinarith
+  nlinarith
+
+/-! ### Canonical integer Howell interface -/
+
+theorem recoverWordStore4_reduced {width N : ℕ} (cells : Fin 4 → Fin 4 → Word width)
+    (hN : 0 < N) (hc : 2*N ≤ 2^width) (hr : ∀ r c, wordNat (cells r c) < N) :
+    wordNat (recoverWordStore4 N cells).value.1 < N := by
+  simp only [recoverWordStore4, muxWord_value]
+  split
+  · simpa only [ofNatWord_nat, Nat.zero_mod] using hN
+  · apply modMulWords_reduced _ _ hN hc
+    rw [modSubWord_nat _ _ hN hc
+      (by simpa only [ofNatWord_nat, Nat.zero_mod] using hN)
+      (by simpa only [readWordStore4_value] using hr _ (wordIndex2 false true))]
+    exact Nat.mod_lt _ hN
+
+theorem fieldHowellWordStore4_reduced {width N : ℕ} (cells : Fin 4 → Fin 4 → Word width)
+    (hN : 0 < N) (hc : 2*N ≤ 2^width) (hr : ∀ r c, wordNat (cells r c) < N) :
+    wordNat (fieldHowellWordStore4 N cells).value.1 < N := by
+  simp only [fieldHowellWordStore4]
+  exact recoverWordStore4_reduced _ hN hc (twoStageWordStore4_reduced cells hN hc hr)
+
+/-- Integer interpretation of result wires. This does not execute modular
+reduction; reduced-output correctness justifies reading the natural word value.
+Runtime decoding, integer allocation and Option construction are not gate costs. -/
+def decodeIntegerWord {width : ℕ} (result : Word width × Bool) : Option ℤ :=
+  if result.2 then none else some (wordNat result.1 : ℤ)
+
+theorem decodeIntegerWord_eq_map {width N : ℕ} [NeZero N] (result : Word width × Bool)
+    (hr : wordNat result.1 < N) :
+    decodeIntegerWord result = (decodeOptionalWord N result).map (fun z => (z.val : ℤ)) := by
+  have hv : (wordValueMod N result.1).val = wordNat result.1 := by
+    simp only [wordValueMod, ZMod.val_natCast, Nat.mod_eq_of_lt hr]
+  cases h : result.2 <;>
+    simp only [decodeIntegerWord, decodeOptionalWord, h, Bool.false_eq_true,
+      ↓reduceIte, Option.map_some, Option.map_none, hv]
+
+theorem fieldHowellWordStore4_integer {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → Word width) (hc : 2*N ≤ 2^width)
+    (hr : ∀ r c, wordNat (cells r c) < N) :
+    decodeIntegerWord (fieldHowellWordStore4 N cells).value =
+      PrimeHowell.primeHowell (fun r c => wordValueMod N (cells r c)) := by
+  rw [decodeIntegerWord_eq_map _ (fieldHowellWordStore4_reduced cells (NeZero.pos N) hc hr),
+    fieldHowellWordStore4_value cells hc hr]
+  rfl
+
+theorem fieldHowellWordStore4_integer_spec {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → Word width) (hc : 2*N ≤ 2^width)
+    (hr : ∀ r c, wordNat (cells r c) < N) :
+    ECDLP.L114.HowellSpec (fun r c => wordValueMod N (cells r c))
+      (decodeIntegerWord (fieldHowellWordStore4 N cells).value) := by
+  rw [fieldHowellWordStore4_integer cells hc hr]
+  exact PrimeHowell.primeHowell_spec _
+
+/-- Canonical input specialization. The count covers the Boolean circuit after
+input materialization. It excludes encoding, construction and output decoding. -/
+def canonicalHowellWordCircuit {N : ℕ} [NeZero N] (values : Fin 4 → Fin 4 → ZMod N) :
+    Gated (Word (Nat.size N + 1) × Bool) :=
+  fieldHowellWordStore4 N (fun r c => canonicalResidueWord (values r c))
+
+theorem canonicalHowellWordCircuit_integer {N : ℕ} [NeZero N] [Fact N.Prime]
+    (values : Fin 4 → Fin 4 → ZMod N) :
+    decodeIntegerWord (canonicalHowellWordCircuit values).value = PrimeHowell.primeHowell values := by
+  rw [canonicalHowellWordCircuit, fieldHowellWordStore4_integer _
+    (canonicalResidueWord_capacity N) (canonicalStore_reduced values)]
+  simp [wordValueMod, canonicalResidueWord_nat]
+
+theorem canonicalHowellWordCircuit_spec {N : ℕ} [NeZero N] [Fact N.Prime]
+    (values : Fin 4 → Fin 4 → ZMod N) :
+    ECDLP.L114.HowellSpec values (decodeIntegerWord (canonicalHowellWordCircuit values).value) := by
+  rw [canonicalHowellWordCircuit_integer]
+  exact PrimeHowell.primeHowell_spec values
+
+theorem canonicalHowellWordCircuit_gates_le {N L : ℕ} [NeZero N]
+    (values : Fin 4 → Fin 4 → ZMod N) (hBits : Nat.size N ≤ L) :
+    (canonicalHowellWordCircuit values).gates ≤ 5742 * (L + 1)^3 := by
+  exact fieldHowellWordStore4_gates_le_cubic _ (by omega) hBits
+
+/-! ### Actual circuit families along growing schedules -/
+
+/-- The actual emitted-gate count of a family of canonical four-row circuits.
+The first parameter permits arity-dependent inputs; each store still has four rows. -/
+def canonicalHowellFamilyGates (modulus : ℕ → ℕ → ℕ)
+    [∀ m L, NeZero (modulus m L)]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L)) (m L : ℕ) : ℕ :=
+  (canonicalHowellWordCircuit (values m L)).gates
+
+/-- A two-bit floor makes the all-length schedule interface meaningful even
+at L=0 or L=1. Requiring a prime modulus to fit in zero bits would be vacuous. -/
+theorem canonicalHowellFamilyGates_le_polynomial (modulus : ℕ → ℕ → ℕ)
+    [∀ m L, NeZero (modulus m L)]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L))
+    (hBits : ∀ m L, Nat.size (modulus m L) ≤ max L 2) (m L : ℕ) :
+    canonicalHowellFamilyGates modulus values m L ≤ LengthPolynomialCost 155034 3 m L := by
+  have h := canonicalHowellWordCircuit_gates_le (values m L) (hBits m L)
+  have hf : max L 2 + 1 ≤ 3 * (L + 1) := by omega
+  have hp : (max L 2 + 1)^3 ≤ (3 * (L + 1))^3 := Nat.pow_le_pow_left hf 3
+  change (canonicalHowellWordCircuit (values m L)).gates ≤ 155034 * (L + 1)^3
+  calc
+    _ ≤ 5742 * (max L 2 + 1)^3 := h
+    _ ≤ 5742 * (3 * (L + 1))^3 := Nat.mul_le_mul_left _ hp
+    _ = _ := by ring
+
+theorem canonicalHowellFamilyGates_along_schedule (modulus : ℕ → ℕ → ℕ)
+    [∀ m L, NeZero (modulus m L)]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L))
+    (hBits : ∀ m L, Nat.size (modulus m L) ≤ max L 2) (schedule : ℕ → ℕ) :
+    AlongScheduleSubexponential (canonicalHowellFamilyGates modulus values) schedule := by
+  exact alongScheduleSubexponential_of_le
+    (canonicalHowellFamilyGates_le_polynomial modulus values hBits)
+    (lengthPolynomialCost_along_schedule 155034 3 schedule)
+
+/-- The implemented circuit, rather than a hypothetical operation-price
+ledger, supplies this gate-only production-schedule obligation. -/
+theorem canonicalHowellFamilyGates_along_production_schedule (modulus : ℕ → ℕ → ℕ)
+    [∀ m L, NeZero (modulus m L)]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L))
+    (hBits : ∀ m L, Nat.size (modulus m L) ≤ max L 2) :
+    AlongScheduleSubexponential (canonicalHowellFamilyGates modulus values)
+      ProductionGrowingSchedule :=
+  canonicalHowellFamilyGates_along_schedule modulus values hBits ProductionGrowingSchedule
+
+/-- Semantic correctness holds for each scheduled circuit independently of
+any unresolved runtime-cost interpretation. -/
+theorem canonicalHowellFamily_scheduled_spec (modulus : ℕ → ℕ → ℕ)
+    [∀ m L, NeZero (modulus m L)] [∀ m L, Fact (modulus m L).Prime]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L)) (L : ℕ) :
+    ECDLP.L114.HowellSpec (values (ProductionGrowingSchedule L) L)
+      (decodeIntegerWord (canonicalHowellWordCircuit
+        (values (ProductionGrowingSchedule L) L)).value) :=
+  canonicalHowellWordCircuit_spec _
+
+/-- A runtime bridge must still be supplied for a chosen machine. Input/output conversion, circuit construction and allocation belong in
+boundaryWork; simulationWork bounds the charge for evaluating each gate. -/
+theorem canonicalHowellFamily_runtime_along_production_schedule
+    (modulus : ℕ → ℕ → ℕ) [∀ m L, NeZero (modulus m L)]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L))
+    (hBits : ∀ m L, Nat.size (modulus m L) ≤ max L 2)
+    (runtime boundaryWork simulationWork : ℕ → ℕ → ℕ)
+    (hRuntime : ∀ m L, runtime m L ≤ boundaryWork m L +
+      simulationWork m L * canonicalHowellFamilyGates modulus values m L)
+    (hBoundary : AlongScheduleSubexponential boundaryWork ProductionGrowingSchedule)
+    (hSimulation : AlongScheduleSubexponential simulationWork ProductionGrowingSchedule) :
+    AlongScheduleSubexponential runtime ProductionGrowingSchedule := by
+  apply alongScheduleSubexponential_of_le hRuntime
+  apply PrimeHowellBitCost.alongScheduleSubexponential_add hBoundary
+  exact alongScheduleSubexponential_mul hSimulation
+    (canonicalHowellFamilyGates_along_production_schedule modulus values hBits)
 end TensorBoundaryBounds.PrimeModularGates

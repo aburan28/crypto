@@ -24,7 +24,21 @@ Previous pinned goal: Develop and independently validate a Rust index-calculus m
 Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrough for the DLP in Jacobians of genus g >= 2 hyperelliptic curves over prime fields: a measured, fully charged improvement in exponent or constant over the lab's best index calculus, and over matched rho where IC already wins. Targets: genus 3 prime-order Jacobians (exponent 1 via a transfer to a plane quartic and Diem's index calculus, against 4/3 for double large prime and 3/2 for rho), genus 2 (no known IC beats rho's exponent, so constants and structure), and the genus-g exponent ladder. (Owner, 2026-11-20. Previous goal, kept for reference: subexponential IC for ordinary elliptic curves over prime fields.)
 
 ## Active items
-- [ ] (1) widen the wwalk coefficient packing so the ladder panel's 44/48-bit cells run, then measure them on RunPod; (2) per-node branching in the binary F4/F6 splitting tree; (3) lane B binary k-sum arms as ecbench records with the restored dispatch (Claude, started 2026-12-01, branch claude/bloom-hyperloglog-index-calculus-kh3pgr)
+
+- [x] Optimize and replay generic F4 residual rows on S59 (Codex, completed 2026-12-01, PR #6265). All 33,216 attempted targets retained paired outcomes. The row changes remain opt-in and the local performance targets remain unmet.
+- [x] Compile subtraction with verified no-borrow output (Codex, started 2026-12-01, branch codex/howell-subtract-netlist-20261201)
+- [x] Compile ripple-carry addition with ordered sum/carry outputs (Codex, started 2026-12-01, branch codex/howell-ripple-netlist-20261201)
+- [x] Compile full adder with verified sum/carry outputs (Codex, started 2026-12-01, branch codex/howell-adder-netlist-20261201)
+- [x] Count netlist output gathering and complete word execution (Codex, started 2026-12-01, branch codex/howell-output-gather-20261201)
+- [x] Compile word mux netlists with valid output addresses (Codex, started 2026-12-01, branch codex/howell-word-mux-netlist-20261201)
+- [x] Compile mux primitive and prove netlist composition (Codex, started 2026-12-01, branch codex/howell-mux-netlist-20261201)
+- [x] Implement counted Boolean netlist evaluator and lookup bounds (Codex, started 2026-12-01, branch codex/howell-netlist-evaluator-20261201)
+- [x] Connect actual Howell circuit gates to production schedule (Codex, started 2026-12-01, branch codex/howell-gates-schedule-20261201)
+- [x] Prove canonical input and integer-output Howell interface (Codex, started 2026-12-01, branch codex/howell-integer-interface-20261201)
+- [x] Prove full Boolean Howell recovery agrees with field solver (Codex, started 2026-12-01, branch codex/howell-word-recovery-20261201)
+- [x] Prove complete Boolean clearing stage matches Howell projection (Codex, started 2026-12-01, branch codex/howell-clear-stage-20261201)
+- [x] Connect scalar to pivot-preserving row clearing circuit (Codex, started 2026-12-01, branch codex/howell-clear-row-20261201)
+- [x] Prove concrete flagged elimination-scalar circuit (Codex, started 2026-12-01, branch codex/howell-elimination-scalar-20261201)
 - [x] Prove Boolean-word exponentiation and Fermat inversion (Codex, started 2026-12-01, branch codex/howell-word-inverse-20261201)
 - [x] Encode pivot address and prove selected-word read (Codex, started 2026-12-01, branch codex/howell-pivot-address-20261201)
 - [x] Prove Boolean first-nonzero column pivot circuit (Codex, started 2026-12-01, branch codex/howell-pivot-mask-20261201)
@@ -1105,3 +1119,41 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Formalize whether the semantic-rank premises imply a no-subexponential-ECDLP goal, with an explicit Lean countermodel or bridge theorem (Codex, completed 2026-11-18: implication refuted, sufficient universal-work bridge and architecture endpoint checked, real-ECDLP universal lower bound remains open, branch codex/extend-ecdlp-obligation-graph-20261118, PR #4704)
 - [ ] Audit and pursue the conditional tensor-contraction and alternative-parameter routes toward an explicit subexponential prime-field ECDLP algorithm (Codex, started 2026-11-18, branch codex/extend-ecdlp-obligation-graph-20261118, PR #4704; objective remains open until an end-to-end algorithm and proof are supplied)
 - [ ] Construct and falsify a coordinate-defined geometric factor base with deterministic sub-square-root decomposition and an explicit relation-rank theorem for prime-field ECDLP; formalize every valid bridge in Lean and preserve the missing end-to-end obligation (Codex, started 2026-11-30, branch research/primefield-ic-geometric-decoder-20261130; tracking #5961, protocol #5965/#5970/#5980 merged; cyclic result #5969, tensor result #5972, pair-norm result #5988) [pcc:unverified]
+
+- [x] Compile zero-test netlist for modular negation (Codex, started 2026-12-01, branch codex/howell-zero-netlist-20261201, PR #6250)
+
+- [x] Compose modular-negation netlist (Codex, started 2026-12-01, branch codex/howell-modneg-netlist-20261201, PR #6253)
+
+- [x] Compile conditional word reduction (Codex, started 2026-12-01, branch codex/howell-reduce-netlist-20261201, PR #6256)
+
+- [x] Compile modular-addition netlist (Codex, started 2026-12-01, branch codex/howell-modadd-netlist-20261201, PR #6257)
+
+- [x] Compile modular-subtraction netlist (Codex, started 2026-12-01, branch codex/howell-modsub-netlist-20261201, PR #6258)
+
+- [x] Compile word-mask netlist for multiplication (Codex, started 2026-12-01, branch codex/howell-mask-netlist-20261201, PR #6260)
+
+- [x] Compile recursive modular multiplication (Codex, started 2026-12-01, branch codex/howell-modmul-netlist-20261201, registration PR #6261)
+
+- [x] Compile public-exponent modular powering (Codex, started 2026-12-01, branch codex/howell-pow-netlist-20261201, PR #6264)
+
+- [x] Compile four-way word selector (Codex, started 2026-12-01, branch codex/howell-read4-netlist-20261201, PR #6266)
+
+- [x] Compile sixteen-cell word store reads (Codex, started 2026-12-01, branch codex/howell-readstore-netlist-20261201, registration PR #6268)
+
+- [x] Compile two-bit write-address decoder (Codex, started 2026-12-01, branch codex/howell-decoder-netlist-20261201, PR #6270)
+
+- [x] Compile selected word updates (Codex, started 2026-12-01, branch codex/howell-writes-netlist-20261201, PR #6273)
+
+- [x] Compile sixteen-cell selected store writes (Codex, started 2026-12-01, branch codex/howell-writestore-netlist-20261201, PR #6274)
+
+- [x] Compile pivot-priority selector (Codex, started 2026-12-01, branch codex/howell-priority-netlist-20261201)
+
+- [x] Compile complete pivot-selection netlist (Codex, started 2026-12-01, branch codex/howell-pivot-netlist-20261201; registration PR #6281)
+
+- [x] Compile pivot-value retrieval netlist (Codex, started 2026-12-01, branch codex/howell-pivot-read-netlist-20261201; PR #6283)
+
+- [x] Compile elimination-scalar netlist (Codex, started 2026-12-01, branch codex/howell-scalar-netlist-20261201; registration PR #6284)
+
+- [x] Compile scaled row-difference netlists (Codex, started 2026-12-01, branch codex/howell-scaled-row-netlist-20261201; registration PR #6286)
+
+- [ ] Compile guarded row-clearing enables (Codex, started 2026-12-01, branch codex/howell-clear-guard-netlist-20261201)
