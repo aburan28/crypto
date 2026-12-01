@@ -1127,3 +1127,5 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Compile modular-addition netlist (Codex, started 2026-12-01, branch codex/howell-modadd-netlist-20261201, PR #6257)
 
 - [x] Compile modular-subtraction netlist (Codex, started 2026-12-01, branch codex/howell-modsub-netlist-20261201, PR #6258)
+
+- [ ] Compile word-mask netlist for multiplication (Codex, started 2026-12-01, branch codex/howell-mask-netlist-20261201)
