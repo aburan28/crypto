@@ -23462,8 +23462,8 @@ mod wwalk_table_tests {
         out
     }
 
-    fn popcounts(p: u64) -> u64 {
-        u64::from(((p >> 32) as u32).count_ones() + (p as u32).count_ones())
+    fn popcounts(p: u128) -> u64 {
+        u64::from(((p >> 64) as u64).count_ones() + (p as u64).count_ones())
     }
 
     #[test]
