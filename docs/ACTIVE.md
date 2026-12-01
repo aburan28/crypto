@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [x] Discharge toy curve torsion in executable certificate soundness (Codex, started 2026-12-01, branch codex/ecdlp-toy-torsion-20261201, PR #6360).
+
 - [x] Connect executable certificate acceptance to scalar soundness (Codex, started 2026-12-01, branch codex/ecdlp-acceptance-check-20261201, PR #6359).
 
 - [x] Compose certified relation kernels with executable Howell recovery soundness (Codex, started 2026-12-01, branch codex/ecdlp-recovery-soundness-20261201, PR #6356).

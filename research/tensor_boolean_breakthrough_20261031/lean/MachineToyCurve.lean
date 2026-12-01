@@ -22,6 +22,28 @@ def ofCoords? (x y : Nat) : Option Point :=
     else none
   else none
 
+/-- Every typed affine point is accepted by the coordinate decoder. -/
+theorem ofCoords_complete (x y : ZMod 17) (h : curve.toAffine.Nonsingular x y) :
+    ofCoords? x.val y.val = some (.some x y h) := by
+  have hh : y^2 = x^3+2*x+2 ∧ (0 ≠ 3*x^2+2 ∨ y ≠ -y) := by
+    simpa [WeierstrassCurve.Affine.nonsingular_iff,
+      WeierstrassCurve.Affine.equation_iff, curve] using h
+  simp [ofCoords?, ZMod.val_lt, hh]
+
+/-- Exhaustive coordinate control, reduced by the Lean kernel rather than
+trusted native evaluation. Invalid coordinate pairs contribute zero. -/
+theorem coordinate_torsion : ∀ x y : Fin 17,
+    ((ofCoords? x.val y.val).map (fun p => (19 : Nat) • p)).getD 0 = 0 := by
+  decide +kernel
+
+/-- The ambient torsion hypothesis for the concrete certificate theorem. -/
+theorem group_torsion (p : Point) : (19 : Nat) • p = 0 := by
+  cases p with
+  | zero => exact nsmul_zero (19 : Nat)
+  | some x y h =>
+    have checked := coordinate_torsion ⟨x.val, ZMod.val_lt x⟩ ⟨y.val, ZMod.val_lt y⟩
+    simpa only [ofCoords_complete x y h, Option.map_some, Option.getD_some] using checked
+
 def coordinates : Point → Option (Nat × Nat)
   | .zero => none
   | .some x y _ => some (x.val,y.val)

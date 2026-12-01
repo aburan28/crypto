@@ -106,6 +106,29 @@ def rowNumber : Fin 10 ⊕ Fin 4 → Nat
 def selectedTags (selected : List Selected) : (Fin 10 ⊕ Fin 4) → Fin 4 → ZMod 19 :=
   fun i j => (((1009*selectedDraw selected (rowNumber i)+37)%19^4) / 19^j.val % 19 : Nat)
 
+/-- The concrete acceptance predicate used by successful transcript replay. -/
+def acceptedRecoveryCheck (nu : Nat) (history : List Answer) (selected : List Selected)
+    (target : ToyCurve.Point) (inverse : Matrix (Fin 10) (Fin 10) (ZMod 19))
+    (kernel : Matrix (Fin 4) (Fin 10 ⊕ Fin 4) (ZMod 19))
+    (projected : Matrix (Fin 4) (Fin 4) (ZMod 19)) (z : ZMod 19) : Bool :=
+  MatrixCertificate.recoveryCheck
+    ![ToyCurve.auxiliary1,ToyCurve.auxiliary2,ToyCurve.generator,target]
+    ToyCurve.basePoint (topMatrix history selected) (lowerMatrix history selected)
+    (nu : Int) (selectedTags selected) inverse kernel projected z
+
+/-- Concrete accepted certificates imply the scalar equation with no ambient
+curve-order assumption. Raw-text parser refinement is a separate obligation. -/
+theorem acceptedRecoveryCheck_sound (nu : Nat) (history : List Answer) (selected : List Selected)
+    (target : ToyCurve.Point) (inverse : Matrix (Fin 10) (Fin 10) (ZMod 19))
+    (kernel : Matrix (Fin 4) (Fin 10 ⊕ Fin 4) (ZMod 19))
+    (projected : Matrix (Fin 4) (Fin 4) (ZMod 19)) (z : ZMod 19)
+    (h : acceptedRecoveryCheck nu history selected target inverse kernel projected z = true) :
+    z.val • ToyCurve.generator = target :=
+  MatrixCertificate.recoveryCheck_sound ToyCurve.auxiliary1 ToyCurve.auxiliary2
+    ToyCurve.generator target ToyCurve.group_torsion ToyCurve.basePoint
+    (topMatrix history selected) (lowerMatrix history selected) (nu : Int)
+    (selectedTags selected) inverse kernel projected z h
+
 /-- Check the native inverse/kernel/projection and the actual field Howell
 output, then check the claimed scalar against the typed curve target. -/
 def checkCertificate (nu : Nat) (history : List Answer) (selected : List Selected)
@@ -137,10 +160,8 @@ def checkCertificate (nu : Nat) (history : List Answer) (selected : List Selecte
     return false
   else
     require (flag == 1 && recovered == some (scalar : ZMod 19)) "Howell scalar mismatch"
-    require (MatrixCertificate.recoveryCheck
-      ![ToyCurve.auxiliary1,ToyCurve.auxiliary2,ToyCurve.generator,target]
-      ToyCurve.basePoint (topMatrix history selected) (lowerMatrix history selected)
-      (nu : Int) (selectedTags selected) inverse kernel projected (scalar : ZMod 19))
+    require (acceptedRecoveryCheck nu history selected target inverse kernel projected
+      (scalar : ZMod 19))
       "combined recovery certificate mismatch"
     require (scalar • ToyCurve.generator == target) "final scalar multiplication mismatch"
     return true
