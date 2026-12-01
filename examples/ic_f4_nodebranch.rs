@@ -81,12 +81,15 @@ fn main() {
     let engine = SolverEngine::InheritedF4 { max_degree: 3 };
     let r = kc.subgroup_order.to_u64().expect("small order");
     let mut rng = Rng(seed ^ ((a as u64) << 56) ^ ((n as u64) << 40) ^ ((dim as u64) << 32));
-    let arms = ["base", "base2", "freq", "shrink"];
+    let mut rng2 = Rng(seed ^ 0x524F4F54 ^ ((a as u64) << 56) ^ ((n as u64) << 40));
+    let arms = ["base", "base2", "freq", "shrink", "root1", "root2"];
     let rules = [
         split_rule_default(),
         split_rule_default(),
         SplitRule::MostFrequent,
         SplitRule::ShrinkMost,
+        SplitRule::ShrinkRoot(1),
+        SplitRule::ShrinkRoot(2),
     ];
     let opts = SolveOptions {
         engine,
@@ -105,10 +108,17 @@ fn main() {
         let mut pending: Vec<(usize, Vec<u64>, bool, usize)> = Vec::new();
         for rep in 0..reps {
             // seeded shuffle of arm order for this block
-            let mut order = [0usize, 1, 2, 3];
+            // the four parent-lane arms keep the parent's shuffle (same `rng`
+            // draws, hence the same targets); the root-only arms are inserted
+            // at seeded positions drawn from a separate stream `rng2`
+            let mut order = vec![0usize, 1, 2, 3];
             for i in (1..4).rev() {
                 let j = (rng.next() % (i as u64 + 1)) as usize;
                 order.swap(i, j);
+            }
+            for extra in [4usize, 5] {
+                let pos = (rng2.next() % (order.len() as u64 + 1)) as usize;
+                order.insert(pos, extra);
             }
             for &ai in &order {
                 let sys: Vec<_> = eqs.clone();
