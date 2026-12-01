@@ -1431,4 +1431,99 @@ example : (runCompiled (compileModSub 0 1 [2,3,4] [5,6,7] [8,9,10])
     [false,true,false,true,false,false,false,false,true,true,false]).value = [false,true,false] := by decide
 example : (runCompiled (compileModSub 0 1 [] [] []) [false,true]).value = [] := by decide
 
+/-! ### Word-mask netlist compilation -/
+
+/-- Tail-first word masking, one AND gate per bit. -/
+def compileMask (select : ℕ) : List ℕ → CompiledWord
+  | [] => ⟨[], []⟩
+  | i :: inputs =>
+    let tail := compileMask select inputs
+    ⟨tail.gates ++ [⟨.and, select+tail.gates.length, i+tail.gates.length⟩],
+      0 :: tail.outputs.map (fun j => j+1)⟩
+
+@[simp] theorem compileMask_length (select : ℕ) (inputs : List ℕ) :
+    (compileMask select inputs).gates.length = inputs.length := by
+  induction inputs with
+  | nil => rfl
+  | cons i inputs ih => simp [compileMask, ih]
+
+@[simp] theorem compileMask_outputs_length (select : ℕ) (inputs : List ℕ) :
+    (compileMask select inputs).outputs.length = inputs.length := by
+  induction inputs with
+  | nil => rfl
+  | cons i inputs ih => simp [compileMask, ih]
+
+theorem compileMask_value (select : ℕ) (inputs : List ℕ) (wires : List Bool) :
+    readOutputs (eval (compileMask select inputs).gates wires) (compileMask select inputs).outputs =
+      (PrimeModularGates.maskBits (wires.getD select false) (readOutputs wires inputs)).value := by
+  induction inputs with
+  | nil => rfl
+  | cons i inputs ih =>
+    simp only [compileMask, eval_append, readOutputs_cons]
+    have hshift : readOutputs
+        (eval [⟨.and, select+(compileMask select inputs).gates.length, i+(compileMask select inputs).gates.length⟩]
+          (eval (compileMask select inputs).gates wires))
+        ((compileMask select inputs).outputs.map (fun j => j+1)) =
+        readOutputs (eval (compileMask select inputs).gates wires) (compileMask select inputs).outputs :=
+      readOutputs_shift _ _ _
+    rw [hshift, ih]
+    simp only [eval, evalGate, Op.apply, List.getD_cons_zero, eval_getD_old,
+      PrimeModularGates.maskBits, PrimeModularGates.emitAnd]
+
+theorem compileMask_valid (select n : ℕ) (inputs : List ℕ)
+    (hs : select < n) (hi : ∀ i ∈ inputs, i < n) :
+    WellFormed n (compileMask select inputs).gates ∧
+      ∀ i ∈ (compileMask select inputs).outputs, i < n + (compileMask select inputs).gates.length := by
+  induction inputs with
+  | nil => simp [compileMask, WellFormed]
+  | cons i inputs ih =>
+    have ht := ih (fun j hj => hi j (List.mem_cons_of_mem i hj))
+    have hx := hi i List.mem_cons_self
+    constructor
+    · rw [compileMask, wellFormed_append]
+      exact ⟨ht.1, ⟨by dsimp; omega, by dsimp; omega, trivial⟩⟩
+    · intro j hj
+      simp only [compileMask, List.mem_cons, List.mem_map] at hj
+      rcases hj with rfl | ⟨k, hk, rfl⟩
+      · simp [compileMask]
+      · have h := ht.2 k hk
+        simp only [compileMask, List.length_append, List.length_cons, List.length_nil]
+        omega
+
+theorem compileMask_matches_maskWord {width : ℕ} (select : ℕ) (inputs : List ℕ)
+    (wires : List Bool) (x : PrimeModularGates.Word width)
+    (hx : readOutputs wires inputs = x.val) :
+    (runCompiled (compileMask select inputs) wires).value =
+      (PrimeModularGates.maskWord (wires.getD select false) x).value.val := by
+  rw [runCompiled_value, compileMask_value, hx]
+  rfl
+
+theorem compileMask_nat {width : ℕ} (select : ℕ) (inputs : List ℕ)
+    (wires : List Bool) (x : PrimeModularGates.Word width)
+    (hx : readOutputs wires inputs = x.val) :
+    PrimeModularGates.decode (runCompiled (compileMask select inputs) wires).value =
+      (wires.getD select false).toNat * PrimeModularGates.wordNat x := by
+  rw [compileMask_matches_maskWord select inputs wires x hx]
+  exact PrimeModularGates.maskWord_nat _ x
+
+theorem compileMask_reduced {width modulus : ℕ} (select : ℕ) (inputs : List ℕ)
+    (wires : List Bool) (x : PrimeModularGates.Word width)
+    (hx : readOutputs wires inputs = x.val) (hPositive : 0 < modulus)
+    (hReduced : PrimeModularGates.wordNat x < modulus) :
+    PrimeModularGates.decode (runCompiled (compileMask select inputs) wires).value < modulus := by
+  rw [compileMask_matches_maskWord select inputs wires x hx]
+  exact PrimeModularGates.maskWord_nat_lt _ x hPositive hReduced
+
+theorem compileMask_steps_le (select : ℕ) (inputs : List ℕ) (wires : List Bool) :
+    (runCompiled (compileMask select inputs) wires).steps ≤
+      2 + 3*wires.length*inputs.length + 3*inputs.length^2 + 8*inputs.length := by
+  have h := runCompiled_steps_le (compileMask select inputs) wires
+  rw [compileMask_length, compileMask_outputs_length] at h
+  nlinarith
+
+example : (runCompiled (compileMask 0 [1,2,3]) [true,true,false,true]).value = [true,false,true] := by decide
+example : (runCompiled (compileMask 0 [1,2,3]) [false,true,false,true]).value = [false,false,false] := by decide
+example : (runCompiled (compileMask 0 [0,0]) [true]).value = [true,true] := by decide
+example : (runCompiled (compileMask 0 []) [false]).value = [] := by decide
+
 end TensorBoundaryBounds.BooleanNetlist
