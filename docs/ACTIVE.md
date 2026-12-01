@@ -1163,3 +1163,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Compile complete one-row clearing (Codex, started 2026-12-01, branch codex/howell-clear-row-netlist-20261201; registration PR #6294)
 
 - [ ] Compile complete Howell clearing stage (Codex, started 2026-12-01, branch codex/howell-clear-stage-netlist-20261201)
+- [x] Extend the w-walk ladder to 44/48 bits after widening the WalkTable packing (Claude Code, started 2026-12-01, done 2026-12-01, branch claude/bloom-hyperloglog-index-calculus-kh3pgr; research/ic_ladder_wwalk_4448_20261201/: G0 identity passed, wwalk-c2/rho at w=0 1.68 (44) and 1.82 (48), flat across 36-48 bits, N1 held). [pcc:unverified]
