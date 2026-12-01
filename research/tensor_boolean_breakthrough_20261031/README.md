@@ -705,7 +705,12 @@ these sources are the fallback. The complete 27-statement assembly probe
 passes (`/workspace/scratch/message-resources-probe-fixed6.status`).
 The integrated build passes 9,567 jobs with no new-module warnings.
 All 30 named axiom checks pass with only propext, Classical.choice and
-Quot.sound. A new full audit follows on frozen integrated source.
+Quot.sound. The new full strict audit is running on frozen source
+`765b28db600dc6cb954e18eda7e365d8fe5bede6`; status is
+`/workspace/scratch/network-remainder-gate.status`, with receipts under
+`/workspace/scratch/network-remainder-proof-gate`. Focused receipts are
+`/workspace/scratch/network-remainder-build.log` and
+`/workspace/scratch/network-remainder-axioms.log`.
 Earlier failed sources/logs are retained: a wrong nprod literal count,
 projection-instance elaboration, and closed slot arithmetic normalization.
 No limit or arity coefficient changed.
