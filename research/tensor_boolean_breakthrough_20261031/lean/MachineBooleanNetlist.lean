@@ -5772,4 +5772,137 @@ theorem readBinaryWire_encode_steps (wires : List Bool) (k i : ℕ) (hi : i < 2^
 
 end BinaryAddressLookup
 
+section BinaryGateExecution
+
+/-- The unary width template avoids arithmetic on a runtime width counter.
+Each copied prefix bit costs one paired template/input dispatch and one cell construction. -/
+def splitBitPrefix : List Unit → List Bool → Counted (Option (List Bool × List Bool))
+  | [], bits => ⟨some ([],bits), 1⟩
+  | _ :: _, [] => ⟨none, 1⟩
+  | _ :: shape, b :: bits =>
+    let tail := splitBitPrefix shape bits
+    ⟨tail.value.map (fun pair => (b :: pair.1, pair.2)), tail.steps+2⟩
+
+theorem splitBitPrefix_steps_le (shape : List Unit) (bits : List Bool) :
+    (splitBitPrefix shape bits).steps ≤ 2*shape.length+1 := by
+  induction shape generalizing bits with
+  | nil => simp [splitBitPrefix]
+  | cons u shape ih =>
+    cases bits with
+    | nil => simp [splitBitPrefix]
+    | cons b bits => simp only [splitBitPrefix, List.length_cons]; have h := ih bits; omega
+
+theorem splitBitPrefix_append (shape : List Unit) (front tail : List Bool) (h : front.length = shape.length) :
+    splitBitPrefix shape (front ++ tail) = ⟨some (front,tail), 2*shape.length+1⟩ := by
+  induction shape generalizing front with
+  | nil => have hf : front = [] := List.eq_nil_of_length_eq_zero h; subst front; rfl
+  | cons u shape ih =>
+    cases front with
+    | nil => simp at h
+    | cons b front =>
+      have hl : front.length = shape.length := by simpa using h
+      simp only [List.cons_append, splitBitPrefix, ih front hl, Option.map_some, List.length_cons]
+      congr 1
+
+theorem splitBitPrefix_short (shape : List Unit) (bits : List Bool) (h : bits.length < shape.length) :
+    (splitBitPrefix shape bits).value = none := by
+  induction shape generalizing bits with
+  | nil => simp at h
+  | cons u shape ih =>
+    cases bits with
+    | nil => rfl
+    | cons b bits =>
+      have hl : bits.length < shape.length := by simpa using h
+      simp only [splitBitPrefix, ih bits hl, Option.map_none]
+
+theorem splitBitPrefix_encode_append (shape : List Unit) (i : ℕ) (tail : List Bool) :
+    splitBitPrefix shape (PrimeModularGates.encode shape.length i ++ tail) =
+      ⟨some (PrimeModularGates.encode shape.length i,tail), 2*shape.length+1⟩ :=
+  splitBitPrefix_append shape _ tail (PrimeModularGates.encode_length _ _)
+
+theorem splitBitPrefix_encode (shape : List Unit) (i : ℕ) :
+    splitBitPrefix shape (PrimeModularGates.encode shape.length i) =
+      ⟨some (PrimeModularGates.encode shape.length i,[]), 2*shape.length+1⟩ := by
+  simpa only [List.append_nil] using splitBitPrefix_encode_append shape i []
+
+/-- Execute a fixed-width gate block without decoding its references into Nat.
+The fixed overhead counts two opcode visits, branch dispatches and the Boolean operation. -/
+def runBinaryGate (shape : List Unit) (block wires : List Bool) : Counted (Option Bool) :=
+  match block with
+  | [] => ⟨none, 1⟩
+  | [_] => ⟨none, 2⟩
+  | a :: b :: payload =>
+    let opcode := match a, b with
+      | false, false => some Op.xor
+      | true, false => some Op.and
+      | false, true => some Op.or
+      | true, true => none
+    match opcode with
+    | none => ⟨none, 3⟩
+    | some op =>
+      let first := splitBitPrefix shape payload
+      match first.value with
+      | none => ⟨none, first.steps+4⟩
+      | some (left, rest) =>
+        let second := splitBitPrefix shape rest
+        match second.value with
+        | none => ⟨none, first.steps+second.steps+5⟩
+        | some (_, _ :: _) => ⟨none, first.steps+second.steps+5⟩
+        | some (right, []) =>
+          let l := readBinaryWire wires left
+          let r := readBinaryWire wires right
+          ⟨some (op.apply l.value r.value), first.steps+second.steps+l.steps+r.steps+6⟩
+
+theorem runBinaryGate_encode (shape : List Unit) (g : Gate) (wires : List Bool) :
+    runBinaryGate shape (encodeGateBits shape.length g) wires =
+      let l := readBinaryWire wires (PrimeModularGates.encode shape.length g.left)
+      let r := readBinaryWire wires (PrimeModularGates.encode shape.length g.right)
+      ⟨some (g.op.apply l.value r.value), 4*shape.length+8+l.steps+r.steps⟩ := by
+  cases g with
+  | mk op l r =>
+    cases op <;> simp only [encodeGateBits, List.cons_append, List.nil_append, runBinaryGate,
+      splitBitPrefix_encode_append, splitBitPrefix_encode]
+    all_goals congr 1
+    all_goals omega
+
+theorem runBinaryGate_value (shape : List Unit) (g : Gate) (wires : List Bool)
+    (hl : g.left < 2^shape.length) (hr : g.right < 2^shape.length) :
+    (runBinaryGate shape (encodeGateBits shape.length g) wires).value = some (evalGate g wires) := by
+  rw [runBinaryGate_encode]
+  simp only [readBinaryWire_encode wires shape.length g.left hl,
+    readBinaryWire_encode wires shape.length g.right hr, evalGate]
+
+theorem runBinaryGate_steps_refine (shape : List Unit) (g : Gate) (wires : List Bool)
+    (hl : g.left < 2^shape.length) (hr : g.right < 2^shape.length) :
+    (runBinaryGate shape (encodeGateBits shape.length g) wires).steps ≤
+      4*shape.length+8+(5*shape.length+3)*(min g.left wires.length+min g.right wires.length+2) := by
+  rw [runBinaryGate_encode]
+  have hleft := readBinaryWire_encode_steps wires shape.length g.left hl
+  have hright := readBinaryWire_encode_steps wires shape.length g.right hr
+  nlinarith
+
+theorem runBinaryGate_steps_le (shape : List Unit) (g : Gate) (wires : List Bool)
+    (hl : g.left < 2^shape.length) (hr : g.right < 2^shape.length) :
+    (runBinaryGate shape (encodeGateBits shape.length g) wires).steps ≤
+      4*shape.length+8+2*(5*shape.length+3)*(wires.length+1) := by
+  have h := runBinaryGate_steps_refine shape g wires hl hr
+  have hleft := Nat.min_le_right g.left wires.length
+  have hright := Nat.min_le_right g.right wires.length
+  nlinarith
+
+theorem runBinaryGate_reserved (shape : List Unit) (payload wires : List Bool) :
+    runBinaryGate shape (true :: true :: payload) wires = ⟨none,3⟩ := rfl
+
+theorem runBinaryGate_surplus (shape : List Unit) (g : Gate) (extra wires : List Bool) (h : extra ≠ []) :
+    (runBinaryGate shape (encodeGateBits shape.length g ++ extra) wires).value = none := by
+  cases extra with
+  | nil => contradiction
+  | cons b extra =>
+    cases g with
+    | mk op l r =>
+      cases op <;> simp only [encodeGateBits, List.append_assoc, List.cons_append, List.nil_append,
+        runBinaryGate, splitBitPrefix_encode_append]
+
+end BinaryGateExecution
+
 end TensorBoundaryBounds.BooleanNetlist
