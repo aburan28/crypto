@@ -601,6 +601,15 @@ mod tests {
             let answer = outcome.result.expect("exhausted declared control");
             assert_eq!(answer.scalar, expected);
             let w = &outcome.arithmetic;
+            assert_eq!(w.howell_reads, outcome.phases.recovery.howell_reads);
+            assert_eq!(w.howell_writes, outcome.phases.recovery.howell_writes);
+            assert_eq!(
+                w.howell_pivot_tests,
+                outcome.phases.recovery.howell_pivot_tests
+            );
+            let calls = outcome.collection.missing_scalar + 1;
+            assert!(w.howell_copied_cells >= 16 * calls);
+            assert_eq!(w.howell_copied_cells, 16 * calls + w.howell_writes / 4);
             assert!(w.matrix_reads >= w.pivot_tests);
             assert!(w.matrix_copied_cells > 0);
             assert!(w.matrix_zero_cells > 0);
@@ -690,6 +699,12 @@ mod tests {
                 if outcome.collection.missing_scalar > 0 {
                     missing_scalar_prefixes += 1;
                     assert!(outcome.phases.recovery.howell_mul > 0);
+                    assert!(outcome.phases.recovery.howell_reads > 0);
+                    assert!(outcome.phases.recovery.howell_pivot_tests > 0);
+                    assert!(
+                        outcome.phases.recovery.howell_copied_cells
+                            >= 16 * outcome.collection.missing_scalar
+                    );
                     assert_eq!(outcome.phases.verification, Work::default());
                 }
             }

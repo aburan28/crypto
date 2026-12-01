@@ -42,6 +42,7 @@ work_counters! {
     matrix_reads, matrix_writes, matrix_copied_cells, matrix_zero_cells,
     matrix_row_swaps, pivot_tests, pivot_membership_tests,
     vector_reads, vector_writes, vector_zero_cells,
+    howell_reads, howell_writes, howell_copied_cells, howell_pivot_tests,
 }
 // Arithmetic operations on the fixed toy residues. Calls and their underlying
 // reductions are separate counters, NOT additive units of one runtime total.
@@ -177,24 +178,43 @@ fn rank(rows: &[Row], w: &mut Work) -> usize {
     }
     rank
 }
+// Logical array-value transfer and element access, not physical memory traffic.
+// Input and pivot-row copies are counted separately from indexed reads/writes;
+// compiler copy elision, stack layout, index checks and iterator work are excluded.
 fn howell(mut rows: [Row; 4], w: &mut Work) -> Option<u64> {
+    w.howell_copied_cells += 16;
     for c in 0..2 {
-        if let Some(i) = (0..4).find(|&i| rows[i][c] != 0) {
+        if let Some(i) = (0..4).find(|&i| {
+            w.howell_pivot_tests += 1;
+            w.howell_reads += 1;
+            rows[i][c] != 0
+        }) {
+            w.howell_copied_cells += 4;
             let p = rows[i];
+            w.howell_reads += 1;
             let inverse = scalar_inv(p[c], w);
             for row in &mut rows {
                 w.howell_mul += 1;
+                w.howell_reads += 1;
                 let factor = mul(row[c], inverse, N, w);
                 for j in 0..4 {
                     w.howell_mul += 1;
+                    w.howell_reads += 2;
+                    w.howell_writes += 1;
                     row[j] = sub_mod(row[j], mul(factor, p[j], N, w), N, w);
                 }
             }
         }
     }
-    let row = rows.iter().find(|row| row[3] != 0)?;
+    let row = rows.iter().find(|row| {
+        w.howell_pivot_tests += 1;
+        w.howell_reads += 1;
+        row[3] != 0
+    })?;
+    w.howell_reads += 1;
     let inverse = scalar_inv(row[3], w);
     w.howell_mul += 1;
+    w.howell_reads += 1;
     Some(mul(sub_mod(0, row[2], N, w), inverse, N, w))
 }
 #[derive(Debug)]
@@ -288,6 +308,30 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn howell_search_and_storage_contracts() {
+        let mut w = Work::default();
+        assert_eq!(howell([[0; 4]; 4], &mut w), None);
+        assert_eq!(w.howell_copied_cells, 16);
+        assert_eq!(w.howell_pivot_tests, 12);
+        assert_eq!(w.howell_reads, 12);
+        assert_eq!(w.howell_writes, 0);
+        let mut w = Work::default();
+        let late = [[0; 4], [0; 4], [0; 4], [0, 0, 7, 18]];
+        assert_eq!(howell(late, &mut w), Some(7));
+        assert_eq!(w.howell_copied_cells, 16);
+        assert_eq!(w.howell_pivot_tests, 12);
+        assert_eq!(w.howell_reads, 14);
+        assert_eq!(w.howell_writes, 0);
+        let mut w = Work::default();
+        let pivot = [[1, 0, 0, 0], [0, 0, 7, 18], [0; 4], [0; 4]];
+        assert_eq!(howell(pivot, &mut w), Some(7));
+        assert_eq!(w.howell_copied_cells, 20);
+        assert_eq!(w.howell_pivot_tests, 7);
+        assert_eq!(w.howell_reads, 46);
+        assert_eq!(w.howell_writes, 16);
+        assert_eq!(w.howell_mul, 21);
+    }
     #[test]
     fn scalar_loop_counts_include_zero_and_terminal_test() {
         for n in 0u64..=32 {
