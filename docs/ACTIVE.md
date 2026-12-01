@@ -26,7 +26,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 ## Active items
 - [ ] Graph-IC relation-collection phase (69% of the L1+C1 end-to-end cost): operation breakdown, find and test a counted saving (claude, started 2026-12-01, branch aburan28/charming-clarke-qfc2gp)
 
-- [ ] Investigate concrete relation-generation candidates for the end-to-end ECDLP goal (Codex, started 2026-12-01, branch codex/ecdlp-relation-search-20261201).
+- [x] Bound the exact canonical coverage draw allowance on the production schedule, including growing density loss (Codex, 2026-12-01, branch codex/ecdlp-relation-search-20261201, registration PR #6415; implementation publication pending).
 
 - [x] Package reproducible end-to-end control and obligation coverage (Codex, started 2026-12-01, branch codex/ecdlp-reproduce-20261201, PR #6380).
 

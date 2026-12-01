@@ -44,6 +44,84 @@ The toy control supplies finite execution and accepted-output soundness. It
 does not supply a subexponential ECDLP result. Earlier research sections below
 retain their own hypotheses and experimental scope.
 
+## Scheduled coverage draw count (2026-12-01)
+
+`ScheduledCoverageCost.canonical_coverage_draws_subexponential` bounds the
+**number of draws**, including the arity-dependent coverage loss. For every
+fixed slack `s` and every `k >= 1`, there is a constant `C` such that, for all
+`L` and all `p <= 2^L`, with `r = ProductionGrowingSchedule L`,
+
+```
+12 * D(r) * (2 * min { b : p <= b^(r+1) } + s) <= C * 2^(L/k),
+D(r) = 48 * 4^(r+1) * zmodCanonicalEnergyLinearConstant r.
+```
+
+This is the exact natural-number allowance in
+`MachinePrimeCoverage.zmodCanonical_oneTwelfth_machine_coverage_and_draws`.
+It does not assume the growing density factor is constant. The bound on this
+numeric allowance is uniform in `p`; using it as a successful collector still
+requires the coverage theorem's curve, factor-base, field-size and endpoint
+premises. That coverage theorem currently specializes to the indicated
+nonzero j=0 model, not arbitrary prime-field curves.
+
+Proof chain: schedule admission and the concrete engine requirement give
+`20532*(r+1)*Xs(L)^3 <= Z <= L` when `r > 0`. Together with
+`L <= 4*Xs(L)^4`, this gives `r <= Xs(L)` (the zero case is immediate).
+The existing coverage envelope gives
+`12D(r) <= 2^(4*(r+2)*(r+12)+4) <= 2^Z`, so the checked engine envelope
+absorbs the entire density multiplier. The least covering root is at most
+`2^(L/(r+1)+1)`. The existing dense-relation bound handles positive scheduled
+arity; eventual unboundedness confines zero arity to a finite prefix. The
+existing product closure then bounds the full allowance.
+
+The remaining machine obligation is to charge executing every draw, prefix
+search, retained-row operation and matrix operation against one common input
+length. `L` in the engine is an encoded input length; this result alone does
+not align that length across prefix calls or price schedule/value-bound
+construction. It supplies no new complete ECDLP runtime or retry theorem.
+
+### Proof map and instance inheritance
+
+The owning predicate is the existing `AlongScheduleSubexponential` on natural
+cost families. The new object is the concrete coverage allowance above.
+`alongScheduleSubexponential_mul` is used unchanged to compose its density and
+row-demand factors; no new asymptotic closure law or curve structure is added.
+The instance-specific missing facts are the scheduled arity/scale comparison,
+absorption of the concrete density factor, and the root-demand bound. The
+assembly probe is the checked `canonical_draw_budget_along_schedule`, with an
+arbitrary demand satisfying the existing predicate. Its concrete consumer is
+`canonical_draw_budget_envelope_along_schedule`.
+
+| Component / declaration | Kind and inherited source | Extra assumptions |
+| --- | --- | --- |
+| `production_schedule_le_network_scale` | Instance: schedule admission, `concrete_uniReq_exponent_lower_bound`, `Xs_n_le` | None |
+| `canonical_draw_multiplier_binary_bound` | Instance: `canonical_coverage_denominator_le_envelope`, natural power laws | None |
+| `canonical_draw_multiplier_le_engine_value` | Instance: preceding bounds | None |
+| `canonical_draw_multiplier_along_schedule` | Endpoint: `concreteExplicitEngineCost_along_schedule`, envelope domination | None |
+| `minimal_covering_root_binary_bound` | Assembly: Mathlib `csInf_le'`, `Nat.mod_add_div`, power monotonicity | `p <= 2^L` |
+| `covering_root_envelope_along_schedule` | Instance: `denseRelationEnvelope_along_schedule`, eventual unboundedness | None |
+| `canonical_coverage_draws_subexponential` | Endpoint: product closure and covering-root comparison | Fixed slack; `k >= 1`; `p <= 2^L` |
+
+`CanonicalDrawMultiplier` assembles the source denominator by multiplication;
+`CanonicalDrawBudgetEnvelope` multiplies it by the explicit root-demand bound.
+Only `engine_value_le_full_envelope` opens the engine envelope: the existing
+lemma bounds it above by a polynomial, while this consumer needs the opposite
+comparison with its input value. The new lemma reads the existing positive
+polynomial summand. The root comparison is a direct `csInf_le'` application,
+not a new root algorithm. The pinned `ECDLP.L92.sInf_le_pow` has the related
+`Nat.size p` bound; this comparison retains the explicit `p <= 2^L` boundary.
+
+| Reported claim | Formal endpoint and fidelity | Validation |
+| --- | --- | --- |
+| Exact canonical draw allowance is subexponential along the production schedule, for fixed slack and `p <= 2^L` | `canonical_coverage_draws_subexponential`; same quantifiers; count only, no runtime implication | `lake build ScheduledCoverageCost`: 9,702 jobs; four endpoint axiom audits use only `propext`, `Classical.choice`, `Quot.sound` |
+
+Toolchain: Lean 4.35.0; mathlib base
+`cfc55fc58714a59dc06e6e79edc6d1d95140d3c2`, with the existing recorded local
+dependency overlays. The complete project proof gate passes: 1,841 audited theorem declarations,
+zero trusted native proofs. The auditor partitions colliding executable-module
+imports into isolated, collision-free batches; all tracked modules remain in
+scope. No new limits, trusted native evaluation or axioms are introduced.
+
 ## Outcome
 
 The next useful move is not an unrestricted SAT sweep. It is a staged attempt to find a **compressible invariant of the exact boundary tensors** produced by the hashed prime-field ECDLP encoding. The first decisive study is a boundary-tensor flattening-rank census against topology-preserving rewired nulls. It can reject the most direct version of the low-rank hypothesis cheaply, and a positive result tells us which contraction engine to build.

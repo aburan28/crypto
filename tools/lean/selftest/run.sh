@@ -29,7 +29,7 @@ done
 # passes, while `sorry` fails the audit even when Lake's default target passes.
 projects=$(mktemp -d)
 trap 'rm -rf "$projects"' EXIT
-for control in omitted unconfigured-good configured-good configured-bad; do
+for control in omitted unconfigured-good configured-good configured-bad collision-good collision-bad collision-empty collision-nested-good; do
   project="$projects/$control"
   mkdir -p "$project"
   git -C "$project" init -q
@@ -51,6 +51,17 @@ EOF
   if [[ "$control" = configured-* ]]; then
     printf '\n[[lean_lib]]\nname = "Omitted"\n' >> "$project/lakefile.toml"
   fi
+  if [[ "$control" = collision-* ]]; then
+    if [ "$control" = collision-empty ]; then
+      : > "$project/Root.lean"
+      : > "$project/Omitted.lean"
+    fi
+    echo 'def main : IO Unit := pure ()' >> "$project/Root.lean"
+    echo 'def main : IO Unit := pure ()' >> "$project/Omitted.lean"
+    if [ "$control" = collision-nested-good ]; then
+      printf 'theorem extraTrue : True := by trivial\ndef main : IO Unit := pure ()\n' > "$project/Extra.lean"
+    fi
+  fi
   git -C "$project" add .
   (cd "$project" && "$gate" --out receipts .) > /tmp/lean-selftest.$$ 2>&1
   rc=$?
@@ -59,8 +70,16 @@ EOF
     unconfigured-good) want_rc=0; expect='PASS +2 thm' ;;
     configured-good) want_rc=0; expect='PASS +2 thm' ;;
     configured-bad) want_rc=1; expect='FAIL_audit' ;;
+    collision-good) want_rc=0; expect='PASS +2 thm' ;;
+    collision-bad) want_rc=1; expect='FAIL_audit' ;;
+    collision-empty) want_rc=1; expect='FAIL_audit +0 thm' ;;
+    collision-nested-good) want_rc=0; expect='PASS +3 thm' ;;
   esac
-  if [ "$rc" -eq "$want_rc" ] && grep -qE "$expect" /tmp/lean-selftest.$$; then
+  reason_ok=1
+  if [ "$control" = collision-bad ] && ! grep -q 'sorryAx' /tmp/lean-selftest.$$; then
+    reason_ok=0
+  fi
+  if [ "$rc" -eq "$want_rc" ] && [ "$reason_ok" -eq 1 ] && grep -qE "$expect" /tmp/lean-selftest.$$; then
     echo "ok    $control $(head -1 /tmp/lean-selftest.$$)"
   else
     echo "WRONG project $control expected $want_rc /$expect/, got $rc"

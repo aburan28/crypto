@@ -27,6 +27,20 @@ collects each theorem's **transitive** axioms. Only `propext`,
 `Classical.choice` and `Quot.sound` are accepted. A grep cannot do this
 check, because a `sorry` or axiom can be several imports away.
 
+Independent executable modules can both define a root `main`. If joint import
+fails specifically because the environment already contains a declaration,
+the gate bisects the requested module list until batches import without a
+collision, then audits each batch in a separate process at trust level zero.
+Every requested module and all of its in-scope theorems remain covered. No module is skipped. Other
+import errors remain fatal; forbidden axioms still fail, and an aggregate with
+no theorems still fails. The receipt records this fallback. In this mode counts
+may include a theorem more than once when requested module prefixes overlap.
+The self-test includes a valid collision, a collision containing `sorry`, and
+an empty collision, and a three-module collision requiring nested splitting.
+The corrupt and empty cases must still fail. The internal
+`--allow-empty` child-audit option allows a definitions-only module within a
+nonempty project; the parent gate enforces the aggregate nonempty guard.
+
 The gate supplies the trust-manifest path to the audit program through
 `LEAN_AUDIT_TRUSTED_FILE`. This keeps its command-line arguments as module
 names, including under Lean 4.19, whose CLI rejects a `--trusted` argument
