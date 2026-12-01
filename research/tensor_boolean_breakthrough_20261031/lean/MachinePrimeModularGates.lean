@@ -1701,4 +1701,96 @@ theorem readPivotWordStore4_field_nonzero {width N : ℕ} [NeZero N] (lo hi : Bo
       (wordIndex2 (pivotAddressWordStore4 lo hi cells).value.1.1
         (pivotAddressWordStore4 lo hi cells).value.1.2) (wordIndex2 lo hi)
   exact fun hz => readPivotWordStore4_nonzero lo hi cells h ((reducedWord_zero_iff _ hr).mp hz)
+
+/-! ### Stored-word exponentiation and Fermat inversion -/
+
+/-- LSB-first exponentiation on stored words. Every exponent bit charges a
+square, a product and a word mux, even when that bit is a public constant.
+Constant-one input wiring is free; no intermediate field re-encoding occurs. -/
+def powWordBits {width : ℕ} (N : ℕ) : Word width → List Bool → Gated (Word width)
+  | _, [] => ⟨ofNatWord width 1, 0⟩
+  | x, bit :: bits =>
+    let square := modMulWords N x x
+    let tail := powWordBits N square.value bits
+    let factor := muxWord bit x (ofNatWord width 1)
+    let output := modMulWords N factor.value tail.value
+    ⟨output.value, square.gates + tail.gates + factor.gates + output.gates⟩
+
+@[simp] theorem powWordBits_gates {width : ℕ} (N : ℕ) (x : Word width) (bits : List Bool) :
+    (powWordBits N x bits).gates = (58 * width * width + 3 * width) * bits.length := by
+  induction bits generalizing x with
+  | nil => simp [powWordBits]
+  | cons bit bits ih =>
+    simp only [powWordBits, modMulWords_gates, muxWord_gates, ih, List.length_cons]
+    ring
+
+theorem oneWord_nat {width N : ℕ} (hN : 1 < N) (hCapacity : 2 * N ≤ 2 ^ width) :
+    wordNat (ofNatWord width 1) = 1 := by
+  rw [ofNatWord_nat, Nat.mod_eq_of_lt (by omega)]
+
+theorem powWordBits_reduced {width N : ℕ} (x : Word width) (bits : List Bool)
+    (hN : 1 < N) (hCapacity : 2 * N ≤ 2 ^ width) (hx : wordNat x < N) :
+    wordNat (powWordBits N x bits).value < N := by
+  cases bits with
+  | nil => simpa [powWordBits, oneWord_nat hN hCapacity] using hN
+  | cons bit bits =>
+    apply modMulWords_reduced _ _ (by omega) hCapacity
+    rw [muxWord_value]
+    cases bit <;> simp [hx, oneWord_nat hN hCapacity, hN]
+
+theorem powWordBits_value {width N : ℕ} [NeZero N] (x : Word width) (bits : List Bool)
+    (hN : 1 < N) (hCapacity : 2 * N ≤ 2 ^ width) (hx : wordNat x < N) :
+    wordValueMod N (powWordBits N x bits).value = wordValueMod N x ^ decode bits := by
+  induction bits generalizing x with
+  | nil => simp [powWordBits, decode, wordValueMod, oneWord_nat hN hCapacity]
+  | cons bit bits ih =>
+    have hs := modMulWords_reduced x x (by omega) hCapacity hx
+    have hf : wordNat (muxWord bit x (ofNatWord width 1)).value < N := by
+      rw [muxWord_value]
+      cases bit <;> simp [hx, oneWord_nat hN hCapacity, hN]
+    change wordValueMod N (modMulWords N (muxWord bit x (ofNatWord width 1)).value
+      (powWordBits N (modMulWords N x x).value bits).value).value = _
+    rw [modMulWords_value _ _ hCapacity hf, ih _ hs,
+      modMulWords_value _ _ hCapacity hx, muxWord_value]
+    cases bit <;> simp [decode, wordValueMod, oneWord_nat hN hCapacity,
+      pow_add, pow_mul, pow_two, mul_pow]
+
+/-- Fixed public exponent N-2. Encoding the exponent specifies circuit wiring;
+its construction/allocation is not included in the emitted gate count. -/
+def fermatInverseWord {width : ℕ} (N : ℕ) (x : Word width) : Gated (Word width) :=
+  powWordBits N x (encode (Nat.size (N - 2)) (N - 2))
+
+@[simp] theorem fermatInverseWord_gates {width : ℕ} (N : ℕ) (x : Word width) :
+    (fermatInverseWord N x).gates =
+      (58 * width * width + 3 * width) * Nat.size (N - 2) := by
+  simp [fermatInverseWord, encode_length]
+
+theorem fermatInverseWord_reduced {width N : ℕ} [Fact N.Prime] (x : Word width)
+    (hCapacity : 2 * N ≤ 2 ^ width) (hx : wordNat x < N) :
+    wordNat (fermatInverseWord N x).value < N :=
+  powWordBits_reduced x _ (Fact.out : N.Prime).one_lt hCapacity hx
+
+theorem fermatInverseWord_value {width N : ℕ} [NeZero N] [Fact N.Prime] (x : Word width)
+    (hCapacity : 2 * N ≤ 2 ^ width) (hx : wordNat x < N)
+    (hNonzero : wordValueMod N x ≠ 0) :
+    wordValueMod N (fermatInverseWord N x).value = (wordValueMod N x)⁻¹ := by
+  rw [fermatInverseWord, powWordBits_value x _ (Fact.out : N.Prime).one_lt hCapacity hx,
+    encode_mod, Nat.mod_eq_of_lt (Nat.lt_size_self (N - 2))]
+  apply eq_inv_of_mul_eq_one_left
+  rw [← pow_succ]
+  have hN : 2 ≤ N := (Fact.out : N.Prime).two_le
+  have he : N - 2 + 1 = N - 1 := by omega
+  rw [he]
+  exact ZMod.pow_card_sub_one_eq_one hNonzero
+theorem fermatInverseWord_gates_le_cubic {width N L : ℕ} (x : Word width)
+    (hWidth : width ≤ L + 1) (hBits : Nat.size N ≤ L) :
+    (fermatInverseWord N x).gates ≤ 61 * (L + 1)^3 := by
+  rw [fermatInverseWord_gates]
+  have hk : Nat.size (N - 2) ≤ L + 1 :=
+    le_trans (Nat.size_le_size (Nat.sub_le N 2)) (by omega)
+  have hs := Nat.mul_self_le_mul_self hWidth
+  calc
+    _ ≤ (58 * (L + 1) * (L + 1) + 3 * (L + 1)) * (L + 1) :=
+      Nat.mul_le_mul (by nlinarith) hk
+    _ ≤ 61 * (L + 1)^3 := by nlinarith
 end TensorBoundaryBounds.PrimeModularGates
