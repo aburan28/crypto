@@ -1147,3 +1147,5 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Compile pivot-priority selector (Codex, started 2026-12-01, branch codex/howell-priority-netlist-20261201)
 
 - [x] Compile complete pivot-selection netlist (Codex, started 2026-12-01, branch codex/howell-pivot-netlist-20261201; registration PR #6281)
+
+- [ ] Compile pivot-value retrieval netlist (Codex, started 2026-12-01, branch codex/howell-pivot-read-netlist-20261201)
