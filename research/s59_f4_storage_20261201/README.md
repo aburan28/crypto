@@ -118,3 +118,38 @@ executable and a second pass with the candidate executable in both
 and isolates the optional changes. Both comparisons test the switches
 individually before the combined configuration. The round count, CPU
 affinity and switch values are recorded alongside the native outputs.
+
+### Residual row follow-up results
+
+All 98 paired cells agreed on native solver counters and signed relations.
+There were 33,216 attempted targets and 16,608 relation-producing attempts,
+with zero timeouts, resource failures, process failures, or independent
+group-check failures. The workspace all-target and wide-variable Rust
+checks passed. [Implementation and complete results](https://github.com/isogeny-labs/crypto/pull/6265)
+
+On the 15-round confirmed S59 repeated-solve replay, both switches together
+gave these local development observations [pcc:unverified].
+
+| Control | Distinct verified relations/s | Maximum process RSS |
+| --- | ---: | ---: |
+| Frozen d7399250 executable | 6.42 → 6.09 (−5.1%) | 6,544 → 7,708 KiB |
+| Same executable with switches off | 6.36 → 6.42 (+0.9%) | 7,708 → 7,676 KiB |
+
+One slow control dominated the apparent gain in each initial five-round
+panel. The full panels are retained. On the two fresh depth-four seeds,
+streaming alone improved same-executable repeated throughput by 4.5% and
+6.5%. Compact storage alone and the combined switches slowed both seeds.
+Both switches stay opt-in. Neither experimental performance target was
+established. [pcc:unverified]
+
+In the confirmed case, sampled executable-code RSS was 4,460 KiB on the
+frozen pilot, 5,396 KiB on the new pilot with switches off, and 5,372 KiB
+with both enabled. On the new pilot, both switches lowered sampled heap
+RSS from 476 to 464 KiB. The mapped code footprint dominated peak RSS at
+this matrix size. [pcc:unverified]
+
+The raw workspace archive is `s59-residual-replay.tar.gz`, SHA-256
+`beedeef3ffac9688856ecd47590b0a9460a5ab61eaf3df828725dcbc5b7b4140`.
+It contains the fixed manifest, the two fresh seeds, the per-process
+records and stage traces, the complete control repeats, and the memory
+mapping samples.
