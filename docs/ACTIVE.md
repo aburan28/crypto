@@ -1119,3 +1119,5 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] Construct and falsify a coordinate-defined geometric factor base with deterministic sub-square-root decomposition and an explicit relation-rank theorem for prime-field ECDLP; formalize every valid bridge in Lean and preserve the missing end-to-end obligation (Codex, started 2026-11-30, branch research/primefield-ic-geometric-decoder-20261130; tracking #5961, protocol #5965/#5970/#5980 merged; cyclic result #5969, tensor result #5972, pair-norm result #5988) [pcc:unverified]
 
 - [x] Compile zero-test netlist for modular negation (Codex, started 2026-12-01, branch codex/howell-zero-netlist-20261201, PR #6250)
+
+- [x] Compose modular-negation netlist (Codex, started 2026-12-01, branch codex/howell-modneg-netlist-20261201, PR #6253)
