@@ -4213,10 +4213,9 @@ fn pipeline_components_applicable(m: &ResolvedMethod, inst: &Instance) -> Result
                 Some("2") => 2,
                 Some(v) => return Err(format!("wwalk: tw is 0, 1 or 2, not `{v}`")),
             };
-            // The target walk packs coefficients in a u128 word (62 bits a
-            // seed); the plain walk table in 32 bits.
-            let coef_bits = if tw > 0 { TW_COEF_BITS } else { 32 };
-            wwalk_plan_check_bits(r, x, jumps, opts, coef_bits)?;
+            // Both the target walk and the plain walk table pack
+            // coefficients in a u128 word (62 bits a seed).
+            wwalk_plan_check_bits(r, x, jumps, opts, TW_COEF_BITS)?;
             let (cj, lazy) = (or.flag("cj"), or.flag("lazy"));
             if cj && tw == 0 {
                 return Err("wwalk: cj=1 needs tw=1 or tw=2".into());
