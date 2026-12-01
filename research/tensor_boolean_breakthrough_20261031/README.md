@@ -605,14 +605,72 @@ compiled consumers, exits 0 at default proof limits. Receipt:
 `/workspace/scratch/expression-resources-assembly-probe.log`. The integrated focused build passes (9,565 jobs, no new-module warnings),
 and all 15 named axiom checks pass with only `propext`, `Classical.choice`
 and `Quot.sound`. Receipts: `/workspace/scratch/expression-resources-build.log`
-and `/workspace/scratch/expression-resources-axioms.log`. The new full strict
-audit is running on frozen source `3333ab406d9a9f72c7b471167079f8ee802e97bd`.
-Its explicit status is `/workspace/scratch/expression-size-gate.status`, with
-receipts under `/workspace/scratch/expression-size-proof-gate`. The preceding
-1,914-declaration audit covers command resources before this module.
+and `/workspace/scratch/expression-resources-axioms.log`. The full strict
+audit passes on source `3333ab406d9a9f72c7b471167079f8ee802e97bd`:
+**1,931 declarations, zero failures, zero trusted native proofs**, terminal
+status `EXIT 0`. Receipts are under `/workspace/scratch/expression-size-proof-gate`
+and `/workspace/scratch/expression-size-gate.status`. Source and tools remain
+identical at completion. Comparing audited names with the preceding
+1,914-declaration receipt finds no removals and 17 additions: the 15 named
+laws plus generated `gEreal2Code.eq_1` and `btReal2Code.eq_1` equations.
 Failed scratch attempts are retained: a namespace qualification error, an
 arithmetic overcount corrected before integration, and compiler automation
 failures resolved by composition and the missing positivity law.
+
+
+### Actual network size, width and top-width resources (2026-12-01)
+
+`ECDLPNetworkResources` supplies exact syntax-size identities for the existing
+network fields `(Ereal2Code r).sz` and `.c`: their arity-zero baselines plus
+`3426*r` and `5020*r`, respectively. The actual engine top-width expression
+`L72.edgeL0v r` has its baseline size plus `3110196*r`. Three concrete
+compiler endpoints apply the preceding `Ex.comp` resource laws to these
+expressions: literals and arrays are bounded by that size, and scalar
+registers by `max d t + 9*size`.
+
+The existing structures are `InstEx`, `PEx`, `NEx`, `Ex` and their generated
+size equations. Missing owner laws are built in order: decoder components,
+node/parent expressions, PEx size/width assembly, then the actual projections.
+The top-width consumer separately uses the existing `Uc` and `Wcn` literals.
+No expression tree or semantic implementation is replaced.
+
+| Declarations | Kind and inherited composition | Fidelity / scope |
+| --- | --- | --- |
+| `L73.blkLoop_sizeOf`, `offE_sizeOf`, `kcodeE_sizeOf`, `djE_sizeOf`, `dsE_sizeOf`, `decodeE_sizeOf` | Owner laws over the existing decoder and `InstEx` fields | Exact syntax formulas; decoder size includes all repeated instance fields and its supplied body |
+| `L73.gEx_sizeOf`, `nfEx_sizeOf`, `nmEx_sizeOf`, `wEx_sizeOf`, `eqE_sizeOf`, `parEx_sizeOf` | Owner laws composed from the decoder and existing constructor equations | Node and parent syntax; first consumers are actual PEx size/width projections |
+| `L64.par2_sizeOf`, `un1_sizeOf`, `nAE_sizeOf`, `szEx_sizeOf`, `cEx_sizeOf` | Owner laws over existing `PEx` assembly | Size is the sum of four supplied fields plus `9*u+58`; width is twice parent and weight sizes plus `12*u+56` |
+| `L96.Ereal2Code_sz_sizeOf`, `Ereal2Code_c_sizeOf` | Actual instance endpoints using `Ereal2Code_eq`, `Ereal2/Efields` and owner laws | Exact affine identities for every arity; existing instance arguments retained |
+| `L72.edgeL0v_sizeOf` | Actual top-width composition, `Uc` twice and `Wcn` once | Exact affine identity; fixed `XpE` components remain opaque |
+| `L96.Ereal2Code_sz_comp_resources`, `Ereal2Code_c_comp_resources`, `L72.edgeL0v_comp_resources` | Endpoints applying the generic compiler laws and exact identities | Actual compiled literals, arrays and scalar-register resources |
+
+Each composite is opened by its named owner size law, then its consumers use
+that law. These size laws were missing from the pinned owners; no existing
+cost theorem supplies them. They are candidates for those shared owners.
+The concrete projection proofs rewrite the existing `Ereal2/Efields`
+equations, retaining their nonempty-free-space instance arguments. An initial
+scratch attempt reconstructed the projected calls and failed instance search;
+that failed source/log is preserved. No hypothesis or proof limit changed.
+
+Sources checked: pinned `L73_Dec/Disp1/Asm`, `L64_PEx`, `L96_NoRdTop/Real2`,
+`L72_Width`, `L65_Fam`, `L84_Eng`, `L85_A_Iface`, `EngineNet` and the preceding
+expression resource module. KB remains unavailable; these primary sources
+are the fallback. The complete 23-statement assembly probe passes at default
+limits after the instance repair. The integrated build passes 9,566 jobs;
+all 23 named axiom checks pass with only `propext`, `Classical.choice` and
+`Quot.sound`. The new full audit is running on frozen source
+`4ce5eedfe8acbc7415346c4f6c5150753a16eb91`; status is
+`/workspace/scratch/network-size-gate.status` and receipts are under
+`/workspace/scratch/network-size-proof-gate`. Focused receipts:
+`/workspace/scratch/decoder-size-assembly-probe-fixed.log`,
+`/workspace/scratch/network-resources-build.log` and
+`/workspace/scratch/network-resources-axioms.log`.
+
+`SizeOf` includes numeric syntax fields; these are not construction-time,
+execution-time or binary-encoding-length bounds. The remaining network fields
+are `W`, `l` and `r`. Group search/table composition, whole-command syntax,
+schedule/construction execution and one uniform bit machine remain open.
+In particular, the final `Sim.lits` bound must account for constant array
+offsets and relocated called programs, not only scalar/array counts.
 
 ## Outcome
 
