@@ -5142,4 +5142,138 @@ theorem compileRecovery_field {width N : ℕ} [NeZero N] [Fact N.Prime] (f t : �
 
 end RecoveryCompilation
 
+section HowellCompilation
+
+attribute [local irreducible] compileTwoStage compileRecovery
+
+/-- Materialize the cleared store's references once before constructing recovery. -/
+def howellRecovery (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledWord :=
+  let rows := compileTwoStage f t N width cells ones mi
+  let intermediate := List.Vector.ofFn rows.outputs
+  compileRecovery (f+rows.gates.length) (t+rows.gates.length) N width
+    (fun r c => intermediate.get (storeIndex r c))
+    (shiftRefs ones rows.gates.length) (shiftRefs mi rows.gates.length)
+
+/-- Complete four-row Howell netlist on already-materialized input words. -/
+def compileHowell (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledWord :=
+  let rows := compileTwoStage f t N width cells ones mi
+  let result := howellRecovery f t N width cells ones mi
+  ⟨rows.gates ++ result.gates, result.outputs⟩
+
+theorem howellRecovery_lengths (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (howellRecovery f t N width cells ones mi).gates.length =
+      (58*width*width+3*width)*Nat.size (N-2)+29*width*width+157*width+17 ∧
+    (howellRecovery f t N width cells ones mi).outputs.length = width+1 := by
+  have h := compileTwoStage_lengths f t N width cells ones mi hc ho hm
+  simp only [howellRecovery, List.Vector.get_ofFn]
+  exact compileRecovery_lengths _ _ N width _ _ _ (fun r c => h.2 (storeIndex r c))
+    (by simpa only [shiftRefs_length] using ho) (by simpa only [shiftRefs_length] using hm)
+
+theorem compileHowell_lengths (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (compileHowell f t N width cells ones mi).gates.length =
+      9*((58*width*width+3*width)*Nat.size (N-2))+1189*width*width+3445*width+559 ∧
+    (compileHowell f t N width cells ones mi).outputs.length = width+1 := by
+  constructor
+  · simp only [compileHowell, List.length_append,
+      (compileTwoStage_lengths f t N width cells ones mi hc ho hm).1,
+      (howellRecovery_lengths f t N width cells ones mi hc ho hm).1]
+    ring
+  · exact (howellRecovery_lengths f t N width cells ones mi hc ho hm).2
+
+theorem compileHowell_value {width : ℕ} (f t N : ℕ) (refs : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (wires : List Bool) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) :
+    (runCompiled (compileHowell f t N width refs ones mi) wires).value =
+      (PrimeModularGates.fieldHowellWordStore4 N cells).value.1.val ++
+        [(PrimeModularGates.fieldHowellWordStore4 N cells).value.2] := by
+  let rows := compileTwoStage f t N width refs ones mi
+  let next := (PrimeModularGates.twoStageWordStore4 N cells).value
+  have hrows (r c : Fin 4) : readOutputs (eval rows.gates wires) (rows.outputs (storeIndex r c)) = (next r c).val :=
+    compileTwoStage_value f t N refs ones mi wires cells hc hf ht ho hm r c
+  have h := compileRecovery_value (f+rows.gates.length) (t+rows.gates.length) N
+    (fun r c => rows.outputs (storeIndex r c)) (shiftRefs ones rows.gates.length) (shiftRefs mi rows.gates.length)
+    (eval rows.gates wires) next hrows
+    (by rw [eval_getD_old]; exact hf) (by rw [eval_getD_old]; exact ht)
+    (by rw [read_shiftRefs]; exact ho) (by rw [read_shiftRefs]; exact hm)
+  rw [runCompiled_value] at h ⊢
+  simp only [compileHowell, howellRecovery, List.Vector.get_ofFn, eval_append, PrimeModularGates.fieldHowellWordStore4]
+  exact h
+
+theorem compileHowell_valid (f t N width size : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width)
+    (hf : f < size) (ht : t < size) (href : ∀ r c, ∀ i ∈ cells r c, i < size)
+    (hone : ∀ i ∈ ones, i < size) (hmod : ∀ i ∈ mi, i < size) :
+    WellFormed size (compileHowell f t N width cells ones mi).gates ∧
+      ∀ i ∈ (compileHowell f t N width cells ones mi).outputs,
+        i < size+(compileHowell f t N width cells ones mi).gates.length := by
+  let rows := compileTwoStage f t N width cells ones mi
+  have hrows := compileTwoStage_valid f t N width size cells ones mi hc ho hm hf ht href hone hmod
+  have hlen := (compileTwoStage_lengths f t N width cells ones mi hc ho hm).2
+  have hr := compileRecovery_valid (f+rows.gates.length) (t+rows.gates.length) N width (size+rows.gates.length)
+    (fun r c => rows.outputs (storeIndex r c)) (shiftRefs ones rows.gates.length) (shiftRefs mi rows.gates.length)
+    (fun r c => hlen (storeIndex r c)) (by simpa only [shiftRefs_length] using ho)
+    (by simpa only [shiftRefs_length] using hm) (by omega) (by omega)
+    (fun r c => hrows.2 (storeIndex r c)) (shiftRefs_valid _ size _ hone) (shiftRefs_valid _ size _ hmod)
+  constructor
+  · simp only [compileHowell, howellRecovery, List.Vector.get_ofFn, wellFormed_append]
+    exact ⟨hrows.1, hr.1⟩
+  · intro i hi
+    simp only [compileHowell, howellRecovery, List.Vector.get_ofFn] at hi
+    have h := hr.2 i hi
+    simpa only [compileHowell, howellRecovery, List.Vector.get_ofFn, List.length_append, Nat.add_assoc] using h
+
+theorem compileHowell_steps_le (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (wires : List Bool) (hc : ∀ r c, (cells r c).length = width)
+    (ho : ones.length = width) (hm : mi.length = width) :
+    let g := 9*((58*width*width+3*width)*Nat.size (N-2))+1189*width*width+3445*width+559
+    (runCompiled (compileHowell f t N width cells ones mi) wires).steps ≤
+      2+g*(2*wires.length+2*g+5)+(width+1)*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (compileHowell f t N width cells ones mi) wires
+  rw [(compileHowell_lengths f t N width cells ones mi hc ho hm).1,
+    (compileHowell_lengths f t N width cells ones mi hc ho hm).2] at h
+  exact h
+
+theorem compileHowell_gates_le_cubic (f t N width L : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width)
+    (hw : width ≤ L+1) (hb : Nat.size N ≤ L) :
+    (compileHowell f t N width cells ones mi).gates.length ≤ 5742*(L+1)^3 := by
+  have h := PrimeModularGates.fieldHowellWordStore4_gates_le_cubic
+    (fun _ _ => PrimeModularGates.ofNatWord width 0) hw hb
+  rw [PrimeModularGates.fieldHowellWordStore4_gates] at h
+  rw [(compileHowell_lengths f t N width cells ones mi hc ho hm).1]
+  exact h
+
+theorem compileHowell_field {width N : ℕ} [NeZero N] [Fact N.Prime] (f t : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val)
+    (hCapacity : 2*N ≤ 2^width) (hReduced : ∀ r c, PrimeModularGates.wordNat (cells r c) < N) :
+    decodeRecoveryBits width N (runCompiled (compileHowell f t N width refs ones mi) wires).value =
+      PrimeHowell.fieldHowell (fun r c => PrimeModularGates.wordValueMod N (cells r c)) := by
+  rw [compileHowell_value f t N refs ones mi wires cells hc hf ht ho hm, decodeRecoveryBits_word]
+  exact PrimeModularGates.fieldHowellWordStore4_value cells hCapacity hReduced
+
+theorem compileHowell_spec {width N : ℕ} [NeZero N] [Fact N.Prime] (f t : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val)
+    (hCapacity : 2*N ≤ 2^width) (hReduced : ∀ r c, PrimeModularGates.wordNat (cells r c) < N) :
+    PrimeHowell.FieldHowellSpec (fun r c => PrimeModularGates.wordValueMod N (cells r c))
+      (decodeRecoveryBits width N (runCompiled (compileHowell f t N width refs ones mi) wires).value) := by
+  rw [compileHowell_field f t refs ones mi wires cells hc hf ht ho hm hCapacity hReduced]
+  exact PrimeHowell.fieldHowell_spec _
+
+end HowellCompilation
+
 end TensorBoundaryBounds.BooleanNetlist

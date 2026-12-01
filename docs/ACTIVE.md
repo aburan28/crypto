@@ -1166,4 +1166,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Compile final Howell scalar recovery netlist (Codex, started 2026-12-01, branch codex/howell-recovery-netlist-20261201, PR #6310)
 
-- [ ] Compose full four-row Howell netlist (Codex, started 2026-12-01, branch codex/howell-full-netlist-20261201)
+- [x] Compose full four-row Howell netlist (Codex, started 2026-12-01, branch codex/howell-full-netlist-20261201, PR #6313)
