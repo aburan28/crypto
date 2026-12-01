@@ -1353,4 +1353,92 @@ theorem subtractCanonicalStore_value {N : ℕ} [NeZero N] (dst src : StoreAddres
   rw [subtractWordStore4_value dst src _ (canonicalResidueWord_capacity N)
     (canonicalStore_reduced values)]
   simp [wordValueMod, canonicalResidueWord_nat]
+
+/-! ### Concrete multiply-subtract coordinate updates -/
+
+/-- Multiply existing stored words using every multiplier bit, including the
+carry bit. No natural-number encoding is performed at runtime. -/
+def modMulWords {width : ℕ} (N : ℕ) (x y : Word width) : Gated (Word width) :=
+  modMulBits N x y.val
+
+@[simp] theorem modMulWords_gates {width : ℕ} (N : ℕ) (x y : Word width) :
+    (modMulWords N x y).gates = 29 * width * width := by
+  simp [modMulWords, y.property]
+
+theorem modMulWords_reduced {width N : ℕ} (x y : Word width)
+    (hN : 0 < N) (hCapacity : 2 * N ≤ 2 ^ width) (hx : wordNat x < N) :
+    wordNat (modMulWords N x y).value < N :=
+  modMulBits_nat_lt x y.val hN hCapacity hx
+
+theorem modMulWords_value {width N : ℕ} [NeZero N] (x y : Word width)
+    (hCapacity : 2 * N ≤ 2 ^ width) (hx : wordNat x < N) :
+    wordValueMod N (modMulWords N x y).value = wordValueMod N x * wordValueMod N y := by
+  unfold modMulWords wordValueMod
+  rw [modMulBits_nat _ _ (NeZero.pos N) hCapacity hx, ZMod.natCast_mod]
+  simp [wordNat]
+
+/-- Three old-store reads, one product, one subtraction and one selected write.
+All addresses may alias. This is one coordinate update, not an entire row stage. -/
+def mulSubtractWordStore4 {width : ℕ} (N : ℕ) (dst left right : StoreAddress4)
+    (cells : Fin 4 → Fin 4 → Word width) : Gated (Fin 4 → Fin 4 → Word width) :=
+  let x := readWordStore4 dst.rowLo dst.rowHi dst.colLo dst.colHi cells
+  let y := readWordStore4 left.rowLo left.rowHi left.colLo left.colHi cells
+  let z := readWordStore4 right.rowLo right.rowHi right.colLo right.colHi cells
+  let product := modMulWords N y.value z.value
+  let difference := modSubWord N x.value product.value
+  let output := writeWordStore4 dst.rowLo dst.rowHi dst.colLo dst.colHi cells difference.value
+  ⟨output.value, x.gates + y.gates + z.gates + product.gates + difference.gates + output.gates⟩
+
+theorem mulSubtractWordStore4_word {width : ℕ} (N : ℕ) (dst left right : StoreAddress4)
+    (cells : Fin 4 → Fin 4 → Word width) (r c : Fin 4) :
+    (mulSubtractWordStore4 N dst left right cells).value r c =
+      if r = dst.row ∧ c = dst.col then
+        (modSubWord N (cells dst.row dst.col)
+          (modMulWords N (cells left.row left.col) (cells right.row right.col)).value).value
+      else cells r c := by
+  simp only [mulSubtractWordStore4, writeWordStore4_value, readWordStore4_value,
+    StoreAddress4.row, StoreAddress4.col]
+  rfl
+
+@[simp] theorem mulSubtractWordStore4_gates {width : ℕ} (N : ℕ)
+    (dst left right : StoreAddress4) (cells : Fin 4 → Fin 4 → Word width) :
+    (mulSubtractWordStore4 N dst left right cells).gates =
+      29 * width * width + 207 * width + 29 := by
+  simp only [mulSubtractWordStore4, readWordStore4_gates, modMulWords_gates,
+    modSubWord_gates, writeWordStore4_gates]
+  omega
+
+theorem mulSubtractWordStore4_reduced {width N : ℕ} (dst left right : StoreAddress4)
+    (cells : Fin 4 → Fin 4 → Word width) (hN : 0 < N)
+    (hCapacity : 2 * N ≤ 2 ^ width) (hReduced : ∀ r c, wordNat (cells r c) < N)
+    (r c : Fin 4) :
+    wordNat ((mulSubtractWordStore4 N dst left right cells).value r c) < N := by
+  rw [mulSubtractWordStore4_word]
+  split
+  · rw [modSubWord_nat _ _ hN hCapacity (hReduced _ _)
+      (modMulWords_reduced _ _ hN hCapacity (hReduced _ _))]
+    exact Nat.mod_lt _ hN
+  · exact hReduced r c
+
+theorem mulSubtractWordStore4_value {width N : ℕ} [NeZero N]
+    (dst left right : StoreAddress4) (cells : Fin 4 → Fin 4 → Word width)
+    (hCapacity : 2 * N ≤ 2 ^ width) (hReduced : ∀ r c, wordNat (cells r c) < N)
+    (r c : Fin 4) :
+    wordValueMod N ((mulSubtractWordStore4 N dst left right cells).value r c) =
+      if r = dst.row ∧ c = dst.col then
+        wordValueMod N (cells dst.row dst.col) -
+          wordValueMod N (cells left.row left.col) * wordValueMod N (cells right.row right.col)
+      else wordValueMod N (cells r c) := by
+  rw [mulSubtractWordStore4_word]
+  split
+  · have hp := modMulWords_reduced (cells left.row left.col) (cells right.row right.col)
+      (NeZero.pos N) hCapacity (hReduced _ _)
+    have hv := modMulWords_value (cells left.row left.col) (cells right.row right.col)
+      hCapacity (hReduced _ _)
+    unfold wordValueMod at *
+    rw [modSubWord_nat _ _ (NeZero.pos N) hCapacity (hReduced _ _) hp,
+      ZMod.natCast_mod]
+    simpa [Nat.cast_sub hp.le, sub_eq_add_neg] using
+      congrArg (fun v : ZMod N => (wordNat (cells dst.row dst.col) : ZMod N) + -v) hv
+  · rfl
 end TensorBoundaryBounds.PrimeModularGates

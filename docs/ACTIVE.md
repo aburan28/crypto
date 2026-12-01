@@ -24,6 +24,7 @@ Previous pinned goal: Develop and independently validate a Rust index-calculus m
 Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrough for the DLP in Jacobians of genus g >= 2 hyperelliptic curves over prime fields: a measured, fully charged improvement in exponent or constant over the lab's best index calculus, and over matched rho where IC already wins. Targets: genus 3 prime-order Jacobians (exponent 1 via a transfer to a plane quartic and Diem's index calculus, against 4/3 for double large prime and 3/2 for rho), genus 2 (no known IC beats rho's exponent, so constants and structure), and the genus-g exponent ladder. (Owner, 2026-11-20. Previous goal, kept for reference: subexponential IC for ordinary elliptic curves over prime fields.)
 
 ## Active items
+- [x] Prove concrete multiply-subtract store kernel (Codex, started 2026-12-01, branch codex/howell-store-mulsub-20261201)
 - [x] Refine concrete word-store subtraction updates to field semantics (Codex, started 2026-12-01, branch codex/howell-store-subtract-20261201)
 - [x] Implement selected-word write circuit and exact gate bound (Codex, started 2026-12-01, branch codex/howell-word-store-write-20261201)
 - [x] Implement and verify four-by-four word-store read circuit (Codex, started 2026-12-01, branch codex/howell-word-store-read-20261201)
