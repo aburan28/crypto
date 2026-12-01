@@ -47,3 +47,36 @@ cargo run --release --manifest-path crates/hashed-ecdl-tensor/Cargo.toml \
   --bin tensor-treewidth -- --bits 8,12,16 --relations xonly-smallx \
   --multipliers schoolbook,karatsuba --minfill-max-bits 16 --validate-max-bits 0
 ```
+
+## Sweep to `b=24`
+
+| b | multiplier | lower | min-degree upper | min-fill-lazy upper | edges |
+|---:|---|---:|---:|---:|---:|
+| 20 | schoolbook | 43 | 457 | 364 | 51,806 |
+| 24 | schoolbook | 51 | 695 | 419 | 78,596 |
+
+The lower-bound slope is `(51-20)/16 = 1.94` per bit through `b=24`, and the
+affine `grouplaw-smallx` census lower bounds at `b=20/24` are 54/63, so the
+x-only relation is lower by ~20% at both sizes. The width floor is still ~2b:
+no sub-`sqrt(r)` oracle. The x-only differential addition is the best encoding
+in the crate at the tested sizes, but it is a constant-factor size reduction,
+not a change of regime.
+
+## `xonly-smalld`: the difference point in the small-x base (width–coverage trade)
+
+`Relation::XOnlySmallD` also draws the auxiliary difference point `D` from the
+small-x base, i.e. `R = A1 + A2` with `A1, A2, A1 − A2` all of small abscissa.
+
+| b | multiplier | lower | min-fill upper | edges |
+|---:|---|---:|---:|---:|
+| 8 | schoolbook | 19 | 77 | 8,936 |
+| 12 | schoolbook | 26 | 118 | 14,822 |
+| 16 | schoolbook | 32 | 197 | 29,058 |
+
+Against `xonly-smallx` (20/27/35 lower, 82/116/220 upper) the width is lower
+(lower-bound slope 1.63 vs 1.94 per bit) because the high bits of `D` become
+constants. It is a coverage trade rather than a free lever: the three-term
+relation holds for a random target with probability about `|FB|³/r² = 1/√r`,
+so an oracle built on it would need `r` targets per relation. At the
+coverage an oracle needs (`|FB| = √r`, about one decomposition per target)
+the width is back at ~2b.
