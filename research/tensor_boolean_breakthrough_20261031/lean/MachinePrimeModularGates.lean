@@ -2111,4 +2111,138 @@ theorem clearStageWordStore4_reduced {width N : ℕ} (cl ch : Bool)
   split
   · simpa only [ofNatWord_nat, Nat.zero_mod] using hN
   · exact clearOneRowWordStore4_reduced _ _ _ _ cells hN hc hr r c
+
+/-! ### Complete Boolean Howell recovery -/
+
+def twoStageWordStore4 {width : ℕ} (N : ℕ) (cells : Fin 4 → Fin 4 → Word width) :
+    Gated (Fin 4 → Fin 4 → Word width) :=
+  let first := clearStageWordStore4 N false false cells
+  let second := clearStageWordStore4 N true false first.value
+  ⟨second.value, first.gates + second.gates⟩
+
+theorem twoStageWordStore4_reduced {width N : ℕ} (cells : Fin 4 → Fin 4 → Word width)
+    (hN : 0 < N) (hc : 2*N ≤ 2^width) (hr : ∀ r c, wordNat (cells r c) < N) :
+    ∀ r c, wordNat ((twoStageWordStore4 N cells).value r c) < N := by
+  simp only [twoStageWordStore4]
+  exact clearStageWordStore4_reduced true false _ hN hc
+    (clearStageWordStore4_reduced false false cells hN hc hr)
+
+theorem twoStageWordStore4_value {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → Word width) (hc : 2*N ≤ 2^width)
+    (hr : ∀ r c, wordNat (cells r c) < N) :
+    (fun r c => wordValueMod N ((twoStageWordStore4 N cells).value r c)) =
+      PrimeHowell.twoStage (fun r c => wordValueMod N (cells r c)) := by
+  have hf : (fun r c => wordValueMod N ((clearStageWordStore4 N false false cells).value r c)) =
+      PrimeHowell.clearStage (fun r c => wordValueMod N (cells r c)) 0 := by
+    funext r c
+    exact clearStageWordStore4_value false false cells hc hr r c
+  funext r c
+  simp only [twoStageWordStore4]
+  rw [clearStageWordStore4_value true false _ hc
+    (clearStageWordStore4_reduced false false cells (NeZero.pos N) hc hr), hf]
+  rfl
+
+/-- Final scalar recovery on already-cleared rows. Arithmetic is unconditional;
+the output zero mux and failure flag explicitly handle missing pivots. -/
+def recoverWordStore4 {width : ℕ} (N : ℕ) (cells : Fin 4 → Fin 4 → Word width) :
+    Gated (Word width × Bool) :=
+  let a := pivotAddressWordStore4 true true cells
+  let x := readWordStore4 a.value.1.1 a.value.1.2 false true cells
+  let y := readWordStore4 a.value.1.1 a.value.1.2 true true cells
+  let neg := modSubWord N (ofNatWord width 0) x.value
+  let inv := fermatInverseWord N y.value
+  let quotient := modMulWords N neg.value inv.value
+  let output := muxWord a.value.2 (ofNatWord width 0) quotient.value
+  ⟨(output.value, a.value.2), a.gates + x.gates + y.gates + neg.gates + inv.gates +
+    quotient.gates + output.gates⟩
+
+/-- Interpret circuit wires as an optional field result. This interpretation
+is a specification boundary, not an uncharged executable Option conversion. -/
+def decodeOptionalWord {width : ℕ} (N : ℕ) (result : Word width × Bool) : Option (ZMod N) :=
+  if result.2 then none else some (wordValueMod N result.1)
+
+theorem recoverWordStore4_value {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → Word width) (hc : 2*N ≤ 2^width)
+    (hr : ∀ r c, wordNat (cells r c) < N) :
+    decodeOptionalWord N (recoverWordStore4 N cells).value =
+      match PrimeHowell.pivot (fun r c => wordValueMod N (cells r c)) 3 with
+      | none => none
+      | some i => some (-(wordValueMod N (cells i 2)) / wordValueMod N (cells i 3)) := by
+  have hp := pivotAddressWordStore4_howell true true cells hr
+  change PrimeHowell.pivot (fun r c => wordValueMod N (cells r c)) 3 = _ at hp
+  rw [hp]
+  cases he : (pivotAddressWordStore4 true true cells).value.2 with
+  | true => simp [decodeOptionalWord, recoverWordStore4, he]
+  | false =>
+    let a := (pivotAddressWordStore4 true true cells).value.1
+    let x := (readWordStore4 a.1 a.2 false true cells).value
+    let y := (readWordStore4 a.1 a.2 true true cells).value
+    have hx : wordNat x < N := by
+      simpa only [x, readWordStore4_value] using hr (wordIndex2 a.1 a.2) (wordIndex2 false true)
+    have hy : wordNat y < N := by
+      simpa only [y, readWordStore4_value] using hr (wordIndex2 a.1 a.2) (wordIndex2 true true)
+    have hz : wordNat (ofNatWord width 0) < N := by
+      simpa only [ofNatWord_nat, Nat.zero_mod] using NeZero.pos N
+    have hn : wordValueMod N y ≠ 0 := readPivotWordStore4_field_nonzero true true cells hr he
+    have hneg : wordNat (modSubWord N (ofNatWord width 0) x).value < N := by
+      rw [modSubWord_nat _ _ (NeZero.pos N) hc hz hx]
+      exact Nat.mod_lt _ (NeZero.pos N)
+    have hvneg : wordValueMod N (modSubWord N (ofNatWord width 0) x).value = -wordValueMod N x := by
+      unfold wordValueMod
+      rw [modSubWord_nat _ _ (NeZero.pos N) hc hz hx, ZMod.natCast_mod]
+      simp [ofNatWord_nat, Nat.cast_sub hx.le]
+    simp only [decodeOptionalWord, recoverWordStore4, he, Bool.false_eq_true, ↓reduceIte,
+      muxWord_value]
+    change some (wordValueMod N (modMulWords N (modSubWord N (ofNatWord width 0) x).value
+      (fermatInverseWord N y).value).value) = _
+    rw [modMulWords_value _ _ hc hneg, hvneg, fermatInverseWord_value y hc hy hn]
+    simp only [x, y, readWordStore4_value, div_eq_mul_inv]
+    rfl
+
+/-- Complete four-row Boolean Howell circuit on already-materialized words. -/
+def fieldHowellWordStore4 {width : ℕ} (N : ℕ) (cells : Fin 4 → Fin 4 → Word width) :
+    Gated (Word width × Bool) :=
+  let rows := twoStageWordStore4 N cells
+  let result := recoverWordStore4 N rows.value
+  ⟨result.value, rows.gates + result.gates⟩
+
+theorem fieldHowellWordStore4_value {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → Word width) (hc : 2*N ≤ 2^width)
+    (hr : ∀ r c, wordNat (cells r c) < N) :
+    decodeOptionalWord N (fieldHowellWordStore4 N cells).value =
+      PrimeHowell.fieldHowell (fun r c => wordValueMod N (cells r c)) := by
+  simp only [fieldHowellWordStore4]
+  rw [recoverWordStore4_value _ hc (twoStageWordStore4_reduced cells (NeZero.pos N) hc hr)]
+  have hv := twoStageWordStore4_value cells hc hr
+  change (match PrimeHowell.pivot (fun r c => wordValueMod N ((twoStageWordStore4 N cells).value r c)) 3 with
+    | none => none
+    | some i => some (-((fun r c => wordValueMod N ((twoStageWordStore4 N cells).value r c)) i 2) /
+        ((fun r c => wordValueMod N ((twoStageWordStore4 N cells).value r c)) i 3))) = _
+  rw [hv]
+  simp only [PrimeHowell.fieldHowell]
+  split <;> simp_all only
+
+@[simp] theorem fieldHowellWordStore4_gates {width : ℕ} (N : ℕ)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (fieldHowellWordStore4 N cells).gates =
+      9 * ((58*width*width+3*width)*Nat.size (N-2)) + 1189*width*width + 3445*width + 559 := by
+  simp [fieldHowellWordStore4, twoStageWordStore4, recoverWordStore4]
+  ring
+theorem fieldHowellWordStore4_spec {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → Word width) (hc : 2*N ≤ 2^width)
+    (hr : ∀ r c, wordNat (cells r c) < N) :
+    PrimeHowell.FieldHowellSpec (fun r c => wordValueMod N (cells r c))
+      (decodeOptionalWord N (fieldHowellWordStore4 N cells).value) := by
+  rw [fieldHowellWordStore4_value cells hc hr]
+  exact PrimeHowell.fieldHowell_spec _
+
+theorem fieldHowellWordStore4_gates_le_cubic {width N L : ℕ}
+    (cells : Fin 4 → Fin 4 → Word width) (hw : width ≤ L + 1) (hb : Nat.size N ≤ L) :
+    (fieldHowellWordStore4 N cells).gates ≤ 5742 * (L + 1)^3 := by
+  have hi := fermatInverseWord_gates_le_cubic (cells 0 0) hw hb
+  rw [fermatInverseWord_gates] at hi
+  rw [fieldHowellWordStore4_gates]
+  have hs := Nat.mul_self_le_mul_self hw
+  have hsc : (L + 1)^2 ≤ (L + 1)^3 := by nlinarith
+  nlinarith
 end TensorBoundaryBounds.PrimeModularGates
