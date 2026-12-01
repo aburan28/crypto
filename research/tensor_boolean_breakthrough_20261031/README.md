@@ -541,9 +541,11 @@ limits after factoring one deep composite unfolding through its root-check
 owner laws. The integrated owner build passes 9,458 jobs, and all 18 named
 axiom checks use only `propext`, `Classical.choice` and `Quot.sound`.
 Receipts: `/workspace/scratch/command-size-build.log` and
-`/workspace/scratch/command-size-axioms.log`. The new full strict audit remains
-pending; the preceding 1,896-declaration receipt covers constructor source
-before this resource module.
+`/workspace/scratch/command-size-axioms.log`. The new full strict audit is
+running on frozen source `b5c70fcf0d18e02168d59f1112297bdd99e9beb1`, with receipts
+in `/workspace/scratch/command-size-proof-gate` and explicit status in
+`/workspace/scratch/command-size-gate.status`. The preceding 1,896-declaration
+receipt covers constructor source before this resource module.
 
 ## Outcome
 
