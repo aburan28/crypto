@@ -30,7 +30,7 @@ struct CollectionWork {
 }
 // Disjoint arithmetic phases, including native semantic/certificate checks.
 // This is NOT a complete instruction/bit/storage/runtime ledger. In particular
-// tag generation, allocation/copying, dispatch, formatting and Lean replay are
+// allocation/copying, other dispatch, formatting and Lean replay are
 // outside these counters. Target generation belongs to the test harness only.
 #[derive(Debug, Default)]
 struct PhaseWork {
@@ -100,10 +100,18 @@ fn decompose(
     }
     None
 }
-fn tag(draw: usize) -> Row {
-    let mut v = (1009 * draw as u64 + 37) % N.pow(4);
+// The modulus is a fixed public compile-time constant, not per-draw setup.
+const TAG_MODULUS: u64 = N * N * N * N;
+fn tag(draw: usize, w: &mut Work) -> Row {
+    w.tag_calls += 1;
+    w.tag_mul += 1;
+    w.tag_add += 1;
+    w.tag_rem += 1;
+    let mut v = (1009 * draw as u64 + 37) % TAG_MODULUS;
     std::array::from_fn(|_| {
+        w.tag_rem += 1;
         let digit = v % N;
+        w.tag_div += 1;
         v /= N;
         digit
     })
@@ -285,7 +293,7 @@ fn solve_planted_trace(
         let mut tags: Matrix = Vec::new();
         for draw in 0..draw_cap {
             c.draws += 1;
-            let a = tag(draw);
+            let a = tag(draw, &mut w);
             let ev = relation(a, q, &mut w);
             let shift = if rows.len() < F {
                 smul(nu, base[rows.len()], &mut w)
@@ -441,12 +449,39 @@ pub(super) fn emit_fixtures() {
 mod tests {
     use super::*;
     #[test]
+    fn frozen_tag_digits_and_counts() {
+        for draw in 0..DRAW_CAP {
+            let mut work = Work::default();
+            let digits = tag(draw, &mut work);
+            assert!(digits.iter().all(|&digit| digit < N));
+            let reconstructed = digits.iter().rev().fold(0, |sum, &digit| sum * N + digit);
+            assert_eq!(reconstructed, (1009 * draw as u64 + 37) % N.pow(4));
+            assert_eq!(work.tag_calls, 1);
+            assert_eq!(work.tag_mul, 1);
+            assert_eq!(work.tag_add, 1);
+            assert_eq!(work.tag_div, 4);
+            assert_eq!(work.tag_rem, 5);
+        }
+    }
+    #[test]
     fn all_targets_through_planted_collection() {
         for expected in 1..N {
             let q = smul(expected, P, &mut Work::default());
             let outcome = solve_planted(q, DRAW_CAP, N);
             let answer = outcome.result.expect("exhausted declared control");
             assert_eq!(answer.scalar, expected);
+            let w = &outcome.arithmetic;
+            assert_eq!(w.tag_calls, outcome.collection.draws);
+            assert_eq!(w.tag_mul, w.tag_calls);
+            assert_eq!(w.tag_add, w.tag_calls);
+            assert_eq!(w.tag_div, 4 * w.tag_calls);
+            assert_eq!(w.tag_rem, 5 * w.tag_calls);
+            assert_eq!(outcome.phases.collection.tag_calls, w.tag_calls);
+            assert_eq!(w.smul_loop_tests, w.smul_bit_tests + w.smul_calls);
+            assert_eq!(w.smul_shifts, w.smul_bit_tests);
+            assert_eq!(w.inv_loop_tests, w.inv_bit_tests + w.field_inverse);
+            assert_eq!(w.inv_shifts, w.inv_bit_tests);
+            assert_eq!(w.inv_exponent_sub, w.field_inverse);
             assert!(outcome.arithmetic.field_add > 0);
             assert!(outcome.arithmetic.field_sub > 0);
             // Each primitive reduces once; each planted row additionally reduces nu.
