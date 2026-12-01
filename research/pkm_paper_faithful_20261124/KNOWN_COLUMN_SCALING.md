@@ -1171,3 +1171,42 @@ two-parameter cost model (one exponent for `V`, one for `D`) is what the
 measured steps — (2,5), (3,4), (4,3), (4,4), (5,3), and (5,4) and (6,3) when
 they land — will calibrate. The m = 6 projection is unchanged at ~101 h: it
 is an m-step, so `e_m` governs it.
+
+## The cost law at large `V` is undecidable on the ridge: two models fit equally, differ by `2^240` at P-192
+
+`cost_fit.py` (this directory) fits the per-solve F4 cost on every ridge
+point so far — (2,5), (3,4), (4,3), the matched contended pair (4,3)/(4,4),
+(5,3) — with the contended times converted to solo-equivalent by the measured
+5.05× contention factor:
+
+| model | fit | rms resid | P-192: IC vs rho | crossover |
+|:--|:--|--:|:--|:--|
+| A — power law `2^a · C(V+D,D)^e · 2^{kD}` | `e = 3.42, k = −5.28` | 0.29 | 2^134 vs 2^96 | `L = 428`, `m* = 6` |
+| B — log-linear `2^a · 2^{bV} · 2^{cD}` | `b = 1.76, c = +0.24` | 0.37 | 2^372 vs 2^96 | **none below L = 4000** |
+
+Both describe the measured points to within a factor ~1.2. They agree by
+construction near the largest point (`V = 18`) and at the next one (`V = 22`:
+both predict the m = 6 solve at ~60 h), then diverge without bound — at
+`V = 200` A gives `2^87` per solve and B gives `2^331`. **No cell reachable
+with `pkm_tower_pilot` discriminates them**: the largest reachable shapes are
+(5,4) at `V = 23` and (6,3) at `V = 22`, exactly where the two models cross.
+
+What this means for the record:
+
+- The measurable quantity on the ridge is `D_reg`, and it is model-free: the
+  linear law holds through m = 5 (`D = 8`) and (6,3) will settle m = 6.
+  Those runs are worth their CPU.
+- The *cost* at cryptographic `V` — where the subexponential claim lives or
+  dies — is an extrapolation with a `2^100`–`2^240` model uncertainty. The
+  crossover figures in the preceding sections (`L ∈ [387, 656]`) are all
+  Model-A statements. Under Model B, which fits the same data, there is no
+  crossover at any size.
+- Discriminating A from B needs a per-degree cost measurement at
+  `V ≈ 40–80`. The pilot cannot reach it with a planted solve; a random-target
+  run bounded by degree (cost-to-reach-degree-`d` rather than cost-to-solve)
+  at larger `V` is the instrument that could, and is the next thing to build.
+
+The honest position, therefore: this construction's degree of regularity is
+measured and linear so far; its cost law at scale is not measured and cannot
+be with the current driver; the subexponential claim is a Model-A
+extrapolation, not a result.
