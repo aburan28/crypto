@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Extract pure transcript transitions and certified scalar outputs (Codex, started 2026-12-01, branch codex/ecdlp-pure-transcript-20261201).
+
 - [x] Certify raw coordinate/certificate-record scalar recovery (Codex, started 2026-12-01, branch codex/ecdlp-raw-record-20261201, PR #6377).
 
 - [x] Count relation-oracle candidate reads and rejection tests (Codex, started 2026-12-01, branch codex/ecdlp-oracle-costs-20261201, PR #6375).
