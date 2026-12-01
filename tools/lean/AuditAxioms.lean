@@ -49,20 +49,8 @@ def readTrusted (path : String) : IO (List Name) := do
     let n := String.mk (((l.splitOn "#").head!).toList.filter (fun c => !c.isWhitespace))
     if n.isEmpty then none else some n.toName
 
-def main (args : List String) : IO UInt32 := do
-  -- Lean 4.19 consumes the CLI `--` separator; Lean 4.34 passes it to main.
-  let args := match args with
-    | "--" :: rest => rest
-    | _ => args
-  let (trusted, args) ← match args with
-    | "--trusted" :: f :: rest => do pure ((← readTrusted f), rest)
-    | _ => pure ([], args)
-  if args.isEmpty then
-    IO.eprintln "usage: AuditAxioms [--trusted FILE] <Module> [<Module> ...]"
-    return 2
-  let roots := args.map String.toName
-  initSearchPath (← findSysroot)
-  let env ← importModules (roots.map fun m => { module := m }).toArray {} (trustLevel := 0)
+def auditEnvironment (env : Environment) (roots trusted : List Name) :
+    IO (Nat × Nat × Nat) := do
   let thms := env.constants.fold (init := (#[] : Array Name)) fun acc n ci =>
     match ci with
     | .thmInfo _ => if !n.isInternal && inScope env roots n then acc.push n else acc
@@ -81,8 +69,39 @@ def main (args : List String) : IO UInt32 := do
     else
       bad := bad + 1
       IO.println s!"FAIL  {n}  non-standard axioms: {extra}"
-  IO.println s!"audited {thms.size} theorems in {roots}; {bad} failing, {trustedCount} trusted (native_decide)"
-  if thms.isEmpty then
+  return (thms.size, bad, trustedCount)
+
+def main (args : List String) : IO UInt32 := do
+  -- Lean 4.19 consumes the CLI `--` separator; Lean 4.34 passes it to main.
+  let args := match args with
+    | "--" :: rest => rest
+    | _ => args
+  let (trusted, args) ← match args with
+    | "--trusted" :: f :: rest => do pure ((← readTrusted f), rest)
+    | _ => pure ([], args)
+  if args.isEmpty then
+    IO.eprintln "usage: AuditAxioms [--trusted FILE] <Module> [<Module> ...]"
+    return 2
+  let roots := args.map String.toName
+  initSearchPath (← findSysroot)
+  let (count, bad, trustedCount) ← try
+    let env ← importModules (roots.map fun m => { module := m }).toArray {} (trustLevel := 0)
+    auditEnvironment env roots trusted
+  catch err =>
+    -- Independent executable modules may both define `main`. Every module
+    -- still gets imported at trust level zero and every theorem is audited;
+    -- only their environments are separated. Other import errors stay fatal.
+    if ((toString err).splitOn "environment already contains").length ≤ 1 then
+      throw err
+    IO.println s!"joint import collision; auditing each requested module separately: {err}"
+    let mut totals := (0, 0, 0)
+    for root in roots do
+      let env ← importModules #[{ module := root }] {} (trustLevel := 0)
+      let (n, b, t) ← auditEnvironment env [root] trusted
+      totals := (totals.1 + n, totals.2.1 + b, totals.2.2 + t)
+    pure totals
+  IO.println s!"audited {count} theorems in {roots}; {bad} failing, {trustedCount} trusted (native_decide)"
+  if count == 0 then
     IO.eprintln "no theorems found: refusing to pass an audit of nothing"
     return 1
   return if bad == 0 then 0 else 1
