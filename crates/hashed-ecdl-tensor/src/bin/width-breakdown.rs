@@ -221,7 +221,81 @@ fn gadgets() -> Vec<(&'static str, Build)> {
         }),
         ("s3-small-integer", s3_integer),
         ("xonly-small-integer", xonly_integer),
+        ("rel-xonly", |e, c, mult, m| xonly_rel(e, c, mult, m, RelPart::All)),
+        ("rel-xonly-no-xrd", |e, c, mult, m| xonly_rel(e, c, mult, m, RelPart::NoXrd)),
+        ("rel-xonly-no-sq", |e, c, mult, m| xonly_rel(e, c, mult, m, RelPart::NoSq)),
+        ("rel-xonly-no-d2", |e, c, mult, m| xonly_rel(e, c, mult, m, RelPart::NoD2)),
+        ("rel-s3", |e, c, mult, m| s3_rel(e, c, mult, m)),
     ]
+}
+
+#[derive(Clone, Copy)]
+enum RelPart { All, NoXrd, NoSq, NoD2 }
+
+/// The x-only differential relation as in `relations::xonly_small_x`, with
+/// individual variable-variable products optionally replaced by a free bus.
+/// The variants are diagnostics, not sound relations: they measure how much
+/// each gadget contributes to the width.
+fn xonly_rel(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter, part: RelPart) -> Result<()> {
+    let (b, h) = (c.b, c.h);
+    let x1 = free(e, h, b, m)?;
+    let x2 = free(e, h, b, m)?;
+    let xd = free(e, b, b, m)?;
+    e.set_multiplier(mult);
+    let p = c.p.clone();
+    let t1 = e.modular_multiply(&x1, &x2, &p, m)?;
+    let a = konst(b, &c.a)?;
+    let t2 = e.modular_subtract(&t1, &a, &p, m)?;
+    let t3 = match part {
+        RelPart::NoSq => free(e, b, b, m)?,
+        _ => e.modular_multiply(&t2, &t2, &p, m)?,
+    };
+    let s = e.modular_add(&x1, &x2, &p, m)?;
+    let four_b = konst(b, &((BigUint::from(4u32) * &c.bb) % &p))?;
+    let t4 = e.modular_multiply(&four_b, &s, &p, m)?;
+    let rhs = e.modular_subtract(&t3, &t4, &p, m)?;
+    let dx = e.modular_subtract(&x2, &x1, &p, m)?;
+    let d2 = match part {
+        RelPart::NoD2 => free(e, b, b, m)?,
+        _ => e.modular_multiply(&dx, &dx, &p, m)?,
+    };
+    let xr = konst(b, &c.x3)?;
+    let lhs = match part {
+        RelPart::NoXrd => free(e, b, b, m)?,
+        _ => e.modular_multiply(&xr, &xd, &p, m)?,
+    };
+    let lhs = e.modular_multiply(&lhs, &d2, &p, m)?;
+    eq(e, m, &lhs, &rhs)
+}
+
+/// Semaev S3 in the harness's modular form (`relations::semaev_s3_small_x`).
+fn s3_rel(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter) -> Result<()> {
+    let (b, h) = (c.b, c.h);
+    let x1 = free(e, h, b, m)?;
+    let x2 = free(e, h, b, m)?;
+    let x3 = konst(b, &c.x3)?;
+    e.set_multiplier(mult);
+    let p = c.p.clone();
+    let a = konst(b, &c.a)?;
+    let two_b = konst(b, &((&c.bb << 1) % &p))?;
+    let four_b = konst(b, &((&c.bb << 2) % &p))?;
+    let difference = e.modular_subtract(&x1, &x2, &p, m)?;
+    let difference_square = e.modular_multiply(&difference, &difference, &p, m)?;
+    let x3_square = e.modular_multiply(&x3, &x3, &p, m)?;
+    let term1 = e.modular_multiply(&difference_square, &x3_square, &p, m)?;
+    let sum = e.modular_add(&x1, &x2, &p, m)?;
+    let product = e.modular_multiply(&x1, &x2, &p, m)?;
+    let product_a = e.modular_add(&product, &a, &p, m)?;
+    let inner = e.modular_multiply(&sum, &product_a, &p, m)?;
+    let inner = e.modular_add(&inner, &two_b, &p, m)?;
+    let inner_x3 = e.modular_multiply(&inner, &x3, &p, m)?;
+    let term2 = e.modular_add(&inner_x3, &inner_x3, &p, m)?;
+    let product_minus_a = e.modular_subtract(&product, &a, &p, m)?;
+    let term3 = e.modular_multiply(&product_minus_a, &product_minus_a, &p, m)?;
+    let term4 = e.modular_multiply(&sum, &four_b, &p, m)?;
+    let left = e.modular_add(&term1, &term3, &p, m)?;
+    let right = e.modular_add(&term2, &term4, &p, m)?;
+    eq(e, m, &left, &right)
 }
 
 /// S3(x1,x2,x3) = (x1-x2)^2 x3^2 - 2((x1+x2)(x1 x2 + a) + 2b) x3 + (x1 x2 - a)^2 - 4b(x1+x2)
@@ -256,7 +330,8 @@ fn s3_integer(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter) -> Result<(
     let two_a = &c.a << 1;
     let t6 = mul(e, mult, m, &p12, &konst(b + 1, &two_a)?, b + 1)?; // < 2^{2b+1}
     // Final modular condition with free signed quotient, split into k^+ and k^-.
-    let w = 5 * h + 5;
+    // LHS, RHS < 2^(6h+3): t1 = d2*x3^2 < 2^(3b) = 2^(6h) dominates.
+    let w = 6 * h + 3;
     let kw = w - b + 1;
     let kp = e.input_word(kw, m)?;
     let km = e.input_word(kw, m)?;
@@ -300,6 +375,7 @@ fn xonly_integer(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter) -> Resul
     let t6 = mul(e, mult, m, &p12, &konst(b + 1, &two_a)?, b + 1)?;
     let four_bb = &c.bb << 2;
     let t4 = mul(e, mult, m, &s, &konst(b + 2, &four_bb)?, b + 2)?;
+    // lhs1 = x_R x_D d2 < 2^(3b); k must absorb |lhs-rhs|/p < 2^(2b+3).
     let w = 3 * b + 3;
     let kw = w - b + 1;
     let kp = e.input_word(kw, m)?;
