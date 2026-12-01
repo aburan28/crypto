@@ -13,17 +13,14 @@ open ECDLP.L65
 def CanonicalDrawMultiplier (r : ℕ) : ℕ :=
   12 * (48 * 4 ^ (r + 1) * zmodCanonicalEnergyLinearConstant r)
 
-theorem production_schedule_le_network_scale (L : ℕ) :
-    ProductionGrowingSchedule L ≤ Xs L := by
-  let r := ProductionGrowingSchedule L
+theorem production_stage_le_network_scale (r L : ℕ)
+    (hadm : ProductionStageAdmissible r L) : r ≤ Xs L := by
   by_cases hr : r = 0
-  · change r ≤ Xs L
-    simp [hr]
-  have hadm := productionGrowingSchedule_admissible L
+  · simp [hr]
   simp only [ProductionStageAdmissible, Bool.and_eq_true,
     decide_eq_true_eq, List.all_eq_true] at hadm
   have hZ : ProductionExplicitExponent r L ≤ L := by
-    have h := hadm.2 0 (by simp; change 0 < r; omega)
+    have h := hadm.2 0 (by simp; omega)
     exact h.trans (Nat.div_le_self _ _)
   have hlo := concrete_uniReq_exponent_lower_bound
     (productionExplicitExponent_req r L)
@@ -33,6 +30,10 @@ theorem production_schedule_le_network_scale (L : ℕ) :
   have hmul : r * Xs L ^ 3 ≤ Xs L * Xs L ^ 3 := by
     nlinarith [show Xs L ^ 4 = Xs L * Xs L ^ 3 by ring]
   exact Nat.le_of_mul_le_mul_right hmul hp
+
+theorem production_schedule_le_network_scale (L : ℕ) :
+    ProductionGrowingSchedule L ≤ Xs L :=
+  production_stage_le_network_scale _ L (productionGrowingSchedule_admissible L)
 
 theorem canonical_draw_multiplier_binary_bound (r : ℕ) :
     CanonicalDrawMultiplier r ≤ 2 ^ (4 * (r + 2) * (r + 12) + 4) := by
@@ -52,11 +53,9 @@ theorem canonical_draw_multiplier_binary_bound (r : ℕ) :
       congr 1
       ring
 
-theorem canonical_draw_multiplier_le_engine_value (L : ℕ) :
-    CanonicalDrawMultiplier (ProductionGrowingSchedule L) ≤
-      2 ^ ProductionExplicitExponent (ProductionGrowingSchedule L) L := by
-  let r := ProductionGrowingSchedule L
-  have hr : r ≤ Xs L := production_schedule_le_network_scale L
+theorem canonical_draw_multiplier_le_engine_value_of_scale (r L : ℕ)
+    (hr : r ≤ Xs L) :
+    CanonicalDrawMultiplier r ≤ 2 ^ ProductionExplicitExponent r L := by
   have hx := Xs_pos L
   have hx3 : Xs L ≤ Xs L ^ 3 := by
     simpa using Nat.pow_le_pow_right hx (by norm_num : 1 ≤ 3)
@@ -70,6 +69,12 @@ theorem canonical_draw_multiplier_le_engine_value (L : ℕ) :
     nlinarith
   exact (canonical_draw_multiplier_binary_bound r).trans
     (Nat.pow_le_pow_right (by norm_num) he)
+
+theorem canonical_draw_multiplier_le_engine_value (L : ℕ) :
+    CanonicalDrawMultiplier (ProductionGrowingSchedule L) ≤
+      2 ^ ProductionExplicitExponent (ProductionGrowingSchedule L) L :=
+  canonical_draw_multiplier_le_engine_value_of_scale _ L
+    (production_schedule_le_network_scale L)
 
 theorem engine_value_le_full_envelope (V : ℕ) :
     V ≤ ConcreteFullEngineEnvelope V := by
@@ -112,39 +117,40 @@ theorem minimal_covering_root_binary_bound (p r L : ℕ) (hp : p ≤ 2 ^ L) :
   have hdiv := Nat.mod_add_div L (r + 1)
   nlinarith
 
-theorem covering_root_envelope_along_schedule :
-    AlongScheduleSubexponential (fun r L ↦ 2 ^ (L / (r + 1) + 1))
-      ProductionGrowingSchedule := by
+theorem covering_root_envelope_along_unbounded_schedule
+    (schedule : ℕ → ℕ) (hunbounded : ScheduleEventuallyUnbounded schedule) :
+    AlongScheduleSubexponential (fun r L ↦ 2 ^ (L / (r + 1) + 1)) schedule := by
   intro k hk
-  obtain ⟨C, hC⟩ := denseRelationEnvelope_along_schedule 1 (by omega) k hk
-  obtain ⟨N, hN⟩ := productionGrowingSchedule_eventually_unbounded 1
-  refine ⟨2 * C + 2 ^ (N + 1), fun L ↦ ?_⟩
+  obtain ⟨N, hN⟩ := hunbounded k
+  refine ⟨2 + 2 ^ (N + 1), fun L ↦ ?_⟩
   dsimp only
   by_cases hlarge : N ≤ L
   · have hr := hN L hlarge
-    have hd : L / (ProductionGrowingSchedule L + 1) ≤
-        L / ProductionGrowingSchedule L := Nat.div_le_div_left (by omega) hr
-    have hpow := Nat.pow_le_pow_right (by norm_num : 1 ≤ 2) hd
-    have hc : 2 ^ (L / ProductionGrowingSchedule L) ≤ C * 2 ^ (L / k) := by
-      simpa [DenseRelationEnvelope, DenseRelationExponent] using hC L
+    have hd : L / (schedule L + 1) ≤ L / k :=
+      Nat.div_le_div_left (by omega) hk
     calc
-      2 ^ (L / (ProductionGrowingSchedule L + 1) + 1) =
-          2 * 2 ^ (L / (ProductionGrowingSchedule L + 1)) := by rw [pow_succ]; omega
-      _ ≤ 2 * (C * 2 ^ (L / k)) := Nat.mul_le_mul_left 2 (hpow.trans hc)
-      _ = (2 * C) * 2 ^ (L / k) := by ring
-      _ ≤ (2 * C + 2 ^ (N + 1)) * 2 ^ (L / k) :=
-        Nat.mul_le_mul_right _ (Nat.le_add_right (2 * C) (2 ^ (N + 1)))
-  · have he : L / (ProductionGrowingSchedule L + 1) + 1 ≤ N + 1 := by
-      have := Nat.div_le_self L (ProductionGrowingSchedule L + 1)
+      2 ^ (L / (schedule L + 1) + 1) =
+          2 * 2 ^ (L / (schedule L + 1)) := by rw [pow_succ]; omega
+      _ ≤ 2 * 2 ^ (L / k) :=
+        Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by omega) hd)
+      _ ≤ (2 + 2 ^ (N + 1)) * 2 ^ (L / k) :=
+        Nat.mul_le_mul_right _ (Nat.le_add_right _ _)
+  · have he : L / (schedule L + 1) + 1 ≤ N + 1 := by
+      have := Nat.div_le_self L (schedule L + 1)
       omega
-    have hp := Nat.pow_le_pow_right (by norm_num : 1 ≤ 2) he
-    have hone : 1 ≤ 2 ^ (L / k) := Nat.one_le_two_pow
     calc
-      2 ^ (L / (ProductionGrowingSchedule L + 1) + 1) ≤ 2 ^ (N + 1) := hp
-      _ ≤ 2 ^ (N + 1) * 2 ^ (L / k) := by
-        simpa using Nat.mul_le_mul_left (2 ^ (N + 1)) hone
-      _ ≤ (2 * C + 2 ^ (N + 1)) * 2 ^ (L / k) :=
-        Nat.mul_le_mul_right _ (Nat.le_add_left (2 ^ (N + 1)) (2 * C))
+      2 ^ (L / (schedule L + 1) + 1) ≤ 2 ^ (N + 1) :=
+        Nat.pow_le_pow_right (by omega) he
+      _ ≤ (2 + 2 ^ (N + 1)) * 2 ^ (L / k) := by
+        have h := Nat.mul_le_mul_left (2 + 2 ^ (N + 1))
+          (Nat.one_le_two_pow (n := L / k))
+        omega
+
+theorem covering_root_envelope_along_schedule :
+    AlongScheduleSubexponential (fun r L ↦ 2 ^ (L / (r + 1) + 1))
+      ProductionGrowingSchedule :=
+  covering_root_envelope_along_unbounded_schedule _
+    productionGrowingSchedule_eventually_unbounded
 
 /-- Full natural-number draw allowance, with fixed slack s. -/
 def CanonicalDrawBudgetEnvelope (s r L : ℕ) : ℕ :=
@@ -180,12 +186,10 @@ theorem canonical_coverage_draws_subexponential (s : ℕ) :
     (hC L)
 
 
-theorem scheduled_canonical_threshold_power_bound (L : ℕ) :
-    let r := ProductionGrowingSchedule L
+theorem canonical_threshold_power_bound_of_scale (r L : ℕ)
+    (hr : r ≤ Xs L) :
     ((1024 * (r + 2)) ^ (6 * (r + 1) + 6)) ^ (r + 1) ≤
       2 ^ ProductionExplicitExponent r L := by
-  let r := ProductionGrowingSchedule L
-  have hr : r ≤ Xs L := production_schedule_le_network_scale L
   have hx := Xs_pos L
   have hb : 1024 * (r + 2) ≤ 2 ^ (r + 12) := by
     have h := Nat.mul_le_mul_left 1024 (r + 2).lt_two_pow_self.le
@@ -196,7 +200,6 @@ theorem scheduled_canonical_threshold_power_bound (L : ℕ) :
   have hprod := Nat.mul_le_mul h1 h2
   have hx23 : Xs L ^ 2 ≤ Xs L ^ 3 :=
     Nat.pow_le_pow_right hx (by omega)
-  have hmul := Nat.mul_le_mul_right (6 * (r + 1)) hprod
   have hlo := concrete_uniReq_exponent_lower_bound
     (productionExplicitExponent_req r L)
   have hexp : (r + 12) * (6 * (r + 1) + 6) * (r + 1) ≤
@@ -217,20 +220,33 @@ theorem scheduled_canonical_threshold_power_bound (L : ℕ) :
       simp only [← pow_mul]
     _ ≤ _ := Nat.pow_le_pow_right (show 1 ≤ (2 : ℕ) by omega) hexp
 
+theorem scheduled_canonical_threshold_power_bound (L : ℕ) :
+    let r := ProductionGrowingSchedule L
+    ((1024 * (r + 2)) ^ (6 * (r + 1) + 6)) ^ (r + 1) ≤
+      2 ^ ProductionExplicitExponent r L :=
+  canonical_threshold_power_bound_of_scale _ L (production_schedule_le_network_scale L)
+
+theorem canonical_field_large_of_admissible (r L p : ℕ)
+    (hL : 4809 ≤ L) (hr : 0 < r)
+    (hadm : ProductionStageAdmissible r L) (hp : 2 ^ (L / 800) ≤ p) :
+    ((1024 * (r + 2)) ^ (6 * (r + 1) + 6)) ^ (r + 1) < p := by
+  have hscale := production_stage_le_network_scale r L hadm
+  simp only [ProductionStageAdmissible, Bool.and_eq_true,
+    decide_eq_true_eq, List.all_eq_true] at hadm
+  have hz := hadm.2 0 (by simpa using hr)
+  have he : ProductionExplicitExponent r L < L / 800 := by
+    simp only [Nat.zero_add, Nat.mul_one] at hz
+    omega
+  exact (canonical_threshold_power_bound_of_scale r L hscale).trans_lt
+    ((Nat.pow_lt_pow_right (by norm_num) he).trans_le hp)
+
 theorem scheduled_canonical_field_large (L p : ℕ)
     (hL : 4809 ≤ L) (hr : 0 < ProductionGrowingSchedule L)
     (hp : 2 ^ (L / 800) ≤ p) :
     let r := ProductionGrowingSchedule L
-    ((1024 * (r + 2)) ^ (6 * (r + 1) + 6)) ^ (r + 1) < p := by
-  have hadm := productionGrowingSchedule_admissible L
-  simp only [ProductionStageAdmissible, Bool.and_eq_true,
-    decide_eq_true_eq, List.all_eq_true] at hadm
-  have hz := hadm.2 0 (by simpa using hr)
-  have he : ProductionExplicitExponent (ProductionGrowingSchedule L) L < L / 800 := by
-    simp only [Nat.zero_add, Nat.mul_one] at hz
-    omega
-  exact (scheduled_canonical_threshold_power_bound L).trans_lt
-    ((Nat.pow_lt_pow_right (by norm_num) he).trans_le hp)
+    ((1024 * (r + 2)) ^ (6 * (r + 1) + 6)) ^ (r + 1) < p :=
+  canonical_field_large_of_admissible _ L p hL hr
+    (productionGrowingSchedule_admissible L) hp
 
 theorem scheduled_canonical_root_large (L p T : ℕ)
     (hL : 4809 ≤ L) (hr : 0 < ProductionGrowingSchedule L)
