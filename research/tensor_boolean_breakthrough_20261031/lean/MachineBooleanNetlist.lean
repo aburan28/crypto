@@ -7,8 +7,10 @@ Wire zero is the newest wire; each gate prepends its result. Costs count one
 unit per visited list node, one Boolean operation, one gate dispatch and one
 list-cell insertion. The terminal dispatch also costs one. This is an explicit
 abstract-step model, not a bit-level bound for index arithmetic, allocator or
-Lean runtime. Input materialization and netlist construction are excluded.
-Compilation from the Howell Gated evaluators is a separate open obligation.
+Lean runtime. The module also compiles the complete Howell circuit and provides
+a canonical materialized-word entry point with a separate copy counter. Circuit
+construction, input acquisition and concrete runtime refinement remain outside
+those counters. Fixed-width encodings account for bit payload, not heap layout.
 -/
 namespace TensorBoundaryBounds.BooleanNetlist
 
@@ -4376,5 +4378,1742 @@ theorem compileClearRow_steps_le (f t N dl dh cl ch width : ℕ)
   have h := runCompiled_steps_le (flattenRows (compileClearRow f t N dl dh cl ch width cells ones mi)) wires
   rw [flattenRows_outputs_length _ _ (compileClearRow_lengths f t N dl dh cl ch width cells ones mi hc ho hm).2] at h
   simpa only [flattenRows, (compileClearRow_lengths f t N dl dh cl ch width cells ones mi hc ho hm).1] using h
+
+/-! ### Four original-store row clears -/
+
+section ClearStageCompilation
+
+-- Keep the checked large component abstract while proving its composition.
+attribute [local irreducible] compileClearRow
+
+def boolWire (f t : ℕ) (b : Bool) : ℕ := if b then t else f
+
+theorem boolWire_value (f t : ℕ) (b : Bool) (wires : List Bool)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true) :
+    wires.getD (boolWire f t b) false = b := by
+  cases b
+  · exact hf
+  · exact ht
+
+theorem boolWire_valid (f t size : ℕ) (b : Bool) (hf : f < size) (ht : t < size) :
+    boolWire f t b < size := by cases b <;> simp [boolWire, hf, ht]
+
+structure CompiledRowBatch (n : ℕ) where
+  gates : List Gate
+  outputs : Fin n → Fin 4 → List ℕ
+
+def compileRowClears (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) :
+    {n : ℕ} → (Fin n → Fin 4) → CompiledRowBatch n
+  | 0, _ => ⟨[], fun i => Fin.elim0 i⟩
+  | n+1, labels =>
+    let tail := compileRowClears f t N cl ch width cells ones mi (fun i : Fin n => labels i.succ)
+    let head := compileClearRow (f+tail.gates.length) (t+tail.gates.length) N
+      (boolWire f t (PrimeModularGates.fixedRowLo (labels 0))+tail.gates.length)
+      (boolWire f t (PrimeModularGates.fixedRowHi (labels 0))+tail.gates.length)
+      (cl+tail.gates.length) (ch+tail.gates.length) width
+      (fun r c => shiftRefs (cells r c) tail.gates.length) (shiftRefs ones tail.gates.length) (shiftRefs mi tail.gates.length)
+    ⟨tail.gates ++ head.gates, Fin.cases (fun c => head.outputs (storeIndex (labels 0) c))
+      (fun i c => shiftRefs (tail.outputs i c) head.gates.length)⟩
+
+theorem compileRowClears_lengths {n : ℕ} (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (labels : Fin n → Fin 4)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (compileRowClears f t N cl ch width cells ones mi labels).gates.length =
+      ((58*width*width+3*width)*Nat.size (N-2)+145*width*width+389*width+61)*n ∧
+    ∀ r c, ((compileRowClears f t N cl ch width cells ones mi labels).outputs r c).length = width := by
+  induction n with
+  | zero => simp [compileRowClears]
+  | succ n ih =>
+    let tail := compileRowClears f t N cl ch width cells ones mi (fun i : Fin n => labels i.succ)
+    have ht := ih (fun i => labels i.succ)
+    have hh := compileClearRow_lengths (f+tail.gates.length) (t+tail.gates.length) N
+      (boolWire f t (PrimeModularGates.fixedRowLo (labels 0))+tail.gates.length)
+      (boolWire f t (PrimeModularGates.fixedRowHi (labels 0))+tail.gates.length)
+      (cl+tail.gates.length) (ch+tail.gates.length) width
+      (fun r c => shiftRefs (cells r c) tail.gates.length) (shiftRefs ones tail.gates.length) (shiftRefs mi tail.gates.length)
+      (by intro r c; simp [hc]) (by simp [ho]) (by simp [hm])
+    constructor
+    · simp only [compileRowClears, List.length_append]
+      rw [hh.1, ht.1]
+      ring
+    · intro r c
+      cases r using Fin.cases with
+      | zero => exact hh.2 (storeIndex (labels 0) c)
+      | succ r => simpa only [compileRowClears, Fin.cases_succ, shiftRefs_length] using ht.2 r c
+
+theorem compileRowClears_value {n width : ℕ} (f t N cl ch : ℕ) (refs : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (labels : Fin n → Fin 4) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) (r : Fin n) (c : Fin 4) :
+    readOutputs (eval (compileRowClears f t N cl ch width refs ones mi labels).gates wires)
+      ((compileRowClears f t N cl ch width refs ones mi labels).outputs r c) =
+      ((PrimeModularGates.clearOneRowWordStore4 N (PrimeModularGates.fixedRowLo (labels r))
+        (PrimeModularGates.fixedRowHi (labels r)) (wires.getD cl false) (wires.getD ch false) cells).value (labels r) c).val := by
+  induction n with
+  | zero => exact Fin.elim0 r
+  | succ n ih =>
+    cases r using Fin.cases with
+    | zero =>
+      let tail := compileRowClears f t N cl ch width refs ones mi (fun i : Fin n => labels i.succ)
+      have h := compileClearRow_value (f+tail.gates.length) (t+tail.gates.length) N
+        (boolWire f t (PrimeModularGates.fixedRowLo (labels 0))+tail.gates.length)
+        (boolWire f t (PrimeModularGates.fixedRowHi (labels 0))+tail.gates.length)
+        (cl+tail.gates.length) (ch+tail.gates.length)
+        (fun r c => shiftRefs (refs r c) tail.gates.length) (shiftRefs ones tail.gates.length) (shiftRefs mi tail.gates.length)
+        (eval tail.gates wires) cells (by intro r c; rw [read_shiftRefs]; exact hc r c)
+        (by rw [eval_getD_old]; exact hf) (by rw [eval_getD_old]; exact ht)
+        (by rw [read_shiftRefs]; exact ho) (by rw [read_shiftRefs]; exact hm) (labels 0) c
+      simp only [eval_getD_old, boolWire_value f t _ wires hf ht] at h
+      simp only [compileRowClears, eval_append, Fin.cases_zero]
+      with_reducible exact h
+    | succ r =>
+      simp only [compileRowClears, eval_append, Fin.cases_succ]
+      rw [read_shiftRefs]
+      exact ih (fun i => labels i.succ) r
+
+theorem compileRowClears_valid {n : ℕ} (f t N cl ch width size : ℕ)
+    (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (labels : Fin n → Fin 4)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width)
+    (hf : f < size) (ht : t < size) (hcl : cl < size) (hch : ch < size)
+    (href : ∀ r c, ∀ i ∈ cells r c, i < size) (hone : ∀ i ∈ ones, i < size) (hmod : ∀ i ∈ mi, i < size) :
+    WellFormed size (compileRowClears f t N cl ch width cells ones mi labels).gates ∧
+      ∀ r c, ∀ i ∈ (compileRowClears f t N cl ch width cells ones mi labels).outputs r c,
+        i < size+(compileRowClears f t N cl ch width cells ones mi labels).gates.length := by
+  induction n with
+  | zero => exact ⟨trivial, fun r => Fin.elim0 r⟩
+  | succ n ih =>
+    let tail := compileRowClears f t N cl ch width cells ones mi (fun i : Fin n => labels i.succ)
+    let head := compileClearRow (f+tail.gates.length) (t+tail.gates.length) N
+      (boolWire f t (PrimeModularGates.fixedRowLo (labels 0))+tail.gates.length)
+      (boolWire f t (PrimeModularGates.fixedRowHi (labels 0))+tail.gates.length)
+      (cl+tail.gates.length) (ch+tail.gates.length) width
+      (fun r c => shiftRefs (cells r c) tail.gates.length) (shiftRefs ones tail.gates.length) (shiftRefs mi tail.gates.length)
+    have htail := ih (fun i => labels i.succ)
+    have hlo := boolWire_valid f t size (PrimeModularGates.fixedRowLo (labels 0)) hf ht
+    have hhi := boolWire_valid f t size (PrimeModularGates.fixedRowHi (labels 0)) hf ht
+    have hhead := compileClearRow_valid (f+tail.gates.length) (t+tail.gates.length) N
+      (boolWire f t (PrimeModularGates.fixedRowLo (labels 0))+tail.gates.length)
+      (boolWire f t (PrimeModularGates.fixedRowHi (labels 0))+tail.gates.length)
+      (cl+tail.gates.length) (ch+tail.gates.length) width (size+tail.gates.length)
+      (fun r c => shiftRefs (cells r c) tail.gates.length) (shiftRefs ones tail.gates.length) (shiftRefs mi tail.gates.length)
+      (by intro r c; simp [hc]) (by simp [ho]) (by simp [hm]) (by omega) (by omega)
+      (by omega) (by omega) (by omega) (by omega)
+      (fun r c => shiftRefs_valid _ size _ (href r c)) (shiftRefs_valid _ size _ hone) (shiftRefs_valid _ size _ hmod)
+    constructor
+    · exact (wellFormed_append _ _ _).mpr ⟨htail.1, hhead.1⟩
+    · intro r c
+      cases r using Fin.cases with
+      | zero =>
+        intro i hi
+        have h := hhead.2 (storeIndex (labels 0) c) i hi
+        simpa only [compileRowClears, List.length_append, Nat.add_assoc] using h
+      | succ r =>
+        have h := shiftRefs_valid (tail.outputs r c) (size+tail.gates.length) head.gates.length (htail.2 r c)
+        simpa only [compileRowClears, Fin.cases_succ, List.length_append, Nat.add_assoc] using h
+
+def compilePivotZeroMask (lo hi empty truth : ℕ) : CompiledWord :=
+  ⟨(compileDecode2 lo hi truth).gates ++
+    [⟨.xor,empty+6,truth+6⟩,⟨.and,4,0⟩,⟨.and,4,1⟩,⟨.and,4,2⟩,⟨.and,4,3⟩], [3,2,1,0]⟩
+
+@[simp] theorem compilePivotZeroMask_length (lo hi empty truth : ℕ) :
+    (compilePivotZeroMask lo hi empty truth).gates.length = 11 := rfl
+
+theorem compilePivotZeroMask_value (lo hi empty truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (r : Fin 4) :
+    (eval (compilePivotZeroMask lo hi empty truth).gates wires).getD (decoderOutput r) false =
+      ((PrimeModularGates.decodeAddress2 (wires.getD lo false) (wires.getD hi false)).value r &&
+        (wires.getD empty false ^^ true)) := by
+  have ht' : wires[truth]?.getD false = true := ht
+  fin_cases r <;> simp [compilePivotZeroMask, compileDecode2, decoderOutput, eval, evalGate, Op.apply,
+    PrimeModularGates.decodeAddress2, PrimeModularGates.emitAnd, PrimeModularGates.emitXor, List.getD, ht']
+
+theorem compilePivotZeroMask_selected (lo hi empty truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (r : Fin 4) :
+    (eval (compilePivotZeroMask lo hi empty truth).gates wires).getD (decoderOutput r) false = true ↔
+      r = PrimeModularGates.wordIndex2 (wires.getD lo false) (wires.getD hi false) ∧ wires.getD empty false = false := by
+  rw [compilePivotZeroMask_value lo hi empty truth wires ht r]
+  simp only [Bool.and_eq_true, PrimeModularGates.decodeAddress2_value, Bool.xor_true, Bool.not_eq_true', decide_eq_true_eq]
+
+theorem compilePivotZeroMask_valid (lo hi empty truth size : ℕ)
+    (hlo : lo < size) (hhi : hi < size) (he : empty < size) (ht : truth < size) :
+    WellFormed size (compilePivotZeroMask lo hi empty truth).gates ∧
+      ∀ r, decoderOutput r < size+11 := by
+  have hd := (compileDecode2_valid lo hi truth size hlo hhi ht).1
+  constructor
+  · rw [compilePivotZeroMask, wellFormed_append]
+    constructor
+    · exact hd
+    · simp [compileDecode2_length, WellFormed]
+      omega
+  · intro r; fin_cases r <;> simp [decoderOutput]
+
+def clearStageRows (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledRowBatch 4 :=
+  let p := compilePivot f t cl ch cells
+  compileRowClears (f+p.gates.length) (t+p.gates.length) N (cl+p.gates.length) (ch+p.gates.length) width
+    (fun r c => shiftRefs (cells r c) p.gates.length) (shiftRefs ones p.gates.length) (shiftRefs mi p.gates.length) id
+
+def clearStageMask (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledWord :=
+  let p := compilePivot f t cl ch cells
+  let rows := clearStageRows f t N cl ch width cells ones mi
+  compilePivotZeroMask (1+rows.gates.length) (0+rows.gates.length) (2+rows.gates.length)
+    (t+p.gates.length+rows.gates.length)
+
+def clearStageOutput (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledRows 16 :=
+  let p := compilePivot f t cl ch cells
+  let rows := clearStageRows f t N cl ch width cells ones mi
+  let mask := clearStageMask f t N cl ch width cells ones mi
+  compileMuxRows (fun i : Fin 16 => decoderOutput (storeRow i))
+    (fun _ => List.replicate width (f+p.gates.length+rows.gates.length+mask.gates.length))
+    (fun i => shiftRefs (rows.outputs (storeRow i) (storeCol i)) mask.gates.length)
+
+def compileClearStage (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledRows 16 :=
+  let p := compilePivot f t cl ch cells
+  let rows := clearStageRows f t N cl ch width cells ones mi
+  let mask := clearStageMask f t N cl ch width cells ones mi
+  let output := clearStageOutput f t N cl ch width cells ones mi
+  ⟨p.gates ++ rows.gates ++ mask.gates ++ output.gates, output.outputs⟩
+
+theorem clearStageRows_lengths (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (clearStageRows f t N cl ch width cells ones mi).gates.length =
+      ((58*width*width+3*width)*Nat.size (N-2)+145*width*width+389*width+61)*4 ∧
+    ∀ r c, ((clearStageRows f t N cl ch width cells ones mi).outputs r c).length = width := by
+  let p := compilePivot f t cl ch cells
+  have h := compileRowClears_lengths (f+p.gates.length) (t+p.gates.length) N (cl+p.gates.length) (ch+p.gates.length) width
+    (fun r c => shiftRefs (cells r c) p.gates.length) (shiftRefs ones p.gates.length) (shiftRefs mi p.gates.length) (id : Fin 4 → Fin 4)
+    (by intro r c; simp [hc]) (by simp [ho]) (by simp [hm])
+  simp only [clearStageRows]
+  with_reducible exact h
+
+theorem clearStageOutput_lengths (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (clearStageOutput f t N cl ch width cells ones mi).gates.length = 48*width ∧
+      ∀ i, ((clearStageOutput f t N cl ch width cells ones mi).outputs i).length = width := by
+  let p := compilePivot f t cl ch cells
+  let rows := clearStageRows f t N cl ch width cells ones mi
+  let mask := clearStageMask f t N cl ch width cells ones mi
+  have h := compileMuxRows_lengths (fun i : Fin 16 => decoderOutput (storeRow i))
+    (fun _ => List.replicate width (f+p.gates.length+rows.gates.length+mask.gates.length))
+    (fun i => shiftRefs (rows.outputs (storeRow i) (storeCol i)) mask.gates.length) width
+    (by intro i; simp) (by intro i; simpa only [shiftRefs_length] using (clearStageRows_lengths f t N cl ch width cells ones mi hc ho hm).2 _ _)
+  simp only [clearStageOutput]
+  have hmul : 3*width*16 = 48*width := by ring
+  rw [hmul] at h
+  with_reducible exact h
+
+theorem compileClearStage_lengths (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (compileClearStage f t N cl ch width cells ones mi).gates.length =
+      4*((58*width*width+3*width)*Nat.size (N-2))+580*width*width+1644*width+271 ∧
+    ∀ i, ((compileClearStage f t N cl ch width cells ones mi).outputs i).length = width := by
+  constructor
+  · simp only [compileClearStage, List.length_append, compilePivot_length f t cl ch width cells hc,
+      (clearStageRows_lengths f t N cl ch width cells ones mi hc ho hm).1,
+      clearStageMask, compilePivotZeroMask_length,
+      (clearStageOutput_lengths f t N cl ch width cells ones mi hc ho hm).1]
+    ring
+  · exact (clearStageOutput_lengths f t N cl ch width cells ones mi hc ho hm).2
+
+theorem compileClearStage_value {width : ℕ} (f t N cl ch : ℕ) (refs : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (wires : List Bool) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) (r c : Fin 4) :
+    readOutputs (eval (compileClearStage f t N cl ch width refs ones mi).gates wires)
+      ((compileClearStage f t N cl ch width refs ones mi).outputs (storeIndex r c)) =
+      ((PrimeModularGates.clearStageWordStore4 N (wires.getD cl false) (wires.getD ch false) cells).value r c).val := by
+  let p := compilePivot f t cl ch refs
+  let rows := clearStageRows f t N cl ch width refs ones mi
+  let mask := clearStageMask f t N cl ch width refs ones mi
+  let wp := eval p.gates wires
+  let wr := eval rows.gates wp
+  let wm := eval mask.gates wr
+  let a := (PrimeModularGates.pivotAddressWordStore4 (wires.getD cl false) (wires.getD ch false) cells).value
+  let rv := fun r c => (PrimeModularGates.clearOneRowWordStore4 N (PrimeModularGates.fixedRowLo r)
+    (PrimeModularGates.fixedRowHi r) (wires.getD cl false) (wires.getD ch false) cells).value r c
+  have hlen : ∀ r c, (refs r c).length = width := by
+    intro r c
+    simpa only [readOutputs, List.length_map, (cells r c).property] using congrArg List.length (hc r c)
+  have hol : ones.length = width := by
+    simpa only [readOutputs, List.length_map, (PrimeModularGates.ofNatWord width 1).property] using congrArg List.length ho
+  have hml : mi.length = width := by
+    simpa only [readOutputs, List.length_map, (PrimeModularGates.ofNatWord width N).property] using congrArg List.length hm
+  have hp := compilePivot_matches_pivotAddressWordStore4 f t cl ch refs wires cells hc hf ht
+  have hpl : wp.getD 1 false = a.1.1 := congrArg (fun p : (Bool × Bool) × Bool => p.1.1) hp
+  have hph : wp.getD 0 false = a.1.2 := congrArg (fun p : (Bool × Bool) × Bool => p.1.2) hp
+  have hpe : wp.getD 2 false = a.2 := congrArg (fun p : (Bool × Bool) × Bool => p.2) hp
+  have hr (r c : Fin 4) : readOutputs wr (rows.outputs r c) = (rv r c).val := by
+    have h := compileRowClears_value (f+p.gates.length) (t+p.gates.length) N (cl+p.gates.length) (ch+p.gates.length)
+      (fun r c => shiftRefs (refs r c) p.gates.length) (shiftRefs ones p.gates.length) (shiftRefs mi p.gates.length) id wp cells
+      (by intro r c; rw [read_shiftRefs]; exact hc r c)
+      (by rw [eval_getD_old]; exact hf) (by rw [eval_getD_old]; exact ht)
+      (by rw [read_shiftRefs]; exact ho) (by rw [read_shiftRefs]; exact hm) r c
+    simp only [wp, eval_getD_old, id_eq] at h
+    simp only [wr, rows, clearStageRows]
+    with_reducible exact h
+  have ht' : wr.getD (t+p.gates.length+rows.gates.length) false = true := by
+    rw [eval_getD_old, eval_getD_old]; exact ht
+  have hmask : wm.getD (decoderOutput r) false = true ↔ r = PrimeModularGates.wordIndex2 a.1.1 a.1.2 ∧ a.2 = false := by
+    have h := compilePivotZeroMask_selected (1+rows.gates.length) (0+rows.gates.length) (2+rows.gates.length)
+      (t+p.gates.length+rows.gates.length) wr ht' r
+    rw [eval_getD_old, eval_getD_old, eval_getD_old, hpl, hph, hpe] at h
+    exact h
+  have hfalse : wm.getD (f+p.gates.length+rows.gates.length+mask.gates.length) false = false := by
+    rw [eval_getD_old, eval_getD_old, eval_getD_old]; exact hf
+  have h := compileMuxRows_value (fun i : Fin 16 => decoderOutput (storeRow i))
+    (fun _ => List.replicate width (f+p.gates.length+rows.gates.length+mask.gates.length))
+    (fun i => shiftRefs (rows.outputs (storeRow i) (storeCol i)) mask.gates.length) wm
+    (by intro i; simp only [List.length_replicate, shiftRefs_length]; exact (clearStageRows_lengths f t N cl ch width refs ones mi hlen hol hml).2 _ _ |>.symm)
+    (storeIndex r c)
+  simp only [storeRow_index, storeCol_index, hmask] at h
+  have hpres := read_shiftRefs mask.gates wr (rows.outputs r c)
+  rw [hpres, hr] at h
+  have hz : readOutputs wm (List.replicate width (f+p.gates.length+rows.gates.length+mask.gates.length)) =
+      (PrimeModularGates.ofNatWord width 0).val := by
+    simp only [readOutputs, List.map_replicate, hfalse, PrimeModularGates.ofNatWord, encode_zero_replicate]
+  rw [hz] at h
+  simp only [compileClearStage, clearStageOutput, eval_append]
+  rw [PrimeModularGates.clearStageWordStore4_word]
+  simp only [a, rv] at h
+  split_ifs at h ⊢ with he <;> with_reducible exact h
+
+theorem compileClearStage_valid (f t N cl ch width size : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width)
+    (hf : f < size) (ht : t < size) (hcl : cl < size) (hch : ch < size)
+    (href : ∀ r c, ∀ i ∈ cells r c, i < size) (hone : ∀ i ∈ ones, i < size) (hmod : ∀ i ∈ mi, i < size) :
+    WellFormed size (compileClearStage f t N cl ch width cells ones mi).gates ∧
+      ∀ r, ∀ i ∈ (compileClearStage f t N cl ch width cells ones mi).outputs r,
+        i < size+(compileClearStage f t N cl ch width cells ones mi).gates.length := by
+  let p := compilePivot f t cl ch cells
+  let rows := clearStageRows f t N cl ch width cells ones mi
+  let mask := clearStageMask f t N cl ch width cells ones mi
+  have hp := compilePivot_valid f t cl ch width size cells hc hf ht hcl hch href
+  have hpl : p.gates.length = 40*width+16 := compilePivot_length f t cl ch width cells hc
+  have hr := compileRowClears_valid (f+p.gates.length) (t+p.gates.length) N (cl+p.gates.length) (ch+p.gates.length)
+    width (size+p.gates.length) (fun r c => shiftRefs (cells r c) p.gates.length) (shiftRefs ones p.gates.length)
+    (shiftRefs mi p.gates.length) (id : Fin 4 → Fin 4)
+    (by intro r c; simp [hc]) (by simp [ho]) (by simp [hm]) (by omega) (by omega) (by omega) (by omega)
+    (fun r c => shiftRefs_valid _ size _ (href r c)) (shiftRefs_valid _ size _ hone) (shiftRefs_valid _ size _ hmod)
+  have hmask := compilePivotZeroMask_valid (1+rows.gates.length) (0+rows.gates.length) (2+rows.gates.length)
+    (t+p.gates.length+rows.gates.length) (size+p.gates.length+rows.gates.length) (by omega) (by omega) (by omega) (by omega)
+  have hml : mask.gates.length = 11 := rfl
+  have hout := compileMuxRows_valid (fun i : Fin 16 => decoderOutput (storeRow i))
+    (fun _ => List.replicate width (f+p.gates.length+rows.gates.length+mask.gates.length))
+    (fun i => shiftRefs (rows.outputs (storeRow i) (storeCol i)) mask.gates.length)
+    (size+p.gates.length+rows.gates.length+mask.gates.length)
+    (by intro i; simp only [List.length_replicate, shiftRefs_length]; exact ((clearStageRows_lengths f t N cl ch width cells ones mi hc ho hm).2 _ _).symm)
+    (by intro i; simpa only [hml] using hmask.2 (storeRow i))
+    (by intro r i hi; simp only [List.mem_replicate] at hi; rcases hi with ⟨_, rfl⟩; omega)
+    (by
+      intro i
+      have hh : ∀ j ∈ rows.outputs (storeRow i) (storeCol i), j < size+p.gates.length+rows.gates.length := by
+        simpa only [rows, clearStageRows, p] using hr.2 (storeRow i) (storeCol i)
+      exact shiftRefs_valid _ _ _ hh)
+  constructor
+  · simp only [compileClearStage, wellFormed_append, List.length_append]
+    refine ⟨⟨⟨hp.1, hr.1⟩, ?_⟩, ?_⟩
+    · simpa only [clearStageMask, Nat.add_assoc] using hmask.1
+    · simp only [clearStageOutput, Nat.add_assoc]
+      simp only [Nat.add_assoc] at hout
+      with_reducible exact hout.1
+  · intro r i hi
+    have h := hout.2 r i hi
+    simp only [compileClearStage, clearStageOutput, List.length_append, Nat.add_assoc]
+    simp only [Nat.add_assoc] at h
+    with_reducible exact h
+
+theorem compileClearStage_steps_le (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (wires : List Bool) (hc : ∀ r c, (cells r c).length = width)
+    (ho : ones.length = width) (hm : mi.length = width) :
+    let g := 4*((58*width*width+3*width)*Nat.size (N-2))+580*width*width+1644*width+271
+    (runCompiled (flattenRows (compileClearStage f t N cl ch width cells ones mi)) wires).steps ≤
+      2+g*(2*wires.length+2*g+5)+(16*width)*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (flattenRows (compileClearStage f t N cl ch width cells ones mi)) wires
+  rw [flattenRows_outputs_length _ _ (compileClearStage_lengths f t N cl ch width cells ones mi hc ho hm).2] at h
+  simpa only [flattenRows, (compileClearStage_lengths f t N cl ch width cells ones mi hc ho hm).1] using h
+
+theorem compileClearStage_field {width N : ℕ} [NeZero N] [Fact N.Prime] (f t cl ch : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val)
+    (hCapacity : 2*N ≤ 2^width) (hReduced : ∀ r c, PrimeModularGates.wordNat (cells r c) < N) (r c : Fin 4) :
+    (PrimeModularGates.decode (readOutputs (eval (compileClearStage f t N cl ch width refs ones mi).gates wires)
+      ((compileClearStage f t N cl ch width refs ones mi).outputs (storeIndex r c))) : ZMod N) =
+      PrimeHowell.clearStage (fun r c => PrimeModularGates.wordValueMod N (cells r c))
+        (PrimeModularGates.wordIndex2 (wires.getD cl false) (wires.getD ch false)) r c := by
+  rw [compileClearStage_value f t N cl ch refs ones mi wires cells hc hf ht ho hm r c]
+  exact PrimeModularGates.clearStageWordStore4_value _ _ cells hCapacity hReduced r c
+
+end ClearStageCompilation
+
+section TwoStageCompilation
+
+attribute [local irreducible] compileClearStage
+
+/-- Column one consumes the actual output references of the column-zero circuit. -/
+def secondClearStage (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledRows 16 :=
+  let first := compileClearStage f t N f f width cells ones mi
+  let intermediate := List.Vector.ofFn first.outputs
+  compileClearStage (f+first.gates.length) (t+first.gates.length) N
+    (t+first.gates.length) (f+first.gates.length) width
+    (fun r c => intermediate.get (storeIndex r c))
+    (shiftRefs ones first.gates.length) (shiftRefs mi first.gates.length)
+
+/-- Sequential clearing of columns zero and one. No intermediate store is supplied as an oracle. -/
+def compileTwoStage (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledRows 16 :=
+  let first := compileClearStage f t N f f width cells ones mi
+  let second := secondClearStage f t N width cells ones mi
+  ⟨first.gates ++ second.gates, second.outputs⟩
+
+theorem secondClearStage_lengths (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (secondClearStage f t N width cells ones mi).gates.length =
+      4*((58*width*width+3*width)*Nat.size (N-2))+580*width*width+1644*width+271 ∧
+    ∀ i, ((secondClearStage f t N width cells ones mi).outputs i).length = width := by
+  have h := compileClearStage_lengths f t N f f width cells ones mi hc ho hm
+  simp only [secondClearStage, List.Vector.get_ofFn]
+  exact compileClearStage_lengths _ _ N _ _ width _ _ _ (fun r c => h.2 (storeIndex r c))
+    (by simpa only [shiftRefs_length] using ho) (by simpa only [shiftRefs_length] using hm)
+
+theorem compileTwoStage_lengths (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (compileTwoStage f t N width cells ones mi).gates.length =
+      8*((58*width*width+3*width)*Nat.size (N-2))+1160*width*width+3288*width+542 ∧
+    ∀ i, ((compileTwoStage f t N width cells ones mi).outputs i).length = width := by
+  constructor
+  · simp only [compileTwoStage, List.length_append,
+      (compileClearStage_lengths f t N f f width cells ones mi hc ho hm).1,
+      (secondClearStage_lengths f t N width cells ones mi hc ho hm).1]
+    ring
+  · exact (secondClearStage_lengths f t N width cells ones mi hc ho hm).2
+
+theorem compileTwoStage_value {width : ℕ} (f t N : ℕ) (refs : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (wires : List Bool) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) (r c : Fin 4) :
+    readOutputs (eval (compileTwoStage f t N width refs ones mi).gates wires)
+      ((compileTwoStage f t N width refs ones mi).outputs (storeIndex r c)) =
+      ((PrimeModularGates.twoStageWordStore4 N cells).value r c).val := by
+  let first := compileClearStage f t N f f width refs ones mi
+  let next := (PrimeModularGates.clearStageWordStore4 N false false cells).value
+  have hfirst (r c : Fin 4) : readOutputs (eval first.gates wires) (first.outputs (storeIndex r c)) = (next r c).val := by
+    have h := compileClearStage_value f t N f f refs ones mi wires cells hc hf ht ho hm r c
+    simpa only [hf] using h
+  have h := compileClearStage_value (f+first.gates.length) (t+first.gates.length) N
+    (t+first.gates.length) (f+first.gates.length) (fun r c => first.outputs (storeIndex r c))
+    (shiftRefs ones first.gates.length) (shiftRefs mi first.gates.length) (eval first.gates wires) next hfirst
+    (by rw [eval_getD_old]; exact hf) (by rw [eval_getD_old]; exact ht)
+    (by rw [read_shiftRefs]; exact ho) (by rw [read_shiftRefs]; exact hm) r c
+  simp only [eval_getD_old, hf, ht] at h
+  simp only [compileTwoStage, secondClearStage, List.Vector.get_ofFn, eval_append, PrimeModularGates.twoStageWordStore4]
+  exact h
+
+theorem compileTwoStage_valid (f t N width size : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width)
+    (hf : f < size) (ht : t < size) (href : ∀ r c, ∀ i ∈ cells r c, i < size)
+    (hone : ∀ i ∈ ones, i < size) (hmod : ∀ i ∈ mi, i < size) :
+    WellFormed size (compileTwoStage f t N width cells ones mi).gates ∧
+      ∀ r, ∀ i ∈ (compileTwoStage f t N width cells ones mi).outputs r,
+        i < size+(compileTwoStage f t N width cells ones mi).gates.length := by
+  let first := compileClearStage f t N f f width cells ones mi
+  have hfirst := compileClearStage_valid f t N f f width size cells ones mi hc ho hm hf ht hf hf href hone hmod
+  have hlen := (compileClearStage_lengths f t N f f width cells ones mi hc ho hm).2
+  have hsecond := compileClearStage_valid (f+first.gates.length) (t+first.gates.length) N
+    (t+first.gates.length) (f+first.gates.length) width (size+first.gates.length)
+    (fun r c => first.outputs (storeIndex r c)) (shiftRefs ones first.gates.length) (shiftRefs mi first.gates.length)
+    (fun r c => hlen (storeIndex r c)) (by simpa only [shiftRefs_length] using ho)
+    (by simpa only [shiftRefs_length] using hm) (by omega) (by omega) (by omega) (by omega)
+    (fun r c => hfirst.2 (storeIndex r c)) (shiftRefs_valid _ size _ hone) (shiftRefs_valid _ size _ hmod)
+  constructor
+  · simp only [compileTwoStage, secondClearStage, List.Vector.get_ofFn, wellFormed_append]
+    exact ⟨hfirst.1, hsecond.1⟩
+  · intro r i hi
+    simp only [compileTwoStage, secondClearStage, List.Vector.get_ofFn] at hi
+    have h := hsecond.2 r i hi
+    simpa only [compileTwoStage, secondClearStage, List.Vector.get_ofFn, List.length_append, Nat.add_assoc] using h
+
+theorem compileTwoStage_steps_le (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (wires : List Bool) (hc : ∀ r c, (cells r c).length = width)
+    (ho : ones.length = width) (hm : mi.length = width) :
+    let g := 8*((58*width*width+3*width)*Nat.size (N-2))+1160*width*width+3288*width+542
+    (runCompiled (flattenRows (compileTwoStage f t N width cells ones mi)) wires).steps ≤
+      2+g*(2*wires.length+2*g+5)+(16*width)*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (flattenRows (compileTwoStage f t N width cells ones mi)) wires
+  rw [flattenRows_outputs_length _ _ (compileTwoStage_lengths f t N width cells ones mi hc ho hm).2] at h
+  simpa only [flattenRows, (compileTwoStage_lengths f t N width cells ones mi hc ho hm).1] using h
+
+theorem compileTwoStage_field {width N : ℕ} [NeZero N] [Fact N.Prime] (f t : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val)
+    (hCapacity : 2*N ≤ 2^width) (hReduced : ∀ r c, PrimeModularGates.wordNat (cells r c) < N) (r c : Fin 4) :
+    (PrimeModularGates.decode (readOutputs (eval (compileTwoStage f t N width refs ones mi).gates wires)
+      ((compileTwoStage f t N width refs ones mi).outputs (storeIndex r c))) : ZMod N) =
+      PrimeHowell.twoStage (fun r c => PrimeModularGates.wordValueMod N (cells r c)) r c := by
+  rw [compileTwoStage_value f t N refs ones mi wires cells hc hf ht ho hm r c]
+  exact congrFun (congrFun (PrimeModularGates.twoStageWordStore4_value cells hCapacity hReduced) r) c
+
+end TwoStageCompilation
+
+section RecoveryCompilation
+
+/-- Read the numerator coordinate from the selected row. -/
+def recoveryX (f t : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) : CompiledWord :=
+  let p := compilePivot f t t t cells
+  compileReadStore 1 0 (f+p.gates.length) (t+p.gates.length)
+    (fun r c => shiftRefs (cells r c) p.gates.length)
+
+def recoveryY (f t : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) : CompiledWord :=
+  let p := compilePivot f t t t cells
+  let x := recoveryX f t cells
+  compileReadStore (1+x.gates.length) (0+x.gates.length) (t+p.gates.length+x.gates.length)
+    (t+p.gates.length+x.gates.length) (fun r c => shiftRefs (cells r c) (p.gates.length+x.gates.length))
+
+def recoveryNeg (f t width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (mi : List ℕ) : CompiledWord :=
+  let p := compilePivot f t t t cells
+  let x := recoveryX f t cells
+  let y := recoveryY f t cells
+  let offset := p.gates.length+x.gates.length+y.gates.length
+  compileModSub (f+offset) (t+offset) (List.replicate width (f+offset))
+    (shiftRefs x.outputs y.gates.length) (shiftRefs mi offset)
+
+/-- The scalar core also retains the missing-pivot flag. -/
+def recoveryQuotient (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledWord :=
+  let p := compilePivot f t t t cells
+  let x := recoveryX f t cells
+  let y := recoveryY f t cells
+  let neg := recoveryNeg f t width cells mi
+  let offset := p.gates.length+x.gates.length+y.gates.length+neg.gates.length
+  compileScalarCore (f+offset) (t+offset) N (2+x.gates.length+y.gates.length+neg.gates.length)
+    (shiftRefs y.outputs neg.gates.length) neg.outputs (shiftRefs ones offset) (shiftRefs mi offset)
+
+/-- Recover a scalar from already-cleared rows, returning word bits then the empty flag. -/
+def compileRecovery (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledWord :=
+  let p := compilePivot f t t t cells
+  let x := recoveryX f t cells
+  let y := recoveryY f t cells
+  let neg := recoveryNeg f t width cells mi
+  let q := recoveryQuotient f t N width cells ones mi
+  ⟨p.gates ++ x.gates ++ y.gates ++ neg.gates ++ q.gates, q.outputs⟩
+
+theorem recoveryX_lengths (f t width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) :
+    (recoveryX f t cells).gates.length = 45*width ∧ (recoveryX f t cells).outputs.length = width :=
+  compileReadStore_lengths _ _ _ _ width _ (by intro r c; simpa only [shiftRefs_length] using hc r c)
+
+theorem recoveryY_lengths (f t width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) :
+    (recoveryY f t cells).gates.length = 45*width ∧ (recoveryY f t cells).outputs.length = width :=
+  compileReadStore_lengths _ _ _ _ width _ (by intro r c; simpa only [shiftRefs_length] using hc r c)
+
+theorem recoveryNeg_lengths (f t width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (hm : mi.length = width) :
+    (recoveryNeg f t width cells mi).gates.length = 24*width+1 ∧
+      (recoveryNeg f t width cells mi).outputs.length = width := by
+  have hx := (recoveryX_lengths f t width cells hc).2
+  simp only [recoveryNeg]
+  constructor
+  · rw [compileModSub_length _ _ _ _ _ (by simp only [shiftRefs_length, List.length_replicate, hx])
+      (by simp only [shiftRefs_length, List.length_replicate, hm]), List.length_replicate]
+  · rw [compileModSub_outputs_length _ _ _ _ _ (by simp only [shiftRefs_length, List.length_replicate, hx])
+      (by simp only [shiftRefs_length, List.length_replicate, hm]), List.length_replicate]
+
+theorem recoveryQuotient_lengths (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (recoveryQuotient f t N width cells ones mi).gates.length =
+      (58*width*width+3*width)*Nat.size (N-2)+29*width*width+3*width ∧
+    (recoveryQuotient f t N width cells ones mi).outputs.length = width+1 := by
+  have hy := (recoveryY_lengths f t width cells hc).2
+  have hn := (recoveryNeg_lengths f t width cells mi hc hm).2
+  let offset := (compilePivot f t t t cells).gates.length+(recoveryX f t cells).gates.length+
+    (recoveryY f t cells).gates.length+(recoveryNeg f t width cells mi).gates.length
+  have h := compileScalarCore_lengths (f+offset) (t+offset) N
+    (2+(recoveryX f t cells).gates.length+(recoveryY f t cells).gates.length+(recoveryNeg f t width cells mi).gates.length)
+    (shiftRefs (recoveryY f t cells).outputs (recoveryNeg f t width cells mi).gates.length)
+    (recoveryNeg f t width cells mi).outputs
+    (shiftRefs ones ((compilePivot f t t t cells).gates.length+(recoveryX f t cells).gates.length+
+      (recoveryY f t cells).gates.length+(recoveryNeg f t width cells mi).gates.length))
+    (shiftRefs mi ((compilePivot f t t t cells).gates.length+(recoveryX f t cells).gates.length+
+      (recoveryY f t cells).gates.length+(recoveryNeg f t width cells mi).gates.length))
+    (by simp only [shiftRefs_length, hy, hn]) (by simp only [shiftRefs_length, hy, ho])
+    (by simp only [shiftRefs_length, hy, hm])
+  simpa only [recoveryQuotient, shiftRefs_length, hy] using h
+
+theorem compileRecovery_lengths (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (compileRecovery f t N width cells ones mi).gates.length =
+      (58*width*width+3*width)*Nat.size (N-2)+29*width*width+157*width+17 ∧
+    (compileRecovery f t N width cells ones mi).outputs.length = width+1 := by
+  constructor
+  · simp only [compileRecovery, List.length_append, compilePivot_length f t t t width cells hc,
+      (recoveryX_lengths f t width cells hc).1, (recoveryY_lengths f t width cells hc).1,
+      (recoveryNeg_lengths f t width cells mi hc hm).1, (recoveryQuotient_lengths f t N width cells ones mi hc ho hm).1]
+    ring
+  · exact (recoveryQuotient_lengths f t N width cells ones mi hc ho hm).2
+
+theorem compileRecovery_value {width : ℕ} (f t N : ℕ) (refs : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (wires : List Bool) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) :
+    (runCompiled (compileRecovery f t N width refs ones mi) wires).value =
+      (PrimeModularGates.recoverWordStore4 N cells).value.1.val ++
+        [(PrimeModularGates.recoverWordStore4 N cells).value.2] := by
+  let p := compilePivot f t t t refs
+  let x := recoveryX f t refs
+  let y := recoveryY f t refs
+  let neg := recoveryNeg f t width refs mi
+  let wp := eval p.gates wires
+  let wx := eval x.gates wp
+  let wy := eval y.gates wx
+  let wn := eval neg.gates wy
+  let a := (PrimeModularGates.pivotAddressWordStore4 true true cells).value
+  let xv := (PrimeModularGates.readWordStore4 a.1.1 a.1.2 false true cells).value
+  let yv := (PrimeModularGates.readWordStore4 a.1.1 a.1.2 true true cells).value
+  let nv := (PrimeModularGates.modSubWord N (PrimeModularGates.ofNatWord width 0) xv).value
+  have hp := compilePivot_matches_pivotAddressWordStore4 f t t t refs wires cells hc hf ht
+  simp only [ht] at hp
+  have hpl : wp.getD 1 false = a.1.1 := congrArg (fun p : (Bool × Bool) × Bool => p.1.1) hp
+  have hph : wp.getD 0 false = a.1.2 := congrArg (fun p : (Bool × Bool) × Bool => p.1.2) hp
+  have hpe : wp.getD 2 false = a.2 := congrArg (fun p : (Bool × Bool) × Bool => p.2) hp
+  have hx : readOutputs wx x.outputs = xv.val := by
+    have h := compileReadStore_matches_readWordStore4 1 0 (f+p.gates.length) (t+p.gates.length)
+      (fun r c => shiftRefs (refs r c) p.gates.length) wp cells (by intro r c; rw [read_shiftRefs]; exact hc r c)
+    rw [runCompiled_value] at h
+    simp only [wp, eval_getD_old, hf, ht, hpl, hph] at h
+    simp only [wx, x, recoveryX, xv]
+    with_reducible exact h
+  have hy : readOutputs wy y.outputs = yv.val := by
+    have h := compileReadStore_matches_readWordStore4 (1+x.gates.length) (0+x.gates.length)
+      (t+p.gates.length+x.gates.length) (t+p.gates.length+x.gates.length)
+      (fun r c => shiftRefs (refs r c) (p.gates.length+x.gates.length)) wx cells
+      (by intro r c; rw [read_shiftRefs_two]; exact hc r c)
+    rw [runCompiled_value] at h
+    simp only [wx, wp, eval_getD_old, ht, hpl, hph] at h
+    simp only [wy, y, recoveryY, yv]
+    with_reducible exact h
+  have hn : readOutputs wn neg.outputs = nv.val := by
+    have hfalse : wy.getD (f+(p.gates.length+x.gates.length+y.gates.length)) false = false := by
+      simp only [wy, wx, wp, ← Nat.add_assoc, eval_getD_old, hf]
+    have htrue : wy.getD (t+(p.gates.length+x.gates.length+y.gates.length)) false = true := by
+      simp only [wy, wx, wp, ← Nat.add_assoc, eval_getD_old, ht]
+    have hzero : readOutputs wy (List.replicate width (f+(p.gates.length+x.gates.length+y.gates.length))) =
+        (PrimeModularGates.ofNatWord width 0).val := by
+      simp only [readOutputs, List.map_replicate, hfalse, PrimeModularGates.ofNatWord, encode_zero_replicate]
+    have hmod : readOutputs wy (shiftRefs mi (p.gates.length+x.gates.length+y.gates.length)) =
+        (PrimeModularGates.ofNatWord width N).val := by
+      simp only [readOutputs, shiftRefs, List.map_map, Function.comp_def, wy, wx, wp, ← Nat.add_assoc, eval_getD_old]
+      exact hm
+    have h := compileModSub_matches_modSubWord (f+(p.gates.length+x.gates.length+y.gates.length))
+      (t+(p.gates.length+x.gates.length+y.gates.length)) N
+      (List.replicate width (f+(p.gates.length+x.gates.length+y.gates.length)))
+      (shiftRefs x.outputs y.gates.length) (shiftRefs mi (p.gates.length+x.gates.length+y.gates.length)) wy
+      (PrimeModularGates.ofNatWord width 0) xv hfalse htrue hzero
+      (by rw [read_shiftRefs]; exact hx) hmod
+    rw [runCompiled_value] at h
+    exact h
+  have hfalse : wn.getD (f+(p.gates.length+x.gates.length+y.gates.length+neg.gates.length)) false = false := by
+    simp only [wn, wy, wx, wp, ← Nat.add_assoc, eval_getD_old, hf]
+  have htrue : wn.getD (t+(p.gates.length+x.gates.length+y.gates.length+neg.gates.length)) false = true := by
+    simp only [wn, wy, wx, wp, ← Nat.add_assoc, eval_getD_old, ht]
+  have hone : readOutputs wn (shiftRefs ones (p.gates.length+x.gates.length+y.gates.length+neg.gates.length)) =
+      (PrimeModularGates.ofNatWord width 1).val := by
+    simp only [readOutputs, shiftRefs, List.map_map, Function.comp_def, wn, wy, wx, wp, ← Nat.add_assoc, eval_getD_old]
+    exact ho
+  have hmod : readOutputs wn (shiftRefs mi (p.gates.length+x.gates.length+y.gates.length+neg.gates.length)) =
+      (PrimeModularGates.ofNatWord width N).val := by
+    simp only [readOutputs, shiftRefs, List.map_map, Function.comp_def, wn, wy, wx, wp, ← Nat.add_assoc, eval_getD_old]
+    exact hm
+  have h := compileScalarCore_value (f+(p.gates.length+x.gates.length+y.gates.length+neg.gates.length))
+    (t+(p.gates.length+x.gates.length+y.gates.length+neg.gates.length)) N
+    (2+x.gates.length+y.gates.length+neg.gates.length) (shiftRefs y.outputs neg.gates.length)
+    neg.outputs (shiftRefs ones (p.gates.length+x.gates.length+y.gates.length+neg.gates.length))
+    (shiftRefs mi (p.gates.length+x.gates.length+y.gates.length+neg.gates.length)) wn yv nv
+    hfalse htrue (by rw [read_shiftRefs]; exact hy) hn hone hmod
+  rw [runCompiled_value] at h ⊢
+  simp only [wn, wy, wx, eval_getD_old, hpe] at h
+  simp only [compileRecovery, eval_append, PrimeModularGates.recoverWordStore4]
+  exact h
+
+theorem compileRecovery_valid (f t N width size : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width)
+    (hf : f < size) (ht : t < size) (href : ∀ r c, ∀ i ∈ cells r c, i < size)
+    (hone : ∀ i ∈ ones, i < size) (hmod : ∀ i ∈ mi, i < size) :
+    WellFormed size (compileRecovery f t N width cells ones mi).gates ∧
+      ∀ i ∈ (compileRecovery f t N width cells ones mi).outputs,
+        i < size+(compileRecovery f t N width cells ones mi).gates.length := by
+  let p := compilePivot f t t t cells
+  let x := recoveryX f t cells
+  let y := recoveryY f t cells
+  let neg := recoveryNeg f t width cells mi
+  have hp := compilePivot_valid f t t t width size cells hc hf ht ht ht href
+  have hpl : p.gates.length = 40*width+16 := compilePivot_length f t t t width cells hc
+  have hxl : x.outputs.length = width := (recoveryX_lengths f t width cells hc).2
+  have hyl : y.outputs.length = width := (recoveryY_lengths f t width cells hc).2
+  have hnl : neg.outputs.length = width := (recoveryNeg_lengths f t width cells mi hc hm).2
+  have hx := compileReadStore_valid 1 0 (f+p.gates.length) (t+p.gates.length) width (size+p.gates.length)
+    (fun r c => shiftRefs (cells r c) p.gates.length) (by intro r c; simp only [shiftRefs_length, hc])
+    (by omega) (by omega) (by omega) (by omega) (fun r c => shiftRefs_valid _ size _ (href r c))
+  have hy := compileReadStore_valid (1+x.gates.length) (0+x.gates.length)
+    (t+p.gates.length+x.gates.length) (t+p.gates.length+x.gates.length) width (size+p.gates.length+x.gates.length)
+    (fun r c => shiftRefs (cells r c) (p.gates.length+x.gates.length))
+    (by intro r c; simp only [shiftRefs_length, hc]) (by omega) (by omega) (by omega) (by omega)
+    (by intro r c; simpa only [Nat.add_assoc] using shiftRefs_valid (cells r c) size (p.gates.length+x.gates.length) (href r c))
+  have hn := compileModSub_valid (f+(p.gates.length+x.gates.length+y.gates.length))
+    (t+(p.gates.length+x.gates.length+y.gates.length)) (size+p.gates.length+x.gates.length+y.gates.length)
+    (List.replicate width (f+(p.gates.length+x.gates.length+y.gates.length)))
+    (shiftRefs x.outputs y.gates.length) (shiftRefs mi (p.gates.length+x.gates.length+y.gates.length))
+    (by simp only [shiftRefs_length, List.length_replicate, hxl])
+    (by simp only [shiftRefs_length, List.length_replicate, hm]) (by omega) (by omega)
+    (by intro i hi; simp only [List.mem_replicate] at hi; rcases hi with ⟨_, rfl⟩; omega)
+    (shiftRefs_valid _ (size+p.gates.length+x.gates.length) _ hx.2)
+    (by simpa only [Nat.add_assoc] using shiftRefs_valid mi size (p.gates.length+x.gates.length+y.gates.length) hmod)
+  have hq := compileScalarCore_valid (f+(p.gates.length+x.gates.length+y.gates.length+neg.gates.length))
+    (t+(p.gates.length+x.gates.length+y.gates.length+neg.gates.length)) N
+    (2+x.gates.length+y.gates.length+neg.gates.length) (size+p.gates.length+x.gates.length+y.gates.length+neg.gates.length)
+    (shiftRefs y.outputs neg.gates.length) neg.outputs
+    (shiftRefs ones (p.gates.length+x.gates.length+y.gates.length+neg.gates.length))
+    (shiftRefs mi (p.gates.length+x.gates.length+y.gates.length+neg.gates.length))
+    (by simp only [shiftRefs_length, hyl, hnl]) (by simp only [shiftRefs_length, hyl, ho])
+    (by simp only [shiftRefs_length, hyl, hm]) (by omega) (by omega) (by omega)
+    (shiftRefs_valid _ (size+p.gates.length+x.gates.length+y.gates.length) _ hy.2) hn.2
+    (by simpa only [Nat.add_assoc] using shiftRefs_valid ones size (p.gates.length+x.gates.length+y.gates.length+neg.gates.length) hone)
+    (by simpa only [Nat.add_assoc] using shiftRefs_valid mi size (p.gates.length+x.gates.length+y.gates.length+neg.gates.length) hmod)
+  constructor
+  · simp only [compileRecovery, wellFormed_append, List.length_append]
+    refine ⟨⟨⟨⟨hp.1, hx.1⟩, ?_⟩, ?_⟩, ?_⟩
+    · simpa only [recoveryY, Nat.add_assoc] using hy.1
+    · simpa only [recoveryNeg, Nat.add_assoc] using hn.1
+    · simpa only [recoveryQuotient, Nat.add_assoc] using hq.1
+  · intro i hi
+    have h := hq.2 i hi
+    simpa only [compileRecovery, recoveryQuotient, List.length_append, Nat.add_assoc] using h
+
+theorem compileRecovery_steps_le (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (wires : List Bool) (hc : ∀ r c, (cells r c).length = width)
+    (ho : ones.length = width) (hm : mi.length = width) :
+    let g := (58*width*width+3*width)*Nat.size (N-2)+29*width*width+157*width+17
+    (runCompiled (compileRecovery f t N width cells ones mi) wires).steps ≤
+      2+g*(2*wires.length+2*g+5)+(width+1)*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (compileRecovery f t N width cells ones mi) wires
+  rw [(compileRecovery_lengths f t N width cells ones mi hc ho hm).1,
+    (compileRecovery_lengths f t N width cells ones mi hc ho hm).2] at h
+  exact h
+
+/-- Specification-side interpretation; no executable conversion cost is claimed. -/
+def decodeRecoveryBits (width N : ℕ) (bits : List Bool) : Option (ZMod N) :=
+  if bits.getD width false then none else some (PrimeModularGates.decode (bits.take width) : ZMod N)
+
+theorem decodeRecoveryBits_word {width N : ℕ} (value : PrimeModularGates.Word width × Bool) :
+    decodeRecoveryBits width N (value.1.val ++ [value.2]) = PrimeModularGates.decodeOptionalWord N value := by
+  have he : (value.1.val ++ [value.2]).getD width false = value.2 := by
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_append_right (le_of_eq value.1.property),
+      value.1.property, Nat.sub_self, List.getElem?_cons_zero, Option.getD_some]
+  have hw : (value.1.val ++ [value.2]).take width = value.1.val := by
+    simpa only [value.1.property] using (List.take_left (l₁ := value.1.val) (l₂ := [value.2]))
+  simp only [decodeRecoveryBits, he, hw, PrimeModularGates.decodeOptionalWord, PrimeModularGates.wordValueMod,
+    PrimeModularGates.wordNat]
+
+theorem compileRecovery_field {width N : ℕ} [NeZero N] [Fact N.Prime] (f t : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val)
+    (hCapacity : 2*N ≤ 2^width) (hReduced : ∀ r c, PrimeModularGates.wordNat (cells r c) < N) :
+    decodeRecoveryBits width N (runCompiled (compileRecovery f t N width refs ones mi) wires).value =
+      match PrimeHowell.pivot (fun r c => PrimeModularGates.wordValueMod N (cells r c)) 3 with
+      | none => none
+      | some i => some (-(PrimeModularGates.wordValueMod N (cells i 2)) / PrimeModularGates.wordValueMod N (cells i 3)) := by
+  rw [compileRecovery_value f t N refs ones mi wires cells hc hf ht ho hm, decodeRecoveryBits_word]
+  exact PrimeModularGates.recoverWordStore4_value cells hCapacity hReduced
+
+end RecoveryCompilation
+
+section HowellCompilation
+
+attribute [local irreducible] compileTwoStage compileRecovery
+
+/-- Materialize the cleared store's references once before constructing recovery. -/
+def howellRecovery (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledWord :=
+  let rows := compileTwoStage f t N width cells ones mi
+  let intermediate := List.Vector.ofFn rows.outputs
+  compileRecovery (f+rows.gates.length) (t+rows.gates.length) N width
+    (fun r c => intermediate.get (storeIndex r c))
+    (shiftRefs ones rows.gates.length) (shiftRefs mi rows.gates.length)
+
+/-- Complete four-row Howell netlist on already-materialized input words. -/
+def compileHowell (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledWord :=
+  let rows := compileTwoStage f t N width cells ones mi
+  let result := howellRecovery f t N width cells ones mi
+  ⟨rows.gates ++ result.gates, result.outputs⟩
+
+theorem howellRecovery_lengths (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (howellRecovery f t N width cells ones mi).gates.length =
+      (58*width*width+3*width)*Nat.size (N-2)+29*width*width+157*width+17 ∧
+    (howellRecovery f t N width cells ones mi).outputs.length = width+1 := by
+  have h := compileTwoStage_lengths f t N width cells ones mi hc ho hm
+  simp only [howellRecovery, List.Vector.get_ofFn]
+  exact compileRecovery_lengths _ _ N width _ _ _ (fun r c => h.2 (storeIndex r c))
+    (by simpa only [shiftRefs_length] using ho) (by simpa only [shiftRefs_length] using hm)
+
+theorem compileHowell_lengths (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (compileHowell f t N width cells ones mi).gates.length =
+      9*((58*width*width+3*width)*Nat.size (N-2))+1189*width*width+3445*width+559 ∧
+    (compileHowell f t N width cells ones mi).outputs.length = width+1 := by
+  constructor
+  · simp only [compileHowell, List.length_append,
+      (compileTwoStage_lengths f t N width cells ones mi hc ho hm).1,
+      (howellRecovery_lengths f t N width cells ones mi hc ho hm).1]
+    ring
+  · exact (howellRecovery_lengths f t N width cells ones mi hc ho hm).2
+
+theorem compileHowell_value {width : ℕ} (f t N : ℕ) (refs : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (wires : List Bool) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) :
+    (runCompiled (compileHowell f t N width refs ones mi) wires).value =
+      (PrimeModularGates.fieldHowellWordStore4 N cells).value.1.val ++
+        [(PrimeModularGates.fieldHowellWordStore4 N cells).value.2] := by
+  let rows := compileTwoStage f t N width refs ones mi
+  let next := (PrimeModularGates.twoStageWordStore4 N cells).value
+  have hrows (r c : Fin 4) : readOutputs (eval rows.gates wires) (rows.outputs (storeIndex r c)) = (next r c).val :=
+    compileTwoStage_value f t N refs ones mi wires cells hc hf ht ho hm r c
+  have h := compileRecovery_value (f+rows.gates.length) (t+rows.gates.length) N
+    (fun r c => rows.outputs (storeIndex r c)) (shiftRefs ones rows.gates.length) (shiftRefs mi rows.gates.length)
+    (eval rows.gates wires) next hrows
+    (by rw [eval_getD_old]; exact hf) (by rw [eval_getD_old]; exact ht)
+    (by rw [read_shiftRefs]; exact ho) (by rw [read_shiftRefs]; exact hm)
+  rw [runCompiled_value] at h ⊢
+  simp only [compileHowell, howellRecovery, List.Vector.get_ofFn, eval_append, PrimeModularGates.fieldHowellWordStore4]
+  exact h
+
+theorem compileHowell_valid (f t N width size : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width)
+    (hf : f < size) (ht : t < size) (href : ∀ r c, ∀ i ∈ cells r c, i < size)
+    (hone : ∀ i ∈ ones, i < size) (hmod : ∀ i ∈ mi, i < size) :
+    WellFormed size (compileHowell f t N width cells ones mi).gates ∧
+      ∀ i ∈ (compileHowell f t N width cells ones mi).outputs,
+        i < size+(compileHowell f t N width cells ones mi).gates.length := by
+  let rows := compileTwoStage f t N width cells ones mi
+  have hrows := compileTwoStage_valid f t N width size cells ones mi hc ho hm hf ht href hone hmod
+  have hlen := (compileTwoStage_lengths f t N width cells ones mi hc ho hm).2
+  have hr := compileRecovery_valid (f+rows.gates.length) (t+rows.gates.length) N width (size+rows.gates.length)
+    (fun r c => rows.outputs (storeIndex r c)) (shiftRefs ones rows.gates.length) (shiftRefs mi rows.gates.length)
+    (fun r c => hlen (storeIndex r c)) (by simpa only [shiftRefs_length] using ho)
+    (by simpa only [shiftRefs_length] using hm) (by omega) (by omega)
+    (fun r c => hrows.2 (storeIndex r c)) (shiftRefs_valid _ size _ hone) (shiftRefs_valid _ size _ hmod)
+  constructor
+  · simp only [compileHowell, howellRecovery, List.Vector.get_ofFn, wellFormed_append]
+    exact ⟨hrows.1, hr.1⟩
+  · intro i hi
+    simp only [compileHowell, howellRecovery, List.Vector.get_ofFn] at hi
+    have h := hr.2 i hi
+    simpa only [compileHowell, howellRecovery, List.Vector.get_ofFn, List.length_append, Nat.add_assoc] using h
+
+theorem compileHowell_steps_le (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (wires : List Bool) (hc : ∀ r c, (cells r c).length = width)
+    (ho : ones.length = width) (hm : mi.length = width) :
+    let g := 9*((58*width*width+3*width)*Nat.size (N-2))+1189*width*width+3445*width+559
+    (runCompiled (compileHowell f t N width cells ones mi) wires).steps ≤
+      2+g*(2*wires.length+2*g+5)+(width+1)*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (compileHowell f t N width cells ones mi) wires
+  rw [(compileHowell_lengths f t N width cells ones mi hc ho hm).1,
+    (compileHowell_lengths f t N width cells ones mi hc ho hm).2] at h
+  exact h
+
+theorem compileHowell_gates_le_cubic (f t N width L : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width)
+    (hw : width ≤ L+1) (hb : Nat.size N ≤ L) :
+    (compileHowell f t N width cells ones mi).gates.length ≤ 5742*(L+1)^3 := by
+  have h := PrimeModularGates.fieldHowellWordStore4_gates_le_cubic
+    (fun _ _ => PrimeModularGates.ofNatWord width 0) hw hb
+  rw [PrimeModularGates.fieldHowellWordStore4_gates] at h
+  rw [(compileHowell_lengths f t N width cells ones mi hc ho hm).1]
+  exact h
+
+theorem compileHowell_field {width N : ℕ} [NeZero N] [Fact N.Prime] (f t : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val)
+    (hCapacity : 2*N ≤ 2^width) (hReduced : ∀ r c, PrimeModularGates.wordNat (cells r c) < N) :
+    decodeRecoveryBits width N (runCompiled (compileHowell f t N width refs ones mi) wires).value =
+      PrimeHowell.fieldHowell (fun r c => PrimeModularGates.wordValueMod N (cells r c)) := by
+  rw [compileHowell_value f t N refs ones mi wires cells hc hf ht ho hm, decodeRecoveryBits_word]
+  exact PrimeModularGates.fieldHowellWordStore4_value cells hCapacity hReduced
+
+theorem compileHowell_spec {width N : ℕ} [NeZero N] [Fact N.Prime] (f t : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val)
+    (hCapacity : 2*N ≤ 2^width) (hReduced : ∀ r c, PrimeModularGates.wordNat (cells r c) < N) :
+    PrimeHowell.FieldHowellSpec (fun r c => PrimeModularGates.wordValueMod N (cells r c))
+      (decodeRecoveryBits width N (runCompiled (compileHowell f t N width refs ones mi) wires).value) := by
+  rw [compileHowell_field f t refs ones mi wires cells hc hf ht ho hm hCapacity hReduced]
+  exact PrimeHowell.fieldHowell_spec _
+
+end HowellCompilation
+
+section HowellInputLayout
+
+/-- Copy one word onto an already-prepared suffix, counting list visits. -/
+def copyInputBits : List Bool → List Bool → Counted (List Bool)
+  | [], tail => ⟨tail, 1⟩
+  | b :: bs, tail =>
+    let rest := copyInputBits bs tail
+    ⟨b :: rest.value, rest.steps+1⟩
+
+theorem copyInputBits_value (bits tail : List Bool) : (copyInputBits bits tail).value = bits ++ tail := by
+  induction bits with
+  | nil => rfl
+  | cons b bs ih => simp only [copyInputBits, ih, List.cons_append]
+
+theorem copyInputBits_steps (bits tail : List Bool) : (copyInputBits bits tail).steps = bits.length+1 := by
+  induction bits with
+  | nil => rfl
+  | cons b bs ih => simp only [copyInputBits, ih, List.length_cons]
+
+def packInputWords {width : ℕ} : {n : ℕ} → (Fin n → PrimeModularGates.Word width) → List Bool
+  | 0, _ => []
+  | _+1, words => (words 0).val ++ packInputWords (fun i => words i.succ)
+
+/-- Each word dispatch is one abstract operation; copying counts list visits separately. -/
+def prepareInputWords {width : ℕ} : {n : ℕ} → (Fin n → PrimeModularGates.Word width) → Counted (List Bool)
+  | 0, _ => ⟨[], 1⟩
+  | _+1, words =>
+    let tail := prepareInputWords (fun i => words i.succ)
+    let head := copyInputBits (words 0).val tail.value
+    ⟨head.value, tail.steps+head.steps+1⟩
+
+theorem prepareInputWords_value {width n : ℕ} (words : Fin n → PrimeModularGates.Word width) :
+    (prepareInputWords words).value = packInputWords words := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [prepareInputWords, copyInputBits_value, ih, packInputWords]
+
+theorem prepareInputWords_steps {width n : ℕ} (words : Fin n → PrimeModularGates.Word width) :
+    (prepareInputWords words).steps = n*(width+2)+1 := by
+  induction n with
+  | zero => simp only [prepareInputWords, Nat.zero_mul, Nat.zero_add]
+  | succ n ih => simp only [prepareInputWords, copyInputBits_steps, (words 0).property, ih]; ring
+
+theorem packInputWords_length {width n : ℕ} (words : Fin n → PrimeModularGates.Word width) :
+    (packInputWords words).length = n*width := by
+  induction n with
+  | zero => simp only [packInputWords, List.length_nil, Nat.zero_mul]
+  | succ n ih => simp only [packInputWords, List.length_append, (words 0).property, ih]; ring
+
+theorem packInputWords_getD {width n : ℕ} (words : Fin n → PrimeModularGates.Word width) (i : Fin n) (j : Fin width) :
+    (packInputWords words).getD (i.val*width+j.val) false = (words i).val.getD j.val false := by
+  induction n with
+  | zero => exact Fin.elim0 i
+  | succ n ih =>
+    refine Fin.cases ?_ (fun i => ?_) i
+    · simp only [packInputWords, Fin.val_zero, Nat.zero_mul, Nat.zero_add, List.getD_eq_getElem?_getD,
+        List.getElem?_append_left (by simpa only [(words 0).property] using j.isLt : j.val < (words 0).val.length)]
+    · have hoff : (i.val+1)*width+j.val-(words 0).val.length = i.val*width+j.val := by
+        simp only [(words 0).property, Nat.add_mul, Nat.one_mul]; omega
+      have hge : (words 0).val.length ≤ (i.val+1)*width+j.val := by
+        simp only [(words 0).property, Nat.add_mul, Nat.one_mul]; omega
+      simp only [packInputWords, Fin.val_succ, List.getD_eq_getElem?_getD, List.getElem?_append_right hge, hoff]
+      exact ih (fun i => words i.succ) i
+
+theorem word_ofFn_getD {width : ℕ} (word : PrimeModularGates.Word width) :
+    List.ofFn (fun i : Fin width => word.val.getD i.val false) = word.val := by
+  apply List.ext_getElem
+  · simp only [List.length_ofFn, word.property]
+  · intro i hi hj
+    simp only [List.getElem_ofFn, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj, Option.getD_some]
+
+/-- False/true followed by sixteen row-major, least-significant-bit-first words. -/
+def howellInput {width : ℕ} (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width) : List Bool :=
+  [false,true] ++ packInputWords (fun i : Fin 16 => cells (storeRow i) (storeCol i))
+
+def prepareHowellInput {width : ℕ} (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width) : Counted (List Bool) :=
+  let data := prepareInputWords (fun i : Fin 16 => cells (storeRow i) (storeCol i))
+  let prefixed := copyInputBits [false,true] data.value
+  ⟨prefixed.value, data.steps+prefixed.steps+1⟩
+
+theorem prepareHowellInput_value {width : ℕ} (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width) :
+    (prepareHowellInput cells).value = howellInput cells := by
+  simp only [prepareHowellInput, copyInputBits_value, prepareInputWords_value, howellInput]
+
+theorem prepareHowellInput_steps {width : ℕ} (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width) :
+    (prepareHowellInput cells).steps = 16*(width+2)+5 := by
+  simp only [prepareHowellInput, copyInputBits_steps, prepareInputWords_steps, List.length_cons, List.length_nil]
+
+theorem howellInput_length {width : ℕ} (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width) :
+    (howellInput cells).length = 16*width+2 := by
+  simp only [howellInput, List.length_append, List.length_cons, List.length_nil, packInputWords_length]
+  omega
+
+def howellCellRefs (width : ℕ) (r c : Fin 4) : List ℕ :=
+  List.ofFn (fun j : Fin width => 2+(storeIndex r c).val*width+j.val)
+
+theorem howellCellRefs_length (width : ℕ) (r c : Fin 4) : (howellCellRefs width r c).length = width :=
+  List.length_ofFn
+
+theorem howellInput_read {width : ℕ} (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width) (r c : Fin 4) :
+    readOutputs (howellInput cells) (howellCellRefs width r c) = (cells r c).val := by
+  have h (j : Fin width) : (howellInput cells).getD (2+(storeIndex r c).val*width+j.val) false =
+      (cells r c).val.getD j.val false := by
+    have hoff : 2+(storeIndex r c).val*width+j.val = ((storeIndex r c).val*width+j.val)+2 := by omega
+    rw [hoff]
+    change (packInputWords (fun i : Fin 16 => cells (storeRow i) (storeCol i))).getD
+      ((storeIndex r c).val*width+j.val) false = _
+    simpa only [storeRow_index, storeCol_index] using
+      packInputWords_getD (fun i : Fin 16 => cells (storeRow i) (storeCol i)) (storeIndex r c) j
+  simp only [howellCellRefs, readOutputs, List.map_ofFn, Function.comp_def, h]
+  exact word_ofFn_getD (cells r c)
+
+theorem howellCellRefs_valid (width : ℕ) (r c : Fin 4) :
+    ∀ i ∈ howellCellRefs width r c, i < 16*width+2 := by
+  intro i hi
+  obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hi
+  have hh := (storeIndex r c).isLt
+  have hj := j.isLt
+  have hmul : ((storeIndex r c).val+1)*width ≤ 16*width := Nat.mul_le_mul_right width (by omega)
+  nlinarith
+
+def howellConstantRefs (width value : ℕ) : List ℕ :=
+  (PrimeModularGates.encode width value).map (fun b => if b then 1 else 0)
+
+theorem howellConstantRefs_length (width value : ℕ) : (howellConstantRefs width value).length = width := by
+  simp only [howellConstantRefs, List.length_map, PrimeModularGates.encode_length]
+
+theorem howellConstantRefs_value (width value : ℕ) (wires : List Bool)
+    (hf : wires.getD 0 false = false) (ht : wires.getD 1 false = true) :
+    readOutputs wires (howellConstantRefs width value) = (PrimeModularGates.ofNatWord width value).val := by
+  have h (b : Bool) : wires.getD (if b then 1 else 0) false = b := by cases b <;> assumption
+  simp only [howellConstantRefs, readOutputs, List.map_map, Function.comp_def, h, PrimeModularGates.ofNatWord]
+  exact List.map_id _
+
+theorem howellConstantRefs_valid (width value : ℕ) : ∀ i ∈ howellConstantRefs width value, i < 16*width+2 := by
+  intro i hi
+  obtain ⟨b, _, rfl⟩ := List.mem_map.mp hi
+  cases b <;> simp
+
+/-- A reusable circuit depending only on public modulus and width. -/
+def canonicalHowell (N width : ℕ) : CompiledWord :=
+  compileHowell 0 1 N width (howellCellRefs width) (howellConstantRefs width 1) (howellConstantRefs width N)
+
+/-- The counter includes materialized-word copying and the list evaluator, but not compilation. -/
+def runHowellWords {width : ℕ} (N : ℕ) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width) : Counted (List Bool) :=
+  let input := prepareHowellInput cells
+  let result := runCompiled (canonicalHowell N width) input.value
+  ⟨result.value, input.steps+result.steps⟩
+
+theorem canonicalHowell_lengths (N width : ℕ) :
+    (canonicalHowell N width).gates.length =
+      9*((58*width*width+3*width)*Nat.size (N-2))+1189*width*width+3445*width+559 ∧
+    (canonicalHowell N width).outputs.length = width+1 :=
+  compileHowell_lengths 0 1 N width _ _ _ (howellCellRefs_length width)
+    (howellConstantRefs_length width 1) (howellConstantRefs_length width N)
+
+theorem canonicalHowell_valid (N width : ℕ) :
+    WellFormed (16*width+2) (canonicalHowell N width).gates ∧
+      ∀ i ∈ (canonicalHowell N width).outputs, i < 16*width+2+(canonicalHowell N width).gates.length :=
+  compileHowell_valid 0 1 N width (16*width+2) _ _ _ (howellCellRefs_length width)
+    (howellConstantRefs_length width 1) (howellConstantRefs_length width N) (by omega) (by omega)
+    (howellCellRefs_valid width) (howellConstantRefs_valid width 1) (howellConstantRefs_valid width N)
+
+theorem runHowellWords_value {width : ℕ} (N : ℕ) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width) :
+    (runHowellWords N cells).value = (PrimeModularGates.fieldHowellWordStore4 N cells).value.1.val ++
+      [(PrimeModularGates.fieldHowellWordStore4 N cells).value.2] := by
+  simp only [runHowellWords, prepareHowellInput_value]
+  exact compileHowell_value 0 1 N _ _ _ (howellInput cells) cells (howellInput_read cells) rfl rfl
+    (howellConstantRefs_value width 1 _ rfl rfl) (howellConstantRefs_value width N _ rfl rfl)
+
+theorem runHowellWords_steps_le {width : ℕ} (N : ℕ) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width) :
+    let g := 9*((58*width*width+3*width)*Nat.size (N-2))+1189*width*width+3445*width+559
+    (runHowellWords N cells).steps ≤ 16*(width+2)+5 +
+      (2+g*(2*(16*width+2)+2*g+5)+(width+1)*(16*width+2+g+3)) := by
+  have h := compileHowell_steps_le 0 1 N width (howellCellRefs width) (howellConstantRefs width 1)
+    (howellConstantRefs width N) (howellInput cells) (howellCellRefs_length width)
+    (howellConstantRefs_length width 1) (howellConstantRefs_length width N)
+  simp only [howellInput_length] at h
+  simp only [runHowellWords, prepareHowellInput_value, prepareHowellInput_steps, canonicalHowell]
+  omega
+
+theorem runHowellWords_field {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hCapacity : 2*N ≤ 2^width) (hReduced : ∀ r c, PrimeModularGates.wordNat (cells r c) < N) :
+    decodeRecoveryBits width N (runHowellWords N cells).value =
+      PrimeHowell.fieldHowell (fun r c => PrimeModularGates.wordValueMod N (cells r c)) := by
+  rw [runHowellWords_value, decodeRecoveryBits_word]
+  exact PrimeModularGates.fieldHowellWordStore4_value cells hCapacity hReduced
+
+theorem runHowellWords_spec {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hCapacity : 2*N ≤ 2^width) (hReduced : ∀ r c, PrimeModularGates.wordNat (cells r c) < N) :
+    PrimeHowell.FieldHowellSpec (fun r c => PrimeModularGates.wordValueMod N (cells r c))
+      (decodeRecoveryBits width N (runHowellWords N cells).value) := by
+  rw [runHowellWords_field cells hCapacity hReduced]
+  exact PrimeHowell.fieldHowell_spec _
+
+end HowellInputLayout
+
+section NetlistBitStorage
+
+/-- Two opcode bits: 00 xor, 10 and, 01 or. The unused 11 code is rejected. -/
+def encodeGateBits (k : ℕ) (g : Gate) : List Bool :=
+  let opcode := match g.op with | .xor => [false,false] | .and => [true,false] | .or => [false,true]
+  opcode ++ PrimeModularGates.encode k g.left ++ PrimeModularGates.encode k g.right
+
+def decodeGateBits (k : ℕ) (bits : List Bool) : Option Gate :=
+  match bits with
+  | a :: b :: payload =>
+    if payload.length = 2*k then
+      let op := match a, b with
+        | false, false => some Op.xor
+        | true, false => some Op.and
+        | false, true => some Op.or
+        | true, true => none
+      op.map (fun op => ⟨op, PrimeModularGates.decode (payload.take k), PrimeModularGates.decode (payload.drop k)⟩)
+    else none
+  | _ => none
+
+def decodeReferenceBits (k : ℕ) (bits : List Bool) : Option ℕ :=
+  if bits.length = k then some (PrimeModularGates.decode bits) else none
+
+theorem encodeGateBits_length (k : ℕ) (g : Gate) : (encodeGateBits k g).length = 2+2*k := by
+  cases g with
+  | mk op l r => cases op <;> simp [encodeGateBits, PrimeModularGates.encode_length] <;> omega
+
+theorem decodeReferenceBits_encode (k i : ℕ) (hi : i < 2^k) :
+    decodeReferenceBits k (PrimeModularGates.encode k i) = some i := by
+  simp only [decodeReferenceBits, PrimeModularGates.encode_length, ↓reduceIte, PrimeModularGates.encode_mod, Nat.mod_eq_of_lt hi]
+
+theorem decodeGateBits_encode (k : ℕ) (g : Gate) (hl : g.left < 2^k) (hr : g.right < 2^k) :
+    decodeGateBits k (encodeGateBits k g) = some g := by
+  have hleft : ((PrimeModularGates.encode k g.left) ++ (PrimeModularGates.encode k g.right)).take k =
+      PrimeModularGates.encode k g.left := by
+    simpa only [PrimeModularGates.encode_length] using
+      (List.take_left (l₁ := PrimeModularGates.encode k g.left) (l₂ := PrimeModularGates.encode k g.right))
+  have hright : ((PrimeModularGates.encode k g.left) ++ (PrimeModularGates.encode k g.right)).drop k =
+      PrimeModularGates.encode k g.right := by
+    simpa only [PrimeModularGates.encode_length] using
+      (List.drop_left (l₁ := PrimeModularGates.encode k g.left) (l₂ := PrimeModularGates.encode k g.right))
+  cases g with
+  | mk op l r =>
+    cases op <;> simp only [encodeGateBits, List.cons_append, List.nil_append, decodeGateBits,
+      List.length_append, PrimeModularGates.encode_length, ← two_mul, ↓reduceIte, hleft, hright,
+      Option.map_some, PrimeModularGates.encode_mod, Nat.mod_eq_of_lt hl, Nat.mod_eq_of_lt hr]
+
+/-- Fixed-width blocks. Width and block counts are metadata, outside payloadBits. -/
+structure BitNetlist where
+  addressWidth : ℕ
+  gateBlocks : List (List Bool)
+  outputBlocks : List (List Bool)
+  deriving Repr
+
+def encodeNetlistBits (k : ℕ) (p : CompiledWord) : BitNetlist :=
+  ⟨k, p.gates.map (encodeGateBits k), p.outputs.map (PrimeModularGates.encode k)⟩
+
+def decodeNetlistBits (p : BitNetlist) : Option CompiledWord := do
+  let gates ← p.gateBlocks.mapM (decodeGateBits p.addressWidth)
+  let outputs ← p.outputBlocks.mapM (decodeReferenceBits p.addressWidth)
+  return ⟨gates,outputs⟩
+
+def BitNetlist.payloadBits (p : BitNetlist) : ℕ := p.gateBlocks.flatten.length+p.outputBlocks.flatten.length
+
+theorem decodeGateBlocks_encode (k : ℕ) (gates : List Gate)
+    (h : ∀ g ∈ gates, g.left < 2^k ∧ g.right < 2^k) :
+    (gates.map (encodeGateBits k)).mapM (decodeGateBits k) = some gates := by
+  induction gates with
+  | nil => rfl
+  | cons g gs ih =>
+    have hg := h g (by simp)
+    simp only [List.map_cons, List.mapM_cons, decodeGateBits_encode k g hg.1 hg.2,
+      ih (by intro g hg; exact h g (by simp [hg])), bind, pure, Option.bind_some]
+
+theorem decodeReferenceBlocks_encode (k : ℕ) (refs : List ℕ) (h : ∀ i ∈ refs, i < 2^k) :
+    (refs.map (PrimeModularGates.encode k)).mapM (decodeReferenceBits k) = some refs := by
+  induction refs with
+  | nil => rfl
+  | cons i refs ih =>
+    simp only [List.map_cons, List.mapM_cons, decodeReferenceBits_encode k i (h i (by simp)),
+      ih (by intro i hi; exact h i (by simp [hi])), bind, pure, Option.bind_some]
+
+theorem decodeNetlistBits_encode (k : ℕ) (p : CompiledWord)
+    (hg : ∀ g ∈ p.gates, g.left < 2^k ∧ g.right < 2^k) (ho : ∀ i ∈ p.outputs, i < 2^k) :
+    decodeNetlistBits (encodeNetlistBits k p) = some p := by
+  simp only [decodeNetlistBits, encodeNetlistBits, decodeGateBlocks_encode k p.gates hg,
+    decodeReferenceBlocks_encode k p.outputs ho, bind, pure, Option.bind_some]
+
+theorem encodeGateBlocks_payload (k : ℕ) (gates : List Gate) :
+    (gates.map (encodeGateBits k)).flatten.length = gates.length*(2+2*k) := by
+  induction gates with
+  | nil => simp
+  | cons g gs ih =>
+    simp only [List.map_cons, List.flatten_cons, List.length_append, encodeGateBits_length, ih, List.length_cons]
+    ring
+
+theorem encodeReferenceBlocks_payload (k : ℕ) (refs : List ℕ) :
+    (refs.map (PrimeModularGates.encode k)).flatten.length = refs.length*k := by
+  induction refs with
+  | nil => simp
+  | cons i refs ih =>
+    simp only [List.map_cons, List.flatten_cons, List.length_append, PrimeModularGates.encode_length, ih, List.length_cons]
+    ring
+
+theorem encodeNetlistBits_payload (k : ℕ) (p : CompiledWord) :
+    (encodeNetlistBits k p).payloadBits = p.gates.length*(2+2*k)+p.outputs.length*k := by
+  simp only [BitNetlist.payloadBits, encodeNetlistBits, encodeGateBlocks_payload, encodeReferenceBlocks_payload]
+
+theorem wellFormed_gate_global_bound (size : ℕ) (gates : List Gate) (h : WellFormed size gates) :
+    ∀ g ∈ gates, g.left < size+gates.length ∧ g.right < size+gates.length := by
+  induction gates generalizing size with
+  | nil => simp
+  | cons head tail ih =>
+    intro g hg
+    simp only [WellFormed] at h
+    rcases List.mem_cons.mp hg with rfl | hg
+    · simp only [List.length_cons]; constructor <;> omega
+    · have hh := ih (size+1) h.2.2 g hg
+      simp only [List.length_cons]
+      constructor <;> omega
+
+theorem decodeNetlistBits_of_valid (size : ℕ) (p : CompiledWord)
+    (hg : WellFormed size p.gates) (ho : ∀ i ∈ p.outputs, i < size+p.gates.length) :
+    decodeNetlistBits (encodeNetlistBits (Nat.size (size+p.gates.length)) p) = some p := by
+  have hb := Nat.lt_size_self (size+p.gates.length)
+  apply decodeNetlistBits_encode
+  · intro g hmem
+    have h := wellFormed_gate_global_bound size p.gates hg g hmem
+    exact ⟨lt_trans h.1 hb, lt_trans h.2 hb⟩
+  · intro i hi
+    exact lt_trans (ho i hi) hb
+
+/-- Public width and counts frame the payload; no allocation/runtime cost is asserted. -/
+def canonicalHowellBits (N width : ℕ) : BitNetlist :=
+  let p := canonicalHowell N width
+  encodeNetlistBits (Nat.size (16*width+2+p.gates.length)) p
+
+theorem canonicalHowellBits_decode (N width : ℕ) :
+    decodeNetlistBits (canonicalHowellBits N width) = some (canonicalHowell N width) :=
+  decodeNetlistBits_of_valid (16*width+2) (canonicalHowell N width)
+    (canonicalHowell_valid N width).1 (canonicalHowell_valid N width).2
+
+theorem canonicalHowellBits_payload (N width : ℕ) :
+    let g := 9*((58*width*width+3*width)*Nat.size (N-2))+1189*width*width+3445*width+559
+    let k := Nat.size (16*width+2+g)
+    (canonicalHowellBits N width).payloadBits = g*(2+2*k)+(width+1)*k := by
+  simp only [canonicalHowellBits, encodeNetlistBits_payload,
+    (canonicalHowell_lengths N width).1, (canonicalHowell_lengths N width).2]
+
+theorem canonicalHowellBits_run {width : ℕ} (N : ℕ) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width) :
+    (decodeNetlistBits (canonicalHowellBits N width)).map (fun p => (runCompiled p (howellInput cells)).value) =
+      some (runHowellWords N cells).value := by
+  rw [canonicalHowellBits_decode]
+  simp only [Option.map_some, runHowellWords, prepareHowellInput_value]
+
+theorem canonicalHowellBits_field {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : 2*N ≤ 2^width) (hr : ∀ r c, PrimeModularGates.wordNat (cells r c) < N) :
+    (decodeNetlistBits (canonicalHowellBits N width)).map
+      (fun p => decodeRecoveryBits width N (runCompiled p (howellInput cells)).value) =
+      some (PrimeHowell.fieldHowell (fun r c => PrimeModularGates.wordValueMod N (cells r c))) := by
+  rw [canonicalHowellBits_decode]
+  simp only [Option.map_some]
+  have h := runHowellWords_field cells hc hr
+  simpa only [runHowellWords, prepareHowellInput_value] using congrArg some h
+
+end NetlistBitStorage
+
+section BinaryAddressLookup
+
+/-- Scan all address bits: a list visit and two Boolean operations per bit. -/
+def zeroAddress : List Bool → Counted Bool
+  | [] => ⟨true, 1⟩
+  | b :: bs =>
+    let tail := zeroAddress bs
+    ⟨(!b) && tail.value, tail.steps+3⟩
+
+theorem zeroAddress_iff (bits : List Bool) :
+    (zeroAddress bits).value = true ↔ PrimeModularGates.decode bits = 0 := by
+  induction bits with
+  | nil => simp [zeroAddress, PrimeModularGates.decode]
+  | cons b bs ih => cases b <;> simp [zeroAddress, PrimeModularGates.decode, ih]
+
+theorem zeroAddress_steps (bits : List Bool) : (zeroAddress bits).steps = 3*bits.length+1 := by
+  induction bits with
+  | nil => rfl
+  | cons b bs ih => simp only [zeroAddress, List.length_cons, ih]; omega
+
+/-- LSB-first decrement. A visited bit and rewritten list cell cost two units.
+The untouched suffix is shared. Zero underflows; lookup only decrements nonzero addresses. -/
+def predAddress : List Bool → Counted (List Bool)
+  | [] => ⟨[], 1⟩
+  | true :: bs => ⟨false :: bs, 2⟩
+  | false :: bs =>
+    let tail := predAddress bs
+    ⟨true :: tail.value, tail.steps+2⟩
+
+theorem predAddress_length (bits : List Bool) : (predAddress bits).value.length = bits.length := by
+  induction bits with
+  | nil => rfl
+  | cons b bs ih => cases b <;> simp only [predAddress, List.length_cons, ih]
+
+theorem predAddress_steps_le (bits : List Bool) : (predAddress bits).steps ≤ 2*bits.length+1 := by
+  induction bits with
+  | nil => simp [predAddress]
+  | cons b bs ih => cases b <;> simp only [predAddress, List.length_cons] <;> omega
+
+theorem predAddress_decode (bits : List Bool) (h : 0 < PrimeModularGates.decode bits) :
+    PrimeModularGates.decode (predAddress bits).value = PrimeModularGates.decode bits-1 := by
+  induction bits with
+  | nil => simp [PrimeModularGates.decode] at h
+  | cons b bs ih =>
+    cases b with
+    | false =>
+      have ht : 0 < PrimeModularGates.decode bs := by
+        simp only [PrimeModularGates.decode, Bool.toNat_false, Nat.zero_add] at h
+        omega
+      simp only [predAddress, PrimeModularGates.decode, Bool.toNat_false, Bool.toNat_true, Nat.zero_add, ih ht]
+      omega
+    | true => simp only [predAddress, PrimeModularGates.decode, Bool.toNat_false, Bool.toNat_true, Nat.zero_add]; omega
+
+/-- Wire traversal using only address-bit zero tests and decrements, not Nat decoding.
+A wire dispatch costs one, plus the explicitly counted address operations. -/
+def readBinaryWire : List Bool → List Bool → Counted Bool
+  | [], _ => ⟨false, 1⟩
+  | b :: bs, address =>
+    let zero := zeroAddress address
+    if zero.value then ⟨b, zero.steps+1⟩
+    else
+      let next := predAddress address
+      let tail := readBinaryWire bs next.value
+      ⟨tail.value, zero.steps+next.steps+tail.steps+1⟩
+
+theorem readBinaryWire_value (wires address : List Bool) :
+    (readBinaryWire wires address).value = (readWire wires (PrimeModularGates.decode address)).value := by
+  induction wires generalizing address with
+  | nil => rfl
+  | cons b bs ih =>
+    by_cases hd : PrimeModularGates.decode address = 0
+    · have hz := (zeroAddress_iff address).mpr hd
+      simp only [readBinaryWire, hz, ↓reduceIte, hd, readWire]
+    · have hz : (zeroAddress address).value = false := by
+        apply Bool.eq_false_iff.mpr
+        intro h
+        exact hd ((zeroAddress_iff address).mp h)
+      have hpos : 0 < PrimeModularGates.decode address := Nat.pos_of_ne_zero hd
+      have hdec := predAddress_decode address hpos
+      have hw : PrimeModularGates.decode address = Nat.succ (PrimeModularGates.decode address-1) := by omega
+      simp only [readBinaryWire, hz, Bool.false_eq_true, ↓reduceIte, ih, hdec]
+      conv_rhs => rw [hw]
+      rfl
+
+theorem readBinaryWire_steps_refine (wires address : List Bool) :
+    (readBinaryWire wires address).steps ≤
+      (5*address.length+3)*(readWire wires (PrimeModularGates.decode address)).steps := by
+  induction wires generalizing address with
+  | nil => simp only [readBinaryWire, readWire, Nat.mul_one]; omega
+  | cons b bs ih =>
+    by_cases hd : PrimeModularGates.decode address = 0
+    · have hz := (zeroAddress_iff address).mpr hd
+      simp only [readBinaryWire, hz, ↓reduceIte, hd, readWire, zeroAddress_steps, Nat.mul_one]
+      omega
+    · have hz : (zeroAddress address).value = false := by
+        apply Bool.eq_false_iff.mpr
+        intro h
+        exact hd ((zeroAddress_iff address).mp h)
+      have hpos : 0 < PrimeModularGates.decode address := Nat.pos_of_ne_zero hd
+      have hdec := predAddress_decode address hpos
+      have hw : PrimeModularGates.decode address = Nat.succ (PrimeModularGates.decode address-1) := by omega
+      have hread : (readWire (b :: bs) (PrimeModularGates.decode address)).steps =
+          (readWire bs (PrimeModularGates.decode address-1)).steps+1 := by
+        conv_lhs => rw [hw]
+        rfl
+      have ht := ih (predAddress address).value
+      rw [predAddress_length, hdec] at ht
+      have hp := predAddress_steps_le address
+      simp only [readBinaryWire, hz, Bool.false_eq_true, ↓reduceIte, zeroAddress_steps, hread]
+      nlinarith
+
+theorem readBinaryWire_steps_le (wires address : List Bool) :
+    (readBinaryWire wires address).steps ≤
+      (5*address.length+3)*(min (PrimeModularGates.decode address) wires.length+1) := by
+  simpa only [readWire_steps] using readBinaryWire_steps_refine wires address
+
+theorem readBinaryWire_encode (wires : List Bool) (k i : ℕ) (hi : i < 2^k) :
+    (readBinaryWire wires (PrimeModularGates.encode k i)).value = wires.getD i false := by
+  rw [readBinaryWire_value, readWire_value, PrimeModularGates.encode_mod, Nat.mod_eq_of_lt hi]
+
+theorem readBinaryWire_encode_steps (wires : List Bool) (k i : ℕ) (hi : i < 2^k) :
+    (readBinaryWire wires (PrimeModularGates.encode k i)).steps ≤ (5*k+3)*(min i wires.length+1) := by
+  simpa only [PrimeModularGates.encode_length, PrimeModularGates.encode_mod, Nat.mod_eq_of_lt hi] using
+    readBinaryWire_steps_le wires (PrimeModularGates.encode k i)
+
+end BinaryAddressLookup
+
+section BinaryGateExecution
+
+/-- The unary width template avoids arithmetic on a runtime width counter.
+Each copied prefix bit costs one paired template/input dispatch and one cell construction. -/
+def splitBitPrefix : List Unit → List Bool → Counted (Option (List Bool × List Bool))
+  | [], bits => ⟨some ([],bits), 1⟩
+  | _ :: _, [] => ⟨none, 1⟩
+  | _ :: shape, b :: bits =>
+    let tail := splitBitPrefix shape bits
+    ⟨tail.value.map (fun pair => (b :: pair.1, pair.2)), tail.steps+2⟩
+
+theorem splitBitPrefix_steps_le (shape : List Unit) (bits : List Bool) :
+    (splitBitPrefix shape bits).steps ≤ 2*shape.length+1 := by
+  induction shape generalizing bits with
+  | nil => simp [splitBitPrefix]
+  | cons u shape ih =>
+    cases bits with
+    | nil => simp [splitBitPrefix]
+    | cons b bits => simp only [splitBitPrefix, List.length_cons]; have h := ih bits; omega
+
+theorem splitBitPrefix_append (shape : List Unit) (front tail : List Bool) (h : front.length = shape.length) :
+    splitBitPrefix shape (front ++ tail) = ⟨some (front,tail), 2*shape.length+1⟩ := by
+  induction shape generalizing front with
+  | nil => have hf : front = [] := List.eq_nil_of_length_eq_zero h; subst front; rfl
+  | cons u shape ih =>
+    cases front with
+    | nil => simp at h
+    | cons b front =>
+      have hl : front.length = shape.length := by simpa using h
+      simp only [List.cons_append, splitBitPrefix, ih front hl, Option.map_some, List.length_cons]
+      congr 1
+
+theorem splitBitPrefix_short (shape : List Unit) (bits : List Bool) (h : bits.length < shape.length) :
+    (splitBitPrefix shape bits).value = none := by
+  induction shape generalizing bits with
+  | nil => simp at h
+  | cons u shape ih =>
+    cases bits with
+    | nil => rfl
+    | cons b bits =>
+      have hl : bits.length < shape.length := by simpa using h
+      simp only [splitBitPrefix, ih bits hl, Option.map_none]
+
+theorem splitBitPrefix_encode_append (shape : List Unit) (i : ℕ) (tail : List Bool) :
+    splitBitPrefix shape (PrimeModularGates.encode shape.length i ++ tail) =
+      ⟨some (PrimeModularGates.encode shape.length i,tail), 2*shape.length+1⟩ :=
+  splitBitPrefix_append shape _ tail (PrimeModularGates.encode_length _ _)
+
+theorem splitBitPrefix_encode (shape : List Unit) (i : ℕ) :
+    splitBitPrefix shape (PrimeModularGates.encode shape.length i) =
+      ⟨some (PrimeModularGates.encode shape.length i,[]), 2*shape.length+1⟩ := by
+  simpa only [List.append_nil] using splitBitPrefix_encode_append shape i []
+
+/-- Execute a fixed-width gate block without decoding its references into Nat.
+The fixed overhead counts two opcode visits, branch dispatches and the Boolean operation. -/
+def runBinaryGate (shape : List Unit) (block wires : List Bool) : Counted (Option Bool) :=
+  match block with
+  | [] => ⟨none, 1⟩
+  | [_] => ⟨none, 2⟩
+  | a :: b :: payload =>
+    let opcode := match a, b with
+      | false, false => some Op.xor
+      | true, false => some Op.and
+      | false, true => some Op.or
+      | true, true => none
+    match opcode with
+    | none => ⟨none, 3⟩
+    | some op =>
+      let first := splitBitPrefix shape payload
+      match first.value with
+      | none => ⟨none, first.steps+4⟩
+      | some (left, rest) =>
+        let second := splitBitPrefix shape rest
+        match second.value with
+        | none => ⟨none, first.steps+second.steps+5⟩
+        | some (_, _ :: _) => ⟨none, first.steps+second.steps+5⟩
+        | some (right, []) =>
+          let l := readBinaryWire wires left
+          let r := readBinaryWire wires right
+          ⟨some (op.apply l.value r.value), first.steps+second.steps+l.steps+r.steps+6⟩
+
+theorem runBinaryGate_encode (shape : List Unit) (g : Gate) (wires : List Bool) :
+    runBinaryGate shape (encodeGateBits shape.length g) wires =
+      let l := readBinaryWire wires (PrimeModularGates.encode shape.length g.left)
+      let r := readBinaryWire wires (PrimeModularGates.encode shape.length g.right)
+      ⟨some (g.op.apply l.value r.value), 4*shape.length+8+l.steps+r.steps⟩ := by
+  cases g with
+  | mk op l r =>
+    cases op <;> simp only [encodeGateBits, List.cons_append, List.nil_append, runBinaryGate,
+      splitBitPrefix_encode_append, splitBitPrefix_encode]
+    all_goals congr 1
+    all_goals omega
+
+theorem runBinaryGate_value (shape : List Unit) (g : Gate) (wires : List Bool)
+    (hl : g.left < 2^shape.length) (hr : g.right < 2^shape.length) :
+    (runBinaryGate shape (encodeGateBits shape.length g) wires).value = some (evalGate g wires) := by
+  rw [runBinaryGate_encode]
+  simp only [readBinaryWire_encode wires shape.length g.left hl,
+    readBinaryWire_encode wires shape.length g.right hr, evalGate]
+
+theorem runBinaryGate_steps_refine (shape : List Unit) (g : Gate) (wires : List Bool)
+    (hl : g.left < 2^shape.length) (hr : g.right < 2^shape.length) :
+    (runBinaryGate shape (encodeGateBits shape.length g) wires).steps ≤
+      4*shape.length+8+(5*shape.length+3)*(min g.left wires.length+min g.right wires.length+2) := by
+  rw [runBinaryGate_encode]
+  have hleft := readBinaryWire_encode_steps wires shape.length g.left hl
+  have hright := readBinaryWire_encode_steps wires shape.length g.right hr
+  nlinarith
+
+theorem runBinaryGate_steps_le (shape : List Unit) (g : Gate) (wires : List Bool)
+    (hl : g.left < 2^shape.length) (hr : g.right < 2^shape.length) :
+    (runBinaryGate shape (encodeGateBits shape.length g) wires).steps ≤
+      4*shape.length+8+2*(5*shape.length+3)*(wires.length+1) := by
+  have h := runBinaryGate_steps_refine shape g wires hl hr
+  have hleft := Nat.min_le_right g.left wires.length
+  have hright := Nat.min_le_right g.right wires.length
+  nlinarith
+
+theorem runBinaryGate_reserved (shape : List Unit) (payload wires : List Bool) :
+    runBinaryGate shape (true :: true :: payload) wires = ⟨none,3⟩ := rfl
+
+theorem runBinaryGate_surplus (shape : List Unit) (g : Gate) (extra wires : List Bool) (h : extra ≠ []) :
+    (runBinaryGate shape (encodeGateBits shape.length g ++ extra) wires).value = none := by
+  cases extra with
+  | nil => contradiction
+  | cons b extra =>
+    cases g with
+    | mk op l r =>
+      cases op <;> simp only [encodeGateBits, List.append_assoc, List.cons_append, List.nil_append,
+        runBinaryGate, splitBitPrefix_encode_append]
+
+end BinaryGateExecution
+
+section BinaryProgramExecution
+
+/-- Gate dispatch and insertion each cost one; malformed blocks stop execution. -/
+def runBinaryGates (shape : List Unit) : List (List Bool) → List Bool → Counted (Option (List Bool))
+  | [], wires => ⟨some wires, 1⟩
+  | block :: blocks, wires =>
+    let head := runBinaryGate shape block wires
+    match head.value with
+    | none => ⟨none, head.steps+1⟩
+    | some b =>
+      let tail := runBinaryGates shape blocks (b :: wires)
+      ⟨tail.value, head.steps+tail.steps+2⟩
+
+theorem runBinaryGates_value (shape : List Unit) (gates : List Gate) (wires : List Bool)
+    (h : ∀ g ∈ gates, g.left < 2^shape.length ∧ g.right < 2^shape.length) :
+    (runBinaryGates shape (gates.map (encodeGateBits shape.length)) wires).value = some (eval gates wires) := by
+  induction gates generalizing wires with
+  | nil => rfl
+  | cons g gs ih =>
+    have hg := h g (by simp)
+    have ht : ∀ g ∈ gs, g.left < 2^shape.length ∧ g.right < 2^shape.length := by
+      intro g hg; exact h g (by simp [hg])
+    simp only [List.map_cons, runBinaryGates, runBinaryGate_value shape g wires hg.1 hg.2, ih _ ht, eval]
+
+theorem runBinaryGates_steps_le (shape : List Unit) (gates : List Gate) (wires : List Bool)
+    (h : ∀ g ∈ gates, g.left < 2^shape.length ∧ g.right < 2^shape.length) :
+    (runBinaryGates shape (gates.map (encodeGateBits shape.length)) wires).steps ≤
+      1+gates.length*(4*shape.length+10+2*(5*shape.length+3)*(wires.length+gates.length+1)) := by
+  induction gates generalizing wires with
+  | nil => simp [runBinaryGates]
+  | cons g gs ih =>
+    have hg := h g (by simp)
+    have ht : ∀ g ∈ gs, g.left < 2^shape.length ∧ g.right < 2^shape.length := by
+      intro g hg; exact h g (by simp [hg])
+    have hh := runBinaryGate_steps_le shape g wires hg.1 hg.2
+    have hhval := runBinaryGate_value shape g wires hg.1 hg.2
+    have hhTail := ih (evalGate g wires :: wires) ht
+    simp only [List.length_cons] at hhTail
+    simp only [List.map_cons, runBinaryGates, hhval, List.length_cons]
+    nlinarith
+
+/-- Parse one output reference, rejecting short or surplus blocks. -/
+def readBinaryOutput (shape : List Unit) (block wires : List Bool) : Counted (Option Bool) :=
+  let parsed := splitBitPrefix shape block
+  match parsed.value with
+  | none => ⟨none, parsed.steps+1⟩
+  | some (_, _ :: _) => ⟨none, parsed.steps+1⟩
+  | some (address, []) =>
+    let value := readBinaryWire wires address
+    ⟨some value.value, parsed.steps+value.steps+2⟩
+
+theorem readBinaryOutput_encode (shape : List Unit) (i : ℕ) (wires : List Bool) :
+    readBinaryOutput shape (PrimeModularGates.encode shape.length i) wires =
+      let value := readBinaryWire wires (PrimeModularGates.encode shape.length i)
+      ⟨some value.value, 2*shape.length+3+value.steps⟩ := by
+  simp only [readBinaryOutput, splitBitPrefix_encode]
+  congr 1
+  omega
+
+theorem readBinaryOutput_value (shape : List Unit) (i : ℕ) (wires : List Bool) (hi : i < 2^shape.length) :
+    (readBinaryOutput shape (PrimeModularGates.encode shape.length i) wires).value = some (wires.getD i false) := by
+  rw [readBinaryOutput_encode]
+  simp only [readBinaryWire_encode wires shape.length i hi]
+
+theorem readBinaryOutput_steps_le (shape : List Unit) (i : ℕ) (wires : List Bool) (hi : i < 2^shape.length) :
+    (readBinaryOutput shape (PrimeModularGates.encode shape.length i) wires).steps ≤
+      2*shape.length+3+(5*shape.length+3)*(wires.length+1) := by
+  rw [readBinaryOutput_encode]
+  have h := readBinaryWire_encode_steps wires shape.length i hi
+  have hm := Nat.min_le_right i wires.length
+  nlinarith
+
+/-- Output dispatch and list construction each cost one. -/
+def gatherBinaryOutputs (shape : List Unit) (wires : List Bool) : List (List Bool) → Counted (Option (List Bool))
+  | [] => ⟨some [], 1⟩
+  | block :: blocks =>
+    let head := readBinaryOutput shape block wires
+    match head.value with
+    | none => ⟨none, head.steps+1⟩
+    | some b =>
+      let tail := gatherBinaryOutputs shape wires blocks
+      ⟨tail.value.map (fun bits => b :: bits), head.steps+tail.steps+2⟩
+
+theorem gatherBinaryOutputs_value (shape : List Unit) (wires : List Bool) (refs : List ℕ)
+    (h : ∀ i ∈ refs, i < 2^shape.length) :
+    (gatherBinaryOutputs shape wires (refs.map (PrimeModularGates.encode shape.length))).value =
+      some (readOutputs wires refs) := by
+  induction refs with
+  | nil => rfl
+  | cons i refs ih =>
+    have hi := h i (by simp)
+    have ht : ∀ i ∈ refs, i < 2^shape.length := by intro i hi; exact h i (by simp [hi])
+    simp only [List.map_cons, gatherBinaryOutputs, readBinaryOutput_value shape i wires hi, ih ht,
+      Option.map_some, readOutputs, List.map_cons]
+
+theorem gatherBinaryOutputs_steps_le (shape : List Unit) (wires : List Bool) (refs : List ℕ)
+    (h : ∀ i ∈ refs, i < 2^shape.length) :
+    (gatherBinaryOutputs shape wires (refs.map (PrimeModularGates.encode shape.length))).steps ≤
+      1+refs.length*(2*shape.length+5+(5*shape.length+3)*(wires.length+1)) := by
+  induction refs with
+  | nil => simp [gatherBinaryOutputs]
+  | cons i refs ih =>
+    have hi := h i (by simp)
+    have ht : ∀ i ∈ refs, i < 2^shape.length := by intro i hi; exact h i (by simp [hi])
+    have hh := readBinaryOutput_steps_le shape i wires hi
+    have htail := ih ht
+    simp only [List.map_cons, gatherBinaryOutputs, readBinaryOutput_value shape i wires hi, List.length_cons]
+    nlinarith
+
+/-- One phase dispatch is charged between execution and gathering. -/
+def runBinaryProgram (shape : List Unit) (gateBlocks outputBlocks : List (List Bool)) (wires : List Bool) :
+    Counted (Option (List Bool)) :=
+  let evaluated := runBinaryGates shape gateBlocks wires
+  match evaluated.value with
+  | none => ⟨none, evaluated.steps+1⟩
+  | some state =>
+    let gathered := gatherBinaryOutputs shape state outputBlocks
+    ⟨gathered.value, evaluated.steps+gathered.steps+1⟩
+
+theorem runBinaryProgram_value (shape : List Unit) (p : CompiledWord) (wires : List Bool)
+    (hg : ∀ g ∈ p.gates, g.left < 2^shape.length ∧ g.right < 2^shape.length)
+    (ho : ∀ i ∈ p.outputs, i < 2^shape.length) :
+    (runBinaryProgram shape (p.gates.map (encodeGateBits shape.length))
+      (p.outputs.map (PrimeModularGates.encode shape.length)) wires).value = some (runCompiled p wires).value := by
+  simp only [runBinaryProgram, runBinaryGates_value shape p.gates wires hg,
+    gatherBinaryOutputs_value shape _ p.outputs ho, runCompiled_value]
+
+theorem runBinaryProgram_steps_le (shape : List Unit) (p : CompiledWord) (wires : List Bool)
+    (hg : ∀ g ∈ p.gates, g.left < 2^shape.length ∧ g.right < 2^shape.length)
+    (ho : ∀ i ∈ p.outputs, i < 2^shape.length) :
+    (runBinaryProgram shape (p.gates.map (encodeGateBits shape.length))
+      (p.outputs.map (PrimeModularGates.encode shape.length)) wires).steps ≤
+      3+p.gates.length*(4*shape.length+10+2*(5*shape.length+3)*(wires.length+p.gates.length+1))+
+        p.outputs.length*(2*shape.length+5+(5*shape.length+3)*(wires.length+p.gates.length+1)) := by
+  have he := runBinaryGates_steps_le shape p.gates wires hg
+  have hout := gatherBinaryOutputs_steps_le shape (eval p.gates wires) p.outputs ho
+  rw [eval_length] at hout
+  simp only [runBinaryProgram, runBinaryGates_value shape p.gates wires hg]
+  omega
+
+/-- Execute framed blocks with a supplied public address width. Template creation is uncharged. -/
+def runEncodedNetlist (p : BitNetlist) (wires : List Bool) : Counted (Option (List Bool)) :=
+  runBinaryProgram (List.replicate p.addressWidth ()) p.gateBlocks p.outputBlocks wires
+
+theorem runEncodedNetlist_encode_value (k : ℕ) (p : CompiledWord) (wires : List Bool)
+    (hg : ∀ g ∈ p.gates, g.left < 2^k ∧ g.right < 2^k) (ho : ∀ i ∈ p.outputs, i < 2^k) :
+    (runEncodedNetlist (encodeNetlistBits k p) wires).value = some (runCompiled p wires).value := by
+  have h := runBinaryProgram_value (List.replicate k ()) p wires
+    (by simpa only [List.length_replicate] using hg) (by simpa only [List.length_replicate] using ho)
+  simpa only [runEncodedNetlist, encodeNetlistBits, List.length_replicate] using h
+
+theorem runEncodedNetlist_encode_steps (k : ℕ) (p : CompiledWord) (wires : List Bool)
+    (hg : ∀ g ∈ p.gates, g.left < 2^k ∧ g.right < 2^k) (ho : ∀ i ∈ p.outputs, i < 2^k) :
+    (runEncodedNetlist (encodeNetlistBits k p) wires).steps ≤
+      3+p.gates.length*(4*k+10+2*(5*k+3)*(wires.length+p.gates.length+1))+
+        p.outputs.length*(2*k+5+(5*k+3)*(wires.length+p.gates.length+1)) := by
+  have h := runBinaryProgram_steps_le (List.replicate k ()) p wires
+    (by simpa only [List.length_replicate] using hg) (by simpa only [List.length_replicate] using ho)
+  simpa only [runEncodedNetlist, encodeNetlistBits, List.length_replicate] using h
+
+theorem valid_netlist_reference_fit (size : ℕ) (p : CompiledWord)
+    (hg : WellFormed size p.gates) (ho : ∀ i ∈ p.outputs, i < size+p.gates.length) :
+    (∀ g ∈ p.gates, g.left < 2^Nat.size (size+p.gates.length) ∧ g.right < 2^Nat.size (size+p.gates.length)) ∧
+      ∀ i ∈ p.outputs, i < 2^Nat.size (size+p.gates.length) := by
+  have hb := Nat.lt_size_self (size+p.gates.length)
+  constructor
+  · intro g hmem
+    have h := wellFormed_gate_global_bound size p.gates hg g hmem
+    exact ⟨lt_trans h.1 hb, lt_trans h.2 hb⟩
+  · intro i hi
+    exact lt_trans (ho i hi) hb
+
+/-- Materialized-word copying plus binary block execution. Compilation, encoding,
+framing and public-template construction remain outside this counter. -/
+def runHowellBinaryWords {width : ℕ} (N : ℕ) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width) :
+    Counted (Option (List Bool)) :=
+  let input := prepareHowellInput cells
+  let result := runEncodedNetlist (canonicalHowellBits N width) input.value
+  ⟨result.value, input.steps+result.steps⟩
+
+theorem runHowellBinaryWords_value {width : ℕ} (N : ℕ) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width) :
+    (runHowellBinaryWords N cells).value = some (runHowellWords N cells).value := by
+  have hf := valid_netlist_reference_fit (16*width+2) (canonicalHowell N width)
+    (canonicalHowell_valid N width).1 (canonicalHowell_valid N width).2
+  have h := runEncodedNetlist_encode_value (Nat.size (16*width+2+(canonicalHowell N width).gates.length))
+    (canonicalHowell N width) (howellInput cells) hf.1 hf.2
+  simpa only [runHowellBinaryWords, runHowellWords, canonicalHowellBits, prepareHowellInput_value] using h
+
+theorem runHowellBinaryWords_steps_le {width : ℕ} (N : ℕ) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width) :
+    let g := 9*((58*width*width+3*width)*Nat.size (N-2))+1189*width*width+3445*width+559
+    let k := Nat.size (16*width+2+g)
+    (runHowellBinaryWords N cells).steps ≤ 16*(width+2)+5+
+      (3+g*(4*k+10+2*(5*k+3)*(16*width+2+g+1))+
+        (width+1)*(2*k+5+(5*k+3)*(16*width+2+g+1))) := by
+  have hf := valid_netlist_reference_fit (16*width+2) (canonicalHowell N width)
+    (canonicalHowell_valid N width).1 (canonicalHowell_valid N width).2
+  have h := runEncodedNetlist_encode_steps (Nat.size (16*width+2+(canonicalHowell N width).gates.length))
+    (canonicalHowell N width) (howellInput cells) hf.1 hf.2
+  have h' := Nat.add_le_add_left h (16*(width+2)+5)
+  simpa only [runHowellBinaryWords, canonicalHowellBits, prepareHowellInput_value, prepareHowellInput_steps,
+    howellInput_length, (canonicalHowell_lengths N width).1, (canonicalHowell_lengths N width).2] using h'
+
+theorem runHowellBinaryWords_field {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : 2*N ≤ 2^width) (hr : ∀ r c, PrimeModularGates.wordNat (cells r c) < N) :
+    (runHowellBinaryWords N cells).value.map (decodeRecoveryBits width N) =
+      some (PrimeHowell.fieldHowell (fun r c => PrimeModularGates.wordValueMod N (cells r c))) := by
+  rw [runHowellBinaryWords_value, Option.map_some, runHowellWords_field cells hc hr]
+
+end BinaryProgramExecution
 
 end TensorBoundaryBounds.BooleanNetlist

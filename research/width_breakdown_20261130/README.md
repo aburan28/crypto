@@ -24,9 +24,10 @@ reduction or adding a hash changes the width. All three are negative.
 | b×b integer product | 14 / 49 | 18 / 97 | 23 / 139 | 30 / 347 | 1.0 |
 | **b×b modular product** | **16 / 48** | **22 / 118** | **26 / 143** | **36 / 320** | **1.25** |
 | curve check y² = x³+ax+b | 19 / 62 | 26 / 113 | 33 / 200 | – | 1.17 |
-| S3, integer-expanded | 25 / 115 | 36 / 159 | 43 / 255 | – | 1.5 |
+| S3, integer-expanded | 25 / 121 | 35 / 151 | 44 / 221 | – | 1.5 |
 | S3 modular (`semaev-s3-smallx`, census) | 22 / 71 | 31 / 122 | 39 / 180 | 51 / 401 | 2.0 |
 | x-only (`xonly-smallx`, PR #6189) | 20 / 82 | 27 / 116 | 35 / 220 | 51 / 419 | 1.94 |
+| x-only, integer-expanded | 24 / 94 | 34 / 168 | 43 / 205 | – | 1.6 |
 
 ## Karatsuba layout at the gadget level (w=16: one recursion level; w=24: two)
 
@@ -54,6 +55,25 @@ reduction or adding a hash changes the width. All three are negative.
 the affine hash `H(x) = αx + β mod s < τ` costs one modular product per
 factor-base point and makes the width slightly worse.
 
+## Relation gadget attribution (minimal x-only replica, schoolbook)
+
+Each variable×variable product of the x-only relation replaced by a free bus,
+one at a time (diagnostics, not sound relations):
+
+| variant | b=8 | b=12 |
+|---|---|---|
+| full identity | 18 / 66 | 26 / 112 |
+| `x_R·x_D` product removed | 17 / 65 | 24 / 112 |
+| `(x1x2−a)²` squaring removed | 18 / 71 | 25 / 111 |
+| `(x2−x1)²` squaring removed | 16 / 62 | 22 / 115 |
+| S3 form (no difference point) | 21 / 83 | 29 / 124 |
+
+No single product dominates: each removal lowers the rigorous bound by 1–4.
+The width is a collective effect of four chained products sharing operand
+buses. The minimal replica is slightly narrower than the census
+`xonly-smallx` (18/26 vs 20/27) because the census variant also enforces the
+curve equation on `A1`, `A2` and `D`; the checks cost about 2.
+
 ## Findings
 
 1. **Adds and constant products are thin** (width 4–9 at every size). All of
@@ -65,7 +85,10 @@ factor-base point and makes the width slightly worse.
    for one product. Chaining products through shared operand buses adds
    ~0.7b.
 4. **Deferring the reduction is worse.** In the integer-expanded S3 the narrow
-   source buses fan out across wide ripple sums at every position.
+   source buses fan out across wide ripple sums at every position. (The free
+   quotient is sized `w − b + 1` bits; an earlier revision used a quotient
+   too narrow for a complete encoding — the rows above are the corrected,
+   complete-gadget measurements. The conclusion is unchanged.)
 5. **Divide-and-conquer layout does not lower the rigorous bound.** Karatsuba
    raises the lower bound and only improves the heuristic upper: its half-sum
    buses `a0 + a1` add fill-in. Toom-3's evaluation buses couple all three

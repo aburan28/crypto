@@ -24,6 +24,39 @@ Previous pinned goal: Develop and independently validate a Rust index-calculus m
 Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrough for the DLP in Jacobians of genus g >= 2 hyperelliptic curves over prime fields: a measured, fully charged improvement in exponent or constant over the lab's best index calculus, and over matched rho where IC already wins. Targets: genus 3 prime-order Jacobians (exponent 1 via a transfer to a plane quartic and Diem's index calculus, against 4/3 for double large prime and 3/2 for rho), genus 2 (no known IC beats rho's exponent, so constants and structure), and the genus-g exponent ladder. (Owner, 2026-11-20. Previous goal, kept for reference: subexponential IC for ordinary elliptic curves over prime fields.)
 
 ## Active items
+
+- [x] Package reproducible end-to-end control and obligation coverage (Codex, started 2026-12-01, branch codex/ecdlp-reproduce-20261201, PR #6380).
+
+- [x] Extract pure transcript transitions and certified scalar outputs (Codex, started 2026-12-01, branch codex/ecdlp-pure-transcript-20261201, PR #6378).
+
+- [x] Certify raw coordinate/certificate-record scalar recovery (Codex, started 2026-12-01, branch codex/ecdlp-raw-record-20261201, PR #6377).
+
+- [x] Count relation-oracle candidate reads and rejection tests (Codex, started 2026-12-01, branch codex/ecdlp-oracle-costs-20261201, PR #6375).
+
+- [x] Count matrix assembly and native certificate checks (Codex, started 2026-12-01, branch codex/ecdlp-certificate-costs-20261201, PR #6373).
+
+- [x] Count retained relation/tag storage and trailing accepts (Codex, started 2026-12-01, branch codex/ecdlp-collection-costs-20261201, PR #6371).
+
+- [x] Count Howell recovery searches and logical storage (Codex, started 2026-12-01, branch codex/ecdlp-howell-costs-20261201, PR #6370).
+
+- [x] Count pivot searches and logical storage in matrix kernels (Codex, started 2026-12-01, branch codex/ecdlp-matrix-costs-20261201, PR #6368).
+
+- [x] Count deterministic tag and binary arithmetic control work (Codex, started 2026-12-01, branch codex/ecdlp-tag-control-costs-20261201, PR #6367).
+
+- [x] Count modular additions, subtractions and reductions in ECDLP arithmetic (Codex, started 2026-12-01, branch codex/ecdlp-modular-costs-20261201, PR #6366).
+
+- [x] Charge setup validation and reconcile ECDLP phase arithmetic across retries (Codex, started 2026-12-01, branch codex/ecdlp-phase-ledger-20261201, PR #6364).
+
+- [x] Certify decoded certificate field acceptance (Codex, started 2026-12-01, branch codex/ecdlp-field-decoder-20261201, PR #6362).
+
+- [x] Discharge toy curve torsion in executable certificate soundness (Codex, started 2026-12-01, branch codex/ecdlp-toy-torsion-20261201, PR #6360).
+
+- [x] Connect executable certificate acceptance to scalar soundness (Codex, started 2026-12-01, branch codex/ecdlp-acceptance-check-20261201, PR #6359).
+
+- [x] Compose certified relation kernels with executable Howell recovery soundness (Codex, started 2026-12-01, branch codex/ecdlp-recovery-soundness-20261201, PR #6356).
+- [x] Graph-IC end-to-end with L1+C1 descent, then L2 (done 2026-12-01: exploratory composition of the 128 run-1 targets; end to end 0.706 of base; collection is 69% of cost; L2 bounded out for single targets; e2e-l1c1/) (claude, started 2026-12-01, branch aburan28/charming-clarke-qfc2gp)
+- [x] L1 x C1 wall-time replication on a Runpod CPU pod (done 2026-12-01: host turned out to be shared, so INDICATIVE; R_L1C1 wall 0.307, all gates pass; results in l1c1-cost/amendment-2/runs/) (Amendment 2 to the frozen l1c1-cost protocol; owner chose Runpod for runs 2026-12-01) (claude, started 2026-12-01, branch aburan28/charming-clarke-qfc2gp)
+- [x] Reduce the mapped S59 pilot footprint (Codex, completed 2026-12-01). The opt-in Fp64 build in crypto #6314 met the local 50% peak-RSS target. The 20% sustained throughput target remains open. See crypto #6309.
 - [x] L1 x C1 descent-cost run: resume amendment after two container-restart interruptions, then finish the frozen run (done 2026-12-01: 128 targets, every control passed; counted R_L1C1 0.284, L1 and C1 MATERIAL-REDUCTION, COMPOSES; results in research/extension_ic_graph_20261115/leads-20261118/l1c1-cost/runs/) (claude, started 2026-12-01, branch aburan28/charming-clarke-qfc2gp). [pcc:unverified]
 - [x] Optimize and replay generic F4 residual rows on S59 (Codex, completed 2026-12-01, PR #6265). All 33,216 attempted targets retained paired outcomes. The row changes remain opt-in and the local performance targets remain unmet.
 - [x] Compile subtraction with verified no-borrow output (Codex, started 2026-12-01, branch codex/howell-subtract-netlist-20261201)
@@ -854,6 +887,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Cut the multi-target IC's table-build cost at 2^36 (batched in-order inserts, zero-encoded empty slots; measured against tuned rho) (claude, started 2026-11-19, branch aburan28/youthful-hopper-hfrwkd, PR #4747): measured 2026-11-19, IC 0.90–0.92x at 2^36; distance to rho host-dependent; bench record close awaits main's malformed hec record
 
 - [x] Land round-7 prime-field IC closure results (PKM m8-10, cost-rule correction, F4 degree bound, BKK, lifting heights) (Claude, completed 2026-11-18, branch claude/prime-field-techniques-89ma6o)
+- [x] Land round-8 prime-field IC closure results (PKM m10 B-sub KILL, primary inconclusive; F4 size OBSTRUCTION; lifting coefficient-bound follow-up) (Claude, completed 2026-12-01, branch claude/prime-field-techniques-89ma6o) [pcc:unverified]
 
 - [x] Reproduce the Kaarelson v2 Theorem 3 coverage bound engine-free: native exact measurement of mean 2-sum coverage over dilations and additive energy E_2/X^2 at p in {1009,4099,10007}, m=2, on prime-order curves (A!=0 and A=0), plus the plain-box u=1 value; compare to the paper's reported 0.39-0.42 and ~4. E_2/X^2=3.86-3.89 reproduces ~4; mean coverage 0.367-0.385 sits just below the band; cross-checked by an independent implementation. Report in research/kaarelson_coverage_20261118 (claude, started 2026-11-18, branch claude/ecdlp-sub-sqrt-algorithm-rp5cvm, PR #4745) [pcc:unverified]
 - [x] Kaarelson coverage follow-up: average coverage over 16 prime-order curves per prime (coverage_multi.cpp, folded into PR #4745). Mean coverage reaches 0.389-0.390 at p>=4099 (paper's 0.39-0.42 lower edge), E_2/X^2=3.98-4.05 (paper's ~4), and cov(u=1) approaches the over-dilation mean as p grows; single-curve values were finite-sample low. First curve reproduces coverage_t3 to all digits
@@ -1162,5 +1196,32 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Compile complete one-row clearing (Codex, started 2026-12-01, branch codex/howell-clear-row-netlist-20261201; registration PR #6294)
 
-- [ ] Compile complete Howell clearing stage (Codex, started 2026-12-01, branch codex/howell-clear-stage-netlist-20261201)
-- [x] Extend the w-walk ladder to 44/48 bits after widening the WalkTable packing (Claude Code, started 2026-12-01, done 2026-12-01, branch claude/bloom-hyperloglog-index-calculus-kh3pgr; research/ic_ladder_wwalk_4448_20261201/: G0 identity passed, wwalk-c2/rho at w=0 1.68 (44) and 1.82 (48), flat across 36-48 bits, N1 held). [pcc:unverified]
+- [x] Compile complete Howell clearing stage (Codex, started 2026-12-01, branch codex/howell-clear-stage-netlist-20261201)
+
+- [x] Compile sequential two-stage Howell netlist (Codex, started 2026-12-01, branch codex/howell-two-stage-netlist-20261201, PR #6304)
+
+- [x] Compile final Howell scalar recovery netlist (Codex, started 2026-12-01, branch codex/howell-recovery-netlist-20261201, PR #6310)
+
+- [x] Compose full four-row Howell netlist (Codex, started 2026-12-01, branch codex/howell-full-netlist-20261201, PR #6313)
+
+- [x] Implement canonical Howell input layout and entry point (Codex, started 2026-12-01, branch codex/howell-input-layout-20261201, PR #6316)
+
+- [x] Encode Howell netlists in fixed-width bit storage (Codex, started 2026-12-01, branch codex/howell-bit-storage-20261201, PR #6321)
+
+- [x] Implement binary-address wire lookup and bit-list cost refinement (Codex, started 2026-12-01, branch codex/binary-wire-lookup-20261201, PR #6325)
+
+- [x] Execute encoded gates with counted binary-reference lookup (Codex, started 2026-12-01, branch codex/binary-gate-execution-20261201, PR #6326)
+
+- [x] Compose full binary-reference program execution and gathering (Codex, started 2026-12-01, branch codex/binary-program-execution-20261201, PR #6331)
+
+- [x] Connect concrete binary Howell execution to scheduled polynomial overhead (Codex, started 2026-12-01, branch codex/howell-binary-budget-20261201, PR #6333)
+
+- [x] Run coordinate-only toy ECDLP collection and Howell recovery controls (Codex, started 2026-12-01, branch codex/ecdlp-end-to-end-control-20261201, PR #6336)
+
+- [x] Exercise planted small-factor-base collection and kernel recovery end to end (Codex, started 2026-12-01, branch codex/ecdlp-planted-collector-20261201, PR #6341)
+
+- [x] Replay encoded collector transcripts through exact Lean interfaces (Codex, started 2026-12-01, branch codex/ecdlp-collector-replay-20261201, PR #6345)
+
+- [x] Check collector point equations with typed Lean elliptic-curve operations (Codex, started 2026-12-01, branch codex/ecdlp-point-replay-20261201, PR #6349)
+
+- [x] Validate native inverse, kernel and scalar certificates in Lean replay (Codex, started 2026-12-01, branch codex/ecdlp-matrix-certificates-20261201, PR #6352)

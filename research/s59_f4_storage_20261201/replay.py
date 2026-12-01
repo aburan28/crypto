@@ -19,6 +19,7 @@ SWITCHES = {
 STUDIES = {
     "storage": ("borrow", "support"),
     "residual": ("stream", "compact"),
+    "executable": (),
 }
 
 def main():
@@ -31,17 +32,25 @@ def main():
     parser.add_argument("--study", choices=tuple(STUDIES), default="storage")
     parser.add_argument("--rounds", type=int, default=1, help="ABBA rounds per pair")
     parser.add_argument("--split", choices=("historical", "development", "held-out"), required=True)
+    parser.add_argument("--cases", nargs="+", help="restrict the selected split to these cases")
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error("--rounds must be positive")
     manifest = Path(__file__).with_name("panel.json").read_bytes()
     panel = json.loads(manifest)
+    cases = [case for case in panel["cases"] if case["split"] == args.split]
+    if args.cases:
+        available = {case["name"] for case in cases}
+        if not set(args.cases) <= available:
+            parser.error("--cases must belong to the selected split")
+        cases = [case for case in cases if case["name"] in args.cases]
     args.out.mkdir(parents=True, exist_ok=False)
     binary = {"baseline": args.baseline.resolve(), "candidate": args.candidate.resolve()}
     measure = args.measure.resolve()
     identity = {
         "study": args.study,
         "rounds": args.rounds,
+        "cases": [case["name"] for case in cases],
         "cpu_affinity": sorted(os.sched_getaffinity(0)),
         "measure_sha256": hashlib.sha256(measure.read_bytes()).hexdigest(),
         "manifest_sha256": hashlib.sha256(manifest).hexdigest(),
@@ -53,9 +62,7 @@ def main():
     }
     (args.out / "identity.json").write_text(json.dumps(identity, indent=2) + "\n")
 
-    for case in panel["cases"]:
-        if case["split"] != args.split:
-            continue
+    for case in cases:
         for mode, count in (("cold", 1), ("repeated", 16)):
             for pair in (*STUDIES[args.study], "combined"):
                 arms = ("baseline", pair, pair, "baseline") * args.rounds
