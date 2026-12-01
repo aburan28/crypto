@@ -120,12 +120,16 @@ fn product(a: &Matrix, b: &Matrix, w: &mut Work) -> Matrix {
         })
         .collect()
 }
+// D2 extends the prior D format with [infinity/affine tag, x, y] after the
+// four tag coefficients and ten planted-row entries. Old transcripts remain
+// separate artifacts; the replay checker requires the explicit new version.
 fn record_draw(
     trace: &mut Option<Vec<String>>,
     labels: Option<[usize; 2]>,
     selected: usize,
     tag: Row,
     row: &[u64],
+    presented: Point,
 ) {
     if let Some(lines) = trace {
         let mut code = String::new();
@@ -142,12 +146,16 @@ fn record_draw(
                 }
             }
         }
-        let mut line = format!("D {code} {selected}");
+        let mut line = format!("D2 {code} {selected}");
         for n in tag {
             write!(&mut line, " {n}").unwrap()
         }
         for n in row {
             write!(&mut line, " {n}").unwrap()
+        }
+        match presented {
+            None => write!(&mut line, " 0 0 0").unwrap(),
+            Some((x, y)) => write!(&mut line, " 1 {x} {y}").unwrap(),
         }
         lines.push(line);
     }
@@ -190,7 +198,7 @@ fn solve_planted_trace(
             match decompose(presented, &base, &mut c, &mut w) {
                 None => {
                     c.decomposition_failures += 1;
-                    record_draw(trace, None, F + S, a, &[0; F]);
+                    record_draw(trace, None, F + S, a, &[0; F], presented);
                 }
                 Some(labels) => {
                     c.accepted += 1;
@@ -198,7 +206,7 @@ fn solve_planted_trace(
                     // pricing later draws even after the selected rows fill.
                     // This oracle ignores history; the shift is already zero.
                     if rows.len() == F + S {
-                        record_draw(trace, Some(labels), F + S, a, &[0; F]);
+                        record_draw(trace, Some(labels), F + S, a, &[0; F], presented);
                         continue;
                     }
                     let mut row = vec![0; F];
@@ -216,7 +224,7 @@ fn solve_planted_trace(
                         add(sum, term, &mut w)
                     });
                     assert_eq!(reconstructed, ev, "planted row relation");
-                    record_draw(trace, Some(labels), rows.len(), a, &row);
+                    record_draw(trace, Some(labels), rows.len(), a, &row, presented);
                     rows.push(row);
                     tags.push(a.to_vec());
                 }
