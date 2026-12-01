@@ -157,13 +157,13 @@
       "sha256": "95485dfd5a3c23e120474d55320bb6eaf3c5c7557978a2e9039681f53cae6d78"
     }
   ],
-  "latest_record": "20261130T2007Z-p192-degree311-fp5-poles",
+  "latest_record": "20261201T0530Z-ic-binary-ksum-ecbench",
   "note": "Every value is quoted from the record it names, in that record's unit. Percentages and ratios under 'derived' are computed here from those values and are not measurements. Series in different units are never compared. 31 digest-pinned historical measured records are excluded from all series and derived comparisons; recorded status counts retain them. See integrity_exclusions in progress.json and PROGRESS.md for reasons.",
   "records": {
     "censored": 23,
     "invalid": 29,
-    "measured": 369,
-    "open": 69
+    "measured": 371,
+    "open": 68
   },
   "repo": "crypto",
   "schema": "bench.progress/v1",
@@ -10998,6 +10998,148 @@
       ],
       "problem": "ic-gpu-kernels",
       "unit": "wall_s"
+    },
+    {
+      "better": "neutral",
+      "first": 2560.0,
+      "latest": 2560.0,
+      "latest_derived": {},
+      "metric": "attempts",
+      "points": [
+        {
+          "commit": "b066d0afe0bd",
+          "date": "2026-12-01",
+          "derived": {},
+          "n": null,
+          "record": "20261201T0528Z-ic-f4-node-branching",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Per-node split choice in inherited-F4 (ShrinkMost look-ahead, MostFrequent) is exact but 2.7-34x more word ops than the shipped HighestFree order in 8/8 cells; no improvement. Measurement by run.sh (raw hashed here); recorded command is the deterministic analysis [pcc:unverified]",
+          "value": 2560.0
+        }
+      ],
+      "problem": "ic:binary-f4-split-order",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 2.73,
+      "latest": 2.73,
+      "latest_derived": {},
+      "metric": "mostfrequent_vs_highestfree_wordops_min",
+      "points": [
+        {
+          "commit": "b066d0afe0bd",
+          "date": "2026-12-01",
+          "derived": {},
+          "n": 8,
+          "record": "20261201T0528Z-ic-f4-node-branching",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Per-node split choice in inherited-F4 (ShrinkMost look-ahead, MostFrequent) is exact but 2.7-34x more word ops than the shipped HighestFree order in 8/8 cells; no improvement. Measurement by run.sh (raw hashed here); recorded command is the deterministic analysis [pcc:unverified]",
+          "value": 2.73
+        }
+      ],
+      "problem": "ic:binary-f4-split-order",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 3.0,
+      "latest": 3.0,
+      "latest_derived": {},
+      "metric": "shrink_vs_highestfree_wordops_min",
+      "points": [
+        {
+          "commit": "b066d0afe0bd",
+          "date": "2026-12-01",
+          "derived": {},
+          "n": 8,
+          "record": "20261201T0528Z-ic-f4-node-branching",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Per-node split choice in inherited-F4 (ShrinkMost look-ahead, MostFrequent) is exact but 2.7-34x more word ops than the shipped HighestFree order in 8/8 cells; no improvement. Measurement by run.sh (raw hashed here); recorded command is the deterministic analysis [pcc:unverified]",
+          "value": 3.0
+        }
+      ],
+      "problem": "ic:binary-f4-split-order",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 2.32,
+      "latest": 2.32,
+      "latest_derived": {},
+      "metric": "ic_vs_laneb_example_s_maxdev_pct",
+      "points": [
+        {
+          "commit": "b066d0afe0bd",
+          "date": "2026-12-01",
+          "derived": {},
+          "n": 72,
+          "record": "20261201T0530Z-ic-binary-ksum-ecbench",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Lane B binary k-sum arms re-run as ecbench records on B21/B24/B27: IC side replicates within 2.3%; distance to rho-neg 4.86-5.69 at w=0; rho w>0 now carries priced jump_selections (accounting change, not an improvement). Measurement by run_all.sh; recorded command is the deterministic analysis [pcc:unverified]",
+          "value": 2.32
+        }
+      ],
+      "problem": "ic:binary-ksum-generic",
+      "unit": "percent"
+    },
+    {
+      "better": "neutral",
+      "first": 16848.0,
+      "latest": 16848.0,
+      "latest_derived": {},
+      "metric": "records_verified",
+      "points": [
+        {
+          "commit": "b066d0afe0bd",
+          "date": "2026-12-01",
+          "derived": {},
+          "n": null,
+          "record": "20261201T0530Z-ic-binary-ksum-ecbench",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "Lane B binary k-sum arms re-run as ecbench records on B21/B24/B27: IC side replicates within 2.3%; distance to rho-neg 4.86-5.69 at w=0; rho w>0 now carries priced jump_selections (accounting change, not an improvement). Measurement by run_all.sh; recorded command is the deterministic analysis [pcc:unverified]",
+          "value": 16848.0
+        }
+      ],
+      "problem": "ic:binary-ksum-generic",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 5.69,
+      "latest": 5.69,
+      "latest_derived": {
+        "value_over_reference": 5.69
+      },
+      "metric": "strictest_incumbent_over_rho_w0_b27",
+      "points": [
+        {
+          "commit": "b066d0afe0bd",
+          "date": "2026-12-01",
+          "derived": {
+            "value_over_reference": 5.69
+          },
+          "n": 432,
+          "record": "20261201T0530Z-ic-binary-ksum-ecbench",
+          "reference": 1.0,
+          "reference_kind": "matched_rho",
+          "spread": null,
+          "summary": "Lane B binary k-sum arms re-run as ecbench records on B21/B24/B27: IC side replicates within 2.3%; distance to rho-neg 4.86-5.69 at w=0; rho w>0 now carries priced jump_selections (accounting change, not an improvement). Measurement by run_all.sh; recorded command is the deterministic analysis [pcc:unverified]",
+          "value": 5.69
+        }
+      ],
+      "problem": "ic:binary-ksum-generic",
+      "unit": "ratio"
     },
     {
       "better": "lower",
