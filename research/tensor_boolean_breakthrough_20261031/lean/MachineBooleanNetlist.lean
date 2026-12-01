@@ -3143,4 +3143,372 @@ theorem compileReadPivot_steps_le (f t lo hi width : ℕ) (cells : Fin 4 → Fin
     (compileReadPivot_lengths f t lo hi width cells hc).2] at h
   exact h
 
+/-! ### Guarded elimination scalar arithmetic -/
+
+def scalarProduct (f t N : ℕ) (pivot entry ones mi : List ℕ) : CompiledWord :=
+  let inv := compileInverse f t N pivot ones mi
+  compileMul (f+inv.gates.length) (t+inv.gates.length)
+    (shiftRefs entry inv.gates.length) (shiftRefs mi inv.gates.length) inv.outputs
+
+def scalarGuard (f t N empty : ℕ) (pivot entry ones mi : List ℕ) : CompiledWord :=
+  let inv := compileInverse f t N pivot ones mi
+  let product := scalarProduct f t N pivot entry ones mi
+  compileWordMux (empty+inv.gates.length+product.gates.length)
+    (product.outputs.map (fun i => (f+inv.gates.length+product.gates.length, i)))
+
+/-- Compute entry times the pivot inverse, then force zero on an empty column.
+Inversion and multiplication execute even when empty is true. -/
+def compileScalarCore (f t N empty : ℕ) (pivot entry ones mi : List ℕ) : CompiledWord :=
+  let inv := compileInverse f t N pivot ones mi
+  let product := scalarProduct f t N pivot entry ones mi
+  let guard := scalarGuard f t N empty pivot entry ones mi
+  ⟨inv.gates ++ product.gates ++ guard.gates,
+    guard.outputs ++ [empty+inv.gates.length+product.gates.length+guard.gates.length]⟩
+
+theorem scalarProduct_lengths (f t N : ℕ) (pivot entry ones mi : List ℕ)
+    (he : entry.length = pivot.length) (ho : ones.length = pivot.length) (hm : mi.length = pivot.length) :
+    (scalarProduct f t N pivot entry ones mi).gates.length = 29*pivot.length*pivot.length ∧
+      (scalarProduct f t N pivot entry ones mi).outputs.length = pivot.length := by
+  have h := compileMul_lengths (f+(compileInverse f t N pivot ones mi).gates.length)
+    (t+(compileInverse f t N pivot ones mi).gates.length)
+    (shiftRefs entry (compileInverse f t N pivot ones mi).gates.length)
+    (shiftRefs mi (compileInverse f t N pivot ones mi).gates.length)
+    (compileInverse f t N pivot ones mi).outputs (by simp [he, hm])
+  simpa only [scalarProduct, shiftRefs_length, he, (compileInverse_lengths f t N pivot ones mi ho hm).2] using h
+
+theorem scalarGuard_lengths (f t N empty : ℕ) (pivot entry ones mi : List ℕ)
+    (he : entry.length = pivot.length) (ho : ones.length = pivot.length) (hm : mi.length = pivot.length) :
+    (scalarGuard f t N empty pivot entry ones mi).gates.length = 3*pivot.length ∧
+      (scalarGuard f t N empty pivot entry ones mi).outputs.length = pivot.length := by
+  simp only [scalarGuard, compileWordMux_length, compileWordMux_outputs_length, List.length_map,
+    (scalarProduct_lengths f t N pivot entry ones mi he ho hm).2, and_self]
+
+theorem compileScalarCore_lengths (f t N empty : ℕ) (pivot entry ones mi : List ℕ)
+    (he : entry.length = pivot.length) (ho : ones.length = pivot.length) (hm : mi.length = pivot.length) :
+    (compileScalarCore f t N empty pivot entry ones mi).gates.length =
+      (58*pivot.length*pivot.length+3*pivot.length)*Nat.size (N-2)+29*pivot.length*pivot.length+3*pivot.length ∧
+    (compileScalarCore f t N empty pivot entry ones mi).outputs.length = pivot.length+1 := by
+  simp only [compileScalarCore, List.length_append,
+    (compileInverse_lengths f t N pivot ones mi ho hm).1,
+    (scalarProduct_lengths f t N pivot entry ones mi he ho hm).1,
+    (scalarGuard_lengths f t N empty pivot entry ones mi he ho hm).1,
+    (scalarGuard_lengths f t N empty pivot entry ones mi he ho hm).2,
+    List.length_cons, List.length_nil, and_self]
+
+theorem compileInverse_word {width : ℕ} (f t N : ℕ) (pivot ones mi : List ℕ)
+    (wires : List Bool) (p : PrimeModularGates.Word width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (hp : readOutputs wires pivot = p.val)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) :
+    readOutputs (eval (compileInverse f t N pivot ones mi).gates wires)
+      (compileInverse f t N pivot ones mi).outputs = (PrimeModularGates.fermatInverseWord N p).value.val :=
+  compilePow_value f t N pivot ones mi _ wires p hf ht hp ho hm
+
+theorem scalarProduct_value {width : ℕ} (f t N : ℕ) (pivot entry ones mi : List ℕ)
+    (wires : List Bool) (p x : PrimeModularGates.Word width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (hp : readOutputs wires pivot = p.val) (hx : readOutputs wires entry = x.val)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) :
+    readOutputs (eval (scalarProduct f t N pivot entry ones mi).gates
+      (eval (compileInverse f t N pivot ones mi).gates wires))
+      (scalarProduct f t N pivot entry ones mi).outputs =
+      (PrimeModularGates.modMulWords N x (PrimeModularGates.fermatInverseWord N p).value).value.val := by
+  rw [scalarProduct, compileMul_value _ _ N _ _ _ _ x
+    (by rw [eval_getD_old]; exact hf) (by rw [eval_getD_old]; exact ht)
+    (by rw [read_shiftRefs]; exact hx) (by rw [read_shiftRefs]; exact hm),
+    compileInverse_word f t N pivot ones mi wires p hf ht hp ho hm]
+  rfl
+
+theorem scalarGuard_value {width : ℕ} (f t N empty : ℕ) (pivot entry ones mi : List ℕ)
+    (wires : List Bool) (p x : PrimeModularGates.Word width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (hp : readOutputs wires pivot = p.val) (hx : readOutputs wires entry = x.val)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) :
+    readOutputs (eval (scalarGuard f t N empty pivot entry ones mi).gates
+      (eval (scalarProduct f t N pivot entry ones mi).gates
+        (eval (compileInverse f t N pivot ones mi).gates wires)))
+      (scalarGuard f t N empty pivot entry ones mi).outputs =
+      (PrimeModularGates.muxWord (wires.getD empty false) (PrimeModularGates.ofNatWord width 0)
+        (PrimeModularGates.modMulWords N x (PrimeModularGates.fermatInverseWord N p).value).value).value.val := by
+  have hv := scalarProduct_value f t N pivot entry ones mi wires p x hf ht hp hx ho hm
+  have hl : (scalarProduct f t N pivot entry ones mi).outputs.length = width := by
+    simpa only [readOutputs, List.length_map, (PrimeModularGates.modMulWords N x (PrimeModularGates.fermatInverseWord N p).value).value.property] using congrArg List.length hv
+  rw [scalarGuard, compileWordMux_value]
+  simp only [List.map_map, Function.comp_def, eval_getD_old, hf]
+  rw [PrimeModularGates.muxWord_value]
+  cases he : wires.getD empty false
+  · simpa only [he, Bool.false_eq_true, ↓reduceIte, readOutputs] using hv
+  · simp only [↓reduceIte, List.map_const', hl, PrimeModularGates.ofNatWord, encode_zero_replicate]
+
+theorem compileScalarCore_value {width : ℕ} (f t N empty : ℕ) (pivot entry ones mi : List ℕ)
+    (wires : List Bool) (p x : PrimeModularGates.Word width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (hp : readOutputs wires pivot = p.val) (hx : readOutputs wires entry = x.val)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) :
+    (runCompiled (compileScalarCore f t N empty pivot entry ones mi) wires).value =
+      (PrimeModularGates.muxWord (wires.getD empty false) (PrimeModularGates.ofNatWord width 0)
+        (PrimeModularGates.modMulWords N x (PrimeModularGates.fermatInverseWord N p).value).value).value.val ++
+      [wires.getD empty false] := by
+  rw [runCompiled_value]
+  simp only [compileScalarCore, eval_append, readOutputs, List.map_append, List.map_cons, List.map_nil, eval_getD_old]
+  change readOutputs _ (scalarGuard f t N empty pivot entry ones mi).outputs ++ _ = _
+  rw [scalarGuard_value f t N empty pivot entry ones mi wires p x hf ht hp hx ho hm]
+
+theorem compileScalarCore_valid (f t N empty size : ℕ) (pivot entry ones mi : List ℕ)
+    (he : entry.length = pivot.length) (ho : ones.length = pivot.length) (hm : mi.length = pivot.length)
+    (hf : f < size) (ht : t < size) (hempty : empty < size)
+    (hp : ∀ i ∈ pivot, i < size) (hx : ∀ i ∈ entry, i < size)
+    (hone : ∀ i ∈ ones, i < size) (hmod : ∀ i ∈ mi, i < size) :
+    WellFormed size (compileScalarCore f t N empty pivot entry ones mi).gates ∧
+      ∀ i ∈ (compileScalarCore f t N empty pivot entry ones mi).outputs,
+        i < size+(compileScalarCore f t N empty pivot entry ones mi).gates.length := by
+  let inv := compileInverse f t N pivot ones mi
+  let product := scalarProduct f t N pivot entry ones mi
+  let guard := scalarGuard f t N empty pivot entry ones mi
+  have hi := compileInverse_valid f t N size pivot ones mi ho hm hf ht hp hone hmod
+  have hm' := compileMul_valid (f+inv.gates.length) (t+inv.gates.length) (size+inv.gates.length)
+    (shiftRefs entry inv.gates.length) (shiftRefs mi inv.gates.length) inv.outputs
+    (by simp [he, hm]) (by omega) (by omega)
+    (shiftRefs_valid _ size _ hx) (shiftRefs_valid _ size _ hmod) hi.2
+  have hg := compileWordMux_wellFormed (empty+inv.gates.length+product.gates.length)
+    (size+inv.gates.length+product.gates.length)
+    (product.outputs.map (fun i => (f+inv.gates.length+product.gates.length,i))) (by omega) (by
+      intro pair hpair
+      obtain ⟨i, hi', rfl⟩ := List.mem_map.mp hpair
+      have h := hm'.2 i hi'
+      constructor
+      · omega
+      · exact h)
+  constructor
+  · simp only [compileScalarCore, wellFormed_append, List.length_append]
+    exact ⟨⟨hi.1, hm'.1⟩, by simpa only [scalarGuard, inv, product, Nat.add_assoc] using hg⟩
+  · intro i hi'
+    simp only [compileScalarCore, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi'
+    rcases hi' with hi' | rfl
+    · have h := compileWordMux_outputs_in_range (empty+inv.gates.length+product.gates.length)
+        (size+inv.gates.length+product.gates.length)
+        (product.outputs.map (fun i => (f+inv.gates.length+product.gates.length,i))) i hi'
+      simpa only [compileScalarCore, scalarGuard, List.length_append, Nat.add_assoc] using h
+    · simp only [compileScalarCore, List.length_append]
+      omega
+
+theorem compileScalarCore_steps_le (f t N empty : ℕ) (pivot entry ones mi : List ℕ) (wires : List Bool)
+    (he : entry.length = pivot.length) (ho : ones.length = pivot.length) (hm : mi.length = pivot.length) :
+    let w := pivot.length
+    let g := (58*w*w+3*w)*Nat.size (N-2)+29*w*w+3*w
+    (runCompiled (compileScalarCore f t N empty pivot entry ones mi) wires).steps ≤
+      2+g*(2*wires.length+2*g+5)+(w+1)*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (compileScalarCore f t N empty pivot entry ones mi) wires
+  rw [(compileScalarCore_lengths f t N empty pivot entry ones mi he ho hm).1,
+    (compileScalarCore_lengths f t N empty pivot entry ones mi he ho hm).2] at h
+  exact h
+
+/-- The destination entry is read after the pivot read, from preserved original inputs. -/
+def scalarEntry (f t rl rh cl ch : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) : CompiledWord :=
+  let p := compileReadPivot f t cl ch cells
+  compileReadStore (rl+p.gates.length) (rh+p.gates.length) (cl+p.gates.length) (ch+p.gates.length)
+    (fun r c => shiftRefs (cells r c) p.gates.length)
+
+def scalarArithmetic (f t N rl rh cl ch : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) : CompiledWord :=
+  let p := compileReadPivot f t cl ch cells
+  let e := scalarEntry f t rl rh cl ch cells
+  let offset := p.gates.length+e.gates.length
+  compileScalarCore (f+offset) (t+offset) N
+    (2+(pivotReadStage f t cl ch cells).gates.length+e.gates.length)
+    (shiftRefs (pivotReadStage f t cl ch cells).outputs e.gates.length) e.outputs
+    (shiftRefs ones offset) (shiftRefs mi offset)
+
+def compileEliminationScalar (f t N rl rh cl ch : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) : CompiledWord :=
+  let p := compileReadPivot f t cl ch cells
+  let e := scalarEntry f t rl rh cl ch cells
+  let a := scalarArithmetic f t N rl rh cl ch cells ones mi
+  ⟨p.gates ++ e.gates ++ a.gates, a.outputs⟩
+
+theorem scalarEntry_lengths (f t rl rh cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) :
+    (scalarEntry f t rl rh cl ch cells).gates.length = 45*width ∧
+      (scalarEntry f t rl rh cl ch cells).outputs.length = width := by
+  apply compileReadStore_lengths
+  intro r c
+  simp only [shiftRefs_length, hc]
+
+theorem compileEliminationScalar_lengths (f t N rl rh cl ch width : ℕ)
+    (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (compileEliminationScalar f t N rl rh cl ch cells ones mi).gates.length =
+      (58*width*width+3*width)*Nat.size (N-2)+29*width*width+133*width+16 ∧
+    (compileEliminationScalar f t N rl rh cl ch cells ones mi).outputs.length = width+1 := by
+  let p := compileReadPivot f t cl ch cells
+  let e := scalarEntry f t rl rh cl ch cells
+  have hp := compileReadPivot_lengths f t cl ch width cells hc
+  have he := scalarEntry_lengths f t rl rh cl ch width cells hc
+  have hr := pivotReadStage_lengths f t cl ch width cells hc
+  have ha := compileScalarCore_lengths (f+(p.gates.length+e.gates.length)) (t+(p.gates.length+e.gates.length)) N
+    (2+(pivotReadStage f t cl ch cells).gates.length+e.gates.length)
+    (shiftRefs (pivotReadStage f t cl ch cells).outputs e.gates.length) e.outputs
+    (shiftRefs ones (p.gates.length+e.gates.length)) (shiftRefs mi (p.gates.length+e.gates.length))
+    (by simpa only [shiftRefs_length, hr.2] using he.2)
+    (by simp only [shiftRefs_length, hr.2, ho]) (by simp only [shiftRefs_length, hr.2, hm])
+  simp only [shiftRefs_length, hr.2] at ha
+  simp only [compileEliminationScalar, scalarArithmetic, List.length_append]
+  rw [ha.1, ha.2, hp.1, he.1]
+  constructor
+  · ring
+  · trivial
+
+theorem readPivot_payload {width : ℕ} (f t cl ch : ℕ) (refs : Fin 4 → Fin 4 → List ℕ)
+    (wires : List Bool) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true) :
+    readOutputs (eval (compileReadPivot f t cl ch refs).gates wires)
+      (pivotReadStage f t cl ch refs).outputs =
+      (PrimeModularGates.readPivotWordStore4 (wires.getD cl false) (wires.getD ch false) cells).value.1.val ∧
+    (eval (compileReadPivot f t cl ch refs).gates wires).getD
+      (2+(pivotReadStage f t cl ch refs).gates.length) false =
+      (PrimeModularGates.readPivotWordStore4 (wires.getD cl false) (wires.getD ch false) cells).value.2 := by
+  have hlen : ∀ r c, (refs r c).length = width := by
+    intro r c
+    simpa only [readOutputs, List.length_map, (cells r c).property] using congrArg List.length (hc r c)
+  have hp := compilePivot_matches_pivotAddressWordStore4 f t cl ch refs wires cells hc hf ht
+  have hlo := congrArg (fun p : (Bool × Bool) × Bool => p.1.1) hp
+  have hhi := congrArg (fun p : (Bool × Bool) × Bool => p.1.2) hp
+  have he := congrArg (fun p : (Bool × Bool) × Bool => p.2) hp
+  dsimp only at hlo hhi he
+  simp only [compileReadPivot, eval_append]
+  constructor
+  · rw [pivotReadStage_value f t cl ch width refs wires hlen, hlo, hhi, hc]
+    simp only [PrimeModularGates.readPivotWordStore4, PrimeModularGates.readWordStore4_value]
+  · rw [eval_getD_old, he]
+    rfl
+
+theorem compileEliminationScalar_value {width : ℕ} (f t N rl rh cl ch : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) :
+    (runCompiled (compileEliminationScalar f t N rl rh cl ch refs ones mi) wires).value =
+      let result := (PrimeModularGates.eliminationScalarWordStore4 N (wires.getD rl false)
+        (wires.getD rh false) (wires.getD cl false) (wires.getD ch false) cells).value
+      result.1.val ++ [result.2] := by
+  let p := compileReadPivot f t cl ch refs
+  let e := scalarEntry f t rl rh cl ch refs
+  let w1 := eval p.gates wires
+  let w2 := eval e.gates w1
+  have hlen : ∀ r c, (refs r c).length = width := by
+    intro r c
+    simpa only [readOutputs, List.length_map, (cells r c).property] using congrArg List.length (hc r c)
+  have hp := readPivot_payload f t cl ch refs wires cells hc hf ht
+  have hx : readOutputs w2 e.outputs = (PrimeModularGates.readWordStore4 (wires.getD rl false)
+      (wires.getD rh false) (wires.getD cl false) (wires.getD ch false) cells).value.val := by
+    dsimp only [w2, w1, e, scalarEntry]
+    rw [compileReadStore_value _ _ _ _ width _ _ (by intro r c; simp [hlen]),
+      eval_getD_old, eval_getD_old, eval_getD_old, eval_getD_old, read_shiftRefs, hc,
+      PrimeModularGates.readWordStore4_value]
+  have hs (i : ℕ) : w2.getD (i+(p.gates.length+e.gates.length)) false = wires.getD i false := by
+    simp only [w2, w1, ← Nat.add_assoc, eval_getD_old]
+  have h := compileScalarCore_value (f+(p.gates.length+e.gates.length))
+    (t+(p.gates.length+e.gates.length)) N (2+(pivotReadStage f t cl ch refs).gates.length+e.gates.length)
+    (shiftRefs (pivotReadStage f t cl ch refs).outputs e.gates.length) e.outputs
+    (shiftRefs ones (p.gates.length+e.gates.length)) (shiftRefs mi (p.gates.length+e.gates.length)) w2
+    (PrimeModularGates.readPivotWordStore4 (wires.getD cl false) (wires.getD ch false) cells).value.1
+    (PrimeModularGates.readWordStore4 (wires.getD rl false) (wires.getD rh false)
+      (wires.getD cl false) (wires.getD ch false) cells).value
+    (by rw [hs]; exact hf) (by rw [hs]; exact ht)
+    (by rw [read_shiftRefs]; exact hp.1) hx
+    (by rw [read_shiftRefs_two]; exact ho) (by rw [read_shiftRefs_two]; exact hm)
+  have he : w2.getD (2+(pivotReadStage f t cl ch refs).gates.length+e.gates.length) false =
+      (PrimeModularGates.readPivotWordStore4 (wires.getD cl false) (wires.getD ch false) cells).value.2 := by
+    rw [eval_getD_old]; exact hp.2
+  rw [he] at h
+  rw [runCompiled_value] at h ⊢
+  simp only [compileEliminationScalar, scalarArithmetic, eval_append, PrimeModularGates.eliminationScalarWordStore4]
+  with_reducible exact h
+
+theorem compileEliminationScalar_valid (f t N rl rh cl ch width size : ℕ)
+    (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width)
+    (hf : f < size) (ht : t < size) (hrl : rl < size) (hrh : rh < size)
+    (hcl : cl < size) (hch : ch < size) (href : ∀ r c, ∀ i ∈ cells r c, i < size)
+    (hone : ∀ i ∈ ones, i < size) (hmod : ∀ i ∈ mi, i < size) :
+    WellFormed size (compileEliminationScalar f t N rl rh cl ch cells ones mi).gates ∧
+      ∀ i ∈ (compileEliminationScalar f t N rl rh cl ch cells ones mi).outputs,
+        i < size+(compileEliminationScalar f t N rl rh cl ch cells ones mi).gates.length := by
+  let p := compileReadPivot f t cl ch cells
+  let e := scalarEntry f t rl rh cl ch cells
+  have hp := compileReadPivot_valid f t cl ch width size cells hc hf ht hcl hch href
+  have he := compileReadStore_valid (rl+p.gates.length) (rh+p.gates.length)
+    (cl+p.gates.length) (ch+p.gates.length) width (size+p.gates.length)
+    (fun r c => shiftRefs (cells r c) p.gates.length) (by intro r c; simp [hc])
+    (by omega) (by omega) (by omega) (by omega) (fun r c => shiftRefs_valid _ size _ (href r c))
+  have hword : ∀ i ∈ (pivotReadStage f t cl ch cells).outputs, i < size+p.gates.length := by
+    intro i hi
+    apply hp.2 i
+    exact List.mem_append_left _ hi
+  have hflag : 2+(pivotReadStage f t cl ch cells).gates.length < size+p.gates.length := by
+    apply hp.2
+    simp only [compileReadPivot, List.mem_append, shiftRefs, List.map_cons, List.map_nil,
+      List.mem_cons, List.not_mem_nil]
+    tauto
+  have hr := (pivotReadStage_lengths f t cl ch width cells hc).2
+  have hel := (scalarEntry_lengths f t rl rh cl ch width cells hc).2
+  have ha := compileScalarCore_valid (f+(p.gates.length+e.gates.length))
+    (t+(p.gates.length+e.gates.length)) N (2+(pivotReadStage f t cl ch cells).gates.length+e.gates.length)
+    (size+(p.gates.length+e.gates.length))
+    (shiftRefs (pivotReadStage f t cl ch cells).outputs e.gates.length) e.outputs
+    (shiftRefs ones (p.gates.length+e.gates.length)) (shiftRefs mi (p.gates.length+e.gates.length))
+    (by simpa only [shiftRefs_length, hr] using hel)
+    (by simp only [shiftRefs_length, hr, ho]) (by simp only [shiftRefs_length, hr, hm])
+    (by omega) (by omega) (by omega)
+    (by simpa only [Nat.add_assoc] using shiftRefs_valid _ (size+p.gates.length) e.gates.length hword)
+    (by simpa only [e, scalarEntry, Nat.add_assoc] using he.2)
+    (shiftRefs_valid _ size _ hone) (shiftRefs_valid _ size _ hmod)
+  constructor
+  · simp only [compileEliminationScalar, wellFormed_append, List.length_append]
+    exact ⟨⟨hp.1, he.1⟩, ha.1⟩
+  · intro i hi
+    have h := ha.2 i hi
+    simpa only [compileEliminationScalar, scalarArithmetic, List.length_append, Nat.add_assoc] using h
+
+theorem compileEliminationScalar_steps_le (f t N rl rh cl ch width : ℕ)
+    (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (wires : List Bool)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    let g := (58*width*width+3*width)*Nat.size (N-2)+29*width*width+133*width+16
+    (runCompiled (compileEliminationScalar f t N rl rh cl ch cells ones mi) wires).steps ≤
+      2+g*(2*wires.length+2*g+5)+(width+1)*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (compileEliminationScalar f t N rl rh cl ch cells ones mi) wires
+  rw [(compileEliminationScalar_lengths f t N rl rh cl ch width cells ones mi hc ho hm).1,
+    (compileEliminationScalar_lengths f t N rl rh cl ch width cells ones mi hc ho hm).2] at h
+  exact h
+
+theorem compileEliminationScalar_field {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (f t rl rh cl ch : ℕ) (refs : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val)
+    (hCapacity : 2*N ≤ 2^width) (hReduced : ∀ r c, PrimeModularGates.wordNat (cells r c) < N)
+    (hNonempty : (PrimeModularGates.eliminationScalarWordStore4 N (wires.getD rl false)
+      (wires.getD rh false) (wires.getD cl false) (wires.getD ch false) cells).value.2 = false) :
+    (PrimeModularGates.decode ((runCompiled (compileEliminationScalar f t N rl rh cl ch refs ones mi) wires).value.take width) : ZMod N) =
+      PrimeModularGates.wordValueMod N (cells
+        (PrimeModularGates.wordIndex2 (wires.getD rl false) (wires.getD rh false))
+        (PrimeModularGates.wordIndex2 (wires.getD cl false) (wires.getD ch false))) /
+      PrimeModularGates.wordValueMod N (PrimeModularGates.readPivotWordStore4
+        (wires.getD cl false) (wires.getD ch false) cells).value.1 := by
+  let result := (PrimeModularGates.eliminationScalarWordStore4 N (wires.getD rl false)
+    (wires.getD rh false) (wires.getD cl false) (wires.getD ch false) cells).value
+  have htake : (result.1.val ++ [result.2]).take width = result.1.val := by
+    simpa only [result.1.property] using List.take_left (l₁ := result.1.val) (l₂ := [result.2])
+  rw [compileEliminationScalar_value f t N rl rh cl ch refs ones mi wires cells hc hf ht ho hm, htake]
+  exact PrimeModularGates.eliminationScalarWordStore4_value _ _ _ _ cells hCapacity hReduced hNonempty
+
 end TensorBoundaryBounds.BooleanNetlist

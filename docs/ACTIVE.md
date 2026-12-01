@@ -1152,4 +1152,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Compile pivot-value retrieval netlist (Codex, started 2026-12-01, branch codex/howell-pivot-read-netlist-20261201; PR #6283)
 
-- [ ] Compile elimination-scalar netlist (Codex, started 2026-12-01, branch codex/howell-scalar-netlist-20261201)
+- [x] Compile elimination-scalar netlist (Codex, started 2026-12-01, branch codex/howell-scalar-netlist-20261201; registration PR #6284)
