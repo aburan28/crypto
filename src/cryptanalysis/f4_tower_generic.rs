@@ -2631,10 +2631,10 @@ mod tests {
             }],
             n_free: 1,
         };
-        let x = mono(0, [1, 0, 0, 0]);
+        let x = mono(0, [1, 0, 0, 0, 0]);
         let y = mono(1, [0; MAX_FREE]);
-        let xy = mono(1, [1, 0, 0, 0]);
-        let x2 = mono(0, [2, 0, 0, 0]);
+        let xy = mono(1, [1, 0, 0, 0, 0]);
+        let x2 = mono(0, [2, 0, 0, 0, 0]);
         let dense = Elem::from_poly(GPoly::from_terms(&f, vec![(y, minus_one), (ONE, one)]));
 
         let col_of = [xy, x]
