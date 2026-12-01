@@ -123,4 +123,78 @@ example : (run [⟨.xor, 0, 1⟩, ⟨.and, 0, 1⟩, ⟨.or, 0, 2⟩] [true, fals
     [true, true, true, true, false] := by decide
 example : WellFormed 2 [⟨.xor, 0, 1⟩, ⟨.and, 0, 1⟩, ⟨.or, 0, 2⟩] := by simp [WellFormed]
 example : (run [⟨.xor, 0, 1⟩] [true, false]).steps = 7 := by decide
+
+/-! ### Mux compilation and netlist composition -/
+
+theorem eval_append (first second : List Gate) (wires : List Bool) :
+    eval (first ++ second) wires = eval second (eval first wires) := by
+  induction first generalizing wires with
+  | nil => rfl
+  | cons g gs ih => simp only [List.cons_append, eval, ih]
+
+theorem wellFormed_append (first second : List Gate) (n : ℕ) :
+    WellFormed n (first ++ second) ↔
+      WellFormed n first ∧ WellFormed (n + first.length) second := by
+  induction first generalizing n with
+  | nil => simp [WellFormed]
+  | cons g gs ih => simp [WellFormed, ih, and_assoc, Nat.add_comm, Nat.add_left_comm]
+
+/-- Each isolated run pays a terminal dispatch. Concatenation pays it once. -/
+theorem run_append_steps (first second : List Gate) (wires : List Bool) :
+    (run (first ++ second) wires).steps + 1 =
+      (run first wires).steps + (run second (eval first wires)).steps := by
+  induction first generalizing wires with
+  | nil => simp [run, eval]; omega
+  | cons g gs ih =>
+    have h := ih ((countedGate g wires).value :: wires)
+    simp only [List.cons_append, run, eval, countedGate_value] at *
+    omega
+
+/-- References are relative to the current newest-first store. Each emitted
+gate shifts old references by one. The three gates match muxBit exactly. -/
+def compileMux (select x y : ℕ) : List Gate :=
+  [⟨.xor, x, y⟩, ⟨.and, select + 1, 0⟩, ⟨.xor, y + 2, 0⟩]
+
+@[simp] theorem compileMux_length (select x y : ℕ) : (compileMux select x y).length = 3 := rfl
+
+theorem compileMux_wellFormed (select x y n : ℕ)
+    (hs : select < n) (hx : x < n) (hy : y < n) :
+    WellFormed n (compileMux select x y) := by
+  simp [compileMux, WellFormed]
+  omega
+
+theorem compileMux_eval (select x y : ℕ) (wires : List Bool) :
+    eval (compileMux select x y) wires =
+      (PrimeModularGates.muxBit (wires.getD select false) (wires.getD x false)
+        (wires.getD y false)).value ::
+      ((wires.getD select false) && ((wires.getD x false) ^^ (wires.getD y false))) ::
+      ((wires.getD x false) ^^ (wires.getD y false)) :: wires := by
+  simp [compileMux, eval, evalGate, Op.apply, List.getD, PrimeModularGates.muxBit,
+    PrimeModularGates.emitXor, PrimeModularGates.emitAnd]
+
+theorem compileMux_value (select x y : ℕ) (wires : List Bool) :
+    ((run (compileMux select x y) wires).value).getD 0 false =
+      if wires.getD select false then wires.getD x false else wires.getD y false := by
+  rw [run_value, compileMux_eval]
+  simp [PrimeModularGates.muxBit_value]
+
+theorem compileMux_preserves_inputs (select x y : ℕ) (wires : List Bool) :
+    ((run (compileMux select x y) wires).value).drop 3 = wires := by
+  rw [run_value, compileMux_eval]
+  rfl
+
+theorem compileMux_matches_gate_count (select x y : ℕ) (wires : List Bool) :
+    (compileMux select x y).length =
+      (PrimeModularGates.muxBit (wires.getD select false) (wires.getD x false)
+        (wires.getD y false)).gates := rfl
+
+theorem compileMux_steps_le (select x y : ℕ) (wires : List Bool) :
+    (run (compileMux select x y) wires).steps ≤ 6 * wires.length + 34 := by
+  have h := run_steps_le (compileMux select x y) wires
+  simp only [compileMux_length] at h
+  omega
+
+-- Chaining keeps the first result as input to the second compiled mux.
+example : ((run (compileMux 0 1 2 ++ compileMux 3 0 5) [true, false, true]).value).getD 0 false = false := by
+  decide
 end TensorBoundaryBounds.BooleanNetlist
