@@ -2358,4 +2358,75 @@ theorem compileReadStore_steps_le (rowLo rowHi colLo colHi width : ℕ)
 example : (runCompiled (compileReadStore 0 1 2 3 (fun _ _ => []))
     [false,true,true,false]).value = [] := by decide
 
+/-! ### Two-bit write-address decoder netlist -/
+
+/-- Shared complemented address bits, followed by four AND outputs. -/
+def compileDecode2 (lo hi truth : ℕ) : CompiledWord :=
+  ⟨[⟨.xor,lo,truth⟩, ⟨.xor,hi+1,truth+1⟩,
+    ⟨.and,1,0⟩, ⟨.and,lo+3,1⟩, ⟨.and,3,hi+4⟩, ⟨.and,lo+5,hi+5⟩], [3,2,1,0]⟩
+
+def decoderOutput : Fin 4 → ℕ := ![3,2,1,0]
+
+@[simp] theorem compileDecode2_length (lo hi truth : ℕ) :
+    (compileDecode2 lo hi truth).gates.length = 6 := rfl
+
+@[simp] theorem compileDecode2_outputs_length (lo hi truth : ℕ) :
+    (compileDecode2 lo hi truth).outputs.length = 4 := rfl
+
+theorem compileDecode2_value (lo hi truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (i : Fin 4) :
+    (eval (compileDecode2 lo hi truth).gates wires).getD (decoderOutput i) false =
+      (PrimeModularGates.decodeAddress2 (wires.getD lo false) (wires.getD hi false)).value i := by
+  have ht' : wires[truth]?.getD false = true := ht
+  fin_cases i <;> simp [compileDecode2, decoderOutput, eval, evalGate, Op.apply,
+    PrimeModularGates.decodeAddress2, PrimeModularGates.emitXor, PrimeModularGates.emitAnd, List.getD, ht']
+
+theorem compileDecode2_selected (lo hi truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (i : Fin 4) :
+    (eval (compileDecode2 lo hi truth).gates wires).getD (decoderOutput i) false = true ↔
+      i = PrimeModularGates.wordIndex2 (wires.getD lo false) (wires.getD hi false) := by
+  rw [compileDecode2_value lo hi truth wires ht i, PrimeModularGates.decodeAddress2_value]
+  simp
+
+theorem compileDecode2_unique (lo hi truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) :
+    ∃! i : Fin 4, (eval (compileDecode2 lo hi truth).gates wires).getD (decoderOutput i) false = true := by
+  simp only [compileDecode2_selected lo hi truth wires ht]
+  exact existsUnique_eq
+
+theorem compileDecode2_gathered (lo hi truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) :
+    (runCompiled (compileDecode2 lo hi truth) wires).value =
+      List.ofFn (PrimeModularGates.decodeAddress2 (wires.getD lo false) (wires.getD hi false)).value := by
+  rw [runCompiled_value]
+  have hlist : (compileDecode2 lo hi truth).outputs = List.ofFn decoderOutput := by
+    change [3,2,1,0] = List.ofFn decoderOutput
+    decide
+  rw [readOutputs, hlist, List.map_ofFn]
+  congr 1
+  funext i
+  exact compileDecode2_value lo hi truth wires ht i
+
+theorem compileDecode2_valid (lo hi truth n : ℕ) (hlo : lo < n) (hhi : hi < n) (ht : truth < n) :
+    WellFormed n (compileDecode2 lo hi truth).gates ∧
+      ∀ i ∈ (compileDecode2 lo hi truth).outputs, i < n+(compileDecode2 lo hi truth).gates.length := by
+  simp [compileDecode2, WellFormed]
+  omega
+
+theorem decoderOutput_valid (lo hi truth n : ℕ) (i : Fin 4) :
+    decoderOutput i < n+(compileDecode2 lo hi truth).gates.length := by
+  fin_cases i <;> simp [decoderOutput]
+
+theorem compileDecode2_steps_le (lo hi truth : ℕ) (wires : List Bool) :
+    (runCompiled (compileDecode2 lo hi truth) wires).steps ≤ 16*wires.length+140 := by
+  have h := runCompiled_steps_le (compileDecode2 lo hi truth) wires
+  rw [compileDecode2_length, compileDecode2_outputs_length] at h
+  omega
+
+example : (runCompiled (compileDecode2 0 1 2) [false,false,true]).value = [true,false,false,false] := by decide
+example : (runCompiled (compileDecode2 0 1 2) [true,false,true]).value = [false,true,false,false] := by decide
+example : (runCompiled (compileDecode2 0 1 2) [false,true,true]).value = [false,false,true,false] := by decide
+example : (runCompiled (compileDecode2 0 1 2) [true,true,true]).value = [false,false,false,true] := by decide
+example : (runCompiled (compileDecode2 0 0 0) [true]).value = [false,false,false,true] := by decide
+
 end TensorBoundaryBounds.BooleanNetlist
