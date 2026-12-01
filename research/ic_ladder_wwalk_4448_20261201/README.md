@@ -31,3 +31,13 @@ run instead (all 11 arms), a superset of the registered check.
 ## Cells P44, P48
 
 Pending: RunPod CPU pod, see `pod/`.
+
+### Run log
+
+- Pod `hrm0uyzvpdrxet` (cpu5m-4-32; 8-vCPU flavors had no stock): build failed, the source archive
+  lacked files that `src/` reads by `#[path]` and `include_str!` outside the crate directories.
+  Terminated after about 15 minutes.
+- [`pod/mksrc.sh`](pod/mksrc.sh) now adds those files; an extract of its archive passes
+  `cargo check --release --bin ecbench` locally. Archive of commit `c358681491`,
+  SHA-256 `6f552c2246e0559883fe4149f266548a9c5d4eb01cd8dbe2f799ba92f7d302dd`.
+- Pod `74wivlq3nzir2v` (cpu5m-4-32, $0.26/h), started 05:09Z: archive hash verified on the pod.
