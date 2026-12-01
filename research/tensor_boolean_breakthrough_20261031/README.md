@@ -4,6 +4,46 @@ Date: 2026-10-31
 Status: experiment design complete; E0 core implemented; no affected measurements taken
 Repository baseline: `e3741fd5bbcc1f52a86be609587e7cf4ceeef566`
 
+## Finite coordinate-input control (2026-12-01)
+
+The deterministic control in `end_to_end_control.rs` and
+`decomposition_control.rs` runs on `y² = x³ + 2x + 2` over F17 with
+`P = (5,1)`. The solver receives target coordinates; the evaluator keeps the
+expected scalar outside that interface and checks all 18 nonzero targets.
+
+With Rust, the pinned Lean toolchain and this package's dependencies installed:
+
+```bash
+export PATH="$HOME/.cargo/bin:$HOME/.elan/bin:$PATH"
+research/tensor_boolean_breakthrough_20261031/run_end_to_end_control.sh /absolute/path/to/new-evidence
+```
+
+The runner refuses an existing output directory. It runs native controls,
+freezes and hashes the producer before execution, generates every round's
+transcript and partial cost ledger, builds the Lean checker, replays the
+transcript with adversarial controls, reports theorem axioms, and checks input
+hashes again. Dependency commits/status/patches are retained because local
+Lean overlays must not be mistaken for pristine dependency pins. The output
+is evidence for this checkout, not a hermetic build recipe. Review
+`axioms.log`; the current endpoints use `propext`, `Classical.choice` and
+`Quot.sound` only. No performance experiment is run.
+
+The checked control contains 48 rounds, 24,576 oracle draws, 672 selected
+rows, 29 singularity certificates, 19 inverse/kernel certificates and 18
+final scalar certificates, including one unsuccessful Howell recovery.
+
+| Obligation | Evidence and scope |
+|---|---|
+| Coordinate-input end-to-end execution | Native pipeline generates relations, eliminates matrices, recovers scalars and independently checks the final point for every nonzero toy target. |
+| Accepted-output semantics | `lean/MachineCollectorReplay.lean`: `checkTranscriptScalars_sound` covers every coordinate/scalar triple returned by the pure checker for arbitrary raw transcript text. It uses actual row, matrix and recovery checks; expected target scalars are not inputs. |
+| Concrete curve and algebra | `MachineToyCurve.group_torsion`, matrix inverse/null certificates and `MachineMatrixCertificate.recoveryCheck_sound` discharge the finite curve/recovery preconditions. Protocol and corruption controls exercise rejection paths. This does not assert checker completeness or universal Rust-to-Lean refinement. |
+| Setup, failure, retry and recovery accounting | Native phase sums reconcile the instrumented arithmetic, tag, search, logical storage and certificate-check counters on success and unsuccessful prefixes. Composite calls overlap primitive counts. This is not a single additive runtime total. |
+| General bounds | Still open: complete control/indexing/bit costs, allocator and physical-runtime costs, generic relation-oracle scaling, and seed-independent retry bounds. The stream is deterministic, and the upstream large-order premise `8B ≤ N` fails here (`40 > 19`). |
+
+The toy control supplies finite execution and accepted-output soundness. It
+does not supply a subexponential ECDLP result. Earlier research sections below
+retain their own hypotheses and experimental scope.
+
 ## Outcome
 
 The next useful move is not an unrestricted SAT sweep. It is a staged attempt to find a **compressible invariant of the exact boundary tensors** produced by the hashed prime-field ECDLP encoding. The first decisive study is a boundary-tensor flattening-rank census against topology-preserving rewired nulls. It can reject the most direct version of the low-rank hypothesis cheaply, and a positive result tells us which contraction engine to build.

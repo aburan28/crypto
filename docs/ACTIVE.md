@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [x] Package reproducible end-to-end control and obligation coverage (Codex, started 2026-12-01, branch codex/ecdlp-reproduce-20261201, PR #6380).
+
 - [x] Extract pure transcript transitions and certified scalar outputs (Codex, started 2026-12-01, branch codex/ecdlp-pure-transcript-20261201, PR #6378).
 
 - [x] Certify raw coordinate/certificate-record scalar recovery (Codex, started 2026-12-01, branch codex/ecdlp-raw-record-20261201, PR #6377).
