@@ -66,3 +66,32 @@ across its entire elapsed time. Use `--matrix-only` for a basis-only replay.
 Any performance acceptance decision requires qualified runs with the frozen
 baseline binary and the same measurement policy in both arms. The historical
 result is a workload reference, and the replay code records fresh measurements.
+
+## Independent S59 group reference
+
+`reference.py` reconstructs the four recorded Kummer abscissae from `g` and
+`zeta`, lifts them with integer modular arithmetic, and enumerates the
+signed group sums. Its two [raw rows](reference.jsonl) give one distinct
+relation for each possible sign of the planted target and zero for the
+random target. This establishes the expected group outcomes of the archived
+fixture. It measures no solver performance.
+
+```sh
+python3 research/s59_f4_storage_20261201/reference.py \
+  research/pkm_nist_pm1_20261122/results/s59_registry.jsonl
+```
+
+## Candidate executable correctness
+
+The release candidate was exercised on the archived S59 case, both
+depth-four development cases, and the P-521 control with one Rayon worker.
+The switches-off, borrow, support-only, and combined configurations
+completed all 32 target attempts. In each configuration each planted input
+gave one signed verified relation and each random input gave zero. Relation
+keys, oracle results, solver step counts, maximum columns and nonzero
+entries, and field multiply-add counts matched within every case. Every
+reported signed relation also passed an independent integer group addition.
+The [correctness records](candidate-correctness.jsonl) identify the tested
+binary. This pass uses one candidate executable for all configurations and
+qualifies correctness only. The held-out seeds remain reserved for the
+frozen-baseline comparison.
