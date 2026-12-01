@@ -133,9 +133,6 @@ fn solve_planted(q: Point, draw_cap: usize, shifts: u64) -> Outcome {
         let mut rows: Matrix = Vec::new();
         let mut tags: Matrix = Vec::new();
         for draw in 0..draw_cap {
-            if rows.len() == F + S {
-                break;
-            }
             c.draws += 1;
             let a = tag(draw);
             let ev = relation(a, q, &mut w);
@@ -149,6 +146,12 @@ fn solve_planted(q: Point, draw_cap: usize, shifts: u64) -> Outcome {
                 None => c.decomposition_failures += 1,
                 Some(labels) => {
                     c.accepted += 1;
+                    // L114.trans consumes the entire fixed draw budget. Keep
+                    // pricing later draws even after the selected rows fill.
+                    // This oracle ignores history; the shift is already zero.
+                    if rows.len() == F + S {
+                        continue;
+                    }
                     let mut row = vec![0; F];
                     for label in labels {
                         row[label] += 1
@@ -255,6 +258,10 @@ mod tests {
             assert!(outcome.collection.singular >= 1); // nu=0 has six zero columns
             assert!(outcome.collection.decomposition_failures > 0);
             assert!(outcome.collection.rounds >= 2);
+            assert_eq!(
+                outcome.collection.draws,
+                outcome.collection.rounds * DRAW_CAP as u64
+            );
         }
     }
     #[test]
