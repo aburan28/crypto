@@ -1143,3 +1143,5 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Compile two-bit write-address decoder (Codex, started 2026-12-01, branch codex/howell-decoder-netlist-20261201, PR #6270)
 
 - [x] Compile selected word updates (Codex, started 2026-12-01, branch codex/howell-writes-netlist-20261201, PR #6273)
+
+- [x] Compile sixteen-cell selected store writes (Codex, started 2026-12-01, branch codex/howell-writestore-netlist-20261201, PR #6274)
