@@ -141,3 +141,38 @@ At k=3, 64/220 pairs have unequal binary rank (29.09%). No unequal-rank pair was
 **Reproduction (executed Python 3, standard library only):** Construct A0 and B0 from the triples above, enumerate all three-subsets of range(6), discard those in either set, then iterate itertools.combinations of the remaining 12 for k=0..3. For each side use rows indexed by triples and columns indexed by vertices (transpose of N); pivot on a nonzero residue, scale by the modular inverse and eliminate below it. For the independent binary check, enumerate masks s=0..63, retaining a mask iff sum((s>>v)&1 for v in e) is even for every edge e. Form Gram entries by summing membership of both i and j across edges. Assert equality for both sides and the binary kernel cardinality relation for each. Tally rank pairs at each k. No new executable committed; Rust compiler unavailable locally.
 
 **Limitations:** The fixed trade extension family is deliberately conditioned and small, and cannot estimate rank failure probabilities for actual relations or even general random hypergraphs. Odd-characteristic rank non-identifiability under this precise projection, larger arities and other trade sizes remain untested beyond the stated checks. No new conjecture, acceleration, group operations, deployed curves, real keys, repository CI or independent PCC verification; do not automatically merge.
+
+
+### Run 6: Complement trades preserve odd-characteristic column spaces
+
+**Status:** elementary proof, negative result for the scope of the previous binary witness, and extended exhaustive synthetic validation. No novelty or cryptanalytic performance claim.
+
+**Sources and prior work:** Read charter runs 1–5 and confirmed #6205, #6299 and #6322 merged. Bounded PR searches for Pasch complement, Pasch odd characteristic, and hypergraph rank found the previous witness and related work, but no specific complement-space proof. Cooper, Frieze and Pegden (2019), https://doi.org/10.37236/8092, studies iid uniform fixed-weight binary columns; Bresler, Guo, Polyanskiy and Yao (COLT 2025), https://proceedings.mlr.press/v291/bresler25a.html, studies probabilistic hypergraph reconstruction from projections, including multiplicities. Both original publisher abstracts checked. Diem's original abstract, https://arxiv.org/abs/math/0606607, and indexed author text of Gaudry, Thomé, Thériault and Diem (2007), https://doi.org/10.1090/S0025-5718-06-01900-4, concern restricted higher-genus double-large-prime models, not arbitrary unsigned hypergraphs. No full proof audit of these publications.
+
+**Proof (general complement lemma):** Let H be a k-uniform r-regular hypergraph on a set of 2k vertices, k>0, with m edges. Counting incidences gives m=2r. Write N for its vertex-edge incidence matrix, u for the all-ones vertex vector, and N' for the incidence matrix of the edgewise complements (in the same order). Each column b_j of N' is u-a_j where a_j is the corresponding column of N. Hence, over every field, span(N,u)=span(N',u). If common additional columns C are appended, the two resulting spans still agree after adjoining u. Their dimensions therefore differ by at most one. Also N 1=r u=N' 1, since complement degrees are m-r=r. If r is nonzero in the field then u belongs to both spans before adjoining C, so span(N,C)=span(N',C), including equality of left kernels, for every common extension C. Over the integers N'N'^T=NN^T+(m-2r)uu^T=NN^T. These statements also apply to a block embedded in a larger vertex set, with u the indicator vector of the block and zeros outside it.
+
+**Application / negative result:** In run 5, A0={012,034,135,245}, B0={013,024,125,345}; the latter consists precisely of the complements of A0 on six vertices. Each vertex occurs twice. The lemma proves identical column spaces over every field of characteristic other than two, regardless of the choice or number of common edges, including on additional vertices. Thus the absence of odd-characteristic rank differences in run 5 was not merely a finite observation: this particular construction cannot witness them. More generally a sequence of such Pasch trades preserves the column space in odd characteristic, provided all columns outside each traded block are unchanged. No corresponding equality is asserted in characteristic two, where run 5 supplies a counterexample; the rank difference from a single trade is nevertheless at most one. This does not prove rank invariance for arbitrary pairs with equal Gram matrices.
+
+**Executed synthetic validation:** Extended the previous census from k=0..3 common edges to all 2^12=4096 subsets of the 12 available triples. For each subset, exact Python 3.13.5 modular Gaussian elimination computed rank(A0+C), rank(B0+C), and rank(A0+B0+C) over F3,F5,F7,F11. Equality of all three ranks (a check of identical spans, not merely ranks) passed in all 16384 pair-field checks. Independent binary left-kernel enumeration of all 64 masks verified 8192 rank/kernel cardinality checks. All 4096 integer Gram comparisons and binary rank-gap-at-most-one checks passed.
+
+| Common edges k | Extension pairs | Unequal binary ranks |
+|---:|---:|---:|
+| 0 | 1 | 0 |
+| 1 | 12 | 0 |
+| 2 | 66 | 0 |
+| 3 | 220 | 64 |
+| 4 | 495 | 96 |
+| 5 | 792 | 48 |
+| 6 | 924 | 8 |
+| 7 | 792 | 0 |
+| 8 | 495 | 0 |
+| 9 | 220 | 0 |
+| 10 | 66 | 0 |
+| 11 | 12 | 0 |
+| 12 | 1 | 0 |
+
+216 of 4096 pairs differ in binary rank, exactly 108 in each direction (6,5) and (5,6). The absence of unequal ranks for k>=7 in this fixed family is an exhaustive finite observation, not a general threshold theorem.
+
+**Reproduction:** Use the run 5 reproduction procedure, extend combinations to k=0..12 and fields to {2,3,5,7,11}. For odd primes also concatenate A0, B0 and C before computing rank, and assert equality with both separate ranks. For F2 enumerate the binary kernels as before and assert the absolute rank difference is at most one. No new executable committed; rustc not on PATH, local standard-library Python used. No repository CI or independent verifier ran.
+
+**Limitations / untested:** General non-complement trades and arbitrary equal-Gram odd-characteristic hypergraphs are outside this proof. The census is a conditioned synthetic family, not an estimate of the law for independent hyperedges or algebraically generated relation matrices. No curve, key, discrete logarithm, speedup, new algorithm or new conjecture is claimed. Do not automatically merge.
