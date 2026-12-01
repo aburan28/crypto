@@ -541,11 +541,78 @@ limits after factoring one deep composite unfolding through its root-check
 owner laws. The integrated owner build passes 9,458 jobs, and all 18 named
 axiom checks use only `propext`, `Classical.choice` and `Quot.sound`.
 Receipts: `/workspace/scratch/command-size-build.log` and
-`/workspace/scratch/command-size-axioms.log`. The new full strict audit is
-running on frozen source `b5c70fcf0d18e02168d59f1112297bdd99e9beb1`, with receipts
-in `/workspace/scratch/command-size-proof-gate` and explicit status in
-`/workspace/scratch/command-size-gate.status`. The preceding 1,896-declaration
-receipt covers constructor source before this resource module.
+`/workspace/scratch/command-size-axioms.log`. The full strict audit passes on source
+`b5c70fcf0d18e02168d59f1112297bdd99e9beb1`: **1,914 declarations, zero
+failures, zero trusted native proofs**, terminal status `EXIT 0`. Receipts are
+in `/workspace/scratch/command-size-proof-gate` and
+`/workspace/scratch/command-size-gate.status`. The source/tools remain
+byte-identical at completion. Comparing the audited names with the preceding
+1,896-declaration receipt finds no removals and exactly these 18 additions.
+
+
+### Actual expression sizes and compiler resources (2026-12-01)
+
+`ECDLPExpressionResources` uses the existing `Ex`, `Ex.comp` and `Cmd`
+resource measures to bound the actual executable node-count and weight
+expressions. For every arity `r`, their exact syntax sizes are
+`sizeOf(gEreal2Code 0) + 226*r` and
+`sizeOf(btReal2Code 0) + 2046*r`. Repeated syntax is charged on every
+occurrence; these formulas are not extrapolations from finite measurements.
+
+For any expression `e` compiled to output register `d` with scratch starting
+at `t`, the largest literal and array count are at most `sizeOf e`, and the
+scalar-register count is at most `max d t + 9*sizeOf e`. The concrete
+`gEreal2Code_comp_resources` and `btReal2Code_comp_resources` endpoints
+substitute the exact size identities into all three bounds. The block case
+counts its scratch reset through the existing expression's numeric fields.
+
+The instance structure is `Ex` with its generated `SizeOf` equations and the
+existing compiler/resource functions. Missing owner laws are the sign/table
+size identities and compiler bounds, built immediately before their concrete
+consumers. Assembly checks use those laws at the existing expressions; no
+alternate syntax, compiler, semantic predicate or expression tree is added.
+The dependency order is sign/family size, node count, table/slot-map size,
+weight, compiler resources, then the two compiled endpoints.
+
+| Declarations | Kind and inherited owner structure | Fidelity / scope |
+| --- | --- | --- |
+| `L76.sgE_sizeOf`, `L83.famChain_sizeOf`, `sgcEx_sizeOf`, `ncEx_sizeOf` | Owner size laws over existing `Lay`/`Ex`; constructor equations and arithmetic | First consumer is actual node-count syntax; all repeated indices counted |
+| `L96.gEreal2Code_sizeOf` | Instance endpoint using `ncEx_sizeOf` | Exact baseline plus `226*r`; original constructor unchanged |
+| `L83.tabX_sizeOf_nil/cons`, `phiEx_sizeOf` | Existing table recurrence, sign and family laws | Exact slot-map size is baseline plus `565*n` |
+| `L96.btReal2Code_sizeOf` | Instance endpoint using node/family/slot-map laws | Exact baseline plus `2046*r`; the equality test counts both copies of its slot map |
+| `Ex.sizeOf_pos`, `comp_kmax_le_sizeOf`, `comp_narrs_le_sizeOf`, `comp_nvars_le_sizeOf` | Generic laws over existing `Ex.comp` and `Cmd` resources | Any expression/output/scratch indices; no semantic validity premise needed |
+| `L96.gEreal2Code_comp_resources`, `btReal2Code_comp_resources` | Endpoints applying compiler laws and exact size identities | Literal, array and scalar resources of these two actual compiled expressions |
+
+The generic compiler/size laws are upstream candidates for the shared
+expression owner; the ECDLP table laws belong to their existing owner
+namespaces. Composite openings are confined to their named size lemmas:
+there were no existing size laws for these compositions. Fixed arity-independent
+subexpressions stay opaque. The scalar proof first splits `max` bounds into
+leaf obligations and supplies positive expression size, without raising
+limits. Existing `gEreal2Code_eq` and `btReal2Code_eq` preserve the original
+expressions and hence their semantics.
+
+Sources checked: pinned `L76_Lay`, `L83_Tab/Nc/Phi`, `L73_Dec/Disp1`,
+`L94_Wt`, `L95_Real`, `L96_Real2`, `FactoringAux.Ex/ExCmd`,
+`Copied.PlibCore/PlibLogic/PlibArr` and generated constructor-size equations.
+KB remains unavailable; these primary sources are the fallback. No novelty,
+execution-time or binary-encoding-size claim is made. Other network fields,
+whole-engine composition, construction/schedule execution and one uniform
+bit machine remain open.
+
+Validation: the complete 15-declaration assembly probe, including both actual
+compiled consumers, exits 0 at default proof limits. Receipt:
+`/workspace/scratch/expression-resources-assembly-probe.log`. The integrated focused build passes (9,565 jobs, no new-module warnings),
+and all 15 named axiom checks pass with only `propext`, `Classical.choice`
+and `Quot.sound`. Receipts: `/workspace/scratch/expression-resources-build.log`
+and `/workspace/scratch/expression-resources-axioms.log`. The new full strict
+audit is running on frozen source `3333ab406d9a9f72c7b471167079f8ee802e97bd`.
+Its explicit status is `/workspace/scratch/expression-size-gate.status`, with
+receipts under `/workspace/scratch/expression-size-proof-gate`. The preceding
+1,914-declaration audit covers command resources before this module.
+Failed scratch attempts are retained: a namespace qualification error, an
+arithmetic overcount corrected before integration, and compiler automation
+failures resolved by composition and the missing positivity law.
 
 ## Outcome
 
