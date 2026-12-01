@@ -296,3 +296,44 @@ Complementation is a bijection reversing the rank difference, explaining the exa
 **Reproduction:** For (n,p)=(4,2),(5,5),(6,2),(6,3), list unordered pairs of range(n) lexicographically and enumerate masks 0..2^choose(n,2)-1. Selected edges form G and unselected edges form its complement. Start each Laplacian at zero; for edge ij increment ii and jj and decrement ij and ji. RREF over F_p uses the first available nonzero pivot in each column, scales by its modular inverse and eliminates every other row. Rank is the pivot count. For [L|u], a pivot in its last column means inconsistency; otherwise set free variables to zero, set each pivot variable to the corresponding augmented entry, assert Lx=u and apply the scalar criterion above. Tally Delta for all graphs and separately when both reachability tests cover every vertex. For each attained Delta in the connected-pair subset, record the first mask and count all kernel vectors by direct matrix-vector multiplication on each side. Assert the complement symmetry and counts above. Documentation-only change; no new executable committed, no CI run.
 
 **Limitations / untested:** No claim about the distribution of actual relation matrices, large random graphs, weighted incidence, arbitrary hypergraph complements, or an algorithmic acceleration. No new conjecture; larger-n behavior, independent external replay, and repository CI remain untested. No deployed curve, key, discrete logarithm or real target used. Do not automatically merge.
+
+
+### Run 11: Complement Laplacian kernel decomposition at coprime moduli (2026-12-01)
+
+**Status:** proved elementary finite-module identity, negative witness and exhaustive synthetic validation. No novelty or cryptanalytic acceleration claim. Read charter runs 1–10; initial PR #6205 and latest #6389 confirmed closed/merged. Bounded PR searches for complement Laplacian kernel product, coprime and rank returned only #6389 or no matches. Repository-wide uniqueness not certified.
+
+**Literature:** Grone, Merris and Sunder, *The Laplacian Spectrum of a Graph* (1990), https://doi.org/10.1137/0611016, studies spectra and graph modifications; Wood, *The distribution of sandpile groups of random graphs* (2017), https://doi.org/10.1090/jams/866, studies limiting sandpile group distributions of Erdos–Renyi graphs. Cooper, Frieze and Pegden (2019), https://doi.org/10.37236/8092, studies independent uniform fixed-weight binary incidence columns. Diem, https://arxiv.org/abs/math/0606607, gives a restricted fixed-genus class-group complexity theorem with bounded-degree plane model and cyclic degree-zero class group hypotheses. Original author/publisher abstracts inspected, not full proof audits. These results are not invoked as finite-module rank theorems or as a law for algebraically generated relations; a graph sandpile group is not an algebraic curve Jacobian.
+
+**Proof:** Let G be a simple graph on n>=2 vertices, with integer Laplacian A, and let B be its complement's Laplacian. Work over R=Z/mZ, m>=2, with gcd(n,m)=1. Let u be the all-ones vector, J=u u^T. By Run 10, A+B=nI-J, and both matrices kill u and preserve the zero-sum submodule W={x:u^T x=0}. They commute since AJ=JA=0. Every vector decomposes uniquely into its constant part n^(-1)(u^T x)u and its zero-sum part. On W, A+B=nI. For x in ker(AB|W), write x=n^(-1)Bx+n^(-1)Ax. The first summand is in ker(A|W), the second in ker(B|W), using commutation. Their intersection is zero because A+B=nI is invertible on W. Conversely every vector in either kernel is killed by AB. Thus
+
+    ker(AB|W) = ker(A|W) direct_sum ker(B|W).
+
+In the full module, each kernel contains the same rank-one free constant submodule. Therefore the exact cardinality identity is
+
+    |ker A| |ker B| = m |ker(AB)|.
+
+It holds over composite moduli as well as fields, without diagonalizability. In particular over F_p with p not dividing n,
+
+    rank(A)+rank(B) = n-1+rank(AB).
+    (n-1-rank(A))+(n-1-rank(B)) <= n-1.
+
+This complements Run 10, which addressed p dividing n. No use of real spectral decomposition is necessary. The coprimality assumption is essential: for the empty graph on three vertices over F3, A=0 and B=-J, so ranks are 0 and 1, while rank(AB)=0; the asserted field identity fails.
+
+**Negative result:** Complementation does not force at least one graph to have maximal Laplacian rank even when both graphs are connected and p does not divide n. On five vertices take edges {01,02,04,12,13} and their simple-graph complement. Over F3 both ranks are 3 (rather than 4), and the product rank is 2. Independently enumerate all 3^5 vectors: each individual kernel has cardinality 9 and the product kernel cardinality 27. A second connected-pair witness over F5 on six vertices uses edges {03,04,05,13,15,23,24}; ranks are 4,4,3 and independently counted kernels have sizes 25,25,125. These examples disprove the inference that complementary connectivity plus the coprimality condition certifies at least one maximal numerical rank.
+
+**Executed field census:** Python 3.13.5 standard library, exact modular elimination. Enumerated all labeled simple graphs at each listed size (uniform G(n,1/2) space), constructed both Laplacians independently from complementary edge sets, computed their integer matrix products in both orders, asserted equality and the field rank identity and rank(A+B)=n-1, and checked symmetry of the joint deficiency histogram. Both-connected counts used a separate reachability test.
+
+| n | p | Graph-field cases | Both connected | Both connected and both ranks deficient |
+|---:|---:|---:|---:|---:|
+| 4 | 3 | 64 | 12 | 0 |
+| 4 | 5 | 64 | 12 | 0 |
+| 5 | 2 | 1024 | 432 | 0 |
+| 5 | 3 | 1024 | 432 | 60 |
+| 5 | 7 | 1024 | 432 | 0 |
+| 6 | 5 | 32768 | 20640 | 360 |
+
+All 35,968 graph-field cases passed. Zero counts are finite observations only. Separately evaluated every vector modulo 4 for every graph on 3 vertices (8 graphs), and modulo 9 for every graph on 4 vertices (64 graphs), counting kernels of A, B and AB by direct modular matrix-vector multiplication. All 72 ring cardinality checks passed, including 24 cases modulo 9 where both individual kernel sizes exceed 9 (not conditioned on connectivity). Direct enumeration also verified the six kernel counts in the two field witnesses. No new executable committed; rustc was not on PATH.
+
+**Reproduction:** For each listed n, order the unordered pairs of range(n) lexicographically and enumerate every edge mask. Construct A and B separately by incrementing the two endpoint diagonal entries and decrementing the two off-diagonal entries for each selected edge (unselected for B). Compute AB and BA by integer dot products. For field rank, reduce entries modulo p, pivot on a nonzero entry in each successive column, normalize by pow(pivot,-1,p), eliminate below and count pivots. Assert the stated identity and rank(A+B)=n-1. For each graph, count reachability by iterating expansion from vertex 0 until stable. Tally the two connectivity predicates, the two rank deficiencies, and the joint histogram; assert that the joint histogram equals its transpose. For the two composite-modulus rows and the two explicit field witnesses, enumerate itertools.product(range(m),repeat=n), count vectors v with every row dot product zero mod m for each of A,B,AB, and assert the cardinality identity. This reproduces the exact executed census with no third-party libraries.
+
+**Limitations / untested:** The field result is a finite-dimensional identity and the ring result a kernel cardinality identity, not a distribution theorem or a replacement for direct rank verification. Moduli not coprime to n require separate treatment. Larger graphs, weighted graphs, arbitrary hypergraph projections, actual relation distributions, independent replay and repository CI remain untested. No conjecture, curves, keys, discrete logarithms, deployed targets, algorithmic speedup or automatic merge.
