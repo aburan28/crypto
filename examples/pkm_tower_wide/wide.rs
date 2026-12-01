@@ -1476,6 +1476,7 @@ mod tests {
             targets: None,
             verify: true,
             label: "p192".into(),
+            curve_ab: None,
         };
         let cell = WCell {
             kind: WKind::Isogeny,
