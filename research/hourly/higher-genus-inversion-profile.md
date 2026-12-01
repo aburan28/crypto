@@ -16,7 +16,7 @@ Let C/F_q be smooth, y^2=f(x), odd q, squarefree f of degree 2g+1, and rational 
 
 Let r_j count degree-j irreducible factors of f. The fixed-point partition histogram T is given through weight g by
     T(z) = product_j (1+z_j)^r_j,
-where weight(z_j)=j and higher weight terms are discarded. In particular T((j))=r_j for j<=g. Each subset of irreducible factors has a unique complement; because total degree 2g+1 is odd, exactly one member of each complementary pair has degree <=g. Thus |J(F_q)[2]|=2^(r-1), where r=sum r_j. This recovers the classical torsion count without claiming it is new. For each partition lambda, inversion preserves the partition and the squarefree flag, so the numbers of inversion orbits are (H(lambda)+T(lambda))/2 and (S(lambda)+T(lambda))/2, respectively. In particular both counts have the parity of T(lambda).
+where weight(z_j)=j and higher weight terms are discarded. In particular T((j))=r_j for j<=g. Each subset of irreducible factors has a unique complement; because total degree 2g+1 is odd, exactly one member of each complementary pair has degree <=g. Thus |J(F_q)[2]|=2^(r-1), where r=sum r_j. This recovers the classical torsion count without claiming it is new. For each partition lambda, inversion preserves the partition and the squarefree flag, so the numbers of inversion orbits are (H(lambda)+T(lambda))/2 and (S(lambda)+T(lambda))/2, respectively. In particular H(lambda) and S(lambda) each have the parity of T(lambda).
 
 ## Negative result: even both histograms together lose inversion information
 The following smooth synthetic genus-two models over F3 share the entire ordinary zeta function and BOTH canonical support histograms but have different inversion fixed-point counts:
