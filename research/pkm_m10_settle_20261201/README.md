@@ -1,6 +1,6 @@
 # PKM Kummer chain at m = 10 (and m = 9 reading A): degree-closure certificates under the corrected bar
 
-Standing: **every number here is [pcc:unverified]**. No pcc claim was filed. Raw msolve `.out` files and logs stay in scratch (S3 blocked); their SHA-256 are listed in the landing PR body.
+Standing: **every number here is [pcc:unverified]**. No pcc claim was filed. This is a scratch mirror, not committed.
 
 Parents: `research/pkm_m8_settle_20261115/` (instruments I4, certificate method, sigma_lo construction) and
 `research/pkm_cost_rules_20261115/` (corrected bar s < (m-1)/2).
@@ -93,3 +93,72 @@ Under the corrected bar α*(9,1) = 0.0924, the parent's m=9 reading B (σ_lo = 0
 - `data/results.jsonl`, `data/i4_progress.txt`, `data/*.res.json`, and the tails of the censored logs.
 - Hashes: `data/{I4_bases,systems,binaries}.sha256`. The 172 MB of bases stay in scratch at `r8/m10/r2/i4/`.
 - Plot: `D_PC_m10.{svg,png,pdf}`.
+
+## Amendment 1 (2026-12-01, new host): m=10 N=12 c=7 on Runpod [pcc:unverified]
+
+Everything in this section is **[pcc:unverified]**. It is an amendment that changes only the **host**. PRESET.txt
+(sha 9ca56e21…) is unchanged: the kill rule, the bars, the readings and the rung sets are all as frozen. The memory
+cap is the one instrument parameter that changes, and that is the point of the new host. Disclosed deviations
+follow the table.
+
+**Host.**
+- The first pod was an RTX 3090 host with 125 GB and 32 vCPU at $0.50/h (pod `jb0lhk9oujk1xc`, 18:10–19:15Z).
+  Every ≥64 GB CPU flavor (cpu3/cpu5 m/g/c) returned SUPPLY_CONSTRAINT in every data center. The container died in
+  the 33651-pair degree-7 round after about 50 min. No result came back and its local data was lost. The cause is
+  unknown: the retry shows the run needs about 26 GB, so memory is unlikely to be the cause.
+- The retry pod was an A100-SXM4 host with an AMD EPYC 7742, 251 GB and 16 vCPU at $2.19/h (pod `aiycobxjhs92i2`,
+  19:16–22:40Z). The GPUs were unused.
+- Both pods are terminated. Total cost is about $8.0.
+- The REST API (rest.runpod.io) returned 502 on every path, so the GraphQL API was used. Files came back over the
+  pod's HTTP port through proxy.runpod.net.
+
+**Inputs.**
+- Both systems were regenerated on the pod with the unchanged generator (`gen_mixed.py`, `gen_all.py`, `pkmgen.py`,
+  same seeds) through `scripts/runpod/gen_n12.py`.
+- `sha256sum -c` passed against the recorded hashes: r0 `795202a4…`, r1 `fae0e70e…`.
+
+**I4 build.**
+- Upstream msolve at 5e72b9d9 with the 9-line trunc patch, `CFLAGS=-O2 -march=x86-64-v2`, built on Ubuntu 24.04.
+- Binary sha256 `99e7496c…`, identical on both pods.
+- Selftest (m=8 N=8 r0, variable unset) against apt msolve 0.6.5: SAME, `.out` sha `3477079e…`, which matches the
+  local selftest.
+
+| cell | caps | result | wall | peak RSS | max pair degree |
+|---|---|---|---|---|---|
+| N=12 r0, c=7 | AS 225e9, wall 10800 s, -t 16 | **GB = [1]** (exit 0) | 5892 s | 26.1 GB | 7 |
+| N=12 r1, c=7 | AS 225e9, wall 6596 s, -t 16 | **GB = [1]** (exit 0) | 6232 s | 25.8 GB | 7 |
+
+- Both `.out` files are the 1-element basis `[1]`, sha256 `3d52ed35…`.
+- Both runs had the same round trace, with 32 degree-7 rounds up to 33651 selected pairs and a 282706 × 384866
+  matrix.
+- No pair of degree > 7 was ever selected.
+- So 1 ∈ V_7, which gives **U(12) = 7** for both draws. Together with L = 7 (c=6, FULL certificate), this gives
+  **D_PC(12) = 7 exact, both draws**.
+- c = 8 was not needed and not run.
+- Local censoring at 13 GB is explained by the roughly 26 GB peak.
+
+**Deviations (disclosed).**
+- Threads were `-t 16`, not T=3.
+- The AS cap was 225e9, not 13e9. This is the new host's capacity.
+- The r1 wall cap was 6596 s, trimmed by the spend budget. r1 finished within it.
+- The `i4tool summary` step failed on the pod because numpy was missing. It is not needed for a `[1]` basis: the
+  `.out` file and the log are the evidence.
+- No S3 or benchrec record was made (unchanged from the parent).
+- `[1]` from truncated F4 is itself the certificate, because 1 is in the ideal. It was not re-checked independently
+  in Singular.
+
+**Readings after the amendment** (L = U at N = 10, 11, 12; L = 8 at N = 13–15):
+
+| reading | rungs | σ | verdict |
+|---|---|---|---|
+| A (msolve D, exact rungs) | 10, 11, 12, span 2 < 5 | — | **INCONCLUSIVE** (unchanged) |
+| **B primary** (N = 10..15) | all bounds finite | σ_lo = **0.257** | **KILL** (≥ 0.0941; also ≥ closure bar 0.1893) |
+| B-sub | becomes the primary set | 0.257 | no longer deciding |
+
+- About reading A: the N=12 value comes from the I4 truncated run, not from an I1 full run. The full run selects
+  pairs by lowest degree and so would follow the same rounds. Either way, three rungs spanning 2 do not meet
+  ΔN ≥ 5.
+- This discharges the conditional stated above: U(12) = 7 gives σ_lo = 4.5/17.5 = 0.257.
+- Parent cost model, not deciding: e = 0.720 at w = 1.
+- Files: `data/amend_runpod/` (logs, `.out`, res.json, mem.txt, hashes in `SHA256SUMS`) and `scripts/runpod/`
+  (pod driver, regeneration wrapper, expected hashes).
