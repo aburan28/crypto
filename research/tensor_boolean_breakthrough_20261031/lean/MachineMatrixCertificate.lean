@@ -104,4 +104,48 @@ theorem certifiedPrimeRecovery_sound {G : Type*} [AddCommGroup G]
     FB T R nu a hrow I kernel hi hk projected hprojection (z.val : Int) hscalar
   simpa only [one_smul, natCast_zsmul, sub_eq_zero] using h
 
+/-- Computable certificate acceptance. In particular this checks the *input*
+relations, and does not include the desired output point equation as a check. -/
+def recoveryCheck {G : Type*} [AddCommGroup G] [DecidableEq G]
+    {N f rows : Nat} [NeZero N] [Fact N.Prime]
+    (V : Fin 4 → G) (FB : Fin f → G)
+    (T : Matrix (Fin f) (Fin f) Int) (R : Matrix (Fin rows) (Fin f) Int) (nu : Int)
+    (a : (Fin f ⊕ Fin rows) → Fin 4 → ZMod N)
+    (I : Matrix (Fin f) (Fin f) (ZMod N))
+    (kernel : Matrix (Fin rows) (Fin f ⊕ Fin rows) (ZMod N))
+    (projected : Matrix (Fin rows) (Fin 4) (ZMod N)) (z : ZMod N) : Bool :=
+  let expected : Matrix (Fin rows) (Fin 4) (ZMod N) :=
+    ECDLP.L114.combHom (AddMonoidHom.id _) kernel a
+  decide (∀ i, ∑ F, ECDLP.L114.relMat T R nu i F • FB F =
+      ∑ j, (a i j).val • V j) &&
+  inverseCheck ((T - Matrix.scalar (Fin f) nu).map (Int.castRingHom (ZMod N))) I &&
+  kernelCheck (R.map (Int.castRingHom (ZMod N))) I kernel &&
+  decide (projected = expected) &&
+  decide (PrimeHowell.fieldHowell projected = some z)
+
+/-- Accepted certificates imply the scalar equation. Ambient torsion remains
+explicit; successful decoding alone does not certify a curve's group order. -/
+theorem recoveryCheck_sound {G : Type*} [AddCommGroup G] [DecidableEq G]
+    {N f rows : Nat} [NeZero N] [Fact N.Prime]
+    (H1 H2 P Q : G) (hN : ∀ g : G, N • g = 0) (FB : Fin f → G)
+    (T : Matrix (Fin f) (Fin f) Int) (R : Matrix (Fin rows) (Fin f) Int) (nu : Int)
+    (a : (Fin f ⊕ Fin rows) → Fin 4 → ZMod N)
+    (I : Matrix (Fin f) (Fin f) (ZMod N))
+    (kernel : Matrix (Fin rows) (Fin f ⊕ Fin rows) (ZMod N))
+    (projected : Matrix (Fin rows) (Fin 4) (ZMod N)) (z : ZMod N)
+    (h : recoveryCheck ![H1,H2,P,Q] FB T R nu a I kernel projected z = true) :
+    z.val • P = Q := by
+  simp only [recoveryCheck, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨hr, hi⟩, hk⟩, hp⟩, hz⟩ := h
+  have hrow : ∀ i, ∑ F, ECDLP.L114.relMat T R nu i F • FB F =
+      ECDLP.L114.evG ![H1,H2,P,Q] hN (a i) := by
+    intro i
+    have heval := ECDLP.L114.evHom_intCast N (![H1,H2,P,Q])
+      (fun _ => hN _) (fun j => ((a i j).val : Int))
+    simp only [Int.cast_natCast, ZMod.natCast_zmod_val, natCast_zsmul] at heval
+    rw [ECDLP.L114.evG, heval]
+    exact hr i
+  exact certifiedPrimeRecovery_sound H1 H2 P Q hN FB T R nu a hrow
+    I kernel hi hk projected hp z hz
+
 end TensorBoundaryBounds.MatrixCertificate

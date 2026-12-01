@@ -137,6 +137,11 @@ def checkCertificate (nu : Nat) (history : List Answer) (selected : List Selecte
     return false
   else
     require (flag == 1 && recovered == some (scalar : ZMod 19)) "Howell scalar mismatch"
+    require (MatrixCertificate.recoveryCheck
+      ![ToyCurve.auxiliary1,ToyCurve.auxiliary2,ToyCurve.generator,target]
+      ToyCurve.basePoint (topMatrix history selected) (lowerMatrix history selected)
+      (nu : Int) (selectedTags selected) inverse kernel projected (scalar : ZMod 19))
+      "combined recovery certificate mismatch"
     require (scalar • ToyCurve.generator == target) "final scalar multiplication mismatch"
     return true
 
@@ -195,6 +200,23 @@ def negativeControls : IO Unit := do
   require (!(MatrixCertificate.singularCheck identity vector)) "false singularity accepted"
   require (!(MatrixCertificate.singularCheck (0 : Matrix (Fin 2) (Fin 2) (ZMod 19)) 0))
     "zero singularity witness accepted"
+  let weights : Fin 4 → ZMod 19 := ![0,0,1,7]
+  let top : Matrix (Fin 1) (Fin 1) Int := 1
+  let lower : Matrix (Fin 1) (Fin 1) Int := 0
+  let tags : (Fin 1 ⊕ Fin 1) → Fin 4 → ZMod 19 :=
+    Sum.elim (fun _ => 0) (fun _ => ![0,0,7,-1])
+  let kernel : Matrix (Fin 1) (Fin 1 ⊕ Fin 1) (ZMod 19) := Matrix.fromCols 0 1
+  let projected : Matrix (Fin 1) (Fin 4) (ZMod 19) := fun _ => ![0,0,7,-1]
+  let check := MatrixCertificate.recoveryCheck weights (fun _ : Fin 1 => (0 : ZMod 19))
+    top lower 0
+  require (check tags 1 kernel projected 7) "valid combined certificate rejected"
+  let badTags : (Fin 1 ⊕ Fin 1) → Fin 4 → ZMod 19 :=
+    Sum.elim (fun _ => ![0,0,1,0]) (fun _ => ![0,0,7,-1])
+  require (!(check badTags 1 kernel projected 7)) "bad input relation accepted"
+  require (!(check tags 0 kernel projected 7)) "combined bad inverse accepted"
+  require (!(check tags 1 0 projected 7)) "combined bad kernel accepted"
+  require (!(check tags 1 kernel 0 7)) "combined bad projection accepted"
+  require (!(check tags 1 kernel projected 8)) "combined bad scalar accepted"
 
 end TensorBoundaryBounds.CollectorReplay
 
