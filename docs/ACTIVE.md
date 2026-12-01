@@ -25,9 +25,9 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Connect the scheduled guarded oracle to the actual decomposition driver and count its source work (Codex, started 2026-12-01, branch codex/ecdlp-prefix-driver-20261201, PR #6446)
+- [ ] Connect the scheduled guarded oracle to the actual decomposition driver and count its source work (Codex, started 2026-12-01, branch codex/ecdlp-prefix-driver-20261201, registration PR #6446; implementation PR #6450, full audit running)
 
-- [ ] Connect scheduled direct engine to the actual guarded oracle, including setup and rejected-prefix costs (Codex, started 2026-12-01, branch codex/ecdlp-prefix-oracle-20261201, registration PR #6438; implementation PR #6445, full audit running)
+- [x] Connect scheduled direct engine to the actual guarded oracle, including setup and rejected-prefix costs (Codex, started 2026-12-01, branch codex/ecdlp-prefix-oracle-20261201, registration PR #6438; implementation PR #6445, full audit PASS 1884)
 
 - [x] Transfer canonical coverage and draw budgets to the fixed-arity prefix schedule (Codex, started 2026-12-01, branch codex/ecdlp-prefix-coverage-20261201, registration PR #6434; implementation PR #6437, full audit PASS 1869)
 
