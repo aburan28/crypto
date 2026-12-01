@@ -80,7 +80,7 @@ lean_lib TensorBoundaryBounds where
     `RecursiveSemaevNaturality, `FiniteFieldSemaevVanishing,
     `DilationSemaevBridge, `DilationNonzeroBounds, `SemaevRelationSigns,
     `CollectorBinding, `MachineOracleBridge, `MachineLabelBridge,
-    `MachineLabelRecode, `MachineCollectorBridge, `MachineToyCurve, `MachineCollectorReplay, `MachineRoundBridge,
+    `MachineLabelRecode, `MachineCollectorBridge, `MachineToyCurve, `MachineMatrixCertificate, `MachineCollectorReplay, `MachineRoundBridge,
     `MachineFailureBound, `MachinePositiveSuccess, `MachineParameterSchedule,
     `MachineRoundOutput, `MachinePrimeOrderSchedule, `MachinePrimeOrderOutput,
     `MachinePrimeHowell, `MachinePrimeHowellCost, `MachinePrimeHowellEagerCost,

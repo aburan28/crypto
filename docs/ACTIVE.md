@@ -1188,4 +1188,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Check collector point equations with typed Lean elliptic-curve operations (Codex, started 2026-12-01, branch codex/ecdlp-point-replay-20261201, PR #6349)
 
-- [ ] Validate native inverse, kernel and scalar certificates in Lean replay (Codex, started 2026-12-01, branch codex/ecdlp-matrix-certificates-20261201)
+- [x] Validate native inverse, kernel and scalar certificates in Lean replay (Codex, started 2026-12-01, branch codex/ecdlp-matrix-certificates-20261201, PR #6352)
