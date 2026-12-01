@@ -1,0 +1,60 @@
+PRESET (pkm_m10_settle_20261201). Written 2026-12-01T02:07Z, before any run of this round.
+Standing: everything is [pcc:unverified]. No commit, no push, no PR.
+Parents: research/pkm_m8_settle_20261115/ (PRESET.txt + PRESET_R2.txt; instruments I1, I1-lowmem, I4, I5,
+certificate levels FULL/SUPPORTED, sigma_lo/sigma_hi construction) and research/pkm_cost_rules_20261115/
+(corrected beat-rho bar s < (m-1)/2). Everything not changed below is inherited unchanged.
+
+0. STATE BEFORE THIS FILE (disclosed)
+- Known from parent (both draws r0,r1, arm B p=2013265921, systems reused from r7/m8/systems, sha256 checked):
+  m=10: N=10,11 D=7 exact (U=7 msolve parent; L=7 I4 c=6 FULL). N=12: no value (I4 c=7 OOM/stopped). N>=13: nothing.
+  m=9:  N=9..12 D=7 exact; N=13,14 L=8 (I4 c=7 FULL); no msolve value at N>=13.
+- Host: local container, 4 vCPU, 15 GB RAM, no swap, ~6.4 GB disk free; no co-tenant msolve at 02:05Z.
+- Route: aws sts get-caller-identity timed out (no valid identity within 20 s) -> isolab-eks blocked; local fallback.
+
+1. KILL RULE: CHANGED ONLY IN THE BAR. Bars are the corrected floored rule (pkm_cost_rules_20261115, multilinear,
+   "correct ML" column), replacing the parent's H^{-1}((1-3/m)/w) closure bars:
+     alpha*(9,1) = 0.0924   alpha*(9,2) = 0.0357
+     alpha*(10,1) = 0.0941  alpha*(10,2) = 0.0363
+   The parent closure bars (m=9 0.1740/0.0615, m=10 0.1893/0.0658) are ALSO reported, not deciding.
+   Verdict classes as parent sec 6 (KILL / WEAK-KILL / OPEN-LOW / INCONCLUSIVE); rung requirement >= 3 rungs,
+   Delta N >= ceil(m/2) (m=9: 5; m=10: 5).
+
+2. READINGS
+- Reading A (msolve D_cell, both draws finished, min over draws, OLS over exact rungs): as parent.
+- Reading B (D_PC intervals [L,U], sigma_lo / sigma_hi as PRESET_R2 s2). Rung set for m=10, fixed now:
+  the ladder N = 10..15. Primary B: all rungs N=10..15 must have the bound they use finite; otherwise
+  B-primary INCONCLUSIVE.
+  Secondary B (declared now, reported, deciding only if primary is INCONCLUSIVE): rung set = the N in 10..15 for
+  which the bound required for sigma_lo is finite, mean recomputed on that set (iterate until stable); same
+  >= 3 rungs / Delta N >= 5 requirement. Selection is by availability of a bound, not by its value; disclosed
+  as a weaker reading and labelled "B-sub".
+- m=9 reading A: needs I1 (or I1-lowmem) exact values at N=13 and N=14, both draws. Attempted only if budget
+  allows after m=10 (see s4); otherwise reported as blocked.
+
+3. INSTRUMENTS (as parent; caps changed)
+- I4: /root/m8build/inst/bin/msolve (patched v0.6.5, MSOLVE_TRUNC_DEG). Re-run selftest on m=8 N=8 r0 only
+  (byte-identical .out vs apt msolve with env unset) before use; sha256 of the binary recorded.
+  Caps: RLIMIT_AS 13e9, wall 3 h, T=3. If killed on memory, one retry with -m 5000 is allowed.
+- Certificate checks via scripts/i4tool.py + Singular 4.3.2 (FULL if all pairs <= 300000, else SUPPORTED
+  with seeded sample 5000, seed 20261201).
+- I1 / I1-lowmem (apt msolve 0.6.5): RLIMIT_AS 13e9, wall 3 h, T=3.
+- I5 (MSOLVE_CAP_DEG) only if present in the binary; otherwise not used (disclosed).
+- One heavy job at a time. Total heavy wall budget: 7 h.
+
+4. ORDER
+ (0) selftest; I4 c=6 on m=10 N=12 r0, r1 (L >= 7).
+ (1) I4 c=7 on m=10 N=12 r0 (then r1 if r0 finished within 2 h).
+     If it returns [1]: U=7 at N=12 -> D=7 value (with the c=6 L).
+ (2) I4 c=6 then c=7 on m=10 N=13, 14, 15 r0 (r1 if time), smallest first; stop the ladder at the first censor.
+ (3) If (1) gave L=8: I1-lowmem on m=10 N=12 r0 for U (3 h cap).
+ (4) If budget remains: I1-lowmem on m=9 N=13 r0 (reading A at m=9 needs r0,r1 at N=13,14: 4 runs).
+
+5. PREDICTIONS (before data)
+- P1: m=10 N=12 c=7 truncation ends with delta_7 > 0 (L=8) if it finishes; finishing needs > 8 GB (60 %).
+- P2: N >= 13 c=7 at m=10 does not finish within caps (60 %).
+- P3: reading A at m=10 stays INCONCLUSIVE (90 %); m=9 reading A stays INCONCLUSIVE (75 %).
+- P4: if any B reading resolves at m=10, it reads KILL under the corrected bar (sigma ~0.2 > 0.0941).
+
+6. WHAT THIS CANNOT SHOW
+- Toy N <= 15, one presentation, one prime, D_PC of this presentation; an OLS slope over integer steps is not an
+  asymptotic statement. Local, shared-class host, not isolab; no S3 raw upload (blocked).

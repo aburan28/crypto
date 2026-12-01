@@ -1,0 +1,19 @@
+{
+  "baseline": "d73992506431d924af90b0b914cbb979a927b95b",
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "workers": 1,
+  "solver_budget_seconds_per_target": 15,
+  "max_nnz": 1000000,
+  "cases": [
+    {"name": "s59_registry", "p": "288230445959117953", "kind": "kummer", "m": 2, "depth": 2, "curve": "random", "seed": 1347112276, "split": "historical"},
+    {"name": "s59_larger_1", "p": "288230445959117953", "kind": "kummer", "m": 2, "depth": 4, "curve": "random", "seed": 1766092441, "split": "development"},
+    {"name": "s59_larger_2", "p": "288230445959117953", "kind": "kummer", "m": 2, "depth": 4, "curve": "random", "seed": 235948579, "split": "development"},
+    {"name": "s59_larger_3", "p": "288230445959117953", "kind": "kummer", "m": 2, "depth": 4, "curve": "random", "seed": 197634279, "split": "held-out"},
+    {"name": "s59_larger_4", "p": "288230445959117953", "kind": "kummer", "m": 2, "depth": 4, "curve": "random", "seed": 908876302, "split": "held-out"},
+    {"name": "p521", "p": "P-521", "kind": "dickson-torus", "m": 2, "depth": 2, "curve": "nist", "seed": 1347112276, "split": "historical"}
+  ],
+  "streams": {
+    "cell": "Native pkm_tower_pilot wide builder. Each case seed is combined with the cell kind, decomposition size and depth. Its StdRng draws the tower, curve, then planted and random targets in native order.",
+    "mode": "Cold invokes one planted and one random target. Repeated invokes sixteen planted then sixteen random targets in one process. Pair modes and arms separately."
+  }
+}

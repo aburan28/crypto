@@ -1,0 +1,518 @@
+//! Per-gadget width breakdown of the relation encoder's primitives.
+//!
+//! Each row isolates one primitive (a squaring, a product, a constant product,
+//! a free-quotient reduction, a modular product, an addition, a curve check)
+//! and measures its primal-graph treewidth bounds, so that the ~2b width of the
+//! full relation networks can be attributed to gadgets. Two further rows build
+//! the Semaev S3 relation and the x-only differential identity in
+//! *integer-expanded* form: every term is formed over the integers, unsigned,
+//! and the single modular condition is `LHS + k^- p = RHS + k^+ p` with free
+//! quotients, so no intermediate word is reduced to field width. This tests
+//! whether deferring the reduction keeps the operand buses narrow. One JSON row
+//! per network.
+
+use hashed_ecdl_tensor::encoding::{Encoder, Multiplier};
+use hashed_ecdl_tensor::treewidth::{analyse, PrimalGraph};
+use hashed_ecdl_tensor::network::Word;
+use hashed_ecdl_tensor::{BigUint, Limits, Meter, Result};
+use num_traits::Zero;
+use serde_json::json;
+use std::time::Instant;
+
+fn meter() -> Meter {
+    Meter::new(Limits {
+        steps: u64::MAX / 4,
+        vector: 1 << 34,
+        bits: 1 << 30,
+    })
+}
+
+fn is_prime(n: &BigUint) -> bool {
+    if *n < BigUint::from(2u32) {
+        return false;
+    }
+    let mut d = BigUint::from(2u32);
+    while &d * &d <= *n {
+        if (n % &d).is_zero() {
+            return false;
+        }
+        d += BigUint::from(1u32);
+    }
+    true
+}
+
+/// A random-looking b-bit prime (the first prime above 2^(b-1)).
+fn prime(bits: usize) -> BigUint {
+    let mut n = BigUint::from(2u32).pow(bits as u32 - 1) + BigUint::from(1u32);
+    while !is_prime(&n) {
+        n += BigUint::from(2u32);
+    }
+    n
+}
+
+struct Ctx {
+    b: usize,
+    h: usize,
+    p: BigUint,
+    a: BigUint,
+    bb: BigUint,
+    x3: BigUint,
+}
+
+fn ctx(bits: usize) -> Ctx {
+    let p = prime(bits);
+    // Curve constants and the fixed abscissa, all below p and of full width.
+    let a = (&p * BigUint::from(3u32) / BigUint::from(7u32)) % &p;
+    let bb = (&p * BigUint::from(5u32) / BigUint::from(11u32)) % &p;
+    let x3 = (&p * BigUint::from(13u32) / BigUint::from(17u32)) % &p;
+    Ctx {
+        b: bits,
+        h: bits / 2,
+        p,
+        a,
+        bb,
+        x3,
+    }
+}
+
+type Build = fn(&mut Encoder, &Ctx, Multiplier, &Meter) -> Result<()>;
+
+fn free(e: &mut Encoder, width: usize, padded: usize, m: &Meter) -> Result<Word> {
+    Ok(Encoder::pad(&e.input_word(width, m)?, padded)?)
+}
+
+fn konst(w: usize, v: &BigUint) -> Result<Word> {
+    Encoder::constant(w.max(v.bits() as usize), v)
+}
+
+/// Unsigned integer product; operands are zero-padded to a common width.
+fn mul(
+    e: &mut Encoder,
+    mult: Multiplier,
+    m: &Meter,
+    x: &Word,
+    y: &Word,
+    w: usize,
+) -> Result<Word> {
+    let w = w.max(x.width()).max(y.width());
+    let x = Encoder::pad(x, w)?;
+    let y = Encoder::pad(y, w)?;
+    match mult {
+        Multiplier::Karatsuba => e.karatsuba_multiply(&x, &y, m),
+        _ => e.schoolbook_multiply(&x, &y, m),
+    }
+}
+
+/// Unsigned ripple addition; operands are zero-padded to a common width.
+fn add(e: &mut Encoder, m: &Meter, x: &Word, y: &Word, w: usize) -> Result<Word> {
+    let w = w.max(x.width()).max(y.width());
+    let x = Encoder::pad(x, w)?;
+    let y = Encoder::pad(y, w)?;
+    e.integer_add(&x, &y, m)
+}
+
+fn eq(e: &mut Encoder, m: &Meter, x: &Word, y: &Word) -> Result<()> {
+    let w = x.width().max(y.width());
+    let x = Encoder::pad(x, w)?;
+    let y = Encoder::pad(y, w)?;
+    e.assert_equal(&x, &y, m)
+}
+
+fn word_one() -> Result<Word> {
+    Encoder::constant(1, &BigUint::from(1u32))
+}
+
+fn gadgets() -> Vec<(&'static str, Build)> {
+    vec![
+        ("int-square-small", |e, c, mult, m| {
+            let x = free(e, c.h, c.b, m)?;
+            mul(e, mult, m, &x, &x, c.b)?;
+            Ok(())
+        }),
+        ("int-square-full", |e, c, mult, m| {
+            let x = free(e, c.b, c.b, m)?;
+            mul(e, mult, m, &x, &x, c.b)?;
+            Ok(())
+        }),
+        ("int-mul-small-small", |e, c, mult, m| {
+            let x = free(e, c.h, c.b, m)?;
+            let y = free(e, c.h, c.b, m)?;
+            mul(e, mult, m, &x, &y, c.b)?;
+            Ok(())
+        }),
+        ("int-mul-full-full", |e, c, mult, m| {
+            let x = free(e, c.b, c.b, m)?;
+            let y = free(e, c.b, c.b, m)?;
+            mul(e, mult, m, &x, &y, c.b)?;
+            Ok(())
+        }),
+        ("int-mul-const-full", |e, c, mult, m| {
+            let t = free(e, c.b, c.b, m)?;
+            let q = konst(c.b, &c.p)?;
+            mul(e, mult, m, &t, &q, c.b)?;
+            Ok(())
+        }),
+        ("int-mul-const-wide", |e, c, mult, m| {
+            let k = free(e, 2 * c.b, 2 * c.b, m)?;
+            let q = konst(2 * c.b, &c.p)?;
+            mul(e, mult, m, &k, &q, 2 * c.b)?;
+            Ok(())
+        }),
+        (
+            "reduce-wide-free-quotient",
+            |e, c, mult, m| {
+                let z = free(e, 2 * c.b, 2 * c.b, m)?;
+                let theta = free(e, c.b, c.b, m)?;
+                let r = free(e, c.b, c.b, m)?;
+                let q = konst(c.b, &c.p)?;
+                let t = mul(e, mult, m, &theta, &q, c.b)?;
+                let sum = add(e, m, &t, &r, 2 * c.b)?;
+                eq(e, m, &z, &sum)?;
+                let lt = e.less_than(&r, &q, m)?;
+                eq(e, m, &lt, &word_one()?)
+            },
+        ),
+        ("mod-mul-small-small", |e, c, _mult, m| {
+            let x = free(e, c.h, c.b, m)?;
+            let y = free(e, c.h, c.b, m)?;
+            e.modular_multiply(&x, &y, &c.p, m)?;
+            Ok(())
+        }),
+        ("mod-mul-full-full", |e, c, _mult, m| {
+            let x = free(e, c.b, c.b, m)?;
+            let y = free(e, c.b, c.b, m)?;
+            e.modular_multiply(&x, &y, &c.p, m)?;
+            Ok(())
+        }),
+        ("mod-square-full", |e, c, _mult, m| {
+            let x = free(e, c.b, c.b, m)?;
+            e.modular_multiply(&x, &x, &c.p, m)?;
+            Ok(())
+        }),
+        ("mod-square-small", |e, c, _mult, m| {
+            let x = free(e, c.h, c.b, m)?;
+            e.modular_multiply(&x, &x, &c.p, m)?;
+            Ok(())
+        }),
+        ("mod-add-full-full", |e, c, _mult, m| {
+            let x = free(e, c.b, c.b, m)?;
+            let y = free(e, c.b, c.b, m)?;
+            e.modular_add(&x, &y, &c.p, m)?;
+            Ok(())
+        }),
+        ("int-add-full-full", |e, c, _mult, m| {
+            let x = free(e, c.b, c.b, m)?;
+            let y = free(e, c.b, c.b, m)?;
+            e.integer_add(&x, &y, m)?;
+            Ok(())
+        }),
+        ("curve-check", |e, c, _mult, m| {
+            let x = free(e, c.b, c.b, m)?;
+            let y = free(e, c.b, c.b, m)?;
+            let a = konst(c.b, &c.a)?;
+            let bb = konst(c.b, &c.bb)?;
+            let x2 = e.modular_multiply(&x, &x, &c.p, m)?;
+            let x3 = e.modular_multiply(&x2, &x, &c.p, m)?;
+            let ax = e.modular_multiply(&a, &x, &c.p, m)?;
+            let rhs = e.modular_add(&x3, &ax, &c.p, m)?;
+            let rhs = e.modular_add(&rhs, &bb, &c.p, m)?;
+            let y2 = e.modular_multiply(&y, &y, &c.p, m)?;
+            eq(e, m, &y2, &rhs)
+        }),
+        ("s3-small-integer", s3_integer),
+        ("xonly-small-integer", xonly_integer),
+        ("rel-xonly", |e, c, mult, m| xonly_rel(e, c, mult, m, RelPart::All)),
+        ("rel-xonly-no-xrd", |e, c, mult, m| xonly_rel(e, c, mult, m, RelPart::NoXrd)),
+        ("rel-xonly-no-sq", |e, c, mult, m| xonly_rel(e, c, mult, m, RelPart::NoSq)),
+        ("rel-xonly-no-d2", |e, c, mult, m| xonly_rel(e, c, mult, m, RelPart::NoD2)),
+        ("rel-s3", |e, c, mult, m| s3_rel(e, c, mult, m)),
+    ]
+}
+
+#[derive(Clone, Copy)]
+enum RelPart { All, NoXrd, NoSq, NoD2 }
+
+/// The x-only differential relation as in `relations::xonly_small_x`, with
+/// individual variable-variable products optionally replaced by a free bus.
+/// The variants are diagnostics, not sound relations: they measure how much
+/// each gadget contributes to the width.
+fn xonly_rel(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter, part: RelPart) -> Result<()> {
+    let (b, h) = (c.b, c.h);
+    let x1 = free(e, h, b, m)?;
+    let x2 = free(e, h, b, m)?;
+    let xd = free(e, b, b, m)?;
+    e.set_multiplier(mult);
+    let p = c.p.clone();
+    let t1 = e.modular_multiply(&x1, &x2, &p, m)?;
+    let a = konst(b, &c.a)?;
+    let t2 = e.modular_subtract(&t1, &a, &p, m)?;
+    let t3 = match part {
+        RelPart::NoSq => free(e, b, b, m)?,
+        _ => e.modular_multiply(&t2, &t2, &p, m)?,
+    };
+    let s = e.modular_add(&x1, &x2, &p, m)?;
+    let four_b = konst(b, &((BigUint::from(4u32) * &c.bb) % &p))?;
+    let t4 = e.modular_multiply(&four_b, &s, &p, m)?;
+    let rhs = e.modular_subtract(&t3, &t4, &p, m)?;
+    let dx = e.modular_subtract(&x2, &x1, &p, m)?;
+    let d2 = match part {
+        RelPart::NoD2 => free(e, b, b, m)?,
+        _ => e.modular_multiply(&dx, &dx, &p, m)?,
+    };
+    let xr = konst(b, &c.x3)?;
+    let lhs = match part {
+        RelPart::NoXrd => free(e, b, b, m)?,
+        _ => e.modular_multiply(&xr, &xd, &p, m)?,
+    };
+    let lhs = e.modular_multiply(&lhs, &d2, &p, m)?;
+    eq(e, m, &lhs, &rhs)
+}
+
+/// Semaev S3 in the harness's modular form (`relations::semaev_s3_small_x`).
+fn s3_rel(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter) -> Result<()> {
+    let (b, h) = (c.b, c.h);
+    let x1 = free(e, h, b, m)?;
+    let x2 = free(e, h, b, m)?;
+    let x3 = konst(b, &c.x3)?;
+    e.set_multiplier(mult);
+    let p = c.p.clone();
+    let a = konst(b, &c.a)?;
+    let two_b = konst(b, &((&c.bb << 1) % &p))?;
+    let four_b = konst(b, &((&c.bb << 2) % &p))?;
+    let difference = e.modular_subtract(&x1, &x2, &p, m)?;
+    let difference_square = e.modular_multiply(&difference, &difference, &p, m)?;
+    let x3_square = e.modular_multiply(&x3, &x3, &p, m)?;
+    let term1 = e.modular_multiply(&difference_square, &x3_square, &p, m)?;
+    let sum = e.modular_add(&x1, &x2, &p, m)?;
+    let product = e.modular_multiply(&x1, &x2, &p, m)?;
+    let product_a = e.modular_add(&product, &a, &p, m)?;
+    let inner = e.modular_multiply(&sum, &product_a, &p, m)?;
+    let inner = e.modular_add(&inner, &two_b, &p, m)?;
+    let inner_x3 = e.modular_multiply(&inner, &x3, &p, m)?;
+    let term2 = e.modular_add(&inner_x3, &inner_x3, &p, m)?;
+    let product_minus_a = e.modular_subtract(&product, &a, &p, m)?;
+    let term3 = e.modular_multiply(&product_minus_a, &product_minus_a, &p, m)?;
+    let term4 = e.modular_multiply(&sum, &four_b, &p, m)?;
+    let left = e.modular_add(&term1, &term3, &p, m)?;
+    let right = e.modular_add(&term2, &term4, &p, m)?;
+    eq(e, m, &left, &right)
+}
+
+/// S3(x1,x2,x3) = (x1-x2)^2 x3^2 - 2((x1+x2)(x1 x2 + a) + 2b) x3 + (x1 x2 - a)^2 - 4b(x1+x2)
+/// expanded over the integers with unsigned terms:
+///   d2*x3^2 + p12^2 + a^2 + k^- p = 2x3*s*(p12+a) + 4b*s + 4b*x3 + 2a*p12 + k^+ p
+/// where s = x1+x2, p12 = x1*x2, d2 = (x2-x1)^2. x1, x2 have h = b/2 free bits.
+fn s3_integer(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter) -> Result<()> {
+    let (b, h) = (c.b, c.h);
+    let x1 = e.input_word(h, m)?;
+    let x2 = e.input_word(h, m)?;
+    // d = |x2 - x1| through a free sign bit: x1 + d = x2 + 2*sigma*d.
+    let d = e.input_word(h, m)?;
+    let sigma = free(e, 1, h, m)?;
+    let sd = mul(e, mult, m, &sigma, &d, h)?;
+    let sd2 = add(e, m, &sd, &sd, 2 * h)?;
+    let right = add(e, m, &x2, &sd2, 2 * h)?;
+    let left = add(e, m, &x1, &d, 2 * h)?;
+    eq(e, m, &left, &right)?;
+    // Products, each as narrow as its operands allow.
+    let d2 = mul(e, mult, m, &d, &d, h)?; // < 2^b
+    let x3sq = konst(2 * b, &(&c.x3 * &c.x3))?;
+    let t1 = mul(e, mult, m, &d2, &x3sq, 2 * b)?; // < 2^{3b}
+    let p12 = mul(e, mult, m, &x1, &x2, h)?; // < 2^b
+    let sq = mul(e, mult, m, &p12, &p12, b)?; // < 2^{2b}
+    let s = add(e, m, &x1, &x2, h)?; // < 2^{h+1}
+    let pa = add(e, m, &p12, &konst(b, &c.a)?, b)?; // < 2^{b+1}
+    let sp = mul(e, mult, m, &s, &pa, b + 2)?; // < 2^{3h+3}
+    let two_x3 = konst(b + 1, &(&c.x3 << 1))?;
+    let inner = mul(e, mult, m, &sp, &two_x3, 3 * h + 3)?; // < 2^{5h+4}
+    let four_bb = &c.bb << 2;
+    let t4 = mul(e, mult, m, &s, &konst(b + 2, &four_bb)?, b + 2)?; // < 2^{3h+4}
+    let two_a = &c.a << 1;
+    let t6 = mul(e, mult, m, &p12, &konst(b + 1, &two_a)?, b + 1)?; // < 2^{2b+1}
+    // Final modular condition with free signed quotient, split into k^+ and k^-.
+    // LHS, RHS < 2^(6h+3): t1 = d2*x3^2 < 2^(3b) = 2^(6h) dominates.
+    let w = 6 * h + 3;
+    let kw = w - b + 1;
+    let kp = e.input_word(kw, m)?;
+    let km = e.input_word(kw, m)?;
+    let q = konst(b, &c.p)?;
+    let kpp = mul(e, mult, m, &kp, &q, w)?;
+    let kmp = mul(e, mult, m, &km, &q, w)?;
+    let a2 = konst(2 * b, &(&c.a * &c.a))?;
+    let mut lhs = add(e, m, &t1, &sq, w)?;
+    lhs = add(e, m, &lhs, &a2, w)?;
+    lhs = add(e, m, &lhs, &kmp, w)?;
+    let t5 = konst(2 * b + 2, &(&four_bb * &c.x3))?;
+    let mut rhs = add(e, m, &inner, &t4, w)?;
+    rhs = add(e, m, &rhs, &t5, w)?;
+    rhs = add(e, m, &rhs, &t6, w)?;
+    rhs = add(e, m, &rhs, &kpp, w)?;
+    eq(e, m, &lhs, &rhs)
+}
+
+/// x_R x_D (x2-x1)^2 = (x1 x2 - a)^2 - 4b(x1+x2), expanded over the integers:
+///   (x_R x_D) d2 + 2a p12 + 4b s + k^- p = p12^2 + a^2 + k^+ p
+/// x1, x2 have h free bits; x_D is a free field element.
+fn xonly_integer(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter) -> Result<()> {
+    let (b, h) = (c.b, c.h);
+    let x1 = e.input_word(h, m)?;
+    let x2 = e.input_word(h, m)?;
+    let d = e.input_word(h, m)?;
+    let sigma = free(e, 1, h, m)?;
+    let sd = mul(e, mult, m, &sigma, &d, h)?;
+    let sd2 = add(e, m, &sd, &sd, 2 * h)?;
+    let right = add(e, m, &x2, &sd2, 2 * h)?;
+    let left = add(e, m, &x1, &d, 2 * h)?;
+    eq(e, m, &left, &right)?;
+    let d2 = mul(e, mult, m, &d, &d, h)?; // < 2^b
+    let xd = free(e, b, b, m)?;
+    let xrd = mul(e, mult, m, &konst(b, &c.x3)?, &xd, b)?; // x_R x_D < 2^{2b}
+    let lhs1 = mul(e, mult, m, &xrd, &d2, 2 * b)?; // < 2^{3b}
+    let p12 = mul(e, mult, m, &x1, &x2, h)?;
+    let sq = mul(e, mult, m, &p12, &p12, b)?;
+    let s = add(e, m, &x1, &x2, h)?;
+    let two_a = &c.a << 1;
+    let t6 = mul(e, mult, m, &p12, &konst(b + 1, &two_a)?, b + 1)?;
+    let four_bb = &c.bb << 2;
+    let t4 = mul(e, mult, m, &s, &konst(b + 2, &four_bb)?, b + 2)?;
+    // lhs1 = x_R x_D d2 < 2^(3b); k must absorb |lhs-rhs|/p < 2^(2b+3).
+    let w = 3 * b + 3;
+    let kw = w - b + 1;
+    let kp = e.input_word(kw, m)?;
+    let km = e.input_word(kw, m)?;
+    let q = konst(b, &c.p)?;
+    let kpp = mul(e, mult, m, &kp, &q, w)?;
+    let kmp = mul(e, mult, m, &km, &q, w)?;
+    let a2 = konst(2 * b, &(&c.a * &c.a))?;
+    let mut lhs = add(e, m, &lhs1, &t6, w)?;
+    lhs = add(e, m, &lhs, &t4, w)?;
+    lhs = add(e, m, &lhs, &kmp, w)?;
+    let mut rhs = add(e, m, &sq, &a2, w)?;
+    rhs = add(e, m, &rhs, &kpp, w)?;
+    eq(e, m, &lhs, &rhs)
+}
+
+fn multiplier_name(mult: Multiplier) -> &'static str {
+    match mult {
+        Multiplier::Karatsuba => "karatsuba",
+        _ => "schoolbook",
+    }
+}
+
+fn main() {
+    let mut bits = vec![8usize, 12, 16];
+    let mut multiplier_names: Vec<String> = vec!["schoolbook".into(), "karatsuba".into()];
+    let mut wanted: Option<Vec<String>> = None;
+    let mut minfill_max_bits = 16usize;
+    let mut restarts = 1usize;
+    let args: Vec<String> = std::env::args().collect();
+    let mut i = 1;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--bits" => {
+                i += 1;
+                bits = args[i]
+                    .split(',')
+                    .filter_map(|s| s.parse().ok())
+                    .collect();
+            }
+            "--multipliers" => {
+                i += 1;
+                multiplier_names = args[i].split(',').map(|s| s.to_string()).collect();
+            }
+            "--gadgets" => {
+                i += 1;
+                wanted = Some(args[i].split(',').map(|s| s.to_string()).collect());
+            }
+            "--minfill-max-bits" => {
+                i += 1;
+                minfill_max_bits = args[i].parse().unwrap_or(16);
+            }
+            "--restarts" => {
+                i += 1;
+                restarts = args[i].parse().unwrap_or(1);
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    for &b in &bits {
+        let c = ctx(b);
+        for (name, build) in gadgets() {
+            if let Some(w) = &wanted {
+                if !w.iter().any(|s| s == name) {
+                    continue;
+                }
+            }
+            for mn in &multiplier_names {
+                let mult = if mn == "karatsuba" {
+                    Multiplier::Karatsuba
+                } else {
+                    Multiplier::Schoolbook
+                };
+                if name.starts_with("mod-") && mn == "karatsuba" && !name.contains("mul") {
+                    continue;
+                }
+                let started = Instant::now();
+                let mut encoder = Encoder::new();
+                encoder.set_multiplier(mult);
+                let built = build(&mut encoder, &c, mult, &meter());
+                if let Err(error) = built {
+                    println!(
+                        "{}",
+                        json!({"bits": b, "gadget": name, "multiplier": multiplier_name(mult), "error": error.to_string()})
+                    );
+                    continue;
+                }
+                let network = match encoder.finish(&meter()) {
+                    Ok(network) => network,
+                    Err(error) => {
+                        println!(
+                            "{}",
+                            json!({"bits": b, "gadget": name, "multiplier": multiplier_name(mult), "error": error.to_string()})
+                        );
+                        continue;
+                    }
+                };
+                let build_seconds = started.elapsed().as_secs_f64();
+                let edges = network.edge_count();
+                let vertices = network.vertex_count();
+                let started = Instant::now();
+                let graph = PrimalGraph::from_network(&network);
+                let analysis = analyse(
+                    &graph,
+                    restarts,
+                    b <= minfill_max_bits,
+                    true,
+                );
+                let analysis_seconds = started.elapsed().as_secs_f64();
+                let best_upper = [
+                    Some(analysis.min_degree.width),
+                    analysis.min_fill.as_ref().map(|r| r.width),
+                    analysis.min_fill_lazy.as_ref().map(|r| r.width),
+                ]
+                .into_iter()
+                .flatten()
+                .min();
+                println!(
+                    "{}",
+                    json!({
+                        "bits": b,
+                        "gadget": name,
+                        "multiplier": multiplier_name(mult),
+                        "edges": edges,
+                        "vertices": vertices,
+                        "lower_bound": analysis.lower_bound,
+                        "core_mmd_plus": analysis.core_mmd_plus,
+                        "min_degree": analysis.min_degree.width,
+                        "min_fill": analysis.min_fill.as_ref().map(|r| r.width),
+                        "min_fill_lazy": analysis.min_fill_lazy.as_ref().map(|r| r.width),
+                        "best_upper": best_upper,
+                        "exact": analysis.exact,
+                        "seconds": {"build": build_seconds, "analysis": analysis_seconds},
+                    })
+                );
+            }
+        }
+    }
+}

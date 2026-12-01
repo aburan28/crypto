@@ -285,6 +285,15 @@ Every result in this subsection is `[pcc:unverified]`; none has a pcc claim id y
 - **BKK route** (`research/prime_field_ic_closure_20261112/bkk_a9_msolve_20261118/`): killed `[pcc:unverified]`. Deviation: runs used a 4.5 GB memory cap instead of the frozen 6 GB, and the 18-bit dense cell is censored (see that directory's `DEVIATIONS.md`).
 - **Lifting heights** (`research/prime_field_ic_closure_20261112/finish/lifting/followup_20261118_lift_height/`): r = 7 and 8 empirically supported as ruled out; r = 9 is near-inconclusive, and its estimator changed after pass 1 (see `DEVIATIONS.txt`). Published Lang-type constants (10^11 to 10^14) are too weak to settle concrete sizes `[pcc:unverified]`.
 
+### 4.7 Round 8 (2026-12-01)
+
+Every result in this subsection is `[pcc:unverified]`; none has a pcc claim id yet. AWS credentials were invalid, so all runs were local (4 vCPU, 15 GB) and nothing went to S3.
+
+- **PKM m = 10** (`research/pkm_m10_settle_20261201/`): reading B-sub (rungs N = 10, 11, 13, 14, 15) gives σ_lo = 0.244, a KILL under the corrected bar `[pcc:unverified]`. Reading A and reading B primary are INCONCLUSIVE: the N = 12, c = 7 cell was censored twice at a 13 GB address-space cap, so no upper bound on D_PC(12) exists. B primary would read KILL for any U(12) ≤ 12 (conditional, not discharged) `[pcc:unverified]`. Per the owner decision, PKM stops after m = 10.
+- **PKM m = 9:** KILL under the corrected bar `[pcc:unverified]`.
+- **F4 size lower bound** (`research/prime_field_ic_closure_20261112/f4-size-20261201/OBSTRUCTION.md`): OBSTRUCTION, not proved. A split-rank bound is proved for a restricted (split-separable / Nullstellensatz) class; an ABP reduction shows that a general F4/PC size bound of |B|^{m/2−1+ε} would need an algebraic-branching-program lower bound beyond known techniques. The m = 4 gap is settled for d = 10, 12 (D_PC = D_ff, finite check) `[pcc:unverified]`.
+- **Lifting** (`research/prime_field_ic_closure_20261112/finish/lifting/followup_20261201_proof/`): still open. The ρ condition of Lemma 3H weakens to a coefficient-bound condition on dependent outcomes; at 256 bits it still needs a Lang-type height bound. Toy check: all 48 exact Q-relations (6–8 bits) have |n_i| ≤ 2 `[pcc:unverified]`.
+
 ---
 
 ## 5. Lifting (A8)
