@@ -24,6 +24,8 @@ Previous pinned goal: Develop and independently validate a Rust index-calculus m
 Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrough for the DLP in Jacobians of genus g >= 2 hyperelliptic curves over prime fields: a measured, fully charged improvement in exponent or constant over the lab's best index calculus, and over matched rho where IC already wins. Targets: genus 3 prime-order Jacobians (exponent 1 via a transfer to a plane quartic and Diem's index calculus, against 4/3 for double large prime and 3/2 for rho), genus 2 (no known IC beats rho's exponent, so constants and structure), and the genus-g exponent ladder. (Owner, 2026-11-20. Previous goal, kept for reference: subexponential IC for ordinary elliptic curves over prime fields.)
 
 ## Active items
+
+- [ ] Reduce the mapped S59 pilot footprint (Codex, started 2026-12-01, branch codex/s59-pilot-footprint)
 - [x] L1 x C1 descent-cost run: resume amendment after two container-restart interruptions, then finish the frozen run (done 2026-12-01: 128 targets, every control passed; counted R_L1C1 0.284, L1 and C1 MATERIAL-REDUCTION, COMPOSES; results in research/extension_ic_graph_20261115/leads-20261118/l1c1-cost/runs/) (claude, started 2026-12-01, branch aburan28/charming-clarke-qfc2gp). [pcc:unverified]
 - [x] Optimize and replay generic F4 residual rows on S59 (Codex, completed 2026-12-01, PR #6265). All 33,216 attempted targets retained paired outcomes. The row changes remain opt-in and the local performance targets remain unmet.
 - [x] Compile subtraction with verified no-borrow output (Codex, started 2026-12-01, branch codex/howell-subtract-netlist-20261201)
