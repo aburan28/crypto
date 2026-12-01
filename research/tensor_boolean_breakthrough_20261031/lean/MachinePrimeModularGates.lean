@@ -1793,4 +1793,87 @@ theorem fermatInverseWord_gates_le_cubic {width N L : ℕ} (x : Word width)
     _ ≤ (58 * (L + 1) * (L + 1) + 3 * (L + 1)) * (L + 1) :=
       Nat.mul_le_mul (by nlinarith) hk
     _ ≤ 61 * (L + 1)^3 := by nlinarith
+
+/-! ### Flagged elimination-scalar computation -/
+
+/-- Compute the row entry divided by the first nonzero column pivot. Both
+reads, inversion and multiplication execute unconditionally. A final charged
+mux returns zero when the retained no-pivot flag is true. -/
+def eliminationScalarWordStore4 {width : ℕ} (N : ℕ) (rowLo rowHi colLo colHi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) : Gated (Word width × Bool) :=
+  let pivot := readPivotWordStore4 colLo colHi cells
+  let entry := readWordStore4 rowLo rowHi colLo colHi cells
+  let inverse := fermatInverseWord N pivot.value.1
+  let quotient := modMulWords N entry.value inverse.value
+  let output := muxWord pivot.value.2 (ofNatWord width 0) quotient.value
+  ⟨(output.value, pivot.value.2),
+    pivot.gates + entry.gates + inverse.gates + quotient.gates + output.gates⟩
+
+@[simp] theorem eliminationScalarWordStore4_gates {width : ℕ} (N : ℕ)
+    (rl rh cl ch : Bool) (cells : Fin 4 → Fin 4 → Word width) :
+    (eliminationScalarWordStore4 N rl rh cl ch cells).gates =
+      (58 * width * width + 3 * width) * Nat.size (N - 2) +
+        29 * width * width + 133 * width + 16 := by
+  simp only [eliminationScalarWordStore4, readPivotWordStore4_gates,
+    readWordStore4_gates, fermatInverseWord_gates, modMulWords_gates, muxWord_gates]
+  omega
+
+theorem eliminationScalarWordStore4_flag {width : ℕ} (N : ℕ) (rl rh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (eliminationScalarWordStore4 N rl rh cl ch cells).value.2 = true ↔
+      ∀ i, wordNat (cells i (wordIndex2 cl ch)) = 0 := by
+  simpa only [eliminationScalarWordStore4, readPivotWordStore4] using
+    pivotAddressWordStore4_empty cl ch cells
+
+theorem eliminationScalarWordStore4_empty {width : ℕ} (N : ℕ) (rl rh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width)
+    (h : (eliminationScalarWordStore4 N rl rh cl ch cells).value.2 = true) :
+    (eliminationScalarWordStore4 N rl rh cl ch cells).value.1 = ofNatWord width 0 := by
+  change (readPivotWordStore4 cl ch cells).value.2 = true at h
+  simp only [eliminationScalarWordStore4, muxWord_value, h, ↓reduceIte]
+
+theorem eliminationScalarWordStore4_reduced {width N : ℕ} (rl rh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (hN : 0 < N)
+    (hCapacity : 2 * N ≤ 2 ^ width) (hReduced : ∀ r c, wordNat (cells r c) < N) :
+    wordNat (eliminationScalarWordStore4 N rl rh cl ch cells).value.1 < N := by
+  simp only [eliminationScalarWordStore4, muxWord_value]
+  split
+  · simpa only [ofNatWord_nat, Nat.zero_mod] using hN
+  · apply modMulWords_reduced _ _ hN hCapacity
+    simpa only [readWordStore4_value] using hReduced (wordIndex2 rl rh) (wordIndex2 cl ch)
+
+theorem readPivotWordStore4_reduced {width N : ℕ} (cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (hReduced : ∀ r c, wordNat (cells r c) < N) :
+    wordNat (readPivotWordStore4 cl ch cells).value.1 < N := by
+  simpa only [readPivotWordStore4, readWordStore4_value] using hReduced
+    (wordIndex2 (pivotAddressWordStore4 cl ch cells).value.1.1
+      (pivotAddressWordStore4 cl ch cells).value.1.2) (wordIndex2 cl ch)
+
+theorem eliminationScalarWordStore4_value {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (rl rh cl ch : Bool) (cells : Fin 4 → Fin 4 → Word width)
+    (hCapacity : 2 * N ≤ 2 ^ width) (hReduced : ∀ r c, wordNat (cells r c) < N)
+    (h : (eliminationScalarWordStore4 N rl rh cl ch cells).value.2 = false) :
+    wordValueMod N (eliminationScalarWordStore4 N rl rh cl ch cells).value.1 =
+      wordValueMod N (cells (wordIndex2 rl rh) (wordIndex2 cl ch)) /
+        wordValueMod N (readPivotWordStore4 cl ch cells).value.1 := by
+  change (readPivotWordStore4 cl ch cells).value.2 = false at h
+  have hx : wordNat (readWordStore4 rl rh cl ch cells).value < N := by
+    simpa only [readWordStore4_value] using hReduced (wordIndex2 rl rh) (wordIndex2 cl ch)
+  simp only [eliminationScalarWordStore4, muxWord_value, h, Bool.false_eq_true, ↓reduceIte]
+  rw [modMulWords_value _ _ hCapacity hx,
+    fermatInverseWord_value _ hCapacity (readPivotWordStore4_reduced cl ch cells hReduced)
+      (readPivotWordStore4_field_nonzero cl ch cells hReduced h), readWordStore4_value]
+  rfl
+
+theorem eliminationScalarWordStore4_gates_le_cubic {width N L : ℕ}
+    (rl rh cl ch : Bool) (cells : Fin 4 → Fin 4 → Word width)
+    (hWidth : width ≤ L + 1) (hBits : Nat.size N ≤ L) :
+    (eliminationScalarWordStore4 N rl rh cl ch cells).gates ≤ 239 * (L + 1)^3 := by
+  have hi := fermatInverseWord_gates_le_cubic
+    (readPivotWordStore4 cl ch cells).value.1 hWidth hBits
+  rw [fermatInverseWord_gates] at hi
+  rw [eliminationScalarWordStore4_gates]
+  have hs := Nat.mul_self_le_mul_self hWidth
+  have hsc : (L + 1)^2 ≤ (L + 1)^3 := by nlinarith
+  nlinarith
 end TensorBoundaryBounds.PrimeModularGates
