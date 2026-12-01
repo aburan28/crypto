@@ -1133,3 +1133,5 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Compile recursive modular multiplication (Codex, started 2026-12-01, branch codex/howell-modmul-netlist-20261201, registration PR #6261)
 
 - [x] Compile public-exponent modular powering (Codex, started 2026-12-01, branch codex/howell-pow-netlist-20261201, PR #6264)
+
+- [ ] Compile four-way word selector (Codex, started 2026-12-01, branch codex/howell-read4-netlist-20261201)
