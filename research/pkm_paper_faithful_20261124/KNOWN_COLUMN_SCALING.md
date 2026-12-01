@@ -1133,3 +1133,41 @@ higher (the cost grows faster with tower height than with `m`, and the
 crossover recedes); or `D` one above expectation (the t-trend `D ≈ t + 2`
 seen at m = 2, 3 continues, adding a further factor). Files: `m4t4.txt`,
 `m5t4.txt`, alongside `m6long10d.txt`.
+
+## The (4, 4) point: `D` is stable in `t`, the cost exponent is not — 3.30 along t, 2.16 along m
+
+**(4, 4) solved** (p = 2753, density 0.99, `V = 18`, tower order): `Dmax = 7,
+reached = 8, cols_to_sol = 76 840 < cols = 173 975`, no timeout, no violation,
+2902.6 s under `nice 15` with two competitors. Two facts:
+
+1. **`D(4, 4) = 7 = D(4, 3)`.** The `D ≈ t + 2` trend seen at m = 2, 3
+   (m = 3: t = 4 → 6, t = 5 → 7) does **not** continue at m = 4: the degree of
+   regularity is `m + 3` and stays there as the tower grows. Good for the
+   model — `D` is a function of `m` alone on the density ridge.
+2. **The cost exponent is direction-dependent.** With a matched control —
+   (4, 3) re-run under identical contention, 26.96 s (5.34 s solo) — the
+   t-direction ratio is 2902.6 / 26.96 = **108×** over `Δlog₂C = 2.05`:
+   **`e_t = 3.30`**. The m-direction (solo, m = 4 → 5) gave **`e_m = 2.16`**
+   over `Δlog₂C = 3.75`. The old table's single `C^2.5` was a compromise:
+   662× predicted vs 272 measured on the m-step, 35× vs 108 on the t-step —
+   within ~3× each way, but wrong in *opposite* directions.
+
+**Consequence for the crossover.** The rho crossover is a statement about how
+the cost grows with `L` at the optimum, and at the optimum `m*` grows slowly
+(4 → 6 from L = 192 to 512) while `V ≈ m·t` grows with `t = L/m` — so the
+**t-direction is the one that scales with `L`**, and `e_t` is the exponent that
+belongs there:
+
+| exponent | crossover | `m*` |
+|:--|--:|--:|
+| `e_m = 2.16` (optimistic bound) | `L = 387` | 6 |
+| 2.5 (old table) | `L = 465` | 6 |
+| `e_t = 3.30` (the L-scaling direction) | `L = 656` | 6 |
+
+So the construction ties rho somewhere in **`L ∈ [387, 656]`**, and the better
+single estimate is the upper end: the advantage is pushed *further out*, not
+closer, by the t-exponent. A one-exponent power law cannot resolve this; a
+two-parameter cost model (one exponent for `V`, one for `D`) is what the
+measured steps — (2,5), (3,4), (4,3), (4,4), (5,3), and (5,4) and (6,3) when
+they land — will calibrate. The m = 6 projection is unchanged at ~101 h: it
+is an m-step, so `e_m` governs it.
