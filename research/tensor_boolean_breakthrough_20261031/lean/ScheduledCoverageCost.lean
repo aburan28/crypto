@@ -179,4 +179,105 @@ theorem canonical_coverage_draws_subexponential (s : ℕ) :
   exact (Nat.mul_le_mul_left (CanonicalDrawMultiplier (ProductionGrowingSchedule L)) hd).trans
     (hC L)
 
+
+theorem scheduled_canonical_threshold_power_bound (L : ℕ) :
+    let r := ProductionGrowingSchedule L
+    ((1024 * (r + 2)) ^ (6 * (r + 1) + 6)) ^ (r + 1) ≤
+      2 ^ ProductionExplicitExponent r L := by
+  let r := ProductionGrowingSchedule L
+  have hr : r ≤ Xs L := production_schedule_le_network_scale L
+  have hx := Xs_pos L
+  have hb : 1024 * (r + 2) ≤ 2 ^ (r + 12) := by
+    have h := Nat.mul_le_mul_left 1024 (r + 2).lt_two_pow_self.le
+    convert h using 1
+    simp [show r + 12 = 10 + (r + 2) by omega, pow_add]
+  have h1 : r + 12 ≤ 13 * Xs L := by omega
+  have h2 : r + 2 ≤ 3 * Xs L := by omega
+  have hprod := Nat.mul_le_mul h1 h2
+  have hx23 : Xs L ^ 2 ≤ Xs L ^ 3 :=
+    Nat.pow_le_pow_right hx (by omega)
+  have hmul := Nat.mul_le_mul_right (6 * (r + 1)) hprod
+  have hlo := concrete_uniReq_exponent_lower_bound
+    (productionExplicitExponent_req r L)
+  have hexp : (r + 12) * (6 * (r + 1) + 6) * (r + 1) ≤
+      ProductionExplicitExponent r L := by
+    calc
+      _ = 6 * (r + 1) * ((r + 12) * (r + 2)) := by ring
+      _ ≤ 6 * (r + 1) * ((13 * Xs L) * (3 * Xs L)) :=
+        Nat.mul_le_mul_left _ hprod
+      _ = 234 * (r + 1) * Xs L ^ 2 := by ring
+      _ ≤ 234 * (r + 1) * Xs L ^ 3 := Nat.mul_le_mul_left _ hx23
+      _ ≤ 20532 * (r + 1) * Xs L ^ 3 :=
+        Nat.mul_le_mul_right (Xs L ^ 3) (Nat.mul_le_mul_right (r + 1) (show 234 ≤ 20532 by omega))
+      _ ≤ _ := hlo
+  calc
+    _ ≤ ((2 ^ (r + 12)) ^ (6 * (r + 1) + 6)) ^ (r + 1) :=
+      Nat.pow_le_pow_left (Nat.pow_le_pow_left hb _) _
+    _ = 2 ^ ((r + 12) * (6 * (r + 1) + 6) * (r + 1)) := by
+      simp only [← pow_mul]
+    _ ≤ _ := Nat.pow_le_pow_right (show 1 ≤ (2 : ℕ) by omega) hexp
+
+theorem scheduled_canonical_field_large (L p : ℕ)
+    (hL : 4809 ≤ L) (hr : 0 < ProductionGrowingSchedule L)
+    (hp : 2 ^ (L / 800) ≤ p) :
+    let r := ProductionGrowingSchedule L
+    ((1024 * (r + 2)) ^ (6 * (r + 1) + 6)) ^ (r + 1) < p := by
+  have hadm := productionGrowingSchedule_admissible L
+  simp only [ProductionStageAdmissible, Bool.and_eq_true,
+    decide_eq_true_eq, List.all_eq_true] at hadm
+  have hz := hadm.2 0 (by simpa using hr)
+  have he : ProductionExplicitExponent (ProductionGrowingSchedule L) L < L / 800 := by
+    simp only [Nat.zero_add, Nat.mul_one] at hz
+    omega
+  exact (scheduled_canonical_threshold_power_bound L).trans_lt
+    ((Nat.pow_lt_pow_right (by norm_num) he).trans_le hp)
+
+theorem scheduled_canonical_root_large (L p T : ℕ)
+    (hL : 4809 ≤ L) (hr : 0 < ProductionGrowingSchedule L)
+    (hp : 2 ^ (L / 800) ≤ p)
+    (hT : p ≤ T ^ (ProductionGrowingSchedule L + 1)) :
+    let r := ProductionGrowingSchedule L
+    2 ^ (r + 1) *
+        (2 * (48 * 4 ^ (r + 1) * zmodCanonicalEnergyLinearConstant r) *
+          (2 * (r + 1) * 2 ^ r + 1)) ≤ T :=
+  canonical_root_threshold_le_of_field_large p T _ hT
+    (scheduled_canonical_field_large L p hL hr hp)
+
+theorem scheduled_canonical_field_large_of_bitlength (p : ℕ)
+    (hp : 4809 ≤ Nat.size p)
+    (hr : 0 < ProductionGrowingSchedule (Nat.size p)) :
+    let r := ProductionGrowingSchedule (Nat.size p)
+    ((1024 * (r + 2)) ^ (6 * (r + 1) + 6)) ^ (r + 1) < p :=
+  scheduled_canonical_field_large (Nat.size p) p hp hr
+    (Nat.lt_size.mp (by omega))
+
+theorem scheduled_canonical_root_large_eventually :
+    ∃ N, ∀ p T : ℕ, N ≤ Nat.size p →
+      p ≤ T ^ (ProductionGrowingSchedule (Nat.size p) + 1) →
+      let r := ProductionGrowingSchedule (Nat.size p)
+      2 ^ (r + 1) *
+          (2 * (48 * 4 ^ (r + 1) * zmodCanonicalEnergyLinearConstant r) *
+            (2 * (r + 1) * 2 ^ r + 1)) ≤ T := by
+  obtain ⟨N, hN⟩ := productionGrowingSchedule_eventually_unbounded 1
+  refine ⟨max N 4809, fun p T hp hT ↦ ?_⟩
+  have hsize : 4809 ≤ Nat.size p := (le_max_right _ _).trans hp
+  have hr : 0 < ProductionGrowingSchedule (Nat.size p) := by
+    have := hN (Nat.size p) ((le_max_left _ _).trans hp)
+    omega
+  exact canonical_root_threshold_le_of_field_large p T _ hT
+    (scheduled_canonical_field_large_of_bitlength p hsize hr)
+open ECDLP ECDLP.L61 ECDLP.L70
+
+theorem scheduled_prefix_length_window (x : Inst) (τ : List Bool)
+    (hsize : 4 ≤ Nat.size x.1)
+    (hg : Good (ProductionGrowingSchedule (Nat.size x.1) + 1) x τ) :
+    Nat.size x.1 ≤ (redInp x τ).len ∧
+      (redInp x τ).len ≤ 10 * Nat.size x.1 := by
+  constructor
+  · simp only [redInp, EdgeInp.len]
+    omega
+  · have hlen := ECDLP.L92.len_red_ub _ x τ hg
+    have hr := productionGrowingSchedule_le (Nat.size x.1)
+    omega
+
 end TensorBoundaryBounds

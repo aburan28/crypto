@@ -122,6 +122,49 @@ zero trusted native proofs. The auditor partitions colliding executable-module
 imports into isolated, collision-free batches; all tracked modules remain in
 scope. No new limits, trusted native evaluation or axioms are introduced.
 
+### Coverage threshold and fixed-arity prefix lengths (2026-12-01)
+
+The same module now discharges the canonical coverage theorem's `rootLarge`
+premise along the production schedule. There is an `N` such that for every
+`p` with `N <= Nat.size p`, every `T` satisfying
+`p <= T^(ProductionGrowingSchedule (Nat.size p)+1)` exceeds the exact
+canonical root threshold. This endpoint does not assume the threshold it
+proves. It does not discharge the other curve, interval, arity or factor-base
+premises of `zmodCanonical_oneTwelfth_machine_coverage_and_draws`.
+
+The threshold envelope raised to `r+1` is at most `2^Z`: use
+`1024(r+2) <= 2^(r+12)`, `r <= Xs(L)`, and
+`6(r+12)(r+2)(r+1) <= 234(r+1)Xs(L)^3 <= Z`.
+For `L >= 4809` and positive scheduled arity, admission gives
+`Z <= L/4809 < L/800`. Mathlib's `Nat.lt_size` supplies the field bound
+when `L = Nat.size p`; eventual schedule growth removes the positive-arity
+premise after a fixed threshold.
+
+For the same fixed arity chosen from the field bit length, every `Good`
+prefix query has encoded length in `[Nat.size p, 10*Nat.size p]`, provided
+`Nat.size p >= 4`. This is an application of the pinned
+`ECDLP.L92.len_red_ub`. It identifies the runtime interface still needed:
+one engine arity must admit all lengths in that interval. Selecting a fresh
+arity from each prefix's length would change the relation problem.
+
+| Statement | Kind / inherited theorem | Formal scope |
+| --- | --- | --- |
+| `scheduled_canonical_threshold_power_bound` | Instance inequality using existing scale/exponent bounds and natural power monotonicity | All `L`; numerical threshold only |
+| `scheduled_canonical_field_large` | Instance: schedule admission at index zero | `L >= 4809`, positive arity, `2^(L/800) <= p` |
+| `scheduled_canonical_root_large` | Endpoint: `canonical_root_threshold_le_of_field_large` unchanged | Same premises and `p <= T^(r+1)` |
+| `scheduled_canonical_field_large_of_bitlength` | Endpoint: `Nat.lt_size` | Large bit length and positive scheduled arity |
+| `scheduled_canonical_root_large_eventually` | Endpoint: existing eventual schedule growth and root-threshold implication | Eventual field bit length; covering-root premise only |
+| `scheduled_prefix_length_window` | Endpoint: `ECDLP.L92.len_red_ub`, existing schedule upper bound | `Good` query, bit length at least four; no runtime claim |
+
+These are instances of natural-number order/power laws and existing coverage
+and encoding contracts; no general asymptotic law or curve model is added.
+The assembly probe is `/workspace/scratch/threshold-probe.lean`. Only the
+admission lemma opens `ProductionStageAdmissible` to extract its index-zero
+clause, and only the prefix-window lemma opens `redInp`/`EdgeInp.len` to read
+the field-length summand. No limit or trusted-native changes are used.
+Validation for these additions is pending the integrated build and audit;
+the earlier 1,841-declaration receipt above predates these additions.
+
 ## Outcome
 
 The next useful move is not an unrestricted SAT sweep. It is a staged attempt to find a **compressible invariant of the exact boundary tensors** produced by the hashed prime-field ECDLP encoding. The first decisive study is a boundary-tensor flattening-rank census against topology-preserving rewired nulls. It can reject the most direct version of the low-rank hypothesis cheaply, and a positive result tells us which contraction engine to build.
