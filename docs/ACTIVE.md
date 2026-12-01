@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Count relation-oracle candidate reads and rejection tests (Codex, started 2026-12-01, branch codex/ecdlp-oracle-costs-20261201).
+
 - [x] Count matrix assembly and native certificate checks (Codex, started 2026-12-01, branch codex/ecdlp-certificate-costs-20261201, PR #6373).
 
 - [x] Count retained relation/tag storage and trailing accepts (Codex, started 2026-12-01, branch codex/ecdlp-collection-costs-20261201, PR #6371).
