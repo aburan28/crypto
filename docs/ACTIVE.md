@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Count deterministic tag and binary arithmetic control work (Codex, started 2026-12-01, branch codex/ecdlp-tag-control-costs-20261201, PR #6367).
+- [x] Count deterministic tag and binary arithmetic control work (Codex, started 2026-12-01, branch codex/ecdlp-tag-control-costs-20261201, PR #6367).
 
 - [x] Count modular additions, subtractions and reductions in ECDLP arithmetic (Codex, started 2026-12-01, branch codex/ecdlp-modular-costs-20261201, PR #6366).
 
