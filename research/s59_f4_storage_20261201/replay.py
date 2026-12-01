@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Capture paired pkm_tower_pilot runs, including process-high-water RSS."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import subprocess
+import time
+
+
+ARMS = {
+    "baseline": ("0", "0"),
+    "borrow": ("1", "0"),
+    "support": ("0", "1"),
+    "combined": ("1", "1"),
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--baseline", type=Path, required=True)
+    parser.add_argument("--candidate", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--matrix-only", action="store_true")
+    parser.add_argument("--split", choices=("historical", "development", "held-out"), required=True)
+    args = parser.parse_args()
+    manifest = Path(__file__).with_name("panel.json").read_bytes()
+    panel = json.loads(manifest)
+    args.out.mkdir(parents=True, exist_ok=False)
+    binary = {"baseline": args.baseline.resolve(), "candidate": args.candidate.resolve()}
+    identity = {
+        "manifest_sha256": hashlib.sha256(manifest).hexdigest(),
+        "binary_sha256": {name: hashlib.file_digest(path.open("rb"), "sha256").hexdigest()
+                          for name, path in binary.items()},
+        "host": platform.uname()._asdict(),
+        "cpu": [line for line in Path("/proc/cpuinfo").read_text().splitlines()
+                if line.startswith("model name")][0],
+    }
+    (args.out / "identity.json").write_text(json.dumps(identity, indent=2) + "\n")
+
+    for case in panel["cases"]:
+        if case["split"] != args.split:
+            continue
+        for mode, count in (("cold", 1), ("repeated", 16)):
+            for pair in ("borrow", "support", "combined"):
+                for index, arm in enumerate(("baseline", pair, pair, "baseline")):
+                    prefix = args.out / f'{case["name"]}-{mode}-{pair}-{index}-{arm}'
+                    run(panel, case, count, arm, binary, prefix, args.matrix_only)
+
+
+def run(panel, case, count, arm, binary, prefix, matrix_only):
+    borrow, support = ARMS[arm]
+    env = dict(os.environ, RAYON_NUM_THREADS=str(panel["workers"]),
+               F4_TOWER_BORROW_COEFFICIENTS=borrow, F4_TOWER_SYMBOLIC_SUPPORT_ONLY=support,
+               PKM_TOWER_RECOVER_M2="0" if matrix_only else "1")
+    argv = [
+        str(binary["baseline" if arm == "baseline" else "candidate"]),
+        "--p", case["p"], "--engine", "generic", "--builder", "wide",
+        "--kinds", case["kind"], "--m", str(case["m"]), "--controls", "tower",
+        "--t-min", str(case["depth"]), "--max-t", str(case["depth"]),
+        "--planted", str(count), "--random", str(count),
+        "--budget", str(panel["solver_budget_seconds_per_target"]),
+        "--max-nnz", str(panel["max_nnz"]), "--verify",
+        "--ladder-t", "none", "--ladder-g", "none", "--seed", str(case["seed"]),
+        "--trace", "--out", str(prefix.with_suffix(".jsonl").resolve()),
+    ]
+    if case["curve"] != "random":
+        argv.extend(("--curve", case["curve"]))
+    with prefix.with_suffix(".stdout").open("wb") as stdout, prefix.with_suffix(".stderr").open("wb") as stderr:
+        started = time.perf_counter_ns()
+        with subprocess.Popen(argv, env=env, stdout=stdout, stderr=stderr) as process:
+            _, status, usage = os.wait4(process.pid, 0)
+            process.returncode = os.waitstatus_to_exitcode(status)
+        elapsed = time.perf_counter_ns() - started
+    record = {
+        "argv": argv, "arm": arm, "case": case["name"], "targets": count * 2,
+        "workers": panel["workers"], "returncode": process.returncode,
+        "elapsed_ns": elapsed, "peak_process_rss_kib": usage.ru_maxrss,
+    }
+    output = prefix.with_suffix(".jsonl")
+    rows = []
+    if output.is_file():
+        for line in output.read_text().splitlines():
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                # The child may have been killed while writing the last row.
+                continue
+            if "target" in row:
+                rows.append(row)
+    record["reported_targets"] = len(rows)
+    record["solver_timeouts"] = sum(row.get("timed_out", False) and not row.get("oversize", False)
+                                    for row in rows)
+    record["oversize"] = sum(row.get("oversize", False) for row in rows)
+    if not matrix_only:
+        recovered = [row.get("relation_recovery") or {} for row in rows]
+        if rows and not all("relation_recovery" in row for row in rows):
+            record["recovery_available"] = False
+        else:
+            distinct = set()
+            successes = invalid = 0
+            for row, result in zip(rows, recovered):
+                valid = {tuple(map(tuple, relation)) for relation in result.get("relations", [])
+                         if verify_group_equation(row, relation)}
+                invalid += len(result.get("relations", [])) - len(valid)
+                successes += bool(valid)
+                distinct.update(valid)
+            record["independent_group_check_failures"] = invalid
+            record["distinct_verified_relations"] = len(distinct)
+            record["attempts_with_verified_relations"] = successes
+            record["verified_relations_per_second"] = len(distinct) * 1e9 / elapsed
+    prefix.with_suffix(".meta.json").write_text(json.dumps(record, indent=2) + "\n")
+
+
+def verify_group_equation(row, relation):
+    """Recheck an emitted relation with Python integer arithmetic."""
+    p, a, b = int(row["p"]), int(row["curve"]["a"]), int(row["curve"]["b"])
+    left, right, target = [tuple(map(int, point)) for point in relation]
+    if target[0] != int(row["x_r"]):
+        return False
+    if any((y * y - x ** 3 - a * x - b) % p for x, y in (left, right, target)):
+        return False
+    x1, y1 = left
+    x2, y2 = right
+    if x1 == x2:
+        if (y1 + y2) % p == 0:
+            return False
+        slope = (3 * x1 * x1 + a) * pow(2 * y1, -1, p) % p
+    else:
+        slope = (y2 - y1) * pow(x2 - x1, -1, p) % p
+    x = (slope * slope - x1 - x2) % p
+    return (x, (slope * (x1 - x) - y1) % p) == target
+
+
+if __name__ == "__main__":
+    main()
