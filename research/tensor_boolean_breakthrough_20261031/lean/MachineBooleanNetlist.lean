@@ -705,4 +705,96 @@ example : (runCompiled (compileSubtract 0 0 0 [(1,3),(2,4)])
 example : (runCompiled (compileSubtract 0 0 0 [(1,3),(2,4)])
     [true,true,false,false,true]).value = [true,true,false] := by decide
 
+/-! ### Zero-test netlist compilation -/
+
+/-- Tail-first OR reduction with an explicit caller-supplied false wire. -/
+def compileAny (falseWire : ℕ) : List ℕ → List Gate × ℕ
+  | [] => ([], falseWire)
+  | i :: inputs =>
+    let tail := compileAny falseWire inputs
+    (tail.1 ++ [⟨.or, i + tail.1.length, tail.2⟩], 0)
+
+@[simp] theorem compileAny_length (falseWire : ℕ) (inputs : List ℕ) :
+    (compileAny falseWire inputs).1.length = inputs.length := by
+  induction inputs with
+  | nil => rfl
+  | cons i inputs ih => simp [compileAny, ih]
+
+theorem compileAny_value (falseWire : ℕ) (inputs : List ℕ) (wires : List Bool)
+    (hz : wires.getD falseWire false = false) :
+    (eval (compileAny falseWire inputs).1 wires).getD (compileAny falseWire inputs).2 false =
+      (PrimeModularGates.anyBits (inputs.map (fun i => wires.getD i false))).value := by
+  induction inputs with
+  | nil => simpa [compileAny, eval, PrimeModularGates.anyBits] using hz
+  | cons i inputs ih =>
+    simp only [compileAny, eval_append, eval, evalGate, Op.apply, List.getD_cons_zero, eval_getD_old]
+    simpa [List.getD, PrimeModularGates.anyBits, PrimeModularGates.emitOr] using
+      congrArg (fun b => wires.getD i false || b) ih
+
+theorem compileAny_valid (falseWire n : ℕ) (inputs : List ℕ)
+    (hz : falseWire < n) (hi : ∀ i ∈ inputs, i < n) :
+    WellFormed n (compileAny falseWire inputs).1 ∧
+      (compileAny falseWire inputs).2 < n + (compileAny falseWire inputs).1.length := by
+  induction inputs with
+  | nil => simpa [compileAny, WellFormed] using hz
+  | cons i inputs ih =>
+    have ht := ih (by intro j hj; exact hi j (List.mem_cons_of_mem i hj))
+    have hx := hi i List.mem_cons_self
+    simp only [compileAny, wellFormed_append, List.length_append, List.length_cons, List.length_nil]
+    constructor
+    · exact ⟨ht.1, by exact ⟨by dsimp; omega, ht.2, trivial⟩⟩
+    · omega
+
+/-- Zero test with explicit false/true input wires; construction and input preparation
+are excluded from the evaluator cost. -/
+def compileZero (falseWire truth : ℕ) (inputs : List ℕ) : CompiledWord :=
+  let any := compileAny falseWire inputs
+  ⟨any.1 ++ [⟨.xor, any.2, truth + any.1.length⟩], [0]⟩
+
+@[simp] theorem compileZero_length (falseWire truth : ℕ) (inputs : List ℕ) :
+    (compileZero falseWire truth inputs).gates.length = inputs.length + 1 := by
+  simp [compileZero]
+
+theorem compileZero_value (falseWire truth : ℕ) (inputs : List ℕ) (wires : List Bool)
+    (hz : wires.getD falseWire false = false) (ht : wires.getD truth false = true) :
+    (runCompiled (compileZero falseWire truth inputs) wires).value =
+      [(PrimeModularGates.zeroBits (inputs.map (fun i => wires.getD i false))).value] := by
+  rw [runCompiled_value]
+  simp only [compileZero, readOutputs, List.map_cons, List.map_nil, eval_append, eval,
+    evalGate, Op.apply]
+  simp only [List.getD_cons_zero, eval_getD_old, compileAny_value falseWire inputs wires hz, ht]
+  rfl
+
+theorem compileZero_valid (falseWire truth n : ℕ) (inputs : List ℕ)
+    (hz : falseWire < n) (ht : truth < n) (hi : ∀ i ∈ inputs, i < n) :
+    WellFormed n (compileZero falseWire truth inputs).gates ∧
+      ∀ i ∈ (compileZero falseWire truth inputs).outputs,
+        i < n + (compileZero falseWire truth inputs).gates.length := by
+  have ha := compileAny_valid falseWire n inputs hz hi
+  simp only [compileZero, wellFormed_append]
+  constructor
+  · exact ⟨ha.1, by exact ⟨ha.2, by dsimp; omega, trivial⟩⟩
+  · simp
+
+theorem compileZero_steps_le (falseWire truth : ℕ) (inputs : List ℕ) (wires : List Bool) :
+    (runCompiled (compileZero falseWire truth inputs) wires).steps ≤
+      13 + 3*wires.length + 2*wires.length*inputs.length + 2*inputs.length^2 + 10*inputs.length := by
+  have h := runCompiled_steps_le (compileZero falseWire truth inputs) wires
+  rw [compileZero_length] at h
+  simp only [compileZero, List.length_cons, List.length_nil] at h
+  simp only [compileZero]
+  nlinarith
+
+theorem compileZero_correct (falseWire truth : ℕ) (inputs : List ℕ) (wires : List Bool)
+    (hz : wires.getD falseWire false = false) (ht : wires.getD truth false = true) :
+    (runCompiled (compileZero falseWire truth inputs) wires).value = [true] ↔
+      PrimeModularGates.decode (inputs.map (fun i => wires.getD i false)) = 0 := by
+  rw [compileZero_value falseWire truth inputs wires hz ht]
+  simp only [List.cons.injEq, and_true]
+  exact PrimeModularGates.zeroBits_correct _
+
+example : (runCompiled (compileZero 0 1 [2,3]) [false,true,false,false]).value = [true] := by decide
+example : (runCompiled (compileZero 0 1 [2,3]) [false,true,false,true]).value = [false] := by decide
+example : (runCompiled (compileZero 0 1 []) [false,true]).value = [true] := by decide
+
 end TensorBoundaryBounds.BooleanNetlist
