@@ -496,12 +496,54 @@ Receipt: `/workspace/scratch/whole-command-construction-probe.log`.
 Earlier 30/45-second timeouts are retained; the longer successful control does
 not establish a construction defect. The first full strict audit was interrupted by an environment restart; its
 partial logs are retained as `command-construction-proof-gate-interrupted`
-and do not count as a pass. An unchanged-source retry is running, with receipts
-in `/workspace/scratch/command-construction-proof-gate-retry` and explicit
-`command-construction-gate-retry.status`, `.pid` and `.head` files. The Lean
-sources and gate tools remain identical to
+and do not count as a pass. The unchanged-source retry passes: **1,896 theorem declarations, zero failures,
+zero trusted native proofs**, with terminal status `EXIT 0`. Receipts are in
+`/workspace/scratch/command-construction-proof-gate-retry`. All previously
+audited driver declarations remain covered; the six additions are the five
+named theorems and the generated `decompositionDriverCode.eq_1` equation.
+The Lean sources and gate tools are identical to
 `ee574d1cc35bde6c742f7d51a3dd420dd04b6f49`.
 
+
+### Actual command syntax-size composition (2026-12-01)
+
+`ECDLPCommandSize` supplies resource laws for the existing `Cmd` constructors
+and their actual ECDLP consumers. It uses Lean's existing `SizeOf`; this is a
+syntax measure that includes natural-number fields, not execution time or a
+binary encoding length. No command, semantics or compiler is replaced.
+
+The dependency order is primitive recurrences, root-check composition, then
+oracle setup and length guard. Register-shift laws feed the actual `oraC1`
+wrapper; the driver consumes its own existing `boundCmd` recurrence. The
+proofs use existing constructor size equations and short arithmetic steps.
+The `computeC` proof opens only its sequence composition and replaces `rootC`
+by its size law, keeping fixed arithmetic subcommands opaque.
+
+| Laws / actual consumer | Inherited structure and proof | Scope |
+| --- | --- | --- |
+| `Cmd.kmax_shift`, `nvars_shift`, `narrs_shift`, `sizeOf_shift` | Structural laws over existing `Cmd.shift` | Literal bound unchanged; index bounds additive; syntax size at most `(3*S+1)*sizeOf c` |
+| `L92.oraC1_kmax`, `oraC1_sizeOf_le` | Existing `oraC1` composition and shift laws | Actual wrapper resources in terms of its supplied engine |
+| `L61.boundCmd_sizeOf`, `drvZ_sizeOf` | Existing arity recurrence and round composition | Exact driver syntax size: `sizeOf(drvZ m c)+3 = 3*sizeOf c + 29*m + sizeOf(drvZ 0 skip)` |
+| `L76.repN_sizeOf`, `repAdd_sizeOf`, `powSeq_sizeOf` | Existing primitive recurrences | Exact linear sizes; first consumers are setup, prefix check and root check |
+| `L76.rootBody_sizeOf`, `rootC_sizeOf`, `computeC_sizeOf`, `checkC_sizeOf` | Owner laws composed in that order | Actual setup size is a fixed baseline plus linear terms in `m` and `m-1` |
+| `L78.addN_sizeOf`, `decrM_sizeOf`, `lenCmd_sizeOf` | Separate existing length-guard commands plus `L76.computeC_sizeOf` | Exact linear length-guard size; L78 setup is distinct from L76 setup |
+
+These are owner laws with immediate existing-command consumers. They do not
+bound the actual engine family's syntax, execute the schedule, or construct
+one uniform bit machine. Those remain explicit dependencies of the total
+construction/bit-cost obligation.
+
+Sources checked: pinned `L71_Shift`, `L61_Out/Rounds/Driver`,
+`L76_Layer/Flags/Root/Compute`, `L78_Piece/Len`, `L92_Orc`,
+`Copied/PlibCore/PlibArr`, and Lean `Init/SizeOf`. KB remains unavailable;
+these primary sources are the fallback. The assembly probe passes at default
+limits after factoring one deep composite unfolding through its root-check
+owner laws. The integrated owner build passes 9,458 jobs, and all 18 named
+axiom checks use only `propext`, `Classical.choice` and `Quot.sound`.
+Receipts: `/workspace/scratch/command-size-build.log` and
+`/workspace/scratch/command-size-axioms.log`. The new full strict audit remains
+pending; the preceding 1,896-declaration receipt covers constructor source
+before this resource module.
 
 ## Outcome
 
