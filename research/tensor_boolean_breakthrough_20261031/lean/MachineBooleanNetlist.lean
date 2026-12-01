@@ -450,4 +450,114 @@ theorem compileFullAdder_steps_le (a b carry : ℕ) (wires : List Bool) :
 -- Carry propagation and aliased inputs are both allowed by the compiler.
 example : (runCompiled (compileFullAdder 0 1 2) [true,true,false]).value = [false,true] := by decide
 example : (runCompiled (compileFullAdder 0 0 0) [true]).value = [true,true] := by decide
+
+/-! ### Ripple-carry word compilation -/
+
+theorem fullAdder_eval_sum (a b carry : ℕ) (wires : List Bool) :
+    (eval (compileFullAdder a b carry).gates wires).getD 3 false =
+      (PrimeModularGates.fullAdder (wires.getD a false) (wires.getD b false)
+        (wires.getD carry false)).value.1 := by
+  simp [compileFullAdder, eval, evalGate, Op.apply, List.getD,
+    PrimeModularGates.fullAdder, PrimeModularGates.emitXor,
+    PrimeModularGates.emitAnd, PrimeModularGates.emitOr]
+
+theorem fullAdder_eval_carry (a b carry : ℕ) (wires : List Bool) :
+    (eval (compileFullAdder a b carry).gates wires).getD 0 false =
+      (PrimeModularGates.fullAdder (wires.getD a false) (wires.getD b false)
+        (wires.getD carry false)).value.2 := by
+  simp [compileFullAdder, eval, evalGate, Op.apply, List.getD,
+    PrimeModularGates.fullAdder, PrimeModularGates.emitXor,
+    PrimeModularGates.emitAnd, PrimeModularGates.emitOr]
+
+/-- LSB-first ripple compilation. offset tracks shifts of original input
+addresses; carry is a current-store reference. Outputs are sum bits followed
+by the final carry. The empty word retains the input carry address. -/
+def compileRipple (carry offset : ℕ) : List (ℕ × ℕ) → CompiledWord
+  | [] => ⟨[], [carry]⟩
+  | (a,b) :: pairs =>
+    let head := compileFullAdder (a + offset) (b + offset) carry
+    let tail := compileRipple 0 (offset + 5) pairs
+    ⟨head.gates ++ tail.gates, (3 + tail.gates.length) :: tail.outputs⟩
+
+@[simp] theorem compileRipple_length (carry offset : ℕ) (pairs : List (ℕ × ℕ)) :
+    (compileRipple carry offset pairs).gates.length = 5 * pairs.length := by
+  induction pairs generalizing carry offset with
+  | nil => rfl
+  | cons p ps ih => simp [compileRipple, ih]; omega
+
+@[simp] theorem compileRipple_outputs_length (carry offset : ℕ) (pairs : List (ℕ × ℕ)) :
+    (compileRipple carry offset pairs).outputs.length = pairs.length + 1 := by
+  induction pairs generalizing carry offset with
+  | nil => rfl
+  | cons p ps ih => simp [compileRipple, ih]
+
+theorem compileRipple_value (carry offset : ℕ) (pairs : List (ℕ × ℕ)) (wires : List Bool) :
+    readOutputs (eval (compileRipple carry offset pairs).gates wires)
+      (compileRipple carry offset pairs).outputs =
+      let result := PrimeModularGates.ripple (wires.getD carry false)
+        (pairs.map (fun p => wires.getD (p.1 + offset) false))
+        (pairs.map (fun p => wires.getD (p.2 + offset) false))
+      result.value.1 ++ [result.value.2] := by
+  induction pairs generalizing carry offset wires with
+  | nil => simp [compileRipple, readOutputs, eval, PrimeModularGates.ripple]
+  | cons p ps ih =>
+    simp only [compileRipple, eval_append, readOutputs_cons, eval_getD_old, fullAdder_eval_sum]
+    rw [ih]
+    have hshift (i : ℕ) :
+        (eval (compileFullAdder (p.1+offset) (p.2+offset) carry).gates wires).getD
+          (i + (offset + 5)) false = wires.getD (i + offset) false := by
+      simpa only [compileFullAdder_length, Nat.add_assoc] using
+        eval_getD_old (compileFullAdder (p.1+offset) (p.2+offset) carry).gates wires (i+offset)
+    simp only [fullAdder_eval_carry, hshift, List.map_cons, PrimeModularGates.ripple,
+      List.cons_append]
+
+theorem compileRipple_wellFormed (carry offset n : ℕ) (pairs : List (ℕ × ℕ))
+    (hc : carry < n) (hp : ∀ p ∈ pairs, p.1 + offset < n ∧ p.2 + offset < n) :
+    WellFormed n (compileRipple carry offset pairs).gates := by
+  induction pairs generalizing carry offset n with
+  | nil => trivial
+  | cons p ps ih =>
+    simp only [compileRipple, wellFormed_append, compileFullAdder_length]
+    constructor
+    · exact compileFullAdder_wellFormed _ _ _ _ (hp p (List.mem_cons_self)).1
+        (hp p (List.mem_cons_self)).2 hc
+    · apply ih 0 (offset + 5) (n + 5) (by omega)
+      intro q hq
+      have h := hp q (List.mem_cons_of_mem _ hq)
+      omega
+
+theorem compileRipple_outputs_in_range (carry offset n : ℕ) (pairs : List (ℕ × ℕ))
+    (hc : carry < n) :
+    ∀ i ∈ (compileRipple carry offset pairs).outputs,
+      i < n + (compileRipple carry offset pairs).gates.length := by
+  induction pairs generalizing carry offset n with
+  | nil => simpa [compileRipple] using hc
+  | cons p ps ih =>
+    intro i hi
+    simp only [compileRipple, List.mem_cons] at hi
+    rcases hi with rfl | hi
+    · simp only [compileRipple, List.length_append, compileFullAdder_length]
+      omega
+    · have h := ih 0 (offset+5) (n+5) (by omega) i hi
+      simp only [compileRipple, List.length_append, compileFullAdder_length]
+      omega
+
+theorem runCompiled_ripple_value (carry : ℕ) (pairs : List (ℕ × ℕ)) (wires : List Bool) :
+    (runCompiled (compileRipple carry 0 pairs) wires).value =
+      let result := PrimeModularGates.ripple (wires.getD carry false)
+        (pairs.map (fun p => wires.getD p.1 false)) (pairs.map (fun p => wires.getD p.2 false))
+      result.value.1 ++ [result.value.2] := by
+  simpa only [runCompiled_value, Nat.add_zero] using compileRipple_value carry 0 pairs wires
+
+theorem runCompiled_ripple_steps_le (carry offset : ℕ) (pairs : List (ℕ × ℕ)) (wires : List Bool) :
+    (runCompiled (compileRipple carry offset pairs) wires).steps ≤
+      5 + wires.length + 11*wires.length*pairs.length + 55*pairs.length^2 + 33*pairs.length := by
+  have h := runCompiled_steps_le (compileRipple carry offset pairs) wires
+  rw [compileRipple_length, compileRipple_outputs_length] at h
+  nlinarith
+
+-- 3 + 1 in two bits produces [0,0] with final carry 1.
+example : (runCompiled (compileRipple 0 0 [(1,3),(2,4)])
+    [false,true,true,true,false]).value = [false,false,true] := by decide
+example : (runCompiled (compileRipple 0 0 []) [true]).value = [true] := by decide
 end TensorBoundaryBounds.BooleanNetlist
