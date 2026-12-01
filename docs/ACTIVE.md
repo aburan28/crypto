@@ -1130,4 +1130,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Compile word-mask netlist for multiplication (Codex, started 2026-12-01, branch codex/howell-mask-netlist-20261201, PR #6260)
 
-- [ ] Compile recursive modular multiplication (Codex, started 2026-12-01, branch codex/howell-modmul-netlist-20261201)
+- [x] Compile recursive modular multiplication (Codex, started 2026-12-01, branch codex/howell-modmul-netlist-20261201, registration PR #6261)
