@@ -197,4 +197,257 @@ theorem compileMux_steps_le (select x y : ℕ) (wires : List Bool) :
 -- Chaining keeps the first result as input to the second compiled mux.
 example : ((run (compileMux 0 1 2 ++ compileMux 3 0 5) [true, false, true]).value).getD 0 false = false := by
   decide
+
+/-! ### Word mux compilation with output addresses -/
+
+/-- Original wires survive at addresses shifted by the emitted gate count. -/
+theorem eval_getD_old (gates : List Gate) (wires : List Bool) (i : ℕ) :
+    (eval gates wires).getD (i + gates.length) false = wires.getD i false := by
+  induction gates generalizing wires i with
+  | nil => simp [eval]
+  | cons g gs ih =>
+    have h := ih (evalGate g wires :: wires) (i + 1)
+    simpa [eval, List.getD, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h
+
+structure CompiledWord where
+  gates : List Gate
+  outputs : List ℕ
+  deriving Repr
+
+def readOutputs (wires : List Bool) (outputs : List ℕ) : List Bool :=
+  outputs.map (fun i => wires.getD i false)
+
+/-- Compile the tail first, then shift the original inputs past its gates.
+The new head output is wire zero; each older output shifts by three wires. -/
+def compileWordMux (select : ℕ) : List (ℕ × ℕ) → CompiledWord
+  | [] => ⟨[], []⟩
+  | (x,y) :: pairs =>
+    let tail := compileWordMux select pairs
+    ⟨tail.gates ++ compileMux (select + tail.gates.length)
+      (x + tail.gates.length) (y + tail.gates.length),
+      0 :: tail.outputs.map (fun i => i + 3)⟩
+
+@[simp] theorem compileWordMux_length (s : ℕ) (pairs : List (ℕ × ℕ)) :
+    (compileWordMux s pairs).gates.length = 3 * pairs.length := by
+  induction pairs with
+  | nil => rfl
+  | cons p ps ih => simp [compileWordMux, ih]; omega
+
+@[simp] theorem compileWordMux_outputs_length (s : ℕ) (pairs : List (ℕ × ℕ)) :
+    (compileWordMux s pairs).outputs.length = pairs.length := by
+  induction pairs with
+  | nil => rfl
+  | cons p ps ih => simp [compileWordMux, ih]
+
+theorem readOutputs_cons (wires : List Bool) (i : ℕ) (rest : List ℕ) :
+    readOutputs wires (i :: rest) = wires.getD i false :: readOutputs wires rest := rfl
+
+theorem readOutputs_mux_shift (s x y : ℕ) (wires : List Bool) (out : List ℕ) :
+    readOutputs (eval (compileMux s x y) wires) (out.map (fun i => i + 3)) =
+      readOutputs wires out := by
+  simp [readOutputs, compileMux_eval, List.map_map, List.getD]
+
+theorem eval_mux_head (s x y : ℕ) (wires : List Bool) :
+    (eval (compileMux s x y) wires).getD 0 false =
+      if wires.getD s false then wires.getD x false else wires.getD y false := by
+  rw [compileMux_eval]
+  simp [PrimeModularGates.muxBit_value]
+
+theorem compileWordMux_value (s : ℕ) (pairs : List (ℕ × ℕ)) (wires : List Bool) :
+    readOutputs (eval (compileWordMux s pairs).gates wires) (compileWordMux s pairs).outputs =
+      pairs.map (fun p => if wires.getD s false then wires.getD p.1 false else wires.getD p.2 false) := by
+  induction pairs with
+  | nil => rfl
+  | cons p ps ih =>
+    simp only [compileWordMux, eval_append, readOutputs_cons, eval_mux_head,
+      readOutputs_mux_shift, eval_getD_old, ih, List.map_cons]
+
+theorem compileWordMux_wellFormed (s n : ℕ) (pairs : List (ℕ × ℕ))
+    (hs : s < n) (hp : ∀ p ∈ pairs, p.1 < n ∧ p.2 < n) :
+    WellFormed n (compileWordMux s pairs).gates := by
+  induction pairs with
+  | nil => trivial
+  | cons p ps ih =>
+    simp only [compileWordMux, wellFormed_append]
+    constructor
+    · exact ih (fun q hq => hp q (List.mem_cons_of_mem _ hq))
+    · have h := hp p (List.mem_cons_self)
+      apply compileMux_wellFormed <;> omega
+
+theorem compileWordMux_outputs_in_range (s n : ℕ) (pairs : List (ℕ × ℕ)) :
+    ∀ i ∈ (compileWordMux s pairs).outputs, i < n + (compileWordMux s pairs).gates.length := by
+  induction pairs with
+  | nil => simp [compileWordMux]
+  | cons p ps ih =>
+    intro i hi
+    simp only [compileWordMux, List.mem_cons, List.mem_map] at hi
+    rcases hi with rfl | ⟨j, hj, rfl⟩
+    · simp [compileWordMux]
+    · have h := ih j hj
+      simp only [compileWordMux, List.length_append, compileMux_length]
+      omega
+
+/-- This bridge identifies both the bit ordering and the selected word with
+existing muxBits. Output gathering is an interpretation; its cost is separate. -/
+theorem compileWordMux_matches_muxBits (s : ℕ) (pairs : List (ℕ × ℕ)) (wires : List Bool) :
+    readOutputs (run (compileWordMux s pairs).gates wires).value (compileWordMux s pairs).outputs =
+      (PrimeModularGates.muxBits (wires.getD s false)
+        (pairs.map (fun p => wires.getD p.1 false))
+        (pairs.map (fun p => wires.getD p.2 false))).value := by
+  rw [run_value, compileWordMux_value, PrimeModularGates.muxBits_value _ _ _ (by simp)]
+  cases wires.getD s false <;> simp
+
+theorem compileWordMux_steps_le (s : ℕ) (pairs : List (ℕ × ℕ)) (wires : List Bool) :
+    (run (compileWordMux s pairs).gates wires).steps ≤
+      1 + 3*pairs.length*(2*wires.length + 6*pairs.length + 5) := by
+  have h := run_steps_le (compileWordMux s pairs).gates wires
+  rw [compileWordMux_length] at h
+  nlinarith
+
+
+example : readOutputs (run (compileWordMux 0 [(1,3),(2,4)]).gates
+    [true, true, false, false, true]).value (compileWordMux 0 [(1,3),(2,4)]).outputs =
+    [true, false] := by decide
+
+/-! ### Counted output gathering and complete execution -/
+
+/-- Gather ordered output bits, charging each wire read, output-list insertion
+and dispatch. Repeated addresses are read and charged repeatedly. -/
+def gatherOutputs (wires : List Bool) : List ℕ → Counted (List Bool)
+  | [] => ⟨[], 1⟩
+  | i :: outputs =>
+    let head := readWire wires i
+    let tail := gatherOutputs wires outputs
+    ⟨head.value :: tail.value, head.steps + tail.steps + 2⟩
+
+theorem gatherOutputs_value (wires : List Bool) (outputs : List ℕ) :
+    (gatherOutputs wires outputs).value = readOutputs wires outputs := by
+  induction outputs with
+  | nil => rfl
+  | cons i rest ih => simp [gatherOutputs, readOutputs, readWire_value, ih]
+
+theorem gatherOutputs_length (wires : List Bool) (outputs : List ℕ) :
+    (gatherOutputs wires outputs).value.length = outputs.length := by
+  rw [gatherOutputs_value]
+  simp [readOutputs]
+
+theorem gatherOutputs_steps (wires : List Bool) (outputs : List ℕ) :
+    (gatherOutputs wires outputs).steps =
+      1 + (outputs.map (fun i => min i wires.length + 3)).sum := by
+  induction outputs with
+  | nil => simp [gatherOutputs]
+  | cons i rest ih => simp [gatherOutputs, readWire_steps, ih]; omega
+
+theorem gatherOutputs_steps_le (wires : List Bool) (outputs : List ℕ) :
+    (gatherOutputs wires outputs).steps ≤ 1 + outputs.length * (wires.length + 3) := by
+  induction outputs with
+  | nil => simp [gatherOutputs]
+  | cons i rest ih =>
+    simp only [gatherOutputs, readWire_steps, List.length_cons]
+    have hm : min i wires.length ≤ wires.length := Nat.min_le_right _ _
+    nlinarith
+
+/-- Execute an already-constructed netlist and gather its ordered output word.
+This includes both terminal dispatches; construction and input preparation
+remain outside the abstract-step count. -/
+def runCompiled (program : CompiledWord) (wires : List Bool) : Counted (List Bool) :=
+  let evaluated := run program.gates wires
+  let gathered := gatherOutputs evaluated.value program.outputs
+  ⟨gathered.value, evaluated.steps + gathered.steps⟩
+
+theorem runCompiled_value (program : CompiledWord) (wires : List Bool) :
+    (runCompiled program wires).value = readOutputs (eval program.gates wires) program.outputs := by
+  simp only [runCompiled, gatherOutputs_value, run_value]
+
+theorem runCompiled_steps_le (program : CompiledWord) (wires : List Bool) :
+    (runCompiled program wires).steps ≤
+      2 + program.gates.length * (2*wires.length + 2*program.gates.length + 5) +
+        program.outputs.length * (wires.length + program.gates.length + 3) := by
+  have he := run_steps_le program.gates wires
+  have hg := gatherOutputs_steps_le (run program.gates wires).value program.outputs
+  rw [run_value, eval_length] at hg
+  simp only [runCompiled, run_value]
+  omega
+
+theorem runCompiled_wordMux_value (s : ℕ) (pairs : List (ℕ × ℕ)) (wires : List Bool) :
+    (runCompiled (compileWordMux s pairs) wires).value =
+      (PrimeModularGates.muxBits (wires.getD s false)
+        (pairs.map (fun p => wires.getD p.1 false))
+        (pairs.map (fun p => wires.getD p.2 false))).value := by
+  simp only [runCompiled, gatherOutputs_value]
+  exact compileWordMux_matches_muxBits s pairs wires
+
+theorem runCompiled_wordMux_steps_le (s : ℕ) (pairs : List (ℕ × ℕ)) (wires : List Bool) :
+    (runCompiled (compileWordMux s pairs) wires).steps ≤
+      2 + 7*wires.length*pairs.length + 21*pairs.length^2 + 18*pairs.length := by
+  have h := runCompiled_steps_le (compileWordMux s pairs) wires
+  rw [compileWordMux_length, compileWordMux_outputs_length] at h
+  nlinarith
+
+-- Output order and repeated reads are observable in values and in cost.
+example : (gatherOutputs [true, false] [1,0,1]).value = [false,true,false] := by decide
+example : (gatherOutputs [true, false] [1,0,1]).steps = 12 := by decide
+example : (runCompiled (compileWordMux 0 [(1,3),(2,4)])
+    [false, true, false, false, true]).value = [false,true] := by decide
+
+/-! ### Full-adder netlist compilation -/
+
+/-- Five gates matching fullAdder. Final relative outputs are sum at wire 3
+and carry at wire 0. Input references may alias and are shifted after each gate. -/
+def compileFullAdder (a b carry : ℕ) : CompiledWord :=
+  ⟨[⟨.xor, a, b⟩, ⟨.xor, 0, carry + 1⟩, ⟨.and, a + 2, b + 2⟩,
+    ⟨.and, 2, carry + 3⟩, ⟨.or, 1, 0⟩], [3, 0]⟩
+
+@[simp] theorem compileFullAdder_length (a b carry : ℕ) :
+    (compileFullAdder a b carry).gates.length = 5 := rfl
+
+theorem compileFullAdder_wellFormed (a b carry n : ℕ)
+    (ha : a < n) (hb : b < n) (hc : carry < n) :
+    WellFormed n (compileFullAdder a b carry).gates := by
+  simp [compileFullAdder, WellFormed]
+  omega
+
+theorem compileFullAdder_outputs_in_range (a b carry n : ℕ) :
+    ∀ i ∈ (compileFullAdder a b carry).outputs,
+      i < n + (compileFullAdder a b carry).gates.length := by
+  simp [compileFullAdder]
+
+theorem compileFullAdder_value (a b carry : ℕ) (wires : List Bool) :
+    (runCompiled (compileFullAdder a b carry) wires).value =
+      [(PrimeModularGates.fullAdder (wires.getD a false) (wires.getD b false)
+        (wires.getD carry false)).value.1,
+       (PrimeModularGates.fullAdder (wires.getD a false) (wires.getD b false)
+        (wires.getD carry false)).value.2] := by
+  rw [runCompiled_value]
+  simp [compileFullAdder, readOutputs, eval, evalGate, Op.apply, List.getD,
+    PrimeModularGates.fullAdder, PrimeModularGates.emitXor,
+    PrimeModularGates.emitAnd, PrimeModularGates.emitOr]
+
+/-- The executable gathered sum/carry bits satisfy binary addition. -/
+theorem compileFullAdder_identity (a b carry : ℕ) (wires : List Bool) :
+    (wires.getD a false).toNat + (wires.getD b false).toNat + (wires.getD carry false).toNat =
+      ((runCompiled (compileFullAdder a b carry) wires).value.getD 0 false).toNat +
+        2 * ((runCompiled (compileFullAdder a b carry) wires).value.getD 1 false).toNat := by
+  rw [compileFullAdder_value]
+  simpa using PrimeModularGates.fullAdder_identity
+    (wires.getD a false) (wires.getD b false) (wires.getD carry false)
+
+theorem compileFullAdder_preserves_inputs (a b carry : ℕ) (wires : List Bool) (i : ℕ) :
+    (eval (compileFullAdder a b carry).gates wires).getD (i + 5) false = wires.getD i false :=
+  eval_getD_old (compileFullAdder a b carry).gates wires i
+
+theorem compileFullAdder_matches_gate_count (a b carry : ℕ) (wires : List Bool) :
+    (compileFullAdder a b carry).gates.length =
+      (PrimeModularGates.fullAdder (wires.getD a false) (wires.getD b false)
+        (wires.getD carry false)).gates := rfl
+
+theorem compileFullAdder_steps_le (a b carry : ℕ) (wires : List Bool) :
+    (runCompiled (compileFullAdder a b carry) wires).steps ≤ 12*wires.length + 93 := by
+  have h := runCompiled_steps_le (compileFullAdder a b carry) wires
+  simp only [compileFullAdder, List.length_cons, List.length_nil] at *
+  omega
+
+-- Carry propagation and aliased inputs are both allowed by the compiler.
+example : (runCompiled (compileFullAdder 0 1 2) [true,true,false]).value = [false,true] := by decide
+example : (runCompiled (compileFullAdder 0 0 0) [true]).value = [true,true] := by decide
 end TensorBoundaryBounds.BooleanNetlist
