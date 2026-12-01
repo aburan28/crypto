@@ -815,7 +815,10 @@ KB remains unavailable; pinned primary sources are the fallback.
 
 The complete 29-statement probe passes. The integrated build passes 9,716
 jobs and all 29 named axiom checks use only propext, Classical.choice and
-Quot.sound; the new full strict audit is pending. Receipts are
+Quot.sound. The new full strict audit is running on frozen source
+`8d815412cc56cf34d5372ef73074b1e446a2c63f` (PR #6482), with status
+`/workspace/scratch/compiled-register-gate.status` and receipts under
+`/workspace/scratch/compiled-register-proof-gate`. Focused receipts are
 `/workspace/scratch/compiled-register-build.log` and
 `/workspace/scratch/compiled-register-axioms.log`. The inherited
 `Factoring.Aux.Copied.Aux` owner produces three duplicate-namespace linter
