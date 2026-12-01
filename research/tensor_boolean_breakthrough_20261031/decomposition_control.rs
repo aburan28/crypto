@@ -28,18 +28,46 @@ struct CollectionWork {
     singular: u64,
     missing_scalar: u64,
 }
+// Disjoint arithmetic phases, including native semantic/certificate checks.
+// This is NOT a complete instruction/bit/storage/runtime ledger. In particular
+// tag generation, allocation/copying, dispatch, formatting and Lean replay are
+// outside these counters. Target generation belongs to the test harness only.
+#[derive(Debug, Default)]
+struct PhaseWork {
+    setup: Work,
+    collection: Work,
+    elimination: Work,
+    recovery: Work,
+    verification: Work,
+}
+impl PhaseWork {
+    fn total(&self) -> Work {
+        let mut total = Work::default();
+        for phase in [
+            &self.setup,
+            &self.collection,
+            &self.elimination,
+            &self.recovery,
+            &self.verification,
+        ] {
+            total.accumulate(phase);
+        }
+        total
+    }
+}
 #[derive(Debug)]
 struct Outcome {
     result: Option<Solved>,
     collection: CollectionWork,
     arithmetic: Work,
+    phases: PhaseWork,
 }
-fn factor_base() -> [Point; F] {
+fn factor_base(w: &mut Work) -> [Point; F] {
     let mut base = [None; F];
     // Invalid spare labels stay the identity, matching pointOfCanonicalLabel.
     for x in 0..5 {
         for y in 0..17 {
-            if valid(Some((x, y))) {
+            if valid_counted(Some((x, y)), w) {
                 let label = (2 * x + u64::from(y > 8)) as usize;
                 assert!(base[label].is_none());
                 base[label] = Some((x, y));
@@ -235,13 +263,17 @@ fn solve_planted_trace(
 ) -> Outcome {
     let mut c = CollectionWork::default();
     let mut w = Work::default();
-    assert!(valid(q) && q.is_some());
+    let mut phases = PhaseWork::default();
+    assert!(q.is_some());
     for point in [P, H1, H2, q] {
+        assert!(valid_counted(point, &mut w));
         assert!(smul(N, point, &mut w).is_none())
     }
-    let base = factor_base();
+    let base = factor_base(&mut w);
+    phases.setup = w.clone();
     for nu in 0..shifts {
         c.rounds += 1;
+        let collection_start = w.clone();
         let accepted_before = c.accepted;
         if let Some(lines) = trace {
             let (x, y) = q.unwrap();
@@ -297,11 +329,13 @@ fn solve_planted_trace(
         if let Some(lines) = trace {
             lines.push(format!("S {} {}", c.accepted - accepted_before, rows.len()));
         }
+        phases.collection.accumulate(&w.since(&collection_start));
         if rows.len() != F + S {
             record_vector(trace, "X", &[]);
             c.exhausted += 1;
             continue;
         }
+        let elimination_start = w.clone();
         let top = rows[..F].to_vec();
         let Some(inv) = inverse(&top, &mut w) else {
             let vector = null_vector(&top, &mut w).expect("missing singularity certificate");
@@ -317,6 +351,7 @@ fn solve_planted_trace(
             }
             record_vector(trace, "Z", &vector);
             c.singular += 1;
+            phases.elimination.accumulate(&w.since(&elimination_start));
             continue;
         };
         let identity = product(&top, &inv, &mut w);
@@ -343,12 +378,21 @@ fn solve_planted_trace(
         for row in mu {
             assert!(relation(row, q, &mut w).is_none(), "kernel row relation")
         }
-        let Some(scalar) = howell(mu, &mut w) else {
+        phases.elimination.accumulate(&w.since(&elimination_start));
+        let recovery_start = w.clone();
+        let recovered = howell(mu, &mut w);
+        phases.recovery.accumulate(&w.since(&recovery_start));
+        let Some(scalar) = recovered else {
             record_certificate(trace, None, &inv, &kernel, &projected);
             c.missing_scalar += 1;
             continue;
         };
+        let verification_start = w.clone();
         assert_eq!(smul(scalar, P, &mut w), q, "final scalar check");
+        phases
+            .verification
+            .accumulate(&w.since(&verification_start));
+        assert_eq!(phases.total(), w, "successful phase accounting");
         record_certificate(trace, Some(scalar), &inv, &kernel, &projected);
         return Outcome {
             result: Some(Solved {
@@ -358,12 +402,15 @@ fn solve_planted_trace(
             }),
             collection: c,
             arithmetic: w,
+            phases,
         };
     }
+    assert_eq!(phases.total(), w, "unsuccessful phase accounting");
     Outcome {
         result: None,
         collection: c,
         arithmetic: w,
+        phases,
     }
 }
 pub(super) fn emit_fixtures() {
@@ -380,8 +427,8 @@ pub(super) fn emit_fixtures() {
         }
         println!("{line}");
         eprintln!(
-            "target={q:?} collection={:?} arithmetic={:?}",
-            outcome.collection, outcome.arithmetic
+            "target={q:?} collection={:?} partial_arithmetic={:?} phases={:?}",
+            outcome.collection, outcome.arithmetic, outcome.phases
         );
     }
 }
@@ -416,8 +463,59 @@ mod tests {
         assert_eq!(singular.collection.singular, 1);
     }
     #[test]
+    fn phase_ledger_covers_setup_and_unsuccessful_prefixes() {
+        let q = smul(7, P, &mut Work::default());
+        let setup = solve_planted(q, DRAW_CAP, 0);
+        assert!(setup.result.is_none());
+        // Four public points and every one of the 5*17 candidate coordinates.
+        assert_eq!(setup.phases.setup.coordinate_checks, 4 + 5 * 17);
+        assert_eq!(setup.arithmetic, setup.phases.setup);
+        assert!(setup.arithmetic.field_mul >= 4 * (4 + 5 * 17));
+        let exhausted = solve_planted(q, 1, N);
+        assert_eq!(exhausted.phases.setup, setup.phases.setup);
+        assert!(exhausted.phases.collection.point_add > 0);
+        assert_eq!(exhausted.phases.elimination, Work::default());
+        assert_eq!(exhausted.phases.recovery, Work::default());
+        assert_eq!(exhausted.phases.verification, Work::default());
+        let singular = solve_planted(q, DRAW_CAP, 1);
+        assert!(singular.phases.elimination.field_mul > 0);
+        assert_eq!(singular.phases.recovery, Work::default());
+        assert_eq!(singular.phases.verification, Work::default());
+        let complete = solve_planted(q, DRAW_CAP, N);
+        assert_eq!(complete.phases.setup, setup.phases.setup);
+        assert!(complete.phases.collection.point_add >= singular.phases.collection.point_add);
+        assert!(complete.phases.elimination.field_mul >= singular.phases.elimination.field_mul);
+        assert!(complete.phases.recovery.howell_mul > 0);
+        assert!(complete.phases.verification.point_add > 0);
+        let mut trace = Some(Vec::new());
+        let traced = solve_planted_trace(q, DRAW_CAP, N, &mut trace);
+        // Diagnostic serialization is deliberately outside this arithmetic model.
+        assert_eq!(traced.arithmetic, complete.arithmetic);
+        assert_eq!(traced.phases.total(), complete.phases.total());
+        assert!(!trace.unwrap().is_empty());
+        let mut missing_scalar_prefixes = 0;
+        for expected in 1..N {
+            let target = smul(expected, P, &mut Work::default());
+            for shifts in 1..=N {
+                let outcome = solve_planted(target, DRAW_CAP, shifts);
+                if outcome.result.is_some() {
+                    break;
+                }
+                if outcome.collection.missing_scalar > 0 {
+                    missing_scalar_prefixes += 1;
+                    assert!(outcome.phases.recovery.howell_mul > 0);
+                    assert_eq!(outcome.phases.verification, Work::default());
+                }
+            }
+        }
+        assert!(
+            missing_scalar_prefixes > 0,
+            "missing-scalar retry must be exercised"
+        );
+    }
+    #[test]
     fn canonical_generic_decomposition_and_identity_guard() {
-        let base = factor_base();
+        let base = factor_base(&mut Work::default());
         assert_eq!(base.iter().filter(|p| p.is_some()).count(), 4);
         let mut c = CollectionWork::default();
         let mut w = Work::default();
