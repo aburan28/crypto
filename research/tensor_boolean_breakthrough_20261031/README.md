@@ -347,12 +347,68 @@ once to apply the block/number encoding laws.
 Validation: focused owner and integrated builds pass (9,458 and 9,706 jobs),
 with no new-module warnings. All 14 new declarations use only `propext`, `Classical.choice` and
 `Quot.sound`. Endpoint axiom receipt:
-`/workspace/scratch/prefix-oracle-axioms.log`. The full strict project gate for
-this component is pending; the preceding 1,869-declaration receipt does not
-cover these additions. Lean 4.35.0, mathlib
+`/workspace/scratch/prefix-oracle-axioms.log`. The full strict project gate passes 1,884 declarations with zero failures
+and zero trusted native proofs at code commit `78ba9dd95ee4212914873769b7d57314774af5fc`.
+Receipt: `/workspace/scratch/prefix-oracle-proof-gate`. Lean 4.35.0, mathlib
 `cfc55fc58714a59dc06e6e79edc6d1d95140d3c2` and disclosed dependency overlays
 are unchanged. Separate repository CI has a pre-existing lessons-entry
 content/id mismatch at `O-173207fc29e5`, unchanged by this work.
+
+### Actual scheduled decomposition driver (2026-12-01)
+
+`PrefixDriverCost.prefix_driver_canonical` connects the scheduled guarded
+oracle to the existing `drvZ` search program. For every `k >= 1`, there are
+`N,C` such that canonical valid instances with empty initial prefix and field
+bit length `n >= N` produce `encOut (lexLeast (r+1) x)` within
+`C * 2^(n/k)` source steps, where `r = PrefixGrowingSchedule n`.
+`prefix_driver_returns_member` additionally assumes the decomposition-string
+set is nonempty and returns an actual member encoded by the program output.
+`prefix_driver_parsed_output` identifies those output bits with the existing
+structured collector answer using the existing strict decoder.
+
+The driver cost includes input parsing, initial query, bound computation,
+all loop rounds and source output. The cost chain is the existing
+`drvBound_le`, followed by `m <= n+1` and `L <= 16*(n+1)`:
+`drvBound m L T <= 313*(A+1)*(n+1)^2*(T+1)` when `L <= A*(n+1)`.
+The existing polynomial absorption law at denominator `2k` and the natural
+floor-division exponent inequality transfer the complete bound to denominator
+`k`. No assumed oracle-call count replaces the program's actual source bound.
+
+The instance gate uses existing `Orc`, `Keep`, `drvZ`, `srcOut`, `srcCost`,
+`strings` and `lexLeast`. The pointwise owner law exposes one input's `Orc`
+contract; the existing global `ZSpec` cannot express input-dependent arity.
+The assembly uses `drvZ_spec`, `walk_inv` and `lexLeast_eq_iter` as stated.
+Generic cost laws precede their scheduled consumer. No new state machine,
+output representation or command wrapper is introduced.
+
+| Declaration | Kind / inherited law | Hypotheses and fidelity |
+| --- | --- | --- |
+| `driver_out_pointwise` | Owner law; `drvZ_spec`, `walk_inv`, `lexLeast_eq_iter` | Arbitrary command with `Keep` and pointwise `Orc` |
+| `driver_bound_polynomial` | Owner law; `drvBound_le` | Explicit arity and encoding inequalities |
+| `driver_bound_rate_transfer` | Owner law; `poly_subexp`, `mul_div_mul_le` | Call budget at denominator `2k`; no hidden arity constant |
+| `prefix_driver_canonical` | Endpoint; preceding owner laws and guarded oracle | Sufficiently large canonical `Gx` input, empty initial prefix |
+| `prefix_driver_returns_member` | Endpoint; `lexLeast_returns_witness` | Additional nonempty decomposition-string set |
+| `prefix_driver_parsed_output` | Endpoint; existing encoding equality and decoder round trip | Decoder semantics; execution cost not charged |
+
+These are input-indexed source commands. Uniform command/schedule generation,
+bit simulation, initial validity checking, the finite-small-input case,
+collector execution and complete-round costs remain separate obligations.
+The parsed-output equality does not charge an extra decoding computation.
+The coverage results keep their stated nonzero j=0 family assumptions.
+
+Sources checked: pinned `L61_Final`, `L61_Driver`, `L61_Main`, `L61_Facts`,
+`L61_Machine`, `L35_Challenge`, `L80_Poly`, and existing `MachineOracleBridge`,
+`MachineLabelBridge`, `MachineLabelRecode` and `MachineCollectorBridge`.
+KB unavailable; the pinned primary sources are the fallback. The owner
+pointwise law is an upstream generalization candidate; its consumer supplies
+exactly the same oracle command to both value/cost and preservation contracts.
+
+Validation: owner assembly and integrated focused build pass at default proof
+limits (9,708 jobs). All six explicit axiom checks use only `propext`,
+`Classical.choice` and `Quot.sound`; receipt
+`/workspace/scratch/prefix-driver-axioms.log`. Full strict audit is pending.
+Lean 4.35.0, pinned mathlib and the disclosed dependency overlays are unchanged.
+
 
 ## Outcome
 
