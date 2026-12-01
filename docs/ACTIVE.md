@@ -1230,3 +1230,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Check collector point equations with typed Lean elliptic-curve operations (Codex, started 2026-12-01, branch codex/ecdlp-point-replay-20261201, PR #6349)
 
 - [x] Validate native inverse, kernel and scalar certificates in Lean replay (Codex, started 2026-12-01, branch codex/ecdlp-matrix-certificates-20261201, PR #6352)
+- [ ] Follow-ups 1-3 in parallel (Claude Code, started 2026-12-01, branch claude/bloom-hyperloglog-index-calculus-kh3pgr): (1) phase breakdown of the w-walk's 1.7x rho constant on the 44/48-bit records; (2) F4 root-only branching variant + lane-2 unit tests; (3) cheaper candidate selection for binary k-sum.
