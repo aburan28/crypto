@@ -1617,4 +1617,88 @@ theorem pivotMaskWordStore4_field_selected {width N : ℕ} [NeZero N] (lo hi : B
         ∀ j : Fin 4, j < i → wordValueMod N (cells j (wordIndex2 lo hi)) = 0 := by
   simp only [pivotMaskWordStore4_selected, ne_eq,
     reducedWord_zero_iff _ (hReduced _ _)]
+
+/-! ### Encoded pivot addresses and reads -/
+
+/-- Encode the priority mask with two OR gates. The third output remains the
+no-pivot flag; when set, address zero is a dummy address, not a valid pivot. -/
+def priorityAddress4 (z : Fin 4 → Bool) : Gated ((Bool × Bool) × Bool) :=
+  let mask := priorityNonzero4 z
+  let lo := emitOr (mask.value.1 1) (mask.value.1 3)
+  let hi := emitOr (mask.value.1 2) (mask.value.1 3)
+  ⟨((lo.value, hi.value), mask.value.2), mask.gates + lo.gates + hi.gates⟩
+
+@[simp] theorem priorityAddress4_gates (z : Fin 4 → Bool) :
+    (priorityAddress4 z).gates = 12 := rfl
+
+theorem priorityAddress4_selected (z : Fin 4 → Bool)
+    (h : (priorityAddress4 z).value.2 = false) :
+    (priorityNonzero4 z).value.1
+      (wordIndex2 (priorityAddress4 z).value.1.1 (priorityAddress4 z).value.1.2) = true := by
+  cases h0 : z 0 <;> cases h1 : z 1 <;> cases h2 : z 2 <;> cases h3 : z 3 <;>
+    simp_all [priorityAddress4, priorityNonzero4, emitAnd, emitXor, emitOr, wordIndex2]
+
+/-- Address the first nonzero row of the requested column. -/
+def pivotAddressWordStore4 {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) : Gated ((Bool × Bool) × Bool) :=
+  let entries := fun r => readFourWords lo hi (cells r)
+  let zeros := fun r => zeroWord (entries r).value
+  let address := priorityAddress4 (fun r => (zeros r).value)
+  ⟨address.value, (∑ r : Fin 4, ((entries r).gates + (zeros r).gates)) + address.gates⟩
+
+@[simp] theorem pivotAddressWordStore4_gates {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (pivotAddressWordStore4 lo hi cells).gates = 40 * width + 16 := by
+  simp [pivotAddressWordStore4]
+  omega
+
+theorem pivotAddressWordStore4_empty {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (pivotAddressWordStore4 lo hi cells).value.2 = true ↔
+      ∀ i, wordNat (cells i (wordIndex2 lo hi)) = 0 := by
+  simp only [pivotAddressWordStore4, priorityAddress4, priorityNonzero4_empty,
+    readFourWords_value, zeroWord_correct]
+
+theorem pivotAddressWordStore4_first {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width)
+    (h : (pivotAddressWordStore4 lo hi cells).value.2 = false) :
+    let a := (pivotAddressWordStore4 lo hi cells).value.1
+    wordNat (cells (wordIndex2 a.1 a.2) (wordIndex2 lo hi)) ≠ 0 ∧
+      ∀ j : Fin 4, j < wordIndex2 a.1 a.2 → wordNat (cells j (wordIndex2 lo hi)) = 0 := by
+  have hs := priorityAddress4_selected
+    (fun r => (zeroWord (readFourWords lo hi (cells r)).value).value) h
+  have ht := (priorityNonzero4_selected _ _).mp hs
+  simpa only [pivotAddressWordStore4, readFourWords_value, Bool.eq_false_iff,
+    ne_eq, zeroWord_correct] using ht
+
+/-- Read the encoded address even in the empty case, retaining the no-pivot
+flag. The unconditional read is charged; consumers must respect the flag. -/
+def readPivotWordStore4 {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) : Gated (Word width × Bool) :=
+  let a := pivotAddressWordStore4 lo hi cells
+  let read := readWordStore4 a.value.1.1 a.value.1.2 lo hi cells
+  ⟨(read.value, a.value.2), a.gates + read.gates⟩
+
+@[simp] theorem readPivotWordStore4_gates {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (readPivotWordStore4 lo hi cells).gates = 85 * width + 16 := by
+  simp only [readPivotWordStore4, pivotAddressWordStore4_gates, readWordStore4_gates]
+  omega
+
+theorem readPivotWordStore4_nonzero {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width)
+    (h : (readPivotWordStore4 lo hi cells).value.2 = false) :
+    wordNat (readPivotWordStore4 lo hi cells).value.1 ≠ 0 := by
+  simpa only [readPivotWordStore4, readWordStore4_value] using
+    (pivotAddressWordStore4_first lo hi cells h).1
+
+theorem readPivotWordStore4_field_nonzero {width N : ℕ} [NeZero N] (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (hReduced : ∀ r c, wordNat (cells r c) < N)
+    (h : (readPivotWordStore4 lo hi cells).value.2 = false) :
+    wordValueMod N (readPivotWordStore4 lo hi cells).value.1 ≠ 0 := by
+  have hr : wordNat (readPivotWordStore4 lo hi cells).value.1 < N := by
+    simpa only [readPivotWordStore4, readWordStore4_value] using hReduced
+      (wordIndex2 (pivotAddressWordStore4 lo hi cells).value.1.1
+        (pivotAddressWordStore4 lo hi cells).value.1.2) (wordIndex2 lo hi)
+  exact fun hz => readPivotWordStore4_nonzero lo hi cells h ((reducedWord_zero_iff _ hr).mp hz)
 end TensorBoundaryBounds.PrimeModularGates
