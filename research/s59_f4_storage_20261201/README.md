@@ -153,3 +153,56 @@ The raw workspace archive is `s59-residual-replay.tar.gz`, SHA-256
 It contains the fixed manifest, the two fresh seeds, the per-process
 records and stage traces, the complete control repeats, and the memory
 mapping samples.
+
+## Focused wide Fp64 pilot
+
+Set `PKM_TOWER_WIDE_FP64_ONLY` at build time to retain only the existing wide
+Fp64 solver in the pilot executable. Use `--builder wide --engine generic`
+and a prime whose selected backend is Fp64. The focused executable rejects
+other builders, engines and backends. Leave the environment variable unset
+for the general pilot, including its P-521 and legacy u64 paths. The two builds
+share the command parser, target generation, matrix solver and signed oracle.
+
+Build and keep separate copies of both executable variants. The
+`executable` replay comparison disables all optional solver switches.
+
+```sh
+env -u PKM_TOWER_WIDE_FP64_ONLY cargo build --locked --release --example pkm_tower_pilot
+cp target/release/examples/pkm_tower_pilot /tmp/s59-general
+PKM_TOWER_WIDE_FP64_ONLY=1 cargo build --locked --release --example pkm_tower_pilot
+cp target/release/examples/pkm_tower_pilot /tmp/s59-fp64
+cc -O2 -Wall -Wextra research/s59_f4_storage_20261201/measure.c -o /tmp/s59-measure
+taskset -c 0 python3 research/s59_f4_storage_20261201/replay.py \
+  --study executable --split historical --cases s59_registry --rounds 5 \
+  --baseline /tmp/s59-general --candidate /tmp/s59-fp64 \
+  --measure /tmp/s59-measure --out /tmp/s59-fp64-paired
+```
+
+The first comparison used a pinned build revision and identical dependencies.
+On the confirmed S59 repeated solve, peak RSS was 7,572 KiB for the general
+build and 2,652 KiB for the focused build, with identical signed relations
+and solver counters. Relative to the original frozen executable, the focused
+build used 59.4% less repeated-run peak RSS. These were local one-worker
+measurements. [Footprint experiment](https://github.com/isogeny-labs/crypto/pull/6309) [pcc:unverified]
+
+### Footprint confirmation
+
+In the 15-round local replay against the frozen solver, the default focused
+build used 62.6% less peak RSS cold and 58.6% less on repeated solves.
+Cold pooled throughput rose 23.4% amid large control variation. Repeated
+throughput fell 8.2%. With one codegen unit and streaming enabled, repeated
+throughput rose 8.4% and peak RSS fell 59.9%. This configuration retained over
+50% lower RSS on both fresh depth-four cases, with throughput increases of
+10.1% and 2.5%. The local memory target was met. The sustained throughput
+target remains open. [Complete result and settings](https://github.com/isogeny-labs/crypto/pull/6309) [pcc:unverified]
+
+All 122 paired cells preserved solver counters and signed relation outcomes.
+There were 45,616 timed attempts, 22,808 relation-producing attempts, and
+zero timeouts, oversize exits, child failures, or independent group-check
+failures. The general build also passed separate legacy u64 and P-521
+comparisons. Two-worker scaling is recorded separately in #6309.
+
+The raw workspace archive is `s59-pilot-footprint.tar.gz`, SHA-256
+`d426a918d6b1a3b828907d86b43ce2ab28fb3fba722a0356a97dd052db095407`.
+It contains the build and replay commands, source patch, full manifests and
+timed outputs, native stage traces, and sampled Linux memory maps.

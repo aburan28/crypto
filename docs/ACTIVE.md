@@ -25,6 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 - [x] L1 x C1 wall-time replication on a Runpod CPU pod (done 2026-12-01: host turned out to be shared, so INDICATIVE; R_L1C1 wall 0.307, all gates pass; results in l1c1-cost/amendment-2/runs/) (Amendment 2 to the frozen l1c1-cost protocol; owner chose Runpod for runs 2026-12-01) (claude, started 2026-12-01, branch aburan28/charming-clarke-qfc2gp)
+- [x] Reduce the mapped S59 pilot footprint (Codex, completed 2026-12-01). The opt-in Fp64 build in crypto #6314 met the local 50% peak-RSS target. The 20% sustained throughput target remains open. See crypto #6309.
 - [x] L1 x C1 descent-cost run: resume amendment after two container-restart interruptions, then finish the frozen run (done 2026-12-01: 128 targets, every control passed; counted R_L1C1 0.284, L1 and C1 MATERIAL-REDUCTION, COMPOSES; results in research/extension_ic_graph_20261115/leads-20261118/l1c1-cost/runs/) (claude, started 2026-12-01, branch aburan28/charming-clarke-qfc2gp). [pcc:unverified]
 - [x] Optimize and replay generic F4 residual rows on S59 (Codex, completed 2026-12-01, PR #6265). All 33,216 attempted targets retained paired outcomes. The row changes remain opt-in and the local performance targets remain unmet.
 - [x] Compile subtraction with verified no-borrow output (Codex, started 2026-12-01, branch codex/howell-subtract-netlist-20261201)
@@ -1169,4 +1170,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Compile final Howell scalar recovery netlist (Codex, started 2026-12-01, branch codex/howell-recovery-netlist-20261201, PR #6310)
 
-- [ ] Compose full four-row Howell netlist (Codex, started 2026-12-01, branch codex/howell-full-netlist-20261201)
+- [x] Compose full four-row Howell netlist (Codex, started 2026-12-01, branch codex/howell-full-netlist-20261201, PR #6313)
+
+- [x] Implement canonical Howell input layout and entry point (Codex, started 2026-12-01, branch codex/howell-input-layout-20261201, PR #6316)
+
+- [ ] Encode Howell netlists in fixed-width bit storage (Codex, started 2026-12-01, branch codex/howell-bit-storage-20261201)
