@@ -3726,4 +3726,298 @@ theorem compileScaledRows_steps_le {n : ℕ} (f t : ℕ) (k mi : List ℕ) (x y 
   rw [flattenRows_outputs_length _ _ (compileScaledRows_lengths f t k mi x y hx hy hm).2] at h
   simpa only [flattenRows, (compileScaledRows_lengths f t k mi x y hx hy hm).1] using h
 
+/-! ### Row-clearing enables -/
+
+/-- Inputs follow two decoders: destination at decoderOutput+6, pivot at decoderOutput.
+One shared valid bit and three gates per row implement the exclusion predicate. -/
+def clearGuardTail (truth empty : ℕ) : List Gate :=
+  [⟨.xor,empty,truth⟩,
+   ⟨.xor,4,truth+1⟩, ⟨.and,11,0⟩, ⟨.and,0,2⟩,
+   ⟨.xor,6,truth+4⟩, ⟨.and,13,0⟩, ⟨.and,0,5⟩,
+   ⟨.xor,8,truth+7⟩, ⟨.and,15,0⟩, ⟨.and,0,8⟩,
+   ⟨.xor,10,truth+10⟩, ⟨.and,17,0⟩, ⟨.and,0,11⟩]
+
+def clearGuardOutput : Fin 4 → ℕ := ![9,6,3,0]
+
+def compileClearGuard (dl dh pl ph empty truth : ℕ) : CompiledWord :=
+  ⟨writeDecoders dl dh pl ph truth ++ clearGuardTail (truth+12) (empty+12), [9,6,3,0]⟩
+
+@[simp] theorem compileClearGuard_length (dl dh pl ph empty truth : ℕ) :
+    (compileClearGuard dl dh pl ph empty truth).gates.length = 25 := rfl
+
+@[simp] theorem compileClearGuard_outputs_length (dl dh pl ph empty truth : ℕ) :
+    (compileClearGuard dl dh pl ph empty truth).outputs.length = 4 := rfl
+
+theorem clearGuardTail_value (truth empty : ℕ) (wires : List Bool) (r : Fin 4) :
+    (eval (clearGuardTail truth empty) wires).getD (clearGuardOutput r) false =
+      ((wires.getD (decoderOutput r+6) false && (wires.getD (decoderOutput r) false ^^ wires.getD truth false)) &&
+        (wires.getD empty false ^^ wires.getD truth false)) := by
+  fin_cases r <;> simp [clearGuardTail, clearGuardOutput, decoderOutput, eval, evalGate, Op.apply, List.getD]
+
+theorem compileClearGuard_value (dl dh pl ph empty truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (r : Fin 4) :
+    (eval (compileClearGuard dl dh pl ph empty truth).gates wires).getD (clearGuardOutput r) false =
+      (PrimeModularGates.clearRowEnable (wires.getD dl false) (wires.getD dh false)
+        (wires.getD pl false) (wires.getD ph false) (wires.getD empty false)).value r := by
+  have hs (i : ℕ) : (eval (writeDecoders dl dh pl ph truth) wires).getD (i+12) false = wires.getD i false := by
+    simpa only [writeDecoders_length] using eval_getD_old (writeDecoders dl dh pl ph truth) wires i
+  rw [compileClearGuard, eval_append, clearGuardTail_value, writeDecoders_row _ _ _ _ _ wires ht,
+    writeDecoders_col _ _ _ _ _ wires ht, hs, hs, ht]
+  rfl
+
+theorem compileClearGuard_selected (dl dh pl ph empty truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (r : Fin 4) :
+    (eval (compileClearGuard dl dh pl ph empty truth).gates wires).getD (clearGuardOutput r) false = true ↔
+      r = PrimeModularGates.wordIndex2 (wires.getD dl false) (wires.getD dh false) ∧
+      r ≠ PrimeModularGates.wordIndex2 (wires.getD pl false) (wires.getD ph false) ∧
+      wires.getD empty false = false := by
+  rw [compileClearGuard_value dl dh pl ph empty truth wires ht r, PrimeModularGates.clearRowEnable_value]
+
+theorem compileClearGuard_empty (dl dh pl ph empty truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (he : wires.getD empty false = true) (r : Fin 4) :
+    (eval (compileClearGuard dl dh pl ph empty truth).gates wires).getD (clearGuardOutput r) false = false := by
+  apply Bool.eq_false_iff.mpr
+  intro hon
+  have h := (compileClearGuard_selected dl dh pl ph empty truth wires ht r).mp hon
+  have hh : true = false := he.symm.trans h.2.2
+  cases hh
+
+theorem compileClearGuard_preserves_pivot (dl dh pl ph empty truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) :
+    (eval (compileClearGuard dl dh pl ph empty truth).gates wires).getD
+      (clearGuardOutput (PrimeModularGates.wordIndex2 (wires.getD pl false) (wires.getD ph false))) false = false := by
+  apply Bool.eq_false_iff.mpr
+  intro hon
+  exact ((compileClearGuard_selected dl dh pl ph empty truth wires ht _).mp hon).2.1 rfl
+
+theorem compileClearGuard_at_most_one (dl dh pl ph empty truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (r s : Fin 4)
+    (hr : (eval (compileClearGuard dl dh pl ph empty truth).gates wires).getD (clearGuardOutput r) false = true)
+    (hs : (eval (compileClearGuard dl dh pl ph empty truth).gates wires).getD (clearGuardOutput s) false = true) :
+    r = s := by
+  have hr' := (compileClearGuard_selected dl dh pl ph empty truth wires ht r).mp hr
+  have hs' := (compileClearGuard_selected dl dh pl ph empty truth wires ht s).mp hs
+  exact hr'.1.trans hs'.1.symm
+
+theorem compileClearGuard_valid (dl dh pl ph empty truth size : ℕ)
+    (hdl : dl < size) (hdh : dh < size) (hpl : pl < size) (hph : ph < size)
+    (he : empty < size) (ht : truth < size) :
+    WellFormed size (compileClearGuard dl dh pl ph empty truth).gates ∧
+      ∀ i ∈ (compileClearGuard dl dh pl ph empty truth).outputs, i < size+25 := by
+  have hd := writeDecoders_valid dl dh pl ph truth size hdl hdh hpl hph ht
+  constructor
+  · rw [compileClearGuard, wellFormed_append]
+    constructor
+    · exact hd
+    · simp [writeDecoders_length, clearGuardTail, WellFormed]
+      omega
+  · simp [compileClearGuard]
+
+theorem compileClearGuard_gathered (dl dh pl ph empty truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) :
+    (runCompiled (compileClearGuard dl dh pl ph empty truth) wires).value =
+      List.ofFn (fun r => (PrimeModularGates.clearRowEnable (wires.getD dl false) (wires.getD dh false)
+        (wires.getD pl false) (wires.getD ph false) (wires.getD empty false)).value r) := by
+  have hl : (compileClearGuard dl dh pl ph empty truth).outputs = List.ofFn clearGuardOutput := by
+    change [9,6,3,0] = List.ofFn clearGuardOutput
+    decide
+  rw [runCompiled_value, hl]
+  simp only [readOutputs, List.map_ofFn, Function.comp_def]
+  congr 1
+  funext r
+  exact compileClearGuard_value dl dh pl ph empty truth wires ht r
+
+theorem compileClearGuard_steps_le (dl dh pl ph empty truth : ℕ) (wires : List Bool) :
+    (runCompiled (compileClearGuard dl dh pl ph empty truth) wires).steps ≤ 54*wires.length+1489 := by
+  have h := runCompiled_steps_le (compileClearGuard dl dh pl ph empty truth) wires
+  rw [compileClearGuard_length, compileClearGuard_outputs_length] at h
+  nlinarith
+
+example : ∀ dl dh pl ph empty : Bool,
+    (runCompiled (compileClearGuard 0 1 2 3 4 5) [dl,dh,pl,ph,empty,true]).value =
+      List.ofFn (fun r : Fin 4 => decide
+        (r = PrimeModularGates.wordIndex2 dl dh ∧ r ≠ PrimeModularGates.wordIndex2 pl ph ∧ empty = false)) := by decide
+
+/-! ### Guarded row replacement -/
+
+/-- Independent word muxes read a common original input state. -/
+def compileMuxRows : {n : ℕ} → (Fin n → ℕ) → (Fin n → List ℕ) → (Fin n → List ℕ) → CompiledRows n
+  | 0, _, _, _ => ⟨[], Fin.elim0⟩
+  | n+1, selectors, yes, no =>
+    let tail := compileMuxRows (fun i : Fin n => selectors i.succ) (fun i => yes i.succ) (fun i => no i.succ)
+    let head := compileWordMux (selectors 0+tail.gates.length)
+      ((shiftRefs (yes 0) tail.gates.length).zip (shiftRefs (no 0) tail.gates.length))
+    ⟨tail.gates ++ head.gates, Fin.cases head.outputs (fun i => shiftRefs (tail.outputs i) head.gates.length)⟩
+
+theorem compileMuxRows_lengths {n : ℕ} (selectors : Fin n → ℕ) (yes no : Fin n → List ℕ) (width : ℕ)
+    (hy : ∀ i, (yes i).length = width) (hn : ∀ i, (no i).length = width) :
+    (compileMuxRows selectors yes no).gates.length = 3*width*n ∧
+      ∀ i, ((compileMuxRows selectors yes no).outputs i).length = width := by
+  induction n with
+  | zero => simp [compileMuxRows]
+  | succ n ih =>
+    have ht := ih (fun i => selectors i.succ) (fun i => yes i.succ) (fun i => no i.succ)
+      (fun i => hy i.succ) (fun i => hn i.succ)
+    constructor
+    · simp only [compileMuxRows, List.length_append, compileWordMux_length, List.length_zip, shiftRefs_length, hy, hn, Nat.min_self]
+      rw [ht.1]
+      ring
+    · intro i
+      cases i using Fin.cases with
+      | zero => simp [compileMuxRows, hy, hn]
+      | succ i => simpa only [compileMuxRows, Fin.cases_succ, shiftRefs_length] using ht.2 i
+
+theorem compileMuxRows_value {n : ℕ} (selectors : Fin n → ℕ) (yes no : Fin n → List ℕ)
+    (wires : List Bool) (hl : ∀ i, (yes i).length = (no i).length) (i : Fin n) :
+    readOutputs (eval (compileMuxRows selectors yes no).gates wires) ((compileMuxRows selectors yes no).outputs i) =
+      if wires.getD (selectors i) false then readOutputs wires (yes i) else readOutputs wires (no i) := by
+  induction n with
+  | zero => exact Fin.elim0 i
+  | succ n ih =>
+    cases i using Fin.cases with
+    | zero =>
+      simp only [compileMuxRows, eval_append, Fin.cases_zero]
+      rw [compileWordMux_zip_value _ _ _ _ (by simp [hl]), eval_getD_old, read_shiftRefs, read_shiftRefs]
+    | succ i =>
+      simp only [compileMuxRows, eval_append, Fin.cases_succ]
+      rw [read_shiftRefs]
+      exact ih (fun i => selectors i.succ) (fun i => yes i.succ) (fun i => no i.succ) (fun i => hl i.succ) i
+
+theorem compileMuxRows_valid {n : ℕ} (selectors : Fin n → ℕ) (yes no : Fin n → List ℕ) (size : ℕ)
+    (hl : ∀ i, (yes i).length = (no i).length) (hs : ∀ i, selectors i < size)
+    (hy : ∀ r, ∀ i ∈ yes r, i < size) (hn : ∀ r, ∀ i ∈ no r, i < size) :
+    WellFormed size (compileMuxRows selectors yes no).gates ∧
+      ∀ r, ∀ i ∈ (compileMuxRows selectors yes no).outputs r, i < size+(compileMuxRows selectors yes no).gates.length := by
+  induction n with
+  | zero => exact ⟨trivial, fun r => Fin.elim0 r⟩
+  | succ n ih =>
+    let tail := compileMuxRows (fun i : Fin n => selectors i.succ) (fun i => yes i.succ) (fun i => no i.succ)
+    let pairs := (shiftRefs (yes 0) tail.gates.length).zip (shiftRefs (no 0) tail.gates.length)
+    have ht := ih (fun i => selectors i.succ) (fun i => yes i.succ) (fun i => no i.succ)
+      (fun i => hl i.succ) (fun i => hs i.succ) (fun i => hy i.succ) (fun i => hn i.succ)
+    have hh := compileWordMux_wellFormed (selectors 0+tail.gates.length) (size+tail.gates.length) pairs
+      (by have h := hs 0; omega) (zip_reference_bounds _ _ _ (by simp [hl])
+        (shiftRefs_valid _ size _ (hy 0)) (shiftRefs_valid _ size _ (hn 0)))
+    have ho := compileWordMux_outputs_in_range (selectors 0+tail.gates.length) (size+tail.gates.length) pairs
+    constructor
+    · exact (wellFormed_append _ _ _).mpr ⟨ht.1, hh⟩
+    · intro r
+      cases r using Fin.cases with
+      | zero =>
+        intro i hi
+        have h := ho i hi
+        simpa only [compileMuxRows, List.length_append, Nat.add_assoc] using h
+      | succ r =>
+        have h := shiftRefs_valid (tail.outputs r) (size+tail.gates.length)
+          (compileWordMux (selectors 0+tail.gates.length) pairs).gates.length (ht.2 r)
+        simpa only [compileMuxRows, Fin.cases_succ, List.length_append, Nat.add_assoc] using h
+
+/-- Replace an enabled row by four supplied words, retaining every other cell. -/
+def compileGuardedStore (dl dh pl ph empty truth : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (newRow : Fin 4 → List ℕ) : CompiledRows 16 :=
+  let guard := compileClearGuard dl dh pl ph empty truth
+  let updates := compileMuxRows (fun i : Fin 16 => clearGuardOutput (storeRow i))
+    (fun i => shiftRefs (newRow (storeCol i)) guard.gates.length)
+    (fun i => shiftRefs (cells (storeRow i) (storeCol i)) guard.gates.length)
+  ⟨guard.gates ++ updates.gates, updates.outputs⟩
+
+theorem compileGuardedStore_lengths (dl dh pl ph empty truth width : ℕ)
+    (cells : Fin 4 → Fin 4 → List ℕ) (newRow : Fin 4 → List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (hn : ∀ c, (newRow c).length = width) :
+    (compileGuardedStore dl dh pl ph empty truth cells newRow).gates.length = 48*width+25 ∧
+      ∀ i, ((compileGuardedStore dl dh pl ph empty truth cells newRow).outputs i).length = width := by
+  have hu := compileMuxRows_lengths (fun i : Fin 16 => clearGuardOutput (storeRow i))
+    (fun i => shiftRefs (newRow (storeCol i)) 25) (fun i => shiftRefs (cells (storeRow i) (storeCol i)) 25)
+    width (by intro i; simp [hn]) (by intro i; simp [hc])
+  simp only [compileGuardedStore, List.length_append, compileClearGuard_length]
+  rw [hu.1]
+  constructor
+  · omega
+  · exact hu.2
+
+theorem compileGuardedStore_value (dl dh pl ph empty truth width : ℕ)
+    (cells : Fin 4 → Fin 4 → List ℕ) (newRow : Fin 4 → List ℕ) (wires : List Bool)
+    (hc : ∀ r c, (cells r c).length = width) (hn : ∀ c, (newRow c).length = width)
+    (ht : wires.getD truth false = true) (r c : Fin 4) :
+    readOutputs (eval (compileGuardedStore dl dh pl ph empty truth cells newRow).gates wires)
+      ((compileGuardedStore dl dh pl ph empty truth cells newRow).outputs (storeIndex r c)) =
+      if r = PrimeModularGates.wordIndex2 (wires.getD dl false) (wires.getD dh false) ∧
+         r ≠ PrimeModularGates.wordIndex2 (wires.getD pl false) (wires.getD ph false) ∧ wires.getD empty false = false
+      then readOutputs wires (newRow c) else readOutputs wires (cells r c) := by
+  simp only [compileGuardedStore, eval_append]
+  rw [compileMuxRows_value _ _ _ _ (by intro i; simp [hc, hn]), storeRow_index, storeCol_index,
+    read_shiftRefs, read_shiftRefs]
+  simp only [compileClearGuard_selected dl dh pl ph empty truth wires ht r]
+
+theorem compileGuardedStore_valid (dl dh pl ph empty truth width size : ℕ)
+    (cells : Fin 4 → Fin 4 → List ℕ) (newRow : Fin 4 → List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (hn : ∀ c, (newRow c).length = width)
+    (hdl : dl < size) (hdh : dh < size) (hpl : pl < size) (hph : ph < size) (he : empty < size) (ht : truth < size)
+    (href : ∀ r c, ∀ i ∈ cells r c, i < size) (hnew : ∀ c, ∀ i ∈ newRow c, i < size) :
+    WellFormed size (compileGuardedStore dl dh pl ph empty truth cells newRow).gates ∧
+      ∀ r, ∀ i ∈ (compileGuardedStore dl dh pl ph empty truth cells newRow).outputs r,
+        i < size+(compileGuardedStore dl dh pl ph empty truth cells newRow).gates.length := by
+  have hg := compileClearGuard_valid dl dh pl ph empty truth size hdl hdh hpl hph he ht
+  have hs (r : Fin 4) : clearGuardOutput r < size+25 := by
+    fin_cases r <;> simp [clearGuardOutput]
+  have hu := compileMuxRows_valid (fun i : Fin 16 => clearGuardOutput (storeRow i))
+    (fun i => shiftRefs (newRow (storeCol i)) 25) (fun i => shiftRefs (cells (storeRow i) (storeCol i)) 25) (size+25)
+    (by intro i; simp [hc, hn]) (fun i => hs (storeRow i))
+    (fun i => shiftRefs_valid _ size _ (hnew (storeCol i)))
+    (fun i => shiftRefs_valid _ size _ (href (storeRow i) (storeCol i)))
+  simp only [compileGuardedStore, compileClearGuard_length]
+  constructor
+  · rw [wellFormed_append]
+    constructor
+    · exact hg.1
+    · simp only [compileClearGuard_length]
+      with_reducible exact hu.1
+  · intro r i hi
+    have h := hu.2 r i hi
+    simpa only [List.length_append, compileClearGuard_length, Nat.add_assoc] using h
+
+theorem compileGuardedStore_steps_le (dl dh pl ph empty truth width : ℕ)
+    (cells : Fin 4 → Fin 4 → List ℕ) (newRow : Fin 4 → List ℕ) (wires : List Bool)
+    (hc : ∀ r c, (cells r c).length = width) (hn : ∀ c, (newRow c).length = width) :
+    let g := 48*width+25
+    (runCompiled (flattenRows (compileGuardedStore dl dh pl ph empty truth cells newRow)) wires).steps ≤
+      2+g*(2*wires.length+2*g+5)+(16*width)*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (flattenRows (compileGuardedStore dl dh pl ph empty truth cells newRow)) wires
+  rw [flattenRows_outputs_length _ _ (compileGuardedStore_lengths dl dh pl ph empty truth width cells newRow hc hn).2] at h
+  simpa only [flattenRows, (compileGuardedStore_lengths dl dh pl ph empty truth width cells newRow hc hn).1] using h
+
+theorem compileGuardedStore_preserves (dl dh pl ph empty truth width : ℕ)
+    (cells : Fin 4 → Fin 4 → List ℕ) (newRow : Fin 4 → List ℕ) (wires : List Bool)
+    (hc : ∀ r c, (cells r c).length = width) (hn : ∀ c, (newRow c).length = width)
+    (ht : wires.getD truth false = true) (r c : Fin 4)
+    (hDisabled : ¬(r = PrimeModularGates.wordIndex2 (wires.getD dl false) (wires.getD dh false) ∧
+      r ≠ PrimeModularGates.wordIndex2 (wires.getD pl false) (wires.getD ph false) ∧ wires.getD empty false = false)) :
+    readOutputs (eval (compileGuardedStore dl dh pl ph empty truth cells newRow).gates wires)
+      ((compileGuardedStore dl dh pl ph empty truth cells newRow).outputs (storeIndex r c)) =
+      readOutputs wires (cells r c) := by
+  rw [compileGuardedStore_value dl dh pl ph empty truth width cells newRow wires hc hn ht r c, ite_eq_right hDisabled]
+
+theorem compileGuardedStore_matches_muxWord {width : ℕ} (dl dh pl ph empty truth : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (newRefs : Fin 4 → List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width) (newRow : Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hn : ∀ c, readOutputs wires (newRefs c) = (newRow c).val)
+    (ht : wires.getD truth false = true) (r c : Fin 4) :
+    readOutputs (eval (compileGuardedStore dl dh pl ph empty truth refs newRefs).gates wires)
+      ((compileGuardedStore dl dh pl ph empty truth refs newRefs).outputs (storeIndex r c)) =
+      (PrimeModularGates.muxWord
+        ((PrimeModularGates.clearRowEnable (wires.getD dl false) (wires.getD dh false)
+          (wires.getD pl false) (wires.getD ph false) (wires.getD empty false)).value r)
+        (newRow c) (cells r c)).value.val := by
+  have hcl : ∀ r c, (refs r c).length = width := by
+    intro r c
+    simpa only [readOutputs, List.length_map, (cells r c).property] using congrArg List.length (hc r c)
+  have hnl : ∀ c, (newRefs c).length = width := by
+    intro c
+    simpa only [readOutputs, List.length_map, (newRow c).property] using congrArg List.length (hn c)
+  rw [compileGuardedStore_value dl dh pl ph empty truth width refs newRefs wires hcl hnl ht r c,
+    PrimeModularGates.muxWord_value]
+  simp only [PrimeModularGates.clearRowEnable_value]
+  split <;> simp only [hc, hn]
+
 end TensorBoundaryBounds.BooleanNetlist
