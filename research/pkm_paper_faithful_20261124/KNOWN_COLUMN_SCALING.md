@@ -1210,3 +1210,35 @@ The honest position, therefore: this construction's degree of regularity is
 measured and linear so far; its cost law at scale is not measured and cannot
 be with the current driver; the subexponential claim is a Model-A
 extrapolation, not a result.
+
+## Correction: work units (muladds), not wall clock — `e_t = 4.01`, and the wall-clock exponents are unreliable
+
+Every traced run records per-step `muladds`. Summing the tower cell's steps
+(ladder controls separated by matrix width — their systems stay below 5 000
+columns) gives the per-solve **work**, which is immune to `nice` contention
+and to the per-run throughput drift that wall clock suffers. The drift is
+real and large: the same engine runs at 3.4–17 G-muladds/s depending on
+matrix shape, so ratios of wall times across differently-shaped runs are not
+cost ratios. Two consequences:
+
+1. **The t-direction ratio is 299×, not 108×.** The matched contended control
+   (26.96 s vs 2902.6 s) understated it: (4,4) is 27.21 T-muladds against
+   (4,3)'s 91.0 G — **299×** over `Δlog₂C = 2.05`, i.e. `e_t = 4.01` in work
+   units (wall clock had suggested 3.30).
+2. The m-direction exponent in work units awaits the complete traced (5,3)
+   (relaunched with a full budget; its 4 500 s one was too short under
+   contention). Wall clock gave `e_m = 2.16`; the work-unit value may differ
+   for the same throughput reasons.
+
+Work-unit dataset so far (tower cells, planted, tower order):
+
+| cell | `V` | `D` | work (muladds) | status |
+|:--|--:|--:|--:|:--|
+| (4, 3) | 14 | 7 | 90.98 G | complete |
+| (4, 4) | 18 | 7 | 27.21 T | complete |
+| (5, 3) | 18 | 8 | ≥ 1.14 T | running (full-budget re-run) |
+| (5, 4) | 23 | ? | ≥ 94.9 T | running |
+| (6, 3) | 22 | ? | ≥ 132.3 T | running |
+
+The crossover bracket must be recomputed in work units once (5,3) completes;
+under `e_t = 4.01` the Model-A crossover moves further out still.
