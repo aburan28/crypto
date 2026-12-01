@@ -1441,4 +1441,89 @@ theorem mulSubtractWordStore4_value {width N : ℕ} [NeZero N]
     simpa [Nat.cast_sub hp.le, sub_eq_add_neg] using
       congrArg (fun v : ZMod N => (wordNat (cells dst.row dst.col) : ZMod N) + -v) hv
   · rfl
+
+/-! ### Full row updates from original operands -/
+
+/-- Update all four coordinates of one row from the old store. The scalar is
+read once and shared; both row operands are read independently for each column.
+All sixteen output muxes are charged. No sequential overwriting occurs. -/
+def updateRowWordStore4 {width : ℕ} (N : ℕ) (dstLo dstHi pivotLo pivotHi : Bool)
+    (scalar : StoreAddress4) (cells : Fin 4 → Fin 4 → Word width) :
+    Gated (Fin 4 → Fin 4 → Word width) :=
+  let k := readWordStore4 scalar.rowLo scalar.rowHi scalar.colLo scalar.colHi cells
+  let x := fun c => readFourWords dstLo dstHi (fun r => cells r c)
+  let y := fun c => readFourWords pivotLo pivotHi (fun r => cells r c)
+  let product := fun c => modMulWords N k.value (y c).value
+  let difference := fun c => modSubWord N (x c).value (product c).value
+  let selected := decodeAddress2 dstLo dstHi
+  let output := fun r c => muxWord (selected.value r) (difference c).value (cells r c)
+  ⟨fun r c => (output r c).value,
+    k.gates + selected.gates +
+      (∑ c : Fin 4, ((x c).gates + (y c).gates + (product c).gates + (difference c).gates)) +
+      ∑ r : Fin 4, ∑ c : Fin 4, (output r c).gates⟩
+
+theorem updateRowWordStore4_word {width : ℕ} (N : ℕ) (dl dh pl ph : Bool)
+    (scalar : StoreAddress4) (cells : Fin 4 → Fin 4 → Word width) (r c : Fin 4) :
+    (updateRowWordStore4 N dl dh pl ph scalar cells).value r c =
+      if r = wordIndex2 dl dh then
+        (modSubWord N (cells (wordIndex2 dl dh) c)
+          (modMulWords N (cells scalar.row scalar.col) (cells (wordIndex2 pl ph) c)).value).value
+      else cells r c := by
+  simp [updateRowWordStore4, muxWord_value, decodeAddress2_value,
+    readWordStore4_value, readFourWords_value, StoreAddress4.row, StoreAddress4.col]
+
+@[simp] theorem updateRowWordStore4_gates {width : ℕ} (N : ℕ) (dl dh pl ph : Bool)
+    (scalar : StoreAddress4) (cells : Fin 4 → Fin 4 → Word width) :
+    (updateRowWordStore4 N dl dh pl ph scalar cells).gates =
+      116 * width * width + 261 * width + 10 := by
+  simp [updateRowWordStore4]
+  ring
+
+theorem updateRowWordStore4_reduced {width N : ℕ} (dl dh pl ph : Bool)
+    (scalar : StoreAddress4) (cells : Fin 4 → Fin 4 → Word width) (hN : 0 < N)
+    (hCapacity : 2 * N ≤ 2 ^ width) (hReduced : ∀ r c, wordNat (cells r c) < N)
+    (r c : Fin 4) :
+    wordNat ((updateRowWordStore4 N dl dh pl ph scalar cells).value r c) < N := by
+  rw [updateRowWordStore4_word]
+  split
+  · rw [modSubWord_nat _ _ hN hCapacity (hReduced _ _)
+      (modMulWords_reduced _ _ hN hCapacity (hReduced _ _))]
+    exact Nat.mod_lt _ hN
+  · exact hReduced r c
+
+theorem updateRowWordStore4_value {width N : ℕ} [NeZero N] (dl dh pl ph : Bool)
+    (scalar : StoreAddress4) (cells : Fin 4 → Fin 4 → Word width)
+    (hCapacity : 2 * N ≤ 2 ^ width) (hReduced : ∀ r c, wordNat (cells r c) < N)
+    (r c : Fin 4) :
+    wordValueMod N ((updateRowWordStore4 N dl dh pl ph scalar cells).value r c) =
+      if r = wordIndex2 dl dh then
+        wordValueMod N (cells (wordIndex2 dl dh) c) -
+          wordValueMod N (cells scalar.row scalar.col) * wordValueMod N (cells (wordIndex2 pl ph) c)
+      else wordValueMod N (cells r c) := by
+  rw [updateRowWordStore4_word]
+  split
+  · have hp := modMulWords_reduced (cells scalar.row scalar.col) (cells (wordIndex2 pl ph) c)
+      (NeZero.pos N) hCapacity (hReduced _ _)
+    have hv := modMulWords_value (cells scalar.row scalar.col) (cells (wordIndex2 pl ph) c)
+      hCapacity (hReduced _ _)
+    unfold wordValueMod at *
+    rw [modSubWord_nat _ _ (NeZero.pos N) hCapacity (hReduced _ _) hp, ZMod.natCast_mod]
+    simpa [Nat.cast_sub hp.le, sub_eq_add_neg] using
+      congrArg (fun v : ZMod N => (wordNat (cells (wordIndex2 dl dh) c) : ZMod N) + -v) hv
+  · rfl
+
+theorem updateRowWordStore4_preserves_other {width : ℕ} (N : ℕ) (dl dh pl ph : Bool)
+    (scalar : StoreAddress4) (cells : Fin 4 → Fin 4 → Word width) (r c : Fin 4)
+    (h : r ≠ wordIndex2 dl dh) :
+    (updateRowWordStore4 N dl dh pl ph scalar cells).value r c = cells r c := by
+  simp [updateRowWordStore4_word, h]
+
+/-- A uniform quadratic bound for the complete row circuit, including store access. -/
+theorem updateRowWordStore4_gates_le {width L : ℕ} (N : ℕ) (dl dh pl ph : Bool)
+    (scalar : StoreAddress4) (cells : Fin 4 → Fin 4 → Word width)
+    (hWidth : width ≤ L + 1) :
+    (updateRowWordStore4 N dl dh pl ph scalar cells).gates ≤ 387 * (L + 1)^2 := by
+  rw [updateRowWordStore4_gates]
+  have hs : width * width ≤ (L + 1) * (L + 1) := Nat.mul_self_le_mul_self hWidth
+  nlinarith
 end TensorBoundaryBounds.PrimeModularGates
