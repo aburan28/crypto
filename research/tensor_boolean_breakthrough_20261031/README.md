@@ -763,7 +763,10 @@ L85_A_Iface. KB remains unavailable; these original sources are the fallback.
 The complete 44-law engine assembly and two-law driver probe pass.
 The integrated 46-law module builds successfully (9,715 jobs); all named
 axiom checks use only propext, Classical.choice and Quot.sound. The new
-full strict audit is pending. Previous PASS 2001 covers the preceding
+full strict audit is running on frozen source
+`ecc61f51d54941d88b11d6957c17e1b8a9459413` (PR #6480), with status
+`/workspace/scratch/whole-engine-gate.status` and receipts under
+`/workspace/scratch/whole-engine-proof-gate`. Previous PASS 2001 covers the preceding
 module only. Focused receipts are `/workspace/scratch/whole-engine-final-build.log`
 and `/workspace/scratch/whole-engine-axioms.log`. SizeOf includes numeric syntax fields; this
 result does not bound command construction, execution or binary encoding.
