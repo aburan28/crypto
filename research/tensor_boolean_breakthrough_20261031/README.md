@@ -273,10 +273,86 @@ avoid deep definitional comparison without increasing proof limits.
 Validation: integrated build passes 9,704 jobs; the owner assembly probe and
 integrated semantic specialization type-check. All 15 new declarations use only standard axioms
 (`propext`, `Classical.choice`, `Quot.sound`), inspected in `/workspace/scratch/prefix-coverage-axioms.log`.
-The full strict project audit is pending and will have its own receipt;
-prior receipts do not cover this module. Toolchain Lean 4.35.0, mathlib
+The full strict project audit passes 1,869 declarations with zero failures
+and zero trusted native proofs, against frozen source commit `62cd2e05f5`.
+Receipt: `/workspace/scratch/prefix-coverage-proof-gate`; console log:
+`/workspace/scratch/prefix-coverage-proof-gate.log`. Prior receipts do not
+cover this module. Toolchain Lean 4.35.0, mathlib
 `cfc55fc58714a59dc06e6e79edc6d1d95140d3c2`, and previously disclosed local
 dependency overlays are unchanged.
+
+### Actual guarded oracle on the prefix schedule (2026-12-01)
+
+`PrefixOracleCost.prefix_guarded_oracle_canonical` states the source-level
+oracle result for canonical-coordinate inputs with an empty initial prefix.
+For each `k >= 1` there are constants `N,C` such that, whenever the field bit
+length `n >= N` and `Gx` holds, the existing command
+`wrapCmd (lenCmd (r+1)) (oraC1 (r+1) 1400 (engCmd r ...))`, with
+`r = PrefixGrowingSchedule n`, returns `[0 < Zc (r+1) x tau]` in scalar 3
+within `C * 2^(n/k)` source steps. This applies to every query prefix in a
+`Conf` state, including overlong rejected prefixes. A separate endpoint
+establishes `Keep` for the same command, as required by the driver.
+
+The cost includes the actual length guard, frame setup, shifted engine,
+answer copy, branch and answer flip. Exact `oraC1` cost is setup plus engine
+plus three; repaired setup costs at most `PB+2`. The wrapper contributes at
+most six more. The owner bound is
+`Tl(m,L) + PB(m,L) + 11 <= 50000 * (m+L+10)^7`. The schedule gives
+`m <= n+1`, and the encoding lemma gives `L <= 16*(n+1)` for the stated
+canonical inputs. The existing fixed-polynomial absorption law then bounds
+the complete per-call residual. No assumed runtime contract remains for the
+length guard or frame writer in this endpoint.
+
+This is an input-indexed command family in the source model. It does not yet
+supply one uniform Turing-machine implementation, schedule/command generation
+cost, one-time validity checking, finite-small-input fallback, driver call
+count, decomposition witness recovery, relation collection or complete-round
+cost. `Gx` requires prime modulus, nonsingular curve and valid target;
+`Conf` specifies an already populated input/query state. The separate
+canonical coverage result retains its nonzero j=0 model scope.
+
+Instance gate: the owning structures are existing `Cmd.run`, `Keep`, `Conf`,
+`FrameIn'`, `Good` and `Gx`; the objects are the existing `oraC1`, `lenCmd`,
+`wrapCmd` and direct engine. Existing global `ESpec` would quantify over inputs
+with a single fixed arity, so the missing owner laws are pointwise composition
+laws. `ECDLPPointwiseOracle` supplies those generic upstream candidates before
+`PrefixOracleCost` instantiates them. There are no new syntax types,
+representations or wrapper definitions.
+
+| Declaration | Kind / inherited law | Formal scope and fidelity |
+| --- | --- | --- |
+| `oraC1_run_pointwise` | Owner law; `Cmd.run_seq`, `run_shift`, copy law | Exact answer transport and +3 cost |
+| `oraC1_spec_pointwise` | Owner law; `pre_frame'`, preceding law | Fixed input/query; engine kept abstract during composition |
+| `conf_of_keep`, `wrapCmd_keep` | Owner laws; existing Keep fields and `flip_run` | Protected scalar/array preservation |
+| `wrapCmd_run_pointwise` | Owner law; guard branch, `Zc_pos_good`, `flip_run` | Rejected query skips engine; supplied pointwise contracts |
+| `guarded_oraC1_spec_pointwise` | Owner law; `lenCmd_spec`, preceding composition | Valid input, explicit `Tl+PB+T+11` bound |
+| `oracle_setup_polynomial` | Owner law; actual `Tl`/`PB` formulas and natural power monotonicity | All natural arities and encoded lengths |
+| `canonical_encB_length` | Owner encoding law; `block_length`, `length_encodeNat_eq` | Empty initial prefix; coordinates at most modulus |
+| `prefix_oraC1_correct_and_cost` | Instance endpoint; generic setup composition and scheduled engine theorem | Good query; `PB` residual explicit |
+| `prefix_guarded_oracle_correct_and_cost` | Instance endpoint; generic guarded composition | All prefixes; `Gx`, explicit residual |
+| `prefix_oracle_setup_polynomial` | Instance endpoint; setup polynomial and schedule upper bound | Explicit `L <= A*(n+1)` premise |
+| `prefix_guarded_oracle_subexponential` | Endpoint; existing `lengthPolynomialCost_along_schedule` | Fixed encoding multiplier A |
+| `prefix_guarded_oracle_canonical` | Endpoint; preceding theorem and canonical encoding | Removes encoding premise for canonical coordinates |
+| `prefix_guarded_oracle_keep` | Endpoint; `wrapCmd_keep`, `lenCmd_keep`, `oraC1_keep` | Same command family as the value/cost endpoint |
+
+Sources checked: pinned `L70_Wrap`, `L71_Shift`, `L77_Cap`, `L78_Len`,
+`L80_Orc`, `L92_Frame`, `L92_Orc`, `L61_Challenge`, `L61_Parse` and
+`FactoringAux.DriverMath`. KB remains unavailable; these primary sources are
+the fallback. Only owner composition laws open command composites; consumers
+apply them with concrete syntax opaque. This avoids kernel recursion through
+large concrete commands without increasing limits. The polynomial helper
+opens the actual existing cost formulas; the encoding helper opens `encB`
+once to apply the block/number encoding laws.
+
+Validation: focused owner and integrated builds pass (9,458 and 9,706 jobs),
+with no new-module warnings. All 14 new declarations use only `propext`, `Classical.choice` and
+`Quot.sound`. Endpoint axiom receipt:
+`/workspace/scratch/prefix-oracle-axioms.log`. The full strict project gate for
+this component is pending; the preceding 1,869-declaration receipt does not
+cover these additions. Lean 4.35.0, mathlib
+`cfc55fc58714a59dc06e6e79edc6d1d95140d3c2` and disclosed dependency overlays
+are unchanged. Separate repository CI has a pre-existing lessons-entry
+content/id mismatch at `O-173207fc29e5`, unchanged by this work.
 
 ## Outcome
 
