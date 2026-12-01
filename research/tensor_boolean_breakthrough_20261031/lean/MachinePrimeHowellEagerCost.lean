@@ -239,4 +239,83 @@ theorem eagerPrimeHowell_linear_cost {N s : ℕ}
   rw [← eagerPrimeHowellCostBound_eq]
   exact eagerPrimeHowell_cost μ
 
+
+/-- Materialize counted input evaluations and retain their supplied charges.
+The ledger prices final coordinate and row writes. Counter bookkeeping,
+allocation, addressing and the implementations of supplied prices are outside
+this ledger. -/
+def pricedMaterialize {K : Type*} {s : ℕ}
+    (μ : RowEvaluator K s) (coordinateWriteCost rowWriteCost : ℕ) :
+    Counted (EagerRows K s) :=
+  let evaluated := Vector.ofFn fun j => Vector.ofFn fun i => μ j i
+  let values := evaluated.map fun row => row.map Prod.fst
+  (values, (∑ j, ∑ i, ((evaluated.get j).get i).2) +
+    s * (4 * coordinateWriteCost + rowWriteCost))
+
+theorem pricedMaterialize_value {K : Type*} {s : ℕ}
+    (μ : RowEvaluator K s) (coordinateWriteCost rowWriteCost : ℕ) :
+    rowsValue (pricedMaterialize μ coordinateWriteCost rowWriteCost).1 =
+      PrimeHowellCost.rowsValue μ := by
+  funext j i
+  simp [pricedMaterialize, rowsValue, PrimeHowellCost.rowsValue]
+
+theorem pricedMaterialize_cost {K : Type*} {s : ℕ}
+    (μ : RowEvaluator K s) (coordinateWriteCost rowWriteCost : ℕ) :
+    (pricedMaterialize μ coordinateWriteCost rowWriteCost).2 =
+      (∑ j, ∑ i, (μ j i).2) + s * (4 * coordinateWriteCost + rowWriteCost) := by
+  simp [pricedMaterialize]
+
+theorem pricedMaterialize_cost_le {K : Type*} {s : ℕ}
+    (μ : RowEvaluator K s) (coordinateWriteCost rowWriteCost inputBound : ℕ)
+    (hInput : RowsCostBound μ inputBound) :
+    (pricedMaterialize μ coordinateWriteCost rowWriteCost).2 ≤
+      s * (4 * (inputBound + coordinateWriteCost) + rowWriteCost) := by
+  rw [pricedMaterialize_cost]
+  have hSum : (∑ j, ∑ i, (μ j i).2) ≤ s * (4 * inputBound) := by
+    calc
+      (∑ j, ∑ i, (μ j i).2) ≤ ∑ _j : Fin s, ∑ _i : Fin 4, inputBound := by
+        apply Finset.sum_le_sum
+        intro j _
+        exact Finset.sum_le_sum fun i _ => hInput j i
+      _ = s * (4 * inputBound) := by simp
+  nlinarith
+
+theorem pricedMaterialize_fourRows_cost_le {K : Type*}
+    (μ : RowEvaluator K 4) (coordinateWriteCost rowWriteCost inputBound : ℕ)
+    (hInput : RowsCostBound μ inputBound) :
+    (pricedMaterialize μ coordinateWriteCost rowWriteCost).2 ≤
+      16 * inputBound + 16 * coordinateWriteCost + 4 * rowWriteCost := by
+  have h := pricedMaterialize_cost_le μ coordinateWriteCost rowWriteCost inputBound hInput
+  omega
+
+
+/-- Two clearing stages with the supplied input-evaluation charges included.
+Subsequent arithmetic and writes retain the existing unit-work convention. -/
+def eagerTwoStageWithInputCost {K : Type*} {s : ℕ} [Field K] [DecidableEq K]
+    (μ : RowEvaluator K s) : Counted (EagerRows K s) :=
+  let initial := pricedMaterialize μ 1 1
+  let first := eagerClearStage initial.1 0
+  let second := eagerClearStage first.1 1
+  (second.1, initial.2 + first.2 + second.2)
+
+theorem eagerTwoStageWithInputCost_value {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K] (μ : RowEvaluator K s) :
+    rowsValue (eagerTwoStageWithInputCost μ).1 =
+      PrimeHowell.twoStage (PrimeHowellCost.rowsValue μ) := by
+  unfold eagerTwoStageWithInputCost
+  rw [eagerClearStage_value, eagerClearStage_value, pricedMaterialize_value]
+  rfl
+
+theorem eagerTwoStageWithInputCost_cost_le {K : Type*} {s : ℕ}
+    [Field K] [DecidableEq K] (μ : RowEvaluator K s) (inputBound : ℕ)
+    (hInput : RowsCostBound μ inputBound) :
+    (eagerTwoStageWithInputCost μ).2 ≤ 4 * s * inputBound + 35 * s + 2 := by
+  have hInitial := pricedMaterialize_cost_le μ 1 1 inputBound hInput
+  have hFirst := eagerClearStage_cost (pricedMaterialize μ 1 1).1 (0 : Fin 4)
+  have hSecond := eagerClearStage_cost
+    (eagerClearStage (pricedMaterialize μ 1 1).1 0).1 (1 : Fin 4)
+  unfold eagerTwoStageWithInputCost
+  unfold EagerClearStageCostBound at hFirst hSecond
+  nlinarith
+
 end TensorBoundaryBounds.PrimeHowellEagerCost
