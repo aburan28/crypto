@@ -1526,4 +1526,271 @@ theorem updateRowWordStore4_gates_le {width L : ℕ} (N : ℕ) (dl dh pl ph : Bo
   rw [updateRowWordStore4_gates]
   have hs : width * width ≤ (L + 1) * (L + 1) := Nat.mul_self_le_mul_self hWidth
   nlinarith
+
+/-! ### Boolean first-nonzero column selection -/
+
+/-- Priority mask from four zero flags, plus an all-zero flag. Shared prefix
+ANDs and explicit XOR-with-true complements cost ten gates in total. -/
+def priorityNonzero4 (z : Fin 4 → Bool) : Gated ((Fin 4 → Bool) × Bool) :=
+  let n0 := emitXor (z 0) true
+  let n1 := emitXor (z 1) true
+  let n2 := emitXor (z 2) true
+  let n3 := emitXor (z 3) true
+  let p2 := emitAnd (z 0) (z 1)
+  let p3 := emitAnd p2.value (z 2)
+  let s1 := emitAnd (z 0) n1.value
+  let s2 := emitAnd p2.value n2.value
+  let s3 := emitAnd p3.value n3.value
+  let empty := emitAnd p3.value (z 3)
+  ⟨(![n0.value, s1.value, s2.value, s3.value], empty.value),
+    n0.gates + n1.gates + n2.gates + n3.gates + p2.gates + p3.gates +
+      s1.gates + s2.gates + s3.gates + empty.gates⟩
+
+@[simp] theorem priorityNonzero4_gates (z : Fin 4 → Bool) :
+    (priorityNonzero4 z).gates = 10 := rfl
+
+theorem priorityNonzero4_selected (z : Fin 4 → Bool) (i : Fin 4) :
+    (priorityNonzero4 z).value.1 i = true ↔
+      z i = false ∧ ∀ j : Fin 4, j < i → z j = true := by
+  fin_cases i <;> cases h0 : z 0 <;> cases h1 : z 1 <;>
+    cases h2 : z 2 <;> cases h3 : z 3 <;>
+    simp_all [priorityNonzero4, emitAnd, emitXor, Fin.forall_fin_succ]
+
+theorem priorityNonzero4_empty (z : Fin 4 → Bool) :
+    (priorityNonzero4 z).value.2 = true ↔ ∀ i, z i = true := by
+  simp [priorityNonzero4, emitAnd, Fin.forall_fin_succ, and_assoc]
+
+/-- Select the first nonzero row of an addressed column. Output is a one-hot
+row mask plus a no-pivot flag; all column reads and zero tests are charged. -/
+def pivotMaskWordStore4 {width : ℕ} (colLo colHi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) : Gated ((Fin 4 → Bool) × Bool) :=
+  let entries := fun r => readFourWords colLo colHi (cells r)
+  let zeros := fun r => zeroWord (entries r).value
+  let selected := priorityNonzero4 (fun r => (zeros r).value)
+  ⟨selected.value, (∑ r : Fin 4, ((entries r).gates + (zeros r).gates)) + selected.gates⟩
+
+@[simp] theorem pivotMaskWordStore4_gates {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (pivotMaskWordStore4 lo hi cells).gates = 40 * width + 14 := by
+  simp [pivotMaskWordStore4]
+  omega
+
+theorem pivotMaskWordStore4_selected {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (i : Fin 4) :
+    (pivotMaskWordStore4 lo hi cells).value.1 i = true ↔
+      wordNat (cells i (wordIndex2 lo hi)) ≠ 0 ∧
+        ∀ j : Fin 4, j < i → wordNat (cells j (wordIndex2 lo hi)) = 0 := by
+  simp only [pivotMaskWordStore4, priorityNonzero4_selected, readFourWords_value]
+  simp only [Bool.eq_false_iff, zeroWord_correct]
+  simp only [ne_eq, zeroWord_correct]
+
+theorem pivotMaskWordStore4_empty {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (pivotMaskWordStore4 lo hi cells).value.2 = true ↔
+      ∀ i, wordNat (cells i (wordIndex2 lo hi)) = 0 := by
+  simp only [pivotMaskWordStore4, priorityNonzero4_empty, readFourWords_value, zeroWord_correct]
+
+theorem pivotMaskWordStore4_unique {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (i j : Fin 4)
+    (hiSel : (pivotMaskWordStore4 lo hi cells).value.1 i = true)
+    (hjSel : (pivotMaskWordStore4 lo hi cells).value.1 j = true) : i = j := by
+  obtain ⟨hiNZ, hiBefore⟩ := (pivotMaskWordStore4_selected lo hi cells i).mp hiSel
+  obtain ⟨hjNZ, hjBefore⟩ := (pivotMaskWordStore4_selected lo hi cells j).mp hjSel
+  rcases lt_trichotomy i j with h | h | h
+  · exact (hiNZ (hjBefore i h)).elim
+  · exact h
+  · exact (hjNZ (hiBefore j h)).elim
+theorem reducedWord_zero_iff {width N : ℕ} [NeZero N] (w : Word width)
+    (hw : wordNat w < N) : wordValueMod N w = 0 ↔ wordNat w = 0 := by
+  constructor
+  · intro h
+    have hv := congrArg ZMod.val h
+    simpa [wordValueMod, ZMod.val_natCast, Nat.mod_eq_of_lt hw] using hv
+  · intro h
+    simp [wordValueMod, h]
+
+theorem pivotMaskWordStore4_field_selected {width N : ℕ} [NeZero N] (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (hReduced : ∀ r c, wordNat (cells r c) < N)
+    (i : Fin 4) :
+    (pivotMaskWordStore4 lo hi cells).value.1 i = true ↔
+      wordValueMod N (cells i (wordIndex2 lo hi)) ≠ 0 ∧
+        ∀ j : Fin 4, j < i → wordValueMod N (cells j (wordIndex2 lo hi)) = 0 := by
+  simp only [pivotMaskWordStore4_selected, ne_eq,
+    reducedWord_zero_iff _ (hReduced _ _)]
+
+/-! ### Encoded pivot addresses and reads -/
+
+/-- Encode the priority mask with two OR gates. The third output remains the
+no-pivot flag; when set, address zero is a dummy address, not a valid pivot. -/
+def priorityAddress4 (z : Fin 4 → Bool) : Gated ((Bool × Bool) × Bool) :=
+  let mask := priorityNonzero4 z
+  let lo := emitOr (mask.value.1 1) (mask.value.1 3)
+  let hi := emitOr (mask.value.1 2) (mask.value.1 3)
+  ⟨((lo.value, hi.value), mask.value.2), mask.gates + lo.gates + hi.gates⟩
+
+@[simp] theorem priorityAddress4_gates (z : Fin 4 → Bool) :
+    (priorityAddress4 z).gates = 12 := rfl
+
+theorem priorityAddress4_selected (z : Fin 4 → Bool)
+    (h : (priorityAddress4 z).value.2 = false) :
+    (priorityNonzero4 z).value.1
+      (wordIndex2 (priorityAddress4 z).value.1.1 (priorityAddress4 z).value.1.2) = true := by
+  cases h0 : z 0 <;> cases h1 : z 1 <;> cases h2 : z 2 <;> cases h3 : z 3 <;>
+    simp_all [priorityAddress4, priorityNonzero4, emitAnd, emitXor, emitOr, wordIndex2]
+
+/-- Address the first nonzero row of the requested column. -/
+def pivotAddressWordStore4 {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) : Gated ((Bool × Bool) × Bool) :=
+  let entries := fun r => readFourWords lo hi (cells r)
+  let zeros := fun r => zeroWord (entries r).value
+  let address := priorityAddress4 (fun r => (zeros r).value)
+  ⟨address.value, (∑ r : Fin 4, ((entries r).gates + (zeros r).gates)) + address.gates⟩
+
+@[simp] theorem pivotAddressWordStore4_gates {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (pivotAddressWordStore4 lo hi cells).gates = 40 * width + 16 := by
+  simp [pivotAddressWordStore4]
+  omega
+
+theorem pivotAddressWordStore4_empty {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (pivotAddressWordStore4 lo hi cells).value.2 = true ↔
+      ∀ i, wordNat (cells i (wordIndex2 lo hi)) = 0 := by
+  simp only [pivotAddressWordStore4, priorityAddress4, priorityNonzero4_empty,
+    readFourWords_value, zeroWord_correct]
+
+theorem pivotAddressWordStore4_first {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width)
+    (h : (pivotAddressWordStore4 lo hi cells).value.2 = false) :
+    let a := (pivotAddressWordStore4 lo hi cells).value.1
+    wordNat (cells (wordIndex2 a.1 a.2) (wordIndex2 lo hi)) ≠ 0 ∧
+      ∀ j : Fin 4, j < wordIndex2 a.1 a.2 → wordNat (cells j (wordIndex2 lo hi)) = 0 := by
+  have hs := priorityAddress4_selected
+    (fun r => (zeroWord (readFourWords lo hi (cells r)).value).value) h
+  have ht := (priorityNonzero4_selected _ _).mp hs
+  simpa only [pivotAddressWordStore4, readFourWords_value, Bool.eq_false_iff,
+    ne_eq, zeroWord_correct] using ht
+
+/-- Read the encoded address even in the empty case, retaining the no-pivot
+flag. The unconditional read is charged; consumers must respect the flag. -/
+def readPivotWordStore4 {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) : Gated (Word width × Bool) :=
+  let a := pivotAddressWordStore4 lo hi cells
+  let read := readWordStore4 a.value.1.1 a.value.1.2 lo hi cells
+  ⟨(read.value, a.value.2), a.gates + read.gates⟩
+
+@[simp] theorem readPivotWordStore4_gates {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (readPivotWordStore4 lo hi cells).gates = 85 * width + 16 := by
+  simp only [readPivotWordStore4, pivotAddressWordStore4_gates, readWordStore4_gates]
+  omega
+
+theorem readPivotWordStore4_nonzero {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width)
+    (h : (readPivotWordStore4 lo hi cells).value.2 = false) :
+    wordNat (readPivotWordStore4 lo hi cells).value.1 ≠ 0 := by
+  simpa only [readPivotWordStore4, readWordStore4_value] using
+    (pivotAddressWordStore4_first lo hi cells h).1
+
+theorem readPivotWordStore4_field_nonzero {width N : ℕ} [NeZero N] (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (hReduced : ∀ r c, wordNat (cells r c) < N)
+    (h : (readPivotWordStore4 lo hi cells).value.2 = false) :
+    wordValueMod N (readPivotWordStore4 lo hi cells).value.1 ≠ 0 := by
+  have hr : wordNat (readPivotWordStore4 lo hi cells).value.1 < N := by
+    simpa only [readPivotWordStore4, readWordStore4_value] using hReduced
+      (wordIndex2 (pivotAddressWordStore4 lo hi cells).value.1.1
+        (pivotAddressWordStore4 lo hi cells).value.1.2) (wordIndex2 lo hi)
+  exact fun hz => readPivotWordStore4_nonzero lo hi cells h ((reducedWord_zero_iff _ hr).mp hz)
+
+/-! ### Stored-word exponentiation and Fermat inversion -/
+
+/-- LSB-first exponentiation on stored words. Every exponent bit charges a
+square, a product and a word mux, even when that bit is a public constant.
+Constant-one input wiring is free; no intermediate field re-encoding occurs. -/
+def powWordBits {width : ℕ} (N : ℕ) : Word width → List Bool → Gated (Word width)
+  | _, [] => ⟨ofNatWord width 1, 0⟩
+  | x, bit :: bits =>
+    let square := modMulWords N x x
+    let tail := powWordBits N square.value bits
+    let factor := muxWord bit x (ofNatWord width 1)
+    let output := modMulWords N factor.value tail.value
+    ⟨output.value, square.gates + tail.gates + factor.gates + output.gates⟩
+
+@[simp] theorem powWordBits_gates {width : ℕ} (N : ℕ) (x : Word width) (bits : List Bool) :
+    (powWordBits N x bits).gates = (58 * width * width + 3 * width) * bits.length := by
+  induction bits generalizing x with
+  | nil => simp [powWordBits]
+  | cons bit bits ih =>
+    simp only [powWordBits, modMulWords_gates, muxWord_gates, ih, List.length_cons]
+    ring
+
+theorem oneWord_nat {width N : ℕ} (hN : 1 < N) (hCapacity : 2 * N ≤ 2 ^ width) :
+    wordNat (ofNatWord width 1) = 1 := by
+  rw [ofNatWord_nat, Nat.mod_eq_of_lt (by omega)]
+
+theorem powWordBits_reduced {width N : ℕ} (x : Word width) (bits : List Bool)
+    (hN : 1 < N) (hCapacity : 2 * N ≤ 2 ^ width) (hx : wordNat x < N) :
+    wordNat (powWordBits N x bits).value < N := by
+  cases bits with
+  | nil => simpa [powWordBits, oneWord_nat hN hCapacity] using hN
+  | cons bit bits =>
+    apply modMulWords_reduced _ _ (by omega) hCapacity
+    rw [muxWord_value]
+    cases bit <;> simp [hx, oneWord_nat hN hCapacity, hN]
+
+theorem powWordBits_value {width N : ℕ} [NeZero N] (x : Word width) (bits : List Bool)
+    (hN : 1 < N) (hCapacity : 2 * N ≤ 2 ^ width) (hx : wordNat x < N) :
+    wordValueMod N (powWordBits N x bits).value = wordValueMod N x ^ decode bits := by
+  induction bits generalizing x with
+  | nil => simp [powWordBits, decode, wordValueMod, oneWord_nat hN hCapacity]
+  | cons bit bits ih =>
+    have hs := modMulWords_reduced x x (by omega) hCapacity hx
+    have hf : wordNat (muxWord bit x (ofNatWord width 1)).value < N := by
+      rw [muxWord_value]
+      cases bit <;> simp [hx, oneWord_nat hN hCapacity, hN]
+    change wordValueMod N (modMulWords N (muxWord bit x (ofNatWord width 1)).value
+      (powWordBits N (modMulWords N x x).value bits).value).value = _
+    rw [modMulWords_value _ _ hCapacity hf, ih _ hs,
+      modMulWords_value _ _ hCapacity hx, muxWord_value]
+    cases bit <;> simp [decode, wordValueMod, oneWord_nat hN hCapacity,
+      pow_add, pow_mul, pow_two, mul_pow]
+
+/-- Fixed public exponent N-2. Encoding the exponent specifies circuit wiring;
+its construction/allocation is not included in the emitted gate count. -/
+def fermatInverseWord {width : ℕ} (N : ℕ) (x : Word width) : Gated (Word width) :=
+  powWordBits N x (encode (Nat.size (N - 2)) (N - 2))
+
+@[simp] theorem fermatInverseWord_gates {width : ℕ} (N : ℕ) (x : Word width) :
+    (fermatInverseWord N x).gates =
+      (58 * width * width + 3 * width) * Nat.size (N - 2) := by
+  simp [fermatInverseWord, encode_length]
+
+theorem fermatInverseWord_reduced {width N : ℕ} [Fact N.Prime] (x : Word width)
+    (hCapacity : 2 * N ≤ 2 ^ width) (hx : wordNat x < N) :
+    wordNat (fermatInverseWord N x).value < N :=
+  powWordBits_reduced x _ (Fact.out : N.Prime).one_lt hCapacity hx
+
+theorem fermatInverseWord_value {width N : ℕ} [NeZero N] [Fact N.Prime] (x : Word width)
+    (hCapacity : 2 * N ≤ 2 ^ width) (hx : wordNat x < N)
+    (hNonzero : wordValueMod N x ≠ 0) :
+    wordValueMod N (fermatInverseWord N x).value = (wordValueMod N x)⁻¹ := by
+  rw [fermatInverseWord, powWordBits_value x _ (Fact.out : N.Prime).one_lt hCapacity hx,
+    encode_mod, Nat.mod_eq_of_lt (Nat.lt_size_self (N - 2))]
+  apply eq_inv_of_mul_eq_one_left
+  rw [← pow_succ]
+  have hN : 2 ≤ N := (Fact.out : N.Prime).two_le
+  have he : N - 2 + 1 = N - 1 := by omega
+  rw [he]
+  exact ZMod.pow_card_sub_one_eq_one hNonzero
+theorem fermatInverseWord_gates_le_cubic {width N L : ℕ} (x : Word width)
+    (hWidth : width ≤ L + 1) (hBits : Nat.size N ≤ L) :
+    (fermatInverseWord N x).gates ≤ 61 * (L + 1)^3 := by
+  rw [fermatInverseWord_gates]
+  have hk : Nat.size (N - 2) ≤ L + 1 :=
+    le_trans (Nat.size_le_size (Nat.sub_le N 2)) (by omega)
+  have hs := Nat.mul_self_le_mul_self hWidth
+  calc
+    _ ≤ (58 * (L + 1) * (L + 1) + 3 * (L + 1)) * (L + 1) :=
+      Nat.mul_le_mul (by nlinarith) hk
+    _ ≤ 61 * (L + 1)^3 := by nlinarith
 end TensorBoundaryBounds.PrimeModularGates
