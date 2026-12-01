@@ -1,10 +1,13 @@
 import MachineCollectorBridge
+import MachineToyCurve
 import ECDLPv2.L116_Alg
 
 /-!
 Executable checks for the encoded native collector transcript. These use the
 existing machine decoder, acceptance predicate, row decoder and multiplicity
-function. The position-check theorem connects the executable prefix test to
+function. D2 records also carry presented coordinates, independently checked
+with Mathlib curve operations and the typed finite decomposition oracle.
+The position-check theorem connects the executable prefix test to
 noncomputable `posAlg`. This is finite replay evidence, not a refinement proof
 for Rust curve arithmetic, the decomposition oracle or its runtime.
 -/
@@ -113,15 +116,26 @@ def negativeControls : IO Unit := do
       pure false
     catch _ => pure true
   require wrongCountRejected "wrong acceptance summary accepted"
+  require ((ToyCurve.ofCoords? 17 1).isNone && (ToyCurve.ofCoords? 1 1).isNone)
+    "invalid affine coordinates accepted"
+  require ((ToyCurve.fromWire? [0,5,1]).isNone && (ToyCurve.fromWire? [2,0,0]).isNone)
+    "invalid infinity encoding accepted"
+  require ((ToyCurve.oracle 0).isNone) "identity decomposition accepted"
+  let sum := ToyCurve.basePoint 0 + ToyCurve.basePoint 6
+  require (ToyCurve.oracle sum == some (0,6)) "valid generic point decomposition rejected"
+  require (!(decide (ToyCurve.GenericSum (sum + ToyCurve.generator) (0,6))))
+    "wrong decomposition sum accepted"
+  require (!(decide (ToyCurve.GenericSum (ToyCurve.basePoint 0 + ToyCurve.basePoint 1) (0,1))))
+    "nongeneric equal-x pair accepted"
+  for point in [ToyCurve.generator,ToyCurve.auxiliary1,ToyCurve.auxiliary2] do
+    require ((19 : Nat) • point == 0) "fixed-point order mismatch"
 
 end TensorBoundaryBounds.CollectorReplay
 
 open TensorBoundaryBounds TensorBoundaryBounds.CollectorReplay
 
-def main (args : List String) : IO Unit := do
-  let [path] := args | throw (IO.userError "expected transcript file")
-  negativeControls
-  let text ← IO.FS.readFile path
+/-- Replay the full record stream; separated from file I/O for adversarial controls. -/
+def replayText (text : String) : IO Unit := do
   let mut active := false
   let mut nu := 0
   let mut previous : Option (Nat × Nat) := none
@@ -132,6 +146,7 @@ def main (args : List String) : IO Unit := do
   let mut rounds := 0
   let mut draws := 0
   let mut selectedTotal := 0
+  let mut targetPoint : ToyCurve.Point := 0
   for line in text.splitOn "\n" do
     if line == "" then continue
     match line.splitOn " " with
@@ -139,6 +154,9 @@ def main (args : List String) : IO Unit := do
       require (!active) "unfinished round"
       let x ← natField xs; let y ← natField ys; let n ← natField ns
       require (x < 17 && y < 17 && y*y%17 == (x*x*x+2*x+2)%17 && n < 19) "invalid round header"
+      let some point := ToyCurve.ofCoords? x y | throw (IO.userError "invalid typed curve point")
+      require ((19 : Nat) • point == 0) "target order mismatch"
+      targetPoint := point
       if previous == some (x,y) then
         require (n == nu+1) "nonconsecutive shift"
       else
@@ -146,8 +164,8 @@ def main (args : List String) : IO Unit := do
         targets := (x,y) :: targets
       previous := some (x,y)
       nu := n; active := true; history := []; selected := []; count := 0
-    | "D" :: code :: indexText :: fields =>
-      require (active && history.length < 512 && fields.length == 14) "invalid draw record"
+    | "D2" :: code :: indexText :: fields =>
+      require (active && history.length < 512 && fields.length == 17) "invalid draw record"
       let index ← natField indexText
       let values ← fields.mapM natField
       require (values.all (· < 19)) "unreduced transcript data"
@@ -158,11 +176,18 @@ def main (args : List String) : IO Unit := do
         | .ok a => pure a
         | .error e => throw (IO.userError e)
       let accepted := (machineAnswerDecoder 5 1 answer).isSome
+      let tags : Fin 4 → Nat := fun i => values[i.val]?.getD 0
+      let presented := ToyCurve.presentedPoint targetPoint tags nu count
+      let some nativePoint := ToyCurve.fromWire? (values.drop 14) |
+        throw (IO.userError "invalid native presented point")
+      require (nativePoint == presented) "native/Mathlib presented-point mismatch"
+      let decoded := (machineAnswerDecoder 5 1 answer).map fun labels => (labels 0,labels 1)
+      require (ToyCurve.oracle presented == decoded) "typed generic decomposition mismatch"
       let expectedIndex := if accepted && count < 14 then count else 14
       require (index == expectedIndex) "wrong accepted-row selection"
       if expectedIndex < 14 then
-        selected := selected ++ [(draw,index,values.drop 4)]
-      else require ((values.drop 4).all (· == 0)) "unused row data"
+        selected := selected ++ [(draw,index,(values.drop 4).take 10)]
+      else require (((values.drop 4).take 10).all (· == 0)) "unused row data"
       history := history ++ [answer]
       if accepted then count := count+1
     | ["S",as,rs] =>
@@ -174,4 +199,22 @@ def main (args : List String) : IO Unit := do
       active := false
     | _ => throw (IO.userError "invalid transcript record")
   require (!active && targets.length == 18) "incomplete target panel"
-  IO.println s!"PASS: {targets.length} targets, {rounds} full rounds, {draws} draws, {selectedTotal} selected rows"
+  IO.println s!"PASS: {targets.length} targets, {rounds} full rounds, {draws} typed point/oracle checks, {selectedTotal} selected rows"
+
+
+def main (args : List String) : IO Unit := do
+  let [path] := args | throw (IO.userError "expected transcript file")
+  negativeControls
+  let record := fun (code : String) (x y : Nat) =>
+    let fields := [18,1,0,0] ++ List.replicate 10 0 ++ [1,x,y]
+    "R 5 1 0\nD2 " ++ code ++ " 14 " ++ String.intercalate " " (fields.map toString) ++ "\n"
+  for (text,reason) in [
+      (record "0" 6 3, "native/Mathlib presented-point mismatch"),
+      (record "100000110" 5 1, "typed generic decomposition mismatch")] do
+    let observed ← try
+        replayText text
+        pure ""
+      catch error => pure error.toString
+    require ((observed.splitOn reason).length > 1) "corrupted point record escaped its semantic check"
+  let text ← IO.FS.readFile path
+  replayText text
