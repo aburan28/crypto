@@ -1,7 +1,7 @@
 """Amendment 2 pod-side transfer server (glue only; never touches measurements).
 Port 8000. Every request needs header X-Token equal to env A2_TOKEN.
 PUT /chunk/N         store chunk N of the bundle (Cloudflare caps request bodies near 100 MB)
-POST /start?sha=HEX  join the chunks, check SHA-256, extract to /, start pod-wall.sh on CPU 2
+POST /start?sha=HEX  join the chunks, check SHA-256, extract to /, start pod-wall.sh
 GET /status          progress, stop and done markers, ledger tail
 GET /result          tar.gz of the outputs (log/, targets.tsv, controls.kv, analysis.json, wall files)"""
 import hashlib, http.server, io, os, subprocess, tarfile, urllib.parse
@@ -32,7 +32,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if os.path.exists("/work"):
             return self.ok(b"already started\n")
         subprocess.run(["tar", "-C", "/", "-xzf", "/root/a2-bundle.tar.gz"], check=True)
-        subprocess.Popen(["setsid", "bash", "-c", "W=/work CPU=2 bash /work/pod-wall.sh > /root/a2-run.log 2>&1"], start_new_session=True)
+        subprocess.Popen(["setsid", "bash", "-c", "W=/work bash /work/pod-wall.sh > /root/a2-run.log 2>&1"], start_new_session=True)
         self.ok(b"started\n")
     def do_GET(self):
         if not self.auth(): return

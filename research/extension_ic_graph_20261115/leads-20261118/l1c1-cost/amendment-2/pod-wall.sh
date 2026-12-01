@@ -4,7 +4,8 @@
 # Usage on the pod: W=/work bash pod-wall.sh   (W holds bin/, out/, targets/, nonce.txt, measured.txt,
 # controls.run1.kv, aa.tsv, bin.sha256, inputs.sha256, this script)
 set -uo pipefail
-W=${W:-/work}; B="$W/bin"; LOG="$W/log"; CPU=${CPU:-2}; NCAP=8192
+W=${W:-/work}; B="$W/bin"; LOG="$W/log"; NCAP=8192; ISOLATED=${ISOLATED:-0}
+CPU=${CPU:-$(python3 -I -c "import os; print(min(os.sched_getaffinity(0)))")}   # first CPU this process may use
 mkdir -p "$LOG"; LEDGER="$LOG/cpu.tsv"; : > "$LEDGER"
 die() { echo "STOP: $*" | tee -a "$LOG/stop.txt"; exit 1; }
 timed() {
@@ -22,7 +23,7 @@ sha256sum -c bin.sha256 > "$LOG/bin.check" || die "frozen binary hashes differ"
 sha256sum -c inputs.sha256 > "$LOG/inputs.check" || die "shipped inputs differ from run 1 RAW.sha256"
 NONCE=$(sed -n 's/^nonce=//p' nonce.txt); BOOT=$(sed -n 's/^boot_seed=//p' nonce.txt)
 [ -n "$NONCE" ] && [ -n "$BOOT" ] || die "nonce.txt incomplete"
-{ date -u +%FT%TZ; nproc; lscpu; head -3 /proc/meminfo; uptime; cat /sys/fs/cgroup/cpu.max 2>/dev/null; } > "$LOG/host.txt" 2>&1
+{ date -u +%FT%TZ; nproc; grep Cpus_allowed_list /proc/self/status; echo "pinned_cpu=$CPU"; lscpu; head -3 /proc/meminfo; uptime; cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/cpu/cpu.cfs_quota_us 2>/dev/null; } > "$LOG/host.txt" 2>&1
 RF="$B/l1c1_cost_frozen"; GEN="$B/fresh-scaling-gen"; ANA="$B/l1c1_analyze"
 untimed='import sys; h,v=[l.rstrip("\n").split("\t") for l in open(sys.argv[1])][:2]; print("\t".join(k+"="+x for k,x in zip(h,v) if not k.startswith(("CPUc_","W_","wall_run"))))'
 DET=pass; n=0
@@ -44,7 +45,7 @@ while read -r i; do
 done < measured.txt
 [ "$n" = 128 ] || die "measured $n targets, expected 128"
 grep -v '^host_isolated=' controls.run1.kv > "$W/controls.kv"
-printf 'host_isolated=1\nwall_det=%s\n' "$DET" >> "$W/controls.kv"
+printf 'host_isolated=%s\nwall_det=%s\n' "$ISOLATED" "$DET" >> "$W/controls.kv"
 first=$(ls "$W"/out/t*/line.primary.tsv | head -1)
 { head -1 "$first"; while read -r i; do tail -n +2 "$W/out/t$(printf %04d "$i")/line.primary.tsv"; done < measured.txt; } > "$W/targets.tsv"
 timed analysis "$ANA" analyze "$W/targets.tsv" "$W/aa.tsv" "$BOOT" "$W/controls.kv" "$W/analysis.json" || die "analysis failed"

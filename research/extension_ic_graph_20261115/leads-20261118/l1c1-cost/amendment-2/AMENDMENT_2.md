@@ -1,4 +1,4 @@
-# Amendment 2: isolated-host wall replication on Runpod
+# Amendment 2: second-host wall replication on Runpod
 
 Lane `l1c1-cost`, amendment written 2026-12-01. This file is committed before
 any data it governs. All results it produces will be [pcc:unverified]. The owner
@@ -8,7 +8,9 @@ chose Runpod for runs on 2026-12-01.
 
 In run 1 (`../runs/`), every wall verdict is labelled INDICATIVE because the host
 was shared. PROTOCOL.md §2 says a wall verdict becomes "isolated host" only through
-an amendment that declares an isolated host. This is that amendment.
+an amendment that declares an isolated host. This amendment was written to
+declare one. The host turned out to be shared (§3), so it no longer does. It
+now governs a second-host replication with all 128 targets timed.
 
 ## 2. What runs
 
@@ -27,8 +29,8 @@ by run 1:
   `../runs/build.log`. Nothing is rebuilt.
 
 Per target, `pod-wall.sh` runs the five wall processes in the frozen derived
-order (`base`, `l1`, `c1`, `l1c1`, `base-aa`), each pinned to one CPU with
-`taskset -c 2`, then `collect primary`. It then runs the frozen analysis on the
+order (`base`, `l1`, `c1`, `l1c1`, `base-aa`), each pinned with `taskset` to the
+first CPU in the process's allowed set, then `collect primary`. It then runs the frozen analysis on the
 new `targets.tsv` and run 1's `aa.tsv`, with run 1's boot seed.
 
 ## 3. Host
@@ -43,9 +45,19 @@ new `targets.tsv` and run 1's `aa.tsv`, with run 1's boot seed.
 - **Host record:** `log/host.txt` records `lscpu`, `nproc` and the cgroup CPU
   quota.
 - **Cap and cost:** a 4 h lifetime cap; cost under $2 at the listed price.
-- **Isolation label:** `controls.kv` sets `host_isolated=1`, so the frozen
-  analysis labels the wall block "isolated host". This means a dedicated-vCPU
-  cloud container, not bare metal. The README will say so.
+- **Isolation label: not isolated.** The first launch (pod `d038jwiz3mib7m`,
+  terminated) showed that the host is a shared physical machine:
+  - an AMD Ryzen Threadripper 7960X, 48 threads;
+  - a load average of 19.6 from other tenants at boot;
+  - the 4 vCPUs are a CPU quota, not a CPU set, so `taskset -c 2` was refused;
+  - the CPU frequency is scaled.
+
+  Calling this "isolated host" would be relabelling, so `controls.kv` keeps
+  `host_isolated=0`, and every wall verdict stays **INDICATIVE**. The run is now a
+  second-host replication of the wall ratios, on different hardware with
+  different co-tenant load, with all 128 targets timed. The first launch produced
+  no wall data: its first process was refused before it ran. Its logs are kept
+  in `first-launch/`.
 
 ## 4. Decision rules (unchanged)
 
