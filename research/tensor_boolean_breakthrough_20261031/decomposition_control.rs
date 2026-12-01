@@ -116,66 +116,142 @@ fn tag(draw: usize, w: &mut Work) -> Row {
         digit
     })
 }
+// Logical storage events inside these kernels only. Cloning and zero-fill are
+// distinct bulk cell counts, not repeated scalar read/write counts. Row swaps
+// count Vec row-handle operations. Allocator capacity, headers, bounds checks,
+// iterator dispatch, collection/tracing storage and physical bytes are excluded.
+fn matrix_read(a: &Matrix, i: usize, j: usize, w: &mut Work) -> u64 {
+    w.matrix_reads += 1;
+    a[i][j]
+}
+fn matrix_write(value: u64, a: &mut Matrix, i: usize, j: usize, w: &mut Work) {
+    w.matrix_writes += 1;
+    a[i][j] = value;
+}
+fn matrix_clone(a: &Matrix, w: &mut Work) -> Matrix {
+    w.matrix_copied_cells += a.iter().map(|row| row.len() as u64).sum::<u64>();
+    a.clone()
+}
+fn row_swap(a: &mut Matrix, i: usize, j: usize, w: &mut Work) {
+    w.matrix_row_swaps += 1;
+    a.swap(i, j);
+}
 fn inverse(matrix: &Matrix, w: &mut Work) -> Option<Matrix> {
     let n = matrix.len();
     assert!(matrix.iter().all(|row| row.len() == n));
-    let mut a = matrix.clone();
+    let mut a = matrix_clone(matrix, w);
+    w.matrix_zero_cells += (n * n) as u64;
     let mut inverse = vec![vec![0; n]; n];
-    for (i, row) in inverse.iter_mut().enumerate() {
-        row[i] = 1
+    for i in 0..n {
+        matrix_write(1, &mut inverse, i, i, w);
     }
     for c in 0..n {
-        let pivot = (c..n).find(|&r| a[r][c] != 0)?;
-        a.swap(c, pivot);
-        inverse.swap(c, pivot);
-        let scale = scalar_inv(a[c][c], w);
+        let pivot = (c..n).find(|&r| {
+            w.pivot_tests += 1;
+            matrix_read(&a, r, c, w) != 0
+        })?;
+        row_swap(&mut a, c, pivot, w);
+        row_swap(&mut inverse, c, pivot, w);
+        let scale = scalar_inv(matrix_read(&a, c, c, w), w);
         for j in 0..n {
-            a[c][j] = mul(a[c][j], scale, N, w);
-            inverse[c][j] = mul(inverse[c][j], scale, N, w);
+            matrix_write(mul(matrix_read(&a, c, j, w), scale, N, w), &mut a, c, j, w);
+            matrix_write(
+                mul(matrix_read(&inverse, c, j, w), scale, N, w),
+                &mut inverse,
+                c,
+                j,
+                w,
+            );
         }
         for r in 0..n {
             if r != c {
-                let factor = a[r][c];
+                let factor = matrix_read(&a, r, c, w);
                 for j in 0..n {
-                    a[r][j] = sub_mod(a[r][j], mul(factor, a[c][j], N, w), N, w);
-                    inverse[r][j] = sub_mod(inverse[r][j], mul(factor, inverse[c][j], N, w), N, w);
+                    matrix_write(
+                        sub_mod(
+                            matrix_read(&a, r, j, w),
+                            mul(factor, matrix_read(&a, c, j, w), N, w),
+                            N,
+                            w,
+                        ),
+                        &mut a,
+                        r,
+                        j,
+                        w,
+                    );
+                    matrix_write(
+                        sub_mod(
+                            matrix_read(&inverse, r, j, w),
+                            mul(factor, matrix_read(&inverse, c, j, w), N, w),
+                            N,
+                            w,
+                        ),
+                        &mut inverse,
+                        r,
+                        j,
+                        w,
+                    );
                 }
             }
         }
     }
     Some(inverse)
 }
-// Produce a right-null-vector certificate for a singular square matrix.
-// This additional certificate work is charged to the arithmetic diagnostics.
+// Certificate construction remains charged even after failed inversion.
 fn null_vector(matrix: &Matrix, w: &mut Work) -> Option<Vec<u64>> {
     let n = matrix.len();
-    let mut a = matrix.clone();
+    let mut a = matrix_clone(matrix, w);
     let mut pivots = Vec::new();
     for c in 0..n {
         let r = pivots.len();
-        let Some(pivot) = (r..n).find(|&i| a[i][c] != 0) else {
+        let Some(pivot) = (r..n).find(|&i| {
+            w.pivot_tests += 1;
+            matrix_read(&a, i, c, w) != 0
+        }) else {
             continue;
         };
-        a.swap(r, pivot);
-        let scale = scalar_inv(a[r][c], w);
+        row_swap(&mut a, r, pivot, w);
+        let scale = scalar_inv(matrix_read(&a, r, c, w), w);
         for j in c..n {
-            a[r][j] = mul(a[r][j], scale, N, w)
+            matrix_write(mul(matrix_read(&a, r, j, w), scale, N, w), &mut a, r, j, w);
         }
         for i in 0..n {
             if i != r {
-                let factor = a[i][c];
+                let factor = matrix_read(&a, i, c, w);
                 for j in c..n {
-                    a[i][j] = sub_mod(a[i][j], mul(factor, a[r][j], N, w), N, w)
+                    matrix_write(
+                        sub_mod(
+                            matrix_read(&a, i, j, w),
+                            mul(factor, matrix_read(&a, r, j, w), N, w),
+                            N,
+                            w,
+                        ),
+                        &mut a,
+                        i,
+                        j,
+                        w,
+                    );
                 }
             }
         }
         pivots.push(c);
     }
-    let free = (0..n).find(|c| !pivots.contains(c))?;
+    let free = (0..n).find(|c| {
+        !pivots.iter().any(|p| {
+            w.pivot_membership_tests += 1;
+            p == c
+        })
+    })?;
+    w.vector_zero_cells += n as u64;
     let mut v = vec![0; n];
+    w.vector_writes += 1;
     v[free] = 1;
     for (r, &c) in pivots.iter().enumerate().rev() {
-        let sum = (c + 1..n).fold(0, |sum, j| add_mod(sum, mul(a[r][j], v[j], N, w), N, w));
+        let sum = (c + 1..n).fold(0, |sum, j| {
+            w.vector_reads += 1;
+            add_mod(sum, mul(matrix_read(&a, r, j, w), v[j], N, w), N, w)
+        });
+        w.vector_writes += 1;
         v[c] = sub_mod(0, sum, N, w);
     }
     Some(v)
@@ -216,7 +292,15 @@ fn product(a: &Matrix, b: &Matrix, w: &mut Work) -> Matrix {
         .map(|i| {
             (0..b[0].len())
                 .map(|j| {
-                    (0..b.len()).fold(0, |sum, k| add_mod(sum, mul(a[i][k], b[k][j], N, w), N, w))
+                    w.matrix_writes += 1;
+                    (0..b.len()).fold(0, |sum, k| {
+                        add_mod(
+                            sum,
+                            mul(matrix_read(a, i, k, w), matrix_read(b, k, j, w), N, w),
+                            N,
+                            w,
+                        )
+                    })
                 })
                 .collect()
         })
@@ -449,6 +533,52 @@ pub(super) fn emit_fixtures() {
 mod tests {
     use super::*;
     #[test]
+    fn matrix_kernel_storage_and_search_contracts() {
+        let mut w = Work::default();
+        assert_eq!(inverse(&vec![vec![1]], &mut w), Some(vec![vec![1]]));
+        assert_eq!(w.matrix_copied_cells, 1);
+        assert_eq!(w.matrix_zero_cells, 1);
+        assert_eq!(w.matrix_reads, 4);
+        assert_eq!(w.matrix_writes, 3);
+        assert_eq!(w.matrix_row_swaps, 2); // includes self-swaps
+        assert_eq!(w.pivot_tests, 1);
+        let zero = vec![vec![0; 2]; 2];
+        let mut w = Work::default();
+        assert!(inverse(&zero, &mut w).is_none());
+        assert_eq!(w.matrix_copied_cells, 4);
+        assert_eq!(w.matrix_zero_cells, 4);
+        assert_eq!(w.matrix_reads, 2);
+        assert_eq!(w.matrix_writes, 2);
+        assert_eq!(w.matrix_row_swaps, 0);
+        assert_eq!(w.pivot_tests, 2);
+        let mut w = Work::default();
+        assert_eq!(null_vector(&zero, &mut w), Some(vec![1, 0]));
+        assert_eq!(w.matrix_copied_cells, 4);
+        assert_eq!(w.matrix_reads, 4);
+        assert_eq!(w.pivot_tests, 4);
+        assert_eq!(w.pivot_membership_tests, 0);
+        assert_eq!(w.vector_zero_cells, 2);
+        assert_eq!(w.vector_writes, 1);
+        let mut w = Work::default();
+        assert!(null_vector(&vec![vec![1, 0], vec![0, 1]], &mut w).is_none());
+        assert_eq!(w.pivot_tests, 2);
+        assert_eq!(w.pivot_membership_tests, 3);
+        assert_eq!(w.vector_zero_cells, 0);
+        let mut w = Work::default();
+        assert_eq!(
+            product(
+                &vec![vec![1, 2, 3], vec![4, 5, 6]],
+                &vec![vec![7], vec![8], vec![9]],
+                &mut w
+            ),
+            vec![vec![12], vec![8]]
+        );
+        assert_eq!(w.matrix_reads, 12);
+        assert_eq!(w.matrix_writes, 2);
+        assert_eq!(w.matrix_copied_cells, 0);
+        assert_eq!(w.matrix_zero_cells, 0);
+    }
+    #[test]
     fn frozen_tag_digits_and_counts() {
         for draw in 0..DRAW_CAP {
             let mut work = Work::default();
@@ -471,6 +601,12 @@ mod tests {
             let answer = outcome.result.expect("exhausted declared control");
             assert_eq!(answer.scalar, expected);
             let w = &outcome.arithmetic;
+            assert!(w.matrix_reads >= w.pivot_tests);
+            assert!(w.matrix_copied_cells > 0);
+            assert!(w.matrix_zero_cells > 0);
+            assert_eq!(w.matrix_reads, outcome.phases.elimination.matrix_reads);
+            assert_eq!(w.matrix_writes, outcome.phases.elimination.matrix_writes);
+            assert_eq!(w.pivot_tests, outcome.phases.elimination.pivot_tests);
             assert_eq!(w.tag_calls, outcome.collection.draws);
             assert_eq!(w.tag_mul, w.tag_calls);
             assert_eq!(w.tag_add, w.tag_calls);

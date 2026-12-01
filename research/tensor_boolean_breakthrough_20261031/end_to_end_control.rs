@@ -39,6 +39,9 @@ work_counters! {
     tag_calls, tag_mul, tag_add, tag_div, tag_rem,
     smul_calls, smul_loop_tests, smul_bit_tests, smul_shifts,
     inv_loop_tests, inv_bit_tests, inv_shifts, inv_exponent_sub,
+    matrix_reads, matrix_writes, matrix_copied_cells, matrix_zero_cells,
+    matrix_row_swaps, pivot_tests, pivot_membership_tests,
+    vector_reads, vector_writes, vector_zero_cells,
 }
 // Arithmetic operations on the fixed toy residues. Calls and their underlying
 // reductions are separate counters, NOT additive units of one runtime total.
