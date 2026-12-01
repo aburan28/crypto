@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Count Howell recovery searches and logical storage (Codex, started 2026-12-01, branch codex/ecdlp-howell-costs-20261201, PR #6370).
+- [x] Count Howell recovery searches and logical storage (Codex, started 2026-12-01, branch codex/ecdlp-howell-costs-20261201, PR #6370).
 
 - [x] Count pivot searches and logical storage in matrix kernels (Codex, started 2026-12-01, branch codex/ecdlp-matrix-costs-20261201, PR #6368).
 
