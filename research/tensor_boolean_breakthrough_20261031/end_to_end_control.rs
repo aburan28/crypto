@@ -197,6 +197,10 @@ fn solve(q: Point) -> Result<Solved, &'static str> {
     Ok(Solved { scalar, rows, work })
 }
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--transcripts") {
+        decomposition_control::emit_transcripts();
+        return;
+    }
     if std::env::args().nth(1).as_deref() == Some("--decomposition") {
         decomposition_control::emit_fixtures();
         return;

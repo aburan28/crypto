@@ -120,7 +120,47 @@ fn product(a: &Matrix, b: &Matrix, w: &mut Work) -> Matrix {
         })
         .collect()
 }
+fn record_draw(
+    trace: &mut Option<Vec<String>>,
+    labels: Option<[usize; 2]>,
+    selected: usize,
+    tag: Row,
+    row: &[u64],
+) {
+    if let Some(lines) = trace {
+        let mut code = String::new();
+        match labels {
+            None => code.push('0'),
+            Some(labels) => {
+                code.push('1');
+                for label in labels {
+                    let x = label / 2;
+                    for bit in (0..3).rev() {
+                        code.push(if x >> bit & 1 == 1 { '1' } else { '0' })
+                    }
+                    code.push(if label % 2 == 1 { '1' } else { '0' });
+                }
+            }
+        }
+        let mut line = format!("D {code} {selected}");
+        for n in tag {
+            write!(&mut line, " {n}").unwrap()
+        }
+        for n in row {
+            write!(&mut line, " {n}").unwrap()
+        }
+        lines.push(line);
+    }
+}
 fn solve_planted(q: Point, draw_cap: usize, shifts: u64) -> Outcome {
+    solve_planted_trace(q, draw_cap, shifts, &mut None)
+}
+fn solve_planted_trace(
+    q: Point,
+    draw_cap: usize,
+    shifts: u64,
+    trace: &mut Option<Vec<String>>,
+) -> Outcome {
     let mut c = CollectionWork::default();
     let mut w = Work::default();
     assert!(valid(q) && q.is_some());
@@ -130,6 +170,11 @@ fn solve_planted(q: Point, draw_cap: usize, shifts: u64) -> Outcome {
     let base = factor_base();
     for nu in 0..shifts {
         c.rounds += 1;
+        let accepted_before = c.accepted;
+        if let Some(lines) = trace {
+            let (x, y) = q.unwrap();
+            lines.push(format!("R {x} {y} {nu}"));
+        }
         let mut rows: Matrix = Vec::new();
         let mut tags: Matrix = Vec::new();
         for draw in 0..draw_cap {
@@ -143,13 +188,17 @@ fn solve_planted(q: Point, draw_cap: usize, shifts: u64) -> Outcome {
             };
             let presented = add(ev, shift, &mut w);
             match decompose(presented, &base, &mut c, &mut w) {
-                None => c.decomposition_failures += 1,
+                None => {
+                    c.decomposition_failures += 1;
+                    record_draw(trace, None, F + S, a, &[0; F]);
+                }
                 Some(labels) => {
                     c.accepted += 1;
                     // L114.trans consumes the entire fixed draw budget. Keep
                     // pricing later draws even after the selected rows fill.
                     // This oracle ignores history; the shift is already zero.
                     if rows.len() == F + S {
+                        record_draw(trace, Some(labels), F + S, a, &[0; F]);
                         continue;
                     }
                     let mut row = vec![0; F];
@@ -167,10 +216,14 @@ fn solve_planted(q: Point, draw_cap: usize, shifts: u64) -> Outcome {
                         add(sum, term, &mut w)
                     });
                     assert_eq!(reconstructed, ev, "planted row relation");
+                    record_draw(trace, Some(labels), rows.len(), a, &row);
                     rows.push(row);
                     tags.push(a.to_vec());
                 }
             }
+        }
+        if let Some(lines) = trace {
+            lines.push(format!("S {} {}", c.accepted - accepted_before, rows.len()));
         }
         if rows.len() != F + S {
             c.exhausted += 1;
@@ -299,6 +352,20 @@ mod tests {
                     }
                 }
             }
+        }
+    }
+}
+
+/// Export every round, including failed shifts and trailing draws. The result
+/// scalar is checked outside the solver and is not an oracle input.
+pub(super) fn emit_transcripts() {
+    for expected in 1..N {
+        let q = smul(expected, P, &mut Work::default());
+        let mut trace = Some(Vec::new());
+        let outcome = solve_planted_trace(q, DRAW_CAP, N, &mut trace);
+        assert_eq!(outcome.result.expect("exhausted").scalar, expected);
+        for line in trace.unwrap() {
+            println!("{line}")
         }
     }
 }
