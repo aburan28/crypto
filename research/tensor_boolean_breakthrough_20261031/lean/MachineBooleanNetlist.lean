@@ -1275,4 +1275,160 @@ example : (runCompiled (compileModAdd 0 1 [(2,5),(3,6),(4,7)] [8,9,10])
     [false,true,false,true,false,true,false,false,true,true,false]).value = [false,false,false] := by decide
 example : (runCompiled (compileModAdd 0 1 [] []) [false,true]).value = [] := by decide
 
+/-! ### Modular-subtraction netlist compilation -/
+
+theorem readZip_left (xs ys : List ℕ) (wires : List Bool) (hl : xs.length ≤ ys.length) :
+    (xs.zip ys).map (fun p => wires.getD p.1 false) = readOutputs wires xs := by
+  rw [show (fun p : ℕ × ℕ => wires.getD p.1 false) = (fun i => wires.getD i false) ∘ Prod.fst from rfl,
+    ← List.map_map, List.map_fst_zip hl]
+  rfl
+
+theorem readZip_right (xs ys : List ℕ) (wires : List Bool) (hl : ys.length ≤ xs.length) :
+    (xs.zip ys).map (fun p => wires.getD p.2 false) = readOutputs wires ys := by
+  rw [show (fun p : ℕ × ℕ => wires.getD p.2 false) = (fun i => wires.getD i false) ∘ Prod.snd from rfl,
+    ← List.map_map, List.map_snd_zip hl]
+  rfl
+
+theorem readOutputs_shift (gates : List Gate) (wires : List Bool) (inputs : List ℕ) :
+    readOutputs (eval gates wires) (inputs.map (fun i => i + gates.length)) = readOutputs wires inputs := by
+  simp only [readOutputs, List.map_map, Function.comp_def, eval_getD_old]
+
+def subNeg (f t : ℕ) (ys mi : List ℕ) : CompiledWord := compileModNeg f t (mi.zip ys)
+
+def subAddPairs (f t : ℕ) (xs ys mi : List ℕ) : List (ℕ × ℕ) :=
+  (xs.map (fun i => i + (subNeg f t ys mi).gates.length)).zip (subNeg f t ys mi).outputs
+
+/-- Modular subtraction through negation and addition. Modulus and Boolean
+constants are caller inputs; construction/preparation costs are excluded. -/
+def compileModSub (f t : ℕ) (xs ys mi : List ℕ) : CompiledWord :=
+  let n := subNeg f t ys mi
+  let a := compileModAdd (f+n.gates.length) (t+n.gates.length)
+    (subAddPairs f t xs ys mi) (mi.map (fun i => i+n.gates.length))
+  ⟨n.gates ++ a.gates, a.outputs⟩
+
+theorem subNeg_lengths (f t : ℕ) (xs ys mi : List ℕ)
+    (hy : ys.length = xs.length) (hm : mi.length = xs.length) :
+    (subNeg f t ys mi).gates.length = 10*xs.length+1 ∧
+    (subNeg f t ys mi).outputs.length = xs.length := by
+  simp [subNeg, hy, hm]
+
+theorem subAddPairs_length (f t : ℕ) (xs ys mi : List ℕ)
+    (hy : ys.length = xs.length) (hm : mi.length = xs.length) :
+    (subAddPairs f t xs ys mi).length = xs.length := by
+  simp [subAddPairs, (subNeg_lengths f t xs ys mi hy hm).2]
+
+theorem compileModSub_length (f t : ℕ) (xs ys mi : List ℕ)
+    (hy : ys.length = xs.length) (hm : mi.length = xs.length) :
+    (compileModSub f t xs ys mi).gates.length = 24*xs.length+1 := by
+  simp only [compileModSub, List.length_append]
+  rw [compileModAdd_length _ _ _ _ (by simp [subAddPairs_length f t xs ys mi hy hm, hm]),
+    subAddPairs_length f t xs ys mi hy hm, (subNeg_lengths f t xs ys mi hy hm).1]
+  omega
+
+theorem compileModSub_outputs_length (f t : ℕ) (xs ys mi : List ℕ)
+    (hy : ys.length = xs.length) (hm : mi.length = xs.length) :
+    (compileModSub f t xs ys mi).outputs.length = xs.length := by
+  simp only [compileModSub]
+  rw [compileModAdd_outputs_length _ _ _ _ (by simp [subAddPairs_length f t xs ys mi hy hm, hm]),
+    subAddPairs_length f t xs ys mi hy hm]
+
+theorem compileModSub_matches_modSubWord {width : ℕ} (f t modulus : ℕ)
+    (xs ys mi : List ℕ) (wires : List Bool) (x y : PrimeModularGates.Word width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (hx : readOutputs wires xs = x.val) (hy : readOutputs wires ys = y.val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width modulus).val) :
+    (runCompiled (compileModSub f t xs ys mi) wires).value =
+      (PrimeModularGates.modSubWord modulus x y).value.val := by
+  have hxl : xs.length = width := by simpa only [readOutputs, List.length_map, x.property] using congrArg List.length hx
+  have hyl : ys.length = xs.length := by simpa only [readOutputs, List.length_map, y.property, hxl] using congrArg List.length hy
+  have hml : mi.length = xs.length := by
+    simpa only [readOutputs, List.length_map, (PrimeModularGates.ofNatWord width modulus).property, hxl] using congrArg List.length hm
+  have hn := compileModNeg_matches_modNegWord f t modulus (mi.zip ys) wires y hf ht
+    (by rw [readZip_left _ _ _ (by omega)]; exact hm)
+    (by rw [readZip_right _ _ _ (by omega)]; exact hy)
+  rw [runCompiled_value] at hn
+  have ha := compileModAdd_matches_modAddWord (f+(subNeg f t ys mi).gates.length)
+    (t+(subNeg f t ys mi).gates.length) modulus (subAddPairs f t xs ys mi)
+    (mi.map (fun i => i+(subNeg f t ys mi).gates.length))
+    (eval (subNeg f t ys mi).gates wires) x (PrimeModularGates.modNegWord modulus y).value
+    (by rw [eval_getD_old]; exact hf) (by rw [eval_getD_old]; exact ht)
+    (by rw [subAddPairs, readZip_left _ _ _ (by simp [(subNeg_lengths f t xs ys mi hyl hml).2]), readOutputs_shift]; exact hx)
+    (by rw [subAddPairs, readZip_right _ _ _ (by simp [(subNeg_lengths f t xs ys mi hyl hml).2])]; exact hn)
+    (by rw [readOutputs_shift]; exact hm)
+  rw [runCompiled_value] at ha ⊢
+  simpa only [compileModSub, eval_append, PrimeModularGates.modSubWord] using ha
+
+theorem compileModSub_nat {width : ℕ} (f t modulus : ℕ)
+    (xs ys mi : List ℕ) (wires : List Bool) (x y : PrimeModularGates.Word width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (hx : readOutputs wires xs = x.val) (hy : readOutputs wires ys = y.val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width modulus).val)
+    (hPositive : 0 < modulus) (hCapacity : 2*modulus ≤ 2^width)
+    (hxr : PrimeModularGates.wordNat x < modulus) (hyr : PrimeModularGates.wordNat y < modulus) :
+    PrimeModularGates.decode (runCompiled (compileModSub f t xs ys mi) wires).value =
+      (PrimeModularGates.wordNat x + (modulus - PrimeModularGates.wordNat y)) % modulus := by
+  rw [compileModSub_matches_modSubWord f t modulus xs ys mi wires x y hf ht hx hy hm]
+  exact PrimeModularGates.modSubWord_nat x y hPositive hCapacity hxr hyr
+
+theorem zip_reference_bounds (xs ys : List ℕ) (n : ℕ) (hl : xs.length = ys.length)
+    (hx : ∀ i ∈ xs, i < n) (hy : ∀ i ∈ ys, i < n) :
+    ∀ p ∈ xs.zip ys, p.1 < n ∧ p.2 < n := by
+  intro p hp
+  have hleft : p.1 ∈ (xs.zip ys).map Prod.fst := List.mem_map.mpr ⟨p, hp, rfl⟩
+  have hright : p.2 ∈ (xs.zip ys).map Prod.snd := List.mem_map.mpr ⟨p, hp, rfl⟩
+  rw [List.map_fst_zip (by omega)] at hleft
+  rw [List.map_snd_zip (by omega)] at hright
+  exact ⟨hx _ hleft, hy _ hright⟩
+
+theorem compileModSub_valid (f t n : ℕ) (xs ys mi : List ℕ)
+    (hyl : ys.length = xs.length) (hml : mi.length = xs.length)
+    (hf : f < n) (ht : t < n)
+    (hx : ∀ i ∈ xs, i < n) (hy : ∀ i ∈ ys, i < n) (hm : ∀ i ∈ mi, i < n) :
+    WellFormed n (compileModSub f t xs ys mi).gates ∧
+      ∀ i ∈ (compileModSub f t xs ys mi).outputs,
+        i < n + (compileModSub f t xs ys mi).gates.length := by
+  have hn := compileModNeg_valid f t n (mi.zip ys) hf ht
+    (zip_reference_bounds mi ys n (by omega) hm hy)
+  have hp : ∀ p ∈ subAddPairs f t xs ys mi,
+      p.1 < n + (subNeg f t ys mi).gates.length ∧ p.2 < n + (subNeg f t ys mi).gates.length := by
+    apply zip_reference_bounds
+    · simp [(subNeg_lengths f t xs ys mi hyl hml).2]
+    · intro i hi
+      obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hi
+      have h := hx j hj
+      omega
+    · exact hn.2
+  have hmshift : ∀ i ∈ mi.map (fun j => j + (subNeg f t ys mi).gates.length),
+      i < n + (subNeg f t ys mi).gates.length := by
+    intro i hi
+    obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hi
+    have h := hm j hj
+    omega
+  have ha := compileModAdd_valid (f+(subNeg f t ys mi).gates.length)
+    (t+(subNeg f t ys mi).gates.length) (n+(subNeg f t ys mi).gates.length)
+    (subAddPairs f t xs ys mi) (mi.map (fun j => j+(subNeg f t ys mi).gates.length))
+    (by simp [subAddPairs_length f t xs ys mi hyl hml, hml]) (by omega) (by omega) hp hmshift
+  constructor
+  · exact (wellFormed_append _ _ _).mpr ⟨hn.1, ha.1⟩
+  · intro i hi
+    have h := ha.2 i hi
+    simpa only [compileModSub, List.length_append, Nat.add_assoc] using h
+
+theorem compileModSub_steps_le (f t : ℕ) (xs ys mi : List ℕ) (wires : List Bool)
+    (hy : ys.length = xs.length) (hm : mi.length = xs.length) :
+    (runCompiled (compileModSub f t xs ys mi) wires).steps ≤
+      9 + 2*wires.length + 49*wires.length*xs.length + 1176*xs.length^2 + 220*xs.length := by
+  have h := runCompiled_steps_le (compileModSub f t xs ys mi) wires
+  rw [compileModSub_length f t xs ys mi hy hm, compileModSub_outputs_length f t xs ys mi hy hm] at h
+  nlinarith
+
+-- Three-bit words, modulus three: wraparound, ordinary subtraction, zero subtrahend.
+example : (runCompiled (compileModSub 0 1 [2,3,4] [5,6,7] [8,9,10])
+    [false,true,true,false,false,false,true,false,true,true,false]).value = [false,true,false] := by decide
+example : (runCompiled (compileModSub 0 1 [2,3,4] [5,6,7] [8,9,10])
+    [false,true,false,true,false,true,false,false,true,true,false]).value = [true,false,false] := by decide
+example : (runCompiled (compileModSub 0 1 [2,3,4] [5,6,7] [8,9,10])
+    [false,true,false,true,false,false,false,false,true,true,false]).value = [false,true,false] := by decide
+example : (runCompiled (compileModSub 0 1 [] [] []) [false,true]).value = [] := by decide
+
 end TensorBoundaryBounds.BooleanNetlist
