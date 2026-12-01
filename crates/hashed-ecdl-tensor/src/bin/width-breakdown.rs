@@ -59,6 +59,79 @@ struct Ctx {
     x3: BigUint,
 }
 
+/// Vertex separation of a fixed order (an upper bound on the pathwidth).
+fn separation(graph: &PrimalGraph, order: &[u32]) -> usize {
+    let n = graph.variable_count();
+    let mut placed = vec![false; n];
+    let mut cnt = vec![0usize; n];
+    let mut boundary = 0usize;
+    let mut best = 0usize;
+    for &v in order {
+        placed[v as usize] = true;
+        if cnt[v as usize] > 0 {
+            boundary -= 1;
+        }
+        for &u in &graph.adjacency[v as usize] {
+            if !placed[u as usize] {
+                if cnt[u as usize] == 0 {
+                    boundary += 1;
+                }
+                cnt[u as usize] += 1;
+            }
+        }
+        best = best.max(boundary);
+    }
+    best
+}
+
+/// Best vertex separation over BFS, DFS, random and elimination orders: an
+/// upper bound on the pathwidth, to compare branching (treewidth) against
+/// linear orders.
+fn pathwidth_bound(graph: &PrimalGraph, restarts: usize, extra: &[Vec<u32>]) -> usize {
+    let n = graph.variable_count();
+    if n == 0 {
+        return 0;
+    }
+    let mut best = usize::MAX;
+    for order in extra {
+        if order.len() == n {
+            best = best.min(separation(graph, order));
+        }
+    }
+    for root in 0..n.min(24) {
+        let mut visited = vec![false; n];
+        let mut order = Vec::with_capacity(n);
+        let mut queue = std::collections::VecDeque::new();
+        queue.push_back(root as u32);
+        visited[root] = true;
+        while let Some(v) = queue.pop_front() {
+            order.push(v);
+            let mut nb: Vec<u32> = graph.adjacency[v as usize].iter().copied().collect();
+            nb.sort_unstable();
+            for u in nb {
+                if !visited[u as usize] {
+                    visited[u as usize] = true;
+                    queue.push_back(u);
+                }
+            }
+        }
+        best = best.min(separation(graph, &order));
+    }
+    let mut rng = 0x9e3779b97f4a7c15u64;
+    for _ in 0..restarts {
+        let mut order: Vec<u32> = (0..n as u32).collect();
+        for i in (1..n).rev() {
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            let j = (rng as usize) % (i + 1);
+            order.swap(i, j);
+        }
+        best = best.min(separation(graph, &order));
+    }
+    best
+}
+
 fn ctx(bits: usize) -> Ctx {
     let p = prime(bits);
     // Curve constants and the fixed abscissa, all below p and of full width.
@@ -547,6 +620,11 @@ fn main() {
                     true,
                 );
                 let analysis_seconds = started.elapsed().as_secs_f64();
+                let pathwidth_ub = pathwidth_bound(
+                    &graph,
+                    64,
+                    &[analysis.min_degree.order.clone(), analysis.min_fill.as_ref().map(|r| r.order.clone()).unwrap_or_default()],
+                );
                 let best_upper = [
                     Some(analysis.min_degree.width),
                     analysis.min_fill.as_ref().map(|r| r.width),
@@ -564,6 +642,7 @@ fn main() {
                         "edges": edges,
                         "vertices": vertices,
                         "lower_bound": analysis.lower_bound,
+                        "pathwidth_ub": pathwidth_ub,
                         "core_mmd_plus": analysis.core_mmd_plus,
                         "min_degree": analysis.min_degree.width,
                         "min_fill": analysis.min_fill.as_ref().map(|r| r.width),
