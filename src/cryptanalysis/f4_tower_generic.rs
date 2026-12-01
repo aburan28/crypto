@@ -52,6 +52,7 @@
 #[path = "f4_prime_dynamic.rs"]
 pub mod dynamic;
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
 use std::sync::atomic::{AtomicBool, Ordering as AtomicOrdering};
@@ -1154,8 +1155,47 @@ struct ElimStats {
     ms_residues: f64,
 }
 
+/// Matrix rows can borrow coefficients from the immutable basis until a
+/// promoted pivot needs normalization.
+struct MatrixRow<'a, E: Clone> {
+    cols: Vec<u32>,
+    vals: Cow<'a, [E]>,
+}
+
+fn form_matrix_row<'a, F: PrimeField, R: TowerRingOps<F>>(
+    ring: &R,
+    poly: &'a Elem<F::Elem>,
+    mult: Mono,
+    col_of: &MonoMap<u32>,
+    borrow_coefficients: bool,
+) -> MatrixRow<'a, F::Elem> {
+    let mask = mask_of(mult);
+    let support = &poly.cols[poly.start as usize..][..poly.vals.len()];
+    // A disjoint shift is injective and preserves monomial order. A row
+    // with holes, or one subject to tower rewriting, needs owned values.
+    if borrow_coefficients
+        && poly.len() == poly.vals.len()
+        && (mask == 0 || support.iter().all(|&m| mask_of(m) & mask == 0))
+    {
+        let free = free_of(mult);
+        let cols = support
+            .iter()
+            .map(|&m| col_of[&mono(mask_of(m) | mask, add_free(free_of(m), free))])
+            .collect();
+        return MatrixRow {
+            cols,
+            vals: Cow::Borrowed(&poly.vals),
+        };
+    }
+    let product = ring.mul_elem(poly, mult);
+    MatrixRow {
+        cols: product.monos.iter().map(|m| col_of[m]).collect(),
+        vals: Cow::Owned(product.coefs),
+    }
+}
+
 /// Forms row `k` of a set of rows on demand.
-type FormRow<'a, E> = &'a (dyn Fn(usize) -> Row<E> + Sync);
+type FormRow<'a, E> = &'a (dyn Fn(usize) -> MatrixRow<'a, E> + Sync);
 
 /// The pivots of an elimination (see `f4_fp_tower::Echelon`).
 struct Echelon<E> {
@@ -1338,13 +1378,13 @@ fn eliminate<F: PrimeField>(
                 if past() {
                     return (Vec::new(), 0);
                 }
-                let blk: Vec<Row<F::Elem>> = ks.iter().map(|&k| s_row(k)).collect();
+                let blk: Vec<_> = ks.iter().map(|&k| s_row(k)).collect();
                 let mut acc = vec![wz; blk.len() * nq];
                 let mut used = vec![0u64; blk.len()];
                 let mut work = 0u64;
                 let mut ents: Vec<(u32, u32, F::Elem)> = Vec::new();
                 for (r, row) in blk.iter().enumerate() {
-                    for (&c, &v) in row.cols.iter().zip(&row.vals) {
+                    for (&c, &v) in row.cols.iter().zip(row.vals.iter()) {
                         let q = q_of[c as usize];
                         if q != NONE {
                             acc[r * nq + q as usize] = f.wide_from(v);
@@ -1630,23 +1670,29 @@ fn scan_products<F: PrimeField, R: TowerRingOps<F>>(
     out: &mut Vec<RowDesc>,
     examined: &mut MonoMap<()>,
     frontier: &mut Vec<Mono>,
+    support_only: bool,
 ) -> u64 {
     let mut terms = 0u64;
     for batch in todo.chunks(1024) {
-        let prods: Vec<GPoly<F::Elem>> = batch
+        let products: Vec<_> = batch
             .par_iter()
-            .map(|&(mult, g)| ring.mul_elem(&polys[g as usize], mult))
+            .map(|&(mult, g)| {
+                let GPoly { monos, coefs } = ring.mul_elem(&polys[g as usize], mult);
+                // Keep the computed support after square rewriting and
+                // cancellation. The baseline holds the full batch in memory.
+                (monos, (!support_only).then_some(coefs))
+            })
             .collect();
-        for (&(mult, g), p) in batch.iter().zip(&prods) {
-            let Some(lead) = p.lm() else { continue };
-            terms += p.len() as u64;
+        for (&(mult, g), (monos, _)) in batch.iter().zip(&products) {
+            let Some(&lead) = monos.first() else { continue };
+            terms += monos.len() as u64;
             out.push(RowDesc {
                 mult,
                 g,
                 lead,
-                len: p.len() as u32,
+                len: monos.len() as u32,
             });
-            for &m in p.monos.iter().skip(skip) {
+            for &m in monos.iter().skip(skip) {
                 if examined.insert(m, ()).is_none() {
                     frontier.push(m);
                 }
@@ -2047,6 +2093,10 @@ fn f4_generic_inner<F: PrimeField, R: TowerRingOps<F>>(
     mut admission: Option<&mut Admission<'_>>,
 ) -> GTowerF4Report<F::Elem> {
     ring.check();
+    let borrow_coefficients =
+        admission.is_none() && std::env::var("F4_TOWER_BORROW_COEFFICIENTS").as_deref() == Ok("1");
+    let support_only = admission.is_none()
+        && std::env::var("F4_TOWER_SYMBOLIC_SUPPORT_ONLY").as_deref() == Ok("1");
     let f = ring.field();
     assert!(
         f.lazy_capacity() >= 1,
@@ -2251,6 +2301,7 @@ fn f4_generic_inner<F: PrimeField, R: TowerRingOps<F>>(
             &mut s_desc,
             &mut examined,
             &mut frontier,
+            support_only,
         );
         let mut r_desc: Vec<RowDesc> = Vec::new();
         let mut aborted = false;
@@ -2318,6 +2369,7 @@ fn f4_generic_inner<F: PrimeField, R: TowerRingOps<F>>(
                 &mut r_desc,
                 &mut examined,
                 &mut frontier,
+                support_only,
             );
             if opts.max_nnz.is_some_and(|cap| nnz > cap) {
                 rep.oversize = true;
@@ -2396,20 +2448,23 @@ fn f4_generic_inner<F: PrimeField, R: TowerRingOps<F>>(
         tr.ms_rows = step_started.elapsed().as_secs_f64() * 1e3;
 
         let polys = &s.polys;
-        let form = |d: &RowDesc| -> Row<F::Elem> {
-            let p = ring.mul_elem(&polys[d.g as usize], d.mult);
-            debug_assert_eq!(p.len(), d.len as usize);
-            Row {
-                cols: p.monos.iter().map(|m| col_of[m]).collect(),
-                vals: p.coefs,
-            }
+        let form = |d: &RowDesc| {
+            let row = form_matrix_row(
+                ring,
+                &polys[d.g as usize],
+                d.mult,
+                &col_of,
+                borrow_coefficients,
+            );
+            debug_assert_eq!(row.cols.len(), d.len as usize);
+            row
         };
-        let piv_row = |k: usize| -> Row<F::Elem> {
+        let piv_row = |k: usize| {
             let mut r = form(&piv[k]);
             if !f.is_one(r.vals[0]) {
                 debug_assert!(k >= n_reducers);
                 let inv = f.inv(r.vals[0]).expect("non-zero lead");
-                for v in &mut r.vals {
+                for v in r.vals.to_mut() {
                     *v = f.mul(*v, inv);
                 }
             }
@@ -2558,6 +2613,63 @@ mod tests {
     use num_bigint::BigUint;
     use rand::rngs::StdRng;
     use rand::{Rng, SeedableRng};
+
+    #[test]
+    fn matrix_row_borrows_only_when_the_shift_preserves_coefficients() {
+        let p = 288_230_445_959_117_953;
+        let f = Fp64::new(p);
+        let one = f.one();
+        let minus_one = f.from_u64(p - 1);
+        let ring = GTowerRing {
+            field: f,
+            rules: vec![GSquareRule {
+                next: None,
+                a: f.zero(),
+                b: f.zero(),
+                c: f.zero(),
+                d: one,
+            }],
+            n_free: 1,
+        };
+        let x = mono(0, [1, 0, 0, 0]);
+        let y = mono(1, [0; MAX_FREE]);
+        let xy = mono(1, [1, 0, 0, 0]);
+        let x2 = mono(0, [2, 0, 0, 0]);
+        let dense = Elem::from_poly(GPoly::from_terms(&f, vec![(y, minus_one), (ONE, one)]));
+
+        let col_of = [xy, x]
+            .into_iter()
+            .enumerate()
+            .map(|(i, m)| (m, i as u32))
+            .collect();
+        let baseline = form_matrix_row(&ring, &dense, x, &col_of, false);
+        let mut shared = form_matrix_row(&ring, &dense, x, &col_of, true);
+        assert!(matches!(shared.vals, Cow::Borrowed(_)));
+        assert_eq!(shared.cols, [0, 1]);
+        assert_eq!(shared.vals, baseline.vals);
+        shared.vals.to_mut()[0] = one;
+        assert_eq!(dense.vals, [minus_one, one]);
+
+        // Multiplication by y rewrites y² to 1. It changes the leading
+        // monomial and reverses the coefficients in the sorted row.
+        let col_of = [(y, 0), (ONE, 1)].into_iter().collect();
+        let rewritten = form_matrix_row(&ring, &dense, y, &col_of, true);
+        assert!(matches!(rewritten.vals, Cow::Owned(_)));
+        assert_eq!(rewritten.cols, [0, 1]);
+        assert_eq!(rewritten.vals.as_ref(), [one, minus_one]);
+
+        let with_hole = Elem::new(
+            f.zero(),
+            Arc::from([x2, x, ONE]),
+            0,
+            vec![one, f.zero(), minus_one],
+        );
+        let col_of = [(x2, 0), (x, 1), (ONE, 2)].into_iter().collect();
+        let sparse = form_matrix_row(&ring, &with_hole, ONE, &col_of, true);
+        assert!(matches!(sparse.vals, Cow::Owned(_)));
+        assert_eq!(sparse.cols, [0, 2]);
+        assert_eq!(sparse.vals.as_ref(), [one, minus_one]);
+    }
 
     fn bounded_fixture(p: u64, sum: u64) -> (GTowerRing<Fp64>, Vec<GPoly<u64>>, TowerF4Options) {
         let ring = GTowerRing {
