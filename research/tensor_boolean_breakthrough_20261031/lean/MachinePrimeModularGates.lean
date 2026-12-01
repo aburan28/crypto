@@ -2245,4 +2245,151 @@ theorem fieldHowellWordStore4_gates_le_cubic {width N L : ℕ}
   have hs := Nat.mul_self_le_mul_self hw
   have hsc : (L + 1)^2 ≤ (L + 1)^3 := by nlinarith
   nlinarith
+
+/-! ### Canonical integer Howell interface -/
+
+theorem recoverWordStore4_reduced {width N : ℕ} (cells : Fin 4 → Fin 4 → Word width)
+    (hN : 0 < N) (hc : 2*N ≤ 2^width) (hr : ∀ r c, wordNat (cells r c) < N) :
+    wordNat (recoverWordStore4 N cells).value.1 < N := by
+  simp only [recoverWordStore4, muxWord_value]
+  split
+  · simpa only [ofNatWord_nat, Nat.zero_mod] using hN
+  · apply modMulWords_reduced _ _ hN hc
+    rw [modSubWord_nat _ _ hN hc
+      (by simpa only [ofNatWord_nat, Nat.zero_mod] using hN)
+      (by simpa only [readWordStore4_value] using hr _ (wordIndex2 false true))]
+    exact Nat.mod_lt _ hN
+
+theorem fieldHowellWordStore4_reduced {width N : ℕ} (cells : Fin 4 → Fin 4 → Word width)
+    (hN : 0 < N) (hc : 2*N ≤ 2^width) (hr : ∀ r c, wordNat (cells r c) < N) :
+    wordNat (fieldHowellWordStore4 N cells).value.1 < N := by
+  simp only [fieldHowellWordStore4]
+  exact recoverWordStore4_reduced _ hN hc (twoStageWordStore4_reduced cells hN hc hr)
+
+/-- Integer interpretation of result wires. This does not execute modular
+reduction; reduced-output correctness justifies reading the natural word value.
+Runtime decoding, integer allocation and Option construction are not gate costs. -/
+def decodeIntegerWord {width : ℕ} (result : Word width × Bool) : Option ℤ :=
+  if result.2 then none else some (wordNat result.1 : ℤ)
+
+theorem decodeIntegerWord_eq_map {width N : ℕ} [NeZero N] (result : Word width × Bool)
+    (hr : wordNat result.1 < N) :
+    decodeIntegerWord result = (decodeOptionalWord N result).map (fun z => (z.val : ℤ)) := by
+  have hv : (wordValueMod N result.1).val = wordNat result.1 := by
+    simp only [wordValueMod, ZMod.val_natCast, Nat.mod_eq_of_lt hr]
+  cases h : result.2 <;>
+    simp only [decodeIntegerWord, decodeOptionalWord, h, Bool.false_eq_true,
+      ↓reduceIte, Option.map_some, Option.map_none, hv]
+
+theorem fieldHowellWordStore4_integer {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → Word width) (hc : 2*N ≤ 2^width)
+    (hr : ∀ r c, wordNat (cells r c) < N) :
+    decodeIntegerWord (fieldHowellWordStore4 N cells).value =
+      PrimeHowell.primeHowell (fun r c => wordValueMod N (cells r c)) := by
+  rw [decodeIntegerWord_eq_map _ (fieldHowellWordStore4_reduced cells (NeZero.pos N) hc hr),
+    fieldHowellWordStore4_value cells hc hr]
+  rfl
+
+theorem fieldHowellWordStore4_integer_spec {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → Word width) (hc : 2*N ≤ 2^width)
+    (hr : ∀ r c, wordNat (cells r c) < N) :
+    ECDLP.L114.HowellSpec (fun r c => wordValueMod N (cells r c))
+      (decodeIntegerWord (fieldHowellWordStore4 N cells).value) := by
+  rw [fieldHowellWordStore4_integer cells hc hr]
+  exact PrimeHowell.primeHowell_spec _
+
+/-- Canonical input specialization. The count covers the Boolean circuit after
+input materialization. It excludes encoding, construction and output decoding. -/
+def canonicalHowellWordCircuit {N : ℕ} [NeZero N] (values : Fin 4 → Fin 4 → ZMod N) :
+    Gated (Word (Nat.size N + 1) × Bool) :=
+  fieldHowellWordStore4 N (fun r c => canonicalResidueWord (values r c))
+
+theorem canonicalHowellWordCircuit_integer {N : ℕ} [NeZero N] [Fact N.Prime]
+    (values : Fin 4 → Fin 4 → ZMod N) :
+    decodeIntegerWord (canonicalHowellWordCircuit values).value = PrimeHowell.primeHowell values := by
+  rw [canonicalHowellWordCircuit, fieldHowellWordStore4_integer _
+    (canonicalResidueWord_capacity N) (canonicalStore_reduced values)]
+  simp [wordValueMod, canonicalResidueWord_nat]
+
+theorem canonicalHowellWordCircuit_spec {N : ℕ} [NeZero N] [Fact N.Prime]
+    (values : Fin 4 → Fin 4 → ZMod N) :
+    ECDLP.L114.HowellSpec values (decodeIntegerWord (canonicalHowellWordCircuit values).value) := by
+  rw [canonicalHowellWordCircuit_integer]
+  exact PrimeHowell.primeHowell_spec values
+
+theorem canonicalHowellWordCircuit_gates_le {N L : ℕ} [NeZero N]
+    (values : Fin 4 → Fin 4 → ZMod N) (hBits : Nat.size N ≤ L) :
+    (canonicalHowellWordCircuit values).gates ≤ 5742 * (L + 1)^3 := by
+  exact fieldHowellWordStore4_gates_le_cubic _ (by omega) hBits
+
+/-! ### Actual circuit families along growing schedules -/
+
+/-- The actual emitted-gate count of a family of canonical four-row circuits.
+The first parameter permits arity-dependent inputs; each store still has four rows. -/
+def canonicalHowellFamilyGates (modulus : ℕ → ℕ → ℕ)
+    [∀ m L, NeZero (modulus m L)]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L)) (m L : ℕ) : ℕ :=
+  (canonicalHowellWordCircuit (values m L)).gates
+
+/-- A two-bit floor makes the all-length schedule interface meaningful even
+at L=0 or L=1. Requiring a prime modulus to fit in zero bits would be vacuous. -/
+theorem canonicalHowellFamilyGates_le_polynomial (modulus : ℕ → ℕ → ℕ)
+    [∀ m L, NeZero (modulus m L)]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L))
+    (hBits : ∀ m L, Nat.size (modulus m L) ≤ max L 2) (m L : ℕ) :
+    canonicalHowellFamilyGates modulus values m L ≤ LengthPolynomialCost 155034 3 m L := by
+  have h := canonicalHowellWordCircuit_gates_le (values m L) (hBits m L)
+  have hf : max L 2 + 1 ≤ 3 * (L + 1) := by omega
+  have hp : (max L 2 + 1)^3 ≤ (3 * (L + 1))^3 := Nat.pow_le_pow_left hf 3
+  change (canonicalHowellWordCircuit (values m L)).gates ≤ 155034 * (L + 1)^3
+  calc
+    _ ≤ 5742 * (max L 2 + 1)^3 := h
+    _ ≤ 5742 * (3 * (L + 1))^3 := Nat.mul_le_mul_left _ hp
+    _ = _ := by ring
+
+theorem canonicalHowellFamilyGates_along_schedule (modulus : ℕ → ℕ → ℕ)
+    [∀ m L, NeZero (modulus m L)]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L))
+    (hBits : ∀ m L, Nat.size (modulus m L) ≤ max L 2) (schedule : ℕ → ℕ) :
+    AlongScheduleSubexponential (canonicalHowellFamilyGates modulus values) schedule := by
+  exact alongScheduleSubexponential_of_le
+    (canonicalHowellFamilyGates_le_polynomial modulus values hBits)
+    (lengthPolynomialCost_along_schedule 155034 3 schedule)
+
+/-- The implemented circuit, rather than a hypothetical operation-price
+ledger, supplies this gate-only production-schedule obligation. -/
+theorem canonicalHowellFamilyGates_along_production_schedule (modulus : ℕ → ℕ → ℕ)
+    [∀ m L, NeZero (modulus m L)]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L))
+    (hBits : ∀ m L, Nat.size (modulus m L) ≤ max L 2) :
+    AlongScheduleSubexponential (canonicalHowellFamilyGates modulus values)
+      ProductionGrowingSchedule :=
+  canonicalHowellFamilyGates_along_schedule modulus values hBits ProductionGrowingSchedule
+
+/-- Semantic correctness holds for each scheduled circuit independently of
+any unresolved runtime-cost interpretation. -/
+theorem canonicalHowellFamily_scheduled_spec (modulus : ℕ → ℕ → ℕ)
+    [∀ m L, NeZero (modulus m L)] [∀ m L, Fact (modulus m L).Prime]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L)) (L : ℕ) :
+    ECDLP.L114.HowellSpec (values (ProductionGrowingSchedule L) L)
+      (decodeIntegerWord (canonicalHowellWordCircuit
+        (values (ProductionGrowingSchedule L) L)).value) :=
+  canonicalHowellWordCircuit_spec _
+
+/-- A runtime bridge must still be supplied for a chosen machine. Input/output conversion, circuit construction and allocation belong in
+boundaryWork; simulationWork bounds the charge for evaluating each gate. -/
+theorem canonicalHowellFamily_runtime_along_production_schedule
+    (modulus : ℕ → ℕ → ℕ) [∀ m L, NeZero (modulus m L)]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L))
+    (hBits : ∀ m L, Nat.size (modulus m L) ≤ max L 2)
+    (runtime boundaryWork simulationWork : ℕ → ℕ → ℕ)
+    (hRuntime : ∀ m L, runtime m L ≤ boundaryWork m L +
+      simulationWork m L * canonicalHowellFamilyGates modulus values m L)
+    (hBoundary : AlongScheduleSubexponential boundaryWork ProductionGrowingSchedule)
+    (hSimulation : AlongScheduleSubexponential simulationWork ProductionGrowingSchedule) :
+    AlongScheduleSubexponential runtime ProductionGrowingSchedule := by
+  apply alongScheduleSubexponential_of_le hRuntime
+  apply PrimeHowellBitCost.alongScheduleSubexponential_add hBoundary
+  exact alongScheduleSubexponential_mul hSimulation
+    (canonicalHowellFamilyGates_along_production_schedule modulus values hBits)
 end TensorBoundaryBounds.PrimeModularGates
