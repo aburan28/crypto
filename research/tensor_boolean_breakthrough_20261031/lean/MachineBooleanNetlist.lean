@@ -389,4 +389,65 @@ example : (gatherOutputs [true, false] [1,0,1]).value = [false,true,false] := by
 example : (gatherOutputs [true, false] [1,0,1]).steps = 12 := by decide
 example : (runCompiled (compileWordMux 0 [(1,3),(2,4)])
     [false, true, false, false, true]).value = [false,true] := by decide
+
+/-! ### Full-adder netlist compilation -/
+
+/-- Five gates matching fullAdder. Final relative outputs are sum at wire 3
+and carry at wire 0. Input references may alias and are shifted after each gate. -/
+def compileFullAdder (a b carry : ℕ) : CompiledWord :=
+  ⟨[⟨.xor, a, b⟩, ⟨.xor, 0, carry + 1⟩, ⟨.and, a + 2, b + 2⟩,
+    ⟨.and, 2, carry + 3⟩, ⟨.or, 1, 0⟩], [3, 0]⟩
+
+@[simp] theorem compileFullAdder_length (a b carry : ℕ) :
+    (compileFullAdder a b carry).gates.length = 5 := rfl
+
+theorem compileFullAdder_wellFormed (a b carry n : ℕ)
+    (ha : a < n) (hb : b < n) (hc : carry < n) :
+    WellFormed n (compileFullAdder a b carry).gates := by
+  simp [compileFullAdder, WellFormed]
+  omega
+
+theorem compileFullAdder_outputs_in_range (a b carry n : ℕ) :
+    ∀ i ∈ (compileFullAdder a b carry).outputs,
+      i < n + (compileFullAdder a b carry).gates.length := by
+  simp [compileFullAdder]
+
+theorem compileFullAdder_value (a b carry : ℕ) (wires : List Bool) :
+    (runCompiled (compileFullAdder a b carry) wires).value =
+      [(PrimeModularGates.fullAdder (wires.getD a false) (wires.getD b false)
+        (wires.getD carry false)).value.1,
+       (PrimeModularGates.fullAdder (wires.getD a false) (wires.getD b false)
+        (wires.getD carry false)).value.2] := by
+  rw [runCompiled_value]
+  simp [compileFullAdder, readOutputs, eval, evalGate, Op.apply, List.getD,
+    PrimeModularGates.fullAdder, PrimeModularGates.emitXor,
+    PrimeModularGates.emitAnd, PrimeModularGates.emitOr]
+
+/-- The executable gathered sum/carry bits satisfy binary addition. -/
+theorem compileFullAdder_identity (a b carry : ℕ) (wires : List Bool) :
+    (wires.getD a false).toNat + (wires.getD b false).toNat + (wires.getD carry false).toNat =
+      ((runCompiled (compileFullAdder a b carry) wires).value.getD 0 false).toNat +
+        2 * ((runCompiled (compileFullAdder a b carry) wires).value.getD 1 false).toNat := by
+  rw [compileFullAdder_value]
+  simpa using PrimeModularGates.fullAdder_identity
+    (wires.getD a false) (wires.getD b false) (wires.getD carry false)
+
+theorem compileFullAdder_preserves_inputs (a b carry : ℕ) (wires : List Bool) (i : ℕ) :
+    (eval (compileFullAdder a b carry).gates wires).getD (i + 5) false = wires.getD i false :=
+  eval_getD_old (compileFullAdder a b carry).gates wires i
+
+theorem compileFullAdder_matches_gate_count (a b carry : ℕ) (wires : List Bool) :
+    (compileFullAdder a b carry).gates.length =
+      (PrimeModularGates.fullAdder (wires.getD a false) (wires.getD b false)
+        (wires.getD carry false)).gates := rfl
+
+theorem compileFullAdder_steps_le (a b carry : ℕ) (wires : List Bool) :
+    (runCompiled (compileFullAdder a b carry) wires).steps ≤ 12*wires.length + 93 := by
+  have h := runCompiled_steps_le (compileFullAdder a b carry) wires
+  simp only [compileFullAdder, List.length_cons, List.length_nil] at *
+  omega
+
+-- Carry propagation and aliased inputs are both allowed by the compiler.
+example : (runCompiled (compileFullAdder 0 1 2) [true,true,false]).value = [false,true] := by decide
+example : (runCompiled (compileFullAdder 0 0 0) [true]).value = [true,true] := by decide
 end TensorBoundaryBounds.BooleanNetlist
