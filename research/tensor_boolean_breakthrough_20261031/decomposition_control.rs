@@ -129,8 +129,8 @@ fn inverse(matrix: &Matrix, w: &mut Work) -> Option<Matrix> {
             if r != c {
                 let factor = a[r][c];
                 for j in 0..n {
-                    a[r][j] = (a[r][j] + N - mul(factor, a[c][j], N, w)) % N;
-                    inverse[r][j] = (inverse[r][j] + N - mul(factor, inverse[c][j], N, w)) % N;
+                    a[r][j] = sub_mod(a[r][j], mul(factor, a[c][j], N, w), N, w);
+                    inverse[r][j] = sub_mod(inverse[r][j], mul(factor, inverse[c][j], N, w), N, w);
                 }
             }
         }
@@ -157,7 +157,7 @@ fn null_vector(matrix: &Matrix, w: &mut Work) -> Option<Vec<u64>> {
             if i != r {
                 let factor = a[i][c];
                 for j in c..n {
-                    a[i][j] = (a[i][j] + N - mul(factor, a[r][j], N, w)) % N
+                    a[i][j] = sub_mod(a[i][j], mul(factor, a[r][j], N, w), N, w)
                 }
             }
         }
@@ -167,8 +167,8 @@ fn null_vector(matrix: &Matrix, w: &mut Work) -> Option<Vec<u64>> {
     let mut v = vec![0; n];
     v[free] = 1;
     for (r, &c) in pivots.iter().enumerate().rev() {
-        let sum = (c + 1..n).fold(0, |sum, j| (sum + mul(a[r][j], v[j], N, w)) % N);
-        v[c] = (N - sum) % N;
+        let sum = (c + 1..n).fold(0, |sum, j| add_mod(sum, mul(a[r][j], v[j], N, w), N, w));
+        v[c] = sub_mod(0, sum, N, w);
     }
     Some(v)
 }
@@ -207,7 +207,9 @@ fn product(a: &Matrix, b: &Matrix, w: &mut Work) -> Matrix {
     (0..a.len())
         .map(|i| {
             (0..b[0].len())
-                .map(|j| (0..b.len()).fold(0, |sum, k| (sum + mul(a[i][k], b[k][j], N, w)) % N))
+                .map(|j| {
+                    (0..b.len()).fold(0, |sum, k| add_mod(sum, mul(a[i][k], b[k][j], N, w), N, w))
+                })
                 .collect()
         })
         .collect()
@@ -307,13 +309,13 @@ fn solve_planted_trace(
                     }
                     let mut row = vec![0; F];
                     for label in labels {
-                        row[label] += 1
+                        row[label] = add_mod(row[label], 1, N, &mut w)
                     }
                     // The first f accepted rows are planted; rejected draws
                     // never advance the planted index.
                     if rows.len() < F {
                         let index = rows.len();
-                        row[index] = (row[index] + N - nu % N) % N;
+                        row[index] = sub_mod(row[index], reduce(nu, N, &mut w), N, &mut w);
                     }
                     let reconstructed = row.iter().zip(base).fold(None, |sum, (&n, p)| {
                         let term = smul(n, p, &mut w);
@@ -342,9 +344,12 @@ fn solve_planted_trace(
             assert!(vector.iter().any(|&x| x != 0));
             for row in &top {
                 assert_eq!(
-                    row.iter()
-                        .zip(&vector)
-                        .fold(0, |sum, (&a, &b)| (sum + mul(a, b, N, &mut w)) % N),
+                    row.iter().zip(&vector).fold(0, |sum, (&a, &b)| add_mod(
+                        sum,
+                        mul(a, b, N, &mut w),
+                        N,
+                        &mut w
+                    )),
                     0,
                     "invalid singularity certificate"
                 );
@@ -364,7 +369,7 @@ fn solve_planted_trace(
         let left = product(&lower, &inv, &mut w);
         let kernel: Matrix = (0..S)
             .map(|i| {
-                let mut row: Vec<u64> = left[i].iter().map(|x| (N - x) % N).collect();
+                let mut row: Vec<u64> = left[i].iter().map(|&x| sub_mod(0, x, N, &mut w)).collect();
                 row.extend((0..S).map(|j| u64::from(i == j)));
                 row
             })
@@ -442,6 +447,16 @@ mod tests {
             let outcome = solve_planted(q, DRAW_CAP, N);
             let answer = outcome.result.expect("exhausted declared control");
             assert_eq!(answer.scalar, expected);
+            assert!(outcome.arithmetic.field_add > 0);
+            assert!(outcome.arithmetic.field_sub > 0);
+            // Each primitive reduces once; each planted row additionally reduces nu.
+            assert_eq!(
+                outcome.arithmetic.residue_reduce,
+                outcome.arithmetic.field_add
+                    + outcome.arithmetic.field_sub
+                    + outcome.arithmetic.field_mul
+                    + F as u64 * outcome.collection.rounds
+            );
             assert!(outcome.collection.singular >= 1); // nu=0 has six zero columns
             assert!(outcome.collection.decomposition_failures > 0);
             assert!(outcome.collection.rounds >= 2);
