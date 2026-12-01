@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Connect executable certificate acceptance to scalar soundness (Codex, started 2026-12-01, branch codex/ecdlp-acceptance-check-20261201).
+- [ ] Connect executable certificate acceptance to scalar soundness (Codex, started 2026-12-01, branch codex/ecdlp-acceptance-check-20261201, PR #6359).
 
 - [x] Compose certified relation kernels with executable Howell recovery soundness (Codex, started 2026-12-01, branch codex/ecdlp-recovery-soundness-20261201, PR #6356).
 - [x] Graph-IC end-to-end with L1+C1 descent, then L2 (done 2026-12-01: exploratory composition of the 128 run-1 targets; end to end 0.706 of base; collection is 69% of cost; L2 bounded out for single targets; e2e-l1c1/) (claude, started 2026-12-01, branch aburan28/charming-clarke-qfc2gp)
