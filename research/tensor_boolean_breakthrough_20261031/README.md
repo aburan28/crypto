@@ -432,8 +432,12 @@ the outer arity search.
 
 This closes an executability gap in the syntax constructors. It does not yet
 bound their construction time or give the total bit complexity of a uniform
-solver. `PrefixGrowingSchedule` currently compares explicitly formed threshold
-naturals; a costed bounded comparison is still needed. The remaining source
+solver. `T1 r` is the maximum of a quadratic and a fixed quartic in `r+1`,
+so direct threshold arithmetic has polynomial-size operands when `r <= n`.
+The entire `PrefixGrowingSchedule` search still needs a cost proof, including
+rejected candidates, length windows and `ellOf` level-search intermediates.
+A capped comparator is an optional optimization, not an established necessity.
+The remaining source
 compiler constants include actual `kmax`, scalar/array indices and
 `Sim.lits (wrapFn command 2)`. Their uniform bounds remain obligations, rather than being hidden
 in fixed-arity existential constants. Existing `LS.eval_cost` offers a second
@@ -476,10 +480,23 @@ All five named theorem axiom checks pass with only `propext`,
 axioms and the complete driver constructor uses only `propext`. Receipt:
 `/workspace/scratch/command-construction-axioms-only.log`.
 All five arity-0 network fields and the actual engine also compile and traverse
-successfully in isolated controls. The full-command diagnostic timed out;
-its constituent wrappers are being isolated. This is a finite implementation
-limitation, not an asymptotic lower bound. The full strict project audit remains
-pending; focused builds and named axiom checks have completed.
+successfully in isolated controls. The complete arity-0 driver constructor and
+`kmax` traversal pass in 60.72 seconds, with peak child RSS 9,240,040 KiB and
+`kmax = 1544832`. This includes Lean loading/evaluation and is a finite
+construction control, not execution of a decomposition query or a uniform cost
+bound. Reproduce from the study's `lean/` directory with
+`timeout 120s lake env lean /path/to/probe.lean`, using this probe:
+
+```lean
+import PrefixCommandCost
+#eval (TensorBoundaryBounds.decompositionDriverCode 0).kmax
+```
+
+Receipt: `/workspace/scratch/whole-command-construction-probe.log`.
+Earlier 30/45-second timeouts are retained; the longer successful control does
+not establish a construction defect. The full strict project audit is running
+on frozen source `ee574d1cc35bde6c742f7d51a3dd420dd04b6f49`, with receipts in
+`/workspace/scratch/command-construction-proof-gate`.
 
 
 ## Outcome
