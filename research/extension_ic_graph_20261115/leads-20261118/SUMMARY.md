@@ -157,3 +157,14 @@ All results are [pcc:unverified]. No paid compute was used.
   - the bench record and S3 custody of the 396 MB raw data (AWS keys expired);
   - the isolated wall-time confirmation;
   - folding L1+C1 into a full end-to-end IC run.
+
+## Round 7 (2026-12-01): second-host wall replication on Runpod (Amendment 2)
+
+All results are [pcc:unverified].
+
+- [l1c1-cost/amendment-2/runs](l1c1-cost/amendment-2/runs/README.md): the wall ratios replicate on a shared Runpod Threadripper slice, with all 128 targets timed.
+  - R_L1C1 = 0.307 (95% 0.270–0.351), against run 1's 0.309.
+  - L1 and C1 are each MATERIAL-REDUCTION, and the combination COMPOSES.
+  - WALL-DET and wall A/A pass (A/A ±0.9%). The counted block is recomputed identically.
+  - The host proved shared, so the label stays INDICATIVE. An isolated confirmation still needs a dedicated node.
+  - Cost: about $0.10 of Runpod CPU time.
