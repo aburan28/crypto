@@ -705,7 +705,8 @@ these sources are the fallback. The complete 27-statement assembly probe
 passes (`/workspace/scratch/message-resources-probe-fixed6.status`).
 The integrated build passes 9,567 jobs with no new-module warnings.
 All 30 named axiom checks pass with only propext, Classical.choice and
-Quot.sound. The new full strict audit is running on frozen source
+Quot.sound. The full strict audit passes 2,001 declarations with zero
+failures and zero trusted native proofs on frozen source
 `765b28db600dc6cb954e18eda7e365d8fe5bede6`; status is
 `/workspace/scratch/network-remainder-gate.status`, with receipts under
 `/workspace/scratch/network-remainder-proof-gate`. Focused receipts are
@@ -718,11 +719,59 @@ No limit or arity coefficient changed.
 The preceding 1,961-declaration audit removes no declarations versus 1,931
 and adds 23 named laws plus seven generated declarations: L73.nfEx.eq_1,
 L73.nmEx.eq_1, L73.wEx.eq_1, L96.Efields.eq_1, L96.Ereal2.eq_1,
-L96.rInst2.congr_simp and L96.rPhi2.congr_simp. That receipt does not certify
-this new module. Syntax size includes numeric fields and is not construction,
+L96.rInst2.congr_simp and L96.rPhi2.congr_simp. The new 2,001-declaration receipt adds 30 named laws and ten generated
+declarations without removals. Completed audit logs are retained in
+`/workspace/scratch/network-remainder-proof-gate-logs.tar.gz`.
+Syntax size includes numeric fields and is not construction,
 execution or binary encoding length. Group search/table composition,
 whole-command resources, schedule/construction execution and one uniform
 bit machine remain open.
+
+### Whole-engine syntax resources (2026-12-01)
+
+`ECDLPWholeEngineResources` bounds the original expression compiler and
+actual compiled engine. The compiler bound is
+`sizeOf (comp e d t) <= 1000*S*(max d t + 9*S + 1)`, where `S=sizeOf e`.
+The actual group search expression has its arity-zero size plus `703180*r`;
+the table expression has its arity-zero size plus `13414277*r`.
+`engCmd_real2Code_sizeOf_quadratic` combines these with the original top-width
+expression and engine assembly: there exists one natural constant C such
+that the actual engine's syntax size is at most `C*(r+1)^2` for every arity.
+
+| Laws / endpoint | Existing owner and inherited composition | Scope |
+| --- | --- | --- |
+| comp_sizeOf_budget and comp_sizeOf_le | Original Ex.comp, Cmd constructor size equations, arithmetic command macros | Generic compiler law, common register budget; no replacement compiler |
+| Eight concrete compiler consumers | Existing Ereal2Code field, group, bit and edgeL0v size identities | Original actual expression family |
+| CoarsenEx, CliqueEx and GroupV size laws | Original CP, KP, GSv and NEx constructors | Both coarsening stages retained |
+| L72 cluster/search/table and L96 actual size identities | Existing clusM, cpMv, gsMv, searchMv, tabMv | Exact numeric-field sizes, including zero-modulus literals |
+| fillE/fillC size laws | Original UniFill constructor and cell-address command | Table scratch slots and write overhead retained |
+| UP' balance and engCmd bounds | Existing UP'_pathBody, UP'_dmLoop, UP'_sweepBody invariance | One occurrence of each supplied expression; all runtime loops retained |
+| Actual quadratic engine endpoint | Nat.mul_le_mul and the preceding component bounds | One constant for all arities; syntax only |
+| L70 wrapCmd size and full driver endpoint | Existing drvZ, oraC1, lenCmd and checkC size laws | Original length guard, register shift, flip and three driver copies retained |
+
+Missing generic laws are upstream candidates in their existing namespaces.
+The compiler owner is opened by one structural-induction budget law because
+prior kmax/nvars/narrs bounds do not bound command syntax size. Each group
+constructor is opened only in its corresponding owner size law; upper
+consumers compose those laws. UniEngine is opened only in the balance law,
+after applying existing UP' invariance. The endpoint inherits those bounds
+and uses local natural-number algebra without another model or algorithm.
+Primary sources checked are pinned Ex/ExCmd/PLib, EngineCoarsenEx,
+EngineCliqueEx, UniLevelV, UniFill/UniEngine, L72_Clus/Syn, L84_Eng and
+L85_A_Iface. KB remains unavailable; these original sources are the fallback.
+
+The complete 44-law engine assembly and two-law driver probe pass.
+The integrated 46-law module builds successfully (9,715 jobs); all named
+axiom checks use only propext, Classical.choice and Quot.sound. The new
+full strict audit is pending. Previous PASS 2001 covers the preceding
+module only. Focused receipts are `/workspace/scratch/whole-engine-final-build.log`
+and `/workspace/scratch/whole-engine-axioms.log`. SizeOf includes numeric syntax fields; this
+result does not bound command construction, execution or binary encoding.
+The full `decompositionDriverCode_sizeOf_quadratic` endpoint likewise gives
+one quadratic syntax envelope for every arity. Uniform construction and
+bit execution, schedule costs, and the attack's semantic/complexity obligations
+remain open. Neither quadratic statement asserts a subexponential attack.
+
 
 ## Outcome
 
