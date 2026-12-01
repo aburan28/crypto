@@ -7,13 +7,14 @@
     "verified-tooling survey lane"
   ],
   "status": "draft",
-  "status_note": "Draft. Needs a small example over the existing MutantXL closure (src/cryptanalysis/partial_enlargement.rs) and the prime-field Semaev builder (src/cryptanalysis/semaev_prime_poly.rs, semaev_decomp.rs), plus matched-order curve construction; then a frozen PROTOCOL.md. TODO: the example, a unit test and the protocol.",
+  "status_note": "Draft. First exploratory pass executed 2026-12-01 (not preregistered): at p = 1009/10007, m = 2/3, B = 6/8, the three j-classes at matched group order have identical solving degrees (membership-bound), and at m = 3, B = 8 j = 0 costs 1.44–1.66× the matched generic and 1.61–2.31× j = 1728 at identical degree and solution count; j = 1728 is 0.72–1.00× generic. Record: research/special_j_degree_20261130/. A frozen protocol is still needed for a fuller run (more curves per class, the first-fall-degree instrument, independent order check).",
   "blocked_on": [
     "note:The thesaurus entry lives in isogeny-labs/workspace:docs/ic-thesaurus/structure-generic.md ('Special-j curves and S3 support'); no checked-in example measures the prime-field first-fall/MutantXL degree at fixed order yet."
   ],
   "links": {
     "lead": "research/summation_polynomial_alternatives_20261130/ADDENDUM_lab_thesaurus_20261201.md",
     "notes": [
+      "research/special_j_degree_20261130/README.md",
       "research/summation_polynomial_alternatives_20261130/ADDENDUM_lab_thesaurus_20261201.md",
       "research/summation_polynomial_alternatives_20261130/SURVEY.md",
       "research/volcano_ecdlp_census_followup_20261023/README.md"
@@ -36,7 +37,7 @@
         "build",
         "--release",
         "--example",
-        "TODO_special_j_degree"
+        "special_j_degree"
       ]
     ]
   },
@@ -51,9 +52,9 @@
   },
   "run": {
     "argv": [
-      "target/release/examples/TODO_special_j_degree",
-      "--out",
-      "{out}"
+      "target/release/examples/special_j_degree",
+      "--json",
+      "{out}/records.json"
     ],
     "env": {
       "RAYON_NUM_THREADS": "1"

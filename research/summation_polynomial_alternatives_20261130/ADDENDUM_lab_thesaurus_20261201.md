@@ -117,6 +117,12 @@ memory split from the automorphism weights (43–46 % largest block, 2.2×); it 
 the degree, so the lead is genuinely open and is now card
 `backlog/XP-20261130-special-j-solving-degree`.
 
+**Postscript, 2026-12-01.** The special-j lead has had its first exploratory pass
+(not preregistered): at p = 1009/10007, m = 2/3, B = 6/8, the matched-order j = 0 and
+j = 1728 curves show the same solving degree as the generic curve (membership-bound), and
+at m = 3, B = 8 the j = 0 arm costs 1.44–1.66× the generic and 1.61–2.31× the j = 1728 arm
+at identical degree and solution count. Record: `research/special_j_degree_20261130/`.
+
 ## 5. The thesaurus's ranked open leads (for §6 of the survey)
 
 Prime field (`prime-field.md` §B), highest first:
