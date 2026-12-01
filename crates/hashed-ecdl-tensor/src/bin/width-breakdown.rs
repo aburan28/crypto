@@ -227,7 +227,66 @@ fn gadgets() -> Vec<(&'static str, Build)> {
         ("rel-xonly-no-sq", |e, c, mult, m| xonly_rel(e, c, mult, m, RelPart::NoSq)),
         ("rel-xonly-no-d2", |e, c, mult, m| xonly_rel(e, c, mult, m, RelPart::NoD2)),
         ("rel-s3", |e, c, mult, m| s3_rel(e, c, mult, m)),
+        ("rel-s3-split", |e, c, mult, m| s3_split(e, c, mult, m)),
     ]
+}
+
+/// S3 with the b-bit product bus kept in split form: `p = pL + 2^h pH` with
+/// free b/2-bit halves, so every variable-variable product is between b/2-bit
+/// buses (x1·x2, pH², pL², pH·pL, d², s·pH, s·pL) instead of a b-bit
+/// squaring and a (b/2)×b product.
+fn s3_split(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter) -> Result<()> {
+    let (b, h) = (c.b, c.h);
+    let x1 = free(e, h, b, m)?;
+    let x2 = free(e, h, b, m)?;
+    e.set_multiplier(mult);
+    let p = c.p.clone();
+    let a = konst(b, &c.a)?;
+    let xr2 = konst(b, &(&c.x3 * &c.x3 % &p))?;
+    let four_b = konst(b, &((BigUint::from(4u32) * &c.bb) % &p))?;
+    let two_bb = konst(b, &((BigUint::from(2u32) * &c.bb) % &p))?;
+    let shift = konst(b, &(BigUint::from(1u32) << h))?;
+    let shift2 = konst(b, &((BigUint::from(1u32) << (2 * h)) % &p))?;
+    let p12 = e.modular_multiply(&x1, &x2, &p, m)?;
+    // split bus: p12 = pL + 2^h pH
+    let ph = free(e, h, b, m)?;
+    let pl = free(e, h, b, m)?;
+    let ph_sh = e.modular_multiply(&ph, &shift, &p, m)?;
+    let split_sum = e.modular_add(&ph_sh, &pl, &p, m)?;
+    eq(e, m, &split_sum, &p12)?;
+    let s = e.modular_add(&x1, &x2, &p, m)?;
+    let d = e.modular_subtract(&x2, &x1, &p, m)?;
+    let d2 = e.modular_multiply(&d, &d, &p, m)?;
+    let term1 = e.modular_multiply(&d2, &xr2, &p, m)?;
+    // p^2 = pH^2 2^b + 2 pH pL 2^h + pL^2
+    let ph2 = e.modular_multiply(&ph, &ph, &p, m)?;
+    let pl2 = e.modular_multiply(&pl, &pl, &p, m)?;
+    let phpl = e.modular_multiply(&ph, &pl, &p, m)?;
+    let phpl2 = e.modular_add(&phpl, &phpl, &p, m)?;
+    let ph2_sh = e.modular_multiply(&ph2, &shift2, &p, m)?;
+    let phpl_sh = e.modular_multiply(&phpl2, &shift, &p, m)?;
+    let psq = e.modular_add(&ph2_sh, &phpl_sh, &p, m)?;
+    let psq = e.modular_add(&psq, &pl2, &p, m)?;
+    // (p - a)^2 = p^2 - 2ap + a^2
+    let two_a = konst(b, &(BigUint::from(2u32) * &c.a % &p))?;
+    let two_ap = e.modular_multiply(&two_a, &p12, &p, m)?;
+    let a2 = konst(b, &(&c.a * &c.a % &p))?;
+    let term3 = e.modular_subtract(&psq, &two_ap, &p, m)?;
+    let term3 = e.modular_add(&term3, &a2, &p, m)?;
+    // s(p + a) = s pH 2^h + s pL + s a
+    let sp_h = e.modular_multiply(&s, &ph, &p, m)?;
+    let sp_l = e.modular_multiply(&s, &pl, &p, m)?;
+    let sa = e.modular_multiply(&s, &a, &p, m)?;
+    let sp_h_sh = e.modular_multiply(&sp_h, &shift, &p, m)?;
+    let sp = e.modular_add(&sp_h_sh, &sp_l, &p, m)?;
+    let sp = e.modular_add(&sp, &sa, &p, m)?;
+    let inner = e.modular_add(&sp, &two_bb, &p, m)?;
+    let two_xr = konst(b, &(BigUint::from(2u32) * &c.x3 % &p))?;
+    let term2 = e.modular_multiply(&inner, &two_xr, &p, m)?;
+    let term4 = e.modular_multiply(&s, &four_b, &p, m)?;
+    let left = e.modular_add(&term1, &term3, &p, m)?;
+    let right = e.modular_add(&term2, &term4, &p, m)?;
+    eq(e, m, &left, &right)
 }
 
 #[derive(Clone, Copy)]
