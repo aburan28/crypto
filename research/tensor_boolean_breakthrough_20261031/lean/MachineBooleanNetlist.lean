@@ -5645,4 +5645,131 @@ theorem canonicalHowellBits_field {width N : ℕ} [NeZero N] [Fact N.Prime]
 
 end NetlistBitStorage
 
+section BinaryAddressLookup
+
+/-- Scan all address bits: a list visit and two Boolean operations per bit. -/
+def zeroAddress : List Bool → Counted Bool
+  | [] => ⟨true, 1⟩
+  | b :: bs =>
+    let tail := zeroAddress bs
+    ⟨(!b) && tail.value, tail.steps+3⟩
+
+theorem zeroAddress_iff (bits : List Bool) :
+    (zeroAddress bits).value = true ↔ PrimeModularGates.decode bits = 0 := by
+  induction bits with
+  | nil => simp [zeroAddress, PrimeModularGates.decode]
+  | cons b bs ih => cases b <;> simp [zeroAddress, PrimeModularGates.decode, ih]
+
+theorem zeroAddress_steps (bits : List Bool) : (zeroAddress bits).steps = 3*bits.length+1 := by
+  induction bits with
+  | nil => rfl
+  | cons b bs ih => simp only [zeroAddress, List.length_cons, ih]; omega
+
+/-- LSB-first decrement. A visited bit and rewritten list cell cost two units.
+The untouched suffix is shared. Zero underflows; lookup only decrements nonzero addresses. -/
+def predAddress : List Bool → Counted (List Bool)
+  | [] => ⟨[], 1⟩
+  | true :: bs => ⟨false :: bs, 2⟩
+  | false :: bs =>
+    let tail := predAddress bs
+    ⟨true :: tail.value, tail.steps+2⟩
+
+theorem predAddress_length (bits : List Bool) : (predAddress bits).value.length = bits.length := by
+  induction bits with
+  | nil => rfl
+  | cons b bs ih => cases b <;> simp only [predAddress, List.length_cons, ih]
+
+theorem predAddress_steps_le (bits : List Bool) : (predAddress bits).steps ≤ 2*bits.length+1 := by
+  induction bits with
+  | nil => simp [predAddress]
+  | cons b bs ih => cases b <;> simp only [predAddress, List.length_cons] <;> omega
+
+theorem predAddress_decode (bits : List Bool) (h : 0 < PrimeModularGates.decode bits) :
+    PrimeModularGates.decode (predAddress bits).value = PrimeModularGates.decode bits-1 := by
+  induction bits with
+  | nil => simp [PrimeModularGates.decode] at h
+  | cons b bs ih =>
+    cases b with
+    | false =>
+      have ht : 0 < PrimeModularGates.decode bs := by
+        simp only [PrimeModularGates.decode, Bool.toNat_false, Nat.zero_add] at h
+        omega
+      simp only [predAddress, PrimeModularGates.decode, Bool.toNat_false, Bool.toNat_true, Nat.zero_add, ih ht]
+      omega
+    | true => simp only [predAddress, PrimeModularGates.decode, Bool.toNat_false, Bool.toNat_true, Nat.zero_add]; omega
+
+/-- Wire traversal using only address-bit zero tests and decrements, not Nat decoding.
+A wire dispatch costs one, plus the explicitly counted address operations. -/
+def readBinaryWire : List Bool → List Bool → Counted Bool
+  | [], _ => ⟨false, 1⟩
+  | b :: bs, address =>
+    let zero := zeroAddress address
+    if zero.value then ⟨b, zero.steps+1⟩
+    else
+      let next := predAddress address
+      let tail := readBinaryWire bs next.value
+      ⟨tail.value, zero.steps+next.steps+tail.steps+1⟩
+
+theorem readBinaryWire_value (wires address : List Bool) :
+    (readBinaryWire wires address).value = (readWire wires (PrimeModularGates.decode address)).value := by
+  induction wires generalizing address with
+  | nil => rfl
+  | cons b bs ih =>
+    by_cases hd : PrimeModularGates.decode address = 0
+    · have hz := (zeroAddress_iff address).mpr hd
+      simp only [readBinaryWire, hz, ↓reduceIte, hd, readWire]
+    · have hz : (zeroAddress address).value = false := by
+        apply Bool.eq_false_iff.mpr
+        intro h
+        exact hd ((zeroAddress_iff address).mp h)
+      have hpos : 0 < PrimeModularGates.decode address := Nat.pos_of_ne_zero hd
+      have hdec := predAddress_decode address hpos
+      have hw : PrimeModularGates.decode address = Nat.succ (PrimeModularGates.decode address-1) := by omega
+      simp only [readBinaryWire, hz, Bool.false_eq_true, ↓reduceIte, ih, hdec]
+      conv_rhs => rw [hw]
+      rfl
+
+theorem readBinaryWire_steps_refine (wires address : List Bool) :
+    (readBinaryWire wires address).steps ≤
+      (5*address.length+3)*(readWire wires (PrimeModularGates.decode address)).steps := by
+  induction wires generalizing address with
+  | nil => simp only [readBinaryWire, readWire, Nat.mul_one]; omega
+  | cons b bs ih =>
+    by_cases hd : PrimeModularGates.decode address = 0
+    · have hz := (zeroAddress_iff address).mpr hd
+      simp only [readBinaryWire, hz, ↓reduceIte, hd, readWire, zeroAddress_steps, Nat.mul_one]
+      omega
+    · have hz : (zeroAddress address).value = false := by
+        apply Bool.eq_false_iff.mpr
+        intro h
+        exact hd ((zeroAddress_iff address).mp h)
+      have hpos : 0 < PrimeModularGates.decode address := Nat.pos_of_ne_zero hd
+      have hdec := predAddress_decode address hpos
+      have hw : PrimeModularGates.decode address = Nat.succ (PrimeModularGates.decode address-1) := by omega
+      have hread : (readWire (b :: bs) (PrimeModularGates.decode address)).steps =
+          (readWire bs (PrimeModularGates.decode address-1)).steps+1 := by
+        conv_lhs => rw [hw]
+        rfl
+      have ht := ih (predAddress address).value
+      rw [predAddress_length, hdec] at ht
+      have hp := predAddress_steps_le address
+      simp only [readBinaryWire, hz, Bool.false_eq_true, ↓reduceIte, zeroAddress_steps, hread]
+      nlinarith
+
+theorem readBinaryWire_steps_le (wires address : List Bool) :
+    (readBinaryWire wires address).steps ≤
+      (5*address.length+3)*(min (PrimeModularGates.decode address) wires.length+1) := by
+  simpa only [readWire_steps] using readBinaryWire_steps_refine wires address
+
+theorem readBinaryWire_encode (wires : List Bool) (k i : ℕ) (hi : i < 2^k) :
+    (readBinaryWire wires (PrimeModularGates.encode k i)).value = wires.getD i false := by
+  rw [readBinaryWire_value, readWire_value, PrimeModularGates.encode_mod, Nat.mod_eq_of_lt hi]
+
+theorem readBinaryWire_encode_steps (wires : List Bool) (k i : ℕ) (hi : i < 2^k) :
+    (readBinaryWire wires (PrimeModularGates.encode k i)).steps ≤ (5*k+3)*(min i wires.length+1) := by
+  simpa only [PrimeModularGates.encode_length, PrimeModularGates.encode_mod, Nat.mod_eq_of_lt hi] using
+    readBinaryWire_steps_le wires (PrimeModularGates.encode k i)
+
+end BinaryAddressLookup
+
 end TensorBoundaryBounds.BooleanNetlist

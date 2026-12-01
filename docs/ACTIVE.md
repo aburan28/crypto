@@ -1172,4 +1172,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Encode Howell netlists in fixed-width bit storage (Codex, started 2026-12-01, branch codex/howell-bit-storage-20261201, PR #6321)
 
-- [ ] Implement binary-address wire lookup and bit-list cost refinement (Codex, started 2026-12-01, branch codex/binary-wire-lookup-20261201)
+- [x] Implement binary-address wire lookup and bit-list cost refinement (Codex, started 2026-12-01, branch codex/binary-wire-lookup-20261201, PR #6325)
