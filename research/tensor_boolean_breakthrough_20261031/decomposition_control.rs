@@ -88,6 +88,8 @@ fn decompose(
     c: &mut CollectionWork,
     w: &mut Work,
 ) -> Option<[usize; 2]> {
+    // Abstract source predicates and Point-value loads, not CPU instructions.
+    w.oracle_identity_tests += 1;
     if q.is_none() {
         c.identity_rejections += 1;
         return None;
@@ -97,9 +99,16 @@ fn decompose(
     for i in 0..F {
         for j in 0..F {
             c.pair_candidates += 1;
+            w.oracle_base_reads += 2;
+            w.oracle_pair_tests += 1;
             if let (Some((x, _)), Some((y, _))) = (base[i], base[j]) {
-                if x != y && add(base[i], base[j], w) == q {
-                    return Some([i, j]);
+                w.oracle_x_tests += 1;
+                if x != y {
+                    w.oracle_base_reads += 2;
+                    w.oracle_sum_tests += 1;
+                    if add(base[i], base[j], w) == q {
+                        return Some([i, j]);
+                    }
                 }
             }
         }
@@ -641,6 +650,26 @@ mod tests {
             outcome.phases.verification.certificate_point_tests,
             u64::from(outcome.result.is_some())
         );
+        assert_eq!(w.oracle_identity_tests, c.draws);
+        assert_eq!(w.oracle_pair_tests, c.pair_candidates);
+        assert_eq!(
+            w.oracle_base_reads,
+            2 * (w.oracle_pair_tests + w.oracle_sum_tests)
+        );
+        assert!(w.oracle_x_tests <= w.oracle_pair_tests);
+        assert!(w.oracle_sum_tests <= w.oracle_x_tests);
+        assert_eq!(
+            w.oracle_identity_tests,
+            outcome.phases.collection.oracle_identity_tests
+        );
+        assert_eq!(
+            w.oracle_base_reads,
+            outcome.phases.collection.oracle_base_reads
+        );
+        assert_eq!(
+            w.oracle_sum_tests,
+            outcome.phases.collection.oracle_sum_tests
+        );
         assert_eq!(c.accepted, c.retained + c.trailing_accepted);
         assert_eq!(c.draws, c.accepted + c.decomposition_failures);
         assert_eq!(w.collection_zero_cells, F as u64 * c.retained);
@@ -669,6 +698,40 @@ mod tests {
             outcome.phases.collection.collection_tag_copied_cells
         );
         assert!(c.peak_retained_cells <= ((F + S) * (F + 4)) as u64);
+    }
+    #[test]
+    fn oracle_rejection_and_early_success_counts() {
+        let mut c = CollectionWork::default();
+        let mut w = Work::default();
+        let base = factor_base(&mut Work::default());
+        assert_eq!(decompose(None, &base, &mut c, &mut w), None);
+        assert_eq!(w.oracle_identity_tests, 1);
+        assert_eq!(w.oracle_pair_tests, 0);
+        assert_eq!(w.oracle_base_reads, 0);
+        let mut c = CollectionWork::default();
+        let mut w = Work::default();
+        assert_eq!(decompose(P, &[None; F], &mut c, &mut w), None);
+        assert_eq!(w.oracle_pair_tests, (F * F) as u64);
+        assert_eq!(w.oracle_base_reads, (2 * F * F) as u64);
+        assert_eq!(w.oracle_x_tests, 0);
+        assert_eq!(w.oracle_sum_tests, 0);
+        let mut c = CollectionWork::default();
+        let mut w = Work::default();
+        assert_eq!(decompose(P, &[P; F], &mut c, &mut w), None);
+        assert_eq!(w.oracle_pair_tests, (F * F) as u64);
+        assert_eq!(w.oracle_x_tests, (F * F) as u64);
+        assert_eq!(w.oracle_sum_tests, 0);
+        assert_eq!(w.point_add, 0);
+        let target = add(base[0], base[6], &mut Work::default());
+        let mut c = CollectionWork::default();
+        let mut w = Work::default();
+        assert_eq!(decompose(target, &base, &mut c, &mut w), Some([0, 6]));
+        assert_eq!(w.oracle_identity_tests, 1);
+        assert_eq!(w.oracle_pair_tests, 7);
+        assert_eq!(w.oracle_x_tests, 3);
+        assert_eq!(w.oracle_sum_tests, 1);
+        assert_eq!(w.oracle_base_reads, 16);
+        assert_eq!(w.point_add, 1);
     }
     #[test]
     fn certificate_checks_retain_short_circuit_costs() {

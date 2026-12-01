@@ -47,6 +47,8 @@ work_counters! {
     collection_tag_copied_cells, collection_row_pushes, collection_tag_pushes,
     assembly_copied_cells, assembly_reads, assembly_writes,
     certificate_reads, certificate_tests, certificate_point_tests,
+    oracle_identity_tests, oracle_base_reads, oracle_pair_tests,
+    oracle_x_tests, oracle_sum_tests,
 }
 // Arithmetic operations on the fixed toy residues. Calls and their underlying
 // reductions are separate counters, NOT additive units of one runtime total.
