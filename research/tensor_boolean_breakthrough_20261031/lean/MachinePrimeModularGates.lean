@@ -987,4 +987,81 @@ theorem fourRowConcreteArithmeticHowell_along_production_schedule
     PrimeAdditiveGateCost writeBitCost conversionBitCost
     primeAdditiveGateCost_le_lengthQuadratic writeBound conversionBound
 
+/-! ### Canonical residue refinement for the Howell arithmetic operations
+
+These interfaces prove the arithmetic result after canonical input extraction.
+The gate counts exclude extraction, memory, and conversion costs. -/
+
+
+def canonicalResidueWord {N : ℕ} [NeZero N] (a : ZMod N) :
+    Word (Nat.size N + 1) := ofNatWord (Nat.size N + 1) a.val
+
+theorem canonicalResidueWord_nat {N : ℕ} [NeZero N] (a : ZMod N) :
+    wordNat (canonicalResidueWord a) = a.val := by
+  rw [canonicalResidueWord, ofNatWord_nat, Nat.mod_eq_of_lt]
+  have h := a.val_lt.trans (Nat.lt_size_self N)
+  have hp : 0 < 2 ^ Nat.size N := pow_pos (by decide) _
+  rw [pow_succ]
+  omega
+
+theorem canonicalResidueWord_capacity (N : ℕ) :
+    2 * N ≤ 2 ^ (Nat.size N + 1) := by
+  have h := Nat.lt_size_self N
+  rw [pow_succ]
+  omega
+
+def canonicalPrimeModAddCircuit {N : ℕ} [NeZero N] (a b : ZMod N) :
+    Gated (Word (Nat.size N + 1)) :=
+  modAddWord N (canonicalResidueWord a) (canonicalResidueWord b)
+
+def canonicalPrimeModNegCircuit {N : ℕ} [NeZero N] (a : ZMod N) :
+    Gated (Word (Nat.size N + 1)) := modNegWord N (canonicalResidueWord a)
+
+def canonicalPrimeModSubCircuit {N : ℕ} [NeZero N] (a b : ZMod N) :
+    Gated (Word (Nat.size N + 1)) :=
+  modSubWord N (canonicalResidueWord a) (canonicalResidueWord b)
+
+theorem canonicalPrimeModAddCircuit_value {N : ℕ} [NeZero N] (a b : ZMod N) :
+    wordValueMod N (canonicalPrimeModAddCircuit a b).value = a + b := by
+  unfold wordValueMod canonicalPrimeModAddCircuit
+  rw [modAddWord_nat _ _ (NeZero.pos N) (canonicalResidueWord_capacity N)
+    (by simpa [canonicalResidueWord_nat] using a.val_lt)
+    (by simpa [canonicalResidueWord_nat] using b.val_lt)]
+  simp [canonicalResidueWord_nat, ZMod.natCast_mod]
+
+theorem canonicalPrimeModNegCircuit_value {N : ℕ} [NeZero N] (a : ZMod N) :
+    wordValueMod N (canonicalPrimeModNegCircuit a).value = -a := by
+  have hWidth : N < 2 ^ (Nat.size N + 1) := by
+    have h := canonicalResidueWord_capacity N
+    have hp := NeZero.pos N
+    omega
+  unfold wordValueMod canonicalPrimeModNegCircuit
+  rw [modNegWord_nat _ (NeZero.pos N) hWidth
+    (by simpa [canonicalResidueWord_nat] using a.val_lt)]
+  rw [canonicalResidueWord_nat, ZMod.natCast_mod, Nat.cast_sub a.val_lt.le]
+  simp
+
+theorem canonicalPrimeModSubCircuit_value {N : ℕ} [NeZero N] (a b : ZMod N) :
+    wordValueMod N (canonicalPrimeModSubCircuit a b).value = a - b := by
+  unfold wordValueMod canonicalPrimeModSubCircuit
+  rw [modSubWord_nat _ _ (NeZero.pos N) (canonicalResidueWord_capacity N)
+    (by simpa [canonicalResidueWord_nat] using a.val_lt)
+    (by simpa [canonicalResidueWord_nat] using b.val_lt)]
+  rw [canonicalResidueWord_nat, canonicalResidueWord_nat, ZMod.natCast_mod]
+  simp [Nat.cast_sub b.val_lt.le, sub_eq_add_neg]
+
+@[simp] theorem canonicalPrimeModAddCircuit_gates {N : ℕ} [NeZero N]
+    (a b : ZMod N) :
+    (canonicalPrimeModAddCircuit a b).gates = 14 * (Nat.size N + 1) := by
+  exact modAddWord_gates N _ _
+
+@[simp] theorem canonicalPrimeModNegCircuit_gates {N : ℕ} [NeZero N]
+    (a : ZMod N) :
+    (canonicalPrimeModNegCircuit a).gates = 10 * (Nat.size N + 1) + 1 := by
+  exact modNegWord_gates N _
+
+@[simp] theorem canonicalPrimeModSubCircuit_gates {N : ℕ} [NeZero N]
+    (a b : ZMod N) :
+    (canonicalPrimeModSubCircuit a b).gates = 24 * (Nat.size N + 1) + 1 := by
+  exact modSubWord_gates N _ _
 end TensorBoundaryBounds.PrimeModularGates
