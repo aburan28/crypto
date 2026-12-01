@@ -2620,8 +2620,8 @@ mod tests {
         let f = Fp64::new(p);
         let one = f.one();
         let minus_one = f.from_u64(p - 1);
-        let ring = GTowerRing {
-            field: f,
+        let mut ring = GTowerRing {
+            field: f.clone(),
             rules: vec![GSquareRule {
                 next: None,
                 a: f.zero(),
@@ -2631,10 +2631,15 @@ mod tests {
             }],
             n_free: 1,
         };
-        let x = mono(0, [1, 0, 0, 0]);
-        let y = mono(1, [0; MAX_FREE]);
-        let xy = mono(1, [1, 0, 0, 0]);
-        let x2 = mono(0, [2, 0, 0, 0]);
+        let exponents = |degree| {
+            let mut free = [0; MAX_FREE];
+            free[0] = degree;
+            free
+        };
+        let x = mono(0, exponents(1));
+        let y = mono(1, exponents(0));
+        let xy = mono(1, exponents(1));
+        let x2 = mono(0, exponents(2));
         let dense = Elem::from_poly(GPoly::from_terms(&f, vec![(y, minus_one), (ONE, one)]));
 
         let col_of = [xy, x]
@@ -2669,6 +2674,12 @@ mod tests {
         assert!(matches!(sparse.vals, Cow::Owned(_)));
         assert_eq!(sparse.cols, [0, 2]);
         assert_eq!(sparse.vals.as_ref(), [one, minus_one]);
+
+        // A different square rule makes the same multiplication cancel.
+        ring.rules[0].c = one;
+        ring.rules[0].d = f.zero();
+        let zero = form_matrix_row(&ring, &dense, y, &col_of, true);
+        assert!(zero.cols.is_empty() && zero.vals.is_empty());
     }
 
     fn bounded_fixture(p: u64, sum: u64) -> (GTowerRing<Fp64>, Vec<GPoly<u64>>, TowerF4Options) {
