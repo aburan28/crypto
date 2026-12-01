@@ -2245,4 +2245,80 @@ theorem fieldHowellWordStore4_gates_le_cubic {width N L : ℕ}
   have hs := Nat.mul_self_le_mul_self hw
   have hsc : (L + 1)^2 ≤ (L + 1)^3 := by nlinarith
   nlinarith
+
+/-! ### Canonical integer Howell interface -/
+
+theorem recoverWordStore4_reduced {width N : ℕ} (cells : Fin 4 → Fin 4 → Word width)
+    (hN : 0 < N) (hc : 2*N ≤ 2^width) (hr : ∀ r c, wordNat (cells r c) < N) :
+    wordNat (recoverWordStore4 N cells).value.1 < N := by
+  simp only [recoverWordStore4, muxWord_value]
+  split
+  · simpa only [ofNatWord_nat, Nat.zero_mod] using hN
+  · apply modMulWords_reduced _ _ hN hc
+    rw [modSubWord_nat _ _ hN hc
+      (by simpa only [ofNatWord_nat, Nat.zero_mod] using hN)
+      (by simpa only [readWordStore4_value] using hr _ (wordIndex2 false true))]
+    exact Nat.mod_lt _ hN
+
+theorem fieldHowellWordStore4_reduced {width N : ℕ} (cells : Fin 4 → Fin 4 → Word width)
+    (hN : 0 < N) (hc : 2*N ≤ 2^width) (hr : ∀ r c, wordNat (cells r c) < N) :
+    wordNat (fieldHowellWordStore4 N cells).value.1 < N := by
+  simp only [fieldHowellWordStore4]
+  exact recoverWordStore4_reduced _ hN hc (twoStageWordStore4_reduced cells hN hc hr)
+
+/-- Integer interpretation of result wires. This does not execute modular
+reduction; reduced-output correctness justifies reading the natural word value.
+Runtime decoding, integer allocation and Option construction are not gate costs. -/
+def decodeIntegerWord {width : ℕ} (result : Word width × Bool) : Option ℤ :=
+  if result.2 then none else some (wordNat result.1 : ℤ)
+
+theorem decodeIntegerWord_eq_map {width N : ℕ} [NeZero N] (result : Word width × Bool)
+    (hr : wordNat result.1 < N) :
+    decodeIntegerWord result = (decodeOptionalWord N result).map (fun z => (z.val : ℤ)) := by
+  have hv : (wordValueMod N result.1).val = wordNat result.1 := by
+    simp only [wordValueMod, ZMod.val_natCast, Nat.mod_eq_of_lt hr]
+  cases h : result.2 <;>
+    simp only [decodeIntegerWord, decodeOptionalWord, h, Bool.false_eq_true,
+      ↓reduceIte, Option.map_some, Option.map_none, hv]
+
+theorem fieldHowellWordStore4_integer {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → Word width) (hc : 2*N ≤ 2^width)
+    (hr : ∀ r c, wordNat (cells r c) < N) :
+    decodeIntegerWord (fieldHowellWordStore4 N cells).value =
+      PrimeHowell.primeHowell (fun r c => wordValueMod N (cells r c)) := by
+  rw [decodeIntegerWord_eq_map _ (fieldHowellWordStore4_reduced cells (NeZero.pos N) hc hr),
+    fieldHowellWordStore4_value cells hc hr]
+  rfl
+
+theorem fieldHowellWordStore4_integer_spec {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → Word width) (hc : 2*N ≤ 2^width)
+    (hr : ∀ r c, wordNat (cells r c) < N) :
+    ECDLP.L114.HowellSpec (fun r c => wordValueMod N (cells r c))
+      (decodeIntegerWord (fieldHowellWordStore4 N cells).value) := by
+  rw [fieldHowellWordStore4_integer cells hc hr]
+  exact PrimeHowell.primeHowell_spec _
+
+/-- Canonical input specialization. The count covers the Boolean circuit after
+input materialization. It excludes encoding, construction and output decoding. -/
+def canonicalHowellWordCircuit {N : ℕ} [NeZero N] (values : Fin 4 → Fin 4 → ZMod N) :
+    Gated (Word (Nat.size N + 1) × Bool) :=
+  fieldHowellWordStore4 N (fun r c => canonicalResidueWord (values r c))
+
+theorem canonicalHowellWordCircuit_integer {N : ℕ} [NeZero N] [Fact N.Prime]
+    (values : Fin 4 → Fin 4 → ZMod N) :
+    decodeIntegerWord (canonicalHowellWordCircuit values).value = PrimeHowell.primeHowell values := by
+  rw [canonicalHowellWordCircuit, fieldHowellWordStore4_integer _
+    (canonicalResidueWord_capacity N) (canonicalStore_reduced values)]
+  simp [wordValueMod, canonicalResidueWord_nat]
+
+theorem canonicalHowellWordCircuit_spec {N : ℕ} [NeZero N] [Fact N.Prime]
+    (values : Fin 4 → Fin 4 → ZMod N) :
+    ECDLP.L114.HowellSpec values (decodeIntegerWord (canonicalHowellWordCircuit values).value) := by
+  rw [canonicalHowellWordCircuit_integer]
+  exact PrimeHowell.primeHowell_spec values
+
+theorem canonicalHowellWordCircuit_gates_le {N L : ℕ} [NeZero N]
+    (values : Fin 4 → Fin 4 → ZMod N) (hBits : Nat.size N ≤ L) :
+    (canonicalHowellWordCircuit values).gates ≤ 5742 * (L + 1)^3 := by
+  exact fieldHowellWordStore4_gates_le_cubic _ (by omega) hBits
 end TensorBoundaryBounds.PrimeModularGates
