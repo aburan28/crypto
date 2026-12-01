@@ -35,8 +35,11 @@ while read -r i; do
   done
   cmpdirs "$D/A" "$D/B" || die "KILL-CORRECTNESS: arm B output differs from arm A on t$id"
   python3 -I -c 'import json,sys
-k=("pipeline_wall_ns_practicality_only",)
-a,b=[{q:v for q,v in json.load(open(f)).items() if q not in k} for f in sys.argv[1:3]]
+def strip(o):
+    if isinstance(o,dict): return {q:strip(v) for q,v in o.items() if not q.endswith("wall_ns") and q!="pipeline_wall_ns_practicality_only"}
+    if isinstance(o,list): return [strip(v) for v in o]
+    return o
+a,b=[strip(json.load(open(f))) for f in sys.argv[1:3]]
 sys.exit(0 if a==b else 1)' "$D/A/pipeline.summary.json" "$S1/out/t$id/pipeline.summary.json" || die "PC1: arm A does not reproduce run 1 on t$id"
   if [ "$pos" -lt 2 ]; then
     mkdir -p "$D/B0"; timed "t$id-B0" "$B" prepare "$pub" "$cs" "$D/B0" || die "PC0 run failed on t$id"
