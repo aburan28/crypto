@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Optimize generic F4 residual rows on S59 (Codex, started 2026-12-01, branch codex/s59-f4-residual-rows, PR #6265)
+- [x] Optimize and replay generic F4 residual rows on S59 (Codex, completed 2026-12-01, PR #6265). All 33,216 attempted targets retained paired outcomes. The row changes remain opt-in and the local performance targets remain unmet.
 - [x] Compile subtraction with verified no-borrow output (Codex, started 2026-12-01, branch codex/howell-subtract-netlist-20261201)
 - [x] Compile ripple-carry addition with ordered sum/carry outputs (Codex, started 2026-12-01, branch codex/howell-ripple-netlist-20261201)
 - [x] Compile full adder with verified sum/carry outputs (Codex, started 2026-12-01, branch codex/howell-adder-netlist-20261201)
