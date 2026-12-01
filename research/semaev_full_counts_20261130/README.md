@@ -25,7 +25,15 @@ an object nobody has matched.
 |--:|--:|--:|:--|--:|--:|:--|
 | 3 | 2 | **13** | [2, 2, 2] | 4 | **5** | passes on 20 fresh points |
 | 4 | 4 | **439** | [4, 4, 4, 4] | 12 | **43** | passes on 20 fresh points |
-| 5 | 8 | *(running)* | | | *(running)* | |
+| 5 | 8 | **54,757** at p = 1009 | [8, 8, 8, 8, 8] | 32 | **1,097** | passes on 20 fresh points |
+
+At n = 5 the p = 1009 count is **54,757 x-monomials and 1,097 e-monomials**, 20 and 3
+fewer than the scratch values 54,777 and 1,100. That is the expected small-prime effect:
+a coefficient divisible by p vanishes, and there are about 54,777/1009 ≈ 54 expected
+x-vanishes and 1,100/1009 ≈ 1.1 expected e-vanishes at this p (Poisson noise). The
+generic counts therefore remain 54,777 and 1,100; a second prime (10,007) is running to
+confirm that they reappear. The n = 5 assemble (one linear solve over all e-monomials)
+is the slow part; the nine slices take under a second.
 
 The n = 3 and n = 4 values are exactly the scratch values quoted in the survey, now produced
 by a checked-in tool. For n = 4 that settles the `43` against FHJRV's `36` **for this object**:
