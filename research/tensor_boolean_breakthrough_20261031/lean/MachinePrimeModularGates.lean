@@ -1142,4 +1142,60 @@ theorem pricedFermatPrimeHowell_circuit_cubic {N : ℕ} [NeZero N] [Fact N.Prime
   have hSub : 33 * (24 * (L + 1) + 1) ≤ 825 * (L + 1) ^ 3 := by nlinarith
   have hZero : 12 * (L + 2) ≤ 24 * (L + 1) ^ 3 := by nlinarith
   nlinarith
+
+/-! ### Fixed four-row word-store reads -/
+
+/-- Little-endian two-bit address of one of four fixed input words. -/
+def wordIndex2 (lo hi : Bool) : Fin 4 :=
+  ⟨lo.toNat + 2 * hi.toNat, by cases lo <;> cases hi <;> decide⟩
+
+/-- Three word multiplexers. Input wires and fanout carry no gate charge. -/
+def readFourWords {width : ℕ} (lo hi : Bool) (cells : Fin 4 → Word width) :
+    Gated (Word width) :=
+  let lower := muxWord lo (cells 1) (cells 0)
+  let upper := muxWord lo (cells 3) (cells 2)
+  let output := muxWord hi upper.value lower.value
+  ⟨output.value, lower.gates + upper.gates + output.gates⟩
+
+theorem readFourWords_value {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Word width) :
+    (readFourWords lo hi cells).value = cells (wordIndex2 lo hi) := by
+  cases lo <;> cases hi <;> simp [readFourWords, muxWord_value, wordIndex2]
+
+@[simp] theorem readFourWords_gates {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Word width) :
+    (readFourWords lo hi cells).gates = 9 * width := by
+  simp [readFourWords]
+  omega
+
+/-- Read one word from sixteen already-materialized input words. All four
+column selectors are built, followed by the row selector. This circuit does
+not account for input materialization, allocation, or sequential control. -/
+def readWordStore4 {width : ℕ} (rowLo rowHi colLo colHi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) : Gated (Word width) :=
+  let rows := fun r => readFourWords colLo colHi (cells r)
+  let output := readFourWords rowLo rowHi (fun r => (rows r).value)
+  ⟨output.value, (rows 0).gates + (rows 1).gates +
+    (rows 2).gates + (rows 3).gates + output.gates⟩
+
+theorem readWordStore4_value {width : ℕ} (rowLo rowHi colLo colHi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (readWordStore4 rowLo rowHi colLo colHi cells).value =
+      cells (wordIndex2 rowLo rowHi) (wordIndex2 colLo colHi) := by
+  simp only [readWordStore4, readFourWords_value]
+
+@[simp] theorem readWordStore4_gates {width : ℕ} (rowLo rowHi colLo colHi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (readWordStore4 rowLo rowHi colLo colHi cells).gates = 45 * width := by
+  simp only [readWordStore4, readFourWords_gates]
+  omega
+
+/-- The concrete read fits the earlier ledger's quadratic read allowance
+when the stored words have at most L+1 bits and L is positive. -/
+theorem readWordStore4_gates_le_scheduled {width L : ℕ}
+    (rowLo rowHi colLo colHi : Bool) (cells : Fin 4 → Fin 4 → Word width)
+    (hWidth : width ≤ L + 1) (hL : 1 ≤ L) :
+    (readWordStore4 rowLo rowHi colLo colHi cells).gates ≤ 29 * (L + 1)^2 := by
+  rw [readWordStore4_gates]
+  nlinarith
 end TensorBoundaryBounds.PrimeModularGates
