@@ -33,15 +33,20 @@ pub enum Relation {
     SemaevS3SmallX,
     /// Chained S3 (sparse S4) with the small-x factor base, m = 3.
     ChainedS3SmallX,
+    /// X-only differential addition with the small-x factor base, m = 2:
+    /// `x_R x_D (x2-x1)^2 = (x1 x2 - a)^2 - 4b(x1+x2)`, no ordinates in the
+    /// sum, no inversion. `D` is a free auxiliary difference point.
+    XOnlySmallX,
 }
 
 impl Relation {
     /// Every relation, in report order.
-    pub const ALL: [Relation; 4] = [
+    pub const ALL: [Relation; 5] = [
         Relation::GroupLawHash,
         Relation::GroupLawSmallX,
         Relation::SemaevS3SmallX,
         Relation::ChainedS3SmallX,
+        Relation::XOnlySmallX,
     ];
 
     /// Stable name.
@@ -51,6 +56,7 @@ impl Relation {
             Self::GroupLawSmallX => "grouplaw-smallx",
             Self::SemaevS3SmallX => "semaev-s3-smallx",
             Self::ChainedS3SmallX => "chained-s3-smallx",
+            Self::XOnlySmallX => "xonly-smallx",
         }
     }
 
@@ -174,6 +180,48 @@ pub fn chained_s3_small_x(
     encoder.finish(meter)
 }
 
+/// X-only differential addition: `A1 + A2 = R` checked through
+/// `x_R x_D (x2-x1)^2 = (x1 x2 - a)^2 - 4b(x1+x2)` with a free auxiliary
+/// difference point `D`. No ordinates enter the sum and no inversion is used.
+pub fn xonly_small_x(
+    curve: &Curve,
+    low_bits: usize,
+    target: &Point,
+    multiplier: Multiplier,
+    meter: &mut Meter,
+) -> Result<Network> {
+    if !curve.in_subgroup(target, meter)? {
+        return Err(invalid("target outside the subgroup"));
+    }
+    let width = curve.modulus().bits() as usize;
+    let mut encoder = Encoder::new();
+    encoder.set_multiplier(multiplier);
+    let a1 = encoder.input_point_small_x(curve, low_bits, meter)?;
+    let a2 = encoder.input_point_small_x(curve, low_bits, meter)?;
+    let difference = encoder.input_point(curve, false, meter)?;
+    let xr = match target {
+        Point::Affine { x, .. } => x,
+        Point::Infinity => return Err(invalid("target must be affine")),
+    };
+    let xr = Encoder::constant(width, xr)?;
+    let q = curve.modulus().clone();
+    let t1 = encoder.modular_multiply(&a1.x, &a2.x, &q, meter)?;
+    let a_const = Encoder::constant(width, curve.a())?;
+    let t2 = encoder.modular_subtract(&t1, &a_const, &q, meter)?;
+    let t3 = encoder.modular_multiply(&t2, &t2, &q, meter)?;
+    let s = encoder.modular_add(&a1.x, &a2.x, &q, meter)?;
+    let four_b = (BigUint::from(4u32) * curve.b()) % curve.modulus();
+    let four_b = Encoder::constant(width, &four_b)?;
+    let t4 = encoder.modular_multiply(&four_b, &s, &q, meter)?;
+    let rhs = encoder.modular_subtract(&t3, &t4, &q, meter)?;
+    let dx = encoder.modular_subtract(&a2.x, &a1.x, &q, meter)?;
+    let d2 = encoder.modular_multiply(&dx, &dx, &q, meter)?;
+    let lhs = encoder.modular_multiply(&xr, &difference.x, &q, meter)?;
+    let lhs = encoder.modular_multiply(&lhs, &d2, &q, meter)?;
+    encoder.assert_equal(&lhs, &rhs, meter)?;
+    encoder.finish(meter)
+}
+
 /// Build the named relation. `bases` is used by `GroupLawHash` only.
 pub fn build(
     relation: Relation,
@@ -190,6 +238,7 @@ pub fn build(
         Relation::GroupLawSmallX => group_law_small_x(curve, low_bits, target, multiplier, meter),
         Relation::SemaevS3SmallX => semaev_s3_small_x(curve, low_bits, target, multiplier, meter),
         Relation::ChainedS3SmallX => chained_s3_small_x(curve, low_bits, target, multiplier, meter),
+        Relation::XOnlySmallX => xonly_small_x(curve, low_bits, target, multiplier, meter),
     }
 }
 
