@@ -61,3 +61,22 @@ x-only relation is lower by ~20% at both sizes. The width floor is still ~2b:
 no sub-`sqrt(r)` oracle. The x-only differential addition is the best encoding
 in the crate at the tested sizes, but it is a constant-factor size reduction,
 not a change of regime.
+
+## `xonly-smalld`: the difference point in the small-x base (width–coverage trade)
+
+`Relation::XOnlySmallD` also draws the auxiliary difference point `D` from the
+small-x base, i.e. `R = A1 + A2` with `A1, A2, A1 − A2` all of small abscissa.
+
+| b | multiplier | lower | min-fill upper | edges |
+|---:|---|---:|---:|---:|
+| 8 | schoolbook | 19 | 77 | 8,936 |
+| 12 | schoolbook | 26 | 118 | 14,822 |
+| 16 | schoolbook | 32 | 197 | 29,058 |
+
+Against `xonly-smallx` (20/27/35 lower, 82/116/220 upper) the width is lower
+(lower-bound slope 1.63 vs 1.94 per bit) because the high bits of `D` become
+constants. It is a coverage trade rather than a free lever: the three-term
+relation holds for a random target with probability about `|FB|³/r² = 1/√r`,
+so an oracle built on it would need `r` targets per relation. At the
+coverage an oracle needs (`|FB| = √r`, about one decomposition per target)
+the width is back at ~2b.
