@@ -7222,6 +7222,13 @@ pub enum SplitRule {
     /// turns its cubic-system loss into a win, while costing the
     /// from-scratch engine 25% more on the quadratic rungs.
     HighestFree,
+    /// Per-node look-ahead (lane `research/ic_f4_node_branching_20261201`):
+    /// the occurring free variable whose two branch substitutions leave the
+    /// fewest monomials in total over the current system; ties go to the
+    /// highest index (the `HighestFree` tie-break).  Costs a substitution
+    /// pass per candidate, charged to the `bitop/v1` tally.  Off by default;
+    /// `SOLVER_SPLIT_RULE=shrink`.
+    ShrinkMost,
     /// The rule the engine runs best with, resolved once the engine is
     /// known ([`SolveOptions::resolve`]): `HighestFree` under
     /// `InheritedF4`, `LowestFree` otherwise — so the pre-round default
@@ -7240,6 +7247,7 @@ pub fn split_rule_default() -> SplitRule {
         Some("mom") => SplitRule::MinTermWeight,
         Some("highest") => SplitRule::HighestFree,
         Some("lowest") => SplitRule::LowestFree,
+        Some("shrink") => SplitRule::ShrinkMost,
         _ => SplitRule::Auto,
     }
 }
@@ -7297,7 +7305,7 @@ fn choose_split(
     bitop_tally::word_ops(2 * (assignment.len() as u64).div_ceil(8));
     if !matches!(
         rule,
-        SplitRule::LowestFree | SplitRule::Auto | SplitRule::HighestFree
+        SplitRule::LowestFree | SplitRule::Auto | SplitRule::HighestFree | SplitRule::ShrinkMost
     ) {
         bitop_tally::word_ops(
             system
@@ -7322,6 +7330,27 @@ fn choose_split(
                 .find(|&v| assignment[v].is_none() && occurring & bit(v as u32) != 0)
                 .unwrap_or(lowest),
         );
+    }
+    if rule == SplitRule::ShrinkMost {
+        let occurring = occurring_vars(system);
+        let mut best: Option<(usize, usize)> = None; // (variable, monomials left)
+        for v in (0..assignment.len()).rev() {
+            if assignment[v].is_some() || occurring & bit(v as u32) == 0 {
+                continue;
+            }
+            let mut left = 0usize;
+            for value in [false, true] {
+                for p in system {
+                    bitop_tally::word_ops(bitop_tally::poly::substitute(p.terms.len()));
+                    left += p.substitute(v as u32, value).terms.len();
+                }
+            }
+            // strict `<` while scanning downwards: ties keep the highest index
+            if best.is_none_or(|(_, b)| left < b) {
+                best = Some((v, left));
+            }
+        }
+        return Some(best.map_or(lowest, |b| b.0));
     }
     let mut score = vec![0f64; assignment.len()];
     for p in system {

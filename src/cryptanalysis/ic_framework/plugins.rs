@@ -7601,13 +7601,18 @@ mod wwalk_pipeline_tests {
                 }
             }
         }
-        // The plain walk table still packs coefficients in 32 bits.
+        // The plain walk table packs coefficients in 62 bits too (u128 word,
+        // since 2026-12-01), so it plans at r ≈ 2^39 and still refuses a
+        // bound beyond 2^62.
         let r = 1u64 << 39;
         let opts = crate::cryptanalysis::ic_boundary::WalkOpts {
             g_jumps: true,
             grow: 2,
         };
-        assert!(crate::cryptanalysis::ic_boundary::wwalk_plan_check(r, 2.0, 16, opts).is_err());
+        assert!(crate::cryptanalysis::ic_boundary::wwalk_plan_check(r, 2.0, 16, opts).is_ok());
+        assert!(
+            crate::cryptanalysis::ic_boundary::wwalk_plan_check_bits(r, 2.0, 16, opts, 32).is_err()
+        );
         assert!(crate::cryptanalysis::ic_boundary::wwalk_plan_check_bits(
             r,
             2.0,
