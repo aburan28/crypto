@@ -162,8 +162,58 @@ The assembly probe is `/workspace/scratch/threshold-probe.lean`. Only the
 admission lemma opens `ProductionStageAdmissible` to extract its index-zero
 clause, and only the prefix-window lemma opens `redInp`/`EdgeInp.len` to read
 the field-length summand. No limit or trusted-native changes are used.
-Validation for these additions is pending the integrated build and audit;
-the earlier 1,841-declaration receipt above predates these additions.
+Validation: integrated build passes 9,702 jobs; the complete gate passes
+1,847 theorem declarations with zero trusted native proofs. All six endpoint
+axiom outputs use only `propext`, `Classical.choice` and `Quot.sound`.
+Receipts: `/workspace/scratch/threshold-proof-gate` and
+`/workspace/scratch/threshold-axioms.log`, code commit `fc3e05a945`.
+
+### One arity across prefix queries (2026-12-01)
+
+`UniformPrefixSchedule` chooses one arity from field bit length `n` by checking
+production admission at every length in `[n,10n]`. A positive admitted stage
+also satisfies `T1(r) <= n`; stage zero is retained for totality on small
+inputs. Every fixed stage is eventually admitted, so the resulting computable
+`PrefixGrowingSchedule` grows without bound.
+
+`prefix_long_engine_runtime` proves: for every `k >= 1`, there is one `C`
+such that, for every input `x` and prefix `tau`, with `n = Nat.size x.1`,
+`n >= 4`, `n >= T1(0)`, and `r = PrefixGrowingSchedule n`, a `Good (r+1)`
+query started in `FrameIn'` executes the direct `engCmd r` in at most
+`C * 2^(n/k)` source steps. The arity is fixed across all prefixes of that
+input. The coefficient is independent of the input, prefix and frame state.
+
+This command omits `engFullH`'s arity-dependent short-input decision tree.
+The source definition `L92_LookOk.lookCmd` embeds a tree whose run theorem
+charges the visited path, not constructing the table. The new threshold guard
+makes the long-engine theorem applicable directly. It does not prove a cost
+bound for constructing the remaining command syntax or computing the outer
+schedule, and it does not claim an executable complete ECDLP implementation.
+Bit simulation, collection, coverage under this new schedule, matrix work,
+semantic composition and complete-round charging remain separate obligations.
+
+| Declaration | Instance / inherited theorem | Extra premises or scope |
+| --- | --- | --- |
+| `PrefixStageAdmissible`, `PrefixGrowingSchedule` | Finite Boolean admission, `Nat.findGreatest` | Computable definition; evaluation cost not proved |
+| `prefixGrowingSchedule_admissible_at` | Existing production admission over the finite interval | `n <= L <= 10n` |
+| `prefixGrowingSchedule_long` | New guard read from the admission predicate | `T1(0) <= n` |
+| `prefixGrowingSchedule_eventually_unbounded` | `productionExplicitExponent_eventually_unit`, `Nat.le_findGreatest` | No asymptotic premise added |
+| `prefix_engine_envelope_uniform` | Existing polynomial envelope and `Factoring.Aux.pow_absorb`; finite sums cover small inputs | Uniform over the full prefix-length interval |
+| `prefix_long_engine_runtime` | `L92.len_red_ub`, `concrete_long_engine_uniform_coefficient`, preceding envelope | `Good`, `FrameIn'`, `n >= 4`, `n >= T1(0)`; source execution cost only |
+
+The owning structures are the existing natural-valued engine envelope,
+production-admission predicate and command semantics. The new instance is the
+window schedule. Generic power, division and finite-sum laws are reused as
+stated; no new asymptotic closure law or curve representation is introduced.
+Only the admission facts open the new predicate; the runtime endpoint opens
+`redInp`/`EdgeInp.len` to read their field-length summand. The assembly probe
+`/workspace/scratch/prefix-window-probe.lean` passes at default proof limits.
+Integrated build passes 9,703 jobs; all seven new theorem axiom outputs use
+only `propext`, `Classical.choice` and `Quot.sound`. Receipts:
+`/workspace/scratch/prefix-window-build.log` and
+`/workspace/scratch/prefix-window-axioms.log`. The complete gate for this
+module is pending; the 1,847-declaration receipt above predates it. Lean 4.35.0 and dependency overlays are
+unchanged; no new proof-limit or trusted-native settings are used.
 
 ## Outcome
 
