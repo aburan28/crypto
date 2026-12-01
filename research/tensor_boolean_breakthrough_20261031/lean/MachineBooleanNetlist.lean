@@ -3038,4 +3038,109 @@ theorem compilePivot_first {width : ℕ} (f t lo hi : ℕ)
   rw [hlo, hhi]
   exact PrimeModularGates.pivotAddressWordStore4_first _ _ cells (hempty.symm.trans he)
 
+/-! ### Pivot-value retrieval with preserved selection outputs -/
+
+def pivotReadStage (f t lo hi : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) : CompiledWord :=
+  let p := compilePivot f t lo hi cells
+  compileReadStore 1 0 (lo+p.gates.length) (hi+p.gates.length)
+    (fun r c => shiftRefs (cells r c) p.gates.length)
+
+/-- Outputs are the pivot word followed by low/high row address bits and the empty flag.
+The read is unconditional, including when the column is empty. -/
+def compileReadPivot (f t lo hi : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) : CompiledWord :=
+  let p := compilePivot f t lo hi cells
+  let r := pivotReadStage f t lo hi cells
+  ⟨p.gates ++ r.gates, r.outputs ++ shiftRefs [1,0,2] r.gates.length⟩
+
+theorem pivotReadStage_lengths (f t lo hi width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) :
+    (pivotReadStage f t lo hi cells).gates.length = 45*width ∧
+      (pivotReadStage f t lo hi cells).outputs.length = width := by
+  apply compileReadStore_lengths
+  intro r c
+  simp only [shiftRefs_length, hc]
+
+theorem compileReadPivot_lengths (f t lo hi width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) :
+    (compileReadPivot f t lo hi cells).gates.length = 85*width+16 ∧
+      (compileReadPivot f t lo hi cells).outputs.length = width+3 := by
+  have hr := pivotReadStage_lengths f t lo hi width cells hc
+  simp only [compileReadPivot, List.length_append, shiftRefs_length,
+    List.length_cons, List.length_nil, hr.1, hr.2, compilePivot_length f t lo hi width cells hc]
+  constructor
+  · omega
+  · trivial
+
+theorem pivotReadStage_value (f t lo hi width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (wires : List Bool) (hc : ∀ r c, (cells r c).length = width) :
+    let pw := eval (compilePivot f t lo hi cells).gates wires
+    readOutputs (eval (pivotReadStage f t lo hi cells).gates pw)
+      (pivotReadStage f t lo hi cells).outputs =
+      readOutputs wires (cells (PrimeModularGates.wordIndex2 (pw.getD 1 false) (pw.getD 0 false))
+        (PrimeModularGates.wordIndex2 (wires.getD lo false) (wires.getD hi false))) := by
+  dsimp only
+  rw [pivotReadStage, compileReadStore_value _ _ _ _ width _ _ (by intro r c; simp [hc]),
+    eval_getD_old, eval_getD_old, read_shiftRefs]
+
+theorem compileReadPivot_value {width : ℕ} (f t lo hi : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true) :
+    (runCompiled (compileReadPivot f t lo hi refs) wires).value =
+      let a := (PrimeModularGates.pivotAddressWordStore4 (wires.getD lo false) (wires.getD hi false) cells).value
+      (PrimeModularGates.readPivotWordStore4 (wires.getD lo false) (wires.getD hi false) cells).value.1.val ++
+        [a.1.1, a.1.2, a.2] := by
+  have hlen : ∀ r c, (refs r c).length = width := by
+    intro r c
+    simpa only [readOutputs, List.length_map, (cells r c).property] using congrArg List.length (hc r c)
+  have hp := compilePivot_matches_pivotAddressWordStore4 f t lo hi refs wires cells hc hf ht
+  have hlo := congrArg (fun p : (Bool × Bool) × Bool => p.1.1) hp
+  have hhi := congrArg (fun p : (Bool × Bool) × Bool => p.1.2) hp
+  have he := congrArg (fun p : (Bool × Bool) × Bool => p.2) hp
+  dsimp only at hlo hhi he ⊢
+  rw [runCompiled_value]
+  simp only [compileReadPivot, eval_append, readOutputs, List.map_append]
+  change readOutputs _ (pivotReadStage f t lo hi refs).outputs ++ readOutputs _ (shiftRefs [1,0,2] _) = _
+  rw [pivotReadStage_value f t lo hi width refs wires hlen, read_shiftRefs]
+  simp only [readOutputs, List.map_cons, List.map_nil, hlo, hhi, he,
+    PrimeModularGates.readPivotWordStore4, PrimeModularGates.readWordStore4_value]
+  rw [← hc]
+  rfl
+
+theorem compileReadPivot_valid (f t lo hi width size : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (hc : ∀ r c, (cells r c).length = width)
+    (hf : f < size) (ht : t < size) (hlo : lo < size) (hhi : hi < size)
+    (href : ∀ r c, ∀ i ∈ cells r c, i < size) :
+    WellFormed size (compileReadPivot f t lo hi cells).gates ∧
+      ∀ i ∈ (compileReadPivot f t lo hi cells).outputs,
+        i < size+(compileReadPivot f t lo hi cells).gates.length := by
+  let p := compilePivot f t lo hi cells
+  let r := pivotReadStage f t lo hi cells
+  have hp := compilePivot_valid f t lo hi width size cells hc hf ht hlo hhi href
+  have hl : p.gates.length = 40*width+16 := compilePivot_length f t lo hi width cells hc
+  have hr := compileReadStore_valid 1 0 (lo+p.gates.length) (hi+p.gates.length) width (size+p.gates.length)
+    (fun a b => shiftRefs (cells a b) p.gates.length) (by intro a b; simp [hc])
+    (by omega) (by omega) (by omega) (by omega) (fun a b => shiftRefs_valid _ size _ (href a b))
+  have hs := shiftRefs_valid [1,0,2] (size+p.gates.length) r.gates.length (by simp; omega)
+  constructor
+  · exact (wellFormed_append _ _ _).mpr ⟨hp.1, hr.1⟩
+  · intro i hi
+    simp only [compileReadPivot, List.mem_append] at hi
+    rcases hi with hi | hi
+    · have h := hr.2 i hi
+      simpa only [compileReadPivot, pivotReadStage, p, r, List.length_append, Nat.add_assoc] using h
+    · have h := hs i hi
+      simpa only [compileReadPivot, pivotReadStage, p, r, List.length_append, Nat.add_assoc] using h
+
+theorem compileReadPivot_steps_le (f t lo hi width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (wires : List Bool) (hc : ∀ r c, (cells r c).length = width) :
+    let g := 85*width+16
+    (runCompiled (compileReadPivot f t lo hi cells) wires).steps ≤
+      2+g*(2*wires.length+2*g+5)+(width+3)*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (compileReadPivot f t lo hi cells) wires
+  rw [(compileReadPivot_lengths f t lo hi width cells hc).1,
+    (compileReadPivot_lengths f t lo hi width cells hc).2] at h
+  exact h
+
 end TensorBoundaryBounds.BooleanNetlist
