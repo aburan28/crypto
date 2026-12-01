@@ -43,6 +43,8 @@ work_counters! {
     matrix_row_swaps, pivot_tests, pivot_membership_tests,
     vector_reads, vector_writes, vector_zero_cells,
     howell_reads, howell_writes, howell_copied_cells, howell_pivot_tests,
+    collection_zero_cells, collection_row_reads, collection_row_writes,
+    collection_tag_copied_cells, collection_row_pushes, collection_tag_pushes,
 }
 // Arithmetic operations on the fixed toy residues. Calls and their underlying
 // reductions are separate counters, NOT additive units of one runtime total.

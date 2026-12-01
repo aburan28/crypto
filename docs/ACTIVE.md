@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Count retained relation/tag storage and trailing accepts (Codex, started 2026-12-01, branch codex/ecdlp-collection-costs-20261201).
+- [ ] Count retained relation/tag storage and trailing accepts (Codex, started 2026-12-01, branch codex/ecdlp-collection-costs-20261201, PR #6371).
 
 - [x] Count Howell recovery searches and logical storage (Codex, started 2026-12-01, branch codex/ecdlp-howell-costs-20261201, PR #6370).
 

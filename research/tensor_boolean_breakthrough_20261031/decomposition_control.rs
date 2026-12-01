@@ -24,6 +24,12 @@ struct CollectionWork {
     pair_candidates: u64,
     decomposition_failures: u64,
     accepted: u64,
+    retained: u64,
+    planted: u64,
+    trailing_accepted: u64,
+    // Maximum live scalar entries in retained rows/tags, excluding capacity,
+    // metadata, base points, matrices in later phases and diagnostic transcripts.
+    peak_retained_cells: u64,
     exhausted: u64,
     singular: u64,
     missing_scalar: u64,
@@ -396,27 +402,42 @@ fn solve_planted_trace(
                     // pricing later draws even after the selected rows fill.
                     // This oracle ignores history; the shift is already zero.
                     if rows.len() == F + S {
+                        c.trailing_accepted += 1;
                         record_draw(trace, Some(labels), F + S, a, &[0; F], presented);
                         continue;
                     }
+                    c.retained += 1;
+                    w.collection_zero_cells += F as u64;
                     let mut row = vec![0; F];
                     for label in labels {
+                        w.collection_row_reads += 1;
+                        w.collection_row_writes += 1;
                         row[label] = add_mod(row[label], 1, N, &mut w)
                     }
                     // The first f accepted rows are planted; rejected draws
                     // never advance the planted index.
                     if rows.len() < F {
+                        c.planted += 1;
+                        w.collection_row_reads += 1;
+                        w.collection_row_writes += 1;
                         let index = rows.len();
                         row[index] = sub_mod(row[index], reduce(nu, N, &mut w), N, &mut w);
                     }
                     let reconstructed = row.iter().zip(base).fold(None, |sum, (&n, p)| {
+                        w.collection_row_reads += 1;
                         let term = smul(n, p, &mut w);
                         add(sum, term, &mut w)
                     });
                     assert_eq!(reconstructed, ev, "planted row relation");
                     record_draw(trace, Some(labels), rows.len(), a, &row, presented);
+                    w.collection_row_pushes += 1;
                     rows.push(row);
+                    w.collection_tag_copied_cells += a.len() as u64;
+                    w.collection_tag_pushes += 1;
                     tags.push(a.to_vec());
+                    c.peak_retained_cells = c
+                        .peak_retained_cells
+                        .max((rows.len() * F + tags.len() * 4) as u64);
                 }
             }
         }
@@ -532,6 +553,58 @@ pub(super) fn emit_fixtures() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn assert_collection_ledger(outcome: &Outcome) {
+        let c = &outcome.collection;
+        let w = &outcome.arithmetic;
+        assert_eq!(c.accepted, c.retained + c.trailing_accepted);
+        assert_eq!(c.draws, c.accepted + c.decomposition_failures);
+        assert_eq!(w.collection_zero_cells, F as u64 * c.retained);
+        assert_eq!(
+            w.collection_row_reads,
+            (F as u64 + 2) * c.retained + c.planted
+        );
+        assert_eq!(w.collection_row_writes, 2 * c.retained + c.planted);
+        assert_eq!(w.collection_tag_copied_cells, 4 * c.retained);
+        assert_eq!(w.collection_row_pushes, c.retained);
+        assert_eq!(w.collection_tag_pushes, c.retained);
+        assert_eq!(
+            w.collection_zero_cells,
+            outcome.phases.collection.collection_zero_cells
+        );
+        assert_eq!(
+            w.collection_row_reads,
+            outcome.phases.collection.collection_row_reads
+        );
+        assert_eq!(
+            w.collection_row_writes,
+            outcome.phases.collection.collection_row_writes
+        );
+        assert_eq!(
+            w.collection_tag_copied_cells,
+            outcome.phases.collection.collection_tag_copied_cells
+        );
+        assert!(c.peak_retained_cells <= ((F + S) * (F + 4)) as u64);
+    }
+    #[test]
+    fn partial_and_trailing_collection_storage() {
+        let target = smul(7, P, &mut Work::default());
+        let mut saw_partial = false;
+        let mut saw_trailing = false;
+        for cap in [0, 1, 17, 128, DRAW_CAP] {
+            for shifts in [0, 1, 2] {
+                let outcome = solve_planted(target, cap, shifts);
+                assert_collection_ledger(&outcome);
+                if outcome.collection.rounds == 0 || cap == 0 {
+                    assert_eq!(outcome.collection.peak_retained_cells, 0);
+                }
+                saw_partial |=
+                    outcome.collection.retained > 0 && outcome.collection.retained < (F + S) as u64;
+                saw_trailing |= outcome.collection.trailing_accepted > 0;
+            }
+        }
+        assert!(saw_partial);
+        assert!(saw_trailing);
+    }
     #[test]
     fn matrix_kernel_storage_and_search_contracts() {
         let mut w = Work::default();
@@ -598,6 +671,19 @@ mod tests {
         for expected in 1..N {
             let q = smul(expected, P, &mut Work::default());
             let outcome = solve_planted(q, DRAW_CAP, N);
+            assert_collection_ledger(&outcome);
+            assert_eq!(
+                outcome.collection.retained,
+                (F + S) as u64 * outcome.collection.rounds
+            );
+            assert_eq!(
+                outcome.collection.planted,
+                F as u64 * outcome.collection.rounds
+            );
+            assert_eq!(
+                outcome.collection.peak_retained_cells,
+                ((F + S) * (F + 4)) as u64
+            );
             let answer = outcome.result.expect("exhausted declared control");
             assert_eq!(answer.scalar, expected);
             let w = &outcome.arithmetic;
