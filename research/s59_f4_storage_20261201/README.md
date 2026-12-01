@@ -184,3 +184,25 @@ build and 2,652 KiB for the focused build, with identical signed relations
 and solver counters. Relative to the original frozen executable, the focused
 build used 59.4% less repeated-run peak RSS. These were local one-worker
 measurements. [Footprint experiment](https://github.com/isogeny-labs/crypto/pull/6309) [pcc:unverified]
+
+### Footprint confirmation
+
+In the 15-round local replay against the frozen solver, the default focused
+build used 62.6% less peak RSS cold and 58.6% less on repeated solves.
+Cold pooled throughput rose 23.4% amid large control variation. Repeated
+throughput fell 8.2%. With one codegen unit and streaming enabled, repeated
+throughput rose 8.4% and peak RSS fell 59.9%. This configuration retained over
+50% lower RSS on both fresh depth-four cases, with throughput increases of
+10.1% and 2.5%. The local memory target was met. The sustained throughput
+target remains open. [Complete result and settings](https://github.com/isogeny-labs/crypto/pull/6309) [pcc:unverified]
+
+All 122 paired cells preserved solver counters and signed relation outcomes.
+There were 45,616 timed attempts, 22,808 relation-producing attempts, and
+zero timeouts, oversize exits, child failures, or independent group-check
+failures. The general build also passed separate legacy u64 and P-521
+comparisons. Two-worker scaling is recorded separately in #6309.
+
+The raw workspace archive is `s59-pilot-footprint.tar.gz`, SHA-256
+`d426a918d6b1a3b828907d86b43ce2ab28fb3fba722a0356a97dd052db095407`.
+It contains the build and replay commands, source patch, full manifests and
+timed outputs, native stage traces, and sampled Linux memory maps.
