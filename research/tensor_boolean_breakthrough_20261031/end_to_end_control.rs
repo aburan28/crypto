@@ -7,6 +7,7 @@
 //! Emit Lean cross-check input: rustc --edition=2021 end_to_end_control.rs -o /tmp/e2e &&
 //! /tmp/e2e > /workspace/scratch/howell-e2e-fixtures.txt
 use std::fmt::Write;
+mod decomposition_control;
 type Point = Option<(u64, u64)>;
 type Row = [u64; 4];
 const P: Point = Some((5, 1));
@@ -196,6 +197,10 @@ fn solve(q: Point) -> Result<Solved, &'static str> {
     Ok(Solved { scalar, rows, work })
 }
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--decomposition") {
+        decomposition_control::emit_fixtures();
+        return;
+    }
     // Evaluator custody: expected scalars live here, outside solve's interface.
     // Output parser in Lean receives only public rows and claimed output scalar.
     for expected in 1..N {
