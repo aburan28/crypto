@@ -85,7 +85,7 @@ lean_lib TensorBoundaryBounds where
     `MachineRoundOutput, `MachinePrimeOrderSchedule, `MachinePrimeOrderOutput,
     `MachinePrimeHowell, `MachinePrimeHowellCost, `MachinePrimeHowellEagerCost,
     `MachinePrimeHowellBitCost, `MachinePrimeHowellFermatInverse,
-    `MachinePrimeHowellRowBound, `MachinePrimeModularGates,
+    `MachinePrimeHowellRowBound, `MachinePrimeModularGates, `MachineBooleanNetlist,
     `MachinePrimeRetry, `MachinePrimeCoverage,
     `MachinePrimeCoverageGrowth, `GrowingArityQuantifierGap,
     `GrowingArityDiagonalSchedule,
