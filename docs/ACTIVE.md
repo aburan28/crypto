@@ -1177,3 +1177,5 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Execute encoded gates with counted binary-reference lookup (Codex, started 2026-12-01, branch codex/binary-gate-execution-20261201, PR #6326)
 
 - [x] Compose full binary-reference program execution and gathering (Codex, started 2026-12-01, branch codex/binary-program-execution-20261201, PR #6331)
+
+- [ ] Connect concrete binary Howell execution to scheduled polynomial overhead (Codex, started 2026-12-01, branch codex/howell-binary-budget-20261201)
