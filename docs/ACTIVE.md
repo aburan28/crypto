@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Connect scheduled direct engine to the actual guarded oracle, including setup and rejected-prefix costs (Codex, started 2026-12-01, branch codex/ecdlp-prefix-oracle-20261201, PR #6438)
+- [ ] Connect scheduled direct engine to the actual guarded oracle, including setup and rejected-prefix costs (Codex, started 2026-12-01, branch codex/ecdlp-prefix-oracle-20261201, registration PR #6438; implementation PR #6445, full audit running)
 
 - [x] Transfer canonical coverage and draw budgets to the fixed-arity prefix schedule (Codex, started 2026-12-01, branch codex/ecdlp-prefix-coverage-20261201, registration PR #6434; implementation PR #6437, full audit PASS 1869)
 
