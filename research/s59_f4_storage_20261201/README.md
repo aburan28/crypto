@@ -29,17 +29,19 @@ git diff d73992506431d924af90b0b914cbb979a927b95b -- examples/pkm_tower_wide/wid
   git -C /tmp/s59-f4-baseline apply
 (cd /tmp/s59-f4-baseline && cargo build --locked --release --example pkm_tower_pilot)
 cargo build --locked --release --example pkm_tower_pilot
+cc -O2 -Wall -Wextra research/s59_f4_storage_20261201/measure.c -o /tmp/s59-f4-measure
 python3 research/s59_f4_storage_20261201/replay.py \
   --baseline /tmp/s59-f4-baseline/target/release/examples/pkm_tower_pilot \
   --candidate target/release/examples/pkm_tower_pilot \
-  --split historical --out /tmp/s59-f4-historical
+  --measure /tmp/s59-f4-measure --split historical --out /tmp/s59-f4-historical
 ```
 
 Use `--split development` for tuning and `--split held-out` after selecting
 a candidate. Save `rustc -Vv`, Cargo profile and flags, the two source revisions,
 and the complete output directory. The runner records the process high-water
 RSS via Linux `wait4`, including worker allocations and any reuse preparation,
-and wall time from before process creation through process exit. Native trace
+and monotonic wall time from before fork through process exit. A small native
+launcher keeps the Python controller’s inherited RSS out of the measurement. Native trace
 output includes construction, reduction and echelon times. Each cold process
 builds one set of curve and factor-base data and solves one planted and one
 random target, as in the historical replay. Each repeated process uses that

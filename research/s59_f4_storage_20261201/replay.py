@@ -8,7 +8,6 @@ import os
 from pathlib import Path
 import platform
 import subprocess
-import time
 
 
 ARMS = {
@@ -23,6 +22,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", type=Path, required=True)
     parser.add_argument("--candidate", type=Path, required=True)
+    parser.add_argument("--measure", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--matrix-only", action="store_true")
     parser.add_argument("--split", choices=("historical", "development", "held-out"), required=True)
@@ -31,7 +31,9 @@ def main():
     panel = json.loads(manifest)
     args.out.mkdir(parents=True, exist_ok=False)
     binary = {"baseline": args.baseline.resolve(), "candidate": args.candidate.resolve()}
+    measure = args.measure.resolve()
     identity = {
+        "measure_sha256": hashlib.sha256(measure.read_bytes()).hexdigest(),
         "manifest_sha256": hashlib.sha256(manifest).hexdigest(),
         "binary_sha256": {name: hashlib.file_digest(path.open("rb"), "sha256").hexdigest()
                           for name, path in binary.items()},
@@ -48,10 +50,10 @@ def main():
             for pair in ("borrow", "support", "combined"):
                 for index, arm in enumerate(("baseline", pair, pair, "baseline")):
                     prefix = args.out / f'{case["name"]}-{mode}-{pair}-{index}-{arm}'
-                    run(panel, case, count, arm, binary, prefix, args.matrix_only)
+                    run(panel, case, count, arm, binary, measure, prefix, args.matrix_only)
 
 
-def run(panel, case, count, arm, binary, prefix, matrix_only):
+def run(panel, case, count, arm, binary, measure, prefix, matrix_only):
     borrow, support = ARMS[arm]
     env = dict(os.environ, RAYON_NUM_THREADS=str(panel["workers"]),
                F4_TOWER_BORROW_COEFFICIENTS=borrow, F4_TOWER_SYMBOLIC_SUPPORT_ONLY=support,
@@ -69,17 +71,19 @@ def run(panel, case, count, arm, binary, prefix, matrix_only):
     ]
     if case["curve"] != "random":
         argv.extend(("--curve", case["curve"]))
+    usage_path = prefix.with_suffix(".usage")
     with prefix.with_suffix(".stdout").open("wb") as stdout, prefix.with_suffix(".stderr").open("wb") as stderr:
-        started = time.perf_counter_ns()
-        with subprocess.Popen(argv, env=env, stdout=stdout, stderr=stderr) as process:
-            _, status, usage = os.wait4(process.pid, 0)
-            process.returncode = os.waitstatus_to_exitcode(status)
-        elapsed = time.perf_counter_ns() - started
+        invocation = subprocess.run(
+            [measure, usage_path, *argv], env=env, stdout=stdout, stderr=stderr)
     record = {
         "argv": argv, "arm": arm, "case": case["name"], "targets": count * 2,
-        "workers": panel["workers"], "returncode": process.returncode,
-        "elapsed_ns": elapsed, "peak_process_rss_kib": usage.ru_maxrss,
+        "workers": panel["workers"], "measurement_returncode": invocation.returncode,
     }
+    if not usage_path.is_file():
+        prefix.with_suffix(".meta.json").write_text(json.dumps(record, indent=2) + "\n")
+        return
+    elapsed, rss, exit_code = map(int, usage_path.read_text().split())
+    record.update(returncode=exit_code, elapsed_ns=elapsed, peak_process_rss_kib=rss)
     output = prefix.with_suffix(".jsonl")
     rows = []
     if output.is_file():
@@ -103,8 +107,8 @@ def run(panel, case, count, arm, binary, prefix, matrix_only):
             distinct = set()
             successes = invalid = 0
             for row, result in zip(rows, recovered):
-                valid = {tuple(map(tuple, relation)) for relation in result.get("relations", [])
-                         if verify_group_equation(row, relation)}
+                valid = [tuple(map(tuple, relation)) for relation in result.get("relations", [])
+                         if verify_group_equation(row, relation)]
                 invalid += len(result.get("relations", [])) - len(valid)
                 successes += bool(valid)
                 distinct.update(valid)
