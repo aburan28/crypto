@@ -1180,4 +1180,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Connect concrete binary Howell execution to scheduled polynomial overhead (Codex, started 2026-12-01, branch codex/howell-binary-budget-20261201, PR #6333)
 
-- [ ] Run coordinate-only toy ECDLP collection and Howell recovery controls (Codex, started 2026-12-01, branch codex/ecdlp-end-to-end-control-20261201)
+- [x] Run coordinate-only toy ECDLP collection and Howell recovery controls (Codex, started 2026-12-01, branch codex/ecdlp-end-to-end-control-20261201, PR #6336)
