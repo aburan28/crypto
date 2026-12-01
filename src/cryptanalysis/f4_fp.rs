@@ -3352,7 +3352,11 @@ impl Packed {
         // it fills.  (Sizing it from the seed rows' total terms, an upper
         // bound, cost more in clearing than the probes saved: the rows share
         // most of their monomials.)  The columns and rows are the same.
-        let hint = 256;
+        let hint = if mono_hint_on() {
+            SYMBOLIC_COLS_HINT.with(|h| h.get()).max(256)
+        } else {
+            256
+        };
         let mut t = Interned {
             ids: MonoTable::with_capacity(hint),
             monos: Vec::with_capacity(hint),
@@ -3411,12 +3415,44 @@ impl Packed {
                 *x = col_of_id[*x as usize];
             }
         }
+        if mono_hint_on() {
+            SYMBOLIC_COLS_HINT.with(|h| h.set(t.monos.len()));
+        }
         let cols = order
             .into_iter()
             .map(|(_, id)| t.monos[id as usize])
             .collect();
         (extra, cols, rows)
     }
+}
+
+thread_local! {
+    /// The column count of this thread's last [`Packed::symbolic`] step: consecutive F4 steps have
+    /// similar widths, so the next step's interning table starts at this size instead of growing
+    /// (and rehashing) from 256.  Capacity never changes the ids, so the matrix is unchanged.
+    static SYMBOLIC_COLS_HINT: std::cell::Cell<usize> = const { std::cell::Cell::new(256) };
+}
+
+/// `F4_FP_LAZY_POLY=0` builds every new basis element as a full `Poly` again.
+fn lazy_poly_on() -> bool {
+    lazy_poly_resolved() && !visit_accounting_active()
+}
+
+/// The environment-resolved value behind [`lazy_poly_on`].
+fn lazy_poly_resolved() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("F4_FP_LAZY_POLY").as_deref() != Ok("0"))
+}
+
+/// `F4_FP_MONO_HINT=0` restores the fixed 256-slot starting table.
+fn mono_hint_on() -> bool {
+    mono_hint_resolved() && !visit_accounting_active()
+}
+
+/// The environment-resolved value behind [`mono_hint_on`].
+fn mono_hint_resolved() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("F4_FP_MONO_HINT").as_deref() != Ok("0"))
 }
 
 /// The state a step starts from, kept while the step runs so an in-step
@@ -5533,6 +5569,60 @@ fn fl_enabled() -> bool {
     *FL.get_or_init(|| std::env::var("F4_FP_FL").as_deref() != Ok("0"))
 }
 
+thread_local! {
+    /// All-zero `u64` accumulators reused by [`reduce_pairs_fl`]'s reducer rows.
+    static ACC_POOL: std::cell::RefCell<Vec<Vec<u64>>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// `F4_FP_ACC_POOL=0` turns the accumulator pool off (every reducer row allocates a zeroed buffer).
+fn acc_pool_on() -> bool {
+    acc_pool_resolved() && !visit_accounting_active()
+}
+
+/// The environment-resolved value behind [`acc_pool_on`]; an accounted call runs
+/// the frozen allocation path whatever it is.
+fn acc_pool_resolved() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("F4_FP_ACC_POOL").as_deref() != Ok("0"))
+}
+
+/// A zeroed accumulator of length `n`, from this thread's pool when one is there.  Pooled buffers
+/// are all zero (see [`acc_give`]), so shrinking or growing keeps them zero.
+fn acc_take(n: usize) -> Vec<u64> {
+    if !acc_pool_on() {
+        return vec![0u64; n];
+    }
+    let mut v = ACC_POOL.with(|p| p.borrow_mut().pop()).unwrap_or_default();
+    if v.len() > n {
+        v.truncate(n);
+    } else {
+        v.resize(n, 0);
+    }
+    debug_assert!(v.iter().all(|&x| x == 0));
+    v
+}
+
+/// Return a reducer accumulator to the pool.  Every nonzero entry lies at or right of `from`
+/// (the reducer's first free column past its lead), so clearing `[from..]` restores an all-zero
+/// buffer without touching the prefix.
+fn acc_give(mut v: Vec<u64>, from: usize) {
+    if !acc_pool_on() {
+        return;
+    }
+    let from = from.min(v.len());
+    debug_assert!(
+        v[..from].iter().all(|&x| x == 0),
+        "accumulator written left of its start"
+    );
+    v[from..].fill(0);
+    ACC_POOL.with(|p| {
+        let mut p = p.borrow_mut();
+        if p.len() < 64 {
+            p.push(v);
+        }
+    });
+}
+
 /// The pair rows reduced by the reducers, over the free columns, in the
 /// Faugère–Lachartre form (see the call site).  `reducer_at[c]` is the
 /// reducer led by column `c` or `u32::MAX`; `free_cols` is ascending.
@@ -5628,7 +5718,7 @@ fn reduce_pairs_fl(
     // `(acc, pending, in-block dependencies)` of one reducer against the
     // finished blocks
     let against_finished = |k: usize, block_start: usize, bprime: &Vec<Vec<u32>>| {
-        let mut acc = vec![0u64; n_free];
+        let mut acc = acc_take(n_free);
         let mut pending = 0usize;
         let mut later: Vec<(usize, u64)> = Vec::new();
         if fuse {
@@ -5756,6 +5846,9 @@ fn reduce_pairs_fl(
                 }
                 bprime[k] = row;
             }
+            for (&k, (acc, _, _)) in block.iter().zip(partial.iter_mut()) {
+                acc_give(std::mem::take(acc), bstart[k]);
+            }
             pp_add(PP_FLB_INBLOCK_PAR, pp_ops() - o1);
             continue;
         }
@@ -5777,6 +5870,7 @@ fn reduce_pairs_fl(
                 count_ops(ops);
                 mem_stat(1, ops as u64, st.0, st.1);
                 bprime[k] = acc.iter().map(|&x| fp.reduce(x) as u32).collect();
+                acc_give(std::mem::take(acc), bstart[k]);
                 continue;
             }
             // in-block dependencies are earlier in the block, so finished
@@ -5790,6 +5884,7 @@ fn reduce_pairs_fl(
                 }
             }
             bprime[k] = acc.iter().map(|&x| fp.reduce(x) as u32).collect();
+            acc_give(std::mem::take(acc), bstart[k]);
         }
         pp_add(PP_FLB_OLD_INBLOCK, pp_ops() - o1);
     }
@@ -6621,8 +6716,18 @@ fn add_lazy_range(acc: &mut [u64], pivot: &[u32], from: usize, to: usize, factor
 const MEM_K: usize = 16;
 
 /// Whether fused site `site` (0 deferred reduction, 1 `B'` build, 2
-/// blocked pair rows) is on.  Default on; `F4_FP_MEM=0` disables.
+/// blocked pair rows) is on for this call.  Default on; `F4_FP_MEM=0` disables.
+/// An accounted visitor call ([`solve_visit_accounted_v1`]) always runs the
+/// one-update path: `VisitAccountingV1` was frozen on it and has not reviewed
+/// the fused passes' memory and operation charges, so its preflight requires
+/// the resolved default ([`mem_site_resolved`]) and the call itself turns the
+/// fused sites off on its thread.
 fn mem_site(site: usize) -> bool {
+    mem_site_resolved(site) && !visit_accounting_active()
+}
+
+/// The process-wide, environment-resolved value behind [`mem_site`].
+fn mem_site_resolved(site: usize) -> bool {
     static ON: std::sync::OnceLock<[bool; 3]> = std::sync::OnceLock::new();
     ON.get_or_init(|| {
         let on = std::env::var("F4_FP_MEM").as_deref() != Ok("0")
@@ -6882,8 +6987,8 @@ unsafe fn fused_avx512<const N: usize>(
 ) {
     use std::arch::x86_64::{
         __m256i, __m512i, _mm256_loadu_si256, _mm512_add_epi64, _mm512_cvtepu32_epi64,
-        _mm512_loadu_si512, _mm512_mul_epu32, _mm512_set1_epi64, _mm512_storeu_si512,
-        _mm_prefetch, _MM_HINT_T0,
+        _mm512_loadu_si512, _mm512_mul_epu32, _mm512_set1_epi64, _mm512_storeu_si512, _mm_prefetch,
+        _MM_HINT_T0,
     };
     let mut m = [_mm512_set1_epi64(0); N];
     let mut ptr = [std::ptr::null::<u32>(); N];
@@ -8089,6 +8194,13 @@ fn f4_with_arithmetic(
         && packed_enabled())
     .then(|| Packed::new(n_vars));
     let mut lm_packed: Option<Vec<u128>> = packed.as_ref().map(|_| Vec::new());
+    // New basis elements of a plain packed run stay packed (`F4_FP_LAZY_POLY=0` opts out):
+    // `basis` holds a one-term stub (the leading term), and the packed terms and coefficients
+    // live here and in `packed`.  During a packed run only the leading term of a basis element is
+    // read (pairs, criteria, divisibility); its matrix rows take the coefficients from this map,
+    // and `report` expands the alive elements.  Elements that die are never expanded.
+    let lazy_polys: std::cell::RefCell<FxMap<usize, (Vec<u128>, Vec<u64>)>> =
+        std::cell::RefCell::new(FxMap::default());
     // `learned` is (solving_degree_max, max_cols_to_solution, steps_to_solution).
     let report = |basis: &[Poly],
                   alive: &[bool],
@@ -8105,11 +8217,20 @@ fn f4_with_arithmetic(
         let b: Vec<Poly> = if inconsistent {
             vec![vec![(vec![0; n_vars], 1)]]
         } else {
+            let lazy = lazy_polys.borrow();
             basis
                 .iter()
+                .enumerate()
                 .zip(alive)
                 .filter(|(_, &a)| a)
-                .map(|(f, _)| f.clone())
+                .map(|((k, f), _)| match lazy.get(&k) {
+                    Some((t, c)) => t
+                        .iter()
+                        .zip(c)
+                        .map(|(&m, &v)| (unpack(m, n_vars), v))
+                        .collect(),
+                    None => f.clone(),
+                })
                 .collect()
         };
         let (dff, dlf, ddreg, dfalls) = if opts.record_hilbert_diagnostics
@@ -8886,11 +9007,17 @@ fn f4_with_arithmetic(
             // runs) are cheaper on one thread than handed to the pool: the
             // hand-off wakes a worker and waits for it, which costs more than
             // building a few short rows.
+            let lazy_guard = lazy_polys.borrow();
+            let lazy_map: &FxMap<usize, (Vec<u128>, Vec<u64>)> = &lazy_guard;
             let to_sparse = |(rc, &idx): (Vec<u32>, &usize)| -> Vec<(u32, u64)> {
-                rc.into_iter()
-                    .zip(&basis[idx])
-                    .map(|(c, (_, v))| (c, *v))
-                    .collect()
+                match lazy_map.get(&idx) {
+                    Some((_, coef)) => rc.into_iter().zip(coef).map(|(c, &v)| (c, v)).collect(),
+                    None => rc
+                        .into_iter()
+                        .zip(&basis[idx])
+                        .map(|(c, (_, v))| (c, *v))
+                        .collect(),
+                }
             };
             let sparse: Vec<Vec<(u32, u64)>> = if row_cols.len() * cols_packed.len() > PAR_WORK {
                 row_cols.into_par_iter().zip(&idxs).map(to_sparse).collect()
@@ -9704,8 +9831,23 @@ fn f4_with_arithmetic(
         // new polynomials: rows whose pivot column is not an input leading monomial
         let (account_basis, control) = account.phase_scope(VisitAccountingPhaseV1::BasisCleanup);
         account_or_abort!(control);
+        let lazy_now = lazy_poly_on()
+            && matches!(account, VisitAccount::Off)
+            && opts.resource_limits.is_none()
+            && opts.checkpoint.is_none()
+            && opts.checkpoint_stop_after.is_none()
+            && opts.checkpoint_in_step.is_none()
+            && opts.checkpoint_stop_in_rref.is_none()
+            && matches!(trace, TraceMode::Off)
+            && matches!(cols, Cols::Packed(..))
+            && packed
+                .as_ref()
+                .is_some_and(|p| p.terms.len() == basis.len());
+        let mut new_full: Vec<(Vec<u128>, Vec<u64>)> = Vec::new();
         // Monomials of free columns once: each `cols.get` unpacks/clones.
-        let free_mons: Vec<Vec<u32>> = if free_cols.len() * rows.len() > PAR_WORK {
+        let free_mons: Vec<Vec<u32>> = if lazy_now {
+            Vec::new()
+        } else if free_cols.len() * rows.len() > PAR_WORK {
             free_cols.par_iter().map(|&j| cols.get(j)).collect()
         } else {
             free_cols.iter().map(|&j| cols.get(j)).collect()
@@ -9729,13 +9871,31 @@ fn f4_with_arithmetic(
                 ));
             }
             new_terms += terms;
-            let mut poly: Poly = Vec::with_capacity(terms);
-            poly.extend(
-                row.iter()
-                    .enumerate()
-                    .filter(|(_, &v)| v != 0)
-                    .map(|(j, &v)| (free_mons[j].clone(), v)),
-            );
+            let poly: Poly = if lazy_now {
+                let Cols::Packed(cp, _) = &cols else {
+                    unreachable!("lazy polys need packed columns")
+                };
+                let mut t: Vec<u128> = Vec::with_capacity(terms);
+                let mut cf: Vec<u64> = Vec::with_capacity(terms);
+                for (j, &v) in row.iter().enumerate() {
+                    if v != 0 {
+                        t.push(cp[free_cols[j]]);
+                        cf.push(v);
+                    }
+                }
+                let stub = vec![(unpack(t[0], n_vars), cf[0])];
+                new_full.push((t, cf));
+                stub
+            } else {
+                let mut poly: Poly = Vec::with_capacity(terms);
+                poly.extend(
+                    row.iter()
+                        .enumerate()
+                        .filter(|(_, &v)| v != 0)
+                        .map(|(j, &v)| (free_mons[j].clone(), v)),
+                );
+                poly
+            };
             if total_degree(&poly[0].0) == 0 {
                 return report(
                     &basis,
@@ -9857,8 +10017,10 @@ fn f4_with_arithmetic(
             if let Some(lmp) = lm_packed.as_mut() {
                 // Batch the packed UPDATE calls: one path, no per-poly phase_scope.
                 let n = new_polys[0][0].0.len();
+                let mut new_full = new_full.into_iter();
                 for f in new_polys {
-                    basis_terms += f.len();
+                    let full = if lazy_now { new_full.next() } else { None };
+                    basis_terms += full.as_ref().map_or(f.len(), |(t, _)| t.len());
                     let k = basis.len();
                     let h = pack(&f[0].0);
                     let new = match gm_update_packed(
@@ -9886,8 +10048,15 @@ fn f4_with_arithmetic(
                     pairs_above_bound = above.len();
                     basis.push(f);
                     alive.push(true);
+                    if let Some((t, cf)) = full {
+                        let pk = packed.as_mut().expect("lazy polys need the packed basis");
+                        pk.lms.push(t[0]);
+                        pk.terms.push(t.clone());
+                        lazy_polys.borrow_mut().insert(k, (t, cf));
+                    }
                 }
             } else {
+                debug_assert!(!lazy_now, "lazy polys only on the batched packed path");
                 for f in new_polys {
                     basis_terms += f.len();
                     account_or_abort!(
@@ -9980,11 +10149,20 @@ fn f4_with_arithmetic(
     // again, so its polynomials are moved rather than copied term by term
     let (account_basis, control) = account.phase_scope(VisitAccountingPhaseV1::BasisCleanup);
     account_or_abort!(control);
+    let mut lazy = std::mem::take(&mut *lazy_polys.borrow_mut());
     let mut reduced: Vec<Poly> = std::mem::take(&mut basis)
         .into_iter()
+        .enumerate()
         .zip(&alive)
         .filter(|(_, &a)| a)
-        .map(|(f, _)| f)
+        .map(|((k, f), _)| match lazy.remove(&k) {
+            Some((t, c)) => t
+                .into_iter()
+                .zip(c)
+                .map(|(m, v)| (unpack(m, n_vars), v))
+                .collect(),
+            None => f,
+        })
         .collect();
     let ti = Instant::now();
     pp_dump("steps");
@@ -13579,8 +13757,9 @@ impl Drop for VisitAccountingSession<'_> {
     }
 }
 
-const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 45] = [
+const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 48] = [
     "F4_DEBUG",
+    "F4_FP_ACC_POOL",
     "F4_FP_BARRETT_SKIP",
     "F4_FP_BRANCH",
     "F4_FP_DEFERRED_CHUNK",
@@ -13593,6 +13772,7 @@ const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 45] = [
     "F4_FP_GM",
     "F4_FP_WIDE_DEFERRED",
     "F4_FP_LAZY_AVX2",
+    "F4_FP_LAZY_POLY",
     "F4_FP_LAZY_AVX512",
     "F4_FP_LAZY_SIMD",
     "F4_FP_LINEAR_INTERREDUCE",
@@ -13603,6 +13783,7 @@ const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 45] = [
     "F4_FP_MEM_C",
     "F4_FP_MEM_OLD",
     "F4_FP_MEM_STATS",
+    "F4_FP_MONO_HINT",
     "F4_FP_NARROW",
     "F4_FP_NARROW_ACC",
     "F4_FP_NORMALIZE_AFTER",
@@ -13749,7 +13930,10 @@ fn visit_accounting_resolved_configuration_error() -> Option<String> {
         || par_old()
         || par_prof()
         || mem_stats()
-        || (0..3).any(mem_site)
+        || !(0..3).all(mem_site_resolved)
+        || !acc_pool_resolved()
+        || !mono_hint_resolved()
+        || !lazy_poly_resolved()
         || !deferred_parallel()
         || stair_scan()
         || thread_ops_mode()
@@ -25220,23 +25404,40 @@ mod sibling_batch_tests {
             vec![(vec![1, 1], 1), (vec![1, 0], 7), (vec![0, 0], 29)],
             vec![(vec![0, 2], 1), (vec![1, 0], 11), (vec![0, 1], 3)],
         ];
-        super::super::jv_bitops::enable(false);
-        let (rep_off, trace_off) = f4_record(&system, 2, p, &opts);
+        // `F4Report::field_ops` is a difference of the process-wide counter, so
+        // F4 tests running in parallel leak into it (CI read 668 and 629 for
+        // 312).  Run both solves on one dedicated worker and compare that
+        // thread's own operation count, as the Hilbert-stop test does.
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(1)
+            .build()
+            .unwrap()
+            .install(|| {
+                let counted = || {
+                    FIELD_OPS_THREAD.with(|counter| {
+                        let before = counter.get();
+                        let (report, trace) = f4_record(&system, 2, p, &opts);
+                        (report, trace, counter.get() - before)
+                    })
+                };
+                super::super::jv_bitops::enable(false);
+                let (rep_off, trace_off, ops_off) = counted();
 
-        super::super::jv_bitops::enable(true);
-        super::super::jv_bitops::claim();
-        super::super::jv_bitops::set_moduli(p, p);
-        let _guard = super::super::jv_bitops::enter(super::super::jv_bitops::Phase::Descent);
-        let before = super::super::jv_bitops::snapshot();
-        let (rep_on, trace_on) = f4_record(&system, 2, p, &opts);
-        let delta = super::super::jv_bitops::snapshot().since(&before).total();
-        drop(_guard);
-        super::super::jv_bitops::enable(false);
+                super::super::jv_bitops::enable(true);
+                super::super::jv_bitops::claim();
+                super::super::jv_bitops::set_moduli(p, p);
+                let guard = super::super::jv_bitops::enter(super::super::jv_bitops::Phase::Descent);
+                let before = super::super::jv_bitops::snapshot();
+                let (rep_on, trace_on, ops_on) = counted();
+                let delta = super::super::jv_bitops::snapshot().since(&before).total();
+                drop(guard);
+                super::super::jv_bitops::enable(false);
 
-        assert_eq!(rep_off.field_ops, rep_on.field_ops);
-        assert_eq!(rep_off.basis, rep_on.basis);
-        assert_eq!(trace_off.steps.len(), trace_on.steps.len());
-        assert!(delta.get(super::super::jv_bitops::Kind::FieldMul) > rep_on.field_ops);
-        assert!(delta.get(super::super::jv_bitops::Kind::WordOp) > 0);
+                assert_eq!(ops_off, ops_on);
+                assert_eq!(rep_off.basis, rep_on.basis);
+                assert_eq!(trace_off.steps.len(), trace_on.steps.len());
+                assert!(delta.get(super::super::jv_bitops::Kind::FieldMul) > ops_on);
+                assert!(delta.get(super::super::jv_bitops::Kind::WordOp) > 0);
+            });
     }
 }

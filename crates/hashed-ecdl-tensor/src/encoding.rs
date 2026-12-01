@@ -86,6 +86,19 @@ pub enum Multiplier {
     Fourier,
     /// Schoolbook AND/ripple-adder gadget: Θ(d²) edges, every vertex of arity ≤ 5.
     Schoolbook,
+    /// Recursive Karatsuba AND/ripple-adder gadget: Θ(d^{log_2 3}) leaf
+    /// products, same low-arity arithmetic as schoolbook. Experimental; its
+    /// contraction width is measured by `tensor-treewidth` and is not part of
+    /// the manuscript's asymptotic claim.
+    Karatsuba,
+    /// Karatsuba with leaf width 4 (more recursion, more operand sharing).
+    Karatsuba4,
+    /// Karatsuba with leaf width 16 (less recursion, closer to schoolbook).
+    Karatsuba16,
+    /// Karatsuba splitting at one third of the word.
+    Karatsuba3,
+    /// Karatsuba splitting at one quarter of the word.
+    KaratsubaSplit4,
     /// Per product, whichever of the two gadgets has fewer graph ports for
     /// these operands (their widths and which bits are constants); ties go to
     /// Fourier. Schoolbook wins below roughly 20 bits, Fourier above, so large
@@ -213,6 +226,11 @@ impl Encoder {
         match self.multiplier {
             Multiplier::Fourier => self.integer_multiply(a, b, meter),
             Multiplier::Schoolbook => self.schoolbook_multiply(a, b, meter),
+            Multiplier::Karatsuba => self.karatsuba_multiply_split(a, b, 8, (1, 2), meter),
+            Multiplier::Karatsuba4 => self.karatsuba_multiply_split(a, b, 4, (1, 2), meter),
+            Multiplier::Karatsuba16 => self.karatsuba_multiply_split(a, b, 16, (1, 2), meter),
+            Multiplier::Karatsuba3 => self.karatsuba_multiply_split(a, b, 8, (1, 3), meter),
+            Multiplier::KaratsubaSplit4 => self.karatsuba_multiply_split(a, b, 8, (1, 4), meter),
             Multiplier::Auto => match self.smaller_multiplier(a, b, meter)? {
                 Multiplier::Schoolbook => self.schoolbook_multiply(a, b, meter),
                 _ => self.integer_multiply(a, b, meter),
@@ -1168,6 +1186,180 @@ impl Encoder {
             sum = Self::slice(&next, 0, width);
         }
         Ok(sum)
+    }
+
+    /// Recursive Karatsuba integer multiplication on equal-width words.
+    ///
+    /// The gadget uses only the schoolbook primitives (two-input ANDs and
+    /// ripple adders of arity at most five), so its primal-graph arity is
+    /// comparable to `schoolbook_multiply`. It is experimental: its purpose is
+    /// to measure whether the recursive operand sharing lowers the contraction
+    /// width; no asymptotic claim is made for it.
+    pub fn karatsuba_multiply(&mut self, a: &Word, b: &Word, meter: &Meter) -> Result<Word> {
+        self.karatsuba_multiply_split(a, b, 8, (1, 2), meter)
+    }
+
+    fn karatsuba_multiply_split(
+        &mut self,
+        a: &Word,
+        b: &Word,
+        base: usize,
+        split: (usize, usize),
+        meter: &Meter,
+    ) -> Result<Word> {
+        if a.width() == 0 || b.width() == 0 {
+            return Err(invalid("karatsuba input width"));
+        }
+        // Pad only to a common width, not to a power of two: the recursion
+        // handles arbitrary widths and the extra bits only add graph size.
+        let w = a.width().max(b.width());
+        let pa = Self::pad(a, w)?;
+        let pb = Self::pad(b, w)?;
+        let product = self.karatsuba_mul(&pa, &pb, base.max(2), split, meter)?;
+        let out_width = a
+            .width()
+            .checked_add(b.width())
+            .ok_or_else(|| overflow("karatsuba output"))?;
+        if product.width() < out_width {
+            return Err(integrity("karatsuba product width"));
+        }
+        Ok(Self::slice(&product, 0, out_width))
+    }
+
+    /// Build the **evaluation subgraph** of a Toom-3 multiplication as a
+    /// standalone network, for a width lower-bound measurement only. It is
+    /// not a valid multiplier (no interpolation): the four products below are
+    /// a subgraph of any full Toom-3 circuit, so a width lower bound here is a
+    /// lower bound for the full gadget.
+    pub fn toom3_evaluation_network(
+        bits: usize,
+        multiplier: Multiplier,
+        meter: &Meter,
+    ) -> Result<Network> {
+        let mut encoder = Encoder::new();
+        encoder.set_multiplier(multiplier);
+        let a = encoder.input_word(bits, meter)?;
+        let b = encoder.input_word(bits, meter)?;
+        let h = bits / 3;
+        if h == 0 {
+            return Err(invalid("toom3 proxy width"));
+        }
+        let hw = bits - 2 * h;
+        let a0 = Self::pad(&Self::slice(&a, 0, h), hw)?;
+        let a1 = Self::pad(&Self::slice(&a, h, h), hw)?;
+        let a2 = Self::slice(&a, 2 * h, hw);
+        let b0 = Self::pad(&Self::slice(&b, 0, h), hw)?;
+        let b1 = Self::pad(&Self::slice(&b, h, h), hw)?;
+        let b2 = Self::slice(&b, 2 * h, hw);
+        let sw = hw + 2;
+        let sum3 = |encoder: &mut Encoder, x: &Word, y: &Word, z: &Word| -> Result<Word> {
+            let x = Self::pad(x, sw)?;
+            let y = Self::pad(y, sw)?;
+            let z = Self::pad(z, sw)?;
+            let s = encoder.integer_add(&x, &y, meter)?;
+            let s = Self::slice(&s, 0, sw);
+            let s = encoder.integer_add(&s, &z, meter)?;
+            Ok(Self::slice(&s, 0, sw))
+        };
+        let sa = sum3(&mut encoder, &a0, &a1, &a2)?;
+        let sb = sum3(&mut encoder, &b0, &b1, &b2)?;
+        let a1s = Self::shift_left(&a1, 1, sw)?;
+        let a2s = Self::shift_left(&a2, 2, sw)?;
+        let b1s = Self::shift_left(&b1, 1, sw)?;
+        let b2s = Self::shift_left(&b2, 2, sw)?;
+        let a0p = Self::pad(&a0, sw)?;
+        let b0p = Self::pad(&b0, sw)?;
+        let s2a = encoder.integer_add(&a0p, &a1s, meter)?;
+        let s2a = Self::slice(&s2a, 0, sw);
+        let s2a = encoder.integer_add(&s2a, &a2s, meter)?;
+        let s2a = Self::slice(&s2a, 0, sw);
+        let s2b = encoder.integer_add(&b0p, &b1s, meter)?;
+        let s2b = Self::slice(&s2b, 0, sw);
+        let s2b = encoder.integer_add(&s2b, &b2s, meter)?;
+        let s2b = Self::slice(&s2b, 0, sw);
+        // Four of the five Toom-3 pointwise products (0, 1, 2, infinity).
+        let _p0 = encoder.multiply(&a0, &b0, meter)?;
+        let _p1 = encoder.multiply(&sa, &sb, meter)?;
+        let _p2 = encoder.multiply(&s2a, &s2b, meter)?;
+        let _pinf = encoder.multiply(&a2, &b2, meter)?;
+        encoder.finish(meter)
+    }
+
+    fn karatsuba_mul(
+        &mut self,
+        a: &Word,
+        b: &Word,
+        base: usize,
+        split: (usize, usize),
+        meter: &Meter,
+    ) -> Result<Word> {
+        if a.width() == 0 || a.width() != b.width() {
+            return Err(invalid("karatsuba recursion width"));
+        }
+        let w = a.width();
+        // Base case: schoolbook keeps the leaf gadgets at arity <= 5.
+        if w <= base {
+            return self.schoolbook_multiply(a, b, meter);
+        }
+        let mut h = (w * split.0 / split.1).max(1);
+        if h >= w {
+            h = w / 2;
+        }
+        let hw = w - h;
+        // a = a0 + 2^h a1, with a0 zero-padded to the high-half width.
+        let a0 = Self::pad(&Self::slice(a, 0, h), hw)?;
+        let a1 = Self::slice(a, h, hw);
+        let b0 = Self::pad(&Self::slice(b, 0, h), hw)?;
+        let b1 = Self::slice(b, h, hw);
+        let z0 = self.karatsuba_mul(&a0, &b0, base, split, meter)?;
+        let z2 = self.karatsuba_mul(&a1, &b1, base, split, meter)?;
+        let sa = self.integer_add(&a0, &a1, meter)?;
+        let sb = self.integer_add(&b0, &b1, meter)?;
+        let z1p = self.karatsuba_mul(&sa, &sb, base, split, meter)?;
+        // z1 = (a0+a1)(b0+b1) - z0 - z2, via a two's-complement add in W bits.
+        let big_w = 2 * w + 2;
+        let z0p = Self::pad(&z0, big_w)?;
+        let z2p = Self::pad(&z2, big_w)?;
+        let sum02 = self.integer_add(&z0p, &z2p, meter)?;
+        let sum02 = Self::slice(&sum02, 0, big_w);
+        let negated = self.not_word(&sum02, meter)?;
+        let one = Self::constant(big_w, &BigUint::one())?;
+        let neg = self.integer_add(&negated, &one, meter)?;
+        let neg = Self::slice(&neg, 0, big_w);
+        let z1p_p = Self::pad(&z1p, big_w)?;
+        let z1 = self.integer_add(&z1p_p, &neg, meter)?;
+        let z1 = Self::slice(&z1, 0, big_w);
+        // The true cross term fits 2(hw+1) bits; shrink before shifting.
+        let z1 = Self::slice(&z1, 0, 2 * (hw + 1));
+        // result = z0 + (z1 << h) + (z2 << 2h), accumulated in 2w+2 bits.
+        let acc_w = 2 * w + 2;
+        let z0_acc = Self::pad(&z0, acc_w)?;
+        let z1_sh = Self::shift_left(&z1, h, acc_w)?;
+        let z2_sh = Self::shift_left(&z2, 2 * h, acc_w)?;
+        let acc = self.integer_add(&z0_acc, &z1_sh, meter)?;
+        let acc = Self::slice(&acc, 0, acc_w);
+        let acc = self.integer_add(&acc, &z2_sh, meter)?;
+        let acc = Self::slice(&acc, 0, acc_w);
+        Ok(Self::slice(&acc, 0, 2 * w))
+    }
+
+    fn not_word(&mut self, word: &Word, meter: &Meter) -> Result<Word> {
+        let mut bits = Vec::with_capacity(word.width());
+        for i in 0..word.width() {
+            bits.push(self.not(&Self::slice(word, i, 1), meter)?.0[0]);
+        }
+        Ok(Word(bits))
+    }
+
+    fn shift_left(word: &Word, shift: usize, width: usize) -> Result<Word> {
+        if shift.checked_add(word.width()).map_or(true, |end| end > width) {
+            return Err(invalid("shift width"));
+        }
+        let mut bits = vec![Bit::Constant(false); width];
+        for (i, bit) in word.0.iter().enumerate() {
+            bits[shift + i] = *bit;
+        }
+        Ok(Word(bits))
     }
 
     /// Free inverse-hash selector with a uniquely derived canonical point.

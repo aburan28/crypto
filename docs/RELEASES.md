@@ -154,7 +154,8 @@ block every release. Bump the two together or not at all.
 ## Coverage this added
 
 The `native` job also runs `make test` in `gpu/ecc`, `gpu/ecc2k`,
-`gpu/semaev`, `gpu/macaulay` and `gpu/btcpuzzle`, which build the `.cu` and
+`gpu/semaev` and `gpu/macaulay` (and, until its move to a private
+repository on 2026-11-30, `gpu/btcpuzzle`), which build the `.cu` and
 `.cuh` sources as host C++ and run their self-checks. No workflow compiled
 those before.
 

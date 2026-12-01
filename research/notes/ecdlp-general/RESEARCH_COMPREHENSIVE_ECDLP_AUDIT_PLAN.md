@@ -104,7 +104,11 @@ establishes an end-to-end solver.
    from the oracle/review gate. Status is partial. Closure still requires
    balanced two-infinity arithmetic, a catalog-general binary norm, all
    subgroup certificates, an independent divisor-class oracle, and exact
-   non-solver language.
+   non-solver language. The exhaustive independent F5 companion-quotient
+   fixture covers both degree-two maps, exceptional and infinity fibres, both
+   cross-zero identities, and full-J decomposition for one recorded curve;
+   wider fields, infinity configurations, named subgroups, and family- or
+   catalog-wide independent agreement remain open.
 3. **Build a master audit ledger.** Exact-unit and revision rules, a schema
    mock, and coverage invariants exist as partial prerequisites; the ledger is
    absent. Closure requires a generated authoritative ledger, crosswalks,

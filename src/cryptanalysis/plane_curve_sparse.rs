@@ -94,7 +94,7 @@ impl PlaneRelationColumns {
         rhs: i128,
         modulus: u64,
     ) -> Result<SparseRow<u64>, &'static str> {
-        if modulus < 3 || modulus >= (1u64 << 63) || !is_prime_u64(modulus) {
+        if !(3..(1u64 << 63)).contains(&modulus) || !is_prime_u64(modulus) {
             return Err("modulus must be an odd prime below 2^63");
         }
         let reduced = |value: i128| value.rem_euclid(modulus as i128) as u64;
@@ -198,7 +198,7 @@ impl MixedPlaneRelationColumns {
         rhs: i128,
         modulus: u64,
     ) -> Result<SparseRow<u64>, &'static str> {
-        if modulus < 3 || modulus >= (1u64 << 63) || !is_prime_u64(modulus) {
+        if !(3..(1u64 << 63)).contains(&modulus) || !is_prime_u64(modulus) {
             return Err("modulus must be an odd prime below 2^63");
         }
         let reduced = |value: i128| value.rem_euclid(modulus as i128) as u64;

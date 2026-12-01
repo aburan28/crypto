@@ -607,6 +607,9 @@ fn z2xz8_halving_q32(
 /// Frozen equal-size selector: m = 1..64, then ascending R.x and at most 64
 /// distinct cosets per m. A zero aux_order means no group census was needed.
 /// The target point and scalar are never consulted; only the public curve is.
+// `IsogenySelectionFailure` is a large diagnostic record; boxing it would change
+// this public signature for every caller.
+#[allow(clippy::result_large_err)]
 pub fn z2xz8_equal_size_tower(
     target: &PrimeCurve,
     ops: &mut GroupOps,
@@ -614,6 +617,7 @@ pub fn z2xz8_equal_size_tower(
     z2xz8_equal_size_tower_bounded(target, ops, 64, 64)
 }
 
+#[allow(clippy::result_large_err)]
 fn z2xz8_equal_size_tower_bounded(
     target: &PrimeCurve,
     ops: &mut GroupOps,

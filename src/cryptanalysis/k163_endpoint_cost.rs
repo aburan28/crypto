@@ -107,7 +107,7 @@ impl EndpointFixture {
             || certificate.curve != "sect163k1"
             || certificate.degree != GAP_DEGREE
             || certificate.forward_endpoint_a6_hex.to_ascii_lowercase() != ENDPOINT_A6_HEX
-            || certificate.dual_endpoint_a6_hex.to_ascii_lowercase() != "1"
+            || !certificate.dual_endpoint_a6_hex.eq_ignore_ascii_case("1")
             || certificate.forward_generator_y_hex.to_ascii_lowercase() != RETAINED_GENERATOR_Y_HEX
         {
             return Err("retained certificate identity or fixed parameters differ".into());

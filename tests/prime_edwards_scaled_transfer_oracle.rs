@@ -20,6 +20,7 @@ const EXPECTED_SUPPORT_COUNTERS: Option<(usize, usize, usize, usize)> = Some((21
 const MONTGOMERY_MODEL: Option<(u8, u8)> = Some((3, 5));
 const TWISTED_EDWARDS_MODEL: Option<(u8, u8)> = None;
 const SCALED_EDWARDS_MODEL: Option<(u8, u8)> = Some((2, 5));
+const COMPANION_EXPECTATION: Option<([u8; 4], [u8; 3], usize, u8)> = None;
 
 #[path = "common/prime_split_sextic_oracle.rs"]
 mod prime_split_sextic_oracle;

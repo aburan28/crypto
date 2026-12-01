@@ -432,7 +432,7 @@ jobs:
               > fixed-f8-order-smoke.json
             node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync("fixed-f8-order-smoke.json")); if(r.status!=="verified"||r.jacobian_order_over_f8!==486) process.exit(1);'
           )
-      - name: Verify installed sweep and transfer commands
+      - name: Verify installed binary and companion sweep commands
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
         shell: bash
         run: |
@@ -482,6 +482,18 @@ jobs:
               --registry docs/curves/registry.json \
               --output odd-extension-transfer-sweep-verify-smoke.json
             node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync("odd-extension-transfer-sweep-smoke.json")); const v=JSON.parse(fs.readFileSync("odd-extension-transfer-sweep-verify-smoke.json")); const q=s.candidates&&s.candidates[0]&&s.candidates[0].companion_quotient, cq=s.summary.companion_quotients; if(s.summary.verified_candidates!==1||cq.primary_candidates_with_outcome!==1||cq.exact_constructions!==0||cq.structured_unsupported!==1||cq.nested_map_count!==0||cq.runtime_replayed!==0||cq.runtime_dispositions.unsupported_non_prime_field_companion_backend!==1||!q||q.disposition!=="unsupported_non_prime_field_companion_backend"||q.declared_field_scope.kind!=="odd_polynomial_basis_extension"||q.declared_field_scope.extension_degree!==2||q.target!==null||q.map!==null||q.statuses.map_separability!=="unsupported_non_prime_field_companion_backend"||q.statuses.field_of_definition!=="unsupported_non_prime_field_companion_backend"||q.statuses.infinity_behavior!=="unsupported_non_prime_field_companion_backend"||q.statuses.solver_evidence!=="not_evaluated"||q.statuses.dlp_advantage!=="not_evaluated"||v.status!=="verified"||v.candidate_count!==1) process.exit(1);'
+          )
+      - name: Verify installed remaining sweep and transfer commands
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.scope.outputs.release_rust != 'false'
+        shell: bash
+        run: |
+          set -E
+          trap 'code=$?; set +e; printf "::error::installed sweep/transfer verification failed (exit %s): %s\n" "$code" "$BASH_COMMAND" >&2; for diagnostic in *-smoke.json *-replay.json; do [ -f "$diagnostic" ] || continue; printf "::group::%s\n" "$diagnostic" >&2; tail -c 8192 "$diagnostic" >&2; printf "\n::endgroup::\n" >&2; done; exit "$code"' ERR
+          name="crypto-${{ needs.meta.outputs.tag }}-${{ matrix.target }}"
+          ext=""
+          [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
+          (
+            cd "dist/$name"
             printf '%s\n' \
               '{"schema":"curve-transfer-sweep-request/v2","selector":{"kind":"model","value":{"v":"1","form":"y^2=x^3+a*x+b","p":"5","field":"fp-5","a":"1","b":"1"}},"families":["prime_rational_quadratic_pullback_genus3_v1"],"bounds":{"prime_shift_start":0,"prime_shift_end":0,"gamma_start":1,"gamma_end":4,"max_attempts":4,"max_field_bits":3,"max_genus":3,"max_degree":2}}' \
               > genus3-rational-transfer-sweep-request.json
@@ -961,7 +973,7 @@ jobs:
         # gpu/*/Makefile `test` builds the .cu/.cuh sources as host C++ and
         # runs their self-checks. No workflow covered these before.
         run: |
-          for d in gpu/ecc gpu/ecc2k gpu/semaev gpu/macaulay gpu/btcpuzzle; do
+          for d in gpu/ecc gpu/ecc2k gpu/semaev gpu/macaulay; do
             echo "::group::$d"
             make -C "$d" test
             echo "::endgroup::"
@@ -1017,7 +1029,6 @@ jobs:
             /gpu/ecc2k/
             /gpu/semaev/
             /gpu/macaulay/
-            /gpu/btcpuzzle/
             /tools/artifacts/
             /.artifacts/
       - name: Install nvcc

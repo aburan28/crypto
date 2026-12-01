@@ -1946,11 +1946,9 @@ pub fn audit_opts(dir: &Path, opts: &AuditOptions) -> Result<AuditReport, String
                 }
                 _ => false,
             }
-        } else if batch_method {
-            r.cost.batch_size.is_none()
-                && r.cost.total_gae_per_target.is_none()
-                && r.cost.s_per_target.is_none()
         } else {
+            // batch methods without a batch size and every other method: no
+            // per-target cost fields (the two former branches were identical)
             r.cost.batch_size.is_none()
                 && r.cost.total_gae_per_target.is_none()
                 && r.cost.s_per_target.is_none()

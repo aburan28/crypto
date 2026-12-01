@@ -497,4 +497,209 @@ theorem fourRowFermatHowell_bit_bounds_imply_adapter_subexponential
             conversionBitCost unitCoefficient unitDegree addSubNegBound mulBound
             zeroTestBound writeBound conversionBound) }
 
+
+/-! ### Read-priced recovery with executable Fermat inversion -/
+
+open PrimeHowellCost
+
+
+/-- Supplied prices excluding inversion, which is implemented by Fermat powering. -/
+structure FermatHowellPrices where
+  read : ℕ
+  zeroTest : ℕ
+  multiply : ℕ
+  subtract : ℕ
+  write : ℕ
+
+def FermatHowellPrices.withInverseBound (prices : FermatHowellPrices) (N : ℕ) :
+    HowellOperationPrices :=
+  ⟨prices.read, prices.zeroTest, 2 * Nat.size (N - 2) * prices.multiply,
+    prices.multiply, prices.subtract, prices.write⟩
+
+def pricedFermatClearStage {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (rows : EagerRows (ZMod N) s) (c : Fin 4) (prices : FermatHowellPrices) :
+    Counted (EagerRows (ZMod N) s) :=
+  let p := pricedEagerPivot rows c (prices.withInverseBound N)
+  match p.1 with
+  | none => (rows, p.2)
+  | some q =>
+    let inverse := countedFermatInv (rowsValue rows q c)
+    let out := Vector.ofFn fun j =>
+      let multiplier := rowsValue rows j c * inverse.value
+      Vector.ofFn fun i => rowsValue rows j i - multiplier * rowsValue rows q i
+    (out, p.2 + (9 * s + 1) * prices.read + inverse.ops * prices.multiply +
+      s * (5 * prices.multiply + 4 * prices.subtract + 5 * prices.write))
+
+theorem pricedFermatClearStage_value {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (rows : EagerRows (ZMod N) s) (c : Fin 4) (prices : FermatHowellPrices) :
+    rowsValue (pricedFermatClearStage rows c prices).1 =
+      PrimeHowell.clearStage (rowsValue rows) c := by
+  rcases hp : pricedEagerPivot rows c (prices.withInverseBound N) with ⟨p, pivotCost⟩
+  have hpval : p = PrimeHowell.pivot (rowsValue rows) c := by
+    simpa [hp] using pricedEagerPivot_value rows c (prices.withInverseBound N)
+  cases p with
+  | none =>
+    have hpOrig := hpval.symm
+    simp [pricedFermatClearStage, hp, PrimeHowell.clearStage, hpOrig]
+  | some q =>
+    have hpOrig := hpval.symm
+    have hn := PrimeHowell.pivot_some_nonzero hpOrig
+    have hi := countedFermatInv_value hn
+    funext j i
+    simp [pricedFermatClearStage, hp, PrimeHowell.clearStage, hpOrig,
+      PrimeHowell.clearMap_apply, PrimeHowellEagerCost.rowsValue] at hi ⊢
+    simp [hi]
+
+theorem pricedFermatClearStage_cost_le {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (rows : EagerRows (ZMod N) s) (c : Fin 4) (prices : FermatHowellPrices) :
+    (pricedFermatClearStage rows c prices).2 ≤
+      PricedClearStageBound s (prices.withInverseBound N) := by
+  rcases hp : pricedEagerPivot rows c (prices.withInverseBound N) with ⟨p, pivotCost⟩
+  have h := pricedEagerPivot_cost_le rows c (prices.withInverseBound N)
+  rw [hp] at h
+  cases p with
+  | none =>
+    simp only [pricedFermatClearStage, hp, PricedClearStageBound,
+      FermatHowellPrices.withInverseBound] at *
+    omega
+  | some q =>
+    have hi := Nat.mul_le_mul_right prices.multiply
+      (countedFermatInv_ops_le (rowsValue rows q c))
+    simp only [pricedFermatClearStage, hp, PricedClearStageBound,
+      FermatHowellPrices.withInverseBound] at *
+    omega
+
+def pricedFermatTwoStage {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) s) (prices : FermatHowellPrices) :
+    Counted (EagerRows (ZMod N) s) :=
+  let initial := pricedMaterialize μ prices.write prices.write
+  let first := pricedFermatClearStage initial.1 0 prices
+  let second := pricedFermatClearStage first.1 1 prices
+  (second.1, initial.2 + first.2 + second.2)
+
+theorem pricedFermatTwoStage_value {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) s) (prices : FermatHowellPrices) :
+    rowsValue (pricedFermatTwoStage μ prices).1 =
+      PrimeHowell.twoStage (PrimeHowellCost.rowsValue μ) := by
+  unfold pricedFermatTwoStage
+  rw [pricedFermatClearStage_value, pricedFermatClearStage_value, pricedMaterialize_value]
+  rfl
+
+theorem pricedFermatTwoStage_cost_le {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) s) (prices : FermatHowellPrices)
+    (inputBound : ℕ) (hInput : RowsCostBound μ inputBound) :
+    (pricedFermatTwoStage μ prices).2 ≤
+      s * (4 * (inputBound + prices.write) + prices.write) +
+        2 * PricedClearStageBound s (prices.withInverseBound N) := by
+  have hInitial := pricedMaterialize_cost_le μ prices.write prices.write inputBound hInput
+  have hFirst := pricedFermatClearStage_cost_le
+    (pricedMaterialize μ prices.write prices.write).1 (0 : Fin 4) prices
+  have hSecond := pricedFermatClearStage_cost_le
+    (pricedFermatClearStage (pricedMaterialize μ prices.write prices.write).1 0 prices).1
+    (1 : Fin 4) prices
+  simp only [pricedFermatTwoStage]
+  omega
+
+def pricedFermatFieldHowell {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) s) (prices : FermatHowellPrices) : Counted (Option (ZMod N)) :=
+  let two := pricedFermatTwoStage μ prices
+  let p := pricedEagerPivot two.1 3 (prices.withInverseBound N)
+  match p.1 with
+  | none => (none, two.2 + p.2)
+  | some i =>
+    let r2 := rowsValue two.1 i 2
+    let r3 := rowsValue two.1 i 3
+    let inverse := countedFermatInv r3
+    (some ((0 - r2) * inverse.value), two.2 + p.2 + 2 * prices.read +
+      prices.subtract + inverse.ops * prices.multiply + prices.multiply)
+
+theorem pricedFermatFieldHowell_value {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) s) (prices : FermatHowellPrices) :
+    (pricedFermatFieldHowell μ prices).1 =
+      PrimeHowell.fieldHowell (PrimeHowellCost.rowsValue μ) := by
+  let two := pricedFermatTwoStage μ prices
+  rcases hp : pricedEagerPivot two.1 3 (prices.withInverseBound N) with ⟨p, pivotCost⟩
+  have hpval : p = PrimeHowell.pivot (PrimeHowell.twoStage (PrimeHowellCost.rowsValue μ)) 3 := by
+    calc
+      p = PrimeHowell.pivot (PrimeHowellEagerCost.rowsValue two.1) 3 := by
+        simpa [hp] using pricedEagerPivot_value two.1 3 (prices.withInverseBound N)
+      _ = _ := by rw [pricedFermatTwoStage_value]
+  cases p with
+  | none =>
+    have hpOrig := hpval.symm
+    simp [pricedFermatFieldHowell, two, hp, PrimeHowell.fieldHowell, hpOrig]
+  | some q =>
+    have hpOrig := hpval.symm
+    have hi := countedFermatInv_value (PrimeHowell.pivot_some_nonzero hpOrig)
+    simp [pricedFermatFieldHowell, two, hp, PrimeHowell.fieldHowell, hpOrig,
+      pricedFermatTwoStage_value, div_eq_mul_inv, hi]
+
+theorem pricedFermatFieldHowell_cost_le {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) s) (prices : FermatHowellPrices)
+    (inputBound : ℕ) (hInput : RowsCostBound μ inputBound) :
+    (pricedFermatFieldHowell μ prices).2 ≤
+      PricedFieldHowellBound s inputBound (prices.withInverseBound N) := by
+  let two := pricedFermatTwoStage μ prices
+  rcases hp : pricedEagerPivot two.1 3 (prices.withInverseBound N) with ⟨p, pivotCost⟩
+  have htwo := pricedFermatTwoStage_cost_le μ prices inputBound hInput
+  have hPivot := pricedEagerPivot_cost_le two.1 3 (prices.withInverseBound N)
+  rw [hp] at hPivot
+  cases p with
+  | none =>
+    simp only [pricedFermatFieldHowell, two, hp, PricedFieldHowellBound,
+      PricedClearStageBound, FermatHowellPrices.withInverseBound] at *
+    nlinarith
+  | some q =>
+    have hi := Nat.mul_le_mul_right prices.multiply
+      (countedFermatInv_ops_le (PrimeHowellEagerCost.rowsValue two.1 q 3))
+    simp only [pricedFermatFieldHowell, two, hp, PricedFieldHowellBound,
+      PricedClearStageBound, FermatHowellPrices.withInverseBound] at *
+    nlinarith
+
+def pricedFermatPrimeHowell {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) s) (prices : FermatHowellPrices)
+    (conversionCost : ℕ) : Counted (Option ℤ) :=
+  let result := pricedFermatFieldHowell μ prices
+  match result.1 with
+  | none => (none, result.2)
+  | some z => (some (z.val : ℤ), result.2 + conversionCost)
+
+theorem pricedFermatPrimeHowell_value {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) s) (prices : FermatHowellPrices)
+    (conversionCost : ℕ) :
+    (pricedFermatPrimeHowell μ prices conversionCost).1 =
+      PrimeHowell.primeHowell (PrimeHowellCost.rowsValue μ) := by
+  rcases hr : pricedFermatFieldHowell μ prices with ⟨result, cost⟩
+  have hValue := pricedFermatFieldHowell_value μ prices
+  rw [hr] at hValue
+  cases result <;> simp [pricedFermatPrimeHowell, hr, PrimeHowell.primeHowell, ← hValue]
+
+theorem pricedFermatPrimeHowell_spec {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) s) (prices : FermatHowellPrices)
+    (conversionCost : ℕ) :
+    ECDLP.L114.HowellSpec (PrimeHowellCost.rowsValue μ)
+      (pricedFermatPrimeHowell μ prices conversionCost).1 := by
+  rw [pricedFermatPrimeHowell_value]
+  exact PrimeHowell.primeHowell_spec _
+
+theorem pricedFermatPrimeHowell_cost_le {N s : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) s) (prices : FermatHowellPrices)
+    (conversionCost inputBound : ℕ) (hInput : RowsCostBound μ inputBound) :
+    (pricedFermatPrimeHowell μ prices conversionCost).2 ≤
+      PricedFieldHowellBound s inputBound (prices.withInverseBound N) + conversionCost := by
+  rcases hr : pricedFermatFieldHowell μ prices with ⟨result, cost⟩
+  have h := pricedFermatFieldHowell_cost_le μ prices inputBound hInput
+  rw [hr] at h
+  cases result <;> simp only [pricedFermatPrimeHowell, hr] <;> omega
+
+theorem pricedFermatPrimeHowell_fourRows_cost_le {N : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) 4) (prices : FermatHowellPrices)
+    (conversionCost inputBound : ℕ) (hInput : RowsCostBound μ inputBound) :
+    (pricedFermatPrimeHowell μ prices conversionCost).2 ≤
+      16 * inputBound + 88 * prices.read + 12 * prices.zeroTest +
+      (6 * Nat.size (N - 2) + 41) * prices.multiply + 33 * prices.subtract +
+      60 * prices.write + conversionCost := by
+  have h := pricedFermatPrimeHowell_cost_le μ prices conversionCost inputBound hInput
+  simp only [PricedFieldHowellBound, FermatHowellPrices.withInverseBound] at h
+  nlinarith
 end TensorBoundaryBounds.PrimeHowellFermatInverse

@@ -35,7 +35,7 @@ the reference and should not be cited (critic F3).
 
 ## New leads, ranked by expected value per cost
 
-1. Land the counted linear-stage patch in shared `src/` (complete-accounting
+1. Land the counted linear-stage patch in shared `src/` (complete-accounting [pcc:unverified]
    next step 1). This is an accounting change, not an improvement, and it
    raises future descent subtotals by about 28%.
 2. L1 (scout-graph-ic): descent over exact-log quadratic classes, with
@@ -131,9 +131,40 @@ All results are [pcc:unverified]. No paid compute was used.
 
 All results are [pcc:unverified].
 
-- [l1-paired/results](l1-paired/results/README.md): **INCONCLUSIVE**, because the interval straddles 1.5.
+- [l1-paired/results](l1-paired/results/README.md): **INCONCLUSIVE**, because the interval straddles 1.5. [pcc:unverified]
   - 96 fresh p1009 targets; F = 555, M = 789.
   - ρ̂ = 1.42, 95% interval 1.27–1.59.
   - Every control passed, and every L1 row passed the full affine and elliptic replay.
 - **Established:** on fresh targets, the verified descent successes per solution are 2.42x those of full splits alone, matching the model.
 - **Not resolved:** the preregistered 1.5 line, which sits on the model's own expectation. No descent-cost or wall-time saving is claimed yet.
+
+## Round 6 (2026-12-01): L1 × C1 frozen descent-cost protocol
+
+All results are [pcc:unverified]. No paid compute was used.
+
+- [l1c1-cost/runs](l1c1-cost/runs/README.md): **L1 and C1 each cut descent cost to K = 2 verified successes, and they compose.** [pcc:unverified]
+  - 128 fresh p1009 targets, finished under Amendment 1 after two container restarts.
+  - Counted cost (95% intervals):
+    - R_L1 = 0.384 (0.336–0.439);
+    - R_C1 = 0.634 (0.626–0.643);
+    - R_L1C1 = 0.284 (0.252–0.321).
+  - Counted verdicts: L1 MATERIAL-REDUCTION, C1 MATERIAL-REDUCTION, composition COMPOSES.
+  - Interaction I = 1.17: SUB-MULTIPLICATIVE, NOT-SHOWN-WITHIN-10%.
+  - Indicative wall time on a non-isolated host: R_L1C1 = 0.309 (0.260–0.369). L1 MATERIAL-REDUCTION, C1 REDUCES, composition COMPOSES.
+  - Every control and gate passed, including counted and wall A/A, PC1, PC1b, PC1c, PC2, DC and freshness. There were 0 kill flags and 0 censored targets.
+- **Established:** a measured descent-phase saving of about 3.5x counted (about 3.2x indicative wall) over the base Nagao descent on fresh targets. This is a component result, not a leaderboard row, and no distance to rho is computed.
+- **Not done:**
+  - the bench record and S3 custody of the 396 MB raw data (AWS keys expired);
+  - the isolated wall-time confirmation;
+  - folding L1+C1 into a full end-to-end IC run.
+
+## Round 7 (2026-12-01): second-host wall replication on Runpod (Amendment 2)
+
+All results are [pcc:unverified].
+
+- [l1c1-cost/amendment-2/runs](l1c1-cost/amendment-2/runs/README.md): the wall ratios replicate on a shared Runpod Threadripper slice, with all 128 targets timed.
+  - R_L1C1 = 0.307 (95% 0.270–0.351), against run 1's 0.309.
+  - L1 and C1 are each MATERIAL-REDUCTION, and the combination COMPOSES.
+  - WALL-DET and wall A/A pass (A/A ±0.9%). The counted block is recomputed identically.
+  - The host turned out to be shared, so the label stays INDICATIVE. An isolated confirmation still needs a dedicated node.
+  - Cost: about $0.10 of Runpod CPU time.
