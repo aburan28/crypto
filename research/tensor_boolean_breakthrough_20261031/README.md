@@ -129,7 +129,7 @@ premise along the production schedule. There is an `N` such that for every
 `p` with `N <= Nat.size p`, every `T` satisfying
 `p <= T^(ProductionGrowingSchedule (Nat.size p)+1)` exceeds the exact
 canonical root threshold. This endpoint does not assume the threshold it
-proves. It does not discharge the other curve, interval, arity or factor-base
+proves. [pcc:unverified] It does not discharge the other curve, interval, arity or factor-base
 premises of `zmodCanonical_oneTwelfth_machine_coverage_and_draws`.
 
 The threshold envelope raised to `r+1` is at most `2^Z`: use
@@ -176,7 +176,7 @@ also satisfies `T1(r) <= n`; stage zero is retained for totality on small
 inputs. Every fixed stage is eventually admitted, so the resulting computable
 `PrefixGrowingSchedule` grows without bound.
 
-`prefix_long_engine_runtime` proves: for every `k >= 1`, there is one `C`
+`prefix_long_engine_runtime` proves [pcc:unverified]: for every `k >= 1`, there is one `C`
 such that, for every input `x` and prefix `tau`, with `n = Nat.size x.1`,
 `n >= 4`, `n >= T1(0)`, and `r = PrefixGrowingSchedule n`, a `Good (r+1)`
 query started in `FrameIn'` executes the direct `engCmd r` in at most
@@ -186,7 +186,7 @@ input. The coefficient is independent of the input, prefix and frame state.
 This command omits `engFullH`'s arity-dependent short-input decision tree.
 The source definition `L92_LookOk.lookCmd` embeds a tree whose run theorem
 charges the visited path, not constructing the table. The new threshold guard
-makes the long-engine theorem applicable directly. It does not prove a cost
+makes the long-engine theorem applicable directly. It does not prove a cost [pcc:unverified]
 bound for constructing the remaining command syntax or computing the outer
 schedule, and it does not claim an executable complete ECDLP implementation.
 Bit simulation, collection, matrix work,
@@ -406,8 +406,80 @@ exactly the same oracle command to both value/cost and preservation contracts.
 Validation: owner assembly and integrated focused build pass at default proof
 limits (9,708 jobs). All six explicit axiom checks use only `propext`,
 `Classical.choice` and `Quot.sound`; receipt
-`/workspace/scratch/prefix-driver-axioms.log`. Full strict audit is pending.
+`/workspace/scratch/prefix-driver-axioms.log`. Full strict audit passes 1,890
+declarations with zero failures and zero trusted native proofs at code commit
+`1953701e9219ee043c621e4ac965560af67a8e30`; receipt
+`/workspace/scratch/prefix-driver-proof-gate`.
 Lean 4.35.0, pinned mathlib and the disclosed dependency overlays are unchanged.
+
+
+### Executable construction of the same driver (2026-12-01)
+
+`ECDLPCommandResources` extracts executable `gEreal2Code`, `btReal2Code` and
+`Ereal2Code` from the pinned expression assembly. Mathlib's existing `dsimp%`
+reduces the proof-bearing compositions to their expression fields. Each
+constructor has a kernel-checked `rfl` equality to its original expression.
+No expression tree, decoder, semantics or algorithm is replaced.
+
+`PrefixCommandCost.decompositionDriverCode r` composes the actual `drvZ`,
+length guard, `oraC1` and direct engine using those executable expressions.
+`decompositionDriverCode_eq` identifies it with the previously checked
+command. `prefix_driver_code_canonical` therefore inherits exactly the
+preceding driver's correctness and source-step bound, with the same
+sufficiently-large, valid canonical-input hypotheses and empty initial
+prefix. The constructor takes arity as an explicit input; it does not execute
+the outer arity search.
+
+This closes an executability gap in the syntax constructors. It does not yet
+bound their construction time or give the total bit complexity of a uniform
+solver. `PrefixGrowingSchedule` currently compares explicitly formed threshold
+naturals; a costed bounded comparison is still needed. The remaining source
+compiler constants include actual `kmax`, scalar/array indices and
+`Sim.lits (wrapFn command 2)`. Their uniform bounds remain obligations, rather than being hidden
+in fixed-arity existential constants. Existing `LS.eval_cost` offers a second
+route using initialized literal variables in one fixed expression; its binder
+and block conditions must be discharged before use.
+
+Instance gate and inheritance map:
+
+| Declaration | Existing structure / inherited composition | Scope and fidelity |
+| --- | --- | --- |
+| `gEreal2Code`, `gEreal2Code_eq` | `Ex`; `gEx`, `offE`, `blkLoop` and existing instance fields | Executable projection; exact syntax equality |
+| `btReal2Code`, `btReal2Code_eq` | `Ex`; `btEx`, `srcBt`, `occE`, `decodeE` | Executable weight expression; exact syntax equality |
+| `Ereal2Code`, `Ereal2Code_eq` | `NEx`; `Efields`, clamped `pexEdgeC`, existing kind/source expressions | All five fields preserved exactly |
+| `decompositionDriverCode`, `decompositionDriverCode_eq` | `Cmd`; `drvZ`, `wrapCmd`, `lenCmd`, `oraC1`, `engCmd` | Arity-input constructor; construction cost not counted by `srcCost` |
+| `prefix_driver_code_canonical` | `prefix_driver_canonical`, preceding equality | Same source execution and hypotheses; no new bit-time claim |
+
+The owner definitions precede their consumer; the only composite openings are
+the explicit definitional extraction lists. Existing high-level constructors
+had no generated code because unused semantic parameters pass through
+noncomputable definitions. Projection reduction removes those parameters
+without changing the syntax. Rebuilding the existing expressions by hand
+would create an unnecessary second implementation and is avoided here.
+
+Sources checked: pinned `L96_Real2`, `L96_Final`, `L73_Asm`, `L73_Dec`,
+`L73_Disp1/2`, `L64_PEx`, `L89_Clamp`, `L95_Real`, `L81_SrcSlot`, `L94_Wt`,
+`Time`, `PlibCore/Top`, `Simulate.Defs`, `UniLS`, and Mathlib's
+`Tactic.DSimpPercent`. KB tools and executable were unavailable; these primary
+sources are the fallback. No dependency pin, source semantics or proof limit
+changed.
+
+Validation: owner and integrated focused builds pass (9,564 and 9,710 jobs).
+All three extraction probes compiled, their exact equalities checked, and the
+constructors reported no axioms. The arity-1 probes also evaluated each
+selected expression's compiled scalar/literal bounds. These are finite
+construction controls, not an asymptotic cost proof. Supplemental host
+`sizeOf` evaluation was unavailable for an imported private compiler symbol;
+its failure is retained in `/workspace/scratch/command-construction-probe.log`.
+All five named theorem axiom checks pass with only `propext`,
+`Classical.choice` and `Quot.sound`; the three expression builders have no
+axioms and the complete driver constructor uses only `propext`. Receipt:
+`/workspace/scratch/command-construction-axioms-only.log`.
+All five arity-0 network fields and the actual engine also compile and traverse
+successfully in isolated controls. The full-command diagnostic timed out;
+its constituent wrappers are being isolated. This is a finite implementation
+limitation, not an asymptotic lower bound. The full strict project audit remains
+pending; focused builds and named axiom checks have completed.
 
 
 ## Outcome
