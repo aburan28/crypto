@@ -55,34 +55,48 @@ def natField (s : String) : IO Nat :=
 def require (b : Bool) (message : String) : IO Unit :=
   if b then pure () else throw (IO.userError message)
 
+def ensure (b : Bool) (message : String) : Except String Unit :=
+  if b then pure () else throw message
+
+def natFieldPure (s : String) : Except String Nat :=
+  match s.toNat? with
+  | some n => pure n
+  | none => throw "invalid natural"
+
 abbrev Answer := MachineDecompositionAnswer 1
 abbrev Selected := Nat × Nat × List Nat
 
-def checkRound (nu : Nat) (history : List Answer) (selected : List Selected)
-    (accepted retained : Nat) : IO Unit := do
+def checkRoundPure (nu : Nat) (history : List Answer) (selected : List Selected)
+    (accepted retained : Nat) : Except String Unit := do
   let dec := machineAnswerDecoder 5 1
-  require (history.length == 512) "truncated or surplus round"
-  require (nColl dec history == accepted) "accepted count mismatch"
-  require (selected.length == retained && retained == min accepted 14) "retained count mismatch"
+  ensure (history.length == 512) "truncated or surplus round"
+  ensure (nColl dec history == accepted) "accepted count mismatch"
+  ensure (selected.length == retained && retained == min accepted 14) "retained count mismatch"
   letI : Decidable (AccAlg (s := 4) (Nd := 512) dec history) := by
     unfold AccAlg
     infer_instance
-  require ((decide (AccAlg (s := 4) (Nd := 512) dec history)) == (retained == 14))
+  ensure ((decide (AccAlg (s := 4) (Nd := 512) dec history)) == (retained == 14))
     "upstream acceptance mismatch"
   for (draw,index,expectedRow) in selected do
     if hd : draw < 512 then
       if hi : index < 14 then
         let slot : Fin 10 ⊕ Fin 4 := if h : index < 10 then Sum.inl ⟨index,h⟩
           else Sum.inr ⟨index-10,by omega⟩
-        require (selectedPositionCheck dec history slot ⟨draw,hd⟩) "selected position mismatch"
+        ensure (selectedPositionCheck dec history slot ⟨draw,hd⟩) "selected position mismatch"
         let labels := rowDec dec (fun _ => (0 : Fin 10)) history draw
         let row := ECDLP.L114.multRow labels
         let actual := (List.finRange 10).map fun col =>
           let entry : Int := row col - if index < 10 && col.val == index then (nu : Int) else 0
           (entry % 19).toNat
-        require (actual == expectedRow) "upstream multiplicity/planted row mismatch"
-      else throw (IO.userError "selected index out of range")
-    else throw (IO.userError "selected draw out of range")
+        ensure (actual == expectedRow) "upstream multiplicity/planted row mismatch"
+      else throw "selected index out of range"
+    else throw "selected draw out of range"
+
+def checkRound (nu : Nat) (history : List Answer) (selected : List Selected)
+    (accepted retained : Nat) : IO Unit :=
+  match checkRoundPure nu history selected accepted retained with
+  | .ok result => pure result
+  | .error e => throw (IO.userError e)
 
 def selectedDraw (selected : List Selected) (i : Nat) : Nat :=
   (selected[i]?.getD (0,0,[])).1
@@ -207,11 +221,11 @@ theorem recoverRecord_sound (x y nu : Nat) (history : List Answer) (selected : L
 
 /-- Check the native inverse/kernel/projection and the actual field Howell
 output, then check the claimed scalar against the typed curve target. -/
-def checkCertificate (nu : Nat) (history : List Answer) (selected : List Selected)
-    (target : ToyCurve.Point) (fields : List Nat) : IO Bool := do
-  require (selected.length == 14) "invalid matrix certificate shape"
+def checkCertificatePure (nu : Nat) (history : List Answer) (selected : List Selected)
+    (target : ToyCurve.Point) (fields : List Nat) : Except String Bool := do
+  ensure (selected.length == 14) "invalid matrix certificate shape"
   let decoded ← match decodeCertificate fields with
-    | none => throw (IO.userError "invalid matrix certificate shape")
+    | none => throw "invalid matrix certificate shape"
     | some c => pure c
   let flag := decoded.flag
   let scalar := decoded.scalar.val
@@ -220,25 +234,31 @@ def checkCertificate (nu : Nat) (history : List Answer) (selected : List Selecte
   let projected := decoded.projected
   let top := plantedMatrix nu history selected
   let lower := (lowerMatrix history selected).map (Int.castRingHom (ZMod 19))
-  require (MatrixCertificate.inverseCheck top inverse) "inverse certificate mismatch"
-  require (MatrixCertificate.kernelCheck lower inverse kernel) "kernel certificate mismatch"
-  require (decide (kernel * Matrix.fromRows top lower = 0)) "kernel product mismatch"
+  ensure (MatrixCertificate.inverseCheck top inverse) "inverse certificate mismatch"
+  ensure (MatrixCertificate.kernelCheck lower inverse kernel) "kernel certificate mismatch"
+  ensure (decide (kernel * Matrix.fromRows top lower = 0)) "kernel product mismatch"
   let expected : Matrix (Fin 4) (Fin 4) (ZMod 19) :=
     ECDLP.L114.combHom (AddMonoidHom.id (Fin 4 → ZMod 19)) kernel (selectedTags selected)
-  require (decide (projected = expected)) "combHom projection mismatch"
+  ensure (decide (projected = expected)) "combHom projection mismatch"
   for i in List.finRange 4 do
-    require (ToyCurve.evaluateTags target (fun j => (projected i j).val) == 0)
+    ensure (ToyCurve.evaluateTags target (fun j => (projected i j).val) == 0)
       "projected curve relation mismatch"
   let recovered := PrimeHowell.fieldHowell projected
   if flag == 0 then
-    require (scalar == 0 && recovered.isNone) "missing-scalar certificate mismatch"
+    ensure (scalar == 0 && recovered.isNone) "missing-scalar certificate mismatch"
     return false
   else
-    require (flag == 1 && recovered == some (scalar : ZMod 19)) "Howell scalar mismatch"
-    require (recoverCertificate nu history selected target fields == some scalar)
+    ensure (flag == 1 && recovered == some (scalar : ZMod 19)) "Howell scalar mismatch"
+    ensure (recoverCertificate nu history selected target fields == some scalar)
       "combined recovery certificate mismatch"
-    require (scalar • ToyCurve.generator == target) "final scalar multiplication mismatch"
+    ensure (scalar • ToyCurve.generator == target) "final scalar multiplication mismatch"
     return true
+
+def checkCertificate (nu : Nat) (history : List Answer) (selected : List Selected)
+    (target : ToyCurve.Point) (fields : List Nat) : IO Bool :=
+  match checkCertificatePure nu history selected target fields with
+  | .ok result => pure result
+  | .error e => throw (IO.userError e)
 
 /-- Local negative controls for strict parsing and accepted-position checking. -/
 def negativeControls : IO Unit := do
@@ -333,110 +353,167 @@ end TensorBoundaryBounds.CollectorReplay
 
 open TensorBoundaryBounds TensorBoundaryBounds.CollectorReplay
 
-/-- Replay the full record stream; separated from file I/O for adversarial controls. -/
-def replayText (text : String) : IO Unit := do
-  let mut active := false
-  let mut nu := 0
-  let mut previous : Option (Nat × Nat) := none
-  let mut targets : List (Nat × Nat) := []
-  let mut history : List Answer := []
-  let mut selected : List Selected := []
-  let mut count := 0
-  let mut rounds := 0
-  let mut draws := 0
-  let mut selectedTotal := 0
-  let mut targetPoint : ToyCurve.Point := 0
-  let mut pending := false
-  let mut targetSolved := false
-  let mut inverses := 0
-  let mut singular := 0
-  let mut solved := 0
-  for line in text.splitOn "\n" do
-    if line == "" then continue
-    match line.splitOn " " with
-    | ["R",xs,ys,ns] =>
-      require (!active && !pending) "unfinished round or missing certificate"
-      let x ← natField xs; let y ← natField ys; let n ← natField ns
-      require (x < 17 && y < 17 && y*y%17 == (x*x*x+2*x+2)%17 && n < 19) "invalid round header"
-      let some point := ToyCurve.ofCoords? x y | throw (IO.userError "invalid typed curve point")
-      require ((19 : Nat) • point == 0) "target order mismatch"
-      targetPoint := point
-      if previous == some (x,y) then
-        require (!targetSolved && n == nu+1) "nonconsecutive shift or retry after success"
-      else
-        require (previous.isNone || targetSolved) "target ended without scalar certificate"
-        require (n == 0 && !targets.contains (x,y)) "duplicate target or missing initial shift"
-        targets := (x,y) :: targets
-        targetSolved := false
-      previous := some (x,y)
-      nu := n; active := true; history := []; selected := []; count := 0
-    | "D2" :: code :: indexText :: fields =>
-      require (active && history.length < 512 && fields.length == 17) "invalid draw record"
-      let index ← natField indexText
-      let values ← fields.mapM natField
-      require (values.all (· < 19)) "unreduced transcript data"
-      let draw := history.length
-      let number := (1009*draw+37)%19^4
-      require (values.take 4 == (List.range 4).map (fun j => number / 19^j % 19)) "tag stream mismatch"
-      let answer ← match parseCode code with
-        | .ok a => pure a
-        | .error e => throw (IO.userError e)
-      let accepted := (machineAnswerDecoder 5 1 answer).isSome
-      let tags : Fin 4 → Nat := fun i => values[i.val]?.getD 0
-      let presented := ToyCurve.presentedPoint targetPoint tags nu count
-      let some nativePoint := ToyCurve.fromWire? (values.drop 14) |
-        throw (IO.userError "invalid native presented point")
-      require (nativePoint == presented) "native/Mathlib presented-point mismatch"
-      let decoded := (machineAnswerDecoder 5 1 answer).map fun labels => (labels 0,labels 1)
-      require (ToyCurve.oracle presented == decoded) "typed generic decomposition mismatch"
-      let expectedIndex := if accepted && count < 14 then count else 14
-      require (index == expectedIndex) "wrong accepted-row selection"
-      if expectedIndex < 14 then
-        let row := (values.drop 4).take 10
-        let rowPoint := (List.finRange 10).foldl (fun sum j =>
-          sum + (row[j.val]?.getD 0) • ToyCurve.basePoint j) 0
-        require (rowPoint == ToyCurve.evaluateTags targetPoint tags) "selected curve row mismatch"
-        selected := selected ++ [(draw,index,row)]
-      else require (((values.drop 4).take 10).all (· == 0)) "unused row data"
-      history := history ++ [answer]
-      if accepted then count := count+1
-    | ["S",as,rs] =>
-      require active "summary outside round"
-      let a ← natField as; let r ← natField rs
-      checkRound nu history selected a r
-      require (a == count) "stream count mismatch"
-      rounds := rounds+1; draws := draws+history.length; selectedTotal := selectedTotal+selected.length
-      active := false
-      pending := true
-    | ["X"] =>
-      require (pending && !active && selected.length < 14) "false exhaustion certificate"
-      pending := false
-    | "Z" :: fields =>
-      require (pending && !active && selected.length == 14 && fields.length == 10)
-        "invalid singularity certificate state"
-      let values ← fields.mapM natField
-      require (values.all (· < 19)) "unreduced singularity certificate"
-      let vector : Fin 10 → ZMod 19 := fun i => (values[i.val]?.getD 0 : Nat)
-      require (MatrixCertificate.singularCheck (plantedMatrix nu history selected) vector)
-        "singularity certificate mismatch"
-      singular := singular+1
-      pending := false
-    | "C" :: _ =>
-      require (pending && !active) "matrix certificate outside round"
-      let some values := parseCertificateRecord line | throw (IO.userError "invalid raw certificate")
-      targetSolved ← checkCertificate nu history selected targetPoint values
-      if targetSolved then
-        let some (x,y) := previous | throw (IO.userError "missing target coordinates")
-        require (recoverRecord x y nu history selected line == some (values[1]?.getD 0))
-          "raw coordinate/certificate recovery mismatch"
-      inverses := inverses+1
-      if targetSolved then solved := solved+1
-      pending := false
-    | _ => throw (IO.userError "invalid transcript record")
-  require (!active && !pending && targetSolved && targets.length == 18 && solved == 18)
-    "incomplete certified target panel"
-  IO.println s!"PASS: {solved} scalar certificates, {inverses} inverse/kernel certificates, {singular} singularity witnesses, {rounds} full rounds, {draws} point/oracle checks, {selectedTotal} selected rows"
+/-- Scalar results carry the checked equation, not a trusted success flag. -/
+structure CertifiedScalar where
+  x : Nat
+  y : Nat
+  scalar : Nat
+  correct : ToyCurve.ofCoords? x y = some (scalar • ToyCurve.generator)
 
+structure ReplayState where
+  active : Bool := false
+  nu : Nat := 0
+  previous : Option (Nat × Nat) := none
+  targets : List (Nat × Nat) := []
+  history : List Answer := []
+  selected : List Selected := []
+  count : Nat := 0
+  rounds : Nat := 0
+  draws : Nat := 0
+  selectedTotal : Nat := 0
+  targetPoint : ToyCurve.Point := 0
+  pending : Bool := false
+  targetSolved : Bool := false
+  inverses : Nat := 0
+  singular : Nat := 0
+  solved : Nat := 0
+  results : List CertifiedScalar := []
+
+/-- One pure transition, retaining the original ordering and error checks. -/
+def replayStep (state : ReplayState) (line : String) : Except String ReplayState := do
+  if line == "" then return state
+  let mut active := state.active
+  let mut nu := state.nu
+  let mut previous := state.previous
+  let mut targets := state.targets
+  let mut history := state.history
+  let mut selected := state.selected
+  let mut count := state.count
+  let mut rounds := state.rounds
+  let mut draws := state.draws
+  let mut selectedTotal := state.selectedTotal
+  let mut targetPoint := state.targetPoint
+  let mut pending := state.pending
+  let mut targetSolved := state.targetSolved
+  let mut inverses := state.inverses
+  let mut singular := state.singular
+  let mut solved := state.solved
+  let mut results := state.results
+  match line.splitOn " " with
+  | ["R",xs,ys,ns] =>
+    ensure (!active && !pending) "unfinished round or missing certificate"
+    let x ← natFieldPure xs; let y ← natFieldPure ys; let n ← natFieldPure ns
+    ensure (x < 17 && y < 17 && y*y%17 == (x*x*x+2*x+2)%17 && n < 19) "invalid round header"
+    let some point := ToyCurve.ofCoords? x y | throw "invalid typed curve point"
+    ensure ((19 : Nat) • point == 0) "target order mismatch"
+    targetPoint := point
+    if previous == some (x,y) then
+      ensure (!targetSolved && n == nu+1) "nonconsecutive shift or retry after success"
+    else
+      ensure (previous.isNone || targetSolved) "target ended without scalar certificate"
+      ensure (n == 0 && !targets.contains (x,y)) "duplicate target or missing initial shift"
+      targets := (x,y) :: targets
+      targetSolved := false
+    previous := some (x,y)
+    nu := n; active := true; history := []; selected := []; count := 0
+  | "D2" :: code :: indexText :: fields =>
+    ensure (active && history.length < 512 && fields.length == 17) "invalid draw record"
+    let index ← natFieldPure indexText
+    let values ← fields.mapM natFieldPure
+    ensure (values.all (· < 19)) "unreduced transcript data"
+    let draw := history.length
+    let number := (1009*draw+37)%19^4
+    ensure (values.take 4 == (List.range 4).map (fun j => number / 19^j % 19)) "tag stream mismatch"
+    let answer ← match parseCode code with
+      | .ok a => pure a
+      | .error e => throw e
+    let accepted := (machineAnswerDecoder 5 1 answer).isSome
+    let tags : Fin 4 → Nat := fun i => values[i.val]?.getD 0
+    let presented := ToyCurve.presentedPoint targetPoint tags nu count
+    let some nativePoint := ToyCurve.fromWire? (values.drop 14) |
+      throw "invalid native presented point"
+    ensure (nativePoint == presented) "native/Mathlib presented-point mismatch"
+    let decoded := (machineAnswerDecoder 5 1 answer).map fun labels => (labels 0,labels 1)
+    ensure (ToyCurve.oracle presented == decoded) "typed generic decomposition mismatch"
+    let expectedIndex := if accepted && count < 14 then count else 14
+    ensure (index == expectedIndex) "wrong accepted-row selection"
+    if expectedIndex < 14 then
+      let row := (values.drop 4).take 10
+      let rowPoint := (List.finRange 10).foldl (fun sum j =>
+        sum + (row[j.val]?.getD 0) • ToyCurve.basePoint j) 0
+      ensure (rowPoint == ToyCurve.evaluateTags targetPoint tags) "selected curve row mismatch"
+      selected := selected ++ [(draw,index,row)]
+    else ensure (((values.drop 4).take 10).all (· == 0)) "unused row data"
+    history := history ++ [answer]
+    if accepted then count := count+1
+  | ["S",as,rs] =>
+    ensure active "summary outside round"
+    let a ← natFieldPure as; let r ← natFieldPure rs
+    checkRoundPure nu history selected a r
+    ensure (a == count) "stream count mismatch"
+    rounds := rounds+1; draws := draws+history.length; selectedTotal := selectedTotal+selected.length
+    active := false
+    pending := true
+  | ["X"] =>
+    ensure (pending && !active && selected.length < 14) "false exhaustion certificate"
+    pending := false
+  | "Z" :: fields =>
+    ensure (pending && !active && selected.length == 14 && fields.length == 10)
+      "invalid singularity certificate state"
+    let values ← fields.mapM natFieldPure
+    ensure (values.all (· < 19)) "unreduced singularity certificate"
+    let vector : Fin 10 → ZMod 19 := fun i => (values[i.val]?.getD 0 : Nat)
+    ensure (MatrixCertificate.singularCheck (plantedMatrix nu history selected) vector)
+      "singularity certificate mismatch"
+    singular := singular+1
+    pending := false
+  | "C" :: _ =>
+    ensure (pending && !active) "matrix certificate outside round"
+    let some values := parseCertificateRecord line | throw "invalid raw certificate"
+    targetSolved ← checkCertificatePure nu history selected targetPoint values
+    if targetSolved then
+      let some (x,y) := previous | throw "missing target coordinates"
+      let z := values[1]?.getD 0
+      if h : recoverRecord x y nu history selected line = some z then
+        results := results ++ [⟨x,y,z,recoverRecord_sound x y nu history selected line z h⟩]
+      else throw "raw coordinate/certificate recovery mismatch"
+    inverses := inverses+1
+    if targetSolved then solved := solved+1
+    pending := false
+  | _ => throw "invalid transcript record"
+  return { active, nu, previous, targets, history, selected, count, rounds, draws, selectedTotal, targetPoint, pending, targetSolved, inverses, singular, solved, results }
+
+/-- Pure full-transcript checker; all scalar results have coordinate soundness. -/
+def checkTranscript (text : String) : Except String ReplayState := do
+  let state ← (text.splitOn "\n").foldlM replayStep ({} : ReplayState)
+  ensure (!state.active && !state.pending && state.targetSolved &&
+    state.targets.length == 18 && state.solved == 18 && state.results.length == 18)
+    "incomplete certified target panel"
+  return state
+
+/-- Ordinary scalar triples for consumers that do not retain Lean proof fields. -/
+def checkTranscriptScalars (text : String) : Except String (List (Nat × Nat × Nat)) :=
+  (checkTranscript text).map fun state => state.results.map fun r => (r.x,r.y,r.scalar)
+
+theorem checkTranscriptScalars_sound (text : String) (values : List (Nat × Nat × Nat))
+    (h : checkTranscriptScalars text = .ok values) (entry : Nat × Nat × Nat)
+    (member : entry ∈ values) :
+    ToyCurve.ofCoords? entry.1 entry.2.1 = some (entry.2.2 • ToyCurve.generator) := by
+  cases hc : checkTranscript text with
+  | error e => simp [checkTranscriptScalars, hc, Except.map] at h
+  | ok state =>
+    simp only [checkTranscriptScalars, hc, Except.map, Except.ok.injEq] at h
+    rw [← h] at member
+    obtain ⟨result, _, equal⟩ := List.mem_map.mp member
+    subst entry
+    exact result.correct
+
+/-- File access and diagnostic printing stay outside the pure checker. -/
+def replayText (text : String) : IO Unit := do
+  let state ← match checkTranscript text with
+    | .error e => throw (IO.userError e)
+    | .ok state => pure state
+  IO.println s!"PASS: {state.solved} scalar certificates, {state.inverses} inverse/kernel certificates, {state.singular} singularity witnesses, {state.rounds} full rounds, {state.draws} point/oracle checks, {state.selectedTotal} selected rows"
 
 /-- Mutate a valid certificate in memory for an adversarial replay test. -/
 def corruptCertificate (text recordPrefix : String) (field : Option Nat) : IO String := do
@@ -460,6 +537,18 @@ def corruptCertificate (text recordPrefix : String) (field : Option Nat) : IO St
 def main (args : List String) : IO Unit := do
   let [path] := args | throw (IO.userError "expected transcript file")
   negativeControls
+  for (text,reason) in [
+      ("S 0 0", "summary outside round"),
+      ("X", "false exhaustion certificate"),
+      ("C 0", "matrix certificate outside round"),
+      ("Z 0", "invalid singularity certificate state"),
+      ("R 5 1 1", "duplicate target or missing initial shift"),
+      ("R 5 1 0\nR 6 3 0", "unfinished round or missing certificate"),
+      ("R 5 1 0\nS 0 0", "truncated or surplus round"),
+      ("", "incomplete certified target panel")] do
+    match checkTranscript text with
+    | .ok _ => throw (IO.userError "invalid protocol accepted")
+    | .error e => require ((e.splitOn reason).length > 1) "wrong protocol rejection"
   let record := fun (code : String) (x y : Nat) =>
     let fields := [18,1,0,0] ++ List.replicate 10 0 ++ [1,x,y]
     "R 5 1 0\nD2 " ++ code ++ " 14 " ++ String.intercalate " " (fields.map toString) ++ "\n"
