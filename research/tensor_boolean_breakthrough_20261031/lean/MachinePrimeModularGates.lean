@@ -1198,4 +1198,74 @@ theorem readWordStore4_gates_le_scheduled {width L : ℕ}
     (readWordStore4 rowLo rowHi colLo colHi cells).gates ≤ 29 * (L + 1)^2 := by
   rw [readWordStore4_gates]
   nlinarith
+
+/-! ### Fixed word-store selected writes -/
+
+/-- Decode two address bits using two XOR-with-true gates and four AND gates.
+The complemented address wires are shared by the four outputs. -/
+def decodeAddress2 (lo hi : Bool) : Gated (Fin 4 → Bool) :=
+  let nlo := emitXor lo true
+  let nhi := emitXor hi true
+  let a := emitAnd nlo.value nhi.value
+  let b := emitAnd lo nhi.value
+  let c := emitAnd nlo.value hi
+  let d := emitAnd lo hi
+  ⟨![a.value, b.value, c.value, d.value],
+    nlo.gates + nhi.gates + a.gates + b.gates + c.gates + d.gates⟩
+
+@[simp] theorem decodeAddress2_gates (lo hi : Bool) :
+    (decodeAddress2 lo hi).gates = 6 := rfl
+
+theorem decodeAddress2_value (lo hi : Bool) (i : Fin 4) :
+    (decodeAddress2 lo hi).value i = decide (i = wordIndex2 lo hi) := by
+  fin_cases i <;> cases lo <;> cases hi <;> decide
+
+/-- Combinational next-state circuit for sixteen input words. Each output
+has its own selector AND and word mux. Decoded address wires are shared;
+input storage, wiring, fanout and allocation are outside this gate count. -/
+def writeWordStore4 {width : ℕ} (rowLo rowHi colLo colHi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (newWord : Word width) :
+    Gated (Fin 4 → Fin 4 → Word width) :=
+  let rows := decodeAddress2 rowLo rowHi
+  let cols := decodeAddress2 colLo colHi
+  let select := fun r c => emitAnd (rows.value r) (cols.value c)
+  let output := fun r c => muxWord (select r c).value newWord (cells r c)
+  ⟨fun r c => (output r c).value,
+    rows.gates + cols.gates +
+      ∑ r : Fin 4, ∑ c : Fin 4, ((select r c).gates + (output r c).gates)⟩
+
+theorem writeWordStore4_value {width : ℕ} (rowLo rowHi colLo colHi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (newWord : Word width) (r c : Fin 4) :
+    (writeWordStore4 rowLo rowHi colLo colHi cells newWord).value r c =
+      if r = wordIndex2 rowLo rowHi ∧ c = wordIndex2 colLo colHi
+      then newWord else cells r c := by
+  simp [writeWordStore4, muxWord_value, emitAnd, decodeAddress2_value]
+
+@[simp] theorem writeWordStore4_gates {width : ℕ} (rowLo rowHi colLo colHi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (newWord : Word width) :
+    (writeWordStore4 rowLo rowHi colLo colHi cells newWord).gates =
+      48 * width + 28 := by
+  simp [writeWordStore4, emitAnd]
+  omega
+
+theorem writeWordStore4_read_same {width : ℕ} (rowLo rowHi colLo colHi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (newWord : Word width) :
+    (readWordStore4 rowLo rowHi colLo colHi
+      (writeWordStore4 rowLo rowHi colLo colHi cells newWord).value).value = newWord := by
+  simp [readWordStore4_value, writeWordStore4_value]
+
+theorem writeWordStore4_preserves_other {width : ℕ} (rowLo rowHi colLo colHi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (newWord : Word width) (r c : Fin 4)
+    (h : r ≠ wordIndex2 rowLo rowHi ∨ c ≠ wordIndex2 colLo colHi) :
+    (writeWordStore4 rowLo rowHi colLo colHi cells newWord).value r c = cells r c := by
+  rw [writeWordStore4_value]
+  rcases h with h | h <;> simp [h]
+
+/-- Two or more modulus bits suffice for the prior quadratic write allowance. -/
+theorem writeWordStore4_gates_le_scheduled {width L : ℕ}
+    (rowLo rowHi colLo colHi : Bool) (cells : Fin 4 → Fin 4 → Word width)
+    (newWord : Word width) (hWidth : width ≤ L + 1) (hL : 2 ≤ L) :
+    (writeWordStore4 rowLo rowHi colLo colHi cells newWord).gates ≤ 29 * (L + 1)^2 := by
+  rw [writeWordStore4_gates]
+  nlinarith
 end TensorBoundaryBounds.PrimeModularGates
