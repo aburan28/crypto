@@ -1810,4 +1810,276 @@ example : (runCompiled (compileMul 0 1 [] [] [1,0]) [false,true]).value = [] := 
   simp only [compileMul, shiftRefs, List.map_cons, List.map_nil]
   decide
 
+/-! ### Public exponentiation and Fermat-inverse netlists -/
+
+def powerFactor (select : ℕ) (xs ones : List ℕ) : CompiledWord := compileWordMux select (xs.zip ones)
+
+def compileChosenMul (f t select : ℕ) (xs ones ys mi : List ℕ) : CompiledWord :=
+  let factor := powerFactor select xs ones
+  let product := compileMul (f+factor.gates.length) (t+factor.gates.length)
+    factor.outputs (shiftRefs mi factor.gates.length) (shiftRefs ys factor.gates.length)
+  ⟨factor.gates ++ product.gates, product.outputs⟩
+
+theorem powerFactor_lengths (select : ℕ) (xs ones : List ℕ) (ho : ones.length = xs.length) :
+    (powerFactor select xs ones).gates.length = 3*xs.length ∧
+    (powerFactor select xs ones).outputs.length = xs.length := by simp [powerFactor, ho]
+
+theorem compileChosenMul_lengths (f t select : ℕ) (xs ones ys mi : List ℕ)
+    (ho : ones.length = xs.length) (hy : ys.length = xs.length) (hm : mi.length = xs.length) :
+    (compileChosenMul f t select xs ones ys mi).gates.length = 29*xs.length*xs.length+3*xs.length ∧
+    (compileChosenMul f t select xs ones ys mi).outputs.length = xs.length := by
+  have hf := powerFactor_lengths select xs ones ho
+  have hp := compileMul_lengths (f+(powerFactor select xs ones).gates.length)
+    (t+(powerFactor select xs ones).gates.length) (powerFactor select xs ones).outputs
+    (shiftRefs mi (powerFactor select xs ones).gates.length) (shiftRefs ys (powerFactor select xs ones).gates.length)
+    (by simp [hf.2, hm])
+  simp only [compileChosenMul, List.length_append]
+  rw [hp.1, hp.2, hf.1, hf.2, shiftRefs_length, hy]
+  constructor <;> omega
+
+theorem compileChosenMul_value {width : ℕ} (f t select modulus : ℕ)
+    (xs ones ys mi : List ℕ) (wires : List Bool) (x y : PrimeModularGates.Word width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (hx : readOutputs wires xs = x.val) (hy : readOutputs wires ys = y.val)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width modulus).val) :
+    readOutputs (eval (compileChosenMul f t select xs ones ys mi).gates wires)
+      (compileChosenMul f t select xs ones ys mi).outputs =
+      (PrimeModularGates.modMulWords modulus
+        (PrimeModularGates.muxWord (wires.getD select false) x (PrimeModularGates.ofNatWord width 1)).value y).value.val := by
+  have hxl : xs.length = width := by simpa only [readOutputs, List.length_map, x.property] using congrArg List.length hx
+  have hol : ones.length = xs.length := by
+    simpa only [readOutputs, List.length_map, (PrimeModularGates.ofNatWord width 1).property, hxl] using congrArg List.length ho
+  have hfactor : readOutputs (eval (powerFactor select xs ones).gates wires) (powerFactor select xs ones).outputs =
+      (PrimeModularGates.muxWord (wires.getD select false) x (PrimeModularGates.ofNatWord width 1)).value.val := by
+    rw [powerFactor, compileWordMux_zip_value _ _ _ _ (by omega), hx, ho, PrimeModularGates.muxWord_value]
+    split <;> rfl
+  have h := compileMul_value (f+(powerFactor select xs ones).gates.length)
+    (t+(powerFactor select xs ones).gates.length) modulus (powerFactor select xs ones).outputs
+    (shiftRefs mi (powerFactor select xs ones).gates.length) (shiftRefs ys (powerFactor select xs ones).gates.length)
+    (eval (powerFactor select xs ones).gates wires)
+    (PrimeModularGates.muxWord (wires.getD select false) x (PrimeModularGates.ofNatWord width 1)).value
+    (by rw [eval_getD_old]; exact hf) (by rw [eval_getD_old]; exact ht) hfactor
+    (by rw [read_shiftRefs]; exact hm)
+  rw [read_shiftRefs, hy] at h
+  simpa only [compileChosenMul, eval_append, PrimeModularGates.modMulWords] using h
+
+/-- Public exponent bits determine constant-selector wiring. Both square and
+product circuits are emitted for every bit, including zero bits. -/
+def compilePow (f t : ℕ) (xs ones mi : List ℕ) : List Bool → CompiledWord
+  | [] => ⟨[], ones⟩
+  | bit :: bits =>
+    let square := compileMul f t xs mi xs
+    let tail := compilePow (f+square.gates.length) (t+square.gates.length) square.outputs
+      (shiftRefs ones square.gates.length) (shiftRefs mi square.gates.length) bits
+    let offset := square.gates.length+tail.gates.length
+    let finish := compileChosenMul (f+offset) (t+offset) ((if bit then t else f)+offset)
+      (shiftRefs xs offset) (shiftRefs ones offset) tail.outputs (shiftRefs mi offset)
+    ⟨square.gates ++ tail.gates ++ finish.gates, finish.outputs⟩
+
+theorem compilePow_lengths (f t : ℕ) (xs ones mi : List ℕ) (bits : List Bool)
+    (ho : ones.length = xs.length) (hm : mi.length = xs.length) :
+    (compilePow f t xs ones mi bits).gates.length = (58*xs.length*xs.length+3*xs.length)*bits.length ∧
+    (compilePow f t xs ones mi bits).outputs.length = xs.length := by
+  induction bits generalizing f t xs ones mi with
+  | nil => simp [compilePow, ho]
+  | cons bit bits ih =>
+    let square := compileMul f t xs mi xs
+    let tail := compilePow (f+square.gates.length) (t+square.gates.length) square.outputs
+      (shiftRefs ones square.gates.length) (shiftRefs mi square.gates.length) bits
+    have hs : square.gates.length = 29*xs.length*xs.length ∧ square.outputs.length = xs.length :=
+      compileMul_lengths f t xs mi xs hm
+    have hr := ih (f+square.gates.length) (t+square.gates.length) square.outputs
+      (shiftRefs ones square.gates.length) (shiftRefs mi square.gates.length)
+      (by simp [hs.2, ho]) (by simp [hs.2, hm])
+    have htail : tail.outputs.length = xs.length := hr.2.trans hs.2
+    have hfinish := compileChosenMul_lengths (f+(square.gates.length+tail.gates.length))
+      (t+(square.gates.length+tail.gates.length)) ((if bit then t else f)+(square.gates.length+tail.gates.length))
+      (shiftRefs xs (square.gates.length+tail.gates.length)) (shiftRefs ones (square.gates.length+tail.gates.length))
+      tail.outputs (shiftRefs mi (square.gates.length+tail.gates.length))
+      (by simpa using ho) (by simpa using htail) (by simpa using hm)
+    rw [compilePow]
+    change (square.gates ++ tail.gates ++ _).length = _ ∧ _
+    rw [List.length_append, List.length_append, hfinish.1, hfinish.2]
+    simp only [shiftRefs_length, List.length_cons]
+    have htgate : tail.gates.length = (58*xs.length*xs.length+3*xs.length)*bits.length := by
+      simpa only [hs.2] using hr.1
+    rw [htgate, hs.1]
+    constructor
+    · ring
+    · trivial
+
+theorem compilePow_value {width : ℕ} (f t modulus : ℕ) (xs ones mi : List ℕ) (bits : List Bool)
+    (wires : List Bool) (x : PrimeModularGates.Word width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (hx : readOutputs wires xs = x.val)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width modulus).val) :
+    readOutputs (eval (compilePow f t xs ones mi bits).gates wires) (compilePow f t xs ones mi bits).outputs =
+      (PrimeModularGates.powWordBits modulus x bits).value.val := by
+  induction bits generalizing f t xs ones mi wires x with
+  | nil => exact ho
+  | cons bit bits ih =>
+    let square := compileMul f t xs mi xs
+    let sw := eval square.gates wires
+    let tail := compilePow (f+square.gates.length) (t+square.gates.length) square.outputs
+      (shiftRefs ones square.gates.length) (shiftRefs mi square.gates.length) bits
+    let tw := eval tail.gates sw
+    let squared := (PrimeModularGates.modMulWords modulus x x).value
+    have hs : readOutputs sw square.outputs = squared.val := by
+      have h := compileMul_value f t modulus xs mi xs wires x hf ht hx hm
+      rw [hx] at h
+      exact h
+    have hr := ih (f+square.gates.length) (t+square.gates.length) square.outputs
+      (shiftRefs ones square.gates.length) (shiftRefs mi square.gates.length) sw squared
+      (by dsimp [sw]; rw [eval_getD_old]; exact hf)
+      (by dsimp [sw]; rw [eval_getD_old]; exact ht) hs
+      (by dsimp [sw]; rw [read_shiftRefs]; exact ho)
+      (by dsimp [sw]; rw [read_shiftRefs]; exact hm)
+    have hfinish := compileChosenMul_value (f+(square.gates.length+tail.gates.length))
+      (t+(square.gates.length+tail.gates.length)) ((if bit then t else f)+(square.gates.length+tail.gates.length)) modulus
+      (shiftRefs xs (square.gates.length+tail.gates.length)) (shiftRefs ones (square.gates.length+tail.gates.length))
+      tail.outputs (shiftRefs mi (square.gates.length+tail.gates.length)) tw x
+      (PrimeModularGates.powWordBits modulus squared bits).value
+      (by dsimp [tw, sw]; simp only [← Nat.add_assoc, eval_getD_old, hf])
+      (by dsimp [tw, sw]; simp only [← Nat.add_assoc, eval_getD_old, ht])
+      (by rw [show tw = eval tail.gates (eval square.gates wires) from rfl, read_shiftRefs_two]; exact hx)
+      hr
+      (by rw [show tw = eval tail.gates (eval square.gates wires) from rfl, read_shiftRefs_two]; exact ho)
+      (by rw [show tw = eval tail.gates (eval square.gates wires) from rfl, read_shiftRefs_two]; exact hm)
+    rw [compilePow]
+    change readOutputs (eval (_ ++ _ ++ _) wires) _ = _
+    simp only [eval_append]
+    rw [hfinish]
+    simp only [tw, sw, ← Nat.add_assoc, eval_getD_old, PrimeModularGates.powWordBits, squared]
+    cases bit <;> simp only [Bool.false_eq_true, ↓reduceIte, hf, ht]
+
+theorem compileChosenMul_valid (f t select n : ℕ) (xs ones ys mi : List ℕ)
+    (hol : ones.length = xs.length) (_hyl : ys.length = xs.length) (hml : mi.length = xs.length)
+    (hf : f < n) (ht : t < n) (hs : select < n)
+    (hx : ∀ i ∈ xs, i < n) (ho : ∀ i ∈ ones, i < n)
+    (hy : ∀ i ∈ ys, i < n) (hm : ∀ i ∈ mi, i < n) :
+    WellFormed n (compileChosenMul f t select xs ones ys mi).gates ∧
+      ∀ i ∈ (compileChosenMul f t select xs ones ys mi).outputs,
+        i < n + (compileChosenMul f t select xs ones ys mi).gates.length := by
+  have hfactor := compileWordMux_wellFormed select n (xs.zip ones) hs
+    (zip_reference_bounds xs ones n hol.symm hx ho)
+  have hout := compileWordMux_outputs_in_range select n (xs.zip ones)
+  have hmul := compileMul_valid (f+(powerFactor select xs ones).gates.length)
+    (t+(powerFactor select xs ones).gates.length) (n+(powerFactor select xs ones).gates.length)
+    (powerFactor select xs ones).outputs (shiftRefs mi (powerFactor select xs ones).gates.length)
+    (shiftRefs ys (powerFactor select xs ones).gates.length)
+    (by simp [(powerFactor_lengths select xs ones hol).2, hml])
+    (by omega) (by omega) hout (shiftRefs_valid mi n _ hm) (shiftRefs_valid ys n _ hy)
+  constructor
+  · exact (wellFormed_append _ _ _).mpr ⟨hfactor, hmul.1⟩
+  · intro i hi
+    have h := hmul.2 i hi
+    simpa only [compileChosenMul, List.length_append, Nat.add_assoc] using h
+
+theorem compilePow_valid (f t n : ℕ) (xs ones mi : List ℕ) (bits : List Bool)
+    (hol : ones.length = xs.length) (hml : mi.length = xs.length)
+    (hf : f < n) (ht : t < n)
+    (hx : ∀ i ∈ xs, i < n) (ho : ∀ i ∈ ones, i < n) (hm : ∀ i ∈ mi, i < n) :
+    WellFormed n (compilePow f t xs ones mi bits).gates ∧
+      ∀ i ∈ (compilePow f t xs ones mi bits).outputs,
+        i < n + (compilePow f t xs ones mi bits).gates.length := by
+  induction bits generalizing f t n xs ones mi with
+  | nil => exact ⟨trivial, ho⟩
+  | cons bit bits ih =>
+    let square := compileMul f t xs mi xs
+    let tail := compilePow (f+square.gates.length) (t+square.gates.length) square.outputs
+      (shiftRefs ones square.gates.length) (shiftRefs mi square.gates.length) bits
+    have hslen : square.gates.length = 29*xs.length*xs.length ∧ square.outputs.length = xs.length :=
+      compileMul_lengths f t xs mi xs hml
+    have hs : WellFormed n square.gates ∧ ∀ i ∈ square.outputs, i < n+square.gates.length :=
+      compileMul_valid f t n xs mi xs hml hf ht hx hm hx
+    have hr := ih (f+square.gates.length) (t+square.gates.length) (n+square.gates.length)
+      square.outputs (shiftRefs ones square.gates.length) (shiftRefs mi square.gates.length)
+      (by simp [hslen.2, hol]) (by simp [hslen.2, hml]) (by omega) (by omega) hs.2
+      (shiftRefs_valid ones n _ ho) (shiftRefs_valid mi n _ hm)
+    have hrl := (compilePow_lengths (f+square.gates.length) (t+square.gates.length) square.outputs
+      (shiftRefs ones square.gates.length) (shiftRefs mi square.gates.length) bits
+      (by simp [hslen.2, hol]) (by simp [hslen.2, hml])).2
+    have htail : tail.outputs.length = xs.length := hrl.trans hslen.2
+    have hselector : (if bit then t else f) < n := by cases bit <;> simp [hf, ht]
+    have hfinish := compileChosenMul_valid (f+(square.gates.length+tail.gates.length))
+      (t+(square.gates.length+tail.gates.length)) ((if bit then t else f)+(square.gates.length+tail.gates.length))
+      (n+(square.gates.length+tail.gates.length)) (shiftRefs xs (square.gates.length+tail.gates.length))
+      (shiftRefs ones (square.gates.length+tail.gates.length)) tail.outputs (shiftRefs mi (square.gates.length+tail.gates.length))
+      (by simpa using hol) (by simpa using htail) (by simpa using hml) (by omega) (by omega) (by omega)
+      (shiftRefs_valid xs n _ hx) (shiftRefs_valid ones n _ ho)
+      (by simpa only [Nat.add_assoc] using hr.2) (shiftRefs_valid mi n _ hm)
+    rw [compilePow]
+    constructor
+    · exact (wellFormed_append _ _ _).mpr ⟨(wellFormed_append _ _ _).mpr ⟨hs.1, hr.1⟩,
+        by simpa only [List.length_append, Nat.add_assoc] using hfinish.1⟩
+    · intro i hi
+      have h := hfinish.2 i hi
+      simpa only [List.length_append, Nat.add_assoc] using h
+
+theorem compilePow_steps_le (f t : ℕ) (xs ones mi : List ℕ) (bits : List Bool) (wires : List Bool)
+    (ho : ones.length = xs.length) (hm : mi.length = xs.length) :
+    let g := (58*xs.length*xs.length+3*xs.length)*bits.length
+    (runCompiled (compilePow f t xs ones mi bits) wires).steps ≤
+      2 + g*(2*wires.length+2*g+5) + xs.length*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (compilePow f t xs ones mi bits) wires
+  rwa [(compilePow_lengths f t xs ones mi bits ho hm).1,
+    (compilePow_lengths f t xs ones mi bits ho hm).2] at h
+
+theorem compilePow_field {width N : ℕ} [NeZero N] (f t : ℕ) (xs ones mi : List ℕ) (bits : List Bool)
+    (wires : List Bool) (x : PrimeModularGates.Word width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (hx : readOutputs wires xs = x.val)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val)
+    (hN : 1 < N) (hCapacity : 2*N ≤ 2^width) (hReduced : PrimeModularGates.wordNat x < N) :
+    (PrimeModularGates.decode (runCompiled (compilePow f t xs ones mi bits) wires).value : ZMod N) =
+      PrimeModularGates.wordValueMod N x ^ PrimeModularGates.decode bits := by
+  rw [runCompiled_value, compilePow_value f t N xs ones mi bits wires x hf ht hx ho hm]
+  exact PrimeModularGates.powWordBits_value x bits hN hCapacity hReduced
+
+def compileInverse (f t N : ℕ) (xs ones mi : List ℕ) : CompiledWord :=
+  compilePow f t xs ones mi (PrimeModularGates.encode (Nat.size (N-2)) (N-2))
+
+theorem compileInverse_value {width N : ℕ} [NeZero N] [Fact N.Prime] (f t : ℕ)
+    (xs ones mi : List ℕ) (wires : List Bool) (x : PrimeModularGates.Word width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (hx : readOutputs wires xs = x.val)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val)
+    (hCapacity : 2*N ≤ 2^width) (hReduced : PrimeModularGates.wordNat x < N)
+    (hNonzero : PrimeModularGates.wordValueMod N x ≠ 0) :
+    (PrimeModularGates.decode (runCompiled (compileInverse f t N xs ones mi) wires).value : ZMod N) =
+      (PrimeModularGates.wordValueMod N x)⁻¹ := by
+  rw [compileInverse, runCompiled_value, compilePow_value f t N xs ones mi _ wires x hf ht hx ho hm]
+  exact PrimeModularGates.fermatInverseWord_value x hCapacity hReduced hNonzero
+
+theorem compileInverse_lengths (f t N : ℕ) (xs ones mi : List ℕ)
+    (ho : ones.length = xs.length) (hm : mi.length = xs.length) :
+    (compileInverse f t N xs ones mi).gates.length = (58*xs.length*xs.length+3*xs.length)*Nat.size (N-2) ∧
+    (compileInverse f t N xs ones mi).outputs.length = xs.length := by
+  simpa only [compileInverse, PrimeModularGates.encode_length] using
+    compilePow_lengths f t xs ones mi (PrimeModularGates.encode (Nat.size (N-2)) (N-2)) ho hm
+
+theorem compileInverse_valid (f t N n : ℕ) (xs ones mi : List ℕ)
+    (hol : ones.length = xs.length) (hml : mi.length = xs.length)
+    (hf : f < n) (ht : t < n) (hx : ∀ i ∈ xs, i < n)
+    (ho : ∀ i ∈ ones, i < n) (hm : ∀ i ∈ mi, i < n) :
+    WellFormed n (compileInverse f t N xs ones mi).gates ∧
+      ∀ i ∈ (compileInverse f t N xs ones mi).outputs,
+        i < n+(compileInverse f t N xs ones mi).gates.length :=
+  compilePow_valid f t n xs ones mi _ hol hml hf ht hx ho hm
+
+theorem compileInverse_steps_le (f t N : ℕ) (xs ones mi : List ℕ) (wires : List Bool)
+    (ho : ones.length = xs.length) (hm : mi.length = xs.length) :
+    let g := (58*xs.length*xs.length+3*xs.length)*Nat.size (N-2)
+    (runCompiled (compileInverse f t N xs ones mi) wires).steps ≤
+      2 + g*(2*wires.length+2*g+5) + xs.length*(wires.length+g+3) := by
+  simpa only [compileInverse, PrimeModularGates.encode_length] using
+    compilePow_steps_le f t xs ones mi (PrimeModularGates.encode (Nat.size (N-2)) (N-2)) wires ho hm
+
+example : (runCompiled (compilePow 0 1 [2,3,4] [1,0,0] [5,6,7] [])
+    [false,true,false,true,false,true,true,false]).value = [true,false,false] := by decide
+
 end TensorBoundaryBounds.BooleanNetlist
