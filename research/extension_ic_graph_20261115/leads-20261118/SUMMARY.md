@@ -168,3 +168,14 @@ All results are [pcc:unverified].
   - WALL-DET and wall A/A pass (A/A ±0.9%). The counted block is recomputed identically.
   - The host turned out to be shared, so the label stays INDICATIVE. An isolated confirmation still needs a dedicated node.
   - Cost: about $0.10 of Runpod CPU time.
+
+## Round 8 (2026-12-01): end-to-end composition with L1+C1, and L2
+
+All results are [pcc:unverified], exploratory and post hoc. No new compute was run.
+
+- [e2e-l1c1](e2e-l1c1/README.md): on run 1's 128 fresh targets, a full solve costs 4.29e12 bitops (mean lower bound) with the base descent and 3.03e12 with L1+C1.
+  - End to end, L1+C1 is 0.706 of base (1.42x).
+  - Relation collection is now 69% of the cost, linear algebra 15% and descent 16%.
+  - Distance to rho at w = 0, a ratio of lower bounds that cannot be ranked: 0.0195 against registered negation rho and 0.031 against the Karatsuba model.
+- **L2, single target: not worth running.** The upper bound on its saving (the whole L1+C1 descent) pays for at most about 24% more sources. That is far below where `D_exact` grows. Multi-target amortization on one curve stays open.
+- **Next lever:** the relation-collection phase, and closing the null-count gaps that block a §5a ranking.
