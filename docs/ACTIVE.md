@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [x] Count modular additions, subtractions and reductions in ECDLP arithmetic (Codex, started 2026-12-01, branch codex/ecdlp-modular-costs-20261201, PR #6366).
+
 - [x] Charge setup validation and reconcile ECDLP phase arithmetic across retries (Codex, started 2026-12-01, branch codex/ecdlp-phase-ledger-20261201, PR #6364).
 
 - [x] Certify decoded certificate field acceptance (Codex, started 2026-12-01, branch codex/ecdlp-field-decoder-20261201, PR #6362).

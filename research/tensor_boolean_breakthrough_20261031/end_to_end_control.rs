@@ -17,6 +17,9 @@ const N: u64 = 19;
 
 #[derive(Default, Debug, Clone, PartialEq, Eq)]
 struct Work {
+    field_add: u64,
+    field_sub: u64,
+    residue_reduce: u64,
     coordinate_checks: u64,
     point_add: u64,
     field_mul: u64,
@@ -29,6 +32,18 @@ struct Work {
 impl Work {
     fn since(&self, before: &Self) -> Self {
         Self {
+            field_add: self
+                .field_add
+                .checked_sub(before.field_add)
+                .expect("counter decreased"),
+            field_sub: self
+                .field_sub
+                .checked_sub(before.field_sub)
+                .expect("counter decreased"),
+            residue_reduce: self
+                .residue_reduce
+                .checked_sub(before.residue_reduce)
+                .expect("counter decreased"),
             coordinate_checks: self
                 .coordinate_checks
                 .checked_sub(before.coordinate_checks)
@@ -64,6 +79,18 @@ impl Work {
         }
     }
     fn accumulate(&mut self, other: &Self) {
+        self.field_add = self
+            .field_add
+            .checked_add(other.field_add)
+            .expect("counter overflow");
+        self.field_sub = self
+            .field_sub
+            .checked_add(other.field_sub)
+            .expect("counter overflow");
+        self.residue_reduce = self
+            .residue_reduce
+            .checked_add(other.residue_reduce)
+            .expect("counter overflow");
         self.coordinate_checks = self
             .coordinate_checks
             .checked_add(other.coordinate_checks)
@@ -98,12 +125,26 @@ impl Work {
             .expect("counter overflow");
     }
 }
-// Diagnostic counts for selected operations only, not an exhaustive cost ledger.
-// Loop/branch dispatch, allocations, scalar additions, residue reductions and
-// source parsing are not counted. No bit-runtime or timing conclusion follows.
+// Arithmetic operations on the fixed toy residues. Calls and their underlying
+// reductions are separate counters, NOT additive units of one runtime total.
+// Higher-level point/inverse/rank/Howell counters also overlap these primitives.
+// Dispatch, indexing, allocations, tag generation, serialization and bit costs
+// remain outside this model. Helpers require reduced operands and toy moduli.
+fn reduce(a: u64, modulus: u64, w: &mut Work) -> u64 {
+    w.residue_reduce += 1;
+    a % modulus
+}
+fn add_mod(a: u64, b: u64, modulus: u64, w: &mut Work) -> u64 {
+    w.field_add += 1;
+    reduce(a + b, modulus, w)
+}
+fn sub_mod(a: u64, b: u64, modulus: u64, w: &mut Work) -> u64 {
+    w.field_sub += 1;
+    reduce(a + modulus - b, modulus, w)
+}
 fn mul(a: u64, b: u64, modulus: u64, work: &mut Work) -> u64 {
     work.field_mul += 1;
-    a * b % modulus
+    reduce(a * b, modulus, work)
 }
 fn inv(a: u64, modulus: u64, work: &mut Work) -> u64 {
     assert_ne!(a, 0);
@@ -128,7 +169,7 @@ fn valid_counted(p: Point, w: &mut Work) -> bool {
         let xx = mul(x, x, 17, w);
         let xxx = mul(xx, x, 17, w);
         let twice_x = mul(2, x, 17, w);
-        yy == (xxx + twice_x + 2) % 17
+        yy == add_mod(add_mod(xxx, twice_x, 17, w), 2, 17, w)
     })
 }
 fn valid(p: Point) -> bool {
@@ -139,18 +180,21 @@ fn add(a: Point, b: Point, w: &mut Work) -> Point {
     match (a, b) {
         (None, p) | (p, None) => p,
         (Some((x, y)), Some((u, v))) => {
-            if x == u && (y + v) % 17 == 0 {
+            if x == u && add_mod(y, v, 17, w) == 0 {
                 return None;
             }
             let (num, den) = if x == u {
-                ((3 * mul(x, x, 17, w) + 2) % 17, 2 * y % 17)
+                (
+                    add_mod(mul(3, mul(x, x, 17, w), 17, w), 2, 17, w),
+                    mul(2, y, 17, w),
+                )
             } else {
-                ((v + 17 - y) % 17, (u + 17 - x) % 17)
+                (sub_mod(v, y, 17, w), sub_mod(u, x, 17, w))
             };
             let inverse = inv(den, 17, w);
             let slope = mul(num, inverse, 17, w);
-            let xx = (mul(slope, slope, 17, w) + 34 - x - u) % 17;
-            let yy = (mul(slope, (x + 17 - xx) % 17, 17, w) + 17 - y) % 17;
+            let xx = sub_mod(sub_mod(mul(slope, slope, 17, w), x, 17, w), u, 17, w);
+            let yy = sub_mod(mul(slope, sub_mod(x, xx, 17, w), 17, w), y, 17, w);
             Some((xx, yy))
         }
     }
@@ -191,10 +235,10 @@ fn rank(rows: &[Row], w: &mut Work) -> usize {
         let p = rows[rank];
         for row in rows.iter_mut().skip(rank + 1) {
             w.rank_mul += 1;
-            let factor = row[c] * inverse % N;
+            let factor = mul(row[c], inverse, N, w);
             for j in c..4 {
                 w.rank_mul += 1;
-                row[j] = (row[j] + N - factor * p[j] % N) % N;
+                row[j] = sub_mod(row[j], mul(factor, p[j], N, w), N, w);
             }
         }
         rank += 1;
@@ -208,10 +252,10 @@ fn howell(mut rows: [Row; 4], w: &mut Work) -> Option<u64> {
             let inverse = scalar_inv(p[c], w);
             for row in &mut rows {
                 w.howell_mul += 1;
-                let factor = row[c] * inverse % N;
+                let factor = mul(row[c], inverse, N, w);
                 for j in 0..4 {
                     w.howell_mul += 1;
-                    row[j] = (row[j] + N - factor * p[j] % N) % N;
+                    row[j] = sub_mod(row[j], mul(factor, p[j], N, w), N, w);
                 }
             }
         }
@@ -219,7 +263,7 @@ fn howell(mut rows: [Row; 4], w: &mut Work) -> Option<u64> {
     let row = rows.iter().find(|row| row[3] != 0)?;
     let inverse = scalar_inv(row[3], w);
     w.howell_mul += 1;
-    Some((N - row[2]) * inverse % N)
+    Some(mul(sub_mod(0, row[2], N, w), inverse, N, w))
 }
 #[derive(Debug)]
 struct Solved {
@@ -312,6 +356,38 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn residue_primitives_and_counter_contracts() {
+        for modulus in [17, 19] {
+            for a in 0..modulus {
+                for b in 0..modulus {
+                    let mut work = Work::default();
+                    assert_eq!(add_mod(a, b, modulus, &mut work), (a + b) % modulus);
+                    assert_eq!(
+                        sub_mod(a, b, modulus, &mut work),
+                        ((a as i64 - b as i64).rem_euclid(modulus as i64)) as u64
+                    );
+                    assert_eq!(mul(a, b, modulus, &mut work), (a * b) % modulus);
+                    assert_eq!(work.field_add, 1);
+                    assert_eq!(work.field_sub, 1);
+                    assert_eq!(work.field_mul, 1);
+                    assert_eq!(work.residue_reduce, 3);
+                    let mut sum = Work::default();
+                    sum.accumulate(&work);
+                    assert_eq!(sum, work);
+                    assert_eq!(work.since(&sum), Work::default());
+                }
+                if a != 0 {
+                    let mut work = Work::default();
+                    let inverse = inv(a, modulus, &mut work);
+                    assert_eq!(a * inverse % modulus, 1);
+                    assert_eq!(work.field_inverse, 1);
+                    assert!(work.field_mul > 0);
+                    assert_eq!(work.residue_reduce, work.field_mul);
+                }
+            }
+        }
+    }
     #[test]
     fn curve_and_all_nonzero_targets() {
         let mut points = vec![None];
