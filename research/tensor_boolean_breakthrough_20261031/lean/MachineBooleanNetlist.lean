@@ -4865,4 +4865,281 @@ theorem compileTwoStage_field {width N : ℕ} [NeZero N] [Fact N.Prime] (f t : �
 
 end TwoStageCompilation
 
+section RecoveryCompilation
+
+/-- Read the numerator coordinate from the selected row. -/
+def recoveryX (f t : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) : CompiledWord :=
+  let p := compilePivot f t t t cells
+  compileReadStore 1 0 (f+p.gates.length) (t+p.gates.length)
+    (fun r c => shiftRefs (cells r c) p.gates.length)
+
+def recoveryY (f t : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) : CompiledWord :=
+  let p := compilePivot f t t t cells
+  let x := recoveryX f t cells
+  compileReadStore (1+x.gates.length) (0+x.gates.length) (t+p.gates.length+x.gates.length)
+    (t+p.gates.length+x.gates.length) (fun r c => shiftRefs (cells r c) (p.gates.length+x.gates.length))
+
+def recoveryNeg (f t width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (mi : List ℕ) : CompiledWord :=
+  let p := compilePivot f t t t cells
+  let x := recoveryX f t cells
+  let y := recoveryY f t cells
+  let offset := p.gates.length+x.gates.length+y.gates.length
+  compileModSub (f+offset) (t+offset) (List.replicate width (f+offset))
+    (shiftRefs x.outputs y.gates.length) (shiftRefs mi offset)
+
+/-- The scalar core also retains the missing-pivot flag. -/
+def recoveryQuotient (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledWord :=
+  let p := compilePivot f t t t cells
+  let x := recoveryX f t cells
+  let y := recoveryY f t cells
+  let neg := recoveryNeg f t width cells mi
+  let offset := p.gates.length+x.gates.length+y.gates.length+neg.gates.length
+  compileScalarCore (f+offset) (t+offset) N (2+x.gates.length+y.gates.length+neg.gates.length)
+    (shiftRefs y.outputs neg.gates.length) neg.outputs (shiftRefs ones offset) (shiftRefs mi offset)
+
+/-- Recover a scalar from already-cleared rows, returning word bits then the empty flag. -/
+def compileRecovery (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledWord :=
+  let p := compilePivot f t t t cells
+  let x := recoveryX f t cells
+  let y := recoveryY f t cells
+  let neg := recoveryNeg f t width cells mi
+  let q := recoveryQuotient f t N width cells ones mi
+  ⟨p.gates ++ x.gates ++ y.gates ++ neg.gates ++ q.gates, q.outputs⟩
+
+theorem recoveryX_lengths (f t width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) :
+    (recoveryX f t cells).gates.length = 45*width ∧ (recoveryX f t cells).outputs.length = width :=
+  compileReadStore_lengths _ _ _ _ width _ (by intro r c; simpa only [shiftRefs_length] using hc r c)
+
+theorem recoveryY_lengths (f t width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) :
+    (recoveryY f t cells).gates.length = 45*width ∧ (recoveryY f t cells).outputs.length = width :=
+  compileReadStore_lengths _ _ _ _ width _ (by intro r c; simpa only [shiftRefs_length] using hc r c)
+
+theorem recoveryNeg_lengths (f t width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (hm : mi.length = width) :
+    (recoveryNeg f t width cells mi).gates.length = 24*width+1 ∧
+      (recoveryNeg f t width cells mi).outputs.length = width := by
+  have hx := (recoveryX_lengths f t width cells hc).2
+  simp only [recoveryNeg]
+  constructor
+  · rw [compileModSub_length _ _ _ _ _ (by simp only [shiftRefs_length, List.length_replicate, hx])
+      (by simp only [shiftRefs_length, List.length_replicate, hm]), List.length_replicate]
+  · rw [compileModSub_outputs_length _ _ _ _ _ (by simp only [shiftRefs_length, List.length_replicate, hx])
+      (by simp only [shiftRefs_length, List.length_replicate, hm]), List.length_replicate]
+
+theorem recoveryQuotient_lengths (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (recoveryQuotient f t N width cells ones mi).gates.length =
+      (58*width*width+3*width)*Nat.size (N-2)+29*width*width+3*width ∧
+    (recoveryQuotient f t N width cells ones mi).outputs.length = width+1 := by
+  have hy := (recoveryY_lengths f t width cells hc).2
+  have hn := (recoveryNeg_lengths f t width cells mi hc hm).2
+  let offset := (compilePivot f t t t cells).gates.length+(recoveryX f t cells).gates.length+
+    (recoveryY f t cells).gates.length+(recoveryNeg f t width cells mi).gates.length
+  have h := compileScalarCore_lengths (f+offset) (t+offset) N
+    (2+(recoveryX f t cells).gates.length+(recoveryY f t cells).gates.length+(recoveryNeg f t width cells mi).gates.length)
+    (shiftRefs (recoveryY f t cells).outputs (recoveryNeg f t width cells mi).gates.length)
+    (recoveryNeg f t width cells mi).outputs
+    (shiftRefs ones ((compilePivot f t t t cells).gates.length+(recoveryX f t cells).gates.length+
+      (recoveryY f t cells).gates.length+(recoveryNeg f t width cells mi).gates.length))
+    (shiftRefs mi ((compilePivot f t t t cells).gates.length+(recoveryX f t cells).gates.length+
+      (recoveryY f t cells).gates.length+(recoveryNeg f t width cells mi).gates.length))
+    (by simp only [shiftRefs_length, hy, hn]) (by simp only [shiftRefs_length, hy, ho])
+    (by simp only [shiftRefs_length, hy, hm])
+  simpa only [recoveryQuotient, shiftRefs_length, hy] using h
+
+theorem compileRecovery_lengths (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (compileRecovery f t N width cells ones mi).gates.length =
+      (58*width*width+3*width)*Nat.size (N-2)+29*width*width+157*width+17 ∧
+    (compileRecovery f t N width cells ones mi).outputs.length = width+1 := by
+  constructor
+  · simp only [compileRecovery, List.length_append, compilePivot_length f t t t width cells hc,
+      (recoveryX_lengths f t width cells hc).1, (recoveryY_lengths f t width cells hc).1,
+      (recoveryNeg_lengths f t width cells mi hc hm).1, (recoveryQuotient_lengths f t N width cells ones mi hc ho hm).1]
+    ring
+  · exact (recoveryQuotient_lengths f t N width cells ones mi hc ho hm).2
+
+theorem compileRecovery_value {width : ℕ} (f t N : ℕ) (refs : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (wires : List Bool) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) :
+    (runCompiled (compileRecovery f t N width refs ones mi) wires).value =
+      (PrimeModularGates.recoverWordStore4 N cells).value.1.val ++
+        [(PrimeModularGates.recoverWordStore4 N cells).value.2] := by
+  let p := compilePivot f t t t refs
+  let x := recoveryX f t refs
+  let y := recoveryY f t refs
+  let neg := recoveryNeg f t width refs mi
+  let wp := eval p.gates wires
+  let wx := eval x.gates wp
+  let wy := eval y.gates wx
+  let wn := eval neg.gates wy
+  let a := (PrimeModularGates.pivotAddressWordStore4 true true cells).value
+  let xv := (PrimeModularGates.readWordStore4 a.1.1 a.1.2 false true cells).value
+  let yv := (PrimeModularGates.readWordStore4 a.1.1 a.1.2 true true cells).value
+  let nv := (PrimeModularGates.modSubWord N (PrimeModularGates.ofNatWord width 0) xv).value
+  have hp := compilePivot_matches_pivotAddressWordStore4 f t t t refs wires cells hc hf ht
+  simp only [ht] at hp
+  have hpl : wp.getD 1 false = a.1.1 := congrArg (fun p : (Bool × Bool) × Bool => p.1.1) hp
+  have hph : wp.getD 0 false = a.1.2 := congrArg (fun p : (Bool × Bool) × Bool => p.1.2) hp
+  have hpe : wp.getD 2 false = a.2 := congrArg (fun p : (Bool × Bool) × Bool => p.2) hp
+  have hx : readOutputs wx x.outputs = xv.val := by
+    have h := compileReadStore_matches_readWordStore4 1 0 (f+p.gates.length) (t+p.gates.length)
+      (fun r c => shiftRefs (refs r c) p.gates.length) wp cells (by intro r c; rw [read_shiftRefs]; exact hc r c)
+    rw [runCompiled_value] at h
+    simp only [wp, eval_getD_old, hf, ht, hpl, hph] at h
+    simp only [wx, x, recoveryX, xv]
+    with_reducible exact h
+  have hy : readOutputs wy y.outputs = yv.val := by
+    have h := compileReadStore_matches_readWordStore4 (1+x.gates.length) (0+x.gates.length)
+      (t+p.gates.length+x.gates.length) (t+p.gates.length+x.gates.length)
+      (fun r c => shiftRefs (refs r c) (p.gates.length+x.gates.length)) wx cells
+      (by intro r c; rw [read_shiftRefs_two]; exact hc r c)
+    rw [runCompiled_value] at h
+    simp only [wx, wp, eval_getD_old, ht, hpl, hph] at h
+    simp only [wy, y, recoveryY, yv]
+    with_reducible exact h
+  have hn : readOutputs wn neg.outputs = nv.val := by
+    have hfalse : wy.getD (f+(p.gates.length+x.gates.length+y.gates.length)) false = false := by
+      simp only [wy, wx, wp, ← Nat.add_assoc, eval_getD_old, hf]
+    have htrue : wy.getD (t+(p.gates.length+x.gates.length+y.gates.length)) false = true := by
+      simp only [wy, wx, wp, ← Nat.add_assoc, eval_getD_old, ht]
+    have hzero : readOutputs wy (List.replicate width (f+(p.gates.length+x.gates.length+y.gates.length))) =
+        (PrimeModularGates.ofNatWord width 0).val := by
+      simp only [readOutputs, List.map_replicate, hfalse, PrimeModularGates.ofNatWord, encode_zero_replicate]
+    have hmod : readOutputs wy (shiftRefs mi (p.gates.length+x.gates.length+y.gates.length)) =
+        (PrimeModularGates.ofNatWord width N).val := by
+      simp only [readOutputs, shiftRefs, List.map_map, Function.comp_def, wy, wx, wp, ← Nat.add_assoc, eval_getD_old]
+      exact hm
+    have h := compileModSub_matches_modSubWord (f+(p.gates.length+x.gates.length+y.gates.length))
+      (t+(p.gates.length+x.gates.length+y.gates.length)) N
+      (List.replicate width (f+(p.gates.length+x.gates.length+y.gates.length)))
+      (shiftRefs x.outputs y.gates.length) (shiftRefs mi (p.gates.length+x.gates.length+y.gates.length)) wy
+      (PrimeModularGates.ofNatWord width 0) xv hfalse htrue hzero
+      (by rw [read_shiftRefs]; exact hx) hmod
+    rw [runCompiled_value] at h
+    exact h
+  have hfalse : wn.getD (f+(p.gates.length+x.gates.length+y.gates.length+neg.gates.length)) false = false := by
+    simp only [wn, wy, wx, wp, ← Nat.add_assoc, eval_getD_old, hf]
+  have htrue : wn.getD (t+(p.gates.length+x.gates.length+y.gates.length+neg.gates.length)) false = true := by
+    simp only [wn, wy, wx, wp, ← Nat.add_assoc, eval_getD_old, ht]
+  have hone : readOutputs wn (shiftRefs ones (p.gates.length+x.gates.length+y.gates.length+neg.gates.length)) =
+      (PrimeModularGates.ofNatWord width 1).val := by
+    simp only [readOutputs, shiftRefs, List.map_map, Function.comp_def, wn, wy, wx, wp, ← Nat.add_assoc, eval_getD_old]
+    exact ho
+  have hmod : readOutputs wn (shiftRefs mi (p.gates.length+x.gates.length+y.gates.length+neg.gates.length)) =
+      (PrimeModularGates.ofNatWord width N).val := by
+    simp only [readOutputs, shiftRefs, List.map_map, Function.comp_def, wn, wy, wx, wp, ← Nat.add_assoc, eval_getD_old]
+    exact hm
+  have h := compileScalarCore_value (f+(p.gates.length+x.gates.length+y.gates.length+neg.gates.length))
+    (t+(p.gates.length+x.gates.length+y.gates.length+neg.gates.length)) N
+    (2+x.gates.length+y.gates.length+neg.gates.length) (shiftRefs y.outputs neg.gates.length)
+    neg.outputs (shiftRefs ones (p.gates.length+x.gates.length+y.gates.length+neg.gates.length))
+    (shiftRefs mi (p.gates.length+x.gates.length+y.gates.length+neg.gates.length)) wn yv nv
+    hfalse htrue (by rw [read_shiftRefs]; exact hy) hn hone hmod
+  rw [runCompiled_value] at h ⊢
+  simp only [wn, wy, wx, eval_getD_old, hpe] at h
+  simp only [compileRecovery, eval_append, PrimeModularGates.recoverWordStore4]
+  exact h
+
+theorem compileRecovery_valid (f t N width size : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width)
+    (hf : f < size) (ht : t < size) (href : ∀ r c, ∀ i ∈ cells r c, i < size)
+    (hone : ∀ i ∈ ones, i < size) (hmod : ∀ i ∈ mi, i < size) :
+    WellFormed size (compileRecovery f t N width cells ones mi).gates ∧
+      ∀ i ∈ (compileRecovery f t N width cells ones mi).outputs,
+        i < size+(compileRecovery f t N width cells ones mi).gates.length := by
+  let p := compilePivot f t t t cells
+  let x := recoveryX f t cells
+  let y := recoveryY f t cells
+  let neg := recoveryNeg f t width cells mi
+  have hp := compilePivot_valid f t t t width size cells hc hf ht ht ht href
+  have hpl : p.gates.length = 40*width+16 := compilePivot_length f t t t width cells hc
+  have hxl : x.outputs.length = width := (recoveryX_lengths f t width cells hc).2
+  have hyl : y.outputs.length = width := (recoveryY_lengths f t width cells hc).2
+  have hnl : neg.outputs.length = width := (recoveryNeg_lengths f t width cells mi hc hm).2
+  have hx := compileReadStore_valid 1 0 (f+p.gates.length) (t+p.gates.length) width (size+p.gates.length)
+    (fun r c => shiftRefs (cells r c) p.gates.length) (by intro r c; simp only [shiftRefs_length, hc])
+    (by omega) (by omega) (by omega) (by omega) (fun r c => shiftRefs_valid _ size _ (href r c))
+  have hy := compileReadStore_valid (1+x.gates.length) (0+x.gates.length)
+    (t+p.gates.length+x.gates.length) (t+p.gates.length+x.gates.length) width (size+p.gates.length+x.gates.length)
+    (fun r c => shiftRefs (cells r c) (p.gates.length+x.gates.length))
+    (by intro r c; simp only [shiftRefs_length, hc]) (by omega) (by omega) (by omega) (by omega)
+    (by intro r c; simpa only [Nat.add_assoc] using shiftRefs_valid (cells r c) size (p.gates.length+x.gates.length) (href r c))
+  have hn := compileModSub_valid (f+(p.gates.length+x.gates.length+y.gates.length))
+    (t+(p.gates.length+x.gates.length+y.gates.length)) (size+p.gates.length+x.gates.length+y.gates.length)
+    (List.replicate width (f+(p.gates.length+x.gates.length+y.gates.length)))
+    (shiftRefs x.outputs y.gates.length) (shiftRefs mi (p.gates.length+x.gates.length+y.gates.length))
+    (by simp only [shiftRefs_length, List.length_replicate, hxl])
+    (by simp only [shiftRefs_length, List.length_replicate, hm]) (by omega) (by omega)
+    (by intro i hi; simp only [List.mem_replicate] at hi; rcases hi with ⟨_, rfl⟩; omega)
+    (shiftRefs_valid _ (size+p.gates.length+x.gates.length) _ hx.2)
+    (by simpa only [Nat.add_assoc] using shiftRefs_valid mi size (p.gates.length+x.gates.length+y.gates.length) hmod)
+  have hq := compileScalarCore_valid (f+(p.gates.length+x.gates.length+y.gates.length+neg.gates.length))
+    (t+(p.gates.length+x.gates.length+y.gates.length+neg.gates.length)) N
+    (2+x.gates.length+y.gates.length+neg.gates.length) (size+p.gates.length+x.gates.length+y.gates.length+neg.gates.length)
+    (shiftRefs y.outputs neg.gates.length) neg.outputs
+    (shiftRefs ones (p.gates.length+x.gates.length+y.gates.length+neg.gates.length))
+    (shiftRefs mi (p.gates.length+x.gates.length+y.gates.length+neg.gates.length))
+    (by simp only [shiftRefs_length, hyl, hnl]) (by simp only [shiftRefs_length, hyl, ho])
+    (by simp only [shiftRefs_length, hyl, hm]) (by omega) (by omega) (by omega)
+    (shiftRefs_valid _ (size+p.gates.length+x.gates.length+y.gates.length) _ hy.2) hn.2
+    (by simpa only [Nat.add_assoc] using shiftRefs_valid ones size (p.gates.length+x.gates.length+y.gates.length+neg.gates.length) hone)
+    (by simpa only [Nat.add_assoc] using shiftRefs_valid mi size (p.gates.length+x.gates.length+y.gates.length+neg.gates.length) hmod)
+  constructor
+  · simp only [compileRecovery, wellFormed_append, List.length_append]
+    refine ⟨⟨⟨⟨hp.1, hx.1⟩, ?_⟩, ?_⟩, ?_⟩
+    · simpa only [recoveryY, Nat.add_assoc] using hy.1
+    · simpa only [recoveryNeg, Nat.add_assoc] using hn.1
+    · simpa only [recoveryQuotient, Nat.add_assoc] using hq.1
+  · intro i hi
+    have h := hq.2 i hi
+    simpa only [compileRecovery, recoveryQuotient, List.length_append, Nat.add_assoc] using h
+
+theorem compileRecovery_steps_le (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (wires : List Bool) (hc : ∀ r c, (cells r c).length = width)
+    (ho : ones.length = width) (hm : mi.length = width) :
+    let g := (58*width*width+3*width)*Nat.size (N-2)+29*width*width+157*width+17
+    (runCompiled (compileRecovery f t N width cells ones mi) wires).steps ≤
+      2+g*(2*wires.length+2*g+5)+(width+1)*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (compileRecovery f t N width cells ones mi) wires
+  rw [(compileRecovery_lengths f t N width cells ones mi hc ho hm).1,
+    (compileRecovery_lengths f t N width cells ones mi hc ho hm).2] at h
+  exact h
+
+/-- Specification-side interpretation; no executable conversion cost is claimed. -/
+def decodeRecoveryBits (width N : ℕ) (bits : List Bool) : Option (ZMod N) :=
+  if bits.getD width false then none else some (PrimeModularGates.decode (bits.take width) : ZMod N)
+
+theorem decodeRecoveryBits_word {width N : ℕ} (value : PrimeModularGates.Word width × Bool) :
+    decodeRecoveryBits width N (value.1.val ++ [value.2]) = PrimeModularGates.decodeOptionalWord N value := by
+  have he : (value.1.val ++ [value.2]).getD width false = value.2 := by
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_append_right (le_of_eq value.1.property),
+      value.1.property, Nat.sub_self, List.getElem?_cons_zero, Option.getD_some]
+  have hw : (value.1.val ++ [value.2]).take width = value.1.val := by
+    simpa only [value.1.property] using (List.take_left (l₁ := value.1.val) (l₂ := [value.2]))
+  simp only [decodeRecoveryBits, he, hw, PrimeModularGates.decodeOptionalWord, PrimeModularGates.wordValueMod,
+    PrimeModularGates.wordNat]
+
+theorem compileRecovery_field {width N : ℕ} [NeZero N] [Fact N.Prime] (f t : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val)
+    (hCapacity : 2*N ≤ 2^width) (hReduced : ∀ r c, PrimeModularGates.wordNat (cells r c) < N) :
+    decodeRecoveryBits width N (runCompiled (compileRecovery f t N width refs ones mi) wires).value =
+      match PrimeHowell.pivot (fun r c => PrimeModularGates.wordValueMod N (cells r c)) 3 with
+      | none => none
+      | some i => some (-(PrimeModularGates.wordValueMod N (cells i 2)) / PrimeModularGates.wordValueMod N (cells i 3)) := by
+  rw [compileRecovery_value f t N refs ones mi wires cells hc hf ht ho hm, decodeRecoveryBits_word]
+  exact PrimeModularGates.recoverWordStore4_value cells hCapacity hReduced
+
+end RecoveryCompilation
+
 end TensorBoundaryBounds.BooleanNetlist
