@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Charge setup validation and reconcile ECDLP phase arithmetic across retries (Codex, started 2026-12-01, branch codex/ecdlp-phase-ledger-20261201).
+
 - [x] Certify decoded certificate field acceptance (Codex, started 2026-12-01, branch codex/ecdlp-field-decoder-20261201, PR #6362).
 
 - [x] Discharge toy curve torsion in executable certificate soundness (Codex, started 2026-12-01, branch codex/ecdlp-toy-torsion-20261201, PR #6360).
