@@ -886,4 +886,105 @@ theorem fourRowConcretePrimeModZeroHowell_along_production_schedule
     addSubNegBitCost PrimeZeroTestGateCost writeBitCost conversionBitCost
     addSubNegBound primeZeroTestGateCost_le_lengthQuadratic writeBound conversionBound
 
+
+def modNegWord {width : ℕ} (modulus : ℕ) (x : Word width) : Gated (Word width) :=
+  let difference := subWord (ofNatWord width modulus) x
+  let isZero := zeroWord x
+  let selected := muxWord isZero.value (ofNatWord width 0) difference.value.1
+  ⟨selected.value, difference.gates + isZero.gates + selected.gates⟩
+
+@[simp] theorem modNegWord_gates {width : ℕ} (modulus : ℕ) (x : Word width) :
+    (modNegWord modulus x).gates = 10 * width + 1 := by
+  simp only [modNegWord, subWord_gates, zeroWord_gates, muxWord_gates]
+  omega
+
+theorem modNegWord_nat {width modulus : ℕ} (x : Word width)
+    (_hPositive : 0 < modulus) (hWidth : modulus < 2 ^ width)
+    (hx : wordNat x < modulus) :
+    wordNat (modNegWord modulus x).value = (modulus - wordNat x) % modulus := by
+  have hMod : wordNat (ofNatWord width modulus) = modulus := by
+    simp [ofNatWord_nat, Nat.mod_eq_of_lt hWidth]
+  have hDiff := subWord_nat_of_le (ofNatWord width modulus) x (by omega)
+  rw [hMod] at hDiff
+  by_cases hz : wordNat x = 0
+  · have hTest := (zeroWord_correct x).mpr hz
+    simp [modNegWord, muxWord_value, hTest, ofNatWord_nat, hz]
+  · have hTest : (zeroWord x).value = false := by
+      cases h : (zeroWord x).value
+      · rfl
+      · exact (hz ((zeroWord_correct x).mp h)).elim
+    have hSmall : modulus - wordNat x < modulus := by omega
+    simp only [modNegWord, muxWord_value, hTest, Bool.false_eq_true, ↓reduceIte]
+    rw [hDiff, Nat.mod_eq_of_lt hSmall]
+
+theorem modNegWord_nat_lt {width modulus : ℕ} (x : Word width)
+    (hPositive : 0 < modulus) (hWidth : modulus < 2 ^ width)
+    (hx : wordNat x < modulus) :
+    wordNat (modNegWord modulus x).value < modulus := by
+  rw [modNegWord_nat x hPositive hWidth hx]
+  exact Nat.mod_lt _ hPositive
+
+def modSubWord {width : ℕ} (modulus : ℕ) (x y : Word width) : Gated (Word width) :=
+  let negated := modNegWord modulus y
+  let result := modAddWord modulus x negated.value
+  ⟨result.value, negated.gates + result.gates⟩
+
+@[simp] theorem modSubWord_gates {width : ℕ} (modulus : ℕ) (x y : Word width) :
+    (modSubWord modulus x y).gates = 24 * width + 1 := by
+  simp only [modSubWord, modNegWord_gates, modAddWord_gates]
+  omega
+
+theorem modSubWord_nat {width modulus : ℕ} (x y : Word width)
+    (hPositive : 0 < modulus) (hCapacity : 2 * modulus ≤ 2 ^ width)
+    (hx : wordNat x < modulus) (hy : wordNat y < modulus) :
+    wordNat (modSubWord modulus x y).value =
+      (wordNat x + (modulus - wordNat y)) % modulus := by
+  have hWidth : modulus < 2 ^ width := by omega
+  change wordNat (modAddWord modulus x (modNegWord modulus y).value).value = _
+  rw [modAddWord_nat _ _ hPositive hCapacity hx
+    (modNegWord_nat_lt y hPositive hWidth hy)]
+  rw [modNegWord_nat y hPositive hWidth hy, Nat.add_mod_mod]
+
+
+/-- A common emitted-gate price for modular addition, subtraction and negation
+on words with one carry bit beyond the modulus bit length. -/
+def PrimeAdditiveGateCost (_m L : ℕ) : ℕ := 24 * (L + 1) + 1
+
+theorem modAddWord_gates_le_scheduled {width : ℕ} (modulus : ℕ)
+    (x y : Word width) (m L : ℕ) (hWidth : width ≤ L + 1) :
+    (modAddWord modulus x y).gates ≤ PrimeAdditiveGateCost m L := by
+  rw [modAddWord_gates]
+  unfold PrimeAdditiveGateCost
+  omega
+
+theorem modNegWord_gates_le_scheduled {width : ℕ} (modulus : ℕ)
+    (x : Word width) (m L : ℕ) (hWidth : width ≤ L + 1) :
+    (modNegWord modulus x).gates ≤ PrimeAdditiveGateCost m L := by
+  rw [modNegWord_gates]
+  unfold PrimeAdditiveGateCost
+  omega
+
+theorem modSubWord_gates_le_scheduled {width : ℕ} (modulus : ℕ)
+    (x y : Word width) (m L : ℕ) (hWidth : width ≤ L + 1) :
+    (modSubWord modulus x y).gates ≤ PrimeAdditiveGateCost m L := by
+  rw [modSubWord_gates]
+  exact Nat.add_le_add_right (Nat.mul_le_mul_left 24 hWidth) 1
+
+theorem primeAdditiveGateCost_le_lengthQuadratic (m L : ℕ) :
+    PrimeAdditiveGateCost m L ≤ 29 * (L + 1) ^ 2 := by
+  unfold PrimeAdditiveGateCost
+  nlinarith
+
+theorem fourRowConcreteArithmeticHowell_along_production_schedule
+    (writeBitCost conversionBitCost : ℕ → ℕ → ℕ)
+    (writeBound : ∀ m L, writeBitCost m L ≤ 29 * (L + 1) ^ 2)
+    (conversionBound : ∀ m L, conversionBitCost m L ≤ 29 * (L + 1) ^ 2) :
+    AlongScheduleSubexponential
+      (FourRowFermatHowellScheduledBitWork PrimeAdditiveGateCost
+        PrimeModMulGateCost PrimeZeroTestGateCost writeBitCost conversionBitCost)
+      ProductionGrowingSchedule := by
+  exact fourRowConcretePrimeModZeroHowell_along_production_schedule
+    PrimeAdditiveGateCost writeBitCost conversionBitCost
+    primeAdditiveGateCost_le_lengthQuadratic writeBound conversionBound
+
 end TensorBoundaryBounds.PrimeModularGates
