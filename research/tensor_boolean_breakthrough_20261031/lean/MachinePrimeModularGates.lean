@@ -1526,4 +1526,95 @@ theorem updateRowWordStore4_gates_le {width L : ℕ} (N : ℕ) (dl dh pl ph : Bo
   rw [updateRowWordStore4_gates]
   have hs : width * width ≤ (L + 1) * (L + 1) := Nat.mul_self_le_mul_self hWidth
   nlinarith
+
+/-! ### Boolean first-nonzero column selection -/
+
+/-- Priority mask from four zero flags, plus an all-zero flag. Shared prefix
+ANDs and explicit XOR-with-true complements cost ten gates in total. -/
+def priorityNonzero4 (z : Fin 4 → Bool) : Gated ((Fin 4 → Bool) × Bool) :=
+  let n0 := emitXor (z 0) true
+  let n1 := emitXor (z 1) true
+  let n2 := emitXor (z 2) true
+  let n3 := emitXor (z 3) true
+  let p2 := emitAnd (z 0) (z 1)
+  let p3 := emitAnd p2.value (z 2)
+  let s1 := emitAnd (z 0) n1.value
+  let s2 := emitAnd p2.value n2.value
+  let s3 := emitAnd p3.value n3.value
+  let empty := emitAnd p3.value (z 3)
+  ⟨(![n0.value, s1.value, s2.value, s3.value], empty.value),
+    n0.gates + n1.gates + n2.gates + n3.gates + p2.gates + p3.gates +
+      s1.gates + s2.gates + s3.gates + empty.gates⟩
+
+@[simp] theorem priorityNonzero4_gates (z : Fin 4 → Bool) :
+    (priorityNonzero4 z).gates = 10 := rfl
+
+theorem priorityNonzero4_selected (z : Fin 4 → Bool) (i : Fin 4) :
+    (priorityNonzero4 z).value.1 i = true ↔
+      z i = false ∧ ∀ j : Fin 4, j < i → z j = true := by
+  fin_cases i <;> cases h0 : z 0 <;> cases h1 : z 1 <;>
+    cases h2 : z 2 <;> cases h3 : z 3 <;>
+    simp_all [priorityNonzero4, emitAnd, emitXor, Fin.forall_fin_succ]
+
+theorem priorityNonzero4_empty (z : Fin 4 → Bool) :
+    (priorityNonzero4 z).value.2 = true ↔ ∀ i, z i = true := by
+  simp [priorityNonzero4, emitAnd, Fin.forall_fin_succ, and_assoc]
+
+/-- Select the first nonzero row of an addressed column. Output is a one-hot
+row mask plus a no-pivot flag; all column reads and zero tests are charged. -/
+def pivotMaskWordStore4 {width : ℕ} (colLo colHi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) : Gated ((Fin 4 → Bool) × Bool) :=
+  let entries := fun r => readFourWords colLo colHi (cells r)
+  let zeros := fun r => zeroWord (entries r).value
+  let selected := priorityNonzero4 (fun r => (zeros r).value)
+  ⟨selected.value, (∑ r : Fin 4, ((entries r).gates + (zeros r).gates)) + selected.gates⟩
+
+@[simp] theorem pivotMaskWordStore4_gates {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (pivotMaskWordStore4 lo hi cells).gates = 40 * width + 14 := by
+  simp [pivotMaskWordStore4]
+  omega
+
+theorem pivotMaskWordStore4_selected {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (i : Fin 4) :
+    (pivotMaskWordStore4 lo hi cells).value.1 i = true ↔
+      wordNat (cells i (wordIndex2 lo hi)) ≠ 0 ∧
+        ∀ j : Fin 4, j < i → wordNat (cells j (wordIndex2 lo hi)) = 0 := by
+  simp only [pivotMaskWordStore4, priorityNonzero4_selected, readFourWords_value]
+  simp only [Bool.eq_false_iff, zeroWord_correct]
+  simp only [ne_eq, zeroWord_correct]
+
+theorem pivotMaskWordStore4_empty {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (pivotMaskWordStore4 lo hi cells).value.2 = true ↔
+      ∀ i, wordNat (cells i (wordIndex2 lo hi)) = 0 := by
+  simp only [pivotMaskWordStore4, priorityNonzero4_empty, readFourWords_value, zeroWord_correct]
+
+theorem pivotMaskWordStore4_unique {width : ℕ} (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (i j : Fin 4)
+    (hiSel : (pivotMaskWordStore4 lo hi cells).value.1 i = true)
+    (hjSel : (pivotMaskWordStore4 lo hi cells).value.1 j = true) : i = j := by
+  obtain ⟨hiNZ, hiBefore⟩ := (pivotMaskWordStore4_selected lo hi cells i).mp hiSel
+  obtain ⟨hjNZ, hjBefore⟩ := (pivotMaskWordStore4_selected lo hi cells j).mp hjSel
+  rcases lt_trichotomy i j with h | h | h
+  · exact (hiNZ (hjBefore i h)).elim
+  · exact h
+  · exact (hjNZ (hiBefore j h)).elim
+theorem reducedWord_zero_iff {width N : ℕ} [NeZero N] (w : Word width)
+    (hw : wordNat w < N) : wordValueMod N w = 0 ↔ wordNat w = 0 := by
+  constructor
+  · intro h
+    have hv := congrArg ZMod.val h
+    simpa [wordValueMod, ZMod.val_natCast, Nat.mod_eq_of_lt hw] using hv
+  · intro h
+    simp [wordValueMod, h]
+
+theorem pivotMaskWordStore4_field_selected {width N : ℕ} [NeZero N] (lo hi : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (hReduced : ∀ r c, wordNat (cells r c) < N)
+    (i : Fin 4) :
+    (pivotMaskWordStore4 lo hi cells).value.1 i = true ↔
+      wordValueMod N (cells i (wordIndex2 lo hi)) ≠ 0 ∧
+        ∀ j : Fin 4, j < i → wordValueMod N (cells j (wordIndex2 lo hi)) = 0 := by
+  simp only [pivotMaskWordStore4_selected, ne_eq,
+    reducedWord_zero_iff _ (hReduced _ _)]
 end TensorBoundaryBounds.PrimeModularGates
