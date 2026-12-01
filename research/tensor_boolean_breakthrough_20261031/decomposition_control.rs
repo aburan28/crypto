@@ -262,6 +262,44 @@ fn null_vector(matrix: &Matrix, w: &mut Work) -> Option<Vec<u64>> {
     }
     Some(v)
 }
+// Abstract certificate predicates and scalar reads, not machine instructions.
+// Shape/index/iterator work and construction of expected identity entries are
+// outside these counters. Short-circuiting follows the original checks.
+fn certificate_nonzero(vector: &[u64], w: &mut Work) -> bool {
+    vector.iter().any(|&x| {
+        w.certificate_reads += 1;
+        w.certificate_tests += 1;
+        x != 0
+    })
+}
+fn certificate_null(matrix: &Matrix, vector: &[u64], w: &mut Work) -> bool {
+    assert!(matrix.iter().all(|row| row.len() == vector.len()));
+    matrix.iter().all(|row| {
+        let sum = row.iter().zip(vector).fold(0, |sum, (&a, &b)| {
+            w.certificate_reads += 2;
+            add_mod(sum, mul(a, b, N, w), N, w)
+        });
+        w.certificate_tests += 1;
+        sum == 0
+    })
+}
+fn certificate_identity(matrix: &Matrix, w: &mut Work) -> bool {
+    assert!(matrix.iter().all(|row| row.len() == matrix.len()));
+    matrix.iter().enumerate().all(|(i, row)| {
+        row.iter().enumerate().all(|(j, &x)| {
+            w.certificate_reads += 1;
+            w.certificate_tests += 1;
+            x == u64::from(i == j)
+        })
+    })
+}
+fn certificate_zero(matrix: &Matrix, w: &mut Work) -> bool {
+    matrix.iter().flatten().all(|&x| {
+        w.certificate_reads += 1;
+        w.certificate_tests += 1;
+        x == 0
+    })
+}
 fn record_vector(trace: &mut Option<Vec<String>>, kind: &str, values: &[u64]) {
     if let Some(lines) = trace {
         let mut line = kind.to_owned();
@@ -367,6 +405,7 @@ fn solve_planted_trace(
     assert!(q.is_some());
     for point in [P, H1, H2, q] {
         assert!(valid_counted(point, &mut w));
+        w.certificate_point_tests += 1;
         assert!(smul(N, point, &mut w).is_none())
     }
     let base = factor_base(&mut w);
@@ -428,6 +467,7 @@ fn solve_planted_trace(
                         let term = smul(n, p, &mut w);
                         add(sum, term, &mut w)
                     });
+                    w.certificate_point_tests += 1;
                     assert_eq!(reconstructed, ev, "planted row relation");
                     record_draw(trace, Some(labels), rows.len(), a, &row, presented);
                     w.collection_row_pushes += 1;
@@ -451,49 +491,54 @@ fn solve_planted_trace(
             continue;
         }
         let elimination_start = w.clone();
+        w.assembly_copied_cells += (F * F) as u64;
         let top = rows[..F].to_vec();
         let Some(inv) = inverse(&top, &mut w) else {
             let vector = null_vector(&top, &mut w).expect("missing singularity certificate");
-            assert!(vector.iter().any(|&x| x != 0));
-            for row in &top {
-                assert_eq!(
-                    row.iter().zip(&vector).fold(0, |sum, (&a, &b)| add_mod(
-                        sum,
-                        mul(a, b, N, &mut w),
-                        N,
-                        &mut w
-                    )),
-                    0,
-                    "invalid singularity certificate"
-                );
-            }
+            assert!(certificate_nonzero(&vector, &mut w));
+            assert!(
+                certificate_null(&top, &vector, &mut w),
+                "invalid singularity certificate"
+            );
             record_vector(trace, "Z", &vector);
             c.singular += 1;
             phases.elimination.accumulate(&w.since(&elimination_start));
             continue;
         };
         let identity = product(&top, &inv, &mut w);
-        for i in 0..F {
-            for j in 0..F {
-                assert_eq!(identity[i][j], u64::from(i == j))
-            }
-        }
+        assert!(certificate_identity(&identity, &mut w));
+        w.assembly_copied_cells += (S * F) as u64;
         let lower = rows[F..].to_vec();
         let left = product(&lower, &inv, &mut w);
         let kernel: Matrix = (0..S)
             .map(|i| {
-                let mut row: Vec<u64> = left[i].iter().map(|&x| sub_mod(0, x, N, &mut w)).collect();
-                row.extend((0..S).map(|j| u64::from(i == j)));
+                let mut row: Vec<u64> = left[i]
+                    .iter()
+                    .map(|&x| {
+                        w.assembly_reads += 1;
+                        w.assembly_writes += 1;
+                        sub_mod(0, x, N, &mut w)
+                    })
+                    .collect();
+                row.extend((0..S).map(|j| {
+                    w.assembly_writes += 1;
+                    u64::from(i == j)
+                }));
                 row
             })
             .collect();
-        assert!(product(&kernel, &rows, &mut w)
-            .iter()
-            .flatten()
-            .all(|&x| x == 0));
+        let kernel_product = product(&kernel, &rows, &mut w);
+        assert!(certificate_zero(&kernel_product, &mut w));
         let projected = product(&kernel, &tags, &mut w);
-        let mu: [Row; S] = std::array::from_fn(|i| std::array::from_fn(|j| projected[i][j]));
+        let mu: [Row; S] = std::array::from_fn(|i| {
+            std::array::from_fn(|j| {
+                w.assembly_reads += 1;
+                w.assembly_writes += 1;
+                projected[i][j]
+            })
+        });
         for row in mu {
+            w.certificate_point_tests += 1;
             assert!(relation(row, q, &mut w).is_none(), "kernel row relation")
         }
         phases.elimination.accumulate(&w.since(&elimination_start));
@@ -506,6 +551,7 @@ fn solve_planted_trace(
             continue;
         };
         let verification_start = w.clone();
+        w.certificate_point_tests += 1;
         assert_eq!(smul(scalar, P, &mut w), q, "final scalar check");
         phases
             .verification
@@ -556,6 +602,45 @@ mod tests {
     fn assert_collection_ledger(outcome: &Outcome) {
         let c = &outcome.collection;
         let w = &outcome.arithmetic;
+        let nonsingular = c.rounds - c.exhausted - c.singular;
+        assert_eq!(
+            w.assembly_copied_cells,
+            (F * F) as u64 * (c.rounds - c.exhausted) + (S * F) as u64 * nonsingular
+        );
+        assert_eq!(w.assembly_reads, (S * F + S * 4) as u64 * nonsingular);
+        assert_eq!(
+            w.assembly_writes,
+            (S * (F + S) + S * 4) as u64 * nonsingular
+        );
+        assert_eq!(
+            w.certificate_reads - w.certificate_tests,
+            (2 * F * F - F) as u64 * c.singular
+        );
+        assert_eq!(
+            w.certificate_point_tests,
+            4 + c.retained + S as u64 * nonsingular + u64::from(outcome.result.is_some())
+        );
+        assert_eq!(
+            w.assembly_copied_cells,
+            outcome.phases.elimination.assembly_copied_cells
+        );
+        assert_eq!(
+            w.certificate_tests,
+            outcome.phases.elimination.certificate_tests
+        );
+        assert_eq!(outcome.phases.setup.certificate_point_tests, 4);
+        assert_eq!(
+            outcome.phases.collection.certificate_point_tests,
+            c.retained
+        );
+        assert_eq!(
+            outcome.phases.elimination.certificate_point_tests,
+            S as u64 * nonsingular
+        );
+        assert_eq!(
+            outcome.phases.verification.certificate_point_tests,
+            u64::from(outcome.result.is_some())
+        );
         assert_eq!(c.accepted, c.retained + c.trailing_accepted);
         assert_eq!(c.draws, c.accepted + c.decomposition_failures);
         assert_eq!(w.collection_zero_cells, F as u64 * c.retained);
@@ -584,6 +669,40 @@ mod tests {
             outcome.phases.collection.collection_tag_copied_cells
         );
         assert!(c.peak_retained_cells <= ((F + S) * (F + 4)) as u64);
+    }
+    #[test]
+    fn certificate_checks_retain_short_circuit_costs() {
+        let mut w = Work::default();
+        assert!(certificate_nonzero(&[0, 1, 0], &mut w));
+        assert_eq!((w.certificate_reads, w.certificate_tests), (2, 2));
+        let mut w = Work::default();
+        assert!(!certificate_nonzero(&[0, 0, 0], &mut w));
+        assert_eq!((w.certificate_reads, w.certificate_tests), (3, 3));
+        let mut w = Work::default();
+        assert!(!certificate_identity(&vec![vec![0, 0], vec![0, 1]], &mut w));
+        assert_eq!((w.certificate_reads, w.certificate_tests), (1, 1));
+        let mut w = Work::default();
+        assert!(certificate_identity(&vec![vec![1, 0], vec![0, 1]], &mut w));
+        assert_eq!((w.certificate_reads, w.certificate_tests), (4, 4));
+        let mut w = Work::default();
+        assert!(!certificate_zero(&vec![vec![0, 1], vec![0, 0]], &mut w));
+        assert_eq!((w.certificate_reads, w.certificate_tests), (2, 2));
+        let mut w = Work::default();
+        assert!(!certificate_null(
+            &vec![vec![1, 0], vec![0, 0]],
+            &[1, 0],
+            &mut w
+        ));
+        assert_eq!((w.certificate_reads, w.certificate_tests), (4, 1));
+        assert_eq!(w.field_mul, 2);
+        let mut w = Work::default();
+        assert!(certificate_null(
+            &vec![vec![0, 1], vec![0, 2]],
+            &[1, 0],
+            &mut w
+        ));
+        assert_eq!((w.certificate_reads, w.certificate_tests), (8, 2));
+        assert_eq!(w.field_mul, 4);
     }
     #[test]
     fn partial_and_trailing_collection_storage() {

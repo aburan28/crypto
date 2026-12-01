@@ -45,6 +45,8 @@ work_counters! {
     howell_reads, howell_writes, howell_copied_cells, howell_pivot_tests,
     collection_zero_cells, collection_row_reads, collection_row_writes,
     collection_tag_copied_cells, collection_row_pushes, collection_tag_pushes,
+    assembly_copied_cells, assembly_reads, assembly_writes,
+    certificate_reads, certificate_tests, certificate_point_tests,
 }
 // Arithmetic operations on the fixed toy residues. Calls and their underlying
 // reductions are separate counters, NOT additive units of one runtime total.
