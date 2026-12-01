@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Transfer canonical coverage and draw budgets to the fixed-arity prefix schedule (Codex, started 2026-12-01, branch codex/ecdlp-prefix-coverage-20261201, registration PR #6434)
+- [ ] Transfer canonical coverage and draw budgets to the fixed-arity prefix schedule (Codex, started 2026-12-01, branch codex/ecdlp-prefix-coverage-20261201, registration PR #6434; implementation PR #6437, full audit running)
 
 - [x] Prove a uniform fixed-arity engine runtime over all prefix-query lengths (Codex, started 2026-12-01, branch codex/ecdlp-prefix-window-20261201, registration PR #6431; implementation PR #6433)
 
