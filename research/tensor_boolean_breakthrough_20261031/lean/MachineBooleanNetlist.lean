@@ -2737,4 +2737,117 @@ theorem compileWriteStore_steps_le (rlo rhi clo chi truth : ℕ) (cells : Fin 4 
   rw [flattenRows_outputs_length _ _ (compileWriteStore_lengths rlo rhi clo chi truth cells newWord hc).2] at h
   simpa only [flattenRows, (compileWriteStore_lengths rlo rhi clo chi truth cells newWord hc).1] using h
 
+/-! ### First-nonzero priority netlist -/
+
+/-- Inputs are zero flags; outputs are the four one-hot selections and empty flag. -/
+def compilePriorityMask (truth : ℕ) (z : Fin 4 → ℕ) : CompiledWord :=
+  ⟨[⟨.xor,z 0,truth⟩, ⟨.xor,z 1+1,truth+1⟩,
+    ⟨.xor,z 2+2,truth+2⟩, ⟨.xor,z 3+3,truth+3⟩,
+    ⟨.and,z 0+4,z 1+4⟩, ⟨.and,0,z 2+5⟩,
+    ⟨.and,z 0+6,4⟩, ⟨.and,2,4⟩, ⟨.and,2,4⟩, ⟨.and,3,z 3+9⟩], [9,3,2,1,0]⟩
+
+def priorityMaskOutput : Fin 4 → ℕ := ![9,3,2,1]
+
+/-- Output order is low address bit, high address bit, empty flag. -/
+def compilePriorityAddress (truth : ℕ) (z : Fin 4 → ℕ) : CompiledWord :=
+  ⟨(compilePriorityMask truth z).gates ++ [⟨.or,3,1⟩,⟨.or,3,2⟩], [1,0,2]⟩
+
+@[simp] theorem compilePriorityMask_length (truth : ℕ) (z : Fin 4 → ℕ) :
+    (compilePriorityMask truth z).gates.length = 10 := rfl
+
+@[simp] theorem compilePriorityAddress_length (truth : ℕ) (z : Fin 4 → ℕ) :
+    (compilePriorityAddress truth z).gates.length = 12 := rfl
+
+theorem compilePriorityMask_value (truth : ℕ) (z : Fin 4 → ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (i : Fin 4) :
+    (eval (compilePriorityMask truth z).gates wires).getD (priorityMaskOutput i) false =
+      (PrimeModularGates.priorityNonzero4 (fun j => wires.getD (z j) false)).value.1 i := by
+  have ht' : wires[truth]?.getD false = true := ht
+  fin_cases i <;> simp [compilePriorityMask, priorityMaskOutput, eval, evalGate, Op.apply,
+    PrimeModularGates.priorityNonzero4, PrimeModularGates.emitXor, PrimeModularGates.emitAnd, List.getD, ht']
+
+theorem compilePriorityMask_empty (truth : ℕ) (z : Fin 4 → ℕ) (wires : List Bool) :
+    (eval (compilePriorityMask truth z).gates wires).getD 0 false = true ↔
+      ∀ i, wires.getD (z i) false = true := by
+  simp [compilePriorityMask, eval, evalGate, Op.apply, List.getD, Fin.forall_fin_succ, and_assoc]
+
+theorem compilePriorityMask_selected (truth : ℕ) (z : Fin 4 → ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (i : Fin 4) :
+    (eval (compilePriorityMask truth z).gates wires).getD (priorityMaskOutput i) false = true ↔
+      wires.getD (z i) false = false ∧ ∀ j : Fin 4, j < i → wires.getD (z j) false = true := by
+  rw [compilePriorityMask_value truth z wires ht i, PrimeModularGates.priorityNonzero4_selected]
+
+theorem compilePriorityAddress_value (truth : ℕ) (z : Fin 4 → ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) :
+    let out := eval (compilePriorityAddress truth z).gates wires
+    ((out.getD 1 false, out.getD 0 false), out.getD 2 false) =
+      (PrimeModularGates.priorityAddress4 (fun j => wires.getD (z j) false)).value := by
+  have ht' : wires[truth]?.getD false = true := ht
+  simp [compilePriorityAddress, compilePriorityMask, eval, evalGate, Op.apply,
+    PrimeModularGates.priorityAddress4, PrimeModularGates.priorityNonzero4,
+    PrimeModularGates.emitXor, PrimeModularGates.emitAnd, PrimeModularGates.emitOr, List.getD, ht']
+
+theorem compilePriorityAddress_selected (truth : ℕ) (z : Fin 4 → ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true)
+    (he : (eval (compilePriorityAddress truth z).gates wires).getD 2 false = false) :
+    let out := eval (compilePriorityAddress truth z).gates wires
+    let i := PrimeModularGates.wordIndex2 (out.getD 1 false) (out.getD 0 false)
+    wires.getD (z i) false = false ∧ ∀ j : Fin 4, j < i → wires.getD (z j) false = true := by
+  have hv := compilePriorityAddress_value truth z wires ht
+  have hlo := congrArg (fun p : (Bool × Bool) × Bool => p.1.1) hv
+  have hhi := congrArg (fun p : (Bool × Bool) × Bool => p.1.2) hv
+  have hempty := congrArg (fun p : (Bool × Bool) × Bool => p.2) hv
+  dsimp only at hlo hhi hempty ⊢
+  rw [hlo, hhi]
+  exact (PrimeModularGates.priorityNonzero4_selected _ _).mp
+    (PrimeModularGates.priorityAddress4_selected _ (hempty.symm.trans he))
+
+theorem compilePriorityAddress_empty (truth : ℕ) (z : Fin 4 → ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) :
+    (eval (compilePriorityAddress truth z).gates wires).getD 2 false = true ↔
+      ∀ i, wires.getD (z i) false = true := by
+  have h := congrArg (fun p : (Bool × Bool) × Bool => p.2)
+    (compilePriorityAddress_value truth z wires ht)
+  dsimp only at h
+  rw [h]
+  exact PrimeModularGates.priorityNonzero4_empty (fun j => wires.getD (z j) false)
+
+theorem compilePriorityMask_valid (truth n : ℕ) (z : Fin 4 → ℕ)
+    (ht : truth < n) (hz : ∀ i, z i < n) :
+    WellFormed n (compilePriorityMask truth z).gates ∧
+      ∀ i ∈ (compilePriorityMask truth z).outputs, i < n+10 := by
+  have h0 := hz 0; have h1 := hz 1; have h2 := hz 2; have h3 := hz 3
+  simp [compilePriorityMask, WellFormed]
+  omega
+
+theorem compilePriorityAddress_valid (truth n : ℕ) (z : Fin 4 → ℕ)
+    (ht : truth < n) (hz : ∀ i, z i < n) :
+    WellFormed n (compilePriorityAddress truth z).gates ∧
+      ∀ i ∈ (compilePriorityAddress truth z).outputs, i < n+12 := by
+  have h0 := hz 0; have h1 := hz 1; have h2 := hz 2; have h3 := hz 3
+  simp [compilePriorityAddress, compilePriorityMask, WellFormed]
+  omega
+
+theorem compilePriorityMask_steps_le (truth : ℕ) (z : Fin 4 → ℕ) (wires : List Bool) :
+    (runCompiled (compilePriorityMask truth z) wires).steps ≤ 25*wires.length+317 := by
+  have h := runCompiled_steps_le (compilePriorityMask truth z) wires
+  simp only [compilePriorityMask_length] at h
+  have ho : (compilePriorityMask truth z).outputs.length = 5 := rfl
+  rw [ho] at h
+  nlinarith
+
+theorem compilePriorityAddress_steps_le (truth : ℕ) (z : Fin 4 → ℕ) (wires : List Bool) :
+    (runCompiled (compilePriorityAddress truth z) wires).steps ≤ 27*wires.length+395 := by
+  have h := runCompiled_steps_le (compilePriorityAddress truth z) wires
+  simp only [compilePriorityAddress_length] at h
+  have ho : (compilePriorityAddress truth z).outputs.length = 3 := rfl
+  rw [ho] at h
+  nlinarith
+
+example : ∀ a b c d : Bool,
+    (runCompiled (compilePriorityAddress 4 (fun i => i.val)) [a,b,c,d,true]).value =
+      if !a then [false,false,false] else if !b then [true,false,false]
+      else if !c then [false,true,false] else if !d then [true,true,false]
+      else [false,false,true] := by decide
+
 end TensorBoundaryBounds.BooleanNetlist
