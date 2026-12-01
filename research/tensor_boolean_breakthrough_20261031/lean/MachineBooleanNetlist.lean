@@ -4377,4 +4377,378 @@ theorem compileClearRow_steps_le (f t N dl dh cl ch width : ℕ)
   rw [flattenRows_outputs_length _ _ (compileClearRow_lengths f t N dl dh cl ch width cells ones mi hc ho hm).2] at h
   simpa only [flattenRows, (compileClearRow_lengths f t N dl dh cl ch width cells ones mi hc ho hm).1] using h
 
+/-! ### Four original-store row clears -/
+
+section ClearStageCompilation
+
+-- Keep the checked large component abstract while proving its composition.
+attribute [local irreducible] compileClearRow
+
+def boolWire (f t : ℕ) (b : Bool) : ℕ := if b then t else f
+
+theorem boolWire_value (f t : ℕ) (b : Bool) (wires : List Bool)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true) :
+    wires.getD (boolWire f t b) false = b := by
+  cases b
+  · exact hf
+  · exact ht
+
+theorem boolWire_valid (f t size : ℕ) (b : Bool) (hf : f < size) (ht : t < size) :
+    boolWire f t b < size := by cases b <;> simp [boolWire, hf, ht]
+
+structure CompiledRowBatch (n : ℕ) where
+  gates : List Gate
+  outputs : Fin n → Fin 4 → List ℕ
+
+def compileRowClears (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) :
+    {n : ℕ} → (Fin n → Fin 4) → CompiledRowBatch n
+  | 0, _ => ⟨[], fun i => Fin.elim0 i⟩
+  | n+1, labels =>
+    let tail := compileRowClears f t N cl ch width cells ones mi (fun i : Fin n => labels i.succ)
+    let head := compileClearRow (f+tail.gates.length) (t+tail.gates.length) N
+      (boolWire f t (PrimeModularGates.fixedRowLo (labels 0))+tail.gates.length)
+      (boolWire f t (PrimeModularGates.fixedRowHi (labels 0))+tail.gates.length)
+      (cl+tail.gates.length) (ch+tail.gates.length) width
+      (fun r c => shiftRefs (cells r c) tail.gates.length) (shiftRefs ones tail.gates.length) (shiftRefs mi tail.gates.length)
+    ⟨tail.gates ++ head.gates, Fin.cases (fun c => head.outputs (storeIndex (labels 0) c))
+      (fun i c => shiftRefs (tail.outputs i c) head.gates.length)⟩
+
+theorem compileRowClears_lengths {n : ℕ} (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (labels : Fin n → Fin 4)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (compileRowClears f t N cl ch width cells ones mi labels).gates.length =
+      ((58*width*width+3*width)*Nat.size (N-2)+145*width*width+389*width+61)*n ∧
+    ∀ r c, ((compileRowClears f t N cl ch width cells ones mi labels).outputs r c).length = width := by
+  induction n with
+  | zero => simp [compileRowClears]
+  | succ n ih =>
+    let tail := compileRowClears f t N cl ch width cells ones mi (fun i : Fin n => labels i.succ)
+    have ht := ih (fun i => labels i.succ)
+    have hh := compileClearRow_lengths (f+tail.gates.length) (t+tail.gates.length) N
+      (boolWire f t (PrimeModularGates.fixedRowLo (labels 0))+tail.gates.length)
+      (boolWire f t (PrimeModularGates.fixedRowHi (labels 0))+tail.gates.length)
+      (cl+tail.gates.length) (ch+tail.gates.length) width
+      (fun r c => shiftRefs (cells r c) tail.gates.length) (shiftRefs ones tail.gates.length) (shiftRefs mi tail.gates.length)
+      (by intro r c; simp [hc]) (by simp [ho]) (by simp [hm])
+    constructor
+    · simp only [compileRowClears, List.length_append]
+      rw [hh.1, ht.1]
+      ring
+    · intro r c
+      cases r using Fin.cases with
+      | zero => exact hh.2 (storeIndex (labels 0) c)
+      | succ r => simpa only [compileRowClears, Fin.cases_succ, shiftRefs_length] using ht.2 r c
+
+theorem compileRowClears_value {n width : ℕ} (f t N cl ch : ℕ) (refs : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (labels : Fin n → Fin 4) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) (r : Fin n) (c : Fin 4) :
+    readOutputs (eval (compileRowClears f t N cl ch width refs ones mi labels).gates wires)
+      ((compileRowClears f t N cl ch width refs ones mi labels).outputs r c) =
+      ((PrimeModularGates.clearOneRowWordStore4 N (PrimeModularGates.fixedRowLo (labels r))
+        (PrimeModularGates.fixedRowHi (labels r)) (wires.getD cl false) (wires.getD ch false) cells).value (labels r) c).val := by
+  induction n with
+  | zero => exact Fin.elim0 r
+  | succ n ih =>
+    cases r using Fin.cases with
+    | zero =>
+      let tail := compileRowClears f t N cl ch width refs ones mi (fun i : Fin n => labels i.succ)
+      have h := compileClearRow_value (f+tail.gates.length) (t+tail.gates.length) N
+        (boolWire f t (PrimeModularGates.fixedRowLo (labels 0))+tail.gates.length)
+        (boolWire f t (PrimeModularGates.fixedRowHi (labels 0))+tail.gates.length)
+        (cl+tail.gates.length) (ch+tail.gates.length)
+        (fun r c => shiftRefs (refs r c) tail.gates.length) (shiftRefs ones tail.gates.length) (shiftRefs mi tail.gates.length)
+        (eval tail.gates wires) cells (by intro r c; rw [read_shiftRefs]; exact hc r c)
+        (by rw [eval_getD_old]; exact hf) (by rw [eval_getD_old]; exact ht)
+        (by rw [read_shiftRefs]; exact ho) (by rw [read_shiftRefs]; exact hm) (labels 0) c
+      simp only [eval_getD_old, boolWire_value f t _ wires hf ht] at h
+      simp only [compileRowClears, eval_append, Fin.cases_zero]
+      with_reducible exact h
+    | succ r =>
+      simp only [compileRowClears, eval_append, Fin.cases_succ]
+      rw [read_shiftRefs]
+      exact ih (fun i => labels i.succ) r
+
+theorem compileRowClears_valid {n : ℕ} (f t N cl ch width size : ℕ)
+    (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (labels : Fin n → Fin 4)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width)
+    (hf : f < size) (ht : t < size) (hcl : cl < size) (hch : ch < size)
+    (href : ∀ r c, ∀ i ∈ cells r c, i < size) (hone : ∀ i ∈ ones, i < size) (hmod : ∀ i ∈ mi, i < size) :
+    WellFormed size (compileRowClears f t N cl ch width cells ones mi labels).gates ∧
+      ∀ r c, ∀ i ∈ (compileRowClears f t N cl ch width cells ones mi labels).outputs r c,
+        i < size+(compileRowClears f t N cl ch width cells ones mi labels).gates.length := by
+  induction n with
+  | zero => exact ⟨trivial, fun r => Fin.elim0 r⟩
+  | succ n ih =>
+    let tail := compileRowClears f t N cl ch width cells ones mi (fun i : Fin n => labels i.succ)
+    let head := compileClearRow (f+tail.gates.length) (t+tail.gates.length) N
+      (boolWire f t (PrimeModularGates.fixedRowLo (labels 0))+tail.gates.length)
+      (boolWire f t (PrimeModularGates.fixedRowHi (labels 0))+tail.gates.length)
+      (cl+tail.gates.length) (ch+tail.gates.length) width
+      (fun r c => shiftRefs (cells r c) tail.gates.length) (shiftRefs ones tail.gates.length) (shiftRefs mi tail.gates.length)
+    have htail := ih (fun i => labels i.succ)
+    have hlo := boolWire_valid f t size (PrimeModularGates.fixedRowLo (labels 0)) hf ht
+    have hhi := boolWire_valid f t size (PrimeModularGates.fixedRowHi (labels 0)) hf ht
+    have hhead := compileClearRow_valid (f+tail.gates.length) (t+tail.gates.length) N
+      (boolWire f t (PrimeModularGates.fixedRowLo (labels 0))+tail.gates.length)
+      (boolWire f t (PrimeModularGates.fixedRowHi (labels 0))+tail.gates.length)
+      (cl+tail.gates.length) (ch+tail.gates.length) width (size+tail.gates.length)
+      (fun r c => shiftRefs (cells r c) tail.gates.length) (shiftRefs ones tail.gates.length) (shiftRefs mi tail.gates.length)
+      (by intro r c; simp [hc]) (by simp [ho]) (by simp [hm]) (by omega) (by omega)
+      (by omega) (by omega) (by omega) (by omega)
+      (fun r c => shiftRefs_valid _ size _ (href r c)) (shiftRefs_valid _ size _ hone) (shiftRefs_valid _ size _ hmod)
+    constructor
+    · exact (wellFormed_append _ _ _).mpr ⟨htail.1, hhead.1⟩
+    · intro r c
+      cases r using Fin.cases with
+      | zero =>
+        intro i hi
+        have h := hhead.2 (storeIndex (labels 0) c) i hi
+        simpa only [compileRowClears, List.length_append, Nat.add_assoc] using h
+      | succ r =>
+        have h := shiftRefs_valid (tail.outputs r c) (size+tail.gates.length) head.gates.length (htail.2 r c)
+        simpa only [compileRowClears, Fin.cases_succ, List.length_append, Nat.add_assoc] using h
+
+def compilePivotZeroMask (lo hi empty truth : ℕ) : CompiledWord :=
+  ⟨(compileDecode2 lo hi truth).gates ++
+    [⟨.xor,empty+6,truth+6⟩,⟨.and,4,0⟩,⟨.and,4,1⟩,⟨.and,4,2⟩,⟨.and,4,3⟩], [3,2,1,0]⟩
+
+@[simp] theorem compilePivotZeroMask_length (lo hi empty truth : ℕ) :
+    (compilePivotZeroMask lo hi empty truth).gates.length = 11 := rfl
+
+theorem compilePivotZeroMask_value (lo hi empty truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (r : Fin 4) :
+    (eval (compilePivotZeroMask lo hi empty truth).gates wires).getD (decoderOutput r) false =
+      ((PrimeModularGates.decodeAddress2 (wires.getD lo false) (wires.getD hi false)).value r &&
+        (wires.getD empty false ^^ true)) := by
+  have ht' : wires[truth]?.getD false = true := ht
+  fin_cases r <;> simp [compilePivotZeroMask, compileDecode2, decoderOutput, eval, evalGate, Op.apply,
+    PrimeModularGates.decodeAddress2, PrimeModularGates.emitAnd, PrimeModularGates.emitXor, List.getD, ht']
+
+theorem compilePivotZeroMask_selected (lo hi empty truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (r : Fin 4) :
+    (eval (compilePivotZeroMask lo hi empty truth).gates wires).getD (decoderOutput r) false = true ↔
+      r = PrimeModularGates.wordIndex2 (wires.getD lo false) (wires.getD hi false) ∧ wires.getD empty false = false := by
+  rw [compilePivotZeroMask_value lo hi empty truth wires ht r]
+  simp only [Bool.and_eq_true, PrimeModularGates.decodeAddress2_value, Bool.xor_true, Bool.not_eq_true', decide_eq_true_eq]
+
+theorem compilePivotZeroMask_valid (lo hi empty truth size : ℕ)
+    (hlo : lo < size) (hhi : hi < size) (he : empty < size) (ht : truth < size) :
+    WellFormed size (compilePivotZeroMask lo hi empty truth).gates ∧
+      ∀ r, decoderOutput r < size+11 := by
+  have hd := (compileDecode2_valid lo hi truth size hlo hhi ht).1
+  constructor
+  · rw [compilePivotZeroMask, wellFormed_append]
+    constructor
+    · exact hd
+    · simp [compileDecode2_length, WellFormed]
+      omega
+  · intro r; fin_cases r <;> simp [decoderOutput]
+
+def clearStageRows (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledRowBatch 4 :=
+  let p := compilePivot f t cl ch cells
+  compileRowClears (f+p.gates.length) (t+p.gates.length) N (cl+p.gates.length) (ch+p.gates.length) width
+    (fun r c => shiftRefs (cells r c) p.gates.length) (shiftRefs ones p.gates.length) (shiftRefs mi p.gates.length) id
+
+def clearStageMask (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledWord :=
+  let p := compilePivot f t cl ch cells
+  let rows := clearStageRows f t N cl ch width cells ones mi
+  compilePivotZeroMask (1+rows.gates.length) (0+rows.gates.length) (2+rows.gates.length)
+    (t+p.gates.length+rows.gates.length)
+
+def clearStageOutput (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledRows 16 :=
+  let p := compilePivot f t cl ch cells
+  let rows := clearStageRows f t N cl ch width cells ones mi
+  let mask := clearStageMask f t N cl ch width cells ones mi
+  compileMuxRows (fun i : Fin 16 => decoderOutput (storeRow i))
+    (fun _ => List.replicate width (f+p.gates.length+rows.gates.length+mask.gates.length))
+    (fun i => shiftRefs (rows.outputs (storeRow i) (storeCol i)) mask.gates.length)
+
+def compileClearStage (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledRows 16 :=
+  let p := compilePivot f t cl ch cells
+  let rows := clearStageRows f t N cl ch width cells ones mi
+  let mask := clearStageMask f t N cl ch width cells ones mi
+  let output := clearStageOutput f t N cl ch width cells ones mi
+  ⟨p.gates ++ rows.gates ++ mask.gates ++ output.gates, output.outputs⟩
+
+theorem clearStageRows_lengths (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (clearStageRows f t N cl ch width cells ones mi).gates.length =
+      ((58*width*width+3*width)*Nat.size (N-2)+145*width*width+389*width+61)*4 ∧
+    ∀ r c, ((clearStageRows f t N cl ch width cells ones mi).outputs r c).length = width := by
+  let p := compilePivot f t cl ch cells
+  have h := compileRowClears_lengths (f+p.gates.length) (t+p.gates.length) N (cl+p.gates.length) (ch+p.gates.length) width
+    (fun r c => shiftRefs (cells r c) p.gates.length) (shiftRefs ones p.gates.length) (shiftRefs mi p.gates.length) (id : Fin 4 → Fin 4)
+    (by intro r c; simp [hc]) (by simp [ho]) (by simp [hm])
+  simp only [clearStageRows]
+  with_reducible exact h
+
+theorem clearStageOutput_lengths (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (clearStageOutput f t N cl ch width cells ones mi).gates.length = 48*width ∧
+      ∀ i, ((clearStageOutput f t N cl ch width cells ones mi).outputs i).length = width := by
+  let p := compilePivot f t cl ch cells
+  let rows := clearStageRows f t N cl ch width cells ones mi
+  let mask := clearStageMask f t N cl ch width cells ones mi
+  have h := compileMuxRows_lengths (fun i : Fin 16 => decoderOutput (storeRow i))
+    (fun _ => List.replicate width (f+p.gates.length+rows.gates.length+mask.gates.length))
+    (fun i => shiftRefs (rows.outputs (storeRow i) (storeCol i)) mask.gates.length) width
+    (by intro i; simp) (by intro i; simpa only [shiftRefs_length] using (clearStageRows_lengths f t N cl ch width cells ones mi hc ho hm).2 _ _)
+  simp only [clearStageOutput]
+  have hmul : 3*width*16 = 48*width := by ring
+  rw [hmul] at h
+  with_reducible exact h
+
+theorem compileClearStage_lengths (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (compileClearStage f t N cl ch width cells ones mi).gates.length =
+      4*((58*width*width+3*width)*Nat.size (N-2))+580*width*width+1644*width+271 ∧
+    ∀ i, ((compileClearStage f t N cl ch width cells ones mi).outputs i).length = width := by
+  constructor
+  · simp only [compileClearStage, List.length_append, compilePivot_length f t cl ch width cells hc,
+      (clearStageRows_lengths f t N cl ch width cells ones mi hc ho hm).1,
+      clearStageMask, compilePivotZeroMask_length,
+      (clearStageOutput_lengths f t N cl ch width cells ones mi hc ho hm).1]
+    ring
+  · exact (clearStageOutput_lengths f t N cl ch width cells ones mi hc ho hm).2
+
+theorem compileClearStage_value {width : ℕ} (f t N cl ch : ℕ) (refs : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (wires : List Bool) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) (r c : Fin 4) :
+    readOutputs (eval (compileClearStage f t N cl ch width refs ones mi).gates wires)
+      ((compileClearStage f t N cl ch width refs ones mi).outputs (storeIndex r c)) =
+      ((PrimeModularGates.clearStageWordStore4 N (wires.getD cl false) (wires.getD ch false) cells).value r c).val := by
+  let p := compilePivot f t cl ch refs
+  let rows := clearStageRows f t N cl ch width refs ones mi
+  let mask := clearStageMask f t N cl ch width refs ones mi
+  let wp := eval p.gates wires
+  let wr := eval rows.gates wp
+  let wm := eval mask.gates wr
+  let a := (PrimeModularGates.pivotAddressWordStore4 (wires.getD cl false) (wires.getD ch false) cells).value
+  let rv := fun r c => (PrimeModularGates.clearOneRowWordStore4 N (PrimeModularGates.fixedRowLo r)
+    (PrimeModularGates.fixedRowHi r) (wires.getD cl false) (wires.getD ch false) cells).value r c
+  have hlen : ∀ r c, (refs r c).length = width := by
+    intro r c
+    simpa only [readOutputs, List.length_map, (cells r c).property] using congrArg List.length (hc r c)
+  have hol : ones.length = width := by
+    simpa only [readOutputs, List.length_map, (PrimeModularGates.ofNatWord width 1).property] using congrArg List.length ho
+  have hml : mi.length = width := by
+    simpa only [readOutputs, List.length_map, (PrimeModularGates.ofNatWord width N).property] using congrArg List.length hm
+  have hp := compilePivot_matches_pivotAddressWordStore4 f t cl ch refs wires cells hc hf ht
+  have hpl : wp.getD 1 false = a.1.1 := congrArg (fun p : (Bool × Bool) × Bool => p.1.1) hp
+  have hph : wp.getD 0 false = a.1.2 := congrArg (fun p : (Bool × Bool) × Bool => p.1.2) hp
+  have hpe : wp.getD 2 false = a.2 := congrArg (fun p : (Bool × Bool) × Bool => p.2) hp
+  have hr (r c : Fin 4) : readOutputs wr (rows.outputs r c) = (rv r c).val := by
+    have h := compileRowClears_value (f+p.gates.length) (t+p.gates.length) N (cl+p.gates.length) (ch+p.gates.length)
+      (fun r c => shiftRefs (refs r c) p.gates.length) (shiftRefs ones p.gates.length) (shiftRefs mi p.gates.length) id wp cells
+      (by intro r c; rw [read_shiftRefs]; exact hc r c)
+      (by rw [eval_getD_old]; exact hf) (by rw [eval_getD_old]; exact ht)
+      (by rw [read_shiftRefs]; exact ho) (by rw [read_shiftRefs]; exact hm) r c
+    simp only [wp, eval_getD_old, id_eq] at h
+    simp only [wr, rows, clearStageRows]
+    with_reducible exact h
+  have ht' : wr.getD (t+p.gates.length+rows.gates.length) false = true := by
+    rw [eval_getD_old, eval_getD_old]; exact ht
+  have hmask : wm.getD (decoderOutput r) false = true ↔ r = PrimeModularGates.wordIndex2 a.1.1 a.1.2 ∧ a.2 = false := by
+    have h := compilePivotZeroMask_selected (1+rows.gates.length) (0+rows.gates.length) (2+rows.gates.length)
+      (t+p.gates.length+rows.gates.length) wr ht' r
+    rw [eval_getD_old, eval_getD_old, eval_getD_old, hpl, hph, hpe] at h
+    exact h
+  have hfalse : wm.getD (f+p.gates.length+rows.gates.length+mask.gates.length) false = false := by
+    rw [eval_getD_old, eval_getD_old, eval_getD_old]; exact hf
+  have h := compileMuxRows_value (fun i : Fin 16 => decoderOutput (storeRow i))
+    (fun _ => List.replicate width (f+p.gates.length+rows.gates.length+mask.gates.length))
+    (fun i => shiftRefs (rows.outputs (storeRow i) (storeCol i)) mask.gates.length) wm
+    (by intro i; simp only [List.length_replicate, shiftRefs_length]; exact (clearStageRows_lengths f t N cl ch width refs ones mi hlen hol hml).2 _ _ |>.symm)
+    (storeIndex r c)
+  simp only [storeRow_index, storeCol_index, hmask] at h
+  have hpres := read_shiftRefs mask.gates wr (rows.outputs r c)
+  rw [hpres, hr] at h
+  have hz : readOutputs wm (List.replicate width (f+p.gates.length+rows.gates.length+mask.gates.length)) =
+      (PrimeModularGates.ofNatWord width 0).val := by
+    simp only [readOutputs, List.map_replicate, hfalse, PrimeModularGates.ofNatWord, encode_zero_replicate]
+  rw [hz] at h
+  simp only [compileClearStage, clearStageOutput, eval_append]
+  rw [PrimeModularGates.clearStageWordStore4_word]
+  simp only [a, rv] at h
+  split_ifs at h ⊢ with he <;> with_reducible exact h
+
+theorem compileClearStage_valid (f t N cl ch width size : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width)
+    (hf : f < size) (ht : t < size) (hcl : cl < size) (hch : ch < size)
+    (href : ∀ r c, ∀ i ∈ cells r c, i < size) (hone : ∀ i ∈ ones, i < size) (hmod : ∀ i ∈ mi, i < size) :
+    WellFormed size (compileClearStage f t N cl ch width cells ones mi).gates ∧
+      ∀ r, ∀ i ∈ (compileClearStage f t N cl ch width cells ones mi).outputs r,
+        i < size+(compileClearStage f t N cl ch width cells ones mi).gates.length := by
+  let p := compilePivot f t cl ch cells
+  let rows := clearStageRows f t N cl ch width cells ones mi
+  let mask := clearStageMask f t N cl ch width cells ones mi
+  have hp := compilePivot_valid f t cl ch width size cells hc hf ht hcl hch href
+  have hpl : p.gates.length = 40*width+16 := compilePivot_length f t cl ch width cells hc
+  have hr := compileRowClears_valid (f+p.gates.length) (t+p.gates.length) N (cl+p.gates.length) (ch+p.gates.length)
+    width (size+p.gates.length) (fun r c => shiftRefs (cells r c) p.gates.length) (shiftRefs ones p.gates.length)
+    (shiftRefs mi p.gates.length) (id : Fin 4 → Fin 4)
+    (by intro r c; simp [hc]) (by simp [ho]) (by simp [hm]) (by omega) (by omega) (by omega) (by omega)
+    (fun r c => shiftRefs_valid _ size _ (href r c)) (shiftRefs_valid _ size _ hone) (shiftRefs_valid _ size _ hmod)
+  have hmask := compilePivotZeroMask_valid (1+rows.gates.length) (0+rows.gates.length) (2+rows.gates.length)
+    (t+p.gates.length+rows.gates.length) (size+p.gates.length+rows.gates.length) (by omega) (by omega) (by omega) (by omega)
+  have hml : mask.gates.length = 11 := rfl
+  have hout := compileMuxRows_valid (fun i : Fin 16 => decoderOutput (storeRow i))
+    (fun _ => List.replicate width (f+p.gates.length+rows.gates.length+mask.gates.length))
+    (fun i => shiftRefs (rows.outputs (storeRow i) (storeCol i)) mask.gates.length)
+    (size+p.gates.length+rows.gates.length+mask.gates.length)
+    (by intro i; simp only [List.length_replicate, shiftRefs_length]; exact ((clearStageRows_lengths f t N cl ch width cells ones mi hc ho hm).2 _ _).symm)
+    (by intro i; simpa only [hml] using hmask.2 (storeRow i))
+    (by intro r i hi; simp only [List.mem_replicate] at hi; rcases hi with ⟨_, rfl⟩; omega)
+    (by
+      intro i
+      have hh : ∀ j ∈ rows.outputs (storeRow i) (storeCol i), j < size+p.gates.length+rows.gates.length := by
+        simpa only [rows, clearStageRows, p] using hr.2 (storeRow i) (storeCol i)
+      exact shiftRefs_valid _ _ _ hh)
+  constructor
+  · simp only [compileClearStage, wellFormed_append, List.length_append]
+    refine ⟨⟨⟨hp.1, hr.1⟩, ?_⟩, ?_⟩
+    · simpa only [clearStageMask, Nat.add_assoc] using hmask.1
+    · simp only [clearStageOutput, Nat.add_assoc]
+      simp only [Nat.add_assoc] at hout
+      with_reducible exact hout.1
+  · intro r i hi
+    have h := hout.2 r i hi
+    simp only [compileClearStage, clearStageOutput, List.length_append, Nat.add_assoc]
+    simp only [Nat.add_assoc] at h
+    with_reducible exact h
+
+theorem compileClearStage_steps_le (f t N cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (wires : List Bool) (hc : ∀ r c, (cells r c).length = width)
+    (ho : ones.length = width) (hm : mi.length = width) :
+    let g := 4*((58*width*width+3*width)*Nat.size (N-2))+580*width*width+1644*width+271
+    (runCompiled (flattenRows (compileClearStage f t N cl ch width cells ones mi)) wires).steps ≤
+      2+g*(2*wires.length+2*g+5)+(16*width)*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (flattenRows (compileClearStage f t N cl ch width cells ones mi)) wires
+  rw [flattenRows_outputs_length _ _ (compileClearStage_lengths f t N cl ch width cells ones mi hc ho hm).2] at h
+  simpa only [flattenRows, (compileClearStage_lengths f t N cl ch width cells ones mi hc ho hm).1] using h
+
+theorem compileClearStage_field {width N : ℕ} [NeZero N] [Fact N.Prime] (f t cl ch : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val)
+    (hCapacity : 2*N ≤ 2^width) (hReduced : ∀ r c, PrimeModularGates.wordNat (cells r c) < N) (r c : Fin 4) :
+    (PrimeModularGates.decode (readOutputs (eval (compileClearStage f t N cl ch width refs ones mi).gates wires)
+      ((compileClearStage f t N cl ch width refs ones mi).outputs (storeIndex r c))) : ZMod N) =
+      PrimeHowell.clearStage (fun r c => PrimeModularGates.wordValueMod N (cells r c))
+        (PrimeModularGates.wordIndex2 (wires.getD cl false) (wires.getD ch false)) r c := by
+  rw [compileClearStage_value f t N cl ch refs ones mi wires cells hc hf ht ho hm r c]
+  exact PrimeModularGates.clearStageWordStore4_value _ _ cells hCapacity hReduced r c
+
+end ClearStageCompilation
+
 end TensorBoundaryBounds.BooleanNetlist
