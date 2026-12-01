@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Bound construction and bit simulation of the actual scheduled decomposition command family (Codex, started 2026-12-01, branch codex/ecdlp-whole-engine-resources-20261201, PR #6480; previous source PR #6478 full audit PASS 2001; 46 compiler/group/engine/driver syntax laws built and axiom-checked, actual engine and driver quadratic in arity; new full audit running on ecc61f51d5; compiled-register probe queued; uniform construction/bit execution in progress)
+- [ ] Bound construction and bit simulation of the actual scheduled decomposition command family (Codex, started 2026-12-01, branch codex/ecdlp-compiled-register-resources-20261201; previous source PR #6480 full audit PASS 2057; 29-law full-wrapper register probe passes, integrated build and 29 axiom checks pass, new full audit pending; actual driver register-index envelope quartic; uniform construction/bit execution in progress)
 
 - [x] Connect the scheduled guarded oracle to the actual decomposition driver and count its source work (Codex, started 2026-12-01, branch codex/ecdlp-prefix-driver-20261201, registration PR #6446; implementation PR #6450, full audit PASS 1890)
 

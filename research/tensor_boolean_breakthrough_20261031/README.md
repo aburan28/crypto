@@ -763,10 +763,14 @@ L85_A_Iface. KB remains unavailable; these original sources are the fallback.
 The complete 44-law engine assembly and two-law driver probe pass.
 The integrated 46-law module builds successfully (9,715 jobs); all named
 axiom checks use only propext, Classical.choice and Quot.sound. The new
-full strict audit is running on frozen source
+full strict audit passes 2,057 declarations, zero failures and zero trusted
+native proofs on frozen source
 `ecc61f51d54941d88b11d6957c17e1b8a9459413` (PR #6480), with status
 `/workspace/scratch/whole-engine-gate.status` and receipts under
-`/workspace/scratch/whole-engine-proof-gate`. Previous PASS 2001 covers the preceding
+`/workspace/scratch/whole-engine-proof-gate`. The audit adds all 46 named
+laws and ten generated declarations without removals versus PASS 2001.
+Completed logs are retained in `/workspace/scratch/whole-engine-proof-gate-logs.tar.gz`.
+Previous PASS 2001 covers the preceding
 module only. Focused receipts are `/workspace/scratch/whole-engine-final-build.log`
 and `/workspace/scratch/whole-engine-axioms.log`. SizeOf includes numeric syntax fields; this
 result does not bound command construction, execution or binary encoding.
@@ -774,6 +778,51 @@ The full `decompositionDriverCode_sizeOf_quadratic` endpoint likewise gives
 one quadratic syntax envelope for every arity. Uniform construction and
 bit execution, schedule costs, and the attack's semantic/complexity obligations
 remain open. Neither quadratic statement asserts a subexponential attack.
+
+
+### Actual compiled-program register resources (2026-12-01)
+
+`ECDLPCompiledRegisterResources` bounds the largest register index in the
+original `wrapFn (decompositionDriverCode r) 2` by one constant times
+`(r+1)^4`. It retains the original compiler, constant array offsets,
+relocated calls, input prologue and output epilogue. The driver's scalar
+count, array count and source-literal maximum each have a common quadratic
+envelope in arity.
+
+For a command of syntax size S, the actual full-wrapper bound is
+`60+6*S+(S+4)*S`. This composes the preceding quadratic driver syntax law.
+`Sim.lits` counts the largest register index in program text; it is not a
+bound on runtime memory values, construction time or total execution time.
+
+| Laws / endpoints | Existing owner and inherited composition | Scope |
+| --- | --- | --- |
+| seqs repetition, setK and list-composition bounds | Copied Aux Program helpers and Sim.lits | Original helper namespace retained |
+| rep and mulTo bounds | Copied PLib helpers | Repetition preserves literal register limits |
+| relocA and compile bounds | Original Program/Cmd compilation and Lay.cell | Includes `4+nv+a+na*offset` and original called programs |
+| Cmd nvars/narrs/kmax versus syntax size | Existing Cmd constructors and SizeOf equations | Numeric source fields retained |
+| Prologue stages A–D, proLeaf and proTree | Original input setup, fixed tree depth four | No setup instructions removed |
+| saveLow, epiBody and epiFn | Original output copying and prior helper bounds | Instruction-list composition avoids expanding one large arithmetic proof |
+| wrapFn bound and actual quadratic/quartic endpoints | Existing layOf plus checked whole-driver syntax bound | One envelope for every arity; no uniform-machine claim |
+
+These generic laws are upstream candidates in their existing owners. Each
+helper is opened in its owner law; upper endpoints apply those laws. No
+existing scalar/array count theorem accounts for static array offsets or
+called-program relocation by itself, which is why the compiler laws are
+needed. The epilogue's missing list-composition law is used immediately by
+that consumer. Primary sources checked: copied MachineLemmas, PlibCore,
+PlibTop and Simulate/Defs, plus L61_Machine for the subsequent cost consumer.
+KB remains unavailable; pinned primary sources are the fallback.
+
+The complete 29-statement probe passes. The integrated build passes 9,716
+jobs and all 29 named axiom checks use only propext, Classical.choice and
+Quot.sound; the new full strict audit is pending. Receipts are
+`/workspace/scratch/compiled-register-build.log` and
+`/workspace/scratch/compiled-register-axioms.log`. The inherited
+`Factoring.Aux.Copied.Aux` owner produces three duplicate-namespace linter
+notices. Earlier failed probes are retained; the epilogue proof was factored
+without changing the default heartbeat limit or any bound. Previous PASS
+2057 covers the preceding module, not this new source. Bit-cost composition,
+uniform construction/simulation and the actual attack obligations remain open.
 
 
 ## Outcome
