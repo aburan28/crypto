@@ -29,7 +29,7 @@ done
 # passes, while `sorry` fails the audit even when Lake's default target passes.
 projects=$(mktemp -d)
 trap 'rm -rf "$projects"' EXIT
-for control in omitted unconfigured-good configured-good configured-bad collision-good collision-bad collision-empty; do
+for control in omitted unconfigured-good configured-good configured-bad collision-good collision-bad collision-empty collision-nested-good; do
   project="$projects/$control"
   mkdir -p "$project"
   git -C "$project" init -q
@@ -58,6 +58,9 @@ EOF
     fi
     echo 'def main : IO Unit := pure ()' >> "$project/Root.lean"
     echo 'def main : IO Unit := pure ()' >> "$project/Omitted.lean"
+    if [ "$control" = collision-nested-good ]; then
+      printf 'theorem extraTrue : True := by trivial\ndef main : IO Unit := pure ()\n' > "$project/Extra.lean"
+    fi
   fi
   git -C "$project" add .
   (cd "$project" && "$gate" --out receipts .) > /tmp/lean-selftest.$$ 2>&1
@@ -70,6 +73,7 @@ EOF
     collision-good) want_rc=0; expect='PASS +2 thm' ;;
     collision-bad) want_rc=1; expect='FAIL_audit' ;;
     collision-empty) want_rc=1; expect='FAIL_audit +0 thm' ;;
+    collision-nested-good) want_rc=0; expect='PASS +3 thm' ;;
   esac
   reason_ok=1
   if [ "$control" = collision-bad ] && ! grep -q 'sorryAx' /tmp/lean-selftest.$$; then

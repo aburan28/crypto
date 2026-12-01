@@ -214,17 +214,33 @@ PY
           elif ! (cd "$root/$t" && LEAN_PATH="$private_dir:$lake_path" \
             lean --run "$audit" -- "${trust_args[@]}" "${mods[@]}") > "$log/audit.log" 2>&1; then
             if grep -q 'environment already contains' "$log/audit.log"; then
-              # Independent executables can both declare main. Separate
-              # processes also release imported-module memory between audits.
+              # Independent executables can both declare main. Split only
+              # colliding batches, avoiding a full dependency reload per file.
               mv "$log/audit.log" "$log/audit-joint.log"
-              echo 'joint import collision; auditing every module in its own process' > "$log/audit.log"
-              for mod in "${mods[@]}"; do
-                if ! (cd "$root/$t" && LEAN_PATH="$private_dir:$lake_path" \
-                  lean --run "$audit" -- "${trust_args[@]}" --allow-empty "$mod") >> "$log/audit.log" 2>&1; then
-                  status=FAIL_audit
-                  break
+              echo 'joint import collision; auditing collision-free batches in separate processes' > "$log/audit.log"
+              local audit_chunk=0
+              audit_batch() {
+                local part="$log/audit-part-$audit_chunk.log"
+                audit_chunk=$((audit_chunk + 1))
+                if (cd "$root/$t" && LEAN_PATH="$private_dir:$lake_path" \
+                  lean --run "$audit" -- "${trust_args[@]}" --allow-empty "$@") > "$part" 2>&1; then
+                  cat "$part" >> "$log/audit.log"
+                  return 0
                 fi
-              done
+                if [ "$#" -gt 1 ] && grep -q 'environment already contains' "$part"; then
+                  local half=$(($# / 2))
+                  local batch=("$@")
+                  audit_batch "${batch[@]:0:half}" && audit_batch "${batch[@]:half}"
+                else
+                  cat "$part" >> "$log/audit.log"
+                  return 1
+                fi
+              }
+              local half=$((${#mods[@]} / 2))
+              if [ "$half" -eq 0 ] || ! audit_batch "${mods[@]:0:half}" || \
+                ! audit_batch "${mods[@]:half}"; then
+                status=FAIL_audit
+              fi
               if ! grep -qE '^audited [1-9][0-9]* theorems' "$log/audit.log"; then
                 echo 'no theorems found: refusing to pass an audit of nothing' >> "$log/audit.log"
                 status=FAIL_audit
