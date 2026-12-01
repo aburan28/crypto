@@ -494,9 +494,13 @@ import PrefixCommandCost
 
 Receipt: `/workspace/scratch/whole-command-construction-probe.log`.
 Earlier 30/45-second timeouts are retained; the longer successful control does
-not establish a construction defect. The full strict project audit is running
-on frozen source `ee574d1cc35bde6c742f7d51a3dd420dd04b6f49`, with receipts in
-`/workspace/scratch/command-construction-proof-gate`.
+not establish a construction defect. The first full strict audit was interrupted by an environment restart; its
+partial logs are retained as `command-construction-proof-gate-interrupted`
+and do not count as a pass. An unchanged-source retry is running, with receipts
+in `/workspace/scratch/command-construction-proof-gate-retry` and explicit
+`command-construction-gate-retry.status`, `.pid` and `.head` files. The Lean
+sources and gate tools remain identical to
+`ee574d1cc35bde6c742f7d51a3dd420dd04b6f49`.
 
 
 ## Outcome
