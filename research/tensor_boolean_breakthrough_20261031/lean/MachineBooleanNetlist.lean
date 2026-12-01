@@ -3726,4 +3726,116 @@ theorem compileScaledRows_steps_le {n : ℕ} (f t : ℕ) (k mi : List ℕ) (x y 
   rw [flattenRows_outputs_length _ _ (compileScaledRows_lengths f t k mi x y hx hy hm).2] at h
   simpa only [flattenRows, (compileScaledRows_lengths f t k mi x y hx hy hm).1] using h
 
+/-! ### Row-clearing enables -/
+
+/-- Inputs follow two decoders: destination at decoderOutput+6, pivot at decoderOutput.
+One shared valid bit and three gates per row implement the exclusion predicate. -/
+def clearGuardTail (truth empty : ℕ) : List Gate :=
+  [⟨.xor,empty,truth⟩,
+   ⟨.xor,4,truth+1⟩, ⟨.and,11,0⟩, ⟨.and,0,2⟩,
+   ⟨.xor,6,truth+4⟩, ⟨.and,13,0⟩, ⟨.and,0,5⟩,
+   ⟨.xor,8,truth+7⟩, ⟨.and,15,0⟩, ⟨.and,0,8⟩,
+   ⟨.xor,10,truth+10⟩, ⟨.and,17,0⟩, ⟨.and,0,11⟩]
+
+def clearGuardOutput : Fin 4 → ℕ := ![9,6,3,0]
+
+def compileClearGuard (dl dh pl ph empty truth : ℕ) : CompiledWord :=
+  ⟨writeDecoders dl dh pl ph truth ++ clearGuardTail (truth+12) (empty+12), [9,6,3,0]⟩
+
+@[simp] theorem compileClearGuard_length (dl dh pl ph empty truth : ℕ) :
+    (compileClearGuard dl dh pl ph empty truth).gates.length = 25 := rfl
+
+@[simp] theorem compileClearGuard_outputs_length (dl dh pl ph empty truth : ℕ) :
+    (compileClearGuard dl dh pl ph empty truth).outputs.length = 4 := rfl
+
+theorem clearGuardTail_value (truth empty : ℕ) (wires : List Bool) (r : Fin 4) :
+    (eval (clearGuardTail truth empty) wires).getD (clearGuardOutput r) false =
+      ((wires.getD (decoderOutput r+6) false && (wires.getD (decoderOutput r) false ^^ wires.getD truth false)) &&
+        (wires.getD empty false ^^ wires.getD truth false)) := by
+  fin_cases r <;> simp [clearGuardTail, clearGuardOutput, decoderOutput, eval, evalGate, Op.apply, List.getD]
+
+theorem compileClearGuard_value (dl dh pl ph empty truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (r : Fin 4) :
+    (eval (compileClearGuard dl dh pl ph empty truth).gates wires).getD (clearGuardOutput r) false =
+      (PrimeModularGates.clearRowEnable (wires.getD dl false) (wires.getD dh false)
+        (wires.getD pl false) (wires.getD ph false) (wires.getD empty false)).value r := by
+  have hs (i : ℕ) : (eval (writeDecoders dl dh pl ph truth) wires).getD (i+12) false = wires.getD i false := by
+    simpa only [writeDecoders_length] using eval_getD_old (writeDecoders dl dh pl ph truth) wires i
+  rw [compileClearGuard, eval_append, clearGuardTail_value, writeDecoders_row _ _ _ _ _ wires ht,
+    writeDecoders_col _ _ _ _ _ wires ht, hs, hs, ht]
+  rfl
+
+theorem compileClearGuard_selected (dl dh pl ph empty truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (r : Fin 4) :
+    (eval (compileClearGuard dl dh pl ph empty truth).gates wires).getD (clearGuardOutput r) false = true ↔
+      r = PrimeModularGates.wordIndex2 (wires.getD dl false) (wires.getD dh false) ∧
+      r ≠ PrimeModularGates.wordIndex2 (wires.getD pl false) (wires.getD ph false) ∧
+      wires.getD empty false = false := by
+  rw [compileClearGuard_value dl dh pl ph empty truth wires ht r, PrimeModularGates.clearRowEnable_value]
+
+theorem compileClearGuard_empty (dl dh pl ph empty truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (he : wires.getD empty false = true) (r : Fin 4) :
+    (eval (compileClearGuard dl dh pl ph empty truth).gates wires).getD (clearGuardOutput r) false = false := by
+  apply Bool.eq_false_iff.mpr
+  intro hon
+  have h := (compileClearGuard_selected dl dh pl ph empty truth wires ht r).mp hon
+  have hh : true = false := he.symm.trans h.2.2
+  cases hh
+
+theorem compileClearGuard_preserves_pivot (dl dh pl ph empty truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) :
+    (eval (compileClearGuard dl dh pl ph empty truth).gates wires).getD
+      (clearGuardOutput (PrimeModularGates.wordIndex2 (wires.getD pl false) (wires.getD ph false))) false = false := by
+  apply Bool.eq_false_iff.mpr
+  intro hon
+  exact ((compileClearGuard_selected dl dh pl ph empty truth wires ht _).mp hon).2.1 rfl
+
+theorem compileClearGuard_at_most_one (dl dh pl ph empty truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (r s : Fin 4)
+    (hr : (eval (compileClearGuard dl dh pl ph empty truth).gates wires).getD (clearGuardOutput r) false = true)
+    (hs : (eval (compileClearGuard dl dh pl ph empty truth).gates wires).getD (clearGuardOutput s) false = true) :
+    r = s := by
+  have hr' := (compileClearGuard_selected dl dh pl ph empty truth wires ht r).mp hr
+  have hs' := (compileClearGuard_selected dl dh pl ph empty truth wires ht s).mp hs
+  exact hr'.1.trans hs'.1.symm
+
+theorem compileClearGuard_valid (dl dh pl ph empty truth size : ℕ)
+    (hdl : dl < size) (hdh : dh < size) (hpl : pl < size) (hph : ph < size)
+    (he : empty < size) (ht : truth < size) :
+    WellFormed size (compileClearGuard dl dh pl ph empty truth).gates ∧
+      ∀ i ∈ (compileClearGuard dl dh pl ph empty truth).outputs, i < size+25 := by
+  have hd := writeDecoders_valid dl dh pl ph truth size hdl hdh hpl hph ht
+  constructor
+  · rw [compileClearGuard, wellFormed_append]
+    constructor
+    · exact hd
+    · simp [writeDecoders_length, clearGuardTail, WellFormed]
+      omega
+  · simp [compileClearGuard]
+
+theorem compileClearGuard_gathered (dl dh pl ph empty truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) :
+    (runCompiled (compileClearGuard dl dh pl ph empty truth) wires).value =
+      List.ofFn (fun r => (PrimeModularGates.clearRowEnable (wires.getD dl false) (wires.getD dh false)
+        (wires.getD pl false) (wires.getD ph false) (wires.getD empty false)).value r) := by
+  have hl : (compileClearGuard dl dh pl ph empty truth).outputs = List.ofFn clearGuardOutput := by
+    change [9,6,3,0] = List.ofFn clearGuardOutput
+    decide
+  rw [runCompiled_value, hl]
+  simp only [readOutputs, List.map_ofFn, Function.comp_def]
+  congr 1
+  funext r
+  exact compileClearGuard_value dl dh pl ph empty truth wires ht r
+
+theorem compileClearGuard_steps_le (dl dh pl ph empty truth : ℕ) (wires : List Bool) :
+    (runCompiled (compileClearGuard dl dh pl ph empty truth) wires).steps ≤ 54*wires.length+1489 := by
+  have h := runCompiled_steps_le (compileClearGuard dl dh pl ph empty truth) wires
+  rw [compileClearGuard_length, compileClearGuard_outputs_length] at h
+  nlinarith
+
+example : ∀ dl dh pl ph empty : Bool,
+    (runCompiled (compileClearGuard 0 1 2 3 4 5) [dl,dh,pl,ph,empty,true]).value =
+      List.ofFn (fun r : Fin 4 => decide
+        (r = PrimeModularGates.wordIndex2 dl dh ∧ r ≠ PrimeModularGates.wordIndex2 pl ph ∧ empty = false)) := by decide
+
 end TensorBoundaryBounds.BooleanNetlist
