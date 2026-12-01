@@ -77,3 +77,39 @@ from the x-only relation changes the bound by 1–4, and replacing a large
 product by three small ones raises it. A sub-`sqrt(r)` encoding would
 therefore need a globally different multiplication/composition circuit, not a
 local gadget substitution.
+
+## Branching gap: pathwidth vs treewidth (measured 2026-12-01)
+
+Best vertex separation over BFS, random and elimination orders (a pathwidth
+upper bound), compared with the treewidth upper bound:
+
+| graph | b | rigorous lower | tw ub | pw ub | pw/tw |
+|---|---:|---:|---:|---:|---:|
+| b-bit integer product | 8 | 14 | 49 | 50 | 1.02 |
+| b-bit modular product | 8 | 16 | 48 | 74 | 1.54 |
+| b-bit modular product | 12 | 22 | 118 | 111 | 0.94 |
+| b-bit integer squaring | 12 | 17 | 76 | 69 | 0.91 |
+| x-only relation | 8 | 18 | 66 | 207 | 3.14 |
+| x-only relation | 12 | 25 | 112 | 401 | 3.58 |
+| S3 relation | 8 | 21 | 83 | 221 | 2.66 |
+| S3 relation | 12 | 29 | 124 | 387 | 3.12 |
+
+Single multipliers behave like linear-order circuits (pw ≈ tw), but the
+*relations* exploit branching strongly: a linear order costs 2.7–3.6× the
+treewidth. Consequently the OBDD/pathwidth lower bounds for multiplication
+(Bryant: 2^{Omega(n)} for any variable order) do **not** transfer to
+treewidth. Any argument for `tw >= b/2` must be about tree decompositions
+specifically.
+
+## What the communication bound actually forces
+
+For the 1-bit predicate `z + theta p = x y`:
+- partition `(x | y, z, theta)`: the division table is a fooling set of size
+  2^b (fix `y = 1`, `z = x`, `theta = 0`), so `D >= b` and `t >= b/2 - 1`;
+- a balanced separator may put 7/8 of the 4b input bits on one side, where the
+  fooling set shrinks to 2^{b/2}, giving only `t >= b/4`.
+
+So the product's `b/2` bits of communication force `t >= b/4` in the worst
+case, not `t >= b/2`. A circuit with `tw` in `[b/4, b/2)` is not excluded by
+any known argument; every constructed circuit is provably at `>= 1.25 b`
+(MMD+ lower bounds, rigorous for the circuit).
