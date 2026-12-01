@@ -4758,9 +4758,10 @@ attribute [local irreducible] compileClearStage
 /-- Column one consumes the actual output references of the column-zero circuit. -/
 def secondClearStage (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledRows 16 :=
   let first := compileClearStage f t N f f width cells ones mi
+  let intermediate := List.Vector.ofFn first.outputs
   compileClearStage (f+first.gates.length) (t+first.gates.length) N
     (t+first.gates.length) (f+first.gates.length) width
-    (fun r c => first.outputs (storeIndex r c))
+    (fun r c => intermediate.get (storeIndex r c))
     (shiftRefs ones first.gates.length) (shiftRefs mi first.gates.length)
 
 /-- Sequential clearing of columns zero and one. No intermediate store is supplied as an oracle. -/
@@ -4774,8 +4775,8 @@ theorem secondClearStage_lengths (f t N width : ℕ) (cells : Fin 4 → Fin 4 �
     (secondClearStage f t N width cells ones mi).gates.length =
       4*((58*width*width+3*width)*Nat.size (N-2))+580*width*width+1644*width+271 ∧
     ∀ i, ((secondClearStage f t N width cells ones mi).outputs i).length = width := by
-  let first := compileClearStage f t N f f width cells ones mi
   have h := compileClearStage_lengths f t N f f width cells ones mi hc ho hm
+  simp only [secondClearStage, List.Vector.get_ofFn]
   exact compileClearStage_lengths _ _ N _ _ width _ _ _ (fun r c => h.2 (storeIndex r c))
     (by simpa only [shiftRefs_length] using ho) (by simpa only [shiftRefs_length] using hm)
 
@@ -4811,7 +4812,7 @@ theorem compileTwoStage_value {width : ℕ} (f t N : ℕ) (refs : Fin 4 → Fin 
     (by rw [eval_getD_old]; exact hf) (by rw [eval_getD_old]; exact ht)
     (by rw [read_shiftRefs]; exact ho) (by rw [read_shiftRefs]; exact hm) r c
   simp only [eval_getD_old, hf, ht] at h
-  simp only [compileTwoStage, secondClearStage, eval_append, PrimeModularGates.twoStageWordStore4]
+  simp only [compileTwoStage, secondClearStage, List.Vector.get_ofFn, eval_append, PrimeModularGates.twoStageWordStore4]
   exact h
 
 theorem compileTwoStage_valid (f t N width size : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
@@ -4831,11 +4832,12 @@ theorem compileTwoStage_valid (f t N width size : ℕ) (cells : Fin 4 → Fin 4 
     (by simpa only [shiftRefs_length] using hm) (by omega) (by omega) (by omega) (by omega)
     (fun r c => hfirst.2 (storeIndex r c)) (shiftRefs_valid _ size _ hone) (shiftRefs_valid _ size _ hmod)
   constructor
-  · simp only [compileTwoStage, wellFormed_append]
+  · simp only [compileTwoStage, secondClearStage, List.Vector.get_ofFn, wellFormed_append]
     exact ⟨hfirst.1, hsecond.1⟩
   · intro r i hi
+    simp only [compileTwoStage, secondClearStage, List.Vector.get_ofFn] at hi
     have h := hsecond.2 r i hi
-    simpa only [compileTwoStage, secondClearStage, List.length_append, Nat.add_assoc] using h
+    simpa only [compileTwoStage, secondClearStage, List.Vector.get_ofFn, List.length_append, Nat.add_assoc] using h
 
 theorem compileTwoStage_steps_le (f t N width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
     (ones mi : List ℕ) (wires : List Bool) (hc : ∀ r c, (cells r c).length = width)
