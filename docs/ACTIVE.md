@@ -1124,4 +1124,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Compile conditional word reduction (Codex, started 2026-12-01, branch codex/howell-reduce-netlist-20261201, PR #6256)
 
-- [ ] Compile modular-addition netlist (Codex, started 2026-12-01, branch codex/howell-modadd-netlist-20261201)
+- [x] Compile modular-addition netlist (Codex, started 2026-12-01, branch codex/howell-modadd-netlist-20261201, PR #6257)
