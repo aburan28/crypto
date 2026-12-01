@@ -657,7 +657,10 @@ expression resource module. KB remains unavailable; these primary sources
 are the fallback. The complete 23-statement assembly probe passes at default
 limits after the instance repair. The integrated build passes 9,566 jobs;
 all 23 named axiom checks pass with only `propext`, `Classical.choice` and
-`Quot.sound`. The new full audit is pending. Receipts:
+`Quot.sound`. The new full audit is running on frozen source
+`4ce5eedfe8acbc7415346c4f6c5150753a16eb91`; status is
+`/workspace/scratch/network-size-gate.status` and receipts are under
+`/workspace/scratch/network-size-proof-gate`. Focused receipts:
 `/workspace/scratch/decoder-size-assembly-probe-fixed.log`,
 `/workspace/scratch/network-resources-build.log` and
 `/workspace/scratch/network-resources-axioms.log`.
