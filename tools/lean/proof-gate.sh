@@ -213,7 +213,25 @@ PY
             status=FAIL_no_modules
           elif ! (cd "$root/$t" && LEAN_PATH="$private_dir:$lake_path" \
             lean --run "$audit" -- "${trust_args[@]}" "${mods[@]}") > "$log/audit.log" 2>&1; then
-            status=FAIL_audit
+            if grep -q 'environment already contains' "$log/audit.log"; then
+              # Independent executables can both declare main. Separate
+              # processes also release imported-module memory between audits.
+              mv "$log/audit.log" "$log/audit-joint.log"
+              echo 'joint import collision; auditing every module in its own process' > "$log/audit.log"
+              for mod in "${mods[@]}"; do
+                if ! (cd "$root/$t" && LEAN_PATH="$private_dir:$lake_path" \
+                  lean --run "$audit" -- "${trust_args[@]}" --allow-empty "$mod") >> "$log/audit.log" 2>&1; then
+                  status=FAIL_audit
+                  break
+                fi
+              done
+              if ! grep -qE '^audited [1-9][0-9]* theorems' "$log/audit.log"; then
+                echo 'no theorems found: refusing to pass an audit of nothing' >> "$log/audit.log"
+                status=FAIL_audit
+              fi
+            else
+              status=FAIL_audit
+            fi
           fi
         fi
       fi
@@ -240,9 +258,9 @@ PY
   echo "$status" > "$log/status"
   if [ -n "$out" ]; then mkdir -p "$out/$slug" && cp -r "$log"/*.log "$log/status" "$out/$slug/"; fi
   local n
-  n=$(grep -o 'audited [0-9]* theorems' "$log/audit.log" 2>/dev/null | grep -o '[0-9]*' || echo 0)
+  n=$(grep -o 'audited [0-9]* theorems' "$log/audit.log" 2>/dev/null | awk '{s += $2} END {print s+0}')
   local tr
-  tr=$(grep -o '[0-9]* trusted' "$log/audit.log" 2>/dev/null | grep -o '[0-9]*' || echo 0)
+  tr=$(grep -o '[0-9]* trusted' "$log/audit.log" 2>/dev/null | awk '{s += $1} END {print s+0}')
   printf '%-22s %4s thm %3s trusted  %s\n' "$status" "${n:-0}" "${tr:-0}" "$t"
   if [ "$status" != PASS ]; then
     grep -E '^FAIL|error|no theorems' "$log/audit.log" "$log/build.log" "$log/source-build.log" 2>/dev/null | head -5 | sed 's/^/    /'

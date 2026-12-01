@@ -29,13 +29,15 @@ check, because a `sorry` or axiom can be several imports away.
 
 Independent executable modules can both define a root `main`. If joint import
 fails specifically because the environment already contains a declaration,
-the auditor imports each requested module in a separate environment at trust
+the gate runs each requested module in a separate audit process at trust
 level zero and audits all of its in-scope theorems. No module is skipped. Other
 import errors remain fatal; forbidden axioms still fail, and an aggregate with
 no theorems still fails. The receipt records this fallback. In this mode counts
 may include a theorem more than once when requested module prefixes overlap.
-The self-test includes both a valid collision and a collision containing
-`sorry`, which must still fail.
+The self-test includes a valid collision, a collision containing `sorry`, and
+an empty collision. The latter two must still fail. The internal
+`--allow-empty` child-audit option allows a definitions-only module within a
+nonempty project; the parent gate enforces the aggregate nonempty guard.
 
 The gate supplies the trust-manifest path to the audit program through
 `LEAN_AUDIT_TRUSTED_FILE`. This keeps its command-line arguments as module

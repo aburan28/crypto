@@ -79,29 +79,20 @@ def main (args : List String) : IO UInt32 := do
   let (trusted, args) ← match args with
     | "--trusted" :: f :: rest => do pure ((← readTrusted f), rest)
     | _ => pure ([], args)
+  -- Only the gate's isolated-process fallback uses this. The gate still
+  -- requires at least one theorem across the complete project inventory.
+  let (allowEmpty, args) := match args with
+    | "--allow-empty" :: rest => (true, rest)
+    | _ => (false, args)
   if args.isEmpty then
     IO.eprintln "usage: AuditAxioms [--trusted FILE] <Module> [<Module> ...]"
     return 2
   let roots := args.map String.toName
   initSearchPath (← findSysroot)
-  let (count, bad, trustedCount) ← try
-    let env ← importModules (roots.map fun m => { module := m }).toArray {} (trustLevel := 0)
-    auditEnvironment env roots trusted
-  catch err =>
-    -- Independent executable modules may both define `main`. Every module
-    -- still gets imported at trust level zero and every theorem is audited;
-    -- only their environments are separated. Other import errors stay fatal.
-    if ((toString err).splitOn "environment already contains").length ≤ 1 then
-      throw err
-    IO.println s!"joint import collision; auditing each requested module separately: {err}"
-    let mut totals := (0, 0, 0)
-    for root in roots do
-      let env ← importModules #[{ module := root }] {} (trustLevel := 0)
-      let (n, b, t) ← auditEnvironment env [root] trusted
-      totals := (totals.1 + n, totals.2.1 + b, totals.2.2 + t)
-    pure totals
+  let env ← importModules (roots.map fun m => { module := m }).toArray {} (trustLevel := 0)
+  let (count, bad, trustedCount) ← auditEnvironment env roots trusted
   IO.println s!"audited {count} theorems in {roots}; {bad} failing, {trustedCount} trusted (native_decide)"
-  if count == 0 then
+  if count == 0 && !allowEmpty then
     IO.eprintln "no theorems found: refusing to pass an audit of nothing"
     return 1
   return if bad == 0 then 0 else 1
