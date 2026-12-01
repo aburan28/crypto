@@ -1,0 +1,41 @@
+amendment-1 resume plan for the L1 x C1 descent-cost protocol
+blind: markers, step names, return codes, file sizes, hashes and CPU totals only
+S=/tmp/claude-0/-home-user/53beab17-35e6-5dd9-bf91-c8753a71ee81/scratchpad/l1c1-cost-run
+frozen run.sh sha256: c3cf4bdf364848ebe93e1b1755b0589627ab178dd386e4071b21d96549d5c7d7 (pinned: match)
+frozen ../SOURCES.sha256: OK (37 files)
+amendment-1/SOURCES.sha256: OK
+freeze commit: a98d840a3cda704b0a8c9507c8bdc29cf7656ea2 (pinned: match); protocol.json sha256: f8c3edb97e782cb437c1b7177db7c8d0ed52040f0de7024faf30fa468c42bf40 (pinned: match)
+frozen lane files vs freeze commit (amendment-1/ excluded): identical
+amendment-1 committed: NO (required before a real resume; --plan/--effective only)
+log/stop.txt: absent (no frozen STOP was reached)
+log/freeze.txt line 1: matches the freeze and protocol hash
+binaries: 4 present from attempt 2's build step (hashes recorded at the first real resume):
+  98b623a49f215cd89524a92a44612ddeae7ec0ed7ce5353f9bd07c0bad14b1db  fresh-scaling-gen
+  f43bfd6bac233633ab50d315240af2c7494916052e4b27054617f2b8679accd3  l1c1_cost_frozen
+  c80fad9e30b28c837833acebe2ad9b0b438f68e3cebece2467b0f2671ccd5455  l1c1_cost_counted
+  113ffdf865462543c42feeb179895718ebe7a3c7f4dcb9634f115eeebd038d53  l1c1_analyze
+nonce.txt: drand round 6657078 = frozen formula = pin; nonce 9819c501e60563e8bff39df4877afb6aca04b152578cc1366e25a398cd11a791 = recomputed = pin; pilot nonce and boot seed recomputed: match
+controls.kv gates: host_isolated=0 pc1=pass pc1c=pass pc1b=pass pc2=pass unseen=pass dc=pass
+live processes on S: none
+stage: loop (measured-target loop (t_done not yet in controls.kv))
+pool: 144 candidates (gen-0..gen-143 rc 0 in cpu.tsv, each public.json present); unseen.jsonl covers 144/144 paths under this S; freshness re-check needed: no
+KEPT (processed, per the frozen markers): indices 0..52 = 53 indices
+  markers: measured.txt 53 lines, refused.tsv 0 lines, collection_failed.txt absent, all newline-terminated
+  per measured index checked: out/tNNNN/line.primary.tsv exists and is non-empty (not opened); rc-0 tNNNN-primary-collect row;
+  first 32 by DONE order: line.aa.tsv exists and rc-0 aa-collect row; first 64: rc-0 wall-{base-aa,base,l1,c1,l1c1} rows
+  frozen DONE counter reconstructed: 53
+  determinism control: dc.done present and dc=pass; not rerun
+DISCARDED (partial; moved to log/discarded/resume-1/, rerun from its first step with the same seeds):
+  out/t0053/ (directory, 0 files, 0 bytes)
+  log/t0053-prepare.err (0 bytes)
+  log/t0053-prepare.out (0 bytes)
+  log/t0053-prepare.time (0 bytes)
+  cpu.tsv rows of the discarded work: 0 (kept in the ledger and in the budget; marked in log/discarded/ledger-lines.txt; 0 CPU-s)
+NEXT: index 53 (t0053), DONE=53 -> A/A stream: no, wall processes: yes; loop continues until DONE=128, index 192 or the budget stop; then analysis and packing (run.sh lines 204-228, verbatim)
+CPU budget (frozen rule: stop before a target if spent + 3*MAXT/2 > 28800 - 900):
+  cpu.tsv rows: 1017; CPU already spent in attempt 2 (sum of cpu.tsv): 6824 s
+  attempt 1: excluded entirely (not in this ledger)
+  MAXT reconstructed (largest per-target CPU among kept indices, total over its steps): 177 s
+  next budget test: 6824 + 265 = 7089 vs 27900; remaining before the reserve: 21076 s
+resume number if run now: 1 (log/resume.log: absent; created on the first real resume)
+science executed by --plan: none (the generator was invoked only for nonce/seed hashing)
