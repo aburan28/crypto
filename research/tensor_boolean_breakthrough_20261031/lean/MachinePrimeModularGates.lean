@@ -1064,4 +1064,82 @@ theorem canonicalPrimeModSubCircuit_value {N : ℕ} [NeZero N] (a b : ZMod N) :
     (a b : ZMod N) :
     (canonicalPrimeModSubCircuit a b).gates = 24 * (Nat.size N + 1) + 1 := by
   exact modSubWord_gates N _ _
+
+open PrimeHowellCost
+
+
+/-- Test the stored canonical residue word, including its carry bit. -/
+def canonicalPrimeZeroCircuit {N : ℕ} [NeZero N] (a : ZMod N) : Gated Bool :=
+  zeroWord (canonicalResidueWord a)
+
+theorem canonicalPrimeZeroCircuit_value {N : ℕ} [NeZero N] (a : ZMod N) :
+    (canonicalPrimeZeroCircuit a).value = true ↔ a = 0 := by
+  rw [canonicalPrimeZeroCircuit, zeroWord_correct, canonicalResidueWord_nat]
+  exact ZMod.val_eq_zero a
+
+@[simp] theorem canonicalPrimeZeroCircuit_gates {N : ℕ} [NeZero N] (a : ZMod N) :
+    (canonicalPrimeZeroCircuit a).gates = Nat.size N + 2 := by
+  exact zeroWord_gates (canonicalResidueWord a)
+
+/-- Concrete arithmetic gate prices. Read/write prices remain supplied.
+The canonical stored word has L+1 bits, hence its zero test costs L+2. -/
+def canonicalFermatCircuitPrices (L readCost writeCost : ℕ) : FermatHowellPrices :=
+  ⟨readCost, L + 2, 29 * (L + 1) * L, 24 * (L + 1) + 1, writeCost⟩
+
+theorem canonicalPrimeZeroCircuit_gates_le_price {N : ℕ} [NeZero N] (a : ZMod N)
+    (L readCost writeCost : ℕ) (hBits : Nat.size N ≤ L) :
+    (canonicalPrimeZeroCircuit a).gates ≤
+      (canonicalFermatCircuitPrices L readCost writeCost).zeroTest := by
+  rw [canonicalPrimeZeroCircuit_gates]
+  exact Nat.add_le_add_right hBits 2
+
+theorem canonicalPrimeModMulCircuit_gates_le_price {N : ℕ} [NeZero N]
+    (a b : ZMod N) (L readCost writeCost : ℕ) (hBits : Nat.size N ≤ L) :
+    (canonicalPrimeModMulCircuit a b).gates ≤
+      (canonicalFermatCircuitPrices L readCost writeCost).multiply := by
+  exact canonicalPrimeModMulCircuit_gates_le_scheduled a b 0 L hBits
+
+theorem canonicalPrimeModSubCircuit_gates_le_price {N : ℕ} [NeZero N]
+    (a b : ZMod N) (L readCost writeCost : ℕ) (hBits : Nat.size N ≤ L) :
+    (canonicalPrimeModSubCircuit a b).gates ≤
+      (canonicalFermatCircuitPrices L readCost writeCost).subtract := by
+  rw [canonicalPrimeModSubCircuit_gates]
+  exact Nat.add_le_add_right
+    (Nat.mul_le_mul_left 24 (Nat.add_le_add_right hBits 1)) 1
+
+/-- Bound for the priced solver ledger using verified arithmetic gate prices.
+The evaluator still uses ZMod values; this theorem is a priced-ledger bound,
+with representation, allocation and control costs outside its scope. -/
+theorem pricedFermatPrimeHowell_circuit_bound {N : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) 4) (L inputBound readCost writeCost conversionCost : ℕ)
+    (hBits : Nat.size N ≤ L) (hInput : RowsCostBound μ inputBound) :
+    (pricedFermatPrimeHowell μ (canonicalFermatCircuitPrices L readCost writeCost)
+      conversionCost).2 ≤
+      16 * inputBound + 88 * readCost + 12 * (L + 2) +
+      (6 * L + 41) * (29 * (L + 1) * L) + 33 * (24 * (L + 1) + 1) +
+      60 * writeCost + conversionCost := by
+  have h := pricedFermatPrimeHowell_fourRows_cost_le μ
+    (canonicalFermatCircuitPrices L readCost writeCost) conversionCost inputBound hInput
+  have hSize := (fermatExponent_size_le N).trans hBits
+  apply h.trans
+  dsimp only [canonicalFermatCircuitPrices]
+  gcongr
+
+
+theorem pricedFermatPrimeHowell_circuit_cubic {N : ℕ} [NeZero N] [Fact N.Prime]
+    (μ : RowEvaluator (ZMod N) 4) (L inputBound readCost writeCost conversionCost : ℕ)
+    (hBits : Nat.size N ≤ L) (hInput : RowsCostBound μ inputBound)
+    (hRead : readCost ≤ 29 * (L + 1) ^ 2)
+    (hWrite : writeCost ≤ 29 * (L + 1) ^ 2)
+    (hConversion : conversionCost ≤ 29 * (L + 1) ^ 2) :
+    (pricedFermatPrimeHowell μ (canonicalFermatCircuitPrices L readCost writeCost)
+      conversionCost).2 ≤ 16 * inputBound + 6533 * (L + 1) ^ 3 := by
+  have h := pricedFermatPrimeHowell_circuit_bound μ L inputBound readCost writeCost
+    conversionCost hBits hInput
+  have hSquareCube : (L + 1) ^ 2 ≤ (L + 1) ^ 3 := by nlinarith
+  have hMul : (6 * L + 41) * (29 * (L + 1) * L) ≤ 1363 * (L + 1) ^ 3 := by
+    nlinarith
+  have hSub : 33 * (24 * (L + 1) + 1) ≤ 825 * (L + 1) ^ 3 := by nlinarith
+  have hZero : 12 * (L + 2) ≤ 24 * (L + 1) ^ 3 := by nlinarith
+  nlinarith
 end TensorBoundaryBounds.PrimeModularGates
