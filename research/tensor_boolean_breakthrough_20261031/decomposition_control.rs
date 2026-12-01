@@ -1,0 +1,304 @@
+//! Finite implementation of the L116 planted collection mechanism.
+//! It is NOT a runtime realization of the noncomputable Lean machine oracle.
+//! Pinned references: L35_Challenge.strings (arity 2, empty prefix),
+//! MachineLabelBridge.canonicalLabelNat, L116_Alg (first accepted rows),
+//! L114_Phase.kerMat = (-R*(T-nu*I)^-1 | I).
+//!
+//! Frozen deterministic control: p=17, B=ceil(sqrt(17))=5, f=10, s=4;
+//! shifts 0..19; at most 512 draws per shift; tags are base-19 digits of
+//! (1009*draw+37) mod 19^4. No randomized or uniform-sampling claim.
+//! Decomposition is exhaustive over the bounded factor base. The theorem's
+//! large-order premise 8*B <= N fails here (40 > 19): this is a wiring control,
+//! not an instantiation of its probabilistic success/scaling theorem.
+use super::*;
+const F: usize = 10;
+const S: usize = 4;
+const DRAW_CAP: usize = 512;
+type Matrix = Vec<Vec<u64>>;
+
+#[derive(Debug, Default)]
+struct CollectionWork {
+    rounds: u64,
+    draws: u64,
+    identity_rejections: u64,
+    pair_candidates: u64,
+    decomposition_failures: u64,
+    accepted: u64,
+    exhausted: u64,
+    singular: u64,
+    missing_scalar: u64,
+}
+#[derive(Debug)]
+struct Outcome {
+    result: Option<Solved>,
+    collection: CollectionWork,
+    arithmetic: Work,
+}
+fn factor_base() -> [Point; F] {
+    let mut base = [None; F];
+    // Invalid spare labels stay the identity, matching pointOfCanonicalLabel.
+    for x in 0..5 {
+        for y in 0..17 {
+            if valid(Some((x, y))) {
+                let label = (2 * x + u64::from(y > 8)) as usize;
+                assert!(base[label].is_none());
+                base[label] = Some((x, y));
+            }
+        }
+    }
+    base
+}
+fn decompose(
+    q: Point,
+    base: &[Point; F],
+    c: &mut CollectionWork,
+    w: &mut Work,
+) -> Option<[usize; 2]> {
+    if q.is_none() {
+        c.identity_rejections += 1;
+        return None;
+    }
+    // Ascending labels give lexicographic x/sign bit-string order. For m=2,
+    // genericity is exactly distinct x-coordinates of the two affine points.
+    for i in 0..F {
+        for j in 0..F {
+            c.pair_candidates += 1;
+            if let (Some((x, _)), Some((y, _))) = (base[i], base[j]) {
+                if x != y && add(base[i], base[j], w) == q {
+                    return Some([i, j]);
+                }
+            }
+        }
+    }
+    None
+}
+fn tag(draw: usize) -> Row {
+    let mut v = (1009 * draw as u64 + 37) % N.pow(4);
+    std::array::from_fn(|_| {
+        let digit = v % N;
+        v /= N;
+        digit
+    })
+}
+fn inverse(matrix: &Matrix, w: &mut Work) -> Option<Matrix> {
+    let n = matrix.len();
+    assert!(matrix.iter().all(|row| row.len() == n));
+    let mut a = matrix.clone();
+    let mut inverse = vec![vec![0; n]; n];
+    for (i, row) in inverse.iter_mut().enumerate() {
+        row[i] = 1
+    }
+    for c in 0..n {
+        let pivot = (c..n).find(|&r| a[r][c] != 0)?;
+        a.swap(c, pivot);
+        inverse.swap(c, pivot);
+        let scale = scalar_inv(a[c][c], w);
+        for j in 0..n {
+            a[c][j] = mul(a[c][j], scale, N, w);
+            inverse[c][j] = mul(inverse[c][j], scale, N, w);
+        }
+        for r in 0..n {
+            if r != c {
+                let factor = a[r][c];
+                for j in 0..n {
+                    a[r][j] = (a[r][j] + N - mul(factor, a[c][j], N, w)) % N;
+                    inverse[r][j] = (inverse[r][j] + N - mul(factor, inverse[c][j], N, w)) % N;
+                }
+            }
+        }
+    }
+    Some(inverse)
+}
+fn product(a: &Matrix, b: &Matrix, w: &mut Work) -> Matrix {
+    assert!(!b.is_empty());
+    assert!(a.iter().all(|row| row.len() == b.len()));
+    (0..a.len())
+        .map(|i| {
+            (0..b[0].len())
+                .map(|j| (0..b.len()).fold(0, |sum, k| (sum + mul(a[i][k], b[k][j], N, w)) % N))
+                .collect()
+        })
+        .collect()
+}
+fn solve_planted(q: Point, draw_cap: usize, shifts: u64) -> Outcome {
+    let mut c = CollectionWork::default();
+    let mut w = Work::default();
+    assert!(valid(q) && q.is_some());
+    for point in [P, H1, H2, q] {
+        assert!(smul(N, point, &mut w).is_none())
+    }
+    let base = factor_base();
+    for nu in 0..shifts {
+        c.rounds += 1;
+        let mut rows: Matrix = Vec::new();
+        let mut tags: Matrix = Vec::new();
+        for draw in 0..draw_cap {
+            c.draws += 1;
+            let a = tag(draw);
+            let ev = relation(a, q, &mut w);
+            let shift = if rows.len() < F {
+                smul(nu, base[rows.len()], &mut w)
+            } else {
+                None
+            };
+            let presented = add(ev, shift, &mut w);
+            match decompose(presented, &base, &mut c, &mut w) {
+                None => c.decomposition_failures += 1,
+                Some(labels) => {
+                    c.accepted += 1;
+                    // L114.trans consumes the entire fixed draw budget. Keep
+                    // pricing later draws even after the selected rows fill.
+                    // This oracle ignores history; the shift is already zero.
+                    if rows.len() == F + S {
+                        continue;
+                    }
+                    let mut row = vec![0; F];
+                    for label in labels {
+                        row[label] += 1
+                    }
+                    // The first f accepted rows are planted; rejected draws
+                    // never advance the planted index.
+                    if rows.len() < F {
+                        let index = rows.len();
+                        row[index] = (row[index] + N - nu % N) % N;
+                    }
+                    let reconstructed = row.iter().zip(base).fold(None, |sum, (&n, p)| {
+                        let term = smul(n, p, &mut w);
+                        add(sum, term, &mut w)
+                    });
+                    assert_eq!(reconstructed, ev, "planted row relation");
+                    rows.push(row);
+                    tags.push(a.to_vec());
+                }
+            }
+        }
+        if rows.len() != F + S {
+            c.exhausted += 1;
+            continue;
+        }
+        let top = rows[..F].to_vec();
+        let Some(inv) = inverse(&top, &mut w) else {
+            c.singular += 1;
+            continue;
+        };
+        let identity = product(&top, &inv, &mut w);
+        for i in 0..F {
+            for j in 0..F {
+                assert_eq!(identity[i][j], u64::from(i == j))
+            }
+        }
+        let lower = rows[F..].to_vec();
+        let left = product(&lower, &inv, &mut w);
+        let kernel: Matrix = (0..S)
+            .map(|i| {
+                let mut row: Vec<u64> = left[i].iter().map(|x| (N - x) % N).collect();
+                row.extend((0..S).map(|j| u64::from(i == j)));
+                row
+            })
+            .collect();
+        assert!(product(&kernel, &rows, &mut w)
+            .iter()
+            .flatten()
+            .all(|&x| x == 0));
+        let projected = product(&kernel, &tags, &mut w);
+        let mu: [Row; S] = std::array::from_fn(|i| std::array::from_fn(|j| projected[i][j]));
+        for row in mu {
+            assert!(relation(row, q, &mut w).is_none(), "kernel row relation")
+        }
+        let Some(scalar) = howell(mu, &mut w) else {
+            c.missing_scalar += 1;
+            continue;
+        };
+        assert_eq!(smul(scalar, P, &mut w), q, "final scalar check");
+        return Outcome {
+            result: Some(Solved {
+                scalar,
+                rows: mu,
+                work: w.clone(),
+            }),
+            collection: c,
+            arithmetic: w,
+        };
+    }
+    Outcome {
+        result: None,
+        collection: c,
+        arithmetic: w,
+    }
+}
+pub(super) fn emit_fixtures() {
+    for expected in 1..N {
+        let q = smul(expected, P, &mut Work::default());
+        let outcome = solve_planted(q, DRAW_CAP, N);
+        let answer = outcome.result.expect("planted control exhausted");
+        assert_eq!(answer.scalar, expected);
+        let mut line = answer.scalar.to_string();
+        for row in answer.rows {
+            for entry in row {
+                write!(&mut line, " {entry}").unwrap()
+            }
+        }
+        println!("{line}");
+        eprintln!(
+            "target={q:?} collection={:?} arithmetic={:?}",
+            outcome.collection, outcome.arithmetic
+        );
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn all_targets_through_planted_collection() {
+        for expected in 1..N {
+            let q = smul(expected, P, &mut Work::default());
+            let outcome = solve_planted(q, DRAW_CAP, N);
+            let answer = outcome.result.expect("exhausted declared control");
+            assert_eq!(answer.scalar, expected);
+            assert!(outcome.collection.singular >= 1); // nu=0 has six zero columns
+            assert!(outcome.collection.decomposition_failures > 0);
+            assert!(outcome.collection.rounds >= 2);
+            assert_eq!(
+                outcome.collection.draws,
+                outcome.collection.rounds * DRAW_CAP as u64
+            );
+        }
+    }
+    #[test]
+    fn exhaustion_and_singular_round_are_not_success() {
+        let q = smul(7, P, &mut Work::default());
+        let exhausted = solve_planted(q, 1, N);
+        assert!(exhausted.result.is_none());
+        assert_eq!(exhausted.collection.exhausted, N);
+        assert_eq!(exhausted.collection.draws, N);
+        let singular = solve_planted(q, DRAW_CAP, 1);
+        assert!(singular.result.is_none());
+        assert_eq!(singular.collection.singular, 1);
+    }
+    #[test]
+    fn canonical_generic_decomposition_and_identity_guard() {
+        let base = factor_base();
+        assert_eq!(base.iter().filter(|p| p.is_some()).count(), 4);
+        let mut c = CollectionWork::default();
+        let mut w = Work::default();
+        assert_eq!(decompose(None, &base, &mut c, &mut w), None);
+        assert_eq!(c.identity_rejections, 1);
+        for expected in 1..N {
+            let q = smul(expected, P, &mut w);
+            if let Some([i, j]) = decompose(q, &base, &mut c, &mut w) {
+                assert_ne!(base[i].unwrap().0, base[j].unwrap().0);
+                assert_eq!(add(base[i], base[j], &mut w), q);
+                // Independently exhaust all earlier lexicographic pairs.
+                for a in 0..F {
+                    for b in 0..F {
+                        if (a, b) < (i, j) {
+                            if let (Some((x, _)), Some((y, _))) = (base[a], base[b]) {
+                                assert!(x == y || add(base[a], base[b], &mut w) != q);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
