@@ -15,8 +15,9 @@ const H1: Point = Some((6, 3));
 const H2: Point = Some((10, 6));
 const N: u64 = 19;
 
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, PartialEq, Eq)]
 struct Work {
+    coordinate_checks: u64,
     point_add: u64,
     field_mul: u64,
     field_inverse: u64,
@@ -24,6 +25,78 @@ struct Work {
     rank_mul: u64,
     howell_mul: u64,
     scalar_inverse: u64,
+}
+impl Work {
+    fn since(&self, before: &Self) -> Self {
+        Self {
+            coordinate_checks: self
+                .coordinate_checks
+                .checked_sub(before.coordinate_checks)
+                .expect("counter decreased"),
+            point_add: self
+                .point_add
+                .checked_sub(before.point_add)
+                .expect("counter decreased"),
+            field_mul: self
+                .field_mul
+                .checked_sub(before.field_mul)
+                .expect("counter decreased"),
+            field_inverse: self
+                .field_inverse
+                .checked_sub(before.field_inverse)
+                .expect("counter decreased"),
+            candidates: self
+                .candidates
+                .checked_sub(before.candidates)
+                .expect("counter decreased"),
+            rank_mul: self
+                .rank_mul
+                .checked_sub(before.rank_mul)
+                .expect("counter decreased"),
+            howell_mul: self
+                .howell_mul
+                .checked_sub(before.howell_mul)
+                .expect("counter decreased"),
+            scalar_inverse: self
+                .scalar_inverse
+                .checked_sub(before.scalar_inverse)
+                .expect("counter decreased"),
+        }
+    }
+    fn accumulate(&mut self, other: &Self) {
+        self.coordinate_checks = self
+            .coordinate_checks
+            .checked_add(other.coordinate_checks)
+            .expect("counter overflow");
+        self.point_add = self
+            .point_add
+            .checked_add(other.point_add)
+            .expect("counter overflow");
+        self.field_mul = self
+            .field_mul
+            .checked_add(other.field_mul)
+            .expect("counter overflow");
+        self.field_inverse = self
+            .field_inverse
+            .checked_add(other.field_inverse)
+            .expect("counter overflow");
+        self.candidates = self
+            .candidates
+            .checked_add(other.candidates)
+            .expect("counter overflow");
+        self.rank_mul = self
+            .rank_mul
+            .checked_add(other.rank_mul)
+            .expect("counter overflow");
+        self.howell_mul = self
+            .howell_mul
+            .checked_add(other.howell_mul)
+            .expect("counter overflow");
+        self.scalar_inverse = self
+            .scalar_inverse
+            .checked_add(other.scalar_inverse)
+            .expect("counter overflow");
+    }
 }
 // Diagnostic counts for selected operations only, not an exhaustive cost ledger.
 // Loop/branch dispatch, allocations, scalar additions, residue reductions and
@@ -45,10 +118,21 @@ fn inv(a: u64, modulus: u64, work: &mut Work) -> u64 {
     }
     y
 }
-fn valid(p: Point) -> bool {
+fn valid_counted(p: Point, w: &mut Work) -> bool {
+    w.coordinate_checks += 1;
     p.map_or(true, |(x, y)| {
-        x < 17 && y < 17 && y * y % 17 == (x * x * x + 2 * x + 2) % 17
+        if x >= 17 || y >= 17 {
+            return false;
+        }
+        let yy = mul(y, y, 17, w);
+        let xx = mul(x, x, 17, w);
+        let xxx = mul(xx, x, 17, w);
+        let twice_x = mul(2, x, 17, w);
+        yy == (xxx + twice_x + 2) % 17
     })
+}
+fn valid(p: Point) -> bool {
+    valid_counted(p, &mut Work::default())
 }
 fn add(a: Point, b: Point, w: &mut Work) -> Point {
     w.point_add += 1;
