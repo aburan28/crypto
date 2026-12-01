@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] ECDLP hardness estimators in the CryptographicEstimators style, `tools/ecdlp-estimators/` (Claude, started 2026-12-01, branch claude/ecdlp-estimators; tool and 11 tests done; draft PR open)
+- [ ] ECDLP hardness estimators in the CryptographicEstimators style, `tools/ecdlp-estimators/` (Claude, started 2026-12-01, branch claude/ecdlp-estimators; tool and 11 tests done, branch pushed; draft PR not yet opened)
 
 - [ ] Bound construction and bit simulation of the actual scheduled decomposition command family (Codex, started 2026-12-01, branch codex/ecdlp-network-remainder-20261201, PR #6475, previous tracking PR #6474, source PR #6473; tracking PR #6472, expression source #6470, preceding implementation #6466; registration #6451 and constructor #6460 complete with PASS 1896; 18 command laws complete with PASS 1914; 15 actual node/weight expression and compiler-resource laws complete with PASS 1931; 23 network sz/c and top-width laws built and axiom-checked; full audit running; actual W and l/r owner/consumer probes queued sequentially; whole engine resources in progress; uniform bit bounds in progress)
 
