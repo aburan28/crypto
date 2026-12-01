@@ -47,4 +47,61 @@ theorem kernelCheck_eq_kerMat {f rows q : Nat} [NeZero q] [Fact q.Prime]
   have eq := of_decide_eq_true hk
   simpa only [ECDLP.L114.kerMat, inv] using eq
 
+/-- Successful executable recovery from certified relation rows. No final point
+check, known target scalar, full-rank hypothesis or successful-sampling bound is
+assumed. The row semantics and ambient torsion are explicit preconditions. -/
+theorem certifiedRecovery_sound {G : Type*} [AddCommGroup G]
+    {N q M f rows : Nat} [NeZero N] [NeZero q] [Fact q.Prime]
+    (H1 H2 P Q : G) (hN : ∀ g : G, N • g = 0) (hqM : q * M = N)
+    (FB : Fin f → G)
+    (T : Matrix (Fin f) (Fin f) Int) (R : Matrix (Fin rows) (Fin f) Int) (nu : Int)
+    (a : (Fin f ⊕ Fin rows) → Fin 4 → ZMod N)
+    (hrow : ∀ i, ∑ F, ECDLP.L114.relMat T R nu i F • FB F =
+      ECDLP.L114.evG ![H1, H2, P, Q] hN (a i))
+    (I : Matrix (Fin f) (Fin f) (ZMod q))
+    (kernel : Matrix (Fin rows) (Fin f ⊕ Fin rows) (ZMod q))
+    (hi : inverseCheck ((T - Matrix.scalar (Fin f) nu).map (Int.castRingHom (ZMod q))) I = true)
+    (hk : kernelCheck (R.map (Int.castRingHom (ZMod q))) I kernel = true)
+    (projected : Matrix (Fin rows) (Fin 4) (ZMod q))
+    (hp : projected = fun j => ∑ i, kernel j i • ECDLP.L114.rho (Dvd.intro _ hqM) (a i))
+    (z : Int) (hz : PrimeHowell.primeHowell projected = some z) :
+    M • (z • P - Q) = 0 := by
+  have hB := Matrix.isUnit_det_of_right_inverse (of_decide_eq_true hi)
+  have heq := kernelCheck_eq_kerMat T R nu I kernel hi hk
+  have hLam : ∀ j F, ∑ i, kernel j i *
+      ((ECDLP.L114.relMat T R nu i F : Int) : ZMod q) = 0 := by
+    rw [heq]
+    exact ECDLP.L114.kerMat_mul T R nu hB
+  have hmem := (PrimeHowell.primeHowell_spec projected).1 z hz
+  rw [hp] at hmem
+  exact ECDLP.L114.recover_from_span H1 H2 P Q hN hqM FB
+    (ECDLP.L114.relMat T R nu) a hrow kernel hLam z hmem
+
+/-- Prime-order endpoint matching the replay's identity `combHom` projection
+and field-valued executable solver. The conclusion is the scalar point equation. -/
+theorem certifiedPrimeRecovery_sound {G : Type*} [AddCommGroup G]
+    {N f rows : Nat} [NeZero N] [Fact N.Prime]
+    (H1 H2 P Q : G) (hN : ∀ g : G, N • g = 0)
+    (FB : Fin f → G)
+    (T : Matrix (Fin f) (Fin f) Int) (R : Matrix (Fin rows) (Fin f) Int) (nu : Int)
+    (a : (Fin f ⊕ Fin rows) → Fin 4 → ZMod N)
+    (hrow : ∀ i, ∑ F, ECDLP.L114.relMat T R nu i F • FB F =
+      ECDLP.L114.evG ![H1, H2, P, Q] hN (a i))
+    (I : Matrix (Fin f) (Fin f) (ZMod N))
+    (kernel : Matrix (Fin rows) (Fin f ⊕ Fin rows) (ZMod N))
+    (hi : inverseCheck ((T - Matrix.scalar (Fin f) nu).map (Int.castRingHom (ZMod N))) I = true)
+    (hk : kernelCheck (R.map (Int.castRingHom (ZMod N))) I kernel = true)
+    (projected : Matrix (Fin rows) (Fin 4) (ZMod N))
+    (hp : projected = ECDLP.L114.combHom (AddMonoidHom.id _) kernel a)
+    (z : ZMod N) (hz : PrimeHowell.fieldHowell projected = some z) :
+    z.val • P = Q := by
+  have hprojection : projected = fun j => ∑ i, kernel j i •
+      ECDLP.L114.rho (Dvd.intro 1 (Nat.mul_one N)) (a i) := by
+    simpa [ECDLP.L114.combHom, ECDLP.L114.rho, ZMod.castHom_self, AddMonoidHom.compLeft] using hp
+  have hscalar : PrimeHowell.primeHowell projected = some (z.val : Int) := by
+    simp [PrimeHowell.primeHowell, hz]
+  have h := certifiedRecovery_sound H1 H2 P Q hN (Nat.mul_one N)
+    FB T R nu a hrow I kernel hi hk projected hprojection (z.val : Int) hscalar
+  simpa only [one_smul, natCast_zsmul, sub_eq_zero] using h
+
 end TensorBoundaryBounds.MatrixCertificate
