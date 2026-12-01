@@ -7,19 +7,17 @@
     "verified-tooling survey lane"
   ],
   "status": "draft",
-  "status_note": "Draft, narrowed. The 2026-10-18 note research/s5_small_roots_variants_20261018/README.md settles the adjacent variants on paper (greedy sublattice search, Herrmann–May, non-box bounds, multi-polynomial, the 2026/1027 LP); the upstream cuso binary was never run because it is not installed (research/semaev_alternatives_audit_20261104/README.md). This card is now only that check: run upstream cuso on S3 and S4, and on S5 only within the 1/313 feasible reach. TODO: pin the cuso commit, freeze PROTOCOL.md and name the independent check.",
+  "status_note": "Draft, check executed 2026-12-01: the upstream cuso (Sage 10.10, one compatibility patch in ideal.py) gives delta* = 1/6 on S3 and 1/24 on S4, matching the recorded W10 closure; no value above 1/6. Record: research/cuso_semaev_20261201/. S5 was not run (asymptotic 1/80 already recorded; the feasible 1/313 is a determinant figure, not cuso's bound). Promotion to done needs a frozen PROTOCOL.md; this was a tool-availability check.",
   "blocked_on": [
     "note:cuso (keeganryan/cuso, ePrint 2024/1577) needs Sage; inputs are the support JSON written by lit2026_w10_coppersmith_bound --part support."
   ],
   "links": {
     "lead": "research/summation_polynomial_alternatives_20261130/SURVEY.md",
     "notes": [
-      "research/summation_polynomial_alternatives_20261130/SURVEY.md",
+      "research/cuso_semaev_20261201/README.md",
       "research/summation_polynomial_alternatives_20261130/ADDENDUM_lab_thesaurus_20261201.md",
       "research/lit2026_w10_s5_coppersmith_20261011/README.md",
-      "research/s5_small_roots_variants_20261018/README.md",
-      "research/prime_s5_small_root_leads_20261028/README.md",
-      "research/semaev_alternatives_audit_20261104/README.md"
+      "research/s5_small_roots_variants_20261018/README.md"
     ],
     "prs": [
       6180

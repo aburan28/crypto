@@ -1,0 +1,102 @@
+{
+  "schema": "backlog.card/v1",
+  "id": "XP-20261201-sggm-delta-census",
+  "title": "SGGM delta-census: 1/delta per IC arm beside matched rho, from committed relation records",
+  "created": "2026-12-01",
+  "authors": [
+    "verified-tooling survey lane"
+  ],
+  "status": "draft",
+  "status_note": "Draft. The thesaurus calls this the cheapest kill test for every IC row and estimates about a day, no runs; its script was proposed in Python, which this repository disallows, so the census must be a native Rust reader of the committed relation records and ecbench database views. TODO: define the record source and the 1/delta formula.",
+  "blocked_on": [
+    "note:The EC statement of ePrint 2026/384 is unextracted (the thesaurus, structure section); the census needs the arm list and each arm's committed relation records."
+  ],
+  "links": {
+    "lead": "research/summation_polynomial_alternatives_20261130/ADDENDUM_lab_thesaurus_20261201.md",
+    "notes": [
+      "research/summation_polynomial_alternatives_20261130/ADDENDUM_lab_thesaurus_20261201.md",
+      "docs/browser/data.json"
+    ]
+  },
+  "question": "For each IC arm with committed relation records, what is its decomposable-fraction exponent delta (and 1/delta), and how does it compare with the matched rho reference?",
+  "decision_value": "It is the cheapest kill test for every IC row: an arm whose delta is below the structure-generic threshold is dominated by the sigma-walk, and the census would say so uniformly before more IC hours are bought. It also produces the 1/delta column the thesaurus asks to print beside matched rho.",
+  "protocol": {
+    "path": null,
+    "blob": null
+  },
+  "code": {
+    "repo": "crypto",
+    "commit": null,
+    "branch": "main",
+    "build": [
+      [
+        "cargo",
+        "build",
+        "--release",
+        "--bin",
+        "sggm_census"
+      ]
+    ]
+  },
+  "resources": {
+    "cpus": 2,
+    "ram_gb": 8,
+    "disk_gb": 4,
+    "gpu": null,
+    "est_core_hours": 8,
+    "est_wall_hours": 8,
+    "notes": "Planning estimate from the thesaurus (about one day, no runs); no measurement."
+  },
+  "run": {
+    "argv": [
+      "target/release/sggm_census",
+      "--out",
+      "{out}/census.json"
+    ],
+    "env": {},
+    "timeout_per_shard_s": 14400
+  },
+  "shards": {
+    "count": 1,
+    "scheme": "single",
+    "params": {},
+    "stop": "all"
+  },
+  "checkpoint": {
+    "file": null,
+    "resume_flag": null
+  },
+  "outputs": {
+    "result_schema": "json",
+    "verify": [
+      "sh",
+      "-c",
+      "echo TODO: recompute one arm's delta by hand from its session record"
+    ],
+    "land": "research/sggm_census_20261201"
+  },
+  "cairn": {
+    "mode": "lab-task",
+    "space": "TBD",
+    "tasks": [
+      "XP-20261201-sggm-delta-census"
+    ],
+    "ttl_s": 86400,
+    "env": {
+      "name": "crypto-verified-tooling",
+      "recipe": "Build from a merged commit of isogeny-labs/crypto with the Rust toolchain of that commit. No environment or task has been published by this card."
+    },
+    "exec": {
+      "cpus": 2,
+      "memory_mb": 8192,
+      "timeout_s": 14400,
+      "sandbox": "auto",
+      "publish": "runs/XP-20261201-sggm-delta-census"
+    },
+    "notes": "Read-only census of committed records; not published to any lab.",
+    "funding": {
+      "units": 131072,
+      "rationale": "Lowest seed-card level: read-only, about a day, and it gates every IC row."
+    }
+  }
+}

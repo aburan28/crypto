@@ -1,0 +1,6 @@
+commit: d2e976380bbfbec4cf02d762c660465088c55575
+toolchain: cargo 1.100.0 (3acc79c0c 2026-11-05)
+build: cargo build -j 10 --example semaev_full_counts  (dev profile, 7.5 s incremental)
+run n=3,4: target/debug/examples/semaev_full_counts --p 1009 --n 3,4
+slices: seq 0 8 | xargs -P 9 ... --p 1009 --slice {} --out research/semaev_full_counts_20261130/slices/slice_{}.json
+assemble: target/debug/examples/semaev_full_counts --p 1009 --assemble research/semaev_full_counts_20261130/slices --json research/semaev_full_counts_20261130/records_n5.json

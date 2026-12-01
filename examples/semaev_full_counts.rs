@@ -1,0 +1,308 @@
+//! Full-variable Semaev monomial counts and elementary-symmetric encodings (tier 0).
+//!
+//! Card `backlog/XP-20261130-semaev-full-counts`.  The registry had no native
+//! tool for the monomial counts of the **unsectioned** `S_n` or of its
+//! elementary-symmetric encoding; survey agents re-derived them in sympy/Sage/PARI
+//! (13 / 439 / 54,777 in `x`; 5 / 43 / 1,100 in `e`) and FHJRV Table 2 reports
+//! 5 / 36 / 940 for objects nobody has matched.  This example computes both
+//! counts at a named commit.
+//!
+//! Method.  `S_n(x_1..x_n)` is evaluated as `summation(&[x_1..x_{n-1}], x_n)`
+//! (the polynomial is symmetric and `summation` takes the last argument as the
+//! target) on the tensor grid `{0..d}^n`, `d = 2^{n-2}`; tensor interpolation
+//! gives the dense polynomial.  For n = 5 the 17^5 grid is replaced by nine
+//! target slices `S_5(x1..x4; z)` (each its own 9^4 interpolation) and one
+//! interpolation of every coefficient in `z`; the slices can be computed in
+//! parallel shards.  The `e`-encoding is recovered by **collocation**: every
+//! `e`-monomial `Π e_i^{α_i}` has weighted degree `Σ i·α_i ≤ deg S_n`; evaluate
+//! the polynomial and the monomial vector at more points than there are
+//! monomials and solve one linear system over `F_p`.  A solution that reproduces
+//! the polynomial on fresh points is the e-form; its count is the number of
+//! nonzero coefficients.
+//!
+//! ```text
+//! cargo run --release --example semaev_full_counts -- --p 1009 --n 3,4
+//! # n = 5 in parallel shards, then assemble:
+//! for z in $(seq 0 8); do target/debug/examples/semaev_full_counts --p 1009 --slice $z --out slices/slice_$z.json & done; wait
+//! target/debug/examples/semaev_full_counts --p 1009 --assemble slices --json out.json
+//! ```
+
+use crypto_lib::cryptanalysis::semaev_prime_poly::{interpolate, Curve, Fp, MPoly};
+use serde_json::json;
+
+fn mulmod(a: u64, b: u64, p: u64) -> u64 {
+    ((a as u128 * b as u128) % p as u128) as u64
+}
+
+fn powmod(mut a: u64, mut e: u64, p: u64) -> u64 {
+    let mut acc = 1u64;
+    a %= p;
+    while e > 0 {
+        if e & 1 == 1 {
+            acc = mulmod(acc, a, p);
+        }
+        a = mulmod(a, a, p);
+        e >>= 1;
+    }
+    acc
+}
+
+fn invmod(a: u64, p: u64) -> u64 {
+    powmod(a, p - 2, p)
+}
+
+struct Rng(u64);
+impl Rng {
+    fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        self.0 >> 11
+    }
+    fn below(&mut self, n: u64) -> u64 {
+        self.next() % n
+    }
+}
+
+/// Gauss-Jordan over F_p; returns the solution of a consistent unique system.
+fn solve(mut a: Vec<Vec<u64>>, p: u64) -> Option<Vec<u64>> {
+    let rows = a.len();
+    let cols = a[0].len() - 1;
+    let mut where_col = vec![usize::MAX; cols];
+    let mut r = 0;
+    for c in 0..cols {
+        let mut piv = r;
+        while piv < rows && a[piv][c] == 0 {
+            piv += 1;
+        }
+        if piv == rows {
+            continue;
+        }
+        a.swap(r, piv);
+        let inv = invmod(a[r][c], p);
+        for k in c..=cols {
+            a[r][k] = mulmod(a[r][k], inv, p);
+        }
+        for i in 0..rows {
+            if i != r && a[i][c] != 0 {
+                let f = a[i][c];
+                for k in c..=cols {
+                    a[i][k] = (a[i][k] + p - mulmod(f, a[r][k], p)) % p;
+                }
+            }
+        }
+        where_col[c] = r;
+        r += 1;
+        if r == rows {
+            break;
+        }
+    }
+    for i in r..rows {
+        if a[i][..cols].iter().all(|&v| v == 0) && a[i][cols] != 0 {
+            return None;
+        }
+    }
+    let mut x = vec![0u64; cols];
+    for c in 0..cols {
+        if where_col[c] != usize::MAX {
+            x[c] = a[where_col[c]][cols];
+        }
+    }
+    Some(x)
+}
+
+/// Exponent vectors α with Σ (i+1)·α_i ≤ max_weighted (e_i has weight i+1).
+fn e_monomials(n: usize, max_weighted: usize) -> Vec<Vec<u32>> {
+    fn rec(i: usize, n: usize, left: usize, cur: &mut Vec<u32>, out: &mut Vec<Vec<u32>>) {
+        if i == n {
+            out.push(cur.clone());
+            return;
+        }
+        let w = (i + 1) as usize;
+        for k in 0..=(left / w) {
+            cur[i] = k as u32;
+            rec(i + 1, n, left - k * w, cur, out);
+        }
+        cur[i] = 0;
+    }
+    let mut out = Vec::new();
+    let mut cur = vec![0u32; n];
+    rec(0, n, max_weighted, &mut cur, &mut out);
+    out
+}
+
+fn elementary(xs: &[u64], n: usize, p: u64) -> Vec<u64> {
+    let mut e = vec![0u64; n + 1];
+    e[0] = 1;
+    for &x in xs.iter().take(n) {
+        for k in (1..=n).rev() {
+            e[k] = (e[k] + mulmod(x, e[k - 1], p)) % p;
+        }
+    }
+    e[1..=n].to_vec()
+}
+
+fn eval_e(es: &[u64], alpha: &[u32], p: u64) -> u64 {
+    let mut acc = 1u64;
+    for (i, &a) in alpha.iter().enumerate() {
+        if a > 0 {
+            acc = mulmod(acc, powmod(es[i], a as u64, p), p);
+        }
+    }
+    acc
+}
+
+/// x-support, per-variable degrees, max total degree, e-count, e-check.
+fn count_e(mp: &MPoly, p: u64) -> (usize, Vec<usize>, usize, usize, bool) {
+    let n = mp.vars;
+    let support = mp.support();
+    let mut per_var = vec![0usize; n];
+    for e in &support {
+        for (k, &v) in e.iter().enumerate() {
+            per_var[k] = per_var[k].max(v);
+        }
+    }
+    let max_total = support.iter().map(|e| e.iter().sum::<usize>()).max().unwrap_or(0);
+    let e_mons = e_monomials(n, max_total);
+    let rows = e_mons.len() + 12;
+    let cols = e_mons.len();
+    let mut rng = Rng(0x5eed_1234_0000_0001 ^ ((n as u64) << 32) ^ p);
+    let mut a = vec![vec![0u64; cols + 1]; rows];
+    let mut made = 0usize;
+    while made < rows {
+        let xsu: Vec<u64> = (0..n).map(|_| rng.below(p)).collect();
+        let es = elementary(&xsu, n, p);
+        for (c, alpha) in e_mons.iter().enumerate() {
+            a[made][c] = eval_e(&es, alpha, p);
+        }
+        a[made][cols] = mp.eval(&xsu);
+        made += 1;
+    }
+    let (e_count, ok) = match solve(a, p) {
+        None => (0usize, false),
+        Some(coef) => {
+            let count = coef.iter().filter(|&&c| c != 0).count();
+            let mut ok = true;
+            for _ in 0..20 {
+                let xsu: Vec<u64> = (0..n).map(|_| rng.below(p)).collect();
+                let es = elementary(&xsu, n, p);
+                let lhs: u64 = e_mons
+                    .iter()
+                    .zip(&coef)
+                    .fold(0u64, |acc, (alpha, &c)| (acc + mulmod(c, eval_e(&es, alpha, p), p)) % p);
+                if lhs != mp.eval(&xsu) {
+                    ok = false;
+                    break;
+                }
+            }
+            (count, ok)
+        }
+    };
+    (support.len(), per_var, max_total, e_count, ok)
+}
+
+fn slice_mode(p: u64, z: u64, out: &str) {
+    let curve = Curve::new(p, 3, 5);
+    let sec = curve.summation_poly(4, z);
+    let doc = json!({"z": z, "p": p, "deg": 8, "coeffs": sec.coeffs});
+    std::fs::write(out, serde_json::to_string(&doc).unwrap()).expect("write slice");
+    println!("wrote {out} (z = {z})");
+}
+
+fn assemble_mode(p: u64, dir: &str, json_out: Option<&str>) {
+    let f = Fp::new(p);
+    let d = 8usize;
+    let side = d + 1;
+    let inner_side = side.pow(4);
+    let mut slices: Vec<Vec<u64>> = Vec::with_capacity(side);
+    for z in 0..side {
+        let txt = std::fs::read_to_string(format!("{dir}/slice_{z}.json")).expect("slice file");
+        let v: serde_json::Value = serde_json::from_str(&txt).unwrap();
+        let cs: Vec<u64> = v["coeffs"].as_array().unwrap().iter().map(|x| x.as_u64().unwrap()).collect();
+        assert_eq!(cs.len(), inner_side);
+        slices.push(cs);
+    }
+    let mut coeffs = vec![0u64; side.pow(5)];
+    let nodes: Vec<u64> = (0..side as u64).collect();
+    for i4 in 0..inner_side {
+        let vals: Vec<u64> = slices.iter().map(|s| s[i4]).collect();
+        let cz = interpolate(f, &nodes, &vals);
+        for (e5, &c) in cz.iter().enumerate() {
+            coeffs[i4 + inner_side * e5] = c;
+        }
+    }
+    let mp = MPoly { f, vars: 5, deg: d, coeffs };
+    let (xs, per_var, total, e_count, ok) = count_e(&mp, p);
+    println!(
+        "p={p} n=5 d=8: x-support={xs} per-var={per_var:?} total={total} e-monomials={e_count} e-collocation-ok={ok} (grid 17^5)"
+    );
+    if let Some(path) = json_out {
+        let doc = json!({"schema": "semaev-full-counts/v1", "date": "2026-12-01", "records": [{
+            "p": p, "n": 5, "curve": [3, 5], "deg_per_var": 8, "x_support": xs,
+            "per_var_degrees": per_var, "max_total_degree": total, "e_monomials": e_count,
+            "e_collocation_ok": ok, "grid": side.pow(5)}]});
+        std::fs::write(path, serde_json::to_string_pretty(&doc).unwrap()).unwrap();
+    }
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let get = |name: &str| -> Option<String> {
+        args.iter().position(|a| a == name).map(|i| args[i + 1].clone())
+    };
+    let p: u64 = get("--p").map(|v| v.parse().unwrap()).unwrap_or(1009);
+    if let Some(z) = get("--slice") {
+        let out = get("--out").expect("--slice needs --out");
+        slice_mode(p, z.parse().unwrap(), &out);
+        return;
+    }
+    if let Some(dir) = get("--assemble") {
+        assemble_mode(p, &dir, get("--json").as_deref());
+        return;
+    }
+    let ns: Vec<usize> = get("--n")
+        .map(|v| v.split(',').filter_map(|s| s.parse().ok()).collect())
+        .unwrap_or_else(|| vec![3, 4]);
+    let json_out = get("--json");
+    let curve = Curve::new(p, 3, 5);
+    let f = Fp::new(p);
+    let mut records = Vec::new();
+    for &n in &ns {
+        let d = 1usize << (n - 2);
+        let side = d + 1;
+        let mp = if n == 5 {
+            eprintln!("n = 5 needs the shard modes (--slice / --assemble); skipping");
+            continue;
+        } else {
+            let grid_len = side.pow(n as u32);
+            let mut values = vec![0u64; grid_len];
+            let mut xs = vec![0u64; n];
+            for (idx, slot) in values.iter_mut().enumerate() {
+                let mut t = idx;
+                for x in xs.iter_mut() {
+                    *x = (t % side) as u64;
+                    t /= side;
+                }
+                *slot = curve.summation(&xs[..n - 1], xs[n - 1]);
+            }
+            MPoly::interpolate_grid(f, n, d, values)
+        };
+        let (xs, per_var, total, e_count, ok) = count_e(&mp, p);
+        println!(
+            "p={p} n={n} d={d}: x-support={xs} per-var={per_var:?} total={total} e-monomials={e_count} e-collocation-ok={ok}"
+        );
+        records.push(json!({
+            "p": p, "n": n, "curve": [3, 5], "deg_per_var": d,
+            "x_support": xs, "per_var_degrees": per_var, "max_total_degree": total,
+            "e_monomials": e_count, "e_collocation_ok": ok,
+        }));
+    }
+    if let Some(path) = json_out {
+        let doc = json!({
+            "schema": "semaev-full-counts/v1",
+            "date": "2026-12-01",
+            "note": "unsectioned S_n, generic curve a=3 b=5; exact over F_p, p above the grid extent",
+            "records": records,
+        });
+        std::fs::write(&path, serde_json::to_string_pretty(&doc).unwrap()).expect("write json");
+        println!("wrote {path}");
+    }
+}
