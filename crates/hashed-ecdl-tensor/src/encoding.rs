@@ -104,6 +104,11 @@ pub enum Multiplier {
     /// exists to measure whether column-organised reduction lowers the
     /// contraction width relative to the row-ripple schoolbook array.
     CarrySave,
+    /// Booth-recoded multiplication: the multiplier is recoded into digits
+    /// in {-2..2}, so the partial products are 3-bit x w-bit products instead
+    /// of w-bit x w-bit. Experimental; its incidence graph is a subdivided
+    /// bipartite graph rather than an array.
+    Booth,
     /// Per product, whichever of the two gadgets has fewer graph ports for
     /// these operands (their widths and which bits are constants); ties go to
     /// Fourier. Schoolbook wins below roughly 20 bits, Fourier above, so large
@@ -237,6 +242,7 @@ impl Encoder {
             Multiplier::Karatsuba3 => self.karatsuba_multiply_split(a, b, 8, (1, 3), meter),
             Multiplier::KaratsubaSplit4 => self.karatsuba_multiply_split(a, b, 8, (1, 4), meter),
             Multiplier::CarrySave => self.carry_save_multiply(a, b, meter),
+            Multiplier::Booth => self.booth_multiply(a, b, meter),
             Multiplier::Auto => match self.smaller_multiplier(a, b, meter)? {
                 Multiplier::Schoolbook => self.schoolbook_multiply(a, b, meter),
                 _ => self.integer_multiply(a, b, meter),
@@ -1150,6 +1156,150 @@ impl Encoder {
         self.assert_equal(&Self::pad(&product, sum.width())?, &sum, meter)?;
         self.reused.insert(key, z.clone());
         Ok(z)
+    }
+
+    /// Booth-recoded integer multiplication. The multiplier `b` is recoded
+    /// into digits `d_j = b[2j-1] + b[2j] - 2 b[2j+1]` in {-2..2}; each digit
+    /// is stored biased, `e_j = d_j + 4` in [2,6] (3 bits), and the partial
+    /// products are `e_j * a` (3-bit x w-bit schoolbook). The identity
+    /// `b = sum_j (e_j - 4) 4^j` gives `a b = sum_j e_j a 4^{2j} - C a` with
+    /// the constant `C = 4 (4^J - 1)/3`, so the only variable-variable
+    /// products are the small 3 x w ones. The shifted products are reduced
+    /// with 3:2 compressors; the correction `C a` is a constant product.
+    /// Experimental.
+    pub fn booth_multiply(&mut self, a: &Word, b: &Word, meter: &Meter) -> Result<Word> {
+        if a.width() != b.width() {
+            return Err(invalid("booth multiplication widths"));
+        }
+        let w = a.width();
+        if w < 4 {
+            return self.schoolbook_multiply(a, b, meter);
+        }
+        let total = 2 * w;
+        // The recoding needs the top carry digit: j goes up to w/2 inclusive.
+        let digits = w / 2 + 1;
+        let columns = total + 12;
+        meter.bits(columns, "booth columns")?;
+        let mut cols: Vec<Vec<Bit>> = vec![Vec::new(); columns];
+        let zero = || Self::constant(1, &BigUint::zero());
+        for j in 0..digits {
+            let bm1 = if 2 * j >= 1 && 2 * j - 1 < w {
+                Self::slice(&b, 2 * j - 1, 1)
+            } else {
+                zero()?
+            };
+            let b0 = if 2 * j < w {
+                Self::slice(&b, 2 * j, 1)
+            } else {
+                zero()?
+            };
+            let bp1 = if 2 * j + 1 < w {
+                Self::slice(&b, 2 * j + 1, 1)
+            } else {
+                zero()?
+            };
+            // (d, c) = (bm1 xor b0, bm1 and b0); e = [d, c xor bp1, c or not bp1]
+            let dc = self.define(
+                &[bm1, b0],
+                &[1, 1],
+                Arc::new(|v, _| {
+                    let x = v[0].to_u8().unwrap();
+                    let y = v[1].to_u8().unwrap();
+                    Ok(vec![BigUint::from(x ^ y), BigUint::from(x & y)])
+                }),
+                None,
+                true,
+                meter,
+            )?;
+            let c_bit = dc[1].0[0];
+            let top = self.define(
+                &[dc[1].clone(), bp1],
+                &[1, 1],
+                Arc::new(|v, _| {
+                    let c = v[0].to_u8().unwrap();
+                    let q = v[1].to_u8().unwrap();
+                    Ok(vec![BigUint::from(c ^ q), BigUint::from(c | (1 - q))])
+                }),
+                None,
+                true,
+                meter,
+            )?;
+            let _ = c_bit;
+            let e = Word(vec![dc[0].0[0], top[0].0[0], top[1].0[0]]);
+            let p = self.schoolbook_multiply(&e, a, meter)?;
+            for (i, bit) in p.0.iter().enumerate() {
+                if 2 * j + i < columns {
+                    cols[2 * j + i].push(*bit);
+                }
+            }
+        }
+        // 3:2 compressors
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for c in 0..columns - 1 {
+                while cols[c].len() >= 3 {
+                    let x = cols[c].pop().ok_or_else(|| integrity("booth column"))?;
+                    let y = cols[c].pop().ok_or_else(|| integrity("booth column"))?;
+                    let z = cols[c].pop().ok_or_else(|| integrity("booth column"))?;
+                    let out = self.define(
+                        &[Word(vec![x]), Word(vec![y]), Word(vec![z])],
+                        &[1, 1],
+                        Arc::new(|v, _| {
+                            let sum = v[0].to_u8().unwrap()
+                                + v[1].to_u8().unwrap()
+                                + v[2].to_u8().unwrap();
+                            Ok(vec![BigUint::from(sum & 1), BigUint::from(sum >> 1)])
+                        }),
+                        Some(ValueOperation::IntegerAddBit),
+                        true,
+                        meter,
+                    )?;
+                    cols[c].push(out[0].0[0]);
+                    cols[c + 1].push(out[1].0[0]);
+                    changed = true;
+                }
+            }
+        }
+        let mut row_a = vec![Bit::Constant(false); columns];
+        let mut row_b = vec![Bit::Constant(false); columns];
+        for c in 0..columns {
+            if let Some(first) = cols[c].first() {
+                row_a[c] = *first;
+            }
+            if let Some(second) = cols[c].get(1) {
+                row_b[c] = *second;
+            }
+        }
+        let shifted_sum = self.integer_add(&Word(row_a), &Word(row_b), meter)?;
+        // correction: subtract C a, C = 4 (4^digits - 1)/3
+        let mut c_const = BigUint::zero();
+        let four = BigUint::from(4u32);
+        for _ in 0..digits {
+            c_const = c_const * &four + &four;
+        }
+        // C has about w+2 bits; the correction is a small constant product,
+        // not a columns-wide one.
+        let c_word = Self::constant(c_const.bits() as usize, &c_const)?;
+        let ca = self.schoolbook_multiply(&c_word, a, meter)?;
+        let ca = Encoder::pad(&ca, columns + 1)?;
+        let ca_neg = self.not_word(&ca, meter)?;
+        let sum = Encoder::pad(&shifted_sum, columns + 1)?;
+        let ca_neg = Encoder::pad(&ca_neg, columns + 1)?;
+        let result = self.integer_add(&sum, &ca_neg, meter)?;
+        // truncate the two's-complement carry before completing with +1
+        let result = Self::slice(&result, 0, columns + 1);
+        let one = Self::constant(result.width(), &BigUint::one())?;
+        let result = self.integer_add(&result, &one, meter)?;
+        let result = Self::slice(&result, 0, columns + 1);
+        for i in total..result.width() {
+            self.assert_equal(
+                &Self::slice(&result, i, 1),
+                &Self::constant(1, &BigUint::zero())?,
+                meter,
+            )?;
+        }
+        Ok(Self::slice(&result, 0, total))
     }
 
     /// Carry-save (Wallace/Dadda) integer multiplication: partial products are

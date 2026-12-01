@@ -364,6 +364,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
                         "karatsuba3" => Ok(Multiplier::Karatsuba3),
                         "karatsuba4split" => Ok(Multiplier::KaratsubaSplit4),
                         "carrysave" => Ok(Multiplier::CarrySave),
+                        "booth" => Ok(Multiplier::Booth),
                         "auto" => Ok(Multiplier::Auto),
                         other => Err(format!("unknown multiplier {other}")),
                     })
@@ -403,6 +404,7 @@ fn multiplier_name(multiplier: Multiplier) -> &'static str {
         Multiplier::Karatsuba3 => "karatsuba3",
         Multiplier::KaratsubaSplit4 => "karatsuba4split",
         Multiplier::CarrySave => "carrysave",
+        Multiplier::Booth => "booth",
         Multiplier::Auto => "auto",
     }
 }
