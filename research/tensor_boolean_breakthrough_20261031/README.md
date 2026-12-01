@@ -606,8 +606,10 @@ compiled consumers, exits 0 at default proof limits. Receipt:
 and all 15 named axiom checks pass with only `propext`, `Classical.choice`
 and `Quot.sound`. Receipts: `/workspace/scratch/expression-resources-build.log`
 and `/workspace/scratch/expression-resources-axioms.log`. The new full strict
-audit is pending. The preceding 1,914-declaration audit covers command
-resources before this module.
+audit is running on frozen source `3333ab406d9a9f72c7b471167079f8ee802e97bd`.
+Its explicit status is `/workspace/scratch/expression-size-gate.status`, with
+receipts under `/workspace/scratch/expression-size-proof-gate`. The preceding
+1,914-declaration audit covers command resources before this module.
 Failed scratch attempts are retained: a namespace qualification error, an
 arithmetic overcount corrected before integration, and compiler automation
 failures resolved by composition and the missing positivity law.
