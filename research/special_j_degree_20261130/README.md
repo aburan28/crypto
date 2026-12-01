@@ -2,7 +2,8 @@
 
 **Date.** 2026-12-01. **Kind.** exploratory correctness run (not preregistered, no frozen
 protocol). **Code.** `examples/special_j_degree.rs` at `fe3f6f4a8df` (added in this PR).
-**Card.** `backlog/XP-20261130-special-j-solving-degree`. **Question source.** The workspace
+**Card.** `backlog/XP-20261130-special-j-solving-degree`. The frozen protocol for the fuller test is
+`backlog/XP-20261130-special-j-solving-degree/PROTOCOL.md`. **Question source.** The workspace
 IC thesaurus, `docs/ic-thesaurus/structure-generic.md` ("Special-j curves (j = 0, 1728) and
 S3 support"), status `OPEN-NEXT-STEP`: at fixed group order, does the prime-field Semaev
 system for a j = 0 or j = 1728 curve have a lower first-fall or solving degree, and a lower
