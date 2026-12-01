@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [x] Bound the exact canonical coverage draw allowance on the production schedule, including growing density loss (Codex, 2026-12-01, branch codex/ecdlp-relation-search-20261201, registration PR #6415; implementation publication pending).
+- [x] Bound the exact canonical coverage draw allowance on the production schedule, including growing density loss (Codex, 2026-12-01, branch codex/ecdlp-relation-search-20261201, registration PR #6415; implementation PR #6426).
 
 - [x] Package reproducible end-to-end control and obligation coverage (Codex, started 2026-12-01, branch codex/ecdlp-reproduce-20261201, PR #6380).
 
