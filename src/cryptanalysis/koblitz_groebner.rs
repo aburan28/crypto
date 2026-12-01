@@ -7229,6 +7229,11 @@ pub enum SplitRule {
     /// pass per candidate, charged to the `bitop/v1` tally.  Off by default;
     /// `SOLVER_SPLIT_RULE=shrink`.
     ShrinkMost,
+    /// Root-only branching (lane `research/ic_f4_root_branching_20261201`):
+    /// [`SplitRule::ShrinkMost`] at split depth `< D`, [`SplitRule::HighestFree`]
+    /// below.  Depth counts the splits on the path from the root of the solve.
+    /// Off by default; `SOLVER_SPLIT_RULE=shrink-root1` / `shrink-root2`.
+    ShrinkRoot(u8),
     /// The rule the engine runs best with, resolved once the engine is
     /// known ([`SolveOptions::resolve`]): `HighestFree` under
     /// `InheritedF4`, `LowestFree` otherwise — so the pre-round default
@@ -7248,6 +7253,8 @@ pub fn split_rule_default() -> SplitRule {
         Some("highest") => SplitRule::HighestFree,
         Some("lowest") => SplitRule::LowestFree,
         Some("shrink") => SplitRule::ShrinkMost,
+        Some("shrink-root1") => SplitRule::ShrinkRoot(1),
+        Some("shrink-root2") => SplitRule::ShrinkRoot(2),
         _ => SplitRule::Auto,
     }
 }
@@ -8864,6 +8871,10 @@ fn solve_with_policy_and_oracle_inner(
 }
 
 thread_local! {
+    /// Splits on the path from the root of the serial solve to the current
+    /// node (read only by [`SplitRule::ShrinkRoot`]; balanced around each
+    /// serial split, so it never changes any counter).
+    static SPLIT_DEPTH: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     /// Split levels left that run their two children on separate threads
     /// ([`solve_children_parallel`]); set from `KIC_SOLVE_PARALLEL_DEPTH` by
     /// a solve without a node oracle, zero otherwise.
@@ -9444,7 +9455,17 @@ fn solve_rec(
         }
     }
 
-    match choose_split(&system, &assignment, opts.split_rule) {
+    let split_rule = match opts.split_rule {
+        SplitRule::ShrinkRoot(d) => {
+            if SPLIT_DEPTH.with(|c| c.get()) < u32::from(d) {
+                SplitRule::ShrinkMost
+            } else {
+                SplitRule::HighestFree
+            }
+        }
+        rule => rule,
+    };
+    match choose_split(&system, &assignment, split_rule) {
         None => {
             let pt = point_with_definitions(&assignment, &defined);
             // Verify against the untouched system before accepting.
@@ -9485,6 +9506,7 @@ fn solve_rec(
                     .iter()
                     .map(|p| substitute_in_solve(p, free as u32, value, canonical))
                     .collect();
+                SPLIT_DEPTH.with(|c| c.set(c.get() + 1));
                 solve_rec(
                     specialised,
                     canonical,
@@ -9502,6 +9524,7 @@ fn solve_rec(
                     Some((&bases, free as u32, value)),
                     defined.clone(),
                 );
+                SPLIT_DEPTH.with(|c| c.set(c.get() - 1));
                 if *stop || out.len() >= opts.max_solutions {
                     return;
                 }
