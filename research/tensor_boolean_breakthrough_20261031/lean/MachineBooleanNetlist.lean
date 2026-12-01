@@ -308,4 +308,85 @@ theorem compileWordMux_steps_le (s : ℕ) (pairs : List (ℕ × ℕ)) (wires : L
 example : readOutputs (run (compileWordMux 0 [(1,3),(2,4)]).gates
     [true, true, false, false, true]).value (compileWordMux 0 [(1,3),(2,4)]).outputs =
     [true, false] := by decide
+
+/-! ### Counted output gathering and complete execution -/
+
+/-- Gather ordered output bits, charging each wire read, output-list insertion
+and dispatch. Repeated addresses are read and charged repeatedly. -/
+def gatherOutputs (wires : List Bool) : List ℕ → Counted (List Bool)
+  | [] => ⟨[], 1⟩
+  | i :: outputs =>
+    let head := readWire wires i
+    let tail := gatherOutputs wires outputs
+    ⟨head.value :: tail.value, head.steps + tail.steps + 2⟩
+
+theorem gatherOutputs_value (wires : List Bool) (outputs : List ℕ) :
+    (gatherOutputs wires outputs).value = readOutputs wires outputs := by
+  induction outputs with
+  | nil => rfl
+  | cons i rest ih => simp [gatherOutputs, readOutputs, readWire_value, ih]
+
+theorem gatherOutputs_length (wires : List Bool) (outputs : List ℕ) :
+    (gatherOutputs wires outputs).value.length = outputs.length := by
+  rw [gatherOutputs_value]
+  simp [readOutputs]
+
+theorem gatherOutputs_steps (wires : List Bool) (outputs : List ℕ) :
+    (gatherOutputs wires outputs).steps =
+      1 + (outputs.map (fun i => min i wires.length + 3)).sum := by
+  induction outputs with
+  | nil => simp [gatherOutputs]
+  | cons i rest ih => simp [gatherOutputs, readWire_steps, ih]; omega
+
+theorem gatherOutputs_steps_le (wires : List Bool) (outputs : List ℕ) :
+    (gatherOutputs wires outputs).steps ≤ 1 + outputs.length * (wires.length + 3) := by
+  induction outputs with
+  | nil => simp [gatherOutputs]
+  | cons i rest ih =>
+    simp only [gatherOutputs, readWire_steps, List.length_cons]
+    have hm : min i wires.length ≤ wires.length := Nat.min_le_right _ _
+    nlinarith
+
+/-- Execute an already-constructed netlist and gather its ordered output word.
+This includes both terminal dispatches; construction and input preparation
+remain outside the abstract-step count. -/
+def runCompiled (program : CompiledWord) (wires : List Bool) : Counted (List Bool) :=
+  let evaluated := run program.gates wires
+  let gathered := gatherOutputs evaluated.value program.outputs
+  ⟨gathered.value, evaluated.steps + gathered.steps⟩
+
+theorem runCompiled_value (program : CompiledWord) (wires : List Bool) :
+    (runCompiled program wires).value = readOutputs (eval program.gates wires) program.outputs := by
+  simp only [runCompiled, gatherOutputs_value, run_value]
+
+theorem runCompiled_steps_le (program : CompiledWord) (wires : List Bool) :
+    (runCompiled program wires).steps ≤
+      2 + program.gates.length * (2*wires.length + 2*program.gates.length + 5) +
+        program.outputs.length * (wires.length + program.gates.length + 3) := by
+  have he := run_steps_le program.gates wires
+  have hg := gatherOutputs_steps_le (run program.gates wires).value program.outputs
+  rw [run_value, eval_length] at hg
+  simp only [runCompiled, run_value]
+  omega
+
+theorem runCompiled_wordMux_value (s : ℕ) (pairs : List (ℕ × ℕ)) (wires : List Bool) :
+    (runCompiled (compileWordMux s pairs) wires).value =
+      (PrimeModularGates.muxBits (wires.getD s false)
+        (pairs.map (fun p => wires.getD p.1 false))
+        (pairs.map (fun p => wires.getD p.2 false))).value := by
+  simp only [runCompiled, gatherOutputs_value]
+  exact compileWordMux_matches_muxBits s pairs wires
+
+theorem runCompiled_wordMux_steps_le (s : ℕ) (pairs : List (ℕ × ℕ)) (wires : List Bool) :
+    (runCompiled (compileWordMux s pairs) wires).steps ≤
+      2 + 7*wires.length*pairs.length + 21*pairs.length^2 + 18*pairs.length := by
+  have h := runCompiled_steps_le (compileWordMux s pairs) wires
+  rw [compileWordMux_length, compileWordMux_outputs_length] at h
+  nlinarith
+
+-- Output order and repeated reads are observable in values and in cost.
+example : (gatherOutputs [true, false] [1,0,1]).value = [false,true,false] := by decide
+example : (gatherOutputs [true, false] [1,0,1]).steps = 12 := by decide
+example : (runCompiled (compileWordMux 0 [(1,3),(2,4)])
+    [false, true, false, false, true]).value = [false,true] := by decide
 end TensorBoundaryBounds.BooleanNetlist
