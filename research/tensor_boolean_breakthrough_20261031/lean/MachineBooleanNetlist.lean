@@ -2584,4 +2584,157 @@ example : (runCompiled (flattenRows (compileWrites [2,3] ![(0,1),(0,3)] ![[4,5],
     [true,true,true,false,false,true,true,true]).value = [true,false,true,true] := by decide
 example : (runCompiled (compileCellWrite 0 1 [] []) [true,true]).value = [] := by decide
 
+/-! ### Sixteen-cell selected store-write compilation -/
+
+def storeIndex (r c : Fin 4) : Fin 16 := ⟨4*r.val+c.val, by omega⟩
+def storeRow (i : Fin 16) : Fin 4 := ⟨i.val/4, by omega⟩
+def storeCol (i : Fin 16) : Fin 4 := ⟨i.val%4, by omega⟩
+@[simp] theorem storeRow_index (r c : Fin 4) : storeRow (storeIndex r c) = r := by
+  apply Fin.ext
+  dsimp [storeRow, storeIndex]
+  omega
+@[simp] theorem storeCol_index (r c : Fin 4) : storeCol (storeIndex r c) = c := by
+  apply Fin.ext
+  dsimp [storeCol, storeIndex]
+  omega
+
+def writeDecoders (rlo rhi clo chi truth : ℕ) : List Gate :=
+  (compileDecode2 rlo rhi truth).gates ++ (compileDecode2 (clo+6) (chi+6) (truth+6)).gates
+@[simp] theorem writeDecoders_length (rlo rhi clo chi truth : ℕ) :
+    (writeDecoders rlo rhi clo chi truth).length = 12 := rfl
+
+def writeSelectors (i : Fin 16) : ℕ × ℕ :=
+  (decoderOutput (storeRow i)+6, decoderOutput (storeCol i))
+
+theorem writeDecoders_row (rlo rhi clo chi truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (r : Fin 4) :
+    (eval (writeDecoders rlo rhi clo chi truth) wires).getD (decoderOutput r+6) false =
+      (PrimeModularGates.decodeAddress2 (wires.getD rlo false) (wires.getD rhi false)).value r := by
+  rw [writeDecoders, eval_append]
+  have h := eval_getD_old (compileDecode2 (clo+6) (chi+6) (truth+6)).gates
+    (eval (compileDecode2 rlo rhi truth).gates wires) (decoderOutput r)
+  simp only [compileDecode2_length] at h
+  rw [h, compileDecode2_value rlo rhi truth wires ht r]
+
+theorem writeDecoders_col (rlo rhi clo chi truth : ℕ) (wires : List Bool)
+    (ht : wires.getD truth false = true) (c : Fin 4) :
+    (eval (writeDecoders rlo rhi clo chi truth) wires).getD (decoderOutput c) false =
+      (PrimeModularGates.decodeAddress2 (wires.getD clo false) (wires.getD chi false)).value c := by
+  have hs (i : ℕ) : (eval (compileDecode2 rlo rhi truth).gates wires).getD (i+6) false = wires.getD i false := by
+    simpa only [compileDecode2_length] using eval_getD_old (compileDecode2 rlo rhi truth).gates wires i
+  rw [writeDecoders, eval_append, compileDecode2_value _ _ _ _ (by rw [hs]; exact ht), hs, hs]
+
+/-- Shared row/column decoders feed sixteen simultaneous next-state words.
+Input storage, construction and allocation are outside the execution model. -/
+def compileWriteStore (rlo rhi clo chi truth : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (newWord : List ℕ) : CompiledRows 16 :=
+  let decoders := writeDecoders rlo rhi clo chi truth
+  let updates := compileWrites (shiftRefs newWord decoders.length) writeSelectors
+    (fun i => shiftRefs (cells (storeRow i) (storeCol i)) decoders.length)
+  ⟨decoders ++ updates.gates, updates.outputs⟩
+
+theorem compileWriteStore_lengths (rlo rhi clo chi truth : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (newWord : List ℕ) (hc : ∀ r c, (cells r c).length = newWord.length) :
+    (compileWriteStore rlo rhi clo chi truth cells newWord).gates.length = 48*newWord.length+28 ∧
+      ∀ i, ((compileWriteStore rlo rhi clo chi truth cells newWord).outputs i).length = newWord.length := by
+  have hu := compileWrites_lengths (shiftRefs newWord (writeDecoders rlo rhi clo chi truth).length) writeSelectors
+    (fun i => shiftRefs (cells (storeRow i) (storeCol i)) (writeDecoders rlo rhi clo chi truth).length)
+    (by intro i; simp [hc])
+  simp only [compileWriteStore, List.length_append]
+  rw [hu.1]
+  simp only [shiftRefs_length, writeDecoders_length] at hu ⊢
+  constructor
+  · omega
+  · exact hu.2
+
+theorem compileWriteStore_value (rlo rhi clo chi truth : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (newWord : List ℕ) (wires : List Bool) (hc : ∀ r c, (cells r c).length = newWord.length)
+    (ht : wires.getD truth false = true) (r c : Fin 4) :
+    readOutputs (eval (compileWriteStore rlo rhi clo chi truth cells newWord).gates wires)
+      ((compileWriteStore rlo rhi clo chi truth cells newWord).outputs (storeIndex r c)) =
+      if r = PrimeModularGates.wordIndex2 (wires.getD rlo false) (wires.getD rhi false) ∧
+         c = PrimeModularGates.wordIndex2 (wires.getD clo false) (wires.getD chi false)
+      then readOutputs wires newWord else readOutputs wires (cells r c) := by
+  simp only [compileWriteStore, eval_append]
+  rw [compileWrites_value _ _ _ _ (by intro i; simp [hc])]
+  simp only [writeSelectors, storeRow_index, storeCol_index]
+  rw [writeDecoders_row _ _ _ _ _ wires ht, writeDecoders_col _ _ _ _ _ wires ht,
+    read_shiftRefs, read_shiftRefs, PrimeModularGates.decodeAddress2_value, PrimeModularGates.decodeAddress2_value]
+  simp
+
+theorem writeDecoders_valid (rlo rhi clo chi truth size : ℕ)
+    (hrlo : rlo < size) (hrhi : rhi < size) (hclo : clo < size) (hchi : chi < size) (ht : truth < size) :
+    WellFormed size (writeDecoders rlo rhi clo chi truth) := by
+  have hr := (compileDecode2_valid rlo rhi truth size hrlo hrhi ht).1
+  have hc := (compileDecode2_valid (clo+6) (chi+6) (truth+6) (size+6) (by omega) (by omega) (by omega)).1
+  exact (wellFormed_append _ _ _).mpr ⟨hr,hc⟩
+
+theorem compileWriteStore_valid (rlo rhi clo chi truth size : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (newWord : List ℕ) (hc : ∀ r c, (cells r c).length = newWord.length)
+    (hrlo : rlo < size) (hrhi : rhi < size) (hclo : clo < size) (hchi : chi < size) (ht : truth < size)
+    (hn : ∀ i ∈ newWord, i < size) (href : ∀ r c, ∀ i ∈ cells r c, i < size) :
+    WellFormed size (compileWriteStore rlo rhi clo chi truth cells newWord).gates ∧
+      ∀ r, ∀ i ∈ (compileWriteStore rlo rhi clo chi truth cells newWord).outputs r,
+        i < size+(compileWriteStore rlo rhi clo chi truth cells newWord).gates.length := by
+  have hd := writeDecoders_valid rlo rhi clo chi truth size hrlo hrhi hclo hchi ht
+  have hs : ∀ i : Fin 16, (writeSelectors i).1 < size+(writeDecoders rlo rhi clo chi truth).length ∧
+      (writeSelectors i).2 < size+(writeDecoders rlo rhi clo chi truth).length := by
+    intro i
+    have hr := decoderOutput_valid rlo rhi truth size (storeRow i)
+    have hc := decoderOutput_valid (clo+6) (chi+6) (truth+6) (size+6) (storeCol i)
+    simp only [compileDecode2_length] at hr hc
+    simp only [writeSelectors, writeDecoders_length]
+    omega
+  have hu := compileWrites_valid (shiftRefs newWord (writeDecoders rlo rhi clo chi truth).length) writeSelectors
+    (fun i => shiftRefs (cells (storeRow i) (storeCol i)) (writeDecoders rlo rhi clo chi truth).length)
+    (size+(writeDecoders rlo rhi clo chi truth).length) (by intro i; simp [hc]) hs
+    (shiftRefs_valid newWord size _ hn) (fun i => shiftRefs_valid _ size _ (href (storeRow i) (storeCol i)))
+  simp only [writeDecoders_length] at hu
+  simp only [compileWriteStore, writeDecoders_length]
+  constructor
+  · rw [wellFormed_append]
+    constructor
+    · exact hd
+    · simp only [writeDecoders_length]
+      with_reducible exact hu.1
+  · intro r i hi
+    have h := hu.2 r i hi
+    simpa only [List.length_append, writeDecoders_length, Nat.add_assoc] using h
+
+theorem compileWriteStore_matches_writeWordStore4 {width : ℕ} (rlo rhi clo chi truth : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (newRefs : List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width) (newWord : PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hn : readOutputs wires newRefs = newWord.val) (ht : wires.getD truth false = true) (r c : Fin 4) :
+    readOutputs (eval (compileWriteStore rlo rhi clo chi truth refs newRefs).gates wires)
+      ((compileWriteStore rlo rhi clo chi truth refs newRefs).outputs (storeIndex r c)) =
+      ((PrimeModularGates.writeWordStore4 (wires.getD rlo false) (wires.getD rhi false)
+        (wires.getD clo false) (wires.getD chi false) cells newWord).value r c).val := by
+  have hnew : newRefs.length = width := by simpa only [readOutputs, List.length_map, newWord.property] using congrArg List.length hn
+  have hlen : ∀ r c, (refs r c).length = newRefs.length := by
+    intro r c
+    simpa only [readOutputs, List.length_map, (cells r c).property, hnew] using congrArg List.length (hc r c)
+  rw [compileWriteStore_value rlo rhi clo chi truth refs newRefs wires hlen ht,
+    PrimeModularGates.writeWordStore4_value, hn, hc]
+  split <;> rfl
+
+theorem compileWriteStore_preserves_other (rlo rhi clo chi truth : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (newWord : List ℕ) (wires : List Bool) (hc : ∀ r c, (cells r c).length = newWord.length)
+    (ht : wires.getD truth false = true) (r c : Fin 4)
+    (hOther : ¬(r = PrimeModularGates.wordIndex2 (wires.getD rlo false) (wires.getD rhi false) ∧
+      c = PrimeModularGates.wordIndex2 (wires.getD clo false) (wires.getD chi false))) :
+    readOutputs (eval (compileWriteStore rlo rhi clo chi truth cells newWord).gates wires)
+      ((compileWriteStore rlo rhi clo chi truth cells newWord).outputs (storeIndex r c)) =
+      readOutputs wires (cells r c) := by
+  rw [compileWriteStore_value rlo rhi clo chi truth cells newWord wires hc ht r c, ite_eq_right hOther]
+
+theorem compileWriteStore_steps_le (rlo rhi clo chi truth : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (newWord : List ℕ) (wires : List Bool) (hc : ∀ r c, (cells r c).length = newWord.length) :
+    let g := 48*newWord.length+28
+    (runCompiled (flattenRows (compileWriteStore rlo rhi clo chi truth cells newWord)) wires).steps ≤
+      2+g*(2*wires.length+2*g+5)+(16*newWord.length)*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (flattenRows (compileWriteStore rlo rhi clo chi truth cells newWord)) wires
+  rw [flattenRows_outputs_length _ _ (compileWriteStore_lengths rlo rhi clo chi truth cells newWord hc).2] at h
+  simpa only [flattenRows, (compileWriteStore_lengths rlo rhi clo chi truth cells newWord hc).1] using h
+
 end TensorBoundaryBounds.BooleanNetlist
