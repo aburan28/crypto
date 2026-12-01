@@ -1174,6 +1174,13 @@ pub struct TowerF4Options {
     /// then reduces to zero, and no pivot changes. On by default; off
     /// reproduces the elimination row for row, multiply-adds included.
     pub full_rank_exit: bool,
+    /// Form `B'` only for the reducers the step's S-rows reach, directly or
+    /// through other reducers — the formation a replay uses. In a plain run
+    /// the needed set costs one symbolic pass over the rows' columns (rows
+    /// the run forms anyway), and every unreached reducer is skipped. The
+    /// echelon is the same either way; `dense_entries` and `muladds` are
+    /// those of the pruned formation.
+    pub prune_reducers: bool,
     /// Learn an [`F4Trace`]: on a run that ends in a refutation, record for
     /// each step the S-rows that gave a new pivot (and the promoted rows),
     /// and the leading monomials of the new elements. Costs nothing in
@@ -2843,6 +2850,7 @@ impl TowerF4Options {
             on_stop: None,
             on_sig_step: None,
             full_rank_exit: true,
+            prune_reducers: false,
             record_trace: false,
             replay: None,
             weights: None,
@@ -2870,6 +2878,11 @@ impl TowerF4Options {
     }
     pub fn stopping_below(mut self, standard_monomials: usize) -> Self {
         self.stop_staircase = Some(standard_monomials);
+        self
+    }
+    /// Form `B'` only for the reducers the S-rows reach (see the field).
+    pub fn with_pruned_reducers(mut self) -> Self {
+        self.prune_reducers = true;
         self
     }
     pub fn with_max_nnz(mut self, nnz: u64) -> Self {
@@ -4729,7 +4742,7 @@ fn f4_tower_cached(
         let s_row = |k: usize| form(&s_list[k]);
         let piv_leads: Vec<u32> = piv.iter().map(|d| col_of[&d.lead]).collect();
         let mut st = ElimStats {
-            prune_reducers: rstep.is_some(),
+            prune_reducers: opts.prune_reducers || rstep.is_some(),
             record_deps: opts.record_trace,
             ..Default::default()
         };

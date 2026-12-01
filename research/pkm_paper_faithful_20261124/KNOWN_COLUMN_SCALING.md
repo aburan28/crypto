@@ -1284,3 +1284,46 @@ and contradictory descriptions at every reachable size; `D(6)` and the
 large-`V` cost law are both beyond `pkm_tower_pilot`'s reach. The
 subexponential claim (`crossover L ≈ 540, m* = 6`) is a Model-A
 extrapolation across 20× in variables — stated as such, no stronger.
+
+## Engineering the `D(6)` cell: reducer pruning implemented — and measured to save nothing
+
+Motivated by the 246-day projection, the engine's replay-only `prune_reducers`
+formation ("form `B'` only for the reducers the S-rows reach") was exposed as a
+plain-run option (`TowerF4Options::with_pruned_reducers()`, pilot
+`--prune-reducers`), validated, and measured. The validation is airtight and
+the result negative:
+
+| run | unpruned | pruned |
+|:--|:--|:--|
+| (4, 3) | `D=7`, 91.0 G muladds | `D=7`, **91.0 G — identical to the digit** |
+| (5, 3) | `D=8`, 47.66 T | `D=8`, **47.67 T — identical** |
+
+Same pivots, same `cols_to_sol`, same planted verdict, same work. **The
+S-rows' transitive reach covers every reducer in these systems** — nothing is
+skippable — which is precisely why the author gated pruning to replays (a
+replay reduces only the *recorded useful* S-rows, a far smaller reach). An
+apparent 2.6× wall win on (4,3) was contention noise from the m = 6 run's
+phases; re-measured under trace, both arms take exactly 90,983,561,499
+muladds. The option stays in (harmless, and now usable for experiments), but
+it does not move `D(6)`.
+
+**Profile of the m = 6 run** (macOS `sample`, Dec 1): ~70 % of wall in the
+parallel row-elimination closure, ~27 % rayon waits; **physical footprint
+93.8 GB, peak 250.6 GB on a 48 GB machine** — deep in compressed-memory
+thrash, which is the throughput collapse (2 G/s vs 16–33 G/s when
+cache-resident: the pruned (5,3) run hit 16 G/s under contention). Step
+matrices are growing (442 k → 678 k cols, nnz 2.9e9 ≈ 11.6 GB per matrix) and
+pairs-left is increasing (534 k → 594 k over steps 67–71): the degree-8 phase
+at `V = 22` is exploding harder than `V = 18` did, so the Model-A total
+(21 228 T) may be an *underestimate*. The (5,4) run was killed (84 000 T
+projected — hopeless) to free its memory.
+
+**What `D(6)` would actually take.** Remaining levers, each measured or
+bounded at ~1.5–3×: u16 dense entries for `p < 2^16` (halves the B'/residue
+pools), a NEON `UMLAL` axpy (the x86 "AVX" paths are auto-vec stubs), and
+checkpointing (the engine has none; a restart begins from zero). Composed
+optimistically ~10×: **`D(6)` remains a ≥ 20-day dedicated solo run** even if
+all land, and the diverging step sizes put that at risk. The realistic paths
+to the datum are a research-grade change (pair selection or a modular
+degree-of-regularity criterion) or patience on the current run — which
+continues, now solo.

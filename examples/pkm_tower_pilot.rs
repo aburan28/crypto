@@ -2284,6 +2284,7 @@ fn measure_tower(
     max_dense: Option<u64>,
     trace: bool,
     full_rank_exit: bool,
+    prune_reducers: bool,
     sig: Option<sig_fp_tower::SigOptions>,
     weights: TowerWeights,
 ) -> (Outcome, Vec<RPoly>) {
@@ -2322,6 +2323,7 @@ fn measure_tower(
         opts = opts.with_max_dense(c);
     }
     opts.full_rank_exit = full_rank_exit;
+    opts.prune_reducers = prune_reducers;
     opts = opts.with_weights(weights);
     if trace {
         // Each step as it ends, so that a run that dies leaves its trace,
@@ -2676,6 +2678,10 @@ struct Args {
     /// `f4_fp_tower` only: skip a step's remaining S-rows once their
     /// echelon is full (on unless `--no-full-rank-exit`).
     full_rank_exit: bool,
+    /// Form `B'` only for the reducers the S-rows reach (on with
+    /// `--prune-reducers`): fewer dense entries and multiply-adds, the same
+    /// echelon.
+    prune: bool,
     /// `sig_fp_tower` only: the module and rewrite orders.
     sig: sig_fp_tower::SigOptions,
     /// Measure only the targets with these indices (`target_index`). Every
@@ -2908,6 +2914,7 @@ fn parse_args() -> Args {
         max_dense: None,
         trace: false,
         full_rank_exit: true,
+        prune: false,
         sig: sig_fp_tower::SigOptions::default(),
         targets: None,
         p_big: BigUint::from(786_433u32),
@@ -2947,6 +2954,11 @@ fn parse_args() -> Args {
         }
         if args[i] == "--no-full-rank-exit" {
             a.full_rank_exit = false;
+            i += 1;
+            continue;
+        }
+        if args[i] == "--prune-reducers" {
+            a.prune = true;
             i += 1;
             continue;
         }
@@ -3423,6 +3435,7 @@ fn run_cell(cell: &Cell, a: &Args, sink: &mut Sink) -> bool {
                     a.max_dense,
                     a.trace,
                     a.full_rank_exit,
+                    a.prune,
                     (a.engine == Engine::Sig).then_some(a.sig),
                     TowerWeights::radix_blocks(cell.m, cell.t, a.radix_k),
                 );
