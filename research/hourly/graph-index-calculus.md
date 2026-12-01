@@ -622,3 +622,52 @@ All 9636 exhaustive assignments and 11 histogram comparisons passed. Separately,
 **Reproduction:** Reserve vertices 0,1 for the common endpoints; for each path in order allocate l_i-1 fresh consecutive interior vertices starting at 2, and append edges in traversal order from 0 to 1. For each listed topology and p enumerate itertools.product(range(1,p),repeat=sum(l_i)). For each edge (u,v) of weight w add w to L[u,u] and L[v,v], subtract w from L[u,v] and L[v,u]. Compute rank over F_p using nonzero pivots, inverse scaling and elimination below the pivot. Independently form path sums from pow(w,-1,p); assert n-1-rank(L) equals 2 if all three sums vanish and otherwise int((a*b+a*c+b*c)%p==0). Compare the Counter of defects divided by the assignment count to the three exact fractions above. For the random checks use random.Random(20261201); loop p in (2,3,5,7), 128 trials each, draw three lengths using rng.randrange(2,6), then all edge weights with rng.randrange(1,p); apply the same pointwise assertion. For the independent diamond kernel count enumerate itertools.product(range(3),repeat=4), accumulate x[u]-x[v] at u and x[v]-x[u] at v on every edge and count all-zero residues. Rust was unavailable on PATH; documentation-only update, no new executable or repository CI run.
 
 **Limitations / untested:** Exact laws apply to fixed theta topologies with independent uniform nonzero weights, not arbitrary random graphs, correlated coefficients, zero weights or weighted hypergraphs. The long-path limit is proof-derived, not numerically benchmarked. No deployed curves, real keys, group operations, solver changes, acceleration or new conjecture. Do not automatically merge.
+
+
+### Run 20: Exact defect law for arbitrary bundles of parallel paths (2026-12-01)
+
+**Status:** proved elementary graph-only extension of Run 19, negative result and executed synthetic validation. Initial #6205 and predecessor #6455 confirmed merged; reviewed current charter and preceding results. Bounded PR searches for "parallel paths" "Laplacian" and open "Graph index calculus" returned no matches. Repository-wide or literature-wide priority not claimed.
+
+**Literature:** Bronski, DeVille and Ferguson (2016), https://doi.org/10.1137/15M1034258 and https://arxiv.org/abs/1508.01507, relate real Laplacian inertia to cycle-space matrices. Jekel, Levy, Dana, Stromme and Litterell (2018), https://doi.org/10.1137/16M1072607, develop generalized Laplacians and harmonic functions over commutative rings. Cooper and Frieze (2022), https://doi.org/10.1137/21M1467572, analyze random Boolean incidence matrices for a distinct 1-out 3-uniform model. Original publisher/author abstracts checked. Gaudry, Thomé, Thériault and Diem (2007), https://doi.org/10.1090/S0025-5718-06-01900-4, distinguish heuristic and analyzed double-large-prime variants (original abstract indexed through a mirror; DOI fetch failed). Diem, https://arxiv.org/abs/math/0606607, proves a fixed-genus expected bound for bounded-degree plane models with cyclic class group (author abstract checked). None identifies synthetic Laplacian laws with the rank law of actual algebraic relations.
+
+**Proof:** Let k>=3 internally vertex-disjoint paths connect two distinct vertices, all oriented from source to sink, with lengths l_i>=1 (at most one length 1 for a simple graph). Let every edge have nonzero weight w_e in F_p. Set a_i=sum_{e in path i} 1/w_e and z=#{i:a_i=0}. The cycle space identifies with V={x in F_p^k:sum_i x_i=0}, using constant oriented flows on each path. By Run 18, the rank defect delta=n-1-rank(L_w) equals the dimension of the radical of the form sum_i a_i x_i y_i restricted to V. A vector x lies in this radical precisely when sum_i x_i=0 and a_i x_i=h for a common scalar h, because the orthogonal complement of V in the usual dot product is the constant-vector line. If z>=1 then h=0, all nonzero-a coordinates vanish, and the remaining z coordinates satisfy one linear equation. If z=0 then x_i=h/a_i, and the remaining equation is h sum_i 1/a_i=0. Therefore
+
+    delta = z-1 if z>=1;
+    delta = 1 if z=0 and sum_i 1/a_i=0;
+    delta = 0 otherwise.
+
+This is valid in every prime characteristic, with no assumption on how weights are chosen except nonvanishing. In particular, even when all path sums are nonzero, cancellation can create one defect; no defect greater than one can arise in that case.
+
+**Exact probability law:** Suppose edge weights are independent uniform nonzero elements. Define t(l)=(1+(-1)^l/(p-1)^(l-1))/p, including p=2. From Run 18's recurrence this is the probability of a zero sum of l independent uniform nonzero elements. Let b_j be coefficients of product_i [(1-t(l_i))+t(l_i) X]. Then b_j=P(z=j). Conditional on all path sums being nonzero, their reciprocals are independent uniform nonzero elements, so the conditional cancellation probability is t(k). Hence
+
+    P(delta=0)=b_1+b_0(1-t(k))
+    P(delta=1)=b_2+b_0 t(k)
+    P(delta=j)=b_(j+1) for 2<=j<=k-1.
+
+For fixed k>=3 and odd p, as every path length tends to infinity, b_j tends to Binomial(k,1/p) probabilities. Maximal defect k-1 then has probability p^(-k), whereas k-1 independent long cactus cycles have maximal-defect probability p^(-(k-1)). The discrepancy is a factor p at every fixed k>=3. In characteristic two path parity determines the sums; the odd-p limiting argument does not apply.
+
+**Negative result:** Two four-path graphs with lengths A=(2,2,2,2) and B=(1,2,2,3) each have six vertices, eight edges, one connected component, cycle dimension three and unweighted Laplacian rank five over F3. Their probability distributions under independent uniform nonzero weights are nevertheless (37/128,51/128,1/4,1/16) and (71/128,49/128,1/16,0). In B a length-one path sum cannot vanish, so maximal defect is impossible. This is not a counterexample to a theorem for arbitrary algebraic relation matrices; it demonstrates the limits of structural diagnostics in this particular graph model.
+
+**Executed validation:** Python 3.13.5 exact modular and Fraction arithmetic. For each topology and field enumerate all nonzero edge-weight assignments. Compute the vertex Laplacian rank independently by modular row elimination and compare pointwise to the radical classification. Compare each exhaustive histogram to the polynomial probability law.
+
+| Path lengths | p | Assignments | Defect counts from 0 upward |
+| --- | ---: | ---: | --- |
+| (2,2,2,2) | 2 | 1 | 0,0,0,1 |
+| (2,2,2,2) | 3 | 256 | 74,102,64,16 |
+| (2,2,2,2) | 5 | 65536 | 44172,18036,3072,256 |
+| (1,2,2,3) | 2 | 1 | 0,1,0,0 |
+| (1,2,2,3) | 3 | 256 | 142,98,16,0 |
+| (1,2,2,3) | 5 | 65536 | 50748,14020,768,0 |
+| (2,2,2,2,2) | 2 | 1 | 0,0,0,0,1 |
+| (2,2,2,2,2) | 3 | 1024 | 182,330,320,160,32 |
+| (1,2,2,2,3) | 2 | 1 | 0,0,1,0,0 |
+| (1,2,2,2,3) | 3 | 1024 | 386,414,192,32,0 |
+| (2,2,2) | 2 | 1 | 0,0,1 |
+| (2,2,2) | 3 | 64 | 30,26,8 |
+| (2,2,2) | 5 | 4096 | 3132,900,64 |
+
+All 137797 assignments and 13 histogram comparisons passed. Separately, 512 seeded random bundle cases passed the pointwise assertion. For each of the two unweighted F3 witnesses, independently enumerated all 729 vertex vectors and counted exactly three kernel vectors, confirming rank five.
+
+**Reproduction:** As in Run 19 reserve endpoints 0,1, allocate l_i-1 fresh consecutive interior vertices per path, and store edges in traversal order. For each table row enumerate itertools.product(range(1,p),repeat=sum(lengths)); construct L by adding w to both endpoint diagonals and subtracting w at both off-diagonal entries; compute modular rank with pivot inverse scaling and elimination below each pivot. Independently sum pow(w,-1,p) in each path, count zeros and assert the displayed classification. For the histogram law convolve the rational two-term polynomials using fractions.Fraction, then compare histogram counts divided by the assignment count to the three displayed formulas. For random checks use random.Random(20261201); for each p in (2,3,5,7) perform 128 trials, draw k=rng.randrange(3,7), then k lengths independently via rng.randrange(2,5), then sum(lengths) independent weights via rng.randrange(1,p). For the independent witness check set all weights to 1 and enumerate itertools.product(range(3),repeat=6), counting vectors with Lx=0 modulo 3. Rust unavailable on PATH; documentation-only update.
+
+**Limitations / untested:** No claims about arbitrary graphs with overlapping paths, correlated weights, zero weights, weighted hypergraphs, actual relation matrices or solver performance. No new conjecture, deployed curve, real key, group operation, algorithmic acceleration or automatic merge. External replication and repository CI not executed.
