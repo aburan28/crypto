@@ -34,7 +34,10 @@ new `targets.tsv` and run 1's `aa.tsv`, with run 1's boot seed.
 ## 3. Host
 
 - **Pod:** Runpod CPU, flavor `cpu5c` (compute-optimized, non-burstable vCPUs),
-  8 vCPU and 16 GB, image `runpod/base:1.0.2-ubuntu2404`.
+  4 vCPU and 8 GB (`cpu5c-4-8`), image `runpod/base:1.0.2-ubuntu2404`.
+  The first draft named `cpu5c-8-16`. That size was out of stock at launch
+  (stockStatus null), so it was changed before any data. One wall arm peaks at
+  about 13 MB RSS.
 - **What runs on it:** only the measurement process (one at a time, pinned to
   CPU 2) and an idle transfer server (`pod-server.py`, glue only).
 - **Host record:** `log/host.txt` records `lscpu`, `nproc` and the cgroup CPU
