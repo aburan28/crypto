@@ -157,12 +157,12 @@
       "sha256": "95485dfd5a3c23e120474d55320bb6eaf3c5c7557978a2e9039681f53cae6d78"
     }
   ],
-  "latest_record": "20261201T0530Z-ic-binary-ksum-ecbench",
+  "latest_record": "20261201T1035Z-ic-ladder-wwalk-4448",
   "note": "Every value is quoted from the record it names, in that record's unit. Percentages and ratios under 'derived' are computed here from those values and are not measurements. Series in different units are never compared. 31 digest-pinned historical measured records are excluded from all series and derived comparisons; recorded status counts retain them. See integrity_exclusions in progress.json and PROGRESS.md for reasons.",
   "records": {
     "censored": 23,
     "invalid": 29,
-    "measured": 371,
+    "measured": 372,
     "open": 68
   },
   "repo": "crypto",
@@ -25057,6 +25057,89 @@
       ],
       "problem": "ic:ksum_split_stride_tableb",
       "unit": "S"
+    },
+    {
+      "better": "neutral",
+      "first": 1584.0,
+      "latest": 1584.0,
+      "latest_derived": {},
+      "metric": "records_verified",
+      "points": [
+        {
+          "commit": "1637abe3d946",
+          "date": "2026-12-01",
+          "derived": {},
+          "n": null,
+          "record": "20261201T1035Z-ic-ladder-wwalk-4448",
+          "reference": null,
+          "reference_kind": null,
+          "spread": null,
+          "summary": "w-walk ladder at 44/48 bits: wwalk-c2/rho-neg at w=0 1.68 and 1.82, flat across 36-48 bits (N1 held); no improvement claimed [pcc:unverified]",
+          "value": 1584.0
+        }
+      ],
+      "problem": "ic:ladder-wwalk-generic",
+      "unit": "count"
+    },
+    {
+      "better": "lower",
+      "first": 1.679,
+      "latest": 1.679,
+      "latest_derived": {
+        "value_over_reference": 1.679
+      },
+      "metric": "wwalk_c2_over_rho_w0_p44",
+      "points": [
+        {
+          "commit": "1637abe3d946",
+          "date": "2026-12-01",
+          "derived": {
+            "value_over_reference": 1.679
+          },
+          "n": 24,
+          "record": "20261201T1035Z-ic-ladder-wwalk-4448",
+          "reference": 1.0,
+          "reference_kind": "matched_rho",
+          "spread": [
+            1.413,
+            2.039
+          ],
+          "summary": "w-walk ladder at 44/48 bits: wwalk-c2/rho-neg at w=0 1.68 and 1.82, flat across 36-48 bits (N1 held); no improvement claimed [pcc:unverified]",
+          "value": 1.679
+        }
+      ],
+      "problem": "ic:ladder-wwalk-generic",
+      "unit": "ratio"
+    },
+    {
+      "better": "lower",
+      "first": 1.818,
+      "latest": 1.818,
+      "latest_derived": {
+        "value_over_reference": 1.818
+      },
+      "metric": "wwalk_c2_over_rho_w0_p48",
+      "points": [
+        {
+          "commit": "1637abe3d946",
+          "date": "2026-12-01",
+          "derived": {
+            "value_over_reference": 1.818
+          },
+          "n": 24,
+          "record": "20261201T1035Z-ic-ladder-wwalk-4448",
+          "reference": 1.0,
+          "reference_kind": "matched_rho",
+          "spread": [
+            1.48,
+            2.265
+          ],
+          "summary": "w-walk ladder at 44/48 bits: wwalk-c2/rho-neg at w=0 1.68 and 1.82, flat across 36-48 bits (N1 held); no improvement claimed [pcc:unverified]",
+          "value": 1.818
+        }
+      ],
+      "problem": "ic:ladder-wwalk-generic",
+      "unit": "ratio"
     },
     {
       "better": "higher",
