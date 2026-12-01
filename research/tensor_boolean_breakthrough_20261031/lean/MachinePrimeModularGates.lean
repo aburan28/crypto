@@ -1876,4 +1876,134 @@ theorem eliminationScalarWordStore4_gates_le_cubic {width N L : ℕ}
   have hs := Nat.mul_self_le_mul_self hWidth
   have hsc : (L + 1)^2 ≤ (L + 1)^3 := by nlinarith
   nlinarith
+
+/-! ### Scalar-connected guarded row clearing -/
+
+/-- Compute four coordinate differences from existing scalar and row wires. -/
+def scaledRowWords {width : ℕ} (N : ℕ) (k : Word width)
+    (x y : Fin 4 → Word width) : Gated (Fin 4 → Word width) :=
+  let p := fun c => modMulWords N k (y c)
+  let d := fun c => modSubWord N (x c) (p c).value
+  ⟨fun c => (d c).value, ∑ c : Fin 4, ((p c).gates + (d c).gates)⟩
+
+@[simp] theorem scaledRowWords_gates {width : ℕ} (N : ℕ) (k : Word width)
+    (x y : Fin 4 → Word width) :
+    (scaledRowWords N k x y).gates = 116 * width * width + 96 * width + 4 := by
+  simp [scaledRowWords]
+  ring
+
+theorem scaledRowWords_value {width N : ℕ} [NeZero N] (k : Word width)
+    (x y : Fin 4 → Word width) (hc : 2 * N ≤ 2^width)
+    (hk : wordNat k < N) (hx : ∀ c, wordNat (x c) < N) (c : Fin 4) :
+    wordValueMod N ((scaledRowWords N k x y).value c) =
+      wordValueMod N (x c) - wordValueMod N k * wordValueMod N (y c) := by
+  have hp := modMulWords_reduced k (y c) (NeZero.pos N) hc hk
+  have hv := modMulWords_value k (y c) hc hk
+  unfold scaledRowWords wordValueMod at *
+  rw [modSubWord_nat _ _ (NeZero.pos N) hc (hx c) hp, ZMod.natCast_mod]
+  simpa [Nat.cast_sub hp.le, sub_eq_add_neg] using
+    congrArg (fun v : ZMod N => (wordNat (x c) : ZMod N) + -v) hv
+
+/-- Enable only the destination row, excluding the pivot and empty-column cases. -/
+def clearRowEnable (dl dh pl ph empty : Bool) : Gated (Fin 4 → Bool) :=
+  let dst := decodeAddress2 dl dh
+  let pivot := decodeAddress2 pl ph
+  let valid := emitXor empty true
+  let nonpivot := fun r => emitXor (pivot.value r) true
+  let target := fun r => emitAnd (dst.value r) (nonpivot r).value
+  let enabled := fun r => emitAnd (target r).value valid.value
+  ⟨fun r => (enabled r).value, dst.gates + pivot.gates + valid.gates +
+    ∑ r : Fin 4, ((nonpivot r).gates + (target r).gates + (enabled r).gates)⟩
+
+@[simp] theorem clearRowEnable_gates (dl dh pl ph empty : Bool) :
+    (clearRowEnable dl dh pl ph empty).gates = 25 := by
+  simp [clearRowEnable, emitXor, emitAnd]
+
+theorem clearRowEnable_value (dl dh pl ph empty : Bool) (r : Fin 4) :
+    (clearRowEnable dl dh pl ph empty).value r = true ↔
+      r = wordIndex2 dl dh ∧ r ≠ wordIndex2 pl ph ∧ empty = false := by
+  simp [clearRowEnable, emitXor, emitAnd, decodeAddress2_value, and_assoc]
+
+/-- Concrete one-row clearing. The second pivot search is deliberately charged;
+sharing it with the scalar circuit is a future optimization. -/
+def clearOneRowWordStore4 {width : ℕ} (N : ℕ) (dl dh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) : Gated (Fin 4 → Fin 4 → Word width) :=
+  let a := pivotAddressWordStore4 cl ch cells
+  let k := eliminationScalarWordStore4 N dl dh cl ch cells
+  let x := fun c => readFourWords dl dh (fun r => cells r c)
+  let y := fun c => readFourWords a.value.1.1 a.value.1.2 (fun r => cells r c)
+  let d := scaledRowWords N k.value.1 (fun c => (x c).value) (fun c => (y c).value)
+  let enabled := clearRowEnable dl dh a.value.1.1 a.value.1.2 a.value.2
+  let output := fun r c => muxWord (enabled.value r) (d.value c) (cells r c)
+  ⟨fun r c => (output r c).value, a.gates + k.gates +
+    (∑ c : Fin 4, ((x c).gates + (y c).gates)) + d.gates + enabled.gates +
+    ∑ r : Fin 4, ∑ c : Fin 4, (output r c).gates⟩
+
+@[simp] theorem clearOneRowWordStore4_gates {width : ℕ} (N : ℕ) (dl dh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (clearOneRowWordStore4 N dl dh cl ch cells).gates =
+      (58*width*width+3*width)*Nat.size (N - 2) + 145*width*width + 389*width + 61 := by
+  simp [clearOneRowWordStore4]
+  ring
+
+theorem clearOneRowWordStore4_word {width : ℕ} (N : ℕ) (dl dh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (r c : Fin 4) :
+    let a := (pivotAddressWordStore4 cl ch cells).value
+    (clearOneRowWordStore4 N dl dh cl ch cells).value r c =
+      if r = wordIndex2 dl dh ∧ r ≠ wordIndex2 a.1.1 a.1.2 ∧ a.2 = false then
+        (scaledRowWords N (eliminationScalarWordStore4 N dl dh cl ch cells).value.1
+          (fun c => cells (wordIndex2 dl dh) c)
+          (fun c => cells (wordIndex2 a.1.1 a.1.2) c)).value c
+      else cells r c := by
+  simp only [clearOneRowWordStore4, muxWord_value, clearRowEnable_value, readFourWords_value]
+
+theorem clearOneRowWordStore4_empty {width : ℕ} (N : ℕ) (dl dh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width)
+    (h : (pivotAddressWordStore4 cl ch cells).value.2 = true) (r c : Fin 4) :
+    (clearOneRowWordStore4 N dl dh cl ch cells).value r c = cells r c := by
+  simp [clearOneRowWordStore4_word, h]
+
+theorem clearOneRowWordStore4_preserves_pivot {width : ℕ} (N : ℕ) (dl dh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (c : Fin 4) :
+    let a := (pivotAddressWordStore4 cl ch cells).value.1
+    (clearOneRowWordStore4 N dl dh cl ch cells).value (wordIndex2 a.1 a.2) c =
+      cells (wordIndex2 a.1 a.2) c := by
+  simp [clearOneRowWordStore4_word]
+
+theorem clearOneRowWordStore4_clears {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (dl dh cl ch : Bool) (cells : Fin 4 → Fin 4 → Word width)
+    (hc : 2*N ≤ 2^width) (hr : ∀ r c, wordNat (cells r c) < N)
+    (hValid : (pivotAddressWordStore4 cl ch cells).value.2 = false)
+    (hOther : wordIndex2 dl dh ≠ wordIndex2 (pivotAddressWordStore4 cl ch cells).value.1.1
+      (pivotAddressWordStore4 cl ch cells).value.1.2) :
+    wordValueMod N ((clearOneRowWordStore4 N dl dh cl ch cells).value
+      (wordIndex2 dl dh) (wordIndex2 cl ch)) = 0 := by
+  rw [clearOneRowWordStore4_word]
+  simp only [hOther, hValid, ne_eq, not_false_eq_true, and_self, ↓reduceIte]
+  rw [scaledRowWords_value _ _ _ hc
+    (eliminationScalarWordStore4_reduced dl dh cl ch cells (NeZero.pos N) hc hr)
+    (fun c => hr _ c), eliminationScalarWordStore4_value dl dh cl ch cells hc hr hValid]
+  have hn := readPivotWordStore4_field_nonzero cl ch cells hr hValid
+  have hv : (readPivotWordStore4 cl ch cells).value.1 =
+      cells (wordIndex2 (pivotAddressWordStore4 cl ch cells).value.1.1
+        (pivotAddressWordStore4 cl ch cells).value.1.2) (wordIndex2 cl ch) := by
+    simp only [readPivotWordStore4, readWordStore4_value]
+  rw [← hv, div_mul_cancel₀ _ hn, sub_self]
+theorem clearOneRowWordStore4_reduced {width N : ℕ} (dl dh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (hN : 0 < N)
+    (hc : 2 * N ≤ 2 ^ width) (hr : ∀ r c, wordNat (cells r c) < N) (r c : Fin 4) :
+    wordNat ((clearOneRowWordStore4 N dl dh cl ch cells).value r c) < N := by
+  rw [clearOneRowWordStore4_word]
+  split
+  · simp only [scaledRowWords]
+    rw [modSubWord_nat _ _ hN hc (hr _ _)
+      (modMulWords_reduced _ _ hN hc
+        (eliminationScalarWordStore4_reduced dl dh cl ch cells hN hc hr))]
+    exact Nat.mod_lt _ hN
+  · exact hr r c
+
+theorem clearOneRowWordStore4_preserves_other {width : ℕ} (N : ℕ) (dl dh cl ch : Bool)
+    (cells : Fin 4 → Fin 4 → Word width) (r c : Fin 4) (h : r ≠ wordIndex2 dl dh) :
+    (clearOneRowWordStore4 N dl dh cl ch cells).value r c = cells r c := by
+  simp [clearOneRowWordStore4_word, h]
 end TensorBoundaryBounds.PrimeModularGates
