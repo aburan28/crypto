@@ -192,3 +192,15 @@ All results are [pcc:unverified].
   - Distance to rho at w = 0 is now 0.0166 registered (0.026 Karatsuba), from 0.0195. These are lower bounds and §5a forbids ranking.
 - **Next levers in collection:** line enumeration per B (23% of the old relations cost) and the line sieve (26%), now larger shares of a smaller phase.
 
+## Round 10 (2026-12-01): frobsplit, Frobenius-matrix arithmetic in relation collection
+
+All results are [pcc:unverified].
+
+- [frobsplit/runs](frobsplit/runs/README.md): a frozen, identity-preserving change on top of relroots. x^{p²} and the quadratic-character power in the quartic split, and the sieve's Frobenius columns, are computed from a Frobenius matrix built once from x^p, instead of by repeated exponentiation.
+  - On the same 128 targets, every output is byte-identical (IDENTITY, PC1 and PC0 pass).
+  - **R_relations = 0.911 (95% 0.910–0.911): REDUCES.** Front end 0.930, end to end with the L1+C1 descent 0.943. Indicative CPU 0.971.
+  - Relations against the original frozen pipeline: 0.710.
+- **End to end (post hoc):** 2.42e12 mean bitops (0.565 of the original baseline, 95% 0.539–0.591).
+  - Distance to rho at w = 0 is now 0.0156 registered (0.0247 Karatsuba), from 0.0166. Lower bounds; §5a forbids ranking.
+- **Next lever:** the line sieve, about 38% of the post-frobsplit relations cost on the t0000 development profile [pcc:unverified]. Linear algebra (18%) and descent (21%) are now comparable shares.
+
