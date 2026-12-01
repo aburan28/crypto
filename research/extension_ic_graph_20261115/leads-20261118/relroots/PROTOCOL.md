@@ -24,7 +24,7 @@ change any count. The parts sum to 100% of the recorded 1.993e12
 | Of which: quartic split | 12.9% |
 | Of which: check | 7.7% |
 
-The sieve already solves `F(x, s) = 0` for s at every factor-base abscissa x,
+The sieve already computes the roots of `F(x, s) = 0` for s at every factor-base abscissa x,
 and it counts the hits per s. A hit means at least 5 base abscissae are roots
 of `F(·, s)`. The candidate step then re-finds every F_p root of the degree-9
 norm by table evaluation, about 9,250 additions per candidate, and tests every
@@ -99,6 +99,6 @@ interval (20,000 resamples, seed 20261201).
 S1=<l1c1-cost run-1 scratch> S=<empty dir> bash run.sh
 ```
 
-`run.sh` verifies `SOURCES.sha256`, the frozen binary's hashes and the run-1
+`run.sh` checks `SOURCES.sha256`, the frozen binary's hashes and the run-1
 input hashes, then builds arm B, runs the arms, checks the gates and runs
 `analyze.py`.
