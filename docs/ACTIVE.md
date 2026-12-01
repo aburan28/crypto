@@ -1159,3 +1159,5 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Compile guarded row replacement (Codex, started 2026-12-01, branch codex/howell-guarded-store-netlist-20261201; PR #6292)
 
 - [x] Compile complete one-row clearing (Codex, started 2026-12-01, branch codex/howell-clear-row-netlist-20261201; registration PR #6294)
+
+- [ ] Compile complete Howell clearing stage (Codex, started 2026-12-01, branch codex/howell-clear-stage-netlist-20261201)
