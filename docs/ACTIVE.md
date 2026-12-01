@@ -1145,3 +1145,5 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Compile sixteen-cell selected store writes (Codex, started 2026-12-01, branch codex/howell-writestore-netlist-20261201, PR #6274)
 
 - [x] Compile pivot-priority selector (Codex, started 2026-12-01, branch codex/howell-priority-netlist-20261201)
+
+- [ ] Compile complete pivot-selection netlist (Codex, started 2026-12-01, branch codex/howell-pivot-netlist-20261201)
