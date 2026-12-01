@@ -35,3 +35,27 @@ The sample counts also follow by counting surjections onto d selected triples: c
 **Reproduction:** Enumerate the Cartesian product {0,1,2,3}^4. For each tuple t, construct the 4-by-4 matrix with entry 1 if row index i differs from t_j, otherwise 0. Compute rank by modular elimination separately for each listed field, then tally the rank triple and whether there are at least two distinct tuple entries. Local Python arithmetic executed all 256 cases with assertions; no Rust code added or compiled (documentation-only change).
 
 **Negative result / scope:** Connectivity and field-independent support cannot certify numerical rank. The example has no elliptic curve, group elements, discrete logarithms, or real targets. It does not establish any speedup, rank law for a cryptographic relation stream, or asymptotic claim. No conjecture is proposed in this iteration.
+
+
+### Run 2: Finite-field graph Laplacian rank is not incidence rank
+
+**Status:** established elementary graph-theoretic identity and executed exhaustive synthetic checks; not a novel theorem or cryptanalytic algorithm.
+
+**Literature:** Cooper, Frieze and Pegden (2019), https://doi.org/10.37236/8092, and Cooper and Frieze (2022), https://doi.org/10.1137/21M1467572, study different random incidence matrix models. Klee and Stamps, *Eigenvalues of Graph Laplacians Via Rank-One Perturbations* (2022), https://doi.org/10.1093/qmath/haab045, reviews Kirchhoff's matrix-tree theorem and gives spectral proofs. Chebotarev and Shamis, *Matrix-Forest Theorems*, https://arxiv.org/abs/math/0602575, also states the cofactor identity. Publisher text/abstracts checked; no claim of a full independent literature proof audit.
+
+**Proof:** For a simple graph with n vertices and c connected components let B be an oriented vertex-edge incidence matrix and L=B B^T. Over any field, ker(B^T) consists of vectors constant on each component, so rank(B)=n-c. Over F_p, rank(L)<=rank(B), and equality need not hold. For a connected graph, L has zero row and column sums. Its rank is n-1 exactly when its reduced principal minor is nonsingular: if rank=n-1, its adjugate is nonzero and both its columns and rows lie in the one-dimensional constant-vector kernel, so every cofactor is the same nonzero scalar. Conversely, a nonzero cofactor implies rank>=n-1. By Kirchhoff's theorem this cofactor is the integer number of spanning trees tau reduced modulo p. Therefore rank(L)<n-1 iff p divides tau. For example, the triangle has tau=3; over F_3 its Laplacian is the negative all-ones matrix of rank 1, while B has rank 2.
+
+**Exhaustive validation (executed locally, Python exact arithmetic):** Enumerate every labeled simple graph on five vertices, equivalently the entire uniform G(5,1/2) probability space (1024 graphs, 728 connected). For each of p=2,3,5,7, use modular row reduction to compute both ranks; count components independently and, for connected graphs, enumerate all four-edge subsets and count connected subsets as spanning trees. All 4096 graph-field checks passed: rank(B)=5-c, rank(L)<=rank(B), and for connected graphs the deficiency iff p divides tau.
+
+| Field | rank(L)=1 | rank(L)=2 | rank(L)=3 | rank(L)=4 | deficient |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| F2 | 0 | 40 | 240 | 448 | 280 |
+| F3 | 0 | 30 | 260 | 438 | 290 |
+| F5 | 1 | 10 | 67 | 650 | 78 |
+| F7 | 0 | 0 | 60 | 668 | 60 |
+
+Each row totals 728; every connected graph has incidence rank 4 in each field. Counts are conditional on connectivity; this is exhaustive enumeration, not a sampling estimate.
+
+**Reproduction:** Order the ten unordered vertex pairs lexicographically. Iterate masks 0..1023, selecting pairs whose bits are set. Construct B with +1 at the smaller endpoint and -1 at the larger; compute L by ordinary integer matrix multiplication. Count components by merging endpoint sets. Enumerate all four-edge subsets of connected graphs and count those with a single component. For each prime above, use exact modular Gaussian elimination on B and L and assert the three identities in the preceding paragraph. Tally rank(L) only on connected graphs. No new repository executable, Rust unavailable in this run; no CI run.
+
+**Negative result / scope:** A graph Laplacian or Gram matrix is not a field-independent rank proxy for its incidence matrix. This is a standalone graph theory sanity check, not a statement about the distribution of algebraically generated relation matrices, nor a proposal for a faster index calculus algorithm. No elliptic curve, discrete logarithm, deployed target or key was involved. Prior charter and bounded related code/PR search checked; repository-wide uniqueness is not certified.
