@@ -7,8 +7,10 @@ Wire zero is the newest wire; each gate prepends its result. Costs count one
 unit per visited list node, one Boolean operation, one gate dispatch and one
 list-cell insertion. The terminal dispatch also costs one. This is an explicit
 abstract-step model, not a bit-level bound for index arithmetic, allocator or
-Lean runtime. Input materialization and netlist construction are excluded.
-Compilation from the Howell Gated evaluators is a separate open obligation.
+Lean runtime. The module also compiles the complete Howell circuit and provides
+a canonical materialized-word entry point with a separate copy counter. Circuit
+construction, input acquisition and concrete runtime refinement remain outside
+those counters. Fixed-width encodings account for bit payload, not heap layout.
 -/
 namespace TensorBoundaryBounds.BooleanNetlist
 
@@ -5474,5 +5476,300 @@ theorem runHowellWords_spec {width N : ℕ} [NeZero N] [Fact N.Prime]
   exact PrimeHowell.fieldHowell_spec _
 
 end HowellInputLayout
+
+section NetlistBitStorage
+
+/-- Two opcode bits: 00 xor, 10 and, 01 or. The unused 11 code is rejected. -/
+def encodeGateBits (k : ℕ) (g : Gate) : List Bool :=
+  let opcode := match g.op with | .xor => [false,false] | .and => [true,false] | .or => [false,true]
+  opcode ++ PrimeModularGates.encode k g.left ++ PrimeModularGates.encode k g.right
+
+def decodeGateBits (k : ℕ) (bits : List Bool) : Option Gate :=
+  match bits with
+  | a :: b :: payload =>
+    if payload.length = 2*k then
+      let op := match a, b with
+        | false, false => some Op.xor
+        | true, false => some Op.and
+        | false, true => some Op.or
+        | true, true => none
+      op.map (fun op => ⟨op, PrimeModularGates.decode (payload.take k), PrimeModularGates.decode (payload.drop k)⟩)
+    else none
+  | _ => none
+
+def decodeReferenceBits (k : ℕ) (bits : List Bool) : Option ℕ :=
+  if bits.length = k then some (PrimeModularGates.decode bits) else none
+
+theorem encodeGateBits_length (k : ℕ) (g : Gate) : (encodeGateBits k g).length = 2+2*k := by
+  cases g with
+  | mk op l r => cases op <;> simp [encodeGateBits, PrimeModularGates.encode_length] <;> omega
+
+theorem decodeReferenceBits_encode (k i : ℕ) (hi : i < 2^k) :
+    decodeReferenceBits k (PrimeModularGates.encode k i) = some i := by
+  simp only [decodeReferenceBits, PrimeModularGates.encode_length, ↓reduceIte, PrimeModularGates.encode_mod, Nat.mod_eq_of_lt hi]
+
+theorem decodeGateBits_encode (k : ℕ) (g : Gate) (hl : g.left < 2^k) (hr : g.right < 2^k) :
+    decodeGateBits k (encodeGateBits k g) = some g := by
+  have hleft : ((PrimeModularGates.encode k g.left) ++ (PrimeModularGates.encode k g.right)).take k =
+      PrimeModularGates.encode k g.left := by
+    simpa only [PrimeModularGates.encode_length] using
+      (List.take_left (l₁ := PrimeModularGates.encode k g.left) (l₂ := PrimeModularGates.encode k g.right))
+  have hright : ((PrimeModularGates.encode k g.left) ++ (PrimeModularGates.encode k g.right)).drop k =
+      PrimeModularGates.encode k g.right := by
+    simpa only [PrimeModularGates.encode_length] using
+      (List.drop_left (l₁ := PrimeModularGates.encode k g.left) (l₂ := PrimeModularGates.encode k g.right))
+  cases g with
+  | mk op l r =>
+    cases op <;> simp only [encodeGateBits, List.cons_append, List.nil_append, decodeGateBits,
+      List.length_append, PrimeModularGates.encode_length, ← two_mul, ↓reduceIte, hleft, hright,
+      Option.map_some, PrimeModularGates.encode_mod, Nat.mod_eq_of_lt hl, Nat.mod_eq_of_lt hr]
+
+/-- Fixed-width blocks. Width and block counts are metadata, outside payloadBits. -/
+structure BitNetlist where
+  addressWidth : ℕ
+  gateBlocks : List (List Bool)
+  outputBlocks : List (List Bool)
+  deriving Repr
+
+def encodeNetlistBits (k : ℕ) (p : CompiledWord) : BitNetlist :=
+  ⟨k, p.gates.map (encodeGateBits k), p.outputs.map (PrimeModularGates.encode k)⟩
+
+def decodeNetlistBits (p : BitNetlist) : Option CompiledWord := do
+  let gates ← p.gateBlocks.mapM (decodeGateBits p.addressWidth)
+  let outputs ← p.outputBlocks.mapM (decodeReferenceBits p.addressWidth)
+  return ⟨gates,outputs⟩
+
+def BitNetlist.payloadBits (p : BitNetlist) : ℕ := p.gateBlocks.flatten.length+p.outputBlocks.flatten.length
+
+theorem decodeGateBlocks_encode (k : ℕ) (gates : List Gate)
+    (h : ∀ g ∈ gates, g.left < 2^k ∧ g.right < 2^k) :
+    (gates.map (encodeGateBits k)).mapM (decodeGateBits k) = some gates := by
+  induction gates with
+  | nil => rfl
+  | cons g gs ih =>
+    have hg := h g (by simp)
+    simp only [List.map_cons, List.mapM_cons, decodeGateBits_encode k g hg.1 hg.2,
+      ih (by intro g hg; exact h g (by simp [hg])), bind, pure, Option.bind_some]
+
+theorem decodeReferenceBlocks_encode (k : ℕ) (refs : List ℕ) (h : ∀ i ∈ refs, i < 2^k) :
+    (refs.map (PrimeModularGates.encode k)).mapM (decodeReferenceBits k) = some refs := by
+  induction refs with
+  | nil => rfl
+  | cons i refs ih =>
+    simp only [List.map_cons, List.mapM_cons, decodeReferenceBits_encode k i (h i (by simp)),
+      ih (by intro i hi; exact h i (by simp [hi])), bind, pure, Option.bind_some]
+
+theorem decodeNetlistBits_encode (k : ℕ) (p : CompiledWord)
+    (hg : ∀ g ∈ p.gates, g.left < 2^k ∧ g.right < 2^k) (ho : ∀ i ∈ p.outputs, i < 2^k) :
+    decodeNetlistBits (encodeNetlistBits k p) = some p := by
+  simp only [decodeNetlistBits, encodeNetlistBits, decodeGateBlocks_encode k p.gates hg,
+    decodeReferenceBlocks_encode k p.outputs ho, bind, pure, Option.bind_some]
+
+theorem encodeGateBlocks_payload (k : ℕ) (gates : List Gate) :
+    (gates.map (encodeGateBits k)).flatten.length = gates.length*(2+2*k) := by
+  induction gates with
+  | nil => simp
+  | cons g gs ih =>
+    simp only [List.map_cons, List.flatten_cons, List.length_append, encodeGateBits_length, ih, List.length_cons]
+    ring
+
+theorem encodeReferenceBlocks_payload (k : ℕ) (refs : List ℕ) :
+    (refs.map (PrimeModularGates.encode k)).flatten.length = refs.length*k := by
+  induction refs with
+  | nil => simp
+  | cons i refs ih =>
+    simp only [List.map_cons, List.flatten_cons, List.length_append, PrimeModularGates.encode_length, ih, List.length_cons]
+    ring
+
+theorem encodeNetlistBits_payload (k : ℕ) (p : CompiledWord) :
+    (encodeNetlistBits k p).payloadBits = p.gates.length*(2+2*k)+p.outputs.length*k := by
+  simp only [BitNetlist.payloadBits, encodeNetlistBits, encodeGateBlocks_payload, encodeReferenceBlocks_payload]
+
+theorem wellFormed_gate_global_bound (size : ℕ) (gates : List Gate) (h : WellFormed size gates) :
+    ∀ g ∈ gates, g.left < size+gates.length ∧ g.right < size+gates.length := by
+  induction gates generalizing size with
+  | nil => simp
+  | cons head tail ih =>
+    intro g hg
+    simp only [WellFormed] at h
+    rcases List.mem_cons.mp hg with rfl | hg
+    · simp only [List.length_cons]; constructor <;> omega
+    · have hh := ih (size+1) h.2.2 g hg
+      simp only [List.length_cons]
+      constructor <;> omega
+
+theorem decodeNetlistBits_of_valid (size : ℕ) (p : CompiledWord)
+    (hg : WellFormed size p.gates) (ho : ∀ i ∈ p.outputs, i < size+p.gates.length) :
+    decodeNetlistBits (encodeNetlistBits (Nat.size (size+p.gates.length)) p) = some p := by
+  have hb := Nat.lt_size_self (size+p.gates.length)
+  apply decodeNetlistBits_encode
+  · intro g hmem
+    have h := wellFormed_gate_global_bound size p.gates hg g hmem
+    exact ⟨lt_trans h.1 hb, lt_trans h.2 hb⟩
+  · intro i hi
+    exact lt_trans (ho i hi) hb
+
+/-- Public width and counts frame the payload; no allocation/runtime cost is asserted. -/
+def canonicalHowellBits (N width : ℕ) : BitNetlist :=
+  let p := canonicalHowell N width
+  encodeNetlistBits (Nat.size (16*width+2+p.gates.length)) p
+
+theorem canonicalHowellBits_decode (N width : ℕ) :
+    decodeNetlistBits (canonicalHowellBits N width) = some (canonicalHowell N width) :=
+  decodeNetlistBits_of_valid (16*width+2) (canonicalHowell N width)
+    (canonicalHowell_valid N width).1 (canonicalHowell_valid N width).2
+
+theorem canonicalHowellBits_payload (N width : ℕ) :
+    let g := 9*((58*width*width+3*width)*Nat.size (N-2))+1189*width*width+3445*width+559
+    let k := Nat.size (16*width+2+g)
+    (canonicalHowellBits N width).payloadBits = g*(2+2*k)+(width+1)*k := by
+  simp only [canonicalHowellBits, encodeNetlistBits_payload,
+    (canonicalHowell_lengths N width).1, (canonicalHowell_lengths N width).2]
+
+theorem canonicalHowellBits_run {width : ℕ} (N : ℕ) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width) :
+    (decodeNetlistBits (canonicalHowellBits N width)).map (fun p => (runCompiled p (howellInput cells)).value) =
+      some (runHowellWords N cells).value := by
+  rw [canonicalHowellBits_decode]
+  simp only [Option.map_some, runHowellWords, prepareHowellInput_value]
+
+theorem canonicalHowellBits_field {width N : ℕ} [NeZero N] [Fact N.Prime]
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : 2*N ≤ 2^width) (hr : ∀ r c, PrimeModularGates.wordNat (cells r c) < N) :
+    (decodeNetlistBits (canonicalHowellBits N width)).map
+      (fun p => decodeRecoveryBits width N (runCompiled p (howellInput cells)).value) =
+      some (PrimeHowell.fieldHowell (fun r c => PrimeModularGates.wordValueMod N (cells r c))) := by
+  rw [canonicalHowellBits_decode]
+  simp only [Option.map_some]
+  have h := runHowellWords_field cells hc hr
+  simpa only [runHowellWords, prepareHowellInput_value] using congrArg some h
+
+end NetlistBitStorage
+
+section BinaryAddressLookup
+
+/-- Scan all address bits: a list visit and two Boolean operations per bit. -/
+def zeroAddress : List Bool → Counted Bool
+  | [] => ⟨true, 1⟩
+  | b :: bs =>
+    let tail := zeroAddress bs
+    ⟨(!b) && tail.value, tail.steps+3⟩
+
+theorem zeroAddress_iff (bits : List Bool) :
+    (zeroAddress bits).value = true ↔ PrimeModularGates.decode bits = 0 := by
+  induction bits with
+  | nil => simp [zeroAddress, PrimeModularGates.decode]
+  | cons b bs ih => cases b <;> simp [zeroAddress, PrimeModularGates.decode, ih]
+
+theorem zeroAddress_steps (bits : List Bool) : (zeroAddress bits).steps = 3*bits.length+1 := by
+  induction bits with
+  | nil => rfl
+  | cons b bs ih => simp only [zeroAddress, List.length_cons, ih]; omega
+
+/-- LSB-first decrement. A visited bit and rewritten list cell cost two units.
+The untouched suffix is shared. Zero underflows; lookup only decrements nonzero addresses. -/
+def predAddress : List Bool → Counted (List Bool)
+  | [] => ⟨[], 1⟩
+  | true :: bs => ⟨false :: bs, 2⟩
+  | false :: bs =>
+    let tail := predAddress bs
+    ⟨true :: tail.value, tail.steps+2⟩
+
+theorem predAddress_length (bits : List Bool) : (predAddress bits).value.length = bits.length := by
+  induction bits with
+  | nil => rfl
+  | cons b bs ih => cases b <;> simp only [predAddress, List.length_cons, ih]
+
+theorem predAddress_steps_le (bits : List Bool) : (predAddress bits).steps ≤ 2*bits.length+1 := by
+  induction bits with
+  | nil => simp [predAddress]
+  | cons b bs ih => cases b <;> simp only [predAddress, List.length_cons] <;> omega
+
+theorem predAddress_decode (bits : List Bool) (h : 0 < PrimeModularGates.decode bits) :
+    PrimeModularGates.decode (predAddress bits).value = PrimeModularGates.decode bits-1 := by
+  induction bits with
+  | nil => simp [PrimeModularGates.decode] at h
+  | cons b bs ih =>
+    cases b with
+    | false =>
+      have ht : 0 < PrimeModularGates.decode bs := by
+        simp only [PrimeModularGates.decode, Bool.toNat_false, Nat.zero_add] at h
+        omega
+      simp only [predAddress, PrimeModularGates.decode, Bool.toNat_false, Bool.toNat_true, Nat.zero_add, ih ht]
+      omega
+    | true => simp only [predAddress, PrimeModularGates.decode, Bool.toNat_false, Bool.toNat_true, Nat.zero_add]; omega
+
+/-- Wire traversal using only address-bit zero tests and decrements, not Nat decoding.
+A wire dispatch costs one, plus the explicitly counted address operations. -/
+def readBinaryWire : List Bool → List Bool → Counted Bool
+  | [], _ => ⟨false, 1⟩
+  | b :: bs, address =>
+    let zero := zeroAddress address
+    if zero.value then ⟨b, zero.steps+1⟩
+    else
+      let next := predAddress address
+      let tail := readBinaryWire bs next.value
+      ⟨tail.value, zero.steps+next.steps+tail.steps+1⟩
+
+theorem readBinaryWire_value (wires address : List Bool) :
+    (readBinaryWire wires address).value = (readWire wires (PrimeModularGates.decode address)).value := by
+  induction wires generalizing address with
+  | nil => rfl
+  | cons b bs ih =>
+    by_cases hd : PrimeModularGates.decode address = 0
+    · have hz := (zeroAddress_iff address).mpr hd
+      simp only [readBinaryWire, hz, ↓reduceIte, hd, readWire]
+    · have hz : (zeroAddress address).value = false := by
+        apply Bool.eq_false_iff.mpr
+        intro h
+        exact hd ((zeroAddress_iff address).mp h)
+      have hpos : 0 < PrimeModularGates.decode address := Nat.pos_of_ne_zero hd
+      have hdec := predAddress_decode address hpos
+      have hw : PrimeModularGates.decode address = Nat.succ (PrimeModularGates.decode address-1) := by omega
+      simp only [readBinaryWire, hz, Bool.false_eq_true, ↓reduceIte, ih, hdec]
+      conv_rhs => rw [hw]
+      rfl
+
+theorem readBinaryWire_steps_refine (wires address : List Bool) :
+    (readBinaryWire wires address).steps ≤
+      (5*address.length+3)*(readWire wires (PrimeModularGates.decode address)).steps := by
+  induction wires generalizing address with
+  | nil => simp only [readBinaryWire, readWire, Nat.mul_one]; omega
+  | cons b bs ih =>
+    by_cases hd : PrimeModularGates.decode address = 0
+    · have hz := (zeroAddress_iff address).mpr hd
+      simp only [readBinaryWire, hz, ↓reduceIte, hd, readWire, zeroAddress_steps, Nat.mul_one]
+      omega
+    · have hz : (zeroAddress address).value = false := by
+        apply Bool.eq_false_iff.mpr
+        intro h
+        exact hd ((zeroAddress_iff address).mp h)
+      have hpos : 0 < PrimeModularGates.decode address := Nat.pos_of_ne_zero hd
+      have hdec := predAddress_decode address hpos
+      have hw : PrimeModularGates.decode address = Nat.succ (PrimeModularGates.decode address-1) := by omega
+      have hread : (readWire (b :: bs) (PrimeModularGates.decode address)).steps =
+          (readWire bs (PrimeModularGates.decode address-1)).steps+1 := by
+        conv_lhs => rw [hw]
+        rfl
+      have ht := ih (predAddress address).value
+      rw [predAddress_length, hdec] at ht
+      have hp := predAddress_steps_le address
+      simp only [readBinaryWire, hz, Bool.false_eq_true, ↓reduceIte, zeroAddress_steps, hread]
+      nlinarith
+
+theorem readBinaryWire_steps_le (wires address : List Bool) :
+    (readBinaryWire wires address).steps ≤
+      (5*address.length+3)*(min (PrimeModularGates.decode address) wires.length+1) := by
+  simpa only [readWire_steps] using readBinaryWire_steps_refine wires address
+
+theorem readBinaryWire_encode (wires : List Bool) (k i : ℕ) (hi : i < 2^k) :
+    (readBinaryWire wires (PrimeModularGates.encode k i)).value = wires.getD i false := by
+  rw [readBinaryWire_value, readWire_value, PrimeModularGates.encode_mod, Nat.mod_eq_of_lt hi]
+
+theorem readBinaryWire_encode_steps (wires : List Bool) (k i : ℕ) (hi : i < 2^k) :
+    (readBinaryWire wires (PrimeModularGates.encode k i)).steps ≤ (5*k+3)*(min i wires.length+1) := by
+  simpa only [PrimeModularGates.encode_length, PrimeModularGates.encode_mod, Nat.mod_eq_of_lt hi] using
+    readBinaryWire_steps_le wires (PrimeModularGates.encode k i)
+
+end BinaryAddressLookup
 
 end TensorBoundaryBounds.BooleanNetlist
