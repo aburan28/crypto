@@ -15,120 +15,35 @@ const H1: Point = Some((6, 3));
 const H2: Point = Some((10, 6));
 const N: u64 = 19;
 
-#[derive(Default, Debug, Clone, PartialEq, Eq)]
-struct Work {
-    field_add: u64,
-    field_sub: u64,
-    residue_reduce: u64,
-    coordinate_checks: u64,
-    point_add: u64,
-    field_mul: u64,
-    field_inverse: u64,
-    candidates: u64,
-    rank_mul: u64,
-    howell_mul: u64,
-    scalar_inverse: u64,
-}
-impl Work {
-    fn since(&self, before: &Self) -> Self {
-        Self {
-            field_add: self
-                .field_add
-                .checked_sub(before.field_add)
-                .expect("counter decreased"),
-            field_sub: self
-                .field_sub
-                .checked_sub(before.field_sub)
-                .expect("counter decreased"),
-            residue_reduce: self
-                .residue_reduce
-                .checked_sub(before.residue_reduce)
-                .expect("counter decreased"),
-            coordinate_checks: self
-                .coordinate_checks
-                .checked_sub(before.coordinate_checks)
-                .expect("counter decreased"),
-            point_add: self
-                .point_add
-                .checked_sub(before.point_add)
-                .expect("counter decreased"),
-            field_mul: self
-                .field_mul
-                .checked_sub(before.field_mul)
-                .expect("counter decreased"),
-            field_inverse: self
-                .field_inverse
-                .checked_sub(before.field_inverse)
-                .expect("counter decreased"),
-            candidates: self
-                .candidates
-                .checked_sub(before.candidates)
-                .expect("counter decreased"),
-            rank_mul: self
-                .rank_mul
-                .checked_sub(before.rank_mul)
-                .expect("counter decreased"),
-            howell_mul: self
-                .howell_mul
-                .checked_sub(before.howell_mul)
-                .expect("counter decreased"),
-            scalar_inverse: self
-                .scalar_inverse
-                .checked_sub(before.scalar_inverse)
-                .expect("counter decreased"),
+// One field list generates both componentwise accounting operations, so a new
+// counter cannot silently be omitted from phase deltas or accumulation.
+macro_rules! work_counters {
+    ($($field:ident),+ $(,)?) => {
+        #[derive(Default, Debug, Clone, PartialEq, Eq)]
+        struct Work { $( $field: u64, )+ }
+        impl Work {
+            fn since(&self, before: &Self) -> Self {
+                Self { $( $field: self.$field.checked_sub(before.$field)
+                    .expect("counter decreased"), )+ }
+            }
+            fn accumulate(&mut self, other: &Self) {
+                $( self.$field = self.$field.checked_add(other.$field)
+                    .expect("counter overflow"); )+
+            }
         }
     }
-    fn accumulate(&mut self, other: &Self) {
-        self.field_add = self
-            .field_add
-            .checked_add(other.field_add)
-            .expect("counter overflow");
-        self.field_sub = self
-            .field_sub
-            .checked_add(other.field_sub)
-            .expect("counter overflow");
-        self.residue_reduce = self
-            .residue_reduce
-            .checked_add(other.residue_reduce)
-            .expect("counter overflow");
-        self.coordinate_checks = self
-            .coordinate_checks
-            .checked_add(other.coordinate_checks)
-            .expect("counter overflow");
-        self.point_add = self
-            .point_add
-            .checked_add(other.point_add)
-            .expect("counter overflow");
-        self.field_mul = self
-            .field_mul
-            .checked_add(other.field_mul)
-            .expect("counter overflow");
-        self.field_inverse = self
-            .field_inverse
-            .checked_add(other.field_inverse)
-            .expect("counter overflow");
-        self.candidates = self
-            .candidates
-            .checked_add(other.candidates)
-            .expect("counter overflow");
-        self.rank_mul = self
-            .rank_mul
-            .checked_add(other.rank_mul)
-            .expect("counter overflow");
-        self.howell_mul = self
-            .howell_mul
-            .checked_add(other.howell_mul)
-            .expect("counter overflow");
-        self.scalar_inverse = self
-            .scalar_inverse
-            .checked_add(other.scalar_inverse)
-            .expect("counter overflow");
-    }
+}
+work_counters! {
+    field_add, field_sub, residue_reduce, coordinate_checks, point_add,
+    field_mul, field_inverse, candidates, rank_mul, howell_mul, scalar_inverse,
+    tag_calls, tag_mul, tag_add, tag_div, tag_rem,
+    smul_calls, smul_loop_tests, smul_bit_tests, smul_shifts,
+    inv_loop_tests, inv_bit_tests, inv_shifts, inv_exponent_sub,
 }
 // Arithmetic operations on the fixed toy residues. Calls and their underlying
 // reductions are separate counters, NOT additive units of one runtime total.
 // Higher-level point/inverse/rank/Howell counters also overlap these primitives.
-// Dispatch, indexing, allocations, tag generation, serialization and bit costs
+// Other dispatch, indexing, allocations, serialization and bit costs
 // remain outside this model. Helpers require reduced operands and toy moduli.
 fn reduce(a: u64, modulus: u64, w: &mut Work) -> u64 {
     w.residue_reduce += 1;
@@ -149,12 +64,19 @@ fn mul(a: u64, b: u64, modulus: u64, work: &mut Work) -> u64 {
 fn inv(a: u64, modulus: u64, work: &mut Work) -> u64 {
     assert_ne!(a, 0);
     work.field_inverse += 1;
+    work.inv_exponent_sub += 1;
     let (mut x, mut y, mut e) = (a, 1, modulus - 2);
-    while e != 0 {
+    loop {
+        work.inv_loop_tests += 1;
+        if e == 0 {
+            break;
+        }
+        work.inv_bit_tests += 1;
         if e & 1 != 0 {
             y = mul(y, x, modulus, work);
         }
         x = mul(x, x, modulus, work);
+        work.inv_shifts += 1;
         e >>= 1;
     }
     y
@@ -200,12 +122,19 @@ fn add(a: Point, b: Point, w: &mut Work) -> Point {
     }
 }
 fn smul(mut n: u64, mut p: Point, w: &mut Work) -> Point {
+    w.smul_calls += 1;
     let mut out = None;
-    while n != 0 {
+    loop {
+        w.smul_loop_tests += 1;
+        if n == 0 {
+            break;
+        }
+        w.smul_bit_tests += 1;
         if n & 1 != 0 {
             out = add(out, p, w);
         }
         p = add(p, p, w);
+        w.smul_shifts += 1;
         n >>= 1;
     }
     out
@@ -357,6 +286,26 @@ fn main() {
 mod tests {
     use super::*;
     #[test]
+    fn scalar_loop_counts_include_zero_and_terminal_test() {
+        for n in 0u64..=32 {
+            for point in [None, P] {
+                let mut work = Work::default();
+                let answer = smul(n, point, &mut work);
+                let mut reference = None;
+                for _ in 0..n {
+                    reference = add(reference, point, &mut Work::default());
+                }
+                assert_eq!(answer, reference);
+                let bits = u64::from(64 - n.leading_zeros());
+                assert_eq!(work.smul_calls, 1);
+                assert_eq!(work.smul_loop_tests, bits + 1);
+                assert_eq!(work.smul_bit_tests, bits);
+                assert_eq!(work.smul_shifts, bits);
+                assert_eq!(work.point_add, bits + u64::from(n.count_ones()));
+            }
+        }
+    }
+    #[test]
     fn residue_primitives_and_counter_contracts() {
         for modulus in [17, 19] {
             for a in 0..modulus {
@@ -382,7 +331,13 @@ mod tests {
                     let inverse = inv(a, modulus, &mut work);
                     assert_eq!(a * inverse % modulus, 1);
                     assert_eq!(work.field_inverse, 1);
-                    assert!(work.field_mul > 0);
+                    let exponent = modulus - 2;
+                    let bits = u64::from(64 - exponent.leading_zeros());
+                    assert_eq!(work.inv_exponent_sub, 1);
+                    assert_eq!(work.inv_loop_tests, bits + 1);
+                    assert_eq!(work.inv_bit_tests, bits);
+                    assert_eq!(work.inv_shifts, bits);
+                    assert_eq!(work.field_mul, bits + u64::from(exponent.count_ones()));
                     assert_eq!(work.residue_reduce, work.field_mul);
                 }
             }
