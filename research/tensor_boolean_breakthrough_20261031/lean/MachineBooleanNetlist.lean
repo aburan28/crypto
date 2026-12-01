@@ -2850,4 +2850,192 @@ example : ∀ a b c d : Bool,
       else if !c then [false,true,false] else if !d then [true,true,false]
       else [false,false,true] := by decide
 
+/-! ### Complete pivot selection -/
+
+/-- Zero-test each word, preserving one scalar output reference per row. -/
+def compileZeros (f t : ℕ) : {n : ℕ} → (Fin n → List ℕ) → List Gate × (Fin n → ℕ)
+  | 0, _ => ([], Fin.elim0)
+  | n+1, words =>
+    let tail := compileZeros f t (fun i : Fin n => words i.succ)
+    let head := compileZero (f+tail.1.length) (t+tail.1.length) (shiftRefs (words 0) tail.1.length)
+    (tail.1 ++ head.gates, Fin.cases 0 (fun i => tail.2 i + head.gates.length))
+
+theorem compileZero_scalar (f t : ℕ) (inputs : List ℕ) (wires : List Bool)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true) :
+    (eval (compileZero f t inputs).gates wires).getD 0 false =
+      (PrimeModularGates.zeroBits (readOutputs wires inputs)).value := by
+  have h := compileZero_value f t inputs wires hf ht
+  rw [runCompiled_value] at h
+  simpa only [compileZero, readOutputs, List.map_cons, List.map_nil, List.cons.injEq, and_true] using h
+
+theorem compileZeros_length {n : ℕ} (f t width : ℕ) (words : Fin n → List ℕ)
+    (hw : ∀ r, (words r).length = width) :
+    (compileZeros f t words).1.length = (width+1)*n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [compileZeros, List.length_append, compileZero_length, shiftRefs_length, hw]
+    rw [ih (fun i => words i.succ) (fun i => hw i.succ)]
+    ring
+
+theorem compileZeros_value {n : ℕ} (f t : ℕ) (words : Fin n → List ℕ) (wires : List Bool)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true) (r : Fin n) :
+    (eval (compileZeros f t words).1 wires).getD ((compileZeros f t words).2 r) false =
+      (PrimeModularGates.zeroBits (readOutputs wires (words r))).value := by
+  induction n with
+  | zero => exact Fin.elim0 r
+  | succ n ih =>
+    cases r using Fin.cases with
+    | zero =>
+      simp only [compileZeros, eval_append, Fin.cases_zero]
+      rw [compileZero_scalar _ _ _ _ (by rw [eval_getD_old]; exact hf)
+        (by rw [eval_getD_old]; exact ht), read_shiftRefs]
+    | succ r =>
+      simp only [compileZeros, eval_append, Fin.cases_succ]
+      rw [eval_getD_old]
+      exact ih (fun i => words i.succ) r
+
+theorem compileZeros_valid {n : ℕ} (f t size : ℕ) (words : Fin n → List ℕ)
+    (hf : f < size) (ht : t < size) (hw : ∀ r, ∀ i ∈ words r, i < size) :
+    WellFormed size (compileZeros f t words).1 ∧
+      ∀ r, (compileZeros f t words).2 r < size+(compileZeros f t words).1.length := by
+  induction n with
+  | zero => exact ⟨trivial, fun r => Fin.elim0 r⟩
+  | succ n ih =>
+    let tail := compileZeros f t (fun i : Fin n => words i.succ)
+    have htail := ih (fun i => words i.succ) (fun i => hw i.succ)
+    have hhead := compileZero_valid (f+tail.1.length) (t+tail.1.length) (size+tail.1.length)
+      (shiftRefs (words 0) tail.1.length) (by omega) (by omega) (shiftRefs_valid _ size _ (hw 0))
+    constructor
+    · exact (wellFormed_append _ _ _).mpr ⟨htail.1, hhead.1⟩
+    · intro r
+      cases r using Fin.cases with
+      | zero => simp [compileZeros, compileZero_length]
+      | succ r =>
+        have h := htail.2 r
+        simp only [compileZeros, Fin.cases_succ, List.length_append]
+        omega
+
+/-- Read the addressed column, zero-test all four entries, and encode its first pivot. -/
+def compilePivot (f t lo hi : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) : CompiledWord :=
+  let rows := compileRows lo hi cells
+  let zeros := compileZeros (f+rows.gates.length) (t+rows.gates.length) rows.outputs
+  let priority := compilePriorityAddress (t+rows.gates.length+zeros.1.length) zeros.2
+  ⟨rows.gates ++ zeros.1 ++ priority.gates, priority.outputs⟩
+
+theorem compilePivot_length (f t lo hi width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) :
+    (compilePivot f t lo hi cells).gates.length = 40*width+16 := by
+  have hr := compileRows_lengths lo hi width cells hc
+  have hz := compileZeros_length (f+(compileRows lo hi cells).gates.length)
+    (t+(compileRows lo hi cells).gates.length) width (compileRows lo hi cells).outputs hr.2
+  simp only [compilePivot, List.length_append, compilePriorityAddress_length]
+  rw [hz, hr.1]
+  ring
+
+theorem compilePivot_value (f t lo hi width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (wires : List Bool) (hc : ∀ r c, (cells r c).length = width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true) :
+    let out := eval (compilePivot f t lo hi cells).gates wires
+    ((out.getD 1 false, out.getD 0 false), out.getD 2 false) =
+      (PrimeModularGates.priorityAddress4 (fun r =>
+        (PrimeModularGates.zeroBits (readOutputs wires (cells r
+          (PrimeModularGates.wordIndex2 (wires.getD lo false) (wires.getD hi false))))).value)).value := by
+  let rows := compileRows lo hi cells
+  let zeros := compileZeros (f+rows.gates.length) (t+rows.gates.length) rows.outputs
+  let w1 := eval rows.gates wires
+  let w2 := eval zeros.1 w1
+  have hf1 : w1.getD (f+rows.gates.length) false = false := by
+    rw [eval_getD_old]; exact hf
+  have ht1 : w1.getD (t+rows.gates.length) false = true := by
+    rw [eval_getD_old]; exact ht
+  have ht2 : w2.getD (t+rows.gates.length+zeros.1.length) false = true := by
+    rw [eval_getD_old]; exact ht1
+  have hz (r : Fin 4) : w2.getD (zeros.2 r) false =
+      (PrimeModularGates.zeroBits (readOutputs wires (cells r
+        (PrimeModularGates.wordIndex2 (wires.getD lo false) (wires.getD hi false))))).value := by
+    rw [compileZeros_value _ _ _ _ hf1 ht1, compileRows_value lo hi width cells wires hc]
+  have hp := compilePriorityAddress_value (t+rows.gates.length+zeros.1.length) zeros.2 w2 ht2
+  simp only [hz] at hp
+  simp only [compilePivot, eval_append]
+  with_reducible exact hp
+
+theorem compilePivot_valid (f t lo hi width size : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (hc : ∀ r c, (cells r c).length = width)
+    (hf : f < size) (ht : t < size) (hlo : lo < size) (hhi : hi < size)
+    (href : ∀ r c, ∀ i ∈ cells r c, i < size) :
+    WellFormed size (compilePivot f t lo hi cells).gates ∧
+      ∀ i ∈ (compilePivot f t lo hi cells).outputs,
+        i < size+(compilePivot f t lo hi cells).gates.length := by
+  let rows := compileRows lo hi cells
+  let zeros := compileZeros (f+rows.gates.length) (t+rows.gates.length) rows.outputs
+  have hr := compileRows_valid lo hi width size cells hc hlo hhi href
+  have hz := compileZeros_valid (f+rows.gates.length) (t+rows.gates.length)
+    (size+rows.gates.length) rows.outputs (by omega) (by omega) hr.2
+  have hp := compilePriorityAddress_valid (t+rows.gates.length+zeros.1.length)
+    (size+rows.gates.length+zeros.1.length) zeros.2 (by omega) hz.2
+  constructor
+  · simp only [compilePivot, wellFormed_append, List.length_append]
+    exact ⟨⟨hr.1, hz.1⟩, by simpa only [Nat.add_assoc] using hp.1⟩
+  · intro i hi
+    have h := hp.2 i hi
+    simpa only [compilePivot, List.length_append, compilePriorityAddress_length, Nat.add_assoc] using h
+
+theorem compilePivot_matches_pivotAddressWordStore4 {width : ℕ} (f t lo hi : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true) :
+    let out := eval (compilePivot f t lo hi refs).gates wires
+    ((out.getD 1 false, out.getD 0 false), out.getD 2 false) =
+      (PrimeModularGates.pivotAddressWordStore4 (wires.getD lo false) (wires.getD hi false) cells).value := by
+  have hlen : ∀ r c, (refs r c).length = width := by
+    intro r c
+    simpa only [readOutputs, List.length_map, (cells r c).property] using congrArg List.length (hc r c)
+  dsimp only
+  rw [compilePivot_value f t lo hi width refs wires hlen hf ht]
+  simp only [hc, PrimeModularGates.pivotAddressWordStore4,
+    PrimeModularGates.readFourWords_value, PrimeModularGates.zeroWord]
+
+theorem compilePivot_steps_le (f t lo hi width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (wires : List Bool) (hc : ∀ r c, (cells r c).length = width) :
+    let g := 40*width+16
+    (runCompiled (compilePivot f t lo hi cells) wires).steps ≤
+      2+g*(2*wires.length+2*g+5)+3*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (compilePivot f t lo hi cells) wires
+  rw [compilePivot_length f t lo hi width cells hc] at h
+  exact h
+
+theorem compilePivot_empty {width : ℕ} (f t lo hi : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true) :
+    (eval (compilePivot f t lo hi refs).gates wires).getD 2 false = true ↔
+      ∀ r, PrimeModularGates.wordNat (cells r
+        (PrimeModularGates.wordIndex2 (wires.getD lo false) (wires.getD hi false))) = 0 := by
+  have h := congrArg (fun p : (Bool × Bool) × Bool => p.2)
+    (compilePivot_matches_pivotAddressWordStore4 f t lo hi refs wires cells hc hf ht)
+  dsimp only at h
+  rw [h, PrimeModularGates.pivotAddressWordStore4_empty]
+
+theorem compilePivot_first {width : ℕ} (f t lo hi : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (he : (eval (compilePivot f t lo hi refs).gates wires).getD 2 false = false) :
+    let out := eval (compilePivot f t lo hi refs).gates wires
+    let r := PrimeModularGates.wordIndex2 (out.getD 1 false) (out.getD 0 false)
+    let c := PrimeModularGates.wordIndex2 (wires.getD lo false) (wires.getD hi false)
+    PrimeModularGates.wordNat (cells r c) ≠ 0 ∧
+      ∀ j : Fin 4, j < r → PrimeModularGates.wordNat (cells j c) = 0 := by
+  have hv := compilePivot_matches_pivotAddressWordStore4 f t lo hi refs wires cells hc hf ht
+  have hlo := congrArg (fun p : (Bool × Bool) × Bool => p.1.1) hv
+  have hhi := congrArg (fun p : (Bool × Bool) × Bool => p.1.2) hv
+  have hempty := congrArg (fun p : (Bool × Bool) × Bool => p.2) hv
+  dsimp only at hlo hhi hempty ⊢
+  rw [hlo, hhi]
+  exact PrimeModularGates.pivotAddressWordStore4_first _ _ cells (hempty.symm.trans he)
+
 end TensorBoundaryBounds.BooleanNetlist
