@@ -1242,3 +1242,45 @@ Work-unit dataset so far (tower cells, planted, tower order):
 
 The crossover bracket must be recomputed in work units once (5,3) completes;
 under `e_t = 4.01` the Model-A crossover moves further out still.
+
+## The work-unit fit complete: crossover `L ≈ 532–553` under Model A; the m = 6 cell is unmeasurable in situ
+
+The traced (5,3) completed (47.66 T-muladds, `D = 8`, identical to its solo
+run) giving the third work point. `cost_fit.py` now fits on work units
+(tower-cell totals only — the F4's degrees interleave within a run, so
+per-degree phases are not meaningful; corrected above):
+
+| cell | `V` | `D` | work |
+|:--|--:|--:|--:|
+| (4, 3) | 14 | 7 | 2^36.40 |
+| (4, 4) | 18 | 7 | 2^44.63 |
+| (5, 3) | 18 | 8 | 2^45.44 |
+
+- **Model A** (exactly determined): `log₂W = 10.97 + 4.02·log₂C(V+D,D) − 6.02·D`.
+  Crossover: **`L = 532` at 32 G/s, `L = 553` at 1 G/s**, `m* = 6` — the
+  throughput sensitivity is only ±20 bits of L. This *replaces* the 656 from
+  the wall-clock t-exponent: the steeper `e = 4.02` is compensated at higher
+  `m` by the `−6.02` per degree. Best-informed single estimate: **`L ≈ 540`**;
+  the full bracket is `[387, 553]`.
+- **Model B** (same three points, also exact): `log₂W = 1.96 + 2.06·V + 0.81·D`
+  — no crossover below `L = 4000`. The undecidability stands: three points,
+  three parameters, both models exact, no reachable cell separates them.
+- **Throughput collapse at scale**: 33 G/s at `V = 18` (cache-resident) falls
+  to ~1 G/s at `V = 22` (the m = 6 run's 12.7 GB matrices, memory-bound).
+  Consequences: (i) the m = 6 solve is projected at **21 228 T-muladds ≈ 246
+  days at 1 G/s** — the 10-day budget covers ~4 %, so **`D(6)` will not be
+  measured by this run** (no checkpointing; a restart begins from zero); (ii)
+  the (5,4) run projects to 84 000 T and will likewise time out early. Both
+  runs are kept for one reason: if either trace shows a **degree-10 step**
+  before timeout, that is direct evidence `D > 9` at that cell — a real
+  degree-law datum that would kill the crossover by the sensitivity table.
+- The (5,4) attempt of Dec 1 morning died silently (empty file, likely memory
+  pressure beside the 12.7 GB m = 6 job) and was relaunched; ~10 GB combined
+  against 48 GB with 35 % free is tight but survivable.
+
+**Position, final for this instrument**: the degree law is measured through
+`m = 5` (`D = 8`, linear in `m`, stable in `t`); the cost law has two exact
+and contradictory descriptions at every reachable size; `D(6)` and the
+large-`V` cost law are both beyond `pkm_tower_pilot`'s reach. The
+subexponential claim (`crossover L ≈ 540, m* = 6`) is a Model-A
+extrapolation across 20× in variables — stated as such, no stronger.

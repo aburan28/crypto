@@ -1,94 +1,89 @@
 #!/usr/bin/env python3
-"""Fit the F4 tower-engine cost per solve on the density-1 ridge points and
-price the rho crossover under each fitted law.
+"""Fit the F4 tower-engine cost per solve on the density-1 ridge and price the
+rho crossover.
 
-Points are (m, t, V, D, seconds) from `pkm_tower_pilot --engine tower`, planted,
-tower order. V = m*t + (m-2) tower variables plus chain unknowns; D is the
-reported solving degree (`Dmax`). Times marked contended ran at nice 15 beside
-two competitors; they are converted to solo-equivalent with the contention
-factor measured on the (4,3) pair (26.96 s contended / 5.34 s solo).
+Two unit systems, two lessons:
 
-Usage: `python3 cost_fit.py`            fit and print
-       `python3 cost_fit.py --add m t V D seconds [--contended]`
-                                          append a point (in memory only; edit
-                                          POINTS below to persist it)
+- WALL points (seconds) are contaminated: `nice 15` contention and a measured
+  3.4-17 G-muladds/s throughput drift with matrix shape make wall ratios
+  across differently-shaped runs unreliable. They are kept for the record.
+- WORK points (muladds, summed over the tower cell's trace steps; ladder
+  controls separated by matrix width) are the sound unit. Caveat: the F4's
+  degrees interleave within a run, so only cell TOTALS are meaningful, not
+  per-degree phases.
+
+Models (both exactly determined by the three complete work points):
+  A  log2 W = a + e*log2C(V+D, D) + k*D      (power law in the monomial count)
+  B  log2 W = a + b*V + c*D                  (log-linear: exponential in V)
+They agree near V ~ 18 by construction and diverge without bound at scale;
+no reachable pilot cell discriminates them (V <= 23 is where they cross).
+
+Crossover converts work to time with a throughput; the measured range is
+2^30 (1 G/s, memory-bound, the m=6 run on 12.7 GB matrices) to 2^35
+(32 G/s, cache-friendly small matrices).
 """
-import math, sys
+import math
 
 LN2 = math.log(2)
 def log2C(n, k): return (math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1)) / LN2
 
-# (m, t, V, D, seconds, contended)
-POINTS = [
-    (2, 5, 10, 4,    0.0344, False),
-    (3, 4, 13, 6,    1.2464, False),
-    (4, 3, 14, 7,    5.3384, False),
-    (4, 3, 14, 7,   26.9577, True),   # matched contended control
-    (4, 4, 18, 7, 2902.5848, True),
-    (5, 3, 18, 8, 1453.2604, False),
+WORK = [  # (m, t, V, D, muladds) — tower-cell totals, planted, tower order
+    (4, 3, 14, 7,   90_983_561_499),
+    (4, 4, 18, 7, 27_208_418_687_540),
+    (5, 3, 18, 8, 47_656_342_652_818),
 ]
 
-def solve(A, b):
-    """Least squares via normal equations with Gaussian elimination."""
-    n = len(A[0]); M = [[sum(A[r][i] * A[r][j] for r in range(len(A))) for j in range(n)] +
-                       [sum(A[r][i] * b[r] for r in range(len(A)))] for i in range(n)]
-    for i in range(n):
-        p = max(range(i, n), key=lambda r: abs(M[r][i])); M[i], M[p] = M[p], M[i]
-        for r in range(n):
-            if r != i and M[i][i] != 0:
-                f = M[r][i] / M[i][i]
-                M[r] = [x - f * y for x, y in zip(M[r], M[i])]
-    return [M[i][n] / M[i][i] for i in range(n)]
+def fit_exact():
+    (V1, D1, W1), (V2, D2, W2), (V3, D3, W3) = [(p[2], p[3], math.log2(p[4])) for p in WORK]
+    # t-step: (V1,D1) -> (V2,D2) with D fixed; m-step: (V1,D1) -> (V3,D3)
+    dC_t, dC_m = log2C(V2 + D2, D2) - log2C(V1 + D1, D1), log2C(V3 + D3, D3) - log2C(V1 + D1, D1)
+    dW_t, dW_m = W2 - W1, W3 - W1
+    e = dW_t / dC_t
+    k = dW_m - e * dC_m          # per unit of D
+    a = W1 - e * log2C(V1 + D1, D1) - k * D1
+    b = dW_t / (V2 - V1)
+    c = dW_m - b * (V3 - V1)
+    aB = W1 - b * V1 - c * D1
+    return (a, e, k), (aB, b, c)
 
-def contention_factor(pts):
-    solo = [p for p in pts if p[:2] == (4, 3) and not p[5]]
-    cont = [p for p in pts if p[:2] == (4, 3) and p[5]]
-    return (cont[0][4] / solo[0][4]) if solo and cont else 1.0
-
-def main():
-    pts = POINTS
-    if "--add" in sys.argv:
-        i = sys.argv.index("--add"); v = sys.argv[i + 1:i + 6]
-        pts = pts + [(int(v[0]), int(v[1]), int(v[2]), int(v[3]), float(v[4]), "--contended" in sys.argv)]
-    cf = contention_factor(pts)
-    data = [(p[2], p[3], math.log2(p[4] / (cf if p[5] else 1.0))) for p in pts]
-    print(f"points: {len(data)}  contention factor (4,3): {cf:.2f}x")
-    print(f"{'m':>2} {'t':>2} {'V':>3} {'D':>2} {'log2 T_solo':>12} {'contended':>9}")
-    for p in pts:
-        print(f"{p[0]:>2} {p[1]:>2} {p[2]:>3} {p[3]:>2} {math.log2(p[4]/(cf if p[5] else 1)):>12.2f} {str(p[5]):>9}")
-
-    # Model A: power law in the monomial count with a per-degree factor:
-    #   log2 T = a + e*log2 C(V+D, D) + k*D
-    A = [[1.0, log2C(V + D, D), D] for V, D, _ in data]; b = [y for _, _, y in data]
-    aA, eA, kA = solve(A, b)
-    resA = [y - (aA + eA * log2C(V + D, D) + kA * D) for (V, D, y) in data]
-    # Model B: log-linear in V and D (pessimistic: exponential in the variable count)
-    B = [[1.0, V, D] for V, D, _ in data]
-    aB, bB, cB = solve(B, b)
-    resB = [y - (aB + bB * V + cB * D) for (V, D, y) in data]
-    print(f"\nModel A  log2 T = a + e*log2C(V+D,D) + k*D :  e = {eA:.2f}  k = {kA:+.2f}  rms resid = {math.sqrt(sum(r*r for r in resA)/len(resA)):.2f}")
-    print(f"Model B  log2 T = a + b*V + c*D            :  b = {bB:.2f}  c = {cB:+.2f}  rms resid = {math.sqrt(sum(r*r for r in resB)/len(resB)):.2f}")
-
-    def costA(V, D): return aA + eA * log2C(V + D, D) + kA * D
-    def costB(V, D): return aB + bB * V + cB * D
-    def best(L, cost):
+def crossover(cost, thr):
+    def best(L):
         out = []
         for m in range(2, 13):
-            n0 = (L + math.log2(math.factorial(m))) / m; V = m * n0 + (m - 2); D = m + 3
-            g = (n0 - 1) + cost(V, D); la = 2.5 * n0
+            n0 = (L + math.log2(math.factorial(m))) / m
+            V, D = m * n0 + (m - 2), m + 3
+            g = (n0 - 1) + cost(V, D) - thr
+            la = 2.5 * n0
             out.append((max(g, la) + math.log2(1 + 2 ** -abs(g - la)), m))
         return min(out)
-    for name, cost in (("A (power law)", costA), ("B (log-linear)", costB)):
-        print(f"\n{name}: {'L':>4} {'m*':>3} {'log2 IC':>9} {'log2 rho':>9}")
-        for L in (192, 256, 384, 512, 656, 1024):
-            t, m = best(L, cost); print(f"        {L:>4} {m:>3} {t:>9.1f} {0.5*L:>9.1f}")
-        lo, hi = 200.0, 4000.0; tie = None
-        for _ in range(60):
-            mid = (lo + hi) / 2
-            if best(mid, cost)[0] > 0.5 * mid: lo = mid
-            else: hi = mid
-        tie = hi if hi < 3999 else None
-        print(f"        crossover: " + (f"L = {tie:.0f}, m* = {best(tie, cost)[1]}" if tie else "none below L = 4000"))
+    lo, hi = 200.0, 4000.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if best(mid)[0] > 0.5 * mid: lo = mid
+        else: hi = mid
+    return (hi if hi < 3999 else None), best(hi if hi < 3999 else 512)[1]
+
+def main():
+    (aA, eA, kA), (aB, bB, cB) = fit_exact()
+    print("WORK points (tower cells, muladds):")
+    for m, t, V, D, W in WORK:
+        print(f"  ({m},{t})  V={V:>2} D={D}  {W:>16,}  = 2^{math.log2(W):.2f}")
+    print(f"\nModel A: log2 W = {aA:.2f} + {eA:.2f}*log2C(V+D,D) + ({kA:+.2f})*D")
+    print(f"Model B: log2 W = {aB:.2f} + {bB:.2f}*V + ({cB:+.2f})*D")
+    for thr, name in [(30, "1 G/s (memory-bound, measured on the m=6 run)"),
+                      (33, "8 G/s"),
+                      (35, "32 G/s (cache-friendly)")]:
+        def costA(V, D): return aA + eA * log2C(V + D, D) + kA * D
+        x, mstar = crossover(costA, thr)
+        print(f"Model A crossover at {name}: " + (f"L = {x:.0f}, m* = {mstar}" if x else "none below 4000"))
+    def costB(V, D): return aB + bB * V + cB * D
+    x, _ = crossover(costB, 35)
+    print("Model B crossover at 32 G/s: " + (f"L = {x:.0f}" if x else "none below 4000"))
+    # the m=6 projection in work units
+    def wA(V, D): return 2 ** (aA + eA * log2C(V + D, D) + kA * D)
+    w6 = wA(22, 9)
+    print(f"\nm=6 (V=22, D=9) projected work: {w6/1e12:,.0f} T muladds "
+          f"(= {w6/1e9/86400:,.0f} days at 1 G/s, {w6/1e9/86400/8:,.0f} at 8 G/s)")
 
 if __name__ == "__main__":
     main()
