@@ -113,3 +113,49 @@ So the product's `b/2` bits of communication force `t >= b/4` in the worst
 case, not `t >= b/2`. A circuit with `tw` in `[b/4, b/2)` is not excluded by
 any known argument; every constructed circuit is provably at `>= 1.25 b`
 (MMD+ lower bounds, rigorous for the circuit).
+
+## Booth recoding (measured 2026-12-01)
+
+`Multiplier::Booth` recodes the multiplier into digits `d_j = b[2j-1] +
+b[2j] - 2b[2j+1]` in {-2..2} (stored biased, `e_j = d_j + 4` in [2,6]), so the
+partial products are **3-bit x w-bit** instead of w-bit x w-bit:
+`a b = sum_j e_j a 4^{2j} - C a` with `C = 4(4^J-1)/3`, `J = w/2 + 1`. The
+shifted products are reduced with 3:2 compressors; the correction is a small
+constant product. Validated by a direct witness check (`--check-mul`, 300
+random operand pairs at w = 6, 8, 12, 16) and by the relation validator at
+b=8 (4 positives, 0 mismatches).
+
+| gadget (lower / best upper) | b | schoolbook | Booth |
+|---|---:|---|---|
+| b-bit integer squaring | 8 | 12 / 42 | 21 / 84 |
+| b-bit integer squaring | 12 | 17 / 76 | 29 / 175 |
+| b-bit integer squaring | 16 | 20 / 126 | 35 / 251 |
+| b×b integer product | 16 | 23 / 139 | 35 / 258 |
+| b×b modular product | 8 | 16 / 48 | 21 / 97 |
+| b×b modular product | 16 | 26 / 143 | 37 / 285 |
+| (b/2) modular product | 16 | 16 / 48 | 30 / 162 |
+
+Booth is wider everywhere, with roughly 2.4× the vertices. The mechanism is
+the operand-sharing hub: every digit `e_j` multiplies the *whole* operand `a`,
+so each digit bit couples to every `a`-bit and the graph is a subdivided
+complete bipartite coupling rather than the array's grid. Small partial
+products do not help; the sharing is the barrier.
+
+## Exact treewidth of tiny multipliers (budgeted branch and bound)
+
+Bodlaender-Koster safe reductions + clique/MMD+ lower bounds + min-fill upper
+bounds, branching on lowest-degree vertices:
+
+| gadget | b | V | interval | exact? |
+|---|---:|---:|---|---|
+| (b/2)-bit square | 4 | 14 | 4 | yes |
+| (b/2)-bit product | 4 | 10 | 4 | yes |
+| b-bit product (4×4) | 4 | 52 | [8, 14] | no |
+| b-bit squaring (4×4) | 4 | 60 | [7, 14] | no |
+| b-bit product (6×6) | 6 | 126 | [11, 27] | no |
+| (b/2) modular product | 6 | 91 | [8, 14] | no |
+
+The budgeted search closes only the trivial gadgets. For the 4×4 product the
+true treewidth lies in [8, 14] (2w to 3.5w): the MMD+ lower bound is not
+provably tight, so the 1.25b figure is a *lower* bound on the constant, not
+the constant.

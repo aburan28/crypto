@@ -12,7 +12,7 @@
 //! per network.
 
 use hashed_ecdl_tensor::encoding::{Encoder, Multiplier};
-use hashed_ecdl_tensor::treewidth::{analyse, PrimalGraph};
+use hashed_ecdl_tensor::treewidth::{analyse, eliminate_best_of, mmd_plus_lower_bound, reduce, Heuristic, PrimalGraph};
 use hashed_ecdl_tensor::network::Word;
 use hashed_ecdl_tensor::{BigUint, Limits, Meter, Result};
 use num_traits::Zero;
@@ -57,6 +57,90 @@ struct Ctx {
     a: BigUint,
     bb: BigUint,
     x3: BigUint,
+}
+
+/// Exact treewidth by branch and bound: Bodlaender-Koster safe reductions,
+/// clique and MMD+ lower bounds, min-fill-lazy upper bounds, branching on
+/// lowest-degree vertices. Returns (lower, upper, exact).
+fn exact_treewidth(graph: &PrimalGraph, node_budget: u64) -> (usize, usize, bool) {
+    struct Search {
+        best: usize,
+        nodes: u64,
+        budget: u64,
+    }
+    fn eliminate(g: &PrimalGraph, v: u32) -> PrimalGraph {
+        let mut next = PrimalGraph {
+            adjacency: g.adjacency.clone(),
+            arities: g.arities.clone(),
+        };
+        let neighbours: Vec<u32> = next.adjacency[v as usize].iter().copied().collect();
+        for (i, &u) in neighbours.iter().enumerate() {
+            for &w in &neighbours[i + 1..] {
+                next.adjacency[u as usize].insert(w);
+                next.adjacency[w as usize].insert(u);
+            }
+        }
+        for &u in &neighbours {
+            next.adjacency[u as usize].remove(&v);
+        }
+        next.adjacency[v as usize].clear();
+        next
+    }
+    fn search(g: &PrimalGraph, width_so_far: usize, state: &mut Search) -> usize {
+        if state.nodes >= state.budget {
+            return usize::MAX;
+        }
+        state.nodes += 1;
+        let clique = g.clique_lower_bound();
+        let mmd = mmd_plus_lower_bound(g);
+        let lower = clique.max(mmd);
+        let reduction = reduce(g, lower);
+        let mut lb = lower.max(reduction.low);
+        let core = &reduction.core;
+        lb = lb.max(core.clique_lower_bound()).max(mmd_plus_lower_bound(core));
+        let width = width_so_far.max(reduction.width);
+        if lb.max(width) >= state.best {
+            return usize::MAX;
+        }
+        if core.variable_count() == 0 {
+            state.best = state.best.min(width.max(lb));
+            return state.best;
+        }
+        let heur = eliminate_best_of(core, Heuristic::MinFillLazy, 1).width;
+        let ub = width.max(heur).max(lb);
+        if ub < state.best {
+            state.best = ub;
+        }
+        if lb >= state.best {
+            return usize::MAX;
+        }
+        let mut verts: Vec<u32> = (0..core.variable_count() as u32).collect();
+        verts.sort_by_key(|&v| core.adjacency[v as usize].len());
+        for &v in &verts {
+            let fill = core.adjacency[v as usize].len();
+            if width.max(fill) >= state.best {
+                continue;
+            }
+            let next = eliminate(core, v);
+            let sub = search(&next, width.max(fill), state);
+            if sub == usize::MAX && state.nodes >= state.budget {
+                return usize::MAX;
+            }
+        }
+        usize::MAX
+    }
+    let initial = eliminate_best_of(graph, Heuristic::MinFillLazy, 8).width;
+    let mut state = Search {
+        best: initial,
+        nodes: 0,
+        budget: node_budget,
+    };
+    search(graph, 0, &mut state);
+    let exact = state.nodes < state.budget;
+    let lower = graph
+        .clique_lower_bound()
+        .max(mmd_plus_lower_bound(graph));
+    (lower, state.best, exact)
 }
 
 /// Vertex separation of a fixed order (an upper bound on the pathwidth).
@@ -173,6 +257,7 @@ fn mul(
     match mult {
         Multiplier::Karatsuba => e.karatsuba_multiply(&x, &y, m),
         Multiplier::CarrySave => e.carry_save_multiply(&x, &y, m),
+        Multiplier::Booth => e.booth_multiply(&x, &y, m),
         _ => e.schoolbook_multiply(&x, &y, m),
     }
 }
@@ -525,10 +610,69 @@ fn xonly_integer(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter) -> Resul
     eq(e, m, &lhs, &rhs)
 }
 
+/// Direct arithmetic check of a multiplier gadget: feed random operands,
+/// read the product back from the witness.
+fn check_multiplier(bits: usize, mult: Multiplier) -> std::result::Result<(), String> {
+    let m = meter();
+    let mut e = Encoder::new();
+    e.set_multiplier(mult);
+    let a = e.input_word(bits, &m).map_err(|x| x.to_string())?;
+    let c = e.input_word(bits, &m).map_err(|x| x.to_string())?;
+    e.mark_interface(&a, &m).map_err(|x| x.to_string())?;
+    e.mark_interface(&c, &m).map_err(|x| x.to_string())?;
+    let p = match mult {
+        Multiplier::Booth => e.booth_multiply(&a, &c, &m),
+        Multiplier::CarrySave => e.carry_save_multiply(&a, &c, &m),
+        Multiplier::Karatsuba => e.karatsuba_multiply(&a, &c, &m),
+        _ => e.schoolbook_multiply(&a, &c, &m),
+    }
+    .map_err(|x| x.to_string())?;
+    e.mark_interface(&p, &m).map_err(|x| x.to_string())?;
+    let net = e.finish(&m).map_err(|x| x.to_string())?;
+    let iface = net.interface().to_vec();
+    let mut rng = 0x1234_5678_9abc_def0u64;
+    let modulus = 1u64 << (2 * bits);
+    for _ in 0..300 {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        let x = rng & ((1u64 << bits) - 1);
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        let y = rng & ((1u64 << bits) - 1);
+        let mut input = Vec::with_capacity(2 * bits);
+        for i in 0..bits {
+            input.push((x >> i) & 1 == 1);
+        }
+        for i in 0..bits {
+            input.push((y >> i) & 1 == 1);
+        }
+        let witness = net
+            .witness_from_input_bits(&input, &mut meter())
+            .map_err(|x| x.to_string())?
+            .ok_or_else(|| format!("no witness for x={x} y={y}"))?;
+        let mut z = 0u64;
+        for i in 0..2 * bits {
+            if witness[iface[2 * bits + i]] {
+                z |= 1 << i;
+            }
+        }
+        if z != (x * y) % modulus {
+            return Err(format!(
+                "x={x} y={y}: got {z}, want {}",
+                (x * y) % modulus
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn multiplier_name(mult: Multiplier) -> &'static str {
     match mult {
         Multiplier::Karatsuba => "karatsuba",
         Multiplier::CarrySave => "carrysave",
+        Multiplier::Booth => "booth",
         _ => "schoolbook",
     }
 }
@@ -539,6 +683,7 @@ fn main() {
     let mut wanted: Option<Vec<String>> = None;
     let mut minfill_max_bits = 16usize;
     let mut restarts = 1usize;
+    let mut exact_budget = 0u64;
     let args: Vec<String> = std::env::args().collect();
     let mut i = 1;
     while i < args.len() {
@@ -566,6 +711,26 @@ fn main() {
                 i += 1;
                 restarts = args[i].parse().unwrap_or(1);
             }
+            "--check-mul" => {
+                i += 1;
+                let parts: Vec<&str> = args[i].split(',').collect();
+                let w: usize = parts[0].parse().unwrap_or(8);
+                let mult = match parts.get(1).copied().unwrap_or("schoolbook") {
+                    "booth" => Multiplier::Booth,
+                    "carrysave" => Multiplier::CarrySave,
+                    "karatsuba" => Multiplier::Karatsuba,
+                    _ => Multiplier::Schoolbook,
+                };
+                match check_multiplier(w, mult) {
+                    Ok(()) => println!("check-mul {:?} w={}: OK", mult, w),
+                    Err(err) => println!("check-mul {:?} w={}: {}", mult, w, err),
+                }
+                std::process::exit(0);
+            }
+            "--exact-budget" => {
+                i += 1;
+                exact_budget = args[i].parse().unwrap_or(0);
+            }
             _ => {}
         }
         i += 1;
@@ -582,6 +747,7 @@ fn main() {
                 let mult = match mn.as_str() {
                     "karatsuba" => Multiplier::Karatsuba,
                     "carrysave" => Multiplier::CarrySave,
+                    "booth" => Multiplier::Booth,
                     _ => Multiplier::Schoolbook,
                 };
                 if name.starts_with("mod-") && mn == "karatsuba" && !name.contains("mul") {
@@ -625,6 +791,12 @@ fn main() {
                     64,
                     &[analysis.min_degree.order.clone(), analysis.min_fill.as_ref().map(|r| r.order.clone()).unwrap_or_default()],
                 );
+                let exact = if exact_budget > 0 {
+                    let (lb, ub, done) = exact_treewidth(&graph, exact_budget);
+                    Some((lb, ub, done))
+                } else {
+                    None
+                };
                 let best_upper = [
                     Some(analysis.min_degree.width),
                     analysis.min_fill.as_ref().map(|r| r.width),
@@ -643,6 +815,7 @@ fn main() {
                         "vertices": vertices,
                         "lower_bound": analysis.lower_bound,
                         "pathwidth_ub": pathwidth_ub,
+                        "exact_tw": exact.map(|(lb, ub, done)| json!({"lower": lb, "upper": ub, "proved": done})),
                         "core_mmd_plus": analysis.core_mmd_plus,
                         "min_degree": analysis.min_degree.width,
                         "min_fill": analysis.min_fill.as_ref().map(|r| r.width),

@@ -122,6 +122,162 @@ zero trusted native proofs. The auditor partitions colliding executable-module
 imports into isolated, collision-free batches; all tracked modules remain in
 scope. No new limits, trusted native evaluation or axioms are introduced.
 
+### Coverage threshold and fixed-arity prefix lengths (2026-12-01)
+
+The same module now discharges the canonical coverage theorem's `rootLarge`
+premise along the production schedule. There is an `N` such that for every
+`p` with `N <= Nat.size p`, every `T` satisfying
+`p <= T^(ProductionGrowingSchedule (Nat.size p)+1)` exceeds the exact
+canonical root threshold. This endpoint does not assume the threshold it
+proves. It does not discharge the other curve, interval, arity or factor-base
+premises of `zmodCanonical_oneTwelfth_machine_coverage_and_draws`.
+
+The threshold envelope raised to `r+1` is at most `2^Z`: use
+`1024(r+2) <= 2^(r+12)`, `r <= Xs(L)`, and
+`6(r+12)(r+2)(r+1) <= 234(r+1)Xs(L)^3 <= Z`.
+For `L >= 4809` and positive scheduled arity, admission gives
+`Z <= L/4809 < L/800`. Mathlib's `Nat.lt_size` supplies the field bound
+when `L = Nat.size p`; eventual schedule growth removes the positive-arity
+premise after a fixed threshold.
+
+For the same fixed arity chosen from the field bit length, every `Good`
+prefix query has encoded length in `[Nat.size p, 10*Nat.size p]`, provided
+`Nat.size p >= 4`. This is an application of the pinned
+`ECDLP.L92.len_red_ub`. It identifies the runtime interface still needed:
+one engine arity must admit all lengths in that interval. Selecting a fresh
+arity from each prefix's length would change the relation problem.
+
+| Statement | Kind / inherited theorem | Formal scope |
+| --- | --- | --- |
+| `scheduled_canonical_threshold_power_bound` | Instance inequality using existing scale/exponent bounds and natural power monotonicity | All `L`; numerical threshold only |
+| `scheduled_canonical_field_large` | Instance: schedule admission at index zero | `L >= 4809`, positive arity, `2^(L/800) <= p` |
+| `scheduled_canonical_root_large` | Endpoint: `canonical_root_threshold_le_of_field_large` unchanged | Same premises and `p <= T^(r+1)` |
+| `scheduled_canonical_field_large_of_bitlength` | Endpoint: `Nat.lt_size` | Large bit length and positive scheduled arity |
+| `scheduled_canonical_root_large_eventually` | Endpoint: existing eventual schedule growth and root-threshold implication | Eventual field bit length; covering-root premise only |
+| `scheduled_prefix_length_window` | Endpoint: `ECDLP.L92.len_red_ub`, existing schedule upper bound | `Good` query, bit length at least four; no runtime claim |
+
+These are instances of natural-number order/power laws and existing coverage
+and encoding contracts; no general asymptotic law or curve model is added.
+The assembly probe is `/workspace/scratch/threshold-probe.lean`. Only the
+admission lemma opens `ProductionStageAdmissible` to extract its index-zero
+clause, and only the prefix-window lemma opens `redInp`/`EdgeInp.len` to read
+the field-length summand. No limit or trusted-native changes are used.
+Validation: integrated build passes 9,702 jobs; the complete gate passes
+1,847 theorem declarations with zero trusted native proofs. All six endpoint
+axiom outputs use only `propext`, `Classical.choice` and `Quot.sound`.
+Receipts: `/workspace/scratch/threshold-proof-gate` and
+`/workspace/scratch/threshold-axioms.log`, code commit `fc3e05a945`.
+
+### One arity across prefix queries (2026-12-01)
+
+`UniformPrefixSchedule` chooses one arity from field bit length `n` by checking
+production admission at every length in `[n,10n]`. A positive admitted stage
+also satisfies `T1(r) <= n`; stage zero is retained for totality on small
+inputs. Every fixed stage is eventually admitted, so the resulting computable
+`PrefixGrowingSchedule` grows without bound.
+
+`prefix_long_engine_runtime` proves: for every `k >= 1`, there is one `C`
+such that, for every input `x` and prefix `tau`, with `n = Nat.size x.1`,
+`n >= 4`, `n >= T1(0)`, and `r = PrefixGrowingSchedule n`, a `Good (r+1)`
+query started in `FrameIn'` executes the direct `engCmd r` in at most
+`C * 2^(n/k)` source steps. The arity is fixed across all prefixes of that
+input. The coefficient is independent of the input, prefix and frame state.
+
+This command omits `engFullH`'s arity-dependent short-input decision tree.
+The source definition `L92_LookOk.lookCmd` embeds a tree whose run theorem
+charges the visited path, not constructing the table. The new threshold guard
+makes the long-engine theorem applicable directly. It does not prove a cost
+bound for constructing the remaining command syntax or computing the outer
+schedule, and it does not claim an executable complete ECDLP implementation.
+Bit simulation, collection, matrix work,
+semantic composition and complete-round charging remain separate obligations.
+
+| Declaration | Instance / inherited theorem | Extra premises or scope |
+| --- | --- | --- |
+| `PrefixStageAdmissible`, `PrefixGrowingSchedule` | Finite Boolean admission, `Nat.findGreatest` | Computable definition; evaluation cost not proved |
+| `prefixGrowingSchedule_admissible_at` | Existing production admission over the finite interval | `n <= L <= 10n` |
+| `prefixGrowingSchedule_long` | New guard read from the admission predicate | `T1(0) <= n` |
+| `prefixGrowingSchedule_eventually_unbounded` | `productionExplicitExponent_eventually_unit`, `Nat.le_findGreatest` | No asymptotic premise added |
+| `prefix_engine_envelope_uniform` | Existing polynomial envelope and `Factoring.Aux.pow_absorb`; finite sums cover small inputs | Uniform over the full prefix-length interval |
+| `prefix_long_engine_runtime` | `L92.len_red_ub`, `concrete_long_engine_uniform_coefficient`, preceding envelope | `Good`, `FrameIn'`, `n >= 4`, `n >= T1(0)`; source execution cost only |
+
+The owning structures are the existing natural-valued engine envelope,
+production-admission predicate and command semantics. The new instance is the
+window schedule. Generic power, division and finite-sum laws are reused as
+stated; no new asymptotic closure law or curve representation is introduced.
+Only the admission facts open the new predicate; the runtime endpoint opens
+`redInp`/`EdgeInp.len` to read their field-length summand. The assembly probe
+`/workspace/scratch/prefix-window-probe.lean` passes at default proof limits.
+Integrated build passes 9,703 jobs; all seven new theorem axiom outputs use
+only `propext`, `Classical.choice` and `Quot.sound`. Receipts:
+`/workspace/scratch/prefix-window-build.log` and
+`/workspace/scratch/prefix-window-axioms.log`. The complete gate passes 1,855 declarations with zero trusted native
+proofs, recorded in `/workspace/scratch/prefix-window-proof-gate` against
+frozen code commit `0ae3000800`. The earlier 1,847-declaration receipt
+predates this module. Lean 4.35.0 and dependency overlays are
+unchanged; no new proof-limit or trusted-native settings are used.
+
+### Coverage and query semantics on the prefix schedule (2026-12-01)
+
+`PrefixCoverageCost` transfers the canonical numeric draw allowance and
+`rootLarge` threshold to `PrefixGrowingSchedule`. It also specializes the
+existing direct-engine value theorem at that schedule. The combined query
+endpoint gives, for each `k >= 1`, constants `N,C` independent of the input,
+prefix and frame: above field bit length `N`, a `Good` query in `FrameIn'`
+returns `0` exactly when `Zc > 0`, and costs at most `C * 2^(n/k)` in the
+source command model. This is the engine's answer convention; the outer
+oracle wrapper translates it.
+
+The numeric product theorem bounds the exact draw allowance times the engine
+envelope for any query length in `[n,10n]`. Its finite supremum is a proof
+bound, not a proposed computation whose evaluation is assumed free. It does
+not count queries per draw or establish collector execution. `rootLarge`
+is one coverage premise; the remaining canonical coverage hypotheses, its
+nonzero j=0 model scope, driver setup, rejected queries, outer schedule/code
+construction, bit simulation and complete-round charging remain explicit
+obligations.
+
+Instance gate: the existing structures are `ProductionStageAdmissible`,
+`ScheduleEventuallyUnbounded`, `AlongScheduleSubexponential` and `EngValGe`.
+Their instance is `PrefixGrowingSchedule`. The owner generalizations below
+remove specialization to the old schedule without changing its public
+wrappers. The only new composition object is the finite supremum of the
+existing numeric engine envelope, assembled with `Finset.Icc` and `Finset.sup`.
+Dependencies run from owner bounds to scheduled draw/root bounds, then the
+window supremum/product, and finally the direct semantic specialization.
+
+| Declaration / claim | Kind, owner and inherited law | Formal scope / fidelity |
+| --- | --- | --- |
+| `production_stage_le_network_scale` | Owner instance obligation in `ScheduledCoverageCost`; existing admission and exponent lower bound | Any admitted stage; zero stage handled separately |
+| `canonical_draw_multiplier_le_engine_value_of_scale` | Owner instance obligation; existing binary multiplier and exponent bounds | Requires `r <= Xs L` |
+| `covering_root_envelope_along_unbounded_schedule` | Owner law; natural division/power bounds | Any eventually-unbounded schedule, no monotonicity premise |
+| `canonical_threshold_power_bound_of_scale`, `canonical_field_large_of_admissible` | Owner instance obligations; existing threshold argument and admission | Scale/admission hypotheses; field comparison requires positive stage and `L >= 4809` |
+| `prefix_draw_multiplier_along_schedule`, `prefix_draw_budget_envelope_along_schedule` | Endpoints; preceding laws and `alongScheduleSubexponential_mul` | Fixed slack, numeric budgets |
+| `prefix_coverage_draws_subexponential` | Endpoint; `minimal_covering_root_binary_bound` | `p <= 2^n`; counts allowance, not executed draws |
+| `prefix_canonical_root_large_eventually` | Endpoint; `canonical_root_threshold_le_of_field_large` | Covering root and sufficiently large field bit length; only rootLarge |
+| `prefix_window_engine_envelope_along_schedule`, `engine_cost_le_prefix_window` | Endpoints; `Finset.sup_le_iff`, `Finset.le_sup` | Numerical supremum over `[n,10n]` |
+| `prefix_draw_query_product_along_schedule`, `prefix_exact_draw_query_product` | Endpoints; existing product closure and root bound | No collector call-count or setup bound |
+| `prefix_long_engine_correct` | Endpoint; `edgeNetValueF_of_core`, `engVal'_longHF` | Good query, FrameIn', positive scheduled arity and long threshold |
+| `prefix_long_engine_correct_and_subexponential` | Endpoint; preceding semantics and `prefix_long_engine_runtime` | One common finite threshold; source command execution only |
+
+Sources checked are the pinned `L104_Engine`, `L104_Final`, `L92_Eng`,
+`MachinePrimeCoverageGrowth`, `ScheduledCoverageCost`, and
+`UniformPrefixSchedule`. KB tooling was unavailable; these primary sources
+were the fallback. No new curve law is introduced. Generalized owner helpers
+are candidates for extraction with the existing shared schedule library.
+The length projection opens only `redInp`/`EdgeInp.len` to read its field
+summand, as in the prior runtime endpoint. Command syntax stays opaque:
+explicit engine arguments and `dsimp only [r]` on the local schedule alias
+avoid deep definitional comparison without increasing proof limits.
+
+Validation: integrated build passes 9,704 jobs; the owner assembly probe and
+integrated semantic specialization type-check. All 15 new declarations use only standard axioms
+(`propext`, `Classical.choice`, `Quot.sound`), inspected in `/workspace/scratch/prefix-coverage-axioms.log`.
+The full strict project audit is pending and will have its own receipt;
+prior receipts do not cover this module. Toolchain Lean 4.35.0, mathlib
+`cfc55fc58714a59dc06e6e79edc6d1d95140d3c2`, and previously disclosed local
+dependency overlays are unchanged.
+
 ## Outcome
 
 The next useful move is not an unrestricted SAT sweep. It is a staged attempt to find a **compressible invariant of the exact boundary tensors** produced by the hashed prime-field ECDLP encoding. The first decisive study is a boundary-tensor flattening-rank census against topology-preserving rewired nulls. It can reject the most direct version of the low-rank hypothesis cheaply, and a positive result tells us which contraction engine to build.
