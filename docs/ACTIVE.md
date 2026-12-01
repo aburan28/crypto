@@ -1152,4 +1152,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Compile elimination-scalar netlist (Codex, started 2026-12-01, branch codex/howell-scalar-netlist-20261201; registration PR #6284)
 
-- [ ] Compile scaled row-difference netlists (Codex, started 2026-12-01, branch codex/howell-scaled-row-netlist-20261201)
+- [x] Compile scaled row-difference netlists (Codex, started 2026-12-01, branch codex/howell-scaled-row-netlist-20261201; registration PR #6286)
