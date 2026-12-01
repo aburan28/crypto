@@ -1268,4 +1268,89 @@ theorem writeWordStore4_gates_le_scheduled {width L : ℕ}
     (writeWordStore4 rowLo rowHi colLo colHi cells newWord).gates ≤ 29 * (L + 1)^2 := by
   rw [writeWordStore4_gates]
   nlinarith
+
+/-! ### Concrete word-store subtraction refinement -/
+
+/-- Four input address wires for the fixed sixteen-word store. -/
+structure StoreAddress4 where
+  rowLo : Bool
+  rowHi : Bool
+  colLo : Bool
+  colHi : Bool
+
+def StoreAddress4.row (a : StoreAddress4) : Fin 4 := wordIndex2 a.rowLo a.rowHi
+def StoreAddress4.col (a : StoreAddress4) : Fin 4 := wordIndex2 a.colLo a.colHi
+
+/-- Read both operands from the old store, subtract modulo N, then replace
+only the destination. Aliased source and destination addresses are allowed.
+No field-to-word conversion is performed by this circuit. -/
+def subtractWordStore4 {width : ℕ} (N : ℕ) (dst src : StoreAddress4)
+    (cells : Fin 4 → Fin 4 → Word width) : Gated (Fin 4 → Fin 4 → Word width) :=
+  let x := readWordStore4 dst.rowLo dst.rowHi dst.colLo dst.colHi cells
+  let y := readWordStore4 src.rowLo src.rowHi src.colLo src.colHi cells
+  let z := modSubWord N x.value y.value
+  let output := writeWordStore4 dst.rowLo dst.rowHi dst.colLo dst.colHi cells z.value
+  ⟨output.value, x.gates + y.gates + z.gates + output.gates⟩
+
+theorem subtractWordStore4_word {width : ℕ} (N : ℕ) (dst src : StoreAddress4)
+    (cells : Fin 4 → Fin 4 → Word width) (r c : Fin 4) :
+    (subtractWordStore4 N dst src cells).value r c =
+      if r = dst.row ∧ c = dst.col
+      then (modSubWord N (cells dst.row dst.col) (cells src.row src.col)).value
+      else cells r c := by
+  simp only [subtractWordStore4, writeWordStore4_value, readWordStore4_value,
+    StoreAddress4.row, StoreAddress4.col]
+  rfl
+
+@[simp] theorem subtractWordStore4_gates {width : ℕ} (N : ℕ) (dst src : StoreAddress4)
+    (cells : Fin 4 → Fin 4 → Word width) :
+    (subtractWordStore4 N dst src cells).gates = 162 * width + 29 := by
+  simp only [subtractWordStore4, readWordStore4_gates, modSubWord_gates,
+    writeWordStore4_gates]
+  omega
+
+/-- Reduced representatives remain reduced after the concrete update. -/
+theorem subtractWordStore4_reduced {width N : ℕ} (dst src : StoreAddress4)
+    (cells : Fin 4 → Fin 4 → Word width) (hN : 0 < N)
+    (hCapacity : 2 * N ≤ 2 ^ width)
+    (hReduced : ∀ r c, wordNat (cells r c) < N) (r c : Fin 4) :
+    wordNat ((subtractWordStore4 N dst src cells).value r c) < N := by
+  rw [subtractWordStore4_word]
+  split
+  · rw [modSubWord_nat _ _ hN hCapacity (hReduced _ _) (hReduced _ _)]
+    exact Nat.mod_lt _ hN
+  · exact hReduced r c
+
+/-- The actual read/arithmetic/write circuit refines a field-store update. -/
+theorem subtractWordStore4_value {width N : ℕ} [NeZero N] (dst src : StoreAddress4)
+    (cells : Fin 4 → Fin 4 → Word width) (hCapacity : 2 * N ≤ 2 ^ width)
+    (hReduced : ∀ r c, wordNat (cells r c) < N) (r c : Fin 4) :
+    wordValueMod N ((subtractWordStore4 N dst src cells).value r c) =
+      if r = dst.row ∧ c = dst.col then
+        wordValueMod N (cells dst.row dst.col) - wordValueMod N (cells src.row src.col)
+      else wordValueMod N (cells r c) := by
+  rw [subtractWordStore4_word]
+  split
+  · unfold wordValueMod
+    rw [modSubWord_nat _ _ (NeZero.pos N) hCapacity (hReduced _ _) (hReduced _ _),
+      ZMod.natCast_mod]
+    simp [Nat.cast_sub (hReduced src.row src.col).le, sub_eq_add_neg]
+  · rfl
+
+/-- Canonical field inputs satisfy the invariant required by subsequent updates.
+Encoding is an initial representation relation, with no free runtime conversion claimed. -/
+theorem canonicalStore_reduced {N : ℕ} [NeZero N] (values : Fin 4 → Fin 4 → ZMod N)
+    (r c : Fin 4) : wordNat (canonicalResidueWord (values r c)) < N := by
+  rw [canonicalResidueWord_nat]
+  exact (values r c).val_lt
+
+theorem subtractCanonicalStore_value {N : ℕ} [NeZero N] (dst src : StoreAddress4)
+    (values : Fin 4 → Fin 4 → ZMod N) (r c : Fin 4) :
+    wordValueMod N ((subtractWordStore4 N dst src
+      (fun r c => canonicalResidueWord (values r c))).value r c) =
+      if r = dst.row ∧ c = dst.col then values dst.row dst.col - values src.row src.col
+      else values r c := by
+  rw [subtractWordStore4_value dst src _ (canonicalResidueWord_capacity N)
+    (canonicalStore_reduced values)]
+  simp [wordValueMod, canonicalResidueWord_nat]
 end TensorBoundaryBounds.PrimeModularGates
