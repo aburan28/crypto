@@ -813,4 +813,77 @@ theorem concretePrimeModHowell_bit_bounds_imply_adapter_subexponential
     otherBound 29 2 addSubNegBound primeModMulGateCost_le_lengthQuadratic
     zeroTestBound writeBound conversionBound
 
+def anyBits : List Bool → Gated Bool
+  | [] => ⟨false, 0⟩
+  | b :: bits =>
+    let tail := anyBits bits
+    let result := emitOr b tail.value
+    ⟨result.value, tail.gates + result.gates⟩
+
+def zeroBits (bits : List Bool) : Gated Bool :=
+  let any := anyBits bits
+  let result := emitXor any.value true
+  ⟨result.value, any.gates + result.gates⟩
+
+theorem anyBits_gates (bits : List Bool) :
+    (anyBits bits).gates = bits.length := by
+  induction bits with
+  | nil => rfl
+  | cons b bits ih => simp [anyBits, emitOr, ih]
+
+theorem anyBits_false (bits : List Bool) :
+    (anyBits bits).value = false ↔ decode bits = 0 := by
+  induction bits with
+  | nil => simp [anyBits, decode]
+  | cons b bits ih =>
+    cases b <;> simp [anyBits, emitOr, decode, ih] <;> omega
+
+theorem zeroBits_correct (bits : List Bool) :
+    (zeroBits bits).value = true ↔ decode bits = 0 := by
+  have h := anyBits_false bits
+  cases hv : (anyBits bits).value <;> simp_all [zeroBits, emitXor]
+
+theorem zeroBits_gates (bits : List Bool) :
+    (zeroBits bits).gates = bits.length + 1 := by
+  simp [zeroBits, emitXor, anyBits_gates]
+
+
+def zeroWord {width : ℕ} (word : Word width) : Gated Bool :=
+  zeroBits word.val
+
+theorem zeroWord_correct {width : ℕ} (word : Word width) :
+    (zeroWord word).value = true ↔ wordNat word = 0 := by
+  exact zeroBits_correct word.val
+
+@[simp] theorem zeroWord_gates {width : ℕ} (word : Word width) :
+    (zeroWord word).gates = width + 1 := by
+  simpa only [zeroWord, word.property] using zeroBits_gates word.val
+
+/-- Gate price for a zero test on an L-bit word. -/
+def PrimeZeroTestGateCost (_m L : ℕ) : ℕ := L + 1
+
+theorem zeroWord_gates_le_scheduled {width : ℕ} (word : Word width)
+    (m L : ℕ) (hWidth : width ≤ L) :
+    (zeroWord word).gates ≤ PrimeZeroTestGateCost m L := by
+  rw [zeroWord_gates]
+  exact Nat.add_le_add_right hWidth 1
+
+theorem primeZeroTestGateCost_le_lengthQuadratic (m L : ℕ) :
+    PrimeZeroTestGateCost m L ≤ 29 * (L + 1) ^ 2 := by
+  unfold PrimeZeroTestGateCost
+  nlinarith
+
+theorem fourRowConcretePrimeModZeroHowell_along_production_schedule
+    (addSubNegBitCost writeBitCost conversionBitCost : ℕ → ℕ → ℕ)
+    (addSubNegBound : ∀ m L, addSubNegBitCost m L ≤ 29 * (L + 1) ^ 2)
+    (writeBound : ∀ m L, writeBitCost m L ≤ 29 * (L + 1) ^ 2)
+    (conversionBound : ∀ m L, conversionBitCost m L ≤ 29 * (L + 1) ^ 2) :
+    AlongScheduleSubexponential
+      (FourRowFermatHowellScheduledBitWork addSubNegBitCost
+        PrimeModMulGateCost PrimeZeroTestGateCost writeBitCost conversionBitCost)
+      ProductionGrowingSchedule := by
+  exact fourRowConcretePrimeModHowell_along_production_schedule
+    addSubNegBitCost PrimeZeroTestGateCost writeBitCost conversionBitCost
+    addSubNegBound primeZeroTestGateCost_le_lengthQuadratic writeBound conversionBound
+
 end TensorBoundaryBounds.PrimeModularGates
