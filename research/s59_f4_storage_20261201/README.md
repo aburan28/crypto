@@ -153,3 +153,34 @@ The raw workspace archive is `s59-residual-replay.tar.gz`, SHA-256
 It contains the fixed manifest, the two fresh seeds, the per-process
 records and stage traces, the complete control repeats, and the memory
 mapping samples.
+
+## Focused wide Fp64 pilot
+
+Set `PKM_TOWER_WIDE_FP64_ONLY` at build time to retain only the existing wide
+Fp64 solver in the pilot executable. Use `--builder wide --engine generic`
+and a prime whose selected backend is Fp64. The focused executable rejects
+other builders, engines and backends. Leave the environment variable unset
+for the general pilot, including its P-521 and legacy u64 paths. The two builds
+share the command parser, target generation, matrix solver and signed oracle.
+
+Build and keep separate copies of both executable variants. The
+`executable` replay comparison disables all optional solver switches.
+
+```sh
+env -u PKM_TOWER_WIDE_FP64_ONLY cargo build --locked --release --example pkm_tower_pilot
+cp target/release/examples/pkm_tower_pilot /tmp/s59-general
+PKM_TOWER_WIDE_FP64_ONLY=1 cargo build --locked --release --example pkm_tower_pilot
+cp target/release/examples/pkm_tower_pilot /tmp/s59-fp64
+cc -O2 -Wall -Wextra research/s59_f4_storage_20261201/measure.c -o /tmp/s59-measure
+taskset -c 0 python3 research/s59_f4_storage_20261201/replay.py \
+  --study executable --split historical --cases s59_registry --rounds 5 \
+  --baseline /tmp/s59-general --candidate /tmp/s59-fp64 \
+  --measure /tmp/s59-measure --out /tmp/s59-fp64-paired
+```
+
+The first comparison used a pinned build revision and identical dependencies.
+On the confirmed S59 repeated solve, peak RSS was 7,572 KiB for the general
+build and 2,652 KiB for the focused build, with identical signed relations
+and solver counters. Relative to the original frozen executable, the focused
+build used 59.4% less repeated-run peak RSS. These were local one-worker
+measurements. [Footprint experiment](https://github.com/isogeny-labs/crypto/pull/6309) [pcc:unverified]

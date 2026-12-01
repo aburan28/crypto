@@ -2538,6 +2538,9 @@ fn measure_generic<F: PrimeField>(
     (out, basis)
 }
 
+/// The opt-in build retains the native wide builder and Fp64 solver only.
+const WIDE_FP64_ONLY: bool = option_env!("PKM_TOWER_WIDE_FP64_ONLY").is_some();
+
 /// The tower cells on the wide builder (`pkm_tower_wide`): Kummer and the
 /// Dickson torus, the tower control and the null, `t` upward until a whole
 /// cell stops.
@@ -2600,8 +2603,11 @@ fn run_wide(a: &Args, sink: &mut Sink) {
                         control: wc,
                         t,
                     };
-                    let (rows, finished) =
-                        with_backend!(a.backend, &a.p_big, |f| wide::run_cell(&f, &cell, &wa));
+                    let (rows, finished) = if WIDE_FP64_ONLY {
+                        wide::run_cell(&Fp64::new(u64::try_from(&a.p_big).unwrap()), &cell, &wa)
+                    } else {
+                        with_backend!(a.backend, &a.p_big, |f| wide::run_cell(&f, &cell, &wa))
+                    };
                     for r in rows {
                         sink.push(r);
                     }
@@ -3784,8 +3790,7 @@ fn aux_search(path: &str) {
     }
 }
 
-fn main() {
-    let argv: Vec<String> = std::env::args().collect();
+fn run_special(argv: &[String]) -> bool {
     if let Some(i) = argv.iter().position(|x| x == "--export-magma-rows") {
         let files: Vec<String> = argv[i + 1].split(',').map(String::from).collect();
         let j = argv
@@ -3793,31 +3798,23 @@ fn main() {
             .position(|x| x == "--export-dir")
             .expect("--export-dir");
         export_magma_rows(&files, &argv[j + 1]);
-        return;
+        return true;
     }
     if argv.iter().any(|x| x == "--instance") {
-        paper::run(&argv);
-        return;
+        paper::run(argv);
+        return true;
     }
     if let Some(i) = argv.iter().position(|x| x == "--aux-search") {
         aux_search(&argv[i + 1]);
-        return;
+        return true;
     }
-    let a = parse_args();
-    let started = Instant::now();
-    let mut sink = Sink {
-        rows: Vec::new(),
-        file: a
-            .out
-            .as_ref()
-            .map(|path| File::create(path).expect("create --out")),
-    };
-    if a.wide {
-        run_wide(&a, &mut sink);
-    }
+    false
+}
+
+fn run_narrow(a: &Args, sink: &mut Sink) {
     // The tower systems and their naive and null controls, t upward until
     // a whole cell times out.
-    for &kind in a.kinds.iter().filter(|_| !a.wide) {
+    for &kind in &a.kinds {
         for &m in &a.ms {
             let max_t = match m {
                 2 => a.max_t,
@@ -3850,7 +3847,7 @@ fn main() {
                         t,
                         g: 1,
                     };
-                    if !run_cell(&cell, &a, &mut sink) {
+                    if !run_cell(&cell, a, sink) {
                         eprintln!(
                             "-- {} m={m} {}: every run at t = {t} timed out; stopping",
                             kind.name(),
@@ -3863,7 +3860,7 @@ fn main() {
         }
     }
     // The generator-count ladder, on planted targets.
-    for &kind in a.kinds.iter().filter(|_| !a.wide) {
+    for &kind in &a.kinds {
         for &t in &a.ladder_ts {
             for &g in &a.ladder_gs {
                 let cell = Cell {
@@ -3873,9 +3870,40 @@ fn main() {
                     t,
                     g,
                 };
-                run_cell(&cell, &a, &mut sink);
+                run_cell(&cell, a, sink);
             }
         }
+    }
+}
+
+fn main() {
+    let argv: Vec<String> = std::env::args().collect();
+    if !WIDE_FP64_ONLY && run_special(&argv) {
+        return;
+    }
+    let a = parse_args();
+    if WIDE_FP64_ONLY {
+        assert!(
+            a.wide && matches!(a.engine, Engine::Generic),
+            "this build needs --builder wide --engine generic"
+        );
+        assert!(
+            a.p_big.bits() <= 63 && resolve_backend(a.backend, &a.p_big) == Backend::Fp64,
+            "this build needs a prime using the Fp64 backend"
+        );
+    }
+    let started = Instant::now();
+    let mut sink = Sink {
+        rows: Vec::new(),
+        file: a
+            .out
+            .as_ref()
+            .map(|path| File::create(path).expect("create --out")),
+    };
+    if WIDE_FP64_ONLY || a.wide {
+        run_wide(&a, &mut sink);
+    } else {
+        run_narrow(&a, &mut sink);
     }
     let rows = &sink.rows;
     let summary = json!({
