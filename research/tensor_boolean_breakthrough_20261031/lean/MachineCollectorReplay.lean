@@ -174,6 +174,37 @@ theorem recoverCertificate_sound (nu : Nat) (history : List Answer) (selected : 
         c.inverse c.kernel c.projected c.scalar good.2
     · contradiction
 
+/-- Parse the exact space-delimited C record using the same natural-number
+parser as the remaining transcript fields. Empty tokens are rejected. -/
+def parseCertificateRecord (record : String) : Option (List Nat) :=
+  match record.splitOn " " with
+  | "C" :: fields => fields.mapM String.toNat?
+  | _ => none
+
+/-- Coordinate-input successful recovery from an arbitrary raw C record.
+History/selected rows are checked again by the underlying certificate predicate. -/
+def recoverRecord (x y nu : Nat) (history : List Answer) (selected : List Selected)
+    (record : String) : Option Nat :=
+  match ToyCurve.ofCoords? x y, parseCertificateRecord record with
+  | some target, some fields => recoverCertificate nu history selected target fields
+  | _, _ => none
+
+/-- Any returned scalar corresponds to the input coordinates, without a
+well-formed-record assumption or an assumed final point comparison. -/
+theorem recoverRecord_sound (x y nu : Nat) (history : List Answer) (selected : List Selected)
+    (record : String) (z : Nat)
+    (h : recoverRecord x y nu history selected record = some z) :
+    ToyCurve.ofCoords? x y = some (z • ToyCurve.generator) := by
+  cases hpoint : ToyCurve.ofCoords? x y with
+  | none => simp [recoverRecord, hpoint] at h
+  | some target =>
+    cases hfields : parseCertificateRecord record with
+    | none => simp [recoverRecord, hpoint, hfields] at h
+    | some fields =>
+      simp only [recoverRecord, hpoint, hfields] at h
+      have correct := recoverCertificate_sound nu history selected target fields z h
+      rw [correct]
+
 /-- Check the native inverse/kernel/projection and the actual field Howell
 output, then check the claimed scalar against the typed curve target. -/
 def checkCertificate (nu : Nat) (history : List Answer) (selected : List Selected)
@@ -211,7 +242,14 @@ def checkCertificate (nu : Nat) (history : List Answer) (selected : List Selecte
 
 /-- Local negative controls for strict parsing and accepted-position checking. -/
 def negativeControls : IO Unit := do
+  for bad in ["", "Z 0", "C -1", "C 1 x", "C  1", "C 1 ", " C 1"] do
+    require ((parseCertificateRecord bad).isNone) "malformed raw certificate parsed"
+    require ((recoverRecord 5 1 0 [] [] bad).isNone) "malformed raw record returned scalar"
   let zeroFields := List.replicate 174 0
+  let zeroRecord := "C " ++ String.intercalate " " (zeroFields.map toString)
+  require (parseCertificateRecord zeroRecord == some zeroFields) "valid raw fields rejected"
+  for (x,y) in [(17,1),(1,1)] do
+    require ((recoverRecord x y 0 [] [] zeroRecord).isNone) "invalid coordinates accepted"
   require ((decodeCertificate zeroFields).isSome) "valid field shape rejected"
   for bad in [[], zeroFields.take 173, zeroFields ++ [0],
       zeroFields.set 0 2, zeroFields.set 1 19, zeroFields.set 173 19] do
@@ -383,10 +421,14 @@ def replayText (text : String) : IO Unit := do
         "singularity certificate mismatch"
       singular := singular+1
       pending := false
-    | "C" :: fields =>
+    | "C" :: _ =>
       require (pending && !active) "matrix certificate outside round"
-      let values ← fields.mapM natField
+      let some values := parseCertificateRecord line | throw (IO.userError "invalid raw certificate")
       targetSolved ← checkCertificate nu history selected targetPoint values
+      if targetSolved then
+        let some (x,y) := previous | throw (IO.userError "missing target coordinates")
+        require (recoverRecord x y nu history selected line == some (values[1]?.getD 0))
+          "raw coordinate/certificate recovery mismatch"
       inverses := inverses+1
       if targetSolved then solved := solved+1
       pending := false
