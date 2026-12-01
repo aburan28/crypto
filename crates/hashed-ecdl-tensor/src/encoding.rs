@@ -99,6 +99,11 @@ pub enum Multiplier {
     Karatsuba3,
     /// Karatsuba splitting at one quarter of the word.
     KaratsubaSplit4,
+    /// Carry-save (Wallace/Dadda) column reduction: 3:2 compressors reduce
+    /// the partial-product columns, then one ripple adder. Experimental; it
+    /// exists to measure whether column-organised reduction lowers the
+    /// contraction width relative to the row-ripple schoolbook array.
+    CarrySave,
     /// Per product, whichever of the two gadgets has fewer graph ports for
     /// these operands (their widths and which bits are constants); ties go to
     /// Fourier. Schoolbook wins below roughly 20 bits, Fourier above, so large
@@ -231,6 +236,7 @@ impl Encoder {
             Multiplier::Karatsuba16 => self.karatsuba_multiply_split(a, b, 16, (1, 2), meter),
             Multiplier::Karatsuba3 => self.karatsuba_multiply_split(a, b, 8, (1, 3), meter),
             Multiplier::KaratsubaSplit4 => self.karatsuba_multiply_split(a, b, 8, (1, 4), meter),
+            Multiplier::CarrySave => self.carry_save_multiply(a, b, meter),
             Multiplier::Auto => match self.smaller_multiplier(a, b, meter)? {
                 Multiplier::Schoolbook => self.schoolbook_multiply(a, b, meter),
                 _ => self.integer_multiply(a, b, meter),
@@ -1144,6 +1150,87 @@ impl Encoder {
         self.assert_equal(&Self::pad(&product, sum.width())?, &sum, meter)?;
         self.reused.insert(key, z.clone());
         Ok(z)
+    }
+
+    /// Carry-save (Wallace/Dadda) integer multiplication: partial products are
+    /// reduced column-wise with 3:2 compressors until every column holds at
+    /// most two bits, then one ripple adder produces the product. All gates
+    /// have arity at most five, like the schoolbook gadget. Experimental: it
+    /// measures whether column-organised reduction changes the contraction
+    /// width.
+    pub fn carry_save_multiply(&mut self, a: &Word, b: &Word, meter: &Meter) -> Result<Word> {
+        if a.width() == 0 || b.width() == 0 {
+            return Err(invalid("carry-save input width"));
+        }
+        let total = a
+            .width()
+            .checked_add(b.width())
+            .ok_or_else(|| overflow("carry-save product"))?;
+        // Extra columns absorb the reduction carries; their high bits are
+        // asserted zero before the result is returned.
+        let columns = total + 8;
+        meter.bits(columns, "carry-save columns")?;
+        let mut cols: Vec<Vec<Bit>> = vec![Vec::new(); columns];
+        for j in 0..b.width() {
+            for i in 0..a.width() {
+                let bit = match (a.0[i], b.0[j]) {
+                    (Bit::Constant(false), _) | (_, Bit::Constant(false)) => Bit::Constant(false),
+                    (Bit::Constant(true), other) | (other, Bit::Constant(true)) => other,
+                    (Bit::Signal(_), Bit::Signal(_)) => {
+                        self.and(&Self::slice(a, i, 1), &Self::slice(b, j, 1), meter)?
+                            .0[0]
+                    }
+                };
+                cols[i + j].push(bit);
+            }
+        }
+        // 3:2 compressors; each pass lowers the total number of column bits.
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for c in 0..columns - 1 {
+                while cols[c].len() >= 3 {
+                    let x = cols[c].pop().ok_or_else(|| integrity("carry-save column"))?;
+                    let y = cols[c].pop().ok_or_else(|| integrity("carry-save column"))?;
+                    let z = cols[c].pop().ok_or_else(|| integrity("carry-save column"))?;
+                    let out = self.define(
+                        &[Word(vec![x]), Word(vec![y]), Word(vec![z])],
+                        &[1, 1],
+                        Arc::new(|v, _| {
+                            let sum = v[0].to_u8().unwrap()
+                                + v[1].to_u8().unwrap()
+                                + v[2].to_u8().unwrap();
+                            Ok(vec![BigUint::from(sum & 1), BigUint::from(sum >> 1)])
+                        }),
+                        Some(ValueOperation::IntegerAddBit),
+                        true,
+                        meter,
+                    )?;
+                    cols[c].push(out[0].0[0]);
+                    cols[c + 1].push(out[1].0[0]);
+                    changed = true;
+                }
+            }
+        }
+        let mut row_a = vec![Bit::Constant(false); columns];
+        let mut row_b = vec![Bit::Constant(false); columns];
+        for c in 0..columns {
+            if let Some(first) = cols[c].first() {
+                row_a[c] = *first;
+            }
+            if let Some(second) = cols[c].get(1) {
+                row_b[c] = *second;
+            }
+        }
+        let added = self.integer_add(&Word(row_a), &Word(row_b), meter)?;
+        for i in total..added.width() {
+            self.assert_equal(
+                &Self::slice(&added, i, 1),
+                &Self::constant(1, &BigUint::zero())?,
+                meter,
+            )?;
+        }
+        Ok(Self::slice(&added, 0, total))
     }
 
     /// Optional quadratic-edge schoolbook product with local ripple gates.

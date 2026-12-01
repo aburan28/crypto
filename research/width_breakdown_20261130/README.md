@@ -124,3 +124,26 @@ cargo run --release --manifest-path crates/hashed-ecdl-tensor/Cargo.toml \
   --bin tensor-treewidth -- --bits 8,12,16 --relations xonly-hash \
   --multipliers schoolbook,karatsuba --minfill-max-bits 16 --validate-max-bits 0
 ```
+
+## Carry-save (Wallace/Dadda) layout (2026-12-01)
+
+`Multiplier::CarrySave` reduces the partial-product columns with 3:2
+compressors until every column holds at most two bits, then adds the final two
+rows with one ripple adder. It is validated end-to-end through the relation
+validator at b=8 (`semaev-s3-smallx`, 256 assignments, 4 positives, 0
+mismatches).
+
+| gadget (lower / best upper) | b | schoolbook | carry-save |
+|---|---:|---|---|
+| b-bit integer squaring | 8 | 12 / 42 | 13 / 54 |
+| b-bit integer squaring | 16 | 20 / 126 | 25 / 159 |
+| b×b modular product | 8 | 16 / 48 | 16 / 61 |
+| b×b modular product | 12 | 22 / 118 | 22 / 103 |
+| b×b modular product | 16 | 26 / 143 | 28 / 206 |
+
+Relations: S3 lower 31/37, x-only lower 28/35 at b=12/16 (schoolbook 31/39 and
+27/35). Edges drop where constant products dominate (S3 at b=16: 21,640 →
+15,188), but the width floor does not move. The layout family is exhausted:
+row-ripple array, Karatsuba, unequal-split Karatsuba, Toom evaluation, and
+carry-save all sit at or above the same floor, while the communication bound
+is b/4.

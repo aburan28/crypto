@@ -99,6 +99,7 @@ fn mul(
     let y = Encoder::pad(y, w)?;
     match mult {
         Multiplier::Karatsuba => e.karatsuba_multiply(&x, &y, m),
+        Multiplier::CarrySave => e.carry_save_multiply(&x, &y, m),
         _ => e.schoolbook_multiply(&x, &y, m),
     }
 }
@@ -395,6 +396,7 @@ fn xonly_integer(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter) -> Resul
 fn multiplier_name(mult: Multiplier) -> &'static str {
     match mult {
         Multiplier::Karatsuba => "karatsuba",
+        Multiplier::CarrySave => "carrysave",
         _ => "schoolbook",
     }
 }
@@ -445,10 +447,10 @@ fn main() {
                 }
             }
             for mn in &multiplier_names {
-                let mult = if mn == "karatsuba" {
-                    Multiplier::Karatsuba
-                } else {
-                    Multiplier::Schoolbook
+                let mult = match mn.as_str() {
+                    "karatsuba" => Multiplier::Karatsuba,
+                    "carrysave" => Multiplier::CarrySave,
+                    _ => Multiplier::Schoolbook,
                 };
                 if name.starts_with("mod-") && mn == "karatsuba" && !name.contains("mul") {
                     continue;
