@@ -189,7 +189,7 @@ charges the visited path, not constructing the table. The new threshold guard
 makes the long-engine theorem applicable directly. It does not prove a cost
 bound for constructing the remaining command syntax or computing the outer
 schedule, and it does not claim an executable complete ECDLP implementation.
-Bit simulation, collection, coverage under this new schedule, matrix work,
+Bit simulation, collection, matrix work,
 semantic composition and complete-round charging remain separate obligations.
 
 | Declaration | Instance / inherited theorem | Extra premises or scope |
@@ -211,9 +211,72 @@ Only the admission facts open the new predicate; the runtime endpoint opens
 Integrated build passes 9,703 jobs; all seven new theorem axiom outputs use
 only `propext`, `Classical.choice` and `Quot.sound`. Receipts:
 `/workspace/scratch/prefix-window-build.log` and
-`/workspace/scratch/prefix-window-axioms.log`. The complete gate for this
-module is pending; the 1,847-declaration receipt above predates it. Lean 4.35.0 and dependency overlays are
+`/workspace/scratch/prefix-window-axioms.log`. The complete gate passes 1,855 declarations with zero trusted native
+proofs, recorded in `/workspace/scratch/prefix-window-proof-gate` against
+frozen code commit `0ae3000800`. The earlier 1,847-declaration receipt
+predates this module. Lean 4.35.0 and dependency overlays are
 unchanged; no new proof-limit or trusted-native settings are used.
+
+### Coverage and query semantics on the prefix schedule (2026-12-01)
+
+`PrefixCoverageCost` transfers the canonical numeric draw allowance and
+`rootLarge` threshold to `PrefixGrowingSchedule`. It also specializes the
+existing direct-engine value theorem at that schedule. The combined query
+endpoint gives, for each `k >= 1`, constants `N,C` independent of the input,
+prefix and frame: above field bit length `N`, a `Good` query in `FrameIn'`
+returns `0` exactly when `Zc > 0`, and costs at most `C * 2^(n/k)` in the
+source command model. This is the engine's answer convention; the outer
+oracle wrapper translates it.
+
+The numeric product theorem bounds the exact draw allowance times the engine
+envelope for any query length in `[n,10n]`. Its finite supremum is a proof
+bound, not a proposed computation whose evaluation is assumed free. It does
+not count queries per draw or establish collector execution. `rootLarge`
+is one coverage premise; the remaining canonical coverage hypotheses, its
+nonzero j=0 model scope, driver setup, rejected queries, outer schedule/code
+construction, bit simulation and complete-round charging remain explicit
+obligations.
+
+Instance gate: the existing structures are `ProductionStageAdmissible`,
+`ScheduleEventuallyUnbounded`, `AlongScheduleSubexponential` and `EngValGe`.
+Their instance is `PrefixGrowingSchedule`. The owner generalizations below
+remove specialization to the old schedule without changing its public
+wrappers. The only new composition object is the finite supremum of the
+existing numeric engine envelope, assembled with `Finset.Icc` and `Finset.sup`.
+Dependencies run from owner bounds to scheduled draw/root bounds, then the
+window supremum/product, and finally the direct semantic specialization.
+
+| Declaration / claim | Kind, owner and inherited law | Formal scope / fidelity |
+| --- | --- | --- |
+| `production_stage_le_network_scale` | Owner instance obligation in `ScheduledCoverageCost`; existing admission and exponent lower bound | Any admitted stage; zero stage handled separately |
+| `canonical_draw_multiplier_le_engine_value_of_scale` | Owner instance obligation; existing binary multiplier and exponent bounds | Requires `r <= Xs L` |
+| `covering_root_envelope_along_unbounded_schedule` | Owner law; natural division/power bounds | Any eventually-unbounded schedule, no monotonicity premise |
+| `canonical_threshold_power_bound_of_scale`, `canonical_field_large_of_admissible` | Owner instance obligations; existing threshold argument and admission | Scale/admission hypotheses; field comparison requires positive stage and `L >= 4809` |
+| `prefix_draw_multiplier_along_schedule`, `prefix_draw_budget_envelope_along_schedule` | Endpoints; preceding laws and `alongScheduleSubexponential_mul` | Fixed slack, numeric budgets |
+| `prefix_coverage_draws_subexponential` | Endpoint; `minimal_covering_root_binary_bound` | `p <= 2^n`; counts allowance, not executed draws |
+| `prefix_canonical_root_large_eventually` | Endpoint; `canonical_root_threshold_le_of_field_large` | Covering root and sufficiently large field bit length; only rootLarge |
+| `prefix_window_engine_envelope_along_schedule`, `engine_cost_le_prefix_window` | Endpoints; `Finset.sup_le_iff`, `Finset.le_sup` | Numerical supremum over `[n,10n]` |
+| `prefix_draw_query_product_along_schedule`, `prefix_exact_draw_query_product` | Endpoints; existing product closure and root bound | No collector call-count or setup bound |
+| `prefix_long_engine_correct` | Endpoint; `edgeNetValueF_of_core`, `engVal'_longHF` | Good query, FrameIn', positive scheduled arity and long threshold |
+| `prefix_long_engine_correct_and_subexponential` | Endpoint; preceding semantics and `prefix_long_engine_runtime` | One common finite threshold; source command execution only |
+
+Sources checked are the pinned `L104_Engine`, `L104_Final`, `L92_Eng`,
+`MachinePrimeCoverageGrowth`, `ScheduledCoverageCost`, and
+`UniformPrefixSchedule`. KB tooling was unavailable; these primary sources
+were the fallback. No new curve law is introduced. Generalized owner helpers
+are candidates for extraction with the existing shared schedule library.
+The length projection opens only `redInp`/`EdgeInp.len` to read its field
+summand, as in the prior runtime endpoint. Command syntax stays opaque:
+explicit engine arguments and `dsimp only [r]` on the local schedule alias
+avoid deep definitional comparison without increasing proof limits.
+
+Validation: integrated build passes 9,704 jobs; the owner assembly probe and
+integrated semantic specialization type-check. All 15 new declarations use only standard axioms
+(`propext`, `Classical.choice`, `Quot.sound`), inspected in `/workspace/scratch/prefix-coverage-axioms.log`.
+The full strict project audit is pending and will have its own receipt;
+prior receipts do not cover this module. Toolchain Lean 4.35.0, mathlib
+`cfc55fc58714a59dc06e6e79edc6d1d95140d3c2`, and previously disclosed local
+dependency overlays are unchanged.
 
 ## Outcome
 
