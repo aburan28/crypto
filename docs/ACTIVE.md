@@ -1163,3 +1163,5 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Compile complete one-row clearing (Codex, started 2026-12-01, branch codex/howell-clear-row-netlist-20261201; registration PR #6294)
 
 - [x] Compile complete Howell clearing stage (Codex, started 2026-12-01, branch codex/howell-clear-stage-netlist-20261201)
+
+- [ ] Compile sequential two-stage Howell netlist (Codex, started 2026-12-01, branch codex/howell-two-stage-netlist-20261201)
