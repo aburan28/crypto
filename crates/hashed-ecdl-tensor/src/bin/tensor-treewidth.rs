@@ -645,7 +645,7 @@ fn validate(
                 }
             }
         }
-        Relation::XOnlySmallX => {
+        Relation::XOnlySmallX | Relation::XOnlyHash => {
             // No independent oracle in this harness; the x-only width
             // measurement does not use the validation loop.
         }
