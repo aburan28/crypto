@@ -7,23 +7,26 @@
     "verified-tooling survey lane"
   ],
   "status": "draft",
-  "status_note": "Draft. TODO: pin the cuso commit, freeze PROTOCOL.md, and name an independent check of the asymptotic bound it prints.",
+  "status_note": "Draft, narrowed. The 2026-10-18 note research/s5_small_roots_variants_20261018/README.md settles the adjacent variants on paper (greedy sublattice search, Herrmann–May, non-box bounds, multi-polynomial, the 2026/1027 LP); the upstream cuso binary was never run because it is not installed (research/semaev_alternatives_audit_20261104/README.md). This card is now only that check: run upstream cuso on S3 and S4, and on S5 only within the 1/313 feasible reach. TODO: pin the cuso commit, freeze PROTOCOL.md and name the independent check.",
   "blocked_on": [
     "note:cuso (keeganryan/cuso, ePrint 2024/1577) needs Sage; inputs are the support JSON written by lit2026_w10_coppersmith_bound --part support."
   ],
   "links": {
     "lead": "research/summation_polynomial_alternatives_20261130/SURVEY.md",
     "notes": [
-      "research/summation_polynomial_alternatives_20261130/SURVEY.md#52-lattice-and-coppersmith-methods-on-bounded-roots-recorded-verdict-negative",
+      "research/summation_polynomial_alternatives_20261130/SURVEY.md",
+      "research/summation_polynomial_alternatives_20261130/ADDENDUM_lab_thesaurus_20261201.md",
       "research/lit2026_w10_s5_coppersmith_20261011/README.md",
-      "research/ic_next10_20261014/05-multipoly-lattice/README.md"
+      "research/s5_small_roots_variants_20261018/README.md",
+      "research/prime_s5_small_root_leads_20261028/README.md",
+      "research/semaev_alternatives_audit_20261104/README.md"
     ],
     "prs": [
       6180
     ]
   },
   "question": "Does any Groebner-optimal (non-triangular) shift set reach a delta above 1/6, 1/24, 1/80 on the target-specialised S_3, S_4 and S_5, in the x-encoding and in the elementary-symmetric encoding?",
-  "decision_value": "The recorded W10 closure covers full-rank triangular single-polynomial lattices; Groebner-optimal shifts are the first route its own section 7 leaves open. A value above 1/6 on S_3 beats the recorded closure and locates where its charging argument fails, since that argument assumes each shift's support lies in the monomial set. A value at most 1/6 closes the strongest published non-triangular strategy and shrinks the open list to non-top-corner leading monomials and sublattices.",
+  "decision_value": "A reach above 1/6 on S3 from the published tool would break the 2026-10-18 desk conclusion that the box is closure-optimal and would locate where its argument fails; a value at or below 1/6 closes the published tool as well as the local bound script.",
   "protocol": {
     "path": null,
     "blob": null
