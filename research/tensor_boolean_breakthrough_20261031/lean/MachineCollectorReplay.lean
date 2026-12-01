@@ -129,20 +129,64 @@ theorem acceptedRecoveryCheck_sound (nu : Nat) (history : List Answer) (selected
     (topMatrix history selected) (lowerMatrix history selected) (nu : Int)
     (selectedTags selected) inverse kernel projected z h
 
+/-- The fixed certificate wire layout, decoded once for all stage checks. -/
+structure DecodedCertificate where
+  flag : Nat
+  scalar : ZMod 19
+  inverse : Matrix (Fin 10) (Fin 10) (ZMod 19)
+  kernel : Matrix (Fin 4) (Fin 10 ⊕ Fin 4) (ZMod 19)
+  projected : Matrix (Fin 4) (Fin 4) (ZMod 19)
+
+def decodeCertificate (fields : List Nat) : Option DecodedCertificate :=
+  if fields.length == 174 && fields.all (· < 19) && fields[0]?.getD 2 < 2 then
+    some {
+      flag := fields[0]?.getD 2
+      scalar := (fields[1]?.getD 0 : Nat)
+      inverse := fun i j => (fields[2+i.val*10+j.val]?.getD 0 : Nat)
+      kernel := fun i j => (fields[102+i.val*14+rowNumber j]?.getD 0 : Nat)
+      projected := fun i j => (fields[158+i.val*4+j.val]?.getD 0 : Nat) }
+  else none
+
+/-- Pure successful recovery from arbitrary natural-number certificate fields.
+This endpoint does not assume valid parsing, reduced fields, or final scalar equality. -/
+def recoverCertificate (nu : Nat) (history : List Answer) (selected : List Selected)
+    (target : ToyCurve.Point) (fields : List Nat) : Option Nat :=
+  match decodeCertificate fields with
+  | none => none
+  | some c =>
+    if c.flag = 1 ∧ acceptedRecoveryCheck nu history selected target
+        c.inverse c.kernel c.projected c.scalar = true then some c.scalar.val
+    else none
+
+theorem recoverCertificate_sound (nu : Nat) (history : List Answer) (selected : List Selected)
+    (target : ToyCurve.Point) (fields : List Nat) (z : Nat)
+    (h : recoverCertificate nu history selected target fields = some z) :
+    z • ToyCurve.generator = target := by
+  cases hd : decodeCertificate fields with
+  | none => simp [recoverCertificate, hd] at h
+  | some c =>
+    simp only [recoverCertificate, hd] at h
+    split at h
+    · rename_i good
+      have hz := Option.some.inj h
+      rw [← hz]
+      exact acceptedRecoveryCheck_sound nu history selected target
+        c.inverse c.kernel c.projected c.scalar good.2
+    · contradiction
+
 /-- Check the native inverse/kernel/projection and the actual field Howell
 output, then check the claimed scalar against the typed curve target. -/
 def checkCertificate (nu : Nat) (history : List Answer) (selected : List Selected)
     (target : ToyCurve.Point) (fields : List Nat) : IO Bool := do
-  require (selected.length == 14 && fields.length == 174 && fields.all (· < 19))
-    "invalid matrix certificate shape"
-  let flag := fields[0]?.getD 2
-  let scalar : Nat := fields[1]?.getD 0
-  let inverse : Matrix (Fin 10) (Fin 10) (ZMod 19) :=
-    fun i j => (fields[2+i.val*10+j.val]?.getD 0 : Nat)
-  let kernel : Matrix (Fin 4) (Fin 10 ⊕ Fin 4) (ZMod 19) :=
-    fun i j => (fields[102+i.val*14+rowNumber j]?.getD 0 : Nat)
-  let projected : Matrix (Fin 4) (Fin 4) (ZMod 19) :=
-    fun i j => (fields[158+i.val*4+j.val]?.getD 0 : Nat)
+  require (selected.length == 14) "invalid matrix certificate shape"
+  let decoded ← match decodeCertificate fields with
+    | none => throw (IO.userError "invalid matrix certificate shape")
+    | some c => pure c
+  let flag := decoded.flag
+  let scalar := decoded.scalar.val
+  let inverse := decoded.inverse
+  let kernel := decoded.kernel
+  let projected := decoded.projected
   let top := plantedMatrix nu history selected
   let lower := (lowerMatrix history selected).map (Int.castRingHom (ZMod 19))
   require (MatrixCertificate.inverseCheck top inverse) "inverse certificate mismatch"
@@ -160,14 +204,22 @@ def checkCertificate (nu : Nat) (history : List Answer) (selected : List Selecte
     return false
   else
     require (flag == 1 && recovered == some (scalar : ZMod 19)) "Howell scalar mismatch"
-    require (acceptedRecoveryCheck nu history selected target inverse kernel projected
-      (scalar : ZMod 19))
+    require (recoverCertificate nu history selected target fields == some scalar)
       "combined recovery certificate mismatch"
     require (scalar • ToyCurve.generator == target) "final scalar multiplication mismatch"
     return true
 
 /-- Local negative controls for strict parsing and accepted-position checking. -/
 def negativeControls : IO Unit := do
+  let zeroFields := List.replicate 174 0
+  require ((decodeCertificate zeroFields).isSome) "valid field shape rejected"
+  for bad in [[], zeroFields.take 173, zeroFields ++ [0],
+      zeroFields.set 0 2, zeroFields.set 1 19, zeroFields.set 173 19] do
+    require ((decodeCertificate bad).isNone) "malformed certificate fields accepted"
+    require ((recoverCertificate 0 [] [] ToyCurve.generator bad).isNone)
+      "malformed fields returned a scalar"
+  require ((recoverCertificate 0 [] [] ToyCurve.generator zeroFields).isNone)
+    "failure flag returned a scalar"
   for code in ["", "00", "1", "10000000", "1000000000", "111100000", "1x0000000"] do
     require (!(parseCode code).isOk) s!"malformed code accepted: {code}"
   let answer ← match parseCode "100000110" with
