@@ -2203,4 +2203,159 @@ example : (runCompiled (compileRead4 0 1 ![[2,2],[3,2],[2,3],[3,3]])
     [true,true,false,true]).value = [true,true] := by decide
 example : (runCompiled (compileRead4 0 1 (fun _ => [])) [false,true]).value = [] := by decide
 
+/-! ### Sixteen-cell word-store read compilation -/
+
+structure CompiledRows (n : ℕ) where
+  gates : List Gate
+  outputs : Fin n → List ℕ
+
+/-- Read a common column in all rows, preserving every selected output. -/
+def compileRows (lo hi : ℕ) : {n : ℕ} → (Fin n → Fin 4 → List ℕ) → CompiledRows n
+  | 0, _ => ⟨[], Fin.elim0⟩
+  | n+1, cells =>
+    let tail := compileRows lo hi (fun i : Fin n => cells i.succ)
+    let head := compileRead4 (lo+tail.gates.length) (hi+tail.gates.length)
+      (fun c => shiftRefs (cells 0 c) tail.gates.length)
+    ⟨tail.gates ++ head.gates, Fin.cases head.outputs (fun i => shiftRefs (tail.outputs i) head.gates.length)⟩
+
+theorem compileRows_lengths {n : ℕ} (lo hi width : ℕ) (cells : Fin n → Fin 4 → List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) :
+    (compileRows lo hi cells).gates.length = 9*width*n ∧
+      ∀ r, ((compileRows lo hi cells).outputs r).length = width := by
+  induction n with
+  | zero => simp [compileRows]
+  | succ n ih =>
+    have ht := ih (fun i => cells i.succ) (fun i c => hc i.succ c)
+    have hh := compileRead4_lengths (lo+(compileRows lo hi (fun i : Fin n => cells i.succ)).gates.length)
+      (hi+(compileRows lo hi (fun i : Fin n => cells i.succ)).gates.length) width
+      (fun c => shiftRefs (cells 0 c) (compileRows lo hi (fun i : Fin n => cells i.succ)).gates.length)
+      (by intro c; simp [hc])
+    constructor
+    · simp only [compileRows, List.length_append]
+      rw [hh.1, ht.1]
+      ring
+    · intro r
+      cases r using Fin.cases with
+      | zero => exact hh.2
+      | succ r => simpa only [compileRows, Fin.cases_succ, shiftRefs_length] using ht.2 r
+
+theorem compileRows_value {n : ℕ} (lo hi width : ℕ) (cells : Fin n → Fin 4 → List ℕ)
+    (wires : List Bool) (hc : ∀ r c, (cells r c).length = width) (r : Fin n) :
+    readOutputs (eval (compileRows lo hi cells).gates wires) ((compileRows lo hi cells).outputs r) =
+      readOutputs wires (cells r (PrimeModularGates.wordIndex2 (wires.getD lo false) (wires.getD hi false))) := by
+  induction n with
+  | zero => exact Fin.elim0 r
+  | succ n ih =>
+    cases r using Fin.cases with
+    | zero =>
+      simp only [compileRows, eval_append, Fin.cases_zero]
+      rw [compileRead4_value _ _ width _ _ (by intro c; simp [hc]),
+        eval_getD_old, eval_getD_old, read_shiftRefs]
+    | succ r =>
+      simp only [compileRows, eval_append, Fin.cases_succ]
+      rw [read_shiftRefs]
+      exact ih (fun i => cells i.succ) (fun i c => hc i.succ c) r
+
+theorem compileRows_valid {n : ℕ} (lo hi width size : ℕ) (cells : Fin n → Fin 4 → List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (hlo : lo < size) (hhi : hi < size)
+    (href : ∀ r c, ∀ i ∈ cells r c, i < size) :
+    WellFormed size (compileRows lo hi cells).gates ∧
+      ∀ r, ∀ i ∈ (compileRows lo hi cells).outputs r,
+        i < size+(compileRows lo hi cells).gates.length := by
+  induction n with
+  | zero => exact ⟨trivial, fun r => Fin.elim0 r⟩
+  | succ n ih =>
+    let tail := compileRows lo hi (fun i : Fin n => cells i.succ)
+    have ht := ih (fun i => cells i.succ) (fun i c => hc i.succ c) (fun i c => href i.succ c)
+    have hh := compileRead4_valid (lo+tail.gates.length) (hi+tail.gates.length) width (size+tail.gates.length)
+      (fun c => shiftRefs (cells 0 c) tail.gates.length) (by intro c; simp [hc]) (by omega) (by omega)
+      (fun c => shiftRefs_valid (cells 0 c) size _ (href 0 c))
+    constructor
+    · exact (wellFormed_append _ _ _).mpr ⟨ht.1, hh.1⟩
+    · intro r
+      cases r using Fin.cases with
+      | zero =>
+        intro i hi
+        have h := hh.2 i hi
+        simpa only [compileRows, List.length_append, Nat.add_assoc] using h
+      | succ r =>
+        have h := shiftRefs_valid (tail.outputs r) (size+tail.gates.length)
+          (compileRead4 (lo+tail.gates.length) (hi+tail.gates.length)
+            (fun c => shiftRefs (cells 0 c) tail.gates.length)).gates.length (ht.2 r)
+        simpa only [compileRows, Fin.cases_succ, List.length_append, Nat.add_assoc] using h
+
+/-- Read a sixteen-cell store through four column selectors and one row
+selector. Input materialization and netlist construction are not charged. -/
+def compileReadStore (rowLo rowHi colLo colHi : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) : CompiledWord :=
+  let rows := compileRows colLo colHi cells
+  let final := compileRead4 (rowLo+rows.gates.length) (rowHi+rows.gates.length) rows.outputs
+  ⟨rows.gates ++ final.gates, final.outputs⟩
+
+theorem compileReadStore_lengths (rowLo rowHi colLo colHi width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) :
+    (compileReadStore rowLo rowHi colLo colHi cells).gates.length = 45*width ∧
+    (compileReadStore rowLo rowHi colLo colHi cells).outputs.length = width := by
+  have hr := compileRows_lengths colLo colHi width cells hc
+  have hf := compileRead4_lengths (rowLo+(compileRows colLo colHi cells).gates.length)
+    (rowHi+(compileRows colLo colHi cells).gates.length) width (compileRows colLo colHi cells).outputs hr.2
+  simp only [compileReadStore, List.length_append]
+  rw [hf.1, hf.2, hr.1]
+  constructor
+  · omega
+  · trivial
+
+theorem compileReadStore_value (rowLo rowHi colLo colHi width : ℕ)
+    (cells : Fin 4 → Fin 4 → List ℕ) (wires : List Bool) (hc : ∀ r c, (cells r c).length = width) :
+    readOutputs (eval (compileReadStore rowLo rowHi colLo colHi cells).gates wires)
+      (compileReadStore rowLo rowHi colLo colHi cells).outputs =
+      readOutputs wires (cells
+        (PrimeModularGates.wordIndex2 (wires.getD rowLo false) (wires.getD rowHi false))
+        (PrimeModularGates.wordIndex2 (wires.getD colLo false) (wires.getD colHi false))) := by
+  simp only [compileReadStore, eval_append]
+  rw [compileRead4_value _ _ width _ _ (compileRows_lengths colLo colHi width cells hc).2,
+    eval_getD_old, eval_getD_old, compileRows_value colLo colHi width cells wires hc]
+
+theorem compileReadStore_matches_readWordStore4 {width : ℕ} (rowLo rowHi colLo colHi : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (wires : List Bool) (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val) :
+    (runCompiled (compileReadStore rowLo rowHi colLo colHi refs) wires).value =
+      (PrimeModularGates.readWordStore4 (wires.getD rowLo false) (wires.getD rowHi false)
+        (wires.getD colLo false) (wires.getD colHi false) cells).value.val := by
+  have hlen : ∀ r c, (refs r c).length = width := by
+    intro r c
+    simpa only [readOutputs, List.length_map, (cells r c).property] using congrArg List.length (hc r c)
+  rw [runCompiled_value, compileReadStore_value rowLo rowHi colLo colHi width refs wires hlen,
+    PrimeModularGates.readWordStore4_value, hc]
+
+theorem compileReadStore_valid (rowLo rowHi colLo colHi width size : ℕ)
+    (cells : Fin 4 → Fin 4 → List ℕ) (hc : ∀ r c, (cells r c).length = width)
+    (hrlo : rowLo < size) (hrhi : rowHi < size) (hclo : colLo < size) (hchi : colHi < size)
+    (href : ∀ r c, ∀ i ∈ cells r c, i < size) :
+    WellFormed size (compileReadStore rowLo rowHi colLo colHi cells).gates ∧
+      ∀ i ∈ (compileReadStore rowLo rowHi colLo colHi cells).outputs,
+        i < size+(compileReadStore rowLo rowHi colLo colHi cells).gates.length := by
+  have hr := compileRows_valid colLo colHi width size cells hc hclo hchi href
+  have hf := compileRead4_valid (rowLo+(compileRows colLo colHi cells).gates.length)
+    (rowHi+(compileRows colLo colHi cells).gates.length) width (size+(compileRows colLo colHi cells).gates.length)
+    (compileRows colLo colHi cells).outputs (compileRows_lengths colLo colHi width cells hc).2
+    (by omega) (by omega) hr.2
+  simp only [compileReadStore]
+  constructor
+  · exact (wellFormed_append _ _ _).mpr ⟨hr.1, hf.1⟩
+  · intro i hi
+    have h := hf.2 i hi
+    simpa only [compileReadStore, List.length_append, Nat.add_assoc] using h
+
+theorem compileReadStore_steps_le (rowLo rowHi colLo colHi width : ℕ)
+    (cells : Fin 4 → Fin 4 → List ℕ) (wires : List Bool) (hc : ∀ r c, (cells r c).length = width) :
+    (runCompiled (compileReadStore rowLo rowHi colLo colHi cells) wires).steps ≤
+      2+91*wires.length*width+4095*width^2+228*width := by
+  have h := runCompiled_steps_le (compileReadStore rowLo rowHi colLo colHi cells) wires
+  rw [(compileReadStore_lengths rowLo rowHi colLo colHi width cells hc).1,
+    (compileReadStore_lengths rowLo rowHi colLo colHi width cells hc).2] at h
+  nlinarith
+
+example : (runCompiled (compileReadStore 0 1 2 3 (fun _ _ => []))
+    [false,true,true,false]).value = [] := by decide
+
 end TensorBoundaryBounds.BooleanNetlist
