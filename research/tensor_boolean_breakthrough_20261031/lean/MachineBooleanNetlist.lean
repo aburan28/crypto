@@ -4020,4 +4020,361 @@ theorem compileGuardedStore_matches_muxWord {width : ℕ} (dl dh pl ph empty tru
   simp only [PrimeModularGates.clearRowEnable_value]
   split <;> simp only [hc, hn]
 
+/-! ### Complete one-row clearing -/
+
+def clearRowScalar (f t N dl dh cl ch : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledWord :=
+  let p := compilePivot f t cl ch cells
+  compileEliminationScalar (f+p.gates.length) (t+p.gates.length) N
+    (dl+p.gates.length) (dh+p.gates.length) (cl+p.gates.length) (ch+p.gates.length)
+    (fun r c => shiftRefs (cells r c) p.gates.length) (shiftRefs ones p.gates.length) (shiftRefs mi p.gates.length)
+
+def clearRowX (f t N dl dh cl ch : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledRows 4 :=
+  let p := compilePivot f t cl ch cells
+  let s := clearRowScalar f t N dl dh cl ch cells ones mi
+  let offset := p.gates.length+s.gates.length
+  compileRows (dl+offset) (dh+offset) (fun c r => shiftRefs (cells r c) offset)
+
+def clearRowY (f t N dl dh cl ch : ℕ) (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) : CompiledRows 4 :=
+  let p := compilePivot f t cl ch cells
+  let s := clearRowScalar f t N dl dh cl ch cells ones mi
+  let x := clearRowX f t N dl dh cl ch cells ones mi
+  compileRows (1+s.gates.length+x.gates.length) (0+s.gates.length+x.gates.length)
+    (fun c r => shiftRefs (cells r c) (p.gates.length+s.gates.length+x.gates.length))
+
+def clearRowDifferences (f t N dl dh cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) : CompiledRows 4 :=
+  let p := compilePivot f t cl ch cells
+  let s := clearRowScalar f t N dl dh cl ch cells ones mi
+  let x := clearRowX f t N dl dh cl ch cells ones mi
+  let y := clearRowY f t N dl dh cl ch cells ones mi
+  let offset := p.gates.length+s.gates.length+x.gates.length+y.gates.length
+  compileScaledRows (f+offset) (t+offset) (shiftRefs (s.outputs.take width) (x.gates.length+y.gates.length))
+    (shiftRefs mi offset) (fun c => shiftRefs (x.outputs c) y.gates.length) y.outputs
+
+def clearRowOutput (f t N dl dh cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) : CompiledRows 16 :=
+  let p := compilePivot f t cl ch cells
+  let s := clearRowScalar f t N dl dh cl ch cells ones mi
+  let x := clearRowX f t N dl dh cl ch cells ones mi
+  let y := clearRowY f t N dl dh cl ch cells ones mi
+  let d := clearRowDifferences f t N dl dh cl ch width cells ones mi
+  let sincePivot := s.gates.length+x.gates.length+y.gates.length+d.gates.length
+  let offset := p.gates.length+sincePivot
+  compileGuardedStore (dl+offset) (dh+offset) (1+sincePivot) (0+sincePivot) (2+sincePivot) (t+offset)
+    (fun r c => shiftRefs (cells r c) offset) d.outputs
+
+def compileClearRow (f t N dl dh cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) : CompiledRows 16 :=
+  let p := compilePivot f t cl ch cells
+  let s := clearRowScalar f t N dl dh cl ch cells ones mi
+  let x := clearRowX f t N dl dh cl ch cells ones mi
+  let y := clearRowY f t N dl dh cl ch cells ones mi
+  let d := clearRowDifferences f t N dl dh cl ch width cells ones mi
+  let u := clearRowOutput f t N dl dh cl ch width cells ones mi
+  ⟨p.gates ++ s.gates ++ x.gates ++ y.gates ++ d.gates ++ u.gates, u.outputs⟩
+
+theorem clearRowScalar_lengths (f t N dl dh cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (clearRowScalar f t N dl dh cl ch cells ones mi).gates.length =
+      (58*width*width+3*width)*Nat.size (N-2)+29*width*width+133*width+16 ∧
+    (clearRowScalar f t N dl dh cl ch cells ones mi).outputs.length = width+1 := by
+  apply compileEliminationScalar_lengths
+  · intro r c; simp only [shiftRefs_length, hc]
+  · simp only [shiftRefs_length, ho]
+  · simp only [shiftRefs_length, hm]
+
+theorem clearRowX_lengths (f t N dl dh cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (hc : ∀ r c, (cells r c).length = width) :
+    (clearRowX f t N dl dh cl ch cells ones mi).gates.length = 36*width ∧
+      ∀ c, ((clearRowX f t N dl dh cl ch cells ones mi).outputs c).length = width := by
+  have h := compileRows_lengths
+    (dl+((compilePivot f t cl ch cells).gates.length+(clearRowScalar f t N dl dh cl ch cells ones mi).gates.length))
+    (dh+((compilePivot f t cl ch cells).gates.length+(clearRowScalar f t N dl dh cl ch cells ones mi).gates.length)) width
+    (fun c r => shiftRefs (cells r c) ((compilePivot f t cl ch cells).gates.length+(clearRowScalar f t N dl dh cl ch cells ones mi).gates.length))
+    (by intro c r; simp only [shiftRefs_length, hc])
+  simpa only [clearRowX, Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm] using h
+
+theorem clearRowY_lengths (f t N dl dh cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (hc : ∀ r c, (cells r c).length = width) :
+    (clearRowY f t N dl dh cl ch cells ones mi).gates.length = 36*width ∧
+      ∀ c, ((clearRowY f t N dl dh cl ch cells ones mi).outputs c).length = width := by
+  let p := compilePivot f t cl ch cells
+  let s := clearRowScalar f t N dl dh cl ch cells ones mi
+  let x := clearRowX f t N dl dh cl ch cells ones mi
+  have h := compileRows_lengths (1+s.gates.length+x.gates.length) (0+s.gates.length+x.gates.length) width
+    (fun c r => shiftRefs (cells r c) (p.gates.length+s.gates.length+x.gates.length))
+    (by intro c r; simp only [shiftRefs_length, hc])
+  simpa only [clearRowY, Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm] using h
+
+theorem clearRowDifferences_lengths (f t N dl dh cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (clearRowDifferences f t N dl dh cl ch width cells ones mi).gates.length = 116*width*width+96*width+4 ∧
+      ∀ c, ((clearRowDifferences f t N dl dh cl ch width cells ones mi).outputs c).length = width := by
+  let p := compilePivot f t cl ch cells
+  let s := clearRowScalar f t N dl dh cl ch cells ones mi
+  let x := clearRowX f t N dl dh cl ch cells ones mi
+  let y := clearRowY f t N dl dh cl ch cells ones mi
+  have hs : s.outputs.length = width+1 := (clearRowScalar_lengths f t N dl dh cl ch width cells ones mi hc ho hm).2
+  have hx := (clearRowX_lengths f t N dl dh cl ch width cells ones mi hc).2
+  have hy := (clearRowY_lengths f t N dl dh cl ch width cells ones mi hc).2
+  have hk : (shiftRefs (s.outputs.take width) (x.gates.length+y.gates.length)).length = width := by
+    simp only [shiftRefs_length, List.length_take, hs]; omega
+  have h := compileScaledRows_lengths (f+(p.gates.length+s.gates.length+x.gates.length+y.gates.length))
+    (t+(p.gates.length+s.gates.length+x.gates.length+y.gates.length))
+    (shiftRefs (s.outputs.take width) (x.gates.length+y.gates.length))
+    (shiftRefs mi (p.gates.length+s.gates.length+x.gates.length+y.gates.length))
+    (fun c => shiftRefs (x.outputs c) y.gates.length) y.outputs
+    (by intro c; simp only [shiftRefs_length, hk]; exact hx c)
+    (by intro c; rw [hk]; exact hy c) (by simp only [shiftRefs_length, hk, hm])
+  rw [hk] at h
+  constructor
+  · have h' := h.1
+    dsimp only [clearRowDifferences]
+    rw [h']
+    ring
+  · exact h.2
+
+theorem clearRowOutput_lengths (f t N dl dh cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (clearRowOutput f t N dl dh cl ch width cells ones mi).gates.length = 48*width+25 ∧
+      ∀ i, ((clearRowOutput f t N dl dh cl ch width cells ones mi).outputs i).length = width := by
+  let p := compilePivot f t cl ch cells
+  let s := clearRowScalar f t N dl dh cl ch cells ones mi
+  let x := clearRowX f t N dl dh cl ch cells ones mi
+  let y := clearRowY f t N dl dh cl ch cells ones mi
+  let d := clearRowDifferences f t N dl dh cl ch width cells ones mi
+  let offset := p.gates.length+(s.gates.length+x.gates.length+y.gates.length+d.gates.length)
+  let sincePivot := s.gates.length+x.gates.length+y.gates.length+d.gates.length
+  have h := compileGuardedStore_lengths (dl+offset) (dh+offset) (1+sincePivot) (0+sincePivot) (2+sincePivot) (t+offset)
+    width (fun r c => shiftRefs (cells r c) offset) d.outputs
+    (by intro r c; simp only [shiftRefs_length, hc])
+    (clearRowDifferences_lengths f t N dl dh cl ch width cells ones mi hc ho hm).2
+  simp only [clearRowOutput]
+  with_reducible exact h
+
+theorem compileClearRow_lengths (f t N dl dh cl ch width : ℕ) (cells : Fin 4 → Fin 4 → List ℕ)
+    (ones mi : List ℕ) (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    (compileClearRow f t N dl dh cl ch width cells ones mi).gates.length =
+      (58*width*width+3*width)*Nat.size (N-2)+145*width*width+389*width+61 ∧
+    ∀ i, ((compileClearRow f t N dl dh cl ch width cells ones mi).outputs i).length = width := by
+  constructor
+  · simp only [compileClearRow, List.length_append, compilePivot_length f t cl ch width cells hc,
+      (clearRowScalar_lengths f t N dl dh cl ch width cells ones mi hc ho hm).1,
+      (clearRowX_lengths f t N dl dh cl ch width cells ones mi hc).1,
+      (clearRowY_lengths f t N dl dh cl ch width cells ones mi hc).1,
+      (clearRowDifferences_lengths f t N dl dh cl ch width cells ones mi hc ho hm).1,
+      (clearRowOutput_lengths f t N dl dh cl ch width cells ones mi hc ho hm).1]
+    ring
+  · exact (clearRowOutput_lengths f t N dl dh cl ch width cells ones mi hc ho hm).2
+
+theorem compileEliminationScalar_word {width : ℕ} (f t N rl rh cl ch : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) :
+    readOutputs (eval (compileEliminationScalar f t N rl rh cl ch refs ones mi).gates wires)
+      ((compileEliminationScalar f t N rl rh cl ch refs ones mi).outputs.take width) =
+      (PrimeModularGates.eliminationScalarWordStore4 N (wires.getD rl false) (wires.getD rh false)
+        (wires.getD cl false) (wires.getD ch false) cells).value.1.val := by
+  have h := compileEliminationScalar_value f t N rl rh cl ch refs ones mi wires cells hc hf ht ho hm
+  rw [runCompiled_value] at h
+  change (List.map _ ((compileEliminationScalar f t N rl rh cl ch refs ones mi).outputs.take width)) = _
+  rw [List.map_take]
+  change (readOutputs _ _).take width = _
+  rw [h]
+  let result := (PrimeModularGates.eliminationScalarWordStore4 N (wires.getD rl false) (wires.getD rh false)
+    (wires.getD cl false) (wires.getD ch false) cells).value
+  simpa only [result.1.property] using List.take_left (l₁ := result.1.val) (l₂ := [result.2])
+
+theorem compileClearRow_value {width : ℕ} (f t N dl dh cl ch : ℕ)
+    (refs : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (wires : List Bool)
+    (cells : Fin 4 → Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ r c, readOutputs wires (refs r c) = (cells r c).val)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ho : readOutputs wires ones = (PrimeModularGates.ofNatWord width 1).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) (r c : Fin 4) :
+    readOutputs (eval (compileClearRow f t N dl dh cl ch width refs ones mi).gates wires)
+      ((compileClearRow f t N dl dh cl ch width refs ones mi).outputs (storeIndex r c)) =
+      ((PrimeModularGates.clearOneRowWordStore4 N (wires.getD dl false) (wires.getD dh false)
+        (wires.getD cl false) (wires.getD ch false) cells).value r c).val := by
+  let p := compilePivot f t cl ch refs
+  let s := clearRowScalar f t N dl dh cl ch refs ones mi
+  let x := clearRowX f t N dl dh cl ch refs ones mi
+  let y := clearRowY f t N dl dh cl ch refs ones mi
+  let d := clearRowDifferences f t N dl dh cl ch width refs ones mi
+  let wp := eval p.gates wires
+  let ws := eval s.gates wp
+  let wx := eval x.gates ws
+  let wy := eval y.gates wx
+  let wd := eval d.gates wy
+  let a := (PrimeModularGates.pivotAddressWordStore4 (wires.getD cl false) (wires.getD ch false) cells).value
+  let k := (PrimeModularGates.eliminationScalarWordStore4 N (wires.getD dl false) (wires.getD dh false)
+    (wires.getD cl false) (wires.getD ch false) cells).value.1
+  let xv := fun c => cells (PrimeModularGates.wordIndex2 (wires.getD dl false) (wires.getD dh false)) c
+  let yv := fun c => cells (PrimeModularGates.wordIndex2 a.1.1 a.1.2) c
+  let dv := (PrimeModularGates.scaledRowWords N k xv yv).value
+  have hlen : ∀ r c, (refs r c).length = width := by
+    intro r c
+    simpa only [readOutputs, List.length_map, (cells r c).property] using congrArg List.length (hc r c)
+  have hp := compilePivot_matches_pivotAddressWordStore4 f t cl ch refs wires cells hc hf ht
+  have hpl : wp.getD 1 false = a.1.1 := congrArg (fun p : (Bool × Bool) × Bool => p.1.1) hp
+  have hph : wp.getD 0 false = a.1.2 := congrArg (fun p : (Bool × Bool) × Bool => p.1.2) hp
+  have hpe : wp.getD 2 false = a.2 := congrArg (fun p : (Bool × Bool) × Bool => p.2) hp
+  have hsw (i : ℕ) : ws.getD (i+(p.gates.length+s.gates.length)) false = wires.getD i false := by
+    simp only [ws, wp, ← Nat.add_assoc, eval_getD_old]
+  have hsr (indices : List ℕ) : readOutputs ws (shiftRefs indices (p.gates.length+s.gates.length)) = readOutputs wires indices :=
+    read_shiftRefs_two p.gates s.gates wires indices
+  have hxr (indices : List ℕ) : readOutputs wx (shiftRefs indices (p.gates.length+s.gates.length+x.gates.length)) = readOutputs wires indices := by
+    simpa only [List.length_append, eval_append] using read_shiftRefs (p.gates++s.gates++x.gates) wires indices
+  have hyr (indices : List ℕ) : readOutputs wy (shiftRefs indices (p.gates.length+s.gates.length+x.gates.length+y.gates.length)) = readOutputs wires indices := by
+    simpa only [List.length_append, eval_append] using read_shiftRefs (p.gates++s.gates++x.gates++y.gates) wires indices
+  have hyw (i : ℕ) : wy.getD (i+(p.gates.length+s.gates.length+x.gates.length+y.gates.length)) false = wires.getD i false := by
+    simp only [wy, wx, ws, wp, ← Nat.add_assoc, eval_getD_old]
+  have hs : readOutputs ws (s.outputs.take width) = k.val := by
+    have h := compileEliminationScalar_word (f+p.gates.length) (t+p.gates.length) N
+      (dl+p.gates.length) (dh+p.gates.length) (cl+p.gates.length) (ch+p.gates.length)
+      (fun r c => shiftRefs (refs r c) p.gates.length) (shiftRefs ones p.gates.length) (shiftRefs mi p.gates.length)
+      wp cells (by intro r c; rw [read_shiftRefs]; exact hc r c)
+      (by rw [eval_getD_old]; exact hf) (by rw [eval_getD_old]; exact ht)
+      (by rw [read_shiftRefs]; exact ho) (by rw [read_shiftRefs]; exact hm)
+    simp only [wp, eval_getD_old] at h
+    exact h
+  have hx (c : Fin 4) : readOutputs wx (x.outputs c) = (xv c).val := by
+    have h := compileRows_value (dl+(p.gates.length+s.gates.length)) (dh+(p.gates.length+s.gates.length)) width
+      (fun c r => shiftRefs (refs r c) (p.gates.length+s.gates.length)) ws
+      (by intro c r; simp only [shiftRefs_length, hlen]) c
+    rw [hsw, hsw, hsr, hc] at h
+    simp only [wx, x, clearRowX]
+    with_reducible exact h
+  have hxw (i : ℕ) : wx.getD (i+s.gates.length+x.gates.length) false = wp.getD i false := by
+    simp only [wx, ws, eval_getD_old]
+  have hy (c : Fin 4) : readOutputs wy (y.outputs c) = (yv c).val := by
+    have h := compileRows_value (1+s.gates.length+x.gates.length) (0+s.gates.length+x.gates.length) width
+      (fun c r => shiftRefs (refs r c) (p.gates.length+s.gates.length+x.gates.length)) wx
+      (by intro c r; simp only [shiftRefs_length, hlen]) c
+    rw [hxw, hxw, hpl, hph, hxr, hc] at h
+    simp only [wy, y, clearRowY]
+    with_reducible exact h
+  have hd (c : Fin 4) : readOutputs wd (d.outputs c) = (dv c).val := by
+    have h := compileScaledRows_matches_scaledRowWords
+      (f+(p.gates.length+s.gates.length+x.gates.length+y.gates.length))
+      (t+(p.gates.length+s.gates.length+x.gates.length+y.gates.length)) N
+      (shiftRefs (s.outputs.take width) (x.gates.length+y.gates.length))
+      (shiftRefs mi (p.gates.length+s.gates.length+x.gates.length+y.gates.length))
+      (fun c => shiftRefs (x.outputs c) y.gates.length) y.outputs wy k xv yv
+      (by rw [hyw]; exact hf) (by rw [hyw]; exact ht)
+      (by rw [read_shiftRefs_two]; exact hs)
+      (by intro c; rw [read_shiftRefs]; exact hx c) hy (by rw [hyr]; exact hm) c
+    simp only [wd, d, clearRowDifferences]
+    with_reducible exact h
+  have hwr (indices : List ℕ) : readOutputs wd
+      (shiftRefs indices (p.gates.length+(s.gates.length+x.gates.length+y.gates.length+d.gates.length))) = readOutputs wires indices := by
+    simpa only [List.length_append, eval_append, Nat.add_assoc] using read_shiftRefs (p.gates++s.gates++x.gates++y.gates++d.gates) wires indices
+  have hww (i : ℕ) : wd.getD (i+(p.gates.length+(s.gates.length+x.gates.length+y.gates.length+d.gates.length))) false = wires.getD i false := by
+    simp only [wd, wy, wx, ws, wp, ← Nat.add_assoc, eval_getD_old]
+  have hpw (i : ℕ) : wd.getD (i+(s.gates.length+x.gates.length+y.gates.length+d.gates.length)) false = wp.getD i false := by
+    simp only [wd, wy, wx, ws, ← Nat.add_assoc, eval_getD_old]
+  have hu := compileGuardedStore_matches_muxWord
+    (dl+(p.gates.length+(s.gates.length+x.gates.length+y.gates.length+d.gates.length)))
+    (dh+(p.gates.length+(s.gates.length+x.gates.length+y.gates.length+d.gates.length)))
+    (1+(s.gates.length+x.gates.length+y.gates.length+d.gates.length))
+    (0+(s.gates.length+x.gates.length+y.gates.length+d.gates.length))
+    (2+(s.gates.length+x.gates.length+y.gates.length+d.gates.length))
+    (t+(p.gates.length+(s.gates.length+x.gates.length+y.gates.length+d.gates.length)))
+    (fun r c => shiftRefs (refs r c) (p.gates.length+(s.gates.length+x.gates.length+y.gates.length+d.gates.length)))
+    d.outputs wd cells dv (by intro r c; rw [hwr]; exact hc r c) hd (by rw [hww]; exact ht) r c
+  rw [hww, hww, hpw, hpw, hpw, hpl, hph, hpe] at hu
+  simp only [compileClearRow, eval_append, clearRowOutput]
+  simpa only [PrimeModularGates.clearOneRowWordStore4, PrimeModularGates.readFourWords_value] using hu
+
+theorem compileClearRow_valid (f t N dl dh cl ch width size : ℕ)
+    (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width)
+    (hf : f < size) (ht : t < size) (hdl : dl < size) (hdh : dh < size) (hcl : cl < size) (hch : ch < size)
+    (href : ∀ r c, ∀ i ∈ cells r c, i < size) (hone : ∀ i ∈ ones, i < size) (hmod : ∀ i ∈ mi, i < size) :
+    WellFormed size (compileClearRow f t N dl dh cl ch width cells ones mi).gates ∧
+      ∀ r, ∀ i ∈ (compileClearRow f t N dl dh cl ch width cells ones mi).outputs r,
+        i < size+(compileClearRow f t N dl dh cl ch width cells ones mi).gates.length := by
+  let p := compilePivot f t cl ch cells
+  let s := clearRowScalar f t N dl dh cl ch cells ones mi
+  let x := clearRowX f t N dl dh cl ch cells ones mi
+  let y := clearRowY f t N dl dh cl ch cells ones mi
+  let d := clearRowDifferences f t N dl dh cl ch width cells ones mi
+  have hp := compilePivot_valid f t cl ch width size cells hc hf ht hcl hch href
+  have hpl : p.gates.length = 40*width+16 := compilePivot_length f t cl ch width cells hc
+  have hs := compileEliminationScalar_valid (f+p.gates.length) (t+p.gates.length) N
+    (dl+p.gates.length) (dh+p.gates.length) (cl+p.gates.length) (ch+p.gates.length) width (size+p.gates.length)
+    (fun r c => shiftRefs (cells r c) p.gates.length) (shiftRefs ones p.gates.length) (shiftRefs mi p.gates.length)
+    (by intro r c; simp [hc]) (by simp [ho]) (by simp [hm])
+    (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+    (fun r c => shiftRefs_valid _ size _ (href r c)) (shiftRefs_valid _ size _ hone) (shiftRefs_valid _ size _ hmod)
+  have hsl : s.outputs.length = width+1 := (clearRowScalar_lengths f t N dl dh cl ch width cells ones mi hc ho hm).2
+  have hx := compileRows_valid (dl+(p.gates.length+s.gates.length)) (dh+(p.gates.length+s.gates.length))
+    width (size+(p.gates.length+s.gates.length))
+    (fun c r => shiftRefs (cells r c) (p.gates.length+s.gates.length))
+    (by intro c r; simp [hc]) (by omega) (by omega)
+    (fun c r => shiftRefs_valid _ size _ (href r c))
+  have hxl : ∀ c, (x.outputs c).length = width := (clearRowX_lengths f t N dl dh cl ch width cells ones mi hc).2
+  have hy := compileRows_valid (1+s.gates.length+x.gates.length) (0+s.gates.length+x.gates.length)
+    width (size+(p.gates.length+s.gates.length+x.gates.length))
+    (fun c r => shiftRefs (cells r c) (p.gates.length+s.gates.length+x.gates.length))
+    (by intro c r; simp [hc]) (by omega) (by omega)
+    (fun c r => shiftRefs_valid _ size _ (href r c))
+  have hyl : ∀ c, (y.outputs c).length = width := (clearRowY_lengths f t N dl dh cl ch width cells ones mi hc).2
+  have hkl : (shiftRefs (s.outputs.take width) (x.gates.length+y.gates.length)).length = width := by
+    simp only [shiftRefs_length, List.length_take, hsl]; omega
+  have hkr : ∀ i ∈ s.outputs.take width, i < size+(p.gates.length+s.gates.length) := by
+    intro i hi
+    have h := hs.2 i (List.mem_of_mem_take hi)
+    simpa only [s, clearRowScalar, p, Nat.add_assoc] using h
+  have hd := compileScaledRows_valid (f+(p.gates.length+s.gates.length+x.gates.length+y.gates.length))
+    (t+(p.gates.length+s.gates.length+x.gates.length+y.gates.length))
+    (size+(p.gates.length+s.gates.length+x.gates.length+y.gates.length))
+    (shiftRefs (s.outputs.take width) (x.gates.length+y.gates.length))
+    (shiftRefs mi (p.gates.length+s.gates.length+x.gates.length+y.gates.length))
+    (fun c => shiftRefs (x.outputs c) y.gates.length) y.outputs
+    (by intro c; simp only [shiftRefs_length, hxl, hkl]) (by intro c; rw [hkl]; exact hyl c)
+    (by simp only [shiftRefs_length, hkl, hm]) (by omega) (by omega)
+    (by simpa only [Nat.add_assoc] using shiftRefs_valid _ (size+(p.gates.length+s.gates.length)) (x.gates.length+y.gates.length) hkr)
+    (shiftRefs_valid _ size _ hmod)
+    (by
+      intro c
+      have hh : ∀ i ∈ x.outputs c, i < size+(p.gates.length+s.gates.length+x.gates.length) := by
+        simpa only [x, clearRowX, p, s, Nat.add_assoc] using hx.2 c
+      have shifted := shiftRefs_valid (x.outputs c) (size+(p.gates.length+s.gates.length+x.gates.length)) y.gates.length hh
+      simpa only [Nat.add_assoc] using shifted)
+    (by intro c; simpa only [y, clearRowY, p, s, x, Nat.add_assoc] using hy.2 c)
+  let sincePivot := s.gates.length+x.gates.length+y.gates.length+d.gates.length
+  let offset := p.gates.length+sincePivot
+  have hu := compileGuardedStore_valid (dl+offset) (dh+offset) (1+sincePivot) (0+sincePivot) (2+sincePivot) (t+offset)
+    width (size+offset) (fun r c => shiftRefs (cells r c) offset) d.outputs
+    (by intro r c; simp only [shiftRefs_length, hc])
+    (clearRowDifferences_lengths f t N dl dh cl ch width cells ones mi hc ho hm).2
+    (by omega) (by omega) (by dsimp only [offset, sincePivot]; omega)
+    (by dsimp only [offset, sincePivot]; omega) (by dsimp only [offset, sincePivot]; omega) (by omega)
+    (fun r c => shiftRefs_valid _ size _ (href r c))
+    (by intro c; simpa only [d, clearRowDifferences, p, s, x, y, offset, sincePivot, Nat.add_assoc] using hd.2 c)
+  constructor
+  · simp only [compileClearRow, wellFormed_append, List.length_append]
+    refine ⟨⟨⟨⟨⟨hp.1, hs.1⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
+    · simpa only [clearRowX, Nat.add_assoc] using hx.1
+    · simpa only [clearRowY, Nat.add_assoc] using hy.1
+    · simpa only [clearRowDifferences, Nat.add_assoc] using hd.1
+    · simpa only [clearRowOutput, offset, sincePivot, Nat.add_assoc] using hu.1
+  · intro r i hi
+    have h := hu.2 r i hi
+    simpa only [compileClearRow, clearRowOutput, offset, sincePivot, List.length_append, Nat.add_assoc] using h
+
+theorem compileClearRow_steps_le (f t N dl dh cl ch width : ℕ)
+    (cells : Fin 4 → Fin 4 → List ℕ) (ones mi : List ℕ) (wires : List Bool)
+    (hc : ∀ r c, (cells r c).length = width) (ho : ones.length = width) (hm : mi.length = width) :
+    let g := (58*width*width+3*width)*Nat.size (N-2)+145*width*width+389*width+61
+    (runCompiled (flattenRows (compileClearRow f t N dl dh cl ch width cells ones mi)) wires).steps ≤
+      2+g*(2*wires.length+2*g+5)+(16*width)*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (flattenRows (compileClearRow f t N dl dh cl ch width cells ones mi)) wires
+  rw [flattenRows_outputs_length _ _ (compileClearRow_lengths f t N dl dh cl ch width cells ones mi hc ho hm).2] at h
+  simpa only [flattenRows, (compileClearRow_lengths f t N dl dh cl ch width cells ones mi hc ho hm).1] using h
+
 end TensorBoundaryBounds.BooleanNetlist
