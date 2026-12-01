@@ -1185,3 +1185,5 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Exercise planted small-factor-base collection and kernel recovery end to end (Codex, started 2026-12-01, branch codex/ecdlp-planted-collector-20261201, PR #6341)
 
 - [x] Replay encoded collector transcripts through exact Lean interfaces (Codex, started 2026-12-01, branch codex/ecdlp-collector-replay-20261201, PR #6345)
+
+- [ ] Check collector point equations with typed Lean elliptic-curve operations (Codex, started 2026-12-01, branch codex/ecdlp-point-replay-20261201)
