@@ -95,3 +95,26 @@ The [correctness records](candidate-correctness.jsonl) identify the tested
 binary. This pass uses one candidate executable for all configurations and
 qualifies correctness only. The held-out seeds remain reserved for the
 frozen-baseline comparison.
+
+## Residual row follow-up
+
+The depth-four S59 traces showed up to 127 residual rows and 5,149 dense
+reducer entries. For this follow-up, the fixture manifest, bounds, deadlines,
+worker count, and group verification remain fixed. The new switches stay
+opt-in while their performance is evaluated.
+
+- `F4_TOWER_STREAM_S_ROWS=1` forms and scatters one S-row at a time, releasing
+  its support and coefficients before forming the next row.
+- `F4_TOWER_COMPACT_RESIDUES=1` stores exact field elements across the parallel
+  to serial boundary when they are smaller than the backend's wide slots.
+  A row with a nonzero coefficient at a newly installed pivot is lifted into
+  a reusable wide buffer and reduced in the original pivot order.
+  Other rows can be normalized directly in field elements.
+
+Run the historical, development, and held-out splits with
+`--study residual --rounds 5` in the command above. Compare the frozen
+executable and a second pass with the candidate executable in both
+`--baseline` and `--candidate`. The latter controls for executable layout
+and isolates the optional changes. Both comparisons test the switches
+individually before the combined configuration. The round count, CPU
+affinity and switch values are recorded alongside the native outputs.

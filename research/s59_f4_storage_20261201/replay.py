@@ -10,13 +10,16 @@ import platform
 import subprocess
 
 
-ARMS = {
-    "baseline": ("0", "0"),
-    "borrow": ("1", "0"),
-    "support": ("0", "1"),
-    "combined": ("1", "1"),
+SWITCHES = {
+    "borrow": "F4_TOWER_BORROW_COEFFICIENTS",
+    "support": "F4_TOWER_SYMBOLIC_SUPPORT_ONLY",
+    "stream": "F4_TOWER_STREAM_S_ROWS",
+    "compact": "F4_TOWER_COMPACT_RESIDUES",
 }
-
+STUDIES = {
+    "storage": ("borrow", "support"),
+    "residual": ("stream", "compact"),
+}
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -25,14 +28,21 @@ def main():
     parser.add_argument("--measure", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--matrix-only", action="store_true")
+    parser.add_argument("--study", choices=tuple(STUDIES), default="storage")
+    parser.add_argument("--rounds", type=int, default=1, help="ABBA rounds per pair")
     parser.add_argument("--split", choices=("historical", "development", "held-out"), required=True)
     args = parser.parse_args()
+    if args.rounds < 1:
+        parser.error("--rounds must be positive")
     manifest = Path(__file__).with_name("panel.json").read_bytes()
     panel = json.loads(manifest)
     args.out.mkdir(parents=True, exist_ok=False)
     binary = {"baseline": args.baseline.resolve(), "candidate": args.candidate.resolve()}
     measure = args.measure.resolve()
     identity = {
+        "study": args.study,
+        "rounds": args.rounds,
+        "cpu_affinity": sorted(os.sched_getaffinity(0)),
         "measure_sha256": hashlib.sha256(measure.read_bytes()).hexdigest(),
         "manifest_sha256": hashlib.sha256(manifest).hexdigest(),
         "binary_sha256": {name: hashlib.file_digest(path.open("rb"), "sha256").hexdigest()
@@ -47,17 +57,19 @@ def main():
         if case["split"] != args.split:
             continue
         for mode, count in (("cold", 1), ("repeated", 16)):
-            for pair in ("borrow", "support", "combined"):
-                for index, arm in enumerate(("baseline", pair, pair, "baseline")):
+            for pair in (*STUDIES[args.study], "combined"):
+                arms = ("baseline", pair, pair, "baseline") * args.rounds
+                for index, arm in enumerate(arms):
                     prefix = args.out / f'{case["name"]}-{mode}-{pair}-{index}-{arm}'
-                    run(panel, case, count, arm, binary, measure, prefix, args.matrix_only)
+                    run(panel, case, count, arm, binary, measure, prefix, args.matrix_only,
+                        args.study)
 
 
-def run(panel, case, count, arm, binary, measure, prefix, matrix_only):
-    borrow, support = ARMS[arm]
+def run(panel, case, count, arm, binary, measure, prefix, matrix_only, study="storage"):
+    active = STUDIES[study] if arm == "combined" else (arm,)
+    switches = {name: "1" if key in active else "0" for key, name in SWITCHES.items()}
     env = dict(os.environ, RAYON_NUM_THREADS=str(panel["workers"]),
-               F4_TOWER_BORROW_COEFFICIENTS=borrow, F4_TOWER_SYMBOLIC_SUPPORT_ONLY=support,
-               PKM_TOWER_RECOVER_M2="0" if matrix_only else "1")
+               PKM_TOWER_RECOVER_M2="0" if matrix_only else "1", **switches)
     argv = [
         str(binary["baseline" if arm == "baseline" else "candidate"]),
         "--p", case["p"], "--engine", "generic", "--builder", "wide",
@@ -78,6 +90,7 @@ def run(panel, case, count, arm, binary, measure, prefix, matrix_only):
     record = {
         "argv": argv, "arm": arm, "case": case["name"], "targets": count * 2,
         "workers": panel["workers"], "measurement_returncode": invocation.returncode,
+        "switches": switches,
     }
     if not usage_path.is_file():
         prefix.with_suffix(".meta.json").write_text(json.dumps(record, indent=2) + "\n")
