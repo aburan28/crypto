@@ -476,10 +476,15 @@ All five named theorem axiom checks pass with only `propext`,
 axioms and the complete driver constructor uses only `propext`. Receipt:
 `/workspace/scratch/command-construction-axioms-only.log`.
 All five arity-0 network fields and the actual engine also compile and traverse
-successfully in isolated controls. The full-command diagnostic timed out;
-its constituent wrappers are being isolated. This is a finite implementation
-limitation, not an asymptotic lower bound. The full strict project audit remains
-pending; focused builds and named axiom checks have completed.
+successfully in isolated controls. The complete arity-0 driver constructor and
+`kmax` traversal pass in 60.72 seconds, with peak child RSS 9,240,040 KiB and
+`kmax = 1544832`. This includes Lean loading/evaluation and is a finite
+construction control, not execution of a decomposition query or a uniform cost
+bound. Receipt: `/workspace/scratch/whole-command-construction-probe.log`.
+Earlier 30/45-second timeouts are retained; the longer successful control does
+not establish a construction defect. The full strict project audit is running
+on frozen source `ee574d1cc35bde6c742f7d51a3dd420dd04b6f49`, with receipts in
+`/workspace/scratch/command-construction-proof-gate`.
 
 
 ## Outcome
