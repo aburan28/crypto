@@ -24,7 +24,8 @@ Previous pinned goal: Develop and independently validate a Rust index-calculus m
 Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrough for the DLP in Jacobians of genus g >= 2 hyperelliptic curves over prime fields: a measured, fully charged improvement in exponent or constant over the lab's best index calculus, and over matched rho where IC already wins. Targets: genus 3 prime-order Jacobians (exponent 1 via a transfer to a plane quartic and Diem's index calculus, against 4/3 for double large prime and 3/2 for rho), genus 2 (no known IC beats rho's exponent, so constants and structure), and the genus-g exponent ladder. (Owner, 2026-11-20. Previous goal, kept for reference: subexponential IC for ordinary elliptic curves over prime fields.)
 
 ## Active items
-- [ ] L1 x C1 isolated wall-time confirmation on a dedicated Runpod CPU pod (Amendment 2 to the frozen l1c1-cost protocol; owner chose Runpod for runs 2026-12-01) (claude, started 2026-12-01, branch aburan28/charming-clarke-qfc2gp)
+- [x] L1 x C1 wall-time replication on a Runpod CPU pod (done 2026-12-01: host turned out to be shared, so INDICATIVE; R_L1C1 wall 0.307, all gates pass; results in l1c1-cost/amendment-2/runs/) (Amendment 2 to the frozen l1c1-cost protocol; owner chose Runpod for runs 2026-12-01) (claude, started 2026-12-01, branch aburan28/charming-clarke-qfc2gp)
+- [x] Reduce the mapped S59 pilot footprint (Codex, completed 2026-12-01). The opt-in Fp64 build in crypto #6314 met the local 50% peak-RSS target. The 20% sustained throughput target remains open. See crypto #6309.
 - [x] L1 x C1 descent-cost run: resume amendment after two container-restart interruptions, then finish the frozen run (done 2026-12-01: 128 targets, every control passed; counted R_L1C1 0.284, L1 and C1 MATERIAL-REDUCTION, COMPOSES; results in research/extension_ic_graph_20261115/leads-20261118/l1c1-cost/runs/) (claude, started 2026-12-01, branch aburan28/charming-clarke-qfc2gp). [pcc:unverified]
 - [x] Optimize and replay generic F4 residual rows on S59 (Codex, completed 2026-12-01, PR #6265). All 33,216 attempted targets retained paired outcomes. The row changes remain opt-in and the local performance targets remain unmet.
 - [x] Compile subtraction with verified no-borrow output (Codex, started 2026-12-01, branch codex/howell-subtract-netlist-20261201)
@@ -1172,3 +1173,13 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Compose full four-row Howell netlist (Codex, started 2026-12-01, branch codex/howell-full-netlist-20261201, PR #6313)
 
 - [x] Implement canonical Howell input layout and entry point (Codex, started 2026-12-01, branch codex/howell-input-layout-20261201, PR #6316)
+
+- [x] Encode Howell netlists in fixed-width bit storage (Codex, started 2026-12-01, branch codex/howell-bit-storage-20261201, PR #6321)
+
+- [x] Implement binary-address wire lookup and bit-list cost refinement (Codex, started 2026-12-01, branch codex/binary-wire-lookup-20261201, PR #6325)
+
+- [x] Execute encoded gates with counted binary-reference lookup (Codex, started 2026-12-01, branch codex/binary-gate-execution-20261201, PR #6326)
+
+- [x] Compose full binary-reference program execution and gathering (Codex, started 2026-12-01, branch codex/binary-program-execution-20261201, PR #6331)
+
+- [ ] Connect concrete binary Howell execution to scheduled polynomial overhead (Codex, started 2026-12-01, branch codex/howell-binary-budget-20261201)
