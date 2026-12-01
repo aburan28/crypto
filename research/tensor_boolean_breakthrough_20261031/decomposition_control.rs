@@ -109,6 +109,70 @@ fn inverse(matrix: &Matrix, w: &mut Work) -> Option<Matrix> {
     }
     Some(inverse)
 }
+// Produce a right-null-vector certificate for a singular square matrix.
+// This additional certificate work is charged to the arithmetic diagnostics.
+fn null_vector(matrix: &Matrix, w: &mut Work) -> Option<Vec<u64>> {
+    let n = matrix.len();
+    let mut a = matrix.clone();
+    let mut pivots = Vec::new();
+    for c in 0..n {
+        let r = pivots.len();
+        let Some(pivot) = (r..n).find(|&i| a[i][c] != 0) else {
+            continue;
+        };
+        a.swap(r, pivot);
+        let scale = scalar_inv(a[r][c], w);
+        for j in c..n {
+            a[r][j] = mul(a[r][j], scale, N, w)
+        }
+        for i in 0..n {
+            if i != r {
+                let factor = a[i][c];
+                for j in c..n {
+                    a[i][j] = (a[i][j] + N - mul(factor, a[r][j], N, w)) % N
+                }
+            }
+        }
+        pivots.push(c);
+    }
+    let free = (0..n).find(|c| !pivots.contains(c))?;
+    let mut v = vec![0; n];
+    v[free] = 1;
+    for (r, &c) in pivots.iter().enumerate().rev() {
+        let sum = (c + 1..n).fold(0, |sum, j| (sum + mul(a[r][j], v[j], N, w)) % N);
+        v[c] = (N - sum) % N;
+    }
+    Some(v)
+}
+fn record_vector(trace: &mut Option<Vec<String>>, kind: &str, values: &[u64]) {
+    if let Some(lines) = trace {
+        let mut line = kind.to_owned();
+        for x in values {
+            write!(&mut line, " {x}").unwrap()
+        }
+        lines.push(line);
+    }
+}
+fn record_certificate(
+    trace: &mut Option<Vec<String>>,
+    result: Option<u64>,
+    inverse: &Matrix,
+    kernel: &Matrix,
+    projected: &Matrix,
+) {
+    if let Some(lines) = trace {
+        let mut line = format!("C {} {}", u8::from(result.is_some()), result.unwrap_or(0));
+        for x in inverse
+            .iter()
+            .flatten()
+            .chain(kernel.iter().flatten())
+            .chain(projected.iter().flatten())
+        {
+            write!(&mut line, " {x}").unwrap();
+        }
+        lines.push(line);
+    }
+}
 fn product(a: &Matrix, b: &Matrix, w: &mut Work) -> Matrix {
     assert!(!b.is_empty());
     assert!(a.iter().all(|row| row.len() == b.len()));
@@ -234,11 +298,24 @@ fn solve_planted_trace(
             lines.push(format!("S {} {}", c.accepted - accepted_before, rows.len()));
         }
         if rows.len() != F + S {
+            record_vector(trace, "X", &[]);
             c.exhausted += 1;
             continue;
         }
         let top = rows[..F].to_vec();
         let Some(inv) = inverse(&top, &mut w) else {
+            let vector = null_vector(&top, &mut w).expect("missing singularity certificate");
+            assert!(vector.iter().any(|&x| x != 0));
+            for row in &top {
+                assert_eq!(
+                    row.iter()
+                        .zip(&vector)
+                        .fold(0, |sum, (&a, &b)| (sum + mul(a, b, N, &mut w)) % N),
+                    0,
+                    "invalid singularity certificate"
+                );
+            }
+            record_vector(trace, "Z", &vector);
             c.singular += 1;
             continue;
         };
@@ -267,10 +344,12 @@ fn solve_planted_trace(
             assert!(relation(row, q, &mut w).is_none(), "kernel row relation")
         }
         let Some(scalar) = howell(mu, &mut w) else {
+            record_certificate(trace, None, &inv, &kernel, &projected);
             c.missing_scalar += 1;
             continue;
         };
         assert_eq!(smul(scalar, P, &mut w), q, "final scalar check");
+        record_certificate(trace, Some(scalar), &inv, &kernel, &projected);
         return Outcome {
             result: Some(Solved {
                 scalar,
