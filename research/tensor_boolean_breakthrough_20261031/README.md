@@ -117,8 +117,10 @@ not a new root algorithm. The pinned `ECDLP.L92.sInf_le_pow` has the related
 
 Toolchain: Lean 4.35.0; mathlib base
 `cfc55fc58714a59dc06e6e79edc6d1d95140d3c2`, with the existing recorded local
-dependency overlays. Replay the project proof gate for the complete source
-inventory. No new limits, trusted native evaluation or axioms are introduced.
+dependency overlays. The complete project proof gate passes: 1,841 audited theorem declarations,
+zero trusted native proofs. The auditor partitions colliding executable-module
+imports into isolated, collision-free batches; all tracked modules remain in
+scope. No new limits, trusted native evaluation or axioms are introduced.
 
 ## Outcome
 
