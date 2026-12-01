@@ -3511,4 +3511,219 @@ theorem compileEliminationScalar_field {width N : ℕ} [NeZero N] [Fact N.Prime]
   rw [compileEliminationScalar_value f t N rl rh cl ch refs ones mi wires cells hc hf ht ho hm, htake]
   exact PrimeModularGates.eliminationScalarWordStore4_value _ _ _ _ cells hCapacity hReduced hNonempty
 
+/-! ### Scaled row differences -/
+
+def scaledDifferenceSub (f t : ℕ) (k x y mi : List ℕ) : CompiledWord :=
+  let p := compileMul f t k mi y
+  compileModSub (f+p.gates.length) (t+p.gates.length)
+    (shiftRefs x p.gates.length) p.outputs (shiftRefs mi p.gates.length)
+
+/-- Compute one coordinate x-k*y from original input wires. -/
+def compileScaledDifference (f t : ℕ) (k x y mi : List ℕ) : CompiledWord :=
+  let p := compileMul f t k mi y
+  let d := scaledDifferenceSub f t k x y mi
+  ⟨p.gates ++ d.gates, d.outputs⟩
+
+theorem compileScaledDifference_lengths (f t : ℕ) (k x y mi : List ℕ)
+    (hx : x.length = k.length) (hy : y.length = k.length) (hm : mi.length = k.length) :
+    (compileScaledDifference f t k x y mi).gates.length = 29*k.length*k.length+24*k.length+1 ∧
+      (compileScaledDifference f t k x y mi).outputs.length = k.length := by
+  have hp := compileMul_lengths f t k mi y hm
+  have hdl := compileModSub_length (f+(compileMul f t k mi y).gates.length)
+    (t+(compileMul f t k mi y).gates.length)
+    (shiftRefs x (compileMul f t k mi y).gates.length) (compileMul f t k mi y).outputs
+    (shiftRefs mi (compileMul f t k mi y).gates.length)
+    (by simp only [shiftRefs_length, hp.2, hx]) (by simp only [shiftRefs_length, hm, hx])
+  have hdo := compileModSub_outputs_length (f+(compileMul f t k mi y).gates.length)
+    (t+(compileMul f t k mi y).gates.length)
+    (shiftRefs x (compileMul f t k mi y).gates.length) (compileMul f t k mi y).outputs
+    (shiftRefs mi (compileMul f t k mi y).gates.length)
+    (by simp only [shiftRefs_length, hp.2, hx]) (by simp only [shiftRefs_length, hm, hx])
+  simp only [compileScaledDifference, scaledDifferenceSub, List.length_append]
+  rw [hdl, hdo, hp.1]
+  simp only [shiftRefs_length, hx, hy]
+  constructor
+  · omega
+  · trivial
+
+theorem compileScaledDifference_value {width : ℕ} (f t N : ℕ) (kr xr yr mi : List ℕ)
+    (wires : List Bool) (k x y : PrimeModularGates.Word width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (hk : readOutputs wires kr = k.val) (hx : readOutputs wires xr = x.val)
+    (hy : readOutputs wires yr = y.val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) :
+    readOutputs (eval (compileScaledDifference f t kr xr yr mi).gates wires)
+      (compileScaledDifference f t kr xr yr mi).outputs =
+      (PrimeModularGates.modSubWord N x (PrimeModularGates.modMulWords N k y).value).value.val := by
+  have hp := compileMul_value f t N kr mi yr wires k hf ht hk hm
+  rw [hy] at hp
+  have hd := compileModSub_matches_modSubWord (f+(compileMul f t kr mi yr).gates.length)
+    (t+(compileMul f t kr mi yr).gates.length) N
+    (shiftRefs xr (compileMul f t kr mi yr).gates.length) (compileMul f t kr mi yr).outputs
+    (shiftRefs mi (compileMul f t kr mi yr).gates.length) (eval (compileMul f t kr mi yr).gates wires)
+    x (PrimeModularGates.modMulWords N k y).value
+    (by rw [eval_getD_old]; exact hf) (by rw [eval_getD_old]; exact ht)
+    (by rw [read_shiftRefs]; exact hx) hp (by rw [read_shiftRefs]; exact hm)
+  rw [runCompiled_value] at hd
+  simpa only [compileScaledDifference, scaledDifferenceSub, eval_append] using hd
+
+theorem compileScaledDifference_valid (f t size : ℕ) (k x y mi : List ℕ)
+    (hxl : x.length = k.length) (_hyl : y.length = k.length) (hml : mi.length = k.length)
+    (hf : f < size) (ht : t < size)
+    (hk : ∀ i ∈ k, i < size) (hx : ∀ i ∈ x, i < size) (hy : ∀ i ∈ y, i < size)
+    (hm : ∀ i ∈ mi, i < size) :
+    WellFormed size (compileScaledDifference f t k x y mi).gates ∧
+      ∀ i ∈ (compileScaledDifference f t k x y mi).outputs,
+        i < size+(compileScaledDifference f t k x y mi).gates.length := by
+  let p := compileMul f t k mi y
+  have hp := compileMul_valid f t size k mi y hml hf ht hk hm hy
+  have hpl := (compileMul_lengths f t k mi y hml).2
+  have hd := compileModSub_valid (f+p.gates.length) (t+p.gates.length) (size+p.gates.length)
+    (shiftRefs x p.gates.length) p.outputs (shiftRefs mi p.gates.length)
+    (by simpa only [shiftRefs_length, hxl] using hpl) (by simp [hml, hxl]) (by omega) (by omega)
+    (shiftRefs_valid _ size _ hx) hp.2 (shiftRefs_valid _ size _ hm)
+  constructor
+  · exact (wellFormed_append _ _ _).mpr ⟨hp.1, hd.1⟩
+  · intro i hi
+    have h := hd.2 i hi
+    simpa only [compileScaledDifference, scaledDifferenceSub, p, List.length_append, Nat.add_assoc] using h
+
+/-- Emit coordinate differences tail first and preserve all resulting words. -/
+def compileScaledRows (f t : ℕ) (k mi : List ℕ) :
+    {n : ℕ} → (Fin n → List ℕ) → (Fin n → List ℕ) → CompiledRows n
+  | 0, _, _ => ⟨[], Fin.elim0⟩
+  | n+1, x, y =>
+    let tail := compileScaledRows f t k mi (fun i : Fin n => x i.succ) (fun i : Fin n => y i.succ)
+    let head := compileScaledDifference (f+tail.gates.length) (t+tail.gates.length)
+      (shiftRefs k tail.gates.length) (shiftRefs (x 0) tail.gates.length)
+      (shiftRefs (y 0) tail.gates.length) (shiftRefs mi tail.gates.length)
+    ⟨tail.gates ++ head.gates, Fin.cases head.outputs (fun i => shiftRefs (tail.outputs i) head.gates.length)⟩
+
+theorem compileScaledRows_lengths {n : ℕ} (f t : ℕ) (k mi : List ℕ) (x y : Fin n → List ℕ)
+    (hx : ∀ r, (x r).length = k.length) (hy : ∀ r, (y r).length = k.length) (hm : mi.length = k.length) :
+    (compileScaledRows f t k mi x y).gates.length = (29*k.length*k.length+24*k.length+1)*n ∧
+      ∀ r, ((compileScaledRows f t k mi x y).outputs r).length = k.length := by
+  induction n with
+  | zero => simp [compileScaledRows]
+  | succ n ih =>
+    let tail := compileScaledRows f t k mi (fun i : Fin n => x i.succ) (fun i : Fin n => y i.succ)
+    have htail := ih (fun i => x i.succ) (fun i => y i.succ) (fun i => hx i.succ) (fun i => hy i.succ)
+    have hhead := compileScaledDifference_lengths (f+tail.gates.length) (t+tail.gates.length)
+      (shiftRefs k tail.gates.length) (shiftRefs (x 0) tail.gates.length)
+      (shiftRefs (y 0) tail.gates.length) (shiftRefs mi tail.gates.length)
+      (by simp [hx]) (by simp [hy]) (by simp [hm])
+    simp only [shiftRefs_length] at hhead
+    constructor
+    · simp only [compileScaledRows, List.length_append]
+      rw [hhead.1, htail.1]
+      ring
+    · intro r
+      cases r using Fin.cases with
+      | zero => exact hhead.2
+      | succ r => simpa only [compileScaledRows, Fin.cases_succ, shiftRefs_length] using htail.2 r
+
+theorem compileScaledRows_value {n width : ℕ} (f t N : ℕ) (kr mi : List ℕ) (xr yr : Fin n → List ℕ)
+    (wires : List Bool) (k : PrimeModularGates.Word width) (x y : Fin n → PrimeModularGates.Word width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (hk : readOutputs wires kr = k.val) (hx : ∀ r, readOutputs wires (xr r) = (x r).val)
+    (hy : ∀ r, readOutputs wires (yr r) = (y r).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) (r : Fin n) :
+    readOutputs (eval (compileScaledRows f t kr mi xr yr).gates wires)
+      ((compileScaledRows f t kr mi xr yr).outputs r) =
+      (PrimeModularGates.modSubWord N (x r) (PrimeModularGates.modMulWords N k (y r)).value).value.val := by
+  induction n with
+  | zero => exact Fin.elim0 r
+  | succ n ih =>
+    cases r using Fin.cases with
+    | zero =>
+      simp only [compileScaledRows, eval_append, Fin.cases_zero]
+      rw [compileScaledDifference_value _ _ N _ _ _ _ _ k (x 0) (y 0)
+        (by rw [eval_getD_old]; exact hf) (by rw [eval_getD_old]; exact ht)
+        (by rw [read_shiftRefs]; exact hk) (by rw [read_shiftRefs]; exact hx 0)
+        (by rw [read_shiftRefs]; exact hy 0) (by rw [read_shiftRefs]; exact hm)]
+    | succ r =>
+      simp only [compileScaledRows, eval_append, Fin.cases_succ]
+      rw [read_shiftRefs]
+      exact ih (fun i => xr i.succ) (fun i => yr i.succ) (fun i => x i.succ) (fun i => y i.succ)
+        (fun i => hx i.succ) (fun i => hy i.succ) r
+
+theorem compileScaledRows_valid {n : ℕ} (f t size : ℕ) (k mi : List ℕ) (x y : Fin n → List ℕ)
+    (hxl : ∀ r, (x r).length = k.length) (hyl : ∀ r, (y r).length = k.length) (hml : mi.length = k.length)
+    (hf : f < size) (ht : t < size) (hk : ∀ i ∈ k, i < size) (hm : ∀ i ∈ mi, i < size)
+    (hx : ∀ r, ∀ i ∈ x r, i < size) (hy : ∀ r, ∀ i ∈ y r, i < size) :
+    WellFormed size (compileScaledRows f t k mi x y).gates ∧
+      ∀ r, ∀ i ∈ (compileScaledRows f t k mi x y).outputs r,
+        i < size+(compileScaledRows f t k mi x y).gates.length := by
+  induction n with
+  | zero => exact ⟨trivial, fun r => Fin.elim0 r⟩
+  | succ n ih =>
+    let tail := compileScaledRows f t k mi (fun i : Fin n => x i.succ) (fun i : Fin n => y i.succ)
+    have htail := ih (fun i => x i.succ) (fun i => y i.succ) (fun i => hxl i.succ) (fun i => hyl i.succ)
+      (fun i => hx i.succ) (fun i => hy i.succ)
+    have hhead := compileScaledDifference_valid (f+tail.gates.length) (t+tail.gates.length) (size+tail.gates.length)
+      (shiftRefs k tail.gates.length) (shiftRefs (x 0) tail.gates.length)
+      (shiftRefs (y 0) tail.gates.length) (shiftRefs mi tail.gates.length)
+      (by simp [hxl]) (by simp [hyl]) (by simp [hml]) (by omega) (by omega)
+      (shiftRefs_valid _ size _ hk) (shiftRefs_valid _ size _ (hx 0))
+      (shiftRefs_valid _ size _ (hy 0)) (shiftRefs_valid _ size _ hm)
+    constructor
+    · exact (wellFormed_append _ _ _).mpr ⟨htail.1, hhead.1⟩
+    · intro r
+      cases r using Fin.cases with
+      | zero =>
+        intro i hi
+        have h := hhead.2 i hi
+        simpa only [compileScaledRows, List.length_append, Nat.add_assoc] using h
+      | succ r =>
+        have h := shiftRefs_valid (tail.outputs r) (size+tail.gates.length)
+          (compileScaledDifference (f+tail.gates.length) (t+tail.gates.length)
+            (shiftRefs k tail.gates.length) (shiftRefs (x 0) tail.gates.length)
+            (shiftRefs (y 0) tail.gates.length) (shiftRefs mi tail.gates.length)).gates.length (htail.2 r)
+        simpa only [compileScaledRows, Fin.cases_succ, List.length_append, Nat.add_assoc] using h
+
+theorem compileScaledRows_matches_scaledRowWords {width : ℕ} (f t N : ℕ) (kr mi : List ℕ)
+    (xr yr : Fin 4 → List ℕ) (wires : List Bool)
+    (k : PrimeModularGates.Word width) (x y : Fin 4 → PrimeModularGates.Word width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (hk : readOutputs wires kr = k.val) (hx : ∀ r, readOutputs wires (xr r) = (x r).val)
+    (hy : ∀ r, readOutputs wires (yr r) = (y r).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val) (r : Fin 4) :
+    readOutputs (eval (compileScaledRows f t kr mi xr yr).gates wires)
+      ((compileScaledRows f t kr mi xr yr).outputs r) =
+      ((PrimeModularGates.scaledRowWords N k x y).value r).val :=
+  compileScaledRows_value f t N kr mi xr yr wires k x y hf ht hk hx hy hm r
+
+theorem compileScaledRows_field {width N : ℕ} [NeZero N] (f t : ℕ) (kr mi : List ℕ)
+    (xr yr : Fin 4 → List ℕ) (wires : List Bool)
+    (k : PrimeModularGates.Word width) (x y : Fin 4 → PrimeModularGates.Word width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (hk : readOutputs wires kr = k.val) (hx : ∀ r, readOutputs wires (xr r) = (x r).val)
+    (hy : ∀ r, readOutputs wires (yr r) = (y r).val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val)
+    (hCapacity : 2*N ≤ 2^width) (hkr : PrimeModularGates.wordNat k < N)
+    (hxr : ∀ r, PrimeModularGates.wordNat (x r) < N) (r : Fin 4) :
+    (PrimeModularGates.decode (readOutputs (eval (compileScaledRows f t kr mi xr yr).gates wires)
+      ((compileScaledRows f t kr mi xr yr).outputs r)) : ZMod N) =
+      PrimeModularGates.wordValueMod N (x r) -
+        PrimeModularGates.wordValueMod N k * PrimeModularGates.wordValueMod N (y r) := by
+  rw [compileScaledRows_matches_scaledRowWords f t N kr mi xr yr wires k x y hf ht hk hx hy hm r]
+  exact PrimeModularGates.scaledRowWords_value k x y hCapacity hkr hxr r
+
+theorem compileScaledRows_four_length (f t : ℕ) (k mi : List ℕ) (x y : Fin 4 → List ℕ)
+    (hx : ∀ r, (x r).length = k.length) (hy : ∀ r, (y r).length = k.length) (hm : mi.length = k.length) :
+    (compileScaledRows f t k mi x y).gates.length = 116*k.length*k.length+96*k.length+4 := by
+  rw [(compileScaledRows_lengths f t k mi x y hx hy hm).1]
+  ring
+
+theorem compileScaledRows_steps_le {n : ℕ} (f t : ℕ) (k mi : List ℕ) (x y : Fin n → List ℕ)
+    (wires : List Bool) (hx : ∀ r, (x r).length = k.length) (hy : ∀ r, (y r).length = k.length)
+    (hm : mi.length = k.length) :
+    let w := k.length
+    let g := (29*w*w+24*w+1)*n
+    (runCompiled (flattenRows (compileScaledRows f t k mi x y)) wires).steps ≤
+      2+g*(2*wires.length+2*g+5)+(n*w)*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (flattenRows (compileScaledRows f t k mi x y)) wires
+  rw [flattenRows_outputs_length _ _ (compileScaledRows_lengths f t k mi x y hx hy hm).2] at h
+  simpa only [flattenRows, (compileScaledRows_lengths f t k mi x y hx hy hm).1] using h
+
 end TensorBoundaryBounds.BooleanNetlist
