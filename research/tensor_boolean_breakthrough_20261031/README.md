@@ -657,7 +657,8 @@ expression resource module. KB remains unavailable; these primary sources
 are the fallback. The complete 23-statement assembly probe passes at default
 limits after the instance repair. The integrated build passes 9,566 jobs;
 all 23 named axiom checks pass with only `propext`, `Classical.choice` and
-`Quot.sound`. The new full audit is running on frozen source
+`Quot.sound`. The full strict audit passed **1,961 declarations, zero failures,
+zero trusted native proofs**, terminal `EXIT 0`, on frozen source
 `4ce5eedfe8acbc7415346c4f6c5150753a16eb91`; status is
 `/workspace/scratch/network-size-gate.status` and receipts are under
 `/workspace/scratch/network-size-proof-gate`. Focused receipts:
@@ -666,11 +667,57 @@ all 23 named axiom checks pass with only `propext`, `Classical.choice` and
 `/workspace/scratch/network-resources-axioms.log`.
 
 `SizeOf` includes numeric syntax fields; these are not construction-time,
-execution-time or binary-encoding-length bounds. The remaining network fields
-are `W`, `l` and `r`. Group search/table composition, whole-command syntax,
+execution-time or binary-encoding-length bounds. W/l/r are covered by the
+following module. Group search/table composition, whole-command syntax,
 schedule/construction execution and one uniform bit machine remain open.
 In particular, the final `Sim.lits` bound must account for constant array
 offsets and relocated called programs, not only scalar/array counts.
+
+### Actual network weight and message resources (2026-12-01)
+
+`ECDLPNetworkRemainderResources` gives exact sizes for the three remaining
+fields of the original `Ereal2Code`: W has its arity-zero baseline plus
+`9857*r`; l and r each have their own baseline plus `48646*r`. The original
+clamped output expression has its baseline plus `11773*r`. Three compiler
+consumers inherit the existing kmax/narrs/nvars bounds without replacing
+network expressions or semantic implementations.
+
+The existing structures are `Ex`, `PEx0`, `PEx`, `Kinds`, `SrcWt` and `NEx`.
+Generated constructor size equations are the floor. Missing owner laws are
+built just before their actual consumers; the assembly uses `Ereal2Code_eq`
+and the original free-space instance. No existing runtime theorem supplies
+these missing syntax identities; they are candidates for the shared owners.
+
+| Owner laws / consumers | Inherited composition | Scope |
+| --- | --- | --- |
+| L76 coordinate sizes; L81 equality, xIn, badE and source sizes | Original coordinate-bit and source-oracle constructors | Source contribution exactly `7*r` |
+| L68 digit size; L73 carry-weight, wtChain and wtEx sizes | Existing PEx0 decoder and dispatch | Both digit decoder occurrences retained |
+| L83 n/l/r/neg expression sizes; L95 epsEx2 size | Existing family dispatch and sign size law | Coefficients 184/150/150/184/184 |
+| L79 faKindEC and midKindEC sizes | Existing shallow-digit gate expressions | Supplied parameter sizes retained in guarded gates |
+| L64 digit, mMsg and msgTest sizes; L73 carry-output and dispatch sizes | Original PEx wrapper and output dispatcher | L64 and L68 remain distinct owners |
+| L96 dummyPEx2_outE and Ereal2Code W/l/r sizes | Original clamped output and concrete projections | All-arity exact affine identities with original instances |
+| L96 Ereal2Code W/l/r compiled-resource bounds | Generic Ex.comp laws applied as stated | Actual compiled literals, arrays and scalar registers |
+
+Primary sources checked: pinned L68_PEx0, L73_Car/Disp2/Asm, L76_Lay/Lay2,
+L81_Cl/Src/SrcSlot, L64_PEx/Rep, L79_KindC, L90_Kind, L83_Mid,
+L95_Par/Real, L96_Real2/NoRdTop, Ex and EngineNet. KB remains unavailable;
+these sources are the fallback. The complete 27-statement assembly probe
+passes (`/workspace/scratch/message-resources-probe-fixed6.status`).
+The integrated build passes 9,567 jobs with no new-module warnings.
+All 30 named axiom checks pass with only propext, Classical.choice and
+Quot.sound. A new full audit follows on frozen integrated source.
+Earlier failed sources/logs are retained: a wrong nprod literal count,
+projection-instance elaboration, and closed slot arithmetic normalization.
+No limit or arity coefficient changed.
+
+The preceding 1,961-declaration audit removes no declarations versus 1,931
+and adds 23 named laws plus seven generated declarations: L73.nfEx.eq_1,
+L73.nmEx.eq_1, L73.wEx.eq_1, L96.Efields.eq_1, L96.Ereal2.eq_1,
+L96.rInst2.congr_simp and L96.rPhi2.congr_simp. That receipt does not certify
+this new module. Syntax size includes numeric fields and is not construction,
+execution or binary encoding length. Group search/table composition,
+whole-command resources, schedule/construction execution and one uniform
+bit machine remain open.
 
 ## Outcome
 
