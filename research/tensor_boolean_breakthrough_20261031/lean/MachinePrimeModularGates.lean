@@ -2321,4 +2321,75 @@ theorem canonicalHowellWordCircuit_gates_le {N L : ℕ} [NeZero N]
     (values : Fin 4 → Fin 4 → ZMod N) (hBits : Nat.size N ≤ L) :
     (canonicalHowellWordCircuit values).gates ≤ 5742 * (L + 1)^3 := by
   exact fieldHowellWordStore4_gates_le_cubic _ (by omega) hBits
+
+/-! ### Actual circuit families along growing schedules -/
+
+/-- The actual emitted-gate count of a family of canonical four-row circuits.
+The first parameter permits arity-dependent inputs; each store still has four rows. -/
+def canonicalHowellFamilyGates (modulus : ℕ → ℕ → ℕ)
+    [∀ m L, NeZero (modulus m L)]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L)) (m L : ℕ) : ℕ :=
+  (canonicalHowellWordCircuit (values m L)).gates
+
+/-- A two-bit floor makes the all-length schedule interface meaningful even
+at L=0 or L=1. Requiring a prime modulus to fit in zero bits would be vacuous. -/
+theorem canonicalHowellFamilyGates_le_polynomial (modulus : ℕ → ℕ → ℕ)
+    [∀ m L, NeZero (modulus m L)]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L))
+    (hBits : ∀ m L, Nat.size (modulus m L) ≤ max L 2) (m L : ℕ) :
+    canonicalHowellFamilyGates modulus values m L ≤ LengthPolynomialCost 155034 3 m L := by
+  have h := canonicalHowellWordCircuit_gates_le (values m L) (hBits m L)
+  have hf : max L 2 + 1 ≤ 3 * (L + 1) := by omega
+  have hp : (max L 2 + 1)^3 ≤ (3 * (L + 1))^3 := Nat.pow_le_pow_left hf 3
+  change (canonicalHowellWordCircuit (values m L)).gates ≤ 155034 * (L + 1)^3
+  calc
+    _ ≤ 5742 * (max L 2 + 1)^3 := h
+    _ ≤ 5742 * (3 * (L + 1))^3 := Nat.mul_le_mul_left _ hp
+    _ = _ := by ring
+
+theorem canonicalHowellFamilyGates_along_schedule (modulus : ℕ → ℕ → ℕ)
+    [∀ m L, NeZero (modulus m L)]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L))
+    (hBits : ∀ m L, Nat.size (modulus m L) ≤ max L 2) (schedule : ℕ → ℕ) :
+    AlongScheduleSubexponential (canonicalHowellFamilyGates modulus values) schedule := by
+  exact alongScheduleSubexponential_of_le
+    (canonicalHowellFamilyGates_le_polynomial modulus values hBits)
+    (lengthPolynomialCost_along_schedule 155034 3 schedule)
+
+/-- The implemented circuit, rather than a hypothetical operation-price
+ledger, supplies this gate-only production-schedule obligation. -/
+theorem canonicalHowellFamilyGates_along_production_schedule (modulus : ℕ → ℕ → ℕ)
+    [∀ m L, NeZero (modulus m L)]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L))
+    (hBits : ∀ m L, Nat.size (modulus m L) ≤ max L 2) :
+    AlongScheduleSubexponential (canonicalHowellFamilyGates modulus values)
+      ProductionGrowingSchedule :=
+  canonicalHowellFamilyGates_along_schedule modulus values hBits ProductionGrowingSchedule
+
+/-- Semantic correctness holds for each scheduled circuit independently of
+any unresolved runtime-cost interpretation. -/
+theorem canonicalHowellFamily_scheduled_spec (modulus : ℕ → ℕ → ℕ)
+    [∀ m L, NeZero (modulus m L)] [∀ m L, Fact (modulus m L).Prime]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L)) (L : ℕ) :
+    ECDLP.L114.HowellSpec (values (ProductionGrowingSchedule L) L)
+      (decodeIntegerWord (canonicalHowellWordCircuit
+        (values (ProductionGrowingSchedule L) L)).value) :=
+  canonicalHowellWordCircuit_spec _
+
+/-- A runtime bridge must still be supplied for a chosen machine. Input/output conversion, circuit construction and allocation belong in
+boundaryWork; simulationWork bounds the charge for evaluating each gate. -/
+theorem canonicalHowellFamily_runtime_along_production_schedule
+    (modulus : ℕ → ℕ → ℕ) [∀ m L, NeZero (modulus m L)]
+    (values : (m L : ℕ) → Fin 4 → Fin 4 → ZMod (modulus m L))
+    (hBits : ∀ m L, Nat.size (modulus m L) ≤ max L 2)
+    (runtime boundaryWork simulationWork : ℕ → ℕ → ℕ)
+    (hRuntime : ∀ m L, runtime m L ≤ boundaryWork m L +
+      simulationWork m L * canonicalHowellFamilyGates modulus values m L)
+    (hBoundary : AlongScheduleSubexponential boundaryWork ProductionGrowingSchedule)
+    (hSimulation : AlongScheduleSubexponential simulationWork ProductionGrowingSchedule) :
+    AlongScheduleSubexponential runtime ProductionGrowingSchedule := by
+  apply alongScheduleSubexponential_of_le hRuntime
+  apply PrimeHowellBitCost.alongScheduleSubexponential_add hBoundary
+  exact alongScheduleSubexponential_mul hSimulation
+    (canonicalHowellFamilyGates_along_production_schedule modulus values hBits)
 end TensorBoundaryBounds.PrimeModularGates
