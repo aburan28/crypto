@@ -166,5 +166,5 @@ All results are [pcc:unverified].
   - R_L1C1 = 0.307 (95% 0.270–0.351), against run 1's 0.309.
   - L1 and C1 are each MATERIAL-REDUCTION, and the combination COMPOSES.
   - WALL-DET and wall A/A pass (A/A ±0.9%). The counted block is recomputed identically.
-  - The host proved shared, so the label stays INDICATIVE. An isolated confirmation still needs a dedicated node.
+  - The host turned out to be shared, so the label stays INDICATIVE. An isolated confirmation still needs a dedicated node.
   - Cost: about $0.10 of Runpod CPU time.
