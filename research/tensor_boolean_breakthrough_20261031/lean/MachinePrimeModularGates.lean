@@ -836,7 +836,7 @@ theorem anyBits_false (bits : List Bool) :
   induction bits with
   | nil => simp [anyBits, decode]
   | cons b bits ih =>
-    cases b <;> simp [anyBits, emitOr, decode, ih] <;> omega
+    cases b <;> simp [anyBits, emitOr, decode, ih]
 
 theorem zeroBits_correct (bits : List Bool) :
     (zeroBits bits).value = true ↔ decode bits = 0 := by
