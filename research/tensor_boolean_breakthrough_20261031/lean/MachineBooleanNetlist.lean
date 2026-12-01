@@ -2082,4 +2082,125 @@ theorem compileInverse_steps_le (f t N : ℕ) (xs ones mi : List ℕ) (wires : L
 example : (runCompiled (compilePow 0 1 [2,3,4] [1,0,0] [5,6,7] [])
     [false,true,false,true,false,true,true,false]).value = [true,false,false] := by decide
 
+/-! ### Four-way word-read netlist compilation -/
+
+def read4Lower (lo : ℕ) (cells : Fin 4 → List ℕ) : CompiledWord :=
+  compileWordMux lo ((cells 1).zip (cells 0))
+def read4Upper (lo : ℕ) (cells : Fin 4 → List ℕ) : CompiledWord :=
+  let lower := read4Lower lo cells
+  compileWordMux (lo+lower.gates.length)
+    ((shiftRefs (cells 3) lower.gates.length).zip (shiftRefs (cells 2) lower.gates.length))
+def read4Final (lo hi : ℕ) (cells : Fin 4 → List ℕ) : CompiledWord :=
+  let lower := read4Lower lo cells
+  let upper := read4Upper lo cells
+  compileWordMux (hi+lower.gates.length+upper.gates.length)
+    (upper.outputs.zip (shiftRefs lower.outputs upper.gates.length))
+/-- Four-way word read. Both two-bit address wires remain in the original
+input store; every stage shifts preserved references by prior gate counts. -/
+def compileRead4 (lo hi : ℕ) (cells : Fin 4 → List ℕ) : CompiledWord :=
+  let lower := read4Lower lo cells
+  let upper := read4Upper lo cells
+  let finish := read4Final lo hi cells
+  ⟨lower.gates ++ upper.gates ++ finish.gates, finish.outputs⟩
+
+theorem read4Stage_lengths (lo hi width : ℕ) (cells : Fin 4 → List ℕ)
+    (hc : ∀ i, (cells i).length = width) :
+    (read4Lower lo cells).gates.length = 3*width ∧ (read4Lower lo cells).outputs.length = width ∧
+    (read4Upper lo cells).gates.length = 3*width ∧ (read4Upper lo cells).outputs.length = width ∧
+    (read4Final lo hi cells).gates.length = 3*width ∧ (read4Final lo hi cells).outputs.length = width := by
+  simp [read4Lower, read4Upper, read4Final, hc]
+
+theorem compileRead4_lengths (lo hi width : ℕ) (cells : Fin 4 → List ℕ)
+    (hc : ∀ i, (cells i).length = width) :
+    (compileRead4 lo hi cells).gates.length = 9*width ∧
+    (compileRead4 lo hi cells).outputs.length = width := by
+  have h := read4Stage_lengths lo hi width cells hc
+  simp only [compileRead4, List.length_append, h.1, h.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2]
+  constructor
+  · omega
+  · trivial
+
+theorem compileRead4_value (lo hi width : ℕ) (cells : Fin 4 → List ℕ) (wires : List Bool)
+    (hc : ∀ i, (cells i).length = width) :
+    readOutputs (eval (compileRead4 lo hi cells).gates wires) (compileRead4 lo hi cells).outputs =
+      readOutputs wires (cells (PrimeModularGates.wordIndex2 (wires.getD lo false) (wires.getD hi false))) := by
+  have hl : readOutputs (eval (read4Lower lo cells).gates wires) (read4Lower lo cells).outputs =
+      if wires.getD lo false then readOutputs wires (cells 1) else readOutputs wires (cells 0) := by
+    exact compileWordMux_zip_value lo (cells 1) (cells 0) wires (by rw [hc, hc])
+  have hu : readOutputs (eval (read4Upper lo cells).gates (eval (read4Lower lo cells).gates wires))
+      (read4Upper lo cells).outputs =
+      if wires.getD lo false then readOutputs wires (cells 3) else readOutputs wires (cells 2) := by
+    rw [read4Upper, compileWordMux_zip_value _ _ _ _ (by simp [hc]), eval_getD_old,
+      read_shiftRefs, read_shiftRefs]
+  have hlen := read4Stage_lengths lo hi width cells hc
+  simp only [compileRead4, eval_append, read4Final]
+  rw [compileWordMux_zip_value _ _ _ _ (by simp [hlen.2.1, hlen.2.2.2.1]),
+    eval_getD_old, eval_getD_old, hu, read_shiftRefs, hl]
+  cases hLo : wires.getD lo false <;> cases hHi : wires.getD hi false <;>
+    simp [PrimeModularGates.wordIndex2]
+
+theorem compileRead4_matches_readFourWords {width : ℕ} (lo hi : ℕ)
+    (refs : Fin 4 → List ℕ) (wires : List Bool) (cells : Fin 4 → PrimeModularGates.Word width)
+    (hc : ∀ i, readOutputs wires (refs i) = (cells i).val) :
+    (runCompiled (compileRead4 lo hi refs) wires).value =
+      (PrimeModularGates.readFourWords (wires.getD lo false) (wires.getD hi false) cells).value.val := by
+  have hlen : ∀ i, (refs i).length = width := by
+    intro i
+    simpa only [readOutputs, List.length_map, (cells i).property] using congrArg List.length (hc i)
+  rw [runCompiled_value, compileRead4_value lo hi width refs wires hlen,
+    PrimeModularGates.readFourWords_value, hc]
+
+theorem compileRead4_valid (lo hi width n : ℕ) (cells : Fin 4 → List ℕ)
+    (hc : ∀ i, (cells i).length = width) (hlo : lo < n) (hhi : hi < n)
+    (href : ∀ r, ∀ i ∈ cells r, i < n) :
+    WellFormed n (compileRead4 lo hi cells).gates ∧
+      ∀ i ∈ (compileRead4 lo hi cells).outputs, i < n+(compileRead4 lo hi cells).gates.length := by
+  have hlen := read4Stage_lengths lo hi width cells hc
+  have hl : WellFormed n (read4Lower lo cells).gates :=
+    compileWordMux_wellFormed lo n _ hlo (zip_reference_bounds _ _ _ (by rw [hc, hc]) (href 1) (href 0))
+  have hloOut : ∀ i ∈ (read4Lower lo cells).outputs, i < n+(read4Lower lo cells).gates.length :=
+    compileWordMux_outputs_in_range lo n _
+  have hu : WellFormed (n+(read4Lower lo cells).gates.length) (read4Upper lo cells).gates := by
+    apply compileWordMux_wellFormed
+    · omega
+    · exact zip_reference_bounds _ _ _ (by simp [hc])
+        (shiftRefs_valid (cells 3) n _ (href 3)) (shiftRefs_valid (cells 2) n _ (href 2))
+  have huOut : ∀ i ∈ (read4Upper lo cells).outputs,
+      i < n+(read4Lower lo cells).gates.length+(read4Upper lo cells).gates.length :=
+    compileWordMux_outputs_in_range _ _ _
+  have hf : WellFormed (n+(read4Lower lo cells).gates.length+(read4Upper lo cells).gates.length)
+      (read4Final lo hi cells).gates := by
+    apply compileWordMux_wellFormed
+    · omega
+    · exact zip_reference_bounds _ _ _ (by simp [hlen.2.1, hlen.2.2.2.1]) huOut
+        (shiftRefs_valid _ _ _ hloOut)
+  have hfOut : ∀ i ∈ (read4Final lo hi cells).outputs,
+      i < n+(read4Lower lo cells).gates.length+(read4Upper lo cells).gates.length+(read4Final lo hi cells).gates.length :=
+    compileWordMux_outputs_in_range _ _ _
+  constructor
+  · exact (wellFormed_append _ _ _).mpr ⟨(wellFormed_append _ _ _).mpr ⟨hl, hu⟩,
+      by simpa only [List.length_append, Nat.add_assoc] using hf⟩
+  · intro i hi
+    have h := hfOut i hi
+    simpa only [compileRead4, List.length_append, Nat.add_assoc] using h
+
+theorem compileRead4_steps_le (lo hi width : ℕ) (cells : Fin 4 → List ℕ) (wires : List Bool)
+    (hc : ∀ i, (cells i).length = width) :
+    (runCompiled (compileRead4 lo hi cells) wires).steps ≤
+      2+19*wires.length*width+171*width^2+48*width := by
+  have h := runCompiled_steps_le (compileRead4 lo hi cells) wires
+  rw [(compileRead4_lengths lo hi width cells hc).1, (compileRead4_lengths lo hi width cells hc).2] at h
+  nlinarith
+
+-- Distinct two-bit cells encode their own addresses.
+example : (runCompiled (compileRead4 0 1 ![[2,2],[3,2],[2,3],[3,3]])
+    [false,false,false,true]).value = [false,false] := by decide
+example : (runCompiled (compileRead4 0 1 ![[2,2],[3,2],[2,3],[3,3]])
+    [true,false,false,true]).value = [true,false] := by decide
+example : (runCompiled (compileRead4 0 1 ![[2,2],[3,2],[2,3],[3,3]])
+    [false,true,false,true]).value = [false,true] := by decide
+example : (runCompiled (compileRead4 0 1 ![[2,2],[3,2],[2,3],[3,3]])
+    [true,true,false,true]).value = [true,true] := by decide
+example : (runCompiled (compileRead4 0 1 (fun _ => [])) [false,true]).value = [] := by decide
+
 end TensorBoundaryBounds.BooleanNetlist
