@@ -797,4 +797,184 @@ example : (runCompiled (compileZero 0 1 [2,3]) [false,true,false,false]).value =
 example : (runCompiled (compileZero 0 1 [2,3]) [false,true,false,true]).value = [false] := by decide
 example : (runCompiled (compileZero 0 1 []) [false,true]).value = [true] := by decide
 
+/-! ### Modular-negation netlist compilation -/
+
+/-- The zero flag is computed before subtraction; the latter preserves it
+at its gate-count offset. Constants are supplied as input wires. -/
+def modNegZero (falseWire truth : ℕ) (pairs : List (ℕ × ℕ)) : CompiledWord :=
+  compileZero falseWire truth (pairs.map Prod.snd)
+
+def modNegSub (falseWire truth : ℕ) (pairs : List (ℕ × ℕ)) : CompiledWord :=
+  compileSubtract (truth + (modNegZero falseWire truth pairs).gates.length)
+    truth (modNegZero falseWire truth pairs).gates.length pairs
+
+def modNegMux (falseWire truth : ℕ) (pairs : List (ℕ × ℕ)) : CompiledWord :=
+  let z := modNegZero falseWire truth pairs
+  let s := modNegSub falseWire truth pairs
+  compileWordMux s.gates.length ((s.outputs.take pairs.length).map
+    (fun i => (falseWire + z.gates.length + s.gates.length, i)))
+
+def compileModNeg (falseWire truth : ℕ) (pairs : List (ℕ × ℕ)) : CompiledWord :=
+  let z := modNegZero falseWire truth pairs
+  let s := modNegSub falseWire truth pairs
+  let m := modNegMux falseWire truth pairs
+  ⟨z.gates ++ s.gates ++ m.gates, m.outputs⟩
+
+@[simp] theorem modNegZero_length (f t : ℕ) (pairs : List (ℕ × ℕ)) :
+    (modNegZero f t pairs).gates.length = pairs.length + 1 := by simp [modNegZero]
+@[simp] theorem modNegSub_length (f t : ℕ) (pairs : List (ℕ × ℕ)) :
+    (modNegSub f t pairs).gates.length = 6*pairs.length := by simp [modNegSub]
+@[simp] theorem modNegSub_outputs_length (f t : ℕ) (pairs : List (ℕ × ℕ)) :
+    (modNegSub f t pairs).outputs.length = pairs.length+1 := by simp [modNegSub]
+@[simp] theorem modNegMux_length (f t : ℕ) (pairs : List (ℕ × ℕ)) :
+    (modNegMux f t pairs).gates.length = 3*pairs.length := by simp [modNegMux]
+@[simp] theorem compileModNeg_length (f t : ℕ) (pairs : List (ℕ × ℕ)) :
+    (compileModNeg f t pairs).gates.length = 10*pairs.length+1 := by
+  simp [compileModNeg]; omega
+@[simp] theorem compileModNeg_outputs_length (f t : ℕ) (pairs : List (ℕ × ℕ)) :
+    (compileModNeg f t pairs).outputs.length = pairs.length := by
+  simp [compileModNeg, modNegMux]
+
+theorem modNegZero_value (f t : ℕ) (pairs : List (ℕ × ℕ)) (wires : List Bool)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true) :
+    (eval (modNegZero f t pairs).gates wires).getD 0 false =
+      (PrimeModularGates.zeroBits (pairs.map (fun p => wires.getD p.2 false))).value := by
+  have h := compileZero_value f t (pairs.map Prod.snd) wires hf ht
+  rw [runCompiled_value] at h
+  simpa [modNegZero, compileZero, readOutputs, List.map_map, Function.comp_def] using h
+
+theorem modNegSub_value {width : ℕ} (f t : ℕ) (pairs : List (ℕ × ℕ)) (wires : List Bool)
+    (a x : PrimeModularGates.Word width)
+    (ht : wires.getD t false = true)
+    (ha : pairs.map (fun p => wires.getD p.1 false) = a.val)
+    (hx : pairs.map (fun p => wires.getD p.2 false) = x.val) :
+    readOutputs (eval (modNegSub f t pairs).gates
+      (eval (modNegZero f t pairs).gates wires)) (modNegSub f t pairs).outputs =
+      (PrimeModularGates.subWord a x).value.1.val ++ [(PrimeModularGates.subWord a x).value.2] := by
+  rw [modNegSub, compileSubtract_value _ _ _ _ _ (by rw [eval_getD_old]; exact ht)]
+  simp only [eval_getD_old, ht, ha]
+  have hn : pairs.map (fun p => !(wires.getD p.2 false)) =
+      (PrimeModularGates.invertBits x.val).value := by
+    rw [invertBits_eq_map_not, ← hx, List.map_map]
+    rfl
+  rw [hn]
+  rfl
+
+theorem compileModNeg_value {width : ℕ} (f t : ℕ) (pairs : List (ℕ × ℕ)) (wires : List Bool)
+    (a x : PrimeModularGates.Word width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (ha : pairs.map (fun p => wires.getD p.1 false) = a.val)
+    (hx : pairs.map (fun p => wires.getD p.2 false) = x.val) :
+    (runCompiled (compileModNeg f t pairs) wires).value =
+      if (PrimeModularGates.zeroWord x).value then List.replicate width false
+      else (PrimeModularGates.subWord a x).value.1.val := by
+  have hw : pairs.length = width := by
+    have h := congrArg List.length hx
+    simpa only [List.length_map, x.property] using h
+  have hs := modNegSub_value f t pairs wires a x ht ha hx
+  have hd : readOutputs (eval (modNegSub f t pairs).gates
+      (eval (modNegZero f t pairs).gates wires))
+      ((modNegSub f t pairs).outputs.take pairs.length) =
+      (PrimeModularGates.subWord a x).value.1.val := by
+    rw [readOutputs, List.map_take, ← readOutputs, hs, hw]
+    simpa only [(PrimeModularGates.subWord a x).value.1.property] using
+      (List.take_left (l₁ := (PrimeModularGates.subWord a x).value.1.val)
+        (l₂ := [(PrimeModularGates.subWord a x).value.2]))
+  rw [runCompiled_value]
+  simp only [compileModNeg, eval_append, modNegMux, compileWordMux_value, List.map_map]
+  have hflag := modNegZero_value f t pairs wires hf ht
+  have hshift : (eval (modNegSub f t pairs).gates (eval (modNegZero f t pairs).gates wires)).getD
+      (modNegSub f t pairs).gates.length false =
+      (eval (modNegZero f t pairs).gates wires).getD 0 false := by
+    simpa only [Nat.zero_add] using eval_getD_old (modNegSub f t pairs).gates
+      (eval (modNegZero f t pairs).gates wires) 0
+  rw [hshift]
+  rw [hflag, hx]
+  simp only [Function.comp_def, eval_getD_old, hf]
+  cases hz : (PrimeModularGates.zeroWord x).value
+  · change (PrimeModularGates.zeroBits x.val).value = false at hz
+    simpa only [readOutputs, hz, Bool.false_eq_true, ↓reduceIte] using hd
+  · simp [PrimeModularGates.zeroWord] at hz
+    simp [hz, hw]
+
+theorem compileModNeg_valid (f t n : ℕ) (pairs : List (ℕ × ℕ))
+    (hf : f < n) (ht : t < n) (hp : ∀ p ∈ pairs, p.1 < n ∧ p.2 < n) :
+    WellFormed n (compileModNeg f t pairs).gates ∧
+      ∀ i ∈ (compileModNeg f t pairs).outputs,
+        i < n + (compileModNeg f t pairs).gates.length := by
+  have hz : WellFormed n (modNegZero f t pairs).gates := by
+    apply (compileZero_valid f t n (pairs.map Prod.snd) hf ht ?_).1
+    intro i hi
+    obtain ⟨p, hmem, rfl⟩ := List.mem_map.mp hi
+    exact (hp p hmem).2
+  have hs : WellFormed (n + (modNegZero f t pairs).gates.length)
+      (modNegSub f t pairs).gates := by
+    apply compileSubtract_wellFormed <;> try omega
+    intro p hmem
+    have h := hp p hmem
+    omega
+  have ho : ∀ i ∈ (modNegSub f t pairs).outputs,
+      i < n + (modNegZero f t pairs).gates.length + (modNegSub f t pairs).gates.length := by
+    apply compileSubtract_outputs_in_range
+    omega
+  have hm : WellFormed (n + (modNegZero f t pairs).gates.length + (modNegSub f t pairs).gates.length)
+      (modNegMux f t pairs).gates := by
+    apply compileWordMux_wellFormed
+    · omega
+    · intro p hmem
+      obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hmem
+      have h := ho i (List.mem_of_mem_take hi)
+      constructor <;> dsimp <;> omega
+  constructor
+  · simpa only [compileModNeg, wellFormed_append, List.length_append, Nat.add_assoc] using
+      And.intro (And.intro hz hs) hm
+  · intro i hi
+    have h := compileWordMux_outputs_in_range
+      (modNegSub f t pairs).gates.length
+      (n + (modNegZero f t pairs).gates.length + (modNegSub f t pairs).gates.length)
+      (((modNegSub f t pairs).outputs.take pairs.length).map
+        (fun j => (f + (modNegZero f t pairs).gates.length + (modNegSub f t pairs).gates.length, j))) i hi
+    simpa only [compileModNeg, List.length_append, Nat.add_assoc, modNegMux] using h
+
+theorem compileModNeg_steps_le (f t : ℕ) (pairs : List (ℕ × ℕ)) (wires : List Bool) :
+    (runCompiled (compileModNeg f t pairs) wires).steps ≤
+      9 + 2*wires.length + 21*wires.length*pairs.length + 210*pairs.length^2 + 94*pairs.length := by
+  have h := runCompiled_steps_le (compileModNeg f t pairs) wires
+  rw [compileModNeg_length, compileModNeg_outputs_length] at h
+  nlinarith
+
+theorem encode_zero_replicate (width : ℕ) :
+    PrimeModularGates.encode width 0 = List.replicate width false := by
+  induction width with
+  | zero => rfl
+  | succ w ih => simp [PrimeModularGates.encode, ih, List.replicate_succ]
+
+theorem compileModNeg_matches_modNegWord {width : ℕ} (f t modulus : ℕ)
+    (pairs : List (ℕ × ℕ)) (wires : List Bool) (x : PrimeModularGates.Word width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (hm : pairs.map (fun p => wires.getD p.1 false) = (PrimeModularGates.ofNatWord width modulus).val)
+    (hx : pairs.map (fun p => wires.getD p.2 false) = x.val) :
+    (runCompiled (compileModNeg f t pairs) wires).value =
+      (PrimeModularGates.modNegWord modulus x).value.val := by
+  rw [compileModNeg_value f t pairs wires (PrimeModularGates.ofNatWord width modulus) x hf ht hm hx]
+  simp only [PrimeModularGates.modNegWord, PrimeModularGates.muxWord_value]
+  split <;> simp_all [PrimeModularGates.ofNatWord, encode_zero_replicate]
+
+theorem compileModNeg_nat {width : ℕ} (f t modulus : ℕ)
+    (pairs : List (ℕ × ℕ)) (wires : List Bool) (x : PrimeModularGates.Word width)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (hm : pairs.map (fun p => wires.getD p.1 false) = (PrimeModularGates.ofNatWord width modulus).val)
+    (hx : pairs.map (fun p => wires.getD p.2 false) = x.val)
+    (hPositive : 0 < modulus) (hWidth : modulus < 2^width)
+    (hReduced : PrimeModularGates.wordNat x < modulus) :
+    PrimeModularGates.decode (runCompiled (compileModNeg f t pairs) wires).value =
+      (modulus - PrimeModularGates.wordNat x) % modulus := by
+  rw [compileModNeg_matches_modNegWord f t modulus pairs wires x hf ht hm hx]
+  exact PrimeModularGates.modNegWord_nat x hPositive hWidth hReduced
+
+example : (runCompiled (compileModNeg 0 1 [(2,5),(3,6),(4,7)])
+    [false,true,true,false,true,false,true,false]).value = [true,true,false] := by decide
+example : (runCompiled (compileModNeg 0 1 [(2,5),(3,6),(4,7)])
+    [false,true,true,false,true,false,false,false]).value = [false,false,false] := by decide
+
 end TensorBoundaryBounds.BooleanNetlist

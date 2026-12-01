@@ -1120,4 +1120,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Compile zero-test netlist for modular negation (Codex, started 2026-12-01, branch codex/howell-zero-netlist-20261201, PR #6250)
 
-- [ ] Compose modular-negation netlist (Codex, started 2026-12-01, branch codex/howell-modneg-netlist-20261201)
+- [x] Compose modular-negation netlist (Codex, started 2026-12-01, branch codex/howell-modneg-netlist-20261201, PR #6253)
