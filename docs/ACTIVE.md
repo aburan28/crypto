@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Optimize Rust F4 relation generation on S59 (Codex, started 2026-12-01, branch codex/s59-f4-memory-throughput)
+- [ ] Optimize Rust F4 relation generation on S59 (Codex, started 2026-12-01, branch codex/s59-f4-memory-throughput, PR #6226)
 - [ ] Prove Boolean first-nonzero column pivot circuit (Codex, started 2026-12-01, branch codex/howell-pivot-mask-20261201)
 - [x] Prove concrete snapshot row update circuit (Codex, started 2026-12-01, branch codex/howell-row-update-20261201)
 - [x] Prove concrete multiply-subtract store kernel (Codex, started 2026-12-01, branch codex/howell-store-mulsub-20261201)
