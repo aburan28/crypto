@@ -2429,4 +2429,159 @@ example : (runCompiled (compileDecode2 0 1 2) [false,true,true]).value = [false,
 example : (runCompiled (compileDecode2 0 1 2) [true,true,true]).value = [false,false,false,true] := by decide
 example : (runCompiled (compileDecode2 0 0 0) [true]).value = [false,false,false,true] := by decide
 
+/-! ### Selected word-update netlists -/
+
+/-- One selector AND followed by a word mux. -/
+def compileCellWrite (row col : ℕ) (newWord oldWord : List ℕ) : CompiledWord :=
+  let selected := [⟨Op.and, row, col⟩]
+  let mux := compileWordMux 0 ((shiftRefs newWord 1).zip (shiftRefs oldWord 1))
+  ⟨selected ++ mux.gates, mux.outputs⟩
+
+theorem compileCellWrite_lengths (row col : ℕ) (newWord oldWord : List ℕ)
+    (hl : oldWord.length = newWord.length) :
+    (compileCellWrite row col newWord oldWord).gates.length = 3*newWord.length+1 ∧
+    (compileCellWrite row col newWord oldWord).outputs.length = newWord.length := by
+  simp [compileCellWrite, hl]
+
+theorem compileCellWrite_value (row col : ℕ) (newWord oldWord : List ℕ) (wires : List Bool)
+    (hl : oldWord.length = newWord.length) :
+    readOutputs (eval (compileCellWrite row col newWord oldWord).gates wires)
+      (compileCellWrite row col newWord oldWord).outputs =
+      if wires.getD row false && wires.getD col false then readOutputs wires newWord else readOutputs wires oldWord := by
+  simp only [compileCellWrite, eval_append]
+  rw [compileWordMux_zip_value _ _ _ _ (by simp [hl])]
+  have hn := read_shiftRefs [⟨Op.and,row,col⟩] wires newWord
+  have ho := read_shiftRefs [⟨Op.and,row,col⟩] wires oldWord
+  simp only [List.length_cons, List.length_nil, Nat.zero_add] at hn ho
+  rw [hn, ho]
+  simp only [eval, evalGate, Op.apply, List.getD_cons_zero]
+
+theorem compileCellWrite_valid (row col size : ℕ) (newWord oldWord : List ℕ)
+    (hl : oldWord.length = newWord.length) (hr : row < size) (hc : col < size)
+    (hn : ∀ i ∈ newWord, i < size) (ho : ∀ i ∈ oldWord, i < size) :
+    WellFormed size (compileCellWrite row col newWord oldWord).gates ∧
+      ∀ i ∈ (compileCellWrite row col newWord oldWord).outputs,
+        i < size+(compileCellWrite row col newWord oldWord).gates.length := by
+  have hp := zip_reference_bounds (shiftRefs newWord 1) (shiftRefs oldWord 1) (size+1)
+    (by simp [hl]) (shiftRefs_valid newWord size 1 hn) (shiftRefs_valid oldWord size 1 ho)
+  have hm := compileWordMux_wellFormed 0 (size+1) _ (by omega) hp
+  have hout := compileWordMux_outputs_in_range 0 (size+1) ((shiftRefs newWord 1).zip (shiftRefs oldWord 1))
+  constructor
+  · exact (wellFormed_append _ _ _).mpr ⟨⟨hr,hc,trivial⟩, hm⟩
+  · intro i hi
+    have h := hout i hi
+    simpa only [compileCellWrite, List.length_append, List.length_cons, List.length_nil, Nat.add_assoc, Nat.zero_add] using h
+
+/-- Simultaneous next-state words: every update reads original input words. -/
+def compileWrites (newWord : List ℕ) : {n : ℕ} → (Fin n → ℕ × ℕ) → (Fin n → List ℕ) → CompiledRows n
+  | 0, _, _ => ⟨[], Fin.elim0⟩
+  | n+1, selectors, cells =>
+    let tail := compileWrites newWord (fun i : Fin n => selectors i.succ) (fun i => cells i.succ)
+    let head := compileCellWrite ((selectors 0).1+tail.gates.length) ((selectors 0).2+tail.gates.length)
+      (shiftRefs newWord tail.gates.length) (shiftRefs (cells 0) tail.gates.length)
+    ⟨tail.gates ++ head.gates, Fin.cases head.outputs (fun i => shiftRefs (tail.outputs i) head.gates.length)⟩
+
+theorem compileWrites_lengths {n : ℕ} (newWord : List ℕ) (selectors : Fin n → ℕ × ℕ) (cells : Fin n → List ℕ)
+    (hc : ∀ i, (cells i).length = newWord.length) :
+    (compileWrites newWord selectors cells).gates.length = (3*newWord.length+1)*n ∧
+      ∀ i, ((compileWrites newWord selectors cells).outputs i).length = newWord.length := by
+  induction n with
+  | zero => simp [compileWrites]
+  | succ n ih =>
+    let tail := compileWrites newWord (fun i : Fin n => selectors i.succ) (fun i => cells i.succ)
+    have ht := ih (fun i => selectors i.succ) (fun i => cells i.succ) (fun i => hc i.succ)
+    have hh := compileCellWrite_lengths ((selectors 0).1+tail.gates.length) ((selectors 0).2+tail.gates.length)
+      (shiftRefs newWord tail.gates.length) (shiftRefs (cells 0) tail.gates.length) (by simp [hc])
+    constructor
+    · simp only [compileWrites, List.length_append]
+      rw [hh.1, ht.1, shiftRefs_length]
+      ring
+    · intro i
+      cases i using Fin.cases with
+      | zero => simpa only [compileWrites, Fin.cases_zero, shiftRefs_length] using hh.2
+      | succ i => simpa only [compileWrites, Fin.cases_succ, shiftRefs_length] using ht.2 i
+
+theorem compileWrites_value {n : ℕ} (newWord : List ℕ) (selectors : Fin n → ℕ × ℕ) (cells : Fin n → List ℕ)
+    (wires : List Bool) (hc : ∀ i, (cells i).length = newWord.length) (i : Fin n) :
+    readOutputs (eval (compileWrites newWord selectors cells).gates wires)
+      ((compileWrites newWord selectors cells).outputs i) =
+      if wires.getD (selectors i).1 false && wires.getD (selectors i).2 false
+      then readOutputs wires newWord else readOutputs wires (cells i) := by
+  induction n with
+  | zero => exact Fin.elim0 i
+  | succ n ih =>
+    cases i using Fin.cases with
+    | zero =>
+      simp only [compileWrites, eval_append, Fin.cases_zero]
+      rw [compileCellWrite_value _ _ _ _ _ (by simp [hc]),
+        eval_getD_old, eval_getD_old, read_shiftRefs, read_shiftRefs]
+    | succ i =>
+      simp only [compileWrites, eval_append, Fin.cases_succ]
+      rw [read_shiftRefs]
+      exact ih (fun i => selectors i.succ) (fun i => cells i.succ) (fun i => hc i.succ) i
+
+theorem compileWrites_valid {n : ℕ} (newWord : List ℕ) (selectors : Fin n → ℕ × ℕ) (cells : Fin n → List ℕ)
+    (size : ℕ) (hc : ∀ i, (cells i).length = newWord.length)
+    (hs : ∀ i, (selectors i).1 < size ∧ (selectors i).2 < size)
+    (hn : ∀ i ∈ newWord, i < size) (href : ∀ r, ∀ i ∈ cells r, i < size) :
+    WellFormed size (compileWrites newWord selectors cells).gates ∧
+      ∀ r, ∀ i ∈ (compileWrites newWord selectors cells).outputs r,
+        i < size+(compileWrites newWord selectors cells).gates.length := by
+  induction n with
+  | zero => exact ⟨trivial, fun r => Fin.elim0 r⟩
+  | succ n ih =>
+    let tail := compileWrites newWord (fun i : Fin n => selectors i.succ) (fun i => cells i.succ)
+    have ht := ih (fun i => selectors i.succ) (fun i => cells i.succ) (fun i => hc i.succ)
+      (fun i => hs i.succ) (fun i => href i.succ)
+    have hs0 := hs 0
+    let head := compileCellWrite ((selectors 0).1+tail.gates.length) ((selectors 0).2+tail.gates.length)
+      (shiftRefs newWord tail.gates.length) (shiftRefs (cells 0) tail.gates.length)
+    have hh := compileCellWrite_valid ((selectors 0).1+tail.gates.length) ((selectors 0).2+tail.gates.length)
+      (size+tail.gates.length) (shiftRefs newWord tail.gates.length) (shiftRefs (cells 0) tail.gates.length)
+      (by simp [hc]) (by omega) (by omega) (shiftRefs_valid newWord size _ hn) (shiftRefs_valid (cells 0) size _ (href 0))
+    constructor
+    · exact (wellFormed_append _ _ _).mpr ⟨ht.1,hh.1⟩
+    · intro r
+      cases r using Fin.cases with
+      | zero =>
+        intro i hi
+        have h := hh.2 i hi
+        simpa only [compileWrites, List.length_append, Nat.add_assoc] using h
+      | succ r =>
+        have h := shiftRefs_valid (tail.outputs r) (size+tail.gates.length) head.gates.length (ht.2 r)
+        simpa only [compileWrites, Fin.cases_succ, List.length_append, Nat.add_assoc] using h
+
+def flattenRows {n : ℕ} (program : CompiledRows n) : CompiledWord :=
+  ⟨program.gates, (List.ofFn program.outputs).flatten⟩
+
+theorem flattenRows_outputs_length {n : ℕ} (program : CompiledRows n) (width : ℕ)
+    (hw : ∀ i, (program.outputs i).length = width) :
+    (flattenRows program).outputs.length = n*width := by
+  simp [flattenRows, List.length_flatten, List.map_ofFn, Function.comp_def, hw]
+
+theorem compileWrites_steps_le {n : ℕ} (newWord : List ℕ) (selectors : Fin n → ℕ × ℕ) (cells : Fin n → List ℕ)
+    (wires : List Bool) (hc : ∀ i, (cells i).length = newWord.length) :
+    let g := (3*newWord.length+1)*n
+    (runCompiled (flattenRows (compileWrites newWord selectors cells)) wires).steps ≤
+      2+g*(2*wires.length+2*g+5)+(n*newWord.length)*(wires.length+g+3) := by
+  have h := runCompiled_steps_le (flattenRows (compileWrites newWord selectors cells)) wires
+  rw [flattenRows_outputs_length _ _ (compileWrites_lengths newWord selectors cells hc).2] at h
+  simpa only [flattenRows, (compileWrites_lengths newWord selectors cells hc).1] using h
+
+theorem flattenRows_value {n : ℕ} (program : CompiledRows n) (wires : List Bool) :
+    (runCompiled (flattenRows program) wires).value =
+      (List.ofFn (fun i => readOutputs (eval program.gates wires) (program.outputs i))).flatten := by
+  rw [runCompiled_value]
+  simp [flattenRows, readOutputs, List.map_flatten, List.map_ofFn, Function.comp_def]
+
+example : (runCompiled (compileCellWrite 0 1 [2,3] [4,5])
+    [true,true,true,false,false,true]).value = [true,false] := by decide
+example : (runCompiled (compileCellWrite 0 1 [2,3] [4,5])
+    [true,false,true,false,false,true]).value = [false,true] := by decide
+example : (runCompiled (compileCellWrite 0 1 [2,3] [2,3])
+    [false,true,true,false]).value = [true,false] := by decide
+example : (runCompiled (flattenRows (compileWrites [2,3] ![(0,1),(0,3)] ![[4,5],[6,7]]))
+    [true,true,true,false,false,true,true,true]).value = [true,false,true,true] := by decide
+example : (runCompiled (compileCellWrite 0 1 [] []) [true,true]).value = [] := by decide
+
 end TensorBoundaryBounds.BooleanNetlist

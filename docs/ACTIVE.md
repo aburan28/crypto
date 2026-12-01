@@ -1141,3 +1141,5 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Compile sixteen-cell word store reads (Codex, started 2026-12-01, branch codex/howell-readstore-netlist-20261201, registration PR #6268)
 
 - [x] Compile two-bit write-address decoder (Codex, started 2026-12-01, branch codex/howell-decoder-netlist-20261201, PR #6270)
+
+- [x] Compile selected word updates (Codex, started 2026-12-01, branch codex/howell-writes-netlist-20261201, PR #6273)
