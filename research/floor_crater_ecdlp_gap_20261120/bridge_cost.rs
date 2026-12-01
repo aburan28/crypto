@@ -174,7 +174,7 @@ fn main() {
 
     println!("ell\tpair_N\tsqrt_N\tvelu_M\tvelu_I\tbridge/rho\tcm_p_bits");
     for pair in &pairs {
-        let bits = (pair.q_bits + 8).max(40).min(61);
+        let bits = (pair.q_bits + 8).clamp(40, 61);
         eprintln!("building CM instance ell={} bits={} ...", pair.ell, bits);
         let inst = cm_instance(pair.ell, bits, &mut rng);
         let f = PrimeField::counted(inst.p).unwrap();
