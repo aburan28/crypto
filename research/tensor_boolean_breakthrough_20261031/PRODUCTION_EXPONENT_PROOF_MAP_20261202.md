@@ -157,3 +157,27 @@ The six resource modules contain 28 named laws. Each passed standalone checking 
 | Literal fullP wrapper has subexponential bit-stack cost | setup_exponent_fullP_cost_subexponential | fullP_spec cost projection only; output is outOf of memory, not binary exponent encoding |
 
 Generic syntax and compiler laws are upstream candidates in their existing Factoring.Aux/Ex/PLib namespaces. Study endpoints instantiate those laws and existing schedule bounds. No new machine model, custom axiom or raised proof limit is introduced. The prior source setup and exponent evaluator are unchanged.
+
+
+## Concrete interval coverage and encoding components
+
+Structure above: Nat powers/minimum, Finset interval/image, ZMod representatives, the existing scalar compiler and ECDLP.L80 bit commands. Coverage is the existing A=0 canonical-dilation theorem over prime fields; other curves are not covered by this endpoint.
+
+Theorems used as stated: minimalIntegralRoot_eq, pow_nthRoot_le, lt_pow_nthRoot_add_one, Finset.card_image_iff, ZMod.val_natCast_of_lt, canonical_threshold_power_bound_of_scale, zmodCanonical_oneTwelfth_machine_coverage_and_draws, outLen_le, bitsC_run and oneA_run. The earlier draft root-envelope and eventual-prefix statements duplicated existing laws and were discarded before execution.
+
+Objects and assembly: B=nthRoot(r+1)(p-1)+1, T=image(cast)(Icc 1 B). Existing adjacent-power inequalities identify B with the collector's least covering root. Positive-interval cardinality and representatives follow by injectivity of the cast below p. Positive admissible arity bounds the production exponent below field size; this supplies interval/arity/field bounds. The coverage endpoint applies the original theorem to these premises and retains all its curve, characteristic and nonsingularity hypotheses.
+
+| Operation | Inheritance | Kind and owner |
+| --- | --- | --- |
+| Root specification | Mathlib nthRoot inequalities | Generic Nat law |
+| Collector root identity | minimalIntegralRoot_eq | Instance endpoint |
+| Interval cardinality/values | card_image_iff, card_Icc, val_natCast_of_lt | Generic ZMod law |
+| Numerical coverage conditions | Existing exponent lower bound and power/interval laws | Study instance obligations |
+| Coverage and draw allowance | zmodCanonical_oneTwelfth_machine_coverage_and_draws | Study endpoint |
+| Exponent value rate | outLen_le plus checked scalar wrapper bound | Study endpoint |
+| Output representation | bitsW_eq_ofFn, testBit_numCells, valL_bitsW | Generic PLib laws |
+| Initialized bit command | seq(oneA 60)(bitsC dst source), existing execution laws | Generic L80 composition |
+
+The 13 named laws passed standalone checks with standard axioms. The focused integrated build passed 9,752 jobs. The frozen full-project audit at 03b9b74cdc540c11e273d6c1b2a5b5bdabf7847b passed 2,394 declarations with zero trusted exceptions: 13 named laws and 3 generated equations added to the previous 2,378, with no removals. All 13 archived logs passed SHA-256 round-trip verification. The prior resource audit passed 2378 declarations at 78503e2f3039f4e475567138ac5074eb7d0fb487. Root construction time, schedule evaluation, complete collector/recovery execution and expected runtime are excluded. Initialized bits use a preloaded width and do not set the output-array length; fixed-width output representation is not a canonical integer serializer. No full ECDLP claim.
+
+The combined coverage proof initially needed its power base made explicit (2^10 rather than an inferred base for 1024); the statement and proof limits were unchanged. Generic Nat/ZMod/PLib/L80 laws are upstream candidates in those owning namespaces.
