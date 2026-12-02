@@ -185,7 +185,7 @@ impl QuarticStep {
     }
 }
 
-fn direct_six(
+pub(super) fn direct_six(
     c: Curve,
     base: &[Point],
     target: Point,
