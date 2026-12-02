@@ -11,7 +11,7 @@ The page describes Ethereum's BN254: the BN curve $y^2 = x^3 + 3$ with $x = 4965
 == Findings
 - *The lab's `bn/bn254` is a different curve.* The registry entry named `bn254` (from the std-curves import) is Nogami et al.'s BN curve (ePrint 2010/429), with $p = $ `0x2523648240000001…13` and $b = 2$, not the Ethereum curve. The page warns about this mix-up (neuromancer.sk `bn/bn254`). The Ethereum curve was not in the catalogue. This PR adds it as `eip-197/alt_bn128` and keeps both entries.
 - *Primality is proved, not only tested.* $p$: Brillhart-Lehmer-Selfridge 1975 Thm 5 (F \>= N^(1/3)), with $F$ = 2 · 3^2 · 13 · 29 · 67 · 229 · 311 · 983 · 11003 · 405928799 · 11465965001 (121 bits) of $p - 1$. $r$: Brillhart-Lehmer-Selfridge 1975 Thm 5 (F \>= N^(1/3)), with $F$ = 2^28 · 3^2 · 13 · 29 · 983 · 11003 · 237073 · 405928799 (110 bits). Every factor of $F$ is proved prime by deterministic Miller-Rabin below $3.3 dot 10^24$. Both values also pass BPSW.
-- *Twist order and sign.* Of the six group orders of $E$ and its sextic twists over $F_(p^2)$, exactly two are divisible by $r$: $E$ itself (it contains G1) and $E'$. The random-point test kills $E'$ with the page's order $r c_2$ only, so the page's "+" sign is the one forced.
+- *Twist order and sign.* Of the six group orders of $E$ and its sextic twists over $F_(p^2)$, exactly two are divisible by $r$: $E$ itself (it contains G1) and $E'$. Three fixed points of $E'$ (with $x = k + u$) are killed by the page's order $r c_2$ and by none of the other five, so the page's "+" sign is the one forced.
 - *G2 membership test.* The page's criterion $psi(P) = [6x^2]P$ accepts a cofactor-cleared point and the EIP-197 generator. It rejects three points outside G2 and a G2 point plus a nonzero point of order dividing $c_2$.
 - *Pairing.* With the page's loop $6x + 2 = 29793968203157093288$ (65 bits) and its two Frobenius lines, the pairing is non-degenerate, lands in $mu_r$ and is bilinear for seeded $a, b$.
 
@@ -46,7 +46,7 @@ The page says BN254 dropped from 128-bit to about 100-bit security after the Kim
   [`tower.fp12`], [F\_p^12 = F\_p\[w\]/(w^12 - 18 w^6 + 82) is a field (Rabin: w^(p^12) = w, gcd(f, w^(p^6) - w) = gcd(f, w^(p^4) - w) = 1)], [PASS],
   [`tower.w6`], [w^6 = 9 + u under u = w^6 - 9 (the direct and tower forms agree)], [PASS],
   [`twist.b`], [E': y^2 = x^3 + 3/(9+u), and 3/(9+u) equals the stated decimal pair], [PASS],
-  [`twist.order`], [\#E'(F\_p^2) = the stated 155-digit value = (p - t + 1)(p + t - 1) = r c2 (random-point test against all six twist orders)], [PASS],
+  [`twist.order`], [\#E'(F\_p^2) = the stated 155-digit value = (p - t + 1)(p + t - 1) = r c2 (three fixed points x = k + u tested against all six twist orders)], [PASS],
   [`twist.c2`], [c2 = p + t - 1 equals the stated value], [PASS],
   [`twist.sign`], [\#E'(F\_p^2) = p^2 + p + 1 - (t^2 + 3tV)/2 (the '+' sign, V = 6x^2 + 4x + 1)], [PASS],
   [`twist.unique`], [of the six orders of E and its sextic twists over F\_p^2, exactly two are divisible by r: E itself (it contains G1) and E'], [PASS],
