@@ -1,6 +1,7 @@
 # Coupled residual divisors over prime fields
 
-Status: **v2 benchmark instrument implemented; decisive panel not yet run**.
+Status: **v2 benchmark instrument implemented; the only dispatch stopped before
+checkpoint or scientific launch on an external AWS OIDC trust denial**.
 
 ## Question
 
@@ -89,14 +90,28 @@ zero experiment retries.
 
 The earlier negative structural result remains useful: the minor identity does
 not reduce dimension, and the degree-two presentation must pay for five
-slices. It is not a measured cost/rank result. No natural target from the v2
-stream has run, so the 20% engineering gate, external-solver qualification,
-and S59 eligibility are all unresolved.
+slices. It is not a measured cost/rank result.
 
-After the one admitted panel completes, this file will report raw failures,
-per-size cost/rank and success, timing phases, counted field work, memory,
-processed degrees, Macaulay dimensions, A/A noise, confidence bounds, and the
-S59 decision. A negative or capped result is valid and will be retained.
+The frozen workflow was dispatched exactly once as
+[run 46973945733](https://github.com/isogeny-labs/crypto/actions/runs/46973945733)
+at metadata revision `5f3cf13496c9dec5f7d5c4c26f532c412cd19b77`.
+Contracts passed and the exact Rust 1.99.1 static instrument bundle built. The
+experiment job then verified the repository's immutable OIDC subject
+`repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main`, but AWS
+rejected `sts:AssumeRoleWithWebIdentity` for the configured trigger role.
+This occurred before checkpoint, budget or pool admission, image publication,
+request construction, or Job launch. Therefore no Pod ran, no experimental
+AWS compute spend was incurred, and there are zero natural target rows. The
+hosted contracts, build, and pre-launch jobs still consumed 2,480 seconds in
+total; their monetary cost is not exposed. The retained pre-launch record is
+`results/prelaunch.json`.
+
+The 20% engineering gate, external-solver qualification, and S59 eligibility
+remain unresolved. The frozen zero-retry rule forbids treating another
+dispatch as an automatic retry. An authorized AWS operator must first deploy
+and read back the exact immutable-subject trust policy; any later scientific
+attempt needs an explicit protocol-authorized continuation. S59 was not
+attempted.
 
 ## Reproduction
 
@@ -111,6 +126,7 @@ cargo +1.99.1 test --locked --lib cryptanalysis::coupled_divisors_bench
 bash taskq/deploy/eks-karpenter/lfd-pf-coupled-divisors/test-run.sh
 ```
 
-The exact measured run and analysis commands are frozen in `protocol.json`
-and must execute through `.github/workflows/lfd-pf-coupled-divisors.yml`
-after the metadata commit is merged to `main`.
+The exact measured run and analysis commands are frozen in `protocol.json`.
+The single dispatch through `.github/workflows/lfd-pf-coupled-divisors.yml`
+failed before scientific launch as recorded above; do not dispatch it again
+without the external trust repair and an explicit protocol-authorized route.
