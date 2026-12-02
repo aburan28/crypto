@@ -298,3 +298,33 @@ Verification: 28 named standalone laws passed. Focused integrated build passed (
 - MachineHistoryPositions: `TensorBoundaryBounds.historyPositions_count`, `TensorBoundaryBounds.historyPositions_selected`, `Factoring.Aux.Copied.PLib.historyPositions_cost`.
 
 The frozen full-project audit at 23214c1aaaaedf641bccf7e621d37f9c0765bf95 passed 2,537 declarations with zero trusted exceptions: 28 named laws and 6 generated declarations added to the previous 2,503, with no removals. All 17 archived logs passed SHA-256 round-trip verification.
+
+## Initialized scheduled history record integration (full audit passed)
+
+Structure above: PLib.Cmd/St, L61.Keep/Orc and L77.ZSpecAt, with existing machine-answer encodings. Theorems used as stated: run_copySeg, run_addTo, Cmd.run_sc_frame/run_ar_frame, L77.driver_out_from, strings_len', nlen_le, len_encB_ge, lexLeast_some_mem_strings, prefix_guarded_oracle_canonical/keep and driver_bound_rate_transfer. Generic frame, copy and driver laws are upstream candidates for crypto-lean.
+
+Object as instance: prepareDriver followed by the existing drvZ with the actual scheduled wrapped oracle, then appendRecord. Driver input array0 is already startingMemory(encB x). The history array is distinct from output array2 and above driver.narrs; cursor registerk+2 is at least9 and above driver.nvars. Stored nonzero natural cells retain their existing Boolean interpretation; no normalization command or free conversion is assumed.
+
+Assembly probe and missing components: PrefixHistoryRecordRateProbe.lean checked all15 named laws with standard axioms and default limits. The missing primitives were array-footprint preservation, copying an output record to a history cursor, cursor advancement and driver metadata setup. Driver execution reuses the arbitrary-state owner theorem through singleton ZSpecAt; no new driver induction or asymptotic argument.
+
+Inheritance: copy/header/cells/old-history prefix from run_copySeg; advancement from run_addTo; cursor and history preservation from generic frames; actual output from driver_out_from and existing parsedLexLeast encoding equality; output length from string membership; schedule oracle from prefix_guarded_oracle_canonical; final rate from driver_bound_rate_transfer. Input representation and footprint premises remain explicit obligations of the outer producer.
+
+Source and proof fidelity: store cost12*(L+1)+21; append cost14*(L+1)+27; metadata setup costs11 including terminalskip1. Initialized driver plus append costs at most drvBound+14*(encoded-answer-length+1)+40. Encoded-answer length is at most m*(encoded-input-length+1)+1, so the combined cost is at most twice drvBound. The final endpoint retains all canonical coordinates, Gx, empty initial prefix and sufficiently-large-field threshold; for every q>=1 it bounds this single-record source execution by C*2^(fieldbits/q). It does not charge constructing the input array, evaluating the schedule or building the program, the outer history loop, bit simulation of this composite, Howell/recovery or complete expected-time solver execution. These remain open; this endpoint is not a complete solver or measured speedup.
+
+Controlled openings: storeRecord and prepareDriver use existing primitive exact-run laws; the numeric overhead comparison alone opens drvBound. Command aliases caused recursive elaboration/kernel conversion in the initial scheduled probe; direct contract application fixed it without raising limits. A draft metadata cost10 omitted terminalskip; the checked cost11 corrects that sketch without changing the machine model.
+
+Verification: standalone15-law probe passed. Focused integrated build passed 9714 jobs; frozen full audit passed as recorded below. No sorry, native_decide, custom axioms or added proof limits.
+
+- MachineArrayFrame: `Factoring.Aux.Copied.PLib.Cmd.mem_war_lt_narrs`, `Factoring.Aux.Copied.PLib.Cmd.run_ar_frame_of_narrs_le`.
+
+- ECDLPDriverFromState: `ECDLP.L61.driver_out_pointwise_from`.
+
+- MachineHistoryRecordStore: `Factoring.Aux.Copied.PLib.storeRecord_cost`, `Factoring.Aux.Copied.PLib.storeRecord_output`, `Factoring.Aux.Copied.PLib.appendRecord_cost`, `Factoring.Aux.Copied.PLib.appendRecord_output`.
+
+- MachineHistoryRecordProducer: `TensorBoundaryBounds.appendRecord_machineAnswer`, `TensorBoundaryBounds.driver_append_history`, `Factoring.Aux.Copied.PLib.prepareDriver_run`, `TensorBoundaryBounds.initialized_driver_append_history`.
+
+- ECDLPDriverOutputLength: `ECDLP.L61.encOut_lexLeast_length_le`, `ECDLP.L61.driver_append_bound_le_twice`.
+
+- PrefixHistoryRecord: `TensorBoundaryBounds.prefix_initialized_history_record`, `TensorBoundaryBounds.prefix_initialized_history_record_subexponential`.
+
+The frozen full-project audit at 7cc52096642f6860cfe16563823de53569d04038 passed 2,555 declarations with zero trusted exceptions: 15 named laws and 3 generated declarations added to the previous 2,537, with no removals. All 9 archived logs passed SHA-256 round-trip verification.
