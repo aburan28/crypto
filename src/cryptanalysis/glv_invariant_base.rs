@@ -1069,14 +1069,6 @@ pub fn generate_cm_instance(
 
 // ── Polynomials over F_p, enough to find roots of a cubic ──────────
 
-/// Coefficients low to high, no trailing zeros.
-fn poly_trim(mut v: Vec<u64>) -> Vec<u64> {
-    while v.last() == Some(&0) {
-        v.pop();
-    }
-    v
-}
-
 /// Field operations performed by the shared rational-root finder.
 ///
 /// An observer is called before each represented operation.  This lets a
@@ -1087,6 +1079,171 @@ pub(crate) enum RootFieldOperation {
     Multiplication,
     Addition,
     Inversion,
+}
+
+/// Heap-buffer allocation and growth roles inside the shared rational-root
+/// kernel. `XpMinusX` and `SplitPolynomial` label replacement growth of an
+/// existing owner; they do not imply a second logical buffer lifetime.
+///
+/// Roles make the storage policy explicit without promoting the still-open
+/// RNG, sorting, deduplication, or loop/control work to counted operations.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum RootWorkspaceRole {
+    Input,
+    Multiplication,
+    Remainder,
+    GcdLeft,
+    GcdRight,
+    PowAccumulator,
+    XpMinusX,
+    /// Defensive zero-capacity growth. Under the documented prime-modulus
+    /// path, a degree-greater-than-one split factor has distinct roots and
+    /// `x + delta` cannot vanish at all of them, so this branch is unreachable.
+    SplitPolynomial,
+    SplitStack,
+    DivisionDividend,
+    Quotient,
+}
+
+/// A fallible vector-like owner used by the rational-root workspace.
+///
+/// The plain implementation below is an ordinary `Vec`. The accounted F4
+/// visitor supplies a lease-coupled implementation whose allocation cannot be
+/// separated from its call token.
+pub(crate) trait RootWorkspaceBuffer<T>: Sized {
+    fn len(&self) -> usize;
+    fn is_empty(&self) -> bool;
+    fn as_slice(&self) -> &[T];
+    fn as_mut_slice(&mut self) -> &mut [T];
+    fn pop(&mut self) -> Option<T>;
+}
+
+/// Allocation policy for every heap buffer inside the rational-root kernel.
+pub(crate) trait RootWorkspace<E> {
+    type Buffer<T>: RootWorkspaceBuffer<T>;
+
+    fn try_with_capacity<T>(
+        &mut self,
+        role: RootWorkspaceRole,
+        capacity: usize,
+    ) -> Result<Self::Buffer<T>, E>;
+
+    fn try_with_len<T: Clone>(
+        &mut self,
+        role: RootWorkspaceRole,
+        len: usize,
+        value: T,
+    ) -> Result<Self::Buffer<T>, E>;
+
+    fn try_from_slice<T: Clone>(
+        &mut self,
+        role: RootWorkspaceRole,
+        values: &[T],
+    ) -> Result<Self::Buffer<T>, E>;
+
+    fn try_single<T>(&mut self, role: RootWorkspaceRole, value: T) -> Result<Self::Buffer<T>, E>;
+
+    fn try_push_growing<T>(
+        &mut self,
+        role: RootWorkspaceRole,
+        buffer: &mut Self::Buffer<T>,
+        value: T,
+    ) -> Result<(), E>;
+
+    fn try_resize_growing<T: Clone>(
+        &mut self,
+        role: RootWorkspaceRole,
+        buffer: &mut Self::Buffer<T>,
+        new_len: usize,
+        value: T,
+    ) -> Result<(), E>;
+}
+
+struct VecRootWorkspace;
+
+impl<T> RootWorkspaceBuffer<T> for Vec<T> {
+    fn len(&self) -> usize {
+        Vec::len(self)
+    }
+
+    fn is_empty(&self) -> bool {
+        Vec::is_empty(self)
+    }
+
+    fn as_slice(&self) -> &[T] {
+        Vec::as_slice(self)
+    }
+
+    fn as_mut_slice(&mut self) -> &mut [T] {
+        Vec::as_mut_slice(self)
+    }
+
+    fn pop(&mut self) -> Option<T> {
+        Vec::pop(self)
+    }
+}
+
+impl<E> RootWorkspace<E> for VecRootWorkspace {
+    type Buffer<T> = Vec<T>;
+
+    fn try_with_capacity<T>(
+        &mut self,
+        _role: RootWorkspaceRole,
+        capacity: usize,
+    ) -> Result<Self::Buffer<T>, E> {
+        Ok(Vec::with_capacity(capacity))
+    }
+
+    fn try_with_len<T: Clone>(
+        &mut self,
+        _role: RootWorkspaceRole,
+        len: usize,
+        value: T,
+    ) -> Result<Self::Buffer<T>, E> {
+        Ok(vec![value; len])
+    }
+
+    fn try_from_slice<T: Clone>(
+        &mut self,
+        _role: RootWorkspaceRole,
+        values: &[T],
+    ) -> Result<Self::Buffer<T>, E> {
+        Ok(values.to_vec())
+    }
+
+    fn try_single<T>(&mut self, _role: RootWorkspaceRole, value: T) -> Result<Self::Buffer<T>, E> {
+        Ok(vec![value])
+    }
+
+    fn try_push_growing<T>(
+        &mut self,
+        _role: RootWorkspaceRole,
+        buffer: &mut Self::Buffer<T>,
+        value: T,
+    ) -> Result<(), E> {
+        buffer.push(value);
+        Ok(())
+    }
+
+    fn try_resize_growing<T: Clone>(
+        &mut self,
+        _role: RootWorkspaceRole,
+        buffer: &mut Self::Buffer<T>,
+        new_len: usize,
+        value: T,
+    ) -> Result<(), E> {
+        buffer.resize(new_len, value);
+        Ok(())
+    }
+}
+
+/// Coefficients low to high, no trailing zeros. Popping retains the buffer's
+/// admitted capacity and therefore its storage lease.
+fn poly_trim<B: RootWorkspaceBuffer<u64>>(mut values: B) -> B {
+    while values.as_slice().last() == Some(&0) {
+        values.pop();
+    }
+    values
 }
 
 #[inline]
@@ -1142,44 +1299,62 @@ fn root_inv<E>(
     Ok(inv_mod(a, p))
 }
 
-fn poly_mul_observed<E>(
+fn poly_mul_observed_with_workspace<E, W: RootWorkspace<E>>(
     a: &[u64],
     b: &[u64],
     p: u64,
+    workspace: &mut W,
     observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
-) -> Result<Vec<u64>, E> {
+) -> Result<W::Buffer<u64>, E> {
     if a.is_empty() || b.is_empty() {
-        return Ok(Vec::new());
+        return workspace.try_with_capacity(RootWorkspaceRole::Multiplication, 0);
     }
-    let mut out = vec![0u64; a.len() + b.len() - 1];
+    let mut out = workspace.try_with_len(
+        RootWorkspaceRole::Multiplication,
+        a.len() + b.len() - 1,
+        0u64,
+    )?;
     for (i, &x) in a.iter().enumerate() {
         if x == 0 {
             continue;
         }
         for (j, &y) in b.iter().enumerate() {
             let product = root_mul(x, y, p, observe)?;
-            out[i + j] = root_add(out[i + j], product, p, observe)?;
+            out.as_mut_slice()[i + j] = root_add(out.as_slice()[i + j], product, p, observe)?;
         }
     }
     Ok(poly_trim(out))
 }
 
-fn poly_rem_observed<E>(
+#[cfg(test)]
+fn poly_mul_observed<E>(
     a: &[u64],
-    m: &[u64],
+    b: &[u64],
     p: u64,
     observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
 ) -> Result<Vec<u64>, E> {
-    let mut a = a.to_vec();
+    let mut workspace = VecRootWorkspace;
+    poly_mul_observed_with_workspace(a, b, p, &mut workspace, observe)
+}
+
+fn poly_rem_observed_with_workspace<E, W: RootWorkspace<E>>(
+    a: &[u64],
+    m: &[u64],
+    p: u64,
+    workspace: &mut W,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+) -> Result<W::Buffer<u64>, E> {
+    let mut a = workspace.try_from_slice(RootWorkspaceRole::Remainder, a)?;
     let dm = m.len() - 1;
     let inv_lead = root_inv(m[dm], p, observe)?;
     while a.len() > dm {
         let da = a.len() - 1;
-        let c = root_mul(a[da], inv_lead, p, observe)?;
+        let c = root_mul(a.as_slice()[da], inv_lead, p, observe)?;
         if c != 0 {
             for k in 0..=dm {
                 let product = root_mul(c, m[k], p, observe)?;
-                a[da - dm + k] = root_sub(a[da - dm + k], product, p, observe)?;
+                let index = da - dm + k;
+                a.as_mut_slice()[index] = root_sub(a.as_slice()[index], product, p, observe)?;
             }
         }
         a.pop();
@@ -1188,21 +1363,24 @@ fn poly_rem_observed<E>(
     Ok(a)
 }
 
-fn poly_gcd_observed<E>(
+fn poly_gcd_observed_with_workspace<E, W: RootWorkspace<E>>(
     a: &[u64],
     b: &[u64],
     p: u64,
+    workspace: &mut W,
     observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
-) -> Result<Vec<u64>, E> {
-    let (mut a, mut b) = (poly_trim(a.to_vec()), poly_trim(b.to_vec()));
+) -> Result<W::Buffer<u64>, E> {
+    let mut a = poly_trim(workspace.try_from_slice(RootWorkspaceRole::GcdLeft, a)?);
+    let mut b = poly_trim(workspace.try_from_slice(RootWorkspaceRole::GcdRight, b)?);
     while !b.is_empty() {
-        let r = poly_rem_observed(&a, &b, p, observe)?;
+        let r =
+            poly_rem_observed_with_workspace(a.as_slice(), b.as_slice(), p, workspace, observe)?;
         a = b;
         b = r;
     }
-    if let Some(&lead) = a.last() {
+    if let Some(&lead) = a.as_slice().last() {
         let inv = root_inv(lead, p, observe)?;
-        for c in &mut a {
+        for c in a.as_mut_slice() {
             *c = root_mul(*c, inv, p, observe)?;
         }
     }
@@ -1210,29 +1388,50 @@ fn poly_gcd_observed<E>(
 }
 
 /// `base^e mod m`.
-fn poly_powmod_observed<E>(
+fn poly_powmod_observed_with_workspace<E, W: RootWorkspace<E>>(
     base: &[u64],
     mut e: u64,
     m: &[u64],
     p: u64,
     deadline: Option<std::time::Instant>,
+    workspace: &mut W,
     observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
-) -> Result<Option<Vec<u64>>, E> {
-    let mut acc = vec![1u64];
-    let mut b = poly_rem_observed(base, m, p, observe)?;
+) -> Result<Option<W::Buffer<u64>>, E> {
+    let mut acc = workspace.try_single(RootWorkspaceRole::PowAccumulator, 1u64)?;
+    let mut b = poly_rem_observed_with_workspace(base, m, p, workspace, observe)?;
     while e > 0 {
         if deadline.is_some_and(|d| std::time::Instant::now() >= d) {
             return Ok(None);
         }
         if e & 1 == 1 {
-            let product = poly_mul_observed(&acc, &b, p, observe)?;
-            acc = poly_rem_observed(&product, m, p, observe)?;
+            let product = poly_mul_observed_with_workspace(
+                acc.as_slice(),
+                b.as_slice(),
+                p,
+                workspace,
+                observe,
+            )?;
+            acc = poly_rem_observed_with_workspace(product.as_slice(), m, p, workspace, observe)?;
         }
-        let square = poly_mul_observed(&b, &b, p, observe)?;
-        b = poly_rem_observed(&square, m, p, observe)?;
+        let square =
+            poly_mul_observed_with_workspace(b.as_slice(), b.as_slice(), p, workspace, observe)?;
+        b = poly_rem_observed_with_workspace(square.as_slice(), m, p, workspace, observe)?;
         e >>= 1;
     }
     Ok(Some(acc))
+}
+
+#[cfg(test)]
+fn poly_powmod_observed<E>(
+    base: &[u64],
+    e: u64,
+    m: &[u64],
+    p: u64,
+    deadline: Option<std::time::Instant>,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+) -> Result<Option<Vec<u64>>, E> {
+    let mut workspace = VecRootWorkspace;
+    poly_powmod_observed_with_workspace(base, e, m, p, deadline, &mut workspace, observe)
 }
 
 #[cfg(test)]
@@ -1309,8 +1508,9 @@ pub(crate) fn poly_roots_fp_observed_until<E>(
 /// The accounted F4 visitor uses this boundary to allocate the result under
 /// its call token *before* the kernel writes it, and then carries the same
 /// owner across filtering and traversal.  The ordinary `Vec` implementation
-/// below preserves the public root APIs.  Polynomial workspace inside the
-/// kernel remains a separate storage-policy migration.
+/// below preserves the public root APIs.  [`RootWorkspace`] independently
+/// selects the storage policy and payload class for the kernel's scratch
+/// buffers.
 pub(crate) trait RootOutput<E> {
     fn try_push_root(&mut self, root: u64) -> Result<(), E>;
     fn try_store_only_root(&mut self, root: u64) -> Result<(), E>;
@@ -1346,18 +1546,42 @@ pub(crate) fn poly_roots_fp_observed_into_until<E>(
     output: &mut impl RootOutput<E>,
     observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
 ) -> Result<Option<()>, E> {
+    let mut workspace = VecRootWorkspace;
+    poly_roots_fp_observed_into_with_workspace_until(
+        f,
+        p,
+        seed,
+        deadline,
+        output,
+        &mut workspace,
+        observe,
+    )
+}
+
+/// The observed root kernel with both caller-owned result storage and an
+/// explicit policy for every internal heap buffer. Internal buffers are
+/// scratch; the caller retains independent control over the output class.
+pub(crate) fn poly_roots_fp_observed_into_with_workspace_until<E, W: RootWorkspace<E>>(
+    f: &[u64],
+    p: u64,
+    seed: u64,
+    deadline: Option<std::time::Instant>,
+    output: &mut impl RootOutput<E>,
+    workspace: &mut W,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+) -> Result<Option<()>, E> {
     let expired = || deadline.is_some_and(|d| std::time::Instant::now() >= d);
     if expired() {
         return Ok(None);
     }
-    let f = poly_trim(f.to_vec());
+    let f = poly_trim(workspace.try_from_slice(RootWorkspaceRole::Input, f)?);
     if f.len() <= 1 {
         return Ok(Some(()));
     }
     if p == 2 {
         for x in 0..2 {
             let mut value = 0;
-            for &coefficient in f.iter().rev() {
+            for &coefficient in f.as_slice().iter().rev() {
                 value = root_mul(value, x, p, observe)?;
                 value = root_add(value, coefficient, p, observe)?;
             }
@@ -1368,23 +1592,42 @@ pub(crate) fn poly_roots_fp_observed_into_until<E>(
         return Ok(Some(()));
     }
     if f.len() == 2 {
-        let inverse = root_inv(f[1], p, observe)?;
-        let scaled = root_mul(f[0], inverse, p, observe)?;
+        let inverse = root_inv(f.as_slice()[1], p, observe)?;
+        let scaled = root_mul(f.as_slice()[0], inverse, p, observe)?;
         output.try_store_only_root(root_neg(scaled, p, observe)?)?;
         return Ok(Some(()));
     }
     // x^p − x mod f
-    let Some(xp) = poly_powmod_observed(&[0, 1], p, &f, p, deadline, observe)? else {
+    let Some(xp) = poly_powmod_observed_with_workspace(
+        &[0, 1],
+        p,
+        f.as_slice(),
+        p,
+        deadline,
+        workspace,
+        observe,
+    )?
+    else {
         return Ok(None);
     };
     let mut xp_minus_x = xp;
     if xp_minus_x.len() < 2 {
-        xp_minus_x.resize(2, 0);
+        workspace.try_resize_growing(RootWorkspaceRole::XpMinusX, &mut xp_minus_x, 2, 0)?;
     }
-    xp_minus_x[1] = root_sub(xp_minus_x[1], 1, p, observe)?;
-    let g = poly_gcd_observed(&f, &poly_trim(xp_minus_x), p, observe)?;
+    xp_minus_x.as_mut_slice()[1] = root_sub(xp_minus_x.as_slice()[1], 1, p, observe)?;
+    let xp_minus_x = poly_trim(xp_minus_x);
+    let g = poly_gcd_observed_with_workspace(
+        f.as_slice(),
+        xp_minus_x.as_slice(),
+        p,
+        workspace,
+        observe,
+    )?;
+    // Match the original statement-temporary lifetime: x^p-x is no longer
+    // live once the initial GCD has returned.
+    drop(xp_minus_x);
     let mut rng = StdRng::seed_from_u64(seed ^ 0x524F_4F54);
-    let mut stack = vec![g];
+    let mut stack = workspace.try_single(RootWorkspaceRole::SplitStack, g)?;
     while let Some(h) = stack.pop() {
         if expired() {
             return Ok(None);
@@ -1392,45 +1635,72 @@ pub(crate) fn poly_roots_fp_observed_into_until<E>(
         match h.len() {
             0 | 1 => {}
             2 => {
-                let inverse = root_inv(h[1], p, observe)?;
-                let scaled = root_mul(h[0], inverse, p, observe)?;
+                let inverse = root_inv(h.as_slice()[1], p, observe)?;
+                let scaled = root_mul(h.as_slice()[0], inverse, p, observe)?;
                 output.try_push_root(root_neg(scaled, p, observe)?)?;
             }
             _ => {
                 // Split h with gcd((x + δ)^((p−1)/2) − 1, h).
                 let delta = rng.gen_range(0..p);
-                let Some(mut s) =
-                    poly_powmod_observed(&[delta, 1], (p - 1) / 2, &h, p, deadline, observe)?
+                let Some(mut s) = poly_powmod_observed_with_workspace(
+                    &[delta, 1],
+                    (p - 1) / 2,
+                    h.as_slice(),
+                    p,
+                    deadline,
+                    workspace,
+                    observe,
+                )?
                 else {
                     return Ok(None);
                 };
                 if s.is_empty() {
-                    s.push(0);
+                    workspace.try_push_growing(RootWorkspaceRole::SplitPolynomial, &mut s, 0)?;
                 }
-                s[0] = root_sub(s[0], 1, p, observe)?;
-                let d = poly_gcd_observed(&h, &poly_trim(s), p, observe)?;
+                s.as_mut_slice()[0] = root_sub(s.as_slice()[0], 1, p, observe)?;
+                let s = poly_trim(s);
+                let d = poly_gcd_observed_with_workspace(
+                    h.as_slice(),
+                    s.as_slice(),
+                    p,
+                    workspace,
+                    observe,
+                )?;
+                // The split polynomial was formerly a statement temporary and
+                // must not inflate division or stack-growth peaks.
+                drop(s);
                 if d.len() <= 1 || d.len() == h.len() {
-                    stack.push(h);
+                    workspace.try_push_growing(RootWorkspaceRole::SplitStack, &mut stack, h)?;
                     continue;
                 }
-                let mut q = h.clone();
+                let mut q =
+                    workspace.try_from_slice(RootWorkspaceRole::DivisionDividend, h.as_slice())?;
                 // h / d by long division (exact).
-                let mut quotient = vec![0u64; h.len() - d.len() + 1];
-                let inv_lead = root_inv(*d.last().unwrap(), p, observe)?;
+                let mut quotient = workspace.try_with_len(
+                    RootWorkspaceRole::Quotient,
+                    h.len() - d.len() + 1,
+                    0u64,
+                )?;
+                let inv_lead = root_inv(*d.as_slice().last().unwrap(), p, observe)?;
                 while q.len() >= d.len() && !q.is_empty() {
                     let dq = q.len() - 1;
-                    let c = root_mul(q[dq], inv_lead, p, observe)?;
-                    quotient[dq - (d.len() - 1)] = c;
+                    let c = root_mul(q.as_slice()[dq], inv_lead, p, observe)?;
+                    quotient.as_mut_slice()[dq - (d.len() - 1)] = c;
                     for k in 0..d.len() {
-                        let product = root_mul(c, d[k], p, observe)?;
-                        q[dq - (d.len() - 1) + k] =
-                            root_sub(q[dq - (d.len() - 1) + k], product, p, observe)?;
+                        let product = root_mul(c, d.as_slice()[k], p, observe)?;
+                        let index = dq - (d.len() - 1) + k;
+                        q.as_mut_slice()[index] =
+                            root_sub(q.as_slice()[index], product, p, observe)?;
                     }
                     q.pop();
                     q = poly_trim(q);
                 }
-                stack.push(d);
-                stack.push(poly_trim(quotient));
+                workspace.try_push_growing(RootWorkspaceRole::SplitStack, &mut stack, d)?;
+                workspace.try_push_growing(
+                    RootWorkspaceRole::SplitStack,
+                    &mut stack,
+                    poly_trim(quotient),
+                )?;
             }
         }
     }

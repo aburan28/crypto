@@ -9462,10 +9462,11 @@ static VISIT_ACCOUNTING_CONTEXT_IDS: AtomicU64 = AtomicU64::new(1);
 /// traversal, native-driver, GM, generic normalization/explicit monic work,
 /// the admitted wide-field reducer cluster, candidate evaluation,
 /// specialization, admitted root field arithmetic, dense root coefficients,
-/// kernel-output storage, finite-domain filter buffers, retained best-root
-/// storage and owning root iterators. It cannot enter detached `'static` work.
-/// Root-kernel workspace, domain indexes/hash probes, sort/RNG operations,
-/// symbolic/matrix
+/// kernel-output and root-kernel heap-buffer storage, finite-domain filter
+/// buffers, retained best-root storage and owning root iterators. It cannot
+/// enter detached `'static` work. Root-kernel RNG draws/rejections,
+/// sort/dedup comparisons, deadline/loop/control work, allocator metadata and
+/// helper execution, domain indexes/hash storage and probes, symbolic/matrix
 /// construction beyond the current modeled observations, remaining
 /// allocations, and separate `jv_bitops` telemetry remain non-authoritative
 /// shadows. Narrow reducers, sibling batching and multiworker Rayon are
@@ -10156,7 +10157,7 @@ impl VisitAccountingBuilder {
     fn bind_token(&mut self, token: VisitAccountingToken<'_>) {
         self.token_identity = Some(token.id());
         self.arm.accounting_token_mode =
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1";
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1";
     }
 
     fn block(
@@ -11459,6 +11460,33 @@ mod visit_tracked_vec {
             Ok(())
         }
 
+        /// Grow by replacement rather than an in-place realloc so the old and
+        /// new allocator capacities overlap honestly in the ledger.
+        pub(super) fn try_push_growing(&mut self, value: T) -> Result<(), VisitAccountingControl> {
+            if self.allocation.inner.len() == self.allocation.inner.capacity() {
+                let minimum = self.allocation.inner.len().checked_add(1).ok_or_else(|| {
+                    let _ = visit_account_with_token(self.token, true, false, |accounting| {
+                        accounting.block(
+                            "tracked_vector_capacity_overflow",
+                            Some("payload_bytes_requested"),
+                            format!(
+                                "tracked {} vector length overflowed while growing",
+                                std::any::type_name::<T>()
+                            ),
+                        );
+                    });
+                    VisitAccountingControl::Stop
+                })?;
+                let doubled = self.allocation.inner.capacity().saturating_mul(2);
+                self.try_grow_replacement(minimum.max(doubled))?;
+            }
+            self.try_push(value)
+        }
+
+        pub(super) fn pop(&mut self) -> Option<T> {
+            self.allocation.inner.pop()
+        }
+
         #[cfg(test)]
         pub(super) fn push_within_capacity(&mut self, value: T) -> Result<(), T> {
             if self.allocation.inner.len() == self.allocation.inner.capacity() {
@@ -11549,6 +11577,246 @@ mod visit_tracked_vec {
             tracked.allocation.inner.resize(len, value);
             Ok(tracked)
         }
+
+        pub(super) fn try_resize_growing(
+            &mut self,
+            new_len: usize,
+            value: T,
+        ) -> Result<(), VisitAccountingControl> {
+            if new_len > self.allocation.inner.capacity() {
+                self.try_grow_replacement(new_len)?;
+            }
+            self.allocation.inner.resize(new_len, value);
+            Ok(())
+        }
+    }
+
+    impl<T> super::super::glv_invariant_base::RootWorkspaceBuffer<T> for VisitTrackedVec<'_, T> {
+        fn len(&self) -> usize {
+            self.len()
+        }
+
+        fn is_empty(&self) -> bool {
+            self.is_empty()
+        }
+
+        fn as_slice(&self) -> &[T] {
+            self.as_slice()
+        }
+
+        fn as_mut_slice(&mut self) -> &mut [T] {
+            self.as_mut_slice()
+        }
+
+        fn pop(&mut self) -> Option<T> {
+            self.pop()
+        }
+    }
+
+    pub(super) struct VisitRootWorkspace<'a> {
+        token: VisitAccountingToken<'a>,
+        _not_send: PhantomData<Rc<()>>,
+        #[cfg(test)]
+        allocation_count: usize,
+        #[cfg(test)]
+        refuse_at: Option<usize>,
+        #[cfg(test)]
+        trace_enabled: bool,
+        #[cfg(test)]
+        trace: [Option<(super::super::glv_invariant_base::RootWorkspaceRole, usize)>; 256],
+    }
+
+    impl<'a> VisitRootWorkspace<'a> {
+        pub(super) fn new(token: VisitAccountingToken<'a>) -> Self {
+            Self {
+                token,
+                _not_send: PhantomData,
+                #[cfg(test)]
+                allocation_count: 0,
+                #[cfg(test)]
+                refuse_at: None,
+                #[cfg(test)]
+                trace_enabled: false,
+                #[cfg(test)]
+                trace: [None; 256],
+            }
+        }
+
+        #[cfg(test)]
+        pub(super) fn new_probed(
+            token: VisitAccountingToken<'a>,
+            refuse_at: Option<usize>,
+        ) -> Self {
+            Self {
+                token,
+                _not_send: PhantomData,
+                allocation_count: 0,
+                refuse_at,
+                trace_enabled: true,
+                trace: [None; 256],
+            }
+        }
+
+        #[cfg(test)]
+        pub(super) fn allocation_count(&self) -> usize {
+            self.allocation_count
+        }
+
+        #[cfg(test)]
+        pub(super) fn request(
+            &self,
+            ordinal: usize,
+        ) -> Option<(super::super::glv_invariant_base::RootWorkspaceRole, usize)> {
+            ordinal
+                .checked_sub(1)
+                .and_then(|index| self.trace.get(index))
+                .copied()
+                .flatten()
+        }
+
+        fn try_workspace_buffer<T>(
+            &mut self,
+            role: super::super::glv_invariant_base::RootWorkspaceRole,
+            capacity: usize,
+        ) -> Result<VisitTrackedVec<'a, T>, F4Stop> {
+            #[cfg(test)]
+            {
+                if capacity != 0 && std::mem::size_of::<T>() != 0 {
+                    self.allocation_count = self
+                        .allocation_count
+                        .checked_add(1)
+                        .expect("root-workspace allocation ordinal fits usize");
+                    if self.trace_enabled {
+                        let index = self.allocation_count - 1;
+                        assert!(index < self.trace.len(), "root-workspace trace overflow");
+                        self.trace[index] = Some((role, capacity));
+                    }
+                    if self.refuse_at == Some(self.allocation_count) {
+                        return VisitTrackedVec::try_with_capacity_using(
+                            self.token,
+                            capacity,
+                            VisitPayloadClass::Scratch,
+                            |_inner, _capacity| Err(()),
+                        )
+                        .map_err(|_| F4Stop::Accounting);
+                    }
+                }
+            }
+            let _ = role;
+            VisitTrackedVec::try_with_capacity(self.token, capacity, VisitPayloadClass::Scratch)
+                .map_err(|_| F4Stop::Accounting)
+        }
+
+        #[cfg(test)]
+        fn record_growth<T>(
+            &mut self,
+            role: super::super::glv_invariant_base::RootWorkspaceRole,
+            capacity: usize,
+        ) -> bool {
+            if capacity == 0 || std::mem::size_of::<T>() == 0 {
+                return false;
+            }
+            self.allocation_count = self
+                .allocation_count
+                .checked_add(1)
+                .expect("root-workspace allocation ordinal fits usize");
+            if self.trace_enabled {
+                let index = self.allocation_count - 1;
+                assert!(index < self.trace.len(), "root-workspace trace overflow");
+                self.trace[index] = Some((role, capacity));
+            }
+            self.refuse_at == Some(self.allocation_count)
+        }
+    }
+
+    impl<'a> super::super::glv_invariant_base::RootWorkspace<F4Stop> for VisitRootWorkspace<'a> {
+        type Buffer<T> = VisitTrackedVec<'a, T>;
+
+        fn try_with_capacity<T>(
+            &mut self,
+            role: super::super::glv_invariant_base::RootWorkspaceRole,
+            capacity: usize,
+        ) -> Result<Self::Buffer<T>, F4Stop> {
+            self.try_workspace_buffer(role, capacity)
+        }
+
+        fn try_with_len<T: Clone>(
+            &mut self,
+            role: super::super::glv_invariant_base::RootWorkspaceRole,
+            len: usize,
+            value: T,
+        ) -> Result<Self::Buffer<T>, F4Stop> {
+            let mut buffer = self.try_workspace_buffer(role, len)?;
+            buffer
+                .try_resize_growing(len, value)
+                .map_err(|_| F4Stop::Accounting)?;
+            Ok(buffer)
+        }
+
+        fn try_from_slice<T: Clone>(
+            &mut self,
+            role: super::super::glv_invariant_base::RootWorkspaceRole,
+            values: &[T],
+        ) -> Result<Self::Buffer<T>, F4Stop> {
+            let mut buffer = self.try_workspace_buffer(role, values.len())?;
+            for value in values {
+                buffer
+                    .try_push(value.clone())
+                    .map_err(|_| F4Stop::Accounting)?;
+            }
+            Ok(buffer)
+        }
+
+        fn try_single<T>(
+            &mut self,
+            role: super::super::glv_invariant_base::RootWorkspaceRole,
+            value: T,
+        ) -> Result<Self::Buffer<T>, F4Stop> {
+            let mut buffer = self.try_workspace_buffer(role, 1)?;
+            buffer.try_push(value).map_err(|_| F4Stop::Accounting)?;
+            Ok(buffer)
+        }
+
+        fn try_push_growing<T>(
+            &mut self,
+            role: super::super::glv_invariant_base::RootWorkspaceRole,
+            buffer: &mut Self::Buffer<T>,
+            value: T,
+        ) -> Result<(), F4Stop> {
+            #[cfg(test)]
+            if buffer.len() == buffer.capacity() {
+                let minimum = buffer.len().checked_add(1).ok_or(F4Stop::Accounting)?;
+                let target = minimum.max(buffer.capacity().saturating_mul(2));
+                if self.record_growth::<T>(role, target) {
+                    return buffer
+                        .try_grow_replacement_using(target, |_inner, _capacity| Err(()))
+                        .map_err(|_| F4Stop::Accounting);
+                }
+            }
+            let _ = role;
+            buffer
+                .try_push_growing(value)
+                .map_err(|_| F4Stop::Accounting)
+        }
+
+        fn try_resize_growing<T: Clone>(
+            &mut self,
+            role: super::super::glv_invariant_base::RootWorkspaceRole,
+            buffer: &mut Self::Buffer<T>,
+            new_len: usize,
+            value: T,
+        ) -> Result<(), F4Stop> {
+            #[cfg(test)]
+            if new_len > buffer.capacity() && self.record_growth::<T>(role, new_len) {
+                return buffer
+                    .try_grow_replacement_using(new_len, |_inner, _capacity| Err(()))
+                    .map_err(|_| F4Stop::Accounting);
+            }
+            let _ = role;
+            buffer
+                .try_resize_growing(new_len, value)
+                .map_err(|_| F4Stop::Accounting)
+        }
     }
 
     impl super::super::glv_invariant_base::RootOutput<F4Stop> for VisitTrackedVec<'_, u64> {
@@ -11568,7 +11836,7 @@ mod visit_tracked_vec {
     }
 }
 
-use visit_tracked_vec::{VisitTrackedIntoIter, VisitTrackedVec};
+use visit_tracked_vec::{VisitRootWorkspace, VisitTrackedIntoIter, VisitTrackedVec};
 
 /// Dense root coefficients with the legacy and admitted storage policies kept
 /// explicit. Keeping this owner in the caller's root-selection arm preserves
@@ -13416,11 +13684,13 @@ pub struct VisitFirstReportV1 {
 /// generic normalization/explicit monic work, the wide-field pair/RREF and
 /// final polynomial reducers, candidate evaluation, specialization, and the
 /// admitted root field operations now borrow a session-branded token. Dense
-/// coefficients, caller-owned kernel results, finite-domain filter buffers,
-/// retained best roots and owning root iterators keep capacity-matched leases
-/// for their actual lifetimes. The accounted profile admits only `p > 2^16`;
-/// legacy narrow-field behavior is unchanged. Root-kernel workspace, domain
-/// indexes/hash probes, sort/RNG operations, symbolic/matrix construction
+/// coefficients, caller-owned kernel results, root-kernel heap buffers,
+/// finite-domain filter buffers, retained best roots and owning root iterators
+/// keep capacity-matched leases for their actual lifetimes. The accounted
+/// profile admits only `p > 2^16`; legacy narrow-field behavior is unchanged.
+/// Root-kernel RNG draws/rejections, sort/dedup comparisons,
+/// deadline/loop/control work, allocator metadata and helper execution,
+/// domain indexes/hash storage and probes, symbolic/matrix construction
 /// beyond current modeled observations, remaining allocations, and separate
 /// `jv_bitops` telemetry still use shadows. Sibling batching is
 /// preflight-excluded.
@@ -14322,22 +14592,18 @@ mod visit_accounting_tests {
             .work
     }
 
-    fn assert_single_persistent_root_payload(
+    fn assert_linear_persistent_root_payload(
         record: &VisitAccountingV1,
-        requested_elements: usize,
         phase: VisitAccountingPhaseV1,
     ) {
         let root = phase_work(record, phase);
-        let element_bytes = std::mem::size_of::<u64>() as u64;
-        let requested_bytes = u64::try_from(requested_elements)
-            .unwrap()
-            .checked_mul(element_bytes)
-            .unwrap();
-        assert_eq!(root.allocation_requests, 1);
-        assert_eq!(root.payload_bytes_requested, requested_bytes);
-        assert!(root.payload_bytes_acquired >= requested_bytes);
-        assert_eq!(root.payload_bytes_acquired % element_bytes, 0);
-        assert_eq!(root.payload_bytes_released, root.payload_bytes_acquired);
+        let word = u64::try_from(std::mem::size_of::<u64>()).unwrap();
+        // One persistent output word overlaps the two-word tracked input
+        // clone. The linear branch performs no other heap allocation.
+        assert_eq!(root.allocation_requests, 2);
+        assert_eq!(root.payload_bytes_requested, 3 * word);
+        assert_eq!(root.payload_bytes_acquired, 3 * word);
+        assert_eq!(root.payload_bytes_released, 3 * word);
         assert_eq!(record.total.allocation_requests, root.allocation_requests);
         assert_eq!(
             record.total.payload_bytes_requested,
@@ -14351,34 +14617,32 @@ mod visit_accounting_tests {
             record.total.payload_bytes_released,
             root.payload_bytes_released
         );
-        assert_eq!(
-            record.memory.peak_live_payload_bytes,
-            root.payload_bytes_acquired
-        );
-        assert_eq!(record.memory.peak_scratch_payload_bytes, 0);
+        assert_eq!(record.memory.peak_live_payload_bytes, 3 * word);
+        assert_eq!(record.memory.peak_scratch_payload_bytes, 2 * word);
     }
 
     fn assert_frobenius_root_payload_chain(record: &VisitAccountingV1) {
         let root = phase_work(record, VisitAccountingPhaseV1::RootExtraction);
         let traversal = phase_work(record, VisitAccountingPhaseV1::Traversal);
-        // degree-two coefficients (3 u64), a two-root scratch result, two
-        // (position, root) hits, and a two-root persistent ordered result.
+        // The deterministic degree-two kernel makes 85 scratch requests
+        // totalling 187 words plus three split-stack slots. Surrounding owners
+        // are three coefficient words, a two-word scratch root result, two
+        // (position, root) hits, and a two-word persistent ordered result.
         let word = u64::try_from(std::mem::size_of::<u64>()).unwrap();
+        let stack_slot = u64::try_from(std::mem::size_of::<VisitTrackedVec<'_, u64>>()).unwrap();
         let hit = u64::try_from(std::mem::size_of::<(usize, u64)>()).unwrap();
         let persistent = 2 * word;
-        let requested = 3 * word + 2 * word + 2 * hit + persistent;
-        assert_eq!(root.allocation_requests, 4);
+        let requested = 194 * word + 3 * stack_slot + 2 * hit;
+        assert_eq!(root.allocation_requests, 89);
         assert_eq!(root.payload_bytes_requested, requested);
         assert_eq!(root.payload_bytes_acquired, requested);
         assert_eq!(root.payload_bytes_released, requested - persistent);
         assert_eq!(traversal.payload_bytes_released, persistent);
-        assert_eq!(record.total.allocation_requests, 4);
+        assert_eq!(record.total.allocation_requests, 89);
         assert_eq!(record.total.payload_bytes_requested, requested);
         assert_eq!(record.total.payload_bytes_acquired, requested);
         assert_eq!(record.total.payload_bytes_released, requested);
-        // Before filtering the coefficient, rational-result and hit buffers
-        // are simultaneously live and all scratch-classified.
-        let scratch_peak = 3 * word + 2 * word + 2 * hit;
+        let scratch_peak = 18 * word + 3 * stack_slot;
         assert_eq!(record.memory.peak_live_payload_bytes, scratch_peak);
         assert_eq!(record.memory.peak_scratch_payload_bytes, scratch_peak);
     }
@@ -14386,20 +14650,30 @@ mod visit_accounting_tests {
     fn assert_unrestricted_root_payload_chain(record: &VisitAccountingV1) {
         let root = phase_work(record, VisitAccountingPhaseV1::RootExtraction);
         let traversal = phase_work(record, VisitAccountingPhaseV1::Traversal);
-        // degree-two coefficients (3 u64) overlap the persistent two-root
-        // kernel output. The result remains owned through branch traversal.
+        // The deterministic degree-two kernel makes 85 scratch requests
+        // totalling 171 words plus three split-stack slots. Three coefficient
+        // words overlap its persistent two-root output, which remains owned
+        // through branch traversal.
         let word = u64::try_from(std::mem::size_of::<u64>()).unwrap();
-        assert_eq!(root.allocation_requests, 2);
-        assert_eq!(root.payload_bytes_requested, 5 * word);
-        assert_eq!(root.payload_bytes_acquired, 5 * word);
-        assert_eq!(root.payload_bytes_released, 3 * word);
+        let stack_slot = u64::try_from(std::mem::size_of::<VisitTrackedVec<'_, u64>>()).unwrap();
+        let requested = 176 * word + 3 * stack_slot;
+        assert_eq!(root.allocation_requests, 87);
+        assert_eq!(root.payload_bytes_requested, requested);
+        assert_eq!(root.payload_bytes_acquired, requested);
+        assert_eq!(root.payload_bytes_released, requested - 2 * word);
         assert_eq!(traversal.payload_bytes_released, 2 * word);
-        assert_eq!(record.total.allocation_requests, 2);
-        assert_eq!(record.total.payload_bytes_requested, 5 * word);
-        assert_eq!(record.total.payload_bytes_acquired, 5 * word);
-        assert_eq!(record.total.payload_bytes_released, 5 * word);
-        assert_eq!(record.memory.peak_live_payload_bytes, 5 * word);
-        assert_eq!(record.memory.peak_scratch_payload_bytes, 3 * word);
+        assert_eq!(record.total.allocation_requests, 87);
+        assert_eq!(record.total.payload_bytes_requested, requested);
+        assert_eq!(record.total.payload_bytes_acquired, requested);
+        assert_eq!(record.total.payload_bytes_released, requested);
+        assert_eq!(
+            record.memory.peak_live_payload_bytes,
+            18 * word + 3 * stack_slot
+        );
+        assert_eq!(
+            record.memory.peak_scratch_payload_bytes,
+            16 * word + 3 * stack_slot
+        );
     }
 
     fn assert_reconciles_in_modes(
@@ -14432,7 +14706,7 @@ mod visit_accounting_tests {
         assert_reconciles_in_modes(
             record,
             ownership_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1",
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1",
         );
     }
 
@@ -14496,7 +14770,7 @@ mod visit_accounting_tests {
         assert!(!record.accounting_complete);
         assert_eq!(
             record.arm.accounting_token_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
         );
     }
 
@@ -14947,7 +15221,7 @@ mod visit_accounting_tests {
             assert!(!record.accounting_complete);
             assert_eq!(
                 record.arm.accounting_token_mode,
-                "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
             );
         });
     }
@@ -16137,7 +16411,7 @@ mod visit_accounting_tests {
             assert_eq!(non_time_work(legacy.2.total.clone()), expected);
             assert_eq!(non_time_non_payload_work(owned.2.total.clone()), expected);
             assert_eq!(legacy.2.total.allocation_requests, 0);
-            assert_single_persistent_root_payload(&owned.2, 1, VisitAccountingPhaseV1::Validation);
+            assert_linear_persistent_root_payload(&owned.2, VisitAccountingPhaseV1::Validation);
             assert_reconciles(&legacy.2);
             assert_reconciles(&owned.2);
 
@@ -16173,6 +16447,7 @@ mod visit_accounting_tests {
     #[test]
     fn tracked_root_output_lease_crosses_kernel_return_and_owning_iteration() {
         in_owner_pool(|| {
+            let word = u64::try_from(std::mem::size_of::<u64>()).unwrap();
             let context = VisitAccountingContext::new().unwrap();
             let session = begin_session(&context, "tracked-root-output-iterator");
             let account = VisitAccount::On(session.token());
@@ -16190,7 +16465,7 @@ mod visit_accounting_tests {
             let roots = roots.unwrap().unwrap();
             assert_eq!(roots.as_slice(), &[1]);
             VISIT_ACCOUNTING_ACTIVE.with(|slot| {
-                assert_eq!(slot.borrow().as_ref().unwrap().live_payload_bytes, 8);
+                assert_eq!(slot.borrow().as_ref().unwrap().live_payload_bytes, word);
             });
             drop(root_phase);
 
@@ -16202,23 +16477,23 @@ mod visit_accounting_tests {
             // Even an exhausted Vec::IntoIter retains its allocation until
             // the iterator itself is dropped.
             VISIT_ACCOUNTING_ACTIVE.with(|slot| {
-                assert_eq!(slot.borrow().as_ref().unwrap().live_payload_bytes, 8);
+                assert_eq!(slot.borrow().as_ref().unwrap().live_payload_bytes, word);
             });
             drop(roots);
             drop(traversal_phase);
 
             let record = session.finish(VisitDispositionV1::Incomplete);
             let root = phase_work(&record, VisitAccountingPhaseV1::RootExtraction);
-            assert_eq!(root.allocation_requests, 1);
-            assert_eq!(root.payload_bytes_requested, 8);
-            assert_eq!(root.payload_bytes_acquired, 8);
-            assert_eq!(root.payload_bytes_released, 0);
+            assert_eq!(root.allocation_requests, 2);
+            assert_eq!(root.payload_bytes_requested, 3 * word);
+            assert_eq!(root.payload_bytes_acquired, 3 * word);
+            assert_eq!(root.payload_bytes_released, 2 * word);
             assert_eq!(
                 phase_work(&record, VisitAccountingPhaseV1::Traversal).payload_bytes_released,
-                8
+                word
             );
-            assert_eq!(record.memory.peak_live_payload_bytes, 8);
-            assert_eq!(record.memory.peak_scratch_payload_bytes, 0);
+            assert_eq!(record.memory.peak_live_payload_bytes, 3 * word);
+            assert_eq!(record.memory.peak_scratch_payload_bytes, 2 * word);
             assert_reconciles(&record);
 
             let forgotten_context = VisitAccountingContext::new().unwrap();
@@ -16239,9 +16514,9 @@ mod visit_accounting_tests {
                 forgotten.blocker.as_ref().unwrap().code,
                 "memory_reconciliation_mismatch"
             );
-            assert_eq!(forgotten.total.payload_bytes_acquired, 8);
+            assert_eq!(forgotten.total.payload_bytes_acquired, word);
             assert_eq!(forgotten.total.payload_bytes_released, 0);
-            assert_eq!(forgotten.memory.live_payload_bytes_at_finish, 8);
+            assert_eq!(forgotten.memory.live_payload_bytes_at_finish, word);
             assert!(!forgotten.reconciliation.memory_balanced);
         });
     }
@@ -16249,6 +16524,9 @@ mod visit_accounting_tests {
     #[test]
     fn tracked_root_empty_result_and_allocation_refusal_are_fail_closed() {
         in_owner_pool(|| {
+            let word = u64::try_from(std::mem::size_of::<u64>()).unwrap();
+            let stack_slot =
+                u64::try_from(std::mem::size_of::<VisitTrackedVec<'_, u64>>()).unwrap();
             let context = VisitAccountingContext::new().unwrap();
             let session = begin_session(&context, "tracked-empty-root-result");
             let account = VisitAccount::On(session.token());
@@ -16263,15 +16541,20 @@ mod visit_accounting_tests {
             let roots = roots.unwrap().unwrap();
             assert!(roots.is_empty());
             VISIT_ACCOUNTING_ACTIVE.with(|slot| {
-                assert_eq!(slot.borrow().as_ref().unwrap().live_payload_bytes, 16);
+                assert_eq!(slot.borrow().as_ref().unwrap().live_payload_bytes, 2 * word);
             });
             drop(roots);
             let record = session.finish(VisitDispositionV1::Incomplete);
-            assert_eq!(record.total.allocation_requests, 1);
-            assert_eq!(record.total.payload_bytes_requested, 16);
-            assert_eq!(record.total.payload_bytes_acquired, 16);
-            assert_eq!(record.total.payload_bytes_released, 16);
-            assert_eq!(record.memory.peak_live_payload_bytes, 16);
+            let requested = 64 * word + stack_slot;
+            assert_eq!(record.total.allocation_requests, 47);
+            assert_eq!(record.total.payload_bytes_requested, requested);
+            assert_eq!(record.total.payload_bytes_acquired, requested);
+            assert_eq!(record.total.payload_bytes_released, requested);
+            assert_eq!(record.memory.peak_live_payload_bytes, 8 * word + stack_slot);
+            assert_eq!(
+                record.memory.peak_scratch_payload_bytes,
+                6 * word + stack_slot
+            );
             assert_reconciles(&record);
 
             let refusal_context = VisitAccountingContext::new().unwrap();
@@ -16306,6 +16589,499 @@ mod visit_accounting_tests {
             assert_eq!(refusal.memory.live_payload_bytes_at_finish, 0);
             assert!(refusal.reconciliation.memory_balanced);
             assert_overflow_reconciles(&refusal);
+        });
+    }
+
+    #[test]
+    fn tracked_root_workspace_cubic_sweeps_every_allocation_request() {
+        use super::super::glv_invariant_base::RootWorkspaceRole;
+
+        const CUBIC: [u64; 4] = [11, 73, 85, 1];
+        const EXPECTED: [(RootWorkspaceRole, usize); 103] = [
+            // Input and x^101 mod f.
+            (RootWorkspaceRole::Input, 4),
+            (RootWorkspaceRole::PowAccumulator, 1),
+            (RootWorkspaceRole::Remainder, 2),
+            (RootWorkspaceRole::Multiplication, 2),
+            (RootWorkspaceRole::Remainder, 2),
+            (RootWorkspaceRole::Multiplication, 3),
+            (RootWorkspaceRole::Remainder, 3),
+            (RootWorkspaceRole::Multiplication, 5),
+            (RootWorkspaceRole::Remainder, 5),
+            (RootWorkspaceRole::Multiplication, 4),
+            (RootWorkspaceRole::Remainder, 4),
+            (RootWorkspaceRole::Multiplication, 5),
+            (RootWorkspaceRole::Remainder, 5),
+            (RootWorkspaceRole::Multiplication, 5),
+            (RootWorkspaceRole::Remainder, 5),
+            (RootWorkspaceRole::Multiplication, 5),
+            (RootWorkspaceRole::Remainder, 5),
+            (RootWorkspaceRole::Multiplication, 5),
+            (RootWorkspaceRole::Remainder, 5),
+            (RootWorkspaceRole::Multiplication, 5),
+            (RootWorkspaceRole::Remainder, 5),
+            (RootWorkspaceRole::Multiplication, 5),
+            (RootWorkspaceRole::Remainder, 5),
+            (RootWorkspaceRole::Multiplication, 5),
+            (RootWorkspaceRole::Remainder, 5),
+            (RootWorkspaceRole::GcdLeft, 4),
+            (RootWorkspaceRole::SplitStack, 1),
+            // First degree-three split, including exact division.
+            (RootWorkspaceRole::PowAccumulator, 1),
+            (RootWorkspaceRole::Remainder, 2),
+            (RootWorkspaceRole::Multiplication, 3),
+            (RootWorkspaceRole::Remainder, 3),
+            (RootWorkspaceRole::Multiplication, 3),
+            (RootWorkspaceRole::Remainder, 3),
+            (RootWorkspaceRole::Multiplication, 5),
+            (RootWorkspaceRole::Remainder, 5),
+            (RootWorkspaceRole::Multiplication, 5),
+            (RootWorkspaceRole::Remainder, 5),
+            (RootWorkspaceRole::Multiplication, 5),
+            (RootWorkspaceRole::Remainder, 5),
+            (RootWorkspaceRole::Multiplication, 5),
+            (RootWorkspaceRole::Remainder, 5),
+            (RootWorkspaceRole::Multiplication, 5),
+            (RootWorkspaceRole::Remainder, 5),
+            (RootWorkspaceRole::Multiplication, 5),
+            (RootWorkspaceRole::Remainder, 5),
+            (RootWorkspaceRole::Multiplication, 5),
+            (RootWorkspaceRole::Remainder, 5),
+            (RootWorkspaceRole::GcdLeft, 4),
+            (RootWorkspaceRole::GcdRight, 3),
+            (RootWorkspaceRole::Remainder, 4),
+            (RootWorkspaceRole::Remainder, 3),
+            (RootWorkspaceRole::DivisionDividend, 4),
+            (RootWorkspaceRole::Quotient, 3),
+            (RootWorkspaceRole::SplitStack, 2),
+            // First attempt to split the remaining quadratic factor.
+            (RootWorkspaceRole::PowAccumulator, 1),
+            (RootWorkspaceRole::Remainder, 2),
+            (RootWorkspaceRole::Multiplication, 3),
+            (RootWorkspaceRole::Remainder, 3),
+            (RootWorkspaceRole::Multiplication, 1),
+            (RootWorkspaceRole::Remainder, 1),
+            (RootWorkspaceRole::Multiplication, 1),
+            (RootWorkspaceRole::Remainder, 1),
+            (RootWorkspaceRole::Multiplication, 1),
+            (RootWorkspaceRole::Remainder, 1),
+            (RootWorkspaceRole::Multiplication, 1),
+            (RootWorkspaceRole::Remainder, 1),
+            (RootWorkspaceRole::Multiplication, 1),
+            (RootWorkspaceRole::Remainder, 1),
+            (RootWorkspaceRole::Multiplication, 1),
+            (RootWorkspaceRole::Remainder, 1),
+            (RootWorkspaceRole::Multiplication, 1),
+            (RootWorkspaceRole::Remainder, 1),
+            (RootWorkspaceRole::Multiplication, 1),
+            (RootWorkspaceRole::Remainder, 1),
+            (RootWorkspaceRole::GcdLeft, 3),
+            (RootWorkspaceRole::GcdRight, 1),
+            (RootWorkspaceRole::Remainder, 3),
+            // Successful quadratic split and the 2 -> 4 stack replacement.
+            (RootWorkspaceRole::PowAccumulator, 1),
+            (RootWorkspaceRole::Remainder, 2),
+            (RootWorkspaceRole::Multiplication, 3),
+            (RootWorkspaceRole::Remainder, 3),
+            (RootWorkspaceRole::Multiplication, 2),
+            (RootWorkspaceRole::Remainder, 2),
+            (RootWorkspaceRole::Multiplication, 3),
+            (RootWorkspaceRole::Remainder, 3),
+            (RootWorkspaceRole::Multiplication, 3),
+            (RootWorkspaceRole::Remainder, 3),
+            (RootWorkspaceRole::Multiplication, 3),
+            (RootWorkspaceRole::Remainder, 3),
+            (RootWorkspaceRole::Multiplication, 3),
+            (RootWorkspaceRole::Remainder, 3),
+            (RootWorkspaceRole::Multiplication, 3),
+            (RootWorkspaceRole::Remainder, 3),
+            (RootWorkspaceRole::Multiplication, 3),
+            (RootWorkspaceRole::Remainder, 3),
+            (RootWorkspaceRole::Multiplication, 3),
+            (RootWorkspaceRole::Remainder, 3),
+            (RootWorkspaceRole::GcdLeft, 3),
+            (RootWorkspaceRole::GcdRight, 2),
+            (RootWorkspaceRole::Remainder, 3),
+            (RootWorkspaceRole::DivisionDividend, 3),
+            (RootWorkspaceRole::Quotient, 2),
+            (RootWorkspaceRole::SplitStack, 4),
+        ];
+
+        in_owner_pool(|| {
+            let word = u64::try_from(std::mem::size_of::<u64>()).unwrap();
+            let stack_slot =
+                u64::try_from(std::mem::size_of::<VisitTrackedVec<'_, u64>>()).unwrap();
+            let request_bytes = |requests: &[(RootWorkspaceRole, usize)]| {
+                requests
+                    .iter()
+                    .map(|(role, capacity)| {
+                        let element = if *role == RootWorkspaceRole::SplitStack {
+                            stack_slot
+                        } else {
+                            word
+                        };
+                        u64::try_from(*capacity).unwrap() * element
+                    })
+                    .sum::<u64>()
+            };
+            assert_eq!(request_bytes(&EXPECTED), 315 * word + 7 * stack_slot);
+
+            let context = VisitAccountingContext::new().unwrap();
+            let session = begin_session(&context, "tracked-root-workspace-cubic");
+            let account = VisitAccount::On(session.token());
+            let (root_phase, control) = account.phase_scope(VisitAccountingPhaseV1::RootExtraction);
+            assert_eq!(control, VisitAccountingControl::Continue);
+            let mut output = VisitTrackedVec::try_with_capacity(
+                session.token(),
+                3,
+                VisitPayloadClass::Persistent,
+            )
+            .unwrap();
+            let mut workspace = VisitRootWorkspace::new_probed(session.token(), None);
+            let result =
+                super::super::glv_invariant_base::poly_roots_fp_observed_into_with_workspace_until(
+                    &CUBIC,
+                    101,
+                    1,
+                    None,
+                    &mut output,
+                    &mut workspace,
+                    &mut |_| Ok::<(), F4Stop>(()),
+                );
+            assert!(matches!(result, Ok(Some(()))));
+            assert_eq!(output.as_slice(), &[2, 5, 9]);
+            assert_eq!(workspace.allocation_count(), EXPECTED.len());
+            for (index, expected) in EXPECTED.iter().copied().enumerate() {
+                assert_eq!(workspace.request(index + 1), Some(expected));
+            }
+            VISIT_ACCOUNTING_ACTIVE.with(|slot| {
+                let slot = slot.borrow();
+                let accounting = slot.as_ref().unwrap();
+                assert_eq!(accounting.live_payload_bytes, 3 * word);
+                assert_eq!(accounting.live_scratch_payload_bytes, 0);
+            });
+            drop(workspace);
+            drop(output);
+            drop(root_phase);
+            let record = session.finish(VisitDispositionV1::Incomplete);
+            let total_bytes = 318 * word + 7 * stack_slot;
+            let root = phase_work(&record, VisitAccountingPhaseV1::RootExtraction);
+            assert_eq!(root.allocation_requests, 104);
+            assert_eq!(root.payload_bytes_requested, total_bytes);
+            assert_eq!(root.payload_bytes_acquired, total_bytes);
+            assert_eq!(root.payload_bytes_released, total_bytes);
+            assert_eq!(record.total.allocation_requests, 104);
+            assert_eq!(record.total.payload_bytes_requested, total_bytes);
+            assert_eq!(record.total.payload_bytes_acquired, total_bytes);
+            assert_eq!(record.total.payload_bytes_released, total_bytes);
+            // The maximum is the final 2 -> 4 SplitStack replacement: both
+            // stack allocations overlap six slots while 18 scratch words are
+            // live. The three-word persistent output raises only total live.
+            assert_eq!(
+                record.memory.peak_scratch_payload_bytes,
+                18 * word + 6 * stack_slot
+            );
+            assert_eq!(
+                record.memory.peak_live_payload_bytes,
+                21 * word + 6 * stack_slot
+            );
+            assert_reconciles(&record);
+
+            for refused_ordinal in 1..=EXPECTED.len() {
+                let context = VisitAccountingContext::new().unwrap();
+                let session = begin_session(
+                    &context,
+                    &format!("tracked-root-workspace-refusal-{refused_ordinal}"),
+                );
+                let mut output = VisitTrackedVec::try_with_capacity(
+                    session.token(),
+                    3,
+                    VisitPayloadClass::Persistent,
+                )
+                .unwrap();
+                let mut workspace =
+                    VisitRootWorkspace::new_probed(session.token(), Some(refused_ordinal));
+                let result =
+                    super::super::glv_invariant_base::poly_roots_fp_observed_into_with_workspace_until(
+                        &CUBIC,
+                        101,
+                        1,
+                        None,
+                        &mut output,
+                        &mut workspace,
+                        &mut |_| Ok::<(), F4Stop>(()),
+                    );
+                assert!(matches!(result, Err(F4Stop::Accounting)));
+                assert_eq!(workspace.allocation_count(), refused_ordinal);
+                for ordinal in 1..=refused_ordinal {
+                    assert_eq!(workspace.request(ordinal), Some(EXPECTED[ordinal - 1]));
+                }
+                VISIT_ACCOUNTING_ACTIVE.with(|slot| {
+                    let slot = slot.borrow();
+                    let accounting = slot.as_ref().unwrap();
+                    assert_eq!(accounting.live_payload_bytes, 3 * word);
+                    assert_eq!(accounting.live_scratch_payload_bytes, 0);
+                });
+                drop(workspace);
+                drop(output);
+                let record = session.finish(VisitDispositionV1::Incomplete);
+                let blocker = record.blocker.as_ref().unwrap();
+                assert_eq!(blocker.code, "allocation_failed");
+                assert_eq!(blocker.counter, Some("payload_bytes_acquired"));
+                assert_eq!(
+                    record.total.allocation_requests,
+                    u64::try_from(refused_ordinal + 1).unwrap()
+                );
+                assert_eq!(
+                    record.total.payload_bytes_requested,
+                    3 * word + request_bytes(&EXPECTED[..refused_ordinal])
+                );
+                let acquired =
+                    3 * word + request_bytes(&EXPECTED[..refused_ordinal.saturating_sub(1)]);
+                assert_eq!(record.total.payload_bytes_acquired, acquired);
+                assert_eq!(record.total.payload_bytes_released, acquired);
+                assert_eq!(
+                    record.total.payload_bytes_released,
+                    record.total.payload_bytes_acquired
+                );
+                assert_eq!(record.memory.pending_allocation_requests_at_finish, 0);
+                assert_eq!(record.memory.pending_payload_bytes_at_finish, 0);
+                assert_eq!(record.memory.live_payload_bytes_at_finish, 0);
+                assert_reconciles(&record);
+            }
+
+            let sentinel_context = VisitAccountingContext::new().unwrap();
+            let sentinel_session =
+                begin_session(&sentinel_context, "tracked-root-workspace-success-sentinel");
+            let mut output = VisitTrackedVec::try_with_capacity(
+                sentinel_session.token(),
+                3,
+                VisitPayloadClass::Persistent,
+            )
+            .unwrap();
+            let mut workspace =
+                VisitRootWorkspace::new_probed(sentinel_session.token(), Some(EXPECTED.len() + 1));
+            let result =
+                super::super::glv_invariant_base::poly_roots_fp_observed_into_with_workspace_until(
+                    &CUBIC,
+                    101,
+                    1,
+                    None,
+                    &mut output,
+                    &mut workspace,
+                    &mut |_| Ok::<(), F4Stop>(()),
+                );
+            assert!(matches!(result, Ok(Some(()))));
+            assert_eq!(workspace.allocation_count(), EXPECTED.len());
+            for (index, expected) in EXPECTED.iter().copied().enumerate() {
+                assert_eq!(workspace.request(index + 1), Some(expected));
+            }
+            assert_eq!(output.as_slice(), &[2, 5, 9]);
+            drop(workspace);
+            drop(output);
+            let sentinel = sentinel_session.finish(VisitDispositionV1::Incomplete);
+            let total_bytes = 318 * word + 7 * stack_slot;
+            assert_eq!(sentinel.total.allocation_requests, 104);
+            assert_eq!(sentinel.total.payload_bytes_requested, total_bytes);
+            assert_eq!(sentinel.total.payload_bytes_acquired, total_bytes);
+            assert_eq!(sentinel.total.payload_bytes_released, total_bytes);
+            assert_eq!(
+                sentinel.memory.peak_scratch_payload_bytes,
+                18 * word + 6 * stack_slot
+            );
+            assert_eq!(
+                sentinel.memory.peak_live_payload_bytes,
+                21 * word + 6 * stack_slot
+            );
+            assert_reconciles(&sentinel);
+        });
+    }
+
+    #[test]
+    fn tracked_xp_minus_x_growth_is_charged_and_refusable() {
+        use super::super::glv_invariant_base::RootWorkspaceRole;
+
+        const X_SQUARED: [u64; 3] = [0, 0, 1];
+        const EXPECTED: [(RootWorkspaceRole, usize); 12] = [
+            (RootWorkspaceRole::Input, 3),
+            (RootWorkspaceRole::PowAccumulator, 1),
+            (RootWorkspaceRole::Remainder, 2),
+            (RootWorkspaceRole::Multiplication, 2),
+            (RootWorkspaceRole::Remainder, 2),
+            (RootWorkspaceRole::Multiplication, 3),
+            (RootWorkspaceRole::Remainder, 3),
+            (RootWorkspaceRole::XpMinusX, 2),
+            (RootWorkspaceRole::GcdLeft, 3),
+            (RootWorkspaceRole::GcdRight, 2),
+            (RootWorkspaceRole::Remainder, 3),
+            (RootWorkspaceRole::SplitStack, 1),
+        ];
+        const XP_MINUS_X_ORDINAL: usize = 8;
+
+        in_owner_pool(|| {
+            let word = u64::try_from(std::mem::size_of::<u64>()).unwrap();
+            let stack_slot =
+                u64::try_from(std::mem::size_of::<VisitTrackedVec<'_, u64>>()).unwrap();
+            let request_bytes = |requests: &[(RootWorkspaceRole, usize)]| {
+                requests
+                    .iter()
+                    .map(|(role, capacity)| {
+                        let element = if *role == RootWorkspaceRole::SplitStack {
+                            stack_slot
+                        } else {
+                            word
+                        };
+                        u64::try_from(*capacity).unwrap() * element
+                    })
+                    .sum::<u64>()
+            };
+
+            let context = VisitAccountingContext::new().unwrap();
+            let session = begin_session(&context, "tracked-xp-minus-x-growth");
+            let mut output = VisitTrackedVec::try_with_capacity(
+                session.token(),
+                2,
+                VisitPayloadClass::Persistent,
+            )
+            .unwrap();
+            let mut workspace = VisitRootWorkspace::new_probed(session.token(), None);
+            let result =
+                super::super::glv_invariant_base::poly_roots_fp_observed_into_with_workspace_until(
+                    &X_SQUARED,
+                    101,
+                    1,
+                    None,
+                    &mut output,
+                    &mut workspace,
+                    &mut |_| Ok::<(), F4Stop>(()),
+                );
+            assert!(matches!(result, Ok(Some(()))));
+            assert_eq!(output.as_slice(), &[0]);
+            assert_eq!(workspace.allocation_count(), EXPECTED.len());
+            for (index, expected) in EXPECTED.iter().copied().enumerate() {
+                assert_eq!(workspace.request(index + 1), Some(expected));
+            }
+            drop(workspace);
+            drop(output);
+            let record = session.finish(VisitDispositionV1::Incomplete);
+            let requested = 2 * word + request_bytes(&EXPECTED);
+            assert_eq!(record.total.allocation_requests, 13);
+            assert_eq!(record.total.payload_bytes_requested, requested);
+            assert_eq!(record.total.payload_bytes_acquired, requested);
+            assert_eq!(record.total.payload_bytes_released, requested);
+            assert_reconciles(&record);
+
+            let refused_context = VisitAccountingContext::new().unwrap();
+            let refused_session =
+                begin_session(&refused_context, "tracked-xp-minus-x-growth-refused");
+            let mut output = VisitTrackedVec::try_with_capacity(
+                refused_session.token(),
+                2,
+                VisitPayloadClass::Persistent,
+            )
+            .unwrap();
+            let mut workspace =
+                VisitRootWorkspace::new_probed(refused_session.token(), Some(XP_MINUS_X_ORDINAL));
+            let result =
+                super::super::glv_invariant_base::poly_roots_fp_observed_into_with_workspace_until(
+                    &X_SQUARED,
+                    101,
+                    1,
+                    None,
+                    &mut output,
+                    &mut workspace,
+                    &mut |_| Ok::<(), F4Stop>(()),
+                );
+            assert!(matches!(result, Err(F4Stop::Accounting)));
+            assert_eq!(workspace.allocation_count(), XP_MINUS_X_ORDINAL);
+            for ordinal in 1..=XP_MINUS_X_ORDINAL {
+                assert_eq!(workspace.request(ordinal), Some(EXPECTED[ordinal - 1]));
+            }
+            drop(workspace);
+            drop(output);
+            let refused = refused_session.finish(VisitDispositionV1::Incomplete);
+            let blocker = refused.blocker.as_ref().unwrap();
+            assert_eq!(blocker.code, "allocation_failed");
+            assert_eq!(blocker.counter, Some("payload_bytes_acquired"));
+            assert_eq!(refused.total.allocation_requests, 9);
+            assert_eq!(
+                refused.total.payload_bytes_requested,
+                2 * word + request_bytes(&EXPECTED[..XP_MINUS_X_ORDINAL])
+            );
+            let acquired = 2 * word + request_bytes(&EXPECTED[..XP_MINUS_X_ORDINAL - 1]);
+            assert_eq!(refused.total.payload_bytes_acquired, acquired);
+            assert_eq!(refused.total.payload_bytes_released, acquired);
+            assert_reconciles(&refused);
+        });
+    }
+
+    #[test]
+    fn tracked_nested_workspace_drops_child_lease_before_outer_lease() {
+        use std::cell::Cell;
+
+        struct OuterLeaseWitness<'a> {
+            expected_outer_bytes: u64,
+            observed: &'a Cell<bool>,
+        }
+
+        impl Drop for OuterLeaseWitness<'_> {
+            fn drop(&mut self) {
+                VISIT_ACCOUNTING_ACTIVE.with(|slot| {
+                    let slot = slot.borrow();
+                    let accounting = slot.as_ref().unwrap();
+                    assert_eq!(
+                        accounting.live_payload_bytes, self.expected_outer_bytes,
+                        "the child lease must release while the outer slot remains live"
+                    );
+                    assert_eq!(
+                        accounting.live_scratch_payload_bytes,
+                        self.expected_outer_bytes
+                    );
+                });
+                self.observed.set(true);
+            }
+        }
+
+        // Declaration order is the contract under test: the nested buffer
+        // releases its lease before the witness runs, while the outer vector's
+        // backing allocation and lease remain live until its element drops.
+        struct NestedOwner<'token, 'probe> {
+            _child: VisitTrackedVec<'token, u64>,
+            _witness: OuterLeaseWitness<'probe>,
+        }
+
+        in_owner_pool(|| {
+            let observed = Cell::new(false);
+            let context = VisitAccountingContext::new().unwrap();
+            let session = begin_session(&context, "tracked-nested-workspace-drop-order");
+            let child =
+                VisitTrackedVec::try_with_capacity(session.token(), 1, VisitPayloadClass::Scratch)
+                    .unwrap();
+            let outer_slot = u64::try_from(std::mem::size_of::<NestedOwner<'_, '_>>()).unwrap();
+            let mut outer =
+                VisitTrackedVec::try_with_capacity(session.token(), 1, VisitPayloadClass::Scratch)
+                    .unwrap();
+            outer
+                .try_push(NestedOwner {
+                    _child: child,
+                    _witness: OuterLeaseWitness {
+                        expected_outer_bytes: outer_slot,
+                        observed: &observed,
+                    },
+                })
+                .unwrap();
+            drop(outer);
+            assert!(observed.get());
+
+            let record = session.finish(VisitDispositionV1::Incomplete);
+            let word = u64::try_from(std::mem::size_of::<u64>()).unwrap();
+            assert_eq!(record.total.allocation_requests, 2);
+            assert_eq!(record.total.payload_bytes_requested, word + outer_slot);
+            assert_eq!(record.total.payload_bytes_acquired, word + outer_slot);
+            assert_eq!(record.total.payload_bytes_released, word + outer_slot);
+            assert_eq!(record.memory.peak_live_payload_bytes, word + outer_slot);
+            assert_eq!(record.memory.peak_scratch_payload_bytes, word + outer_slot);
+            assert_reconciles(&record);
         });
     }
 
@@ -16564,11 +17340,25 @@ mod visit_accounting_tests {
                     "ledger case {index}"
                 );
                 assert_eq!(legacy.2.total.allocation_requests, 0);
-                assert_single_persistent_root_payload(
-                    &owned.2,
-                    polynomial.len() - 1,
-                    VisitAccountingPhaseV1::Validation,
-                );
+                if index == 0 {
+                    assert_linear_persistent_root_payload(
+                        &owned.2,
+                        VisitAccountingPhaseV1::Validation,
+                    );
+                } else {
+                    // The frozen cubic control hand-replays the exact general
+                    // kernel trace. This panel separately protects root-set,
+                    // field-ledger and allocation-lifetime parity across more
+                    // polynomial shapes without pretending one trace applies
+                    // to all of them.
+                    assert!(owned.2.total.allocation_requests > 2);
+                    assert_eq!(
+                        owned.2.total.payload_bytes_acquired,
+                        owned.2.total.payload_bytes_released
+                    );
+                    assert_eq!(owned.2.memory.live_payload_bytes_at_finish, 0);
+                    assert!(owned.2.memory.peak_scratch_payload_bytes > 0);
+                }
                 assert!(owned.2.total.field_multiplications > 0);
                 assert_reconciles(&legacy.2);
                 assert_reconciles(&owned.2);
@@ -16768,13 +17558,14 @@ mod visit_accounting_tests {
                 assert_eq!(record.total.field_multiplications, expected_multiplications);
                 assert_eq!(record.total.field_additions, expected_additions);
                 assert_eq!(record.total.field_inversions, expected_inversions);
-                assert_eq!(record.total.allocation_requests, 1);
-                assert_eq!(record.total.payload_bytes_requested, 8);
-                assert_eq!(record.total.payload_bytes_acquired, 8);
-                assert_eq!(record.total.payload_bytes_released, 8);
+                let word = u64::try_from(std::mem::size_of::<u64>()).unwrap();
+                assert_eq!(record.total.allocation_requests, 2);
+                assert_eq!(record.total.payload_bytes_requested, 3 * word);
+                assert_eq!(record.total.payload_bytes_acquired, 3 * word);
+                assert_eq!(record.total.payload_bytes_released, 3 * word);
                 assert_eq!(record.memory.live_payload_bytes_at_finish, 0);
-                assert_eq!(record.memory.peak_live_payload_bytes, 8);
-                assert_eq!(record.memory.peak_scratch_payload_bytes, 0);
+                assert_eq!(record.memory.peak_live_payload_bytes, 3 * word);
+                assert_eq!(record.memory.peak_scratch_payload_bytes, 2 * word);
                 assert!(record.reconciliation.memory_balanced);
                 assert_overflow_reconciles(&record);
             }
@@ -17257,7 +18048,7 @@ mod visit_accounting_tests {
             assert!(!record.accounting_complete);
             assert_eq!(
                 record.arm.accounting_token_mode,
-                "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
             );
         });
     }
@@ -17665,7 +18456,7 @@ mod visit_accounting_tests {
             assert!(callback_record.reconciliation.phase_sum_equals_total);
             assert_eq!(
                 callback_record.arm.accounting_token_mode,
-                "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
             );
 
             let trace_context = VisitAccountingContext::new().unwrap();
@@ -17715,7 +18506,7 @@ mod visit_accounting_tests {
             assert!(trace_record.reconciliation.phase_sum_equals_total);
             assert_eq!(
                 trace_record.arm.accounting_token_mode,
-                "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
             );
         });
     }
@@ -19392,12 +20183,14 @@ fn roots_fp_routed<'a>(
                     Ok(output) => output,
                     Err(_) => return (Err(F4Stop::Accounting), multiplications),
                 };
-            match super::glv_invariant_base::poly_roots_fp_observed_into_until(
+            let mut workspace = VisitRootWorkspace::new(token);
+            match super::glv_invariant_base::poly_roots_fp_observed_into_with_workspace_until(
                 coefficients,
                 p,
                 seed,
                 deadline,
                 &mut output,
+                &mut workspace,
                 &mut observe,
             ) {
                 Ok(Some(())) => Ok(Some(VisitRootValues::Tracked(output))),
