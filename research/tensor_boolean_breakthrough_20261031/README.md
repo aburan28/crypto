@@ -1947,3 +1947,104 @@ This hybrid requirement is a pre-freeze clarification of the original tag-only d
 - [`REPORT.md`](REPORT.md) — visual decision brief.
 - `report.pdf` — rendered report after validation.
 - [`VALIDATION.md`](VALIDATION.md) — generated-artifact and protocol checks.
+
+### Arithmetic audit and bounded logarithm continuation (2026-12-02)
+
+The arithmetic source published in PR #6512 at
+`7abc959912b0603147396e337e4ba7f060c92d5e` passed the full source/axiom gate:
+**2210 declarations**, exactly five named additions over PASS 2205, no
+removed declarations and no additional generated declarations. The tested local
+commit `6725a758de6362847fe032cf3cf99b6cfe9e9e46` has the same source tree
+`d14c731e135735c2c919208f097c2307219a48f6`. Fifteen completed logs were archived
+with SHA-256 round-trip checks. Outcome: `O-ec07eb4eb9d2`.
+
+`ECDLPBoundedLogarithm` composes the existing logarithm-search body with the
+iteration count `min(input,budget)`. Its exact value is
+`min(min(input,budget),Nat.log 2 input)`; it returns the existing logarithm
+when that logarithm is at most the budget. A generic monotonicity law for
+`Ex.iter` removes a suffix of its nonnegative cost sum. Selecting the shorter
+count costs eight extra source units, so the bounded expression costs at most
+the original expression plus eight. This is a regression bound, not a new
+binary-machine cost bound.
+
+`ECDLPChainArithmetic` composes the original `eBr`, `ePolyL`, `eLev` and
+`chainMax` arithmetic using existing `Ex` operations. Three lexical bindings
+store the current exponent, next input and one recursive result; the stored
+maximum adds exactly 45 administrative source units. The expression accepts a logarithm block, defaulting to the original one.
+`eval_chainMaxE_budget` proves the bounded instance computes the original
+maximum, and `edge_chainMaxE_budget_eval` supplies the fixed linear budget
+for loaded family inputs. [pcc:unverified]
+
+For the prior uniform envelopes
+`J=3*(48+10*n)^8` and
+`W=10000000*(n+1)*(40*n+4)*(1+J)+20*n*J^4`, the new numeric law proves
+`log2(x) <= 380+66*(n+1)` **provided** [pcc:unverified]
+`x <= W+(20*n+40*n*J^4*(W+1)+9)+2*J+64`.
+`edge_chain_log_budget` now discharges this numeric envelope for every prefix
+of the actual family size recurrence, under `r <= n`, `L <= 10*n` and
+`j <= ellOf L`. The executing bounded instance is covered by `edge_chainMaxE_budget_eval`;
+loading those inputs and connecting the outer driver remain separate.
+
+| Instance-gate field | Assembly and ownership |
+|---|---|
+| Structure above | Existing `Factoring.Aux.Ex`, `eval`, `cost`, `iterF`; original `LP`, `chainMax` |
+| Laws used as stated | `log2E_iter`, `eval_log2E`, `eval_LnE`, `eval_tBE`, Finset range/sum monotonicity, Nat logarithm and power laws |
+| Objects | Existing exponents assembled with `Ex` constructors; existing logarithm body with shorter iteration count |
+| Assembly probe | Four exact chain value refinements, one exact chain administrative cost, logarithm value/cost laws, polynomial-budget instance |
+| Missing components | Numeric total chain cost, outer-driver connection, input/program construction and complete bit-machine composition |
+| Generic owner | `Factoring.Aux` and `Ex`; upstream candidates for crypto-lean. Numeric schedule instances live in `TensorBoundaryBounds` |
+
+| Operation | Inherited law or assembly |
+|---|---|
+| Logarithm search | `log2E_iter` unchanged; minimum selector uses `Ex.eval` |
+| Shorter-loop cost | `cost_iter_count_mono`, using `Finset.sum_le_sum_of_subset` |
+| Level arithmetic | `eval_tBE` and `LevelEx.eval_LnE` |
+| Recursive maximum | Original `chainMax` equations, lexical `lett`, `Nat.max` branch laws |
+| Polynomial budget | `Nat.lt_pow_succ_log_self`, `Nat.lt_two_pow_self`, `Nat.log_mono_right`, `Nat.log_pow` |
+
+| Claim | Checked probe evidence | Scope or remaining difference |
+|---|---|---|
+| Chain expressions equal original arithmetic | Five chain assembly laws, standard axioms, run3 | Exact 45-unit overhead; total numeric chain cost not yet bounded |
+| Bounded logarithm value/cost | Four laws, standard axioms, cost-probe run2 | Caller must prove budget adequacy for exact logarithm |
+| Linear budget from polynomial input | Two generic laws, standard axioms, polynomial-budget run2 | Polynomial input premise explicit |
+| Concrete 380+66(n+1) budget | Envelope and budget laws, standard axioms | Numeric premise discharged by `edge_chain_log_budget`; executing instance covered by `edge_chainMaxE_budget_eval` |
+| Executable controls | 645 Lean logarithm value/cost cases; large input 84537841287280 returns46 with budget46; 96 chain value cases | Finite controls, small K0 at positive chain depth; no attack timing or asymptotic conclusion |
+
+The probes use the project's pinned Lean/Mathlib revisions. Failed elaboration
+runs are retained; no statement was weakened and no proof limit increased.
+The concrete envelope proof was generalized over its coefficient to avoid
+expanding a huge constant during simplification. The focused integrated build passed (9723 jobs). A new full source audit
+remains pending and is separate from the prior arithmetic PASS 2210 receipt.
+None of this closes the four concrete end-to-end certificate obligations or
+completes the ECDLP solver.
+
+The recursive-state transport is shared with the existing multiplier-cost
+proof: `weighted_chain_step` inherits `N_step`, `weighted_chain_iter` propagates
+it through the original descending `Lnext` recurrence, and
+`weighted_chain_log_argument` bounds each logarithm input by
+`W+mb+2*Gm+64`. The schedule endpoint reuses
+`edge_chain_uniform_parameters` and `mlogN_le` to bound the actual family
+`mbn`. These five additional laws passed standalone axiom checks with only
+standard axioms. The old multiplier endpoint now consumes the shared bounds;
+its statement and executing expression are unchanged. The recurrence view is
+proof-side bookkeeping, not a new algorithm. Full audit remains pending for
+this integrated continuation.
+
+The executing bounded chain also passes 24 actual Lean controls at depth one
+with K0=48 or49, L=0,1,7, mb=0 or3, and two unrelated-register seeds. These
+positive-depth cases meet the generic refinement's K0 condition. Each output
+is compared with the original `chainMax` arithmetic, whose mathematical
+logarithm is directly computable; the original enormous-loop expression is
+not run for these cases. This is component execution evidence, not a measured
+complete attack. The earlier 96 small-parameter chain controls and 645
+logarithm value/cost controls remain separate.
+
+The generic component refinements consume the chosen logarithm equality at
+its exact lexical input store. The recursive refinement uses
+`weighted_chain_step` and the checked logarithm-budget law at every step.
+`edge_chain_mbn_uniform` shares the actual family modulus-bit bound between
+the recurrence and executable endpoints. The 45-unit administrative identity
+now holds for any chosen logarithm block. Default expression behavior and
+its original correctness statements are preserved. The complete continuation
+contains 24 named additions; the new full audit, rather than this count, must
+establish the final declaration delta including generated equations.

@@ -59,6 +59,78 @@ theorem LnE_cost_polynomial (P : LP) (σ : Nat → Nat) (A : Nat → Nat → Nat
   change _ ≤ 2000*S^6
   omega
 
+/-- Transport the existing weighted size invariant to one recursive child. -/
+theorem weighted_chain_step (K0 W Gm d L : Nat) (hK : 48 ≤ K0)
+    (hGm : Kb K0 (d+1) ≤ Gm)
+    (hW : Kb K0 (d+1)^2*L+2*(d+1)*(Gm*Gm*(Gm*Gm)) ≤ W) :
+    Kb K0 d ≤ Gm ∧
+    Kb K0 d^2*Lnext (Kb K0 d) (Gs K0 d) L+2*d*(Gm*Gm*(Gm*Gm)) ≤ W ∧
+    L ≤ W ∧ Gs K0 d ≤ Gm ∧ Lnext (Kb K0 d) (Gs K0 d) L ≤ W := by
+  let K := Kb K0 d
+  let G := Gs K0 d
+  have hKG : K ≤ G := K_le_G K
+  have hKd : K0 ≤ K := Kb_mono K0 (by omega) (Nat.zero_le d)
+  have hG0 : 0 < G := by omega
+  have hGGm : G ≤ Gm := le_trans (show G ≤ Kb K0 (d+1) by
+    show G ≤ G*G; exact Nat.le_mul_of_pos_left _ hG0) hGm
+  have hKGm : K ≤ Gm := hKG.trans hGGm
+  have hG4 : G*G*(G*G) ≤ Gm*Gm*(Gm*Gm) :=
+    Nat.mul_le_mul (Nat.mul_le_mul hGGm hGGm) (Nat.mul_le_mul hGGm hGGm)
+  have eN : Kb K0 (d+1)^2*L = G*G*(G*G)*L := by
+    change (G*G)^2*L = _; ring
+  have eBudget : 2*(d+1)*(Gm*Gm*(Gm*Gm)) =
+      2*d*(Gm*Gm*(Gm*Gm))+2*(Gm*Gm*(Gm*Gm)) := by ring
+  rw [eN, eBudget] at hW
+  have hs := N_step K G L (by omega) hKG
+  have hchild : K^2*Lnext K G L+2*d*(Gm*Gm*(Gm*Gm)) ≤ W := by omega
+  have hLN : L ≤ G*G*(G*G)*L := Nat.le_mul_of_pos_left _
+    (Nat.mul_pos (Nat.mul_pos hG0 hG0) (Nat.mul_pos hG0 hG0))
+  have hLW : L ≤ W := by omega
+  have hnext : Lnext K G L ≤ K^2*Lnext K G L :=
+    Nat.le_mul_of_pos_left _ (Nat.pow_pos (by omega : 0 < K))
+  exact ⟨hKGm, hchild, hLW, hGGm, by change Lnext K G L ≤ W; omega⟩
+
+/-- The weighted invariant holds along every prefix of the original size recurrence. -/
+theorem weighted_chain_iter (K0 W Gm d L : Nat) (hK : 48 ≤ K0)
+    (hGm : Kb K0 d ≤ Gm)
+    (hW : Kb K0 d^2*L+2*d*(Gm*Gm*(Gm*Gm)) ≤ W) :
+    ∀ j, j ≤ d →
+      Kb K0 (d-j)^2 *
+          iterF (fun k y => Lnext (Kb K0 (d-k-1)) (Gs K0 (d-k-1)) y) L j +
+        2*(d-j)*(Gm*Gm*(Gm*Gm)) ≤ W := by
+  intro j
+  induction j with
+  | zero => intro _; simpa only [Nat.sub_zero, iterF] using hW
+  | succ j ih =>
+      intro hj
+      have hp := ih (by omega : j ≤ d)
+      have he : d-j = (d-(j+1))+1 := by omega
+      have hlevel : Kb K0 (d-j) ≤ Gm :=
+        (Kb_mono K0 (by omega) (Nat.sub_le d j)).trans hGm
+      rw [he] at hp hlevel
+      have hs := weighted_chain_step K0 W Gm (d-(j+1))
+        (iterF (fun k y => Lnext (Kb K0 (d-k-1)) (Gs K0 (d-k-1)) y) L j)
+        hK hlevel hp
+      have hd : d-j-1 = d-(j+1) := by omega
+      simpa only [iterF, hd] using hs.2.1
+
+/-- Every original recursive logarithm argument obeys the same numeric envelope. -/
+theorem weighted_chain_log_argument (K0 W Gm d L mb j : Nat)
+    (hK : 48 ≤ K0) (hG : Gs K0 d ≤ Gm)
+    (hW : Kb K0 d^2*L+2*d*(Gm*Gm*(Gm*Gm)) ≤ W) (hj : j ≤ d) :
+    iterF (fun k y => Lnext (Kb K0 (d-k-1)) (Gs K0 (d-k-1)) y) L j +
+      mb+Kb K0 (d-j-1)+Gs K0 (d-j-1)+64 ≤ W+mb+2*Gm+64 := by
+  have htop : Kb K0 d ≤ Gm := (K_le_G (Kb K0 d)).trans hG
+  have hi := weighted_chain_iter K0 W Gm d L hK htop hW j hj
+  have hk : K0 ≤ Kb K0 (d-j) := Kb_mono K0 (by omega) (Nat.zero_le _)
+  have hl := Nat.le_mul_of_pos_left
+    (iterF (fun k y => Lnext (Kb K0 (d-k-1)) (Gs K0 (d-k-1)) y) L j)
+    (Nat.pow_pos (by omega : 0 < Kb K0 (d-j)) (n := 2))
+  have hg : Gs K0 (d-j-1) ≤ Gm :=
+    (Gs_mono K0 (by omega) (by omega : d-j-1 ≤ d)).trans hG
+  have hkg : Kb K0 (d-j-1) ≤ Gm := (K_le_G (Kb K0 (d-j-1))).trans hg
+  omega
+
 /-- Additive source-cost bound for the existing logarithmic multiplier expression. -/
 theorem mlE_cost_polynomial (K0 W Gm : Nat) (hK : 48 ≤ K0)
     (A : Nat → Nat → Nat) :
@@ -73,24 +145,8 @@ theorem mlE_cost_polynomial (K0 W Gm : Nat) (hK : 48 ≤ K0)
   | d+1, L, vL, b, σ, hGm, hW, hb, hl => by
       let K := Kb K0 d
       let G := Gs K0 d
-      have hKG : K ≤ G := K_le_G K
-      have hKd : K0 ≤ K := Kb_mono K0 (by omega) (Nat.zero_le d)
-      have hG0 : 0 < G := by omega
-      have hGGm : G ≤ Gm := le_trans (show G ≤ Kb K0 (d+1) by
-        show G ≤ G*G; exact Nat.le_mul_of_pos_left _ hG0) hGm
-      have hKGm : K ≤ Gm := hKG.trans hGGm
-      have hG4 : G*G*(G*G) ≤ Gm*Gm*(Gm*Gm) :=
-        Nat.mul_le_mul (Nat.mul_le_mul hGGm hGGm) (Nat.mul_le_mul hGGm hGGm)
-      have eN : Kb K0 (d+1)^2*L = G*G*(G*G)*L := by
-        change (G*G)^2*L = _; ring
-      have eBudget : 2*(d+1)*(Gm*Gm*(Gm*Gm)) =
-          2*d*(Gm*Gm*(Gm*Gm))+2*(Gm*Gm*(Gm*Gm)) := by ring
-      rw [eN, eBudget] at hW
-      have hs := N_step K G L (by omega) hKG
-      have hchild : K^2*Lnext K G L+2*d*(Gm*Gm*(Gm*Gm)) ≤ W := by omega
-      have hLN : L ≤ G*G*(G*G)*L := Nat.le_mul_of_pos_left _
-        (Nat.mul_pos (Nat.mul_pos hG0 hG0) (Nat.mul_pos hG0 hG0))
-      have hLW : L ≤ W := by omega
+      obtain ⟨hKGm, hchild, hLW, hGGm, _⟩ :=
+        weighted_chain_step K0 W Gm d L hK hGm hW
       let σ' := Function.update σ (b+1) (Lnext K G L)
       have ih := mlE_cost_polynomial K0 W Gm hK A d (Lnext K G L)
         (b+1) (b+2) σ' hKGm hchild (by omega) (Function.update_self _ _ _)
@@ -179,23 +235,18 @@ end ECDLP.L60.NetFamily
 namespace TensorBoundaryBounds
 open Factoring.Aux Ex ECDLP.L60 ECDLP.L65
 
-/-- Uniform arithmetic cost for all bounded-search candidates, including rejected
-ones. Loading the family Ltop into the input store is separately priced. -/
-theorem edge_mlE_cost_uniform (n r L vL b : Nat) (hr : r ≤ n) (hL : L ≤ 10*n)
-    (σ : Nat → Nat) (A : Nat → Nat → Nat) (hb : vL < b)
-    (hinput : σ vL = (edgeFamily r).Ltop (Kb K0u (ellOf L)) (Gs K0u (ellOf L)) L) :
+/-- Shared size bounds for every candidate of the original bounded schedule search. -/
+theorem edge_chain_uniform_parameters (n r L : Nat) (hr : r ≤ n) (hL : L ≤ 10*n) :
     let J := 3*(48+10*n)^8
     let W := 10000000*(n+1)*(40*n+4)*(1+J)+20*n*J^4
-    cost σ A (mlE K0u (ellOf L) vL b) ≤
-      10*n*(2000*(J+W+1)^6+7*W+82+
-        (W+1)*(4*J^4+6)+4*(10*n)*J^4*(W+1))+1 := by
+    ellOf L ≤ 10*n ∧ Gs K0u (ellOf L) ≤ J ∧
+      (edgeFamily r).Wn K0u (ellOf L) L ≤ W ∧
+      Kb K0u (ellOf L)^2*(edgeFamily r).Ltop (Kb K0u (ellOf L)) (Gs K0u (ellOf L)) L +
+        2*(ellOf L)*(J*J*(J*J)) ≤ W := by
   let J := 3*(48+10*n)^8
   let C := 10000000*(n+1)
   let X := 40*n+4
   let W := C*X*(1+J)+20*n*J^4
-  change cost σ A (mlE K0u (ellOf L) vL b) ≤
-    10*n*(2000*(J+W+1)^6+7*W+82+
-      (W+1)*(4*J^4+6)+4*(10*n)*J^4*(W+1))+1
   have hell : ellOf L ≤ 10*n := (ellOf_le L).trans hL
   have hK : Kb K0u (ellOf L) ≤ 48+10*n := by
     have h := Kb_ellStep_iter_le L L
@@ -222,6 +273,35 @@ theorem edge_mlE_cost_uniform (n r L vL b : Nat) (hr : r ≤ n) (hL : L ≤ 10*n
       _ ≤ C*X*(1+J)+2*(10*n)*J^4 :=
         Nat.add_le_add hN (Nat.mul_le_mul (Nat.mul_le_mul_left 2 hell) hG4)
       _ = W := by dsimp only [W]; ring
+  have ht := (edgeFamily_spec r).total_le (Kb K0u (ellOf L)) (Gs K0u (ellOf L)) L
+    (by have := Kb48_ge48 (ellOf L); omega)
+  change Kb K0u (ellOf L)^2*(edgeFamily r).Ltop (Kb K0u (ellOf L)) (Gs K0u (ellOf L)) L ≤
+    (edgeFamily r).Ntn K0u (ellOf L) L at ht
+  have hi : Kb K0u (ellOf L)^2*(edgeFamily r).Ltop (Kb K0u (ellOf L)) (Gs K0u (ellOf L)) L +
+      2*(ellOf L)*(J*J*(J*J)) ≤ W := calc
+    _ ≤ C*X*(1+J)+2*(10*n)*(J*J*(J*J)) :=
+      Nat.add_le_add (ht.trans hN) (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left 2 hell))
+    _ = W := by dsimp only [W]; ring
+  exact ⟨hell, hG, hW, hi⟩
+
+/-- Uniform arithmetic cost for all bounded-search candidates, including rejected
+ones. Loading the family Ltop into the input store is separately priced. -/
+theorem edge_mlE_cost_uniform (n r L vL b : Nat) (hr : r ≤ n) (hL : L ≤ 10*n)
+    (σ : Nat → Nat) (A : Nat → Nat → Nat) (hb : vL < b)
+    (hinput : σ vL = (edgeFamily r).Ltop (Kb K0u (ellOf L)) (Gs K0u (ellOf L)) L) :
+    let J := 3*(48+10*n)^8
+    let W := 10000000*(n+1)*(40*n+4)*(1+J)+20*n*J^4
+    cost σ A (mlE K0u (ellOf L) vL b) ≤
+      10*n*(2000*(J+W+1)^6+7*W+82+
+        (W+1)*(4*J^4+6)+4*(10*n)*J^4*(W+1))+1 := by
+  let J := 3*(48+10*n)^8
+  let C := 10000000*(n+1)
+  let X := 40*n+4
+  let W := C*X*(1+J)+20*n*J^4
+  change cost σ A (mlE K0u (ellOf L) vL b) ≤
+    10*n*(2000*(J+W+1)^6+7*W+82+
+      (W+1)*(4*J^4+6)+4*(10*n)*J^4*(W+1))+1
+  obtain ⟨hell, hG, hW, _⟩ := edge_chain_uniform_parameters n r L hr hL
   have hcost := NetFamily.mlE_family_cost (edgeFamily r) (edgeFamily_spec r)
     K0u (ellOf L) L vL b (by decide) σ A hb hinput
   apply hcost.trans
