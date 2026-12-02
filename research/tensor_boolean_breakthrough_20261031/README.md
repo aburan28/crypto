@@ -1991,7 +1991,7 @@ loading those inputs and connecting the outer driver remain separate.
 | Laws used as stated | `log2E_iter`, `eval_log2E`, `eval_LnE`, `eval_tBE`, Finset range/sum monotonicity, Nat logarithm and power laws |
 | Objects | Existing exponents assembled with `Ex` constructors; existing logarithm body with shorter iteration count |
 | Assembly probe | Four exact chain value refinements, one exact chain administrative cost, logarithm value/cost laws, polynomial-budget instance |
-| Missing components | Numeric total chain cost, outer-driver connection, input/program construction and complete bit-machine composition |
+| Missing components | Outer-driver connection, input/program construction and complete bit-machine composition |
 | Generic owner | `Factoring.Aux` and `Ex`; upstream candidates for crypto-lean. Numeric schedule instances live in `TensorBoundaryBounds` |
 
 | Operation | Inherited law or assembly |
@@ -2004,7 +2004,7 @@ loading those inputs and connecting the outer driver remain separate.
 
 | Claim | Checked probe evidence | Scope or remaining difference |
 |---|---|---|
-| Chain expressions equal original arithmetic | Five chain assembly laws, standard axioms, run3 | Exact 45-unit overhead; total numeric chain cost not yet bounded |
+| Chain expressions equal original arithmetic | Five chain assembly laws, standard axioms, run3 | Exact 45-unit overhead; numeric chain cost supplied by the subsequent cost module |
 | Bounded logarithm value/cost | Four laws, standard axioms, cost-probe run2 | Caller must prove budget adequacy for exact logarithm |
 | Linear budget from polynomial input | Two generic laws, standard axioms, polynomial-budget run2 | Polynomial input premise explicit |
 | Concrete 380+66(n+1) budget | Envelope and budget laws, standard axioms | Numeric premise discharged by `edge_chain_log_budget`; executing instance covered by `edge_chainMaxE_budget_eval` |
@@ -2013,8 +2013,10 @@ loading those inputs and connecting the outer driver remain separate.
 The probes use the project's pinned Lean/Mathlib revisions. Failed elaboration
 runs are retained; no statement was weakened and no proof limit increased.
 The concrete envelope proof was generalized over its coefficient to avoid
-expanding a huge constant during simplification. The focused integrated build passed (9723 jobs). A new full source audit
-remains pending and is separate from the prior arithmetic PASS 2210 receipt.
+expanding a huge constant during simplification. The focused integrated build passed (9723 jobs). The bounded-chain source at local commit `bf0153f32f2ff70b841767efcd5e413bfa660e16`
+passed the full audit: 2250 declarations, zero trusted exceptions, 24 named and
+16 generated additions over PASS 2210, with no removals. All 17 archived logs
+passed SHA-256 round-trip checks. The later cost module is outside that receipt.
 None of this closes the four concrete end-to-end certificate obligations or
 completes the ECDLP solver.
 
@@ -2048,3 +2050,35 @@ now holds for any chosen logarithm block. Default expression behavior and
 its original correctness statements are preserved. The complete continuation
 contains 24 named additions; the new full audit, rather than this count, must
 establish the final declaration delta including generated equations.
+
+
+### Additive chain arithmetic cost (2026-12-02)
+
+`ECDLPChainArithmeticCost` prices the existing bounded-log expression using
+three exact component-cost identities, the prior `LnE_cost_polynomial`, and
+`chainMaxE_step_cost`. With `R=Gm+W+mb` and
+`H(R)=(64*(8*R+131)^3)^dp(log2E)`, `chainMaxE_cost_polynomial` proves
+`cost <= (d+1)*(H(R)+8000*(R+1)^6+53)` under the existing weighted-state
+invariant, `K0>=48` and register freshness. The exponent `dp(log2E)` is fixed;
+it does not grow with the recursive depth. [pcc:unverified]
+
+The cost law accepts any logarithm budget. Correctness at the actual budget
+is inherited separately from `edge_chainMaxE_budget_eval`.
+`edge_chainMaxE_cost_uniform` substitutes `d<=10*n` and
+`R=J+W+(20*n+40*n*J^4*(W+1)+9)` for the actual loaded family inputs.
+This bounds source-expression execution; expression construction, input
+loading, binary representation and outer-driver composition remain open.
+
+| Statement kind | Owner and inheritance | Evidence |
+|---|---|---|
+| Generic logarithm laws | `Ex`: exact minimum value, previous cost law, Nat power monotonicity | Two laws in `ChainUniformCostProbe.lean` |
+| Exact component cost laws | `Factoring.Aux`: existing `Ex.cost` clauses, `eval_LnE`, `eval_tBE` | Three laws in the same probe |
+| Polynomial base, level and recursive costs | `Factoring.Aux`: component identities, `LnE_cost_polynomial`, `weighted_chain_step`, exact 45-unit overhead | Three laws in the same probe |
+| Uniform family endpoint | `TensorBoundaryBounds`: generic chain law, `edge_chain_uniform_parameters`, `edge_chain_mbn_uniform` | One law in the same probe |
+
+All nine probe declarations passed with only standard axioms. The focused
+integrated build passed (9724 jobs); prose lint found zero issues. The final
+source audit for this cost module remains pending. Each exact
+component law opens its expression once because the existing value refinements
+do not supply costs. Generic laws are upstream candidates for crypto-lean.
+No executing arithmetic, invariant, or statement was weakened to close a proof.

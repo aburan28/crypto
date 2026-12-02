@@ -94,3 +94,25 @@ theorem eval_log2BudgetE_of_polynomial (C n k : Nat) (σ : Nat → Nat)
   eval_log2BudgetE _ σ A (log_two_le_polynomial_budget _ C n k h)
 end Ex
 end Factoring.Aux
+
+
+namespace Factoring.Aux.Ex
+/-- Truncation never increases the logarithm result beyond its numeric input. -/
+theorem eval_log2BudgetE_le_input (budget : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat) :
+    eval σ A (log2BudgetE budget) ≤ σ 0 := by
+  rw [eval_log2BudgetE_exact]
+  exact (Nat.min_le_right _ _).trans (Nat.log_le_self 2 (σ 0))
+
+/-- Existing source-cost bound, instantiated at the level argument envelope. -/
+theorem log2BudgetE_cost_polynomial (budget R : Nat) (σ : Nat → Nat)
+    (A : Nat → Nat → Nat) (h : σ 0 ≤ 4*R+64) :
+    cost σ A (log2BudgetE budget) ≤ (64*(8*R+131)^3)^dp log2E+8 := by
+  calc
+    _ ≤ cost σ A log2E+8 := log2BudgetE_cost_le budget σ A
+    _ ≤ (64*(2*(σ 0+1)+1)^3)^dp log2E+8 :=
+      Nat.add_le_add_right (log2E_cost_polynomial σ A) 8
+    _ ≤ _ := by
+      have harg : 2*(σ 0+1)+1 ≤ 8*R+131 := by omega
+      exact Nat.add_le_add_right (Nat.pow_le_pow_left
+        (Nat.mul_le_mul_left 64 (Nat.pow_le_pow_left harg 3)) _) 8
+end Factoring.Aux.Ex
