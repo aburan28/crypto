@@ -358224,6 +358224,29 @@
         "schema_version": "hyperelliptic-model/v1"
       }
     },
+    "urn:hc-model:1:sha256:73eac8b551f4b8aac9134d2c12b99116717a26a21f9601fb8542fe5e7fc95b6f": {
+      "cover_id": "HC1G2h73eac8b551f4",
+      "cover_uid": "urn:hc-model:1:sha256:73eac8b551f4b8aac9134d2c12b99116717a26a21f9601fb8542fe5e7fc95b6f",
+      "record": {
+        "f": [
+          "0x3",
+          "0x0",
+          "0x0",
+          "0x0",
+          "0x0",
+          "0x0",
+          "0x1"
+        ],
+        "field": {
+          "label": "fp-21888242871839275222246405745257275088696311157297823662689037894645226208583",
+          "p": "21888242871839275222246405745257275088696311157297823662689037894645226208583"
+        },
+        "form": "v^2+h(u)*v=f(u)",
+        "genus": 2,
+        "h": [],
+        "schema_version": "hyperelliptic-model/v1"
+      }
+    },
     "urn:hc-model:1:sha256:73eb2e0e1bfb1cb84527be04edb16bcf37d614cd45fa9105710938f8f9b5a05a": {
       "cover_id": "HC1G2h73eb2e0e1bfb",
       "cover_uid": "urn:hc-model:1:sha256:73eb2e0e1bfb1cb84527be04edb16bcf37d614cd45fa9105710938f8f9b5a05a",
@@ -1480488,6 +1480511,84 @@
       "standard_names": [],
       "standards_provenance": null,
       "status": "verified_over_declared_field"
+    },
+    {
+      "cover_links": [
+        {
+          "cover_uid": "urn:hc-model:1:sha256:73eac8b551f4b8aac9134d2c12b99116717a26a21f9601fb8542fe5e7fc95b6f",
+          "direction": "H -> E",
+          "map_uid": "urn:curve-cover-map:1:sha256:dda88b24664ea86a88dd34e3b8da2748604862e8a9abeafaf411c9a0b59e56e7"
+        }
+      ],
+      "icv1_identity": {
+        "full": "ICV1:fp-21888242871839275222246405745257275088696311157297823662689037894645226208583:147946756881789318990833708069417712967:21888242871839275222246405745257275088548364400416034343698204186575808495617:0:unk:unk:r:7d3427c71f1c",
+        "slug": "icv1-fp254-t147946756881789318990833708069417712967-7d3427c7"
+      },
+      "model_json": "{\"a\":\"0\",\"b\":\"3\",\"field\":\"fp-21888242871839275222246405745257275088696311157297823662689037894645226208583\",\"form\":\"y^2=x^3+a*x+b\",\"p\":\"21888242871839275222246405745257275088696311157297823662689037894645226208583\",\"v\":\"1\"}",
+      "model_sha256": "7d3427c71f1c0931402a27de5dd71ebf2c30559336e754c94f03beca041dee31",
+      "representations": [
+        {
+          "curve": {
+            "coefficients": [
+              0,
+              0,
+              0,
+              0,
+              3
+            ],
+            "cofactor": 1,
+            "generator": [
+              "0x1",
+              "0x2"
+            ],
+            "model": "short Weierstrass",
+            "subgroup_order": "21888242871839275222246405745257275088548364400416034343698204186575808495617",
+            "target_group": "prime-order subgroup"
+          },
+          "curve_uid": "urn:ec-record:1:sha256:0589ce7b8c1b6b54919798b533b29ef105d72bd0897237c34d11edce866c49d0",
+          "ec1": "EC1P254Cstandardh0589ce7b8c1b",
+          "field": {
+            "characteristic": 21888242871839275222246405745257275088696311157297823662689037894645226208583,
+            "degree": 1,
+            "element_encoding": "hex integer modulo the characteristic",
+            "representation": "prime"
+          },
+          "subgroup_transport": {
+            "evidence_ref": null,
+            "status": "not_tested"
+          }
+        }
+      ],
+      "standard_names": [],
+      "standards_provenance": [
+        {
+          "adoption_status": "not_asserted",
+          "category": "bn",
+          "display_name": "alt_bn128",
+          "oid": null,
+          "parameter_validation": "field and nonsingularity checked; supplied full generator checked on curve; group order remains source-declared",
+          "source_id": "eip-197/alt_bn128",
+          "sources": [
+            {
+              "name": "EIP-196: Precompiled contracts for addition and scalar multiplication on the elliptic curve alt_bn128",
+              "url": "https://eips.ethereum.org/EIPS/eip-196"
+            },
+            {
+              "name": "EIP-197: Precompiled contracts for optimal ate pairing check on the elliptic curve alt_bn128",
+              "url": "https://eips.ethereum.org/EIPS/eip-197"
+            },
+            {
+              "name": "libff alt_bn128 parameter script (x = 4965661367192848881)",
+              "url": "https://github.com/scipr-lab/libff/blob/develop/libff/algebra/curves/alt_bn128/alt_bn128.sage"
+            },
+            {
+              "name": "BN254 For The Rest Of Us (explainer; every numeric claim rechecked in research/bn254_alt_bn128_20261202/)",
+              "url": "https://hackmd.io/@jpw/bn254"
+            }
+          ]
+        }
+      ],
+      "status": "verified_over_declared_field"
     }
   ],
   "global_standard_coverage": "not_claimed; see standards/coverage.json",
@@ -2243123,6 +2243224,32 @@
       },
       "verification_status": "verified_over_declared_field"
     },
+    "urn:curve-cover-map:1:sha256:dda88b24664ea86a88dd34e3b8da2748604862e8a9abeafaf411c9a0b59e56e7": {
+      "field_check": "20_fixed_base_probable_prime_screen; primality remains an input assumption",
+      "map_id": "CV1D2hdda88b24664e",
+      "map_uid": "urn:curve-cover-map:1:sha256:dda88b24664ea86a88dd34e3b8da2748604862e8a9abeafaf411c9a0b59e56e7",
+      "proof_refs": [
+        "docs/curves/COVERS.md"
+      ],
+      "record": {
+        "degree": 2,
+        "schema_version": "curve-cover-map/v1",
+        "source_cover_uid": "urn:hc-model:1:sha256:73eac8b551f4b8aac9134d2c12b99116717a26a21f9601fb8542fe5e7fc95b6f",
+        "target_model_json": "{\"a\":\"0\",\"b\":\"3\",\"field\":\"fp-21888242871839275222246405745257275088696311157297823662689037894645226208583\",\"form\":\"y^2=x^3+a*x+b\",\"p\":\"21888242871839275222246405745257275088696311157297823662689037894645226208583\",\"v\":\"1\"}",
+        "target_model_map": null,
+        "target_model_sha256": "7d3427c71f1c0931402a27de5dd71ebf2c30559336e754c94f03beca041dee31",
+        "x": [
+          "0x0",
+          "0x0",
+          "0x1"
+        ],
+        "y_0": [],
+        "y_v": [
+          "0x1"
+        ]
+      },
+      "verification_status": "verified_over_declared_field"
+    },
     "urn:curve-cover-map:1:sha256:ddaa291adb498fa8dbbfc053fbd42c3cea65acd8db1cbd2f7c1d341c63cc5657": {
       "field_check": "20_fixed_base_probable_prime_screen; primality remains an input assumption",
       "map_id": "CV1D2hddaa291adb49",
@@ -2362916,6 +2363043,6 @@
       "verification_status": "verified_over_declared_field"
     }
   },
-  "registry_sha256": "57bb99abf09a4e7b3f4cba00eac88cbca7524123c0bc0426d98b92a396f41885",
+  "registry_sha256": "d87c92804dded41714bad04db35979ef7258e559d682c147d31900f551ff9c86",
   "schema_version": "curve-cover-graph/v1"
 }
