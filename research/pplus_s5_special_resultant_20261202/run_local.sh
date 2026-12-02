@@ -6,6 +6,17 @@ repo_dir=$(cd "$study_dir/../.." && pwd)
 native_dir="$study_dir/native"
 evidence_dir=${1:-"$study_dir/evidence-local"}
 target_dir=${PPLUS_S5_TARGET_DIR:-/dev/shm/pplus-s5-special-resultant-release}
+time_binary=${PPLUS_S5_TIME_BINARY:-/usr/bin/time}
+custody_mode=${PPLUS_S5_CUSTODY:-s3_checkpoint}
+preflight_dir=$(mktemp -d /dev/shm/pplus-s5-special-resultant-preflight.XXXXXX)
+case "$preflight_dir" in
+  /dev/shm/pplus-s5-special-resultant-preflight.*) ;;
+  *)
+    printf 'unexpected preflight scratch path: %s\n' "$preflight_dir" >&2
+    exit 2
+    ;;
+esac
+trap 'rm -rf -- "$preflight_dir"' EXIT
 
 case "$target_dir" in
   /dev/shm/*) ;;
@@ -19,7 +30,6 @@ if test -e "$evidence_dir"; then
   printf 'refusing existing evidence directory: %s\n' "$evidence_dir" >&2
   exit 2
 fi
-mkdir -p "$evidence_dir"
 
 write_partial_hashes() {
   (
@@ -57,8 +67,7 @@ export MKL_NUM_THREADS=1
 export CARGO_TARGET_DIR="$target_dir"
 
 if ! cargo build --release --locked --offline --manifest-path "$native_dir/Cargo.toml" \
-  > "$evidence_dir/build.txt" 2>&1; then
-  write_partial_hashes
+  > "$preflight_dir/build.txt" 2>&1; then
   exit 1
 fi
 
@@ -68,6 +77,48 @@ analyzer="$target_dir/release/special-resultant-analyze"
 for executable in "$candidate" "$verifier" "$analyzer"; do
   test -x "$executable"
 done
+test -x "$time_binary" || {
+  printf 'missing executable resource meter: %s\n' "$time_binary" >&2
+  exit 2
+}
+
+case "$custody_mode" in
+  s3_checkpoint)
+    if ! "$repo_dir/scripts/checkpoint.sh" gate \
+      > "$preflight_dir/checkpoint-gate.txt" 2>&1; then
+      cat "$preflight_dir/checkpoint-gate.txt" >&2
+      exit 2
+    fi
+    jq -cn \
+      --arg schema pplus-s5-special-resultant/s3-custody-preflight/v1 \
+      --arg custody_mode "$custody_mode" \
+      --arg head "$(git -C "$repo_dir" rev-parse HEAD)" \
+      '{schema:$schema,custody_mode:$custody_mode,registered:true,
+        checkpoint_s3_admitted:true,head:$head,seed_manifest:null,zkp:0,
+        proof_model:"public_replay",pcc:"unverified"}' \
+      > "$preflight_dir/custody-preflight.json"
+    ;;
+  git_only_owner_override_20261202)
+    PPLUS_S5_CUSTODY="$custody_mode" \
+      PPLUS_S5_TARGET_DIR="$target_dir" \
+      PPLUS_S5_TIME_BINARY="$time_binary" \
+      "$study_dir/git_custody_gate.sh" \
+      > "$preflight_dir/custody-preflight.json"
+    ;;
+  *)
+    printf 'unsupported custody mode: %s\n' "$custody_mode" >&2
+    exit 2
+    ;;
+esac
+
+mkdir -p "$evidence_dir"
+mv "$preflight_dir/build.txt" "$evidence_dir/build.txt"
+mv "$preflight_dir/custody-preflight.json" \
+  "$evidence_dir/custody-preflight.json"
+if test -f "$preflight_dir/checkpoint-gate.txt"; then
+  mv "$preflight_dir/checkpoint-gate.txt" \
+    "$evidence_dir/checkpoint-gate.txt"
+fi
 
 run_limited() {
   local label=$1
@@ -82,7 +133,7 @@ run_limited() {
   set +e
   (
     ulimit -v 1048576
-    exec /usr/bin/time -v -o "$time_path" \
+    exec "$time_binary" -v -o "$time_path" \
       timeout --foreground --signal=TERM --kill-after=10s 1200s \
       "$@" > "$stdout_path" 2> "$stderr_path"
   )
@@ -132,6 +183,13 @@ done
 {
   printf 'schema=pplus-s5-special-resultant/run/v1\n'
   printf 'backend=local\n'
+  printf 'custody_mode=%s\n' "$custody_mode"
+  printf 'registered=%s\n' \
+    "$(jq -r '.registered' "$evidence_dir/custody-preflight.json")"
+  printf 'checkpoint_s3_admitted=%s\n' \
+    "$(jq -r '.checkpoint_s3_admitted' "$evidence_dir/custody-preflight.json")"
+  printf 'custody_preflight_sha256=%s\n' \
+    "$(sha256sum "$evidence_dir/custody-preflight.json" | awk '{print $1}')"
   printf 'execution_commit=%s\n' "$(git -C "$repo_dir" rev-parse HEAD)"
   printf 'frozen_source_commit=%s\n' "$frozen_source_commit"
   printf 'rustc=%s\n' "$(rustc --version)"

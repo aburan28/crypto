@@ -93,6 +93,7 @@
 //! ```
 
 pub mod coupled_divisors;
+pub mod coupled_divisors_bench;
 pub mod aes;
 pub mod ai_schoof;
 pub mod algebra_cache;

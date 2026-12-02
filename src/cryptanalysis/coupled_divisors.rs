@@ -128,14 +128,16 @@ impl Function {
         let db = trim(self.b.clone()).len().checked_sub(1).map(|d| 2 * d + 3);
         da.into_iter().chain(db).max()
     }
-    /// Exact pole order plus scalar normalization: `a_3=1` at order six and
-    /// `b_1=1` at order five.
+    /// Exact pole order plus scalar normalization.  Even pole orders use a
+    /// monic leading `a`; odd pole orders use a monic leading `b`.
     pub fn check_normalized(&self, p: u64) -> bool {
         self.a.iter().chain(&self.b).all(|&x| x < p)
             && trim(self.a.clone()) == self.a
             && trim(self.b.clone()) == self.b
             && self.actual_pole_order() == Some(self.pole_order)
             && match self.pole_order {
+                3 => self.b.first() == Some(&1),
+                4 => self.a.get(2) == Some(&1),
                 5 => self.b.get(1) == Some(&1),
                 6 => self.a.get(3) == Some(&1),
                 _ => false,
@@ -169,6 +171,45 @@ pub fn divisible_by(c: &PrimeCurve, n: &[u64], d: &[u64]) -> bool {
     div_rem_monic(Fp::new(c.p), n, d).is_some_and(|(_, r)| r.is_empty())
 }
 
+/// `Norm(a+b y)=a^2-b^2(x^3+ax+b)` as a dense polynomial in `x`.
+pub fn norm_polynomial(c: &PrimeCurve, g: &Function) -> Poly {
+    let f = Fp::new(c.p);
+    sub(
+        f,
+        &mul(f, &g.a, &g.a),
+        &mul(f, &mul(f, &g.b, &g.b), &[c.b, c.a, 0, 1]),
+    )
+}
+
+/// Check the full norm factorisation, including repeated factors.  This is
+/// stronger than separate ideal-membership checks when supports overlap.
+pub fn check_norm_factorization(
+    c: &PrimeCurve,
+    g: &Function,
+    boundary_x: &[u64],
+    internal: &[&MumfordDivisor],
+    leading_sign: i8,
+) -> bool {
+    if ![-1, 1].contains(&leading_sign) {
+        return false;
+    }
+    let f = Fp::new(c.p);
+    let mut expected = vec![if leading_sign == 1 { 1 } else { c.p - 1 }];
+    for &x in boundary_x {
+        if x >= c.p {
+            return false;
+        }
+        expected = mul(f, &expected, &[f.neg(x), 1]);
+    }
+    for d in internal {
+        if !d.check(c) {
+            return false;
+        }
+        expected = mul(f, &expected, &d.u);
+    }
+    trim(expected) == norm_polynomial(c, g)
+}
+
 /// Universal `D12 D34-D13 D24+D14 D23=0` identity.
 pub fn pluecker_identity(c: &PrimeCurve, g: &[Function; 4]) -> bool {
     let f = Fp::new(c.p);
@@ -188,15 +229,24 @@ pub fn pluecker_identity(c: &PrimeCurve, g: &[Function; 4]) -> bool {
 
 /// Replay `R=P2+P5-P1-P3-P4` with the production group law.
 pub fn replay_boundary_relation(c: &PrimeCurve, r: PrimePoint, p: [PrimePoint; 5]) -> bool {
-    if !c.is_on_curve(r) || p.iter().any(|&x| !c.is_on_curve(x)) {
-        return false;
-    }
+    replay_boundary_relation_counted(c, r, p).0
+}
+
+/// Counted counterpart of [`replay_boundary_relation`].
+pub fn replay_boundary_relation_counted(
+    c: &PrimeCurve,
+    r: PrimePoint,
+    p: [PrimePoint; 5],
+) -> (bool, GroupOps) {
     let mut ops = GroupOps::default();
+    if !c.is_on_curve(r) || p.iter().any(|&x| !c.is_on_curve(x)) {
+        return (false, ops);
+    }
     let mut rhs = c.add(&mut ops, p[1], p[4]);
     for x in [p[0], p[2], p[3]] {
         rhs = c.add(&mut ops, rhs, c.neg(x));
     }
-    rhs == r
+    (rhs == r, ops)
 }
 
 /// Structural telemetry independent of a particular solver.  The dimensions
