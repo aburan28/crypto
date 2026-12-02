@@ -204,3 +204,15 @@ All results are [pcc:unverified].
   - Distance to rho at w = 0 is now 0.0156 registered (0.0247 Karatsuba), from 0.0166. Lower bounds; §5a forbids ranking.
 - **Next lever:** the line sieve, about 38% of the post-frobsplit relations cost on the t0000 development profile [pcc:unverified]. Linear algebra (18%) and descent (21%) are now comparable shares.
 
+
+## Round 11 (2026-12-02): invtab, an inverse table in the line sieve
+
+All results are [pcc:unverified].
+
+- [invtab/runs](invtab/runs/README.md): a frozen, identity-preserving change on top of frobsplit. The line sieve's per-step Montgomery batch inversion of 2a is replaced by a lookup in a table of (2y)^{-1} built once per prime, and the quadratic-pair wrappers stop copying and scanning the p-word counter array.
+  - On the same 128 targets, every output is byte-identical (IDENTITY, PC1 and PC0 pass). A first launch was killed by a container restart at 46 targets and discarded; the result is from the unchanged relaunch.
+  - **R_relations = 0.876 (95% 0.876–0.876): REDUCES**, as predicted. Front end 0.904, end to end with the L1+C1 descent 0.924. Indicative CPU 0.974: the counted gain rests on bitop/v1 pricing a table read far below a multiplication.
+  - Relations against the original frozen pipeline: 0.622.
+- **End to end (post hoc):** 2.24e12 mean bitops (0.522 of the original baseline, 95% 0.498–0.546).
+  - Distance to rho at w = 0 is now 0.0144 registered (0.0229 Karatsuba), from 0.0156. Lower bounds; §5a forbids ranking.
+- **Next levers:** the sieve's forward-difference additions (about 30% of the t0000 sieve profile [pcc:unverified]); linear algebra (20%) and descent (22%) of the end-to-end cost.
