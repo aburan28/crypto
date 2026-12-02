@@ -313,3 +313,76 @@ Recompute the tables with the recorded process data.
 tar -xJf reduction-focused-process-records.tar.xz
 jq -cs -f summarize_reduction.jq runs/focused-ablation/processes.jsonl
 ```
+
+### Original frozen comparison
+
+The rebuilt general executable from
+`d73992506431d924af90b0b914cbb979a927b95b` matched the SHA-256 reported
+by the original frozen replay byte for byte.
+`581da4a159a6ac27f702cbb459c787b9e79ae559ad356de15ad7dbcf5f56485c`
+The only source patch adds the common signed group recovery and is included
+in the archive. The focused candidate's SHA-256 is
+`0e13c0fee5a9316811f727067ec658abab325fb0f4fd0014ff0381817e5366e2`.
+Its source is recorded in commit `9abd4c752ae81300f4e4d22eda19bee0c83af6db`.
+
+| Workload | Mode | Distinct relations/s | Throughput change | Peak RSS KiB | RSS reduction |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Registry S59 | Cold | 9.56 → 11.17 | +16.8% | 6,980 → 2,292 | 67.2% |
+| Registry S59 | Repeated | 5.29 → 6.80 | +28.5% | 7,392 → 2,684 | 63.7% |
+| Fresh depth four, seed 1 | Cold | 8.27 → 9.74 | +17.8% | 7,392 → 2,680 | 63.7% |
+| Fresh depth four, seed 1 | Repeated | 9.42 → 11.78 | +25.1% | 7,880 → 3,068 | 61.1% |
+| Fresh depth four, seed 2 | Cold | 8.32 → 9.88 | +18.8% | 7,516 → 2,684 | 64.3% |
+| Fresh depth four, seed 2 | Repeated | 7.74 → 9.67 | +25.0% | 7,872 → 3,068 | 61.0% |
+
+The table uses both switches on the focused candidate. The 15-round registry
+repeated comparison had a median paired throughput gain of 31.4%, and
+individual rounds ranged from +2.0% to +60.0%. The maximum difference
+between the two control invocations within a round was 102.6%. The two
+five-round validation cases had median repeated gains of 18.9% and 20.6%.
+Serial dispatch alone gave a 29.3% pooled registry repeated gain, with a
+28.4% median. Row-local reduction alone gave −1.4% pooled on that case.
+These are local development observations. [pcc:unverified]
+
+| Repeated workload | Total solver ms | Rounded residual ms | Reference oracle ms | Signed recovery ms |
+| --- | ---: | ---: | ---: | ---: |
+| Registry S59 | 305.76 → 138.87 | 1 → 0 | 104.77 → 91.15 | 2.44 → 2.31 |
+| Fresh depth four, seed 1 | 1,397.71 → 1,099.09 | 346 → 327 | 80.47 → 63.72 | 2.29 → 2.09 |
+| Fresh depth four, seed 2 | 1,431.81 → 1,159.59 | 402 → 335 | 66.18 → 67.96 | 2.20 → 1.97 |
+
+The focused build accounts for most of the RSS reduction. The same-binary
+ablation identifies single-worker dispatch as the main throughput gain on
+the registry case. Residual work remains the largest named matrix stage
+on the depth-four cases. Native verification, independent replay checks,
+and process overhead take a larger share in the registry case.
+
+The separate worker sweep pinned the process to CPUs 0 and 1 in both
+conditions and used alternating worker counts 1, 2, 2, 1. With both
+switches requested, registry repeated throughput fell 35.6% at two
+workers and peak RSS rose from 2,612 to 2,644 KiB. On the first depth-four
+development case, throughput fell 3.6% and peak RSS rose from 2,996 to
+3,384 KiB. Both fit below the 7,392 KiB observed frozen registry budget.
+Signed relation keys matched between worker counts. [pcc:unverified]
+
+The frozen and worker sweeps add 13,464 attempts, with 6,732
+relation-producing attempts and zero timeouts, resource exits, child
+failures, or failed group checks. Including the focused control profile,
+all runs cover 25,704 attempts and 12,852 relation-producing attempts.
+
+The frozen and worker per-process records, source patch, and isolation
+receipts are in `reduction-frozen-process-records.tar.xz`. Extract it in a
+fresh directory and use `summarize_reduction.jq` on
+`runs/frozen-registry/processes.jsonl` and
+`runs/frozen-validation/processes.jsonl`. Use `--rounds 15` for the registry
+comparison and five rounds with `reduction-validation.json` for the fresh
+seeds. The Cloud host had no PSI counters. The fixed-worker measurements
+used the repository's local isolation tool and carry no Iso Lab L2 admission.
+
+Sources checked include the generic tower solver's documented elimination
+order and the S59 storage and footprint experiments in #6265 and #6309.
+The shared research KB executable was unavailable on this host.
+
+The complete pilot output and trace capture is `s59-f4-complete-replay.tar.xz`
+with SHA-256
+`fa46cdb9d844918dfb1fc6eed8b420485316da6534f1f792ef37201d88a9533d`.
+The two smaller archives in this PR retain every process's status, signed
+relation keys, charged timing, RSS, and stage totals.
