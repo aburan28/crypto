@@ -82,7 +82,7 @@
 use std::collections::VecDeque;
 
 use rand::rngs::StdRng;
-use rand::{Rng, SeedableRng};
+use rand::{Rng, RngCore, SeedableRng};
 use serde::Serialize;
 
 use crate::cryptanalysis::ic_boundary::{
@@ -1081,12 +1081,46 @@ pub(crate) enum RootFieldOperation {
     Inversion,
 }
 
+/// Logical random-sampler events in the shared rational-root finder.
+///
+/// `Draw` is observed before the RNG state advances. `Rejection` is observed
+/// after the rejected word has been consumed, but before another draw.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum RootRandomOperation {
+    Draw,
+    Rejection,
+}
+
+/// Sample uniformly from `0..upper` with the exact `u64` algorithm pinned by
+/// rand 0.8.8, while exposing the two logical RNG events to a fallible caller.
+fn root_random_below_observed<R: RngCore + ?Sized, E>(
+    rng: &mut R,
+    upper: u64,
+    observe_random: &mut impl FnMut(RootRandomOperation) -> Result<(), E>,
+) -> Result<u64, E> {
+    assert!(upper > 0, "root random upper bound must be positive");
+    let zone = (upper << upper.leading_zeros()).wrapping_sub(1);
+    loop {
+        observe_random(RootRandomOperation::Draw)?;
+        let value = rng.next_u64();
+        let product = u128::from(value) * u128::from(upper);
+        let high = (product >> 64) as u64;
+        let low = product as u64;
+        if low <= zone {
+            return Ok(high);
+        }
+        observe_random(RootRandomOperation::Rejection)?;
+    }
+}
+
 /// Heap-buffer allocation and growth roles inside the shared rational-root
 /// kernel. `XpMinusX` and `SplitPolynomial` label replacement growth of an
 /// existing owner; they do not imply a second logical buffer lifetime.
 ///
-/// Roles make the storage policy explicit without promoting the still-open
-/// RNG, sorting, deduplication, or loop/control work to counted operations.
+/// Roles make the storage policy explicit without promoting RNG
+/// initialization, generator/refill and sampler arithmetic, sorting,
+/// deduplication, or loop/control work to counted operations. Logical random
+/// draws and rejections are exposed separately above.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum RootWorkspaceRole {
     Input,
@@ -1503,6 +1537,34 @@ pub(crate) fn poly_roots_fp_observed_until<E>(
     }
 }
 
+/// The observed root kernel with a separate fallible observer for logical RNG
+/// draws and rejections. Existing callers use [`poly_roots_fp_observed_until`]
+/// and therefore retain an unobserved, otherwise identical random stream.
+pub(crate) fn poly_roots_fp_observed_with_random_until<E>(
+    f: &[u64],
+    p: u64,
+    seed: u64,
+    deadline: Option<std::time::Instant>,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    observe_random: &mut impl FnMut(RootRandomOperation) -> Result<(), E>,
+) -> Result<Option<Vec<u64>>, E> {
+    let mut roots = Vec::new();
+    let mut workspace = VecRootWorkspace;
+    match poly_roots_fp_observed_into_with_workspace_and_random_until(
+        f,
+        p,
+        seed,
+        deadline,
+        &mut roots,
+        &mut workspace,
+        observe,
+        observe_random,
+    )? {
+        Some(()) => Ok(Some(roots)),
+        None => Ok(None),
+    }
+}
+
 /// Caller-owned output for the observed rational-root kernel.
 ///
 /// The accounted F4 visitor uses this boundary to allocate the result under
@@ -1570,6 +1632,34 @@ pub(crate) fn poly_roots_fp_observed_into_with_workspace_until<E, W: RootWorkspa
     output: &mut impl RootOutput<E>,
     workspace: &mut W,
     observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+) -> Result<Option<()>, E> {
+    let mut ignore_random = |_: RootRandomOperation| Ok::<(), E>(());
+    poly_roots_fp_observed_into_with_workspace_and_random_until(
+        f,
+        p,
+        seed,
+        deadline,
+        output,
+        workspace,
+        observe,
+        &mut ignore_random,
+    )
+}
+
+/// The observed root kernel with caller-owned result and workspace storage,
+/// plus a separate logical RNG observer. `output` must be empty on entry.
+pub(crate) fn poly_roots_fp_observed_into_with_workspace_and_random_until<
+    E,
+    W: RootWorkspace<E>,
+>(
+    f: &[u64],
+    p: u64,
+    seed: u64,
+    deadline: Option<std::time::Instant>,
+    output: &mut impl RootOutput<E>,
+    workspace: &mut W,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    observe_random: &mut impl FnMut(RootRandomOperation) -> Result<(), E>,
 ) -> Result<Option<()>, E> {
     let expired = || deadline.is_some_and(|d| std::time::Instant::now() >= d);
     if expired() {
@@ -1642,7 +1732,7 @@ pub(crate) fn poly_roots_fp_observed_into_with_workspace_until<E, W: RootWorkspa
             }
             _ => {
                 // Split h with gcd((x + δ)^((p−1)/2) − 1, h).
-                let delta = rng.gen_range(0..p);
+                let delta = root_random_below_observed(&mut rng, p, observe_random)?;
                 let Some(mut s) = poly_powmod_observed_with_workspace(
                     &[delta, 1],
                     (p - 1) / 2,
@@ -2165,6 +2255,190 @@ mod tests {
         assert!(poly_roots_fp(&[1, 0, 1], 7, 1).is_empty());
         // x² + 1 over F_13 has roots 5 and 8.
         assert_eq!(poly_roots_fp(&[1, 0, 1], 13, 1), vec![5, 8]);
+    }
+
+    #[test]
+    fn observed_random_sampler_matches_pinned_rand_output_and_state() {
+        let bounds = [
+            1,
+            2,
+            3,
+            5,
+            101,
+            65_535,
+            65_536,
+            65_537,
+            1u64 << 63,
+            (1u64 << 63) + 1,
+            u64::MAX,
+        ];
+        for seed in [0, 1, 7, 0x524f_4f54, u64::MAX] {
+            for upper in bounds {
+                let mut reference = StdRng::seed_from_u64(seed);
+                let mut observed = StdRng::seed_from_u64(seed);
+                for sample in 0..64 {
+                    let expected = reference.gen_range(0..upper);
+                    let mut events = Vec::new();
+                    let actual =
+                        root_random_below_observed(&mut observed, upper, &mut |operation| {
+                            events.push(operation);
+                            Ok::<(), std::convert::Infallible>(())
+                        })
+                        .unwrap();
+                    assert_eq!(
+                        actual, expected,
+                        "seed={seed} upper={upper} sample={sample}"
+                    );
+                    assert_eq!(events.first(), Some(&RootRandomOperation::Draw));
+                    assert_eq!(events.last(), Some(&RootRandomOperation::Draw));
+                    assert_eq!(
+                        events
+                            .iter()
+                            .filter(|event| **event == RootRandomOperation::Draw)
+                            .count(),
+                        events
+                            .iter()
+                            .filter(|event| **event == RootRandomOperation::Rejection)
+                            .count()
+                            + 1
+                    );
+
+                    let mut reference_probe = reference.clone();
+                    let mut observed_probe = observed.clone();
+                    assert_eq!(
+                        observed_probe.next_u64(),
+                        reference_probe.next_u64(),
+                        "state seed={seed} upper={upper} sample={sample}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn observed_cubic_random_stream_is_frozen() {
+        let mut rng = StdRng::seed_from_u64(1 ^ 0x524f_4f54);
+        let mut sampler_events = Vec::new();
+        let mut deltas = Vec::new();
+        for _ in 0..3 {
+            deltas.push(
+                root_random_below_observed(&mut rng, 101, &mut |operation| {
+                    sampler_events.push(operation);
+                    Ok::<(), std::convert::Infallible>(())
+                })
+                .unwrap(),
+            );
+        }
+        let expected_events = vec![
+            RootRandomOperation::Draw,
+            RootRandomOperation::Rejection,
+            RootRandomOperation::Draw,
+            RootRandomOperation::Draw,
+            RootRandomOperation::Draw,
+        ];
+        assert_eq!(deltas, vec![29, 94, 24]);
+        assert_eq!(sampler_events, expected_events);
+
+        let mut kernel_events = Vec::new();
+        let roots = poly_roots_fp_observed_with_random_until(
+            &[11, 73, 85, 1],
+            101,
+            1,
+            None,
+            &mut |_| Ok::<(), std::convert::Infallible>(()),
+            &mut |operation| {
+                kernel_events.push(operation);
+                Ok::<(), std::convert::Infallible>(())
+            },
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(roots, vec![2, 5, 9]);
+        assert_eq!(kernel_events, expected_events);
+    }
+
+    #[test]
+    fn observed_random_early_paths_emit_no_events() {
+        let cases = [
+            (&[][..], 101, Vec::new()),
+            (&[7][..], 101, Vec::new()),
+            (&[100, 1][..], 101, vec![1]),
+            (&[0, 1, 1][..], 2, vec![0, 1]),
+        ];
+        for (index, (polynomial, p, expected_roots)) in cases.into_iter().enumerate() {
+            let mut events = Vec::new();
+            let roots = poly_roots_fp_observed_with_random_until(
+                polynomial,
+                p,
+                3,
+                None,
+                &mut |_| Ok::<(), std::convert::Infallible>(()),
+                &mut |operation| {
+                    events.push(operation);
+                    Ok::<(), std::convert::Infallible>(())
+                },
+            )
+            .unwrap()
+            .unwrap();
+            assert_eq!(roots, expected_roots, "case {index}");
+            assert!(events.is_empty(), "case {index}");
+        }
+
+        let mut events = Vec::new();
+        let expired = poly_roots_fp_observed_with_random_until(
+            &[11, 73, 85, 1],
+            101,
+            1,
+            Some(std::time::Instant::now() - std::time::Duration::from_secs(1)),
+            &mut |_| Ok::<(), std::convert::Infallible>(()),
+            &mut |operation| {
+                events.push(operation);
+                Ok::<(), std::convert::Infallible>(())
+            },
+        )
+        .unwrap();
+        assert_eq!(expired, None);
+        assert!(events.is_empty());
+    }
+
+    #[test]
+    fn observed_random_refusals_preserve_exact_rng_prefix() {
+        let seed = 1 ^ 0x524f_4f54;
+
+        let mut draw_rng = StdRng::seed_from_u64(seed);
+        let mut untouched = draw_rng.clone();
+        let mut draw_events = Vec::new();
+        let refused_draw = root_random_below_observed(&mut draw_rng, 101, &mut |operation| {
+            draw_events.push(operation);
+            Err::<(), _>("draw refused")
+        });
+        assert_eq!(refused_draw, Err("draw refused"));
+        assert_eq!(draw_events, vec![RootRandomOperation::Draw]);
+        assert_eq!(draw_rng.next_u64(), untouched.next_u64());
+
+        let mut rejection_rng = StdRng::seed_from_u64(seed);
+        let mut one_word_reference = rejection_rng.clone();
+        let first = one_word_reference.next_u64();
+        let zone = (101u64 << 101u64.leading_zeros()).wrapping_sub(1);
+        let low = (u128::from(first) * 101u128) as u64;
+        assert!(low > zone, "the frozen first word must reject");
+        let expected_next = one_word_reference.next_u64();
+        let mut rejection_events = Vec::new();
+        let refused_rejection =
+            root_random_below_observed(&mut rejection_rng, 101, &mut |operation| {
+                rejection_events.push(operation);
+                if operation == RootRandomOperation::Rejection {
+                    Err("rejection refused")
+                } else {
+                    Ok(())
+                }
+            });
+        assert_eq!(refused_rejection, Err("rejection refused"));
+        assert_eq!(
+            rejection_events,
+            vec![RootRandomOperation::Draw, RootRandomOperation::Rejection]
+        );
+        assert_eq!(rejection_rng.next_u64(), expected_next);
     }
 
     #[test]
