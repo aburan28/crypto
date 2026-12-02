@@ -50,6 +50,15 @@ calibration only. Native msolve, Magma, and Singular are absent, so a positive
 fastest-solver claim additionally requires a separately verified same-input
 external-control receipt.
 
+The only workflow dispatch was run `46973945733` at metadata revision
+`5f3cf13496c9dec5f7d5c4c26f532c412cd19b77`. Contracts and the exact static
+build passed. The experiment job validated the exact immutable GitHub OIDC
+subject, then AWS denied `AssumeRoleWithWebIdentity` before checkpoint,
+admission, publication, request construction, or launch. No Job or Pod exists,
+no AWS scientific compute spend was incurred, and the 2,480 seconds of hosted
+pre-launch job time are retained. The outcome is recorded in
+`research/lfd_pf_coupled_divisors_20261202/results/prelaunch.json`.
+
 ## Execution
 
 The frozen route is one digest-pinned
@@ -62,14 +71,15 @@ binding the request, manifest, Job/Pod, image, binary, protocol, and raw hashes.
 
 ## Next steps
 
-1. Publish the frozen metadata commit and open the continuation PR.
-2. Merge the source/protocol workflow to `main`.
-3. Dispatch `.github/workflows/lfd-pf-coupled-divisors.yml` once at the exact
-   merged metadata revision; do not resubmit an ambiguous or failed Job.
-4. Download the retained raw/admission/replay evidence, independently verify
-   it, and commit raw results including failures.
-5. Update the report with per-size scaling, costs, uncertainty, A/A noise,
-   matrix telemetry, external-control status, and the S59 decision.
+1. Have an authorized AWS operator deploy and read back trigger-role trust for
+   `repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main`.
+2. Do not automatically retry run `46973945733`; preserve the frozen zero-retry
+   rule and obtain an explicit protocol-authorized continuation first.
+3. If a later scientific attempt is authorized, retain its raw/admission/replay
+   evidence, independently verify it, and commit every outcome.
+4. Update the report with per-size scaling, costs, uncertainty, A/A noise,
+   matrix telemetry, external-control status, and the S59 decision. Until then,
+   the measured gate is unresolved and S59 remains prohibited.
 
 ## Stop and success conditions
 

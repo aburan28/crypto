@@ -25,11 +25,13 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] LEAD-TRF-nongalois-rcf-tnfs-base: non-Galois ray class fields of Q(sqrt(-3)) (incl. H_39: y^8-2y^6-3y^5+3y^4+3y^3-2y^2+1) as TNFS/exTNFS base fields for the GF(p^12) target of BN254 and BLS12-381; score alpha / Murphy-E / norm size at matched degree against the current best Galois/CM poly pairs; distinct from killed MP-number_theory-2 (ray-class Artin symbol, relabelling) and barrier IDEA-20261109-5c783a (PR #3243); no sieve run, no speed claim (Claude Code, started 2026-12-02, branch claude/magical-fermat-9ibbe5)
+
 - [ ] T23 SGGM δ-census: per-IC-arm decomposable fraction δ from committed relation records, 1/δ printed beside matched rho as an in-model kill test (ePrint 2026/384) (Claude Code, started 2026-12-02, branch claude/inspiring-archimedes-jy4ro8)
 
-- [ ] Integrate compiled chord point addition with explicit arithmetic, wire validity and execution contracts (Codex, started 2026-12-02, branch codex/ecdlp-chord-circuit-20261202; PR #6607; focused scratch checks passed, integration audit pending)
+- [x] Integrate compiled chord point addition with explicit arithmetic, wire validity and execution contracts (Codex, 2026-12-02; PR #6616; branch codex/ecdlp-chord-audited-20261202; full audit 2,653 theorems, zero failing/trusted; implementation follows tracking-only PR #6607). Doubling, vertical/infinity branches and full ECDLP execution remain open.
 
-- [ ] Complete the preregistered LFD-PF coupled-divisor experiment: v2 witness/accounting repairs and the isolated L2 route are frozen before data at instrument commit `ea4004e1`; execute the matched three-size panel once, independently replay it, and publish every outcome (Codex, resumed 2026-12-02, continuation branch `codex/lfd-pf-coupled-divisors-v3-20261202`, draft PR #6609; provider merged tracking PRs #6599 and #6601 before the implementation landed)
+- [ ] Complete the preregistered LFD-PF coupled-divisor experiment: v2 witness/accounting repairs and isolated L2 route merged in PR #6609 at frozen instrument `ea4004e1`; the only dispatch, run 46973945733, passed contracts/build and validated the immutable OIDC subject but AWS denied `AssumeRoleWithWebIdentity` before checkpoint, admission, image, request, or launch. Zero targets/Jobs/Pods/AWS scientific spend; 2,480 seconds of hosted pre-launch job time retained; no automatic retry under the frozen protocol. An authorized operator must repair and read back exact-subject role trust before an explicitly authorized continuation (Codex, resumed 2026-12-02; follow-up branch `codex/lfd-pf-coupled-divisors-prelaunch-20261202`, PR #6617; provider merged tracking PRs #6599/#6601 early)
 
 - [ ] Integrate canonical scheduled producer-parser source runtime bounds (Codex, started 2026-12-02, branch codex/ecdlp-scheduled-history-20261202, PR #6588; focused build and full audit pending)
 
@@ -1158,6 +1160,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Blocked / questions for the owner
 
+- LFD-PF coupled divisors: AWS role `arn:aws:iam::104186811093:role/isolab-remote-launcher-GitHubRole-FaCZneVBkF6D` rejected run 46973945733 after the workflow validated subject `repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main`. Deploy and read back that exact trust condition, then explicitly authorize any continuation; the frozen zero-retry workflow must not be automatically re-dispatched. No scientific target or AWS compute ran; 2,480 seconds of hosted pre-launch work are recorded. [pcc:unverified]
+
 - Point-index E2E pilot: existing GitHub OIDC trigger role denied AssumeRoleWithWebIdentity in read-only budget run 46819726290 on 2026-12-02; no current-source S3 checkpoint, image or native L2 admission. Owner-controlled role trust repair or an existing authorized runner is needed before another admission attempt. No chat credentials. [pcc:unverified]
 
 
@@ -1293,3 +1297,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Integrate charged staged-driver history production (Codex, completed 2026-12-02, branch codex/ecdlp-history-producer-20261202, PR #6578; 25 named laws; focused build and full audit passed: 2,585 declarations, zero trusted exceptions).
 
 - [x] Integrate producer acceptance and uniform source-cost bounds (Codex, completed 2026-12-02, branch codex/ecdlp-producer-acceptance-20261202, PR #6587; six laws; focused build and full audit passed: 2,592 declarations, zero trusted exceptions).
+
