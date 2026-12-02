@@ -1,0 +1,14 @@
+{
+  "action": "regenerate the engine's targets (LCG 6364136223846793005/1442695040888963407, a=1+(st>>11)%(r-1), generator from miniature_for_a) and check hits_verified == |T cap Cov| per arm; an exact identity proves oracle completeness and attributes any observed/coverage excess (e.g. 2.86x vs 2.45x) to the target sample, not to base structure",
+  "created": "2026-12-02T22:50:24Z",
+  "evidence": [
+    "research/iso_yield_density_control_20261202/results.txt (C0); src/bin/curve25519_family.rs:2050-2070 (target LCG); red-team scratch /tmp/claude-0/-home-user/7dd03c84-e117-545d-b981-6a4cb37e136b/scratchpad/redteam-iso-yield-control/rederive2.txt and lifts_and_panel.txt"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "red-team"
+  ],
+  "trigger": "reviewing an m=2 (or fixed-m) PKM/summation yield claim whose engine arms all reuse one fixed target LCG seed (f4cost ... 2026111403) and whose instrument check is a Poisson 'hits follow coverage' interval",
+  "why": "Poisson C0 pooled duplicate arms and read 1.080 [0.990,1.176]; the exact check matched 40/40 blind and 16/16 lifts arms in under 10 s"
+}
