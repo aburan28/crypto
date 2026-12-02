@@ -1514,7 +1514,7 @@ pub(crate) fn poly_roots_fp_observed_until<E>(
 pub(crate) trait RootOutput<E> {
     fn try_push_root(&mut self, root: u64) -> Result<(), E>;
     fn try_store_only_root(&mut self, root: u64) -> Result<(), E>;
-    fn sort_unstable_dedup(&mut self);
+    fn try_sort_unstable_dedup(&mut self) -> Result<(), E>;
 }
 
 impl<E> RootOutput<E> for Vec<u64> {
@@ -1529,9 +1529,10 @@ impl<E> RootOutput<E> for Vec<u64> {
         Ok(())
     }
 
-    fn sort_unstable_dedup(&mut self) {
+    fn try_sort_unstable_dedup(&mut self) -> Result<(), E> {
         self.sort_unstable();
         self.dedup();
+        Ok(())
     }
 }
 
@@ -1704,7 +1705,7 @@ pub(crate) fn poly_roots_fp_observed_into_with_workspace_until<E, W: RootWorkspa
             }
         }
     }
-    output.sort_unstable_dedup();
+    output.try_sort_unstable_dedup()?;
     if expired() {
         Ok(None)
     } else {
