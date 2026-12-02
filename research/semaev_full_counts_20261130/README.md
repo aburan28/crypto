@@ -63,7 +63,7 @@ encoding is **not translation-invariant**. Measured at p = 10,007, λ = 2, 3, 5,
 |--:|:--|:--|
 | 3 | 11 / **5** | 13 / 5 |
 | 4 | 345 / **36** | 439 / 43 |
-| 5 | expected **940** (assemble running) | 54,777 / 1,100 |
+| 5 | 46,377 / **940** | 54,777 / 1,100 |
 
 So the 36 and 940 are not a different polynomial, nor a bug: they are the same `S_n` in the
 curve's original coordinates, where 7 (resp. about 160) e-monomials have identically zero
