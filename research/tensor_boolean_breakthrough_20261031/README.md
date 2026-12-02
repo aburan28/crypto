@@ -843,7 +843,12 @@ stated is `Sim.fullP_spec`, together with `prefix_driver_code_canonical` and
 no compiler, encoding, driver or algorithm is replaced. The complete
 seven-law assembly probe passes. The integrated build passes 9,717 jobs;
 all seven named axiom checks use only propext, Classical.choice and
-Quot.sound. Full strict audit pending; receipts are
+Quot.sound. The full strict audit passes 2099 declarations with zero failures
+and zero trusted native proofs at source
+`047f89fdf0ca7ec84513170b53f97a269175910d` (PR #6484). It adds all seven
+named laws and costK/epiK/preK equations, with no removals versus PASS 2089.
+Completed logs are archived at
+`/workspace/scratch/scheduled-simulation-proof-gate-logs.tar.gz`; focused receipts are
 `/workspace/scratch/scheduled-simulation-build.log` and
 `/workspace/scratch/scheduled-simulation-axioms.log`.
 
@@ -868,11 +873,63 @@ are opened to calculate the actual driver's factor. No limits are raised.
 
 | Claim | Lean theorem | Scope difference / remaining work | Receipt |
 | --- | --- | --- | --- |
-| Actual scheduled decomposition output and subexponential bit-stack execution | prefix_driver_simulation_canonical | Existing Gx and canonical-coordinate hypotheses, eventual threshold; changing program family; construction and schedule cost excluded | Seven-law probe, integrated build and seven axiom checks pass; full audit pending |
+| Actual scheduled decomposition output and subexponential bit-stack execution | prefix_driver_simulation_canonical | Existing Gx and canonical-coordinate hypotheses, eventual threshold; changing program family; construction and schedule cost excluded | Seven-law probe, integrated build, seven axiom checks and full audit PASS 2099 |
 
 The pinned toolchain and dependencies are unchanged from the preceding
 module. The remaining full-attack certificate fields are not discharged by
 this endpoint.
+
+
+### Executed scale and level searches (2026-12-02)
+
+`ECDLPScheduleSearchCost` bounds the original level-search expression and the
+first two original setup commands, `cset sE 11` followed by `cset ellE 307`.
+For input scalar n, every tested level threshold is at most
+`9^40*(48+n)^640`, including rejected tests. The actual expression cost is at
+most `(64*(2*n+2+9^40*(48+n)^640)^3)^100`. The command prefix costs at most
+`2*PB(V)+1`, where `V=16*n+64+9^40*(48+n)^640` and the existing
+`PB(V)=(64*(4*V*V+1)^3)^100`. These are fixed polynomials in n.
+
+The prefix preserves scalar zero and arrays, writes `sOf n` to register 11,
+and writes `ellOf n` to register 307. This charges these searches only;
+the complete outer schedule, exponent evaluation, program construction and
+ECDLP relation/recovery pipeline remain open.
+
+The structures are the existing Ex expression evaluator, Ex.Bdd predicate
+and Cmd.run semantics. The key theorems used as stated are ell_inv,
+ellE_bdd, cost_le_of_Bdd, cost_le_PB, vw_cset and seq_le. The objects are the
+original ellE and exact two-command setup prefix. The complete five-law
+assembly probe passes. The integrated build passes 9,718 jobs; all five
+named axiom checks use only propext, Classical.choice and Quot.sound.
+Full strict audit pending. Focused receipts are
+`/workspace/scratch/schedule-search-build.log` and
+`/workspace/scratch/schedule-search-axioms.log`. No new syntax, evaluator or
+parameter convention is introduced.
+
+| Declaration | Kind / owner | Inheritance and consumer |
+| --- | --- | --- |
+| Kb_ellStep_iter_le | Generic law, Factoring.Aux | ell_inv plus power monotonicity; next-threshold consumer |
+| ellStep_threshold_le | Generic law, Factoring.Aux | Kb_succ and preceding accumulator bound; ellE boundedness consumer |
+| ellE_cost_polynomial | Endpoint, Factoring.Aux | Existing ellE_bdd, ellOf_le, cost_le_of_Bdd and dp_ellE |
+| setup_search_prefix_cost | Composition law, Factoring.Aux.UCost | Existing sE_bdd/ellE_bdd, cost_le_PB, vw_cset frame and seq_le |
+| setup_search_prefix_spec | Endpoint, Factoring.Aux.UCost | vw_cset, eval_sE, eval_ellE and the preceding cost theorem |
+
+All five declarations are upstream candidates in those existing owners.
+The missing ingredient was a polynomial bound on the tested threshold;
+the existing boundedness and cost theorems supply the rest. The proof chain
+bounds the level accumulator via ell_inv, replaces its successor by Kb_succ,
+applies the existing expression cost law, and composes the two existing
+commands with their frame equalities. No composite is reimplemented.
+
+| Claim | Lean theorem | Scope difference / remaining work | Receipt |
+| --- | --- | --- | --- |
+| Polynomial cost of actual level expression | ellE_cost_polynomial | Source-operation cost; excludes the other outer-schedule arithmetic | Five-law probe, build (9718 jobs) and five named axiom checks pass; full audit pending |
+| Setup prefix outputs and polynomial source cost | setup_search_prefix_spec | Exactly the first two original setup commands; full schedule/bit-machine construction open | Five-law probe, build (9718 jobs) and five named axiom checks pass; full audit pending |
+
+The pinned toolchain/dependencies remain unchanged. Failed probes are retained:
+a redundant tactic after a closed goal, and a one-sided alias expansion in
+an arithmetic bound. The passing probe retains one simplifier notice that the
+symbolic exponent 640 exceeds the evaluation threshold; no limit is raised.
 
 
 
