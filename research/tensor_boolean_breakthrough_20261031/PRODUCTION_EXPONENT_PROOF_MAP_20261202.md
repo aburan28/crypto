@@ -99,3 +99,61 @@ Eval-identity proof repair: keep original single polynomial definition and theor
 Further repair evidence: local intermediate evalequalities now close; remaining recursion is definal equality checking the single flat nested-let polynomial at finalchange. Represent its existingnumericcomponents as named proof-level Polynomial Nat definitions in SetupExponentPolynomialData, in source dependencyorder. Each is one existing costcomponent, not a new algorithm/structure/certificate. Keep one evaluator theorem with local proof steps; no repeated top-level proof family. Explicit noncomputable applies only Mathlib polynomial bound object, not setup/evaluator command.
 
 Alternative after repeated eval-definitional recursion: bypass Polynomial representation entirely for fullconsumer. Existing AlongScheduleSubexponential already has multiplication closure and PrimeHowellBitCost.alongScheduleSubexponential_add. Add generic constant/input/power closure in same predicate's owner scope using existing Polynomial.nat_eval_subexponential for Cc/X and multiplication induction for fixed exponent. Then compose numericbound functions directly. This is not a new predicate or algorithm; avoids gigantic polynomial definitional equality. Oldpolynomialprobes remain rejected scratch only. First consumer fullsetup numericenvelope.
+
+
+## Follow-on compiler and syntax resources
+
+The frozen exponent batch passed the full audit at 833c1f9126ec70620947aedd4338dbca74831c51 (2347 declarations, 36 named additions, eight equations, zero removals). The following resource batch is subsequent work and has standalone checks only until its own full audit.
+
+Post-audit scalar wrapper gate: existing Copied.PLib.wrapDec/run_wrapDec transfers source scalar0 into machine memory0 (not integer bitstring serialization). Generic steps_wrapDec_le and sq_bound yield(preK+costK+7)*(len+kmax+srcCost+1)^2; layOf(s,0), Cmd.nvars/narrs/kmax_le_sizeOf give coefficient12*sizeOfs+135 andlen+S+srcCost+1. Generic wrapper cost law ownerPLib, no specialized reproving. Concrete setup exponent raw-memory endpoint follows run_wrapDec and setup_exponent_caller_spec atSt.initxs; indexedsyntaxfamily, no fixed universalconstructor or serializedoutput claim. Prepare scratchprobe only while frozenaudit runs; queue one Lean aftergate finishes. Source theorem setupwholecost alreadychecked; numericprogramsize and construction/bitserialization remain open.
+
+Next resource gate (scratch whileauditfrozen): existing Ex.comp_sizeOf_le alreadyboundscompileroutput, do not reprovecompiler. Missing sourceinput size is recursivechainMaxE/mlE. Two one-step bounds expose only one constructor layer, retain eLevE/LnE/recursivechild as opaque components. chain step adds<=20b+100; mlEstep adds<=2Gs^4+10vL+10b+100. OwnerFactoring.Aux/Ex, genericK0,d,registers,logarithm. Lateruniformboundsmustboundcomponentliteralparameters anditerate recurrence; neither newlawpricesconstruction. Firstconsumer completecaller size bridge applies existingcomp_sizeOf_le andCmd.seq.sizeOf_spec, retainingactualexpressionsize/prefixsize. No newalgorithm or machine model. Queueafter scalarwrapper; do notreportuntilEXIT0.
+
+Fixed level syntax gate: existing LP, eBrE/ePolyLE/eLevE/LnE expression constructors. NumericR bounds literalparametersK,G, registers vl/vM and logarithm syntaxsize. Existing naturalpower monotonicity boundsK³,G³,G⁴ andG*G³ by(R+1)^4. Component size endpoints Ln/eBr/ePoly<=1000(R+1)^4 andeLev<=3000(R+1)^4 byexistingconstructor size laws, keepingLn/ePoly opaqueineLevconsumer. One opening percomponent forsyntax size; theseare resource laws, neverconstructiontime. Recursivesize step firstconsumer, thenruntimewrapper cost. Draft onlyuntilserialcheck.
+
+Recursive syntax assembly gate: chainMaxE_size_polynomial overcommonR boundsalllevelK/G, currentvl/vM, scratchb+3d, logsize. Existingpending eBr/eLev/Ln resource laws andone-stepchainlaw give(d+1)*5000(R+1)^4 by structuralinduction, no recurrence semantic reproof. mlE analogousscratchb+2d and(d+1)*2000(R+1)^4. Childbudget follows b+3+3d=b+3(d+1) or b+2+2d; componentliteralGs^4 boundedby(R+1)^4. Firstconcreteconsumer uniformKb/GsbyexistingKb_mono/Gs_mono withK0=48 anddepth<=ellOfL. Theseare syntaxresources, notconstructorcost. Preparefragmentandqueueafterlevelsyntaxpass.
+
+Uniform syntax endpoint gate: logarithmbudget expression size<=2budget+50000 bysingleconstructoropening. ForL<=10n letJ=3(48+10n)^8,R=J+30n+2*(380+66(n+1))+50014. Existingedge_chain_uniform_parameters atarity0 supplieslevel/Gbounds; Kb_mono/Gs_mono andK_le_G boundeveryj<=ellOfL byJ<=R. R coversregisters12/13, scratch14+3ell (also13+2ell), andactualbudgetlogsize. Applypendinggenericchain/ml syntaxbounds thenell<=10n toobtain(10n+1)*5000(R+1)^4/(10n+1)*2000(R+1)^4. No assumptionofconstructorcost; exactsameexpressions. Genericlogsyntaxlawupstreamcandidate,uniformboundsinstanceendpoints. Queueafterrecursiveproof.
+
+All five probes now pass with standard axioms. The recursive base case uses Nat.one_le_pow after positivity failed; no statement or limit changed. Generic syntax laws remain upstream candidates in Factoring.Aux; concrete scheduled laws instantiate them. Numeric syntax size does not price construction. Scalar output is raw memory, not serialized bits.
+
+
+## Complete expression size assembly
+
+ existing Ex syntax, sizeOf constructor laws; fixed eFam/ePoly/zP components each <=100000000(r+1)+10sizeOf(log2E)+10000 by their single defining constructor expansion, leaving log2E opaque. This is linear in r plus a fixed syntax constant. mbnE size <=mlE size+vN+100. Combine existing edge_chainMaxE_size_uniform and edge_mlE_size_uniform; exact shared/body constructor layers add <=200. Owner generic mbn law Ex; fixed component instances L72; uniform assembly TensorBoundaryBounds. Reuses recursive bounds as stated, no new recurrence or runtime assumption. First consumer full compiled caller resource bound, not constructor runtime.
+
+Six laws passed standalone with standard axioms. The final bound is (10n+1)*7000*(R+1)^4+300000000*(n+1)+30*sizeOf(log2E)+30400, with the existing polynomial R from the recursive syntax bound. The fixed log2E syntax size is independent of input. This bounds the expression only; setup-prefix and construction costs remain separate.
+
+
+## Setup and complete compiled size
+
+ only edgeL0v r syntax varies with r; cset sE/ellE/kbE307, copy31643 and topSet43 are fixed commands. Leave their sizes opaque as a fixed additive constant. Bound edgeL0v by10000000(r+1)+10000 using single syntax expansion; apply existing comp_sizeOf_le atd12,t1000, then Cmd.seq.sizeOf_spec foractualprefix. No expansion offixedloaders and no inferenceaboutconstructorcost. Finally instantiate existing setupExponentCaller_size_le with full expression bound and ellOfn<=n.
+
+Three laws passed standalone. The final compiled size bound is C+1000W(1001+9W)+1000E(914+3n+9E)+1, with fixed C, linear W and previously checked polynomial E. Automation on the large fixed constant exceeded elaboration recursion; explicit Nat addition/product monotonicity closes the same bound without increased limits. This counts syntax resources only.
+
+
+## Compiled scalar wrapper execution rate
+
+ existing AlongScheduleSubexponential with const/input/add/mul/pow closure. Numeric size envelope uses existing polynomial components W,J,R,E and fixed setup syntax constant; introduce named numeric components only for sharing (same bound, no algorithm change). Explicit closure terms prove rate, then existing setupExponentCaller_size_uniform supplies pointwise size. Wrapper consumer combines this rate and setup_exponent_caller_subexponential at3k with existing steps_wrapDec_le_size; square plus coefficient gives exponent3, using existing mul_div_mul_le. Output correctness inherited setup_exponent_wrapDec_value. Indexed command family only, no construction/serialization claim.
+
+Both laws passed standalone with standard axioms. The size rate composes existing add/product/power closures. Execution applies size/input/source rates at3k, then the existing square wrapper bound and mul_div_mul_le. The output is the exact ProductionExplicitExponent in raw memory0; no bitstring encoding or constructor cost is claimed.
+
+
+## Scalar wrapper bit-simulation cost
+
+ fullP_spec computes outOf(final memory), whose length is memory0 and bits test memory(i+1)nonzero. For wrapDec memory0 is exponent; therefore this is NOT binary encoding of exponent. Prove cost only for this literal fullP wrapper, no outputserialization claim. Missing generic lits_wrapDec bound <=20+6S+(S+2)S uses existing lits_pro_le/lits_compile_le/Cmdresources and max; fullP cost then applies existing theorem atsize/step/input rate5k, resource quadraticE² times timecubeE³, absorbE^5 via mul_div_mul_le. No simulator reproof or altered model.
+
+Both laws passed standalone with standard axioms. The bit cost applies fullP_spec without changing its output convention. This is explicitly a cost-only endpoint and does not encode the exponent in binary.
+
+
+## Resource batch validation and fidelity
+
+The six resource modules contain 28 named laws. Each passed standalone checking with standard axioms; the final focused build passed 9,751 jobs. The frozen full-project audit at 78503e2f3039f4e475567138ac5074eb7d0fb487 passed 2,378 declarations with zero trusted exceptions: 28 named laws and 3 generated equations added to the previous 2,347, with no removals. All 17 archived logs passed SHA-256 round-trip verification. The preceding frozen exponent batch passed 2,347 declarations with no removals.
+
+| Claim | Endpoint | Scope and inheritance |
+| --- | --- | --- |
+| Full command syntax has a polynomial bound | setupExponentCaller_size_uniform | Original numeric syntax; comp_sizeOf_le plus fixed prefix and recursive expression bounds; no constructor runtime |
+| Scalar wrapper returns the exact exponent with subexponential steps | setup_exponent_wrapDec_subexponential | Indexed command family, raw memory0; run_wrapDec and steps_wrapDec_le_size |
+| Literal fullP wrapper has subexponential bit-stack cost | setup_exponent_fullP_cost_subexponential | fullP_spec cost projection only; output is outOf of memory, not binary exponent encoding |
+
+Generic syntax and compiler laws are upstream candidates in their existing Factoring.Aux/Ex/PLib namespaces. Study endpoints instantiate those laws and existing schedule bounds. No new machine model, custom axiom or raised proof limit is introduced. The prior source setup and exponent evaluator are unchanged.
