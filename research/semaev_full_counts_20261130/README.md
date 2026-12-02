@@ -69,6 +69,22 @@ So the 36 and 940 are not a different polynomial, nor a bug: they are the same `
 curve's original coordinates, where 7 (resp. about 160) e-monomials have identically zero
 coefficients. Every count claim must name the coordinate representative.
 
+## The P_{φ,n} row, first cells (2026-12-02)
+
+`--phi` builds `P_{φ,n}` = numerator of `S_n(φ^{-1}(X_i))` in the G2 invariants
+`(s_1..s_{n-1}, e_n)` (FHJRV Prop. 8 for `φ`; `S_n` in Legendre coordinates). Native
+collocation:
+
+| n | P_{φ,n} terms (native) | FHJRV Table 2 | candidates | note |
+|--:|--:|--:|--:|:--|
+| 3 | **5** | 5 | 9 | e-check passes |
+| 4 | **13** | 13 | 80 | e-check passes |
+| 5 | **182** | 182 | 1,753 | e-check passes |
+| 6 | not attempted | 4,125 | 136,028 | candidate space too large for the collocation as written |
+
+So the visible P row is reproduced at n = 3, 4, 5. The Q row (3 / 6 / 32 / 396) needs the
+G4 invariant map `(σ_1..σ_{n-2}, w_0, w_1)` and is not implemented.
+
 ## Limits
 
 One prime and one curve; counts are p-independent for large p but can drop at small p or
