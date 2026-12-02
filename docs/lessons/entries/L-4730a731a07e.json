@@ -1,0 +1,14 @@
+{
+  "action": "remote.origin.fetch maps only main, so push -u cannot create a tracking ref and hooks see 'no remote branch'; add a refspec for the branch (git config --add remote.origin.fetch +refs/heads/B:refs/remotes/origin/B), fetch it, then git branch -u",
+  "created": "2026-12-02T17:41:12Z",
+  "evidence": [
+    "crypto PR #6567 (session 2026-12-02, research/g3_affine_isogeny_points_20261202); aburan28/crypto-lean#49"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "*"
+  ],
+  "trigger": "pushing a new branch from a single-branch shallow clone (git clone --depth 1) of a sibling repo such as crypto-lean",
+  "why": ""
+}
