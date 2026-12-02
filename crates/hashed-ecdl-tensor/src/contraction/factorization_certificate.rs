@@ -12,6 +12,7 @@ use crate::contraction::{Edge, Tensor, TensorKind, TensorVertex};
 use crate::factorization_certificate::{
     description_envelope, group_assignment_projection, incidence_assignment_bundle_projection,
     packet_assignment_projection, packet_layout_bundle_projection, packet_slot_projection,
+    packet_table_order_bundle_projection, packet_table_order_projection,
     verify as standalone_verify, verify_cauchy_mode_coverage, verify_cauchy_source,
     verify_ring_multiplication_witness, verify_source_dimensions, verify_with_ring as check,
     CauchyFactorWitness, CauchySourceWitness, Certificate, CertifiedElement, CertifiedMode,
@@ -1020,6 +1021,49 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
     assert_eq!(
         &layout_projection[2 + packet_projection.len()..],
         slot_projection.as_slice()
+    );
+    let order_projection = packet_table_order_projection(&conditional_certificate).unwrap();
+    assert_eq!(order_projection[0], 1);
+    assert_eq!(order_projection[1], conditional_certificate.radix);
+    assert_eq!(order_projection[2], conditional_certificate.packets.len());
+    assert_eq!(order_projection[3], conditional_certificate.edge_count);
+    assert_eq!(order_projection[4], 2 * conditional_certificate.edge_count);
+    assert_eq!(order_projection[5], 8 * conditional_certificate.edge_count);
+    let mut expected_order = Vec::new();
+    for group in 0..conditional_certificate.radix {
+        for (packet, slots) in conditional_certificate.packets.iter().enumerate() {
+            let mut position = 0usize;
+            for &edge in slots.iter().flatten() {
+                if conditional_certificate.left_groups[edge] == group {
+                    expected_order.extend([group, packet, position, 2 * edge]);
+                    position += 1;
+                }
+            }
+            for &edge in slots.iter().flatten() {
+                if conditional_certificate.right_groups[edge] == group {
+                    expected_order.extend([group, packet, position, 2 * edge + 1]);
+                    position += 1;
+                }
+            }
+        }
+    }
+    assert_eq!(&order_projection[6..], expected_order.as_slice());
+    let order_bundle = packet_table_order_bundle_projection(&conditional_certificate).unwrap();
+    assert_eq!(order_bundle[0], 1);
+    assert_eq!(order_bundle[1], group_projection.len());
+    assert_eq!(order_bundle[2], layout_projection.len());
+    assert_eq!(
+        &order_bundle[3..3 + group_projection.len()],
+        group_projection.as_slice()
+    );
+    assert_eq!(
+        &order_bundle
+            [3 + group_projection.len()..3 + group_projection.len() + layout_projection.len()],
+        layout_projection.as_slice()
+    );
+    assert_eq!(
+        &order_bundle[3 + group_projection.len() + layout_projection.len()..],
+        order_projection.as_slice()
     );
     let mut invalid_packet_projection = conditional_certificate.clone();
     let (_, _, first_edge) = occupied_slots[0];

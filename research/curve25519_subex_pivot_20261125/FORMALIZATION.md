@@ -653,12 +653,16 @@ exact typed ownership, and instantiates the complete packet/group child-family
 factorization at those functions. `PacketLayoutArtifact.lean` additionally
 imports the exact native slot of every edge and all packet lengths, aligns them
 with ownership, checks slot bounds and unique `(packet,slot)` positions, and
-preserves the typed slot coordinate. Packet truth-table order and entry values,
-coefficient values, complete child tensors, and the external contraction
-theorem are still not refined by these compact artifacts. The remaining gap is
-the code-to-model link from concrete Rust Cauchy modes and child arrays to
-these typed inputs, rather than the finite rearrangement, child-interface,
-shift, cutoff, or geometric-series algebra itself.
+preserves the typed slot coordinate. `PacketTableOrderArtifact.lean` then
+imports all `2M` endpoint incidences in the native group-major, packet-major,
+row-then-column slot order, aligns each record with those group and layout
+arrays, checks canonical local positions and distinct bounded incidence codes,
+and preserves complete order through a checked bundle importer. Packet entry
+bits and values, coefficient-to-table keys, complete child tensors, and the
+external contraction theorem are still not refined by these compact artifacts.
+The remaining gap is the code-to-model link from concrete Rust Cauchy modes
+and child arrays to these typed inputs, rather than the finite rearrangement,
+child-interface, shift, cutoff, or geometric-series algebra itself.
 `[pcc:unverified]`
 
 The scalar half of that link now has a typed native witness. The standalone
