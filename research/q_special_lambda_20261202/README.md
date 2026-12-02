@@ -27,7 +27,9 @@ monomial for monomial** at the two primes. All e-collocation checks pass.
 
 The n = 6 drop is the large one: **184 terms instead of 396** (−53.5 %), and the support is a
 strict subset of the generic support (212 monomials vanish; no new monomials appear). The drop
-is not a degree truncation: the 212 dropped monomials span w-degrees 0–7 and σ-weights 0–30.
+is not a degree truncation: the 212 dropped monomials span w-degrees 0–7 and σ-weights 0–30,
+and the top weight 48 survives. One coordinate does cap: the **σ_3 exponent is ≤ 2** at λ = −1
+(generic: ≤ 4); the other per-coordinate maxima are unchanged.
 
 Dropped monomials relative to the generic support, in the ordering
 `(σ_1..σ_{n−2}, w_0, w_1)`:
