@@ -44,6 +44,14 @@ counted F4 cost, than a generic-j curve of the same order?
    first found, so class-representative variance is unmeasured; and `solving_degree` here is
    F4's productive-step degree, not the HKY last-fall degree the lead names.
 
+## Deficit-profile first pass (added 2026-12-01)
+
+`examples/special_j_fall_degree.rs` implements the protocol's first-fall instrument and was run on the
+same cells: at matched order **ℓ_fd is identical between j-classes** (13/17 for m = 2, B = 6/8; 18/20
+for m = 3, B = 6/8), with only a one-degree drop on satisfiable targets; peak deficits are equal between
+arms. Details and the per-degree profiles are in [`deficit/README.md`](deficit/README.md). So the null
+holds on both instruments, not just the cost one.
+
 ## What this means for the lead
 
 At membership-bound sizes the special-j support does **not** lower the solving degree, and the
