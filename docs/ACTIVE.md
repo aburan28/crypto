@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Verify assembled point coordinate selection (Codex, started 2026-12-02, branch codex/ecdlp-point-coordinate-semantics-20261202).
+
 - [ ] Verify point-adder finite flag semantics (Codex, started 2026-12-02, branch codex/ecdlp-point-output-semantics-20261202) PR #6645.
 
 - [ ] Preserve complete point-adder coordinate ranges (Codex, started 2026-12-02, branch codex/ecdlp-point-output-ranges-20261202) PR #6644.
