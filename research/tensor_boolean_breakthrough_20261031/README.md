@@ -1130,47 +1130,64 @@ trust changes. This component does not yet implement the scalar word/circuit
 backend or account for program-control and allocation work.
 
 
-### Stored-word Bird recurrence entry (2026-12-02)
+### Stored-word materialized determinant and inverse (2026-12-02)
 
-`MachineMatrixWordCost` executes sums and one scalar Bird recurrence entry
-using the existing stored-word modular addition, multiplication and negation
-circuits. For width w, the sum costs at most `(n-lo)*(c+14*w)` gates when each
-callback emits at most c gates. The entry emits at most
-`n*(29*w*w+28*w)+29*w*w+24*w+1` gates. Both bounds are uniform over word contents.
-Its decoded value is the original negative-diagonal-sum times Aij plus the
-sum of Fik*Akj. Output words remain reduced when the F inputs are reduced and
-`2*N <= 2^w`; right multiplication inputs need not be reduced.
+`MachineMatrixWordCost` composes the existing stored-word modular circuits into
+materialized Bird iteration, determinant, adjugate and inverse. Decoding the
+returned words gives the existing field implementation. Every returned inverse
+passes the original `inverseCheck`; no inverse is supplied as a hypothesis.
+The inverse endpoint assumes prime N, `2*N <= 2^w`, and reduced input words.
 
-The structures above are existing Word, Gated and ZMod; no new matrix syntax or
-arithmetic circuit. The only missing components are the executed sum and entry
-composition. Generic laws belong to PrimeModularGates and are upstream candidates.
-Their first consumer is the materialized matrix step, still in progress. Input
-callbacks and emitted gates do not price memory, allocation, constants/conversion,
-loop/index control or circuit construction; this is not a complete bit-runtime bound.
+Writing `E = n*(29*w*w+28*w)+29*w*w+24*w+1` and
+`Dg = n^3*E+(58*w*w+3*w)*n+29*w*w+10*w+1`, the emitted gate bounds are:
 
-| Existing block | Composition / inherited law |
+| Executed component | Uniform gate upper bound |
 | --- | --- |
-| modAddWord | Accumulate stored words; modAddWord_nat/nat_lt/gates and cast laws |
-| modNegWord | Negate diagonal sum; modNegWord_nat/nat_lt/gates and cast laws |
-| modMulWords | Each row product and final diagonal product; value/reduced/gates |
-| BirdDet.sumFrom | Public induction and congruence laws for decoded-sum refinement |
+| Sum starting at lo | `(n-lo)*(c+14*w)` for callback bound c |
+| One Bird entry / materialized step | `E` / `n*n*E` |
+| t materialized iterations | `t*n*n*E` |
+| Determinant / adjugate | `Dg` / `n*n*Dg` |
+| Inverse, including singular branch | `(n*n+1)*Dg+(58*w*w+3*w)*Nat.size(N-2)+n*n*(29*w*w)+w+1` |
 
-| Claim | Declaration | Kind / scope | Receipt |
+These count emitted Boolean gates only. Matrix reads, storage, allocation,
+constant/exponent encoding, field conversion, loop/index control and circuit
+construction are excluded. This is not a complete bit-runtime or ECDLP bound.
+
+The structures above are existing Word, Gated, Vector, Array and ZMod. The
+assembly probe is the decoded equality to the existing materialized inverse;
+the endpoint applies its checker soundness. The missing generic components were
+stored-word materialization and its refinement/count laws, built immediately
+before their consumers. They belong to PrimeModularGates (upstream candidates);
+the checker endpoint belongs to MatrixCertificate. No new matrix syntax,
+arithmetic algorithm or certificate format is introduced.
+
+| Existing block | Assembly / inherited laws |
+| --- | --- |
+| modAddWord, modNegWord, modMulWords | Stored-word sum and entry; existing value/reduced/gates laws |
+| BirdDet.sumFrom | Public induction/congruence for decoded sums |
+| Vector.ofFn, Array.getD | Materialized entries and default-zero reads; wordArrayGet_value/reduced |
+| BirdDet.materializedStep / materializedDet | Decoded step, iteration and determinant equalities |
+| Matrix.updateRow, Pi.single | Basis-row replacement; existing determinant adjugate formula |
+| zeroWord, fermatInverseWord | Actual determinant test and counted scalar inverse |
+| BirdDet.materializedInverse | Decoded Option equality, then existing inverse-check soundness |
+
+| Claim | Declarations | Scope / difference from whole runtime | Receipt |
 | --- | --- | --- | --- |
-| Decoded scalar operations | modAddWord_decoded, modNegWord_decoded | Generic laws; existing circuit semantics and casts | Focused proof and named axioms pass |
-| Sum semantics/reduction | wordSumFrom_value, wordSumFrom_reduced | Generic composition laws; reduced callback outputs | Same, plus 351 execution cases |
-| Sum emitted count | wordSumFrom_gates | Generic composition law; actual callback counters | Same 351 cases |
-| Entry semantics/reduction | wordStepEntry_value, wordStepEntry_reduced | Generic composition laws; stored-word callbacks | Same, plus 1218 execution cases |
-| Entry emitted bound | wordStepEntry_gates | Generic composition law; excluded non-gate costs above | Same 1218 cases |
+| Scalar sum and entry refinement/count | modAddWord_decoded, modNegWord_decoded, wordSumFrom_*, wordStepEntry_* | Generic laws; reduced F inputs, right multiplication input may be unreduced | 351 sum and 1218 entry controls |
+| Stored-vector iteration | wordArrayGet_*, wordMaterializedStep_*, wordMaterializedIter_* | Actual stored vectors; emitted gates only | 120 iteration controls |
+| Determinant refinement/count | wordMaterializedDet_* | Existing Bird determinant, not a new algorithm | 63 controls against independent permutation determinant constants |
+| Adjugate and inverse refinement/count | wordReplacedRow_*, wordMaterializedAdjugate_*, wordMaterializedInverse_* | Same prime/capacity/reduction hypotheses as above | 45 inverse controls, 27 returned inverses |
+| Returned inverse certificate and bound | wordMaterializedInverse_certificate | Original checker plus emitted bound; excluded costs remain | All returned control inverses pass inverseCheck |
 
-All eight named axiom checks use only standard axioms. Controls execute the
-existing scalar circuits at moduli 2,3,19, including empty/out-of-range sums.
-They compare independent integer residues and exact emitted counts, not wall time.
-The word-sum control uses actual multiplication-circuit summands. Full source audit
-for this ongoing word-matrix composition is pending; PASS 2166 applies to the
-preceding Fermat module only. Pinned Lean 4.35.0 and dependencies are unchanged.
-No proof limits or trust changes. The generic definitions are opened only in their
-own refinement/count laws; consumers reuse those laws.
+All 27 named axiom checks use only standard axioms. Controls execute the existing
+circuits at moduli 2,3,19 (iteration controls use 2 and 19); they check exact gate
+counts and decoded values, not wall time. Matrix controls include empty matrices,
+identity, zero and dense fixtures. Full source audit for this component is pending;
+PASS 2166 applies to the preceding Fermat module only. Pinned Lean 4.35.0 and
+Mathlib revision in `lean/lake-manifest.json` are unchanged. No proof limits or
+trust changes. Generic definitions are opened only in their own refinement/count
+laws; consumers reuse those laws. Failed elaboration attempts and fixes remain in
+the dated journal and scratch logs; no executed arithmetic mismatch occurred.
 
 ## Outcome
 
