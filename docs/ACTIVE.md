@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] pcc claim for the genus-3 two-point reduction Lean proof (`research/g3_affine_isogeny_points_20261202/lean/`, endpoints `dlog_transfer_iff_two_odd`, `card_map_two_odd`), cited by claim id in the study; and upstream its kernel-based transfer laws to crypto-lean (`CryptoLean.Transport`, beside the existing dual-map `dlog_transport_iff`: kernel `m`-torsion instead of an explicit reverse map) (Claude Code, started 2026-12-02, branch aburan28/zen-curie-krcrbw)
+
 - [ ] Establish a 10× complete single-target advantage over matched native F4 for the public M31 S3 resultant panel (Codex, started 2026-12-02, branch codex/s3-f4-tenfold-20261202, draft PR #6520)
 - [x] Lean proof of the two-point reduction (Prop 1 of `research/g3_affine_isogeny_points_20261202/THEORY.md`), stated generically over Mathlib (`AddMonoidHom`, `AddSubgroup`): an additive hom whose kernel is `m`-torsion is injective on a subgroup whose elements have orders coprime to `m`, so `d₂ = k•d₁ ↔ φ d₂ = k•φ d₁`; genus-3 instance `m = 2`, odd `#G`. Lean-instance-gate fields, fidelity table, proof-gate receipt and `#print axioms` in `research/g3_affine_isogeny_points_20261202/lean/` (Claude Code, started and completed 2026-12-02, branch aburan28/zen-curie-krcrbw, registration PR #6519 merged; done: `tools/lean/proof-gate.sh` PASS, 7 theorems, 0 trusted, axioms `propext`/`Classical.choice`/`Quot.sound` only; toolchain v4.34.1, Mathlib d13f23b7; geometric inputs stay hypotheses (fidelity table); L0–L3 are upstream candidates for crypto-lean) [pcc:unverified]
 
