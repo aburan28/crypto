@@ -248,3 +248,27 @@ measured speedup or subexponential ECDLP theorem is claimed. Frozen full-project
 Focused build receipt: `lake build MachineLabelMetadata MachineWitnessBlocks MachineWitnessParserCost MachineWitnessParserRefinement` passed 9,675 jobs, EXIT0 (witness-integrated-build.log/status). Full frozen audit passed as recorded below.
 
 The frozen full-project audit at 29941e191783c171358d39b2b034ae1e3f5daf54 passed 2,463 declarations with zero trusted exceptions: 33 named laws and 7 generated declarations added to the previous 2,423, with no removals. All 15 archived logs passed SHA-256 round-trip verification.
+
+## Tagged-answer and accepted-position integration (full audit passed)
+
+Structure: existing Factoring.Aux Ex/Cmd/St/Wr and ECDLP.L116 collector predicates.
+Source-first assembly: canonical none=[false], some=true::witness.bits; payload copying, tag checking, strict witness parsing, and scanning precomputed acceptance flags are separately charged.
+Existing laws: comp_spec, Cmd.loop_inv/loop_cost_le', nColl_take, nColl_pos, posAlg_acc, Nat.count_succ/count_strict_mono, and prior guardedLabelArray contracts.
+Missing generic components were first checked in standalone probes; integrated generic commands remain upstream candidates for crypto-lean. Collector endpoints are instances over explicit array/history representation.
+Dependency order: tagged command cost -> tagged semantic refinement; flag count and shared prefix-representation law -> accepted positions. Factor-base cost specializes the prior parser bound.
+Shared count_flags_eq_nColl_take replaces the three repeated predicate/count conversions; endpoints inherit the existing nColl/posAlg laws without redoing nth proofs.
+Inheritance: array/scalar frames from command contracts; count increments from Nat.count_succ; unique position writes from count_strict_mono; canonical decoding from guardedLabelArray_decoder; final positions from existing posAlg_acc/nColl_pos.
+Fidelity: canonical encoded answers only, not malformed-input tri-state classification. Flag production, relation-oracle runtime, and bit-complexity costs are excluded. Source scan bound 11*N+9 includes initialization and count header. No full ECDLP runtime claim.
+Verification: standalone predecessors and integrated build passed; full axiom audit passed as recorded below. No limit increases or new axioms.
+
+- MachineTaggedAnswerCost: `run_payloadCopyStep`, `payloadCopyLoop_cost`, `payloadCopyLoop_output`, `copyTaggedPayload_cost`, `copyTaggedPayload_output`, `eval_successfulAnswerTag`, `cost_successfulAnswerTag`, `compiled_successfulAnswerTag`, `taggedLabelArray_flag`, `taggedLabelArray_cost`, `taggedLabelArray_success_state`.
+
+- MachineTaggedAnswerRefinement: `machineAnswerDecoder_some_isSome`, `guardedLabelArray_machineAnswer_decoder`, `taggedLabelArray_cons_decoder`, `taggedLabelArray_machineAnswer_decoder`, `copyTaggedPayload_cons_representation`, `taggedLabelArray_decoded_output`.
+
+- MachineWitnessFactorBaseCost: `guardedLabelArray_factorBase_cost`.
+
+- MachineAcceptedFlagCount: `iterF_count_positive`, `eval_positiveFlagCount`, `cost_positiveFlagCount`, `compiled_positiveFlagCount`, `count_flags_eq_nColl_take`, `eval_positiveFlagCount_nColl`, `compiled_positiveFlagCount_nColl`.
+
+- MachineAcceptedPositions: `run_acceptedPositionStep`, `acceptedPositionLoop_cost`, `acceptedPositionLoop_output`, `acceptedPositionLoop_posAlg`, `acceptedPositions_cost`, `acceptedPositions_output`, `acceptedPositions_nColl`, `acceptedPositions_posAlg`.
+
+The frozen full-project audit at 40cbf95f443b353bdaf58ea6baa1d13baf56177b passed 2,503 declarations with zero trusted exceptions: 33 named laws and 7 generated declarations added to the previous 2,463, with no removals. All 15 archived logs passed SHA-256 round-trip verification.
