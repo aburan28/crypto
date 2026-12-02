@@ -52,10 +52,10 @@ Both sides are lower bounds. §5a forbids ranking against rho while the null-cou
 ## Deviations and gaps
 
 1. **Attempt 1 discarded.** A container restart killed the first launch of the frozen run after 46 of 128 targets (no `stop.txt`, no analysis). None of its data was read for any endpoint. The unchanged frozen `run.sh` was relaunched from the start in a fresh directory; everything here comes from attempt 2 only.
-2. Raw outputs are LOCAL in the runner's ephemeral scratch. Their SHA-256 list is in `RAW.sha256.part00..13` (split at 60000 bytes; `cat` them in order to rebuild `raw1.sha256`, whose own hash is `raw1.sha256.sha256`). S3 custody and the `bench.record/v1` record are blocked on the expired AWS keys, as for the earlier runs.
+2. Raw outputs are LOCAL in the runner's ephemeral scratch. Their SHA-256 list is in `RAW.sha256.part00..02` (split at 60000 bytes; `cat` them in order, and the result hashes to `RAW.sha256.sha256`). Correction: the first version of this README committed run 1's input list (`raw1.sha256`, whose hash is `raw1.sha256.sha256`) in 14 parts under this name; it is replaced by this run's own output list. S3 custody and the `bench.record/v1` record are blocked on the expired AWS keys, as for the earlier runs.
 3. The CPU ratio is indicative only: the host is shared.
 4. This README is written by the orchestrator, not the runner. It is not an input to any verdict.
 
 ## Files
 
-`analysis.json`, `results.tsv` (columns: index, then relations/front/descent bitops, wall ns, CPU s for A and then B, then public SHA-256), `controls.kv`, `build.out`, `sources.check`, `raw1.sha256.sha256`, `RAW.sha256.part00..13`.
+`analysis.json`, `results.tsv` (columns: index, then relations/front/descent bitops, wall ns, CPU s for A and then B, then public SHA-256), `controls.kv`, `build.out`, `sources.check`, `raw1.sha256.sha256` (run 1's input list, checked by `run.sh`), `RAW.sha256.part00..02`, `RAW.sha256.sha256`.
