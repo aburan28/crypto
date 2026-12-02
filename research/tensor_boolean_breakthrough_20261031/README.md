@@ -1182,12 +1182,70 @@ arithmetic algorithm or certificate format is introduced.
 All 27 named axiom checks use only standard axioms. Controls execute the existing
 circuits at moduli 2,3,19 (iteration controls use 2 and 19); they check exact gate
 counts and decoded values, not wall time. Matrix controls include empty matrices,
-identity, zero and dense fixtures. Full source audit for this component is pending;
-PASS 2166 applies to the preceding Fermat module only. Pinned Lean 4.35.0 and
+identity, zero and dense fixtures. Full source audit PASS 2205 at
+`f8a63b4397073ea99218cdc72885dae85807f0b2` adds all 27 named laws and 12 generated
+equations to PASS 2166, with no removals. All 15 completed logs were archived with
+SHA-256 round-trip checks; receipt: `/workspace/scratch/word-matrix-complete-audit-delta.json`.
+Source PR #6509 is merged. Pinned Lean 4.35.0 and
 Mathlib revision in `lean/lake-manifest.json` are unchanged. No proof limits or
 trust changes. Generic definitions are opened only in their own refinement/count
 laws; consumers reuse those laws. Failed elaboration attempts and fixes remain in
 the dated journal and scratch logs; no executed arithmetic mismatch occurred.
+
+### Uniform multiplier arithmetic cost (2026-12-02)
+
+`ECDLPMlogArithmeticCost` bounds the existing `Ex.mlE` expression's actual
+`Ex.cost`. Its value remains the original `mlogN` by `eval_mlE`; no new
+algorithm or expression syntax is introduced. The concrete endpoint applies to
+every candidate `r <= n`, `L <= 10*n`, including rejected candidates. It assumes
+the initial family `Ltop` value is already loaded in the store. Computing that
+input, generating constants/programs and bit-machine execution remain excluded.
+
+The next-level arithmetic has exact cost
+`110+L*(108*G^3+132*G^4+18)+216*G^4+((12*G^3*L+11*G^4*L+24*G^4)/12)*(9*K+6)`.
+For `K,G,L <= R`, this is at most `2000*(R+1)^6`.
+Let `C(G,W)=2000*(G+W+1)^6+7*W+82+(W+1)*(4*G^4+6)`.
+Under the existing weighted state bound
+`Kb K0 d^2*L+2*d*G^4 <= W`, `Kb K0 d <= G`, and `48 <= K0`,
+the actual recursive expression costs at most `d*(C(G,W)+4*d*G^4*(W+1))+1`.
+The concrete candidate endpoint substitutes `d <= 10*n`,
+`J=3*(48+10*n)^8`, and
+`W=10000000*(n+1)*(40*n+4)*(1+J)+20*n*J^4`, giving a fixed polynomial in n.
+No accepted-stage, DeepReq, or supplied execution-cost hypothesis is used.
+
+The structures above are existing Ex/eval/cost, LP, and NetFamily.Spec. The
+assembly probe applies the family endpoint to the concrete edge family; its
+input contract comes from existing `chain_hyp1`. Missing generic components
+were the exact LnE cost and additive mlE cost, built before their consumers.
+The exact-cost law opens LnE's fixed arithmetic syntax once; the recursive cost
+law opens only mlE's outer add/mul/let to sum child costs. Value semantics,
+weighted-state decay and family size results are inherited as stated.
+
+| Existing component | Inherited law / composition |
+| --- | --- |
+| LnE arithmetic | Existing Ex.cost clauses; exact formula, then numeric envelope |
+| Weighted recursive state | N_step, Kb_mono, K_le_G |
+| Recursive value-dependent charge | eval_mlE, mlogN_le, eval_tBE, tB_le |
+| Family input contract | NetFamily.chain_hyp1; no accepted-stage premise |
+| Uniform candidate bounds | Kb_ellStep_iter_le, ellOf_le, Xs_X4_le, Xs_pos, edgeFamily_spec |
+
+| Claim | Declaration | Kind / limits | Receipt |
+| --- | --- | --- | --- |
+| Exact next-level source cost | Factoring.Aux.LnE_cost_exact | Generic law over existing LP and stores | Standalone proof; standard-only axioms; 4644 actual Lean cases |
+| Degree-six next-level envelope | Factoring.Aux.LnE_cost_polynomial | Generic law; K,G,stored L <= R | Same controls and proof |
+| Additive recursive source bound | Factoring.Aux.mlE_cost_polynomial | Generic law; weighted state and K0 >= 48 | Standalone proof; 120 actual Lean recursive cases |
+| Family instance | NetFamily.mlE_family_cost | Existing Spec and loaded Ltop; construction excluded | Standalone proof, standard-only axioms |
+| All bounded-search candidates | edge_mlE_cost_uniform | r<=n, L<=10*n; loaded Ltop; source cost only | Standalone proof, standard-only axioms |
+
+All five named proofs pass; the integrated focused build passes 9721 jobs. Actual controls include zero-depth recursion,
+varied register stores, K0=48/49 and depths through two; the LnE controls also
+include natural division by zero. An independent C++ arithmetic model matches
+all 4644 LnE exact-count/envelope cases. These are finite controls, not timing
+or an end-to-end complexity result. Complete source audit for this new module
+is pending against PASS 2205. Lean 4.35.0 and pinned dependencies are unchanged;
+no new axioms, proof limits or native_decide. Generic laws are upstream candidates.
+The next executed schedule component is `chainMax`; `W0n` geometric powers are
+proof-side bounds and are not extra steps of the schedule evaluator.
 
 ## Outcome
 
