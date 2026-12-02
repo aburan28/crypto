@@ -1595,3 +1595,13 @@ Every number is `[pcc:unverified]`.
     cell of a ladder, and **"not equal"** otherwise, per ladder.
 - **Predictions (before data, from §3.4).** `D_reg` far above `ffd` at `m = 2`, growing with `N`. No `D_reg` at `m ≥ 3`.
 - No seed, draw, hypothesis or earlier rule changes.
+
+## Amendment 37 (2026-12-02; correction to Amendment 36's isogeny cells; before any isogeny row past `t = 2`)
+
+- Amendment 36 put the isogeny ladder at `P1`. The study runs its isogeny arm at `P0 = 786433` (Amendment 1, `run.sh`). At
+  `P1`, the pilot's tower construction does not return for the isogeny `t = 3` cell: it ran more than 25 min at 6 MB, and
+  `--engine hky` on the same cell hangs the same way.
+- **Correction.** The isogeny `m = 2` ladder runs at `P0`, `t = 2…8`, the largest `t` with `λ < 0.1` (Amendment 1). All
+  other settings are as Amendment 36.
+- **The two isogeny `t = 2` rows already produced at `P1`.** They are reported in their own block and enter no rule.
+- The Kummer ladders stay at `P1`.
