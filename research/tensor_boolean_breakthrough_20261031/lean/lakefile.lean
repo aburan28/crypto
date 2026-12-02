@@ -96,4 +96,5 @@ lean_lib TensorBoundaryBounds where
     `MachineCommandFrame, `MachineTaggedParserFrame, `MachineHistoryRecordLoader, `MachineHistoryRecordParser, `MachineHistoryFlagLoop, `MachineHistoryPositions,
     `MachineArrayFrame, `ECDLPDriverFromState, `MachineHistoryRecordStore, `MachineHistoryRecordProducer, `ECDLPDriverOutputLength, `PrefixHistoryRecord,
     `MachineInputReload, `MachineSemanticArrayFrame, `ECDLPDriverInputFrame, `MachineInputRecordCode, `MachineHistoryProducerBody, `MachineRecordOffset, `MachineHistoryProducerLoop, `MachineHistoryProducerHeader,
+    `MachineHistoryPreparedParser, `MachineHistoryAcceptance, `MachineHistoryProducerBudget,
     `ECDLPConcreteNetworkAdapter, `ECDLPFullEngineEnvelope]
