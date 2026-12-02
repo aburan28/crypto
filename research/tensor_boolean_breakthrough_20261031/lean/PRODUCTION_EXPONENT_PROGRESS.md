@@ -26,6 +26,30 @@ The arithmetic proof sets P=u/g+w and D=2g/k. If all six components satisfy Bdd 
 
 Lean v4.35.0; Mathlib cfc55fc58714a59dc06e6e79edc6d1d95140d3c2.
 Axioms printed: propext, Classical.choice, Quot.sound only; no proof-limit changes.
-The new module has not yet received its final full-project audit. The predecessor setup/caller audit passed 2287 theorems, with five named additions and no removals; it does not cover this module.
+The four original family-arithmetic laws passed the full audit: 2292 theorems versus 2287, with four named additions, one generated equation, and no removals. Nine logs passed SHA256 archive round-trip verification. The expanded batch below still needs its final full-project audit.
 
 Construction time, complete collector semantics, seed-independent round costs and end-to-end subexponential complexity remain open. No benchmark or breakthrough claim follows from these arithmetic laws.
+
+## Concrete family bounds and zP arithmetic
+
+The shared `ECDLPScaledPowerCost` module proves `Ex.scaled_pow2_bdd` from an output bound, coefficient at least the positive exponent, and R at least 2. It uses existing `B_pow2` and arithmetic constructors. `ECDLPWidthCost` now consumes that law instead of repeating its power argument; its statements are unchanged.
+
+`edgeEFamFromWidth_bdd_numeric` applies that law to the actual Uc, Wcn and Scn components. The uniform theorem discharges their numeric bounds using `edge_chain_uniform_parameters`, `Xs_X4_le` and `Xs_pos`, under r <= n, L <= 10n and the exact loaded K/G/scale/top-width register values. With J=3(48+10n)^8, X=40n+4, W=10000000(n+1)X(1+J)+20nJ^4 and R=2000000(n+1)X+J+W+2, it proves Bdd 8(R+1)^2. The checked depth bound <=100 and existing `cost_le_of_Bdd` give source cost <= (64(8(R+1)^2+1)^3)^100. This costs expression evaluation after setup.
+
+`ECDLPZPArithmeticCost` composes the original five zP terms from seven expression components. Gs replaces 3K^8 by its defining equality; Gm4 and the original family Wn still require explicit construction. The generic bound is Bdd 8192(R+1)^3 when all seven components satisfy Bdd R. It charges log2E internals through `log2E_lett_bdd`; logarithms are not free operations. Concrete component contracts and the complete zP cost endpoint remain unfinished.
+
+| New claim | Declaration | Scope and evidence |
+| --- | --- | --- |
+| Scaled power has bounded intermediates | scaled_pow2_bdd | Generic coefficients/registers; standalone EXIT0 |
+| Original family inputs instantiate the bound | edgeEFamFromWidth_bdd_numeric | Numeric component bounds required; standalone EXIT0 |
+| Expression has bounded syntactic depth | edgeEFamFromWidth_dp | Depth <=100; standalone EXIT0 |
+| Scheduled family expression has polynomial intermediates | edgeEFamFromWidth_bdd_uniform | Exact registers, r<=n and L<=10n; standalone EXIT0 |
+| Scheduled family expression has polynomial source cost | edgeEFamFromWidth_cost_uniform | Same hypotheses; not bit simulation or construction; standalone EXIT0 |
+| zP expression evaluates to its five terms | eval_zPFromComponentsE | Generic seven expressions; standalone EXIT0 |
+| zP expression agrees with original family formula | eval_zPFromComponentsE_family | Seven exact component equalities required; standalone EXIT0 |
+| Numeric budget bounds the five terms | zP_component_budget | Natural R only; standalone EXIT0 |
+| zP arithmetic bounds all intermediates | zPFromComponentsE_bdd | Seven Bdd R inputs required; standalone EXIT0 |
+
+All nine laws printed only propext, Classical.choice and Quot.sound as applicable. Focused integrated build passed 9730 jobs. The numeric budget proof uses power monotonicity, linear arithmetic and multiplication; an earlier timeout was repaired without raising limits or weakening the statement. A separate positivity-tactic failure and an initially missing low-level constructor import were repaired. Failed logs are retained and are not accepted evidence.
+
+Generic expression laws remain upstream candidates. Source identities are instance obligations; uniform source cost is an endpoint of existing evaluator-cost laws. The only composite openings are the evaluator and depth lemmas. This batch does not supply the full production exponent, schedule constructor or collector theorem.

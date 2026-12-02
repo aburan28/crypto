@@ -1,4 +1,4 @@
-import ECDLPSetupChainCaller
+import ECDLPWidthCost
 import ECDLP.L65_Arith
 
 namespace Factoring.Aux.Ex
@@ -100,3 +100,88 @@ theorem eval_edgeEFamFromWidth (r K g n : Nat)
   rfl
 
 end ECDLP.L72
+
+namespace ECDLP.L72
+open Factoring.Aux Ex SB ECDLP.L65
+/-- Actual source components instantiate the generic family-arithmetic envelope. -/
+theorem edgeEFamFromWidth_bdd_numeric (r R : Nat)
+    (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (hR : 2 ≤ R) (h5 : σ 5 ≤ R) (h6 : σ 6 ≤ R) (h12 : σ 12 ≤ R)
+    (hU : Uc r*(2^σ 11)^4 ≤ R) (hW : Wcn r*(2^σ 11)^3 ≤ R)
+    (hS : Scn*(2^σ 11)^3 ≤ R) :
+    Bdd (8*(R+1)^2) σ A (edgeEFamFromWidth r) := by
+  have hu : Bdd R σ A (edgeU r) :=
+    scaled_pow2_bdd (Uc r) 4 11 20 R σ A (by decide) (by unfold Uc; omega) hR hU
+  have hw : Bdd R σ A (edgeW r) :=
+    scaled_pow2_bdd (Wcn r) 3 11 20 R σ A (by decide) (by unfold Wcn; omega) hR hW
+  have hs : Bdd R σ A (.mul (.lit Scn) (XpE 3)) :=
+    scaled_pow2_bdd Scn 3 11 20 R σ A (by decide) (by decide) hR hS
+  exact eFamFromWidthE_bdd _ _ _ _ _ _ R σ A hu hw hs
+    (B_var h5) (B_var h6) (B_var h12)
+end ECDLP.L72
+
+
+namespace ECDLP.L72
+open Factoring.Aux Ex ECDLP.L65
+theorem edgeEFamFromWidth_dp (r : Nat) : dp (edgeEFamFromWidth r) ≤ 100 := by
+  simp only [edgeEFamFromWidth, eFamFromWidthE, edgeU, edgeW, XpE, pow2, dp]
+  omega
+end ECDLP.L72
+
+namespace TensorBoundaryBounds
+open Factoring.Aux Ex ECDLP.L60 ECDLP.L65 ECDLP.L72
+theorem edgeEFamFromWidth_bdd_uniform (n r L : Nat) (hr : r ≤ n) (hL : L ≤ 10*n)
+    (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (h5 : σ 5 = Kb K0u (ellOf L)) (h6 : σ 6 = Gs K0u (ellOf L))
+    (h11 : σ 11 = sOf L)
+    (h12 : σ 12 = (edgeFamily r).Ltop (Kb K0u (ellOf L)) (Gs K0u (ellOf L)) L) :
+    let J := 3*(48+10*n)^8
+    let X := 40*n+4
+    let W := 10000000*(n+1)*X*(1+J)+20*n*J^4
+    let R := 2000000*(n+1)*X+J+W+2
+    Bdd (8*(R+1)^2) σ A (edgeEFamFromWidth r) := by
+  let J := 3*(48+10*n)^8
+  let X := 40*n+4
+  let W := 10000000*(n+1)*X*(1+J)+20*n*J^4
+  let C := 2000000*(n+1)
+  let R := C*X+J+W+2
+  obtain ⟨_, hG, _, ht⟩ := edge_chain_uniform_parameters n r L hr hL
+  have hK : Kb K0u (ellOf L) ≤ J := (K_le_G _).trans hG
+  have hpos : 1 ≤ (Kb K0u (ellOf L))^2 := by
+    have hp := Kb48_ge48 (ellOf L)
+    exact Nat.one_le_pow _ _ (by omega)
+  have hw : (edgeFamily r).Ltop (Kb K0u (ellOf L)) (Gs K0u (ellOf L)) L ≤ W := by
+    have hm := Nat.mul_le_mul_right
+      ((edgeFamily r).Ltop (Kb K0u (ellOf L)) (Gs K0u (ellOf L)) L) hpos
+    dsimp only [W, X, J]
+    omega
+  have hx4 : Xs L^4 ≤ X := (Xs_X4_le L).trans (by dsimp only [X]; omega)
+  have hx3 : Xs L^3 ≤ X :=
+    (Nat.pow_le_pow_right (Xs_pos L) (by decide : 3 ≤ 4)).trans hx4
+  have huC : Uc r ≤ C := by dsimp only [Uc, C]; omega
+  have hwC : Wcn r ≤ C := by dsimp only [Wcn, C]; omega
+  have hsC : Scn ≤ C := by dsimp only [Scn, C]; omega
+  have hCX : C*X ≤ R := by dsimp only [R]; omega
+  apply edgeEFamFromWidth_bdd_numeric r R σ A
+  · dsimp only [R]; omega
+  · rw [h5]; exact hK.trans (by dsimp only [R]; omega)
+  · rw [h6]; exact hG.trans (by dsimp only [R]; omega)
+  · rw [h12]; exact hw.trans (by dsimp only [R]; omega)
+  · simpa only [h11, Xs] using (Nat.mul_le_mul huC hx4).trans hCX
+  · simpa only [h11, Xs] using (Nat.mul_le_mul hwC hx3).trans hCX
+  · simpa only [h11, Xs] using (Nat.mul_le_mul hsC hx3).trans hCX
+
+theorem edgeEFamFromWidth_cost_uniform (n r L : Nat) (hr : r ≤ n) (hL : L ≤ 10*n)
+    (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (h5 : σ 5 = Kb K0u (ellOf L)) (h6 : σ 6 = Gs K0u (ellOf L))
+    (h11 : σ 11 = sOf L)
+    (h12 : σ 12 = (edgeFamily r).Ltop (Kb K0u (ellOf L)) (Gs K0u (ellOf L)) L) :
+    let J := 3*(48+10*n)^8
+    let X := 40*n+4
+    let W := 10000000*(n+1)*X*(1+J)+20*n*J^4
+    let R := 2000000*(n+1)*X+J+W+2
+    cost σ A (edgeEFamFromWidth r) ≤ (64*(8*(R+1)^2+1)^3)^100 := by
+  have hb := edgeEFamFromWidth_bdd_uniform n r L hr hL σ A h5 h6 h11 h12
+  exact (cost_le_of_Bdd A (edgeEFamFromWidth r) σ hb).trans
+    (Nat.pow_le_pow_right (by positivity) (edgeEFamFromWidth_dp r))
+end TensorBoundaryBounds
