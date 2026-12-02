@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Instrument factor-base sweep records with observed degree, polynomial/F4 matrix work, decomposition success probability, and incremental relation rank while preserving missing values as null and complete-DLP total-cost promotion (Codex, started 2026-12-02, branch codex/factor-base-sweep-observability-20261202)
+- [ ] Compile paired coordinate selection (Codex, started 2026-12-02, branch codex/ecdlp-coordinate-choice-20261202) PR #6638.
 
 - [ ] Compose coordinate-driven point selectors (Codex, started 2026-12-02, branch codex/ecdlp-composed-selectors-20261202) PR #6637.
 
