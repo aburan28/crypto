@@ -206,3 +206,64 @@ The raw workspace archive is `s59-pilot-footprint.tar.gz`, SHA-256
 `d426a918d6b1a3b828907d86b43ce2ab28fb3fba722a0356a97dd052db095407`.
 It contains the build and replay commands, source patch, full manifests and
 timed outputs, native stage traces, and sampled Linux memory maps.
+
+## Row-local reduction and single-worker dispatch
+
+The row-local arm applies the triangular reducers directly to each S-row
+after loading its free columns. Each row sees the same increasing column
+IDs that it saw in the original block-wide sort. The serial arm runs the
+existing stages on the calling thread when the Rayon pool has one worker.
+Both arms use the same chunk boundaries and keep the parallel defaults.
+
+The development panel uses the registry case and both existing depth-four
+development cases. The regression panel includes the earlier held-out
+cases. The two new depth-four seeds in
+`reduction-validation.json` come from the first eight SHA-256 bytes of
+`s59-row-local-reducers-v1/validation-1` and
+`s59-row-local-reducers-v1/validation-2`, interpreted in big-endian order.
+The manifest SHA-256 is
+`5c1f178a32c5374663cbbef55cdd198f9a66f2bf36e7b85588c1e5b3de15da90`.
+
+The native replay tests `F4_TOWER_ROW_LOCAL_REDUCERS=1` and
+`F4_TOWER_SERIAL_SINGLE_WORKER=1` individually before testing both together.
+Use a focused candidate executable on S59. Keep the P-521 regression check
+on the general executable. Pass the focused candidate as both binary
+arguments for a same-executable ablation. Use the original general frozen
+binary for the comparison to `d7399250`.
+
+```sh
+cargo build --locked --release --example pkm_tower_paired_replay
+cc -O2 -Wall -Wextra research/s59_f4_storage_20261201/measure.c -o /tmp/s59-measure
+python3 tools/isolated_bench.py run --cpus 0 --out /tmp/s59-isolation.jsonl -- \
+  target/release/examples/pkm_tower_paired_replay \
+    --manifest research/s59_f4_storage_20261201/panel.json \
+    --cases s59_registry --rounds 5 \
+    --baseline /tmp/s59-frozen --candidate /tmp/s59-fp64 \
+    --measure /tmp/s59-measure --out /tmp/s59-reduction-registry
+```
+
+The replay retains the pilot's elapsed time for comparisons with the earlier
+studies. The charged time also includes output parsing, independent group
+checks in Rust, and deduplication within each invocation. The output keeps
+every invocation's status, high-water RSS, counters, and signed relations.
+
+### Control profile
+
+The focused release control was built from
+`47a7fb04754c7f348a35499ca5e339883f3324ea` with rustc 1.100.1 and ordinary
+locked Cargo release settings. Its binary SHA-256 is
+`676f6ceed7daf30c102e3f0fe98888b9dea2cac3bf0a1e56604f38b45cc9380f`.
+The AMD EPYC 9V74 Cloud host exposed five logical CPUs, four CPUs of cgroup
+quota and 16 GiB of cgroup memory. The replay used one Rayon worker on CPU
+0. The repository isolation tool recorded 0.01 CPU seconds of other work
+and missing host PSI counters.
+
+In this local control profile, all 816 attempted targets agreed across
+repeats. There were 408 relation-producing attempts and zero timeouts,
+oversize exits, child failures, or independent oracle failures. The largest
+process RSS was 2,656 KiB on repeated registry solves and 3,168 KiB on
+the repeated depth-four case. Rounded native phase counters on the
+depth-four repeated case attributed 542 ms to residual reduction and
+echelon work out of 1,853 ms of total solver time across 12 invocations.
+Sub-millisecond stage times round to zero in the trace. The raw process
+records are in `runs/profile/processes.jsonl` inside `reduction-profile.tar.xz`. [pcc:unverified]
