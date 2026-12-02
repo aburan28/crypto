@@ -328,3 +328,49 @@ Verification: standalone15-law probe passed. Focused integrated build passed 971
 - PrefixHistoryRecord: `TensorBoundaryBounds.prefix_initialized_history_record`, `TensorBoundaryBounds.prefix_initialized_history_record_subexponential`.
 
 The frozen full-project audit at 7cc52096642f6860cfe16563823de53569d04038 passed 2,555 declarations with zero trusted exceptions: 15 named laws and 3 generated declarations added to the previous 2,537, with no removals. All 9 archived logs passed SHA-256 round-trip verification.
+
+## Charged staged-driver history producer integration (full audit passed)
+
+Structure above: PLib.Cmd/St, L61.Keep/Orc, existing encB/parsedLexLeast encodings, and Nat-valued record offsets. Theorems used as stated: run_fillSeg, run_cleanStr/cleanArr_zero, existing driver and append contracts, generic command frames, Cmd.loop_inv, loop_cost_sum, and Mathlib monotoneOn_of_le_add_one. Objects: clear/reload, stagedRecord, and produceHistory are compositions of existing commands. No replacement machine semantics or new driver/loop induction.
+
+Assembly probes: ProducerHeaderOutputProbe.lean checked all 25 named laws at default limits with standard axioms. Eight owner modules follow the bottom-up dependency graph below; generic memory/frame/offset laws are upstream candidates. Missing components addressed only when consumed: clear dirty input tails; semantic driver input preservation; stored input-code refinement; protected cursors; staged driver record; producer loop output and cost; charged initialization and history-count write. Source and earlier six-field sketches are preserved in /workspace/scratch/production-exponent-assembly-plan.md.
+
+Inheritance table:
+
+| Operation | Existing contract |
+| --- | --- |
+| Clear occupied input and reload canonical memory | run_fillSeg, run_cleanStr, cleanArr_zero |
+| Preserve driver input and external state | Keep.ar, run_ar_frame/run_sc_frame, boundCmd_run, loop_inv |
+| Load input record and advance cursor | nextRecord_output/cost/high_frame |
+| Execute oracle driver and append answer | initialized_driver_append_history and driver_out_from |
+| Preserve prior record cells | record-offset recurrence, monotoneOn_of_le_add_one, append prefix frame |
+| Iterate actual producer and charge its cost | Cmd.loop_inv and loop_cost_sum |
+| Initialize cursors/count and write history header | primitive run laws and producer-loop high-register frame |
+
+Formal fidelity: produceHistory_output reads an already represented flat input stream, runs the fixed-arity driver under Keep and pointwise Orc contracts, writes every parsedLexLeast answer record and the actual input count, and preserves source/zero-tail state. The array and register separation premises, initial zero-tail and canonical input-stream representation are explicit. This is an implemented producer with a conditional oracle contract, not a uniform complete ECDLP solver. The scheduled oracle has separate existing contracts; its instantiation and batch rate remain later composition work.
+
+Costs: reload is 6*(oldLength+1)+11*newLength+33. A staged producer body is bounded by 14*(inputLength+1)+6*(oldLength+1)+11*inputLength+62+drvBound+14*(answerLength+1)+40. The loop adds one per iteration and one final step. Four initializers and the final count write add ten, yielding the sum of body bounds plus per-iteration overhead plus eleven. The previous input length is a proof annotation inherited from actual canonical memory. No encoding or parameter computation is silently inserted.
+
+Still open: constructing the input stream from curve computations, uniform schedule/program construction, scheduled batch rate, bit simulation of this composite, collector/Howell/recovery composition and seed-independent complete expected time. No measured speedup or complete subexponential solver claim.
+
+Controlled openings: clear/reload/store composites use named component run laws; roundBody/innerBody/bitCmd open once for their missing semantic array frame because Keep can preserve an array that is syntactically written. Driver opens once to compose these frames. stagedRecord and produceHistory open only at component joins. No new sorry, native_decide, custom axiom, maxHeartbeats or maxRecDepth. Failed elaboration attempts are retained; final scratch checks passed. Focused integration build and frozen full audit passed as recorded below.
+
+- MachineInputReload: `Factoring.Aux.Copied.PLib.clearStringArray_cost`, `Factoring.Aux.Copied.PLib.clearStringArray_output`, `Factoring.Aux.Copied.PLib.reloadStringArray_cost`, `Factoring.Aux.Copied.PLib.reloadStringArray_output`.
+
+- MachineSemanticArrayFrame: `Factoring.Aux.Copied.PLib.Cmd.run_loop_ar_preserved`.
+
+- ECDLPDriverInputFrame: `ECDLP.L61.roundBody_input_frame`, `ECDLP.L61.drvZ_input_frame`, `ECDLP.L61.initialized_driver_append_input_frame`, `ECDLP.L61.reloaded_driver_append_input`.
+
+- MachineInputRecordCode: `Factoring.Aux.Copied.PLib.outOf_eq_of_header_bits`, `Factoring.Aux.Copied.PLib.nextRecord_code`.
+
+- MachineHistoryProducerBody: `TensorBoundaryBounds.reloaded_driver_append_history`, `Factoring.Aux.Copied.PLib.appendRecord_high_frame`, `ECDLP.L61.reloaded_driver_append_frame`, `TensorBoundaryBounds.staged_driver_append_history`, `ECDLP.L61.staged_driver_frame`, `ECDLP.L61.staged_driver_input`, `ECDLP.L61.stagedRecord_zero_tail`.
+
+- MachineRecordOffset: `Nat.record_cell_lt_later_offset`.
+
+- MachineHistoryProducerLoop: `TensorBoundaryBounds.historyProducerLoop_output`, `TensorBoundaryBounds.historyProducerLoop_cost`, `ECDLP.L61.historyProducerLoop_high_frame`.
+
+- MachineHistoryProducerHeader: `Factoring.Aux.Copied.PLib.produceHistory_run`, `TensorBoundaryBounds.produceHistory_cost`, `TensorBoundaryBounds.produceHistory_output`.
+
+Focused integration receipt: `lake build MachineHistoryProducerHeader` passed 9,688 jobs (producer-integrated-build.log/status). Initial module extraction omitted `open ECDLP.L61` in the header owner; restored the existing namespace context. No proof/model change or higher limits. Frozen full-project audit passed as recorded below.
+
+The frozen full-project audit at d2d6418bc2d0652ed6b3186eaca98ddb394ada8e passed 2,585 declarations with zero trusted exceptions: 25 named laws and 5 generated declarations added to the previous 2,555, with no removals. All 9 archived logs passed SHA-256 round-trip verification.
