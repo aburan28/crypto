@@ -65,7 +65,7 @@ def setupWidthPrefix (r : Nat) : Cmd :=
   .seq (.copy 316 43) <| .seq (topSet 43) (cset (edgeL0v r) 12)
 
 /-- Compute all width inputs from the original input-length register. -/
-theorem setup_width_prefix_spec (r : Nat) (st : St) (hr : r ≤ st.sc 0) :
+theorem setup_width_prefix_full_spec (r : Nat) (st : St) (hr : r ≤ st.sc 0) :
     let n := st.sc 0
     let J := 3*(48+10*n)^8
     let R := (J+1)^3+2000000*(n+1)*(40*n+4)+4*(40*n+4)+4
@@ -76,7 +76,9 @@ theorem setup_width_prefix_spec (r : Nat) (st : St) (hr : r ≤ st.sc 0) :
     let res := Cmd.run (setupWidthPrefix r) st
     res.1.sc 0 = n ∧
     res.1.sc 12 = (edgeFamily r).Ltop (Kb K0u (ellOf n)) (Gs K0u (ellOf n)) n ∧
-    res.1.sc 307 = ellOf n ∧ res.1.ar = st.ar ∧ res.2 ≤ P+Q+T+W+5 := by
+    res.1.sc 307 = ellOf n ∧ res.1.ar = st.ar ∧ res.2 ≤ P+Q+T+W+5 ∧
+    res.1.sc 5 = Kb K0u (ellOf n) ∧ res.1.sc 6 = Gs K0u (ellOf n) ∧
+    res.1.sc 11 = sOf n := by
   let n := st.sc 0
   let K := Kb K0u (ellOf n)
   obtain ⟨s1, c1, hrun1⟩ : ∃ s c, Cmd.run (cset sE 11) st = (s,c) :=
@@ -154,7 +156,10 @@ theorem setup_width_prefix_spec (r : Nat) (st : St) (hr : r ≤ st.sc 0) :
     Cmd.run_seq_of_results hrun1 e23456
   dsimp only
   rw [e123456]
-  refine ⟨h60, h612, h6307, ?_, ?_⟩
+  refine ⟨h60, h612, h6307, ?_, ?_,
+    (get6 5 (by norm_num) (by norm_num)).trans h55,
+    (get6 6 (by norm_num) (by norm_num)).trans h56,
+    (get6 11 (by norm_num) (by norm_num)).trans h511⟩
   · exact hw.2.1.trans (ht.2.2.2.1.trans (hc.2.1.trans (hk.2.1.trans hp.2.2.2.1)))
   · have cp := hp.2.2.2.2
     have ck := hk.2.2
@@ -168,4 +173,19 @@ theorem setup_width_prefix_spec (r : Nat) (st : St) (hr : r ≤ st.sc 0) :
     change c6 ≤ _ at cw
     dsimp only [n, K] at cp ck ct cw ⊢
     omega
+theorem setup_width_prefix_spec (r : Nat) (st : St) (hr : r ≤ st.sc 0) :
+    let n := st.sc 0
+    let J := 3*(48+10*n)^8
+    let R := (J+1)^3+2000000*(n+1)*(40*n+4)+4*(40*n+4)+4
+    let P := 2*PB (16*n+64+9^40*(48+n)^640)+1
+    let Q := (64*(48+n+1)^3)^100
+    let T := 5*((64*(lvlV (Kb K0u (ellOf n))+1)^3)^5+2)+1
+    let W := (64*(3*(R+1)^2+1)^3)^100
+    let res := Cmd.run (setupWidthPrefix r) st
+    res.1.sc 0 = n ∧
+    res.1.sc 12 = (edgeFamily r).Ltop (Kb K0u (ellOf n)) (Gs K0u (ellOf n)) n ∧
+    res.1.sc 307 = ellOf n ∧ res.1.ar = st.ar ∧ res.2 ≤ P+Q+T+W+5 := by
+  have h := setup_width_prefix_full_spec r st hr
+  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1⟩
+
 end TensorBoundaryBounds
