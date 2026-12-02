@@ -150,6 +150,13 @@ Engines (`engines-measurement.md` §B) and transfers (`transfers-covers.md` §B)
 instrument and transfer lists; the survey does not need them for its conclusions, but any
 re-pricing of a row does.
 
+**Postscript, 2026-12-02: the FHJRV row is reconciled.** The survey's last unreconciled item,
+FHJRV Table 2's `5 / 36 / 940`, is the same symmetrised polynomial evaluated in the curve's
+**original Legendre coordinates**: translating `x -> x - (1+lambda)/3` changes the
+elementary-symmetric support. Native counts reproduce `5` at n = 3 and `36` at n = 4 for
+lambda = 2..11 (and the n = 5 cell is running); the depressed model gives `5 / 43`. Record:
+`research/semaev_full_counts_20261130/README.md`.
+
 ## 6. Limits of this addendum
 
 - The thesaurus is a map of unverified assertions, by its own statement; its "best measured"
