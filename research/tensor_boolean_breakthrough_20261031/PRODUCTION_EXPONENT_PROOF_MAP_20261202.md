@@ -419,3 +419,122 @@ Proof engineering: broad simplification of concrete commands initially hit the d
 Focused integration receipt: `lake build PrefixHistoryExecutionCost` passed 9,749 jobs. All seven extracted modules compiled without proof changes or new limits. The new width owner has only Mathlib module-style import warnings. Full frozen-project axiom audit remains pending.
 
 Full integration audit receipt: frozen source `f6e3ec6bde5342e93800c972c32750584c35f5b4` passed 2,603 declarations, zero failures and zero trusted exceptions. Delta from 2,592: eleven named additions, no removals or generated additions. All 17 logs passed SHA-256 archive round-trip verification. See `lean/scheduled-history-audit-20261202.json` for source hashes, dependencies, unchanged overlays and log hashes. Earlier pending labels describe the pre-audit stage.
+
+## Compiled active chord point circuit (integration audited)
+
+The actual circuit computes a selected denominator inverse, chord slope, and both point coordinates. The point-addition endpoint proves nonsingularity of the decoded output and equality to the input point sum. Its premises are prime modulus, capacity `2*N <= 2^width`, represented reduced coordinate words, represented constants/modulus, a true active selector, a short Weierstrass curve, nonsingular inputs and distinct field X coordinates. No supplied slope or output-point premise remains.
+
+The structural contracts require common input width and valid references. Total gates are `(58*w*w+3*w)*Nat.size(N-2)+87*w*w+147*w+6`; flattened output length is `2*w`. With `n` initial wires and `g` gates, execution takes at most `2+g*(2*n+2*g+5)+2*w*(n+g+3)` abstract list-evaluator steps. This does not count circuit construction, bit-level indexing or allocator cost. Range-only contracts hold with positive modulus, capacity and reduced input words even for inactive/exceptional cases; they do not assert point correctness for those cases.
+
+Sources checked: pinned Mathlib Affine Formula/Point and ECDLP L30_Step; existing MachineBooleanNetlist and MachinePrimeModularGates contracts. KB unavailable: scripts/research-kb status reports no executable. No novelty claim. The group law is inherited through ECDLP.L30.stepC_iff and Mathlib's slope formulas.
+
+Dependency order and declaration inventory:
+
+| Module | Named laws | Definitions |
+| --- | --- | --- |
+| MachineModularSubtractionValue | 2 | 0 |
+| MachineSelectedInverse | 4 | 1 |
+| MachineSelectedQuotient | 6 | 1 |
+| MachineChordSlope | 6 | 1 |
+| MachineAffineX | 6 | 1 |
+| MachineAffineY | 6 | 1 |
+| MachineAffineCoordinates | 8 | 1 |
+| MachineChordPoint | 5 | 1 |
+
+Two scratch scaled-difference laws are omitted because the final circuit does not consume them. No primitive circuit, arithmetic algorithm, gate, dependency pin or trust exception changes. The generic contracts remain upstream candidates for the shared library.
+
+Fidelity: semantic equality is active finite distinct-X chord addition only. Doubling, vertical lines, explicit infinity flags, selected total point addition, adaptive stream generation, paid loading, recovery and bit execution remain separate obligations. Focused and integrated checks passed; the completed frozen audit receipt is recorded below.
+
+### Assembly and inheritance record
+
+## Guarded affine-query arithmetic: selected inverse gate
+1. Structure above: existing BooleanNetlist.CompiledWord/Gate/eval/runCompiled and PrimeModularGates.Word over ZMod prime N.
+2. Existing laws: powerFactor (already compileWordMux(xs,ones)), compileWordMux_zip_value, compileInverse_value/lengths/valid, read_shiftRefs, eval_getD_old, eval_append and runCompiled_steps_le.
+3. Instance: powerFactor selects actual denominator only on active branch, otherwise one; append existing inverse gates at shifted wire references. No new arithmetic algorithm or point representation is introduced.
+4. Assembly probe SelectedInverseProbe.lean: value equals selected inverse (inactive1), exact gate/output lengths and inherited execution bound, then well-formedness before point consumer.
+5. Missing component only: generic selected inverse composition. First consumer straight-line affine slope branches where inactive denominators can vanish. Active branch must supply nonzero proof; reduced/capacity/prime premises remain explicit. Upstream candidate BooleanNetlist owner.
+6. Inheritance table: selection via powerFactor/mux law; shifted input preservation via eval_getD_old/read_shiftRefs; inversion via existing Fermat inverse; gate count additive; execution by general runCompiled_steps_le; validity via append plus component laws.
+Assembly definition table: powerFactor as first block; compileInverse as second block with shifted constants/modulus/one references; list append joins gates, existing inverse outputs retained. Only semantic/length composition lemma opens this new composite to expose these two blocks; no existing composite algorithm is unfolded.
+Fidelity: inactive branch still executes inversion of1, fully charged. Not a point addition theorem, infinity guard, adaptive collector or complete bitsolver. No proof-limit/trust changes. T7/draftPR6596 tracks work.
+SelectedInverseProbe initial three laws PASS0, standard axioms. Wire-validity consumer now instantiates compileWordMux_wellFormed/outputs_in_range, compileInverse_valid and wellFormed_append; shifted old references inherit shiftRefs_valid. No independent validity induction. Exact gate count3w+(58w²+3w)*size(N-2), outputwidthw; runtime includes general list-netlist evaluation and output gathering, not just gate count. No point-level claim yet.
+
+### Selected quotient composition gate
+Structure: existing BooleanNetlist CompiledWord and runCompiled; reduced numerator Word and prime-field denominator Word. Existing laws: compileSelectedInverse four contracts, compileMul_nat/reduced/lengths/valid, eval_append, old-wire preservation, runCompiled_steps_le and ZMod.natCast_mod. Object: selected inverse of denominator then multiplication with shifted original numerator. Missing components: composition definition and natural-output law (first consumer value/range), then field value, exact size, reference validity and step bound. All generic owner candidates; no new inverse algorithm, field arithmetic or repeated circuit induction.
+Assembly table: inverse block=compileSelectedInverse(ys); product block=compileMul(shift xs,shift modulus,inverse outputs); append gates and retain product outputs. Numerator is the reduced first multiplication operand; inverse output only supplies multiplier bits, so no new inverse-output-reduced lemma is required. Field value equals numerator/(active?denominator:1). Inactive arithmetic still executes and is charged. All capacity, primeness, input representation and active nonzero premises explicit; complete point semantics remain next consumer. Only composite composition/length/valid laws expose the new two-block definition.
+
+### Distinct-coordinate slope circuit gate
+Structure: BooleanNetlist CompiledWord over reduced prime-field words; existing WeierstrassCurve.Affine.slope law. Existing laws compileModSub_matches_modSubWord/nat/length/valid, selected quotient contracts, read_shiftRefs/read_shiftRefs_two/eval_getD_old, Mathlib slope_of_X_ne. Object: subtract y1-y2, subtract x1-x2 at shifted references, then selected quotient. Missing generic modSubWord field-value/reduced transport is first consumed twice here, so stated once in its owner; no duplicate local arithmetic proofs. Definition assembly table follows those three blocks, append gates and retain quotient outputs. Main semantics is selected denominator ratio; active case is Mathlib's slope. First consumer complete affine point addition with explicit infinity bit; doubling/inverse pairs remain separate branches. Input capacity/word reads/reduction and active x-inequality explicit. No new group-law proof. Scratch ChordSlopeProbe.lean; rate/cost cannot be claimed until exactsize/validity/step contracts checked.
+ChordSlopeProbe value and two required generic subtraction laws now PASS0, standard axioms. Next endpoints use unchanged Mathlib slope_of_X_ne for the active case and component size/cost contracts for the actual three-block circuit. No geometric assumption beyond distinct field x-coordinates is needed for equality to the library slope expression; actual point addition will additionally need nonsingular represented points and branch selection. Size combines2*(24w+1) subtraction gates plus selected-quotientg; runtime inherits runCompiled_steps_le. Reference validity remains required before integration.
+Chord slope value, Mathlib active slope endpoint, exactsize, steps and wirevalidity nowPASS0. Validity initially hit whnf limit while simplifying the concrete composite; explicit num/den/quotient block aliases and purelengtharithmetic resolved it withoutlimits. Outputreduced law is next directconsumer invariant: use numerator subtraction representation + selectedQuotient_reduced; denominator neednotbe interpreted for this range-only claim. This avoids duplicating full semantic slope proof and retains only necessary hypotheses.
+
+## Coordinate-update reuse gate
+1. Structure: existing CompiledWord/eval and PrimeModularGates.Word; Mathlib Affine.Point and ECDLP.L30.StepC.
+2. Inherited laws: compileScaledDifference_value/lengths/valid, modMulWords_value/reduced, modSubWord_value/reduced; L30.stepC_iff and stepL27_iff_stepC for eventual semantic endpoint.
+3. Object: existing compileScaledDifference, not a new coordinate algorithm. Its field and output-range contracts permit chained coordinate arithmetic.
+4. Probe: CoordinateUpdateProbe.lean appends two generic component contracts to the checked chord batch. A separate anonymous assembly example consumes StepC directly through stepC_iff.
+5. Missing pieces: compileScaledDifference_field and compileScaledDifference_reduced, upstream candidates in BooleanNetlist owner, first consumer coordinate update. Field proof rewrites exact output by value law, then subtraction and multiplication laws; range proof uses subtraction range after multiplication range. No new definition or group-law proof.
+6. Inheritance: output representation compileScaledDifference_value; field operations modular word laws; reducedness modular range laws; lengths/validity existing unchanged; point semantics L30.stepC_iff.
+Fidelity: these contracts concern one existing arithmetic component only, not yet an assembled point adder or end-to-end ECDLP. Inputs k,x reduced, arbitrary y bits, explicit width capacity. Existing circuit executes and its existing length/runtime framework remains applicable.
+
+## Compiled affine X-coordinate gate
+Six fields: (1) existing BooleanNetlist.CompiledWord and modular Word; (2) compileMul_value, compileModSub_matches_modSubWord, read_shiftRefs(_two), eval_append and eval_getD_old; (3) three existing blocks square slope, subtract first X, subtract second X; (4) AffineXProbe exact representation theorem, followed by field/range/count consumers; (5) missing composition only, generic upstream BooleanNetlist candidate, first consumer full affine coordinates; (6) multiplication/subtraction semantics inherited, shifts preserve old inputs, append executes blocks, range/field by modular laws, runtime by general runCompiled_steps_le.
+Assembly table: square=compileMul(l,l); left=compileModSub(square,x1) at square offset; result=compileModSub(left,x2) at cumulative offset. Definition appends those gates and returns final outputs. Representation proof opens this composite only to apply three component contracts; no prior law describes this new wiring. Field/range laws consume representation without reopening. Claim limited to given slope word; does not establish slope, group membership, complete point addition or ECDLP. Explicit capacity and reduced slope/X inputs for arithmetic meaning.
+X-coordinate size proof resolution: direct change on the concrete output forced recursive netlist reduction and timed out. Opening only compileAffineX via dsimp, then rewriting component gate/output lengths from outermost blocks inward succeeds at default limits. Future count proofs use this order. Add validity and steps declarations: generic CompiledWord component contracts (compileMul_valid, compileModSub_valid, wellFormed_append, shiftRefs_valid), same first consumer and scope. Validity proof joins three known blocks, runtime theorem instantiates runCompiled_steps_le with proven lengths. No additional algorithm or hypotheses hidden.
+
+## Compiled affine Y-coordinate gate
+1 Structure: existing CompiledWord/eval and modular Word, first consumer two-output affine coordinates.
+2 Laws used: compileModSub_matches_modSubWord, compileMul_value, read_shiftRefs(_two), eval_append/getD_old; modular field/range laws; component lengths/validity and runCompiled_steps_le.
+3 Instance: delta(xA-xS), product(l,delta), subtraction(product,yA), existing blocks with cumulative shifts; generic BooleanNetlist upstream candidate.
+4 Assembly probe AffineYProbe.lean: exact word output before field/range/count/validity contracts. Source formula yS=l*(xA-xS)-yA. No new group law.
+5 Missing component: this three-block composition only; prior X component supplies represented reduced xS, prior slope supplies represented reduced l. Point membership and exceptional cases remain outside.
+6 Inheritance/assembly: delta via compileModSub; product via compileMul of shifted original l and delta output; result via compileModSub and shifted original yA. Append gates, final output refs; preservation via shift laws. Exact output representation opens definition once; all arithmetic results consume representation. Counts open only outer composite and rewrite component contracts; validity proven symbolically then transported by simplification. Fidelity: given-slope Y-update, not complete addition or ECDLP, capacity and reduced inputs explicit.
+
+## Two-output affine coordinate composition gate
+Six fields: CompiledRows 2 (existing, no new representation); existing compileAffineX/Y_value and lengths, shift/append laws; object X block followed by Y block consuming X output and shifted old inputs; AffineCoordinatesProbe exact representation then lengths as assembly probe; missing wiring composition only, owner BooleanNetlist upstream candidate, first consumer actual point-addition endpoint; semantics inherited from X/Y contracts, preserved X via read_shiftRefs, outputs Fin2 existing vector, costs append and flattenRows. Definition: x=compileAffineX; y=compileAffineY at x offset, xs=x.outputs; gates x++y; outputs ![shiftRefs x.outputs y.length,y.outputs]. Value law opens composite solely to replace two component representations and preserve X. Fidelity: given slope, six arithmetic blocks, no chord/doubling/infinity selector yet. No group arithmetic rederived.
+Coordinate composition missing generic interface discovered: eliminating a concrete Fin2 output vector causes Lean to unfold recursive netlists while comparing branch goals. Build readOutputs_pair over arbitrary wires/reference lists/output lists, using two supplied read contracts, before its first coordinate consumer. Owner BooleanNetlist, generic law, uses only Fin2 case elimination; no algorithm or model change. Then instantiate it with the two checked component read contracts. This avoids repeating vector-selection rewrites on concrete circuits. Gate structure List/Fin2/readOutputs; theorem finite function case split; instance two output words; assembly with arbitrary lists; missing selection transport only; inheritance fin_cases and supplied equalities.
+
+## Combined coordinate field and point-addition endpoint gate
+1 Structures: CompiledRows2, modular words, ZMod field and existing WeierstrassCurve.Affine.Point.
+2 Existing laws: compileAffineCoordinates_value; modMulWords_value/reduced; modSubWord_value/reduced; ECDLP.L30.stepC_iff with existing Mathlib slope/addX/addY formulas.
+3 Instance: decoded actual two circuit outputs, with represented reduced inputs and capacity. No new coordinate representation, no assumption that output is already a point.
+4 Probe: field theorem gives both coordinate equations, second referring to actual decoded X; endpoint combines these with nonsingular inputs, distinct X and supplied slope equality to derive output nonsingularity and point-addition equality.
+5 Missing components: composite field contract and endpoint only; field proof consumes exact representation and modular laws without opening netlist. Endpoint instantiates existing group-law theorem, using CoordinateSemanticProbe checked assembly. Owner BooleanNetlist generic upstream candidate.
+6 Inheritance: bits->words combinedrepresentation; word->field modular laws; nonsingularity/group equality stepC_iff. Hypotheses supplied slope (not yet wired chord), reduced all sourcewords, primeN for field, nonsingular bothinputs, shortWeierstrass coefficients zero, unequalX. No infinity/doubling or completeECDLP claim. No change to source algorithm.
+
+## Combined coordinate cost and validity gate
+Structures CompiledRows2/flattenRows and WellFormed. Existing contracts compileAffineX/Y_lengths/valid, shiftRefs_length/valid, wellFormed_append, flattenRows_outputs_length, runCompiled_steps_le; Fin.forall_fin_two transports two output contracts. Instance actual X then Y circuit already defined. Missing combined lengths/steps/validity/range only, generic upstream BooleanNetlist; first consumer chord point circuit. Assembly prove symbolic component counts and per-output lengths before simplifying only outer composite. Gate count sum, output2w after flatten, referencebounds from shift and append. Fidelity explicit abstract list-evaluator steps, not bit operations/allocator/compiler time. Range via exact representation and modular range laws, no new arithmetic.
+
+## Actual chord point circuit gate
+1 Structure: existing CompiledRows2/CompiledWord and WeierstrassCurve.Affine.Point over prime ZMod.
+2 Laws used: compileChordSlope_lengths/reduced/affine_slope, compileAffineCoordinates_point_add, read_shiftRefs, eval_getD_old/eval_append/runCompiled_value.
+3 Instance: slope block then coordinate block using slope.outputs and shifted original coordinates/modulus; append gates, return coordinate output refs. Selector retained for later guarded composition; semantic theorem requires selector=true.
+4 Assembly: ChordPointProbe, construct Word width directly from actual slope output using existing outputlength, discharge range/slope using checked contracts, then apply pointaddition endpoint.
+5 Missing component only: wiring and endpoint, generic upstream BooleanNetlist; first consumer guarded full affinepoint machine. No precomputed slope premise in final theorem. No new point representation.
+6 Inheritance: slope from actual inversion circuit, reduced/represented Word from actual output, coordinates from existing compiled component, point semantics L30 inheritance. Fidelity: finite nonsingular distinctX inputs, prime/capacity/reducedwords, selectedactive; excludes doubling/vertical/infinity and complete ECDLP. All gateblocks execute, no free inactive branch or slope oracle.
+
+## Full chord circuit cost/validity gate
+Structure CompiledRows2 with flattened evaluator and WellFormed. Existing compileChordSlope_lengths/valid, compileAffineCoordinates_lengths/valid, shiftRefs laws, wellFormed_append, flattenRows_outputs_length and runCompiled_steps_le. Instance already-defined compileChordPoint (slope then coordinates). Missing lengths, abstractsteps, validity contracts; first consumer selected full point adder, generic upstream BooleanNetlist. Proof: component gatecounts add to (58w²+3w)*size(N-2)+87w²+147w+6; each outputw, flattened2w. Validity append, shifted original refs, valid slopeoutputs. Lengths/validity symbolic composition before simplification of outerdefinition; no unfolding primitive circuits. Fidelity no bitruntime or constructioncost, no extra prime/pointpremises for structuralcontracts; widthagreement and validinputrefs suffice.
+Combined coordinate range law consumer: outputs must be reusable as reduced inputs for selected point arithmetic. Existing structure Word/CompiledRows2; theorem compileAffineCoordinates_value plus modMulWords_reduced/modSubWord_reduced; object both actual coordinate outputs. Missing generic range contract only. Proof replaces circuit output with existing exact word vector, uses two rangecontracts; Fin2 case split after representation eliminates circuits first. Explicit Npositive/capacity/reducedl,XA,XB,YA. No field/pointmembership or activebranch premise. Owns BooleanNetlist upstream. First consumer complete selected point update/range preservation.
+Full chord range endpoint gate: same existing CompiledRows2 and actual slope Word construction as semantic endpoint; compose compileChordSlope_reduced and compileAffineCoordinates_reduced after shiftpreservation. Missing endpoint only, first consumer selected fullpoint updater. No primality, selectortruth, distinctX or nonsingularity needed for range-only claim. Npositive/capacity and represented reducedfourcoordinates suffice. Inactive and exceptional branches still execute; this law certifies bounded words, NOT point correctness for those branches.
+
+Focused integration result: `lake build MachineChordPoint` passed 9,715 jobs at default proof limits. The full-project axiom audit passed; see the completed receipt below.
+
+### Completed frozen integration audit
+
+The frozen integration audit passed: 2653 theorems, zero failing and zero trusted exceptions. Relative to the previous 2,603-theorem audit, the delta is exactly 43 named laws and 7 generated declarations, with no removals. All 148 tracked source modules built; the focused MachineChordPoint build passed 9,715 jobs. Source commit: `8f07eadecdd7008c90050d3aab1094b43746305e`. The receipt records source and verification-tool hashes, pinned dependencies, six unchanged dependency overlays, and archived log checksums. Lean: `leanprover/lean4:v4.35.0`; Mathlib: `cfc55fc58714a59dc06e6e79edc6d1d95140d3c2`. No separate lean4checker executable was available.
+
+Two earlier execution attempts were interrupted (TTY exit 129 and a detached process without completion status). Neither is counted as a pass. The completed run used non-interactive foreground execution on the same frozen source. See [lean/chord-audit-20261202.json](lean/chord-audit-20261202.json).
+
+### Formal claim fidelity
+
+Names below have namespace `TensorBoundaryBounds.BooleanNetlist`. The receipt above covers every listed law.
+
+| Claim | Lean theorem | Scope and limits |
+| --- | --- | --- |
+| Actual decoded chord output equals the input point sum | `compileChordPoint_point_add` | Active selector; prime field; short Weierstrass curve; nonsingular finite inputs with distinct X; represented reduced words and explicit capacity. The circuit computes its own slope. |
+| Exact gate count and two width-sized outputs | `compileChordPoint_lengths` | Common input widths; this counts gates, not compiler construction work. |
+| Valid circuit references | `compileChordPoint_valid` | All initial references/constants/selectors in bounds and common widths. |
+| Explicit list-evaluator step bound | `compileChordPoint_steps_le` | Abstract existing evaluator cost; not a bound on bit-level execution or allocation. |
+| Both outputs remain reduced | `compileChordPoint_reduced` | Positive modulus, capacity and represented reduced source words. Does not establish point semantics for inactive or exceptional branches. |
+
+The six-field assembly record and inheritance chain above identify the existing arithmetic contracts, Mathlib formulas and ECDLP.L30.stepC_iff used as stated. The new generic composition contracts are upstream candidates. No new axiom, admission, native trust exception or proof-limit increase is introduced. Doubling, vertical and infinity branches, the complete adaptive driver, paid loading, recovery and bit execution remain open.
