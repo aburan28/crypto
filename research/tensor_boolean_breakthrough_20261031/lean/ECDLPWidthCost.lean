@@ -1,4 +1,5 @@
 import ECDLPChainCompiled
+import ECDLPScaledPowerCost
 import ECDLP.L72_Width
 namespace Factoring.Aux.Ex
 open SB
@@ -41,26 +42,12 @@ theorem edgeL0v_bdd_numeric (r R : Nat) (σ : Nat → Nat) (A : Nat → Nat → 
     (h5 : σ 5 ≤ R) (h6 : σ 6 ≤ R) (h7 : σ 7 ≤ R)
     (hU : Uc r*(2^σ 11)^4 ≤ R) (hW : Wcn r*(2^σ 11)^3 ≤ R) :
     Bdd (3*(R+1)^2) σ A (edgeL0v r) := by
-  have hc4 : 4 ≤ Uc r := by unfold Uc; omega
-  have hc1 : 1 ≤ Wcn r := by unfold Wcn; omega
   have hUc : Uc r ≤ R := (Nat.le_mul_of_pos_right _ (by positivity)).trans hU
-  have hWc : Wcn r ≤ R := (Nat.le_mul_of_pos_right _ (by positivity)).trans hW
-  have hp4 : (2^σ 11)^4 ≤ R := (Nat.le_mul_of_pos_left _ (by omega)).trans hU
-  have hp3 : (2^σ 11)^3 ≤ R := (Nat.le_mul_of_pos_left _ (by omega)).trans hW
-  have hsX : σ 11 ≤ (2^σ 11)^4 :=
-    (Nat.lt_two_pow_self.le).trans (Nat.le_self_pow (by norm_num) _)
-  have hs4 : 4*σ 11 ≤ R :=
-    (Nat.mul_le_mul_left 4 hsX).trans ((Nat.mul_le_mul_right _ hc4).trans hU)
-  have powB : ∀ c : Nat, c ≤ 4 → (2^σ 11)^c ≤ R → Bdd R σ A (XpE c) := by
-    intro c hc hp
-    apply B_pow2
-    · exact B_mul (B_lit (by omega)) (B_var (by omega)) (by simpa only [Ex.eval] using (Nat.mul_le_mul_right (σ 11) hc).trans hs4)
-    · omega
-    · simpa only [Ex.eval, ← pow_mul, Nat.mul_comm] using hp
+  have hR : 2 ≤ R := by unfold Uc at hUc; omega
   have hu : Bdd R σ A (edgeU r) :=
-    B_mul (B_lit hUc) (powB 4 (by omega) hp4) (by simpa only [Ex.eval, eval_XpE] using hU)
+    scaled_pow2_bdd (Uc r) 4 11 20 R σ A (by decide) (by unfold Uc; omega) hR hU
   have hw : Bdd R σ A (edgeW r) :=
-    B_mul (B_lit hWc) (powB 3 (by omega) hp3) (by simpa only [Ex.eval, eval_XpE] using hW)
+    scaled_pow2_bdd (Wcn r) 3 11 20 R σ A (by decide) (by unfold Wcn; omega) hR hW
   exact width_fraction_bdd _ _ _ _ _ R σ A (B_var h5) (B_var h6) (B_var h7) hu hw
 end ECDLP.L72
 
