@@ -25,13 +25,17 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Preregister and test whether the actual Prime31 S5 first-resultant operator in the Dickson quotient has a block minimal generator or balanced off-diagonal ranks whose total one-target state grows strictly below four, with exact zero-query/witness/miss accounting and no pair tensor, S3, or cross-target amortization (Codex, started 2026-12-02, continuation branch codex/pplus-s5-block-krylov-exp-20261202, draft PR #6626 after auto-merged tracking PR #6625)
+- [ ] Compile point branch flags from coordinate tests (Codex, started 2026-12-02, branch codex/ecdlp-point-branch-flags-20261202) PR #6636.
+
+- [ ] Compile coordinate-based point-addition selectors (Codex, started 2026-12-02, branch codex/ecdlp-coordinate-selectors-20261202) PR #6632.
+
+- [ ] Preregister and test whether the actual Prime31 S5 first-resultant operator in the Dickson quotient has a block minimal generator or balanced off-diagonal ranks whose total one-target state grows strictly below four, with exact zero-query/witness/miss accounting and no pair tensor, S3, or cross-target amortization (Codex, started 2026-12-02, continuation branch codex/pplus-s5-block-krylov-exp-20261202, draft PR #6628 after auto-merged tracking PRs #6625/#6626)
 
 - [ ] Integrate compiled nonvertical point doubling and audit tangent arithmetic (Codex, started 2026-12-02, branch codex/ecdlp-double-circuit-20261202) PR #6623.
 
 - [x] LEAD-TRF-nongalois-rcf-tnfs-base: non-Galois ray class fields of Q(sqrt(-3)) (incl. H_39: y^8-2y^6-3y^5+3y^4+3y^3-2y^2+1) as TNFS/exTNFS base fields for the GF(p^12) target of BN254 and BLS12-381; score alpha / Murphy-E / norm size at matched degree against the current best Galois/CM poly pairs; distinct from killed MP-number_theory-2 (ray-class Artin symbol, relabelling) and barrier IDEA-20261109-5c783a (PR #3243); no sieve run, no speed claim (Claude Code, started and completed 2026-12-02, branch claude/magical-fermat-9ibbe5, PR #6619; CLOSED at gate G2: no candidate field is inert mod either prime, because p ≡ 1 mod 3 splits in Q(sqrt(-3)) and every ray class field contains it; controls passed; research/nongalois_rcf_tnfs_20261202/) [pcc:unverified]
 
-- [ ] T23 SGGM δ-census: per-IC-arm decomposable fraction δ from committed relation records, 1/δ printed beside matched rho as an in-model kill test (ePrint 2026/384) (Claude Code, started 2026-12-02, branch claude/inspiring-archimedes-jy4ro8)
+- [x] T23 SGGM δ-census: per-IC-arm decomposable fraction δ from committed relation records, 1/δ printed beside matched rho as an in-model kill test (ePrint 2026/384) (Claude Code, started 2026-12-02, branch claude/inspiring-archimedes-jy4ro8, PRs #6613/#6614 + follow-up; KILLED as kill instrument: flag implied by measured IC/rho; tool of record src/bin/sggm_census.rs; seven-lead chase verdicts in research/structure_leads_chase_20261202/VERDICTS.md) [pcc:unverified]
 
 - [x] Integrate compiled chord point addition with explicit arithmetic, wire validity and execution contracts (Codex, 2026-12-02; PR #6616; branch codex/ecdlp-chord-audited-20261202; full audit 2,653 theorems, zero failing/trusted; implementation follows tracking-only PR #6607). Doubling, vertical/infinity branches and full ECDLP execution remain open.
 
