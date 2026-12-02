@@ -3,9 +3,11 @@
 //! Card `backlog/XP-20261130-semaev-full-counts`.  The registry had no native
 //! tool for the monomial counts of the **unsectioned** `S_n` or of its
 //! elementary-symmetric encoding; survey agents re-derived them in sympy/Sage/PARI
-//! (13 / 439 / 54,777 in `x`; 5 / 43 / 1,100 in `e`) and FHJRV Table 2 reports
-//! 5 / 36 / 940 for objects nobody has matched.  This example computes both
-//! counts at a named commit.
+//! (13 / 439 / 54,777 in `x`; 5 / 43 / 1,100 in `e`).  FHJRV Table 2's
+//! 5 / 36 / 940 is the same polynomial in the curve's original Legendre
+//! coordinates (`--shift`), and its P / Q rows are reproduced by `--phi` and
+//! `--q` in the G2 / G4 invariant rings.  This example computes the counts at a
+//! named commit.
 //!
 //! Method.  `S_n(x_1..x_n)` is evaluated as `summation(&[x_1..x_{n-1}], x_n)`
 //! (the polynomial is symmetric and `summation` takes the last argument as the
@@ -25,6 +27,10 @@
 //! # n = 5 in parallel shards, then assemble:
 //! for z in $(seq 0 8); do target/debug/examples/semaev_full_counts --p 1009 --slice $z --out slices/slice_$z.json & done; wait
 //! target/debug/examples/semaev_full_counts --p 1009 --assemble slices --json out.json
+//! # FHJRV P_{phi,n} (G2) and Q_{phi,n} (G4), with an independent formula check:
+//! target/debug/examples/semaev_full_counts --p 10007 --phi 5 --json phi5.json
+//! target/debug/examples/semaev_full_counts --p 10007 --q 6 --json q6.json
+//! target/debug/examples/semaev_full_counts --p 10007 --qcheck 3
 //! ```
 
 use crypto_lib::cryptanalysis::semaev_prime_poly::{interpolate, Curve, Fp, MPoly};
@@ -62,7 +68,8 @@ impl Rng {
     }
 }
 
-/// Gauss-Jordan over F_p; returns the solution of a consistent unique system.
+/// Forward elimination + back substitution over F_p with free variables set to
+/// zero. Returns the same particular solution as full Gauss-Jordan.
 fn solve(mut a: Vec<Vec<u64>>, p: u64) -> Option<Vec<u64>> {
     let rows = a.len();
     let cols = a[0].len() - 1;
@@ -81,10 +88,11 @@ fn solve(mut a: Vec<Vec<u64>>, p: u64) -> Option<Vec<u64>> {
         for k in c..=cols {
             a[r][k] = mulmod(a[r][k], inv, p);
         }
-        for i in 0..rows {
-            if i != r && a[i][c] != 0 {
+        for i in (r + 1)..rows {
+            if a[i][c] != 0 {
                 let f = a[i][c];
-                for k in c..=cols {
+                a[i][c] = 0;
+                for k in (c + 1)..=cols {
                     a[i][k] = (a[i][k] + p - mulmod(f, a[r][k], p)) % p;
                 }
             }
@@ -101,10 +109,75 @@ fn solve(mut a: Vec<Vec<u64>>, p: u64) -> Option<Vec<u64>> {
         }
     }
     let mut x = vec![0u64; cols];
-    for c in 0..cols {
-        if where_col[c] != usize::MAX {
-            x[c] = a[where_col[c]][cols];
+    let mut pivots: Vec<(usize, usize)> = (0..cols)
+        .filter_map(|c| if where_col[c] != usize::MAX { Some((where_col[c], c)) } else { None })
+        .collect();
+    pivots.sort();
+    for &(row, c) in pivots.iter().rev() {
+        let mut v = a[row][cols];
+        for k in (c + 1)..cols {
+            if a[row][k] != 0 && x[k] != 0 {
+                v = (v + p - mulmod(a[row][k], x[k], p)) % p;
+            }
         }
+        x[c] = v;
+    }
+    Some(x)
+}
+
+/// Same solver with u64 arithmetic for small primes (p < 2^31): products fit.
+fn solve_small(mut a: Vec<Vec<u64>>, p: u64) -> Option<Vec<u64>> {
+    let mm = |x: u64, y: u64| -> u64 { (x * y) % p };
+    let rows = a.len();
+    let cols = a[0].len() - 1;
+    let mut where_col = vec![usize::MAX; cols];
+    let mut r = 0;
+    for c in 0..cols {
+        let mut piv = r;
+        while piv < rows && a[piv][c] == 0 {
+            piv += 1;
+        }
+        if piv == rows {
+            continue;
+        }
+        a.swap(r, piv);
+        let inv = invmod(a[r][c], p);
+        for k in c..=cols {
+            a[r][k] = mm(a[r][k], inv);
+        }
+        for i in (r + 1)..rows {
+            if a[i][c] != 0 {
+                let f = a[i][c];
+                a[i][c] = 0;
+                for k in (c + 1)..=cols {
+                    a[i][k] = (a[i][k] + p - mm(f, a[r][k])) % p;
+                }
+            }
+        }
+        where_col[c] = r;
+        r += 1;
+        if r == rows {
+            break;
+        }
+    }
+    for i in r..rows {
+        if a[i][..cols].iter().all(|&v| v == 0) && a[i][cols] != 0 {
+            return None;
+        }
+    }
+    let mut x = vec![0u64; cols];
+    let mut pivots: Vec<(usize, usize)> = (0..cols)
+        .filter_map(|c| if where_col[c] != usize::MAX { Some((where_col[c], c)) } else { None })
+        .collect();
+    pivots.sort();
+    for &(row, c) in pivots.iter().rev() {
+        let mut v = a[row][cols];
+        for k in (c + 1)..cols {
+            if a[row][k] != 0 && x[k] != 0 {
+                v = (v + p - mm(a[row][k], x[k])) % p;
+            }
+        }
+        x[c] = v;
     }
     Some(x)
 }
@@ -389,6 +462,278 @@ fn phi_mode(p: u64, n: usize, lam: u64, json_out: Option<&str>) {
     }
 }
 
+/// Q_{phi,n} check: evaluate the paper's explicit Q_3, Q_4 formulas against
+/// P_{phi,n}/(X_1...X_n)^{2^{n-3}} for the phi of FHJRV Prop. 10/12.
+fn qcheck_mode(p: u64, n: usize, json_out: Option<&str>) {
+    assert_eq!(p % 4, 3, "p must be 3 mod 4 for this sqrt");
+    let d = 1usize << (n - 2);
+    // Find lambda with lambda and 1-lambda both squares (Prop. 10 hypothesis).
+    let mut lam = 2u64;
+    let (a, b) = loop {
+        let aa = powmod(lam % p, (p + 1) / 4, p);
+        let bb = powmod((p + 1 - lam % p) % p, (p + 1) / 4, p);
+        if mulmod(aa, aa, p) == lam % p && mulmod(bb, bb, p) == (p + 1 - lam % p) % p {
+            break (aa, bb);
+        }
+        lam += 1;
+        assert!(lam < p, "no lambda with both squares");
+    };
+    let t = mulmod(b, invmod((1 + a) % p, p), p);
+    let k = invmod(t, p); // (a+1)/b
+    // Legendre curve -> depressed short Weierstrass.
+    let c2 = (p - (1 + lam) % p) % p;
+    let c1 = lam % p;
+    let inv3 = invmod(3, p);
+    let wa = (c1 + p - mulmod(mulmod(c2, c2, p), inv3, p)) % p;
+    let wb = (p - mulmod(mulmod(c1, c2, p), inv3, p) + mulmod(2, mulmod(mulmod(c2, mulmod(c2, c2, p), p), invmod(27, p), p), p)) % p;
+    let shift = mulmod((1 + lam) % p, inv3, p);
+    let curve = Curve::new(p, wa, wb);
+    // phi^{-1}(u) = a (k+u)/(k-u), phi(x) = (a+1)/b (x-a)/(x+a).
+    let phi_inv = |u: u64| -> u64 {
+        mulmod(a, mulmod((k + u) % p, invmod((k + p - u) % p, p), p), p)
+    };
+    let p_eval = |xs: &[u64]| -> u64 {
+        let ys: Vec<u64> = xs.iter().map(|&x| phi_inv(x)).collect();
+        let z: Vec<u64> = ys.iter().map(|&y| (y + p - shift) % p).collect();
+        let mut v = curve.summation(&z[..n - 1], z[n - 1]);
+        for &x in xs {
+            v = mulmod(v, powmod((x + p - k) % p, d as u64, p), p);
+        }
+        v
+    };
+    let elem = |vals: &[u64], m: usize| -> Vec<u64> {
+        let mut e = vec![0u64; m + 1];
+        e[0] = 1;
+        for &x in vals.iter().take(m) {
+            for j in (1..=m).rev() {
+                e[j] = (e[j] + mulmod(x, e[j - 1], p)) % p;
+            }
+        }
+        e
+    };
+    let gens = |xs: &[u64]| -> (Vec<u64>, u64) {
+        // sigma_1..sigma_n = elementary symmetric in Z_i = x_i^2 + x_i^{-2}.
+        let zs: Vec<u64> = xs.iter().map(|&x| {
+            let x2 = mulmod(x, x, p);
+            (x2 + invmod(x2, p)) % p
+        }).collect();
+        let sig = elem(&zs, n)[1..=n].to_vec();
+        // s_j elementary in x_i^2; e_n = prod x_i.
+        let sq: Vec<u64> = xs.iter().map(|&x| mulmod(x, x, p)).collect();
+        let s = elem(&sq, n);
+        let en = xs.iter().fold(1u64, |acc, &x| mulmod(acc, x, p));
+        let inv_en = invmod(en, p);
+        let mut w0 = 0u64;
+        let mut w1 = 0u64;
+        for j in 0..=n {
+            if j % 2 == 0 { w0 = (w0 + s[j]) % p; } else { w1 = (w1 + s[j]) % p; }
+        }
+        w0 = mulmod(w0, inv_en, p);
+        w1 = mulmod(w1, inv_en, p);
+        (sig, en)
+    };
+    let q_eval = |xs: &[u64]| -> u64 {
+        let (_, en) = gens(xs);
+        let num = p_eval(xs);
+        mulmod(num, powmod(invmod(en, p), (1u64 << (n - 3)) as u64, p), p)
+    };
+    // Paper's explicit formulas, n = 3 and 4.
+    let formula = |xs: &[u64]| -> u64 {
+        let (sig, en) = gens(xs);
+        let inv_en = invmod(en, p);
+        let sq: Vec<u64> = xs.iter().map(|&x| mulmod(x, x, p)).collect();
+        let s = elem(&sq, n);
+        let mut w0 = 0u64;
+        let mut w1 = 0u64;
+        for j in 0..=n {
+            if j % 2 == 0 { w0 = (w0 + s[j]) % p; } else { w1 = (w1 + s[j]) % p; }
+        }
+        w0 = mulmod(w0, inv_en, p);
+        w1 = mulmod(w1, inv_en, p);
+        let t2 = mulmod(t, t, p);
+        let t3 = mulmod(t2, t, p);
+        let t4 = mulmod(t2, t2, p);
+        match n {
+            3 => {
+                // t^3 w1 - t w0 - 2 t^4 + 2
+                let v = (mulmod(t3, w1, p) + p - mulmod(t, w0, p)) % p;
+                (v + p - mulmod(2, t4, p) + 2) % p
+            }
+            4 => {
+                // 4(t^4+1) sig1 - 4 t^2 sig2 + t^2 w1^2 - 4(t^4+1) w1 + 8 t^2 w0 - 32 t^2
+                let c = mulmod(4, (t4 + 1) % p, p);
+                let mut v = mulmod(c, sig[0], p);
+                v = (v + p - mulmod(4, mulmod(t2, sig[1], p), p)) % p;
+                v = (v + mulmod(t2, mulmod(w1, w1, p), p)) % p;
+                v = (v + p - mulmod(c, w1, p)) % p;
+                v = (v + mulmod(8, mulmod(t2, w0, p), p)) % p;
+                (v + p - mulmod(32, t2, p)) % p
+            }
+            _ => panic!("qcheck supports n = 3, 4"),
+        }
+    };
+    let mut rng = Rng(0x51ed270b ^ ((n as u64) << 32) ^ p);
+    let mut ratios = Vec::new();
+    for _ in 0..6 {
+        let xs: Vec<u64> = (0..n).map(|_| 2 + rng.below(p - 2)).collect();
+        let qv = q_eval(&xs);
+        let fv = formula(&xs);
+        let r = if fv == 0 { 0 } else { mulmod(qv, invmod(fv, p), p) };
+        ratios.push(r);
+        println!("p={p} qcheck n={n} lam={lam} t={t}: ratio={r}");
+    }
+    let ok = ratios.windows(2).all(|w| w[0] == w[1]);
+    println!("p={p} qcheck n={n} lam={lam}: constant-ratio={ok} (ratios {:?})", ratios);
+    if let Some(path) = json_out {
+        let doc = json!({"schema": "qcheck/v1", "date": "2026-12-02", "records": [{
+            "p": p, "n": n, "lambda": lam, "t": t, "ratios": ratios, "constant_ratio": ok}]});
+        std::fs::write(path, serde_json::to_string_pretty(&doc).unwrap()).unwrap();
+    }
+}
+
+/// Q_{phi,n} = P_{phi,n}/(X_1...X_n)^{2^{n-3}} in the G4 generators
+/// (sigma_1..sigma_{n-2}, w0, w1); collocation over a weighted monomial basis.
+fn q_mode(p: u64, n: usize, lam_in: Option<u64>, json_out: Option<&str>) {
+    assert_eq!(p % 4, 3, "p must be 3 mod 4 for this sqrt");
+    assert!(n >= 3);
+    let d = 1usize << (n - 2);
+    let mut lam = lam_in.unwrap_or(2);
+    let (a, b) = loop {
+        let aa = powmod(lam % p, (p + 1) / 4, p);
+        let bb = powmod((p + 1 - lam % p) % p, (p + 1) / 4, p);
+        if mulmod(aa, aa, p) == lam % p && mulmod(bb, bb, p) == (p + 1 - lam % p) % p {
+            break (aa, bb);
+        }
+        lam += 1;
+        assert!(lam < p, "no lambda with both squares");
+    };
+    let t = mulmod(b, invmod((1 + a) % p, p), p);
+    let k = invmod(t, p);
+    let c2 = (p - (1 + lam) % p) % p;
+    let c1 = lam % p;
+    let inv3 = invmod(3, p);
+    let wa = (c1 + p - mulmod(mulmod(c2, c2, p), inv3, p)) % p;
+    let wb = (p - mulmod(mulmod(c1, c2, p), inv3, p) + mulmod(2, mulmod(mulmod(c2, mulmod(c2, c2, p), p), invmod(27, p), p), p)) % p;
+    let shift = mulmod((1 + lam) % p, inv3, p);
+    let curve = Curve::new(p, wa, wb);
+    let phi_inv = |u: u64| -> u64 {
+        mulmod(a, mulmod((k + u) % p, invmod((k + p - u) % p, p), p), p)
+    };
+    let p_eval = |xs: &[u64]| -> u64 {
+        let ys: Vec<u64> = xs.iter().map(|&x| phi_inv(x)).collect();
+        let z: Vec<u64> = ys.iter().map(|&y| (y + p - shift) % p).collect();
+        let mut v = curve.summation(&z[..n - 1], z[n - 1]);
+        for &x in xs {
+            v = mulmod(v, powmod((x + p - k) % p, d as u64, p), p);
+        }
+        v
+    };
+    let elem = |vals: &[u64], m: usize| -> Vec<u64> {
+        let mut e = vec![0u64; m + 1];
+        e[0] = 1;
+        for &x in vals.iter().take(m) {
+            for j in (1..=m).rev() {
+                e[j] = (e[j] + mulmod(x, e[j - 1], p)) % p;
+            }
+        }
+        e
+    };
+    // (sigma_1..sigma_{n-2}, w0, w1);  e_n is recovered inside q_eval.
+    let invs = |xs: &[u64]| -> Vec<u64> {
+        let zs: Vec<u64> = xs.iter().map(|&x| {
+            let x2 = mulmod(x, x, p);
+            (x2 + invmod(x2, p)) % p
+        }).collect();
+        let sig = elem(&zs, n)[1..=n].to_vec();
+        let sq: Vec<u64> = xs.iter().map(|&x| mulmod(x, x, p)).collect();
+        let s = elem(&sq, n);
+        let en = xs.iter().fold(1u64, |acc, &x| mulmod(acc, x, p));
+        let inv_en = invmod(en, p);
+        let mut w0 = 0u64;
+        let mut w1 = 0u64;
+        for j in 0..=n {
+            if j % 2 == 0 { w0 = (w0 + s[j]) % p; } else { w1 = (w1 + s[j]) % p; }
+        }
+        w0 = mulmod(w0, inv_en, p);
+        w1 = mulmod(w1, inv_en, p);
+        let mut out = sig[..n - 2].to_vec();
+        out.push(w0);
+        out.push(w1);
+        out
+    };
+    let q_eval = |xs: &[u64]| -> u64 {
+        let en = xs.iter().fold(1u64, |acc, &x| mulmod(acc, x, p));
+        let num = p_eval(xs);
+        mulmod(num, powmod(invmod(en, p), (1u64 << (n - 3)) as u64, p), p)
+    };
+    // Weighted basis: wt(sigma_i) = 2i, wt(w0) = wt(w1) = n, total n*2^{n-3}.
+    let weights: Vec<usize> = (1..=n - 2).map(|i| 2 * i).chain(std::iter::repeat(n).take(2)).collect();
+    let bound = n * (1usize << (n - 3));
+    let mut cands: Vec<Vec<u32>> = Vec::new();
+    fn rec(i: usize, left: usize, w: &[usize], cur: &mut Vec<u32>, out: &mut Vec<Vec<u32>>) {
+        if i == w.len() {
+            out.push(cur.clone());
+            return;
+        }
+        for k in 0..=(left / w[i]) {
+            cur[i] = k as u32;
+            rec(i + 1, left - k * w[i], w, cur, out);
+        }
+        cur[i] = 0;
+    }
+    let mut cur = vec![0u32; weights.len()];
+    rec(0, bound, &weights, &mut cur, &mut cands);
+    let eval_mono = |iv: &[u64], alpha: &[u32]| -> u64 {
+        let mut acc = 1u64;
+        for (i, &kk) in alpha.iter().enumerate() {
+            if kk > 0 { acc = mulmod(acc, powmod(iv[i], kk as u64, p), p); }
+        }
+        acc
+    };
+    let cols = cands.len();
+    let rows = cols + 12;
+    let mut rng = Rng(0x7f4a7c15 ^ ((n as u64) << 41) ^ p);
+    let mut mat = vec![vec![0u64; cols + 1]; rows];
+    let mut made = 0usize;
+    while made < rows {
+        let xs: Vec<u64> = (0..n).map(|_| 2 + rng.below(p - 2)).collect();
+        if xs.windows(2).any(|w| w[0] == w[1]) || xs.contains(&k) || xs.contains(&0) { continue; }
+        let iv = invs(&xs);
+        for (c, alpha) in cands.iter().enumerate() {
+            mat[made][c] = eval_mono(&iv, alpha);
+        }
+        mat[made][cols] = q_eval(&xs);
+        made += 1;
+    }
+    let (count, ok, supp, coef) = match solve_small(mat, p) {
+        None => (0usize, false, Vec::new(), Vec::new()),
+        Some(coef) => {
+            let supp: Vec<Vec<u32>> = cands.iter().zip(&coef).filter(|(_, &c)| c != 0).map(|(a, _)| a.clone()).collect();
+            let count = supp.len();
+            let mut ok = true;
+            for _ in 0..20 {
+                let xs: Vec<u64> = (0..n).map(|_| 2 + rng.below(p - 2)).collect();
+                let iv = invs(&xs);
+                let lhs: u64 = cands.iter().zip(&coef).fold(0u64, |acc, (alpha, &c)| (acc + mulmod(c, eval_mono(&iv, alpha), p)) % p);
+                if lhs != q_eval(&xs) { ok = false; break; }
+            }
+            (count, ok, supp, coef)
+        }
+    };
+    println!("p={p} Q_phi n={n} lam={lam}: terms={count} e-collocation-ok={ok} (candidates {cols}, bound {bound})");
+    if n <= 4 {
+        for s in &supp { println!("   support {:?}", s); }
+    }
+    let terms_list: Vec<serde_json::Value> = cands.iter().zip(&coef).filter(|(_, &c)| c != 0)
+        .map(|(a, &c)| json!({"exps": a, "coef": c})).collect();
+    if let Some(path) = json_out {
+        let doc = json!({"schema": "q-counts/v1", "date": "2026-12-02", "records": [{
+            "p": p, "n": n, "lambda": lam, "t": t, "terms": count, "candidates": cols,
+            "bound": bound, "ok": ok, "support": supp, "terms_list": terms_list}]});
+        std::fs::write(path, serde_json::to_string_pretty(&doc).unwrap()).unwrap();
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let get = |name: &str| -> Option<String> {
@@ -398,6 +743,17 @@ fn main() {
     let ca: u64 = get("--a").map(|v| v.parse().unwrap()).unwrap_or(3);
     let cb: u64 = get("--b").map(|v| v.parse().unwrap()).unwrap_or(5);
     let shift: u64 = get("--shift").map(|v| v.parse().unwrap()).unwrap_or(0);
+    if let Some(nq) = get("--q") {
+        let n: usize = nq.parse().unwrap();
+        let lam = get("--lam").map(|v| v.parse().unwrap());
+        q_mode(p, n, lam, get("--json").as_deref());
+        return;
+    }
+    if let Some(nq) = get("--qcheck") {
+        let n: usize = nq.parse().unwrap();
+        qcheck_mode(p, n, get("--json").as_deref());
+        return;
+    }
     if let Some(nphi) = get("--phi") {
         let n: usize = nphi.parse().unwrap();
         let mut lam: u64 = get("--lam").map(|v| v.parse().unwrap()).unwrap_or(5);

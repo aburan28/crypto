@@ -68,9 +68,12 @@ both genus-3 endpoints by statement hash and pins `lean/PROOF_MAP.md` and
 ```
 THEORY.md       reduction + routes + kill criteria (the intellectual content)
 PROTOCOL.md     frozen gates G1–G6, predictions P1/P2, decision rule
-src/ff.py       exact F_p / F_{p^2} / F_{p^3}
-src/charpoly.py genus-3 Frobenius charpoly and #J from N_1,N_2,N_3
-src/verify_p47.py  independent P1 re-verification at p=47
+src/            historical pure-Python P1 harness (ff.py, charpoly.py,
+                verify_p47.py); kept as evidence, not a reference tool
+                (AGENTS.md "Implementation language: no Python")
+validation/     independent native (Rust) replay of P1 and its report
+REPORT.md/.typ/.pdf  round-1 report with figures (research-visuals)
+figures/        plotting source, plotted data, SVG and PNG
 data/           verify_p47.json
 reports/        run_p47.log
 lean/           TwoPointReduction.lean, PROOF_MAP.md (gate fields, fidelity),
