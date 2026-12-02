@@ -82,9 +82,19 @@ lean/           TwoPointReduction.lean, PROOF_MAP.md (gate fields, fidelity),
 
 ## Reproduce
 
+Record of reference, the native replay (Rust, no dependencies; about 50 s):
+
 ```
-python3 src/verify_p47.py      # minutes; the F_p^3 quartic count is the slow step
+cd validation/p1-native-replay && cargo build --release
+./target/release/p1-native-replay --repo <crypto checkout> \
+    --commit 84f87b88d1680fcdd802cb4e92a515f1dacd43b8 --out <path>.json
 ```
+
+Historical Python run (kept as evidence; see `ERRATA.md` E1):
+`python3 src/verify_p47.py`.
+
+Report and figures: `figures/make_figures.py` (layout only, reads
+`data/verify_p47.json`), then render `REPORT.typ` with Typst.
 
 ## Prior art reused (all `[pcc:unverified]`)
 

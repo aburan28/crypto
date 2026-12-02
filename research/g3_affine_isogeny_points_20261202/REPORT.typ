@@ -47,7 +47,25 @@
 
 == 4. Independent replay of P1
 
-#include "validation/REPLAY_SECTION.typ"
+*Verdict: REPRODUCED* `[pcc:unverified]`. The lab's `validator` agent wrote a standalone Rust binary with no dependencies (`validation/p1-native-replay/`, `src/main.rs` SHA-256 `7f0e2d46…e50c`). It did not read the producer's `src/*.py`, and it read its inputs from commit `84f87b88d1` with `git show`. It ran 50 checks: 50 PASS, 0 FAIL, 49.8 s wall on 4 threads. The producer rebuilt and reran the same binary: again REPRODUCED, the same 50 checks passing, 47.5 s.
+
+#table(
+  columns: (auto, 1fr, 1fr),
+  inset: 4pt,
+  table.header([$k$], [$\#C(FF_(47^k))$ (method A / B)], [$\#X(FF_(47^k))$ (method A / B)]),
+  [1], [41 / 41], [41 / 41],
+  [2], [2267 / 2267], [2267 / 2267],
+  [3], [103469 / 103469], [103469 / 103469],
+  [4 (extra)], [4881515 / 4881515], [4881515 / --],
+)
+
+- *Methods, both different from the producer's.* $FF_(47^k)$ built on the lexicographically last irreducible modulus, with arithmetic in discrete-log (Zech) form; the log table covering every nonzero element once also proves the modulus irreducible. For $C$, method A uses a square-root-count table and method B the parity of the discrete log. For $X$, method A counts fibres over $y$ by $deg gcd(h, x^q - x)$ and method B enumerates every affine point (about $1.08 times 10^10$ at $k = 3$) plus the line $z = 0$.
+- *Frobenius data.* $s = (7, -57, 355)$; both Newton divisions exact; L-key $(-7, 53, -375)$; $\#J = \#"Jac"(X) = 90523$, prime by trial division (coreutils `factor` agrees). The characteristic polynomial equals the published $P_J$; the Weil bound holds, and every eigenvalue has absolute value $sqrt(47)$. The $k = 4$ counts equal the value the L-polynomial predicts.
+- *Premises.* $f$ is squarefree over $FF_47$. $X$ is smooth: no singular point over $FF_(47^k)$ for $k <= 4$, and a planted singular quartic is detected at every $k$ (positive control).
+- *Negative controls.* Changing $f$'s constant term $33 -> 34$ gives counts $36, 2222, 103254$. Changing $X$'s $y^4$ coefficient $8 -> 9$ gives $51, 2237, 102780$. Both methods agree on each.
+- *Finding F1 (provenance).* The committed log and JSON of the producer's run disagree on one flag, because the JSON's `checks` block was edited after the run. No value is affected; see `ERRATA.md`, entry E1.
+
+Not covered: the isogeny $J(C) -> "Jac"(X)$ itself and its kernel (P2).
 
 == 5. Scope, assumptions and limits
 
@@ -62,4 +80,4 @@ The transfer is usable on an instance only once $Phi$ can be evaluated on the tw
 
 == Evidence index
 
-`THEORY.md`, `PROTOCOL.md`, `README.md`, `data/verify_p47.json`, `reports/run_p47.log`, `lean/` (proof, proof map, receipt), `validation/` (native replay), `figures/` (plotting source, data, SVG, PNG), `pcc/claims/PCC-20261202-e9c501.json`; crypto PRs \#6501, \#6504, \#6519, \#6521, \#6526, \#6529; crypto-lean PR \#49.
+`THEORY.md`, `PROTOCOL.md`, `README.md`, `ERRATA.md`, `data/verify_p47.json`, `reports/run_p47.log`, `lean/` (proof, proof map, receipt), `validation/` (native replay), `figures/` (plotting source, data, SVG, PNG), `pcc/claims/PCC-20261202-e9c501.json`; crypto PRs \#6501, \#6504, \#6519, \#6521, \#6526, \#6529; crypto-lean PR \#49.
