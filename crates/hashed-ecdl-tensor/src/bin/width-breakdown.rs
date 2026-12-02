@@ -201,6 +201,13 @@ fn pathwidth_bound(graph: &PrimalGraph, restarts: usize, extra: &[Vec<u32>]) -> 
         }
         best = best.min(separation(graph, &order));
     }
+    // Edge creation order (the encoder creates column-organized gadgets
+    // column by column) and its reverse.
+    let identity: Vec<u32> = (0..n as u32).collect();
+    best = best.min(separation(graph, &identity));
+    let mut reversed = identity.clone();
+    reversed.reverse();
+    best = best.min(separation(graph, &reversed));
     let mut rng = 0x9e3779b97f4a7c15u64;
     for _ in 0..restarts {
         let mut order: Vec<u32> = (0..n as u32).collect();
