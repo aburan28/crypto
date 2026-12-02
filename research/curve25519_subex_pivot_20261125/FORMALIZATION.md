@@ -657,12 +657,17 @@ preserves the typed slot coordinate. `PacketTableOrderArtifact.lean` then
 imports all `2M` endpoint incidences in the native group-major, packet-major,
 row-then-column slot order, aligns each record with those group and layout
 arrays, checks canonical local positions and distinct bounded incidence codes,
-and preserves complete order through a checked bundle importer. Packet entry
-bits and values, coefficient-to-table keys, complete child tensors, and the
-external contraction theorem are still not refined by these compact artifacts.
-The remaining gap is the code-to-model link from concrete Rust Cauchy modes
-and child arrays to these typed inputs, rather than the finite rearrangement,
-child-interface, shift, cutoff, or geometric-series algebra itself.
+and preserves complete order through a checked bundle importer.
+`PacketTableKeyArtifact.lean` imports the complete coefficient-tuple array and
+canonical tuple/group/packet key schedule, recomputes each incidence arity,
+and checks exactly `2^arity` masks. `PacketTableValueArtifact.lean` imports all
+entry coordinates as fixed-width 32-bit limbs, aligns the total value count
+with those masks, and checks exact degree and precision bounds. Equality of
+those imported values with the formal packet polynomial, complete child
+tensors, and the external contraction theorem are still not refined by these
+compact artifacts. The remaining gap is the code-to-model link from concrete
+Rust Cauchy modes and child arrays to these typed values, rather than the finite
+rearrangement, child-interface, shift, cutoff, or geometric-series algebra.
 `[pcc:unverified]`
 
 The scalar half of that link now has a typed native witness. The standalone
