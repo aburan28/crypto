@@ -35,9 +35,19 @@ was not pursued in this session.
 
 ## Independent replay of P1
 
-See [`validation/P1_REPLAY.md`](validation/P1_REPLAY.md): a standalone Rust
-binary written by the lab's validator agent, independent of `src/`, recomputes
-every P1 number. Its verdict is quoted in the PDF, section 4.
+Verdict **REPRODUCED** `[pcc:unverified]`
+([`validation/P1_REPLAY.md`](validation/P1_REPLAY.md)). The lab's validator
+agent wrote a standalone Rust binary (`validation/p1-native-replay/`, no
+dependencies, independent of `src/`). It recomputes `#C` and `#X` over
+`F_{47^k}` by two methods each and gets `41, 2267, 103469` for `k = 1, 2, 3`,
+plus `4881515` at `k = 4`, the value the L-polynomial predicts. It also
+confirms the L-key, `#J = #Jac(X) = 90523` (prime), `P_X = P_J`, the Weil
+bound, that `f` is squarefree and that `X` is smooth. Negative controls (one
+coefficient changed in `f`, one in `X`) change every count. Result: 50 checks,
+50 PASS, 49.8 s on 4 threads; the producer's rerun of the same binary passes
+the same 50 checks in 47.5 s. One provenance finding, F1: the committed log
+and JSON of the Python run disagree on one flag because the JSON was edited
+after the run. No value is affected; see [`ERRATA.md`](ERRATA.md), entry E1.
 
 ## Scope, assumptions and limits
 
