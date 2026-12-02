@@ -1,7 +1,7 @@
 # `sggm_census`: implementation and first run (2026-12-02)
 
 **Kind.** Tool + first census. **Spec.** `SPEC.md` in this directory (1,323 lines). **Binary.**
-`src/bin/sggm_census.rs` (3,012 lines). **Snapshot.** `check-20261202.json` (the `--check`
+`src/bin/sggm_census.rs` (3,065 lines). **Snapshot.** `check-20261202.json` (the `--check`
 output, which also carries the full 122-row census).
 
 ## What it does
@@ -18,9 +18,11 @@ and `--help`).
 
 ## Checks
 
-- `cargo test --bin sggm_census`: **7 passed**, 0 failed.
+- `cargo test --bin sggm_census`: **7 passed**, 0 failed. A perturbed golden table makes
+  `--check` exit 3 (negative control).
 - `sggm_census --check`: **exit 0**; 8 checks, all `ok`. The `audit_table` check matches
-  **116/116** overlapping ids against the golden
+  **116/116** overlapping ids (188/188 with `--include-derived`, 194/194 with
+  `--include-derived --include-capacity-only`) against the golden
   `research/lit2026_w3_ggm_audit_20261011/reports/run-20261011T2012Z/table.json` on
   `delta_used` and `inv_delta` to 1e-12 (208 audit rows); the `manual_arithmetic` check
   reproduces the fp10 and prime20 by-hand values; the session/yields checks match row for
@@ -52,7 +54,16 @@ The 5/6 session kills and the 0 leaderboard kills reproduce the spec's dry run (
 3. **`mapping_assumption`.** Stated once in `definitions.mapping_assumption` rather than
    as a per-row flag (the spec's sample row has `flags: []`).
 4. **Yield mirror.** Equal mirror rows are skipped by default; `--check-overlap` keeps them
-   with a `mirror_duplicate` flag; disagreements keep both with `source_disagreement`.
+   with a `mirror_duplicate` flag; disagreements flag both rows `source_disagreement`.
+5. **`bound_group_ops_A` sample.** The spec's sample row prints `20.285...` (which is
+   `sqrt_N_over_A`), while §4.4 defines `min(sqrt(N/A), 1/delta)`; the bin emits the stated
+   minimum (`12.6615` for fp10) and treats the sample as a transcription error.
+6. **`f = 0` with no capacity.** The guard table says `provisional`; the verdict table defines
+   `censored_zero` for this case. The bin emits `censored_zero`, with no finite `1/delta` and
+   the one-sided `fraction_upper_95`.
+7. **Boundary rows.** The reconstructed value stays in `fraction` and `delta_measured` is
+   null, matching the golden `table.json`.
+8. **Summary counter.** `summary.skipped_schema` exposes the required skip count.
 
 ## Reproduction
 
