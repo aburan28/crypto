@@ -1027,6 +1027,69 @@ are archived with checked member hashes in
 `/workspace/scratch/exponent-combined-proof-gate-logs.tar.gz`; the inventory
 delta is `exponent-combined-audit-delta.json` in the same directory.
 
+### Constructed matrix inverse with counted work (2026-12-02)
+
+`MachineMatrixInverseCost` constructs the inverse needed by the matrix-certificate
+interface. It materializes every Bird determinant recurrence step, constructs
+the adjugate using row-replaced determinants, and scales by the determinant's
+inverse. It returns none when the determinant is zero. Every returned vector
+passes the original inverseCheck, with no supplied-inverse premise.
+
+Let `D(n)=n^3*(6*n+8)+n+3`. The counted determinant costs at most D(n), the
+counted adjugate at most `n*n*(D(n)+2*n*n+4)`, and the counted inverse at most
+`D(n)+n*n*(D(n)+2*n*n+4)+3*n*n+2`. The last bound is a degree-six polynomial,
+uniform over all matrix contents, including singular inputs. The ledger charges
+field operations, matrix reads and specified materialization work. It excludes
+index/control arithmetic, allocator costs and scalar bit pricing. It is not a
+complete RAM/bit-runtime or collector bound.
+
+The structures above are CommRing/Field, Matrix, the existing core Vector, and
+the inverseCheck interface. The theorems used as stated are BirdDet.det_eq_birdDet,
+Matrix.ofArray_ofFn, Matrix.adjugate_apply, Matrix.inv_def, Ring.inverse_eq_inv,
+and Matrix.mul_nonsing_inv. The object is the pinned mathematical inverse,
+implemented by composition of the existing Bird recurrence, array materialization
+and adjugate formula. This is not a refinement of the scratch Rust Gauss-Jordan
+control. No new matrix syntax or determinant mathematics is introduced.
+
+The complete 25-law scratch assembly passes; integrated build passes 9691 jobs.
+All 25 named axiom checks use only standard axioms. Actual Lean execution passes 21 controls over ZMod 19 (dimensions 0..6, identity/zero/dense), with independent determinant constants, inverseCheck and counter bounds; 12 return inverses. Full strict audit is pending.
+
+| Declarations | Kind / owner | Inheritance and consumer |
+| --- | --- | --- |
+| sumFrom_congr_below, stepEntry_congr_below | Generic laws, BirdDet | Public sumFrom induction/unfolding laws; bounded-domain recurrence refinement |
+| materializedStep_get, materialized_iter_get, materializedDet_eq_det | Generic refinement/endpoints, BirdDet | Vector.ofFn, Matrix.ofArray_ofFn and public det_eq_birdDet |
+| materializedAdjugate_spec, materializedInverse_value, materializedInverse_sound | Generic refinement/endpoints, BirdDet | Adjugate entry formula and existing matrix inverse laws |
+| countedSumFrom_value/cost, countedStepEntry_value/cost | Generic counted primitive laws, BirdDet | Actual recursive sums, callback charges and original stepEntry |
+| countedMaterializedStep_value/cost, countedMaterializedIter_value/cost | Generic composition laws, BirdDet | Materialize entries, sum their counters, then iterate the stored state |
+| countedPow_value/cost, countedMaterializedDet_value/cost | Generic composition/endpoints, BirdDet | Executed sign powering, counted recurrence and final read/multiply |
+| countedMaterializedAdjugate_value/cost, countedMaterializedInverse_value/cost | Generic composition/endpoints, BirdDet | Count actual determinant calls and both singular/nonsingular branches |
+| countedMaterializedInverse_certificate | Endpoint, MatrixCertificate | Existing inverse soundness and the unconditional constructor cost bound |
+
+These laws are upstream candidates in the indicated owners. The missing
+components were materialized execution, its counted refinement and the inverse
+constructor. A second matrix representation is not maintained: all array views
+use Matrix.ofArray and its existing packing law. Composites are opened only at
+their generic value/cost laws; the certificate endpoint applies those laws.
+
+| Claim | Lean theorem | Scope difference / remaining work | Receipt |
+| --- | --- | --- | --- |
+| Exact constructed inverse | materializedInverse_value | Any decidable field; no bit-cost claim | 25-law probe, integrated build, named axioms and 21 execution controls pass; full audit pending |
+| Polynomial determinant/inverse ledger | countedMaterializedDet_cost, countedMaterializedInverse_cost | Unit field/read/storage accounting; omitted control/allocation/bit costs remain open | Same focused receipt; full audit pending |
+| Returned inverse supplies original certificate | countedMaterializedInverse_certificate | Covers this constructor only; whole collector and scalar recovery still open | Same focused receipt; full audit pending |
+
+Mathlib's public correctness theorem is used unchanged. Its scalar implementation
+accepts an array but keeps intermediate matrices as functions; the materialized
+version avoids repeated entry evaluation. A separate 24-case Python control
+(dimensions 0..7 modulo 19) matched independent permutation determinants and
+checked the call-graph recurrence. Larger recurrence counts in that control
+are not Lean runtime measurements. No end-to-end runtime result is inferred from it.
+
+The pinned Lean 4.35.0 and dependencies are unchanged. No proof limits, axioms
+or native proof trust were added. Failed scratch attempts are preserved, including
+finite-index normalization, adjugate packing and dependent array-view rewriting.
+The preliminary probe depending on an internal Mathlib theorem was replaced
+before execution with a proof using the public API.
+
 ## Outcome
 
 The next useful move is not an unrestricted SAT sweep. It is a staged attempt to find a **compressible invariant of the exact boundary tensors** produced by the hashed prime-field ECDLP encoding. The first decisive study is a boundary-tensor flattening-rank census against topology-preserving rewired nulls. It can reject the most direct version of the low-rank hypothesis cheaply, and a positive result tells us which contraction engine to build.
