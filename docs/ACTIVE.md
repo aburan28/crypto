@@ -25,7 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [x] Keep curve-names green: the gb-baseline refresh rewrote `K_0/2^31` into benchmarks/gb-baseline/REPORT.md from panel.json's label; label now uses the slug icv1-f2m31-tm90707-c95f16f5 (Claude Code, 2026-12-02, branch claude/bn254-curve-srpgkl)
+- [ ] Compile paired coordinate selection (Codex, started 2026-12-02, branch codex/ecdlp-coordinate-choice-20261202) PR #6638.
+
 - [ ] Compose coordinate-driven point selectors (Codex, started 2026-12-02, branch codex/ecdlp-composed-selectors-20261202) PR #6637.
 
 - [ ] Compile point branch flags from coordinate tests (Codex, started 2026-12-02, branch codex/ecdlp-point-branch-flags-20261202) PR #6636.
