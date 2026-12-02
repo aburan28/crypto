@@ -24,7 +24,7 @@ Previous pinned goal: Develop and independently validate a Rust index-calculus m
 Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrough for the DLP in Jacobians of genus g >= 2 hyperelliptic curves over prime fields: a measured, fully charged improvement in exponent or constant over the lab's best index calculus, and over matched rho where IC already wins. Targets: genus 3 prime-order Jacobians (exponent 1 via a transfer to a plane quartic and Diem's index calculus, against 4/3 for double large prime and 3/2 for rho), genus 2 (no known IC beats rho's exponent, so constants and structure), and the genus-g exponent ladder. (Owner, 2026-11-20. Previous goal, kept for reference: subexponential IC for ordinary elliptic curves over prime fields.)
 
 ## Active items
-- [ ] Profile and tune S59 prime-field F4 reduction (Codex, started 2026-12-02, branch codex/s59-f4-dense-reduction).
+- [x] Profile and tune S59 prime-field F4 reduction (Codex, completed 2026-12-02, PR #6505). The fixed-worker repeated registry replay gained 28.5% throughput and used 63.7% less peak RSS. [pcc:unverified]
 
 - [x] Promote workspace findings into crypto: land the trunk findings whose home is this repository (point-decomposition / root-splitting techniques as Rust modules with tests, and the staged `outbox/crypto/research/` deliverables), with provenance and standing; no speed claim (Claude Code, started 2026-12-02, completed 2026-12-02, branch claude/promote-findings-crypto-repos-dizdqn, tracking PR #6490 merged, work PR #6493; landed: `t2_rootfind` deterministic T2 root splitter, Semaev S_m diagonal test, `research/vertical_isogeny_rarity_20261119/`; ledger in workspace `docs/notes/promotion-ledger-20261202/`)
 
