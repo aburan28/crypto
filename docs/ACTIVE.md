@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Add a native, checkpoint-safe external-CAS export and replay-preparation path for the merged coordinate-degree study, covering the frozen coordinate systems without executing the gated F4 panel or promoting static degree inventories to solving-degree measurements (Codex, started 2026-12-02, branch codex/ic-coordinate-degree-cas-replay-20261202)
+- [ ] Add a native, checkpoint-safe external-CAS export and replay-preparation path for the merged coordinate-degree study, covering the frozen coordinate systems without executing the gated F4 panel or promoting static degree inventories to solving-degree measurements (Codex, started 2026-12-02, branch codex/ic-coordinate-degree-cas-replay-20261202, draft PR #6630)
 
 - [ ] Preregister and test whether the actual Prime31 S5 first-resultant operator in the Dickson quotient has a block minimal generator or balanced off-diagonal ranks whose total one-target state grows strictly below four, with exact zero-query/witness/miss accounting and no pair tensor, S3, or cross-target amortization (Codex, started 2026-12-02, continuation branch codex/pplus-s5-block-krylov-exp-20261202, draft PR #6626 after auto-merged tracking PR #6625)
 
