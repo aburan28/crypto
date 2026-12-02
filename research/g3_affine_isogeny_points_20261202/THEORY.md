@@ -83,7 +83,9 @@ coprime to `m`: `injOn_of_coprime`, `dlog_transfer_iff` and
 reports PASS on 7 theorems, which use the standard axioms only
 (`lean/RECEIPT.md`). The geometric inputs remain hypotheses there: `Φ` is an
 `F_p`-isogeny, it maps `J(F_p)` into `B(F_p)`, and `ker Φ ⊆ J[2]`. The
-fidelity table is in `lean/PROOF_MAP.md`. Standing `[pcc:unverified]`.
+fidelity table is in `lean/PROOF_MAP.md`. Standing `[pcc:unverified]`; pcc
+claim `PCC-20261202-e9c501` binds both endpoints and becomes citable once the
+`sign` job on `main` has signed its verdict.
 
 **Consequence.** When `B = Jac(X)` for a plane quartic `X/F_p`, Diem's line-sieve
 index calculus solves the image DL in heuristic `Õ(p^1)` (`d = 4`, `q ≫ d`),
