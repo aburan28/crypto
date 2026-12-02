@@ -2140,3 +2140,54 @@ binary-machine simulation. Outer length and top width remain loaded.
 Failed conjunction-elaboration attempts are retained; the bound and executing
 expressions were unchanged. The focused integrated build passed9726jobs.
 The full audit for the six input and nine compiler laws remains pending.
+
+### Numeric width cost and full parameter loader (2026-12-02)
+
+The completed input/compiler audit at local
+`d9ebebff09fc6d5710073baf42afad6de5344acc` contains 2276 declarations:
+15 named additions and two generated equations against the preceding 2259,
+with no removals or trusted exceptions. All 17 archived logs passed SHA-256
+round-trip checks. The corresponding published source is merged PR #6536,
+`1faac51956c12adc5c89e5e5c24315dac5013bad`; outcome `O-42dcdd14e44e`.
+This supersedes the pending-audit status above for those input/compiler laws.
+
+`ECDLPWidthCost` applies the existing arithmetic and power-loop bounds to
+unchanged `edgeL0v`. For `r ≤ n` and `L ≤ 10*n`, put
+`J=3*(48+10*n)^8` and
+`R=(J+1)^3+2000000*(n+1)*(40*n+4)+4*(40*n+4)+4`.
+With the scheduled parameters in registers 5, 6, 7 and `sOf L` in register 11,
+`edgeL0v_bdd_uniform` bounds intermediate values by `3*(R+1)^2`;
+`edgeL0v_cost_uniform` applies the existing `cost_le_of_Bdd` and depth bound
+100 to give `(64*(3*(R+1)^2+1)^3)^100`. There is no `EdgeReq` or execution-cost
+premise. The large fixed degree is an asymptotic envelope, not a practical
+runtime estimate. [pcc:unverified]
+
+In `ECDLPTopLoaderCost`, `Factoring.Aux.topSet_scheduled_cost` charges the original five-output `topSet q`, including `K^G`.
+It reuses `uni_exp`'s bound for `lvlV(Kb K0u (ellOf n))` and `topSet_spec`;
+normalization gives coefficient `5*64^5+11` and degree 15 in `lvlV+1`.
+Existing `pow_absorb` then gives, for every positive `k`, a constant `C`
+independent of `n`, register `q`, other store contents and edge arity, with
+command cost at most `C*2^(n/k)`. Scheduled `K` must already be loaded at `q`,
+where `q<5` or `10≤q` and `q<999`. [pcc:unverified]
+
+| Instance-gate field | Existing assembly and remaining work |
+|---|---|
+| Structure | Existing `Ex/Bdd/cost`, `Cmd.run`, `St`, `edgeL0v` and `topSet` |
+| Theorems used unchanged | `B_pow2`, arithmetic `Bdd` laws, `cost_le_of_Bdd`, `edgeL0v_dp`, `topSet_spec`, `uni_exp`, `pow_absorb` |
+| Missing law and owner | Generic `Factoring.Aux.Ex.width_fraction_bdd`; upstream candidate for crypto-lean |
+| Instance | Numeric `ECDLP.L72.edgeL0v_bdd_numeric`, then actual scheduled family parameters |
+| Assembly probe | Four width laws and one loader endpoint pass standalone with standard axioms |
+| Inheritance | Width syntax matches the generic arithmetic bound definitionally; power loops inherit `B_pow2`; loader semantics and preservation remain those of `topSet_spec` |
+| Remaining composition | Compute/load scheduled K and scale, compose width with the caller, account for construction and bit simulation, complete collector/recovery |
+
+| Claim scope | Declaration | Limit of the statement | Receipt |
+|---|---|---|---|
+| Generic arithmetic intermediate envelope | `width_fraction_bdd` | Five component `Bdd` premises | Standalone standard-axiom check |
+| Actual numeric width envelope | `edgeL0v_bdd_numeric` | Loaded register and U/W product bounds | Standalone standard-axiom check |
+| Uniform family width cost | `edgeL0v_bdd_uniform`, `edgeL0v_cost_uniform` | Parameter/scale registers loaded; source cost | Standalone standard-axiom checks |
+| Full parameter-loader rate | `topSet_scheduled_cost` | K loaded; command cost, not complete solver | Standalone standard-axiom check |
+
+The five new laws are outside the completed 2276-declaration audit. Their
+integrated build passed (9728 jobs); the final audit is pending. No source algorithm, statement,
+axiom policy or proof limit changed to close these proofs. Failed power
+normalization and inequality-tactic attempts are preserved separately.
