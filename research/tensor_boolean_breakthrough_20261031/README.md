@@ -977,6 +977,53 @@ axioms, or native proof trust are added. The original passing semantic probe
 is retained; its deprecated tactic names were replaced in the passing extended
 probe. These results do not establish the full ECDLP algorithm or its cost.
 
+### Executed ePoly arithmetic (2026-12-02)
+
+`ECDLPExponentPolynomialCost` evaluates the existing NetFamily.ePoly formula
+with inputs n, K, g, mb and nodes(n) in scalar registers 0 through 4. It uses
+the checked logarithm expression through an ordinary Ex.lett binding. With
+each input at most R, every intermediate value is at most `512*(R+1)^2`,
+and actual source cost is bounded by
+`(64*(512*(R+1)^2+1)^3)^dp(ePolyE)`. The expression depth is fixed.
+Computing the five inputs, zP/chain arithmetic and the outer schedule are not
+included in this bound.
+
+The structures above are Ex, Ex.Bdd and NetFamily.ePoly. Existing theorems used
+as stated are eval_lett, eval_log2E, log2E_bdd, B_lett, B_add, B_mul and
+cost_le_of_Bdd. ePolyE is a direct composition of add/mul/lett with log2E;
+its logarithm argument is the original `mb+16*n+K+g+nodes(n)+64`.
+The complete six-law scratch probe and integrated build (9720 jobs) pass. All six named axiom checks use only standard axioms; full strict audit is pending.
+No existing expression for this formula was found in the pinned owner or study.
+
+| Declaration | Kind / owner | Inheritance and consumer |
+| --- | --- | --- |
+| eval_log2E_lett | Generic law, Factoring.Aux.Ex | eval_lett and eval_log2E; formula evaluation |
+| log2E_lett_bdd | Generic law, Factoring.Aux.Ex | B_lett and log2E_bdd; formula value bound |
+| ePolyE | Composed definition, ECDLP.L60.NetFamily | Existing arithmetic and bound logarithm; same ePoly formula |
+| eval_ePolyE | Generic law, ECDLP.L60.NetFamily | Constructor evaluation plus exact logarithm |
+| ePolyE_bdd | Instance obligation, ECDLP.L60.NetFamily | Input bounds, logarithm argument <=20*R+64 and existing Bdd constructor laws |
+| ePolyE_cost_polynomial | Endpoint, ECDLP.L60.NetFamily | cost_le_of_Bdd applied unchanged |
+| eval_ePolyE_family | Endpoint, ECDLP.L60.NetFamily | eval_ePolyE and the single nodes input equality |
+
+All declarations are upstream candidates in the indicated owners. The proof
+chain identifies the expression value, bounds the logarithm argument and each
+arithmetic operation, then applies the existing cost theorem. Opening ePolyE
+exposes its constructor contracts at the evaluation and boundedness consumers;
+no previous composite law could supply the missing expression. Repeated
+logarithm binding is handled once in the two generic laws above.
+
+| Claim | Lean theorem | Scope difference / remaining work | Receipt |
+| --- | --- | --- | --- |
+| Exact original ePoly formula | eval_ePolyE_family | Input register 4 must equal nodes(n); input computation excluded | Complete scratch probe, build (9720 jobs) and six named axiom checks pass; full audit pending |
+| Fixed polynomial source cost | ePolyE_cost_polynomial | Polynomial in numeric input envelope R; full schedule and input bounds still open | Complete scratch probe, build (9720 jobs) and six named axiom checks pass; full audit pending |
+
+Lean 4.35.0 and pinned dependencies are unchanged. Both failed scratch attempts
+are preserved: an incorrect update-lemma name and tactic grouping during
+conjunction splitting. Neither changed the statement, expression or bound.
+The earlier logarithm full audit was interrupted by a workspace restart; its
+partial logs are preserved. The restarted full gate will cover both modules
+and compare against the completed PASS 2105 inventory.
+
 ## Outcome
 
 The next useful move is not an unrestricted SAT sweep. It is a staged attempt to find a **compressible invariant of the exact boundary tensors** produced by the hashed prime-field ECDLP encoding. The first decisive study is a boundary-tensor flattening-rank census against topology-preserving rewired nulls. It can reject the most direct version of the low-rank hypothesis cheaply, and a positive result tells us which contraction engine to build.
