@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Compile point branch flags from coordinate tests (Codex, started 2026-12-02, branch codex/ecdlp-point-branch-flags-20261202).
+- [ ] Compile point branch flags from coordinate tests (Codex, started 2026-12-02, branch codex/ecdlp-point-branch-flags-20261202) PR #6636.
 
 - [ ] Compile coordinate-based point-addition selectors (Codex, started 2026-12-02, branch codex/ecdlp-coordinate-selectors-20261202) PR #6632.
 
