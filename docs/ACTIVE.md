@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Test whether the rank-15 actual S5 polar retains bounded Toeplitz/Hankel displacement generators through the first norm-one-torus special resultant and a subquadratic second elimination; require an explicit one-target recurrence with growth base below 4, exact witness/miss replay, and no pair tensor, S3 oracle, or cross-target amortization (Codex, started 2026-12-02, branch codex/pplus-s5-special-resultant-20261202, tracking PR #6558 merged, continuation PR #6565)
+
 - [ ] Preregister and implement a multi-K, multi-seed natural two-summand relation capture that records complete accept/reject custody, runs to fixed terminal budgets independent of success, and measures balanced-circuit, target-projection, projected-rank, and target-uniqueness stopping laws (Codex, started 2026-12-02, branch codex/natural-cycle-scaling-20261202, draft PR #6562; registration PR #6559 merged). [pcc:unverified]
 - [ ] Investigate LFD-PF-COUPLED-DIVISORS with degree-one/two cancelling residual divisors against matched S3 and Nagao baselines, including verified relations, cost accounting, scaling experiments, and the S59 admission decision (Codex, started 2026-12-02, branch codex/lfd-pf-coupled-divisors-20261202, PR #6557)
 
@@ -1272,3 +1274,5 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Integrate canonical tagged-answer parsing and accepted-position source contracts (33 named laws; focused build and full audit passed; PR #6550, https://github.com/isogeny-labs/crypto/pull/6550).
 
 - [x] Compose stored-history parsing and accepted-position execution — [PR #6551](https://github.com/isogeny-labs/crypto/pull/6551), 28 named laws; full audit passed 2537 declarations with zero trusted exceptions.
+
+- [x] Integrate initialized scheduled driver history-record execution (Codex, 2026-12-02; [PR #6563](https://github.com/isogeny-labs/crypto/pull/6563); 15 named laws; focused build and 2,555-declaration audit passed).
