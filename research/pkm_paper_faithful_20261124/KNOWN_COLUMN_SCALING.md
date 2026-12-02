@@ -1327,3 +1327,38 @@ all land, and the diverging step sizes put that at risk. The realistic paths
 to the datum are a research-grade change (pair selection or a modular
 degree-of-regularity criterion) or patience on the current run — which
 continues, now solo.
+
+## The block-size lever: adaptive `per_task`, and the m = 6 restart (v2)
+
+The m = 6 run's 2 G/s collapse (vs 16–33 G/s cache-resident) was diagnosed to
+the S-row block size: `per_task` was cache-sized (`2¹⁸` bytes of accumulators
+→ **4 rows per block** at `nq = 678 k`), so every block streamed the whole
+tens-of-GB `B'` to reduce 4 rows — hundreds of MB of `B'` traffic per row.
+The fix grows the block under a per-task *memory* budget (`2²⁸` bytes → 49
+rows at that `nq`, ~3.8 GB of accumulators across threads) — but **only when
+`B'` is large**, because the first attempt (unconditional memory-sized
+blocks) was measured 2.4× *slower* at (5,3) (3479 s solo vs 1453 s): when
+`B'` fits RAM, accumulator cache-locality dominates and small blocks win.
+The shipped rule is adaptive: cache-sized blocks while the estimated
+`B'` (`n_piv·nq/2·4` B) is under 8 GB, memory-sized above.
+
+Validation (the per-row subtraction set is block-size independent, so the
+work must be identical — and is, to the last digit):
+
+| run | result | work |
+|:--|:--|:--|
+| (4,3), adaptive (cache path) | `D=7`, cols 23409, identical | 90,983,561,499 — identical |
+| (5,3), memory blocks (first attempt) | `D=8`, cols 300163, identical | 47,656,342,652,818 — identical |
+
+The harness restart killed the original m = 6 run at **547 T over 72 steps**
+(no result; no checkpointing) — about 2.6 % of the Model-A projection. It was
+relaunched from zero with the adaptive binary (`m6v2.txt`, 30-day budget,
+solo, traced). The reading that matters: once its steps grow past the 8 GB
+`B'` threshold (~step 60 by the old run's shape), the throughput should hold
+near the cache-resident 10–30 G/s instead of collapsing to 2 — if it does,
+the projection falls from ~246 days toward ~2–4 weeks; if it still
+collapses, the binding constraint is elsewhere and the run says so.
+
+`cost_fit.py`'s work dataset is unaffected: the block size changes neither
+the subtraction set nor the result, and every recorded point was produced
+with cache-sized blocks (the adaptive rule selects them at those sizes).

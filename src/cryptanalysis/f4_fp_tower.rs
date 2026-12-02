@@ -3629,8 +3629,19 @@ pub(crate) fn eliminate(
     let mut leads: Vec<u32> = Vec::new();
     // A task reduces a block of rows together, one reducer at a time, so
     // that each dense row it reads is read once per block rather than once
-    // per row. The block's accumulators are sized to stay in cache.
-    let per_task = ((1usize << 18) / (8 * nq.max(1))).clamp(4, 64);
+    // per row. The block is cache-sized while `B'` is small enough that
+    // streaming it per block is cheap; when `B'` is large the binding cost
+    // is that stream, so the block grows to a per-task *memory* budget and
+    // amortises `B'` over more rows. The subtractions each row takes are
+    // the same whatever the block size; the final echelon too.
+    let b_prime_bytes = piv_leads.len().saturating_mul(nq) / 2 * 4;
+    let cache_rows = ((1usize << 18) / (8 * nq.max(1))).clamp(4, 64);
+    let mem_rows = ((1usize << 28) / (8 * nq.max(1))).clamp(4, 256);
+    let per_task = if b_prime_bytes > 8 << 30 {
+        mem_rows.max(cache_rows)
+    } else {
+        cache_rows
+    };
     let chunk = per_task * 2 * rayon::current_num_threads().max(1);
     type Reduced = (Vec<(Option<Vec<u64>>, bool, Vec<u32>)>, u64);
     let all: Vec<usize> = (0..n_s).collect();
