@@ -2191,3 +2191,64 @@ The five new laws are outside the completed 2276-declaration audit. Their
 integrated build passed (9728 jobs); the final audit is pending. No source algorithm, statement,
 axiom policy or proof limit changed to close these proofs. Failed power
 normalization and inequality-tactic attempts are preserved separately.
+
+### Actual setup composed with the computed caller (2026-12-02)
+
+The width/loader audit at local
+`2a54430ca8b8e87f9febfacd8357dda075fb0c8b` passed 2282 declarations:
+five named additions and one generated `Xs.eq_1`, with no removals against
+2276. Nine logs passed SHA-256 archive checks. Published source is
+`4c5056acd72dd7fb138010d308222d96f9264858` in merged PR #6538;
+outcome `O-b84c50987691`. This supersedes the pending status above for
+those five laws, not the subsequent composition.
+
+`TensorBoundaryBounds.setupWidthPrefix` in `ECDLPSetupWidth` is the original six-command setup through width:
+scale to11, level to307, computed K to43, copy43 to316, the full five-output
+`topSet43`, and actual `edgeL0v` to12. Its specification supplies the original
+family top width, retains input0 and level307, and preserves arrays.
+No parameter or width is assumed preloaded at this endpoint. Its command
+cost is at most `P+Q+T+Wwidth+5`: P is the checked scale/level prefix,
+Q the numeric K computation, T the full topSet bound, and Wwidth the
+checked uniform width bound. The5 accounts for the copy's one unit and
+four additional sequencing nodes. [pcc:unverified]
+
+`TensorBoundaryBounds.setup_chain_caller_spec` in `ECDLPSetupChainCaller`
+composes this setup with the existing compiled `zCE` at input0,width12,
+binding13 and its explicit temporary-register bound. Given only `r≤n`
+and initial register0 equal to n, output0 is the original family
+`zC(ellOf n,n)`, arrays are preserved, and command cost is at most
+`P+Q+T+Wwidth+Cchain+6`. The sixth unit is the new sequencing node.
+The explicit formulas appear in the Lean theorem; Cchain is the previously
+checked computed-caller bound. [pcc:unverified]
+
+This computes an exponent parameter. It does not return a discrete
+logarithm. The command family is indexed by n, including its expression
+depth and logarithm budget. Constructing and encoding that command family,
+bit simulation, the complete collector, and final recovery remain open.
+
+| Assembly field | Inheritance and scope |
+|---|---|
+| Structure | Existing `Cmd.run`, `St`, `vw`, `cset`, `Ex.comp`, family `Ltop/zC` |
+| Source | Original first six commands of `UniEngine.setup`, followed by the existing checked caller |
+| Existing laws | `setup_search_prefix_spec`, `kbE_bdd/dp_kbE/vb_kbE/eval_kbE`, `vw_cset/vw_copy`, `topSet_spec`, `eval_vw/eval_edgeL0v`, `edge_zCE_comp_spec` |
+| Missing generic law | `Cmd.run_seq_of_results`, in the command namespace, composes two opaque execution-result equalities; upstream candidate |
+| State assembly | Witness each actual execution result, then inherit register updates, array preservation and component costs |
+| Fidelity | Real command-cost bounds with setup computed; n-indexed construction and whole-solver obligations remain separate |
+
+| Claim | Declaration | Exact limitation | Current evidence |
+|---|---|---|---|
+| Compute/load K | `UCost.scheduled_k_loader_spec` | Level already in307; exact low-register update and arrays | Standalone, standard axioms |
+| Compile/load actual width | `edge_width_loader_spec` | Parameter/scale registers loaded locally | Standalone, standard axioms |
+| Compose opaque results | `Cmd.run_seq_of_results` | Generic command sequencing | Standalone, no axioms |
+| Compute setup from input length | `setup_width_prefix_spec` | r bounded by input length; six-command prefix only | Standalone, standard axioms |
+| Setup and exponent caller | `setup_chain_caller_spec` | Initial0=n and r≤n; indexed command family | Standalone, standard axioms |
+
+Nested reducible states caused recursion/heartbeat failures in early
+assembly attempts. Naming the actual results with equality witnesses kept
+the component executions opaque; normalizing cost aliases then closed the
+arithmetic. Original commands, statements and proof limits were retained.
+The failed sources/logs are preserved. A failed Lean exit was never accepted
+on the strength of its subsequent printed axiom output.
+
+The integrated setup/caller build passed (9730 jobs). These five new laws
+are outside the completed2282 audit; their final project audit is pending.
