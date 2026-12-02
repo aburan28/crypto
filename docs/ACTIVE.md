@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Integrate compiled nonvertical point doubling and audit tangent arithmetic (Codex, started 2026-12-02, branch codex/ecdlp-double-circuit-20261202) PR #6623.
+
 - [x] LEAD-TRF-nongalois-rcf-tnfs-base: non-Galois ray class fields of Q(sqrt(-3)) (incl. H_39: y^8-2y^6-3y^5+3y^4+3y^3-2y^2+1) as TNFS/exTNFS base fields for the GF(p^12) target of BN254 and BLS12-381; score alpha / Murphy-E / norm size at matched degree against the current best Galois/CM poly pairs; distinct from killed MP-number_theory-2 (ray-class Artin symbol, relabelling) and barrier IDEA-20261109-5c783a (PR #3243); no sieve run, no speed claim (Claude Code, started and completed 2026-12-02, branch claude/magical-fermat-9ibbe5, PR #6619; CLOSED at gate G2: no candidate field is inert mod either prime, because p ≡ 1 mod 3 splits in Q(sqrt(-3)) and every ray class field contains it; controls passed; research/nongalois_rcf_tnfs_20261202/) [pcc:unverified]
 
 - [ ] T23 SGGM δ-census: per-IC-arm decomposable fraction δ from committed relation records, 1/δ printed beside matched rho as an in-model kill test (ePrint 2026/384) (Claude Code, started 2026-12-02, branch claude/inspiring-archimedes-jy4ro8)
