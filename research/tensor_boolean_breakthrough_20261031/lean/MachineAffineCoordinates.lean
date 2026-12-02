@@ -95,6 +95,52 @@ theorem compileAffineCoordinates_field {width N : ℕ} [NeZero N] (f t : ℕ) (l
       PrimeModularGates.modSubWord_value XA _ hc har hx]
     simp only [PrimeModularGates.wordValueMod,PrimeModularGates.wordNat]
 
+theorem compileAffineCoordinates_point_add_nonvertical {width N : ℕ} [Fact N.Prime] [NeZero N]
+    (W : WeierstrassCurve.Affine (ZMod N)) (hW : W.a₁ = 0 ∧ W.a₂ = 0 ∧ W.a₃ = 0)
+    (f t : ℕ) (lr xa xb ya mi : List ℕ) (wires : List Bool)
+    (l XA XB YA : PrimeModularGates.Word width) (yB : ZMod N)
+    (hf : wires.getD f false = false) (ht : wires.getD t false = true)
+    (hl : readOutputs wires lr = l.val) (ha : readOutputs wires xa = XA.val)
+    (hb : readOutputs wires xb = XB.val) (hy : readOutputs wires ya = YA.val)
+    (hm : readOutputs wires mi = (PrimeModularGates.ofNatWord width N).val)
+    (hc : 2*N ≤ 2^width) (hlr : PrimeModularGates.wordNat l < N)
+    (har : PrimeModularGates.wordNat XA < N) (hbr : PrimeModularGates.wordNat XB < N)
+    (hyr : PrimeModularGates.wordNat YA < N)
+    (hA : W.Nonsingular (PrimeModularGates.wordValueMod N XA) (PrimeModularGates.wordValueMod N YA))
+    (hB : W.Nonsingular (PrimeModularGates.wordValueMod N XB) yB)
+    (hnv : ¬(PrimeModularGates.wordValueMod N XA = PrimeModularGates.wordValueMod N XB ∧
+      PrimeModularGates.wordValueMod N YA = W.negY (PrimeModularGates.wordValueMod N XB) yB))
+    (hsl : PrimeModularGates.wordValueMod N l = W.slope
+      (PrimeModularGates.wordValueMod N XA) (PrimeModularGates.wordValueMod N XB)
+      (PrimeModularGates.wordValueMod N YA) yB) :
+    let out := fun r => (PrimeModularGates.decode
+      (readOutputs (eval (compileAffineCoordinates f t lr xa xb ya mi).gates wires)
+        ((compileAffineCoordinates f t lr xa xb ya mi).outputs r)) : ZMod N)
+    ∃ hS : W.Nonsingular (out 0) (out 1),
+      Point.some (out 0) (out 1) hS = Point.some _ _ hA + Point.some _ _ hB := by
+  let out := fun r => (PrimeModularGates.decode
+    (readOutputs (eval (compileAffineCoordinates f t lr xa xb ya mi).gates wires)
+      ((compileAffineCoordinates f t lr xa xb ya mi).outputs r)) : ZMod N)
+  have hxy := compileAffineCoordinates_field f t lr xa xb ya mi wires l XA XB YA
+    hf ht hl ha hb hy hm hc hlr har hbr hyr
+  have hx : out 0 = PrimeModularGates.wordValueMod N l * PrimeModularGates.wordValueMod N l -
+      PrimeModularGates.wordValueMod N XA - PrimeModularGates.wordValueMod N XB := hxy.1
+  have hy' : out 1 = PrimeModularGates.wordValueMod N l *
+      (PrimeModularGates.wordValueMod N XA-out 0) - PrimeModularGates.wordValueMod N YA := hxy.2
+  have hxadd : out 0 = W.addX (PrimeModularGates.wordValueMod N XA)
+      (PrimeModularGates.wordValueMod N XB) (PrimeModularGates.wordValueMod N l) := by
+    rw [hx, addX, hW.1, hW.2.1]
+    ring
+  have hyadd : out 1 = W.addY (PrimeModularGates.wordValueMod N XA)
+      (PrimeModularGates.wordValueMod N XB) (PrimeModularGates.wordValueMod N YA)
+      (PrimeModularGates.wordValueMod N l) := by
+    rw [hy', hx, addY, negY, negAddY, addX, hW.1, hW.2.1, hW.2.2]
+    ring
+  change ∃ hS : W.Nonsingular (out 0) (out 1),
+    Point.some (out 0) (out 1) hS = Point.some _ _ hA + Point.some _ _ hB
+  rw [hxadd, hyadd, hsl]
+  exact ⟨nonsingular_add hA hB hnv, (Point.add_some hnv).symm⟩
+
 theorem compileAffineCoordinates_point_add {width N : ℕ} [Fact N.Prime] [NeZero N]
     (W : WeierstrassCurve.Affine (ZMod N)) (hW : W.a₁ = 0 ∧ W.a₂ = 0 ∧ W.a₃ = 0)
     (f t : ℕ) (lr xa xb ya mi : List ℕ) (wires : List Bool)
@@ -117,28 +163,9 @@ theorem compileAffineCoordinates_point_add {width N : ℕ} [Fact N.Prime] [NeZer
         ((compileAffineCoordinates f t lr xa xb ya mi).outputs r)) : ZMod N)
     ∃ hS : W.Nonsingular (out 0) (out 1),
       Point.some (out 0) (out 1) hS = Point.some _ _ hA + Point.some _ _ hB := by
-  let out := fun r => (PrimeModularGates.decode
-    (readOutputs (eval (compileAffineCoordinates f t lr xa xb ya mi).gates wires)
-      ((compileAffineCoordinates f t lr xa xb ya mi).outputs r)) : ZMod N)
-  have hxy := compileAffineCoordinates_field f t lr xa xb ya mi wires l XA XB YA
-    hf ht hl ha hb hy hm hc hlr har hbr hyr
-  have hx : out 0 = PrimeModularGates.wordValueMod N l * PrimeModularGates.wordValueMod N l -
-      PrimeModularGates.wordValueMod N XA - PrimeModularGates.wordValueMod N XB := hxy.1
-  have hy' : out 1 = PrimeModularGates.wordValueMod N l *
-      (PrimeModularGates.wordValueMod N XA-out 0) - PrimeModularGates.wordValueMod N YA := hxy.2
-  have hstep : ECDLP.L30.StepC W (PrimeModularGates.wordValueMod N XA)
-      (PrimeModularGates.wordValueMod N YA) (PrimeModularGates.wordValueMod N XB) yB
-      ((PrimeModularGates.wordValueMod N XB-PrimeModularGates.wordValueMod N XA)⁻¹)
-      (PrimeModularGates.wordValueMod N l) (out 0) (out 1) := by
-    refine ⟨inv_mul_cancel₀ (sub_ne_zero.mpr hne.symm), ?_, ?_, ?_⟩
-    · rw [hsl,W.slope_of_X_ne hne,← neg_sub (PrimeModularGates.wordValueMod N XA)
-        (PrimeModularGates.wordValueMod N XB),← neg_sub (PrimeModularGates.wordValueMod N YA) yB,
-        inv_neg,neg_mul_neg,div_eq_mul_inv]
-    · rw [hx,addX,hW.1,hW.2.1]
-      ring
-    · rw [hy',addY,negY,negAddY,addX,hW.1,hW.2.1,hW.2.2,hx]
-      ring
-  exact ((ECDLP.L30.stepC_iff W hA hB _ _ (out 0) (out 1)).mp hstep).2.2.2
+  exact compileAffineCoordinates_point_add_nonvertical W hW f t lr xa xb ya mi wires
+    l XA XB YA yB hf ht hl ha hb hy hm hc hlr har hbr hyr hA hB
+    (fun h => hne h.1) hsl
 
 theorem compileAffineCoordinates_lengths (f t : ℕ) (lr xa xb ya mi : List ℕ)
     (ha : xa.length = lr.length) (hb : xb.length = lr.length)
