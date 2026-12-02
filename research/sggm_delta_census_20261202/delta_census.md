@@ -166,4 +166,13 @@ Caveat: The EC statement of ePrint 2026/384 could not be extracted (research/lit
 - `native_tournament_pilot` ((component/diagnostic section)): relation counts without a sampled-target denominator in leaderboard.json; no table A-C row; not censused
 - `n83_image_closed_degree2_diagnostic` (image-closed fiber): useful_relation_probability = 0 recorded (structural rejection): delta = 0, 1/delta = inf > sqrt(r); trivially flagged, no sampled denominator
 
-Summary: 131 arm-rows censused; flagged (point) 2; flagged (robust) 2.
+## Flags from the exact ceiling (no sampling)
+
+delta_exact_upper = round-5 `decomposition_probability_ceiling_exact` + sum_{j<m} C(B+j-1,j)/r (B = signed base points). A = generic automorphisms.
+
+| curve | arm | delta_exact_upper | 1/delta | sqrt r | sqrt(r/A) | flag | flag, sqrt(r/A) | flag, 1/(A delta) |
+|:--|:--|--:|--:|--:|--:|:--|:--|:--|
+| icv1-f2m15-t131-ed7256f0 | mitm_m2_negfold_walk_balanced | 0.00435 | 230 | 128 | 90.3 | True | True | True |
+| icv1-f2m18-t393-d2c04152 | mitm_m2_negfold_walk_balanced | 0.00523 | 191 | 181 | 128 | True | True | False |
+
+Summary: 131 arm-rows censused; flagged (point) 2; flagged (robust Wilson) 2; flagged (exact ceiling, no sampling) 2.
