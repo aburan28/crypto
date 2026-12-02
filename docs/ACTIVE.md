@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Verify complete point-adder wire references (Codex, started 2026-12-02, branch codex/ecdlp-point-reference-validity-20261202).
+- [ ] Verify complete point-adder wire references (Codex, started 2026-12-02, branch codex/ecdlp-point-reference-validity-20261202) PR #6642.
 
 - [ ] Compile paired coordinate selection (Codex, started 2026-12-02, branch codex/ecdlp-coordinate-choice-20261202) PR #6638.
 
