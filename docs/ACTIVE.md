@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] T23 SGGM δ-census: per-IC-arm decomposable fraction δ from committed relation records, 1/δ printed beside matched rho as an in-model kill test (ePrint 2026/384) (Claude Code, started 2026-12-02, branch claude/inspiring-archimedes-jy4ro8)
+
 - [ ] Integrate compiled chord point addition with explicit arithmetic, wire validity and execution contracts (Codex, started 2026-12-02, branch codex/ecdlp-chord-circuit-20261202; PR #6607; focused scratch checks passed, integration audit pending)
 
 - [ ] Complete the preregistered LFD-PF coupled-divisor experiment: v2 witness/accounting repairs and the isolated L2 route are frozen before data at instrument commit `ea4004e1`; execute the matched three-size panel once, independently replay it, and publish every outcome (Codex, resumed 2026-12-02, continuation branch `codex/lfd-pf-coupled-divisors-v3-20261202`, draft PR #6609; provider merged tracking PRs #6599 and #6601 before the implementation landed)
