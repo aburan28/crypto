@@ -96,6 +96,9 @@ pub struct F4Progress {
     pub degree: u32,
     pub rows: usize,
     pub columns: usize,
+    /// Stored nonzero coefficients in the sparse matrix at this event.
+    /// Zero for begin/complete events, where no single matrix is in scope.
+    pub nonzeros: usize,
     pub productive_degree: u32,
     pub field_multiplications: u64,
     pub elapsed_ms: f64,
@@ -1337,7 +1340,7 @@ pub struct F4Options {
 /// staircase and run-log modes are refused while limits are enabled: those
 /// paths do not yet have allocation admission. The recursive visitor refuses
 /// trace pools and sibling batching for the same reason.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 pub struct F4ResourceLimits {
     /// Pending and above-degree pairs plus the temporary GM candidates,
     /// before product/chain criteria can discard those candidates.
@@ -7788,6 +7791,7 @@ fn f4_with_visit_account(
         degree: 0,
         rows: input.len(),
         columns: 0,
+        nonzeros: 0,
         productive_degree: 0,
         field_multiplications: 0,
         elapsed_ms: 0.0,
@@ -7804,6 +7808,7 @@ fn f4_with_visit_account(
         degree: report.degree_reached,
         rows: report.max_rows,
         columns: report.max_cols,
+        nonzeros: 0,
         productive_degree: report.solving_degree_max,
         field_multiplications: report.field_ops,
         elapsed_ms: report.ms,
@@ -9175,6 +9180,7 @@ fn f4_with_arithmetic(
             degree: d,
             rows: sparse.len(),
             columns: n_cols,
+            nonzeros: sparse.iter().map(Vec::len).sum(),
             productive_degree: learned.0,
             field_multiplications: field_ops_now() - ops0,
             elapsed_ms: t0.elapsed().as_secs_f64() * 1000.0,
