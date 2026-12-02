@@ -74,6 +74,17 @@ defined over `F_p`, so it maps `J(F_p) → B(F_p)` and `Φ(G) ⊂ B(F_p)` has or
 `⟨D_1⟩` gives the equivalence in (2). (3) is immediate: solve the DL in `Φ(G)`,
 return the same `k`. ∎
 
+**Lean.** The group-theoretic content of Prop 1 is kernel-checked in
+`lean/TwoPointReduction.lean` against Mathlib. The general laws cover any
+kernel that is `m`-torsion acting on a subgroup whose element orders are
+coprime to `m`: `injOn_of_coprime`, `dlog_transfer_iff` and
+`card_map_of_coprime`. The genus-3 endpoints at `m = 2`, odd `#G`, are
+`dlog_transfer_iff_two_odd` and `card_map_two_odd`. `tools/lean/proof-gate.sh`
+reports PASS on 7 theorems, which use the standard axioms only
+(`lean/RECEIPT.md`). The geometric inputs remain hypotheses there: `Φ` is an
+`F_p`-isogeny, it maps `J(F_p)` into `B(F_p)`, and `ker Φ ⊆ J[2]`. The
+fidelity table is in `lean/PROOF_MAP.md`. Standing `[pcc:unverified]`.
+
 **Consequence.** When `B = Jac(X)` for a plane quartic `X/F_p`, Diem's line-sieve
 index calculus solves the image DL in heuristic `Õ(p^1)` (`d = 4`, `q ≫ d`),
 versus `Õ(p^{4/3})` GTTD on `C` and `Õ(p^{3/2})` rho — but **only if** we can
