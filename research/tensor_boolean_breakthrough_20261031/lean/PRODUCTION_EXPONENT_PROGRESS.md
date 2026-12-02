@@ -53,3 +53,22 @@ The shared `ECDLPScaledPowerCost` module proves `Ex.scaled_pow2_bdd` from an out
 All nine laws printed only propext, Classical.choice and Quot.sound as applicable. Focused integrated build passed 9730 jobs. The numeric budget proof uses power monotonicity, linear arithmetic and multiplication; an earlier timeout was repaired without raising limits or weakening the statement. A separate positivity-tactic failure and an initially missing low-level constructor import were repaired. Failed logs are retained and are not accepted evidence.
 
 Generic expression laws remain upstream candidates. Source identities are instance obligations; uniform source cost is an endpoint of existing evaluator-cost laws. The only composite openings are the evaluator and depth lemmas. This batch does not supply the full production exponent, schedule constructor or collector theorem.
+
+
+## Complete exponent and original setup
+
+The complete expression now computes the original `ProductionExplicitExponent r n = 16 * (edgeFamily r).Zu n + 127`, including `eFam`, `ePoly`, `zC` and `zP`. Its outer lexical binding computes `mbn` once. The original setup command remains intact, including the five-output top loader. The strengthened setup interface exposes the K, G and scale registers while preserving the old theorem by projection.
+
+The full command theorem applies to every r <= n and every source state with scalar 0 equal to n. It returns the exact exponent in scalar 0, preserves arrays, and for each fixed k >= 1 has execution cost at most C * 2^(n/k), with C independent of r and the remaining initial state. This is an indexed program family: its syntax still depends on n and r.
+
+| Claim | Checked declaration | Scope |
+| --- | --- | --- |
+| Shared expression computes original exponent | `eval_edgeExponentSharedE` | Exact loaded setup values; mbn is computed |
+| Actual setup and compiler produce that value | `setup_exponent_caller_spec` | Scalar result, unchanged arrays, explicit composition cost |
+| All arithmetic evaluation costs are charged | `edgeExponentSharedE_cost_uniform` | Fixed polynomial in the outer length budget |
+| Original loader envelope is subexponential | `topSet_scheduled_envelope` | Reuses `uni_exp` and `pow_absorb`; no loader optimization |
+| Whole setup/exponent command has subexponential execution cost | `setup_exponent_caller_subexponential` | Uniform r <= n; indexed source command execution only |
+
+The arithmetic remainder is composed directly using existing subexponential sum/product laws and fixed-power closure. Failed polynomial-evaluation proof attempts were rejected; no proof limits or theorem hypotheses were weakened. The focused integrated build passed 9,745 jobs, and the new laws reported only standard axioms in standalone checks. The full-project audit passed at frozen commit `833c1f9126ec70620947aedd4338dbca74831c51`: 2,347 declarations, zero trusted exceptions, 36 named additions plus eight generated equations, and no removals from the previous 2,303. All 17 archived logs passed SHA-256 round-trip verification.
+
+This does not count runtime construction of the indexed syntax, serialize the scalar as an output bit string, or complete bit-level simulation of this new caller. The real relation collector, seed-independent round costs, recovery and final ECDLP verification remain separate obligations. No measured speedup or end-to-end breakthrough follows from this parameter-computation result.
