@@ -11319,15 +11319,16 @@ static VISIT_ACCOUNTING_CONTEXT_IDS: AtomicU64 = AtomicU64::new(1);
 /// traversal, native-driver, GM, generic normalization/explicit monic work,
 /// the admitted wide-field reducer cluster, candidate evaluation,
 /// specialization, admitted root field arithmetic, dense root coefficients,
-/// kernel-output and root-kernel heap-buffer storage, finite-domain filter
-/// buffers, retained best-root storage and owning root iterators. It cannot
-/// enter detached `'static` work. Root-kernel RNG draws/rejections,
-/// sort/dedup comparisons, deadline/loop/control work, allocator metadata and
-/// helper execution, domain indexes/hash storage and probes, symbolic/matrix
-/// construction beyond the current modeled observations, remaining
-/// allocations, and separate `jv_bitops` telemetry remain non-authoritative
-/// shadows. Narrow reducers, sibling batching and multiworker Rayon are
-/// outside the admitted profile.
+/// kernel-output storage and modeled sort/dedup comparison/word charges,
+/// root-kernel heap-buffer storage, finite-domain filter buffers, retained
+/// best-root storage and owning root iterators. It cannot enter detached
+/// `'static` work. Root-kernel RNG
+/// draws/rejections, remaining sort/dedup comparisons outside kernel output,
+/// deadline/loop/control work, allocator metadata and helper execution, domain
+/// indexes/hash storage and probes, symbolic/matrix construction beyond the
+/// current modeled observations, remaining allocations, and separate
+/// `jv_bitops` telemetry remain non-authoritative shadows. Narrow reducers,
+/// sibling batching and multiworker Rayon are outside the admitted profile.
 struct VisitAccountingContext {
     id: NonZeroU64,
     owner_thread: ThreadId,
@@ -12014,7 +12015,7 @@ impl VisitAccountingBuilder {
     fn bind_token(&mut self, token: VisitAccountingToken<'_>) {
         self.token_identity = Some(token.id());
         self.arm.accounting_token_mode =
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1";
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1";
     }
 
     fn block(
@@ -13676,6 +13677,60 @@ mod visit_tracked_vec {
         }
     }
 
+    /// Frozen modeled cost of ordering and compacting the root output.
+    ///
+    /// `n * ceil(log2(n))` is a deterministic charge for the sort, not an
+    /// observation of the standard library's internal comparator calls. The
+    /// following dedup scan charges exactly `n.saturating_sub(1)` adjacent
+    /// comparisons.
+    fn root_output_sort_dedup_cost(
+        len: usize,
+        account: VisitAccount<'_>,
+    ) -> Result<(u64, u64, u64), F4Stop> {
+        let population = match u64::try_from(len) {
+            Ok(population) => population,
+            Err(_) => {
+                let _ = account.checked_arithmetic_block(
+                    "counter_overflow",
+                    Some("word_operations"),
+                    "root-output population does not fit u64",
+                );
+                return Err(F4Stop::Accounting);
+            }
+        };
+        let levels = if len <= 1 {
+            0
+        } else {
+            u64::from(usize::BITS - (len - 1).leading_zeros())
+        };
+        let sort = match population.checked_mul(levels) {
+            Some(sort) => sort,
+            None => {
+                let _ = account.checked_arithmetic_block(
+                    "counter_overflow",
+                    Some("sort_comparisons"),
+                    format!("checked root-output sort product {population} * {levels} failed"),
+                );
+                return Err(F4Stop::Accounting);
+            }
+        };
+        let comparisons = population.saturating_sub(1);
+        let words = match sort.checked_add(comparisons) {
+            Some(words) => words,
+            None => {
+                let _ = account.checked_arithmetic_block(
+                    "counter_overflow",
+                    Some("word_operations"),
+                    format!(
+                        "checked root-output sort plus dedup scan {sort} + {comparisons} failed"
+                    ),
+                );
+                return Err(F4Stop::Accounting);
+            }
+        };
+        Ok((words, sort, comparisons))
+    }
+
     impl super::super::glv_invariant_base::RootOutput<F4Stop> for VisitTrackedVec<'_, u64> {
         fn try_push_root(&mut self, root: u64) -> Result<(), F4Stop> {
             self.try_push(root).map_err(|_| F4Stop::Accounting)
@@ -13686,9 +13741,25 @@ mod visit_tracked_vec {
             self.try_push(root).map_err(|_| F4Stop::Accounting)
         }
 
-        fn sort_unstable_dedup(&mut self) {
+        fn try_sort_unstable_dedup(&mut self) -> Result<(), F4Stop> {
+            let account = VisitAccount::On(self.token);
+            let (words, sort, comparisons) =
+                root_output_sort_dedup_cost(self.allocation.inner.len(), account)?;
+            if account
+                .charge(VisitAccountingCounter::WordOperations, words)
+                .stopped()
+                || account
+                    .charge(VisitAccountingCounter::SortComparisons, sort)
+                    .stopped()
+                || account
+                    .charge(VisitAccountingCounter::Comparisons, comparisons)
+                    .stopped()
+            {
+                return Err(F4Stop::Accounting);
+            }
             self.allocation.inner.sort_unstable();
             self.allocation.inner.dedup();
+            Ok(())
         }
     }
 }
@@ -15627,16 +15698,18 @@ pub struct VisitFirstReportV1 {
 /// generic normalization/explicit monic work, the wide-field pair/RREF and
 /// final polynomial reducers, candidate evaluation, specialization, and the
 /// admitted root field operations now borrow a session-branded token. Dense
-/// coefficients, caller-owned kernel results, root-kernel heap buffers,
-/// finite-domain filter buffers, retained best roots and owning root iterators
-/// keep capacity-matched leases for their actual lifetimes. The accounted
-/// profile admits only `p > 2^16`; legacy narrow-field behavior is unchanged.
-/// Root-kernel RNG draws/rejections, sort/dedup comparisons,
+/// coefficients, caller-owned kernel results and their modeled sort/dedup
+/// comparison/word charges, root-kernel heap buffers, finite-domain filter
+/// buffers, retained best roots and owning root iterators keep capacity-matched
+/// leases for their actual lifetimes. The accounted profile admits only
+/// `p > 2^16`; legacy
+/// narrow-field behavior is unchanged. Root-kernel RNG draws/rejections,
+/// remaining sort/dedup comparisons outside kernel output,
 /// deadline/loop/control work, allocator metadata and helper execution,
 /// domain indexes/hash storage and probes, symbolic/matrix construction
 /// beyond current modeled observations, remaining allocations, and separate
-/// `jv_bitops` telemetry still use shadows. Sibling batching is
-/// preflight-excluded.
+/// `jv_bitops` telemetry still use shadows. Sibling batching is preflight-
+/// excluded.
 /// `work_ownership_complete` therefore remains false until every admitted
 /// charged path carries explicit call ownership.
 pub struct VisitAccountingExecutorV1 {
@@ -16649,7 +16722,7 @@ mod visit_accounting_tests {
         assert_reconciles_in_modes(
             record,
             ownership_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1",
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1",
         );
     }
 
@@ -16713,7 +16786,7 @@ mod visit_accounting_tests {
         assert!(!record.accounting_complete);
         assert_eq!(
             record.arm.accounting_token_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
         );
     }
 
@@ -17164,7 +17237,7 @@ mod visit_accounting_tests {
             assert!(!record.accounting_complete);
             assert_eq!(
                 record.arm.accounting_token_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
             );
         });
     }
@@ -18465,6 +18538,114 @@ mod visit_accounting_tests {
     }
 
     #[test]
+    fn tracked_root_output_sort_dedup_is_precharged_and_fail_closed() {
+        use super::super::glv_invariant_base::RootOutput;
+
+        in_owner_pool(|| {
+            let word = u64::try_from(std::mem::size_of::<u64>()).unwrap();
+            let cases = [
+                (vec![], vec![], (0, 0, 0)),
+                (vec![1], vec![1], (0, 0, 0)),
+                (vec![2, 1], vec![1, 2], (3, 2, 1)),
+                (vec![3, 1, 2], vec![1, 2, 3], (8, 6, 2)),
+                (vec![3, 1, 3, 2], vec![1, 2, 3], (11, 8, 3)),
+            ];
+            for (index, (input, expected_output, expected_work)) in cases.into_iter().enumerate() {
+                let context = VisitAccountingContext::new().unwrap();
+                let session = begin_session(&context, &format!("root-output-cost-{index}"));
+                let mut output = VisitTrackedVec::try_with_capacity(
+                    session.token(),
+                    input.len(),
+                    VisitPayloadClass::Persistent,
+                )
+                .unwrap();
+                for value in input {
+                    output.try_push(value).unwrap();
+                }
+                output.try_sort_unstable_dedup().unwrap();
+                assert_eq!(output.as_slice(), expected_output);
+                drop(output);
+                let record = session.finish(VisitDispositionV1::Incomplete);
+                assert_eq!(
+                    (
+                        record.total.word_operations,
+                        record.total.sort_comparisons,
+                        record.total.comparisons,
+                    ),
+                    expected_work
+                );
+                assert_reconciles(&record);
+            }
+
+            let opts = F4Options::new(Ordering::Grevlex, 4);
+            let overflows = [
+                (
+                    VisitAccountingCounter::WordOperations,
+                    "word_operations",
+                    (u64::MAX, 0, 0),
+                ),
+                (
+                    VisitAccountingCounter::SortComparisons,
+                    "sort_comparisons",
+                    (11, u64::MAX, 0),
+                ),
+                (
+                    VisitAccountingCounter::Comparisons,
+                    "comparisons",
+                    (11, 8, u64::MAX),
+                ),
+            ];
+            for (counter, counter_name, expected_work) in overflows {
+                let context = VisitAccountingContext::new().unwrap();
+                let session = begin_counter_overflow_session(
+                    &context,
+                    &format!("root-output-{counter_name}-overflow"),
+                    &opts,
+                    false,
+                    counter,
+                );
+                let input = [3, 1, 3, 2];
+                let mut output = VisitTrackedVec::try_with_capacity(
+                    session.token(),
+                    input.len(),
+                    VisitPayloadClass::Persistent,
+                )
+                .unwrap();
+                for value in input {
+                    output.try_push(value).unwrap();
+                }
+                assert!(matches!(
+                    output.try_sort_unstable_dedup(),
+                    Err(F4Stop::Accounting)
+                ));
+                assert_eq!(output.as_slice(), &input);
+                drop(output);
+                let record = session.finish(VisitDispositionV1::Incomplete);
+                let blocker = record.blocker.as_ref().unwrap();
+                assert_eq!(blocker.code, "counter_overflow");
+                assert_eq!(blocker.counter, Some(counter_name));
+                assert_eq!(
+                    (
+                        record.total.word_operations,
+                        record.total.sort_comparisons,
+                        record.total.comparisons,
+                    ),
+                    expected_work
+                );
+                assert_eq!(record.total.allocation_requests, 1);
+                assert_eq!(record.total.payload_bytes_requested, 4 * word);
+                assert_eq!(record.total.payload_bytes_acquired, 4 * word);
+                assert_eq!(record.total.payload_bytes_released, 4 * word);
+                assert_eq!(record.memory.pending_allocation_requests_at_finish, 0);
+                assert_eq!(record.memory.pending_payload_bytes_at_finish, 0);
+                assert_eq!(record.memory.live_payload_bytes_at_finish, 0);
+                assert!(record.reconciliation.memory_balanced);
+                assert_overflow_reconciles(&record);
+            }
+        });
+    }
+
+    #[test]
     fn tracked_root_empty_result_and_allocation_refusal_are_fail_closed() {
         in_owner_pool(|| {
             let word = u64::try_from(std::mem::size_of::<u64>()).unwrap();
@@ -18716,6 +18897,9 @@ mod visit_accounting_tests {
             assert_eq!(record.total.payload_bytes_requested, total_bytes);
             assert_eq!(record.total.payload_bytes_acquired, total_bytes);
             assert_eq!(record.total.payload_bytes_released, total_bytes);
+            assert_eq!(record.total.word_operations, 8);
+            assert_eq!(record.total.sort_comparisons, 6);
+            assert_eq!(record.total.comparisons, 2);
             // The maximum is the final 2 -> 4 SplitStack replacement: both
             // stack allocations overlap six slots while 18 scratch words are
             // live. The three-word persistent output raises only total live.
@@ -18785,6 +18969,9 @@ mod visit_accounting_tests {
                     record.total.payload_bytes_released,
                     record.total.payload_bytes_acquired
                 );
+                assert_eq!(record.total.word_operations, 0);
+                assert_eq!(record.total.sort_comparisons, 0);
+                assert_eq!(record.total.comparisons, 0);
                 assert_eq!(record.memory.pending_allocation_requests_at_finish, 0);
                 assert_eq!(record.memory.pending_payload_bytes_at_finish, 0);
                 assert_eq!(record.memory.live_payload_bytes_at_finish, 0);
@@ -18825,6 +19012,9 @@ mod visit_accounting_tests {
             assert_eq!(sentinel.total.payload_bytes_requested, total_bytes);
             assert_eq!(sentinel.total.payload_bytes_acquired, total_bytes);
             assert_eq!(sentinel.total.payload_bytes_released, total_bytes);
+            assert_eq!(sentinel.total.word_operations, 8);
+            assert_eq!(sentinel.total.sort_comparisons, 6);
+            assert_eq!(sentinel.total.comparisons, 2);
             assert_eq!(
                 sentinel.memory.peak_scratch_payload_bytes,
                 18 * word + 6 * stack_slot
@@ -19239,6 +19429,7 @@ mod visit_accounting_tests {
                 vec![p - 6, 11, p - 6, 1],
                 vec![p - 1, 0, 0, 0, 1],
             ];
+            let root_output_deltas = [(0, 0, 0), (3, 2, 1), (8, 6, 2), (11, 8, 3)];
             let run = |coefficients: &[u64], owned: bool, id: &str| {
                 let context = VisitAccountingContext::new().unwrap();
                 let session = VisitAccountingSession::begin(
@@ -19272,9 +19463,14 @@ mod visit_accounting_tests {
                 let owned = run(polynomial, true, &format!("root-panel-{index}-owned"));
                 assert_eq!(owned.0, legacy.0, "root set case {index}");
                 assert_eq!(owned.1, legacy.1, "diagnostic case {index}");
+                let (words, sort, comparisons) = root_output_deltas[index];
+                let mut expected_owned = non_time_work(legacy.2.total.clone());
+                expected_owned.word_operations += words;
+                expected_owned.sort_comparisons += sort;
+                expected_owned.comparisons += comparisons;
                 assert_eq!(
                     non_time_non_payload_work(owned.2.total.clone()),
-                    non_time_work(legacy.2.total.clone()),
+                    expected_owned,
                     "ledger case {index}"
                 );
                 assert_eq!(legacy.2.total.allocation_requests, 0);
@@ -19986,7 +20182,7 @@ mod visit_accounting_tests {
             assert!(!record.accounting_complete);
             assert_eq!(
                 record.arm.accounting_token_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
             );
         });
     }
@@ -20471,7 +20667,7 @@ mod visit_accounting_tests {
             assert!(callback_record.reconciliation.phase_sum_equals_total);
             assert_eq!(
                 callback_record.arm.accounting_token_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
             );
 
             let trace_context = VisitAccountingContext::new().unwrap();
@@ -20521,7 +20717,7 @@ mod visit_accounting_tests {
             assert!(trace_record.reconciliation.phase_sum_equals_total);
             assert_eq!(
                 trace_record.arm.accounting_token_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
             );
         });
     }

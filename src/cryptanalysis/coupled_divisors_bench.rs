@@ -862,6 +862,103 @@ fn boundary_points(system: &AlgebraicSystem, solution: &[u64]) -> Option<[PrimeP
     Some(out)
 }
 
+/// This pilot deliberately works on the open locus where every named support
+/// has a distinct x-coordinate.  Ordinary vanishing plus a norm factorisation
+/// does not certify a repeated *oriented* zero: at a repeated x-coordinate it
+/// can confuse multiplicity at P with support split between P and -P.  Keeping
+/// this check in witness recovery (rather than silently changing the ideal)
+/// charges every rejected collision to the solver attempt.
+fn simple_boundary_support(system: &AlgebraicSystem, points: &[PrimePoint; 5]) -> bool {
+    let mut xs = BTreeSet::new();
+    std::iter::once(system.target.x)
+        .chain(points.iter().map(|point| point.x))
+        .all(|x| xs.insert(x))
+}
+
+fn dense_trim(mut polynomial: Vec<u64>) -> Vec<u64> {
+    while polynomial.last() == Some(&0) {
+        polynomial.pop();
+    }
+    polynomial
+}
+
+fn dense_eval(f: Fp, polynomial: &[u64], x: u64) -> u64 {
+    polynomial
+        .iter()
+        .rev()
+        .fold(0, |value, coefficient| f.add(f.mul(value, x), *coefficient))
+}
+
+fn dense_remainder(f: Fp, numerator: &[u64], divisor: &[u64]) -> Option<Vec<u64>> {
+    let divisor = dense_trim(divisor.to_vec());
+    let lead = divisor.last().copied()?;
+    let inverse = f.inv(lead);
+    let mut remainder = dense_trim(numerator.to_vec());
+    while remainder.len() >= divisor.len() {
+        let scale = f.mul(*remainder.last()?, inverse);
+        let shift = remainder.len() - divisor.len();
+        for (index, coefficient) in divisor.iter().enumerate() {
+            remainder[shift + index] = f.sub(remainder[shift + index], f.mul(scale, *coefficient));
+        }
+        remainder = dense_trim(remainder);
+    }
+    Some(remainder)
+}
+
+fn coprime_dense(f: Fp, left: &[u64], right: &[u64]) -> bool {
+    let mut a = dense_trim(left.to_vec());
+    let mut b = dense_trim(right.to_vec());
+    if a.is_empty() || b.is_empty() {
+        return false;
+    }
+    while b.len() > 1 {
+        let Some(remainder) = dense_remainder(f, &a, &b) else {
+            return false;
+        };
+        a = b;
+        b = remainder;
+        if b.is_empty() {
+            return false;
+        }
+    }
+    b.len() == 1
+}
+
+fn squarefree_dense(f: Fp, polynomial: &[u64]) -> bool {
+    let derivative: Vec<_> = polynomial
+        .iter()
+        .copied()
+        .enumerate()
+        .skip(1)
+        .map(|(degree, coefficient)| f.mul(degree as u64 % f.p, coefficient))
+        .collect();
+    coprime_dense(f, polynomial, &derivative)
+}
+
+/// The four internal representatives are sliced on the same open-support
+/// locus: none may meet a boundary x-coordinate and no two may share a closed
+/// point.  This avoids relying on one ideal-membership test to establish a
+/// higher local multiplicity when incident divisors overlap.
+fn disjoint_internal_support(
+    system: &AlgebraicSystem,
+    points: &[PrimePoint; 5],
+    divisors: &[MumfordDivisor],
+) -> bool {
+    let f = Fp::new(system.p);
+    let boundary_x: Vec<_> = std::iter::once(system.target.x)
+        .chain(points.iter().map(|point| point.x))
+        .collect();
+    divisors.iter().all(|divisor| {
+        squarefree_dense(f, &divisor.u)
+            && boundary_x
+                .iter()
+                .all(|x| dense_eval(f, &divisor.u, *x) != 0)
+    }) && (0..divisors.len()).all(|left| {
+        (left + 1..divisors.len())
+            .all(|right| coprime_dense(f, &divisors[left].u, &divisors[right].u))
+    })
+}
+
 fn check_direct(system: &AlgebraicSystem, solution: &[u64], points: [PrimePoint; 5]) -> bool {
     let Some(layout) = &system.layout.direct else {
         return false;
@@ -908,6 +1005,7 @@ fn check_coupled(system: &AlgebraicSystem, solution: &[u64], points: [PrimePoint
         .iter()
         .any(|function| !function.check_normalized(system.p))
         || divisors.iter().any(|divisor| !divisor.check(&system.curve))
+        || !disjoint_internal_support(system, &points, &divisors)
     {
         return false;
     }
@@ -1008,6 +1106,9 @@ fn verify_solution_counted(
     let Some(points) = boundary_points(system, solution) else {
         return (None, GroupOps::default());
     };
+    if !simple_boundary_support(system, &points) {
+        return (None, GroupOps::default());
+    }
     let (replayed, ops) = replay_boundary_relation_counted(&system.curve, system.target, points);
     if !replayed {
         return (None, ops);
@@ -1188,7 +1289,9 @@ pub fn solve_attempt(
             },
         )
     });
-    let solver_ns = solver_started.elapsed().as_nanos() as u64;
+    // solve_visit invokes witness recovery synchronously.  Report disjoint
+    // intervals so the caller can charge solver + verification exactly once.
+    let solver_ns = (solver_started.elapsed().as_nanos() as u64).saturating_sub(verification_ns);
     let progress: Vec<_> = receiver.try_iter().collect();
     let matrices: Vec<_> = progress
         .iter()
@@ -1440,6 +1543,209 @@ pub fn relation_digest(rows: &[Vec<u64>]) -> String {
 mod tests {
     use super::*;
 
+    fn solve_square(f: Fp, coefficients: &[Vec<u64>], constants: &[u64]) -> Option<Vec<u64>> {
+        let n = constants.len();
+        if coefficients.len() != n || coefficients.iter().any(|row| row.len() != n) {
+            return None;
+        }
+        let mut matrix: Vec<Vec<u64>> = coefficients
+            .iter()
+            .zip(constants)
+            .map(|(row, constant)| {
+                let mut row = row.clone();
+                row.push(*constant);
+                row
+            })
+            .collect();
+        for column in 0..n {
+            let pivot = (column..n).find(|row| matrix[*row][column] != 0)?;
+            matrix.swap(column, pivot);
+            let inverse = f.inv(matrix[column][column]);
+            for value in &mut matrix[column][column..=n] {
+                *value = f.mul(*value, inverse);
+            }
+            let pivot_row = matrix[column].clone();
+            for (row_index, row) in matrix.iter_mut().enumerate() {
+                if row_index == column || row[column] == 0 {
+                    continue;
+                }
+                let scale = row[column];
+                for entry in column..=n {
+                    row[entry] = f.sub(row[entry], f.mul(scale, pivot_row[entry]));
+                }
+            }
+        }
+        Some(matrix.into_iter().map(|row| row[n]).collect())
+    }
+
+    fn pole_three(f: Fp, points: &[PrimePoint; 3]) -> Option<(u64, u64)> {
+        let coefficients: Vec<_> = points[..2].iter().map(|point| vec![1, point.x]).collect();
+        let constants: Vec<_> = points[..2].iter().map(|point| f.neg(point.y)).collect();
+        let solution = solve_square(f, &coefficients, &constants)?;
+        points
+            .iter()
+            .all(|point| f.add(f.add(solution[0], f.mul(solution[1], point.x)), point.y) == 0)
+            .then_some((solution[0], solution[1]))
+    }
+
+    fn pole_four(f: Fp, points: &[PrimePoint; 4]) -> Option<(u64, u64, u64)> {
+        let coefficients: Vec<_> = points[..3]
+            .iter()
+            .map(|point| vec![1, point.x, point.y])
+            .collect();
+        let constants: Vec<_> = points[..3]
+            .iter()
+            .map(|point| f.neg(f.mul(point.x, point.x)))
+            .collect();
+        let solution = solve_square(f, &coefficients, &constants)?;
+        points
+            .iter()
+            .all(|point| {
+                let a = f.add(
+                    f.add(solution[0], f.mul(solution[1], point.x)),
+                    f.mul(point.x, point.x),
+                );
+                f.add(a, f.mul(solution[2], point.y)) == 0
+            })
+            .then_some((solution[0], solution[1], solution[2]))
+    }
+
+    fn evaluate_equation(f: Fp, equation: &Poly, solution: &[u64]) -> u64 {
+        equation.iter().fold(0, |sum, (powers, coefficient)| {
+            let term = powers
+                .iter()
+                .copied()
+                .zip(solution)
+                .fold(*coefficient, |term, (power, value)| {
+                    f.mul(term, f.pow(*value, u64::from(power)))
+                });
+            f.add(sum, term)
+        })
+    }
+
+    fn affine_points(curve: &PrimeCurve) -> Vec<PrimePoint> {
+        let mut points = Vec::new();
+        for x in 0..curve.p {
+            let Some(y) = curve.sqrt(curve.rhs(x)) else {
+                continue;
+            };
+            points.push(PrimePoint::affine(x, y));
+            if y != 0 {
+                points.push(PrimePoint::affine(x, curve.p - y));
+            }
+        }
+        points
+    }
+
+    fn degree_one_witness() -> (AlgebraicSystem, Vec<u64>) {
+        let (curve, _) = verified_prime_order_curve(127, 5).unwrap();
+        let base = factor_base(&curve, 10).unwrap();
+        let f = Fp::new(curve.p);
+        let all_points = affine_points(&curve);
+        for i0 in 0..base.len() - 4 {
+            for i1 in i0 + 1..base.len() - 3 {
+                for i2 in i1 + 1..base.len() - 2 {
+                    for i3 in i2 + 1..base.len() - 1 {
+                        for i4 in i3 + 1..base.len() {
+                            let indices = [i0, i1, i2, i3, i4];
+                            let boundary = [base[i0], base[i1], base[i2], base[i3], base[i4]];
+                            let target = target_from_points(&curve, boundary);
+                            if target.infinity || boundary.iter().any(|point| point.x == target.x) {
+                                continue;
+                            }
+                            for &u in &all_points {
+                                if u.y == 0 {
+                                    continue;
+                                }
+                                let mut ops = GroupOps::default();
+                                let w = curve.neg(curve.add(&mut ops, boundary[1], u));
+                                let rp1 = curve.add(&mut ops, target, boundary[0]);
+                                let v = curve.neg(curve.add(&mut ops, rp1, u));
+                                let z = curve.neg(curve.add(&mut ops, boundary[4], v));
+                                let internal = [u, v, w, z];
+                                if internal.iter().any(|point| point.infinity) {
+                                    continue;
+                                }
+                                let mut xs = BTreeSet::new();
+                                if std::iter::once(target.x)
+                                    .chain(boundary.iter().map(|point| point.x))
+                                    .chain(internal.iter().map(|point| point.x))
+                                    .any(|x| !xs.insert(x))
+                                {
+                                    continue;
+                                }
+                                let Some(f1) = pole_four(f, &[target, boundary[0], u, v]) else {
+                                    continue;
+                                };
+                                let Some(f2) = pole_three(f, &[boundary[1], u, w]) else {
+                                    continue;
+                                };
+                                let Some(f3) = pole_four(f, &[boundary[2], boundary[3], w, z])
+                                else {
+                                    continue;
+                                };
+                                let Some(f4) = pole_three(f, &[boundary[4], v, z]) else {
+                                    continue;
+                                };
+                                let values: BTreeMap<String, u64> = [
+                                    ("t1".into(), indices[0] as u64),
+                                    ("t2".into(), indices[1] as u64),
+                                    ("t3".into(), indices[2] as u64),
+                                    ("t4".into(), indices[3] as u64),
+                                    ("t5".into(), indices[4] as u64),
+                                    ("f1_a0".into(), f1.0),
+                                    ("f1_a1".into(), f1.1),
+                                    ("f1_b0".into(), f1.2),
+                                    ("f2_a0".into(), f2.0),
+                                    ("f2_a1".into(), f2.1),
+                                    ("f3_a0".into(), f3.0),
+                                    ("f3_a1".into(), f3.1),
+                                    ("f3_b0".into(), f3.2),
+                                    ("f4_a0".into(), f4.0),
+                                    ("f4_a1".into(), f4.1),
+                                    ("u_x".into(), u.x),
+                                    ("u_y".into(), u.y),
+                                    ("v_x".into(), v.x),
+                                    ("v_y".into(), v.y),
+                                    ("w_x".into(), w.x),
+                                    ("w_y".into(), w.y),
+                                    ("z_x".into(), z.x),
+                                    ("z_y".into(), z.y),
+                                ]
+                                .into_iter()
+                                .collect();
+                                for slice_seed in 0..4096 {
+                                    let system = build_system(
+                                        &curve,
+                                        &base,
+                                        target,
+                                        Arm::DegreeOne,
+                                        slice_seed,
+                                    )
+                                    .unwrap();
+                                    let Some(solution) = system
+                                        .names
+                                        .iter()
+                                        .map(|name| values.get(name).copied())
+                                        .collect::<Option<Vec<_>>>()
+                                    else {
+                                        continue;
+                                    };
+                                    if system.equations.iter().all(|equation| {
+                                        evaluate_equation(f, equation, &solution) == 0
+                                    }) {
+                                        return (system, solution);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        panic!("failed to construct a degree-one coupled witness")
+    }
+
     #[test]
     fn frozen_curves_orders_bases_and_system_shapes() {
         for (p, b, order, base_size) in
@@ -1508,5 +1814,95 @@ mod tests {
         let mut flipped = points;
         flipped[0] = curve.neg(flipped[0]);
         assert!(!replay_boundary_relation_counted(&curve, target, flipped).0);
+    }
+
+    #[test]
+    fn open_support_policy_rejects_boundary_multiplicity() {
+        let (curve, order) = verified_prime_order_curve(127, 5).unwrap();
+        let base = factor_base(&curve, 5).unwrap();
+        let generator = generator(&curve, order).unwrap();
+        let target = (1..)
+            .map(|seed| natural_target(&curve, order, generator, seed))
+            .find(|target| base.iter().all(|point| point.x != target.x))
+            .unwrap();
+        let system = build_system(&curve, &base, target, Arm::S3Chain, 11).unwrap();
+        let points: [PrimePoint; 5] = base.clone().try_into().unwrap();
+        assert!(simple_boundary_support(&system, &points));
+
+        let mut repeated = points;
+        repeated[4] = repeated[0];
+        assert!(!simple_boundary_support(&system, &repeated));
+    }
+
+    #[test]
+    fn open_support_policy_rejects_internal_intersections() {
+        let (curve, order) = verified_prime_order_curve(127, 5).unwrap();
+        let base = factor_base(&curve, 5).unwrap();
+        let generator = generator(&curve, order).unwrap();
+        let target = (1..)
+            .map(|seed| natural_target(&curve, order, generator, seed))
+            .find(|target| base.iter().all(|point| point.x != target.x))
+            .unwrap();
+        let system = build_system(&curve, &base, target, Arm::DegreeOne, 11).unwrap();
+        let points: [PrimePoint; 5] = base.clone().try_into().unwrap();
+        let occupied: BTreeSet<_> = std::iter::once(target.x)
+            .chain(points.iter().map(|point| point.x))
+            .collect();
+        let roots: Vec<_> = (0..curve.p)
+            .filter(|x| !occupied.contains(x))
+            .take(4)
+            .collect();
+        let divisor = |root: u64| MumfordDivisor {
+            u: vec![if root == 0 { 0 } else { curve.p - root }, 1],
+            v: Vec::new(),
+        };
+        let disjoint: Vec<_> = roots.iter().copied().map(divisor).collect();
+        assert!(disjoint_internal_support(&system, &points, &disjoint));
+
+        let mut repeated = disjoint.clone();
+        repeated[3] = repeated[0].clone();
+        assert!(!disjoint_internal_support(&system, &points, &repeated));
+
+        let mut boundary_overlap = disjoint;
+        boundary_overlap[3] = divisor(points[0].x);
+        assert!(!disjoint_internal_support(
+            &system,
+            &points,
+            &boundary_overlap
+        ));
+
+        let f = Fp::new(curve.p);
+        assert!(coprime_dense(f, &[1, 1], &[2, 1]));
+        assert!(!coprime_dense(f, &[1, 1], &[2, 3, 1]));
+        let repeated_root = 17;
+        let repeated_quadratic = [
+            f.mul(repeated_root, repeated_root),
+            f.neg(f.mul(2, repeated_root)),
+            1,
+        ];
+        assert!(!squarefree_dense(f, &repeated_quadratic));
+    }
+
+    #[test]
+    fn accepted_degree_one_witness_is_orientation_sensitive() {
+        let (system, solution) = degree_one_witness();
+        let (relation, _) = verify_solution(&system, &solution).expect("accepted witness");
+        assert_eq!(relation.len(), system.base.len() + 1);
+        assert_eq!(relation[system.base.len()], 1);
+
+        let mut opposite_internal_orientation = solution.clone();
+        let u_y = system.names.iter().position(|name| name == "u_y").unwrap();
+        opposite_internal_orientation[u_y] = if opposite_internal_orientation[u_y] == 0 {
+            0
+        } else {
+            system.p - opposite_internal_orientation[u_y]
+        };
+        assert!(verify_solution(&system, &opposite_internal_orientation).is_none());
+
+        let mut repeated_boundary = solution;
+        let t1 = system.names.iter().position(|name| name == "t1").unwrap();
+        let t5 = system.names.iter().position(|name| name == "t5").unwrap();
+        repeated_boundary[t5] = repeated_boundary[t1];
+        assert!(verify_solution(&system, &repeated_boundary).is_none());
     }
 }
