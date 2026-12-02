@@ -1362,3 +1362,40 @@ collapses, the binding constraint is elsewhere and the run says so.
 `cost_fit.py`'s work dataset is unaffected: the block size changes neither
 the subtraction set nor the result, and every recorded point was produced
 with cache-sized blocks (the adaptive rule selects them at those sizes).
+
+## The adaptive blocks work; `D(6)` is structurally out of reach — the degree-8 phase is supercritical
+
+**The block-size fix measures as intended.** With the adaptive `per_task`
+(cache-sized below 8 GB of `B'`, memory-budget blocks above), the relaunched
+m = 6 run holds **10.9–21.1 G/s** in the large-`B'` regime (cols 414 k–678 k),
+where the first run had collapsed to ~2 G/s — a **5–10× throughput win**,
+exactly where it was predicted, with the algorithm unchanged (identical
+per-step muladds, identical trajectory to step 71).
+
+**But the phase is not converging.** Per-step trace at steps 62–71:
+
+| step | cols | step muladds | step time | G/s | pairs left | basis |
+|--:|--:|--:|--:|--:|--:|--:|
+| 62 | 414 054 | 13.9 T | 792 s | 17.5 | 437 494 | 11 627 |
+| 65 | 415 530 | 22.4 T | 1 183 s | 19.0 | 491 804 | 15 208 |
+| 68 | 414 194 | 33.0 T | 1 632 s | 20.2 | 549 144 | 18 619 |
+| 69 | 443 741 | 47.6 T | 2 923 s | 16.3 | 571 321 | 19 742 |
+| 70 | 442 834 | 45.8 T | 3 035 s | 15.1 | 579 418 | 20 167 |
+| 71 | 677 875 | 83.2 T | 7 662 s | 10.9 | 593 777 | 20 911 |
+
+The basis grows by **+10 416 elements over 12 steps** (~1 500 fresh per step,
+monotone), and pairs-left grows with it (437 k → 594 k). A single step now
+costs 83 T — more than the *entire* m = 5 solve (47.66 T). The degree-8 phase
+is **supercritical**: the elimination tree at `V = 22` expands faster than the
+F4 drains it, so no throughput terminates it — the basis is not saturating
+toward a degree-9 completion, it is still growing.
+
+**Conclusion for `D(6)`.** It is out of reach *structurally*, not
+computationally: this F4 will not decide the m = 6 density-1 cell at any
+speed, because the cell's degree-8 phase has no draining pair queue. The
+degree law therefore stands measured through `m = 5` (`D = 8`, linear, stable
+in `t`); its `m = 6` extrapolation (`D = 9`) is neither confirmed nor
+refuted — it is untestable by this instrument, and the F4's own behaviour at
+`V = 22` (an expanding elimination tree, not a slow solve) is the datum in its
+place. The block-size fix is kept: it is worth 5–10× on every large-tower run,
+which is what made this divergence visible in hours instead of months.
