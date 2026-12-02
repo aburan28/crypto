@@ -78,3 +78,11 @@ This does not count runtime construction of the indexed syntax, serialize the sc
 The original complete exponent caller now has polynomial syntax bounds. Existing compiler laws transfer its execution bound to a scalar wrapper that returns the exact ProductionExplicitExponent in raw memory register zero. Existing fullP simulation laws give a subexponential bit-stack cost bound for that literal wrapper. Its output convention is outOf(final memory), not binary serialization of the exponent. Program construction, schedule evaluation, and complete collector/recovery execution remain separate obligations.
 
 The frozen full-project audit at 78503e2f3039f4e475567138ac5074eb7d0fb487 passed 2,378 declarations with zero trusted exceptions: 28 named laws and 3 generated equations added to the previous 2,347, with no removals. All 17 archived logs passed SHA-256 round-trip verification.
+
+## Concrete canonical interval coverage
+
+The positive interval ending at nthRoot(r+1)(p-1)+1 supplies every numerical premise of the existing canonical-dilation coverage theorem for positive admissible arity. The endpoint retains the A=0 curve family and original characteristic, ellipticity, discriminant and nonzero-coefficient assumptions. The root equals the collector's least covering root. The coverage and draw-allowance conclusion is inherited from the existing theorem.
+
+Separate helpers bound the exponent value and relate fixed-width bit output to its decoded number. The initialized bit command requires a preloaded width and does not set the output-array length. Root/program construction, schedule evaluation, complete collector/recovery execution and expected runtime remain outside this batch.
+
+The frozen full-project audit at 03b9b74cdc540c11e273d6c1b2a5b5bdabf7847b passed 2,394 declarations with zero trusted exceptions: 13 named laws and 3 generated equations added to the previous 2,378, with no removals. All 13 archived logs passed SHA-256 round-trip verification.
