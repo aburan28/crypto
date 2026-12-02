@@ -5,6 +5,8 @@ use std::fs;
 const MODULUS: u64 = 2_147_483_647;
 const SIDE: usize = 17;
 const DEPTHS: [usize; 3] = [2, 4, 8];
+const GENERATOR_X: u64 = 1_391_443_431;
+const GENERATOR_17_X: u64 = 1_960_828_035;
 
 fn add(left: u64, right: u64) -> u64 {
     let value = left + right;
@@ -376,6 +378,20 @@ struct PairSummary {
     subfour_lead: bool,
 }
 
+fn classify(
+    generator: PairSummary,
+    generator_17: PairSummary,
+    dimension_ratios_four: bool,
+) -> Result<&'static str, &'static str> {
+    if generator.all_full && generator_17.all_full && dimension_ratios_four {
+        Ok("SECOND_GENERATOR_BASE4_STOP")
+    } else if generator.subfour_lead || generator_17.subfour_lead {
+        Ok("SPECIAL_RESULTANT_GENERATOR_LEAD")
+    } else {
+        Err("INVALID_STOP: rank pattern meets neither frozen outcome")
+    }
+}
+
 fn compare_pair(candidate: &Record, verifier: &Record) -> Result<PairSummary, String> {
     if candidate.role != "candidate" || verifier.role != "verifier" {
         return Err("role mismatch".to_string());
@@ -494,7 +510,11 @@ fn main() -> Result<(), String> {
     let verifier_g = parse_record(&arguments[2])?;
     let candidate_g17 = parse_record(&arguments[3])?;
     let verifier_g17 = parse_record(&arguments[4])?;
-    if candidate_g.target != "g" || candidate_g17.target != "g17" {
+    if candidate_g.target != "g"
+        || candidate_g.target_x != GENERATOR_X
+        || candidate_g17.target != "g17"
+        || candidate_g17.target_x != GENERATOR_17_X
+    {
         return Err("analyzer target order mismatch".to_string());
     }
     let summary_g = compare_pair(&candidate_g, &verifier_g)?;
@@ -509,13 +529,7 @@ fn main() -> Result<(), String> {
         .map(|modulus_degree| 8 * modulus_degree * modulus_degree)
         .collect();
     let ratios_four = dimensions.windows(2).all(|pair| pair[1] == 4 * pair[0]);
-    let verdict = if summary_g.all_full && summary_g17.all_full && ratios_four {
-        "SECOND_GENERATOR_BASE4_STOP"
-    } else if summary_g.subfour_lead || summary_g17.subfour_lead {
-        "SPECIAL_RESULTANT_GENERATOR_LEAD"
-    } else {
-        return Err("INVALID_STOP: rank pattern meets neither frozen outcome".to_string());
-    };
+    let verdict = classify(summary_g, summary_g17, ratios_four).map_err(str::to_string)?;
     println!(
         "ANALYSIS schema=pplus-s5-special-resultant-v1 verdict={verdict} exactness_ok=1 errors=0 targets_separate={} second_full_g={} second_full_g17={} frozen_rank_growth_lt_4_g={} frozen_rank_growth_lt_4_g17={} second_dimension_ratios_four={} recurrence_rho_lt_4=0 algorithm_pass=0 witness_miss_complete=0 seed_manifest=null cross_target_cache=0 pair_tensor_materialized=0 root_grid_materialized=0 zkp=0 proof_model=public_replay",
         usize::from(target_separation),
@@ -544,5 +558,31 @@ mod tests {
     fn hankel_displacement_boundary_has_rank_two() {
         assert_eq!(displacement_rank(&[1, 2, 3], 2), 2);
         assert_eq!(displacement_rank(&[0, 0, 3], 2), 0);
+    }
+
+    #[test]
+    fn frozen_outcome_classifier_requires_its_full_gate() {
+        let full = PairSummary {
+            all_full: true,
+            subfour_lead: false,
+        };
+        let lead = PairSummary {
+            all_full: false,
+            subfour_lead: true,
+        };
+        let neither = PairSummary {
+            all_full: false,
+            subfour_lead: false,
+        };
+        assert_eq!(
+            classify(full, full, true),
+            Ok("SECOND_GENERATOR_BASE4_STOP")
+        );
+        assert_eq!(
+            classify(lead, neither, true),
+            Ok("SPECIAL_RESULTANT_GENERATOR_LEAD")
+        );
+        assert!(classify(full, full, false).is_err());
+        assert!(classify(neither, neither, true).is_err());
     }
 }
