@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Complete the preregistered LFD-PF coupled-divisor experiment: repair audited witness and accounting defects, bind the harness to an isolated L2 receipt, amend and re-freeze before data, execute the matched three-size panel, independently replay it, and publish every outcome (Codex, resumed 2026-12-02, branch codex/lfd-pf-coupled-divisors-20261202, draft PR #6599)
+- [ ] Complete the preregistered LFD-PF coupled-divisor experiment: repair audited witness and accounting defects, bind the harness to an isolated L2 receipt, amend and re-freeze before data, execute the matched three-size panel, independently replay it, and publish every outcome (Codex, resumed 2026-12-02, continuation branch codex/lfd-pf-coupled-divisors-v2-20261202; draft PR pending after provider merged tracking PR #6599)
 
 - [ ] Integrate canonical scheduled producer-parser source runtime bounds (Codex, started 2026-12-02, branch codex/ecdlp-scheduled-history-20261202, PR #6588; focused build and full audit pending)
 
