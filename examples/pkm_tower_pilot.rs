@@ -2083,7 +2083,13 @@ fn measure_dreg(eqs: &[Pol], tower: &Tower, cell: &Cell, n: usize, p: u64, a: &A
     let top_rules: Vec<SquareRule> = full
         .rules
         .iter()
-        .map(|r| SquareRule { next: r.next, a: r.a, b: 0, c: 0, d: 0 })
+        .map(|r| SquareRule {
+            next: r.next,
+            a: r.a,
+            b: 0,
+            c: 0,
+            d: 0,
+        })
         .collect();
     let top = HkyRing::new(p, top_rules, full.n_free);
     let (nt, nf) = (top.n_tower(), top.n_free);
@@ -2092,13 +2098,20 @@ fn measure_dreg(eqs: &[Pol], tower: &Tower, cell: &Cell, n: usize, p: u64, a: &A
         .iter()
         .map(|g| {
             let d = HkyRing::degree(g);
-            g.iter().filter(|(m, f, _)| mdeg(*m, f) == d).cloned().collect()
+            g.iter()
+                .filter(|(m, f, _)| mdeg(*m, f) == d)
+                .cloned()
+                .collect()
         })
         .collect();
     let tdeg: Vec<u32> = tops.iter().map(HkyRing::degree).collect();
     let mon_exact = |d: u32| -> u64 {
         let le = hky_fp_tower::count_monomials(nt, nf, d);
-        let lt = if d == 0 { 0 } else { hky_fp_tower::count_monomials(nt, nf, d - 1) };
+        let lt = if d == 0 {
+            0
+        } else {
+            hky_fp_tower::count_monomials(nt, nf, d - 1)
+        };
         (le - lt) as u64
     };
     // Degree of regularity: closures of the homogeneous top forms, c upward
@@ -2234,8 +2247,11 @@ fn measure_dreg(eqs: &[Pol], tower: &Tower, cell: &Cell, n: usize, p: u64, a: &A
             break;
         }
         let cols = mons_of(d);
-        let col_ix: HashMap<(u64, [u8; 8]), u32> =
-            cols.iter().enumerate().map(|(i, &k)| (k, i as u32)).collect();
+        let col_ix: HashMap<(u64, [u8; 8]), u32> = cols
+            .iter()
+            .enumerate()
+            .map(|(i, &k)| (k, i as u32))
+            .collect();
         // blocks: one per generator, indexed by mons_{d − d_i}
         let mut blocks: Vec<Vec<(u64, [u8; 8])>> = Vec::new();
         let mut offs: Vec<u32> = Vec::new();
@@ -2254,11 +2270,17 @@ fn measure_dreg(eqs: &[Pol], tower: &Tower, cell: &Cell, n: usize, p: u64, a: &A
             .iter()
             .map(|b| b.iter().enumerate().map(|(i, &k)| (k, i as u32)).collect())
             .collect();
-        let to_row = |g: &hky_fp_tower::NfPoly, ix: &HashMap<(u64, [u8; 8]), u32>, off: u32, sign: u64| {
-            g.iter()
-                .map(|(m, f, c)| (off + ix[&(*m, *f)], if sign == 1 { *c } else { (p - *c) % p }))
-                .collect::<Vec<(u32, u64)>>()
-        };
+        let to_row =
+            |g: &hky_fp_tower::NfPoly, ix: &HashMap<(u64, [u8; 8]), u32>, off: u32, sign: u64| {
+                g.iter()
+                    .map(|(m, f, c)| {
+                        (
+                            off + ix[&(*m, *f)],
+                            if sign == 1 { *c } else { (p - *c) % p },
+                        )
+                    })
+                    .collect::<Vec<(u32, u64)>>()
+            };
         let mut mac: Vec<Vec<(u32, u64)>> = Vec::new();
         for (i, h) in tops.iter().enumerate() {
             for &u in &blocks[i] {
@@ -2297,8 +2319,10 @@ fn measure_dreg(eqs: &[Pol], tower: &Tower, cell: &Cell, n: usize, p: u64, a: &A
         if dim_syz > rank_kp && ffd_kp.is_none() {
             ffd_kp = Some(d);
         }
-        syz.push(json!({"d": d, "cols": cols.len(), "rows": n_rows, "macaulay_rank": rank_m,
-                        "dim_syz": dim_syz, "rank_koszul": rank_k, "rank_koszul_plus": rank_kp}));
+        syz.push(
+            json!({"d": d, "cols": cols.len(), "rows": n_rows, "macaulay_rank": rank_m,
+                        "dim_syz": dim_syz, "rank_koszul": rank_k, "rank_koszul_plus": rank_kp}),
+        );
         if ffd_k.is_some() && ffd_kp.is_some() {
             break;
         }
@@ -3877,7 +3901,10 @@ fn run_cell(cell: &Cell, a: &Args, sink: &mut Sink) -> bool {
             for (k, v) in extra {
                 obj.insert(k.clone(), v.clone());
             }
-            if matches!(a.engine, Engine::Hky | Engine::Hky2 | Engine::Hky3 | Engine::Dreg) {
+            if matches!(
+                a.engine,
+                Engine::Hky | Engine::Hky2 | Engine::Hky3 | Engine::Dreg
+            ) {
                 // No F4 ran: keep only the fields the closure measured.
                 for k in [
                     "solving_degree_max",
