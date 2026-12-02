@@ -24,6 +24,23 @@ trap 'rm -rf -- "$scratch_dir"' EXIT
   sha256sum -c PRIMARY_SHA256SUMS
 )
 
+run_field() {
+  local key=$1
+  test "$(grep -c "^${key}=" "$evidence_dir/RUN.txt")" -eq 1
+  sed -n "s/^${key}=//p" "$evidence_dir/RUN.txt"
+}
+
+test "$(run_field custody_mode)" = \
+  "$(jq -er '.custody_mode' "$evidence_dir/custody-preflight.json")"
+test "$(run_field registered)" = \
+  "$(jq -er '.registered' "$evidence_dir/custody-preflight.json")"
+test "$(run_field checkpoint_s3_admitted)" = \
+  "$(jq -er '.checkpoint_s3_admitted' "$evidence_dir/custody-preflight.json")"
+test "$(run_field custody_preflight_sha256)" = \
+  "$(sha256sum "$evidence_dir/custody-preflight.json" | awk '{print $1}')"
+test "$(run_field execution_commit)" = \
+  "$(jq -er '.head' "$evidence_dir/custody-preflight.json")"
+
 for transcript in candidate-g candidate-g17 verifier-g verifier-g17; do
   gzip -cd "$evidence_dir/$transcript.txt.gz" > "$scratch_dir/$transcript.txt"
   test "$(sha256sum "$scratch_dir/$transcript.txt" | awk '{print $1}')" = \
@@ -81,6 +98,7 @@ printf 'verifier_g_byte_replay=1\n'
 printf 'candidate_g17_byte_replay=1\n'
 printf 'verifier_g17_byte_replay=1\n'
 printf 'analysis_byte_replay=1\n'
+printf 'custody_preflight_bound=1\n'
 printf 'seed_manifest=null\n'
 printf 'zkp=0\n'
 printf 'proof_model=public_replay\n'
