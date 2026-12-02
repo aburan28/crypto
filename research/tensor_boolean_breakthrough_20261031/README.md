@@ -2078,7 +2078,65 @@ loading, binary representation and outer-driver composition remain open.
 
 All nine probe declarations passed with only standard axioms. The focused
 integrated build passed (9724 jobs); prose lint found zero issues. The final
-source audit for this cost module remains pending. Each exact
+source audit passed at local `4cc1a2d0e9d22e72d36bd1bb762d5da40c7b56fa`:2259
+declarations, zero trusted exceptions, exactly nine named additions, no
+generated additions and no removals against2250. Seventeen logs passed
+SHA-256 archive checks. Published source is merged PR #6531 at
+`1897c422363cf10f412cbb992659fe3c9ac9a9db`; outcome `O-3c8bc38178e9`. Each exact
 component law opens its expression once because the existing value refinements
 do not supply costs. Generic laws are upstream candidates for crypto-lean.
 No executing arithmetic, invariant, or statement was weakened to close a proof.
+
+
+### Computed modulus-bit input and caller (2026-12-02)
+
+`ECDLPChainInput` evaluates the actual family arithmetic
+`mbn=2*(n+mlogN+4)+1` using the existing `mlE` expression. Its exact source
+cost is `cost(mlE)+12*mlogN+10*n+98`. A lexical binding passes this computed
+value to the existing bounded chain; `edge_zCE_eval` refines the combined
+expression to the original `NetFamily.zC`. No preloaded `mbn` premise remains.
+The outer length and top width still need to be supplied. [pcc:unverified]
+
+Let `B=20*n+40*n*J^4*(W+1)+9`, `R=J+W+B`, and let `U` be the existing
+uniform `mlE` cost bound. `edge_zCE_cost_uniform` bounds the combined source
+execution by `U+12*B+100*n+110+(10*n+1)*(H(R)+8000*(R+1)^6+53)`.
+This charges input arithmetic and the 12-unit binding, using the existing
+uniform multiplier and chain laws. [pcc:unverified]
+
+| Instance-gate field | Assembly and fidelity |
+|---|---|
+| Structure and existing laws | Existing `Ex`, `eval/cost`, `eval_mlE`, `mlE_cost_polynomial`, family `mbn`, chain value/cost endpoints |
+| Object and assembly | `mbnE`: add/mul around `mlE`; `zCE`: one lexical binding followed by `chainMaxE` |
+| Generic owners | Expression in `Factoring.Aux.Ex`; generic refinement/cost in `Factoring.Aux`; family instantiation in `NetFamily`/`TensorBoundaryBounds` |
+| Missing components | Top-width and parameter loading, constructor execution, register-bound compiler instance and full binary-machine composition |
+| Evidence | Six standalone laws, standard axioms; 24 actual Lean value/cost/caller controls at depth1,K0=48/49, varied register stores |
+| Scope | No preloaded mbn; outer length and Ltop still loaded. Source execution, not complete solver or construction timing |
+
+The finite Python source-clause model also passed54 cases at depths0..2;
+it is separate from the Lean execution controls and is not timing evidence.
+The six laws and new module are outside the preceding2259-declaration audit.
+
+
+### Existing compiler applied to the computed caller (2026-12-02)
+
+In `ECDLPChainCompiled`, `TensorBoundaryBounds.edge_zCE_comp_spec` applies the existing
+`Ex.comp_spec`: the compiled command writes the original family `zC` to
+register0, preserves all other registers below its temporary-register boundary,
+preserves every array, and has `Cmd.run` cost at most the combined bound above.
+The boundary is explicitly
+`max 913 (max (vN+1) (max (vL+1) (b+1+3*ellOf L)))`.
+No variable-bound premise is assumed at the endpoint. [pcc:unverified]
+
+Eight generic laws discharge the component and recursive variable bounds.
+The existing `mlE_vb` is reused; the logarithm uses registers0,910,911,912;
+the chain adds three temporary registers per recursion level. The compiler
+proof itself is inherited unchanged. Generic ownership is `Factoring.Aux`
+and `Ex`; only the final family endpoint is in `TensorBoundaryBounds`.
+
+The nine standalone declarations passed with standard axioms. The endpoint
+uses the unchanged six input/caller laws. This is a command-model execution
+result; it does not price compilation, input construction, serialization, or
+binary-machine simulation. Outer length and top width remain loaded.
+Failed conjunction-elaboration attempts are retained; the bound and executing
+expressions were unchanged. The focused integrated build passed9726jobs.
+The full audit for the six input and nine compiler laws remains pending.
