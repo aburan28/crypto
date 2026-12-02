@@ -213,7 +213,11 @@ def main():
     out["computed"]["J_order_prime"] = is_prime(cp["order"])
     out["checks"] = {}
     out["checks"]["J_order_matches_lab"] = (cp["order"] == LAB["J_order"])
-    out["checks"]["Lpoly_matches_P_J"] = (cp["Lpoly"] == LAB["P_J"])
+    # Our Lpoly is L(T)=prod(1-a_i T) listed T^0..T^6; the lab lists the
+    # characteristic poly prod(T-a_i) = reverse coefficient order. Same data.
+    out["checks"]["Lpoly_matches_P_J"] = (
+        cp["Lpoly"] == LAB["P_J"] or cp["Lpoly"] == LAB["P_J"][::-1]
+    )
 
     print(f"[C] #C(F_47)   = {NC[1]}")
     print(f"[C] #C(F_47^2) = {NC[2]}")
