@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Genus-3 two-point reduction, round-1 hygiene: independent validator replay of the P1 point counts at p=47 (code independent of `src/`), and the research-visuals report for the merged result PRs #6504/#6521/#6529 (`research/g3_affine_isogeny_points_20261202/REPORT.md`, point-count graph from recorded values, status-labelled pipeline diagram, PDF). No new computation of results; `lean/PROOF_MAP.md` and `lean/RECEIPT.md` stay byte-equal (pinned by PCC-20261202-e9c501) (Claude Code, started 2026-12-02, branch aburan28/zen-curie-krcrbw)
+
 - [ ] Test whether the rank-15 actual S5 polar retains bounded Toeplitz/Hankel displacement generators through the first norm-one-torus special resultant and a subquadratic second elimination; require an explicit one-target recurrence with growth base below 4, exact witness/miss replay, and no pair tensor, S3 oracle, or cross-target amortization (Codex, started 2026-12-02, branch codex/pplus-s5-special-resultant-20261202, tracking PR #6558 merged, continuation PR #6565)
 
 - [ ] Preregister and implement a multi-K, multi-seed natural two-summand relation capture that records complete accept/reject custody, runs to fixed terminal budgets independent of success, and measures balanced-circuit, target-projection, projected-rank, and target-uniqueness stopping laws (Codex, started 2026-12-02, branch codex/natural-cycle-scaling-20261202, draft PR #6562; registration PR #6559 merged). [pcc:unverified]
