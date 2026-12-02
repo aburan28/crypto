@@ -229,3 +229,14 @@ All results are [pcc:unverified].
   - Distance to rho at w = 0 is now 0.0141 registered (0.0224 Karatsuba), from 0.0144. Lower bounds; §5a forbids ranking.
 - **Correction to round 11:** the invtab results first committed run 1's input hash list as the run's RAW list; it is replaced by the run's own output list.
 - **Next levers:** linear algebra (20%) and descent (23%) of the end-to-end cost are now about as large as the sieve's remaining share; the sieve's P₃ = Re(B²h) table (degree 9, the lines without shared arrays) is the largest remaining addition stream in it.
+
+## Round 13 (2026-12-02): lasmall, small-coefficient Lanczos operator
+
+All results are [pcc:unverified].
+
+- [lasmall/runs](lasmall/runs/README.md): a frozen, identity-preserving change on top of fdsq, in the linear-algebra rank check. The Lanczos normal operator scales the vector by the random column weights instead of folding them into the matrix, so the ±1, ±2, ±3 entries (almost all of them) cost modular additions instead of 58-bit products; β uses the identity (Bwᵢ)·(Bwᵢ₋₁) = wᵢ·Bwᵢ.
+  - On the same 128 targets, every output and every Lanczos step is identical (IDENTITY, STEPS, PC1 and PC0 pass).
+  - **R_linear_algebra = 0.235 (95% 0.233–0.237): MATERIAL-REDUCTION**, as predicted. Front end 0.800, end to end with the L1+C1 descent 0.846. Indicative CPU 0.975: the rank check is a small native share.
+- **End to end (post hoc):** 1.85e12 mean bitops (0.432 of the original baseline, 95% 0.412–0.452).
+  - Distance to rho at w = 0 is now 0.0120 registered (0.0189 Karatsuba), from 0.0141. Lower bounds; §5a forbids ranking.
+- **Next levers:** relations are 67% and descent 27% of the end-to-end cost; linear algebra is down to 6%. The sieve's P₃ table and the L1+C1 descent are the largest remaining streams.
