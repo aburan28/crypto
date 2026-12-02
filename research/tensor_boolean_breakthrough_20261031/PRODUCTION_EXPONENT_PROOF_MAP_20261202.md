@@ -198,3 +198,53 @@ Arbitrary-block decoder gate: existing decodeCanonicalLabel_append_sign handles 
 
 
 Integration inventory: MachineLabelParserCost 19 laws; ECDLPArrayDecoderCost 4; MachineCollectorSelection 2. All standalone checks and focused integrated build (9,695 jobs) passed; The frozen full-project audit at aeed5c46c8347c72998c755fc7ed72f7372e066e passed 2,423 declarations with zero trusted exceptions: 25 named laws and 4 generated equations added to the previous 2,394, with no removals. All 17 archived logs passed SHA-256 round-trip verification. Array/list representation and scalar metadata are explicit hypotheses, not implementations. Selector runtime remains unbounded. Generic laws in Factoring.Aux/ECDLP namespaces are upstream candidates; compiler execution inherits Ex.comp_spec; list semantics inherit valFrom_reverse/append_single; size envelope inherits L102.pow_size_le; arbitrary-array decoder inherits eval_cost_normA and bdd_valE. No field-specific algebra is reproved.
+
+## Whole-witness parser integration (2026-12-02; full audit passed)
+
+The new command reads the actual input length, requires n blocks of k bits,
+parses each block, writes encoded labels into a distinct output array, then scans
+for rejection. At k=width+1 and limit=2B it agrees with decodeMachineLabels.
+Accepted labels are stored as value+1; zero is rejection. This is parser
+correctness and source-machine cost, not relation discovery or solver correctness.
+
+Instance gate: structure Ex/Cmd/St/Wr and existing list decoders. Existing laws
+comp_spec, run_seq/run_ifZero, loop_inv/loop_cost_le, checkedForwardBits decoder,
+and List take/drop provide the assembly. Missing components were only metadata,
+indexed blocks, output invariant, scan, guard and representation bridges. They
+were checked standalone before integration; no fresh compiler or curve proof.
+Dependency order: generic command laws and block contracts, then representation
+endpoints. Generic laws are upstream candidates for Factoring.Aux and the shared
+decoder library. No new limits or trusted tactics. Toolchain remains Lean 4.35.0
+with unchanged lake-manifest.json dependency pins.
+
+| Claims / declarations | Kind, owner, count | Contracts and inheritance | Verification |
+| --- | --- | --- | --- |
+| cost_arrayLabelParser, eval_arrayLabelParser_decoder, compiled_arrayLabelParser_decoder | Generic law and instances, MachineLabelMetadata, 3 | Actual cell0 length, array representation, distinct scalar binders; checkedSizedValue/forwardBits/comp_spec | Standalone passed; focused build passed |
+| decodeCanonicalLabel_some_length; decodeMachineLabels_some_lengths/some_block/of_blocks/iff_blocks/exists_iff | Generic decoder laws, MachineWitnessBlocks, 6 | Exact arity*(width+1) length and indexed blocks; recursive decoder, List.ofFn | Standalone passed; focused build passed |
+| indexedLabel; Wr.seq_write; write loop; allLabelsValid; checkedLabelArray; input-length guard; guardedLabelArray laws | Generic machine laws, MachineWitnessParserCost, 21 | Compiler frame, loop invariants, sequential costs, distinct input/output arrays for semantic composition | Standalone passed; focused build passed |
+| indexedLabel_decoder, guardedLabelArray_decoder, guardedLabelArray_decoded_output | Representation instances/endpoints, MachineWitnessParserRefinement, 3 | scalar0=width+1, scalar2=2B, scalar3=arity, actual cell0=bits.length, nonzero input cells encode bits, distinct arrays | Standalone passed; focused build passed |
+
+For k=initial scalar0 and n=initial scalar3, guarded command cost is at most
+`n*(105+k*(10*2^k+2*k+59+4*n)+1)+65+31*n+2*k*(2*n+6)`.
+This charges the length-check multiplication and includes rejected inputs.
+Accepted output has cell0=n and cell(i+1)=labels[i].val+1 for i<n. All nonoutput
+arrays are preserved. No promise is made for cells beyond n or rejected output.
+Zero arity, B=0 and malformed lengths are covered without additional assumptions.
+
+Assembly and inheritance: Ex.ifEq compares stored length with n*k; Cmd.seq joins
+its compilation, Cmd.ifZero rejection, the write loop and compiled positivity
+scan. Wr supplies low-register/array preservation; the loop supplies metadata and
+prefix cells. Refinement uses List.getElem_take/drop and the existing block
+parser theorem, then decoder block contracts. Definitions are opened only at
+composition boundaries to apply those laws. Classical.choose appears solely in
+the semantic existence proof, never in the machine; no conversion is executed.
+
+Fidelity: the 33 unique named laws establish this parser's contracts under the
+stated representation, not the collector's runtime or bit-stack complexity.
+Finite selected-position search runtime, relation-machine complexity, complete
+overhead, solver correctness and seed-independent runtime remain open. No
+measured speedup or subexponential ECDLP theorem is claimed. Frozen full-project proof gate, declaration delta and archive receipts passed as recorded below.
+
+Focused build receipt: `lake build MachineLabelMetadata MachineWitnessBlocks MachineWitnessParserCost MachineWitnessParserRefinement` passed 9,675 jobs, EXIT0 (witness-integrated-build.log/status). Full frozen audit passed as recorded below.
+
+The frozen full-project audit at 29941e191783c171358d39b2b034ae1e3f5daf54 passed 2,463 declarations with zero trusted exceptions: 33 named laws and 7 generated declarations added to the previous 2,423, with no removals. All 15 archived logs passed SHA-256 round-trip verification.
