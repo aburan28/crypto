@@ -198,7 +198,7 @@ fn main() {
     }
     let ne2 = dec(NE2_PAGE);
     let c2 = dec(C2_PAGE);
-    log.check("twist.order", "#E'(F_p^2) = the stated 155-digit value = (p - t + 1)(p + t - 1) = r c2 (random-point test against all six twist orders)",
+    log.check("twist.order", "#E'(F_p^2) = the stated 155-digit value = (p - t + 1)(p + t - 1) = r c2 (three fixed points x = k + u tested against all six twist orders)",
         json!({"killers": killers, "order": order_e2.iter().map(|o| o.to_string()).collect::<Vec<_>>()}),
         order_e2 == vec![ne2.clone()] && ne2 == (&p + 1u32 - &t) * (&p + &t - 1u32) && ne2 == &r * &c2, None);
     log.check("twist.c2", "c2 = p + t - 1 equals the stated value", s(&(&p + &t - 1u32)), &p + &t - 1u32 == c2, None);
