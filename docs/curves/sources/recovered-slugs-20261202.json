@@ -1,0 +1,31 @@
+{
+ "schema": "curve-records/v1",
+ "what_this_is": "Curves research records name by ICV1 slug but that no registry source carried with a group order (same purpose as recovered-slugs-20261113.json and recovered-slugs-20261124.json). Each model is read from the prose that cites it; the ICV1 recomputed by scripts/curve_id.py from field, coefficients and order equals the cited slug.",
+ "curves": [
+  {
+   "slug": "icv1-fp6k2-tm86-5a651060",
+   "icv1": "ICV1:fpk-43-2-ac7fd69c:-86:1936:8,0:unk:unk:r:5a651060bdb9",
+   "field": {
+    "kind": "prime_extension",
+    "p": 43,
+    "degree": 2,
+    "modulus": [
+     41,
+     0
+    ]
+   },
+   "a": [
+    1,
+    0
+   ],
+   "b": [
+    0,
+    0
+   ],
+   "group_order": 1936,
+   "form": "y^2=x^3+ax+b",
+   "found_in": "research/quadratic_twist_evidence_20261021/reports/pairing-20261024T0442Z/README.md",
+   "recovered_by": "the README maps T on Y^2 = X^3 + 4X over F_43 by psi(T) = (X/2, Y/(2u)) into K = F_43[u]/(u^2 - 2); with u^2 = 2 the image curve is y^2 = x^3 + x. Over F_43 it is supersingular (43 = 3 mod 4, trace 0), so over K the trace is -2*43 = -86 and #E(K) = 43^2 + 1 + 86 = 1936 = 44^2; E(K) is Z/44 x Z/44, so no cyclic generator is recorded. The recomputed ICV1 equals the cited slug."
+  }
+ ]
+}
