@@ -1,0 +1,21 @@
+grid 1/4000
+controls: m=2 S=B gamma=0 -> 2667/4000 (expect 2/3); m=4 S=B gamma=0 -> 2/5 (expect 2/5); m=3 S=B^2 gamma=0 -> 1/2 (expect 1/2)
+
+m | conv | gamma budget for e=2/5 (S=B) | gamma budget for e=2/5 (S=B^2) | largest gamma with e<1/2 (S=B)
+4 | attempt  | 0 | 0 | 249/1000
+4 | relation | 0 | 0 | 249/1000
+5 | attempt  | 1/5 | 1/5 | 399/800
+5 | relation | 1/5 | 1/5 | 1199/4000
+6 | attempt  | 2/5 | 2/5 | 1999/4000
+6 | relation | 933/4000 | 933/4000 | 333/1000
+7 | attempt  | 2/5 | 2/5 | 1999/4000
+7 | relation | 257/1000 | 257/1000 | 1427/4000
+8 | attempt  | 2/5 | 2/5 | 1999/4000
+8 | relation | 11/40 | 11/40 | 1499/4000
+
+spot values (m, gamma, conv) -> (e, beta*):
+  (5, 1/4, attempt) -> e = 417/1000 ~ 0.4170, beta* = 833/4000 ~ 0.2082
+  (5, 1/4, relation) -> e = 9/20 ~ 0.4500, beta* = 1/5 ~ 0.2000
+  (6, 2/5, attempt) -> e = 2/5 ~ 0.4000, beta* = 1/5 ~ 0.2000
+  (6, 2/5, relation) -> e = 2267/4000 ~ 0.5667, beta* = 667/4000 ~ 0.1668
+  (4, 1/4, attempt) -> e = 1/2 ~ 0.5000, beta* = 1/4 ~ 0.2500

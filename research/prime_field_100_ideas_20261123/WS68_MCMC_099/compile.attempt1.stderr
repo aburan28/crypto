@@ -1,0 +1,253 @@
+error[E0425]: cannot find value `n` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:523
+   |
+16 | ...s usize%16]+=if m(match pt{Pt::A(_,y)=>y,_=>0},P)==0{1}else{2}}} }n[16]=1;assert_eq!(card,R);assert_eq!(n.iter().sum::<u64>(),R as u64...
+   |                                                                      ^
+   |
+help: the binding `n` is available in a different scope in the same function
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:215
+   |
+16 | ...cmc"));let start=Instant::now();let mut points=Vec::new();let mut n=[0u64;17];let mut ytests=0;let mut card=1;for x in 0..P{let mut fi...
+   |                                                                      ^
+
+error[E0425]: cannot find value `card` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:542
+   |
+16 | ...tch pt{Pt::A(_,y)=>y,_=>0},P)==0{1}else{2}}} }n[16]=1;assert_eq!(card,R);assert_eq!(n.iter().sum::<u64>(),R as u64);let g=points[0];le...
+   |                                                                     ^^^^
+   |
+help: the binding `card` is available in a different scope in the same function
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:252
+   |
+16 | ...t points=Vec::new();let mut n=[0u64;17];let mut ytests=0;let mut card=1;for x in 0..P{let mut first=None;for y in 0..P{ytests+=1;if m(...
+   |                                                                     ^^^^
+
+error[E0425]: cannot find value `n` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:561
+   |
+ 2 | ...13;const L:usize=8;const CAP:usize=512;const SEEDS:[u64;8]=[101,202,303,404,505,606,707,808];
+   |       ---------------- similarly named constant `L` defined here
+...
+16 | ...args().collect();let case:usize=args[1].parse().unwrap();let mode=&args[2];assert!(case<8&&(mode=="uniform"||mode=="mcmc"));let start=Instant::now();let mut points=Vec::new();let mut n=[0u64;17];let mut ytests=0;let mut card=1;for x in 0..P{let mut first=None;for y in 0..P{ytests+=1;if m(y*y-x*x*x-x-14,P)==0{card+=1;if first.is_none(){first=Some(Pt::A(x,y))}}}if let Some(pt)=first{if points.len()<L+2{points.push(pt)}n[x as usize%16]+=if m(match pt{Pt::A(_,y)=>y,_=>0},P)==0{1}else{2}}} }n[16]=1;assert_eq!(card,R);assert_eq!(n.it...
+   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     ^ help: a constant with a similar name exists: `L`
+
+error[E0425]: cannot find value `points` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:599
+   |
+16 | ...R);assert_eq!(n.iter().sum::<u64>(),R as u64);let g=points[0];let q=points[L+1];let mut checks=0;assert_eq!(mul(R,g,&mut checks),Pt::O...
+   |                                                        ^^^^^^ not found in this scope
+
+error[E0425]: cannot find value `points` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:615
+   |
+16 | ...iter().sum::<u64>(),R as u64);let g=points[0];let q=points[L+1];let mut checks=0;assert_eq!(mul(R,g,&mut checks),Pt::O);assert_eq!(mul...
+   |                                                        ^^^^^^ not found in this scope
+
+error[E0425]: cannot find value `points` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:843
+   |
+16 | ...hMap::new();for i in 0..=L{for j in i..=L{let s=add(points[i],points[j],&mut setup_adds);table.entry(s).or_default().push((i,j))}}asse...
+   |                                                        ^^^^^^ not found in this scope
+
+error[E0425]: cannot find value `points` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:853
+   |
+16 | ...);for i in 0..=L{for j in i..=L{let s=add(points[i],points[j],&mut setup_adds);table.entry(s).or_default().push((i,j))}}assert_eq!(set...
+   |                                                        ^^^^^^ not found in this scope
+
+error[E0425]: cannot find value `n` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:1190
+   |
+ 2 | ...13;const L:usize=8;const CAP:usize=512;const SEEDS:[u64;8]=[101,202,303,404,505,606,707,808];
+   |       ---------------- similarly named constant `L` defined here
+...
+16 | ...args().collect();let case:usize=args[1].parse().unwrap();let mode=&args[2];assert!(case<8&&(mode=="uniform"||mode=="mcmc"));let start=Instant::now();let mut points=Vec::new();let mut n=[0u64;17];let mut ytests=0;let mut card=1;for x in 0..P{let mut first=None;for y in 0..P{ytests+=1;if m(y*y-x*x*x-x-14,P)==0{card+=1;if first.is_none(){first=Some(Pt::A(x,y))}}}if let Some(pt)=first{if points.len()<L+2{points.push(pt)}n[x as usize%16]+=if m(match pt{Pt::A(_,y)=>y,_=>0},P)==0{1}else{2}}} }n[16]=1;assert_eq!(card,R);assert_eq!(n.iter().sum::<u64>(),R as u64);let g=points[0];let q=points[L+1];let mut checks=0;assert_eq!(mul(R,g,&mut checks),Pt::O);assert_eq!(mul(R,q,&mut checks),Pt::O);let mut setup_adds=0;let mut table:HashMap<Pt,Vec<(usize,usize)>>=HashMap::new();for i in 0..=L{for j in i..=L{let s=add(points[i],points[j],&mut setup_adds);table.entry(s).or_default().push((i,j))}}assert_eq!(setup_adds,45);let mut t=[0u64;17];for &pt in table.keys(){t[bucket(pt)]+=1}let w:Vec<u64>=(0..17).map(|b|1+4*t[b]).collect();let uniform_num=table.len()as u64;let stationary_num:u64=(0..17).map(|b|w[b]*t[b]).sum();let stationary_den:u64=(0..17).map(|b|w[b]*n[b]...
+   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          ^ help: a constant with a similar name exists: `L`
+
+error[E0425]: cannot find value `case` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:1217
+   |
+16 | ...n:u64=(0..17).map(|b|w[b]*n[b]).sum();let seed=SEEDS[case];println!("header case={case} mode={mode} seed={seed} G={g:?} Q={q:?} L={:?}...
+   |                                                         ^^^^ not found in this scope
+
+error[E0425]: cannot find value `points` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:1536
+   |
+16 | ...m}/{stationary_den} uniform_hit={uniform_num}/{R}",&points[1..=L],table.len());
+   |                                                        ^^^^^^ not found in this scope
+
+error[E0425]: cannot find value `case` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:1246
+   |
+16 | ...]).sum();let seed=SEEDS[case];println!("header case={case} mode={mode} seed={seed} G={g:?} Q={q:?} L={:?} cardinality={card} y_tests={...
+   |                                                         ^^^^ not found in this scope
+
+error[E0425]: cannot find value `mode` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:1258
+   |
+16 | ... seed=SEEDS[case];println!("header case={case} mode={mode} seed={seed} G={g:?} Q={q:?} L={:?} cardinality={card} y_tests={ytests} orde...
+   |                                                         ^^^^ not found in this scope
+
+error[E0425]: cannot find value `card` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:1312
+   |
+16 | ...ode} seed={seed} G={g:?} Q={q:?} L={:?} cardinality={card} y_tests={ytests} order_check_adds={checks} pair_setup_adds={setup_adds} pai...
+   |                                                         ^^^^ not found in this scope
+
+error[E0425]: cannot find value `ytests` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:1327
+   |
+16 | ... G={g:?} Q={q:?} L={:?} cardinality={card} y_tests={ytests} order_check_adds={checks} pair_setup_adds={setup_adds} pair_keys={} bucket...
+   |                                                        ^^^^^^ not found in this scope
+
+error[E0425]: cannot find value `n` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:1417
+   |
+ 2 | ...13;const L:usize=8;const CAP:usize=512;const SEEDS:[u64;8]=[101,202,303,404,505,606,707,808];
+   |       ---------------- similarly named constant `L` defined here
+...
+16 | ...args().collect();let case:usize=args[1].parse().unwrap();let mode=&args[2];assert!(case<8&&(mode=="uniform"||mode=="mcmc"));let start=Instant::now();let mut points=Vec::new();let mut n=[0u64;17];let mut ytests=0;let mut card=1;for x in 0..P{let mut first=None;for y in 0..P{ytests+=1;if m(y*y-x*x*x-x-14,P)==0{card+=1;if first.is_none(){first=Some(Pt::A(x,y))}}}if let Some(pt)=first{if points.len()<L+2{points.push(pt)}n[x as usize%16]+=if m(match pt{Pt::A(_,y)=>y,_=>0},P)==0{1}else{2}}} }n[16]=1;assert_eq!(card,R);assert_eq!(n.iter().sum::<u64>(),R as u64);let g=points[0];let q=points[L+1];let mut checks=0;assert_eq!(mul(R,g,&mut checks),Pt::O);assert_eq!(mul(R,q,&mut checks),Pt::O);let mut setup_adds=0;let mut table:HashMap<Pt,Vec<(usize,usize)>>=HashMap::new();for i in 0..=L{for j in i..=L{let s=add(points[i],points[j],&mut setup_adds);table.entry(s).or_default().push((i,j))}}assert_eq!(setup_adds,45);let mut t=[0u64;17];for &pt in table.keys(){t[bucket(pt)]+=1}let w:Vec<u64>=(0..17).map(|b|1+4*t[b]).collect();let uniform_num=table.len()as u64;let stationary_num:u64=(0..17).map(|b|w[b]*t[b]).sum();let stationary_den:u64=(0..17).map(|b|w[b]*n[b]).sum();let seed=SEEDS[case];println!("header case={case} mode={mode} seed={seed} G={g:?} Q={q:?} L={:?} cardinality={card} y_tests={ytests} order_check_adds={checks} pair_setup_adds={setup_adds} pair_keys={} bucket_curve={n:?}...
+   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             ^ help: a constant with a similar name exists: `L`
+
+error[E0425]: cannot find value `mode` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:18:277
+   |
+18 | ...sed)=random_below(seed,step,old);draws+=used;let yes=mode=="uniform"||new>=old||u<new;if yes{pt=proposed;match move_id{0=>a=m(a+1,R),1...
+   |                                                         ^^^^ not found in this scope
+
+error[E0425]: cannot find value `points` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:18:926
+   |
+18 | ...0)+usize::from(j==0);let mut check=0;assert_eq!(add(points[i],points[j],&mut check),pt);verify_adds+=check;let rank_before=piv.iter()....
+   |                                                        ^^^^^^ not found in this scope
+
+error[E0425]: cannot find value `points` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:18:936
+   |
+18 | ...from(j==0);let mut check=0;assert_eq!(add(points[i],points[j],&mut check),pt);verify_adds+=check;let rank_before=piv.iter().filter(|v|...
+   |                                                        ^^^^^^ not found in this scope
+
+error[E0425]: cannot find value `start` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:19:608
+   |
+19 | ...map(|v|v as i64).unwrap_or(-1),ops[0],ops[1],ops[2],start.elapsed().as_micros());}
+   |                                                        ^^^^^ not found in this scope
+
+error[E0425]: cannot find value `case` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:19:54
+   |
+19 |  let(it,d,rho_adds)=rho(g,q);println!("summary case={case} mode={mode} proposals={CAP} accepted={accepted} unique_points={} hit_steps={hi...
+   |                                                      ^^^^ not found in this scope
+
+error[E0425]: cannot find value `mode` in this scope
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:19:66
+   |
+19 |  let(it,d,rho_adds)=rho(g,q);println!("summary case={case} mode={mode} proposals={CAP} accepted={accepted} unique_points={} hit_steps={hi...
+   |                                                                  ^^^^ not found in this scope
+
+error[E0601]: `main` function not found in crate `run`
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:19:638
+   |
+19 | ...s());}
+   |          ^ the main function must be defined at the crate level (in `research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs`)
+   |
+note: here is a function named `main`
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:1
+   |
+16 | fn main(){let args:Vec<_>=env::args().collect();let case:usize=args[1].parse().unwrap();let mode=&args[2];assert!(case<8&&(mode=="uniform...
+   | ^^^^^^^^^
+   = note: you have one or more functions named `main` not defined at the crate level
+   = help: consider moving the `main` function definitions
+
+error[E0308]: mismatched types
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:12:73
+   |
+12 | fn canon(q:Pt)->(Pt,i64){match q{Pt::O=>(q,1),Pt::A(_,y)=>if y<=m(-y,P){(q,1)}else{(neg(q),-1)}}
+   |                                                           --------------^^^^^------------------
+   |                                                           |             |
+   |                                                           |             expected `()`, found `(Pt, {integer})`
+   |                                                           expected this to be `()`
+   |
+   = note: expected unit type `()`
+                  found tuple `(Pt, {integer})`
+help: you might have meant to return this value
+   |
+12 | fn canon(q:Pt)->(Pt,i64){match q{Pt::O=>(q,1),Pt::A(_,y)=>if y<=m(-y,P){return (q,1);}else{(neg(q),-1)}}
+   |                                                                         ++++++      +
+
+error[E0308]: mismatched types
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:12:84
+   |
+12 | fn canon(q:Pt)->(Pt,i64){match q{Pt::O=>(q,1),Pt::A(_,y)=>if y<=m(-y,P){(q,1)}else{(neg(q),-1)}}
+   |                                                           -------------------------^^^^^^^^^^^-
+   |                                                           |                        |
+   |                                                           |                        expected `()`, found `(Pt, {integer})`
+   |                                                           expected this to be `()`
+   |
+   = note: expected unit type `()`
+                  found tuple `(Pt, {integer})`
+help: consider using a semicolon here
+   |
+12 | fn canon(q:Pt)->(Pt,i64){match q{Pt::O=>(q,1),Pt::A(_,y)=>if y<=m(-y,P){(q,1)}else{(neg(q),-1)};}
+   |                                                                                                +
+help: you might have meant to return this value
+   |
+12 | fn canon(q:Pt)->(Pt,i64){match q{Pt::O=>(q,1),Pt::A(_,y)=>if y<=m(-y,P){(q,1)}else{return (neg(q),-1);}}
+   |                                                                                    ++++++            +
+
+error[E0308]: mismatched types
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:12:17
+   |
+12 | fn canon(q:Pt)->(Pt,i64){match q{Pt::O=>(q,1),Pt::A(_,y)=>if y<=m(-y,P){(q,1)}else{(neg(q),-1)}}
+   |    -----        ^^^^^^^^ expected `(Pt, i64)`, found `()`
+   |    |
+   |    implicitly returns `()` as its body has no tail or `return` expression
+   |
+   = note:  expected tuple `(Pt, i64)`
+           found unit type `()`
+
+warning: unused variable: `start`
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:160
+   |
+16 | ..."uniform"||mode=="mcmc"));let start=Instant::now();let mut points=Vec::new();let mut n=[0u64;17];let mut ytests=0;let mut card=1;for x...
+   |                                  ^^^^^ help: if this is intentional, prefix it with an underscore: `_start`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable `ytests` is assigned to, but never used
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:231
+   |
+16 | ...tant::now();let mut points=Vec::new();let mut n=[0u64;17];let mut ytests=0;let mut card=1;for x in 0..P{let mut first=None;for y in 0....
+   |                                                                  ^^^^^^^^^^
+   |
+   = note: consider using `_ytests` instead
+
+warning: variable `card` is assigned to, but never used
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:248
+   |
+16 | ...mut points=Vec::new();let mut n=[0u64;17];let mut ytests=0;let mut card=1;for x in 0..P{let mut first=None;for y in 0..P{ytests+=1;if ...
+   |                                                                   ^^^^^^^^
+   |
+   = note: consider using `_card` instead
+
+warning: value assigned to `ytests` is never read
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:306
+   |
+16 | ...let mut card=1;for x in 0..P{let mut first=None;for y in 0..P{ytests+=1;if m(y*y-x*x*x-x-14,P)==0{card+=1;if first.is_none(){first=Som...
+   |                                                                  ^^^^^^^^^
+   |
+   = help: maybe it is overwritten before being read?
+   = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `card` is never read
+  --> research/prime_field_100_ideas_20261123/WS68_MCMC_099/run.rs:16:342
+   |
+16 | ...t first=None;for y in 0..P{ytests+=1;if m(y*y-x*x*x-x-14,P)==0{card+=1;if first.is_none(){first=Some(Pt::A(x,y))}}}if let Some(pt)=fir...
+   |                                                                   ^^^^^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+error: aborting due to 25 previous errors; 5 warnings emitted
+
+Some errors have detailed explanations: E0308, E0425, E0601.
+For more information about an error, try `rustc --explain E0308`.

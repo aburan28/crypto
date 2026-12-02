@@ -1,0 +1,78 @@
+{
+  "branch": "research/conductor-batch-norm-control-result-20261130",
+  "closed_utc": "2026-11-30T06:21:46+00:00",
+  "commands": [
+    {
+      "argv": [
+        "timeout",
+        "--kill-after=5s",
+        "60s",
+        "/workspace/recovery-tools/focused-batch-target/release/conductor-isogeny",
+        "isogeny-evaluate",
+        "--input",
+        "/workspace/conductor-runtime-handoff-20261130/research/prime_conductor_gap80_20261031/local-20261119/target80-33points.txt",
+        "--out",
+        "/workspace/recovery-tools/conductor-batch-runs/original80-a/result.json",
+        "--native-library",
+        "/workspace/recovery-tools/libcrypto_flint_bridge_threads4.so",
+        "--native-sha256",
+        "094a409e5e7ad253d55e15a2ae25ac0308aef88dc2b0cad6c8e8b7edb5b71cbf",
+        "--twist-scale",
+        "1",
+        "--max-window",
+        "500000000000",
+        "--block",
+        "64",
+        "--projective-batch",
+        "64"
+      ],
+      "cwd": ".",
+      "exit": 124,
+      "started_utc": "2026-11-30T06:17:08Z",
+      "wall_s": 60.004
+    }
+  ],
+  "commit": "e10bcbc6262279e3c130b9987ff2ab6fc706af5e",
+  "commit_dirty": false,
+  "created_utc": "2026-11-30T06:21:46+00:00",
+  "curve_uid": null,
+  "entries": [
+    "benchmarks/20261130-conductor-batch-original80-cap"
+  ],
+  "host": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus_online": 5,
+    "hostname": "9bedc0b21723",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41"
+  },
+  "id": "20261130T0621Z-conductor-batch-original80-cap",
+  "metrics": [],
+  "problem": "isogeny:original80-capacity",
+  "provenance": "Retrospective censored receipt from immutable source checkpoint/argv/UTC/exit/process-time; no new execution; native source and inputs remain in the raw archive.",
+  "raw": [
+    {
+      "bytes": 113392,
+      "path": "research/prime_conductor_gap80_20261031/rust-batch-norm-20261130/original80-a.tar.xz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/20/20af50ef94b042890df785e22253dec6836d73b1d55c386d2dba21f69c0ad635",
+      "sha256": "20af50ef94b042890df785e22253dec6836d73b1d55c386d2dba21f69c0ad635",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "research/prime_conductor_gap80_20261031/reports/run-20261130T0617Z/report.pdf",
+    "png": [
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T0617Z/partial-progress.png"
+    ],
+    "svg": [
+      "research/prime_conductor_gap80_20261031/reports/run-20261130T0617Z/partial-progress.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "conductor-batch-original80-cap",
+  "status": "censored",
+  "summary": "Retrospective censored receipt of exact original80 input: qualified changed Rust batch code, fixed60second/12GiB cap, exit124 without quotient/images. Partial phase log only; no coverage fraction, speed ratio, impossibility or80-bit completion claim.",
+  "validation": null
+}

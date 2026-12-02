@@ -492,6 +492,7 @@ pub fn extract_hybrid677_split_22(
         limits,
         Presentation::HybridSplit22(base, pair_batch),
         Some(resource_limits),
+        None,
     )
 }
 

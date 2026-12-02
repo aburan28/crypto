@@ -38,6 +38,7 @@
 //! Root extraction uses closed forms through degree two and a scan-versus-
 //! Frobenius cost estimate for higher degrees. [`solve_with_root_mode`]
 //! retains explicit scan and algebraic controls for matched comparisons.
+#![cfg_attr(test, allow(clippy::field_reassign_with_default))]
 //! An opt-in diagnostic policy (`F4_FP_LINEAR_ROOTS=1`, default off) first
 //! substitutes a pure univariate linear equation analytically. Other root
 //! finding and the final exact input check are unchanged.
@@ -355,6 +356,11 @@ fn stair_scan() -> bool {
 }
 
 fn field_ops_now() -> u64 {
+    // Drain every Rayon pool thread's buffer (and this thread's) before
+    // reading the process total — otherwise a worker's unflushed share is
+    // missing from the report.
+    let _ = rayon::broadcast(|_| flush_field_ops_buf());
+    flush_field_ops_buf();
     if thread_ops_mode() {
         FIELD_OPS_THREAD.with(|c| c.get())
     } else {
@@ -481,6 +487,25 @@ fn count_probes(n: u64, key_words: u64) {
     }
 }
 
+thread_local! {
+    /// Buffered share of [`FIELD_OPS`] not yet flushed.  Flushing every
+    /// `add_lazy` contended the same cache line under multi-thread FL /
+    /// deferred; batching keeps the process total exact at report time.
+    static FIELD_OPS_BUF: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+const FIELD_OPS_BUF_FLUSH: u64 = 1 << 20;
+
+#[inline]
+fn flush_field_ops_buf() {
+    FIELD_OPS_BUF.with(|b| {
+        let v = b.replace(0);
+        if v != 0 {
+            FIELD_OPS.fetch_add(v, AtomicOrdering::Relaxed);
+        }
+    });
+}
+
 #[inline]
 fn count_ops(n: usize) {
     record_row_diagnostics(n);
@@ -489,11 +514,27 @@ fn count_ops(n: usize) {
 
 #[inline]
 fn record_row_diagnostics(n: usize) {
-    FIELD_OPS.fetch_add(n as u64, AtomicOrdering::Relaxed);
-    FIELD_OPS_THREAD.with(|c| c.set(c.get() + n as u64));
+    let n = n as u64;
+    FIELD_OPS_THREAD.with(|c| c.set(c.get() + n));
+    // Batch the process atomic: every `add_lazy` under multi-thread FL /
+    // deferred contended one cache line until #5314; the VisitAccount
+    // wide-reducer split later flushed every op again.
+    if thread_ops_mode() {
+        // Reports read the thread-local only; skip the process atomic.
+    } else {
+        FIELD_OPS_BUF.with(|b| {
+            let v = b.get() + n;
+            if v >= FIELD_OPS_BUF_FLUSH {
+                FIELD_OPS.fetch_add(v, AtomicOrdering::Relaxed);
+                b.set(0);
+            } else {
+                b.set(v);
+            }
+        });
+    }
     // bitop/v1 (`jv_bitops`, off unless a study turns it on): one row
     // operation is a multiply-subtract
-    super::jv_bitops::row_ops(n as u64);
+    super::jv_bitops::row_ops(n);
 }
 
 /// Exclusive accounting route for matrix and polynomial reducer work.
@@ -2431,12 +2472,20 @@ fn tracked_rref_contributors(
         if r >= n {
             break;
         }
-        let Some(pr) = (r..n).find(|&i| m[i][c] != 0) else {
+        let Some(pr) = (r..n).find(|&i| {
+            super::jv_bitops::words(1);
+            m[i][c] != 0
+        }) else {
             continue;
         };
         m.swap(r, pr);
         who.swap(r, pr);
         let inv = inv_mod_u64(m[r][c], p);
+        if super::jv_bitops::enabled() {
+            let e = p - 2;
+            let fermat_muls = (64 - e.leading_zeros() as u64) + e.count_ones() as u64;
+            super::jv_bitops::charge(super::jv_bitops::Kind::FieldMul, fermat_muls);
+        }
         for v in m[r].iter_mut() {
             *v = ((*v as u128 * inv as u128) % p as u128) as u64;
         }
@@ -2446,6 +2495,7 @@ fn tracked_rref_contributors(
         count_ops(ncols);
         let pivot_row = m[r].clone();
         let pivot_who = who[r].clone();
+        super::jv_bitops::words(n as u64);
         for i in 0..n {
             if deadline.is_some_and(|d| Instant::now() > d) {
                 return None;
@@ -2453,10 +2503,12 @@ fn tracked_rref_contributors(
             if i != r && m[i][c] != 0 {
                 let f = m[i][c];
                 let neg = p - f;
+                super::jv_bitops::charge(super::jv_bitops::Kind::FieldAdd, 1);
                 for (x, &y) in m[i].iter_mut().zip(&pivot_row) {
                     *x = ((*x as u128 + neg as u128 * y as u128) % p as u128) as u64;
                 }
                 count_ops(ncols);
+                super::jv_bitops::words(words as u64);
                 for (a, &b) in who[i].iter_mut().zip(&pivot_who) {
                     *a |= b;
                 }
@@ -2465,6 +2517,7 @@ fn tracked_rref_contributors(
         piv.push((r, c));
         r += 1;
     }
+    super::jv_bitops::words((piv.len() * n) as u64);
     Some(
         piv.into_iter()
             .map(|(row, col)| {
@@ -3299,7 +3352,11 @@ impl Packed {
         // it fills.  (Sizing it from the seed rows' total terms, an upper
         // bound, cost more in clearing than the probes saved: the rows share
         // most of their monomials.)  The columns and rows are the same.
-        let hint = 256;
+        let hint = if mono_hint_on() {
+            SYMBOLIC_COLS_HINT.with(|h| h.get()).max(256)
+        } else {
+            256
+        };
         let mut t = Interned {
             ids: MonoTable::with_capacity(hint),
             monos: Vec::with_capacity(hint),
@@ -3358,12 +3415,44 @@ impl Packed {
                 *x = col_of_id[*x as usize];
             }
         }
+        if mono_hint_on() {
+            SYMBOLIC_COLS_HINT.with(|h| h.set(t.monos.len()));
+        }
         let cols = order
             .into_iter()
             .map(|(_, id)| t.monos[id as usize])
             .collect();
         (extra, cols, rows)
     }
+}
+
+thread_local! {
+    /// The column count of this thread's last [`Packed::symbolic`] step: consecutive F4 steps have
+    /// similar widths, so the next step's interning table starts at this size instead of growing
+    /// (and rehashing) from 256.  Capacity never changes the ids, so the matrix is unchanged.
+    static SYMBOLIC_COLS_HINT: std::cell::Cell<usize> = const { std::cell::Cell::new(256) };
+}
+
+/// `F4_FP_LAZY_POLY=0` builds every new basis element as a full `Poly` again.
+fn lazy_poly_on() -> bool {
+    lazy_poly_resolved() && !visit_accounting_active()
+}
+
+/// The environment-resolved value behind [`lazy_poly_on`].
+fn lazy_poly_resolved() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("F4_FP_LAZY_POLY").as_deref() != Ok("0"))
+}
+
+/// `F4_FP_MONO_HINT=0` restores the fixed 256-slot starting table.
+fn mono_hint_on() -> bool {
+    mono_hint_resolved() && !visit_accounting_active()
+}
+
+/// The environment-resolved value behind [`mono_hint_on`].
+fn mono_hint_resolved() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("F4_FP_MONO_HINT").as_deref() != Ok("0"))
 }
 
 /// The state a step starts from, kept while the step runs so an in-step
@@ -3415,6 +3504,153 @@ fn packed_lcm(a: u128, b: u128) -> u128 {
 fn packed_coprime(a: u128, b: u128) -> bool {
     let nz = |x: u128| ((x | PACKED_GUARD) - PACKED_ONES) & PACKED_GUARD;
     nz(a) & nz(b) == 0
+}
+
+/// Sum of the `n` 8-bit exponent fields of a packed monomial.
+#[inline]
+fn packed_degree(x: u128, n: usize) -> u32 {
+    let mut d = 0u32;
+    for i in 0..n {
+        d += ((x >> (8 * i)) & 0xff) as u32;
+    }
+    d
+}
+
+/// Packed Gebauer–Möller UPDATE with no visit-accounting traffic.  Used by
+/// the default (accounting-off) F4 path where each F4 step can add hundreds
+/// of basis elements and the generic `gm_update` spent most of the basis-
+/// update phase on criterion B / M / F.  Criterion F among equal lcms keeps
+/// the last candidate (same as the sequential generic path).
+fn gm_update_packed(
+    h: u128,
+    lms: &[u128],
+    pairs: &mut Vec<Pair>,
+    above: &mut Vec<Pair>,
+    alive: &mut [bool],
+    k: usize,
+    gm: bool,
+    limits: Option<&F4ResourceLimits>,
+    deadline: Option<Instant>,
+) -> Result<Vec<(usize, u128)>, F4Stop> {
+    let keep = |pr: &Pair| {
+        let l = pr.lcm_p;
+        !packed_divides(h, l) || packed_lcm(lms[pr.i], h) == l || packed_lcm(lms[pr.j], h) == l
+    };
+    if gm {
+        pairs.retain(keep);
+        above.retain(keep);
+    }
+    if let Some(limits) = limits {
+        limits.check(
+            "critical_pairs",
+            "pairs",
+            pairs
+                .len()
+                .checked_add(above.len())
+                .and_then(|n| n.checked_add(alive.iter().take(k).filter(|&&a| a).count())),
+            limits.max_pairs,
+        )?;
+    }
+    let alive_idx: Vec<usize> = (0..k).filter(|&i| alive[i]).collect();
+    if deadline.is_some_and(|d| Instant::now() > d) {
+        return Err(F4Stop::Deadline);
+    }
+    // (basis index, lcm(h, lm_i), coprime, dies)
+    let cand: Vec<(usize, u128, bool, bool)> = if alive_idx.len() >= 256 {
+        alive_idx
+            .par_iter()
+            .map(|&i| {
+                let lmi = lms[i];
+                (
+                    i,
+                    packed_lcm(h, lmi),
+                    packed_coprime(h, lmi),
+                    packed_divides(h, lmi),
+                )
+            })
+            .collect()
+    } else {
+        alive_idx
+            .iter()
+            .map(|&i| {
+                let lmi = lms[i];
+                (
+                    i,
+                    packed_lcm(h, lmi),
+                    packed_coprime(h, lmi),
+                    packed_divides(h, lmi),
+                )
+            })
+            .collect()
+    };
+    for &(i, _, _, dies) in &cand {
+        if dies {
+            alive[i] = false;
+        }
+    }
+    let mut kept = vec![true; cand.len()];
+    if gm {
+        // Parallel-safe M/F: among equal lcms keep the last index (matches
+        // the sequential generic UPDATE).  A snapshot of `kept` is wrong for
+        // equals — both would drop — so equal-lcm ties use index order.
+        if cand.len() >= 256 {
+            let dominated: Vec<bool> = (0..cand.len())
+                .into_par_iter()
+                .map(|a| {
+                    if cand[a].2 {
+                        return false;
+                    }
+                    let a_lcm = cand[a].1;
+                    for b in 0..cand.len() {
+                        if b == a {
+                            continue;
+                        }
+                        let b_lcm = cand[b].1;
+                        if !packed_divides(b_lcm, a_lcm) {
+                            continue;
+                        }
+                        if b_lcm != a_lcm || b > a {
+                            return true;
+                        }
+                    }
+                    false
+                })
+                .collect();
+            for (k, d) in kept.iter_mut().zip(dominated) {
+                if d {
+                    *k = false;
+                }
+            }
+        } else {
+            for a in 0..cand.len() {
+                if deadline.is_some_and(|d| Instant::now() > d) {
+                    return Err(F4Stop::Deadline);
+                }
+                if cand[a].2 {
+                    continue;
+                }
+                let mut dominated = false;
+                for b in 0..cand.len() {
+                    if b == a || !kept[b] {
+                        continue;
+                    }
+                    if packed_divides(cand[b].1, cand[a].1) {
+                        dominated = true;
+                        break;
+                    }
+                }
+                if dominated {
+                    kept[a] = false;
+                }
+            }
+        }
+    }
+    Ok(cand
+        .into_iter()
+        .zip(kept)
+        .filter(|((_, _, cp, _), keep)| !cp && *keep)
+        .map(|((i, l, _, _), _)| (i, l))
+        .collect())
 }
 
 /// The Gebauer–Möller update for a new leading monomial `h` (Becker and
@@ -3643,13 +3879,18 @@ fn sym_par_min_frontier() -> usize {
 /// tiles over threads (`F4_FP_PAR_FL_WORK`).
 fn fl_par_min_work() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    par_env(&C, "F4_FP_PAR_FL_WORK", 1 << 17)
+    // Default 256 Ki: on NTT m=3 t=5 @4t matched A/B preferred 1<<18 over
+    // the prior 1<<17 (~50–150 ms with FL_TILES=6).
+    par_env(&C, "F4_FP_PAR_FL_WORK", 1 << 18)
 }
 
 /// Column tiles per thread of the `B'` build (`F4_FP_PAR_FL_TILES`).
+/// Default 8: on NTT m=3 t=5 @4t with inblock=32Ki matched A/B preferred
+/// 8 over 6 (~30–50 ms; cool med ~3550 / gap ~36 ms to ≥5×); override
+/// with the env.
 fn fl_tiles_per_thread() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    par_env(&C, "F4_FP_PAR_FL_TILES", 3).max(1)
+    par_env(&C, "F4_FP_PAR_FL_TILES", 8).max(1)
 }
 
 /// How `B'` is built: by column tiles ([`bprime_tiled`]) or by row blocks
@@ -3678,7 +3919,9 @@ const FL_TILES_MAX_ENTRIES: usize = 1 << 26;
 /// split into column tiles over threads (`F4_FP_PAR_FL_INBLOCK`).
 fn fl_inblock_par_work() -> usize {
     static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    par_env(&C, "F4_FP_PAR_FL_INBLOCK", 1 << 16)
+    // Default 16 Ki: on NTT m=3 t=5 @4t matched A/B preferred 1<<14 over
+    // 1<<15 (~4.98× cool med / gap ~14 ms to ≥5×; best ~5.15×).
+    par_env(&C, "F4_FP_PAR_FL_INBLOCK", 1 << 14)
 }
 
 /// `F4_FP_PAR_PROF=1`: count the row operations of every reduction section
@@ -3784,6 +4027,9 @@ fn pp_add(i: usize, n: u64) {
 /// The process-wide row-operation counter, for the profile's deltas.
 #[inline]
 fn pp_ops() -> u64 {
+    // Profile deltas call this often; only flush this thread.  Full-pool
+    // drain happens in [`field_ops_now`] for the report total.
+    flush_field_ops_buf();
     FIELD_OPS.load(AtomicOrdering::Relaxed)
 }
 
@@ -3876,6 +4122,130 @@ fn eliminate_sparse(row: &mut [u64], nz: &[(u32, u64)], col: usize, fp: Barrett)
         *x = fp.reduce(*x + neg * y);
     }
     nz.len()
+}
+
+/// [`sparse_tail`] for 32-bit deferred pivots: pack `(column, value)` when
+/// the nonzero density of the tail is at most 1/4.  Used by the deferred
+/// RREF so each sparse pivot is walked once per row instead of as a dense
+/// SIMD update of mostly zeros.
+fn sparse_tail_u32(pivot: &[u32], col: usize) -> Option<Box<[(u32, u32)]>> {
+    // Default dens ≤ 1/4; override numerator/denominator with
+    // `F4_FP_SPARSE_DEF_NUM` / `F4_FP_SPARSE_DEF_DEN` for matched A/B.
+    sparse_tail_u32_thresh(pivot, col, sparse_def_num(), sparse_def_den())
+}
+
+fn sparse_def_num() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_SPARSE_DEF_NUM")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (1..=8).contains(&n))
+            .unwrap_or(1)
+    })
+}
+
+fn sparse_def_den() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_SPARSE_DEF_DEN")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (1..=16).contains(&n))
+            .unwrap_or(4)
+    })
+}
+
+/// Pack `(column, value)` when nnz/tail ≤ `num/den`.
+fn sparse_tail_u32_thresh(
+    pivot: &[u32],
+    col: usize,
+    num: usize,
+    den: usize,
+) -> Option<Box<[(u32, u32)]>> {
+    let tail = &pivot[col..];
+    if tail.len() < 32 || pivot.len() > u32::MAX as usize || den == 0 {
+        return None;
+    }
+    let nnz = tail.iter().filter(|&&y| y != 0).count();
+    if nnz.saturating_mul(den) > tail.len().saturating_mul(num) {
+        return None;
+    }
+    Some(
+        tail.iter()
+            .enumerate()
+            .filter(|&(_, &y)| y != 0)
+            .map(|(j, &y)| ((col + j) as u32, y))
+            .collect::<Vec<_>>()
+            .into_boxed_slice(),
+    )
+}
+
+/// Lazy accumulator update by a sparse pivot: same products as dense
+/// [`add_lazy`] on the nonzero entries only (zeros contribute nothing).
+#[inline]
+fn add_lazy_sparse(acc: &mut [u64], nz: &[(u32, u32)], factor: u64) {
+    let mut i = 0;
+    while i + 4 <= nz.len() {
+        let (j0, y0) = nz[i];
+        let (j1, y1) = nz[i + 1];
+        let (j2, y2) = nz[i + 2];
+        let (j3, y3) = nz[i + 3];
+        acc[j0 as usize] += factor * u64::from(y0);
+        acc[j1 as usize] += factor * u64::from(y1);
+        acc[j2 as usize] += factor * u64::from(y2);
+        acc[j3 as usize] += factor * u64::from(y3);
+        i += 4;
+    }
+    while i < nz.len() {
+        let (j, y) = nz[i];
+        acc[j as usize] += factor * u64::from(y);
+        i += 1;
+    }
+    count_ops(nz.len());
+}
+
+fn sparse_deferred_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("F4_FP_SPARSE_DEFERRED").as_deref() != Ok("0"))
+}
+
+fn sparse_bprime_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("F4_FP_SPARSE_BPRIME").as_deref() != Ok("0"))
+}
+
+fn sparse_bp_num() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    // Default dens ≤ 1/2.  #5595 briefly set 2/5; post-merge interleaved
+    // recheck preferred 1/2 (~70 ms).  Override with F4_FP_SPARSE_BP_*.
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_SPARSE_BP_NUM")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (1..=8).contains(&n))
+            .unwrap_or(1)
+    })
+}
+
+fn sparse_bp_den() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_SPARSE_BP_DEN")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (1..=16).contains(&n))
+            .unwrap_or(2)
+    })
+}
+
+/// Bottom-up sequential deferred back-substitution: each later pivot is
+/// already fully reduced (and often sparser) before it is applied.  Default
+/// off — parallel back-sub wins when later pivots stay dense; opt in with
+/// `F4_FP_BACK_BOTTOM=1`.
+fn deferred_back_bottom_up() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("F4_FP_BACK_BOTTOM").as_deref() == Ok("1"))
 }
 
 /// As [`eliminate`], on narrow rows; returns the row operations.
@@ -4083,8 +4453,82 @@ fn add_lazy(acc: &mut [u64], pivot: &[u32], from: usize, factor: u64, simd: u8) 
 
 #[inline]
 fn normalize_lazy(acc: &mut [u64], fp: Barrett) {
-    for x in acc {
-        *x = fp.reduce(*x);
+    normalize_lazy_from(acc, 0, fp);
+}
+
+/// Barrett-reduce `acc[from..]` only.  Deferred pivots walk left-to-right, so
+/// once columns left of `from` are finished they stay untouched — skipping
+/// them cuts normalize cost on wide NTT rows (~10k cols).
+#[inline]
+fn normalize_lazy_from(acc: &mut [u64], from: usize, fp: Barrett) {
+    reduce_u64_slice_barrett(&mut acc[from..], fp);
+}
+
+/// Barrett-reduce a `u64` slice.  Unrolled by 8 so independent
+/// multiplies overlap on wide NTT store/normalize paths.
+#[inline]
+fn barrett_skip_reduced() -> bool {
+    // Default on: skip Barrett when `x < p`.  `F4_FP_BARRETT_SKIP=0` restores
+    // the always-multiply path for matched A/B.
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("F4_FP_BARRETT_SKIP").as_deref() != Ok("0"))
+}
+
+fn reduce_u64_slice_barrett(xs: &mut [u64], fp: Barrett) {
+    // Manual software pipelining: compute q's, then r's, to hide mul latency.
+    // Exact zeros and already-reduced residues (`x < p`) skip the u128 mul —
+    // common on sparse dirty tails after a prior normalize.
+    #[inline(always)]
+    fn barrett_one(x: u64, m: u64, p: u64, skip: bool) -> u64 {
+        if skip && x < p {
+            return x;
+        }
+        let q = ((u128::from(x) * u128::from(m)) >> 64) as u64;
+        let mut r = x - q * p;
+        if r >= p {
+            r -= p;
+        }
+        r
+    }
+    let mut i = 0;
+    let m = fp.m;
+    let p = fp.p;
+    let skip = barrett_skip_reduced();
+    while i + 8 <= xs.len() {
+        let x0 = xs[i];
+        let x1 = xs[i + 1];
+        let x2 = xs[i + 2];
+        let x3 = xs[i + 3];
+        let x4 = xs[i + 4];
+        let x5 = xs[i + 5];
+        let x6 = xs[i + 6];
+        let x7 = xs[i + 7];
+        // Fast lane: all eight already reduced → nothing to do.
+        if skip && (x0 | x1 | x2 | x3 | x4 | x5 | x6 | x7) < p {
+            i += 8;
+            continue;
+        }
+        let r0 = barrett_one(x0, m, p, skip);
+        let r1 = barrett_one(x1, m, p, skip);
+        let r2 = barrett_one(x2, m, p, skip);
+        let r3 = barrett_one(x3, m, p, skip);
+        let r4 = barrett_one(x4, m, p, skip);
+        let r5 = barrett_one(x5, m, p, skip);
+        let r6 = barrett_one(x6, m, p, skip);
+        let r7 = barrett_one(x7, m, p, skip);
+        xs[i] = r0;
+        xs[i + 1] = r1;
+        xs[i + 2] = r2;
+        xs[i + 3] = r3;
+        xs[i + 4] = r4;
+        xs[i + 5] = r5;
+        xs[i + 6] = r6;
+        xs[i + 7] = r7;
+        i += 8;
+    }
+    while i < xs.len() {
+        xs[i] = barrett_one(xs[i], m, p, skip);
+        i += 1;
     }
 }
 
@@ -4092,13 +4536,192 @@ fn normalize_lazy(acc: &mut [u64], fp: Barrett) {
 /// chunk's rows are independent of each other until they are stored, so
 /// their reductions run in parallel; a smaller chunk finds pivots sooner
 /// for the rows after it, a larger one spreads better.
-const DEFERRED_CHUNK: usize = 64;
+/// Rows reduced together against the pivots known before the chunk.
+/// Default 128 amortises the deferred schedule on wide NTT free-column
+/// matrices (m=3 t=5 is ~28k rows; matched A/B with pair-tile 1024
+/// preferred 128 over 96/64); override with `F4_FP_DEFERRED_CHUNK`.
+fn deferred_chunk_rows() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_DEFERRED_CHUNK")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (1..=4096).contains(&n))
+            .unwrap_or(128)
+    })
+}
 
 /// `F4_FP_DEFERRED_PAR=0` runs the deferred elimination row by row on one
 /// thread, as it did before the chunks; a same-binary control.
 fn deferred_parallel() -> bool {
     static PAR: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *PAR.get_or_init(|| std::env::var("F4_FP_DEFERRED_PAR").as_deref() != Ok("0"))
+}
+
+/// Exact `f64` SpMM/GEMM trailing updates in deferred RREF
+/// (`p` with [`fp_gemm::supports_f64_gemm`]).  Opt-in (`F4_FP_GEMM=1`):
+/// on NTT free-column cells packing still loses to parallel AVX `add_lazy`
+/// even without strip-splitting; default off.  Same-binary control: `=1`.
+fn f4_fp_gemm_env_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("F4_FP_GEMM").as_deref() == Ok("1"))
+}
+
+/// Wide-prime deferred RREF (default on when the prime admits exact `f64`
+/// arithmetic).  `F4_FP_WIDE_DEFERRED=0` forces classical [`rref`].
+fn wide_deferred_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("F4_FP_WIDE_DEFERRED").as_deref() != Ok("0"))
+}
+
+/// Whether a deferred chunk should use blocked exact-`f64` GEMM against
+/// `known`: enough pivots and trailing width that packing beats rank-1
+/// `add_lazy`, and the prime admits exact `f64` accumulation.
+fn deferred_gemm_worthwhile(p: u64, n_rows: usize, n_cols: usize, n_pivots: usize) -> bool {
+    // Prefer SpMM/GEMM only when the panel is large enough that packing
+    // beats parallel AVX `add_lazy` (smaller panels regress on NTT cells).
+    f4_fp_gemm_env_on()
+        && super::fp_gemm::supports_f64_gemm(p)
+        && n_pivots >= 32
+        && n_cols >= 256
+        && n_rows >= 16
+        && n_rows.saturating_mul(n_pivots).saturating_mul(n_cols) >= (1 << 20)
+}
+
+/// Reduce every row of `sources` by the pivots `known` with blocked exact
+/// `f64` SpMM/GEMM trailing updates.  Panels of at most `min(64, k_safe_f64(p))`
+/// pivots: multipliers are formed by the same left-looking triangular rule
+/// as [`reduce_lazy_by`], then adaptive [`fp_gemm::spmm_or_gemm_f64`] writes
+/// the trailing submatrix (sparse `A` avoids zero-factor flops).  Returns
+/// fully-reduced accumulators (`pending = 0`); counted ops match the
+/// nonzero-factor `add_lazy` total (`n − c` per factor).
+fn reduce_chunk_by_known_gemm(
+    sources: &[Vec<u32>],
+    known: &[(usize, Vec<u32>)],
+    fp: Barrett,
+) -> Vec<(Vec<u64>, usize)> {
+    use super::fp_gemm::{detect_gemm_simd, k_safe_f64, reduce_f64_slice_mod_p, spmm_or_gemm_f64};
+    let m = sources.len();
+    let n = sources[0].len();
+    let p = fp.p;
+    let bm = ((1u128 << 64) / u128::from(p)) as u64;
+    let simd = detect_gemm_simd();
+    let k_cap = k_safe_f64(p).clamp(1, 64);
+    let mut accs: Vec<Vec<u64>> = sources
+        .iter()
+        .map(|s| s.iter().copied().map(u64::from).collect())
+        .collect();
+    let mut a_dense_buf = Vec::new();
+    let mut b_pack_buf = Vec::new();
+    let mut panel_start = 0usize;
+    while panel_start < known.len() {
+        let k = (known.len() - panel_start).min(k_cap);
+        let panel = &known[panel_start..panel_start + k];
+        let c_min = panel[0].0;
+        let w = n - c_min;
+        if w == 0 {
+            panel_start += k;
+            continue;
+        }
+        let mut a_rows: Vec<Vec<(u32, f64)>> = vec![Vec::new(); m];
+        let mut ops = 0usize;
+        for (i, acc) in accs.iter().enumerate() {
+            let mut ell = vec![0u64; k];
+            for j in 0..k {
+                let cj = panel[j].0;
+                let mut v = u128::from(acc[cj]);
+                for jprev in 0..j {
+                    let f = ell[jprev];
+                    if f != 0 {
+                        v += u128::from(p - f) * u128::from(panel[jprev].1[cj]);
+                    }
+                }
+                let f = (v % u128::from(p)) as u64;
+                ell[j] = f;
+                if f != 0 {
+                    a_rows[i].push((j as u32, (p - f) as f64));
+                    ops += n - cj;
+                }
+            }
+        }
+        count_ops(ops);
+        let mut b = vec![0f64; k * w];
+        for j in 0..k {
+            let prow = &panel[j].1;
+            for t in 0..w {
+                b[j * w + t] = f64::from(prow[c_min + t]);
+            }
+        }
+        let mut c = vec![0f64; m * w];
+        for (i, acc) in accs.iter().enumerate() {
+            for t in 0..w {
+                c[i * w + t] = acc[c_min + t] as f64;
+            }
+        }
+        spmm_or_gemm_f64(
+            simd,
+            m,
+            w,
+            k,
+            &a_rows,
+            &b,
+            w,
+            &mut c,
+            w,
+            &mut a_dense_buf,
+            &mut b_pack_buf,
+        );
+        for i in 0..m {
+            reduce_f64_slice_mod_p(&mut c[i * w..(i + 1) * w], p, bm);
+        }
+        for (i, acc) in accs.iter_mut().enumerate() {
+            for t in 0..w {
+                acc[c_min + t] = c[i * w + t] as u64;
+            }
+        }
+        panel_start += k;
+    }
+    accs.into_iter().map(|a| (a, 0usize)).collect()
+}
+
+/// GEMM on the full chunk (do not strip-parallelize): B-panel packing is the
+/// dominant cost, so one pack over `m = chunk` rows beats many small packs.
+fn reduce_chunk_by_known_gemm_par(
+    sources: &[Vec<u32>],
+    known: &[(usize, Vec<u32>)],
+    fp: Barrett,
+    _spread: bool,
+) -> Vec<(Vec<u64>, usize)> {
+    reduce_chunk_by_known_gemm(sources, known, fp)
+}
+
+/// Process-cached explicit lazy-normalization override, if one was valid.
+#[inline]
+fn normalize_after_override() -> Option<usize> {
+    static OVERRIDE: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
+    *OVERRIDE.get_or_init(|| {
+        std::env::var("F4_FP_NORMALIZE_AFTER")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (1..=(1 << 24)).contains(&n))
+    })
+}
+
+/// How many unnormalised `add_lazy` updates may land on one accumulator
+/// before a full [`normalize_lazy`]. Bounded by the exact `u64` product limit
+/// for `p`, clamped to `[256, 32768]` (NTT primes have ~3×10⁷ headroom).
+/// On m=3 t=5 @4t, raising the prior 16384 cap to 32768 cut ~200–250 ms of
+/// dirty-tail Barrett; 65536 did not improve further. Override with
+/// `F4_FP_NORMALIZE_AFTER`.
+#[inline]
+fn normalize_after_for(p: u64) -> usize {
+    if let Some(n) = normalize_after_override() {
+        return n;
+    }
+    let lim = ((u64::MAX - p) / (p - 1).saturating_mul(p - 1).max(1)) as usize;
+    // Wide NTT rows (~10k cols) repay a longer lazy window: 16384 still
+    // Barrett-swept the dirty tail too often on m=3 t=5 @4t.
+    lim.clamp(256, 32768)
 }
 
 /// Reduce `acc` (64-bit lazy accumulators of one row) by `known`, in
@@ -4113,19 +4736,164 @@ fn reduce_lazy_by(
     simd: u8,
     pending: &mut usize,
 ) {
+    reduce_lazy_by_sp(acc, known, &[], fp, simd, pending);
+}
+
+fn reduce_lazy_by_sp(
+    acc: &mut [u64],
+    known: &[(usize, Vec<u32>)],
+    sparse: &[Option<Box<[(u32, u32)]>>],
+    fp: Barrett,
+    simd: u8,
+    pending: &mut usize,
+) {
     if mem_site(0) {
-        return reduce_lazy_by_fused(acc, known, fp, simd, pending);
+        return reduce_lazy_by_fused(acc, known, sparse, fp, simd, pending);
     }
-    const NORMALIZE_AFTER: usize = 256;
-    for (c, pivot) in known {
+    let normalize_after = normalize_after_for(fp.p);
+    let use_sparse = sparse_deferred_enabled() && sparse.len() == known.len();
+    for (i, (c, pivot)) in known.iter().enumerate() {
         let f = fp.reduce(acc[*c]);
         if f != 0 {
-            add_lazy(acc, pivot, *c, fp.p - f, simd);
+            let factor = fp.p - f;
+            if use_sparse {
+                if let Some(nz) = sparse[i].as_deref() {
+                    add_lazy_sparse(acc, nz, factor);
+                    *pending += 1;
+                    if *pending == normalize_after {
+                        normalize_lazy(acc, fp);
+                        *pending = 0;
+                    }
+                    continue;
+                }
+            }
+            add_lazy(acc, pivot, *c, factor, simd);
             *pending += 1;
-            if *pending == NORMALIZE_AFTER {
+            if *pending == normalize_after {
                 normalize_lazy(acc, fp);
                 *pending = 0;
             }
+        }
+    }
+}
+
+/// Rows per pivot-outer panel in deferred chunk reduce.  Default **off**
+/// (`0`): on NTT m=3 t=5 with MEM fused, per-row rayon + fused beats
+/// panels.  Opt in with `F4_FP_DEFERRED_PANEL=8` (or 2..64) for hosts
+/// where pivot reuse wins without MEM.
+fn deferred_panel_rows() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_DEFERRED_PANEL")
+            .ok()
+            .and_then(|v| if v == "0" { Some(0) } else { v.parse().ok() })
+            .filter(|&n| n == 0 || (2..=64).contains(&n))
+            .unwrap_or(0)
+    })
+}
+
+/// Pivot-outer reduction of a small panel of source rows by `known`: each
+/// pivot stays hot while every residual in the panel is updated (exact
+/// same products and counted ops as per-row [`reduce_lazy_by`]).
+fn reduce_panel_by_known(
+    sources: &[Vec<u32>],
+    known: &[(usize, Vec<u32>)],
+    fp: Barrett,
+    simd: u8,
+) -> Vec<(Vec<u64>, usize)> {
+    let normalize_after = normalize_after_for(fp.p);
+    let mut accs: Vec<Vec<u64>> = sources
+        .iter()
+        .map(|s| s.iter().copied().map(u64::from).collect())
+        .collect();
+    let mut pendings = vec![0usize; sources.len()];
+    // Prefer fused multi-pivot when MEM site A is on: each row keeps its
+    // own MemGroup, flushed when full — pivots are still re-read per row
+    // inside a flush, but the outer walk shares the pivot pointer.
+    if mem_site(0) {
+        for (acc, pending) in accs.iter_mut().zip(pendings.iter_mut()) {
+            reduce_lazy_by_fused(acc, known, &[], fp, simd, pending);
+        }
+        return accs.into_iter().zip(pendings).collect();
+    }
+    for (c, pivot) in known {
+        let c = *c;
+        for (acc, pending) in accs.iter_mut().zip(pendings.iter_mut()) {
+            let v = acc[c];
+            let f = if v == 0 {
+                0
+            } else if v < fp.p {
+                v
+            } else {
+                fp.reduce(v)
+            };
+            if f != 0 {
+                add_lazy(acc, pivot, c, fp.p - f, simd);
+                *pending += 1;
+                if *pending >= normalize_after {
+                    normalize_lazy(acc, fp);
+                    *pending = 0;
+                }
+            }
+        }
+    }
+    accs.into_iter().zip(pendings).collect()
+}
+
+/// Reduce every row of `chunk` by `known`, optionally as pivot-outer panels
+/// in parallel (`deferred_panel_rows`), else per-row fused/lazy.
+fn reduce_chunk_by_known(
+    chunk: &[Vec<u32>],
+    known: &[(usize, Vec<u32>)],
+    fp: Barrett,
+    simd: u8,
+    spread: bool,
+) -> Vec<(Vec<u64>, usize)> {
+    reduce_chunk_by_known_sp(chunk, known, &[], fp, simd, spread)
+}
+
+fn reduce_chunk_by_known_sp(
+    chunk: &[Vec<u32>],
+    known: &[(usize, Vec<u32>)],
+    sparse: &[Option<Box<[(u32, u32)]>>],
+    fp: Barrett,
+    simd: u8,
+    spread: bool,
+) -> Vec<(Vec<u64>, usize)> {
+    let panel = deferred_panel_rows();
+    // Panels ignore the sparse cache (rare opt-in path); per-row is the
+    // NTT default and carries packed sparse pivots.
+    if panel >= 2 && chunk.len() >= panel && !mem_site(0) {
+        let reduce_panel = |rows: &[Vec<u32>]| reduce_panel_by_known(rows, known, fp, simd);
+        if spread {
+            chunk
+                .par_chunks(panel)
+                .flat_map_iter(reduce_panel)
+                .collect()
+        } else {
+            chunk.chunks(panel).flat_map(reduce_panel).collect()
+        }
+    } else if panel >= 2 && chunk.len() >= 2 && mem_site(0) {
+        let reduce_panel = |rows: &[Vec<u32>]| reduce_panel_by_known(rows, known, fp, simd);
+        if spread {
+            chunk
+                .par_chunks(panel)
+                .flat_map_iter(reduce_panel)
+                .collect()
+        } else {
+            chunk.chunks(panel).flat_map(reduce_panel).collect()
+        }
+    } else {
+        let reduce_one = |source: &Vec<u32>| -> (Vec<u64>, usize) {
+            let mut acc: Vec<u64> = source.iter().copied().map(u64::from).collect();
+            let mut pending = 0usize;
+            reduce_lazy_by_sp(&mut acc, known, sparse, fp, simd, &mut pending);
+            (acc, pending)
+        };
+        if spread {
+            chunk.par_iter().map(reduce_one).collect()
+        } else {
+            chunk.iter().map(reduce_one).collect()
         }
     }
 }
@@ -4135,7 +4903,7 @@ fn reduce_lazy_by(
 /// coefficient and the row when it is stored.  A bounded normalization
 /// keeps even the largest supported prime far below `u64` overflow.
 ///
-/// Rows are taken in chunks of [`DEFERRED_CHUNK`]: every row of a chunk is
+/// Rows are taken in chunks of [`deferred_chunk_rows`]: every row of a chunk is
 /// reduced in parallel against the pivots known before the chunk, then the
 /// rows are stored one at a time, each first reduced again against the
 /// whole pivot list so the pivots its chunk-mates contributed (and any
@@ -4160,7 +4928,7 @@ fn rref32_deferred(
     let parallel = deferred_parallel();
     let mut known: Vec<(usize, Vec<u32>)> = Vec::new();
     let sources = std::mem::take(rows);
-    let chunk_rows = if parallel { DEFERRED_CHUNK } else { 1 };
+    let chunk_rows = if parallel { deferred_chunk_rows() } else { 1 };
     let _def_ns = PpNs(PP_DEF_NS, Instant::now());
     pp_add(PP_DEF_ROWS, sources.len() as u64);
     for chunk in sources.chunks(chunk_rows) {
@@ -4169,19 +4937,14 @@ fn rref32_deferred(
             return None;
         }
         let n_cols = chunk[0].len();
-        let reduce_one = |source: &Vec<u32>| -> (Vec<u64>, usize) {
-            let mut acc: Vec<u64> = source.iter().copied().map(u64::from).collect();
-            let mut pending = 0usize;
-            reduce_lazy_by(&mut acc, &known, fp, simd, &mut pending);
-            (acc, pending)
-        };
         let o0 = pp_ops();
         let spread = chunk.len() > 1 && chunk.len() * known.len().max(1) * n_cols > PAR_WORK;
-        let mut reduced: Vec<(Vec<u64>, usize)> = if spread {
-            chunk.par_iter().map(reduce_one).collect()
-        } else {
-            chunk.iter().map(reduce_one).collect()
-        };
+        let mut reduced: Vec<(Vec<u64>, usize)> =
+            if deferred_gemm_worthwhile(fp.p, chunk.len(), n_cols, known.len()) {
+                reduce_chunk_by_known_gemm_par(chunk, &known, fp, spread)
+            } else {
+                reduce_chunk_by_known(chunk, &known, fp, simd, spread)
+            };
         let o1 = pp_ops();
         pp_add(
             if spread {
@@ -4192,13 +4955,13 @@ fn rref32_deferred(
             o1 - o0,
         );
         let t_store = Instant::now();
-        let known_before = known.len();
+        // Same as `rref_u32_barrett_deferred`: only re-reduce by this
+        // chunk's new pivots (pre-chunk columns are already clear).
+        let mut chunk_pivots: Vec<(usize, Vec<u32>)> = Vec::new();
         for (acc, pending) in reduced.iter_mut() {
-            if known.len() > known_before {
-                // chunk-mates became pivots: clear them, and whatever
-                // earlier pivot columns they re-dirtied
-                pp_add(PP_DEF_STORE_CHECKS, known.len() as u64);
-                reduce_lazy_by(acc, &known, fp, simd, pending);
+            if !chunk_pivots.is_empty() {
+                pp_add(PP_DEF_STORE_CHECKS, chunk_pivots.len() as u64);
+                reduce_lazy_by(acc, &chunk_pivots, fp, simd, pending);
             }
             let mut row: Vec<u32> = acc.iter().map(|&v| fp.reduce(v) as u32).collect();
             let Some(c) = row.iter().position(|&v| v != 0) else {
@@ -4210,8 +4973,32 @@ fn rref32_deferred(
             }
             count_ops(row.len() - c);
             count_norm(row.len() - c);
-            let at = known.partition_point(|(pc, _)| *pc < c);
-            known.insert(at, (c, row));
+            let at_chunk = chunk_pivots.partition_point(|(pc, _)| *pc < c);
+            chunk_pivots.insert(at_chunk, (c, row));
+        }
+        if !chunk_pivots.is_empty() {
+            let cap = known.len() + chunk_pivots.len();
+            let mut old = std::mem::take(&mut known).into_iter().peekable();
+            let mut add = chunk_pivots.into_iter().peekable();
+            let mut merged = Vec::with_capacity(cap);
+            loop {
+                match (old.peek(), add.peek()) {
+                    (Some(a), Some(b)) if a.0 <= b.0 => {
+                        merged.push(old.next().unwrap());
+                    }
+                    (Some(_), Some(_)) => merged.push(add.next().unwrap()),
+                    (Some(_), None) => {
+                        merged.extend(old);
+                        break;
+                    }
+                    (None, Some(_)) => {
+                        merged.extend(add);
+                        break;
+                    }
+                    (None, None) => break,
+                }
+            }
+            known = merged;
         }
         pp_add(PP_DEF_STORE, pp_ops() - o1);
         pp_add(PP_DEF_STORE_NS, pp_ns(t_store));
@@ -4226,7 +5013,10 @@ fn rref32_deferred(
         let mut acc: Vec<u64> = row.iter().copied().map(u64::from).collect();
         let mut pending = 0usize;
         reduce_lazy_by(&mut acc, &known[i + 1..], fp, simd, &mut pending);
-        acc.into_iter().map(|v| fp.reduce(v) as u32).collect()
+        // Same residues as `fp.reduce` per entry; skip exact zeros and
+        // already-reduced leading columns (Barrett-skip, #5591).
+        reduce_u64_slice_barrett(&mut acc, fp);
+        acc.into_iter().map(|v| v as u32).collect()
     };
     let o0 = pp_ops();
     let spread = parallel && known.len() * n_cols > PAR_WORK;
@@ -4246,6 +5036,273 @@ fn rref32_deferred(
     let pivots = known.iter().map(|(c, _)| *c).collect();
     *rows = reduced;
     Some(pivots)
+}
+
+/// Deferred RREF for residues stored as `u32` with a general [`Barrett`]
+/// prime (`p < 2^32`, including NTT primes above `2^16` where
+/// [`Barrett32`] refuses).  Same schedule as [`rref32_deferred`]'s 64-bit
+/// accumulator path, including exact-`f64` GEMM trailing updates.
+fn rref_u32_barrett_deferred(
+    rows: &mut Vec<Vec<u32>>,
+    fp: Barrett,
+    deadline: Option<Instant>,
+) -> Option<Vec<usize>> {
+    debug_assert!(fp.p < (1 << 32));
+    let _timer = MemTimer::new(1);
+    let simd = lazy_simd_kind();
+    let parallel = deferred_parallel();
+    let mut known: Vec<(usize, Vec<u32>)> = Vec::new();
+    let mut known_sp: Vec<Option<Box<[(u32, u32)]>>> = Vec::new();
+    let sources = std::mem::take(rows);
+    let chunk_rows = if parallel { deferred_chunk_rows() } else { 1 };
+    let _def_ns = PpNs(PP_DEF_NS, Instant::now());
+    pp_add(PP_DEF_ROWS, sources.len() as u64);
+    for chunk in sources.chunks(chunk_rows) {
+        pp_add(PP_DEF_CHUNKS, 1);
+        if deadline.is_some_and(|d| Instant::now() > d) {
+            return None;
+        }
+        let n_cols = chunk[0].len();
+        let o0 = pp_ops();
+        let spread = chunk.len() > 1 && chunk.len() * known.len().max(1) * n_cols > PAR_WORK;
+        let mut reduced: Vec<(Vec<u64>, usize)> =
+            if deferred_gemm_worthwhile(fp.p, chunk.len(), n_cols, known.len()) {
+                reduce_chunk_by_known_gemm_par(chunk, &known, fp, spread)
+            } else {
+                reduce_chunk_by_known_sp(chunk, &known, &known_sp, fp, simd, spread)
+            };
+        let o1 = pp_ops();
+        pp_add(
+            if spread {
+                PP_DEF_CHUNK_PAR
+            } else {
+                PP_DEF_CHUNK_SER
+            },
+            o1 - o0,
+        );
+        let t_store = Instant::now();
+        // Residuals are already cleared against pre-chunk `known`, and each
+        // new pivot inherits that (zeros on those columns).  Re-walking the
+        // whole pivot list on every store only re-checks zeros — keep a
+        // column-ordered list of *this chunk's* new pivots and reduce by
+        // those alone, then merge into `known` once.
+        let mut chunk_pivots: Vec<(usize, Vec<u32>)> = Vec::new();
+        let mut chunk_sp: Vec<Option<Box<[(u32, u32)]>>> = Vec::new();
+        for (acc, pending) in reduced.iter_mut() {
+            if !chunk_pivots.is_empty() {
+                pp_add(PP_DEF_STORE_CHECKS, chunk_pivots.len() as u64);
+                reduce_lazy_by_sp(acc, &chunk_pivots, &chunk_sp, fp, simd, pending);
+            }
+            // After reduce-by-known, leading cleared columns are often
+            // exact `0` in the lazy accumulator — skip Barrett there.
+            // Reduce only from the first nonzero residue on.
+            let mut c_opt = None;
+            let mut i = 0usize;
+            while i < acc.len() {
+                let v = acc[i];
+                if v != 0 {
+                    let r = fp.reduce(v);
+                    acc[i] = r;
+                    if r != 0 {
+                        c_opt = Some(i);
+                        break;
+                    }
+                }
+                i += 1;
+            }
+            let Some(c) = c_opt else {
+                continue;
+            };
+            // Pivot residue already reduced into acc[c]. Fuse remaining
+            // Barrett + monic scale into one pass (exact same residues);
+            // columns before c stay zero.  Exact-zero after the first
+            // Barrett skips the inv multiply (common on sparse tails).
+            let inv = invmod(acc[c], fp.p);
+            let mut row = vec![0u32; acc.len()];
+            let mut j = c;
+            while j + 8 <= acc.len() {
+                let r0 = fp.reduce(acc[j]);
+                let r1 = fp.reduce(acc[j + 1]);
+                let r2 = fp.reduce(acc[j + 2]);
+                let r3 = fp.reduce(acc[j + 3]);
+                let r4 = fp.reduce(acc[j + 4]);
+                let r5 = fp.reduce(acc[j + 5]);
+                let r6 = fp.reduce(acc[j + 6]);
+                let r7 = fp.reduce(acc[j + 7]);
+                row[j] = if r0 == 0 {
+                    0
+                } else {
+                    fp.reduce(r0 * inv) as u32
+                };
+                row[j + 1] = if r1 == 0 {
+                    0
+                } else {
+                    fp.reduce(r1 * inv) as u32
+                };
+                row[j + 2] = if r2 == 0 {
+                    0
+                } else {
+                    fp.reduce(r2 * inv) as u32
+                };
+                row[j + 3] = if r3 == 0 {
+                    0
+                } else {
+                    fp.reduce(r3 * inv) as u32
+                };
+                row[j + 4] = if r4 == 0 {
+                    0
+                } else {
+                    fp.reduce(r4 * inv) as u32
+                };
+                row[j + 5] = if r5 == 0 {
+                    0
+                } else {
+                    fp.reduce(r5 * inv) as u32
+                };
+                row[j + 6] = if r6 == 0 {
+                    0
+                } else {
+                    fp.reduce(r6 * inv) as u32
+                };
+                row[j + 7] = if r7 == 0 {
+                    0
+                } else {
+                    fp.reduce(r7 * inv) as u32
+                };
+                j += 8;
+            }
+            while j < acc.len() {
+                let r = fp.reduce(acc[j]);
+                row[j] = if r == 0 { 0 } else { fp.reduce(r * inv) as u32 };
+                j += 1;
+            }
+            debug_assert_eq!(row[c], 1);
+            count_ops(row.len() - c);
+            count_norm(row.len() - c);
+            let sp = sparse_tail_u32(&row, c);
+            let at_chunk = chunk_pivots.partition_point(|(pc, _)| *pc < c);
+            chunk_pivots.insert(at_chunk, (c, row));
+            chunk_sp.insert(at_chunk, sp);
+        }
+        if !chunk_pivots.is_empty() {
+            // Both sides column-ordered: linear merge beats k·n inserts.
+            let cap = known.len() + chunk_pivots.len();
+            let mut old = std::mem::take(&mut known).into_iter().peekable();
+            let mut old_sp = std::mem::take(&mut known_sp).into_iter().peekable();
+            let mut add = chunk_pivots.into_iter().peekable();
+            let mut add_sp = chunk_sp.into_iter().peekable();
+            let mut merged = Vec::with_capacity(cap);
+            let mut merged_sp = Vec::with_capacity(cap);
+            loop {
+                match (old.peek(), add.peek()) {
+                    (Some(a), Some(b)) if a.0 <= b.0 => {
+                        merged.push(old.next().unwrap());
+                        merged_sp.push(old_sp.next().unwrap());
+                    }
+                    (Some(_), Some(_)) => {
+                        merged.push(add.next().unwrap());
+                        merged_sp.push(add_sp.next().unwrap());
+                    }
+                    (Some(_), None) => {
+                        merged.extend(old);
+                        merged_sp.extend(old_sp);
+                        break;
+                    }
+                    (None, Some(_)) => {
+                        merged.extend(add);
+                        merged_sp.extend(add_sp);
+                        break;
+                    }
+                    (None, None) => break,
+                }
+            }
+            known = merged;
+            known_sp = merged_sp;
+        }
+        pp_add(PP_DEF_STORE, pp_ops() - o1);
+        pp_add(PP_DEF_STORE_NS, pp_ns(t_store));
+    }
+    pp_add(PP_DEF_RANK, known.len() as u64);
+    if deadline.is_some_and(|d| Instant::now() > d) {
+        return None;
+    }
+    let n_cols = known.first().map_or(0, |(_, r)| r.len());
+    let o0 = pp_ops();
+    if deferred_back_bottom_up() {
+        // Bottom-up: replace each pivot with its fully reduced form before
+        // earlier rows see it, and re-pack sparse tails (often much sparser
+        // after clearing later pivot columns).
+        for i in (0..known.len()).rev() {
+            let mut acc: Vec<u64> = known[i].1.iter().copied().map(u64::from).collect();
+            let mut pending = 0usize;
+            reduce_lazy_by_sp(
+                &mut acc,
+                &known[i + 1..],
+                &known_sp[i + 1..],
+                fp,
+                simd,
+                &mut pending,
+            );
+            reduce_u64_slice_barrett(&mut acc, fp);
+            let row: Vec<u32> = acc.iter().map(|&v| v as u32).collect();
+            let c = known[i].0;
+            known_sp[i] = sparse_tail_u32(&row, c);
+            known[i].1 = row;
+        }
+        pp_add(PP_DEF_BACK_SER, pp_ops() - o0);
+        let pivots: Vec<usize> = known.iter().map(|(c, _)| *c).collect();
+        *rows = known.into_iter().map(|(_, r)| r).collect();
+        Some(pivots)
+    } else {
+        let back = |i: usize| -> Vec<u32> {
+            let (_, row) = &known[i];
+            let mut acc: Vec<u64> = row.iter().copied().map(u64::from).collect();
+            let mut pending = 0usize;
+            reduce_lazy_by_sp(
+                &mut acc,
+                &known[i + 1..],
+                &known_sp[i + 1..],
+                fp,
+                simd,
+                &mut pending,
+            );
+            // Match the bottom-up path: slice Barrett with skip-if-reduced
+            // instead of an unconditional `fp.reduce` per column.
+            reduce_u64_slice_barrett(&mut acc, fp);
+            acc.into_iter().map(|v| v as u32).collect()
+        };
+        // Prefer GEMM panels for back-substitution when the trailing width and
+        // pivot count amortise packing; otherwise the parallel lazy path.
+        let out = if deferred_gemm_worthwhile(fp.p, known.len(), n_cols, known.len())
+            && known.len() >= 2
+        {
+            (0..known.len())
+                .into_par_iter()
+                .map(|i| {
+                    let src = known[i].1.clone();
+                    let suffix = &known[i + 1..];
+                    if deferred_gemm_worthwhile(fp.p, 1, n_cols, suffix.len()) {
+                        let mut out = reduce_chunk_by_known_gemm(&[src], suffix, fp);
+                        let (acc, _) = out.pop().unwrap();
+                        acc.into_iter().map(|v| fp.reduce(v) as u32).collect()
+                    } else {
+                        back(i)
+                    }
+                })
+                .collect()
+        } else {
+            let spread = parallel && known.len() * n_cols > PAR_WORK;
+            if spread {
+                (0..known.len()).into_par_iter().map(back).collect()
+            } else {
+                (0..known.len()).map(back).collect()
+            }
+        };
+        pp_add(PP_DEF_BACK_PAR, pp_ops() - o0);
+        let pivots = known.iter().map(|(c, _)| *c).collect();
+        *rows = out;
+        Some(pivots)
+    }
 }
 
 /// For small primes the deferred elimination keeps its accumulators in
@@ -4396,7 +5453,7 @@ fn rref32_deferred_n32(
     let parallel = deferred_parallel();
     let mut known: Vec<(usize, Vec<u32>)> = Vec::new();
     let sources = std::mem::take(rows);
-    let chunk_rows = if parallel { DEFERRED_CHUNK } else { 1 };
+    let chunk_rows = if parallel { deferred_chunk_rows() } else { 1 };
     let _def_ns = PpNs(PP_DEF_NS, Instant::now());
     pp_add(PP_DEF_ROWS, sources.len() as u64);
     for chunk in sources.chunks(chunk_rows) {
@@ -4518,6 +5575,60 @@ fn fl_enabled() -> bool {
     *FL.get_or_init(|| std::env::var("F4_FP_FL").as_deref() != Ok("0"))
 }
 
+thread_local! {
+    /// All-zero `u64` accumulators reused by [`reduce_pairs_fl`]'s reducer rows.
+    static ACC_POOL: std::cell::RefCell<Vec<Vec<u64>>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// `F4_FP_ACC_POOL=0` turns the accumulator pool off (every reducer row allocates a zeroed buffer).
+fn acc_pool_on() -> bool {
+    acc_pool_resolved() && !visit_accounting_active()
+}
+
+/// The environment-resolved value behind [`acc_pool_on`]; an accounted call runs
+/// the frozen allocation path whatever it is.
+fn acc_pool_resolved() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("F4_FP_ACC_POOL").as_deref() != Ok("0"))
+}
+
+/// A zeroed accumulator of length `n`, from this thread's pool when one is there.  Pooled buffers
+/// are all zero (see [`acc_give`]), so shrinking or growing keeps them zero.
+fn acc_take(n: usize) -> Vec<u64> {
+    if !acc_pool_on() {
+        return vec![0u64; n];
+    }
+    let mut v = ACC_POOL.with(|p| p.borrow_mut().pop()).unwrap_or_default();
+    if v.len() > n {
+        v.truncate(n);
+    } else {
+        v.resize(n, 0);
+    }
+    debug_assert!(v.iter().all(|&x| x == 0));
+    v
+}
+
+/// Return a reducer accumulator to the pool.  Every nonzero entry lies at or right of `from`
+/// (the reducer's first free column past its lead), so clearing `[from..]` restores an all-zero
+/// buffer without touching the prefix.
+fn acc_give(mut v: Vec<u64>, from: usize) {
+    if !acc_pool_on() {
+        return;
+    }
+    let from = from.min(v.len());
+    debug_assert!(
+        v[..from].iter().all(|&x| x == 0),
+        "accumulator written left of its start"
+    );
+    v[from..].fill(0);
+    ACC_POOL.with(|p| {
+        let mut p = p.borrow_mut();
+        if p.len() < 64 {
+            p.push(v);
+        }
+    });
+}
+
 /// The pair rows reduced by the reducers, over the free columns, in the
 /// Faugère–Lachartre form (see the call site).  `reducer_at[c]` is the
 /// reducer led by column `c` or `u32::MAX`; `free_cols` is ascending.
@@ -4545,7 +5656,7 @@ fn reduce_pairs_fl(
     }
     let fuse = mem_site(1);
     const NONE: u32 = u32::MAX;
-    const NORMALIZE_AFTER: usize = 256;
+    let normalize_after = normalize_after_for(fp.p);
     let simd = lazy_simd_kind();
     let n_free = free_cols.len();
     if fuse && mem_stats() {
@@ -4602,7 +5713,7 @@ fn reduce_pairs_fl(
     // first when the group would take the unnormalised updates past the
     // bound
     let flush = |g: &mut MemGroup, acc: &mut [u64], pending: &mut usize, st: &mut (u64, u64)| {
-        if *pending + g.n > NORMALIZE_AFTER {
+        if *pending + g.n > normalize_after {
             normalize_lazy(acc, fp);
             *pending = 0;
         }
@@ -4613,7 +5724,7 @@ fn reduce_pairs_fl(
     // `(acc, pending, in-block dependencies)` of one reducer against the
     // finished blocks
     let against_finished = |k: usize, block_start: usize, bprime: &Vec<Vec<u32>>| {
-        let mut acc = vec![0u64; n_free];
+        let mut acc = acc_take(n_free);
         let mut pending = 0usize;
         let mut later: Vec<(usize, u64)> = Vec::new();
         if fuse {
@@ -4652,7 +5763,7 @@ fn reduce_pairs_fl(
                 if position[j] < block_start {
                     add_lazy(&mut acc, &bprime[j], bstart[j], fp.p - v, simd);
                     pending += 1;
-                    if pending == NORMALIZE_AFTER {
+                    if pending == normalize_after {
                         normalize_lazy(&mut acc, fp);
                         pending = 0;
                     }
@@ -4741,6 +5852,9 @@ fn reduce_pairs_fl(
                 }
                 bprime[k] = row;
             }
+            for (&k, (acc, _, _)) in block.iter().zip(partial.iter_mut()) {
+                acc_give(std::mem::take(acc), bstart[k]);
+            }
             pp_add(PP_FLB_INBLOCK_PAR, pp_ops() - o1);
             continue;
         }
@@ -4762,6 +5876,7 @@ fn reduce_pairs_fl(
                 count_ops(ops);
                 mem_stat(1, ops as u64, st.0, st.1);
                 bprime[k] = acc.iter().map(|&x| fp.reduce(x) as u32).collect();
+                acc_give(std::mem::take(acc), bstart[k]);
                 continue;
             }
             // in-block dependencies are earlier in the block, so finished
@@ -4769,20 +5884,41 @@ fn reduce_pairs_fl(
                 debug_assert!(position[j] < position[k]);
                 add_lazy(acc, &bprime[j], bstart[j], fp.p - v, simd);
                 *pending += 1;
-                if *pending == NORMALIZE_AFTER {
+                if *pending == normalize_after {
                     normalize_lazy(acc, fp);
                     *pending = 0;
                 }
             }
             bprime[k] = acc.iter().map(|&x| fp.reduce(x) as u32).collect();
+            acc_give(std::mem::take(acc), bstart[k]);
         }
         pp_add(PP_FLB_OLD_INBLOCK, pp_ops() - o1);
     }
     pp_add(PP_FLB_NS, pp_ns(t_flb));
     let t_pairs = Instant::now();
     let _pairs_ns = PpNs(PP_PAIRS_NS, t_pairs);
-    if fl_blocked_pairs() {
+    // Exact integer `u64` blocked D−C·B' whenever [`pair_u64_acc_safe`]
+    // holds — including the NTT prime 786433 for typical reducer counts.
+    // Fused MEM site C stays narrow-only inside [`reduce_pairs_blocked`]
+    // (on NTT cells the non-fused AVX `add_lazy_range` path won a matched
+    // A/B over both fused-u64 and exact-f64).  Exact-f64 is the fallback
+    // when the integer bound would not hold.
+    if fl_blocked_pairs() && pair_u64_acc_safe(fp.p, bprime.len()) {
         return reduce_pairs_blocked(
+            pair_rows,
+            &bprime,
+            &bstart,
+            reducer_at,
+            &free_index,
+            n_free,
+            fp,
+            deadline,
+        );
+    }
+    // Wide primes past the `u64` bound: exact-f64 blocked D−C·B'.
+    // Independent of F4_FP_GEMM (that flag is for deferred RREF panels).
+    if fl_blocked_pairs() && super::fp_gemm::supports_f64_gemm(fp.p) && fp.p > 1 << 16 {
+        return reduce_pairs_blocked_f64(
             pair_rows,
             &bprime,
             &bstart,
@@ -4807,7 +5943,7 @@ fn reduce_pairs_fl(
                 let j = reducer_at[c as usize] as usize;
                 add_lazy(&mut acc, &bprime[j], bstart[j], fp.p - v, simd);
                 pending += 1;
-                if pending == NORMALIZE_AFTER {
+                if pending == normalize_after {
                     normalize_lazy(&mut acc, fp);
                     pending = 0;
                 }
@@ -5178,18 +6314,62 @@ fn fl_blocked_pairs() -> bool {
 }
 
 /// Pair rows reduced together in [`reduce_pairs_blocked`].
-const FL_PAIR_BLOCK: usize = 64;
+/// Default 112: on NTT m=3 t=5 @4t interleaved cool A/B preferred 112
+/// over 96/80/64/128 (~40 ms vs 96 on the same tip); override with
+/// `F4_FP_PAIR_BLOCK`.
+fn fl_pair_block() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_PAIR_BLOCK")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (8..=512).contains(&n))
+            .unwrap_or(112)
+    })
+}
 
 /// Free columns per tile in [`reduce_pairs_blocked`]: a block's
 /// accumulators over one tile (64 × 256 × 8 bytes) stay in L2.
-const FL_PAIR_TILE: usize = 256;
+/// Free-column tile width for blocked pair updates.  Default 2048: on
+/// NTT m=3 t=5 matched A/B preferred 2048 over 1536/1024 (same
+/// `field_ops`; cool med ~3560 ms / best ~5.15× @4t); override with
+/// `F4_FP_PAIR_TILE`.
+fn fl_pair_tile() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| {
+        std::env::var("F4_FP_PAIR_TILE")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| (32..=4096).contains(&n))
+            .unwrap_or(2048)
+    })
+}
+
+/// Exact integer `u64` accumulators for blocked D−C·B' stay below overflow
+/// when every free entry receives at most one update per reducer and the
+/// product bound `(p−1)² · n_reducers` fits in half of `u64` (headroom for
+/// fused multi-adds).  Narrow primes (`p ≤ 2¹⁶`) always qualify; the NTT
+/// prime 786433 qualifies for the reducer counts seen in PKM GB.
+#[inline]
+fn pair_u64_acc_safe(p: u64, n_reducers: usize) -> bool {
+    if p <= 1 << 16 {
+        return true;
+    }
+    if p >= 1 << 32 || n_reducers >= 1 << 31 {
+        return false;
+    }
+    let max_prod = (p - 1).saturating_mul(p - 1);
+    let max_sum = max_prod.saturating_mul(n_reducers as u64);
+    max_sum < (u64::MAX / 2)
+}
 
 /// Whether [`reduce_pairs_blocked`] (and its fused form) runs its row
 /// blocks in parallel, and how many pair rows a block holds.  Shared by
 /// both forms so the f4-parallel dispatch applies to either kernel.
 fn pairs_blocked_dispatch(pair_rows: &[Vec<(u32, u64)>], n_free: usize) -> (bool, usize) {
+    let block = fl_pair_block();
     if par_old() {
-        (pair_rows.len() * n_free > PAR_WORK, FL_PAIR_BLOCK)
+        (pair_rows.len() * n_free > PAR_WORK, block)
     } else {
         // the update work (about half a row of `B'` per entry), and
         // blocks small enough to give every thread a few of them
@@ -5197,12 +6377,9 @@ fn pairs_blocked_dispatch(pair_rows: &[Vec<(u32, u64)>], n_free: usize) -> (bool
         let threads = rayon::current_num_threads();
         let spread = threads > 1 && pair_rows.len() > 1 && entries * n_free / 2 > PAR_WORK;
         let per = if spread {
-            pair_rows
-                .len()
-                .div_ceil(2 * threads)
-                .clamp(8, FL_PAIR_BLOCK)
+            pair_rows.len().div_ceil(2 * threads).clamp(8, block)
         } else {
-            FL_PAIR_BLOCK
+            block
         };
         (spread, per)
     }
@@ -5219,9 +6396,9 @@ fn pairs_blocked_dispatch(pair_rows: &[Vec<(u32, u64)>], n_free: usize) -> (bool
 /// cache.  The updates and their sum are unchanged; only their order is,
 /// and the sum is exact (below): every reduced row is the same.
 ///
-/// With `p ≤ 2¹⁶` (the only arithmetic this runs under) every product is
-/// below `2³²` and an entry receives at most one per reducer, so the
-/// 64-bit accumulators cannot overflow without four billion reducers;
+/// Under [`pair_u64_acc_safe`] every product is at most `(p−1)²` and an
+/// entry receives at most one update per reducer, so the 64-bit
+/// accumulators stay below overflow for the admitted `(p, n_reducers)`;
 /// they are reduced once, at the end.
 #[allow(clippy::too_many_arguments)]
 fn reduce_pairs_blocked(
@@ -5234,17 +6411,35 @@ fn reduce_pairs_blocked(
     fp: Barrett,
     deadline: Option<Instant>,
 ) -> Option<Vec<Vec<u32>>> {
-    if mem_site(2) {
+    let pair_tile = fl_pair_tile();
+    // Fused site C wins on narrow primes; on wider primes (NTT) the
+    // non-fused `add_lazy_range` path below is faster matched wall.
+    if mem_site(2) && fp.p <= 1 << 16 {
         return reduce_pairs_blocked_mem(
             pair_rows, bprime, bstart, reducer_at, free_index, n_free, fp, deadline,
         );
     }
     const NONE: u32 = u32::MAX;
     assert!(
-        fp.p <= 1 << 16 && bprime.len() < 1 << 31,
+        pair_u64_acc_safe(fp.p, bprime.len()) && bprime.len() < 1 << 31,
         "accumulator bound"
     );
     let simd = lazy_simd_kind();
+    // Pack sparse B' rows once for the whole call: dens ≤ num/den (default
+    // 1/2; override with `F4_FP_SPARSE_BP_NUM` / `F4_FP_SPARSE_BP_DEN`) so
+    // each hit walks nnz entries instead of a dense SIMD tile of zeros.
+    let bp_num = sparse_bp_num();
+    let bp_den = sparse_bp_den();
+    let bprime_sp: Vec<Option<Box<[(u32, u32)]>>> = if sparse_bprime_enabled() {
+        bprime
+            .iter()
+            .enumerate()
+            .map(|(j, row)| sparse_tail_u32_thresh(row, bstart[j], bp_num, bp_den))
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let use_sp = !bprime_sp.is_empty();
     let block = |rows: &[Vec<(u32, u64)>]| -> Option<Vec<Vec<u32>>> {
         if deadline.is_some_and(|d| Instant::now() > d) {
             return None;
@@ -5263,18 +6458,186 @@ fn reduce_pairs_blocked(
             }
         }
         hits.sort_unstable_by_key(|&(j, i, _)| (j, i));
-        let mut from = 0;
-        while from < n_free {
-            let to = (from + FL_PAIR_TILE).min(n_free);
+        let mut ops = 0usize;
+        if use_sp {
+            // Sparse hits: unrolled scatter. Dense hits: pivot-outer then
+            // column tiles so each B' row stays hot across its hit rows.
+            let mut dense_hits: Vec<(u32, u32, u64)> = Vec::new();
             for &(j, i, factor) in &hits {
                 let j = j as usize;
+                if let Some(nz) = bprime_sp[j].as_deref() {
+                    let row = &mut acc[i as usize];
+                    let mut k = 0;
+                    while k + 4 <= nz.len() {
+                        let (c0, y0) = nz[k];
+                        let (c1, y1) = nz[k + 1];
+                        let (c2, y2) = nz[k + 2];
+                        let (c3, y3) = nz[k + 3];
+                        row[c0 as usize] += factor * u64::from(y0);
+                        row[c1 as usize] += factor * u64::from(y1);
+                        row[c2 as usize] += factor * u64::from(y2);
+                        row[c3 as usize] += factor * u64::from(y3);
+                        k += 4;
+                    }
+                    while k < nz.len() {
+                        let (c, y) = nz[k];
+                        row[c as usize] += factor * u64::from(y);
+                        k += 1;
+                    }
+                    ops += nz.len();
+                } else {
+                    dense_hits.push((j as u32, i, factor));
+                    ops += n_free - bstart[j];
+                }
+            }
+            // hits were sorted by (j,i); dense_hits preserves that.
+            let mut r = 0usize;
+            while r < dense_hits.len() {
+                let j = dense_hits[r].0 as usize;
+                let mut s = r + 1;
+                while s < dense_hits.len() && dense_hits[s].0 as usize == j {
+                    s += 1;
+                }
+                let piv = &bprime[j];
+                let mut from = bstart[j];
+                while from < n_free {
+                    let to = (from + pair_tile).min(n_free);
+                    for &(_, i, factor) in &dense_hits[r..s] {
+                        add_lazy_range(&mut acc[i as usize], piv, from, to, factor, simd);
+                    }
+                    from = to;
+                }
+                r = s;
+            }
+        } else {
+            let mut from = 0;
+            while from < n_free {
+                let to = (from + pair_tile).min(n_free);
+                for &(j, i, factor) in &hits {
+                    let j = j as usize;
+                    let start = bstart[j].max(from);
+                    if start >= to {
+                        continue;
+                    }
+                    add_lazy_range(&mut acc[i as usize], &bprime[j], start, to, factor, simd);
+                }
+                from = to;
+            }
+            ops = hits
+                .iter()
+                .map(|&(j, _, _)| n_free - bstart[j as usize])
+                .sum();
+        }
+        count_ops(ops);
+        // Same residues as `fp.reduce` per entry; skip exact zeros and
+        // already-reduced free columns (Barrett-skip), matching deferred
+        // back-sub / store (#5591).
+        Some(
+            acc.into_iter()
+                .map(|mut a| {
+                    reduce_u64_slice_barrett(&mut a, fp);
+                    a.into_iter().map(|x| x as u32).collect()
+                })
+                .collect(),
+        )
+    };
+    let o0 = pp_ops();
+    let (spread, rows_per_block) = pairs_blocked_dispatch(pair_rows, n_free);
+    let blocks: Vec<Option<Vec<Vec<u32>>>> = if spread {
+        pair_rows.par_chunks(rows_per_block).map(block).collect()
+    } else {
+        pair_rows.chunks(rows_per_block).map(block).collect()
+    };
+    pp_add(
+        if spread { PP_PAIRS_PAR } else { PP_PAIRS_SER },
+        pp_ops() - o0,
+    );
+    let mut out = Vec::with_capacity(pair_rows.len());
+    for b in blocks {
+        out.extend(b?);
+    }
+    Some(out)
+}
+
+/// [`reduce_pairs_blocked`] for primes with exact `f64` GEMM when the
+/// integer `u64` accumulator bound does not hold: same hit grouping and
+/// column tiles, with `f64` accumulators reduced every `k_safe_f64(p)`
+/// updates so every partial sum stays strictly ≤ 2⁵³.
+#[allow(clippy::too_many_arguments)]
+fn reduce_pairs_blocked_f64(
+    pair_rows: &[Vec<(u32, u64)>],
+    bprime: &[Vec<u32>],
+    bstart: &[usize],
+    reducer_at: &[u32],
+    free_index: &[u32],
+    n_free: usize,
+    fp: Barrett,
+    deadline: Option<Instant>,
+) -> Option<Vec<Vec<u32>>> {
+    use super::fp_gemm::{
+        axpy_f64, cvt_u32_to_f64, detect_gemm_simd, k_safe_f64, reduce_f64_slice_mod_p,
+    };
+    const NONE: u32 = u32::MAX;
+    assert!(bprime.len() < 1 << 31, "reducer index fits u32");
+    let pair_tile = fl_pair_tile();
+    let simd = detect_gemm_simd();
+    let k_safe = k_safe_f64(fp.p).max(1);
+    let bm = ((1u128 << 64) / u128::from(fp.p)) as u64;
+    // B' as f64 once: every block reuses the same panels.
+    let bprime_f64: Vec<Vec<f64>> = bprime
+        .iter()
+        .map(|row| {
+            let mut out = vec![0f64; row.len()];
+            cvt_u32_to_f64(simd, row, &mut out);
+            out
+        })
+        .collect();
+    let block = |rows: &[Vec<(u32, u64)>]| -> Option<Vec<Vec<u32>>> {
+        if deadline.is_some_and(|d| Instant::now() > d) {
+            return None;
+        }
+        let mut acc: Vec<Vec<f64>> = vec![vec![0f64; n_free]; rows.len()];
+        let mut hits: Vec<(u32, u32, f64)> = Vec::new();
+        for (i, r) in rows.iter().enumerate() {
+            for &(c, v) in r {
+                let fi = free_index[c as usize];
+                if fi != NONE {
+                    acc[i][fi as usize] += v as f64;
+                } else {
+                    hits.push((reducer_at[c as usize], i as u32, (fp.p - v) as f64));
+                }
+            }
+        }
+        hits.sort_unstable_by_key(|&(j, i, _)| (j, i));
+        let mut pending = vec![0usize; rows.len()];
+        let mut from = 0usize;
+        while from < n_free {
+            let to = (from + pair_tile).min(n_free);
+            for &(j, i, factor) in &hits {
+                let j = j as usize;
+                let i = i as usize;
                 let start = bstart[j].max(from);
                 if start >= to {
                     continue;
                 }
-                add_lazy_range(&mut acc[i as usize], &bprime[j], start, to, factor, simd);
+                axpy_f64(
+                    simd,
+                    &mut acc[i][start..to],
+                    &bprime_f64[j][start..to],
+                    factor,
+                );
+                pending[i] += 1;
+                if pending[i] >= k_safe {
+                    reduce_f64_slice_mod_p(&mut acc[i], fp.p, bm);
+                    pending[i] = 0;
+                }
             }
             from = to;
+        }
+        for (i, a) in acc.iter_mut().enumerate() {
+            if pending[i] > 0 {
+                reduce_f64_slice_mod_p(a, fp.p, bm);
+            }
         }
         count_ops(
             hits.iter()
@@ -5283,7 +6646,14 @@ fn reduce_pairs_blocked(
         );
         Some(
             acc.into_iter()
-                .map(|a| a.into_iter().map(|x| fp.reduce(x) as u32).collect())
+                .map(|a| {
+                    a.into_iter()
+                        .map(|x| {
+                            debug_assert!(x >= 0.0 && x < fp.p as f64);
+                            x as u32
+                        })
+                        .collect()
+                })
                 .collect(),
         )
     };
@@ -5338,25 +6708,35 @@ fn add_lazy_range(acc: &mut [u64], pivot: &[u32], from: usize, to: usize, factor
 // exact integer sums, one accumulator pass per group instead of one per
 // update.
 //
-// Opt-in: `F4_FP_MEM=1` turns the fused path on; it is off by default.  In
-// the serial interleaved A/B (research/f4_groebner_speed_leads_20261116)
-// its pre-registered endpoint (quad_n9, 1.2-1.4x) was not met (0.97-1.06),
-// its significant gains (overdet_n10/n12 at 4 threads, 1.22x/1.67x) were not
-// predicted, and it slowed small systems at 1 thread (quad_n5 0.80x), so it
-// stays off until a pre-registered confirmation passes.  With it on,
-// `F4_FP_MEM_A=0`, `F4_FP_MEM_B=0`, `F4_FP_MEM_C=0` turn off one site each
-// (the deferred reduction, the `B'` build, the blocked pair rows), and
-// `F4_FP_MEM_OLD=1` still forces the one-update path.
+// Default on: fused multi-pivot updates for deferred reduction, `B'` build,
+// and blocked pair rows.  On NTT `pkm_symmetric_tower` m=3 t=5 the fused
+// path cut wall another ~1.2× on top of wide FL + deferred lazy (three
+// matched repeats).  `F4_FP_MEM=0` or `F4_FP_MEM_OLD=1` restores the
+// one-update path; `F4_FP_MEM_A=0` / `B=0` / `C=0` turn off one site each.
 
-/// Updates of one accumulator applied together.
-const MEM_K: usize = 8;
+/// Updates of one accumulator applied together.  Capped at 16: the AVX
+/// fused kernels are instantiated for `n ≤ 16` ([`fused_apply`]).  On NTT
+/// m=3 t=5 @4t, site-A fusion was already ~7.9/8 saturated at the prior
+/// cap of 8 (MEM_STATS ops/acc≈7.9); raising to 16 cuts accumulator
+/// re-streams roughly in half on the dense deferred tail.
+const MEM_K: usize = 16;
 
 /// Whether fused site `site` (0 deferred reduction, 1 `B'` build, 2
-/// blocked pair rows) is on.  Off unless `F4_FP_MEM=1`.
+/// blocked pair rows) is on for this call.  Default on; `F4_FP_MEM=0` disables.
+/// An accounted visitor call ([`solve_visit_accounted_v1`]) always runs the
+/// one-update path: `VisitAccountingV1` was frozen on it and has not reviewed
+/// the fused passes' memory and operation charges, so its preflight requires
+/// the resolved default ([`mem_site_resolved`]) and the call itself turns the
+/// fused sites off on its thread.
 fn mem_site(site: usize) -> bool {
+    mem_site_resolved(site) && !visit_accounting_active()
+}
+
+/// The process-wide, environment-resolved value behind [`mem_site`].
+fn mem_site_resolved(site: usize) -> bool {
     static ON: std::sync::OnceLock<[bool; 3]> = std::sync::OnceLock::new();
     ON.get_or_init(|| {
-        let on = std::env::var("F4_FP_MEM").as_deref() == Ok("1")
+        let on = std::env::var("F4_FP_MEM").as_deref() != Ok("0")
             && std::env::var("F4_FP_MEM_OLD").as_deref() != Ok("1");
         let off = |v: &str| std::env::var(v).as_deref() == Ok("0");
         [
@@ -5456,20 +6836,36 @@ impl<'a> MemGroup<'a> {
     /// empty it; returns the accumulator words touched.  Starts are put in
     /// ascending order, then the columns between consecutive starts take
     /// the updates begun so far, so no pivot is read left of its start.
+    ///
+    /// Deferred site A pushes pivots in increasing column order, so the
+    /// starts are already sorted — skip the insertion sort on that path.
     fn flush(&mut self, acc: &mut [u64], lo: usize, hi: usize, simd: u8) -> u64 {
+        self.flush_sorted(acc, lo, hi, simd, /*assume_sorted=*/ false)
+    }
+
+    fn flush_sorted(
+        &mut self,
+        acc: &mut [u64],
+        lo: usize,
+        hi: usize,
+        simd: u8,
+        assume_sorted: bool,
+    ) -> u64 {
         let n = self.n;
         self.n = 0;
         if n == 0 {
             return 0;
         }
-        // insertion sort by start (n <= 8)
-        for a in 1..n {
-            let mut b = a;
-            while b > 0 && self.from[b - 1] > self.from[b] {
-                self.from.swap(b - 1, b);
-                self.piv.swap(b - 1, b);
-                self.f.swap(b - 1, b);
-                b -= 1;
+        if !assume_sorted {
+            // insertion sort by start (n <= MEM_K)
+            for a in 1..n {
+                let mut b = a;
+                while b > 0 && self.from[b - 1] > self.from[b] {
+                    self.from.swap(b - 1, b);
+                    self.piv.swap(b - 1, b);
+                    self.f.swap(b - 1, b);
+                    b -= 1;
+                }
             }
         }
         let first = self.from[0].max(lo);
@@ -5506,7 +6902,21 @@ fn fused_apply(acc: &mut [u64], piv: &[&[u32]], f: &[u64], lo: usize, hi: usize,
                 }
             };
         }
-        go!(1, 2, 3, 4, 5, 6, 7, 8);
+        go!(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
+        return;
+    }
+    #[cfg(target_arch = "x86_64")]
+    if simd == 1 {
+        macro_rules! go {
+            ($($n:literal),*) => {
+                match piv.len() {
+                    // SAFETY: `lazy_simd_kind` verified AVX2; bounds asserted above.
+                    $($n => unsafe { fused_avx2::<$n>(acc, piv, f, lo, hi) },)*
+                    _ => unreachable!(),
+                }
+            };
+        }
+        go!(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
         return;
     }
     let _ = simd;
@@ -5524,6 +6934,52 @@ fn fused_scalar(acc: &mut [u64], piv: &[&[u32]], f: &[u64], lo: usize, hi: usize
     }
 }
 
+/// [`fused_apply`] with `N` updates in AVX2: per four columns one
+/// accumulator load and store and `N` pivot loads.  Same schedule as
+/// [`fused_avx512`]; used when AVX-512F is unavailable (the previous
+/// fallback was scalar and left a large gap on AVX2-only hosts).
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn fused_avx2<const N: usize>(
+    acc: &mut [u64],
+    piv: &[&[u32]],
+    f: &[u64],
+    lo: usize,
+    hi: usize,
+) {
+    use std::arch::x86_64::{
+        __m128i, __m256i, _mm256_add_epi64, _mm256_cvtepu32_epi64, _mm256_loadu_si256,
+        _mm256_mul_epu32, _mm256_set1_epi64x, _mm256_storeu_si256, _mm_loadu_si128,
+    };
+    let mut m = [_mm256_set1_epi64x(0); N];
+    let mut ptr = [std::ptr::null::<u32>(); N];
+    for t in 0..N {
+        m[t] = _mm256_set1_epi64x(f[t] as i64);
+        ptr[t] = piv[t].as_ptr();
+    }
+    let a = acc.as_mut_ptr();
+    let mut i = lo;
+    while i + 4 <= hi {
+        // SAFETY: caller asserted `hi` within the accumulator and every
+        // pivot row; loads and stores accept unaligned pointers.
+        let mut cur = unsafe { _mm256_loadu_si256(a.add(i) as *const __m256i) };
+        for t in 0..N {
+            let v = unsafe { _mm_loadu_si128(ptr[t].add(i) as *const __m128i) };
+            cur = _mm256_add_epi64(cur, _mm256_mul_epu32(_mm256_cvtepu32_epi64(v), m[t]));
+        }
+        unsafe { _mm256_storeu_si256(a.add(i) as *mut __m256i, cur) };
+        i += 4;
+    }
+    while i < hi {
+        let mut x = acc[i];
+        for t in 0..N {
+            x += f[t] * u64::from(piv[t][i]);
+        }
+        acc[i] = x;
+        i += 1;
+    }
+}
+
 /// [`fused_apply`] with `N` updates in AVX-512F: per eight columns one
 /// accumulator load and store and `N` pivot loads.
 #[cfg(target_arch = "x86_64")]
@@ -5537,7 +6993,8 @@ unsafe fn fused_avx512<const N: usize>(
 ) {
     use std::arch::x86_64::{
         __m256i, __m512i, _mm256_loadu_si256, _mm512_add_epi64, _mm512_cvtepu32_epi64,
-        _mm512_loadu_si512, _mm512_mul_epu32, _mm512_set1_epi64, _mm512_storeu_si512,
+        _mm512_loadu_si512, _mm512_mul_epu32, _mm512_set1_epi64, _mm512_storeu_si512, _mm_prefetch,
+        _MM_HINT_T0,
     };
     let mut m = [_mm512_set1_epi64(0); N];
     let mut ptr = [std::ptr::null::<u32>(); N];
@@ -5548,6 +7005,18 @@ unsafe fn fused_avx512<const N: usize>(
     let a = acc.as_mut_ptr();
     let mut i = lo;
     while i + 8 <= hi {
+        // Prefetch the next cache line of each pivot and the accumulator so
+        // the mul/add pipeline is not stalled on L2 misses (NTT rows ~10k).
+        // Matched A/B @4t: ~120 ms wall cut vs tip, same field_ops; dual
+        // (+128 T1) prefetch regressed.
+        if i + 64 <= hi {
+            unsafe {
+                _mm_prefetch(a.add(i + 64) as *const i8, _MM_HINT_T0);
+                for t in 0..N {
+                    _mm_prefetch(ptr[t].add(i + 64) as *const i8, _MM_HINT_T0);
+                }
+            }
+        }
         // SAFETY: the caller asserted `hi` within the accumulator and every
         // pivot row; loads and stores accept unaligned pointers.
         let mut cur = unsafe { _mm512_loadu_si512(a.add(i) as *const __m512i) };
@@ -5577,40 +7046,124 @@ unsafe fn fused_avx512<const N: usize>(
 fn reduce_lazy_by_fused(
     acc: &mut [u64],
     known: &[(usize, Vec<u32>)],
+    sparse: &[Option<Box<[(u32, u32)]>>],
     fp: Barrett,
     simd: u8,
     pending: &mut usize,
 ) {
-    const NORMALIZE_AFTER: usize = 256;
+    let normalize_after = normalize_after_for(fp.p);
     let len = acc.len();
+    let use_sparse = sparse_deferred_enabled() && sparse.len() == known.len();
     let mut g = MemGroup::new();
     let (mut ops, mut touched, mut flushes) = (0usize, 0u64, 0u64);
-    let mut flush = |g: &mut MemGroup, acc: &mut [u64], pending: &mut usize| {
-        if *pending + g.n > NORMALIZE_AFTER {
-            normalize_lazy(acc, fp);
-            *pending = 0;
-        }
-        *pending += g.n;
-        touched += g.flush(acc, 0, len, simd);
-        flushes += 1;
-    };
-    for (c, pivot) in known {
+    // Leftmost column dirtied since the last normalize; columns before it
+    // are already reduced residues and never written again (pivots ascend).
+    let mut dirty_from = len;
+    // Site A walks `known` in increasing pivot column, so MemGroup starts
+    // are already sorted — `flush_sorted(..., true)` skips insertion sort.
+    let mut flush =
+        |g: &mut MemGroup, acc: &mut [u64], pending: &mut usize, dirty_from: &mut usize| {
+            if g.n > 0 {
+                *dirty_from =
+                    (*dirty_from).min(g.from[0..g.n].iter().copied().min().unwrap_or(len));
+            }
+            if *pending + g.n > normalize_after {
+                if *dirty_from < len {
+                    normalize_lazy_from(acc, *dirty_from, fp);
+                }
+                *pending = 0;
+                *dirty_from = len;
+            }
+            *pending += g.n;
+            touched += g.flush_sorted(acc, 0, len, simd, true);
+            flushes += 1;
+        };
+    for (i, (c, pivot)) in known.iter().enumerate() {
         let c = *c;
-        let mut v = acc[c];
-        for t in 0..g.n {
-            v += g.f[t] * u64::from(g.piv[t][c]);
-        }
-        let f = fp.reduce(v);
+        let f = if g.n == 0 {
+            // Hot miss path: no pending group — skip Barrett when the
+            // coefficient is already a reduced residue (common after a
+            // flush/normalise).
+            let v = acc[c];
+            if v == 0 {
+                continue;
+            }
+            if v < fp.p {
+                v
+            } else {
+                fp.reduce(v)
+            }
+        } else {
+            let mut v = acc[c];
+            for t in 0..g.n {
+                v += g.f[t] * u64::from(g.piv[t][c]);
+            }
+            // Pending contribs are often zero at column `c` (sparse /
+            // already-cleared); skip Barrett when the sum is already a
+            // reduced residue — same value as `fp.reduce`.
+            if v < fp.p {
+                v
+            } else {
+                fp.reduce(v)
+            }
+        };
         if f != 0 {
-            g.push(pivot, c, fp.p - f);
+            let factor = fp.p - f;
+            if use_sparse {
+                if let Some(nz) = sparse[i].as_deref() {
+                    // Sparse pivot: update only nonzeros directly on `acc`.
+                    // Do **not** flush the dense MemGroup — later factor
+                    // reads already add pending group contributions at
+                    // column `c`, and lazy adds commute — so dense
+                    // fusion survives across interleaved sparse pivots.
+                    if *pending + g.n + 1 > normalize_after {
+                        if g.n > 0 {
+                            flush(&mut g, acc, pending, &mut dirty_from);
+                        }
+                        if *pending >= normalize_after {
+                            if dirty_from < len {
+                                normalize_lazy_from(acc, dirty_from, fp);
+                            }
+                            *pending = 0;
+                            dirty_from = len;
+                        }
+                    }
+                    add_lazy_sparse(acc, nz, factor);
+                    dirty_from = dirty_from.min(c);
+                    *pending += 1;
+                    if *pending >= normalize_after {
+                        if g.n > 0 {
+                            flush(&mut g, acc, pending, &mut dirty_from);
+                        }
+                        if dirty_from < len {
+                            normalize_lazy_from(acc, dirty_from, fp);
+                        }
+                        *pending = 0;
+                        dirty_from = len;
+                    }
+                    continue;
+                }
+            }
+            g.push(pivot, c, factor);
             ops += len - c;
+            #[cfg(target_arch = "x86_64")]
+            if i + 1 < known.len() {
+                let next = known[i + 1].1.as_ptr();
+                // SAFETY: prefetch is a hint; `known[i+1].1` is a live Vec.
+                unsafe {
+                    core::arch::x86_64::_mm_prefetch(
+                        next as *const i8,
+                        core::arch::x86_64::_MM_HINT_T0,
+                    );
+                }
+            }
             if g.n == MEM_K {
-                flush(&mut g, acc, pending);
+                flush(&mut g, acc, pending, &mut dirty_from);
             }
         }
     }
     if g.n > 0 {
-        flush(&mut g, acc, pending);
+        flush(&mut g, acc, pending, &mut dirty_from);
     }
     count_ops(ops);
     mem_stat(0, ops as u64, touched, flushes);
@@ -5788,9 +7341,10 @@ fn reduce_pairs_blocked_mem(
 ) -> Option<Vec<Vec<u32>>> {
     const NONE: u32 = u32::MAX;
     assert!(
-        fp.p <= 1 << 16 && bprime.len() < 1 << 31,
+        pair_u64_acc_safe(fp.p, bprime.len()) && bprime.len() < 1 << 31,
         "accumulator bound"
     );
+    let pair_tile = fl_pair_tile();
     let simd = lazy_simd_kind();
     let block = |rows: &[Vec<(u32, u64)>]| -> Option<Vec<Vec<u32>>> {
         if deadline.is_some_and(|d| Instant::now() > d) {
@@ -5813,7 +7367,7 @@ fn reduce_pairs_blocked_mem(
         let (mut touched, mut flushes) = (0u64, 0u64);
         let mut from = 0;
         while from < n_free {
-            let to = (from + FL_PAIR_TILE).min(n_free);
+            let to = (from + pair_tile).min(n_free);
             let mut h = 0;
             while h < hits.len() {
                 let i = hits[h].0;
@@ -6646,6 +8200,13 @@ fn f4_with_arithmetic(
         && packed_enabled())
     .then(|| Packed::new(n_vars));
     let mut lm_packed: Option<Vec<u128>> = packed.as_ref().map(|_| Vec::new());
+    // New basis elements of a plain packed run stay packed (`F4_FP_LAZY_POLY=0` opts out):
+    // `basis` holds a one-term stub (the leading term), and the packed terms and coefficients
+    // live here and in `packed`.  During a packed run only the leading term of a basis element is
+    // read (pairs, criteria, divisibility); its matrix rows take the coefficients from this map,
+    // and `report` expands the alive elements.  Elements that die are never expanded.
+    let lazy_polys: std::cell::RefCell<FxMap<usize, (Vec<u128>, Vec<u64>)>> =
+        std::cell::RefCell::new(FxMap::default());
     // `learned` is (solving_degree_max, max_cols_to_solution, steps_to_solution).
     let report = |basis: &[Poly],
                   alive: &[bool],
@@ -6662,11 +8223,20 @@ fn f4_with_arithmetic(
         let b: Vec<Poly> = if inconsistent {
             vec![vec![(vec![0; n_vars], 1)]]
         } else {
+            let lazy = lazy_polys.borrow();
             basis
                 .iter()
+                .enumerate()
                 .zip(alive)
                 .filter(|(_, &a)| a)
-                .map(|(f, _)| f.clone())
+                .map(|((k, f), _)| match lazy.get(&k) {
+                    Some((t, c)) => t
+                        .iter()
+                        .zip(c)
+                        .map(|(&m, &v)| (unpack(m, n_vars), v))
+                        .collect(),
+                    None => f.clone(),
+                })
                 .collect()
         };
         let (dff, dlf, ddreg, dfalls) = if opts.record_hilbert_diagnostics
@@ -6824,24 +8394,32 @@ fn f4_with_arithmetic(
             Some(lmp) => {
                 let h = pack(&f[0].0);
                 let lms: &[u128] = lmp;
-                let new = gm_update(
-                    &h,
-                    |i| lms[i],
-                    pairs,
-                    above,
-                    |pr| pr.lcm_p,
-                    alive,
-                    k,
-                    gm,
-                    |a, b| packed_divides(*a, *b),
-                    |a, b| packed_lcm(*a, *b),
-                    |a, b| packed_coprime(*a, *b),
-                    limits,
-                    deadline,
-                    account.into(),
-                )?;
+                // Default F4 (visit accounting off) uses the packed fast path:
+                // hundreds of UPDATE calls per dense step, no TLS charge traffic.
+                let new = if matches!(account, VisitAccount::Off) {
+                    gm_update_packed(h, lms, pairs, above, alive, k, gm, limits, deadline)?
+                } else {
+                    gm_update(
+                        &h,
+                        |i| lms[i],
+                        pairs,
+                        above,
+                        |pr| pr.lcm_p,
+                        alive,
+                        k,
+                        gm,
+                        |a, b| packed_divides(*a, *b),
+                        |a, b| packed_lcm(*a, *b),
+                        |a, b| packed_coprime(*a, *b),
+                        limits,
+                        deadline,
+                        account.into(),
+                    )?
+                };
                 lmp.push(h);
-                new.into_iter().map(|(i, l)| (i, unpack(l, n), l)).collect()
+                // Defer unpack: most pairs are retired by later criterion B
+                // before a step selects them; symbolic unpacks `lcm_p` then.
+                new.into_iter().map(|(i, l)| (i, Vec::new(), l)).collect()
             }
             None => {
                 let h = f[0].0.clone();
@@ -6868,7 +8446,11 @@ fn f4_with_arithmetic(
             return Err(F4Stop::Accounting);
         }
         for (i, l, lp) in new {
-            let d = total_degree(&l);
+            let d = if lp != 0 {
+                packed_degree(lp, n)
+            } else {
+                total_degree(&l)
+            };
             let pair = Pair {
                 i,
                 j: k,
@@ -7276,7 +8858,24 @@ fn f4_with_arithmetic(
                 let mut selected = selected;
                 if let Some(c) = opts.max_pairs_per_step {
                     if selected.len() > c {
-                        selected.sort_by(|a, b| cmp_monomial(&a.lcm, &b.lcm, ord));
+                        if selected.first().is_some_and(|pr| pr.lcm_p != 0) {
+                            // Packed grevlex key: same order as `cmp_monomial`
+                            // on unpacked exponents (degree then reverse lex).
+                            let key = |pr: &Pair| -> u128 {
+                                let x = pr.lcm_p;
+                                let mut deg = 0u128;
+                                let mut k = 0u128;
+                                for i in 0..n_vars {
+                                    let e = (x >> (8 * i)) & 0xff;
+                                    deg += e;
+                                    k |= (127 - e) << (8 * i);
+                                }
+                                deg << (8 * n_vars) | k
+                            };
+                            selected.sort_by_key(key);
+                        } else {
+                            selected.sort_by(|a, b| cmp_monomial(&a.lcm, &b.lcm, ord));
+                        }
                         pairs.extend(selected.split_off(c));
                     }
                 }
@@ -7291,9 +8890,14 @@ fn f4_with_arithmetic(
             selected_len = selected.len();
             for pr in &selected {
                 bounded_deadline!();
+                let lcm_owned: Option<Vec<u32>> = if pr.lcm_p != 0 && pr.lcm.is_empty() {
+                    Some(unpack(pr.lcm_p, n_vars))
+                } else {
+                    None
+                };
+                let lcm: &[u32] = lcm_owned.as_deref().unwrap_or(&pr.lcm);
                 for &idx in &[pr.i, pr.j] {
-                    let m: Vec<u32> = pr
-                        .lcm
+                    let m: Vec<u32> = lcm
                         .iter()
                         .zip(&basis[idx][0].0)
                         .map(|(a, b)| a - b)
@@ -7409,11 +9013,17 @@ fn f4_with_arithmetic(
             // runs) are cheaper on one thread than handed to the pool: the
             // hand-off wakes a worker and waits for it, which costs more than
             // building a few short rows.
+            let lazy_guard = lazy_polys.borrow();
+            let lazy_map: &FxMap<usize, (Vec<u128>, Vec<u64>)> = &lazy_guard;
             let to_sparse = |(rc, &idx): (Vec<u32>, &usize)| -> Vec<(u32, u64)> {
-                rc.into_iter()
-                    .zip(&basis[idx])
-                    .map(|(c, (_, v))| (c, *v))
-                    .collect()
+                match lazy_map.get(&idx) {
+                    Some((_, coef)) => rc.into_iter().zip(coef).map(|(c, &v)| (c, v)).collect(),
+                    None => rc
+                        .into_iter()
+                        .zip(&basis[idx])
+                        .map(|(c, (_, v))| (c, *v))
+                        .collect(),
+                }
             };
             let sparse: Vec<Vec<(u32, u64)>> = if row_cols.len() * cols_packed.len() > PAR_WORK {
                 row_cols.into_par_iter().zip(&idxs).map(to_sparse).collect()
@@ -7901,6 +9511,18 @@ fn f4_with_arithmetic(
                     Err(stop) => abort_call!(stop),
                 }
             } else {
+                // Wide primes (above the narrow/deferred gate at 2¹⁶) still admit
+                // Faugère–Lachartre when coefficients fit in `u32` and exact `f64`
+                // panels are safe — the NTT prime 786433 is the motivating case.
+                // `F4_FP_FL=0` keeps the cascade below as a same-binary control.
+                // Restored here after the VisitAccount wide-reducer split dropped
+                // this gate (main tip had cascade-only for p > 2¹⁶).
+                let fl_wide = resume_here.is_none()
+                    && opts.resource_limits.is_none()
+                    && fl_enabled()
+                    && n_cols >= fl_min_cols()
+                    && reducers.len().saturating_mul(free_cols.len()) <= FL_MAX_ENTRIES
+                    && super::fp_gemm::supports_f64_gemm(p);
                 let reduce_pair_row = |r: &Vec<(u32, u64)>| -> Option<Vec<u64>> {
                     if deadline.is_some_and(|d| Instant::now() > d) {
                         return None;
@@ -7962,13 +9584,40 @@ fn f4_with_arithmetic(
                     Some(free_cols.iter().map(|&c| acc[c]).collect())
                 };
                 // an in-step snapshot stands in for the reducer pass and the finished
-                // part of the reduction
-                let reduced: Option<Vec<Vec<u64>>> = if resume_here.is_some() {
-                    Some(Vec::new())
+                // part of the reduction.
+                //
+                // `U32` keeps Faugère–Lachartre's native row width so wide deferred
+                // RREF does not bounce the free-column matrix through `u64`
+                // (u32→u64 after FL, then u64→u32 into deferred, then u32→u64 out).
+                enum WideReduced {
+                    U64(Vec<Vec<u64>>),
+                    U32(Vec<Vec<u32>>),
+                }
+                let reduced: Option<WideReduced> = if resume_here.is_some() {
+                    Some(WideReduced::U64(Vec::new()))
+                } else if fl_wide {
+                    reduce_pairs_fl(
+                        pair_rows,
+                        reducers,
+                        &reducer_at,
+                        &free_cols,
+                        n_cols,
+                        fp,
+                        deadline,
+                    )
+                    .map(WideReduced::U32)
                 } else if parallel {
-                    pair_rows.par_iter().map(reduce_pair_row).collect()
+                    pair_rows
+                        .par_iter()
+                        .map(reduce_pair_row)
+                        .collect::<Option<Vec<_>>>()
+                        .map(WideReduced::U64)
                 } else {
-                    pair_rows.iter().map(reduce_pair_row).collect()
+                    pair_rows
+                        .iter()
+                        .map(reduce_pair_row)
+                        .collect::<Option<Vec<_>>>()
+                        .map(WideReduced::U64)
                 };
                 let mut snapshot_hook = |v: &RrefView| -> bool {
                     let (Some((path, _)), Some(top), Some(every), Some(fp)) =
@@ -8045,31 +9694,115 @@ fn f4_with_arithmetic(
                     snaps += 1;
                     opts.checkpoint_stop_in_rref.is_some_and(|k| snaps >= k)
                 };
-                reduced.and_then(|mut rows| {
-                    let mut resume_arg = None;
-                    if let Some(rs) = resume_here {
-                        rows = rs.rows;
-                        resume_arg = Some((rs.phase, rs.c, rs.pr, rs.i, rs.pivots));
-                    } else {
-                        useful = rows.iter().map(|r| r.iter().any(|&v| v != 0)).collect();
-                        rows.retain(|r| r.iter().any(|&v| v != 0));
-                        if recording {
-                            rec_rows = rows.iter().map(|r| r.to_vec()).collect();
+                reduced.and_then(|reduced| {
+                    let want_hook = top.is_some() && opts.checkpoint.is_some();
+                    match reduced {
+                        WideReduced::U32(mut rows32) => {
+                            useful = rows32.iter().map(|r| r.iter().any(|&v| v != 0)).collect();
+                            rows32.retain(|r| r.iter().any(|&v| v != 0));
+                            if recording {
+                                rec_rows = rows32
+                                    .iter()
+                                    .map(|r| r.iter().map(|&v| u64::from(v)).collect())
+                                    .collect();
+                            }
+                            // Deferred lazy RREF wants `u32` rows: keep FL's
+                            // width (no u32→u64→u32 copy of the free-column
+                            // matrix).  `F4_FP_WIDE_DEFERRED=0` falls through
+                            // to classical `rref` after one widen.
+                            let use_wide_deferred = !want_hook
+                                && wide_deferred_enabled()
+                                && block_classes.is_none()
+                                && rows32.len() >= 8
+                                && rows32.first().map(|r| r.len()).unwrap_or(0) >= 64;
+                            if use_wide_deferred {
+                                let piv = rref_u32_barrett_deferred(&mut rows32, fp, deadline)?;
+                                let rows = rows32
+                                    .into_iter()
+                                    .map(|r| r.into_iter().map(u64::from).collect())
+                                    .collect();
+                                Some((rows, piv))
+                            } else {
+                                let mut rows: Vec<Vec<u64>> = rows32
+                                    .into_iter()
+                                    .map(|r| r.into_iter().map(u64::from).collect())
+                                    .collect();
+                                let piv = match &block_classes {
+                                    Some(cls) => {
+                                        rref_blocked(&mut rows, cls, |b| rref(b, fp, deadline))
+                                    }
+                                    None => {
+                                        let hook: Option<&mut dyn FnMut(&RrefView) -> bool> =
+                                            if want_hook {
+                                                Some(&mut snapshot_hook)
+                                            } else {
+                                                None
+                                            };
+                                        rref_ckpt(&mut rows, fp, deadline, None, hook)
+                                    }
+                                }?;
+                                Some((rows, piv))
+                            }
+                        }
+                        WideReduced::U64(mut rows) => {
+                            let mut resume_arg = None;
+                            if let Some(rs) = resume_here {
+                                rows = rs.rows;
+                                resume_arg = Some((rs.phase, rs.c, rs.pr, rs.i, rs.pivots));
+                            } else {
+                                useful = rows.iter().map(|r| r.iter().any(|&v| v != 0)).collect();
+                                rows.retain(|r| r.iter().any(|&v| v != 0));
+                                if recording {
+                                    rec_rows = rows.iter().map(|r| r.to_vec()).collect();
+                                }
+                            }
+                            let piv = match &block_classes {
+                                Some(cls) => {
+                                    rref_blocked(&mut rows, cls, |b| rref(b, fp, deadline))
+                                }
+                                None => {
+                                    // Deferred lazy/SpMM RREF for free-column
+                                    // matrices on exact-f64 primes when rows
+                                    // arrived as `u64` (cascade path).
+                                    let use_wide_deferred = resume_arg.is_none()
+                                        && !want_hook
+                                        && wide_deferred_enabled()
+                                        && super::fp_gemm::supports_f64_gemm(p)
+                                        && rows.len() >= 8
+                                        && rows.first().map(|r| r.len()).unwrap_or(0) >= 64;
+                                    if use_wide_deferred {
+                                        let mut rows32: Vec<Vec<u32>> = rows
+                                            .iter()
+                                            .map(|r| {
+                                                r.iter()
+                                                    .map(|&v| {
+                                                        debug_assert!(v < p);
+                                                        v as u32
+                                                    })
+                                                    .collect()
+                                            })
+                                            .collect();
+                                        let piv =
+                                            rref_u32_barrett_deferred(&mut rows32, fp, deadline)?;
+                                        rows = rows32
+                                            .into_iter()
+                                            .map(|r| r.into_iter().map(u64::from).collect())
+                                            .collect();
+                                        Some(piv)
+                                    } else {
+                                        let hook: Option<&mut dyn FnMut(&RrefView) -> bool> =
+                                            if want_hook {
+                                                Some(&mut snapshot_hook)
+                                            } else {
+                                                None
+                                            };
+                                        rref_ckpt(&mut rows, fp, deadline, resume_arg, hook)
+                                    }
+                                }
+                            }?;
+                            Some((rows, piv))
                         }
                     }
-                    let piv = match &block_classes {
-                        Some(cls) => rref_blocked(&mut rows, cls, |b| rref(b, fp, deadline)),
-                        None => {
-                            let hook: Option<&mut dyn FnMut(&RrefView) -> bool> =
-                                if top.is_some() && opts.checkpoint.is_some() {
-                                    Some(&mut snapshot_hook)
-                                } else {
-                                    None
-                                };
-                            rref_ckpt(&mut rows, fp, deadline, resume_arg, hook)
-                        }
-                    };
-                    piv.map(|piv| (rows, piv))
                 })
             }
         };
@@ -8104,6 +9837,27 @@ fn f4_with_arithmetic(
         // new polynomials: rows whose pivot column is not an input leading monomial
         let (account_basis, control) = account.phase_scope(VisitAccountingPhaseV1::BasisCleanup);
         account_or_abort!(control);
+        let lazy_now = lazy_poly_on()
+            && matches!(account, VisitAccount::Off)
+            && opts.resource_limits.is_none()
+            && opts.checkpoint.is_none()
+            && opts.checkpoint_stop_after.is_none()
+            && opts.checkpoint_in_step.is_none()
+            && opts.checkpoint_stop_in_rref.is_none()
+            && matches!(trace, TraceMode::Off)
+            && matches!(cols, Cols::Packed(..))
+            && packed
+                .as_ref()
+                .is_some_and(|p| p.terms.len() == basis.len());
+        let mut new_full: Vec<(Vec<u128>, Vec<u64>)> = Vec::new();
+        // Monomials of free columns once: each `cols.get` unpacks/clones.
+        let free_mons: Vec<Vec<u32>> = if lazy_now {
+            Vec::new()
+        } else if free_cols.len() * rows.len() > PAR_WORK {
+            free_cols.par_iter().map(|&j| cols.get(j)).collect()
+        } else {
+            free_cols.iter().map(|&j| cols.get(j)).collect()
+        };
         let mut new_polys: Vec<Poly> = Vec::new();
         let mut new_terms = 0usize;
         for (row, &c) in rows.iter().zip(&pivots) {
@@ -8123,13 +9877,31 @@ fn f4_with_arithmetic(
                 ));
             }
             new_terms += terms;
-            let mut poly: Poly = Vec::with_capacity(terms);
-            poly.extend(
-                row.iter()
-                    .enumerate()
-                    .filter(|(_, &v)| v != 0)
-                    .map(|(j, &v)| (cols.get(free_cols[j]), v)),
-            );
+            let poly: Poly = if lazy_now {
+                let Cols::Packed(cp, _) = &cols else {
+                    unreachable!("lazy polys need packed columns")
+                };
+                let mut t: Vec<u128> = Vec::with_capacity(terms);
+                let mut cf: Vec<u64> = Vec::with_capacity(terms);
+                for (j, &v) in row.iter().enumerate() {
+                    if v != 0 {
+                        t.push(cp[free_cols[j]]);
+                        cf.push(v);
+                    }
+                }
+                let stub = vec![(unpack(t[0], n_vars), cf[0])];
+                new_full.push((t, cf));
+                stub
+            } else {
+                let mut poly: Poly = Vec::with_capacity(terms);
+                poly.extend(
+                    row.iter()
+                        .enumerate()
+                        .filter(|(_, &v)| v != 0)
+                        .map(|(j, &v)| (free_mons[j].clone(), v)),
+                );
+                poly
+            };
             if total_degree(&poly[0].0) == 0 {
                 return report(
                     &basis,
@@ -8244,23 +10016,93 @@ fn f4_with_arithmetic(
                 trace = next;
             }
         }
-        for f in new_polys {
-            basis_terms += f.len();
-            account_or_abort!(account.charge_usize(VisitAccountingCounter::BasisTerms, f.len()));
-            admit!(add(
-                f,
-                &mut basis,
-                &mut alive,
-                &mut pairs,
-                &mut above,
-                opts.max_degree,
-                &mut pairs_above_bound,
-                gm,
-                lm_packed.as_mut(),
-                opts.resource_limits.as_ref(),
-                opts.resource_limits.and(opts.deadline),
-                account,
-            ));
+        if matches!(account, VisitAccount::Off)
+            && opts.resource_limits.is_none()
+            && !new_polys.is_empty()
+        {
+            if let Some(lmp) = lm_packed.as_mut() {
+                // Batch the packed UPDATE calls: one path, no per-poly phase_scope.
+                let n = new_polys[0][0].0.len();
+                let mut new_full = new_full.into_iter();
+                for f in new_polys {
+                    let full = if lazy_now { new_full.next() } else { None };
+                    basis_terms += full.as_ref().map_or(f.len(), |(t, _)| t.len());
+                    let k = basis.len();
+                    let h = pack(&f[0].0);
+                    let new = match gm_update_packed(
+                        h, lmp, &mut pairs, &mut above, &mut alive, k, gm, None, None,
+                    ) {
+                        Ok(v) => v,
+                        Err(stop) => abort_call!(stop),
+                    };
+                    lmp.push(h);
+                    for (i, lp) in new {
+                        let d = packed_degree(lp, n);
+                        let pair = Pair {
+                            i,
+                            j: k,
+                            lcm: Vec::new(),
+                            lcm_p: lp,
+                            degree: d,
+                        };
+                        if d > opts.max_degree {
+                            above.push(pair);
+                        } else {
+                            pairs.push(pair);
+                        }
+                    }
+                    pairs_above_bound = above.len();
+                    basis.push(f);
+                    alive.push(true);
+                    if let Some((t, cf)) = full {
+                        let pk = packed.as_mut().expect("lazy polys need the packed basis");
+                        pk.lms.push(t[0]);
+                        pk.terms.push(t.clone());
+                        lazy_polys.borrow_mut().insert(k, (t, cf));
+                    }
+                }
+            } else {
+                debug_assert!(!lazy_now, "lazy polys only on the batched packed path");
+                for f in new_polys {
+                    basis_terms += f.len();
+                    account_or_abort!(
+                        account.charge_usize(VisitAccountingCounter::BasisTerms, f.len())
+                    );
+                    admit!(add(
+                        f,
+                        &mut basis,
+                        &mut alive,
+                        &mut pairs,
+                        &mut above,
+                        opts.max_degree,
+                        &mut pairs_above_bound,
+                        gm,
+                        lm_packed.as_mut(),
+                        opts.resource_limits.as_ref(),
+                        opts.resource_limits.and(opts.deadline),
+                        account,
+                    ));
+                }
+            }
+        } else {
+            for f in new_polys {
+                basis_terms += f.len();
+                account_or_abort!(account.charge_usize(VisitAccountingCounter::BasisTerms, f.len()));
+                admit!(add(
+                    f,
+                    &mut basis,
+                    &mut alive,
+                    &mut pairs,
+                    &mut above,
+                    opts.max_degree,
+                    &mut pairs_above_bound,
+                    gm,
+                    lm_packed.as_mut(),
+                    opts.resource_limits.as_ref(),
+                    opts.resource_limits.and(opts.deadline),
+                    account,
+                ));
+            }
         }
         drop(account_basis);
         account_or_abort!(account.control());
@@ -8313,11 +10155,20 @@ fn f4_with_arithmetic(
     // again, so its polynomials are moved rather than copied term by term
     let (account_basis, control) = account.phase_scope(VisitAccountingPhaseV1::BasisCleanup);
     account_or_abort!(control);
+    let mut lazy = std::mem::take(&mut *lazy_polys.borrow_mut());
     let mut reduced: Vec<Poly> = std::mem::take(&mut basis)
         .into_iter()
+        .enumerate()
         .zip(&alive)
         .filter(|(_, &a)| a)
-        .map(|(f, _)| f)
+        .map(|((k, f), _)| match lazy.remove(&k) {
+            Some((t, c)) => t
+                .into_iter()
+                .zip(c)
+                .map(|(m, v)| (unpack(m, n_vars), v))
+                .collect(),
+            None => f,
+        })
         .collect();
     let ti = Instant::now();
     pp_dump("steps");
@@ -12180,16 +14031,24 @@ impl Drop for VisitAccountingSession<'_> {
     }
 }
 
-const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 33] = [
+const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 51] = [
     "F4_DEBUG",
+    "F4_FP_ACC_POOL",
+    "F4_FP_BACK_BOTTOM",
+    "F4_FP_BARRETT_SKIP",
     "F4_FP_BRANCH",
+    "F4_FP_DEFERRED_CHUNK",
+    "F4_FP_DEFERRED_PANEL",
     "F4_FP_DEFERRED_PAR",
     "F4_FP_FL",
     "F4_FP_FL_BLOCKED",
     "F4_FP_FL_MIN_COLS",
     "F4_FP_FREEZE",
+    "F4_FP_GEMM",
     "F4_FP_GM",
+    "F4_FP_WIDE_DEFERRED",
     "F4_FP_LAZY_AVX2",
+    "F4_FP_LAZY_POLY",
     "F4_FP_LAZY_AVX512",
     "F4_FP_LAZY_SIMD",
     "F4_FP_LINEAR_INTERREDUCE",
@@ -12200,9 +14059,13 @@ const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 33] = [
     "F4_FP_MEM_C",
     "F4_FP_MEM_OLD",
     "F4_FP_MEM_STATS",
+    "F4_FP_MONO_HINT",
     "F4_FP_NARROW",
     "F4_FP_NARROW_ACC",
+    "F4_FP_NORMALIZE_AFTER",
     "F4_FP_PACKED",
+    "F4_FP_PAIR_BLOCK",
+    "F4_FP_PAIR_TILE",
     "F4_FP_PAR_FL_INBLOCK",
     "F4_FP_PAR_FL_MODE",
     "F4_FP_PAR_FL_TILES",
@@ -12211,6 +14074,12 @@ const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 33] = [
     "F4_FP_PAR_PROF",
     "F4_FP_PAR_SYM_FRONTIER",
     "F4_FP_PAR_SYM_SEEDS",
+    "F4_FP_SPARSE_BPRIME",
+    "F4_FP_SPARSE_BP_DEN",
+    "F4_FP_SPARSE_BP_NUM",
+    "F4_FP_SPARSE_DEF_DEN",
+    "F4_FP_SPARSE_DEF_NUM",
+    "F4_FP_SPARSE_DEFERRED",
     "F4_FP_SYMBOLIC_PAR",
     "F4_FP_THREAD_OPS",
     "F4_STAIR",
@@ -12338,27 +14207,95 @@ fn visit_accounting_resolved_configuration_error() -> Option<String> {
         || par_old()
         || par_prof()
         || mem_stats()
-        || (0..3).any(mem_site)
+        || !(0..3).all(mem_site_resolved)
+        || !acc_pool_resolved()
+        || !mono_hint_resolved()
+        || !lazy_poly_resolved()
         || !deferred_parallel()
         || stair_scan()
         || thread_ops_mode()
-        || !visit_accounting_cached_profile_is_default(
-            fl_mode_tiles(0),
-            fl_min_cols(),
-            narrow_acc_enabled(),
-        )
+        || !VisitAccountingCachedProfile::resolved().is_frozen_default()
     {
         return Some("resolved F4 implementation profile is not the frozen default".into());
     }
     None
 }
 
-fn visit_accounting_cached_profile_is_default(
+/// Effective process-cached non-arm tuning values fixed for an accounted path.
+///
+/// Environment presence is rejected before these getters are resolved. This
+/// second binding closes the separate case where a legacy call cached an
+/// override and the environment was subsequently removed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct VisitAccountingCachedProfile {
     fl_tiles: bool,
     fl_min_columns: usize,
     narrow_accumulators: bool,
-) -> bool {
-    !fl_tiles && fl_min_columns == FL_MIN_COLS && narrow_accumulators
+    barrett_skip_reduced: bool,
+    deferred_chunk_rows: usize,
+    deferred_gemm: bool,
+    normalize_after_override: Option<usize>,
+    pair_block: usize,
+    pair_tile: usize,
+    sparse_bprime: bool,
+    sparse_bp_num: usize,
+    sparse_bp_den: usize,
+    sparse_deferred: bool,
+    sparse_def_num: usize,
+    sparse_def_den: usize,
+    back_bottom: bool,
+    deferred_panel_rows: usize,
+    wide_deferred: bool,
+}
+
+impl VisitAccountingCachedProfile {
+    const FROZEN_DEFAULT: Self = Self {
+        fl_tiles: false,
+        fl_min_columns: FL_MIN_COLS,
+        narrow_accumulators: true,
+        barrett_skip_reduced: true,
+        deferred_chunk_rows: 128,
+        deferred_gemm: false,
+        normalize_after_override: None,
+        pair_block: 112,
+        pair_tile: 2048,
+        sparse_bprime: true,
+        sparse_bp_num: 1,
+        sparse_bp_den: 2,
+        sparse_deferred: true,
+        sparse_def_num: 1,
+        sparse_def_den: 4,
+        back_bottom: false,
+        deferred_panel_rows: 0,
+        wide_deferred: true,
+    };
+
+    fn resolved() -> Self {
+        Self {
+            fl_tiles: fl_mode_tiles(0),
+            fl_min_columns: fl_min_cols(),
+            narrow_accumulators: narrow_acc_enabled(),
+            barrett_skip_reduced: barrett_skip_reduced(),
+            deferred_chunk_rows: deferred_chunk_rows(),
+            deferred_gemm: f4_fp_gemm_env_on(),
+            normalize_after_override: normalize_after_override(),
+            pair_block: fl_pair_block(),
+            pair_tile: fl_pair_tile(),
+            sparse_bprime: sparse_bprime_enabled(),
+            sparse_bp_num: sparse_bp_num(),
+            sparse_bp_den: sparse_bp_den(),
+            sparse_deferred: sparse_deferred_enabled(),
+            sparse_def_num: sparse_def_num(),
+            sparse_def_den: sparse_def_den(),
+            back_bottom: deferred_back_bottom_up(),
+            deferred_panel_rows: deferred_panel_rows(),
+            wide_deferred: wide_deferred_enabled(),
+        }
+    }
+
+    fn is_frozen_default(self) -> bool {
+        self == Self::FROZEN_DEFAULT
+    }
 }
 
 fn visit_account_charge_usize(counter: VisitAccountingCounter, value: usize) {
@@ -18108,26 +20045,103 @@ mod visit_accounting_tests {
 
     #[test]
     fn cached_effective_profile_controls_are_bound_and_fail_closed() {
-        assert!(visit_accounting_cached_profile_is_default(
-            false,
-            FL_MIN_COLS,
-            true
-        ));
-        assert!(!visit_accounting_cached_profile_is_default(
-            true,
-            FL_MIN_COLS,
-            true
-        ));
-        assert!(!visit_accounting_cached_profile_is_default(
-            false,
-            FL_MIN_COLS + 1,
-            true
-        ));
-        assert!(!visit_accounting_cached_profile_is_default(
-            false,
-            FL_MIN_COLS,
-            false
-        ));
+        let frozen = VisitAccountingCachedProfile::FROZEN_DEFAULT;
+        assert!(frozen.is_frozen_default());
+        for changed in [
+            VisitAccountingCachedProfile {
+                fl_tiles: true,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                fl_min_columns: FL_MIN_COLS + 1,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                narrow_accumulators: false,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                barrett_skip_reduced: false,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                deferred_chunk_rows: 127,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                deferred_gemm: true,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                normalize_after_override: Some(1024),
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                pair_block: 96,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                pair_tile: 1536,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                sparse_bprime: false,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                sparse_bp_num: 2,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                sparse_bp_den: 5,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                sparse_deferred: false,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                sparse_def_num: 2,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                sparse_def_den: 5,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                back_bottom: true,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                deferred_panel_rows: 8,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                wide_deferred: false,
+                ..frozen
+            },
+        ] {
+            assert!(!changed.is_frozen_default(), "changed profile: {changed:?}");
+        }
+        for name in [
+            "F4_FP_BACK_BOTTOM",
+            "F4_FP_BARRETT_SKIP",
+            "F4_FP_DEFERRED_CHUNK",
+            "F4_FP_DEFERRED_PANEL",
+            "F4_FP_GEMM",
+            "F4_FP_NORMALIZE_AFTER",
+            "F4_FP_PAIR_BLOCK",
+            "F4_FP_PAIR_TILE",
+            "F4_FP_SPARSE_BPRIME",
+            "F4_FP_SPARSE_BP_DEN",
+            "F4_FP_SPARSE_BP_NUM",
+            "F4_FP_SPARSE_DEF_DEN",
+            "F4_FP_SPARSE_DEF_NUM",
+            "F4_FP_SPARSE_DEFERRED",
+            "F4_FP_WIDE_DEFERRED",
+        ] {
+            assert!(VISIT_ACCOUNTING_FORBIDDEN_ENV.contains(&name), "{name}");
+        }
 
         let report = in_owner_pool(|| {
             solve_visit_accounted_v1(
@@ -22626,6 +24640,61 @@ mod tests {
     }
 
     #[test]
+    fn reduce_chunk_gemm_matches_lazy_on_ntt_prime() {
+        // Direct A/B of the blocked GEMM helper against per-row `reduce_lazy_by`
+        // on p = 786433 (exact-f64 GEMM prime used by E2LOCMS45).
+        let p = 786_433u64;
+        assert!(super::super::fp_gemm::supports_f64_gemm(p));
+        let fp = Barrett::new(p);
+        let simd = lazy_simd_kind();
+        let mut x = 0xC0FF_EE00_D15C_AFE1u64;
+        let mut next = || {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            x
+        };
+        for (n_piv, n_rows, n_cols) in [(12usize, 16usize, 96usize), (24, 32, 128), (40, 48, 160)] {
+            let mut known: Vec<(usize, Vec<u32>)> = Vec::with_capacity(n_piv);
+            for j in 0..n_piv {
+                let c = j * (n_cols / n_piv);
+                let mut row = vec![0u32; n_cols];
+                row[c] = 1;
+                for t in (c + 1)..n_cols {
+                    row[t] = (next() % p) as u32;
+                }
+                // Zero earlier pivot columns (forward-elim shape).
+                for &(pc, _) in &known {
+                    row[pc] = 0;
+                }
+                known.push((c, row));
+            }
+            let sources: Vec<Vec<u32>> = (0..n_rows)
+                .map(|_| (0..n_cols).map(|_| (next() % p) as u32).collect())
+                .collect();
+            let gemm = reduce_chunk_by_known_gemm(&sources, &known, fp);
+            let lazy: Vec<(Vec<u64>, usize)> = sources
+                .iter()
+                .map(|s| {
+                    let mut acc: Vec<u64> = s.iter().copied().map(u64::from).collect();
+                    let mut pending = 0usize;
+                    reduce_lazy_by(&mut acc, &known, fp, simd, &mut pending);
+                    normalize_lazy(&mut acc, fp);
+                    (acc, 0usize)
+                })
+                .collect();
+            assert_eq!(
+                gemm.len(),
+                lazy.len(),
+                "row count {n_piv}/{n_rows}x{n_cols}"
+            );
+            for (i, ((ga, _), (la, _))) in gemm.iter().zip(lazy.iter()).enumerate() {
+                assert_eq!(ga, la, "row {i} piv={n_piv} {n_rows}x{n_cols}");
+            }
+        }
+    }
+
+    #[test]
     fn narrow_f4_matches_wide_basis() {
         let monomials = [
             vec![0, 0, 0],
@@ -24268,5 +26337,51 @@ mod sibling_batch_tests {
                 "{key} serialised under the default"
             );
         }
+    }
+
+    #[test]
+    fn tracked_rref_charges_jv_bitops_without_changing_f4_report_field_ops() {
+        let p = 1009u64;
+        let opts = F4Options::new(Ordering::Grevlex, 4);
+        let system = vec![
+            vec![(vec![2, 0], 1), (vec![0, 1], 5), (vec![0, 0], 13)],
+            vec![(vec![1, 1], 1), (vec![1, 0], 7), (vec![0, 0], 29)],
+            vec![(vec![0, 2], 1), (vec![1, 0], 11), (vec![0, 1], 3)],
+        ];
+        // `F4Report::field_ops` is a difference of the process-wide counter, so
+        // F4 tests running in parallel leak into it (CI read 668 and 629 for
+        // 312).  Run both solves on one dedicated worker and compare that
+        // thread's own operation count, as the Hilbert-stop test does.
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(1)
+            .build()
+            .unwrap()
+            .install(|| {
+                let counted = || {
+                    FIELD_OPS_THREAD.with(|counter| {
+                        let before = counter.get();
+                        let (report, trace) = f4_record(&system, 2, p, &opts);
+                        (report, trace, counter.get() - before)
+                    })
+                };
+                super::super::jv_bitops::enable(false);
+                let (rep_off, trace_off, ops_off) = counted();
+
+                super::super::jv_bitops::enable(true);
+                super::super::jv_bitops::claim();
+                super::super::jv_bitops::set_moduli(p, p);
+                let guard = super::super::jv_bitops::enter(super::super::jv_bitops::Phase::Descent);
+                let before = super::super::jv_bitops::snapshot();
+                let (rep_on, trace_on, ops_on) = counted();
+                let delta = super::super::jv_bitops::snapshot().since(&before).total();
+                drop(guard);
+                super::super::jv_bitops::enable(false);
+
+                assert_eq!(ops_off, ops_on);
+                assert_eq!(rep_off.basis, rep_on.basis);
+                assert_eq!(trace_off.steps.len(), trace_on.steps.len());
+                assert!(delta.get(super::super::jv_bitops::Kind::FieldMul) > ops_on);
+                assert!(delta.get(super::super::jv_bitops::Kind::WordOp) > 0);
+            });
     }
 }

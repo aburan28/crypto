@@ -1,0 +1,24 @@
+\documentclass[10pt]{article}\usepackage[margin=.6in]{geometry}\usepackage{graphicx,hyperref,amsmath}
+\title{Actual 44-bit forward conductor crossing passes replay}
+\author{Public synthetic ordinary curves, local qualified Rust and independent PARI}\date{30 November 2026}
+\begin{document}\sloppy\maketitle
+Prime endomorphism-conductor ratio $\ell=12201618579739$ (44 bits) is crossed by an actually evaluated quotient. All three nonkernel images pass independent PARI. Source conductor 1, target conductor $\ell$; field $p=744397479827147655887960867$ (90 bits), chosen subgroup $q=2499571427$ (32 bits). Largest checked forward case in this retained study; no world-record or formal-proof claim. Full dual/endpoint case remains 42 bits; original 80-bit minimum unchanged.
+
+\begin{center}\includegraphics[width=.72\linewidth]{volcano.png}\end{center}
+
+\paragraph{Actual quotient.} $C:y^2=x^3+a_Cx+b_C$ has
+\[
+a_C=648955308813552273467187748,\quad b_C=452834410852380289272473370.
+\]
+Actual image of the checked source generator:
+\[
+H=(132731820917892899866329325,\ 429907950202974248310997858).
+\]
+Three source scalars 1, 661176191, 870212909 and all full input/image coordinates are in the native result and REPORT.md. Both independently counted endpoints have order 744397479827135454269381131. Ordinary discriminant $-19\ell^2$, maximal source $j=-884736$/class number 1 and nonmaximal target $j$ establish End conductors 1 and $\ell$ by standard ordinary-order theory. Exact nonzero q-order and all three scalar laws pass.
+
+\newpage
+\begin{center}\includegraphics[width=\linewidth]{native-ledger.pdf}\end{center}
+\paragraph{Execution and accounting.} Complete coverage 6100809289869 kernel pairs; baby/giant counts 1746540/1746541, one rectangle plus leftovers. Same 070c binary/bf8c54f3ba compiled source/094a bridge, checkpoint edab4760a2. Explicit preinverse/batch normalization, window/block 2200000, projective batch 64, scale 2. Declared 3600s/12GiB; no heavy experiment/build overlapped. All exits 0 with empty stderr. One whole wrapper/native observation: 2538.466s wall, 3473.125s user, 171.424s system; independent replay excluded. L0 unadmitted, not a timing ratio or complete bit-cost result. Native ledger: 1 inverse, 9 batch products, 4 denominator reductions, 16 Newton reductions, 48 monic cancellations, zero explicit general remainder/GCD/fallback. API counts do not price underlying work.
+
+\paragraph{Custody and remaining work.} Whole native/checker raw archives, hashes, extracted-byte/exact-repack receipts and source inputs linked in REPORT.md. Metadata initialized before map; diagnostic catalog invalid for timing admission while mathematical checks pass. Source/native null flags remain historical snapshots; forward companion carries independent evidence. Owner-authorized Git custody, no local S3 upload claimed; prior CI mirror InvalidAccessKeyId recorded. Full-root release gate unestablished. Next: actual auxiliary probe/dual kernel, all three normalized dual compositions/inverse transfers, then matched endpoint measurements. Current figure shows only two sampled vertices, not the full volcano; colour is conductor bit length, not runtime. CM/order/FLINT references and unchanged independent predicates linked by protocol. KB unavailable; no novelty or speed claim.
+\end{document}

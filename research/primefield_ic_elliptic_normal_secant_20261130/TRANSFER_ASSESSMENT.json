@@ -1,0 +1,96 @@
+{
+  "format": "correspondence-assessment-draft-v1",
+  "assessment_state": "draft",
+  "authority": "companion artifact; not a ledger record or certificate",
+  "source": {
+    "object_uid": "toy-short-weierstrass-panel",
+    "representation_uid": "affine-points",
+    "equations": "y^2=x^3+a*x+b",
+    "field": "F_p for p in {31,61,101}",
+    "dimension": 1,
+    "subgroup_order": "ambient E(F_p); exact orders reconstructed by producer and verifier"
+  },
+  "destination": {
+    "object_uid": "same-curve-complete-linear-system",
+    "representation_uid": "L(5O)-evaluation-and-norm",
+    "equations": "F=A0+A1*x+A2*x^2+(B0+B1*x)*y; H=A^2-(x^3+a*x+b)B^2",
+    "field": "unchanged F_p",
+    "dimension": 1,
+    "ambient_group_order": "unchanged E(F_p)"
+  },
+  "transformation": {
+    "kind": "decomposition representation",
+    "family": "elliptic normal quintic / target-conditioned hyperplane section",
+    "degree": 5,
+    "field_of_definition": "F_p",
+    "formulas": "explicit in PROTOCOL.md",
+    "exceptional_cases": ["infinity target", "target x in mu_n", "degree below four", "repeated roots", "zero sign denominator", "repeated abscissa"],
+    "normalization": "first nonzero free coefficient is one"
+  },
+  "obligations": {
+    "existence": {"state": "supported", "evidence": ["Riemann--Roch dimension for degree five; Fisher elliptic-normal-quintic sources"], "scope": "smooth toy curves, characteristic not 2,3,5"},
+    "explicit_construction": {"state": "supported", "evidence": ["PROTOCOL.md formulas"], "scope": "declared short-Weierstrass panel"},
+    "map_correctness": {"state": "unknown", "evidence": [], "scope": "requires producer, independent verifier, and proof artifacts"},
+    "subgroup_preservation": {"state": "supported", "evidence": ["representation stays on the same curve and final witnesses are replayed in E(F_p)"], "scope": "ambient group; no transfer to a different subgroup"},
+    "computational_advantage": {"state": "unknown", "evidence": [], "scope": "quotient predicate versus direct scan only"},
+    "scaling_support": {"state": "unknown", "evidence": [], "scope": "three toy fields and n in {5,10}"}
+  },
+  "preservation_certificate": {
+    "identity": "sum(P1,P2,P3,P4)=R checked on the source curve",
+    "kernel_intersection": "not_applicable: no group homomorphism or quotient",
+    "recovery_map": "quartic roots -> y=-A(x)/B(x) -> affine points",
+    "scalar_multiplier": 1,
+    "proof_artifact": "planned Lean norm/divisibility lemmas plus mathematical completeness proof"
+  },
+  "mechanism": {
+    "proposed_benefit": "replace per-section factor-base scanning with logarithmic-degree quotient-ring powering",
+    "prediction": "same complete witnesses as direct scan and generic 2+2 with fewer predicate multiplications at n=10",
+    "falsification_condition": "any witness mismatch, recovery failure, non-identical basis-change output, or no multiplication reduction",
+    "assumptions": ["four distinct abscissas", "target abscissa outside mu_n", "complete projective enumeration"]
+  },
+  "cost_comparison": {
+    "workload": "one complete fresh or planted decomposition census",
+    "baseline": "direct section scan and generic 2+2",
+    "units": "counted F_p operations, polynomial products/reductions, group additions, bytes; diagnostic wall time",
+    "construction": "charged per field/cell",
+    "transfer": "kernel basis and norm construction charged",
+    "destination": "all projective-section and quotient work charged",
+    "recovery": "all root scans, inversions, point reconstruction, and group replay charged",
+    "verification": "reported separately",
+    "failed_attempts_and_duplicates": "retained",
+    "memory_and_data": "reported exactly",
+    "setup_reuse": "none in headline per-target counts",
+    "uncertainty": "operation counts exact; wall time diagnostic",
+    "evidence_label": "unmeasured"
+  },
+  "controls": ["direct section scan", "GL4 coordinate isomorphism", "fresh/planted random linear system", "generic 2+2"],
+  "protocol": {
+    "parameter_scope": "p in {31,61,101}, n in {5,10}, fresh/planted",
+    "sample_selection": "label-free lexicographic curve rule and frozen SHA-derived streams",
+    "stopping_rules": "complete enumeration; no timeout admission",
+    "invalidation_rules": "any custody, replay, correctness, mutation, or exact-hash failure",
+    "hardware_manifest": "diagnostic only",
+    "execution_route": "repository run.sh; hosted route only if resource admission requires it"
+  },
+  "exploration_boundary": {
+    "families": ["short Weierstrass", "root-of-unity factor base", "degree-five complete linear system"],
+    "parameters": "declared finite panel only",
+    "completed_scope": null,
+    "completeness_claim": "none"
+  },
+  "composition": {
+    "edge_ids": ["affine-point-to-L5O-evaluation", "section-to-norm-quartic", "quartic-root-to-point-recovery"],
+    "junction_compatibility": "same F_p and same curve throughout",
+    "weakest_open_obligation": "nonenumerative section locator and scaling"
+  },
+  "sources": [
+    "https://eprint.iacr.org/2004/031",
+    "https://www.dpmms.cam.ac.uk/~taf1000/papers/invenq.pdf",
+    "https://arxiv.org/abs/1303.2550",
+    "https://eprint.iacr.org/2005/119",
+    "https://doi.org/10.1109/18.57204"
+  ],
+  "open_obligations": ["implementation", "independent verification", "Lean lemmas", "measured cost", "scaling beyond toy panel"],
+  "recommended_next_action": "implement and freeze exact source hashes before target output",
+  "official_status_change": "none"
+}

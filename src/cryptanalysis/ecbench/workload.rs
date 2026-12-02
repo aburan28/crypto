@@ -28,6 +28,7 @@ use crate::cryptanalysis::ecbench::ext::ExtInstance;
 use crate::cryptanalysis::ecbench::fp3::Fp3Instance;
 use crate::cryptanalysis::ecbench::fp4::Fp4Instance;
 use crate::cryptanalysis::ecbench::ghs_cover::GhsInstance;
+use crate::cryptanalysis::ecbench::ghs_plane_quartic::GhsPlaneQuarticInstance;
 use crate::cryptanalysis::ecbench::hec::{thread_scalar, HecInstance};
 use crate::cryptanalysis::ecbench::hyper::HyperInstance;
 use crate::cryptanalysis::ecbench::jacobian::Genus2Instance;
@@ -301,6 +302,23 @@ pub enum CurveSpec {
         alpha: [u64; 6],
         l: u64,
         generator: [String; 2],
+    },
+    /// The restricted GHS-weak `E_0/F_{q^3}` plane-quartic family used by
+    /// the matched frontier protocol. This is not the Joux--Vitse `ghs_fp6`
+    /// family above. The search cap is the frozen 200,000 attempts.
+    GhsPlaneQuarticSearch { q: u64, seed: u64 },
+    /// The same searched curve given outright. The explicit constructor
+    /// re-derives the curve and quartic from `u`; the full order and search
+    /// attempt are trusted receipts, while `order = 4*ell`, prime `ell`, the
+    /// order-`ell` generator, quartic coefficients, and smoothness are checked.
+    GhsPlaneQuarticExplicit {
+        q: u64,
+        u: [[u64; 3]; 2],
+        order: String,
+        ell: u64,
+        generator: [String; 2],
+        f: [u32; 15],
+        tries: u64,
     },
     /// `hyperelliptic_ic_bench::thread_instance(p, genus)`: the
     /// hyperelliptic thread's curve `y² = f(x)`, `deg f = 2g + 1`, over
@@ -759,6 +777,20 @@ impl CurveSpec {
                 l,
                 ref generator,
             } => GhsInstance::explicit(p, alpha, l, generator).map(|i| Instance::Ghs(Box::new(i))),
+            CurveSpec::GhsPlaneQuarticSearch { q, seed } => {
+                GhsPlaneQuarticInstance::search(q, seed)
+                    .map(|i| Instance::GhsPlaneQuartic(Box::new(i)))
+            }
+            CurveSpec::GhsPlaneQuarticExplicit {
+                q,
+                u,
+                ref order,
+                ell,
+                ref generator,
+                f,
+                tries,
+            } => GhsPlaneQuarticInstance::explicit(q, u, order, ell, generator, f, tries)
+                .map(|i| Instance::GhsPlaneQuartic(Box::new(i))),
             CurveSpec::HyperellipticThread { p, genus } => {
                 HyperInstance::build_thread(p, genus).map(|i| Instance::Hyper(Box::new(i)))
             }
@@ -854,6 +886,18 @@ impl CurveSpec {
                 l: i.l,
                 generator: i.encode(&i.generator),
             }),
+            Instance::GhsPlaneQuartic(i) => {
+                let (u, order, ell, generator, f, tries) = i.explicit_parts();
+                Some(CurveSpec::GhsPlaneQuarticExplicit {
+                    q: i.q(),
+                    u,
+                    order,
+                    ell,
+                    generator,
+                    f,
+                    tries,
+                })
+            }
             Instance::Binary(_)
             | Instance::Wide(_)
             | Instance::Big(_)
@@ -991,6 +1035,12 @@ impl CurveSpec {
             CurveSpec::GhsFp6Explicit { p, alpha, .. } => {
                 format!("GHS curve over F_{{{p}^6}}, α = {alpha:?} (explicit)")
             }
+            CurveSpec::GhsPlaneQuarticSearch { q, seed } => format!(
+                "ghs_plane_quartic::GhsPlaneQuarticInstance::search({q}, {seed})"
+            ),
+            CurveSpec::GhsPlaneQuarticExplicit { q, u, .. } => {
+                format!("restricted GHS E_0/F_{{{q}^3}}, u = {u:?} (explicit)")
+            }
             CurveSpec::HyperellipticThread { p, genus } => {
                 format!("hyperelliptic_ic_bench::thread_instance({p}, {genus})")
             }
@@ -1036,6 +1086,9 @@ pub enum Instance {
     /// An elliptic curve over `F_{p⁶}` with a genus-3 GHS cover
     /// (`ecbench::ghs_cover`).
     Ghs(Box<GhsInstance>),
+    /// A restricted GHS-weak elliptic curve over `F_{q^3}` with its smooth
+    /// plane-quartic construction (`ecbench::ghs_plane_quartic`).
+    GhsPlaneQuartic(Box<GhsPlaneQuarticInstance>),
     /// A hyperelliptic Jacobian of genus 2 to 4 over `F_p`, `p < 256`
     /// (`ecbench::hyper`); a divisor is two packed words.
     Hyper(Box<HyperInstance>),
@@ -1085,16 +1138,17 @@ pub fn registry_koblitz_modulus(a: u8, n: u32) -> Option<IrreduciblePoly> {
 
 fn panel_wide_koblitz(a: u8, n: u32, uid: &str) -> Result<Instance, String> {
     let find_subgroup = || {
-        let representations = registry_koblitz_entry(a, n)?.get("representations")?.as_array()?;
+        let representations = registry_koblitz_entry(a, n)?
+            .get("representations")?
+            .as_array()?;
         let curve = representations
             .iter()
             .find(|rep| rep.get("curve_uid").and_then(Value::as_str) == Some(uid))?
             .get("curve")?;
         let r = curve.get("subgroup_order")?.as_str()?.parse().ok()?;
         let generator = curve.get("generator")?.as_array()?;
-        let coord = |value: &Value| {
-            u128::from_str_radix(value.as_str()?.trim_start_matches("0x"), 16).ok()
-        };
+        let coord =
+            |value: &Value| u128::from_str_radix(value.as_str()?.trim_start_matches("0x"), 16).ok();
         Some((r, (coord(generator.first()?)?, coord(generator.get(1)?)?)))
     };
     let (r, generator) = find_subgroup()
@@ -1408,6 +1462,7 @@ impl Instance {
             Instance::Genus2(i) => u128::from(i.r),
             Instance::Quartic(i) => u128::from(i.r),
             Instance::Ghs(i) => u128::from(i.l),
+            Instance::GhsPlaneQuartic(i) => u128::from(i.ell()),
             Instance::Hyper(i) => u128::from(i.r()),
             Instance::Hec(i) => u128::from(i.r),
         }
@@ -1586,6 +1641,25 @@ impl Instance {
                 curve_uid: None,
             };
         }
+        if let Instance::GhsPlaneQuartic(i) = self {
+            let (icv1, slug) = i.names();
+            return CurveFacts {
+                slug,
+                icv1,
+                family: "ghs_plane_quartic_m3".into(),
+                construction: spec.call(),
+                field_degree: Some(3),
+                field_bits: Some(64 - i.q().leading_zeros()),
+                group_order: ExactScalar::from(i.group_order()),
+                r: ExactScalar::from(i.ell()),
+                cofactor: ExactScalar::from(4u64),
+                generator: i.generator_hex(),
+                automorphisms_available: 2,
+                registered: false,
+                ec1: None,
+                curve_uid: None,
+            };
+        }
         if let Instance::Ext(i) = self {
             let id = i.id();
             return CurveFacts {
@@ -1746,6 +1820,7 @@ impl Instance {
             | Instance::Genus2(_)
             | Instance::Quartic(_)
             | Instance::Ghs(_)
+            | Instance::GhsPlaneQuartic(_)
             | Instance::Hec(_)
             | Instance::Hyper(_)
             | Instance::Curve25519(_)
@@ -1924,6 +1999,9 @@ impl Instance {
         if let Instance::Ghs(i) = self {
             return i.mul_generator_hex(k);
         }
+        if let Instance::GhsPlaneQuartic(i) = self {
+            return i.mul_generator_hex(k);
+        }
         if let Instance::Hec(i) = self {
             return i.mul_generator_hex(k);
         }
@@ -1972,6 +2050,7 @@ impl Instance {
             | Instance::Genus2(_)
             | Instance::Quartic(_)
             | Instance::Ghs(_)
+            | Instance::GhsPlaneQuartic(_)
             | Instance::Hyper(_)
             | Instance::Hec(_) => {
                 unreachable!("returned above")
@@ -2024,6 +2103,11 @@ impl Instance {
         {
             // Planted targets only on E(F_{p^4}), the tower, the three-leads
             // study and the hyperelliptic Jacobians: no public-target law yet.
+            return None;
+        }
+        if matches!(self, Instance::GhsPlaneQuartic(_)) {
+            // This family has the separately named historical IC-repeat law,
+            // selected directly by Workload::on.
             return None;
         }
         if matches!(self, Instance::PrimeMont4(_)) {
@@ -2137,6 +2221,9 @@ impl Instance {
                     if let Some(t) = i.hash_to_subgroup_hex(h) {
                         return Some((t, counter));
                     }
+                }
+                Instance::GhsPlaneQuartic(_) => {
+                    unreachable!("the IC-repeat target law is handled above")
                 }
                 Instance::Fp4Torsion(i) => {
                     let c = &i.inst.curve;
@@ -2255,6 +2342,15 @@ pub const PUBLIC_TARGET_LAW_WIDE: &str = "hash_to_subgroup_v2";
 /// 256-bit digest ([`derive_biguint`]): its low `n` bits are the
 /// abscissa, its bit 255 chooses the ordinate.  Used for no other class.
 pub const PUBLIC_TARGET_LAW_BIG: &str = "hash_to_subgroup_big_v3";
+/// Historical first N4-v2 synthetic target on the restricted GHS-weak
+/// plane-quartic family. Every target index repeats the same public point;
+/// the scalar is not retained in the workload.
+pub const GHS_IC_REPEAT_TARGET_LAW: &str =
+    crate::cryptanalysis::ecbench::ghs_plane_quartic::TARGET_LAW;
+
+/// A caller-supplied public point whose coordinates, rather than a seed that
+/// could disclose its planted logarithm, are the complete target input.
+pub const EXPLICIT_PUBLIC_TARGET_LAW: &str = "explicit_public_point_v1";
 
 /// Whether a workload's target was built from a known scalar.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -2415,6 +2511,74 @@ impl Workload {
         Ok((w, inst))
     }
 
+    /// Build a fixed public-target workload without transporting a target seed
+    /// or planted scalar to the measured child. This deliberately supports only
+    /// the one-word prime-field class used by fixed public benchmark panels.
+    /// The point is parsed canonically and independently checked on the curve
+    /// and in the declared prime-order subgroup.
+    pub fn from_explicit_public_target(
+        spec: &CurveSpec,
+        inst: &Instance,
+        target: [String; 2],
+    ) -> Result<Workload, String> {
+        let Instance::Prime(prime) = inst else {
+            return Err("explicit public target requires a one-word prime curve".into());
+        };
+        fn coordinate(text: &str) -> Result<u64, String> {
+            let digits = text
+                .strip_prefix("0x")
+                .ok_or("explicit public coordinate needs a 0x prefix")?;
+            if digits.is_empty()
+                || digits.len() > 16
+                || !digits
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+            {
+                return Err("explicit public coordinate is not lowercase hexadecimal".into());
+            }
+            let value = u64::from_str_radix(digits, 16)
+                .map_err(|_| "explicit public coordinate exceeds u64")?;
+            if format!("0x{value:x}") != text {
+                return Err("explicit public coordinate is not canonical".into());
+            }
+            Ok(value)
+        }
+        let x = coordinate(&target[0])?;
+        let y = coordinate(&target[1])?;
+        if x >= prime.curve.p || y >= prime.curve.p {
+            return Err("explicit public coordinate is outside the base field".into());
+        }
+        let point = PrimePoint::affine(x, y);
+        let mut operations = GroupOps::default();
+        if point.infinity
+            || !prime.curve.is_on_curve(point)
+            || !prime.curve.mul(&mut operations, point, prime.r).infinity
+        {
+            return Err("explicit public point is not in the declared subgroup".into());
+        }
+        let curve = inst.facts(spec);
+        if curve.r.checked_u64() != Some(prime.r) {
+            return Err("explicit public target subgroup identity mismatch".into());
+        }
+        let (workload_id, workload_sha256) = bare_id(
+            "W",
+            &Self::identity_view(&curve, EXPLICIT_PUBLIC_TARGET_LAW, 0, 0, &target),
+        )?;
+        Ok(Workload {
+            workload_id,
+            workload_sha256,
+            curve_spec: spec.clone(),
+            curve,
+            target_law: EXPLICIT_PUBLIC_TARGET_LAW.into(),
+            target_seed: 0,
+            target_index: 0,
+            target,
+            planted: None,
+            target_counter: None,
+            representation: prime.representation.clone(),
+        })
+    }
+
     /// Workload `index` under `target_seed` on `inst`, already built from
     /// `spec`.
     pub fn on(
@@ -2468,6 +2632,19 @@ impl Workload {
             (
                 "ecbench.public-fixture/v1",
                 [format!("0x{qx:x}"), format!("0x{qy:x}")],
+                None,
+                None,
+            )
+        } else if let Instance::GhsPlaneQuartic(instance) = inst {
+            if kind != TargetKind::Public {
+                return Err(
+                    "restricted GHS plane-quartic workloads use public ic-repeat targets only"
+                        .into(),
+                );
+            }
+            (
+                GHS_IC_REPEAT_TARGET_LAW,
+                instance.ic_repeat_target(target_seed),
                 None,
                 None,
             )
@@ -2557,6 +2734,8 @@ impl Workload {
         if self.target_law == PUBLIC_TARGET_LAW
             || self.target_law == PUBLIC_TARGET_LAW_WIDE
             || self.target_law == PUBLIC_TARGET_LAW_BIG
+            || self.target_law == GHS_IC_REPEAT_TARGET_LAW
+            || self.target_law == EXPLICIT_PUBLIC_TARGET_LAW
             || self.target_law == "ecbench.public-fixture/v1"
             || self.target_law == super::curve25519_workload::PUBLIC_LAW
         {
@@ -3017,6 +3196,39 @@ mod tests {
     }
 
     #[test]
+    fn explicit_public_targets_are_seedless_canonical_and_subgroup_checked() {
+        let spec = CurveSpec::PrimeExplicit {
+            p: 16_777_199,
+            a: 16_777_196,
+            b: 31,
+            group_order: 16_782_299,
+            r: 16_782_299,
+            gx: 2,
+            gy: 5_412_647,
+        };
+        let inst = spec.build().unwrap();
+        let target = ["0x2".to_string(), format!("0x{:x}", 5_412_647u64)];
+        let workload = Workload::from_explicit_public_target(&spec, &inst, target.clone()).unwrap();
+        assert_eq!(workload.target, target);
+        assert_eq!(workload.target_law, EXPLICIT_PUBLIC_TARGET_LAW);
+        assert_eq!((workload.target_seed, workload.target_index), (0, 0));
+        assert!(workload.planted.is_none());
+        assert_eq!(workload.kind(), TargetKind::Public);
+        assert_eq!(workload.recompute_id().unwrap(), workload.workload_id);
+        assert_eq!(
+            Workload::from_explicit_public_target(&spec, &inst, workload.target.clone()).unwrap(),
+            workload
+        );
+
+        let mut noncanonical = workload.target.clone();
+        noncanonical[0] = "0x02".into();
+        assert!(Workload::from_explicit_public_target(&spec, &inst, noncanonical).is_err());
+        let mut off_curve = workload.target.clone();
+        off_curve[1] = format!("0x{:x}", 5_412_648u64);
+        assert!(Workload::from_explicit_public_target(&spec, &inst, off_curve).is_err());
+    }
+
+    #[test]
     fn explicit_form_rebuilds_the_same_workload() {
         let spec = CurveSpec::PrimeSearch {
             bits: 16,
@@ -3049,6 +3261,58 @@ mod tests {
             gy: 1,
         };
         assert!(bad.build().is_err());
+    }
+
+    #[test]
+    fn ghs_plane_quartic_explicit_form_rebuilds_the_same_public_workload() {
+        let spec = CurveSpec::GhsPlaneQuarticSearch { q: 223, seed: 1 };
+        let (workload, instance) = Workload::build(&spec, 1, 0, TargetKind::Public).unwrap();
+        let explicit = CurveSpec::explicit(&instance).unwrap();
+        let encoded = serde_json::to_string(&explicit).unwrap();
+        let decoded: CurveSpec = serde_json::from_str(&encoded).unwrap();
+        let (rebuilt, _) = Workload::build(&decoded, 1, 0, TargetKind::Public).unwrap();
+
+        assert_eq!(workload.workload_id, rebuilt.workload_id);
+        assert_eq!(workload.workload_sha256, rebuilt.workload_sha256);
+        assert_eq!(workload.target, rebuilt.target);
+        let mut search_facts = workload.curve.clone();
+        let mut explicit_facts = rebuilt.curve.clone();
+        assert_ne!(search_facts.construction, explicit_facts.construction);
+        search_facts.construction.clear();
+        explicit_facts.construction.clear();
+        assert_eq!(search_facts, explicit_facts);
+        assert_eq!(workload.target_law, GHS_IC_REPEAT_TARGET_LAW);
+        assert!(workload.planted.is_none());
+        assert_eq!(workload.kind(), TargetKind::Public);
+        assert_eq!(workload.recompute_id().unwrap(), workload.workload_id);
+
+        let (next, _) = Workload::build(&spec, 1, 1, TargetKind::Public).unwrap();
+        assert_eq!(workload.target, next.target);
+        assert_ne!(workload.workload_id, next.workload_id);
+
+        let CurveSpec::GhsPlaneQuarticExplicit {
+            q,
+            u,
+            order,
+            ell,
+            generator,
+            mut f,
+            tries,
+        } = explicit
+        else {
+            unreachable!()
+        };
+        f[0] ^= 1;
+        let corrupt = CurveSpec::GhsPlaneQuarticExplicit {
+            q,
+            u,
+            order,
+            ell,
+            generator,
+            f,
+            tries,
+        };
+        assert!(corrupt.build().is_err());
     }
 
     #[test]

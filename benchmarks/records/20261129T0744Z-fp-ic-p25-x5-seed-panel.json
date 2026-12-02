@@ -1,0 +1,94 @@
+{
+  "branch": "claude/optimistic-pascal-ah2680",
+  "closed_utc": "2026-11-29T07:50:09+00:00",
+  "commands": [
+    {
+      "argv": [
+        "python3",
+        "run_panel.py"
+      ],
+      "cwd": "research/fp_ic_p25_20261129/x5_seed_panel_rerun",
+      "exit": 0,
+      "started_utc": "2026-11-29T07:45:43+00:00",
+      "wall_s": 1.027
+    }
+  ],
+  "commit": "3461cee07d08d3c78a79fe67ec9d9d973785d658",
+  "commit_dirty": false,
+  "created_utc": "2026-11-29T07:44:18+00:00",
+  "curve_uid": null,
+  "entries": [],
+  "host": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpus_online": 4,
+    "hostname": "vm",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39"
+  },
+  "id": "20261129T0744Z-fp-ic-p25-x5-seed-panel",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 8,
+      "name": "wall_ratio_ic_over_rho",
+      "note": "median of paired process-wall ratios; contended host (X2 running) [pcc:unverified]",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        2.47,
+        7.0
+      ],
+      "unit": "ratio",
+      "value": 5.37
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 8,
+      "name": "ic_group_additions",
+      "note": "group additions; IC m=4 pair spectrum identical in 8 runs; reference = median seeded rho.negation additions over 8 frozen seeds; development check, shared host [pcc:unverified]",
+      "reference": 25643.0,
+      "reference_kind": "matched_rho",
+      "spread": null,
+      "unit": "count",
+      "value": 10987751.0
+    }
+  ],
+  "problem": "ic:prime31-b677-pair-spectrum-vs-rho",
+  "raw": [
+    {
+      "bytes": 12312,
+      "path": "research/fp_ic_p25_20261129/x5_seed_panel_rerun/results/records.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/66/6624b6c24d7ff73f42f13f9f5fd0107ab669a946cc8fab1e13b8ba55dc2ea560",
+      "sha256": "6624b6c24d7ff73f42f13f9f5fd0107ab669a946cc8fab1e13b8ba55dc2ea560",
+      "uploaded": false
+    },
+    {
+      "bytes": 2173,
+      "path": "research/fp_ic_p25_20261129/x5_seed_panel_rerun/results/manifest.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/51/515ce64768b042ed21c90c6888ac81d5285047ffb6c7d363ddd46d96f815ba5d",
+      "sha256": "515ce64768b042ed21c90c6888ac81d5285047ffb6c7d363ddd46d96f815ba5d",
+      "uploaded": false
+    },
+    {
+      "bytes": 12296,
+      "path": "research/fp_ic_p25_20261129/x5_seed_panel_rerun/results_replay/records.jsonl",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/be/be40bf197d6136e3d59dee120d5605ab1ccb81c5e1afda271adb6e92239be508",
+      "sha256": "be40bf197d6136e3d59dee120d5605ab1ccb81c5e1afda271adb6e92239be508",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "research/fp_ic_p25_20261129/x5_seed_panel_rerun/RESULTS.md",
+    "png": [],
+    "svg": []
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "fp-ic-p25-x5-seed-panel",
+  "status": "measured",
+  "summary": "IC m=4 pair spectrum 10,987,751 additions vs matched seeded rho median 25,643 (428x) on the public B677 fixture; wall ratio median 5.4; replay under benchrec reproduced all counted fields (17/17); development check, shared host [pcc:unverified]",
+  "validation": null
+}

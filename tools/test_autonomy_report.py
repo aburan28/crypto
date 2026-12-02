@@ -97,6 +97,20 @@ class AutonomyTest(unittest.TestCase):
         self.iv(a, "nudge", "continue", "human")      # human outranks all
         self.assertEqual(self.state(a), "fail")
 
+    def test_ci_unverified_is_pending_and_checks_override(self):
+        a = self.episode(ci=False)
+        self.check(a, "reverted", "false")
+        self.assertEqual(self.state(a), "pending")          # unset flag means not verified
+        self.check(a, "ci_green", "true")
+        self.assertEqual(self.state(a), "unsupervised_success")
+        b = self.episode("--pr", "9", ci=False)
+        self.check(b, "ci_green", "false")
+        self.assertEqual(self.state(b), "fail")
+        self.check(b, "excluded", "true")
+        self.assertEqual(self.state(b), "excluded")
+        s = ar.summarize(ar.load(self.d), None, NOW)
+        self.assertEqual(s["overall"]["excluded"], 1)
+
     def test_evidence_required(self):
         code, _ = run(self.d, "add-episode", "--session", "s", "--task", "t", "--task-class", "other",
                       "--started", "2026-11-15T00:00:00Z", "--ended", "2026-11-15T01:00:00Z",
@@ -178,7 +192,9 @@ class AutonomyTest(unittest.TestCase):
     def test_ci_and_result_and_open_pr(self):
         a = self.episode(ci=False)
         self.check(a, "reverted", "false")
-        self.assertEqual(self.state(a), "fail")
+        self.assertEqual(self.state(a), "pending")   # unset CI flag: not verified
+        self.check(a, "ci_green", "false")
+        self.assertEqual(self.state(a), "fail")      # verified red CI fails
         self.assertEqual(self.state(self.episode(result="abandoned", merged=False)), "fail")
         self.assertEqual(self.state(self.episode(result="partial", merged=False)), "pending")
         self.assertEqual(self.state(self.episode(merged=False)), "pending")

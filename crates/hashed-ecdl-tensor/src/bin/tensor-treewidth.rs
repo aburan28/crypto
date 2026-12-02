@@ -316,7 +316,7 @@ struct Options {
 
 const USAGE: &str = "tensor-treewidth --bits B[,B...] [--out rows.json] \
 [--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx] \
-[--multipliers fourier,schoolbook] [--minfill-max-bits 24] [--minfill-max-arity 16] \
+[--multipliers fourier,schoolbook,karatsuba] [--minfill-max-bits 24] [--minfill-max-arity 16] \
 [--restarts 1] [--validate-max-bits 12] [--seed 20261111] [--export-gr DIR]\n\
 tensor-treewidth --verify-td FILE.td --gr FILE.gr";
 
@@ -358,6 +358,13 @@ fn parse(args: &[String]) -> Result<Options, String> {
                     .map(|m| match m {
                         "fourier" => Ok(Multiplier::Fourier),
                         "schoolbook" => Ok(Multiplier::Schoolbook),
+                        "karatsuba" => Ok(Multiplier::Karatsuba),
+                        "karatsuba4" => Ok(Multiplier::Karatsuba4),
+                        "karatsuba16" => Ok(Multiplier::Karatsuba16),
+                        "karatsuba3" => Ok(Multiplier::Karatsuba3),
+                        "karatsuba4split" => Ok(Multiplier::KaratsubaSplit4),
+                        "carrysave" => Ok(Multiplier::CarrySave),
+                        "booth" => Ok(Multiplier::Booth),
                         "auto" => Ok(Multiplier::Auto),
                         other => Err(format!("unknown multiplier {other}")),
                     })
@@ -391,6 +398,13 @@ fn multiplier_name(multiplier: Multiplier) -> &'static str {
     match multiplier {
         Multiplier::Fourier => "fourier",
         Multiplier::Schoolbook => "schoolbook",
+        Multiplier::Karatsuba => "karatsuba",
+        Multiplier::Karatsuba4 => "karatsuba4",
+        Multiplier::Karatsuba16 => "karatsuba16",
+        Multiplier::Karatsuba3 => "karatsuba3",
+        Multiplier::KaratsubaSplit4 => "karatsuba4split",
+        Multiplier::CarrySave => "carrysave",
+        Multiplier::Booth => "booth",
         Multiplier::Auto => "auto",
     }
 }
@@ -634,6 +648,10 @@ fn validate(
                     check(network, &bits, expected, &mut v, meter);
                 }
             }
+        }
+        Relation::XOnlySmallX | Relation::XOnlyHash | Relation::XOnlySmallD => {
+            // No independent oracle in this harness; the x-only width
+            // measurement does not use the validation loop.
         }
     }
     v

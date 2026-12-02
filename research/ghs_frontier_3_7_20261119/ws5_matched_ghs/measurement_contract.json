@@ -1,0 +1,129 @@
+{
+  "accounting": {
+    "adapter": "restricted_ghs_plane_quartic_v2",
+    "method_id": "rho.ghs_plane_strong_v2",
+    "phase_names": [
+      "target_validation",
+      "setup",
+      "walk_collision_recovery",
+      "internal_verification"
+    ],
+    "required_detail_flags": {
+      "known_answer_available_to_solver": false,
+      "leaderboard_eligible": false,
+      "matched_m_eq_pricing_applied": false,
+      "phase_wall_complete": true,
+      "raw_base_field_counts_complete": true
+    },
+    "timing_ledger": {
+      "method_complete": "time.method_call_plus_parent_audit_ns = time.method_call_wall_ns + time.parent_audit_verification_ns",
+      "nested_phase_rule": "sum(phases.wall_ns) = time.solve_wall_ns; do not add solve_wall_ns to method_call_wall_ns",
+      "process_complete": "time.process_plus_parent_audit_ns = time.process_wall_ns + time.parent_audit_verification_ns",
+      "required_outcome": "outcome.matches_target = true"
+    }
+  },
+  "admission": {
+    "leaderboard_authorized_by_contract": false,
+    "measurement_authorized_by_contract": false,
+    "required_receipts": [
+      "aws_identity_account_104186811093",
+      "fresh_daily_and_monthly_budget_readbacks",
+      "usd_5_unreserved_headroom",
+      "all_tenant_pool_check_for_8_vcpu_8Gi",
+      "namespace_quota_and_active_job_inventory",
+      "checkpoint_gate",
+      "git_custody_for_every_launch_input",
+      "digest_pinned_source_bound_image",
+      "custom_binary_L2_bridge_with_native_replay_and_AA",
+      "independent_raw_result_readback_and_sha256"
+    ]
+  },
+  "calibration": {
+    "aggregation": "median_across_three_seed_calibrations_at_fixed_q",
+    "formulas": {
+      "GAE": "56 + r_inv",
+      "M_eq": "fq_mul + r_inv*fq_inv + r_lmul*mod_ell_mul",
+      "S": "cold_M_eq_w / sqrt(ell)",
+      "cold_M_eq_w": "M_eq + w*GAE*band_ops"
+    },
+    "interleaved_triples_per_q_seed": 600,
+    "kernel_identity_required": true,
+    "same_receipt_for_ic_and_rho": true,
+    "weights": [
+      0.0,
+      0.1,
+      1.0
+    ]
+  },
+  "identity": {
+    "protocol_sha256": "44edc2c54627130d57bac89baa28ed50f99e732e37512d78e62f9ee68338d8ce",
+    "schema": "ghs.matched-frontier.measurement-contract/v1",
+    "source_closure": [
+      {
+        "path": "src/bin/ecbench.rs",
+        "sha256": "a6a64c7567ef2ad7257fe01b52ecc3139e9f71242639933508fb33d6351d44e0"
+      },
+      {
+        "path": "src/cryptanalysis/ecbench/ghs_plane_quartic.rs",
+        "sha256": "91623a9ffe296bf165b77d7db7a9df80429f3c850473069e95d7d21195e588fc"
+      },
+      {
+        "path": "src/cryptanalysis/ecbench/measurement.rs",
+        "sha256": "61eda62e45db6dc6c772e3cbe374123462da5aba0d0e8296bed0a197b56efacb"
+      },
+      {
+        "path": "src/cryptanalysis/ecbench/methods.rs",
+        "sha256": "3d7f7576d33529425e71f5ca0715fa0effea1febb23d04643a145cfb3ee40df0"
+      },
+      {
+        "path": "src/cryptanalysis/ecbench/record.rs",
+        "sha256": "4206c41c1afc322787187342f35b6aea0de68caf73860b47f2c4a2fca5322099"
+      },
+      {
+        "path": "src/cryptanalysis/ecbench/runner.rs",
+        "sha256": "0d125e9cbd8dad2f84b4aa5112619391c5385ba482fc45dba18032364f609417"
+      },
+      {
+        "path": "src/cryptanalysis/ecbench/spec.rs",
+        "sha256": "8e0ef67e44f8055954f654f592b4ac9b391dabcf2cedd9554bc71b134cbc7c24"
+      },
+      {
+        "path": "src/cryptanalysis/ecbench/workload.rs",
+        "sha256": "b3676cef40ae492e987fd61c0fc408a3893e5166abf77621d0f9b37bfb34dca3"
+      },
+      {
+        "path": "research/quartic_ghs_strong_rho_20261114/strong_rho.rs",
+        "sha256": "702fdda18367f733f4a9ddc49a2ca1eb83ba15052c688b7f527048f9432934d9"
+      },
+      {
+        "path": "research/quartic_n4_20261019/common.rs",
+        "sha256": "832fd28810909194875a9438e164ec1b45dcefbaa83257b4e3fad3095ef865d6"
+      },
+      {
+        "path": "research/quartic_n4_20261019/ghs.rs",
+        "sha256": "19c03e04a75a4557758b2546e0ab928755f26a9e49d16c2cfe28d28951b934a4"
+      }
+    ]
+  },
+  "native_work": {
+    "band_ops": [
+      "canonicalisations_uncharged",
+      "lookahead_tests_uncharged",
+      "distinguished_point_tests_uncharged",
+      "table_operations_uncharged",
+      "cycle_compares_uncharged"
+    ],
+    "bytes_are_operations": false,
+    "fq_inv": "counters.fq_inversions",
+    "fq_mul": "counters.fq_multiplications",
+    "mod_ell_mul": "counters.scalar_multiplications_uncharged",
+    "required_unpriced_diagnostics": [
+      "base_field_additions_uncharged",
+      "base_field_small_divisions_uncharged",
+      "rng_draws_uncharged",
+      "hashes_uncharged",
+      "scalar_additions_uncharged",
+      "scalar_inversions_uncharged"
+    ]
+  }
+}

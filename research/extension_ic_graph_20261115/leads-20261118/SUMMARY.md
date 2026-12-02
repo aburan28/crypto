@@ -35,7 +35,7 @@ the reference and should not be cited (critic F3).
 
 ## New leads, ranked by expected value per cost
 
-1. Land the counted linear-stage patch in shared `src/` (complete-accounting
+1. Land the counted linear-stage patch in shared `src/` (complete-accounting [pcc:unverified]
    next step 1). This is an accounting change, not an improvement, and it
    raises future descent subtotals by about 28%.
 2. L1 (scout-graph-ic): descent over exact-log quadratic classes, with
@@ -131,9 +131,101 @@ All results are [pcc:unverified]. No paid compute was used.
 
 All results are [pcc:unverified].
 
-- [l1-paired/results](l1-paired/results/README.md): **INCONCLUSIVE**, because the interval straddles 1.5.
+- [l1-paired/results](l1-paired/results/README.md): **INCONCLUSIVE**, because the interval straddles 1.5. [pcc:unverified]
   - 96 fresh p1009 targets; F = 555, M = 789.
   - ρ̂ = 1.42, 95% interval 1.27–1.59.
   - Every control passed, and every L1 row passed the full affine and elliptic replay.
 - **Established:** on fresh targets, the verified descent successes per solution are 2.42x those of full splits alone, matching the model.
 - **Not resolved:** the preregistered 1.5 line, which sits on the model's own expectation. No descent-cost or wall-time saving is claimed yet.
+
+## Round 6 (2026-12-01): L1 × C1 frozen descent-cost protocol
+
+All results are [pcc:unverified]. No paid compute was used.
+
+- [l1c1-cost/runs](l1c1-cost/runs/README.md): **L1 and C1 each cut descent cost to K = 2 verified successes, and they compose.** [pcc:unverified]
+  - 128 fresh p1009 targets, finished under Amendment 1 after two container restarts.
+  - Counted cost (95% intervals):
+    - R_L1 = 0.384 (0.336–0.439);
+    - R_C1 = 0.634 (0.626–0.643);
+    - R_L1C1 = 0.284 (0.252–0.321).
+  - Counted verdicts: L1 MATERIAL-REDUCTION, C1 MATERIAL-REDUCTION, composition COMPOSES.
+  - Interaction I = 1.17: SUB-MULTIPLICATIVE, NOT-SHOWN-WITHIN-10%.
+  - Indicative wall time on a non-isolated host: R_L1C1 = 0.309 (0.260–0.369). L1 MATERIAL-REDUCTION, C1 REDUCES, composition COMPOSES.
+  - Every control and gate passed, including counted and wall A/A, PC1, PC1b, PC1c, PC2, DC and freshness. There were 0 kill flags and 0 censored targets.
+- **Established:** a measured descent-phase saving of about 3.5x counted (about 3.2x indicative wall) over the base Nagao descent on fresh targets. This is a component result, not a leaderboard row, and no distance to rho is computed.
+- **Not done:**
+  - the bench record and S3 custody of the 396 MB raw data (AWS keys expired);
+  - the isolated wall-time confirmation;
+  - folding L1+C1 into a full end-to-end IC run.
+
+## Round 7 (2026-12-01): second-host wall replication on Runpod (Amendment 2)
+
+All results are [pcc:unverified].
+
+- [l1c1-cost/amendment-2/runs](l1c1-cost/amendment-2/runs/README.md): the wall ratios replicate on a shared Runpod Threadripper slice, with all 128 targets timed.
+  - R_L1C1 = 0.307 (95% 0.270–0.351), against run 1's 0.309.
+  - L1 and C1 are each MATERIAL-REDUCTION, and the combination COMPOSES.
+  - WALL-DET and wall A/A pass (A/A ±0.9%). The counted block is recomputed identically.
+  - The host turned out to be shared, so the label stays INDICATIVE. An isolated confirmation still needs a dedicated node.
+  - Cost: about $0.10 of Runpod CPU time.
+
+## Round 8 (2026-12-01): end-to-end composition with L1+C1, and L2
+
+All results are [pcc:unverified], exploratory and post hoc. No new compute was run.
+
+- [e2e-l1c1](e2e-l1c1/README.md): on run 1's 128 fresh targets, a full solve costs 4.29e12 bitops (mean lower bound) with the base descent and 3.03e12 with L1+C1.
+  - End to end, L1+C1 is 0.706 of base (1.42x).
+  - Relation collection is now 69% of the cost, linear algebra 15% and descent 16%.
+  - Distance to rho at w = 0, a ratio of lower bounds that cannot be ranked: 0.0195 against registered negation rho and 0.031 against the Karatsuba model.
+- **L2, single target: not worth running.** The upper bound on its saving (the whole L1+C1 descent) pays for at most about 24% more sources. That is far below where `D_exact` grows. Multi-target amortization on one curve stays open.
+- **Next lever:** the relation-collection phase, and closing the null-count gaps that block a §5a ranking.
+
+## Round 9 (2026-12-01): relroots, reusing the sieve's roots in relation collection
+
+All results are [pcc:unverified].
+
+- [relroots/runs](relroots/runs/README.md): a frozen, identity-preserving change. The candidate step uses the base roots that the line sieve already found instead of re-finding them by table evaluation and a membership loop.
+  - On the 128 targets of l1c1-cost run 1, every output is byte-identical (IDENTITY, PC1 and PC0 pass).
+  - **R_relations = 0.779 (95% 0.776–0.782): MATERIAL-REDUCTION.** Front end 0.818, end to end with the L1+C1 descent 0.848.
+  - Indicative CPU of the whole prepare: 0.725.
+- **End to end (post hoc):** 2.57e12 mean bitops, against 3.03e12 with L1+C1 alone and 4.29e12 for the original baseline (0.599 of baseline, 95% 0.572–0.627).
+  - Distance to rho at w = 0 is now 0.0166 registered (0.026 Karatsuba), from 0.0195. These are lower bounds and §5a forbids ranking.
+- **Next levers in collection:** line enumeration per B (23% of the old relations cost) and the line sieve (26%), now larger shares of a smaller phase.
+
+## Round 10 (2026-12-01): frobsplit, Frobenius-matrix arithmetic in relation collection
+
+All results are [pcc:unverified].
+
+- [frobsplit/runs](frobsplit/runs/README.md): a frozen, identity-preserving change on top of relroots. x^{p²} and the quadratic-character power in the quartic split, and the sieve's Frobenius columns, are computed from a Frobenius matrix built once from x^p, instead of by repeated exponentiation.
+  - On the same 128 targets, every output is byte-identical (IDENTITY, PC1 and PC0 pass).
+  - **R_relations = 0.911 (95% 0.910–0.911): REDUCES.** Front end 0.930, end to end with the L1+C1 descent 0.943. Indicative CPU 0.971.
+  - Relations against the original frozen pipeline: 0.710.
+- **End to end (post hoc):** 2.42e12 mean bitops (0.565 of the original baseline, 95% 0.539–0.591).
+  - Distance to rho at w = 0 is now 0.0156 registered (0.0247 Karatsuba), from 0.0166. Lower bounds; §5a forbids ranking.
+- **Next lever:** the line sieve, about 38% of the post-frobsplit relations cost on the t0000 development profile [pcc:unverified]. Linear algebra (18%) and descent (21%) are now comparable shares.
+
+
+## Round 11 (2026-12-02): invtab, an inverse table in the line sieve
+
+All results are [pcc:unverified].
+
+- [invtab/runs](invtab/runs/README.md): a frozen, identity-preserving change on top of frobsplit. The line sieve's per-step Montgomery batch inversion of 2a is replaced by a lookup in a table of (2y)^{-1} built once per prime, and the quadratic-pair wrappers stop copying and scanning the p-word counter array.
+  - On the same 128 targets, every output is byte-identical (IDENTITY, PC1 and PC0 pass). A first launch was killed by a container restart at 46 targets and discarded; the result is from the unchanged relaunch.
+  - **R_relations = 0.876 (95% 0.876–0.876): REDUCES**, as predicted. Front end 0.904, end to end with the L1+C1 descent 0.924. Indicative CPU 0.974: the counted gain rests on bitop/v1 pricing a table read far below a multiplication.
+  - Relations against the original frozen pipeline: 0.622.
+- **End to end (post hoc):** 2.24e12 mean bitops (0.522 of the original baseline, 95% 0.498–0.546).
+  - Distance to rho at w = 0 is now 0.0144 registered (0.0229 Karatsuba), from 0.0156. Lower bounds; §5a forbids ranking.
+- **Next levers:** the sieve's forward-difference additions (about 30% of the t0000 sieve profile [pcc:unverified]); linear algebra (20%) and descent (22%) of the end-to-end cost.
+
+## Round 12 (2026-12-02): fdsq, advancing A₁′ instead of ωA₁′² in the line sieve
+
+All results are [pcc:unverified].
+
+- [fdsq/runs](fdsq/runs/README.md): a frozen, identity-preserving change on top of invtab. The sieve's first forward-difference table advances A₁′ (degree 4) instead of P₂ = ωA₁′² (degree 8), and 1/(2a) is read from a table indexed by u = A₁′(x).
+  - On the same 128 targets, every output is byte-identical (IDENTITY, PC1 and PC0 pass).
+  - **R_relations = 0.962 (95% 0.962–0.962): REDUCES**, as predicted. Front end 0.971, end to end with the L1+C1 descent 0.978. Indicative CPU 0.963: this saving is real native work.
+  - Relations against the original frozen pipeline: 0.598.
+- **End to end (post hoc):** 2.19e12 mean bitops (0.510 of the original baseline, 95% 0.488–0.535).
+  - Distance to rho at w = 0 is now 0.0141 registered (0.0224 Karatsuba), from 0.0144. Lower bounds; §5a forbids ranking.
+- **Correction to round 11:** the invtab results first committed run 1's input hash list as the run's RAW list; it is replaced by the run's own output list.
+- **Next levers:** linear algebra (20%) and descent (23%) of the end-to-end cost are now about as large as the sieve's remaining share; the sieve's P₃ = Re(B²h) table (degree 9, the lines without shared arrays) is the largest remaining addition stream in it.

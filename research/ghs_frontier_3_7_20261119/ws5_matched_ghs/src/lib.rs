@@ -32,6 +32,35 @@ pub const WEIGHTS: [f64; 3] = [0.0, 0.1, 1.0];
 pub const HISTORICAL_SHA256: &str =
     "aac9a25ce50ac5d23895f0dba8f907fb223aaac32a2a41391bc590e3c6bcca42";
 pub const HISTORICAL_BYTES: u64 = 382_105;
+pub const MEASUREMENT_CONTRACT_SCHEMA: &str = "ghs.matched-frontier.measurement-contract/v1";
+pub const PREFLIGHT_SCHEMA: &str = "ghs.matched-frontier.operator-preflight/v1";
+
+const SOURCE_CLOSURE: [&str; 11] = [
+    "research/quartic_ghs_strong_rho_20261114/strong_rho.rs",
+    "research/quartic_n4_20261019/common.rs",
+    "research/quartic_n4_20261019/ghs.rs",
+    "src/bin/ecbench.rs",
+    "src/cryptanalysis/ecbench/ghs_plane_quartic.rs",
+    "src/cryptanalysis/ecbench/measurement.rs",
+    "src/cryptanalysis/ecbench/methods.rs",
+    "src/cryptanalysis/ecbench/record.rs",
+    "src/cryptanalysis/ecbench/runner.rs",
+    "src/cryptanalysis/ecbench/spec.rs",
+    "src/cryptanalysis/ecbench/workload.rs",
+];
+
+const REQUIRED_RECEIPTS: [&str; 10] = [
+    "aws_identity_account_104186811093",
+    "fresh_daily_and_monthly_budget_readbacks",
+    "usd_5_unreserved_headroom",
+    "all_tenant_pool_check_for_8_vcpu_8Gi",
+    "namespace_quota_and_active_job_inventory",
+    "checkpoint_gate",
+    "git_custody_for_every_launch_input",
+    "digest_pinned_source_bound_image",
+    "custom_binary_L2_bridge_with_native_replay_and_AA",
+    "independent_raw_result_readback_and_sha256",
+];
 
 const RHO_PHASES: [&str; 9] = [
     "cold_setup",
@@ -353,6 +382,20 @@ pub fn validate_templates(value: &Value) -> GateResult<()> {
     {
         return Err("template blockers incomplete".into());
     }
+    let measurement = object(
+        field(materialization, "measurement_contract", "materialization")?,
+        "measurement contract binding",
+    )?;
+    if !boolean(measurement, "present", "measurement contract binding")?
+        || string(measurement, "path", "measurement contract binding")?
+            != "research/ghs_frontier_3_7_20261119/ws5_matched_ghs/measurement_contract.json"
+        || !is_hex(
+            string(measurement, "sha256", "measurement contract binding")?,
+            64,
+        )
+    {
+        return Err("measurement-contract template binding changed".into());
+    }
     let runner = object(
         field(materialization, "runner_contract", "materialization")?,
         "runner contract",
@@ -407,6 +450,315 @@ pub fn validate_templates(value: &Value) -> GateResult<()> {
     Ok(())
 }
 
+/// Validate the source-bound V2 accounting and calibration contract.
+///
+/// This validates an implementation boundary only. The contract deliberately
+/// carries `measurement_authorized_by_contract = false`; a separate operator
+/// preflight is required before any launch.
+pub fn validate_measurement_contract(
+    protocol_path: &Path,
+    contract_path: &Path,
+    repo_root: &Path,
+) -> GateResult<BTreeMap<&'static str, String>> {
+    let protocol = read_json(protocol_path)?;
+    validate_protocol(&protocol)?;
+    let value = read_json(contract_path)?;
+    let contract = object(&value, "measurement contract")?;
+    let identity = object(
+        field(contract, "identity", "measurement contract")?,
+        "contract identity",
+    )?;
+    if string(identity, "schema", "contract identity")? != MEASUREMENT_CONTRACT_SCHEMA
+        || string(identity, "protocol_sha256", "contract identity")? != sha256_file(protocol_path)?
+    {
+        return Err("measurement contract identity or protocol binding changed".into());
+    }
+
+    let closure = array(
+        field(identity, "source_closure", "contract identity")?,
+        "source closure",
+    )?;
+    let mut observed_paths = BTreeSet::new();
+    let canonical_root = repo_root
+        .canonicalize()
+        .map_err(|error| format!("repository root: {error}"))?;
+    for row in closure {
+        let row = object(row, "source closure row")?;
+        let relative = Path::new(string(row, "path", "source closure row")?);
+        if relative.is_absolute()
+            || relative
+                .components()
+                .any(|component| component == Component::ParentDir)
+        {
+            return Err(format!(
+                "unsafe source-closure path: {}",
+                relative.display()
+            ));
+        }
+        let relative_text = relative
+            .to_str()
+            .ok_or_else(|| "non-UTF8 source-closure path".to_owned())?;
+        if !observed_paths.insert(relative_text.to_owned()) {
+            return Err(format!("duplicate source-closure path: {relative_text}"));
+        }
+        let source = canonical_root.join(relative);
+        let canonical_source = source
+            .canonicalize()
+            .map_err(|error| format!("source closure {}: {error}", relative.display()))?;
+        if !canonical_source.starts_with(&canonical_root)
+            || sha256_file(&canonical_source)? != string(row, "sha256", "source closure row")?
+        {
+            return Err(format!(
+                "source-closure identity mismatch: {}",
+                relative.display()
+            ));
+        }
+    }
+    if observed_paths != SOURCE_CLOSURE.into_iter().map(str::to_owned).collect() {
+        return Err("source closure changed or is incomplete".into());
+    }
+
+    let accounting = object(
+        field(contract, "accounting", "measurement contract")?,
+        "accounting",
+    )?;
+    if string(accounting, "method_id", "accounting")? != "rho.ghs_plane_strong_v2"
+        || string(accounting, "adapter", "accounting")? != "restricted_ghs_plane_quartic_v2"
+    {
+        return Err("V2 method or adapter identity changed".into());
+    }
+    exact_strings(
+        field(accounting, "phase_names", "accounting")?,
+        &[
+            "target_validation",
+            "setup",
+            "walk_collision_recovery",
+            "internal_verification",
+        ],
+        "V2 method phases",
+    )?;
+    let flags = object(
+        field(accounting, "required_detail_flags", "accounting")?,
+        "accounting flags",
+    )?;
+    if boolean(
+        flags,
+        "known_answer_available_to_solver",
+        "accounting flags",
+    )? || boolean(flags, "leaderboard_eligible", "accounting flags")?
+        || boolean(flags, "matched_m_eq_pricing_applied", "accounting flags")?
+        || !boolean(flags, "phase_wall_complete", "accounting flags")?
+        || !boolean(flags, "raw_base_field_counts_complete", "accounting flags")?
+    {
+        return Err("V2 accounting flags changed or overclaim eligibility".into());
+    }
+    let ledger = object(
+        field(accounting, "timing_ledger", "accounting")?,
+        "timing ledger",
+    )?;
+    for (key, expected) in [
+        (
+            "method_complete",
+            "time.method_call_plus_parent_audit_ns = time.method_call_wall_ns + time.parent_audit_verification_ns",
+        ),
+        (
+            "nested_phase_rule",
+            "sum(phases.wall_ns) = time.solve_wall_ns; do not add solve_wall_ns to method_call_wall_ns",
+        ),
+        (
+            "process_complete",
+            "time.process_plus_parent_audit_ns = time.process_wall_ns + time.parent_audit_verification_ns",
+        ),
+        ("required_outcome", "outcome.matches_target = true"),
+    ] {
+        if string(ledger, key, "timing ledger")? != expected {
+            return Err(format!("timing ledger changed: {key}"));
+        }
+    }
+
+    let calibration = object(
+        field(contract, "calibration", "measurement contract")?,
+        "measurement calibration",
+    )?;
+    if unsigned(
+        calibration,
+        "interleaved_triples_per_q_seed",
+        "measurement calibration",
+    )? != 600
+        || !boolean(
+            calibration,
+            "same_receipt_for_ic_and_rho",
+            "measurement calibration",
+        )?
+        || !boolean(
+            calibration,
+            "kernel_identity_required",
+            "measurement calibration",
+        )?
+    {
+        return Err("calibration receipt contract changed".into());
+    }
+    let weights = array(
+        field(calibration, "weights", "measurement calibration")?,
+        "measurement calibration weights",
+    )?
+    .iter()
+    .map(|value| {
+        value
+            .as_f64()
+            .ok_or_else(|| "calibration weight is not numeric".to_owned())
+    })
+    .collect::<GateResult<Vec<_>>>()?;
+    if weights != WEIGHTS {
+        return Err("calibration weights changed".into());
+    }
+    if string(calibration, "aggregation", "measurement calibration")?
+        != "median_across_three_seed_calibrations_at_fixed_q"
+    {
+        return Err("calibration aggregation changed".into());
+    }
+    let formulas = object(
+        field(calibration, "formulas", "measurement calibration")?,
+        "calibration formulas",
+    )?;
+    for (key, expected) in [
+        ("GAE", "56 + r_inv"),
+        ("M_eq", "fq_mul + r_inv*fq_inv + r_lmul*mod_ell_mul"),
+        ("S", "cold_M_eq_w / sqrt(ell)"),
+        ("cold_M_eq_w", "M_eq + w*GAE*band_ops"),
+    ] {
+        if string(formulas, key, "calibration formulas")? != expected {
+            return Err(format!("calibration formula changed: {key}"));
+        }
+    }
+
+    let native = object(
+        field(contract, "native_work", "measurement contract")?,
+        "native-work mapping",
+    )?;
+    if boolean(native, "bytes_are_operations", "native-work mapping")?
+        || string(native, "fq_mul", "native-work mapping")? != "counters.fq_multiplications"
+        || string(native, "fq_inv", "native-work mapping")? != "counters.fq_inversions"
+        || string(native, "mod_ell_mul", "native-work mapping")?
+            != "counters.scalar_multiplications_uncharged"
+    {
+        return Err("native M-equivalent mapping changed".into());
+    }
+    exact_strings(
+        field(native, "band_ops", "native-work mapping")?,
+        &[
+            "canonicalisations_uncharged",
+            "lookahead_tests_uncharged",
+            "distinguished_point_tests_uncharged",
+            "table_operations_uncharged",
+            "cycle_compares_uncharged",
+        ],
+        "native band operations",
+    )?;
+    exact_strings(
+        field(
+            native,
+            "required_unpriced_diagnostics",
+            "native-work mapping",
+        )?,
+        &[
+            "base_field_additions_uncharged",
+            "base_field_small_divisions_uncharged",
+            "rng_draws_uncharged",
+            "hashes_uncharged",
+            "scalar_additions_uncharged",
+            "scalar_inversions_uncharged",
+        ],
+        "required unpriced diagnostics",
+    )?;
+
+    let admission = object(
+        field(contract, "admission", "measurement contract")?,
+        "measurement admission",
+    )?;
+    if boolean(
+        admission,
+        "measurement_authorized_by_contract",
+        "measurement admission",
+    )? || boolean(
+        admission,
+        "leaderboard_authorized_by_contract",
+        "measurement admission",
+    )? {
+        return Err(
+            "implementation contract improperly authorizes measurement or publication".into(),
+        );
+    }
+    exact_strings(
+        field(admission, "required_receipts", "measurement admission")?,
+        &REQUIRED_RECEIPTS,
+        "required operator receipts",
+    )?;
+    Ok(BTreeMap::from([
+        ("method_id", "rho.ghs_plane_strong_v2".into()),
+        ("source_files", observed_paths.len().to_string()),
+        ("calibration_cells", (GRID.len() * SEEDS.len()).to_string()),
+        ("launch_ready", "false".into()),
+    ]))
+}
+
+/// Validate the operator-supplied admission receipt that is required in
+/// addition to the frozen implementation contract.
+pub fn validate_operator_preflight(
+    contract_path: &Path,
+    receipt_path: &Path,
+) -> GateResult<BTreeMap<&'static str, String>> {
+    let value = read_json(receipt_path)?;
+    let receipt = object(&value, "operator preflight")?;
+    if string(receipt, "schema", "operator preflight")? != PREFLIGHT_SCHEMA
+        || string(receipt, "measurement_contract_sha256", "operator preflight")?
+            != sha256_file(contract_path)?
+    {
+        return Err("operator preflight schema or contract binding changed".into());
+    }
+    if string(receipt, "aws_account", "operator preflight")? != "104186811093"
+        || !is_hex(
+            string(receipt, "source_revision", "operator preflight")?,
+            40,
+        )
+        || !is_hex(string(receipt, "binary_sha256", "operator preflight")?, 64)
+        || !is_hex(string(receipt, "runner_sha256", "operator preflight")?, 64)
+        || !image_uri(string(receipt, "image_uri", "operator preflight")?)
+        || string(receipt, "observed_at", "operator preflight")?.is_empty()
+    {
+        return Err("operator identity, source, binary, runner, image, or time is invalid".into());
+    }
+    if !boolean(receipt, "launch_authorized", "operator preflight")? {
+        return Err("operator preflight does not authorize launch".into());
+    }
+    let evidence = object(
+        field(receipt, "receipts", "operator preflight")?,
+        "operator receipts",
+    )?;
+    if evidence.keys().map(String::as_str).collect::<BTreeSet<_>>()
+        != REQUIRED_RECEIPTS.into_iter().collect()
+    {
+        return Err("operator receipt census is incomplete or contains substitutes".into());
+    }
+    for name in REQUIRED_RECEIPTS {
+        let row = object(field(evidence, name, "operator receipts")?, name)?;
+        if !is_hex(string(row, "sha256", name)?, 64)
+            || string(row, "issuer", name)?.is_empty()
+            || string(row, "observed_at", name)?.is_empty()
+        {
+            return Err(format!("invalid operator receipt: {name}"));
+        }
+    }
+    Ok(BTreeMap::from([
+        (
+            "source_revision",
+            string(receipt, "source_revision", "operator preflight")?.into(),
+        ),
+        ("receipts", REQUIRED_RECEIPTS.len().to_string()),
+        ("launch_ready", "true".into()),
+    ]))
+}
+
 type CellKey = (String, u64, u64, String);
 
 fn expected_cells() -> BTreeMap<CellKey, u64> {
@@ -430,12 +782,49 @@ fn phase_set(value: &Value, expected: &[&str], label: &str) -> GateResult<()> {
     string_set(value, expected, label)
 }
 
+fn validate_calibration_row(value: &Value) -> GateResult<(u64, u64)> {
+    let row = object(value, "calibration")?;
+    let key = (
+        unsigned(row, "q", "calibration")?,
+        unsigned(row, "seed", "calibration")?,
+    );
+    let mul_ns = finite_nonnegative(row, "mul_ns_median", "calibration")?;
+    let inv_ns = finite_nonnegative(row, "inv_ns_median", "calibration")?;
+    let lmul_ns = finite_nonnegative(row, "lmul_ns_median", "calibration")?;
+    let r_inv = finite_nonnegative(row, "r_inv", "calibration")?;
+    let r_lmul = finite_nonnegative(row, "r_lmul", "calibration")?;
+    if !GRID.iter().any(|grid| grid.1 == key.0)
+        || !SEEDS.contains(&key.1)
+        || unsigned(row, "triples", "calibration")? != 600
+        || mul_ns <= 0.0
+        || inv_ns <= 0.0
+        || lmul_ns <= 0.0
+        || r_inv <= 0.0
+        || r_lmul <= 0.0
+        || (r_inv - inv_ns / mul_ns).abs() > 1e-12 * r_inv.max(1.0)
+        || (r_lmul - lmul_ns / mul_ns).abs() > 1e-12 * r_lmul.max(1.0)
+        || !is_hex(string(row, "receipt_sha256", "calibration")?, 64)
+        || !is_hex(string(row, "kernel_sha256", "calibration")?, 64)
+    {
+        return Err(format!("invalid calibration: {key:?}"));
+    }
+    exact_strings(
+        field(row, "applied_to", "calibration")?,
+        &["historical_ic", "rho"],
+        "calibration arm binding",
+    )?;
+    Ok(key)
+}
+
 pub fn validate_results(
     protocol_path: &Path,
+    contract_path: &Path,
+    preflight_path: &Path,
     manifest_path: &Path,
 ) -> GateResult<BTreeMap<&'static str, String>> {
     let protocol = read_json(protocol_path)?;
     validate_protocol(&protocol)?;
+    validate_operator_preflight(contract_path, preflight_path)?;
     let value = read_json(manifest_path)?;
     let manifest = object(&value, "result manifest")?;
     if string(manifest, "schema", "result manifest")? != "ghs.matched-frontier.result-manifest/v1" {
@@ -443,6 +832,13 @@ pub fn validate_results(
     }
     if string(manifest, "protocol_sha256", "result manifest")? != sha256_file(protocol_path)? {
         return Err("result is bound to different protocol bytes".into());
+    }
+    if string(manifest, "measurement_contract_sha256", "result manifest")?
+        != sha256_file(contract_path)?
+        || string(manifest, "operator_preflight_sha256", "result manifest")?
+            != sha256_file(preflight_path)?
+    {
+        return Err("result is bound to a different measurement contract or preflight".into());
     }
     let revision = string(manifest, "source_revision", "result manifest")?;
     if !is_hex(revision, 40)
@@ -535,18 +931,8 @@ pub fn validate_results(
         field(manifest, "calibrations", "result manifest")?,
         "calibrations",
     )? {
-        let row = object(row, "calibration")?;
-        let key = (
-            unsigned(row, "q", "calibration")?,
-            unsigned(row, "seed", "calibration")?,
-        );
-        if !GRID.iter().any(|grid| grid.1 == key.0)
-            || !SEEDS.contains(&key.1)
-            || !calibrations.insert(key)
-            || unsigned(row, "triples", "calibration")? != 600
-            || finite_nonnegative(row, "r_inv", "calibration")? <= 0.0
-            || finite_nonnegative(row, "r_lmul", "calibration")? <= 0.0
-        {
+        let key = validate_calibration_row(row)?;
+        if !calibrations.insert(key) {
             return Err(format!("invalid calibration: {key:?}"));
         }
     }
@@ -724,6 +1110,12 @@ pub fn selftest() -> GateResult<()> {
     let templates = read_json(&root.join("request_templates.json"))?;
     validate_protocol(&protocol)?;
     validate_templates(&templates)?;
+    let repo_root = root.join("../../..");
+    validate_measurement_contract(
+        &root.join("protocol.json"),
+        &root.join("measurement_contract.json"),
+        &repo_root,
+    )?;
 
     let mut mutation = protocol.clone();
     mutation["grid"][0]["q"] = Value::from(4_053_u64);
@@ -795,5 +1187,33 @@ mod tests {
         assert_eq!(primary, 141);
         assert_eq!(diagnostics, 27);
         assert_eq!(expected.len(), 60);
+    }
+
+    #[test]
+    fn calibration_refuses_unmatched_or_under_sampled_inputs() {
+        let valid = serde_json::json!({
+            "q": 4051,
+            "seed": 1,
+            "triples": 600,
+            "mul_ns_median": 2.0,
+            "inv_ns_median": 20.0,
+            "lmul_ns_median": 1.0,
+            "r_inv": 10.0,
+            "r_lmul": 0.5,
+            "receipt_sha256": "a".repeat(64),
+            "kernel_sha256": "b".repeat(64),
+            "applied_to": ["historical_ic", "rho"],
+        });
+        assert_eq!(validate_calibration_row(&valid).unwrap(), (4_051, 1));
+
+        let mut short = valid.clone();
+        short["triples"] = Value::from(599_u64);
+        assert!(validate_calibration_row(&short).is_err());
+        let mut wrong_ratio = valid.clone();
+        wrong_ratio["r_inv"] = Value::from(9.0);
+        assert!(validate_calibration_row(&wrong_ratio).is_err());
+        let mut separate_receipt = valid;
+        separate_receipt["applied_to"] = serde_json::json!(["rho"]);
+        assert!(validate_calibration_row(&separate_receipt).is_err());
     }
 }

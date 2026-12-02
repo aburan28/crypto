@@ -1,0 +1,18 @@
+{
+  "action": "Before accepting any paired slope or ratio, add a global counter to every arithmetic primitive in a scratch copy, replay a few rows bitwise, and compare executed work with charged work per arm and per phase; treat the comparison as invalid_measurement if any arm is charged under ~90% of its executed multiplications or the two arms are charged on different bases",
+  "created": "2026-11-28T22:33:30Z",
+  "evidence": [
+    "https://github.com/isogeny-labs/workspace/pull/222",
+    "https://github.com/isogeny-labs/workspace/pull/181"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "validator",
+    "experiment-director",
+    "ecbench-measure",
+    "controlled-experiment"
+  ],
+  "trigger": "Validating or designing a counted-cost comparison whose counters are hand-placed ops.add_* calls in solver code rather than counters inside the arithmetic primitives (mulm, r_mul, inversion)",
+  "why": "workspace PR #181 (hyperelliptic-isogeny-hecdlp-20261126) reported beta = -0.47 for a (2,2,2,2)-transfer vs GTTD; independent instrumentation showed total_field_ops == la_fr_muls on every GTTD row (zero F_p work charged), phi4 charged 32 per relation trial against ~1240-1650 executed, both arms running dense elimination; counting every executed multiplication gave a flat ratio (slope +0.01 for p >= 509) and the sign of the slope depended on the price of the uncharged work"
+}

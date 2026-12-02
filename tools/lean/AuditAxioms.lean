@@ -49,20 +49,8 @@ def readTrusted (path : String) : IO (List Name) := do
     let n := String.mk (((l.splitOn "#").head!).toList.filter (fun c => !c.isWhitespace))
     if n.isEmpty then none else some n.toName
 
-def main (args : List String) : IO UInt32 := do
-  -- Lean 4.19 consumes the CLI `--` separator; Lean 4.34 passes it to main.
-  let args := match args with
-    | "--" :: rest => rest
-    | _ => args
-  let (trusted, args) ← match args with
-    | "--trusted" :: f :: rest => do pure ((← readTrusted f), rest)
-    | _ => pure ([], args)
-  if args.isEmpty then
-    IO.eprintln "usage: AuditAxioms [--trusted FILE] <Module> [<Module> ...]"
-    return 2
-  let roots := args.map String.toName
-  initSearchPath (← findSysroot)
-  let env ← importModules (roots.map fun m => { module := m }).toArray {} (trustLevel := 0)
+def auditEnvironment (env : Environment) (roots trusted : List Name) :
+    IO (Nat × Nat × Nat) := do
   let thms := env.constants.fold (init := (#[] : Array Name)) fun acc n ci =>
     match ci with
     | .thmInfo _ => if !n.isInternal && inScope env roots n then acc.push n else acc
@@ -81,8 +69,30 @@ def main (args : List String) : IO UInt32 := do
     else
       bad := bad + 1
       IO.println s!"FAIL  {n}  non-standard axioms: {extra}"
-  IO.println s!"audited {thms.size} theorems in {roots}; {bad} failing, {trustedCount} trusted (native_decide)"
-  if thms.isEmpty then
+  return (thms.size, bad, trustedCount)
+
+def main (args : List String) : IO UInt32 := do
+  -- Lean 4.19 consumes the CLI `--` separator; Lean 4.34 passes it to main.
+  let args := match args with
+    | "--" :: rest => rest
+    | _ => args
+  let (trusted, args) ← match args with
+    | "--trusted" :: f :: rest => do pure ((← readTrusted f), rest)
+    | _ => pure ([], args)
+  -- Only the gate's isolated-process fallback uses this. The gate still
+  -- requires at least one theorem across the complete project inventory.
+  let (allowEmpty, args) := match args with
+    | "--allow-empty" :: rest => (true, rest)
+    | _ => (false, args)
+  if args.isEmpty then
+    IO.eprintln "usage: AuditAxioms [--trusted FILE] <Module> [<Module> ...]"
+    return 2
+  let roots := args.map String.toName
+  initSearchPath (← findSysroot)
+  let env ← importModules (roots.map fun m => { module := m }).toArray {} (trustLevel := 0)
+  let (count, bad, trustedCount) ← auditEnvironment env roots trusted
+  IO.println s!"audited {count} theorems in {roots}; {bad} failing, {trustedCount} trusted (native_decide)"
+  if count == 0 && !allowEmpty then
     IO.eprintln "no theorems found: refusing to pass an audit of nothing"
     return 1
   return if bad == 0 then 0 else 1

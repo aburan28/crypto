@@ -65,3 +65,16 @@ validated the harness and measured cost per task. The pilot is a run on
 `benchmarks/records/20261115T0359Z-b0-pdp-sat-baseline.json` (from `dec928b649`)
 fails the non-required `records` check on every PR. Closing it would end another
 session's measurement, so it is noted on the PRs and left alone.
+
+## D6. Unverified CI is pending, not failed; records without intervention data are excluded (2026-11-28)
+
+`ci_green_at_merge` is a flag a producer sets only when it has checked CI, so an
+unset flag means "not verified", not "red". Episodes with an unset flag and no
+later `ci_green` check are `pending` ("CI at merge not verified"); a
+`set-check --check ci_green` from GitHub check-run evidence decides them. Before
+this, 48 of 61 post-loop episodes read as fails for this reason alone `[pcc:unverified]`.
+
+An episode whose own record says the original session or its interventions are
+unavailable (closeout-only records) cannot show whether a human corrected the
+agent, so it is `excluded` (`set-check --check excluded`), counted apart and left
+out of the rate. Six episodes were excluded on 2026-11-28, each with its reason.

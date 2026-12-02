@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Container entry point for one frozen, zero-retry H116 finite census.
+set -euo pipefail
+[[ $# == 4 ]] || { echo 'usage: run SOURCE_REVISION PROTOCOL_SHA SOURCE_SHA BINARY_SHA' >&2; exit 2; }
+revision=$1
+expected_protocol=$2
+expected_source=$3
+expected_binary=$4
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+[[ "$expected_protocol" =~ ^[0-9a-f]{64}$ ]]
+[[ "$expected_source" =~ ^[0-9a-f]{64}$ ]]
+[[ "$expected_binary" =~ ^[0-9a-f]{64}$ ]]
+
+binary=${H116_BINARY:-/usr/local/bin/h116-affine-torsor}
+bundle=${H116_BUNDLE_DIR:-/opt/isolab/h116-affine-torsor}
+output=${H116_OUTPUT_DIR:-/work}
+mkdir -p "$output"
+
+test "$(sha256sum "$binary" | cut -d' ' -f1)" = "$expected_binary"
+test "$(sha256sum "$bundle/protocol.md" | cut -d' ' -f1)" = "$expected_protocol"
+test "$(sha256sum "$bundle/h116_affine_torsor_conjugacy.rs" | cut -d' ' -f1)" = "$expected_source"
+jq -e --arg revision "$revision" --arg binary "$expected_binary" \
+  '.schema=="h116.affine-torsor-build/v1" and .source_revision==$revision
+    and .binary_sha256==$binary' "$bundle/build-info.json" >/dev/null
+
+"$binary" --selftest > "$output/selftest.txt" 2> "$output/selftest.stderr"
+started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+start_ns=$(date +%s%N)
+"$binary" --run "$output/result.json" > "$output/producer.stdout" 2> "$output/producer.stderr"
+"$binary" --run "$output/result-replay.json" > "$output/replay.stdout" 2> "$output/replay.stderr"
+cmp "$output/result.json" "$output/result-replay.json"
+end_ns=$(date +%s%N)
+finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+
+jq -e '
+  .schema=="h116-affine-torsor-conjugacy-result/v1"
+  and .protocol_id=="H116-CHIRAL-FROBENIUS-AFFINE-TORSOR-001"
+  and .modulus==4 and .invertible_matrices==96 and .affine_elements==1536
+  and .class_size_checksum==1536' "$output/result.json" >/dev/null
+verdict=$(jq -r 'if .collided_signatures > 0 then "SUCCESSOR_SURVIVES" else "SUCCESSOR_REDUNDANT" end' "$output/result.json")
+jq -n --arg revision "$revision" --arg started "$started" --arg finished "$finished" \
+  --arg verdict "$verdict" --argjson elapsed_ns "$((end_ns-start_ns))" \
+  '{schema:"h116.affine-torsor-run/v1",source_revision:$revision,
+    started_at:$started,finished_at:$finished,elapsed_ns:$elapsed_ns,
+    replay_byte_identical:true,verdict:$verdict,
+    timing_scope:"non-scientific end-to-end process wall time"}' > "$output/run.json"
+
+install -m644 "$bundle/build-info.json" "$output/build-info.json"
+install -m644 "$bundle/protocol.md" "$output/protocol.md"
+install -m644 "$bundle/launch.json" "$output/launch.json"
+install -m644 "$bundle/source-gate.md" "$output/source-gate.md"
+install -m644 "$bundle/h116_affine_torsor_conjugacy.rs" "$output/h116_affine_torsor_conjugacy.rs"
+(
+  cd "$output"
+  : > SHA256SUMS
+  mapfile -d '' files < <(find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' | sort -z)
+  for file in "${files[@]}"; do
+    sha256sum "$file" >> SHA256SUMS
+  done
+)
+printf 'verdict=%s\n' "$verdict"

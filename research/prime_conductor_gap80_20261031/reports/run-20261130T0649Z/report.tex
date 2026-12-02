@@ -1,0 +1,18 @@
+\documentclass[10pt]{article}
+\usepackage[margin=.7in]{geometry}
+\usepackage{graphicx,hyperref}
+\hypersetup{colorlinks=true,urlcolor=blue}
+\title{Native42-bit candidate: actual coordinates and independent source checks}
+\author{Public synthetic local Rust experiment}\date{30 November 2026}
+\begin{document}\sloppy\maketitle
+One fixed-seed native run produced prime degree3124112184107 (42bits), field48800384694425925204753139 (86bits), and subgroup2172037831 (32bits), with three actual source targets. Independent PARI passed fresh source/auxiliary point counts, CM(-19) maximal source, exact kernel/subgroup orders, target scalar laws, independent probe and descending non-CM-stable kernel checks. This checkpoint has no42-bit quotient or dual evaluation.
+
+\noindent\includegraphics[width=\linewidth]{search-counts.pdf}
+
+Recorded counts, one run, seed2026113042. Also15 native x candidates. The renderer only lays out native producer values; no repeated samples or uncertainty estimates exist. All four stages exit0 with empty stderr: qualifier18 maps/470 reference inputs/8 negatives; native generation; independent source check; full26-bit regression (33 exact images, one inverse plus99 products/34 reductions). The26-bit reference had prior independent PARI checks, not a new replay here.
+
+\paragraph{Frozen execution.} Native budgets:100000 q draws,1000000 degree trials,4096 x candidates;300s/12GiB. Source check120s/512MB PARI stack/12GiB. Qualification120s and retained control300s. Exact argv, UTC, host, source/native/input hashes and process diagnostics are preserved. No admitted wall performance result. Source checkpoints 801471715d, b7ff7fa784, 9fdddf5521. BinarySHAe33d4068; bridgeSHA094a409e, full hashes in manifest.
+
+\paragraph{Evidence and limits.} Whole raw archives qualify-a,generate-a,verify-a,control26-a under
+\path{research/prime_conductor_gap80_20261031/rust-candidate42-20261130/}; extracted hashes and exact repacks pass. Owner-authorized Git custody; no S3 assertion. Companion checks leave native candidate metadata immutable. Protocol and primary CM references are linked in REPORT.md. Next: separately bounded actual main/probe/dual maps and fresh endpoint/composition checks. Largest retained evaluated ratio841409508619 (40bits). Original80-bit, matched endpoint and high-fidelity/additional-field criteria remain open. No world-record or speed claim.
+\end{document}

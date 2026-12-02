@@ -16,6 +16,186 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic 120-bit prime compact-isogeny construction (outside admitted performance results):
+[32 explicit images, 218 independently replayed steps and 64 altered-root rejections](20261130-conductor120-compact-qualification-a-l0/README.md).
+Exact prime/order/kernel checks pass; global conductor review, conventional target coefficients and matched120 endpoint measurements remain open. [pcc:unverified]
+
+Diagnostic Fp5 degree311 kernel-pole qualification (outside admitted performance results):
+[All310 supplied poles and selected signed cosets,2026-11-30](20261130-p192-degree311-fp5-poles/README.md).
+All323 original/fresh/checker inputs match; nine artifact corruptions reject.
+Guarded pole624M/622A versus generic160M/158A retains a regression; finite cosets
+654M/636A/1I versus947M/938A/1I. Native calls and descriptive resources only;
+arbitrary Fp5 outputs and full-order scalar extraction remain untested.
+
+Diagnostic Round72 public-coordinate coverage (outside admitted performance results):
+[Fixed prefixes and full controls, 2026-11-30](20261130-p192-round72-public-coverage/README.md).
+All 24 original/fresh cases match, with eight corruption rejections; main results
+are bounded no-hits through index 4095. Separate native costs and descriptive
+resources on Xeon 8573C/CPU 0; no full-order extraction or timing admission.
+
+Diagnostic signed-extension degree311 jets (outside admitted performance results):
+[Guarded Fp2 coordinates,2026-11-30](20261130-p192-degree311-signed-extension-jet/README.md).
+P192 nonpole core646M/632A/1I,654M/636A/1I with guards versus generic947M/938A/1I;
+toy with guards38M/20A/1I versus23M/14A/1I, retaining the regression.
+Three fresh semantic comparisons and ten corrupted-record rejections pass;
+both wrong-derivative controls stay on curve and reject exact signed equality.
+Xeon8573C/CPU0, descriptive resources, no L2/S3 or timing-ratio admission.
+[Report PDF](20261130-p192-degree311-signed-extension-jet/RESULTS.pdf).
+Full-order extraction and cheap same-curve CM action remain open. [pcc:unverified]
+
+Invalid endpoint-qualification attempt (outside admitted result tables):
+[Degree311/Round72 source and codomain, 2026-11-30](20261130-p192-degree311-round72-endpoint/README.md).
+Native arithmetic and per-case O2 comparisons passed, but replay aggregation
+failed with missing file bindings; planned mutations were not reached.
+Existing outputs are retained for separately recorded supplementary qualification.
+[Failure report](20261130-p192-degree311-round72-endpoint/FIRST_ATTEMPT.pdf).
+[pcc:unverified]
+
+Diagnostic quadratic-input bridge (outside the admitted IC table):
+[Degree311 actual Round72 shift, 2026-11-30](20261130-p192-degree311-quadratic-bridge/README.md).
+48 toy points and all 23 P192 named checks pass; fresh O2 replay matches.
+Actual shift: 947 extension multiply calls, 938 add calls and one inversion,
+including two curve guards. These opaque calls have different internal costs.
+Xeon8573C/CPU0, no dedicated occupancy monitor or L2 admission; descriptive
+timing only. [Report PDF](20261130-p192-degree311-quadratic-bridge/RESULTS.pdf).
+[pcc:unverified]
+
+Diagnostic completed compact endpoint panel for an80-bit prime parameter (outside admitted performance results):
+[32 targets/six rounds/three arms,2026-11-30](20261130-conductor80-compact-endpoints-resume-v6-f-l0/README.md).
+161-bit field/32-bit subgroup; cold E/C medians rho228.063/241.172ms,
+BSGS395.606/407.982ms; bounded IC0/192 each at B32/cap10,000.
+6179 endpoint plus1601 compact GP checks pass;301056 scalar calls/100352 actual lifts.
+AMD EPYC9V74/localLinux; L0 clocks unadmitted. Whole-round restart preserves all failures
+and separate-process provenance; global80End/conventional domain equation remain open.
+[Three-page report](20261130-conductor80-compact-endpoints-resume-v6-f-l0/report.pdf). [pcc:unverified]
+
+Diagnostic resource-censored predecessor:
+[6342 rows retained at1,800s cap](20261130-conductor80-compact-endpoints-v3-c-l0/report.pdf);
+5796 complete-round rows validated for reuse,546 original partial rows preserved.
+Closed censored record unchanged; the completed successor is reported separately. [pcc:unverified]
+
+Diagnostic actual80 compact-endpoint failed trials (outside admitted performance results):
+[Preparation format failure,2026-11-30](20261130-conductor80-compact-endpoints-a-l0/report.pdf)
+and [seven-row assertion format failure](20261130-conductor80-compact-endpoints-v2-b-l0/report.pdf).
+Both trials are retained whole and closed invalid; no paired endpoint panel completed.
+AMD EPYC9V74/localLinux, L0 only. Versioned correction retains the original cohort/caps;
+actual80 conductor/quotient certification remains separate. [pcc:unverified]
+
+Diagnostic measured44-bit crossing endpoints (outside admitted performance results):
+[32 targets/six rounds/three models,2026-11-30](20261130-conductor44-endpoints-l0/README.md).
+Full quotient/three images/three normalized dual compositions pass independent GP.
+Rho E/C128.355/123.385ms medians; coldBSGS220.757/222.546ms, bounded IC0/192 each.
+6178 replay checks pass; all seven scalar native operation-count curves match.
+L0 wall unadmitted; original80-bit criterion remains open. [pcc:unverified]
+
+Diagnostic actual44-bit forward crossing (outside admitted performance results):
+[Actual quotient/three images,2026-11-30](20261130-conductor44-forward-l0/README.md).
+Prime End-ratio12201618579739 passes independent PARI counts/j/subgroup/scalar checks.
+One2538.466second wrapper/native observation is L0 unadmitted, with native norm
+ledger1inverse/9batchproducts/4reductions/16Newton/48leading cancellations.
+AMD EPYC9V74/localcgroup; dual/endpoint work pending, original80-bit criterion open.
+[Report](../research/prime_conductor_gap80_20261031/reports/run-20261130T0946Z/REPORT.md)
+and [PDF](20261130-conductor44-forward-l0/report.pdf). [pcc:unverified]
+
+Diagnostic measured42-bit crossing endpoints (outside admitted performance results):
+[32 targets/six rounds/three models,2026-11-30](20261130-conductor42-endpoints-l0/README.md).
+192 measured calls per model/method; E/C rho113.568/108.808ms,
+coldBSGS207.093/205.422ms, bounded IC0/192 each at fixed budget.
+All seven scalar native count curves match; independent PARI replay passes6174 checks.
+AMD EPYC9V74/localCPU4; L0 wall unadmitted, no causal/admitted speed ratio.
+[Report](../research/prime_conductor_gap80_20261031/reports/run-20261130T0911Z/REPORT.md)
+and [PDF](20261130-conductor42-endpoints-l0/report.pdf). [pcc:unverified]
+
+Diagnostic complete42-bit crossing (outside admitted performance results):
+[Three normalized dual compositions,2026-11-30](20261130-conductor42-forward-l0/README.md).
+Actual prime End-ratio3124112184107 and all3 inverse subgroup transfers pass
+independent PARI. One dual process observation1717.951seconds is L0 unadmitted;
+endpoint measurements and original80-bit minimum remain open.
+[Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0804Z/REPORT.md)
+and [PDF](20261130-conductor42-forward-l0/full-crossing-report.pdf). [pcc:unverified]
+
+Diagnostic42-bit auxiliary probe (outside admitted performance results):
+[Exact-order image/dual input,2026-11-30](20261130-conductor42-forward-l0/README.md).
+Independent PARI twist/count/exact-prime-order checks pass; one849.214second
+observation is L0 unadmitted. Actual dual/ECDLP panel pending.
+[Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0730Z/REPORT.md)
+and [PDF](20261130-conductor42-forward-l0/probe-report.pdf). [pcc:unverified]
+
+Diagnostic42-bit forward conductor crossing (outside admitted performance results):
+[Actual quotient/three images,2026-11-30](20261130-conductor42-forward-l0/README.md).
+Prime End-ratio3124112184107, independent PARI endpoint/order/scalar checks pass;
+one process observation1695.499seconds is L0 unadmitted. Dual/endpoint stages
+pending; original80-bit minimum unchanged. [Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0654Z/REPORT.md)
+and [PDF](20261130-conductor42-forward-l0/report.pdf). [pcc:unverified]
+
+Censored original80-bit construction (outside admitted performance results):
+[Qualified batch Rust attempt, 2026-11-30](20261130-conductor-batch-original80-cap/README.md).
+Exact33-point input,60second/12GiB cap, exit124, no quotient/images. Partial
+native progress only; no coverage fraction or speed comparison. Full80-bit
+crossing remains open. [Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0617Z/REPORT.md)
+and [PDF](20261130-conductor-batch-original80-cap/report.pdf). [pcc:unverified]
+
+Diagnostic batched norm construction (outside the admitted performance table):
+[Degree33555419, 2026-11-30](20261130-conductor-batch-norm-l0/README.md).
+All33 images match the prior PARI reference; inverse calls34→1 with99 extra
+modular products and34 reductions. Single fixed-order process observations
+8.207/6.597seconds remain L0 unadmitted; no established speed ratio.
+[Study](../research/prime_conductor_gap80_20261031/reports/run-20261130T0607Z/REPORT.md)
+and [PDF](20261130-conductor-batch-norm-l0/report.pdf). [pcc:unverified]
+
+Diagnostic four-arm row evaluation (outside the admitted IC table):
+[Round72 paired tails and FLINT rows, 2026-11-30](20261130-p192-round72-tail-multipoint/README.md).
+F211 cubic paired/FLINT CPU ratio 0.607389 versus explicit/direct;
+paired-tail-only ratio 1.310574 (slower). Nine rounds, two replicas and two
+fixed targets per repetition; all F211 A/A conditions pass. P192 timing is
+rejected by baseline A/A. All 398 full-CM solver ledgers match per arm, with
+transport costs separate. Local CPU0, partial visibility, no L2. External
+complete-extractor comparison: not run; this compares four native component
+variants, with no fastest-implementation claim.
+[Report PDF](20261130-p192-round72-tail-multipoint/RESULTS.pdf). [pcc:unverified]
+
+Diagnostic coordinate-extractor controls (outside the admitted IC table):
+[Round72 and CM, 2026-11-30](20261130-p192-round72-extractor/README.md).
+450 complete finite cases, 876 zero-denominator controls and 398 cases per CM arm
+pass; nine synthetic P192 prefix recoveries. CM complete transport preserves
+every solver ledger and adds work. Exact counters, no timing comparison.
+Xeon8573C/CPU0, partial host visibility; [report](20261130-p192-round72-extractor/RESULTS.pdf).
+
+Diagnostic native resultant matrix (outside the admitted IC table):
+[P-192 degree-311, 2026-11-30](20261130-p192-degree311-resultant/README.md).
+Legacy-six CPU median 3,503,528.194 ns/call; paired resultant/GMP 34.324512
+and resultant/PARI 22.827680 (higher means slower), nine rounds with those
+controls passing. All 432 batches complete; 30/48 A/A controls pass, all
+18 failures retained. Xeon8573C/CPU0, partial host visibility, no L2.
+[Study](../research/p192_fp5_velu_20261129/resultant/RESULTS.md) and
+[report PDF](20261130-p192-degree311-resultant/RESULTS.pdf). [pcc:unverified]
+
+Diagnostic matched external matrix (outside the admitted IC table):
+[P-192 degree-311, 2026-11-30](20261130-p192-degree311-external-matrix/README.md).
+Signed40 CPU medians: GMP rational108.751 us, PARI167.550 us,
+Rust polynomial174.383 us; paired GMP/PARI0.651259 and Rust/PARI1.040784,
+nine rounds. 594 batches complete; 55/66 A/A pass, eleven failures retained.
+Xeon8573C/CPU0; local partial host visibility, no L2 or complete-walk claim.
+[Study](../research/p192_fp5_velu_20261129/external/REPORT.md) and
+[report PDF](20261130-p192-degree311-external-matrix/REPORT.pdf). [pcc:unverified]
+
+Diagnostic local base-field evaluation (outside the admitted IC table):
+[P-192 degree-311 kernel polynomial, 2026-11-29](20261129-p192-degree311-basefield-local/README.md).
+Nine paired rounds: polynomial162.265 us CPU/call; trace/polynomial
+CPU13.022x and wall12.999x. All A/A controls and28 signed full-point
+fixtures pass; exact target-equation identity retained. Xeon8573C/KVM,
+localCPU0, no L2. Same-map external comparison: not run; OpenSSL is an
+addition reference. [pcc:unverified]
+
+Diagnostic local component timing (outside the admitted IC table):
+[P-192 degree-311 evaluator, 2026-11-29](20261129-p192-degree311-local-timing/README.md).
+Median trace thread CPU 2.336 ms/call; nine paired rounds give original/trace
+9.503x and paired/trace 5.047x. Same-host OpenSSL P-192 addition references:
+0.502 us projective and 8.715 us including affine encoding. External comparison
+for the **same degree-311 computation: not run**; OpenSSL is an addition-cost
+reference. CPU A/A passed, trace wall A/A failed. Xeon Platinum 8573C KVM,
+local CPU0; no L2 admission. [pcc:unverified]
+
 Diagnostic component record awaiting admission:
 [H6 forced-divisor fiber pilot, 2026-11-24](20261124-h6-fiber-pilot-01/README.md).
 Nine fibers per arm: recorded F4+linear products 23,196,730 full-reference,
@@ -62,6 +242,15 @@ The [retained wide-variable engine report](WIDE_VARS_UNADMITTED_20261021.md)
 remains outside this table pending validation admission.
 The [retained cross-layout screen](N83_CROSSLAYOUT_UNADMITTED_20261021.md)
 is preserved separately pending validation admission.
+
+The [27 November fair-baseline ablation of that study](20261127-norm-one-torus-m5-ablation/)
+retains a report PDF plus SVG and 150 dpi PNG copies. Against a fair control
+(i64 inversion and an Fx hash, 15.410 ms median), the #5229 lane takes
+6.195 ms (2.487x [2.476–2.497]) and a new affine x-only query takes 3.358 ms
+(4.589x [4.580–4.604]). The #5229 pair reproduces at 4.538x. The host was a
+2-vCPU Xeon @ 2.30 GHz with one pinned core, not isolated. There is no matched
+rho reference and no signature, so it remains outside the admitted table.
+[pcc:unverified]
 
 The [26 November Rust Prime31 norm-one-torus m=5 component study](20261126-norm-one-torus-m5/)
 retains a report PDF plus SVG and 150 dpi PNG copies. Its publicly precommitted
@@ -173,6 +362,7 @@ figures and exact proposed row are preserved there.
 | 2026-11-19 | [`20261119-genus-ladder-scaling`](20261119-genus-ladder-scaling/) ([README](20261119-genus-ladder-scaling/README.md); [validation](20261119-genus-ladder-scaling/VALIDATION.json)) | Hyperelliptic IC (`genus_ladder`) on prime-order Jacobians, 3 curves × 6 targets × 2 seeds per cell, frozen protocol (lead C): genus 4 at a third prime p = 54293 (#J ≈ 2^63; D1 replaced 60013, which the 63-bit #J guard rejects), arms x (cc 2.0) and x\* (cc 1.4), both double large prime; genus 5 at p = 2357 and 4099 (#J ≈ 2^56, 2^60, matched to genus-4 p = 16411 and 32771), arm x5 (double large prime, cc 2.0) and arm x5\* (cc 2.8, which is **full-factor-base IC with no large primes**, ERRATA E1); reference the ideal negation-rho bound sqrt(πr/4); group operations plus w GAE per counted native F_p / mod-r operation (§5a) | IC / ideal negation rho at w = 1 [pcc:unverified]: genus 4 p = 54293 x\* **0.524 [0.523, 0.526]**, x 0.645; genus 5 double-large-prime arm x5 **0.437 [0.427, 0.445]** (p = 2357) and **0.224 [0.222, 0.227]** (p = 4099); full-factor-base x5\* 0.419 and 0.201; below the bound at w = 0, 0.1 and 1 in every cell. Genus 5 against genus 4 at matched N (double-large-prime arms): x5 / x\* = 0.499 [0.487, 0.508] at N ≈ 2^56 and 0.351 [0.347, 0.354] at N ≈ 2^60. x\* three-point exponent 1.568, but the fit is curved (E2); genus-5 slopes are two-point fits (E3); hash and table bookkeeping uncounted (≤ 0.3%, E4). Confirms known asymptotics on this implementation; hyperelliptic, not an elliptic-curve result | 4-core shared VM, local, single-threaded, counts deterministic | [`research/genus_ladder_scaling_20261119`](../research/genus_ladder_scaling_20261119/) (lane PR #5031) |
 | 2026-11-24 | [`20261124-quartic-diem-la`](20261124-quartic-diem-la/) ([README](20261124-quartic-diem-la/README.md); [validation](20261124-quartic-diem-la/VALIDATION.json)) | Diem 2LP IC on prime-order plane quartics (genus 3, non-hyperelliptic), p = 4099–131101, 5 curves × 2 seeds per prime, 80 paired runs, frozen protocol: arm `2lp-sfb-sge` (trim + SGE + coordinate Wiedemann on a square subsystem, counted fallback) against baseline `2lp-sfb` (scalar Wiedemann on AᵀDA) on identical instances; reference the ideal negation-rho bound sqrt(πr/4); group operations plus w GAE per counted native operation (§5a) | Component speed-up, frozen rule IMPROVEMENT [pcc:unverified]: pooled paired GAE ratio sge/sfb **0.371 [0.340, 0.406]** at w = 1, 0.372 at w = 0.1, 1.0028 [1.0010, 1.0048] at w = 0 (inside the preregistered 1.01 tolerance; order reverses at w = 0, so not a §5a ranking, ERRATA E2). IC / ideal negation rho at p = 131101, w = 1: 7.75 → **2.78 [2.02, 3.80]**; UNRESOLVED at every prime. Validated with errata E1–E6 | 4-core shared VM, local, ≤ 2 threads, counts deterministic | [`research/quartic_diem_la_20261123`](../research/quartic_diem_la_20261123/) (lane PR #5081) |
 | 2026-11-26 | [`20261126-quartic-diem-nofb`](20261126-quartic-diem-nofb/) ([README](20261126-quartic-diem-nofb/README.md); [validation](20261126-quartic-diem-nofb/VALIDATION.json)) | Diem 2LP IC on prime-order plane quartics (genus 3, non-hyperelliptic), p = 4099–131101, 5 curves × 4 solver seeds per prime, 160 paired runs, frozen protocol with seed manifest: arm `2lp-sfb-sge-nofb` (skips the full-core Wiedemann fallback after a failed square solve) against `2lp-sfb-sge` on identical instances and draws; held-out seeds 3–4 primary; reference the ideal negation-rho bound sqrt(πr/4); group operations plus w GAE per counted native operation (§5a) | Component speed-up, frozen rule IMPROVEMENT with the order holding across the band [pcc:unverified]: held-out pooled paired GAE ratio nofb/sge **0.832 [0.758, 0.907]** at w = 1, 0.997 [0.9959, 0.9984] at w = 0; nofb no costlier on every counter (all 80 pairs); 0 rescues of 16 fallbacks. IC / ideal negation rho at p = 131101, w = 1: 2.63 → **1.98 [1.84, 2.16]**; UNRESOLVED at every prime. Validated with errata E1–E5 | 4-core shared VM, local, ≤ 2 threads, counts deterministic | [`research/quartic_diem_nofb_20261126`](../research/quartic_diem_nofb_20261126/) (lane PR #5216) |
+| 2026-11-28 | [`20261128-quartic-diem-p0lines`](20261128-quartic-diem-p0lines/) ([README](20261128-quartic-diem-p0lines/README.md); [validation](20261128-quartic-diem-p0lines/VALIDATION.json)) | Diem 2LP IC on prime-order plane quartics (genus 3, non-hyperelliptic), p = 4099–131101, 5 curves × 6 solver seeds per prime, 360 paired runs, frozen protocol with seed manifest: arm `2lp-sfb-sge-p0` (adds the lines through P0 and each factor-base point so the base-point shift leaves the kernel) and `-p0i3` against `2lp-sfb-sge-nofb`; held-out seeds 5–6 primary; reference the ideal negation-rho bound sqrt(πr/4); group operations plus w GAE per counted native operation (§5a) | Frozen rule **INCONCLUSIVE** [pcc:unverified]: held-out pooled paired GAE ratio p0/nofb **0.990 [0.934, 1.045]** at w = 1, 1.018 [0.861, 1.181] at w = 0; all seeds (secondary) 0.951 [0.921, 0.981]; second attempts 25/120 → 12/120. IC / ideal negation rho at p = 131101, w = 1: p0 **1.91 [1.82, 1.99]** vs nofb 2.02; UNRESOLVED at every prime. Not an improvement. Validated with errata E1–E3 | 4-core shared VM, local, ≤ 2 threads, counts deterministic | [`research/quartic_diem_p0lines_20261128`](../research/quartic_diem_p0lines_20261128/) (PRs #5321, #5331) |
 | 2026-11-18 | [`20261118-genus4-prime-order`](20261118-genus4-prime-order/) ([PDF](20261118-genus4-prime-order/REPORT.pdf); [validation](20261118-genus4-prime-order/VALIDATION.json)) | Genus-4 hyperelliptic IC (`genus_ladder`, double large prime + prefilter + coordinate Wiedemann + unit-T walk + Ferrari + SGE) on prime-order Jacobians, 5 curves × 6 targets × 2 seeds at p = 16411 and p = 32771 (#J ≈ 2^56, 2^60), frozen protocol; factor-base constant tuned on held-out cofactor-2 curves (x\*, cc 1.4) against the lab setting (x, cc 2.0); reference the ideal negation-rho bound sqrt(πr/4); group operations plus w GAE per emitted native operation (§5a) | x\* / ideal negation rho **0.876 [0.872, 0.880]** (p = 16411) and **0.640 [0.638, 0.641]** (p = 32771) at w = 1, below at w = 0, 0.1 and 1 at both primes (order holds to 1.14 / 1.56 GAE per native op); x (cc 2.0) 0.999 and 0.769; slope of the ratio in ln p −0.45 (x\*); x\*/x 0.877 / 0.832. Confirms known asymptotics (double large prime genus 4 below rho) on this implementation; hyperelliptic, not an elliptic-curve result | 4 vCPU shared VM, local, counts deterministic | [`research/genus4_prime_order_20261118`](../research/genus4_prime_order_20261118/) (PR #4693) |
 | 2026-11-18 | [`20261118-genus4-followup`](20261118-genus4-followup/) ([PDF](20261118-genus4-followup/REPORT.pdf); [validation](20261118-genus4-followup/VALIDATION.json)) | Genus-4 hyperelliptic IC (`genus_ladder`, p = 16411, 54 targets on 3 curves × 2 seeds, frozen protocol): arm x (double large prime + prefilter + coordinate Wiedemann + unit-T walk + Ferrari quartic test + SGE) and arm w (without Ferrari and SGE) against window-free plain rho in the same binary, and the ideal negation-rho bound sqrt(πr/4); group operations plus w GAE per native F_p operation (§5a); factor-base size retuned on p = 8209 (frozen rule) | arm x / plain rho at w = 1 (Q3) **0.874 [0.767, 0.9996]**, fragile (upper end below 1 for 18 of 50 bootstrap seeds); against the ideal negation bound 0.126× at w = 0.1, **1.240× [1.185, 1.301] at w = 1**, so the §5a order does not hold across the band; per curve 0.998× plain-rho expectation on the two h = 2 curves, 0.707× on the prime-order one; cc* = 2.0 (no factor-base change) | 4 vCPU shared VM, local, counts deterministic | [`research/genus4_followup_20261118`](../research/genus4_followup_20261118/) (PR #4693) |
 | 2026-10-29 | [`20261029-jv-cover-hilbert-stop`](20261029-jv-cover-hilbert-stop/) ([PDF](20261029-jv-cover-hilbert-stop/REPORT.pdf); [validation](20261029-jv-cover-hilbert-stop/VALIDATION.json)) | Hilbert early stop in the Joux–Vitse cover index calculus (`jv_cover --exp dlp`, six-quadric cover over `F_p`, `--stop hilbert:16` with an incremental staircase) against unmodified full F4 and an A/A copy; p = 53, 101, 251, 503 (25 cells, 8/8/6/3 seeds), same relations and relation digest, every logarithm verified; weak class, lower-bound framing (counted `F_p` multiplications only) | paired S_A/S_B 1.848 [1.825, 1.878] (p=53), 1.875 [1.870, 1.879] (101), 1.868 [1.866, 1.870] (251), 1.849 [1.848, 1.850] (503), all 25 cells pass; emitted native-ops ratio 0.988/0.985/0.984/0.983; the as-found `hilbert:1` + scan form is a relabelling (S 2.53–2.64× lower, native ops 8.3–8.5× higher); log–log slope of S/rho −2.27; counted unit only, IC is a lower bound (F4 driver's pair selection, assembly and lookups unpriced); validation is a same-host replay plus a negation-map rho reference measured after the run | Intel Xeon 2.10 GHz, 4 vCPU shared VM, load 3–6, one thread (`RAYON_NUM_THREADS=1`); deterministic counts | [`research/ic_cover_weakclass_20261023`](../research/ic_cover_weakclass_20261023/) ([report](../research/ic_cover_weakclass_20261023/REPORT.md)) |
@@ -4494,3 +4684,34 @@ cold IC total or matched rho, so it remains outside the admitted results table.
 
 
 | 2026-11-17 | Vieta half-GCD: full factor-base construction + query | word62/m16384 conditioned n=6: half8.072s vs Euclid/Newton4.944s vs schoolbook12.448s query; diagnostic clocks only; seed-registration360/60 failures retained | AMD EPYC9V74 KVM, CPU4, belowL2 | [study](../research/vieta_coset_rust_20261115/speed-20261117/RESULTS.md) · [PDF](20261117-vieta-half-gcd-cold-speed/report.pdf) |
+
+### 20261130-conductor44-probe-l0 — diagnostic, outside admitted table
+
+[pcc:unverified] Independently checked44-bit auxiliary quotient/nonkernel image/exact prime-order dual kernel and3-point dual input. One1-image native map,1359.769s wall,n1,L0 unadmitted; no timing ratio or priced bit-work. Source/field/curve scopes remain distinct from pending full44dual/endpoints and original80 goal. [Evidence and inspected PDF/graphs](20261130-conductor44-probe-l0/README.md).
+
+- 2026-11-30 — [Fixed80-prime/239-bit-field endpoint segment](20261130-conductor80-field239-endpoints-l0/): CENSORED by1800s cap,4080complete raw JSON rows retained including a partial round. Both new239/244-bit fields and32target panels independently point-qualified. Full six measured rounds/GP timed-output replay pending; L0 clocks unadmitted, q32/ell80, global End proof review/conventional80 model open.
+
+Requalified retained endpoint counts (outside the admitted speed table):
+[degree-311 / Round72, record 1716Z](20261130-p192-degree311-round72-requalified/README.md).
+Supplementary native checks bind 1,213 files and reject all four mutations;
+72 replayed solver outputs and 36 identical endpoint ledgers retain six planted
+recoveries with added transport work. The first invalid record remains intact.
+Exact counters only; no timing ratio, S-score or external performance comparison.
+
+- 2026-11-30 — [Fixed80-prime/field239 complete matched endpoint panel](20261130-conductor80-field239-endpoints-resume-b-l0/): 6762rows,1372recovered logs,301056scalar calls,2240paired cores and both independent GP replays PASS; L0 timing INVALID/unadmitted. All32targets/six measured rounds/7scalars retained; q32bits, ell80bits. Censored predecessor preserved; global End proof review/conventional80 model open.
+
+Signed base-x dispatcher and CM carrier counts (outside the admitted speed table):
+[record1749Z](20261130-p192-degree311-basex-carrier/README.md). Complete48-point
+F49 signed census,45P192 calls and five transported carrier points match their
+references; fresh O2 replay and eight corruption controls pass. ActualR6 core
+938M/934A/1I, with scaling and both guards separate. No equivalent-cost ratio,
+external performance comparison or full-order scalar extraction is claimed.
+
+Guarded polynomial-jet counts (outside the admitted speed table):
+[record1815Z](20261130-p192-degree311-guarded-jet/README.md). Actual P192 core
+938M/934A/1I to645M/632A/1I, retaining scaling and both guards; toy finite cost
+increases14M/10A to29M/16A. Complete signed scopes, fresh replay, eight corrupted
+copies and an on-curve wrong-derivative control qualify. No timing ratio,
+external performance comparison or full-order scalar extraction is claimed.
+
+- 2026-11-30 — [Field244 full endpoint panel and161/239/244-bit-field comparison](20261130-conductor80-field244-endpoints-v2-a-l0/):6762rows/1372recoveries/301056scalar calls/2240paired cores per field; both GP replays PASS. Six measured rounds,32targets and seven64-call scalar batches retained. Field244 one fresh process; L0 timing INVALID/unadmitted, fixed ell80/q32, global End proof review/conventional80 coefficients open.

@@ -121,6 +121,7 @@ pub fn profile_of(inst: &Instance) -> CurveProfile {
         | Instance::Genus2(_)
         | Instance::Quartic(_)
         | Instance::Ghs(_)
+        | Instance::GhsPlaneQuartic(_)
         | Instance::Hyper(_) => CurveProfile::other(0.0, 0.0, 0),
     }
 }

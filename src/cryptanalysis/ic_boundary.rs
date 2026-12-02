@@ -11749,12 +11749,12 @@ pub fn wwalk_plan_check(
     jumps: usize,
     opts: WalkOpts,
 ) -> Result<(u64, u64, u64, u64), String> {
-    wwalk_plan_check_bits(r, x, jumps, opts, 32)
+    wwalk_plan_check_bits(r, x, jumps, opts, TW_COEF_BITS)
 }
 
-/// [`wwalk_plan_check`] with the coefficient width as a parameter: the
-/// plain [`WalkTable`] packs coefficients in 32 bits, a [`TargetWalk`] in
-/// [`TW_COEF_BITS`].
+/// [`wwalk_plan_check`] with the coefficient width as a parameter. Both the
+/// plain [`WalkTable`] and a [`TargetWalk`] pack coefficients in
+/// [`TW_COEF_BITS`] (the plain table used 32 bits before 2026-12-01).
 pub fn wwalk_plan_check_bits(
     r: u64,
     x: f64,
@@ -11827,8 +11827,8 @@ pub struct WalkOpts {
 /// the walk `E_0 = P1`, `E_t = E_{t−1} + J_{h_t}`, `t = 1..=T`, with each
 /// `h_t` drawn from a seeded stream **independently of the point** (so
 /// trajectories never merge).  `E_t = u_t·P1 + v_t·P2` with the integer
-/// coefficient pair `(u_t, v_t)` tracked beside it (both below `2^32`,
-/// packed in one word; the build refuses a table whose bound would not
+/// coefficient pair `(u_t, v_t)` tracked beside it (both below `2^62`,
+/// packed in one `u128`; the build refuses a table whose bound would not
 /// fit).  One key per negation orbit is stored, as [`WSumTable`] does, and
 /// an insert whose key is taken is kept as a collision.
 ///
@@ -11856,8 +11856,8 @@ pub struct WalkOpts {
 /// from the same doubled multiples).  Hash inserts and lookups are not
 /// group operations; they are counted beside them like `wsum`'s.
 pub struct WalkTable<E> {
-    /// Key (abscissa and sign bit, shifted) → `(u << 32) | v`.
-    map: FastMap<u64>,
+    /// Key (abscissa and sign bit, shifted) → `(u << 64) | v`.
+    map: FastMap<u128>,
     /// With `g_jumps`: the same key → `z` modulo `r`.
     zmap: FastMap<u64>,
     /// Seeds in the base: 2, or 1 (`F = 1`, needs `g_jumps`: jumps
@@ -11897,7 +11897,7 @@ pub struct WalkTable<E> {
     /// `x_index` reads of the build, one per abscissa.
     pub index_lookups: u64,
     /// Key collisions found (coefficient pairs, kept then new).
-    pub collisions: Vec<(u64, u64)>,
+    pub collisions: Vec<(u128, u128)>,
     /// The two entries' `z` of each collision (zeros without `g_jumps`).
     pub collision_z: Vec<(u64, u64)>,
     /// Collisions recomputed and found to be `±` each other.
@@ -12144,7 +12144,7 @@ impl<E: Copy + PartialEq> WalkTable<E> {
                     uvz: &mut (u64, u64, u64),
                     walk_ops: &mut GroupOps,
                     rng: &mut StdRng|
-         -> Option<(u64, u64)> {
+         -> Option<(u128, u128)> {
             let (jp, al, be, ga) = jump_pts[rng.gen_range(0..jumps)];
             *e = g.add(walk_ops, *e, jp);
             uvz.0 += al;
@@ -12155,7 +12155,7 @@ impl<E: Copy + PartialEq> WalkTable<E> {
                 table.identities_skipped += 1;
                 return None;
             }
-            let packed = (uvz.0 << 32) | uvz.1;
+            let packed = (u128::from(uvz.0) << 64) | u128::from(uvz.1);
             table.insert_attempts += 1;
             let full_key = g.key(e);
             let key = full_key >> 1;
@@ -12289,8 +12289,8 @@ impl<E: Copy + PartialEq> WalkTable<E> {
         s
     }
 
-    fn unpack(packed: u64) -> (u64, u64) {
-        (packed >> 32, packed & 0xFFFF_FFFF)
+    fn unpack(packed: u128) -> (u64, u64) {
+        ((packed >> 64) as u64, packed as u64)
     }
 
     /// Verify the collisions found since the last call (both entries
@@ -23462,8 +23462,8 @@ mod wwalk_table_tests {
         out
     }
 
-    fn popcounts(p: u64) -> u64 {
-        u64::from(((p >> 32) as u32).count_ones() + (p as u32).count_ones())
+    fn popcounts(p: u128) -> u64 {
+        u64::from(((p >> 64) as u64).count_ones() + (p as u64).count_ones())
     }
 
     #[test]
