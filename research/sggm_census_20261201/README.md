@@ -1,49 +1,66 @@
-# SGGM delta-census: implementation specification and dry run (2026-12-01)
+# `sggm_census`: implementation and first run (2026-12-02)
 
-**Kind.** design specification written from committed records by one research sub-agent; read-only,
-no run of a new tool. **Card.** `backlog/XP-20261201-sggm-delta-census`. **Full text.**
-[`SPEC.md`](SPEC.md) (1,323 lines: definition, data sources, coverage, Rust bin design, checks).
+**Kind.** Tool + first census. **Spec.** `SPEC.md` in this directory (1,323 lines). **Binary.**
+`src/bin/sggm_census.rs` (3,012 lines). **Snapshot.** `check-20261202.json` (the `--check`
+output, which also carries the full 122-row census).
 
-## The definition, corrected
+## What it does
 
-In every committed definition found, delta is a **fraction**, not an exponent: the fraction of
-group labels constrained by the SGGM operation (ePrint 2026/384, Def. 3.1 as recorded in
-`research/lit2026_w3_ggm_audit_20261011/README.md:40-42`), or the measured fraction
-`f = relations/attempts`; the operative bound is `delta = max(delta_capacity, f)` with
-`delta_capacity = min(1, h·Σ_{j=1..m} C(B+j−1,j)/N)`. `1/delta` is the SGGM group-operation
-coefficient compared with `sqrt(N)`: an arm with `1/delta > sqrt(N)` has no exponent-level
-advantage over rho in that model, because `min(sqrt(N), 1/delta) = sqrt(N)`. The card's original
-phrase "decomposable-fraction exponent" has no committed definition; the exponent-shaped
-`delta_exp = −ln f / ln N` is a separate descriptive field and is excluded from the kill test.
+Reads the committed IC records the spec names — the leaderboard
+(`docs/ic/leaderboard.json`), the six ecbench session arms
+(`research/ecbench_factor_bases_20261013/sessions/`), the browser yield mirror, and the
+boundary ledger only when asked — and writes `sggm-census/v1` JSON. δ is a fraction of
+subgroup labels: `δ_capacity = min(1, h·Σ_j C(B+j−1,j)/N)`, `f = relations/attempts`,
+`δ_used = max(δ_capacity, f)`, and `1/δ_used` is compared with `√N`. A `kill` means the
+lab's mapping of ePrint 2026/384 to EC IC gives no sub-`√N` bound; it is not a statement
+that the arm is dead, and not a theorem about ECDLP (the bin prints this in `definitions`
+and `--help`).
 
-## Most of T23 already exists
+## Checks
 
-`examples/lit2026_w3_ggm_audit.rs` computes `delta_used` and `inv_delta` for 208 configurations
-(the 2026-10-11 audit). The proposed `sggm_census` bin is a productisation: the corrected
-definition, session-record arms, an exponent field, provenance, and a `--check` mode that
-regression-tests every overlapping row against
-`research/lit2026_w3_ggm_audit_20261011/reports/run-20261011T2012Z/table.json`.
+- `cargo test --bin sggm_census`: **7 passed**, 0 failed.
+- `sggm_census --check`: **exit 0**; 8 checks, all `ok`. The `audit_table` check matches
+  **116/116** overlapping ids against the golden
+  `research/lit2026_w3_ggm_audit_20261011/reports/run-20261011T2012Z/table.json` on
+  `delta_used` and `inv_delta` to 1e-12 (208 audit rows); the `manual_arithmetic` check
+  reproduces the fp10 and prime20 by-hand values; the session/yields checks match row for
+  row.
 
-## Dry run over committed records (derived by the spec author, not recomputed here)
+## First census
 
-- 122 leaderboard recipes, 116 measurable: **0 primary kills**; 44 rows sit at the `delta = 1`
-  cap and 72 below it; the smallest `1/delta` is 1.0 and the largest 437.8. Nine batch rows are
-  tagged `batch_secondary`.
-- Of six direct-record session arms, **five are killed**: `ic-p20-glv` and all four
-  `koblitz17-algebraic` arms; `ic-p20-abscissa` is permissive.
-- Independent check: `records.jsonl` and `data.json` both give 22,946 attempts and 82 relations
-  for `ic-p20-abscissa` after excluding warmups; the hand calculation gives
-  `delta_used = 0.003812050274969`, `1/delta = 262.326`, and the `fp10` row matches the audit's
-  `0.07897934386391253` / `12.66153846153846` exactly.
+| field | value |
+|:--|:--|
+| rows | 122 (116 leaderboard + 6 sessions) |
+| kills | 5 (all session arms; 0 leaderboard) |
+| permissive | 72 |
+| vacuous | 36 |
+| batch-secondary | 9 |
+| provisional / censored-zero / no-data | 0 / 0 / 0 |
 
-## What it changes
+The 5/6 session kills and the 0 leaderboard kills reproduce the spec's dry run (§3.5).
 
-The kill test bites on small-base exploratory arms, not on the leaderboard rows, which is the
-opposite of what "cheapest kill test for every IC row" suggested. The instrument is nearly built;
-the remaining work is the bin itself plus the corrected definition.
+## Recorded deviations from the spec
 
-## Limits
+1. **Session status.** §4.3 keeps only the success-status rows, but §3.2/§4.8 require six
+   arms and the two `koblitz17-algebraic` arms are committed as `exhausted` (200 attempts,
+   0 relations). The bin accepts the success status or `exhausted` when both counters are
+   present and flags `record_status_exhausted`. Filtering them would leave four arms and
+   three kills, contradicting `summary.kills = 5`.
+2. **Session scan universe.** The session reader is scoped to
+   `research/ecbench_factor_bases_20261013/sessions/` to preserve the landed 122-row
+   default; a whole-`research/` scan would pull in later ecbench arms.
+3. **`mapping_assumption`.** Stated once in `definitions.mapping_assumption` rather than
+   as a per-row flag (the spec's sample row has `flags: []`).
+4. **Yield mirror.** Equal mirror rows are skipped by default; `--check-overlap` keeps them
+   with a `mirror_duplicate` flag; disagreements keep both with `source_disagreement`.
 
-One agent's reading at `crypto` `c85b2ff` (2026-11-25) and GitHub `main` on 2026-12-02; the
-dry-run numbers are derived from the committed `table.json` and were not independently
-recomputed here; the census is not built.
+## Reproduction
+
+```text
+cargo build --bin sggm_census
+target/debug/sggm_census --check --out research/sggm_census_20261201/check-20261202.json
+target/debug/sggm_census --format table
+```
+
+Built and run at `c8bcaecacef` (the `--check` snapshot records the commit; `repo.dirty` is
+true there because the bin was still untracked at run time).

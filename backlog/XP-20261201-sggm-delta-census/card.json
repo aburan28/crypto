@@ -7,7 +7,7 @@
     "verified-tooling survey lane"
   ],
   "status": "draft",
-  "status_note": "Draft, specification landed: research/sggm_census_20261201/SPEC.md (1,323 lines) corrects the definition (delta is a fraction; delta = max(delta_capacity, f); 1/delta vs sqrt(N)) and shows most of T23 already exists in examples/lit2026_w3_ggm_audit.rs (delta_used, 208 configurations). Remaining: the sggm_census bin, session-record arms, the --check regression, and an independent recomputation of the dry-run rows. The census is not built.",
+  "status_note": "Draft, specification landed: research/sggm_census_20261201/SPEC.md (1,323 lines) corrects the definition (delta is a fraction; delta = max(delta_capacity, f); 1/delta vs sqrt(N)) and shows most of T23 already exists in examples/lit2026_w3_ggm_audit.rs (delta_used, 208 configurations). Remaining: the sggm_census bin, session-record arms, the --check regression, and an independent recomputation of the dry-run rows. The census is now built: src/bin/sggm_census.rs (7 unit tests pass); --check matches 116/116 overlapping ids to 1e-12 and exits 0; the first census has 122 rows (116 leaderboard + 6 session), 5 kills (all session), 72 permissive, 36 vacuous, 9 batch-secondary, reproducing the dry run's 0 leaderboard kills and 5/6 session arms. Four recorded deviations (session status, scan scope, mapping_assumption placement, mirror dedup) are in research/sggm_census_20261201/README.md.",
   "blocked_on": [
     "note:The EC statement of ePrint 2026/384 is unextracted (the thesaurus, structure section); the census needs the arm list and each arm's committed relation records."
   ],
