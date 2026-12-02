@@ -1451,6 +1451,13 @@ The null changes only the global wiring of interior ports while preserving the v
     only for the pinned Lean specialization. `lake build
     MachinePrimeHowellRowBound` completes 9,705 jobs and the full scoped proof
     gate reports `PASS 808 thm 0 trusted`. [pcc:unverified]
+    The output theorem is existential over successful seeds. It does not
+    instantiate the separate expected-two-trials result:
+    `machineRoundSpec_primeOrder_retry_bound` requires `s>=8`, shift range
+    `16*B`, and `16*B<=N`. End-to-end assembly using that retry theorem must
+    apply the existing general eager bounds at eight rows (coefficient
+    `36*8+6 = 294`) and use the matching draw budget. The four-row conditional
+    adapter retains its separate retry premise.
 45. **Kernel-checked 2026-11-30:** `MachinePrimeModularGates` implements the
     formerly abstract prime-field multiplication price with fixed-width
     Boolean circuits. A modular addition costs exactly `14*w` emitted gates;
