@@ -1,9 +1,9 @@
 # S5 special resultants: full scalar recurrence at base four
 
-**Date:** 2026-12-02  
-**Result PR:** [#6602](https://github.com/isogeny-labs/crypto/pull/6602)  
+**Date:** 2026-12-02<br>
+**Result PR:** [#6602](https://github.com/isogeny-labs/crypto/pull/6602)<br>
 **Standing:** `PCC-20261202-0a7032` is `unverified`; all measurements below are
-`[pcc:unverified]`.  
+`[pcc:unverified]`.<br>
 **Scope:** one frozen deterministic diagnostic over the public Prime31 fixture.
 This is not a speed claim, a universal lower bound, or an overall ECDLP
 verdict.
@@ -213,4 +213,3 @@ the shared research KB was unavailable during protocol review.
   Resultants*, <https://cs.uwaterloo.ca/~eschost/publications/BoFlSaSc05.pdf>.
 - Bostan, Jeannerod, and Schost, *Solving structured linear systems with large
   displacement rank*, <https://cs.uwaterloo.ca/~eschost/publications/tcs.pdf>.
-
