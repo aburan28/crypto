@@ -46,6 +46,18 @@ Every generic arm has the same ℓ_fd at every target; the special arms differ o
 satisfiable cell (−1). The j-class effect is null on the matched-generic panel, not only on the
 single-curve first pass. The m = 3 cells remain the single-curve panel from the first pass.
 
+## Matched-generic panel, m = 3 (2026-12-02)
+
+Same panel at m = 3, p = 1009, z = 1, three generics per special curve:
+
+| cell | j = 0 | j = 1728 | generic0 | generic1 | generic2 |
+|:--|:--|:--|:--|:--|:--|
+| B = 6 | 18 | 18 | 18 | 18 | 18 |
+| B = 8 | 20 | 20 | 20 | 20 | 20 |
+
+Peak deficits are 413–420 across the eight B = 8 arms. The m = 3 panel is null as well: the
+first-fall degree does not depend on the j-class at matched order.
+
 ## Scope
 
 One curve per class per prime for the m = 2 cells, one target for the m = 3, B = 8 cell; two
