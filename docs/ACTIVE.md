@@ -1262,4 +1262,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Audit and publish compiled array label parser, decoder costs and collector selection refinement (Codex, started 2026-12-02, branch codex/ecdlp-parser-refinement-20261202; PR #6548; full audit passed and publication verified).
 
-- [ ] Compile and refine whole-witness parsing with output and source costs (33 named laws; focused build and full audit passed; publication in progress).
+- [x] Compile and refine whole-witness parsing with output and source costs (33 named laws; focused build and full audit passed; [PR #6549](https://github.com/isogeny-labs/crypto/pull/6549)).
