@@ -56,6 +56,13 @@ maps rational points to rational points, and has kernel inside `J[2]`) are
 hypotheses, not proved; see the fidelity table in `lean/PROOF_MAP.md`.
 Standing `[pcc:unverified]`.
 
+pcc claim `PCC-20261202-e9c501` (`kind: theorem`, `claim_type: data`) binds
+both genus-3 endpoints by statement hash and pins `lean/PROOF_MAP.md` and
+`lean/RECEIPT.md` by SHA-256. It becomes citable as `[pcc:ID]` once the
+`sign` job on `main` has signed its verdict; until then, cite it as
+`[pcc:unverified]`. The general laws are proposed upstream as
+`CryptoLean.Group.KernelTransport` in crypto-lean PR #49.
+
 ## Files
 
 ```
