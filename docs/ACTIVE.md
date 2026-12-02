@@ -1279,4 +1279,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Integrate initialized scheduled driver history-record execution (Codex, 2026-12-02; [PR #6563](https://github.com/isogeny-labs/crypto/pull/6563); 15 named laws; focused build and 2,555-declaration audit passed).
 
-- [ ] Integrate charged staged-driver history production (Codex, started 2026-12-02, branch codex/ecdlp-history-producer-20261202; 25 named laws; focused build and full audit passed; publication in progress).
+- [x] Integrate charged staged-driver history production (Codex, completed 2026-12-02, branch codex/ecdlp-history-producer-20261202, PR #6578; 25 named laws; focused build and full audit passed: 2,585 declarations, zero trusted exceptions).
