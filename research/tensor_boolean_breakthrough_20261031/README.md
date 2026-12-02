@@ -947,7 +947,7 @@ Theorems used as stated are Nat.pow_le_of_le_log, lt_pow_succ_log_self,
 log_le_self, pow_log_le_add_one, eval_iter, eval_pow2, B_pow2, B_ifLt and
 cost_le_of_Bdd. The object is a composition of existing expression constructors,
 not a new evaluator or syntax. The six-law scratch assembly passes, including
-exact evaluation and actual cost. Integrated build passes 9,719 jobs; all six named axiom checks use only standard axioms. Full strict audit is pending.
+exact evaluation and actual cost. Integrated build passes 9,719 jobs; all six named axiom checks use only standard axioms. Combined full strict audit PASS 2119 on a0da952648b26cc13271fc48d59b252df0fc6849: zero failures or trusted native proofs, all twelve new named laws and two generated equations, no removals from PASS 2105.
 
 | Declaration | Kind / owner | Inheritance and first consumer |
 | --- | --- | --- |
@@ -969,8 +969,8 @@ study. The step's evaluation rewriting is factored into one shared law.
 
 | Claim | Lean theorem | Scope difference / remaining work | Receipt |
 | --- | --- | --- | --- |
-| Exact base-two logarithm | eval_log2E | Natural input in scalar zero, including zero; no field-specific assumption | Complete scratch probe, build (9719 jobs) and six named axiom checks pass; full audit pending |
-| Fixed polynomial source cost | log2E_cost_polynomial | Polynomial in numeric input, not its bit length; full formula and input bounds remain open | Complete scratch probe, build (9719 jobs) and six named axiom checks pass; full audit pending |
+| Exact base-two logarithm | eval_log2E | Natural input in scalar zero, including zero; no field-specific assumption | Complete scratch probe, build (9719 jobs) and six named axiom checks pass; combined full audit PASS 2119 |
+| Fixed polynomial source cost | log2E_cost_polynomial | Polynomial in numeric input, not its bit length; full formula and input bounds remain open | Complete scratch probe, build (9719 jobs) and six named axiom checks pass; combined full audit PASS 2119 |
 
 The pinned Lean 4.35.0 and dependency revisions are unchanged. No proof limits,
 axioms, or native proof trust are added. The original passing semantic probe
@@ -992,7 +992,7 @@ The structures above are Ex, Ex.Bdd and NetFamily.ePoly. Existing theorems used
 as stated are eval_lett, eval_log2E, log2E_bdd, B_lett, B_add, B_mul and
 cost_le_of_Bdd. ePolyE is a direct composition of add/mul/lett with log2E;
 its logarithm argument is the original `mb+16*n+K+g+nodes(n)+64`.
-The complete six-law scratch probe and integrated build (9720 jobs) pass. All six named axiom checks use only standard axioms; full strict audit is pending.
+The complete six-law scratch probe and integrated build (9720 jobs) pass. All six named axiom checks use only standard axioms; combined full strict audit PASS 2119 on a0da952648b26cc13271fc48d59b252df0fc6849.
 No existing expression for this formula was found in the pinned owner or study.
 
 | Declaration | Kind / owner | Inheritance and consumer |
@@ -1014,15 +1014,18 @@ logarithm binding is handled once in the two generic laws above.
 
 | Claim | Lean theorem | Scope difference / remaining work | Receipt |
 | --- | --- | --- | --- |
-| Exact original ePoly formula | eval_ePolyE_family | Input register 4 must equal nodes(n); input computation excluded | Complete scratch probe, build (9720 jobs) and six named axiom checks pass; full audit pending |
-| Fixed polynomial source cost | ePolyE_cost_polynomial | Polynomial in numeric input envelope R; full schedule and input bounds still open | Complete scratch probe, build (9720 jobs) and six named axiom checks pass; full audit pending |
+| Exact original ePoly formula | eval_ePolyE_family | Input register 4 must equal nodes(n); input computation excluded | Complete scratch probe, build (9720 jobs) and six named axiom checks pass; combined full audit PASS 2119 |
+| Fixed polynomial source cost | ePolyE_cost_polynomial | Polynomial in numeric input envelope R; full schedule and input bounds still open | Complete scratch probe, build (9720 jobs) and six named axiom checks pass; combined full audit PASS 2119 |
 
 Lean 4.35.0 and pinned dependencies are unchanged. Both failed scratch attempts
 are preserved: an incorrect update-lemma name and tactic grouping during
 conjunction splitting. Neither changed the statement, expression or bound.
 The earlier logarithm full audit was interrupted by a workspace restart; its
-partial logs are preserved. The restarted full gate will cover both modules
-and compare against the completed PASS 2105 inventory.
+partial logs are preserved. The restarted full gate covers both modules and passes 2119 declarations,
+with no removals from the completed PASS 2105 inventory. All 15 completed logs
+are archived with checked member hashes in
+`/workspace/scratch/exponent-combined-proof-gate-logs.tar.gz`; the inventory
+delta is `exponent-combined-audit-delta.json` in the same directory.
 
 ## Outcome
 
