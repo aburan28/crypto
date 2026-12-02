@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Test whether the rank-15 actual S5 polar retains bounded Toeplitz/Hankel displacement generators through the first norm-one-torus special resultant and a subquadratic second elimination; require an explicit one-target recurrence with growth base below 4, exact witness/miss replay, and no pair tensor, S3 oracle, or cross-target amortization (Codex, started 2026-12-02, branch codex/pplus-s5-special-resultant-20261202)
+
 - [x] Establish a 10× complete single-target advantage over matched native F4 for the public M31 S3 resultant panel (Codex, completed 2026-12-02; nine planted and nine miss fresh processes, same seed 11781661, minimum paired ratio 365.14×; source-pinned completed prefix-sliced formulation; PR #6528)
 - [x] pcc claim for the genus-3 two-point reduction Lean proof: `PCC-20261202-e9c501` (`kind: theorem`, `claim_type: data`) binds `TwoPointReduction.dlog_transfer_iff_two_odd` and `card_map_two_odd` by statement hash and pins `lean/PROOF_MAP.md` and `lean/RECEIPT.md`; local `pcc verify` exit 0 with both Lean bindings passing the proof gate; standing waits for the `sign` job on `main` (Claude Code, started and completed 2026-12-02, branch aburan28/zen-curie-krcrbw, registration PR #6526 merged; this line and the ticked Lean line below were restored after commit 1eae3434b0 rewrote ACTIVE.md from a stale copy) [pcc:unverified]
 
