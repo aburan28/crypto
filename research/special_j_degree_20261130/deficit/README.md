@@ -32,6 +32,20 @@ j = 1728 curves' smaller `S₃`/`S₄` supports change neither `ℓ_fd` nor its 
 sizes. This is the protocol's null outcome on the cells run; the lead's remaining premise is
 therefore not supported by either instrument (degree or counted F4 cost).
 
+## Matched-generic panel (2026-12-02)
+
+The 2026-12-02 panel uses **three** matched generic curves per special curve (the protocol's
+requirement) at p = 1009 and 10,007, m = 2, B = 6 and 8, z = 1, 2, 3 — 96 cells:
+
+| cell | j = 0 | j = 1728 | generic0 | generic1 | generic2 |
+|:--|:--|:--|:--|:--|:--|
+| B = 6, both primes | 13, **12** (z = 2, SAT), 13 | **12** (z = 1, SAT), 13, 13 | 13, 13, 13 | 13, 13, 13 | 13, 13, 13 |
+| B = 8, both primes | 17, **16** (z = 2, SAT), 17 | **16** (z = 1, SAT), 17, 17 | 17, 17, 17 | 17, 17, 17 | 17, 17, 17 |
+
+Every generic arm has the same ℓ_fd at every target; the special arms differ only on the
+satisfiable cell (−1). The j-class effect is null on the matched-generic panel, not only on the
+single-curve first pass. The m = 3 cells remain the single-curve panel from the first pass.
+
 ## Scope
 
 One curve per class per prime for the m = 2 cells, one target for the m = 3, B = 8 cell; two
