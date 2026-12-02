@@ -7,15 +7,18 @@
     "verified-tooling survey lane"
   ],
   "status": "draft",
-  "status_note": "Draft. Needs a 128-256 GB host and the positive sparse relation-finder panel from the thesaurus (prime-field section B rank 1). The m = 3 N = 18 run used 96% of 14 GB; the m = 8 N-ladder is flat at 7 for N = 8-11 and then censored. TODO: pick the host, freeze the protocol.",
+  "status_note": "Draft, feasibility probe 2026-12-01/02: NO-GO on a 48 GiB host. The deciding degree-8 F4 round died at 99.6 GiB in the only recorded attempt (msolve 0.6.5, 398,409 degree-8 pairs); the native projection is 133–146 GB. A deciding run needs >=128 GiB (256 recommended). Measured N=15 control: 332.7 s, 3.79 GiB, D=7, reproducing the committed control; N=21 probes reached three degree-7 rounds at ~7 GiB and were killed before degree 8. Item-03's '5 GB degree-8 rounds' is m=4 N=20, not m=3 N=21. Report: research/pkm_tower_m8_20261201/REPORT.md.",
   "blocked_on": [
-    "hw:>128 GB RAM host (EKS or a large local machine)",
-    "note:The thesaurus's heatmap and the chase disagree on D(8,3): 9 would beat rho, >= 10 would not (prime-field section D item 4)."
+    "hw:>=128 GiB RAM (256 GiB recommended; >=192 GiB for one native f4_fp_tower process)",
+    "note:The N=21 degree-8 round needs ~100 GiB measured; a 48 GiB host cannot decide the cell."
   ],
   "links": {
     "lead": "research/summation_polynomial_alternatives_20261130/ADDENDUM_lab_thesaurus_20261201.md",
     "notes": [
-      "research/summation_polynomial_alternatives_20261130/ADDENDUM_lab_thesaurus_20261201.md"
+      "research/pkm_tower_m8_20261201/README.md",
+      "research/pkm_tower_m8_20261201/REPORT.md",
+      "research/ic_next10_20261014/03-pkm-degree/README.md",
+      "research/pkm_m3_n21_msolve_20261018/RESULTS.md"
     ]
   },
   "question": "At m = 8, does the Kummer T2 tower's solving degree D(8,3) equal 9 (exponent about 0.43, which would beat rho) or at least 10 (exponent >= 0.65)?",
