@@ -1266,4 +1266,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Integrate canonical tagged-answer parsing and accepted-position source contracts (33 named laws; focused build and full audit passed; PR #6550, https://github.com/isogeny-labs/crypto/pull/6550).
 
-- [ ] Compose stored-history parsing and accepted-position execution (Codex, started 2026-12-02, branch codex/ecdlp-history-pipeline-20261202; 28 named laws; focused build and full audit passed; publication in progress).
+- [x] Compose stored-history parsing and accepted-position execution — [PR #6551](https://github.com/isogeny-labs/crypto/pull/6551), 28 named laws; full audit passed 2537 declarations with zero trusted exceptions.
