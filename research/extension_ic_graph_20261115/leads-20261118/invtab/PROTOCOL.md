@@ -112,6 +112,11 @@ with the SOURCES check disabled and the target count set to 1. It covered the
 build, the gates and the extraction. Its data is discarded, and t0000 is
 remeasured in the frozen run.
 
+- All three gates passed on t0000. The analysis step stopped at its 128-target
+  assertion, as expected for a one-target smoke test.
+- After the smoke build, only comments in `patch_invtab.py` changed: the
+  wording of the table-build charge.
+
 ## 7. Commands
 
 ```
