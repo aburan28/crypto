@@ -1,0 +1,551 @@
+name: LFD prime-field coupled divisors
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - .github/workflows/lfd-pf-coupled-divisors.yml
+      - taskq/deploy/eks-karpenter/lfd-pf-coupled-divisors/**
+      - taskq/deploy/eks-karpenter/submit-job
+      - taskq/deploy/eks-karpenter/README.md
+      - research/lfd_pf_coupled_divisors_20261202/**
+      - examples/lfd_pf_coupled_divisors.rs
+      - src/cryptanalysis/coupled_divisors_bench.rs
+  workflow_dispatch:
+    inputs:
+      metadata_revision:
+        description: Exact published 40-hex metadata revision; blank uses this main-branch workflow revision
+        type: string
+        default: ''
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /taskq/deploy/eks-karpenter/lfd-pf-coupled-divisors/
+            /taskq/deploy/eks-karpenter/submit-job
+      - name: Check fixed runner and artifact contracts
+        run: |
+          set -euo pipefail
+          mode=taskq/deploy/eks-karpenter/lfd-pf-coupled-divisors
+          bash -n "$mode/build-bundle" "$mode/run" "$mode/verify-artifacts" \
+            "$mode/publish-image" "$mode/rustc-shim" "$mode/test-run.sh"
+          bash "$mode/test-run.sh"
+          image=104186811093.dkr.ecr.us-east-2.amazonaws.com/isolab/tasks@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          taskq/deploy/eks-karpenter/submit-job --image "$image" --name lfd-contract \
+            --cpu 4 --memory 16Gi --seconds 1800 --retries 0 --isolation-profile l2 \
+            --instance-type m8a.2xlarge --dry-run -- \
+            /opt/isolab/lfd-pf-coupled-divisors/run \
+            0123456789abcdef0123456789abcdef01234567 \
+            aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+            > "$RUNNER_TEMP/lfd-manifest.json"
+          jq -e '.spec.backoffLimit==0 and .spec.activeDeadlineSeconds==1800
+            and (.spec.template.spec |
+              .nodeSelector["isolab.dev/pool"]=="cpu-l2-spot"
+              and .nodeSelector["isolab.dev/cpu-isolation"]=="v6"
+              and .nodeSelector["node.kubernetes.io/instance-type"]=="m8a.2xlarge"
+              and any(.tolerations[]; .key=="isolab.dev/measurement" and .value=="l2")
+              and .containers[0].resources.requests==.containers[0].resources.limits
+              and .containers[0].resources.requests.cpu=="4"
+              and .containers[0].resources.requests.memory=="16Gi")' \
+            "$RUNNER_TEMP/lfd-manifest.json" >/dev/null
+
+  build:
+    needs: contracts
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ${{ vars.ISOLAB_BUILD_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      METADATA_REVISION: ${{ inputs.metadata_revision || github.sha }}
+    steps:
+      - name: Validate exact metadata identity
+        run: '[[ "$METADATA_REVISION" =~ ^[a-f0-9]{40}$ ]]'
+      - name: Check out trusted build tooling
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: control
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            taskq/deploy/eks-karpenter/lfd-pf-coupled-divisors
+      - name: Check out exact frozen metadata
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.METADATA_REVISION }}
+          path: metadata
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/lfd-pf-coupled-divisors.yml
+            /taskq/deploy/eks-karpenter/lfd-pf-coupled-divisors/
+            /taskq/deploy/eks-karpenter/submit-job
+            /taskq/deploy/eks-karpenter/README.md
+            /research/lfd_pf_coupled_divisors_20261202/
+      - name: Resolve the protocol-pinned instrument commit
+        id: freeze
+        run: |
+          set -euo pipefail
+          protocol=metadata/research/lfd_pf_coupled_divisors_20261202/protocol.json
+          revision=$(jq -er '.freeze.commit' "$protocol")
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          jq -e --arg revision "$revision" \
+            --arg amendment "pre-data-l2-floor-and-memory-fit-20261202" '
+            .schema=="experiment.protocol/v1"
+            and .protocol_id=="lfd-pf-coupled-divisors-pilot-v1"
+            and .freeze.status=="frozen" and .freeze.filed_before_affected_data==true
+            and all(.arms[]; .instrument.commit==$revision)
+            and any(.amendments[]; (.id // .amendment_id)==$amendment)' "$protocol" >/dev/null
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - name: Check out exact protocol-pinned instrument
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ steps.freeze.outputs.revision }}
+          path: instrument
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Cargo.toml
+            /Cargo.lock
+            /src/
+            /examples/
+      - name: Materialize the complete native instrument closure
+        working-directory: instrument
+        run: >-
+          ../control/scripts/sparse-checkout.sh apply --profile minimal
+          --path crates
+          --path isogeny_algos
+          --path tools/factor-base
+          --path tools/volcano-cli
+          --path research/pencil_large_prime_20261029
+      - name: Install the pinned static Rust toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends file musl-tools time
+          rustup toolchain install 1.99.1 --profile minimal --target x86_64-unknown-linux-musl
+      - name: Build exact static instrument without AWS credentials
+        run: |
+          control/taskq/deploy/eks-karpenter/lfd-pf-coupled-divisors/build-bundle \
+            metadata instrument "$METADATA_REVISION" "$RUNNER_TEMP/lfd-pf-coupled-build"
+      - name: Retain complete two-commit build closure and build costs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lfd-pf-coupled-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lfd-pf-coupled-build
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  experiment:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ${{ vars.ISOLAB_ACTIONS_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      METADATA_REVISION: ${{ inputs.metadata_revision || github.sha }}
+      AWS_REGION: ${{ vars.ISOLAB_AWS_REGION }}
+      ISOLAB_BUCKET: ${{ vars.ISOLAB_RESULTS_BUCKET }}
+      ISOLAB_CODEBUILD_PROJECT: ${{ vars.ISOLAB_CODEBUILD_PROJECT }}
+      ISOLAB_IMAGE_REPOSITORY: ${{ vars.ISOLAB_IMAGE_REPOSITORY }}
+      ISOLAB_CLIENT_OUTPUT: ${{ github.workspace }}/lfd-pf-coupled-launch-output
+    steps:
+      - name: Check out trusted launch and checkpoint tooling
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: control
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/lfd-pf-coupled-divisors.yml
+            /scripts/
+            /taskq/deploy/eks-karpenter/
+      - name: Check out exact checkpoint metadata closure
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.METADATA_REVISION }}
+          path: checkpoint-metadata
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/lfd-pf-coupled-divisors.yml
+            /taskq/deploy/eks-karpenter/lfd-pf-coupled-divisors/
+            /taskq/deploy/eks-karpenter/submit-job
+            /taskq/deploy/eks-karpenter/README.md
+            /research/lfd_pf_coupled_divisors_20261202/
+      - name: Resolve the checkpoint instrument identity
+        id: checkpoint_freeze
+        run: |
+          set -euo pipefail
+          revision=$(jq -er '.freeze.commit' \
+            checkpoint-metadata/research/lfd_pf_coupled_divisors_20261202/protocol.json)
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - name: Check out exact checkpoint instrument closure
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ steps.checkpoint_freeze.outputs.revision }}
+          path: checkpoint-instrument
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Cargo.toml
+            /Cargo.lock
+            /src/
+            /examples/
+      - name: Materialize exact checkpoint instrument inputs
+        working-directory: checkpoint-instrument
+        run: >-
+          ../control/scripts/sparse-checkout.sh apply --profile minimal
+          --path crates
+          --path isogeny_algos
+          --path tools/factor-base
+          --path tools/volcano-cli
+          --path research/pencil_large_prime_20261029
+      - name: Download exact tested bundle
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: lfd-pf-coupled-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lfd-pf-coupled-build
+      - name: Require metadata tooling to match this trusted workflow revision
+        run: |
+          set -euo pipefail
+          mode=taskq/deploy/eks-karpenter/lfd-pf-coupled-divisors
+          for name in build-bundle run verify-artifacts rustc-shim deployment-amendment.json Dockerfile publish-image RESUME.md test-run.sh; do
+            cmp "control/$mode/$name" "checkpoint-metadata/$mode/$name"
+          done
+          cmp control/.github/workflows/lfd-pf-coupled-divisors.yml \
+            checkpoint-metadata/.github/workflows/lfd-pf-coupled-divisors.yml
+      - name: Install publisher tools when absent
+        run: |
+          set -euo pipefail
+          if [[ ! -x /usr/bin/time ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends time
+          fi
+          if ! command -v aws >/dev/null; then
+            curl --fail --silent --show-error --location \
+              https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip \
+              -o "$RUNNER_TEMP/awscliv2.zip"
+            unzip -q "$RUNNER_TEMP/awscliv2.zip" -d "$RUNNER_TEMP/awscli-install"
+            sudo "$RUNNER_TEMP/awscli-install/aws/install"
+          fi
+      - name: Record and require the exact GitHub OIDC subject
+        env:
+          EXPECTED_OIDC_SUB: repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/lfd-pf-coupled-receipts"
+          mkdir -p "$receipts"
+          response=$(curl --fail --silent --show-error \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com")
+          token=$(jq -er .value <<<"$response")
+          payload=${token#*.}
+          payload=${payload%%.*}
+          payload=${payload//-/+}
+          payload=${payload//_/\/}
+          case $((${#payload} % 4)) in
+            0) ;;
+            2) payload="${payload}==" ;;
+            3) payload="${payload}=" ;;
+            *) echo 'invalid OIDC JWT payload length' >&2; exit 1 ;;
+          esac
+          printf '%s' "$payload" | base64 --decode | jq -e \
+            '{iss,aud,sub,repository,repository_id,repository_owner,
+              repository_owner_id,ref,sha,event_name,workflow_ref,
+              job_workflow_ref,runner_environment}' > "$receipts/oidc-claims.json"
+          jq -e --arg subject "$EXPECTED_OIDC_SUB" '
+            .iss=="https://token.actions.githubusercontent.com"
+            and .aud=="sts.amazonaws.com" and .sub==$subject
+            and .repository=="isogeny-labs/crypto" and .ref=="refs/heads/main"' \
+            "$receipts/oidc-claims.json" >/dev/null
+      - name: Obtain temporary AWS credentials for checkpoint and admission
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          role-to-assume: ${{ vars.ISOLAB_TRIGGER_ROLE_ARN }}
+          role-session-name: lfd-coupled-checkpoint-${{ github.run_id }}
+          role-duration-seconds: 7200
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+      - name: Checkpoint both exact published source closures
+        env:
+          INSTRUMENT_REVISION: ${{ steps.checkpoint_freeze.outputs.revision }}
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/lfd-pf-coupled-receipts"
+          build="$RUNNER_TEMP/lfd-pf-coupled-build"
+          test "$(git -C checkpoint-metadata rev-parse HEAD)" = "$METADATA_REVISION"
+          test "$(git -C checkpoint-instrument rev-parse HEAD)" = "$INSTRUMENT_REVISION"
+          (cd checkpoint-metadata && sha256sum -c "$build/metadata-source.sha256") \
+            > "$receipts/metadata-source-readback.txt"
+          (cd checkpoint-instrument && sha256sum -c "$build/instrument-source.sha256") \
+            > "$receipts/instrument-source-readback.txt"
+          metadata_paths=()
+          while read -r _ path; do metadata_paths+=(--path "$path"); done < "$build/metadata-source.sha256"
+          (cd checkpoint-metadata && python3 ../control/taskq/deploy/eks-karpenter/check-experiment-git \
+            --repository "$GITHUB_REPOSITORY" "${metadata_paths[@]}") \
+            > "$receipts/metadata-publication.json"
+          instrument_paths=()
+          while read -r _ path; do instrument_paths+=(--path "$path"); done < "$build/instrument-source.sha256"
+          (cd checkpoint-instrument && python3 ../control/taskq/deploy/eks-karpenter/check-experiment-git \
+            --repository "$GITHUB_REPOSITORY" "${instrument_paths[@]}") \
+            > "$receipts/instrument-publication.json"
+          cd checkpoint-metadata
+          git update-ref refs/remotes/origin/checkpoint-source "$METADATA_REVISION"
+          install -d -m755 .resume
+          install -m644 ../control/taskq/deploy/eks-karpenter/lfd-pf-coupled-divisors/RESUME.md \
+            .resume/RESUME.md
+          # shellcheck disable=SC2016 # Backticks are literal Markdown.
+          printf '\nWorkflow run: `%s/%s`; metadata: `%s`; instrument: `%s`.\n' \
+            "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$METADATA_REVISION" "$INSTRUMENT_REVISION" \
+            >> .resume/RESUME.md
+          CHECKPOINT_AWS_PROFILE=github-oidc-ambient \
+          CHECKPOINT_AWS_REGION="$AWS_REGION" CHECKPOINT_BUCKET="$ISOLAB_BUCKET" \
+          CHECKPOINT_PREFIX=checkpoints \
+          CHECKPOINT_SESSION="github-actions-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            ../control/scripts/checkpoint.sh gate
+          install -m644 .resume/.last-push "$receipts/checkpoint.txt"
+          grep -F "s3://$ISOLAB_BUCKET/checkpoints/" "$receipts/checkpoint.txt"
+      - name: Require live budget and L2-pool headroom before spending
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/lfd-pf-coupled-receipts"
+          control/taskq/deploy/eks-karpenter/read-budget-telemetry.sh "$receipts/budget"
+          for budget in isolab-daily-cost-100 spot-experiments-daily-25 isolab-monthly-account-cost; do
+            jq -e '.BudgetLimit.Unit=="USD" and
+              ((.BudgetLimit.Amount|tonumber)-(.CalculatedSpend.ActualSpend.Amount|tonumber) >= 3)' \
+              "$receipts/budget/$budget.json" >/dev/null
+          done
+          aws eks update-kubeconfig --name isolab --region us-east-2 --alias isolab
+          control/scripts/isolab_pool_check.sh --cpu 4 --memory 16Gi --pool cpu-l2-spot \
+            --save "$receipts/pool.json" --json > "$receipts/pool-verdict.json"
+          jq -e '.fits==true' "$receipts/pool-verdict.json" >/dev/null
+          jq -n --arg checked "$(date -u +%FT%TZ)" \
+            '{schema:"lfd-pf-coupled-divisors-preflight-admission/v1",checked_at:$checked,
+              attempt_cap_usd:2.00,budget_headroom_floor_usd:3.00,
+              cpu:4,memory:"16Gi",seconds:1800,retries:0,isolation_profile:"l2",
+              instance_type:"m8a.2xlarge",pool:"cpu-l2-spot",
+              amendment:"pre-data L2 floor and allocatable-memory correction",
+              budget_receipts_verified:true,pool_receipt_verified:true,admitted:true}' \
+            > "$receipts/preflight-admission.json"
+      - name: Publish exact digest-pinned coupled-divisor image
+        run: |
+          control/taskq/deploy/eks-karpenter/lfd-pf-coupled-divisors/publish-image \
+            "$RUNNER_TEMP/lfd-pf-coupled-build" "$METADATA_REVISION" \
+            "$RUNNER_TEMP/lfd-pf-coupled-receipts/image.json"
+      - name: Prepare one fixed zero-retry L2 command request
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/lfd-pf-coupled-receipts"
+          image=$(jq -er .image_uri "$receipts/image.json")
+          build=$(jq -er .build_info_sha256 "$receipts/image.json")
+          protocol=$(jq -er .protocol_sha256 "$receipts/image.json")
+          instrument=$(jq -er .instrument_revision "$receipts/image.json")
+          jq -n --arg name "gh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-lfd-coupled" \
+            --arg image "$image" --arg metadata "$METADATA_REVISION" --arg instrument "$instrument" \
+            --arg build "$build" --arg protocol "$protocol" \
+            '{schema:"isolab.eks.command-request/v1",
+              job:{job_name:$name,image:$image,
+                command:["/opt/isolab/lfd-pf-coupled-divisors/run",$metadata,$build],
+                cpu:4,memory:"16Gi",seconds:1800,isolation_profile:"l2",
+                instance_type:"m8a.2xlarge",retries:0,wait_seconds:300},
+              provenance:{harness:"github-actions",source_revision:$instrument,
+                study:"lfd_pf_coupled_divisors_20261202",protocol_sha256:$protocol,
+                note:("Exact instrument "+$instrument+" with later metadata "+$metadata+
+                  "; one scientific CPU pinned inside a four-CPU L2 request; pre-data m8a allocatable-memory amendment; USD 2 cap; no resubmission.")}}' \
+            > "$receipts/request.json"
+      - name: Refresh AWS credentials immediately before the only launch
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          role-to-assume: ${{ vars.ISOLAB_TRIGGER_ROLE_ARN }}
+          role-session-name: lfd-coupled-launch-${{ github.run_id }}
+          role-duration-seconds: 7200
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+      - name: Launch the fixed L2 command Job exactly once
+        id: lfd_launch
+        continue-on-error: true
+        run: |
+          control/taskq/deploy/eks-karpenter/remote/launch-remote-command \
+            "$RUNNER_TEMP/lfd-pf-coupled-receipts/request.json"
+      - name: Preserve initial client and server launcher receipts
+        if: always()
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/lfd-pf-coupled-receipts"
+          mkdir -p "$receipts/launch-client" "$receipts/launch-server"
+          [[ ! -d "$ISOLAB_CLIENT_OUTPUT" ]] || cp -R "$ISOLAB_CLIENT_OUTPUT/." "$receipts/launch-client/"
+          initial="$receipts/launch-client/result.json"
+          [[ -f "$initial" ]] || exit 0
+          uri=$(jq -er .receipt_uri "$initial")
+          aws s3 cp "$uri" "$receipts/launch-server/" --recursive --only-show-errors
+      - name: Poll the same Job with read-only status requests
+        if: always()
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/lfd-pf-coupled-receipts"
+          initial="$receipts/launch-client/result.json"
+          [[ -f "$initial" ]] || exit 0
+          cp "$initial" "$receipts/final-result.json"
+          state=$(jq -r .state "$initial")
+          [[ "$state" == active || "$state" == submitted ]] || exit 0
+          job=$(jq -er .job_name "$initial")
+          for attempt in $(seq 1 30); do
+            request="$receipts/status-request-$attempt.json"
+            client="$receipts/status-client-$attempt"
+            server="$receipts/status-server-$attempt"
+            jq -n --arg job "$job" \
+              '{schema:"isolab.eks.command-status/v1",job_name:$job,log_tail_lines:800}' > "$request"
+            ISOLAB_CLIENT_OUTPUT="$client" \
+              control/taskq/deploy/eks-karpenter/remote/launch-remote-command "$request"
+            cp "$client/result.json" "$receipts/final-result.json"
+            mkdir -p "$server"
+            uri=$(jq -er .receipt_uri "$client/result.json")
+            aws s3 cp "$uri" "$server/" --recursive --only-show-errors
+            state=$(jq -r .state "$client/result.json")
+            [[ "$state" == succeeded || "$state" == failed ]] && exit 0
+            sleep 60
+          done
+          echo 'Job did not reach a terminal state inside the bounded read-only observation window' >&2
+          exit 1
+      - name: Download SHA256SUMS payload and issue the bound L2 receipt
+        if: always()
+        id: lfd_collect
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/lfd-pf-coupled-receipts"
+          final="$receipts/final-result.json"
+          initial="$receipts/launch-client/result.json"
+          if [[ ! -f "$final" || ! -f "$initial" ]]; then
+            jq -n --arg metadata "$METADATA_REVISION" \
+              '{schema:"lfd-pf-coupled-divisors-collection/v1",metadata_revision:$metadata,
+                payload_available:false,off_worker_verification_executed:false,
+                reason:"no launcher result; workflow stopped before scientific launch"}' \
+              > "$receipts/collection.json"
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          jq -e '.state=="succeeded" and (.pods|length)==1
+            and ([.pods[] | select(.exit_code==0)]|length)==1' "$final" >/dev/null
+          job=$(jq -er .job_name "$final")
+          pod=$(jq -er '[.pods[] | select(.exit_code==0)] | .[0].uid' "$final")
+          job_uid=$(jq -er .job_uid "$final")
+          [[ "$job_uid" == "$(jq -er .job_uid "$initial")" ]]
+          artifacts="$RUNNER_TEMP/lfd-pf-coupled-artifacts"
+          verification="$RUNNER_TEMP/lfd-pf-coupled-verification"
+          mkdir -p "$artifacts"
+          aws s3 cp "s3://$ISOLAB_BUCKET/runs/$job/$pod/" "$artifacts/" \
+            --recursive --only-show-errors
+          [[ -s "$artifacts/SHA256SUMS" ]]
+          if grep -Ev '^[a-f0-9]{64}  \./[A-Za-z0-9._/-]+$' "$artifacts/SHA256SUMS" >/dev/null \
+            || grep -E '(^|/)\.\.(/|$)' "$artifacts/SHA256SUMS" >/dev/null; then
+            echo 'unsafe payload SHA256SUMS path' >&2
+            exit 2
+          fi
+          (cd "$artifacts" && sha256sum -c SHA256SUMS) > "$receipts/payload-readback.txt"
+
+          request="$receipts/launch-client/request.json"
+          manifest="$receipts/launch-server/manifest.json"
+          submitted_job="$receipts/launch-server/job.json"
+          [[ -f "$request" && -f "$manifest" && -f "$submitted_job" ]]
+          request_sha=$(sha256sum "$request" | cut -d' ' -f1)
+          manifest_sha=$(sha256sum "$manifest" | cut -d' ' -f1)
+          [[ "$request_sha" == "$(jq -er .request_sha256 "$initial")" ]]
+          [[ "$manifest_sha" == "$(jq -er .manifest_sha256 "$initial")" ]]
+          jq -e --arg uid "$job_uid" --arg name "$job" \
+            '.metadata.uid==$uid and .metadata.name==$name' "$submitted_job" >/dev/null
+          jq -e --slurpfile request "$request" '
+            .metadata.name==$request[0].job.job_name
+            and .spec.backoffLimit==0 and .spec.activeDeadlineSeconds==1800
+            and .spec.template.spec.restartPolicy=="Never"
+            and .spec.template.spec.nodeSelector["isolab.dev/pool"]=="cpu-l2-spot"
+            and .spec.template.spec.nodeSelector["isolab.dev/cpu-isolation"]=="v6"
+            and .spec.template.spec.nodeSelector["node.kubernetes.io/instance-type"]=="m8a.2xlarge"
+            and any(.spec.template.spec.tolerations[];
+              .key=="isolab.dev/measurement" and .value=="l2")
+            and .spec.template.spec.containers[0].image==$request[0].job.image
+            and .spec.template.spec.containers[0].resources.requests==
+              .spec.template.spec.containers[0].resources.limits
+            and .spec.template.spec.containers[0].resources.requests.cpu=="4"
+            and .spec.template.spec.containers[0].resources.requests.memory=="16Gi"' \
+            "$manifest" >/dev/null
+          jq -e '
+            .schema=="isolab.eks.command-request/v1" and .job.cpu==4
+            and .job.memory=="16Gi" and .job.seconds==1800
+            and .job.isolation_profile=="l2" and .job.instance_type=="m8a.2xlarge"
+            and .job.retries==0 and (.job.image|test("@sha256:[a-f0-9]{64}$"))' \
+            "$request" >/dev/null
+
+          raw="$artifacts/panel.raw.jsonl"
+          raw_sha=$(sha256sum "$raw" | cut -d' ' -f1)
+          binary=$(head -n 1 "$raw" | jq -er .provenance.binary_sha256)
+          source=$(head -n 1 "$raw" | jq -er .provenance.source_commit)
+          protocol=$(head -n 1 "$raw" | jq -er .provenance.protocol_sha256)
+          image=$(jq -er .job.image "$request")
+          [[ "$binary" == "$(jq -er .binary_sha256 "$receipts/image.json")" ]]
+          [[ "$source" == "$(jq -er .instrument_revision "$receipts/image.json")" ]]
+          [[ "$protocol" == "$(jq -er .protocol_sha256 "$receipts/image.json")" ]]
+          admission="$receipts/l2-admission.json"
+          jq -n --arg source "$source" --arg protocol "$protocol" --arg binary "$binary" \
+            --arg raw "$raw_sha" --arg image "$image" --arg request "$request_sha" \
+            --arg manifest "$manifest_sha" --arg job_uid "$job_uid" --arg pod_uid "$pod" \
+            '{schema:"lfd-pf-coupled-l2-admission/v1",admitted:true,
+              isolation_profile:"l2",node_pool:"cpu-l2-spot",cpu_isolation:"v6",
+              measurement_toleration:"l2",instance_type:"m8a.2xlarge",memory:"16Gi",
+              resource_requests_equal_limits:true,
+              cpu:4,retries:0,pod_exit_code:0,source_commit:$source,
+              protocol_sha256:$protocol,binary_sha256:$binary,raw_sha256:$raw,
+              image_digest:$image,request_sha256:$request,manifest_sha256:$manifest,
+              job_uid:$job_uid,pod_uid:$pod_uid}' > "$admission"
+          control/taskq/deploy/eks-karpenter/lfd-pf-coupled-divisors/verify-artifacts \
+            "$RUNNER_TEMP/lfd-pf-coupled-build" "$artifacts" "$METADATA_REVISION" \
+            "$admission" "$verification"
+          jq -n --arg metadata "$METADATA_REVISION" --arg job "$job" --arg pod "$pod" \
+            '{schema:"lfd-pf-coupled-divisors-collection/v1",metadata_revision:$metadata,
+              job_name:$job,pod_uid:$pod,payload_available:true,
+              sha256sums_verified:true,off_worker_verification_executed:true}' \
+            > "$receipts/collection.json"
+          echo 'available=true' >> "$GITHUB_OUTPUT"
+      - name: Retain checkpoint, admission, launch, payload, failures, costs, and replay
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lfd-pf-coupled-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/lfd-pf-coupled-receipts
+            ${{ runner.temp }}/lfd-pf-coupled-artifacts
+            ${{ runner.temp }}/lfd-pf-coupled-verification
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 0
+      - name: Report the bounded panel outcome
+        if: always()
+        run: |
+          summary="$RUNNER_TEMP/lfd-pf-coupled-verification/qualified-summary.json"
+          verification="$RUNNER_TEMP/lfd-pf-coupled-verification/verification.json"
+          if [[ -f "$summary" && -f "$verification" ]]; then
+            jq -r --arg metadata "$METADATA_REVISION" '
+              "Coupled-divisor pilot: **\(.engineering_gate)**. [pcc:unverified]\n\nMetadata: `\($metadata)`; raw rows: \(.records); native L2 receipt: \(.native_l2_admission); S59: \(.s59).\n\nInspect retained raw failures, costs, scheduler receipts, qualified replay, and any independent `verify-raw` hook result."' \
+              "$summary" >> "$GITHUB_STEP_SUMMARY"
+          else
+            if [[ -f "$RUNNER_TEMP/lfd-pf-coupled-receipts/launch-client/result.json" ]]; then
+              printf 'A launcher result exists but no independently admitted coupled-divisor result was retained. Inspect launch, admission, and partial payload artifacts; no scientific conclusion was recorded.\n' \
+                >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            printf 'The workflow stopped before scientific launch. Inspect OIDC, publication, checkpoint, budget, and pool receipts.\n' \
+              >> "$GITHUB_STEP_SUMMARY"
+          fi

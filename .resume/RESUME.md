@@ -1,84 +1,83 @@
-# Resume: crypto @ codex/p192-quartic-stagewise-large-prime-20261130
+# Resume: LFD prime-field coupled divisors v2
 
 ## Goal
 
-Generate and independently replay a new stage of actual divisor relations on
-the supplied P-192 plane quartic without extending the closed fixed-base or
-five-anchor conic schedules. Measure tangent-relation yield, promoted columns,
-rank, residual closures/nullity and complete functional cost after transport
-through the retained genus-3 correspondence.
+Determine whether jointly constructed prime-field elliptic-curve functions
+whose four internal degree-two divisors cancel reduce total charged cost per
+independent verified relation by at least 20 percent against matched S3,
+direct-function, and degree-one baselines.
 
-## Lead / hypothesis
+## Frozen instrument
 
-The accepted conic run promoted 1,536 private quartic/P-192 columns at three
-columns per rank. A tangent at each promoted point has a double known
-intersection and degree-two residual, so a deterministic stagewise expansion
-can lower projected-column growth to at most two per independent row. The lead
-comes from Diem's staged large-prime construction (ePrint 2005/119) and
-`research/p192_quartic_conic_expansion_20261129/REPORT.md`. It is confirmed at
-bounded scope by at least 512 fully replayed rows, positive rank gain over 940
-and no more than two new projected columns per rank. It is killed for this
-scope by missing that gate or any arithmetic/replay mismatch.
+The authoritative machine protocol is
+`research/lfd_pf_coupled_divisors_20261202/protocol.json`. Version 2 was
+prospectively amended and frozen before any natural target ran:
 
-## Spec
+- canonical protocol SHA-256:
+  `411e4572dd215500dd56948dbdc56040c49c53d266a2c1b176bf8e81a13a0227`;
+- published instrument commit:
+  `ea4004e1315fbad4264fcea2e5f89f181d0bb074`;
+- analysis-script SHA-256:
+  `d2a3ef9ecd434f6ecfb867a3682eb9c9d66ffb48afd789a61cb862f4009cc61f`;
+- freeze time: `2026-12-02T21:07:10Z`;
+- amendment: `pre-data-l2-floor-and-memory-fit-20261202`.
 
-Protocol:
-`research/p192_quartic_stagewise_tangent_20261130/PROTOCOL.md`.
-Deterministic manifest:
-`research/p192_quartic_stagewise_tangent_20261130/seed-manifest.json`.
-Published source base: `2e25a4371a` in merged PR #5812; control audit merged
-in PR #5816; ledger note merged in PR #5820; acceptance gate merged in PR
-#5823; capacity/result continuation PR #5830. Tracking PRs #5806 and #5809
-auto-merged earlier records. Frozen hashes are model `38df7f...540`,
-accepted base `2d774d...500`, backmap `72f2b7...129`, accepted conic result
-`d715ce...bb1`. Curve is OpenSSL `prime192v1`, subgroup order
-`6277101735386680763835789423176059013767194773182842284081`.
+Every arm pins the same instrument commit and exact Rust 1.99.1 locked static
+build. The later metadata commit carries the frozen protocol, workflow, and
+deployment package.
 
 ## State
 
-The literature review, protocol, assessment, deterministic manifest, native
-producer, separate GMP/OpenSSL checker and wrapper are committed. A subsequent
-static audit added the promised flex, coefficient-aware duplicate/odd,
-residual-root, source-ordinal and dependency-coefficient controls. Both workers
-compile under strict C++17 warning gates; wrapper syntax and JSON checks pass.
-The official checkpoint gate failed because this runtime has no AWS profile,
-checkpoint upload token or token file. The condition is linked to
-`problems/quotient-target-calibration-checkpoint-gate.md`. No scientific run
-has started and no tangent outcome has been observed. The
-EKS/AWS route is unavailable (no executor skill or `aws` binary), so the
-protocol selects the one-CPU local functional route and makes no performance
-claim. Conductor and research-KB are also unavailable and recorded in the log.
+The runner contains six matched arms, the interleaved natural-target A/A
+control, durable fresh-process records, complete cost accounting, same-input
+msolve export, independent raw reconstruction, relation replay, and rank
+updates modulo `N`. Witness recovery restricts the experiment to the declared
+open-support locus and checks oriented incidences, exact pole orders, divisor
+curve membership, signed replay, squarefree internal support, and all support
+disjointness conditions.
+
+Local qualification completed:
+
+- exact Rust 1.99.1 locked no-default-feature example check passed;
+- all 8 coupled-divisor module tests passed (8,584 unrelated tests filtered);
+- protocol schema/lint passed with zero findings;
+- Rust formatting and `git diff --check` passed;
+- workflow YAML parsed;
+- fixed-run contract and CPU/memory/instance tamper tests passed.
+
+No natural v2 target has run. The prior planted development calls remain
+calibration only. Native msolve, Magma, and Singular are absent, so a positive
+fastest-solver claim additionally requires a separately verified same-input
+external-control receipt.
+
+## Execution
+
+The frozen route is one digest-pinned
+`isolab.eks.command-request/v1` Job with zero retries, CPU 4, memory 16 GiB,
+`m8a.2xlarge`, L2 isolation, and 1,800 seconds. The scientific process is
+pinned to one allowed CPU. The workflow checkpoints exact metadata and
+instrument closures through GitHub OIDC, checks budget and pool headroom,
+retains partial failures, and admits wall evidence only through a receipt
+binding the request, manifest, Job/Pod, image, binary, protocol, and raw hashes.
 
 ## Next steps
 
-1. From `/workspace/crypto`, push this checkpoint with
-   `scripts/checkpoint.sh push` and require success.
-2. Run exactly once:
-   `research/p192_quartic_stagewise_tangent_20261130/run.sh research/p192_quartic_transfer_scale_20261128/evidence/replay-20261128-v4/relations/result.json research/p192_quartic_conic_expansion_20261129/evidence/replay-20261129-v2/result.json research/p192_quartic_stagewise_tangent_20261130/evidence/run-20261130-v1`.
-3. Inspect all exit/cost/stage/result/checker/replay files. If an invariant
-   fails, preserve the entire v1 directory and fix only the implementation;
-   never tune the schedule from the outcome.
-4. Update this checkpoint, commit accepted evidence, write RESULTS/REPORT,
-   render the required visual/PDF, run repository gates and update PR #5830 or
-   a continuation result PR if automation merged it.
-
-## Runs in flight
-
-none
+1. Publish the frozen metadata commit and open the continuation PR.
+2. Merge the source/protocol workflow to `main`.
+3. Dispatch `.github/workflows/lfd-pf-coupled-divisors.yml` once at the exact
+   merged metadata revision; do not resubmit an ambiguous or failed Job.
+4. Download the retained raw/admission/replay evidence, independently verify
+   it, and commit raw results including failures.
+5. Update the report with per-size scaling, costs, uncertainty, A/A noise,
+   matrix telemetry, external-control status, and the S59 decision.
 
 ## Stop and success conditions
 
-One deterministic run, one pinned CPU, 1 GiB per process, 600 seconds per
-build and 7,200 seconds per worker. Process all 1,536 sources and stop on the
-first invariant mismatch. Success at bounded relation-collection scope means
-at least 512 admitted rows, every KM/P-192/checker/replay gate passing, positive
-rank gain over 940 and new projected columns no greater than twice rank gain.
-Any other outcome is retained exactly; a null closure is not a universal
-negative result. No target recovery or rho claim is part of this gate.
-
-## Open questions
-
-Whether any tangent residual is reused, produces a one-large-prime row, or
-creates residual nullity is deliberately unresolved until the frozen run.
-Independent signature/PCC standing and scaling beyond the 1,536-source prefix
-remain separate obligations after a successful functional replay.
+Each attempt stops at 250 ms, degree 8, 100,000 critical pairs, 250,000
+symbolic monomials, or 100,000,000 conservative matrix entries. Charge every
+retry, failure, startup, setup, and verifier rejection. Success requires one
+candidate to clear the observed 0.80 ratio and Bonferroni upper-bound gate at
+all three sizes, agreeing counted work, nonzero rank, no invalid/censored
+candidate cells, no worse timeout/resource/memory behavior, native L2
+admission, and the required external control. Otherwise retain the exact
+negative or inconclusive result and do not attempt S59.

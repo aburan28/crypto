@@ -1,7 +1,7 @@
 {
   "schema": "experiment.protocol/v1",
   "protocol_id": "lfd-pf-coupled-divisors-pilot-v1",
-  "version": 1,
+  "version": 2,
   "created": "2026-12-02",
   "repository": "crypto",
   "study_dir": "research/lfd_pf_coupled_divisors_20261202",
@@ -115,12 +115,17 @@
       "description": "Left-chained S3 equations with the fixed oriented factor-base selectors.",
       "instrument": {
         "repo": "isogeny-labs/crypto",
-        "commit": "222bc3bf4f37ef9151737ad234c4b7c30d199bd6",
+        "commit": "ea4004e1315fbad4264fcea2e5f89f181d0bb074",
         "build": [
           [
             "cargo",
+            "+1.99.1",
             "build",
+            "--locked",
             "--release",
+            "--no-default-features",
+            "--target",
+            "x86_64-unknown-linux-musl",
             "--example",
             "lfd_pf_coupled_divisors"
           ]
@@ -132,6 +137,7 @@
         },
         "env": {
           "F4_FP_THREAD_OPS": "1",
+          "LFD_SOURCE_COMMIT": "protocol.freeze.commit",
           "RAYON_NUM_THREADS": "1"
         },
         "threads": 1,
@@ -148,12 +154,17 @@
       "description": "Byte-identical S3-chain rerun interleaved on every natural target.",
       "instrument": {
         "repo": "isogeny-labs/crypto",
-        "commit": "222bc3bf4f37ef9151737ad234c4b7c30d199bd6",
+        "commit": "ea4004e1315fbad4264fcea2e5f89f181d0bb074",
         "build": [
           [
             "cargo",
+            "+1.99.1",
             "build",
+            "--locked",
             "--release",
+            "--no-default-features",
+            "--target",
+            "x86_64-unknown-linux-musl",
             "--example",
             "lfd_pf_coupled_divisors"
           ]
@@ -165,6 +176,7 @@
         },
         "env": {
           "F4_FP_THREAD_OPS": "1",
+          "LFD_SOURCE_COMMIT": "protocol.freeze.commit",
           "RAYON_NUM_THREADS": "1"
         },
         "threads": 1,
@@ -181,12 +193,17 @@
       "description": "Balanced S3 tree with the same target and oriented factor base.",
       "instrument": {
         "repo": "isogeny-labs/crypto",
-        "commit": "222bc3bf4f37ef9151737ad234c4b7c30d199bd6",
+        "commit": "ea4004e1315fbad4264fcea2e5f89f181d0bb074",
         "build": [
           [
             "cargo",
+            "+1.99.1",
             "build",
+            "--locked",
             "--release",
+            "--no-default-features",
+            "--target",
+            "x86_64-unknown-linux-musl",
             "--example",
             "lfd_pf_coupled_divisors"
           ]
@@ -198,6 +215,7 @@
         },
         "env": {
           "F4_FP_THREAD_OPS": "1",
+          "LFD_SOURCE_COMMIT": "protocol.freeze.commit",
           "RAYON_NUM_THREADS": "1"
         },
         "threads": 1,
@@ -214,12 +232,17 @@
       "description": "One normalized pole-six function vanishing at the six signed boundary points.",
       "instrument": {
         "repo": "isogeny-labs/crypto",
-        "commit": "222bc3bf4f37ef9151737ad234c4b7c30d199bd6",
+        "commit": "ea4004e1315fbad4264fcea2e5f89f181d0bb074",
         "build": [
           [
             "cargo",
+            "+1.99.1",
             "build",
+            "--locked",
             "--release",
+            "--no-default-features",
+            "--target",
+            "x86_64-unknown-linux-musl",
             "--example",
             "lfd_pf_coupled_divisors"
           ]
@@ -231,6 +254,7 @@
         },
         "env": {
           "F4_FP_THREAD_OPS": "1",
+          "LFD_SOURCE_COMMIT": "protocol.freeze.commit",
           "RAYON_NUM_THREADS": "1"
         },
         "threads": 1,
@@ -247,12 +271,17 @@
       "description": "Corresponding four-function construction with degree-one internal divisors, poles (4,3,4,3), and one target-blind slice.",
       "instrument": {
         "repo": "isogeny-labs/crypto",
-        "commit": "222bc3bf4f37ef9151737ad234c4b7c30d199bd6",
+        "commit": "ea4004e1315fbad4264fcea2e5f89f181d0bb074",
         "build": [
           [
             "cargo",
+            "+1.99.1",
             "build",
+            "--locked",
             "--release",
+            "--no-default-features",
+            "--target",
+            "x86_64-unknown-linux-musl",
             "--example",
             "lfd_pf_coupled_divisors"
           ]
@@ -264,6 +293,7 @@
         },
         "env": {
           "F4_FP_THREAD_OPS": "1",
+          "LFD_SOURCE_COMMIT": "protocol.freeze.commit",
           "RAYON_NUM_THREADS": "1"
         },
         "threads": 1,
@@ -281,12 +311,17 @@
       "description": "Four normalized functions with degree-two Mumford divisors, explicit curve and quotient equations, and five target-blind slices.",
       "instrument": {
         "repo": "isogeny-labs/crypto",
-        "commit": "222bc3bf4f37ef9151737ad234c4b7c30d199bd6",
+        "commit": "ea4004e1315fbad4264fcea2e5f89f181d0bb074",
         "build": [
           [
             "cargo",
+            "+1.99.1",
             "build",
+            "--locked",
             "--release",
+            "--no-default-features",
+            "--target",
+            "x86_64-unknown-linux-musl",
             "--example",
             "lfd_pf_coupled_divisors"
           ]
@@ -298,6 +333,7 @@
         },
         "env": {
           "F4_FP_THREAD_OPS": "1",
+          "LFD_SOURCE_COMMIT": "protocol.freeze.commit",
           "RAYON_NUM_THREADS": "1"
         },
         "threads": 1,
@@ -316,12 +352,17 @@
       "description": "The degree-two arm plus four explicit shared-minor divisibility remainders; the expanded Pluecker identity must add zero nonzero equations.",
       "instrument": {
         "repo": "isogeny-labs/crypto",
-        "commit": "222bc3bf4f37ef9151737ad234c4b7c30d199bd6",
+        "commit": "ea4004e1315fbad4264fcea2e5f89f181d0bb074",
         "build": [
           [
             "cargo",
+            "+1.99.1",
             "build",
+            "--locked",
             "--release",
+            "--no-default-features",
+            "--target",
+            "x86_64-unknown-linux-musl",
             "--example",
             "lfd_pf_coupled_divisors"
           ]
@@ -333,6 +374,7 @@
         },
         "env": {
           "F4_FP_THREAD_OPS": "1",
+          "LFD_SOURCE_COMMIT": "protocol.freeze.commit",
           "RAYON_NUM_THREADS": "1"
         },
         "threads": 1,
@@ -594,9 +636,9 @@
         "name": "Charged algorithm wall time per independent relation",
         "unit": "nanoseconds per rank increment modulo N",
         "kind": "derived",
-        "definition": "Sum factor-base preprocessing allocation, system construction, solver, witness recovery, and verification across every attempt and retry; a timeout contributes at least the full timeout cap. Process startup is recorded separately and excluded from this algorithm component.",
-        "source": "RawRecord curve.preprocessing_allocated_ns and outcome construction_ns, solver_ns, verification_ns divided by adjudication.rank_delta summed modulo N",
-        "formula": "sum(preprocessing + construction + max(solver, timeout_cap if timed_out) + verification) / sum(rank_delta_mod_N)",
+        "definition": "Sum the matched parent preprocessing allocation plus the larger of full fresh-child process wall or the nonoverlapping child setup/construction, solver, and verification intervals across every attempt and retry; a timeout raises the solver interval to at least the full timeout cap. This charges process startup, argument parsing, serialization, repeated curve/base setup, failures, and glue exactly once.",
+        "source": "RawRecord curve.preprocessing_allocated_ns, adjudication.child_wall_ns, and outcome construction_ns, solver_ns, verification_ns divided by adjudication.rank_delta summed modulo N",
+        "formula": "sum(preprocessing + max(child_wall, construction + max(solver, timeout_cap if timed_out) + verification)) / sum(rank_delta_mod_N)",
         "aggregation": "paired_ratio",
         "resolution": "monotonic nanosecond clock; effective resolution established by S3 A/A",
         "uncertainty": "paired_bootstrap_ci95"
@@ -698,7 +740,9 @@
       "arm order, slice seed, retry index, timeout and resource caps",
       "raw successes, verifier rejects, timeouts, resource stops, child failures",
       "per-attempt RUSAGE peak RSS",
-      "relation vector, canonical digest, duplicate and rank decision"
+      "relation vector, canonical digest, duplicate and rank decision",
+      "externally bound image, request, manifest, Job and Pod identity for L2 admission",
+      "complete deterministic stream replay and rank recomputation receipt"
     ],
     "timed_primary_justification": "The construction changes symbolic setup, sparse allocation, coefficient work, and witness recovery not covered by one complete deterministic counter. A total engineering-cost claim therefore needs native L2 wall evidence; counted Fp work is a co-primary corroboration and cannot on its own pass the gate."
   },
@@ -708,13 +752,18 @@
     "placement": {
       "region": "us-east-2",
       "namespace": "isolab",
-      "cpu": 1,
-      "memory_gib": 16,
+      "cpus": 4,
+      "scientific_threads": 1,
+      "memory_mb": 16384,
+      "disk_gb": 8,
+      "spot": true,
+      "isolation_profile": "l2",
+      "instance_type": "m8a.2xlarge",
       "dollar_ceiling": 2.0,
-      "retry_budget_usd": 0.5
+      "retry_budget_usd": 0.0
     },
     "measurement_class": "measurement",
-    "timeout_seconds": 1800.0,
+    "timeout_seconds": 1800,
     "checkpoint": {
       "policy": "none",
       "interval_seconds": null,
@@ -727,7 +776,7 @@
     },
     "retries": {
       "infrastructure_only": true,
-      "max_attempts": 2
+      "max_attempts": 1
     }
   },
   "stopping_rules": [
@@ -739,6 +788,11 @@
     {
       "rule": "Use at most three independently seeded slices for degree-one and each degree-two arm. Stop that target-arm cell after the first accepted independent relation or after all three charged failures.",
       "kind": "preregistered_sequential",
+      "preregistered": true
+    },
+    {
+      "rule": "Admit witnesses only on the prospectively declared open-support locus: the target and five boundary x-coordinates are distinct; every internal u is squarefree; internal supports are pairwise coprime and disjoint from all boundary support. Every rejected collision remains charged.",
+      "kind": "invalidation",
       "preregistered": true
     },
     {
@@ -762,6 +816,7 @@
     "Factor-base hash differs across arms on one curve.",
     "Target or slice streams depend on an arm result, known decomposition, or discarded natural-target scalar.",
     "Any verifier accepts an orientation-flipped divisor or a relation that does not replay.",
+    "Any admitted witness has repeated boundary/target x-support, a non-squarefree internal u, an internal-boundary intersection, or an intersection between internal supports.",
     "The degree-two-minors builder emits a nonzero expanded Pluecker equation.",
     "Rows are ranked modulo p instead of the prime subgroup order N.",
     "Any timeout, cap, retry, duplicate, or failed child is omitted from raw cost."
@@ -788,13 +843,16 @@
   "analysis_plan": {
     "script": {
       "path": "../../examples/lfd_pf_coupled_divisors.rs",
-      "sha256": "be434ffa638e871a7a8faac9872aadb4e59fa9feedc9952de25d672ffe69b5e6"
+      "sha256": "d2a3ef9ecd434f6ecfb867a3682eb9c9d66ffb48afd789a61cb862f4009cc61f"
     },
     "inputs": [
-      "results/pilot.raw.jsonl"
+      "results/pilot.raw.jsonl",
+      "results/l2-admission.json",
+      "results/external-control.json when available"
     ],
     "outputs": [
-      "results/pilot.summary.json"
+      "results/pilot.summary.json",
+      "results/raw-verification.json"
     ],
     "blinded": false,
     "frozen_before_data": true
@@ -836,12 +894,41 @@
       "verified_by": "src/cryptanalysis/f4_fp.rs and src/cryptanalysis/coupled_divisors_bench.rs"
     }
   ],
-  "amendments": [],
+  "amendments": [
+    {
+      "id": "pre-data-l2-floor-and-memory-fit-20261202",
+      "filed": "2026-12-02",
+      "filed_before_affected_data": true,
+      "reason": "The v1 protocol was frozen before any natural target ran. Independent pre-execution audit found orientation-unsafe repeated support, overlapping timing/accounting intervals, an unbound free-form L2 label, an incomplete raw replay, a presence-only external-solver gate, queue-incompatible placement fields, an L2 four-CPU floor, and an unschedulable 16 GiB request on the originally named 16 GiB node. This prospective v2 amendment fixes those defects without inspecting any outcome.",
+      "changes": [
+        "Require distinct target/boundary x-support and squarefree pairwise-disjoint internal support; raise p=127 and p=769 factor bases to five points so the open locus is nonempty, while charging every verifier rejection.",
+        "Make solver and verification intervals disjoint, charge repeated child curve/base setup, allocate preprocessing identically to the A/A arm, charge the larger of full child wall and interval ledger, and compare the full frozen counted-work sum.",
+        "Bind run and analysis to the canonical frozen protocol, exact source and binary; independently reconstruct every curve, base, target, slice, ideal shape, signed relation, canonical row, retry sequence, duplicate, and rank decision modulo N.",
+        "Require a source/protocol/binary/raw-bound same-input msolve receipt for a positive external-control gate; executable presence alone has no standing.",
+        "Build a static x86_64 musl binary with Rust 1.99.1, locked dependencies, no default features, one scientific thread, and compile-time source identity.",
+        "Use one digest-pinned isolab.eks.command-request/v1 Job with cpu 4, memory 16Gi, m8a.2xlarge, L2 isolation, a single pinned scientific CPU, 1800 seconds, and zero automatic or infrastructure reruns. The 32 GiB node makes the 16 GiB requests-equals-limits Pod schedulable.",
+        "Checkpoint both exact source closures through GitHub OIDC before launch and require off-worker SHA-256, manifest, Job/Pod, L2-label, resource, raw-replay, and analysis verification."
+      ],
+      "supersedes_fields": [
+        "version",
+        "arms[*].instrument",
+        "metrics.primary[0]",
+        "measurement.record",
+        "execution",
+        "stopping_rules",
+        "invalidation_rules",
+        "analysis_plan",
+        "extensions.curve_panel",
+        "extensions.raw_command",
+        "extensions.analysis_command"
+      ]
+    }
+  ],
   "freeze": {
     "status": "frozen",
-    "protocol_sha256": "96e2e283c3c8a26bb821ffdfe81868f332ba9180c3c04ff0312337581d649371",
-    "commit": "222bc3bf4f37ef9151737ad234c4b7c30d199bd6",
-    "frozen_at": "2026-12-02T19:53:24Z",
+    "protocol_sha256": "411e4572dd215500dd56948dbdc56040c49c53d266a2c1b176bf8e81a13a0227",
+    "commit": "ea4004e1315fbad4264fcea2e5f89f181d0bb074",
+    "frozen_at": "2026-12-02T21:07:10Z",
     "filed_before_affected_data": true
   },
   "extensions": {
@@ -850,37 +937,37 @@
         "p": 127,
         "b": 5,
         "N": 127,
-        "factor_base_size": 3
+        "factor_base_size": 5
       },
       {
         "p": 127,
         "b": 23,
         "N": 127,
-        "factor_base_size": 3
+        "factor_base_size": 5
       },
       {
         "p": 127,
         "b": 57,
         "N": 109,
-        "factor_base_size": 3
+        "factor_base_size": 5
       },
       {
         "p": 769,
         "b": 4,
         "N": 739,
-        "factor_base_size": 4
+        "factor_base_size": 5
       },
       {
         "p": 769,
         "b": 9,
         "N": 719,
-        "factor_base_size": 4
+        "factor_base_size": 5
       },
       {
         "p": 769,
         "b": 45,
         "N": 809,
-        "factor_base_size": 4
+        "factor_base_size": 5
       },
       {
         "p": 12289,
@@ -914,13 +1001,19 @@
       "max_symbolic_monomials": 250000,
       "max_matrix_entries": 100000000
     },
+    "support_policy": {
+      "boundary": "target R and P1..P5 must have pairwise-distinct x-coordinates",
+      "internal": "each internal u is squarefree; all internal u polynomials are pairwise coprime; every internal u is nonzero at every boundary x-coordinate",
+      "implementation": "fail-closed witness rejection after exact polynomial filtering; every rejected candidate and retry is retained and charged",
+      "scope": "prospectively declared open dense locus; no multiplicity claim is made outside it"
+    },
     "raw_command": [
-      "target/release/examples/lfd_pf_coupled_divisors",
+      "/opt/isolab/lfd-pf-coupled-divisors/bin/lfd-pf-coupled-divisors",
       "run",
       "--protocol",
       "research/lfd_pf_coupled_divisors_20261202/protocol.json",
       "--out",
-      "research/lfd_pf_coupled_divisors_20261202/results/pilot.raw.jsonl",
+      "/work/results/panel.raw.jsonl",
       "--panel",
       "pilot",
       "--targets-per-kind",
@@ -941,15 +1034,39 @@
       "native-l2"
     ],
     "analysis_command": [
-      "target/release/examples/lfd_pf_coupled_divisors",
+      "/opt/isolab/lfd-pf-coupled-divisors/bin/lfd-pf-coupled-divisors",
       "analyse",
       "--input",
-      "research/lfd_pf_coupled_divisors_20261202/results/pilot.raw.jsonl",
+      "/work/results/panel.raw.jsonl",
       "--out",
-      "research/lfd_pf_coupled_divisors_20261202/results/pilot.summary.json",
+      "/work/verification/qualified-summary.json",
+      "--protocol",
+      "/opt/isolab/lfd-pf-coupled-divisors/metadata/protocol.json",
+      "--l2-admission",
+      "/work/receipts/l2-admission.json",
       "--bootstrap-repetitions",
       "2000"
     ],
-    "external_solver_plan": "Export the exact p=127,b=5 first natural target for every arm with export-msolve; run msolve -g 2 single-threaded on the same L2 host if installed. Magma and Singular are recorded unavailable when absent. External absence prevents a fastest-solver claim but does not turn a capped native candidate into a speedup."
+    "verification_command": [
+      "/opt/isolab/lfd-pf-coupled-divisors/bin/lfd-pf-coupled-divisors",
+      "verify-raw",
+      "--input",
+      "/work/results/panel.raw.jsonl",
+      "--out",
+      "/work/verification/raw-verification.json",
+      "--protocol",
+      "/opt/isolab/lfd-pf-coupled-divisors/metadata/protocol.json",
+      "--l2-admission",
+      "/work/receipts/l2-admission.json"
+    ],
+    "execution_adapter": {
+      "schema": "isolab.eks.command-request/v1",
+      "workflow": ".github/workflows/lfd-pf-coupled-divisors.yml",
+      "package": "taskq/deploy/eks-karpenter/lfd-pf-coupled-divisors",
+      "deployment_amendment": "taskq/deploy/eks-karpenter/lfd-pf-coupled-divisors/deployment-amendment.json",
+      "scientific_process_affinity": "one CPU selected from the four exclusive Pod CPUs",
+      "automatic_retries": 0
+    },
+    "external_solver_plan": "Export exact same-input systems and accept an msolve comparison only through a receipt bound to source commit, canonical protocol hash, measured binary, raw bytes, input-system hashes, and a verified transcript. Executable presence has no standing. Missing msolve, Magma, or Singular prevents a positive fastest-solver claim but cannot turn a capped native candidate into a speedup."
   }
 }
