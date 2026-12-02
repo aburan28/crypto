@@ -108,4 +108,4 @@ seen = dict(zip(l0 + l, h0 + h)); fig.legend(seen.values(), seen.keys(), loc="up
 fig.text(0.5, -0.03, "Kummer p = 2013265921, isogeny p = 786433 (Amendment 37); two draws per cell (lower median). Amendment 36. [pcc:unverified]", ha="center", fontsize=8)
 fig.tight_layout()
 for ext in ("svg", "png"):
-    fig.savefig(os.path.join(out, f"fig_dreg.{ext}"), dpi=150, bbox_inches="tight")
+    fig.savefig(os.path.join(out, f"fig_dreg.{ext}"), dpi=(72 if ext == "png" else 150), bbox_inches="tight")
