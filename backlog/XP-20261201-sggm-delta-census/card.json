@@ -7,19 +7,21 @@
     "verified-tooling survey lane"
   ],
   "status": "draft",
-  "status_note": "Draft. The thesaurus calls this the cheapest kill test for every IC row and estimates about a day, no runs; its script was proposed in Python, which this repository disallows, so the census must be a native Rust reader of the committed relation records and ecbench database views. TODO: define the record source and the 1/delta formula.",
+  "status_note": "Draft, specification landed: research/sggm_census_20261201/SPEC.md (1,323 lines) corrects the definition (delta is a fraction; delta = max(delta_capacity, f); 1/delta vs sqrt(N)) and shows most of T23 already exists in examples/lit2026_w3_ggm_audit.rs (delta_used, 208 configurations). Remaining: the sggm_census bin, session-record arms, the --check regression, and an independent recomputation of the dry-run rows. The census is not built.",
   "blocked_on": [
     "note:The EC statement of ePrint 2026/384 is unextracted (the thesaurus, structure section); the census needs the arm list and each arm's committed relation records."
   ],
   "links": {
     "lead": "research/summation_polynomial_alternatives_20261130/ADDENDUM_lab_thesaurus_20261201.md",
     "notes": [
-      "research/summation_polynomial_alternatives_20261130/ADDENDUM_lab_thesaurus_20261201.md",
-      "docs/browser/data.json"
+      "research/sggm_census_20261201/README.md",
+      "research/sggm_census_20261201/SPEC.md",
+      "research/lit2026_w3_ggm_audit_20261011/README.md",
+      "research/lit2026_w3_ggm_audit_20261011/reports/run-20261011T2012Z/table.json"
     ]
   },
-  "question": "For each IC arm with committed relation records, what is its decomposable-fraction exponent delta (and 1/delta), and how does it compare with the matched rho reference?",
-  "decision_value": "It is the cheapest kill test for every IC row: an arm whose delta is below the structure-generic threshold is dominated by the sigma-walk, and the census would say so uniformly before more IC hours are bought. It also produces the 1/delta column the thesaurus asks to print beside matched rho.",
+  "question": "For each IC arm with committed relation records, what is its SGGM delta (a fraction, delta = max(capacity bound, relations/attempts)) and 1/delta, and does 1/delta exceed sqrt(N)?",
+  "decision_value": "In the committed definition 1/delta is the SGGM group-operation coefficient compared with sqrt(N): an arm with 1/delta > sqrt(N) has no exponent-level advantage over rho in that model. A dry run over committed records (spec author, not recomputed here) finds 0 primary kills among the 116 measurable leaderboard rows and 5 of 6 direct-record session arms killed (ic-p20-glv and four koblitz17-algebraic). The census therefore tests the small-base exploratory arms, not the leaderboard rows.",
   "protocol": {
     "path": null,
     "blob": null
