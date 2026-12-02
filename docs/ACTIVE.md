@@ -1265,3 +1265,5 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Compile and refine whole-witness parsing with output and source costs (33 named laws; focused build and full audit passed; [PR #6549](https://github.com/isogeny-labs/crypto/pull/6549)).
 
 - [x] Integrate canonical tagged-answer parsing and accepted-position source contracts (33 named laws; focused build and full audit passed; PR #6550, https://github.com/isogeny-labs/crypto/pull/6550).
+
+- [x] Compose stored-history parsing and accepted-position execution — [PR #6551](https://github.com/isogeny-labs/crypto/pull/6551), 28 named laws; full audit passed 2537 declarations with zero trusted exceptions.
