@@ -101,8 +101,10 @@ Columns were computed from C(N, ≤4) = 1 + N + C(N,2) + C(N,3) + C(N,4) with
 The incremental engine's hard ceiling at B1 is 44.6 GB and at B2 57.7 GB
 (one row per column, the engine's layout bound); the measured efficiency of the
 engine puts the expected peak at 31 GB (B1) and 40 GB (B2). The dense-closure
-scaling that the lead quotes puts it at 79 GB / 102 GB. Every reading is above
-the 30 GB probe threshold, so the big cell is not run here.
+scaling that the lead quotes puts it at 79 GB / 102 GB. Every *unrestricted*
+reading is above the 30 GB probe threshold, so the big cell is not run here.
+The restricted order measured in §4 projects 19.6 GB / 25.3 GB, but that is
+conditional on refuting before the completion pass.
 
 ### Cited findings
 - The engine's peak is `peak_matrix_rows · ceil(columns/64) · 8` bytes
@@ -142,15 +144,22 @@ the 30 GB probe threshold, so the big cell is not run here.
   engine: `pe_closure` did the larger degree-5 C1 layout in 52.6 GB. But even
   the incremental estimate (31 GB) is above the 30 GB probe threshold, and the
   hard ceiling is 45 GB.
+- The completed A1 control (§4) measured the restricted order at 0.44 ×
+  cols²/8 in RSS. Applied to B1/B2 that is 19.6 GB / 25.3 GB — under 30 GB —
+  but only if the refutation lands inside the restricted phase. If the queue
+  empties, the completion pass runs at the unrestricted cost above, so the
+  31–45 GB / 40–58 GB figures remain the safe budget. The 30 GB threshold is
+  therefore order-dependent, not a property of the cell.
 
 ### Gaps
 - The peak-row fraction at a *refuting* degree-4 closure on an m = 4, ℓ = 7
   system is unmeasured; the 0.70 ratio comes from one m = 4, ℓ = 5 refutation
   and one m = 3, ℓ = 7 degree-5 refutation. If the B1 closure refutes early,
   the peak could be below 31 GB; if it fills the layout, 44.6 GB.
-- Wall time is unmeasured. Scaling the 184.9 s m = 4 (11, 5) run by
-  columns^2.2 gives ≈ 1,700 s for B1 on one core; the dense A1 run took 24 min
-  on 14 cores. A 1–3 h single-draw estimate is the planning number.
+- Wall time for B1 is unmeasured. The completed restricted A1 run took 468.5 s
+  at 342,541 columns; scaling by columns^2 gives ≈ 1,430 s for B1 and ≈ 1,850 s
+  for B2. The unrestricted G1 extrapolation (§3, ≈ 1,700 s) and the dense A1
+  run (24 min) bracket 0.5–3 h per draw. Use 1–3 h for the default order.
 
 ## 4. Probe on this host (48 GiB)
 
@@ -173,8 +182,94 @@ columns returns `"built":false` instead of allocating.
   --max-cols 350000 --max-rows 350000
 ```
 
-### Result
-PENDING
+### Build
+
+The committed HEAD does not build with the host's default `rustc 1.93.1`
+(Homebrew): the lockfile's AWS crates require 1.94.1, and with
+`--ignore-rust-version` the library fails on `atomic_try_update` at three
+sites (`src/cryptanalysis/ecbench/diagnostic_runtime.rs:139`,
+`src/cryptanalysis/ecbench/pencil.rs:86`, `src/ml_dataset/koblitz_m3.rs:125`).
+The binary used here was built with
+
+```sh
+RUSTC_BOOTSTRAP=1 RUSTFLAGS="-Zcrate-attr=feature(atomic_try_update)" \
+  CARGO_TARGET_DIR=/Users/adamburan/.cache/pe-target-m4l7 \
+  rustup run 1.99.1 cargo build --release --ignore-rust-version --example pe_closure
+```
+
+`Finished release profile in 13m 03s` (`.../m4l7/build-pe5.log`). The binary is
+1,331,632 bytes, sha256
+`b8da578ccd1835135ecb890364d277ce054ee63dc584f0e9808e2e6ba7704f36`. No
+repository file was changed.
+
+### Results
+
+Cross-platform check, the m = 4, ℓ = 5 refutation (G1 draw 8), same flags as
+the recorded Linux run:
+
+| field | recorded (`koblitz_ic_leads_build_20261024/runs/g1-m4-11-5.d8.jsonl`) | this host |
+|---|---:|---:|
+| refuted / saturated / capped | true / true / false | true / true / false |
+| columns | 124,314 | 124,314 |
+| peak matrix rows / bytes | 83,515 / 1,298,157,160 | 83,515 / 1,298,157,160 |
+| word ops | 114,984,073,688 | 114,984,073,688 |
+| wall (s) | 184.9 | 182.4 |
+| peak RSS | 1,313,300 kB | 1,625,423,872 B |
+
+The counted fields are bit-identical; the macOS peak RSS is 1.24× the recorded
+Linux `VmHWM` (page accounting, jemalloc), and the wall time is 1 % lower.
+
+A1 (m = 4, ℓ = 6, n = 15, draw 42), the 25.85 GB dense anchor, at degree 4
+through `pe_closure` under the 14.94 GB engine cap:
+
+```sh
+/usr/bin/time -l .../pe_closure \
+  --draws research/dreg_closure_m4l6_20261018/draws/m4-15-6.jsonl \
+  --draw 42 --degree 4 --mode partial --batch 64 \
+  --max-cols 350000 --max-rows 350000
+```
+
+The registered low-first, unrestricted order was tried twice and both runs
+were killed by the host's process daemon when the session server restarted
+(at 25 min and at 10 min). Both records are empty
+(`.../m4l7/a1-m4-15-6.d42.jsonl` and `.../a1r-m4-15-6.d42.jsonl`, 0 bytes);
+they are interruptions, not results. At 15 min into the first attempt the
+process held 8.8 GB RSS and was still building (observed with `ps`, not a
+`/usr/bin/time` peak). No OOM occurred; the 14.94 GB cap had not been reached
+at the last observation.
+
+The completed control is the same draw, same degree, with Amendment 5's
+restricted order (`--order low --restrict`, the same closure, smaller peak):
+
+```sh
+/usr/bin/time -l .../pe_closure \
+  --draws research/dreg_closure_m4l6_20261018/draws/m4-15-6.jsonl \
+  --draw 42 --degree 4 --mode partial --batch 64 \
+  --max-cols 350000 --max-rows 350000 --order low --restrict
+```
+
+Record: `.../m4l7/a1res-m4-15-6.d42.jsonl`; exit 0; wall 468.5 s
+(561.5 s user, 1,034.1 s sys); peak RSS 6,425,460,736 B = 6.43 GB
+(`/usr/bin/time -l`). Engine fields: `refuted:true`, `saturated:true`,
+`capped:false`, `columns:342541`, `peak_basis_rows:115957`,
+`peak_matrix_rows:116553`, `peak_matrix_bytes:4,991,265,672` (4.99 GB),
+`final_rows:115957`, `absorbs:108`, `expanded:6762`, `products:220391`,
+`word_ops:437,644,794,397`, `completion_at_rows:null`,
+`refuted_in_completion:false`.
+
+| A1 draw 42, degree 4 | dense (`dreg_closure`) | `pe_closure` restricted |
+|---|---:|---:|
+| refuted | true (rank 1) | true |
+| columns | 341,326 | 342,541 |
+| peak matrix rows / bytes | — (25.85 GB RSS) | 116,553 / 4.99 GB |
+| peak RSS | 25,846,376 kB = 25.85 GB | 6.43 GB |
+| wall | 1,467 s (24:27) | 468.5 s |
+| word ops | 2,873,336,798,759 | 437,644,794,397 |
+
+The restricted run refuted inside the restricted phase, so the completion pass
+never ran; its peak is 0.34 × cols²/8 in matrix bytes (0.44 × cols²/8 in RSS),
+matching Amendment 5's 0.33–0.42 for the m = 4 (11, 5) cell. It is 4.0× smaller
+and 468.5 s vs 1,467 s than the dense run on the same draw.
 
 ## 5. Go/no-go for a ≥ 200 GB host
 
@@ -182,7 +277,9 @@ PENDING
 GO on memory, NO-GO as the lead is written, because the draws do not exist.
 A 200 GB host is ample for either registered cell (45–58 GB hard ceiling plus a
 checkpoint of roughly the same size again); the blocking cost is generating an
-unsatisfiable pair at S = −11 / −10, which has never been done.
+unsatisfiable pair at S = −11 / −10, which has never been done. A 48 GiB host
+may even suffice with `--restrict` (19–25 GB expected), but that route's ℓ = 7
+peak is unmeasured.
 
 ### Cited findings
 - Checkpoint size scales with basis rows: 56.2 GB at 593,672 basis rows for
@@ -200,6 +297,10 @@ unsatisfiable pair at S = −11 / −10, which has never been done.
 - A 200 GB host should run B1, not B2: same degree question, 12 % fewer
   columns (597,619 vs 679,121), 31–45 GB instead of 40–58 GB, and a smaller
   checkpoint.
+- Run the first draw with `--restrict` (19–25 GB expected on a 48 GiB host)
+  and keep the unrestricted run as the fallback if the restricted phase
+  saturates without `1`; record `completion_at_rows` and
+  `refuted_in_completion` so the reader knows which phase decided it.
 - The run order that makes sense: generate B1 draws first (sharded, fixed seed
   and range, exact solution count at `--ffd-max 3`), commit the file and its
   sha256, then measure the first two unsatisfiable draws at `--degree 4`. Do
@@ -210,6 +311,11 @@ unsatisfiable pair at S = −11 / −10, which has never been done.
   process-hours; with 14–32 shards that is 3–12 h wall, before any closure.
   If the rate is as low as S = −14 (zero found), the cell needs a larger
   `--max-draws` or a different surplus.
+- The reading at D = 4 is two-valued and both branches are useful: a
+  refutation keeps the m = 4 row at D = 4 (2^68.43); a saturation without `1`
+  puts the degree at ≥ 5 (2^71.13). A capped run is neither. Degree 5 at
+  B1 is not a fallback measurement: C(62, ≤5) = 7,068,621 columns, so the
+  one-row-per-column bound is 6.2 TB (B2: 8.3M columns, 8.6 TB).
 
 ### Gaps
 - Whether an unsatisfiable B1 draw exists at all in the first 4,096 draws is
