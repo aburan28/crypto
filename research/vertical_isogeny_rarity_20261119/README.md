@@ -4,7 +4,7 @@
 > session that could only read this repository, staged in
 > `isogeny-labs/workspace` `outbox/crypto/research/vertical_isogeny_rarity_20261119/`,
 > and copied here unchanged apart from this note, `REPORT.pdf` and `SHA256SUMS`
-> (workspace PR #261, crypto PR #6490). The drivers are **Python** (historical
+> (workspace PR #261, crypto PR #6493). The drivers are **Python** (historical
 > evidence, kept as written; AGENTS.md "Implementation language: no Python"):
 > the engine of record is the native census tool
 > `research/fp31_whole_field_census_20261111/tool`, and any continuation of this
