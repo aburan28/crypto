@@ -11,11 +11,11 @@ use crate::child_provenance_certificate::{
 use crate::contraction::{Edge, Tensor, TensorKind, TensorVertex};
 use crate::factorization_certificate::{
     description_envelope, group_assignment_projection, incidence_assignment_bundle_projection,
-    packet_assignment_projection, verify as standalone_verify, verify_cauchy_mode_coverage,
-    verify_cauchy_source, verify_ring_multiplication_witness, verify_source_dimensions,
-    verify_with_ring as check, CauchyFactorWitness, CauchySourceWitness, Certificate,
-    CertifiedElement, CertifiedMode, EntryTable, RingMultiplicationWitness, SourceDimensionWitness,
-    SCHEMA,
+    packet_assignment_projection, packet_layout_bundle_projection, packet_slot_projection,
+    verify as standalone_verify, verify_cauchy_mode_coverage, verify_cauchy_source,
+    verify_ring_multiplication_witness, verify_source_dimensions, verify_with_ring as check,
+    CauchyFactorWitness, CauchySourceWitness, Certificate, CertifiedElement, CertifiedMode,
+    EntryTable, RingMultiplicationWitness, SourceDimensionWitness, SCHEMA,
 };
 use crate::network::FnPredicate;
 use crate::node_refinement_certificate::{
@@ -986,6 +986,40 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
     assert_eq!(
         &incidence_projection[2 + group_projection.len()..],
         packet_projection.as_slice()
+    );
+    let slot_projection = packet_slot_projection(&conditional_certificate).unwrap();
+    assert_eq!(slot_projection[0], 1);
+    assert_eq!(slot_projection[1], conditional_certificate.packets.len());
+    assert_eq!(slot_projection[2], conditional_certificate.edge_count);
+    assert_eq!(slot_projection[3], conditional_certificate.edge_count);
+    assert_eq!(slot_projection[4], conditional_certificate.packets.len());
+    let mut expected_slots = vec![usize::MAX; conditional_certificate.edge_count];
+    for &(_, slot, edge) in &occupied_slots {
+        expected_slots[edge] = slot;
+    }
+    assert_eq!(
+        &slot_projection[5..5 + conditional_certificate.edge_count],
+        expected_slots.as_slice()
+    );
+    let packet_lengths: Vec<_> = conditional_certificate
+        .packets
+        .iter()
+        .map(Vec::len)
+        .collect();
+    assert_eq!(
+        &slot_projection[5 + conditional_certificate.edge_count..],
+        packet_lengths.as_slice()
+    );
+    let layout_projection = packet_layout_bundle_projection(&conditional_certificate).unwrap();
+    assert_eq!(layout_projection[0], 1);
+    assert_eq!(layout_projection[1], packet_projection.len());
+    assert_eq!(
+        &layout_projection[2..2 + packet_projection.len()],
+        packet_projection.as_slice()
+    );
+    assert_eq!(
+        &layout_projection[2 + packet_projection.len()..],
+        slot_projection.as_slice()
     );
     let mut invalid_packet_projection = conditional_certificate.clone();
     let (_, _, first_edge) = occupied_slots[0];

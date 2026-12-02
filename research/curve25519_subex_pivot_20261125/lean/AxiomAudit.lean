@@ -13,6 +13,7 @@ import ObjectiveBoundary
 import GroupFactorization
 import GroupAssignmentArtifact
 import PacketAssignmentArtifact
+import PacketLayoutArtifact
 import ExtensionRingModel
 
 open Curve25519ParametricRefinement
@@ -28,6 +29,7 @@ open Curve25519ObjectiveBoundary
 open Curve25519GroupFactorization
 open Curve25519GroupAssignmentArtifact
 open Curve25519PacketAssignmentArtifact
+open Curve25519PacketLayoutArtifact
 open Curve25519ExtensionRingModel
 
 #print axioms class_cap_of_scaled_variance
@@ -202,6 +204,16 @@ open Curve25519ExtensionRingModel
 #print axioms IncidenceAssignmentBundle.packetOfIncidence_val
 #print axioms IncidenceAssignmentBundle.endpointPacket_pair
 #print axioms IncidenceAssignmentBundle.completeChildFamilyFactorization
+#print axioms PacketSlotArtifact.wellFormed_eq_true_iff
+#print axioms parsePacketSlotArtifactUnchecked_projectionValues
+#print axioms parsePacketSlotArtifact_projectionValues
+#print axioms parsePacketSlotArtifact_wellFormed
+#print axioms PacketLayoutBundle.valid_eq_true_iff
+#print axioms parsePacketLayoutBundle_projectionValues
+#print axioms parsePacketLayoutBundle_valid
+#print axioms PacketLayoutBundle.edgeSlot_val
+#print axioms PacketLayoutBundle.endpointSlot_pair
+#print axioms PacketLayoutBundle.positions_nodup
 #print axioms complete_child_family_factorization
 #print axioms sum_regroup_by_fibers
 #print axioms product_pow_two_weight

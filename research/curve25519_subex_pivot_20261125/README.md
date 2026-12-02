@@ -250,6 +250,14 @@ and instantiates the generic complete packet/group child-family factorization.
 Concrete packet entry values, modes, tensors, and contraction semantics remain
 outside this artifact. `[pcc:unverified]`
 
+`PACKET_LAYOUT_ARTIFACT.md` binds the next order-sensitive layer. The native
+projection exports the exact slot of every edge plus all packet lengths; the
+checked Lean bundle aligns those arrays with packet ownership, proves every
+slot in range, rejects duplicate `(packet, slot)` positions, preserves exact
+typed slot values, and gives both endpoint incidences the same edge slot. This
+pins the layout needed for the native row-then-column packet-table order without
+yet claiming that table order or its values. `[pcc:unverified]`
+
 An object-level cross-check now makes the packing boundary explicit. Of those
 596 partition certificates, 285 satisfy `K L<=3M` and match the independent
 BigUint `NodeDimensions` result field for field; 311 fail that source premise
