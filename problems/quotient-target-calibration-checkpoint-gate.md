@@ -121,9 +121,9 @@ preserves bounded-negative results and replays the separate checker off-worker.
 The same configured-access condition stopped the frozen local Prime31 S5
 special-resultant panel before its first public-target process. The Rust
 candidate, separately implemented verifier, analyzer, bounded launcher, and
-byte-replay launcher are committed at `b1e1a17f07`; source manifest commit
-`e549970fc3` pins the protocol, source hashes, compiler, public targets, and
-depths `M in {2,4,8}`. Formatting, eight unit tests, clippy with warnings denied,
+byte-replay launcher are committed at `36817b1c3d`; source manifest commit
+`f2d89e7194` pins the protocol, source hashes, compiler, public targets, and
+depths `M in {2,4,8}`. Formatting, nine unit tests, clippy with warnings denied,
 and all frozen source hashes passed. No resultant coefficient, target rank,
 determinant, operation count, or resource measurement has been observed.
 
