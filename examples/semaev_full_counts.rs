@@ -199,10 +199,32 @@ fn count_e(mp: &MPoly, p: u64) -> (usize, Vec<usize>, usize, usize, bool) {
     (support.len(), per_var, max_total, e_count, ok)
 }
 
-fn slice_mode(p: u64, z: u64, out: &str, ca: u64, cb: u64) {
+fn slice_mode(p: u64, z: u64, out: &str, ca: u64, cb: u64, shift: u64) {
     let curve = Curve::new(p, ca, cb);
-    let sec = curve.summation_poly(4, z);
-    let doc = json!({"z": z, "p": p, "deg": 8, "coeffs": sec.coeffs});
+    let zs = (z + p - shift % p) % p;
+    let sec = curve.summation_poly(4, zs);
+    let f = Fp::new(p);
+    let (coeffs, zout) = if shift % p == 0 {
+        (sec.coeffs, z)
+    } else {
+        // Translate the slice into the original coordinates: S(x) = sec(x - s).
+        let d = 8usize;
+        let side = d + 1;
+        let mut values = vec![0u64; side.pow(4)];
+        let mut xs = [0u64; 4];
+        for (idx, slot) in values.iter_mut().enumerate() {
+            let mut t = idx;
+            for x in xs.iter_mut() {
+                *x = (t % side) as u64;
+                t /= side;
+            }
+            let shifted: Vec<u64> = xs.iter().map(|&v| (v + p - shift % p) % p).collect();
+            *slot = sec.eval(&shifted);
+        }
+        let mp = MPoly::interpolate_grid(f, 4, d, values);
+        (mp.coeffs, z)
+    };
+    let doc = json!({"z": zout, "p": p, "deg": 8, "coeffs": coeffs});
     std::fs::write(out, serde_json::to_string(&doc).unwrap()).expect("write slice");
     println!("wrote {out} (z = {z})");
 }
@@ -264,9 +286,10 @@ fn main() {
     let p: u64 = get("--p").map(|v| v.parse().unwrap()).unwrap_or(1009);
     let ca: u64 = get("--a").map(|v| v.parse().unwrap()).unwrap_or(3);
     let cb: u64 = get("--b").map(|v| v.parse().unwrap()).unwrap_or(5);
+    let shift: u64 = get("--shift").map(|v| v.parse().unwrap()).unwrap_or(0);
     if let Some(z) = get("--slice") {
         let out = get("--out").expect("--slice needs --out");
-        slice_mode(p, z.parse().unwrap(), &out, ca, cb);
+        slice_mode(p, z.parse().unwrap(), &out, ca, cb, shift);
         return;
     }
     if let Some(dir) = get("--assemble") {
@@ -296,7 +319,8 @@ fn main() {
                     *x = (t % side) as u64;
                     t /= side;
                 }
-                *slot = curve.summation(&xs[..n - 1], xs[n - 1]);
+                let shifted: Vec<u64> = xs.iter().map(|&v| (v + p - shift % p) % p).collect();
+                *slot = curve.summation(&shifted[..n - 1], shifted[n - 1]);
             }
             MPoly::interpolate_grid(f, n, d, values)
         };

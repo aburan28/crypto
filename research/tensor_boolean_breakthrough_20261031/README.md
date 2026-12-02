@@ -1991,7 +1991,7 @@ loading those inputs and connecting the outer driver remain separate.
 | Laws used as stated | `log2E_iter`, `eval_log2E`, `eval_LnE`, `eval_tBE`, Finset range/sum monotonicity, Nat logarithm and power laws |
 | Objects | Existing exponents assembled with `Ex` constructors; existing logarithm body with shorter iteration count |
 | Assembly probe | Four exact chain value refinements, one exact chain administrative cost, logarithm value/cost laws, polynomial-budget instance |
-| Missing components | Numeric total chain cost, outer-driver connection, input/program construction and complete bit-machine composition |
+| Missing components | Outer-driver connection, input/program construction and complete bit-machine composition |
 | Generic owner | `Factoring.Aux` and `Ex`; upstream candidates for crypto-lean. Numeric schedule instances live in `TensorBoundaryBounds` |
 
 | Operation | Inherited law or assembly |
@@ -2004,7 +2004,7 @@ loading those inputs and connecting the outer driver remain separate.
 
 | Claim | Checked probe evidence | Scope or remaining difference |
 |---|---|---|
-| Chain expressions equal original arithmetic | Five chain assembly laws, standard axioms, run3 | Exact 45-unit overhead; total numeric chain cost not yet bounded |
+| Chain expressions equal original arithmetic | Five chain assembly laws, standard axioms, run3 | Exact 45-unit overhead; numeric chain cost supplied by the subsequent cost module |
 | Bounded logarithm value/cost | Four laws, standard axioms, cost-probe run2 | Caller must prove budget adequacy for exact logarithm |
 | Linear budget from polynomial input | Two generic laws, standard axioms, polynomial-budget run2 | Polynomial input premise explicit |
 | Concrete 380+66(n+1) budget | Envelope and budget laws, standard axioms | Numeric premise discharged by `edge_chain_log_budget`; executing instance covered by `edge_chainMaxE_budget_eval` |
@@ -2013,8 +2013,10 @@ loading those inputs and connecting the outer driver remain separate.
 The probes use the project's pinned Lean/Mathlib revisions. Failed elaboration
 runs are retained; no statement was weakened and no proof limit increased.
 The concrete envelope proof was generalized over its coefficient to avoid
-expanding a huge constant during simplification. The focused integrated build passed (9723 jobs). A new full source audit
-remains pending and is separate from the prior arithmetic PASS 2210 receipt.
+expanding a huge constant during simplification. The focused integrated build passed (9723 jobs). The bounded-chain source at local commit `bf0153f32f2ff70b841767efcd5e413bfa660e16`
+passed the full audit: 2250 declarations, zero trusted exceptions, 24 named and
+16 generated additions over PASS 2210, with no removals. All 17 archived logs
+passed SHA-256 round-trip checks. The later cost module is outside that receipt.
 None of this closes the four concrete end-to-end certificate obligations or
 completes the ECDLP solver.
 
@@ -2048,3 +2050,144 @@ now holds for any chosen logarithm block. Default expression behavior and
 its original correctness statements are preserved. The complete continuation
 contains 24 named additions; the new full audit, rather than this count, must
 establish the final declaration delta including generated equations.
+
+
+### Additive chain arithmetic cost (2026-12-02)
+
+`ECDLPChainArithmeticCost` prices the existing bounded-log expression using
+three exact component-cost identities, the prior `LnE_cost_polynomial`, and
+`chainMaxE_step_cost`. With `R=Gm+W+mb` and
+`H(R)=(64*(8*R+131)^3)^dp(log2E)`, `chainMaxE_cost_polynomial` proves
+`cost <= (d+1)*(H(R)+8000*(R+1)^6+53)` under the existing weighted-state
+invariant, `K0>=48` and register freshness. The exponent `dp(log2E)` is fixed;
+it does not grow with the recursive depth. [pcc:unverified]
+
+The cost law accepts any logarithm budget. Correctness at the actual budget
+is inherited separately from `edge_chainMaxE_budget_eval`.
+`edge_chainMaxE_cost_uniform` substitutes `d<=10*n` and
+`R=J+W+(20*n+40*n*J^4*(W+1)+9)` for the actual loaded family inputs.
+This bounds source-expression execution; expression construction, input
+loading, binary representation and outer-driver composition remain open.
+
+| Statement kind | Owner and inheritance | Evidence |
+|---|---|---|
+| Generic logarithm laws | `Ex`: exact minimum value, previous cost law, Nat power monotonicity | Two laws in `ChainUniformCostProbe.lean` |
+| Exact component cost laws | `Factoring.Aux`: existing `Ex.cost` clauses, `eval_LnE`, `eval_tBE` | Three laws in the same probe |
+| Polynomial base, level and recursive costs | `Factoring.Aux`: component identities, `LnE_cost_polynomial`, `weighted_chain_step`, exact 45-unit overhead | Three laws in the same probe |
+| Uniform family endpoint | `TensorBoundaryBounds`: generic chain law, `edge_chain_uniform_parameters`, `edge_chain_mbn_uniform` | One law in the same probe |
+
+All nine probe declarations passed with only standard axioms. The focused
+integrated build passed (9724 jobs); prose lint found zero issues. The final
+source audit passed at local `4cc1a2d0e9d22e72d36bd1bb762d5da40c7b56fa`:2259
+declarations, zero trusted exceptions, exactly nine named additions, no
+generated additions and no removals against2250. Seventeen logs passed
+SHA-256 archive checks. Published source is merged PR #6531 at
+`1897c422363cf10f412cbb992659fe3c9ac9a9db`; outcome `O-3c8bc38178e9`. Each exact
+component law opens its expression once because the existing value refinements
+do not supply costs. Generic laws are upstream candidates for crypto-lean.
+No executing arithmetic, invariant, or statement was weakened to close a proof.
+
+
+### Computed modulus-bit input and caller (2026-12-02)
+
+`ECDLPChainInput` evaluates the actual family arithmetic
+`mbn=2*(n+mlogN+4)+1` using the existing `mlE` expression. Its exact source
+cost is `cost(mlE)+12*mlogN+10*n+98`. A lexical binding passes this computed
+value to the existing bounded chain; `edge_zCE_eval` refines the combined
+expression to the original `NetFamily.zC`. No preloaded `mbn` premise remains.
+The outer length and top width still need to be supplied. [pcc:unverified]
+
+Let `B=20*n+40*n*J^4*(W+1)+9`, `R=J+W+B`, and let `U` be the existing
+uniform `mlE` cost bound. `edge_zCE_cost_uniform` bounds the combined source
+execution by `U+12*B+100*n+110+(10*n+1)*(H(R)+8000*(R+1)^6+53)`.
+This charges input arithmetic and the 12-unit binding, using the existing
+uniform multiplier and chain laws. [pcc:unverified]
+
+| Instance-gate field | Assembly and fidelity |
+|---|---|
+| Structure and existing laws | Existing `Ex`, `eval/cost`, `eval_mlE`, `mlE_cost_polynomial`, family `mbn`, chain value/cost endpoints |
+| Object and assembly | `mbnE`: add/mul around `mlE`; `zCE`: one lexical binding followed by `chainMaxE` |
+| Generic owners | Expression in `Factoring.Aux.Ex`; generic refinement/cost in `Factoring.Aux`; family instantiation in `NetFamily`/`TensorBoundaryBounds` |
+| Missing components | Top-width and parameter loading, constructor execution, register-bound compiler instance and full binary-machine composition |
+| Evidence | Six standalone laws, standard axioms; 24 actual Lean value/cost/caller controls at depth1,K0=48/49, varied register stores |
+| Scope | No preloaded mbn; outer length and Ltop still loaded. Source execution, not complete solver or construction timing |
+
+The finite Python source-clause model also passed54 cases at depths0..2;
+it is separate from the Lean execution controls and is not timing evidence.
+The six laws and new module are outside the preceding2259-declaration audit.
+
+
+### Existing compiler applied to the computed caller (2026-12-02)
+
+In `ECDLPChainCompiled`, `TensorBoundaryBounds.edge_zCE_comp_spec` applies the existing
+`Ex.comp_spec`: the compiled command writes the original family `zC` to
+register0, preserves all other registers below its temporary-register boundary,
+preserves every array, and has `Cmd.run` cost at most the combined bound above.
+The boundary is explicitly
+`max 913 (max (vN+1) (max (vL+1) (b+1+3*ellOf L)))`.
+No variable-bound premise is assumed at the endpoint. [pcc:unverified]
+
+Eight generic laws discharge the component and recursive variable bounds.
+The existing `mlE_vb` is reused; the logarithm uses registers0,910,911,912;
+the chain adds three temporary registers per recursion level. The compiler
+proof itself is inherited unchanged. Generic ownership is `Factoring.Aux`
+and `Ex`; only the final family endpoint is in `TensorBoundaryBounds`.
+
+The nine standalone declarations passed with standard axioms. The endpoint
+uses the unchanged six input/caller laws. This is a command-model execution
+result; it does not price compilation, input construction, serialization, or
+binary-machine simulation. Outer length and top width remain loaded.
+Failed conjunction-elaboration attempts are retained; the bound and executing
+expressions were unchanged. The focused integrated build passed9726jobs.
+The full audit for the six input and nine compiler laws remains pending.
+
+### Numeric width cost and full parameter loader (2026-12-02)
+
+The completed input/compiler audit at local
+`d9ebebff09fc6d5710073baf42afad6de5344acc` contains 2276 declarations:
+15 named additions and two generated equations against the preceding 2259,
+with no removals or trusted exceptions. All 17 archived logs passed SHA-256
+round-trip checks. The corresponding published source is merged PR #6536,
+`1faac51956c12adc5c89e5e5c24315dac5013bad`; outcome `O-42dcdd14e44e`.
+This supersedes the pending-audit status above for those input/compiler laws.
+
+`ECDLPWidthCost` applies the existing arithmetic and power-loop bounds to
+unchanged `edgeL0v`. For `r ≤ n` and `L ≤ 10*n`, put
+`J=3*(48+10*n)^8` and
+`R=(J+1)^3+2000000*(n+1)*(40*n+4)+4*(40*n+4)+4`.
+With the scheduled parameters in registers 5, 6, 7 and `sOf L` in register 11,
+`edgeL0v_bdd_uniform` bounds intermediate values by `3*(R+1)^2`;
+`edgeL0v_cost_uniform` applies the existing `cost_le_of_Bdd` and depth bound
+100 to give `(64*(3*(R+1)^2+1)^3)^100`. There is no `EdgeReq` or execution-cost
+premise. The large fixed degree is an asymptotic envelope, not a practical
+runtime estimate. [pcc:unverified]
+
+In `ECDLPTopLoaderCost`, `Factoring.Aux.topSet_scheduled_cost` charges the original five-output `topSet q`, including `K^G`.
+It reuses `uni_exp`'s bound for `lvlV(Kb K0u (ellOf n))` and `topSet_spec`;
+normalization gives coefficient `5*64^5+11` and degree 15 in `lvlV+1`.
+Existing `pow_absorb` then gives, for every positive `k`, a constant `C`
+independent of `n`, register `q`, other store contents and edge arity, with
+command cost at most `C*2^(n/k)`. Scheduled `K` must already be loaded at `q`,
+where `q<5` or `10≤q` and `q<999`. [pcc:unverified]
+
+| Instance-gate field | Existing assembly and remaining work |
+|---|---|
+| Structure | Existing `Ex/Bdd/cost`, `Cmd.run`, `St`, `edgeL0v` and `topSet` |
+| Theorems used unchanged | `B_pow2`, arithmetic `Bdd` laws, `cost_le_of_Bdd`, `edgeL0v_dp`, `topSet_spec`, `uni_exp`, `pow_absorb` |
+| Missing law and owner | Generic `Factoring.Aux.Ex.width_fraction_bdd`; upstream candidate for crypto-lean |
+| Instance | Numeric `ECDLP.L72.edgeL0v_bdd_numeric`, then actual scheduled family parameters |
+| Assembly probe | Four width laws and one loader endpoint pass standalone with standard axioms |
+| Inheritance | Width syntax matches the generic arithmetic bound definitionally; power loops inherit `B_pow2`; loader semantics and preservation remain those of `topSet_spec` |
+| Remaining composition | Compute/load scheduled K and scale, compose width with the caller, account for construction and bit simulation, complete collector/recovery |
+
+| Claim scope | Declaration | Limit of the statement | Receipt |
+|---|---|---|---|
+| Generic arithmetic intermediate envelope | `width_fraction_bdd` | Five component `Bdd` premises | Standalone standard-axiom check |
+| Actual numeric width envelope | `edgeL0v_bdd_numeric` | Loaded register and U/W product bounds | Standalone standard-axiom check |
+| Uniform family width cost | `edgeL0v_bdd_uniform`, `edgeL0v_cost_uniform` | Parameter/scale registers loaded; source cost | Standalone standard-axiom checks |
+| Full parameter-loader rate | `topSet_scheduled_cost` | K loaded; command cost, not complete solver | Standalone standard-axiom check |
+
+The five new laws are outside the completed 2276-declaration audit. Their
+integrated build passed (9728 jobs); the final audit is pending. No source algorithm, statement,
+axiom policy or proof limit changed to close these proofs. Failed power
+normalization and inequality-tactic attempts are preserved separately.

@@ -216,3 +216,16 @@ All results are [pcc:unverified].
 - **End to end (post hoc):** 2.24e12 mean bitops (0.522 of the original baseline, 95% 0.498–0.546).
   - Distance to rho at w = 0 is now 0.0144 registered (0.0229 Karatsuba), from 0.0156. Lower bounds; §5a forbids ranking.
 - **Next levers:** the sieve's forward-difference additions (about 30% of the t0000 sieve profile [pcc:unverified]); linear algebra (20%) and descent (22%) of the end-to-end cost.
+
+## Round 12 (2026-12-02): fdsq, advancing A₁′ instead of ωA₁′² in the line sieve
+
+All results are [pcc:unverified].
+
+- [fdsq/runs](fdsq/runs/README.md): a frozen, identity-preserving change on top of invtab. The sieve's first forward-difference table advances A₁′ (degree 4) instead of P₂ = ωA₁′² (degree 8), and 1/(2a) is read from a table indexed by u = A₁′(x).
+  - On the same 128 targets, every output is byte-identical (IDENTITY, PC1 and PC0 pass).
+  - **R_relations = 0.962 (95% 0.962–0.962): REDUCES**, as predicted. Front end 0.971, end to end with the L1+C1 descent 0.978. Indicative CPU 0.963: this saving is real native work.
+  - Relations against the original frozen pipeline: 0.598.
+- **End to end (post hoc):** 2.19e12 mean bitops (0.510 of the original baseline, 95% 0.488–0.535).
+  - Distance to rho at w = 0 is now 0.0141 registered (0.0224 Karatsuba), from 0.0144. Lower bounds; §5a forbids ranking.
+- **Correction to round 11:** the invtab results first committed run 1's input hash list as the run's RAW list; it is replaced by the run's own output list.
+- **Next levers:** linear algebra (20%) and descent (23%) of the end-to-end cost are now about as large as the sieve's remaining share; the sieve's P₃ = Re(B²h) table (degree 9, the lines without shared arrays) is the largest remaining addition stream in it.

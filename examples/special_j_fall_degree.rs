@@ -60,15 +60,19 @@ fn is_nonsingular(p: u64, a: u64, b: u64) -> bool {
     let b2 = mulmod(b % p, b % p, p);
     (mulmod(4, a3, p) + mulmod(27, b2, p)) % p != 0
 }
-fn matched_generic(p: u64, target: u64) -> Option<(u64, u64)> {
+fn matched_generics(p: u64, target: u64, k: usize) -> Vec<(u64, u64)> {
+    let mut out = Vec::new();
     for a in 1..=80u64 {
         for b in 1..=80u64 {
             if is_nonsingular(p, a, b) && group_order(p, a, b) == target {
-                return Some((a, b));
+                out.push((a, b));
+                if out.len() == k {
+                    return out;
+                }
             }
         }
     }
-    None
+    out
 }
 
 fn semaev_terms(curve: &Curve, m: usize, z: u64) -> Vec<(Vec<u32>, u64)> {
@@ -212,15 +216,17 @@ fn main() {
     let bdeg: u64 = get("--b").map(|v| v.parse().unwrap()).unwrap_or(6);
     let zs: Vec<u64> = get("--z").map(|v| v.split(',').filter_map(|s| s.parse().ok()).collect()).unwrap_or_else(|| vec![1]);
     let mut records = Vec::new();
+    let k: usize = get("--matches").map(|v| v.parse().unwrap()).unwrap_or(1);
     let special = [("j=0", 0u64, 1u64), ("j=1728", 1u64, 0u64)];
     for &(label, a, b) in &special {
         let n_order = group_order(p, a, b);
-        let generic = matched_generic(p, n_order);
-        let arms: Vec<(&str, u64, u64)> = match generic {
-            Some((ga, gb)) => vec![(label, a, b), ("generic(matched N)", ga, gb)],
-            None => vec![(label, a, b)],
-        };
+        let generics = matched_generics(p, n_order, k);
+        let mut arms: Vec<(String, u64, u64)> = vec![(label.to_string(), a, b)];
+        for (i, (ga, gb)) in generics.iter().enumerate() {
+            arms.push((format!("generic{i}(matched N)"), *ga, *gb));
+        }
         for (arm, ca, cb) in arms {
+            let arm = arm.as_str();
             let curve = Curve::new(p, ca, cb);
             for &z in &zs {
                 let mut gens: Vec<Poly> = Vec::new();
