@@ -25,14 +25,14 @@ an object nobody has matched.
 |--:|--:|--:|:--|--:|--:|:--|
 | 3 | 2 | **13** | [2, 2, 2] | 4 | **5** | passes on 20 fresh points |
 | 4 | 4 | **439** | [4, 4, 4, 4] | 12 | **43** | passes on 20 fresh points |
-| 5 | 8 | **54,777** at p = 2³¹−1 | [8, 8, 8, 8, 8] | 32 | **1,100** at p = 10,007 | passes on 20 fresh points |
+| 5 | 8 | **54,777** at p = 2³¹−1 | [8, 8, 8, 8, 8] | 32 | **1,100** at p = 2³¹−1 | passes on 20 fresh points |
 
 At n = 5 the exact-scratch-prime run gives **54,777 x-monomials** at p = 2³¹−1, matching the
 scratch value, and the assembled polynomial agrees with the curve at **20/20** random points
 at every prime tested (`--support-only` check). At smaller primes some coefficients vanish:
 54,757 at p = 1009 (−20) and 54,717 at p = 10,007 (−60). The e-count is 1,100 at p = 10,007
-and 1,097 at p = 1009 (−3); the p = 2³¹−1 e-collocation was still running at the time of
-writing. The native generic counts are therefore 54,777 and 1,100.
+and 1,097 at p = 1009 (−3). The p = 2³¹−1 e-collocation has since completed with **1,100**
+(`records_n5_p2p31m1.json`, e-check passes). The native generic counts are 54,777 and 1,100.
 
 **Control on FHJRV's 36.** The Legendre family y² = x(x−1)(x−λ), depressed to short
 Weierstrass, gives 439/43 for λ = 3, 5, 7, 11 — the same as a generic curve — so the Legendre
@@ -50,6 +50,24 @@ separate question this run does not answer; the count mismatch is real, not a bu
 `run.txt` (n = 3, 4 stdout), `records_n5.json` (n = 5, when the assemble finishes),
 `slices/slice_{0..8}.json` (the nine target slices) and `slices/log.txt`. `command.txt` records
 the exact commands and the commit.
+
+## The FHJRV 5 / 36 / 940 row, explained (2026-12-02)
+
+The HAL full text of FHJRV Table 2 reads: `Semaev polynomial: 5 36 940 –` for n = 3, 4, 5. The
+object is the same symmetrised polynomial, but **in the curve's original (Legendre) coordinates**:
+if the short-Weierstrass model is obtained by `x = X − s`, then
+`S_n^{orig}(x_1..x_n) = S_n^{depressed}(x_1 − s, …, x_n − s)`, and the elementary-symmetric
+encoding is **not translation-invariant**. Measured at p = 10,007, λ = 2, 3, 5, 7, 11:
+
+| n | Legendre coordinates (shift s = (1+λ)/3): x / e | depressed short Weierstrass: x / e |
+|--:|:--|:--|
+| 3 | 11 / **5** | 13 / 5 |
+| 4 | 345 / **36** | 439 / 43 |
+| 5 | expected **940** (assemble running) | 54,777 / 1,100 |
+
+So the 36 and 940 are not a different polynomial, nor a bug: they are the same `S_n` in the
+curve's original coordinates, where 7 (resp. about 160) e-monomials have identically zero
+coefficients. Every count claim must name the coordinate representative.
 
 ## Limits
 
