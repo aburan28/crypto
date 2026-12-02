@@ -4698,21 +4698,27 @@ fn reduce_chunk_by_known_gemm_par(
     reduce_chunk_by_known_gemm(sources, known, fp)
 }
 
-/// How many unnormalised `add_lazy` updates may land on one accumulator
-/// before a full [`normalize_lazy`].  Bounded by the exact `u64` product
-/// limit for `p`, clamped to `[256, 32768]` (NTT primes have ~3×10⁷
-/// headroom).  On m=3 t=5 @4t, raising the prior 16384 cap to 32768 cut
-/// ~200–250 ms of dirty-tail Barrett; 65536 did not improve further.
-/// Override with `F4_FP_NORMALIZE_AFTER`.
+/// Process-cached explicit lazy-normalization override, if one was valid.
 #[inline]
-fn normalize_after_for(p: u64) -> usize {
+fn normalize_after_override() -> Option<usize> {
     static OVERRIDE: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
-    if let Some(n) = *OVERRIDE.get_or_init(|| {
+    *OVERRIDE.get_or_init(|| {
         std::env::var("F4_FP_NORMALIZE_AFTER")
             .ok()
             .and_then(|v| v.parse().ok())
             .filter(|&n| (1..=(1 << 24)).contains(&n))
-    }) {
+    })
+}
+
+/// How many unnormalised `add_lazy` updates may land on one accumulator
+/// before a full [`normalize_lazy`]. Bounded by the exact `u64` product limit
+/// for `p`, clamped to `[256, 32768]` (NTT primes have ~3×10⁷ headroom).
+/// On m=3 t=5 @4t, raising the prior 16384 cap to 32768 cut ~200–250 ms of
+/// dirty-tail Barrett; 65536 did not improve further. Override with
+/// `F4_FP_NORMALIZE_AFTER`.
+#[inline]
+fn normalize_after_for(p: u64) -> usize {
+    if let Some(n) = normalize_after_override() {
         return n;
     }
     let lim = ((u64::MAX - p) / (p - 1).saturating_mul(p - 1).max(1)) as usize;
@@ -14031,12 +14037,14 @@ impl Drop for VisitAccountingSession<'_> {
     }
 }
 
-const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 48] = [
+const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 51] = [
     "F4_DEBUG",
     "F4_FP_ACC_POOL",
+    "F4_FP_BACK_BOTTOM",
     "F4_FP_BARRETT_SKIP",
     "F4_FP_BRANCH",
     "F4_FP_DEFERRED_CHUNK",
+    "F4_FP_DEFERRED_PANEL",
     "F4_FP_DEFERRED_PAR",
     "F4_FP_FL",
     "F4_FP_FL_BLOCKED",
@@ -14077,6 +14085,7 @@ const VISIT_ACCOUNTING_FORBIDDEN_ENV: [&str; 48] = [
     "F4_FP_SPARSE_BP_NUM",
     "F4_FP_SPARSE_DEF_DEN",
     "F4_FP_SPARSE_DEF_NUM",
+    "F4_FP_SPARSE_DEFERRED",
     "F4_FP_SYMBOLIC_PAR",
     "F4_FP_THREAD_OPS",
     "F4_STAIR",
@@ -14211,23 +14220,88 @@ fn visit_accounting_resolved_configuration_error() -> Option<String> {
         || !deferred_parallel()
         || stair_scan()
         || thread_ops_mode()
-        || !visit_accounting_cached_profile_is_default(
-            fl_mode_tiles(0),
-            fl_min_cols(),
-            narrow_acc_enabled(),
-        )
+        || !VisitAccountingCachedProfile::resolved().is_frozen_default()
     {
         return Some("resolved F4 implementation profile is not the frozen default".into());
     }
     None
 }
 
-fn visit_accounting_cached_profile_is_default(
+/// Effective process-cached non-arm tuning values fixed for an accounted path.
+///
+/// Environment presence is rejected before these getters are resolved. This
+/// second binding closes the separate case where a legacy call cached an
+/// override and the environment was subsequently removed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct VisitAccountingCachedProfile {
     fl_tiles: bool,
     fl_min_columns: usize,
     narrow_accumulators: bool,
-) -> bool {
-    !fl_tiles && fl_min_columns == FL_MIN_COLS && narrow_accumulators
+    barrett_skip_reduced: bool,
+    deferred_chunk_rows: usize,
+    deferred_gemm: bool,
+    normalize_after_override: Option<usize>,
+    pair_block: usize,
+    pair_tile: usize,
+    sparse_bprime: bool,
+    sparse_bp_num: usize,
+    sparse_bp_den: usize,
+    sparse_deferred: bool,
+    sparse_def_num: usize,
+    sparse_def_den: usize,
+    back_bottom: bool,
+    deferred_panel_rows: usize,
+    wide_deferred: bool,
+}
+
+impl VisitAccountingCachedProfile {
+    const FROZEN_DEFAULT: Self = Self {
+        fl_tiles: false,
+        fl_min_columns: FL_MIN_COLS,
+        narrow_accumulators: true,
+        barrett_skip_reduced: true,
+        deferred_chunk_rows: 128,
+        deferred_gemm: false,
+        normalize_after_override: None,
+        pair_block: 112,
+        pair_tile: 2048,
+        sparse_bprime: true,
+        sparse_bp_num: 1,
+        sparse_bp_den: 2,
+        sparse_deferred: true,
+        sparse_def_num: 1,
+        sparse_def_den: 4,
+        back_bottom: false,
+        deferred_panel_rows: 0,
+        wide_deferred: true,
+    };
+
+    fn resolved() -> Self {
+        Self {
+            fl_tiles: fl_mode_tiles(0),
+            fl_min_columns: fl_min_cols(),
+            narrow_accumulators: narrow_acc_enabled(),
+            barrett_skip_reduced: barrett_skip_reduced(),
+            deferred_chunk_rows: deferred_chunk_rows(),
+            deferred_gemm: f4_fp_gemm_env_on(),
+            normalize_after_override: normalize_after_override(),
+            pair_block: fl_pair_block(),
+            pair_tile: fl_pair_tile(),
+            sparse_bprime: sparse_bprime_enabled(),
+            sparse_bp_num: sparse_bp_num(),
+            sparse_bp_den: sparse_bp_den(),
+            sparse_deferred: sparse_deferred_enabled(),
+            sparse_def_num: sparse_def_num(),
+            sparse_def_den: sparse_def_den(),
+            back_bottom: deferred_back_bottom_up(),
+            deferred_panel_rows: deferred_panel_rows(),
+            wide_deferred: wide_deferred_enabled(),
+        }
+    }
+
+    fn is_frozen_default(self) -> bool {
+        self == Self::FROZEN_DEFAULT
+    }
 }
 
 fn visit_account_charge_usize(counter: VisitAccountingCounter, value: usize) {
@@ -18629,7 +18703,6 @@ mod visit_accounting_tests {
                 assert_eq!(accounting.live_payload_bytes, 3 * word);
                 assert_eq!(accounting.live_scratch_payload_bytes, 0);
             });
-            drop(workspace);
             drop(output);
             drop(root_phase);
             let record = session.finish(VisitDispositionV1::Incomplete);
@@ -18691,7 +18764,6 @@ mod visit_accounting_tests {
                     assert_eq!(accounting.live_payload_bytes, 3 * word);
                     assert_eq!(accounting.live_scratch_payload_bytes, 0);
                 });
-                drop(workspace);
                 drop(output);
                 let record = session.finish(VisitDispositionV1::Incomplete);
                 let blocker = record.blocker.as_ref().unwrap();
@@ -18746,7 +18818,6 @@ mod visit_accounting_tests {
                 assert_eq!(workspace.request(index + 1), Some(expected));
             }
             assert_eq!(output.as_slice(), &[2, 5, 9]);
-            drop(workspace);
             drop(output);
             let sentinel = sentinel_session.finish(VisitDispositionV1::Incomplete);
             let total_bytes = 318 * word + 7 * stack_slot;
@@ -18830,7 +18901,6 @@ mod visit_accounting_tests {
             for (index, expected) in EXPECTED.iter().copied().enumerate() {
                 assert_eq!(workspace.request(index + 1), Some(expected));
             }
-            drop(workspace);
             drop(output);
             let record = session.finish(VisitDispositionV1::Incomplete);
             let requested = 2 * word + request_bytes(&EXPECTED);
@@ -18866,7 +18936,6 @@ mod visit_accounting_tests {
             for ordinal in 1..=XP_MINUS_X_ORDINAL {
                 assert_eq!(workspace.request(ordinal), Some(EXPECTED[ordinal - 1]));
             }
-            drop(workspace);
             drop(output);
             let refused = refused_session.finish(VisitDispositionV1::Incomplete);
             let blocker = refused.blocker.as_ref().unwrap();
@@ -19977,26 +20046,103 @@ mod visit_accounting_tests {
 
     #[test]
     fn cached_effective_profile_controls_are_bound_and_fail_closed() {
-        assert!(visit_accounting_cached_profile_is_default(
-            false,
-            FL_MIN_COLS,
-            true
-        ));
-        assert!(!visit_accounting_cached_profile_is_default(
-            true,
-            FL_MIN_COLS,
-            true
-        ));
-        assert!(!visit_accounting_cached_profile_is_default(
-            false,
-            FL_MIN_COLS + 1,
-            true
-        ));
-        assert!(!visit_accounting_cached_profile_is_default(
-            false,
-            FL_MIN_COLS,
-            false
-        ));
+        let frozen = VisitAccountingCachedProfile::FROZEN_DEFAULT;
+        assert!(frozen.is_frozen_default());
+        for changed in [
+            VisitAccountingCachedProfile {
+                fl_tiles: true,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                fl_min_columns: FL_MIN_COLS + 1,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                narrow_accumulators: false,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                barrett_skip_reduced: false,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                deferred_chunk_rows: 127,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                deferred_gemm: true,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                normalize_after_override: Some(1024),
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                pair_block: 96,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                pair_tile: 1536,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                sparse_bprime: false,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                sparse_bp_num: 2,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                sparse_bp_den: 5,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                sparse_deferred: false,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                sparse_def_num: 2,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                sparse_def_den: 5,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                back_bottom: true,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                deferred_panel_rows: 8,
+                ..frozen
+            },
+            VisitAccountingCachedProfile {
+                wide_deferred: false,
+                ..frozen
+            },
+        ] {
+            assert!(!changed.is_frozen_default(), "changed profile: {changed:?}");
+        }
+        for name in [
+            "F4_FP_BACK_BOTTOM",
+            "F4_FP_BARRETT_SKIP",
+            "F4_FP_DEFERRED_CHUNK",
+            "F4_FP_DEFERRED_PANEL",
+            "F4_FP_GEMM",
+            "F4_FP_NORMALIZE_AFTER",
+            "F4_FP_PAIR_BLOCK",
+            "F4_FP_PAIR_TILE",
+            "F4_FP_SPARSE_BPRIME",
+            "F4_FP_SPARSE_BP_DEN",
+            "F4_FP_SPARSE_BP_NUM",
+            "F4_FP_SPARSE_DEF_DEN",
+            "F4_FP_SPARSE_DEF_NUM",
+            "F4_FP_SPARSE_DEFERRED",
+            "F4_FP_WIDE_DEFERRED",
+        ] {
+            assert!(VISIT_ACCOUNTING_FORBIDDEN_ENV.contains(&name), "{name}");
+        }
 
         let report = in_owner_pool(|| {
             solve_visit_accounted_v1(
