@@ -57,6 +57,48 @@ fn invmod(a: u64, p: u64) -> u64 {
     powmod(a, p - 2, p)
 }
 
+/// Modular square root (Tonelli-Shanks), None when `a` is a non-residue.
+fn sqrt_mod(a: u64, p: u64) -> Option<u64> {
+    let a = a % p;
+    if a == 0 {
+        return Some(0);
+    }
+    if powmod(a, (p - 1) / 2, p) != 1 {
+        return None;
+    }
+    if p % 4 == 3 {
+        return Some(powmod(a, (p + 1) / 4, p));
+    }
+    let mut q = p - 1;
+    let mut s = 0u32;
+    while q % 2 == 0 {
+        q /= 2;
+        s += 1;
+    }
+    let mut z = 2u64;
+    while powmod(z, (p - 1) / 2, p) != p - 1 {
+        z += 1;
+    }
+    let mut m = s;
+    let mut c = powmod(z, q, p);
+    let mut t = powmod(a, q, p);
+    let mut r = powmod(a, (q + 1) / 2, p);
+    while t != 1 {
+        let mut i = 0u32;
+        let mut t2 = t;
+        while t2 != 1 {
+            t2 = mulmod(t2, t2, p);
+            i += 1;
+        }
+        let b = powmod(c, 1u64 << (m - i - 1), p);
+        r = mulmod(r, b, p);
+        c = mulmod(b, b, p);
+        t = mulmod(t, c, p);
+        m = i;
+    }
+    Some(r)
+}
+
 struct Rng(u64);
 impl Rng {
     fn next(&mut self) -> u64 {
@@ -465,14 +507,11 @@ fn phi_mode(p: u64, n: usize, lam: u64, json_out: Option<&str>) {
 /// Q_{phi,n} check: evaluate the paper's explicit Q_3, Q_4 formulas against
 /// P_{phi,n}/(X_1...X_n)^{2^{n-3}} for the phi of FHJRV Prop. 10/12.
 fn qcheck_mode(p: u64, n: usize, json_out: Option<&str>) {
-    assert_eq!(p % 4, 3, "p must be 3 mod 4 for this sqrt");
     let d = 1usize << (n - 2);
     // Find lambda with lambda and 1-lambda both squares (Prop. 10 hypothesis).
     let mut lam = 2u64;
     let (a, b) = loop {
-        let aa = powmod(lam % p, (p + 1) / 4, p);
-        let bb = powmod((p + 1 - lam % p) % p, (p + 1) / 4, p);
-        if mulmod(aa, aa, p) == lam % p && mulmod(bb, bb, p) == (p + 1 - lam % p) % p {
+        if let (Some(aa), Some(bb)) = (sqrt_mod(lam % p, p), sqrt_mod((p + 1 - lam % p) % p, p)) {
             break (aa, bb);
         }
         lam += 1;
@@ -594,14 +633,11 @@ fn qcheck_mode(p: u64, n: usize, json_out: Option<&str>) {
 /// Q_{phi,n} = P_{phi,n}/(X_1...X_n)^{2^{n-3}} in the G4 generators
 /// (sigma_1..sigma_{n-2}, w0, w1); collocation over a weighted monomial basis.
 fn q_mode(p: u64, n: usize, lam_in: Option<u64>, json_out: Option<&str>) {
-    assert_eq!(p % 4, 3, "p must be 3 mod 4 for this sqrt");
     assert!(n >= 3);
     let d = 1usize << (n - 2);
     let mut lam = lam_in.unwrap_or(2);
     let (a, b) = loop {
-        let aa = powmod(lam % p, (p + 1) / 4, p);
-        let bb = powmod((p + 1 - lam % p) % p, (p + 1) / 4, p);
-        if mulmod(aa, aa, p) == lam % p && mulmod(bb, bb, p) == (p + 1 - lam % p) % p {
+        if let (Some(aa), Some(bb)) = (sqrt_mod(lam % p, p), sqrt_mod((p + 1 - lam % p) % p, p)) {
             break (aa, bb);
         }
         lam += 1;
