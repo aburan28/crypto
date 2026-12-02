@@ -72,3 +72,9 @@ The full command theorem applies to every r <= n and every source state with sca
 The arithmetic remainder is composed directly using existing subexponential sum/product laws and fixed-power closure. Failed polynomial-evaluation proof attempts were rejected; no proof limits or theorem hypotheses were weakened. The focused integrated build passed 9,745 jobs, and the new laws reported only standard axioms in standalone checks. The full-project audit passed at frozen commit `833c1f9126ec70620947aedd4338dbca74831c51`: 2,347 declarations, zero trusted exceptions, 36 named additions plus eight generated equations, and no removals from the previous 2,303. All 17 archived logs passed SHA-256 round-trip verification.
 
 This does not count runtime construction of the indexed syntax, serialize the scalar as an output bit string, or complete bit-level simulation of this new caller. The real relation collector, seed-independent round costs, recovery and final ECDLP verification remain separate obligations. No measured speedup or end-to-end breakthrough follows from this parameter-computation result.
+
+## Compiler and syntax resources
+
+The original complete exponent caller now has polynomial syntax bounds. Existing compiler laws transfer its execution bound to a scalar wrapper that returns the exact ProductionExplicitExponent in raw memory register zero. Existing fullP simulation laws give a subexponential bit-stack cost bound for that literal wrapper. Its output convention is outOf(final memory), not binary serialization of the exponent. Program construction, schedule evaluation, and complete collector/recovery execution remain separate obligations.
+
+The frozen full-project audit at 78503e2f3039f4e475567138ac5074eb7d0fb487 passed 2,378 declarations with zero trusted exceptions: 28 named laws and 3 generated equations added to the previous 2,347, with no removals. All 17 archived logs passed SHA-256 round-trip verification.
