@@ -18697,7 +18697,6 @@ mod visit_accounting_tests {
                 assert_eq!(accounting.live_payload_bytes, 3 * word);
                 assert_eq!(accounting.live_scratch_payload_bytes, 0);
             });
-            drop(workspace);
             drop(output);
             drop(root_phase);
             let record = session.finish(VisitDispositionV1::Incomplete);
@@ -18759,7 +18758,6 @@ mod visit_accounting_tests {
                     assert_eq!(accounting.live_payload_bytes, 3 * word);
                     assert_eq!(accounting.live_scratch_payload_bytes, 0);
                 });
-                drop(workspace);
                 drop(output);
                 let record = session.finish(VisitDispositionV1::Incomplete);
                 let blocker = record.blocker.as_ref().unwrap();
@@ -18814,7 +18812,6 @@ mod visit_accounting_tests {
                 assert_eq!(workspace.request(index + 1), Some(expected));
             }
             assert_eq!(output.as_slice(), &[2, 5, 9]);
-            drop(workspace);
             drop(output);
             let sentinel = sentinel_session.finish(VisitDispositionV1::Incomplete);
             let total_bytes = 318 * word + 7 * stack_slot;
@@ -18898,7 +18895,6 @@ mod visit_accounting_tests {
             for (index, expected) in EXPECTED.iter().copied().enumerate() {
                 assert_eq!(workspace.request(index + 1), Some(expected));
             }
-            drop(workspace);
             drop(output);
             let record = session.finish(VisitDispositionV1::Incomplete);
             let requested = 2 * word + request_bytes(&EXPECTED);
@@ -18934,7 +18930,6 @@ mod visit_accounting_tests {
             for ordinal in 1..=XP_MINUS_X_ORDINAL {
                 assert_eq!(workspace.request(ordinal), Some(EXPECTED[ordinal - 1]));
             }
-            drop(workspace);
             drop(output);
             let refused = refused_session.finish(VisitDispositionV1::Incomplete);
             let blocker = refused.blocker.as_ref().unwrap();
