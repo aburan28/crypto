@@ -443,7 +443,7 @@ The 72 Koblitz round-5 rows carry cost and a **ratio**, not raw counts:
 
 ```json
 {
-  "instance": "K_1 / GF(2^11)",
+  "instance": "a GF(2^11) Koblitz curve",
   "log2_r": 9.953,
   "cofactor": 2,
   "variant": "mitm_m3_signed_orbit_columns",
