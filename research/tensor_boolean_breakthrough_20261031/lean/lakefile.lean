@@ -98,4 +98,5 @@ lean_lib TensorBoundaryBounds where
     `MachineInputReload, `MachineSemanticArrayFrame, `ECDLPDriverInputFrame, `MachineInputRecordCode, `MachineHistoryProducerBody, `MachineRecordOffset, `MachineHistoryProducerLoop, `MachineHistoryProducerHeader,
     `MachineHistoryPreparedParser, `MachineHistoryAcceptance, `MachineHistoryProducerBudget,
     `MachineHistoryProducerCost, `MachineHistoryParserBudget, `MachineHistoryPreparedCost, `PrefixCanonicalBatchOracle, `PrefixHistoryProducerCost, `PrefixHistoryParserCost, `PrefixHistoryExecutionCost,
+    `MachineModularSubtractionValue, `MachineSelectedInverse, `MachineSelectedQuotient, `MachineChordSlope, `MachineAffineX, `MachineAffineY, `MachineAffineCoordinates, `MachineChordPoint,
     `ECDLPConcreteNetworkAdapter, `ECDLPFullEngineEnvelope]
