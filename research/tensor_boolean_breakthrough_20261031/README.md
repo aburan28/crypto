@@ -1122,9 +1122,55 @@ Actual Lean execution passes 45 controls at primes 2, 3 and 19, dimensions 0..4,
 on identity, zero and dense matrices. Independent permutation determinants check
 return presence, inverseCheck checks every returned matrix, and every counter
 satisfies its bound. These include exponent-zero powering and empty matrices.
-The integrated build passes 9708 jobs. All three named axiom checks use only standard axioms. The full audit is pending. Lean 4.35.0 and pinned dependencies are unchanged; no proof limits or
+The integrated build passes 9708 jobs. All three named axiom checks use only standard axioms. Full audit PASS 2166 at
+2a26794fbc361326a8b4a75a3f47531baf9d2dae adds exactly the three intended laws
+to PASS 2163, with no removals. All 15 completed logs were archived after
+SHA-256 round-trip checks. Lean 4.35.0 and pinned dependencies are unchanged; no proof limits or
 trust changes. This component does not yet implement the scalar word/circuit
 backend or account for program-control and allocation work.
+
+
+### Stored-word Bird recurrence entry (2026-12-02)
+
+`MachineMatrixWordCost` executes sums and one scalar Bird recurrence entry
+using the existing stored-word modular addition, multiplication and negation
+circuits. For width w, the sum costs at most `(n-lo)*(c+14*w)` gates when each
+callback emits at most c gates. The entry emits at most
+`n*(29*w*w+28*w)+29*w*w+24*w+1` gates. Both bounds are uniform over word contents.
+Its decoded value is the original negative-diagonal-sum times Aij plus the
+sum of Fik*Akj. Output words remain reduced when the F inputs are reduced and
+`2*N <= 2^w`; right multiplication inputs need not be reduced.
+
+The structures above are existing Word, Gated and ZMod; no new matrix syntax or
+arithmetic circuit. The only missing components are the executed sum and entry
+composition. Generic laws belong to PrimeModularGates and are upstream candidates.
+Their first consumer is the materialized matrix step, still in progress. Input
+callbacks and emitted gates do not price memory, allocation, constants/conversion,
+loop/index control or circuit construction; this is not a complete bit-runtime bound.
+
+| Existing block | Composition / inherited law |
+| --- | --- |
+| modAddWord | Accumulate stored words; modAddWord_nat/nat_lt/gates and cast laws |
+| modNegWord | Negate diagonal sum; modNegWord_nat/nat_lt/gates and cast laws |
+| modMulWords | Each row product and final diagonal product; value/reduced/gates |
+| BirdDet.sumFrom | Public induction and congruence laws for decoded-sum refinement |
+
+| Claim | Declaration | Kind / scope | Receipt |
+| --- | --- | --- | --- |
+| Decoded scalar operations | modAddWord_decoded, modNegWord_decoded | Generic laws; existing circuit semantics and casts | Focused proof and named axioms pass |
+| Sum semantics/reduction | wordSumFrom_value, wordSumFrom_reduced | Generic composition laws; reduced callback outputs | Same, plus 351 execution cases |
+| Sum emitted count | wordSumFrom_gates | Generic composition law; actual callback counters | Same 351 cases |
+| Entry semantics/reduction | wordStepEntry_value, wordStepEntry_reduced | Generic composition laws; stored-word callbacks | Same, plus 1218 execution cases |
+| Entry emitted bound | wordStepEntry_gates | Generic composition law; excluded non-gate costs above | Same 1218 cases |
+
+All eight named axiom checks use only standard axioms. Controls execute the
+existing scalar circuits at moduli 2,3,19, including empty/out-of-range sums.
+They compare independent integer residues and exact emitted counts, not wall time.
+The word-sum control uses actual multiplication-circuit summands. Full source audit
+for this ongoing word-matrix composition is pending; PASS 2166 applies to the
+preceding Fermat module only. Pinned Lean 4.35.0 and dependencies are unchanged.
+No proof limits or trust changes. The generic definitions are opened only in their
+own refinement/count laws; consumers reuse those laws.
 
 ## Outcome
 

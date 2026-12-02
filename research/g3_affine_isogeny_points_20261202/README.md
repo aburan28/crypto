@@ -1,0 +1,76 @@
+# Genus-3 HECDLP: affine-(2,2,2) isogeny ON POINTS (constructive 75.8% transfer)
+
+Started 2026-12-02 (Claude Code, branch `aburan28/zen-curie-krcrbw`, draft PR
+#6501). Standing: research note; every empirical number `[pcc:unverified]`.
+Public/toy scope only; **no speed claim, no breakthrough claim**.
+
+## One-paragraph statement
+
+The lab can already build, over `F_p`, the **plane-quartic model** `X` of the
+codomain `B = J(C)/K` of an affine-type `(2,2,2)`-isogeny from a genus-3
+hyperelliptic Jacobian, and measured that **≈75.8 %** of prime-order genus-3
+curves have a kernel `K` whose `B` is a genuine `F_p` plane-quartic Jacobian
+(vs ≈18.6 % for Smith's classical pair-type route). What is missing — and what
+this lead attacks — is the **isogeny on points**: taking an actual class
+`D ∈ J(C)(F_p)` to `Φ(D) ∈ Jac(X)(F_p)` as a divisor Diem's `Õ(p)` line sieve
+can consume. Without it the 75.8 % is about *codomains*, not a usable transfer.
+
+## What this round delivers
+
+1. **`THEORY.md`** — the **two-point reduction** (`[theorem]`): solving
+   `D_2 = [k]D_1` in a prime-order `G` needs `Φ` evaluated on only **two**
+   classes (because `gcd(#K, r) = gcd(8, r) = 1`), localising the open problem to
+   *"represent `D + K` as an effective divisor on `X`"*. Two concrete evaluation
+   routes (A theta-coordinate isogeny; B geometric correspondence) with
+   load-bearing assumptions, kill criteria, and the ~24 % twist boundary.
+2. **`PROTOCOL.md`** — the controlled-experiment freeze: gates G1–G6, pre-registered
+   predictions P1 (grounding, now) and P2 (transport, next), and the decision rule.
+3. **`src/` + verified P1 run** — independent, pure-Python re-computation of the
+   lab's `p = 47` example: point counts, genus-3 charpoly, `#J`, primality, and
+   `#Jac(X) = #J`.
+
+## Verified P1 result (`data/verify_p47.json`, `reports/run_p47.log`)
+
+Independently recomputed, from scratch (no flint/sympy, exact integer arithmetic):
+
+- `#C(F_47), #C(F_47^2), #C(F_47^3) = 41, 2267, 103469`
+- genus-3 L-key `(-e1, e2, -e3) = (-7, 53, -375)`; **`#J(F_47) = 90523`, prime** —
+  matches the lab's published value and `P_J`.
+- `#X(F_47), #X(F_47^2) = 41, 2267` (match `C`); `#X(F_47^3)` by `x`-fibre root
+  counting confirms `#Jac(X)(F_47) = #J(F_47) = 90523` (= `P_X = P_J`).
+
+So the transfer **target** is confirmed sound: a prime-order plane-quartic DL
+isogenous to the original genus-3 HECDLP. The remaining open step (P2) is the
+evaluation map `Φ` on the two target classes.
+
+## Files
+
+```
+THEORY.md       reduction + routes + kill criteria (the intellectual content)
+PROTOCOL.md     frozen gates G1–G6, predictions P1/P2, decision rule
+src/ff.py       exact F_p / F_{p^2} / F_{p^3}
+src/charpoly.py genus-3 Frobenius charpoly and #J from N_1,N_2,N_3
+src/verify_p47.py  independent P1 re-verification at p=47
+data/           verify_p47.json
+reports/        run_p47.log
+```
+
+## Reproduce
+
+```
+python3 src/verify_p47.py      # minutes; the F_p^3 quartic count is the slow step
+```
+
+## Prior art reused (all `[pcc:unverified]`)
+
+- `research/g3_affine_twist_20261121` — `χ_18` twist labels; 75.8 % coverage.
+- `research/g3_affine_isogeny_20261123` — explicit `F_p` quartic **model** (the
+  "Next: isogeny on points" this lead picks up).
+- `research/g3_transfer_gates_20261120` — affine vs pair kernel taxonomy.
+- `docs/notes/hyperelliptic-isogeny-hecdlp-20261126` (workspace) — exponent map.
+
+## Next (P2)
+
+Implement the chosen route (A or B) at toy `p`, evaluate `Φ(D_1), Φ(D_2)` on `X`,
+and brute-force the image DL to confirm `[k]Φ(D_1) = Φ(D_2)` against the planted
+`k` (gate G3), with the Smith pair-type positive control (G4).
