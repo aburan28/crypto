@@ -1,0 +1,955 @@
+{
+  "schema": "experiment.protocol/v1",
+  "protocol_id": "lfd-pf-coupled-divisors-pilot-v1",
+  "version": 1,
+  "created": "2026-12-02",
+  "repository": "crypto",
+  "study_dir": "research/lfd_pf_coupled_divisors_20261202",
+  "authors": [
+    "implementation lane",
+    "algebra and correctness lane",
+    "independent benchmark review lane"
+  ],
+  "links": {
+    "goal_id": "LFD-PF-COUPLED-DIVISORS",
+    "prior_prs": [
+      "https://github.com/isogeny-labs/crypto/pull/6557",
+      "https://github.com/isogeny-labs/crypto/pull/6572"
+    ],
+    "prior_result": "research/lfd_pf_coupled_divisors_20261202/results/structural.json"
+  },
+  "question": "Do degree-two internal divisors with jointly cancelling residual divisors reduce total charged work per independent verified prime-field elliptic-curve relation by at least 20 percent against the fastest matched baseline?",
+  "claims": [
+    {
+      "id": "plain-degree-two-speedup",
+      "text": "The degree-two construction without explicit minors costs at least 20 percent less per independent verified relation than the fastest matched S3, direct-function, or degree-one baseline at each of the three field sizes.",
+      "class": "comparative",
+      "decided_by": [
+        "plain-degree-two-vs-baselines"
+      ],
+      "if_supported": "Admit only a confirmation protocol; do not claim an end-to-end DLP improvement.",
+      "if_not_supported": "Close or narrow the lead at the observed solver/resource obstruction and do not attempt S59."
+    },
+    {
+      "id": "minor-degree-two-speedup",
+      "text": "The degree-two construction with explicit shared-minor divisibilities costs at least 20 percent less per independent verified relation than the fastest matched baseline at each of the three field sizes.",
+      "class": "comparative",
+      "decided_by": [
+        "minor-degree-two-vs-baselines"
+      ],
+      "if_supported": "Admit only a confirmation protocol and retain the no-novelty boundary for the universal Pluecker identity.",
+      "if_not_supported": "Report the redundant-equation and Macaulay-growth obstruction without extrapolating to S59."
+    },
+    {
+      "id": "pluecker-tautology",
+      "text": "Direct expansion of D12*D34-D13*D24+D14*D23 contributes zero nonzero equations for four function pairs (ai,bi).",
+      "class": "exact_computation",
+      "decided_by": [],
+      "if_supported": "Record the identity as a verifier check, not as solver information.",
+      "if_not_supported": "Invalidate the implementation before any timing analysis."
+    },
+    {
+      "id": "no-dlp-claim",
+      "text": "End-to-end DLP improvement and any prime-field break are outside this pilot because setup, full relation collection, linear algebra, and a recovered scalar are not executed.",
+      "class": "out_of_scope",
+      "decided_by": [],
+      "if_supported": null,
+      "if_not_supported": null
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "cancellation-lowers-relation-cost",
+      "statement": "Sharing four internal effective degree-two divisors across four functions may reduce total solver work after five target-blind slices, even after every failed slice and verifier rejection is charged.",
+      "mechanism": "The product f1*f3/(f2*f4) cancels oriented internal divisor ideals; the proposed benefit is computational sharing, not a new polynomial identity.",
+      "predictions": [
+        {
+          "id": "plain-cost-ratio",
+          "metric": "charged-wall-per-rank",
+          "direction": "lower",
+          "minimum_effect": "Observed ratio <= 0.80 and Bonferroni family-wise one-sided paired-bootstrap 95 percent upper bound (99.1667th percentile per test) < 0.80 at p=127, 769, and 12289 separately.",
+          "provenance": {
+            "written_at": "2026-12-02",
+            "first_recorded_in": "research/lfd_pf_coupled_divisors_20261202/protocol.json",
+            "data_seen": [
+              {
+                "path": "research/lfd_pf_coupled_divisors_20261202/results/structural.json",
+                "measured": "symbolic dimension and Jacobian-rank calibration only"
+              },
+              {
+                "path": "development-console-preflight",
+                "measured": "non-admitted planted p=5 and p=127 smoke calls used only to choose a common finite resource cap"
+              }
+            ],
+            "sample_status": "partially_in_sample",
+            "decisive_scope": "All named natural target streams under master seed 5496155506819154993 on the nine frozen curve cells; none was run before freeze."
+          },
+          "role": "decisive"
+        },
+        {
+          "id": "counted-work-corroboration",
+          "metric": "counted-work-per-rank",
+          "direction": "lower",
+          "minimum_effect": "The counted-work ratio must agree in direction with the charged-wall ratio at all three sizes; zero-rank or capped cells cannot support the hypothesis.",
+          "provenance": {
+            "written_at": "2026-12-02",
+            "first_recorded_in": "research/lfd_pf_coupled_divisors_20261202/protocol.json",
+            "data_seen": [
+              {
+                "path": "research/lfd_pf_coupled_divisors_20261202/results/structural.json",
+                "measured": "no native field-operation counts"
+              }
+            ],
+            "sample_status": "out_of_sample",
+            "decisive_scope": "Every natural target in the frozen pilot panel."
+          },
+          "role": "decisive"
+        }
+      ]
+    }
+  ],
+  "arms": [
+    {
+      "id": "s3-chain",
+      "role": "baseline",
+      "description": "Left-chained S3 equations with the fixed oriented factor-base selectors.",
+      "instrument": {
+        "repo": "isogeny-labs/crypto",
+        "commit": "222bc3bf4f37ef9151737ad234c4b7c30d199bd6",
+        "build": [
+          [
+            "cargo",
+            "build",
+            "--release",
+            "--example",
+            "lfd_pf_coupled_divisors"
+          ]
+        ],
+        "binary_sha256": null,
+        "flags": {
+          "ordering": "grevlex",
+          "max_degree": "8"
+        },
+        "env": {
+          "F4_FP_THREAD_OPS": "1",
+          "RAYON_NUM_THREADS": "1"
+        },
+        "threads": 1,
+        "image_digest": null
+      },
+      "parameters": {
+        "equations": "four chained S3 plus five selector membership equations"
+      },
+      "same_instrument_as": null
+    },
+    {
+      "id": "s3-chain-aa",
+      "role": "control_aa",
+      "description": "Byte-identical S3-chain rerun interleaved on every natural target.",
+      "instrument": {
+        "repo": "isogeny-labs/crypto",
+        "commit": "222bc3bf4f37ef9151737ad234c4b7c30d199bd6",
+        "build": [
+          [
+            "cargo",
+            "build",
+            "--release",
+            "--example",
+            "lfd_pf_coupled_divisors"
+          ]
+        ],
+        "binary_sha256": null,
+        "flags": {
+          "ordering": "grevlex",
+          "max_degree": "8"
+        },
+        "env": {
+          "F4_FP_THREAD_OPS": "1",
+          "RAYON_NUM_THREADS": "1"
+        },
+        "threads": 1,
+        "image_digest": null
+      },
+      "parameters": {
+        "equations": "identical to s3-chain"
+      },
+      "same_instrument_as": "s3-chain"
+    },
+    {
+      "id": "s3-balanced",
+      "role": "baseline",
+      "description": "Balanced S3 tree with the same target and oriented factor base.",
+      "instrument": {
+        "repo": "isogeny-labs/crypto",
+        "commit": "222bc3bf4f37ef9151737ad234c4b7c30d199bd6",
+        "build": [
+          [
+            "cargo",
+            "build",
+            "--release",
+            "--example",
+            "lfd_pf_coupled_divisors"
+          ]
+        ],
+        "binary_sha256": null,
+        "flags": {
+          "ordering": "grevlex",
+          "max_degree": "8"
+        },
+        "env": {
+          "F4_FP_THREAD_OPS": "1",
+          "RAYON_NUM_THREADS": "1"
+        },
+        "threads": 1,
+        "image_digest": null
+      },
+      "parameters": {
+        "equations": "three leaf S3 equations and one balanced S3 equation"
+      },
+      "same_instrument_as": "s3-chain"
+    },
+    {
+      "id": "direct-function",
+      "role": "baseline",
+      "description": "One normalized pole-six function vanishing at the six signed boundary points.",
+      "instrument": {
+        "repo": "isogeny-labs/crypto",
+        "commit": "222bc3bf4f37ef9151737ad234c4b7c30d199bd6",
+        "build": [
+          [
+            "cargo",
+            "build",
+            "--release",
+            "--example",
+            "lfd_pf_coupled_divisors"
+          ]
+        ],
+        "binary_sha256": null,
+        "flags": {
+          "ordering": "grevlex",
+          "max_degree": "8"
+        },
+        "env": {
+          "F4_FP_THREAD_OPS": "1",
+          "RAYON_NUM_THREADS": "1"
+        },
+        "threads": 1,
+        "image_digest": null
+      },
+      "parameters": {
+        "pole_order": 6
+      },
+      "same_instrument_as": "s3-chain"
+    },
+    {
+      "id": "degree-one",
+      "role": "baseline",
+      "description": "Corresponding four-function construction with degree-one internal divisors, poles (4,3,4,3), and one target-blind slice.",
+      "instrument": {
+        "repo": "isogeny-labs/crypto",
+        "commit": "222bc3bf4f37ef9151737ad234c4b7c30d199bd6",
+        "build": [
+          [
+            "cargo",
+            "build",
+            "--release",
+            "--example",
+            "lfd_pf_coupled_divisors"
+          ]
+        ],
+        "binary_sha256": null,
+        "flags": {
+          "ordering": "grevlex",
+          "max_degree": "8"
+        },
+        "env": {
+          "F4_FP_THREAD_OPS": "1",
+          "RAYON_NUM_THREADS": "1"
+        },
+        "threads": 1,
+        "image_digest": null
+      },
+      "parameters": {
+        "slice_count": 1,
+        "slice_retries": 3
+      },
+      "same_instrument_as": "s3-chain"
+    },
+    {
+      "id": "degree-two",
+      "role": "candidate",
+      "description": "Four normalized functions with degree-two Mumford divisors, explicit curve and quotient equations, and five target-blind slices.",
+      "instrument": {
+        "repo": "isogeny-labs/crypto",
+        "commit": "222bc3bf4f37ef9151737ad234c4b7c30d199bd6",
+        "build": [
+          [
+            "cargo",
+            "build",
+            "--release",
+            "--example",
+            "lfd_pf_coupled_divisors"
+          ]
+        ],
+        "binary_sha256": null,
+        "flags": {
+          "ordering": "grevlex",
+          "max_degree": "8"
+        },
+        "env": {
+          "F4_FP_THREAD_OPS": "1",
+          "RAYON_NUM_THREADS": "1"
+        },
+        "threads": 1,
+        "image_digest": null
+      },
+      "parameters": {
+        "slice_count": 5,
+        "slice_retries": 3,
+        "explicit_minors": false
+      },
+      "same_instrument_as": "s3-chain"
+    },
+    {
+      "id": "degree-two-minors",
+      "role": "candidate",
+      "description": "The degree-two arm plus four explicit shared-minor divisibility remainders; the expanded Pluecker identity must add zero nonzero equations.",
+      "instrument": {
+        "repo": "isogeny-labs/crypto",
+        "commit": "222bc3bf4f37ef9151737ad234c4b7c30d199bd6",
+        "build": [
+          [
+            "cargo",
+            "build",
+            "--release",
+            "--example",
+            "lfd_pf_coupled_divisors"
+          ]
+        ],
+        "binary_sha256": null,
+        "flags": {
+          "ordering": "grevlex",
+          "max_degree": "8"
+        },
+        "env": {
+          "F4_FP_THREAD_OPS": "1",
+          "RAYON_NUM_THREADS": "1"
+        },
+        "threads": 1,
+        "image_digest": null
+      },
+      "parameters": {
+        "slice_count": 5,
+        "slice_retries": 3,
+        "explicit_minors": true
+      },
+      "same_instrument_as": "s3-chain"
+    }
+  ],
+  "controls": {
+    "aa": {
+      "present": true,
+      "comparison": "s3-chain-aa-noise",
+      "not_applicable_reason": null
+    },
+    "positive": {
+      "present": false,
+      "arm": null,
+      "expected_detection": null,
+      "not_applicable_reason": "Eight planted targets per curve cross every non-AA arm as a separately labelled calibration population; they are not a standalone arm and never enter the primary natural-target statistic."
+    },
+    "negative": {
+      "present": false,
+      "arm": null,
+      "null_population": null,
+      "not_applicable_reason": "An orientation-flipped witness is a deterministic Rust unit-test mutation rather than a sampled null population; any accepted flip invalidates the instrument before execution."
+    }
+  },
+  "variable_ledger": {
+    "independent": [
+      {
+        "name": "curve cell",
+        "levels": [
+          "p127-b5",
+          "p127-b23",
+          "p127-b57",
+          "p769-b4",
+          "p769-b9",
+          "p769-b45",
+          "p12289-b15",
+          "p12289-b21",
+          "p12289-b28"
+        ]
+      },
+      {
+        "name": "target identity",
+        "levels": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      {
+        "name": "target population",
+        "levels": [
+          "natural",
+          "planted-positive-control"
+        ]
+      },
+      {
+        "name": "replica label",
+        "levels": [
+          "original",
+          "aa"
+        ]
+      }
+    ],
+    "factors": [
+      {
+        "name": "construction",
+        "treatment": "crossed",
+        "value": [
+          "s3-chain",
+          "s3-balanced",
+          "direct-function",
+          "degree-one",
+          "degree-two"
+        ],
+        "how": "Every natural and planted target is passed to each non-AA construction under identical budgets."
+      },
+      {
+        "name": "minor constraints",
+        "treatment": "crossed",
+        "value": [
+          "absent",
+          "present"
+        ],
+        "how": "The degree-two system is emitted both without and with the four explicit minor divisibilities."
+      },
+      {
+        "name": "field size",
+        "treatment": "crossed",
+        "value": [
+          127,
+          769,
+          12289
+        ],
+        "how": "Three frozen prime field sizes, with three b values at each size."
+      },
+      {
+        "name": "curve b",
+        "treatment": "crossed",
+        "value": [
+          5,
+          23,
+          57,
+          4,
+          9,
+          45,
+          15,
+          21,
+          28
+        ],
+        "how": "Curve order and primality are recomputed by the Rust runner."
+      },
+      {
+        "name": "slice seed",
+        "treatment": "randomized",
+        "value": "named SHA-256 stream",
+        "how": "Independent of target generation and arm schedule; every failed slice retry is charged."
+      },
+      {
+        "name": "factor base",
+        "treatment": "fixed",
+        "value": "smallest-x oriented affine points, sizes 3, 4, and 7",
+        "how": "One base is fixed and SHA-256 committed before any targets are generated for its curve."
+      },
+      {
+        "name": "solver budget",
+        "treatment": "fixed",
+        "value": "250 ms, degree 8, 100000 pairs, 250000 symbolic monomials, 100000000 conservative matrix entries",
+        "how": "Identical per attempt for all arms; timeout is charged at the full cap."
+      }
+    ],
+    "comparisons": [
+      {
+        "id": "plain-degree-two-vs-baselines",
+        "arms": [
+          "s3-chain",
+          "s3-balanced",
+          "direct-function",
+          "degree-one",
+          "degree-two"
+        ],
+        "differs_in": [
+          "construction"
+        ],
+        "design": "one_factor",
+        "reason": "The candidate is compared with the observed fastest complete matched baseline at each field size.",
+        "threshold": null
+      },
+      {
+        "id": "minor-degree-two-vs-baselines",
+        "arms": [
+          "s3-chain",
+          "s3-balanced",
+          "direct-function",
+          "degree-one",
+          "degree-two-minors"
+        ],
+        "differs_in": [
+          "construction"
+        ],
+        "design": "one_factor",
+        "reason": "Explicit minor constraints are priced as part of the candidate system.",
+        "threshold": null
+      },
+      {
+        "id": "minors-ablation",
+        "arms": [
+          "degree-two",
+          "degree-two-minors"
+        ],
+        "differs_in": [
+          "minor constraints"
+        ],
+        "design": "one_factor",
+        "reason": "Tests presentation cost while retaining the same divisor construction.",
+        "threshold": null
+      },
+      {
+        "id": "s3-chain-aa-noise",
+        "arms": [
+          "s3-chain",
+          "s3-chain-aa"
+        ],
+        "differs_in": [
+          "replica label"
+        ],
+        "design": "aa",
+        "reason": "Quantifies local wall-time spread for a byte-identical solve.",
+        "threshold": null
+      }
+    ],
+    "aa_not_applicable": null,
+    "crosses_map": true,
+    "transfer_obligations": [
+      {
+        "from": "toy prime fields",
+        "to": "S59",
+        "obligation": "All smaller sizes must pass without censoring before a separately frozen S59 run; no toy extrapolation is accepted."
+      }
+    ]
+  },
+  "randomization": {
+    "arm_order": "randomized",
+    "arm_order_reason": "A deterministic Fisher-Yates order derived independently for each target distributes warm/cache effects.",
+    "seed_derivation": {
+      "method": "harness_drawn",
+      "seeds": [],
+      "nonce": null,
+      "note": "The Rust harness derives target, schedule, and slice streams as the first little-endian u64 of SHA-256 over domain label, frozen master seed 5496155506819154993, p, b, population, target index, arm, and retry; every row records the concrete seed."
+    },
+    "instance_sampling": {
+      "rule": "For each frozen curve, generate eight natural targets as nonzero multiples of the verified generator from a target-only named stream; discard the transient scalar before construction. Generate eight planted targets from a disjoint stream and never pass their owner tuple to the solver.",
+      "independent_of_arm": true
+    },
+    "blinding": {
+      "analysis_labels_masked": false,
+      "how": "The analysis is deterministic and thresholded before data; labels remain visible so failure causes and matrices can be audited.",
+      "unmasked_at": null
+    }
+  },
+  "sample_size": {
+    "instances": 72,
+    "replicates": 1,
+    "warmups": 0,
+    "power": {
+      "method": "paired_bootstrap",
+      "alpha": 0.05,
+      "tests_in_family": 6,
+      "correction": "bonferroni",
+      "rank_test_n": 2000,
+      "min_attainable_two_sided_p": 0.0009995002498750624,
+      "passes": true,
+      "note": "Twenty-four fresh natural target blocks per field size and 2000 paired resamples resolve the preregistered one-sided upper bound; zero rank, timeouts, or cap censoring automatically fail and need no noise extrapolation. This is a pilot resolution statement, not general statistical power."
+    },
+    "preflight_runtime": {
+      "fixed_seconds": 10.0,
+      "per_sample_seconds": 1.25,
+      "threads": 1,
+      "estimated_total_seconds": 900.0,
+      "measured_on": "Non-admitted Cloud development smoke with the same per-attempt cap; release timing remains unobserved before freeze."
+    }
+  },
+  "metrics": {
+    "primary": [
+      {
+        "id": "charged-wall-per-rank",
+        "name": "Charged algorithm wall time per independent relation",
+        "unit": "nanoseconds per rank increment modulo N",
+        "kind": "derived",
+        "definition": "Sum factor-base preprocessing allocation, system construction, solver, witness recovery, and verification across every attempt and retry; a timeout contributes at least the full timeout cap. Process startup is recorded separately and excluded from this algorithm component.",
+        "source": "RawRecord curve.preprocessing_allocated_ns and outcome construction_ns, solver_ns, verification_ns divided by adjudication.rank_delta summed modulo N",
+        "formula": "sum(preprocessing + construction + max(solver, timeout_cap if timed_out) + verification) / sum(rank_delta_mod_N)",
+        "aggregation": "paired_ratio",
+        "resolution": "monotonic nanosecond clock; effective resolution established by S3 A/A",
+        "uncertainty": "paired_bootstrap_ci95"
+      },
+      {
+        "id": "counted-work-per-rank",
+        "name": "Native solver field work per independent relation",
+        "unit": "counted Fp multiplications per rank increment modulo N",
+        "kind": "derived",
+        "definition": "Sum native F4 row field operations, root-recovery multiplications, and finite-domain multiplications over all attempts and retries; symbolic construction additions and allocation work are unavailable and therefore wall remains the engineering metric.",
+        "source": "AttemptOutcome field_operations, root_field_multiplications, domain_field_multiplications and adjudication.rank_delta",
+        "formula": "sum(field_operations + root_field_multiplications + domain_field_multiplications) / sum(rank_delta_mod_N)",
+        "aggregation": "paired_ratio",
+        "resolution": "one counted multiplication",
+        "uncertainty": "paired_bootstrap_ci95"
+      }
+    ],
+    "secondary": [
+      {
+        "id": "success-rate",
+        "name": "Verified independent target success rate",
+        "unit": "accepted targets / attempted targets",
+        "kind": "rate",
+        "definition": "A success requires exact polynomial filtering, full norm and oriented-incidence checks where applicable, signed curve replay, nonduplicate canonical row, and rank increase modulo N.",
+        "source": "RawRecord adjudication.accepted_independent_relation",
+        "formula": null,
+        "aggregation": "mean",
+        "resolution": "one target",
+        "uncertainty": "clopper_pearson_ci95"
+      },
+      {
+        "id": "rank-mod-n",
+        "name": "Incremental relation rank modulo subgroup order",
+        "unit": "rank",
+        "kind": "exact",
+        "definition": "Gaussian rank of factor-base plus per-target coefficient rows over the verified prime subgroup order N, never over p.",
+        "source": "RawRecord adjudication.rank_after and rank_delta",
+        "formula": null,
+        "aggregation": "rank",
+        "resolution": "one",
+        "uncertainty": "none_exact"
+      },
+      {
+        "id": "peak-rss",
+        "name": "Per-attempt peak resident set",
+        "unit": "KiB",
+        "kind": "counted",
+        "definition": "RUSAGE_SELF.ru_maxrss from a fresh child process containing exactly one build/solve/recover/replay attempt.",
+        "source": "RawRecord child_peak_rss_kib",
+        "formula": null,
+        "aggregation": "max",
+        "resolution": "1 KiB on Linux",
+        "uncertainty": "range"
+      },
+      {
+        "id": "macaulay-shape",
+        "name": "Processed Macaulay matrix dimensions and nonzeros",
+        "unit": "rows, columns, stored nonzeros",
+        "kind": "exact",
+        "definition": "Every matrix progress event emitted by native F4, including actual maximum processed degree; admission estimates are reported separately as stop reasons.",
+        "source": "AttemptOutcome matrices, actual_max_processed_degree, max_rows, max_columns, max_nonzeros",
+        "formula": null,
+        "aggregation": "distribution",
+        "resolution": "one entry",
+        "uncertainty": "none_exact"
+      },
+      {
+        "id": "verification-work",
+        "name": "Witness recovery and replay work",
+        "unit": "nanoseconds and group/field operations",
+        "kind": "counted",
+        "definition": "All verifier callback time, rejections, replay group adds/doubles, and replay field operations accumulated before an accepted witness or stop.",
+        "source": "AttemptOutcome verification_ns, verification_rejections, verification_group_adds, verification_group_doubles, verification_field_muls, verification_field_sqrs, verification_field_invs",
+        "formula": null,
+        "aggregation": "sum",
+        "resolution": "one operation",
+        "uncertainty": "none_exact"
+      }
+    ]
+  },
+  "measurement": {
+    "isolation_required": "L2",
+    "warmups": 0,
+    "order": "randomized",
+    "clock": "monotonic",
+    "counters": [
+      "native F4 field operations",
+      "root and domain multiplications",
+      "verification group and field operations",
+      "rank modulo N",
+      "Macaulay rows, columns, nonzeros, degree"
+    ],
+    "record": [
+      "source commit and dirty flag",
+      "binary SHA-256 and rustc verbose version",
+      "CPU model, logical CPUs, hostname, isolation tier",
+      "curve p, b, N, generator, oriented factor-base coordinates and SHA-256",
+      "target point, population, coefficient, named stream seed",
+      "arm order, slice seed, retry index, timeout and resource caps",
+      "raw successes, verifier rejects, timeouts, resource stops, child failures",
+      "per-attempt RUSAGE peak RSS",
+      "relation vector, canonical digest, duplicate and rank decision"
+    ],
+    "timed_primary_justification": "The construction changes symbolic setup, sparse allocation, coefficient work, and witness recovery not covered by one complete deterministic counter. A total engineering-cost claim therefore needs native L2 wall evidence; counted Fp work is a co-primary corroboration and cannot on its own pass the gate."
+  },
+  "execution": {
+    "backend": "isolab-k8s",
+    "queue": "cpu-l2-spot",
+    "placement": {
+      "region": "us-east-2",
+      "namespace": "isolab",
+      "cpu": 1,
+      "memory_gib": 16,
+      "dollar_ceiling": 2.0,
+      "retry_budget_usd": 0.5
+    },
+    "measurement_class": "measurement",
+    "timeout_seconds": 1800.0,
+    "checkpoint": {
+      "policy": "none",
+      "interval_seconds": null,
+      "grace_seconds": null,
+      "restore_validation": "none",
+      "after_restore": {
+        "wall_time": "invalid",
+        "counted_units": "valid"
+      }
+    },
+    "retries": {
+      "infrastructure_only": true,
+      "max_attempts": 2
+    }
+  },
+  "stopping_rules": [
+    {
+      "rule": "Execute exactly eight natural and eight planted targets on every one of the nine frozen curves; do not add targets after inspecting results.",
+      "kind": "fixed_n",
+      "preregistered": true
+    },
+    {
+      "rule": "Use at most three independently seeded slices for degree-one and each degree-two arm. Stop that target-arm cell after the first accepted independent relation or after all three charged failures.",
+      "kind": "preregistered_sequential",
+      "preregistered": true
+    },
+    {
+      "rule": "Do not raise the 250 ms, degree, pair, symbolic, or matrix cap after data begin. Timeouts and resource stops remain raw zero-rank observations charged at the frozen rule.",
+      "kind": "budget",
+      "preregistered": true
+    },
+    {
+      "rule": "Any accepted relation that fails independent signed replay, exact norm multiplicity, oriented incidence, canonical target coefficient, or rank recomputation invalidates the instrument and stops the experiment.",
+      "kind": "invalidation",
+      "preregistered": true
+    },
+    {
+      "rule": "Do not run a confirmation or S59 experiment unless a candidate passes every three-size pilot criterion without censoring; such a run requires a new frozen protocol.",
+      "kind": "preregistered_sequential",
+      "preregistered": true
+    }
+  ],
+  "invalidation_rules": [
+    "Curve order or primality differs from the frozen panel.",
+    "Factor-base hash differs across arms on one curve.",
+    "Target or slice streams depend on an arm result, known decomposition, or discarded natural-target scalar.",
+    "Any verifier accepts an orientation-flipped divisor or a relation that does not replay.",
+    "The degree-two-minors builder emits a nonzero expanded Pluecker equation.",
+    "Rows are ranked modulo p instead of the prime subgroup order N.",
+    "Any timeout, cap, retry, duplicate, or failed child is omitted from raw cost."
+  ],
+  "decision_rule": {
+    "text": "A candidate passes only if, at p=127, 769, and 12289 separately, its observed charged-wall cost per independent natural-target rank is at most 0.80 times the observed fastest complete matched baseline and the Bonferroni family-wise one-sided paired-bootstrap 95 percent upper bound (99.1667th percentile per test) is below 0.80; counted work must improve in the same direction, every candidate cell must have nonzero rank, no invalid relation may occur, and timeout/resource-stop/peak-memory behavior may not be worse than the selected baseline. Any zero-rank, censored, non-L2, or missing external-solver condition prevents a positive engineering claim. Failure of all candidates closes the lead and makes S59 ineligible.",
+    "comparison_ids": [
+      "plain-degree-two-vs-baselines",
+      "minor-degree-two-vs-baselines"
+    ],
+    "threshold": "candidate / fastest matched baseline <= 0.80 observed and Bonferroni family-wise one-sided 95 percent upper < 0.80 at every size",
+    "statistic": "ratio of summed charged cost divided by summed incremental rank N, paired by curve and target",
+    "interval": "2000-resample paired block bootstrap over (b,target) within each p; 99.1667th percentile per test for a Bonferroni family-wise one-sided 95 percent upper bound across six tests",
+    "multiple_comparison_correction": "bonferroni",
+    "effect_size_measure": "candidate cost per rank / fastest-baseline cost per rank",
+    "verdict_vocabulary": [
+      "pass",
+      "fail",
+      "not-admissible-without-native-l2",
+      "invalidated",
+      "inconclusive-external-control-missing"
+    ]
+  },
+  "analysis_plan": {
+    "script": {
+      "path": "../../examples/lfd_pf_coupled_divisors.rs",
+      "sha256": "be434ffa638e871a7a8faac9872aadb4e59fa9feedc9952de25d672ffe69b5e6"
+    },
+    "inputs": [
+      "results/pilot.raw.jsonl"
+    ],
+    "outputs": [
+      "results/pilot.summary.json"
+    ],
+    "blinded": false,
+    "frozen_before_data": true
+  },
+  "reporting": {
+    "export_schema": "experiment.export/v1",
+    "review_schema": "experiment.review/v1",
+    "graphs": [
+      "figures/cost_per_rank.svg",
+      "figures/success_and_censoring.svg",
+      "figures/macaulay_growth.svg"
+    ],
+    "report_dir": "research/lfd_pf_coupled_divisors_20261202/report"
+  },
+  "inadmissible": [
+    "Development smoke targets, including p=5 and planted p=127 seed 19, may calibrate caps but may not support the comparative claim.",
+    "Planted targets may validate detection but may not enter the natural-target primary statistic.",
+    "A timeout, resource stop, OOM, child failure, or zero-rank cell is not a completed slower solve and may not be converted to a finite speed ratio.",
+    "Wall time below L2 isolation, on a resumed row, or on a contended host is descriptive only and cannot pass the gate.",
+    "Quadratic input equations do not establish low solving degree; only actual processed degree and matrices may be reported.",
+    "Minor norm support without oriented a+bv divisibility cannot certify cancellation.",
+    "The universal Pluecker identity cannot be counted as a nonredundant equation or novelty.",
+    "Known planted decompositions and discarded natural-target scalars cannot guide system construction, slices, solver order, or witness selection.",
+    "Toy scaling cannot be extrapolated to a prime-field break or to S59.",
+    "No fastest-solver claim is admissible without same-input msolve and, where accessible, Magma/Singular comparison; unavailable tools must be named.",
+    "No end-to-end DLP claim is admissible without full setup, collection, linear algebra, unknown scalar recovery, and verification [k]G=Q."
+  ],
+  "literature": [
+    {
+      "ref": "Joux--Vitse, Cover and decomposition index calculus, sections 3.1--3.3",
+      "provenance": "retrieved",
+      "claim": "Mumford u without the oriented v polynomial is insufficient to certify a shared divisor.",
+      "verified_by": "research/extension_ic_graph_20261115/LEAD_ANCHORED_QUADRATIC_DESCENT.md"
+    },
+    {
+      "ref": "Repository native F4 and projective S3 implementations",
+      "provenance": "internal",
+      "claim": "The same native solver, term order, finite-domain handling, and resource admission are used for every arm.",
+      "verified_by": "src/cryptanalysis/f4_fp.rs and src/cryptanalysis/coupled_divisors_bench.rs"
+    }
+  ],
+  "amendments": [],
+  "freeze": {
+    "status": "frozen",
+    "protocol_sha256": "96e2e283c3c8a26bb821ffdfe81868f332ba9180c3c04ff0312337581d649371",
+    "commit": "222bc3bf4f37ef9151737ad234c4b7c30d199bd6",
+    "frozen_at": "2026-12-02T19:53:24Z",
+    "filed_before_affected_data": true
+  },
+  "extensions": {
+    "curve_panel": [
+      {
+        "p": 127,
+        "b": 5,
+        "N": 127,
+        "factor_base_size": 3
+      },
+      {
+        "p": 127,
+        "b": 23,
+        "N": 127,
+        "factor_base_size": 3
+      },
+      {
+        "p": 127,
+        "b": 57,
+        "N": 109,
+        "factor_base_size": 3
+      },
+      {
+        "p": 769,
+        "b": 4,
+        "N": 739,
+        "factor_base_size": 4
+      },
+      {
+        "p": 769,
+        "b": 9,
+        "N": 719,
+        "factor_base_size": 4
+      },
+      {
+        "p": 769,
+        "b": 45,
+        "N": 809,
+        "factor_base_size": 4
+      },
+      {
+        "p": 12289,
+        "b": 15,
+        "N": 12329,
+        "factor_base_size": 7
+      },
+      {
+        "p": 12289,
+        "b": 21,
+        "N": 12491,
+        "factor_base_size": 7
+      },
+      {
+        "p": 12289,
+        "b": 28,
+        "N": 12373,
+        "factor_base_size": 7
+      }
+    ],
+    "master_seed": 5496155506819154993,
+    "target_counts_per_curve": {
+      "natural": 8,
+      "planted_positive_control": 8
+    },
+    "slice_retries": 3,
+    "attempt_budget": {
+      "timeout_ms": 250,
+      "max_degree": 8,
+      "max_pairs": 100000,
+      "max_symbolic_monomials": 250000,
+      "max_matrix_entries": 100000000
+    },
+    "raw_command": [
+      "target/release/examples/lfd_pf_coupled_divisors",
+      "run",
+      "--protocol",
+      "research/lfd_pf_coupled_divisors_20261202/protocol.json",
+      "--out",
+      "research/lfd_pf_coupled_divisors_20261202/results/pilot.raw.jsonl",
+      "--panel",
+      "pilot",
+      "--targets-per-kind",
+      "8",
+      "--slice-retries",
+      "3",
+      "--timeout-ms",
+      "250",
+      "--max-degree",
+      "8",
+      "--max-pairs",
+      "100000",
+      "--max-symbolic-monomials",
+      "250000",
+      "--max-matrix-entries",
+      "100000000",
+      "--measurement-class",
+      "native-l2"
+    ],
+    "analysis_command": [
+      "target/release/examples/lfd_pf_coupled_divisors",
+      "analyse",
+      "--input",
+      "research/lfd_pf_coupled_divisors_20261202/results/pilot.raw.jsonl",
+      "--out",
+      "research/lfd_pf_coupled_divisors_20261202/results/pilot.summary.json",
+      "--bootstrap-repetitions",
+      "2000"
+    ],
+    "external_solver_plan": "Export the exact p=127,b=5 first natural target for every arm with export-msolve; run msolve -g 2 single-threaded on the same L2 host if installed. Magma and Singular are recorded unavailable when absent. External absence prevents a fastest-solver claim but does not turn a capped native candidate into a speedup."
+  }
+}
