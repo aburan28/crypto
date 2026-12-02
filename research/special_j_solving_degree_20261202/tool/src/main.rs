@@ -413,7 +413,10 @@ fn main() {
     let budget = Duration::from_secs(args[5].parse().unwrap());
     let planted_mode = args.get(6).map(|s| s == "planted").unwrap_or(false);
 
-    for d in 0..draws {
+    // Amendment 1: SPECIALJ_DRAW_FROM skips earlier draws (streams are per-draw, so
+    // draw d is bit-identical whatever the range).
+    let from: u64 = std::env::var("SPECIALJ_DRAW_FROM").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
+    for d in from..draws {
         // ── curves for this draw (shared by every cell) ──
         let mut crng = StdRng::seed_from_u64(derive(seed, &[1, d]));
         let b0 = crng.gen_range(1..P);
