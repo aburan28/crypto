@@ -1052,7 +1052,7 @@ and adjugate formula. This is not a refinement of the scratch Rust Gauss-Jordan
 control. No new matrix syntax or determinant mathematics is introduced.
 
 The complete 25-law scratch assembly passes; integrated build passes 9691 jobs.
-All 25 named axiom checks use only standard axioms. Actual Lean execution passes 21 controls over ZMod 19 (dimensions 0..6, identity/zero/dense), with independent determinant constants, inverseCheck and counter bounds; 12 return inverses. Full strict audit is pending.
+All 25 named axiom checks use only standard axioms. Actual Lean execution passes 21 controls over ZMod 19 (dimensions 0..6, identity/zero/dense), with independent determinant constants, inverseCheck and counter bounds; 12 return inverses. Full strict audit passes 2163 declarations at eb987de4ba41c28f40353ea65646ed295e713906: 25 named laws and 19 generated declarations added to PASS 2119, none removed. All 15 archived logs passed SHA-256 round-trip checks.
 
 | Declarations | Kind / owner | Inheritance and consumer |
 | --- | --- | --- |
@@ -1073,9 +1073,9 @@ their generic value/cost laws; the certificate endpoint applies those laws.
 
 | Claim | Lean theorem | Scope difference / remaining work | Receipt |
 | --- | --- | --- | --- |
-| Exact constructed inverse | materializedInverse_value | Any decidable field; no bit-cost claim | 25-law probe, integrated build, named axioms and 21 execution controls pass; full audit pending |
-| Polynomial determinant/inverse ledger | countedMaterializedDet_cost, countedMaterializedInverse_cost | Unit field/read/storage accounting; omitted control/allocation/bit costs remain open | Same focused receipt; full audit pending |
-| Returned inverse supplies original certificate | countedMaterializedInverse_certificate | Covers this constructor only; whole collector and scalar recovery still open | Same focused receipt; full audit pending |
+| Exact constructed inverse | materializedInverse_value | Any decidable field; no bit-cost claim | 25-law probe, integrated build, named axioms and 21 execution controls pass; full audit PASS 2163 |
+| Polynomial determinant/inverse ledger | countedMaterializedDet_cost, countedMaterializedInverse_cost | Unit field/read/storage accounting; omitted control/allocation/bit costs remain open | Same focused receipt; full audit PASS 2163 |
+| Returned inverse supplies original certificate | countedMaterializedInverse_certificate | Covers this constructor only; whole collector and scalar recovery still open | Same focused receipt; full audit PASS 2163 |
 
 Mathlib's public correctness theorem is used unchanged. Its scalar implementation
 accepts an array but keeps intermediate matrices as functions; the materialized
@@ -1089,6 +1089,42 @@ or native proof trust were added. Failed scratch attempts are preserved, includi
 finite-index normalization, adjugate packing and dependent array-view rewriting.
 The preliminary probe depending on an internal Mathlib theorem was replaced
 before execution with a proof using the public API.
+
+### Counted Fermat powering in the matrix inverse (2026-12-02)
+
+`MachineMatrixFermatInverseCost` replaces the opaque field-inverse operation
+with existing counted binary Fermat powering on ZMod N for prime N. It computes
+the counted determinant, rejects zero, then executes counted powering, the
+counted adjugate and materialized scaling. Its value equals materializedInverse;
+every returned vector passes inverseCheck. With the preceding polynomial P(n),
+its ledger is at most `P(n) + 2*Nat.size (N-2)`.
+
+The structures above are the existing prime ZMod field, Vector, Matrix and
+RingCounted. The missing component is this executed composition, not a new
+inversion algorithm. Generic value/cost laws are upstream candidates in BirdDet;
+the certificate endpoint belongs to MatrixCertificate. The composite is opened
+only at its value/cost laws; the endpoint applies those laws.
+
+| Existing block | Composition / inherited theorem |
+| --- | --- |
+| Counted materialized determinant | Compute once; existing value/cost laws, zero branch |
+| countedFermatInv | Nonzero determinant; countedFermatInv_value and countedFermatInv_ops_le |
+| Counted materialized adjugate | Existing value/cost laws; Matrix.ofArray view and Vector.ofFn scaling |
+| inverseCheck | Existing materializedInverse_sound and the composed bound |
+
+| Claim | Declaration | Scope difference / remaining work | Receipt |
+| --- | --- | --- | --- |
+| Exact returned inverse | countedFermatMaterializedInverse_value | Prime modulus; no supplied inverse | Three-law probe passes |
+| Uniform counted work | countedFermatMaterializedInverse_cost | Modular unit operations; bit/control/index/allocation costs excluded | Probe and 45 controls pass |
+| Original certificate consumer | countedFermatMaterializedInverse_certificate | Endpoint for this constructor; full collector still open | Three-law probe passes |
+
+Actual Lean execution passes 45 controls at primes 2, 3 and 19, dimensions 0..4,
+on identity, zero and dense matrices. Independent permutation determinants check
+return presence, inverseCheck checks every returned matrix, and every counter
+satisfies its bound. These include exponent-zero powering and empty matrices.
+The integrated build passes 9708 jobs. All three named axiom checks use only standard axioms. The full audit is pending. Lean 4.35.0 and pinned dependencies are unchanged; no proof limits or
+trust changes. This component does not yet implement the scalar word/circuit
+backend or account for program-control and allocation work.
 
 ## Outcome
 
