@@ -901,7 +901,7 @@ ellE_bdd, cost_le_of_Bdd, cost_le_PB, vw_cset and seq_le. The objects are the
 original ellE and exact two-command setup prefix. The complete five-law
 assembly probe passes. The integrated build passes 9,718 jobs; all five
 named axiom checks use only propext, Classical.choice and Quot.sound.
-Full strict audit pending. Focused receipts are
+Full strict audit PASS 2105 on f7b13434f3ebc25225247c6778e0d36cabe500b4: zero failures or trusted native proofs; no removals from PASS 2099, five named additions and one generated equation. Focused receipts are
 `/workspace/scratch/schedule-search-build.log` and
 `/workspace/scratch/schedule-search-axioms.log`. No new syntax, evaluator or
 parameter convention is introduced.
@@ -923,8 +923,8 @@ commands with their frame equalities. No composite is reimplemented.
 
 | Claim | Lean theorem | Scope difference / remaining work | Receipt |
 | --- | --- | --- | --- |
-| Polynomial cost of actual level expression | ellE_cost_polynomial | Source-operation cost; excludes the other outer-schedule arithmetic | Five-law probe, build (9718 jobs) and five named axiom checks pass; full audit pending |
-| Setup prefix outputs and polynomial source cost | setup_search_prefix_spec | Exactly the first two original setup commands; full schedule/bit-machine construction open | Five-law probe, build (9718 jobs) and five named axiom checks pass; full audit pending |
+| Polynomial cost of actual level expression | ellE_cost_polynomial | Source-operation cost; excludes the other outer-schedule arithmetic | Five-law probe, build (9718 jobs) and five named axiom checks pass; full audit PASS 2105 |
+| Setup prefix outputs and polynomial source cost | setup_search_prefix_spec | Exactly the first two original setup commands; full schedule/bit-machine construction open | Five-law probe, build (9718 jobs) and five named axiom checks pass; full audit PASS 2105 |
 
 The pinned toolchain/dependencies remain unchanged. Failed probes are retained:
 a redundant tactic after a closed goal, and a one-sided alias expansion in
@@ -932,6 +932,50 @@ an arithmetic bound. The passing probe retains one simplifier notice that the
 symbolic exponent 640 exceeds the evaluation threshold; no limit is raised.
 
 
+
+### Executed logarithm for schedule arithmetic (2026-12-02)
+
+`ECDLPLogarithmCost` implements exact `Nat.log 2 (σ 0)` using the existing
+Ex iter, ifLt and pow2 operations. The iterator saturates at the logarithm,
+so every tested power is at most `2*(σ 0+1)`. The actual expression cost is
+at most `(64*(2*(σ 0+1)+1)^3)^dp(log2E)`, a fixed polynomial in the numeric
+input. This is a primitive for the logarithms in NetFamily.ePoly and zP;
+those complete formulas and their scheduled input bounds are not yet assembled.
+
+The structure above is Ex/Ex.Bdd with its existing evaluation and cost laws.
+Theorems used as stated are Nat.pow_le_of_le_log, lt_pow_succ_log_self,
+log_le_self, pow_log_le_add_one, eval_iter, eval_pow2, B_pow2, B_ifLt and
+cost_le_of_Bdd. The object is a composition of existing expression constructors,
+not a new evaluator or syntax. The six-law scratch assembly passes, including
+exact evaluation and actual cost. Integrated build passes 9,719 jobs; all six named axiom checks use only standard axioms. Full strict audit is pending.
+
+| Declaration | Kind / owner | Inheritance and first consumer |
+| --- | --- | --- |
+| iterF_log_search | Generic law, Factoring.Aux | Nat.log power adjunction; bounded logarithm iterator |
+| log2E | Composed definition, Factoring.Aux.Ex | iter joins the ifLt/pow2 increment step; input register zero, bound registers 910/911/912 |
+| eval_log2E_step | Generic law, Factoring.Aux.Ex | eval_ifLt' and eval_pow2; one opening of the composed step |
+| log2E_iter | Generic law, Factoring.Aux.Ex | step evaluation and iterF_log_search; semantic and boundedness consumers |
+| eval_log2E | Endpoint, Factoring.Aux.Ex | eval_iter, log2E_iter and log_le_self |
+| log2E_bdd | Instance obligation, Factoring.Aux.Ex | min bound, pow_log_le_add_one, B_pow2 and B_ifLt; cost consumer |
+| log2E_cost_polynomial | Endpoint, Factoring.Aux.Ex | cost_le_of_Bdd applied unchanged |
+
+These declarations are upstream candidates in the original owners. The missing
+component was an implemented logarithm with its evaluation and value bounds.
+The chain first identifies the saturating iterator, bounds its accumulator and
+next tested power, and applies the existing fixed-depth cost theorem. Opening
+log2E at its evaluation/boundedness consumers exposes its existing constructor
+contracts; no general logarithm expression interface was found in the owner or
+study. The step's evaluation rewriting is factored into one shared law.
+
+| Claim | Lean theorem | Scope difference / remaining work | Receipt |
+| --- | --- | --- | --- |
+| Exact base-two logarithm | eval_log2E | Natural input in scalar zero, including zero; no field-specific assumption | Complete scratch probe, build (9719 jobs) and six named axiom checks pass; full audit pending |
+| Fixed polynomial source cost | log2E_cost_polynomial | Polynomial in numeric input, not its bit length; full formula and input bounds remain open | Complete scratch probe, build (9719 jobs) and six named axiom checks pass; full audit pending |
+
+The pinned Lean 4.35.0 and dependency revisions are unchanged. No proof limits,
+axioms, or native proof trust are added. The original passing semantic probe
+is retained; its deprecated tactic names were replaced in the passing extended
+probe. These results do not establish the full ECDLP algorithm or its cost.
 
 ## Outcome
 
