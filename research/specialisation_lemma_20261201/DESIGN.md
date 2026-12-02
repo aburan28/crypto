@@ -1,6 +1,6 @@
 # Specialisation lemma + LFD route: design note (2026-12-01)
 
-**Kind.** desk note; statement and falsifier, no proof. **Card.**
+[pcc:unverified] **Kind.** desk note; statement and falsifier, no proof. **Card.**
 `backlog/XP-20261201-specialisation-lemma-lfd`. **Source.** The workspace IC thesaurus,
 `prime-field.md` open leads rank 2 and contrarian note 2: "The merged Lean LFD theorem bounds the
 m = 2 normalized system only. KM3-SPEC-LADDER would lift it to all m: prove
@@ -51,7 +51,7 @@ protocol's first action is also unbuilt.
 
 ## 4. Lean obligations
 
-1. Define `d_F` for the tower system at arity `m` in the Lean development, faithful to the
+[pcc:unverified] 1. Define `d_F` for the tower system at arity `m` in the Lean development, faithful to the
    deficit-profile definition (the existing theorem covers the normalized m = 2 system).
 2. State the specialisation map `ρ` under (R1): the `m`-fold system with one summand at the
    identity equals the `(m−1)`-fold system.
