@@ -162,6 +162,10 @@ exact packet owner per edge, align it with the endpoint-group artifact, and
 instantiate the complete packet/group child-family factorization. Packet table
 values, scalar modes, child tensors, and execution refinement remain open.
 `[pcc:unverified]`
+The packet-layout projection now binds exact per-edge slots and packet lengths
+to a checked Lean bundle with common-dimension, slot-bound, and unique-position
+proofs. This provides the native layout for a later row-then-column packet-table
+order refinement; table order and values remain open. `[pcc:unverified]`
 The frozen pre-module precision-history source emits six Lean
 module-compatibility warnings when imported into this project; its bytes are
 unchanged.
