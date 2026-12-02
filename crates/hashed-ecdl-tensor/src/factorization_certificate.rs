@@ -81,6 +81,10 @@ pub const GROUP_ASSIGNMENT_PROJECTION_SCHEMA: u32 = 1;
 pub const PACKET_ASSIGNMENT_PROJECTION_SCHEMA: u32 = 1;
 /// Wire schema for the joint endpoint-group and packet-owner projection.
 pub const INCIDENCE_ASSIGNMENT_BUNDLE_SCHEMA: u32 = 1;
+/// Wire schema for the compact per-edge packet-slot projection.
+pub const PACKET_SLOT_PROJECTION_SCHEMA: u32 = 1;
+/// Wire schema for the joint packet-owner and packet-slot projection.
+pub const PACKET_LAYOUT_BUNDLE_SCHEMA: u32 = 1;
 
 /// Canonical projection of the row and column group selected for every parent
 /// edge. The header is projection schema, radix, edge count, left-group count,
@@ -156,6 +160,72 @@ pub fn packet_assignment_projection(
         owners.len(),
     ]);
     values.extend(owners.into_iter().map(Option::unwrap));
+    Ok(values)
+}
+
+/// Canonical packet slot for every parent edge, followed by every packet's
+/// padded length. The exporter accepts only exact edge coverage, so pairing
+/// this projection with [`packet_assignment_projection`] identifies the
+/// concrete native `(packet, slot)` position of each edge.
+pub fn packet_slot_projection(
+    certificate: &Certificate,
+) -> std::result::Result<Vec<usize>, String> {
+    if certificate.schema != SCHEMA || certificate.packets.is_empty() {
+        return Err("factorization packet slot projection context".into());
+    }
+    let mut edge_slots = Vec::new();
+    edge_slots
+        .try_reserve_exact(certificate.edge_count)
+        .map_err(|_| "factorization packet slot projection length".to_string())?;
+    edge_slots.resize(certificate.edge_count, None);
+    for slots in &certificate.packets {
+        for (slot, &edge) in slots.iter().enumerate() {
+            let Some(edge) = edge else {
+                continue;
+            };
+            let Some(edge_slot) = edge_slots.get_mut(edge) else {
+                return Err("factorization packet slot projection context".into());
+            };
+            if edge_slot.replace(slot).is_some() {
+                return Err("factorization packet slot projection context".into());
+            }
+        }
+    }
+    if edge_slots.iter().any(Option::is_none) {
+        return Err("factorization packet slot projection context".into());
+    }
+    let capacity = 5usize
+        .checked_add(edge_slots.len())
+        .and_then(|value| value.checked_add(certificate.packets.len()))
+        .ok_or_else(|| "factorization packet slot projection length".to_string())?;
+    let mut values = Vec::with_capacity(capacity);
+    values.extend([
+        PACKET_SLOT_PROJECTION_SCHEMA as usize,
+        certificate.packets.len(),
+        certificate.edge_count,
+        edge_slots.len(),
+        certificate.packets.len(),
+    ]);
+    values.extend(edge_slots.into_iter().map(Option::unwrap));
+    values.extend(certificate.packets.iter().map(Vec::len));
+    Ok(values)
+}
+
+/// Joint canonical projection of exact packet owners, slots, and packet
+/// lengths. The prefix records the complete owner-projection length.
+pub fn packet_layout_bundle_projection(
+    certificate: &Certificate,
+) -> std::result::Result<Vec<usize>, String> {
+    let owners = packet_assignment_projection(certificate)?;
+    let slots = packet_slot_projection(certificate)?;
+    let capacity = 2usize
+        .checked_add(owners.len())
+        .and_then(|value| value.checked_add(slots.len()))
+        .ok_or_else(|| "factorization packet layout bundle length".to_string())?;
+    let mut values = Vec::with_capacity(capacity);
+    values.extend([PACKET_LAYOUT_BUNDLE_SCHEMA as usize, owners.len()]);
+    values.extend(owners);
+    values.extend(slots);
     Ok(values)
 }
 
