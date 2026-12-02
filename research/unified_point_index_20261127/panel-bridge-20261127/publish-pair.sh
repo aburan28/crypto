@@ -59,9 +59,37 @@ cmp -s "$expected_list" "$bundle/SHA256SUMS" || { echo 'bundle checksum list mis
 # A runnable image must carry the exact frozen public panel. The main-only
 # workflow checks the full spec before this script; repeat the image-local
 # closure checks here before any cloud identity is used.
-panel_dir="$here/fresh-inputs-20261127/panel"
-input_hashes="$here/fresh-inputs-20261127/inputs.sha256"
+source_root=$(realpath "$here/../../..")
+publication="$here/publish-inputs.json"
+[[ -f $publication && ! -L $publication ]] || { echo 'missing frozen publication pins' >&2; exit 2; }
+jq -e --slurpfile build "$bundle/build-info.json" '
+  .schema=="point-index.publish-inputs/v1" and .status=="frozen"
+  and .baseline_revision==$build[0].baseline_revision
+  and .candidate_revision==$build[0].candidate_revision
+  and .experiment_submitted==false
+' "$publication" >/dev/null || { echo 'publication pins do not match bundle' >&2; exit 2; }
+spec_path=$(jq -er .spec_path "$publication")
+[[ $spec_path == research/unified_point_index_20261127/panel-bridge-20261127/* && $spec_path != *../* ]] || {
+  echo 'unsafe frozen spec path' >&2; exit 2;
+}
+spec="$source_root/$spec_path"
+[[ -f $spec && ! -L $spec ]] || { echo 'missing frozen spec' >&2; exit 2; }
+[[ $(sha256sum "$spec" | cut -d' ' -f1) == $(jq -er .spec_sha256 "$publication") ]] || {
+  echo 'frozen spec hash mismatch' >&2; exit 2;
+}
+panel_path=$(jq -er .panel_dir "$spec")
+hash_path=$(jq -er .inputs_path "$spec")
+for path in "$panel_path" "$hash_path"; do
+  [[ $path == research/unified_point_index_20261127/panel-bridge-20261127/* && $path != *../* ]] || {
+    echo 'unsafe frozen input path' >&2; exit 2;
+  }
+done
+panel_dir="$source_root/$panel_path"
+input_hashes="$source_root/$hash_path"
 [[ -d $panel_dir && ! -L $panel_dir && -f $input_hashes && ! -L $input_hashes ]]
+[[ $(sha256sum "$input_hashes" | cut -d' ' -f1) == $(jq -er .inputs_sha256 "$spec") ]] || {
+  echo 'frozen input hash-list mismatch' >&2; exit 2;
+}
 [[ -z $(find "$panel_dir" -type l -print -quit) ]] || { echo 'symlinked public input' >&2; exit 2; }
 [[ $(wc -l < "$input_hashes") == 86 ]] || { echo 'incomplete public input list' >&2; exit 2; }
 (cd "$panel_dir" && sha256sum -c "$input_hashes" >/dev/null) || { echo 'public input hash mismatch' >&2; exit 2; }
