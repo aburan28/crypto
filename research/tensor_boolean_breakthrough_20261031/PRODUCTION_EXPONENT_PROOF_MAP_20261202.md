@@ -390,3 +390,30 @@ Fidelity: metadata cost is5 source steps for fixed program parameters; it does n
 Full solver obligations retained: adaptive query generation using prior accepted count, explicit infinity rejection, charged input encoding, uniform program construction, bit simulation, collector/Howell/recovery composition, and complete expected runtime. Focused integrated build and full audit passed.
 
 The frozen full-project audit at dd810b4abc83fe50718f14441af47befcd6eada2 passed 2,592 declarations with zero trusted exceptions: six named laws and 1 generated declarations added to the previous 2,585, with no removals. All 9 archived logs passed SHA-256 round-trip verification.
+
+## Canonical scheduled producer/parser source execution (integration audit pending)
+
+1. Structure: PLib Cmd/St, Keep/Orc, encoded histories, natural finite sums and AlongScheduleSubexponential on PrefixGrowingSchedule.
+2. Existing laws: produceHistory_output/cost, historyPositions_cost, prepareHistoryParser_run, canonical oracle/encoding bounds, driver_bound_rate_transfer, root/draw envelopes, Nat.size laws and existing add/product rate closure. No new schedule or oracle model.
+3. Instance: actual producer→metadata preparation→history parser over a represented same-bit-size canonical input stream. Producer outputs discharge parser record premises. Uniform threshold=max component thresholds; final rate constant=sum component constants+1.
+4. Assembly: ScheduledProducerCostProbe, ScheduledPreparedParserCostProbe and ScheduledCombinedHistoryCostProbe passed at default limits with propext, Classical.choice and Quot.sound only. Integrated build and full audit pending; scratch checks are not full-audit evidence.
+5. Missing components built: uniform producer source cost, prepared-parser cost, width/sum bounds, canonical batch contract and endpoint composition. Unused scratch transfer/intermediate endpoints omitted. No new decoder/loop/group-law proof.
+6. Inheritance: command behavior from existing producer/parser contracts; Orc from canonical Conf theorem; length from canonical encoding law; root/width from Nat bounds; total rates by existing arithmetic closure. Generic cost laws are upstream candidates for crypto-lean; Nat width law is a Mathlib-style candidate.
+
+| Module / declarations | Kind | Scope and inherited law |
+| --- | --- | --- |
+| MachineHistoryProducerCost / produceHistory_uniform_cost | Generic cost law | Actual producer cost + uniform sum budget; explicit represented input, Keep/Orc, footprint and M,D premises |
+| MachineHistoryParserBudget / Nat.two_pow_size_succ_le_four, parser_uniform_sum_budget | Generic arithmetic laws | Nat.lt_size, pow_add and Finset sum monotonicity; 2^(sizeB+1)≤4(B+1), recordlength≤E |
+| MachineHistoryPreparedCost / prepared_historyPositions_cost | Generic command law | Existing parser cost plus metadata preparation5 and sequence1 |
+| PrefixCanonicalBatchOracle / prefix_canonical_batch_oracle | Instance endpoint | Canonical oracle and encoding length≤16(L+1); sufficiently large L, Gx, empty prefix, canonical coordinates |
+| PrefixHistoryProducerCost / prefix_produceHistory_cost | Execution endpoint | Canonical oracle at4q, driver/draw rates at2q, linear overhead, actual producer; initialheader≤16(L+1) |
+| PrefixHistoryParserCost / prefix_parser_budget_along_schedule, prefix_parser_batch_budget_along_schedule | Arithmetic endpoints | Root envelope, schedule≤L, size≤value, add/product closure; drawbudget×recordbudget+11N+25 |
+| PrefixHistoryParserCost / prefix_actual_parser_batch_budget | Arithmetic endpoint | Actual minimal root, p≤2^L, explicit canonical draw allowance |
+| PrefixHistoryParserCost / prefix_prepared_historyPositions_cost | Execution endpoint | Actual prepared parser; encoded count/header/offset/length and separation premises |
+| PrefixHistoryExecutionCost / prefix_produceHistory_parsed_cost | Sequential endpoint | Actual producer records supply parser representation; outer run_seq and component rate bounds |
+
+Fidelity: eleven declarations in seven modules, no new command definitions. Final theorem gives actual supplied-stream source runtime≤C*2^(L/q) for everyq≥1 with uniform threshold,C. Parameterp controls draw allowance; input moduli need only have bit sizeL, adequate for this source-cost statement. No precomputed answer-history premise or independently assumed fast oracle. Adaptive query formation, infinity conversion, paid initialization from St.init, complete uniform construction, relation independence, recovery and bit runtime remain separate obligations.
+
+Proof engineering: broad simplification of concrete commands initially hit the default elaboration limit. Explicit command/state arguments, one outer run_seq rewrite and numeric-only arithmetic resolved it without raising limits or changing trust. All integrated proofs preserve the checked statements. Failed scratch logs retained. First proof-map append used the wrong working directory and made no edit; corrected from repository root.
+
+Focused integration receipt: `lake build PrefixHistoryExecutionCost` passed 9,749 jobs. All seven extracted modules compiled without proof changes or new limits. The new width owner has only Mathlib module-style import warnings. Full frozen-project axiom audit remains pending.
