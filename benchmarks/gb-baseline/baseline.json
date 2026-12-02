@@ -1,14 +1,14 @@
 {
   "host": {
-    "commit": "5119df46286a0592e284b7e7522bf1fc754552f7",
-    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "commit": "b6578c07f06825455f00ab2e82bb166b82c4820a",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
     "cpus": 4,
     "host": "runnervm3lb7s",
     "python": "3.12.16",
     "ref": "refs/heads/main",
-    "run_url": "https://github.com/isogeny-labs/crypto/actions/runs/46964752328",
+    "run_url": "https://github.com/isogeny-labs/crypto/actions/runs/46980475404",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "utc": "2026-12-02T21:07:33Z"
+    "utc": "2026-12-02T22:20:38Z"
   },
   "rows": [
     {
@@ -25,7 +25,7 @@
       "solving_degree_max": 4,
       "status": "ok",
       "targets": 4,
-      "wall_s": 0.0019027599999999999
+      "wall_s": 0.002157647
     },
     {
       "N": 6,
@@ -41,7 +41,7 @@
       "solving_degree_max": 5,
       "status": "ok",
       "targets": 4,
-      "wall_s": 0.015472093
+      "wall_s": 0.019941512
     },
     {
       "N": 8,
@@ -50,14 +50,14 @@
       "cost": 214289944,
       "cost_unit": "multiply-adds (F_p elimination)",
       "curve": "M31",
-      "elapsed_s": 0.216,
+      "elapsed_s": 0.265,
       "engine": "f4_tower_generic (F4 over F_p)",
       "harness": "pkm_tower_pilot",
       "m": 4,
       "solving_degree_max": 6,
       "status": "ok",
       "targets": 4,
-      "wall_s": 0.180113558
+      "wall_s": 0.231104028
     },
     {
       "command": "pkm_tower_pilot --p 2147483647 --kinds dickson-torus --engine generic --m 5 --controls tower --t-min 2 --max-t 2 --max-t-m3 2 --max-t-m4 2 --planted 2 --random 2 --ladder-t none --budget 595 --out /tmp/gbb/raw/M31-m5.jsonl",
@@ -82,7 +82,7 @@
     {
       "command": "pkm_tower_pilot --p 2147483647 --kinds dickson-torus --engine generic --m 7 --controls tower --t-min 2 --max-t 2 --max-t-m3 2 --max-t-m4 2 --planted 2 --random 2 --ladder-t none --budget 595 --out /tmp/gbb/raw/M31-m7.jsonl",
       "curve": "M31",
-      "elapsed_s": 0.002,
+      "elapsed_s": 0.004,
       "engine": "f4_tower_generic (F4 over F_p)",
       "harness": "pkm_tower_pilot",
       "m": 7,
@@ -92,7 +92,7 @@
     {
       "command": "pkm_tower_pilot --p 2147483647 --kinds dickson-torus --engine generic --m 8 --controls tower --t-min 2 --max-t 2 --max-t-m3 2 --max-t-m4 2 --planted 2 --random 2 --ladder-t none --budget 595 --out /tmp/gbb/raw/M31-m8.jsonl",
       "curve": "M31",
-      "elapsed_s": 0.001,
+      "elapsed_s": 0.004,
       "engine": "f4_tower_generic (F4 over F_p)",
       "harness": "pkm_tower_pilot",
       "m": 8,
@@ -102,7 +102,7 @@
     {
       "command": "pkm_tower_pilot --p 2147483647 --kinds dickson-torus --engine generic --m 9 --controls tower --t-min 2 --max-t 2 --max-t-m3 2 --max-t-m4 2 --planted 2 --random 2 --ladder-t none --budget 595 --out /tmp/gbb/raw/M31-m9.jsonl",
       "curve": "M31",
-      "elapsed_s": 0.001,
+      "elapsed_s": 0.002,
       "engine": "f4_tower_generic (F4 over F_p)",
       "harness": "pkm_tower_pilot",
       "m": 9,
@@ -117,11 +117,11 @@
       "curve": "N31",
       "decomposed": 0,
       "detail": {
-        "build_ns": 171066,
+        "build_ns": 211325,
         "ell": 5,
         "exhausted": 0,
         "factor_base_points": 63,
-        "reduce_ns": 761,
+        "reduce_ns": 701,
         "reductions": 4,
         "splits": 0
       },
@@ -132,7 +132,7 @@
       "matrix_cols": 144,
       "status": "ok",
       "targets": 4,
-      "wall_s": 0.000500019
+      "wall_s": 0.000604136
     },
     {
       "answer_digest": "10055e840b7b42c7",
@@ -142,22 +142,22 @@
       "curve": "N31",
       "decomposed": 0,
       "detail": {
-        "build_ns": 142811398,
+        "build_ns": 169599596,
         "ell": 5,
         "exhausted": 0,
         "factor_base_points": 63,
-        "reduce_ns": 1543304,
+        "reduce_ns": 1822996,
         "reductions": 568,
         "splits": 248
       },
-      "elapsed_s": 0.164,
+      "elapsed_s": 0.215,
       "engine": "koblitz_groebner (matrix-F4 over GF(2), Weil-restricted Semaev)",
       "harness": "groebner_stage_bench",
       "m": 3,
       "matrix_cols": 443700,
       "status": "ok",
       "targets": 4,
-      "wall_s": 0.159139415
+      "wall_s": 0.189652253
     },
     {
       "answer_digest": "20b0fa11cd19564e",
@@ -182,7 +182,7 @@
       "matrix_cols": 0,
       "status": "ok",
       "targets": 4,
-      "wall_s": 2.0301e-05
+      "wall_s": 2.153e-05
     },
     {
       "answer_digest": "20b0fa11cd19564e",
@@ -207,7 +207,7 @@
       "matrix_cols": 0,
       "status": "ok",
       "targets": 4,
-      "wall_s": 1.5914e-05
+      "wall_s": 4.869e-05
     },
     {
       "answer_digest": "20b0fa11cd19564e",
@@ -232,7 +232,7 @@
       "matrix_cols": 0,
       "status": "ok",
       "targets": 4,
-      "wall_s": 2.0871e-05
+      "wall_s": 2.0328e-05
     },
     {
       "answer_digest": "20b0fa11cd19564e",
@@ -250,14 +250,14 @@
         "reductions": 0,
         "splits": 0
       },
-      "elapsed_s": 0.003,
+      "elapsed_s": 0.004,
       "engine": "koblitz_groebner (matrix-F4 over GF(2), Weil-restricted Semaev)",
       "harness": "groebner_stage_bench",
       "m": 7,
       "matrix_cols": 0,
       "status": "ok",
       "targets": 4,
-      "wall_s": 1.6034e-05
+      "wall_s": 2.2161e-05
     },
     {
       "answer_digest": "20b0fa11cd19564e",
@@ -282,7 +282,7 @@
       "matrix_cols": 0,
       "status": "ok",
       "targets": 4,
-      "wall_s": 2.025e-05
+      "wall_s": 2.4175e-05
     },
     {
       "answer_digest": "20b0fa11cd19564e",
@@ -300,14 +300,14 @@
         "reductions": 0,
         "splits": 0
       },
-      "elapsed_s": 0.003,
+      "elapsed_s": 0.004,
       "engine": "koblitz_groebner (matrix-F4 over GF(2), Weil-restricted Semaev)",
       "harness": "groebner_stage_bench",
       "m": 9,
       "matrix_cols": 0,
       "status": "ok",
       "targets": 4,
-      "wall_s": 1.5824e-05
+      "wall_s": 2.2292e-05
     }
   ],
   "schema": "gb-baseline.baseline/v1",
