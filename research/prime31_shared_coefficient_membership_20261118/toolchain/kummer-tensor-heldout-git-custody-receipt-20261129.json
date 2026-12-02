@@ -1,0 +1,70 @@
+{
+  "schema": "prime31.kummer-tensor-heldout-git-custody/v1",
+  "frozen_at_utc": "2026-11-29T23:57:00Z",
+  "source_commit": "37e279aa17c7d3956c5b5c2b5f6943d77e81f8f0",
+  "branch": "codex/prime31-kummer-tensor-elimination-20261129",
+  "tracking_pull_request": 5726,
+  "development_pull_requests": [
+    5733,
+    5735,
+    5736
+  ],
+  "custody_mode": "git_only_owner_override_20261129",
+  "registered": false,
+  "checkpoint_s3_admitted": false,
+  "object_storage_used": false,
+  "rustc_version": "1.99.1",
+  "rustc_commit": "58cf8f9c35b355199727627d07ae34a4e2846d67",
+  "llvm_version": "23.1.1",
+  "build_command": "cargo build --locked --release --bins",
+  "test_command": "cargo test --locked --release",
+  "clippy_command": "cargo clippy --locked --release --all-targets -- -D warnings",
+  "correctness": {
+    "tests_passed": 28,
+    "tests_failed": 0,
+    "toy_mersenne_primes": [
+      7,
+      31,
+      127
+    ],
+    "local_kummer_symmetry_exhaustive": true,
+    "toy_b2_index_words_per_field": 256,
+    "sign_vectors_per_index_word": 256,
+    "development_dd_orders_per_half": 24,
+    "heldout_dd_orders_per_half": 1,
+    "heldout_dd_terminal_control_executed": false,
+    "affine_projection_controls_passed": true,
+    "mutation_controls_passed": true,
+    "clippy_warnings": 0
+  },
+  "source_sha256": {
+    "cargo_toml": "30c4a6cdb17fa1a5f0350425aab3c537a0ff49f097bf713131057816412a7274",
+    "cargo_lock": "d10b50e1f545f0e1d62e829887991b83152f0db2553497805038502541d332dc",
+    "algebra_rs": "fb21c12ad2bc4c46f1d4f184cb0d38c900696397b15da01dea75d5d2b20b7aae",
+    "circuit_rs": "9186b228f11cc78876e37ebd457dde99c24b8be1a947257ef781b7ca674caa96",
+    "ir_rs": "b4c727b57c5a055cdb6c3302f3dac7b66ba7073ba00fa55e232a88b985375915",
+    "kummer_rs": "ed3c8fa351d9d0627252cf1143096da7fec7b20936b10ecb8fdcad3f21f0b6fc",
+    "kummer_tensor_rs": "43864e220d4cf0f780832ad8397301fb60ddbb50c3047b526ed3ef7e6d486173",
+    "lib_rs": "fcc6337f354e8619b8578a83d1e7e4a18f8d4844eb939cd9b0e9835700daf843",
+    "main_rs": "bc20809b3d4ef229d5bbe4a365068e582efe95cb9626922a57652de832eb53d7",
+    "panel_rs": "a734e84f253f65fe6df5d2514872ab4c439873a46ba8244f6728b398665a3e9d",
+    "protocol_md": "0cf2adf3c5f09a07c6d291ea9f36db132c489751ccf008abd80ce819b2bffac7",
+    "protocol_json": "0b9e29af63729c026d932c0b0568daff6ede5f4bf904a625ee4f2c4d29cc279c",
+    "seeds_json": "9f76e39edb814452e101c02afd91090cf6b4b4cbe6c2d6dff3ff3c48bfa754f4",
+    "holdout_amendment": "49ec14001e0355aa837253e710653123235df40e75ddcac73c34341aadf66b83",
+    "custody_gate": "db6394ea8a87f172316b4e37ded657c6f26425df16a8531987f1919aeea22967",
+    "case_runner": "e67a742bbef67a2b77791b883dc3da761b209e2a83c2c4c3fd5d81022e1e8047"
+  },
+  "candidate_binary_sha256": "bc0a9b1404649698a7a74b92154162637bd980fa5e9fd10e6031c0698b780593",
+  "candidate_binary_build_id_sha1": "f2d46d2ff80844c7b5d25232a06b0e9315a2ed42",
+  "gnu_time_binary_sha256": "eda8165477ace65d36b88a4a9a972d9c69212c047a3ea7d7615376e1495bc165",
+  "resources": {
+    "threads": 1,
+    "wall_seconds": 600,
+    "virtual_memory_bytes": 8589934592,
+    "retries": 0,
+    "cap_raises": 0
+  },
+  "publication_rule": "Commit and push each heldout input receipt and row before the next row; no S3; only the amended topology and DD orders are admitted.",
+  "pcc": "unverified"
+}

@@ -60,7 +60,7 @@ authorization before proceeding.
 
 - **MUST NOT** mint a `PCC-*` ledger ID unless the commit includes an executable evaluator $f(E, G, x(Q), y(Q))$ that:
   1. Accepts an arbitrary target point $Q = [d]G$ **solely via its curve coordinates**, with zero access to the scalar $d$ or a generating endomorphism $\alpha$.
-  2. Evaluates $f$ across all nonzero scalars $d \in \{1, \dots, r-1\}$ on the finite control curve before recording a positive or negative result.
+  2. Evaluates $f$ across all nonzero scalars $d \in \{1, \dots, r-1\}$ on the finite control curve before recording a positive or negative `PCC-*` evaluation result.
   3. Charges all setup and per-query evaluation costs against matched same-target Pollard $\rho$.
 - Known-scalar checks (`[k]G` for chosen $k$) and number-field constructions without a coordinate selector receive **zero** `PCC-*` claims.
 
@@ -73,9 +73,10 @@ authorization before proceeding.
   3. Defect fixes within files already introduced by the PR.
 - **Unverified debt & blocker cap:** Never exceed **2 unverified `PCC-*` claims** on any branch (including drafts), and never push new research commits onto a branch while CI parity locks fail or Conductor claim checks are unreachable.
 
-### 4. Clean Halt Over Activity Padding
+### 4. Scoped Research Without a PCC Claim
 
-- If no coordinate-input evaluator clears the control screen—or if Conductor/CI parity blocks edits—emit `STATUS: BLOCKED (<exact reason>)` and stop immediately. Never commit algebraic side-notes to demonstrate progress.
+- A missing coordinate-input evaluator blocks new `PCC-*` claims and any claim of a complete ECDLP or matched-$\rho$ speedup. It does **not** block a draft PR for a concrete, scoped research step on an authorized public or toy instance. Such a PR may contain a falsifiable relation-generation proposal, reproducible control, exact or measured cost ledger, and a clearly labeled negative or conditional result. Account for setup, queries, witness recovery, rank, and target descent wherever the proposal uses them; name any costs or controls still missing. Do not mint a `PCC-*` ID or imply a solver or speedup from incomplete evidence.
+- When the scoped work is finished and checked, follow the normal draft-to-ready workflow even if no evaluator clears the `PCC-*` gate. Keep the anti-tautology rule above: do not commit parameter-only identities or algebraic side-notes solely to demonstrate activity. If no concrete discriminating work remains, or Conductor scope or CI parity blocks edits, emit `STATUS: BLOCKED (<exact reason>)` and stop; record the specific blocker.
 
 ### Enforcement
 
@@ -503,6 +504,12 @@ protocol calls for that comparison. Per-oracle classification:
   `research-kb`). It indexes this repository and its siblings, including the
   lead atlas, technique notes, decisions, papers and Lean declarations. Query
   it before `rg`-ing `research/` or claiming that something was not tried.
+- **Which native tool computes a quantity, and what makes its number
+  citable:** the `verified-tooling` skill in the workspace trunk
+  ([registry](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/verified-tooling/references/registry-crypto.md)).
+  Look the quantity up before computing it; a number produced outside the
+  registry is scratch and cannot carry a conclusion (AGENTS.md "Verified
+  tooling before scratch arithmetic").
 - **Curve facts, by query instead of by file scan:** the curve database
   ecdb (MCP server `ecdb` in `.mcp.json`, or HTTP). See "Querying the curve
   database (ecdb)" below and [ecdb/docs/AGENTS.md](ecdb/docs/AGENTS.md).
@@ -963,9 +970,52 @@ verifiers, replay tools, and research result generation.
 - For prime-field research, execute a separately copied immutable qualifier
   and capture its hash before calls. Edit a different template for later
   work (adopted lesson `L-9d758ede7873`, 2026-11-15).
+- For a native search with a known reference word, derive signed labels from
+  verified point indices and signs. Check coefficient and group reconstruction
+  before allocating the full search table (adopted lesson `L-20f4a236c10a`).
 - Older instructions that name Python scripts describe legacy tooling; they
   do not grant an exception. Preserve their mathematical contracts, fixtures,
   and accounting requirements in the native replacement.
+
+## Verified tooling before scratch arithmetic
+
+Owner instruction, 2026-11-30. This repository already computes most of its
+algebra with tested Rust and records the runs; use that before computing
+anything yourself. The tool-selection table, the sub-agent brief and the
+admission criteria are the `verified-tooling` skill in the workspace trunk
+([SKILL.md](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/verified-tooling/SKILL.md),
+[registry](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/verified-tooling/references/registry-crypto.md)).
+
+- **Look the quantity up before computing it.** Monomial counts, degrees,
+  supports, symmetric reductions, resultants, summation polynomials, lattice
+  and Coppersmith reach, solving degrees, yields, cost ratios, curve
+  identities and algebraic identities each have a native tool or a recorded
+  study. Run the tool or cite the study with its path and run id. Do not
+  re-derive the number in sympy, Sage, PARI or a throwaway script, not as a
+  quick check and not through a sub-agent.
+- **A number produced outside the registry is scratch.** Label it
+  `[SCRATCH-UNCERTIFIED]`, keep its code and output beside the note, and name
+  the native command that would certify it. It can guide a search; it cannot
+  carry a conclusion, a verdict, a table row a decision rests on, a PR body or
+  a chat answer stated as a result. A worked-out argument nobody checked is
+  `[DERIVED-UNCERTIFIED]` and is treated the same way. Both sit under
+  "Sabotage is assumed": no scratch run produces a pcc claim.
+- **State the object before you count it.** Which polynomial, how many
+  variables, target specialised or not, field, generic or specific
+  coefficients. Two correct counts of two objects are not a disagreement.
+- **A sub-agent carries the brief.** Paste the skill's sub-agent brief and the
+  registry rows the task needs. A coordinator that allows "light scratch
+  checks" without naming the native tool has chosen scratch.
+- **"Never measured", "unexecuted", "no prior work" name an index.** Cite
+  `origin/main` at a commit and the study directory, not an older plan.
+- **A quantity with no native tool is a gap.** Add it to the registry's gaps
+  and a `backlog/` card (§14) rather than writing the script that will be
+  quoted next time.
+
+The case that produced the rule is
+`research/summation_polynomial_alternatives_20261130/`: three survey agents
+re-derived recorded results in scratch code, disagreed with each other and
+with the record, and reported an executed ten-item campaign as unexecuted.
 
 ## Model tiers
 

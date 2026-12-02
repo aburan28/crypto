@@ -1,0 +1,34 @@
+warning: unnecessary parentheses around type
+  --> research/prime_field_100_ideas_20261123/EC_TENSOR_NULL_047/run_v4.rs:29:583
+   |
+29 | ...N);c.adds+=1;c.muls+=1}}}piv.push(col);h+=1}}let r=h;let u:(Vec<Vec<i64>>)=a.iter().map(|row|piv.iter().map(|&j|row[j]).collect()).col...
+   |                                                               ^             ^
+   |
+   = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+   |
+29 - fn factor(a:&Vec<Vec<i64>>,c:&mut Cost)->(Vec<Vec<i64>>,Vec<Vec<i64>>){let rows=a.len();let cols=a[0].len();let mut t=a.clone();let mut piv=Vec::new();let mut h=0;for col in 0..cols{if h==rows{break}let mut found=None;for i in h..rows{c.cell_scans+=1;if t[i][col]!=0{found=Some(i);break}}if let Some(k)=found{t.swap(h,k);let z=inv(t[h][col],N);c.invs+=1;for j in 0..cols{t[h][j]=m(t[h][j]*z,N);c.muls+=1}let p=t[h].clone();for i in 0..rows{if i==h{continue}let x=t[i][col];if x!=0{for j in 0..cols{t[i][j]=m(t[i][j]-x*p[j],N);c.adds+=1;c.muls+=1}}}piv.push(col);h+=1}}let r=h;let u:(Vec<Vec<i64>>)=a.iter().map(|row|piv.iter().map(|&j|row[j]).collect()).collect();let v=t[..r].to_vec();for i in 0..rows{for j in 0..cols{let mut z=0;for k in 0..r{z=m(z+u[i][k]*v[k][j],N)}assert_eq!(z,a[i][j],"factor reconstruction {i},{j}")}}(u,v)}
+29 + fn factor(a:&Vec<Vec<i64>>,c:&mut Cost)->(Vec<Vec<i64>>,Vec<Vec<i64>>){let rows=a.len();let cols=a[0].len();let mut t=a.clone();let mut piv=Vec::new();let mut h=0;for col in 0..cols{if h==rows{break}let mut found=None;for i in h..rows{c.cell_scans+=1;if t[i][col]!=0{found=Some(i);break}}if let Some(k)=found{t.swap(h,k);let z=inv(t[h][col],N);c.invs+=1;for j in 0..cols{t[h][j]=m(t[h][j]*z,N);c.muls+=1}let p=t[h].clone();for i in 0..rows{if i==h{continue}let x=t[i][col];if x!=0{for j in 0..cols{t[i][j]=m(t[i][j]-x*p[j],N);c.adds+=1;c.muls+=1}}}piv.push(col);h+=1}}let r=h;let u:Vec<Vec<i64>>=a.iter().map(|row|piv.iter().map(|&j|row[j]).collect()).collect();let v=t[..r].to_vec();for i in 0..rows{for j in 0..cols{let mut z=0;for k in 0..r{z=m(z+u[i][k]*v[k][j],N)}assert_eq!(z,a[i][j],"factor reconstruction {i},{j}")}}(u,v)}
+   |
+
+error[E0308]: mismatched types
+  --> research/prime_field_100_ideas_20261123/EC_TENSOR_NULL_047/run_v4.rs:25:754
+   |
+25 | ... [gd,cd,rd].into_iter().flatten(){assert_eq!(mul(d,g),q)}println!("generic complete={} rank_base={} rank_aug={} target={:?} filter_cos...
+   |                                                 --- ^ expected `i64`, found `&i64`
+   |                                                 |
+   |                                                 arguments to this function are incorrect
+   |
+note: function defined here
+  --> research/prime_field_100_ideas_20261123/EC_TENSOR_NULL_047/run_v4.rs:8:4
+   |
+ 8 | fn mul(mut k:i64,mut p:Pt)->Pt{if k<0{k=-k;p=match p{Pt::O=>p,Pt::A(x,y)=>Pt::A(x,m(-y,P))}}let mut out=Pt::O;while k>0{if k&1!=0{out=add...
+   |    ^^^ ---------
+help: consider dereferencing the borrow
+   |
+25 | fn old_main(){let base=base();let g=Pt::A(0,425);let q=Pt::A(779,357);assert_eq!(base[0],g);assert_eq!(mul(N,g),Pt::O);let src=sources();check(&src,&base,g,q);let mut cg=Cost::default();let generic=generic(&src,&mut cg);check_complete("generic",&generic,&base,g,q);let mut cc=Cost::default();let(comp,groups)=component(&src,&mut cc);check_complete("component",&comp,&base,g,q);let mut cr=Cost::default();let(ring,forest,closed,failed,path_edges)=cycle(&src,&mut cr);check_complete("cycle",&ring,&base,g,q);let mut rg=Cost::default();let mut rc=Cost::default();let mut rr=Cost::default();let (gb,ga,gd)=ranks(&generic,&mut rg);let(cb,ca,cd)=ranks(&comp,&mut rc);let(rb,ra,rd)=ranks(&ring,&mut rr);for d in [gd,cd,rd].into_iter().flatten(){assert_eq!(mul(*d,g),q)}println!("generic complete={} rank_base={} rank_aug={} target={:?} filter_cost=adds:{} muls:{} invs:{} cells:{} rank_cost=adds:{} muls:{} invs:{} cells:{}",generic.len(),gb,ga,gd,cg.adds,cg.muls,cg.invs,cg.cell_scans,rg.adds,rg.muls,rg.invs,rg.cell_scans);println!("component groups={} complete={} rank_base={} rank_aug={} target={:?} filter_cost=adds:{} muls:{} invs:{} cells:{} edge_visits:{} rank_cost=adds:{} muls:{} invs:{} cells:{}",groups,comp.len(),cb,ca,cd,cc.adds,cc.muls,cc.invs,cc.cell_scans,cc.edge_visits,rc.adds,rc.muls,rc.invs,rc.cell_scans);println!("cycle complete={} rank_base={} rank_aug={} target={:?} tree_edges={} closures={} nonclosing={} path_edges={} filter_cost=adds:{} muls:{} invs:{} cells:{} path_scans:{} rank_cost=adds:{} muls:{} invs:{} cells:{}",ring.len(),rb,ra,rd,forest,closed,failed,path_edges,cr.adds,cr.muls,cr.invs,cr.cell_scans,cr.path_scans,rr.adds,rr.muls,rr.invs,rr.cell_scans);assert_eq!(forest+closed+failed+17,src.len());println!("scope=source_replay_and_filter_only setup_and_candidate_cost_from_WS68_required=true modular_costs_include_dense_row_ops=true point_arithmetic_unpriced=true");}
+   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  +
+
+error: aborting due to 1 previous error; 1 warning emitted
+
+For more information about this error, try `rustc --explain E0308`.

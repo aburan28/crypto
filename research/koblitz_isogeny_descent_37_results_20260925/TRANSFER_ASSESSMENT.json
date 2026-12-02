@@ -1,0 +1,155 @@
+{
+  "format": "correspondence-assessment-draft-v1",
+  "assessment_state": "draft",
+  "authority": "companion artifact; not a ledger record or certificate",
+  "source": {
+    "object_uid": "binary-curve-f2m37-a2-0-a6-1-archive-basis",
+    "representation_uid": "f2m37-polybasis-x37-x5-x4-x3-x2-x-1",
+    "equations": "y^2 + x*y = x^3 + 1",
+    "field": "GF(2^37), modulus x^37+x^5+x^4+x^3+x^2+x+1",
+    "dimension": 1,
+    "subgroup_order": 230603167
+  },
+  "destination": {
+    "object_uid": "binary-curve-f2m37-degree73-certified-leaf",
+    "representation_uid": "f2m37-polybasis-x37-x5-x4-x3-x2-x-1",
+    "equations": "y^2 + x*y = x^3 + a6_leaf; a6_leaf is frozen in raw.json.gz",
+    "field": "GF(2^37), same archive basis",
+    "dimension": 1,
+    "ambient_group_order": 137439487532
+  },
+  "transformation": {
+    "kind": "elliptic isogeny",
+    "family": "binary characteristic-two Velu map from a frozen kernel polynomial",
+    "degree": 73,
+    "field_of_definition": "GF(2^37)",
+    "formulas": "src/cryptanalysis/binary_velu.rs; kernel coefficients in raw.json.gz",
+    "exceptional_cases": [
+      "kernel points map to infinity",
+      "the identity maps to the identity",
+      "packed FastPoint evaluation is limited to fields of at most 64 bits"
+    ],
+    "normalization": "y shift frozen in raw.json.gz; normalized destination has a2=0"
+  },
+  "obligations": {
+    "existence": {
+      "state": "supported",
+      "evidence": [
+        "raw.json.gz degree-73 kernel and normalized destination certificate",
+        "archived_degree_73_descent_has_oriented_native_point_map"
+      ],
+      "scope": "the frozen GF(2^37) archive fixture"
+    },
+    "explicit_construction": {
+      "state": "supported",
+      "evidence": [
+        "isogeny_from_kernel reconstructs the archived destination coefficient and y shift"
+      ],
+      "scope": "the frozen degree-36 kernel polynomial"
+    },
+    "map_correctness": {
+      "state": "supported",
+      "evidence": [
+        "identity, sign, x-map, destination-membership, seven adjacent homomorphism pairs, and one known-log transport check",
+        "wrong-b=1 endpoint mutation rejects all eight sampled nonidentity certified images"
+      ],
+      "scope": "eight deterministic subgroup samples; implementation tests, not a formal proof of the map identity"
+    },
+    "subgroup_preservation": {
+      "state": "supported",
+      "evidence": [
+        "eight deterministic points retain order dividing 230603167",
+        "1,024 frozen public targets reach the certified leaf",
+        "42 leaf-native points pull back through the isogeny and field-basis bridge"
+      ],
+      "scope": "the declared order-230603167 subgroup and frozen samples"
+    },
+    "computational_advantage": {
+      "state": "unknown",
+      "evidence": [],
+      "scope": "no endpoint ECDLP or complete transfer cost was measured"
+    },
+    "scaling_support": {
+      "state": "unknown",
+      "evidence": [],
+      "scope": "one degree-73 map over GF(2^37); no inference to K-163 or degree 45641"
+    }
+  },
+  "preservation_certificate": {
+    "identity": "sampled Psi([k]P)=[k]Psi(P), including k=12345678",
+    "kernel_intersection": "gcd(73,230603167)=1; sampled nonidentity subgroup images do not collapse",
+    "recovery_map": "velu_preimage_point plus BinaryFieldBasis::inverse_point on frozen samples",
+    "scalar_multiplier": null,
+    "proof_artifact": null
+  },
+  "mechanism": {
+    "proposed_benefit": "correctness control for explicit endpoint transport, not a proposed speedup",
+    "prediction": "certified images lie on the archived leaf and do not lie on the source-shaped b=1 mutation",
+    "falsification_condition": "any sampled nonidentity image is off the certified leaf, on the wrong-b=1 leaf, loses declared subgroup membership, or fails frozen pullback/manifest equality",
+    "assumptions": [
+      "the frozen archive and public target fixtures have the recorded SHA-256 identities",
+      "the declared ambient and subgroup orders are correct"
+    ]
+  },
+  "cost_comparison": {
+    "workload": "explicit map and pullback correctness controls",
+    "baseline": null,
+    "units": null,
+    "construction": null,
+    "transfer": null,
+    "destination": null,
+    "recovery": null,
+    "verification": null,
+    "failed_attempts_and_duplicates": "the all-unit-tests binary compile reached link but failed when the 32 GiB workspace filled; the smaller external harness then passed",
+    "memory_and_data": "diagnostic compilation only; no performance interpretation",
+    "setup_reuse": null,
+    "uncertainty": null,
+    "evidence_label": "unmeasured"
+  },
+  "controls": [
+    "certified archived destination coefficient",
+    "known-false normalized b=a6=1 destination mutation",
+    "identity and sign behavior",
+    "off-curve affine point rejection in pullback",
+    "frozen field-basis bridge",
+    "frozen 42-row native-leaf manifest equality"
+  ],
+  "protocol": {
+    "parameter_scope": "GF(2^37), degree 73, subgroup order 230603167",
+    "sample_selection": "first eight deterministic source-subgroup samples; all 1,024 frozen targets; first 42 distinct leaf sign classes under the frozen rule",
+    "stopping_rules": "fixed sample counts from checked-in tests",
+    "invalidation_rules": "any assertion failure or fixture hash mismatch invalidates the control",
+    "hardware_manifest": "not applicable to the mathematical assertions; no timing claim",
+    "execution_route": "native Rust tests in src/cryptanalysis/binary_velu.rs"
+  },
+  "exploration_boundary": {
+    "families": [
+      "one archived ordinary binary degree-73 isogeny"
+    ],
+    "parameters": "GF(2^37), one kernel, one certified endpoint, one known-false endpoint mutation",
+    "completed_scope": "bounded correctness and falsification controls",
+    "completeness_claim": "none"
+  },
+  "composition": {
+    "edge_ids": [
+      "frozen-source-basis-to-archive-basis",
+      "archive-degree73-isogeny",
+      "archive-leaf-pullback"
+    ],
+    "junction_compatibility": "supported on 1,024 transported targets and 42 leaf-native pullbacks",
+    "weakest_open_obligation": "no measured destination or end-to-end computational advantage"
+  },
+  "sources": [
+    "raw.json.gz sha256 eb4773d556886672e8b80735fc486c16b73765fd5069ff81133100bfc3eafa90",
+    "FROZEN.json sha256 da958a3f1117dd1b88703fed2055c5c9f64255516e1e920f35d193bf53c6a88d",
+    "n37_L1024_b00.points.jsonl sha256 187ec04fe50326bbb2f17dadf76056841f04af37a8abb8ff7f502fcd531711ad",
+    "NATIVE42.json sha256 bd4bd8af982bcc65234ae1fae1ad52eb0ed41a1c203bf4d2556fd8e87f788a4c"
+  ],
+  "open_obligations": [
+    "formal proof or independently implemented oracle for the full point-map identity and exceptional set",
+    "complete construction, evaluation, recovery, and endpoint ECDLP cost comparison",
+    "any scaling evidence beyond the frozen GF(2^37) degree-73 fixture"
+  ],
+  "recommended_next_action": "Use the same certified-endpoint and known-false-endpoint controls when an explicit large-conductor map is available; do not infer a K-163 advantage from this fixture.",
+  "official_status_change": "none"
+}

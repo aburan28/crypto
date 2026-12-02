@@ -1,0 +1,48 @@
+Native timing development checks, 2026-11-29.
+Toolchain and linked library versions: TIMING_BUILD.txt.
+Exact source and binary hashes: TIMING_INPUTS.sha256.
+
+cargo test --locked --offline --manifest-path research/p192_fp5_velu_20261129/native/Cargo.toml
+Exit 0: three library tests, one standard-parameter regression, and one new
+Rust base-addition versus OpenSSL fixture test pass (5 total, 0 failures).
+The new test includes doubling and an inverse-pair infinity check.
+
+cargo build --release --locked --offline --manifest-path research/p192_fp5_velu_20261129/native/Cargo.toml --bin timing
+Exit 0. cargo fmt and bash -n run_timing.sh pass.
+
+One measured native process completed, with 8 warm-up batches and 72 measured
+batches. Every fixture's last output was checked after each batch. The native
+full-point images match the prior qualification's pinned images; all three
+addition representations agree. No arithmetic source was optimized.
+
+Wall and CPU samples are retained separately. CPU A/A controls pass. Trace
+wall A/A fails the frozen individual-ratio limit and is not promoted to a
+wall-time comparison. No unchanged measurement retry was attempted.
+
+The sparse checkout omitted existing benchmark metadata. Original tracked
+configuration, exclusion ledger and artifact manifests were materialized;
+these are checkout repairs, not changes to old evidence or gate thresholds.
+
+Final publication checks (2026-11-29):
+- cargo test --release --locked --offline --manifest-path native/Cargo.toml:
+  5 passed, 0 failed (3 library, 1 parameter, 1 OpenSSL fixture regression).
+- cargo fmt --check: pass. Authored-file git diff --check passes after
+  removing generated SVG trailing spaces. The raw /proc status receipt keeps
+  its original trailing space on Groups; raw hashes take precedence over
+  whitespace normalization. The full diff check reports that preserved line.
+- TIMING_INPUTS.sha256 and the run output-sha256.txt: every entry matches.
+- All 3 timing-report pages and all 3 overview-report pages visually inspected.
+  The generated 72-page benchmark progress PDF was inspected through complete
+  contact sheets; existing abbreviated aggregate labels remain unchanged.
+- Progress exporter copies exactly 10 retained CPU metrics, with no wall or
+  conditional-model estimates emitted.
+- benchrec.py close: measured record accepted, 18 raw objects and 10 metrics;
+  all new-record hashes, report paths and metadata validate.
+- prepush_research_gate.py --base origin/main: pass after original missing
+  parity files were restored from HEAD; no parity lock edited.
+- Repository-wide benchrec.py gate: FAIL, 121 problems across 453 records,
+  all attached to older records. See TIMING_REPOSITORY_CHECK.txt. This global
+  failure is preserved and does not change the new run's measured status.
+  Restoring original tracked metadata and evidence reduced sparse-checkout
+  failures; existing open records, original missing temporary logs and old
+  custody metadata were not rewritten or excluded by this task.

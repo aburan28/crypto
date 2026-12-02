@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs inside the pinned task image. argv[1] is literal spec JSON, not code.
+# Pinned image; argv[1] is JSON.
 set -euo pipefail
 mkdir -p "$ISOLAB_OUTPUT_DIR"
 finish() {
@@ -44,11 +44,15 @@ owner_signal() {
 trap 'owner_signal TERM 143' TERM
 trap 'owner_signal INT 130' INT
 cp /opt/isolab/build-info.json "$ISOLAB_OUTPUT_DIR/build-info.json"
+cp /opt/isolab/ghs-v2-measurement-contract.json "$ISOLAB_OUTPUT_DIR/ghs-v2-measurement-contract.json"
 sha256sum /usr/local/bin/ecbench > "$ISOLAB_OUTPUT_DIR/binary.sha256"
 jq -e --arg source "${2:?expected source revision}" --arg binary "${3:?expected binary hash}" \
   '.source_revision==$source and .ecbench_sha256==$binary' \
   "$ISOLAB_OUTPUT_DIR/build-info.json" >/dev/null || exit 44
 [[ $(cut -d' ' -f1 "$ISOLAB_OUTPUT_DIR/binary.sha256") == "$3" ]] || exit 44
+contract_sha=$(sha256sum "$ISOLAB_OUTPUT_DIR/ghs-v2-measurement-contract.json" | cut -d' ' -f1)
+[[ "$contract_sha" == 5a53130b70ab17ce00e27714446cde8ebd787665feb89b785d24f9b95f6eed81 \
+   && "$contract_sha" == "$(jq -r .ghs_v2_measurement_contract_sha256 "$ISOLAB_OUTPUT_DIR/build-info.json")" ]] || exit 44
 printf '%s\n' "$1" > "$ISOLAB_OUTPUT_DIR/input-spec.json"
 spec="$ISOLAB_OUTPUT_DIR/input-spec.json"
 diagnostic_args=()
@@ -71,8 +75,7 @@ jq -e '.schema == "ecbench.spec/v1" and .measurement.isolation_required == "L2"
 aws sts get-caller-identity > "$ISOLAB_OUTPUT_DIR/runner-identity.json"
 cat /proc/self/status > "$ISOLAB_OUTPUT_DIR/process-status.txt"
 cat /sys/fs/cgroup/cpuset.cpus.effective > "$ISOLAB_OUTPUT_DIR/pod-cpuset.txt"
-# A separate whole core remains for the parent shell and harness. No busy
-# override, threshold override, automatic retry, or selective record removal.
+# Reserve one harness core; no overrides or retries.
 sleep 60
 owner_invoke() {
   local phase=$1
@@ -101,8 +104,7 @@ owner_invoke() {
     OWNER_INTERRUPTED=0
     wait "$OWNER_PID"
     child_exit=$?
-    # A trapped wrapper signal interrupts wait before the native owner has
-    # reaped/published. Forward it, then wait again for that same owner.
+    # Await the same owner after a wrapper signal.
     if [[ $OWNER_INTERRUPTED == 0 ]]; then break; fi
   done
   OWNER_PID=""
@@ -123,9 +125,7 @@ cat "$ISOLAB_OUTPUT_DIR/audit.stderr"
 jq -e '.ok and .regraded and .records_bound and .records>0
   and (.replays|length)>0 and all(.replays[]; .reproduced==true)' \
   "$ISOLAB_OUTPUT_DIR/audit.json" >/dev/null || exit 41
-# The audit authenticates and regrades the records; this additional gate
-# rejects a valid or censored computation whose measurement did not achieve L2.
-# Exhaustion and timeout are retained right-censoring, not wrong answers.
+# Reject sub-L2; retain censored outcomes.
 jq -s '{required:"L2",executions:length,
   invalid_outcomes:[.[] | select(
     (.outcome.status=="verified" and .outcome.matches_target!=true)

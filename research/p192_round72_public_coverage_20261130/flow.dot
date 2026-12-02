@@ -1,0 +1,13 @@
+digraph coverage {
+ graph [rankdir=LR, bgcolor="white", fontname="DejaVu Sans", nodesep=.2, ranksep=.25];
+ node [shape=box, style="rounded,filled", fillcolor="#edf4f6", color="#385d73", fontname="DejaVu Sans", fontsize=10];
+ edge [color="#385d73", arrowsize=.7];
+ input [label="Three pinned public Q coordinates\nU=G; two fixed prefixes"];
+ solver [label="Four unchanged native arms\nmain + zero-denominator control"];
+ reference [label="Sequential signed reference\nseparate complete costs"];
+ audit [label="24 unique case audit\nall arms / exact witnesses"];
+ fresh [label="Fresh O2 + strict comparison\n8 corruption rejections"];
+ gap [label="Full-order index locator remains open\nno cheap same-curve CM action", fillcolor="#fff4df", color="#b17b42"];
+ input -> solver; input -> reference; solver -> audit; reference -> audit;
+ audit -> fresh; fresh -> gap [style=dashed];
+}

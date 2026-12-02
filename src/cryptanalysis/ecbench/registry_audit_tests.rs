@@ -49,6 +49,7 @@ enum Fx {
     F2m4,
     Genus2,
     Ghs,
+    GhsPlaneQuartic,
     Hyper,
     Hec,
     Hashed7,
@@ -142,6 +143,7 @@ fn spec(fx: Fx) -> CurveSpec {
             max_cofactor: 16,
         },
         Fx::Ghs => CurveSpec::GhsFp6Search { p: 13, seed: 1 },
+        Fx::GhsPlaneQuartic => CurveSpec::GhsPlaneQuarticSearch { q: 223, seed: 1 },
         Fx::Hyper => CurveSpec::HyperellipticThread { p: 23, genus: 3 },
         Fx::Hec => CurveSpec::HecThread { p: 41, genus: 2 },
         Fx::Hashed7 => CurveSpec::PrimeExplicit {
@@ -398,6 +400,15 @@ const CASES: &[(&str, Fx, P)] = &[
         Fx::Prime18,
         &[("coordinates", "affine")],
     ),
+    (
+        "ic.summation_target_v1",
+        Fx::Prime18,
+        &[
+            ("table_mode", "negation_folded"),
+            ("left_bits", "8"),
+            ("max_states", "1024"),
+        ],
+    ),
     ("ic.aps_v1", Fx::Aps101, APS),
     ("ic.aps_v2", Fx::Aps101, APS),
     ("ic.aps_v3", Fx::Aps101, APS_V3),
@@ -481,6 +492,7 @@ const CASES: &[(&str, Fx, P)] = &[
         Fx::K0n7,
         &[
             ("fb_size", "32"),
+            ("large_primes", "1"),
             ("extra_relations", "8"),
             ("branches", "32"),
             ("d_step_in", "4"),
@@ -512,6 +524,16 @@ const CASES: &[(&str, Fx, P)] = &[
     ("ic.hyperelliptic", Fx::Genus2, &[]),
     ("ic.hyperelliptic_v2", Fx::Genus2, &[]),
     ("transfer.ghs_cover", Fx::Ghs, &[]),
+    (
+        crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID,
+        Fx::GhsPlaneQuartic,
+        &[],
+    ),
+    (
+        crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID_V2,
+        Fx::GhsPlaneQuartic,
+        &[],
+    ),
     (
         "ic.hyperelliptic_thread",
         Fx::Hyper,
@@ -614,6 +636,7 @@ const UNPRICED_EXEMPT: &[(&str, &str)] = &[
 /// Historical `jacobian_image.*` is absent: it converts no operation to GAE at
 /// all. The v2 adapters charge their source replay in `verification`.
 const CHECK_PHASE: &[(&str, &str)] = &[
+    ("ic.summation_target_v1", "internal_verification"),
     ("ic.known_log_ksum_v1", "target_recovery_check"),
     ("ic.known_log_mitm2_v1", "target_recovery_check"),
     ("ic.tensor_contraction_v1", "recovery_check"),

@@ -666,6 +666,7 @@ impl<E: Copy + PartialEq> WCurve<E> {
 pub struct WTarget<E> {
     planted: bool,
     x_r: E,
+    y_r: Option<E>,
     solution: Option<Vec<E>>,
 }
 
@@ -743,6 +744,7 @@ fn plant<F: PrimeField>(
     Some(WTarget {
         planted: true,
         x_r: acc.0,
+        y_r: Some(acc.1),
         solution: Some(sol),
     })
 }
@@ -761,6 +763,7 @@ fn random_target<F: PrimeField>(
         return WTarget {
             planted: false,
             x_r: x,
+            y_r: None,
             solution: None,
         };
     }
@@ -912,6 +915,57 @@ fn decompositions<F: PrimeField>(
     out
 }
 
+/// Intersect the returned m=2 basis with the finite factor base, then
+/// lift the surviving abscissae and test the signed group equation.
+fn recover_m2<F: PrimeField>(
+    ring: &GTowerRing<F>,
+    tower: &WTower<F::Elem>,
+    curve: &WCurve<F::Elem>,
+    target: &WTarget<F::Elem>,
+    basis: &[GPoly<F::Elem>],
+    equations: &[WPol<F::Elem>],
+) -> Vec<[[String; 2]; 3]> {
+    let f = &ring.field;
+    let Some(y_target) = target.y_r.or_else(|| f.sqrt(curve.rhs(f, target.x_r))) else {
+        return Vec::new();
+    };
+    let target = (target.x_r, y_target);
+    let base: Vec<_> = tower
+        .v
+        .iter()
+        .filter_map(|&x| {
+            let y = f.sqrt(curve.rhs(f, x))?;
+            Some((x, [y, f.neg(y)], tower.values(f, x)))
+        })
+        .collect();
+    let point_key = |(x, y)| [s(f, x), s(f, y)];
+    let mut values = vec![f.zero(); 2 * tower.t];
+    let mut accepted = std::collections::BTreeSet::new();
+    for (i, (x, ys, left)) in base.iter().enumerate() {
+        values[..tower.t].copy_from_slice(left);
+        for (z, ws, right) in &base[i..] {
+            values[tower.t..].copy_from_slice(right);
+            if !basis.iter().all(|g| f.is_zero(ring.eval(g, &values)))
+                || !equations.iter().all(|g| f.is_zero(g.eval(f, &values)))
+            {
+                continue;
+            }
+            for &y in ys {
+                for &w in ws {
+                    let points = ((*x, y), (*z, w));
+                    if curve.add(f, points.0, points.1) == Some(target) {
+                        let mut terms = [point_key(points.0), point_key(points.1)];
+                        terms.sort_unstable();
+                        let [left, right] = terms;
+                        accepted.insert([left, right, point_key(target)]);
+                    }
+                }
+            }
+        }
+    }
+    accepted.into_iter().collect()
+}
+
 fn big_terms<F: PrimeField>(f: &F, p: &WPol<F::Elem>) -> Vec<(Vec<u32>, BigUint)> {
     p.terms
         .iter()
@@ -998,6 +1052,9 @@ pub fn run_cell<F: PrimeField>(f: &F, cell: &WCell, a: &WArgs) -> (Vec<Value>, b
     for _ in 0..a.random {
         targets.push(random_target(f, &curve, &mut rng));
     }
+    let recover_relations = cell.m == 2
+        && cell.control == WControl::Tower
+        && std::env::var("PKM_TOWER_RECOVER_M2").as_deref() == Ok("1");
     let mut rows = Vec::new();
     let mut any_finished = false;
     for (k, target) in targets.iter().enumerate() {
@@ -1116,6 +1173,18 @@ pub fn run_cell<F: PrimeField>(f: &F, cell: &WCell, a: &WArgs) -> (Vec<Value>, b
                 "seconds": vstart.elapsed().as_secs_f64(),
             })
         });
+        let relation_recovery = (recover_relations && finished).then(|| {
+            let started = Instant::now();
+            let relations = if r.inconsistent {
+                Vec::new()
+            } else {
+                recover_m2(&ring, &tower, &curve, target, &rep.basis, &eqs)
+            };
+            json!({
+                "relations": relations,
+                "seconds": started.elapsed().as_secs_f64(),
+            })
+        });
         let row = json!({
             "kind": cell.kind.name(),
             "m": cell.m,
@@ -1170,6 +1239,7 @@ pub fn run_cell<F: PrimeField>(f: &F, cell: &WCell, a: &WArgs) -> (Vec<Value>, b
             "reducer_rows": r.reducer_rows,
             "stopped_step": r.stopped_step,
             "verify": verify,
+            "relation_recovery": relation_recovery,
         });
         eprintln!(
             "{:13} {} m={} {:5} t={:2} N={:2} {:7} D={:2} cols={:7} steps={:3} muladds={:>15} {:9.1} ms{}{}",
@@ -1202,6 +1272,44 @@ mod tests {
     use super::*;
     use crypto_lib::cryptanalysis::fp_backend::{Fp224, Fp32, Fp64, FpP192, FpWide};
     use rand::SeedableRng;
+
+    #[test]
+    fn recovery_uses_the_basis_and_the_signed_target() {
+        let f = Fp64::new(17);
+        let e = |n| f.from_u64(n);
+        let ring = GTowerRing {
+            field: f.clone(),
+            rules: vec![],
+            n_free: 2,
+        };
+        let tower = WTower {
+            kind: WKind::Kummer,
+            t: 1,
+            v: vec![e(5), e(6)],
+            scale: f.one(),
+            c: f.one(),
+            velu: None,
+            info: Value::Null,
+        };
+        let curve = WCurve { a: e(2), b: e(2) };
+        let target = WTarget {
+            planted: true,
+            x_r: e(10),
+            y_r: Some(e(6)),
+            solution: None,
+        };
+        let basis = [
+            ring.from_raw(&[(vec![1, 0], f.one()), (vec![0, 0], e(12))]),
+            ring.from_raw(&[(vec![0, 1], f.one()), (vec![0, 0], e(11))]),
+        ];
+        // Hand-computed on y² = x³ + 2x + 2 over F17.
+        assert_eq!(
+            recover_m2(&ring, &tower, &curve, &target, &basis, &[]),
+            [[["5", "1"], ["6", "3"], ["10", "6"]]]
+        );
+        let unit = ring.from_raw(&[(vec![0, 0], f.one())]);
+        assert!(recover_m2(&ring, &tower, &curve, &target, &[unit], &[]).is_empty());
+    }
 
     fn p224() -> BigUint {
         (BigUint::one() << 224u32) - (BigUint::one() << 96u32) + 1u32
@@ -1368,6 +1476,7 @@ mod tests {
             targets: None,
             verify: true,
             label: "p192".into(),
+            curve_ab: None,
         };
         let cell = WCell {
             kind: WKind::Isogeny,

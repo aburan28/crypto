@@ -1,0 +1,41 @@
+\documentclass[10pt]{article}
+\usepackage[margin=.65in]{geometry}
+\usepackage{graphicx,hyperref,amsmath,amssymb,booktabs}
+\input{observed-values.tex}
+\begin{document}\sloppy
+\begin{center}{\Large\bfseries Field 244: full matched endpoint panel}\\20261130T1846Z-conductor80-field 244-endpoints-v2-a-l0\\2026-11-30\end{center}
+\noindent\textbf{Observed result.} All 32 synthetic targets complete six measured rounds plus warmup on source E, compact C via its explicit projection, and projected-generator E control. Native \RawRows{} rows pass. Independent GP verifies \Recoveries{} recoveries in \EndpointChecks{} endpoint checks and \CompactChecks{} compact root/norm/projection checks. Rust confirms \ScalarCalls{} scalar calls and \CompactLifts{} actual compact lifts, including warmup. The source/compact/control measured recovery counts are rho \RhoSolvedE/\RhoSolvedC/\RhoSolvedControl, BSGS \BSGSSolvedE/\BSGSSolvedC/\BSGSSolvedControl, and bounded generic IC \ICSolvedE/\ICSolvedC/\ICSolvedControl, each out of 192 attempts per arm. All unsuccessful attempts remain in the raw data.
+\paragraph{Sizes and scope.} Field 244 bits; fixed prime isogeny parameter $\ell=604462909808096348171963$ (80 bits); subgroup $q=2489023279$ (32 bits). These are 32-bit ECDLP instances. Every core uses PrimeMont4 arithmetic on E. The compact arm charges its context, membership, projection, recovery and lifts. The projected-generator control has the same core problem and exact matching deterministic non-clock outputs/counters.
+\begin{center}\small\input{solver-table.tex}\end{center}
+\begin{center}\includegraphics[width=\linewidth]{solver-diagnostics.pdf}\end{center}
+\noindent\textbf{Descriptive L0 diagnostics.} n=192 measured calls per arm/method. Quartiles are the native Rust linear interpolation at $(n-1)p$, not confidence intervals or independent-sample assumptions. Clocks are unadmitted; BigUint/group counters overlap and are unpriced. No causal conductor effect, fastest result or speed ratio is inferred. Bounded signed-two-sum IC retains B32/cap10,000.
+\paragraph{Cold boundary.} Each solve includes class/backend construction, input/subgroup validation, setup/search/check, recovery and verification. Compact calls additionally construct the Miller context, validate root/norm, project inputs and reproduce recovered compact coordinates. Core and whole cold intervals remain distinct. Input read, synthetic fixture creation, serialization/teardown and external GP replay are excluded. Medians of separate intervals are not additive.
+\newpage
+\begin{center}{\Large\bfseries Scalar observations and fresh-process provenance}\end{center}
+\noindent Every table cell is a recorded median in milliseconds per 64-call batch, with 192 measured batches per arm/scalar. Every compact repetition performs its own canonical lift: 64 lifts per batch. Setup is shared only within that explicitly labeled batch. Separate core/lift interval medians do not sum to the whole median.
+\begin{center}\small\input{scalar-table.tex}\end{center}
+\begin{center}\includegraphics[width=\linewidth]{scalar-diagnostics.pdf}\end{center}
+\paragraph{Matched checks.} Rust independently checks \SolverPairs{} paired solver cores and \ScalarPairs{} paired scalar cores. These agree exactly in non-clock outputs/counters between compact and projected-generator control. Differences from original E also include generator/walk changes. They describe this representation and implementation.
+\paragraph{One fresh process.} Source \texttt{3176682355}, native binary \texttt{dfb8b6f0}, exact frozen cases and seeds. Native actual \NativeStart{} to \NativeEnd{}. Wrapper launcher wall \LauncherWall{} seconds includes both external replays. No prefix was retained and no round resumed. Native, both GP checks and wrapper exit 0 with empty stage stderr. The explicitly published v2 outer limit was 3600 seconds/4GiB; each independent GP limit 180 seconds. Historical field 239 1800-second caps and all closed records stay unchanged. Host AMD EPYC 9V74/local Linux, full cgroup/host/conditions retained, L0 only.
+\paragraph{Prior panels and failures.} The original field 161 and pooled field 239 endpoint panels remain separately preserved; this run does not replace their observations. Field239's original censored 4080 rows and 216 partial-round rows stay archived, with its validated restart provenance. Qualification/preparation failures and reused controls remain scoped separately. The fixed scalar-answer cohort is shared across fields; it is not a new set of independent unknown scalar values.
+\newpage
+\begin{center}{\Large\bfseries Requirements, algebraic identity and reproduction}\end{center}
+\begin{center}\begin{tabular}{ll}\toprule
+Requirement&Evidence status\\\midrule
+Local Rust endpoint execution&Full field 244 panel and independent replay complete\\
+Multiple points and repeated measurements&32 targets, six measured rounds plus warmup\\
+Different scalars&Seven values; all declared 64-call batches executed\\
+Multiple fields&Separate completed field 161,239,244 panels\\
+Prime isogeny parameter&80-bit ell; primality in source receipts\\
+Global End-conductor crossing&Source-linked argument; independent review pending\\
+Conventional80-bit target equation&Uncomputed; canonical conventional milestone 44 bits\\
+High-fidelity wall admission&Open; L0 clocks unadmitted, counters unpriced\\\bottomrule\end{tabular}\end{center}
+\paragraph{Compact model and actual map.} The pointed smooth projective normalization of the compact circuit presentation is used. With $d=2$, $s^2=d$, $Y=sC$ and $z=A+sB$:
+\[
+dC^2=X^3+a_TX+b_T,\quad (A+sB)^\ell=f_{\ell,K}(X,sC),\quad A^2-dB^2=-(X-x_K).
+\]
+The separate origin and explicit projection $\Pi=(dX,d^2C)$ are part of the evaluated interface. The existing source-linked normalization/genus/descent/dual/End argument remains pending independent mathematical review; these point/scalar tests do not promote it. Conventional actual 80 target Weierstrass coefficients remain uncomputed. Original 80-bit goal completion is not claimed. [pcc:unverified]
+\paragraph{Primary-source mapping.} Donnelly, \emph{Finding elements of given order in Tate-Shafarevich groups of elliptic curves} (UGA 2003), \href{https://openscholar.uga.edu/record/12128/files/donnelly_stephen_r_200308_phd.pdf}{\S2.2, pp.32--34}, describes duality by pullback on Pic0 and the associated Kummer function-field extension over an arbitrary base field. Sutherland, \href{https://arxiv.org/pdf/1208.5370}{\emph{Isogeny volcanoes}, \S\S2.7--2.9/Theorem 7}, gives the prime-degree order alternatives and horizontal ideal kernels. Together these support the existing proof steps after the checked source/kernel identification; they are not independent sign-off on our instance. Number-field Selmer algorithms are not used as finite-field ECDLP solvers. Existing Ambro/Sutherland normalized-cover/ordinary-order sources and exact hypotheses remain linked in the global report. KB unavailable as recorded; no novelty/world-record/formalization claim.
+\paragraph{Custody.} Whole raw \RawBytes{} bytes, SHA256\newline\texttt{\RawHash}. Native analysis \AnalysisBytes{} bytes, SHA256\newline\texttt{\AnalysisHash}. All internal member hashes and exact deterministic repacks pass. Owner-authorized whole Git custody; no S3 upload or full-root CI-green assertion. No unsuccessful or censored trial is suppressed.
+\paragraph{Reproduction.} Extract both whole archives into a fresh common parent. Run sha256sum -c SHA256SUMS inside each stage; verify exact source/input/backend hashes, commands, UTC/status and environment. Reuse the qualified unchanged native analyzer on the fully replayed stage. Administrative report preparation copies its statistics and GP receipt literals; the renderer lays them out without Python curve arithmetic, solving or statistics. Frozen original source and all past failures remain available.
+\end{document}

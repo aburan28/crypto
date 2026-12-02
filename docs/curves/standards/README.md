@@ -13,6 +13,8 @@ The importer accounts for **every row in its pinned inputs**, including failures
 It does not claim an exhaustive list of every curve ever adopted by every agency.
 The initial inventory contains 265 source records: 258 imported records, deduplicated
 by exact model, and seven unresolved records. The combined catalog has 304 models.
+On 2026-12-02 the supplemental record `eip-197/alt_bn128` was added, so the inputs now hold
+266 source records, 259 of them imported, and the standards registry holds 200 models.
 These counts include research proposals; they are not counts of agency approvals.
 
 ## Sources and coverage boundary
@@ -25,7 +27,11 @@ These counts include research proposals; they are not counts of agency approvals
 - `supplemental.json`: seven model records from
   [NIST SP 800-186 (February 2023), sections 3.2.1.6–3.2.3.3](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-186.pdf),
   and ten polynomial-basis DSTU parameter sets transcribed from Bouncy Castle's
-  `DSTU4145NamedCurves.java`. Each record carries its source and, where supplied, OID.
+  `DSTU4145NamedCurves.java`. It also holds one BN record, `eip-197/alt_bn128`: Ethereum's
+  BN254 from EIP-196/197, whose parameters are checked in
+  [`research/bn254_alt_bn128_20261202/`](../../../research/bn254_alt_bn128_20261202/README.md).
+  It is not the `bn/bn254` record of `parameters.json`, which is Nogami et al. (ePrint 2010/429).
+  Each record carries its source and, where supplied, OID.
 - `coverage.json`: every source identifier, input checksum, import status and
   unresolved reason. Four ANSI normal-basis records require a verified basis
   conversion; three extension/tower-field records require another field adapter.

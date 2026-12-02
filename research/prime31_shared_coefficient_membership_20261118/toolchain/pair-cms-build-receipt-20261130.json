@@ -1,0 +1,33 @@
+{
+  "schema": "prime31.kummer-pair-cms-build/v1",
+  "frozen_utc": "2026-11-30T06:10:00Z",
+  "prime31_formulas_read_before_freeze": 0,
+  "runner": "research/prime31_shared_coefficient_membership_20261118/cms-runner",
+  "solver": "CryptoMiniSat 5.8.0-rust1",
+  "threads": 1,
+  "source_sha256": {
+    "runner_cargo_toml": "796091c3013a00cd39626234db2acb7da2a1c2b46327a103e156fbae5130e668",
+    "runner_cargo_lock": "b27d4ad339eb0674e54b56cc5106e9044af91f1b1e65cbf32eb8cdb5f737f109",
+    "runner_main_rs": "37c372f016d1f49648bfc0f2b22b84bd792da88dfd00709d5f29a3d03cfda3d1",
+    "pair_incremental_rs": "a5337ed7779e22dd1444a1b5c16fb6ce2ec112432ea50e2c8c66ea1c87769889",
+    "independent_verifier_rs": "8ab595027984f685cb1aaf4b30970e32f9d8c24b715ea20f1c951a8d6e28d544",
+    "cryptominisat_crate_archive": "7a49589484de3ec90c080df2c415d816e16712502fdb080920a01b3866bab997"
+  },
+  "build": {
+    "command": "cargo build --release --locked --manifest-path research/prime31_shared_coefficient_membership_20261118/cms-runner/Cargo.toml",
+    "rustc": "1.99.1 (58cf8f9c3 2026-10-13)",
+    "cmake": "3.31.8",
+    "gxx": "14.2.0-19",
+    "binary_sha256": "5597869f19f489fd13dfcb902852a77845888c59278ceef21c69b9a02ef6fc28",
+    "binary_build_id_sha1": "75620e03711ef0ee81ba45938916d11c9de03398"
+  },
+  "controls": {
+    "xor_assumption_sat": true,
+    "xor_assumption_unsat_after_incremental_reuse": true,
+    "frozen_b2_target_order_deterministic": true,
+    "strict_clippy": true,
+    "native_independent_verifier_schema_extended": true
+  },
+  "custody": "Git-only; user instructed no S3",
+  "pcc": "unverified"
+}

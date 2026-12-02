@@ -1,0 +1,47 @@
+\documentclass[10pt]{article}
+\usepackage[margin=.7in]{geometry}
+\usepackage{graphicx,hyperref}
+\hypersetup{colorlinks=true,urlcolor=blue}
+\title{Original 80-bit batch attempt: capped without quotient}
+\author{Public synthetic local Rust experiment}\date{30 November 2026}
+\begin{document}\maketitle
+The qualified Rust batch-norm evaluator runs the exact original 33 signed
+points over the 202-bit field, prime degree 729845429276318409687041.
+The fixed 60-second/12-GiB attempt exits 124, without result.json, quotient
+or nonkernel images. The original minimum 80-bit evaluated crossing and
+matched endpoint ECDLP measurements remain open.
+
+\includegraphics[width=\linewidth]{partial-progress.pdf}
+
+UTC 06:17:08--06:18:08. Whole-process observations: 60.004 seconds,
+user 59.499, system 0.392. They remain L0 unadmitted; no speed comparison.
+Last native event: norm-batch-start, i=0,j=23680, elapsed\_ns59944193832.
+The native progress clock starts after input/curve checks; it is not the
+whole-process clock. The plot quotes completed-rectangle records only; it
+establishes no full-coverage fraction, total cost, impossibility or speedup.
+
+\paragraph{Execution.}
+Source revision e10bcbc626, batch strategy, scale 1,
+max-window 500000000000, block 64, projective batch 64. Qualified changed binary
+SHA59b84c51cf83808d2eea8754827df9a86c2807af809eb5893b9cd2fa13936137;
+unchanged four-thread FLINT 2.9 bridge. Both 18/470/8 qualifier panels pass,
+and both full 33-point 26-bit control maps match their prior independent
+PARI reference. Original source parameters/kernel/points passed a separate
+independent source check. None supplies the missing 80-bit quotient.
+
+\paragraph{Evidence.}
+Complete 113392-byte raw archive:
+\path{research/prime_conductor_gap80_20261031/rust-batch-norm-20261130/original80-a.tar.xz}.
+Exact argv, source/input/native identities, fresh Git checkpoint, host,
+exit, process observations and all partial phase events are retained, with
+extracted hashes and exact-repack receipt. Git custody is owner-authorized;
+no S3 upload is asserted locally. The report renderer only lays out producer
+values. Existing control source/literature is linked from the protocol.
+
+\paragraph{Requirement status.}
+The minimum 80-bit evaluated crossing remains open. Largest fully evaluated
+retained prime End-ratio is 841409508619 (40 bits), with forward/dual checks
+and a separate 32-target endpoint panel. Extra-field/high-fidelity measurements
+remain open. Earlier timeouts stay immutable. No new PCC/formal proof,
+world-record or admitted algorithmic improvement is inferred from this cap.
+\end{document}

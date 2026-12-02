@@ -1,0 +1,131 @@
+{
+  "schema": "prime31.signed-mitm-control/v1",
+  "case_id": "prime31-w8-b31-natural-00",
+  "base_size": 31,
+  "topology": {
+    "left": {
+      "kind": "merge",
+      "left": {
+        "kind": "merge",
+        "left": {
+          "kind": "leaf",
+          "slot": 0
+        },
+        "right": {
+          "kind": "leaf",
+          "slot": 1
+        }
+      },
+      "right": {
+        "kind": "merge",
+        "left": {
+          "kind": "leaf",
+          "slot": 2
+        },
+        "right": {
+          "kind": "leaf",
+          "slot": 7
+        }
+      }
+    },
+    "right": {
+      "kind": "merge",
+      "left": {
+        "kind": "merge",
+        "left": {
+          "kind": "leaf",
+          "slot": 3
+        },
+        "right": {
+          "kind": "leaf",
+          "slot": 4
+        }
+      },
+      "right": {
+        "kind": "merge",
+        "left": {
+          "kind": "leaf",
+          "slot": 5
+        },
+        "right": {
+          "kind": "leaf",
+          "slot": 6
+        }
+      }
+    }
+  },
+  "halves": [
+    {
+      "half": "left",
+      "slots": [
+        0,
+        1,
+        2,
+        7
+      ],
+      "ordered_words": 14776336,
+      "distinct_affine_states": 14725076,
+      "duplicate_words": 51260,
+      "point_add_calls": 15018570,
+      "retained_bytes": 353401824,
+      "support_sha256": "936ab6937266728e36b53a60847288e0b98d27d74a3dc9d31854a1ec89635d44",
+      "elapsed_ns": 6668757040,
+      "kummer_projection_entries": 7362538,
+      "candidate_projection_equal": true
+    },
+    {
+      "half": "right",
+      "slots": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "ordered_words": 14776336,
+      "distinct_affine_states": 14712511,
+      "duplicate_words": 63825,
+      "point_add_calls": 15018570,
+      "retained_bytes": 353100264,
+      "support_sha256": "5f86db30b80ea478ddaf3edc0a1fae56ab32539201a7e5cfe0bc7a8de9597281",
+      "elapsed_ns": 6571217707,
+      "kummer_projection_entries": 7356256,
+      "candidate_projection_equal": true
+    }
+  ],
+  "query": {
+    "target": {
+      "x": 1471425413,
+      "y": 1468533840
+    },
+    "iterated_side": "left",
+    "compatibility_probes": 14725076,
+    "compatible_outputs": 14725076,
+    "lookup_hits": 100929,
+    "relation_present": true,
+    "witness": {
+      "indices": [
+        14,
+        8,
+        16,
+        25,
+        14,
+        30,
+        3,
+        26
+      ],
+      "signs": [
+        false,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    "sign_vectors_tested": 0,
+    "replay_ok": true
+  },
+  "pcc": "unverified"
+}

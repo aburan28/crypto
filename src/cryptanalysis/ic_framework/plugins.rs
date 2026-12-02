@@ -2560,6 +2560,12 @@ impl<G: CountedGroup> DecompositionOracle<G> for MitmOracle {
         self.m
     }
 
+    fn exact_unit_summands(&self, _params: &Params) -> Option<u32> {
+        // `decompose_mitm`: exactly two (m = 2) or three (m = 3) signed
+        // base points, every coefficient ±1.
+        matches!(self.m, 2 | 3).then_some(self.m)
+    }
+
     fn describe(&self, params: &Params) -> String {
         format!(
             "a table of pair sums probed once per target (m = 2) or once per R − P (m = 3), {}",
@@ -2683,6 +2689,12 @@ impl<G: CountedGroup> DecompositionOracle<G> for KSumOracle {
 
     fn summands(&self) -> u32 {
         self.k
+    }
+
+    fn exact_unit_summands(&self, params: &Params) -> Option<u32> {
+        // Every key is a signed k-sum; `prefix=1` also keys shorter sums,
+        // whose parity differs, so it makes no promise.
+        (!params.flag("prefix")).then_some(self.k)
     }
 
     fn describe(&self, _params: &Params) -> String {
@@ -4807,6 +4819,17 @@ impl<'a> DecompositionOracle<BinaryGroup<'a>> for FrobeniusMitmOracle<'_> {
 
     fn summands(&self) -> u32 {
         self.m
+    }
+
+    fn exact_unit_summands(&self, params: &Params) -> Option<u32> {
+        // `decompose_mitm_frobenius`: two or three signed Frobenius images
+        // of base points (the trace class is Frobenius-invariant).  Large-
+        // prime partials combine in pairs into even-length relations, so
+        // they make no promise.
+        match LargePrimeConfig::from_params(params) {
+            Ok(None) if matches!(self.m, 2 | 3) => Some(self.m),
+            _ => None,
+        }
     }
 
     fn describe(&self, params: &Params) -> String {
@@ -7578,13 +7601,18 @@ mod wwalk_pipeline_tests {
                 }
             }
         }
-        // The plain walk table still packs coefficients in 32 bits.
+        // The plain walk table packs coefficients in 62 bits too (u128 word,
+        // since 2026-12-01), so it plans at r ≈ 2^39 and still refuses a
+        // bound beyond 2^62.
         let r = 1u64 << 39;
         let opts = crate::cryptanalysis::ic_boundary::WalkOpts {
             g_jumps: true,
             grow: 2,
         };
-        assert!(crate::cryptanalysis::ic_boundary::wwalk_plan_check(r, 2.0, 16, opts).is_err());
+        assert!(crate::cryptanalysis::ic_boundary::wwalk_plan_check(r, 2.0, 16, opts).is_ok());
+        assert!(
+            crate::cryptanalysis::ic_boundary::wwalk_plan_check_bits(r, 2.0, 16, opts, 32).is_err()
+        );
         assert!(crate::cryptanalysis::ic_boundary::wwalk_plan_check_bits(
             r,
             2.0,

@@ -1,0 +1,62 @@
+{
+  "attempts": {
+    "budget": {
+      "aws_compute_started": false,
+      "budget_read_started": false,
+      "conclusion": "failure",
+      "reason": "sts:AssumeRoleWithWebIdentity denied before the budget read",
+      "run_id": 46325049811,
+      "url": "https://github.com/isogeny-labs/crypto/actions/runs/46325049811",
+      "workflow_revision": "091a044e0dae1d3118f025ea4fe7126aaea0c597"
+    },
+    "source_checkpoint": {
+      "aws_compute_started": false,
+      "checkpoint_uploaded": false,
+      "conclusion": "failure",
+      "controls_checked_out": true,
+      "reason": "sts:AssumeRoleWithWebIdentity denied before upload",
+      "run_id": 46325050176,
+      "source_checked_out": true,
+      "url": "https://github.com/isogeny-labs/crypto/actions/runs/46325050176",
+      "workflow_revision": "091a044e0dae1d3118f025ea4fe7126aaea0c597"
+    }
+  },
+  "authorization": {
+    "launch_authorized": false,
+    "owner_requested_execution": true,
+    "reason": "required live operator receipts are incomplete"
+  },
+  "custody": {
+    "control_inputs": {
+      "input_count": 15,
+      "receipt_sha256": "77178011e0e68252da89ed8cac936df09e7c5723223c9561ac94e03dc3e9b57c",
+      "revision": "15068fed9bda7dc4c61abbe320a309b4a4393aee"
+    },
+    "executable_inputs": {
+      "input_count": 13,
+      "receipt_sha256": "82394034dec1dcb774f36928be08e7bcbdf353f889ad4a0791170f06c52642f5",
+      "revision": "46c1c50e301033f6887f8785a445dcacefcd3236"
+    }
+  },
+  "gate_status": {
+    "all_tenant_pool_check_for_8_vcpu_8Gi": "not_observed_no_authorized_cluster_route",
+    "aws_identity_account_104186811093": "blocked_oidc_assume_role_denied",
+    "checkpoint_gate": "failed_before_upload",
+    "custom_binary_L2_bridge_with_native_replay_and_AA": "implemented_offline_not_executed",
+    "digest_pinned_source_bound_image": "not_published",
+    "fresh_daily_and_monthly_budget_readbacks": "failed_before_read",
+    "git_custody_for_every_launch_input": "passed_for_frozen_source_and_control_revisions",
+    "independent_raw_result_readback_and_sha256": "not_applicable_no_job",
+    "namespace_quota_and_active_job_inventory": "not_observed_no_authorized_cluster_route",
+    "usd_5_unreserved_headroom": "not_established"
+  },
+  "observed_at": "2026-11-29T23:48:22Z",
+  "paid_resource_created": false,
+  "schema": "ghs.v2-q223.preflight-attempt/v1",
+  "unblocker": {
+    "live_change_performed": false,
+    "next_operator_action": "Verify and update the deployed trigger-role OIDC trust to admit repo:isogeny-labs/crypto:ref:refs/heads/main, then rerun budget and checkpoint preflights; separately provide an authorized live all-tenant pool/quota receipt.",
+    "prior_readback": "docs/session-logs/2026-10-29.md documents the deployed role trust as repo:aburan28/crypto:ref:refs/heads/main",
+    "scope": "IAM/RBAC administration is not implied by experiment authorization"
+  }
+}

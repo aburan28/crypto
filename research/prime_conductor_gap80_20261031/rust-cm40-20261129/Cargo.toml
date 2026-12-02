@@ -1,0 +1,20 @@
+[package]
+name = "conductor-recovery-receipts"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+# Serialization only. Independent mathematics remains in the PARI checker;
+# actual isogeny construction remains in the existing Rust ecbench command.
+[[bin]]
+name = "prepare-candidate-audit"
+path = "prepare-candidate-audit.rs"
+
+[[bin]]
+name = "prepare-map-audit"
+path = "prepare-map-audit.rs"
+
+[dependencies]
+serde_json = { version = "=1.0.151", features = ["arbitrary_precision"] }

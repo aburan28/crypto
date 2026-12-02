@@ -1,0 +1,284 @@
+{
+  "branch": "codex/p192-round72-tail-multipoint-results-20261130",
+  "closed_utc": "2026-11-30T05:18:46+00:00",
+  "commands": [
+    {
+      "argv": [
+        "bash",
+        "research/p192_round72_tail_multipoint_20261130/run-local.sh"
+      ],
+      "cwd": ".",
+      "exit": 0,
+      "started_utc": "2026-11-30T04:48:29+00:00",
+      "wall_s": 139.271
+    }
+  ],
+  "commit": "f531d4c60a799f3671647ef37cd618f18655ef24",
+  "commit_dirty": true,
+  "created_utc": "2026-11-30T04:47:06+00:00",
+  "curve_uid": "EC1P192Cp192h20829656e5e9",
+  "entries": [
+    "benchmarks/20261130-p192-round72-tail-multipoint"
+  ],
+  "host": {
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cpus_online": 5,
+    "hostname": "86d76b122cee",
+    "isolation": "Local CPU0 wrapper uncontended: other CPU 0.03 s; wall 17.566941880999366 s; PSI unavailable, partial host visibility, no L2 admission. Resident root Rust compiler SIGSTOP-paused throughout native execution/replay, then resumed 04:53:16.995279016Z.",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41"
+  },
+  "id": "20261130T0447Z-p192-round72-tail-multipoint",
+  "metrics": [
+    {
+      "baseline": 1.0,
+      "better": "lower",
+      "n": 18,
+      "name": "f211_sqrt_arm1_cpu_ratio",
+      "note": "Native candidate/baseline CPU ratio; normalized batches of two fixed targets, nine rounds and two replicas. F211 A/A qualified, all query work included; fixture/reference qualification setup separate. Local partial isolation, no L2 or matched-rho/fastest claim.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.0648276408756128
+    },
+    {
+      "baseline": 1.0,
+      "better": "lower",
+      "n": 18,
+      "name": "f211_sqrt_arm2_cpu_ratio",
+      "note": "Native candidate/baseline CPU ratio; normalized batches of two fixed targets, nine rounds and two replicas. F211 A/A qualified, all query work included; fixture/reference qualification setup separate. Local partial isolation, no L2 or matched-rho/fastest claim.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.7080331279092561
+    },
+    {
+      "baseline": 1.0,
+      "better": "lower",
+      "n": 18,
+      "name": "f211_sqrt_arm3_cpu_ratio",
+      "note": "Native candidate/baseline CPU ratio; normalized batches of two fixed targets, nine rounds and two replicas. F211 A/A qualified, all query work included; fixture/reference qualification setup separate. Local partial isolation, no L2 or matched-rho/fastest claim.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.716905771393341
+    },
+    {
+      "baseline": 1.0,
+      "better": "lower",
+      "n": 18,
+      "name": "f211_cubic_arm1_cpu_ratio",
+      "note": "Native candidate/baseline CPU ratio; normalized batches of two fixed targets, nine rounds and two replicas. F211 A/A qualified, all query work included; fixture/reference qualification setup separate. Local partial isolation, no L2 or matched-rho/fastest claim.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 1.310573927103624
+    },
+    {
+      "baseline": 1.0,
+      "better": "lower",
+      "n": 18,
+      "name": "f211_cubic_arm2_cpu_ratio",
+      "note": "Native candidate/baseline CPU ratio; normalized batches of two fixed targets, nine rounds and two replicas. F211 A/A qualified, all query work included; fixture/reference qualification setup separate. Local partial isolation, no L2 or matched-rho/fastest claim.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.6943216746169674
+    },
+    {
+      "baseline": 1.0,
+      "better": "lower",
+      "n": 18,
+      "name": "f211_cubic_arm3_cpu_ratio",
+      "note": "Native candidate/baseline CPU ratio; normalized batches of two fixed targets, nine rounds and two replicas. F211 A/A qualified, all query work included; fixture/reference qualification setup separate. Local partial isolation, no L2 or matched-rho/fastest claim.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "ratio",
+      "value": 0.6073893438390544
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": null,
+      "name": "four_arm_result_comparisons",
+      "note": "Exact native comparison count; full replay and supplementary scope checks also required. Shared arithmetic, not independent arithmetic replication.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 8916.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": null,
+      "name": "old_baseline_cost_comparisons",
+      "note": "Exact native comparison count; full replay and supplementary scope checks also required. Shared arithmetic, not independent arithmetic replication.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 2158.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": null,
+      "name": "surface_transcript_comparisons",
+      "note": "Exact native comparison count; full replay and supplementary scope checks also required. Shared arithmetic, not independent arithmetic replication.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 5944.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": null,
+      "name": "journal_records_checked",
+      "note": "Native supplementary complete-membership, summary and ordered-journal checks; no field/group arithmetic.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 8704.0
+    }
+  ],
+  "problem": "kernel:p192-round72-tail-multipoint",
+  "raw": [
+    {
+      "bytes": 1704804,
+      "path": "research/p192_round72_tail_multipoint_20261130/publication/local-20261130-a.tar.gz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/c9/c9bc09ccad94854c8ccba561a5dc693dda5d60020935b1e8e9d283c8ac756c08",
+      "sha256": "c9bc09ccad94854c8ccba561a5dc693dda5d60020935b1e8e9d283c8ac756c08",
+      "uploaded": false
+    },
+    {
+      "bytes": 721292,
+      "path": "research/p192_round72_tail_multipoint_20261130/publication/qualification.tar.gz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/bb/bb89e6602c33613e15429605ac46d11d9df9c9e44e4f20d410a631831433cedc",
+      "sha256": "bb89e6602c33613e15429605ac46d11d9df9c9e44e4f20d410a631831433cedc",
+      "uploaded": false
+    },
+    {
+      "bytes": 50005,
+      "path": "research/p192_round72_tail_multipoint_20261130/publication/AUDIT.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/5e/5e17d3d39aac091f5c5bfbec71e25ae5042766a6fc7dea7b67b55cc68238f89e",
+      "sha256": "5e17d3d39aac091f5c5bfbec71e25ae5042766a6fc7dea7b67b55cc68238f89e",
+      "uploaded": false
+    },
+    {
+      "bytes": 75524,
+      "path": "research/p192_round72_tail_multipoint_20261130/publication/timing.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/2e/2e232b6f068c31e78997612bbe8337a2052b1380e32ce3d549cc7368f26c706d",
+      "sha256": "2e232b6f068c31e78997612bbe8337a2052b1380e32ce3d549cc7368f26c706d",
+      "uploaded": false
+    },
+    {
+      "bytes": 63848,
+      "path": "research/p192_round72_tail_multipoint_20261130/publication/SCOPE.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e7/e796a5c7b6bf5ea0eb0e89da0ba5557d99e3fd0ff8d0be0756b7019c8053ec82",
+      "sha256": "e796a5c7b6bf5ea0eb0e89da0ba5557d99e3fd0ff8d0be0756b7019c8053ec82",
+      "uploaded": false
+    },
+    {
+      "bytes": 704,
+      "path": "research/p192_round72_tail_multipoint_20261130/publication/RESULT_INPUTS.sha256",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a8/a8ff69f2a038ee42bda02634211a045f4b13ed3e41fa1db017320a559ebb23d5",
+      "sha256": "a8ff69f2a038ee42bda02634211a045f4b13ed3e41fa1db017320a559ebb23d5",
+      "uploaded": false
+    },
+    {
+      "bytes": 14800,
+      "path": "research/p192_round72_tail_multipoint_20261130/publication/source-custody.json",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/a9/a9886d2fe9eda8cfc90a353b47b47a53f862239a4bb4c429918f62351c6453ef",
+      "sha256": "a9886d2fe9eda8cfc90a353b47b47a53f862239a4bb4c429918f62351c6453ef",
+      "uploaded": false
+    },
+    {
+      "bytes": 261034,
+      "path": "research/p192_round72_tail_multipoint_20261130/publication/qualifier.gz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e7/e707f6f9bb83fb2740d39ad8df4e891faa7d9039f5781dd4e309882480142895",
+      "sha256": "e707f6f9bb83fb2740d39ad8df4e891faa7d9039f5781dd4e309882480142895",
+      "uploaded": false
+    },
+    {
+      "bytes": 25125,
+      "path": "research/p192_round72_tail_multipoint_20261130/FROZEN_INPUTS.sha256",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/53/537565d5bdd957c1074987f5406db07b303ffc319fb91361067f57d23cc72954",
+      "sha256": "537565d5bdd957c1074987f5406db07b303ffc319fb91361067f57d23cc72954",
+      "uploaded": false
+    },
+    {
+      "bytes": 516,
+      "path": "research/p192_round72_tail_multipoint_20261130/BUILD_INPUTS.sha256",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/56/56b8ff5527e634bc41d36d2e5fe3d74ab030944e52db0e3a06c6022b689ff129",
+      "sha256": "56b8ff5527e634bc41d36d2e5fe3d74ab030944e52db0e3a06c6022b689ff129",
+      "uploaded": false
+    },
+    {
+      "bytes": 8777,
+      "path": "research/p192_round72_tail_multipoint_20261130/PROTOCOL.md",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/0e/0ec1b17da29edb4e36a3331b8001033fd2c9be061d3b0524a06015eecf6bc133",
+      "sha256": "0ec1b17da29edb4e36a3331b8001033fd2c9be061d3b0524a06015eecf6bc133",
+      "uploaded": false
+    },
+    {
+      "bytes": 29308,
+      "path": "research/p192_round72_tail_multipoint_20261130/scope_check.cpp",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/d8/d8c3f643b0eace1869af1d9c72a9a40c7eaeb9f2a91099f5db35fed4f19e8545",
+      "sha256": "d8c3f643b0eace1869af1d9c72a9a40c7eaeb9f2a91099f5db35fed4f19e8545",
+      "uploaded": false
+    },
+    {
+      "bytes": 1792,
+      "path": "research/p192_round72_tail_multipoint_20261130/qualify-extra.sh",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e2/e26f1479bebc31e6e19ae75091d35ca6e6ed5d02271cf45ce0e3f5c686420731",
+      "sha256": "e26f1479bebc31e6e19ae75091d35ca6e6ed5d02271cf45ce0e3f5c686420731",
+      "uploaded": false
+    },
+    {
+      "bytes": 0,
+      "path": "research/p192_round72_tail_multipoint_20261130/publication/s3-upload.stdout",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/e3/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uploaded": false
+    },
+    {
+      "bytes": 149,
+      "path": "research/p192_round72_tail_multipoint_20261130/publication/s3-upload.stderr",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/cb/cb64fff4ca3f16f3afcca5152ef6172c6f1af79a54dde58c4074dab684c84ca3",
+      "sha256": "cb64fff4ca3f16f3afcca5152ef6172c6f1af79a54dde58c4074dab684c84ca3",
+      "uploaded": false
+    },
+    {
+      "bytes": 2,
+      "path": "research/p192_round72_tail_multipoint_20261130/publication/s3-upload.exit",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/43/4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "benchmarks/20261130-p192-round72-tail-multipoint/RESULTS.pdf",
+    "png": [
+      "benchmarks/20261130-p192-round72-tail-multipoint/query-costs.png"
+    ],
+    "svg": [
+      "benchmarks/20261130-p192-round72-tail-multipoint/query-costs.svg"
+    ]
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "p192-round72-tail-multipoint",
+  "status": "measured",
+  "summary": "Four native component variants; six F211 candidate/baseline CPU ratios admitted by fixed A/A, including paired-tail-only regressions. Nine rounds, two replicas, two fixed targets per repetition. All P192 timing comparisons rejected by baseline A/A; raw retained. Eight complete native replays, five mutation rejections, complete scope and journals pass. All 398 CM solver ledgers match per arm, transport separate. Shared arithmetic; no independent arithmetic, matched-rho, fastest, KU or full-P192 extraction claim. Local partial host visibility, no L2; no AWS credentials/S3 admission. Broad root Rust check in flight at report preparation.",
+  "validation": null
+}

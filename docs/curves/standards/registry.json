@@ -2090,6 +2090,90 @@
     },
     {
       "aliases": [
+        "eip-197/alt_bn128"
+      ],
+      "end": "unk",
+      "family": "prime",
+      "icv1": "ICV1:fp-21888242871839275222246405745257275088696311157297823662689037894645226208583:147946756881789318990833708069417712967:21888242871839275222246405745257275088548364400416034343698204186575808495617:0:unk:unk:r:7d3427c71f1c",
+      "j": "0",
+      "model_json": "{\"a\":\"0\",\"b\":\"3\",\"field\":\"fp-21888242871839275222246405745257275088696311157297823662689037894645226208583\",\"form\":\"y^2=x^3+a*x+b\",\"p\":\"21888242871839275222246405745257275088696311157297823662689037894645226208583\",\"v\":\"1\"}",
+      "order": "21888242871839275222246405745257275088548364400416034343698204186575808495617",
+      "params": {
+        "a": "0",
+        "b": "3",
+        "model_form": "y^2=x^3+a*x+b",
+        "p": "21888242871839275222246405745257275088696311157297823662689037894645226208583"
+      },
+      "representations": [
+        {
+          "curve": {
+            "coefficients": [
+              0,
+              0,
+              0,
+              0,
+              3
+            ],
+            "cofactor": 1,
+            "generator": [
+              "0x1",
+              "0x2"
+            ],
+            "model": "short Weierstrass",
+            "subgroup_order": "21888242871839275222246405745257275088548364400416034343698204186575808495617",
+            "target_group": "prime-order subgroup"
+          },
+          "curve_uid": "urn:ec-record:1:sha256:0589ce7b8c1b6b54919798b533b29ef105d72bd0897237c34d11edce866c49d0",
+          "ec1": "EC1P254Cstandardh0589ce7b8c1b",
+          "field": {
+            "characteristic": 21888242871839275222246405745257275088696311157297823662689037894645226208583,
+            "degree": 1,
+            "element_encoding": "hex integer modulo the characteristic",
+            "representation": "prime"
+          },
+          "field_sha256": "33082a414480317e711bf684dafb8bcfad410851e9a099b173ec9133b44dde3b",
+          "sources": [
+            "docs/curves/standards/registry.json"
+          ]
+        }
+      ],
+      "slug": "icv1-fp254-t147946756881789318990833708069417712967-7d3427c7",
+      "sources": [
+        "docs/curves/standards/registry.json"
+      ],
+      "standard_names": [],
+      "standards_provenance": [
+        {
+          "adoption_status": "not_asserted",
+          "category": "bn",
+          "display_name": "alt_bn128",
+          "oid": null,
+          "parameter_validation": "field and nonsingularity checked; supplied full generator checked on curve; group order remains source-declared",
+          "source_id": "eip-197/alt_bn128",
+          "sources": [
+            {
+              "name": "EIP-196: Precompiled contracts for addition and scalar multiplication on the elliptic curve alt_bn128",
+              "url": "https://eips.ethereum.org/EIPS/eip-196"
+            },
+            {
+              "name": "EIP-197: Precompiled contracts for optimal ate pairing check on the elliptic curve alt_bn128",
+              "url": "https://eips.ethereum.org/EIPS/eip-197"
+            },
+            {
+              "name": "libff alt_bn128 parameter script (x = 4965661367192848881)",
+              "url": "https://github.com/scipr-lab/libff/blob/develop/libff/algebra/curves/alt_bn128/alt_bn128.sage"
+            },
+            {
+              "name": "BN254 For The Rest Of Us (explainer; every numeric claim rechecked in research/bn254_alt_bn128_20261202/)",
+              "url": "https://hackmd.io/@jpw/bn254"
+            }
+          ]
+        }
+      ],
+      "trace": 147946756881789318990833708069417712967
+    },
+    {
+      "aliases": [
         "other/Fp224BN"
       ],
       "end": "unk",
@@ -14504,6 +14588,6 @@
   "schema_version": "standard-registry/v1",
   "source_sha256": {
     "parameters.json": "587e8e12872df19e64d94a8302bd24082ca981e432d536544707fe13a9c3ea59",
-    "supplemental.json": "41a6453c90eb3edd7a4185e54b75486c1268cd21916560b6eef33c54c61dab87"
+    "supplemental.json": "0637e69cc96b850a071f43dae1c0cbd244f3eb5d35e3a43a1a9f51cb734e9f12"
   }
 }

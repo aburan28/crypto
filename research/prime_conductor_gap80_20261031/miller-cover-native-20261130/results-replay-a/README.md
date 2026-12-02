@@ -1,0 +1,11 @@
+# Rust degree3 replay passes
+
+[pcc:unverified] The frozen Rust prototype ran on all42 nonzero source points for each of4 cyclic kernel lines. All168 source/cover coordinate tuples match the independent GP expectations exactly. GP rejects336 altered coordinate tuples; five malformed native inputs each return exit2 with their expected error and no successful output: off-curve source/kernel, square twist, unknown key and invalid subgroup relation. All positive native/GP stages exit0 with empty stderr. This is the anomalous degree3/p43/order43 geometry control only.
+
+Each42-point run, including its own setup, records13,631 Fp multiplication calls,759 inverses,504 Fp² multiplication calls,885 affine group-add calls and84 Miller-step calls. These are overlapping unpriced API counts; exponentiation/inverse verification contributes Fp calls, and allocation/reduction internals are not priced. No clock, full bit-work or speed result is reported. The actual per-query/setup/total ledgers and partial journals are retained.
+
+Whole replay-a.tar.xz preserves all inputs, GP expectations, native outputs, source/runtime/checkpoint/commands, positive statuses and five expected rejection stderr files. Internal manifests, extraction and deterministic exact repack pass. [Evidence](evidence.json), inspected [report/typed graph](report.pdf). Native snapshots keep their original false/null global flags; this additive companion records bounded parity only. No failure or retry of any positive stage. User-authorized local execution/Git custody; no localS3upload.
+
+Native binary SHA256 `1a92838dc4f09d584b8b99f11b1318f1171fb00154259ff2094d4ebe84d0ed05`, compiled at3be8ebd59c5e; replay source7ef48c35856c244c1fc3664f0c4fca49895ac0b2. General odd-degree geometry/duality, generic nonvertical Miller-addition branches, origin API, direct cover arithmetic, nonanomalous19control, large-degree target coefficients and original80-bit crossing/endpoints remain open. Full-root release gate unestablished. [pcc:unverified]
+
+Source/prior-art receipts remain in the frozen original README/protocol and replay-protocol. KB unavailable, no novelty/fastest/world-record claim. Next: freeze nonanomalous degree19 control with independent dense Riemann--Roch Miller polynomials; no new numerical experiment or nativebuild overlaps the live44-bit dual.

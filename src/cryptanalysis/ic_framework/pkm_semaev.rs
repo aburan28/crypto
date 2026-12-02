@@ -10,12 +10,12 @@
 //! hands the system to F4 over the tower quotient ring
 //! ([`f4_tower`](crate::cryptanalysis::f4_fp_tower::f4_tower)).
 //!
-//! - `mode=chain` (default, `m = 3`): `S₃(x_1, x_2, u_1)`, …,
+//! - `mode=chain` (default, `3 ≤ m ≤ 7`): `S₃(x_1, x_2, u_1)`, …,
 //!   `S₃(u_{m−2}, x_m, x_R)` with free unknowns `u_k`.
-//! - `mode=projective` (`m = 3`): the same split with a homogeneous
-//!   intermediate `(X:Z)`, a Boolean chart selector, and `(1:0)` for the
-//!   identity branch. Both adjacent `S₃` equations are bihomogenised; no
-//!   division by `Z` is performed.
+//! - `mode=projective` (`3 ≤ m ≤ 7`): the same split with homogeneous
+//!   intermediates `(X:Z)`, Boolean chart selectors, and `(1:0)` for the
+//!   identity branch. Every `S₃` link is bihomogenised; no division by `Z`
+//!   is performed.
 //! - `mode=full` (`m = 2`, or `m = 3` on request): `S_{m+1}` itself; `S₄` is the resultant
 //!   `Res_U(S₃(x_1, x_2, U), S₃(x_3, x_R, U))` by the two-quadratic formula.
 //! - `mode=sym` (`m ≤ 4`): `S_{m+1}` through elementary symmetric
@@ -193,6 +193,159 @@ fn s3_frac(
         .mul(n3, p)
         .add(&be.mul(n3, p).mul(d3, p), p)
         .add(&ga.mul(d3, p).mul(d3, p), p)
+}
+
+/// Retain every intermediate abscissa as (u:z), with z=1 on the finite
+/// chart and (u:z)=(1:0) on the identity chart. The selector square rules
+/// z²=z are added to the tower ring by build_system_fixed.
+fn projective_s3_chain(
+    leaves: &[(Pol, Pol)],
+    target: (&Pol, &Pol),
+    n_membership: usize,
+    n_t: usize,
+    a: u64,
+    b: u64,
+    p: u64,
+) -> Vec<Pol> {
+    let m = leaves.len();
+    assert!(m >= 3);
+    let n = leaves[0].0.n;
+    let one = Pol::constant(n, 1, p);
+    let us: Vec<_> = (0..m - 2).map(|k| Pol::var(n, n_t + k)).collect();
+    let zs: Vec<_> = (0..m - 2).map(|k| Pol::var(n, n_membership + k)).collect();
+    let mut equations = Vec::with_capacity(2 * m - 3);
+    equations.push(s3_frac(
+        (&leaves[0].0, &leaves[0].1),
+        (&leaves[1].0, &leaves[1].1),
+        (&us[0], &zs[0]),
+        a,
+        b,
+        p,
+    ));
+    for k in 1..m - 2 {
+        equations.push(s3_frac(
+            (&us[k - 1], &zs[k - 1]),
+            (&leaves[k + 1].0, &leaves[k + 1].1),
+            (&us[k], &zs[k]),
+            a,
+            b,
+            p,
+        ));
+    }
+    equations.push(s3_frac(
+        (&us[m - 3], &zs[m - 3]),
+        (&leaves[m - 1].0, &leaves[m - 1].1),
+        target,
+        a,
+        b,
+        p,
+    ));
+    for k in 0..m - 2 {
+        equations.push(one.sub(&zs[k], p).mul(&us[k].sub(&one, p), p));
+    }
+    equations
+}
+
+/// Four summands with a balanced split: each pair reaches a normalized
+/// projective auxiliary, then the two auxiliaries meet the target. The ring
+/// uses the same two selector and free-variable slots as the left chain.
+fn projective_s3_balanced_m4(
+    leaves: &[(Pol, Pol)],
+    target: (&Pol, &Pol),
+    n_membership: usize,
+    n_t: usize,
+    a: u64,
+    b: u64,
+    p: u64,
+) -> Vec<Pol> {
+    assert_eq!(leaves.len(), 4);
+    let n = leaves[0].0.n;
+    let one = Pol::constant(n, 1, p);
+    let u = [Pol::var(n, n_t), Pol::var(n, n_t + 1)];
+    let z = [Pol::var(n, n_membership), Pol::var(n, n_membership + 1)];
+    let mut equations = vec![
+        s3_frac(
+            (&leaves[0].0, &leaves[0].1),
+            (&leaves[1].0, &leaves[1].1),
+            (&u[0], &z[0]),
+            a,
+            b,
+            p,
+        ),
+        s3_frac(
+            (&leaves[2].0, &leaves[2].1),
+            (&leaves[3].0, &leaves[3].1),
+            (&u[1], &z[1]),
+            a,
+            b,
+            p,
+        ),
+        s3_frac((&u[0], &z[0]), (&u[1], &z[1]), target, a, b, p),
+    ];
+    for k in 0..2 {
+        equations.push(one.sub(&z[k], p).mul(&u[k].sub(&one, p), p));
+    }
+    equations
+}
+
+/// Balanced four-leaf split with one product variable per finite leaf pair.
+/// `s=x1+x2` remains a linear expression; `q=x1*x2` is an extra free
+/// variable, lowering each pair-link input degree from six to four.
+fn projective_s3_balanced_pairlift_m4(
+    leaves: &[Pol],
+    target: (&Pol, &Pol),
+    n_membership: usize,
+    n_t: usize,
+    order: PairOrder,
+    a: u64,
+    b: u64,
+    p: u64,
+) -> Vec<Pol> {
+    assert_eq!(leaves.len(), 4);
+    let n = leaves[0].n;
+    let one = Pol::constant(n, 1, p);
+    let constant = |v| Pol::constant(n, v, p);
+    let (u_slots, q_slots) = match order {
+        PairOrder::UuQq => ([0, 1], [2, 3]),
+        PairOrder::QqUu => ([2, 3], [0, 1]),
+        PairOrder::UqUq => ([0, 2], [1, 3]),
+    };
+    let us: Vec<_> = u_slots.into_iter().map(|k| Pol::var(n, n_t + k)).collect();
+    let qs: Vec<_> = q_slots.into_iter().map(|k| Pol::var(n, n_t + k)).collect();
+    let zs: Vec<_> = (0..2).map(|k| Pol::var(n, n_membership + k)).collect();
+    let mut equations = Vec::with_capacity(7);
+    for k in 0..2 {
+        let x1 = &leaves[2 * k];
+        let x2 = &leaves[2 * k + 1];
+        let s = x1.add(x2, p);
+        let q = &qs[k];
+        let alpha = s.mul(&s, p).sub(&q.scale(4, p), p);
+        let beta = s
+            .mul(&q.add(&constant(a), p), p)
+            .add(&constant(mulm(2, b, p)), p)
+            .scale(p - 2, p);
+        let gamma = q
+            .sub(&constant(a), p)
+            .mul(&q.sub(&constant(a), p), p)
+            .sub(&s.scale(mulm(4, b, p), p), p);
+        let u = &us[k];
+        let z = &zs[k];
+        equations.push(
+            alpha
+                .mul(u, p)
+                .mul(u, p)
+                .add(&beta.mul(u, p).mul(z, p), p)
+                .add(&gamma.mul(z, p).mul(z, p), p),
+        );
+    }
+    equations.push(s3_frac((&us[0], &zs[0]), (&us[1], &zs[1]), target, a, b, p));
+    for k in 0..2 {
+        equations.push(one.sub(&zs[k], p).mul(&us[k].sub(&one, p), p));
+    }
+    for k in 0..2 {
+        equations.push(qs[k].sub(&leaves[2 * k].mul(&leaves[2 * k + 1], p), p));
+    }
+    equations
 }
 
 /// `S₄(x1, x2, x3, x4) = Res_U(S₃(x1, x2, U), S₃(x3, x4, U))`, by
@@ -827,6 +980,23 @@ pub enum PkmMode {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PairOrder {
+    UuQq,
+    QqUu,
+    UqUq,
+}
+
+impl PairOrder {
+    fn name(self) -> &'static str {
+        match self {
+            Self::UuQq => "uuqq",
+            Self::QqUu => "qquu",
+            Self::UqUq => "uquq",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PkmEngine {
     F4,
     Exhaustive,
@@ -933,9 +1103,20 @@ pub struct PkmSemaevOracle {
     g: u64,
     membership: Membership,
     mode: PkmMode,
+    /// Explicit balanced projective m=4 auxiliary topology (`tree=balanced`).
+    balanced_tree: bool,
+    pair_lift: bool,
+    pair_order: PairOrder,
     engine: PkmEngine,
     /// `F_V = ∏_{v ∈ V}(X − v)` for `engine=resgcd`, built on first use.
     resgcd_fv: Option<Vec<u64>>,
+    /// `gcd=half`: `engine=resgcd` takes gcds by half-GCD (Newton division,
+    /// Thull–Yap recursion) instead of classical Euclid.
+    resgcd_half: bool,
+    /// `mul=ntt`: `engine=resgcd` multiplies by multi-prime NTT (with
+    /// transform reuse in the half-GCD's matrix steps) wherever the size-aware
+    /// cost model (`UG_NTT_CONSIDER_MIN`) prices it below Karatsuba.
+    resgcd_ntt: bool,
     max_degree: u32,
     max_nnz: Option<u64>,
     stop_staircase: Option<usize>,
@@ -985,6 +1166,10 @@ pub struct PkmSemaevOracle {
     totals: SolverTotals,
     shape: Option<SystemShape>,
     setup_mults: u64,
+    /// `from_spec` constructs an isogeny tower before the pipeline builds
+    /// the factor base. Charge that separate work once during `prepare`.
+    constructor_ops: Option<GroupOps>,
+    constructor_native: BTreeMap<String, u64>,
     native: BTreeMap<String, u64>,
     // Opt-in dataset snapshots. Ordinary callers pay no JSON/trace cost.
     dataset_trace: bool,
@@ -1026,11 +1211,10 @@ impl PkmSemaevOracle {
         );
     }
     /// Record which normalized projective chart supplied an exact, signed
-    /// relation. Classification is made from the lifted points, not from an
-    /// algebraic root alone: the first two summands reach `(1:0)` exactly
-    /// when they are inverses. The zero-valued invalid-row counter is
-    /// materialized as well so evidence consumers need not interpret a
-    /// missing key as a successful verification.
+    /// relation at m=3. Classification is made from the lifted points, not
+    /// from an algebraic root alone: the first two summands reach `(1:0)`
+    /// exactly when they are inverses. The zero-valued invalid-row counter
+    /// is materialized as well.
     fn record_projective_chart(
         &mut self,
         curve: &PrimeCurve,
@@ -1063,8 +1247,13 @@ impl PkmSemaevOracle {
             g,
             membership: Membership::Kummer,
             mode: PkmMode::Chain,
+            balanced_tree: false,
+            pair_lift: false,
+            pair_order: PairOrder::UuQq,
             engine: PkmEngine::F4,
             resgcd_fv: None,
+            resgcd_half: false,
+            resgcd_ntt: false,
             max_degree: 12,
             max_nnz: None,
             stop_staircase: None,
@@ -1095,6 +1284,8 @@ impl PkmSemaevOracle {
             },
             shape: None,
             setup_mults: 0,
+            constructor_ops: None,
+            constructor_native: BTreeMap::new(),
             native: BTreeMap::new(),
             dataset_trace: false,
             dataset_artifact: None,
@@ -1148,10 +1339,10 @@ impl PkmSemaevOracle {
 
     /// The oracle a pipeline spec names, on the tower its factor base was
     /// built from: `prime-kummer:t,g` (the `μ_{2^t}` coset), PKM's isogeny
-    /// form `prime-isogeny:t,seed,aux` (the tower is rebuilt
-    /// deterministically from `(p, t, seed, aux)`; the rebuild is not
-    /// charged, since the base's build on the factor-base ledger is the
-    /// same work), or any base with `bits=T[,lo=L]` on the oracle (an
+    /// form `prime-isogeny:t,seed,aux,family,selection` (the tower is rebuilt
+    /// deterministically from the same public factor-base parameters and
+    /// target curve; that separate rebuild is charged to oracle setup),
+    /// or any base with `bits=T[,lo=L]` on the oracle (an
     /// interval written in bits) or `digits=c1;…;ct[,lo=L]` (a digit set,
     /// `t` its length). ecbench and `ic bench` both build the oracle here,
     /// so the two harnesses solve the same system.
@@ -1160,23 +1351,110 @@ impl PkmSemaevOracle {
         spec: &super::PipelineSpec,
         inst: &crate::cryptanalysis::ic_boundary::PrimeInstance,
     ) -> Result<Self, String> {
-        use super::prime_tower::{isogeny_tower, supersingular_tower, AuxFamily, AuxKind};
+        use super::prime_tower::{
+            isogeny_tower, supersingular_tower, z2xz8_equal_size_tower, AuxFamily, AuxKind,
+        };
         let fb = &spec.factor_base_params;
         let oracle = match spec.factor_base.as_str() {
             "prime-kummer" => Self::new(m, fb.u64("t")? as u32, fb.u64_or("g", 1)?),
             "prime-isogeny" => {
                 let p = inst.curve.p;
-                let t = fb.u64("t")? as u32;
+                let t = u32::try_from(fb.u64("t")?)
+                    .map_err(|_| "t must be at most 2^32 − 1".to_string())?;
                 let seed = fb.u64_or("seed", 0)?;
                 let kind = AuxKind::parse(fb.get("aux").unwrap_or("ordinary"), p)?;
+                let family = AuxFamily::parse(fb.get("family").unwrap_or("any"))?;
+                let selection = fb.get("selection").unwrap_or("seeded");
                 let mut scratch = GroupOps::default();
-                let tower = if kind == AuxKind::Ordinary {
-                    isogeny_tower(p, t, seed, AuxFamily::Any, &mut scratch)?
+                let tower = if selection == "equal-size" {
+                    if kind != AuxKind::Ordinary
+                        || family != AuxFamily::Z2xZ8
+                        || t != 5
+                        || seed != 0
+                    {
+                        return Err(
+                            "equal-size selection requires ordinary aux, family=z2xz8, t=5, seed=0"
+                                .into(),
+                        );
+                    }
+                    z2xz8_equal_size_tower(&inst.curve, &mut scratch)
+                        .map_err(|failure| failure.reason)?
+                } else if selection != "seeded" {
+                    return Err(format!("unknown isogeny selection {selection:?}"));
+                } else if kind == AuxKind::Ordinary {
+                    isogeny_tower(p, t, seed, family, &mut scratch)?
                 } else {
                     supersingular_tower(p, t, seed, kind, &mut scratch)?
                 };
                 let steps = tower.steps.iter().map(|s| (s.xi, s.tau)).collect();
-                Self::new_isogeny(m, t, tower.v.clone(), steps, tower.c)
+                let mut oracle = Self::new_isogeny(m, t, tower.v.clone(), steps, tower.c);
+                oracle.constructor_ops = Some(scratch);
+                let cost = &tower.cost;
+                for (name, value) in [
+                    ("pkm_oracle_aux_curves_tried", cost.curves_tried),
+                    ("pkm_oracle_aux_search_gae", cost.search_gae),
+                    ("pkm_oracle_aux_tower_build_gae", cost.build_gae),
+                    (
+                        "pkm_oracle_aux_selection_cosets_tested",
+                        cost.selection_cosets_tested,
+                    ),
+                    (
+                        "pkm_oracle_aux_selection_sqrt_calls",
+                        cost.selection_sqrt_calls,
+                    ),
+                    (
+                        "pkm_oracle_aux_selection_sqrt_muls_uncharged",
+                        cost.selection_sqrt_muls,
+                    ),
+                    (
+                        "pkm_oracle_aux_selection_target_legendre_uncharged",
+                        cost.selection_target_legendre,
+                    ),
+                    (
+                        "pkm_oracle_aux_selection_direct_fp_muls_uncharged",
+                        cost.selection_direct_fp_muls,
+                    ),
+                    (
+                        "pkm_oracle_aux_selection_pow_fp_muls_uncharged",
+                        cost.selection_pow_fp_muls,
+                    ),
+                    (
+                        "pkm_oracle_aux_selection_rhs_fp_muls_uncharged",
+                        cost.selection_rhs_fp_muls,
+                    ),
+                    (
+                        "pkm_oracle_aux_selection_curve_check_fp_muls_uncharged",
+                        cost.selection_curve_check_fp_muls,
+                    ),
+                    (
+                        "pkm_oracle_aux_velu_direct_fp_muls_uncharged",
+                        cost.velu_direct_fp_muls,
+                    ),
+                    (
+                        "pkm_oracle_aux_velu_pow_fp_muls_uncharged",
+                        cost.velu_pow_fp_muls,
+                    ),
+                    (
+                        "pkm_oracle_aux_legendre_symbols_uncharged",
+                        cost.legendre_symbols,
+                    ),
+                    ("pkm_oracle_aux_sqrt_solves_uncharged", cost.sqrt_solves),
+                    (
+                        "pkm_oracle_aux_velu_evaluations_uncharged",
+                        cost.velu_evaluations,
+                    ),
+                ] {
+                    if value > 0 {
+                        oracle.constructor_native.insert(name.into(), value);
+                    }
+                }
+                // The selector also performs coefficient/Jacobi arithmetic
+                // outside the group law. Its complete field price is not yet
+                // available; keep the positive omission explicit.
+                oracle
+                    .constructor_native
+                    .insert("pkm_oracle_aux_other_field_work_uncharged".into(), 1);
+                oracle
             }
             "prime-interval" => {
                 let (t, lo) = PrimeIntervalBase::interval(fb, inst.curve.p)?;
@@ -1284,7 +1562,8 @@ impl PkmSemaevOracle {
         let prep = self.prepared.as_ref()?;
         Some(serde_json::json!({"schema":"pkm-prepared-system/v1",
             "modulus":prep.ring.p.to_string(),"m":self.m,"t":self.t,"g":self.g.to_string(),
-            "mode":format!("{:?}",self.mode),"tower_variables":prep.ring.n_tower(),
+            "mode":format!("{:?}",self.mode),"pair_lift":self.pair_lift,
+            "pair_order":self.pair_order.name(),"tower_variables":prep.ring.n_tower(),
             "free_variables":prep.ring.n_free,"variable_order":match self.mode {
                 PkmMode::Chain => "tower blocks by summand, then chain auxiliaries",
                 PkmMode::Projective => "tower blocks by summand, then projective Z selectors, then projective X auxiliaries",
@@ -1299,6 +1578,8 @@ impl PkmSemaevOracle {
             "grid_x":prep.v.iter().map(ToString::to_string).collect::<Vec<_>>(),"original_equation_degrees":prep.degrees,
             "original_equation_recipe":match self.mode {
                 PkmMode::Chain => "chained S3 with affine intermediate x coordinates",
+                PkmMode::Projective if self.pair_lift => "balanced m=4 S3 pair links with symmetric product auxiliaries and normalized projective identity charts",
+                PkmMode::Projective if self.balanced_tree => "bihomogeneous balanced m=4 S3 with two normalized projective pair sums and explicit identity charts",
                 PkmMode::Projective => "bihomogeneous chained S3 with normalized projective intermediates and explicit identity charts",
                 PkmMode::Full => "S_(m+1), m=2 S3 or m=3 S4 resultant",
                 PkmMode::Sym => "S_(m+1) through elementary symmetric auxiliaries",
@@ -1311,6 +1592,15 @@ impl PkmSemaevOracle {
     }
 
     fn read_params(&mut self, params: &Params) -> Result<(), String> {
+        // Reject unsupported chart and variable-layout requests before a run
+        // can silently measure the default left chain.
+        for key in ["charts", "layout"] {
+            if params.get(key).is_some() {
+                return Err(format!(
+                    "pkm-semaev: {key} is not implemented by this oracle"
+                ));
+            }
+        }
         self.mode = match params.get("mode") {
             None if self.m >= 3 => PkmMode::Chain,
             None => PkmMode::Full,
@@ -1324,6 +1614,36 @@ impl PkmSemaevOracle {
                 ))
             }
         };
+        self.balanced_tree = match params.get("tree") {
+            None => false,
+            Some("balanced") if self.m == 4 && self.mode == PkmMode::Projective => true,
+            Some("balanced") => {
+                return Err("pkm-semaev: tree=balanced needs m=4,mode=projective".into())
+            }
+            Some(other) => return Err(format!("pkm-semaev: unsupported tree {other}")),
+        };
+        self.pair_lift = match params.get("pair_lift") {
+            None | Some("0") => false,
+            Some("1") if self.balanced_tree && matches!(self.membership, Membership::Kummer) => {
+                true
+            }
+            Some(_) => {
+                return Err(
+                    "pkm-semaev: pair_lift=1 needs balanced projective m=4 Kummer mode".into(),
+                );
+            }
+        };
+        self.pair_order = match params.get("pair_order") {
+            None => PairOrder::UuQq,
+            Some("uuqq") if self.pair_lift => PairOrder::UuQq,
+            Some("qquu") if self.pair_lift => PairOrder::QqUu,
+            Some("uquq") if self.pair_lift => PairOrder::UqUq,
+            Some(_) => {
+                return Err(
+                    "pkm-semaev: pair_order needs pair_lift=1 and uuqq, qquu or uquq".into(),
+                )
+            }
+        };
         self.engine = match params.get("engine") {
             None | Some("f4") => PkmEngine::F4,
             Some("exhaustive") => PkmEngine::Exhaustive,
@@ -1335,9 +1655,34 @@ impl PkmSemaevOracle {
                 ))
             }
         };
+        self.resgcd_half = match params.get("gcd") {
+            None | Some("classical") => false,
+            Some("half") => true,
+            Some(o) => return Err(format!("pkm-semaev: gcd is classical or half, not {o}")),
+        };
+        self.resgcd_ntt = match params.get("mul") {
+            None | Some("karatsuba") => false,
+            Some("ntt") => true,
+            Some(o) => return Err(format!("pkm-semaev: mul is karatsuba or ntt, not {o}")),
+        };
+        if (self.resgcd_half || self.resgcd_ntt) && self.engine != PkmEngine::ResGcd {
+            return Err("pkm-semaev: gcd=half and mul=ntt need engine=resgcd".into());
+        }
         match self.engine {
             PkmEngine::Exhaustive => self.totals.solver = "tower-exhaustive".into(),
-            PkmEngine::ResGcd => self.totals.solver = "univariate-resultant-gcd".into(),
+            PkmEngine::ResGcd => {
+                let gcd = if params.get("gcd") == Some("half") {
+                    "half-gcd"
+                } else {
+                    "gcd"
+                };
+                let mul = if params.get("mul") == Some("ntt") {
+                    "-ntt"
+                } else {
+                    ""
+                };
+                self.totals.solver = format!("univariate-resultant-{gcd}{mul}");
+            }
             PkmEngine::Scan => self.totals.solver = "quadratic-scan".into(),
             PkmEngine::F4 => {}
         }
@@ -1399,14 +1744,11 @@ impl PkmSemaevOracle {
                 self.guess, self.t
             ));
         }
-        if self.mode == PkmMode::Projective && self.m != 3 {
-            return Err("pkm-semaev: projective mode currently needs m=3".into());
-        }
         if self.mode == PkmMode::Chain && self.m < 3 {
             self.mode = PkmMode::Full; // m = 2: S₃ alone, no free unknown
         }
-        if self.mode == PkmMode::Projective && self.m != 3 {
-            return Err("pkm-semaev: projective mode currently needs m=3".into());
+        if self.mode == PkmMode::Projective && self.m < 3 {
+            return Err("pkm-semaev: projective mode needs m >= 3".into());
         }
         if self.engine == PkmEngine::Scan && self.m != 2 {
             return Err(format!(
@@ -1421,18 +1763,18 @@ impl PkmSemaevOracle {
             ));
         }
         if self.engine != PkmEngine::F4 || !self.descent || self.crosscheck {
-            if !(2..=3).contains(&self.m) {
+            if !(2..=5).contains(&self.m) {
                 return Err(format!(
-                    "pkm-semaev: grid/crosscheck modes take m in 2..=3, not {}",
+                    "pkm-semaev: grid/crosscheck modes take m in 2..=5, not {}",
                     self.m
                 ));
             }
         } else {
             let max_m = match self.mode {
                 PkmMode::Full => 3,
-                PkmMode::Projective => 3,
+                PkmMode::Projective => MAX_FREE as u32 + 2,
                 PkmMode::Sym => 4,
-                PkmMode::Chain => 5,
+                PkmMode::Chain => MAX_FREE as u32 + 2,
             };
             if !(2..=max_m).contains(&self.m) {
                 return Err(format!(
@@ -1444,7 +1786,11 @@ impl PkmSemaevOracle {
         if self.mode == PkmMode::Sym && matches!(self.membership, Membership::EdwardsBits { .. }) {
             return Err("pkm-semaev: mode=sym is not supported with edwards_bits".into());
         }
-        let selectors = usize::from(self.mode == PkmMode::Projective);
+        let selectors = if self.mode == PkmMode::Projective {
+            (self.m - 2) as usize
+        } else {
+            0
+        };
         let tower_variables = (self.m * self.t) as usize + selectors;
         if self.t == 0 || tower_variables > 64 {
             return Err(format!(
@@ -1835,7 +2181,11 @@ impl PkmSemaevOracle {
         let (a, b) = self.s3_coefficients(curve);
         let (m, t) = (self.m as usize, self.t as usize);
         let n_membership = m * t;
-        let n_selectors = usize::from(self.mode == PkmMode::Projective);
+        let n_selectors = if self.mode == PkmMode::Projective {
+            m - 2
+        } else {
+            0
+        };
         let n_t = n_membership + n_selectors;
         // Isogeny guessing: the group (sub-tower) summand 1 is restricted to.
         let iso_group: Option<(u64, Vec<u64>)> = match (&self.membership, fixed) {
@@ -1848,7 +2198,7 @@ impl PkmSemaevOracle {
             PkmMode::Chain | PkmMode::Projective => m - 2,
             PkmMode::Full => 0,
             PkmMode::Sym => m,
-        };
+        } + 2 * usize::from(self.pair_lift);
         // Shared system (`lifts=2`): the third abscissa is one more free
         // ring variable X (after the chain unknowns), not a parameter.
         let n_free = n_free_base + usize::from(self.shared);
@@ -1942,24 +2292,21 @@ impl PkmSemaevOracle {
                     p,
                 )],
                 (PkmMode::Full, _) => unreachable!("checked in read_params"),
-                (PkmMode::Projective, 3) => {
-                    let z = Pol::var(n, n_membership);
-                    let u = Pol::var(n, n_t);
-                    let one = Pol::constant(n, 1, p);
-                    vec![
-                        s3_frac(
-                            (&fr[0].0, &fr[0].1),
-                            (&fr[1].0, &fr[1].1),
-                            (&u, &z),
+                (PkmMode::Projective, _) => {
+                    if self.balanced_tree {
+                        projective_s3_balanced_m4(
+                            &fr,
+                            (&xr_f.0, &xr_f.1),
+                            n_membership,
+                            n_t,
                             a,
                             b,
                             p,
-                        ),
-                        s3_frac((&u, &z), (&fr[2].0, &fr[2].1), (&xr_f.0, &xr_f.1), a, b, p),
-                        one.sub(&z, p).mul(&u.sub(&one, p), p),
-                    ]
+                        )
+                    } else {
+                        projective_s3_chain(&fr, (&xr_f.0, &xr_f.1), n_membership, n_t, a, b, p)
+                    }
                 }
-                (PkmMode::Projective, _) => unreachable!("checked in read_params"),
                 (PkmMode::Chain, _) => {
                     let u = |k: usize| Pol::var(n, n_t + k);
                     let mut eqs = vec![quad(tri(&fr[0], &fr[1]), &u(0))];
@@ -1976,17 +2323,29 @@ impl PkmSemaevOracle {
                 (PkmMode::Full, 2) => vec![s3(&x(0), &x(1), &xr, a, b, p)],
                 (PkmMode::Full, 3) => vec![s4(&x(0), &x(1), &x(2), &xr, a, b, p)],
                 (PkmMode::Full, _) => unreachable!("checked in read_params"),
-                (PkmMode::Projective, 3) => {
-                    let z = Pol::var(n, n_membership);
-                    let u = Pol::var(n, n_t);
+                (PkmMode::Projective, _) if self.pair_lift => {
                     let one = Pol::constant(n, 1, p);
-                    vec![
-                        s3_frac((&x(0), &one), (&x(1), &one), (&u, &z), a, b, p),
-                        s3_frac((&u, &z), (&x(2), &one), (&xr, &one), a, b, p),
-                        one.sub(&z, p).mul(&u.sub(&one, p), p),
-                    ]
+                    let leaves: Vec<_> = (0..m).map(&x).collect();
+                    projective_s3_balanced_pairlift_m4(
+                        &leaves,
+                        (&xr, &one),
+                        n_membership,
+                        n_t,
+                        self.pair_order,
+                        a,
+                        b,
+                        p,
+                    )
                 }
-                (PkmMode::Projective, _) => unreachable!("checked in read_params"),
+                (PkmMode::Projective, _) => {
+                    let one = Pol::constant(n, 1, p);
+                    let leaves: Vec<_> = (0..m).map(|i| (x(i), one.clone())).collect();
+                    if self.balanced_tree {
+                        projective_s3_balanced_m4(&leaves, (&xr, &one), n_membership, n_t, a, b, p)
+                    } else {
+                        projective_s3_chain(&leaves, (&xr, &one), n_membership, n_t, a, b, p)
+                    }
+                }
                 (PkmMode::Chain, _) => {
                     let u = |k: usize| Pol::var(n, n_t + k);
                     let mut eqs = vec![s3(&x(0), &x(1), &u(0), a, b, p)];
@@ -2101,15 +2460,17 @@ impl PkmSemaevOracle {
             }
         }
         if self.mode == PkmMode::Projective {
-            // z² = z selects the affine chart z=1 or the normalized identity
-            // chart (x:z)=(1:0). The normalization polynomial is in `raw`.
-            rules.push(SquareRule {
-                next: None,
-                a: 0,
-                b: 0,
-                c: 1,
-                d: 0,
-            });
+            // Each z² = z selects the affine chart z=1 or the normalized
+            // identity chart (x:z)=(1:0). Normalization is in `raw`.
+            for _ in 0..n_selectors {
+                rules.push(SquareRule {
+                    next: None,
+                    a: 0,
+                    b: 0,
+                    c: 1,
+                    d: 0,
+                });
+            }
         }
         let ring = TowerRing { p, rules, n_free };
         ring.check();
@@ -2233,7 +2594,11 @@ impl PkmSemaevOracle {
             mults += sym_mults;
             let terms: Vec<_> = sym_terms
                 .into_iter()
-                .map(|(exp4, coef)| (mono(0, exp4), coef))
+                .map(|(exp4, coef)| {
+                    let mut free = [0u8; MAX_FREE];
+                    free[..exp4.len()].copy_from_slice(&exp4);
+                    (mono(0, free), coef)
+                })
                 .collect();
             out.push(RPoly::from_terms(fp, terms));
         }
@@ -2378,7 +2743,31 @@ impl PkmSemaevOracle {
                     }
                 }
             }
-            _ => unreachable!("read_params admits m ≤ 3"),
+            m => {
+                let m = m as usize;
+                let mut idx = vec![0usize; m];
+                loop {
+                    let xs: Vec<u64> = idx.iter().map(|&i| v[i]).collect();
+                    if Self::semaev_zero_m(curve, a, b, &xs, x_r, &mut mults) {
+                        out.push(xs);
+                        if first_only {
+                            return (out, mults);
+                        }
+                    }
+                    let mut k = m;
+                    loop {
+                        if k == 0 {
+                            return (out, mults);
+                        }
+                        k -= 1;
+                        idx[k] += 1;
+                        if idx[k] < v.len() {
+                            break;
+                        }
+                        idx[k] = 0;
+                    }
+                }
+            }
         }
         (out, mults)
     }
@@ -2476,7 +2865,7 @@ fn ug_product_tree(mut level: Vec<Vec<u64>>, p: u64, mults: &mut u64) -> Vec<u64
         let mut it = level.into_iter();
         while let Some(x) = it.next() {
             match it.next() {
-                Some(y) => next.push(ug_karatsuba(&x, &y, p, mults)),
+                Some(y) => next.push(ug_mul(&x, &y, p, mults)),
                 None => next.push(x),
             }
         }
@@ -2536,6 +2925,607 @@ fn ug_gcd_monic(a: Vec<u64>, b: Vec<u64>, p: u64, mults: &mut u64) -> Vec<u64> {
     r0
 }
 
+// ---------------------------------------------------------------------------
+// Subquadratic gcd for `engine=resgcd,gcd=half`: Newton-iteration division
+// and the recursive half-GCD (Thull–Yap), over `ug_karatsuba`. Polynomials
+// are trimmed `Vec<u64>` (low to high, empty = 0); every `F_p`
+// multiplication is counted in `*mults`, an inversion as `UG_INV_MULTS`.
+// ---------------------------------------------------------------------------
+
+/// Below this many quotient coefficients division is classical.
+const UG_FAST_DIV_MIN: usize = 64;
+/// Newton division also needs a divisor at least this long: counted, against
+/// monic remaindering at quotient/divisor shapes 2m/m and 4m/m (p = 65521),
+/// it costs 1.07x / 1.15x at m = 1024 and 0.80x / 0.86x at m = 2048 on
+/// Karatsuba, and 1.50x / 1.17x at m = 512 and 0.82x / 0.63x at m = 1024 on NTT.
+const UG_FAST_DIV_MIN_DIVISOR_KARATSUBA: usize = 2048;
+const UG_FAST_DIV_MIN_DIVISOR_NTT: usize = 1024;
+/// Below this degree the half-GCD runs classical Euclid steps. Measured
+/// with the counted multiplications (random monic pairs, p = 65521):
+/// half / classical = 2.1, 1.7, 1.3, 1.02, 0.78 at degree 512, 1024, 2048,
+/// 4096, 8192 with a threshold of 48, and 1.5, 1.3, 1.17, 0.95, 0.75 with
+/// 512, so 512 it is. Over Karatsuba (M(n) ~ n^1.58) the crossover against
+/// classical Euclid is near degree 4096.
+const UG_HGCD_MIN: usize = 512;
+
+type UgMat = [[Vec<u64>; 2]; 2];
+
+fn ug_deg(a: &[u64]) -> isize {
+    a.len() as isize - 1
+}
+
+fn ug_mul(a: &[u64], b: &[u64], p: u64, mults: &mut u64) -> Vec<u64> {
+    if ug_ntt_enabled(a.len().min(b.len()))
+        && ug_ntt_sums_cost(&[vec![(0, 1)]], &[a.len(), b.len()], p) < ug_kar_cost(a.len(), b.len())
+    {
+        return ug_mul_ntt(a, b, p, mults);
+    }
+    let mut r = ug_karatsuba(a, b, p, mults);
+    ug_trim(&mut r);
+    r
+}
+
+fn ug_add(a: &[u64], b: &[u64], p: u64) -> Vec<u64> {
+    let mut r: Vec<u64> = (0..a.len().max(b.len()))
+        .map(|i| addm(*a.get(i).unwrap_or(&0), *b.get(i).unwrap_or(&0), p))
+        .collect();
+    ug_trim(&mut r);
+    r
+}
+
+fn ug_sub(a: &[u64], b: &[u64], p: u64) -> Vec<u64> {
+    let mut r: Vec<u64> = (0..a.len().max(b.len()))
+        .map(|i| subm(*a.get(i).unwrap_or(&0), *b.get(i).unwrap_or(&0), p))
+        .collect();
+    ug_trim(&mut r);
+    r
+}
+
+fn ug_neg(a: &[u64], p: u64) -> Vec<u64> {
+    a.iter().map(|&c| subm(0, c, p)).collect()
+}
+
+/// `a` truncated mod `x^n`, trimmed.
+fn ug_trunc(a: &[u64], n: usize) -> Vec<u64> {
+    let mut r = a[..a.len().min(n)].to_vec();
+    ug_trim(&mut r);
+    r
+}
+
+/// `⌊a / x^k⌋`.
+fn ug_shr(a: &[u64], k: usize) -> Vec<u64> {
+    if a.len() <= k {
+        Vec::new()
+    } else {
+        a[k..].to_vec()
+    }
+}
+
+/// `g` with `f·g ≡ 1 (mod x^n)`, `f[0] ≠ 0`, by Newton iteration
+/// `g ← g·(2 − f·g)`.
+fn ug_inv_series(f: &[u64], n: usize, p: u64, mults: &mut u64) -> Vec<u64> {
+    let f0 = *f.first().expect("f(0) != 0");
+    debug_assert!(f0 != 0);
+    *mults += UG_INV_MULTS;
+    let mut g = vec![crate::cryptanalysis::residual_walk::pow_mod(f0, p - 2, p)];
+    let mut len = 1usize;
+    while len < n {
+        let len2 = (2 * len).min(n);
+        let fg = ug_trunc(&ug_mul(&ug_trunc(f, len2), &g, p, mults), len2);
+        let mut h = ug_neg(&fg, p);
+        if h.is_empty() {
+            h.push(0);
+        }
+        h[0] = addm(h[0], 2, p);
+        ug_trim(&mut h);
+        g = ug_trunc(&ug_mul(&g, &h, p, mults), len2);
+        len = len2;
+    }
+    g
+}
+
+/// `(q, r)` with `a = q·b + r`, `deg r < deg b`, classical (one inversion).
+fn ug_divmod_classical(a: &[u64], b: &[u64], p: u64, mults: &mut u64) -> (Vec<u64>, Vec<u64>) {
+    let db = b.len() - 1;
+    let mut r = a.to_vec();
+    ug_trim(&mut r);
+    if r.len() <= db {
+        return (Vec::new(), r);
+    }
+    let inv = crate::cryptanalysis::residual_walk::pow_mod(b[db], p - 2, p);
+    *mults += UG_INV_MULTS;
+    let mut q = vec![0u64; r.len() - db];
+    while r.len() > db {
+        let top = r.len() - 1;
+        let c = mulm(r[top], inv, p);
+        *mults += 1;
+        let shift = top - db;
+        q[shift] = c;
+        if c != 0 {
+            for j in 0..db {
+                r[shift + j] = subm(r[shift + j], mulm(c, b[j], p), p);
+            }
+            *mults += db as u64;
+        }
+        r.pop();
+        ug_trim(&mut r);
+    }
+    ug_trim(&mut q);
+    (q, r)
+}
+
+/// `(q, r)` with `a = q·b + r`, `deg r < deg b`; Newton division of the
+/// reversed polynomials when both quotient and divisor are long.
+fn ug_divmod(a: &[u64], b: &[u64], p: u64, mults: &mut u64) -> (Vec<u64>, Vec<u64>) {
+    assert!(!b.is_empty(), "division by zero polynomial");
+    if a.len() < b.len() {
+        return (Vec::new(), a.to_vec());
+    }
+    let n = a.len() - b.len() + 1; // quotient length
+    let min_divisor = if UG_USE_NTT.with(|c| c.get()) {
+        UG_FAST_DIV_MIN_DIVISOR_NTT
+    } else {
+        UG_FAST_DIV_MIN_DIVISOR_KARATSUBA
+    };
+    if n < UG_FAST_DIV_MIN || b.len() < min_divisor {
+        return ug_divmod_classical(a, b, p, mults);
+    }
+    let ra: Vec<u64> = a.iter().rev().copied().collect();
+    let rb: Vec<u64> = b.iter().rev().copied().collect();
+    let g = ug_inv_series(&ug_trunc(&rb, n), n, p, mults);
+    let mut qr = ug_trunc(&ug_mul(&ug_trunc(&ra, n), &g, p, mults), n);
+    qr.resize(n, 0);
+    let mut q: Vec<u64> = qr.into_iter().rev().collect();
+    ug_trim(&mut q);
+    let r = ug_trunc(&ug_sub(a, &ug_mul(b, &q, p, mults), p), b.len() - 1);
+    (q, r)
+}
+
+fn ug_mat_identity() -> UgMat {
+    [[vec![1], Vec::new()], [Vec::new(), vec![1]]]
+}
+
+/// `[[0, 1], [1, −q]] · m`.
+fn ug_mat_step(q: &[u64], m: &UgMat, p: u64, mults: &mut u64) -> UgMat {
+    let r0 = [m[1][0].clone(), m[1][1].clone()];
+    let r1 = [
+        ug_sub(&m[0][0], &ug_mul(q, &m[1][0], p, mults), p),
+        ug_sub(&m[0][1], &ug_mul(q, &m[1][1], p, mults), p),
+    ];
+    [r0, r1]
+}
+
+fn ug_mat_mul(a: &UgMat, b: &UgMat, p: u64, mults: &mut u64) -> UgMat {
+    let la = a.iter().flatten().map(Vec::len).max().unwrap_or(0);
+    let lb = b.iter().flatten().map(Vec::len).max().unwrap_or(0);
+    let polys: [&[u64]; 8] = [
+        &a[0][0], &a[0][1], &a[1][0], &a[1][1], &b[0][0], &b[0][1], &b[1][0], &b[1][1],
+    ];
+    let terms = [
+        vec![(0, 4), (1, 6)],
+        vec![(0, 5), (1, 7)],
+        vec![(2, 4), (3, 6)],
+        vec![(2, 5), (3, 7)],
+    ];
+    if ug_ntt_enabled(la.min(lb)) && {
+        // Shared transforms against the best separate products.
+        let lens: Vec<usize> = polys.iter().map(|x| x.len()).collect();
+        let separate: u64 = terms
+            .iter()
+            .flatten()
+            .map(|&(i, j)| ug_mul_cost(lens[i], lens[j], p))
+            .sum();
+        ug_ntt_sums_cost(&terms, &lens, p) < separate
+    } {
+        // One forward transform per entry, products summed before the inverse.
+        let mut o = ug_ntt_sums(&terms, &polys, p, mults).into_iter();
+        let mut nx = || o.next().expect("four outputs");
+        return [[nx(), nx()], [nx(), nx()]];
+    }
+    let e = |i: usize, j: usize, mults: &mut u64| {
+        ug_add(
+            &ug_mul(&a[i][0], &b[0][j], p, mults),
+            &ug_mul(&a[i][1], &b[1][j], p, mults),
+            p,
+        )
+    };
+    [
+        [e(0, 0, mults), e(0, 1, mults)],
+        [e(1, 0, mults), e(1, 1, mults)],
+    ]
+}
+
+fn ug_mat_apply(m: &UgMat, a: &[u64], b: &[u64], p: u64, mults: &mut u64) -> (Vec<u64>, Vec<u64>) {
+    let lm = m.iter().flatten().map(Vec::len).max().unwrap_or(0);
+    let polys: [&[u64]; 6] = [&m[0][0], &m[0][1], &m[1][0], &m[1][1], a, b];
+    let terms = [vec![(0, 4), (1, 5)], vec![(2, 4), (3, 5)]];
+    if ug_ntt_enabled(lm.min(a.len().max(b.len()))) && {
+        let lens: Vec<usize> = polys.iter().map(|x| x.len()).collect();
+        let separate: u64 = terms
+            .iter()
+            .flatten()
+            .map(|&(i, j)| ug_mul_cost(lens[i], lens[j], p))
+            .sum();
+        ug_ntt_sums_cost(&terms, &lens, p) < separate
+    } {
+        let mut o = ug_ntt_sums(&terms, &polys, p, mults).into_iter();
+        let c = o.next().expect("two outputs");
+        return (c, o.next().expect("two outputs"));
+    }
+    (
+        ug_add(
+            &ug_mul(&m[0][0], a, p, mults),
+            &ug_mul(&m[0][1], b, p, mults),
+            p,
+        ),
+        ug_add(
+            &ug_mul(&m[1][0], a, p, mults),
+            &ug_mul(&m[1][1], b, p, mults),
+            p,
+        ),
+    )
+}
+
+/// Half-GCD: for `deg a > deg b`, a matrix `M` (a product of Euclid
+/// quotient steps) with `M·(a, b) = (c, d)`, `deg c ≥ ⌈deg a / 2⌉ > deg d`.
+fn ug_hgcd(a: &[u64], b: &[u64], p: u64, mults: &mut u64) -> UgMat {
+    let da = ug_deg(a);
+    debug_assert!(da > ug_deg(b));
+    let m = ((da + 1) / 2) as usize;
+    if ug_deg(b) < m as isize {
+        return ug_mat_identity();
+    }
+    if (da as usize) < UG_HGCD_MIN {
+        // Classical Euclid steps until the remainder drops below degree m.
+        let mut mat = ug_mat_identity();
+        let (mut x, mut y) = (a.to_vec(), b.to_vec());
+        while ug_deg(&y) >= m as isize {
+            let (q, r) = ug_divmod_classical(&x, &y, p, mults);
+            mat = ug_mat_step(&q, &mat, p, mults);
+            x = y;
+            y = r;
+        }
+        return mat;
+    }
+    let r = ug_hgcd(&ug_shr(a, m), &ug_shr(b, m), p, mults);
+    let (d, e) = ug_mat_apply(&r, a, b, p, mults);
+    if ug_deg(&e) < m as isize {
+        return r;
+    }
+    let (q, f) = ug_divmod(&d, &e, p, mults);
+    let qr = ug_mat_step(&q, &r, p, mults);
+    if ug_deg(&f) < m as isize {
+        return qr;
+    }
+    let k = 2 * m - ug_deg(&e) as usize;
+    let s = ug_hgcd(&ug_shr(&e, k), &ug_shr(&f, k), p, mults);
+    ug_mat_mul(&s, &qr, p, mults)
+}
+
+/// Monic `gcd(a, b)` for monic `a` with `deg a ≥ 1`, by half-GCD steps
+/// (classical Euclid once the degree drops below `UG_HGCD_MIN`).
+fn ug_gcd_half(a: Vec<u64>, b: Vec<u64>, p: u64, mults: &mut u64) -> Vec<u64> {
+    let mut x = a;
+    let mut y = ug_divmod(&b, &x, p, mults).1;
+    loop {
+        if y.is_empty() {
+            ug_monic(&mut x, p, mults);
+            return x;
+        }
+        if x.len() <= UG_HGCD_MIN {
+            ug_monic(&mut x, p, mults);
+            return ug_gcd_monic(x, y, p, mults);
+        }
+        let mat = ug_hgcd(&x, &y, p, mults);
+        let (c, d) = ug_mat_apply(&mat, &x, &y, p, mults);
+        if d.is_empty() {
+            // The remainder sequence ended inside the half-GCD: c is the gcd.
+            x = c;
+            y = Vec::new();
+            continue;
+        }
+        let r = ug_divmod(&c, &d, p, mults).1;
+        x = d;
+        y = r;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Multi-prime NTT multiplication for `mul=ntt`. A sum of `c` products of
+// polynomials over F_p (p < 2^31) with transform length n has integer
+// coefficients below c·n·(p − 1)²; the fewest NTT primes whose product
+// exceeds that bound are used (two for a 16-bit p, three for a 31-bit p),
+// the exact integers are recovered by Garner CRT and reduced mod p.
+// `ug_ntt_sums` transforms each input once and accumulates the products of
+// each output pointwise before one inverse transform, which is how the
+// half-GCD's 2×2 matrix products are formed. Every modular multiplication
+// (twiddles, butterflies, pointwise products, scaling, CRT) counts as one.
+// ---------------------------------------------------------------------------
+
+/// `(prime, primitive root)`: 119·2^23 + 1, 5·2^25 + 1, 7·2^26 + 1.
+const UG_NTT_PRIMES: [(u64, u64); 3] = [(998_244_353, 3), (167_772_161, 3), (469_762_049, 3)];
+/// With `mul=ntt`, a product or matrix step whose operands are at least this
+/// long is costed both ways and takes the cheaper path: `ug_kar_cost`
+/// against `ug_ntt_sums_cost`, which sees the padded transform length (a
+/// product of two length-(2^k + 1) factors pads to nearly 2× and loses to
+/// Karatsuba where a power-of-two-friendly one wins), the prime count and
+/// the transform reuse of the half-GCD's matrix steps. Replaces the fixed
+/// thresholds 512 (products) and 256 (matrix steps).
+const UG_NTT_CONSIDER_MIN: usize = 64;
+
+thread_local! {
+    static UG_KAR_COST_MEMO: std::cell::RefCell<HashMap<(usize, usize), u64>> =
+        std::cell::RefCell::new(HashMap::new());
+}
+
+/// Multiplications `ug_karatsuba` counts on factors of lengths `la`, `lb`
+/// when the first factor has no zero coefficient (the schoolbook base skips
+/// zero coefficients, so the real count can only be lower).
+fn ug_kar_cost(la: usize, lb: usize) -> u64 {
+    if la == 0 || lb == 0 {
+        return 0;
+    }
+    if la.min(lb) < UG_KARATSUBA_MIN {
+        return (la * lb) as u64;
+    }
+    if let Some(c) = UG_KAR_COST_MEMO.with(|m| m.borrow().get(&(la, lb)).copied()) {
+        return c;
+    }
+    let h = la.max(lb) / 2;
+    let split = |l: usize| if l <= h { (l, 0) } else { (h, l - h) };
+    let (a0, a1) = split(la);
+    let (b0, b1) = split(lb);
+    let c = ug_kar_cost(a0, b0) + ug_kar_cost(a1, b1) + ug_kar_cost(a0.max(a1), b0.max(b1));
+    UG_KAR_COST_MEMO.with(|m| m.borrow_mut().insert((la, lb), c));
+    c
+}
+
+/// Estimated cost of `ug_mul` on lengths `la × lb` under the current mode.
+fn ug_mul_cost(la: usize, lb: usize, p: u64) -> u64 {
+    let kar = ug_kar_cost(la, lb);
+    if la.min(lb) >= UG_NTT_CONSIDER_MIN && UG_USE_NTT.with(|c| c.get()) {
+        kar.min(ug_ntt_sums_cost(&[vec![(0, 1)]], &[la, lb], p))
+    } else {
+        kar
+    }
+}
+
+thread_local! {
+    /// `mul=ntt` for the resgcd engine: products and the half-GCD's matrix
+    /// steps use the NTT where the cost model prices it lower.
+    /// Set and restored around one
+    /// solver call.
+    static UG_USE_NTT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn ug_ntt_enabled(len: usize) -> bool {
+    len >= UG_NTT_CONSIDER_MIN && UG_USE_NTT.with(|c| c.get())
+}
+
+fn ug_ntt_pow(mut b: u64, mut e: u64, m: u64) -> u64 {
+    let mut r = 1u64;
+    b %= m;
+    while e > 0 {
+        if e & 1 == 1 {
+            r = r * b % m;
+        }
+        b = b * b % m;
+        e >>= 1;
+    }
+    r
+}
+
+/// Twiddle table for length-`n` transforms modulo `m`: stage `s` (half-size
+/// `h = 2^s`) occupies `[h, 2h)` with `w_{2h}^k`, `k < h`. `n − 1` products.
+fn ug_ntt_twiddles(n: usize, m: u64, g: u64, invert: bool, mults: &mut u64) -> Vec<u64> {
+    let mut tw = vec![0u64; n.max(2)];
+    let mut h = 1usize;
+    while h < n {
+        let mut w = ug_ntt_pow(g, (m - 1) / (2 * h) as u64, m);
+        if invert {
+            w = ug_ntt_pow(w, m - 2, m);
+        }
+        let mut x = 1u64;
+        for k in 0..h {
+            tw[h + k] = x;
+            x = x * w % m;
+        }
+        *mults += h as u64 + 2 * UG_INV_MULTS;
+        h <<= 1;
+    }
+    tw
+}
+
+/// In-place iterative radix-2 transform with a precomputed twiddle table;
+/// `(n/2)·log2 n` multiplications (the inverse's 1/n scaling is applied by
+/// the caller, folded into the CRT input).
+fn ug_ntt(a: &mut [u64], tw: &[u64], m: u64, mults: &mut u64) {
+    let n = a.len();
+    let mut j = 0usize;
+    for i in 1..n {
+        let mut bit = n >> 1;
+        while j & bit != 0 {
+            j ^= bit;
+            bit >>= 1;
+        }
+        j |= bit;
+        if i < j {
+            a.swap(i, j);
+        }
+    }
+    let mut h = 1usize;
+    while h < n {
+        for start in (0..n).step_by(2 * h) {
+            for k in 0..h {
+                let u = a[start + k];
+                let v = a[start + k + h] * tw[h + k] % m;
+                a[start + k] = if u + v >= m { u + v - m } else { u + v };
+                a[start + k + h] = if u >= v { u - v } else { u + m - v };
+            }
+        }
+        *mults += (n / 2) as u64;
+        h <<= 1;
+    }
+}
+
+/// For each output `o`, `Σ_{(i, j) ∈ terms[o]} polys[i] · polys[j]` over F_p.
+/// Transform length `n`, prime count `k`, per-output lengths and the used
+/// inputs of `ug_ntt_sums` on inputs of lengths `lens`; `None` when every
+/// output is zero. Shared with `ug_ntt_sums_cost`, so the cost model and the
+/// computation cannot drift apart.
+fn ug_ntt_plan(
+    terms: &[Vec<(usize, usize)>],
+    lens: &[usize],
+    p: u64,
+) -> Option<(usize, usize, Vec<usize>, Vec<bool>)> {
+    let out_len: Vec<usize> = terms
+        .iter()
+        .map(|t| {
+            t.iter()
+                .filter(|&&(i, j)| lens[i] > 0 && lens[j] > 0)
+                .map(|&(i, j)| lens[i] + lens[j] - 1)
+                .max()
+                .unwrap_or(0)
+        })
+        .collect();
+    let max_len = out_len.iter().copied().max().unwrap_or(0);
+    if max_len == 0 {
+        return None;
+    }
+    let n = max_len.next_power_of_two();
+    let c = terms.iter().map(|t| t.len()).max().unwrap_or(1) as f64;
+    let bound = c * n as f64 * ((p - 1) as f64).powi(2);
+    let mut k = 1usize;
+    let mut prod = UG_NTT_PRIMES[0].0 as f64;
+    while prod <= bound * 1.000_001 {
+        assert!(k < UG_NTT_PRIMES.len(), "NTT CRT range exceeded");
+        prod *= UG_NTT_PRIMES[k].0 as f64;
+        k += 1;
+    }
+    let used: Vec<bool> = (0..lens.len())
+        .map(|i| {
+            lens[i] > 0
+                && terms
+                    .iter()
+                    .any(|t| t.iter().any(|&(a, b)| a == i || b == i))
+        })
+        .collect();
+    Some((n, k, out_len, used))
+}
+
+/// The multiplications `ug_ntt_sums` counts on inputs of lengths `lens`,
+/// computed from the plan alone (an exact replica of its accounting).
+fn ug_ntt_sums_cost(terms: &[Vec<(usize, usize)>], lens: &[usize], p: u64) -> u64 {
+    let Some((n, k, out_len, used)) = ug_ntt_plan(terms, lens, p) else {
+        return 0;
+    };
+    let logn = n.trailing_zeros() as u64;
+    let n64 = n as u64;
+    let twiddles = 2 * ((n64 - 1) + 2 * UG_INV_MULTS * logn);
+    let forward = used.iter().filter(|&&u| u).count() as u64 * (n64 / 2) * logn;
+    let mut per_output = 0u64;
+    for t in terms {
+        let pairs = t.iter().filter(|&&(i, j)| used[i] && used[j]).count() as u64;
+        per_output += pairs * n64;
+        if pairs > 0 {
+            per_output += (n64 / 2) * logn + n64;
+        }
+    }
+    let per_prime = twiddles + UG_INV_MULTS + forward + per_output;
+    let crt = 2 * UG_INV_MULTS + 2 + [0u64, 0, 2, 5][k] * out_len.iter().sum::<usize>() as u64;
+    k as u64 * per_prime + crt
+}
+
+fn ug_ntt_sums(
+    terms: &[Vec<(usize, usize)>],
+    polys: &[&[u64]],
+    p: u64,
+    mults: &mut u64,
+) -> Vec<Vec<u64>> {
+    let lens: Vec<usize> = polys.iter().map(|x| x.len()).collect();
+    let Some((n, k, out_len, used)) = ug_ntt_plan(terms, &lens, p) else {
+        return vec![Vec::new(); terms.len()];
+    };
+    let mut res: Vec<Vec<Vec<u64>>> = Vec::with_capacity(k);
+    for &(m, g) in &UG_NTT_PRIMES[..k] {
+        let tw = ug_ntt_twiddles(n, m, g, false, mults);
+        let itw = ug_ntt_twiddles(n, m, g, true, mults);
+        let inv_n = ug_ntt_pow(n as u64, m - 2, m);
+        *mults += UG_INV_MULTS;
+        let fwd: Vec<Option<Vec<u64>>> = (0..polys.len())
+            .map(|i| {
+                used[i].then(|| {
+                    let mut f: Vec<u64> = polys[i].iter().map(|&x| x % m).collect();
+                    f.resize(n, 0);
+                    ug_ntt(&mut f, &tw, m, mults);
+                    f
+                })
+            })
+            .collect();
+        let mut outs = Vec::with_capacity(terms.len());
+        for t in terms {
+            let mut acc = vec![0u64; n];
+            let mut any = false;
+            for &(i, j) in t {
+                if let (Some(fi), Some(fj)) = (&fwd[i], &fwd[j]) {
+                    for (s, (x, y)) in acc.iter_mut().zip(fi.iter().zip(fj)) {
+                        *s = (*s + x * y) % m;
+                    }
+                    *mults += n as u64;
+                    any = true;
+                }
+            }
+            if any {
+                ug_ntt(&mut acc, &itw, m, mults);
+                for x in acc.iter_mut() {
+                    *x = *x * inv_n % m;
+                }
+                *mults += n as u64;
+            }
+            outs.push(acc);
+        }
+        res.push(outs);
+    }
+    // Garner: x = x1 + x2·m1 (+ x3·m1·m2), reduced mod p.
+    let (m1, m2, m3) = (UG_NTT_PRIMES[0].0, UG_NTT_PRIMES[1].0, UG_NTT_PRIMES[2].0);
+    let inv_m1_m2 = ug_ntt_pow(m1 % m2, m2 - 2, m2);
+    let inv_m1m2_m3 = ug_ntt_pow((m1 % m3) * (m2 % m3) % m3, m3 - 2, m3);
+    let (m1_p, m1m2_p) = (m1 % p, mulm(m1 % p, m2 % p, p));
+    *mults += 2 * UG_INV_MULTS + 2;
+    let mut out = Vec::with_capacity(terms.len());
+    for (o, &len) in out_len.iter().enumerate() {
+        let mut v = Vec::with_capacity(len);
+        for i in 0..len {
+            let x1 = res[0][o][i];
+            let val = match k {
+                1 => x1 % p,
+                2 => {
+                    let x2 = ((res[1][o][i] + m2 - x1 % m2) % m2) * inv_m1_m2 % m2;
+                    (x1 % p + mulm(x2 % p, m1_p, p)) % p
+                }
+                _ => {
+                    let x2 = ((res[1][o][i] + m2 - x1 % m2) % m2) * inv_m1_m2 % m2;
+                    let t = (res[2][o][i] + m3 - x1 % m3) % m3;
+                    let t = (t + m3 - x2 % m3 * (m1 % m3) % m3) % m3;
+                    let x3 = t * inv_m1m2_m3 % m3;
+                    (x1 % p + mulm(x2 % p, m1_p, p) + mulm(x3 % p, m1m2_p, p)) % p
+                }
+            };
+            v.push(val);
+        }
+        *mults += [0u64, 0, 2, 5][k] * len as u64;
+        ug_trim(&mut v);
+        out.push(v);
+    }
+    out
+}
+
+fn ug_mul_ntt(a: &[u64], b: &[u64], p: u64, mults: &mut u64) -> Vec<u64> {
+    ug_ntt_sums(&[vec![(0, 1)]], &[a, b], p, mults)
+        .pop()
+        .expect("one output")
+}
+
 impl PkmSemaevOracle {
     /// `engine=resgcd` (`m = 2`): every unordered `(x_1, x_2) ∈ V²` with
     /// `S₃(x_1, x_2, x_R) = 0`, in `grid()` order, and the `F_p`
@@ -2586,7 +3576,11 @@ impl PkmSemaevOracle {
         let tree0 = mults;
         let r = ug_product_tree(leaves, p, &mut mults);
         let tree = mults - tree0;
-        let g = ug_gcd_monic(fv, r, p, &mut mults);
+        let g = if self.resgcd_half {
+            ug_gcd_half(fv, r, p, &mut mults)
+        } else {
+            ug_gcd_monic(fv, r, p, &mut mults)
+        };
         let gcd_mults = mults - tree0 - tree;
         self.bump("pkm_resgcd_tree_fp_mults", tree);
         self.bump("pkm_resgcd_gcd_fp_mults", gcd_mults);
@@ -2727,7 +3721,11 @@ impl PkmSemaevOracle {
             };
             let t1 = mults;
             tree += t1 - t0;
-            let g = ug_gcd_monic(fv.clone(), r, p, &mut mults);
+            let g = if self.resgcd_half {
+                ug_gcd_half(fv.clone(), r, p, &mut mults)
+            } else {
+                ug_gcd_monic(fv.clone(), r, p, &mut mults)
+            };
             gcdm += mults - t1;
             if g.len() <= 1 {
                 continue;
@@ -3942,12 +4940,19 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
             ("m", "summands, 2 to the selected mode's maximum"),
             (
                 "mode",
-                "chain (default for m ≥ 3: affine S₃ links), projective (m=3: homogeneous link with identity chart), full (S_(m+1)), or sym (m≤4: elementary-symmetric form)",
+                "chain (default for m ≥ 3: affine S₃ links), projective (3≤m≤7: homogeneous links with identity charts), full (S_(m+1)), or sym (m≤4: elementary-symmetric form)",
             ),
+            ("tree", "balanced only for m=4,mode=projective; omitted selects the left chain"),
+            ("pair_lift", "1: use two q=x1*x2 auxiliaries with the balanced projective m=4 Kummer pair links"),
+            ("pair_order", "uuqq (default), qquu or uquq: F4 free-variable order for the q-only pair lift"),
             (
                 "engine",
-                "f4 (f4_fp_tower, default) or exhaustive (the V^m grid reference)",
+                "f4 (f4_fp_tower, default), exhaustive (the V^m grid reference), resgcd \
+                 (univariate resultant + gcd with F_V; m = 2, 3) or scan (per-v quadratic + \
+                 hash membership; m = 2)",
             ),
+            ("gcd", "engine=resgcd only: classical (Euclid, default) or half (half-GCD)"),
+            ("mul", "engine=resgcd only: karatsuba (default) or ntt (multi-prime NTT)"),
             ("degree", "F4 degree bound, default 12"),
             (
                 "max_nnz",
@@ -4005,6 +5010,11 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
         ops: &mut GroupOps,
     ) -> Result<(), String> {
         self.read_params(params)?;
+        if let Some(constructor_ops) = self.constructor_ops.take() {
+            ops.merge(constructor_ops);
+        } else {
+            self.constructor_native.clear();
+        }
         self.fiber = None;
         if self.lifts {
             // E(F_q)[h] once, from [r]P over the base points; its group
@@ -4184,6 +5194,7 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
         if self.setup_mults > 0 {
             m.insert("pkm_base_check_fp_mults_uncharged".into(), self.setup_mults);
         }
+        m.extend(self.constructor_native.clone());
         m.extend(self.trace_setup.clone());
         m.extend(self.t0_setup.clone());
         if let Some(f) = &self.fiber {
@@ -4204,7 +5215,7 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
         point: PrimePoint,
     ) -> Option<Vec<usize>> {
         self.native.entry("pkm_invalid_rows".into()).or_insert(0);
-        if self.mode == PkmMode::Projective {
+        if self.mode == PkmMode::Projective && self.m == 3 {
             self.native
                 .entry("pkm_projective_affine_chart_hits".into())
                 .or_insert(0);
@@ -4308,7 +5319,10 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
             PkmEngine::ResGcd | PkmEngine::Scan => {
                 let started = Instant::now();
                 let (sols, mults) = if self.engine == PkmEngine::ResGcd {
-                    self.resgcd(curve, x_r)
+                    UG_USE_NTT.with(|c| c.set(self.resgcd_ntt));
+                    let out = self.resgcd(curve, x_r);
+                    UG_USE_NTT.with(|c| c.set(false));
+                    out
                 } else {
                     self.scan(curve, x_r)
                 };
@@ -4519,6 +5533,7 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                                 "max_nnz":rep.max_nnz,"critical_pairs_reduced":rep.critical_pairs_reduced,
                                 "tower_pairs_reduced":rep.tower_pairs_reduced,"pairs_product_skipped":rep.pairs_product_skipped,
                                 "pairs_chain_skipped":rep.pairs_chain_skipped,"reducer_rows":rep.reducer_rows,
+                                "stopped_step":&rep.stopped_step,
                                 "full_exposed_native_report_debug":format!("{rep:#?}")});
                         }
                         let undecided = !rep.inconsistent
@@ -4807,6 +5822,169 @@ mod tests {
     /// coefficients of `(a0 + a1)(b0 + b1)` cancel often (the t = 11
     /// resgcd disagreements came from a cancelled `z1` leaving `z0`/`z2`
     /// overhang unsubtracted), on balanced and unbalanced lengths.
+    /// Newton division equals classical division, and the half-GCD
+    /// satisfies its degree postcondition and returns classical Euclid's
+    /// monic gcd, on random and planted-common-factor inputs over tiny and
+    /// 16-bit primes (degenerate remainder sequences are common for p = 3).
+    /// The multi-prime NTT product equals schoolbook (two primes for a
+    /// 16-bit p, three for a 31-bit p), the transform-sharing matrix steps
+    /// equal their Karatsuba forms, and the half-GCD on NTT returns
+    /// classical Euclid's gcd.
+    /// The dispatch cost models match the counted multiplications: the NTT
+    /// model exactly (any lengths, single products and the matrix shapes),
+    /// the Karatsuba model as an upper bound within 1 %.
+    #[test]
+    fn ntt_and_karatsuba_cost_models_match_counts() {
+        let mut rng = StdRng::seed_from_u64(4242);
+        for p in [65_521u64, 2_147_483_647] {
+            for _ in 0..40 {
+                let (la, lb) = (rng.gen_range(1..3000usize), rng.gen_range(1..3000usize));
+                let a: Vec<u64> = (0..la).map(|_| rng.gen_range(1..p)).collect();
+                let b: Vec<u64> = (0..lb).map(|_| rng.gen_range(1..p)).collect();
+                let mut kar = 0u64;
+                ug_karatsuba(&a, &b, p, &mut kar);
+                // a0 + a1 sums can vanish mod p and the schoolbook base skips
+                // zero coefficients, so the count may fall slightly short.
+                let model = ug_kar_cost(la, lb);
+                assert!(
+                    kar <= model && model - kar <= model / 100,
+                    "karatsuba model {la} x {lb}: {model} vs {kar}"
+                );
+                let mut ntt = 0u64;
+                ug_mul_ntt(&a, &b, p, &mut ntt);
+                assert_eq!(
+                    ug_ntt_sums_cost(&[vec![(0, 1)]], &[la, lb], p),
+                    ntt,
+                    "ntt model {la} x {lb}"
+                );
+            }
+            // 2x2 matrix product shape, with one zero entry.
+            let lens = [700usize, 0, 300, 650, 512, 513, 1, 1000];
+            let polys: Vec<Vec<u64>> = lens
+                .iter()
+                .map(|&l| (0..l).map(|_| rng.gen_range(1..p)).collect())
+                .collect();
+            let refs: Vec<&[u64]> = polys.iter().map(|v| v.as_slice()).collect();
+            let terms = [
+                vec![(0, 4), (1, 6)],
+                vec![(0, 5), (1, 7)],
+                vec![(2, 4), (3, 6)],
+                vec![(2, 5), (3, 7)],
+            ];
+            let mut got = 0u64;
+            ug_ntt_sums(&terms, &refs, p, &mut got);
+            assert_eq!(
+                ug_ntt_sums_cost(&terms, &lens, p),
+                got,
+                "ntt matrix model p = {p}"
+            );
+        }
+    }
+
+    #[test]
+    fn ntt_products_and_ntt_half_gcd_match_classical() {
+        let mut rng = StdRng::seed_from_u64(1201);
+        let rand_poly = |rng: &mut StdRng, len: usize, p: u64| -> Vec<u64> {
+            let mut v: Vec<u64> = (0..len).map(|_| rng.gen_range(0..p)).collect();
+            *v.last_mut().unwrap() = 1 + rng.gen_range(0..p - 1);
+            v
+        };
+        for p in [3u64, 65_521, 1_000_003, 2_147_483_647] {
+            for _ in 0..12 {
+                let (la, lb) = (rng.gen_range(1..2500usize), rng.gen_range(1..2500usize));
+                let a = rand_poly(&mut rng, la, p);
+                let b = rand_poly(&mut rng, lb, p);
+                let mut want = ug_school(&a, &b, p, &mut 0);
+                ug_trim(&mut want);
+                assert_eq!(
+                    ug_mul_ntt(&a, &b, p, &mut 0),
+                    want,
+                    "ntt p = {p}, {la} x {lb}"
+                );
+            }
+        }
+        UG_USE_NTT.with(|c| c.set(true));
+        for p in [5u64, 65_521] {
+            for round in 0..24 {
+                let lg = rng.gen_range(1..400usize);
+                let mut g = rand_poly(&mut rng, lg, p);
+                *g.last_mut().unwrap() = 1;
+                let (lu, lv) = (rng.gen_range(300..2500usize), rng.gen_range(1..3000usize));
+                let mut u = rand_poly(&mut rng, lu, p);
+                *u.last_mut().unwrap() = 1;
+                let v = rand_poly(&mut rng, lv, p);
+                let fa = ug_mul(&g, &u, p, &mut 0);
+                let fb = ug_mul(&g, &v, p, &mut 0);
+                UG_USE_NTT.with(|c| c.set(false));
+                let want = ug_gcd_monic(fa.clone(), fb.clone(), p, &mut 0);
+                UG_USE_NTT.with(|c| c.set(true));
+                assert_eq!(
+                    ug_gcd_half(fa, fb, p, &mut 0),
+                    want,
+                    "ntt half-gcd p = {p}, round {round}"
+                );
+            }
+        }
+        UG_USE_NTT.with(|c| c.set(false));
+    }
+
+    #[test]
+    fn half_gcd_and_fast_division_match_classical() {
+        let mut rng = StdRng::seed_from_u64(97);
+        let rand_poly = |rng: &mut StdRng, len: usize, p: u64, monic: bool| -> Vec<u64> {
+            let mut v: Vec<u64> = (0..len).map(|_| rng.gen_range(0..p)).collect();
+            if monic || v.last() == Some(&0) {
+                *v.last_mut().unwrap() = if monic {
+                    1
+                } else {
+                    1 + rng.gen_range(0..p - 1)
+                };
+            }
+            v
+        };
+        for p in [3u64, 5, 7, 65_521] {
+            for round in 0..160 {
+                // Division.
+                let lb = rng.gen_range(1..300usize);
+                let la = lb + rng.gen_range(0..400usize);
+                let a = rand_poly(&mut rng, la, p, false);
+                let b = rand_poly(&mut rng, lb, p, false);
+                let (q1, r1) = ug_divmod_classical(&a, &b, p, &mut 0);
+                let (q2, r2) = ug_divmod(&a, &b, p, &mut 0);
+                assert_eq!((&q1, &r1), (&q2, &r2), "divmod p = {p}, {la}/{lb}");
+                // Half-GCD postcondition on a pair of decreasing degrees.
+                let (x, y) = if ug_deg(&a) > ug_deg(&r1) {
+                    (a.clone(), r1.clone())
+                } else {
+                    continue;
+                };
+                let mat = ug_hgcd(&x, &y, p, &mut 0);
+                let (c, d) = ug_mat_apply(&mat, &x, &y, p, &mut 0);
+                let m = (ug_deg(&x) + 1) / 2;
+                assert!(
+                    ug_deg(&c) >= m && ug_deg(&d) < m,
+                    "hgcd postcondition p = {p}, deg {}",
+                    ug_deg(&x)
+                );
+                // gcd with a planted common factor.
+                let lg = if round % 3 == 0 {
+                    1
+                } else {
+                    rng.gen_range(1..120usize)
+                };
+                let g = rand_poly(&mut rng, lg, p, true);
+                let (lu, lv) = (rng.gen_range(2..500usize), rng.gen_range(1..700usize));
+                let u = rand_poly(&mut rng, lu, p, true);
+                let v = rand_poly(&mut rng, lv, p, false);
+                let fa = ug_mul(&g, &u, p, &mut 0);
+                let fb = ug_mul(&g, &v, p, &mut 0);
+                let want = ug_gcd_monic(fa.clone(), fb.clone(), p, &mut 0);
+                let got = ug_gcd_half(fa, fb, p, &mut 0);
+                assert_eq!(got, want, "gcd p = {p}, round {round}");
+            }
+        }
+    }
+
     #[test]
     fn karatsuba_matches_schoolbook_under_cancellation() {
         let mut rng = StdRng::seed_from_u64(11);
@@ -4882,6 +6060,290 @@ mod tests {
         o.prepare(&ctx(inst), fb, &params, &mut GroupOps::default())
             .expect("prepare");
         o
+    }
+
+    #[test]
+    fn unsupported_retained_options_fail_closed() {
+        for option in ["charts=all", "layout=levels"] {
+            let (_, params) = Params::parse_spec(&format!("pkm-semaev:m=4,{option}")).unwrap();
+            let mut oracle = PkmSemaevOracle::new(4, 2, 1);
+            assert!(oracle
+                .read_params(&params)
+                .unwrap_err()
+                .contains("not implemented"));
+        }
+        let (_, params) = Params::parse_spec("pkm-semaev:m=3,mode=projective").unwrap();
+        let mut oracle = PkmSemaevOracle::new(3, 2, 1);
+        assert!(oracle.read_params(&params).is_ok());
+        for spec in [
+            "m=4,mode=chain,tree=balanced",
+            "m=3,mode=projective,tree=balanced",
+            "m=5,mode=projective,tree=balanced",
+            "m=4,mode=projective,tree=left",
+            "m=4,mode=projective,pair_lift=1",
+            "m=4,mode=projective,tree=balanced,pair_lift=2",
+        ] {
+            let (_, params) = Params::parse_spec(&format!("pkm-semaev:{spec}")).unwrap();
+            let mut oracle = PkmSemaevOracle::new(
+                if spec.starts_with("m=3") {
+                    3
+                } else if spec.starts_with("m=5") {
+                    5
+                } else {
+                    4
+                },
+                2,
+                1,
+            );
+            assert!(oracle.read_params(&params).is_err(), "{spec}");
+        }
+    }
+
+    #[test]
+    fn balanced_projective_m4_identity_charts_are_normalized() {
+        let inst = instance();
+        let curve = &inst.curve;
+        let fb = base(&inst, 3);
+        let g = fb.points[0];
+        let q = fb
+            .points
+            .iter()
+            .copied()
+            .find(|pt| pt.x != g.x)
+            .expect("two distinct base abscissae");
+        let target = curve.add(&mut GroupOps::default(), q, q);
+        assert!(!target.infinity);
+
+        let (_, params) =
+            Params::parse_spec("pkm-semaev:m=4,mode=projective,tree=balanced").unwrap();
+        let mut oracle = PkmSemaevOracle::new(4, 3, 1);
+        oracle.read_params(&params).unwrap();
+        let prepared = oracle.build_system_fixed(curve, None, None);
+        assert_eq!(prepared.ring.n_tower(), 4 * 3 + 2);
+        assert_eq!(prepared.ring.n_free, 2);
+        assert_eq!(prepared.eqs.len(), 5);
+
+        let n = 4;
+        let one = Pol::constant(n, 1, curve.p);
+        let leaves = [g.x, g.x, q.x, q.x].map(|x| (Pol::constant(n, x, curve.p), one.clone()));
+        let target_x = Pol::constant(n, target.x, curve.p);
+        let equations =
+            projective_s3_balanced_m4(&leaves, (&target_x, &one), 0, 2, curve.a, curve.b, curve.p);
+        let evaluate = |f: &Pol, values: &[u64; 4]| {
+            f.terms.iter().fold(0, |acc, (exponents, coefficient)| {
+                let term = exponents
+                    .iter()
+                    .zip(values)
+                    .fold(*coefficient, |v, (e, x)| {
+                        mulm(
+                            v,
+                            crate::cryptanalysis::residual_walk::pow_mod(*x, *e as u64, curve.p),
+                            curve.p,
+                        )
+                    });
+                addm(acc, term, curve.p)
+            })
+        };
+        // g + (-g) + q + q = 2q. The first pair uses the identity chart;
+        // the second pair is finite at x(2q).
+        let witness = [0, 1, 1, target.x]; // [z0,z1,u0,u1]
+        assert!(equations.iter().all(|f| evaluate(f, &witness) == 0));
+        let invalid_first = [0, 1, 0, target.x];
+        assert_ne!(evaluate(&equations[3], &invalid_first), 0);
+        let invalid_second = [0, 0, 1, 0];
+        assert_ne!(evaluate(&equations[4], &invalid_second), 0);
+        // If both pairs cancel, their sum is identity, not a finite target.
+        let both_identity = [0, 0, 1, 1];
+        assert_eq!(evaluate(&equations[0], &both_identity), 0);
+        assert_eq!(evaluate(&equations[1], &both_identity), 0);
+        assert_ne!(evaluate(&equations[2], &both_identity), 0);
+    }
+
+    #[test]
+    fn projective_pairlift_m4_quartic_links_preserve_identity_chart() {
+        let inst = instance();
+        let curve = &inst.curve;
+        let fb = base(&inst, 3);
+        let g = fb.points[0];
+        let q = fb
+            .points
+            .iter()
+            .copied()
+            .find(|pt| pt.x != g.x)
+            .expect("two distinct base abscissae");
+        let target = curve.add(&mut GroupOps::default(), q, q);
+        assert!(!target.infinity);
+
+        let (_, params) =
+            Params::parse_spec("pkm-semaev:m=4,mode=projective,tree=balanced,pair_lift=1").unwrap();
+        let mut oracle = PkmSemaevOracle::new(4, 3, 1);
+        oracle.read_params(&params).unwrap();
+        let prepared = oracle.build_system_fixed(curve, None, None);
+        assert_eq!(prepared.ring.n_tower(), 14);
+        assert_eq!(prepared.ring.n_free, 4);
+        assert_eq!(prepared.eqs.len(), 7);
+        assert!(prepared.degrees.iter().all(|&d| d <= 4));
+
+        let n = 6;
+        let one = Pol::constant(n, 1, curve.p);
+        let leaves = [g.x, g.x, q.x, q.x].map(|x| Pol::constant(n, x, curve.p));
+        let target_x = Pol::constant(n, target.x, curve.p);
+        let equations = projective_s3_balanced_pairlift_m4(
+            &leaves,
+            (&target_x, &one),
+            0,
+            2,
+            PairOrder::UuQq,
+            curve.a,
+            curve.b,
+            curve.p,
+        );
+        let evaluate = |f: &Pol, values: &[u64; 6]| {
+            f.terms.iter().fold(0, |acc, (exponents, coefficient)| {
+                let term = exponents
+                    .iter()
+                    .zip(values)
+                    .fold(*coefficient, |v, (e, x)| {
+                        let power =
+                            crate::cryptanalysis::residual_walk::pow_mod(*x, *e as u64, curve.p);
+                        mulm(v, power, curve.p)
+                    });
+                addm(acc, term, curve.p)
+            })
+        };
+        // Variable order: z0,z1,u0,u1,q0,q1.
+        let witness = [
+            0,
+            1,
+            1,
+            target.x,
+            mulm(g.x, g.x, curve.p),
+            mulm(q.x, q.x, curve.p),
+        ];
+        assert!(equations.iter().all(|f| evaluate(f, &witness) == 0));
+        let mut invalid = witness;
+        invalid[2] = 0;
+        assert_ne!(evaluate(&equations[3], &invalid), 0);
+        let mut both_identity = witness;
+        both_identity[1] = 0;
+        both_identity[3] = 1;
+        assert_ne!(evaluate(&equations[2], &both_identity), 0);
+
+        let sum = curve.add(&mut GroupOps::default(), g, q);
+        let twice_sum = curve.add(&mut GroupOps::default(), sum, sum);
+        assert!(!sum.infinity && !twice_sum.infinity);
+        let finite_leaves = [g.x, q.x, g.x, q.x].map(|x| Pol::constant(n, x, curve.p));
+        let finite_target = Pol::constant(n, twice_sum.x, curve.p);
+        let values = |order: PairOrder, z0: u64, z1: u64, u0: u64, u1: u64, q0: u64, q1: u64| {
+            let (u_slots, q_slots) = match order {
+                PairOrder::UuQq => ([0, 1], [2, 3]),
+                PairOrder::QqUu => ([2, 3], [0, 1]),
+                PairOrder::UqUq => ([0, 2], [1, 3]),
+            };
+            let mut out = [z0, z1, 0, 0, 0, 0];
+            out[2 + u_slots[0]] = u0;
+            out[2 + u_slots[1]] = u1;
+            out[2 + q_slots[0]] = q0;
+            out[2 + q_slots[1]] = q1;
+            out
+        };
+        for order in [PairOrder::QqUu, PairOrder::UqUq] {
+            let eqs = projective_s3_balanced_pairlift_m4(
+                &leaves,
+                (&target_x, &one),
+                0,
+                2,
+                order,
+                curve.a,
+                curve.b,
+                curve.p,
+            );
+            let identity = values(
+                order,
+                0,
+                1,
+                1,
+                target.x,
+                mulm(g.x, g.x, curve.p),
+                mulm(q.x, q.x, curve.p),
+            );
+            assert!(eqs.iter().all(|f| evaluate(f, &identity) == 0));
+        }
+        for order in [PairOrder::UuQq, PairOrder::QqUu, PairOrder::UqUq] {
+            let eqs = projective_s3_balanced_pairlift_m4(
+                &finite_leaves,
+                (&finite_target, &one),
+                0,
+                2,
+                order,
+                curve.a,
+                curve.b,
+                curve.p,
+            );
+            let finite = values(
+                order,
+                1,
+                1,
+                sum.x,
+                sum.x,
+                mulm(g.x, q.x, curve.p),
+                mulm(g.x, q.x, curve.p),
+            );
+            assert!(eqs.iter().all(|f| evaluate(f, &finite) == 0));
+        }
+    }
+
+    #[test]
+    fn projective_m4_has_two_normalized_intermediates() {
+        let inst = instance();
+        let curve = &inst.curve;
+        let fb = base(&inst, 3);
+        let g = fb.points[0];
+        let q = fb
+            .points
+            .iter()
+            .copied()
+            .find(|pt| pt.x != g.x)
+            .expect("two distinct base abscissae");
+        let target = curve.add(&mut GroupOps::default(), q, q);
+        assert!(!target.infinity);
+
+        let (_, params) = Params::parse_spec("pkm-semaev:m=4,mode=projective").unwrap();
+        let mut oracle = PkmSemaevOracle::new(4, 3, 1);
+        oracle.read_params(&params).unwrap();
+        let prepared = oracle.build_system_fixed(curve, None, None);
+        assert_eq!(prepared.ring.n_tower(), 4 * 3 + 2);
+        assert_eq!(prepared.ring.n_free, 2);
+        assert_eq!(prepared.eqs.len(), 5);
+
+        // g + (-g) reaches (1:0), then adding q returns to the affine chart.
+        let n = 4;
+        let one = Pol::constant(n, 1, curve.p);
+        let leaves = [g.x, g.x, q.x, q.x].map(|x| (Pol::constant(n, x, curve.p), one.clone()));
+        let target_x = Pol::constant(n, target.x, curve.p);
+        let equations =
+            projective_s3_chain(&leaves, (&target_x, &one), 0, 2, curve.a, curve.b, curve.p);
+        let evaluate = |f: &Pol, values: &[u64; 4]| {
+            f.terms.iter().fold(0, |acc, (exponents, coefficient)| {
+                let term = exponents
+                    .iter()
+                    .zip(values)
+                    .fold(*coefficient, |v, (e, x)| {
+                        let power =
+                            crate::cryptanalysis::residual_walk::pow_mod(*x, *e as u64, curve.p);
+                        mulm(v, power, curve.p)
+                    });
+                addm(acc, term, curve.p)
+            })
+        };
+        let witness = [0, 1, 1, q.x]; // (u_0:z_0)=(1:0), (u_1:z_1)=(q.x:1)
+        assert!(equations.iter().all(|f| evaluate(f, &witness) == 0));
+        let invalid = [0, 1, 0, q.x]; // (0:0) is excluded by normalization
+        assert_ne!(evaluate(&equations[3], &invalid), 0);
+
+        let (_, bad) = Params::parse_spec("pkm-semaev:m=2,mode=projective").unwrap();
+        let mut oracle = PkmSemaevOracle::new(2, 3, 1);
+        assert!(oracle.read_params(&bad).is_err());
     }
 
     fn sum(curve: &PrimeCurve, fb: &FactorBase<PrimePoint>, idx: &[usize]) -> PrimePoint {
@@ -5270,6 +6732,8 @@ mod tests {
         let mut f4 = prep(&format!("m=2,crosscheck=1{extra}"));
         let mut grid = prep("m=2,engine=exhaustive");
         let mut resgcd = prep("m=2,engine=resgcd,crosscheck=1");
+        let mut half = prep("m=2,engine=resgcd,gcd=half,crosscheck=1");
+        let mut half_ntt = prep("m=2,engine=resgcd,gcd=half,mul=ntt,crosscheck=1");
         let mut scan = prep("m=2,engine=scan,crosscheck=1");
         let mut rng = StdRng::seed_from_u64(29);
         let g = inst.generator_point();
@@ -5309,6 +6773,16 @@ mod tests {
                 "{label}: resgcd against the grid, target {k}"
             );
             assert_eq!(
+                run(&mut half),
+                c,
+                "{label}: half-GCD resgcd against the grid, target {k}"
+            );
+            assert_eq!(
+                run(&mut half_ntt),
+                c,
+                "{label}: half-GCD NTT resgcd against the grid, target {k}"
+            );
+            assert_eq!(
                 run(&mut scan),
                 c,
                 "{label}: scan against the grid, target {k}"
@@ -5321,7 +6795,12 @@ mod tests {
             hits += usize::from(c);
         }
         assert!(hits >= 5, "{label}: planted targets decompose ({hits})");
-        for (name, o) in [("resgcd", &resgcd), ("scan", &scan)] {
+        for (name, o) in [
+            ("resgcd", &resgcd),
+            ("half", &half),
+            ("half_ntt", &half_ntt),
+            ("scan", &scan),
+        ] {
             let n = o.relation_counters();
             assert!(
                 n["pkm_crosscheck_systems"] > 0,
@@ -5375,6 +6854,97 @@ mod tests {
             "isogeny",
             "",
         );
+    }
+
+    #[test]
+    fn equal_size_isogeny_oracle_uses_the_factor_base_tower() {
+        use crate::cryptanalysis::ic_framework::prime_tower::PrimeIsogenyBase;
+        use crate::cryptanalysis::ic_framework::PipelineSpec;
+
+        // Development curve t5_c0: the old from_spec rebuilt the generic
+        // seeded tower and rejected selected-base abscissa 392.
+        let inst = PrimeInstance {
+            name: "pkm-equal-size-p5569".into(),
+            curve: PrimeCurve {
+                p: 5_569,
+                a: 1,
+                b: 3,
+            },
+            group_order: 5_669,
+            r: 5_669,
+            cofactor: 1,
+            generator: (0, 2_191),
+            representation: None,
+        };
+        let (_, fb_params) = Params::parse_spec(
+            "prime-isogeny:t=5,seed=0,aux=ordinary,family=z2xz8,selection=equal-size",
+        )
+        .unwrap();
+        let (_, oracle_params) =
+            Params::parse_spec("pkm-semaev:m=2,engine=f4,degree=8,mode=chain").unwrap();
+        let spec = PipelineSpec {
+            factor_base: "prime-isogeny".into(),
+            factor_base_params: fb_params.clone(),
+            oracle: "pkm-semaev".into(),
+            oracle_params: oracle_params.clone(),
+            ..Default::default()
+        };
+        let mut fb_ops = GroupOps::default();
+        let fb = PrimeIsogenyBase { instance: &inst }
+            .build(&ctx(&inst), &fb_params, &mut fb_ops)
+            .unwrap();
+        assert!(fb.abscissa_list.contains(&392));
+        let mut oracle = PkmSemaevOracle::from_spec(2, &spec, &inst).unwrap();
+        let Membership::Isogeny { v, .. } = &oracle.membership else {
+            panic!("expected the selected isogeny tower")
+        };
+        assert!(fb.abscissa_list.iter().all(|x| v.contains(x)));
+        let mut prep_ops = GroupOps::default();
+        oracle
+            .prepare(&ctx(&inst), &fb, &oracle_params, &mut prep_ops)
+            .unwrap();
+        assert_eq!(prep_ops, fb_ops);
+        let native = oracle.setup_native();
+        assert_eq!(native["pkm_oracle_aux_search_gae"], 879);
+        assert_eq!(native["pkm_oracle_aux_tower_build_gae"], 74);
+        assert!(native["pkm_oracle_aux_selection_sqrt_muls_uncharged"] > 0);
+        for (base_key, oracle_key) in [
+            (
+                "aux_selection_direct_fp_muls_uncharged",
+                "pkm_oracle_aux_selection_direct_fp_muls_uncharged",
+            ),
+            (
+                "aux_selection_pow_fp_muls_uncharged",
+                "pkm_oracle_aux_selection_pow_fp_muls_uncharged",
+            ),
+            (
+                "aux_selection_rhs_fp_muls_uncharged",
+                "pkm_oracle_aux_selection_rhs_fp_muls_uncharged",
+            ),
+            (
+                "aux_selection_curve_check_fp_muls_uncharged",
+                "pkm_oracle_aux_selection_curve_check_fp_muls_uncharged",
+            ),
+            (
+                "aux_velu_direct_fp_muls_uncharged",
+                "pkm_oracle_aux_velu_direct_fp_muls_uncharged",
+            ),
+            (
+                "aux_velu_pow_fp_muls_uncharged",
+                "pkm_oracle_aux_velu_pow_fp_muls_uncharged",
+            ),
+        ] {
+            assert!(native[oracle_key] > 0, "{oracle_key}");
+            assert_eq!(native[oracle_key], fb.cost.get(base_key), "{base_key}");
+        }
+        let mut repeat_ops = GroupOps::default();
+        oracle
+            .prepare(&ctx(&inst), &fb, &oracle_params, &mut repeat_ops)
+            .unwrap();
+        assert_eq!(repeat_ops.gae(), 0.0);
+        assert!(!oracle
+            .setup_native()
+            .contains_key("pkm_oracle_aux_search_gae"));
     }
 
     /// F4 trace (`trace=1`): the verdicts equal plain F4's and the grid's
@@ -5760,6 +7330,8 @@ mod tests {
         let mut full = prep(&format!("m=3,mode=full,crosscheck=1{extra}"));
         let mut grid = prep("m=3,engine=exhaustive");
         let mut resgcd = prep("m=3,engine=resgcd,crosscheck=1");
+        let mut half = prep("m=3,engine=resgcd,gcd=half,crosscheck=1");
+        let mut half_ntt = prep("m=3,engine=resgcd,gcd=half,mul=ntt,crosscheck=1");
         let mut rng = StdRng::seed_from_u64(31);
         let g = inst.generator_point();
         let mut hits = 0;
@@ -5800,6 +7372,16 @@ mod tests {
                 "{label}: resgcd against the grid, target {k}"
             );
             assert_eq!(
+                run(&mut half),
+                c,
+                "{label}: half-GCD resgcd against the grid, target {k}"
+            );
+            assert_eq!(
+                run(&mut half_ntt),
+                c,
+                "{label}: half-GCD NTT resgcd against the grid, target {k}"
+            );
+            assert_eq!(
                 c,
                 decomposable.contains(&curve.key(&target)),
                 "{label}: target {k}"
@@ -5807,16 +7389,22 @@ mod tests {
             hits += usize::from(c);
         }
         assert!(hits >= 5, "{label}: planted targets decompose ({hits})");
-        let n = resgcd.relation_counters();
-        assert!(
-            n["pkm_crosscheck_systems"] > 0,
-            "{label}: resgcd m=3 crosschecked"
-        );
-        assert_eq!(
-            n.get("pkm_crosscheck_disagreements").copied().unwrap_or(0),
-            0,
-            "{label}: resgcd m=3 solution sets equal the grid's"
-        );
+        for (name, o) in [
+            ("resgcd", &resgcd),
+            ("half", &half),
+            ("half_ntt", &half_ntt),
+        ] {
+            let n = o.relation_counters();
+            assert!(
+                n["pkm_crosscheck_systems"] > 0,
+                "{label}: {name} m=3 crosschecked"
+            );
+            assert_eq!(
+                n.get("pkm_crosscheck_disagreements").copied().unwrap_or(0),
+                0,
+                "{label}: {name} m=3 solution sets equal the grid's"
+            );
+        }
         for o in [&chain, &full] {
             let n = o.relation_counters();
             assert_eq!(

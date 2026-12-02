@@ -1725,6 +1725,171 @@ sign evaluator on P-192**. Four selected markings cannot estimate
 its full-group bias; no useful-bias or cold-cost claim follows.
 [pcc:unverified]
 
+### Rational-subgroup root derivative
+
+There is a compact formula for a different point-only feature.
+Let `n=(r−1)/2` and let `M(T)` be the monic polynomial with roots
+`x([j]G)`, `1≤j≤n`. It is independent of which generator labels
+the rational group. The division-polynomial difference identity
+gives `x(P)−x([j]P)=ψ_(j+1)(P)ψ_(j−1)(P)/ψ_j(P)²`.
+Multiplication over `2≤j≤n` telescopes exactly to
+
+`M′(x(P))=ψ_(n+1)(P)/(ψ₂(P)ψ_n(P))`.
+
+The right side uses a logarithmic-depth division-polynomial
+recurrence; it does not require constructing the degree-`n`
+polynomial `M`. The
+[`rational_root_derivative_screen.sage`](rational_root_derivative_screen.sage)
+replay matches this formula to the direct root product at every
+one of 48 signed classes on each of two order-97 curves and
+checks invariance under `P↦−P` on P-192. [pcc:unverified]
+
+Its quadratic character is not the desired P-192 scalar sign.
+The value at `G` is
+`3829735520829775241229155467091416936102154705267888010662`,
+with field character `+1`. At `[2]G` the value is
+`2604617308640626115964727729063573394661445304196719701968`,
+with field character `−1`, while `χ_r(2)=+1`; `[3]G` also
+disagrees after normalization. Thus the compact root derivative
+does not evaluate the ray sign, and this identity does not
+compress the separate oriented `y` product. No bias or cold
+evaluation claim follows from the selected markings.
+[pcc:unverified]
+
+### Higher power residues of the compact root derivative
+
+The root derivative above can return more than its quadratic
+character. Since `118 | (p−1)` on P-192, define the coordinate-input
+feature
+
+`H_118(P)=[T'(x(P))/T'(x(G))]^((p−1)/118) ∈ μ_118`.
+
+The compact division-polynomial formula evaluates `T'` before
+the exponentiation; it does not form `T`. The `2` and `59` power
+residue components are projections of this same `118`-class.
+The [replay](higher_residue_derivative_screen.py) verifies the
+derivative value against the direct kernel-root product at all
+504 distinct rational `x`-coordinates on the order-1009 control
+`E/F_1063: y²=x³+x+38`, `G=(64,278)`. It then screens all
+1008 nonzero control markings. Of 116 observed `118`-classes,
+91 contain both scalar signs; `[15]G` and `[17]G` are the first
+opposite-sign collision in scalar order. [pcc:unverified]
+
+On P-192, the fixed first-20 panel gives a stronger exact
+counterexample to this specific decoder. At `[6]G` and `[11]G`,
+the normalized `118`-class is `−1` in `F_p` for both points,
+while `χ_r(6)=−1` and `χ_r(11)=+1`. The normalized `59`-class
+is `+1` at both. The scalar labels appear only in the verifier;
+the coordinate-only CLI reproduces each `118`-class from its
+recorded point. The [result](HIGHER_RESIDUE_DERIVATIVE_RESULTS.json)
+retains the coordinates, residue values, complete control bucket
+counts and first collisions. Thus no deterministic decoder of
+this `118`-class, including its `2` and `59` projections, equals
+the ray sign on all P-192 markings. These selected markings do
+not estimate a population correlation or settle other residue
+features. [pcc:unverified]
+
+### Exact Vandermonde orientation and direct-product gate
+
+The same unordered rational-subgroup roots give an exact **ordered**
+sign formula. For `n=(r−1)/2`, define
+`V(P)=∏_{1≤i<j≤n}(x([i]P)−x([j]P))` with the displayed index order.
+Multiplication by `d` permutes the signed classes
+`(Z/rZ)×/{±1}`. Here `r≡1 (mod 4)` and `n` is even. A primitive
+root rotates these `n` classes by one position, a permutation
+of sign `−1`; its quadratic character modulo `r` is also `−1`.
+Thus the permutation sign of multiplication by any `d` is
+`χ_r(d)`, and
+`V([d]G)/V(G)=χ_r(d)` as a field element. Because P-192 has
+`p≡3 (mod 4)`, its field quadratic character also reads this
+ratio as `χ_r(d)`. This is an exact point-dependent characteristic,
+but the direct definition has `n(n−1)/2` pair factors.
+
+The division-polynomial difference formula reduces each pair to
+`x([i]P)−x([j]P)=ψ_(i+j)(P)ψ_(j−i)(P)/(ψ_i(P)²ψ_j(P)²)`
+for `i<j`. Modulo squares, only the parity of each `ψ_k` exponent
+matters. For `1≤k≤n` and even `n`, the exponents at `k` and
+`r−k` have parity respectively
+`⌊(k−1)/2⌋+n−k` and `⌊k/2⌋`.
+Their sum is `n−1` modulo two, hence **exactly one** of each
+opposite-index pair survives. The reduced product has exactly
+`n=3138550867693340381917894711588029506883597386591421142040`
+division-polynomial factors, about `2^191`; this exceeds the
+`2^95.8` rho reference by about `2^95.2` in factor count alone.
+This gates the explicit pair-difference expansion, not all possible
+ways to evaluate `V` or its character. No below-reference method
+for its square-root branch follows from the identity.
+
+[`vandermonde_sign_gate.sage`](vandermonde_sign_gate.sage) checks
+the exact field ratio, quadratic character, pair-expansion parity,
+and support size for all 48 signed marks on each of two order-97
+curves. The P-192 factor count is derived symbolically; the replay
+does not form that product. [pcc:unverified]
+
+### Oriented-y batch replay and cost gate
+
+The protocol for this follow-up was committed as `8b3d49d09d3`
+before the native replay. It tests the exact point-input product
+`Y(P)=∏_(j=1)^n y([j]P)` with `n=(r−1)/2`, normalized by `Y(G)`.
+Gauss's lemma gives `Y([d]G)/Y(G)=χ_r(d)` for the P-192
+parameters. The proposed evaluation partitions `1..n` into
+`i+j`, `i−j` pairs and at most three remaining indices. On a
+short Weierstrass curve `y²=x³+ax+b`, the paired product
+`y(U+V)y(U−V)` is a rational function `N(x(U),x(V)) /
+(x(U)−x(V))³`. A balanced product in the offset variable,
+followed by a product-tree remainder evaluation at the centers,
+would form the paired product without enumerating every `j`.
+The native replay uses a balanced polynomial product with
+quadratic multiplication and direct Horner evaluation at centers;
+it verifies the algebraic batching identity but does **not**
+implement a fast quasi-linear polynomial kernel. [pcc:unverified]
+
+The replay will accept `E`, `G`, and a target point `Q` through
+its coordinates, with no target scalar inside the evaluator.
+For two order-97 curves over `F_79`, compare the batch product
+against direct multiplication and `χ_97(d)` for **all 96**
+nonzero marks generated by the test harness. On the published
+order-10009 curve over `F_6666679`, compare selected marks
+`d=1,2,3,5` against direct multiplication. Fail on any
+product or sign mismatch. The P-192 gate will derive the exact
+center and offset counts, include base and target setup, and
+compare fully charged point and polynomial work against
+`R≈2^95.826` additions with a 1-PiB storage ceiling. A finite
+identity alone will not satisfy that gate. [pcc:unverified]
+
+The native [`oriented_y_batch.rs`](native/src/bin/oriented_y_batch.rs)
+replay gives 96/96 direct-product and scalar-sign matches on each
+order-97 curve and 4/4 on the order-10009 curve. The evaluator's
+input is the point; `d` occurs only in the control harness. The
+pair formula uses `u=x(U)`, `v=x(V)` and
+
+`N=a³+a²(u²+3uv+v²)+2ab(u+v)−a(u³v+3u²v²+uv³)+8b²−b(u³+9u²v+9uv²+v³)−u³v³`.
+
+It follows by substituting the chord formulas for `U+V` and
+`U−V` and reducing with `y(U)²=u³+au+b` and
+`y(V)²=v³+av+b`. The paired index blocks cover `1..n`
+exactly, leaving at most three direct factors. [pcc:unverified]
+
+At P-192, one evaluation has
+`39,614,081,257,132,168,796,771,975,170` centers and
+`55,470,196,593,803,169,285,008,934,149` offsets, zero
+direct tail, and `95,084,277,850,935,338,081,780,909,319`
+point samples (`2^96.263`). Base plus target doubles that
+sample count; charging one full-addition equivalent per sample
+would be about `2.708R` **before** polynomial work. This is
+an illustrative unit-cost comparison, not a measured P-192
+implementation or a universal point-generation lower bound.
+The largest numerator polynomial alone needs at least
+`3,802,951,800,684,688,204,490,109,616,064` bytes at 32
+bytes per coefficient (`2^101.585` bytes), far above 1 PiB.
+Even generously allowing `2^45` offset values under that cap,
+pair coverage forces at least
+`44,601,490,397,061,246,283,071,436,545,072,138,910,705,880`
+centers (about `2^145`) in this two-set decomposition. Thus
+the standard product-tree route fails the stated memory gate;
+its native finite replay does not establish a below-reference
+sign computation. [pcc:unverified]
+
 ### Trace-index division-polynomial residue screen
 
 A separate fixed-index screen evaluated the quadratic character
@@ -1776,6 +1941,82 @@ and [`CHARACTERISTIC_INDEX_SCREEN.jsonl`](CHARACTERISTIC_INDEX_SCREEN.jsonl)
 retain the 12-mark panel, source hash, signs, and witnesses.
 This bounded screen does not estimate bias or charge a complete
 arbitrary-target sign computation. [pcc:unverified]
+
+### Division-polynomial derivative at rational torsion
+
+Because the odd-order division polynomial `ψ_r(x)` vanishes at
+every nonidentity rational `r`-torsion point, its derivative at a
+marking is a nonzero point-coordinate quantity. The
+[`division_derivative_screen.py`](division_derivative_screen.py)
+evaluator obtains `ψ_r'(x(Q))` by running the standard division-
+polynomial recurrence over dual numbers `x(Q)+ε`, `ε²=0`.
+It also expands `y` consistently from the curve equation. The
+recurrence depth is logarithmic in `r`; this avoids constructing
+the degree-`(r²−1)/2` division polynomial. The candidate is
+`χ_p(ψ_r'(x(Q)))/χ_p(ψ_r'(x(G)))`. [pcc:unverified]
+
+On the two complete order-97 controls it agreed with `χ_r(d)`
+on 48/96 and 52/96 nonzero markings. Sage's separately
+constructed degree-4704 `ψ_97` polynomial gave the **same field
+derivative value** at markings `d=1,2,3` on both curves. On 14
+selected P-192 markings the candidate agreed on 7/14. At
+`Q=[2]G`, direct coordinate input returns `−1` against
+`χ_r(2)=+1`; the initial Sage dual-number calculation also
+returned this sign. Thus this particular compact derivative
+character is not the exact ray sign. The selected P-192 panel
+does not estimate population bias, and no full same-target cost
+claim follows. [pcc:unverified]
+
+The full vectors and source hash are in
+[`DIVISION_DERIVATIVE_RESULTS.jsonl`](DIVISION_DERIVATIVE_RESULTS.jsonl).
+Its SHA-256 is
+`e5f47bab682679e88f53774404ea1a5d9bc36178f050f082c885462704e9ace5`;
+the source SHA-256 is
+`cbd341625f18a5c05303934d9e6643e953785b239eccb4482c293d0a92463917`.
+
+### Symmetric midpoint EDS products and disjoint holdout
+
+Set `n=(r-1)/2`. The three point-coordinate features are the field
+quadratic characters of `ψ_(n-1)(P)`, `ψ_n(P)/(2y(P))`, and
+`ψ_(n+1)(P)`. The middle quotient makes the even-index term invariant
+under `P→-P`. Each is evaluable by a logarithmic-depth division-
+polynomial recurrence. We normalized every feature at `G` and checked
+all seven nonempty products, with bit masks `1..7` in the listed
+feature order. The known scalar generated and labelled each marking;
+the feature evaluator received only its point coordinates.
+
+| Curve | Markings | Agreements for masks 1 through 7 |
+| --- | ---: | --- |
+| Order 97 over `F_79` | all 96 | 44, 52, 64, 52, 60, 52, 52 |
+| Order 997 over `F_1009` | all 996 | 494, 478, 470, 494, 514, 494, 494 |
+| P-192 | 1,024 fixed-seed | 496, 485, 521, 517, 543, 522, 524 |
+
+Every product has a counterexample on both complete controls and in
+the P-192 sample. The 543/1,024 selected P-192 score belongs to mask
+5, the product of the two outer terms. The division-polynomial
+identity reduces it to a coordinate difference:
+
+`ψ_(n-1)(P) ψ_(n+1)(P) = ψ_n(P)^2 (x(P)-x([n]P))`.
+
+With `R=[(r+1)/2]P`, `x([n]P)=x(R)` and `P=[2]R`, so the field sign is
+that of `x([2]R)-x(R)=-ψ_3(R)/ψ_2(R)^2`. This has rational-map degree
+at most 10 in `R`. Since `(2/r)=+1`, an exact equality with the scalar
+character would contradict the single-rational-function degree gate
+above. The replay checks the identity at 16 P-192 markings.
+
+A disjoint 8,192-point P-192 holdout for that selected coordinate
+feature, with seed indices 200,000 through 208,191, agreed on
+4,085/8,192 points (signed correlation `-22/8192`). The apparent
+1,024-point positive correlation did not persist. This finite panel
+does not certify a zero full-group correlation or price an amplified
+sign predictor. The complete control counts, P-192 seed formula,
+counterexamples, and holdout result are in
+[`MIDPOINT_EDS_RESULTS.json`](MIDPOINT_EDS_RESULTS.json), replayed by
+[`midpoint_eds_screen.py`](midpoint_eds_screen.py). The source SHA-256
+is `7b6f44a15214def4983154cb9515633e715f1db1b698aefb75ea398ff0078063`;
+the output SHA-256 is
+`fbf385ea832f2e3caf1d3f9027a0079b4825b6406d5987e0abef694a7a5eb0e8`.
+[pcc:unverified]
 
 ### Oracle-model check: EDS residue and shifted Legendre
 
@@ -1934,6 +2175,294 @@ functions on the point; the signed half-orbit `y` product requires
 the separate paired identity above. The paper's result supplies the
 additive-index framework, not a signed evaluator with a smaller
 dense polynomial. [pcc:unverified]
+
+### Unreduced Miller-function character screen
+
+A compact point-input candidate uses the Miller function
+`f_(r,G)` with divisor `r(G)-r(O)`. For a public shift
+`S=[j]G`, evaluate `f_(r,G)(Q+S)/f_(r,G)(S)` by a binary Miller
+loop, take its field quadratic character, and normalize by the
+same construction at `G`. The replay tries public `j=2,...,79`
+in order until neither evaluation encounters an intermediate zero
+or pole. The target enters only by its coordinates; the known
+scalar is confined to the control harness. This is an unreduced
+Miller value, not a pairing invariant, so a shift chosen for one
+target cannot be silently identified with another shift.
+
+The native [`miller_sign_screen.rs`](native/src/bin/miller_sign_screen.rs)
+checks all 96 nonzero markings on each of two order-97 curves.
+Its normalized character agrees with the scalar sign on 49/96
+and 53/96 respectively. On 14 selected P-192 markings it agrees
+on 4/14. More decisively, the fixed public shift `S=[4]G` is
+valid for both `Q=G` and `Q=[4]G`; the normalized character at
+`[4]G` is `-1` although `χ_r(4)=+1`. This is a coordinate-input
+exactness falsifier with no shift-change ambiguity. The same
+result is reproduced by supplying the recorded `[4]G`
+coordinates on the command line. The selected P-192 panel does
+not estimate bias, and this failed exact feature has no qualified
+cold same-target cost. Raw output and source/binary hashes are
+in [`MILLER_SIGN_RESULTS.txt`](MILLER_SIGN_RESULTS.txt).
+[pcc:unverified]
+
+### Shift-corrected Miller constant and negation obstruction
+
+The raw Miller ratio above changes with the auxiliary shift. Let
+`f=f_(r,G)` have divisor `r(G)-r(O)`, and let `g_(G,-Q)` be the
+standard chord/tangent function with divisor
+`(G)+(-Q)-(G-Q)-(O)`. As a function of `S`, the divisor of
+`f(S+Q)/f(S)` is exactly `-r div(g_(G,-Q)(S))`. Therefore
+
+`c(Q)=f(S+Q) g_(G,-Q)(S)^r / f(S)`
+
+is **independent of every valid public shift** `S`. It is a
+coordinate-input quantity computable by a binary Miller loop and
+one line evaluation. This correction removes the arbitrary shift
+effect in the preceding screen; it does not supply the ray sign.
+
+There is a stronger exact obstruction. Write `u=-x/y` for the
+local parameter at `O` and `f∼a u^(-r)`. For
+`Q≠O,G`, taking `S→O` gives `c(Q)=-f(Q)/a` because
+`g_(G,-Q)(S)∼-u^(-1)`. Divisors and the leading term at `O`
+then give, for `Q≠O,±G`,
+
+`c(Q)c(-Q)=-(x(Q)-x(G))^r`.
+
+On P-192, `r` is odd and `χ_p(-1)=-1`, so the two corrected
+character signs multiply to `-χ_p(x(Q)-x(G))`. The desired
+`χ_r(d)` is invariant under `Q↦-Q` because `χ_r(-1)=+1`.
+The degree-two function `x-x(G)` is geometrically nonsquare,
+with simple zeros at `±G`. The same
+[character-sum lemma](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/6D1DC44634CB19BEF784CE153323C084/S0008439500021871a.pdf/character-sums-with-division-polynomials.pdf)
+used above bounds its complete sign sum by `4√p`; the checked
+`(r-3)^2>16p` ensures its character takes both signs on the
+nonexceptional rational points. Thus this corrected Miller
+character cannot equal the scalar sign on the entire marked
+P-192 orbit, regardless of shift selection. The argument does
+not bound every biased classifier built from other features.
+
+The native [`miller_theta_screen.rs`](native/src/bin/miller_theta_screen.rs)
+asserts the **field** identity on 94 nonexceptional marks on each
+order-97 curve, six selected order-10009 marks and 13 selected
+P-192 marks. It also compares each constant across three
+distinct valid shifts. On P-192 the normalized candidate signs
+at `[4]G` and `-[4]G` are `+1` and `-1`, respectively,
+while both scalar signs are `+1`; supplying the negative
+point through the coordinate CLI reproduces `-1`.
+The selected 14-mark P-192 panel has 8/14 agreements, which
+is not a population-bias estimate. The raw
+[`MILLER_THETA_RESULTS.txt`](MILLER_THETA_RESULTS.txt)
+retains the output and hashes. This screen rejects exactness
+before a cold same-target cost claim. [pcc:unverified]
+
+### Even combinations of the corrected Miller constant
+
+The exact negation identity above rejects the single character
+`χ_p(c(Q))`, but two direct combinations are even under `Q↦-Q`:
+`A(Q)=c(Q)+c(-Q)` and `B(Q)=(c(Q)-c(-Q))/y(Q)`.
+Their characters are oriented by their values at the public `G`.
+The [coordinate-input Python replay](miller_even_screen.py) evaluates
+both using only `Q`'s coordinates and public parameters. Scalar labels
+occur only in its control harness. It asserts agreement across three
+valid public shifts for each corrected constant.
+
+Complete nonzero order-97 controls gave `A` agreement counts of
+50/96 and 40/96, with two zero values on each curve. `B` gave
+54/96 and 50/96, with two and four zeros. Both feature sequences
+were exactly invariant under scalar negation on those controls.
+On the selected 14 P-192 marks, each agreed on 7/14. At `[2]G`,
+`A` returns `-1` against scalar sign `+1`; supplying that point's
+coordinates directly reproduces the mismatch. At `[3]G`, `B`
+returns `+1` against scalar sign `-1`. The full sign vectors are in
+[`MILLER_EVEN_RESULTS.txt`](MILLER_EVEN_RESULTS.txt); its SHA-256 is
+`202bd05a78929a095c4b94d7c0a1b6a613acffaf66b276840333d0479a0c1f58`.
+The evaluator source SHA-256 is
+`44801fa2b1eefafa97fa0993680e8b9efbb0a9f22cfacc66001d0e46f6baef78`.
+These exact mismatches reject the two **specific** features as
+exact scalar-sign evaluators. The selected P-192 panel does not
+estimate population bias, and no same-target cost advantage is
+inferred from compact Miller evaluation. [pcc:unverified]
+
+## Lattès cycle jets at a marked point
+
+On the nonidentity P-192 x-coordinates, doubling has two cycles. The
+known order calculation gives `2^N ≡ -1 (mod r)` for
+`N=(r-1)/4`, so each cycle point is fixed by the x-map
+`f_m(x(P))=x([m]P)` for `m=2^N`. The first derivative at each
+point is `-m (mod p)`, independent of the cycle. The next jet
+looks point-dependent, but it reduces to a small coordinate
+function. Write `F(x)=x^3+ax+b`. The invariant differential gives
+`f_m'(x(P))=m y([m]P)/y(P)`; differentiating at `[m]P=-P`
+gives
+
+`f_m''(x(P)) = m(m+1) F'(x(P))/(2F(x(P)))`.
+
+The multiplier `m` is reduced modulo `p` in this expression; on
+P-192 its product `m(m+1)` is nonzero. As `F(x(P))=y(P)^2`, the
+field quadratic character of this derivative, normalized at `G`,
+is exactly the character of `F'(x(P))/F'(x(G))`. For P-192,
+`F'(x)=3(x^2-1)`. The coordinate-input replay returns `-1` at
+`P=[4]G`, while `χ_r(4)=+1`. Complete order-97 and order-997
+controls agree in 42/96 and 504/996 cases, with first failures at
+`d=2` on each. The replay also evaluates `[r-1]` on a truncated
+power-series lift and checks the first and second derivative
+**field values** on both controls and at `G` and `[4]G` on P-192.
+Their second-coefficient ratio has field character `-1`.
+It uses `[r-1]` for
+this independent formal check because `r-1` has logarithmic bit
+length, while the actual integer `2^N` does not; the displayed
+identity holds for any `m≡-1 (mod r)`. [pcc:unverified]
+
+There is a bound for every individual Taylor coefficient of this
+same endpoint map. Write
+`f_m(x(P)+t)=x(P)+Σ_(k≥1) a_k(P)t^k`, with `a_1=-m`.
+For `2≤k<p`, coefficient comparison in
+`(f_m')² F(x)=m² F(f_m(x))` is linear in `a_k`, with
+coefficient `-2km F(x(P))`. Inductively,
+
+`a_k(P)=N_k(x(P))/F(x(P))^(k-1)`,  `deg_x N_k≤3(k-1)`.
+
+For the induction, put all already known terms in the coefficient
+of `t^(k-1)` over `F(x(P))^(k-2)`. Their numerators have degree at
+most `3(k-1)` because `F` is cubic; dividing by the displayed
+linear coefficient proves the next case. The resulting rational
+map on `E` has degree at most `6(k-1)`. The single-rational-function
+character gate above requires degree `>2^92` for exact ray-sign
+equality on every nonidentity P-192 point. Consequently an
+everywhere-defined, nonzero **single** jet-character feature cannot
+be exact when `k≤floor(2^92/6)+1`. A product of jet characters is
+also excluded when `6Σ_i(k_i-1)≤2^92` and the product is
+everywhere-defined and nonzero. This excludes exactness for this
+specified family; it does not bound separate Boolean tests, bias,
+or coefficient orders above the threshold. It is a degree gate,
+not an evaluation-time bound. [pcc:unverified]
+
+The [replay](lattes_jet_screen.py) emits
+[`LATTES_JET_RESULTS.json`](LATTES_JET_RESULTS.json). Prior work:
+the existing single-function bound above uses
+[Shparlinski–Stange, Lemma 4.1](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/6D1DC44634CB19BEF784CE153323C084/S0008439500021871a.pdf/character-sums-with-division-polynomials.pdf);
+[Ugolini](https://arxiv.org/abs/1509.05365) treats the general
+endomorphism-induced functional-graph setting. KB revision
+`0ebe094eb6054cb8ae9da01c6a8f25c4` returned
+`source:9edb0a92ffcce02b230664e156867903` at
+`crypto-autoresearcher:knowledge/leads/ecdlp/exotic/LEAD-EXO-lattes-xline-dynamics.yaml`
+and `source:493eeda430cb483198da900d8dde4abb` at
+`crypto-autoresearcher:ledger/proposals/IDEA-20260823-0cec0b.yaml`;
+they already describe Lattès dynamics and an orbit-product
+membership predicate, respectively. This section's calculation is
+scoped to fixed-order jets of the cycle iterate. [pcc:unverified]
+
+## Target-dependent split-cover trace character
+
+For a nonzero rational point `P`, put `c=x(P)` and
+`F(X)=X^3+aX+b`. Since the group has odd prime order,
+`F(c)=y(P)^2≠0`. The smooth genus-two curve
+`C_c: y^2=F(c+z^2)` maps to `E` by `(z,y)↦(c+z^2,y)`.
+Its second elliptic quotient is the quartic
+`E'_c: v^2=uF(c+u)`, via `(z,y)↦(u=z^2,v=zy)`.
+With `A=F(c)`, the substitution `X=A/u`, `Y=Av/u^2`
+gives the point-count model
+
+`Y^2=X^3+(3c^2+a)X^2+3cAX+A^2`.
+
+This is the standard split-Jacobian situation described by
+[Kuhn, *Curves of Genus 2 with Split Jacobian*](https://www.ams.org/journals/tran/1988-307-01/S0002-9947-1988-0936803-3/S0002-9947-1988-0936803-3.pdf).
+The displayed specialization and the following parity calculation
+are checked by the replay; no novelty claim is made. [pcc:unverified]
+
+Let `S` be the `(r-1)/2` distinct rational nonidentity
+`x`-coordinates, and `T(X)=∏_(s∈S)(X-s)`. For `c∈S`, let `K_c`
+count the other `s∈S` for which `χ_p(s-c)=+1`. The two points
+above `O`, the two branch points above `±P`, and four points for
+each such `s` give `#C_c(F_p)=4+4K_c`. Since `|S|` is even,
+the Legendre character of `T'(c)=∏_(s≠c)(c-s)` is
+`-χ_p(-1)(-1)^K_c`. The prefactor is independent of `c` and
+cancels when normalized at `G`. The two elliptic quotients give
+`#C_c=p+1-t_E-t_(E'_c)`, so the exact coordinate-input feature is
+
+`B_G(P)=χ_p(T'(x(P))/T'(x(G)))=(-1)^((#E'_(x(P))−#E'_(x(G)))/4)`.
+
+The quotient-order difference is divisible by four. Only the
+orders modulo eight are needed. This feature can be evaluated
+from `x(P)` by constructing and counting the small companion
+elliptic curve; the verifier alone uses the scalar label `d`.
+The kernel polynomial `T` has degree `(r-1)/2`, so the earlier
+low-degree rational-character bound does not settle this
+candidate. [pcc:unverified]
+
+The [replay](genus2_trace_screen.py) checks the quartic count
+against Sage's independent cubic model at four marks on each
+control, and checks the trace bit against a direct product for
+`T'(c)` at every distinct `x` on each control. Complete scalar
+panels gave 52/96 agreements at order 97 (first mismatch `d=2`)
+and 494/996 at order 997 (first mismatch `d=3`). The frozen
+[result](GENUS2_TRACE_RESULTS.json) includes the counts and
+coordinates. On P-192, the companion orders modulo eight at
+`d=1,2,3,4` are `3,7,3,3`; the normalized feature is
+`+1,-1,+1,+1`, while the scalar signs are `+1,+1,-1,+1`.
+The `d=2` target `x` coordinate is
+`5369744403678710563432458361254544170966096384586764429448`;
+the coordinate-only CLI reproduces `-1`. Thus this particular
+trace-mod-eight feature is not the exact P-192 ray sign.
+[pcc:unverified]
+
+Four full P-192 companion counts in the first local Sage run took
+`0.28–0.32` process-CPU seconds each, excluding the control
+screen. This is a measured component time for the exact feature,
+not a cold matched-rho comparison. An evaluator based on a
+different residue or nonlinear combination of companion traces
+needs its own exactness and cost checks. Two untimed full replays
+were byte-identical; the script and result SHA-256 values are
+`afccd239fabcfac2f5f90746193c7bc3b491af5a18b5e1ef8315d8b4d25aadac`
+and `d0691ee06e3670c212e61f38844701a7e97b5f61178f9959973dfa0a12a7b47b`.
+[pcc:unverified]
+
+### Shifted rational-kernel character at arbitrary coordinates
+
+The same cover gives a character for every `c∈F_p`, including
+values outside `S`. Define `L(c)=T(c)` when `c∉S`, and
+`L(c)=T'(c)` when `c∈S`. All `F(c)` are nonzero because the
+group order is odd and prime; `c∈S` exactly when `χ_p(F(c))=+1`.
+Counting the cover's rational points gives `#C_c=2+4K_c`
+off `S` and `#C_c=4+4K_c` on `S`. Put
+`t'_c=p+1−#E'_c`. Since `#C_c=r−t'_c`, the exact formulas are
+
+`χ_p(L(c))=(-1)^((r−t'_c−2)/4)` for `c∉S`, and
+`χ_p(L(c))=−χ_p(−1)(-1)^((r−t'_c−4)/4)` for `c∈S`.
+
+The exponents are integers. This computes one field character
+from the order of a coordinate-defined companion elliptic curve;
+it does not construct the degree-`(r−1)/2` polynomial `T`.
+The [shifted replay](shifted_kernel_trace_screen.py) checks this
+identity against the direct root product for every field element
+on the order-97 (`79/79`) and order-997 (`1009/1009`) controls,
+including both branches. Four companion orders per control also
+match an independent quartic point count. The scalar `d` appears
+only in the verification panel. [pcc:unverified]
+
+For the fixed shifts `δ=0,+1,−1,+s,−s`, where
+`s²=1−(p+1−r)`, the coordinate feature is
+`χ_p(L(x(P)+δ)/L(x(G)+δ))`. Complete scalar panels and the
+first 16 P-192 markings give:
+
+| Shift | Order 97 / 96 | Order 997 / 996 | P-192 / 16 | First P-192 failure `d` |
+|---|---:|---:|---:|---:|
+| `0` | 52 | 494 | 7 | 2 |
+| `+1` | 62 | 520 | 10 | 2 |
+| `−1` | 52 | 476 | 6 | 2 |
+| `+s` | 64 | 544 | 8 | 3 |
+| `−s` | 44 | 504 | 8 | 6 |
+
+The five-bit signature itself is insufficient for an exact sign
+evaluator on P-192: `[17]G` and `[20]G` both give
+`(-1,-1,+1,+1,-1)`, while `χ_r(17)=-1` and `χ_r(20)=+1`.
+Their coordinates and all preceding markings are frozen in the
+[result](SHIFTED_KERNEL_TRACE_RESULTS.json). The first full local
+replay counted 100 distinct P-192 companion curves in `30.157`
+wall seconds, including panel overhead. This is component timing;
+it does not establish a cold, charged below-rho sign computation.
+The exact collision rules out every deterministic decoding of
+these five bits alone. It does not rule out other coordinate
+features or larger trace vectors. [pcc:unverified]
 
 ## Reproduction and checks
 

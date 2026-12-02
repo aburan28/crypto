@@ -1,0 +1,16 @@
+migrate	Upload changed data and replay remote bytes	﻿2026-11-30T18:25:49.5074462Z ##[group]Run set -euo pipefail
+migrate	Upload changed data and replay remote bytes	2026-11-30T18:25:49.5074805Z [36;1mset -euo pipefail[0m
+migrate	Upload changed data and replay remote bytes	2026-11-30T18:25:49.5075136Z [36;1mtest -n "$AWS_ACCESS_KEY_ID" && test -n "$AWS_SECRET_ACCESS_KEY"[0m
+migrate	Upload changed data and replay remote bytes	2026-11-30T18:25:49.5075820Z [36;1mcd candidate[0m
+migrate	Upload changed data and replay remote bytes	2026-11-30T18:25:49.5076088Z [36;1mbase=$(git merge-base "$BASE_SHA" HEAD)[0m
+migrate	Upload changed data and replay remote bytes	2026-11-30T18:25:49.5076488Z [36;1mpython3 ../trusted/tools/artifacts/artifacts.py migrate "$base" HEAD[0m
+migrate	Upload changed data and replay remote bytes	2026-11-30T18:25:49.5076889Z [36;1mgit diff --cached --check[0m
+migrate	Upload changed data and replay remote bytes	2026-11-30T18:25:49.5099289Z shell: /usr/bin/bash -e {0}
+migrate	Upload changed data and replay remote bytes	2026-11-30T18:25:49.5099551Z env:
+migrate	Upload changed data and replay remote bytes	2026-11-30T18:25:49.5099893Z   AWS_ACCESS_KEY_ID: ***
+migrate	Upload changed data and replay remote bytes	2026-11-30T18:25:49.5100223Z   AWS_SECRET_ACCESS_KEY: ***
+migrate	Upload changed data and replay remote bytes	2026-11-30T18:25:49.5100472Z   AWS_REGION: us-west-2
+migrate	Upload changed data and replay remote bytes	2026-11-30T18:25:49.5100742Z   BASE_SHA: b325d0b9b84981436a0fe21f2ac3c2cdc1c9496e
+migrate	Upload changed data and replay remote bytes	2026-11-30T18:25:49.5101044Z ##[endgroup]
+migrate	Upload changed data and replay remote bytes	2026-11-30T18:25:56.0908633Z artifacts: upload store/sha256/cd/cdece9b62bc648bbeb8cc44166e5f5267aea722526ed3477a3e56bcd03d808f5: aws: [ERROR]: An error occurred (InvalidAccessKeyId) when calling the PutObject operation: The AWS Access Key Id you provided does not exist in our records.
+migrate	Upload changed data and replay remote bytes	2026-11-30T18:25:56.1092633Z ##[error]Process completed with exit code 2.

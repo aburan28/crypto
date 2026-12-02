@@ -1,0 +1,172 @@
+{
+  "schema": "conductor.compact-global-binding/v1",
+  "date": "2026-11-30",
+  "parameter_prime": "604462909808096348171963",
+  "parameter_bits": 80,
+  "field_bits": 161,
+  "subgroup_bits": 32,
+  "controls_passed": true,
+  "actual_miller_prefixes": 100,
+  "exact_cubic_norm_identities": 99,
+  "final_verticals": 1,
+  "changed_input_rejections": 5,
+  "degree3_polynomial_identities": 12,
+  "degree3_point_checks": 168,
+  "degree3_group_pairs": 7396,
+  "degree5_horizontal_lines": 2,
+  "degree5_descending_lines": 4,
+  "degree5_stability_comparisons": 6,
+  "actual_input_sha256": "2fb3d8290219b2e7fc913c0cb444e0d35e6acd38b238c67a1e6b4a1beeb98bfa",
+  "native_binary_sha256": "4e6a06389524baa8d165baab1e984d5defbe549a532a0e13039e38ffbd8f4122",
+  "source_build_commit": "863fdf84579afe7b89d358e191bea9adec8d87ba",
+  "raw_archive": {
+    "path": "runs-v2.tar.xz",
+    "bytes": 27744,
+    "sha256": "d1c34d185167d3e1e801420782f0a13e0ea0861d982a3e953a24c44e1cef1343",
+    "all_members_and_exact_repack_pass": true
+  },
+  "proof_status": "source-linked global argument; independent mathematical review pending",
+  "independent_mathematical_review_passed": false,
+  "machine_formalized": false,
+  "official_certified_End_gap_bits": null,
+  "conventional_target_coefficients": null,
+  "original80bit_goal_complete": false,
+  "existing_endpoint_evidence": "../rust-compact-endpoints-20261130/endpoint80-compact-evidence.json",
+  "fresh_ECDLP_measurement": false,
+  "clock_admission": "no new timing; linked endpoint panel remains L0",
+  "mutation_outcomes": [
+    {
+      "mutation": "altered_slope",
+      "reason": "line incidence",
+      "rejected": true
+    },
+    {
+      "mutation": "altered_square",
+      "reason": "line incidence",
+      "rejected": true
+    },
+    {
+      "mutation": "altered_vertical",
+      "reason": "vertical geometry",
+      "rejected": true
+    },
+    {
+      "mutation": "missing_step",
+      "reason": "actual step count",
+      "rejected": true
+    },
+    {
+      "mutation": "altered_kernel",
+      "reason": "kernel membership",
+      "rejected": true
+    }
+  ],
+  "obligations": [
+    {
+      "id": "source-primality-orders",
+      "status": "supported",
+      "evidence": "runs/prior-bindings/source-certificate.gpvec; previous independent GP source check"
+    },
+    {
+      "id": "actual-function-divisor-norm",
+      "status": "supported",
+      "evidence": "runs/ledger-b/ledger.json; actual100 prefix records; independent native coefficient checks"
+    },
+    {
+      "id": "normalized-geometrically-connected-genus1",
+      "status": "supported",
+      "evidence": "REPORT.md global argument, Abel-Jacobi + tame Kummer + Hurwitz; trusted standard theorems, not formalized"
+    },
+    {
+      "id": "rational-origin-descent",
+      "status": "supported",
+      "evidence": "REPORT.md monic leading term and tau=-1 proof; prior Fp2 origin kernel receipt"
+    },
+    {
+      "id": "dual-kernel-and-Fp-evaluator",
+      "status": "supported",
+      "evidence": "REPORT.md principal-divisor fiber-sum proof; prior point/projection/evaluator checks"
+    },
+    {
+      "id": "conductor-inference",
+      "status": "supported",
+      "evidence": "REPORT.md norm5 maximal source / nonstable kernel / conjugate maximal order contradiction; independent review pending"
+    },
+    {
+      "id": "independent-mathematical-review",
+      "status": "unknown",
+      "evidence": null
+    },
+    {
+      "id": "conventional80-target-coefficients",
+      "status": "unknown",
+      "evidence": null
+    },
+    {
+      "id": "matched-compact-endpoint-measurements",
+      "status": "supported",
+      "evidence": "existing endpoint evidence/report; source E arithmetic and charged compact transport; q32,L0"
+    },
+    {
+      "id": "multiple-actual80-fields-high-fidelity",
+      "status": "unknown",
+      "evidence": null
+    }
+  ],
+  "typed_correspondence": [
+    {
+      "from": "C0 smooth pointed normalization",
+      "to": "T auxiliary",
+      "kind": "separable isogeny",
+      "degree": "ell",
+      "field": "Fp",
+      "dimension_from": 1,
+      "dimension_to": 1
+    },
+    {
+      "from": "T auxiliary",
+      "to": "C0 smooth pointed normalization",
+      "kind": "dual isogeny",
+      "kernel": "<K>",
+      "degree": "ell",
+      "field": "Fp",
+      "dimension_from": 1,
+      "dimension_to": 1
+    },
+    {
+      "from": "Cd compact normalized twist",
+      "to": "E source twist",
+      "kind": "separable dual projection Pi",
+      "formula": "(dX,d^2C)",
+      "degree": "ell",
+      "field": "Fp",
+      "dimension_from": 1,
+      "dimension_to": 1
+    },
+    {
+      "from": "E source twist",
+      "to": "Cd compact normalized twist",
+      "kind": "dual Phi; Fp evaluator is unique norm-compatible lift above [ell]P",
+      "degree": "ell",
+      "field": "Fp",
+      "dimension_from": 1,
+      "dimension_to": 1
+    }
+  ],
+  "failures_preserved": [
+    {
+      "item": "geometry-v1.gp",
+      "status": "unexecuted; inverse assertion corrected before invocation"
+    },
+    {
+      "item": "runs/ledger-a",
+      "exit": 2,
+      "reason": "neutral first-square mutation accepted; invalid negative-control specification"
+    },
+    {
+      "item": "runs.tar.xz",
+      "status": "invalid custody; root manifest included itself; one checksum failed"
+    }
+  ],
+  "claim_scope": "Exact component controls plus source-linked proof argument; no PCC, speed, world record or canonical80 certified-gap claim."
+}

@@ -92,6 +92,7 @@
 //! assert!((s0.max_differential_probability() - 0.25).abs() < 1e-9);
 //! ```
 
+pub mod coupled_divisors;
 pub mod aes;
 pub mod ai_schoof;
 pub mod algebra_cache;
@@ -228,6 +229,7 @@ pub mod group_op_count;
 pub mod growing_arity;
 pub mod hash_attacks;
 pub mod hashed_ecdl;
+pub mod quartic_diem_solver;
 pub mod trace_zero_linearized;
 pub mod trace_zero_point_chain;
 pub mod trace_zero_relations;
@@ -236,7 +238,9 @@ mod trace_zero_word_field;
 /// Toy index calculus with tensor-contraction relation finding
 /// (`crates/ecdl-tensor-ic`, Rust port of the Go `ecdltensor` prototype).
 pub use ecdl_tensor_ic as tensor_ic;
+pub mod binary_factored_wide;
 pub mod binary_radical_root;
+pub mod cado_bwc_io;
 pub mod dreg_forecast;
 pub mod dreg_prior_table;
 pub mod fp_gemm;
@@ -245,6 +249,7 @@ pub mod genus_ladder_fastgroup;
 pub mod genus_ladder_harvest;
 pub mod genus_ladder_sieve;
 pub mod hec_dlp;
+mod hec_two_large_prime_graph;
 pub mod hilbert_class_poly;
 pub mod hky_closure_io;
 pub mod hky_fp_tower;
@@ -256,6 +261,7 @@ pub mod hyperelliptic_ic_bench;
 pub mod hyperelliptic_index_calculus;
 pub mod hyperelliptic_word;
 pub mod ic_boundary;
+pub mod ic_coordinate_degree;
 pub mod ic_corpus;
 pub mod ic_descent_degrees;
 pub mod ic_engine;
@@ -277,6 +283,7 @@ pub mod jacobian_transfer;
 pub mod joux_vitse;
 pub mod joux_vitse_edwards;
 pub mod jv_action_operator;
+pub mod jv_anchored_descent;
 pub mod jv_bitops;
 pub mod jv_cover;
 pub mod jv_forced_divisor;
@@ -290,6 +297,11 @@ pub mod jv_quintic;
 pub mod jv_quintic_edwards;
 pub mod jv_rho_strong;
 pub mod jv_sieve;
+pub mod jv_sieve_fast_m9;
+pub mod jv_signed_matroid_graph;
+pub mod jv_sparse_markowitz;
+pub mod k163_endpoint_cost;
+pub mod k163_isogeny_admission;
 pub mod klein_v4;
 pub mod koblitz_bench;
 pub mod koblitz_big;
@@ -338,7 +350,6 @@ pub mod modular_polynomial;
 pub mod mov_attack;
 pub mod mq_fes;
 pub mod mq_monica;
-pub mod multi_key_hnp;
 pub mod native_signed_mitm;
 pub mod nist_cover_quartic;
 pub mod nist_seed_provenance;
@@ -371,6 +382,8 @@ pub mod pdp_split;
 pub mod petit_quisquater;
 pub mod pkm_criterion;
 pub mod pkm_smooth_tower;
+pub mod plane_curve_geometry;
+pub mod plane_curve_sparse;
 pub mod plane_quartic_pic;
 pub mod plane_quartic_pic64;
 pub mod pohlig_hellman;
@@ -444,6 +457,7 @@ pub mod sparse_macaulay;
 pub mod statistical;
 pub mod subfield_fp3;
 pub mod symmetrized_semaev;
+pub mod t2_rootfind;
 pub mod three_leads;
 pub mod three_leads_followup;
 pub mod tls12_kdf;
@@ -553,7 +567,6 @@ pub use legacy_curve_attacks::{
     bounded_bsgs_binary, bounded_bsgs_prime, legacy_curve_attack_report,
     run_legacy_curve_attack_demos, BoundedDlpSolution, LegacyCurveAttackDemo,
 };
-pub use multi_key_hnp::{build_transcript, multi_key_hnp_recover_master, ChildKeySignature};
 pub use pollard_rho::{
     pollard_rho_dlp, pollard_rho_dlp_zp, pollard_rho_dlp_zp_multi, pollard_rho_dp_dlp_zp,
     pollard_rho_dp_dlp_zp_multi, DpRhoOptions, RhoOptions, RhoSolution,

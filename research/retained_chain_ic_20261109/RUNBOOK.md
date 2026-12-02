@@ -1,9 +1,12 @@
 # Execution handoff
 
-Stop before any paid build/trial until both admission blockers are resolved:
-`scripts/checkpoint.sh gate` must succeed for this branch's complete resume
-checkpoint, and shared daily/monthly balance, reservations and capacity must be
-read live. The study's aggregate ceiling is USD 5, including failed builds and
+Stop before any paid build/trial until the current-main source defect and
+both admission blockers are resolved. PR #5468 makes the study fail closed:
+`charts`, `layout`, and `tree` are not implemented in the current PKM oracle,
+so the registered projective/level-major/balanced arms cannot yet run.
+After implementing and validating those arms, `scripts/checkpoint.sh gate`
+must succeed for the complete resume checkpoint, and shared daily/monthly
+balance, reservations and capacity must be read live. The study's aggregate ceiling is USD 5, including failed builds and
 jobs. Reuse the existing configured identity; no credential copying or workflow
 permission changes are part of this study.
 

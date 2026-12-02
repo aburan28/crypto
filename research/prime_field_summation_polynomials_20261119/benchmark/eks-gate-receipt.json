@@ -1,0 +1,51 @@
+{
+  "schema": "prime-summation-target.eks-gate/v1",
+  "study_id": "prime-field-summation-target-folded-vs-full-20261120-v1",
+  "checked_at_utc": "2026-11-28T22:22:49Z",
+  "source_publication": {
+    "schema": "isolab.git-publication/v1",
+    "repository": "isogeny-labs/crypto",
+    "source_revision": "70f0c1e25b5e8d49f410b23f8719e8f8dc146b49",
+    "commit_url": "https://github.com/isogeny-labs/crypto/commit/70f0c1e25b5e8d49f410b23f8719e8f8dc146b49",
+    "input_count": 8,
+    "spec_sha256": "bf15f12db6e4eb1e6f1c54104fd3e74492091fc0ab165f1110afc8cc37279bf4",
+    "protocol_sha256": "bf08412560d8d0201e4a1e8e34126429ded4ffcd7c49db7ec2d45f8723eba5f3",
+    "seed_manifest_sha256": "bd8bf3ac60a588de1ec1c9bc692319035cd6818a57316df2aec344d957ecdeb6"
+  },
+  "release_build": {
+    "command": "cargo +1.99.1 build --locked --release --no-default-features --bin ecbench",
+    "ecbench_sha256": "8f830b8352c6f0cfa135c13d6f932934d27f7027a71a9cf499374d7523e4718c",
+    "spec_id": "ECS1h63982a0d252d",
+    "spec_sha256": "63982a0d252d27f81a29dcac628b4f9559372b80b4a5cdea3133c5929df39479",
+    "planned_executions": 144,
+    "status": "passed"
+  },
+  "read_only_budget_gate": {
+    "workflow": "isolab-budget-telemetry.yml",
+    "dispatch_time_utc": "2026-11-28T22:21:49Z",
+    "run_id": 46196273257,
+    "run_url": "https://github.com/isogeny-labs/crypto/actions/runs/46196273257",
+    "workflow_source_revision": "da711fc26affef9a6779f379d1e2e7600931b357",
+    "configuration_outcome": "success",
+    "authentication_outcome": "failure",
+    "authentication_error": "Not authorized to perform sts:AssumeRoleWithWebIdentity",
+    "budget_read_outcome": "skipped",
+    "budget_remainder": null,
+    "live_pool_capacity": null,
+    "aws_compute_started": false,
+    "artifact": {
+      "id": 15284031131,
+      "name": "isolab-budget-46196273257-1",
+      "size_bytes": 512,
+      "expires_at": "2026-12-05T22:22:03Z",
+      "download_outcome": "forbidden_from_current_caller"
+    }
+  },
+  "experiment": {
+    "workflow_dispatched": false,
+    "eks_job_submitted": false,
+    "automatic_retries_used": 0,
+    "decision": "blocked_before_launch",
+    "reason": "OIDC authentication failed, so live budget remainder and pool capacity are unknown. The frozen protocol requires all three gates before launch."
+  }
+}

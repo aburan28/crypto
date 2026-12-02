@@ -1,0 +1,353 @@
+name: P-192 tangent relations
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - .github/workflows/p192-tangent-relations.yml
+      - taskq/deploy/eks-karpenter/p192-tangent-relations/**
+      - research/p192_quartic_stagewise_tangent_20261130/**
+  workflow_dispatch:
+    inputs:
+      source_revision:
+        description: Exact published 40-hex source revision; blank uses the workflow revision
+        type: string
+        default: ''
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: taskq/deploy/eks-karpenter/p192-tangent-relations
+      - name: Check fixed runner and shell contracts
+        run: |
+          set -euo pipefail
+          mode=taskq/deploy/eks-karpenter/p192-tangent-relations
+          bash -n "$mode/build-bundle" "$mode/run" "$mode/verify-artifacts" "$mode/publish-image" "$mode/test-run.sh"
+          bash "$mode/test-run.sh"
+
+  build:
+    needs: contracts
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ${{ vars.ISOLAB_BUILD_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    env:
+      SOURCE_REVISION: ${{ inputs.source_revision || github.sha }}
+    steps:
+      - name: Validate exact source identity
+        run: '[[ "$SOURCE_REVISION" =~ ^[a-f0-9]{40}$ ]]'
+      - name: Check out trusted build tooling
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: control
+          persist-credentials: false
+          sparse-checkout: taskq/deploy/eks-karpenter/p192-tangent-relations
+      - name: Check out exact scientific source closure
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          path: source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/p192-tangent-relations.yml
+            /taskq/deploy/eks-karpenter/p192-tangent-relations/
+            /research/p192_quartic_stagewise_tangent_20261130/
+            /research/p192_quartic_fixed_base_20261129/fixed_base_producer.cpp
+            /research/p192_quartic_conic_expansion_20261129/evidence/replay-20261129-v2/result.json
+            /research/nist_cover_three_tests_20261116/relation_openssl_check.cpp
+            /research/nist_cover_three_tests_20261116/evidence/kernel3-resume-v1.tar.gz
+            /research/nist_cover_three_tests_20261116/evidence/kernel3-resume-v1.archive.sha256
+            /research/nist_cover_three_tests_20261116/evidence/elliptic-backmap-v1/result.json
+            /research/nist_cover_three_tests_20261116/evidence/opaque-km-primary-v2/source/
+      - name: Install static C++ build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends g++ file time libgmp-dev libssl-dev zlib1g-dev libzstd-dev
+      - name: Build exact static producer, checker and resource wrapper without AWS credentials
+        run: control/taskq/deploy/eks-karpenter/p192-tangent-relations/build-bundle source "$SOURCE_REVISION" "$RUNNER_TEMP/p192-tangent-build"
+      - name: Retain complete build closure and build costs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: p192-tangent-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p192-tangent-build
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  experiment:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ${{ vars.ISOLAB_ACTIONS_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SOURCE_REVISION: ${{ inputs.source_revision || github.sha }}
+      AWS_REGION: ${{ vars.ISOLAB_AWS_REGION }}
+      ISOLAB_BUCKET: ${{ vars.ISOLAB_RESULTS_BUCKET }}
+      ISOLAB_CODEBUILD_PROJECT: ${{ vars.ISOLAB_CODEBUILD_PROJECT }}
+      ISOLAB_IMAGE_REPOSITORY: ${{ vars.ISOLAB_IMAGE_REPOSITORY }}
+      ISOLAB_CLIENT_OUTPUT: ${{ github.workspace }}/p192-launch-output
+    steps:
+      - name: Check out trusted launch and checkpoint tooling
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: control
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            taskq/deploy/eks-karpenter
+      - name: Check out exact checkpoint source closure
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          path: checkpoint-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/p192-tangent-relations.yml
+            /taskq/deploy/eks-karpenter/p192-tangent-relations/
+            /research/p192_quartic_stagewise_tangent_20261130/
+            /research/p192_quartic_fixed_base_20261129/fixed_base_producer.cpp
+            /research/p192_quartic_conic_expansion_20261129/evidence/replay-20261129-v2/result.json
+            /research/nist_cover_three_tests_20261116/relation_openssl_check.cpp
+            /research/nist_cover_three_tests_20261116/evidence/kernel3-resume-v1.tar.gz
+            /research/nist_cover_three_tests_20261116/evidence/kernel3-resume-v1.archive.sha256
+            /research/nist_cover_three_tests_20261116/evidence/elliptic-backmap-v1/result.json
+            /research/nist_cover_three_tests_20261116/evidence/opaque-km-primary-v2/source/
+      - name: Download exact tested bundle
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: p192-tangent-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p192-tangent-build
+      - name: Require selected source tooling to match this trusted workflow revision
+        run: |
+          set -euo pipefail
+          mode=taskq/deploy/eks-karpenter/p192-tangent-relations
+          for name in build-bundle run verify-artifacts Dockerfile publish-image RESUME.md timed_exec.cpp; do
+            cmp "control/$mode/$name" "checkpoint-source/$mode/$name"
+          done
+      - name: Install publisher tools when absent
+        run: |
+          set -euo pipefail
+          if ! command -v aws >/dev/null; then
+            curl --fail --silent --show-error --location https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o "$RUNNER_TEMP/awscliv2.zip"
+            unzip -q "$RUNNER_TEMP/awscliv2.zip" -d "$RUNNER_TEMP/awscli-install"
+            sudo "$RUNNER_TEMP/awscli-install/aws/install"
+          fi
+      - name: Record and require the exact GitHub OIDC subject
+        env:
+          EXPECTED_OIDC_SUB: repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/p192-tangent-receipts"
+          mkdir -p "$receipts"
+          response=$(curl --fail --silent --show-error \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com")
+          token=$(jq -er .value <<<"$response")
+          payload=${token#*.}
+          payload=${payload%%.*}
+          payload=${payload//-/+}
+          payload=${payload//_/\/}
+          case $((${#payload} % 4)) in
+            0) ;;
+            2) payload="${payload}==" ;;
+            3) payload="${payload}=" ;;
+            *) echo 'invalid OIDC JWT payload length' >&2; exit 1 ;;
+          esac
+          printf '%s' "$payload" | base64 --decode | jq -e \
+            '{iss,aud,sub,repository,repository_id,repository_owner,
+              repository_owner_id,ref,sha,event_name,workflow_ref,
+              job_workflow_ref,runner_environment}' > "$receipts/oidc-claims.json"
+          jq -e --arg subject "$EXPECTED_OIDC_SUB" \
+            '.iss=="https://token.actions.githubusercontent.com" and
+             .aud=="sts.amazonaws.com" and .sub==$subject and
+             .repository=="isogeny-labs/crypto" and .ref=="refs/heads/main"' \
+            "$receipts/oidc-claims.json" >/dev/null
+      - name: Obtain temporary AWS credentials for checkpoint and admission
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          role-to-assume: ${{ vars.ISOLAB_TRIGGER_ROLE_ARN }}
+          role-session-name: p192-checkpoint-${{ github.run_id }}
+          role-duration-seconds: 7200
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+      - name: Checkpoint exact published source before publication or launch
+        working-directory: checkpoint-source
+        env:
+          CHECKPOINT_AWS_PROFILE: github-oidc-ambient
+          CHECKPOINT_AWS_REGION: ${{ env.AWS_REGION }}
+          CHECKPOINT_BUCKET: ${{ env.ISOLAB_BUCKET }}
+          CHECKPOINT_PREFIX: checkpoints
+          CHECKPOINT_SESSION: github-actions-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_REVISION"
+          receipts="$RUNNER_TEMP/p192-tangent-receipts"
+          build="$RUNNER_TEMP/p192-tangent-build"
+          mkdir -p "$receipts"
+          sha256sum -c "$build/source.sha256" > "$receipts/source-readback.txt"
+          paths=()
+          while IFS= read -r line; do paths+=(--path "${line:66}"); done < "$build/source.sha256"
+          python3 ../control/taskq/deploy/eks-karpenter/check-experiment-git \
+            --repository "$GITHUB_REPOSITORY" "${paths[@]}" > "$receipts/publication.json"
+          git update-ref refs/remotes/origin/checkpoint-source "$SOURCE_REVISION"
+          install -d -m755 .resume
+          install -m644 ../control/taskq/deploy/eks-karpenter/p192-tangent-relations/RESUME.md .resume/RESUME.md
+          # shellcheck disable=SC2016 # Backticks are literal Markdown in the format string.
+          printf '\nWorkflow run: `%s/%s`; exact tested source: `%s`.\n' \
+            "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$SOURCE_REVISION" >> .resume/RESUME.md
+          ../control/scripts/checkpoint.sh gate
+          install -m644 .resume/.last-push "$receipts/checkpoint.txt"
+          grep -F "s3://$CHECKPOINT_BUCKET/$CHECKPOINT_PREFIX/" "$receipts/checkpoint.txt"
+      - name: Require live budget and standard-pool headroom before spending
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/p192-tangent-receipts"
+          control/taskq/deploy/eks-karpenter/read-budget-telemetry.sh "$receipts/budget"
+          for budget in isolab-daily-cost-100 spot-experiments-daily-25 isolab-monthly-account-cost; do
+            jq -e '.BudgetLimit.Unit=="USD" and
+              ((.BudgetLimit.Amount|tonumber)-(.CalculatedSpend.ActualSpend.Amount|tonumber) >= 5)' \
+              "$receipts/budget/$budget.json" >/dev/null
+          done
+          aws eks update-kubeconfig --name isolab --region us-east-2 --alias isolab
+          control/scripts/isolab_pool_check.sh --cpu 2 --memory 1Gi --pool cpu-spot \
+            --save "$receipts/pool.json" --json > "$receipts/pool-verdict.json"
+          jq -e '.fits==true' "$receipts/pool-verdict.json" >/dev/null
+          jq -n --arg checked "$(date -u +%FT%TZ)" \
+            '{schema:"p192.tangent-relations-admission/v1",checked_at:$checked,
+              attempt_cap_usd:3.00,budget_headroom_floor_usd:5.00,
+              requested_cpu:2,scientific_worker_cpu:1,memory:"1Gi",seconds:6600,retries:0,
+              budget_receipts_verified:true,pool_receipt_verified:true,admitted:true}' \
+            > "$receipts/admission.json"
+      - name: Publish exact digest-pinned P-192 tangent image
+        run: |
+          control/taskq/deploy/eks-karpenter/p192-tangent-relations/publish-image \
+            "$RUNNER_TEMP/p192-tangent-build" "$SOURCE_REVISION" "$RUNNER_TEMP/p192-tangent-receipts/image.json"
+      - name: Prepare one fixed zero-retry command request
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/p192-tangent-receipts"
+          image=$(jq -er .image_uri "$receipts/image.json")
+          build=$(jq -er .build_info_sha256 "$receipts/image.json")
+          protocol=$(jq -er .protocol_sha256 "$receipts/image.json")
+          jq -n --arg name "gh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-p192-tangent" \
+            --arg image "$image" --arg revision "$SOURCE_REVISION" --arg build "$build" --arg protocol "$protocol" \
+            '{schema:"isolab.eks.command-request/v1",
+              job:{job_name:$name,image:$image,
+                command:["/opt/isolab/p192-tangent-relations/run",$revision,$build],
+                cpu:2,memory:"1Gi",seconds:6600,isolation_profile:"standard",
+                instance_type:"c8a.2xlarge",retries:0,wait_seconds:3000},
+              provenance:{harness:"github-actions",source_revision:$revision,
+                study:"p192_quartic_stagewise_tangent_20261130",protocol_sha256:$protocol,
+                note:"One pinned scientific CPU in a two-CPU minimum standard-pool request; functional costs only; USD 3 cap."}}' \
+            > "$receipts/request.json"
+      - name: Refresh AWS credentials immediately before the only launch
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          role-to-assume: ${{ vars.ISOLAB_TRIGGER_ROLE_ARN }}
+          role-session-name: p192-launch-${{ github.run_id }}
+          role-duration-seconds: 7200
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+      - name: Launch the fixed P-192 tangent Job once
+        id: p192_launch
+        continue-on-error: true
+        run: |
+          control/taskq/deploy/eks-karpenter/remote/launch-remote-command \
+            "$RUNNER_TEMP/p192-tangent-receipts/request.json"
+      - name: Preserve initial launcher receipt
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/p192-tangent-receipts/launch"
+          [[ ! -d "$ISOLAB_CLIENT_OUTPUT" ]] || cp -R "$ISOLAB_CLIENT_OUTPUT/." "$RUNNER_TEMP/p192-tangent-receipts/launch/"
+      - name: Poll a still-active Job without resubmission
+        if: always()
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/p192-tangent-receipts"
+          initial="$receipts/launch/result.json"
+          [[ -f "$initial" ]] || exit 0
+          state=$(jq -r .state "$initial")
+          cp "$initial" "$receipts/final-result.json"
+          [[ "$state" == active || "$state" == submitted ]] || exit 0
+          job=$(jq -er .job_name "$initial")
+          for attempt in $(seq 1 18); do
+            status_dir="$receipts/status-$attempt"
+            jq -n --arg job "$job" '{schema:"isolab.eks.command-status/v1",job_name:$job,log_tail_lines:400}' \
+              > "$receipts/status-request-$attempt.json"
+            ISOLAB_CLIENT_OUTPUT="$status_dir" \
+              control/taskq/deploy/eks-karpenter/remote/launch-remote-command "$receipts/status-request-$attempt.json"
+            cp "$status_dir/result.json" "$receipts/final-result.json"
+            state=$(jq -r .state "$status_dir/result.json")
+            [[ "$state" == succeeded || "$state" == failed ]] && exit 0
+            sleep 180
+          done
+          echo 'Job did not reach a terminal state inside the bounded observation window' >&2
+          exit 1
+      - name: Download payload and run off-worker independent verification
+        if: always()
+        id: p192_collect
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/p192-tangent-receipts"
+          final="$receipts/final-result.json"
+          [[ -f "$final" ]] || final="$receipts/launch/result.json"
+          if [[ ! -f "$final" ]]; then
+            jq -n --arg revision "$SOURCE_REVISION" \
+              '{schema:"p192.tangent-relations-collection/v1",source_revision:$revision,
+                payload_available:false,off_worker_verification_executed:false,
+                reason:"no launcher result; workflow stopped before scientific launch"}' \
+              > "$receipts/collection.json"
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          job=$(jq -er .job_name "$final")
+          pod=$(jq -er '.pods[0].uid' "$final")
+          artifacts="$RUNNER_TEMP/p192-tangent-artifacts"
+          verification="$RUNNER_TEMP/p192-tangent-verification"
+          mkdir -p "$artifacts"
+          aws s3 cp "s3://$ISOLAB_BUCKET/runs/$job/$pod/" "$artifacts/" --recursive --only-show-errors
+          jq -e '.state=="succeeded" and ([.pods[] | select(.exit_code==0)] | length)==1' "$final" >/dev/null
+          control/taskq/deploy/eks-karpenter/p192-tangent-relations/verify-artifacts \
+            "$RUNNER_TEMP/p192-tangent-build" "$artifacts" "$SOURCE_REVISION" "$verification"
+          echo 'available=true' >> "$GITHUB_OUTPUT"
+      - name: Retain checkpoint, admission, launch, payload, costs and independent replay
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: p192-tangent-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p192-tangent-receipts
+            ${{ runner.temp }}/p192-tangent-artifacts
+            ${{ runner.temp }}/p192-tangent-verification
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 0
+      - name: Report bounded scientific outcome
+        if: always()
+        run: |
+          result="$RUNNER_TEMP/p192-tangent-artifacts/result.json"
+          verification="$RUNNER_TEMP/p192-tangent-verification/verification.json"
+          if [[ -f "$result" && -f "$verification" ]]; then
+            jq -r --arg revision "$SOURCE_REVISION" \
+              '"P-192 tangent stage: **\(if .efficiency_gate then \"POSITIVE_GATE\" else \"BOUNDED_NEGATIVE\" end)**. [pcc:unverified]\n\nTested source: `\($revision)`; admitted relations: \(.admitted_relations); rank gain: \(.rank_gain); new projected columns: \(.new_projected_columns); residual nullity: \(.residual_nullity // \"see result\").\n\nThe worker replay was byte-identical and the distinct checker replayed off-worker; inspect retained cost and checkpoint receipts."' \
+              "$result" >> "$GITHUB_STEP_SUMMARY"
+          else
+            if [[ -f "$RUNNER_TEMP/p192-tangent-receipts/final-result.json" ||
+                  -f "$RUNNER_TEMP/p192-tangent-receipts/launch/result.json" ]]; then
+              printf 'A launcher result exists but no independently verified P-192 tangent result was retained. Inspect the launch and partial payload receipts; no scientific conclusion was recorded.\n' >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            printf 'The workflow stopped before scientific launch. No P-192 tangent result exists; inspect the OIDC, checkpoint or admission receipts for the primary failure.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi

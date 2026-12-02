@@ -1,0 +1,1 @@
+timeout --signal=TERM --kill-after=10s 900s /workspace/crypto-pr4692/tools/b0-ext-solvers/target/release/b0-ext-solvers --solver cms --file research/prime31_shared_coefficient_membership_20261118/results/git-only-20261129/b4-cms-cnf-natural-00/prime31-w8-b4-natural-00.cms-cnf.cnf --budget 1000000000 --model-vars 24 

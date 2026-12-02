@@ -1,0 +1,376 @@
+# Complete the production schedule evaluator before claiming schedule cost
+
+Source review: GrowingArityDiagonalSchedule.ProductionExplicitExponent r L =
+16*(edgeFamily r).Zu L+127. L60_Exp3.Zu = zT+zC+zP at ellOf L.
+Current checked setupChainCaller computes zC ONLY. UniformPrefixSchedule searches stages0..n and length window0..10n using this full exponent; outer search/construction costs are excluded by its current theorem.
+
+Existing components to reuse:
+- setup_width_prefix_spec computes scale/level/K/G/K³/width from actual input0.
+- setup_chain_caller_spec computes actual zC with all setup costs.
+- ECDLPExponentPolynomialCost.ePolyE, eval_ePolyE_family, ePolyE_bdd/cost_polynomial already handle F.ePoly; DO NOT rederive.
+- eval_log2E_lett/log2E_lett_bdd and checked log cost for the remaining polynomial-size arguments.
+- edge_chain_uniform_parameters and edge_chain_mbn_uniform supply numeric bounds.
+- T1 r=max(T0of r)(4*Uc r^4), T0of=18(r+1)^2+3(r+1)+1; existing concrete_threshold_uniform_bound supplies polynomial value bound. This threshold is not a new exponential obstacle.
+
+Next missing arithmetic:
+L65_Arith.eOf(U,Wm,S,K,g)=S+(U/g+Wm)+(U/g+Wm)*(2*g/K)+ltopOf(U,Wm,K,g)*K.
+Generic expression over U/Wm/S/K/g and a computed top-width component can reuse the known width value. A six-component numeric Bdd contract atR should yield an8*(R+1)^2 envelope (P<=2R,D<=2R,P*D<=4R²,LT*K<=R²,total<=3R+5R²). This is DESIGN ONLY, no new Lean draft yet. State generically in Ex owner, apply existing arithmetic Bdd constructors; actual eOf refinement needs LT equal to original ltopOf. Build immediately for the zT consumer.
+Actual zT=F.eFam+F.ePoly at computedmbn; reuse ePolyE and original edge U/W/S/node formulas.
+Actual zP =
+ell*Gm4*(log2(Wn+1)+1)+(log2(mbn)+1)+(log2(L+ell+64)+1)
++40*(log2 K+1)+(3*K^8+50)*(log2(K+2)+1).
+Its five logarithm arguments have existing polynomial numeric envelopes for r<=n,L<=10n. Reuse checked log laws; no assumed cost bound.
+
+Assembly scope:
+1. Structure Ex/Bdd/eval/cost and existing Cmd compiler, not new syntax.
+2. Existing laws named above; first missing generic law is six-component eOf arithmetic envelope.
+3. Actual NetFamily.zT,zP and ProductionExplicitExponent, no replacement model.
+4. Typecheck generic arithmetic probe then actual family instance, then combined production exponent.
+5. Only missing components; preserve mbn sharing explicitly or charge recomputation.
+6. Inheritance/fidelity: old source identities plus generic arithmetic/log laws; exact runtime registers specified before writing code.
+
+Important hazards:
+- zCE's lexical mbn binding does not leave mbn in scalar13; comp_spec preserves other low registers. Reusing mbn requires an explicit shared lexical binding or another charged computation.
+- Current setupChainCaller overwrites0 with zC. Preserve input length explicitly before other summands, or assemble them in one expression; do not read overwritten0 as n.
+- Program family is indexed by n (syntax depth/budget). Completing this evaluator still does not price constructor/serialization or supply one input-independent machine.
+- Existing Cmd/Ex sizeOf resource theorems explicitly do NOT count construction time.
+- Existing wrapFn exports an output ARRAY, whereas this caller's result is scalar0. Arrays are preserved by the current caller, so a wrapper alone must not be advertised as serializing zC. Use the actual compiler-state theorem or add a charged scalar-to-output encoding if needed.
+- Existing prefix_driver_simulation_canonical already gives a scheduled family's bit-stack cost/output under its curve hypotheses; it explicitly excludes schedule evaluation and program construction. Do not duplicate it or promote its scope.
+- Full collector, round-cost certification and recovery remain separate even after a full production-exponent evaluator.
+
+Generic first consumer now specified: Ex.eFamFromWidthE(u,w,s,k,g,l) is exactly four additions/products around the original P=u/g+w and D=2g/k, using a computed ltop component l. No new AST or machine. Three laws in EFamArithmeticProbe: exact evaluator (sole opening of the expression), generic Bdd8(R+1)^2 from six BddR inputs, and an instance refinement to ECDLP.L65.eOf under eval(l)=ltopOf(...). First generic-law consumer is the actual zT top arithmetic; no cost conclusion is assumed. Assembly table: existing .add/.mul/.div/.lit; inheritance SB.B_add/B_mul/B_div, UCost.Bdd_mono, eval_le_of_Bdd, Nat.div_le_self. Default axioms/limits only. Probe remains unchecked until the serial gate finishes. Actual edge parameters and complete zT/zP combination follow only after this law checks.
+
+Actual family assembly prepared in EFamEdgeFragment.lean: edgeU and edgeW inherited from L72, setting size composed from lit Scn and XpE3, K/G/top width from registers5/6/12. eval_edgeEFamFromWidth rewrites the generic evaluator and existing eval_edgeU/eval_edgeW/eval_XpE laws, then the original family definitions agree definitionally. Hypotheses exactly name the scale and loaded width. This is an evaluation identity only; actual numeric envelopes and cost remain subsequent obligations. Fragment must be concatenated after the generic probe and checked after its success; it is not yet checked.
+
+Next gate: shared scaled-power intermediate bound. Structure Ex/Bdd; use SB.B_pow2/B_mul/B_lit/B_var and eval_pow2. Generic law over coefficient a, exponent c>=1, scalar register i and pow2 workspace t; assumptions c<=a, 2<=R, a*(2^sigma i)^c<=R. From positivity obtain a<=R and power<=R; sigma i<=2^sigma i<=(2^sigma i)^c, so c*sigma i<=a*power<=R. This bounds every existing pow2 component. No new expression/algorithm. First consumers: actual edgeU, edgeW, and Scn*XpE3. Owner Ex, upstream candidate; place in a shared low-dependency module upon integration so WidthCost can reuse it instead of duplicating its local powB argument. Then eFam numeric envelope is an instance of eFamFromWidthE_bdd using those three bounds and B_var for5/6/12. Fidelity: numeric envelope still requires numeric component output bounds; later uniform theorem must discharge them fromr<=n,L<=10n and exact loaded registers. Prepare scratch only during frozen audit; no result claimed before Lean success.
+
+Uniform consumer: use edge_chain_uniform_parameters unchanged to bound K,G, and K^2*Ltop by its polynomial W; K>=48 yields Ltop<=W. Let C=2000000*(n+1), X=40*n+4, J=3*(48+10*n)^8, W=10000000*(n+1)*X*(1+J)+20*n*J^4, R=C*X+J+W+2. Xs_X4_le and Xs_pos bound each actual U/W/S component by C*X. Then apply edgeEFamFromWidth_bdd_numeric at the exact loaded5/6/11/12 values. Existing cost_le_of_Bdd and a syntactic depth<=100 law yield a fixed polynomial source-cost envelope. This prices the expression after setup, not construction or the whole schedule. Opening edgeEFamFromWidth and pow2 for the single depth lemma is needed because no generic bound for this new composite exists; semantic proof remains by the evaluator law. Three declarations: uniform instance obligation, syntactic depth law, cost endpoint. No changed source formula or extra asymptotic hypothesis.
+
+zP source review (08:24 UTC): its final coefficient3*Kb^8+50 equals Gs+50 by existing Gs_eq. Reuse loadedG6 rather than computeK^8 again. Gm4 is definitionally G*G*(G*G), so compose existing multiplications. topSet outputs5..9=K,G,K^3,2G+1,K^G; it does NOT loadG^4. The source Wn is F.c*F.X(n)^4+F.c*(G*F.X(n)^3)+2*ell*Gm4. It is not Ltop and not the optimized widthK^2*Ltop; substituting those would change zP. Actual edge Wn requires cE r=10000000*(r+1), distinct from Uc/Wcn. Existing edge_chain_uniform_parameters already bounds this preciseWn. mbn must be explicitly computed/shared using existing mbnE, not read from stale13 after zCE.
+
+Next semantic component gate: Ex.zPFromComponentsE takes seven existing expression components ell,g4,w,mb,n,k,g and composes the exact five source terms; each log is .lett0(argument)log2E, using existing eval_log2E_lett/log2E_lett_bdd. The bound-variable update is scoped only inside each log and does not overwrite n in the caller. Generic evaluator is a law in Ex; source zP refinement is an instance obligation under seven exact component equalities. This refinement does not establish those equalities or any cost; concrete assembly and bounds must follow. Source Gs_eq justifies replacing3K^8 by suppliedG. New assembly is add/mul/lit/lett and existinglog2E only. First consumer is originalNetFamily.zP; no new syntax or replacement model. One evaluator lemma opens the composite, all later work uses it.
+
+zP Bdd assembly: seven components bounded byR. PutH=2R+65 so all five log arguments+1<=H. Existing log2E_lett_bdd then bounds their internal computations atV=8192(R+1)^3, since2H<=V. Log-plus-one outputs<=H byNat.log_le_self. The five terms are bounded byR²H,H,H,40H,(R+50)H; total=(R²+R+92)H<=V. Build generic Ex.zPFromComponentsE_bdd over those seven Bdd contracts; firstconsumer actualzP. Inheritance: Bdd_mono, B_add/B_mul/B_lit, log2E_lett_bdd, eval_log2E_lett, Nat.mul_le_mul. No logarithm treated asfree. This is a generic intermediate-value law, not concrete cost until actual componentcontracts and expressiondepth are established.
+
+Integration order after successful probes: new ECDLPScaledPowerCost imports FactoringAux.EngineMulBdd and owns generic scaled_pow2_bdd; ECDLPWidthCost imports it and replaces its local powB/edgeU/edgeW construction with two applications, preserving its theorem statement. ECDLPFamilyArithmeticCost can import ECDLPWidthCost directly instead of SetupChainCaller; append actual numeric and uniform cost laws. ECDLPZPArithmeticCost should import ECDLPExponentPolynomialCost (plus explicit original L60_Exp3 if necessary), own generic zP syntax/evaluation/Bdd and NetFamily refinement. Register both new modules, build WidthCost/FamilyArithmeticCost/ZPArithmeticCost together once, then review source/fidelity and remaining real-component zP contracts. Do not execute integration while frozen audit or any probe is running.
+
+Next actual zP input bound must include J^4 separately from W: ell=0 annihilates the2ellGm4 term, so W alone need not bound the computed Gm4. Use existing edge_chain_mbn_uniform bound20n+40nJ^4(W+1)+9. Proposed commonR at leastW+J^4+mbbound+10n+64. Runtime inputmap0=n,5=K,6=G,11=scale,12=width,307=ell. Explicit sharedmbn binding13 before body; adapt existingePolyE with scoped1/2/3/4 bindings andactualnodes828(r+1)XpE2. No code drafted for this assembly yet.
+
+Concrete zP input gate: existing Ex and NetFamily.Wn/zP. Generic fourthPowerE(g)=g*g*(g*g) matches Gm4; evaluator is sole opening, Bdd law uses B_mul and square<=fourth power viaNat.le_self_pow. edgeWnFromSetupE computes cE*XpE4 + G*(cE*XpE3) + (2ell)*G4. The middle product reassociates source cE*(G*XpE3) to reuse the scaled-power block; exact evaluator proves equality byring and subsequent cost must charge this expression. edgeZPFromSetupE plugs ell307,G4,Wn,mbn13,n0,K5,G6 into existing zPFromComponentsE. Family identities require exact loaded values; mbn13 must later be discharged with an explicit sharedmbnE binding. Generic laws belong in Ex; Wn/zP refinements are instance obligations. No cost claim until concrete Bdd contracts are proved. Scratch probe must run after frozen audit, one Lean at a time.
+
+Wn numeric instance sketch: from exact evaluated sum U+G*S+(2ell)*G^4<=R andG>=1, obtain each nonnegative summand<=R. U=cE*X^4 givescE<=R and2<=R; X>=1 givesS=cE*X^3<=U. G^4<=R givesG<=R; positivityG^4 gives2ell<=its summand<=R. Apply scaled_pow2_bdd toU/S, fourthPowerE_bdd toG4, andB_mul/B_add for the remaining original arithmetic. This discharges intermediates from an output bound plusG4, not from an assumed runtime. Firstconsumer actualzP commonR; exact source identity plus existinguniformWn/Gbounds will discharge the numeric premises. New declaration is an instance obligation inL72, no newmodel.
+
+Actual zP uniform endpoint gate: existing edge_chain_uniform_parameters and edge_chain_mbn_uniform provide level<=10n,G<=J,Wn<=W,mbn<=M=20n+40nJ^4(W+1)+9 forr<=n,L<=10n. TakeR=W+J^4+M+10n+64. K<=G<=J<=J^4<=R; G^4<=J^4<=R. Exactloadedregisters0/5/6/11/13/307 instantiate Wn numeric and fourth-power laws, then generic zPFromComponentsE_bdd yieldsBdd8192(R+1)^3. Single syntactic depth lemma opens actual zP composite, log2E and pow2 to establishdepth<=100; existingcost_le_of_Bdd then givesfixedpolynomial sourcecost. Three declarations: concrete uniform instance, depth law, cost endpoint. The mbn13 premise remains explicit and must be removed by the following sharedmbnE binding; no claim yet for full setup/caller or whole exponent.
+
+Shared mbn gate: edgeZPSharedE(r,l)=.lett13(mbnE48 l 0 12 13)(edgeZPFromSetupE r). Existing NetFamily.eval_mbnE_family and eval_lett discharge the mbn13 value premise under the loaded width; Function.update_of_ne preserves0/5/6/11/307. Uniform cost uses edge_mbnE_cost_uniform + concrete edgeZPFromSetupE_cost_uniform in the updated environment. IMPORTANT correction: actual Ex.cost(.lett) is componentcost+bodycost+12, as already used inedge_zCE_cost_uniform; no separate value-copy overhead in this source model. Bit-copy simulation remains separate. BoundU+12M+100n+110+Pz, withU fromexistingmbnE theorem andPz fromactualzP endpoint. Two instance endpoints, no new primitive or cost assumption; no preloadedmbn premise survives. Loaded setup parameters and indexed syntax construction remain explicit separate obligations.
+
+ePoly adapter gate: use existing NetFamily.eval_ePolyE_family and ePolyE_bdd, do not rederive polynomial/log formula. Actual nodes expression828(r+1)*XpE2 reads scale11 and is definitionallynodesE aftereval_XpE. Scoped bindings1=K5,2=G6,3=mbn13,4=computednodes adapt the existing evaluator's0..4 layout; input0 staysn. Two semantic instance laws: actualnodes and adapter; evaluator assembly uses foureval_lett rewrites and existingfamily theorem in the updatedstate. This is semantics only untilnode Bdd andbound preservationunderbindings are proved. mbn13 stillexplicitshared-inputpremise, laterdischarged by fulloutermbn binding. No newpolynomial formula or algorithm. Prepareprobeonly, queued aftercurrentsharedzPprobe.
+
+ePoly numeric adapter cost gate: use existingePolyE_bdd over updated0..4 state. Scalar0/5/6/13<=R and actualnodevalue828(r+1)*(2^sigma11)^2<=R suffice. Sharedscaled_pow2_bdd provesnodeintermediates; positivityofnodevalue givesR>=2. Four B_lett applications preserve0 andload1/2/3/4; bodycontract is existingePolyE_bdd, not newarithmetic. Liftinputbounds to512(R+1)^2 with Bdd_mono. A singledepthlemma<=100 pluscost_le_of_Bdd givespolynomialsourcecostincludingallfourbindings. Threeinstance/depth/endpointlaws; exactactualparameteruniformboundswillbe suppliedwhencombiningfullbody. No runtimepremise or changed ePoly formula.
+
+Complete exponent assembly gate: Structure Ex with eval/cost, existing ProductionExplicitExponent=16*(zT+zC+zP)+127. Compose eFamFromWidth and ePoly adapter by add, chainMaxE with checked budget by add, actual zP by add, then mul16/add127. Shared outer lett13 computes mbnE once. Existing component evaluator laws and eval_lett are the only semantic dependencies; exact width and setup premises remain explicit. Instance body endpoint first, then shared endpoint. Inheritance: eFam by eval_edgeEFamFromWidth; ePoly by eval_edgeEPolyFromSetupE; chain by edge_chainMaxE_budget_eval; zP by eval_edgeZPFromSetupE; mbn by eval_mbnE_family; arithmetic by eval. No new algorithm, no changed source. Sole opening of the new composite is this evaluator lemma; original exponent closes definitionally. Cost must charge add right-values and mul operands per Ex.cost, not merely sum component costs. Full setup and uniform cost follow separately; no solver or breakthrough claim.
+
+Full body cost identity: unfold only new edgeExponentBodyE and Ex.cost constructors, retaining component cost/eval opaque. Three inner additions charge2p+2c+2z+36; multiplication by16 charges38*(f+p+c+z)+9; final addition127 charges267. Hence total component costs+2p+2c+2z+38*(f+p+c+z)+312. This exact model identity is a law of the new composite, not an asymptotic bound. Ring closes arithmetic; later endpoint replaces component costs and values by existing uniform bounds.
+
+Setup interface extension gate: existing setup_width_prefix_spec proof already establishes5=K,6=G,11=sOfn before final width loader, and get6 preserves them. Rename its single proof to setup_width_prefix_full_spec, append these exact equalities after its cost conclusion. Preserve original setup_width_prefix_spec statement by projection from the strengthened theorem, avoiding rederivation and keeping all callers compatible. New full evaluator consumer uses extra equalities to remove preloaded parameters. No command change, no runtime-bound change; inheritance get6/h55/h56/h511. Probe strengthened theorem and compatibility projection before integrating.
+
+Compiler connection gate: existing VB/comp_spec and mbnE_vb/chainMaxE_vb own compilation. Show complete expression VB t for913<=t and14+3d<=t by those two laws and structural VB reduction of fixed arithmetic components (sole opening for register resource contract). Instantiate t=max913(14+3d). Existing complete evaluator plus comp_spec yields exact output and sourcecost upper bound, with source cost still explicit until uniform theorem. Setup-state evaluator endpoint applies setup_width_prefix_full_spec and eval_edgeExponentSharedE; no new command semantics. These are resource instance and semantic endpoints; neither claims a polynomial bound from syntax size.
+
+Complete command assembly: setupExponentCaller=seq setupWidthPrefix (comp sharedExponent output0 t), t=max913(14+3ellOfn). Existing compiler contract preserves arrays and bounds commandcost by sourcecost; run_seq_of_results adds1. Exact result isProductionExplicitExponent, cost bound remains pre.cost+sourcecost+1, explicitly not yet uniform. This sole run composition uses no new machine/primitive.
+
+ePoly uniform endpoint gate: choose J and M from existing chain parameter and mbn bounds, N=828*(n+1)*(40*n+4), R=J+M+10*n+N. Existing Xs_X4_le and Xs_pos bound X² by40n+4; coefficient monotonicityr<=n bounds nodes byN. K<=G<=J; inputL<=10n; mb<=M. Instantiate checked numeric ePoly Bdd theorem, then cost_le_of_Bdd/depth100. Two instance/endpoint declarations; no new runtime assumption and no changed ePoly formula. Separate N avoids rederiving Wn arithmetic merely to absorb a smaller term.
+
+Total-cost missing value gate: full arithmetic cost needs chainMax value, not only its cost. Use existing generic chainMax_le as stated. Its W0 input may be chosen W: weighted sum23^d*a+24^d*b<=24^d*(a+b)<=24^d*W follows from existing weighted budget and23<=24. Bound its level clause by division<=numerator, log<=argument, N+2G4<=W. Bound base clause likewise. Thus Y=14W+7+(G4+9)*(W+mb+2G+65)+W+2*(mb+K0+65). Generic law over original chainMax in Factoring.Aux, not re-prove chain recursion. First consumer actual edge chain value needed by fullbody cost. No new chain algorithm, no runtime premise. Assembly probe must compile before instance endpoint.
+
+Full body uniform endpoint: instantiate existing f/p/z Bdd and cost bounds, use eval_le_of_Bdd for values; instantiate chainMax_value_polynomial with W,J,actualmb, then monotonicitymb<=M givesVc. Existing edge_chainMaxE_cost_uniform givesCc. Rewrite sole exact bodycost law and combine inequalities to Cf+Cp+Cc+Cz+40(Vf+Vp+Vc+Vz)+312. This is loose fixed polynomial in outer budgetn; no changed assumptions and not asymptotic attacktime. The factor40 safely dominates the38/40 arithmetic coefficients.
+
+Shared full exponent uniform cost: same body envelopes in state tau=update sigma13 actualmb; Function.update_of_ne preserves setup registers. eval_mbnE_family gives computedmb; edge_mbnE_cost_uniform givesU+12M+100n+98. Exact let cost adds12. Apply fullbodycost bound in tau, sum to U+12M+100n+110+bodybound. Instance endpoint, no new primitive/assumedruntime. Setup composition follows via existing setup_exponent_caller_spec and strengthened prefix bounds.
+
+Setup uniform endpoint: actual prefix state suppliesallloadedfields toshareduniformcost (L=n); prefixfullspec supplies original P+Q+T+Ww+5; setup_exponent_caller_spec composes with+1. Sum exactlyP+Q+T+Ww+6+sharedbound, preserving outputandarrays. No newrun proof or changes to commands. This is polynomial source/commandcost only; constructionandbit simulation remain separate.
+
+Correction after source search: ECDLPTopLoaderCost.topSet_scheduled_cost ALREADY proves subexponential actual topSet cost along ellOfn using original uni_exp/lvlV envelope. Do not optimize loader merely to demand polynomial where subexponential suffices. Extract its numeric-envelope argument into topSet_scheduled_envelope with same quantifiers k>=1,existsC,foralln,5*((64*(lvlV(Kb48ellOfn)+1)^3)^5+2)+1<=C*2^(n/k). Preserve existing topSet_scheduled_cost as endpoint from topSet_spec+envelope. Existing proof is moved, not rederived; fullsetupcost theorem can consume numericT envelope directly. Inheritance uni_exp'shV/hZ, pow_absorb, topSet_spec. No program change. Prior last-turn gap was polynomial only, not absence of scheduledsubexponential theorem.
+
+Polynomial absorption gate: structure Polynomial Nat (Mathlib), not a new syntax. Missing generic numeric bridge p.evaln<=p.eval1*(n+1)^p.natDegree follows from eval_eq_sum_range and Finset.sum_le_sum, each exponenti<=natDegree. Apply existingECDLP.L80.poly_subexp as stated to getforallk>=1 existsC foralln p.evaln<=C2^(n/k). Generic law inPolynomial namespace/upstreamcandidate. Full arithmetic envelope will be one Polynomial Nat composed from existingnumericformulas; eval laws identify it without expanding coefficients. No computationalfeasibility claim about constructing gigantic coefficients; polynomial onlyproof-levelcostbound.
+
+Polynomial representation gate: setupExponentPolynomial is the existing full cost envelope with loaderT removed, allother terms composed in Polynomial Nat using X for inputlength. PB is explicitly its definition(64*(4V²+1)^3)^100. A single eval identity (eval_add/mul/pow/natCast/X) identifies this proof-level polynomial with the existingnumericbound. It neither changesmachine nor runtime model. Fullcommand estimate<=poly.evaln+T; combine nat_eval_subexponential and topSet_scheduled_envelope with samek, addcoefficients. Statement quantifies allr<=n/allstatesinputn and preserves exactoutput/arrays. Source construction/bitcost and collector remain excluded.
+
+Eval-identity proof repair: keep original single polynomial definition and theorem statement, introduce local numeric and polynomial intermediate names, prove each local eval equality using only current constructor laws and prior equalities. No twenty new theorem/definition wrappers. Final change matches same component assembly and rewrites their eval laws; do not recursively expand all polynomial lets. This implements the existing proof sketch with shared intermediate results, unchanged hypotheses/limits.
+
+Further repair evidence: local intermediate evalequalities now close; remaining recursion is definal equality checking the single flat nested-let polynomial at finalchange. Represent its existingnumericcomponents as named proof-level Polynomial Nat definitions in SetupExponentPolynomialData, in source dependencyorder. Each is one existing costcomponent, not a new algorithm/structure/certificate. Keep one evaluator theorem with local proof steps; no repeated top-level proof family. Explicit noncomputable applies only Mathlib polynomial bound object, not setup/evaluator command.
+
+Alternative after repeated eval-definitional recursion: bypass Polynomial representation entirely for fullconsumer. Existing AlongScheduleSubexponential already has multiplication closure and PrimeHowellBitCost.alongScheduleSubexponential_add. Add generic constant/input/power closure in same predicate's owner scope using existing Polynomial.nat_eval_subexponential for Cc/X and multiplication induction for fixed exponent. Then compose numericbound functions directly. This is not a new predicate or algorithm; avoids gigantic polynomial definitional equality. Oldpolynomialprobes remain rejected scratch only. First consumer fullsetup numericenvelope.
+
+
+## Follow-on compiler and syntax resources
+
+The frozen exponent batch passed the full audit at 833c1f9126ec70620947aedd4338dbca74831c51 (2347 declarations, 36 named additions, eight equations, zero removals). The following resource batch is subsequent work and has standalone checks only until its own full audit.
+
+Post-audit scalar wrapper gate: existing Copied.PLib.wrapDec/run_wrapDec transfers source scalar0 into machine memory0 (not integer bitstring serialization). Generic steps_wrapDec_le and sq_bound yield(preK+costK+7)*(len+kmax+srcCost+1)^2; layOf(s,0), Cmd.nvars/narrs/kmax_le_sizeOf give coefficient12*sizeOfs+135 andlen+S+srcCost+1. Generic wrapper cost law ownerPLib, no specialized reproving. Concrete setup exponent raw-memory endpoint follows run_wrapDec and setup_exponent_caller_spec atSt.initxs; indexedsyntaxfamily, no fixed universalconstructor or serializedoutput claim. Prepare scratchprobe only while frozenaudit runs; queue one Lean aftergate finishes. Source theorem setupwholecost alreadychecked; numericprogramsize and construction/bitserialization remain open.
+
+Next resource gate (scratch whileauditfrozen): existing Ex.comp_sizeOf_le alreadyboundscompileroutput, do not reprovecompiler. Missing sourceinput size is recursivechainMaxE/mlE. Two one-step bounds expose only one constructor layer, retain eLevE/LnE/recursivechild as opaque components. chain step adds<=20b+100; mlEstep adds<=2Gs^4+10vL+10b+100. OwnerFactoring.Aux/Ex, genericK0,d,registers,logarithm. Lateruniformboundsmustboundcomponentliteralparameters anditerate recurrence; neither newlawpricesconstruction. Firstconsumer completecaller size bridge applies existingcomp_sizeOf_le andCmd.seq.sizeOf_spec, retainingactualexpressionsize/prefixsize. No newalgorithm or machine model. Queueafter scalarwrapper; do notreportuntilEXIT0.
+
+Fixed level syntax gate: existing LP, eBrE/ePolyLE/eLevE/LnE expression constructors. NumericR bounds literalparametersK,G, registers vl/vM and logarithm syntaxsize. Existing naturalpower monotonicity boundsK³,G³,G⁴ andG*G³ by(R+1)^4. Component size endpoints Ln/eBr/ePoly<=1000(R+1)^4 andeLev<=3000(R+1)^4 byexistingconstructor size laws, keepingLn/ePoly opaqueineLevconsumer. One opening percomponent forsyntax size; theseare resource laws, neverconstructiontime. Recursivesize step firstconsumer, thenruntimewrapper cost. Draft onlyuntilserialcheck.
+
+Recursive syntax assembly gate: chainMaxE_size_polynomial overcommonR boundsalllevelK/G, currentvl/vM, scratchb+3d, logsize. Existingpending eBr/eLev/Ln resource laws andone-stepchainlaw give(d+1)*5000(R+1)^4 by structuralinduction, no recurrence semantic reproof. mlE analogousscratchb+2d and(d+1)*2000(R+1)^4. Childbudget follows b+3+3d=b+3(d+1) or b+2+2d; componentliteralGs^4 boundedby(R+1)^4. Firstconcreteconsumer uniformKb/GsbyexistingKb_mono/Gs_mono withK0=48 anddepth<=ellOfL. Theseare syntaxresources, notconstructorcost. Preparefragmentandqueueafterlevelsyntaxpass.
+
+Uniform syntax endpoint gate: logarithmbudget expression size<=2budget+50000 bysingleconstructoropening. ForL<=10n letJ=3(48+10n)^8,R=J+30n+2*(380+66(n+1))+50014. Existingedge_chain_uniform_parameters atarity0 supplieslevel/Gbounds; Kb_mono/Gs_mono andK_le_G boundeveryj<=ellOfL byJ<=R. R coversregisters12/13, scratch14+3ell (also13+2ell), andactualbudgetlogsize. Applypendinggenericchain/ml syntaxbounds thenell<=10n toobtain(10n+1)*5000(R+1)^4/(10n+1)*2000(R+1)^4. No assumptionofconstructorcost; exactsameexpressions. Genericlogsyntaxlawupstreamcandidate,uniformboundsinstanceendpoints. Queueafterrecursiveproof.
+
+All five probes now pass with standard axioms. The recursive base case uses Nat.one_le_pow after positivity failed; no statement or limit changed. Generic syntax laws remain upstream candidates in Factoring.Aux; concrete scheduled laws instantiate them. Numeric syntax size does not price construction. Scalar output is raw memory, not serialized bits.
+
+
+## Complete expression size assembly
+
+ existing Ex syntax, sizeOf constructor laws; fixed eFam/ePoly/zP components each <=100000000(r+1)+10sizeOf(log2E)+10000 by their single defining constructor expansion, leaving log2E opaque. This is linear in r plus a fixed syntax constant. mbnE size <=mlE size+vN+100. Combine existing edge_chainMaxE_size_uniform and edge_mlE_size_uniform; exact shared/body constructor layers add <=200. Owner generic mbn law Ex; fixed component instances L72; uniform assembly TensorBoundaryBounds. Reuses recursive bounds as stated, no new recurrence or runtime assumption. First consumer full compiled caller resource bound, not constructor runtime.
+
+Six laws passed standalone with standard axioms. The final bound is (10n+1)*7000*(R+1)^4+300000000*(n+1)+30*sizeOf(log2E)+30400, with the existing polynomial R from the recursive syntax bound. The fixed log2E syntax size is independent of input. This bounds the expression only; setup-prefix and construction costs remain separate.
+
+
+## Setup and complete compiled size
+
+ only edgeL0v r syntax varies with r; cset sE/ellE/kbE307, copy31643 and topSet43 are fixed commands. Leave their sizes opaque as a fixed additive constant. Bound edgeL0v by10000000(r+1)+10000 using single syntax expansion; apply existing comp_sizeOf_le atd12,t1000, then Cmd.seq.sizeOf_spec foractualprefix. No expansion offixedloaders and no inferenceaboutconstructorcost. Finally instantiate existing setupExponentCaller_size_le with full expression bound and ellOfn<=n.
+
+Three laws passed standalone. The final compiled size bound is C+1000W(1001+9W)+1000E(914+3n+9E)+1, with fixed C, linear W and previously checked polynomial E. Automation on the large fixed constant exceeded elaboration recursion; explicit Nat addition/product monotonicity closes the same bound without increased limits. This counts syntax resources only.
+
+
+## Compiled scalar wrapper execution rate
+
+ existing AlongScheduleSubexponential with const/input/add/mul/pow closure. Numeric size envelope uses existing polynomial components W,J,R,E and fixed setup syntax constant; introduce named numeric components only for sharing (same bound, no algorithm change). Explicit closure terms prove rate, then existing setupExponentCaller_size_uniform supplies pointwise size. Wrapper consumer combines this rate and setup_exponent_caller_subexponential at3k with existing steps_wrapDec_le_size; square plus coefficient gives exponent3, using existing mul_div_mul_le. Output correctness inherited setup_exponent_wrapDec_value. Indexed command family only, no construction/serialization claim.
+
+Both laws passed standalone with standard axioms. The size rate composes existing add/product/power closures. Execution applies size/input/source rates at3k, then the existing square wrapper bound and mul_div_mul_le. The output is the exact ProductionExplicitExponent in raw memory0; no bitstring encoding or constructor cost is claimed.
+
+
+## Scalar wrapper bit-simulation cost
+
+ fullP_spec computes outOf(final memory), whose length is memory0 and bits test memory(i+1)nonzero. For wrapDec memory0 is exponent; therefore this is NOT binary encoding of exponent. Prove cost only for this literal fullP wrapper, no outputserialization claim. Missing generic lits_wrapDec bound <=20+6S+(S+2)S uses existing lits_pro_le/lits_compile_le/Cmdresources and max; fullP cost then applies existing theorem atsize/step/input rate5k, resource quadraticE² times timecubeE³, absorbE^5 via mul_div_mul_le. No simulator reproof or altered model.
+
+Both laws passed standalone with standard axioms. The bit cost applies fullP_spec without changing its output convention. This is explicitly a cost-only endpoint and does not encode the exponent in binary.
+
+
+## Resource batch validation and fidelity
+
+The six resource modules contain 28 named laws. Each passed standalone checking with standard axioms; the final focused build passed 9,751 jobs. The frozen full-project audit at 78503e2f3039f4e475567138ac5074eb7d0fb487 passed 2,378 declarations with zero trusted exceptions: 28 named laws and 3 generated equations added to the previous 2,347, with no removals. All 17 archived logs passed SHA-256 round-trip verification. The preceding frozen exponent batch passed 2,347 declarations with no removals.
+
+| Claim | Endpoint | Scope and inheritance |
+| --- | --- | --- |
+| Full command syntax has a polynomial bound | setupExponentCaller_size_uniform | Original numeric syntax; comp_sizeOf_le plus fixed prefix and recursive expression bounds; no constructor runtime |
+| Scalar wrapper returns the exact exponent with subexponential steps | setup_exponent_wrapDec_subexponential | Indexed command family, raw memory0; run_wrapDec and steps_wrapDec_le_size |
+| Literal fullP wrapper has subexponential bit-stack cost | setup_exponent_fullP_cost_subexponential | fullP_spec cost projection only; output is outOf of memory, not binary exponent encoding |
+
+Generic syntax and compiler laws are upstream candidates in their existing Factoring.Aux/Ex/PLib namespaces. Study endpoints instantiate those laws and existing schedule bounds. No new machine model, custom axiom or raised proof limit is introduced. The prior source setup and exponent evaluator are unchanged.
+
+
+## Concrete interval coverage and encoding components
+
+Structure above: Nat powers/minimum, Finset interval/image, ZMod representatives, the existing scalar compiler and ECDLP.L80 bit commands. Coverage is the existing A=0 canonical-dilation theorem over prime fields; other curves are not covered by this endpoint.
+
+Theorems used as stated: minimalIntegralRoot_eq, pow_nthRoot_le, lt_pow_nthRoot_add_one, Finset.card_image_iff, ZMod.val_natCast_of_lt, canonical_threshold_power_bound_of_scale, zmodCanonical_oneTwelfth_machine_coverage_and_draws, outLen_le, bitsC_run and oneA_run. The earlier draft root-envelope and eventual-prefix statements duplicated existing laws and were discarded before execution.
+
+Objects and assembly: B=nthRoot(r+1)(p-1)+1, T=image(cast)(Icc 1 B). Existing adjacent-power inequalities identify B with the collector's least covering root. Positive-interval cardinality and representatives follow by injectivity of the cast below p. Positive admissible arity bounds the production exponent below field size; this supplies interval/arity/field bounds. The coverage endpoint applies the original theorem to these premises and retains all its curve, characteristic and nonsingularity hypotheses.
+
+| Operation | Inheritance | Kind and owner |
+| --- | --- | --- |
+| Root specification | Mathlib nthRoot inequalities | Generic Nat law |
+| Collector root identity | minimalIntegralRoot_eq | Instance endpoint |
+| Interval cardinality/values | card_image_iff, card_Icc, val_natCast_of_lt | Generic ZMod law |
+| Numerical coverage conditions | Existing exponent lower bound and power/interval laws | Study instance obligations |
+| Coverage and draw allowance | zmodCanonical_oneTwelfth_machine_coverage_and_draws | Study endpoint |
+| Exponent value rate | outLen_le plus checked scalar wrapper bound | Study endpoint |
+| Output representation | bitsW_eq_ofFn, testBit_numCells, valL_bitsW | Generic PLib laws |
+| Initialized bit command | seq(oneA 60)(bitsC dst source), existing execution laws | Generic L80 composition |
+
+The 13 named laws passed standalone checks with standard axioms. The focused integrated build passed 9,752 jobs. The frozen full-project audit at 03b9b74cdc540c11e273d6c1b2a5b5bdabf7847b passed 2,394 declarations with zero trusted exceptions: 13 named laws and 3 generated equations added to the previous 2,378, with no removals. All 13 archived logs passed SHA-256 round-trip verification. The prior resource audit passed 2378 declarations at 78503e2f3039f4e475567138ac5074eb7d0fb487. Root construction time, schedule evaluation, complete collector/recovery execution and expected runtime are excluded. Initialized bits use a preloaded width and do not set the output-array length; fixed-width output representation is not a canonical integer serializer. No full ECDLP claim.
+
+The combined coverage proof initially needed its power base made explicit (2^10 rather than an inferred base for 1024); the statement and proof limits were unchanged. Generic Nat/ZMod/PLib/L80 laws are upstream candidates in those owning namespaces.
+
+## Checked array label parser and selected-position refinement
+
+ generic upstream candidate over Factoring.Aux.iterF and Trial.valFrom, then Ex expression instance. Existing laws: valFrom_append_single, List.range_succ, Ex.eval_bitRd; compiler execution will inherit Ex.comp_spec later. Missing law is iteration over mapped range = Horner fold; no matching source law found. Sketch: successor iterF -> induction hypothesis -> valFrom_append_single. Open iterF once in that generic bridge because no fold characterization exists. Expression joins iter, add, mul, bitRd; width and offset are scalar registers, x/y distinct loop binders. Its semantics inherit eval constructors and bitRd; only loop-body register substitution is new. Inheritance: list step range_succ/map_append; Horner step valFrom_append_single; arrays eval_bitRd; machine compilation pending comp_spec; cost pending. Both laws generic upstream candidates, no curve hypotheses. Fidelity: numeric forward scan only, not framing/sign/collector or runtime proof. Probe first, integration/audit later.
+
+Compiled forward scan endpoint: apply Ex.comp_spec to the existing forwardBits expression, discharge VB by constructor laws, rewrite value using eval_forwardBits. Preserves arrays and low nonoutput registers via Wr. Cost remains Ex.cost, not yet a numerical/asymptotic bound. No new compiler proof.
+
+Forward scan cost step: reuse valL_lt and valFrom_reverse for all prefix-state bounds; no accepted-coordinate assumption. Generic iterF bound inherits prior range bridge. Open source cost once in generic forwardBits cost law; existing cost_le_of_Bdd requires more intermediate certificates and gives a weaker bound. Exact body accounting yields <=10*s+2*j+48, plus5 loop charge; sum_le_sum and sum_const yield 16+width*(10*2^width+2*width+53). This is the existing unary source/compiled cost model, not a new bit-stack bound. Offset influences address but source rd cost is defined constant after index evaluation. Owner upstream Factoring.Aux.Ex. Compiler endpoint inherits prior Wr and transitivity. All arrays arbitrary, rejected coordinate values included.
+
+Collector-width cost endpoint: use existing ECDLP.L102.pow_size_le as stated (2^sizeB<=2B+1, includes B=0), replacing only exponent in compiled_forwardBits_cost. Result16+sizeB*(20B+2sizeB+63); no new size theorem. Next format simplification: whole point chunk is x bits followed by sign, so its big-endian value is canonicalLabelNat; use valFrom_append_single and endian bridge, rather than independent sign extraction algorithm. This semantic format law alone does not certify strict framing or coordinate rejection.
+
+Strict sized-label parser gate: generic Ex composition checkedSizedValue k len limit v e = ifEq(var k)(var len)(lett v e (ifLt(var v)(var limit)(add(var v)1)0))0. Owner Factoring.Aux.Ex, upstream candidate; parameters e and scalar registers. Existing ifEq/eval_ifEq provides length guard, lett evaluates e once, ifLt range guard; success label+1, failure0. Required limit!=v so binding preserves limit. Missing generic evaluation/cost law for this composition; opening once justified no existing combined law found. Cost chain: <=16 equality tests +12 let +24 range/success = cost(e)+52, regardless rejection. Compiler endpoint uses comp_spec+VB, then forwardBits laws. Input length is supplied scalar metadata; relation to actual stored array length/transcript still required, cannot claim end-to-end framing. Fidelity: checked scalar-length and numeric limit contract, no collector or bit-stack result.
+
+Arbitrary-block decoder gate: existing decodeCanonicalLabel_append_sign handles nonempty blocks; List.reverseRecOn exhausts all lists, and malformed length reduces via decodePointChunk. Missing format law is mapFin.val decoder = length-guard then whole-label range-check. Owner MachineLabelBridge, quantified all B,width,bits. No cost claim from this law. Then array/list refinement assumes actual len scalar=bits.length and each in-range cell nonzero iff corresponding Bool; ext_getElem/map_range gives exact scanned list only on accepted length. Compile via compiled_checkedForwardBits and rewrite output; cost unchanged. Source content representation is a hypothesis, not runtime normalization or unpriced conversion.
+
+
+Integration inventory: MachineLabelParserCost 19 laws; ECDLPArrayDecoderCost 4; MachineCollectorSelection 2. All standalone checks and focused integrated build (9,695 jobs) passed; The frozen full-project audit at aeed5c46c8347c72998c755fc7ed72f7372e066e passed 2,423 declarations with zero trusted exceptions: 25 named laws and 4 generated equations added to the previous 2,394, with no removals. All 17 archived logs passed SHA-256 round-trip verification. Array/list representation and scalar metadata are explicit hypotheses, not implementations. Selector runtime remains unbounded. Generic laws in Factoring.Aux/ECDLP namespaces are upstream candidates; compiler execution inherits Ex.comp_spec; list semantics inherit valFrom_reverse/append_single; size envelope inherits L102.pow_size_le; arbitrary-array decoder inherits eval_cost_normA and bdd_valE. No field-specific algebra is reproved.
+
+## Whole-witness parser integration (2026-12-02; full audit passed)
+
+The new command reads the actual input length, requires n blocks of k bits,
+parses each block, writes encoded labels into a distinct output array, then scans
+for rejection. At k=width+1 and limit=2B it agrees with decodeMachineLabels.
+Accepted labels are stored as value+1; zero is rejection. This is parser
+correctness and source-machine cost, not relation discovery or solver correctness.
+
+Instance gate: structure Ex/Cmd/St/Wr and existing list decoders. Existing laws
+comp_spec, run_seq/run_ifZero, loop_inv/loop_cost_le, checkedForwardBits decoder,
+and List take/drop provide the assembly. Missing components were only metadata,
+indexed blocks, output invariant, scan, guard and representation bridges. They
+were checked standalone before integration; no fresh compiler or curve proof.
+Dependency order: generic command laws and block contracts, then representation
+endpoints. Generic laws are upstream candidates for Factoring.Aux and the shared
+decoder library. No new limits or trusted tactics. Toolchain remains Lean 4.35.0
+with unchanged lake-manifest.json dependency pins.
+
+| Claims / declarations | Kind, owner, count | Contracts and inheritance | Verification |
+| --- | --- | --- | --- |
+| cost_arrayLabelParser, eval_arrayLabelParser_decoder, compiled_arrayLabelParser_decoder | Generic law and instances, MachineLabelMetadata, 3 | Actual cell0 length, array representation, distinct scalar binders; checkedSizedValue/forwardBits/comp_spec | Standalone passed; focused build passed |
+| decodeCanonicalLabel_some_length; decodeMachineLabels_some_lengths/some_block/of_blocks/iff_blocks/exists_iff | Generic decoder laws, MachineWitnessBlocks, 6 | Exact arity*(width+1) length and indexed blocks; recursive decoder, List.ofFn | Standalone passed; focused build passed |
+| indexedLabel; Wr.seq_write; write loop; allLabelsValid; checkedLabelArray; input-length guard; guardedLabelArray laws | Generic machine laws, MachineWitnessParserCost, 21 | Compiler frame, loop invariants, sequential costs, distinct input/output arrays for semantic composition | Standalone passed; focused build passed |
+| indexedLabel_decoder, guardedLabelArray_decoder, guardedLabelArray_decoded_output | Representation instances/endpoints, MachineWitnessParserRefinement, 3 | scalar0=width+1, scalar2=2B, scalar3=arity, actual cell0=bits.length, nonzero input cells encode bits, distinct arrays | Standalone passed; focused build passed |
+
+For k=initial scalar0 and n=initial scalar3, guarded command cost is at most
+`n*(105+k*(10*2^k+2*k+59+4*n)+1)+65+31*n+2*k*(2*n+6)`.
+This charges the length-check multiplication and includes rejected inputs.
+Accepted output has cell0=n and cell(i+1)=labels[i].val+1 for i<n. All nonoutput
+arrays are preserved. No promise is made for cells beyond n or rejected output.
+Zero arity, B=0 and malformed lengths are covered without additional assumptions.
+
+Assembly and inheritance: Ex.ifEq compares stored length with n*k; Cmd.seq joins
+its compilation, Cmd.ifZero rejection, the write loop and compiled positivity
+scan. Wr supplies low-register/array preservation; the loop supplies metadata and
+prefix cells. Refinement uses List.getElem_take/drop and the existing block
+parser theorem, then decoder block contracts. Definitions are opened only at
+composition boundaries to apply those laws. Classical.choose appears solely in
+the semantic existence proof, never in the machine; no conversion is executed.
+
+Fidelity: the 33 unique named laws establish this parser's contracts under the
+stated representation, not the collector's runtime or bit-stack complexity.
+Finite selected-position search runtime, relation-machine complexity, complete
+overhead, solver correctness and seed-independent runtime remain open. No
+measured speedup or subexponential ECDLP theorem is claimed. Frozen full-project proof gate, declaration delta and archive receipts passed as recorded below.
+
+Focused build receipt: `lake build MachineLabelMetadata MachineWitnessBlocks MachineWitnessParserCost MachineWitnessParserRefinement` passed 9,675 jobs, EXIT0 (witness-integrated-build.log/status). Full frozen audit passed as recorded below.
+
+The frozen full-project audit at 29941e191783c171358d39b2b034ae1e3f5daf54 passed 2,463 declarations with zero trusted exceptions: 33 named laws and 7 generated declarations added to the previous 2,423, with no removals. All 15 archived logs passed SHA-256 round-trip verification.
+
+## Tagged-answer and accepted-position integration (full audit passed)
+
+Structure: existing Factoring.Aux Ex/Cmd/St/Wr and ECDLP.L116 collector predicates.
+Source-first assembly: canonical none=[false], some=true::witness.bits; payload copying, tag checking, strict witness parsing, and scanning precomputed acceptance flags are separately charged.
+Existing laws: comp_spec, Cmd.loop_inv/loop_cost_le', nColl_take, nColl_pos, posAlg_acc, Nat.count_succ/count_strict_mono, and prior guardedLabelArray contracts.
+Missing generic components were first checked in standalone probes; integrated generic commands remain upstream candidates for crypto-lean. Collector endpoints are instances over explicit array/history representation.
+Dependency order: tagged command cost -> tagged semantic refinement; flag count and shared prefix-representation law -> accepted positions. Factor-base cost specializes the prior parser bound.
+Shared count_flags_eq_nColl_take replaces the three repeated predicate/count conversions; endpoints inherit the existing nColl/posAlg laws without redoing nth proofs.
+Inheritance: array/scalar frames from command contracts; count increments from Nat.count_succ; unique position writes from count_strict_mono; canonical decoding from guardedLabelArray_decoder; final positions from existing posAlg_acc/nColl_pos.
+Fidelity: canonical encoded answers only, not malformed-input tri-state classification. Flag production, relation-oracle runtime, and bit-complexity costs are excluded. Source scan bound 11*N+9 includes initialization and count header. No full ECDLP runtime claim.
+Verification: standalone predecessors and integrated build passed; full axiom audit passed as recorded below. No limit increases or new axioms.
+
+- MachineTaggedAnswerCost: `run_payloadCopyStep`, `payloadCopyLoop_cost`, `payloadCopyLoop_output`, `copyTaggedPayload_cost`, `copyTaggedPayload_output`, `eval_successfulAnswerTag`, `cost_successfulAnswerTag`, `compiled_successfulAnswerTag`, `taggedLabelArray_flag`, `taggedLabelArray_cost`, `taggedLabelArray_success_state`.
+
+- MachineTaggedAnswerRefinement: `machineAnswerDecoder_some_isSome`, `guardedLabelArray_machineAnswer_decoder`, `taggedLabelArray_cons_decoder`, `taggedLabelArray_machineAnswer_decoder`, `copyTaggedPayload_cons_representation`, `taggedLabelArray_decoded_output`.
+
+- MachineWitnessFactorBaseCost: `guardedLabelArray_factorBase_cost`.
+
+- MachineAcceptedFlagCount: `iterF_count_positive`, `eval_positiveFlagCount`, `cost_positiveFlagCount`, `compiled_positiveFlagCount`, `count_flags_eq_nColl_take`, `eval_positiveFlagCount_nColl`, `compiled_positiveFlagCount_nColl`.
+
+- MachineAcceptedPositions: `run_acceptedPositionStep`, `acceptedPositionLoop_cost`, `acceptedPositionLoop_output`, `acceptedPositionLoop_posAlg`, `acceptedPositions_cost`, `acceptedPositions_output`, `acceptedPositions_nColl`, `acceptedPositions_posAlg`.
+
+The frozen full-project audit at 40cbf95f443b353bdaf58ea6baa1d13baf56177b passed 2,503 declarations with zero trusted exceptions: 33 named laws and 7 generated declarations added to the previous 2,463, with no removals. All 15 archived logs passed SHA-256 round-trip verification.
+
+## Represented-history pipeline integration (full audit passed)
+
+Structure: existing PLib.Cmd/St, Ex.Wr, Nat.count and the canonical machine-answer decoder. Existing laws used as stated: run_copySeg, run_addTo, run_sc_frame, Cmd.loop_inv, loop_cost_sum, taggedLabelArray_machineAnswer_decoder and acceptedPositions_output/cost. No new interpreter, counting induction or copy-loop proof. Generic frame/composition laws are upstream candidates for crypto-lean.
+
+Object and source format: one source array has record count at cell0, then length-prefixed canonical tagged answers. The represented offsets start at1 and satisfy offset(j+1)=offset(j)+encodedLength(j)+1. Actual execution reads lengths and advances the cursor; offsets are proof-side representation witnesses, not free computed machine data. Literal parser configuration0/2/3 is explicit. Mutable input/payload/output/flags arrays have the stated separation conditions; semantic position results also require flags!=positions. The caller supplies k>=4 and parser.nvars<=k; outer index/bound arek+7/k+8.
+
+Dependency order and inheritance: generic scalar footprint -> library record loader/cursor -> parser frames -> record parser/flag writer -> loop invariant and summed cost -> actual header initialization -> selected-position scan. Each layer's standalone assembly probe passed under default limits with standard axioms. Exact array updates preserve prior flags and offset recurrences; count predicate transport uses Nat.count_mono_left or filter_congr.
+
+Results at their formal strength: historyPositions reads an already represented history, parses each record, and writes the accepted-record count and one-based selected indices in order. Its cost is the sum of the per-record parsing/loading bounds plus11*N+19, including metadata and the scan. The per-record summand is sc3*(105+sc0*(10*2^sc0+2*sc0+59+4*sc3)+1)+98+31*sc3+2*sc0*(2*sc3+6)+4*(len-1)+14*(len+1)+31. This is source-machine cost; producing the oracle history, a concrete List encoding/producer refinement, bit simulation of this composite, charged program construction and the complete expected-time solver remain separate. Existing scheduled oracle/driver bounds are not negated by these remaining composition obligations.
+
+Verification: 28 named standalone laws passed. Focused integrated build passed (9686 jobs); frozen full audit passed as recorded below. No sorry/native_decide/custom axioms or raised limits are introduced.
+
+- MachineCommandFrame: `Factoring.Aux.Copied.PLib.Cmd.mem_wsc_lt_nvars`, `Factoring.Aux.Copied.PLib.Cmd.run_sc_frame_of_nvars_le`.
+
+- MachineTaggedParserFrame: `Factoring.Aux.Ex.labelArrayLoop_config`, `Factoring.Aux.Ex.checkedLabelArray_config`, `Factoring.Aux.Ex.guardedLabelArray_frame`, `Factoring.Aux.Ex.taggedLabelArray_frame`.
+
+- MachineHistoryRecordLoader: `Factoring.Aux.Copied.PLib.loadRecord_cost`, `Factoring.Aux.Copied.PLib.loadRecord_output`, `Factoring.Aux.Copied.PLib.nextRecord_cost`, `Factoring.Aux.Copied.PLib.nextRecord_output`, `Factoring.Aux.Copied.PLib.nextRecord_high_frame`.
+
+- MachineHistoryRecordParser: `Factoring.Aux.Copied.PLib.parseRecord_cost`, `Factoring.Aux.Copied.PLib.parseRecord_cursor`, `TensorBoundaryBounds.parseRecord_machineAnswer_decoder`, `Factoring.Aux.Copied.PLib.parseRecord_frame`, `Factoring.Aux.Copied.PLib.run_flagRecord`, `Factoring.Aux.Copied.PLib.flagRecord_cost`, `Factoring.Aux.Copied.PLib.flagRecord_frame`, `TensorBoundaryBounds.flagRecord_machineAnswer_decoder`.
+
+- MachineHistoryFlagLoop: `TensorBoundaryBounds.historyFlagLoop_output`, `Factoring.Aux.Copied.PLib.historyFlagLoop_cost`, `Factoring.Aux.Copied.PLib.historyFlagLoop_high_frame`, `Factoring.Aux.Copied.PLib.historyFlags_run`, `TensorBoundaryBounds.historyFlags_output`, `Factoring.Aux.Copied.PLib.historyFlags_cost`.
+
+- MachineHistoryPositions: `TensorBoundaryBounds.historyPositions_count`, `TensorBoundaryBounds.historyPositions_selected`, `Factoring.Aux.Copied.PLib.historyPositions_cost`.
+
+The frozen full-project audit at 23214c1aaaaedf641bccf7e621d37f9c0765bf95 passed 2,537 declarations with zero trusted exceptions: 28 named laws and 6 generated declarations added to the previous 2,503, with no removals. All 17 archived logs passed SHA-256 round-trip verification.
+
+## Initialized scheduled history record integration (full audit passed)
+
+Structure above: PLib.Cmd/St, L61.Keep/Orc and L77.ZSpecAt, with existing machine-answer encodings. Theorems used as stated: run_copySeg, run_addTo, Cmd.run_sc_frame/run_ar_frame, L77.driver_out_from, strings_len', nlen_le, len_encB_ge, lexLeast_some_mem_strings, prefix_guarded_oracle_canonical/keep and driver_bound_rate_transfer. Generic frame, copy and driver laws are upstream candidates for crypto-lean.
+
+Object as instance: prepareDriver followed by the existing drvZ with the actual scheduled wrapped oracle, then appendRecord. Driver input array0 is already startingMemory(encB x). The history array is distinct from output array2 and above driver.narrs; cursor registerk+2 is at least9 and above driver.nvars. Stored nonzero natural cells retain their existing Boolean interpretation; no normalization command or free conversion is assumed.
+
+Assembly probe and missing components: PrefixHistoryRecordRateProbe.lean checked all15 named laws with standard axioms and default limits. The missing primitives were array-footprint preservation, copying an output record to a history cursor, cursor advancement and driver metadata setup. Driver execution reuses the arbitrary-state owner theorem through singleton ZSpecAt; no new driver induction or asymptotic argument.
+
+Inheritance: copy/header/cells/old-history prefix from run_copySeg; advancement from run_addTo; cursor and history preservation from generic frames; actual output from driver_out_from and existing parsedLexLeast encoding equality; output length from string membership; schedule oracle from prefix_guarded_oracle_canonical; final rate from driver_bound_rate_transfer. Input representation and footprint premises remain explicit obligations of the outer producer.
+
+Source and proof fidelity: store cost12*(L+1)+21; append cost14*(L+1)+27; metadata setup costs11 including terminalskip1. Initialized driver plus append costs at most drvBound+14*(encoded-answer-length+1)+40. Encoded-answer length is at most m*(encoded-input-length+1)+1, so the combined cost is at most twice drvBound. The final endpoint retains all canonical coordinates, Gx, empty initial prefix and sufficiently-large-field threshold; for every q>=1 it bounds this single-record source execution by C*2^(fieldbits/q). It does not charge constructing the input array, evaluating the schedule or building the program, the outer history loop, bit simulation of this composite, Howell/recovery or complete expected-time solver execution. These remain open; this endpoint is not a complete solver or measured speedup.
+
+Controlled openings: storeRecord and prepareDriver use existing primitive exact-run laws; the numeric overhead comparison alone opens drvBound. Command aliases caused recursive elaboration/kernel conversion in the initial scheduled probe; direct contract application fixed it without raising limits. A draft metadata cost10 omitted terminalskip; the checked cost11 corrects that sketch without changing the machine model.
+
+Verification: standalone15-law probe passed. Focused integrated build passed 9714 jobs; frozen full audit passed as recorded below. No sorry, native_decide, custom axioms or added proof limits.
+
+- MachineArrayFrame: `Factoring.Aux.Copied.PLib.Cmd.mem_war_lt_narrs`, `Factoring.Aux.Copied.PLib.Cmd.run_ar_frame_of_narrs_le`.
+
+- ECDLPDriverFromState: `ECDLP.L61.driver_out_pointwise_from`.
+
+- MachineHistoryRecordStore: `Factoring.Aux.Copied.PLib.storeRecord_cost`, `Factoring.Aux.Copied.PLib.storeRecord_output`, `Factoring.Aux.Copied.PLib.appendRecord_cost`, `Factoring.Aux.Copied.PLib.appendRecord_output`.
+
+- MachineHistoryRecordProducer: `TensorBoundaryBounds.appendRecord_machineAnswer`, `TensorBoundaryBounds.driver_append_history`, `Factoring.Aux.Copied.PLib.prepareDriver_run`, `TensorBoundaryBounds.initialized_driver_append_history`.
+
+- ECDLPDriverOutputLength: `ECDLP.L61.encOut_lexLeast_length_le`, `ECDLP.L61.driver_append_bound_le_twice`.
+
+- PrefixHistoryRecord: `TensorBoundaryBounds.prefix_initialized_history_record`, `TensorBoundaryBounds.prefix_initialized_history_record_subexponential`.
+
+The frozen full-project audit at 7cc52096642f6860cfe16563823de53569d04038 passed 2,555 declarations with zero trusted exceptions: 15 named laws and 3 generated declarations added to the previous 2,537, with no removals. All 9 archived logs passed SHA-256 round-trip verification.
+
+## Charged staged-driver history producer integration (full audit passed)
+
+Structure above: PLib.Cmd/St, L61.Keep/Orc, existing encB/parsedLexLeast encodings, and Nat-valued record offsets. Theorems used as stated: run_fillSeg, run_cleanStr/cleanArr_zero, existing driver and append contracts, generic command frames, Cmd.loop_inv, loop_cost_sum, and Mathlib monotoneOn_of_le_add_one. Objects: clear/reload, stagedRecord, and produceHistory are compositions of existing commands. No replacement machine semantics or new driver/loop induction.
+
+Assembly probes: ProducerHeaderOutputProbe.lean checked all 25 named laws at default limits with standard axioms. Eight owner modules follow the bottom-up dependency graph below; generic memory/frame/offset laws are upstream candidates. Missing components addressed only when consumed: clear dirty input tails; semantic driver input preservation; stored input-code refinement; protected cursors; staged driver record; producer loop output and cost; charged initialization and history-count write. Source and earlier six-field sketches are preserved in /workspace/scratch/production-exponent-assembly-plan.md.
+
+Inheritance table:
+
+| Operation | Existing contract |
+| --- | --- |
+| Clear occupied input and reload canonical memory | run_fillSeg, run_cleanStr, cleanArr_zero |
+| Preserve driver input and external state | Keep.ar, run_ar_frame/run_sc_frame, boundCmd_run, loop_inv |
+| Load input record and advance cursor | nextRecord_output/cost/high_frame |
+| Execute oracle driver and append answer | initialized_driver_append_history and driver_out_from |
+| Preserve prior record cells | record-offset recurrence, monotoneOn_of_le_add_one, append prefix frame |
+| Iterate actual producer and charge its cost | Cmd.loop_inv and loop_cost_sum |
+| Initialize cursors/count and write history header | primitive run laws and producer-loop high-register frame |
+
+Formal fidelity: produceHistory_output reads an already represented flat input stream, runs the fixed-arity driver under Keep and pointwise Orc contracts, writes every parsedLexLeast answer record and the actual input count, and preserves source/zero-tail state. The array and register separation premises, initial zero-tail and canonical input-stream representation are explicit. This is an implemented producer with a conditional oracle contract, not a uniform complete ECDLP solver. The scheduled oracle has separate existing contracts; its instantiation and batch rate remain later composition work.
+
+Costs: reload is 6*(oldLength+1)+11*newLength+33. A staged producer body is bounded by 14*(inputLength+1)+6*(oldLength+1)+11*inputLength+62+drvBound+14*(answerLength+1)+40. The loop adds one per iteration and one final step. Four initializers and the final count write add ten, yielding the sum of body bounds plus per-iteration overhead plus eleven. The previous input length is a proof annotation inherited from actual canonical memory. No encoding or parameter computation is silently inserted.
+
+Still open: constructing the input stream from curve computations, uniform schedule/program construction, scheduled batch rate, bit simulation of this composite, collector/Howell/recovery composition and seed-independent complete expected time. No measured speedup or complete subexponential solver claim.
+
+Controlled openings: clear/reload/store composites use named component run laws; roundBody/innerBody/bitCmd open once for their missing semantic array frame because Keep can preserve an array that is syntactically written. Driver opens once to compose these frames. stagedRecord and produceHistory open only at component joins. No new sorry, native_decide, custom axiom, maxHeartbeats or maxRecDepth. Failed elaboration attempts are retained; final scratch checks passed. Focused integration build and frozen full audit passed as recorded below.
+
+- MachineInputReload: `Factoring.Aux.Copied.PLib.clearStringArray_cost`, `Factoring.Aux.Copied.PLib.clearStringArray_output`, `Factoring.Aux.Copied.PLib.reloadStringArray_cost`, `Factoring.Aux.Copied.PLib.reloadStringArray_output`.
+
+- MachineSemanticArrayFrame: `Factoring.Aux.Copied.PLib.Cmd.run_loop_ar_preserved`.
+
+- ECDLPDriverInputFrame: `ECDLP.L61.roundBody_input_frame`, `ECDLP.L61.drvZ_input_frame`, `ECDLP.L61.initialized_driver_append_input_frame`, `ECDLP.L61.reloaded_driver_append_input`.
+
+- MachineInputRecordCode: `Factoring.Aux.Copied.PLib.outOf_eq_of_header_bits`, `Factoring.Aux.Copied.PLib.nextRecord_code`.
+
+- MachineHistoryProducerBody: `TensorBoundaryBounds.reloaded_driver_append_history`, `Factoring.Aux.Copied.PLib.appendRecord_high_frame`, `ECDLP.L61.reloaded_driver_append_frame`, `TensorBoundaryBounds.staged_driver_append_history`, `ECDLP.L61.staged_driver_frame`, `ECDLP.L61.staged_driver_input`, `ECDLP.L61.stagedRecord_zero_tail`.
+
+- MachineRecordOffset: `Nat.record_cell_lt_later_offset`.
+
+- MachineHistoryProducerLoop: `TensorBoundaryBounds.historyProducerLoop_output`, `TensorBoundaryBounds.historyProducerLoop_cost`, `ECDLP.L61.historyProducerLoop_high_frame`.
+
+- MachineHistoryProducerHeader: `Factoring.Aux.Copied.PLib.produceHistory_run`, `TensorBoundaryBounds.produceHistory_cost`, `TensorBoundaryBounds.produceHistory_output`.
+
+Focused integration receipt: `lake build MachineHistoryProducerHeader` passed 9,688 jobs (producer-integrated-build.log/status). Initial module extraction omitted `open ECDLP.L61` in the header owner; restored the existing namespace context. No proof/model change or higher limits. Frozen full-project audit passed as recorded below.
+
+The frozen full-project audit at d2d6418bc2d0652ed6b3186eaca98ddb394ada8e passed 2,585 declarations with zero trusted exceptions: 25 named laws and 5 generated declarations added to the previous 2,555, with no removals. All 9 archived logs passed SHA-256 round-trip verification.

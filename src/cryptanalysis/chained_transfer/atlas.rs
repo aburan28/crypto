@@ -28,7 +28,7 @@
 //! characteristic, so a binary node is unreachable (the only known bridge is a
 //! global lift of degree `≥ m`, `cryptanalysis:research/xedni_cross_field`).
 
-use super::bielliptic::{Bielliptic, Quotient};
+use super::bielliptic::{shift_cubic, Bielliptic, Quotient};
 use super::ec::{Curve, Pt};
 
 /// Arithmetic invariants of an elliptic node over `F_p` that decide whether its
@@ -205,21 +205,6 @@ pub struct SweepReport {
     /// `φ2_*φ1^* = 0` held on every sampled cover (the cover never carries the
     /// log to the complement).
     pub cover_never_carries_log: bool,
-}
-
-/// Expand the target cubic `F` shifted by `c`: `G(X) = F(X + c)`, as
-/// `[g0, g1, g2, g3]`.
-fn shift_cubic(k: &super::field::Fp, f: [u64; 4], c: u64) -> [u64; 4] {
-    let [c0, c1, c2, c3] = f;
-    let c2m = |a, b| k.mul(a, b);
-    let g3 = c3;
-    let g2 = k.add(c2, c2m(3, c2m(c3, c)));
-    let g1 = k.add(k.add(c1, c2m(2, c2m(c2, c))), c2m(3, c2m(c3, c2m(c, c))));
-    let g0 = k.add(
-        k.add(c0, c2m(c1, c)),
-        k.add(c2m(c2, c2m(c, c)), c2m(c3, c2m(c, c2m(c, c)))),
-    );
-    [g0, g1, g2, g3]
 }
 
 /// Sweep every shift `c ∈ [0, max_c)` of the cover of the target `F`.
