@@ -28,7 +28,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Promote workspace findings into crypto: land the trunk findings whose home is this repository (point-decomposition / root-splitting techniques as Rust modules with tests, and the staged `outbox/crypto/research/` deliverables), with provenance and standing; no speed claim (Claude Code, started 2026-12-02, completed 2026-12-02, branch claude/promote-findings-crypto-repos-dizdqn, tracking PR #6490 merged, work PR #6493; landed: `t2_rootfind` deterministic T2 root splitter, Semaev S_m diagonal test, `research/vertical_isogeny_rarity_20261119/`; ledger in workspace `docs/notes/promotion-ledger-20261202/`)
 
-- [ ] Bound construction and bit simulation of the actual scheduled decomposition command family (Codex, started 2026-12-01, branch codex/ecdlp-word-matrix-proof-20261202; matrix inverse full audit PASS 2163; Fermat source PR #6499 merged, three laws and 45 controls pass, full audit running; stored-word sum probe queued after audit; bit/control costs, outer schedule and full collector remain open)
+- [ ] Bound construction and bit simulation of the actual scheduled decomposition command family (Codex, started 2026-12-01, branch codex/ecdlp-word-matrix-proof-20261202, PR #6500; matrix inverse full audit PASS 2163; Fermat source PR #6499 merged, three laws and 45 controls pass, full audit running; stored-word sum probe queued after audit; bit/control costs, outer schedule and full collector remain open)
 
 - [x] Connect the scheduled guarded oracle to the actual decomposition driver and count its source work (Codex, started 2026-12-01, branch codex/ecdlp-prefix-driver-20261201, registration PR #6446; implementation PR #6450, full audit PASS 1890)
 
