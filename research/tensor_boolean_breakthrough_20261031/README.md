@@ -1082,7 +1082,7 @@ accepts an array but keeps intermediate matrices as functions; the materialized
 version avoids repeated entry evaluation. A separate 24-case Python control
 (dimensions 0..7 modulo 19) matched independent permutation determinants and
 checked the call-graph recurrence. Larger recurrence counts in that control
-are not Lean runtime measurements. No asymptotic speedup is inferred from it.
+are not Lean runtime measurements. No end-to-end runtime result is inferred from it.
 
 The pinned Lean 4.35.0 and dependencies are unchanged. No proof limits, axioms
 or native proof trust were added. Failed scratch attempts are preserved, including
