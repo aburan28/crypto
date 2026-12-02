@@ -25,9 +25,9 @@ can consume. Without it the 75.8 % is about *codomains*, not a usable transfer.
    load-bearing assumptions, kill criteria, and the ~24 % twist boundary.
 2. **`PROTOCOL.md`** — the controlled-experiment freeze: gates G1–G6, pre-registered
    predictions P1 (grounding, now) and P2 (transport, next), and the decision rule.
-3. **`src/` + verified P1 run** — independent, pure-Python re-computation of the
+3. **`src/` + P1 run** — independent, pure-Python re-computation of the
    lab's `p = 47` example: point counts, genus-3 charpoly, `#J`, primality, and
-   `#Jac(X) = #J`.
+   `#Jac(X) = #J`. All P1 numbers independently recomputed and checked `[pcc:unverified]`.
 
 ## Verified P1 result (`data/verify_p47.json`, `reports/run_p47.log`)
 
