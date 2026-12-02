@@ -525,7 +525,10 @@ impl<F: PrimeField> GQuadTowerRing<F> {
         top_c: F::Elem,
     ) -> Vec<Vec<(u64, F::Elem)>> {
         assert!(m >= 1 && t >= 1, "symmetric block requires m >= 1, t >= 1");
-        assert!(base + m * t <= 64, "f4_tower_generic: at most 64 tower variables");
+        assert!(
+            base + m * t <= 64,
+            "f4_tower_generic: at most 64 tower variables"
+        );
         let two = f.from_u64(2);
         let mut rules = Vec::with_capacity(m * t);
         for level in 0..t {
@@ -572,7 +575,10 @@ impl<F: PrimeField> GQuadTowerRing<F> {
         c_val: F::Elem,
     ) -> Vec<Vec<(u64, F::Elem)>> {
         assert!(m >= 1 && t >= 1, "symmetric block requires m >= 1, t >= 1");
-        assert!(base + m * t <= 64, "f4_tower_generic: at most 64 tower variables");
+        assert!(
+            base + m * t <= 64,
+            "f4_tower_generic: at most 64 tower variables"
+        );
         let two = f.from_u64(2);
         let c_plus_2 = f.add(c_val, two);
         let mut rules = Vec::with_capacity(m * t);
@@ -598,10 +604,8 @@ impl<F: PrimeField> GQuadTowerRing<F> {
                         terms.push((0u64, cst));
                     }
                     for s in 1..=k {
-                        let coef = f.mul(
-                            binom_mod(f, m - s, k - s),
-                            f.pow_u64(two, (k - s) as u64),
-                        );
+                        let coef =
+                            f.mul(binom_mod(f, m - s, k - s), f.pow_u64(two, (k - s) as u64));
                         if !f.is_zero(coef) {
                             terms.push((1u64 << (nx_off + (s - 1)), coef));
                         }
@@ -670,7 +674,11 @@ impl<F: PrimeField> GQuadTowerRing<F> {
             "f4_tower_generic: at most {MAX_FREE} free variables"
         );
         let n_t = self.rules.len();
-        let mask_limit = if n_t == 64 { u64::MAX } else { (1u64 << n_t) - 1 };
+        let mask_limit = if n_t == 64 {
+            u64::MAX
+        } else {
+            (1u64 << n_t) - 1
+        };
         for (j, r) in self.rules.iter().enumerate() {
             for &(m_u, c_u) in r {
                 assert!(
@@ -850,7 +858,10 @@ impl<F: PrimeField> GQuadTowerRing<F> {
         while !work.monos.is_empty() {
             let lm = work.monos[0];
             let lc = work.coefs[0];
-            if let Some(b) = basis.iter().find(|b| b.lm().is_some_and(|blm| divides(blm, lm))) {
+            if let Some(b) = basis
+                .iter()
+                .find(|b| b.lm().is_some_and(|blm| divides(blm, lm)))
+            {
                 let q = quotient(lm, b.monos[0]);
                 let inv_blc = f.inv(b.coefs[0]).expect("basis leading coef non-zero");
                 let scale = f.neg(f.mul(lc, inv_blc));
@@ -4071,10 +4082,7 @@ mod tests {
                     .collect::<Vec<_>>(),
             );
             assert_eq!(got.to_rpoly(&f).unwrap(), want);
-            let u = mono(
-                rng.gen_range(0..64),
-                [rng.gen_range(0..2), 0, 0, 0, 0],
-            );
+            let u = mono(rng.gen_range(0..64), [rng.gen_range(0..2), 0, 0, 0, 0]);
             assert_eq!(
                 gring.mul_mono(&got, u).to_rpoly(&f).unwrap(),
                 ring.mul_mono(&want, u)
