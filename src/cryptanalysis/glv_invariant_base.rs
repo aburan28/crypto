@@ -1091,6 +1091,57 @@ pub(crate) enum RootRandomOperation {
     Rejection,
 }
 
+/// Cooperative deadline sites in the shared rational-root finder.
+///
+/// A deadline policy is called at exactly the existing polling points. The
+/// site distinguishes the routed caller preflight, the kernel boundaries, and
+/// the three exponentiation contexts without adding structural loop events.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum RootDeadlineSite {
+    RoutedEntry,
+    KernelEntry,
+    FrobeniusPowIteration,
+    SplitPowIteration,
+    #[cfg(test)]
+    StandalonePowIteration,
+    SplitFactor,
+    KernelExit,
+}
+
+/// Fallible cooperative-deadline policy for the rational-root kernel.
+pub(crate) trait RootDeadlineControl<E> {
+    fn try_expired(&mut self, site: RootDeadlineSite) -> Result<bool, E>;
+}
+
+impl<E, F> RootDeadlineControl<E> for F
+where
+    F: FnMut(RootDeadlineSite) -> Result<bool, E>,
+{
+    fn try_expired(&mut self, site: RootDeadlineSite) -> Result<bool, E> {
+        self(site)
+    }
+}
+
+/// Existing callers retain the plain `Option<Instant>` behavior. In
+/// particular, an absent deadline performs no clock read.
+struct PlainRootDeadlineControl {
+    deadline: Option<std::time::Instant>,
+}
+
+impl PlainRootDeadlineControl {
+    fn new(deadline: Option<std::time::Instant>) -> Self {
+        Self { deadline }
+    }
+}
+
+impl<E> RootDeadlineControl<E> for PlainRootDeadlineControl {
+    fn try_expired(&mut self, _site: RootDeadlineSite) -> Result<bool, E> {
+        Ok(self
+            .deadline
+            .is_some_and(|deadline| std::time::Instant::now() >= deadline))
+    }
+}
+
 /// Sample uniformly from `0..upper` with the exact `u64` algorithm pinned by
 /// rand 0.8.8, while exposing the two logical RNG events to a fallible caller.
 fn root_random_below_observed<R: RngCore + ?Sized, E>(
@@ -1118,9 +1169,10 @@ fn root_random_below_observed<R: RngCore + ?Sized, E>(
 /// existing owner; they do not imply a second logical buffer lifetime.
 ///
 /// Roles make the storage policy explicit without promoting RNG
-/// initialization, generator/refill and sampler arithmetic, sorting,
-/// deduplication, or loop/control work to counted operations. Logical random
-/// draws and rejections are exposed separately above.
+/// initialization, generator/refill and sampler arithmetic, deadline
+/// clock/helper execution, sorting, deduplication, or structural loop/control
+/// work to counted operations. Logical random events and deadline-poll sites
+/// are exposed separately above.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum RootWorkspaceRole {
     Input,
@@ -1422,19 +1474,47 @@ fn poly_gcd_observed_with_workspace<E, W: RootWorkspace<E>>(
 }
 
 /// `base^e mod m`.
+#[cfg(test)]
 fn poly_powmod_observed_with_workspace<E, W: RootWorkspace<E>>(
     base: &[u64],
-    mut e: u64,
+    e: u64,
     m: &[u64],
     p: u64,
     deadline: Option<std::time::Instant>,
     workspace: &mut W,
     observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
 ) -> Result<Option<W::Buffer<u64>>, E> {
+    let mut deadline = PlainRootDeadlineControl::new(deadline);
+    poly_powmod_observed_with_workspace_and_deadline(
+        base,
+        e,
+        m,
+        p,
+        &mut deadline,
+        RootDeadlineSite::StandalonePowIteration,
+        workspace,
+        observe,
+    )
+}
+
+fn poly_powmod_observed_with_workspace_and_deadline<
+    E,
+    W: RootWorkspace<E>,
+    D: RootDeadlineControl<E>,
+>(
+    base: &[u64],
+    mut e: u64,
+    m: &[u64],
+    p: u64,
+    deadline: &mut D,
+    deadline_site: RootDeadlineSite,
+    workspace: &mut W,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+) -> Result<Option<W::Buffer<u64>>, E> {
     let mut acc = workspace.try_single(RootWorkspaceRole::PowAccumulator, 1u64)?;
     let mut b = poly_rem_observed_with_workspace(base, m, p, workspace, observe)?;
     while e > 0 {
-        if deadline.is_some_and(|d| std::time::Instant::now() >= d) {
+        if deadline.try_expired(deadline_site)? {
             return Ok(None);
         }
         if e & 1 == 1 {
@@ -1540,6 +1620,9 @@ pub(crate) fn poly_roots_fp_observed_until<E>(
 /// The observed root kernel with a separate fallible observer for logical RNG
 /// draws and rejections. Existing callers use [`poly_roots_fp_observed_until`]
 /// and therefore retain an unobserved, otherwise identical random stream.
+// Retained as the source-compatible RNG-only seam; production F4 now uses the
+// combined RNG/deadline policy entry point below.
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn poly_roots_fp_observed_with_random_until<E>(
     f: &[u64],
     p: u64,
@@ -1548,9 +1631,34 @@ pub(crate) fn poly_roots_fp_observed_with_random_until<E>(
     observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
     observe_random: &mut impl FnMut(RootRandomOperation) -> Result<(), E>,
 ) -> Result<Option<Vec<u64>>, E> {
+    let mut deadline = PlainRootDeadlineControl::new(deadline);
+    poly_roots_fp_observed_with_random_and_deadline_until(
+        f,
+        p,
+        seed,
+        &mut deadline,
+        observe,
+        observe_random,
+    )
+}
+
+/// The observed root kernel with caller-supplied logical RNG and cooperative
+/// deadline policies. The same deadline policy is threaded through every
+/// nested exponentiation and split-stack poll.
+pub(crate) fn poly_roots_fp_observed_with_random_and_deadline_until<
+    E,
+    D: RootDeadlineControl<E>,
+>(
+    f: &[u64],
+    p: u64,
+    seed: u64,
+    deadline: &mut D,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    observe_random: &mut impl FnMut(RootRandomOperation) -> Result<(), E>,
+) -> Result<Option<Vec<u64>>, E> {
     let mut roots = Vec::new();
     let mut workspace = VecRootWorkspace;
-    match poly_roots_fp_observed_into_with_workspace_and_random_until(
+    match poly_roots_fp_observed_into_with_workspace_random_and_deadline_until(
         f,
         p,
         seed,
@@ -1661,8 +1769,36 @@ pub(crate) fn poly_roots_fp_observed_into_with_workspace_and_random_until<
     observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
     observe_random: &mut impl FnMut(RootRandomOperation) -> Result<(), E>,
 ) -> Result<Option<()>, E> {
-    let expired = || deadline.is_some_and(|d| std::time::Instant::now() >= d);
-    if expired() {
+    let mut deadline = PlainRootDeadlineControl::new(deadline);
+    poly_roots_fp_observed_into_with_workspace_random_and_deadline_until(
+        f,
+        p,
+        seed,
+        &mut deadline,
+        output,
+        workspace,
+        observe,
+        observe_random,
+    )
+}
+
+/// The observed root kernel with caller-owned result/workspace storage and
+/// caller-supplied logical RNG and cooperative-deadline policies.
+pub(crate) fn poly_roots_fp_observed_into_with_workspace_random_and_deadline_until<
+    E,
+    W: RootWorkspace<E>,
+    D: RootDeadlineControl<E>,
+>(
+    f: &[u64],
+    p: u64,
+    seed: u64,
+    deadline: &mut D,
+    output: &mut impl RootOutput<E>,
+    workspace: &mut W,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    observe_random: &mut impl FnMut(RootRandomOperation) -> Result<(), E>,
+) -> Result<Option<()>, E> {
+    if deadline.try_expired(RootDeadlineSite::KernelEntry)? {
         return Ok(None);
     }
     let f = poly_trim(workspace.try_from_slice(RootWorkspaceRole::Input, f)?);
@@ -1689,12 +1825,13 @@ pub(crate) fn poly_roots_fp_observed_into_with_workspace_and_random_until<
         return Ok(Some(()));
     }
     // x^p − x mod f
-    let Some(xp) = poly_powmod_observed_with_workspace(
+    let Some(xp) = poly_powmod_observed_with_workspace_and_deadline(
         &[0, 1],
         p,
         f.as_slice(),
         p,
         deadline,
+        RootDeadlineSite::FrobeniusPowIteration,
         workspace,
         observe,
     )?
@@ -1720,7 +1857,7 @@ pub(crate) fn poly_roots_fp_observed_into_with_workspace_and_random_until<
     let mut rng = StdRng::seed_from_u64(seed ^ 0x524F_4F54);
     let mut stack = workspace.try_single(RootWorkspaceRole::SplitStack, g)?;
     while let Some(h) = stack.pop() {
-        if expired() {
+        if deadline.try_expired(RootDeadlineSite::SplitFactor)? {
             return Ok(None);
         }
         match h.len() {
@@ -1733,12 +1870,13 @@ pub(crate) fn poly_roots_fp_observed_into_with_workspace_and_random_until<
             _ => {
                 // Split h with gcd((x + δ)^((p−1)/2) − 1, h).
                 let delta = root_random_below_observed(&mut rng, p, observe_random)?;
-                let Some(mut s) = poly_powmod_observed_with_workspace(
+                let Some(mut s) = poly_powmod_observed_with_workspace_and_deadline(
                     &[delta, 1],
                     (p - 1) / 2,
                     h.as_slice(),
                     p,
                     deadline,
+                    RootDeadlineSite::SplitPowIteration,
                     workspace,
                     observe,
                 )?
@@ -1796,7 +1934,7 @@ pub(crate) fn poly_roots_fp_observed_into_with_workspace_and_random_until<
         }
     }
     output.try_sort_unstable_dedup()?;
-    if expired() {
+    if deadline.try_expired(RootDeadlineSite::KernelExit)? {
         Ok(None)
     } else {
         Ok(Some(()))
@@ -2439,6 +2577,97 @@ mod tests {
             vec![RootRandomOperation::Draw, RootRandomOperation::Rejection]
         );
         assert_eq!(rejection_rng.next_u64(), expected_next);
+    }
+
+    #[test]
+    fn observed_deadline_trace_is_frozen_and_fallible() {
+        const CUBIC: [u64; 4] = [11, 73, 85, 1];
+
+        let mut expected = vec![RootDeadlineSite::KernelEntry];
+        expected.extend(std::iter::repeat_n(
+            RootDeadlineSite::FrobeniusPowIteration,
+            7,
+        ));
+        for _ in 0..3 {
+            expected.push(RootDeadlineSite::SplitFactor);
+            expected.extend(std::iter::repeat_n(RootDeadlineSite::SplitPowIteration, 6));
+        }
+        expected.extend(std::iter::repeat_n(RootDeadlineSite::SplitFactor, 3));
+        expected.push(RootDeadlineSite::KernelExit);
+        assert_eq!(expected.len(), 33);
+
+        let run = |stop: Option<usize>, refuse: bool| {
+            let mut trace = Vec::new();
+            let mut ordinal = 0usize;
+            let mut deadline = |site| {
+                ordinal += 1;
+                trace.push(site);
+                if stop == Some(ordinal) {
+                    if refuse {
+                        Err("deadline poll refused")
+                    } else {
+                        Ok(true)
+                    }
+                } else {
+                    Ok(false)
+                }
+            };
+            let result = poly_roots_fp_observed_with_random_and_deadline_until(
+                &CUBIC,
+                101,
+                1,
+                &mut deadline,
+                &mut |_| Ok::<(), &'static str>(()),
+                &mut |_| Ok::<(), &'static str>(()),
+            );
+            (result, trace)
+        };
+
+        let (success, trace) = run(None, false);
+        assert_eq!(success.unwrap().unwrap(), vec![2, 5, 9]);
+        assert_eq!(trace, expected);
+
+        for stop in 1..=expected.len() {
+            let (expired, trace) = run(Some(stop), false);
+            assert_eq!(expired, Ok(None), "expiration ordinal {stop}");
+            assert_eq!(trace, expected[..stop], "expiration ordinal {stop}");
+
+            let (refused, trace) = run(Some(stop), true);
+            assert_eq!(
+                refused,
+                Err("deadline poll refused"),
+                "refusal ordinal {stop}"
+            );
+            assert_eq!(trace, expected[..stop], "refusal ordinal {stop}");
+        }
+
+        for (index, (polynomial, p, expected_roots)) in [
+            (&[][..], 101, Vec::new()),
+            (&[7][..], 101, Vec::new()),
+            (&[100, 1][..], 101, vec![1]),
+            (&[0, 1, 1][..], 2, vec![0, 1]),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut trace = Vec::new();
+            let mut deadline = |site| {
+                trace.push(site);
+                Ok::<bool, std::convert::Infallible>(false)
+            };
+            let roots = poly_roots_fp_observed_with_random_and_deadline_until(
+                polynomial,
+                p,
+                3,
+                &mut deadline,
+                &mut |_| Ok::<(), std::convert::Infallible>(()),
+                &mut |_| Ok::<(), std::convert::Infallible>(()),
+            )
+            .unwrap()
+            .unwrap();
+            assert_eq!(roots, expected_roots, "case {index}");
+            assert_eq!(trace, vec![RootDeadlineSite::KernelEntry], "case {index}");
+        }
     }
 
     #[test]
