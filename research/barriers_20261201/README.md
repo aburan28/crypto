@@ -131,3 +131,49 @@ Two consequences for this campaign:
 
 No unconditional sub-√r oracle is established, and no route in this campaign
 reaches one.
+
+## Appendix C (2026-12-01): the Akshima et al. encoding, checked
+
+The paper's Boolean tensor network is bit-edge based: edges are bits, and each
+vertex is an arbitrary poly-time predicate of its incident bits. The relevant
+complexity measure is therefore `(s = |E|, degree)`, not the binary-gate
+treewidth measured above. Their Theorem 3 constructs `ab = z` with fewer than
+`1100(d+1)` edges and maximum degree below `136(d+1)^{3/4}`, using a two-stage
+DFT over `Z/(2^J+1)` with `J = Theta(sqrt(d))` and transform length
+`L = Theta(sqrt(d))`.
+
+The crate's `Multiplier::Fourier` is that gadget (two-stage Fourier, complex
+predicates on large blocks). Measured on `int-mul-full-full`:
+
+| d | edges | bound 1100(d+1) | degree | bound 136(d+1)^{3/4} |
+|---:|---:|---:|---:|---:|
+| 8 | 494 | 9,900 | 132 | 707 |
+| 12 | 1,112 | 14,300 | 132 | 931 |
+| 16 | 974 | 18,700 | 260 | 1,139 |
+| 24 | 2,192 | 27,500 | 260 | 1,521 |
+| 32 | 2,208 | 36,300 | 260 | 1,873 |
+
+**The encoding side is verified**: the crate's gadget satisfies (and beats)
+the claimed `O(d)` edges and `O(d^{3/4})` degree. The solver's degree condition
+`degree = O(s^{9/10})` also holds at the measured sizes (degree 132 vs
+`s^{9/10} = 266` for the gadget at d=8; 132 vs 4,240 for the b=8 relation).
+The full relation network with Fourier has `Theta(b)` edges (10,672 / 21,032 /
+40,208 at b = 8/16/24, i.e. ~1,300-1,700 b), consistent with their `O(mb)`
+call graphs.
+
+**The crossover.** Their bound is `2^{O(b/m + m b/sqrt(log b))}` with
+`m = (log b)^{1/4}`, i.e. a constant times `b/(log b)^{1/4}`. Beating
+`2^{b/2}` requires `(log b)^{1/4} > 2c` for the hidden constant `c`: with
+`c = 1`, `log2 b > 16` (fields above 65,536 bits); with their explicit
+two-term exponent (`c = 2`), `log2 b > 256` (fields above `2^{256}` bits).
+So even granting the solver, the improvement is purely asymptotic and lies
+far outside cryptographic sizes.
+
+**The structural point.** This construction is deliberately *not* a
+low-treewidth network: it trades edges for degree (132-260 at d=8, where a
+binary-gate network has degree 3 and `Theta(b^2)` edges). Its cost depends
+only on `s/sqrt(log s)`. The width results of this campaign are therefore
+measures of a different representation, and the conditional route sidesteps
+them entirely. The one unproven ingredient remains their Theorem 2 (the
+`[Ope26]` solver: exact contraction of a degree-`O(s^{9/10})` graph with `s`
+edges in `2^{O(s/sqrt(log s))}`).
