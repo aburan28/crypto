@@ -144,15 +144,15 @@ lake env lean AxiomAudit.lean
 lake env lean PrecisionAxiomAudit.lean
 ```
 
-The build completes 9,059 jobs. `#print axioms` reports only `propext`,
+The build completes 9,073 jobs. `#print axioms` reports only `propext`,
 `Classical.choice`, and `Quot.sound` for each exported theorem; there are no
-project axioms or admitted proofs. There are 111 explicitly audited declarations,
-including four reused precision declarations, fifteen new precision/schedule
-bridges, the natural-number mode/precision cancellation theorem, and ten
-generic finite mode-to-group factorization identities plus ten nilpotent,
-geometric-remainder, tile-shift, and exact Cauchy-series lemmas, plus thirty-eight
-extension-ring decoding, source-shaped mutable convolution, reduction,
-nilpotence, and Cauchy-instantiation lemmas.
+project axioms or admitted proofs. There are 386 explicitly audited
+declarations: 367 in the main audit and 19 in the precision audit. They include
+the reused precision declarations and schedule bridges, natural-number
+mode/precision cancellation, generic finite mode-to-group factorization,
+nilpotent geometric-series and exact Cauchy identities, extension-ring replay,
+and the checked native group, packet-owner, packet-slot, and packet-table-order
+artifact importers.
 The native endpoint-group projection and `GroupAssignmentArtifact.lean` now
 bind the concrete row/column group arrays to exact typed lookups and the formal
 `2M` endpoint-fiber identity; tensor-value refinement remains open.
@@ -164,8 +164,11 @@ values, scalar modes, child tensors, and execution refinement remain open.
 `[pcc:unverified]`
 The packet-layout projection now binds exact per-edge slots and packet lengths
 to a checked Lean bundle with common-dimension, slot-bound, and unique-position
-proofs. This provides the native layout for a later row-then-column packet-table
-order refinement; table order and values remain open. `[pcc:unverified]`
+proofs. The packet-table-order projection now binds all `2M` endpoint
+incidences to the native group-major, packet-major, row-then-column slot order,
+with checked source fields, local positions, transitions, and distinct bounded
+codes. Packet table values and coefficient-to-table keys remain open.
+`[pcc:unverified]`
 The frozen pre-module precision-history source emits six Lean
 module-compatibility warnings when imported into this project; its bytes are
 unchanged.

@@ -255,8 +255,17 @@ projection exports the exact slot of every edge plus all packet lengths; the
 checked Lean bundle aligns those arrays with packet ownership, proves every
 slot in range, rejects duplicate `(packet, slot)` positions, preserves exact
 typed slot values, and gives both endpoint incidences the same edge slot. This
-pins the layout needed for the native row-then-column packet-table order without
-yet claiming that table order or its values. `[pcc:unverified]`
+pins the layout needed for the native row-then-column packet-table order.
+`[pcc:unverified]`
+
+`PACKET_TABLE_ORDER_ARTIFACT.md` now binds that order. A fixed-width native
+projection emits all `2M` endpoint incidences in group-major, packet-major,
+row-then-column slot order. The checked Lean bundle aligns it with the complete
+group and packet-layout artifacts, checks every source group and owner,
+canonical block transitions and positions, strict slot order, and distinct
+bounded endpoint codes. Packet entry bits and values and the association of a
+coefficient tuple with a table key remain outside this artifact.
+`[pcc:unverified]`
 
 An object-level cross-check now makes the packing boundary explicit. Of those
 596 partition certificates, 285 satisfy `K L<=3M` and match the independent

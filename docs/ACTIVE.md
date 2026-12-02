@@ -25,7 +25,9 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Assemble complete point-addition circuit (Codex, started 2026-12-02, branch codex/ecdlp-complete-point-addition-20261202) PR #6640.
+- [ ] Preserve complete point-adder coordinate ranges (Codex, started 2026-12-02, branch codex/ecdlp-point-output-ranges-20261202) PR #6644.
+
+- [ ] Verify complete point-adder wire references (Codex, started 2026-12-02, branch codex/ecdlp-point-reference-validity-20261202) PR #6642.
 
 - [ ] Compile paired coordinate selection (Codex, started 2026-12-02, branch codex/ecdlp-coordinate-choice-20261202) PR #6638.
 
