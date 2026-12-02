@@ -85,6 +85,10 @@ pub const INCIDENCE_ASSIGNMENT_BUNDLE_SCHEMA: u32 = 1;
 pub const PACKET_SLOT_PROJECTION_SCHEMA: u32 = 1;
 /// Wire schema for the joint packet-owner and packet-slot projection.
 pub const PACKET_LAYOUT_BUNDLE_SCHEMA: u32 = 1;
+/// Wire schema for ordered packet/group incidence records.
+pub const PACKET_TABLE_ORDER_PROJECTION_SCHEMA: u32 = 1;
+/// Wire schema for the joint group, layout, and table-order projection.
+pub const PACKET_TABLE_ORDER_BUNDLE_SCHEMA: u32 = 1;
 
 /// Canonical projection of the row and column group selected for every parent
 /// edge. The header is projection schema, radix, edge count, left-group count,
@@ -226,6 +230,103 @@ pub fn packet_layout_bundle_projection(
     values.extend([PACKET_LAYOUT_BUNDLE_SCHEMA as usize, owners.len()]);
     values.extend(owners);
     values.extend(slots);
+    Ok(values)
+}
+
+/// Canonical native truth-table incidence order. Each fixed-width record is
+/// group, packet, local position, and encoded endpoint incidence `2*edge+side`,
+/// where side zero is a row and side one is a column. Records are emitted in
+/// group-major, packet-major order, with rows by slot followed by columns by
+/// slot, exactly matching the packet entry mask assembled by [`verify`].
+pub fn packet_table_order_projection(
+    certificate: &Certificate,
+) -> std::result::Result<Vec<usize>, String> {
+    group_assignment_projection(certificate)?;
+    packet_layout_bundle_projection(certificate)?;
+    let record_count = certificate
+        .edge_count
+        .checked_mul(2)
+        .ok_or_else(|| "factorization packet table order length".to_string())?;
+    let field_count = record_count
+        .checked_mul(4)
+        .ok_or_else(|| "factorization packet table order length".to_string())?;
+    let capacity = 6usize
+        .checked_add(field_count)
+        .ok_or_else(|| "factorization packet table order length".to_string())?;
+    let mut values = Vec::new();
+    values
+        .try_reserve_exact(capacity)
+        .map_err(|_| "factorization packet table order length".to_string())?;
+    values.extend([
+        PACKET_TABLE_ORDER_PROJECTION_SCHEMA as usize,
+        certificate.radix,
+        certificate.packets.len(),
+        certificate.edge_count,
+        record_count,
+        field_count,
+    ]);
+    for group in 0..certificate.radix {
+        for (packet, slots) in certificate.packets.iter().enumerate() {
+            let mut position = 0usize;
+            for &edge in slots.iter().flatten() {
+                if certificate.left_groups[edge] != group {
+                    continue;
+                }
+                let incidence = edge
+                    .checked_mul(2)
+                    .ok_or_else(|| "factorization packet table incidence".to_string())?;
+                values.extend([group, packet, position, incidence]);
+                position = position
+                    .checked_add(1)
+                    .ok_or_else(|| "factorization packet table position".to_string())?;
+            }
+            for &edge in slots.iter().flatten() {
+                if certificate.right_groups[edge] != group {
+                    continue;
+                }
+                let incidence = edge
+                    .checked_mul(2)
+                    .and_then(|value| value.checked_add(1))
+                    .ok_or_else(|| "factorization packet table incidence".to_string())?;
+                values.extend([group, packet, position, incidence]);
+                position = position
+                    .checked_add(1)
+                    .ok_or_else(|| "factorization packet table position".to_string())?;
+            }
+        }
+    }
+    if values.len() != capacity {
+        return Err("factorization packet table order coverage".into());
+    }
+    Ok(values)
+}
+
+/// Joint canonical projection of endpoint groups, exact packet layout, and
+/// the native packet truth-table incidence order. The header records the two
+/// complete component-prefix lengths.
+pub fn packet_table_order_bundle_projection(
+    certificate: &Certificate,
+) -> std::result::Result<Vec<usize>, String> {
+    let groups = group_assignment_projection(certificate)?;
+    let layout = packet_layout_bundle_projection(certificate)?;
+    let order = packet_table_order_projection(certificate)?;
+    let capacity = 3usize
+        .checked_add(groups.len())
+        .and_then(|value| value.checked_add(layout.len()))
+        .and_then(|value| value.checked_add(order.len()))
+        .ok_or_else(|| "factorization packet table bundle length".to_string())?;
+    let mut values = Vec::new();
+    values
+        .try_reserve_exact(capacity)
+        .map_err(|_| "factorization packet table bundle length".to_string())?;
+    values.extend([
+        PACKET_TABLE_ORDER_BUNDLE_SCHEMA as usize,
+        groups.len(),
+        layout.len(),
+    ]);
+    values.extend(groups);
+    values.extend(layout);
+    values.extend(order);
     Ok(values)
 }
 
