@@ -216,7 +216,7 @@ existing stages on the calling thread when the Rayon pool has one worker.
 Both arms use the same chunk boundaries and keep the parallel defaults.
 
 The development panel uses the registry case and both existing depth-four
-development cases. The regression panel includes the earlier held-out
+development cases. The original panel also retains the earlier held-out
 cases. The two new depth-four seeds in
 `reduction-validation.json` come from the first eight SHA-256 bytes of
 `s59-row-local-reducers-v1/validation-1` and
@@ -267,3 +267,49 @@ depth-four repeated case attributed 542 ms to residual reduction and
 echelon work out of 1,853 ms of total solver time across 12 invocations.
 Sub-millisecond stage times round to zero in the trace. The raw process
 records are in `runs/profile/processes.jsonl` inside `reduction-profile.tar.xz`. [pcc:unverified]
+
+### Paired focused runs
+
+The table reports the combined switches. The historical registry and the
+two development cases use the candidate executable with both switches off
+as their control. The two new validation seeds use the pre-change focused
+build. P-521 uses the general candidate executable in both arms. All
+comparisons use one worker and the same ABBA process order. The rate counts
+the union of independently checked relation keys across each arm and divides by all of
+that arm's charged time. Peak RSS is the maximum high-water reading for a
+pilot process, including its worker allocations and native verification.
+
+| Workload | Cold throughput change | Repeated throughput change | Repeated maximum RSS |
+| --- | ---: | ---: | ---: |
+| Registry S59 | +18.2% | +24.8% | 2,748 → 2,684 KiB |
+| S59 depth four, development 1 | +16.0% | +21.2% | 3,196 → 3,068 KiB |
+| S59 depth four, development 2 | +23.7% | +23.8% | 3,196 → 3,128 KiB |
+| S59 depth four, fresh 1 | +12.0% | +18.2% | 3,192 → 3,068 KiB |
+| S59 depth four, fresh 2 | +17.4% | +18.6% | 3,268 → 3,096 KiB |
+| P-521 general build | +4.6% | −5.7% | 7,428 → 7,200 KiB |
+
+On the repeated registry case, serial dispatch alone gave +27.4% and
+row-local reduction alone gave −2.9%. Both switches helped in the repeated
+depth-four development cases. Their combination reduced total solver time
+from 1,462 to 1,189 ms in the first depth-four case and from 1,426 to
+1,122 ms in the second. The associated rounded residual totals fell from
+432 to 327 ms and from 365 to 328 ms. P-521 verification took 211 ms on the
+combined control and 252 ms on the candidate, while the solver took 156
+and 144 ms respectively. These are local measurements. [pcc:unverified]
+
+All paired outputs preserved targets, solver counters, and signed relation
+keys across 11,424 attempts, of which 5,712 produced a relation that passed the group check.
+There were zero timeouts, resource exits, process failures or independent
+group-check failures. The maintained Rust replay test and both focused
+kernel tests passed. The P-521 checks exercise the same generic matrix
+path with a wider field backend. The isolation tool recorded no contention
+above its default CPU threshold. Host PSI was unavailable.
+
+The fixed-worker focused, validation, and P-521 per-process records and
+isolation receipts are in `reduction-focused-process-records.tar.xz`.
+Recompute the tables with the recorded process data.
+
+```sh
+tar -xJf reduction-focused-process-records.tar.xz
+jq -cs -f summarize_reduction.jq runs/focused-ablation/processes.jsonl
+```
