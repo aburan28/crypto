@@ -374,3 +374,19 @@ Controlled openings: clear/reload/store composites use named component run laws;
 Focused integration receipt: `lake build MachineHistoryProducerHeader` passed 9,688 jobs (producer-integrated-build.log/status). Initial module extraction omitted `open ECDLP.L61` in the header owner; restored the existing namespace context. No proof/model change or higher limits. Frozen full-project audit passed as recorded below.
 
 The frozen full-project audit at d2d6418bc2d0652ed6b3186eaca98ddb394ada8e passed 2,585 declarations with zero trusted exceptions: 25 named laws and 5 generated declarations added to the previous 2,555, with no removals. All 9 archived logs passed SHA-256 round-trip verification.
+
+## Producer acceptance and uniform source-cost integration (audit passed)
+
+Structure above: PLib Cmd/St execution, encoded MachineDecompositionAnswer histories, and natural finite sums. Existing laws used unchanged: produceHistory_output, historyPositions_count/selected, Cmd.run_seq/run_setK, driver_append_bound_le_twice, and Finset.sum_le_sum.
+
+Instance and order: prepareHistoryParser writes width, label limit and arity (exact source cost5); prepared history count/selection apply the existing parser to this state; produceHistory_accepted_count consumes actual producer records. Numeric step and finite-sum bounds consume the existing driver append bound. Six named laws and one command definition are integrated in three modules. These generic command/cost laws are upstream candidates for crypto-lean.
+
+Assembly probes: PrepareHistoryParserProbe, ProducerStepBudgetProbe, PreparedHistoryCountProbe passed at default limits with standard axioms. The first producer-count probe failed due to a missing namespace opening; its log is retained. The corrected probe passed without changing the statement.
+
+Missing components only: metadata initialization and sequential state refinement, plus linear overhead and finite-sum assembly. Inheritance table: scalar metadata by setSc; all history arrays by setSc_ar; produced records by produceHistory_output; accepted count/positions by historyPositions_count/selected; source step absorption by driver_append_bound_le_twice; total cost by sum_le_sum. No new loop/count/group-law proof.
+
+Fidelity: metadata cost is5 source steps for fixed program parameters; it does not charge parameter/program construction. Prepared parser endpoints assume encoded history. The direct endpoint obtains that history from actual driver execution on represented input records and returns the count of decoder-accepted parsedLexLeast answers. It does not assert independence or logarithm recovery. Cost laws give the exact per-record sum+11 <= N*(2*D+31*M+83)+11 under explicit uniform length/output/driver bounds, not an unconditional scheduled rate. Keep, pointwise Orc, footprints, array separation and encoded-stream/offset premises remain explicit.
+
+Full solver obligations retained: adaptive query generation using prior accepted count, explicit infinity rejection, charged input encoding, uniform program construction, bit simulation, collector/Howell/recovery composition, and complete expected runtime. Focused integrated build and full audit passed.
+
+The frozen full-project audit at dd810b4abc83fe50718f14441af47befcd6eada2 passed 2,592 declarations with zero trusted exceptions: six named laws and 1 generated declarations added to the previous 2,585, with no removals. All 9 archived logs passed SHA-256 round-trip verification.
