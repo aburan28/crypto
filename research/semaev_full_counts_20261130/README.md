@@ -25,15 +25,19 @@ an object nobody has matched.
 |--:|--:|--:|:--|--:|--:|:--|
 | 3 | 2 | **13** | [2, 2, 2] | 4 | **5** | passes on 20 fresh points |
 | 4 | 4 | **439** | [4, 4, 4, 4] | 12 | **43** | passes on 20 fresh points |
-| 5 | 8 | **54,757** at p = 1009 | [8, 8, 8, 8, 8] | 32 | **1,097** | passes on 20 fresh points |
+| 5 | 8 | **54,777** at p = 2³¹−1 | [8, 8, 8, 8, 8] | 32 | **1,100** at p = 10,007 | passes on 20 fresh points |
 
-At n = 5 the p = 1009 count is **54,757 x-monomials and 1,097 e-monomials**, 20 and 3
-fewer than the scratch values 54,777 and 1,100. That is the expected small-prime effect:
-a coefficient divisible by p vanishes, and there are about 54,777/1009 ≈ 54 expected
-x-vanishes and 1,100/1009 ≈ 1.1 expected e-vanishes at this p (Poisson noise). The
-generic counts therefore remain 54,777 and 1,100; a second prime (10,007) is running to
-confirm that they reappear. The n = 5 assemble (one linear solve over all e-monomials)
-is the slow part; the nine slices take under a second.
+At n = 5 the exact-scratch-prime run gives **54,777 x-monomials** at p = 2³¹−1, matching the
+scratch value, and the assembled polynomial agrees with the curve at **20/20** random points
+at every prime tested (`--support-only` check). At smaller primes some coefficients vanish:
+54,757 at p = 1009 (−20) and 54,717 at p = 10,007 (−60). The e-count is 1,100 at p = 10,007
+and 1,097 at p = 1009 (−3); the p = 2³¹−1 e-collocation was still running at the time of
+writing. The native generic counts are therefore 54,777 and 1,100.
+
+**Control on FHJRV's 36.** The Legendre family y² = x(x−1)(x−λ), depressed to short
+Weierstrass, gives 439/43 for λ = 3, 5, 7, 11 — the same as a generic curve — so the Legendre
+form does not explain the 36. λ = 2 degenerates to b = 0 and gives 225/20 (a special-curve
+effect). The 36 and 940 rows remain unexplained by any object tested.
 
 The n = 3 and n = 4 values are exactly the scratch values quoted in the survey, now produced
 by a checked-in tool. For n = 4 that settles the `43` against FHJRV's `36` **for this object**:

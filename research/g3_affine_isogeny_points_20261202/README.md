@@ -43,6 +43,19 @@ So the transfer **target** is confirmed sound: a prime-order plane-quartic DL
 isogenous to the original genus-3 HECDLP. The remaining open step (P2) is the
 evaluation map `Φ` on the two target classes.
 
+## Lean proof of the reduction (`lean/`)
+
+The group-theoretic content of Prop 1 is kernel-checked against Mathlib in
+`lean/TwoPointReduction.lean`. A hom whose kernel is `m`-torsion is
+injective on a subgroup whose element orders are coprime to `m`. For two
+elements of that subgroup, `d₂ = k • d₁ ↔ φ d₂ = k • φ d₁`, and `#φ(G) = #G`.
+The genus-3 case is `m = 2` with `#G` odd. `tools/lean/proof-gate.sh` gives
+PASS on 7 theorems using only `propext`, `Classical.choice` and `Quot.sound`
+(`lean/RECEIPT.md`). The geometric inputs (the isogeny is defined over `F_p`,
+maps rational points to rational points, and has kernel inside `J[2]`) are
+hypotheses, not proved; see the fidelity table in `lean/PROOF_MAP.md`.
+Standing `[pcc:unverified]`.
+
 ## Files
 
 ```
@@ -53,6 +66,8 @@ src/charpoly.py genus-3 Frobenius charpoly and #J from N_1,N_2,N_3
 src/verify_p47.py  independent P1 re-verification at p=47
 data/           verify_p47.json
 reports/        run_p47.log
+lean/           TwoPointReduction.lean, PROOF_MAP.md (gate fields, fidelity),
+                RECEIPT.md + receipt/ (proof-gate PASS, axiom audit)
 ```
 
 ## Reproduce

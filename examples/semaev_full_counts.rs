@@ -199,15 +199,15 @@ fn count_e(mp: &MPoly, p: u64) -> (usize, Vec<usize>, usize, usize, bool) {
     (support.len(), per_var, max_total, e_count, ok)
 }
 
-fn slice_mode(p: u64, z: u64, out: &str) {
-    let curve = Curve::new(p, 3, 5);
+fn slice_mode(p: u64, z: u64, out: &str, ca: u64, cb: u64) {
+    let curve = Curve::new(p, ca, cb);
     let sec = curve.summation_poly(4, z);
     let doc = json!({"z": z, "p": p, "deg": 8, "coeffs": sec.coeffs});
     std::fs::write(out, serde_json::to_string(&doc).unwrap()).expect("write slice");
     println!("wrote {out} (z = {z})");
 }
 
-fn assemble_mode(p: u64, dir: &str, json_out: Option<&str>) {
+fn assemble_mode(p: u64, dir: &str, json_out: Option<&str>, ca: u64, cb: u64, support_only: bool) {
     let f = Fp::new(p);
     let d = 8usize;
     let side = d + 1;
@@ -230,13 +230,26 @@ fn assemble_mode(p: u64, dir: &str, json_out: Option<&str>) {
         }
     }
     let mp = MPoly { f, vars: 5, deg: d, coeffs };
+    if support_only {
+        let curve = Curve::new(p, ca, cb);
+        let mut rng = Rng(0xabcdef ^ (p as u64));
+        let mut bad = 0usize;
+        for _ in 0..20 {
+            let xs: Vec<u64> = (0..5).map(|_| rng.below(p)).collect();
+            if mp.eval(&xs) != curve.summation(&xs[..4], xs[4]) {
+                bad += 1;
+            }
+        }
+        println!("p={p} support-only: x-support={} curve-mismatches={bad}/20", mp.support().len());
+        return;
+    }
     let (xs, per_var, total, e_count, ok) = count_e(&mp, p);
     println!(
         "p={p} n=5 d=8: x-support={xs} per-var={per_var:?} total={total} e-monomials={e_count} e-collocation-ok={ok} (grid 17^5)"
     );
     if let Some(path) = json_out {
         let doc = json!({"schema": "semaev-full-counts/v1", "date": "2026-12-01", "records": [{
-            "p": p, "n": 5, "curve": [3, 5], "deg_per_var": 8, "x_support": xs,
+            "p": p, "n": 5, "curve": [ca, cb], "deg_per_var": 8, "x_support": xs,
             "per_var_degrees": per_var, "max_total_degree": total, "e_monomials": e_count,
             "e_collocation_ok": ok, "grid": side.pow(5)}]});
         std::fs::write(path, serde_json::to_string_pretty(&doc).unwrap()).unwrap();
@@ -249,20 +262,22 @@ fn main() {
         args.iter().position(|a| a == name).map(|i| args[i + 1].clone())
     };
     let p: u64 = get("--p").map(|v| v.parse().unwrap()).unwrap_or(1009);
+    let ca: u64 = get("--a").map(|v| v.parse().unwrap()).unwrap_or(3);
+    let cb: u64 = get("--b").map(|v| v.parse().unwrap()).unwrap_or(5);
     if let Some(z) = get("--slice") {
         let out = get("--out").expect("--slice needs --out");
-        slice_mode(p, z.parse().unwrap(), &out);
+        slice_mode(p, z.parse().unwrap(), &out, ca, cb);
         return;
     }
     if let Some(dir) = get("--assemble") {
-        assemble_mode(p, &dir, get("--json").as_deref());
+        assemble_mode(p, &dir, get("--json").as_deref(), ca, cb, args.iter().any(|a| a == "--support-only"));
         return;
     }
     let ns: Vec<usize> = get("--n")
         .map(|v| v.split(',').filter_map(|s| s.parse().ok()).collect())
         .unwrap_or_else(|| vec![3, 4]);
     let json_out = get("--json");
-    let curve = Curve::new(p, 3, 5);
+    let curve = Curve::new(p, ca, cb);
     let f = Fp::new(p);
     let mut records = Vec::new();
     for &n in &ns {
@@ -290,7 +305,7 @@ fn main() {
             "p={p} n={n} d={d}: x-support={xs} per-var={per_var:?} total={total} e-monomials={e_count} e-collocation-ok={ok}"
         );
         records.push(json!({
-            "p": p, "n": n, "curve": [3, 5], "deg_per_var": d,
+            "p": p, "n": n, "curve": [ca, cb], "deg_per_var": d,
             "x_support": xs, "per_var_degrees": per_var, "max_total_degree": total,
             "e_monomials": e_count, "e_collocation_ok": ok,
         }));

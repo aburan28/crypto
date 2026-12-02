@@ -201,6 +201,13 @@ fn pathwidth_bound(graph: &PrimalGraph, restarts: usize, extra: &[Vec<u32>]) -> 
         }
         best = best.min(separation(graph, &order));
     }
+    // Edge creation order (the encoder creates column-organized gadgets
+    // column by column) and its reverse.
+    let identity: Vec<u32> = (0..n as u32).collect();
+    best = best.min(separation(graph, &identity));
+    let mut reversed = identity.clone();
+    reversed.reverse();
+    best = best.min(separation(graph, &reversed));
     let mut rng = 0x9e3779b97f4a7c15u64;
     for _ in 0..restarts {
         let mut order: Vec<u32> = (0..n as u32).collect();
@@ -258,6 +265,7 @@ fn mul(
         Multiplier::Karatsuba => e.karatsuba_multiply(&x, &y, m),
         Multiplier::CarrySave => e.carry_save_multiply(&x, &y, m),
         Multiplier::Booth => e.booth_multiply(&x, &y, m),
+        Multiplier::Fourier => e.integer_multiply(&x, &y, m),
         _ => e.schoolbook_multiply(&x, &y, m),
     }
 }
@@ -673,6 +681,7 @@ fn multiplier_name(mult: Multiplier) -> &'static str {
         Multiplier::Karatsuba => "karatsuba",
         Multiplier::CarrySave => "carrysave",
         Multiplier::Booth => "booth",
+        Multiplier::Fourier => "fourier",
         _ => "schoolbook",
     }
 }
@@ -748,6 +757,7 @@ fn main() {
                     "karatsuba" => Multiplier::Karatsuba,
                     "carrysave" => Multiplier::CarrySave,
                     "booth" => Multiplier::Booth,
+                    "fourier" => Multiplier::Fourier,
                     _ => Multiplier::Schoolbook,
                 };
                 if name.starts_with("mod-") && mn == "karatsuba" && !name.contains("mul") {
@@ -813,6 +823,8 @@ fn main() {
                         "multiplier": multiplier_name(mult),
                         "edges": edges,
                         "vertices": vertices,
+                        "max_arity": graph.maximum_arity(),
+                        "max_degree": network.maximum_degree(),
                         "lower_bound": analysis.lower_bound,
                         "pathwidth_ub": pathwidth_ub,
                         "exact_tw": exact.map(|(lb, ub, done)| json!({"lower": lb, "upper": ub, "proved": done})),
