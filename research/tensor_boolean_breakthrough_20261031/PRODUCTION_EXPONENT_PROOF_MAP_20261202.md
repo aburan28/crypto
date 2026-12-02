@@ -272,3 +272,29 @@ Verification: standalone predecessors and integrated build passed; full axiom au
 - MachineAcceptedPositions: `run_acceptedPositionStep`, `acceptedPositionLoop_cost`, `acceptedPositionLoop_output`, `acceptedPositionLoop_posAlg`, `acceptedPositions_cost`, `acceptedPositions_output`, `acceptedPositions_nColl`, `acceptedPositions_posAlg`.
 
 The frozen full-project audit at 40cbf95f443b353bdaf58ea6baa1d13baf56177b passed 2,503 declarations with zero trusted exceptions: 33 named laws and 7 generated declarations added to the previous 2,463, with no removals. All 15 archived logs passed SHA-256 round-trip verification.
+
+## Represented-history pipeline integration (full audit passed)
+
+Structure: existing PLib.Cmd/St, Ex.Wr, Nat.count and the canonical machine-answer decoder. Existing laws used as stated: run_copySeg, run_addTo, run_sc_frame, Cmd.loop_inv, loop_cost_sum, taggedLabelArray_machineAnswer_decoder and acceptedPositions_output/cost. No new interpreter, counting induction or copy-loop proof. Generic frame/composition laws are upstream candidates for crypto-lean.
+
+Object and source format: one source array has record count at cell0, then length-prefixed canonical tagged answers. The represented offsets start at1 and satisfy offset(j+1)=offset(j)+encodedLength(j)+1. Actual execution reads lengths and advances the cursor; offsets are proof-side representation witnesses, not free computed machine data. Literal parser configuration0/2/3 is explicit. Mutable input/payload/output/flags arrays have the stated separation conditions; semantic position results also require flags!=positions. The caller supplies k>=4 and parser.nvars<=k; outer index/bound arek+7/k+8.
+
+Dependency order and inheritance: generic scalar footprint -> library record loader/cursor -> parser frames -> record parser/flag writer -> loop invariant and summed cost -> actual header initialization -> selected-position scan. Each layer's standalone assembly probe passed under default limits with standard axioms. Exact array updates preserve prior flags and offset recurrences; count predicate transport uses Nat.count_mono_left or filter_congr.
+
+Results at their formal strength: historyPositions reads an already represented history, parses each record, and writes the accepted-record count and one-based selected indices in order. Its cost is the sum of the per-record parsing/loading bounds plus11*N+19, including metadata and the scan. The per-record summand is sc3*(105+sc0*(10*2^sc0+2*sc0+59+4*sc3)+1)+98+31*sc3+2*sc0*(2*sc3+6)+4*(len-1)+14*(len+1)+31. This is source-machine cost; producing the oracle history, a concrete List encoding/producer refinement, bit simulation of this composite, charged program construction and the complete expected-time solver remain separate. Existing scheduled oracle/driver bounds are not negated by these remaining composition obligations.
+
+Verification: 28 named standalone laws passed. Focused integrated build passed (9686 jobs); frozen full audit passed as recorded below. No sorry/native_decide/custom axioms or raised limits are introduced.
+
+- MachineCommandFrame: `Factoring.Aux.Copied.PLib.Cmd.mem_wsc_lt_nvars`, `Factoring.Aux.Copied.PLib.Cmd.run_sc_frame_of_nvars_le`.
+
+- MachineTaggedParserFrame: `Factoring.Aux.Ex.labelArrayLoop_config`, `Factoring.Aux.Ex.checkedLabelArray_config`, `Factoring.Aux.Ex.guardedLabelArray_frame`, `Factoring.Aux.Ex.taggedLabelArray_frame`.
+
+- MachineHistoryRecordLoader: `Factoring.Aux.Copied.PLib.loadRecord_cost`, `Factoring.Aux.Copied.PLib.loadRecord_output`, `Factoring.Aux.Copied.PLib.nextRecord_cost`, `Factoring.Aux.Copied.PLib.nextRecord_output`, `Factoring.Aux.Copied.PLib.nextRecord_high_frame`.
+
+- MachineHistoryRecordParser: `Factoring.Aux.Copied.PLib.parseRecord_cost`, `Factoring.Aux.Copied.PLib.parseRecord_cursor`, `TensorBoundaryBounds.parseRecord_machineAnswer_decoder`, `Factoring.Aux.Copied.PLib.parseRecord_frame`, `Factoring.Aux.Copied.PLib.run_flagRecord`, `Factoring.Aux.Copied.PLib.flagRecord_cost`, `Factoring.Aux.Copied.PLib.flagRecord_frame`, `TensorBoundaryBounds.flagRecord_machineAnswer_decoder`.
+
+- MachineHistoryFlagLoop: `TensorBoundaryBounds.historyFlagLoop_output`, `Factoring.Aux.Copied.PLib.historyFlagLoop_cost`, `Factoring.Aux.Copied.PLib.historyFlagLoop_high_frame`, `Factoring.Aux.Copied.PLib.historyFlags_run`, `TensorBoundaryBounds.historyFlags_output`, `Factoring.Aux.Copied.PLib.historyFlags_cost`.
+
+- MachineHistoryPositions: `TensorBoundaryBounds.historyPositions_count`, `TensorBoundaryBounds.historyPositions_selected`, `Factoring.Aux.Copied.PLib.historyPositions_cost`.
+
+The frozen full-project audit at 23214c1aaaaedf641bccf7e621d37f9c0765bf95 passed 2,537 declarations with zero trusted exceptions: 28 named laws and 6 generated declarations added to the previous 2,503, with no removals. All 17 archived logs passed SHA-256 round-trip verification.
