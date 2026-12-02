@@ -92,6 +92,7 @@
 //! assert!((s0.max_differential_probability() - 0.25).abs() < 1e-9);
 //! ```
 
+pub mod coupled_divisors;
 pub mod aes;
 pub mod ai_schoof;
 pub mod algebra_cache;
