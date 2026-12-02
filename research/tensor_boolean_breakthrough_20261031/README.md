@@ -815,17 +815,65 @@ KB remains unavailable; pinned primary sources are the fallback.
 
 The complete 29-statement probe passes. The integrated build passes 9,716
 jobs and all 29 named axiom checks use only propext, Classical.choice and
-Quot.sound. The new full strict audit is running on frozen source
-`8d815412cc56cf34d5372ef73074b1e446a2c63f` (PR #6482), with status
-`/workspace/scratch/compiled-register-gate.status` and receipts under
-`/workspace/scratch/compiled-register-proof-gate`. Focused receipts are
+Quot.sound. The full strict audit passes 2089 declarations with zero failures
+and zero trusted native proofs on frozen source
+`8d815412cc56cf34d5372ef73074b1e446a2c63f` (PR #6482).
+Compared with PASS 2057 it adds 29 named laws and three generated equations,
+with no removals. Receipts: `/workspace/scratch/compiled-register-gate.status`,
+`/workspace/scratch/compiled-register-proof-gate-logs.tar.gz`,
 `/workspace/scratch/compiled-register-build.log` and
 `/workspace/scratch/compiled-register-axioms.log`. The inherited
 `Factoring.Aux.Copied.Aux` owner produces three duplicate-namespace linter
-notices. Earlier failed probes are retained; the epilogue proof was factored
-without changing the default heartbeat limit or any bound. Previous PASS
-2057 covers the preceding module, not this new source. Bit-cost composition,
-uniform construction/simulation and the actual attack obligations remain open.
+notices. Earlier failed probes remain retained; no proof limits changed.
+
+### Actual scheduled bit-stack execution (2026-12-02)
+
+`ECDLPScheduledSimulationCost` transfers the original driver's source-cost
+bound through the original compiler and `Sim.fullP`. For each positive k,
+there are N and C such that every existing valid canonical input x of bit
+length n at least N has correct decomposition output and execution cost at
+most `C*2^(n/k)`. The program is selected at arity `PrefixGrowingSchedule n`.
+This is a changing program family. Schedule evaluation, program construction
+and complete discrete-log recovery remain open.
+
+The structures are the existing Cmd, Program and SProg. The theorem used as
+stated is `Sim.fullP_spec`, together with `prefix_driver_code_canonical` and
+`outOf_wrapFn`. The object is exactly
+`Sim.fullP (wrapFn (decompositionDriverCode (PrefixGrowingSchedule n)) 2)`;
+no compiler, encoding, driver or algorithm is replaced. The complete
+seven-law assembly probe passes. The integrated build passes 9,717 jobs;
+all seven named axiom checks use only propext, Classical.choice and
+Quot.sound. Full strict audit pending; receipts are
+`/workspace/scratch/scheduled-simulation-build.log` and
+`/workspace/scratch/scheduled-simulation-axioms.log`.
+
+| Statements | Kind and owner | Inheritance / first consumer |
+| --- | --- | --- |
+| steps_wrapFn_le_explicit | Generic law, Factoring.Aux; upstream candidate | Cmd.run_bnd, run_wrapFn and sq_bound expose the coefficient hidden by timeComp_wrapFn; actual driver step bound consumes it |
+| decompositionDriverCode_steps_le | Instance obligation, TensorBoundaryBounds | Cmd resource laws and original preK/costK/epiK give coefficient 28*S+345 |
+| decompositionDriverCode_simulation_cost_le | Endpoint, TensorBoundaryBounds | Sim.fullP_spec applied to actual register and step bounds |
+| fullP_cost_le_scaled | Generic law, Factoring.Aux.Sim; upstream candidate | fullP_spec under register/step/input envelopes; actual scaled driver consumes it |
+| decompositionDriverCode_simulation_cost_scaled | Instance obligation, TensorBoundaryBounds | Original full-wrapper resource law and step law yield E^11 |
+| prefix_driver_resource_rate | Instance obligation, TensorBoundaryBounds | Quadratic syntax, prefixGrowingSchedule_le, canonical_encB_length, L80.poly_subexp |
+| prefix_driver_simulation_canonical | Endpoint, TensorBoundaryBounds | Source theorem at 11*k, scaled simulation, mul_div_mul_le and exact output equalities |
+
+Proof chain: the explicit compiler coefficient and source resources bound
+machine steps; register and step bounds enter fullP_spec; syntax and input
+length are absorbed into any fixed exponential rate; the source theorem at
+11*k and `mul_div_mul_le` absorb the eleventh power. Output follows directly
+from fullP_spec, outOf_wrapFn and the original source-output equality.
+The explicit coefficient law is missing from the existential compiler API;
+it composes the existing generic bounds. Only that coefficient's definitions
+are opened to calculate the actual driver's factor. No limits are raised.
+
+| Claim | Lean theorem | Scope difference / remaining work | Receipt |
+| --- | --- | --- | --- |
+| Actual scheduled decomposition output and subexponential bit-stack execution | prefix_driver_simulation_canonical | Existing Gx and canonical-coordinate hypotheses, eventual threshold; changing program family; construction and schedule cost excluded | Seven-law probe, integrated build and seven axiom checks pass; full audit pending |
+
+The pinned toolchain and dependencies are unchanged from the preceding
+module. The remaining full-attack certificate fields are not discharged by
+this endpoint.
+
 
 
 ## Outcome
