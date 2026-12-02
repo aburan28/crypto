@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Compile guarded affine-query arithmetic with explicit infinity handling (Codex, started 2026-12-02, branch codex/ecdlp-guarded-query-20261202, PR #6596; selected-inverse scratch checks pass, quotient and point composition pending)
+
 - [x] Integrate canonical scheduled producer-parser source runtime bounds (Codex, started 2026-12-02, branch codex/ecdlp-scheduled-history-source-20261202, implementation PR #6595; tracking PR #6588; focused build 9749 jobs and full audit PASS 2603)
 
 - [x] Genus-3 study, next scope (owner chose all three, 2026-12-02): (1) in-repo survey of what is known for the curves with no usable F_p quartic transfer, (2) a write-up of the coverage argument and its limits (`research/g3_affine_isogeny_points_20261202/COVERAGE.md`), (3) Lean: kernel torsion composes along a chain of isogenies, so the two-point reduction extends to composites (`lean/Composition.lean`). No attack code, no speed claim; P2 stays out of scope (Claude Code, started and completed 2026-12-02, branch aburan28/zen-curie-krcrbw; done: COVERAGE.md, Composition.lean, proof-gate PASS 9 theorems, claim hashes unchanged) [pcc:unverified]
