@@ -2,9 +2,9 @@
 
 - **Status:** `open`
 - **Kind:** configured access; upload authorization is recorded
-- **Affected work:** [native target continuation](../research/quotient_calibration_20261025/target-native/README.md); [P-192 stagewise tangent expansion](../research/p192_quartic_stagewise_tangent_20261130/README.md)
+- **Affected work:** [native target continuation](../research/quotient_calibration_20261025/target-native/README.md); [P-192 stagewise tangent expansion](../research/p192_quartic_stagewise_tangent_20261130/README.md); [Prime31 S5 special-resultant diagnostic](../research/pplus_s5_special_resultant_20261202/PROTOCOL.md)
 - **Next action owner:** user for the environment connection; then the repository operator
-- **Last updated:** 2026-11-30
+- **Last updated:** 2026-12-02
 
 ## Requirement and observed blocker
 
@@ -115,3 +115,37 @@ that `ISOLAB_GITHUB_SUBJECT`.  No wildcard or laptop credential substitution is
 needed.  After trust readback/repair, pass the official gate and run the one
 frozen 1,536-source command without schedule changes or retries.  The transport
 preserves bounded-negative results and replays the separate checker off-worker.
+
+## Prime31 S5 special-resultant continuation, 2026-12-02
+
+The same configured-access condition stopped the frozen local Prime31 S5
+special-resultant panel before its first public-target process. The Rust
+candidate, separately implemented verifier, analyzer, bounded launcher, and
+byte-replay launcher are committed at `b1e1a17f07`; source manifest commit
+`e549970fc3` pins the protocol, source hashes, compiler, public targets, and
+depths `M in {2,4,8}`. Formatting, eight unit tests, clippy with warnings denied,
+and all frozen source hashes passed. No resultant coefficient, target rank,
+determinant, operation count, or resource measurement has been observed.
+
+After a complete `.resume/RESUME.md` passed the local content check,
+`scripts/checkpoint.sh gate` stopped with:
+
+> no way to upload: no AWS profile 'ecc-challenges-new', no
+> CHECKPOINT_UPLOAD_TOKEN, no /home/agent/.config/checkpoint/upload-token
+
+The selected Cloud environment reported current running/connected state and
+unrestricted network policy, but no secret binding or outbound identity that
+could supply the checkpoint uploader. The environment-change interface exposes
+no existing checkpoint vault secret to bind. No bypass, alternate bucket,
+local-only substitute, raw credential, or scientific command was attempted.
+
+The exact next step is to bind a scoped checkpoint upload token (or the
+configured AWS profile), rerun the official gate to a successful receipt, and
+then execute once:
+
+`research/pplus_s5_special_resultant_20261202/run_local.sh research/pplus_s5_special_resultant_20261202/evidence-local`
+
+That run remains bounded to fresh one-thread/one-target processes, 1 GiB virtual
+memory, 20 minutes per process, and byte-for-byte replay. A successful
+checkpoint only admits the run; it does not establish a rank outcome,
+subquadratic recurrence, algorithm pass, or ECDLP advantage.
