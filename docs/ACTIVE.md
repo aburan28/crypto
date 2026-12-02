@@ -27,7 +27,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [ ] Compile coordinate-based point-addition selectors (Codex, started 2026-12-02, branch codex/ecdlp-coordinate-selectors-20261202) PR #6632.
 
-- [ ] Preregister and test whether the actual Prime31 S5 first-resultant operator in the Dickson quotient has a block minimal generator or balanced off-diagonal ranks whose total one-target state grows strictly below four, with exact zero-query/witness/miss accounting and no pair tensor, S3, or cross-target amortization (Codex, started 2026-12-02, continuation branch codex/pplus-s5-block-krylov-exp-20261202, draft PR #6628 after auto-merged tracking PRs #6625/#6626)
+- [x] Preregister and test whether the actual Prime31 S5 first-resultant operator in the Dickson quotient has a block minimal generator or balanced off-diagonal ranks whose total one-target state grows strictly below four, with exact zero-query/witness/miss accounting and no pair tensor, S3, or cross-target amortization (Codex, completed 2026-12-02, result PR #6633 after auto-merged tracking/protocol PRs #6625/#6626/#6628; frozen verdict `BLOCK_PROJECTION_REFUSAL`, trace degrees `1,3,10`, but full block ranks `1,4,16`, full middle off-diagonal ranks `0,2,8`, and state/work gates fail; report `research/pplus_s5_block_krylov_20261202/REPORT.md`). [pcc:unverified]
 
 - [ ] Integrate compiled nonvertical point doubling and audit tangent arithmetic (Codex, started 2026-12-02, branch codex/ecdlp-double-circuit-20261202) PR #6623.
 
