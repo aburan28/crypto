@@ -127,6 +127,25 @@ def finish(rec, k, n, delta_count=None, note=""):
     return rec
 
 
+def exact_bound(rec, a, m):
+    """Second, record-only delta: the round-5 exact ceiling (fraction of subgroup
+    targets that are m-sums of the base, class-cancelling multisets counted by
+    ic_boundary::ExactCeiling) plus every j-sum with j < m as an upper bound on the
+    star inputs. No sampling; tighter than the c = h capacity bound."""
+    if a.get("ceil") is None or not a.get("signed_points") or not m:
+        return
+    B, r = a["signed_points"], a["r"]
+    inputs = sum(comb(B + j - 1, j) for j in range(1, m)) / r
+    d = min(1.0, a["ceil"] + inputs)
+    A = a.get("A") or 2
+    rec["delta_exact_upper"] = d
+    rec["inv_delta_exact_upper"] = inv(d)
+    rec["flag_exact"] = inv(d) > rec["sqrt_r"]
+    rec["flag_exact_aut"] = inv(d) > math.sqrt(r / A)            # min(sqrt(r/A), 1/delta)
+    rec["flag_exact_aut_weak"] = inv(A * d) > math.sqrt(r / A)   # min(sqrt(r/A), 1/(A delta))
+    rec["A"] = A
+
+
 def census(repo):
     lb_path = os.path.join(repo, "docs/ic/leaderboard.json")
     lb = json.load(open(lb_path))
@@ -143,7 +162,9 @@ def census(repo):
         for v in inst["variants"]:
             nat = v["relations"]["native"]
             a = agg.setdefault(v["name"], {"trials": 0, "rel": 0, "reps": 0,
-                                           "ceil": v.get("decomposition_probability_ceiling_exact")})
+                                           "ceil": v.get("decomposition_probability_ceiling_exact"),
+                                           "signed_points": v.get("signed_points"), "summands": v.get("summands"),
+                                           "r": inst["r"], "A": inst.get("automorphisms_generic", 2)})
             a["trials"] += nat["trials"]
             a["rel"] += nat["relations"]
             a["reps"] += 1
@@ -176,7 +197,9 @@ def census(repo):
                                if rc.get("targets") == "walk" else ""))
                     base["source"] = r5_rel
                     base["board_means_match"] = ok
-                    rows.append(finish(base, a["rel"], a["trials"], a["ceil"], note))
+                    rec = finish(base, a["rel"], a["trials"], a["ceil"], note)
+                    exact_bound(rec, a, rc.get("m"))
+                    rows.append(rec)
                 else:
                     reps = rc.get("repetitions") or 1
                     k = round(rc["relations"] * reps)
@@ -299,7 +322,18 @@ def markdown(c):
     n = len(c["rows"])
     fl = sum(1 for r in c["rows"] if r.get("flag_point"))
     flr = sum(1 for r in c["rows"] if r.get("flag_robust"))
-    L += ["", f"Summary: {n} arm-rows censused; flagged (point) {fl}; flagged (robust) {flr}."]
+    ex = [r for r in c["rows"] if r.get("flag_exact")]
+    L += ["", "## Flags from the exact ceiling (no sampling)", "",
+          "delta_exact_upper = round-5 `decomposition_probability_ceiling_exact` + sum_{j<m} C(B+j-1,j)/r "
+          "(B = signed base points). A = generic automorphisms.", "",
+          "| curve | arm | delta_exact_upper | 1/delta | sqrt r | sqrt(r/A) | flag | flag, sqrt(r/A) | flag, 1/(A delta) |",
+          "|:--|:--|--:|--:|--:|--:|:--|:--|:--|"]
+    for r in ex:
+        L.append(f"| {r['slug']} | {r['variant']} | {fmt(r['delta_exact_upper'])} | {fmt(r['inv_delta_exact_upper'])} | "
+                 f"{fmt(r['sqrt_r'])} | {fmt(math.sqrt(2 ** r['log2_r'] / r['A']))} | {r['flag_exact']} | "
+                 f"{r['flag_exact_aut']} | {r['flag_exact_aut_weak']} |")
+    L += ["", f"Summary: {n} arm-rows censused; flagged (point) {fl}; flagged (robust Wilson) {flr}; "
+          f"flagged (exact ceiling, no sampling) {len(ex)}."]
     return "\n".join(L) + "\n"
 
 
