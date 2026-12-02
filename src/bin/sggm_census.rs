@@ -29,9 +29,9 @@
 //!    `exhausted` rows, so the §4.6 check remains exact.
 //!
 //! 2. **Session scan universe.**  §3.1 and §4.8 expect exactly six direct
-//!    session arms.  At this worktree's `main` (`c702d4c`, 2026-12-02) a
-//!    whole-`research/` scan finds tens of thousands of later ecbench IC
-//!    records across many arms.  To preserve the spec's landed 122-row
+//!    session arms.  At this worktree's `main` (`0156512`, 2026-12-02) a
+//!    whole-`research/` scan finds 28,298 verified IC records with counters
+//!    across many arms.  To preserve the spec's landed 122-row
 //!    default (116 leaderboard + 6 session), the session reader is scoped to
 //!    the study the spec names in §2.4/§3.2:
 //!    `research/ecbench_factor_bases_20261013/sessions/`.  Widening the
@@ -47,8 +47,31 @@
 //!    browser mirror describe the same `(session_id, curve, arm)`, the
 //!    mirror is not summed into the raw row.  Equal mirrors are skipped by
 //!    default; `--check-overlap` keeps them with a `mirror_duplicate` flag.
-//!    A disagreement keeps both rows and flags the mirror
-//!    `source_disagreement`.
+//!    A disagreement keeps both rows and flags both `source_disagreement`.
+//!
+//! 5. **`bound_group_ops_A` sample value.**  §4.5's sample row prints
+//!    `"bound_group_ops_A": 20.285462775100793`, which is exactly
+//!    `sqrt_N_over_A`, while §4.4 and the field notes define
+//!    `bound_group_ops_A = min(sqrt(N/A), 1/delta)` (and the audit example's
+//!    `bound_theta` is 12.6615).  This bin implements the stated minimum;
+//!    the sample's 20.285 is treated as a transcription error, not as a
+//!    second definition.
+//!
+//! 6. **`f = 0` with no capacity.**  §4.4's guard table says
+//!    `verdict: "provisional"`; §4.5's verdict table defines
+//!    `censored_zero` for exactly this case, and §5.3 says "δ = 0" must be
+//!    refused.  This bin emits `censored_zero`, with no finite `1/δ` and
+//!    the one-sided `fraction_upper_95`.
+//!
+//! 7. **Boundary `delta_measured`.**  A reconstructed boundary fraction is
+//!    not a measured count; it stays in `fraction` with
+//!    `fraction_source: "derived_from_yield_over_ceiling"`, and
+//!    `delta_measured` is null, matching the golden table.  `delta_used`
+//!    still uses the reconstructed fraction.
+//!
+//! 8. **Summary counter.**  `summary.skipped_schema` exposes the counter
+//!    §4.3 requires for non-`ecbench.record/v1` lines; the §4.5 sample
+//!    summary did not print it.
 //!
 //! Everything else is the spec's closest faithful reading.  Rows are sorted
 //! by `(family, curve, arm_id)`, flags are sorted, and no timestamp is
@@ -107,6 +130,7 @@ mod model {
         Vacuous,
         Provisional,
         BatchSecondary,
+        #[allow(dead_code)]
         NoData,
         CensoredZero,
     }
@@ -278,6 +302,7 @@ mod model {
         pub batch_secondary: usize,
         pub censored_zero: usize,
         pub no_data: usize,
+        pub skipped_schema: usize,
         pub by_source: BTreeMap<String, usize>,
     }
 
@@ -292,6 +317,7 @@ mod model {
                 batch_secondary: 0,
                 censored_zero: 0,
                 no_data: 0,
+                skipped_schema: 0,
                 by_source: BTreeMap::new(),
             };
             for r in rows {
@@ -414,8 +440,6 @@ mod read {
         pub subgroup_order: Value,
         #[serde(default)]
         pub cofactor: Option<f64>,
-        #[serde(default)]
-        pub automorphisms_available: Option<u32>,
     }
 
     #[derive(Clone, Debug)]
@@ -423,7 +447,6 @@ mod read {
         pub n: u128,
         pub h: Option<f64>,
         pub family: Option<String>,
-        pub aut: Option<u32>,
     }
 
     pub struct RegistryIndex {
@@ -437,12 +460,10 @@ mod read {
             for c in reg.curves {
                 let mut order = None;
                 let mut h = c.cofactor;
-                let mut aut = None;
                 for r in &c.representations {
                     if let Some(n) = value_u128(&r.curve.subgroup_order) {
                         order = Some(n);
                         h = r.curve.cofactor.or(h);
-                        aut = r.curve.automorphisms_available;
                         break;
                     }
                 }
@@ -453,7 +474,6 @@ mod read {
                             n,
                             h,
                             family: c.family,
-                            aut,
                         },
                     );
                 }
@@ -464,22 +484,14 @@ mod read {
         pub fn get(&self, slug: &str) -> Option<&RegEntry> {
             self.map.get(slug)
         }
-
-        pub fn len(&self) -> usize {
-            self.map.len()
-        }
     }
 
     #[derive(Deserialize, Default, Clone)]
     pub struct Record {
         #[serde(default)]
-        pub schema: String,
-        #[serde(default)]
         pub arm: String,
         #[serde(default)]
         pub warmup: bool,
-        #[serde(default)]
-        pub round: u32,
         #[serde(default)]
         pub method: Method,
         #[serde(default)]
@@ -522,10 +534,6 @@ mod read {
         pub cofactor: Option<f64>,
         #[serde(default)]
         pub family: String,
-        #[serde(default)]
-        pub group_order: Option<u64>,
-        #[serde(default)]
-        pub automorphisms_available: Option<u32>,
     }
 
     #[derive(Deserialize, Default, Clone)]
@@ -859,7 +867,19 @@ mod read {
 
         for dir in dirs {
             let path = dir.join("records.jsonl");
-            let recs: Vec<Record> = load_jsonl(&path)?;
+            let raw: Vec<Value> = load_jsonl(&path)?;
+            let mut recs = Vec::new();
+            for v in raw {
+                let schema = v.get("schema").and_then(Value::as_str).unwrap_or("");
+                if schema != "ecbench.record/v1" {
+                    skipped_schema += 1;
+                    continue;
+                }
+                let rec: Record = serde_json::from_value(v).map_err(|e| {
+                    AppError::input("E_SCHEMA", format!("{}: {e}", path.display()))
+                })?;
+                recs.push(rec);
+            }
             let session_name = dir
                 .file_name()
                 .map(|s| s.to_string_lossy().to_string())
@@ -876,10 +896,6 @@ mod read {
                 .to_string();
 
             for rec in recs {
-                if rec.schema != "ecbench.record/v1" {
-                    skipped_schema += 1;
-                    continue;
-                }
                 if rec.warmup {
                     continue;
                 }
@@ -1426,9 +1442,6 @@ mod calc {
                 if 1.0 / f > sqrt_n && inv_used <= sqrt_n {
                     flags.push("kill_measured_only".to_string());
                 }
-            }
-            if fraction.is_none() {
-                flags.push("capacity_only".to_string());
             }
         }
         if fraction.is_none() && delta_capacity.is_some() {
@@ -2033,7 +2046,14 @@ fn build_row(spec: RowSpec) -> AppResult<model::ArmRow> {
         fraction: metrics.fraction,
         delta: metrics.delta_used,
         one_over_delta: metrics.one_over_delta,
-        delta_measured: metrics.delta_measured,
+        // A derived fraction is not a measured count: keep it in `fraction`
+        // and `fraction_source`, and leave the measured field null, as the
+        // golden audit table does for boundary rows.
+        delta_measured: if spec.derived_fraction.is_some() {
+            None
+        } else {
+            metrics.delta_measured
+        },
         delta_capacity: metrics.delta_capacity,
         delta_capacity_capped: metrics.delta_capacity_capped,
         delta_exponent: metrics.delta_exponent,
@@ -2388,18 +2408,32 @@ fn yield_rows(
             Some(2.0)
         };
         let e = board.get(g.curve.as_str());
-        let arm_s = if g.s_n > 0 {
-            Some(g.s_sum / g.s_n as f64)
+        // The leaderboard's reference_s is in seconds.  Compare it only with
+        // the arm's `s` mean, never with a GAE mean.
+        let (arm_s, rho_s, unit, ratio_rho) = if g.s_n > 0 {
+            let a = g.s_sum / g.s_n as f64;
+            let r = e.and_then(|x| x.reference_s);
+            let ratio = match r {
+                Some(r) if r != 0.0 => Some(a / r),
+                _ => None,
+            };
+            (Some(a), r, "s", ratio)
         } else if g.gae_n > 0 {
-            Some(g.gae_sum / g.gae_n as f64)
+            (Some(g.gae_sum / g.gae_n as f64), None, "GAE", None)
+        } else {
+            (None, None, "s", None)
+        };
+        let rho_reference = if rho_s.is_some() {
+            e.map(|x| x.reference.clone()).filter(|s| !s.is_empty())
         } else {
             None
         };
-        let unit = if g.s_n > 0 { "s" } else { "GAE" };
-        let rho_s = e.and_then(|x| x.reference_s);
-        let ratio_rho = match (arm_s, rho_s) {
-            (Some(a), Some(r)) if r != 0.0 => Some(a / r),
-            _ => None,
+        let rho_reference_path = if rho_s.is_some() {
+            e.map(|x| {
+                format!("docs/ic/leaderboard.json board[slug={}].reference", x.slug)
+            })
+        } else {
+            None
         };
         let targets = g.targets.len() as u32;
         rows.push(build_row(RowSpec {
@@ -2433,12 +2467,10 @@ fn yield_rows(
                 "single".to_string()
             },
             targets: targets.max(1),
-            rho_reference: e.map(|x| x.reference.clone()).filter(|s| !s.is_empty()),
-            rho_reference_path: e.map(|x| {
-                format!("docs/ic/leaderboard.json board[slug={}].reference", x.slug)
-            }),
+            rho_reference,
+            rho_reference_path,
             rho_s,
-            rho_s_unit: Some(unit.to_string()),
+            rho_s_unit: rho_s.map(|_| unit.to_string()),
             arm_s,
             ratio_rho,
             fraction_source: Some("relations_over_trials".to_string()),
@@ -2520,6 +2552,9 @@ fn boundary_rows(
             "raw_counts_not_committed".to_string(),
             "N_rounded_from_log2_r".to_string(),
         ];
+        if g.h.is_none() {
+            rf.push("cofactor_defaulted".to_string());
+        }
         if a.is_none() {
             rf.push("A_defaulted".to_string());
         }
@@ -2715,24 +2750,47 @@ fn run() -> AppResult<i32> {
             })
             .collect();
         let mut drop = BTreeSet::new();
+        let mut disagree: BTreeSet<(String, String, String)> = BTreeSet::new();
+        let mut mirror: BTreeSet<(String, String, String)> = BTreeSet::new();
         for r in &rows {
             if r.source != "yields" {
                 continue;
             }
-            let (Some(sid), Some(a), Some(t)) = (&r.session_id, r.attempts, r.relations) else {
+            let (Some(sid), Some(attempts), Some(relations)) =
+                (&r.session_id, r.attempts, r.relations)
+            else {
                 continue;
             };
             let key = (sid.clone(), r.curve.clone(), r.arm.clone());
             if let Some(&(rt, rr)) = raw.get(&key) {
-                let equal = rt == t.round() as u64 && rr == a.round() as u64;
-                if equal && !opts.check_overlap {
-                    drop.insert(r.arm_id.clone());
+                let equal = rt == attempts.round() as u64 && rr == relations.round() as u64;
+                if equal {
+                    if opts.check_overlap {
+                        mirror.insert(key);
+                    } else {
+                        drop.insert(r.arm_id.clone());
+                    }
+                } else {
+                    disagree.insert(key);
                 }
             }
         }
         rows.retain(|r| !drop.contains(&r.arm_id));
-        if opts.check_overlap {
-            // Keep them; `check-overlap` changes only this retention rule.
+        for r in &mut rows {
+            if r.source != "sessions" && r.source != "yields" {
+                continue;
+            }
+            let Some(sid) = &r.session_id else {
+                continue;
+            };
+            let key = (sid.clone(), r.curve.clone(), r.arm.clone());
+            if disagree.contains(&key) {
+                r.flags.push("source_disagreement".to_string());
+            } else if mirror.contains(&key) && r.source == "yields" {
+                r.flags.push("mirror_duplicate".to_string());
+            }
+            r.flags.sort();
+            r.flags.dedup();
         }
     }
 
@@ -2742,11 +2800,7 @@ fn run() -> AppResult<i32> {
                 .iter()
                 .any(|a| r.arm.contains(a) || r.arm_id.contains(a))
         });
-        unmeasurable.retain(|u| {
-            opts.arms
-                .iter()
-                .any(|a| u.arm.contains(a) || u.arm_id_contains(a))
-        });
+        unmeasurable.retain(|u| opts.arms.iter().any(|a| u.arm.contains(a)));
     }
 
     rows.sort_by(|a, b| {
@@ -2775,6 +2829,10 @@ fn run() -> AppResult<i32> {
         let (mut ref_rows, _) = leaderboard_rows(&lb, &reg, &check_opts)?;
         let (mut sr, _) = session_rows(&sessions, &reg, &check_opts)?;
         ref_rows.append(&mut sr);
+        if let Some(b) = &boundary {
+            let (mut br, _) = boundary_rows(b, &check_opts)?;
+            ref_rows.append(&mut br);
+        }
         let expected = expected_leaderboard_ids(&lb);
         let b = browser
             .as_ref()
@@ -2796,7 +2854,8 @@ fn run() -> AppResult<i32> {
         return Ok(4);
     }
 
-    let summary = model::Summary::from_rows(&rows);
+    let mut summary = model::Summary::from_rows(&rows);
+    summary.skipped_schema = sessions.skipped_schema;
     let census = model::Census {
         schema: model::SCHEMA,
         tool: model::TOOL,
@@ -3002,13 +3061,5 @@ mod tests {
             2.408505,
             1e-6
         ));
-    }
-}
-
-// Small helper used by the arm filter for `Unmeasurable`; kept here rather
-// than as a method so the model stays plain data.
-impl model::Unmeasurable {
-    fn arm_id_contains(&self, s: &str) -> bool {
-        self.arm.contains(s)
     }
 }
