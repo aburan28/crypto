@@ -86,3 +86,10 @@ Restoration explicitly accounts for evaluator register clobbering. Its two `setK
 `prefixThresholdCmd_spec` now checks a fixed expression-compiled command for `s ≤ n ∧ (s = 0 ∨ T1 s ≤ n)`. It evaluates both components of `T1 = max T0of (4*Uc^4)` using the existing definitions, includes the zero-arity exception, preserves scalars 0–2 and all arrays, and writes the Boolean result to scalar 3. Its source cost is at most `(16*1544832^4 + 10*1544832^2 + 20*1544832 + 366)*(s+1)^4`. The endpoint passed Lean with standard axioms only.
 
 This discharges source-level implementation and costing of the prefix guard. Joining it to all window checks, the outer greatest-admissible-arity controller, bit-machine transport of the joined controller, and uniform evaluator program/input construction remain open. Isolated evidence remains outside the integrated 2999-name audit.
+
+
+### Executable prefix-window conjunction
+
+`stageWindowCheck` is now an actual short-circuit source program assembled from evaluator/comparator calls, with scalar-0 initialization before each call and branching on the Boolean result. Its checked list bound is `1 + sum_L (C*2^(L/k)+5)`, including initialization, sequencing and branching. `prefixWindowCmd_source` specializes to every length in `[n,10*n]`: for each `r ≤ n`, output scalar 3 is Boolean, equals 1 exactly when every window length is stage-admissible, arrays are preserved, and combined source cost is subexponential in n. Both endpoints passed Lean with standard axioms only.
+
+This supersedes the earlier sum-of-independent-evaluator-costs result for this source-level window component: the composition and short-circuit decisions are now explicit. The program is a generated unrolled syntax tree; its construction is excluded. Combining it with the fixed T1 guard, greatest-admissible-stage selection, and transport of the complete controller to the bit machine remain open. Isolated evidence remains outside the integrated 2999-name audit.
