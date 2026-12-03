@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Continue the landed PKM Gröbner speedup with a frozen, source-pinned end-to-end follow-up that reduces complete candidate cost while preserving exact recovery and retained controls (Codex, started 2026-12-03, branch codex/pkm-groebner-e2e-followup-20261203, draft PR #6673).
+- [ ] Continue the landed PKM Gröbner speedup with a frozen, source-pinned end-to-end follow-up that reduces complete candidate cost while preserving exact recovery and retained controls (Codex, started 2026-12-03, tracking-only PR #6673 merged prematurely; implementation branch codex/pkm-groebner-e2e-impl-20261203).
 
 - [ ] Decode prepared binary point output as a group sum (Codex, started 2026-12-03, branch codex/ecdlp-point-record-20261203) PR #6669.
 
