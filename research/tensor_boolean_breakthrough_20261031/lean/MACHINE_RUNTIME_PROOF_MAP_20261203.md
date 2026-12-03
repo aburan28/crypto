@@ -504,3 +504,22 @@ This closes the previously open oracle-preservation330 and outer-driver round-bo
 ### Errors
 
 The first length-guard composition hit default recursion when the expected type expanded concrete code; an inferred intermediate contract and explicit command equality fixed it. Failed log retained as runtime-oracle-arity-attempt1.log. The assembly generator initially used the wrong working directory, before any file write; corrected. The adapted driver proof passed its first Lean run. No jobs remain.
+
+
+## Fixed oracle width initializers
+
+### What was done
+
+RuntimeOracleWidthProbe.lean passed its first Lean check with default limits and standard axioms. A generic runtime repeated-add loop and initializer reuse the existing fixed one-step commands repN1 and addN1. runtimeCheckWidth computes710=8+(m+2)*L and runtimeGuardWidth computes710=5+(m+2)*L from330=m and0=L. Both preserve0, all arrays, and every scalar except710 and their respective scratch787/950, including330. There are no initial-state premises. Each source cost is <=(m+2)*(10*(L+1)+1)+3. Evidence: evidence/runtime-oracle-width-20261203.lean.txt and .json; scratch artifacts outside the integrated2999-name audit.
+
+### Decisions made
+
+Reuse existing one-step laws and Cmd.loop_inv/loop_cost_le, initializing the base then executing m runtime iterations and two fixed iterations. This preserves the exact prior width formulas and register interfaces. The new cost charges the runtime-loop overhead and is deliberately not asserted identical to old setW cost.
+
+### Open threads
+
+These replace the arity-unrolled width setups used by L76 checks and the L78 length guard. Next implement runtime length-comparison repetition and runtime power repetition/root assembly, then compose the fixed oracle with updated cost accounting. Parameterized engine expressions, adaptive collector and recovery composition remain.
+
+### Errors
+
+No Lean errors or proof-limit changes. Only existing dependency local-change warnings. No jobs remain.
