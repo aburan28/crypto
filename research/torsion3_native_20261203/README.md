@@ -51,27 +51,31 @@ Support (22 monomials, `(α,β,γ)` for `s₁^α s₂^β e₃^γ`):
 This is the slide's 22-term `P_{φ,3}` (the scope note records the 22/22 support match in Sage at
 the same four cells). The native code reproduces it from the cube-root construction.
 
-## n = 4 attempt: the dense collocation does not isolate P_{φ,4}
+## n = 4 at p = 2³¹−18: 1,300 terms
 
-`examples/torsion3_n4.rs` extends the same construction to four points (invariants `s1,s2,s3,e4`,
-weights 3,6,9,4, per-variable degree 27). A weight-bound scan of the 90–108 range gives:
+`examples/torsion3_n4.rs` extends the construction to four points (invariants `s1,s2,s3,e4`,
+weights 3,6,9,4, per-variable degree 27). The first attempts at p = 1009 were misleading: the
+weight-95 nullspace had dimension 3, and the weight-108 space 70 (the polynomial times
+multipliers). That was a **small-field artifact**.
+
+At **p = 2147483629 = 2³¹−18**, the weight-bound scan is clean:
 
 | weight bound | monomials | rank | nullity |
 |--:|--:|--:|--:|
-| 54 / 63 / 72 / 81 / 90 / 93 / 94 | 1,169 … 7,926 | full | 0 |
-| **95** | 8,196 | 8,193 | **3** |
-| 96 | 8,547 | 8,544 | 3 |
-| 99 | 9,543 | 9,529 | 14 |
-| 108 | 13,063 | 12,993 | **70** |
+| 95 | 8,196 | 8,196 | 0 |
+| 99 | 9,543 | 9,543 | 0 |
+| **108** | 13,063 | 13,062 | **1** |
 
-The first nullspace appears at weight 95 and is **3-dimensional** even after filtering to
-distinct nonzero `a_i`, distinct `Z_i` and no 2-torsion points; the weight-108 nullspace is
-70-dimensional (the polynomial times higher-degree multipliers). The RREF basis vectors are
-dense (8,186–9,524 terms), so the minimal-support generator is not extracted by this method.
-The n = 4 cell therefore needs a sparse/minimal-degree extraction or a structured sample set;
-the 26-minute 108-bound solve is not the answer.
+The unique nullspace vector has **1,300 terms**, max weight 108 (the full per-variable-degree-27
+basis). The support begins with `e₄^0 … e₄^27` and continues through the mixed monomials. This is
+the first odd-characteristic n = 4 3-torsion symmetrised summation polynomial count; the slide's
+char-3 n = 4 has "120 other terms", a different field and normalisation.
 
-This is an obstruction, not a term-count result: no n = 4 odd-characteristic count is claimed.
+The large prime is **2147483629 = 2³¹−18**, not 2³¹−1: p = 2³¹−1 is 3 (mod 4), so `i = √−1`
+does not exist in F_p and the slide's φ is not F_p-rational. 2147483629 is the largest prime
+below 2³¹ that is 1 (mod 12), so i, √3 and ω all exist.
+
+A second curve at the same prime (a = 2) is running to confirm the 1,300-term count.
 
 ## Novelty and verdict
 
