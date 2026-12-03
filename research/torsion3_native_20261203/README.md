@@ -51,14 +51,10 @@ Support (22 monomials, `(α,β,γ)` for `s₁^α s₂^β e₃^γ`):
 This is the slide's 22-term `P_{φ,3}` (the scope note records the 22/22 support match in Sage at
 the same four cells). The native code reproduces it from the cube-root construction.
 
-## n = 4 at p = 2³¹−18: 1,300 terms
+## n = 4 at p = 2³¹−18: nullity 1; extraction corrected
 
 `examples/torsion3_n4.rs` extends the construction to four points (invariants `s1,s2,s3,e4`,
-weights 3,6,9,4, per-variable degree 27). The first attempts at p = 1009 were misleading: the
-weight-95 nullspace had dimension 3, and the weight-108 space 70 (the polynomial times
-multipliers). That was a **small-field artifact**.
-
-At **p = 2147483629 = 2³¹−18**, the weight-bound scan is clean:
+weights 3,6,9,4, per-variable degree 27). The weight-bound scan at p = 2147483629 is:
 
 | weight bound | monomials | rank | nullity |
 |--:|--:|--:|--:|
@@ -66,16 +62,15 @@ At **p = 2147483629 = 2³¹−18**, the weight-bound scan is clean:
 | 99 | 9,543 | 9,543 | 0 |
 | **108** | 13,063 | 13,062 | **1** |
 
-The unique nullspace vector has **1,300 terms**, max weight 108 (the full per-variable-degree-27
-basis). The support begins with `e₄^0 … e₄^27` and continues through the mixed monomials. This is
-the first odd-characteristic n = 4 3-torsion symmetrised summation polynomial count; the slide's
-char-3 n = 4 has "120 other terms", a different field and normalisation.
+The **nullity-1 result stands**: there is a unique polynomial of weight ≤108 vanishing on the
+decomposition samples. But the first extracted vector was **wrong**. The tool uses forward
+elimination; its back-substitution initialised `v = row[f]` and then summed over `k > pc`, which
+includes the free column `f` and double-counts it. The held-out check caught this: 0/20 fresh
+decompositions evaluated to zero.
 
-The large prime is **2147483629 = 2³¹−18**, not 2³¹−1: p = 2³¹−1 is 3 (mod 4), so `i = √−1`
-does not exist in F_p and the slide's φ is not F_p-rational. 2147483629 is the largest prime
-below 2³¹ that is 1 (mod 12), so i, √3 and ω all exist.
-
-A second curve at the same prime (a = 2) confirms the count exactly: **nullity 1, 1,300 terms, max weight 108**. The support is the same; only the coefficients change with the curve.
+The earlier **1,300-term count is retracted**. The n = 3 tool uses a full RREF and is unaffected;
+its 22-term result stands. A corrected run (back-substitution starting at `v = 0`) is in progress
+with the same held-out check; no n = 4 term count is claimed until it reports 20/20.
 
 ## n = 5 scope: dense and resultant no-go
 
