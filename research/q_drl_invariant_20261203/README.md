@@ -35,22 +35,29 @@ the auxiliary `e_3`: the three-variable invariants satisfy
 e_3^4 − w_1 e_3^3 + σ_1 e_3^2 − w_0 e_3 + 1 = 0,
 ```
 
-and `σ_2`, the `s_j` and `e_3` are rational functions of `(σ_1,w_0,w_1,e_3)`. Substituting the
-four-variable invariants into Q_4 and eliminating `e_3` raises the degree; the elimination has not
-been completed. This is the step that decides whether the invariant system is lower-degree than
-the standard system, and it is a symbolic derivation (a quartic elimination at n = 3, and the
-analogous higher-degree elimination at n = 5).
+and `σ_2`, the `s_j` and `e_3` are rational functions of `(σ_1,w_0,w_1,e_3)`.
+
+The elimination **is complete** for n = 3: substituting the four-variable invariants into Q_4 and
+taking the resultant with the quartic gives a degree-**8** polynomial with 36 terms in
+`(σ_1,w_0,w_1)`; its three F_3-components are all degree 8 (`q4_split.sage`). The standard
+system's components are degree 9–12. So the invariant equations are somewhat lower-degree, but
+the DRL comparison is not yet clean: for a random target with no F_3 decomposition the invariant
+system is empty (`GB = [1]`), and the constructed targets that have decompositions gave a
+1-dimensional standard system in the sampled cells. A target with both a decomposition and a
+0-dimensional standard system was not found in the 8 triples of the small field.
 
 ## Verdict so far
 
 - The standard FHJRV system's degree of regularity is unchanged; the 184-term Q_6 cannot lower it.
 - The invariant-coordinate alternative is a different algorithm. Its Q equation is degree 2 (n=3)
-  or 8 (n=6) in the invariants, but the target split/elimination adds degree; no measured gain is
-  established.
+  or 8 (n=6) in the invariants; the n=3 split produces degree-8 equations, versus the standard
+  system's degree 9–12. No measured DRL win is established yet: the small-field comparison cells
+  are degenerate.
 - The F_9 toy is degenerate (the only valid λ is j = 0), so F_27 is the smallest useful field.
 
 ## Next cell
 
-Complete the n = 3 split (eliminate `e_3` from Q_4) and measure the 3-variable invariant system's
-Gröbner basis against the max-degree-12 baseline above. Only if that is strictly lower is the
-n = 5/Q_6 build worth doing; otherwise the invariant route is closed with the same evidence.
+Find a target with both a decomposition and a 0-dimensional standard system at q = 3, n = 3
+(the 8 triples were degenerate), then measure the degree-8 invariant system against the
+max-degree-12 baseline. Only if that is strictly lower is the n = 5/Q_6 build worth doing;
+otherwise the invariant route is closed with the same evidence.
