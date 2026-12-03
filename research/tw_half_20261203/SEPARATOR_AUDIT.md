@@ -21,6 +21,20 @@ the interface.)
 
 (`B/2` is 4, 12, 4.5 respectively.)
 
+## b=12 table
+
+| relation | B | n | min balanced t | (iA,iB,iS) | balanced bags t<B/2 | max bag | lower bound |
+|---|---:|---:|---:|---|---:|---:|---:|
+| semaev-s3-smallx | 12 | 6600 | 5 | (12,0,0) | 3 | 145 | 30 |
+| xonly-smallx | 36 | 16294 | 5 | (36,0,0) | 5504 | 136 | 28 |
+| s3-universal | 12 | 7574 | 5 | (12,0,0) | 65 | 154 | 30 |
+
+The max bag is the treewidth estimate of the decomposition (upper bound); the
+"min balanced t" is the smallest bag in a vertex-balanced position, not the
+treewidth. The small bags are input-unbalanced (`iB = 0`) and do not lower the
+decomposition width. The b=12 max bags are ~12x the field bits and ~5x the
+lower bounds; the arithmetic sub-circuit dominates at both sizes.
+
 ## Findings
 
 **1. `iS = 0` on every balanced bag.** The interface bits are never inside the
