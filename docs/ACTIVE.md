@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Publish audited complete point-addition circuit (Codex, started 2026-12-03, branch codex/ecdlp-point-audited-20261203; local full gate passed, hosted checks pending).
+
 - [x] Implement native slope tags and audit anchored determinant guards in the Rust interval decoder (Codex, completed 2026-12-03, branch codex/rust-slope-tag-guards, implementation PR #6663, tracking PR #6660). General-curve density gain remains open.
 
 - [ ] Integrate complete point-addition circuit proofs (Codex, started 2026-12-03, branch codex/ecdlp-point-addition-integration-20261203) PR #6654.
