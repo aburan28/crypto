@@ -815,6 +815,7 @@ fn run() -> Result<(), String> {
                     "max_arity": graph.maximum_arity(),
                     "free_bits": network.input_bit_count(),
                     "interface_bits": network.interface().len(),
+                    "interface": network.interface(),
                     "primal_edges": graph.edge_count(),
                     "lower_bound_clique": graph.clique_lower_bound(),
                     "lower_bound": analysis.lower_bound,

@@ -7,3 +7,5 @@
 #print axioms Lopsided.output_range_half
 #print axioms Lopsided.full_coverage_half
 #print axioms Lopsided.output_range_half_slack
+
+#print axioms Lopsided.summary_injective
