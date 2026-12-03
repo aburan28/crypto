@@ -114,3 +114,10 @@ The supplied source-level schedule controller is now covered, including rejected
 `prefixGreatestCmd_size_subexponential` now bounds `sizeOf (prefixGreatestCmd n n)` by `C*2^(n/k)` for every positive k. The proof accounts structurally for evaluator syntax, all unrolled window checks, candidate search branches, and numeric literals. It uses the existing uniform evaluator-size theorem over `n ≤ L ≤ 10*n`; no new size assumption is introduced. The final endpoint passed Lean with standard axioms only.
 
 The schedule now has both checked subexponential supplied-source execution and syntax-size bounds. These support compiler/simulator cost transport. Syntax size is not constructor execution time: a charged uniform constructor and full bit-machine/output binding remain separate. Isolated evidence remains outside the integrated 2999-name audit.
+
+
+### Complete supplied schedule program: binary output and bit cost
+
+`packedPrefixSchedule_bit_cost` now establishes a subexponential bound for the actual `Sim.fullP` execution of the supplied complete schedule controller. `packedPrefixSchedule_machine_output` establishes that decoding stack 0 yields exactly `PrefixGrowingSchedule xs.length`. The serializer uses `n+1` output bits and handles zero; its source cost is at most `100*(n+1)^2`. Both final endpoints passed Lean with standard axioms only.
+
+This includes candidate search, prefix thresholds, window evaluations, comparisons, initialization, branches, function compilation, simulation and binary output. The compiled program still depends on the input length through generated syntax. A uniformly charged constructor remains required; the size and execution bounds alone do not establish its cost. Full ECDLP collector/recovery composition remains separate. Isolated evidence remains outside the integrated 2999-name audit.
