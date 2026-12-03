@@ -26,3 +26,14 @@ Focused integrated build passed (9745 jobs); all 22 added declarations passed th
 The original proof-gate shell was interrupted. Completed batches were preserved; remaining modules ran through the same AuditAxioms.lean with matching frozen source and dependency hashes. One generated ECDLP.L114.evHom.congr_simp name appears in two successful batches; both raw checks are retained. This is a completed resumed audit, not a successful exit receipt for the interrupted shell. The receipt records the source, log archive and provenance. No proof-limit, trust or source changes were needed. Hosted CI is separate.
 
 The later accepted-counter assembly probe and Python lead controls are outside this source snapshot and audit.
+
+
+## Follow-up leads: source review and isolated schedule check
+
+1. **Adaptive collector composition.** `FramedAcceptedHistoryCounterProbe` passed locally using existing `SProg.exec_update` and `cost_update`: stack 25 is preserved while the count and cost stay unchanged. Next: bind a machine with at least 26 stack indices to general-state simulation and charge transfer from the driver output to the next runtime input. This is separate from the 2999-name audit.
+2. **Simpler schedule admission.** The isolated attached Lean probe establishes `ProductionStageAdmissible s L` iff `s ≤ L` and either `s = 0` or the exponent meets the denominator `4809*s`. Every smaller denominator follows. A replacement implementation can remove the inner list of `s` tests; no measured speed claim or full schedule-construction cost bound is asserted. The zero stage must remain special. Next: implement the equivalent prefix-window predicate, and bound exponent evaluation and command construction. `ECDLPScheduleSearchCost` covers the original `sE`/`ellE` prefix, not this entire schedule.
+3. **Uniform program construction.** `ECDLPCommandResources` already extracts executable expression syntax with equality to the semantic expressions, but explicitly lacks construction-time bounds. Next: bound emitted syntax/encoding length and implement its writer, rather than assuming the runtime program input is supplied. This complements the supplied-program execution audit.
+
+Sources checked: `UniformPrefixSchedule.lean`, `GrowingArityDiagonalSchedule.lean`, `ECDLPScheduleSearchCost.lean`, `ECDLPCommandResources.lean`, upstream `L65_Fam.Uc`, `L92_Count.T0of`, `L92_Hr3.T1`, and the earlier driver-contract review. KB unavailable: no loaded KB MCP tools; `scripts/research-kb status` reports no executable. These are implementation leads from repository source review, not claims of novel cryptanalytic methods.
+
+The schedule probe is an isolated follow-up, outside the integrated module list and 2999-name audit. Its direct Lean check exited zero with only `propext` and `Quot.sound`; existing pinned dependency-overlay warnings remain unchanged.
