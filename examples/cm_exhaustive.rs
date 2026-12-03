@@ -35,6 +35,33 @@
 //!   cargo run --release --example cm_exhaustive -- --mode cm --pmax 268435456 --dmax 2000 --out out/cm_p2p28
 //!   cargo run --release --example cm_exhaustive -- --mode anomcens --pmax 4294967296 --dmax 1000000 --out out/anomcens
 
+//! Exhaustive CM-discriminant search for ECDLP reductions over prime fields.
+//! Campaign: cm-ecdlp-campaign-20261202.
+//!
+//! Modes:
+//!   classes  — every isogeny class over every prime p < pmax (all traces t
+//!              in the Hasse interval). This is the COMPLETE universe of
+//!              ordinary E/F_p up to isogeny (Honda–Tate/Waterhouse), plus
+//!              supersingular t=0 classes (p ≡ 3 mod 4). Detectors per class.
+//!   cm       — the small-CM universe: every fundamental discriminant D with
+//!              |D| ≤ dmax, every conductor f, every t with p = (t²+|D|f²)/4
+//!              prime < pmax. Same detectors, aggregated per (D, f) and per D.
+//!   anomcens — census of CM-anomalous families: t = 1, p = (|D|f²+1)/4,
+//!              |D| ≤ dmax, p < 2^32 (parity forces D ≡ 1 mod 4, f odd).
+//!   selftest — assertions on known small cases.
+//!
+//! Detectors (complete known list of prime-field ECDLP reductions):
+//!   smart    : t = 1 (n = p) or t = -1 (twist n' = p)  [SSSA, poly-time]
+//!   mov/fr   : min embedding degree k_r = ord_r(p) ≤ 12 over primes
+//!              r | n, r ≥ rmin (default 4096)          [F_{p^k}^* transfer]
+//!   glv      : D_f = -3 (j=0, |Aut|=6) or D_f = -4 (j=1728, |Aut|=4)
+//!   ph       : largest prime factor of n (aggregated; toy sizes are
+//!              intrinsically smooth, so this is a comparative datum)
+//! Isogeny transfer is a non-detector: all detectors are class invariants.
+//!
+//! Build: rustc -O --edition 2021 sweep_cm.rs -o sweep_cm
+//! No external crates.
+
 use std::env;
 use std::fs;
 use std::io::Write;
@@ -552,35 +579,43 @@ fn mode_classes(pmax: u64, rmin: u64, out_prefix: &str, nthreads: usize) {
     );
 
     let nthreads = nthreads.max(1);
-    let chunk = primes.len().div_ceil(nthreads);
+    // strided assignment: work per prime grows like sqrt(p), so contiguous
+    // chunks leave a straggler tail on the largest-prime chunk
     let mut aggs: Vec<Agg> = Vec::new();
     let mut recs: Vec<Vec<String>> = Vec::new();
     thread::scope(|scope| {
         let mut handles = Vec::new();
-        for prime_chunk in primes.chunks(chunk) {
+        for ci in 0..nthreads {
             let spf = &spf;
-            handles.push(scope.spawn(move || {
-                let mut agg = Agg::new();
-                let mut recs: Vec<String> = Vec::new();
-                let mut fac = Vec::new();
-                for &p in prime_chunk.iter() {
-                    let s = isqrt(4 * p) as i64; // floor(2√p)
-                    for t in -s..=s {
-                        if t == 0 && !p.is_multiple_of(4) {
-                            continue; // t=0 class exists iff p ≡ 3 mod 4
-                        }
-                        let (info, emit, body) = classify_class(p, t, spf, &mut fac, rmin);
-                        agg_update(&mut agg, &info);
-                        if emit {
-                            recs.push(format!("{{{}}}", body));
+            let prime_chunk: Vec<u64> =
+                primes.iter().skip(ci).step_by(nthreads).copied().collect();
+            handles.push((
+                ci,
+                scope.spawn(move || {
+                    let mut agg = Agg::new();
+                    let mut recs: Vec<String> = Vec::new();
+                    let mut fac = Vec::new();
+                    for &p in prime_chunk.iter() {
+                        let s = isqrt(4 * p) as i64; // floor(2√p)
+                        for t in -s..=s {
+                            if t == 0 && p % 4 != 3 {
+                                continue; // t=0 class exists iff p ≡ 3 mod 4
+                            }
+                            let (info, emit, body) =
+                                classify_class(p, t, spf, &mut fac, rmin);
+                            agg_update(&mut agg, &info);
+                            if emit {
+                                recs.push(format!("{{{}}}", body));
+                            }
                         }
                     }
-                }
-                (agg, recs)
-            }));
+                    (agg, recs)
+                }),
+            ));
         }
-        for h in handles {
+        for (ci, h) in handles {
             let (a, r) = h.join().unwrap();
+            eprintln!("[classes] chunk {} done", ci);
             aggs.push(a);
             recs.push(r);
         }
@@ -720,14 +755,17 @@ fn mode_cm(pmax: u64, dmax: u64, rmin: u64, out_prefix: &str, nthreads: usize) {
     eprintln!("[cm] SPF to {} built", spf_size);
 
     let nthreads = nthreads.max(1);
-    let chunk = discs.len().div_ceil(nthreads);
+    // strided assignment over D (cost per D grows with sqrt(pmax/|D|)-ish,
+    // so contiguous chunks are imbalanced)
     type PerD = Vec<(i64, u64, u64, DStats)>; // (D, h(D), #f, per-D stats)
     let mut per_d: PerD = Vec::new();
     let mut recs: Vec<Vec<String>> = Vec::new();
     thread::scope(|scope| {
         let mut handles = Vec::new();
-        for dchunk in discs.chunks(chunk) {
+        for ci in 0..nthreads {
             let spf = &spf;
+            let dchunk: Vec<i64> =
+                discs.iter().skip(ci).step_by(nthreads).copied().collect();
             handles.push(scope.spawn(move || {
                 let mut per_d: PerD = Vec::new();
                 let mut recs: Vec<String> = Vec::new();
@@ -867,12 +905,14 @@ fn mode_anomcens(pmax: u64, dmax: u64, out_prefix: &str, nthreads: usize) {
     eprintln!("[anomcens] {} candidate D (≡ 1 mod 4 branch only)", discs.len());
 
     let nthreads = nthreads.max(1);
-    let chunk = discs.len().div_ceil(nthreads);
+    // strided assignment over D (same balance argument as mode cm)
     let mut per_d: Vec<(i64, u64, u64)> = Vec::new(); // (D, #f tested, #prime p)
     let mut recs: Vec<Vec<String>> = Vec::new();
     thread::scope(|scope| {
         let mut handles = Vec::new();
-        for dchunk in discs.chunks(chunk) {
+        for ci in 0..nthreads {
+            let dchunk: Vec<i64> =
+                discs.iter().skip(ci).step_by(nthreads).copied().collect();
             handles.push(scope.spawn(move || {
                 let mut per_d: Vec<(i64, u64, u64)> = Vec::new();
                 let mut recs: Vec<String> = Vec::new();
