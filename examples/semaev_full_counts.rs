@@ -477,10 +477,11 @@ fn phi_mode(p: u64, n: usize, lam: u64, json_out: Option<&str>) {
         mat[made][cols] = p_eval(&xs);
         made += 1;
     }
-    let (count, ok) = match solve(mat, p) {
-        None => (0usize, false),
+    let (count, ok, supp) = match solve(mat, p) {
+        None => (0usize, false, Vec::new()),
         Some(coef) => {
-            let count = coef.iter().filter(|&&c| c != 0).count();
+            let supp: Vec<Vec<u32>> = cands.iter().zip(&coef).filter(|(_, &c)| c != 0).map(|(a, _)| a.clone()).collect();
+            let count = supp.len();
             let mut ok = true;
             for _ in 0..20 {
                 let xs: Vec<u64> = (0..n).map(|_| 2 + rng.below(p - 2)).collect();
@@ -491,13 +492,13 @@ fn phi_mode(p: u64, n: usize, lam: u64, json_out: Option<&str>) {
                     break;
                 }
             }
-            (count, ok)
+            (count, ok, supp)
         }
     };
     println!("p={p} phi n={n} lam={lam}: P_phi terms={count} e-collocation-ok={ok} (candidates {cols}, bound {bound})");
     if let Some(path) = json_out {
         let doc = json!({"schema": "phi-counts/v1", "date": "2026-12-02", "records": [{
-            "p": p, "n": n, "lambda": lam, "terms": count, "candidates": cols, "bound": bound, "ok": ok}]});
+            "p": p, "n": n, "lambda": lam, "terms": count, "candidates": cols, "bound": bound, "ok": ok, "support": supp}]});
         std::fs::write(path, serde_json::to_string_pretty(&doc).unwrap()).unwrap();
     }
 }

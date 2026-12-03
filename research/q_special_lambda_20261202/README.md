@@ -77,6 +77,25 @@ the P count is unchanged while Q drops three terms; at n = 6 Q's drop is much la
 So the special-λ vanishings are coefficient-factor effects present in both P and Q, but the
 large n = 6 Q collapse has no observed P_5 counterpart.
 
+## Shape of the polynomials
+
+The weighted bound is not the total degree. Recorded supports give:
+
+| n | P total degree | Q total degree |
+|--:|--:|--:|
+| 3 | 2 | 1 |
+| 4 | 3 | 2 |
+| 5 | 8 | 4 |
+| 6 | not computed | **8** |
+
+So Q_6 is a degree-8 polynomial in the six generators `(σ_1..σ_4, w_0, w_1)`, not a
+degree-48 one; the 48 is the weighted degree with `wt(w) = 6`. The same holds for the generic
+396-term Q_6 and the λ = i 386-term cell.
+
+The Q_6 polynomial is **irreducible** over F_p at λ = −1, λ = 2 and λ = i (Sage `factor()`;
+one factor of degree 8 each), so there is no factorization saving. The irreducibility is a
+CAS check, not a native count; the native statement is the support and the total degree.
+
 ## Reading
 
 - The paper's generic count is not the minimum over the model: at n = 6 the λ = −1 model has
@@ -109,6 +128,6 @@ The n = 6 solve is ~2.5 min per cell when the example is compiled with `-C opt-l
 ## Files
 
 `scan_n4_p10009.tsv` and `scan_n5_p10009.tsv` are the exhaustive `(λ, terms)` scans;
-`records/p_lam-1_*.json` are the P-row cells; `records/*.json` are `q-counts/v1` cells (p, n, λ, t, terms, candidates, bound, ok, support,
+`records/p_lam-1_*.json` are the P-row cells; `records/p_generic_n{3,4,5}.json` carry the generic P supports; `records/*.json` are `q-counts/v1` cells (p, n, λ, t, terms, candidates, bound, ok, support,
 terms_list). The λ = −1 n = 3..5 cells are at both primes; the generic controls are λ = 2 and
 λ = 1/2; λ = i is the second special model.
