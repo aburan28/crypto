@@ -6,7 +6,7 @@ use interval_hint_decoder::curve::{field_multiplication_count, Curve, Point};
 use rational_height_relations::domain_oracle::{audit_domains, KnownLeaf, TreeShape};
 use rational_height_relations::factor_base;
 use rational_height_relations::profile::{
-    profile_relations_with_domains, summarize_relation_rows, IntermediateDomain,
+    profile_relations_with_domains, summarize_relation_rows, IntermediateDomain, RankWork,
 };
 use rational_height_relations::rational::ArithmeticStats;
 
@@ -63,9 +63,30 @@ fn expected_target_bound(columns: usize, order: u64, mass: usize) -> String {
     }
 }
 
+fn per_root_rank_mass(
+    curve: &Curve,
+    rows_by_root: &BTreeMap<u64, Vec<Vec<i64>>>,
+    columns: usize,
+) -> Result<(usize, RankWork), String> {
+    let mut mass = 0;
+    let mut work = RankWork::default();
+    for (&root, rows) in rows_by_root {
+        if root == 0 || root >= curve.order() {
+            return Err("rank mass requires canonical nonidentity roots".into());
+        }
+        let summary = summarize_relation_rows(curve, rows, columns)?;
+        mass += summary.rank;
+        work.rows_processed += summary.work.rows_processed;
+        work.pivot_inversions += summary.work.pivot_inversions;
+        work.modular_multiplications += summary.work.modular_multiplications;
+        work.field_subtractions += summary.work.field_subtractions;
+    }
+    Ok((mass, work))
+}
+
 fn audit() -> Result<(), String> {
     println!("scope=finite_centered_domain_audit solver_speedup_claim=false fields=101,509,1009 leaf_heights=2,3 summands=3,4,5 targets=floor_i_n_over_9 gammas=1/2,2/3,4/5,1 prefix_cap=1000000 tuple_cap={MAX_TUPLES} oracle_row_record_cap={MAX_ROW_RECORDS}");
-    println!("oracle_scope=known_scalar_evaluator_only coordinate_solver_access=curve_base_target_coordinates random_mask=shared_uniform_b_subset_of_nonzero_group_abscissa_classes random_baseline_applies_to=ordered_tuples_not_distinct_rows target_bound=necessary_full_column_rank_policy_c_1/2 machine_cost_claim=false");
+    println!("oracle_scope=known_scalar_evaluator_only coordinate_solver_access=curve_base_target_coordinates random_mask=shared_uniform_b_subset_of_nonzero_group_abscissa_classes random_baseline_applies_to=ordered_tuples_not_distinct_rows_or_rank target_bound=necessary_full_column_rank_policy_c_1/2 machine_cost_claim=false");
     let fixtures = [
         (101, 6, 9, 83, 0, 3),
         (509, 2, 10, 479, 3, 68),
@@ -165,10 +186,13 @@ fn audit() -> Result<(), String> {
                         MAX_ROW_RECORDS,
                     )?);
                 }
-                if oracles.iter().any(|report| !report.complete)
-                    || oracles[0].all_nonzero_mass != oracles[1].all_nonzero_mass
-                {
-                    return Err("incomplete or inconsistent full-tuple evaluator".into());
+                for (shape, report) in oracles.iter().enumerate() {
+                    if !report.complete {
+                        return Err(format!("incomplete evaluator field={p} H={height} m={m} shape={shape} enumerated={} possible={} work={:?}", report.enumerated_tuples, report.possible_tuples, report.work));
+                    }
+                }
+                if oracles[0].all_nonzero_mass != oracles[1].all_nonzero_mass {
+                    return Err("inconsistent full-tuple evaluator".into());
                 }
                 for (tree_index, oracle) in oracles.iter().enumerate() {
                     println!("oracle_work field={p} H={height} m={m} shape={tree_index} complete={} possible_tuples={} enumerated_tuples={} all_nonzero_mass={} finite_histogram={:?} projective_histogram={:?} work={:?}", oracle.complete, oracle.possible_tuples, oracle.enumerated_tuples, oracle.all_nonzero_mass, oracle.finite_histogram, oracle.projective_histogram, oracle.work);
@@ -182,12 +206,14 @@ fn audit() -> Result<(), String> {
                                 return Err("DP/tuple/row-mass consistency failure".into());
                             }
                             let mut rows_at_root = vec![0_u128; n as usize];
+                            let mut grouped_rows = BTreeMap::<u64, Vec<Vec<i64>>>::new();
                             for row in &policy.rows {
                                 let root = row_root(row, &canonical_labels, n)?;
                                 if root == 0 {
                                     return Err("global nonzero-root row has identity root".into());
                                 }
                                 rows_at_root[root as usize] += 1;
+                                grouped_rows.entry(root).or_default().push(row.clone());
                             }
                             if rows_at_root
                                 .iter()
@@ -201,6 +227,11 @@ fn audit() -> Result<(), String> {
                                 &policy.rows,
                                 base.abscissas.len(),
                             )?;
+                            let (rank_mass, per_root_work) =
+                                per_root_rank_mass(&curve, &grouped_rows, base.abscissas.len())?;
+                            if rank_mass > rows.distinct_rows {
+                                return Err("per-root rank mass exceeds distinct row mass".into());
+                            }
                             if rows.distinct_rows != policy.rows.len() {
                                 return Err("global row set contains duplicates".into());
                             }
@@ -236,6 +267,7 @@ fn audit() -> Result<(), String> {
                                 "not_ruled_out_by_rank"
                             };
                             println!("all_roots field={p} H={height} m={m} shape={tree_index} policy={policy_index} gamma={}/{} radius={} group_classes={} mass={} distinct_rows={} rank={} columns={} random_ordered_num={} random_ordered_den={} versus_random={comparison} expected_target_lower_bound_c_half={} full_column_policy={full_rank_status} rank_work={:?}", GAMMAS[domain_index].0, GAMMAS[domain_index].1, bands[domain_index], result.admitted_classes, policy.nonzero_mass, rows.distinct_rows, rows.rank, base.abscissas.len(), fraction.numerator, fraction.denominator, expected_target_bound(base.abscissas.len(), n, rows.distinct_rows), rows.work);
+                            println!("per_root_rank field={p} H={height} m={m} shape={tree_index} policy={policy_index} gamma={}/{} rank_mass={rank_mass} represented_nonzero_roots={} expected_target_lower_bound_c_half={} rank_work={per_root_work:?} grouped_row_copy_records={} grouped_coefficient_slots={}", GAMMAS[domain_index].0, GAMMAS[domain_index].1, grouped_rows.len(), expected_target_bound(base.abscissas.len(), n, rank_mass), policy.rows.len(), policy.rows.len() * base.abscissas.len());
                         }
                     }
                 }
@@ -357,5 +389,22 @@ mod tests {
         assert_eq!(expected_target_bound(2, 83, 0), "impossible_zero_row_mass");
         assert_eq!(expected_target_bound(2, 83, 4), "164/8");
         assert_eq!(row_root(&[2, -1], &[5, 11], 83).unwrap(), 82);
+    }
+
+    #[test]
+    fn rank_mass_deduplicates_dependence_within_each_root() {
+        let curve = Curve::new(101, 6, 9, 83, Point::Affine { x: 0, y: 3 }).unwrap();
+        let rows = vec![vec![1, 0], vec![-1, 1], vec![-3, 2], vec![2, 0]];
+        let mut grouped = BTreeMap::<u64, Vec<Vec<i64>>>::new();
+        for row in rows {
+            let root = row_root(&row, &[1, 2], 83).unwrap();
+            grouped.entry(root).or_default().push(row);
+        }
+        let (mass, work) = per_root_rank_mass(&curve, &grouped, 2).unwrap();
+        assert_eq!(grouped.len(), 2);
+        assert_eq!(mass, 3); // rank two at root1, rank one at root2.
+        assert_eq!(work.rows_processed, 4);
+        grouped.insert(0, vec![vec![0, 0]]);
+        assert!(per_root_rank_mass(&curve, &grouped, 2).is_err());
     }
 }

@@ -24,8 +24,11 @@ For elliptic-curve relation finding over a prime field, we prove a square-root l
 The coefficient obstruction extends to polynomial lifts preserving the
 reduced generic leaf hypersurface when every auxiliary variable has weight
 at least \(p\). An exact three-leaf matrix control exhibits its single
-elimination direction. Smaller auxiliary domains and finite-domain encodings
-require separate analysis.
+elimination direction. A leaf-degree filtration also covers centered
+full-field auxiliaries in common-height left-deep chains. Exact finite
+controls distinguish ordered yield, distinct rows, and per-target rank in
+smaller domains; finite-domain encodings and a fast bounded-root solver
+remain separate.
 \end{abstract}
 
 \section{Setting and relation probability}
@@ -2062,8 +2065,9 @@ with \(a=2\).  Projective intermediate points at infinity are separate
 branches, not roots of the displayed affine system.  Adding equations such
 as \(Z^p-Z\), finite-domain selectors, primitive Bezout variables,
 translations, inverse variables, or localization can remove the dominant
-prime in (LC.1) or destroy the nonnegative leaf-degree filtration.  Smaller
-auxiliary bounds, different certificates, nonuniform targets, and methods
+prime in (LC.1) or destroy the nonnegative leaf-degree filtration.
+End-to-end consequences for genuinely smaller auxiliary domains,
+different certificates, nonuniform targets, and methods
 that do not require a polynomial in \(I^s\) need separate analyses.  The
 argument proves neither a solving degree nor root-extraction, rank, or
 linear-algebra complexity.
@@ -2081,7 +2085,8 @@ no short polynomial, independent eliminants, or extraction algorithm.
 \subsection{Exact finite-domain yield and a shared-mask comparator}
 
 Let \(G\) be cyclic of odd prime order \(n\), and let
-\(\A=\{\pm B_1,\ldots,\pm B_K\}\) be a fixed signed base.
+\(\A=\{\pm B_1,\ldots,\pm B_K\}\) be a fixed signed base,
+where the \(B_j\) are nonidentity and distinct up to sign.
 Fix a binary tree with \(m\) leaves. It has \(k=m-2\) nonroot
 internal nodes. A domain \(\mathcal D\subseteq G\setminus\{\OO\}\)
 is invariant under negation, with \(b=|\mathcal D|/2\).
@@ -2096,6 +2101,10 @@ Only nonidentity roots enter the masses
  T_{\rm ord}^\pi=\sum_{R\ne\OO}N_{\mathcal D}^\pi(R),\qquad
  T_{\rm row}^\pi=\sum_{R\ne\OO}r_{\mathcal D}^\pi(R).
 \]
+Let \(u_{\mathcal D}^\pi(R)\) be the rank over \(\mathbb F_n\)
+of all the admitted signed rows at \(R\), and put
+\(U^\pi=\sum_{R\ne\OO}u_{\mathcal D}^\pi(R)\).
+Then \(U^\pi\le T_{\rm row}^\pi\le T_{\rm ord}^\pi\).
 
 \begin{lemma}[Exact domain-yield accounting]\label{lem:domain-yield}
 The mass \(T_{\rm row}^\pi\) equals the cardinality of the global
@@ -2104,7 +2113,8 @@ For fresh conditionally uniform nonidentity targets, any policy requiring
 full column rank \(K>0\), with success probability at least \(c\),
 has the necessary expected target count
 \[
- \EE\tau\ge \frac{cK(n-1)}{T_{\rm row}^\pi}.
+ \EE\tau\ge \frac{cK(n-1)}{U^\pi}
+       \ge \frac{cK(n-1)}{T_{\rm row}^\pi}.
  \tag{55}
 \]
 If \(T_{\rm row}^\pi=0\), or the span of the global row set has
@@ -2129,12 +2139,12 @@ For \(k\le N\), a common denominator is \((N)_k\), with numerator
 The signed row \(w\) of a tuple determines its root uniquely as
 \(\sum_j w_jB_j\). Thus global rows are partitioned by their roots,
 proving the cardinality identity. A fresh target has mean
-\(T_{\rm row}^\pi/(n-1)\) available distinct rows. The predictable
-stopping-time sum of these available-row counts has expectation
-\(\EE\tau\,T_{\rm row}^\pi/(n-1)\). Successful full-column
-collection requires at least \(K\) rows, even if repeated rows across
-attempts are generously counted again. Its expectation is therefore
-at least \(cK\), giving (55). Every collected row lies in the global
+\(U^\pi/(n-1)\) available row rank. By rank subadditivity, the total
+collected rank is at most the sum of these available per-target ranks,
+even if repeated targets are generously counted again. The predictable
+stopping-time sum has expectation \(\EE\tau\,U^\pi/(n-1)\).
+Successful full-column collection requires rank \(K\); hence that
+expectation is at least \(cK\), giving (55). Every collected row lies in the global
 span, so a smaller rank makes this collection policy impossible.
 
 A shared uniform \(b\)-subset contains a prescribed set of \(d\)
@@ -2160,6 +2170,75 @@ apply the domain mask unless it is the root. Masking \(0\) distinguishes
 the two policies. Summing the resulting distribution away from zero
 gives \(T_{\rm ord}^\pi\). These known-scalar tables are independent
 finite evaluators and are never inputs to the coordinate-only finder.
+
+Cancellation illustrates why a product of independent density penalties
+would be incorrect. For \(m=3\), the projective internal-identity branch
+contains exactly the \(|\A|^2\) tuples \((P,-P,T)\), in the appropriate
+tree order, for any finite domain. Its rows are only the singleton rows
+\(\pm e_j\), at the distinct roots \(\pm B_j\), so its per-target
+rank sum is \(2K\). Collection using this branch alone therefore needs
+at least \(c(n-1)/2\) expected targets under the full-column policy.
+More generally, any tuple containing an opposite pair has signed-row
+\(\ell_1\) norm at most \(m-2\). Across all roots these rows number at most
+\[
+ \sum_{j=0}^{\min(K,m-2)}2^j\binom Kj\binom{m-2}{j}
+ =O_m(K^{m-2}).
+\]
+Choose the nonzero coordinates, their signs, and their positive
+magnitudes with sum at most \(m-2\) to obtain this count.
+This bound concerns literal opposite-pair cancellation; general
+coordinate correlations require separate incidence estimates.
+
+\paragraph{Fixed Rust control.}
+The \texttt{centered-domain-audit} uses the same three curves over fields
+101, 509, and 1009, leaf heights 2 and 3, arities 3, 4, and 5,
+and eight fixed targets. Four domain radii are
+\(C=\lfloor(\lceil p^\gamma\rceil-1)/2\rfloor\), with
+\(\gamma=1/2,2/3,4/5,1\). Actual group-class cardinalities, rather
+than nominal interval widths, determine the baseline (56).
+Finite and projective policies and both tree shapes are retained.
+The point-only finder still enumerates \(|\A|^{m-1}\) prefixes;
+cutoffs profile its verified relations and do not accelerate that search.
+Known-scalar DP and a separate ordered-tuple traversal verify every
+reported target cutoff and all-nonidentity-root mass. The evaluator
+has a three-million-tuple cap and a one-million-row-record cap per
+base/arity/shape; partial output cannot establish a complete row bound.
+
+All 144 target cases and 288 all-root policy cases complete. The
+unrestricted target cases retain 39992 ordered relations. Among the
+180 smaller-domain comparisons with a positive base, 118 ordered masses
+exceed the exact matched-density random-mask expectation and 62 fall
+below it. Thirty-one positive-base policy cases have deficient global
+column rank. The per-target rank sum improves the distinct-row budget
+in 98 cases. These controls do not impose a universal density power law.
+
+For the field-1009 curve, \(H=3\) gives \(K=9\) and
+\(|\A|=18\). The smallest centered band has \(C=15\) and admits
+21 of the 534 nonidentity group classes. The finite-policy all-root
+counts are:
+\begin{center}
+\begin{tabular}{rlrrrr}
+\toprule
+\(m\)&Tree&Ordered mass&Distinct rows&\(U\)&Global rank\\
+\midrule
+3&left-deep&492&208&208&9\\
+4&left-deep&908&274&274&9\\
+4&balanced&712&96&94&6\\
+5&left-deep&1980&360&360&9\\
+5&balanced&1376&198&194&6\\
+\bottomrule
+\end{tabular}
+\end{center}
+The three-leaf balanced tree has the same counts. Allowing infinity in
+the five-leaf balanced tree raises ordered mass to 12368, distinct rows
+to 320, and \(U\) to 300, with global rank nine. Rank rescue and tuple
+inflation are therefore separate effects even in this finite control.
+All 43 updated crate tests and warnings-denied Clippy pass.
+The legacy rational-height output is byte-for-byte unchanged.
+The retained reports distinguish solver, evaluator, rank, and storage
+work; allocator, comparison, and hidden library instructions are not a
+complete machine-cost ledger. No solving degree, zero-dimensionality,
+or asymptotic speedup is inferred from these counts.
 
 \begin{thebibliography}{9}
 \bibitem{eisenbud}

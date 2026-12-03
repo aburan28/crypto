@@ -189,3 +189,94 @@ geometric component is positive-dimensional before bounded leaf restrictions.
 No speedup or zero-dimensional solve is inferred. [pcc:unverified]
 
 [Full split-tree output](split-tree.txt)
+
+## Centered intermediate domains
+
+```sh
+cargo run --release --bin centered-domain-audit > centered-domains-replay.txt
+```
+
+The generic profiler accepts rational-height or centered-coordinate domains.
+Leaf membership always uses the factor base's original rational height.
+Centered tests use min(x,p-x)<=C. Finite-only and projective policies treat
+infinity separately. This profiles the existing M^(m-1)-prefix finder;
+it does not prune or speed up its search. The legacy wrapper still produces
+the retained height report byte for byte. [pcc:unverified]
+
+The fixed corpus reuses the three curves, H=2,3, m=3,4,5, and eight targets.
+Four radii are floor((ceil(p^gamma)-1)/2), for gamma=1/2,2/3,4/5,1.
+Integer powers determine the rounding. The report prints actual field width
+and admitted group abscissa-class count. The largest radius admits every
+finite group point; projective infinity is still a separate policy.
+[pcc:unverified]
+
+An evaluator-only cyclic-group module computes distributions over every
+target using convolution, masking each nonroot node. An independent traversal
+of every ordered tuple verifies the all-nonzero-root mass and builds its
+signed row set. A row determines its root uniquely. The sum U of row ranks
+over every nonzero root gives the necessary expected target budget
+K*(n-1)/(2*U) for a full-column collector succeeding with probability 1/2.
+This improves the separately reported distinct-row budget. A globally
+deficient span makes that full-column policy impossible. These are necessary
+conditions; full global rank alone does not guarantee cheap collection.
+[pcc:unverified]
+
+The random-mask comparator is exact: select b of the N=(n-1)/2 group
+abscissa classes uniformly, sharing this mask across every internal node.
+A tuple using d distinct nonzero classes survives with probability (b)_d/(N)_d.
+The histograms preserve repeated classes, opposite points, and projective
+identity branches. They exclude identity roots. This comparator applies
+to ordered mass, not deduplicated rows or rank. Known scalars stay outside
+the coordinate-only finder. [pcc:unverified]
+
+All 144 target cases and 288 all-root policy summaries complete. The unrestricted
+target cases have 39992 ordered relations. Of 180 smaller-domain, positive-base
+comparisons, 118 exceed the exact random-mask expectation and 62 fall below.
+Thirty-one positive-base policy summaries have deficient global rank. The
+rank-sum budget strictly improves the distinct-row budget in 98 cases.
+The empty field-509,H=2 base is retained. [pcc:unverified]
+
+At field 1009, H=3, the signed base has 18 points in 9 columns. The smallest band,
+C=15, admits 21 of 534 nonidentity group classes. Finite-policy counts across
+all nonzero roots are:
+
+| m | Tree | Ordered mass | Distinct rows | U | Global rank |
+| --- | --- | --- | --- | --- | --- |
+| 3 | Left-deep | 492 | 208 | 208 | 9 |
+| 4 | Left-deep | 908 | 274 | 274 | 9 |
+| 4 | Balanced | 712 | 96 | 94 | 6 |
+| 5 | Left-deep | 1980 | 360 | 360 | 9 |
+| 5 | Balanced | 1376 | 198 | 194 | 6 |
+
+The three-leaf balanced counts agree. For m=5, allowing infinity in the
+balanced tree gives ordered mass 12368, 320 rows, U=300, and global rank 9.
+For m=3, infinity-only tuples have mass M² but only rank 1 at each target in
+the base; a full-column collector using only that branch needs at least
+(n-1)/4 expected targets at success probability 1/2. Tuple multiplicity can
+therefore conceal a collection bottleneck. [pcc:unverified]
+
+The manuscript's separate common-height left-chain proof excludes strict
+ideal-power norm certificates whenever H^(2D)*C^(D-2)>=p^D, D=m*2^(m-1),
+and 1<=C<=p. At C=(p-1)/2 it forces H^D=O_m(p), retaining first-relation
+exponents 1/2,3/4,7/8 for m=3,4,5. This refinement depends on every generator
+having positive leaf degree; balanced trees and genuinely smaller-domain
+solvers need their own arguments. [pcc:unverified]
+
+The evaluator has caps of 3000000 tuples and 1000000 unique row records per
+base/arity/shape. Tuple exhaustion is visibly incomplete; row-storage
+exhaustion errors. Reports name DP, tuple, coordinate, rank, and retained
+row-copy work. Allocator/comparison instructions and hidden library work
+are not a complete machine-cost ledger. All 43 updated crate tests and
+warnings-denied all-target Clippy pass. No asymptotic or matched-rho speedup
+is claimed. [pcc:unverified]
+
+[First frozen output](centered-domains.txt) uses source commit 33a1c89b7b;
+[its pre-call hashes](centered-domain-precall.txt) and
+[post-call receipt](centered-domain-postcall-v1.txt) are retained.
+[Rank-aware output](centered-domains-v2.txt) adds per-root rank sums; every
+previous data line is unchanged. Its
+[build](centered-domain-build-v2.txt), [pre-call](centered-domain-precall-v2.txt),
+and [post-call](centered-domain-postcall-v2.txt) manifests are separate.
+Both qualifiers were copied and hashed before calls. Absolute executable
+paths identify this workspace's immutable copies; the source hashes permit
+replay from the corresponding repository revision. [pcc:unverified]

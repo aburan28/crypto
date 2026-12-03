@@ -40,6 +40,15 @@ The split-tree control computes ranks 240/239/1 in all 24 cases and retains
 each row witness and independent resultant.
 [pcc:unverified]
 
+The common-height left-chain refinement also excludes the constant-factor
+escape obtained by centering full-field intermediate coordinates. Its
+condition is H^(2D)*C^(D-2)>=p^D, with D=m*2^(m-1) and 1<=C<=p.
+The smaller-domain Rust control counts relations across every nonidentity
+root, compares ordered mass with an exact shared-mask baseline, and
+uses the sum of per-target row ranks for its necessary collection budget.
+Some small domains preserve full global rank; an efficient bounded-root
+solver remains the next algorithmic obligation. [pcc:unverified]
+
 ## Reproduction
 
 From this directory, run:
@@ -48,6 +57,7 @@ From this directory, run:
     (cd rational-height-rust && cargo test)
     (cd rational-height-rust && cargo run --release --bin norm-lattice-audit)
     (cd rational-height-rust && cargo run --release --bin split-tree-audit)
+    (cd rational-height-rust && cargo run --release --bin centered-domain-audit)
 
 The historical reference replay is also retained:
 
