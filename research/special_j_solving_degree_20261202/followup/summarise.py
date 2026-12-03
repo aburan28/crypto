@@ -286,7 +286,7 @@ for i, (lab, a, b, src) in enumerate(pts):
             s.append(f'<rect x="{x+dx-4:.1f}" y="{ym-4:.1f}" width="8" height="8" fill="{col}"/>')
 s.append(f'<circle cx="{L+10}" cy="{Hh-22}" r="4" fill="#c0392b"/><text x="{L+18}" y="{Hh-18}">J0 / G0 (a = 0)</text>')
 s.append(f'<rect x="{L+150}" y="{Hh-26}" width="8" height="8" fill="#1f77b4"/><text x="{L+162}" y="{Hh-18}">J1728 / G1 (b = 0)</text>')
-s.append(f'<text x="{L+300}" y="{Hh-18}" fill="#666">prior = ../runs, ../runs_f1; local = followup/runs</text>')
+s.append(f'<text x="{L+300}" y="{Hh-18}" fill="#666">prior = ../runs, ../runs_f1 (4 threads); local = followup/runs (2 threads)</text>')
 s.append("</svg>")
 open(os.path.join(H, "ratio_vs_mt.svg"), "w").write("\n".join(s) + "\n")
 print("wrote tables.md, summary.json, ratio_vs_mt.svg;", len(new), "new rows")
