@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Audit and cover composed M31 S3 resultant polynomial patterns (Codex, started 2026-12-03, branch codex/s3-resultant-patterns-20261203)
+- [x] Audit and cover composed M31 S3 resultant polynomial patterns (Codex, completed 2026-12-03; 408 formal curve cases and four complete-output targets checked; branch codex/s3-resultant-patterns-20261203, PR #6695)
 - [ ] Structure-lead follow-ups (owner request 2026-12-03, Claude Code, started 2026-12-03, branch claude/inspiring-archimedes-jy4ro8): (a) special-j PROTOCOL_NEXT.md run locally (4 cores/15 GB; memory cap and host deviation recorded as an amendment before the run) plus pre-registered J1728 cost-trend rule and planted m=4 t=3 control; (b) genus-3 (2,2,2) P2 toy end-to-end with a redesigned gate that a homomorphism-on-G fake cannot pass (new dir, does not edit the owning lane research/g3_affine_isogeny_points_20261202/); (c) independent prove-verify review of the class-group bridge lemma (research/class_group_bridge_lemma_20261202/THEORY.md, Lemmas C and E(b))
 
 - [ ] Continue the landed PKM Gröbner speedup with a frozen, source-pinned end-to-end follow-up that reduces complete candidate cost while preserving exact recovery and retained controls (Codex, started 2026-12-03, tracking-only PR #6673 merged prematurely; implementation branch codex/pkm-groebner-e2e-impl-20261203, draft PR #6675).
