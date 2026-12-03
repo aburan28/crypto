@@ -105,4 +105,5 @@ lean_lib TensorBoundaryBounds where
     `MachinePointRecordInvariant, `MachinePointRecordParser, `MachineCountedPointComposition, `MachinePointScalarAdapter, `MachinePointQuery, `MachineQueryEncoding,
     `MachineRuntimeBlock, `MachineRuntimeWord, `MachineRuntimeQuery, `MachineRuntimeAddress, `MachineRuntimeWire, `MachineRuntimePrefix, `MachineRuntimeOperand, `MachineRuntimeGate,
     `MachineRuntimeTransfer, `MachineRuntimeStream, `MachineRuntimeNetlist, `MachineRuntimeOutput, `MachineRuntimeCompiled, `MachineRuntimeBlockReader, `MachineRuntimeInputLoader, `MachineRuntimeFlatExecutor,
+    `MachineRuntimeMachine, `MachineRuntimePoint, `MachineRuntimePointSize,
     `ECDLPConcreteNetworkAdapter, `ECDLPFullEngineEnvelope]
