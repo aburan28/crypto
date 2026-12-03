@@ -298,3 +298,19 @@ All results are [pcc:unverified].
   - **R_relations = 0.980 (95% 0.9799–0.9803): REDUCES.** Front 0.982, end to end with the L1+C1 descent 0.987. Indicative CPU 1.023: in native time, the extra additions offset the saved products on this host.
   - Relations against the original frozen pipeline: 0.514.
 - **End to end (post hoc):** 1.677e12 mean bitops (0.391 of the original baseline). Distance to rho at w = 0 is 0.0108 registered and 0.0171 Karatsuba model (like for like on the tower arithmetic). Lower bounds; §5a forbids ranking.
+
+## Round 10 (2026-12-03): qsplit, the quartic split in a quadratic subalgebra, plus leads 1-4
+
+All results are [pcc:unverified].
+
+- [qsplit/runs](qsplit/runs/README.md) is a frozen, identity-preserving change on 128 fresh p1009 targets, with arm A = fqkara.
+  - **QSPLIT** powers t = r^{p+1} mod Q in F_p[T]/(T² − sT + n), because t is congruent to a constant modulo each quadratic factor.
+  - **DEGSKIP** skips the Frobenius/DDF stage when no target degree is feasible.
+  - IDENTITY, RANK, PC1 and PC0 pass on all 128 targets.
+  - **R_relations is 0.9400 (0.9397–0.9402), REDUCES**, as preregistered (about 0.940). R_front 0.945; end to end with the L1+C1 descent 0.9616 (0.9605–0.9627).
+  - End-to-end mean goes from 1.677e12 to 1.612e12. Distance to rho at w = 0 goes from 0.01083 to 0.01041 (registered) and from 0.01713 to 0.01648 (Karatsuba). These are lower bounds, and §5a forbids ranking.
+- Leads 1-4 were chased in parallel as dev records, each checked by an adversarial reviewer that did not refute it.
+  - [learnbound/dev](learnbound/dev/README.md): the C1 learning charge is about 263 times the tracked RREF it bounds. Counting it exactly would cut about 6.7% end to end, but that is accounting, so it is an owner decision and no saving is claimed. The identity-preserving trim is worth about 0.007%.
+  - [lacscale/dev](lacscale/dev/README.md): Lanczos in the column-scaled basis keeps outputs identical and gives R_linear_algebra of about 0.90 on 3 targets. It is the next frozen protocol.
+  - [nagao-early-abort/dev](nagao-early-abort/dev/README.md): negative. Failure is decidable only after about 95% of a residual's work, and skipping work changes the chain. The next descent lead is the F4 replay kernel (61% of Nagao).
+- **Shares of the end-to-end mean now:** relations 62%, descent 31%, linear algebra 6%.
