@@ -2,8 +2,9 @@
 
 **Study ID:** `pkm-groebner-prescreen-20261203-v1`  
 **Frozen:** 2026-12-03 before implementation measurements or benchmark runs.  
-**Status:** protocol and public seed schedule only; outcomes pending.  
-All future empirical statements are `[pcc:unverified]` until independent replay.
+**Status:** development passed on source-pinned run 47032483190; confirmation
+admitted and pending.
+Empirical statements remain `[pcc:unverified]` until independent replay.
 
 ## Question and mechanism
 
