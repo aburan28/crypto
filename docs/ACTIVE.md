@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Continue the landed PKM Gröbner speedup with a frozen, source-pinned end-to-end follow-up that reduces complete candidate cost while preserving exact recovery and retained controls (Codex, started 2026-12-03; tracking-only PRs #6673 and #6675 merged prematurely; exact-prescreen source branch `codex/pkm-groebner-prescreen-source-20261203`, draft PR #6686; development run 47032483190 passed at 0.1281× F4 work and 0.1787× complete GAE, admitting the frozen three-seed confirmation panel).
+- [x] Continue the landed PKM Gröbner speedup with a frozen, source-pinned end-to-end follow-up that reduces complete candidate cost while preserving exact recovery and retained controls (Codex, completed 2026-12-03; exact-prescreen branch `codex/pkm-groebner-prescreen-source-20261203`, PR #6686; confirmation run 47040307996 passed all three fixed seeds at 0.1167× F4 work and 0.1619× complete GAE, a 6.18× counted end-to-end speedup; first driver-censored attempt retained; wall remains diagnostic; [pcc:unverified]).
 
 - [ ] Decode prepared binary point output as a group sum (Codex, started 2026-12-03, branch codex/ecdlp-point-record-20261203) PR #6669.
 
