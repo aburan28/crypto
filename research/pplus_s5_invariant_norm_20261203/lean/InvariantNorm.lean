@@ -1,4 +1,6 @@
-import Mathlib
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Tactic.Nlinarith
+import Mathlib.Tactic.NormNum
 
 /-!
 # Exact growth of symmetric-pair slots
