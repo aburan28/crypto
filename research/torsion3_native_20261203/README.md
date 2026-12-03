@@ -77,6 +77,24 @@ below 2³¹ that is 1 (mod 12), so i, √3 and ω all exist.
 
 A second curve at the same prime (a = 2) confirms the count exactly: **nullity 1, 1,300 terms, max weight 108**. The support is the same; only the coefficients change with the curve.
 
+## n = 5 scope: dense and resultant no-go
+
+Full note: `torsion3_n5_scope.md`. The classical Semaev recursion
+`P_{m+n} = Res_X(P_{m+1}(...,X), P_{n+1}(...,X))` does **not** apply at m = 3: FHJRV's
+`P_8 = Res_X(P_6,P_4)` relies on φ being even, while the Kummer φ satisfies
+`φ(−P) = 1/φ(P)` and its fibres are full ⟨T⟩-cosets. The (2,3) split for P_5 is
+`Res_X(P_3(X1,X2,X), P_4(X3,X4,X5,X))`; a numeric probe shows the classical resultant has
+20/20 zeros on splits `P1+P2=P3+P4` but 1/20 on four-sums, and the reciprocal variant is an
+orbit product (degree 81 = 3·27, gcd(Q,Q') 0/11, 58 rational roots), not P_4³.
+
+The n=5 invariant basis is **11,598,909** monomials at weight 405; a dense matrix would be
+1.08 PB with a cubic-scaled runtime of ~10⁴ years. Term estimate 77k–1.15M.
+
+**Verdict.** NO-GO dense and NO-GO resultant. GO for one bounded cell: a 2-variable slice
+`P_5(X1,X2,a3,a4,a5)` via the product-formula oracle (81 preimage tuples per evaluation, over
+GF(p³)), 82×82 grid, degree 81. The full P_5 would need sparse interpolation in the FHJRV n=8
+regime. The slice is running.
+
 ## Novelty and verdict
 
 - The construction exists only in Vitse's DLP 2014 invited talk; the scoping note's search found
