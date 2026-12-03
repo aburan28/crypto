@@ -10,7 +10,7 @@ Standing: `[pcc:unverified]`.
    multiplication, and order.
 2. **Theorems used as stated.** Core natural-number associativity,
    commutativity, distributivity, cancellation, and monotonicity laws from
-   `Init.Data.Nat.Lemmas`; no Mathlib theorem or tactic module is imported.
+   the public `Init` aggregate; no Mathlib theorem or tactic module is imported.
 3. **Object as an instance.** `unorderedPairSlots` is the semantic natural
    sequence `U(0)=0`, `U(n+1)=U(n)+n+1`. The readable basis proof establishes
    that appending index `n` contributes exactly the `n+1` unordered pairs

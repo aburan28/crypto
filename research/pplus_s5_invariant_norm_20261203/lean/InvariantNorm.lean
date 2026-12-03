@@ -1,4 +1,4 @@
-import Init.Data.Nat.Lemmas
+import Init
 
 /-!
 # Exact growth of symmetric-pair slots
