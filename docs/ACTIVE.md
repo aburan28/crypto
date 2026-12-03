@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Verify decoded point-addition group semantics (Codex, started 2026-12-03, branch codex/ecdlp-point-group-semantics-20261203).
+- [ ] Verify decoded point-addition group semantics (Codex, started 2026-12-03, branch codex/ecdlp-point-group-semantics-20261203) PR #6652.
 
 - [ ] Verify assembled point coordinate selection (Codex, started 2026-12-02, branch codex/ecdlp-point-coordinate-semantics-20261202) PR #6648.
 
