@@ -97,6 +97,10 @@ pub const PACKET_TABLE_KEY_BUNDLE_SCHEMA: u32 = 1;
 pub const PACKET_TABLE_VALUE_PROJECTION_SCHEMA: u32 = 1;
 /// Wire schema for the joint table-key and table-value projection.
 pub const PACKET_TABLE_VALUE_BUNDLE_SCHEMA: u32 = 1;
+/// Wire schema for packet weights and mode row/column coefficients.
+pub const PACKET_POLYNOMIAL_DATA_PROJECTION_SCHEMA: u32 = 1;
+/// Wire schema joining packet values to their polynomial input data.
+pub const PACKET_POLYNOMIAL_DATA_BUNDLE_SCHEMA: u32 = 1;
 
 /// Canonical projection of the row and column group selected for every parent
 /// edge. The header is projection schema, radix, edge count, left-group count,
@@ -538,6 +542,231 @@ pub fn packet_table_value_bundle_projection(
     values.extend([PACKET_TABLE_VALUE_BUNDLE_SCHEMA as usize, keys.len()]);
     values.extend(keys);
     values.extend(table_values);
+    Ok(values)
+}
+
+/// Canonical packet-polynomial input data. Packet weight matrices are emitted
+/// in packet/row/column/coordinate order. Every mode then contributes a
+/// seven-field header `[index, packet, source, target, weight, rows, columns]`,
+/// followed by row records `[mode, slot, element coordinates...]` and column
+/// records `[mode, slot, scalar]`. Coordinates and scalars use exactly
+/// `ceil(precision/32)` little-endian 32-bit limbs.
+pub fn packet_polynomial_data_projection(
+    certificate: &Certificate,
+) -> std::result::Result<Vec<usize>, String> {
+    packet_table_value_bundle_projection(certificate)?;
+    if certificate.degree == 0
+        || certificate.precision == 0
+        || certificate.weights.len() != certificate.packets.len()
+    {
+        return Err("factorization packet polynomial data context".into());
+    }
+    let limb_count = certificate
+        .precision
+        .checked_add(31)
+        .ok_or_else(|| "factorization packet polynomial data length".to_string())?
+        / 32;
+    let weight_count = certificate.packets.iter().try_fold(0usize, |sum, slots| {
+        slots
+            .len()
+            .checked_mul(slots.len())
+            .and_then(|count| sum.checked_add(count))
+            .ok_or_else(|| "factorization packet polynomial data length".to_string())
+    })?;
+    let weight_coordinate_count = weight_count
+        .checked_mul(certificate.degree)
+        .ok_or_else(|| "factorization packet polynomial data length".to_string())?;
+    let weight_limb_field_count = weight_coordinate_count
+        .checked_mul(limb_count)
+        .ok_or_else(|| "factorization packet polynomial data length".to_string())?;
+    let mode_count = certificate.modes.len();
+    let mode_record_width = 7usize;
+    let mode_field_count = mode_count
+        .checked_mul(mode_record_width)
+        .ok_or_else(|| "factorization packet polynomial data length".to_string())?;
+    let row_record_count = certificate.modes.iter().try_fold(0usize, |sum, mode| {
+        sum.checked_add(mode.rows.len())
+            .ok_or_else(|| "factorization packet polynomial data length".to_string())
+    })?;
+    let row_record_width = certificate
+        .degree
+        .checked_mul(limb_count)
+        .and_then(|count| count.checked_add(2))
+        .ok_or_else(|| "factorization packet polynomial data length".to_string())?;
+    let row_field_count = row_record_count
+        .checked_mul(row_record_width)
+        .ok_or_else(|| "factorization packet polynomial data length".to_string())?;
+    let column_record_count = certificate.modes.iter().try_fold(0usize, |sum, mode| {
+        sum.checked_add(mode.columns.len())
+            .ok_or_else(|| "factorization packet polynomial data length".to_string())
+    })?;
+    let column_record_width = limb_count
+        .checked_add(2)
+        .ok_or_else(|| "factorization packet polynomial data length".to_string())?;
+    let column_field_count = column_record_count
+        .checked_mul(column_record_width)
+        .ok_or_else(|| "factorization packet polynomial data length".to_string())?;
+    let capacity = 17usize
+        .checked_add(weight_limb_field_count)
+        .and_then(|count| count.checked_add(mode_field_count))
+        .and_then(|count| count.checked_add(row_field_count))
+        .and_then(|count| count.checked_add(column_field_count))
+        .ok_or_else(|| "factorization packet polynomial data length".to_string())?;
+    let mut values = Vec::new();
+    values
+        .try_reserve_exact(capacity)
+        .map_err(|_| "factorization packet polynomial data length".to_string())?;
+    values.extend([
+        PACKET_POLYNOMIAL_DATA_PROJECTION_SCHEMA as usize,
+        certificate.degree,
+        certificate.precision,
+        limb_count,
+        certificate.packets.len(),
+        weight_count,
+        weight_coordinate_count,
+        weight_limb_field_count,
+        mode_count,
+        mode_record_width,
+        mode_field_count,
+        row_record_count,
+        row_record_width,
+        row_field_count,
+        column_record_count,
+        column_record_width,
+        column_field_count,
+    ]);
+    let modulus = BigUint::one() << certificate.precision;
+    let append_limbs = |values: &mut Vec<usize>,
+                        coordinate: &BigUint,
+                        error: &'static str|
+     -> std::result::Result<(), String> {
+        if coordinate >= &modulus {
+            return Err(error.into());
+        }
+        let limbs = coordinate.to_u32_digits();
+        if limbs.len() > limb_count {
+            return Err(error.into());
+        }
+        values.extend(limbs.iter().map(|&limb| limb as usize));
+        values.resize(values.len() + limb_count - limbs.len(), 0);
+        Ok(())
+    };
+    for (packet, slots) in certificate.packets.iter().enumerate() {
+        if certificate.weights[packet].len() != slots.len()
+            || certificate.weights[packet]
+                .iter()
+                .any(|row| row.len() != slots.len())
+        {
+            return Err("factorization packet polynomial weight shape".into());
+        }
+        for element in certificate.weights[packet].iter().flatten() {
+            if element.0.len() != certificate.degree {
+                return Err("factorization packet polynomial weight degree".into());
+            }
+            for coordinate in &element.0 {
+                append_limbs(
+                    &mut values,
+                    coordinate,
+                    "factorization packet polynomial weight canonicality",
+                )?;
+            }
+        }
+    }
+    for (index, mode) in certificate.modes.iter().enumerate() {
+        if mode.packet >= certificate.packets.len()
+            || mode.source >= certificate.radix
+            || mode.target >= certificate.radix
+            || mode.source == mode.target
+            || !(1..certificate.precision).contains(&mode.weight)
+            || mode.rows.is_empty()
+            || mode.columns.is_empty()
+        {
+            return Err("factorization packet polynomial mode header".into());
+        }
+        values.extend([
+            index,
+            mode.packet,
+            mode.source,
+            mode.target,
+            mode.weight,
+            mode.rows.len(),
+            mode.columns.len(),
+        ]);
+    }
+    for (index, mode) in certificate.modes.iter().enumerate() {
+        let slots = &certificate.packets[mode.packet];
+        let mut occupied = BTreeSet::new();
+        for (slot, element) in &mode.rows {
+            let Some(Some(edge)) = slots.get(*slot) else {
+                return Err("factorization packet polynomial mode row slot".into());
+            };
+            if !occupied.insert(*slot) {
+                return Err("factorization packet polynomial mode row duplicate".into());
+            }
+            if certificate.left_groups[*edge] != mode.target || element.is_zero() {
+                return Err("factorization packet polynomial mode row placement".into());
+            }
+            if element.0.len() != certificate.degree {
+                return Err("factorization packet polynomial mode row degree".into());
+            }
+            values.extend([index, *slot]);
+            for coordinate in &element.0 {
+                append_limbs(
+                    &mut values,
+                    coordinate,
+                    "factorization packet polynomial mode row canonicality",
+                )?;
+            }
+        }
+    }
+    for (index, mode) in certificate.modes.iter().enumerate() {
+        let slots = &certificate.packets[mode.packet];
+        let mut occupied = BTreeSet::new();
+        for (slot, scalar) in &mode.columns {
+            let Some(Some(edge)) = slots.get(*slot) else {
+                return Err("factorization packet polynomial mode column slot".into());
+            };
+            if !occupied.insert(*slot) {
+                return Err("factorization packet polynomial mode column duplicate".into());
+            }
+            if certificate.right_groups[*edge] != mode.source || scalar.is_zero() {
+                return Err("factorization packet polynomial mode column placement".into());
+            }
+            values.extend([index, *slot]);
+            append_limbs(
+                &mut values,
+                scalar,
+                "factorization packet polynomial mode column canonicality",
+            )?;
+        }
+    }
+    if values.len() != capacity {
+        return Err("factorization packet polynomial data coverage".into());
+    }
+    Ok(values)
+}
+
+/// Joint canonical projection of every authenticated packet-table value and
+/// all weight/mode coefficients used by its native polynomial definition.
+pub fn packet_polynomial_data_bundle_projection(
+    certificate: &Certificate,
+) -> std::result::Result<Vec<usize>, String> {
+    let table_values = packet_table_value_bundle_projection(certificate)?;
+    let polynomial_data = packet_polynomial_data_projection(certificate)?;
+    let capacity = 2usize
+        .checked_add(table_values.len())
+        .and_then(|count| count.checked_add(polynomial_data.len()))
+        .ok_or_else(|| "factorization packet polynomial data bundle length".to_string())?;
+    let mut values = Vec::new();
+    values
+        .try_reserve_exact(capacity)
+        .map_err(|_| "factorization packet polynomial data bundle length".to_string())?;
+    values.extend([
+        PACKET_POLYNOMIAL_DATA_BUNDLE_SCHEMA as usize,
+        table_values.len(),
+    ]);
+    values.extend(table_values);
+    values.extend(polynomial_data);
     Ok(values)
 }
 
