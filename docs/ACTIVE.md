@@ -55,7 +55,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Integrate compiled chord point addition with explicit arithmetic, wire validity and execution contracts (Codex, 2026-12-02; PR #6616; branch codex/ecdlp-chord-audited-20261202; full audit 2,653 theorems, zero failing/trusted; implementation follows tracking-only PR #6607). Doubling, vertical/infinity branches and full ECDLP execution remain open.
 
-- [ ] Complete the preregistered LFD-PF coupled-divisor experiment: v2 witness/accounting repairs and isolated L2 route merged in PR #6609 at frozen instrument `ea4004e1`; the only dispatch, run 46973945733, stopped before scientific launch and remains unretried. With AWS unavailable, the user directed a local-only continuation: a separately preregistered, explicitly non-admissible L0 diagnostic is in progress on branch `codex/lfd-pf-coupled-divisors-local-l0-20261202`; replay, report, and PR publication are pending (Codex, resumed 2026-12-02; pre-launch evidence PR #6617)
+- [x] Record the user-directed local-L0 continuation of LFD-PF coupled divisors (Codex, completed 2026-12-03, branch `codex/lfd-pf-coupled-divisors-local-l0-20261202`, PR #6650): one 1,800-row panel, raw replay, accounting, and failures retained. The actual binary produced zero relations but a post-run audit found shared-solver source drift, so this is diagnostic only and the frozen gate remains unexecuted; no AWS retry or S59 run. [pcc:unverified]
 
 - [ ] Integrate canonical scheduled producer-parser source runtime bounds (Codex, started 2026-12-02, branch codex/ecdlp-scheduled-history-20261202, PR #6588; focused build and full audit pending)
 
@@ -1186,7 +1186,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Blocked / questions for the owner
 
-- LFD-PF coupled divisors: AWS role `arn:aws:iam::104186811093:role/isolab-remote-launcher-GitHubRole-FaCZneVBkF6D` rejected run 46973945733 after the workflow validated subject `repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main`. Deploy and read back that exact trust condition, then explicitly authorize any continuation; the frozen zero-retry workflow must not be automatically re-dispatched. No scientific target or AWS compute ran; 2,480 seconds of hosted pre-launch work are recorded. [pcc:unverified]
+- LFD-PF native L2 is dormant while AWS is unavailable. The only dispatch, run 46973945733, stopped before scientific launch and must not be retried automatically. The local-L0 substitute in PR #6650 also failed exact source custody. Any future measurement needs corrected source binding, restored infrastructure, explicit authorization, and a new preregistration; there is no current AWS action. [pcc:unverified]
 
 - Point-index E2E pilot: existing GitHub OIDC trigger role denied AssumeRoleWithWebIdentity in read-only budget run 46819726290 on 2026-12-02; no current-source S3 checkpoint, image or native L2 admission. Owner-controlled role trust repair or an existing authorized runner is needed before another admission attempt. No chat credentials. [pcc:unverified]
 

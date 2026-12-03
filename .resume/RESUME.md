@@ -5,7 +5,7 @@
 Determine whether jointly constructed prime-field elliptic-curve functions
 whose four internal degree-two divisors cancel reduce total charged cost per
 independent verified relation by at least 20 percent against matched S3,
-direct-function, and degree-one baselines.
+direct-function, and degree-one baselines. [pcc:unverified]
 
 ## Frozen instrument
 
@@ -45,10 +45,9 @@ Local qualification completed:
 - workflow YAML parsed;
 - fixed-run contract and CPU/memory/instance tamper tests passed.
 
-No natural v2 target has run. The prior planted development calls remain
-calibration only. Native msolve, Magma, and Singular are absent, so a positive
-fastest-solver claim additionally requires a separately verified same-input
-external-control receipt.
+No native-L2 natural v2 target has run. Native msolve, Magma, and Singular are
+absent, so a positive fastest-solver claim additionally requires a separately
+verified same-input external-control receipt. [pcc:unverified]
 
 The only workflow dispatch was run `46973945733` at metadata revision
 `5f3cf13496c9dec5f7d5c4c26f532c412cd19b77`. Contracts and the exact static
@@ -58,6 +57,21 @@ admission, publication, request construction, or launch. No Job or Pod exists,
 no AWS scientific compute spend was incurred, and the 2,480 seconds of hosted
 pre-launch job time are retained. The outcome is recorded in
 `research/lfd_pf_coupled_divisors_20261202/results/prelaunch.json`.
+
+With AWS unavailable, a separate local-L0 diagnostic was frozen before data in
+`LOCAL-DIAGNOSTIC.md` and executed exactly once. It retained 1,800 rows over
+all nine curves: 1,296 symbolic-workspace resource stops and 504 timeouts, with
+zero relations, zero rank, zero child failures, and zero invalid relations.
+Independent raw reconstruction passed all 936 expected target-arm cells and
+1,800 rank decisions. [pcc:unverified]
+
+A post-run audit found that the binary was compiled from checkout `60778cee78`,
+not exact instrument revision `ea4004e1`, despite embedding the latter string.
+The benchmark-specific code and lockfile matched, but the shared F4/root solver
+included intervening root-RNG accounting observers. The panel is therefore a
+source-drifted L0 diagnostic only; its analyser's false candidate gates and
+`engineering_gate=fail` have no frozen-protocol standing. Exact details are in
+`local-l0-20261202/source-custody.json`.
 
 ## Execution
 
@@ -69,17 +83,22 @@ instrument closures through GitHub OIDC, checks budget and pool headroom,
 retains partial failures, and admits wall evidence only through a receipt
 binding the request, manifest, Job/Pod, image, binary, protocol, and raw hashes.
 
+The completed local route used the same protocol and benchmark-specific code,
+Rust 1.99.1 GNU release binary, one CPU, measurement class
+`local-isolated-l0`, and run ID `local-l0-20261202T223118Z`. Its raw SHA-256 is
+`83fef4c4260d68ae50959145a243917f189f8f593b2d19029f87e2a92ba59411`.
+
 ## Next steps
 
-1. Have an authorized AWS operator deploy and read back trigger-role trust for
-   `repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main`.
-2. Do not automatically retry run `46973945733`; preserve the frozen zero-retry
-   rule and obtain an explicit protocol-authorized continuation first.
-3. If a later scientific attempt is authorized, retain its raw/admission/replay
-   evidence, independently verify it, and commit every outcome.
-4. Update the report with per-size scaling, costs, uncertainty, A/A noise,
-   matrix telemetry, external-control status, and the S59 decision. Until then,
-   the measured gate is unresolved and S59 remains prohibited.
+1. Finish validation and publish the local raw data, failures, replay, summary,
+   cost accounting, and report in PR #6650.
+2. Do not rerun or tune the observed panel. Exact frozen-instrument measurement
+   remains unexecuted; any future attempt needs corrected source binding and a
+   new preregistration.
+3. Do not automatically retry native run `46973945733`. A future L2 attempt is
+   separate work requiring restored infrastructure and explicit authorization.
+4. Do not attempt S59 or make a fastest-solver or end-to-end DLP claim from the
+   L0 data.
 
 ## Stop and success conditions
 
