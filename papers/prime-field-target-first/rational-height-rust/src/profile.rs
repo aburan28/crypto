@@ -14,6 +14,45 @@ pub const MAX_PREFIXES: u64 = 1_000_000;
 pub const MAX_BASE_POINTS: usize = 64;
 pub const MAX_COLUMNS: usize = 64;
 pub const MAX_AGGREGATE_ROWS: usize = 100_000;
+pub const MAX_INTERMEDIATE_DOMAINS: usize = 8;
+
+/// A public membership restriction on finite intermediate abscissas.
+/// Infinity is handled separately by the finite/projective profile variants.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum IntermediateDomain {
+    RationalHeight(u64),
+    /// min(x, p-x) <= radius, including radius zero and the full p/2 band.
+    CenteredX(u64),
+}
+
+impl IntermediateDomain {
+    fn bound(self) -> u64 {
+        match self {
+            Self::RationalHeight(bound) | Self::CenteredX(bound) => bound,
+        }
+    }
+}
+
+enum PreparedDomain {
+    RationalHeight(RationalHeight),
+    CenteredX { radius: u64, modulus: u64 },
+}
+
+impl PreparedDomain {
+    fn new(domain: IntermediateDomain, modulus: u64) -> Result<Self, String> {
+        match domain {
+            IntermediateDomain::RationalHeight(bound) => {
+                Ok(Self::RationalHeight(RationalHeight::new(modulus, bound)?))
+            }
+            IntermediateDomain::CenteredX(radius) if radius <= modulus / 2 => {
+                Ok(Self::CenteredX { radius, modulus })
+            }
+            IntermediateDomain::CenteredX(_) => {
+                Err("centered intermediate radius must not exceed floor(p/2)".into())
+            }
+        }
+    }
+}
 
 #[derive(Clone, Debug, Default)]
 pub struct RankWork {
@@ -36,6 +75,7 @@ pub struct RowSummary {
 
 #[derive(Clone, Debug)]
 pub struct CutoffProfile {
+    pub domain: IntermediateDomain,
     pub height: u64,
     pub finite_only_ordered: u64,
     pub projective_ordered: u64,
@@ -48,6 +88,9 @@ pub struct TreeProfile {
     pub relations_with_infinity: u64,
     pub infinity_nodes: u64,
     pub finite_nodes: u64,
+    /// Actual finite-abscissa membership tests in CenteredX domains.
+    /// Kept outside ProfileWork so historical arithmetic-debug output is stable.
+    pub centered_x_tests: u64,
     pub cutoffs: Vec<CutoffProfile>,
 }
 
@@ -101,13 +144,16 @@ struct TreeAccumulator {
     relations_with_infinity: u64,
     infinity_nodes: u64,
     finite_nodes: u64,
+    centered_x_tests: u64,
     cutoffs: Vec<CutoffAccumulator>,
 }
 
 impl TreeAccumulator {
-    fn new() -> Self {
+    fn new(domain_count: usize) -> Self {
         Self {
-            cutoffs: vec![CutoffAccumulator::default(), CutoffAccumulator::default()],
+            cutoffs: (0..domain_count)
+                .map(|_| CutoffAccumulator::default())
+                .collect(),
             ..Self::default()
         }
     }
@@ -116,7 +162,7 @@ impl TreeAccumulator {
         &mut self,
         points: &[Point],
         row: &[i64],
-        domains: &[RationalHeight; 2],
+        domains: &[PreparedDomain],
         arithmetic: &mut ArithmeticStats,
     ) -> Result<(), String> {
         let infinity_count = points
@@ -132,7 +178,16 @@ impl TreeAccumulator {
             // the complete profile and its named arithmetic counters.
             for point in points {
                 if let Point::Affine { x, .. } = point {
-                    if domain.reconstruct(*x, arithmetic)?.is_none() {
+                    let accepted = match domain {
+                        PreparedDomain::RationalHeight(reconstruction) => {
+                            reconstruction.reconstruct(*x, arithmetic)?.is_some()
+                        }
+                        PreparedDomain::CenteredX { radius, modulus } => {
+                            self.centered_x_tests += 1;
+                            (*x).min(*modulus - *x) <= *radius
+                        }
+                    };
+                    if !accepted {
                         projective = false;
                     }
                 }
@@ -156,17 +211,19 @@ impl TreeAccumulator {
             .sum()
     }
 
-    fn finish(self, heights: [u64; 2], modulus: u64) -> TreeProfile {
+    fn finish(self, domains: &[IntermediateDomain], modulus: u64) -> TreeProfile {
         TreeProfile {
             relations_with_infinity: self.relations_with_infinity,
             infinity_nodes: self.infinity_nodes,
             finite_nodes: self.finite_nodes,
+            centered_x_tests: self.centered_x_tests,
             cutoffs: self
                 .cutoffs
                 .into_iter()
-                .zip(heights)
-                .map(|(cutoff, height)| CutoffProfile {
-                    height,
+                .zip(domains)
+                .map(|(cutoff, &domain)| CutoffProfile {
+                    domain,
+                    height: domain.bound(),
                     finite_only_ordered: cutoff.finite_only_ordered,
                     projective_ordered: cutoff.projective_ordered,
                     finite_only_rows: summarize_rows(&cutoff.finite_only_rows, modulus),
@@ -183,7 +240,8 @@ struct Enumerator<'a> {
     target: Point,
     summands: usize,
     max_prefixes: u64,
-    domains: [RationalHeight; 2],
+    leaf_domain: RationalHeight,
+    domains: Vec<PreparedDomain>,
     lookup: BTreeMap<Point, BasePoint>,
     tuple: Vec<BasePoint>,
     prefixes: u64,
@@ -210,7 +268,8 @@ impl Enumerator<'_> {
                 return Ok(());
             };
             self.work.last_membership_queries += 1;
-            if self.domains[0]
+            if self
+                .leaf_domain
                 .reconstruct(x, &mut self.work.finder_arithmetic)?
                 .is_none()
             {
@@ -343,6 +402,28 @@ pub fn profile_relations(
     summands: usize,
     max_prefixes: u64,
 ) -> Result<RelationProfile, String> {
+    // Preserve the legacy validation order before constructing H and 2H.
+    validate_profile_header(curve, base, summands, max_prefixes)?;
+    let doubled = base.height.checked_mul(2).ok_or("height cutoff overflow")?;
+    profile_relations_with_domains(
+        curve,
+        base,
+        target,
+        summands,
+        max_prefixes,
+        &[
+            IntermediateDomain::RationalHeight(base.height),
+            IntermediateDomain::RationalHeight(doubled),
+        ],
+    )
+}
+
+fn validate_profile_header(
+    curve: &Curve,
+    base: &FactorBase,
+    summands: usize,
+    max_prefixes: u64,
+) -> Result<(), String> {
     if !(3..=5).contains(&summands) {
         return Err("height profiles support exactly 3, 4, or 5 summands".into());
     }
@@ -357,11 +438,29 @@ pub fn profile_relations(
     {
         return Err("factor base has a different modulus or noncanonical columns".into());
     }
-    let doubled = base.height.checked_mul(2).ok_or("height cutoff overflow")?;
-    let domains = [
-        RationalHeight::new(base.modulus, base.height)?,
-        RationalHeight::new(base.modulus, doubled)?,
-    ];
+    Ok(())
+}
+
+/// The leaf domain stays fixed at the factor base's rational height. Only
+/// internal-node profiling uses `domains`; it never changes relation finding.
+pub fn profile_relations_with_domains(
+    curve: &Curve,
+    base: &FactorBase,
+    target: Point,
+    summands: usize,
+    max_prefixes: u64,
+    domains: &[IntermediateDomain],
+) -> Result<RelationProfile, String> {
+    validate_profile_header(curve, base, summands, max_prefixes)?;
+    if domains.is_empty() || domains.len() > MAX_INTERMEDIATE_DOMAINS {
+        return Err("intermediate profiles require between one and eight domains".into());
+    }
+    let leaf_domain = RationalHeight::new(base.modulus, base.height)?;
+    let prepared = domains
+        .iter()
+        .copied()
+        .map(|domain| PreparedDomain::new(domain, base.modulus))
+        .collect::<Result<Vec<_>, _>>()?;
     let mut work = ProfileWork::default();
     if let Point::Affine { x, y } = target {
         work.target_validations += 1;
@@ -383,7 +482,7 @@ pub fn profile_relations(
             -1
         };
         if leaf.sign != canonical_sign
-            || domains[0]
+            || leaf_domain
                 .reconstruct(x, &mut work.validation_arithmetic)?
                 .is_none()
         {
@@ -412,7 +511,8 @@ pub fn profile_relations(
         target,
         summands,
         max_prefixes,
-        domains,
+        leaf_domain,
+        domains: prepared,
         lookup,
         tuple: Vec::with_capacity(summands),
         prefixes: 0,
@@ -420,8 +520,8 @@ pub fn profile_relations(
         ordered_zero_rows: 0,
         first_relation: None,
         all_rows: BTreeSet::new(),
-        left_deep: TreeAccumulator::new(),
-        balanced: TreeAccumulator::new(),
+        left_deep: TreeAccumulator::new(domains.len()),
+        balanced: TreeAccumulator::new(domains.len()),
         work,
     };
     enumerator.visit(0, Point::Infinity)?;
@@ -431,7 +531,6 @@ pub fn profile_relations(
     enumerator.work.row_records_peak = records as u64;
     enumerator.work.coefficient_slots_retained = records as u64 * base.abscissas.len() as u64;
     enumerator.work.exported_row_records = records as u64;
-    let heights = [base.height, doubled];
     Ok(RelationProfile {
         complete: enumerator.prefixes == possible_prefixes,
         possible_prefixes,
@@ -441,8 +540,8 @@ pub fn profile_relations(
         ordered_zero_rows: enumerator.ordered_zero_rows,
         first_relation: enumerator.first_relation,
         all_rows: summarize_rows(&enumerator.all_rows, curve.order()),
-        left_deep: enumerator.left_deep.finish(heights, curve.order()),
-        balanced: enumerator.balanced.finish(heights, curve.order()),
+        left_deep: enumerator.left_deep.finish(domains, curve.order()),
+        balanced: enumerator.balanced.finish(domains, curve.order()),
         work: enumerator.work,
     })
 }
@@ -750,5 +849,212 @@ mod tests {
         assert_eq!(independent.distinct_rows, 3);
         assert!(summarize_relation_rows(&curve, &[vec![1]], 2).is_err());
         assert!(summarize_relation_rows(&curve, &[], MAX_COLUMNS + 1).is_err());
+    }
+
+    #[test]
+    fn full_centered_domain_preserves_every_projective_relation() {
+        let (curve, base) = fixture(true);
+        for summands in [3, 4, 5] {
+            let target = curve.mul(3, curve.generator());
+            let legacy = profile_relations(&curve, &base, target, summands, MAX_PREFIXES).unwrap();
+            let full = profile_relations_with_domains(
+                &curve,
+                &base,
+                target,
+                summands,
+                MAX_PREFIXES,
+                &[IntermediateDomain::CenteredX(50)],
+            )
+            .unwrap();
+            assert_eq!(full.ordered_relations, legacy.ordered_relations);
+            assert_eq!(full.all_rows.rows, legacy.all_rows.rows);
+            assert_eq!(full.first_relation, legacy.first_relation);
+            assert_eq!(
+                full.work.finder_arithmetic.reconstruction_calls,
+                legacy.work.finder_arithmetic.reconstruction_calls
+            );
+            assert_eq!(full.work.profile_arithmetic.reconstruction_calls, 0);
+            for tree in [&full.left_deep, &full.balanced] {
+                let cutoff = &tree.cutoffs[0];
+                assert_eq!(cutoff.domain, IntermediateDomain::CenteredX(50));
+                assert_eq!(cutoff.height, 50);
+                assert_eq!(cutoff.projective_ordered, full.ordered_relations);
+                assert_eq!(cutoff.projective_rows.rows, full.all_rows.rows);
+                assert_eq!(
+                    cutoff.finite_only_ordered,
+                    full.ordered_relations - tree.relations_with_infinity
+                );
+                assert_eq!(tree.centered_x_tests, tree.finite_nodes);
+            }
+        }
+    }
+
+    #[test]
+    fn centered_cutoffs_match_independent_small_tuple_counts() {
+        fn all_tuples(base: &FactorBase, length: usize) -> Vec<Vec<Point>> {
+            let mut tuples = vec![Vec::new()];
+            for _ in 0..length {
+                tuples = tuples
+                    .into_iter()
+                    .flat_map(|prefix| {
+                        base.points.iter().map(move |leaf| {
+                            let mut tuple = prefix.clone();
+                            tuple.push(leaf.point);
+                            tuple
+                        })
+                    })
+                    .collect();
+            }
+            tuples
+        }
+        let (curve, base) = fixture(true);
+        let radii = [0, 3, 50];
+        let domains = radii.map(IntermediateDomain::CenteredX);
+        for summands in [3, 4] {
+            let tuples = all_tuples(&base, summands);
+            for scalar in [0, 1, 4, 18] {
+                let target = curve.mul(scalar, curve.generator());
+                let mut expected = [[[0_u64; 2]; 3]; 2];
+                let mut total = 0;
+                for tuple in &tuples {
+                    if tuple
+                        .iter()
+                        .fold(Point::Infinity, |sum, &point| curve.add(sum, point))
+                        != target
+                    {
+                        continue;
+                    }
+                    total += 1;
+                    let pair = curve.add(tuple[0], tuple[1]);
+                    let left = if summands == 3 {
+                        vec![pair]
+                    } else {
+                        vec![pair, curve.add(pair, tuple[2])]
+                    };
+                    let balanced = if summands == 3 {
+                        vec![curve.add(tuple[1], tuple[2])]
+                    } else {
+                        vec![pair, curve.add(tuple[2], tuple[3])]
+                    };
+                    for (kind, intermediate) in [left, balanced].iter().enumerate() {
+                        for (index, &radius) in radii.iter().enumerate() {
+                            let projective = intermediate.iter().all(|point| match point {
+                                Point::Infinity => true,
+                                Point::Affine { x, .. } => (*x).min(101 - *x) <= radius,
+                            });
+                            let finite = projective && !intermediate.contains(&Point::Infinity);
+                            expected[kind][index][0] += u64::from(finite);
+                            expected[kind][index][1] += u64::from(projective);
+                        }
+                    }
+                }
+                let report = profile_relations_with_domains(
+                    &curve,
+                    &base,
+                    target,
+                    summands,
+                    MAX_PREFIXES,
+                    &domains,
+                )
+                .unwrap();
+                assert_eq!(report.ordered_relations, total);
+                for (kind, tree) in [&report.left_deep, &report.balanced].iter().enumerate() {
+                    assert_eq!(tree.centered_x_tests, 3 * tree.finite_nodes);
+                    for (index, cutoff) in tree.cutoffs.iter().enumerate() {
+                        assert_eq!(cutoff.finite_only_ordered, expected[kind][index][0]);
+                        assert_eq!(cutoff.projective_ordered, expected[kind][index][1]);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn generic_rational_domains_match_legacy_output_and_centered_counters_are_separate() {
+        let (curve, base) = fixture(true);
+        let target = curve.generator();
+        for summands in [3, 4, 5] {
+            let old = profile_relations(&curve, &base, target, summands, 9).unwrap();
+            let generic = profile_relations_with_domains(
+                &curve,
+                &base,
+                target,
+                summands,
+                9,
+                &[
+                    IntermediateDomain::RationalHeight(1),
+                    IntermediateDomain::RationalHeight(2),
+                ],
+            )
+            .unwrap();
+            assert_eq!(format!("{old:?}"), format!("{generic:?}"));
+            assert_eq!(old.left_deep.centered_x_tests, 0);
+            assert_eq!(old.balanced.centered_x_tests, 0);
+        }
+        let mixed = profile_relations_with_domains(
+            &curve,
+            &base,
+            target,
+            4,
+            MAX_PREFIXES,
+            &[
+                IntermediateDomain::CenteredX(0),
+                IntermediateDomain::RationalHeight(2),
+                IntermediateDomain::CenteredX(50),
+            ],
+        )
+        .unwrap();
+        assert_eq!(
+            mixed.left_deep.centered_x_tests,
+            2 * mixed.left_deep.finite_nodes
+        );
+        assert_eq!(
+            mixed.balanced.centered_x_tests,
+            2 * mixed.balanced.finite_nodes
+        );
+        assert_eq!(
+            mixed.work.profile_arithmetic.reconstruction_calls,
+            mixed.left_deep.finite_nodes + mixed.balanced.finite_nodes
+        );
+    }
+
+    #[test]
+    fn invalid_intermediate_domains_fail_before_curve_work() {
+        use interval_hint_decoder::curve::field_multiplication_count;
+        let (curve, base) = fixture(false);
+        let invalid = [
+            vec![],
+            vec![IntermediateDomain::CenteredX(51)],
+            vec![IntermediateDomain::CenteredX(u64::MAX)],
+            vec![IntermediateDomain::RationalHeight(0)],
+            vec![IntermediateDomain::RationalHeight(8)],
+            vec![IntermediateDomain::CenteredX(0); 9],
+        ];
+        for domains in invalid {
+            let before = field_multiplication_count();
+            assert!(profile_relations_with_domains(
+                &curve,
+                &base,
+                Point::Affine { x: 101, y: 3 },
+                3,
+                MAX_PREFIXES,
+                &domains,
+            )
+            .is_err());
+            assert_eq!(field_multiplication_count(), before);
+        }
+        let valid = profile_relations_with_domains(
+            &curve,
+            &base,
+            Point::Infinity,
+            4,
+            MAX_PREFIXES,
+            &[IntermediateDomain::CenteredX(50); 8],
+        )
+        .unwrap();
+        for tree in [&valid.left_deep, &valid.balanced] {
+            assert_eq!(tree.cutoffs.len(), 8);
+            assert_eq!(tree.centered_x_tests, 8 * tree.finite_nodes);
+        }
     }
 }

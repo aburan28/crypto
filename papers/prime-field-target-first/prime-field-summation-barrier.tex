@@ -1837,6 +1837,330 @@ with an infinite intermediate in the projective closure; seven
 infinite-leaf cases are excluded from the affine evaluation and counted.
 All 30 tests in the updated crate pass, as does warnings-denied Clippy.
 
+\section{Centered intermediate domains}
+
+Let \(p>3\) be prime, let \(m\geq 3\) be fixed, and put
+\[
+  \delta=2^{m-1},\qquad D=m\delta.
+\]
+Fix a finite non-two-torsion target \(R\) on a smooth short-Weierstrass
+curve over \(\mathbb F_p\).  Use primitive leaf fractions
+\(x_i=U_i/V_i\), with \(V_i\not\equiv0\pmod p\), and form the left-deep
+affine \(S_3\) chain
+\[
+ \begin{split}
+  f_1&=\operatorname{clear}S_3(U_1/V_1,U_2/V_2,Z_1),\\
+  f_j&=\operatorname{clear}S_3(Z_{j-1},U_{j+1}/V_{j+1},Z_j),
+       \quad 2\leq j\leq m-2,\\
+  f_{m-1}&=\operatorname{clear}S_3
+       (Z_{m-2},U_m/V_m,x(R)).
+ \end{split}
+\]
+The evident modifications apply when the middle line is empty.  Clearing
+uses exactly the displayed leaf denominators.  Thus every monomial of
+\(f_1\) has total leaf degree four, while every monomial of each later
+generator has total leaf degree two.  Set
+\[
+ S=\mathbb Z[\mathbf U,\mathbf V,\mathbf Z],\qquad
+ I=(p,f_1,\ldots,f_{m-1})\subseteq S.
+\]
+Arbitrary integer-polynomial multipliers are allowed in every power
+\(I^s\); no bound on their number or degree is imposed.
+
+We use the following geometric hypothesis, verified for this standard
+affine chain by Lemmas~\ref{lem:lifted-norm} and~\ref{lem:split-image}.  In
+\[
+ A=\mathbb F_p[\mathbf U,\mathbf V],\qquad
+ B=A[\mathbf Z],
+\]
+there is a prime \(\mathfrak q\) containing the reductions of all the
+\(f_j\) such that
+\[
+             \mathfrak q\cap A=(F_R),                         \tag{LC.1}
+\]
+where \(F_R\) is the reduced irreducible cleared equation
+\[
+ F_R=\left(\prod_{i=1}^mV_i^\delta\right)
+ S_{m+1}(U_1/V_1,\ldots,U_m/V_m,x(R)).
+\]
+It is block-homogeneous of degree \(\delta\) in every leaf pair and hence
+homogeneous of total leaf degree \(D\).  Hypothesis (LC.1) is a hypothesis
+on a dominant generic affine component.  It is not preserved automatically
+after adding finite-field selectors, localization equations, or unrelated
+auxiliary constraints.
+
+Give every leaf variable the common box weight \(H\geq1\), and every
+affine auxiliary variable the common weight \(C\), where
+\[
+                         1\leq C\leq p.                        \tag{LC.2}
+\]
+For the bounded-root interpretation, the chosen integer representative
+of every finite auxiliary value is required to satisfy \(|Z_j|\leq C\).
+For a polynomial \(g\), its scaled coefficient vector is the coefficient
+vector of
+\(g(H\mathbf U,H\mathbf V,C\mathbf Z)\).
+
+\begin{lemma}[Leaf-degree coefficient filtration]\label{lem:chain-filtration}
+Let \(a=2\).  If \(g\in I^s\), then every coefficient of total leaf degree
+\(L\) is divisible by
+\[
+       p^{\,s-\min\{s,\lfloor L/a\rfloor\}}.                  \tag{LC.3}
+\]
+Consequently, if \(g=p^rh\), where \(r<s\) is the exact coefficientwise
+\(p\)-content of \(g\), and \(t=s-r\), every monomial of
+\(\bar h\) with nonzero coefficient has total leaf degree at least \(at\).
+\end{lemma}
+
+\begin{proof}
+Expand
+\[
+ I^s=\sum_{k=0}^s p^{s-k}(f_1,\ldots,f_{m-1})^k.
+\]
+After expanding a term from the \(k\)-th summand, it contains \(k\)
+generator factors and an arbitrary polynomial multiplier.  Each generator
+factor has leaf degree at least \(a=2\), and a polynomial multiplier cannot
+decrease leaf degree.  A coefficient of leaf degree \(L\) can therefore
+receive contributions only for
+\(k\leq\min\{s,\lfloor L/a\rfloor\}\).  Every such contribution has the
+divisibility in (LC.3), and addition cannot reduce it.
+
+After division by \(p^r\), a coefficient of leaf degree \(L<at\) remains
+divisible by \(p\), since \(\lfloor L/a\rfloor\leq t-1\).  It vanishes in
+\(\bar h\), proving the final assertion.
+\end{proof}
+
+\begin{theorem}[Common-height left-chain obstruction]\label{thm:chain-centered}
+Assume (LC.1)--(LC.2).  If
+\[
+                    H^{2D}C^{D-2}\geq p^D,                   \tag{LC.4}
+\]
+then, for every \(s\geq1\) and every nonzero \(g\in I^s\), at least one
+coefficient of \(g(H\mathbf U,H\mathbf V,C\mathbf Z)\) has absolute value
+at least \(p^s\).  In particular, neither strict global certificate
+\[
+ \|\operatorname{coeff}(g(H\mathbf U,H\mathbf V,C\mathbf Z))\|_1<p^s
+\]
+nor
+\[
+ \sqrt N\,
+ \|\operatorname{coeff}(g(H\mathbf U,H\mathbf V,C\mathbf Z))\|_2<p^s
+                                                                    \tag{LC.5}
+\]
+can hold, where \(N\geq1\) is the number of retained monomials.
+\end{theorem}
+
+\begin{proof}
+Condition (LC.4) is equivalent to
+\[
+                 B_0:=H^2C^{1-2/D}\geq p.                    \tag{LC.6}
+\]
+Because \(C\leq p\), it also implies \(H^D\geq p\geq C\).
+
+Let \(r\) be the exact coefficientwise \(p\)-content of \(g\).  If
+\(r\geq s\), any nonzero coefficient of \(g\), even before variable
+scaling, has magnitude at least \(p^s\).  Suppose \(r<s\), write
+\(g=p^rh\), and put \(t=s-r\).
+
+Apply the generic-prime local-order argument of Lemma~\ref{lem:lifted-norm} to (LC.1).
+It gives
+\[
+                    0\neq\bar h\in
+                    \mathfrak q^tB_{\mathfrak q}.             \tag{LC.7}
+\]
+Write
+\(\bar h=\sum_\nu c_\nu(\mathbf U,\mathbf V)\mathbf Z^\nu\), and choose
+a nonzero coefficient of maximum total auxiliary degree \(q=|\nu|\).
+Lemma~\ref{lem:chain-filtration} says that every monomial occurring in
+\(c_\nu\) has total leaf degree at least \(2t\).
+
+If \(q<t\), the multivariate Hasse derivative \(D^{[\nu]}\bar h\) extracts
+exactly \(c_\nu\).  The Hasse product rule lowers a power of
+\(\mathfrak q\) by at most its total derivative order, and the contraction
+in (LC.1) has \(\mathfrak q\)-order one.  The proof of Lemma~\ref{lem:lifted-norm} therefore
+gives
+\[
+                         F_R^{t-q}\mid c_\nu.                  \tag{LC.8}
+\]
+Since \(F_R\) is homogeneous of total leaf degree \(D\), some coefficient
+of \(c_\nu\), nonzero modulo \(p\), has leaf weight at least
+\[
+                         H^{\max\{2t,D(t-q)\}}.
+\]
+The corresponding scaled integer coefficient of \(g\) has magnitude at
+least
+\[
+                  p^r C^qH^{\max\{2t,D(t-q)\}}.              \tag{LC.9}
+\]
+If \(q\geq t\), the leaf filtration alone instead supplies the lower bound
+\[
+                              p^rC^qH^{2t}.                   \tag{LC.10}
+\]
+
+It remains to minimize these expressions.  Put \(x_0=1-2/D\).  For
+\(q<t\) and \(q/t\leq x_0\), the logarithm of (LC.9), after removing
+\(p^r\), exceeds \(t\log B_0\) by
+\[
+             (x_0t-q)(D\log H-\log C)\geq0,
+\]
+using \(H^D\geq C\).  For \(x_0\leq q/t<1\), the excess is
+\((q-x_0t)\log C\geq0\).  Finally, (LC.10) for \(q\geq t\) is at least
+\(p^rH^{2t}C^t\geq p^rB_0^t\).  Thus every case has a scaled coefficient
+of magnitude at least
+\[
+                         p^rB_0^t\geq p^{r+t}=p^s.
+\]
+Both inequalities in (LC.5) are strict and dominate every individual
+coefficient, so neither can hold.
+\end{proof}
+
+\paragraph{Centered full-field auxiliaries.}
+Represent every finite intermediate abscissa by its centered integer in
+\([-(p-1)/2,(p-1)/2]\), so that
+\[
+             C=(p-1)/2=c_p p,\qquad c_p=(p-1)/(2p).
+\]
+The contrapositive of (LC.4) gives the necessary condition
+\[
+                 H^D<c_p^{-(D/2-1)}p=O_m(p)                  \tag{LC.11}
+\]
+for a strict certificate.  The constant is uniform in \(p>3\), since
+\(c_p\) is bounded away from zero.  This closes only the constant-factor
+gap created by replacing auxiliary weight \(p\) with the centered
+full-field radius; it does not cover a genuinely smaller auxiliary domain.
+
+\paragraph{Fresh-uniform first-relation consequence.}
+Assume a successful attempt returns and verifies an oriented relation whose
+primitive leaf fractions obey the selected common height \(H\), and assume
+the target is fresh and conditionally uniform in an odd-prime-order subgroup
+of order \(n=\Theta(p)\).  An identity draw is charged and handled as one
+exceptional target before forming \(x(R)\).  At most
+\[
+          2(2H^2+H)\leq6H^2
+\]
+signed curve points have such a leaf representation.  By (LC.11), the
+union over all target-adaptive certifiable common heights is nested inside
+one base of size \(O_m(p^{2/D})\).  Its ordered \(m\)-tuple support has size
+\[
+                  O_m(p^{2m/D})=O_m(p^{2/\delta}).
+\]
+Every oriented tuple has one group sum.  Including the single identity
+exception, the predictable stopping-time hit bound therefore gives
+\[
+                 \mathbb E\tau=\Omega_m(p^{1-2/\delta})       \tag{LC.12}
+\]
+for constant positive probability of obtaining a first verified relation.
+Charging at least one operation per examined target gives the same lower
+bound on expected work.  No dyadic logarithmic loss occurs here because a
+single common height produces nested domains.
+
+\paragraph{Limitations.}
+This statement is confined to the origin-centered, common-height,
+left-deep affine chain and the strict global coefficient norms in (LC.5).
+A balanced tree can contain an incidence with no fresh leaf and hence has
+minimum leaf degree zero, so Lemma~\ref{lem:chain-filtration} does not apply
+with \(a=2\).  Projective intermediate points at infinity are separate
+branches, not roots of the displayed affine system.  Adding equations such
+as \(Z^p-Z\), finite-domain selectors, primitive Bezout variables,
+translations, inverse variables, or localization can remove the dominant
+prime in (LC.1) or destroy the nonnegative leaf-degree filtration.  Smaller
+auxiliary bounds, different certificates, nonuniform targets, and methods
+that do not require a polynomial in \(I^s\) need separate analyses.  The
+argument proves neither a solving degree nor root-extraction, rank, or
+linear-algebra complexity.
+
+For \(m=3,4,5\), respectively, \((\delta,D)=(4,12),(8,32),(16,80)\).
+The centered full-field condition therefore forces
+\(H=O_m(p^{1/12}),O_m(p^{1/32}),O_m(p^{1/80})\), and the
+first-relation work exponents are \(1/2,3/4,7/8\).
+For genuinely smaller \(C=p^\gamma\), put
+\(\alpha=2\log_p H\). The exact obstruction becomes
+\(\alpha+\gamma(1-2/D)\ge1\).
+Failure of this inequality only removes this obstruction; it supplies
+no short polynomial, independent eliminants, or extraction algorithm.
+
+\subsection{Exact finite-domain yield and a shared-mask comparator}
+
+Let \(G\) be cyclic of odd prime order \(n\), and let
+\(\A=\{\pm B_1,\ldots,\pm B_K\}\) be a fixed signed base.
+Fix a binary tree with \(m\) leaves. It has \(k=m-2\) nonroot
+internal nodes. A domain \(\mathcal D\subseteq G\setminus\{\OO\}\)
+is invariant under negation, with \(b=|\mathcal D|/2\).
+The finite policy requires every internal node to belong to
+\(\mathcal D\); the projective policy permits \(\OO\) as well.
+The root is unrestricted. For either policy \(\pi\), write
+\(N_{\mathcal D}^\pi(R)\) for the number of admitted ordered leaf
+tuples with sum \(R\), and \(r_{\mathcal D}^\pi(R)\) for the
+number of distinct signed integer rows represented by those tuples.
+Only nonidentity roots enter the masses
+\[
+ T_{\rm ord}^\pi=\sum_{R\ne\OO}N_{\mathcal D}^\pi(R),\qquad
+ T_{\rm row}^\pi=\sum_{R\ne\OO}r_{\mathcal D}^\pi(R).
+\]
+
+\begin{lemma}[Exact domain-yield accounting]\label{lem:domain-yield}
+The mass \(T_{\rm row}^\pi\) equals the cardinality of the global
+set of admitted signed rows with nonidentity root.
+For fresh conditionally uniform nonidentity targets, any policy requiring
+full column rank \(K>0\), with success probability at least \(c\),
+has the necessary expected target count
+\[
+ \EE\tau\ge \frac{cK(n-1)}{T_{\rm row}^\pi}.
+ \tag{55}
+\]
+If \(T_{\rm row}^\pi=0\), or the span of the global row set has
+rank less than \(K\), that full-column policy cannot succeed.
+
+There are \(N=(n-1)/2\) nonidentity abscissa classes \(\{P,-P\}\).
+For unrestricted ordered tuples with nonidentity root, let \(h_d^\pi\)
+count tuples whose internal nodes use exactly \(d\) distinct nonidentity
+classes; the finite histogram excludes every tuple having an identity
+internal node. If the domain is a uniformly chosen shared set of \(b\)
+of these classes, then its exact expected ordered mass is
+\[
+ \EE_{\mathcal D}T_{\rm ord}^\pi
+ =\sum_{d=0}^{\min(k,N)} h_d^\pi\frac{(b)_d}{(N)_d},
+ \qquad (x)_d=x(x-1)\cdots(x-d+1).
+ \tag{56}
+\]
+For \(k\le N\), a common denominator is \((N)_k\), with numerator
+\(\sum_d h_d^\pi(b)_d(N-d)_{k-d}\).
+\end{lemma}
+\begin{proof}
+The signed row \(w\) of a tuple determines its root uniquely as
+\(\sum_j w_jB_j\). Thus global rows are partitioned by their roots,
+proving the cardinality identity. A fresh target has mean
+\(T_{\rm row}^\pi/(n-1)\) available distinct rows. The predictable
+stopping-time sum of these available-row counts has expectation
+\(\EE\tau\,T_{\rm row}^\pi/(n-1)\). Successful full-column
+collection requires at least \(K\) rows, even if repeated rows across
+attempts are generously counted again. Its expectation is therefore
+at least \(cK\), giving (55). Every collected row lies in the global
+span, so a smaller rank makes this collection policy impossible.
+
+A shared uniform \(b\)-subset contains a prescribed set of \(d\)
+classes with probability \((b)_d/(N)_d\), equal to zero if \(b<d\).
+Repeated internal nodes and opposite points do not add a class;
+identity nodes are permitted only under the projective policy and
+require no selected class. Linearity of expectation proves (56).
+The common-denominator identity follows from
+\((N)_k=(N)_d(N-d)_{k-d}\).
+\end{proof}
+
+This is a necessary budget for a stated full-column policy, not a
+lower bound for every ECDLP algorithm. An empty base has no positive
+rank requirement and receives no success budget. Formula (56) applies
+to ordered tuples; unions of row witnesses under different permutations
+need not have the same random-mask inclusion probability.
+No independence assumption about internal sums is present.
+
+The exact target distribution can also be computed by dynamic
+programming in the cyclic group. Start with the indicator of \(\A\).
+At each internal node convolve its two child distributions, then
+apply the domain mask unless it is the root. Masking \(0\) distinguishes
+the two policies. Summing the resulting distribution away from zero
+gives \(T_{\rm ord}^\pi\). These known-scalar tables are independent
+finite evaluators and are never inputs to the coordinate-only finder.
+
 \begin{thebibliography}{9}
 \bibitem{eisenbud}
 D. Eisenbud, \emph{Commutative Algebra with a View Toward Algebraic Geometry},
