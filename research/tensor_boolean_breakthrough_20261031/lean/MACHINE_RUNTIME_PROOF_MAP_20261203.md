@@ -72,3 +72,10 @@ The syntax bound adds only fixed serializer/header syntax to the existing evalua
 `ScheduleComparisonProbe` supplies a fixed compiled expression command: registers 0/1/2 hold exponent/arity/window-length, register 3 receives the Boolean result, and scratch begins at 4. `scheduleAdmissionCmd_stage` establishes that result 1 is exactly `ProductionStageAdmissible s L` when register 0 contains the production exponent. It includes the stage-zero branch and `s ≤ L` check. The command preserves input registers and all arrays.
 
 Its actual source execution cost is at most `9624*s + 7*L + 60`, hence at most `9694*n + 60` when `s ≤ n` and `L ≤ 10*n`. `Ex.comp_spec` supplies compiler correctness and charging; no fast arithmetic assumption is added. Final endpoint checks passed Lean with standard axioms only. This handles one stage/length comparison, not the prefix `T1` guard or the full bounded-search controller. Register acquisition from the evaluator and bit-machine composition remain open. Isolated evidence remains outside the integrated 2999-name audit.
+
+
+### Evaluator connected to stage-admission comparison
+
+`evaluatedStageAdmission_source` now checks the composed source routine: run `setupExponentCaller r L`, restore registers 1/2 to r/L, then run the fixed admission comparator. For `r ≤ L` and initial scalar 0 equal to L, the output in scalar 3 is Boolean and equals 1 exactly when `ProductionStageAdmissible r L`; all arrays are preserved. The complete source execution has a uniform subexponential bound in L. The Lean check passed with standard axioms only.
+
+Restoration explicitly accounts for evaluator register clobbering. Its two `setK` instructions are part of a parameterized supplied program; their construction is not discharged by the source execution theorem. Combined bit-machine transport, the prefix T1 guard, outer bounded-search controller, and uniform program/input construction remain open. This isolated extension is outside the integrated 2999-name audit.

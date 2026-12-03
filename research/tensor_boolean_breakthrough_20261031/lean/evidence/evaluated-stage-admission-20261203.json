@@ -1,0 +1,28 @@
+{
+  "status": "isolated Lean check passed",
+  "source_commit": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "source_sha256": "ce457a1bdbf0e608dcfa2262a555348fc440ae8943e585b38ad5f95ee5720986",
+  "command": "lake env lean /workspace/scratch/EvaluatedStageAdmissionProbe.lean",
+  "log": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n/workspace/scratch/EvaluatedStageAdmissionProbe.lean:35:17: warning: this tactic is never executed\n\nNote: This linter can be disabled with `set_option linter.unreachableTactic false`\n/workspace/scratch/EvaluatedStageAdmissionProbe.lean:37:22: warning: this tactic is never executed\n\nNote: This linter can be disabled with `set_option linter.unreachableTactic false`\n/workspace/scratch/EvaluatedStageAdmissionProbe.lean:35:13: warning: Unused tactic linter: `<;>` should be replaced with `;` or be removed.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n/workspace/scratch/EvaluatedStageAdmissionProbe.lean:35:17: warning: Unused tactic linter: `omega` does nothing.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n/workspace/scratch/EvaluatedStageAdmissionProbe.lean:37:18: warning: Unused tactic linter: `<;>` should be replaced with `;` or be removed.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n/workspace/scratch/EvaluatedStageAdmissionProbe.lean:37:22: warning: Unused tactic linter: `omega` does nothing.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n'TensorBoundaryBounds.evaluatedStageAdmission_source' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "integrated_audit": false,
+  "reuse": [
+    "setup_exponent_caller_subexponential",
+    "scheduleAdmissionCmd_spec (previous isolated check)",
+    "productionStageAdmissible_strongest (previous isolated check)",
+    "Cmd.run_seq",
+    "Cmd.run_setK"
+  ],
+  "scope": "Parameterized supplied source program computes exponent, restores r/L, and returns exact Boolean stage admission with subexponential source cost; arrays preserved.",
+  "premises": [
+    "r <= L",
+    "initial scalar0 = L"
+  ],
+  "excluded": [
+    "uniform program construction including literal restoration commands",
+    "combined bit-machine transport",
+    "prefix T1 guard",
+    "bounded-search controller",
+    "full ECDLP composition"
+  ],
+  "warnings": "Inherited redundant omega warnings and unchanged pinned dependency-overlay warnings."
+}
