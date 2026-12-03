@@ -19,7 +19,7 @@
   bound from `b/2` to `(b - iS)/2`.  This is the lopsided escape.
 -/
 
-import Init.Omega
+import Mathlib
 
 namespace Lopsided
 
@@ -80,5 +80,14 @@ B-inputs up to `2^c` preimages), and the range bound is `iB + t >= R`.  Then
 theorem output_range_half_slack (t iB R c : Nat) (hrank : t + c ≥ iB)
     (hrange : iB + t ≥ R) : 2 * t + c ≥ R := by
   omega
+
+/-! ## The summary injection lemma -/
+
+/-- If a `t`-bit summary is injective on the `2^{iA}` A-side input
+projections, then `t >= iA`.  Semantically, a collision would make B output
+the same value for two different P1's against every P2; the group law
+(`P1 + P2` determines `P1`) forbids it. -/
+theorem summary_injective (iA t : Nat) (h : 2 ^ iA ≤ 2 ^ t) : iA ≤ t :=
+  (Nat.pow_le_pow_iff_right (by norm_num : 1 < 2)).mp h
 
 end Lopsided
