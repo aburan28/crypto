@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Complete the checkpoint-admitted native/external CAS basis-equality replay for the coordinate-degree study (solver-free exporter and shared input inventory landed in PR #6658; focused compile/Clippy validation passed; full native unit tests and solver replay remain pending).
+
 - [ ] Publish audited complete point-addition circuit (Codex, started 2026-12-03, branch codex/ecdlp-point-audited-20261203; local full gate passed, hosted checks pending).
 
 - [x] Implement native slope tags and audit anchored determinant guards in the Rust interval decoder (Codex, completed 2026-12-03, branch codex/rust-slope-tag-guards, implementation PR #6663, tracking PR #6660). General-curve density gain remains open.
