@@ -51,7 +51,7 @@ Support (22 monomials, `(α,β,γ)` for `s₁^α s₂^β e₃^γ`):
 This is the slide's 22-term `P_{φ,3}` (the scope note records the 22/22 support match in Sage at
 the same four cells). The native code reproduces it from the cube-root construction.
 
-## n = 4 at p = 2³¹−18: nullity 1; extraction corrected
+## n = 4 at p = 2³¹−18: 1,300 terms, held-out 20/20
 
 `examples/torsion3_n4.rs` extends the construction to four points (invariants `s1,s2,s3,e4`,
 weights 3,6,9,4, per-variable degree 27). The weight-bound scan at p = 2147483629 is:
@@ -62,15 +62,16 @@ weights 3,6,9,4, per-variable degree 27). The weight-bound scan at p = 214748362
 | 99 | 9,543 | 9,543 | 0 |
 | **108** | 13,063 | 13,062 | **1** |
 
-The **nullity-1 result stands**: there is a unique polynomial of weight ≤108 vanishing on the
-decomposition samples. But the first extracted vector was **wrong**. The tool uses forward
-elimination; its back-substitution initialised `v = row[f]` and then summed over `k > pc`, which
-includes the free column `f` and double-counts it. The held-out check caught this: 0/20 fresh
-decompositions evaluated to zero.
+The first extraction had a back-substitution bug (forward elimination with `v = row[f]` then a
+sum over `k > pc` double-counts the free column `f`); the held-out check caught it at 0/20. With
+`v = 0` the corrected run gives **nullity 1, 1,300 terms, held-out 20/20**.
 
-The earlier **1,300-term count is retracted**. The n = 3 tool uses a full RREF and is unaffected;
-its 22-term result stands. A corrected run (back-substitution starting at `v = 0`) is in progress
-with the same held-out check; no n = 4 term count is claimed until it reports 20/20.
+Support: weight range 0–108; maximum exponents `s1^9 s2^4 s3^9 e4^27` (per-variable degree 27);
+the full table is `n4_p31_support.tsv` (1,300 rows with the coefficients at p = 2147483629,
+a = 1). The n = 3 tool uses a full RREF and was unaffected; its 22-term result stands.
+
+The earlier a=2 and second-prime confirmations used the buggy binary. Corrected reruns at
+(a = 2, same prime) and (p = 2147483497, a = 1) are running.
 
 ## n = 5 scope: dense and resultant no-go
 

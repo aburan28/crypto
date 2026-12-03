@@ -359,7 +359,7 @@ fn main() {
         x[f] = 1;
         for (idx, &pc) in pivots.iter().enumerate().rev() {
             let row = &mat[idx];
-            let mut v = row[f];
+            let mut v = 0u64;
             for k in (pc + 1)..cols {
                 if row[k] != 0 && x[k] != 0 {
                     v = (v + mulmod(row[k], x[k], p)) % p;
@@ -393,5 +393,83 @@ fn main() {
             print!("(s1^{} s2^{} s3^{} e4^{}) ", al, be, ga, de);
         }
         println!();
+        for ((al, be, ga, de), c) in nz.iter() {
+            println!("T {al} {be} {ga} {de} {c}");
+        }
+        // held-out verification on fresh decompositions
+        let (mut ok, mut bad) = (0usize, 0usize);
+        let mut tried = 0usize;
+        while ok + bad < 20 && tried < 100000 {
+            tried += 1;
+            let p1 = match random_point(&mut next) {
+                Some(v) => v,
+                None => continue,
+            };
+            let p2 = match random_point(&mut next) {
+                Some(v) => v,
+                None => continue,
+            };
+            let p3 = match random_point(&mut next) {
+                Some(v) => v,
+                None => continue,
+            };
+            let p4 = curve.neg(curve.add(curve.add(p1, p2), p3));
+            let (a1, a2, a3, a4) = match (phi(p1), phi(p2), phi(p3), phi(p4)) {
+                (Some(w), Some(x), Some(y), Some(z)) => (w, x, y, z),
+                _ => continue,
+            };
+            if a1 == 0 || a2 == 0 || a3 == 0 || a4 == 0 {
+                continue;
+            }
+            if p1.y == 0 || p2.y == 0 || p3.y == 0 || p4.y == 0 {
+                continue;
+            }
+            let c = [
+                powmod(a1, 3, p),
+                powmod(a2, 3, p),
+                powmod(a3, 3, p),
+                powmod(a4, 3, p),
+            ];
+            let e1 = (c[0] + c[1] + c[2] + c[3]) % p;
+            let e2 = (mulmod(c[0], c[1], p)
+                + mulmod(c[0], c[2], p)
+                + mulmod(c[0], c[3], p)
+                + mulmod(c[1], c[2], p)
+                + mulmod(c[1], c[3], p)
+                + mulmod(c[2], c[3], p))
+                % p;
+            let e3 = (mulmod(c[0], mulmod(c[1], c[2], p), p)
+                + mulmod(c[0], mulmod(c[1], c[3], p), p)
+                + mulmod(c[0], mulmod(c[2], c[3], p), p)
+                + mulmod(c[1], mulmod(c[2], c[3], p), p))
+                % p;
+            let e4 = mulmod(a1, mulmod(a2, mulmod(a3, a4, p), p), p);
+            let mut val = 0u64;
+            for (j, &(al, be, ga, de)) in monos.iter().enumerate() {
+                if x[j] == 0 {
+                    continue;
+                }
+                let mut m = 1u64;
+                if al > 0 {
+                    m = mulmod(m, powmod(e1, al as u64, p), p);
+                }
+                if be > 0 {
+                    m = mulmod(m, powmod(e2, be as u64, p), p);
+                }
+                if ga > 0 {
+                    m = mulmod(m, powmod(e3, ga as u64, p), p);
+                }
+                if de > 0 {
+                    m = mulmod(m, powmod(e4, de as u64, p), p);
+                }
+                val = (val + mulmod(x[j], m, p)) % p;
+            }
+            if val == 0 {
+                ok += 1;
+            } else {
+                bad += 1;
+            }
+        }
+        println!("heldout ok/bad {ok}/{bad} (tried {tried})");
     }
 }
