@@ -10,6 +10,8 @@
 #   pod.sh run ID TAG NW ARGS...       start NW sieve workers (seed 20261203, worker = TAG*1000 + w) in the background
 #   pod.sh status ID TAG               relation counts and the latest stats lines
 #   pod.sh x ID 'shell command'        run one command (25 s limit)
+#   pod.sh la ID                       upload la.c and build it with OpenMP (after setup)
+#   pod.sh gather ID SRC TAG           on pod ID, copy runTAG/rel.* of pod SRC over HTTP into all/ (background)
 #   pod.sh fetch ID PATH OUT           download a file from the pod's /root/clgrp over HTTP
 #   pod.sh stop ID | delete ID         stop or delete the pod
 set -euo pipefail
@@ -65,6 +67,11 @@ case "${1:-}" in
   status)
     x "$2" "cd /root/clgrp/run$3 && echo files \$(ls rel.* 2>/dev/null | wc -l) && cat rel.* | awk '{n++; if (\$NF==1) f++} END {print n+0, \"relations,\", f+0, \"full\"}' && tail -qn1 log.* | head -4 && uptime" ;;
   x) x "$2" "$3" ;;
+  la)
+    up "$2" "$here/la.c" /root/clgrp/la.c
+    x "$2" 'cd /root/clgrp && (dpkg -s libgomp1 >/dev/null 2>&1 || true) && gcc -O3 -march=native -fopenmp -o la la.c -lgmp -lm && echo built la' ;;
+  gather)
+    x "$2" "mkdir -p /root/clgrp/all && cd /root/clgrp/all && (for f in \$(curl -sf https://$3-8000.proxy.runpod.net/run$4/ | grep -o 'rel\\.[0-9]*' | sort -u); do curl -sf -o \$f.part https://$3-8000.proxy.runpod.net/run$4/\$f && mv \$f.part \$f; done; echo done > gather.$3.done) > gather.$3.log 2>&1 &" ;;
   fetch)
     curl -sS -f -o "$4" "https://$2-8000.proxy.runpod.net/$3" && ls -la "$4" ;;
   stop) curl -sS -X POST "$API/pods/$2/action" "${H[@]}" -d '{"action":"stop"}' | head -c 300; echo ;;
