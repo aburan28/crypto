@@ -1,5 +1,5 @@
 import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Tactic.Nlinarith
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
 /-!
