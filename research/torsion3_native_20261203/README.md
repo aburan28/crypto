@@ -70,8 +70,16 @@ Support: weight range 0–108; maximum exponents `s1^9 s2^4 s3^9 e4^27` (per-var
 the full table is `n4_p31_support.tsv` (1,300 rows with the coefficients at p = 2147483629,
 a = 1). The n = 3 tool uses a full RREF and was unaffected; its 22-term result stands.
 
-The earlier a=2 and second-prime confirmations used the buggy binary. Corrected reruns at
-(a = 2, same prime) and (p = 2147483497, a = 1) are running.
+Corrected reruns confirm the count on a second curve and a second prime:
+
+| p | a | terms | held-out |
+|--:|--:|--:|:--|
+| 2147483629 | 1 | 1,300 | 20/20 |
+| 2147483629 | 2 | 1,300 | 20/20 |
+| 2147483497 | 1 | 1,300 | 20/20 |
+
+The monomial support is **identical** across all three runs; only the coefficients change with
+the curve and the prime.
 
 ## n = 5 scope: dense and resultant no-go
 
