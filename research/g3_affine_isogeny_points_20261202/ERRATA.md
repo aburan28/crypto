@@ -30,3 +30,14 @@ historical evidence.
 
 **Rule for next time.** A run's output files are edited only by rerunning the
 run, never by hand; a correction to a recorded file goes into this file.
+
+## E2 (2026-12-03): citations in THEORY.md and COVERAGE.md corrected
+
+Found by the literature check (`LITERATURE_CHECK.md`, `[pcc:unverified]`). (a) The exponent
+`2 - 2/(d-2)` and exponent 1 for plane quartics are in Diem, JTNB 2013, proven under a
+totally-split-line hypothesis, not in Diem 2006, which proves `q^{4/3}` at genus 3. (b) The 18.6%
+figure for Smith's route is a heuristic expectation under Smith's Hypotheses 1-4, not a density for
+prime-order curves. (c) For finite fields the `chi_18` criterion is Ritzenthaler, arXiv 0901.2920,
+Prop 2.3; Lachaud-Ritzenthaler-Zykin states it over subfields of C. (d) The complementary-success
+statement sits in the paragraph after Smith's Remark 4. No computed value changed. The
+pinned Lean files and claim `PCC-20261202-e9c501` are unaffected.

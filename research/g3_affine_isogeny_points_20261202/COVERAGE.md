@@ -9,14 +9,14 @@ this session. No speed claim; no attack construction.
 
 For a prime-order subgroup of `J(C)(F_p)`, `C` hyperelliptic of genus 3, the
 index-calculus exponents are rho 3/2, GTTD 4/3, and 1 on a plane quartic
-(Diem; **(memory)**). Exponent 1 for `C` needs a transfer `J(C) → Jac(X)` onto a
+(Diem, JTNB 2013; the 2006 Diem paper gives only `q^{4/3}` at genus 3; checked in `LITERATURE_CHECK.md`, `[pcc:unverified]`). Exponent 1 for `C` needs a transfer `J(C) → Jac(X)` onto a
 plane quartic `X` over `F_p`. For which curves does one exist?
 
 ## 2. What the lab recorded
 
 | Route | Coverage | Source |
 |:--|:--|:--|
-| Smith pair-type `(2,2,2)` kernel | about 18.6% of genus-3 hyperelliptic curves | `docs/notes/hyperelliptic-isogeny-hecdlp-20261126/THEORY.md` (literature figure, not re-measured) |
+| Smith pair-type `(2,2,2)` kernel | about 18.6% of random genus-3 hyperelliptic curves, a heuristic expectation under Smith's Hypotheses 1-4 (Theorem 2), not a density for prime-order curves; Smith measured 18.58% on 10^6 curves at one 60-bit prime | `docs/notes/hyperelliptic-isogeny-hecdlp-20261126/THEORY.md` (literature figure, not re-measured) |
 | Affine-type `(2,2,2)` kernel | each of the 2 rational kernels gives a quartic Jacobian over `F_p` in 803 of 1556 non-degenerate cases (0.516 [0.491, 0.541]); at least one of the two in 606 of 800 curves (0.758 [0.727, 0.786]); `p ≤ 47` | `research/g3_affine_twist_20261121/RESULTS.md` |
 | Affine-type, codomain geometry | 0 of 135 kernels on one curve and 0 of 48 codomains had a vanishing even theta-null, so generically a quartic Jacobian over `C`; literature open at the time | `research/g3_transfer_gates_20261120/RESULTS.md` |
 | Odd `ℓ = 3` rational Lagrangian with kernel field degree `k ≤ 4` | 0 of 660 for `p ≡ 2 (mod 3)` (a theorem there); about 6.5% (35 of 540) for `p ≡ 1 (mod 3)`; kill rule INCONCLUSIVE | `research/g3_transfer_gates_20261120/RESULTS.md`; the earlier L06 census was void on a gate, `research/g2plus_leads_20261116/L06_odd_ell_isogeny_census/ASSESSMENT_RERUN.md` |
@@ -27,7 +27,7 @@ plane quartic `X` over `F_p`. For which curves does one exist?
    `F_p`-rational affine-type Lagrangians (lab computation, `p ≤ 47`).
 2. For each kernel, the codomain is a plane-quartic Jacobian over `F_p`, or the
    quadratic twist of one, decided by whether `χ_18` is a square in `F_p^*`
-   (Lachaud–Ritzenthaler–Zykin **(memory)**); measured 0.516 for the first case.
+   (Lachaud–Ritzenthaler–Zykin over subfields of C; Ritzenthaler arXiv 0901.2920 Prop 2.3 over finite fields; `LITERATURE_CHECK.md`); measured 0.516 for the first case.
 3. The two kernels behave independently in the data. If they were independent
    with probability `r = 0.516` each, the chance of at least one usable kernel
    would be `1 − (1 − r)^2 = 0.766`; the measured 0.758 agrees within its
@@ -47,7 +47,7 @@ plane quartic `X` over `F_p`. For which curves does one exist?
   (`research/hec_breakthrough_search_20261120/REPORT.md`, the simplicity
   paragraph). The only way to a new exponent is a transfer to a quartic
   Jacobian, and these curves have none by the routes above.
-- **Quadratic twist of `C`.** By Smith's Remark 4 (**memory**), the success bits of a curve and its
+- **Quadratic twist of `C`.** By the paragraph after Smith's Remark 4 (`LITERATURE_CHECK.md`), the success bits of a curve and its
   twist are complementary. That relates two different groups, `J(C)` and
   `J(C^tw)`, with different orders. It gives no transfer for the group at hand.
 - **Odd `ℓ`.** For `p ≡ 2 (mod 3)` no rational `ℓ = 3` Lagrangian of the
