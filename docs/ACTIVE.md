@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Decode prepared binary point output as a group sum (Codex, started 2026-12-03, branch codex/ecdlp-point-record-20261203).
+- [ ] Decode prepared binary point output as a group sum (Codex, started 2026-12-03, branch codex/ecdlp-point-record-20261203) PR #6669.
 
 - [ ] Verify binary execution of complete point addition (Codex, started 2026-12-03, branch codex/ecdlp-point-binary-20261203) PR #6665.
 
