@@ -13,8 +13,8 @@ cargo clippy --all-targets -- -D warnings
 cargo run --release -- audit > height-relations.txt
 ```
 
-The crate uses the adjacent local curve library and no registry dependencies.
-It requires Rust 1.85 or newer.
+The crate uses the adjacent local curve library and the pinned integer/rational
+arithmetic dependencies in Cargo.lock. It requires Rust 1.85 or newer.
 
 ## Fixed method
 
@@ -91,11 +91,59 @@ at least c*K*n/M^m expected attempted targets for success probability c,
 even if every representation of each target is output. Rare targets must
 therefore remain in the cost balance. [pcc:unverified]
 
-In the full-base conventional pipeline, the design scale m=4, M=p^(1/5),
+For n=Theta(p) in the full-base conventional pipeline, the design scale m=4, M=p^(1/5),
 H=p^(1/10) requires at least p^(2/5-o(1)) targets. A strict polynomial
 improvement over rho leaves less than p^(1/10) average work per attempted
 target, alongside setup and linear algebra. Curve-lift density, rank, and
-an actual bounded-root extraction algorithm still need proof. No short-vector
-or small-root solver is implemented here. [pcc:unverified]
+an actual four-point bounded-root extraction algorithm still need proof.
+The two-leaf control below does not establish that solver. [pcc:unverified]
 
 [Complete replay](height-relations.txt) · [Manuscript](../prime-field-summation-barrier.pdf)
+
+## Exact norm-lattice prototype
+
+```sh
+cargo run --release --bin norm-lattice-audit > norm-lattice.txt
+```
+
+This prototype uses the unshifted s=1 cleared S3 module with nine monomials
+of degree (2,2). Exact rational Gram-Schmidt and LLL produce an integer basis.
+Independent verification checks U*B=B' and det(U)=+1 or -1, then tests each
+candidate's strict scaled integer l1 norm against p. A completed reduction
+and a sound short-polynomial certificate are separate properties. Input and
+reduced bases, integer transformations, certified coefficients, and tested
+resultants are retained in the output. [pcc:unverified]
+
+Extraction requires a pair with nonzero exact resultants in both affine
+variables after dehomogenization. This certifies a finite common-zero set,
+which can be empty. No qualifying pair is an extraction failure; it does not
+prove the whole polynomial ideal positive-dimensional. The subsequent bounded
+primitive-fraction grid is enumerated explicitly and charged. Surviving tuples
+are checked against the original modular equation and oriented subgroup sum.
+[pcc:unverified]
+
+The fixed corpus uses fields 101,509,1009, heights 1,2,3, and the same eight
+targets: 72 cases. All reductions complete within 10000 passes. Seven cases
+have actual relations; one is recovered, with its coordinate witness.
+Thirteen cases obtain a finite-pair certificate, including twelve with no
+bounded relation. All six missed nonempty cases are retained. A separate
+positive unit control recovers G+G=2G on the field-101 curve. All 26 crate
+tests and warnings-denied Clippy pass. [pcc:unverified]
+
+The manuscript proves a broader obstruction than this finite slice tests.
+For a nonzero g in (p,F)^s, if the largest monomial box weight of F modulo p
+is at least p, neither stated global coefficient-norm certificate can hold.
+For fully cleared Semaev equations, the two extreme coefficients and tuple
+counting imply p^(1/2-o(1)) target work for fixed m>=3 and n=Theta(p), even with target-adaptive
+origin-centered numerator/denominator bounds. The m=4 height p^(1/10) design
+point is therefore outside this certificate family. Affine split trees, extra
+Bezout equations, other certificates, and adaptive box centers remain open.
+[pcc:unverified]
+
+The prototype caps raw fractions at 64 and height at 6. LLL counters cover
+named reduction operations; independent verification has separate call counts.
+Peak integer bits mean observed stored values, excluding hidden bigint-library
+temporaries. Exports and allocator/instruction work are not a closed machine-cost
+ledger. No asymptotic or matched-rho speedup is inferred. [pcc:unverified]
+
+[Full norm-lattice output](norm-lattice.txt)

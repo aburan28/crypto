@@ -4,11 +4,15 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.85"
 publish = false
+default-run = "rational-height-relations"
 
 [workspace]
 
 [dependencies]
 interval-hint-decoder = { path = "../rust-decoder" }
+num-bigint = "0.4"
+num-rational = "0.4"
+num-traits = "0.2"
 
 [profile.release]
 overflow-checks = true

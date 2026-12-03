@@ -13,6 +13,7 @@ outside these models.
 - [Proof map](PROOF_MAP.md)
 - [Toy-curve output](evidence/replay.txt)
 - [Rust interval-hint decoder](rust-decoder/README.md)
+- [Rust rational-height and exact norm-lattice controls](rational-height-rust/README.md)
 
 The Rust companion implements exact two-dimensional lattice decoding with
 false interval hints, bounded retries, and retained work counters. Its tests
@@ -26,11 +27,25 @@ curves against a same-arithmetic rho reference. It also extends the written
 proof with rational slope-tag graph and thin determinant-band bounds.
 The general wide-band construction remains open. [pcc:unverified]
 
+The coefficient-norm result excludes a separate integer ideal-power lattice
+class built from the fully cleared summation equation. It allows arbitrary
+polynomial shifts and target-adaptive origin-centered rectangular bounds,
+and includes all failed targets. It does not exclude affine split trees,
+additional equations, or other certificate rules. The exact Rust prototype
+checks unimodular transforms and two resultants before charged grid extraction.
+It recovers one of seven nonempty cases in the fixed 72-case control.
+[pcc:unverified]
+
 ## Reproduction
 
 From this directory, run:
 
     make check
+    (cd rational-height-rust && cargo test)
+    (cd rational-height-rust && cargo run --release --bin norm-lattice-audit)
+
+The historical reference replay is also retained:
+
     python3 evidence/reproduce.py
     python3 evidence/reproduce.py --field 101 --all-gcd-targets
 

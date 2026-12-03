@@ -20,7 +20,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-For elliptic-curve relation finding over a prime field, we prove a square-root lower bound in two explicit representation models. Any target-independent eliminant, table, or finite algebra materialized before matching must pay for its target support. Matching against independent uniform targets then requires expected work \(\Omega(\sqrt N)\), where \(N\) is the target group order. The bound is sharp. A solver that constructs the full factor-base tuple algebra anew for each target requires \(\Omega(N)\) work to obtain a first relation, even after quotienting by permutation. The proof separates the degree of the full lift from the degree of a fixed-target fiber. We compute both the length of a projective \(S_3\) split tree before imposing the target and the rank of a fixed-target multiplication matrix. For a four-digit radix base, every target is covered and each specialized half-pair fiber has bounded length for sufficiently large radix. Target-first norms still meet the square-root barrier when their half supports are explicit. We also prove it for opaque affine search and a hybrid model with degree-bounded coordinate tests. Arbitrary succinct coordinate circuits remain open.
+For elliptic-curve relation finding over a prime field, we prove a square-root lower bound in two explicit representation models. Any target-independent eliminant, table, or finite algebra materialized before matching must pay for its target support. Matching against independent uniform targets then requires expected work \(\Omega(\sqrt N)\), where \(N\) is the target group order. The bound is sharp. A solver that constructs the full factor-base tuple algebra anew for each target requires \(\Omega(N)\) work to obtain a first relation, even after quotienting by permutation. The proof separates the degree of the full lift from the degree of a fixed-target fiber. We compute both the length of a projective \(S_3\) split tree before imposing the target and the rank of a fixed-target multiplication matrix. For a four-digit radix base, every target is covered and each specialized half-pair fiber has bounded length for sufficiently large radix. Target-first norms still meet the square-root barrier when their half supports are explicit. We also prove it for opaque affine search and a hybrid model with degree-bounded coordinate tests. For target groups of size \(\Theta(p)\), a separate coefficient-norm obstruction yields \(p^{1/2-o(1)}\) work for fully cleared summation equations solved through integer ideal-power lattices and the stated norm certificates, even with target-adaptive origin-centered rectangular domains. Extra equations and alternative certificates remain outside that class. Arbitrary succinct coordinate circuits remain open.
 \end{abstract}
 
 \section{Setting and relation probability}
@@ -1360,6 +1360,264 @@ raw rational residues and no admitted points. Thus even the finite
 controls must use actual lifted cardinalities. Named Euclidean,
 group, field-helper, rank, and storage counters remain explicit;
 they are not a wall-time or matched-rho certificate.
+
+\section{A barrier for norm-certified integer polynomial lattices}
+
+We can exclude a substantial, precisely defined bounded-root family
+without assuming a solving degree or a lattice-reduction heuristic.
+This family uses the fully eliminated summation polynomial, integer
+ideal-power shifts, and the usual global coefficient-norm certificate.
+It does not include every algorithm given a summation equation.
+
+For integer bounds \(B_1,\ldots,B_t\ge1\), define the monomial
+box weight \(w(\nu)=\prod_i B_i^{\nu_i}\). For a nonzero polynomial
+\(\bar F\in\Fp[\mathbf X]\), put
+\[
+ W_{\bar F}=\max_{\nu:\bar F_\nu\ne0}w(\nu),\qquad
+ I=(p,F)\subseteq\mathbb Z[\mathbf X],
+\tag{45}
+\]
+where \(F\) is any integer lift. The ideal power \(I^s\) consists
+of all finite sums
+\(\sum_{j=0}^s p^{s-j}F^j A_j\), with integer-polynomial
+multipliers \(A_j\). Arbitrary polynomial shifts and arbitrary
+reduction algorithms are permitted.
+
+\begin{lemma}[Weighted coefficient obstruction]\label{lem:weighted-norm-obstruction}
+Let \(\bar F\ne0\), \(s\ge1\), and \(0\ne g\in I^s\).
+If \(W_{\bar F}\ge p\), at least one coefficient of
+\(g(B_1X_1,\ldots,B_tX_t)\) has absolute value at least \(p^s\).
+Consequently neither strict certificate
+\[
+ \|\operatorname{coeff}(g(\mathbf B\mathbf X))\|_1<p^s,
+ \qquad
+ \sqrt N\|\operatorname{coeff}(g(\mathbf B\mathbf X))\|_2<p^s
+\tag{46}
+\]
+can hold, where \(N\) is the number of retained monomials.
+\end{lemma}
+\begin{proof}
+First \((I^k:p)=I^{k-1}\). Indeed, if
+\(ph=\sum_{j=0}^k p^{k-j}F^jA_j\), reduction modulo \(p\)
+gives \(\bar F^k\bar A_k=0\). The polynomial ring over
+\(\Fp\) is a domain, so \(A_k=pC\). Divide the identity by
+\(p\); every resulting term belongs to \(I^{k-1}\).
+The reverse containment follows from \(p\in I\).
+
+Let \(r\) be the minimum \(p\)-adic valuation of a coefficient
+of \(g\). If \(r\ge s\), the assertion is immediate.
+Otherwise the iterated colon identity gives
+\(h=g/p^r\in I^{s-r}\), with \(\bar h\ne0\), and
+\[
+                 \bar h=\bar F^{s-r}\bar A\ne0.
+\]
+Maximum monomial box weight is multiplicative for products of
+nonzero polynomials over a field. This follows by taking the
+highest log-weight part, breaking ties by a monomial order;
+the product of the leading terms cannot vanish.
+All weights are at least one, so \(\bar h\) has a monomial of
+weight at least \(W_{\bar F}^{s-r}\). Its integer coefficient
+in \(h\) is nonzero modulo \(p\). The corresponding scaled
+coefficient in \(g\) therefore has magnitude at least
+\(p^r W_{\bar F}^{s-r}\ge p^s\), proving the result.
+\end{proof}
+
+This obstruction is independent of reduction quality and of the
+number of shifts. Changing the integer lift, multiplying \(F\)
+by a unit modulo \(p\), or dividing coprime coefficient content
+does not change the ideal \((p,F)\). Dividing out a factor of
+\(p\) also lowers the guaranteed divisibility threshold; keeping
+the old threshold would invalidate the root certificate.
+The lemma does not turn a large polynomial degree into a generic
+evaluation or solving lower bound. Its restriction to (46) is essential.
+
+\begin{lemma}[Two extreme coefficients of the summation equation]\label{lem:semaev-extremes}
+Fix \(m\ge2\), \(\delta=2^{m-1}\), and the standard primitive
+resultant normalization of \(S_{m+1}\). For finite target abscissa
+\(T\), the coefficient of \(\prod_{i=1}^m X_i^\delta\) in
+\(S_{m+1}(X_1,\ldots,X_m,T)\) is one, up to the harmless
+resultant sign convention. Also
+\[
+             e(T)=S_{m+1}(0,\ldots,0,T)
+\tag{47}
+\]
+is a nonzero polynomial of degree at most \(\delta\).
+Thus at most \(2\delta\) affine subgroup targets have \(e(x(R))=0\).
+\end{lemma}
+\begin{proof}
+For \(m=2\), the two claims follow directly from \(S_3\).
+For the first claim in general use
+\[
+ S_{m+1}=\operatorname{Res}_Z
+       \bigl(S_m(X_1,\ldots,X_{m-1},Z),S_3(X_m,T,Z)\bigr).
+\]
+Write \(q=\delta/2\). Inductively the simultaneous highest
+term in the first \(m-1\) leaves is
+\(\prod_{i<m}X_i^q\), independent of \(Z\).
+Selecting this coefficient twice in the resultant gives
+\((\prod_{i<m}X_i^{2q})(X_m-T)^{2q}\): the leading
+\(Z^2\) coefficient of \(S_3(X_m,T,Z)\) is \((X_m-T)^2\).
+No other selection reaches all these leaf degrees simultaneously.
+Its highest \(X_m\) coefficient is one.
+
+For the second claim, the geometric points with abscissa zero are
+a fixed pair \(\pm Q_0\), possibly coinciding in the two-torsion
+case. A sum of \(m\) such points has only finitely many possible
+values \((m-2j)Q_0\). By the summation-polynomial incidence
+characterization, (47) cannot vanish for every geometric target
+abscissa. The degree bound follows from the separate degree of
+\(S_{m+1}\), and each root abscissa has at most two point lifts.
+\end{proof}
+
+Define the following class \(\mathcal C_m\), for fixed \(m\).
+A procedure examines fresh conditionally uniform targets in a fixed
+prime-order subgroup \(G\) of order \(n=\Theta(p)\). Its decision to draw
+the next target uses only earlier transcript information. Identity
+draws are charged and rejected before forming (48). It may choose, using
+the target and all previous data, integer bounds \(A_i,B_i\ge1\)
+on \(|U_i|\le A_i\), \(1\le V_i\le B_i\).
+Leaf coordinates are primitive fractions \(U_i/V_i\bmod p\),
+with nonzero denominators. The centers of these parameter domains
+are fixed as written. For that target it uses the integer lift
+\[
+ F_R(\mathbf U,\mathbf V)
+ =\left(\prod_i V_i^\delta\right)
+ S_{m+1}(U_1/V_1,\ldots,U_m/V_m,x(R)).
+\tag{48}
+\]
+Every successful nonidentity attempt requires a nonzero polynomial in
+\((p,F_R)^s\), for some \(s\ge1\), satisfying one of (46)
+with the chosen numerator and denominator bounds. It must return
+and verify an oriented \(m\)-point relation in \(G\) whose primitive
+fraction representatives obey that attempt's selected rectangular bounds.
+All examined targets, failures, shifts, reduction, and extraction
+work are charged. In particular, examining one explicit target costs
+at least one word operation. Reductions may be shared across batches;
+the conditional uniformity and target charge remain hypotheses.
+
+\begin{theorem}[Rho-exponent barrier for the norm-certified class]\label{thm:norm-class-barrier}
+Let \(m\ge3\) be fixed, and \(\delta=2^{m-1}\).
+A procedure in \(\mathcal C_m\) finding a relation with constant
+positive probability has expected work at least
+\[
+ \Omega_m\!\left(
+       \frac{p^{1-2/\delta}}{(1+\log p)^{2m-2}}\right).
+\tag{49}
+\]
+In particular this is \(p^{1/2-o(1)}\) or larger, even for
+target-dependent choices of unequal numerator and denominator bounds.
+For \(m=2\), a nonempty fixed global signed factor base of size \(M=2K\ge2\)
+and a pipeline explicitly collecting rank \(K\) also require
+\(\Omega(\sqrt n)\) total work, under that collection policy.
+\end{theorem}
+\begin{proof}
+Set aside the identity target and those in Lemma~\ref{lem:semaev-extremes};
+there are at most \(2\delta+1\) exceptions.
+For every other target, (48) has both the all-numerator monomial
+with nonzero unit coefficient and the all-denominator monomial
+with nonzero coefficient \(e(x(R))\).
+Hence its maximum monomial box weight satisfies
+\[
+ W_{\bar F_R}\ge
+ \max\left\{(\prod_i A_i)^\delta,(\prod_i B_i)^\delta\right\}.
+\]
+Lemma~\ref{lem:weighted-norm-obstruction} forces
+\(\prod_i A_i<X\) and \(\prod_i B_i<X\), where
+\(X=p^{1/\delta}\), on every certifiable nonexceptional success.
+
+The number of positive integer \(m\)-tuples of product less than
+\(X\) is at most \(X(1+\log X)^{m-1}\).
+Induction proves this by summing the preceding bound over the
+first coordinate and using \(\sum_{j\le X}1/j\le1+\log X\).
+Each tuple \((\max(1,|u_i|))\) has at most \(3^m\)
+signed numerator preimages. Each fraction has at most two curve-point
+lifts. Consequently the union of all point tuples obtainable from
+all certifiable origin-centered rectangles has size at most
+\[
+        6^m X^2(1+\log X)^{2m-2}.
+\tag{50}
+\]
+Primitiveness, subgroup filtering, and duplicate residues only reduce
+this upper count. No density estimate for curve lifts is assumed.
+
+Each oriented point tuple has one sum. Thus every successful target
+lies in a fixed subset of \(G\) of size at most (50) plus
+\(2\delta+1\), independently of the adaptive choices of bounds.
+Before each fresh uniform draw the conditional probability of hitting
+this support is at most its size divided by \(n\).
+The stopping-time hit argument from Theorem~\ref{thm:expanded-support}
+therefore gives (49), including all failed searches. Reduction,
+witness recovery, and any later linear algebra add nonnegative work.
+
+For the final \(m=2\) assertion, Theorem~\ref{thm:rare-target-rows}
+gives \(\mathbb E\tau\ge cn/(2M)\).
+Explicitly producing rank \(K=M/2\) costs at least \(\Omega(M)\)
+operations. Their maximum is
+\(\Omega(M+n/M)=\Omega(\sqrt n)\).
+This last assertion does not cover methods avoiding full-base rank.
+\end{proof}
+
+For common leaf height \(H\), (48) is homogeneous of total degree
+\(D=m\delta\), with common weight \(H^D\).
+The two sides of the obstruction give the following small-arity audit:
+\[
+\begin{array}{c|c|c|c|c}
+ m&\delta&D&\text{necessary height for (46)}
+                         &\text{first-relation exponent}\\\hline
+ 3&4&12&H<p^{1/12}&1/2\\
+ 4&8&32&H<p^{1/32}&3/4\\
+ 5&16&80&H<p^{1/80}&7/8
+\end{array}
+\tag{51}
+\]
+The final column loses only polylogarithmic factors when parameter
+bounds are chosen adaptively. In particular the earlier \(m=4\)
+design height \(p^{1/10}\) is outside this coefficient-certificate
+family, not an audited fast-solving regime.
+
+The scope matters. Extra equations, affine split-tree systems,
+denominator localization, domain-specific evaluation bounds, and
+target-adaptive parameter centers need separate analyses.
+For example the primitive-fraction lift \(Ua+Vb=1\) is inhomogeneous
+and adds generators beyond \((p,F_R)\). The theorem does not
+establish a lower bound for that lifted system. Such a proposal
+still needs enough independent equations, finite root extraction,
+and exact signed point verification. General native-coordinate
+algorithms and nonuniform target selection are also outside the class.
+
+\subsection*{Exact reduction and extraction control}
+
+The Rust binary \texttt{norm-lattice-audit} implements the unshifted
+\(s=1\), two-leaf slice with nine bihomogeneous monomials of degree
+\((2,2)\). A unit coefficient of \(u^2s^2\) gives an integer
+basis consisting of the cleared \(S_3\) row and eight \(p\)-diagonal
+rows. After scaling all variables by \(H\), its determinant has
+absolute value \(p^8H^{36}\). The code performs exact rational
+Gram--Schmidt and LLL, independently checks \(UB=B'\) and
+\(\det U=\pm1\), and tests strict integer \(\ell^1\) norms.
+Input/reduced bases, integer transforms, certified coefficient vectors,
+and tested resultant polynomials are retained.
+
+Two nonzero Sylvester resultants, one in each dehomogenized variable,
+certify a finite affine common-zero set; their matrices have size at
+most four and the resultant degrees are at most eight.
+This test permits an empty finite set. Failure to find such a pair
+does not prove the entire multi-polynomial ideal positive-dimensional.
+Extraction then explicitly enumerates the bounded primitive fraction
+grid and verifies subgroup points and the original oriented sum.
+That enumeration is charged and is not a polynomial-time root claim.
+
+The fixed corpus has 72 cases: the three earlier curves, heights
+\(1,2,3\), and the same eight targets. All reductions complete.
+Seven cases have actual two-point relations; one is recovered.
+Thirteen cases obtain a finite-pair certificate before grid extraction,
+including twelve with no actual bounded relation. The six missed
+nonempty cases remain in the report. A separate genuine positive
+control recovers \(G+G=2G\) on the field-101 curve.
+All 18 common-height preflights for \(m=3,4,5\), heights \(2,3\),
+and the three fields fail the necessary norm condition.
+These finite tests exercise the implementation. The class barrier
+is the independent proof above, not an extrapolation from those tests.
 
 \begin{thebibliography}{9}
 \bibitem{silverman}
