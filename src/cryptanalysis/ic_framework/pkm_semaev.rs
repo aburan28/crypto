@@ -60,7 +60,7 @@ use super::stages::{
 };
 use crate::cryptanalysis::f4_fp_tower::{
     degree_of, f4_tower, free_of, mask_of, mono, F4Trace, Fp, RPoly, SquareRule, TowerF4Options,
-    TowerF4Report, TowerRing, TowerWeights, MAX_FREE, ONE,
+    TowerF4Progress, TowerF4Report, TowerRing, TowerWeights, MAX_FREE, ONE,
 };
 use crate::cryptanalysis::ic_boundary::{
     lift_abscissae, CountedGroup, FactorBase, GroupOps, OracleCounters, PrimeCurve, PrimePoint,
@@ -86,6 +86,18 @@ fn subm(a: u64, b: u64, p: u64) -> u64 {
     } else {
         a + p - b
     }
+}
+
+fn report_f4_progress(event: &TowerF4Progress) {
+    let unix_ns = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    eprintln!(
+        "pdp_f4_progress/v1 unix_ns={unix_ns} step={} phase={} done={} total={} cols={} nnz={} dense_entries={} muladds={}",
+        event.step, event.phase, event.done, event.total, event.cols,
+        event.nnz, event.dense_entries, event.muladds,
+    );
 }
 
 // ── A small symbolic polynomial over F_p ─────────────────────────────
@@ -1127,6 +1139,7 @@ pub struct PkmSemaevOracle {
     guess: u32,
     /// Explicit `trace=0|1` override (`None` = auto-enable on `p >= 2^16`).
     trace_explicit: Option<bool>,
+    progress: bool,
     /// F4 trace (`trace=1` or default on `p >= 2^16`): learn one minimal-1-witness
     /// refutation trace per branch system at `prepare`, replay per target, and
     /// fall back cleanly to plain F4 on pivot vanish or non-refutation.
@@ -1261,6 +1274,7 @@ impl PkmSemaevOracle {
             crosscheck: false,
             guess: 0,
             trace_explicit: None,
+            progress: false,
             trace: false,
             inherit: true,
             descent: true,
@@ -1705,6 +1719,11 @@ impl PkmSemaevOracle {
                 o => return Err(format!("pkm-semaev: trace is 0 or 1, not {o}")),
             },
         };
+        self.progress = match params.u64_or("progress", 0)? {
+            0 => false,
+            1 if self.engine == PkmEngine::F4 => true,
+            _ => return Err("pkm-semaev: progress is 0 or 1 and needs engine=f4".into()),
+        };
         if self.trace_explicit == Some(true)
             && (self.engine != PkmEngine::F4 || self.stop_staircase.is_some())
         {
@@ -1871,6 +1890,9 @@ impl PkmSemaevOracle {
     /// The F4 options of a run (the budget clock starts here).
     fn f4_options(&self) -> TowerF4Options {
         let mut opts = TowerF4Options::new(self.max_degree);
+        if self.progress {
+            opts = opts.on_progress(report_f4_progress);
+        }
         if let Some(b) = self.budget {
             opts = opts.with_budget(b);
         }
@@ -4945,6 +4967,7 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
             ("tree", "balanced only for m=4,mode=projective; omitted selects the left chain"),
             ("pair_lift", "1: use two q=x1*x2 auxiliaries with the balanced projective m=4 Kummer pair links"),
             ("pair_order", "uuqq (default), qquu or uquq: F4 free-variable order for the q-only pair lift"),
+            ("progress", "1: emit opt-in F4 stage progress to stderr; diagnostic only"),
             (
                 "engine",
                 "f4 (f4_fp_tower, default), exhaustive (the V^m grid reference), resgcd \

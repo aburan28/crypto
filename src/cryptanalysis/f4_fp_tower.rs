@@ -1160,6 +1160,9 @@ pub struct TowerF4Options {
     /// Called with each step's number (from 1) and trace as soon as the step
     /// ends, so that a run that dies still leaves its trace.
     pub on_step: Option<fn(usize, &StepTrace)>,
+    /// Optional stage progress for a process that may be stopped externally.
+    /// Observation only: the callback cannot alter rows or the verdict.
+    pub on_progress: Option<fn(&TowerF4Progress)>,
     /// Called once if a stop cuts a step off, at the moment it does, with
     /// the step's number, whether the stop is `oversize` (else the
     /// deadline), and the step as far as it got
@@ -2840,6 +2843,7 @@ impl TowerF4Options {
             max_nnz: None,
             max_dense: None,
             on_step: None,
+            on_progress: None,
             on_stop: None,
             on_sig_step: None,
             full_rank_exit: true,
@@ -2864,6 +2868,10 @@ impl TowerF4Options {
         self.on_step = Some(f);
         self
     }
+    pub fn on_progress(mut self, f: fn(&TowerF4Progress)) -> Self {
+        self.on_progress = Some(f);
+        self
+    }
     pub fn with_budget(mut self, budget: Duration) -> Self {
         self.deadline = Some(Instant::now() + budget);
         self
@@ -2880,6 +2888,19 @@ impl TowerF4Options {
         self.max_dense = Some(entries);
         self
     }
+}
+
+/// A bounded observation of one F4 stage, emitted only when requested.
+#[derive(Clone, Debug)]
+pub struct TowerF4Progress {
+    pub step: usize,
+    pub phase: &'static str,
+    pub done: usize,
+    pub total: usize,
+    pub cols: usize,
+    pub nnz: u64,
+    pub dense_entries: u64,
+    pub muladds: u64,
 }
 
 /// One F4 step, for traces.
@@ -3413,6 +3434,10 @@ pub(crate) enum Stop {
 /// Counters of one elimination, for the trace.
 #[derive(Default)]
 pub(crate) struct ElimStats {
+    pub(crate) progress: Option<fn(&TowerF4Progress)>,
+    pub(crate) progress_step: usize,
+    pub(crate) progress_cols: usize,
+    pub(crate) progress_nnz: u64,
     /// S-rows that the reducers alone do not reduce to zero, among those
     /// reduced.
     pub(crate) residual_rows: usize,
@@ -3437,6 +3462,23 @@ pub(crate) struct ElimStats {
     pub(crate) useful: Vec<u32>,
     /// Output (when `record_deps`): `(q_lead_l, used_earlier_q_leads)` per entry in `useful`.
     pub(crate) useful_deps: Vec<(u32, Vec<u32>)>,
+}
+
+impl ElimStats {
+    fn emit(&self, phase: &'static str, done: usize, total: usize) {
+        if let Some(f) = self.progress {
+            f(&TowerF4Progress {
+                step: self.progress_step,
+                phase,
+                done,
+                total,
+                cols: self.progress_cols,
+                nnz: self.progress_nnz,
+                dense_entries: self.dense_entries,
+                muladds: self.muladds,
+            });
+        }
+    }
 }
 
 /// Forms row `k` of a set of rows on demand.
@@ -3502,6 +3544,7 @@ pub(crate) fn eliminate(
     st.q_cols = nq;
     let tail_len = |c: u32| nq - q_start[c as usize] as usize;
     st.dense_entries = piv_leads.iter().map(|&c| tail_len(c) as u64).sum();
+    st.emit("reducer_start", 0, piv_leads.len());
     if max_dense.is_some_and(|cap| st.dense_entries > cap) {
         return Err(Stop::Oversize);
     }
@@ -3605,9 +3648,13 @@ pub(crate) fn eliminate(
             }
             bred[k as usize] = acc.iter().map(|&x| fp.reduce(x) as u32).collect();
         }
+        if b % 16 == 0 || (b + 1) * BLOCK >= n_piv {
+            st.emit("reducer", ((b + 1) * BLOCK).min(n_piv), n_piv);
+        }
     }
     let residues_started = Instant::now();
     st.ms_reducers = (residues_started - started).as_secs_f64() * 1e3;
+    st.emit("residue_start", 0, n_s);
 
     // 2 and 3. The S-rows, in chunks. `ech[l]` is the pivot with lead `l`
     // (a Q index), stored from `l` on, with 1 at `l`; empty when there is
@@ -3628,7 +3675,7 @@ pub(crate) fn eliminate(
     if nq == 0 {
         st.full_rank_after = Some(0);
     }
-    for rows in all.chunks(chunk) {
+    for (chunk_index, rows) in all.chunks(chunk).enumerate() {
         if full_rank_exit && leads.len() == nq {
             // Added to the rows the previous chunk skipped after its echelon
             // filled.
@@ -3763,8 +3810,12 @@ pub(crate) fn eliminate(
         done += rows.len();
         leads.extend(new_leads);
         leads.sort_unstable();
+        if chunk_index % 16 == 0 || done == n_s {
+            st.emit("residue", done, n_s);
+        }
     }
     st.ms_residues = residues_started.elapsed().as_secs_f64() * 1e3;
+    st.emit("eliminate_done", done, n_s);
 
     Ok(Echelon {
         q_col,
@@ -4481,6 +4532,18 @@ fn f4_tower_cached(
         s.pairs = rest;
         rep.steps += 1;
         rep.degree_reached = rep.degree_reached.max(d);
+        if let Some(f) = opts.on_progress {
+            f(&TowerF4Progress {
+                step: rep.steps,
+                phase: "step_start",
+                done: 0,
+                total: selected.len(),
+                cols: 0,
+                nnz: 0,
+                dense_entries: 0,
+                muladds: 0,
+            });
+        }
         let mut tr = StepTrace {
             degree: d,
             ..Default::default()
@@ -4731,8 +4794,13 @@ fn f4_tower_cached(
         let mut st = ElimStats {
             prune_reducers: rstep.is_some(),
             record_deps: opts.record_trace,
+            progress: opts.on_progress,
+            progress_step: rep.steps,
+            progress_cols: n_cols,
+            progress_nnz: nnz,
             ..Default::default()
         };
+        st.emit("rows_ready", 0, piv.len() + s_list.len());
         let result = eliminate(
             fp,
             n_cols,
@@ -6467,10 +6535,7 @@ mod tests {
         let mut frontier = Vec::new();
         let mut seen: Vec<Mono> = Vec::new();
         for _ in 0..3000 {
-            let m = mono(
-                rng.gen_range(0..64u64),
-                [rng.gen_range(0..3), 0, 0, 0, 0],
-            );
+            let m = mono(rng.gen_range(0..64u64), [rng.gen_range(0..3), 0, 0, 0, 0]);
             let n = number_of(&mut examined, &mut frontier, m);
             match seen.iter().position(|&x| x == m) {
                 Some(k) => assert_eq!(n as usize, k, "a repeat keeps its number"),
