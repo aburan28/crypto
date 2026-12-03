@@ -46,6 +46,28 @@ Support (22 monomials, `(α,β,γ)` for `s₁^α s₂^β e₃^γ`):
 This is the slide's 22-term `P_{φ,3}` (the scope note records the 22/22 support match in Sage at
 the same four cells). The native code reproduces it from the cube-root construction.
 
+## n = 4 attempt: the dense collocation does not isolate P_{φ,4}
+
+`examples/torsion3_n4.rs` extends the same construction to four points (invariants `s1,s2,s3,e4`,
+weights 3,6,9,4, per-variable degree 27). A weight-bound scan of the 90–108 range gives:
+
+| weight bound | monomials | rank | nullity |
+|--:|--:|--:|--:|
+| 54 / 63 / 72 / 81 / 90 / 93 / 94 | 1,169 … 7,926 | full | 0 |
+| **95** | 8,196 | 8,193 | **3** |
+| 96 | 8,547 | 8,544 | 3 |
+| 99 | 9,543 | 9,529 | 14 |
+| 108 | 13,063 | 12,993 | **70** |
+
+The first nullspace appears at weight 95 and is **3-dimensional** even after filtering to
+distinct nonzero `a_i`, distinct `Z_i` and no 2-torsion points; the weight-108 nullspace is
+70-dimensional (the polynomial times higher-degree multipliers). The RREF basis vectors are
+dense (8,186–9,524 terms), so the minimal-support generator is not extracted by this method.
+The n = 4 cell therefore needs a sparse/minimal-degree extraction or a structured sample set;
+the 26-minute 108-bound solve is not the answer.
+
+This is an obstruction, not a term-count result: no n = 4 odd-characteristic count is claimed.
+
 ## Novelty and verdict
 
 - The construction exists only in Vitse's DLP 2014 invited talk; the scoping note's search found
