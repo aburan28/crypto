@@ -4,6 +4,7 @@ use crypto_lib::cryptanalysis::{
     f4_fp::{normalise, Ordering, Poly},
     ic_boundary::{BinaryInstance, PrimeCurve},
 };
+use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
 type P = BTreeMap<Vec<u32>, u64>;
@@ -138,6 +139,32 @@ pub fn binary(i: &BinaryInstance, v: &FactorSubspace, x3: u64) -> Vec<Poly> {
     out
 }
 
+/// Observed support of the exact system handed to F4.  The binary path is
+/// already Weil-restricted when this function is called; the extension-field
+/// support before restriction is not exposed by the current constructor and
+/// therefore remains null rather than being reconstructed or guessed.
+pub fn support_observation(equations: &[Poly], weil_restricted: bool) -> Value {
+    let terms_per_equation: Vec<usize> = equations.iter().map(Vec::len).collect();
+    let input = json!({
+        "equations": equations.len(),
+        "terms_total": terms_per_equation.iter().sum::<usize>(),
+        "terms_min_per_equation": terms_per_equation.iter().copied().min(),
+        "terms_max_per_equation": terms_per_equation.iter().copied().max(),
+        "terms_per_equation": terms_per_equation,
+    });
+    json!({
+        "input_system": input.clone(),
+        "before_weil_restriction": null,
+        "after_weil_restriction": weil_restricted.then(|| input.clone()),
+        "weil_restriction_applicable": weil_restricted,
+        "scope": if weil_restricted {
+            "exact descended equations handed to F4, including Boolean field equations; pre-restriction support unavailable"
+        } else {
+            "direct prime-field equations handed to F4; Weil restriction not applicable"
+        },
+    })
+}
+
 pub fn evaluate(f: &Poly, assignment: &[u64], p: u64) -> u64 {
     f.iter().fold(0, |s, (m, c)| {
         let mut t = *c;
@@ -157,6 +184,21 @@ mod tests {
         f4_fp::{self, F4Options, Verdict},
         ic_boundary::{koblitz_instance, CountedGroup, GroupOps, PrimePoint},
     };
+    #[test]
+    fn support_observation_preserves_unavailable_pre_restriction_counts_as_null() {
+        let equations = vec![
+            vec![(vec![1, 0], 1), (vec![0, 1], 1)],
+            vec![(vec![2, 0], 1)],
+        ];
+        let observed = support_observation(&equations, true);
+        assert_eq!(observed["input_system"]["equations"], 2);
+        assert_eq!(observed["input_system"]["terms_total"], 3);
+        assert_eq!(
+            observed["after_weil_restriction"]["terms_per_equation"],
+            json!([2, 1])
+        );
+        assert!(observed["before_weil_restriction"].is_null());
+    }
     #[test]
     fn prime_s3_accepts_real_point_sums_and_membership_is_exact() {
         let c = PrimeCurve { p: 127, a: 0, b: 7 };

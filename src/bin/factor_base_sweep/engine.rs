@@ -23,6 +23,53 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[derive(Default)]
+struct F4MatrixTelemetry {
+    events: u64,
+    max_rows: usize,
+    max_columns: usize,
+    max_nonzeros: Option<usize>,
+    nonzeros_across_events: u64,
+    max_density: Option<f64>,
+}
+
+impl F4MatrixTelemetry {
+    fn observe(&mut self, observation: &f4_fp::F4Progress) {
+        if observation.event != "matrix" {
+            return;
+        }
+        self.events += 1;
+        self.max_rows = self.max_rows.max(observation.rows);
+        self.max_columns = self.max_columns.max(observation.columns);
+        self.max_nonzeros = Some(
+            self.max_nonzeros
+                .map_or(observation.nonzeros, |old| old.max(observation.nonzeros)),
+        );
+        self.nonzeros_across_events = self
+            .nonzeros_across_events
+            .saturating_add(observation.nonzeros as u64);
+        let cells = observation.rows.saturating_mul(observation.columns);
+        if cells > 0 {
+            let density = observation.nonzeros as f64 / cells as f64;
+            self.max_density = Some(self.max_density.map_or(density, |old| old.max(density)));
+        }
+    }
+
+    fn record(&self, field_multiplications: u64) -> Value {
+        json!({
+            "matrix_events": self.events,
+            "max_rows": (self.events > 0).then_some(self.max_rows),
+            "max_columns": (self.events > 0).then_some(self.max_columns),
+            "max_nonzeros": self.max_nonzeros,
+            "nonzeros_across_matrix_events": (self.events > 0).then_some(self.nonzeros_across_events),
+            "max_observed_density": self.max_density,
+            "elimination_field_multiplications": field_multiplications,
+            "peak_memory_bytes": null,
+            "scope": "F4 matrices only; the final relation matrix is reported separately",
+        })
+    }
+}
+
 fn integer(s: &str) -> Result<u64> {
     u64::from_str_radix(s.strip_prefix("0x").unwrap_or(s), 16).map_err(|e| e.to_string())
 }
@@ -311,8 +358,9 @@ fn execute<G: CountedGroup>(
                 })
             });
             let equations = encode(target_xy[0]);
+            let polynomial_support = polynomials::support_observation(&equations, p == 2);
             forecaster.set_shape(forecast::shape(&equations, nvars, p));
-            let system = json!({"schema":"factor_base_sweep.system/v1","phase":phase,"trial":j,"target":target_xy,"coefficient_modulus":p,"variables":nvars,"ordering":"grevlex","equations":equations,"constructor":req.candidate,"max_degree":req.plan.max_degree});
+            let system = json!({"schema":"factor_base_sweep.system/v1","phase":phase,"trial":j,"target":target_xy,"coefficient_modulus":p,"variables":nvars,"ordering":"grevlex","equations":equations,"polynomial_support":polynomial_support,"constructor":req.candidate,"max_degree":req.plan.max_degree});
             let stem = format!("{phase}-{j:04}");
             write_new(&dir.join(format!("{stem}.system.json")), &system)?;
             let system_hash = sha256_hex(&serde_json::to_vec(&system).map_err(|e| e.to_string())?);
@@ -329,17 +377,20 @@ fn execute<G: CountedGroup>(
             let (tx, rx) = mpsc::channel();
             let relay = std::thread::spawn(move || {
                 let mut productive_degree = 0;
+                let mut matrix = F4MatrixTelemetry::default();
                 for observation in rx {
                     let observation: f4_fp::F4Progress = observation;
                     if observation.event == "complete" {
                         productive_degree = productive_degree.max(observation.productive_degree);
                     }
+                    matrix.observe(&observation);
                     let _ = emit("solver", json!(observation));
                 }
-                productive_degree
+                (productive_degree, matrix)
             });
             let solved = f4_fp::observe_progress(tx, || f4_fp::solve(&equations, nvars, p, &opts));
-            let productive_degree = relay.join().map_err(|_| "solver event relay panicked")?;
+            let (productive_degree, matrix_telemetry) =
+                relay.join().map_err(|_| "solver event relay panicked")?;
             let input_degree = equations
                 .iter()
                 .flat_map(|f| f.iter().map(|(m, _)| m.iter().sum::<u32>()))
@@ -408,6 +459,9 @@ fn execute<G: CountedGroup>(
                 }
             };
             let mut relation = None;
+            let mut relation_rank_before = None;
+            let mut relation_rank_after = None;
+            let mut incremental_relation_rank = None;
             if let Some(indices) = witness {
                 hits += 1;
                 if phase == "train" {
@@ -424,6 +478,9 @@ fn execute<G: CountedGroup>(
                     let rhs = (scalar as u128 * h as u128 % r as u128) as u64;
                     let rank_before = rows.rank();
                     rows.add_row(row.clone(), rhs);
+                    relation_rank_before = Some(rank_before);
+                    relation_rank_after = Some(rows.rank());
+                    incremental_relation_rank = Some(rows.rank() - rank_before);
                     admitted_rows += 1;
                     forecaster.observe_linear_algebra(admitted_rows, rows.row_ops);
                     if rows.inconsistent != 0 {
@@ -446,7 +503,7 @@ fn execute<G: CountedGroup>(
             let rolling_hits = rolling.iter().filter(|(_, hit)| *hit).count();
             let rolling_rate =
                 rolling_hits as f64 / rolling_start.elapsed().as_secs_f64().max(1e-9);
-            let mut record = json!({"phase":phase,"trial":j,"status":status,"target":target_xy,"public_control_scalar":(phase!="positive_control").then_some(scalar),"ground_truth_decomposable":truth.is_some(),"witness_inventory_indices":witness,"witness_verified":witness.is_some(),"relation":relation,"algebraic_roots":algebraic_roots,"observed_solving_degree":root_degree,"solving_degree_definition":"maximum input degree and productive F4 step degree over the substitution tree; this solver procedure only","degree_processed":solved.degree_reached,"certified_degree_of_regularity":null,"field_reduction_multiplications":solved.field_ops,"max_rows":solved.max_rows,"max_columns":solved.max_cols,"timed_out":solved.timed_out,"system_sha256":system_hash,"query_ops":query_ops,"verification_ops":verification_ops});
+            let mut record = json!({"phase":phase,"trial":j,"status":status,"target":target_xy,"public_control_scalar":(phase!="positive_control").then_some(scalar),"ground_truth_decomposable":truth.is_some(),"witness_inventory_indices":witness,"witness_verified":witness.is_some(),"relation":relation,"raw_decomposition_count":null,"raw_decomposition_count_status":"not measured; the engine stops after the first verified point witness","algebraic_roots":algebraic_roots,"polynomial_support":polynomial_support,"observed_solving_degree":root_degree,"solving_degree_definition":"maximum input degree and productive F4 step degree over the substitution tree; this solver procedure only","degree_processed":solved.degree_reached,"certified_degree_of_regularity":null,"field_reduction_multiplications":solved.field_ops,"f4_matrix_work":matrix_telemetry.record(solved.field_ops),"max_rows":solved.max_rows,"max_columns":solved.max_cols,"timed_out":solved.timed_out,"system_sha256":system_hash,"query_ops":query_ops,"verification_ops":verification_ops,"relation_rank_before":relation_rank_before,"relation_rank_after":relation_rank_after,"incremental_relation_rank":incremental_relation_rank});
             record["phase_elapsed_seconds_operational"] = json!(phase_elapsed);
             record["cumulative_verified"] = json!(hits);
             record["observed_verified_per_second"] = json!(rate);
@@ -473,9 +530,46 @@ fn execute<G: CountedGroup>(
                 return Err("positive control did not finish with a verified point decomposition; candidate remains unqualified".into());
             }
         }
-        stats.insert(phase,json!({"trials":count,"verified":hits,"exhausted":exhausted,"refuted":refutations,"observed_verified_per_second":hits as f64/phase_start.elapsed().as_secs_f64().max(1e-9)}));
+        stats.insert(phase,json!({"trials":count,"verified":hits,"success_probability":(count > 0).then_some(hits as f64/count as f64),"raw_decomposition_count":null,"exhausted":exhausted,"refuted":refutations,"observed_verified_per_second":hits as f64/phase_start.elapsed().as_secs_f64().max(1e-9)}));
     }
-    let result = json!({"schema":"factor_base_sweep.candidate_result/v1","candidate":req.candidate,"fb_id":dump.factor_base.fb_id,"phase_summary":stats,"positive_control_scope":"target-prime-subgroup","positive_control_subgroup_order":r,"best_observed_successful_solving_degree":best_degree,"certified_degree_of_regularity":null,"field_reduction_multiplications":total_ops,"training_independent_rank":rows.rank(),"relation_row_operations":rows.row_ops,"columns":rows.columns(),"trials":records,"degree_of_regularity_forecast":forecaster.forecast(),"setup_point_ops":setup,"unpriced_native_operations_complete":false,"missing_native_pricing":["system construction","root extraction","inventory construction and lookups","verification overhead"],"total_cost_winner":null,"full_pipeline_speedup":null,"elapsed_seconds_operational":started.elapsed().as_secs_f64()});
+    let decomposition_attempts = u64::from(req.plan.train) + u64::from(req.plan.holdout);
+    let decomposition_successes = records
+        .iter()
+        .filter(|record| {
+            record["phase"] != "positive_control" && record["status"] == "verified_decomposition"
+        })
+        .count() as u64;
+    let matrix_events = records
+        .iter()
+        .filter_map(|record| record["f4_matrix_work"]["matrix_events"].as_u64())
+        .sum::<u64>();
+    let matrix_nonzeros = records
+        .iter()
+        .filter_map(|record| record["f4_matrix_work"]["nonzeros_across_matrix_events"].as_u64())
+        .sum::<u64>();
+    let training_solver_work = records
+        .iter()
+        .filter(|record| record["phase"] == "train")
+        .filter_map(|record| record["field_reduction_multiplications"].as_u64())
+        .sum::<u64>();
+    let observed_solver_plus_matrix_work = training_solver_work.saturating_add(rows.row_ops);
+    let partial_rank_rate = (observed_solver_plus_matrix_work > 0)
+        .then_some(rows.rank() as f64 / observed_solver_plus_matrix_work as f64);
+    let rank_gains: Vec<Value> = records
+        .iter()
+        .filter(|record| {
+            record["phase"] == "train" && !record["incremental_relation_rank"].is_null()
+        })
+        .map(|record| {
+            json!({
+                "trial": record["trial"],
+                "rank_before": record["relation_rank_before"],
+                "rank_after": record["relation_rank_after"],
+                "delta": record["incremental_relation_rank"],
+            })
+        })
+        .collect();
+    let result = json!({"schema":"factor_base_sweep.candidate_result/v1","candidate":req.candidate,"fb_id":dump.factor_base.fb_id,"phase_summary":stats,"decomposition":{"attempts":decomposition_attempts,"successes":decomposition_successes,"success_probability":(decomposition_attempts > 0).then_some(decomposition_successes as f64/decomposition_attempts as f64),"raw_decomposition_count":null,"raw_decomposition_count_status":"not measured; the engine stops after the first verified point witness","scope":"training plus holdout probes; positive control excluded"},"positive_control_scope":"target-prime-subgroup","positive_control_subgroup_order":r,"best_observed_successful_solving_degree":best_degree,"certified_degree_of_regularity":null,"field_reduction_multiplications":total_ops,"f4_matrix_work":{"matrix_events":matrix_events,"nonzeros_across_matrix_events":(matrix_events > 0).then_some(matrix_nonzeros),"peak_memory_bytes":null,"scope":"aggregate F4 solver matrices; relation-matrix work is separate"},"training_independent_rank":rows.rank(),"incremental_relation_rank_gains":rank_gains,"relation_row_operations":rows.row_ops,"relation_phase_work":{"solver_field_reduction_multiplications":training_solver_work,"relation_matrix_row_operations":rows.row_ops,"system_construction":null,"root_extraction":null,"inventory_lookups":null,"verification_overhead":null,"complete":false,"total_charged_work":null,"incremental_relation_rank_per_charged_work":null,"observed_rank_per_solver_plus_relation_matrix_work":partial_rank_rate,"partial_metric_unit":"rank / (F4 field multiplication + relation-matrix multiply-subtract), with unlike native operations provisionally weighted 1:1"},"columns":rows.columns(),"trials":records,"degree_of_regularity_forecast":forecaster.forecast(),"setup_point_ops":setup,"unpriced_native_operations_complete":false,"missing_native_pricing":["system construction","root extraction","inventory construction and lookups","verification overhead"],"total_cost_winner":null,"full_pipeline_speedup":null,"promotion_rule":"complete-DLP promotion requires total verified cost; degree, sparsity, decomposition count, success probability and relation rank are diagnostics only","elapsed_seconds_operational":started.elapsed().as_secs_f64()});
     write_new(&dir.join("result.json"), &result)?;
     emit(
         "candidate_complete",
