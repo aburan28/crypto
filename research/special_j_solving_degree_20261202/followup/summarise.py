@@ -61,6 +61,9 @@ def dfstr(r):
         return str(r["dF"])
     c = r["hky_closures"]
     if r["hky_censored"]:
+        D = dval(r)
+        if D is not None and not r.get("planted") and D == c:
+            return f"{D} (>={c} cens, <=D)"
         return f">={c} ({r['hky_censored']})"
     # closure completed through cmax without 1: dF > cmax; with dF <= D, dF = D if D = cmax+1
     D = dval(r)
