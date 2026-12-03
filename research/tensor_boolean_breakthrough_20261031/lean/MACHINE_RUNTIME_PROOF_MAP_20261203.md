@@ -157,3 +157,10 @@ Replaced UP.lset/UP.lnE inside the loop with runtime G computation and the check
 edge_arithmeticMlogLoop_cost discharges the weighted input bounds for every r<=n,L<=10n using edge_chain_uniform_parameters. Let J=3*(48+10n)^8, W=10000000*(n+1)*(40n+4)*(1+J)+20n*J^4 and R=10n+J+W+20n*J^4*(W+1). The source cost is <=10n*(30*YB(128*(R+1)^6)+1)+1, an explicit polynomial in n because YB is fixed polynomial arithmetic. No accepted-stage assumption. Required incoming registers:307=ellOf L,40=family top width,310=0; input preparation remains separate.
 
 Six new declarations passed default-limit Lean and standard-axiom checks. Attached evidence/arithmetic-mlog-20261203.lean.txt/.json, isolated outside integrated2999audit. This supersedes the DeepReq/lvlV-bound mlog variant for this arithmetic-only command. Full exponent/schedule substitution, input preparation and bit-machine transport remain open. The exact formulas and inherited weighted recurrence are unchanged.
+
+
+## Fixed runtime mbn controller with charged initialization
+
+runtimeMbnCmd copies the supplied top width from12 to40, zeroes310, runs the arithmetic-only mlog loop, and computes2*(scalar0+scalar310+4)+1 into13. runtimeMbnCmd_spec proves the exact original formula, array/frame preservation and cost <=loopcost+12*mlogN+10*inputlength+104. edge_runtimeMbnCmd_spec identifies the result with (edgeFamily r).mbn K0u (ellOf L) L and substitutes the polynomial loop/accumulator bounds for every r<=n,L<=10n.
+
+Both new endpoints passed standard-axiom checks at default limits; inherited six arithmetic-loop endpoints also checked. Evidence/runtime-mbn-20261203.lean.txt/.json records exact source and receipt, isolated outside2999audit. Preserves all scalars below1000 except13,40,43,44,45,101,306,310, including0,5,6,11,12,307,913. Incoming length0, depth307 and family top width12 remain supplied. This charges loop initialization/final arithmetic, not upstream input acquisition. Full exponent/schedule composition and bit transport remain open.
