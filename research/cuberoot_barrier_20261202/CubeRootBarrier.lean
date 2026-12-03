@@ -56,4 +56,30 @@ theorem multi_target (r : ℝ) (hr : 0 < r) :
     congr 1
     norm_num
 
+/-- AM-GM: `2 sqrt(S r) <= S + r`. -/
+theorem advice_amgm (S r : ℝ) (hS : 0 < S) (hr : 0 < r) :
+    2 * Real.sqrt (S * r) ≤ S + r := by
+  have hmul : Real.sqrt (S * r) = Real.sqrt S * Real.sqrt r := by
+    rw [Real.sqrt_mul (le_of_lt hS)]
+  have hS2 : Real.sqrt S ^ 2 = S := Real.sq_sqrt (le_of_lt hS)
+  have hr2 : Real.sqrt r ^ 2 = r := Real.sq_sqrt (le_of_lt hr)
+  have hnn : 0 ≤ (Real.sqrt S - Real.sqrt r) ^ 2 := sq_nonneg _
+  nlinarith
+
+/-- Without advice, building an `S`-point table and walking costs at least
+`2 sqrt r`: `S + r/S >= 2 sqrt r`. -/
+theorem advice_bound (S r : ℝ) (hS : 0 < S) (hr : 0 < r) :
+    2 * Real.sqrt r ≤ S + r / S := by
+  have h := advice_amgm S (r / S) hS (div_pos hr hS)
+  have hmul : S * (r / S) = r := by
+    field_simp
+  rwa [hmul] at h
+
+/-- Door 2: affine-shift targets collide trivially —
+`(Q + t1 • P) - (Q + t2 • P) = (t1 - t2) • P`. -/
+theorem door2_shift {G : Type*} [AddCommGroup G] (P Q : G) (t1 t2 : ℤ) :
+    (Q + t1 • P) - (Q + t2 • P) = (t1 - t2) • P := by
+  rw [sub_smul]
+  abel
+
 end CubeRootBarrier
