@@ -191,3 +191,31 @@ runtimeChainBody_cost bounds all d/K/G setup, level evaluation, maximum, next wi
 edge_runtimeChainCmd_cost discharges the numeric envelopes for every r<=n,L<=10n. With existing polynomial J,W,B, put R=10n+J+W+B+64. Cost<=10n*(runtimeChainStepBound R+1)+1+F(R)+5, where F(R)=(64*(2*(R+113)+1)^3)^dp(log2E)+2304*(2R+6)+14*(R+113)+319. runtimeChainStepBound is a fixed polynomial sum of existing PB, level and next-width envelopes plus16. Thus the complete fixed command has a polynomial source-cost bound, with no DeepReq/lvlV/accepted-stage premise.
 
 Nine new resource declarations passed standard-axiom checks at default limits. Attached evidence/runtime-chain-cost-20261203.lean.txt/.json, isolated outside2999audit. Incoming depth307, top width12 and mbn13 are still supplied. Full-chain source cost is no longer pending; input acquisition, composition with fixed mbn/full exponent/schedule and physical bit-machine transport remain open.
+
+
+## Joint fixed mbn and chainMax command checked
+
+### What was done
+
+Checked runtimeMbnChainController_spec and edge_runtimeMbnChainCmd_spec: the sequential fixed command computes the original family mbn in scalar13, then chainMax in scalar14 using that computed bound. Arrays and the combined register frame are preserved. Total source cost is at most M+C+1 for the prior polynomial component envelopes, for r<=n and L<=10n. Final axiom closure contains only propext, Classical.choice, Quot.sound; exit0. Attached isolated source and receipt, outside2999audit.
+
+### Decisions made
+
+Use a generic composition theorem over abstract commands and existing contracts, then instantiate the concrete fixed programs. No proof-limit or trust changes. Incoming mbn is no longer a premise. Length0, depth307 and topwidth12 remain supplied. This supersedes the prior open mbn-plus-chain composition item only; it does not establish full ECDLP or physical bit cost.
+
+### Open threads
+
+Replace stage-dependent coefficient literals with arithmetic on a runtime stage register; prepare only required width inputs instead of full topSet; integrate remaining exponent/schedule and bit transport. The adaptive collector must construct driver inputs online; the existing history theorem assumes a prepopulated stream.
+
+### Errors
+
+Direct concrete composition exceeded default kernel recursion depth; irreducibility annotations alone did not solve it. Abstract contract composition did. Corrected explicit command unfolding and let indentation. Four failed logs retained locally; final check passed.
+
+
+## Fixed setup composition and next leads
+
+The next uniformity lead is runtime stage arithmetic. The existing definitions use Uc r=1544832*(r+1), Wcn r=20532*(r+1), cE r=10000000*(r+1), and the node coefficient 828*(r+1). Replace these parameter literals by expressions reading a preserved runtime stage register, then reuse the existing numeric value/cost bounds. This is a concrete implementation lead, not a proved endpoint or a new ECDLP complexity result.
+
+A second lead is a minimal width-input loader. setupWidthPrefix currently invokes topSet, whose five entries include K^G, while edgeL0v reads only K, G, K^3 and the scale. Compute just those required inputs before the width/mbn/chain commands. Existing topSet subexponential bounds remain valid; pruning seeks a smaller fixed arithmetic controller, not repair of a false theorem.
+
+The end-to-end priority remains adaptive collection: PrefixHistoryExecutionCost assumes a prepopulated driver-input stream. A concrete collector must construct each next coordinate-derived input from the current seed and accepted count, execute it, and append/update history with every cost charged. Neither setup simplification nor the supplied-stream theorem closes that obligation.
