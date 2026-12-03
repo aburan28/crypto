@@ -37,3 +37,10 @@ The later accepted-counter assembly probe and Python lead controls are outside t
 Sources checked: `UniformPrefixSchedule.lean`, `GrowingArityDiagonalSchedule.lean`, `ECDLPScheduleSearchCost.lean`, `ECDLPCommandResources.lean`, upstream `L65_Fam.Uc`, `L92_Count.T0of`, `L92_Hr3.T1`, and the earlier driver-contract review. KB unavailable: no loaded KB MCP tools; `scripts/research-kb status` reports no executable. These are implementation leads from repository source review, not claims of novel cryptanalytic methods.
 
 The schedule probe is an isolated follow-up, outside the integrated module list and 2999-name audit. Its direct Lean check exited zero with only `propext` and `Quot.sound`; existing pinned dependency-overlay warnings remain unchanged.
+
+
+### Simplified prefix schedule: executable replacement checked
+
+The attached `prefix-schedule-check-20261203.lean.txt` extends the strongest-denominator lemma with an executable Boolean prefix-window check and a bounded `Nat.findGreatest` search. `prefixStageCheck_spec` establishes admission equivalence; `checkedPrefixSchedule_eq` establishes equality with `PrefixGrowingSchedule` for every input length, including zero. Both passed direct Lean checking with only `propext` and `Quot.sound`. This is isolated follow-up evidence, outside the integrated 2999-name audit.
+
+The implementation retains the existing length window and stage guards but removes the inner denominator list. At source level there is one production-exponent comparison per relevant candidate/length pair, rather than one per denominator; this is a structural observation, not a machine-cost theorem or timing result. Remaining work: charge arithmetic evaluation of `ProductionExplicitExponent` and construction of the chosen expression syntax. The inspected `edgeFamily` uses explicit polynomial-in-arity constants (`Uc`, `Wcn`, `cE`), but that alone does not bound all intermediate arithmetic or the full constructor.
