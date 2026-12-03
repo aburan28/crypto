@@ -793,6 +793,122 @@ fn check_cg_cert(study: &Path, cc: &Value, s: &Value, dk_certs: &Value) -> R<Val
               "two_rank": r, "subgroup_order_equals_h_grh": equal, "forms_killed_by_e": kills.len()}))
 }
 
+/// Genus vector over F_2: one bit per prime q | D, (1 - (m/q))/2 for a value m represented by f, q not | m.
+fn genus_bits(f: &Form, qs: &[BigInt]) -> R<Vec<u8>> {
+    let (a, b, c) = f;
+    let vals = [a.clone(), c.clone(), a + b + c, a - b + c, a * 4 + b * 2 + c, a + b * 2 + c * 4];
+    let mut out = vec![];
+    for q in qs {
+        let m = vals.iter().find(|m| !(*m % q).is_zero()).ok_or(format!("no represented value prime to {q}"))?;
+        out.push(if jacobi(m, q) == 1 { 0 } else { 1 });
+    }
+    Ok(out)
+}
+
+/// Rank over F_2 of a list of bit vectors.
+fn f2_rank(rows: &[Vec<u8>]) -> usize {
+    let mut m: Vec<Vec<u8>> = rows.to_vec();
+    let (mut rank, ncol) = (0, m.first().map_or(0, |r| r.len()));
+    for col in 0..ncol {
+        if let Some(p) = (rank..m.len()).find(|&i| m[i][col] == 1) {
+            m.swap(rank, p);
+            for i in 0..m.len() {
+                if i != rank && m[i][col] == 1 {
+                    let pr = m[rank].clone();
+                    for (x, y) in m[i].iter_mut().zip(pr) {
+                        *x ^= y;
+                    }
+                }
+            }
+            rank += 1;
+        }
+    }
+    rank
+}
+
+/// One curve of outputs/two_sylow.json, without GRH: (a) each generator has exact order 2^m_i;
+/// (b) no nonempty product of the socles g_i^(2^(m_i - 1)) is principal, so <g_i> is a direct sum;
+/// (c) the genus vectors (recomputed here) have rank r = omega(D_K) - 1, so the g_i span A/A^2 for
+/// A = Cl[2^oo], and <g_i> = A (Frattini). The 2^k-ranks, v_2(h) and the Redei 4-rank must agree.
+fn check_two_sylow(ts: &Value, s: &Value, dk_certs: &Value) -> R<Value> {
+    let name = ts["curve"].as_str().ok_or("curve")?;
+    let d = num(&ts["D_K"]);
+    if num(&s[name]["D_K"]) != d {
+        return Err("D_K differs from outputs/cm_structure.json".into());
+    }
+    let qs: Vec<BigInt> = ts["D_K_primes"].as_array().ok_or("D_K_primes")?.iter().map(num).collect();
+    let mut pd = BigInt::one();
+    for q in &qs {
+        prime_certified(q, dk_certs)?;
+        pd *= q;
+    }
+    if pd != -&d || qs.iter().collect::<std::collections::BTreeSet<_>>().len() != qs.len() {
+        return Err("D_K primes do not multiply to |D_K| (or repeat)".into());
+    }
+    let r = qs.len() - 1;
+    let gens = ts["generators"].as_array().ok_or("generators")?;
+    if gens.len() != r || ts["two_rank"].as_u64() != Some(r as u64) {
+        return Err(format!("{} generators for 2-rank {r}", gens.len()));
+    }
+    let one = qf_one(&d);
+    let (mut ms, mut socles, mut chis) = (vec![], vec![], vec![]);
+    for g in gens {
+        let f = qf_of(&g["form"], &d)?;
+        let o = num(&g["order"]);
+        let m = o.bits() - 1;
+        if o != BigInt::one() << m || m == 0 {
+            return Err("generator order is not a power of 2 above 1".into());
+        }
+        if qf_pow(&f, &o, &d) != one {
+            return Err("(a) g^order != 1".into());
+        }
+        let soc = qf_pow(&f, &(&o / 2), &d);
+        if soc == one {
+            return Err("(a) order is not exact".into());
+        }
+        let chi = genus_bits(&f, &qs)?;
+        let claimed: Vec<u8> = g["genus_vector"].as_array().ok_or("genus_vector")?.iter().map(|x| x.as_u64().unwrap_or(9) as u8).collect();
+        if chi != claimed {
+            return Err("genus vector differs from the recomputed one".into());
+        }
+        ms.push(m);
+        socles.push(soc);
+        chis.push(chi);
+    }
+    for mask in 1u64..(1u64 << r) {
+        let mut p = one.clone();
+        for (i, sc) in socles.iter().enumerate() {
+            if (mask >> i) & 1 == 1 {
+                p = qf_compose(&p, sc, &d);
+            }
+        }
+        if p == one {
+            return Err("(b) socles are dependent".into());
+        }
+    }
+    if f2_rank(&chis) != r {
+        return Err("(c) genus vectors do not have rank r".into());
+    }
+    let top = ms.iter().copied().max().unwrap_or(0);
+    let ranks: Vec<u64> = (0..top).map(|k| ms.iter().filter(|&&m| m > k).count() as u64).collect();
+    let claimed_ranks: Vec<u64> = ts["ranks_2k"].as_array().ok_or("ranks_2k")?.iter().map(|x| x.as_u64().unwrap_or(0)).collect();
+    if ranks != claimed_ranks {
+        return Err("2^k-ranks differ from the generator orders".into());
+    }
+    let v2: u64 = ms.iter().sum();
+    if ts["v2_h"].as_u64() != Some(v2) {
+        return Err("v2_h differs from the sum of the exponents".into());
+    }
+    let four = ranks.get(1).copied().unwrap_or(0);
+    if s[name]["genus"]["four_rank_redei"].as_u64() != Some(four) {
+        return Err("4-rank differs from the Redei 4-rank in outputs/cm_structure.json".into());
+    }
+    let mut sorted = ms.clone();
+    sorted.sort_unstable_by(|a, b| b.cmp(a));
+    Ok(json!({"two_sylow_exponents": sorted, "v2_h": v2, "ranks_2k": ranks, "socles_independent": true,
+              "genus_rank": r, "redei_4rank_agrees": true}))
+}
+
 fn cmd_verify(study: &Path) -> R<()> {
     let par = read_json(&study.join("outputs/params.json"))?;
     let s = read_json(&study.join("outputs/cm_structure.json"))?;
@@ -833,6 +949,25 @@ fn cmd_verify(study: &Path) -> R<()> {
             }
         }
         out.insert("class_group_subgroups".into(), Value::Object(m));
+    }
+    if let Ok(t2) = read_json(&study.join("outputs/two_sylow.json")) {
+        let mut m = Map::new();
+        for ts in t2["curves"].as_array().ok_or("curves")? {
+            let name = ts["curve"].as_str().unwrap_or("?").to_string();
+            let certs = read_json(&study.join(format!("outputs/certs/{name}.json")))?;
+            match check_two_sylow(ts, &s, &certs) {
+                Ok(v) => {
+                    println!("{name} 2-Sylow: {v}");
+                    m.insert(name, v);
+                }
+                Err(e) => {
+                    println!("{name} 2-Sylow: FAILED {e}");
+                    failures.push(format!("{name} 2-Sylow: {e}"));
+                    m.insert(name, json!({"FAILED": e}));
+                }
+            }
+        }
+        out.insert("two_sylow".into(), Value::Object(m));
     }
     out.insert("_failures".into(), json!(failures));
     out.insert("_tool".into(), json!("native/nistcm verify (Rust, num-bigint; no PARI)"));
@@ -911,6 +1046,36 @@ fn cmd_tamper(study: &Path) -> R<()> {
         && qf_pow(&g47, &big(1), &d47) != qf_one(&d47)
         && qf_pow(&g47, &big(2), &d47) == (big(3), big(-1), big(4));
     res.insert("cg_form_arithmetic_known_answers".into(), json!(ka));
+    // 2-Sylow certificate (P-384: Z/8 x Z/4)
+    let t2 = read_json(&study.join("outputs/two_sylow.json"))?;
+    let tc = t2["curves"].as_array().unwrap().iter().find(|c| c["curve"] == "P-384").unwrap().clone();
+    let tdk = read_json(&study.join("outputs/certs/P-384.json"))?;
+    let ts_rejects = |c: &Value| check_two_sylow(c, &cs, &tdk).is_err();
+    res.insert("ts_untouched_accepted".into(), json!(!ts_rejects(&tc)));
+    let o0 = num(&tc["generators"][0]["order"]);
+    let mut c = tc.clone();
+    c["generators"][0]["order"] = jn(&(&o0 * 2)); // order claimed too large: not exact
+    res.insert("ts_order_doubled_rejected".into(), json!(ts_rejects(&c)));
+    let mut c = tc.clone();
+    c["generators"][0]["order"] = jn(&(&o0 / 2)); // order claimed too small: g^order != 1
+    res.insert("ts_order_halved_rejected".into(), json!(ts_rejects(&c)));
+    let mut c = tc.clone();
+    c["generators"][1] = c["generators"][0].clone(); // duplicated generator: socles and genus vectors dependent
+    res.insert("ts_duplicate_generator_rejected".into(), json!(ts_rejects(&c)));
+    let mut c = tc.clone();
+    let d384 = num(&tc["D_K"]);
+    let g0 = qf_of(&tc["generators"][0]["form"], &d384).unwrap();
+    let sq = qf_compose(&g0, &g0, &d384); // a square has genus vector 0: (c) must fail
+    c["generators"][0]["form"] = json!([jn(&sq.0), jn(&sq.1), jn(&sq.2)]);
+    c["generators"][0]["order"] = jn(&(&o0 / 2));
+    c["generators"][0]["genus_vector"] = json!(vec![0; 3]);
+    res.insert("ts_square_generator_rejected".into(), json!(ts_rejects(&c)));
+    let mut c = tc.clone();
+    c["generators"][0]["genus_vector"][0] = json!(1 - c["generators"][0]["genus_vector"][0].as_u64().unwrap());
+    res.insert("ts_wrong_genus_vector_rejected".into(), json!(ts_rejects(&c)));
+    let mut c = tc.clone();
+    c["ranks_2k"] = json!([2, 2, 2]);
+    res.insert("ts_wrong_ranks_rejected".into(), json!(ts_rejects(&c)));
     let all = res.values().all(|v| v == &json!(true));
     res.insert("passed".into(), json!(all));
     println!("{}", Value::Object(res.clone()));

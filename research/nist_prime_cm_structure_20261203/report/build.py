@@ -190,6 +190,31 @@ def t_cg_check():
     return "\n\n".join(out)
 
 
+def t_two_sylow():
+    """2-Sylow subgroup of Cl(O_K) without GRH (outputs/two_sylow.json), re-checked by nistcm verify."""
+    path = os.path.join(HERE, "outputs/two_sylow.json")
+    if not os.path.exists(path):
+        return "(no 2-Sylow file)"
+    t2 = load("outputs/two_sylow.json")
+    vv = VER.get("two_sylow", {})
+    sup = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+    rows = []
+    for c in t2["curves"]:
+        ex = sorted((g["order"] for g in c["generators"]), reverse=True)
+        cnt = collections.Counter(ex)
+        grp = " × ".join(f"Z/{o}" if m == 1 else f"(Z/{o}){str(m).translate(sup)}" for o, m in sorted(cnt.items(), reverse=True))
+        ranks = ", ".join(f"{2 ** (k + 1)}: {d}" for k, d in enumerate(c["ranks_2k"]))
+        ok = vv.get(c["curve"], {})
+        rows.append([c["curve"], len(c["D_K_primes"]), grp, ranks, c["v2_h"], f"2^{c['v2_h']} = {2 ** c['v2_h']}",
+                     "✓" if ok and "FAILED" not in ok else "✗"])
+    k = t2["control"]
+    head = (f"Control: {k['cases']} random odd fundamental D (seed {k['seed']}), {k['cases_with_factor_of_order_ge_8']} of them "
+            f"with a cyclic factor of order 8 or more; the descent agrees with the 2-part of `quadclassunit` in "
+            f"{k['agree_with_quadclassunit']}; mismatches: {len(k['mismatches'])}.")
+    return head + "\n\n" + table(["curve", "ω(D_K)", "Cl(O_K)[2^∞]", "2^k-rank (2^k: rank)", "v₂(h)", "2-part of h",
+                                    "Rust re-check"], rows)
+
+
 def t_cg_cert():
     """Unconditional subgroup of Cl(O_K) (outputs/classgroup_certificates.json), re-checked by nistcm verify."""
     path = os.path.join(HERE, "outputs/classgroup_certificates.json")
@@ -296,7 +321,7 @@ def t_volcano():
     return table(["vertex", "level", "roots of Φ₃(j,X)", "3-isogenous to", "j-invariant"], rows)
 
 
-FILL = {"PARAMS": t_params, "FROB": t_frob, "DK": t_dk, "END": t_end, "GENUS": t_genus, "EXACT_H": t_exact_h, "CGCHECK": t_cg_check, "CGCERT": t_cg_cert,
+FILL = {"PARAMS": t_params, "FROB": t_frob, "DK": t_dk, "END": t_end, "GENUS": t_genus, "EXACT_H": t_exact_h, "CGCHECK": t_cg_check, "CGCERT": t_cg_cert, "TWOSYL": t_two_sylow,
         "SPLIT": t_split, "GALOIS": t_galois, "LENSTRA": t_lenstra, "TWIST": t_twist, "EMB": t_emb,
         "VERIFY": t_verify, "VOLCANO": t_volcano}
 

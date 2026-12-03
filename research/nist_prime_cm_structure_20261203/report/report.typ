@@ -26,9 +26,10 @@ For E: y² \= x³ − 3x + b over F\_p with n \= \#E(F\_p) prime, the CM structu
 - #strong[D\_K and the conductor.] D\_K is odd (≡ 5 mod 8) for every curve. f\_π \= 1 for P-192, P-256, P-384 and P-521, so for them End(E) \= Z\[π\] \= O\_K is forced. #strong[P-224 is the only exception: f\_π \= 3.] Four independent detectors place P-224 on the #strong[crater] of its 3-isogeny volcano, so End(P-224) \= O\_K, with \[O\_K : Z\[π\]\] \= 3. A control on the floor curves of the same volcano confirms that the detectors can tell the two levels apart. The whole volcano was mapped: 2 crater curves and 6 floor curves.
 - #strong[No small endomorphisms.] Every non-integer endomorphism has degree at least (1 + |D\_K|)/4, and the bound is attained. That is 2^−3.5·p for P-224 and between 2^−0.06·p and 2^−0.02·p for the other four curves. No curve has an endomorphism of small degree, so GLV-type decompositions are impossible. |D\_K| has between 194 and 523 bits.
 - #strong[Class groups.]
-  - Genus theory gives the 2-rank of Cl(O\_K) as 3, 6, 4, 2 and 5. The Rédei matrix gives the 4-rank as 0, 0, 0, 2 and 1, so the forced 2-power divisors of h are 8, 64, 16, 16 and 64.
+  - Genus theory gives the 2-rank of Cl(O\_K) as 3, 6, 4, 2 and 5. The Rédei matrix gives the 4-rank as 0, 0, 0, 2 and 1.
+  - The full 2-Sylow subgroups, computed without GRH (§3.4), are (Z/2)³, (Z/2)⁶, (Z/2)⁴, Z/8 × Z/4 and Z/4 × (Z/2)⁴. So the exact power of 2 dividing h is 8, 64, 16, 32 and 64, for P-384 and P-521 too.
   - log₂ h(O\_K) ≈ 94.04, 108.12, 126.87, 189.48 and 259.05. These come from Euler products for L(1, χ) over primes up to 10⁷; across cut-offs 10⁴ … 10⁷ each moves by at most 0.005 in log₂ h. Unconditional bounds are not tight here. The GRH bounds of Lamzouri–Li–Soundararajan (2015) put each value in an interval about 8 bits wide.
-  - Exact class groups, assuming GRH (§3.4): Cl(O\_K) ≅ Z/5082204085\u{200b}5827200843\u{200b}12246686 × (Z/2)² for P-192 and Z/1099536218\u{200b}0833974556\u{200b}3416603930\u{200b}90 × (Z/2)⁵ for P-224, and for P-256 Cl(O\_K) ≅ Z/1939669562\u{200b}1463306349\u{200b}0851434093\u{200b}15862462 × (Z/2)³, with h \= 1551735649\u{200b}7170645079\u{200b}2681147274\u{200b}526899696 (log₂ h \= 126.87; 4.8 h of CPU). P-384 and P-521 are out of reach.
+  - Exact class groups, assuming GRH (§3.4): Cl(O\_K) ≅ Z/5082204085\u{200b}5827200843\u{200b}12246686 × (Z/2)² for P-192 and Z/1099536218\u{200b}0833974556\u{200b}3416603930\u{200b}90 × (Z/2)⁵ for P-224, and for P-256 Cl(O\_K) ≅ Z/1939669562\u{200b}1463306349\u{200b}0851434093\u{200b}15862462 × (Z/2)³, with h \= 1551735649\u{200b}7170645079\u{200b}2681147274\u{200b}526899696 (log₂ h \= 126.87; 4.8 h of CPU). P-384 and P-521 are out of reach (§7). P-521\'s D\_K has 158 digits, more than the 154-digit record reported for CSI-FiSh (2019).
   - Without GRH, each of these groups is a subgroup of Cl(O\_K), so h(O\_K) is a multiple of the computed h (§3.4). The proof combines forms of exact order e with the genus-theory 2-rank, and it is re-checked in Rust. Only the equality h(O\_K) \= computed h uses GRH.
 - #strong[Galois structure mod ℓ.]
   - For ℓ ≤ 23 and every ramified ℓ \< 100, the factor-degree pattern of Φ\_ℓ(j, X) and of the division polynomial ψ\_ℓ is predicted from the matrix of π on O/ℓO. The predictions match the observations in all 48 cases.
@@ -69,13 +70,19 @@ None of these features is claimed to be unusual for a random curve. That would b
   [unconditional subgroup of Cl(O\_K)],
   [`gp/classgroup_certify.gp` (gp 2.15.4); re-checked by `native/nistcm verify`],
   [`outputs/classgroup_certificates.json`, `outputs/independent_verification.json`],
+  [2-Sylow subgroup of Cl(O\_K), all five curves, no GRH],
+  [`gp/two_sylow.gp` (gp 2.15.4: `qfsolve`, `qfbred`); re-checked by `native/nistcm verify`],
+  [`outputs/two_sylow.json`],
+  [feasibility of the P-384 and P-521 class groups],
+  [threading test, `gp/classgroup_extrapolate.gp`],
+  [`logs/classgroup_feasibility.txt`],
   [P-224 floor/crater control; full 3-volcano],
   [`gp/controls.gp`, `gp/volcano3.gp`],
   [`outputs/controls.json`, `outputs/p224_volcano3.json`],
   [independent re-check of everything above],
   [`native/nistcm verify` (Rust, num-bigint)],
   [`outputs/independent_verification.json`],
-  [certificate tamper tests, 11 negative controls],
+  [certificate tamper tests, 13 negative controls],
   [`native/nistcm tamper`, `native/negative_controls.sh`],
   [`outputs/tamper_tests.json`, `outputs/negative_controls.txt`],
   [arithmetic identities in Lean 4 (core only, `decide`)],
@@ -475,6 +482,67 @@ Where this order equals the GRH value, the computed group is a subgroup of Cl(O\
 
 So, unconditionally, h(P-192) is a multiple of 2032881634\u{200b}2330880337\u{200b}248986744, h(P-224) is a multiple of 3518515897\u{200b}8668718580\u{200b}2933132578\u{200b}880, and h(P-256) is a multiple of 1551735649\u{200b}7170645079\u{200b}2681147274\u{200b}526899696 \[pcc:unverified\]. The Euler-product estimates of log₂ h (94.04, 108.12 and 126.87) leave no room for a factor of 2 or more, but they are estimates, not bounds. `git grep` finds no earlier record of the P-224 or P-256 class group in this repository; research-kb was not reachable in this session, so no wider prior-art search was done.
 
+#strong[The 2-Sylow subgroup, without GRH, for all five curves.] `gp/two_sylow.gp` runs a 2-descent. It needs only the certified factorization of D\_K.
+
++ V₀ \= Cl\[2\] is spanned by the prime forms of the ramified primes; their only relation is the full product.
++ V\_k is the set of order-2 classes that are 2^k-th powers. Let c ∈ V\_k have a root w with w^(2^k) \= c. Then c lies in V\_(k+1) exactly when w·t is a square for some t ∈ Cl\[2^k\]. That holds exactly when the genus vector of w lies in the genus image of Cl\[2^k\], which the roots of the lower levels generate.
++ A square root of a class s \= (a, b, c) in the principal genus comes from a solution of a x² + b xy + c y² \= z². PARI\'s `qfsolve` finds it; `addprimes` hands it the certified primes of D\_K. Moving (x, y) to the first column of an SL₂(Z) matrix gives s ∼ (z², B, C) \= (z, B, zC)².
+
+The output is a certificate, re-checked by `native/nistcm verify` with its own form arithmetic and genus characters. It consists of generators g₁, …, g\_r, where r \= ω(D\_K) − 1, with three properties:
+
+- (a) each gᵢ has exact order 2^(mᵢ);
+- (b) no nonempty product of the socles gᵢ^(2^(mᵢ−1)) is principal, so the gᵢ generate a direct sum;
+- (c) the genus vectors of the gᵢ are independent over F₂.
+
+The genus map Cl → F₂^ω has kernel Cl² and image of dimension r. So by (c) the gᵢ span A/A² for A \= Cl\[2^∞\], and the Frattini argument gives ⟨gᵢ⟩ \= A. Hence Cl(O\_K)\[2^∞\] ≅ ⊕ Z/2^(mᵢ) and v₂(h(O\_K)) \= Σ mᵢ, with no hypothesis \[pcc:unverified\].
+
+Control: 300 random odd fundamental D (seed 20261203), 111 of them with a cyclic factor of order 8 or more; the descent agrees with the 2-part of `quadclassunit` in 300; mismatches: 0.
+
+#align(center)[#table(
+  columns: 7,
+  align: (col, row) => (left,left,left,left,left,left,left,).at(col),
+  inset: 6pt,
+  [curve], [ω(D\_K)], [Cl(O\_K)\[2^∞\]], [2^k-rank (2^k: rank)], [v₂(h)], [2-part of h], [Rust re-check],
+  [P-192],
+  [4],
+  [(Z/2)³],
+  [2: 3],
+  [3],
+  [2^3 \= 8],
+  [✓],
+  [P-224],
+  [7],
+  [(Z/2)⁶],
+  [2: 6],
+  [6],
+  [2^6 \= 64],
+  [✓],
+  [P-256],
+  [5],
+  [(Z/2)⁴],
+  [2: 4],
+  [4],
+  [2^4 \= 16],
+  [✓],
+  [P-384],
+  [3],
+  [Z/8 × Z/4],
+  [2: 2, 4: 2, 8: 1],
+  [5],
+  [2^5 \= 32],
+  [✓],
+  [P-521],
+  [6],
+  [Z/4 × (Z/2)⁴],
+  [2: 5, 4: 1],
+  [6],
+  [2^6 \= 64],
+  [✓],
+)
+]
+
+For P-192, P-224 and P-256 this is the 2-part of the GRH groups above. The 4-ranks agree with Rédei\'s matrix for all five curves. For P-384 the descent goes one level further: its 8-rank is 1, so 32 divides h exactly. For P-521 the 2-part is Z/4 × (Z/2)⁴, so 64 divides h exactly. The odd part of h for these two curves is not known.
+
 #image("../figures/fig2_class_number.svg")
 
 #strong[Reading the class numbers.]
@@ -482,7 +550,7 @@ So, unconditionally, h(P-192) is a multiple of 2032881634\u{200b}2330880337\u{20
 - h(O\_K) \= √|D\_K|/π · L(1, χ\_{D\_K}), since w \= 2 when D\_K \< −4. Between cut-offs 10⁴ and 10⁷ every Euler product moves log₂ h by at most 0.005. That is an estimate, not a bound.
 - The proved statements are the genus divisibility (unconditional) and the interval (conditional on GRH). Unconditional Siegel-type bounds are ineffective at these sizes. \[pcc:unverified\]
 - The 4-rank comes from Rédei\'s matrix. Its implementation was checked on 400 random odd fundamental discriminants with at least three prime divisors in −10¹¹ \< D ≤ −10⁶, against the 4-rank of the computed class group: 400/400 agree (`redei_control` in `outputs/cm_structure.json`).
-- P-384\'s matrix is zero. Every genus character is trivial on the classes of the ramified primes, so Cl\[2\] ⊂ Cl², and 16 | h although the 2-rank is only 2.
+- P-384\'s matrix is zero. Every genus character is trivial on the classes of the ramified primes, so Cl\[2\] ⊂ Cl², and 16 | h although the 2-rank is only 2. The 2-descent gives more: Cl\[2^∞\] ≅ Z/8 × Z/4, so the 2-part of h is exactly 32.
 
 #strong[Size of every isogeny orbit.] Take any prime ℓ that splits in O\_K. The class \[𝔩\] of a prime above ℓ has order at least log((1 + |D\_K|)/4)/log ℓ, because 𝔩^k \= (α) with α ∉ Z forces ℓ^k ≥ (1 + |D\_K|)/4. For the smallest split ℓ this gives the last column of the next table. The real orders are presumably of size h, but only the lower bound is proved here \[pcc:unverified\].
 
@@ -1201,7 +1269,7 @@ Instance statement (skill `lean-instance-gate`):
 
 - #strong[Tamper tests] (`outputs/tamper_tests.json`). The Rust ECPP checker accepts an untouched certificate. It rejects a corrupted t, s, a₄ or point, a broken chain, two strong pseudoprimes (3215031751 and 3825123056546413051) and a composite claimed as a small prime. \[pcc:unverified\]
 
-- #strong[Negative controls] (`outputs/negative_controls.txt`). Eleven corrupted copies of the outputs were fed to `nistcm verify`. Each is rejected with the expected reason:
+- #strong[Negative controls] (`outputs/negative_controls.txt`). Thirteen corrupted copies of the outputs were fed to `nistcm verify`. Each is rejected with the expected reason:
 
   - End set to \"floor\";
   - a flipped D\_K;
@@ -1211,7 +1279,7 @@ Instance statement (skill `lean-instance-gate`):
   - a changed Rédei rank;
   - a non-minimal embedding degree;
   - a dropped certificate;
-  - the two class-group cases below.
+  - the two class-group cases and the two 2-Sylow cases below.
 
   The untouched copy is accepted.
 
@@ -1223,6 +1291,12 @@ Instance statement (skill `lean-instance-gate`):
   - The Rust form arithmetic reproduces known answers: Cl(−23) ≅ Z/3 and Cl(−47) ≅ Z/5.
   - Five tampered class-group certificates are rejected: a witness order halved, a witness order tripled, a form with the wrong discriminant, a dropped prime of D\_K, and a false equality flag. The untouched certificate is accepted, and so is one whose kill list has a form replaced by a witness. All are listed in `outputs/tamper_tests.json`.
   - Two class-group negative controls are rejected: h changed by one, and a witness order changed to e/5. Both are listed in `outputs/negative_controls.txt`.
+
+- #strong[2-Sylow controls.]
+
+  - The descent agrees with the 2-part of `quadclassunit` on 300 random odd fundamental D (seed 20261203); 111 of them have a cyclic factor of order 8 or more.
+  - Six tampered P-384 certificates are rejected by the Rust check. The changes are: an order doubled, an order halved, a duplicated generator, a generator replaced by its square, a flipped genus bit, and false 2^k-ranks. The untouched certificate is accepted (`outputs/tamper_tests.json`).
+  - Two negative controls are rejected: P-384\'s order-8 generator claimed to have order 16, and P-521\'s 4-rank dropped.
 
 - #strong[Cross-version agreement.] PARI 2.19.1 through cypari2 (the superseded first pass) and gp 2.15.4 (this pass) give identical values for: D\_K, f\_π, End, the 4-rank, the minimal norm, all 24 Lenstra invariants, the twist invariant and the embedding degrees, on all five curves.
 
@@ -1242,7 +1316,10 @@ Instance statement (skill `lean-instance-gate`):
 
 == 7. Limitations
 <7-limitations>
-- h(O\_K) for P-384 and P-521 is known only as an estimate, a GRH interval and a genus-theoretic 2-power divisor. Exact class groups at |D| ≈ 2^386 and 2^523 are beyond quadclassunit on this host.
+- For P-384 and P-521, h(O\_K) is known only as an estimate, a GRH interval and its exact 2-part (32 and 64, from the 2-Sylow subgroup). Their exact class groups were not computed (`logs/classgroup_feasibility.txt`):
+  - PARI\'s `quadclassunit` runs on one thread, even with `nbthreads` \= 4, so a many-core machine does not help it.
+  - Extrapolating its timings from 50–78 digits gives about 0.3–1.7 core-years for P-384 (117 digits) and 86–2200 core-years for P-521 (158 digits) \[pcc:unverified\].
+  - The largest imaginary quadratic class group we found reported has a 154-digit discriminant (CSI-FiSh, 2019), with 130 digits the record before it. So P-521 would exceed the published record. P-384 needs parallel index-calculus software, which this host does not have.
 - Exact class groups are conditional on GRH. The Euler-product values are estimates.
 - At full size the class groups come from one PARI version (2.19.1). The gp 2.15.4 rerun of P-192 needs about 3.5 h and did not complete on this host (§3.4). The two versions are compared only by the 200-case control on small D. The unconditional subgroup certificate does not depend on either version\'s `quadclassunit`.
 - The Galois patterns cover ℓ ≤ 23 plus the ramified ℓ \< 100 (Φ\_ℓ only for ℓ \= 29, 31, 79).
@@ -1261,7 +1338,9 @@ Instance statement (skill `lean-instance-gate`):
 - E. Bach, \"Explicit bounds for primality testing and related problems\", Math. Comp. 55 (1990).
 - A. O. L. Atkin, F. Morain, \"Elliptic curves and primality proving\", Math. Comp. 61 (1993) (ECPP).
 - D. J. Bernstein, T. Lange, SafeCurves (CM-discriminant and twist entries, for comparison).
-- The PARI/GP manual: `quadclassunit`, `primecert`, `polmodular`, `elldivpol`.
+- The PARI/GP manual: `quadclassunit`, `primecert`, `polmodular`, `elldivpol`, `qfsolve`.
+- D. Simon, \"Solving quadratic equations using reduced unimodular quadratic forms\", Math. Comp. 74 (2005) (the algorithm behind `qfsolve`).
+- W. Beullens, T. Kleinjung, F. Vercauteren, \"CSI-FiSh: Efficient isogeny based signatures through class group computations\", ASIACRYPT 2019, IACR ePrint 2019/498 (the 154-digit class-group record and the earlier 130-digit one, as stated in its abstract).
 
 == 9. Reproduce
 <9-reproduce>
@@ -1278,5 +1357,7 @@ PARI_SITE=<site-packages of the cypari2 2.2.9 wheel> native/classgroup.sh build
 native/classgroup.sh run P-224 -9493061114\u{200b}5653522816\u{200b}9867366073\u{200b}8078664961\u{200b}8552126568\u{200b}2549174407\u{200b}0162387
 native/target/classgroup --control 200 > logs/native_classgroup_control.txt && gp -q gp/classgroup_control.gp
 gp -q -s 1G gp/classgroup_certify.gp && native/target/release/nistcm verify .   # unconditional subgroup + re-check
+gp -q -s 1G gp/two_sylow.gp && native/target/release/nistcm verify .           # 2-Sylow subgroups + re-check
+gp -q gp/classgroup_extrapolate.gp                                              # P-384/P-521 cost extrapolation
 python -I plot.py && python -I report/build.py        # figures, REPORT.md, report/REPORT.pdf (venv: matplotlib, typst)
 ```

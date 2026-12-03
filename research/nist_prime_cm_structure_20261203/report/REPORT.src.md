@@ -32,7 +32,9 @@ f_π = [O_K : Z[π]]. This study computes, certifies and cross-checks the follow
   |D_K| has between 194 and 523 bits.
 - **Class groups.**
   - Genus theory gives the 2-rank of Cl(O_K) as 3, 6, 4, 2 and 5. The Rédei matrix gives the 4-rank as
-    0, 0, 0, 2 and 1, so the forced 2-power divisors of h are 8, 64, 16, 16 and 64.
+    0, 0, 0, 2 and 1.
+  - The full 2-Sylow subgroups, computed without GRH (§3.4), are (Z/2)³, (Z/2)⁶, (Z/2)⁴, Z/8 × Z/4 and
+    Z/4 × (Z/2)⁴. So the exact power of 2 dividing h is 8, 64, 16, 32 and 64, for P-384 and P-521 too.
   - log₂ h(O_K) ≈ 94.04, 108.12, 126.87, 189.48 and 259.05. These come from Euler products for
     L(1, χ) over primes up to 10⁷; across cut-offs 10⁴ … 10⁷ each moves by at most 0.005 in log₂ h.
     Unconditional bounds are not tight here. The GRH bounds of Lamzouri–Li–Soundararajan (2015)
@@ -40,7 +42,8 @@ f_π = [O_K : Z[π]]. This study computes, certifies and cross-checks the follow
   - Exact class groups, assuming GRH (§3.4): Cl(O_K) ≅ Z/5082204085582720084312246686 × (Z/2)² for P-192
     and Z/10995362180833974556341660393090 × (Z/2)⁵ for P-224, and for P-256
     Cl(O_K) ≅ Z/19396695621463306349085143409315862462 × (Z/2)³, with h = 155173564971706450792681147274526899696
-    (log₂ h = 126.87; 4.8 h of CPU). P-384 and P-521 are out of reach.
+    (log₂ h = 126.87; 4.8 h of CPU). P-384 and P-521 are out of reach (§7). P-521's D_K has 158 digits,
+    more than the 154-digit record reported for CSI-FiSh (2019).
   - Without GRH, each of these groups is a subgroup of Cl(O_K), so h(O_K) is a multiple of the computed h
     (§3.4). The proof combines forms of exact order e with the genus-theory 2-rank, and it is re-checked
     in Rust. Only the equality h(O_K) = computed h uses GRH.
@@ -77,9 +80,11 @@ report is descriptive and exact, except where it says otherwise.
 | embedding degree from certified n − 1 | `gp/embedding.gp` | `outputs/embedding.json` |
 | exact class group (GRH) | `native/classgroup.c`: C driver for PARI 2.19.1's `quadclassunit`, built by `native/classgroup.sh`; `gp/classgroup.gp` (gp 2.15.4) for P-192 as a cross-version check (§3.4 states whether it finished); control `gp/classgroup_control.gp` | `logs/native_classgroup_*.jsonl`, `logs/gp_classgroup_P-192.jsonl`, `outputs/classgroup_control.json`, `outputs/classgroup_provenance.txt` |
 | unconditional subgroup of Cl(O_K) | `gp/classgroup_certify.gp` (gp 2.15.4); re-checked by `native/nistcm verify` | `outputs/classgroup_certificates.json`, `outputs/independent_verification.json` |
+| 2-Sylow subgroup of Cl(O_K), all five curves, no GRH | `gp/two_sylow.gp` (gp 2.15.4: `qfsolve`, `qfbred`); re-checked by `native/nistcm verify` | `outputs/two_sylow.json` |
+| feasibility of the P-384 and P-521 class groups | threading test, `gp/classgroup_extrapolate.gp` | `logs/classgroup_feasibility.txt` |
 | P-224 floor/crater control; full 3-volcano | `gp/controls.gp`, `gp/volcano3.gp` | `outputs/controls.json`, `outputs/p224_volcano3.json` |
 | independent re-check of everything above | `native/nistcm verify` (Rust, num-bigint) | `outputs/independent_verification.json` |
-| certificate tamper tests, 11 negative controls | `native/nistcm tamper`, `native/negative_controls.sh` | `outputs/tamper_tests.json`, `outputs/negative_controls.txt` |
+| certificate tamper tests, 13 negative controls | `native/nistcm tamper`, `native/negative_controls.sh` | `outputs/tamper_tests.json`, `outputs/negative_controls.txt` |
 | arithmetic identities in Lean 4 (core only, `decide`) | `gp/lean_emit.gp` → `lean/NistCMIdentities.lean`, `tools/lean/proof-gate.sh` | `outputs/lean_receipt/`, `outputs/lean_negative_control.txt` |
 | figures and this report's tables (layout only, from JSON) | `plot.py`, `report/build.py` (matplotlib, pandoc, typst) | `figures/`, `REPORT.md`, `report/REPORT.pdf` |
 
@@ -206,6 +211,37 @@ multiple of 351851589786687185802933132578880, and h(P-256) is a multiple of
 `git grep` finds no earlier record of the P-224 or P-256 class group in this repository; research-kb
 was not reachable in this session, so no wider prior-art search was done.
 
+**The 2-Sylow subgroup, without GRH, for all five curves.** `gp/two_sylow.gp` runs a 2-descent. It needs
+only the certified factorization of D_K.
+
+1. V₀ = Cl[2] is spanned by the prime forms of the ramified primes; their only relation is the full
+   product.
+2. V_k is the set of order-2 classes that are 2^k-th powers. Let c ∈ V_k have a root w with w^(2^k) = c.
+   Then c lies in V_(k+1) exactly when w·t is a square for some t ∈ Cl[2^k]. That holds exactly when
+   the genus vector of w lies in the genus image of Cl[2^k], which the roots of the lower levels
+   generate.
+3. A square root of a class s = (a, b, c) in the principal genus comes from a solution of
+   a x² + b xy + c y² = z². PARI's `qfsolve` finds it; `addprimes` hands it the certified primes of
+   D_K. Moving (x, y) to the first column of an SL₂(Z) matrix gives s ∼ (z², B, C) = (z, B, zC)².
+
+The output is a certificate, re-checked by `native/nistcm verify` with its own form arithmetic and
+genus characters. It consists of generators g₁, …, g_r, where r = ω(D_K) − 1, with three properties:
+
+- (a) each gᵢ has exact order 2^(mᵢ);
+- (b) no nonempty product of the socles gᵢ^(2^(mᵢ−1)) is principal, so the gᵢ generate a direct sum;
+- (c) the genus vectors of the gᵢ are independent over F₂.
+
+The genus map Cl → F₂^ω has kernel Cl² and image of dimension r. So by (c) the gᵢ span A/A² for
+A = Cl[2^∞], and the Frattini argument gives ⟨gᵢ⟩ = A. Hence Cl(O_K)[2^∞] ≅ ⊕ Z/2^(mᵢ) and
+v₂(h(O_K)) = Σ mᵢ, with no hypothesis [pcc:unverified].
+
+<!-- TABLE:TWOSYL -->
+
+For P-192, P-224 and P-256 this is the 2-part of the GRH groups above. The 4-ranks agree with Rédei's
+matrix for all five curves. For P-384 the descent goes one level further: its 8-rank is 1, so 32
+divides h exactly. For P-521 the 2-part is Z/4 × (Z/2)⁴, so 64 divides h exactly. The odd part of h for
+these two curves is not known.
+
 ![Figure 3 – L(1, χ) by Euler product (four cut-offs), GRH bounds (Lamzouri–Li–Soundararajan 2015, Thm 1.5 / Cor 1.3), and exact values](figures/fig2_class_number.svg)
 
 **Reading the class numbers.**
@@ -218,7 +254,8 @@ was not reachable in this session, so no wider prior-art search was done.
   discriminants with at least three prime divisors in −10¹¹ < D ≤ −10⁶, against the 4-rank of the
   computed class group: 400/400 agree (`redei_control` in `outputs/cm_structure.json`).
 - P-384's matrix is zero. Every genus character is trivial on the classes of the ramified primes, so
-  Cl[2] ⊂ Cl², and 16 | h although the 2-rank is only 2.
+  Cl[2] ⊂ Cl², and 16 | h although the 2-rank is only 2. The 2-descent gives more: Cl[2^∞] ≅ Z/8 × Z/4,
+  so the 2-part of h is exactly 32.
 
 **Size of every isogeny orbit.** Take any prime ℓ that splits in O_K. The class [𝔩] of a prime above ℓ
 has order at least log((1 + |D_K|)/4)/log ℓ, because 𝔩^k = (α) with α ∉ Z forces ℓ^k ≥ (1 + |D_K|)/4.
@@ -329,7 +366,7 @@ Instance statement (skill `lean-instance-gate`):
 - **Tamper tests** (`outputs/tamper_tests.json`). The Rust ECPP checker accepts an untouched
   certificate. It rejects a corrupted t, s, a₄ or point, a broken chain, two strong pseudoprimes
   (3215031751 and 3825123056546413051) and a composite claimed as a small prime. [pcc:unverified]
-- **Negative controls** (`outputs/negative_controls.txt`). Eleven corrupted copies of the outputs were
+- **Negative controls** (`outputs/negative_controls.txt`). Thirteen corrupted copies of the outputs were
   fed to `nistcm verify`. Each is rejected with the expected reason:
   - End set to "floor";
   - a flipped D_K;
@@ -339,7 +376,7 @@ Instance statement (skill `lean-instance-gate`):
   - a changed Rédei rank;
   - a non-minimal embedding degree;
   - a dropped certificate;
-  - the two class-group cases below.
+  - the two class-group cases and the two 2-Sylow cases below.
 
   The untouched copy is accepted.
 - **Detector controls.** The P-224 floor/crater control (§3.3) and the Rédei control (§3.4).
@@ -352,6 +389,14 @@ Instance statement (skill `lean-instance-gate`):
     witness. All are listed in `outputs/tamper_tests.json`.
   - Two class-group negative controls are rejected: h changed by one, and a witness order changed to
     e/5. Both are listed in `outputs/negative_controls.txt`.
+- **2-Sylow controls.**
+  - The descent agrees with the 2-part of `quadclassunit` on 300 random odd fundamental D (seed
+    20261203); 111 of them have a cyclic factor of order 8 or more.
+  - Six tampered P-384 certificates are rejected by the Rust check. The changes are: an order doubled,
+    an order halved, a duplicated generator, a generator replaced by its square, a flipped genus bit,
+    and false 2^k-ranks. The untouched certificate is accepted (`outputs/tamper_tests.json`).
+  - Two negative controls are rejected: P-384's order-8 generator claimed to have order 16, and
+    P-521's 4-rank dropped.
 - **Cross-version agreement.** PARI 2.19.1 through cypari2 (the superseded first pass) and gp 2.15.4
   (this pass) give identical values for: D_K, f_π, End, the 4-rank, the minimal norm, all 24 Lenstra
   invariants, the twist invariant and the embedding degrees, on all five curves.
@@ -376,8 +421,15 @@ Instance statement (skill `lean-instance-gate`):
 
 ## 7. Limitations
 
-- h(O_K) for P-384 and P-521 is known only as an estimate, a GRH interval and a genus-theoretic 2-power
-  divisor. Exact class groups at |D| ≈ 2^386 and 2^523 are beyond quadclassunit on this host.
+- For P-384 and P-521, h(O_K) is known only as an estimate, a GRH interval and its exact 2-part (32 and
+  64, from the 2-Sylow subgroup). Their exact class groups were not computed (`logs/classgroup_feasibility.txt`):
+  - PARI's `quadclassunit` runs on one thread, even with `nbthreads` = 4, so a many-core machine does not
+    help it.
+  - Extrapolating its timings from 50–78 digits gives about 0.3–1.7 core-years for P-384 (117 digits)
+    and 86–2200 core-years for P-521 (158 digits) [pcc:unverified].
+  - The largest imaginary quadratic class group we found reported has a 154-digit discriminant
+    (CSI-FiSh, 2019), with 130 digits the record before it. So P-521 would exceed the published record.
+    P-384 needs parallel index-calculus software, which this host does not have.
 - Exact class groups are conditional on GRH. The Euler-product values are estimates.
 - At full size the class groups come from one PARI version (2.19.1). The gp 2.15.4 rerun of P-192 needs
   about 3.5 h and did not complete on this host (§3.4). The two versions are compared only by the
@@ -404,7 +456,12 @@ Instance statement (skill `lean-instance-gate`):
 - E. Bach, "Explicit bounds for primality testing and related problems", Math. Comp. 55 (1990).
 - A. O. L. Atkin, F. Morain, "Elliptic curves and primality proving", Math. Comp. 61 (1993) (ECPP).
 - D. J. Bernstein, T. Lange, SafeCurves (CM-discriminant and twist entries, for comparison).
-- The PARI/GP manual: `quadclassunit`, `primecert`, `polmodular`, `elldivpol`.
+- The PARI/GP manual: `quadclassunit`, `primecert`, `polmodular`, `elldivpol`, `qfsolve`.
+- D. Simon, "Solving quadratic equations using reduced unimodular quadratic forms", Math. Comp. 74
+  (2005) (the algorithm behind `qfsolve`).
+- W. Beullens, T. Kleinjung, F. Vercauteren, "CSI-FiSh: Efficient isogeny based signatures through class
+  group computations", ASIACRYPT 2019, IACR ePrint 2019/498 (the 154-digit class-group record and the
+  earlier 130-digit one, as stated in its abstract).
 
 ## 9. Reproduce
 
@@ -421,5 +478,7 @@ PARI_SITE=<site-packages of the cypari2 2.2.9 wheel> native/classgroup.sh build
 native/classgroup.sh run P-224 -9493061114565352281698673660738078664961855212656825491744070162387
 native/target/classgroup --control 200 > logs/native_classgroup_control.txt && gp -q gp/classgroup_control.gp
 gp -q -s 1G gp/classgroup_certify.gp && native/target/release/nistcm verify .   # unconditional subgroup + re-check
+gp -q -s 1G gp/two_sylow.gp && native/target/release/nistcm verify .           # 2-Sylow subgroups + re-check
+gp -q gp/classgroup_extrapolate.gp                                              # P-384/P-521 cost extrapolation
 python -I plot.py && python -I report/build.py        # figures, REPORT.md, report/REPORT.pdf (venv: matplotlib, typst)
 ```

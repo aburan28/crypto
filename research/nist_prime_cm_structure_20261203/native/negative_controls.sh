@@ -28,5 +28,8 @@ case_ cert_drop     "missing certificate"           'jq "del(.[\"465235410358149
 # class-group certificate (exact-digit sed edits: jq arithmetic would round these integers to doubles)
 case_ cg_h_flip      "h or cyc differ"               "sed -i 's/\"h_grh\":351851589786687185802933132578880/\"h_grh\":351851589786687185802933132578881/' classgroup_certificates.json"
 case_ cg_order_flip  "f^order != 1"                  "sed -i 's/\"order\":10995362180833974556341660393090/\"order\":2199072436166794911268332078618/' classgroup_certificates.json"
+# 2-Sylow certificate: P-384's order-8 generator claimed to have order 16; P-521's 4-rank claimed to be 0
+case_ ts_order_flip  "(a) order is not exact"        "sed -i 's/\"order\":8,\"genus_vector\":\[1,1,0\]/\"order\":16,\"genus_vector\":[1,1,0]/' two_sylow.json"
+case_ ts_rank_flip   "2^k-ranks differ"              "sed -i 's/\"ranks_2k\":\[5,1\]/\"ranks_2k\":[5]/' two_sylow.json"
 echo "negative controls: $pass as expected, $fail unexpected"
 [ "$fail" -eq 0 ]
