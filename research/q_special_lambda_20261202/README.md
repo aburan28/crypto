@@ -41,6 +41,24 @@ Dropped monomials relative to the generic support, in the ordering
 - λ = i, n = 5: `1`, `w_0`, `w_1` (all terms of w-degree ≤ 1); at n = 6 it drops only
   10 of 396 (386 terms), so the large n = 6 collapse is specific to λ = −1.
 
+## Complete λ census at p = 10,009
+
+There are 2,501 valid Legendre parameters (λ and 1−λ both squares). Scanning all of them:
+
+| n | minimum | models at the minimum | sub-generic models |
+|--:|--:|:--|:--|
+| 4 | **4** | λ = −1 only | none (2,500 at 6) |
+| 5 | **29** | λ = −1, i, −i (3) | λ = 1104, 8912 at 31 (both j = 3052); 2,496 at 32 |
+
+The n = 6 special set is complete too: λ = −1 gives 184, λ = ±i give 386, λ = 1104 and
+8912 give 396, and the generic models give 396. So among all 2,501 models, λ = −1 is the
+unique n = 4 minimizer and the only n = 6 collapse found; the n = 5 minimum is shared by
+three models.
+
+Special-λ sparsity is therefore rare (5 of 2,501 models are below generic at n = 5) and
+mostly small. The one large gain is λ = −1 at n = 6. The census is exhaustive at p = 10,009;
+the λ = −1 cells are repeated at p = 10,169.
+
 ## Reading
 
 - The paper's generic count is not the minimum over the model: at n = 6 the λ = −1 model has
@@ -72,6 +90,7 @@ The n = 6 solve is ~2.5 min per cell when the example is compiled with `-C opt-l
 
 ## Files
 
+`scan_n4_p10009.tsv` and `scan_n5_p10009.tsv` are the exhaustive `(λ, terms)` scans;
 `records/*.json` are `q-counts/v1` cells (p, n, λ, t, terms, candidates, bound, ok, support,
 terms_list). The λ = −1 n = 3..5 cells are at both primes; the generic controls are λ = 2 and
 λ = 1/2; λ = i is the second special model.
