@@ -148,3 +148,12 @@ Reviewing the pruned sweep's remaining premises identified unused K^G computatio
 RuntimeNextWidthProbe defines a fixed variable-input expression computing exactly Lnext(K,G,width). runtimeLnE_bdd bounds all intermediates by64*(R+1)^6 when the three inputs are <=R; runtimeLnE_cost applies cost_le_of_Bdd; runtimeLnCmd_spec transports output, frame and array preservation and cost through comp_spec. Four checks passed with standard axioms, default limits. Evidence attached in evidence/runtime-next-width-20261203.lean.txt and .json; isolated outside2999audit. The source-cost bound is polynomial in numeric R, not a proof of the full input-length bound.
 
 Next: replace UP.lset/UP.lnE in mlogBody with direct arithmetic, supply runtime G, and use the existing weighted_chain_step/edge_chain_uniform_parameters to bound the complete loop without DeepReq/lvlV. Prior mlogLoop_cost remains valid for its original command; no substitution has yet been proved.
+
+
+## Arithmetic-only runtime mlogN loop and family envelope
+
+Replaced UP.lset/UP.lnE inside the loop with runtime G computation and the checked direct next-width expression. arithmeticMlogBody_spec, arithmeticMlogLoop_spec and arithmeticMlogLoop_output establish exact original mlogN and array preservation. arithmeticMlogBody_cost and arithmeticMlogLoop_cost use numeric bounds and the existing weighted_chain_step/mlogN_le invariant, with no DeepReq, lvlV or NPof premise.
+
+edge_arithmeticMlogLoop_cost discharges the weighted input bounds for every r<=n,L<=10n using edge_chain_uniform_parameters. Let J=3*(48+10n)^8, W=10000000*(n+1)*(40n+4)*(1+J)+20n*J^4 and R=10n+J+W+20n*J^4*(W+1). The source cost is <=10n*(30*YB(128*(R+1)^6)+1)+1, an explicit polynomial in n because YB is fixed polynomial arithmetic. No accepted-stage assumption. Required incoming registers:307=ellOf L,40=family top width,310=0; input preparation remains separate.
+
+Six new declarations passed default-limit Lean and standard-axiom checks. Attached evidence/arithmetic-mlog-20261203.lean.txt/.json, isolated outside integrated2999audit. This supersedes the DeepReq/lvlV-bound mlog variant for this arithmetic-only command. Full exponent/schedule substitution, input preparation and bit-machine transport remain open. The exact formulas and inherited weighted recurrence are unchanged.
