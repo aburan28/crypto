@@ -31,6 +31,9 @@ pub const FIXTURE_A: u64 = 5;
 pub const FIXTURE_SUBGROUP_ORDER: u64 = 251;
 pub const FIXTURE_COFACTOR: u64 = 4;
 pub const CURVE25519_A: u64 = 486_662;
+pub const DEGREE_STUDY_PROTOCOL_SHA256: &str =
+    "e43dc87d2991eac64e96e64225fee97ac935e04d94ae06b52fd8e857adcc74d8";
+pub const DEGREE_STUDY_INSTRUMENT_COMMIT: &str = "e3fe5a216c81bfd75b1e5df768537a02bb1e03ce";
 pub const FIXTURE_FIELD_SHA256: &str =
     "2bf0c220697af4be98d156034f640cde42e92619b7d3fb49ae8ef7858b06ff35";
 pub const FIXTURE_SOURCE_CURVE_ID: &str = "EC1P10Cquotienttoyhc0736364223b";
@@ -1321,6 +1324,45 @@ pub fn degree_inventory() -> DegreeInventory {
     }
 }
 
+/// One deterministic input system for independent computer-algebra replay.
+///
+/// This is deliberately an input-only representation. Constructing it does
+/// not call F4, compute a basis, or create a solving-degree observation.
+#[derive(Clone, Debug)]
+pub struct DegreeCasSystem {
+    pub name: &'static str,
+    pub coordinate_model: &'static str,
+    pub control_role: &'static str,
+    pub variable_names: Vec<String>,
+    pub modulus: u64,
+    pub equations: Vec<Poly>,
+    pub expected_outcome: ExpectedOutcome,
+    pub known_solution_valid: bool,
+    pub input_monomials: usize,
+    pub max_input_degree: u32,
+}
+
+/// Return the exact matched systems used by [`run_degree_study`] without
+/// invoking the solver.
+pub fn degree_cas_systems() -> Vec<DegreeCasSystem> {
+    let fixture = MatchedFixture::new();
+    matched_systems(&fixture)
+        .into_iter()
+        .map(|system| DegreeCasSystem {
+            name: system.name,
+            coordinate_model: system.coordinate_model,
+            control_role: system.control_role,
+            variable_names: system.variable_names.clone(),
+            modulus: system.modulus(),
+            equations: system.f4_input(),
+            expected_outcome: system.expected_outcome,
+            known_solution_valid: system.validates_known_solution(),
+            input_monomials: system.input_monomials(),
+            max_input_degree: system.input_degree(),
+        })
+        .collect()
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct DegreeStudyConfig {
     pub protocol_sha256: String,
@@ -1612,6 +1654,35 @@ mod tests {
             .map(CoordinateSystem::input_degree)
             .collect();
         assert_eq!(degrees, vec![4, 4, 4, 3, 4, 16, 4, 2]);
+    }
+
+    #[test]
+    fn cas_export_inputs_match_inventory_without_solving() {
+        let inventory = degree_inventory();
+        let systems = degree_cas_systems();
+        assert_eq!(systems.len(), inventory.systems.len());
+        for (system, row) in systems.iter().zip(&inventory.systems) {
+            assert_eq!(system.name, row.name);
+            assert_eq!(system.coordinate_model, row.coordinate_model);
+            assert_eq!(system.control_role, row.control_role);
+            assert_eq!(system.variable_names.len(), row.variables);
+            assert_eq!(system.equations.len(), row.equations);
+            assert_eq!(system.input_monomials, row.input_monomials);
+            assert_eq!(system.max_input_degree, row.max_input_degree);
+            assert_eq!(system.known_solution_valid, row.known_solution_valid);
+            assert!(system
+                .equations
+                .iter()
+                .all(
+                    |polynomial| polynomial.iter().all(|(exponents, coefficient)| {
+                        exponents.len() == system.variable_names.len()
+                            && *coefficient != 0
+                            && *coefficient < system.modulus
+                    })
+                ));
+        }
+        assert_eq!(systems[0].variable_names, systems[1].variable_names);
+        assert_eq!(systems[0].equations, systems[1].equations);
     }
 
     #[test]

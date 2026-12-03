@@ -153,3 +153,236 @@ The raw workspace archive is `s59-residual-replay.tar.gz`, SHA-256
 It contains the fixed manifest, the two fresh seeds, the per-process
 records and stage traces, the complete control repeats, and the memory
 mapping samples.
+
+## Focused wide Fp64 pilot
+
+Set `PKM_TOWER_WIDE_FP64_ONLY` at build time to retain only the existing wide
+Fp64 solver in the pilot executable. Use `--builder wide --engine generic`
+and a prime whose selected backend is Fp64. The focused executable rejects
+other builders, engines and backends. Leave the environment variable unset
+for the general pilot, including its P-521 and legacy u64 paths. The two builds
+share the command parser, target generation, matrix solver and signed oracle.
+
+Build and keep separate copies of both executable variants. The
+`executable` replay comparison disables all optional solver switches.
+
+```sh
+env -u PKM_TOWER_WIDE_FP64_ONLY cargo build --locked --release --example pkm_tower_pilot
+cp target/release/examples/pkm_tower_pilot /tmp/s59-general
+PKM_TOWER_WIDE_FP64_ONLY=1 cargo build --locked --release --example pkm_tower_pilot
+cp target/release/examples/pkm_tower_pilot /tmp/s59-fp64
+cc -O2 -Wall -Wextra research/s59_f4_storage_20261201/measure.c -o /tmp/s59-measure
+taskset -c 0 python3 research/s59_f4_storage_20261201/replay.py \
+  --study executable --split historical --cases s59_registry --rounds 5 \
+  --baseline /tmp/s59-general --candidate /tmp/s59-fp64 \
+  --measure /tmp/s59-measure --out /tmp/s59-fp64-paired
+```
+
+The first comparison used a pinned build revision and identical dependencies.
+On the confirmed S59 repeated solve, peak RSS was 7,572 KiB for the general
+build and 2,652 KiB for the focused build, with identical signed relations
+and solver counters. Relative to the original frozen executable, the focused
+build used 59.4% less repeated-run peak RSS. These were local one-worker
+measurements. [Footprint experiment](https://github.com/isogeny-labs/crypto/pull/6309) [pcc:unverified]
+
+### Footprint confirmation
+
+In the 15-round local replay against the frozen solver, the default focused
+build used 62.6% less peak RSS cold and 58.6% less on repeated solves.
+Cold pooled throughput rose 23.4% amid large control variation. Repeated
+throughput fell 8.2%. With one codegen unit and streaming enabled, repeated
+throughput rose 8.4% and peak RSS fell 59.9%. This configuration retained over
+50% lower RSS on both fresh depth-four cases, with throughput increases of
+10.1% and 2.5%. The local memory target was met. The sustained throughput
+target remains open. [Complete result and settings](https://github.com/isogeny-labs/crypto/pull/6309) [pcc:unverified]
+
+All 122 paired cells preserved solver counters and signed relation outcomes.
+There were 45,616 timed attempts, 22,808 relation-producing attempts, and
+zero timeouts, oversize exits, child failures, or independent group-check
+failures. The general build also passed separate legacy u64 and P-521
+comparisons. Two-worker scaling is recorded separately in #6309.
+
+The raw workspace archive is `s59-pilot-footprint.tar.gz`, SHA-256
+`d426a918d6b1a3b828907d86b43ce2ab28fb3fba722a0356a97dd052db095407`.
+It contains the build and replay commands, source patch, full manifests and
+timed outputs, native stage traces, and sampled Linux memory maps.
+
+## Row-local reduction and single-worker dispatch
+
+The row-local arm applies the triangular reducers directly to each S-row
+after loading its free columns. Each row sees the same increasing column
+IDs that it saw in the original block-wide sort. The serial arm runs the
+existing stages on the calling thread when the Rayon pool has one worker.
+Both arms use the same chunk boundaries and keep the parallel defaults.
+
+The development panel uses the registry case and both existing depth-four
+development cases. The original panel also retains the earlier held-out
+cases. The two new depth-four seeds in
+`reduction-validation.json` come from the first eight SHA-256 bytes of
+`s59-row-local-reducers-v1/validation-1` and
+`s59-row-local-reducers-v1/validation-2`, interpreted in big-endian order.
+The manifest SHA-256 is
+`5c1f178a32c5374663cbbef55cdd198f9a66f2bf36e7b85588c1e5b3de15da90`.
+
+The native replay tests `F4_TOWER_ROW_LOCAL_REDUCERS=1` and
+`F4_TOWER_SERIAL_SINGLE_WORKER=1` individually before testing both together.
+Use a focused candidate executable on S59. Keep the P-521 regression check
+on the general executable. Pass the focused candidate as both binary
+arguments for a same-executable ablation. Use the original general frozen
+binary for the comparison to `d7399250`.
+
+```sh
+cargo build --locked --release --example pkm_tower_paired_replay
+cc -O2 -Wall -Wextra research/s59_f4_storage_20261201/measure.c -o /tmp/s59-measure
+python3 tools/isolated_bench.py run --cpus 0 --out /tmp/s59-isolation.jsonl -- \
+  target/release/examples/pkm_tower_paired_replay \
+    --manifest research/s59_f4_storage_20261201/panel.json \
+    --cases s59_registry --rounds 5 \
+    --baseline /tmp/s59-frozen --candidate /tmp/s59-fp64 \
+    --measure /tmp/s59-measure --out /tmp/s59-reduction-registry
+```
+
+The replay retains the pilot's elapsed time for comparisons with the earlier
+studies. The charged time also includes output parsing, independent group
+checks in Rust, and deduplication within each invocation. The output keeps
+every invocation's status, high-water RSS, counters, and signed relations.
+
+### Control profile
+
+The focused release control was built from
+`47a7fb04754c7f348a35499ca5e339883f3324ea` with rustc 1.100.1 and ordinary
+locked Cargo release settings. Its binary SHA-256 is
+`676f6ceed7daf30c102e3f0fe98888b9dea2cac3bf0a1e56604f38b45cc9380f`.
+The AMD EPYC 9V74 Cloud host exposed five logical CPUs, four CPUs of cgroup
+quota and 16 GiB of cgroup memory. The replay used one Rayon worker on CPU
+0. The repository isolation tool recorded 0.01 CPU seconds of other work
+and missing host PSI counters.
+
+In this local control profile, all 816 attempted targets agreed across
+repeats. There were 408 relation-producing attempts and zero timeouts,
+oversize exits, child failures, or independent oracle failures. The largest
+process RSS was 2,656 KiB on repeated registry solves and 3,168 KiB on
+the repeated depth-four case. Rounded native phase counters on the
+depth-four repeated case attributed 542 ms to residual reduction and
+echelon work out of 1,853 ms of total solver time across 12 invocations.
+Sub-millisecond stage times round to zero in the trace. The raw process
+records are in `runs/profile/processes.jsonl` inside `reduction-profile.tar.xz`. [pcc:unverified]
+
+### Paired focused runs
+
+The table reports the combined switches. The historical registry and the
+two development cases use the candidate executable with both switches off
+as their control. The two new validation seeds use the pre-change focused
+build. P-521 uses the general candidate executable in both arms. All
+comparisons use one worker and the same ABBA process order. The rate counts
+the union of independently checked relation keys across each arm and divides by all of
+that arm's charged time. Peak RSS is the maximum high-water reading for a
+pilot process, including its worker allocations and native verification.
+
+| Workload | Cold throughput change | Repeated throughput change | Repeated maximum RSS |
+| --- | ---: | ---: | ---: |
+| Registry S59 | +18.2% | +24.8% | 2,748 → 2,684 KiB |
+| S59 depth four, development 1 | +16.0% | +21.2% | 3,196 → 3,068 KiB |
+| S59 depth four, development 2 | +23.7% | +23.8% | 3,196 → 3,128 KiB |
+| S59 depth four, fresh 1 | +12.0% | +18.2% | 3,192 → 3,068 KiB |
+| S59 depth four, fresh 2 | +17.4% | +18.6% | 3,268 → 3,096 KiB |
+| P-521 general build | +4.6% | −5.7% | 7,428 → 7,200 KiB |
+
+On the repeated registry case, serial dispatch alone gave +27.4% and
+row-local reduction alone gave −2.9%. Both switches helped in the repeated
+depth-four development cases. Their combination reduced total solver time
+from 1,462 to 1,189 ms in the first depth-four case and from 1,426 to
+1,122 ms in the second. The associated rounded residual totals fell from
+432 to 327 ms and from 365 to 328 ms. P-521 verification took 211 ms on the
+combined control and 252 ms on the candidate, while the solver took 156
+and 144 ms respectively. These are local measurements. [pcc:unverified]
+
+All paired outputs preserved targets, solver counters, and signed relation
+keys across 11,424 attempts, of which 5,712 produced a relation that passed the group check.
+There were zero timeouts, resource exits, process failures or independent
+group-check failures. The maintained Rust replay test and both focused
+kernel tests passed. The P-521 checks exercise the same generic matrix
+path with a wider field backend. The isolation tool recorded no contention
+above its default CPU threshold. Host PSI was unavailable.
+
+The fixed-worker focused, validation, and P-521 per-process records and
+isolation receipts are in `reduction-focused-process-records.tar.xz`.
+Recompute the tables with the recorded process data.
+
+```sh
+tar -xJf reduction-focused-process-records.tar.xz
+jq -cs -f summarize_reduction.jq runs/focused-ablation/processes.jsonl
+```
+
+### Original frozen comparison
+
+The rebuilt general executable from
+`d73992506431d924af90b0b914cbb979a927b95b` matched the SHA-256 reported
+by the original frozen replay byte for byte.
+`581da4a159a6ac27f702cbb459c787b9e79ae559ad356de15ad7dbcf5f56485c`
+The only source patch adds the common signed group recovery and is included
+in the archive. The focused candidate's SHA-256 is
+`0e13c0fee5a9316811f727067ec658abab325fb0f4fd0014ff0381817e5366e2`.
+Its source is recorded in commit `9abd4c752ae81300f4e4d22eda19bee0c83af6db`.
+
+| Workload | Mode | Distinct relations/s | Throughput change | Peak RSS KiB | RSS reduction |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Registry S59 | Cold | 9.56 → 11.17 | +16.8% | 6,980 → 2,292 | 67.2% |
+| Registry S59 | Repeated | 5.29 → 6.80 | +28.5% | 7,392 → 2,684 | 63.7% |
+| Fresh depth four, seed 1 | Cold | 8.27 → 9.74 | +17.8% | 7,392 → 2,680 | 63.7% |
+| Fresh depth four, seed 1 | Repeated | 9.42 → 11.78 | +25.1% | 7,880 → 3,068 | 61.1% |
+| Fresh depth four, seed 2 | Cold | 8.32 → 9.88 | +18.8% | 7,516 → 2,684 | 64.3% |
+| Fresh depth four, seed 2 | Repeated | 7.74 → 9.67 | +25.0% | 7,872 → 3,068 | 61.0% |
+
+The table uses both switches on the focused candidate. The 15-round registry
+repeated comparison had a median paired throughput gain of 31.4%, and
+individual rounds ranged from +2.0% to +60.0%. The maximum difference
+between the two control invocations within a round was 102.6%. The two
+five-round validation cases had median repeated gains of 18.9% and 20.6%.
+Serial dispatch alone gave a 29.3% pooled registry repeated gain, with a
+28.4% median. Row-local reduction alone gave −1.4% pooled on that case.
+These are local development observations. [pcc:unverified]
+
+| Repeated workload | Total solver ms | Rounded residual ms | Reference oracle ms | Signed recovery ms |
+| --- | ---: | ---: | ---: | ---: |
+| Registry S59 | 305.76 → 138.87 | 1 → 0 | 104.77 → 91.15 | 2.44 → 2.31 |
+| Fresh depth four, seed 1 | 1,397.71 → 1,099.09 | 346 → 327 | 80.47 → 63.72 | 2.29 → 2.09 |
+| Fresh depth four, seed 2 | 1,431.81 → 1,159.59 | 402 → 335 | 66.18 → 67.96 | 2.20 → 1.97 |
+
+The focused build accounts for most of the RSS reduction. The same-binary
+ablation identifies single-worker dispatch as the main throughput gain on
+the registry case. Residual work remains the largest named matrix stage
+on the depth-four cases. Native verification, independent replay checks,
+and process overhead take a larger share in the registry case.
+
+The separate worker sweep pinned the process to CPUs 0 and 1 in both
+conditions and used alternating worker counts 1, 2, 2, 1. With both
+switches requested, registry repeated throughput fell 35.6% at two
+workers and peak RSS rose from 2,612 to 2,644 KiB. On the first depth-four
+development case, throughput fell 3.6% and peak RSS rose from 2,996 to
+3,384 KiB. Both fit below the 7,392 KiB observed frozen registry budget.
+Signed relation keys matched between worker counts. [pcc:unverified]
+
+The frozen and worker sweeps add 13,464 attempts, with 6,732
+relation-producing attempts and zero timeouts, resource exits, child
+failures, or failed group checks. Including the focused control profile,
+all runs cover 25,704 attempts and 12,852 relation-producing attempts.
+
+The frozen and worker per-process records, source patch, and isolation
+receipts are in `reduction-frozen-process-records.tar.xz`. Extract it in a
+fresh directory and use `summarize_reduction.jq` on
+`runs/frozen-registry/processes.jsonl` and
+`runs/frozen-validation/processes.jsonl`. Use `--rounds 15` for the registry
+comparison and five rounds with `reduction-validation.json` for the fresh
+seeds. The Cloud host had no PSI counters. The fixed-worker measurements
+used the repository's local isolation tool and carry no Iso Lab L2 admission.
+
+Sources checked include the generic tower solver's documented elimination
+order and the S59 storage and footprint experiments in #6265 and #6309.
+The shared research KB executable was unavailable on this host.
+
+The complete pilot output and trace capture is `s59-f4-complete-replay.tar.xz`
+with SHA-256
+`fa46cdb9d844918dfb1fc6eed8b420485316da6534f1f792ef37201d88a9533d`.
+The two smaller archives in this PR retain every process's status, signed
+relation keys, charged timing, RSS, and stage totals.

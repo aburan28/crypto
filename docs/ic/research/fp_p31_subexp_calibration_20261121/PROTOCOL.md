@@ -10,7 +10,7 @@ committed excerpt: [`CURVE.json`](CURVE.json).
 |:--|:--|
 | Calibration key | `prime/generated-31bit-2147483647` |
 | ICV1 slug | `icv1-fp31-tm3989-ae9db972` |
-| Legacy alias | `generated-31bit-2147483647` |
+| Legacy alias | `icv1-fp31-tm3989-ae9db972` |
 | `ic bench` | `--bits 31 --family p31-subexp` |
 
 Boundary native units in [`calibration.json`](../../calibration.json) for this

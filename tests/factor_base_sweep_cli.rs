@@ -114,7 +114,43 @@ fn binary_and_prime_probes_replay_and_resume_without_overwriting() {
         assert_eq!(result["trials"].as_array().unwrap().len(), 7);
         assert_eq!(result["trials"][0]["witness_verified"], true);
         assert!(result["certified_degree_of_regularity"].is_null());
+        assert!(result["total_cost_winner"].is_null());
         assert!(result["full_pipeline_speedup"].is_null());
+        assert_eq!(result["decomposition"]["attempts"], 6);
+        assert!(result["decomposition"]["success_probability"].is_number());
+        assert!(result["decomposition"]["raw_decomposition_count"].is_null());
+        assert!(result["trials"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|trial| trial["raw_decomposition_count"].is_null()));
+        assert!(
+            result["trials"][0]["polynomial_support"]["input_system"]["terms_total"].is_number()
+        );
+        assert!(result["trials"][0]["polynomial_support"]["before_weil_restriction"].is_null());
+        if prime {
+            assert!(result["trials"][0]["polynomial_support"]["after_weil_restriction"].is_null());
+        } else {
+            assert!(
+                result["trials"][0]["polynomial_support"]["after_weil_restriction"].is_object()
+            );
+        }
+        assert!(result["f4_matrix_work"]["matrix_events"].is_number());
+        assert!(result["f4_matrix_work"]["peak_memory_bytes"].is_null());
+        assert_eq!(result["relation_phase_work"]["complete"], false);
+        assert!(result["relation_phase_work"]["system_construction"].is_null());
+        assert!(result["relation_phase_work"]["root_extraction"].is_null());
+        assert!(result["relation_phase_work"]["inventory_lookups"].is_null());
+        assert!(result["relation_phase_work"]["verification_overhead"].is_null());
+        assert!(result["relation_phase_work"]["total_charged_work"].is_null());
+        assert!(
+            result["relation_phase_work"]["incremental_relation_rank_per_charged_work"].is_null()
+        );
+        assert_eq!(result["unpriced_native_operations_complete"], false);
+        assert!(result["promotion_rule"]
+            .as_str()
+            .unwrap()
+            .contains("total verified cost"));
         // The advisory degree-of-regularity forecast travels with the result,
         // every trial record carries its running view, the supervisor's
         // independent replay from the records matches the worker's copy, and
@@ -233,6 +269,7 @@ fn binary_and_prime_probes_replay_and_resume_without_overwriting() {
         assert!(events.contains("solve_begin"));
         assert!(events.contains("rolling_verified_per_second"));
         assert!(events.contains("observed_solving_degree"));
+        assert!(events.contains("\"nonzeros\""));
         assert!(events.contains("\"event\":\"forecast\""));
         assert!(events.contains("predicted_degree_of_regularity"));
         let resumed = call(&["run", "--out", dir.to_str().unwrap(), "--resume"]);

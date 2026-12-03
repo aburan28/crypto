@@ -96,6 +96,15 @@ and left unchanged, because the survey lands no measurement: `docs/index-calculu
 `docs/ic/progress-timeline.json`, `docs/ic-leaderboard.html`, `figures/`,
 `docs/performance-gains/`.
 
+## Addenda
+
+- [`ADDENDUM_lab_thesaurus_20261201.md`](ADDENDUM_lab_thesaurus_20261201.md): the workspace trunk's IC thesaurus
+  (2026-11-18) and the records it cites. It confirms the survey's alternatives verdicts, shows the
+  Coppersmith shortfall is 63× at feasible dimension (not 16×), closes the sublattice/Herrmann–May/
+  cuso-out-of-`M`/multi-polynomial variants by magnitude, adds the machine-checked arity closures and
+  Lemma T, and names the one open representation lead the survey missed (special-j solving degree,
+  card `backlog/XP-20261130-special-j-solving-degree`).
+
 ## What this report does not say
 
 - It does not certify any code. The Rust tools behind the recorded numbers were neither

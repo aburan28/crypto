@@ -1,0 +1,27 @@
+{
+  "schema": "lfd-pf-coupled-local-source-custody/v1",
+  "status": "source-drift-detected-post-run",
+  "intended_instrument_revision": "ea4004e1315fbad4264fcea2e5f89f181d0bb074",
+  "actual_checkout_revision_at_build": "60778cee781e9797d589cff8e07f8140018b93e3",
+  "binary_sha256": "54a4afce8aa64634c76ccfb7fc00673a880115c0da805a9089ab23bc72c5db0e",
+  "unchanged_files": {
+    "examples/lfd_pf_coupled_divisors.rs": "d2a3ef9ecd434f6ecfb867a3682eb9c9d66ffb48afd789a61cb862f4009cc61f",
+    "src/cryptanalysis/coupled_divisors_bench.rs": "dbcb2b3a0d2ac2b640c9ea6fae48c5a366f90be5ec42f5f64bd39ecb6ffef7f2",
+    "Cargo.lock": "192c1d7e8bf2c3bbfb084721d192a6ab08d86d67adbb452cc3f79cff70ccfec0"
+  },
+  "drifted_files": {
+    "src/cryptanalysis/f4_fp.rs": {
+      "intended_sha256": "23a0a81af9e21bdb4e4db2e2608a21976f455ea7aac61112870df01a80e5a6db",
+      "actual_sha256": "ff771ad75aa22ce0da9550694d58cff2d1e93ce002e9be3b207c6471657b40b6"
+    },
+    "src/cryptanalysis/glv_invariant_base.rs": {
+      "intended_sha256": "d17d5ddc89213f8f015d581567cffc07cd1f1d42f4c822c40d327d3c9fb46c75",
+      "actual_sha256": "7d2236716c3059af537b0d6a49f2f82c79857eda30efc180ffe2f6195947b046"
+    }
+  },
+  "intervening_solver_commit": "86eb305cd4",
+  "intervening_solver_change": "Account GLV root RNG events",
+  "impact": "The algebra and benchmark-specific code were unchanged, but the shared solve_visit root path gained accounting observer calls. Outputs are intended to be unchanged; timeout-bound wall behavior and exact source identity are not established for the frozen instrument.",
+  "admissibility": "The local panel is retained only as a source-drifted L0 diagnostic. It cannot support the frozen algorithmic or engineering gate and must not be represented as an exact execution of the intended instrument revision.",
+  "rerun": "No post-outcome rerun was performed."
+}

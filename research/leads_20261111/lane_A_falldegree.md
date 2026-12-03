@@ -15,7 +15,12 @@ Standing of everything below: `[pcc:unverified]`. No `pcc` claim exists for any 
 
 Repository (all read this session):
 - `research/lfd_lower_bound_20261111/NOTE.md` (whole), `emin.c` (whole), `run_emin.sh`, `emit_instance.py`, `selector_check.py` (head), `lfd_small.py` (`make_instance`), `out/c/emin_n25.jsonl`, `out/c/cert/*/log.txt` (all `rank` lines), `out/n13.txt`, `out/n15.txt`, `out/n15_kscan.txt`, `out/n17.txt`, `out/n19.txt`, `out/n21.txt`, `out/n19_pcc_ns.txt`.
-- `papers/ecdlp-index-calculus-treatise/sections/falldegree.tex` (lines 90-470), `.../prog_openproblems.tex` (whole), `.../figures/data-bin-fd-instances.json` (entries R23, R25, R35, R37, R39, T29, T31, T33, U35, P45a).
+- `papers/ecdlp-index-calculus-treatise/sections/falldegree.tex` (lines 90-470), `.../prog_openproblems.tex` (whole), `.../figures/data-bin-fd-instances.json` (the instance keys below, verbatim from that JSON file).
+
+  ```text
+  R23 R25 R35 R37 R39 T29 T31 T33 U35 P45a
+  ```
+
 - `research/lead_sweep_20261110/SWEEP_REPORT.md`; `PROTOCOL.md`/`RESULT.md` of `LEAD-ICE-descent-closure-degree-at-scale`, `LEAD-ICE-syzygy-cascade-signatures`, `LEAD-ICE-first-fall-degree-assumptions`, `LEAD-ICP-digit-presentation-solving-degree`, `LEAD-ICE-curve-presentation-invariance`, `LEAD-ICB-factor-base-subspace-choice`, `LEAD-ICE-chained-semaev-dreg-vs-semiregular`; `research/leads_20261111/EXISTING_LEADS.txt` (173 ids).
 - `AGENTS.md` sections "Preserve scope and report evidence", "Name the obstruction", "The rule: boundary, table, ratio", "Implementation language: no Python".
 

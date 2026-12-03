@@ -40,17 +40,21 @@ pub enum Relation {
     /// The same x-only relation with a hashed x-coordinate factor base
     /// `H(x) = alpha*x + beta mod s < tau`.
     XOnlyHash,
+    /// The x-only relation with the auxiliary difference point also drawn
+    /// from the small-x factor base (a three-term small-x relation).
+    XOnlySmallD,
 }
 
 impl Relation {
     /// Every relation, in report order.
-    pub const ALL: [Relation; 6] = [
+    pub const ALL: [Relation; 7] = [
         Relation::GroupLawHash,
         Relation::GroupLawSmallX,
         Relation::SemaevS3SmallX,
         Relation::ChainedS3SmallX,
         Relation::XOnlySmallX,
         Relation::XOnlyHash,
+        Relation::XOnlySmallD,
     ];
 
     /// Stable name.
@@ -62,6 +66,7 @@ impl Relation {
             Self::ChainedS3SmallX => "chained-s3-smallx",
             Self::XOnlySmallX => "xonly-smallx",
             Self::XOnlyHash => "xonly-hash",
+            Self::XOnlySmallD => "xonly-smalld",
         }
     }
 
@@ -294,6 +299,28 @@ pub fn xonly_small_x(
     multiplier: Multiplier,
     meter: &mut Meter,
 ) -> Result<Network> {
+    xonly_small(curve, low_bits, target, multiplier, false, meter)
+}
+
+/// `xonly_small_x` with the difference point also in the small-x base.
+pub fn xonly_small_d(
+    curve: &Curve,
+    low_bits: usize,
+    target: &Point,
+    multiplier: Multiplier,
+    meter: &mut Meter,
+) -> Result<Network> {
+    xonly_small(curve, low_bits, target, multiplier, true, meter)
+}
+
+fn xonly_small(
+    curve: &Curve,
+    low_bits: usize,
+    target: &Point,
+    multiplier: Multiplier,
+    small_difference: bool,
+    meter: &mut Meter,
+) -> Result<Network> {
     if !curve.in_subgroup(target, meter)? {
         return Err(invalid("target outside the subgroup"));
     }
@@ -302,7 +329,11 @@ pub fn xonly_small_x(
     encoder.set_multiplier(multiplier);
     let a1 = encoder.input_point_small_x(curve, low_bits, meter)?;
     let a2 = encoder.input_point_small_x(curve, low_bits, meter)?;
-    let difference = encoder.input_point(curve, false, meter)?;
+    let difference = if small_difference {
+        encoder.input_point_small_x(curve, low_bits, meter)?
+    } else {
+        encoder.input_point(curve, false, meter)?
+    };
     let xr = match target {
         Point::Affine { x, .. } => x,
         Point::Infinity => return Err(invalid("target must be affine")),
@@ -344,6 +375,7 @@ pub fn build(
         Relation::ChainedS3SmallX => chained_s3_small_x(curve, low_bits, target, multiplier, meter),
         Relation::XOnlySmallX => xonly_small_x(curve, low_bits, target, multiplier, meter),
         Relation::XOnlyHash => xonly_hash(curve, target, multiplier, meter),
+        Relation::XOnlySmallD => xonly_small_d(curve, low_bits, target, multiplier, meter),
     }
 }
 

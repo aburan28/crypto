@@ -650,12 +650,32 @@ and instantiates the generic endpoint-fiber theorem at those arrays, giving
 total mass `2M`. `PacketAssignmentArtifact.lean` then imports one native packet
 owner per edge, aligns the packet and group artifacts internally, preserves
 exact typed ownership, and instantiates the complete packet/group child-family
-factorization at those functions. Packet entry values, coefficient values,
-complete child tensors, and the external contraction theorem are still not
-refined by these compact artifacts. The remaining gap is the code-to-model
-link from concrete Rust Cauchy modes and child arrays to
-these typed inputs, rather than the finite rearrangement, child-interface,
-shift, cutoff, or geometric-series algebra itself.
+factorization at those functions. `PacketLayoutArtifact.lean` additionally
+imports the exact native slot of every edge and all packet lengths, aligns them
+with ownership, checks slot bounds and unique `(packet,slot)` positions, and
+preserves the typed slot coordinate. `PacketTableOrderArtifact.lean` then
+imports all `2M` endpoint incidences in the native group-major, packet-major,
+row-then-column slot order, aligns each record with those group and layout
+arrays, checks canonical local positions and distinct bounded incidence codes,
+and preserves complete order through a checked bundle importer.
+`PacketTableKeyArtifact.lean` imports the complete coefficient-tuple array and
+canonical tuple/group/packet key schedule, recomputes each incidence arity,
+and checks exactly `2^arity` masks. `PacketTableValueArtifact.lean` imports all
+entry coordinates as fixed-width 32-bit limbs, aligns the total value count
+with those masks, and checks exact degree and precision bounds. Equality of
+those imported values with the formal packet polynomial is now isolated by
+`PacketPolynomialDataArtifact.lean`. Its native counterpart exports every
+packet weight matrix, ordered mode header, mode-row extension element, and
+mode-column scalar as fixed-width limbs. The checked joint importer aligns
+degree, precision, packet/mode counts and matrix size with the preceding value
+bundle, recounts row and column records, rejects duplicate `(mode,slot)` keys,
+and replays occupied-slot plus left-target/right-source group placement. It
+still does not evaluate the polynomial or prove equality. Complete child
+tensors and the external contraction theorem are also not refined by these
+compact artifacts. The remaining gap is the code-to-model semantic link from
+these now-typed concrete coefficients to the formal row-choice polynomial and
+then to child tensors, rather than an unbound input array, finite
+rearrangement, child-interface, shift, cutoff, or geometric-series algebra.
 `[pcc:unverified]`
 
 The scalar half of that link now has a typed native witness. The standalone
