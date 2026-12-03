@@ -84,7 +84,11 @@ struct Point {
 
 impl Point {
     fn inf() -> Self {
-        Point { x: 0, y: 0, inf: true }
+        Point {
+            x: 0,
+            y: 0,
+            inf: true,
+        }
     }
     fn new(x: u64, y: u64) -> Self {
         Point { x, y, inf: false }
@@ -107,12 +111,20 @@ impl Curve {
         (v + mulmod(self.a, self.a, self.p)) % self.p
     }
     fn neg(&self, p: Point) -> Point {
-        if p.inf { p } else { Point::new(p.x, (self.p - p.y) % self.p) }
+        if p.inf {
+            p
+        } else {
+            Point::new(p.x, (self.p - p.y) % self.p)
+        }
     }
     fn add(&self, p: Point, q: Point) -> Point {
         let m = self.p;
-        if p.inf { return q; }
-        if q.inf { return p; }
+        if p.inf {
+            return q;
+        }
+        if q.inf {
+            return p;
+        }
         if p.x == q.x {
             if (p.y + q.y) % m == 0 {
                 return Point::inf();
@@ -146,13 +158,17 @@ fn main() {
     assert_eq!((w * w % p + w + 1) % p, 0, "w^2 + w + 1 = 0");
 
     let phi = |pt: Point| -> Option<u64> {
-        if pt.inf { return None; }
+        if pt.inf {
+            return None;
+        }
         let line = (pt.x + 3 * a) % p;
         let iy = mulmod(i, line, p);
         let sy = mulmod(s, pt.y, p);
         let num = (sy + iy) % p;
         let den = (p - sy + iy) % p;
-        if den == 0 { return None; }
+        if den == 0 {
+            return None;
+        }
         Some(mulmod(num, invmod(den, p), p))
     };
 
@@ -160,7 +176,9 @@ fn main() {
     let t = Point::new(0, a);
     let mut rng: u64 = 0x9e3779b97f4a7c15 ^ p ^ (a << 32);
     let mut next = || {
-        rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        rng = rng
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         rng >> 11
     };
     let random_point = |next: &mut dyn FnMut() -> u64| -> Option<Point> {
@@ -178,7 +196,11 @@ fn main() {
         if let Some(pt) = random_point(&mut next) {
             let lhs = phi(curve.add(pt, t));
             let rhs = phi(pt).map(|v| mulmod(w, v, p));
-            if lhs == rhs { ok += 1; } else { bad += 1; }
+            if lhs == rhs {
+                ok += 1;
+            } else {
+                bad += 1;
+            }
         }
     }
     println!("p={p} a={a} w={w} equivariance ok/bad {ok}/{bad}");
@@ -200,12 +222,27 @@ fn main() {
     let mut tries = 0usize;
     while rows.len() < want && tries < 200000 {
         tries += 1;
-        let p1 = match random_point(&mut next) { Some(x) => x, None => continue };
-        let p2 = match random_point(&mut next) { Some(x) => x, None => continue };
-        let a1 = match phi(p1) { Some(x) => x, None => continue };
-        let a2 = match phi(p2) { Some(x) => x, None => continue };
+        let p1 = match random_point(&mut next) {
+            Some(x) => x,
+            None => continue,
+        };
+        let p2 = match random_point(&mut next) {
+            Some(x) => x,
+            None => continue,
+        };
+        let a1 = match phi(p1) {
+            Some(x) => x,
+            None => continue,
+        };
+        let a2 = match phi(p2) {
+            Some(x) => x,
+            None => continue,
+        };
         let p3 = curve.neg(curve.add(p1, p2));
-        let a3 = match phi(p3) { Some(x) => x, None => continue };
+        let a3 = match phi(p3) {
+            Some(x) => x,
+            None => continue,
+        };
         let a13 = powmod(a1, 3, p);
         let a23 = powmod(a2, 3, p);
         let a33 = powmod(a3, 3, p);
@@ -215,9 +252,15 @@ fn main() {
         let mut row = Vec::with_capacity(cols);
         for &(al, be, ga) in &monos {
             let mut v = 1u64;
-            if al > 0 { v = mulmod(v, powmod(s1, al as u64, p), p); }
-            if be > 0 { v = mulmod(v, powmod(s2, be as u64, p), p); }
-            if ga > 0 { v = mulmod(v, powmod(e3, ga as u64, p), p); }
+            if al > 0 {
+                v = mulmod(v, powmod(s1, al as u64, p), p);
+            }
+            if be > 0 {
+                v = mulmod(v, powmod(s2, be as u64, p), p);
+            }
+            if ga > 0 {
+                v = mulmod(v, powmod(e3, ga as u64, p), p);
+            }
             row.push(v);
         }
         rows.push(row);
@@ -231,11 +274,17 @@ fn main() {
     let mut r = 0usize;
     for c in 0..cols {
         let mut piv = r;
-        while piv < nrows && mat[piv][c] == 0 { piv += 1; }
-        if piv == nrows { continue; }
+        while piv < nrows && mat[piv][c] == 0 {
+            piv += 1;
+        }
+        if piv == nrows {
+            continue;
+        }
         mat.swap(r, piv);
         let inv = invmod(mat[r][c], p);
-        for k in c..cols { mat[r][k] = mulmod(mat[r][k], inv, p); }
+        for k in c..cols {
+            mat[r][k] = mulmod(mat[r][k], inv, p);
+        }
         for i in 0..nrows {
             if i != r && mat[i][c] != 0 {
                 let f = mat[i][c];
@@ -246,10 +295,17 @@ fn main() {
         }
         pivots.push(c);
         r += 1;
-        if r == nrows { break; }
+        if r == nrows {
+            break;
+        }
     }
     let free: Vec<usize> = (0..cols).filter(|c| !pivots.contains(c)).collect();
-    println!("rank {} free {} (nullity {})", pivots.len(), free.len(), free.len());
+    println!(
+        "rank {} free {} (nullity {})",
+        pivots.len(),
+        free.len(),
+        free.len()
+    );
     if free.len() != 1 {
         println!("expected nullity 1");
         return;
@@ -261,8 +317,12 @@ fn main() {
     for (idx, &pc) in pivots.iter().enumerate() {
         coef[pc] = (p - mat[idx][f]) % p;
     }
-    let nz: Vec<((u32, u32, u32), u64)> = monos.iter().cloned().zip(coef.iter().cloned())
-        .filter(|(_, c)| *c != 0).collect();
+    let nz: Vec<((u32, u32, u32), u64)> = monos
+        .iter()
+        .cloned()
+        .zip(coef.iter().cloned())
+        .filter(|(_, c)| *c != 0)
+        .collect();
     println!("P_{{phi,3}} terms={} support:", nz.len());
     for ((al, be, ga), _c) in &nz {
         print!("(s1^{} s2^{} e3^{}) ", al, be, ga);
