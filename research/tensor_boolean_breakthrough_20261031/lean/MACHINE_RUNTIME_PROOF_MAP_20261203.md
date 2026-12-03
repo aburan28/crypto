@@ -164,3 +164,12 @@ Six new declarations passed default-limit Lean and standard-axiom checks. Attach
 runtimeMbnCmd copies the supplied top width from12 to40, zeroes310, runs the arithmetic-only mlog loop, and computes2*(scalar0+scalar310+4)+1 into13. runtimeMbnCmd_spec proves the exact original formula, array/frame preservation and cost <=loopcost+12*mlogN+10*inputlength+104. edge_runtimeMbnCmd_spec identifies the result with (edgeFamily r).mbn K0u (ellOf L) L and substitutes the polynomial loop/accumulator bounds for every r<=n,L<=10n.
 
 Both new endpoints passed standard-axiom checks at default limits; inherited six arithmetic-loop endpoints also checked. Evidence/runtime-mbn-20261203.lean.txt/.json records exact source and receipt, isolated outside2999audit. Preserves all scalars below1000 except13,40,43,44,45,101,306,310, including0,5,6,11,12,307,913. Incoming length0, depth307 and family top width12 remain supplied. This charges loop initialization/final arithmetic, not upstream input acquisition. Full exponent/schedule composition and bit transport remain open.
+
+
+## Fixed runtime level exponent, without supplied log budget
+
+The existing exact log2E has polynomial source cost in its numeric argument. Since the existing weighted-chain and modulus bounds give a polynomial numeric envelope at every bounded ECDLP chain position, the new fixed evaluator can use log2E directly. This removes budget913 as a requirement for this route; the earlier budgeted-log component remains valid.
+
+runtimeLevelE computes next width and logarithm through existing arithmetic primitives, then the original eLev formula with runtime K43,G44,width40,mb13. runtimeLevelCmd_spec proves exact output312, preservation of every other scalar below1000 and arrays, and polynomial source cost. For inputs <=R, use S=64*(R+1)^6+16R+132+R and cost<=(64*(512*(S+1)^6+1)^3)^dp(runtimeLevelE); expression depth is fixed. edge_runtimeLevelCmd_cost discharges the input envelope for every j<=ellOf L, r<=n,L<=10n, using R=W+B+2J+64 and the existing polynomial J,W,B bounds.
+
+Nine declarations passed default-limit Lean with standard axioms. Evidence/runtime-level-20261203.lean.txt/.json contains source/receipt, isolated outside2999audit. The fixed running-maximum chain loop and its state invariant remain to be composed; no claim that chainMax or the complete exponent evaluator has yet been replaced. Input preparation and bit-machine cost also remain separate.
