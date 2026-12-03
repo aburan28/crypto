@@ -57,3 +57,38 @@ Axiom audit: `[propext, Classical.choice, Quot.sound]` — no `sorryAx`.
 Reproduce with `lake env lean RectangleLemma.lean` inside a project carrying
 Mathlib. With support `s = |X| + |Y|` this is `|C| ≤ k s^2 / 4`, the bound
 that forces a side with `≥ n/3` gates to have support `≥ 2√(n/(3k))`.
+
+## Appendix H (2026-12-02): the separator-rank technique, and its cap
+
+**The bound.** In a tree decomposition, a bag `S` splits the variables into
+`A, B`; the relation matrix satisfies
+`M[α, β] = Σ_{s ∈ 2^S} F_A(α, s) · F_B(β, s)`, a sum of at most `2^{|S|}`
+rank-one terms, so `rank M ≤ 2^{|S|}` and `tw ≥ log2 rank M`.
+
+**The universal relation (target free) gives a new bound.** Take the relation
+`R = P1 + P2` with the target `R` as a variable. Every solution determines
+both operands and all intermediate values, and the witness determines the
+inputs, so the projected solution matrix has rank `2^{max(|I_A|, |I_B|)}`
+(rows indexed by the input bits on one side; each column admits at most one
+row). Hence `|S| ≥ max(|I_A|, |I_B|) ≥ (b − |I_S|)/2`, and since
+`|I_S| ≤ |S|`, **`3 |S| ≥ b`, i.e. `tw ≥ b/3`.** This is strictly stronger
+than the `b/4` floor, for the universal object.
+
+**The cap on the fixed-target object.** For the oracle, `R` is a constant: the
+solution set is a single pair, the matrix has `O(1)` ones, and `rank M = O(1)`
+— the bound is vacuous. This is the fourth technique to be capped on the
+fixed-target relation, and the cap is the same phenomenon in a new guise: the
+target-fixed relation is sparse, so every partition-based invariant sees a
+tiny matrix.
+
+Technique summary for the fixed-target relation:
+
+| technique | best bound | capped by |
+|---|---|---|
+| fooling set / protocol | `b/4` | `min(|I_A|,|I_B|) ≤ b/2` (input split), protocol factor 2 |
+| support / size (rectangle) | `b/3` | support `≤ b`, plus the `1/3` from `3t ≥ s` |
+| bramble / minor | — | universal input hitters; colliding paths |
+| separator rank | vacuous | fixed-target sparsity (`rank = O(1)`) |
+
+For the *universal* relation the rank technique gives the campaign's best
+rigorous bound: **`tw ≥ b/3`**.
