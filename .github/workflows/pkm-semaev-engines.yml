@@ -15,6 +15,12 @@ on:
       - 'src/cryptanalysis/ic_framework/pkm_semaev.rs'
       - '.github/workflows/pkm-semaev-engines.yml'
   workflow_dispatch:
+    inputs:
+      prescreen_development:
+        description: Run the frozen seed-20261185 exact-prescreen development cell
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -57,3 +63,38 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Engines agree with the grid; Karatsuba equals schoolbook
         run: cargo test --release --locked --lib pkm_semaev::tests -- --test-threads=2
+      - name: Build the frozen exact-prescreen development binary
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.prescreen_development }}
+        run: cargo build --release --locked --example pkm_groebner_prescreen --no-default-features
+      - name: Run the frozen exact-prescreen development cell
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.prescreen_development }}
+        env:
+          RAYON_NUM_THREADS: '4'
+          PKM_INSTANCE_SEED: '20261185'
+          PKM_E2E_PAIRS: '1'
+          PKM_MAX_F4_RATIO: '0.5'
+          PKM_MAX_E2E_GAE_RATIO: '0.5'
+        run: |
+          set -euo pipefail
+          mkdir -p prescreen-development
+          git rev-parse HEAD > prescreen-development/source-revision.txt
+          sha256sum Cargo.lock target/release/examples/pkm_groebner_prescreen > prescreen-development/source-hashes.txt
+          uname -a > prescreen-development/host.txt
+          lscpu >> prescreen-development/host.txt
+          set +e
+          /usr/bin/time -v timeout --kill-after=5 240 \
+            target/release/examples/pkm_groebner_prescreen \
+            > prescreen-development/result.json \
+            2> prescreen-development/stderr.txt
+          status=$?
+          set -e
+          echo "$status" > prescreen-development/exit-status.txt
+          test "$status" -eq 0
+      - name: Retain exact-prescreen development success or failure
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.prescreen_development }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pkm-prescreen-development-${{ github.run_id }}-${{ github.run_attempt }}
+          path: prescreen-development/
+          if-no-files-found: error
+          retention-days: 30
