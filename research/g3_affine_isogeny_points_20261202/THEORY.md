@@ -21,7 +21,7 @@ subgroup `G ⊂ J(F_q)` of order `r`, the cost (`log_q`) of the discrete log is:
 |:--|:--:|:--|
 | Pollard rho on `J` | 3/2 | generic floor `[lit]` |
 | GTTD double-large-prime index calculus (`C` hyperelliptic) | 4/3 | `[lit]` Gaudry–Thomé–Thériault–Diem 2007; already beats rho |
-| Diem line-sieve index calculus on a **plane quartic** | 1 | `[lit]` Diem 2006: degree-`d` plane model gives `2 − 2/(d−2)`, so `d=4 ⇒ 1` |
+| Diem line-sieve index calculus on a **plane quartic** | 1 | `[lit]` Diem, "On the discrete logarithm problem for plane curves" (JTNB 2013): degree-`d` plane model gives `2 − 2/(d−2)`, so `d=4 ⇒ 1`, proven under the hypothesis that some line splits completely into distinct rational points (see `LITERATURE_CHECK.md`, `ERRATA.md` E2) |
 | Smith (2,2,2)-isogeny `J(C) → Jac(X)` (pair/tractable kernel) | 4/3 → 1 | `[lit]` Smith 2008/2009; realised over `F_q` by the trigonal construction; density ≈ **18.57 %** of genus-3 hyperelliptic curves |
 | **affine-type (2,2,2)-isogeny** [this lab] | 4/3 → 1 (target) | model built over `F_p`; coverage ≈ **75.8 %** of prime-order curves; **map on points open** |
 
@@ -36,7 +36,7 @@ all `[pcc:unverified]`:
 - `[exact_computation]` For `≈ 51.6 %` of affine codomains `B = J/K`, `B` is the
   Jacobian of a **plane quartic `X` over `F_p`** (not its quadratic twist); the
   per-kernel outcome is a coin flip decided by whether `χ_18(B)` is a square in
-  `F_p^*` (Lachaud–Ritzenthaler–Zykin). Because the two kernels are independent,
+  `F_p^*` (Lachaud–Ritzenthaler–Zykin over subfields of C; Ritzenthaler, arXiv 0901.2920, Prop 2.3, for finite fields). Because the two kernels are independent,
   **≈ 75.8 % [0.727, 0.786]** of prime-order curves have `≥ 1` kernel whose
   codomain is a genuine `F_p` plane-quartic Jacobian.
 - `[exact_computation]` The explicit `F_p` plane-quartic **model** `X` was built
