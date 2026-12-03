@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Complete the checkpoint-admitted native/external CAS basis-equality replay for the coordinate-degree study (solver-free exporter and shared input inventory landed in PR #6658; focused compile/Clippy validation passed; full native unit tests and solver replay remain pending).
+- [ ] Decode prepared binary point output as a group sum (Codex, started 2026-12-03, branch codex/ecdlp-point-record-20261203) PR #6669.
 
 - [ ] Verify binary execution of complete point addition (Codex, started 2026-12-03, branch codex/ecdlp-point-binary-20261203) PR #6665.
 
@@ -106,7 +106,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [x] Graph-IC relation collection, round 3: the line sieve (about 38% of post-frobsplit collection cost): operation breakdown, find and test a counted saving (claude, done 2026-12-02): invtab, an inverse table in the sieve, R_relations 0.876 REDUCES, identity on 128 targets, E2E distance to rho 0.0144 registered [pcc:unverified]; research/extension_ic_graph_20261115/leads-20261118/invtab/runs
 - [x] Graph-IC relation collection, round 4: the line sieve's forward-difference additions (about 30% of the t0000 sieve profile): find and test a counted saving (claude, done 2026-12-02): fdsq, advance A1' instead of w*A1'^2, R_relations 0.962 REDUCES, identity on 128 targets, CPU 0.963, E2E distance to rho 0.0141 registered [pcc:unverified]; research/extension_ic_graph_20261115/leads-20261118/fdsq/runs
 - [x] Graph-IC linear algebra, round 1 (about 20% of the end-to-end counted cost after fdsq): operation breakdown, find and test a counted saving (claude, started 2026-12-02, branch aburan28/charming-clarke-qfc2gp). Done: lasmall, R_linear_algebra 0.235 [pcc:unverified], `research/extension_ic_graph_20261115/leads-20261118/lasmall/runs/`
-- [ ] Graph-IC relation collection, round 5 (about 67% of the end-to-end counted cost after lasmall): fresh operation breakdown of the relations phase, find and test a counted saving (claude, started 2026-12-02, branch aburan28/charming-clarke-qfc2gp)
+- [x] Graph-IC relation collection, round 5 (about 67% of the end-to-end counted cost after lasmall): fresh operation breakdown of the relations phase, find and test a counted saving (claude, started 2026-12-02, branch aburan28/charming-clarke-qfc2gp; done 2026-12-03: divlead R_relations 0.946, REDUCES [pcc:unverified], `research/extension_ic_graph_20261115/leads-20261118/divlead/runs/`)
 
 - [x] Bound the exact canonical coverage draw allowance on the production schedule, including growing density loss (Codex, 2026-12-01, branch codex/ecdlp-relation-search-20261201, registration PR #6415; implementation PR #6426).
 
