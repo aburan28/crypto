@@ -287,3 +287,14 @@ All results are [pcc:unverified].
   - Distance to rho at p1511: 0.0065 registered, 0.0104 Karatsuba. Lower bounds; §5a forbids ranking.
 - **Reading:** on p = 383–1511, no phase grows faster than l^(1/3) once the polylogarithmic mod-l width is removed [pcc:unverified]. In bitops, linear algebra is 0.036 above it.
 - **Next levers:** extend the ladder to p = 1777 and 2027 (the u64 limit on l; about 9–12 GB per run, so the host must be otherwise idle), and cut the descent and relations constants.
+
+## Round 8 (2026-12-03): fqkara, Karatsuba products in F_{p²} and F_{p⁶}
+
+All results are [pcc:unverified].
+
+- [fqkara/runs](fqkara/runs/README.md): a frozen, identity-preserving change on top of quadtab.
+  - F_{p²} products take four F_p products instead of five, and squares use a dedicated formula. F_{p⁶} products take six F_{p²} products instead of nine.
+  - On the same 128 targets, every output and every rank check is identical (IDENTITY, RANK, PC1 and PC0 pass).
+  - **R_relations = 0.980 (95% 0.9799–0.9803): REDUCES.** Front 0.982, end to end with the L1+C1 descent 0.987. Indicative CPU 1.023: in native time, the extra additions offset the saved products on this host.
+  - Relations against the original frozen pipeline: 0.514.
+- **End to end (post hoc):** 1.677e12 mean bitops (0.391 of the original baseline). Distance to rho at w = 0 is 0.0108 registered and 0.0171 Karatsuba model (like for like on the tower arithmetic). Lower bounds; §5a forbids ranking.
