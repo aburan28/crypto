@@ -6,6 +6,7 @@
 //!       G1: every recorded `val` equals the native value; G2: value lies in F_p; G4: the value is
 //!       invariant under new fourth-root choices, zeta8 power 3 and another sigma; plus the native
 //!       label counts against the recorded ones.
+mod census;
 mod field;
 mod json;
 
@@ -343,6 +344,138 @@ fn g1(args: &[String]) {
     }
 }
 
+
+// ---------------------------------------------------------------- counting gate and census
+
+/// G5: the native counter reproduces the recorded nJ and charpoly entries of every recorded curve.
+fn count_check(args: &[String]) {
+    let data = fs::read_to_string(arg(args, "--data")).expect("read data");
+    let mut seen: BTreeMap<(u64, Vec<i64>), (i64, Vec<i64>)> = BTreeMap::new();
+    for line in data.lines() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let row = json::parse(line);
+        if let Some(J::Str(a)) = row.get("arm") {
+            if a != "main" {
+                continue;
+            }
+        }
+        let p = row.get("p").unwrap().i64() as u64;
+        let f: Vec<i64> = row.get("f").unwrap().arr().iter().map(|x| x.i64()).collect();
+        let nj = row.get("nJ").unwrap().i64();
+        let pp: Vec<i64> = row.get("P").unwrap().arr().iter().map(|x| x.i64()).collect();
+        seen.insert((p, f), (nj, pp));
+    }
+    let (mut ok, mut bad, mut irreducible_ok) = (0, 0, 0);
+    for ((p, f), (nj, pp)) in &seen {
+        let n = [census::count_k1(f, *p) as i128, census::count_k2(f, *p) as i128, census::count_k3(f, *p) as i128];
+        let cp = census::charpoly(*p as i128, n);
+        let good = cp.integral && cp.weil_ok && cp.order == *nj as i128 && cp.e1 == -(pp[5] as i128) && cp.e2 == pp[4] as i128 && cp.e3 == -(pp[3] as i128);
+        if census::is_irreducible_septic(f, *p) {
+            irreducible_ok += 1;
+        }
+        if good {
+            ok += 1;
+        } else {
+            bad += 1;
+            println!("COUNT MISMATCH p={p} f={f:?}: native order {} recorded {nj}", cp.order);
+        }
+    }
+    println!("G5 count-check: {} distinct curves, native counts reproduce recorded nJ and charpoly on {ok}, mismatches {bad}; recorded septics passing the native irreducibility test {irreducible_ok}", seen.len());
+    if bad > 0 || irreducible_ok != seen.len() {
+        std::process::exit(1);
+    }
+}
+
+fn census_cmd(args: &[String]) {
+    let fm = load_formula(&arg(args, "--formula"));
+    let primes: Vec<u64> = arg(args, "--primes").split(',').map(|x| x.parse().unwrap()).collect();
+    let curves: usize = arg(args, "--curves").parse().unwrap();
+    let seed: u64 = arg(args, "--seed").parse().unwrap();
+    let out = arg(args, "--out");
+    let perms = permutations8();
+    let tab = sigma_table(&fm.l_subsets, &perms);
+    let perm = [1usize, 2, 3, 4, 5, 6, 0, 7];
+    let mut stab: Vec<Vec<Vec<usize>>> = tab
+        .keys()
+        .filter(|k| {
+            let img: Vec<Vec<usize>> = k.iter().map(|s| s.iter().map(|&i| perm[i]).collect()).collect();
+            lag_key(&img) == **k
+        })
+        .cloned()
+        .collect();
+    stab.sort();
+    assert!(stab.len() == 2, "expected 2 Frobenius-stable affine Lagrangians, got {}", stab.len());
+    let started = std::time::Instant::now();
+    let lines: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+    std::thread::scope(|sc| {
+        for &p in &primes {
+            let fm = &fm;
+            let tab = &tab;
+            let stab = &stab;
+            let lines = &lines;
+            sc.spawn(move || {
+                let mut grng = Rng(seed.wrapping_add(1_000_003u64.wrapping_mul(p)));
+                let mut got = 0usize;
+                let mut draws = 0usize;
+                while got < curves {
+                    let f = census::random_irreducible_septic(&mut grng, p);
+                    draws += 1;
+                    let n = [census::count_k1(&f, p) as i128, census::count_k2(&f, p) as i128, census::count_k3(&f, p) as i128];
+                    let cp = census::charpoly(p as i128, n);
+                    assert!(cp.integral && cp.weil_ok, "charpoly gate failed p={p} f={f:?}");
+                    if !census::is_prime(cp.order) {
+                        continue;
+                    }
+                    got += 1;
+                    let mut trng = Rng(seed.wrapping_add(7u64.wrapping_mul(p)).wrapping_add(got as u64 * 1_000_000_007));
+                    let tw = Tower::new(p, &f, &mut trng);
+                    let kb = tw.kb();
+                    let mut z = kb.zero();
+                    z[1] = 1;
+                    let mut roots = vec![z];
+                    for _ in 0..6 {
+                        let l = *roots.last().unwrap();
+                        roots.push(kb.pow(&l, p as u128));
+                    }
+                    let t = trng.below(p) as i64;
+                    let c = (f.iter().rev().fold(0i128, |a, co| (a * t as i128 + *co as i128) % p as i128)) as i64;
+                    let mut us: Vec<K> = roots.iter().map(|r| kb.inv(&kb.sub(r, &kb.c(t)))).collect();
+                    us.push(kb.zero());
+                    let mut ks = Vec::new();
+                    for (li, key) in stab.iter().enumerate() {
+                        let sig = tab[key][0];
+                        let es: Vec<K> = (0..8).map(|i| us[sig[i]]).collect();
+                        let v = eval_formula(&tw, fm, &es, Some(&mut trng), 1);
+                        let x = in_fp(&tw, &v);
+                        // A/A on every curve: a second evaluation with new root choices
+                        let v2 = eval_formula(&tw, fm, &es, Some(&mut trng), 1);
+                        let aa = v2 == v;
+                        let label = match x {
+                            None => "none".to_string(),
+                            Some(0) => "degenerate".to_string(),
+                            Some(xv) => if legendre(-1, p) * legendre(c, p) * legendre(xv, p) == 1 { "jac".into() } else { "twist".into() },
+                        };
+                        ks.push(format!("{{\"L\": {li}, \"val\": {}, \"aa\": {aa}, \"label\": \"{label}\"}}", x.map(|v| v.to_string()).unwrap_or("null".into())));
+                    }
+                    let fs = f.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(", ");
+                    let line = format!(
+                        "{{\"p\": {p}, \"curve\": {got}, \"draw\": {draws}, \"f\": [{fs}], \"N\": [{}, {}, {}], \"nJ\": {}, \"t\": {t}, \"c\": {c}, \"kernels\": [{}]}}",
+                        n[0], n[1], n[2], cp.order, ks.join(", ")
+                    );
+                    lines.lock().unwrap().push(line);
+                    eprintln!("p={p} curve {got}/{curves} (draws {draws})");
+                }
+            });
+        }
+    });
+    let mut v = lines.into_inner().unwrap();
+    v.sort();
+    fs::write(&out, v.join("\n") + "\n").expect("write census");
+    println!("census wrote {} rows to {out} in {:.1}s", v.len(), started.elapsed().as_secs_f64());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -384,6 +517,8 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(|s| s.as_str()) {
         Some("g1") => g1(&args),
+        Some("count-check") => count_check(&args),
+        Some("census") => census_cmd(&args),
         _ => {
             eprintln!("usage: chi18 g1 --data <main.jsonl> --formula <f_001000.json> --out <result.json>");
             std::process::exit(2);
