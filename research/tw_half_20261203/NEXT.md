@@ -1,21 +1,16 @@
 # NEXT — tw >= b/2 campaign
 
-1. [DONE] Rank/lopsided arithmetic; Lean audit clean (`Lopsided.lean`).
-2. [DONE] Range bound: `iB + t >= R`; closes the `iB < R/2` half
-   (`RANGE.md`, corrected).
-3. [DONE] Summary injection lemma: `t >= iA`; the strong summary bound is
-   false without an arithmetic-width clause (`SUMMARY.md`).
-4. [DONE] Separator audit at b=8 (`SEPARATOR_AUDIT.md`): every balanced
-   min-fill bag has `iS = 0`; the small bags put all interface bits on one
-   side. xonly has `t = 5 < B/2 = 12` but is the sparse fixed-target case;
-   semaev t=5 > 4 and s3-universal t=5 > 4.5. Max bags 74/79/81, so the
-   actual tw is far above B/2; the arithmetic sub-circuit dominates.
-5. [TOP] Arithmetic width: prove the B-side group-law multiplication has
-   width `>= B/2`, or find an encoding/decomposition with max bag `< B/2`
-   (which would refute). Concrete: run the audit at b=12 across all
-   relations and multipliers; use the lower bounds to bracket the exact tw.
-   If every max bag is `>= B/2`, that is not a proof (upper bounds), so the
-   proof must be the arithmetic-width lower bound; if a max bag is `< B/2`,
-   inspect it as a counterexample.
-6. Fallback: extend the b/4 product floor to the partial-input group-law
-   subcircuit (the route listed in `SUMMARY.md`).
+1. [DONE] Rank/lopsided arithmetic; range bound; summary injection; separator
+   audit at b=8/12. The lopsided escape is input-unbalanced bags / sparse
+   fixed-target relations, not iS>0.
+2. [DONE] Fixed-bipartition proof (`FIXED_BIPARTITION.md`): fix A = P1,
+   B = (P2,P3). Every tree decomposition has a bag separating A and B; the
+   solution matrix has rank |FB| = 2^{b/2}; rank <= 2^{bag} gives
+   tw >= b/2. The small input-unbalanced bags do not separate A and B, so
+   the escape is impossible. Rank verified at b=8/10/12 (point 18/18, 64/64;
+   x-only 9/9, 18/18, 32/32). Lean `rank_bag_lower`, audit clean.
+3. Scope: the compute/function model. The fixed-target predicate has rank 1
+   and remains outside the theorem (prior uniform circuit lower bound).
+4. Remaining refinement: prove the row independence for a general
+   small-x point factor base (a translate-intersection parity statement), and
+   pin the additive constant from the factor-base density.

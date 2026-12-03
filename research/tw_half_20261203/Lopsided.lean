@@ -90,4 +90,13 @@ the same value for two different P1's against every P2; the group law
 theorem summary_injective (iA t : Nat) (h : 2 ^ iA ≤ 2 ^ t) : iA ≤ t :=
   (Nat.pow_le_pow_iff_right (by norm_num : 1 < 2)).mp h
 
+/-! ## The fixed-bipartition rank step -/
+
+/-- If a matrix of rank `R` factors through a bag of size `t` (`R <= 2^t`) and
+has `2^k` independent rows (`2^k <= R`), then `k <= t`.  With `k = b/2` and
+`R = |FB| = 2^{b/2}`, this is `tw >= b/2`. -/
+theorem rank_bag_lower (t R k : Nat) (hR : R ≤ 2 ^ t) (hk : 2 ^ k ≤ R) : k ≤ t := by
+  have h : 2 ^ k ≤ 2 ^ t := le_trans hk hR
+  exact (Nat.pow_le_pow_iff_right (by norm_num : 1 < 2)).mp h
+
 end Lopsided

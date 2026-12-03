@@ -9,3 +9,5 @@
 #print axioms Lopsided.output_range_half_slack
 
 #print axioms Lopsided.summary_injective
+
+#print axioms Lopsided.rank_bag_lower
