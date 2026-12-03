@@ -1,0 +1,63 @@
+# Native 3-torsion (Kummer cube-root) symmetrisation (2026-12-03)
+
+**Kind.** native tool + first cells. **Example.** `examples/torsion3_semaev.rs` (self-contained;
+no crate imports). **Scope.** `research/next_leads_20261202/notes/torsion3_scope.md`.
+
+## Construction
+
+`E : y² = x³ + x² + 2a x + a²`, `T = (0,a)` of order 3, `s² = 3`, `i² = −1`,
+`ω = (−1 + i s)/2` a primitive cube root, and
+
+```text
+φ(P) = (s y + i(x + 3a)) / (−s y + i(x + 3a)).
+```
+
+`φ(P+T) = ω φ(P)` — the degree-3 Kummer cube root of the slide family. The group is
+`G₃ = (Z/3)^{n−1} ⋊ Sₙ` and its invariant ring is `K[s₁,…,s_{n−1}, eₙ]` with `s_j` elementary in
+`X_i³` and `eₙ = ∏X_i` (generator degrees `3, 6, …, 3(n−1), n`).
+
+## Algorithm
+
+Sample decompositions `P₁ + P₂ + P₃ = O` by choosing random `P₁,P₂` and setting
+`P₃ = −(P₁+P₂)`; put `a_i = φ(P_i)`. The invariants `s₁ = a₁³+a₂³+a₃³`,
+`s₂ = a₁³a₂³+a₁³a₃³+a₂³a₃³`, `e₃ = a₁a₂a₃` evaluate the 50 monomials with
+`3α + 6β + 3γ ≤ 18`. The coefficient vector of `P_{φ,3}` is the nullspace of the 90×50
+evaluation matrix. The nullspace is 1-dimensional, so the polynomial is recovered up to scale.
+
+## Results
+
+| p | a | equivariance | nullity | P_{φ,3} terms |
+|--:|--:|:--|--:|--:|
+| 1009 | 1 | 50 ok / 0 bad | 1 | **22** |
+| 1009 | 2 | 50 / 0 | 1 | **22** |
+| 1009 | 3 | 50 / 0 | 1 | **22** |
+| 10009 | 1 | 50 / 0 | 1 | **22** |
+
+Support (22 monomials, `(α,β,γ)` for `s₁^α s₂^β e₃^γ`):
+
+```text
+(0,0,3) (0,0,4) (0,0,5) (0,0,6)
+(0,1,2) (0,1,3) (0,1,4) (0,2,0) (0,2,1) (0,2,2) (0,3,0)
+(1,0,2) (1,0,3) (1,0,4) (1,1,1) (1,1,2) (1,2,0)
+(2,0,1) (2,0,2) (2,0,3) (2,1,0)
+(3,0,0)
+```
+
+This is the slide's 22-term `P_{φ,3}` (the scope note records the 22/22 support match in Sage at
+the same four cells). The native code reproduces it from the cube-root construction.
+
+## Novelty and verdict
+
+- The construction exists only in Vitse's DLP 2014 invited talk; the scoping note's search found
+  no extended, journal or arXiv version and no later paper on higher-torsion symmetrisation.
+- Degree `3^{n−1}` per variable, against the classical `2^{n−2}`: strictly worse, matching
+  Vitse's "no gain except possibly 3-torsion in char. 3". This closes a literature gap and
+  provides a working cube-root algorithm; it is **not** an ECDLP cost win.
+- n = 4 is the next cell (the scope note counts 13,063 monomials at weight ≤108); not attempted.
+
+## Build
+
+```text
+rustc -O examples/torsion3_semaev.rs -o t3 && ./t3 1009 1
+cargo run --example torsion3_semaev -- 1009 1
+```
