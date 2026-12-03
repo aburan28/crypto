@@ -46,18 +46,37 @@ system is empty (`GB = [1]`), and the constructed targets that have decompositio
 1-dimensional standard system in the sampled cells. A target with both a decomposition and a
 0-dimensional standard system was not found in the 8 triples of the small field.
 
+## Field-equation comparison (q = 3, n = 3)
+
+The components of one F_{q^n} equation are positive-dimensional as an F_q ideal; the
+0-dimensional system needs the field equations `a_i^q − a_i = 0` (or equivalently the variables
+are already F_q-valued). Adding them to both sides for the constructed target `u_R = 2`:
+
+| system | GB elements | GB degrees | F_3 solutions |
+|:--|--:|:--|--:|
+| standard P_4 in `(a_1,a_2,a_3)` | 10 | ten of degree 3 | 10 (4 nonzero; one invariant orbit) |
+| invariant Q_4 in `(σ_1,w_0,w_1)` | **3** | **1, 1, 3** | 3 (1 valid + 2 extraneous) |
+
+So the invariant system is structurally simpler — two linear equations plus one cubic — but it
+is **not exact**: two of its three F_3 solutions do not lift to a factor-base triple and must be
+removed by the splitting filter. The valid solution is recovered (the single invariant orbit of
+the four nonzero standard solutions).
+
+The degree itself is field-equation-dominated at q = 3 (both max degree 3), so this cell measures
+GB size and solution exactness, not a large-q DRL. It is a positive signal for the invariant
+route, not a proof of a solver win.
+
 ## Verdict so far
 
 - The standard FHJRV system's degree of regularity is unchanged; the 184-term Q_6 cannot lower it.
 - The invariant-coordinate alternative is a different algorithm. Its Q equation is degree 2 (n=3)
   or 8 (n=6) in the invariants; the n=3 split produces degree-8 equations, versus the standard
-  system's degree 9–12. No measured DRL win is established yet: the small-field comparison cells
-  are degenerate.
+  system's degree 9–12. With field equations the invariant GB is 3 elements `[1,1,3]` against the
+  standard's 10 cubics, but it has extraneous solutions. It is a positive signal, not a win.
 - The F_9 toy is degenerate (the only valid λ is j = 0), so F_27 is the smallest useful field.
 
 ## Next cell
 
-Find a target with both a decomposition and a 0-dimensional standard system at q = 3, n = 3
-(the 8 triples were degenerate), then measure the degree-8 invariant system against the
-max-degree-12 baseline. Only if that is strictly lower is the n = 5/Q_6 build worth doing;
-otherwise the invariant route is closed with the same evidence.
+The n = 3 cell is now measured. The next test is n = 4 (q = 3, F_81, Q_5) with the same
+field-equation comparison and an exactness count for the extraneous solutions; only if the
+valid-to-extraneous ratio and GB size stay favourable is the n = 5/Q_6 build worth doing.
