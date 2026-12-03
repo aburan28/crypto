@@ -62,7 +62,7 @@ and print-axioms commands differ. Per-declaration inventory follows.
 
 Focused scratch check passed with standard axioms only and default limits.
 Integrated focused build passed (9722 jobs). All 76 added declarations passed the separate axiom check with only
-propext, Classical.choice, and Quot.sound. The full proof gate is pending. This batch is not included in the earlier 2904-declaration audit.
+propext, Classical.choice, and Quot.sound. Full frozen proof gate: 2978 theorems, zero failing, zero trusted exceptions. Delta from 2904: 59 named laws and 15 generated equations, no removals. All 182 tracked source modules built. Focused build passed 9722 jobs and all 76 added declarations passed the separate axiom check. Source commit 7e49996aba2709c16948986efb7dd65ecd5ff272. The earlier 2904-declaration audit remains a separately pinned baseline.
 
 ### MachineRuntimeTransfer
 
@@ -96,3 +96,5 @@ propext, Classical.choice, and Quot.sound. The full proof gate is pending. This 
 
 `runtimeFlatExecutor`, `runtimeFlatExecutor_spec`, `runtimeFlatExecutor_wf`, `runtimeFlatExecutor_stacks`
 
+
+Receipt: flat-runtime-audit-20261203.json. Sources, tools, dependency pins and six unchanged overlays are recorded; archived logs passed SHA-256 round-trip verification. Separate lean4checker unavailable. The machine-wrapper and quadratic-bound scratch draft is excluded.
