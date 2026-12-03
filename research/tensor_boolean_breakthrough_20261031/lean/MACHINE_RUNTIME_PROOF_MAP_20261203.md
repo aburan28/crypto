@@ -173,3 +173,12 @@ The existing exact log2E has polynomial source cost in its numeric argument. Sin
 runtimeLevelE computes next width and logarithm through existing arithmetic primitives, then the original eLev formula with runtime K43,G44,width40,mb13. runtimeLevelCmd_spec proves exact output312, preservation of every other scalar below1000 and arrays, and polynomial source cost. For inputs <=R, use S=64*(R+1)^6+16R+132+R and cost<=(64*(512*(S+1)^6+1)^3)^dp(runtimeLevelE); expression depth is fixed. edge_runtimeLevelCmd_cost discharges the input envelope for every j<=ellOf L, r<=n,L<=10n, using R=W+B+2J+64 and the existing polynomial J,W,B bounds.
 
 Nine declarations passed default-limit Lean with standard axioms. Evidence/runtime-level-20261203.lean.txt/.json contains source/receipt, isolated outside2999audit. The fixed running-maximum chain loop and its state invariant remain to be composed; no claim that chainMax or the complete exponent evaluator has yet been replaced. Input preparation and bit-machine cost also remain separate.
+
+
+## Fixed runtime chainMax command: exact semantics
+
+runtimeChainCmd copies top width12 into40, initializes maximum313 to0, executes the fixed descending runtimeChainBody for depth307, then evaluates the bottom brute-force exponent and writes the final maximum into14. runtimeChainCmd_spec proves result14=chainMax(scalar13,K0u,scalar307,scalar12) for arbitrary incoming state, including depth0. The invariant is max(accumulator,remaining chainMax)=original chainMax. All arrays and scalars below1000 except14,40,43,44,45,101,306,312,313 are preserved; notably mb13, width12 and depth307 survive.
+
+Six new semantic declarations passed standard-axiom checks, alongside nine inherited level checks. Evidence/runtime-chain-20261203.lean.txt/.json contains the source/receipt; isolated outside2999audit. A generic controller composition contract, symbolic run results and explicit program-equality transport avoided kernel expansion of the concrete compiled commands without increasing limits.
+
+This closes semantic replacement of the depth-generated chainMax expression by fixed source code. It does not yet establish the whole-chain cost theorem: polynomial level/next-width bounds must still be combined with group-count computation, accumulator bounds, loop control, initialization and final brute force. Full exponent/schedule integration, input preparation and bit transport remain open.
