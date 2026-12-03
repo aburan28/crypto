@@ -240,3 +240,15 @@ All results are [pcc:unverified].
 - **End to end (post hoc):** 1.85e12 mean bitops (0.432 of the original baseline, 95% 0.412–0.452).
   - Distance to rho at w = 0 is now 0.0120 registered (0.0189 Karatsuba), from 0.0141. Lower bounds; §5a forbids ranking.
 - **Next levers:** relations are 67% and descent 27% of the end-to-end cost; linear algebra is down to 6%. The sieve's P₃ table and the L1+C1 descent are the largest remaining streams.
+
+## Round 14 (2026-12-03): divlead, polynomial division without the cancelled leading product
+
+All results are [pcc:unverified].
+
+- [divlead/runs](divlead/runs/README.md): a frozen, identity-preserving change on top of lasmall. Each reduction step of `FpRing::divrem` skips the product and subtraction for the leading coefficient, which is zero by construction, and writes the zero directly.
+  - On the same 128 targets, every output and every rank check is identical (IDENTITY, RANK, PC1 and PC0 pass).
+  - **R_relations = 0.946 (95% 0.946–0.946): REDUCES**, as predicted. Front end 0.950, end to end with the L1+C1 descent 0.964. Indicative CPU 1.007: the native effect is below what the shared host resolves.
+  - Relations against the original frozen pipeline: 0.566.
+- **End to end (post hoc):** 1.78e12 mean bitops (0.416 of the original baseline, 95% 0.397–0.436).
+  - Distance to rho at w = 0 is now 0.0115 registered (0.0182 Karatsuba), from 0.0120. Lower bounds; §5a forbids ranking.
+- **Next levers:** relations are 66% and descent 28% of the end-to-end cost. In the t0000 relations profile, the Frobenius step of line enumeration (about 20%) and the candidate checks (about 35%) are the largest stages [pcc:unverified].
