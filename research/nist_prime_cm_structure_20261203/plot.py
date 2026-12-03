@@ -48,7 +48,8 @@ def class_groups():
     """Exact (GRH) class groups: native gp runs, else the superseded PARI 2.19 run (labelled)."""
     res = {}
     for c in CURVES:
-        for path, src in ((f"logs/gp_classgroup_{c}.jsonl", "gp 2.15.4"),
+        for path, src in ((f"logs/native_classgroup_{c}.jsonl", "native/classgroup.c, PARI 2.19.1"),
+                          (f"logs/gp_classgroup_{c}.jsonl", "gp 2.15.4"),
                           (f"superseded_python/logs/classgroup_{c}.jsonl", "cypari2 / PARI 2.19.1")):
             p = os.path.join(HERE, path)
             if os.path.exists(p) and os.path.getsize(p) > 0 and c not in res:

@@ -29,7 +29,8 @@ VER, CTRL, VOL = load("outputs/independent_verification.json"), load("outputs/co
 def classgroups():
     res = {}
     for c in CURVES:
-        for path, src in ((f"logs/gp_classgroup_{c}.jsonl", "native gp 2.15.4 (`gp/classgroup.gp`)"),
+        for path, src in ((f"logs/native_classgroup_{c}.jsonl", "C driver `native/classgroup.c`, PARI 2.19.1 library"),
+                          (f"logs/gp_classgroup_{c}.jsonl", "gp 2.15.4 (`gp/classgroup.gp`)"),
                           (f"superseded_python/logs/classgroup_{c}.jsonl", "cypari2 / PARI 2.19.1 (superseded first pass)")):
             p = os.path.join(HERE, path)
             if c not in res and os.path.exists(p) and os.path.getsize(p) > 0:
@@ -138,7 +139,7 @@ def t_exact_h():
                          r["seconds"], f"{r['source']}; `{r['path']}`"])
         else:
             rows.append([c, "not computed", "–", "–", "–",
-                         "running at report time" if c in ("P-224", "P-256") else
+                         f"gp run not finished when this report was built (`logs/gp_classgroup_{c}.jsonl`)" if c in ("P-224", "P-256") else
                          "out of reach (Buchmann–McCurley at |D| ≈ 2^386 and 2^523)"])
     return table(["curve", "h(O_K) (GRH)", "log₂ h", "Cl(O_K)", "seconds", "source"], rows)
 

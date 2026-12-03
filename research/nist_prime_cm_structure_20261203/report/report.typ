@@ -63,8 +63,8 @@ None of these features is claimed to be unusual for a random curve. That would b
   [`gp/embedding.gp`],
   [`outputs/embedding.json`],
   [exact class group (GRH)],
-  [`gp/classgroup.gp` (`quadclassunit`)],
-  [`logs/gp_classgroup_*.jsonl`],
+  [`native/classgroup.c`: C driver for PARI 2.19.1\'s `quadclassunit`, built by `native/classgroup.sh`; `gp/classgroup.gp` (gp 2.15.4) for P-192 as a cross-version check; control `gp/classgroup_control.gp`],
+  [`logs/native_classgroup_*.jsonl`, `logs/gp_classgroup_P-192.jsonl`, `outputs/classgroup_control.json`],
   [P-224 floor/crater control; full 3-volcano],
   [`gp/controls.gp`, `gp/volcano3.gp`],
   [`outputs/controls.json`, `outputs/p224_volcano3.json`],
@@ -377,6 +377,10 @@ Genus theory and Rédei\'s matrix, over the prime discriminants of D\_K:
 
 Exact class groups (`quadclassunit`, Buchmann\'s subexponential algorithm). PARI picks its parameters so that the result is proved under GRH (PARI manual, `quadclassunit`) \[pcc:unverified\]:
 
+#strong[Which PARI.] gp 2.15.4, the host\'s only gp, scales by about 6.5× per 5 digits of |D| (`logs/gp215_quadclassunit_scaling.txt`). That puts P-224 at days and P-256 at months, so its runs for those two curves were stopped. The exact class groups therefore come from `native/classgroup.c`, a C driver that calls `quadclassunit` in the PARI 2.19.1 C library. That library ships, with its headers, in the cypari2 2.2.9 wheel, and its SHA-256 is recorded in `native/target/classgroup.provenance` and §9. Only the C library is used; no Python runs.
+
+#strong[Control for the driver.] On 200 random odd fundamental D in (−10¹⁸, −10⁶\], the driver\'s h is compared with gp 2.15.4\'s `qfbclassno`, which uses a different algorithm (Shanks baby-step giant-step), and its group structure with gp 2.15.4\'s `quadclassunit`. See `outputs/classgroup_control.json`.
+
 #align(center)[#table(
   columns: 6,
   align: (col, row) => (left,left,left,left,left,left,).at(col),
@@ -393,13 +397,13 @@ Exact class groups (`quadclassunit`, Buchmann\'s subexponential algorithm). PARI
   [–],
   [–],
   [–],
-  [running at report time],
+  [gp run not finished when this report was built (`logs/gp_classgroup_P-224.jsonl`)],
   [P-256],
   [not computed],
   [–],
   [–],
   [–],
-  [running at report time],
+  [gp run not finished when this report was built (`logs/gp_classgroup_P-256.jsonl`)],
   [P-384],
   [not computed],
   [–],
@@ -1205,6 +1209,8 @@ gp -q -s 4G gp/embedding.gp                           # outputs/embedding.json
 gp -q -s 4G gp/controls.gp; gp -q gp/volcano3.gp      # P-224 control and volcano
 native/target/release/nistcm verify . && native/target/release/nistcm tamper . && native/negative_controls.sh
 gp -q gp/lean_emit.gp && (cd ../.. && tools/lean/proof-gate.sh research/nist_prime_cm_structure_20261203/lean/NistCMIdentities.lean)
-echo 'NAME="P-224"; D=-9493061114565352281698673660738078664961855212656825491744070162387;' | cat - gp/classgroup.gp | gp -q -s 4G
+PARI_SITE=<site-packages of the cypari2 2.2.9 wheel> native/classgroup.sh build
+native/classgroup.sh run P-224 -9493061114565352281698673660738078664961855212656825491744070162387
+native/target/classgroup --control 200 > logs/native_classgroup_control.txt && gp -q gp/classgroup_control.gp
 python -I plot.py && python -I report/build.py        # figures, REPORT.md, report/REPORT.pdf (venv: matplotlib, typst)
 ```
