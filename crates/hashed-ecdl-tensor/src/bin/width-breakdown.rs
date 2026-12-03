@@ -393,6 +393,7 @@ fn gadgets() -> Vec<(&'static str, Build)> {
         ("rel-xonly-no-sq", |e, c, mult, m| xonly_rel(e, c, mult, m, RelPart::NoSq)),
         ("rel-xonly-no-d2", |e, c, mult, m| xonly_rel(e, c, mult, m, RelPart::NoD2)),
         ("rel-s3", |e, c, mult, m| s3_rel(e, c, mult, m)),
+        ("rel-s4", |e, c, mult, m| s4_rel(e, c, mult, m)),
         ("rel-collinear", |e, c, mult, m| rel_collinear(e, c, mult, m, false)),
         ("rel-collinear-curve", |e, c, mult, m| rel_collinear(e, c, mult, m, true)),
         ("rel-s3-split", |e, c, mult, m| s3_split(e, c, mult, m)),
@@ -493,6 +494,43 @@ fn xonly_rel(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter, part: RelPar
         _ => e.modular_multiply(&xr, &xd, &p, m)?,
     };
     let lhs = e.modular_multiply(&lhs, &d2, &p, m)?;
+    eq(e, m, &lhs, &rhs)
+}
+
+/// Direct Semaev S4 with three small abscissae and the target fixed:
+/// `(e3 + a e1)^2 - 4 (e4 + b)(e2 + a) = 0`.
+fn s4_rel(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter) -> Result<()> {
+    let (b, h) = (c.b, c.h);
+    let x1 = free(e, h, b, m)?;
+    let x2 = free(e, h, b, m)?;
+    let x3 = free(e, h, b, m)?;
+    let x4 = konst(b, &c.x3)?;
+    e.set_multiplier(mult);
+    let p = c.p.clone();
+    let a = konst(b, &c.a)?;
+    let bb = konst(b, &c.bb)?;
+    let x12 = e.modular_multiply(&x1, &x2, &p, m)?;
+    let x13 = e.modular_multiply(&x1, &x3, &p, m)?;
+    let x23 = e.modular_multiply(&x2, &x3, &p, m)?;
+    let x123 = e.modular_multiply(&x12, &x3, &p, m)?;
+    let s01 = e.modular_add(&x12, &x13, &p, m)?;
+    let s = e.modular_add(&s01, &x23, &p, m)?;
+    let s_x4 = e.modular_multiply(&s, &x4, &p, m)?;
+    let e3 = e.modular_add(&x123, &s_x4, &p, m)?;
+    let s12 = e.modular_add(&x1, &x2, &p, m)?;
+    let s123 = e.modular_add(&s12, &x3, &p, m)?;
+    let e1 = e.modular_add(&s123, &x4, &p, m)?;
+    let a_e1 = e.modular_multiply(&a, &e1, &p, m)?;
+    let big_a = e.modular_add(&e3, &a_e1, &p, m)?;
+    let e4 = e.modular_multiply(&x123, &x4, &p, m)?;
+    let b1 = e.modular_add(&e4, &bb, &p, m)?;
+    let x4_s123 = e.modular_multiply(&x4, &s123, &p, m)?;
+    let e2 = e.modular_add(&s, &x4_s123, &p, m)?;
+    let b2 = e.modular_add(&e2, &a, &p, m)?;
+    let lhs = e.modular_multiply(&big_a, &big_a, &p, m)?;
+    let four = konst(b, &BigUint::from(4u32))?;
+    let prod = e.modular_multiply(&b1, &b2, &p, m)?;
+    let rhs = e.modular_multiply(&four, &prod, &p, m)?;
     eq(e, m, &lhs, &rhs)
 }
 

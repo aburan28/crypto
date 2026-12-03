@@ -95,3 +95,17 @@ same obstruction as door 2 (the absolute anchor).
 without precomputation. Every door closed above fails exactly on this point:
 door 1 needs a relation narrower than 2√r's 2b (measured 2.2b), door 2 needs
 the anchor without the table, door 3 needs products without b-bit buses.
+
+**Direct vs chained S_m** (schoolbook; lower / min-fill):
+
+| b | S3 direct | S4 direct | S4 chained (3 blocks) |
+|---|---|---|---|
+| 8 | 21 / 83 | 23 / 84 | 25 / 89 |
+| 12 | 29 / 124 | 31 / 123 | 34 / 146 |
+
+`S_4` validated numerically first (295/298 random tuples; misses are
+coincident-abscissa degeneracies). The direct polynomial is *narrower* than the
+chain for small m — the chain was the conservative estimate — but both stay at
+~2.2b, and the direct form's degree `2^{m-1}` makes its size explode with m
+(S4: 3,730 edges at b=8 vs S3's 2,994; S5/S6 grow faster). Door 1 remains
+closed: no m gives width ≤ b/3.
