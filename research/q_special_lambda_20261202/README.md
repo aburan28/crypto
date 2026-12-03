@@ -97,6 +97,40 @@ The Q_6 polynomial is **irreducible** over F_p at λ = −1, λ = 2 and λ = i (
 one factor of degree 8 each), so there is no factorization saving. The irreducibility is a
 CAS check, not a native count; the native statement is the support and the total degree.
 
+## Does the 184-term Q_6 lower the solver's degree of regularity?
+
+**No, and the reason is an identity, not a measurement gap.** By definition
+`Q_{φ,n} = P_{φ,n}/(X_1...X_n)^{2^{n−3}}`. On the factor base the `X_i = a_i` are nonzero,
+so `Q_{φ,n}(a) = 0` iff `P_{φ,n}(a) = 0`, and multiplying by `e_n^{2^{n−3}}` recovers
+`P_{φ,n}`. The FHJRV system (their Eq. 4) is
+
+```text
+P_{φ,n+1}(a_1, ..., a_n, φ(−R)) = 0,   a_i ∈ F_q,
+```
+
+and the scalar restriction to `F_q` of the Q form is the same ideal: the two generators
+differ by the unit `e_n^{2^{n−3}}` on the torus `a_i ≠ 0`. The degree of regularity is a
+property of that ideal, so it cannot change between P and Q.
+
+What changes is the **size of the object being computed and evaluated**:
+
+| quantity | generic Q_6 | λ = −1 Q_6 | P_6 |
+|:--|--:|--:|--:|
+| terms | 396 | **184** | 4,125 (FHJRV) |
+| total degree in its own generators | 8 | 8 | — |
+| degree after substituting the factor base (a_i) | 16 | 16 | 16 |
+| weighted degree | 48 | 48 | — |
+
+The 184-term Q_6 is a 22.4× more compact encoding of the same equation; the solver's
+degree of regularity is unchanged because the solver works with `P_6 = Q_6·e_6^8`.
+
+A solver-side gain would require solving **in the invariant coordinates** `(σ_1..σ_4, w_0, w_1)`
+and adding the factor-base splitting condition (`a_i ∈ F_q`) as equations. That is a
+different system from the paper's Eq. (4): the invariants determine the `a_i` only up to
+the roots of a degree-6 polynomial, and the splitting condition is not a low-degree
+polynomial in `(σ,w)`. No sparsity or DRL claim follows without building and measuring
+that system; it is not implemented here.
+
 ## Reading
 
 - The paper's generic count is not the minimum over the model: at n = 6 the λ = −1 model has
