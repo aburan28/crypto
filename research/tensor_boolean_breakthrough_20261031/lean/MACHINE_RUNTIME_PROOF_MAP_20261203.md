@@ -276,3 +276,22 @@ Compose runtimeWidthInputs with fixed runtimeStageWidthE, then runtimeMbnChainCm
 ### Errors
 
 None. Both the top-only and full-loader checks passed without limits/trust changes.
+
+
+## Fixed setup-through-chain program checked
+
+### What was done
+
+runtimeSetupWidth_spec composes the minimal input loader with fixed runtime-stage width. runtimeSetupChainController_spec composes abstract setup and mbn/chain contracts; runtimeSetupChain_spec instantiates the fixed programs. With only length0 and stage318<=length0, the command computes scale/depth/K/G/Kcube/top width, then exact original family mbn13 and chainMax14. Arrays and the combined low-register frame are preserved. Source cost is at most runtimeSetupWidthCost(n)+runtimeMbnChainCost(n)+1, explicit fixed polynomials defined in the attached source. Three new composition declarations and bound definitions are covered transitively by two endpoint axiom printouts. Default-limit check exit0, standard axioms only; isolated outside2999audit.
+
+### Decisions made
+
+The supplied arithmetic setup-input gap is closed for this fixed sequence: no preloaded scale/depth/group parameters/top width/mbn are required. Length and stage remain inputs, with stage<=length. Use abstract contract composition to avoid concrete-program kernel expansion. This is a source-cost result for setup/mbn/chain, not a full exponent, schedule, physical bit-cost or ECDLP theorem.
+
+### Open threads
+
+Replace remaining EFam/EPoly/ZP stage literals using the checked runtime coefficient expression, combine these with chain output14 as 16*(EFam+EPoly+chain+ZP)+127, then integrate schedule selection. Prove needed final parameter outputs via the composed frame before instantiation. Physical bit transport and adaptive relation collector remain open.
+
+### Errors
+
+Corrected a missing space that collided with graph <=s notation. Direct concrete composition hit default kernel recursion; abstract contracts and concrete instantiation passed. Existing exponent640 remains symbolic at threshold256 (warning only). No raised limits/trust exceptions; two failed logs retained.
