@@ -395,7 +395,7 @@ its leading coefficient `L = lc_{X5}P₅` is a polynomial in (a1..a4). Hence
 oracle(a1..a5) = ∏_{81 tuples} (a5 − φ(−ΣP_i)) = P_5(a1..a5) / L(a1..a4).
 ```
 
-Verified at n = 3 (`dbg_lc.sage`): the coefficient of X₃⁹ in P₃ is not 1 at any of three
+Checked at n = 3 (`dbg_lc.sage`): the coefficient of X₃⁹ in P₃ is not 1 at any of three
 random (a1,a2), and the oracle/P₃ ratio equals 1/lc exactly, varying with (a1,a2). So the
 product formula in SCOPE §4 with a *constant* c is wrong; the correct statement is
 `P_5 = L · ∏(X − z_i)` with L depending on the other variables.
