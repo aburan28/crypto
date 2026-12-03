@@ -11322,15 +11322,20 @@ static VISIT_ACCOUNTING_CONTEXT_IDS: AtomicU64 = AtomicU64::new(1);
 /// kernel-output storage and modeled sort/dedup comparison/word charges,
 /// root-kernel heap-buffer storage, logical root-kernel RNG draws/rejections,
 /// logical deadline polls at the existing cooperative-cancellation sites,
-/// finite-domain filter buffers, retained best-root storage and owning root
-/// iterators. It cannot enter detached `'static` work. Root-kernel RNG
-/// initialization, ChaCha/refill and sampler arithmetic, deadline clock/helper
-/// execution, remaining structural loop/control work, remaining sort/dedup
-/// comparisons outside kernel output, allocator metadata and helper execution,
-/// domain indexes/hash storage and probes, symbolic/matrix construction beyond
-/// the current modeled observations, remaining allocations, and separate
-/// `jv_bitops` telemetry remain non-authoritative shadows. Narrow reducers,
-/// sibling batching and multiworker Rayon are outside the admitted profile.
+/// the enumerated logical source-level shared root-kernel predicate,
+/// iterator-attempt and match schedule, finite-domain filter buffers, retained
+/// best-root storage and owning root iterators. It cannot enter detached
+/// `'static` work. Root-kernel RNG initialization, ChaCha/refill and sampler
+/// arithmetic apart from the represented acceptance predicate, deadline
+/// clock/helper execution, implicit iterator/library/compiler control,
+/// F4-side coefficient construction, output-bound scanning, domain filtering,
+/// best-root selection and branch iteration, unconditional transfers and
+/// remaining helper execution, remaining sort/dedup comparisons outside
+/// kernel output, allocator metadata, domain indexes/hash storage and probes,
+/// symbolic/matrix construction beyond the current modeled observations,
+/// remaining allocations, and separate `jv_bitops` telemetry remain
+/// non-authoritative shadows. Narrow reducers, sibling batching and
+/// multiworker Rayon are outside the admitted profile.
 struct VisitAccountingContext {
     id: NonZeroU64,
     owner_thread: ThreadId,
@@ -11536,6 +11541,7 @@ pub struct VisitAccountingWorkV1 {
     pub rng_draws: u64,
     pub rng_rejections: u64,
     pub deadline_polls: u64,
+    pub root_control_decisions: u64,
     pub hash_probes: u64,
     pub comparisons: u64,
     pub divisibility_tests: u64,
@@ -11582,6 +11588,7 @@ impl VisitAccountingWorkV1 {
             rng_draws,
             rng_rejections,
             deadline_polls,
+            root_control_decisions,
             hash_probes,
             comparisons,
             divisibility_tests,
@@ -11681,6 +11688,11 @@ pub struct VisitAccountingReconciliationV1 {
 ///
 /// This is not a whole-collector record and never authorizes a
 /// `fully_charged` RR9, B31 or ECDLP label by itself.
+///
+/// The v1 record is still pre-freeze and source-bound. Always-serialized
+/// leaves have been extended while there is no in-repository deserializer,
+/// archived live record, or downstream struct literal. Consumers must bind
+/// the exact source/serialized shape; this is not a compatibility promise.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct VisitAccountingV1 {
     pub schema: &'static str,
@@ -11727,6 +11739,7 @@ enum VisitAccountingCounter {
     RngDraws,
     RngRejections,
     DeadlinePolls,
+    RootControlDecisions,
     HashProbes,
     Comparisons,
     DivisibilityTests,
@@ -11768,6 +11781,7 @@ impl VisitAccountingCounter {
             Self::RngDraws => "rng_draws",
             Self::RngRejections => "rng_rejections",
             Self::DeadlinePolls => "deadline_polls",
+            Self::RootControlDecisions => "root_control_decisions",
             Self::HashProbes => "hash_probes",
             Self::Comparisons => "comparisons",
             Self::DivisibilityTests => "divisibility_tests",
@@ -11809,6 +11823,7 @@ impl VisitAccountingCounter {
             Self::RngDraws => &mut work.rng_draws,
             Self::RngRejections => &mut work.rng_rejections,
             Self::DeadlinePolls => &mut work.deadline_polls,
+            Self::RootControlDecisions => &mut work.root_control_decisions,
             Self::HashProbes => &mut work.hash_probes,
             Self::Comparisons => &mut work.comparisons,
             Self::DivisibilityTests => &mut work.divisibility_tests,
@@ -12032,7 +12047,7 @@ impl VisitAccountingBuilder {
     fn bind_token(&mut self, token: VisitAccountingToken<'_>) {
         self.token_identity = Some(token.id());
         self.arm.accounting_token_mode =
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1";
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1";
     }
 
     fn block(
@@ -15717,14 +15732,18 @@ pub struct VisitFirstReportV1 {
 /// admitted root field operations now borrow a session-branded token. Dense
 /// coefficients, caller-owned kernel results and their modeled sort/dedup
 /// comparison/word charges, root-kernel heap buffers, logical root-kernel RNG
-/// draws/rejections, finite-domain filter buffers, retained best roots and
-/// owning root iterators keep capacity-matched leases for their actual
-/// lifetimes. The accounted profile admits only `p > 2^16`; legacy narrow-field
-/// behavior is unchanged. Logical polls at the existing root deadline sites
-/// are admitted separately. Root-kernel RNG initialization, ChaCha/refill and
-/// sampler arithmetic, deadline clock/helper execution, remaining structural
-/// loop/control work, remaining sort/dedup comparisons outside kernel output,
-/// allocator metadata and helper execution, domain indexes/hash storage and
+/// draws/rejections, the enumerated logical source-level shared root-kernel
+/// predicate, iterator-attempt and match decisions, finite-domain filter
+/// buffers, retained best roots and owning root iterators keep capacity-matched
+/// leases for their actual lifetimes. The accounted profile admits only
+/// `p > 2^16`; frozen legacy narrow-field results remain unchanged.
+/// Logical polls at the existing root deadline sites are admitted separately.
+/// Root-kernel RNG initialization, ChaCha/refill and sampler arithmetic,
+/// deadline clock/helper execution, implicit iterator/library/compiler
+/// control, F4-side coefficient construction, output-bound scanning, domain
+/// filtering, best-root selection and branch iteration, unconditional
+/// transfers and remaining helper execution, remaining sort/dedup comparisons
+/// outside kernel output, allocator metadata, domain indexes/hash storage and
 /// probes, symbolic/matrix construction beyond current modeled observations,
 /// remaining allocations, and separate `jv_bitops` telemetry still use
 /// shadows. Sibling batching is preflight-excluded.
@@ -16740,7 +16759,7 @@ mod visit_accounting_tests {
         assert_reconciles_in_modes(
             record,
             ownership_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1",
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1",
         );
     }
 
@@ -16815,7 +16834,7 @@ mod visit_accounting_tests {
         assert!(!record.accounting_complete);
         assert_eq!(
             record.arm.accounting_token_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
         );
     }
 
@@ -17266,7 +17285,7 @@ mod visit_accounting_tests {
             assert!(!record.accounting_complete);
             assert_eq!(
                 record.arm.accounting_token_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
             );
         });
     }
@@ -18453,6 +18472,7 @@ mod visit_accounting_tests {
             expected.field_multiplications = 1;
             expected.field_additions = 1;
             expected.field_inversions = 1;
+            expected.root_control_decisions = 5;
             assert_eq!(non_time_work(legacy.2.total.clone()), expected);
             assert_eq!(non_time_non_payload_work(owned.2.total.clone()), expected);
             assert_eq!(legacy.2.total.allocation_requests, 0);
@@ -19101,10 +19121,13 @@ mod visit_accounting_tests {
                 (4, 1)
             );
             assert_eq!(record.total.deadline_polls, 0);
+            assert_eq!(root.root_control_decisions, 1187);
+            assert_eq!(record.total.root_control_decisions, 1187);
             let serialized = serde_json::to_value(&record).unwrap();
             assert_eq!(serialized["total"]["rng_draws"], 4);
             assert_eq!(serialized["total"]["rng_rejections"], 1);
             assert_eq!(serialized["total"]["deadline_polls"], 0);
+            assert_eq!(serialized["total"]["root_control_decisions"], 1187);
             assert_eq!(
                 (
                     record.total.word_operations,
@@ -19189,7 +19212,279 @@ mod visit_accounting_tests {
                 non_rng_work.rng_rejections = 0;
                 refusal_prefixes.push((non_rng_work, record.memory.clone()));
             }
-            assert_eq!(refusal_prefixes[0], refusal_prefixes[1]);
+            let mut draw_prefix = refusal_prefixes[0].0.clone();
+            let mut rejection_prefix = refusal_prefixes[1].0.clone();
+            assert_eq!(
+                rejection_prefix.root_control_decisions,
+                draw_prefix.root_control_decisions + 1
+            );
+            draw_prefix.root_control_decisions = 0;
+            rejection_prefix.root_control_decisions = 0;
+            assert_eq!(draw_prefix, rejection_prefix);
+            assert_eq!(refusal_prefixes[0].1, refusal_prefixes[1].1);
+        });
+    }
+
+    #[test]
+    fn tracked_root_control_decisions_are_exact_and_fail_closed() {
+        use super::super::glv_invariant_base::RootDeadlineSite;
+
+        const CUBIC: [u64; 4] = [11, 73, 85, 1];
+        const DECISIONS: usize = 1187;
+
+        in_owner_pool(|| {
+            let word = u64::try_from(std::mem::size_of::<u64>()).unwrap();
+            let stack_slot =
+                u64::try_from(std::mem::size_of::<VisitTrackedVec<'_, u64>>()).unwrap();
+            let total_bytes = 318 * word + 7 * stack_slot;
+
+            let context = VisitAccountingContext::new().unwrap();
+            let session = begin_session(&context, "tracked-root-control-cubic");
+            let account = VisitAccount::On(session.token());
+            let (root_phase, control) = account.phase_scope(VisitAccountingPhaseV1::RootExtraction);
+            assert_eq!(control, VisitAccountingControl::Continue);
+            let (roots, multiplications) = roots_fp_routed(
+                &CUBIC,
+                101,
+                1,
+                None,
+                VisitPayloadClass::Persistent,
+                account.into(),
+            );
+            let roots = roots.unwrap().unwrap();
+            assert_eq!(roots.as_slice(), &[2, 5, 9]);
+            assert!(multiplications > 0);
+            drop(roots);
+            drop(root_phase);
+            let record = session.finish(VisitDispositionV1::Incomplete);
+            let root = phase_work(&record, VisitAccountingPhaseV1::RootExtraction);
+            assert_eq!(root.root_control_decisions, DECISIONS as u64);
+            assert_eq!(record.total.root_control_decisions, DECISIONS as u64);
+            assert_eq!(record.total.deadline_polls, 0);
+            assert_eq!(
+                (record.total.rng_draws, record.total.rng_rejections),
+                (4, 1)
+            );
+            assert_eq!(
+                (
+                    record.total.word_operations,
+                    record.total.sort_comparisons,
+                    record.total.comparisons,
+                ),
+                (8, 6, 2)
+            );
+            assert_eq!(record.total.allocation_requests, 104);
+            assert_eq!(record.total.payload_bytes_requested, total_bytes);
+            assert_eq!(record.total.payload_bytes_acquired, total_bytes);
+            assert_eq!(record.total.payload_bytes_released, total_bytes);
+            assert_eq!(
+                record.memory.peak_scratch_payload_bytes,
+                18 * word + 6 * stack_slot
+            );
+            assert_eq!(
+                record.memory.peak_live_payload_bytes,
+                21 * word + 6 * stack_slot
+            );
+            let serialized = serde_json::to_value(&record).unwrap();
+            assert_eq!(serialized["total"]["root_control_decisions"], DECISIONS);
+            let phases = serialized["phases"].as_array().unwrap();
+            assert_eq!(
+                phases
+                    .iter()
+                    .filter(|phase| phase["work"]["root_control_decisions"] == DECISIONS)
+                    .count(),
+                1
+            );
+            assert!(phases
+                .iter()
+                .all(|phase| phase["work"].get("root_control_decisions").is_some()));
+            let serialized_text = serde_json::to_string(&record).unwrap();
+            assert_eq!(
+                serialized_text
+                    .matches("\"root_control_decisions\":")
+                    .count(),
+                16
+            );
+            let deadline_offset = serialized_text.find("\"deadline_polls\":").unwrap();
+            let control_offset = serialized_text.find("\"root_control_decisions\":").unwrap();
+            let hash_offset = serialized_text.find("\"hash_probes\":").unwrap();
+            assert!(deadline_offset < control_offset && control_offset < hash_offset);
+            assert_reconciles(&record);
+
+            // Legacy TLS and the owned route see the same aggregate decision
+            // count for this frozen typed schedule. Their field/RNG ledgers
+            // also agree; tracked storage and modeled output ordering remain
+            // route-specific.
+            let legacy_context = VisitAccountingContext::new().unwrap();
+            let legacy_session = begin_session(&legacy_context, "legacy-root-control-cubic");
+            let (legacy_roots, legacy_multiplications) = roots_fp_routed(
+                &CUBIC,
+                101,
+                1,
+                None,
+                VisitPayloadClass::Persistent,
+                VisitHelperAccount::LegacyTls,
+            );
+            let legacy_roots = legacy_roots.unwrap().unwrap();
+            assert_eq!(legacy_roots.as_slice(), &[2, 5, 9]);
+            assert_eq!(legacy_multiplications, multiplications);
+            drop(legacy_roots);
+            let legacy = legacy_session.finish(VisitDispositionV1::Incomplete);
+            assert_eq!(legacy.total.root_control_decisions, DECISIONS as u64);
+            assert_eq!(
+                legacy.total.field_multiplications,
+                record.total.field_multiplications
+            );
+            assert_eq!(legacy.total.field_additions, record.total.field_additions);
+            assert_eq!(legacy.total.field_inversions, record.total.field_inversions);
+            assert_eq!(legacy.total.rng_draws, record.total.rng_draws);
+            assert_eq!(legacy.total.rng_rejections, record.total.rng_rejections);
+            assert_reconciles(&legacy);
+
+            // With a present deadline, the routed preflight poll succeeds,
+            // then refusal of the kernel-entry control decision suppresses
+            // the corresponding kernel poll and clock callback.
+            let interaction_context = VisitAccountingContext::new().unwrap();
+            let interaction_session = begin_counter_overflow_session(
+                &interaction_context,
+                "root-control-before-deadline-poll",
+                &F4Options::new(Ordering::Grevlex, 4),
+                false,
+                VisitAccountingCounter::RootControlDecisions,
+            );
+            let interaction_account = VisitAccount::On(interaction_session.token());
+            let mut clock_sites = Vec::new();
+            let mut deadline_control = VisitRootDeadlineControl {
+                meter: ScalarMeter::from(VisitHelperAccount::from(interaction_account)),
+                deadline_present: true,
+                expired: |site| {
+                    clock_sites.push(site);
+                    false
+                },
+            };
+            let (interaction, _) = roots_fp_routed_with_deadline_control(
+                &CUBIC,
+                101,
+                1,
+                VisitPayloadClass::Persistent,
+                interaction_account.into(),
+                &mut deadline_control,
+            );
+            assert!(matches!(interaction, Err(F4Stop::Accounting)));
+            drop(interaction);
+            drop(deadline_control);
+            assert_eq!(clock_sites, vec![RootDeadlineSite::RoutedEntry]);
+            let interaction = interaction_session.finish(VisitDispositionV1::Incomplete);
+            assert_eq!(interaction.total.root_control_decisions, u64::MAX);
+            assert_eq!(interaction.total.deadline_polls, 1);
+            assert_eq!(interaction.total.allocation_requests, 1);
+            assert_eq!(interaction.total.payload_bytes_requested, 3 * word);
+            assert_eq!(
+                interaction.total.payload_bytes_acquired,
+                interaction.total.payload_bytes_released
+            );
+            assert_overflow_reconciles(&interaction);
+
+            // Seed the aggregate leaf so every exact decision ordinal refuses
+            // before its represented predicate/match executes. All owned
+            // scratch/output leases must unwind without rollback gaps.
+            let opts = F4Options::new(Ordering::Grevlex, 4);
+            for stop in 1..=DECISIONS {
+                let context = VisitAccountingContext::new().unwrap();
+                let seed = u64::MAX - (u64::try_from(stop).unwrap() - 1);
+                let session = begin_counter_seeded_session(
+                    &context,
+                    &format!("root-control-refuse-{stop}"),
+                    &opts,
+                    false,
+                    VisitAccountingCounter::RootControlDecisions,
+                    seed,
+                );
+                let (result, _) = roots_fp_routed(
+                    &CUBIC,
+                    101,
+                    1,
+                    None,
+                    VisitPayloadClass::Persistent,
+                    VisitHelperAccount::Owned(session.token()),
+                );
+                assert!(
+                    matches!(&result, Err(F4Stop::Accounting)),
+                    "refusal ordinal {stop}"
+                );
+                drop(result);
+                let record = session.finish(VisitDispositionV1::Incomplete);
+                let blocker = record.blocker.as_ref().unwrap();
+                assert_eq!(blocker.code, "counter_overflow", "ordinal {stop}");
+                assert_eq!(
+                    blocker.counter,
+                    Some("root_control_decisions"),
+                    "ordinal {stop}"
+                );
+                assert_eq!(record.total.root_control_decisions, u64::MAX);
+                assert_eq!(
+                    record.total.payload_bytes_acquired, record.total.payload_bytes_released,
+                    "ordinal {stop}"
+                );
+                assert_eq!(record.memory.pending_allocation_requests_at_finish, 0);
+                assert_eq!(record.memory.pending_payload_bytes_at_finish, 0);
+                assert_eq!(record.memory.live_payload_bytes_at_finish, 0);
+                assert_eq!(record.memory.live_scratch_payload_bytes_at_finish, 0);
+                assert!(record.reconciliation.memory_balanced);
+                if stop == 1 {
+                    assert_eq!(record.total.allocation_requests, 1);
+                    assert_eq!(record.total.payload_bytes_requested, 3 * word);
+                    assert_eq!(record.total.field_multiplications, 0);
+                    assert_eq!(
+                        (record.total.rng_draws, record.total.rng_rejections),
+                        (0, 0)
+                    );
+                }
+                if stop == DECISIONS {
+                    assert_eq!(record.total.allocation_requests, 104);
+                    assert_eq!(record.total.payload_bytes_requested, total_bytes);
+                    assert_eq!(
+                        (record.total.rng_draws, record.total.rng_rejections),
+                        (4, 1)
+                    );
+                    assert_eq!(
+                        (
+                            record.total.word_operations,
+                            record.total.sort_comparisons,
+                            record.total.comparisons,
+                        ),
+                        (8, 6, 2)
+                    );
+                }
+                assert_overflow_reconciles(&record);
+            }
+
+            let sentinel_context = VisitAccountingContext::new().unwrap();
+            let sentinel_session = begin_counter_seeded_session(
+                &sentinel_context,
+                "root-control-success-sentinel",
+                &opts,
+                false,
+                VisitAccountingCounter::RootControlDecisions,
+                u64::MAX - DECISIONS as u64,
+            );
+            let (sentinel, _) = roots_fp_routed(
+                &CUBIC,
+                101,
+                1,
+                None,
+                VisitPayloadClass::Persistent,
+                VisitHelperAccount::Owned(sentinel_session.token()),
+            );
+            let sentinel = sentinel.unwrap().unwrap();
+            assert_eq!(sentinel.as_slice(), &[2, 5, 9]);
+            drop(sentinel);
+            let sentinel = sentinel_session.finish(VisitDispositionV1::Incomplete);
+            assert_eq!(sentinel.total.root_control_decisions, u64::MAX);
+            assert!(sentinel.reconciliation.checked_arithmetic);
+            assert_eq!(sentinel.total.allocation_requests, 104);
+            assert_eq!(sentinel.total.payload_bytes_requested, total_bytes);
+            assert_reconciles(&sentinel);
         });
     }
 
@@ -19230,6 +19525,8 @@ mod visit_accounting_tests {
             let root = phase_work(&record, VisitAccountingPhaseV1::RootExtraction);
             assert_eq!(root.deadline_polls, 34);
             assert_eq!(record.total.deadline_polls, 34);
+            assert_eq!(root.root_control_decisions, 1187);
+            assert_eq!(record.total.root_control_decisions, 1187);
             assert_eq!(
                 (record.total.rng_draws, record.total.rng_rejections),
                 (4, 1)
@@ -19256,6 +19553,7 @@ mod visit_accounting_tests {
             );
             let serialized = serde_json::to_value(&record).unwrap();
             assert_eq!(serialized["total"]["deadline_polls"], 34);
+            assert_eq!(serialized["total"]["root_control_decisions"], 1187);
             assert_reconciles(&record);
 
             // The legacy route observes the same logical sites; only tracked
@@ -19275,6 +19573,7 @@ mod visit_accounting_tests {
             drop(legacy_roots);
             let legacy = legacy_session.finish(VisitDispositionV1::Incomplete);
             assert_eq!(legacy.total.deadline_polls, 34);
+            assert_eq!(legacy.total.root_control_decisions, 1187);
             assert_eq!(legacy.total.rng_draws, record.total.rng_draws);
             assert_eq!(legacy.total.rng_rejections, record.total.rng_rejections);
             assert_reconciles(&legacy);
@@ -19301,6 +19600,11 @@ mod visit_accounting_tests {
                 drop(roots);
                 let record = session.finish(VisitDispositionV1::Incomplete);
                 assert_eq!(record.total.deadline_polls, 2, "case {index}");
+                assert_eq!(
+                    record.total.root_control_decisions,
+                    if index == 0 { 5 } else { 17 },
+                    "case {index}"
+                );
                 assert_reconciles(&record);
             }
 
@@ -19369,8 +19673,10 @@ mod visit_accounting_tests {
                 );
                 if stop == 1 {
                     assert_eq!(record.total.allocation_requests, 0);
+                    assert_eq!(record.total.root_control_decisions, 0);
                 }
                 if stop >= 34 {
+                    assert_eq!(record.total.root_control_decisions, 1187);
                     assert_eq!(record.total.allocation_requests, 104);
                     assert_eq!(
                         (record.total.rng_draws, record.total.rng_rejections),
@@ -19444,11 +19750,18 @@ mod visit_accounting_tests {
                 match stop {
                     1 => {
                         assert_eq!(record.total.allocation_requests, 0);
+                        assert_eq!(record.total.root_control_decisions, 0);
                         assert_eq!(record.total.field_inversions, 0);
                         assert_eq!(
                             (record.total.rng_draws, record.total.rng_rejections),
                             (0, 0)
                         );
+                    }
+                    2 => {
+                        assert_eq!(record.total.allocation_requests, 1);
+                        assert_eq!(record.total.payload_bytes_requested, 3 * word);
+                        assert_eq!(record.total.root_control_decisions, 1);
+                        assert_eq!(record.total.field_inversions, 0);
                     }
                     3 => {
                         assert_eq!(record.total.allocation_requests, 4);
@@ -19467,6 +19780,7 @@ mod visit_accounting_tests {
                         );
                     }
                     34 => {
+                        assert_eq!(record.total.root_control_decisions, 1187);
                         assert_eq!(record.total.allocation_requests, 104);
                         assert_eq!(record.total.payload_bytes_requested, total_bytes);
                         assert_eq!(
@@ -19932,6 +20246,10 @@ mod visit_accounting_tests {
                 assert_eq!(
                     owned.2.total.rng_rejections, legacy.2.total.rng_rejections,
                     "RNG rejections case {index}"
+                );
+                assert_eq!(
+                    owned.2.total.root_control_decisions, legacy.2.total.root_control_decisions,
+                    "root control decisions case {index}"
                 );
                 assert!(owned.2.total.rng_rejections <= owned.2.total.rng_draws);
                 let (words, sort, comparisons) = root_output_deltas[index];
@@ -20653,7 +20971,7 @@ mod visit_accounting_tests {
             assert!(!record.accounting_complete);
             assert_eq!(
                 record.arm.accounting_token_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
             );
         });
     }
@@ -21138,7 +21456,7 @@ mod visit_accounting_tests {
             assert!(callback_record.reconciliation.phase_sum_equals_total);
             assert_eq!(
                 callback_record.arm.accounting_token_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
             );
 
             let trace_context = VisitAccountingContext::new().unwrap();
@@ -21188,7 +21506,7 @@ mod visit_accounting_tests {
             assert!(trace_record.reconciliation.phase_sum_equals_total);
             assert_eq!(
                 trace_record.arm.accounting_token_mode,
-            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
+            "borrowed_traversal_native_driver_gm_normalization_monic_wide_row_reducer_scalar_root_field_root_coefficients_root_kernel_workspace_storage_root_output_sort_dedup_root_rng_root_deadline_polls_root_control_decisions_value_filter_storage_token_tls_remaining_allocation_helpers_shadow_v1"
             );
         });
     }
@@ -22912,15 +23230,20 @@ fn roots_fp_routed_with_deadline_control<'a>(
             }
         }
     };
+    let mut observe_control = |_site| {
+        meter.control()?;
+        meter.charge(VisitAccountingCounter::RootControlDecisions, 1)
+    };
     let result = match account {
         VisitHelperAccount::LegacyTls => {
-            super::glv_invariant_base::poly_roots_fp_observed_with_random_and_deadline_until(
+            super::glv_invariant_base::poly_roots_fp_observed_with_random_deadline_and_control_until(
                 coefficients,
                 p,
                 seed,
                 deadline_control,
                 &mut observe,
                 &mut observe_random,
+                &mut observe_control,
             )
             .map(|roots| roots.map(VisitRootValues::Plain))
         }
@@ -22936,7 +23259,7 @@ fn roots_fp_routed_with_deadline_control<'a>(
                     Err(_) => return (Err(F4Stop::Accounting), multiplications),
                 };
             let mut workspace = VisitRootWorkspace::new(token);
-            match super::glv_invariant_base::poly_roots_fp_observed_into_with_workspace_random_and_deadline_until(
+            match super::glv_invariant_base::poly_roots_fp_observed_into_with_workspace_random_deadline_and_control_until(
                 coefficients,
                 p,
                 seed,
@@ -22945,6 +23268,7 @@ fn roots_fp_routed_with_deadline_control<'a>(
                 &mut workspace,
                 &mut observe,
                 &mut observe_random,
+                &mut observe_control,
             ) {
                 Ok(Some(())) => Ok(Some(VisitRootValues::Tracked(output))),
                 Ok(None) => Ok(None),
