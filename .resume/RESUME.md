@@ -43,6 +43,12 @@ memory remain null. Symmetric cross-unit native pricing remains incomplete.
 The summary orders replayed arms by rank per cold operational nanosecond but
 marks every row ineligible for promotion; complete-DLP fields remain null.
 
+The exact source/protocol checkpoint is published on PR #6699. The checkpoint
+gate now parses every required resume section but cannot upload: this
+environment has no AWS profile `ecc-challenges-new`, no
+`CHECKPOINT_UPLOAD_TOKEN`, and no checkpoint token file. No scientific run was
+started and no result directory exists.
+
 ## Checks completed before the run
 
 - `cargo test --release --bin factor-base-sweep`: 24 passed.
@@ -54,9 +60,10 @@ marks every row ineligible for promotion; complete-DLP fields remain null.
 1. Format/check the current tree and run the focused suites after the native
    summary change.
 2. Commit and publish this exact source and protocol to draft PR #6699.
-3. Run `scripts/checkpoint.sh gate` against the published checkpoint.
-4. Execute `plan.json` once through `tools/benchrec.py run` if admitted;
-   otherwise retain the recorder blocker and run no unrecorded substitute.
+3. Restore one documented checkpoint upload route and rerun
+   `scripts/checkpoint.sh gate` against the published checkpoint.
+4. Only after that gate passes, execute `plan.json` once through
+   `tools/benchrec.py run`; run no unrecorded substitute.
 5. Independently replay the sealed candidate attempts, generate the run report,
    quantitative visual and inspected PDF, and update the applicable benchmark
    index. Do not populate complete-DLP promotion fields.
