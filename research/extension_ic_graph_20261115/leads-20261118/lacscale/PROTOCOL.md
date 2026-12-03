@@ -140,9 +140,22 @@ tagged `"pcc": "unverified"`.
 
 - **Smoke test** (scratch copy of `run.sh` with the SOURCES check bypassed,
   restricted to four rows: the first two ladder rows, p1511 t0018 and t0022;
-  build from this lane's `build/`, not the dev tree): SMOKE_RESULT
+  build from this lane's `build/`, not the dev tree) [pcc:unverified, discarded]:
+  the build applied the kernel-hash check and the patch; PC0, IDENTITY, STEPS
+  and PHASES passed and all four B rows exited 0. Linear algebra B/A was
+  0.911 (p383 t0000), 0.905 (p661 t0000), 0.900 (p1511 t0018) and 0.899
+  (p1511 t0022), pooled 0.900; rank-check products ratio 0.891–0.895; R_total
+  0.989–0.999. On t0018 and t0022 the refused prechecks (4 and 1) matched
+  arm A's. The rebuilt `rankskip_prepare` has a different file hash from the
+  committed run's (the build embeds its scratch path), and PC0 shows its
+  outputs equal arm A's on the checked rows.
 - **Analysis:** exercised on a synthetic 96-row arm B (arm A's rows with LA
-  scaled, the four smoke rows replaced by their measured values): ANALYSIS_RESULT
+  scaled, the four smoke rows replaced by their measured values)
+  [pcc:unverified, synthetic]: `analyze.py` ran in about 5 s, wrote schema
+  `lacscale.analysis/v1` with seed 20261212, returned REDUCES for a synthetic
+  ratio of 0.90, and reproduced arm A's `alpha_linear_algebra` of 0.369, the
+  rankskip run's arm-B value. A 49-row arm B is refused (it asserts the 96
+  ladder rows).
 
 ## 7. Commands
 
