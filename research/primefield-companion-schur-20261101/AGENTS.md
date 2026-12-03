@@ -23,3 +23,11 @@ Keep field, native arithmetic, bit-length and byte counters separate. Supplied
 leading-block oracles are not a fast inverse implementation. Feature nullness
 must be checked independently of Gram nullness. A partial panel cannot replace
 its original full declared scope.
+
+**Monitored and benchmarked** (owner, 2026-12-03; root
+[`AGENTS.md`](../../AGENTS.md#monitored-and-benchmarked-adherence-first),
+"Monitored and benchmarked: adherence first"): work in this directory is
+monitored and benchmarked, above all for adherence to the request and to the
+scope rules above. A narrowed panel, a substituted source or a dropped
+exclusion counts against the run; say so when a requirement is blocked
+instead.
