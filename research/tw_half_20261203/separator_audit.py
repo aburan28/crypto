@@ -112,6 +112,14 @@ def audit(gr_path, row, balance_frac=0.25):
               f"(iA={max_is['iA']} iB={max_is['iB']})")
         low = [r for r in bal if r["t"] < b / 2]
         print(f"  balanced bags with t < B/2 = {b/2}: {len(low)}")
+        valid = [r for r in bal if r["iA"] > 0 and r["iB"] > 0 and r["iS"] == 0]
+        print(f"  valid (iA>0, iB>0, iS=0) balanced bags: {len(valid)}")
+        if valid:
+            vbest = min(valid, key=lambda r: r["t"])
+            print(f"  min valid t={vbest['t']} (iA={vbest['iA']} iB={vbest['iB']} "
+                  f"iS={vbest['iS']}); max(iA,iB)={max(vbest['iA'], vbest['iB'])}")
+            vlow = [r for r in valid if r["t"] < b / 2]
+            print(f"  valid bags with t < B/2: {len(vlow)}")
     print(f"  global bag min t={min(r['t'] for r in rows)} "
           f"max t={max(r['t'] for r in rows)}")
     return rows
