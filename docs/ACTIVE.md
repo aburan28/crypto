@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [x] Audit native interval-guard costs on fresh public curves with a same-arithmetic rho reference and deterministic table lookup (Codex, completed 2026-12-03, branch codex/rust-guard-holdout). All 96 finite arithmetic comparisons favor the reference, and the manuscript excludes subpolynomial-width/subpolynomial-multiplier bands. The wide-band construction remains open. [pcc:unverified]
+
 - [ ] Decode prepared binary point output as a group sum (Codex, started 2026-12-03, branch codex/ecdlp-point-record-20261203) PR #6669.
 
 - [ ] Verify binary execution of complete point addition (Codex, started 2026-12-03, branch codex/ecdlp-point-binary-20261203) PR #6665.

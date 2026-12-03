@@ -14,6 +14,7 @@ cargo run --release -- audit
 cargo run --release -- solve 42 35
 cargo run --release -- tag-audit
 cargo run --release -- tag-solve 42 35
+cargo run --release -- cost-controls
 ```
 
 The command-line fixture is the curve `y² = x³ + 6x + 9` over F_101, with
@@ -41,11 +42,15 @@ The decoder stops at explicit query, round, and list-size budgets. Success
 requires checking the recovered scalar against the target. Failure retains
 the work counters. Every rejected probe and failed round contributes to the
 totals. The counters record logical scalar-multiplication calls, additions,
-lattice iterations, list entries, lookups, and verifications. Field operations,
-elapsed time, and curve-constructor validation are separate costs.
+lattice iterations, list entries, lookups, and verifications. The public
+decode boundary also records actual calls to the modular multiplication
+helper on its executing thread. Cold CLI totals include curve validation
+and guard setup. Other field operations and elapsed time are separate metrics.
 Small subgroups that can have rank-two rational torsion use exact subgroup
-enumeration during point validation. The peak table counter counts distinct
-keys. The side-size budget also bounds the requested hash-table reservation.
+enumeration during point validation. Matching uses a sorted vector with
+deduplication and binary search. The peak distinct-point and vector-capacity
+counters are separate. The side-size budget bounds generated entries and
+the requested vector reservation. [pcc:unverified]
 
 The implementation uses two hint blocks. The manuscript's higher-dimensional
 decoder remains a mathematical reduction. A proof of a sub-rho algorithm
@@ -100,3 +105,52 @@ counts leave the required asymptotic density gain open. [pcc:unverified]
 from `(42,35)`. Unit tests also exercise every target on the order-83 curve
 with the determinant guard, while the earlier coordinate-guard controls
 are retained. [pcc:unverified]
+
+## Cold arithmetic controls
+
+The constructor now uses deterministic 32-bit Miller-Rabin with bases 2, 7,
+and 61. This removes the earlier trial-division setup. Coordinate input is
+validated once at the decoder boundary. Multiplication counters increment
+at every call of the shared field_mul helper, including parameter validation,
+rejected queries, failed rounds, table generation, and final verification.
+They are monotonic and local to the executing thread. [pcc:unverified]
+
+The fresh control fields are 2003, 4001, 8009, and 16001. At a=2, qualification
+selects the first b in 1..64 with prime, ordinary, non-anomalous group order.
+It records candidate count, square-table size, and cardinality evaluations.
+Input construction takes O(p) storage and O(p) work per tested coefficient.
+Each cold solve then receives fixed public curve parameters and a target
+point, with a fresh constructor call included in its count. [pcc:unverified]
+
+Eight fixed nonzero targets per curve are compared at all three earlier
+public probe multipliers. The 32 reference runs supply repeated cold counts
+beside the three guard variants for each target. The reference uses
+three-partition Floyd rho with
+the same curve arithmetic. Its counters retain every walk restart and its
+collision inversions modulo n. Both programs verify the returned scalar.
+All 96 comparisons completed successfully, and the interval decoder used
+more helper multiplications in every comparison. The report includes all
+query, walk, list, capacity, and arithmetic counts. This is a finite
+arithmetic control, with hardware timing and asymptotic performance still
+unmeasured. [pcc:unverified]
+
+The historical tag-solve trace covers the entire order-83 group in its table.
+It supplies a recovery check. The fresh report separately exposes actual
+table coverage and allocated vector capacity. The field-count and storage
+interpretations above apply to the current instrument. [pcc:unverified]
+
+[Complete cold-control output](cost-controls.txt)
+
+## Written graph bound
+
+The manuscript now proves a rational slope-tag graph bound on scalar
+intervals. For the determinant guard, a band of B field values and multiplier
+r has at most B(1+sqrt((40r²+20)L)) accepted points in a scalar interval of
+length L, provided 10r²+4<n-1. Duplication has the sharper bound
+B(1+sqrt(40L)). When Br is subpolynomial in p and n is proportional to p,
+even one positive guard result from fresh uniform subgroup draws costs
+n^(1/2-o(1)) expected draws. The audited wide bands and linearly growing
+multipliers remain outside this exclusion. Formalization remains listed
+in the proof map. [pcc:unverified]
+
+[Manuscript](../prime-field-summation-barrier.pdf)

@@ -1,6 +1,8 @@
-use interval_hint_decoder::curve::{Curve, Point};
+use interval_hint_decoder::curve::{field_multiplication_count, Curve, Point};
 use interval_hint_decoder::determinant::DeterminantGuard;
 use interval_hint_decoder::guard::{audit_guard, CoordinateGuard};
+use interval_hint_decoder::holdout;
+use interval_hint_decoder::rho::{self, RhoConfig};
 use interval_hint_decoder::{control_curve, decode, DecodeConfig, WorkStats};
 
 fn number(text: &str) -> Result<u64, String> {
@@ -76,8 +78,105 @@ fn tag_audit() -> Result<(), String> {
     Ok(())
 }
 
+fn cost_controls() -> Result<(), String> {
+    let mut comparisons = 0;
+    let mut lower_field_counts = 0;
+    let mut decoder_failures = 0;
+    let mut rho_failures = 0;
+    println!("config targets_per_curve=8 hints_per_block=32 max_guard_queries=100000 max_rounds=16 max_side_entries=100000 rho_max_steps=1000000 rho_max_restarts=64");
+    println!("fixture_columns field a b order generator_x generator_y candidate_curves cardinality_x_evaluations square_entries");
+    println!("case_columns field scalar multiplier rho_status rho_cold_field_muls rho_steps rho_restarts rho_collision_inversions decoder_status decoder_cold_field_muls decoder_queries decoder_rounds left_entries right_entries peak_distinct peak_capacity decoder_field_muls table_bytes");
+    for prime in [2003, 4001, 8009, 16001] {
+        let fixture = holdout::qualify(prime, 64)?;
+        let Point::Affine { x, y } = fixture.generator else {
+            return Err("qualified fixture requires a finite generator".into());
+        };
+        println!(
+            "fixture {prime} {} {} {} {x} {y} {} {} {}",
+            fixture.coefficient_a,
+            fixture.coefficient_b,
+            fixture.order,
+            fixture.candidates_tested,
+            fixture.cardinality_x_evaluations,
+            fixture.square_table_entries,
+        );
+        let curve = fixture.instantiate()?;
+        let (band, length) = determinant_parameters(curve)?;
+        for index in 1..=8 {
+            let expected = index * fixture.order / 9;
+            // Target generation belongs to the finite-control caller.
+            let target = curve.mul(expected, fixture.generator);
+            let before_rho = field_multiplication_count();
+            let rho_curve = fixture.instantiate()?;
+            let baseline = rho::solve(
+                &rho_curve,
+                target,
+                RhoConfig {
+                    seed: 0x5a17_2036 ^ prime,
+                    ..RhoConfig::default()
+                },
+            )?;
+            let rho_cold = field_multiplication_count() - before_rho;
+            if baseline.scalar.is_some_and(|scalar| scalar != expected) {
+                return Err("rho reference returned an incorrect scalar".into());
+            }
+            let rho_status = if baseline.scalar.is_some() {
+                "ok"
+            } else {
+                "budget"
+            };
+            if baseline.scalar.is_none() {
+                rho_failures += 1;
+            }
+            for multiplier in [2, fixture.order / 3, fixture.order / 2] {
+                let before_decoder = field_multiplication_count();
+                let decoder_curve = fixture.instantiate()?;
+                let mut setup = WorkStats::default();
+                let mut guard =
+                    DeterminantGuard::new(decoder_curve, multiplier, 1, band, length, &mut setup)?;
+                let result = decode(
+                    &decoder_curve,
+                    target,
+                    &mut guard,
+                    DecodeConfig {
+                        seed: 0x2d61_1043 ^ prime ^ multiplier,
+                        ..DecodeConfig::default()
+                    },
+                );
+                let decoder_cold = field_multiplication_count() - before_decoder;
+                let (recovered, work, status) = match result {
+                    Ok(report) => (Some(report.scalar), report.work, "ok".to_owned()),
+                    Err(failure) => {
+                        decoder_failures += 1;
+                        (None, *failure.work, failure.reason.replace(' ', "_"))
+                    }
+                };
+                if recovered.is_some_and(|scalar| scalar != expected) {
+                    return Err("interval decoder returned an incorrect scalar".into());
+                }
+                if recovered.is_some() && baseline.scalar.is_some() {
+                    comparisons += 1;
+                    lower_field_counts += u64::from(decoder_cold < rho_cold);
+                }
+                let table_bytes = u128::from(work.peak_table_capacity)
+                    * std::mem::size_of::<(Point, u64)>() as u128;
+                println!(
+                    "case {prime} {expected} {multiplier} {rho_status} {rho_cold} {} {} {} {status} {decoder_cold} {} {} {} {} {} {} {} {table_bytes}",
+                    baseline.steps, baseline.restarts, baseline.collision_inversions,
+                    work.guard_queries, work.rounds, work.left_entries, work.right_entries,
+                    work.peak_table_entries, work.peak_table_capacity,
+                    work.field_multiplications,
+                );
+            }
+        }
+    }
+    println!("summary successful_comparisons={comparisons} decoder_lower_field_counts={lower_field_counts} decoder_failures={decoder_failures} rho_failures={rho_failures}");
+    Ok(())
+}
+
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    let cold_started = field_multiplication_count();
     let curve = control_curve();
     match args.first().map(String::as_str) {
         Some("self-check") if args.len() == 1 => {
@@ -163,24 +262,29 @@ fn run() -> Result<(), String> {
             println!("control_curves=3 catalog_entries_per_curve=42");
         }
         Some("tag-audit") if args.len() == 1 => tag_audit()?,
+        Some("cost-controls") if args.len() == 1 => cost_controls()?,
         Some("tag-solve") if args.len() == 3 => {
-            let target = curve.point(number(&args[1])?, number(&args[2])?)?;
+            let target = Point::Affine { x: number(&args[1])?, y: number(&args[2])? };
             let (band, length) = determinant_parameters(curve)?;
+            let setup_started = field_multiplication_count();
             let mut setup = WorkStats::default();
             let mut guard = DeterminantGuard::new(curve, 2, 1, band, length, &mut setup)?;
+            setup.field_multiplications = field_multiplication_count() - setup_started;
             let decoded = decode(&curve, target, &mut guard, DecodeConfig::default())
                 .map_err(|failure| format!("{failure}; work={:?}", failure.work))?;
             println!("scalar={}", decoded.scalar);
             println!("guard_setup={setup:?}");
             println!("work={:?}", decoded.work);
+            println!("cold_field_multiplications={}", field_multiplication_count() - cold_started);
         }
         Some("solve") if args.len() == 3 => {
-            let target = curve.point(number(&args[1])?, number(&args[2])?)?;
+            let target = Point::Affine { x: number(&args[1])?, y: number(&args[2])? };
             let mut guard = CoordinateGuard::new(&curve, 34, 17, 75)?;
             let decoded = decode(&curve, target, &mut guard, DecodeConfig::default())
                 .map_err(|failure| format!("{failure}; work={:?}", failure.work))?;
             println!("scalar={}", decoded.scalar);
             println!("work={:?}", decoded.work);
+            println!("cold_field_multiplications={}", field_multiplication_count() - cold_started);
         }
         Some("solve") if args.len() == 2 && args[1] == "infinity" => {
             let mut guard = CoordinateGuard::new(&curve, 34, 17, 75)?;
@@ -191,7 +295,7 @@ fn run() -> Result<(), String> {
         }
         _ => {
             return Err(
-                "usage: interval-hint-decoder self-check | audit | tag-audit | solve X Y | solve infinity | tag-solve X Y"
+                "usage: interval-hint-decoder self-check | audit | tag-audit | cost-controls | solve X Y | solve infinity | tag-solve X Y"
                     .into(),
             )
         }

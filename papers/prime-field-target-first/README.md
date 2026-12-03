@@ -21,6 +21,11 @@ recover every target on the order-83 and order-479 control curves and check
 exhaustively on three curves. A guard establishing a general sub-rho
 algorithm remains open.
 
+The native cost-control continuation compares 96 cases on fresh public toy
+curves against a same-arithmetic rho reference. It also extends the written
+proof with rational slope-tag graph and thin determinant-band bounds.
+The general wide-band construction remains open. [pcc:unverified]
+
 ## Reproduction
 
 From this directory, run:

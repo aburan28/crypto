@@ -1,7 +1,5 @@
 //! Exact rank-two lattice decoding for interval hints in a toy curve subgroup.
 
-use std::collections::HashMap;
-
 use crate::curve::{Curve, Point};
 use crate::{Interval, WorkStats};
 
@@ -132,10 +130,11 @@ pub fn decode_hints(
         Ok(dot(first_row, [rounded(0)?, rounded(1)?]).rem_euclid(order))
     };
     let generator = curve.generator();
-    let mut table = HashMap::new();
+    let mut table = Vec::new();
     table
-        .try_reserve(left_count)
+        .try_reserve_exact(left_count)
         .map_err(|_| "could not allocate the lattice table".to_owned())?;
+    work.peak_table_capacity = work.peak_table_capacity.max(table.capacity() as u64);
     for interval in &hints[0] {
         let base = base_scalar(interval.start, 0)?;
         for residual in -bound..=bound + 2 {
@@ -143,9 +142,11 @@ pub fn decode_hints(
             let image = curve.mul(scalar as u64, generator);
             work.decoder_scalar_multiplications += 1;
             work.left_entries += 1;
-            table.entry(image).or_insert(scalar as u64);
+            table.push((image, scalar as u64));
         }
     }
+    table.sort_unstable_by_key(|&(point, _)| point);
+    table.dedup_by_key(|entry| entry.0);
     work.peak_table_entries = work.peak_table_entries.max(table.len() as u64);
 
     for interval in &hints[1] {
@@ -158,7 +159,8 @@ pub fn decode_hints(
             work.decoder_additions += 1;
             work.right_entries += 1;
             work.lookups += 1;
-            if let Some(&left) = table.get(&complement) {
+            if let Ok(index) = table.binary_search_by_key(&complement, |&(point, _)| point) {
+                let left = table[index].1;
                 let candidate = (left + scalar as u64) % basis.order;
                 work.decoder_scalar_multiplications += 1;
                 work.verifications += 1;
@@ -229,6 +231,8 @@ mod tests {
                         Some(scalar)
                     );
                     assert_eq!(work.left_entries, 15);
+                    assert!(work.peak_table_capacity >= 15);
+                    assert!(work.peak_table_capacity >= work.peak_table_entries);
                     assert!(work.right_entries <= 15);
                     assert_eq!(work.right_entries, work.lookups);
                     assert_eq!(work.right_entries, work.decoder_additions);

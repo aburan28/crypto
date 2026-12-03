@@ -447,7 +447,252 @@ The companion Python experiment in \texttt{evidence/reproduce.py} uses only the 
 
 The \(b_*=2\) row is a deliberately undersized radix and has misses. The \(b_*=4\) row is the required radix at a small order where the large-radix fiber bound does not apply. In the \(b_*=9\) row, the maximum reduced single-target abscissa quotient has length eight. The seven checked target points reduce to five distinct projective abscissas with batch quotient length \(31\). The retained output is in \texttt{evidence/replay.txt}. The experiment measures finite support and checks witness recovery. The asymptotic bounds above follow from the integer and degree arguments.
 
+\subsection*{Rational slope-tag graphs and determinant bands}
+
+We give a separate true-yield bound for a family of auxiliary guards.
+Let \(p>3\), let \(G=\langle P_0\rangle\) have odd prime order
+\(n\ne p\), and use the finite slope cocycle
+\(\ell(P,Q)\). It is the chord or tangent slope on finite
+nonopposite inputs, and zero on identity or inverse branches.
+For identity inputs use \(u_{P,Q}=1\). For finite
+inverse inputs use \(u_{P,-P}(Z)=x(Z)-x(P)\).
+For all other finite inputs set
+\[
+ L_{P,Q}(Z)=y(Z)-y(P)-\ell(P,Q)(x(Z)-x(P)),\qquad
+ u_{P,Q}(Z)=-\frac{L_{P,Q}(Z)}{x(Z)-x(P+Q)} .
+\]
+These functions have
+divisor \((P)+(Q)-(P+Q)-(\OO)\).
+With \(t=-x/y\) at \(\OO\), their normalized Laurent
+expansions are
+\(t^{-e}(1+\ell(P,Q)t+O(t^2))\), with \(e=0\)
+for identity inputs, two for finite inverse inputs,
+and one otherwise. The products
+\(u_{P,Q}u_{P+Q,R}\) and \(u_{Q,R}u_{P,Q+R}\)
+have identical divisors and leading coefficient one,
+so they are equal. Comparing the next coefficient gives
+\[
+ \ell(P,Q)+\ell(P+Q,R)=\ell(Q,R)+\ell(P,Q+R).
+\]
+Consequently
+\[
+ \kappa(P)=n^{-1}\sum_{R\in G}\ell(P,R)\in\Fp
+\]
+satisfies \(\kappa(\OO)=0\) and
+\[
+ \kappa(P+Q)=\kappa(P)+\kappa(Q)-\ell(P,Q).
+\tag{14}
+\]
+Indeed, summing the cocycle identity over \(R\) proves (14).
+This finite definition is sufficient for the following bounds.
+A succinct evaluator accumulates the central slope sum while
+powering \((P,0)\) by \(n\). Induction using (14)
+gives the result \((\OO,n\kappa(P))\).
+The Rust companion implements this addition chain.
+Equation (14) is used on rational points. Identities for a
+global rational representative of \(\kappa\) can contain
+Frobenius terms.
+
+For a rational function \(F\) on \(E\), write
+\(d=\deg_\infty F\), and assign degree zero to constants.
+Divisor degrees below are geometric, so poles over extension
+fields also contribute.
+
+\begin{lemma}[A rational graph cannot be translation invariant]\label{lem:graph-gap}
+If \(d<n-1\), then for every \(Q\in G\setminus\{\OO\}\)
+and every constant \(c\), the rational function
+\[
+           F(P+Q)-F(P)+\lambda(P,Q)-c
+\]
+is nonzero. Here \(\lambda(P,Q)\), as a rational function
+of \(P\), has simple poles at \(\OO,-Q\), and its value
+at \(P=Q\) is the tangent slope.
+\end{lemma}
+\begin{proof}
+Suppose the expression vanishes identically. At a point
+other than \(\OO,-Q\), regularity of the right side forces
+pole presence of \(F(P)\) and \(F(P+Q)\) to agree.
+A pole outside \(G\) therefore propagates around an orbit
+of \(n\) distinct poles. A pole at a nonzero point of
+\(G=\langle Q\rangle\) propagates through the connected
+chain \(Q,2Q,\ldots,(n-1)Q\), giving at least \(n-1\)
+distinct poles. Both possibilities contradict \(d<n-1\).
+The only possible pole is thus \(\OO\). At \(P=-Q\)
+the assumed identity forces its order to be one, since
+\(\lambda(P,Q)\) has a simple pole there. A genus-one
+curve has no nonconstant rational function with a sole
+simple pole, by Riemann--Roch \cite{silverman}.
+Finally, a constant \(F\)
+cannot cancel the nonconstant function \(\lambda(P,Q)\).
+\end{proof}
+
+\begin{theorem}[Interval intersection with a slope-tag graph]\label{thm:tag-graph-interval}
+Let \(I=\{[a+jb]P_0:0\le j<L\}\), where \(b\ne0\bmod n\)
+and \(1\le L\le n\). Suppose \(F\in\Fp(E)\) has pole
+degree \(d<n-1\). Let \(S\) consist of the finite points
+of \(I\) at which \(F\) is regular and
+\(\kappa(P)=F(P)\). If \(M=|S|\), then
+\[
+ M(M-1)\le (2d+2)|I-I|\le(4d+4)L,
+ \qquad M\le1+\sqrt{(4d+4)L}.
+\tag{15}
+\]
+Allowing a separate chart value at \(\OO\) adds at most
+one point.
+\end{theorem}
+\begin{proof}
+For distinct accepted points \(P,P+Q\), equation (14)
+implies
+\[
+ F(P+Q)-F(P)+\lambda(P,Q)-\kappa(Q)=0.
+\]
+The expression is a nonzero rational function by
+Lemma~\ref{lem:graph-gap}, with pole degree at most
+\(2d+2\). Hence it has at most \(2d+2\) geometric zeros.
+Its evaluation is defined on the pairs in question,
+since both endpoints are finite. Group the ordered
+pairs by their difference \(Q\in(I-I)\setminus\{\OO\}\).
+There are at most \(2d+2\) starts for each difference,
+which proves (15). The progression difference set has
+size at most \(2L-1\), including when it wraps modulo \(n\).
+\end{proof}
+
+Fix a finite public anchor \(T\in G\) and an integer
+\(2\le r<n\). Put
+\[
+\begin{split}
+ D_{r,T}(P)
+ &=\bigl(\kappa([r]P)-\kappa([r]T)\bigr)
+                          \bigl(x(P)-x(T)\bigr)\\
+ &\quad-\bigl(\kappa(P)-\kappa(T)\bigr)
+                          \bigl(x([r]P)-x([r]T)\bigr),\\
+ A_{r,T}(P)
+ &=r\bigl(x(P)-x(T)\bigr)
+                          -\bigl(x([r]P)-x([r]T)\bigr).
+\end{split}
+\tag{16}
+\]
+Scalar coefficients in field expressions are reduced modulo \(p\).
+The guard domain is finite \(P\) with \(A_{r,T}(P)\ne0\).
+It excludes the anchor's degenerate branch.
+
+\begin{theorem}[True yield of determinant level bands]\label{thm:determinant-bands}
+Let \(J\subseteq\Fp\) have size \(B\), and let \(S\) consist
+of the points in the preceding guard domain and a scalar
+progression \(I\) of length \(L\), with \(D_{r,T}(P)\in J\).
+If \(10r^2+4<n-1\), then
+\[
+             |S|\le B\bigl(1+\sqrt{(40r^2+20)L}\bigr).
+\tag{17}
+\]
+For \(r=2\), the sharper bound
+\[
+             |S|\le B\bigl(1+\sqrt{40L}\bigr)
+\tag{18}
+\]
+holds for \(n>10\).
+\end{theorem}
+\begin{proof}
+There are coordinate-rational functions \(C_r\) such that,
+on the finite subgroup points,
+\[
+ \kappa([r]P)=r\kappa(P)-C_r(P).
+\]
+They follow the addition-chain recurrences
+\[
+ C_1=0,\quad
+ C_{2a}=2C_a+\tau([a]P),\quad
+ C_{2a+1}=C_{2a}+\lambda([2a]P,P),
+\]
+where \(\tau(P)=\lambda(P,P)\). The partial positive
+scalars in this chain are at most \(r<n\), so its
+evaluations at nonzero subgroup points have no
+identity or inverse exception. The tangent function
+has pole degree four. For distinct positive \(a,b\),
+the chord quotient has pole degree at most
+\(5(a^2+b^2)\), using the pole degrees \(2a^2,3a^2\)
+of \(x([a]P),y([a]P)\). Induction gives
+\(\deg_\infty C_r\le8r^2\). The direct even-step
+estimate is \(\deg_\infty C_{2a}\le12a^2\).
+Thus the odd-step bound is
+\((8+24)a^2+5\le8(2a+1)^2\).
+For each \(c\in J\), equation \(D_{r,T}(P)=c\) on
+the guard domain is exactly
+\[
+ \kappa(P)=\kappa(T)+
+ \frac{c+(x(P)-x(T))(C_r(P)-C_r(T))}{A_{r,T}(P)}.
+\tag{19}
+\]
+The numerator has pole degree at most \(2+8r^2\),
+and the denominator at most \(2+2r^2\).
+Thus the rational right side has pole degree at most
+\(10r^2+4\). The function \(A_{r,T}\) is nonzero,
+since an identity would make \(x([r]P)\) an affine-linear
+function of \(x(P)\), with degree at most two instead
+of \(2r^2\). Apply
+Theorem~\ref{thm:tag-graph-interval} to (19) and sum
+over \(c\in J\), proving (17).
+
+For the sharper duplication bound, write
+\(f=x^3+ax+b\), \(u=x(T)\), \(v=x(2T)\), and
+\(s=\tau(T)\). The coordinate duplication formula is
+\[
+ x(2P)=\frac{x^4-2ax^2-8bx+a^2}{4f}.
+\]
+Put
+\[
+ K=8f(x-u)+4fv-(x^4-2ax^2-8bx+a^2).
+\]
+Then \(A_{2,T}=K/(4f)\), and the right side of (19) is
+\[
+ \kappa(T)+
+ \frac{4fc+2y(x-u)(3x^2+a)-4f(x-u)s}{K}.
+\tag{20}
+\]
+The numerator belongs to \(L(9\OO)\) and the
+denominator to \(L(8\OO)\). Their ratio, including
+the added constant, has pole degree at most nine.
+This includes characteristic seven, where a leading
+coefficient can vanish. The denominator is nonzero
+by the preceding argument. Equation (15) now gives
+(18).
+\end{proof}
+
+For \(n=\Theta(p)\), \(Br=p^{o(1)}\), and \(L\le n\),
+(17) is \(n^{1/2+o(1)}\). It excludes a polynomially
+super-square-root true yield in this class.
+Taking \(L=n\) also bounds the guard's entire
+positive support by \(n^{1/2+o(1)}\).
+Fix the guard parameters before each fresh uniform
+draw from \(G\), allowing them to depend on earlier
+results. The bound is uniform in those parameters.
+Consequently collecting even one positive result
+costs at least \(n^{1/2-o(1)}\) expected draws,
+including all misses. This applies to relation
+collectors whose success requires such a positive
+result. Further solving and linear algebra add
+nonnegative work. Algorithms using additional
+transcript information require a separate analysis.
+The degree condition holds eventually when
+\(r=p^{o(1)}\).
+If a collector also admits the excluded \(A_{r,T}=0\)
+inputs, their number is at most \(2+2r^2\).
+They add only \(p^{o(1)}\) points in this regime.
+
+For fixed \(r\), \(L=n^{5/6}\), and \(B=n^\gamma\),
+the bound is \(n^{\gamma+5/12+o(1)}\). Reaching
+\(n^{1/2+\epsilon}\) therefore requires
+\(\gamma\ge1/12+\epsilon-o(1)\).
+The native determinant controls use a much wider
+band \(B\asymp p^{2/3}\), and some multipliers grow
+linearly with \(n\). Those regimes remain outside
+the exclusion. The factor \(B\) is lost when the
+separate rational graphs in (19) are summed.
+
 \begin{thebibliography}{9}
+\bibitem{silverman}
+J. H. Silverman, \emph{The Arithmetic of Elliptic Curves},
+2nd ed., Springer, 2009.
 \bibitem{semaev}
 I. Semaev, \emph{Summation polynomials and the discrete logarithm problem on elliptic curves}, IACR ePrint 2004/031. \url{https://eprint.iacr.org/2004/031}
 \bibitem{shoup}
