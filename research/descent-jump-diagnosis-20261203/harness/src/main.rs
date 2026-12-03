@@ -578,6 +578,123 @@ fn geom(out: &str, ns: Vec<u32>) {
     }
 }
 
+// ───────────────────────── 2-part classes of the factor base ─────────────────────────
+
+/// Class of a ±P in E(F) ≅ Z/h × Z/ℓ (h ∈ {2, 4}; the 2-part of an ordinary
+/// binary curve is cyclic): the 2-part component of P up to sign, from [ℓ]P:
+/// 0 (`A`, P ∈ ⟨G⟩ = hE), h/2 (`B`, [ℓ]P = T), 1 (`C`, h = 4 only, [ℓ]P of order 4).
+fn class_of(c: &Curve, cf: &CF, p: Pt) -> usize {
+    match c.mul(cf, c.ell, p) {
+        Pt::Inf => 0,
+        Pt::A(0, _) => 2,
+        _ => 1,
+    }
+}
+
+/// Expected distribution of the number of small summands of a 3-class row
+/// under the group-structure model: an ordered decomposition `P1 + P2 + P3 = R`
+/// of `R ∈ ⟨G⟩` has `P1, P2` uniform over the points and the 2-part component
+/// of `P3` determined, `c3 = −(c1 + c2) mod h`.  Point components: 0 (class
+/// `A`), h/2 (class `B`), and for h = 4 the two components 1, 3 (class `C`,
+/// one x-class each ±).  `nk`, `sk`: class counts of all classes and of the
+/// small base, indexed A = 0, C = 1, B = 2.  Compared with Binomial(3, ρ).
+fn class_model(h: u64, nk: &[f64; 3], sk: &[f64; 3]) -> serde_json::Value {
+    let hu = h as usize;
+    // x-class index of a point component
+    let cls = |comp: usize| -> usize { if comp == 0 { 0 } else if 2 * comp == hu { 2 } else { 1 } };
+    // number of point components in each x-class
+    let ncomp = |k: usize| -> f64 { if k == 1 { 2.0 } else { 1.0 } };
+    let tot: f64 = nk.iter().sum();
+    let w = |comp: usize| nk[cls(comp)] / ncomp(cls(comp)) / tot; // probability of a point component
+    let p = |comp: usize| { let k = cls(comp); if nk[k] > 0.0 { sk[k] / nk[k] } else { 0.0 } };
+    let mut dist = [0.0f64; 4];
+    let mut wsum = 0.0;
+    for c1 in 0..hu {
+        for c2 in 0..hu {
+            let c3 = (2 * hu - c1 - c2) % hu;
+            let wt = w(c1) * w(c2);
+            if wt == 0.0 {
+                continue;
+            }
+            wsum += wt;
+            let mut q = [1.0f64, 0.0, 0.0, 0.0];
+            for pi in [p(c1), p(c2), p(c3)] {
+                let mut r = [0.0; 4];
+                for j in 0..4 {
+                    r[j] += q[j] * (1.0 - pi);
+                    if j + 1 < 4 {
+                        r[j + 1] += q[j] * pi;
+                    }
+                }
+                q = r;
+            }
+            for j in 0..4 {
+                dist[j] += wt * q[j];
+            }
+        }
+    }
+    for j in 0..4 {
+        dist[j] /= wsum;
+    }
+    let rho = sk.iter().sum::<f64>() / tot;
+    let bin = [(1.0 - rho).powi(3), 3.0 * rho * (1.0 - rho).powi(2), 3.0 * rho * rho * (1.0 - rho), rho.powi(3)];
+    json!({"dist_by_small": [dist[0], dist[1], dist[2], dist[3]], "binomial": bin, "full_factor": dist[3] / bin[3], "one_lp_factor": dist[2] / bin[2], "two_lp_factor": dist[1] / bin[1], "three_lp_factor": dist[0] / bin[0]})
+}
+
+/// For every curve of the census rungs: the class of every factor-base class,
+/// the class mix of the small base under each rule and ordering, and the
+/// predicted full / 1LP factors of the class model.
+fn classes(out: &str, ns: Vec<u32>) {
+    let mut fo = std::fs::OpenOptions::new().create(true).append(true).open(out).unwrap();
+    for n in ns {
+        let np = n / 3;
+        let ncur: u32 = if n >= 54 || n == 48 { 2 } else { 4 };
+        for ci in 0..ncur {
+            let t0 = std::time::Instant::now();
+            let inst = make_curve("curve", n, ci);
+            let c = &inst.curve;
+            let cf = CF::new(&c.gf);
+            let sub = Sub::new(&gen::subfield_basis(&c.gf, np));
+            let fb = build_fb(c, &cf, &sub);
+            let f = fb.xs.len();
+            let cls: Vec<usize> = (0..f).map(|k| if k == 0 { 2 } else { class_of(c, &cf, fb.pts[k]) }).collect();
+            let mut nk = [0.0f64; 3];
+            for k in 1..f {
+                nk[cls[k]] += 1.0;
+            }
+            // trace criterion for halvability, Tr(x) = Tr(a), as an independent check of 2E membership
+            let mut tr_mismatch = 0u64;
+            for k in 1..f {
+                let x = fb.xs[k];
+                let half = c.asv.trace(x) == c.asv.trace(c.a);
+                let in_2e = if c.h == 4 { cls[k] != 1 } else { cls[k] == 0 };
+                if half != in_2e {
+                    tr_mismatch += 1;
+                }
+            }
+            for fam in ["D2S", "D2S23", "D2"] {
+                let (beta, theta) = family(fam);
+                let fs = fs_rule(f, beta, theta);
+                for base in ["first", "hash", "rsub", "hisub"] {
+                    let perm = base_perm(base, &fb, &sub, np, n, ci);
+                    let mut sk = [0.0f64; 3];
+                    for k in 1..f {
+                        if perm[k] <= fs {
+                            sk[cls[k]] += 1.0;
+                        }
+                    }
+                    let m = class_model(c.h, &nk, &sk);
+                    let v = json!({"n": n, "ci": ci, "h": c.h, "a": c.a, "irr_low_terms": c.irr_low, "family": fam, "base": base, "F": f, "fs": fs,
+                        "classes_all": nk, "classes_small": sk, "small_share_by_class": [sk[0] / nk[0], sk[1] / nk[1].max(1.0), sk[2] / nk[2]],
+                        "trace_criterion_mismatches": tr_mismatch, "model": m, "wall_s": t0.elapsed().as_secs_f64()});
+                    writeln!(fo, "{}", v).unwrap();
+                }
+            }
+            eprintln!("classes n={n} ci={ci} h={} done {:.0}s", c.h, t0.elapsed().as_secs_f64());
+        }
+    }
+}
+
 // ───────────────────────── cold D2S solve with a chosen base ─────────────────────────
 
 pub struct Opts {
@@ -915,8 +1032,10 @@ fn main() {
             println!("{}", v);
         }
         Some("d2census") => d2census(&args[2], &args[3], args[4].parse().unwrap(), args[5..].iter().map(|s| s.parse().unwrap()).collect()),
+        Some("classes") => classes(&args[2], args[3..].iter().map(|s| s.parse().unwrap()).collect()),
         Some("geom") => geom(&args[2], args[3..].iter().map(|s| s.parse().unwrap()).collect()),
         Some("solve") => solve(&args[2], &args[3], args.get(4).map(|s| s.parse().unwrap()).unwrap_or(1)),
+        Some("census-summary") => analysis::census_summary(&args[2], &args[3], &args[4], &args[5], &args[6], &args[7], &args[8], &args[9], &args[10]),
         Some("analyze") => analysis::analyze(&args[2], &args[3], &args[4], &args[5], &args[6], &args[7]),
         _ => eprintln!("usage: see source header"),
     }

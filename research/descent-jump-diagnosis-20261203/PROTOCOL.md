@@ -119,3 +119,64 @@ process. A killed process is a resource-limit record, never a negative result.
 ## Part B — cold solves (frozen later, before any solve data)
 
 Written only if Part A's decision rule confirms a cause.
+
+### Part A outcome (recorded before Part B is frozen)
+
+D2S census, all 12 cases: lane `first` equals #5301's record bitwise
+(targets, relations, fs and the whole `graph` object) on 12/12. At n = 60,
+lane `hash`: full rows 1.002–1.029 × the Binomial(3, ρ) reference, mean
+row weight 8.27–8.30 (simulation 8.29); lane `first`: 1.97–2.02 × and
+19.6–25.3. `rsub` and `hisub` behave like `hash`. The decision rule is met:
+C2 is confirmed for Jump A, in its narrow form (the enumeration's own
+prefix, not any F₂-subspace). D2S23 and D2 census still running at this
+freeze; they do not enter Part B.
+
+**Amendment A1 (post hoc, labelled as such).** Mechanism analysis added after
+the n = 60 census: `bdj_harness classes` computes for every factor-base
+class its 2-part component in E(F) ≅ Z/h × Z/ℓ from `[ℓ]P` (with the
+halving criterion `Tr(x) = Tr(a)` as an independent check of 2E
+membership) and the class mix of every small base, plus the predicted
+full / 1LP factors of the model "P1, P2 uniform, P3's 2-part component
+forced by `P1 + P2 + P3 = R ∈ ⟨G⟩`". Deterministic; no seeds beyond the
+orderings above. It was not preregistered.
+
+## Part B — cold D2S solves with the keyed-hash small base (frozen before any solve data)
+
+`bdj_harness solve protocol.json data/runs_solve.jsonl 3` (`run.sh solve`),
+`run_d2s_base`: #5301's `run_d2s` verbatim except that the factor base is
+relabelled by the ordering right after it is built; the ordering work is
+charged one `h` per class in phase `fb`.
+
+- **Arm D2SH**: D2S rule (β = 0.5, θ = 99.589), ordering `hash`, LA stream
+  `la-bdj|n|ci|ti|D2SH`, relation stream `icstream-a1|n|ci|ti` (unchanged).
+  Rungs n = 60, 57, 54 (in that order), #5301's 4 cases each.
+- **Arm D2Sfirst (control)**: ordering `first`, #5301's LA stream
+  `la-d2s|n|ci|ti|D2S`, n = 48 (4 cases): must equal #5301's D2S records in
+  every field except wall times.
+- **Checks** (every solve): `[d]G = Q` inside the counted solve, `d = d_true`
+  by the evaluator; every row of every LA call group-law checked (uncounted);
+  uncounted `LpGraph` shadow yield-count identity at n ≤ 57; replay of
+  n = 57, ci = 0, ti = 0, D2SH from the frozen manifest (`run.sh replay`),
+  identical but wall times.
+- **References, unchanged**: D2S (#5301 `data/runs_d2s.jsonl`, same cases);
+  rho 16 seeds per case: n = 57, 60 #5301 `data/runs_rho.jsonl` (W = 256),
+  n = 54 #5290 `data/runs_rho_new.jsonl` (W = 64), as #5301 used them.
+- **Statistics** (`bdj_harness analyze`): per-case D2SH / mean rho and
+  D2SH / D2S; per-rung geometric means; 95% hierarchical bootstrap (curves,
+  targets, rho seeds) B = 10000 for s = 1, u = 1 and 2000 for the other band
+  points (u ∈ {0, 0.1, 1}, s ∈ {1, 0.25}); key `boot|bdj|<label>`.
+- **Resources**: 3 threads, `prlimit --as 12 GiB`, wall budget 8 h; a
+  killed process is a resource-limit record, never a negative result.
+
+### Predictions (written before any solve data)
+
+- **P1 (exactness)**: every D2SH and D2Sfirst log correct and verified; 0
+  LA-row failures; 0 shadow mismatches; D2Sfirst equal to #5301 at n = 48.
+- **P2 (n = 60)**: D2SH census as in Part A (row weight 7.5–9.5, cycle mean
+  5.5–8, BFS depth ≤ 25); LA/fs² in [15, 28]; D2SH/D2S in [0.45, 0.70];
+  D2SH/rho in [25, 45] (point about 35). No parity.
+- **P3 (n = 54, 57)**: no alignment there (class model factor 1.00), so
+  D2SH/D2S in [0.85, 1.15] and D2SH/rho within the #5301 D2S/rho CI or
+  overlapping it (27.5 [23.5, 33.0] at 54; 26.1 [23.1, 30.0] at 57).
+- **P4 (slope)**: with D2SH at n = 60 the n = 54 → 60 cost growth per rung
+  is within 1.6× of rho's, instead of #5301's 2.4× jump at n = 57 → 60.
