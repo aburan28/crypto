@@ -2,6 +2,7 @@ use interval_hint_decoder::curve::{field_multiplication_count, Curve, Point};
 use interval_hint_decoder::determinant::DeterminantGuard;
 use interval_hint_decoder::guard::{audit_guard, CoordinateGuard};
 use interval_hint_decoder::holdout;
+use interval_hint_decoder::lattice::{high_height_probes, probe_relation};
 use interval_hint_decoder::rho::{self, RhoConfig};
 use interval_hint_decoder::{control_curve, decode, DecodeConfig, WorkStats};
 
@@ -78,11 +79,63 @@ fn tag_audit() -> Result<(), String> {
     Ok(())
 }
 
-fn cost_controls() -> Result<(), String> {
+fn height_audit() -> Result<(), String> {
+    let controls = [
+        control_curve(),
+        Curve::new(509, 2, 10, 479, Point::Affine { x: 3, y: 68 })?,
+        Curve::new(1009, 4, 10, 1069, Point::Affine { x: 0, y: 162 })?,
+        Curve::new(5003, 2, 13, 5011, Point::Affine { x: 1, y: 4 })?,
+    ];
+    println!("preparation_scope=public_parameters relation_algorithm=exact_two_dimensional_gauss reduction_host_work=O(log_order) hidden_log_selection=false");
+    println!("field multiplier denominator numerator squared_height band interval accepted true_hints uniform_numerator order tag_errors slopes");
+    for curve in controls {
+        let prime = curve.field_modulus();
+        let order = curve.order();
+        let (band, length) = determinant_parameters(curve)?;
+        let preparation_started = field_multiplication_count();
+        let high = high_height_probes(order)?;
+        let probes = [2, order / 3, order / 2, high[0], high[1], high[2]];
+        let relations = probes
+            .map(|multiplier| probe_relation(&curve, multiplier))
+            .into_iter()
+            .collect::<Result<Vec<_>, _>>()?;
+        let preparation_field_muls = field_multiplication_count() - preparation_started;
+        println!("preparation field={prime} relation_count=6 field_muls={preparation_field_muls} scope=outside_guard_setup");
+        for (multiplier, relation) in probes.into_iter().zip(relations) {
+            let mut setup = WorkStats::default();
+            let mut guard = DeterminantGuard::new(curve, multiplier, 1, band, length, &mut setup)?;
+            let audit = audit_guard(&curve, &mut guard)?;
+            if audit.work.guard_tag_errors != 0 {
+                return Err(format!(
+                    "height audit failed on field {prime}, multiplier {multiplier}"
+                ));
+            }
+            println!(
+                "{prime} {multiplier} {} {} {} {band} {length} {} {} {} {order} {} {}",
+                relation.denominator,
+                relation.numerator,
+                relation.squared_height,
+                audit.accepted,
+                audit.true_hints,
+                audit.accepted * length,
+                audit.work.guard_tag_errors,
+                audit.work.tag_slopes,
+            );
+        }
+    }
+    println!("control_curves=4 catalog_entries_per_curve=6 anchor_scalar=1 band=ceil_p_to_two_thirds interval=ceil_n_to_five_sixths high_probes=floor_sqrt_n,floor_sqrt_n_plus_1,twice_floor_sqrt_n_minus_1");
+    Ok(())
+}
+
+fn cost_controls(certified_high_height: bool) -> Result<(), String> {
     let mut comparisons = 0;
     let mut lower_field_counts = 0;
     let mut decoder_failures = 0;
     let mut rho_failures = 0;
+    if certified_high_height {
+        println!("probe_catalog=certified_high_height");
+        println!("probe_preparation_scope=public_parameters relation_algorithm=exact_two_dimensional_gauss reduction_host_work=O(log_order) hidden_log_selection=false");
+    }
     println!("config targets_per_curve=8 hints_per_block=32 max_guard_queries=100000 max_rounds=16 max_side_entries=100000 rho_max_steps=1000000 rho_max_restarts=64");
     println!("fixture_columns field a b order generator_x generator_y candidate_curves cardinality_x_evaluations square_entries");
     println!("case_columns field scalar multiplier rho_status rho_cold_field_muls rho_steps rho_restarts rho_collision_inversions decoder_status decoder_cold_field_muls decoder_queries decoder_rounds left_entries right_entries peak_distinct peak_capacity decoder_field_muls table_bytes");
@@ -102,6 +155,27 @@ fn cost_controls() -> Result<(), String> {
         );
         let curve = fixture.instantiate()?;
         let (band, length) = determinant_parameters(curve)?;
+        // Public probe preparation is outside either solver's cold window.
+        // Keep the historical control path free of new preparation work.
+        let probes = if certified_high_height {
+            let preparation_started = field_multiplication_count();
+            let probes = high_height_probes(fixture.order)?;
+            let relations = probes
+                .map(|multiplier| probe_relation(&curve, multiplier))
+                .into_iter()
+                .collect::<Result<Vec<_>, _>>()?;
+            let preparation_field_muls = field_multiplication_count() - preparation_started;
+            println!("probe_preparation field={prime} relation_count=3 field_muls={preparation_field_muls} scope=outside_cold_windows");
+            for (multiplier, relation) in probes.into_iter().zip(relations) {
+                println!(
+                    "probe field={prime} multiplier={multiplier} denominator={} numerator={} squared_height={}",
+                    relation.denominator, relation.numerator, relation.squared_height,
+                );
+            }
+            probes
+        } else {
+            [2, fixture.order / 3, fixture.order / 2]
+        };
         for index in 1..=8 {
             let expected = index * fixture.order / 9;
             // Target generation belongs to the finite-control caller.
@@ -128,7 +202,7 @@ fn cost_controls() -> Result<(), String> {
             if baseline.scalar.is_none() {
                 rho_failures += 1;
             }
-            for multiplier in [2, fixture.order / 3, fixture.order / 2] {
+            for multiplier in probes {
                 let before_decoder = field_multiplication_count();
                 let decoder_curve = fixture.instantiate()?;
                 let mut setup = WorkStats::default();
@@ -262,7 +336,9 @@ fn run() -> Result<(), String> {
             println!("control_curves=3 catalog_entries_per_curve=42");
         }
         Some("tag-audit") if args.len() == 1 => tag_audit()?,
-        Some("cost-controls") if args.len() == 1 => cost_controls()?,
+        Some("height-audit") if args.len() == 1 => height_audit()?,
+        Some("cost-controls") if args.len() == 1 => cost_controls(false)?,
+        Some("height-cost-controls") if args.len() == 1 => cost_controls(true)?,
         Some("tag-solve") if args.len() == 3 => {
             let target = Point::Affine { x: number(&args[1])?, y: number(&args[2])? };
             let (band, length) = determinant_parameters(curve)?;
@@ -295,7 +371,7 @@ fn run() -> Result<(), String> {
         }
         _ => {
             return Err(
-                "usage: interval-hint-decoder self-check | audit | tag-audit | cost-controls | solve X Y | solve infinity | tag-solve X Y"
+                "usage: interval-hint-decoder self-check | audit | tag-audit | height-audit | cost-controls | height-cost-controls | solve X Y | solve infinity | tag-solve X Y"
                     .into(),
             )
         }

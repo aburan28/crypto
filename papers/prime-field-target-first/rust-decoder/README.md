@@ -15,6 +15,8 @@ cargo run --release -- solve 42 35
 cargo run --release -- tag-audit
 cargo run --release -- tag-solve 42 35
 cargo run --release -- cost-controls
+cargo run --release -- height-audit
+cargo run --release -- height-cost-controls
 ```
 
 The command-line fixture is the curve `y² = x³ + 6x + 9` over F_101, with
@@ -154,3 +156,34 @@ multipliers remain outside this exclusion. Formalization remains listed
 in the proof map. [pcc:unverified]
 
 [Manuscript](../prime-field-summation-barrier.pdf)
+
+## Rational probe height
+
+The earlier integer probes floor(n/2) and floor(n/3) satisfy the small
+modular relations `2m = -1 mod n` and `3m = -(n mod 3) mod n`.
+Their shortest relation squared norms are at most 5 and 13.
+The instrument now records the exact shortest relation `(d,k)` with
+`k = m*d mod n`, using Gauss reduction of a determinant-n lattice.
+The reduction uses public parameters and is reported as preparation work.
+[pcc:unverified]
+
+Changing variables by P=[d]U makes the two probes [d]U and [k]U.
+The manuscript proves a graph-degree bound of 12(d²+k²), with at most
+2(d²+k²) extra degenerate points. Thus thin-band sampling exclusion also
+applies when B*sqrt(d²+k²) is subpolynomial, including these earlier
+large integer representatives. The new tag coefficient differs from the
+native coefficient and is treated separately in the proof. [pcc:unverified]
+
+The certified catalog uses M=floor(sqrt(n)) and probes M, M+1, and 2M-1.
+Their squared rational heights are at least n/5. The first has height
+exactly M²+1. Selection uses the public group order. This gives a precise
+set of probes outside the preceding degree condition. [pcc:unverified]
+
+`height-audit.txt` retains both catalogs on the four original tag controls.
+`height-cost-controls.txt` reuses the frozen holdout curves and target corpus
+with the three certified-height probes. All 96 comparisons complete and
+require more field-helper multiplications for the determinant decoder than
+the same rho reference. The legacy cost report reproduces byte-for-byte.
+Wide-band density amplification remains open. [pcc:unverified]
+
+[Probe-height audit](height-audit.txt) · [Certified-height cost controls](height-cost-controls.txt)

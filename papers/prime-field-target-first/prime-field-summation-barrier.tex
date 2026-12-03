@@ -689,6 +689,170 @@ linearly with \(n\). Those regimes remain outside
 the exclusion. The factor \(B\) is lost when the
 separate rational graphs in (19) are summed.
 
+\subsection*{Probe height and bounded-denominator reparameterization}
+
+The size of a scalar representative can conceal a low-degree
+correspondence. For \(m\in\mathbb Z_n^\times\), define its
+squared rational probe height by
+\[
+ \mu_n(m)=\min\{d^2+k^2:\ d,k\in\mathbb Z,\quad
+       d\not\equiv0\bmod n,\quad k\equiv md\bmod n\}.
+\tag{21}
+\]
+The minimum can be found by exact reduction of the rank-two
+lattice \(\{(d,k):k\equiv md\bmod n\}\). Its determinant is
+\(n\). The order remains prime throughout this section.
+A vector \((1,m_0)\), \(1\le m_0<n\), has length less
+than \(n\), so a shortest nonzero lattice vector cannot
+have its first coordinate divisible by \(n\).
+To see the shortest-vector certificate, let \(v,w\) be a
+reduced basis with \(\|v\|\le\|w\|\) and
+\(|\langle v,w\rangle|\le\|v\|^2/2\).
+For a lattice vector \(av+bw\) with \(|b|\ge2\), its
+orthogonal component has length at least
+\(\sqrt3\|v\|\). For \(|b|=1\), the nearest integer
+choice of \(a\) cannot shorten \(w\), since its
+projection onto \(v\) is at most half a basis step.
+For \(b=0\), a nonzero multiple has length at least
+\(\|v\|\). Thus \(v\) is a shortest vector.
+
+\begin{theorem}[Determinant bands after changing the base variable]\label{thm:probe-height}
+Let \(m\ne1\bmod n\), and let nonzero integers \(d,k\)
+satisfy \(k\equiv md\bmod n\),
+\(0<|d|,|k|<\min(n,p)\). Write \(H^2=d^2+k^2\)
+and suppose \(12H^2<n-1\).
+For any scalar progression \(I\) of length \(L\),
+fixed finite anchor \(T\), and band \(J\subseteq\Fp\)
+of size \(B\), the number of finite \(P\in I\) with
+\(D_{m,T}(P)\in J\) is at most
+\[
+ B\bigl(1+\sqrt{(48H^2+4)L}\bigr)+2H^2.
+\tag{22}
+\]
+Additional exclusions, including the native guard's
+\(A_{m,T}\ne0\) test, preserve the bound.
+\end{theorem}
+\begin{proof}
+Put \(U=[d^{-1}\bmod n]P\) and
+\(V=[d^{-1}\bmod n]T\). Then \(P=[d]U\)
+and \([m]P=[k]U\) as subgroup points.
+The scalar progression for \(P\) becomes a
+progression of the same length for \(U\).
+Extend the previous coordinate-rational functions
+by \(C_{-a}=-C_a\). Equation (14) gives
+\(\kappa(-Q)=-\kappa(Q)\), so
+\(\kappa([j]U)=j\kappa(U)-C_j(U)\) for both signs
+of \(j\), with \(\deg_\infty C_j\le8j^2\).
+
+Write \(\Delta x_j=x([j]U)-x([j]V)\) and
+\(\Delta C_j=C_j(U)-C_j(V)\). On these subgroup
+points the determinant is exactly
+\[
+ D_{m,T}([d]U)
+   =\bigl(k\Delta x_d-d\Delta x_k\bigr)
+                    \bigl(\kappa(U)-\kappa(V)\bigr)
+      -\Delta x_d\,\Delta C_k+\Delta x_k\,\Delta C_d .
+\tag{23}
+\]
+Let \(A=k\Delta x_d-d\Delta x_k\).
+If \(d^2\ne k^2\), its vanishing identically would
+equate rational functions of unequal degrees
+\(2d^2\) and \(2k^2\). If \(k=-d\), it equals
+\(-2d\Delta x_d\), which is nonzero under the
+characteristic and coefficient assumptions.
+The remaining case \(k=d\) would give \(m=1\bmod n\)
+and is excluded. Thus \(A\) is a nonzero rational
+function of pole degree at most \(2H^2\).
+
+Outside its zeros, the level \(D_{m,T}=c\) becomes
+\[
+ \kappa(U)=\kappa(V)+
+   \frac{c+\Delta x_d\,\Delta C_k
+              -\Delta x_k\,\Delta C_d}{A}.
+\tag{24}
+\]
+The numerator has pole degree at most \(10H^2\),
+and the denominator at most \(2H^2\).
+Apply Theorem~\ref{thm:tag-graph-interval} at degree
+\(12H^2\) and sum over \(c\in J\).
+The zeros of \(A\) add at most \(2H^2\) points
+altogether, proving (22).
+\end{proof}
+
+The new coefficient \(A\) in (23) generally differs
+from the native coefficient \(m\Delta x_d-\Delta x_k\).
+The congruence \(md\equiv k\bmod n\) concerns group
+scalars; it is not a congruence modulo \(p\).
+The proof uses equality of the subgroup points
+before applying the finite-point tag identities.
+It bounds the extra zero set of the new coefficient
+instead of identifying the two tests.
+
+For \(m\ne1\bmod n\),
+\(B\sqrt{\mu_n(m)}=p^{o(1)}\), and \(n=\Theta(p)\),
+(22) with \(L=n\) again bounds the entire positive
+support by \(n^{1/2+o(1)}\). Thus the preceding
+fresh-uniform sampling consequence extends to
+probes with small rational height, including some
+large integer representatives.
+For prime \(n>3\),
+\[
+ \mu_n(\lfloor n/2\rfloor)\le5,\qquad
+ \mu_n(\lfloor n/3\rfloor)\le13,
+\tag{25}
+\]
+using \((d,k)=(2,-1)\) and
+\((3,-(n\bmod3))\), respectively.
+The original native catalogs use these two probes.
+Their wide bands remain outside the small-band
+consequence, but their scalar sizes alone do not
+escape the low-degree correspondence.
+
+\begin{lemma}[A public catalog with certified large height]\label{lem:large-height}
+Let \(n\ge17\) be prime and \(M=\lfloor\sqrt n\rfloor\).
+Then
+\[
+             \mu_n(M)=M^2+1.
+\tag{26}
+\]
+Each probe in \(\{M,M+1,2M-1\}\) has
+\(\mu_n(m)\ge n/5\). These probes are chosen
+using the public order alone.
+\end{lemma}
+\begin{proof}
+The vector \((1,M)\) proves the upper bound in (26).
+If a nonzero relation has \(d^2+k^2\le M^2\), then
+Cauchy--Schwarz gives
+\[
+ |Md-k|\le M\sqrt{M^2+1}<M^2+1\le n.
+\]
+As \(Md-k\) is a multiple of \(n\), it must be zero.
+But \(k=Md\) and \(d\not\equiv0\bmod n\) give
+\(d^2+k^2\ge M^2+1\), a contradiction.
+Primality makes \(n\) nonsquare, as used in the
+last comparison.
+
+For any \(m\in[\sqrt n/2,2\sqrt n]\), a relation
+of squared Euclidean length less than \(n/5\)
+would satisfy
+\[
+ |md-k|<\sqrt{(4n+1)n/5}<n.
+\]
+It would again force \(k=md\), whereas
+\(d^2+k^2\ge m^2+1>n/5\).
+This is a contradiction. For \(n\ge17\), all
+three displayed probes lie in this interval and
+between two and \(n-1\), proving the claim.
+\end{proof}
+
+The catalog in Lemma~\ref{lem:large-height} forces
+\(12\mu_n(m)\ge12n/5\) and has height of order
+\(\sqrt n\). Consequently the subpolynomial-height
+consequence of Theorem~\ref{thm:probe-height} gives
+no exclusion for it. A height certificate changes
+which cases are being tested; it supplies no
+interval-density or solving-cost guarantee.
+
 \begin{thebibliography}{9}
 \bibitem{silverman}
 J. H. Silverman, \emph{The Arithmetic of Elliptic Curves},
