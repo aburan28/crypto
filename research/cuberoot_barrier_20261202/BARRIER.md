@@ -17,27 +17,37 @@ For a cube-root total (`≤ r^{1/3}`):
 Values: `m=2: r^{-1/6}` (impossible); `m=3: O(1)` (impossible);
 `m=4: r^{1/12}`; `m=6: r^{1/6}`; `m=12: r^{1/4}`; `m→∞: r^{1/3}`.
 
-## 2. Treewidth floor
+## 2. Treewidth frontier
 
-The prior campaign established, with machine-checked arithmetic and per-circuit
-MMD+ bounds, that any relation network containing one product of two b-bit
-buses has treewidth `≥ b/4` (three independent derivations; Lean caps in
-`research/barriers_20261201/`). Exact contraction therefore costs
-`T ≥ 2^{b/4} = r^{1/4}`.
+The prior campaign established a **fixed-target technique cap**: the
+fooling-set/protocol argument gives `tw ≥ b/4` at the balanced input split,
+and the separator-rank argument gives the universal (target-free) bound
+`tw ≥ b/3` (machine-checked `rank_cap` in `research/barriers_20261201/`).
+The `b/4` is the best fixed-target bound the technique yields, not a universal
+lower bound on every network; the fixed-target relation is sparse, so the rank
+technique is vacuous there. Exact contraction at treewidth `t` costs `T = 2^t`;
+at the `b/4` cap that is `r^{1/4}`.
 
-Combining: a cube-root total needs
+The constructions are far above the cap: the full relation networks measure
+`~1.94b` (xonly-smallx, slope 1.94/bit over b = 8..24) to `~2.25b` (chained
+S3), i.e. `T ≈ r^{1.94}`–`r^{2.25}`; the per-product gadget lower bound is
+`1.25b`. Against the `r^{1/4}` target the exponent gap is ≈ 1.7–2.0.
 
-    r^{1/4} ≤ T(m) ≤ r^{1/3 - 1/m}   ⟺   1/4 ≤ 1/3 - 1/m   ⟺   m ≥ 12.
+Combining the frontier (not a universal theorem) with the budget: a cube-root
+total needs
 
-So the cube-root goal is consistent with the floor **only in the window
-`m ≥ 12`**, and at `m = 12` the required `T` is *exactly* the floor `r^{1/4}`;
-for larger `m` the slack `r^{1/3-1/m} / r^{1/4} = r^{1/12 - 1/m}` grows slowly,
-while the relation degree `2^{m}` grows exponentially.
+    T(m) ≤ r^{1/3 - 1/m},   and the frontier cap is T ≥ r^{1/4},
+
+so the two meet only in the window `m ≥ 12`, and at `m = 12` the required `T`
+is *exactly* the cap `r^{1/4}`; for larger `m` the slack
+`r^{1/3-1/m} / r^{1/4} = r^{1/12 - 1/m}` grows slowly, while the relation
+degree `2^{m}` grows exponentially.
 
 **Consequence.** A cube-root algorithm via index calculus must find relations
-at or near a `b/4` treewidth — the very bound the last campaign proved
-unreachable by every known technique (all measured circuits ≥ 1.25b, i.e.
-`T ≥ r^{1.25}`). That is a 5× gap in the exponent.
+at the `b/4` frontier — the exact bound the fixed-target technique caps at,
+and roughly 8× below the measured relation networks (`~2b`, i.e. `T ≈ r²`).
+No construction approaches it; the direct `S_m` polynomials grow as degree
+`2^{m-1}` per variable.
 
 ## 3. Multi-target tradeoff
 
