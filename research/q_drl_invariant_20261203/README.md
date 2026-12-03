@@ -66,6 +66,11 @@ The degree itself is field-equation-dominated at q = 3 (both max degree 3), so t
 GB size and solution exactness, not a large-q DRL. It is a positive signal for the invariant
 route, not a proof of a solver win.
 
+Caveat: this target has `u_R = 2 ∈ F_3`, i.e. the target is itself in the factor base. That is a
+special (though valid) decomposition cell. The n = 4 cell with a target outside `F_3` is the
+next test; the constructed targets sampled so far at q = 3 often have `u_R ∈ F_3` or a degenerate
+standard system.
+
 ## Verdict so far
 
 - The standard FHJRV system's degree of regularity is unchanged; the 184-term Q_6 cannot lower it.
