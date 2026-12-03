@@ -534,7 +534,7 @@ should.
   `n5_slice_P_p2_235.json`, `n5_slice_P_p1_123.json`, and the L counterparts); the
   symmetry and held-out checks are the current verification.
 - The claim that L is a polynomial in X1³ (from the univariate denominator support) is
-  consistent with the bivariate support law but was not separately proved.
+  consistent with the bivariate support law but was not separately established.
 
 ---
 
