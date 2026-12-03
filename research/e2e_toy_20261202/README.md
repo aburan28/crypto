@@ -1,50 +1,56 @@
 # End-to-end toy ECDLP via index calculus (2026-12-02)
 
-`e2e_toy_ecdlp.sage` runs the full pipeline at toy size and verifies every
-recovered logarithm:
+Two implementations, same pipeline, different scales:
 
-1. **Curve and order.** `p = next_prime(2^bits + 2^{bits-2})`, random curve
-   until the group order `r` is prime.
-2. **Factor base.** All points with abscissa `x < 2^{bits/2}`, both signs.
-   At bits=16 this is 274 points, close to `sqrt(r) = 286`.
-3. **Relations.** For random `u, v`, the target `R = uP + vQ` is decomposed by
-   meet-in-the-middle over the factor base (`R - A2 == A1`). A hit gives
-   `u + v·k ≡ d(A1) + d(A2) (mod r)`.
-4. **Linear algebra.** Collect until the `(|FB|+1)`-column system (dlogs plus
-   the unknown `k`) has full rank, solve over `F_r`.
-5. **Verification.** Every recovered dlog is checked against its point, and the
-   recovered `k` against `Q = [k]P`.
+- `e2e_toy_ecdlp.sage` — Sage reference at bits 12/16 (dense Gaussian
+  elimination over F_r);
+- `e2e_toy.rs` — standalone Rust at bits 20/24/26/28 (hash-table MITM,
+  spanning-tree dlogs, no dense linear algebra);
+- `gen_curves.sage` — emits `bits p a b r gx gy k` lines for prime-order
+  curves.
+
+Pipeline: random prime-order curve over F_p; factor base = all points with
+`x < 2^{bits/2}` (both signs, ~sqrt(r) points); relations `uP + vQ = A1 + A2`
+by meet-in-the-middle over the factor base; dlogs; verification of every
+recovered dlog and of `k`.
 
 ## Runs
 
+| bits | impl | \|FB\| | relations | result | time |
+|---:|---|---:|---:|---|---:|
+| 12 | Sage | 72 | 225 | verified | 1.1 s |
+| 16 | Sage | 250 | 850 | verified | 16.3 s |
+| 20 | Rust | 1008 | 3754 | verified | 1.8 s |
+| 24 | Rust | 3986 | 16868 | verified | 34.6 s |
+| 26 | Rust | 8386 | 40184 | verified | 150.9 s |
+| 28 | Rust | – | – | running | – |
+
+Each row printed `k_ok=true bad_dlogs=0` (bits 20/24/26) or `E2E OK`
+(bits 12/16). Time grows like `r`: `|FB|` relations times `|FB|` lookups per
+relation, i.e. the honest `sqrt(r)` MITM oracle.
+
+## Two pipeline bugs found by running it at scale
+
+1. **Disconnected relation graph.** With 2-term relations the dlog matrix is a
+   graph incidence matrix; a disconnected graph leaves a per-component shift,
+   the rank is short by the number of components, and verification fails.
+   Fix: collect until the relation graph is connected.
+2. **Parity gauge.** Even connected, 2-term relations determine the dlogs only
+   up to an alternating shift `d_i -> d_i + chi_i * c` (the tree is bipartite,
+   so `d_i + d_j` is invariant). The tree recursion implicitly set `c = 0`,
+   which made *every* dlog wrong at bits=20 despite `k` being right. Fix:
+   carry the tree parity `chi`, add `c` as a second unknown beside `k`, and
+   solve a 2x2 system from two non-tree relations. After the fix: `bad_dlogs=0`
+   at 20/24/26.
+
+## Reproduce
+
 ```
-$ sage e2e_toy_ecdlp.sage 12
-p=5147 r=5113 |FB|=64 k=1373
-relations: 175 in 475 targets
-rank=65 / 65  dlogs verified: True  k recovered: True  total 0.8s
-E2E OK bits=12 ...
-
-$ sage e2e_toy_ecdlp.sage 16
-p=81929 r=81953 |FB|=274 k=39596
-relations: 1150 in 3182 targets
-rank=275 / 275  dlogs verified: True  k recovered: True  total 32.9s
-E2E OK bits=16 ...
+sage gen_curves.sage > curves.txt
+rustc -O e2e_toy.rs -o e2e_toy && ./e2e_toy < curves.txt
+# or: sage e2e_toy_ecdlp.sage 12,16
 ```
 
-## Pipeline lesson found by running it
-
-With 2-term relations the coefficient matrix of the dlogs is the **incidence
-matrix of a graph** (one edge per relation). If that graph is disconnected,
-the dlogs are determined only up to a shift per component: the first run had
-48 vertices, 68 edges, two components, rank 47 of 49, and a failed
-verification. The pipeline now collects relations until the system has full
-rank (the relation graph is connected), which is what makes the solve and the
-verification agree.
-
-## Continuing
-
-The bit size is a command-line argument (`sage e2e_toy_ecdlp.sage 12,16,18,...`),
-and costs grow like `|FB|` relations times `|FB|` lookups per relation, i.e.
-`O(r)` per size step at the MITM oracle. The oracle is the honest `sqrt(r)`
-one; the campaign's negative results are about beating it, not about this
-pipeline.
+Bit size is a CLI/file parameter; cost grows as `r`, so larger sizes need a
+faster field layer, not a different algorithm — the oracle is the bottleneck
+and is exactly the `sqrt(r)` object the campaign's negative results concern.
