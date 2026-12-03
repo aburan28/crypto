@@ -2,8 +2,10 @@
 
 Lead #9 of `workspace:docs/ic-thesaurus/structure-generic.md` ("Open leads",
 row 9): `LEAD-STR-class-group-ecdlp-bridge`. Date 2026-12-02. Every number
-and statement here is **[pcc:unverified]**: one session's desk proof plus a
-small toy check, with no independent review.
+and statement here is **[pcc:unverified]**: one session's desk proof, a
+small toy check, and one independent verifier review
+(`review_20261203/REVIEW.md`, 2026-12-03; a model review, not a lab checker).
+The review's fixes F1–F12 are applied to `THEORY.md` and to this README.
 
 ## Question
 
@@ -27,6 +29,9 @@ correspondence oracles. If simulation fails, what exactly leaks?
   `raw_transport.jsonl` (sha256 `0be62242…88f1`).
 * A Lean feasibility check in the style of lean-instance-gate, done at the
   desk (THEORY.md §9).
+* Independent verifier review (`review_20261203/`), with an exact native
+  Rust toy check of Lemma C (`review_20261203/check/`, output
+  `check_output.jsonl`, sha256 `5140d801…b684`, rerun byte-identical).
 
 ## Results
 
@@ -34,17 +39,26 @@ correspondence oracles. If simulation fails, what exactly leaks?
 
 | item | statement | overhead / bound |
 |:--|:--|:--|
-| Lemma S | The label oracles (Cl(O) action, vectorization, CM roots of H_O, Hecke neighbours, End/λ tables) are free. The point oracles (φ_𝔞 transport, its inverse, Hecke on points, sampling) are linear maps in Shoup's simulation. | Pr[success] ≤ (M+2)²/(2r) + 1/r. M counts point-level handles. Label queries are unlimited and uncharged. |
+| Lemma S | The label oracles (Cl(O) action, vectorization, CM roots of H_O, Hecke neighbours, End/λ tables) are free. The point oracles (φ_𝔞 transport, its inverse, Hecke on points, sampling) are linear maps in Shoup's simulation. | Pr[success] ≤ (C(M+2,2) + 1)/r = ((M+2)(M+1)/2 + 1)/r. M counts point-level handles, including every negation and per-handle unit twist. Label queries are unlimited and uncharged. |
 | Cor. S1 | Thm 15.1 model, isogenies of any degree. | 1 isogeny query per transport, ℓ+1 per Hecke-on-points call, 0 per label query. |
-| Cor. S2 | Small-degree model. | Unconditional, with r > √(\|D\|/3): ≤ ½log₂\|D\| isogenies of degree ≤ √(\|D\|/3), plus ≤ 2⌈log₂ r⌉ group operations. Under GRH: O(log\|D\|) isogenies of degree ≤ (log\|D\|)^{2+δ}, plus the same scalar fix. |
-| Lemma C | The pointed action (Γ₁(r) level, Cl_𝔯(O) with 𝔯 = (r, π−1)) is free and transitive on X_1(O). Pointed vectorization is **equivalent to ECDLP** up to sign. | DLP ≤ 1 PVEC call + 1 comparison. PVEC ≤ 1 DLP + 1 VEC + 1 TR. |
-| Lemma D | P ↦ E/⟨P⟩ on G depends only on [P = O]. Homomorphisms G → Cl(O) are trivial when r > h(O). Coordinate-dependent maps are not covered. | — |
-| Lemma E | A self-pairing in a generic target group is still simulable, with degree-2 polynomials. A concrete one leaks only by MOV, priced by the embedding degree. CM self-pairings need r ∣ disc(O), and r ∤ disc when e ≥ 2 (Fact 1: t²−4q ≡ (q−1)² mod r). The second sentence is quoted from memory. | — |
+| Cor. S2 | Restricted-degree call counts; not needed for the lower bound. | Reduced-ideal model (unconditional, r > √(\|D\|/3)): O(log\|D\|) isogenies of degree O(√\|D\|), about 2^128 at 256 bits, so **not** small degree, plus ≤ 2⌈log₂ r⌉ group operations. Under GRH: O(log\|D\|) isogenies of degree ≤ (log\|D\|)^{2+δ}; the smoothing step is unpriced (classically subexponential). |
+| Lemma C | Restatement of ACELV (ePrint 2024/1172) / GPV (ePrint 2023/1726), not new. The pointed action (Γ₁(r) level, Cl_𝔯(O) = I_O(𝔯)/P_{O,1}(𝔯), 𝔯 = (r, π−1)) is free and transitive on X_1(O), with \|X_1(O)\| = h(O)(r−1)/\|O^*\| (divide by 4 at j = 1728, by 6 at j = 0, the secp256k1 crater). Pointed vectorization is **equivalent to ECDLP** up to a unit. Exact toy check: 9/9 instances. | DLP ≤ 1 PVEC call + 1 principal-generator extraction (polynomial, unpriced) + ≤ \|O^*\| ≤ 6 comparisons. PVEC ≤ 1 DLP + 1 VEC + 1 TR. |
+| Lemma D | P ↦ E/⟨P⟩ on G depends only on [P = O]. Homomorphisms G → Cl(O) are trivial when r ∤ h(O). Coordinate-dependent maps are not covered. | — |
+| Lemma E | A self-pairing in a generic target group is still simulable, with degree-2 polynomials. By the CRYPTO 2023 criterion (ePrint 2023/549, abstract), an isogeny-compatible self-pairing of order m needs m ∣ Δ_O; since r ∤ Δ_O when e ≥ 2 (Fact 1: t²−4q ≡ (q−1)² mod r), none of order r exists on G. A concrete non-compatible one leaks only by MOV, priced by e. Genus characters (CRYPTO 2020) are free label oracles. | — |
 
 Exact obstruction: the secret lives only in the kernel
-K = ker(Cl_𝔯(O) → Cl(O)) ≅ F_r^*/{±1} = Aut(G)/Aut(E). An oracle leaks x
-iff it sees Γ₁(r)-level (pointed) data, and then it *is* the DLP. Γ₀-level
-data (the curve together with its unique order-r subgroup) leaks nothing.
+K = ker(Cl_𝔯(O) → Cl(O)) ≅ F_r^*/e(O^*) = Aut(G)/Aut(E). What is proved
+about leakage is three statements, not an "iff":
+1. An oracle with no point input, or one that takes points but acts as fixed
+   known homomorphisms (H5), leaks nothing (Lemma S).
+2. Pointed vectorization at Γ₁(r) level is equivalent to the DLP up to a
+   unit (Lemma C).
+3. Point-dependent maps outside H5 can leak partial information (Lemma D(c))
+   and are not classified. Lemma D(a) is a point-taking map that leaks
+   nothing.
+
+Γ₀-level data (the curve together with its unique order-r subgroup) leaks
+nothing.
 
 **Toy check of Lemma B.** Each replicate walks the 3-isogeny crater cycle
 along 𝔩 = (3, π−1), closes it with an F_p-isomorphism, and reads λ by BSGS
@@ -75,7 +89,12 @@ that a uniform scalar lands in P. "A/A basis" repeats the cycle from c·g.
   replicate in the raw file.
 * Wall time: 6 s locally.
 
-## Verdict: KILLED (closed at the generic/map layer; desk proof pending review)
+## Verdict: NARROWED (closed_obstructed in the generic model only; reviewed 2026-12-03)
+
+The independent review (`review_20261203/REVIEW.md`) found no fatal error:
+Lemmas S, C, D and E hold with local fixes, now applied. The earlier label
+"KILLED" was wrong because the lead's definition includes mechanisms a
+generic-model lemma cannot reach (listed below).
 
 The lead asked for a reduction between Cl(O)-vectorization (or CM
 self-pairings) and ECDLP in the same class. The answer has three parts.
@@ -84,25 +103,34 @@ self-pairings) and ECDLP in the same class. The answer has three parts.
   carries no information about x. Each one simulates with overhead 1
   (S1) or polylog (S2).
 * Pointed vectorization is the ECDLP itself (Lemma C).
-* Self-pairings are MOV (Lemma E).
+* Isogeny-compatible self-pairings of order r do not exist on G when
+  e ≥ 2; any other bilinear map is MOV (Lemma E).
 
-No bridge exists at this layer. Uses of CM structure to choose coordinates
-(factor bases, summation polynomials) are not covered. They belong to the
-§15.4 representation rows and the index-calculus program, not to this lead.
+No bridge exists at this layer. Still open, with candidate lead homes (found
+by grep; atlas statuses not checked):
+* Representation-level uses of CM (coordinates, factor bases, summation
+  polynomials; §15.4 rows 4–6) and point-dependent oracles outside H5:
+  `LEAD-STR-special-j-ic-semaev`, `LEAD-STR-small-cm-disc-nonunit-endo`,
+  `LEAD-STR-class-representative-ic-selection`.
+* Characteristic-0 and Q_p lifts, including Heegner points used as more than
+  their F_q-reductions: `LEAD-TRF-cm-canonical-lift-heights`,
+  `LEAD-ICP-char0-lifting-xedni-smoothness`, `LEAD-TRF-anomalous-padic-lift`.
+* GHS-weak members over composite extension fields:
+  `LEAD-TRF-ghs-binary-composite`, `LEAD-STR-isogeny-walk-weak-neighbour`.
 
 ## Next action
 
-1. Independent review of THEORY.md, for example a `prove-verify-rounds`
-   verifier. Focus on Lemma C (the ray class sequence for orders, the torsor
-   count, j = 0/1728) and on the self-pairing criterion in Lemma E(b),
-   checked against Castryck et al. (CRYPTO 2023).
-2. Optional: compile `tagged_revealed_card_le` (THEORY.md §9) on top of
-   `ecdlp_foundations_20261109/lean/Generic.lean`. It needs a lake toolchain;
-   none is present here.
-3. Atlas: move `LEAD-STR-class-group-ecdlp-bridge` to closed_obstructed and
-   cite this directory. Any future CM/class-group idea must name its
-   representation-dependent step, or it is closed by Lemma S. The parent
-   session does this; this task does not edit the atlas.
+1. ~~Independent review of THEORY.md~~: done 2026-12-03
+   (`review_20261203/REVIEW.md`); fixes F1–F12 applied.
+2. Mint pcc claims for Lemma S and Lemma C before any atlas edit.
+3. Atlas: mark `LEAD-STR-class-group-ecdlp-bridge` NARROWED
+   (closed_obstructed for the generic scope only) and link the open items
+   above by id. Any future CM/class-group idea must name its
+   representation-dependent step, or it is closed by Lemma S.
+4. Optional: compile an unordered-pair version of `tagged_revealed_card_le`
+   (THEORY.md §9) on top of `ecdlp_foundations_20261109/lean/Generic.lean`;
+   the ordered-pair version certifies only (M+2)(M+1)/r + 1/r. It needs a
+   lake toolchain; none is present here.
 
 ## Sources checked
 
@@ -130,14 +158,21 @@ No bridge exists at this layer. Uses of CM structure to choose coordinates
   Lemma C is a restatement in this setting.
 * research-kb: **unavailable**. No MCP tool was loaded in this session, and
   `scripts/research-kb status` reports "no executable found". The KB review
-  is a gap; the atlas and repository paths above were used instead.
-* External references cited from memory and not re-read this session: Shoup
+  is a gap; the atlas and repository paths above were used instead. The
+  2026-12-03 review also had no research-kb.
+* Read in the 2026-12-03 review: Arpin, Castryck, Komada Eriksen, Lorenzon,
+  Vercauteren, arXiv 2407.14450 = ePrint 2024/1172 (Thm 3.1, Thm 3.2,
+  Prop. 1); Galbraith–Perrin–Voloch, ePrint 2023/1726 (via ACELV);
+  Castryck–Houben–Merz–Mula–van Buuren–Vercauteren, ePrint 2023/549
+  (abstract only; PDF blocked); Castryck–Sotáková–Vercauteren, ePrint
+  2020/151.
+* External references cited from memory and not re-read: Shoup
   (EUROCRYPT 1997); Jao–Miller–Venkatesan (J. Number Theory 2009); Cox,
-  *Primes of the form x²+ny²*; Silverman AEC III.4.11; Castryck, Houben,
-  Merz, Mula, van Buuren, Vercauteren (CRYPTO 2023); Boneh–Boyen (2004).
+  *Primes of the form x²+ny²*; Silverman AEC III.4.11; Boneh–Boyen (2004).
 
 ## Files
 
 `THEORY.md` (lemma, proofs, self-critique), `check_transport.py`,
 `SEEDS.json`, `INPUT_HASHES.txt`, `raw_transport.jsonl`, `replay_R3.jsonl`,
-`run.stderr` (timing only).
+`run.stderr` (timing only), `review_20261203/` (REVIEW.md, the Rust check
+of Lemma C and its output).
