@@ -100,3 +100,10 @@ This supersedes the earlier sum-of-independent-evaluator-costs result for this s
 `evaluatedPrefixAdmission_source` combines input-register initialization, the exact T1 guard and the executable short-circuit window check. For every candidate `r ≤ n` and arbitrary incoming state, output scalar 3 is Boolean and equals 1 exactly when `PrefixStageAdmissible r n`; all arrays are preserved. The combined source cost is subexponential in n. The proof reuses both checked components and the existing polynomial/subexponential bound; its endpoint passed Lean with standard axioms only.
 
 This completes the supplied source program for testing one candidate's full prefix admissibility. Greatest-admissible-stage selection is not yet implemented by this result. Construction of the parameterized/unrolled syntax and bit-machine transport of the combined controller also remain open. Isolated evidence remains outside the integrated 2999-name audit.
+
+
+### Source-level greatest-admissible-stage search
+
+`prefixGreatestCmd` now performs descending candidate search using the checked full prefix-admission command, stopping at the first accepted positive candidate and returning zero otherwise. `prefixGreatestCmd_source_bound` establishes exact equality with `Nat.findGreatest` and the bound `1+m*(C*2^(n/k)+3)` for partial search m≤n. `prefixGrowingSchedule_source` establishes that the full command returns `PrefixGrowingSchedule n` in scalar 0, preserves arrays, and has subexponential source execution cost. Both endpoint checks passed Lean with standard axioms only.
+
+The supplied source-level schedule controller is now covered, including rejected candidates, threshold checks, all window evaluations, initialization and branching. This does not charge constructing its parameterized unrolled syntax. Construction, combined bit-machine transport/output serialization, and complete ECDLP composition remain open. Isolated evidence remains outside the integrated 2999-name audit.
