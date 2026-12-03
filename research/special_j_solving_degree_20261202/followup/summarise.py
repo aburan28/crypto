@@ -38,7 +38,11 @@ status = [json.loads(l) for l in open(os.path.join(H, "runs", "status.jsonl"))] 
 def d_ok(r):
     if r["f4_timed_out"] or r["f4_oversize"]:
         return False
-    return True if r.get("planted") else bool(r["f4_inconsistent"])
+    # planted (consistent) rows: D counts only if the positive control is sane - the planted
+    # solution was built and F4 completed the basis without refuting (review of PR #6705).
+    if r.get("planted"):
+        return bool(r.get("planted_ok")) and not r["f4_inconsistent"]
+    return bool(r["f4_inconsistent"])
 
 
 def dval(r):
@@ -180,8 +184,9 @@ def cell_summary(ck):
     r0 = [r["f4_J0_G0"] for r in recs if r["f4_J0_G0"] is not None]
     r1 = [r["f4_J1728_G1"] for r in recs if r["f4_J1728_G1"] is not None]
     aa = [x for r in recs for x in (r["f4_AA0"], r["f4_AA1"]) if x is not None]
-    aaD = [r["D"]["G0a"] == r["D"]["G0b"] and r["D"]["G1a"] == r["D"]["G1b"] for r in recs
-           if None not in (r["D"]["G0a"], r["D"]["G0b"], r["D"]["G1a"], r["D"]["G1b"])]
+    # per-pair coverage: a cell without a G1 pair (planted cells) still reports its G0 pair
+    aaD = [r["D"][a] == r["D"][b] for r in recs for a, b in (("G0a", "G0b"), ("G1a", "G1b"))
+           if r["D"].get(a) is not None and r["D"].get(b) is not None]
     return {"draws": [r["draw"] for r in recs], "J0_vs_G0": cmp0, "gaps_G_minus_J0": gaps,
             "f4_J0_G0": r0, "f4_J1728_G1": r1, "f4_AA": aa, "AA_D_equal": aaD,
             "J1728_vs_G1": [deg_cmp(r, "J1728", "G1a", "G1b") for r in recs]}

@@ -42,7 +42,7 @@ curve by the mean of its matched generic pair.
 |---|---|---|---|---|---|---|---|
 | 6,2 | 0–4 (d4: G1b, CUSP not run) | 7 / 7 / 7 / 7 / 7 / 7 / 7 | all 7 (c ≤ 6 without 1, c = 7 closure censored at 300 s, D = 7 ⇒ dF = 7) | 1.067 | 0.988 | 1.000, equal | decided: **no degree effect** |
 | 4,3 replication | 4, 5 (6–9 not run) | 6 / 7 / 7 / 7 / 7 / 7 / 6 | J0 6, CUSP 6, generics 7 (no 1 up to c = 6, D = 7) | 0.996 | 0.991 | 1.000, equal | decided: J0 drop **replicates** on draws 4, 5 |
-| 4,3 planted | 0, 1 (2, 3 not run) | 6 / 7 / 7 / – / – / – / – | consistent system, so no 1 (J0 c = 6 closure censored at 600 s) | 0.999, 1.021 | – | 0.996, 0.955 (different planted targets) | decided: drop holds |
+| 4,3 planted | 0, 1 (2, 3 not run) | 6 / 7 / 7 / – / – / – / – | consistent system, so no 1 (J0 c = 6 closure censored at 600 s) | 0.999, 1.021 | – | 0.996, 0.955 (matched-family structural control, not timing A/A: G0a/G0b are different curves with different planted targets) | decided: drop holds |
 | 5,3 | 0, 1 | censored: F4 hit the 2 GB reducer cap at degree 8 (CUSP at 7), not refuted | all arms dF ≥ 8 (closures to c = 7 complete without 1), CUSP ≥ 7 | – | – | – | **censored** |
 | 4,4 | 0, 1 | censored: F4 hit the reducer cap at degree 7, not refuted, every arm | all arms dF ≥ 7 (c = 7 closure censored at 300 s), **J0 included** | – | – | – | **censored** |
 | 4,5 | 0, 1 | censored: F4 hit the reducer cap at degree 8, every arm | all arms dF ≥ 8 (closures to c = 7 complete, under 3 s), **J0 included** | – | – | – | **censored** |
@@ -101,12 +101,13 @@ shift) needs the F4 runs that the 6 GB cap stopped.
 ## Caveats
 
 - One cell carries the J0 effect (m = 4, t = 3). It is now replicated on draws 0–5 and on
-  consistent systems, but those draws are copies, so this is a robustness check and not new
-  independent evidence. It began as a post-hoc observation (Amendment 1).
+  consistent systems. The unplanted draws are copies (identical counts), so they are a robustness
+  check, not independent evidence. The planted draws do differ (F4 counts vary by up to 4.5%
+  between arms and draws) but there are only two of them. It began as a post-hoc observation (Amendment 1).
 - The effect is cost-neutral on every completed measurement: the J0/G0 F4 ratio is 0.989–1.021,
   and at m = 6, t = 2, J0 is 1.067× more expensive. Matched rho on a j = 0 curve also gains √3 from
   Aut(E), which a Kummer factor base does not use. The lead therefore has no route to an
-  index-calculus improvement unless a degree gap both persists and grows.
+  index-calculus improvement [pcc:unverified] unless a degree gap both persists and grows.
 - Cloud VM, no isolation: timings (`*_s`) are informational only, and no claim uses them.
 
 ## Next action
@@ -115,3 +116,31 @@ Run the three censored cells (m=4 t=4, m=4 t=5, m=5 t=3; draws 0, 1 are enough b
 copies) with the 24 GB per-process cap and 3600 s budgets of PROTOCOL_NEXT, on isolab-eks, which
 needs owner authorization. Pin `RAYON_NUM_THREADS` and record it in every row. Only the F4 D values
 at m = 4, t = 4 and 5 decide between KILL and NARROWED.
+
+## Post-review admission fixes (2026-12-03, PR #6705 review)
+
+An independent evidence-admission review of head `8a4f8c176f` found defects in the orchestration
+scripts. No raw row was changed and no solver was rerun. Fixes:
+
+- **Gate v1 was too loose.** It compared a 36-field allow-list with `dict.get`, which missed fields
+  such as `p` and `base_size`, let a field missing from both rows pass, and let duplicate keys
+  overwrite silently. `gate.py` is now v2. It requires unique keys, the expected roster (7 + 10
+  rows), identical field sets apart from exactly the three variant-only fields (`arm_s`, `limits`,
+  `variant`), and exact value-and-type equality on every non-timing field. It also requires
+  p = 2013265921 on every row and prints the SHA-256 of each input. On the retained replays it
+  compares 17 rows with 0 mismatches (`runs/diag/gate_v2.out`). Negative controls, each rejected by v2:
+  swap p for 2147483647, drop `f4_muladds`, duplicate a row. v1 is kept verbatim at
+  `runs/diag/gate_v1.py`, and its original output stays in `runs/queue.log`.
+- **The "A/A" label overstated the planted pair.** G0a and G0b are different random curves
+  (draw 0: (a, b) = (1668654494, 1948313819) vs (229639086, 507501793)) with different planted
+  targets, and draw 1's F4 ratio is 0.955. The planted G0a/G0b pair is therefore a matched-family
+  **structural control** on D, not a same-input timing-noise A/A. The support-identical unplanted
+  draws give no independent performance uncertainty.
+- **`summarise.py` had two flaws.** `d_ok` now admits a planted row only if `planted_ok` is true and
+  F4 did not refute. A/A degree equality is now reported for each pair that exists, so the planted
+  cells, which have no G1 pair, show their G0 pair. With these fixes no D, ratio or verdict changes
+  (all six planted rows have `planted_ok = true`, D = 6/7/7).
+- **Scope.** The study uses p = 2013265921, not M31. It is not a fully charged ECDLP comparison, and
+  the master seed and stream labels alone do not establish an independent replicate panel with
+  input hashes. NARROWED remains a non-promotion label with the deciding cells unresolved, not a
+  proof of general failure.

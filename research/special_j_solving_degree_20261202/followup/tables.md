@@ -46,12 +46,12 @@ Rows read: 95 new, 497 prior (prior only for the trend columns).
 
 | cell | draws complete (J0 & G0 pair D) | J0 vs G0 per draw | gap D(G)-D(J0) | F4 J0/G0 range | F4 J1728/G1 range | A/A F4 range | A/A D equal |
 |---|---|---|---|---|---|---|---|
-| m4_t3 | 2/2 | ['lower', 'lower'] | [1] | 0.996 | 0.991 | 1.000 | True (2) |
-| m4_t3_planted | 2/2 | ['lower', 'lower'] | [1] | 0.999-1.021 | - | 0.955-0.996 | - (0) |
+| m4_t3 | 2/2 | ['lower', 'lower'] | [1] | 0.996 | 0.991 | 1.000 | True (4) |
+| m4_t3_planted | 2/2 | ['lower', 'lower'] | [1] | 0.999-1.021 | - | 0.955-0.996 | True (2) |
 | m4_t4 | 0/2 | [None, None] | [] | - | - | - | - (0) |
 | m4_t5 | 0/2 | [None, None] | [] | - | - | - | - (0) |
 | m5_t3 | 0/2 | [None, None] | [] | - | - | - | - (0) |
-| m6_t2 | 5/5 | ['equal', 'equal', 'equal', 'equal', 'equal'] | [0] | 1.067 | 0.988 | 1.000 | True (4) |
+| m6_t2 | 5/5 | ['equal', 'equal', 'equal', 'equal', 'equal'] | [0] | 1.067 | 0.988 | 1.000 | True (9) |
 
 ## J1728 cost trend at t = 2 (m = 3..5 recorded earlier, m = 6 new)
 
