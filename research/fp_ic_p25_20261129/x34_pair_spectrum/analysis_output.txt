@@ -1,0 +1,33 @@
+status: {'a_theta': ["('OK', True)"], 'neg_B32': ["('FAIL_RANK_QUERY_CAP', None)"], 'c_prime_ladder': ["('OK', True)"], 'ref_B677': ["('OK', True)"], 'b_ladder': ["('OK', True)"], 'b_AA_B677': ["('OK', True)"]}
+REF per-target total adds [10983648, 10983648, 10983648, 10983648, 10983648, 11898952, 10983648, 11898952, 10983648, 11898952] mean 11258239.2 Q [11, 11, 11, 11, 11, 12, 11, 12, 11, 12] rows [736, 725, 728, 746, 748, 776, 762, 772, 744, 773]
+ref t0 dev % -0.03734158154840017 mean dev % 2.4617248789128743
+rows/query ref 66.46017699115045 model 64.63761970551903
+probe_to_thr+setup mean 10476652.1
+Q if thr=707: [11, 11, 11, 11, 11, 12, 10, 11, 11, 11]
+--- (a)
+128 32512 queries/tgt [1789, 1807, 1682, 1751, 1571, 1750, 1583, 1812, 1660, 1576] adds/query 32512.0 lookups/query 32512.0 wall/query ms 1.190742594664625 retries [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] all ok True
+256 130560 queries/tgt [201, 200, 223, 217, 207, 213, 219, 212, 194, 190] adds/query 130560.0 lookups/query 130560.0 wall/query ms 5.6371868978805395 retries [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] all ok True
+512 523264 queries/tgt [27, 27, 25, 28, 28, 26, 23, 26, 26, 25] adds/query 523264.0 lookups/query 523264.0 wall/query ms 28.147892720306512 retries [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] all ok True
+1024 2095104 queries/tgt [4, 4, 4, 4, 4, 4, 4, 4, 4, 4] adds/query 2095104.0 lookups/query 2095104.0 wall/query ms 180.895 retries [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] all ok True
+2048 8384512 queries/tgt [2, 2, 2, 2, 2, 2, 2, 2, 2, 2] adds/query 8384512.0 lookups/query 8384512.0 wall/query ms 792.775 retries [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] all ok True
+theta adds (1.0, 1.0, 1.0, 0.0)  theta wall (1.1865756649413153, 1.114176239285382, 1.2589750905972485, 0.02275280504586213)
+--- (b)
+677 mean adds 11258239.2 min-max 10983648 11898952 Q [11, 11, 11, 11, 12, 12, 12, 11, 11, 11] ratio vs 677 (fewer) 1.0 rows 747.3 retries 0 solved True setup 915304 probe mean 10342935.2
+900 mean adds 9709200 min-max 9709200 9709200 Q [5, 5, 5, 5, 5, 5, 5, 5, 5, 5] ratio vs 677 (fewer) 1.1595434433320972 rows 1032.4 retries 0 solved True setup 1618200 probe mean 8091000
+1200 mean adds 9208320 min-max 8632800 11510400 Q [2, 3, 2, 2, 2, 2, 3, 2, 2, 2] ratio vs 677 (fewer) 1.2226159820683902 rows 1433 retries 0 solved True setup 2877600 probe mean 6330720
+1500 mean adds 13491000 min-max 13491000 13491000 Q [2, 2, 2, 2, 2, 2, 2, 2, 2, 2] ratio vs 677 (fewer) 0.834499977762953 rows 3141.5 retries 0 solved True setup 4497000 probe mean 8994000
+--- A/A
+A/A identical: True 10 10
+--- (c)
+2098783 p 2097143 B 192 D 73344 Q [2, 2, 2, 2, 2, 2, 2, 2, 2, 2] mean adds 220032 min-max 220032 220032 solved True retries 0 seeds 13412040957526066650 ab 1374673 69928 G [93198, 943119]
+8389877 p 8388593 B 305 D 185440 Q [2, 2, 2, 2, 2, 2, 2, 2, 2, 2] mean adds 556320 min-max 556320 556320 solved True retries 0 seeds 17333300073375718181 ab 6529693 1652821 G [748112, 5538312]
+33550201 p 33554393 B 484 D 467544 Q [2, 2, 2, 2, 2, 2, 2, 2, 2, 2] mean adds 1402632 min-max 1402632 1402632 solved True retries 0 seeds 3001162903296527516 ab 26377405 24997445 G [27731614, 26184673]
+134224967 p 134217689 B 768 D 1178112 Q [2, 2, 2, 2, 2, 2, 2, 2, 2, 2] mean adds 3534336 min-max 3534336 3534336 solved True retries 0 seeds 14687824247943289790 ab 120889843 43745116 G [108803198, 3813536]
+536874427 p 536870909 B 1219 D 2969484 Q [2, 2, 2, 2, 2, 2, 2, 2, 2, 2] mean adds 8908452 min-max 8908452 8908452 solved True retries 0 seeds 13114398997263290374 ab 74719449 401409022 G [25931047, 354767249]
+2147475787 p 2147483647 B 1935 D 7484580 Q [2, 2, 2, 2, 2, 2, 2, 2, 2, 2] mean adds 22453740 min-max 22453740 22453740 solved True retries 0 seeds 9015885878584810000 ab 683928901 1606089719 G [1246640721, 632839722]
+slope total (0.6672337222877851, 0.6666123659253994, 0.6678550786501708, 0.00022383154264612835) slope probe-only (0.667233722287785, 0.6666123659253993, 0.6678550786501707, 0.0002238315426461245)
+--- neg
+FAIL_RANK_QUERY_CAP 10 10 33 20000 None
+FAIL_RANK_QUERY_CAP 4 4 33 20000 None
+FAIL_RANK_QUERY_CAP 6 6 33 20000 None
+total ring mults 59567329583 total wall probe+rank 238.6609

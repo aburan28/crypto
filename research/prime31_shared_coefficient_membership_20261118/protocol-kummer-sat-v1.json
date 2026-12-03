@@ -1,0 +1,96 @@
+{
+  "schema": "prime31.kummer-s3-sat-protocol/v1",
+  "frozen_date": "2026-11-29",
+  "standing": "pcc:unverified",
+  "registered": false,
+  "custody_mode": "git_only_owner_override_20261129",
+  "checkpoint_s3_admitted": false,
+  "hypothesis": "The exact balanced E/{+-1} quotient completes B2/B3 with negative-row conflicts and propagations growing below B^4, then reproduces that trend on held-out B4.",
+  "curve": {
+    "p": 2147483647,
+    "a": 847514846,
+    "b": 2087444724,
+    "subgroup_order": 2147446831,
+    "generator": [625037715, 2100627251]
+  },
+  "relation": {
+    "schema": "prime31.selector-relation/v1",
+    "slots": 8,
+    "weights": [1, 3, 5, 7, 11, 13, 17, 19],
+    "natural_seed_hex": "7738423442383231"
+  },
+  "topology_screen": {
+    "ordered_full_binary_shapes": 429,
+    "selection_tuple": [
+      "maximum_leaf_depth",
+      "summed_leaf_depth",
+      "canonical_shape_string"
+    ],
+    "expected_shape": "(((0,1),(2,3)),((4,5),(6,7)))",
+    "kummer_state_bits": 32,
+    "precision_growth_bits": 0
+  },
+  "rungs": {
+    "development": [2, 3],
+    "holdout": 4,
+    "forbidden": [6, 8, 12, 16, 31]
+  },
+  "selected_cases": {
+    "positive": "planted-00",
+    "negative": "lowest_natural_index_labelled_negative_by_isolated_grader"
+  },
+  "solvers": [
+    {"arm": "cms-xnf", "solver": "cryptominisat", "rendering": "xnf"},
+    {"arm": "cms-cnf", "solver": "cryptominisat", "rendering": "cnf"},
+    {"arm": "cadical-cnf", "solver": "cadical", "rendering": "cnf"}
+  ],
+  "resources": {
+    "threads": 1,
+    "wall_seconds": 180,
+    "virtual_memory_bytes": 8589934592,
+    "conflict_budget": 100000000,
+    "retries": 0,
+    "cap_raises": 0
+  },
+  "correctness_gates": {
+    "toy_curve": {"p": 31, "a": 2, "b": 3},
+    "exhaust_kummer_state_triples": true,
+    "exhaust_toy_b2_index_words": 256,
+    "sign_vectors_per_index_word": 256,
+    "mutation_controls_required": true,
+    "ordinate_independence_required": true,
+    "strict_deterministic_cnf_xnf": true,
+    "independent_affine_replay": true
+  },
+  "advancement": {
+    "b2_to_b3": "both selected labels complete, every SAT model replays, and forbidden counters are zero",
+    "b3_to_b4_negative_ratio_strict_upper": 5.0625,
+    "b4_promotion_negative_ratio_strict_upper": 3.1604938271604937,
+    "ratio_metrics": ["conflicts", "propagations"],
+    "formula_ratio_metrics": ["boolean_variables", "rendered_constraints"]
+  },
+  "stop_rules": {
+    "per_arm": [
+      "one_oom",
+      "two_consecutive_selected_timeouts",
+      "missed_planted",
+      "invalid_sat_model_or_replay",
+      "solver_or_process_error"
+    ],
+    "global": ["equivalence_failure", "mutation_failure", "forbidden_transfer"]
+  },
+  "forbidden_candidate_inputs": [
+    "secret_scalar",
+    "known_witness_indices_or_signs",
+    "pair_table",
+    "half_table",
+    "grader_witness",
+    "grader_multiplicity"
+  ],
+  "controls": [
+    "existing_full_coordinate_selector_formula_and_frozen_B4_rows",
+    "isolated_generic_four_plus_four_truth_grader",
+    "automatic_429_shape_structural_screen"
+  ],
+  "claim_boundary": "A bounded B4 pass is not an index-calculus or asymptotic speedup; complete relation-collection and linear-algebra accounting remains mandatory."
+}

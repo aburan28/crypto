@@ -1,0 +1,41 @@
+# Frozen protocols for tonight's development checks (2026-11-29, written before any run)
+
+Scope: public and synthetic parameters only; development checks on the shared 4 vCPU / 15 GiB container, never admitted runs (no AWS identity here; the isolab-eks route, bench records and the validation gate apply before any promotion). Every number produced tonight is `[pcc:unverified]`. Counted operations are the primary metric; wall time is secondary and is reported with the note that the host was shared with builds and agents. Seeds: master seed `0x64e58d8af4ef209d` = first 16 hex digits of SHA-256("fp_ic_p25_20261129:tonight"); stream seed for experiment X, replicate k, cell c = SHA-256("fp_ic_p25:" + X + ":" + k + ":" + c) truncated to 64 bits; the A/A replicate reuses k = 0 and must reproduce every counted quantity. Arms are interleaved within each cell. Raw rows (JSONL) and failures are kept. Decision wording is fixed below; nothing after seeing results changes N, cells or thresholds (an amendment is dated and both versions are reported).
+
+## X1 Desk check of the exponent law (theorem / exact)
+- Claim class: exact computation over a model. Script `x1_exponent_law.py` (stdlib fractions), no randomness.
+- Model: B = r^beta, y = 2^m C(B, m) / r, attempts A = max(1, B / y), per-attempt cost T = r^gamma, setup S in {B (implicit base), B^2 (materialised pair spectrum)}, LA = m B^2. Two conventions: T per attempt returning all decompositions; T per relation found. Minimise the exponent over beta on a grid of 1/2000.
+- Controls: positive m = 2 (expects 2/3) and m = 4, gamma = 0, S = B (expects 2/5); negative m = 3 with S = B^2 at gamma = 0 (expects 1/2); A/A: grid 1/2000 against 1/4000 agree to 1e-3.
+- Decision: report the budget gamma(m) for e = 2/5 and the beat-rho condition for m = 4..8 under both conventions; the ledger's K1/K2 stand only if both conventions give its numbers.
+
+## X2 F4 solving degree against N on the isogeny tower at m = 4 (comparative; the only exponent-moving signal)
+- Instrument: `examples/pkm_tower_pilot.rs` (crypto), built binary invoked directly (no `cargo run`), `--engine tower`, kinds `kummer` and `isogeny`, m = 4, t in {2, 3, 4} (N = 8, 12, 16), prime p = 2013265921 = 15·2^27 + 1 (the recorded Kummer prime; the isogeny tower uses an ordinary auxiliary curve found by the pilot's search). One planted system per cell with the stream seed; the pilot's own exactness check must pass.
+- Arms: baseline Kummer (recorded D = 6, 7, 7 at N = 8, 12, 16 `[pcc:unverified]`), lead isogeny (recorded D = 7 at N = 12 only).
+- Controls: positive m = 2 Kummer t = 4 (recorded D = 5); A/A: Kummer N = 8 twice with the same seed, D and counted multiply-adds identical; negative: none applicable (a degree is not a detector); same instrument on every arm.
+- Metrics: solving degree D, max columns, counted field multiply-adds, wall, peak RSS, exit status. Memory cap 12 GiB (`prlimit --as`), time cap 90 min per cell, kill on either and keep the row as KILLED.
+- Decision wording: "isogeny D at N = 16 is below / equal to / above Kummer's by k" and "D(N) for isogeny is flat / rising over the three points"; no slope interval from three points (the preregistered slope rule needs N = 20 and 24, out of memory here); INCONCLUSIVE if any isogeny cell is KILLED.
+- Pre-flight: Kummer m = 4 N = 16 took 55.5 min and 8.1 GiB in the recorded table; expect the isogeny cell near that; total under 3 h.
+
+## X34 Pair-spectrum pipeline ladder on real curves (comparative, counted)
+- Instrument: a standalone Rust bench (`x34_pair_spectrum/`, this directory) implementing the m = 4 signed pair-spectrum meet-in-the-middle relation collector on short-Weierstrass curves y^2 = x^3 + a x + b over F_p with prime group order found by baby-step giant-step in the Hasse interval; factor base = the B smallest x with a rational point (one sign representative); pair spectrum = all signed sums ±P_i ± P_j (D = 2 B(B-1) entries, keyed by x); query R = aG + bQ with the stream seed; probe = for every pair-spectrum entry e, test x(R - e) against the index (counted as one group addition per entry, exactly as the Prime31 pipeline counts); stop when the admitted distinct rows reach ceil(1.05 B) + 10; then a dense rank mod n of the row matrix (counted separately as ring operations) and, in one designated cell per prime, the full solve of a planted target as the positive control (recovered scalar must equal the planted one).
+- Instrument positive control (must pass before any ladder cell): on the public B677 fixture (p = 2147483647, a = 847514846, b = 2087444724, n = 2147446831, G = (625037715, 2100627251), B = 677) the counted additions equal the recorded 10,987,751 within 1 percent and Q = 11 `[pcc:unverified]`.
+- Cells: (a) theta: per-query counted additions and lookups against D for B in {128, 256, 512, 1024, 2048} at p = 2147483647 (slope of log cost in log D is theta; expected 1.00); (b) B ladder at p = 2147483647: B in {677, 900, 1200, 1500}, additions to the stopping rule over a seeded panel of 10 targets each (expected 1.2x to 1.3x fewer at B about 1200 than at 677, model); (c) prime ladder: six primes near 2^21, 2^23, 2^25, 2^27, 2^29, 2^31 with prime-order curves found from the stream seed, B = round(1.5 r^(1/3)), 10 targets each; fit log additions against log r (model slope 2/3; a slope outside [0.60, 0.73] means the instrument, not the model, is wrong).
+- Controls: negative: B = 32 at 2^31 must fail the rank check within the query cap (no solve claimed); A/A: cell (b) B = 677 twice with the same seeds, identical counts; same code on every arm.
+- Metrics: counted additions (setup and probes separately), counted lookups, rows, queries, rank, wall; all in JSONL rows with seeds.
+- Decision wording: "theta = x [interval]", "B-ladder ratio = x", "prime-ladder slope = x [interval]"; constants only unless theta < 0.95 with a non-overlapping interval, which would be a lead to re-measure, not a result.
+- Pre-flight: at D = 2^22 one query is about 4 M additions; 10 queries per cell; the whole ladder under 2 h of CPU; Rust release build.
+
+## X5 Matched rho and the price band on the B677 fixture (accounting)
+- Instrument: the frozen seed-panel crate `research/prime31_graph_ecdlp_20261123/evidence/beat-rho-seed-panel-20261128/` built tonight (binaries `m31-ic-fast-panel`, `m31-rho-seeded-panel`), its `run_panel.py` unchanged, the eight frozen rho seeds of its PROTOCOL.md plus the A/A repeat of seed 0; output to a new directory `x5_seed_panel_rerun/` (the frozen results are not touched).
+- Metrics: per pair, counted group additions, wall, CPU, max RSS; ratio IC/rho per pair; then the section 5a band: IC's unpriced work (Bloom and hash lookups, graph elimination, dense rank, from the IC arm's own counters where emitted, else the ledger's f^3/3 upper bound) priced at 0, 0.1 and 1 GAE per operation.
+- Controls: A/A seed-0 repeat must reproduce the rho walk counts; the IC arm's normalised output hash must equal the recorded `a3f1e8a9…` `[pcc:unverified]`.
+- Decision wording: "IC/rho additions = x; wall ratio median = y [range]; the order holds / flips across the band".
+
+## X6 Root-finder inner step (constant; the third sub-problem)
+- Instrument: `tools/generalized-rootfinder` (built tonight) and `research/rootfinder_qualify_20261128/flint_helper`; all-roots of random split polynomials with planted roots over F_p, p in {2^31 - 1, 2^61 - 1}, degree d in {32, 64, 128, 256}, 5 polynomials per cell from the stream seed.
+- Arms: baseline schoolbook (`src/poly.rs` as is); lead: the FLINT-backed multiply where the qualify study already wires it; both must return the same root set as the planted one (positive control); a rootless polynomial returns empty (negative control); A/A baseline twice.
+- Metrics: counted F_p multiplications per call, wall; ratio lead/baseline per cell with the min-max over the 5 polynomials.
+- Decision wording: "ratio = x at d = 256"; constant only; no exponent.
+
+## Not run tonight
+Geometry changes to the factor base (yield-invariant), near-linear LA alone, Coppersmith S4, m = 3 pair tables for e < 1/2, generic k-SUM or APS solver microbenchmarks, anything on EKS/S3, the Kaarelson engine, any non-public target.

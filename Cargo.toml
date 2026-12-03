@@ -240,6 +240,9 @@ redis-native-tls = ["redis/tls-native-tls"]
 wide-vars = []
 # Explicit selected-bin CLI contracts; production builds keep their behavior.
 ic-cli-contracts = []
+# Opt-in exact-check counters for the Nagao template adapter. Default callers
+# receive explicit unavailable coverage rather than a measured-zero claim.
+nagao-template-counters = ["certified-relations/count-field-ops"]
 # examples/mt_fieldops.rs: fast multiplicative hasher for every arm's hash tables (timing sensitivity only;
 # counted operations are identical with and without it).
 mt-fasthash = []
@@ -700,3 +703,59 @@ path = "examples/hw_counter_ab_bench.rs"
 name = "floor_crater_bridge_cost"
 path = "research/floor_crater_ecdlp_gap_20261120/bridge_cost.rs"
 
+[[example]]
+name = "projective_chain_f4_cold"
+path = "research/projective_chain_f4_20261128/native_sweep.rs"
+
+[[example]]
+name = "projective_chain_f4_rank"
+path = "research/projective_chain_f4_20261128/rank.rs"
+
+[[example]]
+name = "projective_balanced_f4_cold"
+path = "research/projective_balanced_f4_20261129/native_sweep.rs"
+
+[[example]]
+name = "projective_balanced_f4_rank"
+path = "research/projective_balanced_f4_20261129/rank.rs"
+
+[[example]]
+name = "projective_pairlift_f4_cold"
+path = "research/projective_pairlift_f4_20261129/native_sweep.rs"
+
+[[example]]
+name = "projective_pairlift_f4_rank"
+path = "research/projective_pairlift_f4_20261129/rank.rs"
+
+[[example]]
+name = "projective_pairlift_cap_cold"
+path = "research/projective_pairlift_cap_20261129/native_sweep.rs"
+
+[[example]]
+name = "projective_pairlift_cap_rank"
+path = "research/projective_pairlift_cap_20261129/rank.rs"
+
+[[example]]
+name = "pdp_pair_order_cold"
+path = "research/pdp_pair_order_20261129/native_sweep.rs"
+
+[[example]]
+name = "pdp_pair_order_rank"
+path = "research/pdp_pair_order_20261129/rank.rs"
+
+
+[[example]]
+name = "pdp_pair_order_highcap_cold"
+path = "research/pdp_pair_order_highcap_20261129/native_sweep.rs"
+
+[[example]]
+name = "pdp_pair_order_highcap_rank"
+path = "research/pdp_pair_order_highcap_20261129/rank.rs"
+
+[[example]]
+name = "pdp_t4_highcap_cold"
+path = "research/pdp_t4_highcap_20261129/native_sweep.rs"
+
+[[example]]
+name = "pdp_t4_highcap_rank"
+path = "research/pdp_t4_highcap_20261129/rank.rs"

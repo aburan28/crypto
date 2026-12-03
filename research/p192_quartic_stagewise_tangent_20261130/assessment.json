@@ -1,0 +1,115 @@
+{
+  "format": "correspondence-assessment-draft-v1",
+  "assessment_state": "preregistered",
+  "authority": "companion artifact; not a ledger record or certificate",
+  "source": {
+    "object_uid": "prime192v1-order-r-subgroup",
+    "representation_uid": "P-192 affine/projective exceptional-safe",
+    "equations": "y^2=x^3-3x+b",
+    "field": "F_p, p=6277101735386680763835789423207666416083908700390324961279",
+    "dimension": 1,
+    "subgroup_order": "6277101735386680763835789423176059013767194773182842284081"
+  },
+  "destination": {
+    "object_uid": "P192-d7-kernel3-plane-quartic-Jacobian",
+    "representation_uid": "smooth plane quartic plus KM degree-12 classes",
+    "equations": "research/nist_cover_three_tests_20261116/evidence/p192-d7-kernel3-plane-quartic.json",
+    "field": "F_p",
+    "dimension": 3,
+    "ambient_group_order": null
+  },
+  "transformation": {
+    "kind": "Jacobian correspondence",
+    "family": "F=phi o pi^*, B=pi_* o phi^vee",
+    "degree": 6,
+    "field_of_definition": "F_p",
+    "formulas": "retained executable quartic-to-P192 backmap",
+    "exceptional_cases": [
+      "source and destination infinity",
+      "local backmap chart",
+      "old-shift representative",
+      "repeated support",
+      "special Riemann--Roch dimension two",
+      "triple-pole representative"
+    ],
+    "normalization": "projected P-192 columns canonicalized up to negation with signed coefficients"
+  },
+  "obligations": {
+    "existence": {"state": "supported", "evidence": ["retained construction artifacts"], "scope": "supplied P-192/quartic instance"},
+    "explicit_construction": {"state": "supported", "evidence": ["retained native construction and backmap"], "scope": "supplied instance"},
+    "map_correctness": {"state": "supported", "evidence": ["retained composition suite; new replay required"], "scope": "tested representations, not a new proof"},
+    "subgroup_preservation": {"state": "supported", "evidence": ["B F=[6], prime r, gcd(6,r)=1"], "scope": "P-192 order-r subgroup"},
+    "computational_advantage": {"state": "unknown", "evidence": [], "scope": "bounded tangent collection only"},
+    "scaling_support": {"state": "unknown", "evidence": [], "scope": "no extrapolation from 1,536 sources"}
+  },
+  "preservation_certificate": {
+    "identity": "B o F = [6] on E[r]",
+    "kernel_intersection": "trivial because 6 is invertible modulo prime r",
+    "recovery_map": "[6^{-1}] o B",
+    "scalar_multiplier": 6,
+    "proof_artifact": "research/nist_cover_three_tests_20261116/composition_verification_20261126"
+  },
+  "mechanism": {
+    "proposed_benefit": "stagewise relation collection with degree-two rather than degree-three residuals",
+    "prediction": "at least 512 split tangents and at most two promoted projected columns per independent tangent row",
+    "falsification_condition": "fewer than 512 split rows, any failed arithmetic/replay check, no positive rank gain, or more than two projected columns per rank gain",
+    "assumptions": ["accepted conic point order and predecessor hashes remain exact"]
+  },
+  "cost_comparison": {
+    "workload": "all 1,536 promoted conic points",
+    "baseline": "accepted conic continuation: 3 projected columns per rank gain",
+    "units": "one-CPU wall/user/system seconds, bytes, KiB, exact counts",
+    "construction": "pending",
+    "transfer": "pending",
+    "destination": "pending",
+    "recovery": "pending",
+    "verification": "pending",
+    "failed_attempts_and_duplicates": "pending",
+    "memory_and_data": "pending",
+    "setup_reuse": "predecessor replay-qualified path charged once at 2628.583335713 wall seconds",
+    "uncertainty": "single functional observation; no performance inference",
+    "evidence_label": "unmeasured"
+  },
+  "controls": [
+    "ordinary split tangent",
+    "flex multiplicity",
+    "coefficient-aware dependency fixtures",
+    "retained vertical and conic rows",
+    "local/infinity map cases",
+    "four public B F=[6] companions",
+    "nine corruption mutations"
+  ],
+  "protocol": {
+    "parameter_scope": "one supplied P-192/quartic instance, 1,536 deterministic sources",
+    "sample_selection": "stored conic relation order and residual slot order",
+    "stopping_rules": "process all sources; stop immediately on invariant failure",
+    "invalidation_rules": "input/source drift, omitted source, accepted mutation, arithmetic mismatch or nonreproducible stream",
+    "hardware_manifest": "one pinned CPU, 1 GiB per worker; exact host receipt pending",
+    "execution_route": "strict local functional route because EKS/AWS tools are unavailable"
+  },
+  "exploration_boundary": {
+    "families": ["tangent sections at conic-promoted points"],
+    "parameters": "1536 sources, exact F_p arithmetic",
+    "completed_scope": null,
+    "completeness_claim": "none"
+  },
+  "composition": {
+    "edge_ids": ["F", "B"],
+    "junction_compatibility": "retained F_p quartic and P-192 order-r subgroup",
+    "weakest_open_obligation": "measured residual reuse/closure and scaling"
+  },
+  "sources": [
+    "ePrint 2005/119",
+    "ePrint 2004/153",
+    "ePrint 2014/346",
+    "research/p192_quartic_conic_expansion_20261129"
+  ],
+  "open_obligations": [
+    "implement producer and separate checker",
+    "run and replay the frozen schedule",
+    "measure closures, rank, cost and memory",
+    "render source-linked report, visual and PDF"
+  ],
+  "recommended_next_action": "implement the frozen native producer/checker without changing the schedule",
+  "official_status_change": "none"
+}

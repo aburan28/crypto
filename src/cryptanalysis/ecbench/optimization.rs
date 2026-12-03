@@ -108,6 +108,30 @@ macro_rules! policy {
 // Deliberately explicit.  A new method must choose a search strategy and a
 // claim/accounting scope; the registry-exhaustiveness test fails otherwise.
 const POLICIES: &[PolicyDecl] = &[
+    policy!(
+        "bsgs.prime_mont4_v1",
+        ImplementationAb,
+        SpecializedDomain,
+        StandardBand
+    ),
+    policy!(
+        "ic.diem_kgrow",
+        ImplementationAb,
+        DiagnosticOnly,
+        DiagnosticModel
+    ),
+    policy!(
+        "ic.growing_arity",
+        ImplementationAb,
+        DiagnosticOnly,
+        DiagnosticModel
+    ),
+    policy!(
+        "ic.aux_tower_solver",
+        ImplementationAb,
+        DiagnosticOnly,
+        DiagnosticModel
+    ),
     policy!("ic.orbit_rank_v1", NativeGrid, DiagnosticOnly, StandardBand),
     policy!(
         "ic.hashed_native_v1",
@@ -420,6 +444,18 @@ const POLICIES: &[PolicyDecl] = &[
         "transfer.ghs_cover",
         NativeGrid,
         SpecializedDomain,
+        StandardBand
+    ),
+    policy!(
+        "rho.ghs_plane_strong_v1",
+        NativeGrid,
+        DiagnosticOnly,
+        StandardBand
+    ),
+    policy!(
+        "rho.ghs_plane_strong_v2",
+        NativeGrid,
+        DiagnosticOnly,
         StandardBand
     ),
     policy!(
@@ -779,6 +815,28 @@ const POLICIES: &[PolicyDecl] = &[
 
 fn parameter_role(method: &str, name: &str) -> Option<ParameterRole> {
     use ParameterRole::*;
+    if matches!(
+        method,
+        "rho.ghs_plane_strong_v1" | "rho.ghs_plane_strong_v2"
+    ) {
+        return match name {
+            "batch_width" | "partitions" | "dp_bits" | "field_kernel" | "reuse_setup_table" => {
+                Some(Knob)
+            }
+            "max_steps" => Some(ResourceEnvelope),
+            _ => None,
+        };
+    }
+    if matches!(
+        method,
+        "ic.diem_kgrow" | "ic.growing_arity" | "ic.aux_tower_solver"
+    ) {
+        return match name {
+            "bits" | "p" | "k" | "k_min" | "k_max" | "oracle" | "planted" => Some(WorkloadScope),
+            "trial_budget" => Some(ResourceEnvelope),
+            _ => None,
+        };
+    }
     if method == "ic.hashed_native_v1" {
         return Some(match name {
             "backend" | "m" | "threshold" | "derive_last" | "smallest_first" | "cache_entries"
@@ -825,6 +883,7 @@ fn parameter_role(method: &str, name: &str) -> Option<ParameterRole> {
         | "solver_budget_seconds"
         | "step_cap_factor"
         | "target_max_attempts"
+        | "threads"
         | "trial_cap"
         | "trace_entries"
         | "trace_words"
@@ -856,6 +915,7 @@ fn parameter_role(method: &str, name: &str) -> Option<ParameterRole> {
         | "fb_size"
         | "growth"
         | "guess"
+        | "harvester"
         | "independent"
         | "inner"
         | "jumps"
@@ -868,6 +928,7 @@ fn parameter_role(method: &str, name: &str) -> Option<ParameterRole> {
         | "line"
         | "lp_exponent"
         | "m"
+        | "max_lp"
         | "mode"
         | "oracle"
         | "orbit"
@@ -1405,6 +1466,29 @@ mod tests {
         assert_eq!(roles["batch_trials"], ParameterRole::Knob);
         assert_eq!(roles["fb_seed"], ParameterRole::Seed);
         assert_eq!(roles["max_trials"], ParameterRole::ResourceEnvelope);
+    }
+
+    #[test]
+    fn ghs_plane_strong_policies_are_diagnostic_and_keep_the_cap_out_of_the_grid() {
+        for method in ["rho.ghs_plane_strong_v1", "rho.ghs_plane_strong_v2"] {
+            let policy = policy_for(method).unwrap();
+            assert_eq!(policy.strategy, SearchStrategy::NativeGrid);
+            assert_eq!(policy.claim_scope, ClaimScope::DiagnosticOnly);
+            assert_eq!(policy.accounting_scope, AccountingScope::StandardBand);
+            for name in [
+                "batch_width",
+                "partitions",
+                "dp_bits",
+                "field_kernel",
+                "reuse_setup_table",
+            ] {
+                assert_eq!(parameter_role(method, name), Some(ParameterRole::Knob));
+            }
+            assert_eq!(
+                parameter_role(method, "max_steps"),
+                Some(ParameterRole::ResourceEnvelope)
+            );
+        }
     }
 
     #[test]

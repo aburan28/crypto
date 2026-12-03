@@ -1,0 +1,106 @@
+{
+  "branch": "claude/optimistic-pascal-ah2680",
+  "closed_utc": "2026-11-29T07:50:09+00:00",
+  "commands": [
+    {
+      "argv": [
+        "./target/release/x34",
+        "all",
+        "10"
+      ],
+      "cwd": "research/fp_ic_p25_20261129/x34_pair_spectrum",
+      "exit": 0,
+      "started_utc": "2026-11-29T07:45:55+00:00",
+      "wall_s": 240.104
+    }
+  ],
+  "commit": "3461cee07d08d3c78a79fe67ec9d9d973785d658",
+  "commit_dirty": false,
+  "created_utc": "2026-11-29T07:44:19+00:00",
+  "curve_uid": null,
+  "entries": [],
+  "host": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpus_online": 4,
+    "hostname": "vm",
+    "isolation": "unstated",
+    "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39"
+  },
+  "id": "20261129T0744Z-fp-ic-p25-x34-pair-spectrum-ladder",
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 50,
+      "name": "per_query_cost_exponent_theta",
+      "note": "exponent (dimensionless): slope of log counted per-query additions vs log pair-spectrum size D, B 128..2048 at p=2^31-1 [pcc:unverified]",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        1.0,
+        1.0
+      ],
+      "unit": "ratio",
+      "value": 1.0
+    },
+    {
+      "baseline": null,
+      "better": "lower",
+      "n": 60,
+      "name": "prime_ladder_slope",
+      "note": "exponent (dimensionless): log additions vs log n over six primes 2^21..2^31, B=round(1.5 n^(1/3)); instrument regression check, model slope 2/3 [pcc:unverified]",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        0.6666,
+        0.6679
+      ],
+      "unit": "ratio",
+      "value": 0.667
+    },
+    {
+      "baseline": 11258239.0,
+      "better": "lower",
+      "n": 10,
+      "name": "additions_b1200_vs_b677",
+      "note": "group additions, panel mean to the stop rule at B=1200 vs B=677 (1.22x fewer), p=2^31-1, B677 fixture curve [pcc:unverified]",
+      "reference": null,
+      "reference_kind": null,
+      "spread": [
+        8632800.0,
+        11510400.0
+      ],
+      "unit": "count",
+      "value": 9208320.0
+    }
+  ],
+  "problem": "ic:prime-field-pair-spectrum-ladder",
+  "raw": [
+    {
+      "bytes": 14622,
+      "path": "research/fp_ic_p25_20261129/x34_pair_spectrum/rows.jsonl.gz",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/0e/0ed76f33a0a78252dd96df491a50d871cb46a800f514406d4e99c82698b034d1",
+      "sha256": "0ed76f33a0a78252dd96df491a50d871cb46a800f514406d4e99c82698b034d1",
+      "uploaded": false
+    },
+    {
+      "bytes": 4139,
+      "path": "research/fp_ic_p25_20261129/x34_pair_spectrum/analysis_output.txt",
+      "s3_uri": "s3://setec-astronomy-artifacts/store/sha256/32/3234dc001c457768d64e5468e8ef238d2efb34d880b15b723bab791aaa455d96",
+      "sha256": "3234dc001c457768d64e5468e8ef238d2efb34d880b15b723bab791aaa455d96",
+      "uploaded": false
+    }
+  ],
+  "repo": "crypto",
+  "reports": {
+    "pdf": "research/fp_ic_p25_20261129/x34_pair_spectrum/RESULTS.md",
+    "png": [],
+    "svg": []
+  },
+  "schema": "bench.record/v1",
+  "session": null,
+  "slug": "fp-ic-p25-x34-pair-spectrum-ladder",
+  "status": "measured",
+  "summary": "pair-spectrum collector: counted theta 1.00; B=1200 needs 1.22x fewer additions than B=677 at 2^31-1; prime-ladder slope 0.667; replay under benchrec reproduced all 173 rows' counters; development check [pcc:unverified]",
+  "validation": null
+}

@@ -28,6 +28,14 @@ on:
         description: Run the frozen exact norm-branch rank census as one non-timing Spot command Job
         type: boolean
         default: false
+      h116_affine_torsor_census:
+        description: Run the frozen H116 AGL(2,Z/4) conjugacy census as one non-timing Spot command Job
+        type: boolean
+        default: false
+      rr5_b677_gate:
+        description: Run the registered RR5 B677 correctness gate with fixed targets and limits
+        type: boolean
+        default: false
       instance_type:
         description: Spot worker type; c8a has one thread per core
         type: string
@@ -59,11 +67,24 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
           sparse-checkout: |
-            taskq/deploy/eks-karpenter
-            tools/artifacts
-            .artifacts
-            research/rootfind_k13_l2_admission_probe_20261116
+            /taskq/deploy/eks-karpenter/
+            /tools/artifacts/
+            /.artifacts/
+            /research/rootfind_k13_l2_admission_probe_20261116/
+            /research/ghs_frontier_3_7_20261119/ws5_matched_ghs/measurement_contract.json
+            /research/quartic_ghs_strong_rho_20261114/strong_rho.rs
+            /research/quartic_n4_20261019/common.rs
+            /research/quartic_n4_20261019/ghs.rs
+            /src/bin/ecbench.rs
+            /src/cryptanalysis/ecbench/ghs_plane_quartic.rs
+            /src/cryptanalysis/ecbench/measurement.rs
+            /src/cryptanalysis/ecbench/methods.rs
+            /src/cryptanalysis/ecbench/record.rs
+            /src/cryptanalysis/ecbench/runner.rs
+            /src/cryptanalysis/ecbench/spec.rs
+            /src/cryptanalysis/ecbench/workload.rs
       - name: Verify request, build identity and MCP contracts
         run: |
           set -euo pipefail
@@ -74,9 +95,14 @@ jobs:
           taskq/deploy/eks-karpenter/remote/test-contract.sh
           taskq/deploy/eks-karpenter/remote/test-build-verification.sh
           taskq/deploy/eks-karpenter/remote/test-publish-image.sh
+          taskq/deploy/eks-karpenter/test-ghs-v2-source-closure.sh
+          taskq/deploy/eks-karpenter/test-ghs-v2-spec.sh
           bash taskq/deploy/eks-karpenter/test-checkpoint-source.sh
           taskq/deploy/eks-karpenter/remote/test-launch-remote.sh
           taskq/deploy/eks-karpenter/remote/test-launch-remote-command.sh
+          bash taskq/deploy/eks-karpenter/rr5-b677/test-contract.sh
+          bash taskq/deploy/eks-karpenter/rr5-b677/test-artifacts.sh
+          bash taskq/deploy/eks-karpenter/h116-affine-torsor/test-run.sh
           taskq/deploy/eks-karpenter/test-censored-gates.sh
           taskq/deploy/eks-karpenter/test-ic-sweep.sh
           taskq/deploy/eks-karpenter/resume/test-publisher.sh
@@ -98,6 +124,18 @@ jobs:
     env:
       SOURCE_REVISION: ${{ inputs.source_revision || github.sha }}
     steps:
+      - name: Validate fixed RR5 mode before building
+        if: inputs.rr5_b677_gate
+        env:
+          PUBLISH_ONLY: ${{ inputs.publish_only }}
+          SIZE_SWEEP: ${{ inputs.size_sweep }}
+          RESUMABLE: ${{ inputs.resumable }}
+          NORM_BRANCH_CENSUS: ${{ inputs.norm_branch_census }}
+          H116_AFFINE_TORSOR_CENSUS: ${{ inputs.h116_affine_torsor_census }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          [[ "$PUBLISH_ONLY" != true && "$SIZE_SWEEP" != true && "$RESUMABLE" != true && "$NORM_BRANCH_CENSUS" != true && "$H116_AFFINE_TORSOR_CENSUS" != true ]]
       - name: Validate the immutable source revision
         run: '[[ "$SOURCE_REVISION" =~ ^[a-f0-9]{40}$ ]]'
       - name: Check out workflow tooling
@@ -121,12 +159,36 @@ jobs:
             tests
             examples
       - name: Materialize native build inputs
+        if: '!inputs.rr5_b677_gate'
         working-directory: source
-        run: ../control/scripts/sparse-checkout.sh apply --profile minimal --path isogeny_algos --path crates --path research/pencil_large_prime_20261029 --path research/five_leads_e2e_20261019/native --path research/prime_leads_chase_20261113/norm-branch-census --path .artifacts --path taskq/deploy/eks-karpenter/resume/fresh-owner
+        run: >-
+          ../control/scripts/sparse-checkout.sh apply --profile minimal
+          --path isogeny_algos
+          --path crates
+          --path research/pencil_large_prime_20261029
+          --path research/five_leads_e2e_20261019/native
+          --path research/prime_leads_chase_20261113/norm-branch-census
+          --path research/h116_truncated_fiber_traces_20261118
+          --path research/ghs_frontier_3_7_20261119/ws5_matched_ghs/measurement_contract.json
+          --path research/quartic_ghs_strong_rho_20261114/strong_rho.rs
+          --path research/quartic_n4_20261019/common.rs
+          --path research/quartic_n4_20261019/ghs.rs
+          --path .artifacts
+          --path taskq/deploy/eks-karpenter/resume/fresh-owner
+      - name: Materialize the complete fixed RR5 source closure
+        if: inputs.rr5_b677_gate
+        working-directory: source
+        run: |
+          git sparse-checkout set --no-cone /src/ /crates/ /examples/prime31_rr5_quartic.rs \
+            /research/prime31_four_summand_20261122/ /research/prime31_ic_20261115/native/ \
+            /research/cheap_ecdlp_cold_gate_20261123/ \
+            /research/prime31_f4_admission_20261121/RUN66_Y7_EXTRA168.csv \
+            /taskq/deploy/eks-karpenter/rr5-b677/ /.gitignore
       # build-bundle compiles ecbench + isolab-fresh-owner from Git-tracked Rust
       # only. five_leads / pencil study logs are store-backed, unrecovered while
       # S3 is AllAccessDisabled, and are not compile inputs — do not pull them.
       - name: Skip unrecovered research store hydration for the native build
+        if: '!inputs.rr5_b677_gate'
         working-directory: source
         run: |
           set -euo pipefail
@@ -137,8 +199,15 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends musl-tools
           rustup toolchain install 1.99.1 --profile minimal --target x86_64-unknown-linux-musl
+      - name: Install the Rust 1.100 qualification toolchain
+        if: inputs.rr5_b677_gate || inputs.h116_affine_torsor_census
+        run: rustup toolchain install 1.100.0 --profile minimal --target x86_64-unknown-linux-musl
       - name: Build the tested commit without AWS credentials
+        if: '!inputs.rr5_b677_gate'
         run: control/taskq/deploy/eks-karpenter/build-bundle source "$SOURCE_REVISION" "$RUNNER_TEMP/isolab-build"
+      - name: Build and qualify the fixed RR5 payload without AWS credentials
+        if: inputs.rr5_b677_gate
+        run: control/taskq/deploy/eks-karpenter/rr5-b677/build-bundle source "$SOURCE_REVISION" "$RUNNER_TEMP/rr5-b677-build"
       - name: Build the frozen norm-branch census payload without AWS credentials
         if: inputs.norm_branch_census
         working-directory: source
@@ -170,7 +239,11 @@ jobs:
             '.norm_branch_produce_sha256=$producer | .norm_branch_check_sha256=$checker | .norm_branch_protocol_sha256=$protocol' \
             "$RUNNER_TEMP/isolab-build/build-info.json" > "$RUNNER_TEMP/isolab-build/build-info.next.json"
           mv "$RUNNER_TEMP/isolab-build/build-info.next.json" "$RUNNER_TEMP/isolab-build/build-info.json"
+      - name: Build the frozen H116 affine-torsor census without AWS credentials
+        if: inputs.h116_affine_torsor_census
+        run: control/taskq/deploy/eks-karpenter/h116-affine-torsor/build-bundle source "$SOURCE_REVISION" "$RUNNER_TEMP/isolab-build/h116-affine-torsor"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: '!inputs.rr5_b677_gate'
         with:
           name: isolab-build-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
@@ -181,14 +254,25 @@ jobs:
             ${{ runner.temp }}/isolab-build/norm-branch-check
             ${{ runner.temp }}/isolab-build/norm-branch-run
             ${{ runner.temp }}/isolab-build/norm-branch-protocol.json
+            ${{ runner.temp }}/isolab-build/h116-affine-torsor
           if-no-files-found: error
           retention-days: 7
+          compression-level: 0
+      - name: Retain the RR5 build including failures
+        if: always() && inputs.rr5_b677_gate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rr5-b677-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rr5-b677-build
+          if-no-files-found: warn
+          retention-days: 21
           compression-level: 0
   experiment:
     needs: build
     if: >-
       !github.event.pull_request.draft &&
-      (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+      (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') &&
+      (!inputs.rr5_b677_gate || github.ref == 'refs/heads/main')
     runs-on: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && vars.ISOLAB_ACTIONS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 150
     permissions:
@@ -206,10 +290,29 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
+            scripts
             taskq/deploy/eks-karpenter
             tools/artifacts
             .artifacts
             research/rootfind_k13_l2_admission_probe_20261116
+      - name: Check out the exact RR5 checkpoint source
+        if: inputs.rr5_b677_gate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          path: rr5-checkpoint-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /crates/
+            /examples/prime31_rr5_quartic.rs
+            /research/prime31_four_summand_20261122/
+            /research/prime31_ic_20261115/native/
+            /research/cheap_ecdlp_cold_gate_20261123/
+            /research/prime31_f4_admission_20261121/RUN66_Y7_EXTRA168.csv
+            /taskq/deploy/eks-karpenter/rr5-b677/
+            /.gitignore
       - name: Check out the tested norm-branch checkpoint inputs
         if: inputs.norm_branch_census
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -220,7 +323,17 @@ jobs:
           sparse-checkout: |
             scripts
             research/prime_leads_chase_20261113/norm-branch-census
+      - name: Check out the exact H116 affine-torsor checkpoint inputs
+        if: inputs.h116_affine_torsor_census
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          path: h116-checkpoint-source
+          persist-credentials: false
+          sparse-checkout: |
+            research/h116_truncated_fiber_traces_20261118
       - name: Pull store data this workflow reads (tools/artifacts)
+        if: '!inputs.rr5_b677_gate'
         shell: bash
         working-directory: ${{ github.workspace }}
         env:
@@ -259,19 +372,36 @@ jobs:
           printf 'pull_paths=%s\n' "${#pull_paths[@]}"
           python3 tools/artifacts/artifacts.py pull --jobs 16 "${pull_paths[@]}"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: '!inputs.rr5_b677_gate'
         with:
           name: isolab-build-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/isolab-build
+      - name: Download the tested RR5 payload
+        if: inputs.rr5_b677_gate
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: rr5-b677-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rr5-b677-build
       - name: Validate mutually exclusive experiment modes
         env:
           PUBLISH_ONLY: ${{ inputs.publish_only }}
           SIZE_SWEEP: ${{ inputs.size_sweep }}
           RESUMABLE: ${{ inputs.resumable }}
           NORM_BRANCH_CENSUS: ${{ inputs.norm_branch_census }}
+          RR5_B677_GATE: ${{ inputs.rr5_b677_gate }}
+          H116_AFFINE_TORSOR_CENSUS: ${{ inputs.h116_affine_torsor_census }}
         run: |
           set -euo pipefail
-          if [[ "$NORM_BRANCH_CENSUS" == true && ( "$PUBLISH_ONLY" == true || "$SIZE_SWEEP" == true || "$RESUMABLE" == true ) ]]; then
-            echo 'norm_branch_census cannot be combined with publish_only, size_sweep, or resumable' >&2
+          if [[ "$RR5_B677_GATE" == true ]]; then
+            [[ "$GITHUB_REF" == refs/heads/main ]]
+            [[ "$PUBLISH_ONLY" != true && "$SIZE_SWEEP" != true && "$RESUMABLE" != true && "$NORM_BRANCH_CENSUS" != true && "$H116_AFFINE_TORSOR_CENSUS" != true ]]
+          fi
+          if [[ "$NORM_BRANCH_CENSUS" == true && ( "$PUBLISH_ONLY" == true || "$SIZE_SWEEP" == true || "$RESUMABLE" == true || "$H116_AFFINE_TORSOR_CENSUS" == true ) ]]; then
+            echo 'norm_branch_census cannot be combined with another experiment mode' >&2
+            exit 2
+          fi
+          if [[ "$H116_AFFINE_TORSOR_CENSUS" == true && ( "$PUBLISH_ONLY" == true || "$SIZE_SWEEP" == true || "$RESUMABLE" == true || "$RR5_B677_GATE" == true ) ]]; then
+            echo 'h116_affine_torsor_census cannot be combined with another experiment mode' >&2
             exit 2
           fi
       - name: Install publisher tools when absent
@@ -283,7 +413,7 @@ jobs:
             sudo "$RUNNER_TEMP/awscli-install/aws/install"
           fi
       - name: Read the experiment spec from the tested commit
-        if: '!inputs.publish_only && !inputs.size_sweep && !inputs.norm_branch_census'
+        if: '!inputs.publish_only && !inputs.size_sweep && !inputs.norm_branch_census && !inputs.h116_affine_torsor_census && !inputs.rr5_b677_gate'
         env:
           GH_TOKEN: ${{ github.token }}
           SPEC_PATH: ${{ inputs.spec_path }}
@@ -323,7 +453,141 @@ jobs:
           scripts/checkpoint.sh gate
           install -m644 .resume/.last-push "$RUNNER_TEMP/norm-branch-checkpoint.txt"
           grep -F "s3://$CHECKPOINT_BUCKET/$CHECKPOINT_PREFIX/" "$RUNNER_TEMP/norm-branch-checkpoint.txt"
+      - name: Checkpoint the exact H116 affine-torsor source before publication or launch
+        if: inputs.h116_affine_torsor_census
+        working-directory: h116-checkpoint-source
+        env:
+          CHECKPOINT_AWS_PROFILE: github-oidc-ambient
+          CHECKPOINT_AWS_REGION: ${{ env.AWS_REGION }}
+          CHECKPOINT_BUCKET: ${{ env.ISOLAB_BUCKET }}
+          CHECKPOINT_PREFIX: checkpoints
+          CHECKPOINT_SESSION: github-actions-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          test "$SOURCE_REVISION" = 84a34d439f752977d376a0f5bade906f7254b552
+          test "$(git rev-parse HEAD)" = "$SOURCE_REVISION"
+          receipts="$RUNNER_TEMP/h116-affine-torsor-receipts"
+          mkdir -p "$receipts"
+          python3 ../taskq/deploy/eks-karpenter/check-experiment-git \
+            --repository "$GITHUB_REPOSITORY" \
+            --path research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_RETURN_PHASE_PROTOCOL.md \
+            --path research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_LAUNCH.json \
+            --path research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_SOURCE_GATE.md \
+            --path research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_conjugacy.rs \
+            > "$receipts/publication.json"
+          git update-ref refs/remotes/origin/checkpoint-source "$SOURCE_REVISION"
+          install -d -m755 .resume
+          install -m644 ../taskq/deploy/eks-karpenter/h116-affine-torsor/RESUME.md .resume/RESUME.md
+          printf '\nWorkflow run: `%s/%s`; exact tested source: `%s`.\n' \
+            "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$SOURCE_REVISION" >> .resume/RESUME.md
+          ../scripts/checkpoint.sh gate
+          install -m644 .resume/.last-push "$receipts/checkpoint.txt"
+          grep -F "s3://$CHECKPOINT_BUCKET/$CHECKPOINT_PREFIX/" "$receipts/checkpoint.txt"
+      - name: Require live H116 budget and pool headroom before spending
+        if: inputs.h116_affine_torsor_census
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/h116-affine-torsor-receipts"
+          taskq/deploy/eks-karpenter/read-budget-telemetry.sh "$receipts/budget"
+          jq -e '
+            .BudgetLimit.Unit=="USD"
+            and ((.BudgetLimit.Amount|tonumber)-(.CalculatedSpend.ActualSpend.Amount|tonumber) >= 1)' \
+            "$receipts/budget/isolab-daily-cost-100.json" >/dev/null
+          jq -e '
+            .BudgetLimit.Unit=="USD"
+            and ((.BudgetLimit.Amount|tonumber)-(.CalculatedSpend.ActualSpend.Amount|tonumber) >= 1)' \
+            "$receipts/budget/spot-experiments-daily-25.json" >/dev/null
+          jq -e '
+            .BudgetLimit.Unit=="USD"
+            and ((.BudgetLimit.Amount|tonumber)-(.CalculatedSpend.ActualSpend.Amount|tonumber) >= 1)' \
+            "$receipts/budget/isolab-monthly-account-cost.json" >/dev/null
+          aws eks update-kubeconfig --name isolab --region us-east-2 --alias isolab
+          scripts/isolab_pool_check.sh --cpu 1 --memory 1Gi --pool cpu-spot \
+            --save "$receipts/pool.json" --json > "$receipts/pool-verdict.json"
+          jq -e '.fits==true' "$receipts/pool-verdict.json" >/dev/null
+          jq -n --arg checked "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{schema:"h116.affine-torsor-admission/v1",checked_at:$checked,
+              attempt_cap_usd:0.10,budget_headroom_floor_usd:1.00,
+              cpu:1,memory:"1Gi",seconds:300,retries:0,
+              budget_receipts_verified:true,pool_receipt_verified:true,
+              admitted:true}' > "$receipts/admission.json"
+      - name: Checkpoint the exact RR5 inputs before publication or launch
+        if: inputs.rr5_b677_gate
+        working-directory: rr5-checkpoint-source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKPOINT_UPLOAD_TOKEN: ${{ secrets.CHECKPOINT_UPLOAD_TOKEN }}
+          CHECKPOINT_AWS_PROFILE: github-oidc-ambient
+          CHECKPOINT_AWS_REGION: us-east-2
+          CHECKPOINT_BUCKET: setec-astronomy-artifacts
+          CHECKPOINT_PREFIX: checkpoints
+          CHECKPOINT_SESSION: github-actions-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_REVISION"
+          mkdir -p "$RUNNER_TEMP/rr5-receipts"
+          # The checked-in trigger role has no ListBucket/raw-record grant.
+          # Fail before publishing or launching if this necessary readback
+          # permission is absent. Object-read authorization is also required;
+          # this list probe alone does not establish it or grant any access.
+          aws s3api list-objects-v2 --bucket "$ISOLAB_BUCKET" --prefix runs/ \
+            --max-keys 1 --query '{KeyCount:KeyCount}' \
+            > "$RUNNER_TEMP/rr5-receipts/readback-list-access.json"
+          sha256sum -c "$RUNNER_TEMP/rr5-b677-build/source.sha256" > "$RUNNER_TEMP/rr5-receipts/source-readback.txt"
+          paths=()
+          while IFS= read -r line; do paths+=(--path "${line:66}"); done < "$RUNNER_TEMP/rr5-b677-build/source.sha256"
+          python3 ../taskq/deploy/eks-karpenter/check-experiment-git --repository "$GITHUB_REPOSITORY" "${paths[@]}" \
+            > "$RUNNER_TEMP/rr5-receipts/publication.json"
+          git update-ref refs/remotes/origin/checkpoint-source "$SOURCE_REVISION"
+          install -d -m755 .resume
+          install -m644 ../taskq/deploy/eks-karpenter/rr5-b677/RESUME.md .resume/RESUME.md
+          printf '\nWorkflow run: %s/%s; exact tested source: %s.\n' \
+            "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$SOURCE_REVISION" >> .resume/RESUME.md
+          # Use trusted workflow tooling, never a script from the selected source
+          # revision, while the publisher job holds AWS credentials.
+          ../scripts/checkpoint.sh gate
+          install -m644 .resume/.last-push "$RUNNER_TEMP/rr5-receipts/checkpoint.txt"
+          grep -F "s3://$CHECKPOINT_BUCKET/$CHECKPOINT_PREFIX/" "$RUNNER_TEMP/rr5-receipts/checkpoint.txt"
+      - name: Publish the fixed RR5 payload and resolve the image digest
+        if: inputs.rr5_b677_gate
+        run: taskq/deploy/eks-karpenter/rr5-b677/publish-image "$RUNNER_TEMP/rr5-b677-build" "$SOURCE_REVISION" "$RUNNER_TEMP/rr5-receipts/image.json"
+      - name: Prepare the fixed RR5 command request
+        if: inputs.rr5_b677_gate
+        env:
+          INSTANCE_TYPE: ${{ inputs.instance_type }}
+          DEADLINE: ${{ inputs.seconds }}
+        run: |
+          set -euo pipefail
+          taskq/deploy/eks-karpenter/rr5-b677/prepare-request "$RUNNER_TEMP/rr5-receipts/image.json" \
+            "$SOURCE_REVISION" "gh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-rr5" "$INSTANCE_TYPE" "$DEADLINE" \
+            > "$RUNNER_TEMP/rr5-receipts/request.json"
+      - name: Launch the registered RR5 correctness gate once
+        id: rr5_launch
+        if: inputs.rr5_b677_gate
+        run: taskq/deploy/eks-karpenter/remote/launch-remote-command "$RUNNER_TEMP/rr5-receipts/request.json"
+      - name: Collect RR5 receipts including scientific failures
+        if: always() && inputs.rr5_b677_gate && steps.rr5_launch.outcome != 'skipped'
+        run: |
+          taskq/deploy/eks-karpenter/rr5-b677/collect "$RUNNER_TEMP/rr5-receipts/image.json" \
+            "$RUNNER_TEMP/rr5-receipts/request.json" "$ISOLAB_CLIENT_OUTPUT" \
+            "$RUNNER_TEMP/rr5-b677-build" "$RUNNER_TEMP/rr5-receipts/evidence"
+      - name: Preserve RR5 launcher diagnostics after any outcome
+        if: always() && inputs.rr5_b677_gate
+        run: |
+          mkdir -p "$RUNNER_TEMP/rr5-receipts"
+          if [[ -d "$ISOLAB_CLIENT_OUTPUT" ]]; then
+            cp -R "$ISOLAB_CLIENT_OUTPUT" "$RUNNER_TEMP/rr5-receipts/client-retained"
+          fi
+      - name: Retain RR5 publication and command receipts
+        if: always() && inputs.rr5_b677_gate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rr5-b677-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rr5-receipts
+          if-no-files-found: warn
+          retention-days: 30
       - name: Publish the commit image and resolve its immutable digest
+        if: '!inputs.rr5_b677_gate'
         run: taskq/deploy/eks-karpenter/publish-image "$RUNNER_TEMP/isolab-build" "$SOURCE_REVISION" "$RUNNER_TEMP/isolab-image.json"
       - name: Publish the frozen norm-branch payload as a digest-pinned layer
         if: inputs.norm_branch_census
@@ -344,6 +608,27 @@ jobs:
             --user 1000:1000 --workdir /work --env HOME=/work \
             --label "org.opencontainers.image.revision=$SOURCE_REVISION" \
             --out "$RUNNER_TEMP/norm-branch-image.json"
+      - name: Publish the frozen H116 affine-torsor payload as a digest-pinned layer
+        if: inputs.h116_affine_torsor_census
+        run: |
+          set -euo pipefail
+          export AWS_CA_BUNDLE="${AWS_CA_BUNDLE:-/etc/ssl/certs/ca-certificates.crt}"
+          [[ -f "$AWS_CA_BUNDLE" ]]
+          build="$RUNNER_TEMP/isolab-build/h116-affine-torsor"
+          layer="$RUNNER_TEMP/h116-affine-torsor-layer"
+          install -d -m755 "$layer/usr/local/bin" "$layer/opt/isolab/h116-affine-torsor"
+          install -m755 "$build/h116-affine-torsor" "$layer/usr/local/bin/h116-affine-torsor"
+          install -m755 taskq/deploy/eks-karpenter/h116-affine-torsor/run "$layer/opt/isolab/h116-affine-torsor/run"
+          install -m644 "$build/build-info.json" "$build/protocol.md" "$build/launch.json" \
+            "$build/source-gate.md" "$build/h116_affine_torsor_conjugacy.rs" \
+            "$layer/opt/isolab/h116-affine-torsor/"
+          python3 taskq/deploy/eks-karpenter/oci-layer-publish.py \
+            --base "$(jq -er .image_uri "$RUNNER_TEMP/isolab-image.json")" \
+            --layer-dir "$layer" --target "$ISOLAB_IMAGE_REPOSITORY" \
+            --tag "gh-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${SOURCE_REVISION}-h116-affine-torsor" \
+            --user 1000:1000 --workdir /work --env HOME=/work \
+            --label "org.opencontainers.image.revision=$SOURCE_REVISION" \
+            --out "$RUNNER_TEMP/h116-affine-torsor-image.json"
       - name: Add the trusted recovery runtime
         if: inputs.resumable
         run: taskq/deploy/eks-karpenter/resume/publish-runtime "$RUNNER_TEMP/isolab-image.json" "$RUNNER_TEMP/isolab-recovery-image.json"
@@ -365,7 +650,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Prepare the versioned experiment request
-        if: '!inputs.publish_only && !inputs.size_sweep && !inputs.norm_branch_census'
+        if: '!inputs.publish_only && !inputs.size_sweep && !inputs.norm_branch_census && !inputs.h116_affine_torsor_census && !inputs.rr5_b677_gate'
         env:
           INSTANCE_TYPE: ${{ inputs.instance_type }}
           DEADLINE: ${{ inputs.seconds }}
@@ -450,11 +735,67 @@ jobs:
           producer_verdict=$(grep -o 'verdict=[A-Z_]*' "$artifacts/producer.stdout")
           checker_verdict=$(grep -o 'verdict=[A-Z_]*' "$artifacts/checker.stdout")
           [[ -n "$producer_verdict" && "$producer_verdict" == "$checker_verdict" ]]
+      - name: Prepare the frozen H116 affine-torsor command request
+        if: inputs.h116_affine_torsor_census
+        env:
+          INSTANCE_TYPE: ${{ inputs.instance_type }}
+          DEADLINE: ${{ inputs.seconds }}
+        run: |
+          set -euo pipefail
+          test "$SOURCE_REVISION" = 84a34d439f752977d376a0f5bade906f7254b552
+          [[ "$INSTANCE_TYPE" == c8a.2xlarge && "$DEADLINE" == 300 ]]
+          receipts="$RUNNER_TEMP/h116-affine-torsor-receipts"
+          build="$RUNNER_TEMP/isolab-build/h116-affine-torsor/build-info.json"
+          protocol=$(jq -er .protocol_sha256 "$build")
+          source=$(jq -er .source_sha256 "$build")
+          binary=$(jq -er .binary_sha256 "$build")
+          jq -n --arg name "gh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-h116" \
+            --arg image "$(jq -er .image_uri "$RUNNER_TEMP/h116-affine-torsor-image.json")" \
+            --arg revision "$SOURCE_REVISION" --arg protocol "$protocol" \
+            --arg source "$source" --arg binary "$binary" \
+            '{schema:"isolab.eks.command-request/v1",
+              job:{job_name:$name,image:$image,
+                command:["/opt/isolab/h116-affine-torsor/run",$revision,$protocol,$source,$binary],
+                cpu:1,memory:"1Gi",seconds:300,isolation_profile:"standard",
+                instance_type:"c8a.2xlarge",retries:0,wait_seconds:300},
+              provenance:{harness:"github-actions",source_revision:$revision,
+                study:"h116_truncated_fiber_traces_20261118/affine-torsor",
+                protocol_sha256:$protocol,
+                note:"Exact deterministic finite-group census; wall time is non-scientific; maximum charged attempt USD 0.10."}}' \
+            > "$receipts/request.json"
+      - name: Launch the frozen H116 affine-torsor Spot command Job once
+        id: h116_launch
+        if: inputs.h116_affine_torsor_census
+        run: taskq/deploy/eks-karpenter/remote/launch-remote-command "$RUNNER_TEMP/h116-affine-torsor-receipts/request.json"
+      - name: Download, hash-check and replay the H116 affine-torsor payload
+        if: inputs.h116_affine_torsor_census
+        run: |
+          set -euo pipefail
+          receipt="$ISOLAB_CLIENT_OUTPUT/result.json"
+          jq -e '.schema=="isolab.eks.command-result/v1" and .state=="succeeded"
+            and ([.pods[] | select(.exit_code==0)] | length)==1' "$receipt" >/dev/null
+          job=$(jq -er .job_name "$receipt")
+          pod_uid=$(jq -er '.pods[] | select(.exit_code==0) | .uid' "$receipt")
+          artifacts="$RUNNER_TEMP/h116-affine-torsor-artifacts"
+          mkdir -p "$artifacts"
+          aws s3 cp "s3://$ISOLAB_BUCKET/runs/$job/$pod_uid/" "$artifacts/" --recursive --only-show-errors
+          (cd "$artifacts" && sha256sum -c SHA256SUMS)
+          build="$RUNNER_TEMP/isolab-build/h116-affine-torsor"
+          cmp "$artifacts/build-info.json" "$build/build-info.json"
+          cmp "$artifacts/protocol.md" "$build/protocol.md"
+          cmp "$artifacts/result.json" "$artifacts/result-replay.json"
+          jq -e --arg revision "$SOURCE_REVISION" \
+            '.schema=="h116.affine-torsor-run/v1" and .source_revision==$revision
+              and .replay_byte_identical==true' "$artifacts/run.json" >/dev/null
+          "$build/h116-affine-torsor" --run "$RUNNER_TEMP/h116-affine-torsor-actions-replay.json"
+          cmp "$artifacts/result.json" "$RUNNER_TEMP/h116-affine-torsor-actions-replay.json"
+          sha256sum "$artifacts/result.json" "$RUNNER_TEMP/h116-affine-torsor-actions-replay.json" \
+            > "$RUNNER_TEMP/h116-affine-torsor-receipts/replay.sha256"
       - name: Launch, await and verify the EKS experiment
-        if: '!inputs.publish_only && !inputs.resumable && !inputs.size_sweep && !inputs.norm_branch_census'
+        if: '!inputs.publish_only && !inputs.resumable && !inputs.size_sweep && !inputs.norm_branch_census && !inputs.h116_affine_torsor_census && !inputs.rr5_b677_gate'
         run: taskq/deploy/eks-karpenter/remote/launch-remote "$RUNNER_TEMP/isolab-request.json"
       - name: Submit resumable computation and verify its fresh L2 epoch
-        if: '!inputs.publish_only && inputs.resumable && !inputs.size_sweep && !inputs.norm_branch_census'
+        if: '!inputs.publish_only && inputs.resumable && !inputs.size_sweep && !inputs.norm_branch_census && !inputs.h116_affine_torsor_census && !inputs.rr5_b677_gate'
         run: |
           set -euo pipefail
           taskq/deploy/eks-karpenter/resume/fetch-client "$RUNNER_TEMP/isolab-recovery-client"
@@ -462,7 +803,7 @@ jobs:
           "$client" submit "$RUNNER_TEMP/isolab-request.json" "$ISOLAB_CLIENT_OUTPUT"
           "$client" wait "$RUNNER_TEMP/isolab-request.json" "$ISOLAB_CLIENT_OUTPUT"
       - name: Report the outcome
-        if: always() && !inputs.publish_only && !inputs.size_sweep && !inputs.norm_branch_census
+        if: always() && !inputs.publish_only && !inputs.size_sweep && !inputs.norm_branch_census && !inputs.h116_affine_torsor_census && !inputs.rr5_b677_gate
         run: |
           if [[ -f "$ISOLAB_CLIENT_OUTPUT/result.json" ]]; then
             if jq -e '.schema=="isolab.eks.recovery-result/v1"' "$ISOLAB_CLIENT_OUTPUT/result.json" >/dev/null; then
@@ -498,6 +839,37 @@ jobs:
           else
             printf 'Norm-branch census has no verified final payload. Inspect the retained publisher and launcher receipts.\n' >> "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Preserve H116 affine-torsor launcher diagnostics after any outcome
+        if: always() && inputs.h116_affine_torsor_census
+        run: |
+          receipts="$RUNNER_TEMP/h116-affine-torsor-receipts"
+          mkdir -p "$receipts"
+          if [[ -d "$ISOLAB_CLIENT_OUTPUT" ]]; then
+            cp -R "$ISOLAB_CLIENT_OUTPUT" "$receipts/client-retained"
+          fi
+      - name: Retain H116 affine-torsor publication, admission, launcher and payload receipts
+        if: always() && inputs.h116_affine_torsor_census
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: isolab-h116-affine-torsor-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/h116-affine-torsor-receipts
+            ${{ runner.temp }}/h116-affine-torsor-image.json
+            ${{ runner.temp }}/h116-affine-torsor-artifacts
+            ${{ runner.temp }}/h116-affine-torsor-actions-replay.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Report the H116 affine-torsor outcome
+        if: always() && inputs.h116_affine_torsor_census
+        run: |
+          result="$RUNNER_TEMP/h116-affine-torsor-artifacts/result.json"
+          if [[ -f "$result" ]]; then
+            jq -r --arg revision "$SOURCE_REVISION" \
+              '"H116 affine-torsor census: **\(if .collided_signatures > 0 then \"SUCCESSOR_SURVIVES\" else \"SUCCESSOR_REDUNDANT\" end)**. [pcc:unverified]\n\nTested source: `\($revision)`\n\nAffine elements: \(.affine_elements); exact classes: \(.conjugacy_classes); quotient-decorated signatures: \(.quotient_decorated_signatures); collided signatures: \(.collided_signatures). [pcc:unverified]\n\nPod and off-cluster replays were byte-identical; wall time is non-scientific. No ECDLP speed claim is made."' \
+              "$result" >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf 'No verified H116 affine-torsor payload. Inspect the retained checkpoint, admission, publication and launcher receipts. No scientific result was recorded.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Retain publication receipts without submitting an experiment
         if: always() && inputs.publish_only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -512,3 +884,47 @@ jobs:
       - name: Report publication-only scope
         if: always() && inputs.publish_only
         run: printf 'Publication-only request. No experiment submission was requested; inspect publication receipts and job status.\n' >> "$GITHUB_STEP_SUMMARY"
+  rr5-replay:
+    needs: [build, experiment]
+    if: always() && inputs.rr5_b677_gate && needs.build.result == 'success' && needs.experiment.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out trusted receipt tooling
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: taskq/deploy/eks-karpenter/rr5-b677
+      - name: Download the exact tested binary bundle
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: rr5-b677-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rr5-b677-build
+      - name: Download the recorded execution evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: rr5-b677-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rr5-receipts
+      - name: Replay recorded rows without AWS credentials
+        run: |
+          taskq/deploy/eks-karpenter/rr5-b677/replay "$RUNNER_TEMP/rr5-b677-build" \
+            "$RUNNER_TEMP/rr5-receipts/evidence" "$RUNNER_TEMP/rr5-replay"
+      - name: Retain RR5 replay results including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rr5-b677-replay-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rr5-replay
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Report the qualified RR5 outcome
+        if: always()
+        run: |
+          if [[ -f "$RUNNER_TEMP/rr5-replay/replay.json" ]]; then
+            jq -r '"RR5 fixed gate passed: \(.fixed_gate_passed). [pcc:unverified]\n\nSource: \(.source_revision)\n\nAll four calls replayed: \(.all_four_calls_replayed); per-call identity checks passed: \(.per_call_identity_checks_passed). [pcc:unverified]\n\nExtraction completeness remains source-bound; there is no cold ECDLP cost or speed claim."' \
+              "$RUNNER_TEMP/rr5-replay/replay.json" >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf 'No qualified RR5 outcome. Inspect retained build, checkpoint, launcher, transport and replay diagnostics.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi

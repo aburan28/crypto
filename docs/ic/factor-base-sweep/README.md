@@ -102,6 +102,31 @@ total-cost winner: construction, root extraction and verification are not yet
 fully priced under the symmetric native-operation bands. A future fastest
 claim also needs the repository's matched external-reference gate.
 
+`result.json` therefore reports algebraic and relation diagnostics separately:
+
+- `observed_solving_degree` and `f4_matrix_work` record the solver degree and
+  observed F4 matrix events/nonzeros; unobserved peak memory remains `null`;
+- `polynomial_support` records exact input-system term counts. Binary descent
+  records that descended system under `after_weil_restriction`, while the
+  unavailable pre-restriction count remains `null`; prime runs mark both Weil
+  restriction observations not applicable with `null`;
+- `decomposition` reports attempts, verified successes and their empirical
+  success probability. `raw_decomposition_count` remains `null` because the
+  engine stops after the first independently verified point witness;
+- `incremental_relation_rank_gains` reports the replayable rank increase from
+  each admitted training row. Holdout, control and unsuccessful trials retain
+  `null` rank observations; and
+- `relation_phase_work` exposes observed solver and relation-matrix work, but
+  leaves unmeasured construction, extraction, lookup and verification work as
+  `null`. Consequently `total_charged_work` and the primary incremental-rank
+  rate are also `null`; the separately named observed partial rate is not an
+  end-to-end cost result.
+
+Degree, sparsity, success probability and independent rank are diagnostics, not
+promotion criteria by themselves. Complete-DLP promotion continues to require
+total verified cost, so `total_cost_winner` and `full_pipeline_speedup` remain
+`null` until every required cost component is measured and verified.
+
 ## Algebraic scope and correctness
 
 This backend uses **two summands (`m=2`)**. Binary systems use the existing
@@ -304,7 +329,8 @@ summaries, and each candidate's numbered attempts. Completed attempts include:
   root bound to the number of points (`derivation.json`);
 - signed point-to-column/coefficient lookup (`lookup.json`);
 - every exact system, target, verdict, degree/resource counters and verified
-  witness, plus training rows and rank gains;
+  witness, plus polynomial support, F4 matrix work, decomposition success,
+  training rows and independently replayable rank gains;
 - captured worker stderr and SHA256/lengths of every attempt artifact.
 
 These hashes detect changed files; they are not an authenticated digital

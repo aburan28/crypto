@@ -1,0 +1,26 @@
+{
+  "schema": "conductor.restart-qualification/v1",
+  "status": "passed",
+  "binary_sha256": "dfb8b6f04491f51be48d777f81eb9ad9544a2eb9d8251b9cae36f3b0e150223a",
+  "source_checkpoint": "branch=research/conductor-compact-endpoints-20261130\nsource=2287061b1b160d51da0e2e766c398dd1ce75157c\nremote=2287061b1b160d51da0e2e766c398dd1ce75157c\n",
+  "scope": "p43 anomalous geometry/restart control, IC B8/10000; actual B32 panel separate",
+  "native_certificate": {
+    "first_resumed_round": 2,
+    "full_rows_compared": 6762,
+    "paired_core_comparisons": 2240,
+    "partial_rows_not_reused": 7,
+    "replay_vectors_byte_identical": true,
+    "retained_prefix_rows_byte_identical": 1932,
+    "schema": "conductor.resume-control-certificate/v1",
+    "scope": "p43 anomalous geometry control with explicit synthetic fault injection, not a security/timing claim"
+  },
+  "exact_receipt": "PASS restart control:6762 non-clock rows/counters/order match uninterrupted control;1932prefix rows byte-identical;7partial rows preserved;both replay vectors byte-identical",
+  "independent_receipt": "PASS independent endpoint replay: models=3 targets_per_model=32 recovered=2049 scalar_outputs=4704 IC_calls=686 checks=50170",
+  "negative_prefix_rejections": 5,
+  "synthetic_status_fixtures": "explicit fault injection expected test inputs, never observed timeout evidence",
+  "whole_raw_sha256": "271c10fb213e3657189fc980e1ff91f3f98298e6a19cb96f4001af00c66b25b6",
+  "whole_raw_bytes": 770760,
+  "endpoint80_measured": false,
+  "global_End_certified": false,
+  "timing_claim": false
+}

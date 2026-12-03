@@ -1,0 +1,22 @@
+artifacts	No added or modified file that belongs in the store	﻿2026-11-30T18:21:53.5940397Z ##[group]Run if [ "pull_request" != pull_request ]; then exit 0; fi
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.5940881Z [36;1mif [ "pull_request" != pull_request ]; then exit 0; fi[0m
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.5941144Z [36;1mif python3 tools/artifacts/artifacts.py check HEAD^1 HEAD; then exit 0; fi[0m
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.5941383Z [36;1mif [ "$LARGE_FILE_OK" = true ]; then[0m
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.5941620Z [36;1m  echo "::warning::data files committed under the large-file-ok label"[0m
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.5941825Z [36;1m  exit 0[0m
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.5941935Z [36;1mfi[0m
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.5942040Z [36;1mexit 1[0m
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.5977774Z shell: /usr/bin/bash -e {0}
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.5977917Z env:
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.5978025Z   GIT_AUTHOR_NAME: ci
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.5978161Z   GIT_AUTHOR_EMAIL: ci@example.invalid
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.5978310Z   GIT_COMMITTER_NAME: ci
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.5978446Z   GIT_COMMITTER_EMAIL: ci@example.invalid
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.5978596Z   LARGE_FILE_OK: false
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.5978718Z ##[endgroup]
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.6649555Z 
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.6650098Z 1 data file(s) belong in the store, not Git. Move them with
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.6650537Z   python3 tools/artifacts/artifacts.py push <file-or-dir>...
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.6651017Z and commit the .artifacts.json / .gitignore it writes (docs/artifacts.md).
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.6651530Z        343,517  research/p192_degree311_guarded_jet_20261130/publication/frozen-executables.tar.gz
+artifacts	No added or modified file that belongs in the store	2026-11-30T18:21:53.6766223Z ##[error]Process completed with exit code 1.

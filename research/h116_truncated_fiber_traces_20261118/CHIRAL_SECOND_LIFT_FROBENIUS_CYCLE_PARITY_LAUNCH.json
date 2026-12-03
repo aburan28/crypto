@@ -1,0 +1,23 @@
+{
+  "schema": "h116-chiral-second-lift-frobenius-cycle-parity-launch/v1",
+  "protocol_id": "H116-CHIRAL-SECOND-LIFT-FROBENIUS-CYCLE-PARITY-001",
+  "source_revision_rule": "execute the first pushed commit containing this manifest and exact hashes in CHIRAL_SECOND_LIFT_FROBENIUS_CYCLE_PARITY_SOURCE_GATE.md",
+  "quartic_pairs": [[0, 2], [1, 3], [4, 6], [5, 7]],
+  "marked_fiber_order": ["model0_source", "model0_dual", "model1_source", "model1_dual", "model2_source", "model2_dual", "model3_source", "model3_dual"],
+  "point_cycle_length_order": [1, 2, 4, 8, 16],
+  "count_bit_widths": [5, 4, 3, 2, 1],
+  "encoding": "little-endian binary cycle counts, concatenated by point-cycle length within each fiber",
+  "singular_quartic": "abstain",
+  "features": 120,
+  "rules": 240,
+  "rule_family": "each single cycle-count bit and its complement; no pairwise combinations",
+  "target": "canonical_scalar_mod_2",
+  "replicates": 4096,
+  "commands": {
+    "build": ["rustc", "--edition=2021", "-O", "-D", "warnings", "h116_chiral_branch_residual_parity.rs", "-o", "/tmp/h116_chiral_second_lift_frobenius_cycle_parity"],
+    "selftest": ["/tmp/h116_chiral_second_lift_frobenius_cycle_parity", "--selftest"],
+    "run": ["/tmp/h116_chiral_second_lift_frobenius_cycle_parity", "--run-second-lift", "CHIRAL_SECOND_LIFT_FROBENIUS_CYCLE_PARITY_RESULT.json"]
+  },
+  "outputs": ["CHIRAL_SECOND_LIFT_FROBENIUS_CYCLE_PARITY_RESULT.json", "CHIRAL_SECOND_LIFT_FROBENIUS_CYCLE_PARITY_RUN.txt", "CHIRAL_SECOND_LIFT_FROBENIUS_CYCLE_PARITY_SHA256SUMS"],
+  "measurement_scope": "all 240 single-bit/complement Boolean rules from lossless cycle-count encodings of eight marked 16-point [4]-division fibers, with deterministic factorization, residue-field character lifts, inherited marked-isogeny controls and family-wise shuffle calibration"
+}

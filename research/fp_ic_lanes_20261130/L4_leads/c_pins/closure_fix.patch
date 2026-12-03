@@ -1,0 +1,111 @@
+--- a/research/prime31_four_summand_20261122/native/f4-source/build.rs
++++ b/research/prime31_four_summand_20261122/native/f4-source/build.rs
+@@ -138,6 +138,10 @@
+             "pair_certificate.rs",
+         ),
+         ("src/cryptanalysis/f4_fp/certified.rs", "certified.rs"),
++        (
++            "src/cryptanalysis/f4_fp/canonical_row.rs",
++            "canonical_row.rs",
++        ),
+     ] {
+         let bytes = read(root, relative);
+         let path = directory.join(filename);
+@@ -217,7 +221,7 @@
+             &root,
+             &out,
+             "src/cryptanalysis/glv_invariant_base.rs",
+-            "32c38ce6d7207030b50696b36e109fc7acebda7ba3ee518c7083e3fb08722336",
++            "7d68d79c441713afcd57278efb74ae6a8d7a89e855dd4faf3ad9ee440988a9b4",
+             &[
+                 Range {
+                     start: "/// `a·b mod m` without overflow, `m < 2^63`.\n",
+@@ -250,7 +254,7 @@
+             "src/cryptanalysis/ic_boundary.rs",
+             // Reviewed in scaling-b677/payload-integration/SOURCE_REVIEW.md.
+             // Only two cfg(test) helpers changed inside the selected ranges.
+-            "7a7ff906dd2206b236a31155f0bdaa2d753b890b2edd79a67aaeb5cb52d72311",
++            "36feaa1a910b71541b9041bfd24219932d98de87639c7d264955def8e3d449f7",
+             &[
+                 Range {
+                     start: "/// The field operations behind the group operations: modular\n",
+@@ -301,7 +305,7 @@
+             &root,
+             &out,
+             "src/cryptanalysis/prime_fast.rs",
+-            "0aaac6eaa73a9766cfe46e19f0cb26e125c7b4e2d1f5d8dc848865ab000dde6d",
++            "6a9dc015b1558045935912688beebf141a6b4161c045c821faac81fc3a430bc1",
+             &[
+                 Range {
+                     start: "/// Largest field size the Montgomery layer supports (`p < 2^62` keeps\n",
+@@ -339,7 +343,7 @@
+             "src/cryptanalysis/semaev_prime_poly.rs",
+             // The selected Fp implementation is byte-identical; changes are
+             // outside this range (SOURCE_REVIEW.md records both digests).
+-            "e77ebb1576469b24e399cf2cd62059b80607eb65eeaa486847782e6f11714f9b",
++            "ee4e1f9c83508847c0530b340652dc37dafa4c5f7076358df0380c847f029cfc",
+             &[Range {
+                 start: "/// `F_p` arithmetic for `p < 2^62`.\n",
+                 end: "/// The curve `y² = x³ + ax + b` over `F_p`, coefficients reduced.\n",
+@@ -393,6 +397,10 @@
+             "src/cryptanalysis/f4_fp/certified.rs",
+             "complete actual certified-relation adapter child",
+         ),
++        (
++            "src/cryptanalysis/f4_fp/canonical_row.rs",
++            "complete actual F4 canonical-row child",
++        ),
+         ("src/cryptanalysis/fx_hash.rs", "complete actual F4 hasher"),
+         (
+             "src/cryptanalysis/jv_bitops.rs",
+--- a/research/prime31_four_summand_20261122/native/f4-source/Cargo.toml
++++ b/research/prime31_four_summand_20261122/native/f4-source/Cargo.toml
+@@ -23,6 +23,7 @@
+ certified-relations = { path = "../../../../crates/certified-relations" }
+ relation-replay-checker = { path = "../../../../crates/relation-replay-checker" }
+ hex = "0.4"
++libc = "0.2"
+ num-bigint = { version = "0.4", features = ["rand"] }
+ num-traits = "0.2"
+ rand = { version = "0.8", features = ["small_rng"] }
+--- a/research/prime31_four_summand_20261122/native/f4-source/src/cryptanalysis.rs
++++ b/research/prime31_four_summand_20261122/native/f4-source/src/cryptanalysis.rs
+@@ -5,6 +5,8 @@
+ // A mod.rs copy preserves F4's implicit child-module resolution. Every file is
+ // copied byte-for-byte and inventoried by build.rs; no declaration is rewritten.
+ include!(concat!(env!("OUT_DIR"), "/f4_binding.rs"));
++#[path = "../../../../../src/cryptanalysis/fp_gemm.rs"]
++pub(crate) mod fp_gemm;
+ #[path = "../../../../../src/cryptanalysis/fx_hash.rs"]
+ pub(crate) mod fx_hash;
+ #[path = "../../../../../src/cryptanalysis/ic_measurement.rs"]
+--- a/research/prime31_four_summand_20261122/native/lib.rs
++++ b/research/prime31_four_summand_20261122/native/lib.rs
+@@ -6,6 +6,7 @@
+ pub mod query_pipeline;
+ mod selector_circuit;
+ pub mod selector_sectors;
++mod split_selector;
+ 
+ #[cfg(test)]
+ mod independent_tests;
+--- a/research/prime31_four_summand_20261122/native/extractor.rs
++++ b/research/prime31_four_summand_20261122/native/extractor.rs
+@@ -492,6 +492,7 @@
+         limits,
+         Presentation::HybridSplit22(base, pair_batch),
+         Some(resource_limits),
++        None,
+     )
+ }
+ 
+--- a/research/prime31_graph_ecdlp_20261123/native/Cargo.lock
++++ b/research/prime31_graph_ecdlp_20261123/native/Cargo.lock
+@@ -285,6 +285,7 @@
+ dependencies = [
+  "certified-relations",
+  "hex",
++ "libc",
+  "num-bigint",
+  "num-traits",
+  "rand",

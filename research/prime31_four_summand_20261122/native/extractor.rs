@@ -42,6 +42,8 @@ impl Default for Limits {
 pub enum Status {
     Complete,
     Empty,
+    /// A signed-relation consumer stopped traversal; the chart is not exhausted.
+    ConsumerStopped,
     UnsupportedChart,
     InvalidInput,
     BuildLimit,
@@ -312,9 +314,96 @@ fn is_nonzero_constant(g: &Poly) -> bool {
     !g.is_empty() && g.iter().all(|(e, _)| e.iter().all(|k| *k == 0))
 }
 
+enum LiftOutcome {
+    Accepted(SignedRelation),
+    Rejected,
+    Deadline,
+}
+
+/// Common literal signed lift for buffered and streaming traversal. No
+/// factor-base pair or tuple search is introduced by either consumer mode.
+#[allow(clippy::too_many_arguments)]
+fn lift_signed_assignment(
+    e: Curve,
+    target: (u64, u64),
+    a: &[u64; 3],
+    u: &[MPoly],
+    index: &BTreeMap<u64, (usize, u64)>,
+    deadline: Instant,
+    root_multiplications: &mut u64,
+    ar: &mut Arithmetic,
+) -> LiftOutcome {
+    let coeff: Vec<_> = u.iter().map(|f| eval(f, a, e.p)).collect();
+    let Some(roots) = poly_roots_fp_counted_until(
+        &coeff, e.p, 0x5252355f524f4f54, root_multiplications, Some(deadline),
+    ) else {
+        return LiftOutcome::Deadline;
+    };
+    if roots.len() != 4 {
+        return LiftOutcome::Rejected;
+    }
+    let mut terms = Vec::with_capacity(4);
+    let mut sum = None;
+    for x in roots {
+        let Some(&(idx, canonical_y)) = index.get(&x) else {
+            return LiftOutcome::Rejected;
+        };
+        let den = (x + a[0]) % e.p;
+        if den == 0 {
+            return LiftOutcome::Rejected;
+        }
+        let a0 = (mm(a[1], x, e.p) + a[2]) % e.p;
+        let fraction = mm(
+            mm((x + e.p - target.0) % e.p, a0, e.p),
+            pow(den, e.p - 2, e.p), e.p,
+        );
+        let y = (2 * e.p - target.1 - fraction) % e.p;
+        let sign = if y == canonical_y {
+            1
+        } else if y == (e.p - canonical_y) % e.p {
+            -1
+        } else {
+            return LiftOutcome::Rejected;
+        };
+        if !ar.on_curve(e, Some((x, y))) {
+            return LiftOutcome::Rejected;
+        }
+        sum = ar.add(e, sum, Some((x, y)));
+        terms.push((idx, sign));
+    }
+    terms.sort_unstable();
+    if sum == Some(target) && terms.len() == 4 {
+        LiftOutcome::Accepted(SignedRelation { terms })
+    } else {
+        LiftOutcome::Rejected
+    }
+}
+
 /// No scalar or decomposition hint is accepted by this interface.
 pub fn extract(e: Curve, base: &[(u64, u64)], q: Point, limits: Limits) -> ResultRow {
-    extract_internal(e, base, q, limits, Presentation::Automatic, None)
+    extract_internal(e, base, q, limits, Presentation::Automatic, None, None)
+}
+
+/// Deliver each distinct signed, point-replayed row as soon as its algebraic
+/// coefficient solution is available. Return true to stop. Emitted rows are
+/// also retained in the returned bounded prefix. A stop is never Complete or
+/// Empty, even if the last possible solution happened to trigger it.
+///
+/// Deadlines are checked cooperatively around native work and after callbacks;
+/// an in-progress callback cannot be preempted. Use a process supervisor when
+/// a hard elapsed-time ceiling is required.
+///
+/// The existing batch entry point keeps its original buffered lifting order.
+pub fn extract_visit(
+    e: Curve,
+    base: &[(u64, u64)],
+    q: Point,
+    limits: Limits,
+    mut visitor: impl FnMut(&SignedRelation) -> bool,
+) -> ResultRow {
+    extract_internal(
+        e, base, q, limits, Presentation::Automatic, None, Some(&mut visitor),
+    )
 }
 
 /// Exact public monic-cofactor reference, with explicit native allocation caps.
@@ -332,6 +421,24 @@ pub fn extract_cofactor(
         limits,
         Presentation::Cofactor,
         Some(resource_limits),
+        None,
+    )
+}
+
+/// Streaming counterpart of the monic-cofactor reference. All F4 allocation
+/// limits and the shared cooperative construction/root/visitor deadline remain
+/// active. An in-progress callback cannot be preempted.
+pub fn extract_cofactor_visit(
+    e: Curve,
+    base: &[(u64, u64)],
+    q: Point,
+    limits: Limits,
+    resource_limits: F4ResourceLimits,
+    mut visitor: impl FnMut(&SignedRelation) -> bool,
+) -> ResultRow {
+    extract_internal(
+        e, base, q, limits, Presentation::Cofactor,
+        Some(resource_limits), Some(&mut visitor),
     )
 }
 
@@ -349,6 +456,43 @@ pub fn extract_hybrid677(
         limits,
         Presentation::Hybrid(base),
         Some(resource_limits),
+        None,
+    )
+}
+
+/// Streaming counterpart of the existing structured B677 chart. This changes
+/// no fixture, selector, frozen protocol or admission condition.
+pub fn extract_hybrid677_visit(
+    base: &Hybrid677,
+    q: Point,
+    limits: Limits,
+    resource_limits: F4ResourceLimits,
+    mut visitor: impl FnMut(&SignedRelation) -> bool,
+) -> ResultRow {
+    extract_internal(
+        prime31_algebraic_ic::PRIME31, base.points(), q, limits,
+        Presentation::Hybrid(base), Some(resource_limits), Some(&mut visitor),
+    )
+}
+
+/// Exact 2-Dickson/2-Y7 branch of the coprime B677 selector.
+/// The branch is built solely from public selector polynomials and query.
+pub fn extract_hybrid677_split_22(
+    base: &Hybrid677,
+    q: Point,
+    limits: Limits,
+    resource_limits: F4ResourceLimits,
+    pair_batch: usize,
+) -> ResultRow {
+    assert!(pair_batch > 0);
+    extract_internal(
+        prime31_algebraic_ic::PRIME31,
+        base.points(),
+        q,
+        limits,
+        Presentation::HybridSplit22(base, pair_batch),
+        Some(resource_limits),
+        None,
     )
 }
 
@@ -357,6 +501,7 @@ enum Presentation<'a> {
     Automatic,
     Cofactor,
     Hybrid(&'a Hybrid677),
+    HybridSplit22(&'a Hybrid677, usize),
 }
 
 fn extract_internal(
@@ -366,12 +511,20 @@ fn extract_internal(
     limits: Limits,
     presentation: Presentation<'_>,
     resource_limits: Option<F4ResourceLimits>,
+    mut visitor: Option<&mut dyn FnMut(&SignedRelation) -> bool>,
 ) -> ResultRow {
     let use_product = matches!(presentation, Presentation::Cofactor)
         || matches!(presentation, Presentation::Automatic) && (5..=8).contains(&base.len());
-    let structured = matches!(presentation, Presentation::Hybrid(_));
+    let structured = matches!(
+        presentation,
+        Presentation::Hybrid(_) | Presentation::HybridSplit22(_, _)
+    );
     let variables = if structured {
-        crate::selector_circuit::VARIABLES
+        if matches!(presentation, Presentation::HybridSplit22(_, _)) {
+            crate::split_selector::VARIABLES
+        } else {
+            crate::selector_circuit::VARIABLES
+        }
     } else if use_product {
         base.len().saturating_sub(1).max(3)
     } else {
@@ -388,7 +541,9 @@ fn extract_internal(
         relations: vec![],
         diagnostics: Diagnostics {
             base_size: base.len(),
-            presentation: if structured {
+            presentation: if matches!(presentation, Presentation::HybridSplit22(_, _)) {
+                "structured_split_2_2".into()
+            } else if structured {
                 "structured_quartic_circuit".into()
             } else if use_product {
                 "quotient_product".into()
@@ -458,6 +613,8 @@ fn extract_internal(
     let built = if let Presentation::Hybrid(fixture) = presentation {
         crate::selector_circuit::build(&mut b, e, target, fixture)
             .map(|circuit| (circuit.u, circuit.constraints))
+    } else if let Presentation::HybridSplit22(fixture, _) = presentation {
+        crate::split_selector::build(&mut b, e, target, fixture)
     } else {
         public_polynomials(&mut b, e, target, &xs).and_then(|(u, h)| {
             let equations = if use_product {
@@ -501,10 +658,17 @@ fn extract_internal(
         .max()
         .unwrap_or(0);
     let mut opts = F4Options::new(ordering, limits.max_degree);
+    if let Presentation::HybridSplit22(_, pair_batch) = presentation {
+        opts.max_pairs_per_step = Some(pair_batch);
+    }
     opts.deadline = Some(deadline);
     opts.resource_limits = resource_limits;
     let mut assignments = Vec::new();
+    let mut assignments_seen = 0usize;
     let mut output_cap = false;
+    let mut consumer_stopped = false;
+    let mut lift_deadline = false;
+    let mut distinct = BTreeSet::new();
     let mut refused = 0usize;
     let traversal = solve_visit_traced(
         &equations,
@@ -513,14 +677,42 @@ fn extract_internal(
         &opts,
         &vec![None; variables],
         |a| {
-            if assignments.len() >= limits.max_assignments {
+            if assignments_seen >= limits.max_assignments {
                 output_cap = true;
                 return true;
             }
+            assignments_seen += 1;
             // The native visitor replays every original equation on the full
             // assignment before this callback. The monic cofactor is unique,
             // so only the three RR5 parameters are needed for signed lifting.
-            assignments.push([a[0], a[1], a[2]]);
+            let parameters = [a[0], a[1], a[2]];
+            if let Some(consume) = visitor.as_mut() {
+                match lift_signed_assignment(
+                    e, target, &parameters, &u, &index, deadline,
+                    &mut result.diagnostics.root_multiplications, &mut ar,
+                ) {
+                    LiftOutcome::Accepted(relation) => {
+                        if distinct.insert(relation.terms.clone()) {
+                            result.relations.push(relation);
+                            if consume(result.relations.last().unwrap()) {
+                                consumer_stopped = true;
+                                return true;
+                            }
+                        }
+                    }
+                    LiftOutcome::Rejected => result.diagnostics.rejected_assignments += 1,
+                    LiftOutcome::Deadline => {
+                        lift_deadline = true;
+                        return true;
+                    }
+                }
+                if Instant::now() >= deadline {
+                    lift_deadline = true;
+                    return true;
+                }
+            } else {
+                assignments.push(parameters);
+            }
             false
         },
         |event| {
@@ -556,13 +748,19 @@ fn extract_internal(
     };
     result.diagnostics.forbidden_branch_attempts = traversal.full_field_branches;
     result.diagnostics.forbidden_domain_evaluations = traversal.domain_evaluations;
-    result.diagnostics.assignments_extracted = assignments.len();
+    result.diagnostics.assignments_extracted = assignments_seen;
     let complete = traversal.complete
         && !traversal.timed_out
         && !traversal.trace_stopped
         && traversal.resource_limit.is_none()
-        && !output_cap;
-    result.status = if output_cap {
+        && !output_cap
+        && !consumer_stopped
+        && !lift_deadline;
+    result.status = if consumer_stopped {
+        Status::ConsumerStopped
+    } else if lift_deadline {
+        Status::Deadline
+    } else if output_cap {
         Status::OutputLimit
     } else if traversal.resource_limit.is_some() {
         Status::ResourceLimit
@@ -573,7 +771,11 @@ fn extract_internal(
     } else {
         Status::Complete
     };
-    result.reason = traversal
+    result.reason = if consumer_stopped {
+        "signed-relation consumer stopped; chart not exhausted".into()
+    } else if lift_deadline {
+        "signed lift or consumer reached the shared deadline".into()
+    } else { traversal
         .resource_limit
         .as_ref()
         .map(ToString::to_string)
@@ -584,74 +786,33 @@ fn extract_internal(
             } else {
                 "incomplete algebraic traversal".into()
             }
-        });
+        }) };
     result.traversal = Some(traversal);
-    let mut distinct = BTreeSet::new();
     for a in assignments {
-        let coeff: Vec<_> = u.iter().map(|f| eval(f, &a, e.p)).collect();
-        let roots = poly_roots_fp_counted_until(
-            &coeff,
-            e.p,
-            0x5252355f524f4f54,
-            &mut result.diagnostics.root_multiplications,
-            Some(deadline),
-        );
-        let Some(roots) = roots else {
-            result.status = Status::Deadline;
-            result.reason = "quartic root extraction deadline".into();
-            break;
-        };
-        if roots.len() != 4 {
-            result.diagnostics.rejected_assignments += 1;
-            continue;
-        }
-        let mut terms = Vec::new();
-        let mut sum = None;
-        let mut valid = true;
-        for x in roots {
-            let Some(&(idx, canonical_y)) = index.get(&x) else {
-                valid = false;
-                break;
-            };
-            let den = (x + a[0]) % e.p;
-            if den == 0 {
-                valid = false;
+        match lift_signed_assignment(
+            e, target, &a, &u, &index, deadline,
+            &mut result.diagnostics.root_multiplications, &mut ar,
+        ) {
+            LiftOutcome::Accepted(relation) => {
+                if distinct.insert(relation.terms.clone()) {
+                    result.relations.push(relation);
+                }
+            }
+            LiftOutcome::Rejected => result.diagnostics.rejected_assignments += 1,
+            LiftOutcome::Deadline => {
+                result.status = Status::Deadline;
+                result.reason = "quartic root extraction deadline".into();
                 break;
             }
-            let a0 = (mm(a[1], x, e.p) + a[2]) % e.p;
-            let fraction = mm(
-                mm((x + e.p - target.0) % e.p, a0, e.p),
-                pow(den, e.p - 2, e.p),
-                e.p,
-            );
-            let y = (2 * e.p - target.1 - fraction) % e.p;
-            let sign = if y == canonical_y {
-                1
-            } else if y == (e.p - canonical_y) % e.p {
-                -1
-            } else {
-                valid = false;
-                break;
-            };
-            if !ar.on_curve(e, Some((x, y))) {
-                valid = false;
-                break;
-            }
-            sum = ar.add(e, sum, Some((x, y)));
-            terms.push((idx, sign));
-        }
-        terms.sort_unstable();
-        if valid && sum == q && terms.len() == 4 {
-            if distinct.insert(terms.clone()) {
-                result.relations.push(SignedRelation { terms });
-            }
-        } else {
-            result.diagnostics.rejected_assignments += 1;
         }
     }
     if result.diagnostics.rejected_assignments > 0 {
-        result.status = Status::Inconclusive;
-        result.reason = "an algebraic assignment failed signed chart replay".into();
+        if matches!(result.status, Status::Complete | Status::Empty) {
+            result.status = Status::Inconclusive;
+        }
+        // Preserve the specific cap/deadline/consumer termination reason;
+        // failed signed lifting is additional incomplete evidence.
+        result.reason.push_str("; an algebraic assignment failed signed chart replay");
     } else if result.status == Status::Complete && result.relations.is_empty() {
         result.status = Status::Empty;
     }

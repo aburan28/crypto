@@ -38,6 +38,18 @@ reject pod-1 'actual binary hash'
 printf '%s  /usr/local/bin/ecbench\n' "$binary" > "$tmp/artifacts/binary.sha256"
 printf '{"schema":"different"}\n' > "$tmp/artifacts/input-spec.json"
 reject pod-1 'measured spec'
+jq '.job.spec={arms:[{method:{id:"rho.ghs_plane_strong_v2"}}]}' "$tmp/request.json" > "$tmp/ghs-request.json"
+mv "$tmp/ghs-request.json" "$tmp/request.json"
+jq '.job.spec' "$tmp/request.json" > "$tmp/artifacts/input-spec.json"
+root=$(realpath "$here/../../../..")
+cp "$root/research/ghs_frontier_3_7_20261119/ws5_matched_ghs/measurement_contract.json" \
+  "$tmp/artifacts/ghs-v2-measurement-contract.json"
+contract=$(sha256sum "$tmp/artifacts/ghs-v2-measurement-contract.json" | cut -d' ' -f1)
+jq --arg contract "$contract" '.job.build + {ghs_v2_measurement_contract_sha256:$contract}' \
+  "$tmp/request.json" > "$tmp/artifacts/build-info.json"
+"$here/verify-build" "$tmp/request.json" "$tmp/status.json" pod-1 "$tmp/artifacts"
+printf '{}\n' > "$tmp/artifacts/ghs-v2-measurement-contract.json"
+reject pod-1 'GHS V2 measurement contract'
 printf '{"job":{"job_name":"legacy"}}\n' > "$tmp/legacy.json"
 "$here/verify-build" "$tmp/legacy.json" "$tmp/status.json" pod-1 "$tmp/artifacts"
-echo 'Build identity: valid and legacy requests accepted; six mismatches rejected'
+echo 'Build identity: generic, GHS V2 and legacy requests accepted; seven mismatches rejected'

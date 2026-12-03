@@ -1,0 +1,29 @@
+\documentclass[10pt]{article}\usepackage[margin=.8in]{geometry}\usepackage{amsmath,amssymb,tikz,hyperref,booktabs}\usetikzlibrary{positioning,arrows.meta}
+\begin{document}\sloppy\emergencystretch=3em\title{Explicit origin and coordinate overlap pass}\author{Existing degree3/19/80 native data; new independent PARI check}\date{2026-11-30}\maketitle
+\noindent\textbf{Observed result.} One corrected trial: copier and GP exit0, empty stderr.65 saved contexts,960 finite tuples,960 eligible coordinate round trips, zero exclusions.65 explicit origin/Jacobian and local unit-root/norm checks through degree15 pass;130 incorrect origin values are rejected. No native/source-search rerun or timing claim.
+\begin{center}\begin{tikzpicture}[>=Stealth,node distance=12mm and30mm,every node/.style={draw,rounded corners,align=center,font=\small}]
+\node(f){Finite presentation\\saved degree3/19/80 coordinates};\node(o)[right=of f]{Explicit pointed unit chart\\O=(0,0,1,0)};
+\node(g)[below=of o,dashed]{Global quotient/End/conventionalW\\and endpoint80 obligations open};
+\draw[<->](f)--node[above,draw=none,font=\scriptsize]{960 round trips}(o);\draw[->,dashed](o)--(g);
+\end{tikzpicture}\end{center}
+\noindent\textbf{Actual equations checked.} With $U=-X/(dC)$, $V=-1/(dC)$ and $g=1-da_TUV-db_TV^2$,
+\[
+ Vg=dU^3,\quad w^\ell=F=(sU)^\ell f,\quad\operatorname{Norm}(w)=g-dx_KU^2.
+\]
+Each normalized ratio instruction is evaluated as a unit
+\[
+\frac{g+s(\lambda gU+\beta dU^3)}{g-dx_{\rm den}U^2},\qquad s^2=d.
+\]
+The origin is $(U,V,A_w,B_w)=(0,0,1,0)$ and the Jacobian minor is $2\ell\ne0$. The actual overlap transformation $A_w=dBU,B_w=AU$ and its exact inverse pass on all960 saved tuples. Fp paired-series log/exp checks every coefficient0--15; this is finite local precision, not global normalization certification.
+\begin{center}\begin{tabular}{lr}\toprule
+Checked scope&Count\\\midrule
+Saved native contexts (4 degree3/60 degree19/1 degree80)&65\\
+Finite coordinate round trips&960\\
+Explicit origin/Jacobian and local-series checks&65\\
+Rejected wrong origin values&130\\\bottomrule\end{tabular}\end{center}
+\noindent\textbf{Failure retained and corrected.} Originalorigin-a fails on p43/ell3 because literal series equality tests an extra degree16 coefficient. First-predicate diagnostic shows root discrepancy32U$^{16}$+O(U$^{17}$), imaginaryO(U$^{16}$), norm discrepancy7U$^{16}$+O(U$^{17}$); all0--15 coefficients vanish. The v2 checker requires precision at least16 and exact equality on the originally declared0--15 interval. No weaker criterion or cohort change. Original failed raw/source and diagnostic preserved before correction.
+
+\medskip\noindent\textbf{Evidence and limits.} README/evidence JSON bind actual source2cc12db603ee, GP receipt, whole archives/commands/hash/extraction/exact repack. The prior80-bit function component still has its own100-instruction/32-tuple/64-altered-root replay. Global connected smooth normalization/quadratic descent/dual-kernel/End inference is documented separately in the two-page source protocol; local series do not automatically certify it. Conventional80-bit Weierstrass coefficients/coordinate map and matched endpoint ECDLP remain open. Full conventional crossing plus endpoint panel is44 bits. No timing, bit-work, speed, formal-proof or world-record claim. [pcc:unverified]
+
+\medskip\noindent\textbf{Sources.} Frozen Miller/CM19 data and primary MITMiller/dual/order notes, Miller--Stoll1010.3334/Ambro1310.3951/Stacks03PK links in original README/protocol. KB unavailable as recorded. Owner-authorized Git custody; no localS3upload/full-root release-green claim.
+\end{document}

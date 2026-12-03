@@ -134,6 +134,10 @@ fn f4_layout(root: &Path, out: &Path) -> Value {
         ("src/cryptanalysis/f4_fp.rs", "mod.rs"),
         ("src/cryptanalysis/f4_fp/reuse.rs", "reuse.rs"),
         (
+            "src/cryptanalysis/f4_fp/canonical_row.rs",
+            "canonical_row.rs",
+        ),
+        (
             "src/cryptanalysis/f4_fp/pair_certificate.rs",
             "pair_certificate.rs",
         ),
@@ -156,10 +160,27 @@ fn f4_layout(root: &Path, out: &Path) -> Value {
             "rewritten": false
         }));
     }
+    let fp_gemm = read(root, "src/cryptanalysis/fp_gemm.rs");
+    let fp_gemm_path = out.join("fp_gemm.rs");
+    fs::write(&fp_gemm_path, &fp_gemm).expect("copy complete fp_gemm source file");
+    assert_eq!(
+        fs::read(&fp_gemm_path).expect("read back complete fp_gemm source copy"),
+        fp_gemm,
+        "fp_gemm copy must equal its complete production source"
+    );
+    copied.push(json!({
+        "path": "src/cryptanalysis/fp_gemm.rs",
+        "selection": "whole_file_verbatim_copy",
+        "generated_relative_path": "fp_gemm.rs",
+        "source_and_copy_sha256": digest(&fp_gemm),
+        "bytes": fp_gemm.len(),
+        "rewritten": false
+    }));
     let module_path = directory.join("mod.rs");
     let binding = format!(
-        "#[path = {:?}]\npub mod f4_fp;\n",
-        module_path.to_str().expect("UTF-8 F4 module path")
+        "#[path = {:?}]\npub mod fp_gemm;\n#[path = {:?}]\npub mod f4_fp;\n",
+        fp_gemm_path.to_str().expect("UTF-8 fp_gemm module path"),
+        module_path.to_str().expect("UTF-8 F4 module path"),
     );
     fs::write(out.join("f4_binding.rs"), &binding).expect("write F4 module binding");
     json!({
@@ -217,7 +238,7 @@ fn main() {
             &root,
             &out,
             "src/cryptanalysis/glv_invariant_base.rs",
-            "32c38ce6d7207030b50696b36e109fc7acebda7ba3ee518c7083e3fb08722336",
+            "7d68d79c441713afcd57278efb74ae6a8d7a89e855dd4faf3ad9ee440988a9b4",
             &[
                 Range {
                     start: "/// `a·b mod m` without overflow, `m < 2^63`.\n",
@@ -248,7 +269,9 @@ fn main() {
             &root,
             &out,
             "src/cryptanalysis/ic_boundary.rs",
-            "ee70c40d611bea2a86e782e8513d6e18be49ca575e1159a42512afb18dc346ce",
+            // The 2026-11-29 current-source review retained these exact
+            // production ranges and requalified their root/accounting controls.
+            "36feaa1a910b71541b9041bfd24219932d98de87639c7d264955def8e3d449f7",
             &[
                 Range {
                     start: "/// The field operations behind the group operations: modular\n",
@@ -299,7 +322,7 @@ fn main() {
             &root,
             &out,
             "src/cryptanalysis/prime_fast.rs",
-            "03397cbcd5146df5341eea15febe34912bfed346d25759343a33a7b123712731",
+            "6a9dc015b1558045935912688beebf141a6b4161c045c821faac81fc3a430bc1",
             &[
                 Range {
                     start: "/// Largest field size the Montgomery layer supports (`p < 2^62` keeps\n",
@@ -335,7 +358,9 @@ fn main() {
             &root,
             &out,
             "src/cryptanalysis/semaev_prime_poly.rs",
-            "c8249ba825c946dbdb37fa5d6762f8f32d15320344693443e8af0d52f122784a",
+            // The selected Fp implementation is byte-identical; changes are
+            // outside this range (SOURCE_REVIEW.md records both digests).
+            "ee4e1f9c83508847c0530b340652dc37dafa4c5f7076358df0380c847f029cfc",
             &[Range {
                 start: "/// `F_p` arithmetic for `p < 2^62`.\n",
                 end: "/// The curve `y² = x³ + ax + b` over `F_p`, coefficients reduced.\n",
@@ -382,12 +407,20 @@ fn main() {
             "complete actual F4 trace child",
         ),
         (
+            "src/cryptanalysis/f4_fp/canonical_row.rs",
+            "complete actual F4 canonical-row child",
+        ),
+        (
             "src/cryptanalysis/f4_fp/pair_certificate.rs",
             "complete actual F4 pair-certificate child",
         ),
         (
             "src/cryptanalysis/f4_fp/certified.rs",
             "complete actual certified-relation adapter child",
+        ),
+        (
+            "src/cryptanalysis/fp_gemm.rs",
+            "complete actual F4 matrix-kernel dependency",
         ),
         ("src/cryptanalysis/fx_hash.rs", "complete actual F4 hasher"),
         (
@@ -457,6 +490,14 @@ fn main() {
         (
             "research/prime31_four_summand_20261122/native/b677_gate.rs",
             "fixed bounded extraction driver with independent signed replay and authentic-RHS adapter",
+        ),
+        (
+            "research/cheap_ecdlp_cold_gate_20261123/src/bin/rr5_receipt_check.rs",
+            "unchanged independently authored public-RHS receipt checker, separately compiled as a binary",
+        ),
+        (
+            "research/cheap_ecdlp_cold_gate_20261123/rr5_grevlex_b8_producer_row.json",
+            "historical B8 receipt used only by the independent checker's unit tests",
         ),
         (
             "research/prime31_f4_admission_20261121/RUN66_Y7_EXTRA168.csv",

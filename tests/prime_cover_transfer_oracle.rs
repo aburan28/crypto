@@ -13,6 +13,9 @@ const EXPECTED_TARGET_ORDER: usize = 6;
 const EXPECTED_PRINCIPAL_ZERO_DIVISORS: Option<usize> = Some(705);
 const EXPECTED_SUPPORT_COUNTERS: Option<(usize, usize, usize, usize)> = Some((18, 2, 113, 113));
 const MONTGOMERY_MODEL: Option<(u8, u8)> = None;
+const TWISTED_EDWARDS_MODEL: Option<(u8, u8)> = None;
+const SCALED_EDWARDS_MODEL: Option<(u8, u8)> = None;
+const COMPANION_EXPECTATION: Option<([u8; 4], [u8; 3], usize, u8)> = None;
 
 #[path = "common/prime_split_sextic_oracle.rs"]
 mod prime_split_sextic_oracle;

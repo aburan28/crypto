@@ -69,9 +69,13 @@ pub mod explicit_base;
 pub mod fiber;
 pub mod genroot;
 pub mod hashed;
+pub mod indexed_resultant;
 pub mod large_prime;
 pub mod linalg;
 pub mod linalg_mixed;
+pub mod parity_guard;
+pub mod pkm_mixed;
+pub mod prime_abscissa_known;
 pub mod pkm_semaev;
 pub mod planner;
 pub mod plugins;
@@ -83,11 +87,11 @@ pub mod residual;
 pub mod rootfind;
 pub mod rootfind_floor;
 pub mod rootfind_gpu;
-pub mod semaev_projection_oracle;
 pub mod rootfind_kmitm;
 #[cfg(target_arch = "x86_64")]
 mod rootfind_kmitm_avx2;
 mod rootfind_kmitm_ifma;
+pub mod semaev_projection_oracle;
 pub mod shared_rank;
 pub mod solver_units;
 pub mod solvers;
@@ -101,7 +105,7 @@ use std::time::Instant;
 use serde::Serialize;
 
 use crate::cryptanalysis::ic_boundary::{
-    collect_and_solve_relations_touching_check, price_phase, Calibration, CompletionRule,
+    collect_and_solve_relations_touching_check_batched, price_phase, Calibration, CompletionRule,
     CountedGroup, FactorBase, GroupOps, KnownLogSolver, OracleCounters, PhaseCost, PipelineOutcome,
     RecoveryCheck, Relation, RelationSolver, RestartPool, TargetSource,
 };
@@ -554,6 +558,56 @@ pub fn run_pipeline_public<G: CountedGroup>(
     .map(|(report, _)| report)
 }
 
+fn target_source(targets: Targets) -> TargetSource {
+    match targets {
+        Targets::Random => TargetSource::Random,
+        Targets::Stride => TargetSource::Stride,
+        Targets::StrideRenew => TargetSource::StrideRenew,
+        Targets::StrideGenerator => TargetSource::StrideGenerator,
+        Targets::StrideRenewDeferredGuard => TargetSource::StrideRenewDeferredGuard,
+        Targets::StrideRenewJoint => TargetSource::StrideRenewJoint,
+        Targets::Walk
+        | Targets::Residual
+        | Targets::ResidualFused
+        | Targets::ResidualFusedDp
+        | Targets::ResidualFusedEq
+        | Targets::ResidualFusedEqChain => TargetSource::Walk,
+        Targets::WalkPrimeFast => TargetSource::WalkPrimeFast,
+        Targets::WalkPrimeSerial4 => TargetSource::WalkPrimeLanes {
+            lanes: 4,
+            batched: false,
+        },
+        Targets::WalkPrimeSerial8 => TargetSource::WalkPrimeLanes {
+            lanes: 8,
+            batched: false,
+        },
+        Targets::WalkPrimeSerial16 => TargetSource::WalkPrimeLanes {
+            lanes: 16,
+            batched: false,
+        },
+        Targets::WalkPrimeBatch4 => TargetSource::WalkPrimeLanes {
+            lanes: 4,
+            batched: true,
+        },
+        Targets::WalkPrimeBatch8 => TargetSource::WalkPrimeLanes {
+            lanes: 8,
+            batched: true,
+        },
+        Targets::WalkPrimeBatch16 => TargetSource::WalkPrimeLanes {
+            lanes: 16,
+            batched: true,
+        },
+        Targets::WalkPrimeBatch256 => TargetSource::WalkPrimeLanes {
+            lanes: 256,
+            batched: true,
+        },
+        Targets::WalkPrimeBatch1024 => TargetSource::WalkPrimeLanes {
+            lanes: 1024,
+            batched: true,
+        },
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn run_pipeline_inner<G: CountedGroup>(
     ctx: &InstanceCtx<G>,
@@ -570,6 +624,30 @@ fn run_pipeline_inner<G: CountedGroup>(
     // degenerate subgroup order before any work.
     if ctx.r < 2 || ctx.cofactor.is_multiple_of(ctx.r) {
         return Err("pipeline requires r >= 2 and a cofactor nonzero modulo r".into());
+    }
+    let source = target_source(spec.targets);
+    if matches!(spec.targets, Targets::WalkPrimeFast) && ctx.group.native_walk_adder().is_none() {
+        return Err("walk-prime-fast requires a prime curve with p < 2^62".into());
+    }
+    if matches!(source, TargetSource::WalkPrimeLanes { .. })
+        && !ctx.group.supports_native_lane_walk()
+    {
+        return Err("walk-prime-serial/batch requires a prime curve with p < 2^62".into());
+    }
+    let oracle_batch_width = oracle.preferred_batch_size();
+    if oracle_batch_width > 1 {
+        if !matches!(source, TargetSource::WalkPrimeLanes { .. }) {
+            return Err(format!(
+                "{} requires a walk-prime-serial/batch target source",
+                oracle.name()
+            ));
+        }
+        if progress.is_some() {
+            return Err(format!(
+                "{} does not support the scalar per-query progress observer",
+                oracle.name()
+            ));
+        }
     }
     let started = Instant::now();
 
@@ -647,6 +725,14 @@ fn run_pipeline_inner<G: CountedGroup>(
         )
     {
         return Err("rank audit requires an incremental Gaussian solver".into());
+    }
+    // Coset-parity admission check (the K1 odd-m parity trap): an oracle
+    // whose relations are exactly m unit summands cannot reach a target
+    // in 2E from a single-class base when m times that class is odd.
+    // Cheap (one trace per base point, stops at a second class), outside
+    // the counted ledger, and only for oracles that opt in.
+    if let Some(m) = oracle.exact_unit_summands(&spec.oracle_params) {
+        parity_guard::check_coset_parity(ctx, &fb, m, base_builder.name(), oracle.name())?;
     }
     let mut fb_cost = fb.cost.clone();
     fb_cost.group_ops.merge(fb_ops);
@@ -786,61 +872,6 @@ fn run_pipeline_inner<G: CountedGroup>(
         }
     }
     let setup_seed_ns = seed_start.elapsed().as_nanos() as u64;
-    let source = match spec.targets {
-        Targets::Random => TargetSource::Random,
-        Targets::Stride => TargetSource::Stride,
-        Targets::StrideRenew => TargetSource::StrideRenew,
-        Targets::StrideGenerator => TargetSource::StrideGenerator,
-        Targets::StrideRenewDeferredGuard => TargetSource::StrideRenewDeferredGuard,
-        Targets::StrideRenewJoint => TargetSource::StrideRenewJoint,
-        Targets::Walk
-        | Targets::Residual
-        | Targets::ResidualFused
-        | Targets::ResidualFusedDp
-        | Targets::ResidualFusedEq
-        | Targets::ResidualFusedEqChain => TargetSource::Walk,
-        Targets::WalkPrimeFast => TargetSource::WalkPrimeFast,
-        Targets::WalkPrimeSerial4 => TargetSource::WalkPrimeLanes {
-            lanes: 4,
-            batched: false,
-        },
-        Targets::WalkPrimeSerial8 => TargetSource::WalkPrimeLanes {
-            lanes: 8,
-            batched: false,
-        },
-        Targets::WalkPrimeSerial16 => TargetSource::WalkPrimeLanes {
-            lanes: 16,
-            batched: false,
-        },
-        Targets::WalkPrimeBatch4 => TargetSource::WalkPrimeLanes {
-            lanes: 4,
-            batched: true,
-        },
-        Targets::WalkPrimeBatch8 => TargetSource::WalkPrimeLanes {
-            lanes: 8,
-            batched: true,
-        },
-        Targets::WalkPrimeBatch16 => TargetSource::WalkPrimeLanes {
-            lanes: 16,
-            batched: true,
-        },
-        Targets::WalkPrimeBatch256 => TargetSource::WalkPrimeLanes {
-            lanes: 256,
-            batched: true,
-        },
-        Targets::WalkPrimeBatch1024 => TargetSource::WalkPrimeLanes {
-            lanes: 1024,
-            batched: true,
-        },
-    };
-    if matches!(spec.targets, Targets::WalkPrimeFast) && ctx.group.native_walk_adder().is_none() {
-        return Err("walk-prime-fast requires a prime curve with p < 2^62".into());
-    }
-    if matches!(source, TargetSource::WalkPrimeLanes { .. })
-        && !ctx.group.supports_native_lane_walk()
-    {
-        return Err("walk-prime-serial/batch requires a prime curve with p < 2^62".into());
-    }
     measurement::begin_online(measurement::Phase::TargetQuery);
     let (checked_full_rank, completion) = match matrix_factory.filter(|_| !known) {
         // An injected factory states its own completion and verification
@@ -932,6 +963,11 @@ fn run_pipeline_inner<G: CountedGroup>(
                 ))
             }
         };
+        // Progress observers are scalar and see one query at a time.  The
+        // ordinary production/ecbench path has no observer and may use an
+        // oracle's native multi-target kernel on an already-laned target
+        // source.
+        let batch_width = oracle_batch_width;
         let oracle_cell = std::cell::RefCell::new(&mut *oracle);
         let mut xprobe_fn = |counters: &mut OracleCounters, x: u64| -> bool {
             oracle_cell
@@ -941,8 +977,34 @@ fn run_pipeline_inner<G: CountedGroup>(
         };
         let xprobe: Option<&mut dyn FnMut(&mut OracleCounters, u64) -> bool> =
             (walk_sib > 0).then_some(&mut xprobe_fn as _);
+        let mut batch_witnesses: Vec<Option<Vec<usize>>> = Vec::new();
+        let mut batch_fn = |ops: &mut GroupOps,
+                            counters: &mut OracleCounters,
+                            points: &[G::Elt],
+                            _coefficients: &[(u64, u64)],
+                            out: &mut [Vec<Relation>]| {
+            batch_witnesses.clear();
+            batch_witnesses.resize_with(points.len(), || None);
+            oracle_cell.borrow_mut().decompose_batch(
+                ctx,
+                &fb,
+                ops,
+                counters,
+                points,
+                &mut batch_witnesses,
+            );
+            for (slot, witness) in out.iter_mut().zip(&mut batch_witnesses) {
+                slot.clear();
+                if let Some(summands) = witness.take() {
+                    slot.push(Relation::Summands(summands));
+                }
+            }
+        };
+        let batch_oracle: Option<
+            &mut crate::cryptanalysis::ic_boundary::BatchRelationsOracle<'_, G::Elt>,
+        > = (batch_width > 1).then_some(&mut batch_fn);
         let mut trial = 0u64;
-        collect_and_solve_relations_touching_check(
+        collect_and_solve_relations_touching_check_batched(
             ctx.group,
             ctx.generator,
             ctx.target,
@@ -975,6 +1037,8 @@ fn run_pipeline_inner<G: CountedGroup>(
             line_guard,
             recovery_check,
             xprobe,
+            batch_width,
+            batch_oracle,
         )
     };
     for (name, value) in oracle.relation_counters() {
@@ -1048,6 +1112,12 @@ fn run_pipeline_inner<G: CountedGroup>(
             "genroot charges each S3 fiber as two group additions; the root-finding inside a fiber \
              (genroot_field_muls, genroot_field_invs, in arbitrary-precision arithmetic) is counted \
              but not priced",
+        );
+    }
+    if oracle.name() == "indexed-s3" {
+        unpriced_work.push(
+            "indexed-s3 counts chart multiplications, squarings, table insertions and point \
+             negations outside the group-addition-equivalent estimate",
         );
     }
     if oracle.name() == "hashed-tensor" && !tensor_steps_pinned {
@@ -3583,24 +3653,26 @@ mod tests {
             assert_eq!(inst.koblitz.as_ref().unwrap().trace, mu);
             let base = CompactOrbitScanBase { instance: &inst };
             let fbspec = if k == 1 {
-                "columns=1,raw_x_cap=100000000,generator_orbit=1,lean_layout=1".to_string()
+                "columns=1,raw_x_cap=100000000,generator_orbit=1".to_string()
             } else {
-                format!("columns={k},raw_x_cap=100000000,generator_orbit=1,generator_multiples={k},multiple_doublings={d},lean_layout=1,orbit_key_reuse=1")
+                format!("columns={k},raw_x_cap=100000000,generator_orbit=1,generator_multiples={k},multiple_doublings={d},orbit_key_reuse=1")
             };
             let planted = 1 + planted_seed % (inst.r - 1);
             let ctx = binary_ctx_and_planted(&inst, &group, planted);
-            let build = |extra: &str| {
-                let (_, params) =
-                    Params::parse_spec(&format!("compact-orbit-scan:{fbspec}{extra}")).unwrap();
+            let build = |lean_layout: u8, extra: &str| {
+                let (_, params) = Params::parse_spec(&format!(
+                    "compact-orbit-scan:{fbspec},lean_layout={lean_layout}{extra}"
+                ))
+                .unwrap();
                 let mut ops = GroupOps::default();
                 base.build(&ctx, &params, &mut ops).map(|fb| (fb, ops))
             };
             // The base: off is the incumbent; on keeps every slot, column,
             // coefficient and negation map, stores the identity in each odd
             // slot, and drops exactly the k·n negations.
-            let (b0, o0) = build("").unwrap();
-            let (bz, oz) = build(",lazy_neg=0").unwrap();
-            let (b1, o1) = build(",lazy_neg=1").unwrap();
+            let (b0, o0) = build(1, "").unwrap();
+            let (bz, oz) = build(1, ",lazy_neg=0").unwrap();
+            let (b1, o1) = build(1, ",lazy_neg=1").unwrap();
             assert_eq!(b0.points, bz.points);
             assert_eq!(b0.cost.native, bz.cost.native);
             assert!(!b0.negations_deferred && !bz.negations_deferred && b1.negations_deferred);
@@ -3626,8 +3698,8 @@ mod tests {
                     assert_eq!(b1.cost.native.get(name), Some(v), "{name}");
                 }
             }
-            assert!(build(",lean_layout=0,lazy_neg=1").is_err());
-            assert!(build(",lazy_neg=2").is_err());
+            assert!(build(0, ",lazy_neg=1").is_err());
+            assert!(build(1, ",lazy_neg=2").is_err());
             // Tables that read every stored point refuse such a base.
             assert!(FrobeniusPairTable::build(&inst, &b1).is_none());
             assert!(FrobeniusPairTable::build_lazy(&inst, &b1).is_none());
@@ -3715,7 +3787,8 @@ mod tests {
                     ..Default::default()
                 };
                 let (_, params) =
-                    Params::parse_spec(&format!("compact-orbit-scan:{fbspec}")).unwrap();
+                    Params::parse_spec(&format!("compact-orbit-scan:{fbspec},lean_layout=1"))
+                        .unwrap();
                 pspec.factor_base_params = params;
                 for (key, v) in fbp {
                     pspec.factor_base_params.set(key, *v);

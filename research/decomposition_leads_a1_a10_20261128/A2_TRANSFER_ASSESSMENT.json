@@ -1,0 +1,54 @@
+{
+  "schema": "transfer-assessment/v1",
+  "assessment_id": "A2-rational-map-isogeny-image-20261128",
+  "status": "partial_open",
+  "claim": "A low-degree auxiliary rational-map or isogeny fibre yields a structured target-curve factor base with an asymptotic decomposition-solver advantage.",
+  "typed_map_graph": {
+    "source": "unrelated auxiliary curve E_aux/F_p with a chosen point R' and isogeny kernel H",
+    "transformation": "fibre of an explicit low-degree isogeny phi:E_aux->E_aux/H, exposed through its rational x-coordinate map",
+    "destination": "abscissa set V in F_p, then target-curve factor base F={(x,y) in E_target(F_p):x in V}",
+    "recovery": "factor-base membership, target-curve lift/sign and column recovery, relation re-addition on E_target, and final scalar verification"
+  },
+  "obligations": {
+    "existence": {
+      "status": "family_dependent",
+      "required_certificate": "explicit equations and degree for phi on every tested instance"
+    },
+    "construction": {
+      "status": "open_for_general_family",
+      "required_certificate": "target-independent construction algorithm and charged setup cost"
+    },
+    "correctness": {
+      "status": "bounded_fibre_checks_only",
+      "required_certificate": "E_aux and E_target equations, every Velu x-map numerator/denominator, terminal fibre, exceptional denominators, saturation convention, target lifts, column identifiers, and exact regenerated ideal hash"
+    },
+    "subgroup_and_log_preservation": {
+      "status": "not_applicable_to_auxiliary_phi",
+      "required_certificate": "phi does not act on the target subgroup; replace dual-map obligations by exact target-factor-base membership, sign/column recovery, relation re-addition, and final target-group verification"
+    },
+    "computational_advantage": {
+      "status": "not_established",
+      "required_certificate": "finished degree ladder and end-to-end source/transfer/destination/recovery accounting"
+    },
+    "scaling": {
+      "status": "open",
+      "required_certificate": "growth across the same m,N ladder as A4"
+    }
+  },
+  "existing_negative_control": {
+    "scope": "toy degree-2 isogeny over p=1009, subgroup order 491",
+    "observations": {
+      "subgroup_pairs_checked": 241081,
+      "dual_compositions_checked": 982,
+      "sample_logs_checked": 64,
+      "direct_group_operations": 3098,
+      "transfer_group_operations": 3098,
+      "direct_field_inversions": 3098,
+      "transfer_field_inversions": 3226
+    },
+    "interpretation": "The toy map transports a target subgroup correctly but does not create a solver advantage. It is an adjacent transfer control, not the PKM auxiliary-fibre mechanism, and does not prove a general impossibility.",
+    "source": "owner-private cryptography research-control record EXP-ISO-2ISOG"
+  },
+  "next_discriminating_test": "Attach a complete auxiliary-map/fibre/target-lift certificate to sealed P2, replay the m=4,t=3 control, finish m=4,t=4 under the 58-GiB envelope, then generate the A4-matched cardinality ladder. Inherit A4's schedule and kill rule, not its measured degrees, unless an ideal-equivalence certificate is supplied.",
+  "current_decision": "No separate speedup claim. A2 is open; it shares A4's requested cardinality schedule but needs its own certified isogeny-ideal degree ladder and complete cold cost accounting."
+}

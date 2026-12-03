@@ -252,6 +252,9 @@ fn parse() -> Result<Cfg, String> {
                         "2lp-new",
                         "2lp-sfb",
                         "2lp-sfb-sge",
+                        "2lp-sfb-sge-nofb",
+                        "2lp-sfb-sge-p0",
+                        "2lp-sfb-sge-p0i3",
                     ]
                     .contains(&a.as_str())
                     {
@@ -404,7 +407,11 @@ fn main() -> ExitCode {
         // Only with the flags, so a run without them writes the frozen layout.
         config["quartic_arms"] = json!(cfg.quartic_arms);
         config["quartic_seeds"] = json!(cfg.quartic_seeds);
-        if cfg.quartic_arms.iter().any(|a| a == "2lp-sfb-sge") {
+        if cfg
+            .quartic_arms
+            .iter()
+            .any(|a| a.starts_with("2lp-sfb-sge"))
+        {
             config["quartic_sge"] = json!({"w_max": cfg.quartic_sge.0,
                 "fill_max": cfg.quartic_sge.1, "excess": cfg.quartic_sge.2});
         }
@@ -842,6 +849,10 @@ fn main() -> ExitCode {
                     rec["rels_by_lp"] = json!(o.rels_by_lp);
                     rec["core_rows"] = json!(o.core_rows);
                     rec["core_cols"] = json!(o.core_cols);
+                    rec["mean_weight_before"] = json!(o.mean_weight_before);
+                    rec["mean_weight_after"] = json!(o.mean_weight_after);
+                    rec["core_nnz_before_sge"] = json!(o.core_nnz_before_sge);
+                    rec["core_nnz_after_sge"] = json!(o.core_nnz_after_sge);
                     rec["attempts"] = json!(o.attempts);
                     if let Some(b) = bounded {
                         rec["bd_target"] = json!(b.target);
@@ -903,11 +914,11 @@ fn main() -> ExitCode {
                 .expect("admitted quartic");
             let mut head = json!({"family": "quartic", "p": q, "g": 3, "curve_seed": curve_seed,
                 "seed": seed, "r": inst.r, "h": inst.h});
-            let sfb_any = cfg
+            let sfb_any = cfg.quartic_arms.iter().any(|a| a.starts_with("2lp-sfb"));
+            let sge_arm = cfg
                 .quartic_arms
                 .iter()
-                .any(|a| a == "2lp-sfb" || a == "2lp-sfb-sge");
-            let sge_arm = cfg.quartic_arms.iter().any(|a| a == "2lp-sfb-sge");
+                .any(|a| a.starts_with("2lp-sfb-sge"));
             if sfb_any {
                 // the instance in full, so certificates can be re-checked independently
                 head["f"] = json!(inst.f.to_vec());
@@ -928,20 +939,45 @@ fn main() -> ExitCode {
                     "2lp-kick" => (A::DoubleLp, nb2, D::Algebraic, S::Legacy, true, "_kick"),
                     "2lp-sfb" => (A::DoubleLp, nb2, D::Algebraic, S::Linked, true, "_sfb"),
                     "2lp-sfb-sge" => (A::DoubleLp, nb2, D::Algebraic, S::Linked, true, "_sfb_sge"),
+                    "2lp-sfb-sge-nofb" => (
+                        A::DoubleLp,
+                        nb2,
+                        D::Algebraic,
+                        S::Linked,
+                        true,
+                        "_sfb_sge_nofb",
+                    ),
+                    "2lp-sfb-sge-p0" => (
+                        A::DoubleLp,
+                        nb2,
+                        D::Algebraic,
+                        S::Linked,
+                        true,
+                        "_sfb_sge_p0",
+                    ),
+                    "2lp-sfb-sge-p0i3" => (
+                        A::DoubleLp,
+                        nb2,
+                        D::Algebraic,
+                        S::Linked,
+                        true,
+                        "_sfb_sge_p0i3",
+                    ),
                     _ => (A::DoubleLp, nb2, D::Algebraic, S::Linked, true, "_new"),
                 };
-                let fb = if name == "2lp-sfb" || name == "2lp-sfb-sge" {
+                let fb = if name.starts_with("2lp-sfb") {
                     ql::QFactorBase::Sampled
                 } else {
                     ql::QFactorBase::Enumerated
                 };
-                let la = if name == "2lp-sfb-sge" {
+                let la = if name.starts_with("2lp-sfb-sge") {
                     ql::QLinAlg::SgeCoord {
                         sge: gl::SgeParams {
                             w_max: cfg.quartic_sge.0,
                             fill_max: cfg.quartic_sge.1,
                         },
                         excess: cfg.quartic_sge.2,
+                        fallback: name == "2lp-sfb-sge",
                     }
                 } else {
                     ql::QLinAlg::Wiedemann
@@ -959,7 +995,9 @@ fn main() -> ExitCode {
                         descent,
                         solve,
                         diag: cfg.quartic_diag,
-                        inhom_rows: if solve == ql::QSolve::Linked {
+                        inhom_rows: if name == "2lp-sfb-sge-p0i3" {
+                            3
+                        } else if solve == ql::QSolve::Linked {
                             cfg.quartic_inhom
                         } else {
                             8
@@ -967,6 +1005,7 @@ fn main() -> ExitCode {
                         kick_t,
                         fb,
                         la,
+                        p0_lines: name.starts_with("2lp-sfb-sge-p0"),
                     },
                 );
                 let mut rec = head.clone();
@@ -977,7 +1016,8 @@ fn main() -> ExitCode {
                         .map(
                             |d| json!({"core_rows": d.core_rows, "core_cols": d.core_cols,
                             "t_weight": d.t_weight, "rank": d.rank, "rank_no_t": d.rank_no_t,
-                            "outcome": d.outcome, "inhom": d.inhom, "inhom_linked": d.inhom_linked})
+                            "outcome": d.outcome, "inhom": d.inhom, "inhom_linked": d.inhom_linked,
+                            "ab_rank": d.ab_rank})
                         )
                         .collect::<Vec<_>>());
                 }
@@ -994,7 +1034,9 @@ fn main() -> ExitCode {
                     rec["decomp_fallbacks"] = json!(o.decomp_fallbacks);
                     rec["inhom_linked"] = json!(o.inhom_linked);
                     rec["la_skipped"] = json!(o.la_skipped);
-                    rec["inhom_rows"] = json!(if solve == ql::QSolve::Linked {
+                    rec["inhom_rows"] = json!(if name == "2lp-sfb-sge-p0i3" {
+                        3
+                    } else if solve == ql::QSolve::Linked {
                         cfg.quartic_inhom
                     } else {
                         8
@@ -1029,6 +1071,10 @@ fn main() -> ExitCode {
                             rec[format!("la_{k}_add")] = json!(n.add);
                         }
                         rec["la_fallbacks"] = json!(o.la_fallbacks);
+                        rec["la_fallbacks_skipped"] = json!(o.la_fallbacks_skipped);
+                        rec["la_fallback_rescues"] = json!(o.la_fallback_rescues);
+                        rec["p0_lines"] = json!(o.p0_lines);
+                        rec["p0_line_relations"] = json!(o.p0_line_relations);
                         rec["core_nnz"] = json!(o.core_nnz);
                         rec["sq_dim"] = json!(o.sq_dim);
                         rec["sq_nnz"] = json!(o.sq_nnz);

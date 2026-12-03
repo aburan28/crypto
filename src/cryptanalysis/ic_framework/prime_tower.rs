@@ -33,6 +33,17 @@ fn mul(a: u64, b: u64, p: u64) -> u64 {
     ((a as u128 * b as u128) % p as u128) as u64
 }
 
+fn mul_counted(a: u64, b: u64, p: u64, count: &mut u64) -> u64 {
+    *count += 1;
+    mul(a, b, p)
+}
+
+fn pow_counted(base: u64, exponent: u64, p: u64, count: &mut u64) -> u64 {
+    // residual_walk::pow_mod squares once per bit and multiplies once per set bit.
+    *count += u64::from(exponent.count_ones() + (64 - exponent.leading_zeros()));
+    pow_mod(base, exponent, p)
+}
+
 /// A primitive `2^t`-th root of unity in `F_p`, from the first small
 /// base that gives one; `None` when `2^t ∤ p − 1`.
 pub fn primitive_two_power_root(p: u64, t: u32) -> Option<u64> {
@@ -180,6 +191,35 @@ impl SplitMix {
     }
 }
 
+/// One distinct coset tested by the deterministic selector, including rejects.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct IsogenyCosetAttempt {
+    pub r: PrimePoint,
+    pub v: Vec<u64>,
+    pub target_columns: usize,
+}
+
+/// All work on one auxiliary draw, including singular and capped draws.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct IsogenySelectionAttempt {
+    pub m: u64,
+    pub status: &'static str,
+    pub aux: Option<(u64, u64)>,
+    pub q: Option<PrimePoint>,
+    pub cosets: Vec<IsogenyCosetAttempt>,
+    pub x_scanned: u64,
+    pub skipped_nonpoints: u64,
+    pub skipped_two_r_in_subgroup: u64,
+    pub skipped_duplicate_cosets: u64,
+}
+
+/// Censored or invalid deterministic selection, with all work done so far.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct IsogenySelectionFailure {
+    pub reason: String,
+    pub cost: IsogenyTowerCost,
+}
+
 /// The work of the auxiliary-curve search and the tower build, by kind.
 /// Every group operation on `E'` is also on the caller's ledger (and so
 /// in the factor-base phase's `S`); these are the same counts split by
@@ -217,6 +257,29 @@ pub struct IsogenyTowerCost {
     pub velu_evaluations: u64,
     /// Baby-step table entries stored by the searches (memory, not time).
     pub bsgs_table_entries: u64,
+    /// Deterministic equal-size selection, including rejected auxiliaries and cosets.
+    pub selection_m: u64,
+    pub selection_cosets_tested: u64,
+    pub selection_x_scanned: u64,
+    pub selection_sqrt_calls: u64,
+    pub selection_sqrt_muls: u64,
+    pub selection_target_legendre: u64,
+    /// Direct `prime_tower::mul` calls outside the charged group law and sqrt.
+    pub selection_direct_fp_muls: u64,
+    /// Multiplications inside `residual_walk::pow_mod` during selection.
+    pub selection_pow_fp_muls: u64,
+    /// `PrimeCurve::rhs` multiplies three times per selection call.
+    pub selection_rhs_fp_muls: u64,
+    /// `PrimeCurve::is_on_curve` multiplies four times per finite point.
+    pub selection_curve_check_fp_muls: u64,
+    /// Direct `prime_tower::mul` calls in the accepted Vélu chain.
+    pub velu_direct_fp_muls: u64,
+    /// Multiplications inside `residual_walk::pow_mod` in Vélu inversions.
+    pub velu_pow_fp_muls: u64,
+    pub selection_peak_frontier: u64,
+    pub selection_peak_coset_entries: u64,
+    /// Per-draw and per-distinct-coset record, retained even for rejects.
+    pub selection_trace: Vec<IsogenySelectionAttempt>,
 }
 
 /// One 2-isogeny step: kernel abscissa `ξ_j`, `τ_j = 3ξ_j² + a'_j`, and
@@ -236,6 +299,7 @@ pub struct IsogenyTower {
     pub p: u64,
     pub t: u32,
     pub aux: PrimeCurve,
+    /// Zero only for a halving-selected tower, which never counts #E'.
     pub aux_order: u64,
     pub q: PrimePoint,
     pub r: PrimePoint,
@@ -263,13 +327,16 @@ impl IsogenyTower {
 }
 
 /// Vélu's 2-isogeny with kernel `(ξ, 0)` on a point.
-fn velu_map(pt: PrimePoint, xi: u64, tau: u64, p: u64) -> PrimePoint {
+fn velu_map(pt: PrimePoint, xi: u64, tau: u64, p: u64, cost: &mut IsogenyTowerCost) -> PrimePoint {
     if pt.infinity || pt.x == xi {
         return PrimePoint::INFINITY;
     }
-    let d = pow_mod((pt.x + p - xi) % p, p - 2, p);
-    let x = (pt.x + mul(tau, d, p)) % p;
-    let y = mul(pt.y, (1 + p - mul(tau, mul(d, d, p), p)) % p, p);
+    let d = pow_counted((pt.x + p - xi) % p, p - 2, p, &mut cost.velu_pow_fp_muls);
+    let td = mul_counted(tau, d, p, &mut cost.velu_direct_fp_muls);
+    let x = (pt.x + td) % p;
+    let d2 = mul_counted(d, d, p, &mut cost.velu_direct_fp_muls);
+    let td2 = mul_counted(tau, d2, p, &mut cost.velu_direct_fp_muls);
+    let y = mul_counted(pt.y, (1 + p - td2) % p, p, &mut cost.velu_direct_fp_muls);
     PrimePoint::affine(x, y)
 }
 
@@ -442,6 +509,288 @@ fn mestre_order(
 /// [2^{t−1−j}]Q_j` by doublings, `ξ_j = x(K_j)`, `τ_j = 3ξ_j² + a'_j`,
 /// `a'_{j+1} = a'_j − 5τ_j`, `b'_{j+1} = b'_j − 7ξ_jτ_j`, `Q_{j+1}`,
 /// `R'_{j+1}` by Vélu, and `c = x(Φ(R'))`.
+/// Find the lexicographically first order-32 point by four levels of rational
+/// halving from all three rational 2-torsion points. The square-root work is
+/// native Tonelli–Shanks, not a precomputed table.
+fn z2xz8_halving_q32(
+    aux: &PrimeCurve,
+    aa4: u64,
+    bb4: u64,
+    ops: &mut GroupOps,
+    cost: &mut IsogenyTowerCost,
+) -> Option<PrimePoint> {
+    let p = aux.p;
+    let roots = [0, (p - bb4) % p, (p - aa4) % p];
+    let inv3 = pow_counted(3, p - 2, p, &mut cost.selection_pow_fp_muls);
+    let reduce = |v: u128| (v % u128::from(p)) as u64;
+    let shift = mul_counted(
+        reduce(roots.iter().map(|&r| u128::from(r)).sum()),
+        inv3,
+        p,
+        &mut cost.selection_direct_fp_muls,
+    );
+    let mut frontier: Vec<_> = roots
+        .iter()
+        .map(|&root| PrimePoint::affine((root + p - shift) % p, 0))
+        .collect();
+    for _ in 0..4 {
+        let mut next = Vec::new();
+        for point in &frontier {
+            let x = (point.x + shift) % p;
+            let mut choices = [[0u64; 2]; 3];
+            let mut lengths = [0usize; 3];
+            for (i, &root) in roots.iter().enumerate() {
+                let z = (x + p - root) % p;
+                cost.selection_sqrt_calls += 1;
+                let Some(r) = aux.sqrt_counted(z, &mut cost.selection_sqrt_muls) else {
+                    break;
+                };
+                choices[i][0] = r;
+                lengths[i] = 1;
+                if r != 0 {
+                    choices[i][1] = p - r;
+                    lengths[i] = 2;
+                }
+            }
+            if lengths.contains(&0) {
+                continue;
+            }
+            for &r1 in &choices[0][..lengths[0]] {
+                for &r2 in &choices[1][..lengths[1]] {
+                    for &r3 in &choices[2][..lengths[2]] {
+                        let r1r2 = mul_counted(r1, r2, p, &mut cost.selection_direct_fp_muls);
+                        if mul_counted(r1r2, r3, p, &mut cost.selection_direct_fp_muls)
+                            != (p - point.y) % p
+                        {
+                            continue;
+                        }
+                        let x12 = mul_counted(r1, r2, p, &mut cost.selection_direct_fp_muls);
+                        let r1r3 = mul_counted(r1, r3, p, &mut cost.selection_direct_fp_muls);
+                        let r2r3 = mul_counted(r2, r3, p, &mut cost.selection_direct_fp_muls);
+                        let new_x = reduce(
+                            u128::from(x)
+                                + u128::from(x12)
+                                + u128::from(r1r3)
+                                + u128::from(r2r3)
+                                + u128::from(p - shift),
+                        );
+                        let y12 = mul_counted(
+                            reduce(u128::from(r1) + u128::from(r2)),
+                            reduce(u128::from(r1) + u128::from(r3)),
+                            p,
+                            &mut cost.selection_direct_fp_muls,
+                        );
+                        let y123 = mul_counted(
+                            y12,
+                            reduce(u128::from(r2) + u128::from(r3)),
+                            p,
+                            &mut cost.selection_direct_fp_muls,
+                        );
+                        let new_y = (p - y123) % p;
+                        let half = PrimePoint::affine(new_x, new_y);
+                        cost.selection_curve_check_fp_muls += 4;
+                        if aux.is_on_curve(half) && aux.double(ops, half) == *point {
+                            next.push(half);
+                        }
+                    }
+                }
+            }
+        }
+        next.sort_unstable_by_key(|pt| (pt.x, pt.y));
+        next.dedup();
+        cost.selection_peak_frontier = cost.selection_peak_frontier.max(next.len() as u64);
+        frontier = next;
+    }
+    frontier.into_iter().next()
+}
+
+/// Frozen equal-size selector: m = 1..64, then ascending R.x and at most 64
+/// distinct cosets per m. A zero aux_order means no group census was needed.
+/// The target point and scalar are never consulted; only the public curve is.
+// `IsogenySelectionFailure` is a large diagnostic record; boxing it would change
+// this public signature for every caller.
+#[allow(clippy::result_large_err)]
+pub fn z2xz8_equal_size_tower(
+    target: &PrimeCurve,
+    ops: &mut GroupOps,
+) -> Result<IsogenyTower, IsogenySelectionFailure> {
+    z2xz8_equal_size_tower_bounded(target, ops, 64, 64)
+}
+
+#[allow(clippy::result_large_err)]
+fn z2xz8_equal_size_tower_bounded(
+    target: &PrimeCurve,
+    ops: &mut GroupOps,
+    max_m: u64,
+    max_cosets: usize,
+) -> Result<IsogenyTower, IsogenySelectionFailure> {
+    let p = target.p;
+    let mut cost = IsogenyTowerCost::default();
+    if p < 128 || p % 4 != 1 || p >= (1u64 << 63) {
+        return Err(IsogenySelectionFailure {
+            reason: "equal-size selector requires 128 <= p < 2^63 and p = 1 mod 4".into(),
+            cost,
+        });
+    }
+    let mut interval_size = 0;
+    for x in 0..32 {
+        cost.selection_target_legendre += 1;
+        cost.selection_rhs_fp_muls += 3;
+        interval_size += usize::from(target.legendre(target.rhs(x)) >= 0);
+    }
+    let inv3 = pow_counted(3, p - 2, p, &mut cost.selection_pow_fp_muls);
+    let inv27 = pow_counted(27, p - 2, p, &mut cost.selection_pow_fp_muls);
+    let reduce = |v: u128| (v % u128::from(p)) as u64;
+    let search_before = ops.adds + ops.doubles;
+    for m in 1..=max_m {
+        cost.curves_tried += 1;
+        let mut attempt = IsogenySelectionAttempt {
+            m,
+            status: "singular",
+            aux: None,
+            q: None,
+            cosets: Vec::new(),
+            x_scanned: 0,
+            skipped_nonpoints: 0,
+            skipped_two_r_in_subgroup: 0,
+            skipped_duplicate_cosets: 0,
+        };
+        let m2 = mul_counted(m, m, p, &mut cost.selection_direct_fp_muls);
+        let fa = (m2 + p - 1) % p;
+        let fb = mul_counted(2, m, p, &mut cost.selection_direct_fp_muls);
+        if fa == 0 || fb == 0 {
+            cost.singular += 1;
+            cost.selection_trace.push(attempt);
+            continue;
+        }
+        let fa2a = mul_counted(fa, fa, p, &mut cost.selection_direct_fp_muls);
+        let fa2b = mul_counted(fa, fa, p, &mut cost.selection_direct_fp_muls);
+        let aa4 = mul_counted(fa2a, fa2b, p, &mut cost.selection_direct_fp_muls);
+        let fb2a = mul_counted(fb, fb, p, &mut cost.selection_direct_fp_muls);
+        let fb2b = mul_counted(fb, fb, p, &mut cost.selection_direct_fp_muls);
+        let bb4 = mul_counted(fb2a, fb2b, p, &mut cost.selection_direct_fp_muls);
+        if aa4 == bb4 {
+            cost.singular += 1;
+            cost.selection_trace.push(attempt);
+            continue;
+        }
+        let e2 = (p - bb4) % p;
+        let e3 = (p - aa4) % p;
+        let s1 = reduce(u128::from(e2) + u128::from(e3));
+        let s2 = mul_counted(e2, e3, p, &mut cost.selection_direct_fp_muls);
+        let s1sq = mul_counted(s1, s1, p, &mut cost.selection_direct_fp_muls);
+        let a_term = mul_counted(s1sq, inv3, p, &mut cost.selection_direct_fp_muls);
+        let a = (s2 + p - a_term) % p;
+        let b_first = mul_counted(s1, s2, p, &mut cost.selection_direct_fp_muls);
+        let b_first = mul_counted(b_first, inv3, p, &mut cost.selection_direct_fp_muls);
+        let b_second = mul_counted(s1sq, s1, p, &mut cost.selection_direct_fp_muls);
+        let b_second = mul_counted(b_second, inv27, p, &mut cost.selection_direct_fp_muls);
+        let b_second = mul_counted(2, b_second, p, &mut cost.selection_direct_fp_muls);
+        let b = (b_first + p - b_second) % p;
+        let aux = PrimeCurve { p, a, b };
+        attempt.aux = Some((a, b));
+        attempt.status = "no_32_torsion";
+        let Some(q) = z2xz8_halving_q32(&aux, aa4, bb4, ops, &mut cost) else {
+            cost.two_sylow_rejected += 1;
+            cost.selection_trace.push(attempt);
+            continue;
+        };
+        attempt.q = Some(q);
+        if !aux.is_identity(&aux.mul(ops, q, 32)) || aux.is_identity(&aux.mul(ops, q, 16)) {
+            attempt.status = "invalid_q";
+            cost.selection_trace.push(attempt);
+            cost.search_gae = ops.adds + ops.doubles - search_before;
+            return Err(IsogenySelectionFailure {
+                reason: format!("m = {m}: halving point does not have exact order 32"),
+                cost,
+            });
+        }
+        let mut subgroup = std::collections::HashSet::new();
+        let mut acc = PrimePoint::INFINITY;
+        for _ in 0..32 {
+            subgroup.insert(aux.key(&acc));
+            acc = aux.add(ops, acc, q);
+        }
+        let mut seen = std::collections::HashSet::new();
+        attempt.status = "cosets_exhausted";
+        for x in 0..p {
+            cost.selection_x_scanned += 1;
+            attempt.x_scanned += 1;
+            cost.selection_sqrt_calls += 1;
+            cost.selection_rhs_fp_muls += 3;
+            let Some(y) = aux.sqrt_counted(aux.rhs(x), &mut cost.selection_sqrt_muls) else {
+                attempt.skipped_nonpoints += 1;
+                continue;
+            };
+            let r = PrimePoint::affine(x, y.min((p - y) % p));
+            if subgroup.contains(&aux.key(&aux.double(ops, r))) {
+                attempt.skipped_two_r_in_subgroup += 1;
+                continue;
+            }
+            let mut v = Vec::with_capacity(32);
+            let mut point = r;
+            for _ in 0..32 {
+                v.push(point.x);
+                point = aux.add(ops, point, q);
+            }
+            v.sort_unstable();
+            if v.windows(2).any(|pair| pair[0] == pair[1]) {
+                attempt.status = "invalid_coset";
+                cost.selection_trace.push(attempt);
+                cost.search_gae = ops.adds + ops.doubles - search_before;
+                return Err(IsogenySelectionFailure {
+                    reason: format!("m = {m}: coset abscissae are not distinct"),
+                    cost,
+                });
+            }
+            if !seen.insert(v.clone()) {
+                attempt.skipped_duplicate_cosets += 1;
+                continue;
+            }
+            cost.selection_peak_coset_entries =
+                cost.selection_peak_coset_entries.max(seen.len() as u64);
+            cost.selection_cosets_tested += 1;
+            let columns = v
+                .iter()
+                .filter(|&&z| {
+                    cost.selection_target_legendre += 1;
+                    cost.selection_rhs_fp_muls += 3;
+                    target.legendre(target.rhs(z)) >= 0
+                })
+                .count();
+            attempt.cosets.push(IsogenyCosetAttempt {
+                r,
+                v,
+                target_columns: columns,
+            });
+            if columns == interval_size {
+                attempt.status = "equal_size";
+                cost.selection_trace.push(attempt);
+                cost.selection_m = m;
+                cost.search_gae = ops.adds + ops.doubles - search_before;
+                let failure_cost = cost.clone();
+                return finish_tower(p, 5, aux, 0, q, Some(r), &mut SplitMix(0), ops, cost)
+                    .map_err(|reason| IsogenySelectionFailure {
+                        reason,
+                        cost: failure_cost,
+                    });
+            }
+            if seen.len() == max_cosets {
+                attempt.status = "coset_cap";
+                break;
+            }
+        }
+        cost.selection_trace.push(attempt);
+    }
+    cost.search_gae = ops.adds + ops.doubles - search_before;
+    Err(IsogenySelectionFailure {
+        reason: format!(
+            "no equal-size X1(2,8) coset within m<={max_m} and {max_cosets} cosets per m"
+        ),
+        cost,
+    })
+}
+
 pub fn isogeny_tower(
     p: u64,
     t: u32,
@@ -454,11 +803,6 @@ pub fn isogeny_tower(
     }
     if p < 64 || (1u64 << t) > p / 4 {
         return Err(format!("p = {p} is too small for t = {t}"));
-    }
-    if family == AuxFamily::Z2xZ8 && p % 4 != 3 {
-        return Err(format!(
-            "p = {p} is not 3 mod 4: the X₁(2, 8) family needs −1 to be a non-residue"
-        ));
     }
     let two_t = 1u64 << t;
     let w = (4 * p).isqrt();
@@ -481,8 +825,7 @@ pub fn isogeny_tower(
             AuxFamily::Any => {
                 let a = rng.range(0, p);
                 let b = rng.range(1, p);
-                let disc =
-                    (mul(4, mul(mul(a, a, p), a, p), p) + mul(27, mul(b, b, p), p)) % p;
+                let disc = (mul(4, mul(mul(a, a, p), a, p), p) + mul(27, mul(b, b, p), p)) % p;
                 if disc == 0 {
                     cost.singular += 1;
                     continue;
@@ -491,11 +834,11 @@ pub fn isogeny_tower(
             }
             // The genus-0 family `X₁(2, 8)` (the `z2xz8` family of
             // `two_sylow_search`): Legendre roots `(0, −B⁴, −A⁴)` for
-            // `A = m² − 1`, `B = 2m`, `m` drawn at random.  `−1` is a
-            // non-residue, so `C = m² + 1 ≠ 0`, and the curve is singular
-            // iff `A·B = 0` or `A⁴ = B⁴`.  Every draw's 2-Sylow exponent is
-            // at least `2³`, so the filter accepts with probability
-            // `2^{3−t}` instead of `2^{−t}`: about 8× fewer curves tried.
+            // `A = m² − 1`, `B = 2m`, `m` drawn at random. The singularity
+            // check also catches `C = m² + 1 = 0` when −1 is a square:
+            // then `A⁴ = B⁴`. The Pythagorean construction has an order-4
+            // point divisible by 2 over any odd field; no condition on
+            // p mod 4 is needed by this generic group-law search.
             AuxFamily::Z2xZ8 => {
                 let m = rng.range(1, p);
                 let m2 = mul(m, m, p);
@@ -578,7 +921,7 @@ pub fn isogeny_tower(
             None => cost.two_sylow_rejected += 1,
         }
     };
-    finish_tower(p, t, aux, n, q, &mut rng, ops, cost)
+    finish_tower(p, t, aux, n, q, None, &mut rng, ops, cost)
 }
 
 /// The build on an accepted auxiliary curve, shared by the searched
@@ -592,6 +935,7 @@ fn finish_tower(
     aux: PrimeCurve,
     n: u64,
     q: PrimePoint,
+    selected_r: Option<PrimePoint>,
     rng: &mut SplitMix,
     ops: &mut GroupOps,
     mut cost: IsogenyTowerCost,
@@ -599,6 +943,9 @@ fn finish_tower(
     let two_t = 1u64 << t;
     let gae = |o: &GroupOps| o.adds + o.doubles;
     let build_before = gae(ops);
+    if q.infinity || !aux.is_on_curve(q) {
+        return Err("Q is not an affine point on the auxiliary curve".into());
+    }
     // ⟨Q⟩ by successive additions.
     let mut multiples = Vec::with_capacity(two_t as usize);
     multiples.push(PrimePoint::INFINITY);
@@ -611,11 +958,23 @@ fn finish_tower(
         return Err("Q does not have order 2^t".into());
     }
     let keys: std::collections::HashSet<u64> = multiples.iter().map(|m| aux.key(m)).collect();
-    let r0 = loop {
-        let r = random_point(&aux, rng, &mut cost);
-        let r2 = aux.double(ops, r);
-        if !keys.contains(&aux.key(&r2)) {
-            break r;
+    let valid_r = |r: PrimePoint, ops: &mut GroupOps, cost: &mut IsogenyTowerCost| {
+        if !r.infinity {
+            cost.selection_curve_check_fp_muls += 4;
+        }
+        !r.infinity && aux.is_on_curve(r) && !keys.contains(&aux.key(&aux.double(ops, r)))
+    };
+    let r0 = if let Some(r) = selected_r {
+        if !valid_r(r, ops, &mut cost) {
+            return Err("selected R is not a valid distinct-abscissa coset".into());
+        }
+        r
+    } else {
+        loop {
+            let r = random_point(&aux, rng, &mut cost);
+            if valid_r(r, ops, &mut cost) {
+                break r;
+            }
         }
     };
     let v: Vec<u64> = multiples
@@ -637,19 +996,30 @@ fn finish_tower(
             return Err(format!("step {j}: the kernel point is not 2-torsion"));
         }
         let xi = kj.x;
-        let tau = (mul(3, mul(xi, xi, p), p) + aj) % p;
+        let xi2 = mul_counted(xi, xi, p, &mut cost.velu_direct_fp_muls);
+        let tau_term = mul_counted(3, xi2, p, &mut cost.velu_direct_fp_muls);
+        let tau = (tau_term + aj) % p;
         steps.push(VeluStep {
             xi,
             tau,
             a: aj,
             b: bj,
         });
-        qj = velu_map(qj, xi, tau, p);
-        rj = velu_map(rj, xi, tau, p);
+        qj = velu_map(qj, xi, tau, p, &mut cost);
+        rj = velu_map(rj, xi, tau, p, &mut cost);
         cost.velu_evaluations += 2;
-        aj = (aj + p - mul(5, tau, p)) % p;
-        bj = (bj + p - mul(7, mul(xi, tau, p), p)) % p;
+        let a_term = mul_counted(5, tau, p, &mut cost.velu_direct_fp_muls);
+        aj = (aj + p - a_term) % p;
+        let xi_tau = mul_counted(xi, tau, p, &mut cost.velu_direct_fp_muls);
+        let b_term = mul_counted(7, xi_tau, p, &mut cost.velu_direct_fp_muls);
+        bj = (bj + p - b_term) % p;
         let next = PrimeCurve { p, a: aj, b: bj };
+        if !qj.infinity {
+            cost.selection_curve_check_fp_muls += 4;
+        }
+        if !rj.infinity {
+            cost.selection_curve_check_fp_muls += 4;
+        }
         if !next.is_on_curve(qj) || !next.is_on_curve(rj) {
             return Err(format!("step {j}: a Vélu image is off the codomain"));
         }
@@ -687,9 +1057,8 @@ pub enum AuxFamily {
     Any,
     /// The genus-0 modular curve `X₁(2, 8)` (the `z2xz8` family of
     /// `two_sylow_search`): every draw's 2-Sylow exponent is at least
-    /// `2³`, so the residue filter accepts with probability `2^{3−t}`
-    /// instead of `2^{−t}` — about 8× fewer curves tried.  Needs
-    /// `p ≡ 3 (mod 4)`.
+    /// `2³` over any odd field. The generic residue filter benefits from
+    /// this known torsion; the exact acceptance probability depends on p.
     Z2xZ8,
 }
 
@@ -870,7 +1239,7 @@ pub fn supersingular_tower(
     }
     cost.build_gae += gae(ops) - before;
     let q = q.ok_or_else(|| format!("no point of order 2^{t} on {} in 64 draws", kind.name()))?;
-    finish_tower(p, t, aux, n, q, &mut rng, ops, cost)
+    finish_tower(p, t, aux, n, q, None, &mut rng, ops, cost)
 }
 
 /// The isogeny tower base: every point of the curve whose abscissa is in
@@ -951,7 +1320,12 @@ fn build_isogeny_base(
         tower.cost.curves_tried,
     );
     let mut fb = lift_abscissae(instance, &xs, |columns| {
-        if kind == AuxKind::Ordinary {
+        if kind == AuxKind::Ordinary && an == 0 {
+            format!(
+                "isogeny tower t = {t}, equal-size X1(2,8) selection, E' = (a' {aa}, b' {ab}), \
+                 #E' not computed, {tried} auxiliary curves tried, {columns} of 2^{t} abscissae on the curve"
+            )
+        } else if kind == AuxKind::Ordinary {
             format!(
                 "isogeny tower t = {t}, seed = {seed}, E' = (a' {aa}, b' {ab}), #E' = {an}, \
                  {tried} auxiliary curves tried, {columns} of 2^{t} abscissae on the curve"
@@ -981,6 +1355,35 @@ fn build_isogeny_base(
         ("aux_legendre_symbols", c.legendre_symbols),
         ("aux_sqrt_solves", c.sqrt_solves),
         ("aux_bsgs_table_entries", c.bsgs_table_entries),
+        ("aux_selection_m", c.selection_m),
+        ("aux_selection_cosets_tested", c.selection_cosets_tested),
+        ("aux_selection_x_scanned", c.selection_x_scanned),
+        ("aux_selection_sqrt_calls", c.selection_sqrt_calls),
+        ("aux_selection_sqrt_muls", c.selection_sqrt_muls),
+        ("aux_selection_target_legendre", c.selection_target_legendre),
+        (
+            "aux_selection_direct_fp_muls_uncharged",
+            c.selection_direct_fp_muls,
+        ),
+        (
+            "aux_selection_pow_fp_muls_uncharged",
+            c.selection_pow_fp_muls,
+        ),
+        (
+            "aux_selection_rhs_fp_muls_uncharged",
+            c.selection_rhs_fp_muls,
+        ),
+        (
+            "aux_selection_curve_check_fp_muls_uncharged",
+            c.selection_curve_check_fp_muls,
+        ),
+        ("aux_velu_direct_fp_muls_uncharged", c.velu_direct_fp_muls),
+        ("aux_velu_pow_fp_muls_uncharged", c.velu_pow_fp_muls),
+        ("aux_selection_peak_frontier", c.selection_peak_frontier),
+        (
+            "aux_selection_peak_coset_entries",
+            c.selection_peak_coset_entries,
+        ),
         ("velu_evaluations_uncharged", c.velu_evaluations),
     ] {
         fb.cost.count(name, v);
@@ -997,6 +1400,12 @@ impl FactorBaseBuilder<PrimeCurve> for PrimeIsogenyBase<'_> {
     }
 
     fn describe(&self, params: &Params) -> String {
+        if params.get("selection") == Some("equal-size") {
+            return "PKM X1(2,8) isogeny tower with deterministic halving and \
+                first equal-size coset search (m<=64, <=64 distinct cosets per m); \
+                search is charged to the factor-base phase"
+                .into();
+        }
         match params.get("aux") {
             None | Some("ordinary") => format!(
                 "PKM's isogeny tower: every point with x ∈ x(R' + ⟨Q⟩) for Q of order 2^t on a searched \
@@ -1032,9 +1441,9 @@ impl FactorBaseBuilder<PrimeCurve> for PrimeIsogenyBase<'_> {
             (
                 "family",
                 "ordinary search only: any (default, every curve) or z2xz8 (the X₁(2, 8) family; \
-                  every draw has 2-Sylow exponent at least 2³, about 8× fewer curves tried; \
-                  needs p ≡ 3 mod 4)",
+                  every nonsingular draw has 2-Sylow exponent at least 2³)",
             ),
+            ("selection", "seeded (default) or equal-size (X1(2,8), t=5, seed=0, p=1 mod 4)"),
         ]
     }
 
@@ -1050,8 +1459,19 @@ impl FactorBaseBuilder<PrimeCurve> for PrimeIsogenyBase<'_> {
         let seed = params.u64_or("seed", 0)?;
         let kind = AuxKind::parse(params.get("aux").unwrap_or("ordinary"), p)?;
         let family = AuxFamily::parse(params.get("family").unwrap_or("any"))?;
+        let selection = params.get("selection").unwrap_or("seeded");
         let mut aux_ops = GroupOps::default();
-        let tower = if kind == AuxKind::Ordinary {
+        let tower = if selection == "equal-size" {
+            if kind != AuxKind::Ordinary || family != AuxFamily::Z2xZ8 || t != 5 || seed != 0 {
+                return Err(
+                    "equal-size selection requires ordinary aux, family=z2xz8, t=5, seed=0".into(),
+                );
+            }
+            z2xz8_equal_size_tower(&self.instance.curve, &mut aux_ops)
+                .map_err(|failure| failure.reason)?
+        } else if selection != "seeded" {
+            return Err(format!("unknown isogeny selection {selection:?}"));
+        } else if kind == AuxKind::Ordinary {
             isogeny_tower(p, t, seed, family, &mut aux_ops)?
         } else {
             supersingular_tower(p, t, seed, kind, &mut aux_ops)?
@@ -1059,6 +1479,244 @@ impl FactorBaseBuilder<PrimeCurve> for PrimeIsogenyBase<'_> {
         let fb = build_isogeny_base(self.instance, &tower, kind, t, seed)?;
         ops.merge(aux_ops);
         Ok(fb)
+    }
+}
+
+/// Parsed spec for `prime-mixed-isogeny` / `pkm-mixed`.
+pub struct MixedSpec {
+    pub degrees: Vec<u64>,
+    pub s: u64,
+    pub seed: u64,
+    pub max_curves: u64,
+    pub require_x: Option<u64>,
+    /// Search `[1]G … [k]G` for a point whose abscissa lies in the coset.
+    pub known_k: Option<u64>,
+}
+
+pub fn mixed_spec(params: &Params) -> Result<MixedSpec, String> {
+    let spec = params.get("degrees").unwrap_or("");
+    let degrees: Vec<u64> = spec
+        .split([',', ';'])
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.parse::<u64>())
+        .collect::<Result<_, _>>()
+        .map_err(|_| format!("degrees must be a comma list of primes, not `{spec}`"))?;
+    if degrees.len() < 2 {
+        return Err("degrees needs at least two steps, e.g. degrees=3;5;7".into());
+    }
+    let s = degrees
+        .iter()
+        .try_fold(1u64, |acc, &q| acc.checked_mul(q))
+        .ok_or("S overflows u64")?;
+    Ok(MixedSpec {
+        degrees,
+        s,
+        seed: params.u64_or("seed", 0)?,
+        max_curves: params.u64_or("max_curves", 400_000)?,
+        require_x: params.get("require_x").and_then(|v| v.parse::<u64>().ok()),
+        known_k: params.get("known_k").and_then(|v| v.parse::<u64>().ok()),
+    })
+}
+
+/// Deterministic mixed chain. `require_x` retries the coset (the seed that
+/// `isogeny_tower_on` draws `R'` from) until `x` lies in the zero set — the
+/// way a known column is placed inside the base. Returns the seed actually
+/// used so the base and the oracle build the same chain.
+/// A factor-base column whose logarithm is known before the run: the abscissa
+/// `x`, the log of the column's canonical point, and which multiple of `G`.
+#[derive(Clone, Copy, Debug)]
+pub struct KnownCol {
+    pub x: u64,
+    pub log: u64,
+    pub k: u64,
+}
+
+pub fn mixed_chain(
+    curve: &PrimeCurve,
+    g: PrimePoint,
+    r: u64,
+    spec: &MixedSpec,
+) -> Result<
+    (
+        crate::cryptanalysis::pkm_smooth_tower::SmoothTower,
+        Vec<KnownCol>,
+    ),
+    String,
+> {
+    use crate::cryptanalysis::ic_boundary::GroupOps;
+    use crate::cryptanalysis::pkm_smooth_tower as st;
+    let p = curve.p;
+    let found = st::search_aux_exact(p, spec.s, spec.seed, spec.max_curves)?;
+    let aux = st::Curve {
+        p: found.aux.p,
+        a: found.aux.a,
+        b: found.aux.b,
+    };
+
+    // A required abscissa retries the coset; the known-column search does not,
+    // because the multiples are matched against one fixed zero set.
+    let draws = if spec.require_x.is_some() { 4096 } else { 1 };
+    let mut last = String::new();
+    for k in 0..draws {
+        let used = spec.seed.wrapping_add(k);
+        let tower = st::isogeny_tower_on(
+            aux,
+            found.order,
+            found.q,
+            &spec.degrees,
+            used,
+            found.curves_tried,
+        )?;
+        if let Some(x) = spec.require_x {
+            if !tower.v.contains(&x) {
+                last = format!("x = {x} not in V");
+                continue;
+            }
+        }
+        tower.verify()?;
+
+        // Every [k]G whose abscissa lies in this V is a column with a known log.
+        let kmax = spec.known_k.unwrap_or(0);
+        let mut known: Vec<KnownCol> = Vec::new();
+        if kmax > 0 && !g.infinity {
+            let in_v: std::collections::HashSet<u64> = tower.v.iter().copied().collect();
+            let mut ops = GroupOps::default();
+            let mut acc = g;
+            let mut seen: std::collections::HashSet<u64> = std::collections::HashSet::new();
+            for kk in 1..=kmax {
+                if !curve.is_identity(&acc) && in_v.contains(&acc.x) {
+                    if let Some(y) = curve.sqrt(curve.rhs(acc.x)) {
+                        if seen.insert(acc.x) {
+                            let canon = y.min(p - y);
+                            let log = if canon == acc.y { kk } else { r - kk };
+                            known.push(KnownCol {
+                                x: acc.x,
+                                log,
+                                k: kk,
+                            });
+                        }
+                    }
+                }
+                acc = curve.add(&mut ops, acc, g);
+            }
+        }
+        return Ok((tower, known));
+    }
+    Err(format!(
+        "no coset in {draws} draws has the required abscissa ({last})"
+    ))
+}
+
+/// The base over a **mixed-degree** Vélu chain:
+/// `prime-mixed-isogeny:degrees=3;5;7[,seed=S][,max_curves=C]`.
+///
+/// `S = ∏ degrees`; `pkm_smooth_tower::search_aux_exact` finds `E'/F_p` with a
+/// point `Q` of order `S`, `isogeny_tower_on` builds the chain and
+/// `V = x(R' + ⟨Q⟩)` of exactly `S` abscissae (PKM §3.4 with `B > 2`), and the
+/// base is every point of the curve above an abscissa of `V`, one column each.
+/// The auxiliary search and the chain build are recorded as counters and are
+/// not charged to `ops` in this cut, which the base's description says.
+pub struct PrimeMixedIsogenyBase<'i> {
+    pub instance: &'i PrimeInstance,
+    /// Known columns found by `build`, reused by `known_column_logs` so the
+    /// multiple search is paid once.
+    pub known: std::cell::RefCell<Option<Vec<KnownCol>>>,
+}
+
+impl<'i> PrimeMixedIsogenyBase<'i> {
+    pub fn new(instance: &'i PrimeInstance) -> Self {
+        Self {
+            instance,
+            known: std::cell::RefCell::new(None),
+        }
+    }
+}
+
+impl FactorBaseBuilder<PrimeCurve> for PrimeMixedIsogenyBase<'_> {
+    fn name(&self) -> &str {
+        "prime-mixed-isogeny"
+    }
+
+    fn describe(&self, params: &Params) -> String {
+        format!(
+            "mixed-degree Vélu chain degrees={}{} (aux search and chain build uncharged)",
+            params.get("degrees").unwrap_or("?"),
+            if params.get("require_x").is_some() {
+                ", coset chosen so require_x is in V"
+            } else {
+                ""
+            }
+        )
+    }
+
+    fn build(
+        &self,
+        ctx: &InstanceCtx<PrimeCurve>,
+        params: &Params,
+        ops: &mut GroupOps,
+    ) -> Result<FactorBase<PrimePoint>, String> {
+        let curve = &self.instance.curve;
+        let spec = mixed_spec(params)?;
+        // The multiple search is group additions: charge them to the base.
+        ops.adds += spec.known_k.unwrap_or(0);
+        let (tower, known) = mixed_chain(curve, ctx.generator, ctx.r, &spec)?;
+        let (s, seed) = (spec.s, spec.seed);
+        let mut xs = tower.v.clone();
+        xs.sort_unstable();
+        let degrees_text = params.get("degrees").unwrap_or("?").to_string();
+        let mut fb = lift_abscissae(self.instance, &xs, |columns| {
+            format!(
+                "mixed Vélu chain {degrees_text} (S = {s}, seed = {seed}), {columns} of {s} \
+                 abscissae on the curve"
+            )
+        })?;
+        fb.cost.count("tower_levels", spec.degrees.len() as u64);
+        fb.cost.count("chain_degree", s);
+        if let Some(kc) = known.first() {
+            fb.cost.count("known_column_k", kc.k);
+        }
+        fb.cost.count("known_columns", known.len() as u64);
+        *self.known.borrow_mut() = Some(known);
+        Ok(fb)
+    }
+
+    fn known_column_logs(
+        &self,
+        ctx: &InstanceCtx<PrimeCurve>,
+        params: &Params,
+    ) -> Result<Vec<(usize, u64)>, String> {
+        let spec = mixed_spec(params)?;
+        if spec.known_k.unwrap_or(0) == 0 && spec.require_x.is_none() {
+            return Ok(Vec::new());
+        }
+        let curve = &self.instance.curve;
+        let cached = self.known.borrow().clone();
+        let (tower, known) = match cached {
+            Some(k) => (mixed_chain(curve, ctx.generator, ctx.r, &spec)?.0, k),
+            None => mixed_chain(curve, ctx.generator, ctx.r, &spec)?,
+        };
+        if known.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut xs = tower.v.clone();
+        xs.sort_unstable();
+        let mut col_of: Vec<(u64, usize)> = Vec::new();
+        let mut col = 0usize;
+        for &v in &xs {
+            if curve.legendre(curve.rhs(v)) < 0 {
+                continue;
+            }
+            col_of.push((v, col));
+            col += 1;
+        }
+        let mut out = Vec::new();
+        for kc in known {
+            if let Some(&(_, c)) = col_of.iter().find(|&&(x, _)| x == kc.x) {
+                out.push((c, kc.log));
+            }
+        }
+        Ok(out)
     }
 }
 
@@ -1158,10 +1816,9 @@ mod tests {
     }
 
     #[test]
-    fn the_z2xz8_family_needs_p_three_mod_four_and_tries_fewer_curves() {
-        // p = 65,519 is 3 mod 4, so the X₁(2, 8) family is defined, and the
-        // Hasse window holds several multiples of 2^6; 786,433 is 1 mod 4
-        // and must be refused.
+    fn the_z2xz8_family_tries_fewer_curves_at_p_three_mod_four() {
+        // p = 65,519 is 3 mod 4; the Hasse window holds several multiples
+        // of 2^6. This retains the old seeded comparison.
         let p = 65_519u64;
         let t = 6u32;
         let any = isogeny_tower(p, t, 5, AuxFamily::Any, &mut GroupOps::default()).unwrap();
@@ -1180,16 +1837,286 @@ mod tests {
         // same seed (the Haar models give 2^{3−t} against 2^{−t}).
         assert!(fam.aux_order.is_multiple_of(8));
         assert_eq!(fam.aux_order, fam.aux.point_count());
-        assert!(fam.cost.curves_tried < any.cost.curves_tried,
-            "z2xz8 tried {} curves, any tried {}", fam.cost.curves_tried, any.cost.curves_tried);
+        assert!(
+            fam.cost.curves_tried < any.cost.curves_tried,
+            "z2xz8 tried {} curves, any tried {}",
+            fam.cost.curves_tried,
+            any.cost.curves_tried
+        );
         // Deterministic in (p, t, seed, family).
         let again = isogeny_tower(p, t, 5, AuxFamily::Z2xZ8, &mut GroupOps::default()).unwrap();
         assert_eq!(again.v, fam.v);
         assert_eq!(again.cost, fam.cost);
-        // And the family is refused where −1 is a residue.
-        assert!(isogeny_tower(786_433, 8, 5, AuxFamily::Z2xZ8, &mut GroupOps::default())
-            .unwrap_err()
-            .contains("3 mod 4"));
+    }
+
+    #[test]
+    fn the_z2xz8_family_builds_degree32_at_p_one_mod_four() {
+        for p in [769u64, 881, 929, 5_569, 5_857, 5_953] {
+            assert_eq!(p % 4, 1);
+            let tower = isogeny_tower(p, 5, 0, AuxFamily::Z2xZ8, &mut GroupOps::default()).unwrap();
+            assert_eq!(tower.aux_order, tower.aux.point_count());
+            assert_eq!(tower.v.len(), 32);
+            let mut distinct = tower.v.clone();
+            distinct.sort_unstable();
+            distinct.dedup();
+            assert_eq!(distinct.len(), 32);
+            for &x in &tower.v {
+                assert_eq!(tower.eval(x), Some(tower.c));
+            }
+            assert!(tower
+                .aux
+                .is_identity(&tower.aux.mul(&mut GroupOps::default(), tower.q, 32)));
+            assert!(!tower
+                .aux
+                .is_identity(&tower.aux.mul(&mut GroupOps::default(), tower.q, 16)));
+        }
+    }
+
+    #[test]
+    fn the_six_halving_selected_cosets_replay_through_native_velu() {
+        // Frozen selection: z2xz8_halving_selection_20261128.json, SHA-256
+        // 59f800a5405e151b6ee217b46f159728de525bed4fab4d1ef717224e6846048f.
+        // Tuples: p, auxiliary a/b, Q, R, target b, target columns, sorted V.
+        let cases = [
+            (
+                769,
+                597,
+                549,
+                (11, 96),
+                (5, 382),
+                1,
+                16,
+                [
+                    5, 56, 58, 95, 96, 120, 149, 187, 230, 232, 253, 264, 275, 349, 368, 415, 455,
+                    486, 504, 506, 519, 524, 530, 558, 561, 598, 606, 649, 663, 665, 693, 736,
+                ],
+            ),
+            (
+                881,
+                458,
+                149,
+                (9, 338),
+                (27, 414),
+                13,
+                20,
+                [
+                    27, 65, 69, 70, 74, 112, 126, 258, 306, 319, 329, 335, 376, 395, 416, 428, 499,
+                    505, 506, 530, 533, 596, 628, 641, 729, 774, 780, 838, 839, 848, 862, 878,
+                ],
+            ),
+            (
+                929,
+                884,
+                928,
+                (12, 46),
+                (21, 297),
+                6,
+                20,
+                [
+                    21, 136, 153, 234, 253, 275, 278, 309, 314, 317, 319, 350, 355, 398, 406, 461,
+                    481, 482, 548, 554, 591, 650, 731, 737, 751, 771, 783, 809, 846, 848, 865, 883,
+                ],
+            ),
+            (
+                5_569,
+                1_443,
+                4_671,
+                (31, 2_694),
+                (13, 1_954),
+                3,
+                17,
+                [
+                    13, 392, 563, 606, 735, 779, 908, 948, 962, 1050, 1073, 1198, 1565, 1612, 2876,
+                    3381, 3619, 3769, 3789, 3793, 3864, 4465, 4473, 4519, 4821, 4925, 4957, 4979,
+                    5227, 5262, 5547, 5549,
+                ],
+            ),
+            (
+                5_857,
+                3_813,
+                4_897,
+                (27, 396),
+                (29, 2_488),
+                23,
+                17,
+                [
+                    29, 73, 135, 315, 415, 487, 785, 954, 1012, 1264, 1426, 1868, 1922, 1948, 2282,
+                    2615, 3059, 3241, 3440, 3684, 3722, 3830, 4151, 4289, 4451, 4621, 4658, 4950,
+                    5115, 5360, 5620, 5690,
+                ],
+            ),
+            (
+                5_953,
+                2_522,
+                4_027,
+                (364, 2_652),
+                (6, 917),
+                19,
+                20,
+                [
+                    6, 19, 157, 583, 706, 969, 978, 1150, 1378, 1588, 1855, 1988, 1995, 2262, 2315,
+                    2342, 2465, 2495, 2565, 2628, 2866, 3027, 3192, 3230, 4230, 4527, 4804, 5458,
+                    5476, 5516, 5777, 5913,
+                ],
+            ),
+        ];
+        for (p, a, b, (qx, qy), (rx, ry), target_b, expected_columns, expected_v) in cases {
+            let aux = PrimeCurve { p, a, b };
+            let q = PrimePoint::affine(qx, qy);
+            let r = PrimePoint::affine(rx, ry);
+            let n = aux.point_count();
+            let tower = finish_tower(
+                p,
+                5,
+                aux,
+                n,
+                q,
+                Some(r),
+                &mut SplitMix(0),
+                &mut GroupOps::default(),
+                IsogenyTowerCost::default(),
+            )
+            .unwrap();
+            assert_eq!(tower.q, q);
+            assert_eq!(tower.r, r);
+            let mut v = tower.v.clone();
+            v.sort_unstable();
+            assert_eq!(v, expected_v);
+            assert!(v.iter().all(|&x| tower.eval(x) == Some(tower.c)));
+            let target = PrimeCurve {
+                p,
+                a: 1,
+                b: target_b,
+            };
+            let columns = v
+                .iter()
+                .filter(|&&x| target.legendre(target.rhs(x)) >= 0)
+                .count();
+            assert_eq!(columns, expected_columns);
+            let interval = (0..32)
+                .filter(|&x| target.legendre(target.rhs(x)) >= 0)
+                .count();
+            assert_eq!(columns, interval);
+            let selected = z2xz8_equal_size_tower(&target, &mut GroupOps::default()).unwrap();
+            assert_eq!((selected.q, selected.r), (q, r));
+            assert_eq!(
+                selected
+                    .v
+                    .iter()
+                    .copied()
+                    .collect::<std::collections::HashSet<_>>()
+                    .len(),
+                32
+            );
+            assert_eq!(selected.aux_order, 0);
+            assert_eq!(
+                selected.cost.curves_tried,
+                match p {
+                    769 => 4,
+                    881 => 7,
+                    929 => 9,
+                    5_569 => 2,
+                    5_857 => 4,
+                    5_953 => 10,
+                    _ => unreachable!(),
+                }
+            );
+            assert_eq!(
+                selected.cost.selection_cosets_tested,
+                match p {
+                    769 => 2,
+                    881 => 11,
+                    929 => 8,
+                    5_569 => 10,
+                    5_857 => 15,
+                    5_953 => 3,
+                    _ => unreachable!(),
+                }
+            );
+            assert!(selected.cost.selection_sqrt_calls > 0);
+            assert!(selected.cost.selection_sqrt_muls > 0);
+            assert!(selected.cost.selection_direct_fp_muls > 0);
+            assert!(selected.cost.selection_pow_fp_muls > 0);
+            assert_eq!(
+                selected.cost.selection_rhs_fp_muls,
+                3 * (32
+                    + selected.cost.selection_x_scanned
+                    + 32 * selected.cost.selection_cosets_tested)
+            );
+            assert!(selected.cost.selection_curve_check_fp_muls > 0);
+            assert!(selected.cost.velu_direct_fp_muls > 0);
+            assert!(selected.cost.velu_pow_fp_muls > 0);
+            assert!(selected.cost.selection_peak_frontier > 0);
+            assert!(selected.cost.selection_peak_coset_entries > 0);
+            assert_eq!(
+                selected.cost.selection_trace.len() as u64,
+                selected.cost.curves_tried
+            );
+            assert_eq!(
+                selected
+                    .cost
+                    .selection_trace
+                    .iter()
+                    .map(|a| a.cosets.len())
+                    .sum::<usize>() as u64,
+                selected.cost.selection_cosets_tested,
+            );
+            let trace = selected
+                .cost
+                .selection_trace
+                .iter()
+                .map(|a| {
+                    serde_json::json!({
+                        "m": a.m, "status": a.status, "aux": a.aux,
+                        "q": a.q.map(|q| [q.x, q.y]),
+                        "x_scanned": a.x_scanned,
+                        "skipped_nonpoints": a.skipped_nonpoints,
+                        "skipped_two_r_in_subgroup": a.skipped_two_r_in_subgroup,
+                        "skipped_duplicate_cosets": a.skipped_duplicate_cosets,
+                        "cosets": a.cosets.iter().map(|c| serde_json::json!({
+                            "r": [c.r.x, c.r.y], "v": c.v, "abscissae": c.target_columns,
+                        })).collect::<Vec<_>>(),
+                    })
+                })
+                .collect::<Vec<_>>();
+            eprintln!(
+                "PKM_TRACE {}",
+                serde_json::json!({"p": p, "attempts": trace})
+            );
+            eprintln!(
+                "PKM_SELECT p={p} m={} draws={} cosets={} x_scanned={} sqrt_calls={} sqrt_muls={} target_legendre={} search_gae={} build_gae={} peak_frontier={} peak_cosets={}",
+                selected.cost.selection_m,
+                selected.cost.curves_tried,
+                selected.cost.selection_cosets_tested,
+                selected.cost.selection_x_scanned,
+                selected.cost.selection_sqrt_calls,
+                selected.cost.selection_sqrt_muls,
+                selected.cost.selection_target_legendre,
+                selected.cost.search_gae,
+                selected.cost.build_gae,
+                selected.cost.selection_peak_frontier,
+                selected.cost.selection_peak_coset_entries,
+            );
+            let mut selected_v = selected.v;
+            selected_v.sort_unstable();
+            assert_eq!(selected_v, expected_v);
+        }
+    }
+
+    #[test]
+    fn equal_size_selector_retains_censored_work() {
+        let target = PrimeCurve { p: 769, a: 1, b: 1 };
+        let mut ops = GroupOps::default();
+        let failure = z2xz8_equal_size_tower_bounded(&target, &mut ops, 4, 1).unwrap_err();
+        assert!(failure.reason.contains("no equal-size"));
+        assert_eq!(failure.cost.curves_tried, 4);
+        assert_eq!(failure.cost.selection_cosets_tested, 1);
+        assert_eq!(failure.cost.selection_trace.len(), 4);
+        assert_eq!(failure.cost.selection_trace[0].status, "singular");
+        assert_eq!(failure.cost.selection_trace[3].status, "coset_cap");
+        assert_eq!(failure.cost.selection_trace[3].cosets.len(), 1);
+        assert_eq!(failure.cost.search_gae, ops.adds + ops.doubles);
+        assert!(failure.cost.selection_sqrt_muls > 0);
     }
 
     #[test]

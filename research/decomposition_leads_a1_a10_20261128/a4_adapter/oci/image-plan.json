@@ -1,0 +1,72 @@
+{
+  "schema": "a4.oci-image-plan/v1",
+  "state": "blocked-missing-real-digests",
+  "launch_allowed": false,
+  "template": "Dockerfile.a4.in",
+  "target_platform": "linux/amd64",
+  "base_image": {
+    "reference": null,
+    "digest": null,
+    "required_form": "repository@sha256:<64-real-hex>"
+  },
+  "output_image": {
+    "reference": null,
+    "digest": null,
+    "required_form": "repository@sha256:<64-real-hex>"
+  },
+  "components": {
+    "msolve": {
+      "version": "0.6.5",
+      "source_revision": "5e72b9d",
+      "source_archive_sha256": null,
+      "built_binary_sha256": null
+    },
+    "Singular": {
+      "version": null,
+      "source_revision": null,
+      "source_archive_sha256": null,
+      "built_binary_sha256": null
+    },
+    "python": {
+      "version": "3.12.14",
+      "executable_sha256": null,
+      "packages": {
+        "sympy": {"version": "1.14.0", "wheel_sha256": null},
+        "python-flint": {"version": "0.8.0", "wheel_sha256": null},
+        "mpmath": {"version": "1.3.0", "wheel_sha256": null}
+      }
+    }
+  },
+  "builder_source_chain": {
+    "revision": "eaf24f9d387f9a5331ce108f395d4799e2e93af6",
+    "files": {
+      "harness/sph.py": "d64ffdf41d895f2044c362fdeff5e7e17d9e3eceac271788bc305c65f1a9caf0",
+      "symblock/builders_symblock.py": "fed6f2067bc170e1de07abf28a29bfefdad5df612b6813672df3ae0c73403f01",
+      "symblock/symint.py": "9dbf69669fa24f7e86b0087c8a1105da2aaf0de724593722af97b7c7e10e0b97"
+    }
+  },
+  "required_before_build": [
+    "select-reviewed-base-image-and-record-real-digest",
+    "pin-Singular-version-source-revision-and-source-archive-digest",
+    "obtain-msolve-source-archive-and-record-real-digest",
+    "obtain-python-wheels-and-record-real-digests",
+    "vendor-all-sources-or-use-a-digest-pinned-reviewed-build-context"
+  ],
+  "required_after_build": [
+    "record-output-OCI-digest",
+    "record-msolve-Singular-and-python-binary-sha256",
+    "run-check_amendment-positive-and-mutation-controls",
+    "run-run_ladder-check",
+    "run-degree-8-parse-control-in-the-final-image",
+    "verify-image-and-command-source-receipts-before-Isolab-submission"
+  ],
+  "invalidation": [
+    "any-null-digest-or-version-remains",
+    "mutable-image-tag",
+    "unpinned-network-download-during-build",
+    "source-or-package-hash-mismatch",
+    "parse-control-failure",
+    "output-image-digest-not-in-submission"
+  ],
+  "note": "Nulls are deliberate blockers, not wildcards. This file is a construction plan and does not identify an available image."
+}

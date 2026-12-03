@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">K-163 degree-45641 map certificate and cost boundary</title>
+  <desc id="desc">A forward isogeny from sect163k1 to an explicit endpoint and its dual back, with passed controls, rejected mutations, and an unmeasured destination solver.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#174a7e"/>
+    </marker>
+    <style>
+      .title { font: 700 30px sans-serif; fill: #132238; }
+      .subtitle { font: 18px sans-serif; fill: #334e68; }
+      .boxTitle { font: 700 19px sans-serif; fill: #102a43; }
+      .body { font: 16px sans-serif; fill: #243b53; }
+      .small { font: 14px sans-serif; fill: #486581; }
+      .pass { fill: #e6f4ea; stroke: #247a3c; stroke-width: 2; }
+      .open { fill: #fff4d6; stroke: #a66b00; stroke-width: 2; }
+      .fail { fill: #fde8e8; stroke: #b42318; stroke-width: 2; }
+      .curve { fill: #edf5ff; stroke: #174a7e; stroke-width: 3; }
+      .map { stroke: #174a7e; stroke-width: 4; fill: none; marker-end: url(#arrow); }
+      .dash { stroke: #a66b00; stroke-width: 3; stroke-dasharray: 9 8; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <text x="50" y="50" class="title">K-163 degree-45,641 public map certificate</text>
+  <text x="50" y="82" class="subtitle">Producer-observed and checker-bound; independent replay and destination cost remain open</text>
+
+  <rect x="60" y="135" rx="16" ry="16" width="325" height="150" class="curve"/>
+  <text x="85" y="172" class="boxTitle">E₀ = sect163k1</text>
+  <text x="85" y="205" class="body">y² + xy = x³ + x² + 1</text>
+  <text x="85" y="238" class="body">public retained d-torsion line</text>
+  <text x="85" y="265" class="small">d = 45,641; 22,820 abscissae</text>
+
+  <rect x="815" y="135" rx="16" ry="16" width="325" height="150" class="curve"/>
+  <text x="840" y="172" class="boxTitle">E₁ = explicit endpoint</text>
+  <text x="840" y="205" class="body">y² + xy = x³ + x² + a₆</text>
+  <text x="840" y="238" class="body">a₆ = 0x7b5754…d72c4</text>
+  <text x="840" y="265" class="small">mapped NIST generator retains order n</text>
+
+  <path d="M 390 170 C 520 95, 680 95, 810 170" class="map"/>
+  <text x="530" y="112" class="boxTitle">φ, degree 45,641</text>
+  <path d="M 810 260 C 680 335, 520 335, 390 260" class="map"/>
+  <text x="502" y="330" class="boxTitle">φ̂, degree 45,641</text>
+
+  <rect x="430" y="150" rx="12" ry="12" width="330" height="115" class="pass"/>
+  <text x="450" y="180" class="boxTitle">Signed composition checks pass</text>
+  <text x="450" y="212" class="body">φ̂ ∘ φ = [45,641] on E₀</text>
+  <text x="450" y="242" class="body">φ ∘ φ̂ = [45,641] on E₁</text>
+
+  <rect x="60" y="365" rx="12" ry="12" width="340" height="125" class="fail"/>
+  <text x="82" y="397" class="boxTitle">Known-false controls rejected</text>
+  <text x="82" y="430" class="body">• small-τ eigenline predicate</text>
+  <text x="82" y="458" class="body">• wrong source-shaped a₆ = 1 endpoint</text>
+  <text x="82" y="482" class="small">checker also rejects a changed tower coefficient</text>
+
+  <rect x="445" y="365" rx="12" ry="12" width="310" height="125" class="pass"/>
+  <text x="468" y="397" class="boxTitle">Transfer/recovery observed</text>
+  <text x="468" y="430" class="body">known scalar transports unchanged</text>
+  <text x="468" y="458" class="body">degree inverse recovers Q</text>
+  <text x="468" y="482" class="small">conditional Lean subgroup theorem bound</text>
+
+  <rect x="800" y="365" rx="12" ry="12" width="340" height="125" class="open"/>
+  <text x="823" y="397" class="boxTitle">Open: destination advantage</text>
+  <text x="823" y="430" class="body">C_destination is unmeasured</text>
+  <text x="823" y="458" class="body">no matched native/endpoint solver</text>
+  <text x="823" y="482" class="small">therefore no weak-curve assertion</text>
+
+  <path d="M 600 505 L 600 555 L 970 555 L 970 500" class="dash"/>
+  <text x="622" y="545" class="small">independent replay + repeated matched measurements</text>
+
+  <rect x="60" y="570" rx="12" ry="12" width="1080" height="90" fill="#f5f7fa" stroke="#627d98" stroke-width="2"/>
+  <text x="82" y="602" class="boxTitle">Complete cost boundary</text>
+  <text x="82" y="635" class="body">C_new = C_construction + C_transfer + C_destination + C_recovery + C_verification</text>
+  <text x="82" y="654" class="small">Geometric degree is not an operation count; one correctness timing is not a confidence interval.</text>
+</svg>

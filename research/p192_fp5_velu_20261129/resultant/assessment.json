@@ -1,0 +1,19 @@
+{
+  "schema": "degree311-resultant-transfer-assessment/v1",
+  "status": "source-qualified-on-toys; P192 replay and performance pending",
+  "source": {"uid":"EC1P192Cp192h20829656e5e9","model":"short-Weierstrass","field":"Fp","subgroup":"standard prime-order P192 subgroup r"},
+  "carrier": {"field":"Fp[Z]/(Z^5-Z-8)","role":"kernel generator and native resultant arithmetic"},
+  "target": {"model":"short-Weierstrass","field":"Fp","a":"4679462306466533085595554053439449673050831262480649301724","b":"4583243917422882878560161125735743877775646924939169702010"},
+  "map": {"degree":311,"normalization":"same D/N/M certificate as GMP replay","point_output":"full signed point, infinity included","kernel_input":"frozen generator from runs/local-20261129T1954Z/result.json","new_map":false},
+  "obligations": {
+    "existence":"prior exact degree311 certificate; not a new existence claim",
+    "construction":"native FLINT I/J/K resultants and four truncated Taylor coefficients; generator discovery remains an input",
+    "correctness":"toy degrees 3,19,29 pass; frozen P192 pair-factor, jet, target and signed-byte checks are required before timing",
+    "subgroup_preservation":"same normalized degree311 isogeny as existing replay; gcd(311,r)=1; no easier-target subgroup claim",
+    "advantage":"unmeasured; compare Fp5 and Fp Horner, GMP rational and PARI with setup and A/A controls",
+    "scaling":"not tested; degree311 is fixed"
+  },
+  "costs": ["supplied kernel discovery unmeasured","candidate context and 28 scalar-multiple construction","product and remainder tree setup","reciprocal target reconstruction","native point and D imports","per-query source and target guards","polynomial and jet allocation/arithmetic","full signed output conversion and encoding","reference and exact qualification work reported separately"],
+  "open": ["P192 native qualification","432-batch fixed matrix","independent audit of native timing summaries","visual and canonical dashboard publication","S3 custody availability","complete E4 walk objective and Round72 extractor remain separate"],
+  "evidence": ["PROTOCOL.md","DEPENDENCIES.json","FROZEN_INPUTS.sha256","development/toys-attempt4.json","../replay/runs/local-20261129-a/result.json","../external/REPORT.md"]
+}

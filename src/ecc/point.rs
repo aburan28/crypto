@@ -17,7 +17,11 @@
 //! This is O(log k) point operations.
 
 use super::field::{inv_mod_u64, single_word, FieldElement};
-use super::mont_vt::{Jac, Mont};
+use super::mont_vt::{
+    Adx6Kernel, Adx6MulKernel, AdxIlKernel, AdxKernel, AdxQpKernel, AdxSqrKernel, AdxTwKernel,
+    CiosKernel, KaratsubaKernel, Mont, MulKernel, MulxKernel, ProdAdxKernel, ProdKernel, SqrKernel,
+    TunedKernel,
+};
 use num_bigint::BigUint;
 
 /// Fixed-width Montgomery Jacobian ladder for an odd multi-word modulus.
@@ -31,39 +35,347 @@ fn mont_scalar_mul_vt<const N: usize>(
     if std::env::var("IC_MONT_VT").as_deref() == Ok("0") {
         return None;
     }
+    if super::mont_vt::has_adx() {
+        return mont_ladder_arm::<N, ProdAdxKernel>(x, y, k, a, MontLadder::Binary, false);
+    }
+    mont_ladder_arm::<N, ProdKernel>(x, y, k, a, MontLadder::Binary, false)
+}
+
+/// Whether `m` passes the Miller–Rabin test of
+/// [`is_probable_prime`](super::endo_generic_chain_set::is_probable_prime)
+/// (40 fixed prime bases), remembered per thread for the last eight moduli
+/// so a walk over one field pays for it once.  Gates the wNAF/binary-GCD
+/// path of [`Point::scalar_mul_vartime`]: on a composite modulus that path
+/// could return another representative than `scalar_mul`'s (a unit `Z`
+/// inverts truly instead of to `Z^(p−2)`), so composites keep exactly
+/// `scalar_mul`.
+fn modulus_is_prime_cached(m: &BigUint) -> bool {
+    use std::cell::RefCell;
+    thread_local! {
+        static SEEN: RefCell<Vec<(BigUint, bool)>> = const { RefCell::new(Vec::new()) };
+    }
+    SEEN.with(|seen| {
+        if let Some((_, p)) = seen.borrow().iter().find(|(q, _)| q == m) {
+            return *p;
+        }
+        let p = super::endo_generic_chain_set::is_probable_prime(m);
+        let mut seen = seen.borrow_mut();
+        if seen.len() == 8 {
+            seen.remove(0);
+        }
+        seen.push((m.clone(), p));
+        p
+    })
+}
+
+/// The scalar-multiplication algorithm of a [`mont_ladder_arm`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum MontLadder {
+    Binary,
+    Wnaf(usize),
+}
+
+/// `k·(x, y)` on [`Mont<N>`] with the multiplication kernel `K`, the ladder
+/// `ladder`, and the final `Z⁻¹` by Fermat (`euclid = false`, the
+/// `FieldElement::inv` power, valid for every odd modulus) or by the
+/// fixed-width binary extended GCD ([`Mont::inv_bingcd`], prime moduli).
+fn mont_ladder_arm<const N: usize, K: MulKernel>(
+    x: &FieldElement,
+    y: &FieldElement,
+    k: &BigUint,
+    a: &FieldElement,
+    ladder: MontLadder,
+    euclid: bool,
+) -> Option<Point> {
     let ctx = Mont::<N>::new(&x.modulus)?;
     let xm = ctx.enter(&x.value)?;
     let ym = ctx.enter(&y.value)?;
     let am = ctx.enter(&a.value)?;
-    let mut acc: Option<Jac<N>> = None;
-    for i in (0..k.bits()).rev() {
-        if let Some(j) = &acc {
-            acc = ctx.double(j, &am);
-        }
-        if k.bit(i) {
-            acc = match &acc {
-                None => Some(Jac {
-                    x: xm,
-                    y: ym,
-                    z: ctx.one(),
-                }),
-                Some(j) => ctx.add_affine(j, &xm, &ym, &am),
-            };
-        }
-    }
-    let Some(j) = acc else {
-        return Some(Point::Infinity);
+    let fermat = |z: &[u64; N]| ctx.pow_k::<K>(z, &(&x.modulus - 2u32));
+    let binary = || ctx.ladder_binary::<K>(&xm, &ym, &am, k);
+    let wnaf = match ladder {
+        MontLadder::Binary => None,
+        MontLadder::Wnaf(w) => ctx.ladder_wnaf::<K>(&xm, &ym, &am, k, w),
     };
-    // Z^(p−2) in Montgomery form (same Fermat inverse FieldElement::inv uses).
-    let zi = ctx.pow(&j.z, &(&x.modulus - 2u32));
-    let zi2 = ctx.mul(&zi, &zi);
-    let zi3 = ctx.mul(&zi2, &zi);
-    let xa = ctx.leave(&ctx.mul(&j.x, &zi2));
-    let ya = ctx.leave(&ctx.mul(&j.y, &zi3));
+    // A wNAF result whose `Z` has a binary-GCD inverse is the binary
+    // ladder's point (over a prime always; on a composite modulus when no
+    // denominator met a zero divisor).  Otherwise — the identity, or a
+    // non-unit `Z`, which only a composite modulus produces — recompute
+    // with the binary ladder and the Fermat power, i.e. exactly
+    // `scalar_mul`, as `FieldElement::inv_vartime` falls back to `inv`.
+    let (j, zi) = match wnaf {
+        Some(Some(j)) if euclid => match ctx.inv_bingcd(&j.z) {
+            Some(zi) => (j, zi),
+            None => match binary() {
+                None => return Some(Point::Infinity),
+                Some(j) => {
+                    let zi = fermat(&j.z);
+                    (j, zi)
+                }
+            },
+        },
+        _ => {
+            let Some(j) = binary() else {
+                return Some(Point::Infinity);
+            };
+            let zi = if euclid {
+                ctx.inv_bingcd(&j.z).unwrap_or_else(|| fermat(&j.z))
+            } else {
+                // Z^(p−2) in Montgomery form (same Fermat inverse FieldElement::inv uses).
+                fermat(&j.z)
+            };
+            (j, zi)
+        }
+    };
+    let zi2 = K::sqr(&ctx, &zi);
+    let zi3 = K::mul(&ctx, &zi2, &zi);
+    let xa = ctx.leave(&K::mul(&ctx, &j.x, &zi2));
+    let ya = ctx.leave(&K::mul(&ctx, &j.y, &zi3));
     Some(Point::Affine {
         x: FieldElement::new(xa, x.modulus.clone()),
         y: FieldElement::new(ya, y.modulus.clone()),
     })
+}
+
+/// Dispatch a [`mont_ladder_arm`] on the limb count of `p`: exact widths
+/// 2..=9, or (`pad9`) the pre-2026-11-25 dispatch that ran every 5..8-limb
+/// modulus at 9 limbs.
+fn mont_dispatch<K: MulKernel>(
+    x: &FieldElement,
+    y: &FieldElement,
+    k: &BigUint,
+    a: &FieldElement,
+    ladder: MontLadder,
+    euclid: bool,
+    pad9: bool,
+) -> Option<Point> {
+    let limbs = x.modulus.bits().div_ceil(64);
+    match (limbs, pad9) {
+        (2, _) => mont_ladder_arm::<2, K>(x, y, k, a, ladder, euclid),
+        (3, _) => mont_ladder_arm::<3, K>(x, y, k, a, ladder, euclid),
+        (4, _) => mont_ladder_arm::<4, K>(x, y, k, a, ladder, euclid),
+        (5..=9, true) | (9, false) => mont_ladder_arm::<9, K>(x, y, k, a, ladder, euclid),
+        (5, false) => mont_ladder_arm::<5, K>(x, y, k, a, ladder, euclid),
+        (6, false) => mont_ladder_arm::<6, K>(x, y, k, a, ladder, euclid),
+        (7, false) => mont_ladder_arm::<7, K>(x, y, k, a, ladder, euclid),
+        (8, false) => mont_ladder_arm::<8, K>(x, y, k, a, ladder, euclid),
+        _ => None,
+    }
+}
+
+/// The scalar-multiplication arms of the 2026-11-25 multiplication
+/// ablation (`src/bin/mont_mul_bench.rs`).  Benchmark and test use only.
+///
+/// * `biguint` — the `num-bigint` Jacobian ladder (`IC_MONT_VT=0`).
+/// * `pad9_cios` — the pre-change production path: CIOS for products and
+///   squares, 5..8-limb moduli padded to 9 limbs.
+/// * `cios` — CIOS, exact limb width.
+/// * `sqr` — CIOS products, dedicated Montgomery squaring, exact width.
+/// * `tuned` — the width-tuned kernel (`TunedKernel`), exact width: the
+///   production `scalar_mul` path after this change.
+/// * `tuned_wnaf` — `tuned` with width-4 (≤ 3 limbs) / width-5 NAF and the
+///   binary-GCD inverse: the production `scalar_mul_vartime` path.
+/// * `adx` — inline-asm `mulx`/`adcx`/`adox` product at 4 limbs (squares as
+///   `a·a`), `tuned` elsewhere or without ADX; `adx_sqr` keeps `tuned`'s
+///   dedicated squaring; `mulx` — the intrinsic CIOS at every width;
+///   `adx_wnaf` — `adx` with the `tuned_wnaf` ladder.
+/// * `karatsuba` — one-level Karatsuba products + squaring, exact width.
+/// * `sqr_bingcd` — `sqr` with the final `Z⁻¹` by the fixed-width binary
+///   extended GCD instead of the Fermat power.
+/// * `sqr_wnaf4`, `sqr_wnaf5` — `sqr_bingcd` with a width-4/5 NAF ladder
+///   (table by the isomorphism trick and one batch inversion).
+///
+/// Every arm returns the same point over a prime field; `None` for an
+/// unknown arm or a modulus no arm covers.
+#[doc(hidden)]
+pub fn scalar_mul_arm(arm: &str, p: &Point, k: &BigUint, a: &FieldElement) -> Option<Point> {
+    let (x, y) = match p {
+        Point::Infinity => return Some(Point::Infinity),
+        Point::Affine { x, y } => (x, y),
+    };
+    use MontLadder::*;
+    match arm {
+        "biguint" => Some(biguint_scalar_mul(x, y, k, a)),
+        "pad9_cios" => mont_dispatch::<CiosKernel>(x, y, k, a, Binary, false, true),
+        "cios" => mont_dispatch::<CiosKernel>(x, y, k, a, Binary, false, false),
+        "sqr" => mont_dispatch::<SqrKernel>(x, y, k, a, Binary, false, false),
+        "karatsuba" => mont_dispatch::<KaratsubaKernel>(x, y, k, a, Binary, false, false),
+        "sqr_bingcd" => mont_dispatch::<SqrKernel>(x, y, k, a, Binary, true, false),
+        "sqr_wnaf4" => mont_dispatch::<SqrKernel>(x, y, k, a, Wnaf(4), true, false),
+        "sqr_wnaf5" => mont_dispatch::<SqrKernel>(x, y, k, a, Wnaf(5), true, false),
+        "tuned" => mont_dispatch::<TunedKernel>(x, y, k, a, Binary, false, false),
+        "tuned_wnaf" => {
+            let w = if x.modulus.bits().div_ceil(64) <= 3 {
+                4
+            } else {
+                5
+            };
+            mont_dispatch::<TunedKernel>(x, y, k, a, Wnaf(w), true, false)
+        }
+        // ADX kernels are dispatched only after the CPU check.
+        "adx" | "adx_sqr" | "adx_wnaf" | "adx6" | "adx6_mul" if !super::mont_vt::has_adx() => None,
+        // Six-limb asm product (products and squares / products only);
+        // other widths fall through to the production ADX kernel.
+        "adx6" => mont_dispatch::<Adx6Kernel>(x, y, k, a, Binary, false, false),
+        "adx6_mul" => mont_dispatch::<Adx6MulKernel>(x, y, k, a, Binary, false, false),
+        // Interleaved (m hoisted) asm kernels at 4 and 6 limbs.
+        "adx_il" => mont_dispatch::<AdxIlKernel>(x, y, k, a, Binary, false, false),
+        // Quotient-pipelined asm kernels at 4 and 6 limbs.
+        "adx_qp" => mont_dispatch::<AdxQpKernel>(x, y, k, a, Binary, false, false),
+        // Two-word Montgomery reduction asm kernels at 4 and 6 limbs.
+        "adx_tw" => mont_dispatch::<AdxTwKernel>(x, y, k, a, Binary, false, false),
+        // AVX-512 IFMA single-product kernel at 4 and 6 limbs (52-bit limbs).
+        #[cfg(target_arch = "x86_64")]
+        "ifma1" => {
+            if !super::mont_ifma::has_ifma() {
+                return None;
+            }
+            mont_dispatch::<super::mont_ifma::IfmaKernel>(x, y, k, a, Binary, false, false)
+        }
+        "adx" => mont_dispatch::<AdxKernel>(x, y, k, a, Binary, false, false),
+        "adx_sqr" => mont_dispatch::<AdxSqrKernel>(x, y, k, a, Binary, false, false),
+        "mulx" => mont_dispatch::<MulxKernel>(x, y, k, a, Binary, false, false),
+        "adx_wnaf" => {
+            let w = if x.modulus.bits().div_ceil(64) <= 3 {
+                4
+            } else {
+                5
+            };
+            mont_dispatch::<AdxKernel>(x, y, k, a, Wnaf(w), true, false)
+        }
+        _ => None,
+    }
+}
+
+/// Field-kernel latency probe for the multiplication ablation: runs
+/// `iters` dependent operations `acc ← op(acc, b)` mod `p` and returns
+/// nanoseconds per operation and the final residue (so the work cannot be
+/// elided).  `op` is `cios_mul`, `adx_mul` / `adx6_mul` (inline-asm ADX
+/// product, 4 / 6 limbs only), `adx_il_mul` / `adx_qp_mul` (interleaved /
+/// quotient-pipelined asm, 4 and 6 limbs), `mulx_mul`, `cios_sqr` (CIOS `a·a`), `sqr`
+/// (dedicated squaring), `karatsuba_mul`, `sos_mul` (schoolbook product
+/// then separate reduction), `inv_bingcd` / `inv_fermat` (one inversion),
+/// or `biguint_mul` (`num-bigint` `a·b mod p`).  Benchmark use only; `None` for an unknown op or width.
+#[doc(hidden)]
+pub fn field_kernel_probe(
+    op: &str,
+    p: &BigUint,
+    a: &BigUint,
+    b: &BigUint,
+    iters: u64,
+) -> Option<(f64, BigUint)> {
+    fn run<const N: usize>(
+        op: &str,
+        p: &BigUint,
+        a: &BigUint,
+        b: &BigUint,
+        iters: u64,
+    ) -> Option<(f64, BigUint)> {
+        let ctx = Mont::<N>::new(p)?;
+        let mut acc = ctx.enter(a)?;
+        let bm = ctx.enter(b)?;
+        #[cfg(target_arch = "x86_64")]
+        if matches!(op, "ifma1_mul" | "ifma8_mul" | "adx8_mul") {
+            let (ns, check) = super::mont_ifma::probe(op, &ctx, &acc, &bm, iters)?;
+            std::hint::black_box(check);
+            return Some((ns, ctx.leave(&acc)));
+        }
+        let t0 = std::time::Instant::now();
+        match op {
+            "cios_mul" => (0..iters).for_each(|_| acc = ctx.mul(std::hint::black_box(&acc), &bm)),
+            "cios_sqr" => (0..iters).for_each(|_| acc = ctx.mul(std::hint::black_box(&acc), &acc)),
+            "sqr" => (0..iters).for_each(|_| acc = ctx.sqr(std::hint::black_box(&acc))),
+            "karatsuba_mul" => {
+                (0..iters).for_each(|_| acc = ctx.mul_karatsuba(std::hint::black_box(&acc), &bm))
+            }
+            "adx_mul" => {
+                ctx.mul_adx4(&acc, &bm)?;
+                (0..iters)
+                    .for_each(|_| acc = ctx.mul_adx4(std::hint::black_box(&acc), &bm).unwrap())
+            }
+            "adx_tw_mul" => {
+                ctx.mul_adx_tw(&acc, &bm)?;
+                (0..iters)
+                    .for_each(|_| acc = ctx.mul_adx_tw(std::hint::black_box(&acc), &bm).unwrap())
+            }
+            "adx_qp_mul" => {
+                ctx.mul_adx_qp(&acc, &bm)?;
+                (0..iters)
+                    .for_each(|_| acc = ctx.mul_adx_qp(std::hint::black_box(&acc), &bm).unwrap())
+            }
+            "adx_il_mul" => {
+                ctx.mul_adx_il(&acc, &bm)?;
+                (0..iters)
+                    .for_each(|_| acc = ctx.mul_adx_il(std::hint::black_box(&acc), &bm).unwrap())
+            }
+            "adx6_mul" => {
+                ctx.mul_adx6(&acc, &bm)?;
+                (0..iters)
+                    .for_each(|_| acc = ctx.mul_adx6(std::hint::black_box(&acc), &bm).unwrap())
+            }
+            "mulx_mul" => {
+                if !super::mont_vt::has_adx() {
+                    return None;
+                }
+                #[cfg(target_arch = "x86_64")]
+                (0..iters).for_each(|_| {
+                    // SAFETY: has_adx() checked above.
+                    acc = unsafe { ctx.mul_mulx(std::hint::black_box(&acc), &bm) }
+                })
+            }
+            "sos_mul" => (0..iters)
+                .for_each(|_| acc = ctx.redc(Mont::<N>::mul_wide(std::hint::black_box(&acc), &bm))),
+            "inv_bingcd" => (0..iters)
+                .for_each(|_| acc = ctx.inv_bingcd(std::hint::black_box(&acc)).unwrap_or(bm)),
+            "inv_fermat" => {
+                let e = p - 2u32;
+                (0..iters)
+                    .for_each(|_| acc = ctx.pow_k::<SqrKernel>(std::hint::black_box(&acc), &e))
+            }
+            _ => return None,
+        }
+        let ns = t0.elapsed().as_nanos() as f64 / iters as f64;
+        Some((ns, ctx.leave(&acc)))
+    }
+    if op == "biguint_mul" {
+        let mut acc = a.clone();
+        let t0 = std::time::Instant::now();
+        for _ in 0..iters {
+            acc = (std::hint::black_box(&acc) * b) % p;
+        }
+        return Some((t0.elapsed().as_nanos() as f64 / iters as f64, acc));
+    }
+    match p.bits().div_ceil(64) {
+        2 => run::<2>(op, p, a, b, iters),
+        3 => run::<3>(op, p, a, b, iters),
+        4 => run::<4>(op, p, a, b, iters),
+        5 => run::<5>(op, p, a, b, iters),
+        6 => run::<6>(op, p, a, b, iters),
+        7 => run::<7>(op, p, a, b, iters),
+        8 => run::<8>(op, p, a, b, iters),
+        9 => run::<9>(op, p, a, b, iters),
+        _ => None,
+    }
+}
+
+/// The `num-bigint` Jacobian double-and-add of [`Point::scalar_mul`].
+fn biguint_scalar_mul(x: &FieldElement, y: &FieldElement, k: &BigUint, a: &FieldElement) -> Point {
+    let mut acc: Option<Jacobian> = None;
+    for i in (0..k.bits()).rev() {
+        if let Some(j) = &acc {
+            acc = j.double(a);
+        }
+        if k.bit(i) {
+            acc = match &acc {
+                None => Some(Jacobian::from_affine(x, y)),
+                Some(j) => j.add_affine(x, y, a),
+            };
+        }
+    }
+    match acc {
+        None => Point::Infinity,
+        Some(j) => j.to_affine(),
+    }
 }
 
 /// A point on a Weierstrass curve, either the identity (point at infinity)
@@ -208,9 +520,17 @@ impl Point {
     ///
     /// When `p` fits a word the same Jacobian ladder runs on word
     /// arithmetic and inverts once at the end with the word Euclid of
-    /// [`FieldElement::inv_vartime`]; otherwise this is `scalar_mul`
-    /// itself, whose one constant-time inversion is a small part of a
-    /// multi-word ladder.  For the set-up multiplications of the
+    /// [`FieldElement::inv_vartime`].  On P-256 and secp256k1 this is
+    /// `scalar_mul`'s specialised ladder.  On another multi-word `p` that
+    /// passes Miller–Rabin (cached per thread) the fixed-width Montgomery
+    /// path runs a width-4 (≤ 3 limbs) or width-5
+    /// NAF with its odd multiples made affine through the curve
+    /// isomorphism scaled by `Z(2P)` and one batch inversion, and inverts
+    /// by the fixed-width binary extended GCD (falling back to the Fermat
+    /// power where that finds no inverse, as `inv_vartime` does); where
+    /// the table meets the identity or a non-unit it keeps `scalar_mul`'s
+    /// binary ladder.  A composite multi-word modulus runs `scalar_mul`
+    /// itself, so there the result is exactly `scalar_mul`'s.  For the set-up multiplications of the
     /// cryptanalysis walks and searches (walker starts, subgroup
     /// projections, verification of a recovered log).
     pub fn scalar_mul_vartime(&self, k: &BigUint, a: &FieldElement) -> Point {
@@ -252,7 +572,7 @@ impl Point {
                 }
             }
         }
-        self.scalar_mul(k, a)
+        self.scalar_mul_impl(k, a, true)
     }
 
     /// `k·self + l·other` in **variable time**, for public points and
@@ -424,7 +744,44 @@ impl Point {
     /// double-and-add over [`Point::add`] and [`Point::double`] returns,
     /// including its identity and `2P = O` cases, because the two agree
     /// wherever the affine formulas are defined.
+    /// `ks[i]·points[i]` for many points on one curve (`y² = x³ + a·x + b`
+    /// over `a`'s modulus), equal to calling [`scalar_mul`](Self::scalar_mul)
+    /// on each.  On CPUs with AVX-512 IFMA and moduli below `2^414` it runs
+    /// eight scalar multiplications at once, one per vector lane
+    /// (`ecc::ifma_batch`: 52-bit limbs, fixed 4-bit windows, Jacobian
+    /// coordinates, one batch inversion per eight); lanes that hit an
+    /// exceptional case of the formulas (`Q = ±T`, 2-torsion) are
+    /// recomputed with `scalar_mul`.  Otherwise it is `scalar_mul` per
+    /// point.  Variable time.
+    ///
+    /// # Panics
+    /// If `points` and `ks` differ in length.
+    pub fn scalar_mul_batch(points: &[Point], ks: &[BigUint], a: &FieldElement) -> Vec<Point> {
+        assert_eq!(
+            points.len(),
+            ks.len(),
+            "scalar_mul_batch: points and scalars differ in length"
+        );
+        #[cfg(target_arch = "x86_64")]
+        if let Some(out) = super::ifma_batch::scalar_mul_batch(points, ks, a) {
+            return out;
+        }
+        points
+            .iter()
+            .zip(ks)
+            .map(|(p, k)| p.scalar_mul(k, a))
+            .collect()
+    }
+
     pub fn scalar_mul(&self, k: &BigUint, a: &FieldElement) -> Point {
+        self.scalar_mul_impl(k, a, false)
+    }
+
+    /// [`scalar_mul`](Self::scalar_mul), or with `prime_vartime` the
+    /// multi-word Montgomery path of
+    /// [`scalar_mul_vartime`](Self::scalar_mul_vartime): width-`w` NAF
+    /// and binary-GCD inversion, exact over a prime field.
+    fn scalar_mul_impl(&self, k: &BigUint, a: &FieldElement, prime_vartime: bool) -> Point {
         let (x, y) = match self {
             Point::Infinity => return Point::Infinity,
             Point::Affine { x, y } => (x, y),
@@ -453,33 +810,38 @@ impl Point {
         // Fixed-width Montgomery Jacobian (mont_vt): fills the gap between
         // the single-word path and the specialised P-256/secp ladders.
         // Opt out with `IC_MONT_VT=0` for A/B against the BigUint ladder.
+        // Exact limb widths (5..8 limbs no longer pad to 9; 2026-11-25).
         let limbs = x.modulus.bits().div_ceil(64);
+        if prime_vartime
+            && limbs >= 2
+            && std::env::var("IC_MONT_VT").as_deref() != Ok("0")
+            && modulus_is_prime_cached(&x.modulus)
+        {
+            let w = if limbs <= 3 { 4 } else { 5 };
+            let fast = if super::mont_vt::has_adx() {
+                mont_dispatch::<ProdAdxKernel>(x, y, k, a, MontLadder::Wnaf(w), true, false)
+            } else {
+                mont_dispatch::<ProdKernel>(x, y, k, a, MontLadder::Wnaf(w), true, false)
+            };
+            if let Some(pt) = fast {
+                return pt;
+            }
+        }
         let mont = match limbs {
             2 => mont_scalar_mul_vt::<2>(x, y, k, a),
             3 => mont_scalar_mul_vt::<3>(x, y, k, a),
             4 => mont_scalar_mul_vt::<4>(x, y, k, a),
-            5..=9 => mont_scalar_mul_vt::<9>(x, y, k, a),
+            5 => mont_scalar_mul_vt::<5>(x, y, k, a),
+            6 => mont_scalar_mul_vt::<6>(x, y, k, a),
+            7 => mont_scalar_mul_vt::<7>(x, y, k, a),
+            8 => mont_scalar_mul_vt::<8>(x, y, k, a),
+            9 => mont_scalar_mul_vt::<9>(x, y, k, a),
             _ => None,
         };
         if let Some(pt) = mont {
             return pt;
         }
-        let mut acc: Option<Jacobian> = None;
-        for i in (0..k.bits()).rev() {
-            if let Some(j) = &acc {
-                acc = j.double(a);
-            }
-            if k.bit(i) {
-                acc = match &acc {
-                    None => Some(Jacobian::from_affine(x, y)),
-                    Some(j) => j.add_affine(x, y, a),
-                };
-            }
-        }
-        match acc {
-            None => Point::Infinity,
-            Some(j) => j.to_affine(),
-        }
+        biguint_scalar_mul(x, y, k, a)
     }
 
     /// Scalar multiplication kP using the Montgomery ladder, processing
@@ -1801,6 +2163,120 @@ mod vartime_differential {
                     g.linear_dlog_vartime(&t, bound, &a),
                     linear_dlog_reference(&g, &t, bound, &a),
                     "p={p} g={g:?} t={t:?} bound={bound}"
+                );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod mont_kernel_arms {
+    use super::*;
+    use num_bigint::RandBigInt;
+    use rand::{rngs::StdRng, SeedableRng};
+
+    fn two(e: u32) -> BigUint {
+        BigUint::from(1u8) << e
+    }
+
+    const ARMS: [&str; 19] = [
+        "ifma1",
+        "adx_tw",
+        "adx_qp",
+        "adx_il",
+        "adx6",
+        "adx6_mul",
+        "adx",
+        "adx_sqr",
+        "mulx",
+        "adx_wnaf",
+        "tuned",
+        "tuned_wnaf",
+        "pad9_cios",
+        "cios",
+        "sqr",
+        "karatsuba",
+        "sqr_bingcd",
+        "sqr_wnaf4",
+        "sqr_wnaf5",
+    ];
+
+    /// Every ablation arm and the production `scalar_mul` return the
+    /// `num-bigint` ladder's point on primes of 2..=9 limbs, for edge and
+    /// random scalars and random curves through a random point.
+    #[test]
+    fn arms_match_biguint_ladder() {
+        let primes = [
+            two(127) - 1u32,
+            two(192) - two(64) - 1u32,
+            two(255) - 19u32,
+            two(320) - 197u32,
+            two(384) - two(128) - two(96) + two(32) - 1u32,
+            two(448) - two(224) - 1u32,
+            two(512) - 569u32,
+            two(521) - 1u32,
+        ];
+        let mut rng = StdRng::seed_from_u64(0x6172_6d73);
+        for p in &primes {
+            assert!(
+                crate::ecc::endo_generic_chain_set::is_probable_prime(p),
+                "{p}"
+            );
+            let a = FieldElement::new(rng.gen_biguint_below(p), p.clone());
+            let base = Point::Affine {
+                x: FieldElement::new(rng.gen_biguint_below(p), p.clone()),
+                y: FieldElement::new(rng.gen_biguint_below(p), p.clone()),
+            };
+            let mut ks: Vec<BigUint> = (0u32..20).map(BigUint::from).collect();
+            ks.push(p - 1u32);
+            ks.push(two(p.bits() as u32) - 1u32);
+            for _ in 0..6 {
+                ks.push(rng.gen_biguint(p.bits()));
+            }
+            for k in &ks {
+                let want = biguint_scalar_mul(
+                    match &base {
+                        Point::Affine { x, .. } => x,
+                        _ => unreachable!(),
+                    },
+                    match &base {
+                        Point::Affine { y, .. } => y,
+                        _ => unreachable!(),
+                    },
+                    k,
+                    &a,
+                );
+                assert_eq!(base.scalar_mul(k, &a), want, "production p={p} k={k}");
+                assert_eq!(base.scalar_mul_vartime(k, &a), want, "vartime p={p} k={k}");
+                for arm in ARMS {
+                    assert_eq!(
+                        scalar_mul_arm(arm, &base, k, &a).unwrap(),
+                        want,
+                        "{arm} p={p} k={k}"
+                    );
+                }
+            }
+        }
+    }
+
+    /// A 2-torsion base (`y = 0`): the wNAF table's `2P` is the identity,
+    /// so wNAF declines and the binary ladder answers; every arm agrees.
+    #[test]
+    fn arms_handle_two_torsion() {
+        let p = two(255) - 19u32;
+        let base = Point::Affine {
+            x: FieldElement::new(BigUint::from(5u8), p.clone()),
+            y: FieldElement::new(BigUint::from(0u8), p.clone()),
+        };
+        let a = FieldElement::new(BigUint::from(7u8), p.clone());
+        for k in 0u32..12 {
+            let k = BigUint::from(k);
+            let want = scalar_mul_arm("biguint", &base, &k, &a).unwrap();
+            for arm in ARMS {
+                assert_eq!(
+                    scalar_mul_arm(arm, &base, &k, &a).unwrap(),
+                    want,
+                    "{arm} k={k}"
                 );
             }
         }

@@ -11,13 +11,17 @@ collection, independence, linear algebra, and recovery. See
 
 ## Implementation
 
-The existing Rust PKM/tower solver now accepts opt-in `layout=blocks|levels`,
-`charts=affine|all`, and `tree=left|balanced`. All-chart Kummer chains support
-three or four summands; balanced trees require four. Legacy defaults remain
-affine and use the original layout. Each projective intermediate has a finite
-or infinity chart. A target is refuted only if every chart refutes; otherwise
-the existing exact grid extraction and curve sign-lift remain separately
-counted. A hybrid result must not be described as pure F4 extraction.
+**Current-main correction (2026-11-28).** The registered driver requests
+`layout=blocks|levels`, `charts=all`, and `tree=left|balanced`, but the
+current `pkm-semaev` oracle does not implement these options. It implements
+`mode=projective` only for three summands; its default for four summands is
+the affine left chain. The unsupported options were previously ignored, so
+the registered driver could label a default-chain run as projective,
+level-major, or balanced. PR #5468 makes the oracle reject those options
+and makes the study fail before writing output. The planned all-chart
+four-summand comparison remains unimplemented and unmeasured. The
+independent `research/projective_chain_sweep_20261128` finite diagnostic
+checks projective root propagation, not this F4 study.
 
 The native `ecbench retained-chain-study` command writes flushed JSONL,
 equation templates, binary/system hashes, a flow summary, and an HTML table.
@@ -32,8 +36,10 @@ The panel stops at four summands and cannot establish an asymptotic bound.
 
 ## Review and execution
 
-- Native command: `ecbench retained-chain-study --phase probe --out NEW_DIR`
-  or `--phase pipeline`. Use a fresh directory; no experiment has run here.
+- Planned native command: `ecbench retained-chain-study --phase probe --out NEW_DIR`
+  or `--phase pipeline`. Both now stop at preflight until the requested
+  chart/layout/tree options are implemented and tested; no valid experiment
+  has run here.
 - L2 specs: [pipeline-m3.json](pipeline-m3.json) and
   [pipeline-m4.json](pipeline-m4.json), with matched rho and A/A controls.
 - [RUNBOOK.md](RUNBOOK.md) records source/image binding, submission and

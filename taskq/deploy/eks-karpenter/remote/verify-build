@@ -17,3 +17,14 @@ jq -e --arg pod "$pod" --slurpfile request "$request" '
 if jq -e '.job|has("spec")' "$request" >/dev/null; then
   jq -e --slurpfile request "$request" '.==$request[0].job.spec' "$artifacts/input-spec.json" >/dev/null
 fi
+if jq -e 'any(.job.spec.arms[]?; .method.id=="rho.ghs_plane_strong_v2")' "$request" >/dev/null; then
+  contract="$artifacts/ghs-v2-measurement-contract.json"
+  [[ -f "$contract" && ! -L "$contract" ]]
+  contract_sha=$(sha256sum "$contract" | cut -d' ' -f1)
+  [[ "$contract_sha" == 5a53130b70ab17ce00e27714446cde8ebd787665feb89b785d24f9b95f6eed81 ]]
+  [[ "$contract_sha" == "$(jq -r .ghs_v2_measurement_contract_sha256 "$artifacts/build-info.json")" ]]
+  jq -e '.identity.schema=="ghs.matched-frontier.measurement-contract/v1"
+    and .accounting.method_id=="rho.ghs_plane_strong_v2"
+    and .admission.measurement_authorized_by_contract==false
+    and .admission.leaderboard_authorized_by_contract==false' "$contract" >/dev/null
+fi

@@ -1,0 +1,32 @@
+{
+  "schema": "prime31.selector-git-custody-arm-decision/v1",
+  "decided_at_utc": "2026-11-29T17:40:58Z",
+  "arm": "native-cnf-priority",
+  "base_size": 4,
+  "rows": [
+    {
+      "case_id": "prime31-w8-b4-planted-00",
+      "status": "timeout",
+      "disposition": "timeout_unknown",
+      "elapsed_seconds": 900.07,
+      "summary_sha256": "2d5e1b3b219a71ade7e197be48b170f649fccc3db834aa51930f48506697021e"
+    },
+    {
+      "case_id": "prime31-w8-b4-natural-00",
+      "status": "timeout",
+      "disposition": "timeout_unknown",
+      "elapsed_seconds": 900.03,
+      "summary_sha256": "8509a7782cdf3c58a77335e21044e92767c4cac9789b7b61f8ed096f48f51738"
+    }
+  ],
+  "stop_rule": "stop an arm after two consecutive rung timeouts or one OOM",
+  "stop_rule_triggered": true,
+  "larger_rungs_authorized": false,
+  "same_row_retries_authorized": false,
+  "conclusion": "native-CNF priority is exhausted at B4 under the frozen resource limits",
+  "scope_limit": "timeouts do not decide satisfiability and do not refute other encodings or SAT/XOR backends",
+  "next_arm": "native-xnf-priority",
+  "registered": false,
+  "checkpoint_s3_admitted": false,
+  "pcc": "unverified"
+}

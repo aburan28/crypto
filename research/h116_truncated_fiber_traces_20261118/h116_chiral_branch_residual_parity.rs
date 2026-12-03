@@ -17,6 +17,15 @@ mod frozen {
         const KUMMER_FEATURES: usize = 2 * TRACE_FEATURES;
         const ORBIT_PREDICATES_PER_FIBER: usize = 3;
         const ORBIT_FEATURES: usize = ORBIT_PREDICATES_PER_FIBER * KUMMER_FEATURES;
+        const SECOND_LIFT_CYCLE_LENGTHS: usize = 5;
+        const SECOND_LIFT_BITS_PER_FIBER: usize = 15;
+        const SECOND_LIFT_FEATURES: usize =
+            SECOND_LIFT_BITS_PER_FIBER * KUMMER_FEATURES;
+        const LIFT_TREE_PARENT_PROFILES: usize = 2;
+        const LIFT_TREE_PARENT_PROFILE_BITS: usize = 18;
+        const LIFT_TREE_BITS_PER_FIBER: usize =
+            LIFT_TREE_PARENT_PROFILES * LIFT_TREE_PARENT_PROFILE_BITS;
+        const LIFT_TREE_FEATURES: usize = LIFT_TREE_BITS_PER_FIBER * KUMMER_FEATURES;
         const TRACE_PAIRS: [(usize, usize); TRACE_FEATURES] =
             [(0, 2), (1, 3), (4, 6), (5, 7)];
         const TARGETS: usize = 1520;
@@ -43,6 +52,22 @@ mod frozen {
             invariant_bits: [i8; INVARIANT_FEATURES],
             kummer_bits: [i8; KUMMER_FEATURES],
             orbit_bits: [i8; ORBIT_FEATURES],
+            second_lift_bits: [i8; SECOND_LIFT_FEATURES],
+            lift_tree_bits: [i8; LIFT_TREE_FEATURES],
+        }
+
+        #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+        struct LiftTreeParentProfile {
+            parent_x_degree: u8,
+            parent_y_square: bool,
+            child_cycle_counts: [u8; SECOND_LIFT_CYCLE_LENGTHS],
+        }
+
+        #[derive(Clone, Debug, Eq, PartialEq)]
+        struct SecondLiftCycleData {
+            cycle_counts: [u8; SECOND_LIFT_CYCLE_LENGTHS],
+            factor_degrees: Vec<usize>,
+            parent_profiles: Vec<LiftTreeParentProfile>,
         }
 
         struct Rule {
@@ -62,6 +87,18 @@ mod frozen {
             coverage: usize,
             matches: usize,
             statistic: (u128, u128),
+        }
+
+        struct BinaryPanelSummary {
+            selected_feature: usize,
+            selected_polarity: u8,
+            coverage: usize,
+            matches: usize,
+            statistic: (u128, u128),
+            total_exact_rules: usize,
+            covered_exact_rules: usize,
+            exceedances: usize,
+            per_curve: Vec<String>,
         }
 
         struct TraceRule {
@@ -247,6 +284,125 @@ mod frozen {
                 value ^= second_bit as u8;
             }
             value
+        }
+
+        fn second_lift_prediction(target: &Target, feature: usize, polarity: u8) -> u8 {
+            let bit = target.second_lift_bits[feature];
+            if bit < 0 {
+                3
+            } else {
+                polarity ^ bit as u8
+            }
+        }
+
+        fn lift_tree_prediction(target: &Target, feature: usize, polarity: u8) -> u8 {
+            let bit = target.lift_tree_bits[feature];
+            if bit < 0 {
+                3
+            } else {
+                polarity ^ bit as u8
+            }
+        }
+
+        fn evaluate_binary_feature_panel(
+            targets: &[Target],
+            rows: &BTreeMap<String, Vec<usize>>,
+            labels: &[u8],
+            feature_count: usize,
+            predictor: fn(&Target, usize, u8) -> u8,
+            shuffle_seed: u64,
+        ) -> Result<BinaryPanelSummary, String> {
+            let mut rules = Vec::with_capacity(2 * feature_count);
+            for feature in 0..feature_count {
+                for polarity in 0..=1_u8 {
+                    let predictions: Vec<u8> = targets
+                        .iter()
+                        .map(|target| predictor(target, feature, polarity))
+                        .collect();
+                    let (coverage, matches) = score(&predictions, labels);
+                    rules.push(ResultantRule {
+                        first: feature,
+                        second: None,
+                        polarity,
+                        predictions,
+                        coverage,
+                        matches,
+                        statistic: statistic(matches, coverage),
+                    });
+                }
+            }
+            if rules.len() != 2 * feature_count {
+                return Err("binary feature-panel rule census failed".to_string());
+            }
+            let selected_index = (0..rules.len())
+                .max_by(|&left, &right| {
+                    compare_ratio(rules[left].statistic, rules[right].statistic)
+                        .then_with(|| rules[right].first.cmp(&rules[left].first))
+                        .then_with(|| rules[right].polarity.cmp(&rules[left].polarity))
+                })
+                .ok_or("binary feature panel has no rules")?;
+            let selected = &rules[selected_index];
+            let total_exact_rules = rules
+                .iter()
+                .filter(|rule| rule.coverage == TARGETS && rule.matches == TARGETS)
+                .count();
+            let covered_exact_rules = rules
+                .iter()
+                .filter(|rule| rule.coverage > 0 && rule.matches == rule.coverage)
+                .count();
+
+            let mut exceedances = 0_usize;
+            for replicate in 0..REPLICATES {
+                let mut shuffled = vec![0_u8; TARGETS];
+                for (slug, indices) in rows {
+                    let mut values: Vec<u8> =
+                        indices.iter().map(|&index| labels[index]).collect();
+                    let mut seed = shuffle_seed
+                        ^ (replicate as u64 + 1).wrapping_mul(0x9e3779b97f4a7c15)
+                        ^ slug.bytes().map(u64::from).sum::<u64>();
+                    shuffle(&mut values, &mut seed);
+                    for (&index, value) in indices.iter().zip(values) {
+                        shuffled[index] = value;
+                    }
+                }
+                let mut maximum = (0_u128, 1_u128);
+                for rule in &rules {
+                    let (_, matches) = score(&rule.predictions, &shuffled);
+                    let candidate = statistic(matches, rule.coverage);
+                    if compare_ratio(candidate, maximum) == Ordering::Greater {
+                        maximum = candidate;
+                    }
+                }
+                exceedances += usize::from(
+                    compare_ratio(maximum, selected.statistic) != Ordering::Less,
+                );
+            }
+
+            let mut per_curve = Vec::new();
+            for (slug, indices) in rows {
+                let predictions: Vec<u8> = indices
+                    .iter()
+                    .map(|&index| selected.predictions[index])
+                    .collect();
+                let curve_labels: Vec<u8> =
+                    indices.iter().map(|&index| labels[index]).collect();
+                let (coverage, matches) = score(&predictions, &curve_labels);
+                per_curve.push(format!(
+                    "{{\"slug\":\"{slug}\",\"targets\":{},\"coverage\":{coverage},\"matches\":{matches}}}",
+                    indices.len()
+                ));
+            }
+            Ok(BinaryPanelSummary {
+                selected_feature: selected.first,
+                selected_polarity: selected.polarity,
+                coverage: selected.coverage,
+                matches: selected.matches,
+                statistic: selected.statistic,
+                total_exact_rules,
+                covered_exact_rules,
+                exceedances,
+                per_curve,
+            })
         }
 
         fn resultant_pair_index(mut left: usize, mut right: usize) -> usize {
@@ -540,12 +696,727 @@ mod frozen {
             Ok((enumerated_halves != 0, affine_points))
         }
 
+        fn deterministic_quadratic_nonresidue(field: &Field) -> Result<Felt, String> {
+            for index in 2..field.q {
+                let candidate = field.from_index(index);
+                if field.pow(candidate, (field.q - 1) / 2) == field.neg(field.one()) {
+                    return Ok(candidate);
+                }
+            }
+            Err("quadratic nonresidue not found".to_string())
+        }
+
+        fn sqrt_with_nonresidue(
+            field: &Field,
+            value: Felt,
+            nonresidue: Felt,
+        ) -> Result<Option<Felt>, String> {
+            if value == field.zero() {
+                return Ok(Some(value));
+            }
+            if field.pow(value, (field.q - 1) / 2) != field.one() {
+                return Ok(None);
+            }
+            let mut odd = field.q - 1;
+            let mut twos = 0_u32;
+            while odd % 2 == 0 {
+                odd /= 2;
+                twos += 1;
+            }
+            if twos == 1 {
+                return Ok(Some(field.pow(value, (field.q + 1) / 4)));
+            }
+            if field.pow(nonresidue, (field.q - 1) / 2) != field.neg(field.one()) {
+                return Err("cached element is not a quadratic nonresidue".to_string());
+            }
+            let mut c = field.pow(nonresidue, odd);
+            let mut x = field.pow(value, (odd + 1) / 2);
+            let mut t = field.pow(value, odd);
+            let mut m = twos;
+            while t != field.one() {
+                let mut i = 1_u32;
+                let mut probe = field.square(t);
+                while i < m && probe != field.one() {
+                    probe = field.square(probe);
+                    i += 1;
+                }
+                if i == m {
+                    return Err("Tonelli-Shanks invariant failure".to_string());
+                }
+                let exponent = 1_u64 << (m - i - 1);
+                let b = field.pow(c, exponent);
+                let b2 = field.square(b);
+                x = field.mul(x, b);
+                t = field.mul(t, b2);
+                c = b2;
+                m = i;
+            }
+            Ok(Some(x))
+        }
+
+        fn poly_trim(poly: &mut Vec<u64>, p: u64) {
+            for coefficient in poly.iter_mut() {
+                *coefficient %= p;
+            }
+            while poly.len() > 1 && poly.last() == Some(&0) {
+                poly.pop();
+            }
+            if poly.is_empty() {
+                poly.push(0);
+            }
+        }
+
+        fn poly_degree(poly: &[u64]) -> usize {
+            poly.len().saturating_sub(1)
+        }
+
+        fn poly_add(left: &[u64], right: &[u64], p: u64) -> Vec<u64> {
+            let mut sum = vec![0_u64; left.len().max(right.len())];
+            for (index, coefficient) in sum.iter_mut().enumerate() {
+                *coefficient = residue(
+                    i128::from(left.get(index).copied().unwrap_or(0))
+                        + i128::from(right.get(index).copied().unwrap_or(0)),
+                    p,
+                );
+            }
+            poly_trim(&mut sum, p);
+            sum
+        }
+
+        fn poly_sub(left: &[u64], right: &[u64], p: u64) -> Vec<u64> {
+            let mut difference = vec![0_u64; left.len().max(right.len())];
+            for (index, coefficient) in difference.iter_mut().enumerate() {
+                *coefficient = residue(
+                    i128::from(left.get(index).copied().unwrap_or(0))
+                        - i128::from(right.get(index).copied().unwrap_or(0)),
+                    p,
+                );
+            }
+            poly_trim(&mut difference, p);
+            difference
+        }
+
+        fn poly_scale(poly: &[u64], scalar: u64, p: u64) -> Vec<u64> {
+            let mut scaled: Vec<u64> = poly
+                .iter()
+                .map(|&coefficient| mul_mod_u64(coefficient, scalar, p))
+                .collect();
+            poly_trim(&mut scaled, p);
+            scaled
+        }
+
+        fn poly_mul(left: &[u64], right: &[u64], p: u64) -> Vec<u64> {
+            let mut product = vec![0_u64; left.len() + right.len() - 1];
+            for (left_degree, &left_coefficient) in left.iter().enumerate() {
+                for (right_degree, &right_coefficient) in right.iter().enumerate() {
+                    let degree = left_degree + right_degree;
+                    product[degree] = residue(
+                        i128::from(product[degree])
+                            + i128::from(left_coefficient) * i128::from(right_coefficient),
+                        p,
+                    );
+                }
+            }
+            poly_trim(&mut product, p);
+            product
+        }
+
+        fn poly_div_rem(
+            dividend: &[u64],
+            divisor: &[u64],
+            p: u64,
+        ) -> Result<(Vec<u64>, Vec<u64>), String> {
+            let mut remainder = dividend.to_vec();
+            let mut normalized_divisor = divisor.to_vec();
+            poly_trim(&mut remainder, p);
+            poly_trim(&mut normalized_divisor, p);
+            if normalized_divisor == [0] {
+                return Err("polynomial division by zero".to_string());
+            }
+            if remainder.len() < normalized_divisor.len() {
+                return Ok((vec![0], remainder));
+            }
+            let inverse_leading = pow_mod_u64(
+                *normalized_divisor.last().ok_or("empty polynomial divisor")?,
+                p - 2,
+                p,
+            );
+            let mut quotient = vec![0_u64; remainder.len() - normalized_divisor.len() + 1];
+            while remainder != [0] && remainder.len() >= normalized_divisor.len() {
+                let shift = remainder.len() - normalized_divisor.len();
+                let factor = mul_mod_u64(
+                    *remainder.last().ok_or("empty polynomial remainder")?,
+                    inverse_leading,
+                    p,
+                );
+                quotient[shift] = factor;
+                for (degree, &coefficient) in normalized_divisor.iter().enumerate() {
+                    let index = shift + degree;
+                    remainder[index] = residue(
+                        i128::from(remainder[index])
+                            - i128::from(factor) * i128::from(coefficient),
+                        p,
+                    );
+                }
+                poly_trim(&mut remainder, p);
+            }
+            poly_trim(&mut quotient, p);
+            Ok((quotient, remainder))
+        }
+
+        fn poly_mod(poly: &[u64], modulus: &[u64], p: u64) -> Result<Vec<u64>, String> {
+            Ok(poly_div_rem(poly, modulus, p)?.1)
+        }
+
+        fn poly_monic(poly: &[u64], p: u64) -> Result<Vec<u64>, String> {
+            let mut normalized = poly.to_vec();
+            poly_trim(&mut normalized, p);
+            if normalized == [0] {
+                return Ok(normalized);
+            }
+            let inverse = pow_mod_u64(
+                *normalized.last().ok_or("empty polynomial")?,
+                p - 2,
+                p,
+            );
+            Ok(poly_scale(&normalized, inverse, p))
+        }
+
+        fn poly_gcd(left: &[u64], right: &[u64], p: u64) -> Result<Vec<u64>, String> {
+            let mut a = left.to_vec();
+            let mut b = right.to_vec();
+            poly_trim(&mut a, p);
+            poly_trim(&mut b, p);
+            while b != [0] {
+                let remainder = poly_mod(&a, &b, p)?;
+                a = b;
+                b = remainder;
+            }
+            poly_monic(&a, p)
+        }
+
+        fn poly_pow_mod(
+            base: &[u64],
+            mut exponent: u128,
+            modulus: &[u64],
+            p: u64,
+        ) -> Result<Vec<u64>, String> {
+            let mut accumulator = vec![1_u64];
+            let mut power = poly_mod(base, modulus, p)?;
+            while exponent != 0 {
+                if exponent & 1 == 1 {
+                    accumulator = poly_mod(&poly_mul(&accumulator, &power, p), modulus, p)?;
+                }
+                exponent >>= 1;
+                if exponent != 0 {
+                    power = poly_mod(&poly_mul(&power, &power, p), modulus, p)?;
+                }
+            }
+            Ok(accumulator)
+        }
+
+        fn poly_derivative(poly: &[u64], p: u64) -> Vec<u64> {
+            if poly.len() <= 1 {
+                return vec![0];
+            }
+            let mut derivative = vec![0_u64; poly.len() - 1];
+            for degree in 1..poly.len() {
+                derivative[degree - 1] = mul_mod_u64(poly[degree], degree as u64 % p, p);
+            }
+            poly_trim(&mut derivative, p);
+            derivative
+        }
+
+        fn poly_is_irreducible(poly: &[u64], p: u64) -> Result<bool, String> {
+            let monic = poly_monic(poly, p)?;
+            let degree = poly_degree(&monic);
+            if degree <= 1 {
+                return Ok(true);
+            }
+            if poly_gcd(&monic, &poly_derivative(&monic, p), p)? != [1] {
+                return Ok(false);
+            }
+            let x = vec![0_u64, 1];
+            let mut frobenius_x = x.clone();
+            for step in 1..=degree {
+                frobenius_x = poly_pow_mod(&frobenius_x, u128::from(p), &monic, p)?;
+                if step <= degree / 2
+                    && poly_gcd(&poly_sub(&frobenius_x, &x, p), &monic, p)? != [1]
+                {
+                    return Ok(false);
+                }
+            }
+            Ok(poly_sub(&frobenius_x, &x, p) == [0])
+        }
+
+        fn equal_degree_factor(
+            poly: &[u64],
+            factor_degree: usize,
+            p: u64,
+            state: &mut u64,
+            output: &mut Vec<Vec<u64>>,
+        ) -> Result<(), String> {
+            let monic = poly_monic(poly, p)?;
+            let degree = poly_degree(&monic);
+            if degree == factor_degree {
+                if !poly_is_irreducible(&monic, p)? {
+                    return Err("equal-degree terminal factor is reducible".to_string());
+                }
+                output.push(monic);
+                return Ok(());
+            }
+            if degree < factor_degree || degree % factor_degree != 0 {
+                return Err("invalid equal-degree factor block".to_string());
+            }
+            let field_size = (0..factor_degree)
+                .try_fold(1_u128, |value, _| value.checked_mul(u128::from(p)))
+                .ok_or("equal-degree field-size overflow")?;
+            for _ in 0..4096 {
+                let mut candidate = vec![0_u64; degree];
+                for coefficient in &mut candidate {
+                    *coefficient = splitmix64(state) % p;
+                }
+                poly_trim(&mut candidate, p);
+                if candidate == [0] {
+                    continue;
+                }
+                let direct = poly_gcd(&candidate, &monic, p)?;
+                let direct_degree = poly_degree(&direct);
+                if direct_degree > 0 && direct_degree < degree {
+                    let (quotient, remainder) = poly_div_rem(&monic, &direct, p)?;
+                    if remainder != [0] {
+                        return Err("equal-degree direct split division failed".to_string());
+                    }
+                    equal_degree_factor(&direct, factor_degree, p, state, output)?;
+                    equal_degree_factor(&quotient, factor_degree, p, state, output)?;
+                    return Ok(());
+                }
+                let powered = poly_pow_mod(&candidate, (field_size - 1) / 2, &monic, p)?;
+                let split = poly_gcd(&poly_sub(&powered, &[1], p), &monic, p)?;
+                let split_degree = poly_degree(&split);
+                if split_degree == 0 || split_degree == degree {
+                    continue;
+                }
+                let (quotient, remainder) = poly_div_rem(&monic, &split, p)?;
+                if remainder != [0] {
+                    return Err("equal-degree Cantor-Zassenhaus division failed".to_string());
+                }
+                equal_degree_factor(&split, factor_degree, p, state, output)?;
+                equal_degree_factor(&quotient, factor_degree, p, state, output)?;
+                return Ok(());
+            }
+            Err("deterministic equal-degree factor search exhausted".to_string())
+        }
+
+        fn factor_squarefree_monic(poly: &[u64], p: u64) -> Result<Vec<Vec<u64>>, String> {
+            let original = poly_monic(poly, p)?;
+            if original == [0] || *original.last().unwrap_or(&0) != 1 {
+                return Err("factorization requires a nonzero monic polynomial".to_string());
+            }
+            if poly_gcd(&original, &poly_derivative(&original, p), p)? != [1] {
+                return Err("factorization requires a squarefree polynomial".to_string());
+            }
+            let x = vec![0_u64, 1];
+            let mut remaining = original.clone();
+            let mut factors = Vec::new();
+            let mut factor_degree = 1_usize;
+            let mut state = 0x116_04f_2ad_1c7_u64 ^ p;
+            while remaining != [1] && 2 * factor_degree <= poly_degree(&remaining) {
+                let mut frobenius_x = x.clone();
+                for _ in 0..factor_degree {
+                    frobenius_x =
+                        poly_pow_mod(&frobenius_x, u128::from(p), &remaining, p)?;
+                }
+                let block = poly_gcd(&poly_sub(&frobenius_x, &x, p), &remaining, p)?;
+                if block != [1] {
+                    equal_degree_factor(
+                        &block,
+                        factor_degree,
+                        p,
+                        &mut state,
+                        &mut factors,
+                    )?;
+                    let (quotient, remainder) = poly_div_rem(&remaining, &block, p)?;
+                    if remainder != [0] {
+                        return Err("distinct-degree block division failed".to_string());
+                    }
+                    remaining = poly_monic(&quotient, p)?;
+                }
+                factor_degree += 1;
+            }
+            if remaining != [1] {
+                if !poly_is_irreducible(&remaining, p)? {
+                    return Err("remaining factor is reducible".to_string());
+                }
+                factors.push(remaining);
+            }
+            factors.sort_by(|left, right| {
+                poly_degree(left)
+                    .cmp(&poly_degree(right))
+                    .then_with(|| left.cmp(right))
+            });
+            let mut reconstructed = vec![1_u64];
+            for factor in &factors {
+                if !poly_is_irreducible(factor, p)? {
+                    return Err("factor irreducibility control failed".to_string());
+                }
+                reconstructed = poly_mul(&reconstructed, factor, p);
+            }
+            if reconstructed != original {
+                return Err("factor reconstruction control failed".to_string());
+            }
+            Ok(factors)
+        }
+
+        fn second_lift_cycle_data(
+            coefficient_a: u64,
+            coefficient_b: u64,
+            p: u64,
+        ) -> Result<SecondLiftCycleData, String> {
+            let discriminant = residue(
+                i128::from(coefficient_a).pow(2) - 4 * i128::from(coefficient_b),
+                p,
+            );
+            if coefficient_b == 0 || discriminant == 0 {
+                return Err("second-lift model is singular".to_string());
+            }
+            let x = vec![0_u64, 1];
+            let x_squared = poly_mul(&x, &x, p);
+            let curve_quadratic = poly_add(
+                &poly_add(&x_squared, &poly_scale(&x, coefficient_a, p), p),
+                &[coefficient_b],
+                p,
+            );
+            let curve_rhs = poly_mul(&x, &curve_quadratic, p);
+            let numerator = {
+                let x_squared_minus_b = poly_sub(&x_squared, &[coefficient_b], p);
+                poly_mul(&x_squared_minus_b, &x_squared_minus_b, p)
+            };
+            let denominator = poly_scale(&poly_mul(&x, &curve_quadratic, p), 4 % p, p);
+            let lift_polynomial = poly_sub(
+                &poly_mul(&numerator, &numerator, p),
+                &poly_scale(
+                    &poly_mul(&denominator, &denominator, p),
+                    coefficient_b,
+                    p,
+                ),
+                p,
+            );
+            if poly_degree(&lift_polynomial) != 8
+                || *lift_polynomial.last().unwrap_or(&0) != 1
+            {
+                return Err("second-lift polynomial degree/monicity control failed".to_string());
+            }
+            if poly_gcd(&lift_polynomial, &denominator, p)? != [1]
+                || poly_gcd(&lift_polynomial, &curve_rhs, p)? != [1]
+            {
+                return Err("second-lift denominator/two-torsion control failed".to_string());
+            }
+            if poly_gcd(
+                &lift_polynomial,
+                &poly_derivative(&lift_polynomial, p),
+                p,
+            )? != [1]
+            {
+                return Err("second-lift polynomial is not squarefree".to_string());
+            }
+
+            let factors = factor_squarefree_monic(&lift_polynomial, p)?;
+            let mut cycle_counts = [0_u8; SECOND_LIFT_CYCLE_LENGTHS];
+            let mut factor_degrees = Vec::with_capacity(factors.len());
+            let mut parent_profile_entries: Vec<(Vec<u64>, LiftTreeParentProfile)> = Vec::new();
+            for factor in &factors {
+                let degree = poly_degree(factor);
+                factor_degrees.push(degree);
+                let field_size = (0..degree)
+                    .try_fold(1_u128, |value, _| value.checked_mul(u128::from(p)))
+                    .ok_or("second-lift residue-field size overflow")?;
+                let rhs = poly_mod(&curve_rhs, factor, p)?;
+                if rhs == [0] {
+                    return Err("second-lift factor contains a two-torsion x-coordinate".to_string());
+                }
+                let character = poly_pow_mod(&rhs, (field_size - 1) / 2, factor, p)?;
+                let point_cycle_length = if character == [1] {
+                    degree
+                } else if character == [p - 1] {
+                    2 * degree
+                } else {
+                    return Err("second-lift residue-field character control failed".to_string());
+                };
+                let cycle_index = match point_cycle_length {
+                    1 => 0,
+                    2 => 1,
+                    4 => 2,
+                    8 => 3,
+                    16 => 4,
+                    _ => return Err("second-lift cycle length is not a power of two".to_string()),
+                };
+                let child_cycle_count = if character == [1] { 2 } else { 1 };
+                cycle_counts[cycle_index] += child_cycle_count;
+
+                // Retain the incidence map from this child x orbit to its
+                // first-lift parent x orbit.  This is the information erased
+                // by the flat second-lift cycle census.
+                let denominator_residue = poly_mod(&denominator, factor, p)?;
+                if denominator_residue == [0] {
+                    return Err("lift-tree parent map has zero denominator".to_string());
+                }
+                let denominator_inverse =
+                    poly_pow_mod(&denominator_residue, field_size - 2, factor, p)?;
+                let parent_x = poly_mod(
+                    &poly_mul(
+                        &poly_mod(&numerator, factor, p)?,
+                        &denominator_inverse,
+                        p,
+                    ),
+                    factor,
+                    p,
+                )?;
+                if poly_mod(&poly_mul(&parent_x, &parent_x, p), factor, p)?
+                    != poly_mod(&[coefficient_b], factor, p)?
+                {
+                    return Err("lift-tree parent x-coordinate relation failed".to_string());
+                }
+
+                let (parent_key, parent_x_degree, parent_y_square, parent_point_cycle_length) =
+                    if parent_x.len() == 1 {
+                        let parent_value = parent_x[0];
+                        let parent_rhs = residue(
+                            i128::from(parent_value)
+                                * (i128::from(parent_value).pow(2)
+                                    + i128::from(coefficient_a) * i128::from(parent_value)
+                                    + i128::from(coefficient_b)),
+                            p,
+                        );
+                        let parent_character = legendre(parent_rhs, p);
+                        if parent_character == 0 {
+                            return Err("lift-tree parent is two-torsion".to_string());
+                        }
+                        let square = parent_character == 1;
+                        (
+                            vec![residue(-i128::from(parent_value), p), 1],
+                            1_u8,
+                            square,
+                            if square { 1_usize } else { 2 },
+                        )
+                    } else {
+                        if legendre(coefficient_b, p) != -1 {
+                            return Err(
+                                "nonconstant lift-tree parent despite split parent polynomial"
+                                    .to_string(),
+                            );
+                        }
+                        let parent_key = vec![residue(-i128::from(coefficient_b), p), 0, 1];
+                        let parent_frobenius =
+                            poly_pow_mod(&parent_x, u128::from(p), factor, p)?;
+                        let parent_frobenius_squared =
+                            poly_pow_mod(&parent_frobenius, u128::from(p), factor, p)?;
+                        if parent_frobenius == parent_x || parent_frobenius_squared != parent_x {
+                            return Err("lift-tree parent Frobenius degree control failed".to_string());
+                        }
+                        let parent_variable = vec![0_u64, 1];
+                        let parent_quadratic = poly_add(
+                            &poly_add(
+                                &poly_mul(&parent_variable, &parent_variable, p),
+                                &poly_scale(&parent_variable, coefficient_a, p),
+                                p,
+                            ),
+                            &[coefficient_b],
+                            p,
+                        );
+                        let parent_rhs = poly_mod(
+                            &poly_mul(&parent_variable, &parent_quadratic, p),
+                            &parent_key,
+                            p,
+                        )?;
+                        let parent_field_size = u128::from(p) * u128::from(p);
+                        let parent_character = poly_pow_mod(
+                            &parent_rhs,
+                            (parent_field_size - 1) / 2,
+                            &parent_key,
+                            p,
+                        )?;
+                        let square = if parent_character == [1] {
+                            true
+                        } else if parent_character == [p - 1] {
+                            false
+                        } else {
+                            return Err(
+                                "lift-tree parent residue-field character failed".to_string(),
+                            );
+                        };
+                        (parent_key, 2_u8, square, if square { 2_usize } else { 4 })
+                    };
+                if point_cycle_length % parent_point_cycle_length != 0 {
+                    return Err("lift-tree child cycle does not cover its parent cycle".to_string());
+                }
+                if let Some((_, profile)) = parent_profile_entries
+                    .iter_mut()
+                    .find(|(key, _)| *key == parent_key)
+                {
+                    if profile.parent_x_degree != parent_x_degree
+                        || profile.parent_y_square != parent_y_square
+                    {
+                        return Err("lift-tree parent metadata is inconsistent".to_string());
+                    }
+                    profile.child_cycle_counts[cycle_index] += child_cycle_count;
+                } else {
+                    let mut child_cycle_counts = [0_u8; SECOND_LIFT_CYCLE_LENGTHS];
+                    child_cycle_counts[cycle_index] = child_cycle_count;
+                    parent_profile_entries.push((
+                        parent_key,
+                        LiftTreeParentProfile {
+                            parent_x_degree,
+                            parent_y_square,
+                            child_cycle_counts,
+                        },
+                    ));
+                }
+            }
+            let cycle_lengths = [1_usize, 2, 4, 8, 16];
+            let point_census: usize = cycle_counts
+                .iter()
+                .zip(cycle_lengths)
+                .map(|(&count, length)| usize::from(count) * length)
+                .sum();
+            if point_census != 16 || factor_degrees.iter().sum::<usize>() != 8 {
+                return Err("second-lift point/factor census failed".to_string());
+            }
+
+            let expected_parent_profiles = if legendre(coefficient_b, p) == 1 { 2 } else { 1 };
+            if parent_profile_entries.len() != expected_parent_profiles {
+                return Err("lift-tree parent-orbit census failed".to_string());
+            }
+            let mut reconstructed_parent_polynomial = vec![1_u64];
+            let mut reconstructed_cycle_counts = [0_u8; SECOND_LIFT_CYCLE_LENGTHS];
+            let mut parent_point_census = 0_usize;
+            for (key, profile) in &parent_profile_entries {
+                reconstructed_parent_polynomial =
+                    poly_mul(&reconstructed_parent_polynomial, key, p);
+                let parent_degree = usize::from(profile.parent_x_degree);
+                let parent_cycle_length = if profile.parent_y_square {
+                    parent_degree
+                } else {
+                    2 * parent_degree
+                };
+                let parent_cycle_count = if profile.parent_y_square { 2 } else { 1 };
+                parent_point_census += parent_cycle_count * parent_cycle_length;
+                let child_point_census: usize = profile
+                    .child_cycle_counts
+                    .iter()
+                    .zip([1_usize, 2, 4, 8, 16])
+                    .map(|(&count, length)| usize::from(count) * length)
+                    .sum();
+                if child_point_census != 8 * parent_degree {
+                    return Err("lift-tree child fiber census failed".to_string());
+                }
+                for (total, &count) in reconstructed_cycle_counts
+                    .iter_mut()
+                    .zip(&profile.child_cycle_counts)
+                {
+                    *total += count;
+                }
+            }
+            if reconstructed_parent_polynomial
+                != poly_sub(&x_squared, &[coefficient_b], p)
+                || parent_point_census != 4
+                || reconstructed_cycle_counts != cycle_counts
+            {
+                return Err("lift-tree reconstruction control failed".to_string());
+            }
+
+            for extension_degree in [1_usize, 2, 4, 8] {
+                let mut frobenius_x = x.clone();
+                for _ in 0..extension_degree {
+                    frobenius_x = poly_pow_mod(
+                        &frobenius_x,
+                        u128::from(p),
+                        &lift_polynomial,
+                        p,
+                    )?;
+                }
+                let fixed_degree = poly_degree(&poly_gcd(
+                    &lift_polynomial,
+                    &poly_sub(&frobenius_x, &x, p),
+                    p,
+                )?);
+                let predicted_degree: usize = factor_degrees
+                    .iter()
+                    .copied()
+                    .filter(|degree| extension_degree % degree == 0)
+                    .sum();
+                if fixed_degree != predicted_degree {
+                    return Err("second-lift Frobenius fixed-root control failed".to_string());
+                }
+            }
+            let mut parent_profiles: Vec<LiftTreeParentProfile> = parent_profile_entries
+                .into_iter()
+                .map(|(_, profile)| profile)
+                .collect();
+            parent_profiles.sort();
+            Ok(SecondLiftCycleData {
+                cycle_counts,
+                factor_degrees,
+                parent_profiles,
+            })
+        }
+
+        fn encode_second_lift_cycle_counts(
+            counts: [u8; SECOND_LIFT_CYCLE_LENGTHS],
+        ) -> [i8; SECOND_LIFT_BITS_PER_FIBER] {
+            let widths = [5_usize, 4, 3, 2, 1];
+            let mut bits = [0_i8; SECOND_LIFT_BITS_PER_FIBER];
+            let mut offset = 0_usize;
+            for (count, width) in counts.into_iter().zip(widths) {
+                for bit in 0..width {
+                    bits[offset + bit] = ((count >> bit) & 1) as i8;
+                }
+                offset += width;
+            }
+            bits
+        }
+
+        fn encode_lift_tree_parent_profiles(
+            profiles: &[LiftTreeParentProfile],
+        ) -> Result<[i8; LIFT_TREE_BITS_PER_FIBER], String> {
+            if profiles.is_empty() || profiles.len() > LIFT_TREE_PARENT_PROFILES {
+                return Err("lift-tree profile count is outside the frozen encoding".to_string());
+            }
+            if !profiles.windows(2).all(|window| window[0] <= window[1]) {
+                return Err("lift-tree parent profiles are not canonically sorted".to_string());
+            }
+            let widths = [5_usize, 4, 3, 2, 1];
+            let mut bits = [0_i8; LIFT_TREE_BITS_PER_FIBER];
+            for (slot, profile) in profiles.iter().enumerate() {
+                let start = slot * LIFT_TREE_PARENT_PROFILE_BITS;
+                bits[start] = 1;
+                bits[start + 1] = match profile.parent_x_degree {
+                    1 => 0,
+                    2 => 1,
+                    _ => return Err("lift-tree parent degree is not one or two".to_string()),
+                };
+                bits[start + 2] = i8::from(profile.parent_y_square);
+                let mut offset = start + 3;
+                for (&count, width) in profile.child_cycle_counts.iter().zip(widths) {
+                    for bit in 0..width {
+                        bits[offset + bit] = ((count >> bit) & 1) as i8;
+                    }
+                    offset += width;
+                }
+                if offset != start + LIFT_TREE_PARENT_PROFILE_BITS {
+                    return Err("lift-tree profile width control failed".to_string());
+                }
+            }
+            Ok(bits)
+        }
+
         fn marked_halving_orbit_type(
             coefficient_a: u64,
             coefficient_b: u64,
             p: u64,
             square_roots: &[Vec<u64>],
             extension: &Field,
+            nonresidue: Felt,
         ) -> Result<u8, String> {
             if extension.p != p || extension.d != 4 {
                 return Err("halving orbit control requires the quartic extension".to_string());
@@ -554,7 +1425,7 @@ mod frozen {
             let b = extension.from_base(coefficient_b);
             let two = extension.from_base(2);
             let three = extension.from_base(3);
-            let Some(root_b) = extension.sqrt(b)? else {
+            let Some(root_b) = sqrt_with_nonresidue(extension, b, nonresidue)? else {
                 return Err("marked kernel x-coordinate did not split over degree four".to_string());
             };
             if extension.square(root_b) != b || root_b == extension.zero() {
@@ -568,7 +1439,7 @@ mod frozen {
                     extension.add(extension.mul(x2, x), extension.mul(a, x2)),
                     extension.mul(b, x),
                 );
-                let Some(y) = extension.sqrt(rhs)? else {
+                let Some(y) = sqrt_with_nonresidue(extension, rhs, nonresidue)? else {
                     return Err("marked kernel y-coordinate did not split over degree four".to_string());
                 };
                 if y == extension.zero() || extension.square(y) != rhs {
@@ -681,14 +1552,11 @@ mod frozen {
             Ok(orbit_type)
         }
 
-        fn marked_two_isogeny_halving(
+        fn marked_two_isogeny_coefficients(
             left: BranchData,
             right: BranchData,
             p: u64,
-            trace: i64,
-            square_roots: &[Vec<u64>],
-            extension: &Field,
-        ) -> Result<([i8; 2], [u8; 2], usize), String> {
+        ) -> Result<[u64; 4], String> {
             let resultant = quadratic_resultant(left, right, p)?;
             if !left.smooth || !right.smooth || resultant == 0 {
                 return Err("marked two-isogeny requires a smooth quartic".to_string());
@@ -734,6 +1602,25 @@ mod frozen {
             {
                 return Err("marked two-isogeny coefficient identity failed".to_string());
             }
+            Ok([
+                coefficient_a,
+                coefficient_b,
+                dual_coefficient_a,
+                dual_coefficient_b,
+            ])
+        }
+
+        fn marked_two_isogeny_halving(
+            left: BranchData,
+            right: BranchData,
+            p: u64,
+            trace: i64,
+            square_roots: &[Vec<u64>],
+            extension: &Field,
+            nonresidue: Felt,
+        ) -> Result<([i8; 2], [u8; 2], usize), String> {
+            let [coefficient_a, coefficient_b, dual_coefficient_a, dual_coefficient_b] =
+                marked_two_isogeny_coefficients(left, right, p)?;
 
             let (kernel_halves, source_affine_points) = marked_kernel_halves(
                 coefficient_a,
@@ -753,6 +1640,7 @@ mod frozen {
                 p,
                 square_roots,
                 extension,
+                nonresidue,
             )?;
             let dual_orbit_type = marked_halving_orbit_type(
                 dual_coefficient_a,
@@ -760,6 +1648,7 @@ mod frozen {
                 p,
                 square_roots,
                 extension,
+                nonresidue,
             )?;
             let expected_affine_points = (p as i64 - trace) as usize;
             if source_affine_points != expected_affine_points
@@ -772,6 +1661,19 @@ mod frozen {
                 [source_orbit_type, dual_orbit_type],
                 source_affine_points + dual_affine_points,
             ))
+        }
+
+        fn marked_second_lift_cycle_data(
+            left: BranchData,
+            right: BranchData,
+            p: u64,
+        ) -> Result<[SecondLiftCycleData; 2], String> {
+            let [coefficient_a, coefficient_b, dual_coefficient_a, dual_coefficient_b] =
+                marked_two_isogeny_coefficients(left, right, p)?;
+            Ok([
+                second_lift_cycle_data(coefficient_a, coefficient_b, p)?,
+                second_lift_cycle_data(dual_coefficient_a, dual_coefficient_b, p)?,
+            ])
         }
 
         fn branch_data(
@@ -977,38 +1879,97 @@ mod frozen {
             assert_eq!(marked_kernel_halves(1, 1, 5, &square_roots)?, (true, 7));
             let quartic_modulus = first_irreducible(5, 4)?;
             let quartic_extension = Field::new(5, 4, &quartic_modulus)?;
+            let quartic_nonresidue = deterministic_quadratic_nonresidue(&quartic_extension)?;
             assert_eq!(
-                marked_halving_orbit_type(1, 1, 5, &square_roots, &quartic_extension)?,
+                marked_halving_orbit_type(
+                    1,
+                    1,
+                    5,
+                    &square_roots,
+                    &quartic_extension,
+                    quartic_nonresidue,
+                )?,
                 1
             );
+            let second_lift = second_lift_cycle_data(1, 1, 5)?;
+            assert_eq!(second_lift.factor_degrees.iter().sum::<usize>(), 8);
+            assert_eq!(
+                second_lift
+                    .cycle_counts
+                    .iter()
+                    .zip([1_usize, 2, 4, 8, 16])
+                    .map(|(&count, length)| usize::from(count) * length)
+                    .sum::<usize>(),
+                16
+            );
+            let lift_tree_encoding =
+                encode_lift_tree_parent_profiles(&second_lift.parent_profiles)?;
+            assert_eq!(lift_tree_encoding.len(), LIFT_TREE_BITS_PER_FIBER);
+            let mut lift_tree_model_controls = 0_usize;
+            for prime in [5_u64, 7, 11, 13] {
+                for coefficient_a in 0..prime {
+                    for coefficient_b in 1..prime {
+                        if residue(
+                            i128::from(coefficient_a).pow(2)
+                                - 4 * i128::from(coefficient_b),
+                            prime,
+                        ) == 0
+                        {
+                            continue;
+                        }
+                        let data =
+                            second_lift_cycle_data(coefficient_a, coefficient_b, prime)?;
+                        let encoding =
+                            encode_lift_tree_parent_profiles(&data.parent_profiles)?;
+                        assert_eq!(encoding.len(), LIFT_TREE_BITS_PER_FIBER);
+                        assert_eq!(
+                            data.parent_profiles
+                                .iter()
+                                .map(|profile| usize::from(profile.parent_x_degree))
+                                .sum::<usize>(),
+                            2
+                        );
+                        lift_tree_model_controls += 1;
+                    }
+                }
+            }
+            assert_eq!(lift_tree_model_controls, 296);
             println!(
-                "h116 chiral branch residual parity selftest: pass rules=512 resultant_rules=812 trace_rules=243 invariant_rules=512 kummer_rules=512 orbit_rules=600"
+                "h116 chiral branch residual parity selftest: pass rules=512 resultant_rules=812 trace_rules=243 invariant_rules=512 kummer_rules=512 orbit_rules=600 second_lift_rules=240 lift_tree_rules=576 lift_tree_models=296"
             );
             Ok(())
         }
 
         pub fn run(output_path: &Path) -> Result<(), String> {
-            run_with_panel(output_path, false, false, false, false, false)
+            run_with_panel(output_path, false, false, false, false, false, false, false)
         }
 
         pub fn run_resultants(output_path: &Path) -> Result<(), String> {
-            run_with_panel(output_path, true, false, false, false, false)
+            run_with_panel(output_path, true, false, false, false, false, false, false)
         }
 
         pub fn run_traces(output_path: &Path) -> Result<(), String> {
-            run_with_panel(output_path, false, true, false, false, false)
+            run_with_panel(output_path, false, true, false, false, false, false, false)
         }
 
         pub fn run_invariants(output_path: &Path) -> Result<(), String> {
-            run_with_panel(output_path, false, false, true, false, false)
+            run_with_panel(output_path, false, false, true, false, false, false, false)
         }
 
         pub fn run_kummer(output_path: &Path) -> Result<(), String> {
-            run_with_panel(output_path, false, false, false, true, false)
+            run_with_panel(output_path, false, false, false, true, false, false, false)
         }
 
         pub fn run_orbits(output_path: &Path) -> Result<(), String> {
-            run_with_panel(output_path, false, false, false, false, true)
+            run_with_panel(output_path, false, false, false, false, true, false, false)
+        }
+
+        pub fn run_second_lift(output_path: &Path) -> Result<(), String> {
+            run_with_panel(output_path, false, false, false, false, false, true, false)
+        }
+
+        pub fn run_lift_tree(output_path: &Path) -> Result<(), String> {
+            run_with_panel(output_path, false, false, false, false, false, false, true)
         }
 
         fn run_with_panel(
@@ -1018,12 +1979,16 @@ mod frozen {
             invariant_panel: bool,
             kummer_panel: bool,
             orbit_panel: bool,
+            second_lift_panel: bool,
+            lift_tree_panel: bool,
         ) -> Result<(), String> {
             if usize::from(resultant_panel)
                 + usize::from(trace_panel)
                 + usize::from(invariant_panel)
                 + usize::from(kummer_panel)
                 + usize::from(orbit_panel)
+                + usize::from(second_lift_panel)
+                + usize::from(lift_tree_panel)
                 > 1
             {
                 return Err("specialized branch panels are mutually exclusive".to_string());
@@ -1055,6 +2020,14 @@ mod frozen {
             let mut marked_two_isogeny_distinguishing_targets = 0_usize;
             let mut marked_halving_orbit_histogram = [0_usize; 4];
             let mut marked_halving_orbit_distinguishing_targets = 0_usize;
+            let mut second_lift_model_checks = 0_usize;
+            let mut second_lift_factor_degree_histogram = [0_usize; 8];
+            let mut second_lift_point_cycle_histogram =
+                [0_usize; SECOND_LIFT_CYCLE_LENGTHS];
+            let mut second_lift_distinguishing_targets = 0_usize;
+            let mut lift_tree_parent_profile_checks = 0_usize;
+            let mut lift_tree_child_incidence_checks = 0_usize;
+            let mut lift_tree_distinguishing_targets = 0_usize;
 
             for spec in CURVES {
                 let field = Field::new(spec.p, 1, &[0, 1])?;
@@ -1065,6 +2038,7 @@ mod frozen {
                 };
                 let orbit_modulus = first_irreducible(spec.p, 4)?;
                 let orbit_extension = Field::new(spec.p, 4, &orbit_modulus)?;
+                let orbit_nonresidue = deterministic_quadratic_nonresidue(&orbit_extension)?;
                 let mut square_root_counts = vec![0_u8; spec.p as usize];
                 let mut square_roots = vec![Vec::new(); spec.p as usize];
                 for y in 0..spec.p {
@@ -1168,6 +2142,8 @@ mod frozen {
                     let mut invariant_bits = [-1_i8; INVARIANT_FEATURES];
                     let mut kummer_bits = [-1_i8; KUMMER_FEATURES];
                     let mut orbit_bits = [-1_i8; ORBIT_FEATURES];
+                    let mut second_lift_bits = [-1_i8; SECOND_LIFT_FEATURES];
+                    let mut lift_tree_bits = [-1_i8; LIFT_TREE_FEATURES];
                     for (trace_feature, &(left, right)) in TRACE_PAIRS.iter().enumerate() {
                         let left_data = branch_features[left]
                             .ok_or("missing trace left branch feature")?;
@@ -1229,6 +2205,7 @@ mod frozen {
                                 trace,
                                 &square_roots,
                                 &orbit_extension,
+                                orbit_nonresidue,
                             )?;
                             kummer_bits[2 * trace_feature] = halving_bits[0];
                             kummer_bits[2 * trace_feature + 1] = halving_bits[1];
@@ -1242,6 +2219,49 @@ mod frozen {
                             }
                             marked_two_isogeny_checks += 1;
                             marked_two_isogeny_point_checks += point_checks;
+                            if second_lift_panel || lift_tree_panel {
+                                let lift_data = marked_second_lift_cycle_data(
+                                    left_data,
+                                    right_data,
+                                    spec.p,
+                                )?;
+                                for side in 0..2 {
+                                    for &degree in &lift_data[side].factor_degrees {
+                                        let histogram_index = degree
+                                            .checked_sub(1)
+                                            .ok_or("zero-degree second-lift factor")?;
+                                        let entry = second_lift_factor_degree_histogram
+                                            .get_mut(histogram_index)
+                                            .ok_or("second-lift factor degree exceeds eight")?;
+                                        *entry += 1;
+                                    }
+                                    for (entry, &count) in second_lift_point_cycle_histogram
+                                        .iter_mut()
+                                        .zip(&lift_data[side].cycle_counts)
+                                    {
+                                        *entry += usize::from(count);
+                                    }
+                                    let encoded = encode_second_lift_cycle_counts(
+                                        lift_data[side].cycle_counts,
+                                    );
+                                    let fiber = 2 * trace_feature + side;
+                                    let start = fiber * SECOND_LIFT_BITS_PER_FIBER;
+                                    second_lift_bits[start..start + SECOND_LIFT_BITS_PER_FIBER]
+                                        .copy_from_slice(&encoded);
+                                    let tree_encoded = encode_lift_tree_parent_profiles(
+                                        &lift_data[side].parent_profiles,
+                                    )?;
+                                    let tree_start = fiber * LIFT_TREE_BITS_PER_FIBER;
+                                    lift_tree_bits
+                                        [tree_start..tree_start + LIFT_TREE_BITS_PER_FIBER]
+                                        .copy_from_slice(&tree_encoded);
+                                    lift_tree_parent_profile_checks +=
+                                        lift_data[side].parent_profiles.len();
+                                    lift_tree_child_incidence_checks +=
+                                        lift_data[side].factor_degrees.len();
+                                }
+                                second_lift_model_checks += 2;
+                            }
                         }
                     }
                     let trace_distinguished = trace_residues[0] != trace_residues[1]
@@ -1252,6 +2272,12 @@ mod frozen {
                         || kummer_bits[4..6] != kummer_bits[6..8];
                     let orbit_distinguished = orbit_bits[0..6] != orbit_bits[6..12]
                         || orbit_bits[12..18] != orbit_bits[18..24];
+                    let second_lift_distinguished = second_lift_bits[0..30]
+                        != second_lift_bits[30..60]
+                        || second_lift_bits[60..90] != second_lift_bits[90..120];
+                    let lift_tree_distinguished = lift_tree_bits[0..72]
+                        != lift_tree_bits[72..144]
+                        || lift_tree_bits[144..216] != lift_tree_bits[216..288];
                     let mut resultant_distinguished = false;
                     for left in 0..FEATURES {
                         for right in (left + 1)..FEATURES {
@@ -1272,6 +2298,9 @@ mod frozen {
                         usize::from(kummer_distinguished);
                     marked_halving_orbit_distinguishing_targets +=
                         usize::from(orbit_distinguished);
+                    second_lift_distinguishing_targets +=
+                        usize::from(second_lift_distinguished);
+                    lift_tree_distinguishing_targets += usize::from(lift_tree_distinguished);
                     let index = targets.len();
                     targets.push(Target {
                         slug: spec.slug.to_string(),
@@ -1283,6 +2312,8 @@ mod frozen {
                         invariant_bits,
                         kummer_bits,
                         orbit_bits,
+                        second_lift_bits,
+                        lift_tree_bits,
                     });
                     rows.entry(spec.slug.to_string()).or_default().push(index);
                 }
@@ -1308,6 +2339,391 @@ mod frozen {
             } else {
                 targets.iter().map(|target| target.parity).collect()
             };
+            if lift_tree_panel {
+                let lift_tree_nonabstaining_features: usize = targets
+                    .iter()
+                    .map(|target| {
+                        target
+                            .lift_tree_bits
+                            .iter()
+                            .filter(|&&bit| bit >= 0)
+                            .count()
+                    })
+                    .sum();
+                let flat_nonabstaining_features: usize = targets
+                    .iter()
+                    .map(|target| {
+                        target
+                            .second_lift_bits
+                            .iter()
+                            .filter(|&&bit| bit >= 0)
+                            .count()
+                    })
+                    .sum();
+                let tree = evaluate_binary_feature_panel(
+                    &targets,
+                    &rows,
+                    &labels,
+                    LIFT_TREE_FEATURES,
+                    lift_tree_prediction,
+                    0x116_04f,
+                )?;
+                let flat = evaluate_binary_feature_panel(
+                    &targets,
+                    &rows,
+                    &labels,
+                    SECOND_LIFT_FEATURES,
+                    second_lift_prediction,
+                    0x116_04f,
+                )?;
+                if flat.selected_feature != 8
+                    || flat.selected_polarity != 0
+                    || flat.coverage != 1497
+                    || flat.matches != 773
+                    || flat.total_exact_rules != 0
+                    || flat.covered_exact_rules != 0
+                    || flat.exceedances != 3870
+                {
+                    return Err("flat second-lift control did not reproduce".to_string());
+                }
+                let tree_excess = 2_i64 * tree.matches as i64 - tree.coverage as i64;
+                let flat_excess = 2_i64 * flat.matches as i64 - flat.coverage as i64;
+                let selected_fiber = tree.selected_feature / LIFT_TREE_BITS_PER_FIBER;
+                let selected_bit_within_fiber =
+                    tree.selected_feature % LIFT_TREE_BITS_PER_FIBER;
+                let selected_parent_slot =
+                    selected_bit_within_fiber / LIFT_TREE_PARENT_PROFILE_BITS;
+                let selected_bit_within_profile =
+                    selected_bit_within_fiber % LIFT_TREE_PARENT_PROFILE_BITS;
+                let flat_selected_fiber =
+                    flat.selected_feature / SECOND_LIFT_BITS_PER_FIBER;
+                let flat_selected_bit =
+                    flat.selected_feature % SECOND_LIFT_BITS_PER_FIBER;
+                let json = format!(
+                    concat!(
+                        "{{\n  \"schema\":\"h116-chiral-parent-child-frobenius-lift-tree/v1\",\n",
+                        "  \"targets\":{},\n  \"curves\":{},\n  \"quartic_models\":{},\n",
+                        "  \"marked_fibers\":{},\n  \"parent_profiles_per_fiber\":{},\n",
+                        "  \"parent_profile_bits\":{},\n  \"lift_tree_bits_per_fiber\":{},\n",
+                        "  \"features\":{},\n  \"rules\":{},\n",
+                        "  \"flat_control_features\":{},\n  \"flat_control_rules\":{},\n",
+                        "  \"reconstruction_checks\":{},\n  \"discriminant_checks\":{},\n",
+                        "  \"resultant_checks\":{},\n  \"branch_pair_trace_checks\":{},\n",
+                        "  \"second_lift_model_checks\":{},\n",
+                        "  \"second_lift_polynomial_identity_checks\":{},\n",
+                        "  \"second_lift_squarefree_checks\":{},\n",
+                        "  \"second_lift_denominator_checks\":{},\n",
+                        "  \"second_lift_factorization_checks\":{},\n",
+                        "  \"second_lift_irreducible_factor_checks\":{},\n",
+                        "  \"second_lift_frobenius_fixed_root_checks\":{},\n",
+                        "  \"lift_tree_parent_profile_checks\":{},\n",
+                        "  \"lift_tree_child_incidence_checks\":{},\n",
+                        "  \"second_lift_factor_degree_histogram\":[{},{},{},{},{},{},{},{}],\n",
+                        "  \"second_lift_point_cycle_histogram\":[{},{},{},{},{}],\n",
+                        "  \"lift_tree_nonabstaining_features\":{},\n",
+                        "  \"flat_control_nonabstaining_features\":{},\n",
+                        "  \"lift_tree_distinguishing_targets\":{},\n",
+                        "  \"planted_control_matches\":{},\n",
+                        "  \"selected_feature\":{},\n  \"selected_fiber\":{},\n",
+                        "  \"selected_bit_within_fiber\":{},\n",
+                        "  \"selected_parent_slot\":{},\n",
+                        "  \"selected_bit_within_profile\":{},\n",
+                        "  \"selected_polarity\":{},\n  \"coverage\":{},\n  \"matches\":{},\n",
+                        "  \"binary_excess\":{},\n  \"statistic_numerator\":{},\n",
+                        "  \"statistic_denominator\":{},\n  \"total_exact_rules\":{},\n",
+                        "  \"covered_exact_rules\":{},\n  \"replicates\":{},\n",
+                        "  \"familywise_exceedances\":{},\n",
+                        "  \"familywise_empirical_p\":{:.12},\n",
+                        "  \"flat_control_selected_feature\":{},\n",
+                        "  \"flat_control_selected_fiber\":{},\n",
+                        "  \"flat_control_selected_bit_within_fiber\":{},\n",
+                        "  \"flat_control_selected_polarity\":{},\n",
+                        "  \"flat_control_coverage\":{},\n  \"flat_control_matches\":{},\n",
+                        "  \"flat_control_binary_excess\":{},\n",
+                        "  \"flat_control_statistic_numerator\":{},\n",
+                        "  \"flat_control_statistic_denominator\":{},\n",
+                        "  \"flat_control_total_exact_rules\":{},\n",
+                        "  \"flat_control_covered_exact_rules\":{},\n",
+                        "  \"flat_control_familywise_exceedances\":{},\n",
+                        "  \"flat_control_familywise_empirical_p\":{:.12},\n",
+                        "  \"per_curve\":[{}],\n  \"status\":\"measured\"\n}}\n"
+                    ),
+                    targets.len(),
+                    rows.len(),
+                    TRACE_FEATURES,
+                    KUMMER_FEATURES,
+                    LIFT_TREE_PARENT_PROFILES,
+                    LIFT_TREE_PARENT_PROFILE_BITS,
+                    LIFT_TREE_BITS_PER_FIBER,
+                    LIFT_TREE_FEATURES,
+                    2 * LIFT_TREE_FEATURES,
+                    SECOND_LIFT_FEATURES,
+                    2 * SECOND_LIFT_FEATURES,
+                    reconstruction_checks,
+                    discriminant_checks,
+                    resultant_checks,
+                    branch_pair_trace_checks,
+                    second_lift_model_checks,
+                    second_lift_model_checks,
+                    second_lift_model_checks,
+                    second_lift_model_checks,
+                    second_lift_model_checks,
+                    second_lift_factor_degree_histogram.iter().sum::<usize>(),
+                    4 * second_lift_model_checks,
+                    lift_tree_parent_profile_checks,
+                    lift_tree_child_incidence_checks,
+                    second_lift_factor_degree_histogram[0],
+                    second_lift_factor_degree_histogram[1],
+                    second_lift_factor_degree_histogram[2],
+                    second_lift_factor_degree_histogram[3],
+                    second_lift_factor_degree_histogram[4],
+                    second_lift_factor_degree_histogram[5],
+                    second_lift_factor_degree_histogram[6],
+                    second_lift_factor_degree_histogram[7],
+                    second_lift_point_cycle_histogram[0],
+                    second_lift_point_cycle_histogram[1],
+                    second_lift_point_cycle_histogram[2],
+                    second_lift_point_cycle_histogram[3],
+                    second_lift_point_cycle_histogram[4],
+                    lift_tree_nonabstaining_features,
+                    flat_nonabstaining_features,
+                    lift_tree_distinguishing_targets,
+                    TARGETS,
+                    tree.selected_feature,
+                    selected_fiber,
+                    selected_bit_within_fiber,
+                    selected_parent_slot,
+                    selected_bit_within_profile,
+                    tree.selected_polarity,
+                    tree.coverage,
+                    tree.matches,
+                    tree_excess,
+                    tree.statistic.0,
+                    tree.statistic.1,
+                    tree.total_exact_rules,
+                    tree.covered_exact_rules,
+                    REPLICATES,
+                    tree.exceedances,
+                    (tree.exceedances + 1) as f64 / (REPLICATES + 1) as f64,
+                    flat.selected_feature,
+                    flat_selected_fiber,
+                    flat_selected_bit,
+                    flat.selected_polarity,
+                    flat.coverage,
+                    flat.matches,
+                    flat_excess,
+                    flat.statistic.0,
+                    flat.statistic.1,
+                    flat.total_exact_rules,
+                    flat.covered_exact_rules,
+                    flat.exceedances,
+                    (flat.exceedances + 1) as f64 / (REPLICATES + 1) as f64,
+                    tree.per_curve.join(",")
+                );
+                fs::write(output_path, json).map_err(|error| error.to_string())?;
+                println!(
+                    "chiral parent-child Frobenius lift tree: feature={} fiber={} slot={} bit={} polarity={} coverage={} matches={} exact={} p={:.6} flat_feature={} flat_p={:.6}",
+                    tree.selected_feature,
+                    selected_fiber,
+                    selected_parent_slot,
+                    selected_bit_within_profile,
+                    tree.selected_polarity,
+                    tree.coverage,
+                    tree.matches,
+                    tree.total_exact_rules,
+                    (tree.exceedances + 1) as f64 / (REPLICATES + 1) as f64,
+                    flat.selected_feature,
+                    (flat.exceedances + 1) as f64 / (REPLICATES + 1) as f64
+                );
+                return Ok(());
+            }
+            if second_lift_panel {
+                let second_lift_nonabstaining_features: usize = targets
+                    .iter()
+                    .map(|target| {
+                        target
+                            .second_lift_bits
+                            .iter()
+                            .filter(|&&bit| bit >= 0)
+                            .count()
+                    })
+                    .sum();
+                let mut rules = Vec::with_capacity(2 * SECOND_LIFT_FEATURES);
+                for feature in 0..SECOND_LIFT_FEATURES {
+                    for polarity in 0..=1_u8 {
+                        let predictions: Vec<u8> = targets
+                            .iter()
+                            .map(|target| second_lift_prediction(target, feature, polarity))
+                            .collect();
+                        let (coverage, matches) = score(&predictions, &labels);
+                        rules.push(ResultantRule {
+                            first: feature,
+                            second: None,
+                            polarity,
+                            predictions,
+                            coverage,
+                            matches,
+                            statistic: statistic(matches, coverage),
+                        });
+                    }
+                }
+                if rules.len() != 240 {
+                    return Err("second-lift rule census failed".to_string());
+                }
+                let selected_index = (0..rules.len())
+                    .max_by(|&left, &right| {
+                        compare_ratio(rules[left].statistic, rules[right].statistic)
+                            .then_with(|| rules[right].first.cmp(&rules[left].first))
+                            .then_with(|| rules[right].polarity.cmp(&rules[left].polarity))
+                    })
+                    .ok_or("no second-lift rules")?;
+                let selected = &rules[selected_index];
+                let total_exact_rules = rules
+                    .iter()
+                    .filter(|rule| rule.coverage == TARGETS && rule.matches == TARGETS)
+                    .count();
+                let covered_exact_rules = rules
+                    .iter()
+                    .filter(|rule| rule.coverage > 0 && rule.matches == rule.coverage)
+                    .count();
+
+                let mut exceedances = 0_usize;
+                for replicate in 0..REPLICATES {
+                    let mut shuffled = vec![0_u8; TARGETS];
+                    for (slug, indices) in &rows {
+                        let mut values: Vec<u8> =
+                            indices.iter().map(|&index| labels[index]).collect();
+                        let mut seed = 0x116_04f_u64
+                            ^ (replicate as u64 + 1).wrapping_mul(0x9e3779b97f4a7c15)
+                            ^ slug.bytes().map(u64::from).sum::<u64>();
+                        shuffle(&mut values, &mut seed);
+                        for (&index, value) in indices.iter().zip(values) {
+                            shuffled[index] = value;
+                        }
+                    }
+                    let mut maximum = (0_u128, 1_u128);
+                    for rule in &rules {
+                        let (_, matches) = score(&rule.predictions, &shuffled);
+                        let candidate = statistic(matches, rule.coverage);
+                        if compare_ratio(candidate, maximum) == Ordering::Greater {
+                            maximum = candidate;
+                        }
+                    }
+                    exceedances += usize::from(
+                        compare_ratio(maximum, selected.statistic) != Ordering::Less,
+                    );
+                }
+
+                let mut per_curve = Vec::new();
+                for (slug, indices) in &rows {
+                    let predictions: Vec<u8> = indices
+                        .iter()
+                        .map(|&index| selected.predictions[index])
+                        .collect();
+                    let curve_labels: Vec<u8> =
+                        indices.iter().map(|&index| labels[index]).collect();
+                    let (coverage, matches) = score(&predictions, &curve_labels);
+                    per_curve.push(format!(
+                        "{{\"slug\":\"{slug}\",\"targets\":{},\"coverage\":{coverage},\"matches\":{matches}}}",
+                        indices.len()
+                    ));
+                }
+
+                let excess = 2_i64 * selected.matches as i64 - selected.coverage as i64;
+                let selected_fiber = selected.first / SECOND_LIFT_BITS_PER_FIBER;
+                let selected_bit = selected.first % SECOND_LIFT_BITS_PER_FIBER;
+                let json = format!(
+                    concat!(
+                        "{{\n  \"schema\":\"h116-chiral-second-lift-frobenius-cycle-parity/v1\",\n",
+                        "  \"targets\":{},\n  \"curves\":{},\n  \"quartic_models\":{},\n",
+                        "  \"marked_fibers\":{},\n  \"cycle_count_bits_per_fiber\":{},\n",
+                        "  \"features\":{},\n  \"rules\":{},\n",
+                        "  \"reconstruction_checks\":{},\n  \"discriminant_checks\":{},\n",
+                        "  \"resultant_checks\":{},\n  \"branch_pair_trace_checks\":{},\n",
+                        "  \"second_lift_model_checks\":{},\n",
+                        "  \"second_lift_polynomial_identity_checks\":{},\n",
+                        "  \"second_lift_squarefree_checks\":{},\n",
+                        "  \"second_lift_denominator_checks\":{},\n",
+                        "  \"second_lift_factorization_checks\":{},\n",
+                        "  \"second_lift_irreducible_factor_checks\":{},\n",
+                        "  \"second_lift_frobenius_fixed_root_checks\":{},\n",
+                        "  \"second_lift_factor_degree_histogram\":[{},{},{},{},{},{},{},{}],\n",
+                        "  \"second_lift_point_cycle_histogram\":[{},{},{},{},{}],\n",
+                        "  \"second_lift_nonabstaining_features\":{},\n",
+                        "  \"second_lift_distinguishing_targets\":{},\n",
+                        "  \"planted_control_matches\":{},\n  \"selected_feature\":{},\n",
+                        "  \"selected_fiber\":{},\n  \"selected_bit_within_fiber\":{},\n",
+                        "  \"selected_polarity\":{},\n  \"coverage\":{},\n  \"matches\":{},\n",
+                        "  \"binary_excess\":{},\n  \"statistic_numerator\":{},\n",
+                        "  \"statistic_denominator\":{},\n  \"total_exact_rules\":{},\n",
+                        "  \"covered_exact_rules\":{},\n  \"replicates\":4096,\n",
+                        "  \"familywise_exceedances\":{},\n",
+                        "  \"familywise_empirical_p\":{:.12},\n  \"per_curve\":[{}],\n",
+                        "  \"status\":\"measured\"\n}}\n"
+                    ),
+                    targets.len(),
+                    rows.len(),
+                    TRACE_FEATURES,
+                    KUMMER_FEATURES,
+                    SECOND_LIFT_BITS_PER_FIBER,
+                    SECOND_LIFT_FEATURES,
+                    rules.len(),
+                    reconstruction_checks,
+                    discriminant_checks,
+                    resultant_checks,
+                    branch_pair_trace_checks,
+                    second_lift_model_checks,
+                    second_lift_model_checks,
+                    second_lift_model_checks,
+                    second_lift_model_checks,
+                    second_lift_model_checks,
+                    second_lift_factor_degree_histogram.iter().sum::<usize>(),
+                    4 * second_lift_model_checks,
+                    second_lift_factor_degree_histogram[0],
+                    second_lift_factor_degree_histogram[1],
+                    second_lift_factor_degree_histogram[2],
+                    second_lift_factor_degree_histogram[3],
+                    second_lift_factor_degree_histogram[4],
+                    second_lift_factor_degree_histogram[5],
+                    second_lift_factor_degree_histogram[6],
+                    second_lift_factor_degree_histogram[7],
+                    second_lift_point_cycle_histogram[0],
+                    second_lift_point_cycle_histogram[1],
+                    second_lift_point_cycle_histogram[2],
+                    second_lift_point_cycle_histogram[3],
+                    second_lift_point_cycle_histogram[4],
+                    second_lift_nonabstaining_features,
+                    second_lift_distinguishing_targets,
+                    TARGETS,
+                    selected.first,
+                    selected_fiber,
+                    selected_bit,
+                    selected.polarity,
+                    selected.coverage,
+                    selected.matches,
+                    excess,
+                    selected.statistic.0,
+                    selected.statistic.1,
+                    total_exact_rules,
+                    covered_exact_rules,
+                    exceedances,
+                    (exceedances + 1) as f64 / (REPLICATES + 1) as f64,
+                    per_curve.join(",")
+                );
+                fs::write(output_path, json).map_err(|error| error.to_string())?;
+                println!(
+                    "chiral second-lift Frobenius cycle parity: feature={} fiber={} bit={} polarity={} coverage={} matches={} exact={} p={:.6}",
+                    selected.first,
+                    selected_fiber,
+                    selected_bit,
+                    selected.polarity,
+                    selected.coverage,
+                    selected.matches,
+                    total_exact_rules,
+                    (exceedances + 1) as f64 / (REPLICATES + 1) as f64
+                );
+                return Ok(());
+            }
             if orbit_panel {
                 let marked_halving_orbit_nonabstaining_predicates: usize = targets
                     .iter()
@@ -2247,8 +3663,14 @@ fn main() {
         [_, flag, output] if flag == "--run-orbits" => {
             frozen::branch_residual::run_orbits(Path::new(output))
         }
+        [_, flag, output] if flag == "--run-second-lift" => {
+            frozen::branch_residual::run_second_lift(Path::new(output))
+        }
+        [_, flag, output] if flag == "--run-lift-tree" => {
+            frozen::branch_residual::run_lift_tree(Path::new(output))
+        }
         _ => Err(
-            "usage: h116_chiral_branch_residual_parity --selftest | --run OUTPUT.json | --run-resultants OUTPUT.json | --run-traces OUTPUT.json | --run-invariants OUTPUT.json | --run-kummer OUTPUT.json | --run-orbits OUTPUT.json".to_string(),
+            "usage: h116_chiral_branch_residual_parity --selftest | --run OUTPUT.json | --run-resultants OUTPUT.json | --run-traces OUTPUT.json | --run-invariants OUTPUT.json | --run-kummer OUTPUT.json | --run-orbits OUTPUT.json | --run-second-lift OUTPUT.json | --run-lift-tree OUTPUT.json".to_string(),
         ),
     };
     if let Err(error) = result {

@@ -1,0 +1,9 @@
+digraph Matrix {
+ graph [rankdir=LR,bgcolor="white",pad="0.2",nodesep="0.3",ranksep="0.3"];
+ node [shape=box,style="rounded,filled",fontname="Helvetica",fontsize=11,color="#315c7b",fillcolor="#edf4ff"];
+ input [label="Frozen E, K, D and 40 signed fixtures\nSetup/import separately charged"];
+ query [label="Validate native source point\nMap or fixed-point addition\nValidate + encode full output\nAll charged per call"];
+ result [label="594 measured batches\nAll outputs match\n55/66 A/A controls pass",fillcolor="#e2efdf"];
+ limit [label="Retain all failures\nNo carrier/return/walk timing",fillcolor="#fae3d3"];
+ input -> query -> result -> limit;
+}

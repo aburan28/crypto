@@ -264,6 +264,19 @@ pub trait DecompositionOracle<G: CountedGroup> {
     /// How many factor-base points a relation from this oracle has.
     fn summands(&self) -> u32;
 
+    /// `Some(m)` when, under `params`, every relation this oracle returns
+    /// writes the target as a sum of exactly `m` signed base points, each
+    /// coefficient `±1` (repeats allowed), so its coefficient sum is
+    /// `m mod 2`.  The pipeline then runs the coset-parity admission check
+    /// ([`super::parity_guard`]) before the oracle's precomputation and
+    /// refuses a single-class base that can never reach the target's class
+    /// (the K1 odd-`m` parity trap).  `None` (the default) makes no such
+    /// promise and skips the check: an oracle with general coefficients,
+    /// large-prime partials or cofactor-fibre targets must not opt in.
+    fn exact_unit_summands(&self, _params: &Params) -> Option<u32> {
+        None
+    }
+
     fn describe(&self, params: &Params) -> String;
 
     fn parameters(&self) -> &[(&str, &str)] {
@@ -320,6 +333,41 @@ pub trait DecompositionOracle<G: CountedGroup> {
         counters: &mut OracleCounters,
         point: G::Elt,
     ) -> Option<Vec<usize>>;
+
+    /// Preferred number of independent targets to hand to
+    /// [`decompose_batch`](Self::decompose_batch).  The default of one
+    /// preserves the scalar relation loop for every existing oracle.
+    ///
+    /// A value greater than one is only a scheduling hint: the pipeline
+    /// keeps target order and charges every target the batch actually
+    /// evaluates, including work after an earlier target in that batch
+    /// would have completed the matrix.
+    fn preferred_batch_size(&self) -> usize {
+        1
+    }
+
+    /// Decompose independent targets as one native batch.  `out[i]` is the
+    /// answer for `points[i]`.  The default calls [`decompose`](Self::decompose)
+    /// in order, so opting a relation source into batching cannot change an
+    /// oracle that has not supplied a batch kernel.
+    fn decompose_batch(
+        &mut self,
+        ctx: &InstanceCtx<G>,
+        fb: &FactorBase<G::Elt>,
+        ops: &mut GroupOps,
+        counters: &mut OracleCounters,
+        points: &[G::Elt],
+        out: &mut [Option<Vec<usize>>],
+    ) {
+        assert_eq!(
+            points.len(),
+            out.len(),
+            "decompose_batch requires one output slot per point"
+        );
+        for (slot, &point) in out.iter_mut().zip(points) {
+            *slot = self.decompose(ctx, fb, ops, counters, point);
+        }
+    }
 
     /// Select the cache-line relation guard.  Both representations return
     /// identical membership answers; the default preserves every recorded

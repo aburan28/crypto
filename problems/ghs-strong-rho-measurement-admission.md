@@ -4,7 +4,7 @@
 - **Kind:** access/tool limit; experimental admission gap
 - **Affected work:** [strong-rho protocol](../research/quartic_ghs_strong_rho_20261114/PROTOCOL.md), [round-A amendment](../research/quartic_ghs_strong_rho_20261114/ROUND_A.md), [frontier report](../research/ecbench_e2e_frontier_20261031/REPORT.md)
 - **Next action owner:** authorized IsoLab budget/pool operator; experiment executor after every preflight gate passes
-- **Last updated:** 2026-11-19
+- **Last updated:** 2026-11-30
 
 ## Problem
 
@@ -51,6 +51,29 @@ it must not be silently reused for Round B.
   checkpoint gate exited 1 and the live pool check exited 3 before reading the
   cluster. No build or Job was submitted. The exact receipt is in
   `research/ghs_frontier_3_7_20261119/eks_admission/`. [pcc:unverified]
+- **Observed:** on 2026-11-30, owner-authorized main-branch budget run
+  [46354437179](https://github.com/isogeny-labs/crypto/actions/runs/46354437179)
+  and source-checkpoint run
+  [46354440374](https://github.com/isogeny-labs/crypto/actions/runs/46354440374)
+  both reached GitHub OIDC issuance but AWS rejected
+  `sts:AssumeRoleWithWebIdentity`. Budget reads and checkpoint upload were
+  skipped; no image or EKS Job was created. The exact bounded outcome is in
+  `research/ghs_frontier_3_7_20261119/ws5_matched_ghs/q223_eks_admission_20261130/`.
+  [pcc:unverified]
+- **Observed correction:** the current GitHub repository OIDC configuration
+  uses immutable subjects. Its API readback gives prefix
+  `repo:isogeny-labs@347052081/crypto@1221029056`; therefore the main-branch
+  subject to bind is
+  `repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main`, not the
+  mutable-name form proposed in the 2026-11-29 handoff. The prior deployed AWS
+  trust readback still names `repo:aburan28/crypto:ref:refs/heads/main`; the
+  present runtime has no AWS identity with which to update or re-read it.
+- **Implemented, not deployed:** PR #5843 narrows the checked-in trigger-role
+  addition to `budgets:ViewBudget` on the two named daily budgets and the one
+  named monthly budget. It also gives `isolab:submitters` only the read-only
+  all-namespace Pod/Node and `isolab` ResourceQuota reads consumed by
+  `scripts/isolab_pool_check.sh`. The contract test passes locally; no live IAM
+  policy or Kubernetes RBAC readback exists yet. [pcc:unverified]
 - **Observed:** the latest main-branch manual IsoLab workflow dispatch,
   GitHub run 44374607134 at `ad2a014c...`, failed in the `contracts` job's
   artifact hydration; build and experiment jobs were skipped. Open PR #4695
@@ -63,6 +86,14 @@ it must not be silently reused for Round B.
   `cpu-l2-spot`. Integrate the GHS driver with ECBench or add an equivalent
   reviewed custom-binary L2 contract, then amend the pool binding before
   freezing the run. [pcc:unverified]
+- **Implemented control, not admission:** the V2 ECBench record now carries
+  checked `method_call + parent_audit` and `process_wall + parent_audit`
+  ledgers. The matched package freezes an 11-file source closure, exact
+  native-work mapping, 33-cell/600-triple calibration contract, and a
+  ten-receipt operator-preflight census. Its empty template is refused and the
+  implementation contract says `launch_ready=false`. No executable split
+  runner, authorized operator receipt, binary/image digest, or measurement was
+  produced. [pcc:unverified]
 - **Derived or proved:** no mathematical obstruction and no performance result
   is established by these access failures.
 - **Suspected explanation:** the selected runtime intentionally exposes no
@@ -82,6 +113,12 @@ it must not be silently reused for Round B.
   `us-east-2`, both USD 200 daily-budget readbacks, the USD 1,000 monthly
   readback, their telemetry timestamps, charged/reserved spend, and at least
   the frozen USD 5 unreserved experiment headroom.
+- [ ] An authorized AWS operator updates CloudFormation stack
+  `isolab-remote-launcher` parameter `GitHubSubject` to
+  `repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main`, reads
+  back the exact `GitHubRole` trust policy, and reruns both no-compute probes.
+  Keep the exact repository and branch restriction; do not introduce a
+  wildcard to make role assumption pass.
 - [ ] The same launch window records a successful
   `scripts/isolab_pool_check.sh --cpu 8 --memory 8Gi --pool cpu-spot`
   receipt using all Nodes and all-namespace Pods, plus namespace quota and
@@ -128,4 +165,11 @@ the selected runtime's read-only access checks failed. Updated 2026-11-18 with
 the prospective five-product Round B candidate and a second checkpoint
 refusal. Updated 2026-11-19 with the exact current route audit, main-workflow
 failure, and standalone-command versus L2-contract gap. This record neither
-launches the panel nor changes the historical frontier.
+launches the panel nor changes the historical frontier. Updated 2026-11-29
+with the source-bound V2 accounting/calibration contract and explicit expected
+preflight refusal; operator admission and the executable split runner remain
+open. Updated 2026-11-30 after the repeated no-compute preflight isolated the
+current immutable GitHub subject and confirmed that AWS trust repair still
+requires an authorized operator identity. PR #5843 prepares the missing fixed
+budget permission and all-tenant read-only capacity RBAC without claiming that
+either has been deployed.

@@ -1,0 +1,41 @@
+In file included from research/p192_round72_tail_multipoint_20261130/extractor.cpp:93:
+research/p192_round72_tail_multipoint_20261130/row_evaluator.inc: In constructor ‘r72::RowEvaluator::RowEvaluator(const r72::Ops&, const std::vector<Point>&, const std::vector<Point>&)’:
+research/p192_round72_tail_multipoint_20261130/row_evaluator.inc:28:18: error: ‘fmpz_init’ was not declared in this scope; did you mean ‘mpz_init’?
+   28 |         fmpz_t p;fmpz_init(p);fmpz_set_mpz(p,o.e.f.r.p.get_mpz_t());fmpz_mod_ctx_init(ctx,p);fmpz_clear(p);
+      |                  ^~~~~~~~~
+      |                  mpz_init
+research/p192_round72_tail_multipoint_20261130/row_evaluator.inc:28:31: error: ‘fmpz_set_mpz’ was not declared in this scope; did you mean ‘mpz_set_ui’?
+   28 |         fmpz_t p;fmpz_init(p);fmpz_set_mpz(p,o.e.f.r.p.get_mpz_t());fmpz_mod_ctx_init(ctx,p);fmpz_clear(p);
+      |                               ^~~~~~~~~~~~
+      |                               mpz_set_ui
+research/p192_round72_tail_multipoint_20261130/row_evaluator.inc:28:69: error: ‘fmpz_mod_ctx_init’ was not declared in this scope; did you mean ‘fmpz_mod_ctx_t’?
+   28 |         fmpz_t p;fmpz_init(p);fmpz_set_mpz(p,o.e.f.r.p.get_mpz_t());fmpz_mod_ctx_init(ctx,p);fmpz_clear(p);
+      |                                                                     ^~~~~~~~~~~~~~~~~
+      |                                                                     fmpz_mod_ctx_t
+research/p192_round72_tail_multipoint_20261130/row_evaluator.inc:28:94: error: ‘fmpz_clear’ was not declared in this scope; did you mean ‘mpz_clear’?
+   28 |         fmpz_t p;fmpz_init(p);fmpz_set_mpz(p,o.e.f.r.p.get_mpz_t());fmpz_mod_ctx_init(ctx,p);fmpz_clear(p);
+      |                                                                                              ^~~~~~~~~~
+      |                                                                                              mpz_clear
+research/p192_round72_tail_multipoint_20261130/row_evaluator.inc: In destructor ‘r72::RowEvaluator::~RowEvaluator()’:
+research/p192_round72_tail_multipoint_20261130/row_evaluator.inc:33:54: error: ‘fmpz_mod_ctx_clear’ was not declared in this scope; did you mean ‘fmpz_mod_poly_clear’?
+   33 |     ~RowEvaluator(){_fmpz_mod_poly_tree_free(tree,n);fmpz_mod_ctx_clear(ctx);o.m.inc("flint_tree_frees");o.m.inc("flint_context_clear");}
+      |                                                      ^~~~~~~~~~~~~~~~~~
+      |                                                      fmpz_mod_poly_clear
+research/p192_round72_tail_multipoint_20261130/row_evaluator.inc: In member function ‘std::vector<std::vector<__gmp_expr<__mpz_struct [1], __mpz_struct [1]> > > r72::RowEvaluator::channel(const r72::Poly&)’:
+research/p192_round72_tail_multipoint_20261130/row_evaluator.inc:42:94: error: ‘fmpz_set_mpz’ was not declared in this scope; did you mean ‘mpz_set_ui’?
+   42 |                 for(const auto &[k,c]:p)if(k.second==unsigned(v)&&c.size()>axis&&c[axis]!=0){fmpz_set_mpz(coeff.p+k.first,c[axis].get_mpz_t());len=std::max(len,slong(k.first+1));o.m.inc("flint_coefficient_conversions");}
+      |                                                                                              ^~~~~~~~~~~~
+      |                                                                                              mpz_set_ui
+research/p192_round72_tail_multipoint_20261130/row_evaluator.inc:46:40: error: ‘fmpz_get_mpz’ was not declared in this scope; did you mean ‘mpz_get_d’?
+   46 |                 for(slong j=0;j<n;++j){fmpz_get_mpz(row[j][axis].get_mpz_t(),values.p+j);o.m.inc("flint_output_conversions");}
+      |                                        ^~~~~~~~~~~~
+      |                                        mpz_get_d
+In file included from research/p192_round72_tail_multipoint_20261130/extractor.cpp:354:
+research/p192_round72_tail_multipoint_20261130/experiments.inc: In function ‘J r72::audit(const std::string&, bool)’:
+research/p192_round72_tail_multipoint_20261130/experiments.inc:40:27: warning: loop variable ‘mode’ creates a copy from type ‘const std::string’ {aka ‘const std::__cxx11::basic_string<char>’} [-Wrange-loop-construct]
+   40 |     for(const std::string mode:dev?std::vector<std::string>{"development"}:std::vector<std::string>{"small","p192"}){
+      |                           ^~~~
+research/p192_round72_tail_multipoint_20261130/experiments.inc:40:27: note: use reference type to prevent copying
+   40 |     for(const std::string mode:dev?std::vector<std::string>{"development"}:std::vector<std::string>{"small","p192"}){
+      |                           ^~~~
+      |                           &

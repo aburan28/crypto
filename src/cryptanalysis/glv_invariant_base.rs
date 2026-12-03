@@ -82,7 +82,7 @@
 use std::collections::VecDeque;
 
 use rand::rngs::StdRng;
-use rand::{Rng, SeedableRng};
+use rand::{Rng, RngCore, SeedableRng};
 use serde::Serialize;
 
 use crate::cryptanalysis::ic_boundary::{
@@ -1069,80 +1069,651 @@ pub fn generate_cm_instance(
 
 // ── Polynomials over F_p, enough to find roots of a cubic ──────────
 
-/// Coefficients low to high, no trailing zeros.
-fn poly_trim(mut v: Vec<u64>) -> Vec<u64> {
-    while v.last() == Some(&0) {
-        v.pop();
-    }
-    v
+/// Field operations performed by the shared rational-root finder.
+///
+/// An observer is called before each represented operation.  This lets a
+/// caller refuse work without confusing that refusal with the root finder's
+/// cooperative deadline.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum RootFieldOperation {
+    Multiplication,
+    Addition,
+    Inversion,
 }
 
-fn poly_mul(a: &[u64], b: &[u64], p: u64, muls: &mut u64) -> Vec<u64> {
-    if a.is_empty() || b.is_empty() {
-        return Vec::new();
+/// Logical random-sampler events in the shared rational-root finder.
+///
+/// `Draw` is observed before the RNG state advances. `Rejection` is observed
+/// after the rejected word has been consumed, but before another draw.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum RootRandomOperation {
+    Draw,
+    Rejection,
+}
+
+/// Enumerated source-level control decisions in the shared rational-root
+/// kernel and its private polynomial helpers.
+///
+/// The fallible observer runs immediately before the represented predicate or
+/// match dispatch. Loop sites include the final terminating test, and the two
+/// operands of a short-circuit expression have distinct sites. This model is
+/// deliberately narrower than machine control flow: `Result` propagation,
+/// iterator internals beyond each modeled source-loop advancement/terminal
+/// test, other standard-library control, assertions and bounds checks,
+/// integer/index arithmetic, unconditional backedges and transfers,
+/// allocation/output/workspace policy control, sorting/deduplication
+/// internals, helper call/return, and observer execution are not represented
+/// here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(u8)]
+pub(crate) enum RootControlSite {
+    RandomAccept,
+    TrimTrailingZero,
+    MultiplyLeftEmpty,
+    MultiplyRightEmpty,
+    MultiplyLeftLoop,
+    MultiplyLeftZero,
+    MultiplyRightLoop,
+    RemainderLoop,
+    RemainderCoefficientNonzero,
+    RemainderCoefficientLoop,
+    GcdLoop,
+    GcdHasLeadingCoefficient,
+    GcdNormalizeLoop,
+    PowerLoop,
+    PowerDeadlineExpired,
+    PowerMultiplyBit,
+    KernelEntryDeadlineExpired,
+    KernelConstantOrZero,
+    KernelCharacteristicTwo,
+    CharacteristicTwoValueLoop,
+    CharacteristicTwoCoefficientLoop,
+    CharacteristicTwoIsRoot,
+    KernelLinear,
+    FrobeniusCompleted,
+    XpMinusXNeedsResize,
+    SplitStackLoop,
+    SplitDeadlineExpired,
+    SplitDegree,
+    SplitPowerCompleted,
+    SplitPolynomialEmpty,
+    SplitLeftTrivial,
+    SplitUnchanged,
+    DivisionDegreeLoop,
+    DivisionNonempty,
+    DivisionCoefficientLoop,
+    KernelExitDeadlineExpired,
+}
+
+/// Cooperative deadline sites in the shared rational-root finder.
+///
+/// A deadline policy is called at exactly the existing polling points. The
+/// site distinguishes the routed caller preflight, the kernel boundaries, and
+/// the three exponentiation contexts. The separate control observer represents
+/// entry to each kernel deadline predicate before policy evaluation; a control
+/// refusal therefore suppresses that poll and its callback.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum RootDeadlineSite {
+    RoutedEntry,
+    KernelEntry,
+    FrobeniusPowIteration,
+    SplitPowIteration,
+    #[cfg(test)]
+    StandalonePowIteration,
+    SplitFactor,
+    KernelExit,
+}
+
+/// Fallible cooperative-deadline policy for the rational-root kernel.
+pub(crate) trait RootDeadlineControl<E> {
+    fn try_expired(&mut self, site: RootDeadlineSite) -> Result<bool, E>;
+}
+
+impl<E, F> RootDeadlineControl<E> for F
+where
+    F: FnMut(RootDeadlineSite) -> Result<bool, E>,
+{
+    fn try_expired(&mut self, site: RootDeadlineSite) -> Result<bool, E> {
+        self(site)
     }
-    let mut out = vec![0u64; a.len() + b.len() - 1];
-    for (i, &x) in a.iter().enumerate() {
+}
+
+/// Existing callers retain the plain `Option<Instant>` behavior. In
+/// particular, an absent deadline performs no clock read.
+struct PlainRootDeadlineControl {
+    deadline: Option<std::time::Instant>,
+}
+
+impl PlainRootDeadlineControl {
+    fn new(deadline: Option<std::time::Instant>) -> Self {
+        Self { deadline }
+    }
+}
+
+impl<E> RootDeadlineControl<E> for PlainRootDeadlineControl {
+    fn try_expired(&mut self, _site: RootDeadlineSite) -> Result<bool, E> {
+        Ok(self
+            .deadline
+            .is_some_and(|deadline| std::time::Instant::now() >= deadline))
+    }
+}
+
+/// Sample uniformly from `0..upper` with the exact `u64` algorithm pinned by
+/// rand 0.8.8, while exposing the two logical RNG events to a fallible caller.
+fn root_random_below_observed<R: RngCore + ?Sized, E>(
+    rng: &mut R,
+    upper: u64,
+    observe_random: &mut impl FnMut(RootRandomOperation) -> Result<(), E>,
+    observe_control: &mut impl FnMut(RootControlSite) -> Result<(), E>,
+) -> Result<u64, E> {
+    assert!(upper > 0, "root random upper bound must be positive");
+    let zone = (upper << upper.leading_zeros()).wrapping_sub(1);
+    loop {
+        observe_random(RootRandomOperation::Draw)?;
+        let value = rng.next_u64();
+        let product = u128::from(value) * u128::from(upper);
+        let high = (product >> 64) as u64;
+        let low = product as u64;
+        observe_control(RootControlSite::RandomAccept)?;
+        if low <= zone {
+            return Ok(high);
+        }
+        observe_random(RootRandomOperation::Rejection)?;
+    }
+}
+
+/// Heap-buffer allocation and growth roles inside the shared rational-root
+/// kernel. `XpMinusX` and `SplitPolynomial` label replacement growth of an
+/// existing owner; they do not imply a second logical buffer lifetime.
+///
+/// Roles make the storage policy explicit without promoting RNG
+/// initialization, generator/refill and sampler arithmetic, deadline
+/// clock/helper execution, sorting, deduplication, or implicit machine control
+/// to counted operations. Logical random events, deadline-poll sites, and the
+/// bounded source-level control schedule are exposed separately above.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum RootWorkspaceRole {
+    Input,
+    Multiplication,
+    Remainder,
+    GcdLeft,
+    GcdRight,
+    PowAccumulator,
+    XpMinusX,
+    /// Defensive zero-capacity growth. Under the documented prime-modulus
+    /// path, a degree-greater-than-one split factor has distinct roots and
+    /// `x + delta` cannot vanish at all of them, so this branch is unreachable.
+    SplitPolynomial,
+    SplitStack,
+    DivisionDividend,
+    Quotient,
+}
+
+/// A fallible vector-like owner used by the rational-root workspace.
+///
+/// The plain implementation below is an ordinary `Vec`. The accounted F4
+/// visitor supplies a lease-coupled implementation whose allocation cannot be
+/// separated from its call token.
+pub(crate) trait RootWorkspaceBuffer<T>: Sized {
+    fn len(&self) -> usize;
+    fn is_empty(&self) -> bool;
+    fn as_slice(&self) -> &[T];
+    fn as_mut_slice(&mut self) -> &mut [T];
+    fn pop(&mut self) -> Option<T>;
+}
+
+/// Allocation policy for every heap buffer inside the rational-root kernel.
+pub(crate) trait RootWorkspace<E> {
+    type Buffer<T>: RootWorkspaceBuffer<T>;
+
+    fn try_with_capacity<T>(
+        &mut self,
+        role: RootWorkspaceRole,
+        capacity: usize,
+    ) -> Result<Self::Buffer<T>, E>;
+
+    fn try_with_len<T: Clone>(
+        &mut self,
+        role: RootWorkspaceRole,
+        len: usize,
+        value: T,
+    ) -> Result<Self::Buffer<T>, E>;
+
+    fn try_from_slice<T: Clone>(
+        &mut self,
+        role: RootWorkspaceRole,
+        values: &[T],
+    ) -> Result<Self::Buffer<T>, E>;
+
+    fn try_single<T>(&mut self, role: RootWorkspaceRole, value: T) -> Result<Self::Buffer<T>, E>;
+
+    fn try_push_growing<T>(
+        &mut self,
+        role: RootWorkspaceRole,
+        buffer: &mut Self::Buffer<T>,
+        value: T,
+    ) -> Result<(), E>;
+
+    fn try_resize_growing<T: Clone>(
+        &mut self,
+        role: RootWorkspaceRole,
+        buffer: &mut Self::Buffer<T>,
+        new_len: usize,
+        value: T,
+    ) -> Result<(), E>;
+}
+
+struct VecRootWorkspace;
+
+impl<T> RootWorkspaceBuffer<T> for Vec<T> {
+    fn len(&self) -> usize {
+        Vec::len(self)
+    }
+
+    fn is_empty(&self) -> bool {
+        Vec::is_empty(self)
+    }
+
+    fn as_slice(&self) -> &[T] {
+        Vec::as_slice(self)
+    }
+
+    fn as_mut_slice(&mut self) -> &mut [T] {
+        Vec::as_mut_slice(self)
+    }
+
+    fn pop(&mut self) -> Option<T> {
+        Vec::pop(self)
+    }
+}
+
+impl<E> RootWorkspace<E> for VecRootWorkspace {
+    type Buffer<T> = Vec<T>;
+
+    fn try_with_capacity<T>(
+        &mut self,
+        _role: RootWorkspaceRole,
+        capacity: usize,
+    ) -> Result<Self::Buffer<T>, E> {
+        Ok(Vec::with_capacity(capacity))
+    }
+
+    fn try_with_len<T: Clone>(
+        &mut self,
+        _role: RootWorkspaceRole,
+        len: usize,
+        value: T,
+    ) -> Result<Self::Buffer<T>, E> {
+        Ok(vec![value; len])
+    }
+
+    fn try_from_slice<T: Clone>(
+        &mut self,
+        _role: RootWorkspaceRole,
+        values: &[T],
+    ) -> Result<Self::Buffer<T>, E> {
+        Ok(values.to_vec())
+    }
+
+    fn try_single<T>(&mut self, _role: RootWorkspaceRole, value: T) -> Result<Self::Buffer<T>, E> {
+        Ok(vec![value])
+    }
+
+    fn try_push_growing<T>(
+        &mut self,
+        _role: RootWorkspaceRole,
+        buffer: &mut Self::Buffer<T>,
+        value: T,
+    ) -> Result<(), E> {
+        buffer.push(value);
+        Ok(())
+    }
+
+    fn try_resize_growing<T: Clone>(
+        &mut self,
+        _role: RootWorkspaceRole,
+        buffer: &mut Self::Buffer<T>,
+        new_len: usize,
+        value: T,
+    ) -> Result<(), E> {
+        buffer.resize(new_len, value);
+        Ok(())
+    }
+}
+
+/// Coefficients low to high, no trailing zeros. Popping retains the buffer's
+/// admitted capacity and therefore its storage lease.
+fn poly_trim_observed<E, B: RootWorkspaceBuffer<u64>>(
+    mut values: B,
+    observe_control: &mut impl FnMut(RootControlSite) -> Result<(), E>,
+) -> Result<B, E> {
+    loop {
+        observe_control(RootControlSite::TrimTrailingZero)?;
+        if values.as_slice().last() != Some(&0) {
+            return Ok(values);
+        }
+        values.pop();
+    }
+}
+
+#[inline]
+fn root_mul<E>(
+    a: u64,
+    b: u64,
+    p: u64,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+) -> Result<u64, E> {
+    observe(RootFieldOperation::Multiplication)?;
+    Ok(mulm(a, b, p))
+}
+
+#[inline]
+fn root_add<E>(
+    a: u64,
+    b: u64,
+    p: u64,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+) -> Result<u64, E> {
+    observe(RootFieldOperation::Addition)?;
+    Ok(addm(a, b, p))
+}
+
+#[inline]
+fn root_sub<E>(
+    a: u64,
+    b: u64,
+    p: u64,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+) -> Result<u64, E> {
+    observe(RootFieldOperation::Addition)?;
+    Ok(subm(a, b, p))
+}
+
+#[inline]
+fn root_neg<E>(
+    a: u64,
+    p: u64,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+) -> Result<u64, E> {
+    observe(RootFieldOperation::Addition)?;
+    Ok(negm(a, p))
+}
+
+#[inline]
+fn root_inv<E>(
+    a: u64,
+    p: u64,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+) -> Result<u64, E> {
+    observe(RootFieldOperation::Inversion)?;
+    Ok(inv_mod(a, p))
+}
+
+fn poly_mul_observed_with_workspace<E, W: RootWorkspace<E>>(
+    a: &[u64],
+    b: &[u64],
+    p: u64,
+    workspace: &mut W,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    observe_control: &mut impl FnMut(RootControlSite) -> Result<(), E>,
+) -> Result<W::Buffer<u64>, E> {
+    observe_control(RootControlSite::MultiplyLeftEmpty)?;
+    if a.is_empty() {
+        return workspace.try_with_capacity(RootWorkspaceRole::Multiplication, 0);
+    }
+    observe_control(RootControlSite::MultiplyRightEmpty)?;
+    if b.is_empty() {
+        return workspace.try_with_capacity(RootWorkspaceRole::Multiplication, 0);
+    }
+    let mut out = workspace.try_with_len(
+        RootWorkspaceRole::Multiplication,
+        a.len() + b.len() - 1,
+        0u64,
+    )?;
+    let mut i = 0usize;
+    loop {
+        observe_control(RootControlSite::MultiplyLeftLoop)?;
+        if i == a.len() {
+            break;
+        }
+        let x = a[i];
+        observe_control(RootControlSite::MultiplyLeftZero)?;
         if x == 0 {
+            i += 1;
             continue;
         }
-        for (j, &y) in b.iter().enumerate() {
-            out[i + j] = addm(out[i + j], mulm(x, y, p), p);
-            *muls += 1;
+        let mut j = 0usize;
+        loop {
+            observe_control(RootControlSite::MultiplyRightLoop)?;
+            if j == b.len() {
+                break;
+            }
+            let y = b[j];
+            let product = root_mul(x, y, p, observe)?;
+            out.as_mut_slice()[i + j] = root_add(out.as_slice()[i + j], product, p, observe)?;
+            j += 1;
         }
+        i += 1;
     }
-    poly_trim(out)
+    poly_trim_observed(out, observe_control)
 }
 
-fn poly_rem(a: &[u64], m: &[u64], p: u64, muls: &mut u64) -> Vec<u64> {
-    let mut a = a.to_vec();
+#[cfg(test)]
+fn poly_mul_observed<E>(
+    a: &[u64],
+    b: &[u64],
+    p: u64,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+) -> Result<Vec<u64>, E> {
+    let mut workspace = VecRootWorkspace;
+    let mut ignore_control = |_: RootControlSite| Ok::<(), E>(());
+    poly_mul_observed_with_workspace(a, b, p, &mut workspace, observe, &mut ignore_control)
+}
+
+fn poly_rem_observed_with_workspace<E, W: RootWorkspace<E>>(
+    a: &[u64],
+    m: &[u64],
+    p: u64,
+    workspace: &mut W,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    observe_control: &mut impl FnMut(RootControlSite) -> Result<(), E>,
+) -> Result<W::Buffer<u64>, E> {
+    let mut a = workspace.try_from_slice(RootWorkspaceRole::Remainder, a)?;
     let dm = m.len() - 1;
-    let inv_lead = inv_mod(m[dm], p);
-    while a.len() > dm {
+    let inv_lead = root_inv(m[dm], p, observe)?;
+    loop {
+        observe_control(RootControlSite::RemainderLoop)?;
+        if a.len() <= dm {
+            break;
+        }
         let da = a.len() - 1;
-        let c = mulm(a[da], inv_lead, p);
-        *muls += 1;
+        let c = root_mul(a.as_slice()[da], inv_lead, p, observe)?;
+        observe_control(RootControlSite::RemainderCoefficientNonzero)?;
         if c != 0 {
-            for k in 0..=dm {
-                a[da - dm + k] = subm(a[da - dm + k], mulm(c, m[k], p), p);
+            let mut k = 0usize;
+            loop {
+                observe_control(RootControlSite::RemainderCoefficientLoop)?;
+                if k > dm {
+                    break;
+                }
+                let product = root_mul(c, m[k], p, observe)?;
+                let index = da - dm + k;
+                a.as_mut_slice()[index] = root_sub(a.as_slice()[index], product, p, observe)?;
+                k += 1;
             }
-            *muls += dm as u64 + 1;
         }
         a.pop();
-        a = poly_trim(a);
+        a = poly_trim_observed(a, observe_control)?;
     }
-    a
+    Ok(a)
 }
 
-fn poly_gcd(a: &[u64], b: &[u64], p: u64, muls: &mut u64) -> Vec<u64> {
-    let (mut a, mut b) = (poly_trim(a.to_vec()), poly_trim(b.to_vec()));
-    while !b.is_empty() {
-        let r = poly_rem(&a, &b, p, muls);
+fn poly_gcd_observed_with_workspace<E, W: RootWorkspace<E>>(
+    a: &[u64],
+    b: &[u64],
+    p: u64,
+    workspace: &mut W,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    observe_control: &mut impl FnMut(RootControlSite) -> Result<(), E>,
+) -> Result<W::Buffer<u64>, E> {
+    let mut a = poly_trim_observed(
+        workspace.try_from_slice(RootWorkspaceRole::GcdLeft, a)?,
+        observe_control,
+    )?;
+    let mut b = poly_trim_observed(
+        workspace.try_from_slice(RootWorkspaceRole::GcdRight, b)?,
+        observe_control,
+    )?;
+    loop {
+        observe_control(RootControlSite::GcdLoop)?;
+        if b.is_empty() {
+            break;
+        }
+        let r = poly_rem_observed_with_workspace(
+            a.as_slice(),
+            b.as_slice(),
+            p,
+            workspace,
+            observe,
+            observe_control,
+        )?;
         a = b;
         b = r;
     }
-    if let Some(&lead) = a.last() {
-        let inv = inv_mod(lead, p);
-        for c in &mut a {
-            *c = mulm(*c, inv, p);
+    observe_control(RootControlSite::GcdHasLeadingCoefficient)?;
+    if let Some(&lead) = a.as_slice().last() {
+        let inv = root_inv(lead, p, observe)?;
+        let mut index = 0usize;
+        loop {
+            observe_control(RootControlSite::GcdNormalizeLoop)?;
+            if index == a.len() {
+                break;
+            }
+            let coefficient = a.as_slice()[index];
+            a.as_mut_slice()[index] = root_mul(coefficient, inv, p, observe)?;
+            index += 1;
         }
-        *muls += a.len() as u64;
     }
-    a
+    Ok(a)
 }
 
 /// `base^e mod m`.
-fn poly_powmod(base: &[u64], mut e: u64, m: &[u64], p: u64, muls: &mut u64) -> Vec<u64> {
-    let mut acc = vec![1u64];
-    let mut b = poly_rem(base, m, p, muls);
-    while e > 0 {
-        if e & 1 == 1 {
-            acc = poly_rem(&poly_mul(&acc, &b, p, muls), m, p, muls);
+#[cfg(test)]
+fn poly_powmod_observed_with_workspace<E, W: RootWorkspace<E>>(
+    base: &[u64],
+    e: u64,
+    m: &[u64],
+    p: u64,
+    deadline: Option<std::time::Instant>,
+    workspace: &mut W,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+) -> Result<Option<W::Buffer<u64>>, E> {
+    let mut deadline = PlainRootDeadlineControl::new(deadline);
+    let mut ignore_control = |_: RootControlSite| Ok::<(), E>(());
+    poly_powmod_observed_with_workspace_and_deadline(
+        base,
+        e,
+        m,
+        p,
+        &mut deadline,
+        RootDeadlineSite::StandalonePowIteration,
+        workspace,
+        observe,
+        &mut ignore_control,
+    )
+}
+
+fn poly_powmod_observed_with_workspace_and_deadline<
+    E,
+    W: RootWorkspace<E>,
+    D: RootDeadlineControl<E>,
+>(
+    base: &[u64],
+    mut e: u64,
+    m: &[u64],
+    p: u64,
+    deadline: &mut D,
+    deadline_site: RootDeadlineSite,
+    workspace: &mut W,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    observe_control: &mut impl FnMut(RootControlSite) -> Result<(), E>,
+) -> Result<Option<W::Buffer<u64>>, E> {
+    let mut acc = workspace.try_single(RootWorkspaceRole::PowAccumulator, 1u64)?;
+    let mut b = poly_rem_observed_with_workspace(base, m, p, workspace, observe, observe_control)?;
+    loop {
+        observe_control(RootControlSite::PowerLoop)?;
+        if e == 0 {
+            break;
         }
-        b = poly_rem(&poly_mul(&b, &b, p, muls), m, p, muls);
+        observe_control(RootControlSite::PowerDeadlineExpired)?;
+        if deadline.try_expired(deadline_site)? {
+            return Ok(None);
+        }
+        observe_control(RootControlSite::PowerMultiplyBit)?;
+        if e & 1 == 1 {
+            let product = poly_mul_observed_with_workspace(
+                acc.as_slice(),
+                b.as_slice(),
+                p,
+                workspace,
+                observe,
+                observe_control,
+            )?;
+            acc = poly_rem_observed_with_workspace(
+                product.as_slice(),
+                m,
+                p,
+                workspace,
+                observe,
+                observe_control,
+            )?;
+        }
+        let square = poly_mul_observed_with_workspace(
+            b.as_slice(),
+            b.as_slice(),
+            p,
+            workspace,
+            observe,
+            observe_control,
+        )?;
+        b = poly_rem_observed_with_workspace(
+            square.as_slice(),
+            m,
+            p,
+            workspace,
+            observe,
+            observe_control,
+        )?;
         e >>= 1;
     }
-    acc
+    Ok(Some(acc))
+}
+
+#[cfg(test)]
+fn poly_powmod_observed<E>(
+    base: &[u64],
+    e: u64,
+    m: &[u64],
+    p: u64,
+    deadline: Option<std::time::Instant>,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+) -> Result<Option<Vec<u64>>, E> {
+    let mut workspace = VecRootWorkspace;
+    poly_powmod_observed_with_workspace(base, e, m, p, deadline, &mut workspace, observe)
+}
+
+#[cfg(test)]
+fn poly_mul(a: &[u64], b: &[u64], p: u64, muls: &mut u64) -> Vec<u64> {
+    let mut observe = |operation| {
+        if operation == RootFieldOperation::Multiplication {
+            *muls += 1;
+        }
+        Ok::<(), std::convert::Infallible>(())
+    };
+    match poly_mul_observed(a, b, p, &mut observe) {
+        Ok(product) => product,
+        Err(never) => match never {},
+    }
 }
 
 /// The roots in `F_p` of a polynomial (coefficients low to high), by
@@ -1170,82 +1741,473 @@ pub fn poly_roots_fp_counted_until(
     muls: &mut u64,
     deadline: Option<std::time::Instant>,
 ) -> Option<Vec<u64>> {
-    let expired = || deadline.is_some_and(|d| std::time::Instant::now() >= d);
-    if expired() {
-        return None;
+    let mut observe = |operation| {
+        if operation == RootFieldOperation::Multiplication {
+            *muls += 1;
+        }
+        Ok::<(), std::convert::Infallible>(())
+    };
+    match poly_roots_fp_observed_until(f, p, seed, deadline, &mut observe) {
+        Ok(roots) => roots,
+        Err(never) => match never {},
     }
-    let f = poly_trim(f.to_vec());
+}
+
+/// The same deterministic rational-root extraction with a fallible operation
+/// observer.  The observer runs immediately before every field multiplication,
+/// addition/subtraction, and inversion.  Its error is returned distinctly from
+/// `Ok(None)`, which means only that the cooperative deadline expired.
+pub(crate) fn poly_roots_fp_observed_until<E>(
+    f: &[u64],
+    p: u64,
+    seed: u64,
+    deadline: Option<std::time::Instant>,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+) -> Result<Option<Vec<u64>>, E> {
+    let mut roots = Vec::new();
+    match poly_roots_fp_observed_into_until(f, p, seed, deadline, &mut roots, observe)? {
+        Some(()) => Ok(Some(roots)),
+        None => Ok(None),
+    }
+}
+
+/// The observed root kernel with a separate fallible observer for logical RNG
+/// draws and rejections. Existing callers use [`poly_roots_fp_observed_until`]
+/// and therefore retain an unobserved, otherwise identical random stream.
+// Retained as the source-compatible RNG-only seam; production F4 uses the
+// control-aware RNG/deadline policy entry point below.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn poly_roots_fp_observed_with_random_until<E>(
+    f: &[u64],
+    p: u64,
+    seed: u64,
+    deadline: Option<std::time::Instant>,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    observe_random: &mut impl FnMut(RootRandomOperation) -> Result<(), E>,
+) -> Result<Option<Vec<u64>>, E> {
+    let mut deadline = PlainRootDeadlineControl::new(deadline);
+    poly_roots_fp_observed_with_random_and_deadline_until(
+        f,
+        p,
+        seed,
+        &mut deadline,
+        observe,
+        observe_random,
+    )
+}
+
+/// The observed root kernel with caller-supplied logical RNG and cooperative
+/// deadline policies. The same deadline policy is threaded through every
+/// nested exponentiation and split-stack poll.
+pub(crate) fn poly_roots_fp_observed_with_random_and_deadline_until<
+    E,
+    D: RootDeadlineControl<E>,
+>(
+    f: &[u64],
+    p: u64,
+    seed: u64,
+    deadline: &mut D,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    observe_random: &mut impl FnMut(RootRandomOperation) -> Result<(), E>,
+) -> Result<Option<Vec<u64>>, E> {
+    let mut ignore_control = |_: RootControlSite| Ok::<(), E>(());
+    poly_roots_fp_observed_with_random_deadline_and_control_until(
+        f,
+        p,
+        seed,
+        deadline,
+        observe,
+        observe_random,
+        &mut ignore_control,
+    )
+}
+
+/// The observed root kernel with caller-supplied logical RNG, cooperative
+/// deadline, and source-level control-decision policies.
+pub(crate) fn poly_roots_fp_observed_with_random_deadline_and_control_until<
+    E,
+    D: RootDeadlineControl<E>,
+>(
+    f: &[u64],
+    p: u64,
+    seed: u64,
+    deadline: &mut D,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    observe_random: &mut impl FnMut(RootRandomOperation) -> Result<(), E>,
+    observe_control: &mut impl FnMut(RootControlSite) -> Result<(), E>,
+) -> Result<Option<Vec<u64>>, E> {
+    let mut roots = Vec::new();
+    let mut workspace = VecRootWorkspace;
+    match poly_roots_fp_observed_into_with_workspace_random_deadline_and_control_until(
+        f,
+        p,
+        seed,
+        deadline,
+        &mut roots,
+        &mut workspace,
+        observe,
+        observe_random,
+        observe_control,
+    )? {
+        Some(()) => Ok(Some(roots)),
+        None => Ok(None),
+    }
+}
+
+/// Caller-owned output for the observed rational-root kernel.
+///
+/// The accounted F4 visitor uses this boundary to allocate the result under
+/// its call token *before* the kernel writes it, and then carries the same
+/// owner across filtering and traversal.  The ordinary `Vec` implementation
+/// below preserves the public root APIs.  [`RootWorkspace`] independently
+/// selects the storage policy and payload class for the kernel's scratch
+/// buffers.
+pub(crate) trait RootOutput<E> {
+    fn try_push_root(&mut self, root: u64) -> Result<(), E>;
+    fn try_store_only_root(&mut self, root: u64) -> Result<(), E>;
+    fn try_sort_unstable_dedup(&mut self) -> Result<(), E>;
+}
+
+impl<E> RootOutput<E> for Vec<u64> {
+    fn try_push_root(&mut self, root: u64) -> Result<(), E> {
+        self.push(root);
+        Ok(())
+    }
+
+    fn try_store_only_root(&mut self, root: u64) -> Result<(), E> {
+        debug_assert!(self.is_empty());
+        *self = vec![root];
+        Ok(())
+    }
+
+    fn try_sort_unstable_dedup(&mut self) -> Result<(), E> {
+        self.sort_unstable();
+        self.dedup();
+        Ok(())
+    }
+}
+
+/// The observed root kernel with storage supplied by the caller for the final
+/// result. `output` must be empty on entry. `Ok(None)` may leave a partial
+/// output, which the caller must discard; `Err` has the same requirement.
+pub(crate) fn poly_roots_fp_observed_into_until<E>(
+    f: &[u64],
+    p: u64,
+    seed: u64,
+    deadline: Option<std::time::Instant>,
+    output: &mut impl RootOutput<E>,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+) -> Result<Option<()>, E> {
+    let mut workspace = VecRootWorkspace;
+    poly_roots_fp_observed_into_with_workspace_until(
+        f,
+        p,
+        seed,
+        deadline,
+        output,
+        &mut workspace,
+        observe,
+    )
+}
+
+/// The observed root kernel with both caller-owned result storage and an
+/// explicit policy for every internal heap buffer. Internal buffers are
+/// scratch; the caller retains independent control over the output class.
+pub(crate) fn poly_roots_fp_observed_into_with_workspace_until<E, W: RootWorkspace<E>>(
+    f: &[u64],
+    p: u64,
+    seed: u64,
+    deadline: Option<std::time::Instant>,
+    output: &mut impl RootOutput<E>,
+    workspace: &mut W,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+) -> Result<Option<()>, E> {
+    let mut ignore_random = |_: RootRandomOperation| Ok::<(), E>(());
+    poly_roots_fp_observed_into_with_workspace_and_random_until(
+        f,
+        p,
+        seed,
+        deadline,
+        output,
+        workspace,
+        observe,
+        &mut ignore_random,
+    )
+}
+
+/// The observed root kernel with caller-owned result and workspace storage,
+/// plus a separate logical RNG observer. `output` must be empty on entry.
+pub(crate) fn poly_roots_fp_observed_into_with_workspace_and_random_until<
+    E,
+    W: RootWorkspace<E>,
+>(
+    f: &[u64],
+    p: u64,
+    seed: u64,
+    deadline: Option<std::time::Instant>,
+    output: &mut impl RootOutput<E>,
+    workspace: &mut W,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    observe_random: &mut impl FnMut(RootRandomOperation) -> Result<(), E>,
+) -> Result<Option<()>, E> {
+    let mut deadline = PlainRootDeadlineControl::new(deadline);
+    poly_roots_fp_observed_into_with_workspace_random_and_deadline_until(
+        f,
+        p,
+        seed,
+        &mut deadline,
+        output,
+        workspace,
+        observe,
+        observe_random,
+    )
+}
+
+/// The observed root kernel with caller-owned result/workspace storage and
+/// caller-supplied logical RNG and cooperative-deadline policies.
+pub(crate) fn poly_roots_fp_observed_into_with_workspace_random_and_deadline_until<
+    E,
+    W: RootWorkspace<E>,
+    D: RootDeadlineControl<E>,
+>(
+    f: &[u64],
+    p: u64,
+    seed: u64,
+    deadline: &mut D,
+    output: &mut impl RootOutput<E>,
+    workspace: &mut W,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    observe_random: &mut impl FnMut(RootRandomOperation) -> Result<(), E>,
+) -> Result<Option<()>, E> {
+    let mut ignore_control = |_: RootControlSite| Ok::<(), E>(());
+    poly_roots_fp_observed_into_with_workspace_random_deadline_and_control_until(
+        f,
+        p,
+        seed,
+        deadline,
+        output,
+        workspace,
+        observe,
+        observe_random,
+        &mut ignore_control,
+    )
+}
+
+/// The observed root kernel with caller-owned result/workspace storage and
+/// caller-supplied logical RNG, cooperative-deadline, and source-level
+/// control-decision policies.
+pub(crate) fn poly_roots_fp_observed_into_with_workspace_random_deadline_and_control_until<
+    E,
+    W: RootWorkspace<E>,
+    D: RootDeadlineControl<E>,
+>(
+    f: &[u64],
+    p: u64,
+    seed: u64,
+    deadline: &mut D,
+    output: &mut impl RootOutput<E>,
+    workspace: &mut W,
+    observe: &mut impl FnMut(RootFieldOperation) -> Result<(), E>,
+    observe_random: &mut impl FnMut(RootRandomOperation) -> Result<(), E>,
+    observe_control: &mut impl FnMut(RootControlSite) -> Result<(), E>,
+) -> Result<Option<()>, E> {
+    observe_control(RootControlSite::KernelEntryDeadlineExpired)?;
+    if deadline.try_expired(RootDeadlineSite::KernelEntry)? {
+        return Ok(None);
+    }
+    let f = poly_trim_observed(
+        workspace.try_from_slice(RootWorkspaceRole::Input, f)?,
+        observe_control,
+    )?;
+    observe_control(RootControlSite::KernelConstantOrZero)?;
     if f.len() <= 1 {
-        return Some(Vec::new());
+        return Ok(Some(()));
     }
+    observe_control(RootControlSite::KernelCharacteristicTwo)?;
     if p == 2 {
-        return Some(
-            (0..2)
-                .filter(|&x| f.iter().rev().fold(0, |v, &c| (v * x + c) % 2) == 0)
-                .collect(),
-        );
+        let mut x = 0u64;
+        loop {
+            observe_control(RootControlSite::CharacteristicTwoValueLoop)?;
+            if x == 2 {
+                break;
+            }
+            let mut value = 0;
+            let mut coefficient_index = f.len();
+            loop {
+                observe_control(RootControlSite::CharacteristicTwoCoefficientLoop)?;
+                if coefficient_index == 0 {
+                    break;
+                }
+                coefficient_index -= 1;
+                let coefficient = f.as_slice()[coefficient_index];
+                value = root_mul(value, x, p, observe)?;
+                value = root_add(value, coefficient, p, observe)?;
+            }
+            observe_control(RootControlSite::CharacteristicTwoIsRoot)?;
+            if value == 0 {
+                output.try_push_root(x)?;
+            }
+            x += 1;
+        }
+        return Ok(Some(()));
     }
+    observe_control(RootControlSite::KernelLinear)?;
     if f.len() == 2 {
-        return Some(vec![negm(mulm(f[0], inv_mod(f[1], p), p), p)]);
+        let inverse = root_inv(f.as_slice()[1], p, observe)?;
+        let scaled = root_mul(f.as_slice()[0], inverse, p, observe)?;
+        output.try_store_only_root(root_neg(scaled, p, observe)?)?;
+        return Ok(Some(()));
     }
     // x^p − x mod f
-    let xp = poly_powmod(&[0, 1], p, &f, p, muls);
+    let xp = poly_powmod_observed_with_workspace_and_deadline(
+        &[0, 1],
+        p,
+        f.as_slice(),
+        p,
+        deadline,
+        RootDeadlineSite::FrobeniusPowIteration,
+        workspace,
+        observe,
+        observe_control,
+    )?;
+    observe_control(RootControlSite::FrobeniusCompleted)?;
+    let Some(xp) = xp else {
+        return Ok(None);
+    };
     let mut xp_minus_x = xp;
+    observe_control(RootControlSite::XpMinusXNeedsResize)?;
     if xp_minus_x.len() < 2 {
-        xp_minus_x.resize(2, 0);
+        workspace.try_resize_growing(RootWorkspaceRole::XpMinusX, &mut xp_minus_x, 2, 0)?;
     }
-    xp_minus_x[1] = subm(xp_minus_x[1], 1, p);
-    let g = poly_gcd(&f, &poly_trim(xp_minus_x), p, muls);
+    xp_minus_x.as_mut_slice()[1] = root_sub(xp_minus_x.as_slice()[1], 1, p, observe)?;
+    let xp_minus_x = poly_trim_observed(xp_minus_x, observe_control)?;
+    let g = poly_gcd_observed_with_workspace(
+        f.as_slice(),
+        xp_minus_x.as_slice(),
+        p,
+        workspace,
+        observe,
+        observe_control,
+    )?;
+    // Match the original statement-temporary lifetime: x^p-x is no longer
+    // live once the initial GCD has returned.
+    drop(xp_minus_x);
     let mut rng = StdRng::seed_from_u64(seed ^ 0x524F_4F54);
-    let mut out = Vec::new();
-    let mut stack = vec![g];
-    while let Some(h) = stack.pop() {
-        if expired() {
-            return None;
+    let mut stack = workspace.try_single(RootWorkspaceRole::SplitStack, g)?;
+    loop {
+        observe_control(RootControlSite::SplitStackLoop)?;
+        let Some(h) = stack.pop() else {
+            break;
+        };
+        observe_control(RootControlSite::SplitDeadlineExpired)?;
+        if deadline.try_expired(RootDeadlineSite::SplitFactor)? {
+            return Ok(None);
         }
+        observe_control(RootControlSite::SplitDegree)?;
         match h.len() {
             0 | 1 => {}
-            2 => out.push(negm(mulm(h[0], inv_mod(h[1], p), p), p)),
+            2 => {
+                let inverse = root_inv(h.as_slice()[1], p, observe)?;
+                let scaled = root_mul(h.as_slice()[0], inverse, p, observe)?;
+                output.try_push_root(root_neg(scaled, p, observe)?)?;
+            }
             _ => {
                 // Split h with gcd((x + δ)^((p−1)/2) − 1, h).
-                let delta = rng.gen_range(0..p);
-                let mut s = poly_powmod(&[delta, 1], (p - 1) / 2, &h, p, muls);
+                let delta =
+                    root_random_below_observed(&mut rng, p, observe_random, observe_control)?;
+                let split = poly_powmod_observed_with_workspace_and_deadline(
+                    &[delta, 1],
+                    (p - 1) / 2,
+                    h.as_slice(),
+                    p,
+                    deadline,
+                    RootDeadlineSite::SplitPowIteration,
+                    workspace,
+                    observe,
+                    observe_control,
+                )?;
+                observe_control(RootControlSite::SplitPowerCompleted)?;
+                let Some(mut s) = split else {
+                    return Ok(None);
+                };
+                observe_control(RootControlSite::SplitPolynomialEmpty)?;
                 if s.is_empty() {
-                    s.push(0);
+                    workspace.try_push_growing(RootWorkspaceRole::SplitPolynomial, &mut s, 0)?;
                 }
-                s[0] = subm(s[0], 1, p);
-                let d = poly_gcd(&h, &poly_trim(s), p, muls);
-                if d.len() <= 1 || d.len() == h.len() {
-                    stack.push(h);
+                s.as_mut_slice()[0] = root_sub(s.as_slice()[0], 1, p, observe)?;
+                let s = poly_trim_observed(s, observe_control)?;
+                let d = poly_gcd_observed_with_workspace(
+                    h.as_slice(),
+                    s.as_slice(),
+                    p,
+                    workspace,
+                    observe,
+                    observe_control,
+                )?;
+                // The split polynomial was formerly a statement temporary and
+                // must not inflate division or stack-growth peaks.
+                drop(s);
+                observe_control(RootControlSite::SplitLeftTrivial)?;
+                if d.len() <= 1 {
+                    workspace.try_push_growing(RootWorkspaceRole::SplitStack, &mut stack, h)?;
                     continue;
                 }
-                let mut q = h.clone();
-                // h / d by long division (exact).
-                let mut quotient = vec![0u64; h.len() - d.len() + 1];
-                let inv_lead = inv_mod(*d.last().unwrap(), p);
-                while q.len() >= d.len() && !q.is_empty() {
-                    let dq = q.len() - 1;
-                    let c = mulm(q[dq], inv_lead, p);
-                    quotient[dq - (d.len() - 1)] = c;
-                    for k in 0..d.len() {
-                        q[dq - (d.len() - 1) + k] =
-                            subm(q[dq - (d.len() - 1) + k], mulm(c, d[k], p), p);
-                    }
-                    *muls += d.len() as u64 + 1;
-                    q.pop();
-                    q = poly_trim(q);
+                observe_control(RootControlSite::SplitUnchanged)?;
+                if d.len() == h.len() {
+                    workspace.try_push_growing(RootWorkspaceRole::SplitStack, &mut stack, h)?;
+                    continue;
                 }
-                stack.push(d);
-                stack.push(poly_trim(quotient));
+                let mut q =
+                    workspace.try_from_slice(RootWorkspaceRole::DivisionDividend, h.as_slice())?;
+                // h / d by long division (exact).
+                let mut quotient = workspace.try_with_len(
+                    RootWorkspaceRole::Quotient,
+                    h.len() - d.len() + 1,
+                    0u64,
+                )?;
+                let inv_lead = root_inv(*d.as_slice().last().unwrap(), p, observe)?;
+                loop {
+                    observe_control(RootControlSite::DivisionDegreeLoop)?;
+                    if q.len() < d.len() {
+                        break;
+                    }
+                    observe_control(RootControlSite::DivisionNonempty)?;
+                    if q.is_empty() {
+                        break;
+                    }
+                    let dq = q.len() - 1;
+                    let c = root_mul(q.as_slice()[dq], inv_lead, p, observe)?;
+                    quotient.as_mut_slice()[dq - (d.len() - 1)] = c;
+                    let mut k = 0usize;
+                    loop {
+                        observe_control(RootControlSite::DivisionCoefficientLoop)?;
+                        if k == d.len() {
+                            break;
+                        }
+                        let product = root_mul(c, d.as_slice()[k], p, observe)?;
+                        let index = dq - (d.len() - 1) + k;
+                        q.as_mut_slice()[index] =
+                            root_sub(q.as_slice()[index], product, p, observe)?;
+                        k += 1;
+                    }
+                    q.pop();
+                    q = poly_trim_observed(q, observe_control)?;
+                }
+                workspace.try_push_growing(RootWorkspaceRole::SplitStack, &mut stack, d)?;
+                workspace.try_push_growing(
+                    RootWorkspaceRole::SplitStack,
+                    &mut stack,
+                    poly_trim_observed(quotient, observe_control)?,
+                )?;
             }
         }
     }
-    out.sort_unstable();
-    out.dedup();
-    if expired() {
-        None
+    output.try_sort_unstable_dedup()?;
+    observe_control(RootControlSite::KernelExitDeadlineExpired)?;
+    if deadline.try_expired(RootDeadlineSite::KernelExit)? {
+        Ok(None)
     } else {
-        Some(out)
+        Ok(Some(()))
     }
 }
 
@@ -1701,6 +2663,701 @@ mod tests {
         assert!(poly_roots_fp(&[1, 0, 1], 7, 1).is_empty());
         // x² + 1 over F_13 has roots 5 and 8.
         assert_eq!(poly_roots_fp(&[1, 0, 1], 13, 1), vec![5, 8]);
+    }
+
+    #[test]
+    fn observed_random_sampler_matches_pinned_rand_output_and_state() {
+        let bounds = [
+            1,
+            2,
+            3,
+            5,
+            101,
+            65_535,
+            65_536,
+            65_537,
+            1u64 << 63,
+            (1u64 << 63) + 1,
+            u64::MAX,
+        ];
+        for seed in [0, 1, 7, 0x524f_4f54, u64::MAX] {
+            for upper in bounds {
+                let mut reference = StdRng::seed_from_u64(seed);
+                let mut observed = StdRng::seed_from_u64(seed);
+                for sample in 0..64 {
+                    let expected = reference.gen_range(0..upper);
+                    let mut events = Vec::new();
+                    let actual = root_random_below_observed(
+                        &mut observed,
+                        upper,
+                        &mut |operation| {
+                            events.push(operation);
+                            Ok::<(), std::convert::Infallible>(())
+                        },
+                        &mut |_| Ok::<(), std::convert::Infallible>(()),
+                    )
+                    .unwrap();
+                    assert_eq!(
+                        actual, expected,
+                        "seed={seed} upper={upper} sample={sample}"
+                    );
+                    assert_eq!(events.first(), Some(&RootRandomOperation::Draw));
+                    assert_eq!(events.last(), Some(&RootRandomOperation::Draw));
+                    assert_eq!(
+                        events
+                            .iter()
+                            .filter(|event| **event == RootRandomOperation::Draw)
+                            .count(),
+                        events
+                            .iter()
+                            .filter(|event| **event == RootRandomOperation::Rejection)
+                            .count()
+                            + 1
+                    );
+
+                    let mut reference_probe = reference.clone();
+                    let mut observed_probe = observed.clone();
+                    assert_eq!(
+                        observed_probe.next_u64(),
+                        reference_probe.next_u64(),
+                        "state seed={seed} upper={upper} sample={sample}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn observed_cubic_random_stream_is_frozen() {
+        let mut rng = StdRng::seed_from_u64(1 ^ 0x524f_4f54);
+        let mut sampler_events = Vec::new();
+        let mut deltas = Vec::new();
+        for _ in 0..3 {
+            deltas.push(
+                root_random_below_observed(
+                    &mut rng,
+                    101,
+                    &mut |operation| {
+                        sampler_events.push(operation);
+                        Ok::<(), std::convert::Infallible>(())
+                    },
+                    &mut |_| Ok::<(), std::convert::Infallible>(()),
+                )
+                .unwrap(),
+            );
+        }
+        let expected_events = vec![
+            RootRandomOperation::Draw,
+            RootRandomOperation::Rejection,
+            RootRandomOperation::Draw,
+            RootRandomOperation::Draw,
+            RootRandomOperation::Draw,
+        ];
+        assert_eq!(deltas, vec![29, 94, 24]);
+        assert_eq!(sampler_events, expected_events);
+
+        let mut kernel_events = Vec::new();
+        let roots = poly_roots_fp_observed_with_random_until(
+            &[11, 73, 85, 1],
+            101,
+            1,
+            None,
+            &mut |_| Ok::<(), std::convert::Infallible>(()),
+            &mut |operation| {
+                kernel_events.push(operation);
+                Ok::<(), std::convert::Infallible>(())
+            },
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(roots, vec![2, 5, 9]);
+        assert_eq!(kernel_events, expected_events);
+    }
+
+    #[test]
+    fn observed_random_early_paths_emit_no_events() {
+        let cases = [
+            (&[][..], 101, Vec::new()),
+            (&[7][..], 101, Vec::new()),
+            (&[100, 1][..], 101, vec![1]),
+            (&[0, 1, 1][..], 2, vec![0, 1]),
+        ];
+        for (index, (polynomial, p, expected_roots)) in cases.into_iter().enumerate() {
+            let mut events = Vec::new();
+            let roots = poly_roots_fp_observed_with_random_until(
+                polynomial,
+                p,
+                3,
+                None,
+                &mut |_| Ok::<(), std::convert::Infallible>(()),
+                &mut |operation| {
+                    events.push(operation);
+                    Ok::<(), std::convert::Infallible>(())
+                },
+            )
+            .unwrap()
+            .unwrap();
+            assert_eq!(roots, expected_roots, "case {index}");
+            assert!(events.is_empty(), "case {index}");
+        }
+
+        let mut events = Vec::new();
+        let expired = poly_roots_fp_observed_with_random_until(
+            &[11, 73, 85, 1],
+            101,
+            1,
+            Some(std::time::Instant::now() - std::time::Duration::from_secs(1)),
+            &mut |_| Ok::<(), std::convert::Infallible>(()),
+            &mut |operation| {
+                events.push(operation);
+                Ok::<(), std::convert::Infallible>(())
+            },
+        )
+        .unwrap();
+        assert_eq!(expired, None);
+        assert!(events.is_empty());
+    }
+
+    #[test]
+    fn observed_random_refusals_preserve_exact_rng_prefix() {
+        let seed = 1 ^ 0x524f_4f54;
+
+        let mut draw_rng = StdRng::seed_from_u64(seed);
+        let mut untouched = draw_rng.clone();
+        let mut draw_events = Vec::new();
+        let refused_draw = root_random_below_observed(
+            &mut draw_rng,
+            101,
+            &mut |operation| {
+                draw_events.push(operation);
+                Err::<(), _>("draw refused")
+            },
+            &mut |_| Ok::<(), &'static str>(()),
+        );
+        assert_eq!(refused_draw, Err("draw refused"));
+        assert_eq!(draw_events, vec![RootRandomOperation::Draw]);
+        assert_eq!(draw_rng.next_u64(), untouched.next_u64());
+
+        let mut rejection_rng = StdRng::seed_from_u64(seed);
+        let mut one_word_reference = rejection_rng.clone();
+        let first = one_word_reference.next_u64();
+        let zone = (101u64 << 101u64.leading_zeros()).wrapping_sub(1);
+        let low = (u128::from(first) * 101u128) as u64;
+        assert!(low > zone, "the frozen first word must reject");
+        let expected_next = one_word_reference.next_u64();
+        let mut rejection_events = Vec::new();
+        let refused_rejection = root_random_below_observed(
+            &mut rejection_rng,
+            101,
+            &mut |operation| {
+                rejection_events.push(operation);
+                if operation == RootRandomOperation::Rejection {
+                    Err("rejection refused")
+                } else {
+                    Ok(())
+                }
+            },
+            &mut |_| Ok::<(), &'static str>(()),
+        );
+        assert_eq!(refused_rejection, Err("rejection refused"));
+        assert_eq!(
+            rejection_events,
+            vec![RootRandomOperation::Draw, RootRandomOperation::Rejection]
+        );
+        assert_eq!(rejection_rng.next_u64(), expected_next);
+    }
+
+    #[test]
+    fn observed_root_control_trace_is_frozen_and_fallible() {
+        use sha2::{Digest, Sha256};
+
+        const CUBIC: [u64; 4] = [11, 73, 85, 1];
+        const EXPECTED_HISTOGRAM: [usize; 36] = [
+            4, 115, 38, 38, 118, 80, 265, 95, 49, 217, 8, 4, 13, 29, 25, 25, 1, 1, 1, 0, 0, 0, 1,
+            1, 1, 7, 6, 6, 3, 3, 3, 2, 7, 5, 15, 1,
+        ];
+
+        let run = |stop: Option<usize>| {
+            let mut trace = Vec::new();
+            let mut deadline_polls = 0usize;
+            let mut deadline = |_| {
+                deadline_polls += 1;
+                Ok::<bool, &'static str>(false)
+            };
+            let result = poly_roots_fp_observed_with_random_deadline_and_control_until(
+                &CUBIC,
+                101,
+                1,
+                &mut deadline,
+                &mut |_| Ok::<(), &'static str>(()),
+                &mut |_| Ok::<(), &'static str>(()),
+                &mut |site| {
+                    trace.push(site);
+                    if stop == Some(trace.len()) {
+                        Err("control refused")
+                    } else {
+                        Ok(())
+                    }
+                },
+            );
+            (result, trace, deadline_polls)
+        };
+
+        let (success, expected, deadline_polls) = run(None);
+        assert_eq!(success.unwrap().unwrap(), vec![2, 5, 9]);
+        assert_eq!(expected.len(), 1187);
+        assert_eq!(deadline_polls, 33);
+
+        let mut histogram = [0usize; 36];
+        let mut fingerprint = 0xcbf2_9ce4_8422_2325u64;
+        for site in &expected {
+            histogram[*site as usize] += 1;
+            fingerprint ^= u64::from(*site as u8);
+            fingerprint = fingerprint.wrapping_mul(0x100_0000_01b3);
+        }
+        assert_eq!(histogram, EXPECTED_HISTOGRAM);
+        assert_eq!(fingerprint, 0xf929_9ec7_bc85_6916);
+        let trace_bytes: Vec<u8> = expected.iter().map(|site| *site as u8).collect();
+        assert_eq!(
+            hex::encode(Sha256::digest(&trace_bytes)),
+            "96153810c329af8d10a8f41d8e2f628a45dd58c0b3f0ced18a4757a27b41b555"
+        );
+
+        // Ordinal eight is the first nested power deadline predicate. Its
+        // refusal retains only the earlier kernel-entry poll.
+        let (nested_refusal, nested_prefix, nested_deadline_polls) = run(Some(8));
+        assert_eq!(nested_refusal, Err("control refused"));
+        assert_eq!(nested_prefix, expected[..8]);
+        assert_eq!(nested_deadline_polls, 1);
+
+        // Every represented decision is individually refusable. The refused
+        // site is observed, but its predicate/match and all later work are not.
+        for stop in 1..=expected.len() {
+            let (refused, prefix, _) = run(Some(stop));
+            assert_eq!(refused, Err("control refused"), "refusal ordinal {stop}");
+            assert_eq!(prefix, expected[..stop], "refusal ordinal {stop}");
+        }
+        let (sentinel, trace, sentinel_deadline_polls) = run(Some(expected.len() + 1));
+        assert_eq!(sentinel.unwrap().unwrap(), vec![2, 5, 9]);
+        assert_eq!(trace, expected);
+        assert_eq!(sentinel_deadline_polls, 33);
+
+        let early_cases = [
+            (
+                &[][..],
+                101,
+                Vec::new(),
+                vec![
+                    RootControlSite::KernelEntryDeadlineExpired,
+                    RootControlSite::TrimTrailingZero,
+                    RootControlSite::KernelConstantOrZero,
+                ],
+            ),
+            (
+                &[7][..],
+                101,
+                Vec::new(),
+                vec![
+                    RootControlSite::KernelEntryDeadlineExpired,
+                    RootControlSite::TrimTrailingZero,
+                    RootControlSite::KernelConstantOrZero,
+                ],
+            ),
+            (
+                &[0][..],
+                101,
+                Vec::new(),
+                vec![
+                    RootControlSite::KernelEntryDeadlineExpired,
+                    RootControlSite::TrimTrailingZero,
+                    RootControlSite::TrimTrailingZero,
+                    RootControlSite::KernelConstantOrZero,
+                ],
+            ),
+            (
+                &[100, 1][..],
+                101,
+                vec![1],
+                vec![
+                    RootControlSite::KernelEntryDeadlineExpired,
+                    RootControlSite::TrimTrailingZero,
+                    RootControlSite::KernelConstantOrZero,
+                    RootControlSite::KernelCharacteristicTwo,
+                    RootControlSite::KernelLinear,
+                ],
+            ),
+            (
+                &[0, 1, 1][..],
+                2,
+                vec![0, 1],
+                vec![
+                    RootControlSite::KernelEntryDeadlineExpired,
+                    RootControlSite::TrimTrailingZero,
+                    RootControlSite::KernelConstantOrZero,
+                    RootControlSite::KernelCharacteristicTwo,
+                    RootControlSite::CharacteristicTwoValueLoop,
+                    RootControlSite::CharacteristicTwoCoefficientLoop,
+                    RootControlSite::CharacteristicTwoCoefficientLoop,
+                    RootControlSite::CharacteristicTwoCoefficientLoop,
+                    RootControlSite::CharacteristicTwoCoefficientLoop,
+                    RootControlSite::CharacteristicTwoIsRoot,
+                    RootControlSite::CharacteristicTwoValueLoop,
+                    RootControlSite::CharacteristicTwoCoefficientLoop,
+                    RootControlSite::CharacteristicTwoCoefficientLoop,
+                    RootControlSite::CharacteristicTwoCoefficientLoop,
+                    RootControlSite::CharacteristicTwoCoefficientLoop,
+                    RootControlSite::CharacteristicTwoIsRoot,
+                    RootControlSite::CharacteristicTwoValueLoop,
+                ],
+            ),
+        ];
+        for (index, (polynomial, p, expected_roots, expected_trace)) in
+            early_cases.into_iter().enumerate()
+        {
+            let mut trace = Vec::new();
+            let mut deadline = |_| Ok::<bool, std::convert::Infallible>(false);
+            let roots = poly_roots_fp_observed_with_random_deadline_and_control_until(
+                polynomial,
+                p,
+                3,
+                &mut deadline,
+                &mut |_| Ok::<(), std::convert::Infallible>(()),
+                &mut |_| Ok::<(), std::convert::Infallible>(()),
+                &mut |site| {
+                    trace.push(site);
+                    Ok::<(), std::convert::Infallible>(())
+                },
+            )
+            .unwrap()
+            .unwrap();
+            assert_eq!(roots, expected_roots, "early case {index}");
+            assert_eq!(trace, expected_trace, "early case {index}");
+        }
+
+        // Structural refusal precedes the deadline policy at a deadline
+        // predicate site, while the acceptance decision follows RNG advance.
+        let mut deadline_calls = 0usize;
+        let mut deadline = |_| {
+            deadline_calls += 1;
+            Ok::<bool, &'static str>(false)
+        };
+        let refused = poly_roots_fp_observed_with_random_deadline_and_control_until(
+            &CUBIC,
+            101,
+            1,
+            &mut deadline,
+            &mut |_| Ok::<(), &'static str>(()),
+            &mut |_| Ok::<(), &'static str>(()),
+            &mut |_| Err::<(), _>("control refused"),
+        );
+        assert_eq!(refused, Err("control refused"));
+        assert_eq!(deadline_calls, 0);
+
+        let mut expired_trace = Vec::new();
+        let mut expired_deadline = |_| Ok::<bool, std::convert::Infallible>(true);
+        let expired = poly_roots_fp_observed_with_random_deadline_and_control_until(
+            &CUBIC,
+            101,
+            1,
+            &mut expired_deadline,
+            &mut |_| Ok::<(), std::convert::Infallible>(()),
+            &mut |_| Ok::<(), std::convert::Infallible>(()),
+            &mut |site| {
+                expired_trace.push(site);
+                Ok::<(), std::convert::Infallible>(())
+            },
+        )
+        .unwrap();
+        assert_eq!(expired, None);
+        assert_eq!(
+            expired_trace,
+            vec![RootControlSite::KernelEntryDeadlineExpired]
+        );
+
+        let mut rng = StdRng::seed_from_u64(1 ^ 0x524f_4f54);
+        let mut one_word_reference = rng.clone();
+        one_word_reference.next_u64();
+        let expected_next = one_word_reference.next_u64();
+        let mut random_trace = Vec::new();
+        let mut control_trace = Vec::new();
+        let refused_acceptance = root_random_below_observed(
+            &mut rng,
+            101,
+            &mut |operation| {
+                random_trace.push(operation);
+                Ok::<(), &'static str>(())
+            },
+            &mut |site| {
+                control_trace.push(site);
+                Err::<(), _>("control refused")
+            },
+        );
+        assert_eq!(refused_acceptance, Err("control refused"));
+        assert_eq!(random_trace, vec![RootRandomOperation::Draw]);
+        assert_eq!(control_trace, vec![RootControlSite::RandomAccept]);
+        assert_eq!(rng.next_u64(), expected_next);
+
+        let mut workspace = VecRootWorkspace;
+        let mut short_circuit_trace = Vec::new();
+        let empty = poly_mul_observed_with_workspace(
+            &[],
+            &[1],
+            101,
+            &mut workspace,
+            &mut |_| Ok::<(), std::convert::Infallible>(()),
+            &mut |site| {
+                short_circuit_trace.push(site);
+                Ok::<(), std::convert::Infallible>(())
+            },
+        )
+        .unwrap();
+        assert!(empty.is_empty());
+        assert_eq!(
+            short_circuit_trace,
+            vec![RootControlSite::MultiplyLeftEmpty]
+        );
+    }
+
+    #[test]
+    fn observed_deadline_trace_is_frozen_and_fallible() {
+        const CUBIC: [u64; 4] = [11, 73, 85, 1];
+
+        let mut expected = vec![RootDeadlineSite::KernelEntry];
+        expected.extend(std::iter::repeat_n(
+            RootDeadlineSite::FrobeniusPowIteration,
+            7,
+        ));
+        for _ in 0..3 {
+            expected.push(RootDeadlineSite::SplitFactor);
+            expected.extend(std::iter::repeat_n(RootDeadlineSite::SplitPowIteration, 6));
+        }
+        expected.extend(std::iter::repeat_n(RootDeadlineSite::SplitFactor, 3));
+        expected.push(RootDeadlineSite::KernelExit);
+        assert_eq!(expected.len(), 33);
+
+        let run = |stop: Option<usize>, refuse: bool| {
+            let mut trace = Vec::new();
+            let mut ordinal = 0usize;
+            let mut deadline = |site| {
+                ordinal += 1;
+                trace.push(site);
+                if stop == Some(ordinal) {
+                    if refuse {
+                        Err("deadline poll refused")
+                    } else {
+                        Ok(true)
+                    }
+                } else {
+                    Ok(false)
+                }
+            };
+            let result = poly_roots_fp_observed_with_random_and_deadline_until(
+                &CUBIC,
+                101,
+                1,
+                &mut deadline,
+                &mut |_| Ok::<(), &'static str>(()),
+                &mut |_| Ok::<(), &'static str>(()),
+            );
+            (result, trace)
+        };
+
+        let (success, trace) = run(None, false);
+        assert_eq!(success.unwrap().unwrap(), vec![2, 5, 9]);
+        assert_eq!(trace, expected);
+
+        for stop in 1..=expected.len() {
+            let (expired, trace) = run(Some(stop), false);
+            assert_eq!(expired, Ok(None), "expiration ordinal {stop}");
+            assert_eq!(trace, expected[..stop], "expiration ordinal {stop}");
+
+            let (refused, trace) = run(Some(stop), true);
+            assert_eq!(
+                refused,
+                Err("deadline poll refused"),
+                "refusal ordinal {stop}"
+            );
+            assert_eq!(trace, expected[..stop], "refusal ordinal {stop}");
+        }
+
+        for (index, (polynomial, p, expected_roots)) in [
+            (&[][..], 101, Vec::new()),
+            (&[7][..], 101, Vec::new()),
+            (&[100, 1][..], 101, vec![1]),
+            (&[0, 1, 1][..], 2, vec![0, 1]),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut trace = Vec::new();
+            let mut deadline = |site| {
+                trace.push(site);
+                Ok::<bool, std::convert::Infallible>(false)
+            };
+            let roots = poly_roots_fp_observed_with_random_and_deadline_until(
+                polynomial,
+                p,
+                3,
+                &mut deadline,
+                &mut |_| Ok::<(), std::convert::Infallible>(()),
+                &mut |_| Ok::<(), std::convert::Infallible>(()),
+            )
+            .unwrap()
+            .unwrap();
+            assert_eq!(roots, expected_roots, "case {index}");
+            assert_eq!(trace, vec![RootDeadlineSite::KernelEntry], "case {index}");
+        }
+    }
+
+    #[test]
+    fn observed_linear_root_has_exact_operations_and_distinct_stops() {
+        // x - 1 over F_101: invert the leading coefficient, multiply the
+        // constant, then negate it.
+        let mut operations = Vec::new();
+        let roots = poly_roots_fp_observed_until(&[100, 1], 101, 7, None, &mut |operation| {
+            operations.push(operation);
+            Ok::<(), &'static str>(())
+        })
+        .unwrap()
+        .unwrap();
+        assert_eq!(roots, vec![1]);
+        assert_eq!(roots.capacity(), 1, "linear legacy allocation stays exact");
+        assert_eq!(
+            operations,
+            vec![
+                RootFieldOperation::Inversion,
+                RootFieldOperation::Multiplication,
+                RootFieldOperation::Addition,
+            ]
+        );
+
+        let mut prefix = Vec::new();
+        let stopped = poly_roots_fp_observed_until(&[100, 1], 101, 7, None, &mut |operation| {
+            prefix.push(operation);
+            if operation == RootFieldOperation::Multiplication {
+                Err("multiplication refused")
+            } else {
+                Ok(())
+            }
+        });
+        assert_eq!(stopped, Err("multiplication refused"));
+        assert_eq!(
+            prefix,
+            vec![
+                RootFieldOperation::Inversion,
+                RootFieldOperation::Multiplication,
+            ]
+        );
+
+        let mut deadline_observations = 0usize;
+        let expired = poly_roots_fp_observed_until(
+            &[100, 1],
+            101,
+            7,
+            Some(std::time::Instant::now() - std::time::Duration::from_secs(1)),
+            &mut |_| {
+                deadline_observations += 1;
+                Ok::<(), ()>(())
+            },
+        );
+        assert_eq!(expired, Ok(None));
+        assert_eq!(deadline_observations, 0);
+    }
+
+    #[test]
+    fn observed_powmod_internal_deadline_and_refusal_remain_distinct() {
+        let mut deadline_operations = Vec::new();
+        let expired = poly_powmod_observed(
+            &[0, 1],
+            101,
+            &[1, 0, 1],
+            101,
+            Some(std::time::Instant::now() - std::time::Duration::from_secs(1)),
+            &mut |operation| {
+                deadline_operations.push(operation);
+                Ok::<(), &'static str>(())
+            },
+        );
+        assert_eq!(expired, Ok(None));
+        // The base is reduced once before the exponent loop; the expired
+        // loop poll prevents every multiply/square operation after that.
+        assert_eq!(deadline_operations, vec![RootFieldOperation::Inversion]);
+
+        let refused = poly_powmod_observed(&[0, 1], 3, &[1, 0, 1], 101, None, &mut |_| {
+            Err::<(), _>("operation refused")
+        });
+        assert_eq!(refused, Err("operation refused"));
+    }
+
+    #[test]
+    fn observed_characteristic_two_quadratic_has_exact_horner_trace() {
+        // x^2 + x over F_2 has roots 0 and 1.  The dedicated p=2 path
+        // evaluates three coefficients at each of two points, with one
+        // multiplication followed by one addition for every Horner step.
+        let mut operations = Vec::new();
+        let roots = poly_roots_fp_observed_until(&[0, 1, 1], 2, 3, None, &mut |operation| {
+            operations.push(operation);
+            Ok::<(), std::convert::Infallible>(())
+        })
+        .unwrap()
+        .unwrap();
+        assert_eq!(roots, vec![0, 1]);
+        let expected: Vec<_> = (0..6)
+            .flat_map(|_| {
+                [
+                    RootFieldOperation::Multiplication,
+                    RootFieldOperation::Addition,
+                ]
+            })
+            .collect();
+        assert_eq!(operations, expected);
+    }
+
+    #[test]
+    fn counted_root_multiplications_match_the_observed_core() {
+        let cases = [
+            (vec![100, 1], 101, 7),
+            // (x - 2)(x - 5)(x - 9) over F_101.
+            (vec![11, 73, 85, 1], 101, 1),
+            // The characteristic-two Horner branch also represents every
+            // multiplication rather than treating evaluation as free.
+            (vec![0, 1], 2, 3),
+        ];
+        for (index, (polynomial, p, seed)) in cases.into_iter().enumerate() {
+            let mut observed_multiplications = 0u64;
+            let observed =
+                poly_roots_fp_observed_until(&polynomial, p, seed, None, &mut |operation| {
+                    if operation == RootFieldOperation::Multiplication {
+                        observed_multiplications += 1;
+                    }
+                    Ok::<(), std::convert::Infallible>(())
+                })
+                .unwrap()
+                .unwrap();
+
+            let mut counted_multiplications = 0u64;
+            let counted = poly_roots_fp_counted_until(
+                &polynomial,
+                p,
+                seed,
+                &mut counted_multiplications,
+                None,
+            )
+            .unwrap();
+            assert_eq!(counted, observed, "root mismatch in case {index}");
+            assert_eq!(
+                counted_multiplications, observed_multiplications,
+                "multiplication mismatch in case {index}"
+            );
+            assert!(counted_multiplications > 0, "empty count in case {index}");
+        }
+
+        let mut linear_multiplications = 0u64;
+        assert_eq!(
+            poly_roots_fp_counted(&[100, 1], 101, 7, &mut linear_multiplications),
+            vec![1]
+        );
+        assert_eq!(linear_multiplications, 1);
     }
 
     #[test]
