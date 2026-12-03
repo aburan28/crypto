@@ -2,10 +2,10 @@
 
 Regenerated automatically by `.github/workflows/gb-baseline-rebench.yml` (`tools/gb_baseline.py`) whenever the F4 / Gröbner engine code, the harnesses or `panel.json` change. Do not edit by hand.
 
-- Commit: `c41deb7d06c75f37f179b186547b599aaf640656`  
-- Run: https://github.com/isogeny-labs/crypto/actions/runs/46997130833  
-- Host: AMD EPYC 9V74 80-Core Processor (4 CPUs), rustc 1.100.1 (20ddd0171 2026-11-25)  
-- Generated: 2026-12-03T00:13:47Z; per-cell timeout 600 s
+- Commit: `cfde59a2d845ef3c67f49c118ba92f8ca2c0a09a`  
+- Run: https://github.com/isogeny-labs/crypto/actions/runs/46995447357  
+- Host: INTEL(R) XEON(R) PLATINUM 8573C (4 CPUs), rustc 1.100.1 (20ddd0171 2026-11-25)  
+- Generated: 2026-12-02T23:50:33Z; per-cell timeout 600 s
 
 ## Panel
 
@@ -17,22 +17,22 @@ Regenerated automatically by `.github/workflows/gb-baseline-rebench.yml` (`tools
 
 | curve | m | status | counted cost | unit | answer digest | wall s | vs baseline |
 |:--|--:|:--|--:|:--|:--|--:|:--|
-| M31 | 2 | ok | 5620 | multiply-adds (F_p elimination) | `7695ff52fe1defda` | 0.00228 | unchanged |
-| M31 | 3 | ok | 1.845e+06 | multiply-adds (F_p elimination) | `8d038345ea40a3fa` | 0.0215 | unchanged |
-| M31 | 4 | ok | 2.143e+08 | multiply-adds (F_p elimination) | `f7d48b0b09178c89` | 0.236 | unchanged |
+| M31 | 2 | ok | 5620 | multiply-adds (F_p elimination) | `7695ff52fe1defda` | 0.00224 | unchanged |
+| M31 | 3 | ok | 1.845e+06 | multiply-adds (F_p elimination) | `8d038345ea40a3fa` | 0.0202 | unchanged |
+| M31 | 4 | ok | 2.143e+08 | multiply-adds (F_p elimination) | `f7d48b0b09178c89` | 0.218 | unchanged |
 | M31 | 5 | error | — | — | `—` | — | still error |
 | M31 | 6 | error | — | — | `—` | — | still error |
 | M31 | 7 | error | — | — | `—` | — | still error |
 | M31 | 8 | error | — | — | `—` | — | still error |
 | M31 | 9 | error | — | — | `—` | — | still error |
-| N31 | 2 | ok | 796 | word XORs (GF(2) Macaulay elimination) | `10055e840b7b42c7` | 0.000622 | unchanged |
-| N31 | 3 | ok | 7.039e+07 | word XORs (GF(2) Macaulay elimination) | `10055e840b7b42c7` | 0.206 | unchanged |
-| N31 | 4 | ok | 0 | word XORs (GF(2) Macaulay elimination) | `20b0fa11cd19564e` | 2.5e-05 | cost unit changed |
-| N31 | 5 | ok | 0 | word XORs (GF(2) Macaulay elimination) | `20b0fa11cd19564e` | 2.82e-05 | cost unit changed |
-| N31 | 6 | ok | 0 | word XORs (GF(2) Macaulay elimination) | `20b0fa11cd19564e` | 2.32e-05 | cost unit changed |
-| N31 | 7 | ok | 0 | word XORs (GF(2) Macaulay elimination) | `20b0fa11cd19564e` | 2.23e-05 | cost unit changed |
-| N31 | 8 | ok | 0 | word XORs (GF(2) Macaulay elimination) | `20b0fa11cd19564e` | 2.23e-05 | cost unit changed |
-| N31 | 9 | ok | 0 | word XORs (GF(2) Macaulay elimination) | `20b0fa11cd19564e` | 1.99e-05 | cost unit changed |
+| N31 | 2 | ok | 796 | word XORs (GF(2) Macaulay elimination) | `10055e840b7b42c7` | 0.000606 | unchanged |
+| N31 | 3 | ok | 7.039e+07 | word XORs (GF(2) Macaulay elimination) | `10055e840b7b42c7` | 0.191 | unchanged |
+| N31 | 4 | ok | 0 | word XORs (GF(2) Macaulay elimination) | `20b0fa11cd19564e` | 2.36e-05 | cost unit changed |
+| N31 | 5 | ok | 0 | word XORs (GF(2) Macaulay elimination) | `20b0fa11cd19564e` | 2.17e-05 | cost unit changed |
+| N31 | 6 | ok | 0 | word XORs (GF(2) Macaulay elimination) | `20b0fa11cd19564e` | 2.36e-05 | cost unit changed |
+| N31 | 7 | ok | 0 | word XORs (GF(2) Macaulay elimination) | `20b0fa11cd19564e` | 2.36e-05 | cost unit changed |
+| N31 | 8 | ok | 0 | word XORs (GF(2) Macaulay elimination) | `20b0fa11cd19564e` | 2.37e-05 | cost unit changed |
+| N31 | 9 | ok | 0 | word XORs (GF(2) Macaulay elimination) | `20b0fa11cd19564e` | 2.25e-05 | cost unit changed |
 
 ![counted cost vs m](cost_vs_m.png)
 

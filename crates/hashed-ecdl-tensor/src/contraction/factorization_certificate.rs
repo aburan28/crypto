@@ -12,6 +12,9 @@ use crate::contraction::{Edge, Tensor, TensorKind, TensorVertex};
 use crate::factorization_certificate::{
     description_envelope, group_assignment_projection, incidence_assignment_bundle_projection,
     packet_assignment_projection, packet_layout_bundle_projection, packet_slot_projection,
+    packet_table_key_bundle_projection, packet_table_key_projection,
+    packet_table_order_bundle_projection, packet_table_order_projection,
+    packet_table_value_bundle_projection, packet_table_value_projection,
     verify as standalone_verify, verify_cauchy_mode_coverage, verify_cauchy_source,
     verify_ring_multiplication_witness, verify_source_dimensions, verify_with_ring as check,
     CauchyFactorWitness, CauchySourceWitness, Certificate, CertifiedElement, CertifiedMode,
@@ -1020,6 +1023,175 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
     assert_eq!(
         &layout_projection[2 + packet_projection.len()..],
         slot_projection.as_slice()
+    );
+    let order_projection = packet_table_order_projection(&conditional_certificate).unwrap();
+    assert_eq!(order_projection[0], 1);
+    assert_eq!(order_projection[1], conditional_certificate.radix);
+    assert_eq!(order_projection[2], conditional_certificate.packets.len());
+    assert_eq!(order_projection[3], conditional_certificate.edge_count);
+    assert_eq!(order_projection[4], 2 * conditional_certificate.edge_count);
+    assert_eq!(order_projection[5], 8 * conditional_certificate.edge_count);
+    let mut expected_order = Vec::new();
+    for group in 0..conditional_certificate.radix {
+        for (packet, slots) in conditional_certificate.packets.iter().enumerate() {
+            let mut position = 0usize;
+            for &edge in slots.iter().flatten() {
+                if conditional_certificate.left_groups[edge] == group {
+                    expected_order.extend([group, packet, position, 2 * edge]);
+                    position += 1;
+                }
+            }
+            for &edge in slots.iter().flatten() {
+                if conditional_certificate.right_groups[edge] == group {
+                    expected_order.extend([group, packet, position, 2 * edge + 1]);
+                    position += 1;
+                }
+            }
+        }
+    }
+    assert_eq!(&order_projection[6..], expected_order.as_slice());
+    let order_bundle = packet_table_order_bundle_projection(&conditional_certificate).unwrap();
+    assert_eq!(order_bundle[0], 1);
+    assert_eq!(order_bundle[1], group_projection.len());
+    assert_eq!(order_bundle[2], layout_projection.len());
+    assert_eq!(
+        &order_bundle[3..3 + group_projection.len()],
+        group_projection.as_slice()
+    );
+    assert_eq!(
+        &order_bundle
+            [3 + group_projection.len()..3 + group_projection.len() + layout_projection.len()],
+        layout_projection.as_slice()
+    );
+    assert_eq!(
+        &order_bundle[3 + group_projection.len() + layout_projection.len()..],
+        order_projection.as_slice()
+    );
+    let key_projection = packet_table_key_projection(&conditional_certificate).unwrap();
+    let mode_count = conditional_certificate.modes.len();
+    let tuple_count = conditional_certificate.tuples.len();
+    let packet_count = conditional_certificate.packets.len();
+    let table_count = tuple_count * conditional_certificate.radix * packet_count;
+    assert_eq!(
+        &key_projection[..9],
+        &[
+            1,
+            mode_count,
+            tuple_count,
+            conditional_certificate.radix,
+            packet_count,
+            table_count,
+            tuple_count * mode_count,
+            5,
+            5 * table_count,
+        ]
+    );
+    let tuple_fields: Vec<_> = conditional_certificate
+        .tuples
+        .iter()
+        .flatten()
+        .copied()
+        .collect();
+    assert_eq!(
+        &key_projection[9..9 + tuple_fields.len()],
+        tuple_fields.as_slice()
+    );
+    let mut expected_keys = Vec::new();
+    for (index, table) in conditional_certificate.entries.iter().enumerate() {
+        let tuple = index / (conditional_certificate.radix * packet_count);
+        let within_tuple = index % (conditional_certificate.radix * packet_count);
+        let group = within_tuple / packet_count;
+        let packet = within_tuple % packet_count;
+        assert_eq!(table.beta, conditional_certificate.tuples[tuple]);
+        assert_eq!(table.group, group);
+        assert_eq!(table.packet, packet);
+        let arity = conditional_certificate.packets[packet]
+            .iter()
+            .flatten()
+            .map(|&edge| {
+                usize::from(conditional_certificate.left_groups[edge] == group)
+                    + usize::from(conditional_certificate.right_groups[edge] == group)
+            })
+            .sum::<usize>();
+        expected_keys.extend([tuple, group, packet, arity, 1usize << arity]);
+    }
+    assert_eq!(
+        &key_projection[9 + tuple_fields.len()..],
+        expected_keys.as_slice()
+    );
+    let key_bundle = packet_table_key_bundle_projection(&conditional_certificate).unwrap();
+    assert_eq!(key_bundle[0], 1);
+    assert_eq!(key_bundle[1], order_bundle.len());
+    assert_eq!(
+        &key_bundle[2..2 + order_bundle.len()],
+        order_bundle.as_slice()
+    );
+    assert_eq!(
+        &key_bundle[2 + order_bundle.len()..],
+        key_projection.as_slice()
+    );
+    let value_projection = packet_table_value_projection(&conditional_certificate).unwrap();
+    let limb_count = (conditional_certificate.precision + 31) / 32;
+    let value_count = conditional_certificate
+        .entries
+        .iter()
+        .map(|table| table.values.len())
+        .sum::<usize>();
+    let coordinate_count = value_count * conditional_certificate.degree;
+    assert_eq!(
+        &value_projection[..8],
+        &[
+            1,
+            conditional_certificate.degree,
+            conditional_certificate.precision,
+            limb_count,
+            table_count,
+            value_count,
+            coordinate_count,
+            coordinate_count * limb_count,
+        ]
+    );
+    let mut expected_limbs = Vec::new();
+    for coordinate in conditional_certificate
+        .entries
+        .iter()
+        .flat_map(|table| &table.values)
+        .flat_map(|value| &value.0)
+    {
+        let limbs = coordinate.to_u32_digits();
+        expected_limbs.extend(limbs.iter().map(|&limb| limb as usize));
+        expected_limbs.resize(expected_limbs.len() + limb_count - limbs.len(), 0);
+    }
+    assert_eq!(&value_projection[8..], expected_limbs.as_slice());
+    let value_bundle = packet_table_value_bundle_projection(&conditional_certificate).unwrap();
+    assert_eq!(value_bundle[0], 1);
+    assert_eq!(value_bundle[1], key_bundle.len());
+    assert_eq!(
+        &value_bundle[2..2 + key_bundle.len()],
+        key_bundle.as_slice()
+    );
+    assert_eq!(
+        &value_bundle[2 + key_bundle.len()..],
+        value_projection.as_slice()
+    );
+    let mut reordered_tables = conditional_certificate.clone();
+    reordered_tables.entries.swap(0, 1);
+    assert_eq!(
+        packet_table_key_projection(&reordered_tables).unwrap_err(),
+        "factorization packet table key order"
+    );
+    let mut truncated_coordinate = conditional_certificate.clone();
+    truncated_coordinate.entries[0].values[0].0.pop();
+    assert_eq!(
+        packet_table_value_projection(&truncated_coordinate).unwrap_err(),
+        "factorization packet table value degree"
+    );
+    let mut noncanonical_coordinate = conditional_certificate.clone();
+    noncanonical_coordinate.entries[0].values[0].0[0] =
+        BigUint::one() << conditional_certificate.precision;
+    assert_eq!(
+        packet_table_value_projection(&noncanonical_coordinate).unwrap_err(),
+        "factorization packet table value canonicality"
     );
     let mut invalid_packet_projection = conditional_certificate.clone();
     let (_, _, first_edge) = occupied_slots[0];
