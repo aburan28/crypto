@@ -88,19 +88,42 @@ special (though valid) decomposition cell. The n = 4 cell with a target outside 
 next test; the constructed targets sampled so far at q = 3 often have `u_R ∈ F_3` or a degenerate
 standard system.
 
+## n = 4 cells: q = 5 is empty, q = 7 is decisive
+
+Full note: `q5_invariant_n4.md`; scripts `q7_setup.sage`, `q7_q5fit.sage`, `q7_sys.sage`,
+`q7_inv2.sage`, `q5_setup.sage`, `lamprobe.sage`, `sigmaform.sage`.
+
+- **q = 5 is an empty cell, structurally.** All 150 admissible λ in F_625 put `φ^{-1}(a)` in
+  `E[4]` for every `a ∈ F_5^*`; every target is 2-torsion, a φ-pole, or has `u_R = 0` (where
+  `Q_5 = P_5/(X_1…X_5)^4` is undefined). No admissible cell exists at q = 5.
+- **q = 7 is clean.** `F_2401 = GF(7)[h]/(h⁴+5h²+4h+3)`, `λ = 4h³+h²+6`,
+  `#E = 2464`, target `(a1..a4) = (1,2,3,4)`, `u_R = 2h³+2h²+6h+5`.
+  The Q_5 collocation has rank 32 and all 14 held-out + 10 fresh residuals zero.
+  Two split bugs were found and fixed: `W1 = (w1+u²w0)/u` (the `−uE` cancels against
+  `s5 = u²e₄`), and `σ_3 = s3 − (n−1)s1 + (s1+s2s3+s1s2−3s3)/e₄`.
+
+| cell | system | GB | max degree | F_q solutions | valid |
+|:--|:--|--:|--:|--:|--:|
+| q = 7 | standard P_5 | 71 | 10 | 400 (320 nonzero) | — |
+| q = 7 | invariant Q_5 | **9** | **7** | 642 | **2** |
+
+Both standard images land in the invariant set (`missing: []`). The valid:extraneous ratio is
+**1:45 at q = 3 and 1:320 at q = 7**.
+
 ## Verdict so far
 
 - The standard FHJRV system's degree of regularity is unchanged; the 184-term Q_6 cannot lower it.
-- The invariant-coordinate alternative is a different algorithm. Its Q equation is degree 2 (n=3)
-  or 8 (n=6) in the invariants; the n=3 split produces degree-8 equations, versus the standard
-  system's degree 9–12. With field equations the invariant GB is 3 elements `[1,1,3]` against the
-  standard's 10 cubics; without field equations it is 4 elements / max degree 8 against the
-  standard's 11 / 16, with the same solutions plus two extraneous. It is a measured positive
-  signal, not yet a large-n win.
+- The invariant-coordinate alternative has a consistently **smaller GB** (9 elements / max
+  degree 7 against 71 / 10 at q = 7), so on GB size it wins. But the E-elimination only asks
+  whether E exists over the algebraic closure, so the solution set is dominated by tuples whose
+  quartic does not split over F_q: **1:45 extraneous at q = 3, 1:320 at q = 7**. The splitting
+  condition is not a low-degree polynomial in the invariants, so the invariant route is a
+  **filter, not a solver**. No-go for the n = 5/Q_6 build.
 - The F_9 toy is degenerate (the only valid λ is j = 0), so F_27 is the smallest useful field.
 
 ## Next cell
 
-The n = 3 cell is now measured. The next test is n = 4 (q = 3, F_81, Q_5) with the same
-field-equation comparison and an exactness count for the extraneous solutions; only if the
-valid-to-extraneous ratio and GB size stay favourable is the n = 5/Q_6 build worth doing.
+The n = 4 cells are measured and the route is closed as a solver. The only remaining test that
+could revive it is whether the splitting condition for `(s1,s2,s3)` can be written as a few
+low-degree equations; if not, the invariant route is a filter and the standard-system identity
+stands. The 184-term Q_6's measured gain remains the 22.4× encoding/build cost, not the DRL.
