@@ -59,6 +59,14 @@ without a linear-algebra lower-bound assumption. A separate exact
 joint modules and other extraction certificates remain open.
 [pcc:unverified]
 
+The shifted-module continuation exhaustively enumerates every strict
+certificate in a 16-column slice on 52 targets, including 29 with actual
+bounded decompositions. Every list is empty. A separate 72-case control
+certifies higher-power integral bases by mutual containment, with exact
+invariant factors and necessary coefficient-rank bounds. These are scoped
+absence and module results, with no general solving-degree or speedup claim.
+[pcc:unverified]
+
 ## Reproduction
 
 From this directory, run:
@@ -69,6 +77,7 @@ From this directory, run:
     (cd rational-height-rust && cargo run --release --bin split-tree-audit)
     (cd rational-height-rust && cargo run --release --bin centered-domain-audit)
     (cd rational-height-rust && cargo run --release --bin sequential-split-audit)
+    (cd rational-height-rust && cargo run --release --bin shifted-module-audit)
 
 The historical reference replay is also retained:
 

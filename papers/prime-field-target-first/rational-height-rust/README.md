@@ -356,3 +356,83 @@ in commit 7e418e2576. A later test-only addition supplies the two-stage positive
 regression; the original manifest is preserved. The qualifier was copied and
 hashed before execution. Hidden bigint, allocator, and comparison work stays
 outside the named counters. [pcc:unverified]
+
+## Complete shifted certificates and power modules
+
+```sh
+cargo run --release --bin shifted-module-audit > shifted-module-replay.txt
+```
+
+The shifted slice has bidegree (3,3), 16 monomials, and four bilinear shifts
+of the original cleared S3. Its coefficient lattice is p*Z^16 plus those
+four integer rows. Every column has weight H^6. At H=2 the strict unscaled
+l1 budgets are 1,7,15 for fields 101,509,1009. This module has four independent
+directions modulo p, so the previous rank-one obstruction does not decide it.
+[pcc:unverified]
+
+The solver selects a deterministic invertible four-column minor P and checks
+P*P^-1=I independently. Every possible strict vector has pivot coordinates
+in [-B,B]^4. The code enumerates the full box, prunes pivot tuples whose
+l1 norm exceeds B, reconstructs lambda=a*P^-1 modulo p, and retains exactly
+the nonzero centered vectors of total norm<=B. Because B<p/2, this is the
+complete integer certificate list for the declared lattice. Primitive/sign
+normalization preserves membership and zero loci; counters before and after
+normalization are separate. This does not depend on an LLL score.
+[pcc:unverified]
+
+Rational coefficient rank is computed exactly. Any extraction requires two
+nonzero directional resultants after dehomogenizing V1=V2=1, followed by
+the charged complete raw fraction grid and actual oriented point checks.
+The search permits at most 1000000 pivot tuples and 100000 candidate pairs;
+a partial enumeration cannot report a complete negative pair search.
+No failed or capped search is promoted to a claim about the full ideal's
+dimension. [pcc:unverified]
+
+The fixed catalogs contain every finite H=2 pair-sum abscissa and the original
+eight abscissas, sorted by x. There are 12,8,32 cases across the three fields.
+All 52 certificate lists are provably empty, including all 29 targets with
+nonempty coordinate truth. The empty field-509 base is retained. The run
+visits 29958644 full-box tuples and reaches no cap. These deliberately biased
+positive controls do not measure uniform relation probability. [pcc:unverified]
+
+Full-box traversal alone has size (2*floor((p-1)/H^6)+1)^4 per target.
+For H=p^(beta+o(1)), 0<=beta<1/6, that is p^(4-24beta+o(1)) loop visits;
+at beta=1/10 the exponent is 8/5. The exact enumeration is a diagnostic,
+not a sub-rho solving algorithm or a lower bound on other short-vector
+algorithms. [pcc:unverified]
+
+The separate power-module audit constructs the exact integral component
+((p,F)^s)_(2s,2s) for s=1,2,3. A monic F-adic basis is checked to have a
+unit triangular coefficient matrix. Every raw ideal-power generator is
+reduced integrally against that basis and checked for coordinate divisibility;
+every scaled basis row is also checked to equal one raw generator. These
+mutual containments certify the invariant factors without a rational
+saturation or Hilbert-regularity assumption. All 72 fixed target/stage
+certificates verify. [pcc:unverified]
+
+| s | Dimension | Determinant p-valuation | E2 | Necessary for two strict rows |
+| --- | --- | --- | --- | --- |
+| 1 | 9 | 8 | 1 | H^8<p |
+| 2 | 25 | 40 | 1 | H^16<p^3 |
+| 3 | 49 | 112 | 1 | H^24<p^5 |
+
+For every stage s, integral monic division gives exponent 0 once and
+exponent j with multiplicity 8j, for 1<=j<=s. If E_k is the sum of the k
+smallest exponents, k independent strict rows require
+H^(4*s*k)<p^(s*k-E_k). These are coefficient-rank bounds. They prove
+neither short-vector existence nor algebraic independence, finite roots,
+solving degree, relation rank, or a speedup. [pcc:unverified]
+
+A separate field-101,H=1 verifier pads the old norm-52 and norm-89
+polynomials by V1*V2. Their affine resultants and charged extraction verify
+G+G=2G. The shared homogeneous padding factor is not claimed to define a
+finite projective intersection. This is not an exhaustive H=1 search.
+All 62 updated tests and warnings-denied Clippy pass. [pcc:unverified]
+
+[Raw output](shifted-module.txt), [build manifest](shifted-module-build.txt),
+[pre-call hashes](shifted-module-precall.txt), and
+[post-call receipt](shifted-module-postcall.txt) retain the fixed source,
+copied immutable qualifier, matrices, inverse and containment witnesses,
+all empty lists, and named work/storage counters. BigInt internals,
+allocator work, and comparison instructions remain outside a complete
+machine-cost ledger. [pcc:unverified]

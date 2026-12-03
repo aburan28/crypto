@@ -2608,6 +2608,272 @@ Named field, integer, LLL, resultant, root-isolation, witness, rank,
 and storage counters leave hidden library and comparison instructions
 explicitly outside a complete machine-cost claim.
 
+\section{Exact shifted enumeration and power-module invariant factors}
+
+Let
+\[
+ R_{d,e}=\mathbb Z[U_1,V_1,U_2,V_2]_{(d,e)}
+\]
+denote the integral bihomogeneous piece of bidegree $(d,e)$.  Fix an
+integral cleared two-leaf polynomial $F\in R_{2,2}$.  We assume throughout
+that, for a fixed bigraded monomial order, the leading corner of $F$ has
+coefficient $+1$ or $-1$.  This unit-leading-corner hypothesis is essential
+to the integral direct-sum argument below.
+
+\subsection{The bidegree-$(3,3)$ shifted slice}
+
+Write the sixteen columns of $R_{3,3}$ in the order
+\[
+ U_1^iV_1^{3-i}U_2^jV_2^{3-j},\qquad 0\leq i,j\leq3,
+\]
+with column number $4i+j$.  Let $G\in\mathbb F_p^{4\times16}$ have as its
+four rows the coefficient vectors of
+\[
+ U_1U_2F,\quad U_1V_2F,\quad V_1U_2F,\quad V_1V_2F.
+\]
+The distinct unit corners show that these rows are independent.  Hence a
+deterministically chosen four-column minor $P$ is invertible over
+$\mathbb F_p$.  The integral shifted lattice is
+\[
+ \mathcal L_{3,3}=p\mathbb Z^{16}+\operatorname{row}_{\mathbb Z}(G),
+\]
+where any fixed integral lifts of the four rows may be used.  Every column
+has common box weight
+\[
+ W=H^6.
+\]
+Put
+\[
+ B=\left\lfloor\frac{p-1}{H^6}\right\rfloor
+\]
+and assume $B<p/2$.
+
+\begin{theorem}[Complete shifted-certificate enumeration]\label{thm:shifted-enumeration}
+Enumerate every integer pivot tuple
+\[
+ a=(a_1,a_2,a_3,a_4)\in[-B,B]^4
+\]
+(equivalently, discard immediately those with $\lVert a\rVert_1>B$).
+For each tuple compute
+\[
+ \lambda=aP^{-1}\pmod p,
+ \qquad
+ c(a)=\operatorname{centered}(\lambda G)\in(-p/2,p/2]^{16},
+\]
+and retain exactly the nonzero vectors satisfying
+$\lVert c(a)\rVert_1\leq B$.  This procedure returns every nonzero
+$c\in\mathcal L_{3,3}$ satisfying the strict scaled certificate
+\[
+ W\lVert c\rVert_1<p.
+\]
+\end{theorem}
+
+\begin{proof}
+Indeed, every coordinate of such a $c$ has absolute value at most $B<p/2$,
+so $c$ is the unique centered lift of its residue modulo $p$.  Its four
+pivot coordinates form an enumerated tuple $a$, and invertibility of $P$
+recovers its unique row-space parameter $\lambda$.  Conversely, every
+retained centered vector is in the mod-$p$ row space; its difference from an
+integral row combination is supplied by the $p$-diagonal part of
+$\mathcal L_{3,3}$.  Thus this is an exhaustive certificate enumeration,
+not a score attached only to a reduced lattice basis.
+
+One may quotient the retained list by primitive scaling and sign without
+losing module membership.  If $g$ is the gcd of a retained nonzero vector,
+then $1\leq g<p$, so $g$ is invertible modulo $p$.  Dividing by $g$ is
+therefore multiplication by a field scalar on the mod-$p$ row space, while
+an appropriate $p$-diagonal correction gives the resulting integral vector.
+Choosing the sign for which the first nonzero coefficient is positive gives
+a unique primitive signed-ray representative.  This quotient is only a
+storage normalization; counters before and after it should remain separate.
+\end{proof}
+
+The rational rank of the complete retained list is an exact statement about
+coefficient vectors.  Rank at least two does not imply that two polynomials
+are algebraically independent: shifted multiples can remain coefficientwise
+independent while sharing a curve component.  A tested pair supplies a
+finite \emph{affine} common-zero certificate only when both directional
+dehomogenized Sylvester resultants are nonzero.  This condition says nothing
+about points on $V_1V_2=0$.  Those projective boundary branches must be
+handled separately.  Exhaustively checking the bounded primitive-fraction
+grid after a finite-pair certificate is a charged extraction step, not a
+fast bounded-root algorithm.
+
+\subsection{Exact square-grade powers}
+
+For $s\geq1$, consider the square graded piece
+\[
+ \mathcal L_s=\bigl((p,F)^s\bigr)_{(2s,2s)}\subset R_{2s,2s}.
+\]
+\begin{theorem}[Integral power-module invariant factors]\label{thm:power-invariants}
+For the declared monic integral lift, the invariant-factor exponents of
+\(\mathcal L_s\) are zero once and \(j\) with multiplicity \(8j\),
+for \(1\le j\le s\). Its dimension is \((2s+1)^2\) and its
+determinant has \(p\)-valuation
+\(\frac43s(s+1)(2s+1)\).
+\end{theorem}
+\begin{proof}
+For $j\geq1$, choose the monomial complement $N_j$ determined by division
+by the unit leading monomial of $F$, and put $N_0=\mathbb Z$.  Monic
+division takes place over $\mathbb Z$, not merely over $\mathbb Q$, and
+gives
+\[
+ R_{2j,2j}=F R_{2j-2,2j-2}\oplus N_j,
+ \qquad
+ \operatorname{rank}_{\mathbb Z}N_j
+ =(2j+1)^2-(2j-1)^2=8j.
+\]
+Iterating gives the integral, unimodular $F$-adic decomposition
+\[
+ R_{2s,2s}=\bigoplus_{j=0}^s F^{s-j}N_j.
+\]
+This is the point at which the unit-leading-corner assumption is used.  A
+rational vector-space decomposition followed by an unproved saturation
+claim is not a substitute for it.
+
+Expanding
+\[
+ \mathcal L_s
+ =\sum_{\ell=0}^s p^\ell F^{s-\ell}R_{2\ell,2\ell}
+\]
+in the preceding integral basis yields
+\[
+ \boxed{\displaystyle
+ \mathcal L_s=\bigoplus_{j=0}^s p^jF^{s-j}N_j.}
+\]
+Indeed, the coefficient ideal on $F^{s-j}N_j$ is generated by
+$p^\ell$ for $\ell\geq j$, and hence is exactly $(p^j)$.  Therefore the
+$p$-adic invariant-factor exponents are
+\[
+ 0\text{ with multiplicity }1,
+ \qquad
+ j\text{ with multiplicity }8j\quad(1\leq j\leq s).
+\]
+In particular,
+\[
+ n=(2s+1)^2,
+ \qquad
+ v_p(\det\mathcal L_s)
+ =8\sum_{j=1}^s j^2
+ =\frac43s(s+1)(2s+1).
+\]
+\end{proof}
+
+Let $E_k$ be the sum of the $k$ smallest exponents in this multiset,
+for \(1\le k\le(2s+1)^2\). Then \(E_1=0\). For \(k\ge2\), if
+$t\ge1$ is the least such integer with $k\leq1+4t(t+1)$, then explicitly
+\[
+ E_k
+ =8\sum_{j=1}^{t-1}j^2
+  +t\bigl(k-[1+4(t-1)t]\bigr).
+\]
+\begin{theorem}[Necessary coefficient-rank condition]\label{thm:power-rank-bound}
+If \(k\) rationally independent vectors of \(\mathcal L_s\) each
+have scaled \(\ell^1\) norm strictly below \(p^s\), with common
+column weight \(H^{4s}\), then
+\[
+ H^{4sk}<p^{sk-E_k}.
+\]
+In particular, two independent strict vectors require
+\(H^{8s}<p^{2s-1}\).
+\end{theorem}
+\begin{proof}
+Every $k\times k$ coefficient minor of $k$ rows of $\mathcal L_s$ is
+divisible by $p^{E_k}$.  All columns in this square grade have common weight
+$H^{4s}$.  If each row satisfies strict scaled $\ell^1$ norm less than
+$p^s$, then its unscaled Euclidean norm is strictly less than
+$p^s/H^{4s}$.  Hadamard's inequality shows that every $k\times k$ minor has
+absolute value strictly less than
+\[
+ \left(\frac{p^s}{H^{4s}}\right)^k.
+\]
+Consequently $H^{4sk}\geq p^{sk-E_k}$ forces every such minor to vanish.
+Thus a necessary condition for $k$ rationally independent strict rows is
+\[
+ \boxed{\displaystyle H^{4sk}<p^{sk-E_k}.}
+\]
+For two rows, $E_2=1$, giving the necessary condition
+\[
+ \boxed{\displaystyle H^{8s}<p^{2s-1}.}
+\]
+\end{proof}
+
+\begin{center}
+\begin{tabular}{c|c|c|c|c}
+$s$ & $n=(2s+1)^2$ & $v_p(\det\mathcal L_s)$ & $E_2$ & necessary for two rows\\
+\hline
+$1$ & $9$  & $8$   & $1$ & $H^8<p$\\
+$2$ & $25$ & $40$  & $1$ & $H^{16}<p^3$\\
+$3$ & $49$ & $112$ & $1$ & $H^{24}<p^5$
+\end{tabular}
+\end{center}
+
+These invariant factors and minor bounds concern only rational coefficient
+rank inside the stated square graded module and strict norm rule.  They do
+not prove that any short rows exist.  They do not turn coefficient
+independence into algebraic independence, nonzero resultants,
+zero-dimensionality, or root extraction.  They do not determine a solving
+degree, cover shifted or inhomogeneous windows automatically, or apply to a
+different certificate rule.  Finally, neither the shifted enumeration nor
+the square-grade obstruction establishes useful relation rank, collection
+cost, or an end-to-end improvement over generic square-root discrete-log
+methods.
+
+\subsection{Frozen exact controls and their cost}
+
+The Rust \texttt{shifted-module-audit} fixes height two on the same
+three curve fixtures. Its target catalog is the union of every finite
+factor-base pair-sum abscissa and the original eight target abscissas,
+sorted by coordinate. A retained point supplies the target orientation;
+the signed base makes both orientations equivalent for the coordinate
+module. No target is dropped. Pair-generated targets are diagnostic
+positives, so this catalog is not a uniform-target relation-probability
+measurement. The solver itself receives only coordinates and the base.
+
+The field-101, field-509, and field-1009 catalogs contain 12, 8, and 32
+abscissas. All 52 complete strict-certificate lists are empty, including
+all 29 targets with nonempty coordinate truth. Thus this outcome proves
+absence of any strict polynomial in the stated shifted slice on these
+exact controls, rather than failure to find a short reduced-basis row.
+There is no finite pair or extracted relation in this height-two corpus.
+The field-509 empty admitted base is retained.
+
+The full pivot boxes contain \(3^4=81\), \(15^4=50625\), and
+\(31^4=923521\) tuples per target. The run visits 29958644 tuples;
+the report separates l1-pruned tuples from reconstructed code vectors.
+At most one million tuples and one hundred thousand pair tests are
+permitted per case. A partial enumeration cannot report a complete
+negative pair search. Source, executable, inverse certificates,
+build/pre-call/post-call manifests, and full output are retained.
+
+This exhaustive method is a diagnostic, not a fast relation finder.
+Its per-target traversal has exact size
+\(\bigl(2\lfloor(p-1)/H^6\rfloor+1\bigr)^4\). If
+\(H=p^{\beta+o(1)}\) with \(0\le\beta<1/6\), traversal alone costs
+\(p^{4-24\beta+o(1)}\) loop visits. At \(\beta=1/10\), this
+already has exponent \(8/5\), before field arithmetic, pair tests,
+root extraction, collection, or linear algebra. The enumeration's cost
+does not prove that another short-vector algorithm needs that much work.
+
+The independent power-module control uses the original eight targets
+on each field at stages one, two, and three: 72 cases. It constructs a
+unit triangular integer basis and every raw ideal-power generator.
+Descending integral reduction checks the declared coordinate divisibility;
+each scaled basis row is also checked to equal one raw generator exactly.
+These mutual containments certify the reported dimensions and invariant
+factors, without a saturation or regularity assumption. Every certificate
+verifies. Higher stages weaken the two-row necessary condition; that
+fact supplies no short polynomials or finite extraction.
+
+A separate field-101, height-one verifier pads the two existing
+nine-column polynomials by \(V_1V_2\). Their norms are 52 and 89,
+and their dehomogenized resultants are nonzero. Charged grid extraction
+verifies \(G+G=2G\). Their shared homogeneous padding factor is not
+misreported as a finite projective intersection. This is software/path
+coverage, not an exhaustive height-one search. All 62 updated crate
+tests and warnings-denied Clippy pass. Named work and storage counters
+remain partial ledgers, excluding hidden library and allocator costs.
+
 \begin{thebibliography}{9}
 \bibitem{eisenbud}
 D. Eisenbud, \emph{Commutative Algebra with a View Toward Algebraic Geometry},
