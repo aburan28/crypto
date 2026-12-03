@@ -330,6 +330,17 @@ def verify(d: Path, base: str | None) -> list[str]:
                                  capture_output=True, check=False).stdout
             path = d / name
             if not path.exists():
+                # A base entry whose name never matched its content cannot stay
+                # under that name. Renaming it to its true id, with the bytes
+                # unchanged, is the repair; it is not a deletion.
+                if not matches_name(name, old):
+                    try:
+                        newname = entry_id(json.loads(old)) + ".json"
+                    except (ValueError, KeyError, TypeError):
+                        newname = None
+                    newpath = d / newname if newname else None
+                    if newpath is not None and newpath.exists() and newpath.read_bytes() == old:
+                        continue
                 errors.append(f"{name}: removed (entries are append-only)")
             elif path.read_bytes() != old and not is_repair(name, old, path.read_bytes()):
                 errors.append(f"{name}: changed since {base} (entries are append-only)")
