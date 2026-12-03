@@ -136,8 +136,10 @@ is at least p, neither stated global coefficient-norm certificate can hold.
 For fully cleared Semaev equations, the two extreme coefficients and tuple
 counting imply p^(1/2-o(1)) target work for fixed m>=3 and n=Theta(p), even with target-adaptive
 origin-centered numerator/denominator bounds. The m=4 height p^(1/10) design
-point is therefore outside this certificate family. Affine split trees, extra
-Bezout equations, other certificates, and adaptive box centers remain open.
+point is therefore outside this certificate family. The lifting extension
+also covers affine split trees when every auxiliary has weight at least p.
+Smaller auxiliary domains, added finite constraints, other certificates, and
+adaptive box centers require separate analysis.
 [pcc:unverified]
 
 The prototype caps raw fractions at 64 and height at 6. LLL counters cover
@@ -147,3 +149,43 @@ temporaries. Exports and allocator/instruction work are not a closed machine-cos
 ledger. No asymptotic or matched-rho speedup is inferred. [pcc:unverified]
 
 [Full norm-lattice output](norm-lattice.txt)
+
+## Affine split-tree elimination
+
+```sh
+cargo run --release --bin split-tree-audit > split-tree.txt
+```
+
+This exact field control uses m=3 and the two coupled S3 equations. The
+declared shifts have leaf block degree (4,4,4) and intermediate degree at most
+three: 90 rows from the first equation and 150 from the second, with 500
+columns. All 24 fixed curve/target cases have total rank 240, intermediate
+projection rank 239, and one leaf-only elimination direction. The exported
+row combination is independently reconstructed and compared with an exact
+quadratic resultant. These are matrix diagnostics, not a root-solving cost.
+[pcc:unverified]
+
+Point-law checks verify 1529 finite-leaf triples, including 192 cases whose
+intermediate is infinity and whose leaf image belongs to the projective
+closure. Seven infinite-leaf cases are excluded from affine evaluation and
+counted. The actual affine-root solver branch is distinct from these closure
+checks. All 30 updated crate tests and warnings-denied Clippy pass.
+[pcc:unverified]
+
+The manuscript proves the all-stage lifting criterion using local order at
+a prime that contracts to the reduced irreducible Semaev leaf equation.
+Hasse derivatives account for every surviving intermediate monomial. No
+complete-intersection or heuristic regularity assumption is made about the
+input equations. For the strict global norm certificate, auxiliary weights
+must be at least p; the proof does not automatically cover (p-1)/2, bit/carry
+encodings, extra field equations, or finite-domain selectors that remove the
+dominant prime. Setup, failed searches, and extraction remain charged in the
+inherited relation-count bound. [pcc:unverified]
+
+Matrix counters distinguish arithmetic, row operations, and stored arrays.
+Copied row elements count cumulative copying rather than peak memory;
+allocator, comparison, and instruction shadows remain unmeasured. The valid
+geometric component is positive-dimensional before bounded leaf restrictions.
+No speedup or zero-dimensional solve is inferred. [pcc:unverified]
+
+[Full split-tree output](split-tree.txt)

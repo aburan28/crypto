@@ -30,10 +30,14 @@ The general wide-band construction remains open. [pcc:unverified]
 The coefficient-norm result excludes a separate integer ideal-power lattice
 class built from the fully cleared summation equation. It allows arbitrary
 polynomial shifts and target-adaptive origin-centered rectangular bounds,
-and includes all failed targets. It does not exclude affine split trees,
-additional equations, or other certificate rules. The exact Rust prototype
+and includes all failed targets. Its lifting extension covers a generic
+leaf hypersurface with auxiliary weights at least p, including admissible
+affine S3 trees. Smaller auxiliary bounds, finite-domain constraints, and
+other certificate rules remain separate. The exact Rust prototype
 checks unimodular transforms and two resultants before charged grid extraction.
 It recovers one of seven nonempty cases in the fixed 72-case control.
+The split-tree control computes ranks 240/239/1 in all 24 cases and retains
+each row witness and independent resultant.
 [pcc:unverified]
 
 ## Reproduction
@@ -43,6 +47,7 @@ From this directory, run:
     make check
     (cd rational-height-rust && cargo test)
     (cd rational-height-rust && cargo run --release --bin norm-lattice-audit)
+    (cd rational-height-rust && cargo run --release --bin split-tree-audit)
 
 The historical reference replay is also retained:
 

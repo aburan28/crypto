@@ -5,3 +5,4 @@ pub mod lll;
 pub mod norm_solver;
 pub mod profile;
 pub mod rational;
+pub mod split_matrix;
