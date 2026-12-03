@@ -107,3 +107,10 @@ This completes the supplied source program for testing one candidate's full pref
 `prefixGreatestCmd` now performs descending candidate search using the checked full prefix-admission command, stopping at the first accepted positive candidate and returning zero otherwise. `prefixGreatestCmd_source_bound` establishes exact equality with `Nat.findGreatest` and the bound `1+m*(C*2^(n/k)+3)` for partial search m≤n. `prefixGrowingSchedule_source` establishes that the full command returns `PrefixGrowingSchedule n` in scalar 0, preserves arrays, and has subexponential source execution cost. Both endpoint checks passed Lean with standard axioms only.
 
 The supplied source-level schedule controller is now covered, including rejected candidates, threshold checks, all window evaluations, initialization and branching. This does not charge constructing its parameterized unrolled syntax. Construction, combined bit-machine transport/output serialization, and complete ECDLP composition remain open. Isolated evidence remains outside the integrated 2999-name audit.
+
+
+### Generated schedule syntax size
+
+`prefixGreatestCmd_size_subexponential` now bounds `sizeOf (prefixGreatestCmd n n)` by `C*2^(n/k)` for every positive k. The proof accounts structurally for evaluator syntax, all unrolled window checks, candidate search branches, and numeric literals. It uses the existing uniform evaluator-size theorem over `n ≤ L ≤ 10*n`; no new size assumption is introduced. The final endpoint passed Lean with standard axioms only.
+
+The schedule now has both checked subexponential supplied-source execution and syntax-size bounds. These support compiler/simulator cost transport. Syntax size is not constructor execution time: a charged uniform constructor and full bit-machine/output binding remain separate. Isolated evidence remains outside the integrated 2999-name audit.
