@@ -101,4 +101,5 @@ lean_lib TensorBoundaryBounds where
     `MachineModularSubtractionValue, `MachineSelectedInverse, `MachineSelectedQuotient, `MachineChordSlope, `MachineAffineX, `MachineAffineY, `MachineAffineCoordinates, `MachineChordPoint,
     `MachineModularAdditionValue, `MachineTangentNumerator, `MachineTangentSlope, `MachineDoublePoint,
     `MachineCoordinateTests, `MachinePointBranchFlags, `MachinePointSelectors, `MachineCoordinateChoice, `MachinePointAddition,
+    `MachinePointBinaryExecution, `MachinePointInput, `MachinePointBinarySemantics,
     `ECDLPConcreteNetworkAdapter, `ECDLPFullEngineEnvelope]
