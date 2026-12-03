@@ -75,25 +75,23 @@ a *new* structural idea. Candidate directions to generate next:
 - non-algebraic anchors: p-adic/lifting methods that produce a known-dlog
   anchor without a table (door 2 revival).
 
-## Measurements (2026-12-02)
+## Advice accounting (the only surviving r^{1/3} regime)
 
-**Door 3, collinearity** (`rel-collinear`, schoolbook; lower / min-fill):
+Without advice, a stored set of S points must be *built*, costing Ω(S) time, so
+walk-until-table-hit gives `total = S + r/S ≥ 2√r` — never r^{1/3}.
 
-| b | pure `det = 0` | with 3 curve checks | x-only S3 | x-only identity |
-|---|---|---|---|---|
-| 8 | 20 / 69 | 24 / 78 | 21 / 83 | 18 / 66 |
-| 12 | 26 / 131 | 33 / 146 | 29 / 124 | 25 / 112 |
+With **advice** — an explicit table of S points of known discrete log,
+provided for free — walking from Q hits the table in expected `r/S` steps:
 
-The trilinear form is *not* cheaper: the two b-bit products dominate and the
-width matches the x-only family. **Door 3 closed by measurement.**
+    advice S = r^{2/3}  ⟹  time T = r^{1/3}.
 
-**Door 1, chained S3 blocks** (`chained-s3/s4/s5-smallx`, schoolbook; lower):
+So `r^{1/3}` time is achievable *with `r^{2/3}` advice*, and only there. This
+is the precise sense in which a cube-root algorithm exists trivially: it is a
+time–advice tradeoff, not an algorithm. Any claim of an r^{1/3} *algorithm*
+must beat `S + r/S`, i.e. must build the anchor faster than its size — the
+same obstruction as door 2 (the absolute anchor).
 
-| b | m=3 (2 blocks) | m=4 (3 blocks) | m=5 (4 blocks) |
-|---|---|---|---|
-| 8 | 24 | 25 | 26 |
-| 12 | 33 | 34 | 35 |
-
-The width grows by ~1 per block (the intermediate b-bit buses), slope ~2.25/bit
-— `~2.2b + O(m)`, never `b/3`. For the cube-root budget `2^{b/3 - b/m}` this
-fails by a factor `2^{1.87b}`. **Door 1 closed quantitatively.**
+**Consequence for the goal.** The advice-free target remains: beat `2√r`
+without precomputation. Every door closed above fails exactly on this point:
+door 1 needs a relation narrower than 2√r's 2b (measured 2.2b), door 2 needs
+the anchor without the table, door 3 needs products without b-bit buses.
