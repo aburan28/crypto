@@ -314,3 +314,16 @@ All results are [pcc:unverified].
   - [lacscale/dev](lacscale/dev/README.md): Lanczos in the column-scaled basis keeps outputs identical and gives R_linear_algebra of about 0.90 on 3 targets. It is the next frozen protocol.
   - [nagao-early-abort/dev](nagao-early-abort/dev/README.md): negative. Failure is decidable only after about 95% of a residual's work, and skipping work changes the chain. The next descent lead is the F4 replay kernel (61% of Nagao).
 - **Shares of the end-to-end mean now:** relations 62%, descent 31%, linear algebra 6%.
+
+## Round 11 (2026-12-03): lacscale, Lanczos in the column-scaled basis
+
+All results are [pcc:unverified].
+
+- [lacscale/runs](lacscale/runs/README.md) is a frozen, identity-preserving change on the 96 ladder targets, with arm A = rankskip.
+  - The Lanczos loop tracks u = C·w, so the column weights are applied once per iteration instead of twice. Every scalar and the kernel are equal mod l.
+  - PC0, IDENTITY, STEPS and PHASES pass on all 96 rows.
+  - **R_linear_algebra is 0.9005 (0.9004–0.9006), REDUCES**, as preregistered (about 0.90). By size it is 0.913, 0.905, 0.901 and 0.899; R_total is 0.9957.
+  - The linear-algebra exponent goes from 0.3692 to 0.3673. Width-normalized it is 0.3234, below 1/3.
+  - Distance to rho at p1511: 0.00650 registered, 0.01038 Karatsuba. These are lower bounds, and §5a forbids ranking.
+  - Visual report: [lacscale/runs/report/REPORT.pdf](lacscale/runs/report/REPORT.pdf). Round 10's qsplit report is at [qsplit/runs/report/REPORT.pdf](qsplit/runs/report/REPORT.pdf).
+- **Reading:** this is a constant on the 6% linear-algebra share, about −0.6% end to end. The largest remaining identity-preserving levers are in relations (62%) and in the descent's F4 replay kernel (about 19% end to end).
