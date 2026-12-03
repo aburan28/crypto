@@ -93,3 +93,10 @@ This discharges source-level implementation and costing of the prefix guard. Joi
 `stageWindowCheck` is now an actual short-circuit source program assembled from evaluator/comparator calls, with scalar-0 initialization before each call and branching on the Boolean result. Its checked list bound is `1 + sum_L (C*2^(L/k)+5)`, including initialization, sequencing and branching. `prefixWindowCmd_source` specializes to every length in `[n,10*n]`: for each `r ≤ n`, output scalar 3 is Boolean, equals 1 exactly when every window length is stage-admissible, arrays are preserved, and combined source cost is subexponential in n. Both endpoints passed Lean with standard axioms only.
 
 This supersedes the earlier sum-of-independent-evaluator-costs result for this source-level window component: the composition and short-circuit decisions are now explicit. The program is a generated unrolled syntax tree; its construction is excluded. Combining it with the fixed T1 guard, greatest-admissible-stage selection, and transport of the complete controller to the bit machine remain open. Isolated evidence remains outside the integrated 2999-name audit.
+
+
+### Complete source-level prefix-admission test
+
+`evaluatedPrefixAdmission_source` combines input-register initialization, the exact T1 guard and the executable short-circuit window check. For every candidate `r ≤ n` and arbitrary incoming state, output scalar 3 is Boolean and equals 1 exactly when `PrefixStageAdmissible r n`; all arrays are preserved. The combined source cost is subexponential in n. The proof reuses both checked components and the existing polynomial/subexponential bound; its endpoint passed Lean with standard axioms only.
+
+This completes the supplied source program for testing one candidate's full prefix admissibility. Greatest-admissible-stage selection is not yet implemented by this result. Construction of the parameterized/unrolled syntax and bit-machine transport of the combined controller also remain open. Isolated evidence remains outside the integrated 2999-name audit.
