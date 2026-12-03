@@ -405,9 +405,7 @@ fn phi_mode(p: u64, n: usize, lam: u64, json_out: Option<&str>) {
     let shift = mulmod((1 + lam) % p, inv3, p);
     let curve = Curve::new(p, a, b);
     // sqrt(lam) for p = 3 mod 4.
-    assert_eq!(p % 4, 3, "p must be 3 mod 4 for this sqrt");
-    let sqrt_lam = powmod(lam % p, (p + 1) / 4, p);
-    assert_eq!(mulmod(sqrt_lam, sqrt_lam, p), lam % p);
+    let sqrt_lam = sqrt_mod(lam % p, p).expect("lambda must be a square");
     let phi_inv = |u: u64| -> u64 {
         // sqrt(lam) (u + 1)/(u - 1)
         mulmod(sqrt_lam, mulmod((u + 1) % p, invmod((u + p - 1) % p, p), p), p)

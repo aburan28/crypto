@@ -2,7 +2,8 @@
 
 **Kind.** native counts at two primes; no solver. **Instrument.** `--q` in
 `examples/semaev_full_counts.rs`, now with a Tonelli–Shanks square root so that primes
-`p ≡ 1 (mod 4)` work (the previous `--q` asserted `p ≡ 3 (mod 4)`).
+`p ≡ 1 (mod 4)` work (the previous `--q` asserted `p ≡ 3 (mod 4)`); `--phi` uses the same
+square root.
 
 ## Question
 
@@ -59,6 +60,23 @@ Special-λ sparsity is therefore rare (5 of 2,501 models are below generic at n 
 mostly small. The one large gain is λ = −1 at n = 6. The census is exhaustive at p = 10,009;
 the λ = −1 cells are repeated at p = 10,169.
 
+## The P row at λ = −1
+
+| n | P generic | P at λ = −1 | Q generic | Q at λ = −1 |
+|--:|--:|--:|--:|--:|
+| 3 | 5 | 5 | 3 | 3 |
+| 4 | 13 | **9** | 6 | **4** |
+| 5 | 182 | 182 | 32 | **29** |
+| 6 | 4,125 (paper) | not computed | 396 | **184** |
+
+At n = 4 the 9-term P is exactly the printed P_{φ,4} formula with `t⁴ + 1 = 0` (the second
+bracket vanishes), and the 4-term Q is the printed Q_4 with the same substitution. At n = 5
+the P count is unchanged while Q drops three terms; at n = 6 Q's drop is much larger
+(212 terms), with P_6 not computed natively (136,028 collocation candidates).
+
+So the special-λ vanishings are coefficient-factor effects present in both P and Q, but the
+large n = 6 Q collapse has no observed P_5 counterpart.
+
 ## Reading
 
 - The paper's generic count is not the minimum over the model: at n = 6 the λ = −1 model has
@@ -91,6 +109,6 @@ The n = 6 solve is ~2.5 min per cell when the example is compiled with `-C opt-l
 ## Files
 
 `scan_n4_p10009.tsv` and `scan_n5_p10009.tsv` are the exhaustive `(λ, terms)` scans;
-`records/*.json` are `q-counts/v1` cells (p, n, λ, t, terms, candidates, bound, ok, support,
+`records/p_lam-1_*.json` are the P-row cells; `records/*.json` are `q-counts/v1` cells (p, n, λ, t, terms, candidates, bound, ok, support,
 terms_list). The λ = −1 n = 3..5 cells are at both primes; the generic controls are λ = 2 and
 λ = 1/2; λ = i is the second special model.
