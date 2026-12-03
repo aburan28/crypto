@@ -12,6 +12,14 @@ outside these models.
 - [Manuscript PDF](prime-field-summation-barrier.pdf)
 - [Proof map](PROOF_MAP.md)
 - [Toy-curve output](evidence/replay.txt)
+- [Rust interval-hint decoder](rust-decoder/README.md)
+
+The Rust companion implements exact two-dimensional lattice decoding with
+false interval hints, bounded retries, and retained work counters. Its tests
+recover every target on the order-83 and order-479 control curves and check
+2,075 wrapping/distractor cases. The coordinate guard catalog is evaluated
+exhaustively on three curves. A guard establishing a general sub-rho
+algorithm remains open.
 
 ## Reproduction
 
