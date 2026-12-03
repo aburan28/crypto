@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [x] Audit native interval-guard costs on fresh public curves with a same-arithmetic rho reference and deterministic table lookup (Codex, completed 2026-12-03, branch codex/rust-guard-holdout). All 96 finite arithmetic comparisons favor the reference, and the manuscript excludes subpolynomial-width/subpolynomial-multiplier bands. The wide-band construction remains open. [pcc:unverified]
+- [x] Audit native interval-guard costs on fresh public curves with a same-arithmetic rho reference and deterministic table lookup (Codex, completed 2026-12-03, branch codex/rust-guard-holdout, PR #6680). All 96 finite arithmetic comparisons favor the reference, and the manuscript excludes subpolynomial-width/subpolynomial-multiplier bands. The wide-band construction remains open. [pcc:unverified]
 
 - [ ] Continue the landed PKM Gröbner speedup with a frozen, source-pinned end-to-end follow-up that reduces complete candidate cost while preserving exact recovery and retained controls (Codex, started 2026-12-03, tracking-only PR #6673 merged prematurely; implementation branch codex/pkm-groebner-e2e-impl-20261203, draft PR #6675).
 
