@@ -182,3 +182,12 @@ runtimeChainCmd copies top width12 into40, initializes maximum313 to0, executes 
 Six new semantic declarations passed standard-axiom checks, alongside nine inherited level checks. Evidence/runtime-chain-20261203.lean.txt/.json contains the source/receipt; isolated outside2999audit. A generic controller composition contract, symbolic run results and explicit program-equality transport avoided kernel expansion of the concrete compiled commands without increasing limits.
 
 This closes semantic replacement of the depth-generated chainMax expression by fixed source code. It does not yet establish the whole-chain cost theorem: polynomial level/next-width bounds must still be combined with group-count computation, accumulator bounds, loop control, initialization and final brute force. Full exponent/schedule integration, input preparation and bit transport remain open.
+
+
+## Complete fixed chainMax source-cost envelope
+
+runtimeChainBody_cost bounds all d/K/G setup, level evaluation, maximum, next width, copy and sequence costs. runtimeChainLoop_cost propagates the existing weighted width invariant and includes loop overhead. runtimeBruteE_cost/runtimeChainFinish_cost bound the exact bottom exponent and final comparison. runtimeChainController_cost/runtimeChainCmd_cost add initialization and final sequencing; exact semantic proofs remain unchanged.
+
+edge_runtimeChainCmd_cost discharges the numeric envelopes for every r<=n,L<=10n. With existing polynomial J,W,B, put R=10n+J+W+B+64. Cost<=10n*(runtimeChainStepBound R+1)+1+F(R)+5, where F(R)=(64*(2*(R+113)+1)^3)^dp(log2E)+2304*(2R+6)+14*(R+113)+319. runtimeChainStepBound is a fixed polynomial sum of existing PB, level and next-width envelopes plus16. Thus the complete fixed command has a polynomial source-cost bound, with no DeepReq/lvlV/accepted-stage premise.
+
+Nine new resource declarations passed standard-axiom checks at default limits. Attached evidence/runtime-chain-cost-20261203.lean.txt/.json, isolated outside2999audit. Incoming depth307, top width12 and mbn13 are still supplied. Full-chain source cost is no longer pending; input acquisition, composition with fixed mbn/full exponent/schedule and physical bit-machine transport remain open.
