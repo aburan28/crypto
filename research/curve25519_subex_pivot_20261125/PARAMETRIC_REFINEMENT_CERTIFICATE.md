@@ -144,15 +144,16 @@ lake env lean AxiomAudit.lean
 lake env lean PrecisionAxiomAudit.lean
 ```
 
-The build completes 9,075 jobs. `#print axioms` reports only `propext`,
+The build completes 9,076 jobs. `#print axioms` reports only `propext`,
 `Classical.choice`, and `Quot.sound` for each exported theorem; there are no
-project axioms or admitted proofs. There are 400 explicitly audited
-declarations: 381 in the main audit and 19 in the precision audit. They include
+project axioms or admitted proofs. There are 407 explicitly audited
+declarations: 388 in the main audit and 19 in the precision audit. They include
 the reused precision declarations and schedule bridges, natural-number
 mode/precision cancellation, generic finite mode-to-group factorization,
 nilpotent geometric-series and exact Cauchy identities, extension-ring replay,
 and the checked native group, packet-owner, packet-slot, packet-table-order,
-table-key/mask, and fixed-width table-value artifact importers.
+table-key/mask, fixed-width table-value, and packet-polynomial-data artifact
+importers.
 The native endpoint-group projection and `GroupAssignmentArtifact.lean` now
 bind the concrete row/column group arrays to exact typed lookups and the formal
 `2M` endpoint-fiber identity; tensor-value refinement remains open.
@@ -173,7 +174,10 @@ The packet-table-key projection now imports the complete tuple array and exact
 tuple/group/packet schedule, recomputes incidence arities, and checks
 `2^arity` mask counts. The value projection imports every extension-ring
 coordinate in table/mask order as padded 32-bit limbs and checks total counts,
-degree widths, and canonical precision bounds. Equality with the formal packet
+degree widths, and canonical precision bounds. The packet-polynomial-data
+projection additionally imports every weight matrix and mode header, row
+element, and column scalar, and the checked bundle aligns their counts and
+slot/group placement with that value domain. Equality with the formal packet
 polynomial and concrete child semantics remains open. `[pcc:unverified]`
 The frozen pre-module precision-history source emits six Lean
 module-compatibility warnings when imported into this project; its bytes are

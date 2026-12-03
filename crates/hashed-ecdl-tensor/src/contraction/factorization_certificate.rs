@@ -11,8 +11,9 @@ use crate::child_provenance_certificate::{
 use crate::contraction::{Edge, Tensor, TensorKind, TensorVertex};
 use crate::factorization_certificate::{
     description_envelope, group_assignment_projection, incidence_assignment_bundle_projection,
-    packet_assignment_projection, packet_layout_bundle_projection, packet_slot_projection,
-    packet_table_key_bundle_projection, packet_table_key_projection,
+    packet_assignment_projection, packet_layout_bundle_projection,
+    packet_polynomial_data_bundle_projection, packet_polynomial_data_projection,
+    packet_slot_projection, packet_table_key_bundle_projection, packet_table_key_projection,
     packet_table_order_bundle_projection, packet_table_order_projection,
     packet_table_value_bundle_projection, packet_table_value_projection,
     verify as standalone_verify, verify_cauchy_mode_coverage, verify_cauchy_source,
@@ -1174,6 +1175,112 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
         &value_bundle[2 + key_bundle.len()..],
         value_projection.as_slice()
     );
+    let polynomial_projection =
+        packet_polynomial_data_projection(&conditional_certificate).unwrap();
+    let weight_count = conditional_certificate
+        .packets
+        .iter()
+        .map(|slots| slots.len() * slots.len())
+        .sum::<usize>();
+    let weight_coordinate_count = weight_count * conditional_certificate.degree;
+    let weight_limb_field_count = weight_coordinate_count * limb_count;
+    let row_record_count = conditional_certificate
+        .modes
+        .iter()
+        .map(|mode| mode.rows.len())
+        .sum::<usize>();
+    let row_record_width = 2 + conditional_certificate.degree * limb_count;
+    let column_record_count = conditional_certificate
+        .modes
+        .iter()
+        .map(|mode| mode.columns.len())
+        .sum::<usize>();
+    let column_record_width = 2 + limb_count;
+    assert_eq!(
+        &polynomial_projection[..17],
+        &[
+            1,
+            conditional_certificate.degree,
+            conditional_certificate.precision,
+            limb_count,
+            packet_count,
+            weight_count,
+            weight_coordinate_count,
+            weight_limb_field_count,
+            mode_count,
+            7,
+            7 * mode_count,
+            row_record_count,
+            row_record_width,
+            row_record_count * row_record_width,
+            column_record_count,
+            column_record_width,
+            column_record_count * column_record_width,
+        ]
+    );
+    let mut expected_polynomial_fields = Vec::new();
+    for coordinate in conditional_certificate
+        .weights
+        .iter()
+        .flatten()
+        .flatten()
+        .flat_map(|element| &element.0)
+    {
+        let limbs = coordinate.to_u32_digits();
+        expected_polynomial_fields.extend(limbs.iter().map(|&limb| limb as usize));
+        expected_polynomial_fields.resize(
+            expected_polynomial_fields.len() + limb_count - limbs.len(),
+            0,
+        );
+    }
+    for (index, mode) in conditional_certificate.modes.iter().enumerate() {
+        expected_polynomial_fields.extend([
+            index,
+            mode.packet,
+            mode.source,
+            mode.target,
+            mode.weight,
+            mode.rows.len(),
+            mode.columns.len(),
+        ]);
+    }
+    for (index, mode) in conditional_certificate.modes.iter().enumerate() {
+        for (slot, element) in &mode.rows {
+            expected_polynomial_fields.extend([index, *slot]);
+            for coordinate in &element.0 {
+                let limbs = coordinate.to_u32_digits();
+                expected_polynomial_fields.extend(limbs.iter().map(|&limb| limb as usize));
+                expected_polynomial_fields.resize(
+                    expected_polynomial_fields.len() + limb_count - limbs.len(),
+                    0,
+                );
+            }
+        }
+    }
+    for (index, mode) in conditional_certificate.modes.iter().enumerate() {
+        for (slot, scalar) in &mode.columns {
+            expected_polynomial_fields.extend([index, *slot]);
+            let limbs = scalar.to_u32_digits();
+            expected_polynomial_fields.extend(limbs.iter().map(|&limb| limb as usize));
+            expected_polynomial_fields.resize(
+                expected_polynomial_fields.len() + limb_count - limbs.len(),
+                0,
+            );
+        }
+    }
+    assert_eq!(&polynomial_projection[17..], expected_polynomial_fields);
+    let polynomial_bundle =
+        packet_polynomial_data_bundle_projection(&conditional_certificate).unwrap();
+    assert_eq!(polynomial_bundle[0], 1);
+    assert_eq!(polynomial_bundle[1], value_bundle.len());
+    assert_eq!(
+        &polynomial_bundle[2..2 + value_bundle.len()],
+        value_bundle.as_slice()
+    );
+    assert_eq!(
+        &polynomial_bundle[2 + value_bundle.len()..],
+        polynomial_projection.as_slice()
+    );
     let mut reordered_tables = conditional_certificate.clone();
     reordered_tables.entries.swap(0, 1);
     assert_eq!(
@@ -1192,6 +1299,26 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
     assert_eq!(
         packet_table_value_projection(&noncanonical_coordinate).unwrap_err(),
         "factorization packet table value canonicality"
+    );
+    let mut malformed_weight = conditional_certificate.clone();
+    malformed_weight.weights[0][0][0].0.pop();
+    assert_eq!(
+        packet_polynomial_data_projection(&malformed_weight).unwrap_err(),
+        "factorization packet polynomial weight degree"
+    );
+    let mut duplicate_polynomial_row = conditional_certificate.clone();
+    let repeated_row = duplicate_polynomial_row.modes[0].rows[0].clone();
+    duplicate_polynomial_row.modes[0].rows.push(repeated_row);
+    assert_eq!(
+        packet_polynomial_data_projection(&duplicate_polynomial_row).unwrap_err(),
+        "factorization packet polynomial mode row duplicate"
+    );
+    let mut noncanonical_polynomial_column = conditional_certificate.clone();
+    noncanonical_polynomial_column.modes[0].columns[0].1 =
+        BigUint::one() << conditional_certificate.precision;
+    assert_eq!(
+        packet_polynomial_data_projection(&noncanonical_polynomial_column).unwrap_err(),
+        "factorization packet polynomial mode column canonicality"
     );
     let mut invalid_packet_projection = conditional_certificate.clone();
     let (_, _, first_edge) = occupied_slots[0];

@@ -276,6 +276,16 @@ coordinates, and enforce degree, limb, and precision bounds. Proving that each
 imported value equals the formal packet polynomial remains open.
 `[pcc:unverified]`
 
+`PACKET_POLYNOMIAL_DATA_ARTIFACT.md` now binds the complete input side of that
+polynomial. The native projection exports every packet weight matrix, ordered
+mode header, mode-row extension element, and mode-column scalar with lossless
+fixed-width limbs. Its checked Lean bundle aligns degree, precision, packet
+lengths, modes, slots, and endpoint groups with the table-value bundle; it
+also checks per-mode record counts, unique `(mode,slot)` keys, nonzero values,
+and target/source placement. The remaining step is semantic evaluation and
+equality, not discovery of another unbound coefficient array.
+`[pcc:unverified]`
+
 An object-level cross-check now makes the packing boundary explicit. Of those
 596 partition certificates, 285 satisfy `K L<=3M` and match the independent
 BigUint `NodeDimensions` result field for field; 311 fail that source premise
