@@ -1,0 +1,158 @@
+import ECDLPSetupWidth
+namespace Factoring.Aux
+open Ex Uni UCost SB Copied.PLib
+
+def runtimeCubeE (v : Nat) : Ex := .mul (.var v) (.mul (.var v) (.var v))
+theorem runtimeCubeE_eval (v : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat) :
+    eval σ A (runtimeCubeE v)=(σ v)^3 := by simp [runtimeCubeE,eval,pow_succ,mul_assoc]
+theorem runtimeCubeE_bdd (v R : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (h : σ v ≤ R) : Bdd ((R+1)^3) σ A (runtimeCubeE v) := by
+  have h1 : R ≤ (R+1)^3 := (Nat.le_succ R).trans (Nat.le_self_pow (by decide) _)
+  have h2 : σ v*σ v ≤ (R+1)^3 := calc
+    _ ≤ (R+1)^2 := by simpa [pow_two] using Nat.mul_le_mul (h.trans (Nat.le_succ R)) (h.trans (Nat.le_succ R))
+    _ ≤ (R+1)^3 := Nat.pow_le_pow_right (by omega) (by decide)
+  have h3 : σ v*(σ v*σ v) ≤ (R+1)^3 := by
+    simpa [pow_succ,mul_assoc] using Nat.pow_le_pow_left (h.trans (Nat.le_succ R)) 3
+  exact B_mul (B_var (h.trans h1)) (B_mul (B_var (h.trans h1)) (B_var (h.trans h1)) (by simpa [eval] using h2)) (by simpa [eval] using h3)
+
+theorem runtimeK5_spec (st : St) (n : Nat) (hd : st.sc 307=ellOf n) :
+    let res := Cmd.run (cset (kbE 307) 5) st
+    res.1.sc 5=Kb K0u (ellOf n) ∧
+    (∀ y<1000, y≠5 → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+    res.2 ≤ (64*(48+n+1)^3)^100 := by
+  have hb : Bdd (48+n) st.sc st.ar (kbE 307) := kbE_bdd
+    (by rw [hd]; exact (ellOf_le n).trans (by omega))
+    (by rw [hd]; exact Kb_ellStep_iter_le n n)
+  have hc := (cost_le_of_Bdd st.ar _ st.sc hb).trans
+    (Nat.pow_le_pow_right (by positivity) (dp_kbE 307))
+  have hs := cset_spec (kbE 307) 5 st (vb_kbE 307 (by decide)) (by decide)
+  have he := hs.1
+  rw [eval_kbE,hd] at he
+  exact ⟨he,hs.2.1,hs.2.2.1,hs.2.2.2.trans hc⟩
+
+theorem runtimeG6_spec (st : St) (K R : Nat) (hK : st.sc 5=K) (hR : K≤R) :
+    let res := Cmd.run (cset (gE 5) 6) st
+    res.1.sc 6=3*K^8 ∧
+    (∀ y<1000, y≠6 → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+    res.2 ≤ (64*(3*R^8+8+1)^3)^dp (gE 5) := by
+  have hb : Bdd (3*R^8+8) st.sc st.ar (gE 5) := gE_bdd (by decide) hK
+    ((Nat.mul_le_mul_left 3 (Nat.pow_le_pow_left hR 8)).trans (by omega)) (by omega)
+  have hs := cset_spec (gE 5) 6 st (by simp [gE,powE,VB]) (by decide)
+  have he := hs.1
+  rw [eval_gE (by decide : 5≠906),hK] at he
+  exact ⟨he,hs.2.1,hs.2.2.1,hs.2.2.2.trans (cost_le_of_Bdd _ _ _ hb)⟩
+
+theorem runtimeCube7_spec (st : St) (K R : Nat) (hK : st.sc 5=K) (hR : K≤R) :
+    let res := Cmd.run (cset (runtimeCubeE 5) 7) st
+    res.1.sc 7=K^3 ∧
+    (∀ y<1000, y≠7 → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+    res.2 ≤ (64*((R+1)^3+1)^3)^dp (runtimeCubeE 5) := by
+  have hs := cset_spec (runtimeCubeE 5) 7 st (by simp [runtimeCubeE,VB]) (by decide)
+  have he := hs.1
+  rw [runtimeCubeE_eval,hK] at he
+  exact ⟨he,hs.2.1,hs.2.2.1,hs.2.2.2.trans (cost_le_of_Bdd _ _ _ (runtimeCubeE_bdd _ R _ _ (hK ▸ hR)))⟩
+
+def runtimeTopLoader : Cmd := .seq (cset (kbE 307) 5)
+  (.seq (cset (gE 5) 6) (cset (runtimeCubeE 5) 7))
+
+theorem runtimeTopLoader_spec (st : St) (n : Nat) (hd : st.sc 307=ellOf n) :
+    let R := 48+n
+    let res := Cmd.run runtimeTopLoader st
+    res.1.sc 5=Kb K0u (ellOf n) ∧ res.1.sc 6=Gs K0u (ellOf n) ∧
+    res.1.sc 7=(Kb K0u (ellOf n))^3 ∧
+    (∀ y<1000, y≠5 → y≠6 → y≠7 → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+    res.2 ≤ (64*(R+1)^3)^100 + (64*(3*R^8+8+1)^3)^dp (gE 5) +
+      (64*((R+1)^3+1)^3)^dp (runtimeCubeE 5)+2 := by
+  intro R res
+  obtain ⟨s1,c1,h1⟩ : ∃ s c, Cmd.run (cset (kbE 307) 5) st=(s,c) := ⟨_,_,Prod.mk.eta.symm⟩
+  obtain ⟨s2,c2,h2⟩ : ∃ s c, Cmd.run (cset (gE 5) 6) s1=(s,c) := ⟨_,_,Prod.mk.eta.symm⟩
+  obtain ⟨s3,c3,h3⟩ : ∃ s c, Cmd.run (cset (runtimeCubeE 5) 7) s2=(s,c) := ⟨_,_,Prod.mk.eta.symm⟩
+  have a := runtimeK5_spec st n hd
+  rw [h1] at a
+  dsimp only at a
+  have b := runtimeG6_spec s1 _ R a.1 (Kb_ellStep_iter_le n n)
+  rw [h2] at b
+  dsimp only at b
+  have k2 : s2.sc 5=Kb K0u (ellOf n) := (b.2.1 5 (by decide) (by decide)).trans a.1
+  have c := runtimeCube7_spec s2 _ R k2 (Kb_ellStep_iter_le n n)
+  rw [h3] at c
+  dsimp only at c
+  have k3 := (c.2.1 5 (by decide) (by decide)).trans k2
+  have g3 := (c.2.1 6 (by decide) (by decide)).trans b.1
+  have hr := Cmd.run_seq_of_results h1 (Cmd.run_seq_of_results h2 h3)
+  change Cmd.run runtimeTopLoader st=(s3,c1+(c2+c3+1)+1) at hr
+  dsimp only [res]
+  rw [hr]
+  refine ⟨k3,g3,c.1,?_,c.2.2.1.trans (b.2.2.1.trans a.2.2.1),?_⟩
+  · intro y hy hy5 hy6 hy7
+    rw [c.2.1 y hy hy7,b.2.1 y hy hy6,a.2.1 y hy hy5]
+  · have ha := a.2.2.2
+    have hb := b.2.2.2
+    have hc := c.2.2.2
+    dsimp only [R] at *
+    omega
+
+#print axioms runtimeCubeE_bdd
+#print axioms runtimeK5_spec
+#print axioms runtimeG6_spec
+#print axioms runtimeCube7_spec
+#print axioms runtimeTopLoader_spec
+end Factoring.Aux
+
+namespace Factoring.Aux
+open Ex Uni UCost Copied.PLib
+
+theorem setupSearchPrefix_frame (st : St) :
+    let res := Cmd.run (.seq (cset sE 11) (cset ellE 307)) st
+    ∀ y<1000, y≠11 → y≠307 → res.1.sc y=st.sc y := by
+  obtain ⟨s1,c1,h1⟩ : ∃ s c, Cmd.run (cset sE 11) st=(s,c) := ⟨_,_,Prod.mk.eta.symm⟩
+  obtain ⟨s2,c2,h2⟩ : ∃ s c, Cmd.run (cset ellE 307) s1=(s,c) := ⟨_,_,Prod.mk.eta.symm⟩
+  have a := cset_spec sE 11 st (by simp [sE,pow2,VB]) (by decide)
+  have b := cset_spec ellE 307 s1 (by simp [ellE,kbE,powE,VB]) (by decide)
+  rw [h1] at a
+  rw [h2] at b
+  intro res y hy hy11 hy307
+  dsimp only [res]
+  rw [Cmd.run_seq_of_results h1 h2]
+  exact (b.2.1 y hy hy307).trans (a.2.1 y hy hy11)
+
+def runtimeWidthInputs : Cmd := .seq (.seq (cset sE 11) (cset ellE 307)) runtimeTopLoader
+
+theorem runtimeWidthInputs_spec (st : St) :
+    let n := st.sc 0
+    let R := 48+n
+    let res := Cmd.run runtimeWidthInputs st
+    res.1.sc 5=Kb K0u (ellOf n) ∧ res.1.sc 6=Gs K0u (ellOf n) ∧
+    res.1.sc 7=(Kb K0u (ellOf n))^3 ∧ res.1.sc 11=sOf n ∧ res.1.sc 307=ellOf n ∧
+    (∀ y<1000, y≠5 → y≠6 → y≠7 → y≠11 → y≠307 → res.1.sc y=st.sc y) ∧
+    res.1.ar=st.ar ∧
+    res.2 ≤ 2*PB (16*n+64+9^40*(48+n)^640)+1+
+      ((64*(R+1)^3)^100 + (64*(3*R^8+8+1)^3)^dp (gE 5) +
+      (64*((R+1)^3+1)^3)^dp (runtimeCubeE 5)+2)+1 := by
+  intro n R res
+  obtain ⟨s1,c1,h1⟩ : ∃ s c, Cmd.run (.seq (cset sE 11) (cset ellE 307)) st=(s,c) := ⟨_,_,Prod.mk.eta.symm⟩
+  obtain ⟨s2,c2,h2⟩ : ∃ s c, Cmd.run runtimeTopLoader s1=(s,c) := ⟨_,_,Prod.mk.eta.symm⟩
+  have a := setup_search_prefix_spec st
+  have af := setupSearchPrefix_frame st
+  rw [h1] at a af
+  dsimp only at a af
+  have b := runtimeTopLoader_spec s1 n a.2.2.1
+  rw [h2] at b
+  dsimp only at b
+  have h11 := (b.2.2.2.1 11 (by decide) (by decide) (by decide) (by decide)).trans a.2.1
+  have hd := (b.2.2.2.1 307 (by decide) (by decide) (by decide) (by decide)).trans a.2.2.1
+  have hr := Cmd.run_seq_of_results h1 h2
+  change Cmd.run runtimeWidthInputs st=(s2,c1+c2+1) at hr
+  dsimp only [res]
+  rw [hr]
+  refine ⟨b.1,b.2.1,b.2.2.1,h11,hd,?_,b.2.2.2.2.1.trans a.2.2.2.1,?_⟩
+  · intro y hy h5 h6 h7 h11 hd
+    exact (b.2.2.2.1 y hy h5 h6 h7).trans (af y hy h11 hd)
+  · have ha := a.2.2.2.2
+    have hb := b.2.2.2.2.2
+    dsimp only [n,R] at *
+    omega
+
+#print axioms setupSearchPrefix_frame
+#print axioms runtimeWidthInputs_spec
+end Factoring.Aux
