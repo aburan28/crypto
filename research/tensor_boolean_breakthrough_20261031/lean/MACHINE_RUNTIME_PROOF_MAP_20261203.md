@@ -65,3 +65,10 @@ This deliberately padded representation avoids a new width-computation routine. 
 The attached `PackedExponentBitCostProbe` now transports the composed evaluator/serializer through the existing function compiler and `Sim.fullP`. `setupPackedExponent_bit_cost` establishes, for each positive k, a uniform C bounding the actual SProg execution cost by `C*2^(xs.length/k)` for every `r ≤ xs.length`. `setupPackedExponent_machine_output` establishes that decoding stack 0 after the same execution yields `ProductionExplicitExponent r xs.length`. All printed endpoints passed Lean with standard axioms only.
 
 The syntax bound adds only fixed serializer/header syntax to the existing evaluator syntax bound. The proof instantiates `lits_wrapFn_le`, `steps_wrapFn_le_explicit`, `Sim.fullP_cost_le_scaled` and `Sim.fullP_spec`. The prior open combined bit-cost transport is therefore discharged for supplied programs/inputs. Construction of those programs and inputs, comparison and controller execution, and full ECDLP composition remain open. This isolated extension does not change the integrated 2999-name audit count.
+
+
+### Fixed schedule-admission comparison command
+
+`ScheduleComparisonProbe` supplies a fixed compiled expression command: registers 0/1/2 hold exponent/arity/window-length, register 3 receives the Boolean result, and scratch begins at 4. `scheduleAdmissionCmd_stage` establishes that result 1 is exactly `ProductionStageAdmissible s L` when register 0 contains the production exponent. It includes the stage-zero branch and `s ≤ L` check. The command preserves input registers and all arrays.
+
+Its actual source execution cost is at most `9624*s + 7*L + 60`, hence at most `9694*n + 60` when `s ≤ n` and `L ≤ 10*n`. `Ex.comp_spec` supplies compiler correctness and charging; no fast arithmetic assumption is added. Final endpoint checks passed Lean with standard axioms only. This handles one stage/length comparison, not the prefix `T1` guard or the full bounded-search controller. Register acquisition from the evaluator and bit-machine composition remain open. Isolated evidence remains outside the integrated 2999-name audit.
