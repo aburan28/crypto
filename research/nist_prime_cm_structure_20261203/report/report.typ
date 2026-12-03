@@ -28,7 +28,8 @@ For E: y² \= x³ − 3x + b over F\_p with n \= \#E(F\_p) prime, the CM structu
 - #strong[Class groups.]
   - Genus theory gives the 2-rank of Cl(O\_K) as 3, 6, 4, 2 and 5. The Rédei matrix gives the 4-rank as 0, 0, 0, 2 and 1, so the forced 2-power divisors of h are 8, 64, 16, 16 and 64.
   - log₂ h(O\_K) ≈ 94.04, 108.12, 126.87, 189.48 and 259.05. These come from Euler products for L(1, χ) over primes up to 10⁷; across cut-offs 10⁴ … 10⁷ each moves by at most 0.005 in log₂ h. Unconditional bounds are not tight here. The GRH bounds of Lamzouri–Li–Soundararajan (2015) put each value in an interval about 8 bits wide.
-  - Exact class groups, assuming GRH (§3.4): Cl(O\_K) ≅ Z/5082204085582720084312246686 × (Z/2)² for P-192 and Z/10995362180833974556341660393090 × (Z/2)⁵ for P-224. §3.4 states whether the P-256 run had finished when the report was built. P-384 and P-521 are out of reach.
+  - Exact class groups, assuming GRH (§3.4): Cl(O\_K) ≅ Z/5082204085\u{200b}5827200843\u{200b}12246686 × (Z/2)² for P-192 and Z/1099536218\u{200b}0833974556\u{200b}3416603930\u{200b}90 × (Z/2)⁵ for P-224. §3.4 states whether the P-256 run had finished when the report was built. P-384 and P-521 are out of reach.
+  - Without GRH, each of these groups is a subgroup of Cl(O\_K), so h(O\_K) is a multiple of the computed h (§3.4). The proof combines forms of exact order e with the genus-theory 2-rank, and it is re-checked in Rust. Only the equality h(O\_K) \= computed h uses GRH.
 - #strong[Galois structure mod ℓ.]
   - For ℓ ≤ 23 and every ramified ℓ \< 100, the factor-degree pattern of Φ\_ℓ(j, X) and of the division polynomial ψ\_ℓ is predicted from the matrix of π on O/ℓO. The predictions match the observations in all 48 cases.
   - P-224 is again special at ℓ \= 3. π ≡ −1 modulo 3·End(E), so all four 3-isogenies are F\_p-rational and E(F\_p)\[3\] \= 0. The quadratic twist has full rational 3-torsion, and E(F\_{p²}) ⊇ E\[3\].
@@ -65,6 +66,9 @@ None of these features is claimed to be unusual for a random curve. That would b
   [exact class group (GRH)],
   [`native/classgroup.c`: C driver for PARI 2.19.1\'s `quadclassunit`, built by `native/classgroup.sh`; `gp/classgroup.gp` (gp 2.15.4) for P-192 as a cross-version check; control `gp/classgroup_control.gp`],
   [`logs/native_classgroup_*.jsonl`, `logs/gp_classgroup_P-192.jsonl`, `outputs/classgroup_control.json`, `outputs/classgroup_provenance.txt`],
+  [unconditional subgroup of Cl(O\_K)],
+  [`gp/classgroup_certify.gp` (gp 2.15.4); re-checked by `native/nistcm verify`],
+  [`outputs/classgroup_certificates.json`, `outputs/independent_verification.json`],
   [P-224 floor/crater control; full 3-volcano],
   [`gp/controls.gp`, `gp/volcano3.gp`],
   [`outputs/controls.json`, `outputs/p224_volcano3.json`],
@@ -101,7 +105,7 @@ None of these features is claimed to be unusual for a random curve. That would b
   [P-192],
   [prime192v1],
   [192],
-  [`31607402316713927207482677199`],
+  [#text(font: "DejaVu Sans Mono", size: 7pt)[3160740231\u{200b}6713927207\u{200b}482677199]],
   [95],
   [0.1995],
   [7],
@@ -391,23 +395,23 @@ P-192: 2 runs (native/classgroup.c, PARI 2.19.1; cypari2, PARI 2.19.1 (first pas
   inset: 6pt,
   [curve], [h(O\_K) (GRH)], [log₂ h], [Cl(O\_K)], [seconds], [source],
   [P-192],
-  [`20328816342330880337248986744`],
+  [#text(font: "DejaVu Sans Mono", size: 7pt)[2032881634\u{200b}2330880337\u{200b}248986744]],
   [94.04],
-  [Z/5082204085582720084312246686 × (Z/2)²],
+  [Z/5082204085\u{200b}5827200843\u{200b}12246686 × (Z/2)²],
   [219.4],
-  [C driver `native/classgroup.c`, PARI 2.19.1 library; `logs/native_classgroup_P-192.jsonl`],
+  [native driver, PARI 2.19.1],
   [P-224],
   [#text(font: "DejaVu Sans Mono", size: 7pt)[3518515897\u{200b}8668718580\u{200b}2933132578\u{200b}880]],
   [108.12],
-  [Z/10995362180833974556341660393090 × (Z/2)⁵],
+  [Z/1099536218\u{200b}0833974556\u{200b}3416603930\u{200b}90 × (Z/2)⁵],
   [2317.5],
-  [C driver `native/classgroup.c`, PARI 2.19.1 library; `logs/native_classgroup_P-224.jsonl`],
+  [native driver, PARI 2.19.1],
   [P-256],
   [not computed],
   [–],
   [–],
   [–],
-  [native run not finished when this report was built (`logs/native_classgroup_P-256.jsonl`)],
+  [native run not finished when this report was built],
   [P-384],
   [not computed],
   [–],
@@ -422,6 +426,43 @@ P-192: 2 runs (native/classgroup.c, PARI 2.19.1; cypari2, PARI 2.19.1 (first pas
   [out of reach here (subexponential, |D\_K| ≈ 2^523)],
 )
 ]
+
+#strong[The unconditional part.] `gp/classgroup_certify.gp` runs under gp 2.15.4, not the PARI 2.19.1 library of the runs above. For each finished curve:
+
++ Let e be the first invariant factor of the computed group, its claimed exponent. e is factored, and every prime factor gets a certificate.
++ Prime forms 𝔭\_ℓ of small split primes ℓ are raised to the power e; each must give the identity.
++ Each form\'s exact order is read off from the factorization of e. Once the lcm of the orders is e, the abelian group Cl(O\_K) contains an element g of order e.
++ Genus theory gives the 2-rank r without any hypothesis. So ⟨g⟩·Cl\[2\] is a subgroup of order e·2^r/\#⟨g⟩\[2\], and that number divides h(O\_K).
+
+Where this order equals the GRH value, the computed group is a subgroup of Cl(O\_K) unconditionally, and the computed h divides h(O\_K); only the equality rests on GRH. In addition, 64 further prime forms are each checked to be killed by e. `native/nistcm verify` repeats every one of these checks with its own form arithmetic: Cohen Alg. 5.4.2 and 5.4.7 on num-bigint, no PARI. \[pcc:unverified\]
+
+#align(center)[#table(
+  columns: 9,
+  align: (col, row) => (left,left,left,left,left,left,left,left,left,).at(col),
+  inset: 6pt,
+  [curve], [exponent e (GRH run)], [e factored], [orders of 𝔭\_ℓ], [2-rank (genus)], [subgroup proved], [order \= h (GRH)], [forms killed by e], [Rust re-check],
+  [P-192],
+  [#text(font: "DejaVu Sans Mono", size: 7pt)[5082204085\u{200b}5827200843\u{200b}12246686]],
+  [2 · 3^2 · 2823446714\u{200b}2126222690\u{200b}6235927],
+  [ℓ \= 13: e/3; ℓ \= 23: e],
+  [3],
+  [Z/e × (Z/2)²],
+  [yes],
+  [64/64],
+  [✓],
+  [P-224],
+  [#text(font: "DejaVu Sans Mono", size: 7pt)[1099536218\u{200b}0833974556\u{200b}3416603930\u{200b}90]],
+  [2 · 3 · 5 · 17 · 277 · 32027 · 2430207374\u{200b}4310000657\u{200b}21],
+  [ℓ \= 11: e],
+  [6],
+  [Z/e × (Z/2)⁵],
+  [yes],
+  [64/64],
+  [✓],
+)
+]
+
+So, unconditionally, h(P-192) is a multiple of 2032881634\u{200b}2330880337\u{200b}248986744 and h(P-224) is a multiple of 3518515897\u{200b}8668718580\u{200b}2933132578\u{200b}880 \[pcc:unverified\]. The Euler-product estimates of log₂ h (94.04 and 108.12) leave no room for a factor of 2 or more, but they are estimates, not bounds. `git grep` finds no earlier record of the P-224 or P-256 class group in this repository; research-kb was not reachable in this session, so no wider prior-art search was done.
 
 #image("../figures/fig2_class_number.svg")
 
@@ -1149,7 +1190,7 @@ Instance statement (skill `lean-instance-gate`):
 
 - #strong[Tamper tests] (`outputs/tamper_tests.json`). The Rust ECPP checker accepts an untouched certificate. It rejects a corrupted t, s, a₄ or point, a broken chain, two strong pseudoprimes (3215031751 and 3825123056546413051) and a composite claimed as a small prime. \[pcc:unverified\]
 
-- #strong[Negative controls] (`outputs/negative_controls.txt`). Nine corrupted copies of the outputs were fed to `nistcm verify`. Each is rejected with the expected reason:
+- #strong[Negative controls] (`outputs/negative_controls.txt`). Eleven corrupted copies of the outputs were fed to `nistcm verify`. Each is rejected with the expected reason:
 
   - End set to \"floor\";
   - a flipped D\_K;
@@ -1158,25 +1199,33 @@ Instance statement (skill `lean-instance-gate`):
   - a changed Lenstra g;
   - a changed Rédei rank;
   - a non-minimal embedding degree;
-  - a dropped certificate.
+  - a dropped certificate;
+  - the two class-group cases below.
 
   The untouched copy is accepted.
 
 - #strong[Detector controls.] The P-224 floor/crater control (§3.3) and the Rédei control (§3.4).
+
+- #strong[Class-group controls.]
+
+  - The driver control: 200/200 against `qfbclassno` and gp 2.15.4\'s `quadclassunit` (§3.4).
+  - The Rust form arithmetic reproduces known answers: Cl(−23) ≅ Z/3 and Cl(−47) ≅ Z/5.
+  - Five tampered class-group certificates are rejected: a witness order halved, a witness order tripled, a form with the wrong discriminant, a dropped prime of D\_K, and a false equality flag. The untouched certificate is accepted, and so is one whose kill list has a form replaced by a witness. All are listed in `outputs/tamper_tests.json`.
+  - Two class-group negative controls are rejected: h changed by one, and a witness order changed to e/5. Both are listed in `outputs/negative_controls.txt`.
 
 - #strong[Cross-version agreement.] PARI 2.19.1 through cypari2 (the superseded first pass) and gp 2.15.4 (this pass) give identical values for: D\_K, f\_π, End, the 4-rank, the minimal norm, all 24 Lenstra invariants, the twist invariant and the embedding degrees, on all five curves.
 
 - #strong[Agreement with earlier lab records.]
 
   - P-224: `research/p224_hypothesis_ranking_20261008/run/cm_discriminant.json` has the same conductor 3 and the same D\_K, with its largest factor marked \"probable\" there; it is certified here. That study also placed P-224 on the crater.
-  - P-192: `research/split_prime_ecdlp_20261107/rationales/data/cl/structure_p192-139.json` has the same D\_K and h \= 20328816342330880337248986744 with Sylow-2 subgroup (Z/2)³. This matches the class group in §3.4 and the Rédei 4-rank 0.
+  - P-192: `research/split_prime_ecdlp_20261107/rationales/data/cl/structure_p192-139.json` has the same D\_K and h \= 2032881634\u{200b}2330880337\u{200b}248986744 with Sylow-2 subgroup (Z/2)³. This matches the class group in §3.4 and the Rédei 4-rank 0.
 
 == 6. Corrections to earlier repository documents
 <6-corrections-to-earlier-repository-documents>
 `docs/guides/P256_PROPERTIES.md` §2 was corrected in this PR:
 
 - #strong[Before:] \"|D| \= 3 · 5 · 456597257999 · (216-bit composite)\", with the class number \"≈ √|D|·log|D|/π ≈ 2¹²⁵\".
-- #strong[Now:] the cofactor is 1428624589419343516204097 · 46523541035814968339936406074986559003387 (both certified), so f\_π \= 1 and End \= O\_K. h(O\_K) has log₂ h ≈ 126.87, inside the GRH interval \[123.74, 131.54\], and 16 | h. The section points here.
+- #strong[Now:] the cofactor is 1428624589\u{200b}4193435162\u{200b}04097 · 4652354103\u{200b}5814968339\u{200b}9364060749\u{200b}8655900338\u{200b}7 (both certified), so f\_π \= 1 and End \= O\_K. h(O\_K) has log₂ h ≈ 126.87, inside the GRH interval \[123.74, 131.54\], and 16 | h. The section points here.
 
 `research/notes/cm-isogeny/RESEARCH_P256.md` keeps its history and gains a dated correction note with the same facts.
 
@@ -1214,7 +1263,8 @@ gp -q -s 4G gp/controls.gp; gp -q gp/volcano3.gp      # P-224 control and volcan
 native/target/release/nistcm verify . && native/target/release/nistcm tamper . && native/negative_controls.sh
 gp -q gp/lean_emit.gp && (cd ../.. && tools/lean/proof-gate.sh research/nist_prime_cm_structure_20261203/lean/NistCMIdentities.lean)
 PARI_SITE=<site-packages of the cypari2 2.2.9 wheel> native/classgroup.sh build
-native/classgroup.sh run P-224 -9493061114565352281698673660738078664961855212656825491744070162387
+native/classgroup.sh run P-224 -9493061114\u{200b}5653522816\u{200b}9867366073\u{200b}8078664961\u{200b}8552126568\u{200b}2549174407\u{200b}0162387
 native/target/classgroup --control 200 > logs/native_classgroup_control.txt && gp -q gp/classgroup_control.gp
+gp -q -s 1G gp/classgroup_certify.gp && native/target/release/nistcm verify .   # unconditional subgroup + re-check
 python -I plot.py && python -I report/build.py        # figures, REPORT.md, report/REPORT.pdf (venv: matplotlib, typst)
 ```

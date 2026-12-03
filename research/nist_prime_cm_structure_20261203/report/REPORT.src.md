@@ -40,6 +40,9 @@ f_π = [O_K : Z[π]]. This study computes, certifies and cross-checks the follow
   - Exact class groups, assuming GRH (§3.4): Cl(O_K) ≅ Z/5082204085582720084312246686 × (Z/2)² for P-192
     and Z/10995362180833974556341660393090 × (Z/2)⁵ for P-224. §3.4 states whether the P-256 run had
     finished when the report was built. P-384 and P-521 are out of reach.
+  - Without GRH, each of these groups is a subgroup of Cl(O_K), so h(O_K) is a multiple of the computed h
+    (§3.4). The proof combines forms of exact order e with the genus-theory 2-rank, and it is re-checked
+    in Rust. Only the equality h(O_K) = computed h uses GRH.
 - **Galois structure mod ℓ.**
   - For ℓ ≤ 23 and every ramified ℓ < 100, the factor-degree pattern of Φ_ℓ(j, X) and of the division
     polynomial ψ_ℓ is predicted from the matrix of π on O/ℓO. The predictions match the observations in
@@ -72,6 +75,7 @@ report is descriptive and exact, except where it says otherwise.
 | D_K, f_π, End(E), splitting, Galois action, genus/Rédei, L(1,χ), Lenstra, twist, minimal norm | `gp/cm_structure.gp` (gp 2.15.4) | `outputs/cm_structure.json` |
 | embedding degree from certified n − 1 | `gp/embedding.gp` | `outputs/embedding.json` |
 | exact class group (GRH) | `native/classgroup.c`: C driver for PARI 2.19.1's `quadclassunit`, built by `native/classgroup.sh`; `gp/classgroup.gp` (gp 2.15.4) for P-192 as a cross-version check; control `gp/classgroup_control.gp` | `logs/native_classgroup_*.jsonl`, `logs/gp_classgroup_P-192.jsonl`, `outputs/classgroup_control.json`, `outputs/classgroup_provenance.txt` |
+| unconditional subgroup of Cl(O_K) | `gp/classgroup_certify.gp` (gp 2.15.4); re-checked by `native/nistcm verify` | `outputs/classgroup_certificates.json`, `outputs/independent_verification.json` |
 | P-224 floor/crater control; full 3-volcano | `gp/controls.gp`, `gp/volcano3.gp` | `outputs/controls.json`, `outputs/p224_volcano3.json` |
 | independent re-check of everything above | `native/nistcm verify` (Rust, num-bigint) | `outputs/independent_verification.json` |
 | certificate tamper tests, 9 negative controls | `native/nistcm tamper`, `native/negative_controls.sh` | `outputs/tamper_tests.json`, `outputs/negative_controls.txt` |
@@ -174,6 +178,31 @@ giant-step), and its group structure with gp 2.15.4's `quadclassunit`.
 <!-- TABLE:CGCHECK -->
 
 <!-- TABLE:EXACT_H -->
+
+**The unconditional part.** `gp/classgroup_certify.gp` runs under gp 2.15.4, not the PARI 2.19.1
+library of the runs above. For each finished curve:
+
+1. Let e be the first invariant factor of the computed group, its claimed exponent. e is factored, and
+   every prime factor gets a certificate.
+2. Prime forms 𝔭_ℓ of small split primes ℓ are raised to the power e; each must give the identity.
+3. Each form's exact order is read off from the factorization of e. Once the lcm of the orders is e,
+   the abelian group Cl(O_K) contains an element g of order e.
+4. Genus theory gives the 2-rank r without any hypothesis. So ⟨g⟩·Cl[2] is a subgroup of order
+   e·2^r/#⟨g⟩[2], and that number divides h(O_K).
+
+Where this order equals the GRH value, the computed group is a subgroup of Cl(O_K)
+unconditionally, and the computed h divides h(O_K); only the equality rests on GRH. In addition,
+64 further prime forms are each checked to be killed by e. `native/nistcm verify` repeats every one of
+these checks with its own form arithmetic: Cohen Alg. 5.4.2 and 5.4.7 on num-bigint, no PARI.
+[pcc:unverified]
+
+<!-- TABLE:CGCERT -->
+
+So, unconditionally, h(P-192) is a multiple of 20328816342330880337248986744 and h(P-224) is a
+multiple of 351851589786687185802933132578880 [pcc:unverified]. The Euler-product estimates of
+log₂ h (94.04 and 108.12) leave no room for a factor of 2 or more, but they are estimates, not bounds.
+`git grep` finds no earlier record of the P-224 or P-256 class group in this repository; research-kb
+was not reachable in this session, so no wider prior-art search was done.
 
 ![Figure 3 – L(1, χ) by Euler product (four cut-offs), GRH bounds (Lamzouri–Li–Soundararajan 2015, Thm 1.5 / Cor 1.3), and exact values](figures/fig2_class_number.svg)
 
@@ -298,7 +327,7 @@ Instance statement (skill `lean-instance-gate`):
 - **Tamper tests** (`outputs/tamper_tests.json`). The Rust ECPP checker accepts an untouched
   certificate. It rejects a corrupted t, s, a₄ or point, a broken chain, two strong pseudoprimes
   (3215031751 and 3825123056546413051) and a composite claimed as a small prime. [pcc:unverified]
-- **Negative controls** (`outputs/negative_controls.txt`). Nine corrupted copies of the outputs were
+- **Negative controls** (`outputs/negative_controls.txt`). Eleven corrupted copies of the outputs were
   fed to `nistcm verify`. Each is rejected with the expected reason:
   - End set to "floor";
   - a flipped D_K;
@@ -307,10 +336,20 @@ Instance statement (skill `lean-instance-gate`):
   - a changed Lenstra g;
   - a changed Rédei rank;
   - a non-minimal embedding degree;
-  - a dropped certificate.
+  - a dropped certificate;
+  - the two class-group cases below.
 
   The untouched copy is accepted.
 - **Detector controls.** The P-224 floor/crater control (§3.3) and the Rédei control (§3.4).
+- **Class-group controls.**
+  - The driver control: 200/200 against `qfbclassno` and gp 2.15.4's `quadclassunit` (§3.4).
+  - The Rust form arithmetic reproduces known answers: Cl(−23) ≅ Z/3 and Cl(−47) ≅ Z/5.
+  - Five tampered class-group certificates are rejected: a witness order halved, a witness order
+    tripled, a form with the wrong discriminant, a dropped prime of D_K, and a false equality flag.
+    The untouched certificate is accepted, and so is one whose kill list has a form replaced by a
+    witness. All are listed in `outputs/tamper_tests.json`.
+  - Two class-group negative controls are rejected: h changed by one, and a witness order changed to
+    e/5. Both are listed in `outputs/negative_controls.txt`.
 - **Cross-version agreement.** PARI 2.19.1 through cypari2 (the superseded first pass) and gp 2.15.4
   (this pass) give identical values for: D_K, f_π, End, the 4-rank, the minimal norm, all 24 Lenstra
   invariants, the twist invariant and the embedding degrees, on all five curves.
@@ -376,5 +415,6 @@ gp -q gp/lean_emit.gp && (cd ../.. && tools/lean/proof-gate.sh research/nist_pri
 PARI_SITE=<site-packages of the cypari2 2.2.9 wheel> native/classgroup.sh build
 native/classgroup.sh run P-224 -9493061114565352281698673660738078664961855212656825491744070162387
 native/target/classgroup --control 200 > logs/native_classgroup_control.txt && gp -q gp/classgroup_control.gp
+gp -q -s 1G gp/classgroup_certify.gp && native/target/release/nistcm verify .   # unconditional subgroup + re-check
 python -I plot.py && python -I report/build.py        # figures, REPORT.md, report/REPORT.pdf (venv: matplotlib, typst)
 ```

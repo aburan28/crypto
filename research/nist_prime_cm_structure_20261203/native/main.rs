@@ -618,6 +618,181 @@ fn verify_curve(name: &str, par: &Value, s: &Value, certs: &Value, emb: Option<&
     Ok(Value::Object(rep))
 }
 
+// ------------------------------------------------------------------ binary quadratic forms
+// Positive definite forms (a, b, c) of discriminant D = b^2 - 4ac < 0; written here independently of
+// PARI (Cohen, "A Course in Computational Algebraic Number Theory", Alg. 5.4.2 and 5.4.7).
+type Form = (BigInt, BigInt, BigInt);
+
+fn qf_reduce(f: Form) -> Form {
+    let (mut a, mut b, mut c) = f;
+    loop {
+        if !(-&a < b && b <= a) {
+            let two_a = &a * 2;
+            let (mut q, mut r) = b.div_mod_floor(&two_a);
+            if r > a {
+                r -= &two_a;
+                q += 1;
+            }
+            c -= (&b + &r) / 2 * &q;
+            b = r;
+        }
+        if a > c {
+            b = -b;
+            std::mem::swap(&mut a, &mut c);
+            continue;
+        }
+        if a == c && b.is_negative() {
+            b = -b;
+        }
+        return (a, b, c);
+    }
+}
+
+fn qf_compose(f: &Form, g: &Form, d: &BigInt) -> Form {
+    let (f1, f2) = if f.0 > g.0 { (g, f) } else { (f, g) };
+    let (a1, b1) = (&f1.0, &f1.1);
+    let (a2, b2, c2) = (&f2.0, &f2.1, &f2.2);
+    let s: BigInt = (b1 + b2) / 2;
+    let n: BigInt = b2 - &s;
+    let (y1, dd) = if (a2 % a1).is_zero() {
+        (BigInt::zero(), a1.clone())
+    } else {
+        let e = a2.extended_gcd(a1);
+        (e.x, e.gcd)
+    };
+    let (x2, y2, d1) = if (&s % &dd).is_zero() {
+        (BigInt::zero(), -BigInt::one(), dd.clone())
+    } else {
+        let e = s.extended_gcd(&dd);
+        (e.x, -e.y, e.gcd)
+    };
+    assert!(d1.is_positive());
+    let v1 = a1 / &d1;
+    let v2 = a2 / &d1;
+    let r = md(&(&y1 * &y2 * &n - &x2 * c2), &v1);
+    let b3: BigInt = b2 + &v2 * &r * 2;
+    let a3: BigInt = &v1 * &v2;
+    let num4: BigInt = &b3 * &b3 - d;
+    let den: BigInt = &a3 * 4;
+    assert!((&num4 % &den).is_zero(), "composition: c not integral");
+    qf_reduce((a3, b3, num4 / den))
+}
+
+fn qf_one(d: &BigInt) -> Form {
+    (BigInt::one(), BigInt::one(), (BigInt::one() - d) / 4)
+}
+
+fn qf_pow(f: &Form, k: &BigInt, d: &BigInt) -> Form {
+    let mut r = qf_one(d);
+    for i in (0..k.bits()).rev() {
+        r = qf_compose(&r, &r, d);
+        if k.bit(i) {
+            r = qf_compose(&r, f, d);
+        }
+    }
+    r
+}
+
+fn qf_of(v: &Value, d: &BigInt) -> R<Form> {
+    let (a, b, c) = (num(&v[0]), num(&v[1]), num(&v[2]));
+    if &b * &b - big(4) * &a * &c != *d || !a.is_positive() {
+        return Err("form has the wrong discriminant or is not positive definite".into());
+    }
+    Ok(qf_reduce((a, b, c)))
+}
+
+fn prime_certified(q: &BigInt, certs: &Value) -> R<()> {
+    let c = certs.get(q.to_string()).ok_or(format!("no certificate for {q}"))?;
+    if num(&c["N"]) != *q {
+        return Err(format!("certificate is for another N than {q}"));
+    }
+    check_ecpp(c).map(|_| ())
+}
+
+/// One curve of outputs/classgroup_certificates.json: the witnesses have the stated exact orders, the
+/// lcm of the orders is the claimed exponent e, the 2-rank comes from the certified primes of D_K, and
+/// e 2^r / #<g>[2] equals the GRH class number of the native run.
+fn check_cg_cert(study: &Path, cc: &Value, s: &Value, dk_certs: &Value) -> R<Value> {
+    let name = cc["curve"].as_str().ok_or("curve")?;
+    let d = num(&cc["D_K"]);
+    if num(&s[name]["D_K"]) != d {
+        return Err("D_K differs from outputs/cm_structure.json".into());
+    }
+    let src = fs::read_to_string(study.join(cc["source"].as_str().ok_or("source")?)).map_err(|e| e.to_string())?;
+    let run: Value = serde_json::from_str(src.lines().next().ok_or("empty run log")?).map_err(|e| e.to_string())?;
+    let h = num(&run["h"]);
+    let cyc: Vec<BigInt> = run["cyc"].as_array().ok_or("cyc")?.iter().map(num).collect();
+    if num(&cc["h_grh"]) != h || cc["cyc_grh"].as_array().map(|v| v.iter().map(num).collect::<Vec<_>>()) != Some(cyc.clone()) {
+        return Err("h or cyc differ from the native run log".into());
+    }
+    if num(&run["D_K"]) != d {
+        return Err("run log is for another D".into());
+    }
+    let e = num(&cc["exponent"]);
+    if cyc[0] != e {
+        return Err("exponent is not cyc[0]".into());
+    }
+    // certified factorization of e
+    let mut prod = BigInt::one();
+    let mut primes = vec![];
+    for row in cc["exponent_factorization"].as_array().ok_or("exponent_factorization")? {
+        let (q, k) = (num(&row[0]), row[1].as_u64().ok_or("exponent")? as u32);
+        prime_certified(&q, &cc["exponent_prime_certs"])?;
+        prod *= num_traits::pow(q.clone(), k as usize);
+        primes.push(q);
+    }
+    if prod != e {
+        return Err("exponent factorization does not multiply to e".into());
+    }
+    // witnesses: exact orders, lcm = e
+    let one = qf_one(&d);
+    let mut l = BigInt::one();
+    for w in cc["witnesses"].as_array().ok_or("witnesses")? {
+        let f = qf_of(&w["form"], &d)?;
+        let o = num(&w["order"]);
+        if !(&e % &o).is_zero() {
+            return Err("witness order does not divide e".into());
+        }
+        if qf_pow(&f, &o, &d) != one {
+            return Err(format!("witness of norm {} : f^order != 1", w["p"]));
+        }
+        for q in &primes {
+            if (&o % q).is_zero() && qf_pow(&f, &(&o / q), &d) == one {
+                return Err(format!("witness of norm {} : order is not exact at {q}", w["p"]));
+            }
+        }
+        l = l.lcm(&o);
+    }
+    if l != e {
+        return Err("lcm of witness orders != e".into());
+    }
+    // 2-rank from genus theory over the certified primes of D_K
+    let qs: Vec<BigInt> = cc["D_K_primes"].as_array().ok_or("D_K_primes")?.iter().map(num).collect();
+    let mut pd = BigInt::one();
+    for q in &qs {
+        prime_certified(q, dk_certs)?;
+        pd *= q;
+    }
+    if pd != -&d || qs.iter().collect::<std::collections::BTreeSet<_>>().len() != qs.len() {
+        return Err("D_K primes do not multiply to |D_K| (or repeat)".into());
+    }
+    let r = qs.len() - 1;
+    let lb = &e * (BigInt::one() << r) / if e.is_even() { big(2) } else { big(1) };
+    let equal = lb == h;
+    if cc["subgroup_order_equals_h_grh"] != json!(equal) {
+        return Err("subgroup_order_equals_h_grh is wrong".into());
+    }
+    // further forms killed by e
+    let kills = cc["exponent_kills_further_forms"]["forms"].as_array().ok_or("kills")?;
+    for k in kills {
+        if qf_pow(&qf_of(&k["form"], &d)?, &e, &d) != one {
+            return Err(format!("form of norm {} not killed by e", k["p"]));
+        }
+    }
+    Ok(json!({"witnesses": cc["witnesses"].as_array().unwrap().len(), "lcm_is_exponent": true,
+              "two_rank": r, "subgroup_order_equals_h_grh": equal, "forms_killed_by_e": kills.len()}))
+}
+
 fn cmd_verify(study: &Path) -> R<()> {
     let par = read_json(&study.join("outputs/params.json"))?;
     let s = read_json(&study.join("outputs/cm_structure.json"))?;
@@ -639,6 +814,25 @@ fn cmd_verify(study: &Path) -> R<()> {
                 out.insert(name.into(), json!({"FAILED": e}));
             }
         }
+    }
+    if let Ok(cg) = read_json(&study.join("outputs/classgroup_certificates.json")) {
+        let mut m = Map::new();
+        for cc in cg["curves"].as_array().ok_or("curves")? {
+            let name = cc["curve"].as_str().unwrap_or("?").to_string();
+            let certs = read_json(&study.join(format!("outputs/certs/{name}.json")))?;
+            match check_cg_cert(study, cc, &s, &certs) {
+                Ok(v) => {
+                    println!("{name} class group: {v}");
+                    m.insert(name, v);
+                }
+                Err(e) => {
+                    println!("{name} class group: FAILED {e}");
+                    failures.push(format!("{name} class group: {e}"));
+                    m.insert(name, json!({"FAILED": e}));
+                }
+            }
+        }
+        out.insert("class_group_subgroups".into(), Value::Object(m));
     }
     out.insert("_failures".into(), json!(failures));
     out.insert("_tool".into(), json!("native/nistcm verify (Rust, num-bigint; no PARI)"));
@@ -679,6 +873,44 @@ fn cmd_tamper(study: &Path) -> R<()> {
     res.insert("strong_pseudoprime_3215031751_rejected".into(), json!(!mr_prime(&big(3215031751))));
     res.insert("strong_pseudoprime_3825123056546413051_rejected".into(), json!(!mr_prime(&bi("3825123056546413051"))));
     res.insert("composite_N_claimed_as_small_prime_rejected".into(), json!(rejects(&json!({"N": 3215031751u64}))));
+    let cs = read_json(&study.join("outputs/cm_structure.json"))?;
+    let cg = read_json(&study.join("outputs/classgroup_certificates.json"))?;
+    let cc = cg["curves"][0].clone();
+    let dk = read_json(&study.join(format!("outputs/certs/{}.json", cc["curve"].as_str().unwrap())))?;
+    let cg_rejects = |c: &Value| check_cg_cert(study, c, &cs, &dk).is_err();
+    res.insert("cg_untouched_accepted".into(), json!(!cg_rejects(&cc)));
+    let last = cc["witnesses"].as_array().unwrap().len() - 1;
+    let mut c = cc.clone();
+    let o = num(&c["witnesses"][last]["order"]);
+    c["witnesses"][last]["order"] = jn(&(&o / 2)); // order claimed too small
+    res.insert("cg_witness_order_halved_rejected".into(), json!(cg_rejects(&c)));
+    let mut c = cc.clone();
+    c["witnesses"][last]["order"] = jn(&(&o * 3)); // order claimed too large (does not divide e or not exact)
+    res.insert("cg_witness_order_tripled_rejected".into(), json!(cg_rejects(&c)));
+    let mut c = cc.clone();
+    let b0 = num(&c["witnesses"][0]["form"][1]);
+    c["witnesses"][0]["form"][1] = jn(&(b0 + 2));
+    res.insert("cg_form_wrong_discriminant_rejected".into(), json!(cg_rejects(&c)));
+    let mut c = cc.clone();
+    c["D_K_primes"].as_array_mut().unwrap().pop();
+    res.insert("cg_genus_prime_dropped_rejected".into(), json!(cg_rejects(&c)));
+    let mut c = cc.clone();
+    c["subgroup_order_equals_h_grh"] = json!(false);
+    res.insert("cg_wrong_equality_flag_rejected".into(), json!(cg_rejects(&c)));
+    let mut c = cc.clone();
+    c["exponent_kills_further_forms"]["forms"][0]["form"] = c["witnesses"][0]["form"].clone();
+    let killed = !cg_rejects(&c); // a witness form is also killed by e: must still be accepted
+    res.insert("cg_kill_list_substitution_consistent".into(), json!(killed));
+    // known answers for the form arithmetic: Cl(-23) = Z/3 generated by (2,1,3); Cl(-47) = Z/5 by (2,1,6)
+    let (d23, d47) = (big(-23), big(-47));
+    let (g23, g47) = ((big(2), big(1), big(3)), (big(2), big(1), big(6)));
+    let ka = qf_pow(&g23, &big(3), &d23) == qf_one(&d23)
+        && qf_pow(&g23, &big(1), &d23) != qf_one(&d23)
+        && qf_compose(&g23, &(big(2), big(-1), big(3)), &d23) == qf_one(&d23)
+        && qf_pow(&g47, &big(5), &d47) == qf_one(&d47)
+        && qf_pow(&g47, &big(1), &d47) != qf_one(&d47)
+        && qf_pow(&g47, &big(2), &d47) == (big(3), big(-1), big(4));
+    res.insert("cg_form_arithmetic_known_answers".into(), json!(ka));
     let all = res.values().all(|v| v == &json!(true));
     res.insert("passed".into(), json!(all));
     println!("{}", Value::Object(res.clone()));

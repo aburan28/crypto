@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Negative controls for `nistcm verify`: each case corrupts one recorded value in a scratch copy of
-# outputs/ and must be rejected for the stated reason; the untouched copy must be accepted.
+# outputs/ (with the class-group run logs) and must be rejected for the stated reason; the untouched copy must be accepted.
 # Usage: native/negative_controls.sh [scratch-dir]   (run from the study directory; needs jq, bc)
 set -u
 S=${1:-$(mktemp -d)}
 BIN=./native/target/release/nistcm
 pass=0; fail=0
 case_() {  # name, expected-substring, edit-command (run inside the copied outputs/)
-  rm -rf "$S/$1"; mkdir -p "$S/$1"; cp -r outputs "$S/$1/"
+  rm -rf "$S/$1"; mkdir -p "$S/$1/logs"; cp -r outputs "$S/$1/"; cp logs/native_classgroup_*.jsonl "$S/$1/logs/"
   ( cd "$S/$1/outputs" && eval "$3" )
   if $BIN verify "$S/$1" > "$S/$1.log" 2>&1; then got="ACCEPTED"; else got=$(grep -m1 -o "FAILED.*" "$S/$1.log"); fi
   if [[ "$got" == *"$2"* ]]; then pass=$((pass+1)); r=ok; else fail=$((fail+1)); r=UNEXPECTED; fi
@@ -25,5 +25,8 @@ case_ lenstra_flip  "lenstra k=2"                   'jq ".[\"P-192\"].lenstra_g[
 case_ redei_flip    "genus / Redei"                 'jq ".[\"P-384\"].genus.four_rank_redei = 1" cm_structure.json > x && mv x cm_structure.json'
 case_ emb_k_n_minus_1 "k not minimal"               "sed -i 's/\"k\":$K,/\"k\":$NM1,/' embedding.json"
 case_ cert_drop     "missing certificate"           'jq "del(.[\"46523541035814968339936406074986559003387\"])" certs/P-256.json > x && mv x certs/P-256.json'
+# class-group certificate (exact-digit sed edits: jq arithmetic would round these integers to doubles)
+case_ cg_h_flip      "h or cyc differ"               "sed -i 's/\"h_grh\":351851589786687185802933132578880/\"h_grh\":351851589786687185802933132578881/' classgroup_certificates.json"
+case_ cg_order_flip  "f^order != 1"                  "sed -i 's/\"order\":10995362180833974556341660393090/\"order\":2199072436166794911268332078618/' classgroup_certificates.json"
 echo "negative controls: $pass as expected, $fail unexpected"
 [ "$fail" -eq 0 ]

@@ -29,9 +29,9 @@ VER, CTRL, VOL = load("outputs/independent_verification.json"), load("outputs/co
 def classgroups():
     res = {}
     for c in CURVES:
-        for path, src in ((f"logs/native_classgroup_{c}.jsonl", "C driver `native/classgroup.c`, PARI 2.19.1 library"),
-                          (f"logs/gp_classgroup_{c}.jsonl", "gp 2.15.4 (`gp/classgroup.gp`)"),
-                          (f"superseded_python/logs/classgroup_{c}.jsonl", "cypari2 / PARI 2.19.1 (superseded first pass)")):
+        for path, src in ((f"logs/native_classgroup_{c}.jsonl", "native driver, PARI 2.19.1"),
+                          (f"logs/gp_classgroup_{c}.jsonl", "gp 2.15.4"),
+                          (f"superseded_python/logs/classgroup_{c}.jsonl", "cypari2, PARI 2.19.1 (first pass)")):
             p = os.path.join(HERE, path)
             if c not in res and os.path.exists(p) and os.path.getsize(p) > 0:
                 with open(p) as f:
@@ -149,10 +149,10 @@ def t_exact_h():
         if c in CG:
             r = CG[c]
             rows.append([c, f"`{r['h']}`", b(r["h"]), cl_str(r["cyc"]),
-                         r["seconds"], f"{r['source']}; `{r['path']}`"])
+                         r["seconds"], r["source"]])
         else:
             rows.append([c, "not computed", "–", "–", "–",
-                         f"native run not finished when this report was built (`logs/native_classgroup_{c}.jsonl`)" if c in ("P-224", "P-256") else
+                         "native run not finished when this report was built" if c in ("P-224", "P-256") else
                          f"out of reach here (subexponential, |D_K| ≈ 2^{len(bin(abs(int(CM[c]['D_K'])))) - 2})"])
     return table(["curve", "h(O_K) (GRH)", "log₂ h", "Cl(O_K)", "seconds", "source"], rows)
 
@@ -180,6 +180,29 @@ def t_cg_check():
             out.append(f"{c}: {len(runs)} runs ({'; '.join(n for n, _, _ in runs)}) give "
                        f"{'the same h and the same group' if same else 'DIFFERENT results'}.")
     return "\n\n".join(out)
+
+
+def t_cg_cert():
+    """Unconditional subgroup of Cl(O_K) (outputs/classgroup_certificates.json), re-checked by nistcm verify."""
+    path = os.path.join(HERE, "outputs/classgroup_certificates.json")
+    if not os.path.exists(path):
+        return "(no certificate file)"
+    cert = load("outputs/classgroup_certificates.json")
+    vv = VER.get("class_group_subgroups", {})
+    rows = []
+    for c in cert["curves"]:
+        fac = " · ".join(f"{q}" + (f"^{k}" if k > 1 else "") for q, k in c["exponent_factorization"])
+        wit = "; ".join(f"ℓ = {w['p']}: " + ("e" if w["order"] == c["exponent"] else f"e/{c['exponent'] // w['order']}")
+                        for w in c["witnesses"])
+        k = c["two_rank_genus"] - (c["exponent"] % 2 == 0)
+        ok = vv.get(c["curve"], {})
+        rows.append([c["curve"], f"`{c['exponent']}`", fac, wit, c["two_rank_genus"],
+                     "Z/e" + (f" × (Z/2){str(k).translate(str.maketrans('0123456789', '⁰¹²³⁴⁵⁶⁷⁸⁹'))}" if k > 1 else " × Z/2" if k == 1 else ""),
+                     "yes" if c["subgroup_order_equals_h_grh"] else "no",
+                     f"{c['exponent_kills_further_forms']['killed']}/{c['exponent_kills_further_forms']['tested']}",
+                     "✓" if ok.get("subgroup_order_equals_h_grh") is not None and "FAILED" not in ok else "✗"])
+    return table(["curve", "exponent e (GRH run)", "e factored", "orders of 𝔭_ℓ", "2-rank (genus)", "subgroup proved",
+                  "order = h (GRH)", "forms killed by e", "Rust re-check"], rows)
 
 
 def t_split():
@@ -265,7 +288,7 @@ def t_volcano():
     return table(["vertex", "level", "roots of Φ₃(j,X)", "3-isogenous to", "j-invariant"], rows)
 
 
-FILL = {"PARAMS": t_params, "FROB": t_frob, "DK": t_dk, "END": t_end, "GENUS": t_genus, "EXACT_H": t_exact_h, "CGCHECK": t_cg_check,
+FILL = {"PARAMS": t_params, "FROB": t_frob, "DK": t_dk, "END": t_end, "GENUS": t_genus, "EXACT_H": t_exact_h, "CGCHECK": t_cg_check, "CGCERT": t_cg_cert,
         "SPLIT": t_split, "GALOIS": t_galois, "LENSTRA": t_lenstra, "TWIST": t_twist, "EMB": t_emb,
         "VERIFY": t_verify, "VOLCANO": t_volcano}
 
@@ -280,8 +303,9 @@ def main():
                           check=True, capture_output=True, text=True).stdout
     body = body.replace("figures/", "../figures/")
     # long integers: monospace with break opportunities every 10 digits (PDF only; REPORT.md keeps them whole)
-    body = re.sub(r"`(-?[0-9]{30,})`", lambda m: '#text(font: "DejaVu Sans Mono", size: 7pt)[' +
+    body = re.sub(r"`(-?[0-9]{20,})`", lambda m: '#text(font: "DejaVu Sans Mono", size: 7pt)[' +
                   "\\u{200b}".join(m.group(1)[i:i + 10] for i in range(0, len(m.group(1)), 10)) + "]", body)
+    body = re.sub(r"(?<![0-9`\\])([0-9]{20,})(?![0-9`])", lambda m: "\\u{200b}".join(m.group(1)[i:i + 10] for i in range(0, len(m.group(1)), 10)), body)
     head = open(os.path.join(HERE, "report", "preamble.typ")).read()
     open(os.path.join(HERE, "report", "report.typ"), "w").write(head + body)
     import typst
