@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Review audited query arithmetic and serialization (Codex, 2026-12-03, branch codex/ecdlp-query-audited-20261203; stacked on #6687; local full gate passed, hosted checks pending).
+
 - [ ] Publish audited prepared binary point runner (Codex, started 2026-12-03, branch codex/ecdlp-binary-audited-20261203; local full gate passed, hosted checks pending).
 - [ ] Structure-lead follow-ups (owner request 2026-12-03, Claude Code, started 2026-12-03, branch claude/inspiring-archimedes-jy4ro8): (a) special-j PROTOCOL_NEXT.md run locally (4 cores/15 GB; memory cap and host deviation recorded as an amendment before the run) plus pre-registered J1728 cost-trend rule and planted m=4 t=3 control; (b) genus-3 (2,2,2) P2 toy end-to-end with a redesigned gate that a homomorphism-on-G fake cannot pass (new dir, does not edit the owning lane research/g3_affine_isogeny_points_20261202/); (c) independent prove-verify review of the class-group bridge lemma (research/class_group_bridge_lemma_20261202/THEORY.md, Lemmas C and E(b))
 

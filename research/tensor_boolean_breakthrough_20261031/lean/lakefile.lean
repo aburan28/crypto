@@ -102,4 +102,5 @@ lean_lib TensorBoundaryBounds where
     `MachineModularAdditionValue, `MachineTangentNumerator, `MachineTangentSlope, `MachineDoublePoint,
     `MachineCoordinateTests, `MachinePointBranchFlags, `MachinePointSelectors, `MachineCoordinateChoice, `MachinePointAddition,
     `MachinePointBinaryExecution, `MachinePointInput, `MachinePointBinarySemantics,
+    `MachinePointRecordInvariant, `MachinePointRecordParser, `MachineCountedPointComposition, `MachinePointScalarAdapter, `MachinePointQuery, `MachineQueryEncoding,
     `ECDLPConcreteNetworkAdapter, `ECDLPFullEngineEnvelope]
