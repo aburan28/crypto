@@ -33,10 +33,21 @@ def load(path):
         return json.load(f)
 
 
+def shrink_png(path):
+    """128-colour palette PNG at the same resolution: keeps each preview under the artifact
+    policy's 64 KiB limit for data-suffixed files (docs/artifacts.md). The SVG is the figure of record."""
+    from PIL import Image
+    Image.open(path).convert("RGB").quantize(colors=128, method=Image.Quantize.MEDIANCUT,
+                                             dither=Image.Dither.NONE).save(path, optimize=True)
+    if os.path.getsize(path) >= 64 * 1024:
+        raise SystemExit(f"{path}: {os.path.getsize(path)} bytes, over the 64 KiB artifact limit")
+
+
 def save(fig, name):
     out = os.path.join(HERE, "figures", name)
     fig.savefig(out + ".svg", bbox_inches="tight")
     fig.savefig(out + ".png", dpi=150, bbox_inches="tight")
+    shrink_png(out + ".png")
     plt.close(fig)
 
 
@@ -186,6 +197,7 @@ def fig_volcano(vol):
     with open(os.path.join(HERE, "figures", "fig5_p224_volcano3.diagram.json"), "w") as f:
         json.dump(spec, f, indent=1)
     render(spec, os.path.join(HERE, "figures", "fig5_p224_volcano3"))
+    shrink_png(os.path.join(HERE, "figures", "fig5_p224_volcano3.png"))
 
 
 def main():
