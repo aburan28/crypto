@@ -17,6 +17,7 @@ import PacketLayoutArtifact
 import PacketTableOrderArtifact
 import PacketTableKeyArtifact
 import PacketTableValueArtifact
+import PacketPolynomialDataArtifact
 import ExtensionRingModel
 
 open Curve25519ParametricRefinement
@@ -36,6 +37,7 @@ open Curve25519PacketLayoutArtifact
 open Curve25519PacketTableOrderArtifact
 open Curve25519PacketTableKeyArtifact
 open Curve25519PacketTableValueArtifact
+open Curve25519PacketPolynomialDataArtifact
 open Curve25519ExtensionRingModel
 
 #print axioms class_cap_of_scaled_variance
@@ -242,6 +244,13 @@ open Curve25519ExtensionRingModel
 #print axioms PacketTableValueBundle.valid_eq_true_iff
 #print axioms parsePacketTableValueBundle_projectionValues
 #print axioms parsePacketTableValueBundle_valid
+#print axioms PacketPolynomialDataArtifact.wellFormed_eq_true_iff
+#print axioms parsePacketPolynomialDataArtifactUnchecked_projectionValues
+#print axioms parsePacketPolynomialDataArtifact_projectionValues
+#print axioms parsePacketPolynomialDataArtifact_wellFormed
+#print axioms PacketPolynomialDataBundle.valid_eq_true_iff
+#print axioms parsePacketPolynomialDataBundle_projectionValues
+#print axioms parsePacketPolynomialDataBundle_valid
 #print axioms complete_child_family_factorization
 #print axioms sum_regroup_by_fibers
 #print axioms product_pow_two_weight

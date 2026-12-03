@@ -663,10 +663,18 @@ canonical tuple/group/packet key schedule, recomputes each incidence arity,
 and checks exactly `2^arity` masks. `PacketTableValueArtifact.lean` imports all
 entry coordinates as fixed-width 32-bit limbs, aligns the total value count
 with those masks, and checks exact degree and precision bounds. Equality of
-those imported values with the formal packet polynomial, complete child
-tensors, and the external contraction theorem are still not refined by these
-compact artifacts. The remaining gap is the code-to-model link from concrete
-Rust Cauchy modes and child arrays to these typed values, rather than the finite
+those imported values with the formal packet polynomial is now isolated by
+`PacketPolynomialDataArtifact.lean`. Its native counterpart exports every
+packet weight matrix, ordered mode header, mode-row extension element, and
+mode-column scalar as fixed-width limbs. The checked joint importer aligns
+degree, precision, packet/mode counts and matrix size with the preceding value
+bundle, recounts row and column records, rejects duplicate `(mode,slot)` keys,
+and replays occupied-slot plus left-target/right-source group placement. It
+still does not evaluate the polynomial or prove equality. Complete child
+tensors and the external contraction theorem are also not refined by these
+compact artifacts. The remaining gap is the code-to-model semantic link from
+these now-typed concrete coefficients to the formal row-choice polynomial and
+then to child tensors, rather than an unbound input array, finite
 rearrangement, child-interface, shift, cutoff, or geometric-series algebra.
 `[pcc:unverified]`
 
