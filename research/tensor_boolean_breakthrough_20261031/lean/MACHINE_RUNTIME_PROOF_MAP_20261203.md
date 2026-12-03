@@ -79,3 +79,10 @@ Its actual source execution cost is at most `9624*s + 7*L + 60`, hence at most `
 `evaluatedStageAdmission_source` now checks the composed source routine: run `setupExponentCaller r L`, restore registers 1/2 to r/L, then run the fixed admission comparator. For `r ≤ L` and initial scalar 0 equal to L, the output in scalar 3 is Boolean and equals 1 exactly when `ProductionStageAdmissible r L`; all arrays are preserved. The complete source execution has a uniform subexponential bound in L. The Lean check passed with standard axioms only.
 
 Restoration explicitly accounts for evaluator register clobbering. Its two `setK` instructions are part of a parameterized supplied program; their construction is not discharged by the source execution theorem. Combined bit-machine transport, the prefix T1 guard, outer bounded-search controller, and uniform program/input construction remain open. This isolated extension is outside the integrated 2999-name audit.
+
+
+### Fixed prefix threshold guard
+
+`prefixThresholdCmd_spec` now checks a fixed expression-compiled command for `s ≤ n ∧ (s = 0 ∨ T1 s ≤ n)`. It evaluates both components of `T1 = max T0of (4*Uc^4)` using the existing definitions, includes the zero-arity exception, preserves scalars 0–2 and all arrays, and writes the Boolean result to scalar 3. Its source cost is at most `(16*1544832^4 + 10*1544832^2 + 20*1544832 + 366)*(s+1)^4`. The endpoint passed Lean with standard axioms only.
+
+This discharges source-level implementation and costing of the prefix guard. Joining it to all window checks, the outer greatest-admissible-arity controller, bit-machine transport of the joined controller, and uniform evaluator program/input construction remain open. Isolated evidence remains outside the integrated 2999-name audit.
