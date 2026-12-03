@@ -32,6 +32,11 @@ evaluation matrix. The nullspace is 1-dimensional, so the polynomial is recovere
 | 1009 | 2 | 50 / 0 | 1 | **22** |
 | 1009 | 3 | 50 / 0 | 1 | **22** |
 | 10009 | 1 | 50 / 0 | 1 | **22** |
+| 2147483629 | 1 | 50 / 0 | 1 | **22** |
+
+The large-prime cell uses **p = 2147483629 = 2³¹−18**, not 2³¹−1: p = 2³¹−1 is 3 (mod 4), so
+`i = √−1` does not exist in F_p and the slide's φ is not F_p-rational. 2147483629 is the largest
+prime below 2³¹ that is 1 (mod 12), so i, √3 and ω all exist and the same construction applies.
 
 Support (22 monomials, `(α,β,γ)` for `s₁^α s₂^β e₃^γ`):
 
