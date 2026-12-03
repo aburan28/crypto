@@ -56,7 +56,7 @@ at the time of writing. The study directory did not change between the two HEADs
 
 ## What I did not read
 
-I did not read or run the producer's native code under `research/g3_affine_isogeny_points_20261202/native/`,
+I did not read or run the producer's native code under `research/g3_affine_isogeny_points_20261202/native/`, [pcc:unverified]
 nor the producer's reports, nor the earlier validation in `research/g3_affine_twist_20261121/validation/`.
 So I did not look at the producer's own output file; what I verified is the substance of its claim: that an
 independent implementation reproduces every recorded `val` and the counts. The only specification used is
