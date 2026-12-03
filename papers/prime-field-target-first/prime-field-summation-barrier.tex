@@ -1105,6 +1105,262 @@ point-only decoder, including recoveries from two false hints.
 Its scalar access and quadratic enumeration belong to the
 exhaustive audit, not to a claimed attack.
 
+\section{Native rational reconstruction and rare targets}
+
+A large separator degree does not imply expensive membership.
+This distinction motivates a separate native-coordinate instrument.
+For an integer \(H\ge1\) with \(2H^2<p\), let
+\[
+ F_H=\{u/v\bmod p: |u|\le H,\ 1\le v\le H,\
+                                      \gcd(u,v)=1\}.
+\tag{36}
+\]
+Let \(A_H\) be the finite points of the selected odd-prime-order
+subgroup whose abscissas lie in \(F_H\). Write
+\(N_H=|F_H|\), \(K_H=|x(A_H)|\), and \(M_H=|A_H|=2K_H\).
+The equality uses both signs and absence of nonidentity two-torsion.
+Curve lifting and subgroup filtering are part of the construction;
+we do not assume \(K_H\asymp N_H\).
+
+\begin{lemma}[A large separator with a short membership algorithm]\label{lem:rational-membership}
+The fractions in (36) have unique primitive representatives, and
+\[
+                 N_H=4\sum_{j=1}^H\varphi(j)-1=\Theta(H^2).
+\tag{37}
+\]
+Membership of a canonical residue in \(F_H\) is decidable using
+\(O(\log p)\) integer Euclidean divisions, with a returned fraction
+certificate. Every nonzero univariate polynomial vanishing on
+\(F_H\) has degree at least \(N_H\).
+\end{lemma}
+\begin{proof}
+Two bounded representatives with the same residue have determinant
+\(uv'-u'v\) divisible by \(p\) and of absolute value at most
+\(2H^2<p\). It is zero; primitiveness and positive denominators
+then identify the fractions. The number of coprime positive pairs
+in the \(H\)-square is \(2\sum_{j\le H}\varphi(j)-1\).
+Taking both numerator signs and adding \(0/1\) gives (37).
+The elementary coprime-pair lower bound in the earlier rational-domain
+paragraph, and the full square upper bound, prove \(\Theta(H^2)\).
+
+For residue \(x\ne0\), run extended Euclid on \((p,x)\),
+maintaining pairs \((r_i,t_i)\) with
+\(r_i\equiv xt_i\bmod p\). Stop at the first \(r_i\le H\).
+Consecutive pairs form a basis of the determinant-\(p\) lattice
+\(\{(u,v):u\equiv xv\bmod p\}\), their second coordinates
+have opposite signs or one is zero, and \(r_{i-1}>H\).
+Any nonzero lattice vector with numerator of absolute value at most
+\(H\) has denominator of absolute value at least \(|t_i|\).
+Indeed, express it as an integer combination of the consecutive pairs.
+Coefficients with the same sign and a nonzero previous coefficient
+give numerator larger than \(H\); opposite signs give denominator
+at least \(|t_i|\). A multiple of the current pair has that same
+denominator bound, and a multiple of the previous pair cannot fit.
+Thus if a bounded certificate exists then \(|t_i|\le H\).
+In that case \((\operatorname{sgn}(t_i)r_i,|t_i|)\) is the
+unique certificate: write \(r_i=s_ip+t_ix\), where the Euclidean
+B\'ezout pair satisfies \(\gcd(s_i,t_i)=1\). Since \(|t_i|\le H<p\),
+we obtain \(\gcd(r_i,t_i)=\gcd(p,t_i)=1\).
+Otherwise reject. Residue zero returns \(0/1\).
+Successive Euclidean remainders decrease by a factor at least two
+every two steps, giving \(O(\log p)\) divisions; certificate gcds
+have the same bound. Finally a nonzero polynomial has at most its
+degree many distinct field roots.
+\end{proof}
+
+The Rust companion implements this branching integer algorithm,
+not evaluation of an expanded separator. It enumerates primitive
+fractions for setup, lifts with Tonelli--Shanks, and checks subgroup
+membership. Its deterministic quadratic-nonresidue search is counted;
+no polylogarithmic worst-case bound for that search is assumed.
+A randomized nonresidue search would have constant expected trials,
+since exactly half the nonzero field elements are nonresidues.
+That observation does not bound the separate relation-solving work.
+
+\begin{theorem}[Uniform-target row budget, including rare targets]\label{thm:rare-target-rows}
+Fix a nonempty \(A\subseteq G\), \(|A|=M\ge1\), and define the ordered
+representation count
+\[
+ N_m(R)=\#\{(P_1,\ldots,P_m)\in A^m:\ \sum_iP_i=R\}.
+\]
+For a uniform target \(R\in G\), exactly
+\[
+ \mathbb E N_m(R)=M^m/n,\qquad
+ \Pr(N_m(R)>0)\le\min(1,M^m/n).
+\tag{38}
+\]
+Suppose a collector examines fresh conditionally uniform targets,
+with an integrable stopping time \(\tau\). It obtains its rows
+only from verified representations of those targets, and needs rank
+\(K\ge1\) in its fixed factor-base columns. If it reaches this rank
+with probability at least \(c>0\), then
+\[
+                    \mathbb E\tau\ge cKn/M^m.
+\tag{39}
+\]
+The decision to examine a target precedes drawing it. Targets may
+be processed in batches, and every representation may be output.
+\end{theorem}
+\begin{proof}
+Every ordered tuple has exactly one sum in \(G\), so
+\(\sum_RN_m(R)=M^m\). This proves the expectation, and Markov's
+inequality proves the probability bound. A row contributes at most
+one to rank, even before identifying permutations and duplicate rows.
+Rank \(K\) therefore requires at least \(K\) available ordered
+representations. Conditioning before each fresh target, using the
+tower property, and then applying Tonelli's theorem gives
+\[
+ \mathbb E\sum_{i\le\tau}N_m(R_i)
+     =\frac{M^m}{n}\mathbb E\tau\ge cK,
+\]
+which proves (39). Concentration of many representations at a few
+targets, multirow outputs, and duplicate target points do not invalidate
+this upper bound on available rank.
+\end{proof}
+
+Full factor-base rank is an explicit collection-policy assumption.
+An algorithm solving one discrete logarithm without recovering these
+columns requires its own analysis. Likewise (38) is an upper bound on
+success probability, not a positive density or rank theorem.
+
+For fixed \(m\) and the signed rational base \(K=M/2\), let
+\(n=\Theta(p)\), \(M=p^{\alpha+o(1)}\), and
+\(\delta_M=1-m\alpha>0\). Then (39) requires
+\(p^{1-(m-1)\alpha-o(1)}\) examined targets for constant-success
+full-rank collection. An exact expected-work decomposition is
+\[
+ \mathbb ET_{\rm end}
+ =\mathbb ET_{\rm FB}+\mathbb E\tau\,\overline C
+       +\mathbb ET_{\rm LA}+\mathbb ET_{\rm descent},\qquad
+ \overline C=\frac{\mathbb EW_{\rm relation}}{\mathbb E\tau}.
+\tag{40}
+\]
+Here \(W_{\rm relation}\) includes construction, all failed solves,
+extraction, verification, and shared batch work. The definition is a
+ratio of expectations, so it assumes no independence between cost
+and success. To have \(\mathbb ET_{\rm end}=O(p^{1/2-\epsilon})\),
+a necessary average per-target budget is
+\[
+          \overline C\le p^{(m-1)\alpha-1/2-\epsilon+o(1)}.
+\tag{41}
+\]
+The conventional sparse black-box linear-algebra budget is
+\(\widetilde O(K^2)\), conditional on enough suitable independent
+rows. This is an algorithmic budget, not a lower bound on every
+structured matrix solver. Balancing that budget with the necessary
+target count in an ideal constant-cost relation oracle gives the
+following design scales:
+\[
+\begin{array}{c|c|c|c|c|c}
+ m&\alpha&\delta_M&H\text{ if }M=H^{2+o(1)}
+   &\text{attempt/LA exponent}&\text{per-target exponent ceiling}\\\hline
+ 3&1/4&1/4&p^{1/8}&1/2&0\\
+ 4&1/5&1/5&p^{1/10}&2/5&1/10\\
+ 5&1/6&1/6&p^{1/12}&1/3&1/6
+\end{array}
+\tag{42}
+\]
+The ceilings need a fixed positive margin for a polynomial improvement.
+This table is not an achievable algorithmic bound. In particular,
+neither the density after curve lifting nor a successful bounded-root
+solver is supplied by (38). It explains why rare targets cannot be
+discarded from the complexity balance: a smaller base also lowers
+linear algebra, so constant relation probability is not compulsory.
+
+\subsection*{Integer slack is paid for by failed targets}
+
+In a split tree for \(m\) leaves there are \(2m\) bounded numerator
+and denominator variables, \(m-2\) unrestricted field intermediate
+abscissas, and \(m-1\) summation congruences. Clearing a leaf's
+denominator gives degree two in its numerator/denominator block.
+Leaf denominators must remain nonzero in each affine chart;
+projective charts handle infinity separately.
+For \(H=p^{\beta+o(1)}\), the integer box-volume scale is
+\[
+ H^{2m}p^{m-2}=p^{m-1-\delta_H+o(1)},\qquad
+                   \delta_H=1-2m\beta.
+\tag{43}
+\]
+Since \(M\le2N_H=O(H^2)\), necessarily
+\(\delta_M\ge\delta_H\) at the exponent level.
+Equality requires the additional curve-lift density condition
+\(M=H^{2+o(1)}\). Thus any strict box-volume slack is accompanied
+by at least the same exponent of rarity in (38).
+This is an entropy identity and a failed-target charge; it is not
+a theorem that every integer-lattice solver requires such a
+box-volume criterion or that the criterion suffices for extraction.
+
+There is an unconditional certificate for an individual short
+auxiliary polynomial. Let \(f_1,\ldots,f_{m-1}\) be cleared integer
+polynomials, all zero modulo \(p\) at a proposed bounded tuple.
+An integer polynomial in the module generated by
+\(p^{s-|e|}\prod_jf_j^{e_j}\), \(|e|\le s\), times integer
+monomials, evaluates to a multiple of \(p^s\).
+If its coefficient vector after scaling variables by their bounds
+has \(N\) entries and Euclidean norm less than \(p^s/\sqrt N\),
+Cauchy--Schwarz bounds its absolute evaluation by less than \(p^s\).
+Its evaluation at that bounded integer tuple is therefore zero.
+This certificate proves vanishing at the tuple only. It does not guarantee that reduction finds enough
+independent polynomials, that their common zero set is zero-dimensional,
+or that a consistent tuple can be extracted. Monomial linearization
+must retain multiplicative consistency; denominator saturation and
+verification of field-rational signed point lifts remain mandatory.
+No such joint bounded-root solver is claimed here.
+
+\subsection*{A native split-tree height audit}
+
+The separate Rust crate \texttt{rational-height-rust} implements
+coordinate-only last-leaf enumeration for \(m=3,4,5\).
+It visits the first \(m-1\) leaves in a fixed order, computes
+\(P_m=R-\sum_{i<m}P_i\), tests its abscissa by Euclid, and
+checks the exact signed point and full group sum. Every failed
+prefix and any budget truncation is retained. The explicit enumeration
+has \(M^{m-1}\) prefixes per complete target; it is not a fast
+bounded-root solver.
+
+For every relation the audit evaluates both left-deep and balanced
+addition trees. Their \(m-2\) nonroot internal abscissas must all
+have rational height at most \(H\) or \(2H\) to survive the
+respective restriction. Finite-only and projective restrictions are
+separate, so infinity and cancellation branches are not silently lost.
+Signed integer rows are deduplicated and ranked modulo \(n\), both
+per target and after pooling the eight fixed targets.
+
+An independent known-scalar oracle checks total and restricted counts.
+Unrestricted counts are the \(m\)-fold convolution of \(1_{A_H}\).
+For a restricted internal set \(C\), convolve child distributions
+and multiply by \(1_C\) at every nonroot internal node; leave the
+root unfiltered. These finite recurrences exactly count the same
+ordered point tuples by induction on the tree. The oracle's scalar
+table and convolution work are outside the coordinate-only finder.
+
+The preregistered corpus uses fields \(101,509,1009\), leaf heights
+\(2,3\), all three arities, and the eight target scalars
+\(\lfloor in/9\rfloor\), \(1\le i\le8\).
+All 144 cases complete, including 79 with no unrestricted relation, and return
+39992 verified unrestricted ordered relations. All total and cutoff counts agree
+with the independent oracle. At cutoff \(H\), finite-only per-target
+rank falls in all 65 nonempty unrestricted cases for both tree shapes.
+For the field-1009 curve, \(H=3\)
+gives nine admitted abscissa columns. Pooled finite-only ranks are:
+\[
+\begin{array}{c|c|cc|cc}
+ m&\text{unrestricted}&\text{left }H&\text{left }2H
+                         &\text{balanced }H&\text{balanced }2H\\\hline
+ 3&6&0&1&0&1\\
+ 4&9&0&2&0&2\\
+ 5&9&0&5&0&4
+\end{array}
+\tag{44}
+\]
+These are finite failure diagnostics for the chosen intermediate
+domains, not an asymptotic rank theorem. The corpus also includes
+an empty lifted base: the field-509 curve at \(H=2\) has seven
+raw rational residues and no admitted points. Thus even the finite
+controls must use actual lifted cardinalities. Named Euclidean,
+group, field-helper, rank, and storage counters remain explicit;
+they are not a wall-time or matched-rho certificate.
+
 \begin{thebibliography}{9}
 \bibitem{silverman}
 J. H. Silverman, \emph{The Arithmetic of Elliptic Curves},
