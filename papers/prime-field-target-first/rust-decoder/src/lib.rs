@@ -4,8 +4,10 @@
 //! Work counters measure logical calls and list entries, with retries accumulated.
 
 pub mod curve;
+pub mod determinant;
 pub mod guard;
 pub mod lattice;
+pub mod tag;
 
 use curve::{Curve, Point};
 use guard::HintGuard;
@@ -36,6 +38,13 @@ pub struct WorkStats {
     pub target_validations: u64,
     pub guard_queries: u64,
     pub guard_scalar_multiplications: u64,
+    pub guard_degenerate_rejections: u64,
+    pub guard_pole_rejections: u64,
+    pub guard_tag_errors: u64,
+    pub tag_evaluations: u64,
+    pub tag_group_additions: u64,
+    pub tag_slopes: u64,
+    pub tag_field_inversions: u64,
     pub sampler_scalar_multiplications: u64,
     pub sampler_additions: u64,
     pub sampled_hints: u64,
@@ -192,7 +201,11 @@ pub fn decode<G: HintGuard>(
                 work.sampler_additions += 1;
                 let point = curve.add(curve.mul(known_addend, curve.generator()), shifted_target);
                 work.guard_queries += 1;
-                if let Some(interval) = guard.hint(curve, point, &mut work) {
+                let hint = guard.hint(curve, point, &mut work);
+                if work.guard_tag_errors != 0 {
+                    return Err(DecodeFailure::new("guard tag evaluation failed", work));
+                }
+                if let Some(interval) = hint {
                     if interval.start >= order || interval.length == 0 || interval.length > order {
                         return Err(DecodeFailure::new(
                             "guard returned an invalid interval",
@@ -231,6 +244,7 @@ pub fn control_curve() -> Curve {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use determinant::DeterminantGuard;
     use guard::CoordinateGuard;
 
     #[test]
@@ -276,6 +290,55 @@ mod tests {
             .unwrap();
             assert_eq!(result.scalar, scalar);
         }
+    }
+
+    #[test]
+    fn determinant_guard_recovers_every_control_target_from_points() {
+        let curve = control_curve();
+        for scalar in 0..curve.order() {
+            let mut setup = WorkStats::default();
+            let mut guard = DeterminantGuard::new(curve, 2, 1, 22, 40, &mut setup).unwrap();
+            let result = decode(
+                &curve,
+                curve.mul(scalar, curve.generator()),
+                &mut guard,
+                DecodeConfig {
+                    seed: 5678 + scalar,
+                    ..DecodeConfig::default()
+                },
+            )
+            .unwrap();
+            assert_eq!(result.scalar, scalar);
+            assert_eq!(result.work.guard_tag_errors, 0);
+            assert_eq!(setup.tag_evaluations, 2);
+            assert_eq!(setup.tag_field_inversions, 17);
+        }
+    }
+
+    #[test]
+    fn tag_errors_end_the_run_and_retain_the_failed_call() {
+        struct BrokenTag;
+        impl HintGuard for BrokenTag {
+            fn hint(&mut self, _: &Curve, _: Point, work: &mut WorkStats) -> Option<Interval> {
+                work.guard_tag_errors += 1;
+                Some(Interval {
+                    start: 0,
+                    length: 1,
+                })
+            }
+        }
+        let curve = control_curve();
+        let failure = decode(
+            &curve,
+            curve.generator(),
+            &mut BrokenTag,
+            DecodeConfig::default(),
+        )
+        .unwrap_err();
+        assert_eq!(failure.reason, "guard tag evaluation failed");
+        assert_eq!(failure.work.guard_queries, 1);
+        assert_eq!(failure.work.guard_tag_errors, 1);
+        assert_eq!(failure.work.sampled_hints, 0);
     }
 
     struct RejectAll;

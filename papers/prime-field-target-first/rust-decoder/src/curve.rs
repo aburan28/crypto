@@ -10,7 +10,7 @@ pub enum Point {
     Affine { x: u64, y: u64 },
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Curve {
     prime: u64,
     coefficient_a: u64,
@@ -78,6 +78,10 @@ impl Curve {
         self.order
     }
 
+    pub fn field_modulus(&self) -> u64 {
+        self.prime
+    }
+
     /// Validate canonical coordinates and membership in the selected subgroup.
     pub fn point(&self, x: u64, y: u64) -> Result<Point, String> {
         let point = Point::Affine { x, y };
@@ -104,8 +108,16 @@ impl Curve {
 
     /// Add validated points on this curve, including the point at infinity.
     pub fn add(&self, left: Point, right: Point) -> Point {
+        self.add_with_slope(left, right).0
+    }
+
+    /// Add validated points and return the finite chord or tangent slope.
+    ///
+    /// Identity and inverse additions have no finite slope and return None.
+    /// The slope cocycle assigns zero to these branches.
+    pub fn add_with_slope(&self, left: Point, right: Point) -> (Point, Option<u64>) {
         let (x_left, y_left, x_right, y_right) = match (left, right) {
-            (Point::Infinity, point) | (point, Point::Infinity) => return point,
+            (Point::Infinity, point) | (point, Point::Infinity) => return (point, None),
             (
                 Point::Affine {
                     x: x_left,
@@ -120,7 +132,7 @@ impl Curve {
 
         let (numerator, denominator) = if x_left == x_right {
             if (y_left + y_right) % self.prime == 0 {
-                return Point::Infinity;
+                return (Point::Infinity, None);
             }
             (
                 (field_mul(3, field_mul(x_left, x_left, self.prime), self.prime)
@@ -149,10 +161,13 @@ impl Curve {
             y_left,
             self.prime,
         );
-        Point::Affine {
-            x: x_result,
-            y: y_result,
-        }
+        (
+            Point::Affine {
+                x: x_result,
+                y: y_result,
+            },
+            Some(slope),
+        )
     }
 
     /// Multiply a validated point using the full scalar without order reduction.
@@ -182,15 +197,15 @@ impl Curve {
     }
 }
 
-fn field_mul(left: u64, right: u64, prime: u64) -> u64 {
+pub(crate) fn field_mul(left: u64, right: u64, prime: u64) -> u64 {
     ((left as u128 * right as u128) % prime as u128) as u64
 }
 
-fn field_sub(left: u64, right: u64, prime: u64) -> u64 {
+pub(crate) fn field_sub(left: u64, right: u64, prime: u64) -> u64 {
     (left + prime - right) % prime
 }
 
-fn field_pow(mut base: u64, mut exponent: u64, prime: u64) -> u64 {
+pub(crate) fn field_pow(mut base: u64, mut exponent: u64, prime: u64) -> u64 {
     let mut result = 1;
     while exponent != 0 {
         if exponent & 1 != 0 {

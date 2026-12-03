@@ -12,6 +12,8 @@ cargo test
 cargo run --release -- self-check
 cargo run --release -- audit
 cargo run --release -- solve 42 35
+cargo run --release -- tag-audit
+cargo run --release -- tag-solve 42 35
 ```
 
 The command-line fixture is the curve `y² = x³ + 6x + 9` over F_101, with
@@ -55,3 +57,46 @@ The sampler uses seeded SplitMix64 and rejection sampling for reproducible
 finite controls. The finite results do not establish an asymptotic sampling
 or performance guarantee. Retained output is in self-check.txt and
 guard-audit.txt.
+
+## Native slope tags
+
+The tag evaluator lifts an addition chain with a central slope sum. For
+points P and Q the central coordinates add with the finite chord or tangent
+slope. Identity and inverse branches contribute zero. Powering a validated
+point by the subgroup order n yields `(O, n κ(P))`, so one prepared inverse
+of n modulo p recovers the tag. A subgroup order divisible by p is rejected.
+The evaluator reuses each slope for its point addition. [pcc:unverified]
+
+Evaluation takes O(log n) group additions. With the existing Fermat field
+inversions its modular multiplication bound is O(log n log p). Setup,
+evaluations, slopes, and inversions have separate logical counters. The
+dense polynomial definition appears in independent unit-test references.
+All 1,631 points on the three original control curves agree with that
+reference, and all 6,889 cocycle pairs on the order-83 curve are checked.
+[pcc:unverified]
+
+## Anchored determinant controls
+
+The new guard fixes the public anchor T=G and forms the field determinant
+
+    D(P) = (κ([m]P)-κ([m]T)) (x(P)-x(T))
+         - (κ(P)-κ(T)) (x([m]P)-x([m]T)).
+
+It accepts a centered field band of width ceil(p^(2/3)) and reports a scalar
+interval of length ceil(n^(5/6)) around the anchor's known scalar 1.
+The three public multipliers are 2, floor(n/3), and floor(n/2).
+Inputs at infinity and those with
+`m(x(P)-x(T))-(x([m]P)-x([m]T)) = 0` are counted and rejected.
+Tag-evaluation errors terminate a solver run and are rejected by the audit.
+Setup and per-query work are retained separately. [pcc:unverified]
+
+`tag-audit.txt` contains every scalar on the four control curves over
+F_101, F_509, F_1009, and F_5003. For p=5003 and m=1670 the guard accepts
+313 points, with 91 true interval hints. The uniform reference count is
+379356/5011. All twelve catalog entries have zero tag errors. These finite
+counts leave the required asymptotic density gain open. [pcc:unverified]
+
+`tag-solve.txt` retains the coordinate-only example recovering scalar 37
+from `(42,35)`. Unit tests also exercise every target on the order-83 curve
+with the determinant guard, while the earlier coordinate-guard controls
+are retained. [pcc:unverified]
