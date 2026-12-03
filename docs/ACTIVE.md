@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Implement and check the Rust interval-hint lattice decoder on exhaustive toy curves (Codex, started 2026-12-02, branch codex/rust-interval-hint-decoder).
+- [x] Implement and check the Rust interval-hint lattice decoder on exhaustive toy curves (Codex, completed 2026-12-02, branch codex/rust-interval-hint-decoder, PR #6649). General-curve guard construction remains open.
 
 - [ ] Preserve complete point-adder coordinate ranges (Codex, started 2026-12-02, branch codex/ecdlp-point-output-ranges-20261202) PR #6644.
 
