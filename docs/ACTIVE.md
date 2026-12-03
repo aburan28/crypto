@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Integrate prepared binary point runner (Codex, started 2026-12-03, branch codex/ecdlp-binary-integration-20261203).
+
 - [ ] Verify binary execution of complete point addition (Codex, started 2026-12-03, branch codex/ecdlp-point-binary-20261203) PR #6665.
 
 - [ ] Publish audited complete point-addition circuit (Codex, started 2026-12-03, branch codex/ecdlp-point-audited-20261203; local full gate passed, hosted checks pending).
