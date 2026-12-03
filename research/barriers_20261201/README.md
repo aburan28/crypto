@@ -203,3 +203,39 @@ either case the Akshima et al. reduction does not yield a sub-√r oracle.
 **Status of the campaign's three routes.** A (barriers) closed and published.
 B (the `b/2` lower bound for multiplication-type networks) open, with the
 `b/4` floor intact. C closed: conditional on an ETH-refuting premise.
+
+## Appendix E (2026-12-02): the available lower-bound techniques cap below b/2
+
+The goal is `tw >= b/2` for networks computing the 2-decomposition relation
+(free inputs `x1, x2`, b bits total). Two general techniques exist, and both
+are capped strictly below `b/2`.
+
+**1. Fooling set / protocol: capped at `b/4`.** For the 1-bit relation
+predicate and any partition of the free inputs into `(I_A, I_B)`,
+`D >= min(|I_A|, |I_B|) - O(1)`, and a treewidth-`t` network gives a
+`<= 2t + 2`-bit protocol, so `t >= (min - 1)/2`. But
+`min(|I_A|, |I_B|) <= (|I_A| + |I_B|)/2 <= (total free inputs)/2 = b/2`.
+Hence `t >= b/4 - 1/2` for every network. The cap is structural: it is the
+half of the total free-input bits, divided by the protocol's factor 2.
+
+**2. Support/size (rectangle): capped at `b/3`.** A set of gates whose free
+inputs lie in a set `T` uses cells `(i, j)` with `x_i, y_j in T`, so within one
+multiplication block it has at most `|T|^2/4` AND gates; with `k` blocks,
+`m <= k s^2/4`. A side with `>= n/3` gates therefore has support
+`s >= 2 sqrt(n/(3k))`, and since its free inputs lie in `I_side union I_S`,
+`|I_side| >= s - t`. Combining with the fooling set,
+`3t >= s - 1`, and `s <= b` (total free inputs), so `t >= (b-1)/3`.
+For the S3 network (`k = 7`, `n ≈ 7w^2`, `b = 2w`) this gives
+`t >= 0.38w` — below the `b/4` cap, so it adds nothing.
+
+**Consequence.** Neither technique can prove `tw >= b/2`. A proof must be a
+direct graph-theoretic statement — a bramble, a minor model, or a separator
+argument that does not go through input partitions. Every bramble attempt
+fails because the free-input vertices are universal hitters (one `x_0` hits
+every column set, so the family has order 1), and minor models fail because
+the operand-sharing paths through the shared inputs collide. The lopsided
+escape is therefore not a gap in the arithmetic of these bounds; it is the
+exact place where all current lower-bound technology stops.
+
+Status: `tw >= b/2` neither proved nor refuted. Rigorous floor `b/4`
+(technique cap), every constructed circuit `>= 1.25b`.
