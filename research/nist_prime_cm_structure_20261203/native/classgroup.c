@@ -45,7 +45,7 @@ static void control(long n)
   while (k < n) {
     pari_sp av = avma;
     GEN D = negi(addsi(1000000, randomi(powuu(10, 18))));
-    if (mod4(D) == 1 && Z_isfundamental(D)) {     /* odd fundamental: D = 1 mod 4 */
+    if (umodiu(D, 4) == 1 && Z_isfundamental(D)) {  /* odd fundamental: D = 1 mod 4 (mod4() would reduce |D|) */
       GEN Q = quadclassunit0(D, 0, NULL, DEFAULTPREC);
       pari_printf("%Ps %Ps %Ps\n", D, gel(Q, 1), gel(Q, 2));
       k++;

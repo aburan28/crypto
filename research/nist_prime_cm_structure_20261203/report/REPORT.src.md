@@ -70,7 +70,7 @@ report is descriptive and exact, except where it says otherwise.
 | certify every prime factor (ECPP; BPSW below 2⁶⁴) and every product | PARI `primecert` | `outputs/certs/` |
 | D_K, f_π, End(E), splitting, Galois action, genus/Rédei, L(1,χ), Lenstra, twist, minimal norm | `gp/cm_structure.gp` (gp 2.15.4) | `outputs/cm_structure.json` |
 | embedding degree from certified n − 1 | `gp/embedding.gp` | `outputs/embedding.json` |
-| exact class group (GRH) | `native/classgroup.c`: C driver for PARI 2.19.1's `quadclassunit`, built by `native/classgroup.sh`; `gp/classgroup.gp` (gp 2.15.4) for P-192 as a cross-version check; control `gp/classgroup_control.gp` | `logs/native_classgroup_*.jsonl`, `logs/gp_classgroup_P-192.jsonl`, `outputs/classgroup_control.json` |
+| exact class group (GRH) | `native/classgroup.c`: C driver for PARI 2.19.1's `quadclassunit`, built by `native/classgroup.sh`; `gp/classgroup.gp` (gp 2.15.4) for P-192 as a cross-version check; control `gp/classgroup_control.gp` | `logs/native_classgroup_*.jsonl`, `logs/gp_classgroup_P-192.jsonl`, `outputs/classgroup_control.json`, `outputs/classgroup_provenance.txt` |
 | P-224 floor/crater control; full 3-volcano | `gp/controls.gp`, `gp/volcano3.gp` | `outputs/controls.json`, `outputs/p224_volcano3.json` |
 | independent re-check of everything above | `native/nistcm verify` (Rust, num-bigint) | `outputs/independent_verification.json` |
 | certificate tamper tests, 9 negative controls | `native/nistcm tamper`, `native/negative_controls.sh` | `outputs/tamper_tests.json`, `outputs/negative_controls.txt` |
@@ -164,12 +164,13 @@ that the result is proved under GRH (PARI manual, `quadclassunit`) [pcc:unverifi
 for those two curves were stopped. The exact class groups therefore come from
 `native/classgroup.c`, a C driver that calls `quadclassunit` in the PARI 2.19.1 C library. That
 library ships, with its headers, in the cypari2 2.2.9 wheel, and its SHA-256 is recorded in
-`native/target/classgroup.provenance` and §9. Only the C library is used; no Python runs.
+`outputs/classgroup_provenance.txt`, with the SHA-256 of each driver source used. Only the C library is used; no Python runs.
 
 **Control for the driver.** On 200 random odd fundamental D in (−10¹⁸, −10⁶], the driver's h is
 compared with gp 2.15.4's `qfbclassno`, which uses a different algorithm (Shanks baby-step
-giant-step), and its group structure with gp 2.15.4's `quadclassunit`. See
-`outputs/classgroup_control.json`.
+giant-step), and its group structure with gp 2.15.4's `quadclassunit`.
+
+<!-- TABLE:CGCHECK -->
 
 <!-- TABLE:EXACT_H -->
 

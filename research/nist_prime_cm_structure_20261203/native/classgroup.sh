@@ -12,8 +12,9 @@ lib=$(ls "$site"/cypari2.libs/libpari-gmp-tls-*.so.2.19.1)
 case "${1:-}" in
   build)
     mkdir -p native/target
-    gcc -O2 -o native/target/classgroup native/classgroup.c -I"$site/cypari2" \
+    gcc -O2 -o native/target/classgroup.new native/classgroup.c -I"$site/cypari2" \
       "$lib" -Wl,-rpath,"$site/cypari2.libs" -lm
+    mv native/target/classgroup.new native/target/classgroup   # rename: running copies keep their inode
     sha256sum "$lib" native/classgroup.c > native/target/classgroup.provenance
     cat native/target/classgroup.provenance ;;
   run)

@@ -139,9 +139,34 @@ def t_exact_h():
                          r["seconds"], f"{r['source']}; `{r['path']}`"])
         else:
             rows.append([c, "not computed", "–", "–", "–",
-                         f"gp run not finished when this report was built (`logs/gp_classgroup_{c}.jsonl`)" if c in ("P-224", "P-256") else
-                         "out of reach (Buchmann–McCurley at |D| ≈ 2^386 and 2^523)"])
+                         f"native run not finished when this report was built (`logs/native_classgroup_{c}.jsonl`)" if c in ("P-224", "P-256") else
+                         f"out of reach here (subexponential, |D_K| ≈ 2^{len(bin(abs(int(CM[c]['D_K'])))) - 2})"])
     return table(["curve", "h(O_K) (GRH)", "log₂ h", "Cl(O_K)", "seconds", "source"], rows)
+
+
+CG_SOURCES = (("logs/native_classgroup_{}.jsonl", "native/classgroup.c, PARI 2.19.1"),
+              ("logs/gp_classgroup_{}.jsonl", "gp 2.15.4"),
+              ("superseded_python/logs/classgroup_{}.jsonl", "cypari2, PARI 2.19.1 (first pass)"))
+
+
+def t_cg_check():
+    """Driver control and agreement between independent class-group runs (every finished source, per curve)."""
+    k = load("outputs/classgroup_control.json")
+    out = [f"Result: {k['cases']} cases; h agrees with `qfbclassno` in {k['h_agree_qfbclassno']}, the structure "
+           f"agrees with gp 2.15.4's `quadclassunit` in {k['structure_agree_gp_quadclassunit']}; mismatches: "
+           f"{len(k['mismatches'])}; passed: {'yes' if k['passed'] else 'NO'} (`outputs/classgroup_control.json`)."]
+    for c in CURVES:
+        runs = []
+        for path, name in CG_SOURCES:
+            q = os.path.join(HERE, path.format(c))
+            if os.path.exists(q) and os.path.getsize(q) > 0:
+                r = json.loads(open(q).readline())
+                runs.append((name, int(r["h"]), [int(x) for x in r["cyc"]]))
+        if len(runs) > 1:
+            same = all(h == runs[0][1] and cy == runs[0][2] for _, h, cy in runs)
+            out.append(f"{c}: {len(runs)} runs ({'; '.join(n for n, _, _ in runs)}) give "
+                       f"{'the same h and the same group' if same else 'DIFFERENT results'}.")
+    return "\n\n".join(out)
 
 
 def t_split():
@@ -227,7 +252,7 @@ def t_volcano():
     return table(["vertex", "level", "roots of Φ₃(j,X)", "3-isogenous to", "j-invariant"], rows)
 
 
-FILL = {"PARAMS": t_params, "FROB": t_frob, "DK": t_dk, "END": t_end, "GENUS": t_genus, "EXACT_H": t_exact_h,
+FILL = {"PARAMS": t_params, "FROB": t_frob, "DK": t_dk, "END": t_end, "GENUS": t_genus, "EXACT_H": t_exact_h, "CGCHECK": t_cg_check,
         "SPLIT": t_split, "GALOIS": t_galois, "LENSTRA": t_lenstra, "TWIST": t_twist, "EMB": t_emb,
         "VERIFY": t_verify, "VOLCANO": t_volcano}
 
