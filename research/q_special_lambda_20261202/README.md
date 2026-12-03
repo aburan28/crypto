@@ -13,7 +13,7 @@ much?
 
 ## Result
 
-At p = 10,009 (λ and 1−λ are squares in every row; p = 10,169 repeats the λ = −1 row):
+At p = 10,009 (λ and 1−λ are squares in every row; p = 10,169 and 10,177 repeat the λ = −1 row):
 
 | model | j | n = 3 | n = 4 | n = 5 | n = 6 |
 |:--|--:|--:|--:|--:|--:|
@@ -23,8 +23,9 @@ At p = 10,009 (λ and 1−λ are squares in every row; p = 10,169 repeats the λ
 | **λ = i** | 128 | — | 6 | **29** | **386** |
 | λ = −i | 128 | — | 6 | **29** | — |
 
-At p = 10,169, λ = −1 gives 3 / 4 / 29 / **184** again, and the n = 6 support is **identical
-monomial for monomial** at the two primes. All e-collocation checks pass.
+At p = 10,169 and p = 10,177, λ = −1 gives 3 / 4 / 29 / **184** again. The n = 6 support is
+**identical monomial for monomial in all runs** — three primes and a reversed monomial order
+at p = 10,009 — so 184 is not a free-variable or prime artifact. All e-collocation checks pass.
 
 The n = 6 drop is the large one: **184 terms instead of 396** (−53.5 %), and the support is a
 strict subset of the generic support (212 monomials vanish; no new monomials appear). The drop
@@ -58,7 +59,7 @@ three models.
 
 Special-λ sparsity is therefore rare (5 of 2,501 models are below generic at n = 5) and
 mostly small. The one large gain is λ = −1 at n = 6. The census is exhaustive at p = 10,009;
-the λ = −1 cells are repeated at p = 10,169.
+the λ = −1 cells are repeated at p = 10,169 and 10,177, with the identical n = 6 support.
 
 ## The P row at λ = −1
 

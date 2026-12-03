@@ -718,6 +718,9 @@ fn q_mode(p: u64, n: usize, lam_in: Option<u64>, json_out: Option<&str>) {
     }
     let mut cur = vec![0u32; weights.len()];
     rec(0, bound, &weights, &mut cur, &mut cands);
+    if std::env::var("Q_REVERSE").is_ok() {
+        cands.reverse();
+    }
     let eval_mono = |iv: &[u64], alpha: &[u32]| -> u64 {
         let mut acc = 1u64;
         for (i, &kk) in alpha.iter().enumerate() {
