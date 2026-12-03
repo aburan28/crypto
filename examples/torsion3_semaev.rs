@@ -47,7 +47,7 @@ fn sqrt_mod(a: u64, p: u64) -> Option<u64> {
     }
     let mut q = p - 1;
     let mut s = 0u32;
-    while q % 2 == 0 {
+    while q.is_multiple_of(2) {
         q /= 2;
         s += 1;
     }
@@ -58,7 +58,7 @@ fn sqrt_mod(a: u64, p: u64) -> Option<u64> {
     let mut m = s;
     let mut c = powmod(z, q, p);
     let mut t = powmod(a, q, p);
-    let mut r = powmod(a, (q + 1) / 2, p);
+    let mut r = powmod(a, q.div_ceil(2), p);
     while t != 1 {
         let mut i = 0u32;
         let mut t2 = t;
@@ -126,7 +126,7 @@ impl Curve {
             return p;
         }
         if p.x == q.x {
-            if (p.y + q.y) % m == 0 {
+            if (p.y + q.y).is_multiple_of(m) {
                 return Point::inf();
             }
             // double
@@ -146,7 +146,7 @@ impl Curve {
 
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
-    let p: u64 = args.get(0).map(|s| s.parse().unwrap()).unwrap_or(1009);
+    let p: u64 = args.first().map(|s| s.parse().unwrap()).unwrap_or(1009);
     let a: u64 = args.get(1).map(|s| s.parse().unwrap()).unwrap_or(1);
     let one = 1u64;
     let curve = Curve { p, a, one };
