@@ -92,3 +92,43 @@ Technique summary for the fixed-target relation:
 
 For the *universal* relation the rank technique gives the campaign's best
 rigorous bound: **`tw ≥ b/3`**.
+
+## Appendix I (2026-12-02): semantic triviality — why the fixed-target theorem is not a semantic statement
+
+For a fixed target `R` the solution set is a single pair `(x1*, x2*)` (at most
+a handful). Every lower-bound technique in this campaign is a function of the
+solution set:
+
+- fooling sets are subsets of 1-entries (here O(1) entries);
+- the support/rectangle bound counts gates against supports (unchanged, but it
+  only yields `b/3`-scale bounds via the input split);
+- bramble order counts hits on connected subgraphs (the graph is fixed by the
+  constructor, not by the solution);
+- separator rank bounds `rank M` (here `M` has O(1) ones, so `rank = O(1)`).
+
+Hence **no semantic invariant can prove `tw >= b/2`**: the object is
+semantically trivial, and the theorem is irreducibly a statement about the
+*poly-time constructor* `R -> network` — i.e. a uniform circuit lower bound.
+This is the sharpest form of the obstruction and the reason the literal
+statement (refuted by the tw-0 singleton network, Appendix G) has a meaningful
+uniform version that is not a statement about a fixed network at all.
+
+The *universal* relation (target free) has `2^b` solutions and does admit
+semantic methods: the separator-rank argument gives `tw >= b/3`, and that
+arithmetic is machine-checked (`Obstruction.rank_cap`).
+
+### Measurement: the universal S3 network
+
+`Relation::S3Universal` (all three abscissae free and small, `P1+P2+P3=O`),
+validated by brute force at b=8 (512 assignments, 9 positives, 0 mismatches):
+
+| b | free bits | edges | lower | min-degree | min-fill |
+|---|---:|---:|---:|---:|---:|
+| 8 | 12 | 2,692 | 23 | 111 | 86 |
+| 12 | 18 | 3,576 | 30 | 188 | 167 |
+
+The fixed-target `semaev-s3-smallx` measures 22/31 lower at the same sizes, so
+making the target a variable barely moves the measured width — and the b/3
+rank bound (2.7 at b=8) is far below the measured 23. The b/3 theorem is
+correct but weak; the gap between it and b/2 is the *uniformity* of the
+fixed-target construction, not an arithmetic slack in the technique.

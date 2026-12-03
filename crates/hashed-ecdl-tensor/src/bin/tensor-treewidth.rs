@@ -653,6 +653,20 @@ fn validate(
             // No independent oracle in this harness; the x-only width
             // measurement does not use the validation loop.
         }
+        Relation::S3Universal => {
+            for x1 in 0..bound {
+                for x2 in 0..bound {
+                    for x3 in 0..bound {
+                        let expected =
+                            relations::semaev_s3(curve, &big(x1), &big(x2), &big(x3)).is_zero();
+                        let mut bits = relations::bits_of(&big(x1), low_bits);
+                        bits.extend(relations::bits_of(&big(x2), low_bits));
+                        bits.extend(relations::bits_of(&big(x3), low_bits));
+                        check(network, &bits, expected, &mut v, meter);
+                    }
+                }
+            }
+        }
     }
     v
 }
