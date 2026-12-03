@@ -160,7 +160,7 @@ Exact class groups (`quadclassunit`, Buchmann's subexponential algorithm). PARI 
 that the result is proved under GRH (PARI manual, `quadclassunit`) [pcc:unverified]:
 
 **Which PARI.** gp 2.15.4, the host's only gp, scales by about 6.5× per 5 digits of |D|
-(`logs/gp215_quadclassunit_scaling.txt`). That puts P-224 at days and P-256 at months, so its runs
+(`logs/gp215_quadclassunit_scaling.txt`; the PARI 2.19.1 library scales by about 3.5×, `logs/native_quadclassunit_scaling.txt`). That puts P-224 at days and P-256 at months under gp 2.15.4, so its runs
 for those two curves were stopped. The exact class groups therefore come from
 `native/classgroup.c`, a C driver that calls `quadclassunit` in the PARI 2.19.1 C library. That
 library ships, with its headers, in the cypari2 2.2.9 wheel, and its SHA-256 is recorded in
