@@ -20,7 +20,7 @@ p = E["R_linear_algebra"]; ax.axhline(p["point"], color="#b3443b", lw=1, ls=":",
 ax.axhline(0.90, color="#555", lw=1, ls="--", label="preregistered prediction ≈ 0.90")
 ax.set_xticks(range(4)); ax.set_xticklabels([f"p{s}\n(n=24)" for s in sizes]); ax.set_ylabel("linear algebra bitops, B / A")
 ax.set_title("Round 11 LACSCALE: linear-algebra ratio per target (dots) and per size (diamonds)\n[pcc:unverified]", fontsize=9)
-ax.legend(fontsize=7, loc="upper right"); fig.tight_layout(); fig.savefig("fig1_la_ratio.svg"); fig.savefig("fig1_la_ratio.png", dpi=150)
+ax.legend(fontsize=7, loc="upper right"); fig.tight_layout(); fig.savefig("fig1_la_ratio.svg"); fig.savefig("fig1_la_ratio.png", dpi=110)
 
 # Figure 2: mean LA cost vs l (log-log), both arms, with fitted exponents
 fig, ax = plt.subplots(figsize=(6.4, 3.8))
@@ -33,7 +33,7 @@ for arm, rows, c in (("A (rankskip)", [A[(r["p"], r["index"])] for r in B], "#9f
 ax.set_xlabel("l (group order, mean per size)"); ax.set_ylabel("mean linear-algebra bitops per target")
 d = E["delta_alpha_linear_algebra"]
 ax.set_title(f"Linear algebra vs l, 24 targets per size; Δα = {d['point']:.4f} [pcc:unverified]", fontsize=9)
-ax.legend(fontsize=7); fig.tight_layout(); fig.savefig("fig2_la_scaling.svg"); fig.savefig("fig2_la_scaling.png", dpi=150)
+ax.legend(fontsize=7); fig.tight_layout(); fig.savefig("fig2_la_scaling.svg"); fig.savefig("fig2_la_scaling.png", dpi=110)
 
 # Figure 3: diagram of one Lanczos iteration, plain vs column-scaled
 fig, ax = plt.subplots(figsize=(7.2, 2.8)); ax.axis("off")
@@ -45,5 +45,5 @@ def row(y, title, steps, hl):
 row(1.6, "plain (lasmall): products ≈ R + 8n per iteration", ["C·w", "A, D, Aᵀ", "C·(…)", "3 dots", "x update", "w' = …"], {0, 2})
 row(0.3, "LACSCALE: track u = C·w; products ≈ R + 7n per iteration", ["(none)", "A, D, Aᵀ", "C²·t", "3 dots", "x' update", "u' = …"], {2})
 ax.text(3.9, -0.45, "Same d, α, β, projection and kernel mod l (IDENTITY and STEPS gates pass, 96/96) [pcc:unverified]", ha="center", fontsize=7.5)
-ax.set_xlim(-0.1, 7.6); ax.set_ylim(-0.7, 2.3); fig.tight_layout(); fig.savefig("fig3_iteration.svg"); fig.savefig("fig3_iteration.png", dpi=150)
+ax.set_xlim(-0.1, 7.6); ax.set_ylim(-0.7, 2.3); fig.tight_layout(); fig.savefig("fig3_iteration.svg"); fig.savefig("fig3_iteration.png", dpi=110)
 print("ok")
