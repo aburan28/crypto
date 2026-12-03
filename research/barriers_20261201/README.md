@@ -41,3 +41,19 @@ that is not a statement about a fixed network at all — it is the circuit
 lower bound. This also explains why all the campaign's lower-bound attempts
 had to reason about *a particular construction*: only construction-specific
 statements are both true and provable with current techniques.
+
+### Rectangle counting lemma (Mathlib)
+
+`RectangleLemma.lean` closes the remaining combinatorial gap in the
+support/size obstruction, using the cached Mathlib build:
+
+| theorem | statement |
+|---|---|
+| `card_cells_le` | cells `(block, i, j)` with `block < k`, `i ∈ X`, `j ∈ Y` number at most `k * |X| * |Y|` |
+| `amgm` | `4 * (x * y) ≤ (x + y)^2` |
+| `rectangle` | `4 * |C| ≤ k * (|X| + |Y|)^2` |
+
+Axiom audit: `[propext, Classical.choice, Quot.sound]` — no `sorryAx`.
+Reproduce with `lake env lean RectangleLemma.lean` inside a project carrying
+Mathlib. With support `s = |X| + |Y|` this is `|C| ≤ k s^2 / 4`, the bound
+that forces a side with `≥ n/3` gates to have support `≥ 2√(n/(3k))`.
