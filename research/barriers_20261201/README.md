@@ -177,3 +177,29 @@ measures of a different representation, and the conditional route sidesteps
 them entirely. The one unproven ingredient remains their Theorem 2 (the
 `[Ope26]` solver: exact contraction of a degree-`O(s^{9/10})` graph with `s`
 edges in `2^{O(s/sqrt(log s))}`).
+
+## Appendix D (2026-12-02): the conditional premise is ETH-incompatible
+
+The paper's own introduction states that the `[Ope26]` claim ("counts the
+satisfying assignments of a k-CNF formula with n variables in time
+`2^{O(n sqrt(log log n)/sqrt(log n))}`") "is `2^{o(n)}` and would refute the
+Exponential Time Hypothesis". The elementary check is two lines:
+
+**A 3-CNF is a Boolean tensor network.** Take the n variables as the BTN's
+edges (bits), and for each clause add one vertex of degree 3 whose predicate
+is the OR of its (possibly negated) incident bits. Then
+`Contract(BTN) = #SAT(phi)`, the number of edges is `s = n`, and the degree is
+3 = `O(n^{9/10})`. All of Theorem 2's hypotheses hold (polynomial description,
+poly-time predicates). By Lemma 1, satisfiability would be decidable in
+`2^{O(n/sqrt(log n))} = 2^{o(n)}`, contradicting ETH. The same argument at
+`k = 3` gives the counting version under `#ETH`.
+
+Consequently the conditional route is not merely "unverified": its premise is
+false under the standard hardness assumption (ETH, and `#ETH` for counting).
+The `[Ope26]` claim, as simplified in the paper's Theorem 2, cannot be correct;
+either the simplification drops a hypothesis, or the premise is false. In
+either case the Akshima et al. reduction does not yield a sub-√r oracle.
+
+**Status of the campaign's three routes.** A (barriers) closed and published.
+B (the `b/2` lower bound for multiplication-type networks) open, with the
+`b/4` floor intact. C closed: conditional on an ETH-refuting premise.
