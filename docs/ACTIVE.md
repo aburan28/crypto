@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Cube-root goal (workspace PR #270), items 1, 2 and 4 of 5 done in `research/g3_affine_isogeny_points_20261202/`: `LITERATURE_CHECK.md` (found mis-attributed citations, corrected, `ERRATA.md` E2), `OBSTRUCTION.md` (seven obstructions with kill tests), `lean/Counterexample.lean` (the coprimality hypothesis cannot be dropped; proof gate PASS, 12 theorems). Item 3, the larger-p twist-only measurement, is blocked: the chi_18 and descent machinery is Python plus flint and needs a native rewrite. Item 5 (report refresh) follows. Open follow-up: research-kb was unreachable, so no source ids (Claude Code, started 2026-12-03, branch aburan28/zen-curie-krcrbw) [pcc:unverified]
+
 - [ ] Integrate complete point-addition circuit proofs (Codex, started 2026-12-03, branch codex/ecdlp-point-addition-integration-20261203) PR #6654.
 
 - [ ] Verify decoded point-addition group semantics (Codex, started 2026-12-03, branch codex/ecdlp-point-group-semantics-20261203) PR #6652.
