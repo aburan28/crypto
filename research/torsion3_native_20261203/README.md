@@ -75,7 +75,7 @@ The large prime is **2147483629 = 2³¹−18**, not 2³¹−1: p = 2³¹−1 is 
 does not exist in F_p and the slide's φ is not F_p-rational. 2147483629 is the largest prime
 below 2³¹ that is 1 (mod 12), so i, √3 and ω all exist.
 
-A second curve at the same prime (a = 2) is running to confirm the 1,300-term count.
+A second curve at the same prime (a = 2) confirms the count exactly: **nullity 1, 1,300 terms, max weight 108**. The support is the same; only the coefficients change with the curve.
 
 ## Novelty and verdict
 
