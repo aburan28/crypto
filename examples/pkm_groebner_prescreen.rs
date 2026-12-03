@@ -59,6 +59,7 @@ struct ArmSummary {
     prescreen_fp_mults: u64,
     prescreen_lookups: u64,
     prescreen_wall_ns: u64,
+    repeated_targets_skipped: u64,
     total_gae: f64,
     pipeline_wall_seconds: f64,
     phases: PhaseSummary,
@@ -135,6 +136,7 @@ fn summarize(label: &'static str, report: RunReport) -> ArmSummary {
         prescreen_fp_mults: native(&report, "pkm_scan_prescreen_fp_mults"),
         prescreen_lookups: native(&report, "pkm_scan_prescreen_lookups"),
         prescreen_wall_ns: native(&report, "pkm_scan_prescreen_wall_ns"),
+        repeated_targets_skipped: native(&report, "repeated_targets_skipped"),
         total_gae: report.total_gae,
         pipeline_wall_seconds: report.wall_seconds,
         phases: PhaseSummary {
@@ -209,7 +211,14 @@ fn assert_pair(reference: &ArmSummary, candidate: &ArmSummary, max_f4_ratio: f64
     assert_eq!(reference.relations_found, candidate.relations_found);
     assert_eq!(reference.matrix_rows, candidate.matrix_rows);
     assert_eq!(reference.matrix_rank, candidate.matrix_rank);
-    assert_eq!(candidate.prescreen_calls, candidate.targets_tried);
+    assert_eq!(
+        reference.repeated_targets_skipped,
+        candidate.repeated_targets_skipped
+    );
+    assert_eq!(
+        candidate.prescreen_calls + candidate.repeated_targets_skipped,
+        candidate.targets_tried
+    );
     assert_eq!(
         candidate.prescreen_rejected + candidate.prescreen_positive,
         candidate.prescreen_calls
