@@ -138,10 +138,15 @@ fn binary_and_prime_probes_replay_and_resume_without_overwriting() {
         assert!(result["f4_matrix_work"]["matrix_events"].is_number());
         assert!(result["f4_matrix_work"]["peak_memory_bytes"].is_null());
         assert_eq!(result["relation_phase_work"]["complete"], false);
+        assert!(result["relation_phase_work"]["system_construction"].is_null());
+        assert!(result["relation_phase_work"]["root_extraction"].is_null());
+        assert!(result["relation_phase_work"]["inventory_lookups"].is_null());
+        assert!(result["relation_phase_work"]["verification_overhead"].is_null());
         assert!(result["relation_phase_work"]["total_charged_work"].is_null());
         assert!(
             result["relation_phase_work"]["incremental_relation_rank_per_charged_work"].is_null()
         );
+        assert_eq!(result["unpriced_native_operations_complete"], false);
         assert!(result["promotion_rule"]
             .as_str()
             .unwrap()
