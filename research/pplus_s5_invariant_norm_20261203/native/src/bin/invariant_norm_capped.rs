@@ -2,9 +2,10 @@
 //!
 //! Linux `RLIMIT_AS` limits virtual address space, not resident memory, and is
 //! therefore not a faithful implementation of an RSS protocol. This wrapper
-//! samples the complete child process tree, kills its process group if the
-//! aggregate resident set crosses the frozen cap, and writes an immutable
-//! receipt.
+//! samples the complete child process tree, kills its process group if any
+//! individual process crosses the frozen per-process cap, and writes an
+//! immutable receipt. Aggregate tree RSS is retained as a stricter diagnostic
+//! but is not confused with the protocol's per-process limit.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, OpenOptions};
@@ -20,6 +21,13 @@ const POLL_INTERVAL: Duration = Duration::from_millis(10);
 struct ProcessSample {
     ppid: u32,
     rss_bytes: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct TreeUsage {
+    process_count: usize,
+    aggregate_rss_bytes: u64,
+    largest_process_rss_bytes: u64,
 }
 
 fn parse_status(input: &str) -> Option<ProcessSample> {
@@ -67,7 +75,7 @@ fn snapshot() -> BTreeMap<u32, ProcessSample> {
     samples
 }
 
-fn tree_rss(root: u32, samples: &BTreeMap<u32, ProcessSample>) -> Option<u64> {
+fn tree_usage(root: u32, samples: &BTreeMap<u32, ProcessSample>) -> Option<TreeUsage> {
     if !samples.contains_key(&root) {
         return None;
     }
@@ -83,8 +91,18 @@ fn tree_rss(root: u32, samples: &BTreeMap<u32, ProcessSample>) -> Option<u64> {
             break;
         }
     }
-    members.into_iter().try_fold(0u64, |total, pid| {
-        total.checked_add(samples.get(&pid)?.rss_bytes)
+    let process_count = members.len();
+    let mut aggregate_rss_bytes = 0u64;
+    let mut largest_process_rss_bytes = 0u64;
+    for pid in members {
+        let rss_bytes = samples.get(&pid)?.rss_bytes;
+        aggregate_rss_bytes = aggregate_rss_bytes.checked_add(rss_bytes)?;
+        largest_process_rss_bytes = largest_process_rss_bytes.max(rss_bytes);
+    }
+    Some(TreeUsage {
+        process_count,
+        aggregate_rss_bytes,
+        largest_process_rss_bytes,
     })
 }
 
@@ -101,21 +119,33 @@ fn write_receipt(
     command: &[String],
     rss_cap_bytes: u64,
     timeout_seconds: u64,
-    peak_tree_rss_bytes: u64,
+    peak_process_count: usize,
+    peak_aggregate_rss_bytes: u64,
+    peak_largest_process_rss_bytes: u64,
     elapsed_millis: u128,
     termination: &str,
     exit_code: Option<i32>,
     exit_signal: Option<i32>,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let cap_pass = u8::from(peak_tree_rss_bytes <= rss_cap_bytes && termination == "exit");
+    let cap_pass =
+        u8::from(peak_largest_process_rss_bytes <= rss_cap_bytes && termination == "exit");
     let mut file = OpenOptions::new().write(true).create_new(true).open(path)?;
     writeln!(file, "schema=pplus-s5-resource-cap/v1")?;
     writeln!(file, "command={command:?}")?;
-    writeln!(file, "rss_scope=aggregate_process_tree_current_samples")?;
+    writeln!(file, "rss_cap_scope=each_individual_process")?;
+    writeln!(
+        file,
+        "aggregate_scope=complete_process_tree_current_samples"
+    )?;
     writeln!(file, "rss_cap_bytes={rss_cap_bytes}")?;
     writeln!(file, "timeout_seconds={timeout_seconds}")?;
     writeln!(file, "poll_interval_millis={}", POLL_INTERVAL.as_millis())?;
-    writeln!(file, "peak_tree_rss_bytes={peak_tree_rss_bytes}")?;
+    writeln!(file, "peak_process_count={peak_process_count}")?;
+    writeln!(file, "peak_aggregate_rss_bytes={peak_aggregate_rss_bytes}")?;
+    writeln!(
+        file,
+        "peak_largest_process_rss_bytes={peak_largest_process_rss_bytes}"
+    )?;
     writeln!(file, "elapsed_millis={elapsed_millis}")?;
     writeln!(file, "termination={termination}")?;
     writeln!(file, "exit_code={exit_code:?}")?;
@@ -155,11 +185,16 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
     let root = child.id();
     let started = Instant::now();
     let timeout = Duration::from_secs(timeout_seconds);
-    let mut peak_tree_rss_bytes = 0u64;
+    let mut peak_process_count = 0usize;
+    let mut peak_aggregate_rss_bytes = 0u64;
+    let mut peak_largest_process_rss_bytes = 0u64;
     let (termination, status) = loop {
-        if let Some(current) = tree_rss(root, &snapshot()) {
-            peak_tree_rss_bytes = peak_tree_rss_bytes.max(current);
-            if current > rss_cap_bytes {
+        if let Some(current) = tree_usage(root, &snapshot()) {
+            peak_process_count = peak_process_count.max(current.process_count);
+            peak_aggregate_rss_bytes = peak_aggregate_rss_bytes.max(current.aggregate_rss_bytes);
+            peak_largest_process_rss_bytes =
+                peak_largest_process_rss_bytes.max(current.largest_process_rss_bytes);
+            if current.largest_process_rss_bytes > rss_cap_bytes {
                 kill_group(root);
                 break ("rss_cap", child.wait()?);
             }
@@ -179,14 +214,17 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
         command,
         rss_cap_bytes,
         timeout_seconds,
-        peak_tree_rss_bytes,
+        peak_process_count,
+        peak_aggregate_rss_bytes,
+        peak_largest_process_rss_bytes,
         elapsed_millis,
         termination,
         status.code(),
         status.signal(),
     )?;
     println!("termination={termination}");
-    println!("peak_tree_rss_bytes={peak_tree_rss_bytes}");
+    println!("peak_aggregate_rss_bytes={peak_aggregate_rss_bytes}");
+    println!("peak_largest_process_rss_bytes={peak_largest_process_rss_bytes}");
     println!("receipt={receipt_path}");
     if termination == "exit" {
         Ok(status.code().unwrap_or(1))
@@ -252,7 +290,14 @@ mod tests {
                 },
             ),
         ]);
-        assert_eq!(tree_rss(10, &samples), Some(21));
-        assert_eq!(tree_rss(99, &samples), None);
+        assert_eq!(
+            tree_usage(10, &samples),
+            Some(TreeUsage {
+                process_count: 3,
+                aggregate_rss_bytes: 21,
+                largest_process_rss_bytes: 9,
+            })
+        );
+        assert_eq!(tree_usage(99, &samples), None);
     }
 }
