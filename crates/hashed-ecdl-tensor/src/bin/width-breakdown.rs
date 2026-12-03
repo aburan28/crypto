@@ -393,6 +393,8 @@ fn gadgets() -> Vec<(&'static str, Build)> {
         ("rel-xonly-no-sq", |e, c, mult, m| xonly_rel(e, c, mult, m, RelPart::NoSq)),
         ("rel-xonly-no-d2", |e, c, mult, m| xonly_rel(e, c, mult, m, RelPart::NoD2)),
         ("rel-s3", |e, c, mult, m| s3_rel(e, c, mult, m)),
+        ("rel-collinear", |e, c, mult, m| rel_collinear(e, c, mult, m, false)),
+        ("rel-collinear-curve", |e, c, mult, m| rel_collinear(e, c, mult, m, true)),
         ("rel-s3-split", |e, c, mult, m| s3_split(e, c, mult, m)),
     ]
 }
@@ -492,6 +494,43 @@ fn xonly_rel(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter, part: RelPar
     };
     let lhs = e.modular_multiply(&lhs, &d2, &p, m)?;
     eq(e, m, &lhs, &rhs)
+}
+
+/// Collinearity: three points with `(y2-y1)(x3-x1) = (y3-y1)(x2-x1)`, i.e.
+/// `P1 + P2 + P3 = O` on the curve. Optionally with the three curve checks.
+fn rel_collinear(
+    e: &mut Encoder,
+    c: &Ctx,
+    mult: Multiplier,
+    m: &Meter,
+    curve_checks: bool,
+) -> Result<()> {
+    let b = c.b;
+    let p = c.p.clone();
+    e.set_multiplier(mult);
+    let x1 = free(e, b, b, m)?; let y1 = free(e, b, b, m)?;
+    let x2 = free(e, b, b, m)?; let y2 = free(e, b, b, m)?;
+    let x3 = free(e, b, b, m)?; let y3 = free(e, b, b, m)?;
+    if curve_checks {
+        let a = konst(b, &c.a)?;
+        let bb = konst(b, &c.bb)?;
+        for (x, y) in [(&x1, &y1), (&x2, &y2), (&x3, &y3)] {
+            let xsq = e.modular_multiply(x, x, &p, m)?;
+            let xcb = e.modular_multiply(&xsq, x, &p, m)?;
+            let ax = e.modular_multiply(&a, x, &p, m)?;
+            let rhs = e.modular_add(&xcb, &ax, &p, m)?;
+            let rhs = e.modular_add(&rhs, &bb, &p, m)?;
+            let ysq = e.modular_multiply(y, y, &p, m)?;
+            eq(e, m, &ysq, &rhs)?;
+        }
+    }
+    let dx31 = e.modular_subtract(&x3, &x1, &p, m)?;
+    let dy21 = e.modular_subtract(&y2, &y1, &p, m)?;
+    let lhs = e.modular_multiply(&dy21, &dx31, &p, m)?;
+    let dx21 = e.modular_subtract(&x2, &x1, &p, m)?;
+    let dy31 = e.modular_subtract(&y3, &y1, &p, m)?;
+    let rhs2 = e.modular_multiply(&dy31, &dx21, &p, m)?;
+    eq(e, m, &lhs, &rhs2)
 }
 
 /// Semaev S3 in the harness's modular form (`relations::semaev_s3_small_x`).

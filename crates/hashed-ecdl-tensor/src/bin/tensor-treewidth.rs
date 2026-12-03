@@ -653,6 +653,9 @@ fn validate(
             // No independent oracle in this harness; the x-only width
             // measurement does not use the validation loop.
         }
+        Relation::ChainedS4SmallX | Relation::ChainedS5SmallX => {
+            // No independent oracle; the width measurement does not use it.
+        }
         Relation::S3Universal => {
             for x1 in 0..bound {
                 for x2 in 0..bound {

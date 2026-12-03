@@ -74,3 +74,26 @@ a *new* structural idea. Candidate directions to generate next:
   measured against `r^{1/2}`);
 - non-algebraic anchors: p-adic/lifting methods that produce a known-dlog
   anchor without a table (door 2 revival).
+
+## Measurements (2026-12-02)
+
+**Door 3, collinearity** (`rel-collinear`, schoolbook; lower / min-fill):
+
+| b | pure `det = 0` | with 3 curve checks | x-only S3 | x-only identity |
+|---|---|---|---|---|
+| 8 | 20 / 69 | 24 / 78 | 21 / 83 | 18 / 66 |
+| 12 | 26 / 131 | 33 / 146 | 29 / 124 | 25 / 112 |
+
+The trilinear form is *not* cheaper: the two b-bit products dominate and the
+width matches the x-only family. **Door 3 closed by measurement.**
+
+**Door 1, chained S3 blocks** (`chained-s3/s4/s5-smallx`, schoolbook; lower):
+
+| b | m=3 (2 blocks) | m=4 (3 blocks) | m=5 (4 blocks) |
+|---|---|---|---|
+| 8 | 24 | 25 | 26 |
+| 12 | 33 | 34 | 35 |
+
+The width grows by ~1 per block (the intermediate b-bit buses), slope ~2.25/bit
+— `~2.2b + O(m)`, never `b/3`. For the cube-root budget `2^{b/3 - b/m}` this
+fails by a factor `2^{1.87b}`. **Door 1 closed quantitatively.**
