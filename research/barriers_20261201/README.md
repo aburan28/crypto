@@ -132,3 +132,45 @@ making the target a variable barely moves the measured width — and the b/3
 rank bound (2.7 at b=8) is far below the measured 23. The b/3 theorem is
 correct but weak; the gap between it and b/2 is the *uniformity* of the
 fixed-target construction, not an arithmetic slack in the technique.
+
+## Appendix J (2026-12-02): five techniques, one missing lemma
+
+**Flattening rank.** For the fixed-target relation take the predicate tensor
+over `(x1 | x2, aux)`. The witness determines the inputs, so every column
+`(x2, aux)` admits at most one row `x1`; the rows are disjoint and
+`rank M = 2^w` (`w = b/2`). A bag `S` factors `M = sum_{s in 2^S} F_A(α,s)
+F_B(β,s)`, so `rank M <= 2^{|S|}` and `|S| >= |I_A|` for every bag that
+separates `x1`'s bits from the rest; symmetrically `|S| >= |I_B|`.
+
+**One lemma.** With `|I_A| + |I_B| + |I_S| = b` and `|I_S| <= |S|`:
+
+    |S| >= max(|I_A|, |I_B|)  and  |S| >= |I_S|  =>  3 |S| >= b.
+
+The entire gap to `b/2` is the input bits *inside* the separator. So the goal
+is equivalent to:
+
+> **Group-separation lemma.** In a parsimonious, poly-constructible
+> decomposition network, a balanced separator of minimum size can be chosen
+> with `|I_S| = 0`.
+
+If it holds, the rank argument gives `|S| >= b/2` at once. The lopsided
+escape is exactly its failure mode: a separator carrying `~b/3` input bits
+satisfies every invariant while keeping `|S| ~ b/3`. Slice rank does not help —
+it needs the bag to separate the three input groups, the same condition, and
+degenerates to the same `b/3`.
+
+**Technique census (all reduce to the lemma).**
+
+| technique | bound without the lemma | with `|I_S| = 0` |
+|---|---|---|
+| fooling set / protocol | `b/4` | `b/2` |
+| support / rectangle | `b/3` | `b/2` |
+| bramble / minor | obstructed | — |
+| separator rank | `b/3` | `b/2` |
+| slice / flattening rank | `b/3` | `b/2` |
+
+So the campaign's open problem has collapsed from "find a new invariant" to
+"prove or refute one lemma about separators of parsimonious decomposition
+networks". A refutation of the lemma would not itself give the oracle, but it
+would explain why every invariant is capped; a proof would establish
+`tw >= b/2`.
