@@ -275,3 +275,15 @@ All results are [pcc:unverified].
   - Distance to the (lower-bound) rho model: 0.204 at p383, 0.0455 at p661, 0.0157 at p1009 and 0.0068 at p1511. §5a forbids ranking.
 - [descent-scaling-dev](descent-scaling-dev/README.md): a dev exploration. Per residual, the descent's F_p work is constant across p and its acceptance shows no trend, so the descent is a large constant, not a growing term.
 - **Next levers toward the cube root:** predict a failing rank check before its three Lanczos attempts; cut the descent constant (acceptance per residual, early rejection of hopeless residuals). Round 8 (fqkara, Karatsuba field products) is frozen and running.
+
+## Round 9 (2026-12-03): rankskip, refuse a rank check that cannot succeed
+
+All results are [pcc:unverified].
+
+- [rankskip/runs](rankskip/runs/README.md): a frozen, identity-preserving change on the 96 ladder targets. Arm A is the committed ladder run, checked against its raw digest. A scan of the matrix's occupied columns refuses a rank check when a column is empty. An empty column puts e_c in the kernel next to the log vector, so the rank is at most columns − 2 and no certificate is possible. The schedule and seeds advance as after a failed check.
+  - PC0, IDENTITY and RANK-SOUND pass on all 96 rows. Arm B refused exactly arm A's 5 failed checks (4 on p1511 t0018, 1 on t0022) and no other check.
+  - **Primary R_linear_algebra@1511 = 0.598 (95% 0.347–1.000003): INCONCLUSIVE** by the rule. The saving is concentrated on 2 of 24 targets: linear algebra there fell to 0.078 and 0.252 of A's.
+  - **The linear-algebra exponent tightens from 0.423 (0.367–0.482) to 0.369 (0.365–0.374).** That is still above 1/3 in bitops. Width-normalized it is 0.325 (0.321–0.330), below 1/3. Front 0.266, total 0.122.
+  - Distance to rho at p1511: 0.0065 registered, 0.0104 Karatsuba. Lower bounds; §5a forbids ranking.
+- **Reading:** on p = 383–1511, no phase grows faster than l^(1/3) once the polylogarithmic mod-l width is removed [pcc:unverified]. In bitops, linear algebra is 0.036 above it.
+- **Next levers:** extend the ladder to p = 1777 and 2027 (the u64 limit on l; about 9–12 GB per run, so the host must be otherwise idle), and cut the descent and relations constants.
