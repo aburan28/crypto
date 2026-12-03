@@ -15,9 +15,10 @@ Standing: `[pcc:unverified]`.
    number `sum i in Finset.range (n+1), i`, i.e. `0+1+...+n`. It is not a new
    syntax type or wrapper structure.
 4. **Assembly probe.** Instantiate `Finset.sum_range_id_mul_two` at `m=n+1`,
-   simplify `(n+1)-1=n`, and use the inherited natural-number laws to derive
-   the doubling recurrence and two quadratic bounds. The same statement is
-   satisfiable at `n=1` and has the expected values at `n=1,2,4`.
+   simplify `(n+1)-1=n`, and use inherited natural-number cancellation/order
+   laws plus semiring normalization to derive the doubling recurrence and two
+   quadratic bounds. The same statement is satisfiable at `n=1` and has the
+   expected values at `n=1,2,4`.
 5. **Missing components only.** None below the study floor. The invariant-
    tensor basis theorem is intentionally not encoded by this arithmetic
    module; its readable proof remains a separate obligation in `PROOF.md`.
@@ -29,7 +30,9 @@ Standing: `[pcc:unverified]`.
 | natural addition and multiplication | the existing `Nat` semiring instance |
 | natural order and nonnegativity | the existing `Nat` order instance |
 | triangular-sum closed form | `Finset.sum_range_id_mul_two` |
-| polynomial rearrangement | Mathlib's kernel-checked `nlinarith` tactic over the inherited laws |
+| polynomial rearrangement | Mathlib's kernel-checked `ring` normalization over the inherited semiring laws |
+| equality cancellation | `Nat.mul_left_cancel` |
+| order transport | `Nat.mul_le_mul_left`, `Nat.add_le_add_left`, and `Nat.le_succ` |
 
 No composite definition is unfolded, no heartbeat limit is raised, and there
 is no crypto-lean dependency or upstream candidate.
@@ -45,8 +48,8 @@ is no crypto-lean dependency or upstream candidate.
 | `unorderedPairSlots_quadratic_upper` | endpoint | closed form, `1<=n` | `2U(n) <= 2n^2` |
 
 Dependency order is the table order. Each endpoint is expected to be a short
-application of the named lower-floor theorem followed by arithmetic
-normalization.
+application of the named lower-floor theorem followed by cancellation, order
+transport, and semiring normalization.
 
 ## Proof chain
 

@@ -1,6 +1,5 @@
 import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 /-!
 # Exact growth of symmetric-pair slots
@@ -27,25 +26,34 @@ theorem unorderedPairSlots_mul_two (n : ℕ) :
 /-- Exact adjacent identity: doubling the side length approaches a factor four. -/
 theorem unorderedPairSlots_double (n : ℕ) :
     unorderedPairSlots (2 * n) + n = 4 * unorderedPairSlots n := by
-  have hn := unorderedPairSlots_mul_two n
-  have h2n := unorderedPairSlots_mul_two (2 * n)
-  nlinarith
+  apply Nat.mul_left_cancel (by decide : 0 < 2)
+  calc
+    2 * (unorderedPairSlots (2 * n) + n) =
+        2 * unorderedPairSlots (2 * n) + 2 * n := by ring
+    _ = (2 * n) * (2 * n + 1) + 2 * n := by
+      rw [unorderedPairSlots_mul_two]
+    _ = 4 * (n * (n + 1)) := by ring
+    _ = 4 * (2 * unorderedPairSlots n) := by
+      rw [unorderedPairSlots_mul_two]
+    _ = 2 * (4 * unorderedPairSlots n) := by ring
 
 /-- The slot count is at least one half of `n^2`, in division-free form. -/
 theorem unorderedPairSlots_quadratic_lower (n : ℕ) :
     n * n ≤ 2 * unorderedPairSlots n := by
   rw [unorderedPairSlots_mul_two]
-  nlinarith
+  exact Nat.mul_le_mul_left n (Nat.le_add_right n 1)
 
 /-- The slot count is at most `n^2` for positive `n`, in division-free form. -/
 theorem unorderedPairSlots_quadratic_upper (n : ℕ) (hn : 1 ≤ n) :
     2 * unorderedPairSlots n ≤ 2 * (n * n) := by
   rw [unorderedPairSlots_mul_two]
-  nlinarith
+  calc
+    n * (n + 1) ≤ n * (n + n) := Nat.mul_le_mul_left n (Nat.add_le_add_left hn n)
+    _ = 2 * (n * n) := by ring
 
-example : unorderedPairSlots 1 = 1 := by norm_num [unorderedPairSlots]
-example : unorderedPairSlots 2 = 3 := by norm_num [unorderedPairSlots]
-example : unorderedPairSlots 4 = 10 := by norm_num [unorderedPairSlots]
+example : unorderedPairSlots 1 = 1 := by decide
+example : unorderedPairSlots 2 = 3 := by decide
+example : unorderedPairSlots 4 = 10 := by decide
 
 #print axioms unorderedPairSlots_mul_two
 #print axioms unorderedPairSlots_double
