@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Integrate complete point-addition circuit proofs (Codex, started 2026-12-03, branch codex/ecdlp-point-addition-integration-20261203).
+- [ ] Integrate complete point-addition circuit proofs (Codex, started 2026-12-03, branch codex/ecdlp-point-addition-integration-20261203) PR #6654.
 
 - [ ] Verify decoded point-addition group semantics (Codex, started 2026-12-03, branch codex/ecdlp-point-group-semantics-20261203) PR #6652.
 
