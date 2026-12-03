@@ -13,17 +13,17 @@ namespace PPlusS5InvariantNorm
 
 /-- The number of unordered pairs with repetition, defined by appending the
 next row of `n+1` slots. -/
-def unorderedPairSlots : ℕ → ℕ
+def unorderedPairSlots : Nat → Nat
   | 0 => 0
   | n + 1 => unorderedPairSlots n + (n + 1)
 
 /-- Appending the next index gives the semantic counting recurrence. -/
-theorem unorderedPairSlots_succ (n : ℕ) :
+theorem unorderedPairSlots_succ (n : Nat) :
     unorderedPairSlots (n + 1) = unorderedPairSlots n + (n + 1) := by
   rfl
 
 /-- Division-free Gauss formula for the symmetric-pair slot count. -/
-theorem unorderedPairSlots_mul_two (n : ℕ) :
+theorem unorderedPairSlots_mul_two (n : Nat) :
     2 * unorderedPairSlots n = n * (n + 1) := by
   induction n with
   | zero => decide
@@ -35,7 +35,7 @@ theorem unorderedPairSlots_mul_two (n : ℕ) :
       _ = (n + 1) * (n + 2) := Nat.mul_comm _ _
 
 /-- Exact adjacent identity: doubling the side length approaches a factor four. -/
-theorem unorderedPairSlots_double (n : ℕ) :
+theorem unorderedPairSlots_double (n : Nat) :
     unorderedPairSlots (2 * n) + n = 4 * unorderedPairSlots n := by
   have hsq : (2 * n) * (2 * n) = 4 * (n * n) := by
     calc
@@ -77,13 +77,13 @@ theorem unorderedPairSlots_double (n : ℕ) :
     _ = 2 * (4 * unorderedPairSlots n) := Nat.mul_assoc 2 4 (unorderedPairSlots n)
 
 /-- The slot count is at least one half of `n^2`, in division-free form. -/
-theorem unorderedPairSlots_quadratic_lower (n : ℕ) :
+theorem unorderedPairSlots_quadratic_lower (n : Nat) :
     n * n ≤ 2 * unorderedPairSlots n := by
   rw [unorderedPairSlots_mul_two]
   exact Nat.mul_le_mul_left n (Nat.le_add_right n 1)
 
 /-- The slot count is at most `n^2` for positive `n`, in division-free form. -/
-theorem unorderedPairSlots_quadratic_upper (n : ℕ) (hn : 1 ≤ n) :
+theorem unorderedPairSlots_quadratic_upper (n : Nat) (hn : 1 ≤ n) :
     2 * unorderedPairSlots n ≤ 2 * (n * n) := by
   rw [unorderedPairSlots_mul_two]
   calc
