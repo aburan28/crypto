@@ -1,12 +1,16 @@
-# Lean negative control (lean Lean (version 4.35.0, x86_64-unknown-linux-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release))
-# copy of lean/NistCMIdentities.lean with P-224 t changed ...930821 -> ...930823 (sed); expected: trace, Frobenius-discriminant and twist identities fail, Hasse bound still holds
-$ lean Neg.lean
-Neg.lean:74:45: error: Tactic `decide` proved that the proposition
+# Lean negative controls (Lean (version 4.35.0, x86_64-unknown-linux-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release))
+## (1) def t corrupted: 4733100108545601916421827343930821 -> 4733100108545601916421827343930823 in 'def t' of namespace P224
+Neg1.lean:81:45: error: Tactic `decide` proved that the proposition
   n + t = p + 1
 --
-Neg.lean:75:66: error: Tactic `decide` proved that the proposition
+Neg1.lean:82:66: error: Tactic `decide` proved that the proposition
   4 * p = t ^ 2 + f ^ 2 * dK
 --
-Neg.lean:82:73: error: Tactic `decide` proved that the proposition
+Neg1.lean:89:73: error: Tactic `decide` proved that the proposition
   fprod twistFactors = p + 1 + t
+exit status: 1
+## (2) literal trace corrupted inside P224.pinned_identities
+lines changed: 1
+Neg2.lean:99:177: error: Tactic `decide` proved that the proposition
+  26959946667150639794667015087019625940457807714424391721682722368061 + 4733100108545601916421827343930823 =
 exit status: 1

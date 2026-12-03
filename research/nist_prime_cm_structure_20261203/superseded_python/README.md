@@ -11,8 +11,10 @@ These files are kept unchanged so the provenance is visible. They carry no concl
 
 - `*.py`: the first-pass scripts.
 - `logs/`: their run logs. The P-192 class group (`classgroup_P-192.jsonl`, 227 s under
-  PARI 2.19.1, GRH) was recomputed natively; the P-224 and P-256 class-group runs were
-  stopped at port time and restarted under gp.
+  PARI 2.19.1, GRH) is recomputed natively by `../gp/classgroup.gp`
+  (`../logs/gp_classgroup_P-192.jsonl`); the P-224 and P-256 class-group runs were stopped
+  at port time and restarted under gp. `../REPORT.md` §3.4 names the source of every exact
+  class group it prints, and uses this file only while the native run has not finished.
 - `outputs/cm_structure.cypari2.json`, `outputs/embedding.cypari2.json`: first-pass
   outputs. Cross-version check (2026-12-03): D_K, f_pi, f_E, the Redei 4-rank, the
   minimal endomorphism norm, all 24 Lenstra invariants and the twist invariant agree

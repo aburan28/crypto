@@ -56,6 +56,10 @@ for (i = 1, #CURVES,
   listput(L, "theorem twist_factors_distinct : distinctBases twistFactors := by decide");
   listput(L, "theorem n_minus_one_factorization : fprod nMinus1Factors = n - 1 := by decide");
   listput(L, "theorem n_minus_one_factors_distinct : distinctBases nMinus1Factors := by decide");
+  listput(L, Str("/-- The same identities with every number written out, so that a statement hash pins the values:\n",
+                 "n + t = p + 1, 4p = t^2 + f^2 |D_K|, |D_K| = 3 mod 4, and |D_K| is the product of its listed primes. -/"));
+  listput(L, Str("theorem pinned_identities :\n    (", n, " : Nat) + ", t, " = ", p, " + 1 ∧\n    4 * (", p, " : Nat) = ", t, " ^ 2 + ", f, " ^ 2 * ", dK,
+                 " ∧\n    (", dK, " : Nat) % 4 = 3 ∧\n    (", strjoin(vector(matsize(Kf)[1], k, Str(Kf[k,1])), " * "), " : Nat) = ", dK, " := by decide"));
   listput(L, Str("end ", s, "\n")));
 listput(L, "end NistCM");
 F = fileopen("lean/NistCMIdentities.lean", "w");

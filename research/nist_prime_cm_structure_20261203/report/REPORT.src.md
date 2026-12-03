@@ -1,0 +1,364 @@
+# Complex-multiplication structure of the NIST prime curves P-192, P-224, P-256, P-384, P-521
+
+Study `research/nist_prime_cm_structure_20261203`, 2026-12-03, Claude Code, user request
+("assessing the complex multiplication structure of the NIST prime curves in exhaustive details").
+Targets are the published FIPS 186-4 / SP 800-186 curves only: public standard parameters, no keys.
+
+**Claim labels.** The arithmetic identities of §3.1–3.2 are pcc claim
+[pcc:PCC-20261203-e47c25] (kind `theorem`, five Lean proofs; `pcc verify` passes locally; its standing
+is `unverified` until CI signs it on `main`). Every other statement in this report is
+`[pcc:unverified]`. Each was produced by the PARI/GP scripts in `gp/` and re-checked by a separate Rust
+program, `native/nistcm verify`, written independently of the GP code. The re-check, the controls and the
+cross-version agreement are listed in §5.
+
+## 1. Summary
+
+For E: y² = x³ − 3x + b over F_p with n = #E(F_p) prime, the CM structure is fixed by the Frobenius
+trace t = p + 1 − n through t² − 4p = f_π² · D_K. Here D_K is the discriminant of K = End(E) ⊗ Q and
+f_π = [O_K : Z[π]]. This study computes, certifies and cross-checks the following for all five curves:
+
+- **Complete, certified factorizations of t² − 4p.** Every prime factor carries an ECPP certificate
+  (`outputs/certs/`), and each certificate is re-checked step by step by `nistcm verify`. FactorDB lists
+  P-384's t² − 4p as only partly factored (status CF), with a 109-digit composite cofactor. GMP-ECM
+  split that cofactor here into p30 · p80. The 142-digit cofactor of P-521's n − 1 was also split here, into p25 · p118.
+- **D_K and the conductor.** D_K is odd (≡ 5 mod 8) for every curve. f_π = 1 for P-192, P-256, P-384
+  and P-521, so for them End(E) = Z[π] = O_K is forced. **P-224 is the only exception: f_π = 3.**
+  Four independent detectors place P-224 on the **crater** of its 3-isogeny volcano, so End(P-224) = O_K,
+  with [O_K : Z[π]] = 3. A control on the floor curves of the same volcano confirms that the detectors
+  can tell the two levels apart. The whole volcano was mapped: 2 crater curves and 6 floor curves.
+- **No small endomorphisms.** Every non-integer endomorphism has degree at least (1 + |D_K|)/4, and
+  the bound is attained. That is 2^−3.5·p for P-224 and between 2^−0.06·p and 2^−0.02·p for the other
+  four curves. No curve has an endomorphism of small degree, so GLV-type decompositions are impossible.
+  |D_K| has between 194 and 523 bits.
+- **Class groups.**
+  - Genus theory gives the 2-rank of Cl(O_K) as 3, 6, 4, 2 and 5. The Rédei matrix gives the 4-rank as
+    0, 0, 0, 2 and 1, so the forced 2-power divisors of h are 8, 64, 16, 16 and 64.
+  - log₂ h(O_K) ≈ 94.04, 108.12, 126.87, 189.48 and 259.05. These come from Euler products for
+    L(1, χ) over primes up to 10⁷; across cut-offs 10⁴ … 10⁷ each moves by at most 0.005 in log₂ h.
+    Unconditional bounds are not tight here. The GRH bounds of Lamzouri–Li–Soundararajan (2015)
+    put each value in an interval about 8 bits wide.
+  - The exact class group, assuming GRH, is in §3.4 for P-192, and for P-224 and P-256 where those runs
+    have finished. It is out of reach for P-384 and P-521.
+- **Galois structure mod ℓ.**
+  - For ℓ ≤ 23 and every ramified ℓ < 100, the factor-degree pattern of Φ_ℓ(j, X) and of the division
+    polynomial ψ_ℓ is predicted from the matrix of π on O/ℓO. The predictions match the observations in
+    all 48 cases.
+  - P-224 is again special at ℓ = 3. π ≡ −1 modulo 3·End(E), so all four 3-isogenies are F_p-rational
+    and E(F_p)[3] = 0. The quadratic twist has full rational 3-torsion, and E(F_{p²}) ⊇ E[3].
+- **Extension and twist groups.**
+  - The structure E(F_{p^k}) ≅ Z/g_k × Z/(N_k/g_k) is given for k ≤ 24 by Lenstra's theorem
+    (π^k − 1 in End(E)) and checked on random points for k = 2.
+  - The twist orders are fully factored. Their largest prime factors have 95 bits (P-192), 118 (P-224),
+    241 (P-256), 385 (prime twist, P-384) and 461 (P-521).
+  - The embedding degrees are (n − 1)/10, /3, /3, /14 and /4. They were proved exact from the complete,
+    certified factorization of n − 1 [pcc:unverified].
+- **Corrections to earlier repository notes.** `docs/guides/P256_PROPERTIES.md` §2 left a 216-bit
+  cofactor of P-256's t² − 4p unfactored. It splits as p25 · p41 (both primes certified), so f_π = 1.
+  That section's class-number formula √|D|·log|D|/π is an upper-bound shape, not an estimate. The
+  measured log₂ h is ≈ 126.87, not "≈ 2¹²⁵" (§6).
+
+None of these features is claimed to be unusual for a random curve. That would be a comparative claim,
+which needs a controlled experiment against a null population (skill `controlled-experiment`). This
+report is descriptive and exact, except where it says otherwise.
+
+## 2. Method and tools
+
+| step | tool | output |
+|:--|:--|:--|
+| parameters: FIPS 186-4 values from `docs/curves/standards/parameters.json`, cross-checked field by field against `openssl ecparam -param_enc explicit -text` (OpenSSL 3.0.13), G on the curve, ANSI X9.62 seed check b²c ≡ −27 (mod p) with c from SHA-1 of the seed | `native/nistcm params` (Rust) | `outputs/params.json`, `gp/params.gp` |
+| factor t² − 4p, p + 1 + t, n − 1 | PARI `factor`, GMP-ECM 7.0.5, FactorDB (hints only) | `gp/factor_hints.gp`, `logs/` |
+| certify every prime factor (ECPP; BPSW below 2⁶⁴) and every product | PARI `primecert` | `outputs/certs/` |
+| D_K, f_π, End(E), splitting, Galois action, genus/Rédei, L(1,χ), Lenstra, twist, minimal norm | `gp/cm_structure.gp` (gp 2.15.4) | `outputs/cm_structure.json` |
+| embedding degree from certified n − 1 | `gp/embedding.gp` | `outputs/embedding.json` |
+| exact class group (GRH) | `gp/classgroup.gp` (`quadclassunit`) | `logs/gp_classgroup_*.jsonl` |
+| P-224 floor/crater control; full 3-volcano | `gp/controls.gp`, `gp/volcano3.gp` | `outputs/controls.json`, `outputs/p224_volcano3.json` |
+| independent re-check of everything above | `native/nistcm verify` (Rust, num-bigint) | `outputs/independent_verification.json` |
+| certificate tamper tests, 9 negative controls | `native/nistcm tamper`, `native/negative_controls.sh` | `outputs/tamper_tests.json`, `outputs/negative_controls.txt` |
+| arithmetic identities in Lean 4 (core only, `decide`) | `gp/lean_emit.gp` → `lean/NistCMIdentities.lean`, `tools/lean/proof-gate.sh` | `outputs/lean_receipt/`, `outputs/lean_negative_control.txt` |
+| figures and this report's tables (layout only, from JSON) | `plot.py`, `report/build.py` (matplotlib, pandoc, typst) | `figures/`, `REPORT.md`, `report/REPORT.pdf` |
+
+**Language rule.** A first pass used Python and cypari2 (PARI 2.19.1). It was replaced the same day by
+the native path above, to follow AGENTS.md "Implementation language: no Python". The first pass is kept,
+unchanged, in `superseded_python/`. All of its invariants agree exactly with the native outputs
+(`superseded_python/README.md`). Python is used only to draw the figures and lay out this report.
+
+**Seeds.** The only randomness is the random points used in the group-structure checks (`struct_ok`,
+24 points per check) and the internal choices of PARI's `quadclassunit`. Both use `setrand(20261203)`;
+see docs/experiment-seeds.md. All other results are deterministic.
+
+**Point counts.** n is taken from the standard and proved to equal #E(F_p) in two steps: n is prime by
+ECPP, and [n]G = O with G ≠ O. Then n divides #E. Since n² > 16p, Hasse's interval contains only one
+multiple of n [pcc:unverified].
+
+## 3. Results
+
+### 3.1 Parameters and Frobenius traces
+
+<!-- TABLE:PARAMS -->
+
+t/(2√p) is the trace as a fraction of the Hasse bound. Every trace is odd and positive, and t ≢ 0 (mod 3)
+except for P-521.
+
+### 3.2 The Frobenius discriminant, D_K and f_π
+
+<!-- TABLE:FROB -->
+
+![Figure 1 – prime factors of |D_K| (bits), f_π², and log₂ p](figures/fig1_dk_factors.svg)
+
+The fundamental discriminants, written out in full:
+
+<!-- TABLE:DK -->
+
+Each |D_K| is a product of distinct primes, so it is squarefree, and |D_K| ≡ 3 (mod 4). Hence
+D_K ≡ 1 (mod 4) is fundamental, and f_π² is the square part of t² − 4p. Because D_K ≡ 5 (mod 8), the
+prime 2 is inert in every K. The products, the trace identity and the congruences are Lean theorems
+[pcc:PCC-20261203-e47c25]; primality comes from the ECPP certificates.
+
+### 3.3 Endomorphism rings and the P-224 3-volcano
+
+<!-- TABLE:END -->
+
+For an ordinary curve, Z[π] ⊆ End(E) ⊆ O_K, and End over F_p equals End over F̄_p. When f_π = 1 there is
+nothing to decide. For P-224, f_π = 3, so End(E) is either O_K (crater of the 3-volcano) or Z[π] (floor).
+Four detectors agree on the crater:
+
+1. Φ₃(j(E), X) has 4 = ℓ + 1 roots in F_p (a floor curve has 1).
+2. ψ₃ has 4 roots in F_p: all four 3-subgroups are rational.
+3. The twist group has full 3-torsion. Lenstra gives Z/3 × Z/(N′/3) under O_K but cyclic under Z[π],
+   and the observed structure is Z/3 × Z/(N′/3).
+4. E(F_{p²}) has full 3-torsion, as Lenstra predicts under O_K and not under Z[π].
+
+`gp/controls.gp` ran the same four detectors on P-224's four 3-isogenous neighbours, which are models
+with the same trace. All four detectors give "crater" on one neighbour and "floor" on the other three
+(`outputs/controls.json`). So each detector separates the levels on real curves from this very class.
+`gp/volcano3.gp` then maps the whole volcano by breadth-first search on the roots of Φ₃.
+
+<!-- TABLE:VOLCANO -->
+
+![Figure 2 – the 3-isogeny volcano of P-224 (all eight curves); colour = number of rational 3-isogenies](figures/fig5_p224_volcano3.svg)
+
+The crater has two curves. 3 ramifies in O_K (3 | D_K), and the prime 𝔭₃ above it is not principal,
+because its norm 3 is smaller than (1 + |D_K|)/4. Its class therefore has order 2, which is the crater
+length. Each crater curve has ℓ − (D_K/3) = 3 children on the floor, and the floor curves have
+End = Z[π]. Over F_p the isogeny class of P-224 has H(t² − 4p) = h(O_K) + h(Z[π]) = h(O_K)·(1 + 3)
+curves: one quarter on craters and three quarters on floors. For the other four curves it has h(O_K)
+curves, all with End = O_K.
+
+**Smallest endomorphisms.** A non-integer element α = x + y·w of O_K, with w = (1 + √D_K)/2, has
+norm ≥ (1 + |D_K|)/4 whenever y ≠ 0. That bound is attained (column "min non-scalar norm"). It is within
+a factor 2^±4 of p for every curve. The cheapest non-integer endomorphisms, such as π − x₀ and its
+conjugates, therefore have degree about p. They give no GLV/GLS decomposition. On ⟨G⟩, π acts as 1 and w
+acts as the scalar in `w_eigenvalue_on_G` (`outputs/cm_structure.json`).
+
+### 3.4 Class groups
+
+Genus theory and Rédei's matrix, over the prime discriminants of D_K:
+
+<!-- TABLE:GENUS -->
+
+Exact class groups (`quadclassunit`, Buchmann's subexponential algorithm). PARI picks its parameters so
+that the result is proved under GRH (PARI manual, `quadclassunit`) [pcc:unverified]:
+
+<!-- TABLE:EXACT_H -->
+
+![Figure 3 – L(1, χ) by Euler product (four cut-offs), GRH bounds (Lamzouri–Li–Soundararajan 2015, Thm 1.5 / Cor 1.3), and exact values](figures/fig2_class_number.svg)
+
+**Reading the class numbers.**
+
+- h(O_K) = √|D_K|/π · L(1, χ_{D_K}), since w = 2 when D_K < −4. Between cut-offs 10⁴ and 10⁷ every
+  Euler product moves log₂ h by at most 0.005. That is an estimate, not a bound.
+- The proved statements are the genus divisibility (unconditional) and the interval (conditional on
+  GRH). Unconditional Siegel-type bounds are ineffective at these sizes. [pcc:unverified]
+- The 4-rank comes from Rédei's matrix. Its implementation was checked on 400 random odd fundamental
+  discriminants with at least three prime divisors in −10¹¹ < D ≤ −10⁶, against the 4-rank of the
+  computed class group: 400/400 agree (`redei_control` in `outputs/cm_structure.json`).
+- P-384's matrix is zero. Every genus character is trivial on the classes of the ramified primes, so
+  Cl[2] ⊂ Cl², and 16 | h although the 2-rank is only 2.
+
+**Size of every isogeny orbit.** Take any prime ℓ that splits in O_K. The class [𝔩] of a prime above ℓ
+has order at least log((1 + |D_K|)/4)/log ℓ, because 𝔩^k = (α) with α ∉ Z forces ℓ^k ≥ (1 + |D_K|)/4.
+For the smallest split ℓ this gives the last column of the next table. The real orders are presumably of
+size h, but only the lower bound is proved here [pcc:unverified].
+
+### 3.5 Splitting of small primes and the Galois action on E[ℓ]
+
+<!-- TABLE:SPLIT -->
+
+![Figure 4 – splitting of ℓ < 200 in K](figures/fig3_splitting.svg)
+
+**Galois action on E[ℓ].** Write π = x₀ + y₀·w in End(E). Its matrix on O/ℓO in the basis {1, w}
+determines everything below; the column "π on O/ℓO" shows that matrix as its two rows.
+
+- The orbit sizes of that matrix on P¹(F_ℓ) are the factor degrees of Φ_ℓ(j, X). These correspond to the
+  ℓ + 1 cyclic ℓ-subgroups, and the number of fixed lines is the number of rational ℓ-isogenies.
+- Its orbit sizes on (F_ℓ² ∖ 0)/±1 are the factor degrees of ψ_ℓ.
+- Its multiplicative order is [F_p(E[ℓ]) : F_p].
+- When ℓ | [End : Z[π]], which happens only for P-224 at ℓ = 3, π ≡ x₀ = (t − f_π)/2 (mod ℓ·End) is a
+  scalar. Here that scalar is 2 ≡ −1 (mod 3).
+
+Each "observed" pattern is the factorization of Φ_ℓ(j, X) and ψ_ℓ over F_p. Each "predicted" pattern was
+recomputed by `nistcm verify` from t, p and f_π alone. Exponents count repeated factor degrees.
+
+<!-- TABLE:GALOIS -->
+
+For ℓ ∤ f_π, the number of rational ℓ-isogenies is 1 + (D_K/ℓ): 2 if ℓ splits, 0 if inert and 1 if
+ramified. This reproduces Figure 4. P-224 at ℓ = 3 is the one exception, with 4 = ℓ + 1, because there
+π ≡ −1 is a scalar on E[3]. The ψ_ℓ patterns and Galois degrees for ℓ = 29, 31 and 79 were not computed
+(–), because those division polynomials are large. The Φ_ℓ patterns for them were checked.
+
+### 3.6 Groups over extensions and the quadratic twist
+
+**Extension fields.** By Lenstra (1996), E(F_{p^k}) ≅ End(E)/(π^k − 1) ≅ Z/g_k × Z/(N_k/g_k), where g_k
+is the gcd of the coordinates of π^k − 1 in a Z-basis of End(E).
+
+<!-- TABLE:LENSTRA -->
+
+![Figure 5 – g_k for k ≤ 24](figures/fig4_lenstra.svg)
+
+**Quadratic twists.** j ∉ {0, 1728}, so the only twist is the quadratic twist E′, with #E′(F_p) = p + 1 + t.
+
+<!-- TABLE:TWIST -->
+
+Rho on the twist costs about √(largest prime), or 2^47.5 for P-192. That matters only for invalid-curve
+or twist attacks on implementations that skip point validation (for example, x-only ladders). P-224's
+twist, with its full 3-torsion, is the only twist here with non-cyclic structure.
+
+### 3.7 Embedding degree and Frobenius eigenvalues on E[n]
+
+<!-- TABLE:EMB -->
+
+π acts on E[n] with eigenvalues 1 (on ⟨G⟩) and p mod n. The embedding degree k = ord_n(p) has 189 to
+519 bits, so MOV/Frey–Rück transfers are out of reach, and n ≠ p rules out the anomalous attack. These
+are standard facts; they are re-derived here from certified factorizations of n − 1, with every prime
+q | n − 1 checked.
+
+### 3.8 What the CM structure does and does not imply
+
+- **Isogeny walks.** Every curve isogenous to a NIST curve over F_p has the same order n. The ECDLP
+  moves along an isogeny with no change in group order. Orbits under any split prime are huge (≥ 52 to
+  186 steps by the bound above; size h presumably). The floor curves of P-224's volcano have a smaller
+  endomorphism ring, Z[π], but they are still curves of prime order n with the same cost for rho. This
+  study makes no claim that any curve in these classes is weaker; no DLP cost was measured.
+- **Endomorphisms.** No efficiently computable non-scalar endomorphism exists, so there is no GLV
+  decomposition. The only automorphisms are ±1 (j ∉ {0, 1728}), so rho on equivalence classes gains
+  only the standard factor √2 from negation.
+- **The P-224 feature.** f_π = 3 comes from 3³ ∥ t² − 4p. It shows up as the 3-volcano, the rational
+  3-isogenies, the 3-torsion of the twist and of E(F_{p²}), and t ≡ 1 (mod 3) with p ≡ 1 (mod 3)
+  (`p_mod_3_4_8`, `t_mod_2_3_4_8_9`). It does not change E(F_p), which has prime order.
+
+## 4. Lean proof map
+
+Instance statement (skill `lean-instance-gate`):
+
+1. **Structure above.** Init's `Nat` with its kernel-accelerated arithmetic (`Nat.add`, `Nat.mul`,
+   `Nat.pow`, `Nat.mod`, `Nat.decEq`), and `List.Nodup`.
+2. **Theorem used as stated.** `of_decide_eq_true` (through the `decide` tactic) on `Nat.decEq` and on
+   the `Decidable` instances of `∧` and `List.Nodup`.
+3. **Missing components.** None. The only definitions are `fprod` (the product of a factor list) and
+   `distinctBases`.
+4. **Floor.** Study-level instance obligations: concrete numerals for five curves. Nothing here is a
+   law a second study could reuse, so there is no upstream candidate.
+5. **Not formalized.** Primality of the factors (ECPP certificates, checked by `nistcm verify`), the
+   point count n, and every class-group, Galois and isogeny statement. Formalizing those would need
+   Mathlib's `WeierstrassCurve` group law and a certified ECPP checker, which is out of scope here.
+6. **Receipt.** `tools/lean/proof-gate.sh research/nist_prime_cm_structure_20261203/lean/NistCMIdentities.lean`
+   gives PASS: 65 theorems, every one with an empty axiom list (`outputs/lean_receipt/`). Two corrupted
+   copies fail to build (`outputs/lean_negative_control.txt`).
+
+| theorem (namespace `NistCM.P192 … NistCM.P521`) | statement |
+|:--|:--|
+| `trace_identity` | n + t = p + 1 |
+| `frobenius_discriminant` | 4p = t² + f²·\|D_K\| |
+| `hasse_strict` | t² < 4p |
+| `dK_mod_four` | \|D_K\| mod 4 = 3 |
+| `dK_factorization`, `dK_factors_distinct`, `dK_factors_squarefree` | the listed primes multiply to \|D_K\|, distinct, exponent 1 |
+| `f_factorization` | listed factors of f_π multiply to f_π |
+| `twist_order_factorization`, `twist_factors_distinct` | factor list of p + 1 + t |
+| `n_minus_one_factorization`, `n_minus_one_factors_distinct` | factor list of n − 1 |
+| `pinned_identities` | the first, second, fourth and fifth rows with every number written as a literal (pcc statement binding) |
+
+## 5. Verification and controls
+
+<!-- TABLE:VERIFY -->
+
+- **Tamper tests** (`outputs/tamper_tests.json`). The Rust ECPP checker accepts an untouched
+  certificate. It rejects a corrupted t, s, a₄ or point, a broken chain, two strong pseudoprimes
+  (3215031751 and 3825123056546413051) and a composite claimed as a small prime. [pcc:unverified]
+- **Negative controls** (`outputs/negative_controls.txt`). Nine corrupted copies of the outputs were
+  fed to `nistcm verify`. Each is rejected with the expected reason:
+  - End set to "floor";
+  - a flipped D_K;
+  - a flipped Kronecker symbol;
+  - a changed Galois pattern;
+  - a changed Lenstra g;
+  - a changed Rédei rank;
+  - a non-minimal embedding degree;
+  - a dropped certificate.
+
+  The untouched copy is accepted.
+- **Detector controls.** The P-224 floor/crater control (§3.3) and the Rédei control (§3.4).
+- **Cross-version agreement.** PARI 2.19.1 through cypari2 (the superseded first pass) and gp 2.15.4
+  (this pass) give identical values for: D_K, f_π, End, the 4-rank, the minimal norm, all 24 Lenstra
+  invariants, the twist invariant and the embedding degrees, on all five curves.
+- **Agreement with earlier lab records.**
+  - P-224: `research/p224_hypothesis_ranking_20261008/run/cm_discriminant.json` has the same conductor 3
+    and the same D_K, with its largest factor marked "probable" there; it is certified here. That study
+    also placed P-224 on the crater.
+  - P-192: `research/split_prime_ecdlp_20261107/rationales/data/cl/structure_p192-139.json` has the same
+    D_K and h = 20328816342330880337248986744 with Sylow-2 subgroup (Z/2)³. This matches the class group
+    in §3.4 and the Rédei 4-rank 0.
+
+## 6. Corrections to earlier repository documents
+
+`docs/guides/P256_PROPERTIES.md` §2 was corrected in this PR:
+
+- **Before:** "|D| = 3 · 5 · 456597257999 · (216-bit composite)", with the class number "≈ √|D|·log|D|/π ≈ 2¹²⁵".
+- **Now:** the cofactor is 1428624589419343516204097 · 46523541035814968339936406074986559003387
+  (both certified), so f_π = 1 and End = O_K. h(O_K) has log₂ h ≈ 126.87, inside the GRH interval
+  [123.74, 131.54], and 16 | h. The section points here.
+
+`research/notes/cm-isogeny/RESEARCH_P256.md` keeps its history and gains a dated correction note with the same facts.
+
+## 7. Limitations
+
+- h(O_K) for P-384 and P-521 is known only as an estimate, a GRH interval and a genus-theoretic 2-power
+  divisor. Exact class groups at |D| ≈ 2^386 and 2^523 are beyond quadclassunit on this host. Exact
+  values for P-224 and P-256 are given only if their runs have finished (§3.4 states which).
+- Exact class groups are conditional on GRH. The Euler-product values are estimates.
+- The Galois patterns cover ℓ ≤ 23 plus the ramified ℓ < 100 (Φ_ℓ only for ℓ = 29, 31, 79).
+- Lean covers the arithmetic identities only (§4).
+- The research-kb catalog (MCP server and CLI) was not reachable in this session: no executable and no
+  catalog. Prior lab work was found by searching the repository for the exact D_K values (§5).
+
+## 8. Sources
+
+- FIPS 186-4 (2013), App. D.1.2; NIST SP 800-186 (2023) §3.2.1; ANSI X9.62-2005 A.3.3 (seed → b).
+- D. Kohel, *Endomorphism rings of elliptic curves over finite fields*, PhD thesis, Berkeley 1996
+  (volcanoes, levels).
+- M. Fouquet, F. Morain, "Isogeny volcanoes and the SEA algorithm", ANTS 2002.
+- H. W. Lenstra Jr., "Complex multiplication structure of elliptic curves", J. Number Theory 56 (1996).
+- H. Cohen, *A Course in Computational Algebraic Number Theory*, GTM 138: §5.3 (class number formula),
+  §5.4.2 (Buchmann–McCurley).
+- L. Rédei, "Arithmetischer Beweis des Satzes über die Anzahl der durch vier teilbaren Invarianten der
+  absoluten Klassengruppe im quadratischen Zahlkörper", J. reine angew. Math. 171 (1934).
+- Y. Lamzouri, X. Li, K. Soundararajan, "Conditional bounds for the least quadratic non-residue and
+  related problems", Math. Comp. 84 (2015); arXiv:1309.3595v3, Thm 1.5 and Cor 1.3.
+- E. Bach, "Explicit bounds for primality testing and related problems", Math. Comp. 55 (1990).
+- A. O. L. Atkin, F. Morain, "Elliptic curves and primality proving", Math. Comp. 61 (1993) (ECPP).
+- D. J. Bernstein, T. Lange, SafeCurves (CM-discriminant and twist entries, for comparison).
+- The PARI/GP manual: `quadclassunit`, `primecert`, `polmodular`, `elldivpol`.
+
+## 9. Reproduce
+
+```sh
+cd research/nist_prime_cm_structure_20261203
+(cd native && cargo build --release)
+native/target/release/nistcm params ../.. .          # parameters, OpenSSL cross-check, seeds
+gp -q -s 6G gp/run_cm_structure.gp                    # outputs/cm_structure.json, certs
+gp -q -s 4G gp/embedding.gp                           # outputs/embedding.json
+gp -q -s 4G gp/controls.gp; gp -q gp/volcano3.gp      # P-224 control and volcano
+native/target/release/nistcm verify . && native/target/release/nistcm tamper . && native/negative_controls.sh
+gp -q gp/lean_emit.gp && (cd ../.. && tools/lean/proof-gate.sh research/nist_prime_cm_structure_20261203/lean/NistCMIdentities.lean)
+echo 'NAME="P-224"; D=-9493061114565352281698673660738078664961855212656825491744070162387;' | cat - gp/classgroup.gp | gp -q -s 4G
+python -I plot.py && python -I report/build.py        # figures, REPORT.md, report/REPORT.pdf (venv: matplotlib, typst)
+```
