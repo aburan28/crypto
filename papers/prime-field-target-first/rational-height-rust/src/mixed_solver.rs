@@ -574,6 +574,36 @@ mod tests {
     }
 
     #[test]
+    fn separate_positive_three_leaf_control_replays_both_certificate_stages() {
+        let curve = fixture();
+        let base = factor_base::build(&curve, 6, 9, 1, &mut ArithmeticStats::default()).unwrap();
+        let target = curve.mul(2, curve.generator());
+        let outer = solve_mixed_stage(&curve, 6, 9, &base, target, 1, 10_000, 100_000).unwrap();
+        assert!(outer.extraction_complete && !outer.witnesses.is_empty());
+        let mut verified = 0;
+        for witness in &outer.witnesses {
+            let inner = crate::norm_solver::solve_two_leaf(
+                &curve,
+                6,
+                9,
+                &base,
+                witness.intermediate,
+                10_000,
+            )
+            .unwrap();
+            assert!(inner.zero_dimensional_pair.is_some(), "{inner:?}");
+            for pair in &inner.recovered_relations {
+                assert_eq!(curve.add(curve.add(pair[0], pair[1]), witness.leaf), target);
+                assert!(pair
+                    .iter()
+                    .all(|point| base.points.iter().any(|entry| entry.point == *point)));
+                verified += 1;
+            }
+        }
+        assert_eq!(verified, 2);
+    }
+
+    #[test]
     fn invalid_bounds_bases_and_partial_reduction_are_visible() {
         let curve = fixture();
         let base = factor_base::build(&curve, 6, 9, 1, &mut ArithmeticStats::default()).unwrap();

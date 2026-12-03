@@ -49,6 +49,16 @@ uses the sum of per-target row ranks for its necessary collection budget.
 Some small domains preserve full global rank; an efficient bounded-root
 solver remains the next algorithmic obligation. [pcc:unverified]
 
+The sequential Rust prototype isolates bounded integer intermediates by
+exact Sturm bisection, then uses the existing two-leaf norm solver. Its
+288-case frozen corpus misses all 46 nonempty three-leaf cases; a separate
+positive regression exercises both stages. A coefficient-minor proof
+excludes a sub-rho exponent for that fixed-base full-column prototype,
+without a linear-algebra lower-bound assumption. A separate exact
+81-column joint window is excluded by its support-norm bound. Larger
+joint modules and other extraction certificates remain open.
+[pcc:unverified]
+
 ## Reproduction
 
 From this directory, run:
@@ -58,6 +68,7 @@ From this directory, run:
     (cd rational-height-rust && cargo run --release --bin norm-lattice-audit)
     (cd rational-height-rust && cargo run --release --bin split-tree-audit)
     (cd rational-height-rust && cargo run --release --bin centered-domain-audit)
+    (cd rational-height-rust && cargo run --release --bin sequential-split-audit)
 
 The historical reference replay is also retained:
 

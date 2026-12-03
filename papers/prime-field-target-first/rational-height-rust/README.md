@@ -280,3 +280,79 @@ and [post-call](centered-domain-postcall-v2.txt) manifests are separate.
 Both qualifiers were copied and hashed before calls. Absolute executable
 paths identify this workspace's immutable copies; the source hashes permit
 replay from the corresponding repository revision. [pcc:unverified]
+
+## Sequential bounded-root solver
+
+```sh
+cargo run --release --bin sequential-split-audit > sequential-split-replay.txt
+```
+
+This prototype first splits R as Z+P3, with integer centered x(Z)=z in
+[-C,C] and rational-height x(P3)=u/v. Its nine-column cleared S3 lattice
+uses weights H²*C^i on z^i*u^j*v^(2-j), with exact determinant
+p^8*H^18*C^9. Exact LLL transforms, congruence membership, strict weighted
+l1 norms below p, and two nonzero opposite-variable resultants precede
+extraction. The highest unit monomial forces H²*C²<p for any ideal-power
+certificate in this outer class. A blocked preflight is not a no-relation
+statement. [pcc:unverified]
+
+The exact resultant in z has degree at most eight. The Sturm module removes
+repeated factors and bisects integer bins using half-integer boundaries,
+then checks each surviving integer against the original resultant. It
+does not scan [-C,C]. Zero and constant polynomials, half-integer roots,
+repeated roots, and incomplete work budgets are explicit. Its node count
+is O(d*log(C+1)) for degree d; rational arithmetic and observed bit sizes
+are counted separately. This is not a complete machine-cost claim.
+[pcc:unverified]
+
+For each z root, the prototype scans the primitive leaf fractions and
+checks actual points. It verifies Z=R-P3 before passing Z to the existing
+two-leaf norm solver. Every recovered ordered pair is exported, composed
+with P3, and verified again as a three-leaf sum. Fraction scans, inner
+grids, validation, cache queries, copies, and failures remain charged.
+No scalar is supplied to either stage. [pcc:unverified]
+
+The inner module has common weight H^4 and coefficient reduction modulo p
+of rank one. If H^8>=p, every two-by-two minor of two strict-norm vectors
+is a multiple of p with absolute value strictly below p, so all such
+vectors are rationally proportional. Its required finite resultant pair
+therefore needs H^8<p. For a fixed signed factor base of size M=2K, this
+forces M=O(p^(1/4)). A full-column collector succeeding with probability c
+on fresh uniform nonidentity targets needs at least
+c*K*(n-1)/M³=c*(n-1)/(2*M²)=Omega(sqrt(p)) attempted targets when n=Theta(p),
+even with a free perfect outer solver. This is a scoped prototype barrier;
+it assumes neither independent rows nor a linear-algebra lower bound.
+[pcc:unverified]
+
+A companion joint-window audit uses twelve S3 shifts in 81 columns with
+leaf blocks(2,2,2) and z-degree at most two. It verifies ranks 12 overall,
+11 on z² columns, and 12 on positive-z columns, plus an explicit normalized
+cancelling-vector witness. The unique z²-free line has both nonzero z and
+constant parts. Thus H^6*min(C²,C+1)>=p excludes every strict certificate
+in this particular row lattice, before LLL. In the tight toy case,
+p=1009,H=2,C=15 gives H^6*(C+1)=1024>1009. Larger joint windows are separate.
+[pcc:unverified]
+
+The 288-case corpus was fixed before calls: fields 101,509,1009; H=1,2,3;
+the same four centered bands; eight targets floor(i*n/9). Coordinate truth
+has 46 nonempty triple cases and 180 nonempty outer-pair cases. The solver
+recovers none: 232 cases are norm-class blocked and 56 obtain no strict
+polynomial from the returned reduced basis. No inner call occurs in this
+corpus. All small-window witnesses verify; the norm bound excludes the
+192 H=2,3 windows. There are no LLL or root-budget truncations.
+[pcc:unverified]
+
+A separate field-101,H=C=1,target2G regression exercises both stages and
+recovers (2G,-G,G) and (-G,2G,G), with intermediate G. It does not replace
+a failed corpus target. All 55 updated tests and warnings-denied Clippy
+pass. The historical two-leaf report remains byte-for-byte unchanged.
+No matched-rho speedup or complete random-target solver is established.
+[pcc:unverified]
+
+[Raw frozen output](sequential-split.txt), [build manifest](sequential-build.txt),
+[pre-call hashes](sequential-precall.txt), and
+[post-call receipt](sequential-postcall.txt) bind the runtime source preserved
+in commit 7e418e2576. A later test-only addition supplies the two-stage positive
+regression; the original manifest is preserved. The qualifier was copied and
+hashed before execution. Hidden bigint, allocator, and comparison work stays
+outside the named counters. [pcc:unverified]
