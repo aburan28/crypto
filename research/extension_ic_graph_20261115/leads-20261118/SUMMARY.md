@@ -264,3 +264,14 @@ All results are [pcc:unverified].
 - **End to end (post hoc):** 1.70e12 mean bitops (0.396 of the original baseline, 95% 0.378–0.415).
   - Distance to rho at w = 0 is now 0.0110 registered (0.0174 Karatsuba), from 0.0115. Lower bounds; §5a forbids ranking.
 - **Next levers:** relations are 64% and descent 29% of the end-to-end cost. The candidate checks (about 35% of relations on t0000 before this round) are the largest remaining relations stage [pcc:unverified].
+
+## Round 7 (2026-12-03): ladder, how each phase grows with l
+
+All results are [pcc:unverified].
+
+- [ladder/runs](ladder/runs/README.md): a frozen local size ladder on fresh public targets (drand nonce) at p = 383, 661, 1009 and 1511, 24 targets each, with the quadtab configuration. All 96 targets reached rank; PC passed. Amendment 1 reprices rho at each size's bit width.
+  - **Exponents in l:** relations 0.258 (95% 0.248–0.268), factor base 0.233, descent 0.034 (flat), front 0.273, total 0.126. All are below 1/3.
+  - **Linear algebra is 0.423 (0.367–0.481), the one phase above 1/3.** Post hoc: at p1511, two targets retried failing rank checks, which are 40% of that size's linear algebra. A single successful check grows as 0.369 (0.365–0.374), and about 0.32 once the mod-l width is removed.
+  - Distance to the (lower-bound) rho model: 0.204 at p383, 0.0455 at p661, 0.0157 at p1009 and 0.0068 at p1511. §5a forbids ranking.
+- [descent-scaling-dev](descent-scaling-dev/README.md): a dev exploration. Per residual, the descent's F_p work is constant across p and its acceptance shows no trend, so the descent is a large constant, not a growing term.
+- **Next levers toward the cube root:** predict a failing rank check before its three Lanczos attempts; cut the descent constant (acceptance per residual, early rejection of hopeless residuals). Round 8 (fqkara, Karatsuba field products) is frozen and running.
