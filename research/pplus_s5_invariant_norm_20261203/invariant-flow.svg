@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="690" viewBox="0 0 1200 690" role="img" aria-labelledby="title desc">
+  <title id="title">S5 invariant-norm admission flow</title>
+  <desc id="desc">The ordered Dickson pair quotient descends through swap symmetry to a quadratic unordered-pair representation. Explicit coordinates and factor enumeration stop, while a non-enumerative Dickson transfer circuit remains open.</desc>
+  <defs>
+    <style>
+      .bg { fill: #fbfcfe; } .title { font: 700 30px Inter, system-ui, sans-serif; fill: #172033; }
+      .sub { font: 16px Inter, system-ui, sans-serif; fill: #4b5568; }
+      .boxTitle { font: 700 19px Inter, system-ui, sans-serif; fill: #172033; }
+      .body { font: 15px Inter, system-ui, sans-serif; fill: #344054; }
+      .mono { font: 600 17px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #172033; }
+      .small { font: 13px Inter, system-ui, sans-serif; fill: #667085; }
+      .ordered { fill: #eef4ff; stroke: #2f6bd1; stroke-width: 2; }
+      .fixed { fill: #fff7e8; stroke: #d98715; stroke-width: 2; }
+      .stop { fill: #fff0ef; stroke: #bb2a1c; stroke-width: 2; }
+      .open { fill: #ecfdf3; stroke: #16834b; stroke-width: 2; stroke-dasharray: 9 6; }
+      .arrow { fill: none; stroke: #667085; stroke-width: 2.4; marker-end: url(#arrow); }
+      .openArrow { fill: none; stroke: #16834b; stroke-width: 2.4; stroke-dasharray: 8 6; marker-end: url(#greenArrow); }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#667085"/></marker>
+    <marker id="greenArrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#16834b"/></marker>
+  </defs>
+  <rect class="bg" width="1200" height="690"/>
+  <text class="title" x="60" y="58">Where the S5 invariant-norm route stops—and where it remains open</text>
+  <text class="sub" x="60" y="88">Exact structural certificate; no Prime31 target run; no universal circuit lower bound</text>
+  <rect class="ordered" x="60" y="145" width="275" height="150" rx="16"/>
+  <text class="boxTitle" x="86" y="181">Ordered pair quotient</text><text class="mono" x="86" y="218">Bₙ = Aₙ ⊗ Aₙ</text>
+  <text class="body" x="86" y="250">basis: eᵢ ⊗ eⱼ</text><text class="mono" x="86" y="278">dimension = n²</text>
+  <path class="arrow" d="M335 220 L435 220"/><text class="small" x="357" y="204">swap</text>
+  <rect class="fixed" x="435" y="125" width="330" height="190" rx="16"/>
+  <text class="boxTitle" x="461" y="161">Fixed subspace</text><text class="mono" x="461" y="198">Cₙ = Bₙˢʷᵃᵖ</text>
+  <text class="body" x="461" y="231">diagonal eᵢ ⊗ eᵢ</text><text class="body" x="461" y="257">symmetric eᵢ ⊗ eⱼ + eⱼ ⊗ eᵢ</text>
+  <text class="mono" x="461" y="291">U(n) = n(n+1)/2</text>
+  <path class="arrow" d="M765 220 L860 220"/><text class="small" x="785" y="204">exact count</text>
+  <rect class="stop" x="860" y="145" width="280" height="150" rx="16"/>
+  <text class="boxTitle" x="886" y="181">Explicit-state stop</text><text class="mono" x="886" y="218">U(2n) + n = 4U(n)</text>
+  <text class="body" x="886" y="250">coordinates: Θ(n²)</text><text class="body" x="886" y="277">factor emissions: Θ(n²)</text>
+  <path class="openArrow" d="M600 315 L600 405"/><text class="small" x="620" y="364">must bypass pair semantics</text>
+  <rect class="open" x="275" y="405" width="650" height="180" rx="16"/>
+  <text class="boxTitle" x="305" y="444">Open lead: non-enumerative Dickson transfer circuit</text>
+  <text class="body" x="305" y="481">Cyclic resultant / depth recurrence / renormalized straight-line program</text>
+  <text class="mono" x="305" y="520">required: state(2n), work(2n) ≤ ρ · current, fixed ρ &lt; 4</text>
+  <text class="body" x="305" y="551">plus exact zero, witness recovery, and checkable miss</text>
+  <text class="small" x="60" y="635">Closed: explicit invariant coordinates, unordered-factor enumeration, generic full-quotient substitution.</text>
+  <text class="small" x="60" y="660">Open: a special circuit for the single Dickson-substituted target norm. Standing: [pcc:unverified].</text>
+</svg>
