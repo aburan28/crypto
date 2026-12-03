@@ -89,6 +89,14 @@ pub const PACKET_LAYOUT_BUNDLE_SCHEMA: u32 = 1;
 pub const PACKET_TABLE_ORDER_PROJECTION_SCHEMA: u32 = 1;
 /// Wire schema for the joint group, layout, and table-order projection.
 pub const PACKET_TABLE_ORDER_BUNDLE_SCHEMA: u32 = 1;
+/// Wire schema for packet truth-table keys and assignment widths.
+pub const PACKET_TABLE_KEY_PROJECTION_SCHEMA: u32 = 1;
+/// Wire schema for the joint incidence-order and table-key projection.
+pub const PACKET_TABLE_KEY_BUNDLE_SCHEMA: u32 = 1;
+/// Wire schema for fixed-width packet-table value limbs.
+pub const PACKET_TABLE_VALUE_PROJECTION_SCHEMA: u32 = 1;
+/// Wire schema for the joint table-key and table-value projection.
+pub const PACKET_TABLE_VALUE_BUNDLE_SCHEMA: u32 = 1;
 
 /// Canonical projection of the row and column group selected for every parent
 /// edge. The header is projection schema, radix, edge count, left-group count,
@@ -327,6 +335,209 @@ pub fn packet_table_order_bundle_projection(
     values.extend(groups);
     values.extend(layout);
     values.extend(order);
+    Ok(values)
+}
+
+/// Canonical packet truth-table key and assignment-shape projection. The
+/// tuple array is flattened in native tuple order. Each fixed-width table
+/// record is tuple index, group, packet, incidence arity, and value count.
+/// Records must follow the producer's tuple/group/packet nested-loop order,
+/// and the value count must be exactly `2^arity`.
+pub fn packet_table_key_projection(
+    certificate: &Certificate,
+) -> std::result::Result<Vec<usize>, String> {
+    packet_table_order_bundle_projection(certificate)?;
+    let mode_count = certificate.modes.len();
+    let tuple_count = certificate.tuples.len();
+    let packet_count = certificate.packets.len();
+    let tuple_field_count = tuple_count
+        .checked_mul(mode_count)
+        .ok_or_else(|| "factorization packet table key length".to_string())?;
+    let table_count = tuple_count
+        .checked_mul(certificate.radix)
+        .and_then(|value| value.checked_mul(packet_count))
+        .ok_or_else(|| "factorization packet table key length".to_string())?;
+    let record_width = 5usize;
+    let record_field_count = table_count
+        .checked_mul(record_width)
+        .ok_or_else(|| "factorization packet table key length".to_string())?;
+    if tuple_count == 0
+        || certificate
+            .tuples
+            .iter()
+            .any(|tuple| tuple.len() != mode_count)
+        || certificate.entries.len() != table_count
+    {
+        return Err("factorization packet table key context".into());
+    }
+    let capacity = 9usize
+        .checked_add(tuple_field_count)
+        .and_then(|value| value.checked_add(record_field_count))
+        .ok_or_else(|| "factorization packet table key length".to_string())?;
+    let mut values = Vec::new();
+    values
+        .try_reserve_exact(capacity)
+        .map_err(|_| "factorization packet table key length".to_string())?;
+    values.extend([
+        PACKET_TABLE_KEY_PROJECTION_SCHEMA as usize,
+        mode_count,
+        tuple_count,
+        certificate.radix,
+        packet_count,
+        table_count,
+        tuple_field_count,
+        record_width,
+        record_field_count,
+    ]);
+    for tuple in &certificate.tuples {
+        values.extend_from_slice(tuple);
+    }
+    let tables_per_tuple = certificate
+        .radix
+        .checked_mul(packet_count)
+        .ok_or_else(|| "factorization packet table key length".to_string())?;
+    for (index, table) in certificate.entries.iter().enumerate() {
+        let tuple = index / tables_per_tuple;
+        let within_tuple = index % tables_per_tuple;
+        let group = within_tuple / packet_count;
+        let packet = within_tuple % packet_count;
+        if table.beta != certificate.tuples[tuple] || table.group != group || table.packet != packet
+        {
+            return Err("factorization packet table key order".into());
+        }
+        let arity =
+            certificate.packets[packet]
+                .iter()
+                .flatten()
+                .try_fold(0usize, |count, &edge| {
+                    count
+                        .checked_add(usize::from(certificate.left_groups[edge] == group))
+                        .and_then(|value| {
+                            value.checked_add(usize::from(certificate.right_groups[edge] == group))
+                        })
+                        .ok_or_else(|| "factorization packet table key arity".to_string())
+                })?;
+        let value_count = 1usize
+            .checked_shl(
+                u32::try_from(arity)
+                    .map_err(|_| "factorization packet table key arity".to_string())?,
+            )
+            .ok_or_else(|| "factorization packet table key arity".to_string())?;
+        if table.values.len() != value_count {
+            return Err("factorization packet table key shape".into());
+        }
+        values.extend([tuple, group, packet, arity, value_count]);
+    }
+    if values.len() != capacity {
+        return Err("factorization packet table key coverage".into());
+    }
+    Ok(values)
+}
+
+/// Joint canonical projection of the authenticated packet incidence order and
+/// the complete native table-key/mask domain.
+pub fn packet_table_key_bundle_projection(
+    certificate: &Certificate,
+) -> std::result::Result<Vec<usize>, String> {
+    let order = packet_table_order_bundle_projection(certificate)?;
+    let keys = packet_table_key_projection(certificate)?;
+    let capacity = 2usize
+        .checked_add(order.len())
+        .and_then(|value| value.checked_add(keys.len()))
+        .ok_or_else(|| "factorization packet table key bundle length".to_string())?;
+    let mut values = Vec::new();
+    values
+        .try_reserve_exact(capacity)
+        .map_err(|_| "factorization packet table key bundle length".to_string())?;
+    values.extend([PACKET_TABLE_KEY_BUNDLE_SCHEMA as usize, order.len()]);
+    values.extend(order);
+    values.extend(keys);
+    Ok(values)
+}
+
+/// Canonical packet truth-table values in table/mask/coordinate order. Every
+/// ring coordinate is represented by exactly `ceil(precision/32)` little-
+/// endian 32-bit limbs, so the projection is lossless beyond native word size.
+pub fn packet_table_value_projection(
+    certificate: &Certificate,
+) -> std::result::Result<Vec<usize>, String> {
+    packet_table_key_projection(certificate)?;
+    if certificate.degree == 0 || certificate.precision == 0 {
+        return Err("factorization packet table value context".into());
+    }
+    let limb_count = certificate
+        .precision
+        .checked_add(31)
+        .ok_or_else(|| "factorization packet table value length".to_string())?
+        / 32;
+    let value_count = certificate.entries.iter().try_fold(0usize, |sum, table| {
+        sum.checked_add(table.values.len())
+            .ok_or_else(|| "factorization packet table value length".to_string())
+    })?;
+    let coordinate_count = value_count
+        .checked_mul(certificate.degree)
+        .ok_or_else(|| "factorization packet table value length".to_string())?;
+    let limb_field_count = coordinate_count
+        .checked_mul(limb_count)
+        .ok_or_else(|| "factorization packet table value length".to_string())?;
+    let capacity = 8usize
+        .checked_add(limb_field_count)
+        .ok_or_else(|| "factorization packet table value length".to_string())?;
+    let mut values = Vec::new();
+    values
+        .try_reserve_exact(capacity)
+        .map_err(|_| "factorization packet table value length".to_string())?;
+    values.extend([
+        PACKET_TABLE_VALUE_PROJECTION_SCHEMA as usize,
+        certificate.degree,
+        certificate.precision,
+        limb_count,
+        certificate.entries.len(),
+        value_count,
+        coordinate_count,
+        limb_field_count,
+    ]);
+    let modulus = BigUint::one() << certificate.precision;
+    for value in certificate.entries.iter().flat_map(|table| &table.values) {
+        if value.0.len() != certificate.degree {
+            return Err("factorization packet table value degree".into());
+        }
+        for coordinate in &value.0 {
+            if coordinate >= &modulus {
+                return Err("factorization packet table value canonicality".into());
+            }
+            let limbs = coordinate.to_u32_digits();
+            if limbs.len() > limb_count {
+                return Err("factorization packet table value canonicality".into());
+            }
+            values.extend(limbs.iter().map(|&limb| limb as usize));
+            values.resize(values.len() + limb_count - limbs.len(), 0);
+        }
+    }
+    if values.len() != capacity {
+        return Err("factorization packet table value coverage".into());
+    }
+    Ok(values)
+}
+
+/// Joint canonical projection of the complete table key/mask domain and every
+/// packet entry value coordinate.
+pub fn packet_table_value_bundle_projection(
+    certificate: &Certificate,
+) -> std::result::Result<Vec<usize>, String> {
+    let keys = packet_table_key_bundle_projection(certificate)?;
+    let table_values = packet_table_value_projection(certificate)?;
+    let capacity = 2usize
+        .checked_add(keys.len())
+        .and_then(|value| value.checked_add(table_values.len()))
+        .ok_or_else(|| "factorization packet table value bundle length".to_string())?;
+    let mut values = Vec::new();
+    values
+        .try_reserve_exact(capacity)
+        .map_err(|_| "factorization packet table value bundle length".to_string())?;
+    values.extend([PACKET_TABLE_VALUE_BUNDLE_SCHEMA as usize, keys.len()]);
+    values.extend(keys);
+    values.extend(table_values);
     Ok(values)
 }
 
