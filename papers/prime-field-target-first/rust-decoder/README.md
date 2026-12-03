@@ -17,6 +17,8 @@ cargo run --release -- tag-solve 42 35
 cargo run --release -- cost-controls
 cargo run --release -- height-audit
 cargo run --release -- height-cost-controls
+cargo run --release -- coverage-audit
+cargo run --release -- coverage-length-audit
 ```
 
 The command-line fixture is the curve `y² = x³ + 6x + 9` over F_101, with
@@ -187,3 +189,43 @@ the same rho reference. The legacy cost report reproduces byte-for-byte.
 Wide-band density amplification remains open. [pcc:unverified]
 
 [Probe-height audit](height-audit.txt) · [Certified-height cost controls](height-cost-controls.txt)
+
+## Actual residual coverage
+
+`coverage-audit` checks the scalar sumsets searched by the implemented
+decoder. A compatible pair can recover the target even when both reported
+intervals are false. Consequently, true-hint frequency alone is not a
+necessary recovery probability. The evaluator computes the exact compatible
+pair count, row and column degree moments, and a neutral control accepting
+every scalar while reporting the identical interval. Known scalars stay
+inside this exhaustive evaluator. [pcc:unverified]
+
+The corpus fixes three original control curves, all six public guard probes,
+eight targets floor(i*n/9), and a public lattice multiplier floor(sqrt(n)).
+At the original length ceil(n^(5/6)), all 144 cases have a residual sumset
+equal to the whole subgroup. Accepted and unconditional intervals both
+recover with probability one per pair. This is finite table saturation.
+It does not demonstrate useful interval bias. [pcc:unverified]
+
+After retaining that result, a recorded amendment fixes shorter lengths
+ceil(n^(2/3)) and ceil(sqrt(n)), preserving all other parameters.
+`coverage-length-audit` retains all 288 cases. None has full residual
+coverage; accepted-pair probability is above the neutral probability in
+127 cases and below it in 161. These are descriptive finite counts, with
+no solver-cost or asymptotic advantage inferred. Fractions, support counts,
+and named evaluator counters are retained exactly. The evaluator deliberately caps
+the subgroup order at 4096 and costs O(n²) comparisons per case.
+[pcc:unverified]
+
+The manuscript proves that recovery requires accepted scalars inside larger
+cyclic intervals around the reported interval start. One common expanded
+support works for every basis satisfying the decoder's balance certificate.
+Thus the fixed-guard, fresh-uniform-shift query bound includes false hints,
+adaptive balanced bases, failed rounds, and budget exhaustion. For thin
+determinant bands with B*sqrt(mu)=n^(o(1)) and interval length n^(5/6),
+constant-success recovery needs n^(7/12-o(1)) expected queries. The native
+wide-band/high-height parameters do not satisfy that hypothesis. The code's
+reproducible PRNG runs are finite controls; the probability theorem assumes
+independent uniform shifts. [pcc:unverified]
+
+[Original coverage](coverage-audit.txt) · [Shorter interval controls](coverage-length-audit.txt)

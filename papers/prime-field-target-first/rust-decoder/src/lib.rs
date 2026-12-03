@@ -3,6 +3,7 @@
 //! Guards receive points. The exhaustive evaluator alone uses known logarithms.
 //! Work counters measure logical calls and list entries, with retries accumulated.
 
+pub mod coverage;
 pub mod curve;
 pub mod determinant;
 pub mod guard;

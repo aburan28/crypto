@@ -853,6 +853,258 @@ no exclusion for it. A height certificate changes
 which cases are being tested; it supplies no
 interval-density or solving-cost guarantee.
 
+\subsection*{Actual residual coverage, including false hints}
+
+The interval decoder searches a superset of each hinted rectangle.
+It can therefore recover a target even when both hints are false.
+True-hint frequency alone is not a necessary success probability.
+We now analyze the actual residual sets in the Rust implementation.
+These statements concern the direct discrete-log decoder; it constructs
+no relation matrix and has no subsequent sparse linear algebra.
+
+Fix a lattice basis
+\[
+ \mathcal B=\begin{pmatrix}a&b\\c&d\end{pmatrix},\qquad
+ ad-bc=n,\qquad c\equiv qa,\quad d\equiv qb\pmod n,
+ \quad q\ne0\pmod n.
+\]
+Let the fixed guard accept scalar set \(S\subseteq\mathbb Z_n\)
+and always report the same cyclic interval starting at \(\alpha\),
+of length \(L\). Write \(h=|S|\),
+\[
+ \begin{gathered}
+ V=\begin{pmatrix}d&-b\\-c&a\end{pmatrix},\qquad
+ M=\max(|d|+|b|,|c|+|a|),\\
+ t=\left\lceil\frac{M(L-1)}n\right\rceil,\qquad
+ J=\{-t,\ldots,t+2\},\qquad R=2t+3.
+ \end{gathered}
+\tag{27}
+\]
+For canonical \(z\in\{0,\ldots,n-1\}\), define
+\[
+ \beta_j(z)=a\left\lfloor\frac{V_{0j}z}n\right\rfloor
+          +b\left\lfloor\frac{V_{1j}z}n\right\rfloor\pmod n,
+ \qquad C=\{ai+bj\bmod n:i,j\in J\}.
+\tag{28}
+\]
+For target scalar \(u\), and accepted scalars \(v,w\), put
+\[
+ z_0=\alpha-v+u\pmod n,\qquad
+ z_1=\alpha-w+qu\pmod n,
+\]
+using canonical representatives, and set
+\[
+ K_u(v,w)=1_C\bigl(u-\beta_0(z_0)-\beta_1(z_1)\bigr).
+\tag{29}
+\]
+
+\begin{theorem}[Exact residual-pair recovery]\label{thm:residual-pairs}
+Provided its lists fit the budgets, the implemented decoder with one
+hint per side recovers \(u\) if and only if \(K_u(v,w)=1\).
+For \(h>0\), define
+\[
+ \theta=\frac1{h^2}\sum_{v,w\in S}K_u(v,w),\quad
+ r_2=\frac1{h^3}\sum_{v\in S}\Bigl(\sum_{w\in S}K_u(v,w)\Bigr)^2,
+ \quad
+ c_2=\frac1{h^3}\sum_{w\in S}\Bigl(\sum_{v\in S}K_u(v,w)\Bigr)^2.
+\]
+Under independent uniform shifts, with \(b_*\) accepted hints per
+side, the actual round-success probability \(q_{b_*}\) satisfies,
+when \(\theta>0\),
+\[
+ \frac{(b_*^2\theta)^2}
+ {b_*^2\theta+b_*^2(b_*-1)(r_2+c_2)
+              +b_*^2(b_*-1)^2\theta^2}
+ \le q_{b_*}\le\min(1,b_*^2\theta).
+\tag{30}
+\]
+If \(\theta=0\), success is impossible for this basis.
+\end{theorem}
+\begin{proof}
+The actual left candidate scalars are
+\(\beta_0(z_0)+aJ\), and the right scalars are
+\(\beta_1(z_1)+bJ\). Their sum contains \(u\) exactly
+when (29) holds. The subgroup has order \(n\), so equality
+of these point sums is equivalent to the scalar congruence.
+Sorting, deduplication, and early return preserve existence.
+
+Rejection sampling from uniform group inputs makes each accepted
+scalar uniform on \(S\), independently between calls. Let \(Z\)
+count compatible pairs across the two lists. Then
+\(\mathbb EZ=b_*^2\theta\). Ordered pairs of edges either
+coincide, share their left sample index, share their right sample index,
+or have distinct sample indices on both sides. Their expectations
+give precisely the denominator of (30) as \(\mathbb EZ^2\).
+Cauchy--Schwarz yields
+\(\Pr(Z>0)\ge(\mathbb EZ)^2/\mathbb EZ^2\), and the
+union bound gives the upper bound.
+\end{proof}
+
+For a finite neutral control, replace \(S\) by all of
+\(\mathbb Z_n\) in (29). Its probability \(\theta_0\)
+is computed from all \(n^2\) pairs. Neither
+\(|C|/n\) nor \((L/n)^2\) is an exact substitute:
+the floor maps in (28) need not be uniform.
+If \(C=\mathbb Z_n\), both probabilities equal one
+for every nonempty \(S\). Complete recovery in such a
+small example supplies no evidence of interval bias.
+
+For fixed-basis independent restarts, require \(h,\theta>0\),
+\(b_*\ge1\), and complete trials without budget or allocation aborts.
+Suppose a query costs at
+least \(c_g\) and construction of one left entry costs at least
+\(c_\ell\), in a common work unit. The decoder fills both
+hint lists and constructs all \(b_*R\) left entries before
+searching the right list. Thus
+\[
+ \mathbb ET_{\rm round}\ge
+ b_*\left(\frac{2c_gn}h+c_\ell R\right),\qquad
+ \mathbb ET_{\rm recovery}\ge
+ \frac{2c_gn/h+c_\ell R}{\sqrt\theta}.
+\tag{31}
+\]
+Indeed renewal accounting gives
+\(\mathbb ET_{\rm recovery}=\mathbb ET_{\rm round}/q_{b_*}\),
+even when trial cost and success correlate; now use (30) and
+\(b_*/\min(1,b_*^2\theta)\ge1/\sqrt\theta\).
+Setup, failed rounds, and right-list arithmetic cannot decrease
+this bound. An entry charge counts actual construction work;
+it is not an assumed positive number of field multiplications
+for scalar zero. Empty acceptance or zero recovery probability
+cannot be repaired by restarting the same experiment.
+
+\begin{theorem}[Necessary expanded support for actual recovery]\label{thm:expanded-support}
+For a compatible pair in (29), the accepted scalars necessarily
+lie in the cyclic intervals centered at \(\alpha\) with radii
+\[
+ M_0=(|a|+|b|)(t+2),\qquad
+ M_1=(|c|+|d|)(t+2).
+\tag{32}
+\]
+Each interval has length \(\min(n,2M_j+1)\).
+If their acceptance counts are \(s_0,s_1\), then
+\(\theta\le s_0s_1/h^2\).
+
+There is also a bound allowing adaptive changes of balanced bases.
+Require every chosen basis to satisfy \(M^2\le64n\), as in
+the implementation. Put
+\[
+ V_* =\lfloor\sqrt{64n}\rfloor,\quad
+ t_* =\left\lceil V_*(L-1)/n\right\rceil,\quad
+ U_*=2V_*(t_*+2),
+\]
+and let \(S^*\) be the guard's accepted scalars in the fixed
+cyclic interval centered at \(\alpha\) of radius \(U_*\).
+For a procedure recovering through these residual tables,
+using a fixed guard and fresh conditionally uniform shifts,
+\[
+ \Pr(\text{recovery})\le\frac{|S^*|}{n}\,\mathbb E N_Q,
+ \qquad
+ |I^*|\le\min\{n,256(L-1)+96\sqrt n+1\}.
+\tag{33}
+\]
+Here \(N_Q\) counts every query, including those in aborted rounds.
+\end{theorem}
+\begin{proof}
+Let \(f\) be the sum of the separately rounded vectors
+\(\lfloor V_{\cdot0}z_0/n\rfloor\) and
+\(\lfloor V_{\cdot1}z_1/n\rfloor\).
+For some \(\varepsilon\in[0,2)^2\),
+\(f=\mathcal B^{-1}(z_0,z_1)^t-\varepsilon\).
+A recovered pair has an integer lattice point
+\(W=\mathcal B(f+(i,j)^t)\), with \(i,j\in J\),
+whose coordinates are congruent to \((u,qu)\) modulo \(n\).
+Therefore
+\[
+ W-(z_0,z_1)^t=\mathcal B((i,j)^t-\varepsilon),\quad
+ v-\alpha\equiv W_0-z_0,\quad
+ w-\alpha\equiv W_1-z_1\pmod n.
+\]
+Both residual coordinates have absolute value at most \(t+2\).
+Taking the two row norms proves (32), including wrapped starts.
+Every compatible edge lies in these two supports, proving the
+bound on \(\theta\). The center is the interval's start
+\(\alpha\), not its midpoint.
+
+The balance certificate implies \(M\le V_*\),
+\(t\le t_*\), and each forward row norm is at most \(2V_*\).
+Thus both intervals in (32) lie in the single fixed interval
+of radius \(U_*\). Moreover
+\(U_*\le128(L-1)+48\sqrt n\), which gives its stated length.
+Recovery requires at least one query in \(S^*\).
+The decision to issue a query precedes drawing its fresh shift.
+Conditioned on every earlier transcript, a fresh uniform shift
+makes the next queried scalar uniform on \(\mathbb Z_n\),
+regardless of the chosen basis or known target multiplier.
+Summing these conditional hit probabilities through the stopping
+time gives expected hit count \(|S^*|\mathbb E N_Q/n\).
+Recovery probability is at most this count, proving (33).
+\end{proof}
+
+In particular, specialize to the fixed determinant-band guard
+\(D_{m,T}\in J_0\), \(|J_0|=B\), with
+\(m\in\mathbb Z_n^\times\setminus\{1\}\).
+Let \(n=\Theta(p)\),
+\(L=n^{\beta+o(1)}\), \(1/2\le\beta\le1\), and
+\(B\sqrt{\mu_n(m)}=n^{o(1)}\), with \(m\ne1\bmod n\).
+Theorem~\ref{thm:probe-height} applies to \(I^*\), whose
+length is \(n^{\beta+o(1)}\), and gives
+\(|S^*|\le n^{\beta/2+o(1)}\).
+Constant-success recovery through these tables therefore requires
+\[
+             \mathbb E N_Q\ge n^{1-\beta/2-o(1)}.
+\tag{34}
+\]
+At \(\beta=5/6\), this is \(n^{7/12-o(1)}\), including
+false hints and failed searches. The result uses a fixed guard,
+genuine uniform shifts, and the stated basis certificate.
+It is not a lower bound for arbitrary native-coordinate
+algorithms, changing target-dependent guards, or biased samplers.
+The native wide-band, high-height controls still fail its
+thin-band hypothesis.
+
+The neutral control also gives a quantitative target for a new guard.
+Continue to require \(M^2\le64n\).
+For unconditional acceptance, every pair of scalars in the reported
+interval gives compatible true coordinate hints. To check this directly,
+write their offsets as \(e\in\{0,\ldots,L-1\}^2\). The integer
+vector \(z+e\) lies in the lattice, and its residual relative to
+the separately rounded inverse starts is
+\(\mathcal B^{-1}e+\varepsilon\),
+\(\varepsilon\in[0,2)^2\). Its coordinates lie in \(J\).
+Therefore
+\[
+ (L/n)^2\le\theta_0\le(|I^*|/n)^2.
+\tag{35}
+\]
+For balanced bases and \(L\ge\sqrt n\), this says
+\(\theta_0=\Theta((L/n)^2)\), with absolute constants;
+finite saturation is compatible with these bounds.
+Also \(M\ge\sqrt n\), since \(n=\det V\le M^2\),
+so \(R\ge2(L-1)/\sqrt n+3\).
+Equation (31), with unit charge per constructed entry, now shows
+that fixed-basis recovery work \(O(n^{1/2-\epsilon})\)
+requires
+\(\theta/\theta_0=\Omega(n^{2\epsilon})\).
+At \(L=n^{5/6+o(1)}\), this requires
+\(\theta\ge n^{-1/3+2\epsilon-o(1)}\).
+Such pair-coverage amplification is necessary in this model;
+it does not suffice to bound setup, query cost, or other solving work.
+
+The Rust command \texttt{coverage-audit} retains exact accepted-pair
+and unconditional-interval counts on three fixed toy curves, six
+public guard probes, and eight fixed targets. All 144 original-length
+cases have \(C=\mathbb Z_n\), hence \(\theta=\theta_0=1\).
+A recorded amendment tests lengths \(\lceil n^{2/3}\rceil\) and
+\(\lceil\sqrt n\rceil\) with the same remaining parameters.
+All 288 shorter-length cases avoid full coverage; 127 have
+\(\theta>\theta_0\) and 161 have \(\theta<\theta_0\).
+These descriptive controls measure finite sumsets, not a speedup.
+The evaluator checks its pair predicate against the actual
+point-only decoder, including recoveries from two false hints.
+Its scalar access and quadratic enumeration belong to the
+exhaustive audit, not to a claimed attack.
+
 \begin{thebibliography}{9}
 \bibitem{silverman}
 J. H. Silverman, \emph{The Arithmetic of Elliptic Curves},

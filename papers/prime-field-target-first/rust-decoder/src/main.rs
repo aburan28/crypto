@@ -1,10 +1,11 @@
+use interval_hint_decoder::coverage::audit_fixed_interval_coverage;
 use interval_hint_decoder::curve::{field_multiplication_count, Curve, Point};
 use interval_hint_decoder::determinant::DeterminantGuard;
-use interval_hint_decoder::guard::{audit_guard, CoordinateGuard};
+use interval_hint_decoder::guard::{audit_guard, CoordinateGuard, HintGuard};
 use interval_hint_decoder::holdout;
-use interval_hint_decoder::lattice::{high_height_probes, probe_relation};
+use interval_hint_decoder::lattice::{high_height_probes, probe_relation, Basis};
 use interval_hint_decoder::rho::{self, RhoConfig};
-use interval_hint_decoder::{control_curve, decode, DecodeConfig, WorkStats};
+use interval_hint_decoder::{control_curve, decode, DecodeConfig, Interval, WorkStats};
 
 fn number(text: &str) -> Result<u64, String> {
     text.parse()
@@ -124,6 +125,112 @@ fn height_audit() -> Result<(), String> {
         }
     }
     println!("control_curves=4 catalog_entries_per_curve=6 anchor_scalar=1 band=ceil_p_to_two_thirds interval=ceil_n_to_five_sixths high_probes=floor_sqrt_n,floor_sqrt_n_plus_1,twice_floor_sqrt_n_minus_1");
+    Ok(())
+}
+
+fn coverage_audit(shorter_intervals: bool) -> Result<(), String> {
+    let controls = [
+        control_curve(),
+        Curve::new(509, 2, 10, 479, Point::Affine { x: 3, y: 68 })?,
+        Curve::new(1009, 4, 10, 1069, Point::Affine { x: 0, y: 162 })?,
+    ];
+    println!("scope=exhaustive_scalar_evaluator solver_benchmark=false shifts_model=ideal_independent_uniform baseline=unconditional_fixed_interval target_catalog=floor_i_n_over_9");
+    println!("columns length_catalog field order guard_multiplier lattice_multiplier target band length accepted true_hints compatible_pairs accepted_pairs neutral_compatible_pairs neutral_pairs row_degree_square_sum column_degree_square_sum residual_count residual_sumset_size expanded_left_length expanded_right_length accepted_expanded_left accepted_expanded_right base_evaluations accepted_pair_tests neutral_pair_tests residual_pair_tests");
+    let mut cases = 0;
+    let mut higher = 0;
+    let mut equal = 0;
+    let mut saturated = 0;
+    for curve in controls {
+        let prime = curve.field_modulus();
+        let order = curve.order();
+        let (band, native_length) = determinant_parameters(curve)?;
+        let high = high_height_probes(order)?;
+        let probes = [2, order / 3, order / 2, high[0], high[1], high[2]];
+        let lattice_multiplier = order.isqrt();
+        let (basis, reductions) = Basis::reduce(order, lattice_multiplier)?;
+        let [[a, c], [b, d]] = basis.columns;
+        let row_sum = (d.abs() + b.abs()).max(c.abs() + a.abs());
+        if row_sum * row_sum > 64 * i128::from(order) {
+            return Err("public coverage basis fails the decoder admission condition".into());
+        }
+        let lengths = if shorter_intervals {
+            vec![
+                (
+                    "two_thirds",
+                    ceil_root(u128::from(order) * u128::from(order), 3),
+                ),
+                ("square_root", ceil_root(u128::from(order), 2)),
+            ]
+        } else {
+            vec![("native", native_length)]
+        };
+        for (length_catalog, length) in lengths {
+            let interval = Interval {
+                start: (1 + order - length / 2) % order,
+                length,
+            };
+            println!("basis field={prime} multiplier={lattice_multiplier} columns={:?} reductions={reductions}", basis.columns);
+            for multiplier in probes {
+                let setup_started = field_multiplication_count();
+                let mut setup = WorkStats::default();
+                let mut guard =
+                    DeterminantGuard::new(curve, multiplier, 1, band, length, &mut setup)?;
+                let setup_muls = field_multiplication_count() - setup_started;
+                let evaluation_started = field_multiplication_count();
+                let mut accepted = Vec::new();
+                let mut true_hints = 0;
+                let mut work = WorkStats::default();
+                for scalar in 0..order {
+                    let point = curve.mul(scalar, curve.generator());
+                    work.guard_queries += 1;
+                    if let Some(reported) = guard.hint(&curve, point, &mut work) {
+                        if reported != interval {
+                            return Err("coverage requires a single fixed guard interval".into());
+                        }
+                        accepted.push(scalar);
+                        true_hints += u64::from(interval.contains(scalar, order));
+                    }
+                }
+                if work.guard_tag_errors != 0 {
+                    return Err("coverage guard evaluation failed".into());
+                }
+                let evaluation_muls = field_multiplication_count() - evaluation_started;
+                println!("catalog length_catalog={length_catalog} field={prime} multiplier={multiplier} queries={} setup_field_muls={setup_muls} exhaustive_generation_and_guard_field_muls={evaluation_muls} tag_errors={}", work.guard_queries, work.guard_tag_errors);
+                for index in 1..=8 {
+                    let target = index * order / 9;
+                    let report = audit_fixed_interval_coverage(
+                        &basis,
+                        lattice_multiplier,
+                        target,
+                        &accepted,
+                        interval,
+                    )?;
+                    let denominator = report.accepted * report.accepted;
+                    let neutral_denominator = order * order;
+                    if denominator != 0 {
+                        let left =
+                            u128::from(report.compatible_pairs) * u128::from(neutral_denominator);
+                        let right =
+                            u128::from(report.neutral_compatible_pairs) * u128::from(denominator);
+                        higher += u64::from(left > right);
+                        equal += u64::from(left == right);
+                    }
+                    saturated += u64::from(report.residual_sumset_size == order);
+                    cases += 1;
+                    println!("case {length_catalog} {prime} {order} {multiplier} {lattice_multiplier} {target} {band} {length} {} {true_hints} {} {denominator} {} {neutral_denominator} {} {} {} {} {} {} {} {} {} {} {} {}",
+                    report.accepted, report.compatible_pairs, report.neutral_compatible_pairs,
+                    report.row_degree_square_sum, report.column_degree_square_sum,
+                    report.residual_count, report.residual_sumset_size,
+                    report.expanded_left_length, report.expanded_right_length,
+                    report.accepted_expanded_left, report.accepted_expanded_right,
+                    report.base_evaluations, report.accepted_pair_tests,
+                    report.neutral_pair_tests, report.residual_pair_tests,
+                );
+                }
+            }
+        }
+    }
+    println!("summary cases={cases} accepted_pair_probability_above_neutral={higher} equal_to_neutral={equal} saturated_residual_sumsets={saturated}");
     Ok(())
 }
 
@@ -339,6 +446,8 @@ fn run() -> Result<(), String> {
         Some("height-audit") if args.len() == 1 => height_audit()?,
         Some("cost-controls") if args.len() == 1 => cost_controls(false)?,
         Some("height-cost-controls") if args.len() == 1 => cost_controls(true)?,
+        Some("coverage-audit") if args.len() == 1 => coverage_audit(false)?,
+        Some("coverage-length-audit") if args.len() == 1 => coverage_audit(true)?,
         Some("tag-solve") if args.len() == 3 => {
             let target = Point::Affine { x: number(&args[1])?, y: number(&args[2])? };
             let (band, length) = determinant_parameters(curve)?;
@@ -371,7 +480,7 @@ fn run() -> Result<(), String> {
         }
         _ => {
             return Err(
-                "usage: interval-hint-decoder self-check | audit | tag-audit | height-audit | cost-controls | height-cost-controls | solve X Y | solve infinity | tag-solve X Y"
+                "usage: interval-hint-decoder self-check | audit | tag-audit | height-audit | cost-controls | height-cost-controls | coverage-audit | coverage-length-audit | solve X Y | solve infinity | tag-solve X Y"
                     .into(),
             )
         }

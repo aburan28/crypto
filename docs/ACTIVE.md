@@ -28,6 +28,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Audit native interval-guard costs, rational probe heights, and certified-height controls (Codex, completed 2026-12-03, branch codex/rust-guard-holdout, PR #6680). Both 96-case catalogs favor the rho reference by field-helper count. The manuscript also excludes subpolynomial band width times rational probe height. The wide-band/high-height construction remains open. [pcc:unverified]
 
+- [x] Audit actual residual-table coverage of determinant hints, including recovery from false hints (Codex, completed 2026-12-03, branch codex/rust-guard-holdout, PR #6680). All 144 original-length controls saturate the subgroup; 288 shorter-length controls retain exact pair counts. The written bound covers false hints and adaptive balanced bases for a fixed guard. A polynomial recovery improvement requires polynomial amplification of pair coverage over the neutral control in the fixed-basis restart model. [pcc:unverified]
+
 - [ ] Continue the landed PKM Gröbner speedup with a frozen, source-pinned end-to-end follow-up that reduces complete candidate cost while preserving exact recovery and retained controls (Codex, started 2026-12-03, tracking-only PR #6673 merged prematurely; implementation branch codex/pkm-groebner-e2e-impl-20261203, draft PR #6675).
 
 - [ ] Decode prepared binary point output as a group sum (Codex, started 2026-12-03, branch codex/ecdlp-point-record-20261203) PR #6669.
