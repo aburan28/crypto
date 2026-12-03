@@ -21,4 +21,8 @@ Set g = 2(58w²+3w)size(N−2)+203w²+360w+23, m=1+2w, a=size(7w+4+g). The point
 
 ## Validation
 
-The concatenated scratch assembly passed Lean with only propext, Classical.choice and Quot.sound. Integrated module build and full frozen proof gate are pending. The parent 2978-theorem audit excludes this batch. No trust or limit changes are intended.
+Focused integrated build passed (9745 jobs); all 22 added declarations passed the separate standard-axiom check. All 186 tracked source modules built (185 registered builds and one private module). The resumed axiom audit completed 3000 checks across 2999 unique theorem names, with zero failing checks and zero trusted exceptions. The parent inventory had 2978 names; this adds 16 named theorems and 5 generated equations, with no removals.
+
+The original proof-gate shell was interrupted. Completed batches were preserved; remaining modules ran through the same AuditAxioms.lean with matching frozen source and dependency hashes. One generated ECDLP.L114.evHom.congr_simp name appears in two successful batches; both raw checks are retained. This is a completed resumed audit, not a successful exit receipt for the interrupted shell. The receipt records the source, log archive and provenance. No proof-limit, trust or source changes were needed. Hosted CI is separate.
+
+The later accepted-counter assembly probe and Python lead controls are outside this source snapshot and audit.

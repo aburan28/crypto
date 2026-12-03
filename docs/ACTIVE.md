@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Integrate and audit clean machine output and explicit point-runtime costs (Codex, 2026-12-03, branch codex/ecdlp-machine-point-20261203; stacked on #6701; scratch checks passed, integrated audit pending).
+- [x] Integrate and audit clean machine output and explicit point-runtime costs (Codex, 2026-12-03, PR #6710; stacked on #6701; 186 source modules, completed resumed audit: 2999 unique names / 3000 checks, zero failures or trusted exceptions; original shell interruption documented; hosted checks separate).
 
 - [x] Audit and publish the flat-input Boolean runtime executor (Codex, 2026-12-03, PR #6701, branch codex/ecdlp-flat-runtime-20261203; stacked on #6692; full local proof gate passed; hosted checks separate).
 
