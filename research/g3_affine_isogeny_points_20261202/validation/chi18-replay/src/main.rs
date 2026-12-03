@@ -1214,6 +1214,7 @@ struct Cfg {
     keymode: KeyMode,
     perturb: bool,
     second_formula: bool,
+    z8_all: bool, // also evaluate with all four primitive 8th roots in the same tower and count disagreements
 }
 
 struct VarResult {
@@ -1224,6 +1225,8 @@ struct VarResult {
     max_s: usize,
     perturb_shifts: u64,
     sigma_idx_used: Vec<Vec<usize>>,
+    z8_disagree: u64,
+    z8_extra_evals: u64,
 }
 
 struct Ctx<'a> {
@@ -1245,6 +1248,8 @@ fn run_variant(rows: &[Row], cx: &Ctx, cfg: &Cfg) -> VarResult {
     let mut trials = 0u64;
     let mut max_s = 0usize;
     let mut shifts = 0u64;
+    let mut z8_dis = 0u64;
+    let mut z8_extra = 0u64;
     for (ri, row) in rows.iter().enumerate() {
         let p = row.p as u64;
         let mut rng = Rng::new(cfg.seed ^ (ri as u64 + 1).wrapping_mul(0x9E3779B97F4A7C15));
@@ -1273,6 +1278,7 @@ fn run_variant(rows: &[Row], cx: &Ctx, cfg: &Cfg) -> VarResult {
         }
         assert!(kf.pow(&roots[6], p) == z, "root cycle does not close");
         let z8 = tw.zeta8_powers(cfg.z8_index);
+        let z8_all: Vec<[E; 8]> = if cfg.z8_all { [1usize, 3, 5, 7].iter().map(|&j| tw.zeta8_powers(j)).collect() } else { vec![] };
         let key: Vec<u8> = match cfg.keymode {
             KeyMode::Own => row.key.clone(),
             KeyMode::OtherStable => {
@@ -1302,12 +1308,19 @@ fn run_variant(rows: &[Row], cx: &Ctx, cfg: &Cfg) -> VarResult {
                 es[i] = us[sig[i] as usize];
             }
             let v = eval_s(&tw, fm, &es, &z8, &mut rrng, &mut nroots);
+            for zz in &z8_all {
+                let v2 = eval_s(&tw, fm, &es, zz, &mut rrng, &mut nroots);
+                z8_extra += 1;
+                if in_fp(&v2) != in_fp(&v) {
+                    z8_dis += 1;
+                }
+            }
             rv.push(in_fp(&v));
         }
         vals.push(rv);
         sig_used.push(vec![sig_idx]);
     }
-    VarResult { vals, nroots, secs: t0.elapsed().as_secs_f64(), quartic_trials: trials, max_s, perturb_shifts: shifts, sigma_idx_used: sig_used }
+    VarResult { vals, nroots, secs: t0.elapsed().as_secs_f64(), quartic_trials: trials, max_s, perturb_shifts: shifts, sigma_idx_used: sig_used, z8_disagree: z8_dis, z8_extra_evals: z8_extra }
 }
 
 struct Cmp {
@@ -1471,7 +1484,7 @@ fn checks_json(cs: &[Check]) -> Js {
 fn main() {
     let wall = Instant::now();
     let args: Vec<String> = std::env::args().collect();
-    assert!(args.len() == 3, "usage: chi18-replay REPO_ROOT OUT_JSON");
+    assert!(args.len() == 3 || args.len() == 4, "usage: chi18-replay REPO_ROOT OUT_JSON [VALUES_JSONL]");
     let root = args[1].trim_end_matches('/').to_string();
     let out_path = args[2].clone();
     let study = format!("{}/research/g3_affine_twist_20261121", root);
@@ -1487,6 +1500,7 @@ fn main() {
         "data/summary.json",
         "RESULTS.md",
         "data.sha256",
+        "frozen.sha256",
     ];
     let mut hashes: Vec<(String, String)> = Vec::new();
     let mut hash_map: HashMap<String, String> = HashMap::new();
@@ -1502,36 +1516,43 @@ fn main() {
     assert!(sha256_hex(b"abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     assert!(sha256_hex(b"") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
 
-    // data.sha256 binding for main.jsonl
+    // hash bindings: every input that is pinned in data.sha256 or frozen.sha256 must match
     let data_sha_txt = fs::read_to_string(format!("{}/data.sha256", study)).unwrap();
-    let mut recorded_main_hash = String::new();
-    for l in data_sha_txt.lines() {
-        let mut it = l.split_whitespace();
-        if let (Some(h), Some(f)) = (it.next(), it.next()) {
-            if f == "data/main.jsonl" {
-                recorded_main_hash = h.to_string();
+    let frozen_sha_txt = fs::read_to_string(format!("{}/frozen.sha256", study)).unwrap();
+    let recorded_hash = |txt: &str, name: &str| -> String {
+        let mut found = String::new();
+        for l in txt.lines() {
+            let mut it = l.split_whitespace();
+            if let (Some(h), Some(f)) = (it.next(), it.next()) {
+                if f == name {
+                    found = h.to_string();
+                }
             }
         }
-    }
+        found
+    };
     let mut gcheck: Vec<Check> = Vec::new();
-    gcheck.push(Check {
-        name: "data/main.jsonl sha256 equals the value recorded in data.sha256".into(),
-        pass: hash_map["data/main.jsonl"] == recorded_main_hash && !recorded_main_hash.is_empty(),
-        detail: format!("mine {} recorded {}", hash_map["data/main.jsonl"], recorded_main_hash),
-    });
-    let mut recorded_f_hash = String::new();
-    for l in data_sha_txt.lines() {
-        let mut it = l.split_whitespace();
-        if let (Some(h), Some(f)) = (it.next(), it.next()) {
-            if f == "formulas/f_001000.json" {
-                recorded_f_hash = h.to_string();
-            }
-        }
+    for (file, pinfile, txt) in [
+        ("data/main.jsonl", "data.sha256", &data_sha_txt),
+        ("data/summary.json", "data.sha256", &data_sha_txt),
+        ("fpeval.py", "frozen.sha256", &frozen_sha_txt),
+        ("run.py", "frozen.sha256", &frozen_sha_txt),
+        ("derive.py", "frozen.sha256", &frozen_sha_txt),
+        ("formulas/f_001000.json", "frozen.sha256", &frozen_sha_txt),
+        ("formulas/f_110111.json", "frozen.sha256", &frozen_sha_txt),
+    ] {
+        let rec = recorded_hash(txt, file);
+        gcheck.push(Check {
+            name: format!("{} sha256 equals the value pinned in {}", file, pinfile),
+            pass: !rec.is_empty() && hash_map[file] == rec,
+            detail: format!("mine {} pinned {}", hash_map[file], if rec.is_empty() { "(absent)" } else { &rec }),
+        });
     }
+    // RESULTS.md is pinned in neither file: reported only (see the report text)
     gcheck.push(Check {
-        name: "formulas/f_001000.json sha256 equals the value recorded in data.sha256".into(),
-        pass: hash_map["formulas/f_001000.json"] == recorded_f_hash && !recorded_f_hash.is_empty(),
-        detail: format!("mine {} recorded {}", hash_map["formulas/f_001000.json"], recorded_f_hash),
+        name: "RESULTS.md is not pinned by data.sha256 or frozen.sha256 (informational; hash reported only)".into(),
+        pass: recorded_hash(&data_sha_txt, "RESULTS.md").is_empty() && recorded_hash(&frozen_sha_txt, "RESULTS.md").is_empty(),
+        detail: format!("sha256 {}", hash_map["RESULTS.md"]),
     });
 
     // ---------------------------------------------------------------- load
@@ -1637,11 +1658,26 @@ fn main() {
         keymode: km,
         perturb: pert,
         second_formula: f2,
+        z8_all: false,
     };
     let main_cfg = mk("main", 1001, 1, false, SigmaMode::First, KeyMode::Own, false, false);
     eprintln!("running main ...");
     let main_res = run_variant(&rows, &ctx, &main_cfg);
     let main_cmp = compare(&rows, &main_res.vals, "val");
+    if args.len() == 4 {
+        // dump of my own values of the main run, for an independent cross-check script
+        let mut d = String::new();
+        for (ri, row) in rows.iter().enumerate() {
+            for (ei, ev) in row.evals.iter().enumerate() {
+                let v = match main_res.vals[ri][ei] {
+                    Some(x) => x.to_string(),
+                    None => "null".to_string(),
+                };
+                d.push_str(&format!("{{\"row\": {}, \"eval\": {}, \"p\": {}, \"t\": {}, \"val\": {}}}\n", ri, ei, row.p, ev.t, v));
+            }
+        }
+        fs::write(&args[3], d).expect("write values dump");
+    }
     eprintln!("main: {} evals, {} mismatches, {:.1}s", main_cmp.n, main_cmp.mismatches, main_res.secs);
 
     // A/A runs: different seed (quartic g, zeta generator), different primitive 8th root,
@@ -1677,6 +1713,25 @@ fn main() {
         ]));
         aa_results.push(res);
     }
+
+    // A/A5: within ONE tower, every evaluation is repeated with all four primitive 8th roots of
+    // unity (zeta8^1,3,5,7) and a fresh random i-power on every fourth root; no disagreement allowed.
+    let aa5_cfg = Cfg { z8_all: true, name: "AA5_all_four_primitive_8th_roots_in_the_same_tower".to_string(), ..mk("AA5", 5555, 1, true, SigmaMode::Random, KeyMode::Own, false, false) };
+    eprintln!("running {} ...", aa5_cfg.name);
+    let aa5_res = run_variant(&rows, &ctx, &aa5_cfg);
+    let aa5_cmp = compare(&rows, &aa5_res.vals, "val");
+    let aa5_ok = aa5_res.z8_disagree == 0 && aa5_cmp.mismatches == 0 && aa5_res.z8_extra_evals == 4 * 1680 && aa5_res.vals == main_res.vals;
+    aa_all_identical &= aa5_ok;
+    aa_out.push(jo(vec![
+        ("name", js(&aa5_cfg.name)),
+        ("seed", ji(aa5_cfg.seed as i64)),
+        ("per_evaluation_extra_evaluations_with_zeta8_j_in_1_3_5_7_same_tower", ji(aa5_res.z8_extra_evals as i64)),
+        ("disagreements_between_the_four_zeta8_choices", ji(aa5_res.z8_disagree as i64)),
+        ("values_identical_to_main_run", Js::Bool(aa5_res.vals == main_res.vals)),
+        ("vs_recorded", cmp_json(&aa5_cmp)),
+        ("fourth_roots_verified_r4_eq_d", ji(aa5_res.nroots as i64)),
+        ("seconds", Js::Num(aa5_res.secs)),
+    ]));
 
     // extra gate: second independently derived affine formula f_110111 vs recorded formula2_val
     let f2_cfg = mk("formula2_seed6006", 6006, 1, true, SigmaMode::First, KeyMode::Own, false, true);
