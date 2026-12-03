@@ -1,4 +1,4 @@
-import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # Exact growth of symmetric-pair slots
@@ -16,11 +16,22 @@ open scoped BigOperators
 /-- The number `0 + 1 + ... + n`, used for unordered pairs with repetition. -/
 def unorderedPairSlots (n : ℕ) : ℕ := ∑ i in Finset.range (n + 1), i
 
+/-- Appending the next index gives the semantic counting recurrence. -/
+theorem unorderedPairSlots_succ (n : ℕ) :
+    unorderedPairSlots (n + 1) = unorderedPairSlots n + (n + 1) := by
+  simpa [unorderedPairSlots] using Finset.sum_range_succ (fun i : ℕ => i) (n + 1)
+
 /-- Division-free Gauss formula for the symmetric-pair slot count. -/
 theorem unorderedPairSlots_mul_two (n : ℕ) :
     2 * unorderedPairSlots n = n * (n + 1) := by
-  rw [mul_comm]
-  simpa [unorderedPairSlots, mul_comm] using Finset.sum_range_id_mul_two (n + 1)
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    rw [show Nat.succ n = n + 1 by rfl, unorderedPairSlots_succ, Nat.mul_add, ih]
+    calc
+      n * (n + 1) + 2 * (n + 1) = (n + 2) * (n + 1) :=
+        (Nat.add_mul n 2 (n + 1)).symm
+      _ = (n + 1) * (n + 2) := Nat.mul_comm _ _
 
 /-- Exact adjacent identity: doubling the side length approaches a factor four. -/
 theorem unorderedPairSlots_double (n : ℕ) :
@@ -83,6 +94,7 @@ example : unorderedPairSlots 1 = 1 := by decide
 example : unorderedPairSlots 2 = 3 := by decide
 example : unorderedPairSlots 4 = 10 := by decide
 
+#print axioms unorderedPairSlots_succ
 #print axioms unorderedPairSlots_mul_two
 #print axioms unorderedPairSlots_double
 #print axioms unorderedPairSlots_quadratic_lower

@@ -8,17 +8,17 @@ Standing: `[pcc:unverified]`.
 1. **Structure above.** Mathlib's natural-number commutative semiring and
    linear order, with finite sums over `Finset.range`. Operations used are
    natural addition, multiplication, order, and a finite sum.
-2. **Theorem used as stated.** `Finset.sum_range_id_mul_two` from
-   `Mathlib.Algebra.BigOperators.Intervals`: twice the sum of the natural
-   numbers below `m` is `m*(m-1)`.
+2. **Theorem used as stated.** `Finset.sum_range_succ` from
+   `Mathlib.Algebra.BigOperators.Group.Finset.Basic`: a sum over `range (m+1)`
+   is the sum over `range m` plus its last term.
 3. **Object as an instance.** `unorderedPairSlots n` is the semantic natural
    number `sum i in Finset.range (n+1), i`, i.e. `0+1+...+n`. It is not a new
    syntax type or wrapper structure.
-4. **Assembly probe.** Instantiate `Finset.sum_range_id_mul_two` at `m=n+1`,
-   simplify `(n+1)-1=n`, and use inherited natural-number cancellation/order
-   laws plus explicit semiring rewrites to derive the doubling recurrence and two
-   quadratic bounds. The same statement is satisfiable at `n=1` and has the
-   expected values at `n=1,2,4`.
+4. **Assembly probe.** Derive `U(n+1)=U(n)+n+1` directly from
+   `Finset.sum_range_succ`, prove `2U(n)=n(n+1)` by induction, and use inherited
+   natural-number cancellation/order laws plus explicit semiring rewrites to
+   derive the doubling identity and two quadratic bounds. The same statement
+   is satisfiable at `n=1` and has the expected values at `n=1,2,4`.
 5. **Missing components only.** None below the study floor. The invariant-
    tensor basis theorem is intentionally not encoded by this arithmetic
    module; its readable proof remains a separate obligation in `PROOF.md`.
@@ -29,7 +29,8 @@ Standing: `[pcc:unverified]`.
 | finite enumeration `0,...,n` | `Finset.range` |
 | natural addition and multiplication | the existing `Nat` semiring instance |
 | natural order and nonnegativity | the existing `Nat` order instance |
-| triangular-sum closed form | `Finset.sum_range_id_mul_two` |
+| append-one recurrence | `Finset.sum_range_succ` |
+| triangular-sum closed form | induction on the append-one recurrence |
 | polynomial rearrangement | explicit `Nat.mul_add`, `Nat.add_mul`, associativity, commutativity, and congruence rewrites |
 | equality cancellation | `Nat.mul_left_cancel` |
 | order transport | `Nat.mul_le_mul_left`, `Nat.add_le_add_left`, and `Nat.le_succ` |
@@ -42,7 +43,8 @@ is no crypto-lean dependency or upstream candidate.
 | Declaration | Kind | Depends on | Exact role |
 |---|---|---|---|
 | `unorderedPairSlots` | study definition by composition | `Finset.range`, `Finset.sum` | exact triangular count |
-| `unorderedPairSlots_mul_two` | endpoint | `Finset.sum_range_id_mul_two` | closed form without natural-number division |
+| `unorderedPairSlots_succ` | endpoint | `Finset.sum_range_succ` | exact semantic recurrence |
+| `unorderedPairSlots_mul_two` | endpoint | recurrence, natural-number induction | closed form without natural-number division |
 | `unorderedPairSlots_double` | endpoint | closed form | `U(2n)+n=4U(n)` for every `n` |
 | `unorderedPairSlots_quadratic_lower` | endpoint | closed form | `n^2 <= 2U(n)` |
 | `unorderedPairSlots_quadratic_upper` | endpoint | closed form, `1<=n` | `2U(n) <= 2n^2` |
@@ -56,7 +58,8 @@ transport, and explicit semiring rewrites. No tactic module is imported.
 ```text
 2 U(n)
   = 2 * sum_{i=0}^n i                         definition
-  = n(n+1)                                    Finset.sum_range_id_mul_two
+U(n+1) = U(n) + n + 1                         Finset.sum_range_succ
+2 U(n) = n(n+1)                               induction on that recurrence
 
 2 U(2n) = 2n(2n+1)                            same theorem at 2n
 2 U(n)  = n(n+1)                              same theorem at n
@@ -82,7 +85,7 @@ therefore n^2 <= 2U(n) <= 2n^2.               substitution
 
 | Claim as written | Lean declaration | Weaker or different in Lean | Required receipt |
 |---|---|---|---|
-| the unordered-pair slot formula has exact doubling identity and quadratic growth | `PPlusS5InvariantNorm.unorderedPairSlots_mul_two`, `.unorderedPairSlots_double`, `.unorderedPairSlots_quadratic_lower`, `.unorderedPairSlots_quadratic_upper` | Lean proves the arithmetic count once `U` is the triangular sum; it does **not** prove that the displayed tensors form a basis of the swap-invariant algebra | `tools/lean/proof-gate.sh --out evidence-local/lean-gate lean` plus `#print axioms` |
+| the unordered-pair slot formula has exact recurrence, doubling identity, and quadratic growth | `PPlusS5InvariantNorm.unorderedPairSlots_succ`, `.unorderedPairSlots_mul_two`, `.unorderedPairSlots_double`, `.unorderedPairSlots_quadratic_lower`, `.unorderedPairSlots_quadratic_upper` | Lean proves the arithmetic count once `U` is the triangular sum; it does **not** prove that the displayed tensors form a basis of the swap-invariant algebra | `tools/lean/proof-gate.sh --out evidence-local/lean-gate lean` plus `#print axioms` |
 
 The report must not cite the Lean module as a formal proof of the invariant-
 algebra basis statement. That bridge is the readable basis proof and remains
