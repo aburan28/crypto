@@ -121,3 +121,12 @@ The schedule now has both checked subexponential supplied-source execution and s
 `packedPrefixSchedule_bit_cost` now establishes a subexponential bound for the actual `Sim.fullP` execution of the supplied complete schedule controller. `packedPrefixSchedule_machine_output` establishes that decoding stack 0 yields exactly `PrefixGrowingSchedule xs.length`. The serializer uses `n+1` output bits and handles zero; its source cost is at most `100*(n+1)^2`. Both final endpoints passed Lean with standard axioms only.
 
 This includes candidate search, prefix thresholds, window evaluations, comparisons, initialization, branches, function compilation, simulation and binary output. The compiled program still depends on the input length through generated syntax. A uniformly charged constructor remains required; the size and execution bounds alone do not establish its cost. Full ECDLP collector/recovery composition remains separate. Isolated evidence remains outside the integrated 2999-name audit.
+
+
+### Construction investigation and fixed runtime-budget logarithm
+
+The reviewed resource files (`ECDLPCommandResources`, `ECDLPWholeEngineResources`, `ECDLPCompiledRegisterResources`) and upstream `Copied`, `SProg` and `Simulate` sources supply syntax or execution bounds; no charged general constructor was found in that search. This is a scoped source review, not a claim that no such library exists. `chainMaxE` and `mlE` still generate depth-dependent syntax, while `log2BudgetE` embeds the iteration budget as a literal.
+
+The attached `DynamicBudgetLogProbe` checks a fixed-expression alternative for that last dependency. `runtimeBudgetLogE` reads scalar 913 before iteration. Its value and expression cost are exactly those of `log2BudgetE (σ 913)`. The fixed compiled command returns the same truncated logarithm, preserves scalar 0, scalar 913 and arrays, and inherits the polynomial source-cost bound. With sufficient budget it returns the exact base-two logarithm. All printed endpoints passed Lean with standard axioms only.
+
+This component removes budget-dependent syntax without adding a cost premise. It is not yet substituted into the complete evaluator. Existing recursively allocated chain registers can collide with a fixed budget register at sufficient depth; integration must reserve it or replace those recursive expression constructors with a fixed runtime loop. Budget acquisition, variable-depth chain/level evaluation and full uniform construction remain open. Isolated evidence remains outside the integrated 2999-name audit.
