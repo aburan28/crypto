@@ -97,6 +97,9 @@ pub struct NormSolverReport {
     pub resultant_y: Option<Vec<BigInt>>,
     pub pair_certificates: Vec<PairResultants>,
     pub first_witness: Option<Vec<Point>>,
+    /// All verified ordered point pairs. Export storage is separate from the
+    /// historical work counters so existing diagnostic traces remain stable.
+    pub recovered_relations: Vec<Vec<Point>>,
     pub verified_relations: u64,
     pub raw_fraction_count: usize,
     pub lll_work: LllWork,
@@ -378,7 +381,7 @@ fn extract_grid(
     certificates: &[BiQuadratic],
     fractions: &[(u64, Fraction)],
     work: &mut NormSolverWork,
-) -> (Option<Vec<Point>>, u64) {
+) -> (Option<Vec<Point>>, u64, Vec<Vec<Point>>) {
     let monomials: Vec<_> = fractions
         .iter()
         .map(|(_, fraction)| fraction_monomials(*fraction, work))
@@ -391,6 +394,7 @@ fn extract_grid(
     }
     let mut first_witness = None;
     let mut verified_relations = 0;
+    let mut recovered_relations = Vec::new();
     for (i, (left_x, _)) in fractions.iter().enumerate() {
         for (j, (right_x, _)) in fractions.iter().enumerate() {
             work.grid_pairs += 1;
@@ -413,6 +417,7 @@ fn extract_grid(
                         work.point_pair_checks += 1;
                         if curve.add(p, q) == target {
                             verified_relations += 1;
+                            recovered_relations.push(vec![p, q]);
                             if first_witness.is_none() {
                                 first_witness = Some(vec![p, q]);
                             }
@@ -422,7 +427,7 @@ fn extract_grid(
             }
         }
     }
-    (first_witness, verified_relations)
+    (first_witness, verified_relations, recovered_relations)
 }
 
 /// Run the bounded finite s=1 control on the full factor base supplied by build.
@@ -472,6 +477,7 @@ pub fn solve_two_leaf(
         resultant_y: None,
         pair_certificates: Vec::new(),
         first_witness: None,
+        recovered_relations: Vec::new(),
         verified_relations: 0,
         raw_fraction_count: fractions.len(),
         lll_work: LllWork::default(),
@@ -552,7 +558,7 @@ pub fn solve_two_leaf(
         report.status = NormSolverStatus::NoZeroDimensionalPair;
         return Ok(report);
     }
-    let (witness, count) = extract_grid(
+    let (witness, count, recovered_relations) = extract_grid(
         curve,
         base,
         target,
@@ -562,6 +568,7 @@ pub fn solve_two_leaf(
         &mut report.work,
     );
     report.first_witness = witness;
+    report.recovered_relations = recovered_relations;
     report.verified_relations = count;
     report.status = if count != 0 {
         NormSolverStatus::ExtractedRelation
@@ -669,7 +676,7 @@ mod tests {
             .unwrap()
             .fractions(&mut ArithmeticStats::default())
             .unwrap();
-        let (witness, count) = extract_grid(
+        let (witness, count, recovered) = extract_grid(
             &curve,
             &base,
             target,
@@ -679,6 +686,7 @@ mod tests {
             &mut work,
         );
         assert_eq!(count, 1);
+        assert_eq!(recovered.len(), 1);
         let witness = witness.unwrap();
         assert_eq!(witness, vec![curve.generator(), curve.generator()]);
         assert_eq!(curve.add(witness[0], witness[1]), target);
@@ -696,6 +704,14 @@ mod tests {
         assert!(report.lll_reduced);
         assert!(report.first_witness.is_some(), "{report:?}");
         assert_eq!(report.verified_relations, 1);
+        assert_eq!(
+            report.recovered_relations.len() as u64,
+            report.verified_relations
+        );
+        for pair in &report.recovered_relations {
+            assert_eq!(pair.len(), 2);
+            assert_eq!(curve.add(pair[0], pair[1]), target);
+        }
         assert_eq!(report.input_basis.len(), 9);
         assert_eq!(report.work.exported_integer_entries, 243);
         assert_eq!(report.work.transform_verifications, 1);

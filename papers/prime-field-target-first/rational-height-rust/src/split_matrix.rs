@@ -5,11 +5,15 @@
 //! the remaining leaf-only rank are visible independently.
 
 use interval_hint_decoder::curve::{Curve, Point};
+use num_bigint::BigInt;
 
 pub const ROWS: usize = 240;
 pub const LEAF_COLUMNS: usize = 125;
 pub const INTERMEDIATE_COLUMNS: usize = 375;
 pub const COLUMNS: usize = 500;
+pub const SMALL_ROWS: usize = 12;
+pub const SMALL_LEAF_COLUMNS: usize = 27;
+pub const SMALL_COLUMNS: usize = 81;
 
 #[derive(Clone, Debug, Default)]
 pub struct SplitMatrixWork {
@@ -47,6 +51,36 @@ pub struct SplitMatrixReport {
     pub determinant_eliminant: Vec<u64>,
     pub certificate_verified: bool,
     pub resultant_verified: bool,
+    pub work: SplitMatrixWork,
+}
+
+/// A support/norm diagnostic for one fixed twelve-row slice, not every shift
+/// window, ideal power, or extraction method. The lower bound is asserted only
+/// when `hypotheses_verified` is true.
+#[derive(Clone, Debug)]
+pub struct SmallWindowReport {
+    pub modulus: u64,
+    pub height: u64,
+    pub radius: u64,
+    pub row_count: usize,
+    pub column_count: usize,
+    pub rank: usize,
+    pub quadratic_projection_rank: usize,
+    pub positive_projection_rank: usize,
+    pub quadratic_kernel_dimension: usize,
+    /// Blocks are Z^1, Z^2, Z^0. Within each block e1*9+e2*3+e3 belongs
+    /// to prod Ui^ei Vi^(2-ei); thus constant all-numerator index is 80.
+    pub g0: Vec<u64>,
+    pub g0_combination: Vec<u64>,
+    pub certificate_verified: bool,
+    pub quadratic_projection_zero: bool,
+    pub linear_projection_nonzero: bool,
+    pub constant_projection_nonzero: bool,
+    pub hypotheses_verified: bool,
+    pub homogeneous_weight: BigInt,
+    pub norm_lower_bound: BigInt,
+    /// Sufficient exclusion only: false does not assert a certificate exists.
+    pub no_strict_norm_certificate: bool,
     pub work: SplitMatrixWork,
 }
 
@@ -266,6 +300,91 @@ fn build_matrix(first: &[HomPoly; 3], second: &[HomPoly; 3]) -> Vec<Vec<u64>> {
     append_shifted_rows(&mut matrix, first, [2, 2, 4]);
     append_shifted_rows(&mut matrix, second, [4, 4, 2]);
     matrix
+}
+
+fn small_column(z_degree: usize, exponents: [usize; 3]) -> usize {
+    let leaf = exponents[0] * 9 + exponents[1] * 3 + exponents[2];
+    match z_degree {
+        0 => 2 * SMALL_LEAF_COLUMNS + leaf,
+        1 => leaf,
+        2 => SMALL_LEAF_COLUMNS + leaf,
+        _ => unreachable!("small window has intermediate degree at most two"),
+    }
+}
+
+fn append_small_rows(matrix: &mut Vec<Vec<u64>>, equation: &[HomPoly; 3], shifts: [usize; 3]) {
+    for i in 0..=shifts[0] {
+        for j in 0..=shifts[1] {
+            for k in 0..=shifts[2] {
+                let mut row = vec![0; SMALL_COLUMNS];
+                for (z_degree, coefficient) in equation.iter().enumerate() {
+                    for (index, &value) in coefficient.coefficients.iter().enumerate() {
+                        if value != 0 {
+                            let e = coefficient.exponents(index);
+                            row[small_column(z_degree, [e[0] + i, e[1] + j, e[2] + k])] = value;
+                        }
+                    }
+                }
+                matrix.push(row);
+            }
+        }
+    }
+}
+
+fn build_small_matrix(first: &[HomPoly; 3], second: &[HomPoly; 3]) -> Vec<Vec<u64>> {
+    let mut matrix = Vec::with_capacity(SMALL_ROWS);
+    append_small_rows(&mut matrix, first, [0, 0, 2]);
+    append_small_rows(&mut matrix, second, [2, 2, 0]);
+    matrix
+}
+
+fn small_witness(
+    first: &[HomPoly; 3],
+    second: &[HomPoly; 3],
+    p: u64,
+    work: &mut SplitMatrixWork,
+) -> Result<(Vec<u64>, Vec<u64>), String> {
+    let mut combination = second[2].coefficients.clone();
+    combination.extend(
+        first[2]
+            .coefficients
+            .iter()
+            .map(|&value| negative(value, p)),
+    );
+    let mut polynomial = vec![0; SMALL_COLUMNS];
+    // If f1=aZ²+bZ+c and f2=dZ²+eZ+f, this is d*f1-a*f2.
+    // Products here are independent of the matrix row-combination verifier.
+    for z_degree in 0..=2 {
+        let left = polynomial_mul(&second[2], &first[z_degree], p, work)?;
+        let right = polynomial_mul(&first[2], &second[z_degree], p, work)?;
+        let coefficient = polynomial_sub(&left, &right, p, work)?;
+        for (index, &value) in coefficient.coefficients.iter().enumerate() {
+            polynomial[small_column(z_degree, coefficient.exponents(index))] = value;
+        }
+    }
+    Ok((polynomial, combination))
+}
+
+fn check_small_combination(
+    matrix: &[Vec<u64>],
+    combination: &[u64],
+    polynomial: &[u64],
+    p: u64,
+    work: &mut SplitMatrixWork,
+) -> bool {
+    work.certificate_checks += 1;
+    let mut actual = vec![0; SMALL_COLUMNS];
+    for (row, &factor) in matrix.iter().zip(combination) {
+        if factor == 0 {
+            continue;
+        }
+        for (entry, &coefficient) in actual.iter_mut().zip(row) {
+            if coefficient != 0 {
+                *entry = add(*entry, mul(factor, coefficient, p, work), p, work);
+            }
+        }
+    }
+    actual == polynomial
 }
 
 fn determinant_resultant(
@@ -496,6 +615,140 @@ pub fn verify_eliminant_combination(
         &build_matrix(&first, &second),
         combination,
         eliminant,
+        p,
+        work,
+    ))
+}
+
+/// Audit the unshifted leaf-(2,2,2), Z-degree<=2 joint window.
+///
+/// The three field ranks and the explicit top-degree-cancelling vector are
+/// computed on every call. If they verify the declared support properties,
+/// any nonzero integer lift of its mod-p row space plus p*Z^81 has scaled l1
+/// norm at least H^6*min(C²,C+1). The same lower bound applies to the stated
+/// sqrt(N)*l2 certificate. This does not concern larger shift windows.
+pub fn audit_small_window(
+    curve: &Curve,
+    a: u64,
+    b: u64,
+    target: Point,
+    height: u64,
+    radius: u64,
+) -> Result<SmallWindowReport, String> {
+    let p = curve.field_modulus();
+    if !(1..=6).contains(&height) || 2 * u128::from(height) * u128::from(height) >= u128::from(p) {
+        return Err("small-window height must be in 1..=6 with 2H²<p".into());
+    }
+    if radius == 0 || radius > p / 2 {
+        return Err("small-window radius must be in 1..=floor(p/2)".into());
+    }
+    let (p, r) = validate(curve, a, b, target)?;
+    let mut work = SplitMatrixWork::default();
+    let (first, second) = split_quadratics(a, b, r, p, &mut work);
+    let matrix = build_small_matrix(&first, &second);
+    work.matrix_field_elements = (SMALL_ROWS * SMALL_COLUMNS) as u64;
+
+    // Run projections before the full matrix so the named reduced-matrix
+    // storage counter describes the largest RREF; projection temporaries are
+    // helper storage, not a claimed complete allocator ledger.
+    let quadratic_projection_rank = {
+        let projection: Vec<_> = matrix
+            .iter()
+            .map(|row| row[SMALL_LEAF_COLUMNS..2 * SMALL_LEAF_COLUMNS].to_vec())
+            .collect();
+        rref(&projection, p, &mut work).2.len()
+    };
+    let positive_projection_rank = {
+        let projection: Vec<_> = matrix
+            .iter()
+            .map(|row| row[..2 * SMALL_LEAF_COLUMNS].to_vec())
+            .collect();
+        rref(&projection, p, &mut work).2.len()
+    };
+    let rank = rref(&matrix, p, &mut work).2.len();
+    let quadratic_kernel_dimension = rank
+        .checked_sub(quadratic_projection_rank)
+        .ok_or("quadratic projection rank exceeds full row-space rank")?;
+    let (g0, g0_combination) = small_witness(&first, &second, p, &mut work)?;
+    let certificate_verified = check_small_combination(&matrix, &g0_combination, &g0, p, &mut work);
+    if !certificate_verified {
+        return Err("small-window cancelling-vector identity failed".into());
+    }
+    let quadratic_projection_zero = g0[SMALL_LEAF_COLUMNS..2 * SMALL_LEAF_COLUMNS]
+        .iter()
+        .all(|&coefficient| coefficient == 0);
+    let linear_projection_nonzero = g0[..SMALL_LEAF_COLUMNS]
+        .iter()
+        .any(|&coefficient| coefficient != 0);
+    let constant_projection_nonzero = g0[2 * SMALL_LEAF_COLUMNS..]
+        .iter()
+        .any(|&coefficient| coefficient != 0);
+    let hypotheses_verified = rank == SMALL_ROWS
+        && quadratic_projection_rank == SMALL_ROWS - 1
+        && positive_projection_rank == SMALL_ROWS
+        && quadratic_kernel_dimension == 1
+        && certificate_verified
+        && quadratic_projection_zero
+        && linear_projection_nonzero
+        && constant_projection_nonzero
+        && g0[SMALL_COLUMNS - 1] == 1;
+    let homogeneous_weight = BigInt::from(height).pow(6);
+    let c = BigInt::from(radius);
+    let norm_lower_bound = &homogeneous_weight * (&c * &c).min(&c + 1_u8);
+    let no_strict_norm_certificate = hypotheses_verified && norm_lower_bound >= BigInt::from(p);
+    work.exported_field_elements = (g0.len() + g0_combination.len()) as u64;
+    Ok(SmallWindowReport {
+        modulus: p,
+        height,
+        radius,
+        row_count: matrix.len(),
+        column_count: SMALL_COLUMNS,
+        rank,
+        quadratic_projection_rank,
+        positive_projection_rank,
+        quadratic_kernel_dimension,
+        g0,
+        g0_combination,
+        certificate_verified,
+        quadratic_projection_zero,
+        linear_projection_nonzero,
+        constant_projection_nonzero,
+        hypotheses_verified,
+        homogeneous_weight,
+        norm_lower_bound,
+        no_strict_norm_certificate,
+        work,
+    })
+}
+
+/// Rebuild the twelve rows and verify a retained normalized small-window identity.
+pub fn verify_small_window_combination(
+    curve: &Curve,
+    a: u64,
+    b: u64,
+    target: Point,
+    combination: &[u64],
+    polynomial: &[u64],
+    work: &mut SplitMatrixWork,
+) -> Result<bool, String> {
+    let (p, r) = validate(curve, a, b, target)?;
+    if combination.len() != SMALL_ROWS
+        || polynomial.len() != SMALL_COLUMNS
+        || combination
+            .iter()
+            .chain(polynomial)
+            .any(|&value| value >= p)
+        || polynomial[SMALL_COLUMNS - 1] != 1
+    {
+        return Err(
+            "small-window identity has invalid dimensions, coefficients, or normalization".into(),
+        );
+    }
+    let (first, second) = split_quadratics(a, b, r, p, work);
+    Ok(check_small_combination(
+        &build_small_matrix(&first, &second),
+        combination,
+        polynomial,
         p,
         work,
     ))
@@ -749,5 +1002,114 @@ mod tests {
         )
         .is_err());
         assert!(eval_eliminant(&vec![0; 125], [101, 0, 0], 101, &mut work).is_err());
+    }
+
+    #[test]
+    fn small_window_ranks_and_cancelling_identity_verify_across_fields_and_signs() {
+        for (p, a, b, n, x, y) in [
+            (101, 6, 9, 83, 0, 3),
+            (509, 2, 10, 479, 3, 68),
+            (1009, 4, 10, 1069, 0, 162),
+        ] {
+            let curve = Curve::new(p, a, b, n, Point::Affine { x, y }).unwrap();
+            let positive = audit_small_window(&curve, a, b, curve.generator(), 1, 1).unwrap();
+            let negative =
+                audit_small_window(&curve, a, b, curve.mul(n - 1, curve.generator()), 1, 1)
+                    .unwrap();
+            assert_eq!(positive.g0, negative.g0);
+            assert_eq!(positive.g0_combination, negative.g0_combination);
+            for report in [positive, negative] {
+                assert_eq!((report.row_count, report.column_count), (12, 81));
+                assert_eq!(
+                    (
+                        report.rank,
+                        report.quadratic_projection_rank,
+                        report.positive_projection_rank,
+                        report.quadratic_kernel_dimension,
+                    ),
+                    (12, 11, 12, 1)
+                );
+                assert!(report.hypotheses_verified);
+                assert!(report.certificate_verified && report.quadratic_projection_zero);
+                assert!(report.linear_projection_nonzero && report.constant_projection_nonzero);
+                assert_eq!(report.g0[80], 1);
+                assert_eq!(report.homogeneous_weight, BigInt::from(1));
+                assert_eq!(report.norm_lower_bound, BigInt::from(1));
+                assert!(!report.no_strict_norm_certificate);
+                let mut work = SplitMatrixWork::default();
+                assert!(verify_small_window_combination(
+                    &curve,
+                    a,
+                    b,
+                    curve.generator(),
+                    &report.g0_combination,
+                    &report.g0,
+                    &mut work,
+                )
+                .unwrap());
+                let mut altered = report.g0_combination.clone();
+                altered[0] = (altered[0] + 1) % p;
+                assert!(!verify_small_window_combination(
+                    &curve,
+                    a,
+                    b,
+                    curve.generator(),
+                    &altered,
+                    &report.g0,
+                    &mut work,
+                )
+                .unwrap());
+            }
+        }
+    }
+
+    #[test]
+    fn small_window_norm_exclusion_is_sufficient_only_and_uses_exact_weights() {
+        let curve = Curve::new(1009, 4, 10, 1069, Point::Affine { x: 0, y: 162 }).unwrap();
+        let excluded = audit_small_window(&curve, 4, 10, curve.generator(), 2, 15).unwrap();
+        assert!(excluded.hypotheses_verified);
+        assert_eq!(excluded.homogeneous_weight, BigInt::from(64));
+        assert_eq!(excluded.norm_lower_bound, BigInt::from(1024));
+        assert!(excluded.no_strict_norm_certificate);
+        let inconclusive = audit_small_window(&curve, 4, 10, curve.generator(), 1, 1).unwrap();
+        assert!(!inconclusive.no_strict_norm_certificate);
+        // Radius two chooses min(C^2,C+1)=3 rather than C^2=4.
+        let radius_two = audit_small_window(&curve, 4, 10, curve.generator(), 2, 2).unwrap();
+        assert_eq!(radius_two.norm_lower_bound, BigInt::from(192));
+        assert!(!radius_two.no_strict_norm_certificate);
+    }
+
+    #[test]
+    fn small_window_rejects_invalid_ranges_points_and_certificates() {
+        let curve = fixture();
+        for (height, radius) in [(0, 1), (7, 1), (1, 0), (1, 51)] {
+            assert!(audit_small_window(&curve, 6, 9, curve.generator(), height, radius).is_err());
+        }
+        let small = Curve::new(5, 0, 1, 2, Point::Affine { x: 4, y: 0 }).unwrap();
+        assert!(audit_small_window(&small, 0, 1, small.generator(), 2, 1).is_err());
+        assert!(audit_small_window(&curve, 6, 9, Point::Infinity, 1, 1).is_err());
+        assert!(audit_small_window(&curve, 7, 9, curve.generator(), 1, 1).is_err());
+        assert!(audit_small_window(&curve, 6, 9, Point::Affine { x: 101, y: 3 }, 1, 1).is_err());
+        let mut work = SplitMatrixWork::default();
+        assert!(verify_small_window_combination(
+            &curve,
+            6,
+            9,
+            curve.generator(),
+            &[],
+            &[],
+            &mut work,
+        )
+        .is_err());
+        assert!(verify_small_window_combination(
+            &curve,
+            6,
+            9,
+            curve.generator(),
+            &[0; SMALL_ROWS],
+            &[0; SMALL_COLUMNS],
+            &mut work,
+        )
+        .is_err());
     }
 }
