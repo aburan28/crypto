@@ -60,6 +60,11 @@ use num_bigint::BigUint;
 use crate::cryptanalysis::koblitz_strong_rho::{NarrowRhoScalar, RhoScalar};
 use crate::cryptanalysis::prime_fast::MulModN;
 
+pub use super::left_kernel_wiedemann::{
+    functional_wiedemann_2n_solve, solve_coordinate_dlp_on_possibly_rank_deficient_base,
+    standard_wiedemann_3n_solve, FunctionalWiedemannReport, Iterated2CoreLeftKernelSolver,
+    OnlineLeftKernelSolver, TargetRelationRow,
+};
 use crate::cryptanalysis::ic_boundary::{
     pivot_inversion_steps, IncrementalGauss, RelationSolver, RowStatus,
 };
