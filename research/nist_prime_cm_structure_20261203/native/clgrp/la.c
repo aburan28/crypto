@@ -7,7 +7,10 @@
  *     sum_i eps_i [P_{q_i}] + sum_p e_p s_p [P_p] (+ s_L [P_L]) = 0,
  * where P_p = (p, t_p) for the canonical root t_p = min(sqrt(D) mod p) (P_2 = (2, 1) when 2 splits),
  * eps_i = +1 iff b = t mod q_i, s_p = +1 iff B = t_p mod p (B = 1 mod 4 for p = 2).
- * Two relations with the same large prime L combine to remove it (B_1 = +-B_2 mod L).
+ * A relation may carry one or two large primes L > B (B^2 = D mod L): each becomes an extra column
+ * P_L = (L, t_L), t_L = min(B mod L, L - B mod L), with sign +1 iff B = t_L mod L. Large-prime columns
+ * lie above the Bach bound, so the Tietze moves below remove them: weight-2 columns merge partial
+ * relations, and repeated merging closes the cycles of the double-large-prime graph.
  *
  * The relation lattice is then reduced by Tietze moves that do not change Z^N / L:
  *   - a column (generator) eliminated with a row in which its coefficient is +-1;
@@ -19,7 +22,11 @@
  * against the analytic class-number estimate gives h_L < 2 h_min. The group structure is
  * certified separately (element orders with PARI's form arithmetic, gp/clgrp_certify.gp).
  *
- *   la --D <dec> --fb <bound> [--target cols] [--json out] relfile...
+ *   la --D <dec> --fb <bound> [--target cols] [--excess r] [--maxavg w] [--lmax l] [--json out]
+ *      [--dump file] [--check] relfile...
+ * --lmax: primes l <= lmax dividing the minor gcd get their exact l-part (default 1000); a larger
+ * prime that divides several random minors but not the index is caught by the order witnesses
+ * (gp/clgrp_certify.gp), since h_L stays a multiple of the index either way.
  */
 #define _GNU_SOURCE
 #include <gmp.h>
@@ -38,7 +45,8 @@ static void die(const char *m) { fprintf(stderr, "la: %s\n", m); exit(2); }
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + 1e-9 * t.tv_nsec; }
 
 /* ---------- factor base (same rule as sieve.c, recomputed with GMP) ---------- */
-static u32 *fbp, *fbt, nfb;
+static u32 *fbp, *fbt, nfb, ncolt;   /* ncolt = nfb + number of large-prime columns */
+int u64cmp(const void *a, const void *b) { u64 x = *(const u64 *)a, y = *(const u64 *)b; return x < y ? -1 : x > y; }
 static int fbtwo;
 static u32 col_of(u32 p) { u32 lo = 0, hi = nfb; while (lo < hi) { u32 m = (lo + hi) / 2; if (fbp[m] < p) lo = m + 1; else hi = m; } return (lo < nfb && fbp[lo] == p) ? lo : UINT32_MAX; }
 
@@ -107,13 +115,17 @@ static void add_row(ent *e, u32 n)
   rows[nrows].n = n; rows[nrows].alive = 1; nrows++;
 }
 
-/* partial relations, grouped by large prime */
-typedef struct { u64 L, Bm; ent *e; u32 n; } part;
-static int part_cmp(const void *a, const void *b) { u64 x = ((const part *)a)->L, y = ((const part *)b)->L; return x < y ? -1 : x > y; }
 
-static u64 nlines, nbad, nfull_in, npart_in, ncombined;
+static u64 nlines, nbad, nfull_in, npart_in, npp_in, nramL;
+/* large-prime references (row, L, sign), turned into columns nfb + k after parsing */
+static u32 *lpr_row; static u64 *lpr_L; static signed char *lpr_s; static u64 nlpr, caplpr;
+static void add_lpref(u32 r, u64 L, int sg)
+{
+  if (nlpr == caplpr) { caplpr = caplpr ? 2 * caplpr : 65536; lpr_row = realloc(lpr_row, caplpr * 4); lpr_L = realloc(lpr_L, caplpr * 8); lpr_s = realloc(lpr_s, caplpr); }
+  lpr_row[nlpr] = r; lpr_L[nlpr] = L; lpr_s[nlpr] = (signed char)sg; nlpr++;
+}
 
-static void parse_file(const char *fn, mpz_t D, u32 B, part **parts, u64 *np, u64 *capp)
+static void parse_file(const char *fn, mpz_t D, u32 B)
 {
   FILE *f = fopen(fn, "r"); if (!f) die("cannot open relation file");
   char *line = NULL; size_t cap = 0;
@@ -166,18 +178,30 @@ static void parse_file(const char *fn, mpz_t D, u32 B, part **parts, u64 *np, u6
       e[ne++] = (ent){cp, sgn};
     }
     if (!ok) { nbad++; continue; }
-    tok = strtok_r(s3 + 1, " \n", &sv); if (!tok) { nbad++; continue; }
-    u64 L = strtoull(tok, 0, 10);
-    mpz_mul_ui(prod, prod, L);
+    u64 Ls[2]; int nL = 0, extra = 0;
+    for (tok = strtok_r(s3 + 1, " \n", &sv); tok; tok = strtok_r(NULL, " \n", &sv)) { if (nL == 2) { extra = 1; break; } Ls[nL++] = strtoull(tok, 0, 10); }
+    if (!nL || extra) { nbad++; continue; }
+    if (nL == 1 && Ls[0] == 1) nL = 0;
+    for (int k = 0; k < nL; k++) mpz_mul_ui(prod, prod, Ls[k]);
     if (mpz_cmp(prod, n)) { nbad++; continue; }                    /* the integers must multiply to f(x) */
+    int okL = 1, sL[2] = {0, 0};
+    for (int k = 0; k < nL && okL == 1; k++) {
+      mpz_set_ui(t, Ls[k]);
+      if (Ls[k] <= B || !mpz_probab_prime_p(t, 30)) { okL = 0; break; }
+      u64 bm = mpz_fdiv_ui(Bq, Ls[k]);                              /* B^2 = D mod L */
+      if (!bm) { okL = -1; break; }
+      sL[k] = bm == (bm < Ls[k] - bm ? bm : Ls[k] - bm) ? 1 : -1;
+    }
+    if (!okL) { nbad++; continue; }
+    if (okL < 0) { nramL++; continue; }                              /* a large ramified prime: skipped */
     row_norm(e, &ne);
-    if (L == 1) { add_row(e, ne); nfull_in++; continue; }
-    mpz_set_ui(t, L);
-    if (L <= B || !mpz_probab_prime_p(t, 30)) { nbad++; continue; }
-    if (*np == *capp) { *capp = *capp ? 2 * *capp : 4096; *parts = realloc(*parts, *capp * sizeof(part)); }
-    part *P = &(*parts)[(*np)++];
-    P->L = L; P->Bm = mpz_fdiv_ui(Bq, L); P->n = ne; P->e = malloc(ne * sizeof(ent)); memcpy(P->e, e, ne * sizeof(ent));
-    npart_in++;
+    if (!nL) { add_row(e, ne); nfull_in++; continue; }
+    if (nrows == caprows) { caprows = caprows ? 2 * caprows : 4096; rows = realloc(rows, caprows * sizeof(srow)); }
+    rows[nrows].e = malloc((ne + 2) * sizeof(ent)); memcpy(rows[nrows].e, e, ne * sizeof(ent));
+    rows[nrows].n = ne; rows[nrows].alive = 1;
+    for (int k = 0; k < nL; k++) add_lpref(nrows, Ls[k], sL[k]);
+    nrows++;
+    if (nL == 1) npart_in++; else npp_in++;
   }
   free(line); free(e); fclose(f);
   mpz_clears(a, b, c, n, prod, Bq, t, NULL);
@@ -428,7 +452,7 @@ static int lval_det(const int32_t *A, u32 m, u32 n, u32 l, u32 e)
 int main(int argc, char **argv)
 {
   mpz_t D; mpz_init(D);
-  u32 B = 0, target = 1500, excess = 0; double maxavg = 150; const char *jsonf = NULL, *dumpf = NULL; int checkonly = 0;
+  u32 B = 0, target = 1500, excess = 0, lmax = 1000; double maxavg = 150; const char *jsonf = NULL, *dumpf = NULL; int checkonly = 0;
   int nfiles = 0; char *files[4096];
   for (int i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--D") && i + 1 < argc) { if (mpz_set_str(D, argv[++i], 10)) die("bad D"); }
@@ -439,6 +463,7 @@ int main(int argc, char **argv)
     else if (!strcmp(argv[i], "--maxavg") && i + 1 < argc) maxavg = atof(argv[++i]);
     else if (!strcmp(argv[i], "--dump") && i + 1 < argc) dumpf = argv[++i];
     else if (!strcmp(argv[i], "--check")) checkonly = 1;
+    else if (!strcmp(argv[i], "--lmax") && i + 1 < argc) lmax = strtoul(argv[++i], 0, 10);
     else if (nfiles < 4096) files[nfiles++] = argv[i];
   }
   if (mpz_sgn(D) >= 0 || mpz_fdiv_ui(D, 4) != 1 || !B || !nfiles) die("usage: la --D <D> --fb <bound> relfile...");
@@ -453,27 +478,20 @@ int main(int argc, char **argv)
   /* the ramified prime forms have order dividing 2: P_q^2 = (q) is principal */
   u64 nram = 0;
   for (u32 c = 0; c < nfb; c++) if (fbp[c] != 2 && !fbt[c]) { ent e2 = {c, 2}; add_row(&e2, 1); nram++; }
-  part *parts = NULL; u64 np = 0, capp = 0;
-  for (int i = 0; i < nfiles; i++) parse_file(files[i], D, B, &parts, &np, &capp);
-  /* combine partials with the same large prime against the first one of each group */
-  qsort(parts, np, sizeof(part), part_cmp);
-  ent *tmp = malloc(16384 * sizeof(ent));
-  for (u64 i = 0; i < np;) {
-    u64 j = i + 1;
-    while (j < np && parts[j].L == parts[i].L) {
-      u64 L = parts[i].L; i64 f;
-      if (parts[j].Bm == parts[i].Bm) f = -1;              /* same sign: v_i - v_j */
-      else if (parts[j].Bm == (L - parts[i].Bm) % L) f = 1;  /* opposite sign: v_i + v_j */
-      else die("partials with the same large prime and unrelated roots");
-      u32 k = 0;
-      for (u32 t = 0; t < parts[i].n; t++) tmp[k++] = parts[i].e[t];
-      for (u32 t = 0; t < parts[j].n; t++) { tmp[k] = parts[j].e[t]; tmp[k].v *= f; k++; }
-      row_norm(tmp, &k);
-      add_row(tmp, k); ncombined++;
-      j++;
-    }
-    i = j;
+  for (int i = 0; i < nfiles; i++) parse_file(files[i], D, B);
+  /* large primes -> columns nfb .. ncolt - 1 (sorted, distinct) */
+  u64 *lpv = malloc((nlpr + 1) * 8), nlp = 0;
+  for (u64 i = 0; i < nlpr; i++) lpv[i] = lpr_L[i];
+  qsort(lpv, nlpr, 8, u64cmp);
+  for (u64 i = 0; i < nlpr; i++) if (!nlp || lpv[nlp - 1] != lpv[i]) lpv[nlp++] = lpv[i];
+  if (nfb + nlp >= (1u << 31)) die("too many large primes");
+  ncolt = nfb + (u32)nlp;
+  for (u64 i = 0; i < nlpr; i++) {
+    u64 lo = 0, hi = nlp; while (lo < hi) { u64 m = (lo + hi) / 2; if (lpv[m] < lpr_L[i]) lo = m + 1; else hi = m; }
+    srow *R = &rows[lpr_row[i]]; R->e[R->n++] = (ent){nfb + (u32)lo, lpr_s[i]};
   }
+  for (u64 i = 0; i < nlpr; i++) { srow *R = &rows[lpr_row[i]]; u32 k = R->n; row_norm(R->e, &k); R->n = k; if (!k) R->alive = 0; }
+  free(lpr_row); free(lpr_L); free(lpr_s);
   /* drop duplicate rows (equal up to sign) */
   u64 ndup = 0;
   {
@@ -495,24 +513,28 @@ int main(int argc, char **argv)
     }
     free(h); free(ord);
   }
-  fprintf(stderr, "la: %llu lines, %llu rejected, %llu full, %llu partial -> %llu combined, %llu duplicates; fb %u primes, Bach bound %u (%u primes), %.1f s\n",
+  fprintf(stderr, "la: %llu lines, %llu rejected, %llu full, %llu partial, %llu pp, %llu large ramified skipped, %llu large-prime columns, %llu duplicates; fb %u primes, Bach bound %u (%u primes), %.1f s\n",
           (unsigned long long)nlines, (unsigned long long)nbad, (unsigned long long)nfull_in, (unsigned long long)npart_in,
-          (unsigned long long)ncombined, (unsigned long long)ndup, nfb, bach, nbach, now() - t0);
+          (unsigned long long)npp_in, (unsigned long long)nramL, (unsigned long long)nlp, (unsigned long long)ndup, nfb, bach, nbach, now() - t0);
   if (nbad) die("rejected relation lines (see above)");
   if (checkonly) return 0;
 
   /* ---- elimination ---- */
-  colw = calloc(nfb, 4); cl = calloc(nfb, sizeof(u32 *)); cln = calloc(nfb, 4); clcap = calloc(nfb, 4); coldead = calloc(nfb, 1);
+  colw = calloc(ncolt, 4); cl = calloc(ncolt, sizeof(u32 *)); cln = calloc(ncolt, 4); clcap = calloc(ncolt, 4); coldead = calloc(ncolt, 1);
   clmark = calloc(nrows, 4);
   for (u32 r = 0; r < nrows; r++) if (rows[r].alive) for (u32 k = 0; k < rows[r].n; k++) cl_add(rows[r].e[k].c, r);
-  u32 ncols = nfb, nalive = 0; for (u32 r = 0; r < nrows; r++) nalive += rows[r].alive;
+  u32 ncols = ncolt, nalive = 0; for (u32 r = 0; r < nrows; r++) nalive += rows[r].alive;
   u64 ndrop_cols = 0, nelim = 0, ndrop_rows = 0, npruned = 0;
   double avgw = 0;
+  /* phase 0 removes the large-prime columns only (singletons, merges of every weight, which also
+     closes the cycles of the double-large-prime graph); phase 1 prunes the surplus and eliminates
+     over all columns */
+  for (int ph = 0; ph < 2; ph++)
   for (u32 wmax = 1; ; wmax++) {
     int changed = 1;
     while (changed) {
       changed = 0;
-      for (u32 c = 0; c < nfb; c++) {
+      for (u32 c = ph ? 0 : nfb; c < ncolt; c++) {
         if (coldead[c]) continue;
         u32 w = cl_clean(c);
         if (w == 0) {
@@ -530,7 +552,7 @@ int main(int argc, char **argv)
           }
           continue;
         }
-        if (wmax > 1 && (ncols <= target || avgw > maxavg)) continue;
+        if (ph && wmax > 1 && (ncols <= target || avgw > maxavg)) continue;
         i64 pv = row_get(&rows[piv], c);
         for (u32 i = 0; i < w; i++) {
           u32 r = cl[c][i]; if (r == piv) continue;
@@ -542,8 +564,8 @@ int main(int argc, char **argv)
       /* keep the surplus of rows over columns at `excess`: drop the heaviest rows, but never one
          that holds a column of weight <= 2 (it could leave a generator without a relation) */
       u32 want = ncols + excess;
-      if (nalive > want) {
-        u32 *wc = calloc(nfb, 4), *ord = malloc(nalive * 4), na = 0;
+      if (ph && nalive > want) {   /* after the large-prime columns are gone */
+        u32 *wc = calloc(ncolt, 4), *ord = malloc(nalive * 4), na = 0;
         for (u32 r = 0; r < nrows; r++) if (rows[r].alive) { ord[na++] = r; for (u32 k = 0; k < rows[r].n; k++) wc[rows[r].e[k].c]++; }
         for (u32 gap = na / 2; gap; gap /= 2)   /* heaviest first */
           for (u32 i = gap; i < na; i++) { u32 v = ord[i], j = i; while (j >= gap && rows[ord[j - gap]].n < rows[v].n) { ord[j] = ord[j - gap]; j -= gap; } ord[j] = v; }
@@ -558,18 +580,20 @@ int main(int argc, char **argv)
       }
       u64 tw = 0; for (u32 r = 0; r < nrows; r++) if (rows[r].alive) tw += rows[r].n;
       avgw = nalive ? (double)tw / nalive : 0;
-      if (wmax > 1 && (ncols <= target || avgw > maxavg)) break;
+      if (ph && wmax > 1 && (ncols <= target || avgw > maxavg)) break;
     }
-    fprintf(stderr, "la: weight <= %u: %u columns, %u rows, average row weight %.1f, max |coef| %lld, %.1f s\n",
-            wmax, ncols, nalive, avgw, (long long)maxcoef, now() - t0);
-    if (ncols <= target || avgw > maxavg || wmax >= 200) break;
+    u32 nlive_lp = 0; for (u32 c = nfb; c < ncolt; c++) nlive_lp += !coldead[c];
+    fprintf(stderr, "la: phase %d, weight <= %u: %u columns (%u large primes), %u rows, average row weight %.1f, max |coef| %lld, %.1f s\n",
+            ph, wmax, ncols, nlive_lp, nalive, avgw, (long long)maxcoef, now() - t0);
+    if (!ph && (!nlive_lp || wmax >= 64)) break;
+    if (ph && (ncols <= target || avgw > maxavg || wmax >= 200)) break;
   }
   /* ---- dense phase: h_L = det(lattice) = gcd of the n x n minors of the n x m relation matrix ----
      Each minor is computed modulo 21-bit primes (Gaussian elimination, rows updated in parallel)
      and lifted by CRT until two more primes leave it unchanged; the gcd is taken over the minor
      of the lightest rows and random row subsets until it is stable for two more subsets. */
-  u32 *cidx = malloc(nfb * 4), nc = 0;
-  for (u32 c = 0; c < nfb; c++) cidx[c] = coldead[c] ? UINT32_MAX : nc++;
+  u32 *cidx = malloc(ncolt * 4), nc = 0;
+  for (u32 c = 0; c < ncolt; c++) cidx[c] = coldead[c] ? UINT32_MAX : nc++;
   if (nalive < nc) die("fewer relations than generators left: collect more relations");
   u32 m = nalive, *ridx = malloc(m * 4), k = 0;
   for (u32 r = 0; r < nrows; r++) if (rows[r].alive) ridx[k++] = r;
@@ -577,6 +601,13 @@ int main(int argc, char **argv)
     for (u32 i = gap; i < m; i++) { u32 v = ridx[i], j = i; while (j >= gap && rows[ridx[j - gap]].n > rows[v].n) { ridx[j] = ridx[j - gap]; j -= gap; } ridx[j] = v; }
   for (u32 i = 0; i < m; i++) for (u32 j = 0; j < rows[ridx[i]].n; j++) if (cidx[rows[ridx[i]].e[j].c] == UINT32_MAX) die("live row uses a removed column");
   fprintf(stderr, "la: dense %u x %u, max |coef| %lld, %.1f s\n", nc, m, (long long)maxcoef, now() - t0);
+  {  /* a generator below the Bach bound that no live row touches makes every minor vanish */
+    u32 *cw = calloc(nc, 4), nz = 0, first = UINT32_MAX;
+    for (u32 i = 0; i < m; i++) for (u32 j = 0; j < rows[ridx[i]].n; j++) cw[cidx[rows[ridx[i]].e[j].c]]++;
+    for (u32 c = 0; c < ncolt; c++) if (cidx[c] != UINT32_MAX && !cw[cidx[c]]) { nz++; if (first == UINT32_MAX) first = c < nfb ? fbp[c] : 0; }
+    free(cw);
+    if (nz) { fprintf(stderr, "la: %u generators have no relation (smallest p = %u): collect more relations\n", nz, first); exit(3); }
+  }
   int32_t *Sm = malloc((u64)nc * nc * sizeof(int32_t));
   u32 *sub = malloc(nc * 4), *perm = malloc(m * 4);
   if (nc >= (1u << 20)) die("dense part too large for the lazy reduction bound");
@@ -622,7 +653,7 @@ int main(int argc, char **argv)
     memset(Aall, 0, (u64)m * nc * sizeof(int32_t));
     for (u32 i = 0; i < m; i++) { srow *R = &rows[ridx[i]]; for (u32 j = 0; j < R->n; j++) Aall[(u64)i * nc + cidx[R->e[j].c]] = (int32_t)R->e[j].v; }
     mpz_t gl; mpz_init(gl);
-    for (u32 l = 2; l < (1u << 16); l++) {
+    for (u32 l = 2; l <= lmax; l++) {
       int isp = 1; for (u32 d = 2; d * d <= l; d++) if (l % d == 0) { isp = 0; break; }
       if (!isp || !mpz_divisible_ui_p(g, l)) continue;
       u32 e = 0; mpz_set(gl, g); while (mpz_divisible_ui_p(gl, l)) { mpz_divexact_ui(gl, gl, l); e++; }
@@ -640,11 +671,11 @@ int main(int argc, char **argv)
   char *dstr = mpz_get_str(NULL, 10, D), *hstr = mpz_get_str(NULL, 10, g);
   char js[8192];
   snprintf(js, sizeof js, "{\"D\":%s,\"fb_bound\":%u,\"fb_size\":%u,\"bach_bound\":%u,\"bach_primes\":%u,\"relation_lines\":%llu,\"full\":%llu,"
-           "\"partial\":%llu,\"ramified_relations\":%llu,\"combined\":%llu,\"duplicates\":%llu,\"eliminated_cols\":%llu,\"dropped_cols\":%llu,"
+           "\"partial\":%llu,\"pp\":%llu,\"large_ramified_skipped\":%llu,\"large_prime_columns\":%llu,\"ramified_relations\":%llu,\"duplicates\":%llu,\"eliminated_cols\":%llu,\"dropped_cols\":%llu,"
            "\"dropped_rows\":%llu,\"pruned_rows\":%llu,\"dense_cols\":%u,\"dense_rows\":%u,\"max_coef\":%lld,\"minors\":%u,"
            "\"primes_used\":%u,\"small_prime_parts\":[%s],\"h_L\":%s,\"seconds_total\":%.1f,\"seconds_dense\":%.1f}\n",
            dstr, B, nfb, bach, nbach, (unsigned long long)nlines, (unsigned long long)nfull_in,
-           (unsigned long long)npart_in, (unsigned long long)nram, (unsigned long long)ncombined, (unsigned long long)ndup,
+           (unsigned long long)npart_in, (unsigned long long)npp_in, (unsigned long long)nramL, (unsigned long long)nlp, (unsigned long long)nram, (unsigned long long)ndup,
            (unsigned long long)nelim, (unsigned long long)ndrop_cols, (unsigned long long)ndrop_rows, (unsigned long long)npruned, nc, m,
            (long long)maxcoef, nsub, nprimes_used, lparts, hstr, t3 - t0, t3 - t1);
   fputs(js, stdout);

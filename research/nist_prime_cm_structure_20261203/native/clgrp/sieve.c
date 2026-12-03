@@ -6,13 +6,16 @@
  * f(x) = a x^2 + b x + c > 0. If n = f(x) then (a, b, c) ~ (n, -B, a) with B = 2 a x + b, so
  *     [ (a, b) ] + [ (n, B) ] = 0 in Cl(D),
  * and both sides split into prime forms (q_i, +-t), (p, +-t). This program only finds x with
- * f(x) smooth over the factor base, up to one large prime; it writes the integers it found:
- *     b x | q_1 ... q_s | p_1 p_2 ... (with multiplicity) | L      (L = 1 for a full relation)
+ * f(x) smooth over the factor base, up to one or (with --dlp) two large primes below lpmax; it
+ * writes the integers it found:
+ *     b x | q_1 ... q_s | p_1 p_2 ... (with multiplicity) | L [L']   (L = 1 for a full relation)
  * The exponent vectors, signs and all checks are rebuilt from these integers by la.c, which
  * recomputes n = f(x) and rejects a line whose primes do not multiply to n.
  *
  *   sieve --D <dec> --fb <bound> --M <half interval> [--lp <mult>] [--seed n] [--worker w]
  *         [--out file] [--seconds t] [--rels r] [--polys n] [--tslack bits] [--stats file]
+ *         [--dlp bits]   (two large primes: the threshold drops by `bits` more and composite
+ *                         cofactors below lpmax^2 are split by Pollard-Brent rho)
  */
 #define _GNU_SOURCE
 #include <gmp.h>
@@ -46,6 +49,40 @@ static u32 invm(u32 a, u32 p)
   while (nr) { i64 q = r / nr, x; x = t - q * nt; t = nt; nt = x; x = r - q * nr; r = nr; nr = x; }
   if (r != 1) die("invm: not invertible");
   return (u32)(t < 0 ? t + p : t);
+}
+/* ---------- 64-bit: Pollard-Brent rho for the double-large-prime cofactor ---------- */
+static u64 mulm64(u64 a, u64 b, u64 n) { return (u64)((unsigned __int128)a * b % n); }
+static u64 gcd64(u64 a, u64 b) { while (b) { u64 t = a % b; a = b; b = t; } return a; }
+static int isprime64(u64 n)  /* deterministic Miller-Rabin for n < 2^64 */
+{
+  if (n < 2) return 0;
+  static const u64 W[] = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37};
+  for (int i = 0; i < 12; i++) { if (n == W[i]) return 1; if (n % W[i] == 0) return 0; }
+  u64 d = n - 1; int r = 0; while (!(d & 1)) { d >>= 1; r++; }
+  for (int i = 0; i < 12; i++) {
+    u64 x = 1, b = W[i], e = d; while (e) { if (e & 1) x = mulm64(x, b, n); b = mulm64(b, b, n); e >>= 1; }
+    if (x == 1 || x == n - 1) continue;
+    int ok = 0; for (int k = 1; k < r && !ok; k++) { x = mulm64(x, x, n); ok = x == n - 1; }
+    if (!ok) return 0;
+  }
+  return 1;
+}
+static u64 rho64(u64 n)  /* a nontrivial factor of the odd composite n, or 0 */
+{
+  for (u64 c = 1; c < 20; c++) {
+    u64 y = 2, x = 2, q = 1, g = 1, ys = 2, m = 128;
+    for (u64 r = 1; g == 1 && r < (1ULL << 22); r <<= 1) {
+      x = y; for (u64 i = 0; i < r; i++) y = (mulm64(y, y, n) + c) % n;
+      for (u64 k = 0; k < r && g == 1; k += m) {
+        ys = y;
+        for (u64 i = 0; i < m && i < r - k; i++) { y = (mulm64(y, y, n) + c) % n; q = mulm64(q, x > y ? x - y : y - x, n); }
+        g = gcd64(q, n);
+      }
+    }
+    if (g == n) { do { ys = (mulm64(ys, ys, n) + c) % n; g = gcd64(x > ys ? x - ys : ys - x, n); } while (g == 1); }
+    if (g != 1 && g != n) return g;
+  }
+  return 0;
 }
 static int legendre(u32 a, u32 p) { a %= p; if (!a) return 0; return powm(a, (p - 1) / 2, p) == 1 ? 1 : -1; }
 static u32 sqrtm(u32 n, u32 p) /* Tonelli-Shanks, n a nonzero square mod odd prime p */
@@ -109,7 +146,7 @@ int main(int argc, char **argv)
   mpz_t D, A, b, c, n, t1, t2, *Bv;
   u32 B = 0, M = 0, lpmult = 100, s, *q, *qi, nblk;
   u64 seed = 20261203, worker = 0, maxpolys = 0, maxrels = 0;
-  double seconds = 0, tslack = 0;
+  double seconds = 0, tslack = 0, dlpbits = 0;
   const char *out = NULL, *statsf = NULL;
   FILE *fo = stdout;
   mpz_inits(D, A, b, c, n, t1, t2, NULL);
@@ -127,6 +164,7 @@ int main(int argc, char **argv)
     else if (!strcmp(argv[i], "--rels")) maxrels = strtoull(argv[++i], 0, 10);
     else if (!strcmp(argv[i], "--polys")) maxpolys = strtoull(argv[++i], 0, 10);
     else if (!strcmp(argv[i], "--tslack")) tslack = atof(argv[++i]);
+    else if (!strcmp(argv[i], "--dlp")) dlpbits = atof(argv[++i]);
     else die("unknown option");
   }
   if (mpz_sgn(D) >= 0 || mpz_fdiv_ui(D, 4) != 1) die("D must be negative and 1 mod 4");
@@ -155,7 +193,8 @@ int main(int argc, char **argv)
      the unsieved primes (2 and p < PMIN, two roots each, prime powers included) */
   double small = 0;
   for (u32 i = 0; i < i_sieve; i++) small += (fb[i].p == 2 ? 2.0 : (fb[i].ram ? 1.0 : 2.0) * log2(fb[i].p) / (fb[i].p - 1.0));
-  int thr = (int)lrint(logf - log2((double)lpmax) - small - tslack);
+  int thr = (int)lrint(logf - log2((double)lpmax) - small - tslack - dlpbits);
+  if (dlpbits > 0 && 2 * log2((double)lpmax) > 62) die("--dlp needs lpmax^2 < 2^62");
   fprintf(stderr, "sieve: |D| %zu bits, fb %u primes <= %u (sieved from index %u, large from %u), M %u, s %u, q ~ %.0f [%u..%u], "
           "log2 f ~ %.1f, lp < %llu, threshold %d, worker %llu seed %llu, %.2f s setup\n",
           mpz_sizeinbase(D, 2), nfb, B, i_sieve, i_large, M, s, qtarget, fb[qlo].p, fb[qhi].p, logf,
@@ -176,7 +215,8 @@ int main(int argc, char **argv)
   u32 *nx1 = malloc(nfb * sizeof(u32)), *nx2 = malloc(nfb * sizeof(u32));
   u32 *fac = malloc(4096 * sizeof(u32));
 
-  u64 npolys = 0, nfull = 0, npart = 0, ncand = 0, nfalse = 0, napoly = 0;
+  u64 npolys = 0, nfull = 0, npart = 0, npp = 0, ncand = 0, nfalse = 0, napoly = 0;
+  u64 B2 = (u64)B * B;
   double tlast = now();
   while (!stop_flag) {
     /* ---- choose a = q_1 ... q_s ---- */
@@ -295,16 +335,23 @@ int main(int argc, char **argv)
                 do { mpz_divexact_ui(n, n, p); fac[nf++] = p; } while (mpz_divisible_ui_p(n, p));
               }
             }
-            u64 L;
+            u64 L, L2 = 0;  /* every prime factor of n left is above B (inert primes cannot divide f(x)) */
             if (!mpz_cmp_ui(n, 1)) L = 1;
             else if (mpz_cmp_ui(n, lpmax) < 0) L = mpz_get_ui(n);
+            else if (dlpbits > 0 && mpz_sizeinbase(n, 2) <= 62 && mpz_get_ui(n) < lpmax * lpmax && mpz_get_ui(n) >= B2) {
+              u64 nn = mpz_get_ui(n), f;
+              if (isprime64(nn) || !(f = rho64(nn))) { nfalse++; continue; }
+              L = f < nn / f ? f : nn / f; L2 = nn / L;
+              if (L2 >= lpmax || !isprime64(L) || !isprime64(L2)) { nfalse++; continue; }
+            }
             else { nfalse++; continue; }
-            if (L == 1) nfull++; else npart++;
+            if (L == 1) nfull++; else if (!L2) npart++; else npp++;
             gmp_fprintf(fo, "%Zd %lld |", b, (long long)x);
             for (u32 i = 0; i < s; i++) fprintf(fo, " %u", q[i]);
             fprintf(fo, " |");
             for (u32 i = 0; i < nf; i++) fprintf(fo, " %u", fac[i]);
-            fprintf(fo, " | %llu\n", (unsigned long long)L);
+            if (L2) fprintf(fo, " | %llu %llu\n", (unsigned long long)L, (unsigned long long)L2);
+            else fprintf(fo, " | %llu\n", (unsigned long long)L);
             fflush(fo);
           }
         }
@@ -312,13 +359,13 @@ int main(int argc, char **argv)
       npolys++;
       double tn = now();
       if (tn - tlast > 30 || stop_flag) {
-        fprintf(stderr, "sieve: %.0f s, %llu polys (%llu a), %llu full, %llu partial, %llu cand (%llu false), %.3g full/s, %.3g partial/s\n",
+        fprintf(stderr, "sieve: %.0f s, %llu polys (%llu a), %llu full, %llu partial, %llu pp, %llu cand (%llu false), %.3g full/s, %.3g partial/s\n",
                 tn - t0, (unsigned long long)npolys, (unsigned long long)napoly, (unsigned long long)nfull,
-                (unsigned long long)npart, (unsigned long long)ncand, (unsigned long long)nfalse,
+                (unsigned long long)npart, (unsigned long long)npp, (unsigned long long)ncand, (unsigned long long)nfalse,
                 nfull / (tn - t0), npart / (tn - t0));
         tlast = tn;
       }
-      if ((seconds && tn - t0 >= seconds) || (maxrels && nfull + npart >= maxrels) || (maxpolys && npolys >= maxpolys)) stop_flag = 1;
+      if ((seconds && tn - t0 >= seconds) || (maxrels && nfull + npart + npp >= maxrels) || (maxpolys && npolys >= maxpolys)) stop_flag = 1;
       /* ---- next b by Gray code: toggle the sign of B_v, v = ctz(pi + 1) ---- */
       if (pi + 1 < npb) {
         u32 v = __builtin_ctz(pi + 1);
@@ -344,11 +391,11 @@ int main(int argc, char **argv)
   double tt = now() - t0;
   char buf[1024];
   snprintf(buf, sizeof buf, "{\"worker\":%llu,\"seed\":%llu,\"fb_bound\":%u,\"fb_size\":%u,\"M\":%u,\"s\":%u,\"lp_max\":%llu,"
-           "\"threshold\":%d,\"seconds\":%.1f,\"polys\":%llu,\"a_values\":%llu,\"full\":%llu,\"partial\":%llu,"
-           "\"candidates\":%llu,\"false_candidates\":%llu}\n",
-           (unsigned long long)worker, (unsigned long long)seed, B, nfb, M, s, (unsigned long long)lpmax, thr, tt,
+           "\"threshold\":%d,\"dlp_bits\":%.1f,\"seconds\":%.1f,\"polys\":%llu,\"a_values\":%llu,\"full\":%llu,\"partial\":%llu,"
+           "\"pp\":%llu,\"candidates\":%llu,\"false_candidates\":%llu}\n",
+           (unsigned long long)worker, (unsigned long long)seed, B, nfb, M, s, (unsigned long long)lpmax, thr, dlpbits, tt,
            (unsigned long long)npolys, (unsigned long long)napoly, (unsigned long long)nfull, (unsigned long long)npart,
-           (unsigned long long)ncand, (unsigned long long)nfalse);
+           (unsigned long long)npp, (unsigned long long)ncand, (unsigned long long)nfalse);
   fputs(buf, stderr);
   if (statsf) { FILE *fs = fopen(statsf, "a"); if (fs) { fputs(buf, fs); fclose(fs); } }
   if (out) fclose(fo);
