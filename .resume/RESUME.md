@@ -1,5 +1,11 @@
 # Resume: factor-base sweep total-cost calibration
 
+## Goal
+
+Complete the requested factor-base cost instrumentation and one frozen matched
+local prime-field diagnostic without promoting a relation-stage observation to
+a complete-DLP result.
+
 ## Lead / hypothesis
 
 Instrument the remaining observed factor-base sweep costs, run the frozen
