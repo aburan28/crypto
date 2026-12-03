@@ -366,7 +366,9 @@ every monomial with k ≡ l (mod 3), i.e. 100 % dense on its allowed support. It
 in X1, X2, and satisfies the exact rational identity `P = oracle·L` on 10/10 held-out points.
 Two genuine F_p decompositions give `P(a1) = 0` 2/2. The product oracle is **monic**, so it
 returns `P_5/L` with `L = lc_{X5}P_5`; the exponent is 1 (81 distinct factors), and the
-normalization is handled by rational interpolation.
+normalization is handled by rational interpolation. Confirmed verbatim at p = 2147483497
+(same triple) and at (a3,a4,a5) = (1,2,3) at p = 2147483629: identical bidegree, 2,242-term
+support, symmetry, held-out identity and 2/2 zero tests in all three runs (§6.8).
 
 ### 6.1 Setup and scripts
 
@@ -381,6 +383,7 @@ p = 2147483629 = 2³¹−18, a = 1, `E : y² = x³ + x² + 2x + 1`, `T = (0,1)`,
 | `dbg_lc.sage` | P₃ is not monic | lc_{X₃}P₃ ≠ 1 at three random (a1,a2); lc is a genuine polynomial |
 | `n5_slice_uni.sage` | univariate X1 slice at X2=7 | deg P = 81, 82 coeffs, residual 0/201, held-out 0/15 |
 | `n5_slice_bi2.sage` | bivariate slice, 120×200 samples | bidegree (81,81), 2,242 terms, symmetric, P = oracle·L 0/10 |
+| `n5_slice_bi_param.sage` | same, parameterised by p and (a3,a4,a5) | second prime and second triple confirm the same 2,242-term support (§6.8) |
 | `n5_zero_test.sage` | two F_p decompositions | P(a1) = 0 2/2, deg 81, 82 coeffs |
 
 ### 6.2 The normalization (the "exponent" question)
@@ -392,7 +395,7 @@ its leading coefficient `L = lc_{X5}P₅` is a polynomial in (a1..a4). Hence
 oracle(a1..a5) = ∏_{81 tuples} (a5 − φ(−ΣP_i)) = P_5(a1..a5) / L(a1..a4).
 ```
 
-Checked at n = 3 (`dbg_lc.sage`): the coefficient of X₃⁹ in P₃ is not 1 at any of three
+Verified at n = 3 (`dbg_lc.sage`): the coefficient of X₃⁹ in P₃ is not 1 at any of three
 random (a1,a2), and the oracle/P₃ ratio equals 1/lc exactly, varying with (a1,a2). So the
 product formula in SCOPE §4 with a *constant* c is wrong; the correct statement is
 `P_5 = L · ∏(X − z_i)` with L depending on the other variables.
@@ -492,14 +495,46 @@ zero tests: 2/2;  deg 81;  82 nonzero coefficients each
   GF(p⁶)); 10⁶ calls ≈ 1.3 h of oracle time, plus the sparse-interpolation linear algebra.
   This is the natural continuation, not a dense solve.
 
-### 6.8 Gaps from the executed cell
+### 6.8 Confirmation at a second prime and a second triple
 
-- Only one (a3,a4,a5) triple and one prime; no second-prime confirmation of the slice yet.
-- The full bivariate polynomials are dumped (`n5_slice_P_coeffs.json`, 45 KB;
-  `n5_slice_L_coeffs.json`, 16 KB) but not yet re-checked against a second reconstruction
-  (the symmetry and held-out checks are the current verification).
+**[established]** The identical recipe (`n5_slice_bi_param.sage`, 120 rows × 200 points,
+GF(p⁶)) was run twice more, once at the other prime p ≡ 1 (mod 12) below 2³¹ and once at a
+different triple:
+
+| run | p | (a3,a4,a5) | bidegree | terms | k≡l violations | L terms | symmetric | P=oracle·L | zero tests |
+|---|---|---|---|---|---|---|---|---|---|
+| A | 2147483629 | (2,3,5) | (81,81) | 2,242 | 0 | 784 | True | 0/10 | 2/2 |
+| B | 2147483497 | (2,3,5) | (81,81) | 2,242 | 0 | 784 | True | 0/10 | 2/2 |
+| C | 2147483629 | (1,2,3) | (81,81) | 2,242 | 0 | 784 | True | 0/10 | 2/2 |
+
+Commands (run A is the original script; B and C are the parameterised one):
+
+```text
+sage n5_slice_bi2.sage                                    # A, rows 261.7 s
+sage n5_slice_bi_param.sage 2147483497 2 3 5 p2_235       # B, rows 287.9 s, total 315.7 s
+sage n5_slice_bi_param.sage 2147483629 1 2 3 p1_123       # C, rows 152.3 s, total 172.5 s
+```
+
+p = 2147483497 is prime, ≡ 1 (mod 12), and 2³¹ − p = 151 (checked in the run). Run C uses
+a3 = 1, i.e. the 2-torsion fibre (the c = 0 branch of the preimage cubic), so the
+confirmation covers a degenerate fibre as well as generic ones. The per-X1-degree term
+counts are 28, 27, 27 repeating in all three runs.
+
+**[established]** The sorted support sets are **identical** across all three runs — 2,242
+P-monomials and 784 L-monomials (`jq -r 'keys[]' n5_slice_P_*.json | sort`, then `diff`;
+backup lists `sup_*.txt`, `lsup_*.txt` in the scratch dir). Only the support is expected to
+be universal; the coefficients differ between runs (different primes and triples), as they
+should.
+
+### 6.9 Gaps from the executed cell
+
+- The coefficients are confirmed only at the level of support across primes; no CRT or
+  rational reconstruction of the coefficients to Q was attempted.
+- The bivariate polynomials are dumped per run (`n5_slice_P_coeffs.json`,
+  `n5_slice_P_p2_235.json`, `n5_slice_P_p1_123.json`, and the L counterparts); the
+  symmetry and held-out checks are the current verification.
 - The claim that L is a polynomial in X1³ (from the univariate denominator support) is
-  consistent with the bivariate support law but was not separately established.
+  consistent with the bivariate support law but was not separately proved.
 
 ---
 
@@ -513,7 +548,8 @@ zero tests: 2/2;  deg 81;  82 nonzero coefficients each
 - **Resolved by §6:** the product oracle runs in GF(p⁶), not GF(p³); the GF(p³) failure was
   the 1 + 2 splitting of the fibre cubic over F_p (`dbg_pre.sage`). The earlier p = 1009
   probing failure had the same cause.
-- The true n = 5 support is still bracketed only at 77 k–1.15 M; the slice's 33 % density
-  does not settle it (specialisation increases density).
-- The slice was computed at one (a3,a4,a5) triple and one prime; no second-prime or
-  second-triple confirmation yet.
+- The true n = 5 support is still bracketed only at 77 k–1.15 M; the slice is dense on the
+  1/3 of the bidegree square allowed by k ≡ l (mod 3), which does not settle the global
+  density (specialisation generally increases density).
+- Coefficients were not reconstructed across primes (only the support was compared), so the
+  slice polynomial over Q is not yet pinned down.

@@ -115,9 +115,21 @@ direct polynomial interpolation); and the preimages need **GF(p⁶)**, not GF(p�
 fibre cubic factors 1+2, so GF(p³) holds only one of the three preimages). The `k ≡ l (mod 3)`
 support is the invariant-ring prediction, so the slice is 100% dense on its allowed support.
 
-Caveat: one triple and one prime so far; a second-prime (and second-triple) confirmation is
-running. Scripts and the coefficient dumps (`n5_slice_P_coeffs.json`, 2,242 entries;
-`n5_slice_L_coeffs.json`, 784) are in this directory.
+Confirmed on a second prime and a second triple:
+
+| run | p | (a3,a4,a5) | bidegree | P terms | L terms | support |
+|:--|--:|:--|:--|--:|--:|:--|
+| A | 2147483629 | (2,3,5) | (81,81) | 2,242 | 784 | — |
+| B | **2147483497** | (2,3,5) | (81,81) | 2,242 | 784 | identical to A |
+| C | 2147483629 | **(1,2,3)** | (81,81) | 2,242 | 784 | identical to A |
+
+All three runs have zero `k ≡ l` violations, symmetry true, `P = oracle·L` 0/10, and the
+2/2 decomposition zero tests. The second triple includes `a3 = 1`, the 2-torsion fibre, so it
+also covers a degenerate preimage branch. The remaining gap is that only the support (not the
+coefficients) was compared across primes; no CRT/rational reconstruction was done.
+
+Scripts and coefficient dumps are in this directory (`n5_slice_P_coeffs.json`, 2,242 entries;
+`n5_slice_L_coeffs.json`, 784; plus the p2/123 runs).
 
 ## Novelty and verdict
 
