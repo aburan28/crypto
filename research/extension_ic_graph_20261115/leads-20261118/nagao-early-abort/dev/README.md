@@ -16,7 +16,7 @@ produced it in scratch only. Nothing was committed by that agent.
 - Targets: the first 12 targets of the frozen l1c1-cost run (`p1009`). They are
   read-only copies of its `prepare` outputs. The collect seed and public SHA-256 come
   from `target.primary.tsv`. Driver: `runarm.sh`.
-- Identity: `ident.py` compares `chain_at_end`, `rows`, `scalar`, `accepted_at`,
+- Identity [pcc:unverified]: `ident.py` compares `chain_at_end`, `rows`, `scalar`, `accepted_at`,
   `processed`, `tau`, `tau1`, `verified`, `full_rows`, `l1_rows` and `trace`. The
   unpatched frozen-run binary (`descent-dev/bin/counted`) reproduces the frozen run's
   recorded `arm-l1c1` det.json on t0000 and t0001, counted window included. The dev
@@ -63,7 +63,7 @@ is ready only at the end of the linear stage. Failure is first decidable in
 post-processing, which is 0.5% of the work, so an abort there saves at most 0.5%.
 The suggested gcd(f, x^p − x) early stop is already in place.
 
-An early rejection that skips any real work therefore breaks the chain or the L1
+An early rejection that skips any real work therefore changes the chain or the L1
 rows. It is possible only if the chain identity is relaxed, which is an owner
 decision. Even then it is not available before F4.
 
