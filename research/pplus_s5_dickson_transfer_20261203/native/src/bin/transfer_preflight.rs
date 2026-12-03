@@ -91,8 +91,10 @@ mod tests {
     fn doubling_work_is_exactly_four() {
         for depth in 0..19 {
             let n = 1u128 << depth;
-            assert_eq!(row(2 * n).optimistic_lift_work, 4 * row(n).optimistic_lift_work);
+            assert_eq!(
+                row(2 * n).optimistic_lift_work,
+                4 * row(n).optimistic_lift_work
+            );
         }
     }
 }
-
