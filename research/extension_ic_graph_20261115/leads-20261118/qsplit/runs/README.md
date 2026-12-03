@@ -59,3 +59,4 @@ Cost shares of the arm B end-to-end mean: relations 62%, L1+C1 descent 31%, line
 2. Raw outputs are LOCAL in ephemeral scratch. Their SHA-256 list (`out/` and `log/`, not the copied run-1 list) is `RAW.sha256.part00..02`. `cat` them in order and the result hashes to `RAW.sha256.sha256`. AWS is not available to this lane, so there is no S3 custody and no `bench.record/v1`.
 3. The CPU ratio is indicative only, because the host was shared.
 4. This README is written by the orchestrator, not the runner.
+- Visual report: [report/REPORT.pdf](report/REPORT.pdf) (source `report/REPORT.md`, figures from `report/make_figures.py`).
