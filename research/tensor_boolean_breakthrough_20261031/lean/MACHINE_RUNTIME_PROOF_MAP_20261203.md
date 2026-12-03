@@ -130,3 +130,12 @@ The reviewed resource files (`ECDLPCommandResources`, `ECDLPWholeEngineResources
 The attached `DynamicBudgetLogProbe` checks a fixed-expression alternative for that last dependency. `runtimeBudgetLogE` reads scalar 913 before iteration. Its value and expression cost are exactly those of `log2BudgetE (σ 913)`. The fixed compiled command returns the same truncated logarithm, preserves scalar 0, scalar 913 and arrays, and inherits the polynomial source-cost bound. With sufficient budget it returns the exact base-two logarithm. All printed endpoints passed Lean with standard axioms only.
 
 This component removes budget-dependent syntax without adding a cost premise. It is not yet substituted into the complete evaluator. Existing recursively allocated chain registers can collide with a fixed budget register at sufficient depth; integration must reserve it or replace those recursive expression constructors with a fixed runtime loop. Budget acquisition, variable-depth chain/level evaluation and full uniform construction remain open. Isolated evidence remains outside the integrated 2999-name audit.
+
+
+## Arithmetic-only uniform mlogN sweep
+
+Implemented an upstream-candidate fixed command by removing Nc and NP accumulation from the existing uniform sweep. Runtime inputs are depth in scalar307 and initial width in scalar40, with accumulator310 initialized to zero. mlogLoop_output proves exact mlogN and array preservation. mlogLoop_cost proves cost <= 32 * YB V ^ 2 under DeepReq, depth, level-literal and mlogN bounds, with no NPof hypothesis. This supersedes a wholly missing runtime-mlog implementation, not the complete uniform evaluator obligation.
+
+The six checked declarations use standard axioms only; source and exact receipt are attached as evidence/pruned-mlog-20261203.lean.txt and .json. Isolated probe, outside the integrated2999audit. Existing component arithmetic, UOK, Cmd.loop_inv and Cmd.loop_cost_le are inherited; new contracts concern the pruned command. The receipt includes the instance/assembly record and pinned toolchain/revision. One failed loop assembly referenced the old body and hit recursion depth; corrected the body without increasing limits.
+
+Still open: discharge a suitable V envelope for ECDLP inputs, reserve/register runtime parameters, integrate mbn/chainMax/full exponent and schedule, and complete the adaptive collector. The existing DeepReq assumptions are retained; this is not an unconditional ECDLP total-cost theorem.
