@@ -16,6 +16,8 @@
  *         [--out file] [--seconds t] [--rels r] [--polys n] [--tslack bits] [--stats file]
  *         [--dlp bits]   (two large primes: the threshold drops by `bits` more and composite
  *                         cofactors below lpmax^2 are split by Pollard-Brent rho)
+ *         [--force file] (targeted: every a contains one prime of the file, in turn, starting at
+ *                         position worker mod #file; each of its relations involves that prime)
  */
 #define _GNU_SOURCE
 #include <gmp.h>
@@ -146,7 +148,7 @@ int main(int argc, char **argv)
   mpz_t D, A, b, c, n, t1, t2, *Bv;
   u32 B = 0, M = 0, lpmult = 100, s, *q, *qi, nblk;
   u64 seed = 20261203, worker = 0, maxpolys = 0, maxrels = 0;
-  double seconds = 0, tslack = 0, dlpbits = 0;
+  double seconds = 0, tslack = 0, dlpbits = 0; const char *forcef = NULL;
   const char *out = NULL, *statsf = NULL;
   FILE *fo = stdout;
   mpz_inits(D, A, b, c, n, t1, t2, NULL);
@@ -165,6 +167,7 @@ int main(int argc, char **argv)
     else if (!strcmp(argv[i], "--polys")) maxpolys = strtoull(argv[++i], 0, 10);
     else if (!strcmp(argv[i], "--tslack")) tslack = atof(argv[++i]);
     else if (!strcmp(argv[i], "--dlp")) dlpbits = atof(argv[++i]);
+    else if (!strcmp(argv[i], "--force")) forcef = argv[++i];
     else die("unknown option");
   }
   if (mpz_sgn(D) >= 0 || mpz_fdiv_ui(D, 4) != 1) die("D must be negative and 1 mod 4");
@@ -200,6 +203,23 @@ int main(int argc, char **argv)
           mpz_sizeinbase(D, 2), nfb, B, i_sieve, i_large, M, s, qtarget, fb[qlo].p, fb[qhi].p, logf,
           (unsigned long long)lpmax, thr, (unsigned long long)worker, (unsigned long long)seed, now() - t0);
 
+  /* targeted primes: factor-base indices of split primes from --force */
+  u32 *forced = NULL, nforced = 0, fpos = 0;
+  if (forcef) {
+    FILE *ff = fopen(forcef, "r"); if (!ff) die("cannot open --force file");
+    u32 cap = 1024, pv; forced = malloc(cap * 4);
+    while (fscanf(ff, "%u", &pv) == 1) {
+      u32 lo = 0, hi = nfb; while (lo < hi) { u32 mid = (lo + hi) / 2; if (fb[mid].p < pv) lo = mid + 1; else hi = mid; }
+      if (lo >= nfb || fb[lo].p != pv || fb[lo].ram || lo < i_sieve) die("--force: not a split, sieved factor-base prime");
+      if (nforced == cap) { cap *= 2; forced = realloc(forced, cap * 4); }
+      forced[nforced++] = lo;
+    }
+    fclose(ff);
+    if (!nforced) die("--force file is empty");
+    fpos = (u32)(worker % nforced);
+    fprintf(stderr, "sieve: %u targeted primes, first %u\n", nforced, fb[forced[fpos]].p);
+  }
+  u64 nforced_a = 0;
   u32 *R1 = malloc(nfb * sizeof(u32)), *R2 = malloc(nfb * sizeof(u32)), *a2inv = malloc(nfb * sizeof(u32));
   u32 **Bai = malloc(s * sizeof(u32 *));
   for (u32 i = 0; i < s; i++) Bai[i] = malloc(nfb * sizeof(u32));
@@ -222,9 +242,17 @@ int main(int argc, char **argv)
     /* ---- choose a = q_1 ... q_s ---- */
     for (;;) {
       mpz_set_ui(A, 1);
-      for (u32 i = 0; i + 1 < s; i++) {
+      u32 i0 = 0, rlo = qlo, rhi = qhi;
+      if (nforced) {  /* the other s - 1 factors share what is left of a */
+        qi[0] = forced[fpos]; mpz_mul_ui(A, A, fb[qi[0]].p); i0 = 1;
+        double qt = exp2((logA - log2((double)fb[qi[0]].p)) / (s - 1));
+        rlo = 0; rhi = 0;
+        for (u32 i = i_sieve; i < nfb; i++) { if (!rlo && fb[i].p >= qt / 1.5 && !fb[i].ram) rlo = i; if (fb[i].p <= qt * 1.5) rhi = i; }
+        if (!rlo || rhi < rlo + 3 * s) die("--force: prime too large for the a-factors");
+      }
+      for (u32 i = i0; i + 1 < s; i++) {
         u32 j; int dup;
-        do { j = qlo + rnd() % (qhi - qlo + 1); dup = 0; for (u32 k = 0; k < i; k++) dup |= qi[k] == j; } while (dup);
+        do { j = rlo + rnd() % (rhi - rlo + 1); dup = 0; for (u32 k = 0; k < i; k++) dup |= qi[k] == j; } while (dup);
         qi[i] = j; mpz_mul_ui(A, A, fb[j].p);
       }
       double rem = exp2(logA - log2(mpz_get_d(A)));
@@ -243,6 +271,7 @@ int main(int argc, char **argv)
       qi[s - 1] = best; mpz_mul_ui(A, A, fb[best].p);
       break;
     }
+    if (nforced) { fpos = (fpos + 1) % nforced; nforced_a++; }
     for (u32 i = 0; i < s; i++) { q[i] = fb[qi[i]].p; inA[qi[i]] = 1; }
     /* ---- B_i = (A/q_i) * (t_i * (A/q_i)^-1 mod q_i), b = sum B_i, b odd ---- */
     mpz_set_ui(b, 0);
@@ -392,10 +421,10 @@ int main(int argc, char **argv)
   char buf[1024];
   snprintf(buf, sizeof buf, "{\"worker\":%llu,\"seed\":%llu,\"fb_bound\":%u,\"fb_size\":%u,\"M\":%u,\"s\":%u,\"lp_max\":%llu,"
            "\"threshold\":%d,\"dlp_bits\":%.1f,\"seconds\":%.1f,\"polys\":%llu,\"a_values\":%llu,\"full\":%llu,\"partial\":%llu,"
-           "\"pp\":%llu,\"candidates\":%llu,\"false_candidates\":%llu}\n",
+           "\"pp\":%llu,\"candidates\":%llu,\"false_candidates\":%llu,\"targeted_a\":%llu}\n",
            (unsigned long long)worker, (unsigned long long)seed, B, nfb, M, s, (unsigned long long)lpmax, thr, dlpbits, tt,
            (unsigned long long)npolys, (unsigned long long)napoly, (unsigned long long)nfull, (unsigned long long)npart,
-           (unsigned long long)npp, (unsigned long long)ncand, (unsigned long long)nfalse);
+           (unsigned long long)npp, (unsigned long long)ncand, (unsigned long long)nfalse, (unsigned long long)nforced_a);
   fputs(buf, stderr);
   if (statsf) { FILE *fs = fopen(statsf, "a"); if (fs) { fputs(buf, fs); fclose(fs); } }
   if (out) fclose(fo);
