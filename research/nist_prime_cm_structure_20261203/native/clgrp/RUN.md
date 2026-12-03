@@ -44,8 +44,11 @@ Status: `pod.sh status ID TAG`. Fetch: `pod.sh fetch ID runTAG/rel.W out` (HTTP,
 1. `pod.sh status` on each pod; if a pod is gone, its relations are gone; the seeds above let a
    new pod continue with new worker numbers (e.g. tag 14+), never reusing a worker number.
 2. LA on one pod (64 GB RAM): copy `la.c`, build with `-fopenmp`, gather all `rel.*`, run
-   `la --D <D_K> --fb 4000000 --json clgrp_P-384.json rel.*`. "generators have no relation" or
-   singular minors mean more relations are needed.
+   `la --D <D_K> --fb 4000000 --missing missing.txt --json clgrp_P-384.json rel.*`. Exit code 3
+   ("generators have no relation") lists those primes in `missing.txt`: run the sieve with
+   `--force missing.txt` (each a contains one of them; same seed, new worker numbers) and rerun la
+   with the new files. Tested on P-224: one missing generator (138629), 20 s of `--force`, then
+   h_L equals PARI's h. Singular minors without missing generators mean more relations in general.
 3. Put the JSON at `logs/clgrp_P-384.json`, run `gp -q -s 2G gp/clgrp_certify.gp`.
 4. Stop and delete every pod (`pod.sh delete ID`) when the relations are safe.
 

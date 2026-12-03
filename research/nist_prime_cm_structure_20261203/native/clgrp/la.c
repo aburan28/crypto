@@ -23,7 +23,9 @@
  * certified separately (element orders with PARI's form arithmetic, gp/clgrp_certify.gp).
  *
  *   la --D <dec> --fb <bound> [--target cols] [--excess r] [--maxavg w] [--lmax l] [--json out]
- *      [--dump file] [--check] relfile...
+ *      [--dump file] [--check] [--missing file] relfile...
+ * --missing: the factor-base primes left without a relation are written to file (one per line),
+ * the input of sieve.c --force.
  * --lmax: primes l <= lmax dividing the minor gcd get their exact l-part (default 1000); a larger
  * prime that divides several random minors but not the index is caught by the order witnesses
  * (gp/clgrp_certify.gp), since h_L stays a multiple of the index either way.
@@ -452,7 +454,7 @@ static int lval_det(const int32_t *A, u32 m, u32 n, u32 l, u32 e)
 int main(int argc, char **argv)
 {
   mpz_t D; mpz_init(D);
-  u32 B = 0, target = 1500, excess = 0, lmax = 1000; double maxavg = 150; const char *jsonf = NULL, *dumpf = NULL; int checkonly = 0;
+  u32 B = 0, target = 1500, excess = 0, lmax = 1000; double maxavg = 150; const char *jsonf = NULL, *dumpf = NULL, *missf = NULL; int checkonly = 0;
   int nfiles = 0; char *files[4096];
   for (int i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--D") && i + 1 < argc) { if (mpz_set_str(D, argv[++i], 10)) die("bad D"); }
@@ -463,6 +465,7 @@ int main(int argc, char **argv)
     else if (!strcmp(argv[i], "--maxavg") && i + 1 < argc) maxavg = atof(argv[++i]);
     else if (!strcmp(argv[i], "--dump") && i + 1 < argc) dumpf = argv[++i];
     else if (!strcmp(argv[i], "--check")) checkonly = 1;
+    else if (!strcmp(argv[i], "--missing") && i + 1 < argc) missf = argv[++i];
     else if (!strcmp(argv[i], "--lmax") && i + 1 < argc) lmax = strtoul(argv[++i], 0, 10);
     else if (nfiles < 4096) files[nfiles++] = argv[i];
   }
@@ -604,7 +607,12 @@ int main(int argc, char **argv)
   {  /* a generator below the Bach bound that no live row touches makes every minor vanish */
     u32 *cw = calloc(nc, 4), nz = 0, first = UINT32_MAX;
     for (u32 i = 0; i < m; i++) for (u32 j = 0; j < rows[ridx[i]].n; j++) cw[cidx[rows[ridx[i]].e[j].c]]++;
-    for (u32 c = 0; c < ncolt; c++) if (cidx[c] != UINT32_MAX && !cw[cidx[c]]) { nz++; if (first == UINT32_MAX) first = c < nfb ? fbp[c] : 0; }
+    FILE *fm = missf ? fopen(missf, "w") : NULL;
+    for (u32 c = 0; c < ncolt; c++) if (cidx[c] != UINT32_MAX && !cw[cidx[c]]) {
+      nz++; if (first == UINT32_MAX) first = c < nfb ? fbp[c] : 0;
+      if (fm && c < nfb) fprintf(fm, "%u\n", fbp[c]);
+    }
+    if (fm) fclose(fm);
     free(cw);
     if (nz) { fprintf(stderr, "la: %u generators have no relation (smallest p = %u): collect more relations\n", nz, first); exit(3); }
   }
