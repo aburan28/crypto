@@ -219,3 +219,22 @@ The next uniformity lead is runtime stage arithmetic. The existing definitions u
 A second lead is a minimal width-input loader. setupWidthPrefix currently invokes topSet, whose five entries include K^G, while edgeL0v reads only K, G, K^3 and the scale. Compute just those required inputs before the width/mbn/chain commands. Existing topSet subexponential bounds remain valid; pruning seeks a smaller fixed arithmetic controller, not repair of a false theorem.
 
 The end-to-end priority remains adaptive collection: PrefixHistoryExecutionCost assumes a prepopulated driver-input stream. A concrete collector must construct each next coordinate-derived input from the current seed and accepted count, execute it, and append/update history with every cost charged. Neither setup simplification nor the supplied-stream theorem closes that obligation.
+
+
+## Fixed runtime-stage width checked
+
+### What was done
+
+RuntimeStageWidthProbe replaces Uc/Wcn stage literals by fixed arithmetic reading scalar318. Generic runtimeScaledPowerE_eval/bdd reuses scaled_pow2_bdd; runtimeStageWidthE_eval/bdd reuses width_fraction_bdd. runtimeStageWidthCmd_spec compiles to output12, exactly matches edgeL0v(st.sc318), preserves arrays and every other scalar below1000, and bounds source cost by (64*(3*(R+1)^2+1)^3)^dp(runtimeStageWidthE). Five declarations passed at default limits with standard axioms; attached isolated evidence outside2999audit.
+
+### Decisions made
+
+Fixed syntax no longer depends on stage for this width calculation. Retain explicit numeric premises: K5,G6,Kcube7<=R and scaled U/W outputs<=R. The same generic runtimeScaledPowerE can serve coefficient-based nodes and Wn expressions later; those uses are not checked here. No breakthrough or full ECDLP claim.
+
+### Open threads
+
+Specialize the numeric premises to existing scheduled-family envelopes; build a minimal K/G/Kcube/scale loader; compose width with fixed mbn/chain. Continue runtime EFam/EPoly/ZP replacements, then full exponent/schedule, physical bit transport and adaptive collector. Existing topSet subexponential bounds remain valid.
+
+### Errors
+
+None in this focused probe. First Lean run passed; no limits/trust changes.
