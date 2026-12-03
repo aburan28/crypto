@@ -78,6 +78,11 @@ Both have the same three F_3 solutions (one valid, two extraneous). So the invar
 the max degree and cuts the GB from 11 to 4 elements at n = 3, at the cost of a splitting filter.
 This is the measured positive signal for the invariant route.
 
+A second, independent cell — λ = a²+a, target from the triple (1,1,1), u_R = 1 — reproduces the
+pattern exactly: standard GB **11 / max degree 16** against invariant **4 / max degree 8**, with
+10 standard F_3 solutions and the same 3 invariant solutions. So the effect is not specific to one
+curve or target.
+
 Caveat: this target has `u_R = 2 ∈ F_3`, i.e. the target is itself in the factor base. That is a
 special (though valid) decomposition cell. The n = 4 cell with a target outside `F_3` is the
 next test; the constructed targets sampled so far at q = 3 often have `u_R ∈ F_3` or a degenerate
