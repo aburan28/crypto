@@ -27,7 +27,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Cube-root goal 1: Nagao descent without F4. Characterize the 6-variable Weil system and its fixed trace; prototype a non-F4 exact solver (parametric elimination precomputed once per p, resultants, or a direct multiplication-matrix build) whose F_p solution set equals F4's on every residual; measure R_descent in dev (claude, started 2026-12-03, branch aburan28/charming-clarke-qfc2gp)
+- [ ] Cube-root goal 1: Nagao descent without F4. Characterize the 6-variable Weil system and its fixed trace; prototype a non-F4 exact solver (parametric elimination precomputed once per p, resultants, or a direct multiplication-matrix build) whose F_p solution set equals F4's on every residual; measure R_descent in dev (claude, started 2026-12-03, branch aburan28/charming-clarke-qfc2gp, PR #6716)
 - [ ] Cube-root goal 2: freeze and run the best non-F4 descent on the l1c1-cost targets with the identity gates (chain, rows, scalar), report E2E and the distance to rho
 - [ ] Cube-root goal 3: next identity-preserving relations cut (62% of E2E): Frobenius x^p and its columns, check_equation (reuse is an owner decision); dev, then frozen
 - [ ] Cube-root goal 4: extend the ladder to p1777 and p2027 with the improved pipeline (lift the p ≤ 1511 caps and the l < 2^62 guard after a mod-l width audit) to measure the total exponent and the distance to rho at larger l
