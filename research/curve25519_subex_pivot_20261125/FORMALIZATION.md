@@ -670,12 +670,19 @@ mode-column scalar as fixed-width limbs. The checked joint importer aligns
 degree, precision, packet/mode counts and matrix size with the preceding value
 bundle, recounts row and column records, rejects duplicate `(mode,slot)` keys,
 and replays occupied-slot plus left-target/right-source group placement. It
-still does not evaluate the polynomial or prove equality. Complete child
+is consumed by `PacketPolynomialSemantics.lean`, which defines exact typed
+row/column and incoming/outgoing mode fibers, decodes the serialized values
+into the formal extension ring, reconstructs native mask signs, matrix
+offsets, sparse lookups, tuple exponents and outgoing forms, and states the
+all-table/all-mask claimed-versus-expected equality as `TableSemantics`. It
+proves that row choices factor into a pure coefficient and the source monomial
+with exact mode multiplicities, both generically and at the imported fibers.
+It does not yet prove `TableSemantics` from native replay. Complete child
 tensors and the external contraction theorem are also not refined by these
-compact artifacts. The remaining gap is the code-to-model semantic link from
-these now-typed concrete coefficients to the formal row-choice polynomial and
-then to child tensors, rather than an unbound input array, finite
-rearrangement, child-interface, shift, cutoff, or geometric-series algebra.
+compact artifacts. The remaining gap is the code-to-model loop refinement
+from native `expected_entry` to this now-explicit evaluator and then to child
+tensors, rather than an unbound input array, finite rearrangement,
+child-interface, shift, cutoff, or geometric-series algebra.
 `[pcc:unverified]`
 
 The scalar half of that link now has a typed native witness. The standalone
