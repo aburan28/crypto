@@ -14,3 +14,30 @@ combinatorial core of Appendices D–E. All five theorems audit to
 | `rectangle_core` | `4 * (x * y) ≤ (x + y)^2` (AM–GM behind `m ≤ k s^2 / 4`) |
 
 Reproduce with `lean Obstruction.lean` (Lean 4.36, `import Init.Omega`).
+
+## Appendix G (2026-12-02): the literal statement is false; the uniform one is the open problem
+
+"`tw >= b/2` for networks that must compute the decomposition relation" needs
+a uniformity condition, and without one it is refuted.
+
+**Refutation (non-uniform).** Fix the target `R`. Its solution set is the
+singleton `{(x1*, x2*)}` (at most two pairs, and generically one). A network
+whose variables are the 2b free bits, with one **unary** constraint per bit
+fixing it to its solution value, expresses exactly this relation. Unary
+constraints add no edges to the primal graph, so its treewidth is 0. Hence
+`tw >= b/2` is false for semantic networks in general.
+
+**The meaningful statement.** Restrict to networks constructible in
+`poly(b)` time from `(R, curve)`. Then a family with `tw < b/2` would, by
+exact contraction, give a `2^{b/2 - epsilon}` decomposition oracle — i.e. a
+sub-√r oracle of exactly the kind this campaign has been trying to build.
+Proving the uniform statement is therefore equivalent to a circuit lower
+bound for the decomposition problem, and remains open; refuting it means
+building the oracle.
+
+**Consequence for the goal.** The literal formulation admits a trivial
+refutation (above). The formulation worth attacking is the uniform one, and
+that is not a statement about a fixed network at all — it is the circuit
+lower bound. This also explains why all the campaign's lower-bound attempts
+had to reason about *a particular construction*: only construction-specific
+statements are both true and provable with current techniques.
