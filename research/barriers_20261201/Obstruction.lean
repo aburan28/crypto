@@ -88,4 +88,14 @@ theorem rectangle_core (x y : Nat) : 4 * (x * y) ≤ (x + y) * (x + y) := by
   rw [hEq]
   omega
 
+/-- Separator-rank arithmetic.  A separator of size `t` splits the `b` free
+inputs into `iA`, `iB` (the two sides) and `iS` (inside the separator, so
+`iS <= t`).  The rank bound forces `t >= max iA iB`.  Then `3t >= b`: the
+best bound this technique can give. -/
+theorem rank_cap (b t iA iB iS : Nat) (hsum : iA + iB + iS = b)
+    (hS : iS ≤ t) (hbound : t ≥ Nat.max iA iB) : 3 * t ≥ b := by
+  have h1 : iA ≤ Nat.max iA iB := Nat.le_max_left _ _
+  have h2 : iB ≤ Nat.max iA iB := Nat.le_max_right _ _
+  omega
+
 end Obstruction
