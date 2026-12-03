@@ -14,6 +14,7 @@ the only surviving r^{1/3} regime is advice. This is branch (B) of the goal.
 | covers / Prym | transfer negative, budget-independent | prior PRs #3558/#3560/#3561 |
 | p-adic / lifting | formal group needs `r | p`; xedni closed by Kiltz–Schoof | `CLOSURES.md` |
 | MOV / small characteristic | special curves only, not general prime fields | literature |
+| 3-torsion / 3-isogeny | no rational 3-torsion (`3 ∤ r`); ℓ-descent vacuous for `ℓ ∤ r` (CRT independence); a rational degree-3 isogeny is injective on `E(F_p)`, preserves `r` and the relation degree | Lean `torsion3_trivial`, `descent_no_digit`, `injective_of_ker_pow_three`; Sage b=8/12/16 (`TORSION3.md`) |
 | quantum BHT | `r^{1/3}` quantum only; out of scope | literature |
 | advice (`r^{2/3}` table) | `r^{1/3}` time *with* advice; not an algorithm | Lean advice lemmas |
 
@@ -26,3 +27,7 @@ survives only as a time–advice tradeoff (`r^{1/3}` time, `r^{2/3}` advice).
 Lean audit: `CubeRootBarrier.lean` and `barriers_20261201/Obstruction.lean`,
 axioms `[propext, Classical.choice, Quot.sound]` (and `[propext]` for
 `door2_shift`), no `sorryAx`.
+
+Remaining scheduled check before the report is final: the theta/trilinear
+coordinate form (a rational change of coordinates of the same collinearity
+relation; expected to reduce to the same b-bit product floor). See `NEXT.md`.
