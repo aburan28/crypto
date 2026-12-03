@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   library:
-    if: ${{ !github.event.pull_request.draft }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.prescreen_development) && !github.event.pull_request.draft }}
     runs-on: ${{ (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'release' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && contains(vars.CRYPTO_EKS_HIGHMEM_WORKFLOWS, '|pkm-semaev-engines.yml|') && 'crypto-eks-highmem' || (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'release' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && contains(vars.CRYPTO_EKS_WORKFLOWS, '|pkm-semaev-engines.yml|') && 'crypto-eks-linux' || 'ubuntu-latest' }}
     timeout-minutes: 60
     env:
@@ -63,11 +63,53 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Engines agree with the grid; Karatsuba equals schoolbook
         run: cargo test --release --locked --lib pkm_semaev::tests -- --test-threads=2
+
+  prescreen-development:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.prescreen_development }}
+    runs-on: ${{ contains(vars.CRYPTO_EKS_HIGHMEM_WORKFLOWS, '|pkm-semaev-engines.yml|') && 'crypto-eks-highmem' || contains(vars.CRYPTO_EKS_WORKFLOWS, '|pkm-semaev-engines.yml|') && 'crypto-eks-linux' || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 256
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/factor-base/
+            /Cargo.toml
+            /Cargo.lock
+            /.cargo/
+            /build.rs
+            /src/
+            /examples/
+            /tests/
+            /tools/aps-export/
+            /tools/volcano-cli/
+            /isogeny_algos/
+            /.github/scripts/
+      - name: Materialize compile-time inputs
+        run: node .github/scripts/ci-scope.mjs --materialize
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.98'
+      - uses: Swatinem/rust-cache@v2
+      - name: Record exact-prescreen development source
+        run: |
+          set -euo pipefail
+          mkdir -p prescreen-development
+          git rev-parse HEAD > prescreen-development/source-revision.txt
+          sha256sum Cargo.lock > prescreen-development/source-hashes.txt
+          uname -a > prescreen-development/host.txt
+          lscpu >> prescreen-development/host.txt
       - name: Build the frozen exact-prescreen development binary
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.prescreen_development }}
-        run: cargo build --release --locked --example pkm_groebner_prescreen --no-default-features
+        run: |
+          set -o pipefail
+          cargo build --release --locked --example pkm_groebner_prescreen --no-default-features \
+            2>&1 | tee prescreen-development/build.log
+          sha256sum target/release/examples/pkm_groebner_prescreen >> prescreen-development/source-hashes.txt
       - name: Run the frozen exact-prescreen development cell
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.prescreen_development }}
         env:
           RAYON_NUM_THREADS: '4'
           PKM_INSTANCE_SEED: '20261185'
@@ -91,7 +133,7 @@ jobs:
           echo "$status" > prescreen-development/exit-status.txt
           test "$status" -eq 0
       - name: Retain exact-prescreen development success or failure
-        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.prescreen_development }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: pkm-prescreen-development-${{ github.run_id }}-${{ github.run_attempt }}
