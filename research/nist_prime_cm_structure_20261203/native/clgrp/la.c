@@ -184,19 +184,19 @@ static void parse_file(const char *fn, mpz_t D, u32 B, part **parts, u64 *np, u6
 }
 
 /* ---------- structured Gaussian elimination (Tietze moves) ---------- */
-static u32 *colw, **cl, *cln, *clcap; static char *coldead;
+static u32 *colw, **cl, *cln, *clcap, *clmark; static char *coldead;
 static void cl_add(u32 c, u32 r) { if (cln[c] == clcap[c]) { clcap[c] = clcap[c] ? 2 * clcap[c] : 4; cl[c] = realloc(cl[c], clcap[c] * 4); } cl[c][cln[c]++] = r; }
 static i64 row_get(srow *R, u32 c) { u32 lo = 0, hi = R->n; while (lo < hi) { u32 m = (lo + hi) / 2; if (R->e[m].c < c) lo = m + 1; else hi = m; } return (lo < R->n && R->e[lo].c == c) ? R->e[lo].v : 0; }
-/* rows that currently hold column c (cleans the list) */
+/* rows that currently hold column c (cleans the list; clmark[r] == c + 1 marks r as seen) */
 static u32 cl_clean(u32 c)
 {
   u32 k = 0;
   for (u32 i = 0; i < cln[c]; i++) {
-    u32 r = cl[c][i]; int dup = 0;
-    if (!rows[r].alive || !row_get(&rows[r], c)) continue;
-    for (u32 j = 0; j < k; j++) if (cl[c][j] == r) { dup = 1; break; }
-    if (!dup) cl[c][k++] = r;
+    u32 r = cl[c][i];
+    if (clmark[r] == c + 1 || !rows[r].alive || !row_get(&rows[r], c)) continue;
+    clmark[r] = c + 1; cl[c][k++] = r;
   }
+  for (u32 i = 0; i < k; i++) clmark[cl[c][i]] = 0;
   return cln[c] = k;
 }
 static i64 maxcoef;
@@ -367,6 +367,64 @@ static int exact_det(const int32_t *S, u32 n, mpz_t det, u64 seed)
   return 1;
 }
 
+/* ---------- exact l-part of [Z^n : L] for a small prime l ----------
+   L is spanned by the m rows of the dense m x n integer matrix A. Elimination over the chain ring
+   Z / l^k (k = e + 1, where l^e is an upper bound for the l-part, e.g. from a minor): pivots of
+   valuation 0 first (row operations only), then full pivoting by least valuation on what is left.
+   The sum of the pivot valuations is v_l([Z^n : L]) exactly (Smith form over Z_l). Returns -1 if
+   the bound is wrong (the remainder vanishes mod l^k before n pivots), or if l^k >= 2^32. */
+/* row_s -= (W[s,c] / l^v) u^-1 row_r for every live row s != r, where W[r,c] = l^v u (u a unit) */
+static void lelim(u32 *W, char *rd, u32 m, u32 n, u32 l, u64 M, u32 r, u32 c, u32 v)
+{
+  u64 lv = 1; for (u32 t = 0; t < v; t++) lv *= l;
+  u64 b = (W[(u64)r * n + c] / lv) % M, ui = 1, e = M / l * (l - 1) - 1;   /* u^-1 = u^(phi(M) - 1) */
+  while (e) { if (e & 1) ui = ui * b % M; b = b * b % M; e >>= 1; }
+  const u32 *pr = W + (u64)r * n;
+  #pragma omp parallel for schedule(dynamic, 64)
+  for (u32 s = 0; s < m; s++) {
+    if (rd[s] || s == r) continue;
+    u32 *ps = W + (u64)s * n; if (!ps[c]) continue;
+    u64 f = (u64)(ps[c] / lv) * ui % M, g = (M - f) % M;
+    for (u32 j = 0; j < n; j++) if (pr[j]) ps[j] = (u32)((ps[j] + g * pr[j]) % M);
+    if (ps[c]) { fprintf(stderr, "la: lval_det elimination left a residue\n"); exit(2); }
+  }
+  rd[r] = 1;
+}
+static int lval_det(const int32_t *A, u32 m, u32 n, u32 l, u32 e)
+{
+  u64 M = 1; for (u32 i = 0; i <= e; i++) { M *= l; if (M >= (1ULL << 32)) return -1; }
+  u32 *W = malloc((u64)m * n * 4); char *rd = calloc(m, 1), *cd = calloc(n, 1);
+  if (!W || !rd || !cd) die("out of memory in lval_det");
+  #pragma omp parallel for schedule(static)
+  for (u64 i = 0; i < (u64)m * n; i++) { i64 v = A[i] % (i64)M; W[i] = (u32)(v < 0 ? v + (i64)M : v); }
+  u32 npiv = 0, val = 0;
+  for (int progress = 1; progress;) {
+    progress = 0;
+    for (u32 c = 0; c < n; c++) {
+      if (cd[c]) continue;
+      u32 piv = m;
+      for (u32 r = 0; r < m; r++) if (!rd[r] && W[(u64)r * n + c] % l) { piv = r; break; }
+      if (piv == m) continue;
+      lelim(W, rd, m, n, l, M, piv, c, 0); cd[c] = 1; npiv++; progress = 1;
+    }
+  }
+  while (npiv < n) {
+    u32 br = m, bc = n, bv = 64;
+    for (u32 r = 0; r < m; r++) {
+      if (rd[r]) continue;
+      for (u32 c = 0; c < n; c++) {
+        u32 x = W[(u64)r * n + c]; if (cd[c] || !x) continue;
+        u32 v = 0; while (x % l == 0) { x /= l; v++; }
+        if (v < bv) { bv = v; br = r; bc = c; }
+      }
+    }
+    if (br == m) { free(W); free(rd); free(cd); return -1; }
+    lelim(W, rd, m, n, l, M, br, bc, bv); cd[bc] = 1; npiv++; val += bv;
+  }
+  free(W); free(rd); free(cd);
+  return (int)val;
+}
+
 int main(int argc, char **argv)
 {
   mpz_t D; mpz_init(D);
@@ -445,6 +503,7 @@ int main(int argc, char **argv)
 
   /* ---- elimination ---- */
   colw = calloc(nfb, 4); cl = calloc(nfb, sizeof(u32 *)); cln = calloc(nfb, 4); clcap = calloc(nfb, 4); coldead = calloc(nfb, 1);
+  clmark = calloc(nrows, 4);
   for (u32 r = 0; r < nrows; r++) if (rows[r].alive) for (u32 k = 0; k < rows[r].n; k++) cl_add(rows[r].e[k].c, r);
   u32 ncols = nfb, nalive = 0; for (u32 r = 0; r < nrows; r++) nalive += rows[r].alive;
   u64 ndrop_cols = 0, nelim = 0, ndrop_rows = 0, npruned = 0;
@@ -525,7 +584,7 @@ int main(int argc, char **argv)
   mpz_t Xs, g, tq; mpz_inits(Xs, g, tq, NULL);
   u64 rs = 20261203ULL;
   int stable = 0; u32 nsub = 0, nprimes_used = 0; double t1 = now();
-  for (u32 trial = 0; trial < 40 && stable < 2; trial++) {
+  for (u32 trial = 0; trial < 40 && (stable < 2 || nsub < 3); trial++) {
     if (trial == 0) for (u32 i = 0; i < nc; i++) sub[i] = ridx[i];
     else {
       for (u32 i = 0; i < m; i++) perm[i] = ridx[i];
@@ -554,17 +613,40 @@ int main(int argc, char **argv)
     fclose(fd);
   }
   if (!nsub || stable < 2) die("no stable lattice determinant: collect more relations");
+  /* the gcd g of the minors is a multiple of [Z^n : L]; a small prime l can divide every minor
+     without dividing the index (a random square minor is even about 70% of the time), so the
+     l-part of g is replaced by the exact l-part of the index, from all m live rows. */
+  char lparts[4096]; size_t lpos = 0; lparts[0] = 0;
+  {
+    int32_t *Aall = malloc((u64)m * nc * sizeof(int32_t)); if (!Aall) die("out of memory for the l-adic check");
+    memset(Aall, 0, (u64)m * nc * sizeof(int32_t));
+    for (u32 i = 0; i < m; i++) { srow *R = &rows[ridx[i]]; for (u32 j = 0; j < R->n; j++) Aall[(u64)i * nc + cidx[R->e[j].c]] = (int32_t)R->e[j].v; }
+    mpz_t gl; mpz_init(gl);
+    for (u32 l = 2; l < (1u << 16); l++) {
+      int isp = 1; for (u32 d = 2; d * d <= l; d++) if (l % d == 0) { isp = 0; break; }
+      if (!isp || !mpz_divisible_ui_p(g, l)) continue;
+      u32 e = 0; mpz_set(gl, g); while (mpz_divisible_ui_p(gl, l)) { mpz_divexact_ui(gl, gl, l); e++; }
+      int v = lval_det(Aall, m, nc, l, e);
+      if (v < 0) die("l-adic index computation failed (bound or modulus)");
+      if ((u32)v > e) die("l-adic index exceeds the minor gcd");
+      for (u32 t = v; t < e; t++) mpz_divexact_ui(g, g, l);
+      lpos += snprintf(lparts + lpos, sizeof lparts - lpos, "%s[%u,%u,%d]", lpos ? "," : "", l, e, v);
+      fprintf(stderr, "la: prime %u: v_l(minor gcd) = %u, v_l(index) = %d, %.1f s\n", l, e, v, now() - t0);
+    }
+    gmp_fprintf(stderr, "la: h_L = %Zd\n", g);
+    mpz_clear(gl); free(Aall);
+  }
   double t3 = now();
   char *dstr = mpz_get_str(NULL, 10, D), *hstr = mpz_get_str(NULL, 10, g);
   char js[8192];
   snprintf(js, sizeof js, "{\"D\":%s,\"fb_bound\":%u,\"fb_size\":%u,\"bach_bound\":%u,\"bach_primes\":%u,\"relation_lines\":%llu,\"full\":%llu,"
            "\"partial\":%llu,\"ramified_relations\":%llu,\"combined\":%llu,\"duplicates\":%llu,\"eliminated_cols\":%llu,\"dropped_cols\":%llu,"
            "\"dropped_rows\":%llu,\"pruned_rows\":%llu,\"dense_cols\":%u,\"dense_rows\":%u,\"max_coef\":%lld,\"minors\":%u,"
-           "\"primes_used\":%u,\"h_L\":%s,\"seconds_total\":%.1f,\"seconds_dense\":%.1f}\n",
+           "\"primes_used\":%u,\"small_prime_parts\":[%s],\"h_L\":%s,\"seconds_total\":%.1f,\"seconds_dense\":%.1f}\n",
            dstr, B, nfb, bach, nbach, (unsigned long long)nlines, (unsigned long long)nfull_in,
            (unsigned long long)npart_in, (unsigned long long)nram, (unsigned long long)ncombined, (unsigned long long)ndup,
            (unsigned long long)nelim, (unsigned long long)ndrop_cols, (unsigned long long)ndrop_rows, (unsigned long long)npruned, nc, m,
-           (long long)maxcoef, nsub, nprimes_used, hstr, t3 - t0, t3 - t1);
+           (long long)maxcoef, nsub, nprimes_used, lparts, hstr, t3 - t0, t3 - t1);
   fputs(js, stdout);
   if (jsonf) { FILE *fj = fopen(jsonf, "w"); if (!fj) die("cannot write --json"); fputs(js, fj); fclose(fj); }
   return 0;
