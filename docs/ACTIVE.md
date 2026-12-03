@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Audit and publish the flat-input Boolean runtime executor (Codex, started 2026-12-03, branch codex/ecdlp-flat-runtime-20261203; stacked on #6692; focused checks passed, full proof gate running).
+
 - [ ] Review audited query arithmetic and serialization (Codex, 2026-12-03, branch codex/ecdlp-query-audited-20261203; stacked on #6687; local full gate passed, hosted checks pending).
 
 - [ ] Publish audited prepared binary point runner (Codex, started 2026-12-03, branch codex/ecdlp-binary-audited-20261203; local full gate passed, hosted checks pending).
