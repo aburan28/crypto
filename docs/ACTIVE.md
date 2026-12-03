@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Publish the implemented native, checkpoint-safe external-CAS export and replay-preparation path for the merged coordinate-degree study, without executing the gated F4 panel or promoting static inventories to solving-degree measurements (Codex, resumed 2026-12-03, implementation branch codex/ic-coordinate-degree-cas-replay-impl-20261203 after auto-merged tracking PRs #6630/#6651)
+
 - [ ] Verify decoded point-addition group semantics (Codex, started 2026-12-03, branch codex/ecdlp-point-group-semantics-20261203) PR #6652.
 
 - [ ] Verify assembled point coordinate selection (Codex, started 2026-12-02, branch codex/ecdlp-point-coordinate-semantics-20261202) PR #6648.
