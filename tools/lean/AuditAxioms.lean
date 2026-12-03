@@ -21,7 +21,8 @@ compiler-trust axioms `native_decide` generates. Anything else still fails.
 Prints one line per theorem and exits 1 if any theorem uses a non-standard axiom
 or if no theorem was found (a gate that audits nothing must not pass).
 -/
-import Lean
+import Lean.Environment
+import Lean.Util.CollectAxioms
 open Lean
 
 def standardAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]
