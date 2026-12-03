@@ -4,7 +4,7 @@
 # pod's HTTP port (python3 -m http.server on 8000, reached at https://<pod>-8000.proxy.runpod.net).
 # The API key is injected by the session's network proxy; the bearer below is a placeholder.
 #
-#   pod.sh create NAME [VCPU]          create a cpu5c pod (ubuntu 24.04), print its id
+#   pod.sh create NAME [VCPU] [FLAVOR]  create a CPU pod (default cpu5c, ubuntu 24.04), print its id
 #   pod.sh wait ID                     wait until exec answers
 #   pod.sh setup ID                    apt gcc/libgmp-dev/python3, upload sieve.c, build -O3 -march=native
 #   pod.sh run ID TAG NW ARGS...       start NW sieve workers (seed 20261203, worker = TAG*1000 + w) in the background
@@ -28,10 +28,24 @@ x() {  # x ID CMD -> prints stdout, stderr to stderr, returns exit code
   return "$ec"
 }
 
+up() {  # up ID LOCAL REMOTE: numbered base64 chunks, each retried, then a sha256 check
+  local id=$1 f=$2 r=$3 i=0 want got
+  x "$id" "rm -rf $r.parts && mkdir -p $r.parts"
+  while read -r chunk; do
+    local n; n=$(printf '%05d' $i)
+    for t in 1 2 3 4 5; do x "$id" "printf %s '$chunk' > $r.parts/$n && echo ok" | grep -q ok && break; sleep 2; done
+    i=$((i + 1))
+  done < <(base64 -w0 "$f" | fold -w 3500; echo)
+  want=$(sha256sum "$f" | cut -d' ' -f1)
+  got=$(x "$id" "cat $r.parts/* | base64 -d > $r && sha256sum $r | cut -d' ' -f1")
+  [ "$want" = "$got" ] || { echo "upload of $f failed: $got != $want" >&2; return 1; }
+  echo "uploaded $f sha256 $want"
+}
+
 case "${1:-}" in
   create)
-    curl -sS -X POST "$API/pods" "${H[@]}" -d "$(jq -cn --arg n "$2" --argjson v "${3:-32}" \
-      '{name:$n,image:"ubuntu:24.04",cpu:{id:"cpu5c",vcpuCount:$v},disk:100,ports:["8000/http"],
+    curl -sS -X POST "$API/pods" "${H[@]}" -d "$(jq -cn --arg n "$2" --argjson v "${3:-32}" --arg f "${4:-cpu5c}" \
+      '{name:$n,image:"ubuntu:24.04",cpu:{id:$f,vcpuCount:$v},disk:100,ports:["8000/http"],
         cmd:["sleep","infinity"],env:{CLGRP:"nist-p384"}}')" | jq -r '.id // .' ;;
   wait)
     for i in $(seq 1 120); do
@@ -42,11 +56,8 @@ case "${1:-}" in
     id=$2
     x "$id" 'mkdir -p /root/clgrp && (DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gcc libgmp-dev python3 >/root/clgrp/apt.log 2>&1; echo done > /root/clgrp/apt.done) >/dev/null 2>&1 &'
     for i in $(seq 1 60); do x "$id" 'cat /root/clgrp/apt.done 2>/dev/null' | grep -q done && break; sleep 5; done
-    x "$id" 'rm -f /root/clgrp/sieve.c.b64'
-    base64 -w0 "$here/sieve.c" | fold -w 3500 | while read -r chunk; do
-      x "$id" "printf %s '$chunk' >> /root/clgrp/sieve.c.b64"
-    done
-    x "$id" 'cd /root/clgrp && base64 -d sieve.c.b64 > sieve.c && sha256sum sieve.c && gcc -O3 -march=native -o sieve sieve.c -lgmp -lm && nproc && grep -m1 "model name" /proc/cpuinfo && (nohup python3 -m http.server 8000 >/dev/null 2>&1 &) && echo built'
+    up "$id" "$here/sieve.c" /root/clgrp/sieve.c
+    x "$id" 'cd /root/clgrp && gcc -O3 -march=native -o sieve sieve.c -lgmp -lm && nproc && grep -m1 "model name" /proc/cpuinfo && (pgrep -f "http.server 8000" >/dev/null || (nohup python3 -m http.server 8000 >/dev/null 2>&1 &)) && echo built'
     echo "local: $(sha256sum "$here/sieve.c")" ;;
   run)
     id=$2 tag=$3 nw=$4; shift 4

@@ -214,6 +214,159 @@ static void row_axpy(srow *Rp, i64 f, srow *P, u32 rid)
   free(Rp->e); Rp->e = o; Rp->n = k;
 }
 
+/* ---------- exact determinant of a dense integer matrix (Dixon p-adic lifting) ----------
+   LU mod p (p < 2^21, lazy reduction), then S x = b solved p-adically for a random b; the common
+   denominator of x is the largest invariant factor s_n of S (with high probability), and
+   det S = s_n * c with c = det(S) / s_n recovered from det S mod two primes. */
+static u64 powmod64(u64 b, u64 e, u64 p) { u64 r = 1; b %= p; while (e) { if (e & 1) r = r * b % p; b = b * b % p; e >>= 1; } return r; }
+/* LU of S mod p: LU[i*n+j], perm; returns det mod p (0 if singular) */
+static u64 lu_modp(const int32_t *S, u32 n, u32 p, u32 *LU, u32 *perm, u64 *W)
+{
+  u64 det = 1;
+  #pragma omp parallel for schedule(static)
+  for (u32 i = 0; i < n; i++) for (u32 j = 0; j < n; j++) { i64 v = S[(u64)i * n + j] % (i64)p; W[(u64)i * n + j] = (u64)(v < 0 ? v + p : v); }
+  for (u32 i = 0; i < n; i++) perm[i] = i;
+  u32 *rc32 = malloc(n * 4);
+  for (u32 c = 0; c < n; c++) {
+    u32 piv = n;
+    for (u32 i = c; i < n; i++) { u64 *x = &W[(u64)i * n + c]; *x %= p; if (*x && piv == n) piv = i; }
+    if (piv == n) { free(rc32); return 0; }
+    if (piv != c) {
+      for (u32 j = 0; j < n; j++) { u64 t = W[(u64)piv * n + j]; W[(u64)piv * n + j] = W[(u64)c * n + j]; W[(u64)c * n + j] = t; }
+      u32 t = perm[piv]; perm[piv] = perm[c]; perm[c] = t; det = (p - det) % p;
+    }
+    u64 *rc = W + (u64)c * n;
+    for (u32 j = c; j < n; j++) { rc[j] %= p; rc32[j] = (u32)rc[j]; }
+    u64 pv = rc[c]; det = det * pv % p;
+    u64 inv = powmod64(pv, p - 2, p);
+    #pragma omp parallel for schedule(static)
+    for (u32 i = c + 1; i < n; i++) {
+      u64 *ri = W + (u64)i * n;
+      if (!ri[c]) continue;
+      u64 l = ri[c] * inv % p; u32 f = (u32)((p - l) % p);
+      for (u32 j = c + 1; j < n; j++) ri[j] += (u64)f * rc32[j];
+      ri[c] = l;   /* multiplier: row_i -= l * row_c */
+    }
+  }
+  free(rc32);
+  #pragma omp parallel for schedule(static)
+  for (u32 i = 0; i < n; i++) for (u32 j = 0; j < n; j++) LU[(u64)i * n + j] = (u32)(W[(u64)i * n + j] % p);
+  return det;
+}
+/* y = S^-1 r mod p from the LU of P S */
+static void lu_solve(const u32 *LU, const u32 *perm, const u64 *dinv, u32 n, u32 p, const i64 *r, u64 *y, u64 *z)
+{
+  for (u32 i = 0; i < n; i++) { i64 v = r[perm[i]] % (i64)p; z[i] = (u64)(v < 0 ? v + p : v); }
+  for (u32 i = 0; i < n; i++) {       /* L z = P r, unit lower */
+    const u32 *li = LU + (u64)i * n; u64 acc = 0;
+    for (u32 c = 0; c < i; c++) acc += (u64)li[c] * z[c];
+    z[i] = (z[i] + p - acc % p) % p;
+  }
+  for (u32 i = n; i-- > 0;) {         /* U y = z */
+    const u32 *ui = LU + (u64)i * n; u64 acc = 0;
+    for (u32 j = i + 1; j < n; j++) acc += (u64)ui[j] * y[j];
+    y[i] = (z[i] + p - acc % p) % p * dinv[i] % p;
+  }
+}
+/* rational reconstruction of a mod m with |num| <= N, 0 < den <= N; returns 0 on failure */
+static int ratrec(mpz_t num, mpz_t den, const mpz_t a, const mpz_t m, const mpz_t N)
+{
+  mpz_t r0, r1, t0, t1, q, t; int ok = 0;
+  mpz_inits(r0, r1, t0, t1, q, t, NULL);
+  mpz_set(r0, m); mpz_mod(r1, a, m); mpz_set_ui(t0, 0); mpz_set_ui(t1, 1);
+  while (mpz_cmp(r1, N) > 0) {
+    mpz_fdiv_qr(q, t, r0, r1); mpz_set(r0, r1); mpz_set(r1, t);
+    mpz_submul(t0, q, t1); mpz_swap(t0, t1);
+  }
+  if (mpz_sgn(t1) < 0) { mpz_neg(t1, t1); mpz_neg(r1, r1); }
+  if (mpz_sgn(t1) && mpz_cmp(t1, N) <= 0) { mpz_gcd(t, r1, t1); if (!mpz_cmp_ui(t, 1)) { mpz_set(num, r1); mpz_set(den, t1); ok = 1; } }
+  mpz_clears(r0, r1, t0, t1, q, t, NULL);
+  return ok;
+}
+/* exact det of the n x n integer matrix S (row-major int32) into det; returns 0 if S is singular */
+static int exact_det(const int32_t *S, u32 n, mpz_t det, u64 seed)
+{
+  static const u32 P1 = 2097143, P2 = 2097133;   /* primes below 2^21 */
+  u32 *LU = malloc((u64)n * n * 4), *perm = malloc(n * 4);
+  u64 *W = malloc((u64)n * n * 8), *dinv = malloc(n * 8), *y = malloc(n * 8), *z = malloc(n * 8);
+  i64 *r = malloc(n * 8), *b = malloc(n * 8);
+  u64 d1 = lu_modp(S, n, P1, LU, perm, W);
+  if (!d1) { free(LU); free(perm); free(W); free(dinv); free(y); free(z); free(r); free(b); return 0; }
+  for (u32 i = 0; i < n; i++) dinv[i] = powmod64(LU[(u64)i * n + i], P1 - 2, P1);
+  u64 st = seed * 0x9e3779b97f4a7c15ULL + 1;
+  for (u32 i = 0; i < n; i++) { st = st * 6364136223846793005ULL + 1442695040888963407ULL; b[i] = (i64)((st >> 40) % 2001) - 1000; r[i] = b[i]; }
+  mpz_t *X = malloc(n * sizeof(mpz_t)); for (u32 i = 0; i < n; i++) mpz_init(X[i]);
+  mpz_t pk, N, num, den, t, d2, v; mpz_inits(pk, N, num, den, t, d2, v, NULL);
+  mpz_set_ui(pk, 1);
+  int done = 0; u32 step = 0, next_try = 32;
+  while (!done) {
+    /* three digits at a time: Y = y0 + p y1 + p^2 y2 < 2^63 */
+    u64 *Yd = W;  /* reuse W's first n entries as scratch */
+    for (u32 i = 0; i < n; i++) Yd[i] = 0;
+    u64 pw = 1;
+    for (int dgt = 0; dgt < 3; dgt++, step++) {
+      lu_solve(LU, perm, dinv, n, P1, r, y, z);
+      #pragma omp parallel for schedule(static)
+      for (u32 i = 0; i < n; i++) {
+        const int32_t *si = S + (u64)i * n; i64 acc = 0;
+        for (u32 j = 0; j < n; j++) acc += (i64)si[j] * (i64)y[j];
+        i64 rr = r[i] - acc;
+        if (rr % (i64)P1) { fprintf(stderr, "la: lifting residue not divisible by p\n"); exit(2); }
+        r[i] = rr / (i64)P1;
+      }
+      for (u32 i = 0; i < n; i++) Yd[i] += y[i] * pw;
+      pw *= P1;
+    }
+    for (u32 i = 0; i < n; i++) mpz_addmul_ui(X[i], pk, Yd[i]);
+    mpz_mul_ui(pk, pk, pw);
+    if (step < next_try) continue;
+    next_try = step + step / 4 + 3;
+    /* try: common denominator by vector rational reconstruction, then check S x = b mod 2 primes */
+    mpz_fdiv_q_2exp(N, pk, 1); mpz_sqrt(N, N);
+    mpz_set_ui(den, 1); int ok = 1;
+    for (u32 i = 0; i < n && ok; i++) {
+      mpz_mul(v, X[i], den); mpz_mod(v, v, pk); mpz_fdiv_q_2exp(t, pk, 1); if (mpz_cmp(v, t) > 0) mpz_sub(v, v, pk);
+      if (mpz_cmpabs(v, N) <= 0) continue;
+      mpz_mul(t, X[i], den);
+      if (!ratrec(num, d2, t, pk, N)) { ok = 0; break; }
+      mpz_mul(den, den, d2);
+      if (mpz_cmp(den, N) > 0) ok = 0;
+    }
+    if (!ok) continue;
+    /* verify modulo two 61-bit primes: S (den x) = den b, numerators den*X mod pk (symmetric) */
+    static const u64 Q[2] = {2305843009213693951ULL, 2305843009213693921ULL};
+    int good = 1;
+    for (int qq = 0; qq < 2 && good; qq++) {
+      u64 q = Q[qq]; u64 *xn = y;
+      mpz_fdiv_q_2exp(t, pk, 1);
+      for (u32 i = 0; i < n; i++) { mpz_mul(v, X[i], den); mpz_mod(v, v, pk); if (mpz_cmp(v, t) > 0) mpz_sub(v, v, pk); xn[i] = mpz_fdiv_ui(v, q); }
+      u64 dq = mpz_fdiv_ui(den, q);
+      for (u32 i = 0; i < n && good; i++) {
+        const int32_t *si = S + (u64)i * n; unsigned __int128 acc = 0;
+        for (u32 j = 0; j < n; j++) { i64 sv = si[j]; u64 su = sv < 0 ? q - (u64)(-sv) : (u64)sv; acc += (unsigned __int128)su * xn[j]; if ((j & 63) == 63) acc %= q; }
+        u64 lhs = (u64)(acc % q); i64 bv = b[i]; u64 bu = bv < 0 ? q - (u64)(-bv) : (u64)bv;
+        u64 rhs = (u64)((unsigned __int128)dq * bu % q);
+        good = lhs == rhs;
+      }
+    }
+    if (good) done = 1;
+  }
+  /* c = det / den from det mod P1 and P2 (a second LU); c must agree and be small */
+  u64 dm1 = mpz_fdiv_ui(den, P1), c1 = d1 * powmod64(dm1, P1 - 2, P1) % P1;
+  u64 d2m = lu_modp(S, n, P2, LU, perm, W), dm2 = mpz_fdiv_ui(den, P2), c2 = d2m * powmod64(dm2, P2 - 2, P2) % P2;
+  /* CRT of c over P1 P2 (symmetric) */
+  u64 M12 = (u64)P1 * P2, inv1 = powmod64(P1 % P2, P2 - 2, P2);
+  u64 tcr = (c2 + P2 - c1 % P2) % P2 * inv1 % P2, c = c1 + (u64)P1 * tcr;
+  i64 cs = c > M12 / 2 ? (i64)c - (i64)M12 : (i64)c;
+  if (cs == 0 || (cs < 0 ? -cs : cs) > (1LL << 20)) { fprintf(stderr, "la: cofactor det/s_n not small (%lld)\n", (long long)cs); exit(2); }
+  mpz_mul_si(det, den, cs);
+  fprintf(stderr, "la: exact det: %zu bits, s_n %zu bits, cofactor %lld, %u lifting digits\n", mpz_sizeinbase(det, 2), mpz_sizeinbase(den, 2), (long long)cs, step);
+  for (u32 i = 0; i < n; i++) mpz_clear(X[i]);
+  free(X); mpz_clears(pk, N, num, den, t, d2, v, NULL);
+  free(LU); free(perm); free(W); free(dinv); free(y); free(z); free(r); free(b);
+  return 1;
+}
+
 int main(int argc, char **argv)
 {
   mpz_t D; mpz_init(D);
@@ -365,12 +518,11 @@ int main(int argc, char **argv)
     for (u32 i = gap; i < m; i++) { u32 v = ridx[i], j = i; while (j >= gap && rows[ridx[j - gap]].n > rows[v].n) { ridx[j] = ridx[j - gap]; j -= gap; } ridx[j] = v; }
   for (u32 i = 0; i < m; i++) for (u32 j = 0; j < rows[ridx[i]].n; j++) if (cidx[rows[ridx[i]].e[j].c] == UINT32_MAX) die("live row uses a removed column");
   fprintf(stderr, "la: dense %u x %u, max |coef| %lld, %.1f s\n", nc, m, (long long)maxcoef, now() - t0);
-  u32 *pr = NULL, npr = 0;
-  { u32 cap = 0; for (u32 p = (1u << 21) - 1; npr < 4000; p -= 2) { int isp = 1; for (u32 d = 3; (u64)d * d <= p && isp; d += 2) isp = p % d != 0; if (isp) { if (npr == cap) { cap = cap ? 2 * cap : 256; pr = realloc(pr, cap * 4); } pr[npr++] = p; } } }
-  u64 *A = malloc((u64)nc * nc * sizeof(u64));
-  u32 *sub = malloc(nc * 4), *perm = malloc(m * 4), *rc32 = malloc(nc * 4);
+  int32_t *Sm = malloc((u64)nc * nc * sizeof(int32_t));
+  u32 *sub = malloc(nc * 4), *perm = malloc(m * 4);
   if (nc >= (1u << 20)) die("dense part too large for the lazy reduction bound");
-  mpz_t X, Q, Xs, prevX, g, tq; mpz_inits(X, Q, Xs, prevX, g, tq, NULL);
+  if (maxcoef > (1LL << 30)) die("coefficients too large for 32-bit dense storage");
+  mpz_t Xs, g, tq; mpz_inits(Xs, g, tq, NULL);
   u64 rs = 20261203ULL;
   int stable = 0; u32 nsub = 0, nprimes_used = 0; double t1 = now();
   for (u32 trial = 0; trial < 40 && stable < 2; trial++) {
@@ -379,49 +531,10 @@ int main(int argc, char **argv)
       for (u32 i = 0; i < m; i++) perm[i] = ridx[i];
       for (u32 i = 0; i < nc; i++) { rs = rs * 6364136223846793005ULL + 1442695040888963407ULL; u32 j = i + (u32)((rs >> 33) % (m - i)); u32 t = perm[i]; perm[i] = perm[j]; perm[j] = t; sub[i] = perm[i]; }
     }
-    mpz_set_ui(X, 0); mpz_set_ui(Q, 1); mpz_set_ui(prevX, 0);
-    int same = 0, zero = 0;
-    for (u32 pi = 0; pi < npr && same < 2; pi++) {
-      /* p < 2^21: entries stay unreduced (each step adds < 2^42, n < 2^20 steps), only the pivot
-         row and the pivot column are reduced, so the inner loop is a plain multiply-add */
-      u32 p = pr[pi]; u64 det = 1; double tp = now();
-      for (u32 i = 0; i < nc; i++) {
-        u64 *a = A + (u64)i * nc; memset(a, 0, nc * sizeof(u64));
-        srow *R = &rows[sub[i]];
-        for (u32 j = 0; j < R->n; j++) { i64 v = R->e[j].v % (i64)p; a[cidx[R->e[j].c]] = (u64)(v < 0 ? v + p : v); }
-      }
-      for (u32 c = 0; c < nc; c++) {
-        u32 piv = nc;
-        for (u32 i = c; i < nc; i++) { u64 *x = &A[(u64)i * nc + c]; *x %= p; if (*x && piv == nc) piv = i; }
-        if (piv == nc) { det = 0; break; }
-        if (piv != c) { for (u32 j = c; j < nc; j++) { u64 t = A[(u64)piv * nc + j]; A[(u64)piv * nc + j] = A[(u64)c * nc + j]; A[(u64)c * nc + j] = t; } det = (p - det) % p; }
-        u64 *rc = A + (u64)c * nc;
-        for (u32 j = c; j < nc; j++) { rc[j] %= p; rc32[j] = (u32)rc[j]; }
-        u64 pv = rc[c]; det = det * pv % p;
-        u64 inv = 1, bb = pv, ee = p - 2; while (ee) { if (ee & 1) inv = inv * bb % p; bb = bb * bb % p; ee >>= 1; }
-        #pragma omp parallel for schedule(static)
-        for (u32 i = c + 1; i < nc; i++) {
-          u64 *ri = A + (u64)i * nc;
-          if (!ri[c]) continue;
-          u32 f = (u32)(p - ri[c] * inv % p);
-          for (u32 j = c + 1; j < nc; j++) ri[j] += (u64)f * rc32[j];
-          ri[c] = 0;
-        }
-      }
-      if (trial == 0 && pi == 0) fprintf(stderr, "la: one determinant mod p in %.2f s\n", now() - tp);
-      nprimes_used++;
-      if (!det) { zero++; if (zero >= 3) break; continue; }   /* singular mod p (or over Z) */
-      /* CRT: X <- X + Q * ((det - X) / Q mod p) */
-      u64 xm = mpz_fdiv_ui(X, p), qm = mpz_fdiv_ui(Q, p), qi = 1, bb = qm, ee = p - 2;
-      while (ee) { if (ee & 1) qi = qi * bb % p; bb = bb * bb % p; ee >>= 1; }
-      u64 tt = (det + p - xm) % p * qi % p;
-      mpz_addmul_ui(X, Q, tt); mpz_mul_ui(Q, Q, p);
-      mpz_fdiv_q_2exp(tq, Q, 1);
-      mpz_set(Xs, X); if (mpz_cmp(Xs, tq) > 0) mpz_sub(Xs, Xs, Q);
-      if (!mpz_cmp(Xs, prevX)) same++; else same = 0;
-      mpz_set(prevX, Xs);
-    }
-    if (same < 2) { fprintf(stderr, "la: minor %u singular\n", trial); continue; }
+    memset(Sm, 0, (u64)nc * nc * sizeof(int32_t));
+    for (u32 i = 0; i < nc; i++) { srow *R = &rows[sub[i]]; for (u32 j = 0; j < R->n; j++) Sm[(u64)i * nc + cidx[R->e[j].c]] = (int32_t)R->e[j].v; }
+    nprimes_used += 2;
+    if (!exact_det(Sm, nc, Xs, 20261203ULL + trial)) { fprintf(stderr, "la: minor %u singular mod p\n", trial); continue; }
     mpz_abs(Xs, Xs);
     mpz_set(tq, g);
     if (nsub == 0) mpz_set(g, Xs); else mpz_gcd(g, g, Xs);
