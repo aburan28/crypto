@@ -16,7 +16,7 @@ Standing: `[pcc:unverified]`.
    syntax type or wrapper structure.
 4. **Assembly probe.** Instantiate `Finset.sum_range_id_mul_two` at `m=n+1`,
    simplify `(n+1)-1=n`, and use inherited natural-number cancellation/order
-   laws plus semiring normalization to derive the doubling recurrence and two
+   laws plus explicit semiring rewrites to derive the doubling recurrence and two
    quadratic bounds. The same statement is satisfiable at `n=1` and has the
    expected values at `n=1,2,4`.
 5. **Missing components only.** None below the study floor. The invariant-
@@ -30,7 +30,7 @@ Standing: `[pcc:unverified]`.
 | natural addition and multiplication | the existing `Nat` semiring instance |
 | natural order and nonnegativity | the existing `Nat` order instance |
 | triangular-sum closed form | `Finset.sum_range_id_mul_two` |
-| polynomial rearrangement | Mathlib's kernel-checked `ring` normalization over the inherited semiring laws |
+| polynomial rearrangement | explicit `Nat.mul_add`, `Nat.add_mul`, associativity, commutativity, and congruence rewrites |
 | equality cancellation | `Nat.mul_left_cancel` |
 | order transport | `Nat.mul_le_mul_left`, `Nat.add_le_add_left`, and `Nat.le_succ` |
 
@@ -49,7 +49,7 @@ is no crypto-lean dependency or upstream candidate.
 
 Dependency order is the table order. Each endpoint is expected to be a short
 application of the named lower-floor theorem followed by cancellation, order
-transport, and semiring normalization.
+transport, and explicit semiring rewrites. No tactic module is imported.
 
 ## Proof chain
 
