@@ -252,3 +252,15 @@ All results are [pcc:unverified].
 - **End to end (post hoc):** 1.78e12 mean bitops (0.416 of the original baseline, 95% 0.397–0.436).
   - Distance to rho at w = 0 is now 0.0115 registered (0.0182 Karatsuba), from 0.0120. Lower bounds; §5a forbids ranking.
 - **Next levers:** relations are 66% and descent 28% of the end-to-end cost. In the t0000 relations profile, the Frobenius step of line enumeration (about 20%) and the candidate checks (about 35%) are the largest stages [pcc:unverified].
+
+## Round 15 (2026-12-03): quadtab, the quadratic factors of G from an incidence table
+
+All results are [pcc:unverified].
+
+- [quadtab/runs](quadtab/runs/README.md): a frozen, identity-preserving change on top of divlead. A table built once per process lists, for every line `B = x + b0 + b1·t`, the irreducible quadratic factors of `G = Im(B²h)`. Line enumeration then divides them out and runs the Frobenius only on what remains (degree 6 to 8), or skips it (degree 3 to 5). The degree-2 split reuses `edf_frob`'s random draws through traces.
+  - On the same 128 targets, every output and every rank check is identical (IDENTITY, RANK, PC1 and PC0 pass).
+  - **R_relations = 0.928 (95% 0.926–0.929): REDUCES.** Front end 0.934, end to end with the L1+C1 descent 0.952. The table build is charged in every target. Indicative CPU 0.925.
+  - Relations against the original frozen pipeline: 0.525.
+- **End to end (post hoc):** 1.70e12 mean bitops (0.396 of the original baseline, 95% 0.378–0.415).
+  - Distance to rho at w = 0 is now 0.0110 registered (0.0174 Karatsuba), from 0.0115. Lower bounds; §5a forbids ranking.
+- **Next levers:** relations are 64% and descent 29% of the end-to-end cost. The candidate checks (about 35% of relations on t0000 before this round) are the largest remaining relations stage [pcc:unverified].
