@@ -15,6 +15,8 @@ import GroupAssignmentArtifact
 import PacketAssignmentArtifact
 import PacketLayoutArtifact
 import PacketTableOrderArtifact
+import PacketTableKeyArtifact
+import PacketTableValueArtifact
 import ExtensionRingModel
 
 open Curve25519ParametricRefinement
@@ -32,6 +34,8 @@ open Curve25519GroupAssignmentArtifact
 open Curve25519PacketAssignmentArtifact
 open Curve25519PacketLayoutArtifact
 open Curve25519PacketTableOrderArtifact
+open Curve25519PacketTableKeyArtifact
+open Curve25519PacketTableValueArtifact
 open Curve25519ExtensionRingModel
 
 #print axioms class_cap_of_scaled_variance
@@ -224,6 +228,20 @@ open Curve25519ExtensionRingModel
 #print axioms parsePacketTableOrderBundle_projectionValues
 #print axioms parsePacketTableOrderBundle_valid
 #print axioms PacketTableOrderBundle.codes_nodup
+#print axioms PacketTableKeyArtifact.wellFormed_eq_true_iff
+#print axioms parsePacketTableKeyArtifactUnchecked_projectionValues
+#print axioms parsePacketTableKeyArtifact_projectionValues
+#print axioms parsePacketTableKeyArtifact_wellFormed
+#print axioms PacketTableKeyBundle.valid_eq_true_iff
+#print axioms parsePacketTableKeyBundle_projectionValues
+#print axioms parsePacketTableKeyBundle_valid
+#print axioms PacketTableValueArtifact.wellFormed_eq_true_iff
+#print axioms parsePacketTableValueArtifactUnchecked_projectionValues
+#print axioms parsePacketTableValueArtifact_projectionValues
+#print axioms parsePacketTableValueArtifact_wellFormed
+#print axioms PacketTableValueBundle.valid_eq_true_iff
+#print axioms parsePacketTableValueBundle_projectionValues
+#print axioms parsePacketTableValueBundle_valid
 #print axioms complete_child_family_factorization
 #print axioms sum_regroup_by_fibers
 #print axioms product_pow_two_weight
