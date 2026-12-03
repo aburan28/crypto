@@ -139,3 +139,12 @@ Implemented an upstream-candidate fixed command by removing Nc and NP accumulati
 The six checked declarations use standard axioms only; source and exact receipt are attached as evidence/pruned-mlog-20261203.lean.txt and .json. Isolated probe, outside the integrated2999audit. Existing component arithmetic, UOK, Cmd.loop_inv and Cmd.loop_cost_le are inherited; new contracts concern the pruned command. The receipt includes the instance/assembly record and pinned toolchain/revision. One failed loop assembly referenced the old body and hit recursion depth; corrected the body without increasing limits.
 
 Still open: discharge a suitable V envelope for ECDLP inputs, reserve/register runtime parameters, integrate mbn/chainMax/full exponent and schedule, and complete the adaptive collector. The existing DeepReq assumptions are retained; this is not an unconditional ECDLP total-cost theorem.
+
+
+## Direct runtime next-width arithmetic
+
+Reviewing the pruned sweep's remaining premises identified unused K^G computation in UP.lset (lvlVals offset5), while next-width only uses K,G powers through4 and K^3. DeepReq also contains full decomposition-engine exponential values. Consequently it is preferable to remove those computations/contracts for this arithmetic-only consumer rather than discharge them blindly.
+
+RuntimeNextWidthProbe defines a fixed variable-input expression computing exactly Lnext(K,G,width). runtimeLnE_bdd bounds all intermediates by64*(R+1)^6 when the three inputs are <=R; runtimeLnE_cost applies cost_le_of_Bdd; runtimeLnCmd_spec transports output, frame and array preservation and cost through comp_spec. Four checks passed with standard axioms, default limits. Evidence attached in evidence/runtime-next-width-20261203.lean.txt and .json; isolated outside2999audit. The source-cost bound is polynomial in numeric R, not a proof of the full input-length bound.
+
+Next: replace UP.lset/UP.lnE in mlogBody with direct arithmetic, supply runtime G, and use the existing weighted_chain_step/edge_chain_uniform_parameters to bound the complete loop without DeepReq/lvlV. Prior mlogLoop_cost remains valid for its original command; no substitution has yet been proved.
