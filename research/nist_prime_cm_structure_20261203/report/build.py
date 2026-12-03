@@ -181,9 +181,12 @@ def t_cg_check():
                        f"{'the same h and the same group' if same else 'DIFFERENT results'}.")
     gp192 = os.path.join(HERE, "logs/gp_classgroup_P-192.jsonl")
     if not (os.path.exists(gp192) and os.path.getsize(gp192) > 0):
-        out.append("P-192 under gp 2.15.4 (the cross-version run): not finished when this report was built. The "
-                   "first attempt computed the group but lost it to a syntax error in its final `print` "
-                   "(`logs/gp_classgroup_P-192.attempt1.err`); the second was stopped by a host restart.")
+        out.append("P-192 under gp 2.15.4 (the cross-version run): not completed. It needs about 3.5 h. The first "
+                   "attempt computed the group but lost it to a syntax error in its final `print` "
+                   "(`logs/gp_classgroup_P-192.attempt1.err`, since fixed). The next three were stopped by restarts "
+                   "of this session's host, and it was not launched again here. The class groups therefore rest on "
+                   "one PARI version (2.19.1) at full size; the 200-case control above compares the two versions "
+                   "on small D.")
     return "\n\n".join(out)
 
 

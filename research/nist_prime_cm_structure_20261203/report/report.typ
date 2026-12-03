@@ -389,7 +389,7 @@ Result: 200 cases; h agrees with `qfbclassno` in 200, the structure agrees with 
 
 P-192: 2 runs (native/classgroup.c, PARI 2.19.1; cypari2, PARI 2.19.1 (first pass)) give the same h and the same group.
 
-P-192 under gp 2.15.4 (the cross-version run): not finished when this report was built. The first attempt computed the group but lost it to a syntax error in its final `print` (`logs/gp_classgroup_P-192.attempt1.err`); the second was stopped by a host restart.
+P-192 under gp 2.15.4 (the cross-version run): not completed. It needs about 3.5 h. The first attempt computed the group but lost it to a syntax error in its final `print` (`logs/gp_classgroup_P-192.attempt1.err`, since fixed). The next three were stopped by restarts of this session\'s host, and it was not launched again here. The class groups therefore rest on one PARI version (2.19.1) at full size; the 200-case control above compares the two versions on small D.
 
 #align(center)[#table(
   columns: 6,
@@ -1244,6 +1244,7 @@ Instance statement (skill `lean-instance-gate`):
 <7-limitations>
 - h(O\_K) for P-384 and P-521 is known only as an estimate, a GRH interval and a genus-theoretic 2-power divisor. Exact class groups at |D| ≈ 2^386 and 2^523 are beyond quadclassunit on this host.
 - Exact class groups are conditional on GRH. The Euler-product values are estimates.
+- At full size the class groups come from one PARI version (2.19.1). The gp 2.15.4 rerun of P-192 needs about 3.5 h and did not complete on this host (§3.4). The two versions are compared only by the 200-case control on small D. The unconditional subgroup certificate does not depend on either version\'s `quadclassunit`.
 - The Galois patterns cover ℓ ≤ 23 plus the ramified ℓ \< 100 (Φ\_ℓ only for ℓ \= 29, 31, 79).
 - Lean covers the arithmetic identities only (§4).
 - The research-kb catalog (MCP server and CLI) was not reachable in this session: no executable and no catalog. Prior lab work was found by searching the repository for the exact D\_K values (§5).
