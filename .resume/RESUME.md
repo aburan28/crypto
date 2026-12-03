@@ -1,13 +1,13 @@
 # Resume: factor-base sweep total-cost calibration
 
-## Goal
+## Lead / hypothesis
 
 Instrument the remaining observed factor-base sweep costs, run the frozen
 matched local prime-field diagnostic, compare independent relation rank per
 total cold operational cost, and preserve complete-DLP promotion as null until
 a complete replay-verified cold solve exists.
 
-## Source and protocol
+## Spec
 
 - Branch: `codex/factor-base-sweep-total-cost-20261203`
 - Draft PR: #6699
@@ -22,7 +22,7 @@ a complete replay-verified cold solve exists.
 - Research KB: wrapper present, executable/catalog unavailable; four requested
   searches and status check returned the same explicit blocker.
 
-## Implemented state
+## State
 
 Each trial records exclusive operational nanoseconds for target generation,
 independent truth census, system construction, F4 recursion/final filtering,
@@ -43,7 +43,7 @@ marks every row ineligible for promotion; complete-DLP fields remain null.
 - focused binary/prime CLI replay-and-resume integration test: passed.
 - Rust 1.98.0 locked release binary built locally.
 
-## Exact next action
+## Next steps
 
 1. Format/check the current tree and run the focused suites after the native
    summary change.
@@ -55,7 +55,11 @@ marks every row ineligible for promotion; complete-DLP fields remain null.
    quantitative visual and inspected PDF, and update the applicable benchmark
    index. Do not populate complete-DLP promotion fields.
 
-## Stop conditions
+## Runs in flight
+
+None. No scientific run has started.
+
+## Stop and success conditions
 
 Stop the diagnostic after the fixed plan completes or any declared candidate,
 memory, matrix or validity gate fires. No retries, seed changes or arm deletion.
