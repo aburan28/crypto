@@ -131,6 +131,14 @@ jobs:
           status=$?
           set -e
           echo "$status" > prescreen-development/exit-status.txt
+          echo '--- exact-prescreen source hashes ---'
+          cat prescreen-development/source-hashes.txt
+          echo '--- exact-prescreen stderr ---'
+          cat prescreen-development/stderr.txt
+          echo '--- exact-prescreen raw result ---'
+          cat prescreen-development/result.json
+          echo '--- exact-prescreen exit status ---'
+          cat prescreen-development/exit-status.txt
           test "$status" -eq 0
       - name: Retain exact-prescreen development success or failure
         if: ${{ always() }}
