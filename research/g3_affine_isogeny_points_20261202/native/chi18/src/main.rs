@@ -476,6 +476,153 @@ fn census_cmd(args: &[String]) {
     println!("census wrote {} rows to {out} in {:.1}s", v.len(), started.elapsed().as_secs_f64());
 }
 
+
+// ---------------------------------------------------------------- analysis of census files
+
+#[derive(Default, Clone)]
+struct Tally {
+    curves: u64,
+    jac: u64,
+    twist: u64,
+    degenerate: u64,
+    none: u64,
+    aa_fail: u64,
+    at_least_one: u64,
+    both_nondeg: u64,
+    agree: u64, // both kernels non-degenerate and equal labels (kappa-independent)
+    flip_jac: u64, // codomain jac count under kappa = +1
+    flip_twist: u64,
+    flip_at_least_one: u64,
+}
+
+fn read_census(path: &str) -> BTreeMap<u64, Tally> {
+    let data = fs::read_to_string(path).unwrap_or_else(|e| panic!("read {path}: {e}"));
+    let mut by_p: BTreeMap<u64, Tally> = BTreeMap::new();
+    for line in data.lines() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let row = json::parse(line);
+        let p = row.get("p").unwrap().i64() as u64;
+        let tl = by_p.entry(p).or_default();
+        tl.curves += 1;
+        let flip = legendre(-1, p) == -1; // kappa = +1 flips every non-degenerate label when chi_p(-1) = -1
+        let mut labs: Vec<&str> = Vec::new();
+        let mut flabs: Vec<&str> = Vec::new();
+        for k in row.get("kernels").unwrap().arr() {
+            let l = match k.get("label").unwrap() {
+                J::Str(s) => s.as_str(),
+                _ => "none",
+            };
+            if let Some(J::Bool(false)) = k.get("aa") {
+                tl.aa_fail += 1;
+            }
+            let fl = if flip && l == "jac" { "twist" } else if flip && l == "twist" { "jac" } else { l };
+            labs.push(l);
+            flabs.push(fl);
+            match l {
+                "jac" => tl.jac += 1,
+                "twist" => tl.twist += 1,
+                "degenerate" => tl.degenerate += 1,
+                _ => tl.none += 1,
+            }
+            match fl {
+                "jac" => tl.flip_jac += 1,
+                "twist" => tl.flip_twist += 1,
+                _ => {}
+            }
+        }
+        if labs.iter().any(|l| *l == "jac") {
+            tl.at_least_one += 1;
+        }
+        if flabs.iter().any(|l| *l == "jac") {
+            tl.flip_at_least_one += 1;
+        }
+        let nd: Vec<&&str> = labs.iter().filter(|l| **l == "jac" || **l == "twist").collect();
+        if nd.len() == 2 {
+            tl.both_nondeg += 1;
+            if nd[0] == nd[1] {
+                tl.agree += 1;
+            }
+        }
+    }
+    by_p
+}
+
+fn pooled(m: &BTreeMap<u64, Tally>) -> Tally {
+    let mut t = Tally::default();
+    for v in m.values() {
+        t.curves += v.curves;
+        t.jac += v.jac;
+        t.twist += v.twist;
+        t.degenerate += v.degenerate;
+        t.none += v.none;
+        t.aa_fail += v.aa_fail;
+        t.at_least_one += v.at_least_one;
+        t.both_nondeg += v.both_nondeg;
+        t.agree += v.agree;
+        t.flip_jac += v.flip_jac;
+        t.flip_twist += v.flip_twist;
+        t.flip_at_least_one += v.flip_at_least_one;
+    }
+    t
+}
+
+fn analyze(args: &[String]) {
+    let main = read_census(&arg(args, "--main"));
+    let out_path = arg(args, "--out");
+    let aa = args.iter().position(|a| a == "--aa").map(|i| read_census(&args[i + 1]));
+    let mut js = String::from("{\n");
+    println!("{:<5} {:>6} | kappa=chi_p(-1): {:>4} {:>5} {:>4} r [wilson95]        | kappa=+1 r        | at-least-one both {:>4} | agree/both", "p", "curves", "jac", "twist", "deg", "");
+    let mut per = Vec::new();
+    for (p, t) in &main {
+        let n = t.jac + t.twist;
+        let (lo, hi) = wilson(t.jac, n);
+        let nf = t.flip_jac + t.flip_twist;
+        println!("{p:<5} {:>6} | {:>20} {:>5} {:>4} {:.3} [{lo:.3}, {hi:.3}] | {:.3}            | {:>3}/{:<3} {:.3}      | {}/{}", t.curves, t.jac, t.twist, t.degenerate, t.jac as f64 / n.max(1) as f64, t.flip_jac as f64 / nf.max(1) as f64, t.at_least_one, t.curves, t.at_least_one as f64 / t.curves as f64, t.agree, t.both_nondeg);
+        per.push(format!("{{\"p\": {p}, \"curves\": {}, \"jac\": {}, \"twist\": {}, \"degenerate\": {}, \"at_least_one\": {}, \"agree\": {}, \"both_nondegenerate\": {}, \"flip_jac\": {}, \"flip_twist\": {}, \"flip_at_least_one\": {}}}", t.curves, t.jac, t.twist, t.degenerate, t.at_least_one, t.agree, t.both_nondeg, t.flip_jac, t.flip_twist, t.flip_at_least_one));
+    }
+    let t = pooled(&main);
+    let n = t.jac + t.twist;
+    let (lo, hi) = wilson(t.jac, n);
+    let (alo, ahi) = wilson(t.at_least_one, t.curves);
+    let (flo, fhi) = wilson(t.flip_at_least_one, t.curves);
+    let (glo, ghi) = wilson(t.agree, t.both_nondeg);
+    let r = t.jac as f64 / n.max(1) as f64;
+    let expected_agree = r * r + (1.0 - r) * (1.0 - r);
+    println!("POOLED curves {} jac {} twist {} degenerate {} none {} aa_fail {}", t.curves, t.jac, t.twist, t.degenerate, t.none, t.aa_fail);
+    println!("POOLED r (kappa=chi_p(-1)) {:.4} [{lo:.3}, {hi:.3}]", r);
+    println!("POOLED at-least-one-usable (kappa=chi_p(-1)) {}/{} = {:.4} [{alo:.3}, {ahi:.3}]; (kappa=+1) {}/{} = {:.4} [{flo:.3}, {fhi:.3}]", t.at_least_one, t.curves, t.at_least_one as f64 / t.curves as f64, t.flip_at_least_one, t.curves, t.flip_at_least_one as f64 / t.curves as f64);
+    println!("POOLED agreement (kappa-independent) {}/{} = {:.4} [{glo:.3}, {ghi:.3}]; independence predicts {:.4}", t.agree, t.both_nondeg, t.agree as f64 / t.both_nondeg.max(1) as f64, expected_agree);
+    // verdicts per the frozen protocol
+    let valid = t.none == 0 && t.aa_fail == 0;
+    let overlaps = |a: (f64, f64), b: (f64, f64)| a.0 <= b.1 && b.0 <= a.1;
+    let persists = overlaps((alo, ahi), (0.727, 0.786)) && glo <= expected_agree && expected_agree <= ghi;
+    println!("VALID (no none label, every A/A true): {valid}");
+    println!("COVERAGE PERSISTS (at-least-one interval overlaps [0.727, 0.786] under kappa=chi_p(-1) and agreement consistent with independence): {persists}");
+    let mut aa_ok = None;
+    if let Some(a) = &aa {
+        let shared: Vec<u64> = a.keys().filter(|p| main.contains_key(p)).cloned().collect();
+        let mut tm = Tally::default();
+        let mut ta = Tally::default();
+        for p in &shared {
+            tm.jac += main[p].jac;
+            tm.twist += main[p].twist;
+            ta.jac += a[p].jac;
+            ta.twist += a[p].twist;
+        }
+        let wm = wilson(tm.jac, tm.jac + tm.twist);
+        let wa = wilson(ta.jac, ta.jac + ta.twist);
+        let ok = overlaps(wm, wa);
+        println!("A/A at p in {shared:?}: main r {:.3} [{:.3}, {:.3}] vs aa r {:.3} [{:.3}, {:.3}] overlap {ok}", tm.jac as f64 / (tm.jac + tm.twist).max(1) as f64, wm.0, wm.1, ta.jac as f64 / (ta.jac + ta.twist).max(1) as f64, wa.0, wa.1);
+        aa_ok = Some(ok);
+    }
+    js.push_str(&format!("  \"per_prime\": [{}],\n", per.join(", ")));
+    js.push_str(&format!("  \"pooled\": {{\"curves\": {}, \"jac\": {}, \"twist\": {}, \"degenerate\": {}, \"r\": {:.4}, \"r_wilson95\": [{lo:.4}, {hi:.4}], \"at_least_one\": {}, \"at_least_one_wilson95\": [{alo:.4}, {ahi:.4}], \"flip_at_least_one\": {}, \"flip_at_least_one_wilson95\": [{flo:.4}, {fhi:.4}], \"agree\": {}, \"both_nondegenerate\": {}, \"agree_wilson95\": [{glo:.4}, {ghi:.4}], \"independence_predicts_agree\": {:.4}}},\n", t.curves, t.jac, t.twist, t.degenerate, r, t.at_least_one, t.flip_at_least_one, t.agree, t.both_nondeg, expected_agree));
+    js.push_str(&format!("  \"valid\": {valid},\n  \"aa_overlap\": {},\n  \"coverage_persists\": {persists}\n}}\n", aa_ok.map(|b| b.to_string()).unwrap_or("null".into())));
+    fs::write(&out_path, js).expect("write analysis");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -519,6 +666,7 @@ fn main() {
         Some("g1") => g1(&args),
         Some("count-check") => count_check(&args),
         Some("census") => census_cmd(&args),
+        Some("analyze") => analyze(&args),
         _ => {
             eprintln!("usage: chi18 g1 --data <main.jsonl> --formula <f_001000.json> --out <result.json>");
             std::process::exit(2);
