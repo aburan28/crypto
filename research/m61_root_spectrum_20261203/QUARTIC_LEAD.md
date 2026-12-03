@@ -136,23 +136,32 @@ Write `C(B)` for the **mean cost per coordinate query, including empty
 queries**, after charging any precomputation, and `S(B)` for setup. Here
 `B` is the Dickson degree: about `B/2` rational x-columns and `B`
 signed points. The uniform-yield model gives
-`16 binom(B/2,4)/r≈B⁴/(24r)` decompositions per residual, so about
-`T≈12r/B³=Theta(r^(2/5))` residuals are needed for `B/2` rows. The cold
+`16 binom(B/2,4)/N≈B⁴/(24N)` exact decompositions of a uniform
+full-group residual, where `N=#E(F_p)=7r`, so about
+`T≈12N/B³=Theta(r^(2/5))` residuals are needed for `B/2` rows.
+For projected subgroup relations, acceptance allows any of the seven
+rational 7-torsion offsets. The nominal trial count then falls to
+`12r/B³`, but a quartic solver for one exact coordinate target must be
+called on all seven offsets and charge them, unless a shared target
+algorithm is supplied. The cold
 ledger is
 
 ```
 S(B) + T C(B) + sparse-LA(B) + coordinate descent(G,Q),
 ```
 
-with `sparse-LA(B)=~O(B²)` and each direct target descent needing about
-`r/B⁴=Theta(B)` trials under the same model. Only a solver with
+with `sparse-LA(B)=~O(B²)` and each direct full-group target descent
+needing about `N/B⁴=Theta(B)` trials under the same model. Only a solver with
 `C(B)=r^o(1)` on successes **and misses**, plus charged setup no larger
 than `~O(B²)`, preserves the proposed `r^(2/5+o(1))` exponent. The E40
-study's finite `B=2447` gate permits only about 14.87 group additions per
-trial after its other charges, whereas generic 2+2 costs 11,970,724;
+study's finite `B=2447` gate is for its cofactor-projected base and
+permits only about 14.87 group additions per trial after its other
+charges, whereas generic 2+2 costs 11,970,724; it is a reference
+requirement, not a measured budget for this unprojected quartic base.
 field operations require a measured matched conversion before any finite
 comparison. An `O(B)` solver would give relation phase `r^(3/5)` at this
-balance, and explicit quartic-factor enumeration `Theta(B⁴)` is much
+balance, and explicit quartic-factor enumeration has `Theta(B⁴)`
+candidate factors before verification and is much
 worse. The system's compact circuit does not bound `C(B)`.
 
 **Status:** conditional search representation. The first direct solver
