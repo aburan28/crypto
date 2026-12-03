@@ -28,7 +28,7 @@ For E: y² \= x³ − 3x + b over F\_p with n \= \#E(F\_p) prime, the CM structu
 - #strong[Class groups.]
   - Genus theory gives the 2-rank of Cl(O\_K) as 3, 6, 4, 2 and 5. The Rédei matrix gives the 4-rank as 0, 0, 0, 2 and 1, so the forced 2-power divisors of h are 8, 64, 16, 16 and 64.
   - log₂ h(O\_K) ≈ 94.04, 108.12, 126.87, 189.48 and 259.05. These come from Euler products for L(1, χ) over primes up to 10⁷; across cut-offs 10⁴ … 10⁷ each moves by at most 0.005 in log₂ h. Unconditional bounds are not tight here. The GRH bounds of Lamzouri–Li–Soundararajan (2015) put each value in an interval about 8 bits wide.
-  - Exact class groups, assuming GRH (§3.4): Cl(O\_K) ≅ Z/5082204085\u{200b}5827200843\u{200b}12246686 × (Z/2)² for P-192 and Z/1099536218\u{200b}0833974556\u{200b}3416603930\u{200b}90 × (Z/2)⁵ for P-224. §3.4 states whether the P-256 run had finished when the report was built. P-384 and P-521 are out of reach.
+  - Exact class groups, assuming GRH (§3.4): Cl(O\_K) ≅ Z/5082204085\u{200b}5827200843\u{200b}12246686 × (Z/2)² for P-192 and Z/1099536218\u{200b}0833974556\u{200b}3416603930\u{200b}90 × (Z/2)⁵ for P-224, and for P-256 Cl(O\_K) ≅ Z/1939669562\u{200b}1463306349\u{200b}0851434093\u{200b}15862462 × (Z/2)³, with h \= 1551735649\u{200b}7170645079\u{200b}2681147274\u{200b}526899696 (log₂ h \= 126.87; 4.8 h of CPU). P-384 and P-521 are out of reach.
   - Without GRH, each of these groups is a subgroup of Cl(O\_K), so h(O\_K) is a multiple of the computed h (§3.4). The proof combines forms of exact order e with the genus-theory 2-rank, and it is re-checked in Rust. Only the equality h(O\_K) \= computed h uses GRH.
 - #strong[Galois structure mod ℓ.]
   - For ℓ ≤ 23 and every ramified ℓ \< 100, the factor-degree pattern of Φ\_ℓ(j, X) and of the division polynomial ψ\_ℓ is predicted from the matrix of π on O/ℓO. The predictions match the observations in all 48 cases.
@@ -64,7 +64,7 @@ None of these features is claimed to be unusual for a random curve. That would b
   [`gp/embedding.gp`],
   [`outputs/embedding.json`],
   [exact class group (GRH)],
-  [`native/classgroup.c`: C driver for PARI 2.19.1\'s `quadclassunit`, built by `native/classgroup.sh`; `gp/classgroup.gp` (gp 2.15.4) for P-192 as a cross-version check; control `gp/classgroup_control.gp`],
+  [`native/classgroup.c`: C driver for PARI 2.19.1\'s `quadclassunit`, built by `native/classgroup.sh`; `gp/classgroup.gp` (gp 2.15.4) for P-192 as a cross-version check (§3.4 states whether it finished); control `gp/classgroup_control.gp`],
   [`logs/native_classgroup_*.jsonl`, `logs/gp_classgroup_P-192.jsonl`, `outputs/classgroup_control.json`, `outputs/classgroup_provenance.txt`],
   [unconditional subgroup of Cl(O\_K)],
   [`gp/classgroup_certify.gp` (gp 2.15.4); re-checked by `native/nistcm verify`],
@@ -75,7 +75,7 @@ None of these features is claimed to be unusual for a random curve. That would b
   [independent re-check of everything above],
   [`native/nistcm verify` (Rust, num-bigint)],
   [`outputs/independent_verification.json`],
-  [certificate tamper tests, 9 negative controls],
+  [certificate tamper tests, 11 negative controls],
   [`native/nistcm tamper`, `native/negative_controls.sh`],
   [`outputs/tamper_tests.json`, `outputs/negative_controls.txt`],
   [arithmetic identities in Lean 4 (core only, `decide`)],
@@ -389,6 +389,8 @@ Result: 200 cases; h agrees with `qfbclassno` in 200, the structure agrees with 
 
 P-192: 2 runs (native/classgroup.c, PARI 2.19.1; cypari2, PARI 2.19.1 (first pass)) give the same h and the same group.
 
+P-192 under gp 2.15.4 (the cross-version run): not finished when this report was built. The first attempt computed the group but lost it to a syntax error in its final `print` (`logs/gp_classgroup_P-192.attempt1.err`); the second was stopped by a host restart.
+
 #align(center)[#table(
   columns: 6,
   align: (col, row) => (left,left,left,left,left,left,).at(col),
@@ -407,11 +409,11 @@ P-192: 2 runs (native/classgroup.c, PARI 2.19.1; cypari2, PARI 2.19.1 (first pas
   [2317.5],
   [native driver, PARI 2.19.1],
   [P-256],
-  [not computed],
-  [–],
-  [–],
-  [–],
-  [native run not finished when this report was built],
+  [#text(font: "DejaVu Sans Mono", size: 7pt)[1551735649\u{200b}7170645079\u{200b}2681147274\u{200b}526899696]],
+  [126.87],
+  [Z/1939669562\u{200b}1463306349\u{200b}0851434093\u{200b}15862462 × (Z/2)³],
+  [17304.1],
+  [native driver, PARI 2.19.1],
   [P-384],
   [not computed],
   [–],
@@ -459,10 +461,19 @@ Where this order equals the GRH value, the computed group is a subgroup of Cl(O\
   [yes],
   [64/64],
   [✓],
+  [P-256],
+  [#text(font: "DejaVu Sans Mono", size: 7pt)[1939669562\u{200b}1463306349\u{200b}0851434093\u{200b}15862462]],
+  [2 · 21487 · 7224937 · 6247235918\u{200b}3800717427\u{200b}961449],
+  [ℓ \= 11: e],
+  [4],
+  [Z/e × (Z/2)³],
+  [yes],
+  [64/64],
+  [✓],
 )
 ]
 
-So, unconditionally, h(P-192) is a multiple of 2032881634\u{200b}2330880337\u{200b}248986744 and h(P-224) is a multiple of 3518515897\u{200b}8668718580\u{200b}2933132578\u{200b}880 \[pcc:unverified\]. The Euler-product estimates of log₂ h (94.04 and 108.12) leave no room for a factor of 2 or more, but they are estimates, not bounds. `git grep` finds no earlier record of the P-224 or P-256 class group in this repository; research-kb was not reachable in this session, so no wider prior-art search was done.
+So, unconditionally, h(P-192) is a multiple of 2032881634\u{200b}2330880337\u{200b}248986744, h(P-224) is a multiple of 3518515897\u{200b}8668718580\u{200b}2933132578\u{200b}880, and h(P-256) is a multiple of 1551735649\u{200b}7170645079\u{200b}2681147274\u{200b}526899696 \[pcc:unverified\]. The Euler-product estimates of log₂ h (94.04, 108.12 and 126.87) leave no room for a factor of 2 or more, but they are estimates, not bounds. `git grep` finds no earlier record of the P-224 or P-256 class group in this repository; research-kb was not reachable in this session, so no wider prior-art search was done.
 
 #image("../figures/fig2_class_number.svg")
 
@@ -1231,7 +1242,7 @@ Instance statement (skill `lean-instance-gate`):
 
 == 7. Limitations
 <7-limitations>
-- h(O\_K) for P-384 and P-521 is known only as an estimate, a GRH interval and a genus-theoretic 2-power divisor. Exact class groups at |D| ≈ 2^386 and 2^523 are beyond quadclassunit on this host. The exact P-256 value is given only if its run had finished (§3.4 states which).
+- h(O\_K) for P-384 and P-521 is known only as an estimate, a GRH interval and a genus-theoretic 2-power divisor. Exact class groups at |D| ≈ 2^386 and 2^523 are beyond quadclassunit on this host.
 - Exact class groups are conditional on GRH. The Euler-product values are estimates.
 - The Galois patterns cover ℓ ≤ 23 plus the ramified ℓ \< 100 (Φ\_ℓ only for ℓ \= 29, 31, 79).
 - Lean covers the arithmetic identities only (§4).

@@ -179,6 +179,11 @@ def t_cg_check():
             same = all(h == runs[0][1] and cy == runs[0][2] for _, h, cy in runs)
             out.append(f"{c}: {len(runs)} runs ({'; '.join(n for n, _, _ in runs)}) give "
                        f"{'the same h and the same group' if same else 'DIFFERENT results'}.")
+    gp192 = os.path.join(HERE, "logs/gp_classgroup_P-192.jsonl")
+    if not (os.path.exists(gp192) and os.path.getsize(gp192) > 0):
+        out.append("P-192 under gp 2.15.4 (the cross-version run): not finished when this report was built. The "
+                   "first attempt computed the group but lost it to a syntax error in its final `print` "
+                   "(`logs/gp_classgroup_P-192.attempt1.err`); the second was stopped by a host restart.")
     return "\n\n".join(out)
 
 

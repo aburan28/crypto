@@ -38,8 +38,9 @@ f_π = [O_K : Z[π]]. This study computes, certifies and cross-checks the follow
     Unconditional bounds are not tight here. The GRH bounds of Lamzouri–Li–Soundararajan (2015)
     put each value in an interval about 8 bits wide.
   - Exact class groups, assuming GRH (§3.4): Cl(O_K) ≅ Z/5082204085582720084312246686 × (Z/2)² for P-192
-    and Z/10995362180833974556341660393090 × (Z/2)⁵ for P-224. §3.4 states whether the P-256 run had
-    finished when the report was built. P-384 and P-521 are out of reach.
+    and Z/10995362180833974556341660393090 × (Z/2)⁵ for P-224, and for P-256
+    Cl(O_K) ≅ Z/19396695621463306349085143409315862462 × (Z/2)³, with h = 155173564971706450792681147274526899696
+    (log₂ h = 126.87; 4.8 h of CPU). P-384 and P-521 are out of reach.
   - Without GRH, each of these groups is a subgroup of Cl(O_K), so h(O_K) is a multiple of the computed h
     (§3.4). The proof combines forms of exact order e with the genus-theory 2-rank, and it is re-checked
     in Rust. Only the equality h(O_K) = computed h uses GRH.
@@ -74,11 +75,11 @@ report is descriptive and exact, except where it says otherwise.
 | certify every prime factor (ECPP; BPSW below 2⁶⁴) and every product | PARI `primecert` | `outputs/certs/` |
 | D_K, f_π, End(E), splitting, Galois action, genus/Rédei, L(1,χ), Lenstra, twist, minimal norm | `gp/cm_structure.gp` (gp 2.15.4) | `outputs/cm_structure.json` |
 | embedding degree from certified n − 1 | `gp/embedding.gp` | `outputs/embedding.json` |
-| exact class group (GRH) | `native/classgroup.c`: C driver for PARI 2.19.1's `quadclassunit`, built by `native/classgroup.sh`; `gp/classgroup.gp` (gp 2.15.4) for P-192 as a cross-version check; control `gp/classgroup_control.gp` | `logs/native_classgroup_*.jsonl`, `logs/gp_classgroup_P-192.jsonl`, `outputs/classgroup_control.json`, `outputs/classgroup_provenance.txt` |
+| exact class group (GRH) | `native/classgroup.c`: C driver for PARI 2.19.1's `quadclassunit`, built by `native/classgroup.sh`; `gp/classgroup.gp` (gp 2.15.4) for P-192 as a cross-version check (§3.4 states whether it finished); control `gp/classgroup_control.gp` | `logs/native_classgroup_*.jsonl`, `logs/gp_classgroup_P-192.jsonl`, `outputs/classgroup_control.json`, `outputs/classgroup_provenance.txt` |
 | unconditional subgroup of Cl(O_K) | `gp/classgroup_certify.gp` (gp 2.15.4); re-checked by `native/nistcm verify` | `outputs/classgroup_certificates.json`, `outputs/independent_verification.json` |
 | P-224 floor/crater control; full 3-volcano | `gp/controls.gp`, `gp/volcano3.gp` | `outputs/controls.json`, `outputs/p224_volcano3.json` |
 | independent re-check of everything above | `native/nistcm verify` (Rust, num-bigint) | `outputs/independent_verification.json` |
-| certificate tamper tests, 9 negative controls | `native/nistcm tamper`, `native/negative_controls.sh` | `outputs/tamper_tests.json`, `outputs/negative_controls.txt` |
+| certificate tamper tests, 11 negative controls | `native/nistcm tamper`, `native/negative_controls.sh` | `outputs/tamper_tests.json`, `outputs/negative_controls.txt` |
 | arithmetic identities in Lean 4 (core only, `decide`) | `gp/lean_emit.gp` → `lean/NistCMIdentities.lean`, `tools/lean/proof-gate.sh` | `outputs/lean_receipt/`, `outputs/lean_negative_control.txt` |
 | figures and this report's tables (layout only, from JSON) | `plot.py`, `report/build.py` (matplotlib, pandoc, typst) | `figures/`, `REPORT.md`, `report/REPORT.pdf` |
 
@@ -216,11 +217,13 @@ Result: 200 cases; h agrees with `qfbclassno` in 200, the structure agrees with 
 
 P-192: 2 runs (native/classgroup.c, PARI 2.19.1; cypari2, PARI 2.19.1 (first pass)) give the same h and the same group.
 
+P-192 under gp 2.15.4 (the cross-version run): not finished when this report was built. The first attempt computed the group but lost it to a syntax error in its final `print` (`logs/gp_classgroup_P-192.attempt1.err`); the second was stopped by a host restart.
+
 | curve | h(O_K) (GRH) | log₂ h | Cl(O_K) | seconds | source |
 |:--|:--|:--|:--|:--|:--|
 | P-192 | `20328816342330880337248986744` | 94.04 | Z/5082204085582720084312246686 × (Z/2)² | 219.4 | native driver, PARI 2.19.1 |
 | P-224 | `351851589786687185802933132578880` | 108.12 | Z/10995362180833974556341660393090 × (Z/2)⁵ | 2317.5 | native driver, PARI 2.19.1 |
-| P-256 | not computed | – | – | – | native run not finished when this report was built |
+| P-256 | `155173564971706450792681147274526899696` | 126.87 | Z/19396695621463306349085143409315862462 × (Z/2)³ | 17304.1 | native driver, PARI 2.19.1 |
 | P-384 | not computed | – | – | – | out of reach here (subexponential, \|D_K\| ≈ 2^386) |
 | P-521 | not computed | – | – | – | out of reach here (subexponential, \|D_K\| ≈ 2^523) |
 
@@ -245,10 +248,12 @@ these checks with its own form arithmetic: Cohen Alg. 5.4.2 and 5.4.7 on num-big
 |:--|:--|:--|:--|:--|:--|:--|:--|:--|
 | P-192 | `5082204085582720084312246686` | 2 · 3^2 · 282344671421262226906235927 | ℓ = 13: e/3; ℓ = 23: e | 3 | Z/e × (Z/2)² | yes | 64/64 | ✓ |
 | P-224 | `10995362180833974556341660393090` | 2 · 3 · 5 · 17 · 277 · 32027 · 2430207374431000065721 | ℓ = 11: e | 6 | Z/e × (Z/2)⁵ | yes | 64/64 | ✓ |
+| P-256 | `19396695621463306349085143409315862462` | 2 · 21487 · 7224937 · 62472359183800717427961449 | ℓ = 11: e | 4 | Z/e × (Z/2)³ | yes | 64/64 | ✓ |
 
-So, unconditionally, h(P-192) is a multiple of 20328816342330880337248986744 and h(P-224) is a
-multiple of 351851589786687185802933132578880 [pcc:unverified]. The Euler-product estimates of
-log₂ h (94.04 and 108.12) leave no room for a factor of 2 or more, but they are estimates, not bounds.
+So, unconditionally, h(P-192) is a multiple of 20328816342330880337248986744, h(P-224) is a
+multiple of 351851589786687185802933132578880, and h(P-256) is a multiple of
+155173564971706450792681147274526899696 [pcc:unverified]. The Euler-product estimates of log₂ h
+(94.04, 108.12 and 126.87) leave no room for a factor of 2 or more, but they are estimates, not bounds.
 `git grep` finds no earlier record of the P-224 or P-256 class group in this repository; research-kb
 was not reachable in this session, so no wider prior-art search was done.
 
@@ -524,8 +529,7 @@ Instance statement (skill `lean-instance-gate`):
 ## 7. Limitations
 
 - h(O_K) for P-384 and P-521 is known only as an estimate, a GRH interval and a genus-theoretic 2-power
-  divisor. Exact class groups at |D| ≈ 2^386 and 2^523 are beyond quadclassunit on this host. The exact
-  P-256 value is given only if its run had finished (§3.4 states which).
+  divisor. Exact class groups at |D| ≈ 2^386 and 2^523 are beyond quadclassunit on this host.
 - Exact class groups are conditional on GRH. The Euler-product values are estimates.
 - The Galois patterns cover ℓ ≤ 23 plus the ramified ℓ < 100 (Φ_ℓ only for ℓ = 29, 31, 79).
 - Lean covers the arithmetic identities only (§4).
