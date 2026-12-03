@@ -5,20 +5,21 @@ Standing: `[pcc:unverified]`.
 
 ## Lean instance gate
 
-1. **Structure above.** Mathlib's natural-number commutative semiring and
-   linear order, with finite sums over `Finset.range`. Operations used are
-   natural addition, multiplication, order, and a finite sum.
-2. **Theorem used as stated.** `Finset.sum_range_succ` from
-   `Mathlib.Algebra.BigOperators.Group.Finset.Basic`: a sum over `range (m+1)`
-   is the sum over `range m` plus its last term.
-3. **Object as an instance.** `unorderedPairSlots n` is the semantic natural
-   number `sum i in Finset.range (n+1), i`, i.e. `0+1+...+n`. It is not a new
-   syntax type or wrapper structure.
-4. **Assembly probe.** Derive `U(n+1)=U(n)+n+1` directly from
-   `Finset.sum_range_succ`, prove `2U(n)=n(n+1)` by induction, and use inherited
-   natural-number cancellation/order laws plus explicit semiring rewrites to
-   derive the doubling identity and two quadratic bounds. The same statement
-   is satisfiable at `n=1` and has the expected values at `n=1,2,4`.
+1. **Structure above.** Lean core's natural-number commutative semiring and
+   linear order. Operations used are natural recursion, addition,
+   multiplication, and order.
+2. **Theorems used as stated.** Core natural-number associativity,
+   commutativity, distributivity, cancellation, and monotonicity laws from
+   `Init.Data.Nat.Lemmas`; no Mathlib theorem or tactic module is imported.
+3. **Object as an instance.** `unorderedPairSlots` is the semantic natural
+   sequence `U(0)=0`, `U(n+1)=U(n)+n+1`. The readable basis proof establishes
+   that appending index `n` contributes exactly the `n+1` unordered pairs
+   `(0,n),...,(n,n)`.
+4. **Assembly probe.** Prove `2U(n)=n(n+1)` by induction on the definitional
+   recurrence, then use inherited natural-number cancellation/order laws plus
+   explicit semiring rewrites to derive the doubling identity and two
+   quadratic bounds. The same statement is satisfiable at `n=1` and has the
+   expected values at `n=1,2,4`.
 5. **Missing components only.** None below the study floor. The invariant-
    tensor basis theorem is intentionally not encoded by this arithmetic
    module; its readable proof remains a separate obligation in `PROOF.md`.
@@ -26,10 +27,10 @@ Standing: `[pcc:unverified]`.
 
 | Operation or law | Inherited from |
 |---|---|
-| finite enumeration `0,...,n` | `Finset.range` |
+| append-one enumeration count | the `Nat` recursor in `unorderedPairSlots` |
 | natural addition and multiplication | the existing `Nat` semiring instance |
 | natural order and nonnegativity | the existing `Nat` order instance |
-| append-one recurrence | `Finset.sum_range_succ` |
+| append-one recurrence | definitional reduction of `unorderedPairSlots` |
 | triangular-sum closed form | induction on the append-one recurrence |
 | polynomial rearrangement | explicit `Nat.mul_add`, `Nat.add_mul`, associativity, commutativity, and congruence rewrites |
 | equality cancellation | `Nat.mul_left_cancel` |
@@ -42,23 +43,23 @@ is no crypto-lean dependency or upstream candidate.
 
 | Declaration | Kind | Depends on | Exact role |
 |---|---|---|---|
-| `unorderedPairSlots` | study definition by composition | `Finset.range`, `Finset.sum` | exact triangular count |
-| `unorderedPairSlots_succ` | endpoint | `Finset.sum_range_succ` | exact semantic recurrence |
+| `unorderedPairSlots` | study definition by recursion | Lean core `Nat` recursion | exact append-one count |
+| `unorderedPairSlots_succ` | endpoint | definitional reduction | exact semantic recurrence |
 | `unorderedPairSlots_mul_two` | endpoint | recurrence, natural-number induction | closed form without natural-number division |
 | `unorderedPairSlots_double` | endpoint | closed form | `U(2n)+n=4U(n)` for every `n` |
 | `unorderedPairSlots_quadratic_lower` | endpoint | closed form | `n^2 <= 2U(n)` |
 | `unorderedPairSlots_quadratic_upper` | endpoint | closed form, `1<=n` | `2U(n) <= 2n^2` |
 
 Dependency order is the table order. Each endpoint is expected to be a short
-application of the named lower-floor theorem followed by cancellation, order
+application of the definitional recurrence followed by cancellation, order
 transport, and explicit semiring rewrites. No tactic module is imported.
 
 ## Proof chain
 
 ```text
 2 U(n)
-  = 2 * sum_{i=0}^n i                         definition
-U(n+1) = U(n) + n + 1                         Finset.sum_range_succ
+  = 2 * (0 + 1 + ... + n)                    recursive definition
+U(n+1) = U(n) + n + 1                         definitional reduction
 2 U(n) = n(n+1)                               induction on that recurrence
 
 2 U(2n) = 2n(2n+1)                            same theorem at 2n

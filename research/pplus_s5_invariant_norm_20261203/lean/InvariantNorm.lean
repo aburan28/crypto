@@ -1,4 +1,4 @@
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Init.Data.Nat.Lemmas
 
 /-!
 # Exact growth of symmetric-pair slots
@@ -11,15 +11,16 @@ tensor algebra.
 
 namespace PPlusS5InvariantNorm
 
-open scoped BigOperators
-
-/-- The number `0 + 1 + ... + n`, used for unordered pairs with repetition. -/
-def unorderedPairSlots (n : ℕ) : ℕ := ∑ i in Finset.range (n + 1), i
+/-- The number of unordered pairs with repetition, defined by appending the
+next row of `n+1` slots. -/
+def unorderedPairSlots : ℕ → ℕ
+  | 0 => 0
+  | n + 1 => unorderedPairSlots n + (n + 1)
 
 /-- Appending the next index gives the semantic counting recurrence. -/
 theorem unorderedPairSlots_succ (n : ℕ) :
     unorderedPairSlots (n + 1) = unorderedPairSlots n + (n + 1) := by
-  simpa [unorderedPairSlots] using Finset.sum_range_succ (fun i : ℕ => i) (n + 1)
+  rfl
 
 /-- Division-free Gauss formula for the symmetric-pair slot count. -/
 theorem unorderedPairSlots_mul_two (n : ℕ) :
