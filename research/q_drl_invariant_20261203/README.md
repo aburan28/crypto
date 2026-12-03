@@ -66,6 +66,18 @@ The degree itself is field-equation-dominated at q = 3 (both max degree 3), so t
 GB size and solution exactness, not a large-q DRL. It is a positive signal for the invariant
 route, not a proof of a solver win.
 
+Without field equations — the closer analogue of the large-q setting, where `a_i^q − a_i` is not
+added explicitly — the same target gives:
+
+| system | dimension | GB elements | max degree |
+|:--|--:|--:|--:|
+| standard P_4 in `(a_1,a_2,a_3)` | 1 | 11 | 16 |
+| invariant Q_4 in `(σ_1,w_0,w_1)` | 1 | **4** | **8** |
+
+Both have the same three F_3 solutions (one valid, two extraneous). So the invariant system halves
+the max degree and cuts the GB from 11 to 4 elements at n = 3, at the cost of a splitting filter.
+This is the measured positive signal for the invariant route.
+
 Caveat: this target has `u_R = 2 ∈ F_3`, i.e. the target is itself in the factor base. That is a
 special (though valid) decomposition cell. The n = 4 cell with a target outside `F_3` is the
 next test; the constructed targets sampled so far at q = 3 often have `u_R ∈ F_3` or a degenerate
@@ -77,7 +89,9 @@ standard system.
 - The invariant-coordinate alternative is a different algorithm. Its Q equation is degree 2 (n=3)
   or 8 (n=6) in the invariants; the n=3 split produces degree-8 equations, versus the standard
   system's degree 9–12. With field equations the invariant GB is 3 elements `[1,1,3]` against the
-  standard's 10 cubics, but it has extraneous solutions. It is a positive signal, not a win.
+  standard's 10 cubics; without field equations it is 4 elements / max degree 8 against the
+  standard's 11 / 16, with the same solutions plus two extraneous. It is a measured positive
+  signal, not yet a large-n win.
 - The F_9 toy is degenerate (the only valid λ is j = 0), so F_27 is the smallest useful field.
 
 ## Next cell
