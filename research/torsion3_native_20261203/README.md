@@ -91,9 +91,33 @@ The n=5 invariant basis is **11,598,909** monomials at weight 405; a dense matri
 1.08 PB with a cubic-scaled runtime of ~10⁴ years. Term estimate 77k–1.15M.
 
 **Verdict.** NO-GO dense and NO-GO resultant. GO for one bounded cell: a 2-variable slice
-`P_5(X1,X2,a3,a4,a5)` via the product-formula oracle (81 preimage tuples per evaluation, over
-GF(p³)), 82×82 grid, degree 81. The full P_5 would need sparse interpolation in the FHJRV n=8
-regime. The slice is running.
+`P_5(X1,X2,a3,a4,a5)` via the product-formula oracle. The full P_5 would need sparse
+interpolation in the FHJRV n=8 regime.
+
+### The n = 5 slice, measured
+
+`P_5(X1,X2,2,3,5)` at p = 2147483629, a = 1:
+
+| quantity | value |
+|:--|:--|
+| bidegree | (81, 81) |
+| nonzero coefficients | **2,242** |
+| support law | exactly `k ≡ l (mod 3)`; 2,242 = 28²+27²+27², every allowed coefficient nonzero |
+| symmetry | `P(X1,X2) = P(X2,X1)` |
+| identity `P = oracle·L` on held-out | 0/10 mismatches |
+| leading coefficient `L` | bidegree (81,81), 784 terms |
+| decomposition zero tests | 2/2 (P(a1)=0, P(a1+1)≠0) |
+| univariate slice | degree 81, 82 coefficients, residual 0/201 |
+
+Two normalization corrections came out of the slice: the fibre product over the 81 preimages is
+**monic** in `X5`, while `P5` is not, so the oracle returns `P5/L` (rational interpolation, not
+direct polynomial interpolation); and the preimages need **GF(p⁶)**, not GF(p³) (over F_p the
+fibre cubic factors 1+2, so GF(p³) holds only one of the three preimages). The `k ≡ l (mod 3)`
+support is the invariant-ring prediction, so the slice is 100% dense on its allowed support.
+
+Caveat: one triple and one prime so far; a second-prime (and second-triple) confirmation is
+running. Scripts and the coefficient dumps (`n5_slice_P_coeffs.json`, 2,242 entries;
+`n5_slice_L_coeffs.json`, 784) are in this directory.
 
 ## Novelty and verdict
 

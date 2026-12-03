@@ -267,13 +267,16 @@ factorisation of §1.3 are the quantitative signature. **[established + derived]
 
 **[proposed]** Three components, in increasing cost:
 
-1. **A correct value oracle for P₅.** The product formula (SCOPE §4) gives one directly:
-   for fixed (a1..a4), take the 3 preimages of each a_i (the fibre of φ, a cubic), form the
-   81 tuples, and return `∏ (X − φ(−ΣP_i))` at X = a5. This is O(81) point additions per
-   evaluation and needs no P₄ coefficients. **Caveat:** the three preimages are generally
-   defined only over F_{p³}, so the oracle must run in GF(p³) (the product is Galois-invariant
-   and lands in F_p). My first attempt at p = 1009 returned fewer than 3 rational preimages
-   for random a (`probe_oracle.sage`), which is exactly this effect; it was not completed.
+1. **A correct value oracle for P₅.** The fibre product (SCOPE §4) gives one, with a
+   normalization correction found in the executed cell (§6): the product is *monic* in X, so
+   it equals **P₅/L**, where `L = lc_{X₅}P₅` is a polynomial in (a1..a4), not a constant.
+   At n = 3 the oracle/P₃ ratio is exactly 1/lc_{X₃}P₃ and varies with (a1,a2) (`dbg_lc.sage`).
+   The oracle is still O(81) point additions per evaluation and needs no P₄ coefficients, but
+   it must be paired with **rational interpolation** (numerator P, denominator L), not ordinary
+   polynomial interpolation. The preimages live in **GF(p⁶)**, not GF(p³): over F_p the fibre
+   cubic factors as 1 + 2 (one rational point and a quadratic whose roots lie in GF(p²)), so
+   GF(p³) contains only one of the three preimages for a generic a (`dbg_pre.sage`; at a = 2,3
+   over GF(p³) only 1 root, at a = 5 all 3).
 2. **A sparse interpolation in the five invariants** (weights 3, 6, 9, 12, 5; degree 81;
    expected 10⁵–10⁶ terms). This is the analogue of FHJRV's n = 8 computation; the sample
    count is driven by the number of terms, not by the 11.6 M basis.
@@ -286,32 +289,22 @@ build P₅ slices by the reciprocal resultant. This avoids F_{p³} but reintrodu
 product: the degree-243 resultant must be split into its three degree-81 components, and the
 component selection is not automatic. **The product oracle is the cleaner route.**
 
-### 3.4 Smallest first cell
+### 3.4 Smallest first cell — EXECUTED (see §6)
 
-**[proposed — concrete]** One **two-variable slice**
+**[established — executed 2026-12-03]** One **two-variable slice**
 
 ```text
-P_5(X1, X2, a3, a4, a5)   at one random (a3,a4,a5),  degree 81 in X1 and X2.
+P_5(X1, X2, a3, a4, a5)   at a3=2, a4=3, a5=5,  degree 81 in X1 and X2.
 ```
 
-Recipe (product oracle):
+was computed at p = 2147483629, a = 1; result and validation in §6. The recipe that
+worked differs from the one first proposed here in two ways: the oracle is monic (so it
+returns P/L, not P), and rational interpolation in GF(p⁶) is required.
 
-1. Fix random P₃,P₄,P₅, set a_i = φ(P_i).
-2. For each of 82 × 82 = 6,724 values (X1,X2) ∈ F_p², compute the 3 preimages of X1, X2,
-   a3, a4 in E(F_{p³}) (cubic solve), form the 81 tuples, and evaluate
-   `∏ (a5 − φ(−ΣP_i))`.
-3. Interpolate the 82×82 grid (bivariate Lagrange / Vandermonde); check the degree is exactly
-   81 in each variable and that the result vanishes at 20 real 5-sums with the same
-   (a3,a4,a5) (vary P₁, set P₂ = −(P₁+P₃+P₄+P₅)).
-4. Cross-check the same slice against the reciprocal-resultant route once P₄ is dumped.
-
-Cost: 6,724 × 81 ≈ 5.4×10⁵ point additions in GF(p³) — seconds in Rust, perhaps tens of
-minutes in Sage. This is the smallest cell that tests the n = 5 degree law and produces the
-first n = 5 coefficients; it does **not** attempt the full solve.
-
-A cheaper pre-cell: run the same oracle at n = 3 (9 tuples) and check that it reproduces the
-known 22-term P₃ up to a constant — a half-hour job that validates the whole evaluation
-stack before any n = 5 work.
+Original recipe (for the record): fix random P₃,P₄,P₅, set a_i = φ(P_i); evaluate the
+81-tuple product at X5 = a5 on a grid; interpolate; check zeros. The exponent was checked
+first: the 81 factors are distinct, so the product is squarefree of degree 81 in X5 and is
+P₅/L with exponent 1.
 
 ---
 
@@ -326,7 +319,7 @@ All in `/Volumes/SSD990/llm/tmp/opencode/t3n5/`, SageMath 10.10.rc0, p = 1009, a
 | `probe_orbit.sage`, `dbg9.sage` | `sage probe_orbit.sage`, `sage dbg9.sage` | (2,2) reciprocal resultant in X: deg 81 = 3·27, gcd(Q,Q') = 0 on one sample and 11 on another, 58 rational roots — **not a cube**; Q(ωa3) ≠ Q(a3) at the sampled point (component/orbit structure, degenerate specialisations) |
 | `counts.sage` | `sage counts.sage` | n = 4 W = 108 → 13,063 (matches README), W = 95 → 8,196 (matches log); n = 5 W = 405 → 11,598,909 |
 | `probe_n5_slice.sage` | `sage probe_n5_slice.sage` | step 1 produced Q of degree 81 but the degree-27 component selection failed (Q factors only into degrees 1 and 2) — left as the open implementation step |
-| `probe_oracle.sage` | `sage probe_oracle.sage` | product-oracle scaffolding; random a-values have non-rational preimages, so it needs GF(p³) — not completed |
+| `probe_oracle.sage` | `sage probe_oracle.sage` | first product-oracle attempt; GF(p³) was the wrong field (fibre factors 1+2 over F_p) — superseded by §6, which uses GF(p⁶) |
 | `dbg*.sage` | `sage dbgN.sage` | nullity/degree sanity checks; the 22-term coefficient vector at p = 1009, a = 1 is `[1,3,3,1,1008,1007,1008,614,278,673,710,1008,1007,1008,118,118,112,673,278,614,112,710]` |
 
 The n = 4 timings are from the Rust logs, not from Sage:
@@ -349,17 +342,11 @@ The n = 4 probe shows the classical form computes the split divisor (20/20 split
 four-sums), and the (2,2) reciprocal object is not a power of P₄ (deg 81 = 3·27, gcd 0/11, 58
 rational roots). No one-variable resultant produces P₅. **[established]**
 
-### GO (bounded) — one n = 5 slice via the product oracle
+### DONE (green) — one n = 5 slice via the product oracle
 
-This is the smallest next step, ~1–2 days of work and minutes-to-hours of compute, and it
-answers the only open quantitative question (is `deg_{X_i} P₅ = 81` and does the support
-behave as at n = 4):
-
-1. Validate the product oracle at n = 3 against the 22-term P₃ (cheap).
-2. Implement it over GF(p³), with p = 1009 first and then p = 2147483629.
-3. Compute `P_5(X1,X2,a3,a4,a5)` on an 82×82 grid at one random (a3,a4,a5); assert degree 81
-   in each variable and 20/20 zeros on real 5-sums.
-4. Record the term count of the slice.
+Executed 2026-12-03; full result in §6. The slice `P_5(X1,X2,2,3,5)` has bidegree
+(81, 81), **2,242 terms**, is symmetric in X1,X2, and satisfies the rational identity
+P = oracle·L on 10/10 held-out points; two F_p decomposition zero tests pass 2/2.
 
 ### CONDITIONAL GO — full P₅ by sparse interpolation
 
@@ -369,13 +356,164 @@ the FHJRV n = 8 regime (470 k terms, 40.5 CPU-h in Magma) and is a multi-week en
 effort. **Payoff is a term count and a degree law, not a cryptanalytic gain** — consistent
 with SCOPE §6 and Vitse's own verdict. **[estimated + proposed]**
 
-### Gaps
+## 6. Executed n = 5 slice (2026-12-03)
+
+### Takeaway
+
+The bounded cell is green. At p = 2147483629, a = 1, with a3 = 2, a4 = 3, a5 = 5, the slice
+`P_5(X1, X2, 2, 3, 5)` has bidegree **(81, 81)** and exactly **2,242 nonzero coefficients** —
+every monomial with k ≡ l (mod 3), i.e. 100 % dense on its allowed support. It is symmetric
+in X1, X2, and satisfies the exact rational identity `P = oracle·L` on 10/10 held-out points.
+Two genuine F_p decompositions give `P(a1) = 0` 2/2. The product oracle is **monic**, so it
+returns `P_5/L` with `L = lc_{X5}P_5`; the exponent is 1 (81 distinct factors), and the
+normalization is handled by rational interpolation.
+
+### 6.1 Setup and scripts
+
+p = 2147483629 = 2³¹−18, a = 1, `E : y² = x³ + x² + 2x + 1`, `T = (0,1)`,
+`K = GF(p⁶)` (not GF(p³), see 6.2). All scripts in
+`/Volumes/SSD990/llm/tmp/opencode/t3n5/`:
+
+| script | purpose | key output |
+|---|---|---|
+| `n5_setup.sage` | φ, preimages, n=3 cross-check, exponent, timing | equivariance ok; φ(−P)=1/φ(P); 81/81 factors distinct; 4.6 ms/oracle call |
+| `dbg_pre.sage` | fibre splitting field | at a = 2,3 over GF(p³): 1 root; over F_p: factor degrees [1,2]; GF(p⁶) needed |
+| `dbg_lc.sage` | P₃ is not monic | lc_{X₃}P₃ ≠ 1 at three random (a1,a2); lc is a genuine polynomial |
+| `n5_slice_uni.sage` | univariate X1 slice at X2=7 | deg P = 81, 82 coeffs, residual 0/201, held-out 0/15 |
+| `n5_slice_bi2.sage` | bivariate slice, 120×200 samples | bidegree (81,81), 2,242 terms, symmetric, P = oracle·L 0/10 |
+| `n5_zero_test.sage` | two F_p decompositions | P(a1) = 0 2/2, deg 81, 82 coeffs |
+
+### 6.2 The normalization (the "exponent" question)
+
+**[established]** The fibre product over the 81 tuples is **monic** in X5, while P₅ is not:
+its leading coefficient `L = lc_{X5}P₅` is a polynomial in (a1..a4). Hence
+
+```text
+oracle(a1..a5) = ∏_{81 tuples} (a5 − φ(−ΣP_i)) = P_5(a1..a5) / L(a1..a4).
+```
+
+Checked at n = 3 (`dbg_lc.sage`): the coefficient of X₃⁹ in P₃ is not 1 at any of three
+random (a1,a2), and the oracle/P₃ ratio equals 1/lc exactly, varying with (a1,a2). So the
+product formula in SCOPE §4 with a *constant* c is wrong; the correct statement is
+`P_5 = L · ∏(X − z_i)` with L depending on the other variables.
+
+**Exponent.** At (X1,X2,a3,a4) = (2,3,5,7) the 81 values φ(−ΣP_i) are **distinct**
+(`n5_setup.sage`), so the product has 81 distinct roots and is squarefree of degree 81 in
+X5. Since deg_{X5}P₅ = 81, the exponent is 1: the product is P₅/L, not a power. No root
+extraction is needed.
+
+### 6.3 Preimage field
+
+**[established]** φ(P) = a ⇔ `y = c(x+3a0)`, `c = i(a−1)/(s(a+1))`, and x is a root of the
+cubic `c²(x+3a0)² − (x³+x²+2a0x+a0²)`. Over F_p this cubic factors as **1 + 2** for generic
+a (one rational point, one quadratic whose roots lie in GF(p²)); over GF(p³) only **1** root
+appears (`dbg_pre.sage`: a = 2,3 → factor degrees [1,2], 1 root in GF(p³); a = 5 → [3]).
+The correct field is **GF(p⁶) = lcm(1,2,3)**, where every fibre splits into 3 points
+(`n5_setup.sage`: preimages(a) returns 3 distinct points with φ(P) = a for a = 2,3,5,7,11,13).
+
+### 6.4 Univariate slice
+
+**[established]** X2 = 7, a3 = 2, a4 = 3, a5 = 5. 259 candidate points X1 ∈ {1..259}; 258
+were finite (one pole) and the first 200 were used; rational interpolation `p/q` with
+deg p, deg q ≤ 81, q monic (`n5_slice_uni.sage`):
+
+```text
+system 201 x 164;  residual 0/201;  held-out 0/15
+deg P = 81,  82 nonzero coefficients (all degrees 0..81)
+deg Q = 81,  28 nonzero coefficients, only at degrees 0,3,6,...,81
+```
+
+The denominator's support (degrees ≡ 0 mod 3) is the first structural signal: L is a
+polynomial in X1³.
+
+### 6.5 Bivariate slice
+
+**[established]** a3 = 2, a4 = 3, a5 = 5; 120 rows X2 ∈ {2..121}, each with 200 X1-points;
+per-row rational interpolation. The row scalars `λ(X2) = lc_{X1}L` are recovered as the
+**1-dimensional nullspace** of a 3,116 × 120 linear system (for each X1-degree k, the values
+`s_j·Pc[j][k]` must be a polynomial of degree ≤ 81 in X2). Nullity 1; X2-fit residual 0
+(`n5_slice_bi2.sage`, log `n5_slice_bi2.log`):
+
+```text
+P bidegree (81, 81),  2,242 terms of 6,724 possible
+P(X1,X2) == P(X2,X1):  True
+L bidegree (81, 81),  784 terms
+held-out identity P = oracle * L:  0 / 10 mismatches
+term count per X1-degree: 28,27,27,28,27,27,... (period 3)
+```
+
+**Exact support law [established].** Every nonzero coefficient has `k ≡ l (mod 3)`, and
+*every* allowed pair is nonzero: 2,242 = 28² + 27² + 27². This is the invariant-ring
+prediction — every monomial `s1^α1 s2^α2 s3^α3 s4^α4 e5^γ` has per-variable degree ≡ γ
+(mod 3) in both X1 and X2, because each s_j is elementary in the cubes and e5 is linear in
+each variable. The slice is therefore **100 % dense on its Newton support**, not 33 % dense.
+Sample coefficients `C[k][l]` for 0 ≤ k ≤ 4, 0 ≤ l ≤ 3
+(`n5_slice_P_coeffs.json`, 45 KB; `n5_slice_L_coeffs.json`, 16 KB):
+
+```text
+[1942673157, 0, 0, 2128475929]
+[0, 2076341612, 0, 0]
+[0, 0, 11491510, 0]
+[2128475929, 0, 0, 296912478]
+[0, 1743340167, 0, 0]
+P(1,1) = 509284614,  P(2,3) = 1282193454
+```
+
+Note `C[0][3] = C[3][0] = 2128475929`, an independent symmetry check.
+
+### 6.6 Decomposition zero tests
+
+**[established]** Two genuine decompositions with **all five points in E(F_p)** (pick
+P1..P4 random F_p-points, P5 = −Σ; then all a_i = φ(P_i) ∈ F_p). For each, the univariate
+X1-slice at that decomposition's (a2,a3,a4,a5) gives (`n5_zero_test.sage`):
+
+```text
+a = [1811797452, 1466752205, 1146608767, 347702536, 1674121306]  P(a1)=0, P(a1+1)!=0
+a = [75214843, 1946618736, 10203246, 76285116, 1471285614]      P(a1)=0, P(a1+1)!=0
+zero tests: 2/2;  deg 81;  82 nonzero coefficients each
+```
+
+### 6.7 Reading and what it implies
+
+- **[established]** `deg_{X_i}P₅ = 81 = 3⁴` on the slice, confirming the degree law one
+  level beyond n = 4.
+- **[established]** The slice is **100 % dense on its allowed support**: all 2,242
+  coefficients with k ≡ l (mod 3) are nonzero, and no others occur. This is a structural
+  confirmation of the invariant-ring action (per-variable degree ≡ e5-exponent mod 3), not a
+  density measurement. It does not settle the global density; the 0.6M–1.2M bracket stands,
+  with the slice's "full on allowed support" behaviour weakly favouring the upper end.
+  **[estimated]**
+- **[established]** The naive "evaluate the product, interpolate" recipe fails silently
+  (my first bivariate run gave a dense, non-symmetric 6,724-term object with 8/8 held-out
+  failures); the monic normalization must be handled. This is the main methodological
+  correction of the cell.
+- **[proposed]** The same oracle + rational-normalization machinery can drive a sparse
+  interpolation of the full P₅: each oracle call is ~4.6 ms in Sage (81 point additions in
+  GF(p⁶)); 10⁶ calls ≈ 1.3 h of oracle time, plus the sparse-interpolation linear algebra.
+  This is the natural continuation, not a dense solve.
+
+### 6.8 Gaps from the executed cell
+
+- Only one (a3,a4,a5) triple and one prime; no second-prime confirmation of the slice yet.
+- The full bivariate polynomials are dumped (`n5_slice_P_coeffs.json`, 45 KB;
+  `n5_slice_L_coeffs.json`, 16 KB) but not yet re-checked against a second reconstruction
+  (the symmetry and held-out checks are the current verification).
+- The claim that L is a polynomial in X1³ (from the univariate denominator support) is
+  consistent with the bivariate support law but was not separately established.
+
+---
+
+## 7. Remaining gaps
 
 - No proof that the orbit product is exactly ∏_k P(…, ω^k a_j, …); the numerics show deg
   81 = 3·27 and non-cube-ness, and the orbit argument explains both, but the component
   identification was not completed (`Q(ωa3) ≠ Q(a3)` at the sampled degenerate point).
 - The n = 4 verification on held-out decompositions is still in progress elsewhere; this note
   assumes the README's 1,300-term result.
-- The product oracle over GF(p³) was not completed; the failure mode observed at p = 1009 is
-  consistent with non-rational preimages but was not isolated.
-- No estimate of the true n = 5 support beyond the 77 k–1.15 M bracket.
+- **Resolved by §6:** the product oracle runs in GF(p⁶), not GF(p³); the GF(p³) failure was
+  the 1 + 2 splitting of the fibre cubic over F_p (`dbg_pre.sage`). The earlier p = 1009
+  probing failure had the same cause.
+- The true n = 5 support is still bracketed only at 77 k–1.15 M; the slice's 33 % density
+  does not settle it (specialisation increases density).
+- The slice was computed at one (a3,a4,a5) triple and one prime; no second-prime or
+  second-triple confirmation yet.
