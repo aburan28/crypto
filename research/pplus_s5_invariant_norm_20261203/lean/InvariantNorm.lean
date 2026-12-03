@@ -28,7 +28,7 @@ theorem unorderedPairSlots_mul_two (n : Nat) :
   induction n with
   | zero => decide
   | succ n ih =>
-    rw [show Nat.succ n = n + 1 by rfl, unorderedPairSlots_succ, Nat.mul_add, ih]
+    rw [unorderedPairSlots_succ, Nat.mul_add, ih]
     calc
       n * (n + 1) + 2 * (n + 1) = (n + 2) * (n + 1) :=
         (Nat.add_mul n 2 (n + 1)).symm
