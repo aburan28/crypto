@@ -28,7 +28,7 @@ For E: y² \= x³ − 3x + b over F\_p with n \= \#E(F\_p) prime, the CM structu
 - #strong[Class groups.]
   - Genus theory gives the 2-rank of Cl(O\_K) as 3, 6, 4, 2 and 5. The Rédei matrix gives the 4-rank as 0, 0, 0, 2 and 1, so the forced 2-power divisors of h are 8, 64, 16, 16 and 64.
   - log₂ h(O\_K) ≈ 94.04, 108.12, 126.87, 189.48 and 259.05. These come from Euler products for L(1, χ) over primes up to 10⁷; across cut-offs 10⁴ … 10⁷ each moves by at most 0.005 in log₂ h. Unconditional bounds are not tight here. The GRH bounds of Lamzouri–Li–Soundararajan (2015) put each value in an interval about 8 bits wide.
-  - The exact class group, assuming GRH, is in §3.4 for P-192, and for P-224 and P-256 where those runs have finished. It is out of reach for P-384 and P-521.
+  - Exact class groups, assuming GRH (§3.4): Cl(O\_K) ≅ Z/5082204085582720084312246686 × (Z/2)² for P-192 and Z/10995362180833974556341660393090 × (Z/2)⁵ for P-224. §3.4 states whether the P-256 run had finished when the report was built. P-384 and P-521 are out of reach.
 - #strong[Galois structure mod ℓ.]
   - For ℓ ≤ 23 and every ramified ℓ \< 100, the factor-degree pattern of Φ\_ℓ(j, X) and of the division polynomial ψ\_ℓ is predicted from the matrix of π on O/ℓO. The predictions match the observations in all 48 cases.
   - P-224 is again special at ℓ \= 3. π ≡ −1 modulo 3·End(E), so all four 3-isogenies are F\_p-rational and E(F\_p)\[3\] \= 0. The quadratic twist has full rational 3-torsion, and E(F\_{p²}) ⊇ E\[3\].
@@ -393,15 +393,15 @@ P-192: 2 runs (native/classgroup.c, PARI 2.19.1; cypari2, PARI 2.19.1 (first pas
   [P-192],
   [`20328816342330880337248986744`],
   [94.04],
-  [Z/5082204085582720084312246686 × Z/2 × Z/2],
+  [Z/5082204085582720084312246686 × (Z/2)²],
   [219.4],
   [C driver `native/classgroup.c`, PARI 2.19.1 library; `logs/native_classgroup_P-192.jsonl`],
   [P-224],
-  [not computed],
-  [–],
-  [–],
-  [–],
-  [native run not finished when this report was built (`logs/native_classgroup_P-224.jsonl`)],
+  [#text(font: "DejaVu Sans Mono", size: 7pt)[3518515897\u{200b}8668718580\u{200b}2933132578\u{200b}880]],
+  [108.12],
+  [Z/10995362180833974556341660393090 × (Z/2)⁵],
+  [2317.5],
+  [C driver `native/classgroup.c`, PARI 2.19.1 library; `logs/native_classgroup_P-224.jsonl`],
   [P-256],
   [not computed],
   [–],
@@ -1182,7 +1182,7 @@ Instance statement (skill `lean-instance-gate`):
 
 == 7. Limitations
 <7-limitations>
-- h(O\_K) for P-384 and P-521 is known only as an estimate, a GRH interval and a genus-theoretic 2-power divisor. Exact class groups at |D| ≈ 2^386 and 2^523 are beyond quadclassunit on this host. Exact values for P-224 and P-256 are given only if their runs have finished (§3.4 states which).
+- h(O\_K) for P-384 and P-521 is known only as an estimate, a GRH interval and a genus-theoretic 2-power divisor. Exact class groups at |D| ≈ 2^386 and 2^523 are beyond quadclassunit on this host. The exact P-256 value is given only if its run had finished (§3.4 states which).
 - Exact class groups are conditional on GRH. The Euler-product values are estimates.
 - The Galois patterns cover ℓ ≤ 23 plus the ramified ℓ \< 100 (Φ\_ℓ only for ℓ \= 29, 31, 79).
 - Lean covers the arithmetic identities only (§4).

@@ -130,12 +130,25 @@ def t_genus():
                   "log₂ h (estimate)", "log₂ h GRH interval (LLS 2015)", "log₂(√|D|/π)"], rows)
 
 
+def cl_str(cyc):
+    """Z/c1 × (Z/c2)^k ...: runs of equal invariant factors written as powers."""
+    sup = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+    parts, i = [], 0
+    while i < len(cyc):
+        j = i
+        while j < len(cyc) and cyc[j] == cyc[i]:
+            j += 1
+        parts.append(f"Z/{cyc[i]}" if j - i == 1 else f"(Z/{cyc[i]}){str(j - i).translate(sup)}")
+        i = j
+    return " × ".join(parts)
+
+
 def t_exact_h():
     rows = []
     for c in CURVES:
         if c in CG:
             r = CG[c]
-            rows.append([c, f"`{r['h']}`", b(r["h"]), " × ".join(f"Z/{x}" for x in r["cyc"]) if len(r["cyc"]) < 5 else str(r["cyc"]),
+            rows.append([c, f"`{r['h']}`", b(r["h"]), cl_str(r["cyc"]),
                          r["seconds"], f"{r['source']}; `{r['path']}`"])
         else:
             rows.append([c, "not computed", "–", "–", "–",

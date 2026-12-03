@@ -37,8 +37,9 @@ f_π = [O_K : Z[π]]. This study computes, certifies and cross-checks the follow
     L(1, χ) over primes up to 10⁷; across cut-offs 10⁴ … 10⁷ each moves by at most 0.005 in log₂ h.
     Unconditional bounds are not tight here. The GRH bounds of Lamzouri–Li–Soundararajan (2015)
     put each value in an interval about 8 bits wide.
-  - The exact class group, assuming GRH, is in §3.4 for P-192, and for P-224 and P-256 where those runs
-    have finished. It is out of reach for P-384 and P-521.
+  - Exact class groups, assuming GRH (§3.4): Cl(O_K) ≅ Z/5082204085582720084312246686 × (Z/2)² for P-192
+    and Z/10995362180833974556341660393090 × (Z/2)⁵ for P-224. §3.4 states whether the P-256 run had
+    finished when the report was built. P-384 and P-521 are out of reach.
 - **Galois structure mod ℓ.**
   - For ℓ ≤ 23 and every ramified ℓ < 100, the factor-degree pattern of Φ_ℓ(j, X) and of the division
     polynomial ψ_ℓ is predicted from the matrix of π on O/ℓO. The predictions match the observations in
@@ -213,8 +214,8 @@ P-192: 2 runs (native/classgroup.c, PARI 2.19.1; cypari2, PARI 2.19.1 (first pas
 
 | curve | h(O_K) (GRH) | log₂ h | Cl(O_K) | seconds | source |
 |:--|:--|:--|:--|:--|:--|
-| P-192 | `20328816342330880337248986744` | 94.04 | Z/5082204085582720084312246686 × Z/2 × Z/2 | 219.4 | C driver `native/classgroup.c`, PARI 2.19.1 library; `logs/native_classgroup_P-192.jsonl` |
-| P-224 | not computed | – | – | – | native run not finished when this report was built (`logs/native_classgroup_P-224.jsonl`) |
+| P-192 | `20328816342330880337248986744` | 94.04 | Z/5082204085582720084312246686 × (Z/2)² | 219.4 | C driver `native/classgroup.c`, PARI 2.19.1 library; `logs/native_classgroup_P-192.jsonl` |
+| P-224 | `351851589786687185802933132578880` | 108.12 | Z/10995362180833974556341660393090 × (Z/2)⁵ | 2317.5 | C driver `native/classgroup.c`, PARI 2.19.1 library; `logs/native_classgroup_P-224.jsonl` |
 | P-256 | not computed | – | – | – | native run not finished when this report was built (`logs/native_classgroup_P-256.jsonl`) |
 | P-384 | not computed | – | – | – | out of reach here (subexponential, \|D_K\| ≈ 2^386) |
 | P-521 | not computed | – | – | – | out of reach here (subexponential, \|D_K\| ≈ 2^523) |
@@ -481,8 +482,8 @@ Instance statement (skill `lean-instance-gate`):
 ## 7. Limitations
 
 - h(O_K) for P-384 and P-521 is known only as an estimate, a GRH interval and a genus-theoretic 2-power
-  divisor. Exact class groups at |D| ≈ 2^386 and 2^523 are beyond quadclassunit on this host. Exact
-  values for P-224 and P-256 are given only if their runs have finished (§3.4 states which).
+  divisor. Exact class groups at |D| ≈ 2^386 and 2^523 are beyond quadclassunit on this host. The exact
+  P-256 value is given only if its run had finished (§3.4 states which).
 - Exact class groups are conditional on GRH. The Euler-product values are estimates.
 - The Galois patterns cover ℓ ≤ 23 plus the ramified ℓ < 100 (Φ_ℓ only for ℓ = 29, 31, 79).
 - Lean covers the arithmetic identities only (§4).
