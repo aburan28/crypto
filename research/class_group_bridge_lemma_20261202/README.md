@@ -122,7 +122,10 @@ by grep; atlas statuses not checked):
 
 1. ~~Independent review of THEORY.md~~: done 2026-12-03
    (`review_20261203/REVIEW.md`); fixes F1–F12 applied.
-2. Mint pcc claims for Lemma S and Lemma C before any atlas edit.
+2. ~~Mint pcc claims~~: Lemma S `PCC-20261203-ad4c13`, Lemma C
+   `PCC-20261203-1a7838` (both `theorem`, standing **unverified**: no Lean
+   proof; attestations only, unsigned). They pin THEORY.md, so any later edit
+   to THEORY.md needs new claims.
 3. Atlas: mark `LEAD-STR-class-group-ecdlp-bridge` NARROWED
    (closed_obstructed for the generic scope only) and link the open items
    above by id. Any future CM/class-group idea must name its
