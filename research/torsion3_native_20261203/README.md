@@ -115,7 +115,9 @@ The canonical-coset count is confirmed on a second curve and a second prime:
 | 2147483647 | 2 | 1,241 | 81 | 1 | 20/20 |
 | 2147483587 | 1 | 1,241 | 81 | 1 | 20/20 |
 
-The canonical-coset support is `n4_mersenne_support.tsv` (1,241 rows).
+The canonical-coset support is `n4_mersenne_support.tsv` (1,241 rows). Its shape differs from
+the slide's too: max exponents `s1^6 s2^9 s3^9 e4^19`, weight 81, 77 distinct weights; the slide
+support is `s1^9 s2^4 s3^9 e4^27`, weight 108, 103 distinct weights.
 
 ## n = 5 scope: dense and resultant no-go
 
