@@ -106,7 +106,7 @@ an **implicit coordinate-input incidence extractor** that emits enough
 independent witnesses without enumerating the `Θ(B⁴)` joins, accounting
 for the larger K or varied residual/filter pools. The exact toy census
 can check emitted row IDs, rank, coverage and held-out descent. The
-70-subset correction does not prove such an extractor impossible.
+70-subset correction does not rule out such an extractor.
 
 Sources: the [complete m8 census](../m61_dickson_m8_census_20261204/REPORT.md),
 the [coordinate-filter study](../m61_dickson_m8_coordinate_filter_20261204/REPORT.md),
