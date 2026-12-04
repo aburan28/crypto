@@ -16,6 +16,9 @@ XDG_CACHE_HOME=/tmp/m61-visuals-cache \
 python3 figures/plot_costs.py
 ```
 
+Pass `--svg-only` to regenerate normalized SVGs without touching the PNGs.
+The script removes Matplotlib's cosmetic trailing whitespace from every SVG.
+
 The Python script uses matplotlib for presentation only; all curve and
 solver computations are in the committed Rust sources. It emits matching SVG
 and 150 dpi PNG files. `RESULT_FIGURE.md` is the visual appendix source for
