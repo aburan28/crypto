@@ -148,6 +148,9 @@ fn distinct_x(points:&[Point])->bool {
     let mut xs=BTreeSet::new();
     points.iter().all(|p|xs.insert(p.x))
 }
+fn direct_base_lookup(f:&Field,base:&[Point],target:Point)->bool {
+    base.iter().any(|p|p.x==target.x && (p.y==target.y || f.neg(p.y)==target.y))
+}
 fn truth(f:&Field,base:&[Point],target:Point)->(u128,u128,Option<[Point;5]>,u128) {
     let l=base.len();
     let mut matches=0; let mut checked=0;let mut first=None;let mut group_calls=0;
@@ -273,7 +276,7 @@ fn row(fixture:Fixture)->String {
     // Target validation is query-dependent, so include it in truth work.
     let before_truth=field.ops.get();
     assert!(field.on_curve(target));
-    assert!(!base.iter().any(|p|p.x==target.x));
+    assert!(!direct_base_lookup(&field,&base,target),"direct-base target needs its own branch");
     let (count,checked,witness,group_calls)=truth(&field,&base,target);
     let truth_ops=field.ops.get().since(before_truth);
     assert_eq!(count,if fixture.positive {1} else {0},"frozen truth mismatch");
@@ -314,7 +317,9 @@ fn controls() {
     let f=Field::new(8191);
     let (_,base)=torus_base(&f,8);
     assert_eq!(base[0],Point{x:1294,y:1614});
-    assert!(base.iter().any(|&p|p==base[0]));
+    assert!(direct_base_lookup(&f,&base,base[0]));
+    assert!(direct_base_lookup(&f,&base,Point{x:1294,y:6577}));
+    assert!(!direct_base_lookup(&f,&base,Point{x:7706,y:1806}));
     let direct=[base[0],Point{x:base[0].x,y:f.neg(base[0].y)}];
     assert!(!distinct_x(&direct));
     let leaves=[Point{x:1294,y:1614},Point{x:1294,y:6577},Point{x:1594,y:284},
