@@ -138,10 +138,10 @@ ax.errorbar(xs, red, yerr=yerr3, fmt="o-", color=C_B, ms=7, lw=1.6, capsize=4,
             label="ladder strata (fresh public, drand nonce)")
 for x, r in zip(xs, red):
     ax.text(x, r + 0.035, f"{r:.3f}%", ha="center", va="bottom", fontsize=7.5)
-# heldout-1009 as a reference point at p=1009
+# heldout-1009 (also p=1009) as a horizontal reference line for cross-check
 he = (1.0 - E["R_relations@heldout-1009"]["point"]) * 100
-ax.scatter([1009], [he], s=70, marker="s", color="#7a8aa0", zorder=4,
-           edgecolor="black", lw=0.6, label=f"heldout-1009 (n=128): {he:.3f}%")
+ax.axhline(he, color="#7a8aa0", lw=1.3, ls=":", zorder=1,
+           label=f"heldout-1009 reference (n=128): {he:.3f}%")
 ax.set_xlabel("ladder prime p")
 ax.set_ylabel("relations bitops removed by the cut, 1 - R  (%)")
 ax.set_ylim(0.7, 1.75)
