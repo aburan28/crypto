@@ -234,3 +234,14 @@ failure or a known admission message, but otherwise reports the precise
 reason as unavailable and labels any incomplete `Undetermined` result
 **censored**. It must not infer a resource-limit cause from
 `timed_out=false`.
+
+## Pre-run amendment 2: geometric identity-check responsibility
+
+The two geometric B=4 producer cells stop after an exact root and
+rational-column census proves fewer than four columns; their producer
+query cost excludes a subsequent full curve-order scan. The separate
+verifier computes and checks the full group order for **all 13** rows,
+including those two cells, before accepting any panel result. This
+clarifies the `exact input/identity checks` requirement in section 4
+without moving work into the early-refusal query. No scientific native
+solver cell preceded this amendment.
