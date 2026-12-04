@@ -1518,3 +1518,55 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod soundness_regression {
+    use super::*;
+
+    /// `M * v = 0` is kernel membership, not roothood. With a two-root system the
+    /// kernel is 2-dimensional and the extracted vector is a combination of root
+    /// evaluations, so `Sat` must never be returned without a passing verifier.
+    #[test]
+    fn two_root_system_never_reports_unverified_sat() {
+        let p = 101u64;
+        // f(x) = (x - 2)(x - 5) = x^2 + 94x + 10 over F_101, degree-3 Macaulay.
+        let rows = vec![
+            vec![(0, 10), (1, 94), (2, 1)],
+            vec![(1, 10), (2, 94), (3, 1)],
+        ];
+        let m = SparseMacaulayMatrix::from_rows(2, 4, p, &rows);
+
+        // A verifier that rejects everything: no attempt may claim Sat.
+        for seed in 1..=8u64 {
+            let rep = solve_macaulay_border_wiedemann(&m, 1, seed, 4, |_| false);
+            assert!(
+                !matches!(rep.outcome, MacaulayBorderOutcome::Sat { .. }),
+                "seed {seed} returned Sat with a rejecting verifier"
+            );
+        }
+
+        // A real verifier: every reported Sat must actually vanish at the witness.
+        let is_root = |w: &[u64]| ((w[0] + p - 2) * (w[0] + p - 5)) % p == 0;
+        for seed in 1..=16u64 {
+            if let MacaulayBorderOutcome::Sat { witness, .. } =
+                solve_macaulay_border_wiedemann(&m, 1, seed, 8, &is_root).outcome
+            {
+                assert!(is_root(&witness), "unverified Sat witness {witness:?}");
+            }
+        }
+    }
+
+    /// A target with `qdim >= 2` has no unique affine witness: the cold solver must
+    /// report `Indeterminate` rather than panicking on an unpinned variable column.
+    #[test]
+    fn multi_solution_jv_target_is_indeterminate_not_a_panic() {
+        let p = 101u64;
+        let rows = vec![
+            vec![(1, 1), (2, 94), (3, 10)],
+            vec![(0, 1), (1, 94), (2, 10)],
+            vec![(1, 1), (2, 94), (3, 10)],
+        ];
+        let rep = solve_jv_system_cold(&rows, 4, 1, p, |_| true);
+        assert!(matches!(rep.outcome, JvReplayOutcome::Indeterminate));
+    }
+}
