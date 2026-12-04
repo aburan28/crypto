@@ -236,6 +236,28 @@ mod tests {
     }
 
     #[test]
+    fn field_helper_counts_include_setup_and_all_rejection_branches() {
+        use crate::curve::field_multiplication_count;
+        let curve = fixture();
+        let point = curve.mul(37, curve.generator());
+        let mut setup = WorkStats::default();
+        let started = field_multiplication_count();
+        let mut guard = DeterminantGuard::new(curve, 2, 1, 22, 40, &mut setup).unwrap();
+        assert_eq!(field_multiplication_count() - started, 309);
+
+        let mut work = WorkStats::default();
+        let started = field_multiplication_count();
+        guard.hint(&curve, point, &mut work);
+        assert_eq!(field_multiplication_count() - started, 285);
+        let started = field_multiplication_count();
+        assert_eq!(guard.hint(&curve, curve.generator(), &mut work), None);
+        assert_eq!(field_multiplication_count() - started, 33);
+        let started = field_multiplication_count();
+        assert_eq!(guard.hint(&curve, Point::Infinity, &mut work), None);
+        assert_eq!(field_multiplication_count() - started, 0);
+    }
+
+    #[test]
     fn identity_multiplier_is_rejected_as_degenerate_on_every_point() {
         let curve = fixture();
         let mut setup = WorkStats::default();
