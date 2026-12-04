@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Assemble the exact p192-dp-wall payload (frozen study files, runner, verifier, lock) from one revision.
+set -euo pipefail
+[[ $# == 3 ]] || { echo 'usage: build-bundle SOURCE_DIR REVISION NEW_OUTPUT_DIR' >&2; exit 2; }
+source_dir=$(realpath "$1") revision=$2 requested_output=$3
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+[[ $(git -C "$source_dir" rev-parse HEAD) == "$revision" ]]
+[[ -z $(git -C "$source_dir" status --porcelain --untracked-files=no) ]]
+[[ ! -e "$requested_output" ]] || { echo "output already exists: $requested_output" >&2; exit 2; }
+
+mode=taskq/deploy/eks-karpenter/p192-dp-wall
+workflow=.github/workflows/p192-dp-wall.yml
+study=research/p192_dp_wall_isolab_20261204
+for path in "$workflow" "$mode/build-bundle" "$mode/run" "$mode/verify-artifacts" "$mode/Dockerfile" \
+  "$mode/publish-image" "$mode/requirements.lock" "$mode/RESUME.md" "$study/PROTOCOL.md" "$study/study"; do
+  [[ -e "$source_dir/$path" ]] || { echo "missing source input: $path" >&2; exit 2; }
+done
+cmp "$0" "$source_dir/$mode/build-bundle"
+
+cd "$source_dir"
+# Byte-identical copies of workspace main 66aa953b2 (docs/notes/p192-protocol-rerun-20261125/...).
+(cd "$study/study" && sha256sum -c ../study.sha256) >/dev/null
+# Pins declared by the workspace manifest (run and analysis scripts) and by the frozen inputs.
+for pin in \
+  'de2649605ee6c49214a5501131011c4bd712be54048b3e512f357c45099467d5  dp_parallel_manifest.json' \
+  '85501314049dbb0c0f3a032e6f06946d94c76cb1bb75798e018a876272842856  scripts/deg513_rho_dp_parallel.py' \
+  '56b7417d90b90b8c9a217f631dffa19c04c5f7f21917eba4aefe73300b32bf92  scripts/analyze_dp_parallel.py' \
+  'e347d479337a0db397cfe24222404b94847910ca54294e9a81546788766ff14b  scripts/posthoc_dp_parallel_decomposition.py' \
+  '77fbfa035763a6fd581137c61b222696a4d8ccd87aa68bec3af17fadab44ceb6  scripts/replay_dp_parallel.py' \
+  'd418bd59903b79796ffe98096b821372607135f1bda623f25b6efa097dad6c3b  results/deg513_ledger.json' \
+  '858687ae4fb6c5654d53a71b678549713ec4f9f372bf73723c73c1092aa8c51e  results/deg513_rho_dp_parallel.json'; do
+  grep -qxF "$pin" "$study/study.sha256" || { echo "frozen pin missing: $pin" >&2; exit 2; }
+done
+
+mkdir -p "$requested_output"
+output=$(realpath "$requested_output")
+install -d -m755 "$output/study/scripts" "$output/study/results"
+install -m444 "$study"/study/dp_parallel_manifest.json "$output/study/"
+install -m444 "$study"/study/scripts/*.py "$output/study/scripts/"
+install -m444 "$study"/study/results/*.json "$output/study/results/"
+install -m555 "$mode/run" "$mode/verify-artifacts" "$output/"
+install -m444 "$mode/requirements.lock" "$study/PROTOCOL.md" "$output/"
+
+git ls-files -z -- "$workflow" "$mode" "$study" | sort -z | xargs -0 sha256sum > "$output/source.sha256"
+sha256sum -c "$output/source.sha256" > "$output/source-check.txt"
+jq -n --arg revision "$revision" \
+  --arg protocol "$(sha256sum "$output/PROTOCOL.md" | cut -d' ' -f1)" \
+  --arg manifest "$(sha256sum "$output/study/dp_parallel_manifest.json" | cut -d' ' -f1)" \
+  --arg lock "$(sha256sum "$output/requirements.lock" | cut -d' ' -f1)" \
+  --arg sources "$(sha256sum "$output/source.sha256" | cut -d' ' -f1)" \
+  --arg built "$(date -u +%FT%TZ)" \
+  --argjson pins "$(jq -Rn '[inputs | capture("^(?<h>[0-9a-f]{64})  (?<p>.+)$") | {(.p): .h}] | add' < "$study/study.sha256")" \
+  '{schema:"p192.dp-wall-build/v1",source_repository:"https://github.com/isogeny-labs/crypto",
+    source_revision:$revision,protocol_sha256:$protocol,manifest_sha256:$manifest,
+    requirements_lock_sha256:$lock,study_sha256:$pins,source_manifest_sha256:$sources,built_at:$built,
+    architecture:"linux/amd64",
+    workspace_origin:"isogeny-labs/workspace@66aa953b29132bc28f3956939e4a6b46d0b564a3:docs/notes/p192-protocol-rerun-20261125",
+    scientific_run_executed:false,signed_pcc:false}' > "$output/build-info.json"
+(
+  cd "$output"
+  : > bundle.sha256
+  mapfile -d '' files < <(find . -type f ! -name bundle.sha256 -printf '%P\0' | sort -z)
+  for file in "${files[@]}"; do sha256sum "$file" >> bundle.sha256; done
+)

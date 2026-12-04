@@ -2577,6 +2577,304 @@ pub fn rho_reference_folded<G: CountedGroup>(
     ))
 }
 
+// ── Non-ψ-invariant GLV slot-typed Kummer partitioning (j = 0) ──────
+
+/// Non-`ψ`-invariant GLV slot-typed Kummer factor base `F_0 × ζ·F_0 × ζ²·F_0`
+/// on a `j = 0` curve `E / F_p: y² = x³ + b` (`p ≡ 1 mod 3`, `2^t | (p − 1)`).
+///
+/// Choosing a shifted Kummer coset `F_0 = {c + z_k : z_k^(2^t) = 1}` so that
+/// `F_0`, `ζ·F_0`, and `ζ²·F_0` are **pairwise disjoint** breaks the `S_3`
+/// permutation stabilizer on `m = 3` Semaev queries `(x_0, x_1, x_2) ∈ F_0 × ζ·F_0 × ζ²·F_0`
+/// (`qdim: 6 → 1` on generic planted 3-sums), while keeping **only `|F_0|` (`B/2`)
+/// unknown discrete-log columns** because `P = ψ^s(P_0)` (`s ∈ {0, 1, 2}`, `P_0 ∈ F_0`)
+/// satisfies `log_G([h]P) ≡ λ^s · log_G([h]P_0) (mod r)`.
+#[derive(Clone)]
+pub struct J0SlotTypedKummer {
+    pub p: u64,
+    pub b_curve: u64,
+    pub r: u64,
+    pub cofactor: u64,
+    pub t: usize,
+    pub zeta: u64,
+    pub lambda: u64,
+    pub shift_c: u64,
+    pub roots_2pow_t: Vec<u64>,
+    pub slot_abscissae: [Vec<u64>; 3],
+    /// Shared negation-folded factor base on `F_0` (`<= 2^t` columns).
+    pub base_f0: FactorBase<PrimePoint>,
+}
+
+impl J0SlotTypedKummer {
+    /// Construct a pairwise-disjoint shifted Kummer slot partition
+    /// `F_0 × ζ·F_0 × ζ²·F_0` on a `j = 0` [`PrimeInstance`], requiring at least
+    /// `min_lifted` abscissae of `F_0` to lift to `E(F_p)`.
+    pub fn build(inst: &PrimeInstance, t: usize, min_lifted: usize) -> Result<Self, String> {
+        if inst.curve.a != 0 {
+            return Err("J0SlotTypedKummer requires a j = 0 curve (a = 0)".into());
+        }
+        if !(1..=12).contains(&t) {
+            return Err(format!("Kummer tower depth t={t} must be in 1..=12"));
+        }
+        let p = inst.curve.p;
+        let order = 1u64 << t;
+        let z_gen = root_of_unity(order, p)
+            .ok_or_else(|| format!("2^{t} = {order} does not divide p − 1 = {}", p - 1))?;
+        let aut = j0_automorphism(inst)?;
+        let zeta = aut.cx;
+        let zeta2 = mulm(zeta, zeta, p);
+        let lambda = aut.eigenvalue;
+
+        let roots_2pow_t: Vec<u64> = (0..(order as usize))
+            .map(|k| pow_mod(z_gen, k as u64, p))
+            .collect();
+
+        for c in 1..p {
+            let s0: Vec<u64> = roots_2pow_t.iter().map(|&z| addm(c, z, p)).collect();
+            if s0.contains(&0) {
+                continue;
+            }
+            let s1: Vec<u64> = s0.iter().map(|&x| mulm(zeta, x, p)).collect();
+            let s2: Vec<u64> = s0.iter().map(|&x| mulm(zeta2, x, p)).collect();
+
+            let mut all = std::collections::HashSet::with_capacity(3 * s0.len());
+            all.extend(s0.iter().copied());
+            all.extend(s1.iter().copied());
+            all.extend(s2.iter().copied());
+            if all.len() != 3 * s0.len() {
+                continue;
+            }
+
+            let mut seed_pts = Vec::new();
+            for &x in &s0 {
+                let rhs = addm(mulm(x, mulm(x, x, p), p), inst.curve.b, p);
+                if let Some(y) = sqrt_mod(rhs, p) {
+                    if y != 0 {
+                        seed_pts.push(PrimePoint::affine(x, y));
+                        seed_pts.push(PrimePoint::affine(x, p - y));
+                    } else {
+                        seed_pts.push(PrimePoint::affine(x, 0));
+                    }
+                }
+            }
+            let lifted_x = seed_pts
+                .iter()
+                .map(|pt| pt.x)
+                .collect::<std::collections::HashSet<_>>()
+                .len();
+            if lifted_x < min_lifted {
+                continue;
+            }
+
+            let neg = Negation { r: inst.r };
+            let gens: Vec<&dyn Endomorphism<PrimeCurve>> = vec![&neg];
+            let curve = &inst.curve;
+            let (base_f0, _) = fold_by_endomorphisms(
+                curve,
+                inst.r,
+                inst.cofactor,
+                seed_pts,
+                &gens,
+                Closure::Strict,
+                4,
+                |pt| curve.key(pt),
+                |pt| pt.x,
+                String::new(),
+            )?;
+
+            return Ok(Self {
+                p,
+                b_curve: inst.curve.b,
+                r: inst.r,
+                cofactor: inst.cofactor,
+                t,
+                zeta,
+                lambda,
+                shift_c: c,
+                roots_2pow_t,
+                slot_abscissae: [s0, s1, s2],
+                base_f0,
+            });
+        }
+        Err(format!(
+            "no shift c in F_{p} yielded pairwise-disjoint F_0, ζF_0, ζ²F_0 with >= {min_lifted} lifts"
+        ))
+    }
+
+    fn build_m3_tower_s3_chain(
+        &self,
+        slot_scales: [u64; 3],
+        xr: u64,
+    ) -> (
+        crate::cryptanalysis::f4_fp_tower::TowerRing,
+        Vec<crate::cryptanalysis::f4_fp_tower::RPoly>,
+    ) {
+        use crate::cryptanalysis::f4_fp_tower::{RPoly, SquareRule, TowerRing};
+        use std::collections::BTreeMap;
+
+        let m = 3usize;
+        let n_free = 1usize;
+        let mut rules = Vec::with_capacity(m * self.t);
+        for b in 0..m {
+            for j in 0..self.t {
+                let top = j + 1 == self.t;
+                rules.push(SquareRule {
+                    next: (!top).then_some((b * self.t + j + 1) as u8),
+                    a: 0,
+                    b: u64::from(!top),
+                    c: 0,
+                    d: u64::from(top),
+                });
+            }
+        }
+        let ring = TowerRing {
+            p: self.p,
+            rules,
+            n_free,
+        };
+        let n = ring.n_vars();
+        let p = self.p;
+
+        let add_p = |a: &BTreeMap<Vec<u32>, u64>, b: &BTreeMap<Vec<u32>, u64>| {
+            let mut out = a.clone();
+            for (e, &c) in b {
+                let slot = out.entry(e.clone()).or_insert(0);
+                *slot = addm(*slot, c, p);
+            }
+            out.retain(|_, &mut v| v != 0);
+            out
+        };
+        let scale_p = |a: &BTreeMap<Vec<u32>, u64>, k: u64| {
+            let mut out = BTreeMap::new();
+            let k = k % p;
+            if k == 0 {
+                return out;
+            }
+            for (e, &c) in a {
+                let v = mulm(c, k, p);
+                if v != 0 {
+                    out.insert(e.clone(), v);
+                }
+            }
+            out
+        };
+        let mul_p = |a: &BTreeMap<Vec<u32>, u64>, b: &BTreeMap<Vec<u32>, u64>| {
+            let mut out = BTreeMap::new();
+            for (e1, &c1) in a {
+                for (e2, &c2) in b {
+                    let e: Vec<u32> = e1.iter().zip(e2).map(|(u, v)| u + v).collect();
+                    let slot = out.entry(e).or_insert(0);
+                    *slot = addm(*slot, mulm(c1, c2, p), p);
+                }
+            }
+            out.retain(|_, &mut v| v != 0);
+            out
+        };
+        let cst = |val: u64| {
+            let mut mp = BTreeMap::new();
+            if !val.is_multiple_of(p) {
+                mp.insert(vec![0u32; n], val % p);
+            }
+            mp
+        };
+        // On j = 0 (`a = 0`): S_3(X, Y, U) = (X - Y)^2 U^2 - 2[(X + Y)(X Y) + 2b] U + (X Y)^2 - 4b(X + Y).
+        let s3_j0 = |x: &BTreeMap<Vec<u32>, u64>,
+                     y: &BTreeMap<Vec<u32>, u64>,
+                     u: &BTreeMap<Vec<u32>, u64>| {
+            let d = add_p(x, &scale_p(y, p - 1));
+            let s = add_p(x, y);
+            let pr = mul_p(x, y);
+            let t2 = mul_p(&mul_p(&d, &d), &mul_p(u, u));
+            let mid = add_p(&mul_p(&s, &pr), &cst(mulm(2, self.b_curve, p)));
+            let t1 = scale_p(&mul_p(&mid, u), p - 2);
+            let t0 = add_p(
+                &mul_p(&pr, &pr),
+                &scale_p(&s, subm(0, mulm(4, self.b_curve, p), p)),
+            );
+            add_p(&add_p(&t2, &t1), &t0)
+        };
+
+        let leaf_x = |slot: usize| {
+            let sc = slot_scales[slot];
+            let mut mp = BTreeMap::new();
+            let c0 = mulm(sc, self.shift_c, p);
+            if c0 != 0 {
+                mp.insert(vec![0u32; n], c0);
+            }
+            let mut e = vec![0u32; n];
+            e[slot * self.t] = 1;
+            mp.insert(e, sc % p);
+            mp
+        };
+        let mut u_free = BTreeMap::new();
+        let mut eu = vec![0u32; n];
+        eu[m * self.t] = 1;
+        u_free.insert(eu, 1);
+        let xr_cst = cst(xr);
+
+        let eq0: Vec<(Vec<u32>, u64)> =
+            s3_j0(&leaf_x(0), &leaf_x(1), &u_free).into_iter().collect();
+        let eq1: Vec<(Vec<u32>, u64)> = s3_j0(&u_free, &leaf_x(2), &xr_cst).into_iter().collect();
+        let polys: Vec<RPoly> = vec![ring.from_raw(&eq0), ring.from_raw(&eq1)];
+        (ring, polys)
+    }
+
+    /// Homogeneous `F_0 × F_0 × F_0` `m = 3` Semaev `S_3`-chain system (`S_3` stabilizer of order 6).
+    pub fn homogeneous_f4_system(
+        &self,
+        xr: u64,
+    ) -> (
+        crate::cryptanalysis::f4_fp_tower::TowerRing,
+        Vec<crate::cryptanalysis::f4_fp_tower::RPoly>,
+    ) {
+        self.build_m3_tower_s3_chain([1, 1, 1], xr)
+    }
+
+    /// Slot-typed `F_0 × ζ·F_0 × ζ²·F_0` `m = 3` Semaev `S_3`-chain system (`qdim: 6 → 1`).
+    pub fn slot_typed_f4_system(
+        &self,
+        xr: u64,
+    ) -> (
+        crate::cryptanalysis::f4_fp_tower::TowerRing,
+        Vec<crate::cryptanalysis::f4_fp_tower::RPoly>,
+    ) {
+        let zeta2 = mulm(self.zeta, self.zeta, self.p);
+        self.build_m3_tower_s3_chain([1, self.zeta, zeta2], xr)
+    }
+
+    /// Map a point `pt ∈ ψ^slot(F_0)` (`slot ∈ {0, 1, 2}`) onto the shared `|F_0|`
+    /// discrete-log column `(col_index, coeff_mod_r)` using `ψ(P) = [λ]P` on `⟨G⟩`.
+    pub fn slot_relation_entry(
+        &self,
+        curve: &PrimeCurve,
+        slot: usize,
+        pt: PrimePoint,
+    ) -> Result<(usize, u64), String> {
+        if slot >= 3 || pt.infinity {
+            return Err("invalid slot index or point at infinity".into());
+        }
+        let inv_scale = match slot {
+            0 => 1,
+            1 => mulm(self.zeta, self.zeta, self.p), // ζ^{-1} = ζ^2
+            2 => self.zeta,                          // ζ^{-2} = ζ
+            _ => unreachable!(),
+        };
+        let p0 = PrimePoint::affine(mulm(inv_scale, pt.x, self.p), pt.y);
+        let idx = self
+            .base_f0
+            .index_of_key(curve.key(&p0))
+            .ok_or_else(|| format!("pullback point {p0:?} not found in shared F_0 base"))?;
+        let col = self.base_f0.col_of[idx];
+        let base_weight = self.base_f0.coef_of[idx];
+        let slot_eig = match slot {
+            0 => 1,
+            1 => self.lambda,
+            2 => mulm(self.lambda, self.lambda, self.r),
+            _ => unreachable!(),
+        };
+        Ok((col, mulm(base_weight, slot_eig, self.r)))
+    }
+}
+
 // ── Tests ──────────────────────────────────────────────────────────
 
 #[cfg(test)]
@@ -3675,5 +3973,116 @@ mod tests {
         let q = inst.curve.mul(&mut ops, g, 99);
         let res = rho_reference(&inst.curve, g, q, inst.r, 5, 1 << 22);
         assert!(res.s > 0.0);
+    }
+
+    /// Non-`ψ`-invariant GLV slot-typed Kummer partitioning `F_0 × ζ·F_0 × ζ²·F_0`
+    /// eliminates the `S_3` permutation stabilizer (`qdim: 6 → 1`) while writing all
+    /// three slots into the shared `|F_0|` (`B/2`) discrete-log columns via `(1, λ, λ²)`.
+    #[test]
+    fn j0_non_psi_invariant_slot_typing_collapses_qdim_6_to_1_and_shares_columns() {
+        use crate::cryptanalysis::f4_fp_tower::{
+            f4_tower, staircase_at_most, Mono, TowerF4Options, TowerWeights,
+        };
+
+        // Find a j = 0 curve instance with 12 | (p - 1) so both ζ_3 and a depth-2 Kummer tower exist.
+        let inst = (1..64u64)
+            .filter_map(|sd| generate_cm_instance(CmFamily::J0, 10, 900 + sd, 4).ok())
+            .find(|ins| (ins.curve.p - 1).is_multiple_of(12) && ins.curve.p >= 97)
+            .expect("j = 0 curve with 12 | (p - 1)");
+
+        let slot_kb = J0SlotTypedKummer::build(&inst, 2, 3).expect("slot-typed Kummer base");
+        assert_eq!(slot_kb.slot_abscissae[0].len(), 4);
+        assert!(slot_kb.base_f0.columns <= 4, "shared B/2 unknown columns");
+
+        // Collect 3 distinct lifted points P_0, P_1, P_2 in F_0 (in prime-order subgroup if cofactor > 1,
+        // or test directly on [h]P_i since relations run modulo cofactor).
+        let mut ops = GroupOps::default();
+        let curve = &inst.curve;
+        let g = inst.generator_point();
+
+        // Build discrete-log lookup table on <G> (`inst.r` is ~10-bit so O(r) takes microseconds).
+        let mut dlog_of = std::collections::HashMap::new();
+        let mut cur = PrimePoint::INFINITY;
+        for k in 0..inst.r {
+            dlog_of.insert(curve.key(&cur), k);
+            cur = curve.add(&mut ops, cur, g);
+        }
+
+        // Pick 3 distinct lifted points in F_0 whose homogeneous and slot-typed sums are generic affine points.
+        let mut f0_pts = Vec::new();
+        let mut seen_x = std::collections::HashSet::new();
+        for &pt in &slot_kb.base_f0.points {
+            if seen_x.insert(pt.x) {
+                f0_pts.push(pt);
+            }
+        }
+        assert!(f0_pts.len() >= 3);
+        let (p0, p1, p2) = (f0_pts[0], f0_pts[1], f0_pts[2]);
+
+        // Homogeneous 3-sum on F_0^3: Q_hom = P_0 + P_1 + P_2 -> S_3 permutation orbit has size 6!
+        let p01_hom = curve.add(&mut ops, p0, p1);
+        let q_hom = curve.add(&mut ops, p01_hom, p2);
+        assert!(!q_hom.infinity);
+        let (ring_hom, sys_hom) = slot_kb.homogeneous_f4_system(q_hom.x);
+        let rep_hom = f4_tower(
+            &sys_hom,
+            &ring_hom,
+            &TowerF4Options::new(64).with_weights(TowerWeights::wp_full(3, 2)),
+        );
+        assert!(!rep_hom.inconsistent);
+        let lms_hom: Vec<Mono> = rep_hom.basis.iter().map(|b| b.lm().unwrap()).collect();
+        let qdim_hom = staircase_at_most(&lms_hom, ring_hom.n_tower(), 1, 256).expect("zero-dim");
+        assert!(
+            qdim_hom >= 6 && qdim_hom.is_multiple_of(6),
+            "homogeneous F_0^3 staircase qdim={qdim_hom} must carry the 3! = 6 stabilizer"
+        );
+
+        // Slot-typed 3-sum on F_0 × ζF_0 × ζ²F_0: Q_slot = P_0 + ψ(P_1) + ψ²(P_2) -> qdim drops to 1!
+        let psi_p1 = PrimePoint::affine(mulm(slot_kb.zeta, p1.x, slot_kb.p), p1.y);
+        let zeta2 = mulm(slot_kb.zeta, slot_kb.zeta, slot_kb.p);
+        let psi2_p2 = PrimePoint::affine(mulm(zeta2, p2.x, slot_kb.p), p2.y);
+        let p01_slot = curve.add(&mut ops, p0, psi_p1);
+        let q_slot = curve.add(&mut ops, p01_slot, psi2_p2);
+        assert!(!q_slot.infinity);
+
+        let (ring_slot, sys_slot) = slot_kb.slot_typed_f4_system(q_slot.x);
+        let rep_slot = f4_tower(
+            &sys_slot,
+            &ring_slot,
+            &TowerF4Options::new(64).with_weights(TowerWeights::wp_full(3, 2)),
+        );
+        assert!(!rep_slot.inconsistent);
+        let lms_slot: Vec<Mono> = rep_slot.basis.iter().map(|b| b.lm().unwrap()).collect();
+        let qdim_slot =
+            staircase_at_most(&lms_slot, ring_slot.n_tower(), 1, 256).expect("zero-dim");
+        assert_eq!(
+            qdim_slot, 1,
+            "slot-typed F_0 × ζF_0 × ζ²F_0 must collapse generic planted 3-sum qdim from {qdim_hom} to 1"
+        );
+
+        // Verify shared B/2 discrete-log column relation:
+        // log_G([h] P_0) + log_G([h] ψ(P_1)) + log_G([h] ψ²(P_2)) ≡ log_G([h] Q_slot) (mod r).
+        let mut col_logs = vec![0u64; slot_kb.base_f0.columns];
+        for (idx, &rep) in slot_kb.base_f0.points.iter().enumerate() {
+            if slot_kb.base_f0.coef_of[idx] == 1 {
+                let h_rep = curve.mul(&mut ops, rep, inst.cofactor);
+                col_logs[slot_kb.base_f0.col_of[idx]] = dlog_of[&curve.key(&h_rep)];
+            }
+        }
+
+        let e0 = slot_kb.slot_relation_entry(curve, 0, p0).unwrap();
+        let e1 = slot_kb.slot_relation_entry(curve, 1, psi_p1).unwrap();
+        let e2 = slot_kb.slot_relation_entry(curve, 2, psi2_p2).unwrap();
+        let mut lhs_log = 0u64;
+        for (col, w_mod_r) in [e0, e1, e2] {
+            assert!(col < slot_kb.base_f0.columns);
+            lhs_log = addm(lhs_log, mulm(w_mod_r, col_logs[col], inst.r), inst.r);
+        }
+        let h_q_slot = curve.mul(&mut ops, q_slot, inst.cofactor);
+        let rhs_log = dlog_of[&curve.key(&h_q_slot)];
+        assert_eq!(
+            lhs_log, rhs_log,
+            "slot-typed relation on shared B/2 columns must equal log_G([h] Q_slot) mod r"
+        );
     }
 }

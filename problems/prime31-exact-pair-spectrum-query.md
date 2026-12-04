@@ -60,3 +60,16 @@ rank-one maps. The scoped results are `IMPLICIT_PRS_BASE4_STOP` and
 global target-specialized S5 identity that contracts the circuit before the
 four-child interface, not coefficient lifting, block projection, or conjugate
 packing. `[pcc:unverified]`
+
+On 2026-12-04, draft PR #6732 tested a global contraction before the
+four-child gatewise interface.  After `x=z+z^-1`, the four complete S5 cyclic
+coset translates have exact coefficient-span rank four for both public
+targets.  Target-specific adjacent-exponent minors remain nonzero on every
+root of `D_(2^k)` through `k=30`, certified by degree-at-most-eight gcd
+recurrences and an independent 729-point interpolation verifier.  This yields
+`GLOBAL_LINEAR_ORBIT_BASE4_STOP` for branch-separable linear orbit transfers
+that apply the recursive resultant componentwise.  It is not a nonlinear
+circuit lower bound.  The next recheck requires a nonlinear batched
+cyclic-resultant invariant that computes a miss product and recoverable child
+selector without preserving four polynomial channels; `m=7` remains gated.
+`[pcc:unverified]`

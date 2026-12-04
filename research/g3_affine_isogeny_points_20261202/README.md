@@ -96,6 +96,16 @@ Historical Python run (kept as evidence; see `ERRATA.md` E1):
 Report and figures: `figures/make_figures.py` (layout only, reads
 `data/verify_p47.json`), then render `REPORT.typ` with Typst.
 
+## Native chi_18 evaluator and larger-p census (goal item 3)
+
+`native/chi18/` (Rust, no dependencies) ports the chi_18 twist-label evaluator of `research/g3_affine_twist_20261121`.
+Gates G1, G2, G4 and G5 pass on all recorded rows; an independent replay by a validator agent (G3,
+`validation/CHI18_REPLAY.md`) reproduces all 1680 recorded evaluations. A frozen census
+(`native/PROTOCOL_CHI18_CENSUS.md`) labelled 1000 prime-order curves at ten primes `53 <= p <= 97`: Jacobian fraction
+`r = 0.495 [0.473, 0.517]`; at least one usable kernel on 736/1000 = 0.736 [0.708, 0.762], overlapping the earlier
+0.758 figure. Report: `REPORT_CHI18.md` / `REPORT_CHI18.pdf`. The label uses `kappa_p = chi_p(-1)`, an extrapolation
+above `p = 47`. Everything `[pcc:unverified]`; no isogeny on points, no speed claim.
+
 ## Prior art reused (all `[pcc:unverified]`)
 
 - `research/g3_affine_twist_20261121` — `χ_18` twist labels; 75.8 % coverage.
