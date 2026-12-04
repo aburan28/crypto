@@ -126,17 +126,22 @@ cargo run --release --manifest-path crates/hashed-ecdl-tensor/Cargo.toml \
   --relations chained-s3-smallx,chained-s4-smallx,chained-s5-smallx \
   --multipliers schoolbook --minfill-max-bits 12 --validate-max-bits 0 \
   --out results/chained_sweep.json
-python3 research/cuberoot_barrier_20261202/theta_mobius_check.py
-sage research/cuberoot_barrier_20261202/torsion3_check.sage
+cargo run --release --bin semantic-control
 ```
+
+The `semantic-control` binary is the Rust S4/collinearity control. The theta
+and 3-torsion checks are historical Sage/Python sanity outputs (see
+`RUST_PIPELINE.md`); the closures are theorem-level arguments and the active
+pipeline does not call them.
 
 ## 7. Artifacts
 
 This directory: `BARRIER.md`, `DOORS.md`, `TORSION3.md`, `THETA.md`,
 `CLOSURES.md`, `NO_GO.md`, `NoGo.lean`, `CubeRootBarrier.lean`,
-`nogo_audit.log`, `torsion3_check.sage/.log`, `theta_mobius_check.py/.log`,
-`results/` at the worktree root (census, chained sweep, direct S4,
-collinearity). Prior campaign:
+`nogo_audit.log`, `semantic_control_rust.log`, `RUST_PIPELINE.md`,
+historical `torsion3_check.sage/.log`, `theta_mobius_check.py/.log`,
+`results/` at the worktree root (census, chained sweep, direct e3-formula,
+partial collinearity). Prior campaign:
 `research/barriers_20261201/` (appendices A–J, `Obstruction.lean`,
 `RectangleLemma.lean`). Committed and pushed on
 `research/technique-caps-20261202`; PR #6690 (`isogeny-labs/crypto`).
