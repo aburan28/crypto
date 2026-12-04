@@ -7,6 +7,7 @@ study=research/rootfind_50x_20261204
 runner=research/ic_gpu_measure_20261112/rp_gpu.sh
 pod=rootfind50-p31
 bundle=$(mktemp -d)
+protocol="$study/protocol-v2.json"
 
 cleanup() {
   bash "$runner" delete "$pod" >/dev/null 2>&1 || true
@@ -15,8 +16,18 @@ cleanup() {
 trap cleanup EXIT
 
 mkdir -p "$bundle/rootfind50"
-git rev-parse HEAD > "$bundle/rootfind50/REV"
-git archive HEAD | gzip -n > "$bundle/rootfind50/source.tgz"
+instrument=$(python3 - "$protocol" <<'PY'
+import json, sys
+p = json.load(open(sys.argv[1]))
+commits = {arm["instrument"]["commit"] for arm in p["arms"]}
+if len(commits) != 1 or None in commits:
+    raise SystemExit("protocol does not pin exactly one instrument commit")
+print(commits.pop())
+PY
+)
+git cat-file -e "$instrument^{commit}"
+printf '%s\n' "$instrument" > "$bundle/rootfind50/REV"
+git archive "$instrument" | gzip -n > "$bundle/rootfind50/source.tgz"
 cp "$study/job.sh" "$bundle/rootfind50/"
 tar -C "$bundle" -czf "$bundle/rootfind50.tgz" rootfind50
 

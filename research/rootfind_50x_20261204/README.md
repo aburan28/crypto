@@ -17,7 +17,9 @@ The exact frozen protocol and seed manifest will be committed before the
 first affected timing run.
 
 The prospective instruments are `p31-gpu-50x.json`, `seed-manifest.json`,
-`job.sh`, `run_pod.sh`, `launch.sh`, and `protocol.json`. The run has a USD 3.00 ceiling,
+`job.sh`, `run_pod.sh`, `launch.sh`, and `protocol-v2.json`. Protocol v2
+supersedes the unexecuted v1 record solely to bind the uploaded source archive
+to its named instrument commit. The run has a USD 3.00 ceiling,
 one A100 pod, no retry, a 3,600-second deadline, and four interleaved arms with
 ten balanced measured pairs. A shared-pod result is L0 engineering evidence and remains
 unverified even if its arithmetic crosses 50x; accepted promotion still needs
