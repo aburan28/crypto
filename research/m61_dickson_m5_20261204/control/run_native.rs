@@ -76,6 +76,46 @@ fn source_freeze(repo: &Path) -> Result<(String, Value), Box<dyn std::error::Err
     }
     Ok((git(repo, &["rev-parse", "HEAD"])?, Value::Object(hashes)))
 }
+fn tool_version(program: &str) -> Option<String> {
+    let output = Command::new(program).arg("--version").output().ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    String::from_utf8(output.stdout)
+        .ok()
+        .map(|s| s.trim().to_owned())
+}
+fn file_hashes(dir: &Path) -> Result<Value, Box<dyn std::error::Error>> {
+    fn visit(
+        base: &Path,
+        current: &Path,
+        files: &mut Map<String, Value>,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let mut entries: Vec<_> = fs::read_dir(current)?.collect::<Result<_, _>>()?;
+        entries.sort_by_key(|entry| entry.path());
+        for entry in entries {
+            let path = entry.path();
+            if path.is_dir() {
+                visit(base, &path, files)?
+            } else if path.is_file() {
+                let name = path
+                    .strip_prefix(base)?
+                    .to_str()
+                    .ok_or("non-UTF8 evidence path")?;
+                files.insert(
+                    name.to_owned(),
+                    json!({"sha256":sha(&path)?,"bytes":fs::metadata(&path)?.len()}),
+                );
+            } else {
+                return Err(format!("unexpected evidence type: {}", path.display()).into());
+            }
+        }
+        Ok(())
+    }
+    let mut files = Map::new();
+    visit(dir, dir, &mut files)?;
+    Ok(Value::Object(files))
+}
 fn absolute_existing(path: &str) -> Result<PathBuf, Box<dyn std::error::Error>> {
     let path = fs::canonicalize(path)?;
     if !path.is_file() {
@@ -130,8 +170,16 @@ fn call(
     let stdout = prefix.with_extension("stdout");
     let stderr = prefix.with_extension("stderr");
     let call_path = prefix.with_extension("call.json");
-    let out = File::create(&stdout)?;
-    let err = File::create(&stderr)?;
+    // The output directory is create-new, and every call prefix is unique.
+    // create_new also refuses any accidental prefix reuse within this run.
+    let out = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&stdout)?;
+    let err = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&stderr)?;
     let started = Instant::now();
     let mut command = Command::new(program);
     command
@@ -297,10 +345,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     fs::create_dir(&output)?;
     let checks = output.join("checks");
     fs::create_dir(&checks)?;
+    let build_path = output.join("build_manifest.json");
+    let build = json!({
+        "schema":"m5-section-native-build/v1","source_head":head,
+        "source_sha256":sources,"rustc_version":tool_version("rustc"),
+        "cargo_version":tool_version("cargo"),
+        "producer_build_recipe":"rustc -O -D warnings control/producer.rs",
+        "verifier_build_recipe":"rustc -O -D warnings control/verifier.rs",
+        "runner_build_recipe":"cargo build --release --locked --offline --manifest-path control/Cargo.toml",
+        "recipe_note":"Recipes describe reproduction; exact compiled files are pinned by the following SHA-256 digests, not inferred from a recipe string.",
+        "producer_sha256":sha(&producer)?,"verifier_sha256":sha(&verifier)?,
+        "runner_sha256":sha(&self_binary)?,
+    });
+    write_new_json(&build_path, &build)?;
     let qualifier = immutable_qualifier(&verifier)?;
     let qualifier_hash = sha(&qualifier)?;
     let pre = json!({
         "schema":"m5-section-native-pre-call/v1","source_head":head,
+        "build_manifest_sha256":sha(&build_path)?,
         "source_sha256":sources,"producer_sha256":sha(&producer)?,
         "verifier_sha256":sha(&verifier)?,"immutable_qualifier_sha256":qualifier_hash,
         "runner_sha256":sha(&self_binary)?,
@@ -311,7 +373,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "thread_env":{"RAYON_NUM_THREADS":"1","OMP_NUM_THREADS":"1"},
         "note":"Native supplied-section truth and geometry controls only; no coordinate-input search or O(B) claim."
     });
-    write_new_json(&output.join("pre_call_manifest.json"), &pre)?;
+    let pre_path = output.join("pre_call_manifest.json");
+    write_new_json(&pre_path, &pre)?;
     let mut rows = Vec::new();
     for (program, name) in [
         (&producer, "producer_controls"),
@@ -385,9 +448,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         && mutations
             .iter()
             .all(|row| row["rejected"].as_bool() == Some(true));
+    let post_path = output.join("post_call_manifest.json");
+    let post = json!({
+        "schema":"m5-section-native-post-call/v1",
+        "source_head":head,
+        "build_manifest_sha256":sha(&build_path)?,
+        "pre_call_manifest_sha256":sha(&pre_path)?,
+        "runner_sha256":sha(&self_binary)?,
+        "immutable_qualifier_sha256":sha(&qualifier)?,
+        "status":if all_complete {"verified"} else {"incomplete"},
+        "raw_file_hashes":file_hashes(&output)?,
+    });
+    write_new_json(&post_path, &post)?;
     let result = json!({
         "schema":"m5-section-control-panel/v1","runner_lang":"rust",
-        "pre_call_manifest_sha256":sha(&output.join("pre_call_manifest.json"))?,
+        "build_manifest_sha256":sha(&build_path)?,
+        "pre_call_manifest_sha256":sha(&pre_path)?,
+        "post_call_manifest_sha256":sha(&post_path)?,
         "source_head":head,"source_sha256":sources,
         "producer_sha256":sha(&producer)?,"verifier_sha256":sha(&verifier)?,
         "immutable_qualifier_sha256":sha(&qualifier)?,"immutable_qualifier":qualifier,
