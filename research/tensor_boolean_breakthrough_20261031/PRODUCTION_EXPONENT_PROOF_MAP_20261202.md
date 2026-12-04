@@ -751,3 +751,24 @@ Focused integrated build: lake build MachinePointQuery MachineQueryEncoding pass
 Audit receipt: lean/query-audit-20261203.json. This run completed without interruption. The newer coordinate bridge and prepared-loader scratch probes are not part of this frozen audit.
 
 Scope clarification: existing scheduled decomposition source and bit-stack execution bounds are already proved. Uniform construction, adaptive query generation/loading and complete collector/recovery runtime remain separate.
+
+
+## Audited runtime stack serialization and valid gate evaluation
+
+The eight MachineRuntime modules implement canonical word/query serialization,
+binary address primitives, preserving wire lookup, all-input prefix parsing,
+loaded operand execution and valid encoded gate execution. Gate cost includes
+both template copies, both parses/lookups, opcode dispatch, Boolean operation,
+left-result storage and workspace cleanup: (12a+24)w+22a+28 source stack steps.
+The valid gate result matches runBinaryGate and, with representable references,
+evalGate. Already-loaded inputs and scratch conditions remain explicit. Arbitrary
+malformed-gate rejection, flat input loading, the netlist loop, point arithmetic
+runtime composition and full collector/recovery execution remain open.
+
+Full frozen audit:2904 theorems,0failing,0trusted; delta80named+30generated,
+no removals from2794. All174 modules built; focused build9716jobs and all112added
+declaration foundations checks passed. Source0981aa9cddb2cf5d2a1a17836f62857bbc073ab2.
+The runtime audit receipt pins sources/tools/dependencies and six unchanged overlays;
+13archived logs passed SHA-256 round-trip checks. Separate lean4checker unavailable.
+See RUNTIME_STACK_PROOF_MAP_20261203.md for the inheritance/fidelity inventory.
+This is no complete ECDLP solver or measured speedup claim.

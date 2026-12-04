@@ -40,6 +40,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Audit and cover composed M31 S3 resultant polynomial patterns (Codex, completed 2026-12-03; 408 formal curve cases and four complete-output targets checked; branch codex/s3-resultant-patterns-20261203, PR #6695)
 
+- [x] Audit and publish the flat-input Boolean runtime executor (Codex, 2026-12-03, PR #6701, branch codex/ecdlp-flat-runtime-20261203; stacked on #6692; full local proof gate passed; hosted checks separate).
+
 - [ ] Review audited query arithmetic and serialization (Codex, 2026-12-03, branch codex/ecdlp-query-audited-20261203; stacked on #6687; local full gate passed, hosted checks pending).
 
 - [ ] Publish audited prepared binary point runner (Codex, started 2026-12-03, branch codex/ecdlp-binary-audited-20261203; local full gate passed, hosted checks pending).
