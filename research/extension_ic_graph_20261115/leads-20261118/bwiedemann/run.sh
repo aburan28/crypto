@@ -12,10 +12,10 @@ ROOT="$(cd "$LEAD/../../../.." && pwd)"   # crypto repo root
 
 # 3. Run and collect the op counts.
 mkdir -p "$LEAD/runs"
-"$LEAD/dev/harness/target/release/bw_f5" > "$LEAD/runs/raw.jsonl"
+"$LEAD/dev/harness/target/release/bw_f5" | gzip -9 > "$LEAD/runs/raw.jsonl.gz"
 
 # 4. Analyze -> analysis.json.
-python3 "$LEAD/analyze.py" "$LEAD/runs/raw.jsonl" > "$LEAD/runs/analysis.json"
+python3 "$LEAD/analyze.py" "$LEAD/runs/raw.jsonl.gz" > "$LEAD/runs/analysis.json"
 
 # 5. Figures + report (optional; needs matplotlib + pandoc + chromium).
 if command -v python3 >/dev/null && [ -f "$LEAD/runs/report/make_figures.py" ]; then
