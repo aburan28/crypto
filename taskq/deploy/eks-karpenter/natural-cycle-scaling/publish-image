@@ -24,7 +24,7 @@ tag="gh-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${revision}-natural-cycle"
 docker build --platform linux/amd64 --file "$here/Dockerfile" \
   --build-arg "SOURCE_REVISION=$revision" --tag "$ISOLAB_IMAGE_REPOSITORY:$tag" "$context"
 docker run --rm --network none "$ISOLAB_IMAGE_REPOSITORY:$tag" \
-  sh -c 'aws --version && jq --version && sha256sum -c /opt/isolab/natural-cycle-scaling/bundle.sha256'
+  sh -c 'aws --version && jq --version && cd /opt/isolab/natural-cycle-scaling && sha256sum -c bundle.sha256'
 aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$registry"
 docker push "$ISOLAB_IMAGE_REPOSITORY:$tag"
 digest=$(aws ecr describe-images --repository-name "$repository" --image-ids "imageTag=$tag" \
