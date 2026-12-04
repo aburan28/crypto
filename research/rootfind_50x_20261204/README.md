@@ -67,7 +67,8 @@ that no `research-kb` executable was present. The fallback review covered:
 
 Add a separately named `rootfind-gpu-batch-v1` identity with:
 
-- CUDA-only fail-closed execution;
+- a frozen candidate spec that requests `backend=cuda` and therefore fails
+  closed when no CUDA device answers;
 - device-built `m = 3` pair table;
 - preferred native batch width 1024;
 - exact CPU confirmation and re-addition of every reported hit;
@@ -78,3 +79,19 @@ Historical `rootfind-subtract-gpu` semantics remain unchanged. The first
 candidate is rejected unless its row sequence, recovered logarithm, charged
 operations, and verification result match the legacy reference on every
 paired run.
+
+## Integration status
+
+The versioned identity is wired into both `ic bench` and the ecbench prime
+solver. It requests an explicit 1024-target framework batch, makes lane
+`touch` a no-op only for the new identity, deduplicates native targets while
+retaining one answer per input slot, and leaves the historical
+`rootfind-subtract-gpu` identity on its existing touch queue. New native
+counters report full-sweep and post-hit candidate work; existing framework
+counters report launches, splits, and terminal-batch unused results.
+
+The host-emulation correctness control passed all eight tests in
+`tests/rootfind_batch_pipeline.rs`, including duplicate targets, invalid
+scheduling before setup, and complete prime-field recovery with
+`incremental-gauss-echelon`. This is a correctness result, not a CUDA timing
+or a 50x performance result. [pcc:unverified]

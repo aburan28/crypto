@@ -5,6 +5,7 @@ use crypto_lib::cryptanalysis::ic_boundary::{
 };
 use crypto_lib::cryptanalysis::ic_framework::plugins::PrimeAbscissaBase;
 use crypto_lib::cryptanalysis::ic_framework::rootfind_floor::RootfindFloorOracle;
+use crypto_lib::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle;
 use crypto_lib::cryptanalysis::ic_framework::rootfind_kmitm::RootfindKMitmOracle;
 use crypto_lib::cryptanalysis::ic_framework::stages::{
     DecompositionOracle, FactorBaseBuilder, InstanceCtx, Params, Targets,
@@ -119,6 +120,128 @@ fn versioned_batch_identities_reject_invalid_scheduling_before_setup() {
     )
     .unwrap_err();
     assert!(err.contains("does not support the scalar per-query progress observer"));
+
+    let mut gpu = RootfindSubtractGpuOracle::new_batch_v1(3, &inst);
+    let err = run_pipeline(
+        &ctx,
+        &spec("rootfind-gpu-batch-v1:m=3", Targets::Walk),
+        &PanicBase,
+        &mut gpu,
+        planted,
+        &Calibration::default(),
+        None,
+    )
+    .unwrap_err();
+    assert!(err.contains("requires a walk-prime-serial/batch target source"));
+}
+
+#[test]
+fn gpu_batch_v1_has_separate_identity_and_width() {
+    let inst = crypto_lib::cryptanalysis::ic_boundary::prime_instance_for(14, 1);
+    let legacy = RootfindSubtractGpuOracle::new(3, &inst);
+    let batch = RootfindSubtractGpuOracle::new_batch_v1(3, &inst);
+    assert_eq!(legacy.name(), "rootfind-subtract-gpu");
+    assert_eq!(legacy.preferred_batch_size(), 1);
+    assert_eq!(batch.name(), "rootfind-gpu-batch-v1");
+    assert_eq!(batch.preferred_batch_size(), 1024);
+}
+
+fn rootfind_worker_present() -> bool {
+    std::env::var_os("ICX_ROOTFIND_WORKER")
+        .map(std::path::PathBuf::from)
+        .is_some_and(|p| p.is_file())
+}
+
+/// The versioned path uses the framework batch call (not the legacy touch
+/// queue), preserves duplicate-slot answers, and reports one native sweep for
+/// a duplicated target.
+#[test]
+fn gpu_batch_v1_deduplicates_native_targets() {
+    if !rootfind_worker_present() {
+        eprintln!("skipped: set ICX_ROOTFIND_WORKER to a built rootfind_serve");
+        return;
+    }
+    let inst = crypto_lib::cryptanalysis::ic_boundary::prime_instance_for(18, 1);
+    let point = inst.generator_point();
+    let (ctx, _) = prime_ctx(&inst);
+    let mut fparams = Params::default();
+    fparams.set("size", "32");
+    let base = PrimeAbscissaBase { instance: &inst };
+    let fb = base
+        .build(&ctx, &fparams, &mut GroupOps::default())
+        .unwrap();
+    let mut params = Params::default();
+    params.set("m", "3");
+    params.set("backend", "emulate");
+    params.set("probe_build", "pairs");
+    let mut oracle = RootfindSubtractGpuOracle::new_batch_v1(3, &inst);
+    oracle
+        .prepare(&ctx, &fb, &params, &mut GroupOps::default())
+        .unwrap();
+    let mut out = [None, None];
+    oracle.decompose_batch(
+        &ctx,
+        &fb,
+        &mut GroupOps::default(),
+        &mut OracleCounters::default(),
+        &[point, point],
+        &mut out,
+    );
+    assert_eq!(out[0], out[1]);
+    let counters = oracle.relation_counters();
+    assert_eq!(counters["gpu_targets_swept"], 1);
+    assert_eq!(counters["gpu_targets_unused"], 0);
+    assert!(counters["gpu_full_sweep_candidates"] > 0);
+}
+
+/// The complete versioned pipeline recovers a real prime-field target with
+/// sparse forward elimination and accounts every explicitly batched target.
+#[test]
+fn gpu_batch_v1_echelon_recovers_end_to_end() {
+    if !rootfind_worker_present() {
+        eprintln!("skipped: set ICX_ROOTFIND_WORKER to a built rootfind_serve");
+        return;
+    }
+    let inst = crypto_lib::cryptanalysis::ic_boundary::prime_instance_for(18, 1);
+    let (ctx, planted) = prime_ctx(&inst);
+    let mut run = spec("rootfind-gpu-batch-v1:m=3", Targets::WalkPrimeBatch1024);
+    run.factor_base_params.set("size", "32");
+    run.oracle_params.set("backend", "emulate");
+    run.oracle_params.set("probe_build", "pairs");
+    run.linalg = "incremental-gauss-echelon".into();
+    run.max_trials = 4_000_000;
+    run.seed = 3116;
+    let base = PrimeAbscissaBase { instance: &inst };
+    let mut oracle = RootfindSubtractGpuOracle::new_batch_v1(3, &inst);
+    let report = run_pipeline(
+        &ctx,
+        &run,
+        &base,
+        &mut oracle,
+        planted,
+        &Calibration::default(),
+        None,
+    )
+    .unwrap();
+    assert!(report.verified);
+    assert_eq!(report.recovered, Some(planted));
+    assert_eq!(report.linear_algebra.name, "incremental-gauss-echelon");
+    let counters = &report.decomposition.cost.native;
+    assert_eq!(counters["oracle_batch_preferred_width"], 1024);
+    assert!(counters["oracle_batch_calls"] > 0);
+    assert_eq!(
+        counters["oracle_batch_targets"],
+        counters["gpu_targets_swept"]
+    );
+    assert!(counters["gpu_full_sweep_candidates"] > 0);
+    assert!(
+        counters
+            .get("gpu_post_hit_candidates")
+            .copied()
+            .unwrap_or(0)
+            <= counters["gpu_full_sweep_candidates"]
+    );
+    assert_eq!(counters["gpu_targets_unused"], 0);
 }
 
 fn assert_batch_parity(scalar: &RunReport, batch: &RunReport) {
