@@ -165,16 +165,28 @@ pub fn support_observation(equations: &[Poly], weil_restricted: bool) -> Value {
     })
 }
 
+#[cfg(test)]
 pub fn evaluate(f: &Poly, assignment: &[u64], p: u64) -> u64 {
-    f.iter().fold(0, |s, (m, c)| {
+    evaluate_with_work(f, assignment, p).0
+}
+
+/// Evaluate one polynomial and return the exact number of modular
+/// multiplications performed by this evaluator.  The count is deliberately
+/// local to post-solver root verification; F4's own arithmetic remains in its
+/// separate solver ledger.
+pub fn evaluate_with_work(f: &Poly, assignment: &[u64], p: u64) -> (u64, u64) {
+    let mut multiplications = 0u64;
+    let value = f.iter().fold(0, |s, (m, c)| {
         let mut t = *c;
         for (&e, &x) in m.iter().zip(assignment) {
             for _ in 0..e {
                 t = (t as u128 * x as u128 % p as u128) as u64;
+                multiplications = multiplications.saturating_add(1);
             }
         }
         (s + t) % p
-    })
+    });
+    (value, multiplications)
 }
 
 #[cfg(test)]
@@ -198,6 +210,13 @@ mod tests {
             json!([2, 1])
         );
         assert!(observed["before_weil_restriction"].is_null());
+    }
+    #[test]
+    fn root_verification_evaluator_reports_its_exact_multiplications() {
+        let f = vec![(vec![2, 1], 3), (vec![0, 3], 4), (vec![0, 0], 5)];
+        let (value, work) = evaluate_with_work(&f, &[2, 7], 127);
+        assert_eq!(value, evaluate(&f, &[2, 7], 127));
+        assert_eq!(work, 6);
     }
     #[test]
     fn prime_s3_accepts_real_point_sums_and_membership_is_exact() {
