@@ -5,7 +5,9 @@ What this file proves, by kernel evaluation and norm_num only (no native_decide)
   * the k = 1 point counts of C : y^2 = f(x) and of the plane quartic X over F_47;
   * the Frobenius arithmetic: from N = (41, 2267, 103469) the genus-3 Newton identities and the
     functional equation give #J = 90523, which is prime, and the Weil bound on s_1;
-  * that C and X have the same (N_1, N_2, N_3), hence the same L-polynomial and #J.
+  * (comment corrected 2026-12-04, see ERRATA.md E3) `counts_agree` is a tautology: `NX` is defined with the
+    same literals as `N`, so it proves nothing about X. Only `N_1` of C and of X is tied to the actual curves
+    (`count_C_k1`, `count_X_k1_*`); N_2, N_3 of X are not checked by this file.
 What it does NOT prove: the values N_2 and N_3 themselves (counts over F_{47^2}, F_{47^3}); those
 are inputs here, checked only by the independent native replay. Group-level and arithmetic only.
 -/
