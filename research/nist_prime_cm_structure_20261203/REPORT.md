@@ -333,8 +333,8 @@ counts, seed 20261203, workers 192000…, 224000…, 256000…, and 3 cores [pcc
 
 (`logs/clgrp_<curve>.json`, `outputs/clgrp_certificates.json`.)
 
-P-384 is running on four 32-vCPU RunPod CPU pods; `native/clgrp/RUN.md` has the parameters, seeds and
-cost measurement [pcc:unverified]:
+P-384 was run on four 32-vCPU RunPod CPU pods (AMD EPYC, $0.96/h each); `native/clgrp/RUN.md` has the
+parameters, seeds and cost measurement [pcc:unverified]:
 
 - factor-base bound 4·10⁶: 141718 primes, 18064 of them below Bach's bound 429474;
 - double large primes below 1.2·10⁹.
@@ -343,6 +343,31 @@ One 600 s measurement compared two factor-base bounds:
 
 - 4·10⁶: 32 full and 533 partial relations per worker-hour;
 - 2·10⁶: 2.6 full and 159 partial.
+
+**Outcome of the single-pod cost measurement.** Relation collection scales well and is cheap: in about
+4.5 h the four pods produced 6.0·10⁶ relation lines, which the phase-0 large-prime combining closed
+into 148 870 relations among the 141 718 factor-base generators — full rank, with a few-percent excess.
+The expensive part is the exact integer linear algebra on that 141 718-dimensional relation lattice.
+The structured Gaussian elimination that must precede any determinant stalls: as columns are pruned the
+surviving rows fill in (average row weight climbed past 560 while the column count fell only to about
+72 000), so it does not reach the few-thousand-column dense block that `exact_det` needs. An independent
+estimate via a sparse block-Wiedemann determinant modulo a prime gives on the order of 10¹⁶ field
+operations per prime (≈ 148 870 relations × ≈ 300 nonzeros, 2n matrix–vector products), i.e. of order a
+core-year for a verified h_L — consistent with P-384 being a 117-digit class-group computation, at the
+frontier of what has been carried out. The exact class number was therefore **not** computed here; the
+single-pod cost measurement, which is what was authorised, is complete, and all four pods were released.
+The relations reproduce from the frozen seeds in `RUN.md`. [pcc:unverified]
+
+**Best available characterisation of Cl(O_K) for P-384** (no full linear algebra needed),
+`outputs/clgrp_hstar.json` via `gp/clgrp_hstar.gp` [pcc:unverified]:
+
+- analytic GRH estimate h\* ≈ 1.09444·10⁵⁷ (truncated Euler product, p ≤ 10⁷; the p ≤ 10⁶ value differs
+  by ≈ 1·10⁻⁴ — an estimate, not a bound);
+- unconditional 2-Sylow Cl[2^∞] ≅ Z/8 × Z/4 (v₂(h) = 5, from the 2-descent, `outputs/two_sylow.json`),
+  so the odd part of h is ≈ h\*/32 ≈ 3.42·10⁵⁵.
+
+For P-521 (158 digits, further out of reach) the same two facts are h\* ≈ 9.57518·10⁷⁷ and
+Cl[2^∞] ≅ Z/4 × (Z/2)⁴ (v₂ = 6).
 
 ![Figure 3 – L(1, χ) by Euler product (four cut-offs), GRH bounds (Lamzouri–Li–Soundararajan 2015, Thm 1.5 / Cor 1.3), and exact values](figures/fig2_class_number.svg)
 
