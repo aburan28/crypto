@@ -11,6 +11,7 @@ generator_mults is matrix-independent (depends only on N,m,n), so the N=70
 value IS t0000's. We also report the full per-residual c4-vs-current ratio in
 the record's units (estimates.json), and a block-schedule sweep.
 """
+import gzip
 import json
 import os
 import random
@@ -18,7 +19,11 @@ import statistics as st
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RAW = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "dev/out/raw.jsonl")
+RAW = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "runs/raw.jsonl.gz")
+
+
+def _open(path):
+    return gzip.open(path, "rt") if path.endswith(".gz") else open(path)
 
 # nagao-nof4 record (dev/estimates.json), per-residual, t0000 residual i=1.
 NAGAO_BITOPS = 713_700_000.0
@@ -29,7 +34,7 @@ LINEAR_BITOPS = 274_300_000.0
 F5_BREAKEVEN_MATRIX_BM_MACS = 7.4e4  # REDTEAM.md F5
 DELTA = 70  # recorded quotient dimension for the p1009 l1c1-cost targets
 
-rows = [json.loads(l) for l in open(RAW) if '"schema"' not in l and l.strip()]
+rows = [json.loads(l) for l in _open(RAW) if '"schema"' not in l and l.strip()]
 
 random.seed(20261204)
 
