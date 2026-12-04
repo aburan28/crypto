@@ -1,0 +1,63 @@
+{
+  "source_sha256": "bffae123257889194abb4df092fb425dea63d2408c69bc33102fa1d7aa071fb8",
+  "command": "lake env lean /workspace/scratch/PrunedMlogProbe.lean",
+  "exit_status": 0,
+  "axiom_output": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n'Factoring.Aux.mlogBody_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.mlogLoop_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.mlogLoop_output' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.mlogBody_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.mlog_cost_step' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Factoring.Aux.mlogLoop_cost' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "scope": "isolated upstream-candidate scratch proof; not integrated into the 2999-name audit",
+  "result": "Fixed loop computes mlogN exactly from runtime depth and width, preserves arrays, cost <= 32 * YB V ^ 2 without an NPof hypothesis.",
+  "premises": [
+    "sc307=depth",
+    "sc40=initial width",
+    "sc310=0",
+    "DeepReq V 2 K0u depth width",
+    "depth <= V",
+    "lvlV (Kb K0u depth) <= V",
+    "mlogN K0u depth width <= V"
+  ],
+  "limitations": [
+    "V-envelope not discharged for the ECDLP family here",
+    "No full evaluator or schedule integration",
+    "No whole-algorithm bound"
+  ],
+  "lean_toolchain": "leanprover/lean4:v4.35.0",
+  "mathlib_revision": "cfc55fc58714a59dc06e6e79edc6d1d95140d3c2",
+  "frozen_source": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "step_record": {
+    "structure": "Factoring.Aux.Copied.PLib.Cmd and St, existing Ex arithmetic and UOK component contracts",
+    "theorems_used": [
+      "Cmd.loop_inv",
+      "vw_cset",
+      "vw_copy",
+      "UP_ok.lset",
+      "UP_ok.lnE",
+      "eval_kbE",
+      "eval_g4E",
+      "eval_tBE",
+      "LevelEx.eval_LnE"
+    ],
+    "instance": "Fixed command formed by seq, cset, UP.lset and copy, then runtime loop; omit Nc and NP accumulation from Uni.sweepBody",
+    "assembly_probe": "First check one-step command semantics from component contracts, then Cmd.loop_inv endpoint. Scratch upstream candidate, not an integrated study module.",
+    "missing_components": [
+      "Pruned one-step semantic contract",
+      "Pruned loop semantic contract",
+      "Independent cost envelope without NPof"
+    ],
+    "order": [
+      "one-step spec",
+      "loop invariant",
+      "cost bound"
+    ],
+    "inheritance": {
+      "group_count": "eval_kbE",
+      "increment": "eval_g4E and eval_tBE",
+      "next_width": "UP_ok.lnE and LevelEx.eval_LnE",
+      "literal_setup": "UP_ok.lset",
+      "loop": "Cmd.loop_inv"
+    },
+    "source": "UniEngine.sweepBody and UniSetupSpec; same mlogN recurrence, removes unrelated NP accumulator only",
+    "opening": "Open new pruned composition once in its one-step specification; existing sweepBody_spec cannot apply because its command computes additional scalars. Use primitive contracts thereafter.",
+    "acceptance": "Default-limit Lean check and standard axioms for every reported new theorem; semantic proof does not claim cost or whole ECDLP.",
+    "kb": "Previously unavailable in session; primary-source fallback; no novelty claim."
+  },
+  "failed_attempt": "Loop cost assembly accidentally referenced original sweepBody; recursion-depth error fixed by supplying mlogBody, without raising limits."
+}

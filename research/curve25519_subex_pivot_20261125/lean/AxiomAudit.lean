@@ -35,6 +35,7 @@ open Curve25519NodeShrinkArtifact
 open Curve25519ObjectiveBoundary
 open Curve25519GroupFactorization
 open Curve25519PacketChildTableSemantics
+open Curve25519RetainedTensorArtifact
 open Curve25519GroupAssignmentArtifact
 open Curve25519PacketAssignmentArtifact
 open Curve25519PacketLayoutArtifact
@@ -319,10 +320,25 @@ open Curve25519ExtensionRingModel
 #print axioms conditionalNaturalArtifactTableSemantics
 #print axioms conditionalPacketBundle_tableSemantics
 #print axioms incidenceAssignmentBundle_valid
+#print axioms retainedOldTerm_apply
 #print axioms claimedPacketEntry_eq_expected
 #print axioms groupChildTerm_claimed_eq_expected
 #print axioms packetChildFamilyFactorization
+#print axioms conditionalRecordIndex_group
+#print axioms conditionalRecordIndex_packet
+#print axioms conditionalRecordIndex_code
+#print axioms conditionalPacketTable_mem
+#print axioms conditionalPacketMask_mem
+#print axioms conditionalPacketMask_selected
 #print axioms conditionalPacketBundle_childFamilyFactorization
+#print axioms conditionalRetainedTensorBundle_parsed
+#print axioms conditionalRetainedTensorBundle_valid
+#print axioms conditionalRetainedTensorBundle_programs
+#print axioms conditionalRetainedTensorBundle_equalitySource
+#print axioms conditionalRetainedTensorBundle_programValues
+#print axioms conditionalRetainedTensorBundle_packet
+#print axioms conditionalRetainedTensorArtifact_context
+#print axioms conditionalRetainedTable_partition
 #print axioms complete_child_family_factorization
 #print axioms sum_regroup_by_fibers
 #print axioms product_pow_two_weight

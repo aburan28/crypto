@@ -543,6 +543,74 @@ Control: 300 random odd fundamental D (seed 20261203), 111 of them with a cyclic
 
 For P-192, P-224 and P-256 this is the 2-part of the GRH groups above. The 4-ranks agree with Rédei\'s matrix for all five curves. For P-384 the descent goes one level further: its 8-rank is 1, so 32 divides h exactly. For P-521 the 2-part is Z/4 × (Z/2)⁴, so 64 divides h exactly. The odd part of h for these two curves is not known.
 
+#strong[Class numbers from a relation sieve (`native/clgrp/`).] `quadclassunit` does not reach P-384, so a second, independent pipeline was written in C (GMP, OpenMP) for that curve. It has three parts.
+
++ #strong[Relations (`sieve.c`).] The self-initialising quadratic sieve for binary quadratic forms (Jacobson 1999). For a form (a, b, c) with a \= q₁⋯q\_s, a smooth value n \= f(x) gives \[(a, b)\] + \[(n, B)\] \= 0, where B \= 2ax + b. Relations may carry one or two large primes (Pollard–Brent rho splits the cofactor).
++ #strong[Lattice index (`la.c`).]
+  - Every relation is rebuilt from its integers. A line is rejected unless its primes multiply to f(x).
+  - Each large prime becomes a column. Tietze moves (eliminations with ±1 pivots; columns above Bach\'s bound 6 log²|D| dropped with their rows) reduce the lattice.
+  - h\_L \= \[Zⁿ : L\] is the gcd of n × n minors. Each minor is exact, by Dixon\'s p-adic lifting.
+  - For every small prime l, the l-part is replaced by the exact l-part of the index (Smith form over Z/l^k). On P-192 the gcd of random square minors kept an extra factor 2: a random square minor is even about 70% of the time.
++ #strong[Certification (`gp/clgrp_certify.gp`).]
+  - Under GRH the primes below Bach\'s bound generate Cl(O\_K), so h | h\_L.
+  - Without GRH, h\_L | h: v₂(h\_L) must equal v₂(h) from the 2-descent above, and prime forms raised to 2^v must have odd orders whose lcm is m \= h\_L/2^v.
+  - Then h \= h\_L under GRH, and Cl(O\_K) ≅ Z/m × Cl\[2^∞\].
+
+Checks on the three class numbers known from PARI. `native/clgrp/validate.sh` uses fixed polynomial counts, seed 20261203, workers 192000…, 224000…, 256000…, and 3 cores \[pcc:unverified\]:
+
+#align(center)[#table(
+  columns: 8,
+  align: (col, row) => (left,left,left,left,left,left,left,left,).at(col),
+  inset: 6pt,
+  [curve], [relations], [dense columns], [h\_L], [\= PARI h], [h\_L ⎮ h without GRH], [h\_L/h\* (p ≤ 10⁷)], [LA seconds],
+  [P-192],
+  [296373],
+  [1984],
+  [#text(font: "DejaVu Sans Mono", size: 7pt)[2032881634\u{200b}2330880337\u{200b}248986744]],
+  [yes],
+  [yes],
+  [0.99997],
+  [15],
+  [P-224],
+  [195993],
+  [3401],
+  [#text(font: "DejaVu Sans Mono", size: 7pt)[3518515897\u{200b}8668718580\u{200b}2933132578\u{200b}880]],
+  [yes],
+  [yes],
+  [0.99995],
+  [113],
+  [P-256],
+  [257699],
+  [5238],
+  [#text(font: "DejaVu Sans Mono", size: 7pt)[1551735649\u{200b}7170645079\u{200b}2681147274\u{200b}526899696]],
+  [yes],
+  [yes],
+  [1.00007],
+  [189],
+)
+]
+
+(`logs/clgrp_<curve>.json`, `outputs/clgrp_certificates.json`.)
+
+P-384 was run on four 32-vCPU RunPod CPU pods (AMD EPYC, \$0.96/h each); `native/clgrp/RUN.md` has the parameters, seeds and cost measurement \[pcc:unverified\]:
+
+- factor-base bound 4·10⁶: 141718 primes, 18064 of them below Bach\'s bound 429474;
+- double large primes below 1.2·10⁹.
+
+One 600 s measurement compared two factor-base bounds:
+
+- 4·10⁶: 32 full and 533 partial relations per worker-hour;
+- 2·10⁶: 2.6 full and 159 partial.
+
+#strong[Outcome of the single-pod cost measurement.] Relation collection scales well and is cheap: in about 4.5 h the four pods produced 6.0·10⁶ relation lines, which the phase-0 large-prime combining closed into 148 870 relations among the 141 718 factor-base generators — full rank, with a few-percent excess. The expensive part is the exact integer linear algebra on that 141 718-dimensional relation lattice. The structured Gaussian elimination that must precede any determinant stalls: as columns are pruned the surviving rows fill in (average row weight climbed past 560 while the column count fell only to about 72 000), so it does not reach the few-thousand-column dense block that `exact_det` needs. An independent estimate via a sparse block-Wiedemann determinant modulo a prime gives on the order of 10¹⁶ field operations per prime (≈ 148 870 relations × ≈ 300 nonzeros, 2n matrix–vector products), i.e. of order a core-year for a verified h\_L — consistent with P-384 being a 117-digit class-group computation, at the frontier of what has been carried out. The exact class number was therefore #strong[not] computed here; the single-pod cost measurement, which is what was authorised, is complete, and all four pods were released. The relations reproduce from the frozen seeds in `RUN.md`. \[pcc:unverified\]
+
+#strong[Best available characterisation of Cl(O\_K) for P-384] (no full linear algebra needed), `outputs/clgrp_hstar.json` via `gp/clgrp_hstar.gp` \[pcc:unverified\]:
+
+- analytic GRH estimate h\* ≈ 1.09444·10⁵⁷ (truncated Euler product, p ≤ 10⁷; the p ≤ 10⁶ value differs by ≈ 1·10⁻⁴ — an estimate, not a bound);
+- unconditional 2-Sylow Cl\[2^∞\] ≅ Z/8 × Z/4 (v₂(h) \= 5, from the 2-descent, `outputs/two_sylow.json`), so the odd part of h is ≈ h\*/32 ≈ 3.42·10⁵⁵.
+
+For P-521 (158 digits, further out of reach) the same two facts are h\* ≈ 9.57518·10⁷⁷ and Cl\[2^∞\] ≅ Z/4 × (Z/2)⁴ (v₂ \= 6).
+
 #image("../figures/fig2_class_number.svg")
 
 #strong[Reading the class numbers.]

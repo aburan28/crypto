@@ -721,15 +721,47 @@ directly from every valid packet-polynomial bundle and composes table semantics
 with `complete_child_family_factorization`. A supplied coordinate adapter
 identifies each typed group/packet restricted assignment with an in-range
 canonical table and mask, including one shared coefficient tuple, exact
-endpoint-record codes, and selected bits. The generic theorem rewrites claimed entries to expected evaluators in
-the complete factored child-family sum, and the conditional fixture theorem
-specializes it using `conditionalPacketBundle_tableSemantics`.
+endpoint-record codes, and selected bits. The generic theorem rewrites claimed
+entries to expected evaluators in the complete factored child-family sum. For
+the conditional fixture, `conditionalPacketChildTableCoordinates` constructs
+the adapter from tuple-zero table indices, an explicit six-incidence record
+equivalence, and a finite sum of selected record-position bits. Transparent
+finite proofs establish all range and alignment fields. The fixture theorem
+specializes the generic result using `conditionalPacketBundle_tableSemantics`
+without an adapter parameter. It now also replaces the arbitrary retained
+`oldTerm` parameter with `RetainedTensorData`: a finite retained-vertex family,
+one joint port type per vertex, a vertex/port equivalence with the complete
+group-incidence fiber, and the actual tensor entry tables. `retainedOldTerm`
+is definitionally their product on the restricted port assignments, so no
+equality to an opaque tensor semantic function is assumed.
 `[pcc:unverified]`
 
-The adapter construction from the native recursive history and the meaning of
-the arbitrary retained `oldTerm` as inherited tensors remain explicit premises.
-No tensor equality, history refinement, or external contraction theorem is
-introduced by this composition. `[pcc:unverified]`
+The native `retained_tensor_certificate` now closes that boundary for the
+conditional fixture without an opaque callback. It rechecks the factorization
+and packing certificates, reconstructs all row/column parent ports in source
+order, independently parses deterministic `PredicateProgram` bytes for
+constant/not/and/or and the production `LessThanBit`/`IntegerAddBit`
+operations, checks shape, one-bit arithmetic words and one-use port coverage,
+and evaluates every little-endian assignment before recomputing the coordinate
+lift. Schema 4 adds source-semantics tags for predicate programs and the native
+two-port equality relation, including optional pins. The mixed fixture carries
+three unary row programs, one unpinned equality column with exact table
+`[1,0,0,1]`, and one unary column program; its twelve values still comprise 48
+degree-four coordinates. Unknown-kind, equality-shape/program, program-port,
+arithmetic-width, entry-value, source-canonicality, lifted-coordinate, and
+source-topology mutations fail. A joint projection binds the unchanged
+463-field packet bundle to a 422-field schema-4 retained suffix containing 252
+program bytes. The 888-field Lean importer checks exact kinds, arities,
+program/table offsets, predicate/equality results, endpoint ownership, source
+canonicality, and source/lift coordinate equality. Its retained vertex/port
+equivalence groups multiple endpoint incidences by checked table ownership, so
+the equality source is evaluated once on its joint two-port assignment before
+constructing `conditionalRetainedTensorData`. The specialized child-family
+theorem therefore has neither coordinate-adapter nor retained-data premises.
+Fourier/product-carry programs, packet source tensors, general equality
+compiler refinement and arbitrary recursive histories remain open, as do
+history refinement and the external contraction theorem.
+`[pcc:unverified]`
 
 The scalar half of that link now has a typed native witness. The standalone
 verifier first reruns `Ring::new` and checks the serialized monic bit pattern

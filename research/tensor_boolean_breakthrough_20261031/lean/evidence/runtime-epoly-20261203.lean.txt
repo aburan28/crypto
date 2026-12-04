@@ -1,0 +1,99 @@
+import ECDLPEPolySetupCost
+
+namespace Factoring.Aux.Ex
+open SB
+
+def runtimeScaledPowerE (a c v : Nat) : Ex :=
+  .mul (.mul (.lit a) (.add (.var v) (.lit 1))) (ECDLP.L72.XpE c)
+
+theorem runtimeScaledPowerE_eval (a c v : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat) :
+    eval σ A (runtimeScaledPowerE a c v) = a*(σ v+1)*(2^σ 11)^c := by
+  simp only [runtimeScaledPowerE, eval, ECDLP.L72.eval_XpE]
+
+theorem runtimeScaledPowerE_bdd (a c v R : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (ha : 1 ≤ a) (hc : 1 ≤ c) (hca : c ≤ a) (hR : 2 ≤ R)
+    (hv : a*(σ v+1)*(2^σ 11)^c ≤ R) :
+    Bdd R σ A (runtimeScaledPowerE a c v) := by
+  have hcoef : a*(σ v+1) ≤ R := (Nat.le_mul_of_pos_right _ (by positivity)).trans hv
+  have hv1 : σ v+1 ≤ R := (Nat.le_mul_of_pos_left _ (by omega)).trans hcoef
+  have haR : a ≤ R := (Nat.le_mul_of_pos_right _ (by positivity)).trans hcoef
+  have old := scaled_pow2_bdd (a*(σ v+1)) c 11 20 R σ A hc
+    (hca.trans (Nat.le_mul_of_pos_right _ (by positivity))) hR hv
+  change Bdd R σ A (.mul (.lit (a*(σ v+1))) (ECDLP.L72.XpE c)) at old
+  apply B_mul
+  · exact B_mul (B_lit haR) (B_add (B_var (by omega)) (B_lit (by omega)) (by simpa [eval] using hv1)) (by simpa [eval] using hcoef)
+  · exact old.2.1
+  · simpa only [eval, ECDLP.L72.eval_XpE] using hv
+end Factoring.Aux.Ex
+
+namespace ECDLP.L72
+open Factoring.Aux Ex ECDLP.L60 ECDLP.L65
+
+def runtimeEPolyE : Ex :=
+  .lett 1 (.var 5) (.lett 2 (.var 6) (.lett 3 (.var 13)
+    (.lett 4 (runtimeScaledPowerE 828 2 318) NetFamily.ePolyE)))
+
+theorem runtimeEPolyE_eval (σ : Nat → Nat) (A : Nat → Nat → Nat) :
+    eval σ A runtimeEPolyE=eval σ A (edgeEPolyFromSetupE (σ 318)) := by
+  let τ := Function.update (Function.update (Function.update σ 1 (σ 5)) 2 (σ 6)) 3 (σ 13)
+  have he : eval τ A (runtimeScaledPowerE 828 2 318)=eval τ A (edgeNodesFromSetupE (σ 318)) := by
+    simp [runtimeScaledPowerE_eval,edgeNodesFromSetupE,eval,eval_XpE,τ]
+  simp only [runtimeEPolyE,edgeEPolyFromSetupE,eval_lett]
+  change eval (Function.update τ 4 (eval τ A (runtimeScaledPowerE 828 2 318))) A NetFamily.ePolyE =
+    eval (Function.update τ 4 (eval τ A (edgeNodesFromSetupE (σ 318)))) A NetFamily.ePolyE
+  rw [he]
+
+theorem runtimeEPolyE_bdd_of_old (V : Nat) (σ : Nat → Nat) (A : Nat → Nat → Nat)
+    (h : Bdd V σ A (edgeEPolyFromSetupE (σ 318))) : Bdd V σ A runtimeEPolyE := by
+  let τ := Function.update (Function.update (Function.update σ 1 (σ 5)) 2 (σ 6)) 3 (σ 13)
+  have hn : Bdd V τ A (edgeNodesFromSetupE (σ 318)) := h.2.2.2.1
+  have hcoef : 828*(σ 318+1)≤V := hn.1
+  have hv : 828*(τ 318+1)*(2^τ 11)^2≤V := by
+    have hh := eval_le_of_Bdd A _ τ hn
+    simpa [edgeNodesFromSetupE,eval,eval_XpE,τ] using hh
+  have he : eval τ A (runtimeScaledPowerE 828 2 318)=eval τ A (edgeNodesFromSetupE (σ 318)) := by
+    simp [runtimeScaledPowerE_eval,edgeNodesFromSetupE,eval,eval_XpE,τ]
+  refine ⟨h.1,h.2.1,h.2.2.1,?_,?_⟩
+  · exact runtimeScaledPowerE_bdd _ _ _ _ τ A (by decide) (by decide) (by decide) (by omega) hv
+  · change Bdd V (Function.update τ 4 (eval τ A (runtimeScaledPowerE 828 2 318))) A NetFamily.ePolyE
+    rw [he]
+    exact h.2.2.2.2
+end ECDLP.L72
+
+namespace TensorBoundaryBounds
+open Factoring.Aux Ex ECDLP.L60 ECDLP.L65 ECDLP.L72 Factoring.Aux.Copied.PLib
+
+theorem edge_runtimeEPolyCmd_spec (st : St) (n r L : Nat)
+    (hr : r≤n) (hL : L≤10*n) (h318 : st.sc 318=r)
+    (h0 : st.sc 0=L) (h5 : st.sc 5=Kb K0u (ellOf L)) (h6 : st.sc 6=Gs K0u (ellOf L))
+    (h11 : st.sc 11=sOf L) (h13 : st.sc 13=(edgeFamily r).mbn K0u (ellOf L) L) :
+    let J := 3*(48+10*n)^8
+    let W := 10000000*(n+1)*(40*n+4)*(1+J)+20*n*J^4
+    let M := 20*n+40*n*J^4*(W+1)+9
+    let R := J+M+10*n+828*(n+1)*(40*n+4)
+    let V := 512*(R+1)^2
+    let res := Cmd.run (comp runtimeEPolyE 16 1000) st
+    res.1.sc 16=(edgeFamily r).ePoly (Kb K0u (ellOf L)) (Gs K0u (ellOf L)) L
+      ((edgeFamily r).mbn K0u (ellOf L) L) ∧
+    (∀ y<1000, y≠16 → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+    res.2≤(64*(V+1)^3)^dp runtimeEPolyE := by
+  intro J W M R V res
+  have hb := edgeEPolyFromSetupE_bdd_uniform n r L hr hL st.sc st.ar h0 h5 h6 h11 h13
+  rw [← h318] at hb
+  have hc := cost_le_of_Bdd st.ar runtimeEPolyE st.sc (runtimeEPolyE_bdd_of_old V _ _ hb)
+  have hs := comp_spec runtimeEPolyE 16 1000 st
+    (by simp [runtimeEPolyE,runtimeScaledPowerE,XpE,pow2,NetFamily.ePolyE,log2E,VB]) (by decide)
+  dsimp only [Wr] at hs
+  obtain ⟨out,c,hrun⟩ : ∃ out c, Cmd.run (comp runtimeEPolyE 16 1000) st=(out,c) := ⟨_,_,Prod.mk.eta.symm⟩
+  rw [hrun] at hs
+  dsimp only at hs
+  have he := hs.1
+  rw [runtimeEPolyE_eval,h318,eval_edgeEPolyFromSetupE r L _ _ _ st.sc st.ar h0 h5 h6 h11 h13] at he
+  dsimp only [res]
+  rw [hrun]
+  exact ⟨he,hs.2.1,hs.2.2.1,hs.2.2.2.trans hc⟩
+
+#print axioms ECDLP.L72.runtimeEPolyE_eval
+#print axioms ECDLP.L72.runtimeEPolyE_bdd_of_old
+#print axioms edge_runtimeEPolyCmd_spec
+end TensorBoundaryBounds

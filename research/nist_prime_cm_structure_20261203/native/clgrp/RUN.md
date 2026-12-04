@@ -65,3 +65,26 @@ credentials); this file is the checkpoint.
 Rows grow like t^2.3 (double-large-prime cycles grow quadratically), so full rank (141718) plus 25%
 excess (~177k) is projected at about 7.1 h (~05:20 UTC). The 12 h runs have ample margin; the
 collection can stop once the LA succeeds, before the 18 h self-stop.
+
+## Final outcome (2026-12-04)
+
+Full rank reached: 6,012,966 relation lines combined (phase 0) into 148,870 relations among the
+141,718 factor-base generators (few-percent excess, no missing generator). Relation collection is
+cheap and parallel; the exact integer linear algebra is the wall.
+
+Structured Gaussian elimination before the determinant does not reach a tractable dense block on this
+lattice: pruning columns fills the surviving rows in (average row weight > 560 at ~72,000 columns,
+down from 141,718), and `exact_det` needs a few-thousand-column block. An independent sparse
+(block-Wiedemann) determinant-mod-p estimate is ~10^16 field operations per prime (≈148,870 relations
+× ≈300 nonzeros, 2n matvecs), of order a core-year to compute h_L exactly — P-384 is a 117-digit
+class-group computation, at the frontier. Exact h was **not** computed; this was the authorised
+single-pod cost measurement, now complete.
+
+All four pods were **deleted** (billing stopped; `desiredStatus` 404 on each id). Relations were not
+exported to durable storage (400 MB; no S3 in this session) but reproduce exactly from the seeds in
+the production table above (seed 20261203, workers 10000..13031). A future full run should be
+re-architected (block Wiedemann mod a prime with CRT, multi-node or GPU), not resumed on one pod.
+
+Best available characterisation without the full LA (`outputs/clgrp_hstar.json`, `gp/clgrp_hstar.gp`):
+analytic GRH estimate h* ≈ 1.09444·10^57 (truncated Euler product), unconditional 2-Sylow Z/8 × Z/4
+(v2 = 5), so odd part ≈ h*/32 ≈ 3.42·10^55.

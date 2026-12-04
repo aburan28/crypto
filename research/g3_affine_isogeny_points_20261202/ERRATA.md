@@ -41,3 +41,27 @@ prime-order curves. (c) For finite fields the `chi_18` criterion is Ritzenthaler
 Prop 2.3; Lachaud-Ritzenthaler-Zykin states it over subfields of C. (d) The complementary-success
 statement sits in the paragraph after Smith's Remark 4. No computed value changed. The
 pinned Lean files and claim `PCC-20261202-e9c501` are unaffected.
+
+## E3 (2026-12-04): corrections after the red-team review
+
+`RED_TEAM.md` (20 findings: 3 blocking, 10 important, 7 minor; a challenge, not a ruling; `[pcc:unverified]`). Corrections
+applied in this change, by finding:
+
+- **R1 scope.** The 75.8% and 0.736 figures hold for irreducible-septic prime-order curves only (about two thirds of prime-order
+  curves). Stated at the top of `README.md`, `COVERAGE.md`, `REPORT_CHI18.md`, `THEORY.md`.
+- **R2 comparison.** The "lift from 18.6% to 75.8%" compared a heuristic expectation for random curves (Smith) with a measured
+  fraction on a different population. Withdrawn.
+- **R3 title.** "constructive 75.8% transfer" retracted; the README is retitled. Nothing constructive was delivered.
+- **R10.** Lean `counts_agree` is a tautology; the header comment of `P1Arithmetic.lean` (comment only, no theorem changed) and
+  `RECEIPT_P1ARITHMETIC.md` say so. It is not evidence that the two curves share `N_2, N_3`.
+- **R15.** Both-twisted is 252/1000 = 25.2%; no usable kernel is 264/1000 = 26.4%. "About 26%" meant the latter.
+- **R17.** Missing `[pcc:unverified]` tags added in `THEORY.md` and `PROTOCOL.md`.
+- **R4, R5, R7, R9, R11 to R14, R16, R18 to R20.** Not edited in place; each stands as stated in `RED_TEAM.md` and is
+  carried by the scope block above. In particular: the census decision rule has no power against fair-coin labels (R4); the
+  label constant `kappa_p` was measured, not only fitted, on eight primes, and has since been tested up to p = 97 by the
+  native Smith control (`FOLLOWUPS.md`) (R5); the census labels at 53 to 97 have no independent replay (R7); Lean theorem
+  `hK` on the census instance is vacuous for odd-order rational points (R9); `P_X = P_J` is necessary, not sufficient, for
+  the target to be the quotient (R11); the exponent sentence mixes an asymptotic exponent with a toy sample and omits
+  the cost of the isogeny on points (R12); the persistence test was stated for p about 10^3 to 10^4 and run at 53 to 97 (R13).
+- The pinned `lean/PROOF_MAP.md` and `lean/RECEIPT.md` still say "no pcc claim binds"; claim `PCC-20261202-e9c501` now
+  binds them (R16). They stay byte-equal because the claim pins them; this entry is the correction.
