@@ -414,6 +414,46 @@ impl PredicateProgram {
         }
     }
 
+    /// Construct the unary relation `port = value` through the production
+    /// less-than-bit operation.  The three arithmetic inputs are fixed bits;
+    /// the sole live port is the checked output word.
+    pub fn unary_less_than_relation(value: bool) -> Self {
+        let (left, right) = if value { (false, true) } else { (true, false) };
+        Self {
+            words: vec![
+                vec![ProgramBit::Constant(left)],
+                vec![ProgramBit::Constant(right)],
+                vec![ProgramBit::Constant(false)],
+                vec![ProgramBit::Port(0)],
+            ],
+            input_words: 3,
+            operation: ValueOperation::LessThanBit,
+            powers: PowerTable::default(),
+            twists: TwistTable::default(),
+            validated: Cached::default(),
+        }
+    }
+
+    /// Construct the unary relation `port = value` through the production
+    /// integer-add-bit operation.  The first output is the live port and the
+    /// fixed second output checks that the carry is zero.
+    pub fn unary_integer_add_relation(value: bool) -> Self {
+        Self {
+            words: vec![
+                vec![ProgramBit::Constant(value)],
+                vec![ProgramBit::Constant(false)],
+                vec![ProgramBit::Constant(false)],
+                vec![ProgramBit::Port(0)],
+                vec![ProgramBit::Constant(false)],
+            ],
+            input_words: 3,
+            operation: ValueOperation::IntegerAddBit,
+            powers: PowerTable::default(),
+            twists: TwistTable::default(),
+            validated: Cached::default(),
+        }
+    }
+
     pub(crate) fn define(
         words: &[Word],
         input_words: usize,
