@@ -1,4 +1,5 @@
 import SimulatorBound
+import SimulatorGame
 
 /-!
 # Self-check for the simulator-bound formalization
@@ -26,3 +27,12 @@ fewer) and runs runtime sanity checks on small instances.
   (fun p => (p.1 * 31 + 7) % 97 == p.2)
 #eval (SimulatorBound.grid (List.range 40) (List.range 97)).countP
   (fun p => (p.1 * 31 + 7) % 97 == p.2) ≤ (1 + 1) * 40
+
+/-!
+# Self-check for the game encoding (Lemma A)
+
+`SimulatorGame.Spec.lemmaA` proves the label invariant for any spec
+satisfying the homomorphism laws. Expected axioms: standard constructive
+plumbing only.
+-/
+#print axioms SimulatorGame.Spec.lemmaA
