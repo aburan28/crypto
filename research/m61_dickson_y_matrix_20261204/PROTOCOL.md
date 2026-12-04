@@ -15,6 +15,24 @@ Pre-run amendment 2 fixes a separate selected-field **supplied-section**
 bridge before its native control is built or run. The F4 search panel
 remains the 13 toy cells and eight toy geometry controls below.
 
+Native provenance correction (2026-12-04, before the second panel): the
+first completed panel used Python to schedule Rust calls and analyze
+their receipts. Repository policy also forbids Python experiment
+harnesses, benchmark drivers, replay tools, and research result
+generation. Preserve that entire first attempt as historical diagnostic
+evidence. The second attempt keeps the exact 13 coordinate inputs,
+order, eight controls, 2 GiB address-space cap, 120/180 s producer wall
+caps, B8-to-B16 gate, independent Rust verifier, and four one-field
+mutations. It uses a source-frozen Rust runner and Rust analyzer. A
+separately copied, immutable verifier qualifier runs before coordinate
+calls, with its hash and outcome in a distinct pre-call manifest;
+build and post-call manifests use distinct names. The Rust producer and
+verifier algorithms are unchanged. Run the second panel once in a new
+empty directory, retain every raw receipt and censor, and do not
+replace the first attempt's evidence or use its timing for a new
+performance claim. A source or cap change after the second attempt
+requires another labelled attempt.
+
 ## 1. Question and prior boundary
 
 For nonsingular `E/Fp: y²=x³−3x+40`, a coordinate target `R=(r,s)`

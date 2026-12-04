@@ -5,8 +5,13 @@ for the Dickson base on public E40 curves. The [frozen and amended
 protocol](PROTOCOL.md) fixes the inputs, caps, native source order and censor
 rules. The [pipeline diagram](figures/pipeline.svg) separates the supplied
 section test from the unresolved parameter search. The selected M61 control
-and toy checks establish algebraic components. The 13-cell coordinate panel
-below gives a negative result for the frozen lifted F4 search under its cap.
+and toy checks establish algebraic components. The source-frozen
+[Rust coordinate panel](reports/run-native-20261204T0338Z/RUN.md) gives
+a negative result for the lifted F4 search under its cap. An earlier
+Python-scheduled panel remains historical diagnostic evidence; its
+experiment path did not satisfy the repository's native rule, so the
+second attempt used unchanged inputs and caps with Rust transport and
+analysis.
 
 ## Exact supplied-section characterization
 
@@ -128,13 +133,43 @@ coordinate-input search nor a certified miss. The repository's F4
 backend requires `p<2³²`, so the planned native search panel uses
 comparable toy fields rather than M61 itself.
 
-## Coordinate search panel and full cost gate
+## Native Rust coordinate panel and full cost gate
 
-The single frozen [local panel](evidence/native_panel_local_20261204T0222Z/panel_summary.json)
+The [Rust panel](evidence/native_panel_rust_20261204T0338Z/panel_summary.json)
+ran the same 13 coordinate cells once. Its separate [Rust
+analyzer](evidence/native_panel_rust_20261204T0338Z/analysis.json)
+verified the build/pre/post manifests, copied immutable verifier
+qualifier, raw process hashes, fixed resource caps and commands, eight
+producer controls, full verifier replay and four one-field mutation
+refusals. It recorded **four complete B4 verdicts, five B8 external
+allocation censors and four B16 gated construction-only censors**.
+The p367/B4 planted and absent cells again recorded 669 lifted input
+terms and 2,181,830,911 and 2,179,827,850 partial F4 row-reduction
+multiplication equivalents. All five B8 producer processes exited
+`-6` near the 2 GiB address-space cap without a coordinate decision;
+their 65.488–106.696 s child walls are local host diagnostics. The
+B16 pair gates stayed shut, and B16 performed construction only.
+
+The new [dated run report](reports/run-native-20261204T0338Z/RUN.md)
+lists every native cell, source/binary hash, verifier receipt and
+censor. Its [Rust-derived chart](figures/native-panel-status.svg)
+separates decisions, external failures and gated constructions; wall
+bars are fractions of the frozen caps and imply no end-to-end speed
+ratio. The native result is a **negative for this tested lifted F4
+implementation**, not a lower bound for compact quartic search. It
+does not supply the complete `B^o(1)` witness-or-miss query needed
+for the `p^(2/5)` four-column ledger.
+
+### Historical Python-scheduled diagnostic panel
+
+The first frozen [local panel](evidence/native_panel_local_20261204T0222Z/panel_summary.json)
 finished its 13 scheduled calls. The [independent analyzer](evidence/native_panel_local_20261204T0222Z/analysis.json)
 reports `verified_with_censors`: four complete coordinate verdicts and
 nine censors. All eight fixed controls, the full independent panel replay,
 both partial B8 pair replays, and four one-field mutation refusals passed.
+Its scheduler and receipt analyzer were Python, so these values are
+retained only as historical diagnostics; the separate Rust panel above
+is the compliant result for this study.
 The mutations changed target x, verdict, x-discriminant, or witness x;
 the verifier rejected each for the intended substantive mismatch.
 
@@ -240,22 +275,25 @@ as native tests in this table.
 
 ## Reproduction and reporting scope
 
-The source-frozen release producer was built from commit `07da0e0bfe`
-and has SHA-256
-`f002de5d0a188515d2deefb2a21da37d885e1053cf67ffe88202d1cde0e634cf`;
-the separate verifier binary SHA-256 is
-`f683356df75c2f4743e16700b975a29ff51a39a8e8918fdce6033fed779e6fd5`.
-The [dated run report](reports/run-20261204T0222Z/RUN.md),
-[raw local panel](evidence/native_panel_local_20261204T0222Z/),
-[experiment export](evidence/native_panel_local_20261204T0222Z/experiment-export.json),
-[analyzer](analyze_receipts.py), [producer](producer/src/main.rs),
-[verifier](verifier/verify.rs), [M61 control](m61_control/README.md),
-and [protocol](PROTOCOL.md) permit independent replay. The panel
-used a shared 5-vCPU host, a 2 GiB `RLIMIT_AS` per producer child,
-120 s B4/B8 and 180 s B16 wall caps. Its release process ran through
-the runner and full independent verifier once; no panel cell was
-rerun after seeing an outcome. The accompanying [plot](figures/search-costs.svg)
-shows exact recorded component counts and distinguishes censored cells.
+The native run's [dated report](reports/run-native-20261204T0338Z/RUN.md),
+[raw panel](evidence/native_panel_rust_20261204T0338Z/),
+[Rust analyzer](native_panel/src/analyzer.rs), [producer](producer/src/main.rs),
+[verifier](verifier/verify.rs), [M61 control](m61_control/README.md), and
+[protocol](PROTOCOL.md) provide the reproducible path. Its source head
+was `7303c37d54`; the Rust runner release binary SHA-256 was
+`48f0aa353f4f0c9ef9d7aa1328ce4ecd08eed778e70088cccddc623b80d740f3`.
+The unchanged producer and copied verifier hashes were
+`f002de5d0a188515d2deefb2a21da37d885e1053cf67ffe88202d1cde0e634cf`
+and `f683356df75c2f4743e16700b975a29ff51a39a8e8918fdce6033fed779e6fd5`.
+The local shared 5-vCPU host, 2 GiB producer `RLIMIT_AS`, 120 s B4/B8
+and 180 s B16 wall caps are in the native receipts. No native cell was
+rerun after seeing an outcome. The [native status plot](figures/native-panel-status.svg)
+shows every complete or censored cell without converting local wall
+time into algorithmic cost. The first [Python-scheduled run
+report](reports/run-20261204T0222Z/RUN.md), [raw panel](evidence/native_panel_local_20261204T0222Z/),
+[export](evidence/native_panel_local_20261204T0222Z/experiment-export.json),
+[analyzer](analyze_receipts.py), and [plot](figures/search-costs.svg)
+remain historical diagnostics with their original hashes and timing.
 
 No new PCC ID is minted. The coordinate-input PCC gate concerns full
 arbitrary-target evaluation and matched-rho cost, which neither a
