@@ -14,8 +14,10 @@ os.environ.setdefault("XDG_CACHE_HOME", str(Path(tempfile.gettempdir()) / "m5-co
 import matplotlib
 
 matplotlib.use("Agg")
+matplotlib.rcParams["svg.hashsalt"] = "m5-controls-20261204T0309Z"
 import matplotlib.pyplot as plt
 import numpy as np
+from PIL import Image
 
 
 HERE = Path(__file__).resolve().parent
@@ -110,7 +112,17 @@ def main():
         fontsize=11,
     )
     fig.savefig(HERE / "control-costs.svg", metadata={"Date": None})
-    fig.savefig(HERE / "control-costs.png", dpi=150, metadata={"Software": "matplotlib"})
+    # Keep the same 150 dpi raster, then encode its presentation colors as an
+    # indexed palette so the reproducible browser copy meets artifact limits.
+    with tempfile.TemporaryDirectory(prefix="m5-control-plot-") as tmp:
+        raw = Path(tmp) / "raw.png"
+        fig.savefig(raw, dpi=150, metadata={"Software": "matplotlib"})
+        with Image.open(raw) as rendered:
+            indexed = rendered.convert("RGB").quantize(
+                colors=256, method=Image.Quantize.FASTOCTREE
+            )
+            indexed.save(HERE / "control-costs.png", optimize=True,
+                         dpi=(150, 150))
     plt.close(fig)
     svg = HERE / "control-costs.svg"
     svg.write_text("\n".join(line.rstrip() for line in svg.read_text().splitlines()) + "\n")
