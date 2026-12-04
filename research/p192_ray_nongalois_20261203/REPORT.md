@@ -16,10 +16,11 @@ for less than the reference expected rho work
    exact evaluator to a plain evaluator;
 3. a **coset Burnside lemma** giving the exact criterion for when a cover of
    the curve admits a total canonical F_p-rational point selector, together
-   with the classification of the cyclic cases, an explicit **A_4-twist
-   construction resolving the V_4 constructibility gate positively** (a
-   total selector with non-cyclic geometric monodromy, with closed form), and
-   bounded P-192 screens of both resulting observable families;
+   with the classification of the cyclic cases, explicit constructions
+   resolving the non-cyclic census gates positively (an **A_4 twist** on the
+   `F_{p^3}` norm-one torus and a **Dickson/dihedral family** on the
+   `F_{p^2}` norm-one torus, both with closed forms), and bounded P-192
+   screens of all three resulting observable families;
 4. finite controls, and a combinatorial census of the non-cyclic "total
    coset" structures that the theory leaves open.
 
@@ -387,6 +388,86 @@ The `D_10`, `D_14`, `F_21` census entries remain unconstructed; the ratio
 pattern above (norm-trivial classes in the relevant square-class module over
 the constant extension) is the template to try first.
 
+### The dihedral/Dickson twist: the F_{p^2} torus (Lucas/XTR traces)
+
+The degree-`n` dihedral census structures are realized by the **Dickson
+covers**. Let `D_n` be the Dickson polynomial (`D_n(w + w^{-1}) = w^n +
+w^{-n}`; `D_n(u) = 2 T_n(u/2)`; recurrence `D_0 = 2, D_1 = u, D_{k+1} = u
+D_k - D_{k-1}`), take `h in F_p(E)` and consider the cover
+
+`D_n(u) = h(P)`, `n` odd,
+
+whose generic fiber is the `n` letters `u_j = v zeta^j + v^{-1} zeta^{-j}`
+with `v^n = X`, `X = (h + sqrt(h^2-4))/2`, `N_{F_{p^2}/F_p}(X) = 1`.
+Arithmetic Frobenius acts on the letters by **`j |-> -p j (mod n)`**: fixed
+letters satisfy `(p+1) j = 0`. In the split case (`h^2-4` a square) the
+action is `j |-> p j` with fixed letters `(p-1) j = 0`. Hence the fiber above
+a rational point has exactly one `F_p`-point iff `gcd(n, p^2-1) = 1` — which
+is exactly the **classical Dickson permutation criterion**
+([Lidl–Niederreiter, *Finite Fields*, §7](https://www.cambridge.org/core/books/finite-fields/contents/):
+`D_n(x,1)` permutes `F_p` iff `gcd(n, p^2-1) = 1`). The cover-theoretic
+derivation and the classical value-set theorem agree; the ECDLP framing is
+the new part. [pcc:unverified]
+
+**Closed-form selector.** In the nonsplit case, `v = X^{n^{-1} mod (p+1)}`
+is the unique `n`-th root on the norm-one torus of `F_{p^2}` (order `p+1`),
+and the selected point is
+
+`u*(P) = v + v^p = Tr_{F_{p^2}/F_p}(v)`,
+
+the **Lucas/XTR trace** of the torus-power root. In the split case
+(`h^2-4` a square, `X in F_p`), `w = X^{n^{-1} mod (p-1)}` and
+`u* = w + w^{-1}`. Cost: one `F_{p^2}` exponentiation; the two cases are
+decided by one quadratic-character test. [pcc:unverified]
+
+**Controls (chebyshev_torus_screen.py, frozen in
+CHEBYSHEV_TORUS_RESULTS.json).** The gcd root-counter is self-tested against
+brute force at `p = 19` for `n in {3,5,7}` (all values agree). Toy `p = 19`
+(order-13 curves) and `p = 23` (orders 19, 29): for valid `n = 7`
+(`gcd(7, p^2-1) = 1`) the root count of `D_7(u) - x(P)` is **exactly one at
+every rational point** (12/12, 10+2 degenerate, 28/28, 14+4 degenerate);
+the closed form reproduces that root with `D_n(u*) = h(P)` asserted. The
+negative controls sit exactly at the predicted boundary: `n = 5` at `p = 19`
+(`gcd(5, p+1) = 5`): split-case points still have one root (`gcd(5, p-1) =
+1`) and nonsplit points have none; `n = 2`: roots 0 or 2. On P-192, 23 odd
+degrees `n <= 99` are valid (`7, 11, 13, 19, 23, ...`; the excluded ones are
+multiples of `3, 5, 17` — the odd factors of `p+1 = 2^64 (2^128 - 1)`); for
+`n in {7, 11, 13}` and `h in {x, x - x(G), y}`, **all 48 mark/`h` checks
+have exactly one root** (22 split, 26 nonsplit; closed form asserted), and
+the negative controls `n = 3, 5` reproduce the partial histograms
+(`{1:6, 3:2, 0:8}` and `{1:6, 0:8, 5:2}`) at the 16 marks.
+[pcc:unverified]
+
+**P-192 screen.** `chi_p(u*(P) - c_0)` for `n in {7,11,13}`,
+`h in {x, x-x(G), y}`, `c_0 in {0,1,2,x(G)}`, plus `chi_{p^2}(v - c)` rows
+(computed as `chi_p(N_{F_{p^2}/F_p}(v - c))`): 36 rows, **no exact row**
+(best 14/16 at `n=13, h=y, c_0=0`, earliest mismatch at `d = 2`). Seeded
+256-point panels: 122–125 of 256 — compatible with an unbiased feature.
+[pcc:unverified]
+
+### Unification: the three tori
+
+The three total-selector families constructed in this report are power maps
+on the three smallest algebraic tori:
+
+| torus | order | cover family | census structures | valid `n` |
+|---|---|---|---|---|
+| `T_1 = F_p^*` | `p-1` | Kummer `z^n = h` | cyclic `C_n` | `gcd(n, p-1) = 1` |
+| `T_2 = norm-one in F_{p^2}` | `p+1` | Dickson `D_n(u) = h` | dihedral `D_{2n}` | `gcd(n, p+1) = 1` (split case needs `gcd(n, p-1) = 1`) |
+| `T_3 = norm-one in F_{p^3}` | `p^2+p+1` | the `A_4` twist (`n = 2`) | `V_4 in A_4` | `gcd(n, p^2+p+1) = 1` |
+
+The observables are the **traces** of the selected torus elements — for
+`T_2` these are the Lucas/XTR traces of torus-based cryptography
+([Lenstra–Verheul, XTR](https://doi.org/10.1007/3-540-45539-6_32);
+[Rubin–Silverberg, Torus-Based Cryptography](https://doi.org/10.1007/978-3-540-30580-4_15)).
+On P-192 the `T_1` and `T_2` valid-degree lists are complementary: every odd
+`n <= 99` is valid for at least one of them (`T_1` misses only `n = 59`,
+which `T_2` covers since `59` does not divide `p+1`). Whether all 21 census
+total-coset structures at degree `<= 7` arise from torus power maps for
+suitable `p` is a natural conjecture; the `k = 1, 2, 3` evidence above
+supports it, and no non-torus total selector is known.
+[pcc:unverified]
+
 **Derangement census (context for partial selectors).** For all 460
 transitive groups of degrees 2 through 12 (301 at degree 12), the derangement
 fraction is at least `1/d` (empirical; equality is common) and at least
@@ -412,11 +493,11 @@ default type face the confinement gate above. [pcc:unverified]
    covered. The toy exactness artifact (16/16 at `F_11`, order 17,
    c-dependent) shows exactness is reachable in this family at small scale
    and therefore worth a bias search at structured parameters.
-3. **Non-cyclic total cosets beyond V_4.** The `D_10`, `D_14`, `F_21` census
-   entries remain unconstructed; the ratio/norm-trivial pattern of the
-   A_4-twist is the template (norm-trivial classes in the square-class
-   module over the relevant constant extension, with the descent closing
-   exactly).
+3. **The torus conjecture.** The `k = 1, 2, 3` torus families realize the
+   cyclic, dihedral, and `V_4`-in-`A_4` census structures. Whether all 21
+   census total-coset structures at degree `<= 7` arise as torus power maps
+   (possibly on `T_k` with `k > 3`, or composites) for suitable `p` is open;
+   no non-torus total selector is known.
 4. **Confinement.** A cover whose failure set is confined to one doubling
    cycle (one sign class) yields an exact default-selector evaluator; no
    candidate is known, and the canonical `n | (p-1)` families fail it at
@@ -435,16 +516,18 @@ From this directory:
 
 ```sh
 python3 twisted_kummer_screen.py > TWISTED_KUMMER_RESULTS.json
-sage toy_controls.sage            # writes TOY_CONTROLS_RESULTS.json
-python3 a4_selector_screen.py     # writes A4_SELECTOR_RESULTS.json
+sage toy_controls.sage             # writes TOY_CONTROLS_RESULTS.json
+python3 a4_selector_screen.py      # writes A4_SELECTOR_RESULTS.json
+python3 chebyshev_torus_screen.py  # writes CHEBYSHEV_TORUS_RESULTS.json
 ```
 
 `twisted_kummer_screen.py` needs python3 >= 3.8 and sympy; it is
 deterministic (seed 20261203 for the panels). `toy_controls.sage` needs Sage
-with the transitive-groups database (GAP). `a4_selector_screen.py` is pure
-python3 (no dependencies) and deterministic (seed 20261203 for the panels).
-All three completed on this host (2026-12-03): the twisted-Kummer screen in
-16 s wall, the Sage controls in 13 s wall, the A_4 selector script in 15 s
+with the transitive-groups database (GAP). `a4_selector_screen.py` and
+`chebyshev_torus_screen.py` are pure python3 (no dependencies) and
+deterministic (seed 20261203 for the panels). All four completed on this
+host (2026-12-03): the twisted-Kummer screen in 16 s, the Sage controls in
+13 s, the A_4 selector script in 15 s, the Dickson/torus script in 19 s
 wall. Hashes are recorded in `RESULTS_HASHES.txt`. The scalar `d` appears
 only in the verification labels; every evaluator receives point coordinates
 only. [pcc:unverified]
