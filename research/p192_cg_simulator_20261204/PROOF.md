@@ -206,3 +206,31 @@ noise), and success crosses to near-certainty at a constant multiple of
 `sqrt N` (here `B ~ 8 sqrt N`), as the birthday form requires. The
 measured constant below the bound reflects the walk's efficiency, not a
 loophole: the theorem is an upper bound. [pcc:unverified]
+
+## 8. Lean formalization of the counting core (this round)
+
+The probabilistic core of the theorem — Lemmas C and D plus the final
+inequality — is formalized in core Lean 4 with **zero dependencies**
+(`lean/SimulatorBound.lean`, `lean/SimCheck.lean`, buildable offline via
+`lake build`):
+
+- `simulator_bound`: with `hbad : ∀ ω ∈ Ωs, Us.countP (bad ω) ≤ K` (Lemma
+  D's fiber bound) and `hsucc` (Lemma C: success implies a coincidence or
+  a blind match of the coin-measurable output), the success count over
+  the full (coins x scalars) grid obeys
+  `#succ ≤ (K + 1) * |Ωs|`;
+- `probability_corollary`: the natural-division probability form
+  `#succ / (|Ωs| * |Us|) ≤ (K + 1) / |Us|`;
+- supporting column bounds `countP_bad_grid_le`, `countP_out_grid_le`
+  (the graph-of-function bound uses `Us.Nodup`).
+
+The model-specific content (Lemma A's label invariant, Lemma B's token
+structure, and the coupling of Lemma C) is stated as the hypotheses
+`hbad`/`hsucc`, with the mapping to this document in the file header —
+the Lean layer proves the bound for **any** game satisfying them. The
+axiom audit (`#print axioms` in SimCheck.lean) shows only `propext` and
+`Quot.sound`: the proof is constructive. Runtime checks include the
+tight instance (3 successes against the bound `(0+1)·3`). A mathlib
+build was not available on this host, which is why the formalization is
+dependency-free; porting to mathlib's `Finset`/`ZMod` would be
+mechanical. [pcc:unverified]
