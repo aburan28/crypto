@@ -1191,6 +1191,15 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let result = match args.get(1).map(String::as_str) {
         Some("--self-check") if args.len() == 2 => qualifier_self_check().map(|_| 0),
+        Some("--source-check") if args.len() == 2 => {
+            let current = std::env::current_dir().map_err(|e| e.to_string());
+            current.and_then(|current| {
+                let repo = PathBuf::from(git(&current, &["rev-parse", "--show-toplevel"])?.trim());
+                let (head, sources) = source_custody(&repo)?;
+                println!("SOURCE_CHECK_OK head={head} files={}", sources.len());
+                Ok(0)
+            })
+        }
         Some("--qualify-case") => qualify_case(&args),
         _ => run(&args),
     };
