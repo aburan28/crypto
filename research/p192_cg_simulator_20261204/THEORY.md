@@ -148,3 +148,43 @@ edges by direct check).
    absolute constant ~5 sqrt(r) reflects the doubling-based walk, not an
    optimized rho; the plain-vs-mixed comparison at identical walk
    structure is the controlled measurement.) [pcc:unverified]
+
+## 7. The lambda-density law and the no-gain sweep (this round)
+
+Two follow-up measurements (`lambda_density.sage`, frozen in
+LAMBDA_DENSITY_RESULTS.json; sampling random closed walks needs only
+graph combinatorics and the per-edge scalars — `lambda` is a product of
+`mu`'s, no point operations).
+
+**Lambda density.** Four real classes (p = 61/149/383/907, r =
+61/151/353/967, 3-5 curves, degrees 3-7):
+
+- the subgroup `H = <` loop scalars `>` is **`F_r^x` in all four
+  instances** (index 1) — the refutation's reach is total: with
+  sufficiently long walks the loop scan covers every candidate;
+- the **single-walk** lambda-coverage grows only **polynomially** in the
+  walk length: products are order-independent (`F_r^x` abelian), so
+  distinct lambdas are capped by distinct closed edge-multisets —
+  measured coverage at length 10: 100% (p = 61, 5 curves, 21 edges),
+  4.0% (p = 149), 1.1% (p = 383, single degree 5, bipartite parity
+  zeros at odd lengths), 12.2% (p = 907). Full coverage comes from
+  **products of observed lambdas** (which generate `H`), costing
+  `O(r)` move-sequences — the scan stays linear in `r` moves, free in
+  the uncounted model, and subsumed by the pair bound when counted.
+  [pcc:unverified]
+
+**No-gain sweep** (30 trials per point, median totals, r = 61):
+
+| move probability | total | group ops | moves |
+|---|---|---|---|
+| 0.00 | 26 | 26 | 0 |
+| 0.25 | 28 | 21 | 8 |
+| 0.50 | 35 | 20 | 16 |
+| 0.75 | 27 | 7 | 19 |
+| 1.00 | 34 | **0** | 34 |
+
+No mixture beats the plain walk, and the pure-move endpoint
+(**zero group operations**) still pays the full birthday in total
+calls — the corrected lemma's accounting is exactly right: class moves
+are interchangeable with group operations as birthday steps, never
+better. [pcc:unverified]

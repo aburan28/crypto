@@ -19,5 +19,11 @@ action.  Outcome (all [pcc:unverified], see THEORY.md):
   with the non-Galois selector lane's closed classification
   (research/p192_ray_nongalois_20261203/).
 
-Reproduction: `sage toy_simulator.sage` (4 s, writes
-SIMULATOR_TOY_RESULTS.json).  Hashes in RESULTS_HASHES.txt.
+Follow-up round: the lambda-density law (H = F_r^x on all four tested
+classes; single-walk coverage grows polynomially in walk length; full
+coverage via products at O(r) move-sequences) and the no-gain sweep (no
+move probability beats the plain-walk total; the pure-move endpoint pays
+the full birthday with zero group operations).  See THEORY.md section 7.
+
+Reproduction: `sage toy_simulator.sage` (4 s) and `sage lambda_density.sage`
+(7 s).  Hashes in RESULTS_HASHES.txt.
