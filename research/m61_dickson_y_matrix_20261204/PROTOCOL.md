@@ -5,6 +5,11 @@ Date: 2026-12-04 UTC. Draft PR #6731 targets main after result PR
 this study. Public E40-family toy curves only; no PCC ID, full ECDLP
 solver or matched-rho speed claim is proposed.
 
+Pre-run amendment 1 (2026-12-04): add an exact coefficient-only
+opposite-ordinate guard and two `y=0` edge controls. No producer source
+was frozen and no scientific panel had run when these were added; retain
+the original protocol commit in history.
+
 ## 1. Question and prior boundary
 
 For nonsingular `E/Fp: y²=x³−3x+40`, a coordinate target `R=(r,s)`, and a
@@ -84,6 +89,39 @@ quotient element `X=D_k(M_y²−40I)` and its multiplication matrix
 For a split `H`, this is the distinct-x-column guard; it uses
 `O(log B)` fixed-width quotient multiplications without an inverse.
 
+There is also a constant-degree **early guard**. Write
+`H(y)=A(y²)+y C(y²)`, with `A(t)=t²+h2 t+h0`, `C(t)=h3 t+h1`, and define
+`G=Res_t(A,C)=h1²−h1 h2 h3+h0 h3²`.
+For the four roots `y_i`, this also equals
+`−∏_{i<j}(y_i+y_j)`.
+Under `U=V=0` and the stated prime/target contracts, `G=0` exactly
+when two distinct rational y roots are opposites, hence their recovered
+x-columns coincide. A common root `t=0` would give `h0=h1=0` and a
+repeated zero root of `H`, contrary to `V=0`; a nonsquare common `t`
+would make `H` nonsplit. Evaluate `G` in five Fp multiplications and
+two additions/subtractions, but still run the independently computed
+`X` discriminant and point replay. This guard cheaply rejects a
+supplied triple; it does not find triples or certify a coordinate miss.
+
+An even shorter section-side check is
+`A_sec(−v)=a v²−b v+c=(r+v)(a(v−r)+s−b)` for
+`A_sec(x)=a x²+b x+c`. A distinct opposite-ordinate pair in the
+same x-column forces `x=−v` by subtracting its two section equations,
+so it forces `A_sec(−v)=0`. Conversely, when this value is zero,
+`F=(x+v)(a x+b−a v+y)` has a vertical component. Its two fibre
+ordinates must survive in split-squarefree `H`: if they are nonrational,
+`V` fails; if they coincide at `y=0`, the resultant has a repeated zero
+root after the target root is removed, so `V` fails; if one equals the
+removed `−s`, `U` would force the target x into the base. Thus, under
+the full `U=V=0` and target-outside-base contracts, `A_sec(−v)=0`
+is equivalent to `G=0` and the x-discriminant vanishing. Evaluate it
+as `v(a v−b)+c` in two Fp multiplications and two additions/subtractions.
+The factor `r+v=0` is itself impossible under `U=0` and
+`D_B(r)≠0`: the vertical target fibre leaves `y=s` in `H`, failing
+`U`. Thus the equivalent **bilinear guard** on a valid matrix solution
+is `s−b+a(v−r)≠0`, evaluated with one Fp multiplication.
+This is a supplied-section guard only, not a parameter-search method.
+
 As an independent x-recovery check, put `d=y+b`, `e=c+v y` and use
 the x-pseudo-remainder identity (valid also when `a=0`)
 
@@ -111,11 +149,13 @@ Freeze these independent geometry controls before any solver run:
 
 | Control | Exact input | Required outcome |
 | --- | --- | --- |
-| planted p8191/B8 | `R=(5653,7768)`, `(a,b,c,v)=(1557,1926,6294,7501)`, `H=y⁴−2608y³+2931y²−367y+3182` | `U=V=0`, `k=11`, Dickson and subresultant x maps agree, x-discriminant `388`, four distinct columns and point-sum replay |
-| duplicate-column p8191/B8 | `R=(7334,6051)`, `(a,b,c,v)=(4646,3550,1934,6154)`, `H=y⁴−1898y³+1234y²−732y+2371` | `U=V=0` but x-discriminant `0`; x sequence `(1594,2037,1294,2037)`; exact distinct-four-column truth is absent |
+| planted p8191/B8 | `R=(5653,7768)`, `(a,b,c,v)=(1557,1926,6294,7501)`, `H=y⁴−2608y³+2931y²−367y+3182` | `U=V=0`, `G=2121`, `A_sec(−v)=2301`, `k=11`, Dickson and subresultant x maps agree, x-discriminant `388`, four distinct columns and point-sum replay |
+| duplicate-column p8191/B8 | `R=(7334,6051)`, `(a,b,c,v)=(4646,3550,1934,6154)`, `H=y⁴−1898y³+1234y²−732y+2371` | `U=V=0`, `G=A_sec(−v)=0`, x-discriminant `0`; x sequence `(1594,2037,1294,2037)`; exact distinct-four-column truth is absent |
 | nonrational fibre p8191/B8 | `R=(5653,7768)`, section `(a,b,c,v)=(1,7871,877,976)` at `y=1614` | raw resultant vanishes through a quadratic x pair, but its y root is repeated; reject via split-squarefree check, never count it as a witness |
 | noninvertible subresultant p8191/B8 | `R=(5653,7768)`, `(a,b,c,v)=(1,945,5296,16)`, `H=y⁴+3211y³−741y²+2126y+3170` | `H` splits with roots `{202,423,1819,2536}` but `gcd(L,H)=y−423`; refuse x-map inversion. This section meets `y=−s` at another point and need not satisfy `U=0` |
 | prime-class counterexample p47/B4 | `u=44`, `y=15` or `32`; rational x preimages `9,18,20` have D4 values `35,0,12` | y-only base test overaccepts x=9 and 20; refuse the `p≡7 (mod 12)` shortcut outside its domain |
+| zero-ordinate planted p31/B8 | `R=(14,13)`, `(a,b,c,v)=(12,2,29,2)`, `H=y⁴+6y³+12y²−8y` | split squarefree roots `{0,6,7,12}`, `U=V=0`, `G=20`, `A_sec(−v)=11`, distinct x and point-sum replay; a direct `Res(H(y),H(−y))` vanishes because `y=0` and would wrongly reject it |
+| zero-ordinate duplicate p31/B8 | `R=(25,11)`, `(a,b,c,v)=(26,5,23,20)`, `H=y⁴−7y³−5y²+4y` | split squarefree roots `{0,6,7,25}`, `U=V=0`, `G=A_sec(−v)=0`, duplicate x rejected; direct opposite-polynomial resultant vanishes here too |
 
 The p8191/B8 duplicate-column target is a **new absent-target control**
 in addition to the inherited panel. Re-evaluate all listed coordinates
@@ -138,7 +178,7 @@ are coordinates only; no planted leaves, scalar or answer flag reaches
 the producer. The additional duplicate-column target is checked by
 the independent truth enumerator and by the supplied-triple guard.
 
-The producer must first pass all five fixed geometry controls above.
+The producer must first pass all seven fixed geometry controls above.
 Then run p367/B4 planted+miss, the p8191/B4 and p131071/B4 geometric
 refusals, p8191 and p131071 B8 planted+miss and
 the p8191 legacy control. Run a prime's B16 **search** pair only if
@@ -167,7 +207,7 @@ and their source hashes **before** any new scientific panel run. Derive
 the producer's `J` from the resultant formula; the verifier computes
 the determinant of multiplication by `F` in the cubic quotient
 `Fp[y][x]/(x³−3x+40−y²)` as an independent polynomial route. The
-given-triple arm evaluates `H,U,V,X` and the x-discriminant by
+given-triple arm evaluates `H,U,V,G,X` and the x-discriminant by
 fixed-width quotient arithmetic, counting Fp additions,
 multiplications, inversions and exponentiation steps, including failed
 split/guard tests. The separate verifier reconstructs the subresultant
