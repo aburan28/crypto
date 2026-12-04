@@ -2,6 +2,7 @@
 """Figures for the bwiedemann F5 report. All values [pcc:unverified].
 Reads ../analysis.json and ../raw.jsonl. Deterministic (fixed hashsalt).
 PNGs kept < 64 KiB at dpi=110."""
+import gzip
 import json
 import os
 import statistics as st
@@ -14,7 +15,7 @@ import matplotlib.pyplot as plt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 A = json.load(open(os.path.join(HERE, "..", "analysis.json")))
-ROWS = [json.loads(l) for l in open(os.path.join(HERE, "..", "raw.jsonl")) if '"schema"' not in l and l.strip()]
+ROWS = [json.loads(l) for l in gzip.open(os.path.join(HERE, "..", "raw.jsonl.gz"), "rt") if '"schema"' not in l and l.strip()]
 
 GREY = "#6b7280"
 RED = "#dc2626"
