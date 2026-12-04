@@ -14,6 +14,7 @@ outside these models.
 - [Toy-curve output](evidence/replay.txt)
 - [Rust interval-hint decoder](rust-decoder/README.md)
 - [Rust rational-height and exact norm-lattice controls](rational-height-rust/README.md)
+- [Independent stage-two integer replay](stage-two-report-replay/README.md)
 
 The Rust companion implements exact two-dimensional lattice decoding with
 false interval hints, bounded retries, and retained work counters. Its tests
@@ -67,6 +68,31 @@ invariant factors and necessary coefficient-rank bounds. These are scoped
 absence and module results, with no general solving-degree or speedup claim.
 [pcc:unverified]
 
+The all-stage refinement permits mixed ideal powers and arbitrary balanced
+homogeneous grades at a common height. Nonzero paired resultants require
+H^8<p. For the entire strict family in one balanced grade, finite affine
+support requires H^8<1296p. Under the stated fixed-base, full-rank sequential
+three-leaf policy, either condition forces at least square-root expected
+target work. This does not cover mixed grades, extra equations, or extraction
+from a positive-dimensional ideal using separate integer bounds.
+[pcc:unverified]
+
+The stage-two Rust solver implements the actual 25-column grade-(4,4)
+component of (p,F)^2. It verifies returned reduced-basis rows and modular
+witnesses for both resultant projections before complete bounded-grid
+extraction. Its original 48-case corpus is currently running from a copied
+executable with frozen source hashes; no final corpus outcome is claimed.
+The separate squared-certificate positive control exercises the verifier.
+Neither the reduction search nor the pair search enumerates all possible
+strict certificates. [pcc:unverified]
+
+A weighted Sylvester audit for unequal numerator and denominator boxes gives
+AB<p^(1/3) for genuine pairs, with an explicit exceptional-target caveat in
+the denominator-dominant branch. This weaker condition leaves an open range
+above the square-root collection threshold AB=p^(1/4). Reversing coordinates
+can introduce spurious axis factors; removing them does not provide the
+missing symmetric inequality in the audited case. [pcc:unverified]
+
 ## Reproduction
 
 From this directory, run:
@@ -78,6 +104,7 @@ From this directory, run:
     (cd rational-height-rust && cargo run --release --bin centered-domain-audit)
     (cd rational-height-rust && cargo run --release --bin sequential-split-audit)
     (cd rational-height-rust && cargo run --release --bin shifted-module-audit)
+    (cd rational-height-rust && cargo run --release --bin stage-two-audit)
 
 The historical reference replay is also retained:
 
