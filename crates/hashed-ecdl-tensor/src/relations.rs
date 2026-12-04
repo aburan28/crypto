@@ -40,6 +40,15 @@ pub enum Relation {
     /// The same x-only relation with a hashed x-coordinate factor base
     /// `H(x) = alpha*x + beta mod s < tau`.
     XOnlyHash,
+    /// Semaev S3 with all three abscissae free and small: the universal
+    /// three-term relation `P1 + P2 + P3 = O`. This is the object for which
+    /// the separator-rank bound gives `tw >= b/3`.
+    S3Universal,
+    /// Chained S3 with three blocks: a four-term small-x relation (sparse S5
+    /// with the target). Tests whether chaining grows the width with m.
+    ChainedS4SmallX,
+    /// Chained S3 with four blocks: a five-term small-x relation.
+    ChainedS5SmallX,
     /// The x-only relation with the auxiliary difference point also drawn
     /// from the small-x factor base (a three-term small-x relation).
     XOnlySmallD,
@@ -47,13 +56,16 @@ pub enum Relation {
 
 impl Relation {
     /// Every relation, in report order.
-    pub const ALL: [Relation; 7] = [
+    pub const ALL: [Relation; 10] = [
         Relation::GroupLawHash,
         Relation::GroupLawSmallX,
         Relation::SemaevS3SmallX,
         Relation::ChainedS3SmallX,
         Relation::XOnlySmallX,
         Relation::XOnlyHash,
+        Relation::S3Universal,
+        Relation::ChainedS4SmallX,
+        Relation::ChainedS5SmallX,
         Relation::XOnlySmallD,
     ];
 
@@ -66,6 +78,9 @@ impl Relation {
             Self::ChainedS3SmallX => "chained-s3-smallx",
             Self::XOnlySmallX => "xonly-smallx",
             Self::XOnlyHash => "xonly-hash",
+            Self::S3Universal => "s3-universal",
+            Self::ChainedS4SmallX => "chained-s4-smallx",
+            Self::ChainedS5SmallX => "chained-s5-smallx",
             Self::XOnlySmallD => "xonly-smalld",
         }
     }
@@ -78,7 +93,9 @@ impl Relation {
     /// Number of factor-base summands.
     pub fn slots(self) -> usize {
         match self {
-            Self::ChainedS3SmallX => 3,
+            Self::ChainedS3SmallX | Self::S3Universal => 3,
+            Self::ChainedS4SmallX => 4,
+            Self::ChainedS5SmallX => 5,
             _ => 2,
         }
     }
@@ -357,6 +374,57 @@ fn xonly_small(
     encoder.finish(meter)
 }
 
+/// Semaev S3 with all three abscissae free and small: the universal
+/// three-term relation `P1 + P2 + P3 = O` over the small-x factor base.
+/// Chained S3 with `blocks` blocks: `blocks + 1` small abscissae and
+/// `blocks - 1` free intermediate buses. Relation: the first block ties
+/// `x1 + x2 = t1`, each later block consumes one more small x, and the last
+/// block is tied to the target.
+pub fn chained_blocks(
+    curve: &Curve,
+    low_bits: usize,
+    target: &Point,
+    multiplier: Multiplier,
+    blocks: usize,
+    meter: &mut Meter,
+) -> Result<Network> {
+    let width = curve.modulus().bits() as usize;
+    let target_x = Encoder::constant(width, affine_x(target)?)?;
+    let mut encoder = Encoder::new();
+    encoder.set_multiplier(multiplier);
+    let mut xs = Vec::with_capacity(blocks + 1);
+    for _ in 0..=blocks {
+        xs.push(encoder.input_small_x(curve, low_bits, meter)?);
+    }
+    let mut ts = Vec::with_capacity(blocks.saturating_sub(1));
+    for _ in 0..blocks.saturating_sub(1) {
+        ts.push(encoder.input_word(width, meter)?);
+    }
+    encoder.semaev_s3_zero(curve, &xs[0], &xs[1], &ts[0], meter)?;
+    for i in 1..blocks.saturating_sub(1) {
+        encoder.semaev_s3_zero(curve, &ts[i - 1], &xs[i + 1], &ts[i], meter)?;
+    }
+    encoder.semaev_s3_zero(curve, &ts[blocks - 2], &xs[blocks], &target_x, meter)?;
+    encoder.finish(meter)
+}
+
+/// Semaev S3 with all three abscissae free and small (the universal
+/// three-term relation `P1 + P2 + P3 = O`).
+pub fn semaev_s3_universal(
+    curve: &Curve,
+    low_bits: usize,
+    multiplier: Multiplier,
+    meter: &mut Meter,
+) -> Result<Network> {
+    let mut encoder = Encoder::new();
+    encoder.set_multiplier(multiplier);
+    let x1 = encoder.input_small_x(curve, low_bits, meter)?;
+    let x2 = encoder.input_small_x(curve, low_bits, meter)?;
+    let x3 = encoder.input_small_x(curve, low_bits, meter)?;
+    encoder.semaev_s3_zero(curve, &x1, &x2, &x3, meter)?;
+    encoder.finish(meter)
+}
+
 /// Build the named relation. `bases` is used by `GroupLawHash` only.
 pub fn build(
     relation: Relation,
@@ -375,6 +443,9 @@ pub fn build(
         Relation::ChainedS3SmallX => chained_s3_small_x(curve, low_bits, target, multiplier, meter),
         Relation::XOnlySmallX => xonly_small_x(curve, low_bits, target, multiplier, meter),
         Relation::XOnlyHash => xonly_hash(curve, target, multiplier, meter),
+        Relation::S3Universal => semaev_s3_universal(curve, low_bits, multiplier, meter),
+        Relation::ChainedS4SmallX => chained_blocks(curve, low_bits, target, multiplier, 3, meter),
+        Relation::ChainedS5SmallX => chained_blocks(curve, low_bits, target, multiplier, 4, meter),
         Relation::XOnlySmallD => xonly_small_d(curve, low_bits, target, multiplier, meter),
     }
 }
