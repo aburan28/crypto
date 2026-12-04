@@ -436,3 +436,55 @@ copied immutable qualifier, matrices, inverse and containment witnesses,
 all empty lists, and named work/storage counters. BigInt internals,
 allocator work, and comparison instructions remain outside a complete
 machine-cost ledger. [pcc:unverified]
+
+## Actual stage-two bounded-root solver
+
+The `stage-two-audit` binary uses the 25-column integral component
+((p,F)^2)_(4,4), with every column scaled by H^8. It runs exact rational
+LLL with at most 2000 passes, independently verifies the unimodular
+transform and reducedness, and checks each accepted row by integral
+module reduction and the strict bound H^8*l1<p^2. The LLL implementation
+admits up to 32 rows; the unchanged column and pass safety bounds remain
+64 and 100000. The audit's 2000-pass budget is smaller. [pcc:unverified]
+
+For each candidate pair, a nonzero modular Sylvester determinant at an
+evaluation point witnesses a nonzero integer resultant polynomial. Generic
+eliminated degrees determine the matrix dimensions even when the leading
+coefficient vanishes at the evaluation point. The fixed probes use auxiliary
+primes 97,103,107 (excluding the curve prime) and points 0..32. Both
+opposite projections must be witnessed before extraction. A zero modular
+probe is inconclusive; it is never an absence or dimension certificate.
+At most 64 pairs are tested. [pcc:unverified]
+
+After a witnessed finite pair, the solver visits the full primitive fraction
+grid, checks every accepted polynomial exactly, checks S3 modulo p, and
+verifies actual oriented subgroup point sums. The evaluator independently
+enumerates coordinate truth and requires equality of the complete ordered
+pair sets whenever a finite pair was witnessed. Setup, target construction,
+truth evaluation, witness replay, integer operations, LLL work, copies and
+storage are retained separately. BigInt internals and allocator/comparison
+work remain outside a complete machine-cost ledger. [pcc:unverified]
+
+The fixed corpus contains fields 101,509,1009, heights 1,2, and the eight
+targets floor(i*n/9) in each cell: 48 cases, including empty bases and
+failed or partial searches. The solver receives point coordinates. A separate
+positive verifier squares two historical certificate polynomials, verifies
+their membership in (p,F)^2 and strict norms, then recovers G+G=2G.
+That control is outside the 48 cases and does not replace any failure.
+The corpus is currently running from a copied executable; final outcomes
+will be reported only after its terminal receipt. [pcc:unverified]
+
+```sh
+cargo run --release --bin stage-two-audit
+```
+
+The returned reduced-basis rows are not a complete short-vector list.
+`NoCertifiedPolynomial` and `NoFinitePairWitnessFound` describe this bounded
+search. `ExhaustedBoundedGrid` requires a finite pair and complete grid
+extraction. A pair search can stop at its first finite witness without
+enumerating every pair; this is distinct from hitting the cap without a
+witness. [pcc:unverified]
+
+[Build manifest](stage-two-build.txt) and [pre-call hashes](stage-two-precall.txt)
+pin the current frozen execution. Raw output and the successful post-call
+receipt will be added after completion; the growing report is not committed.
