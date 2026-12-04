@@ -62,17 +62,19 @@ adapter premise. The theorem also no longer takes an arbitrary `oldTerm`:
 for every vertex, a dependent vertex/port equivalence with the complete group
 incidence fiber, and the actual entry tables. The old term is definitionally
 the product of those vertex entries on restricted assignments. For the
-conditional fixture, `retained_tensor_certificate` now serializes all six
-unary tables at creation precision three plus their independently checked
-coordinate lifts to precision five. Its verifier first rechecks the existing
-factorization and packing certificates, then reconstructs the exact parent
-port order and rejects source, topology, or lifted-coordinate mutations. The
-626-field joint native witness contains the unchanged 463-field packet prefix
-and a 160-field retained suffix; `RetainedTensorArtifact.lean` checks both and
-constructs `conditionalRetainedTensorData`, so the specialized theorem has no
-retained-data parameter. This verifies the finite table data and lift, not
-equality between those tables and an arbitrary unserialized predicate
-callback; general recursive-history callback refinement remains open.
+conditional fixture, `retained_tensor_certificate` now serializes the
+canonical `PredicateProgram` bytes for all six unary sources together with
+their tables at creation precision three and coordinate lifts to precision
+five. A separate Boolean-program parser checks constant/not/and/or opcodes,
+word shape, exact port coverage and all assignment results. The live tensor is
+the same callback-free program for `port = true`, yielding the nonconstant
+table `[0,1]`; the forced packet-recursion control also consumes that program.
+The 945-field joint native witness contains the unchanged 463-field packet
+prefix and a 479-field retained suffix including 306 program bytes.
+`RetainedTensorArtifact.lean` checks the exact bytes, offsets and finite program
+semantics before constructing `conditionalRetainedTensorData`, so the
+specialized theorem has no retained-data parameter. Arithmetic program opcodes
+and arbitrary recursive-history import remain open.
 `[pcc:unverified]`
 
 `lean/PacketTableNativeReplay.lean` now closes the arithmetic sublayer of that

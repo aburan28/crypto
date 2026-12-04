@@ -399,6 +399,21 @@ pub struct PredicateProgram {
     validated: Cached<usize>,
 }
 impl PredicateProgram {
+    /// Construct the canonical unary relation `port = value`.
+    ///
+    /// This is a nonconstant one-port predicate even though its typed value
+    /// operation has no inputs: the sole program word is the checked output.
+    pub fn unary_constant_relation(value: bool) -> Self {
+        Self {
+            words: vec![vec![ProgramBit::Port(0)]],
+            input_words: 0,
+            operation: ValueOperation::Constant(vec![BigUint::from(u8::from(value))]),
+            powers: PowerTable::default(),
+            twists: TwistTable::default(),
+            validated: Cached::default(),
+        }
+    }
+
     pub(crate) fn define(
         words: &[Word],
         input_words: usize,
@@ -490,7 +505,8 @@ impl PredicateProgram {
         Ok(expected == values[self.input_words..])
     }
 
-    fn to_bytes(&self) -> Result<Vec<u8>> {
+    /// Return the deterministic canonical predicate-program encoding.
+    pub fn to_bytes(&self) -> Result<Vec<u8>> {
         let mut bytes = Vec::new();
         write_len(&mut bytes, self.input_words)?;
         write_len(&mut bytes, self.words.len())?;
