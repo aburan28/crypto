@@ -30,11 +30,14 @@ handled, explicit (B^2/2 + B + 4)/(N-1) + 1/(N-1) bound): PROOF.md; the
 counting core, Lemma A (the game's label invariant, for any spec
 satisfying the homomorphism laws), Lemma B (token structure: point
 equality iff formal-label congruence, identity iff vanishing, via
-exact-order generator injectivity), and Lemma D (the linear-condition
+exact-order generator injectivity), Lemma D (the linear-condition
 fiber bound: arithmetic core on propext only; the OR-composition
-grounding hbad with K := number of conditions) are ALL FORMALIZED in
-core Lean 4 with zero dependencies (lean/, `lake build`) — every piece
-except the probabilistic coupling (Lemma C's hsucc); the
+grounding hbad with K := number of conditions), and Lemma C's
+combinatorial core (the coupling: on the coincidence-free event, the
+true and master token transcripts coincide — generic assignment fold,
+shared fresh-token sequence, `propext` only) are ALL FORMALIZED in
+core Lean 4 with zero dependencies (lean/, `lake build`); the only
+unformalized piece is the adaptive run-induction (`hsucc`); the
 B^2/N law validated empirically at N = 9007 by birthday_scaling.sage.
 
 Reproduction: `sage toy_simulator.sage` (4 s), `sage lambda_density.sage`
