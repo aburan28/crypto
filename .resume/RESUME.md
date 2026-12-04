@@ -1,26 +1,80 @@
-# Resume: genus-3 cube-root goal item 3: native chi_18 twist label at p > 47 — DONE
+# Resume: factor-base sweep total-cost calibration
 
 ## Goal
-Measure, natively and with an independent replay, the twist-only fraction of
-prime-order genus-3 curves `y^2 = f(x)` at p above 47. Owner-approved 2026-12-04.
-Draft PR #6729; tracking isogeny-labs/workspace#338. [pcc:unverified]
 
-## Outcome (2026-12-04T03:45Z): coverage PERSISTS
-- Pooled coverage 0.734 [0.716, 0.751] over 2,400 curves (12 primes, p=97..509),
-  overlaps the reference band [0.727, 0.786]; no scale entirely outside.
-- r = 0.488 [0.474, 0.502]; twist-only 0.266 [0.248, 0.284].
-- Control calibrates at all 12 primes; κ_p = χ_p(−1) everywhere (P0 holds).
-- Gates G2/G4/P1 clean; G5 independent replay agrees on 360/360 codomains.
-- Artifacts: RESULTS.md, fig_coverage.{svg,png}, REPORT.pdf, data/summary.json,
-  data.sha256, replay/ (second implementation + G5 jsons).
+Complete the requested factor-base cost instrumentation and one frozen matched
+local prime-field diagnostic without promoting a relation-stage observation to
+a complete-DLP result.
 
-## State: analysis complete, committed. Remaining = PR close-out.
-1. Mark #6729 ready for review + enable auto-merge (crypto rule).
-2. Add workspace docs/results/index.json record; mark workspace#338 ready.
-3. Tick the ACTIVE lines in crypto and workspace.
-4. Restore main's `.resume/RESUME.md` before #6729 merges (this file is for this effort only).
-5. Subscribe to both PRs.
+## Lead / hypothesis
 
-## Blocker
-- `scripts/checkpoint.sh push` found no AWS profile and no CHECKPOINT_UPLOAD_TOKEN
-  (2026-12-04), so this note is committed to Git instead of S3.
+Instrument the remaining observed factor-base sweep costs, run the frozen
+matched local prime-field diagnostic, compare independent relation rank per
+total cold operational cost, and preserve complete-DLP promotion as null until
+a complete replay-verified cold solve exists.
+
+## Spec
+
+- Branch: `codex/factor-base-sweep-total-cost-20261203`
+- Draft PR: #6699
+- Protocol: `research/factor_base_sweep_total_cost_20261203/protocol.json`
+- Narrative: `research/factor_base_sweep_total_cost_20261203/PROTOCOL.md`
+- Plan: `research/factor_base_sweep_total_cost_20261203/plan.json`
+- Canonical protocol checker: unavailable because the sibling repository's
+  skill and checker are encrypted in this workspace. The local diagnostic is
+  not represented as a validated protocol freeze.
+- Conductor: unavailable in this environment; scoped paths are recorded in the
+  PR and active queue.
+- Research KB: wrapper present, executable/catalog unavailable; four requested
+  searches and status check returned the same explicit blocker.
+
+## State
+
+Each trial records exclusive operational nanoseconds for target generation,
+independent truth census, system construction, F4 recursion/final filtering,
+witness processing and relation-matrix work. F4 root selection is exposed from
+the solver's existing exclusive span. Exact coordinate comparisons,
+verification group operations, root-evaluation field multiplications, F4 field
+multiplications and relation row operations remain separate native counters.
+
+The cold productive denominator is setup + positive control + training.
+Holdout cost is reported separately. Raw decomposition count and peak F4
+memory remain null. Symmetric cross-unit native pricing remains incomplete.
+The summary orders replayed arms by rank per cold operational nanosecond but
+marks every row ineligible for promotion; complete-DLP fields remain null.
+
+The exact source/protocol checkpoint is published on PR #6699. The checkpoint
+gate now parses every required resume section but cannot upload: this
+environment has no AWS profile `ecc-challenges-new`, no
+`CHECKPOINT_UPLOAD_TOKEN`, and no checkpoint token file. No scientific run was
+started and no result directory exists.
+
+## Checks completed before the run
+
+- `cargo test --release --bin factor-base-sweep`: 24 passed.
+- focused binary/prime CLI replay-and-resume integration test: passed.
+- Rust 1.98.0 locked release binary built locally.
+
+## Next steps
+
+1. Format/check the current tree and run the focused suites after the native
+   summary change.
+2. Commit and publish this exact source and protocol to draft PR #6699.
+3. Restore one documented checkpoint upload route and rerun
+   `scripts/checkpoint.sh gate` against the published checkpoint.
+4. Only after that gate passes, execute `plan.json` once through
+   `tools/benchrec.py run`; run no unrecorded substitute.
+5. Independently replay the sealed candidate attempts, generate the run report,
+   quantitative visual and inspected PDF, and update the applicable benchmark
+   index. Do not populate complete-DLP promotion fields.
+
+## Runs in flight
+
+None. No scientific run has started.
+
+## Stop and success conditions
+
+Stop the diagnostic after the fixed plan completes or any declared candidate,
+memory, matrix or validity gate fires. No retries, seed changes or arm deletion.
+A result is invalid if the positive control, independent replay, plan hash,
+binary hash or cost reconciliation fails.
