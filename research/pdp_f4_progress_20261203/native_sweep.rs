@@ -167,7 +167,9 @@ fn run(args: &[String]) -> Result<Value, String> {
     let (_, oracle_params) = Params::parse_spec(&format!(
         "pkm-semaev:m={m},mode=projective{tree},pair_order={order},engine=f4,descent=1,grid_crossover=0,degree={degree},max_nnz={cap},progress=1"
     ))?;
-    let mut oracle = PkmSemaevOracle::new(m, t, 1).with_budget(Some(Duration::from_secs(10)));
+    let f4_budget_secs = if frozen_highcap_cell { 30 } else { 10 };
+    let mut oracle =
+        PkmSemaevOracle::new(m, t, 1).with_budget(Some(Duration::from_secs(f4_budget_secs)));
     oracle.enable_dataset_trace();
     let mut prepare_ops = GroupOps::default();
     let prepare_started = Instant::now();
