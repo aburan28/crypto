@@ -62,3 +62,23 @@ waiting for the shared Cargo build lock, before its binary ran or any
 certificate was emitted. Its stdout, stderr and reason are retained in
 `evidence/issue-queued-cancelled.*`; issuance resumes after the capped
 coordinate panel to avoid timing contention.
+
+After that panel ended, the frozen source issued and replayed both
+records. The section factorization is
+`IDC1h2b53791357bcd87f` (certificate SHA-256
+`81b302c74d3bb093a77865fcfa8576d69d00dedbc402ecc8261ead034836de14`);
+the opposite-root identity is `IDC1h2e03b44ce1911f7b` (SHA-256
+`ed45686d02907009aa290dd3cf00b8a4b6e9b6dc15b088861ee4960ee9497fd7`).
+Each issuer run used 32 points and 64 additional library-checker points.
+The separate checker accepted both records on another 80 library-checker
+points and 128 points evaluated with its own arithmetic and stream. It
+also checked five fixed field/geometry examples and rejected a changed
+digest on the opposite-root record. The issuer refused the guard identity
+with one added constant term at its first sampled point. Raw stdout and
+stderr for all three commands are retained beside the certificates.
+
+These are finite evaluations over `F_(2^61−1)`, with `proof: null` in
+both records. The identities' written algebra and the conditional
+section-to-relation argument remain separate from the certificate
+checker; none of these checks measures a global parameter search or
+establishes a full ECDLP algorithm.
