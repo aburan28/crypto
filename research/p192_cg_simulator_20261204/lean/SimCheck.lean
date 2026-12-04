@@ -1,5 +1,6 @@
 import SimulatorBound
 import SimulatorGame
+import SimulatorLemmaD
 
 /-!
 # Self-check for the simulator-bound formalization
@@ -36,3 +37,14 @@ satisfying the homomorphism laws. Expected axioms: standard constructive
 plumbing only.
 -/
 #print axioms SimulatorGame.Spec.lemmaA
+
+/-!
+# Self-check for Lemma D
+
+`SimulatorLemmaD.lemmaD` grounds the `hbad` hypothesis: the OR of `k`
+invertible linear conditions over a duplicate-free residue list holds
+for at most `k` scalars. Expected axioms: standard plumbing only.
+-/
+#print axioms SimulatorLemmaD.lemmaD
+#print axioms SimulatorLemmaD.LinCond.fiber_unique
+#print axioms SimulatorLemmaD.countP_any_le_of_fiber
