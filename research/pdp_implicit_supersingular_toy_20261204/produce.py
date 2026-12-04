@@ -170,7 +170,7 @@ def build():
         qj, rj = velu(qj, xi, tau), velu(rj, xi, tau)
         a = (a - mul(5, tau)) % P
         b = (b - mul(7, mul(xi, tau))) % P
-        assert rj is not None and rj[1] * rj[1] % P == rhs(rj[0], a, b)
+        assert rj is not None and mul(rj[1], rj[1]) == rhs(rj[0], a, b)
     assert qj is None and rj is not None and rj[1] != 0
     return q, r, rj, steps, q_draws, r_draws
 
