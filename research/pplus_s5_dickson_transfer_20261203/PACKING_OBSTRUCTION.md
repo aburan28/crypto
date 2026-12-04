@@ -51,6 +51,7 @@ each of rank at most one. Rank subadditivity gives `4 <= r`.
 For state, an injective linear encoding `A -> F^s` has rank four, hence
 `s >= 4`. This proves both claims over every field, independently of whether
 `A` is split, a field extension, or another unital packing algebra.
+`[pcc:unverified]`
 
 ## Consequence for the transfer
 
@@ -70,6 +71,7 @@ An exact miss is within scope: a nonzero packed norm proves all four child
 values are nonzero. A zero norm identifies only that at least one child is
 zero; exact witness recovery must select a child and recurse or retain a
 selector. Neither operation weakens the miss-side multiplication lower bound.
+`[pcc:unverified]`
 
 The theorem does not say that the S5 polynomial has no special global identity.
 It closes only the proposed strategy of evaluating the existing child circuit

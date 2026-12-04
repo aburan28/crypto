@@ -36,7 +36,8 @@ Repository evidence read first:
 - `research/pplus_s5_special_resultant_20261202/`: scalar Hankel state grows at
   base four;
 - `research/pplus_pair_divisor_transfer_20261127/`: the canonical sparse and
-  quadratic-tower transfers grow faster than four at the measured depths;
+  quadratic-tower transfers grow faster than four at the measured depths
+  `[pcc:unverified]`;
 - `research/prime31_summation_compression_20261122/iteration10/`: exact S3
   pencil, pair-norm identity, and the counterexample to automatic inheritance
   of a uniform Dickson tower by the elliptic pair support; and
@@ -142,6 +143,7 @@ Outcomes:
 
 Finite fitted ratios cannot produce `DICKSON_TRANSFER_PASS`; the recurrence
 must be derived symbolically. No ECDLP or speedup claim is made by this protocol.
+`[pcc:unverified]`
 
 ## 7. Execution and custody
 

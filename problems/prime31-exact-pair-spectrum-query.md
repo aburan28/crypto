@@ -48,3 +48,15 @@ swap-invariant coordinates and unordered-factor enumeration. The result is
 `EXPLICIT_INVARIANT_NORM_THETA2_STOP`; no target run was authorized. The
 remaining lead is the non-enumerative Dickson transfer circuit specified
 above, and `m=7` remains downstream of that S5 kernel. `[pcc:unverified]`
+
+Later on 2026-12-03, PR #6721 tested two non-enumerative transfer classes.
+Separated subresultant coefficient lifting has the exact optimistic work law
+`W(n)=n^2`, hence `W(2n)=4W(n)`. Gatewise fusion of the four mixed Dickson
+children in any four-dimensional unital split or extension algebra needs at
+least four base products and four base scalars per arbitrary live value: fixing
+one multiplication input to the unit gives the rank-four identity as a sum of
+rank-one maps. The scoped results are `IMPLICIT_PRS_BASE4_STOP` and
+`PACKED_TRANSFER_BASE4_STOP`; neither admits `m=7`. A future recheck requires a
+global target-specialized S5 identity that contracts the circuit before the
+four-child interface, not coefficient lifting, block projection, or conjugate
+packing. `[pcc:unverified]`
