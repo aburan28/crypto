@@ -142,4 +142,85 @@ theorem bridge_monochromatic (hsep : Separated cs Avars Bvars S)
     rw [hz]
     simp [hA, hx]
 
+
+/-! ## The rectangle count and the graph-level separation -/
+
+/-- Total extension of an S-assignment (irrelevant outside S). -/
+noncomputable def ext (S : Set Var) (σS : {x // x ∈ S} → Bool) : Var → Bool :=
+  fun x => if h : x ∈ S then σS ⟨x, h⟩ else false
+
+/-- The A-side class depends on σ only through its S-restriction. -/
+theorem aside_invariance (σ σ' : Var → Bool) (h : Set.EqOn σ σ' S) (u : Var → Bool) :
+    Aside cs Avars S σ u ↔ Aside cs Avars S σ' u := by
+  constructor
+  · rintro ⟨v, hv, hSv, hAu⟩
+    exact ⟨v, hv, fun x hx => (hSv hx).trans (h hx), hAu⟩
+  · rintro ⟨v, hv, hSv, hAu⟩
+    exact ⟨v, hv, fun x hx => (hSv hx).trans (h hx).symm, hAu⟩
+
+/-- The B-side class depends on σ only through its S-restriction. -/
+theorem bside_invariance (σ σ' : Var → Bool) (h : Set.EqOn σ σ' S) (w : Var → Bool) :
+    Bside cs Bvars S σ w ↔ Bside cs Bvars S σ' w := by
+  constructor
+  · rintro ⟨v, hv, hSv, hBw⟩
+    exact ⟨v, hv, fun x hx => (hSv hx).trans (h hx), hBw⟩
+  · rintro ⟨v, hv, hSv, hBw⟩
+    exact ⟨v, hv, fun x hx => (hSv hx).trans (h hx).symm, hBw⟩
+
+/-- Covering indexed by S-assignments: every satisfying assignment lies in
+the rectangle of its own S-restriction, the family being indexed by
+`{x // x ∈ S} → Bool`. -/
+theorem bridge_covering_pi (v : Var → Bool) (hv : Sat cs v) :
+    Aside cs Avars S (ext S (fun q : {x // x ∈ S} => v q)) v ∧
+    Bside cs Bvars S (ext S (fun q : {x // x ∈ S} => v q)) v := by
+  have hcov := bridge_covering cs Avars Bvars S v hv
+  have hex : Set.EqOn v (ext S (fun q : {x // x ∈ S} => v q)) S := by
+    intro x hx
+    simp [ext, hx]
+  rw [← aside_invariance cs Avars S _ _ hex, ← bside_invariance cs Bvars S _ _ hex]
+  exact hcov
+
+/-- The rectangle family has at most `2^(w+1)` members when the bag has
+at most `w+1` variables. -/
+theorem bridge_count [Fintype {x // x ∈ S}] (w : ℕ)
+    (hS : Fintype.card {x // x ∈ S} ≤ w + 1) :
+    Fintype.card ({x // x ∈ S} → Bool) ≤ 2 ^ (w + 1) := by
+  rw [Fintype.card_fun]
+  exact Nat.pow_le_pow_right (by norm_num) hS
+
+/-- **Graph-level separation.** If the variables partition into
+`Avars ∪ Bvars ∪ S`, every constraint scope is a clique (its members are
+pairwise adjacent), and no adjacency joins `Avars ∖ S` with `Bvars ∖ S`,
+then the system is separated. (With the tree-decomposition bag-selection
+lemma — still labelled plumbing — this is the graph side of `hbridge`.) -/
+theorem scope_separation
+    (Edge : Var → Var → Prop)
+    (hpartition : ∀ x, x ∈ Avars ∨ x ∈ Bvars ∨ x ∈ S)
+    (hclique : ∀ c ∈ cs, ∀ x ∈ c.scope, ∀ y ∈ c.scope, Edge x y)
+    (hnoedge : ∀ x y, x ∈ Avars → x ∉ S → y ∈ Bvars → y ∉ S → ¬ Edge x y) :
+    Separated cs Avars Bvars S := by
+  intro c hc
+  by_contra hsep
+  push_neg at hsep
+  obtain ⟨x, hxscope, hxA⟩ := Set.not_subset.mp hsep.1
+  obtain ⟨y, hyscope, hyB⟩ := Set.not_subset.mp hsep.2
+  -- x ∈ scope, x ∉ Avars ∪ S  ⟹  x ∈ Bvars ∖ S
+  have hxA' : x ∉ Avars := fun h => hxA ((Set.mem_union x Avars S).mpr (Or.inl h))
+  have hxnotS : x ∉ S := fun hs => hxA ((Set.mem_union x Avars S).mpr (Or.inr hs))
+  have hxB : x ∈ Bvars := by
+    rcases hpartition x with h | h | h
+    · exact absurd h hxA'
+    · exact h
+    · exact absurd h hxnotS
+  -- y ∈ scope, y ∉ Bvars ∪ S  ⟹  y ∈ Avars ∖ S
+  have hyB' : y ∉ Bvars := fun h => hyB ((Set.mem_union y Bvars S).mpr (Or.inl h))
+  have hynotS : y ∉ S := fun hs => hyB ((Set.mem_union y Bvars S).mpr (Or.inr hs))
+  have hyA : y ∈ Avars := by
+    rcases hpartition y with h | h | h
+    · exact h
+    · exact absurd h hyB'
+    · exact absurd h hynotS
+  exact hnoedge y x hyA hynotS hxB hxnotS (hclique c hc y hyscope x hxscope)
+
 end Bridge0
+

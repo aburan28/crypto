@@ -184,3 +184,19 @@ separating bag from a tree decomposition (the 1/3-2/3 edge argument) and
 the rectangle count 2^|S| ≤ 2^{w+1} over S-assignments (trivial given
 |S| ≤ w+1). With those, Door4Chain.door4_chain is unconditional in
 `hbridge` and conditional only on `hNC`.
+
+## 10. hbridge's plumbing completed (Bridge0.lean, 2026-12-05)
+
+- `bridge_count` — the rectangle family is indexed by S-assignments:
+  card({x // x ∈ S} → Bool) = 2^|S| ≤ 2^{w+1} (proved, given |S| ≤ w+1).
+- `bridge_covering_pi` + `aside/bside_invariance` — the cover indexed by
+  S-assignments (the rectangles depend only on the S-restriction).
+- `scope_separation` — the graph-level step: if the variables partition
+  into A ∪ B ∪ S, constraint scopes are cliques, and no adjacency joins
+  A∖S with B∖S, then the system is separated (proved).
+
+`hbridge` is now complete except ONE labelled item: the
+tree-decomposition lemma that a width-w decomposition yields a bag whose
+removal splits the terminals 1/3–2/3 with no adjacency joining the sides
+(the standard separator property of TD bags). Everything else in the
+door-4 chain is Lean with clean audits.
