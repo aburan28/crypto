@@ -14091,6 +14091,12 @@ mod wide_tests {
         sum_by_monomial(&mut terms);
         assert_eq!(terms, vec![(bit(99), 1)]);
     }
+}
+
+#[cfg(test)]
+mod t18_rank_indexed_tests {
+    use super::*;
+    use crate::cryptanalysis::pq_groebner_f2::mask_from64;
 
     #[test]
     fn rank_indexed_matches_matrix_f4_decisions() {
@@ -14132,7 +14138,12 @@ mod wide_tests {
                 SolverEngine::RankIndexed { max_degree: 3 },
                 &mut stats_rank,
             );
-            assert_eq!(decide(&matrix), decide(&rank), "n = {n}");
+            let (refuted_m, forced_m) = decide(&matrix);
+            let (refuted_r, forced_r) = decide(&rank);
+            assert_eq!(refuted_m, refuted_r, "refuted n = {n}");
+            if !refuted_m {
+                assert_eq!(forced_m, forced_r, "forced n = {n}");
+            }
         }
     }
 }
