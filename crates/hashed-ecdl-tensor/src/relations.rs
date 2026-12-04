@@ -17,10 +17,11 @@
 
 use crate::curve::{Curve, Point};
 use crate::encoding::{Encoder, Multiplier, PointWords};
-use crate::network::Network;
+use crate::network::{Bit, Network, Word};
 use crate::reduction::{decomposition_network_with_multiplier, FactorBase};
+use crate::treewidth::PrimalGraph;
 use crate::{invalid, BigUint, Meter, Result};
-use num_traits::Zero;
+use num_traits::{One, ToPrimitive, Zero};
 
 /// The relation a network encodes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,6 +34,37 @@ pub enum Relation {
     SemaevS3SmallX,
     /// Chained S3 (sparse S4) with the small-x factor base, m = 3.
     ChainedS3SmallX,
+    /// NEQ witness control (model-split experiment X1): pure combinatorial,
+    /// independent of the curve. Terminal language `{(x, y) : x != y}` on
+    /// full-width words, realised through a guessed differencing index.
+    NeqWitness,
+    /// Schoolbook product b x b (X3 baseline): `X * Y = Z`, full width.
+    ProductBB,
+    /// Schoolbook product b x b/2 (X3): the widest gate of the Thue gadget.
+    ProductBH,
+    /// Schoolbook product b/2 x b/2 (X3): the Thue first-stage product.
+    ProductHH,
+    /// Unsigned skeleton of the Thue reconstruction identity (X3 exp 2):
+    /// `a1*b1*c2 + a2*b2*c1 + q*p = Z` over the integers, nested schoolbook
+    /// grids (w x w, then 2w x w, w = b/2 + 2) and ripple adders. The sign
+    /// bookkeeping of the exact identity `a1 b1 c2 - a2 b2 c1 = q p` adds
+    /// only narrow ripple structure; this measures the wide gate skeleton.
+    ThueSkel,
+    /// Constant-multiplier gate G_c: `z = c*y mod p`, X8 (delphi a1 Lemma A).
+    /// Generic constant c = (p-1)/3.
+    ConstMultRand,
+    /// G_c with c = 1 (reduction only).
+    ConstMultOne,
+    /// G_c with c = 2 (shift + reduction).
+    ConstMultTwo,
+    /// G_c with c = p-1, i.e. z = -y mod p, built as the canonical negation.
+    ConstMultNeg,
+    /// CF-LIN shape calibration (X7, delphi a1): a constant-folded
+    /// 125-monomial polynomial with S4's monomial shape (per-variable degree
+    /// <= 4 in three small-x variables) but GENERIC coefficients. NOT S4 —
+    /// a calibration object with no b x b product of unknowns and no x c
+    /// gate with a free b-bit operand.
+    CfLinShape,
     /// X-only differential addition with the small-x factor base, m = 2:
     /// `x_R x_D (x2-x1)^2 = (x1 x2 - a)^2 - 4b(x1+x2)`, no ordinates in the
     /// sum, no inversion. `D` is a free auxiliary difference point.
@@ -56,11 +88,21 @@ pub enum Relation {
 
 impl Relation {
     /// Every relation, in report order.
-    pub const ALL: [Relation; 10] = [
+    pub const ALL: [Relation; 20] = [
         Relation::GroupLawHash,
         Relation::GroupLawSmallX,
         Relation::SemaevS3SmallX,
         Relation::ChainedS3SmallX,
+        Relation::NeqWitness,
+        Relation::ProductBB,
+        Relation::ProductBH,
+        Relation::ProductHH,
+        Relation::ThueSkel,
+        Relation::ConstMultRand,
+        Relation::ConstMultOne,
+        Relation::ConstMultTwo,
+        Relation::ConstMultNeg,
+        Relation::CfLinShape,
         Relation::XOnlySmallX,
         Relation::XOnlyHash,
         Relation::S3Universal,
@@ -76,6 +118,16 @@ impl Relation {
             Self::GroupLawSmallX => "grouplaw-smallx",
             Self::SemaevS3SmallX => "semaev-s3-smallx",
             Self::ChainedS3SmallX => "chained-s3-smallx",
+            Self::NeqWitness => "neq-witness",
+            Self::ProductBB => "prod-bb",
+            Self::ProductBH => "prod-bh",
+            Self::ProductHH => "prod-hh",
+            Self::ThueSkel => "thue-skel",
+            Self::ConstMultRand => "cm-rand",
+            Self::ConstMultOne => "cm-one",
+            Self::ConstMultTwo => "cm-two",
+            Self::ConstMultNeg => "cm-neg",
+            Self::CfLinShape => "cf-lin-shape",
             Self::XOnlySmallX => "xonly-smallx",
             Self::XOnlyHash => "xonly-hash",
             Self::S3Universal => "s3-universal",
@@ -106,8 +158,16 @@ impl Relation {
     }
 
     /// Free abscissa bits per slot for the small-x base, `ceil(width / m)`.
+    /// The NEQ witness has full-width terminals and no factor base; the value
+    /// is cosmetic (the target is unused).
     pub fn low_bits(self, width: usize) -> usize {
-        width.div_ceil(self.slots())
+        match self {
+            Self::NeqWitness => width,
+            Self::ProductBB | Self::ProductBH | Self::ProductHH | Self::ThueSkel => width,
+            Self::ConstMultRand | Self::ConstMultOne | Self::ConstMultTwo | Self::ConstMultNeg => width,
+            Self::CfLinShape => width.div_ceil(4),
+            _ => width.div_ceil(self.slots()),
+        }
     }
 }
 
@@ -205,6 +265,283 @@ pub fn chained_s3_small_x(
     encoder.semaev_s3_zero(curve, &x1, &x2, &t, meter)?;
     encoder.semaev_s3_zero(curve, &t, &x3, &target_x, meter)?;
     encoder.finish(meter)
+}
+
+/// Signal layout of the NEQ witness network, for the certified signal-scope
+/// tree decomposition (X1).
+#[derive(Clone, Debug)]
+pub struct NeqLayout {
+    /// Terminal width `b`.
+    pub width: usize,
+    /// Witness index bits `k = ceil(log2 b)`.
+    pub index_bits: usize,
+    /// Total signals: `2b + k + b` (x, y, index, carried witness bits).
+    pub variables: usize,
+    /// Factor scopes over signals: one per position, plus the closing bit.
+    pub scopes: Vec<Vec<u32>>,
+    /// Certified path bags: `{i_0..i_{k-1}, x_j, y_j, c_{j-1}, c_j}`.
+    pub bags: Vec<Vec<u32>>,
+}
+
+fn signal_of(word: &Word) -> u32 {
+    match word.0.first() {
+        Some(Bit::Signal(index)) => *index as u32,
+        _ => unreachable!("expected a signal bit"),
+    }
+}
+
+/// NEQ witness network (model-split control, X1). Terminals: `x`, `y`, two
+/// free `width`-bit words (marked interface). Witness: a
+/// `k = ceil(log2 width)`-bit index plus a uniquely determined carry chain
+/// `c_j = c_{j-1} OR (index = j AND x_j != y_j)`; the network accepts iff
+/// `c_{width-1}`. The terminal language is exactly `{(x, y) : x != y}` — a
+/// matrix of rank `2^width` over the natural split — realised at certified
+/// treewidth `k + 3` (see `neq_signal_certification`).
+pub fn neq_witness_with_layout(width: usize, meter: &mut Meter) -> Result<(Network, NeqLayout)> {
+    if width < 2 {
+        return Err(invalid("neq witness needs at least 2 bits"));
+    }
+    let index_bits = (1usize..)
+        .find(|&k| (1usize << k) >= width)
+        .expect("width >= 2");
+    let mut encoder = Encoder::new();
+    let x = encoder.input_word(width, meter)?;
+    let y = encoder.input_word(width, meter)?;
+    encoder.mark_interface(&x, meter)?;
+    encoder.mark_interface(&y, meter)?;
+    let index = encoder.input_word(index_bits, meter)?;
+    let index_signals: Vec<u32> = (0..index_bits)
+        .map(|l| signal_of(&Encoder::slice(&index, l, 1)))
+        .collect();
+    let mut scopes: Vec<Vec<u32>> = Vec::with_capacity(width + 1);
+    let mut bags: Vec<Vec<u32>> = Vec::with_capacity(width);
+    let mut previous: Option<Word> = None;
+    for j in 0..width {
+        let carry = encoder.input_word(1, meter)?;
+        let xj = Encoder::slice(&x, j, 1);
+        let yj = Encoder::slice(&y, j, 1);
+        let position = j as u64;
+        let has_previous = previous.is_some();
+        let mut words = vec![index.clone(), xj, yj];
+        if let Some(prev) = &previous {
+            words.push(prev.clone());
+        }
+        words.push(carry.clone());
+        encoder.constraint(&words, move |v, _| {
+            let i = v[0].to_u64().unwrap_or(u64::MAX);
+            let bit = |w: &BigUint| !w.is_zero();
+            let differs = bit(&v[1]) != bit(&v[2]);
+            let hit = i == position && differs;
+            let carried = if has_previous { bit(&v[3]) } else { false };
+            let current = bit(&v[v.len() - 1]);
+            Ok(current == (carried || hit))
+        }, meter)?;
+        // Scope: index bits, x_j, y_j, c_{j-1}, c_j.
+        let mut scope = index_signals.clone();
+        scope.push(signal_of(&Encoder::slice(&x, j, 1)));
+        scope.push(signal_of(&Encoder::slice(&y, j, 1)));
+        if j > 0 {
+            scope.push(signal_of(&previous.clone().unwrap()));
+        }
+        scope.push(signal_of(&carry));
+        scopes.push(scope);
+        // Bag: the same set (the hub index bits sit in every bag).
+        bags.push(scopes.last().cloned().unwrap());
+        previous = Some(carry);
+    }
+    let last = previous.expect("width >= 2");
+    encoder.assert_equal(&last, &Encoder::constant(1, &BigUint::one())?, meter)?;
+    scopes.push(vec![signal_of(&last)]);
+    let network = encoder.finish(meter)?;
+    let variables = 2 * width + index_bits + width;
+    Ok((
+        network,
+        NeqLayout {
+            width,
+            index_bits,
+            variables,
+            scopes,
+            bags,
+        },
+    ))
+}
+
+/// Schoolbook product witness (X3): terminals X (left bits), Y (right
+/// bits), Z (left + right bits), constraint `X * Y = Z` under the exact
+/// schoolbook grid. Pure combinatorial; measures the width of the widest
+/// gate class the Thue-relayed chain would use.
+pub fn product_witness(left: usize, right: usize, meter: &mut Meter) -> Result<Network> {
+    if left == 0 || right == 0 {
+        return Err(invalid("empty product operand"));
+    }
+    let mut encoder = Encoder::new();
+    let x = encoder.input_word(left, meter)?;
+    let y = encoder.input_word(right, meter)?;
+    let z = encoder.input_word(left + right, meter)?;
+    encoder.mark_interface(&x, meter)?;
+    encoder.mark_interface(&y, meter)?;
+    encoder.mark_interface(&z, meter)?;
+    let product = encoder.schoolbook_multiply(&x, &y, meter)?;
+    encoder.assert_equal(&product, &z, meter)?;
+    encoder.finish(meter)
+}
+
+/// Unsigned skeleton of the Thue reconstruction identity (X3 exp 2).
+/// Free inputs: a1, a2, b1, b2, c1, c2 of `w = b/2 + 2` bits, `q` of
+/// `w + 2` bits, and `Z` of the full sum width; constraint
+/// `a1*b1*c2 + a2*b2*c1 + q*p = Z` over the integers, built from nested
+/// schoolbook grids (`w x w` then `2w x w`, so the widest gate is the
+/// `prod-bh` class) and two ripple adders. `p` is the curve modulus, a
+/// constant row operand (linear map, folded rows).
+pub fn thue_skeleton(width: usize, p: &BigUint, meter: &mut Meter) -> Result<Network> {
+    let w = width.div_ceil(2) + 2;
+    let q_bits = w + 2;
+    let total = 3 * w + 4; // >= 3w and >= q_bits + width
+    let mut encoder = Encoder::new();
+    let mut operands = Vec::with_capacity(6);
+    for _ in 0..6 {
+        let word = encoder.input_word(w, meter)?;
+        encoder.mark_interface(&word, meter)?;
+        operands.push(word);
+    }
+    let q = encoder.input_word(q_bits, meter)?;
+    encoder.mark_interface(&q, meter)?;
+    let p_word = Encoder::constant(width, p)?;
+    let t1 = encoder.schoolbook_multiply(&operands[0], &operands[1], meter)?;
+    let u1 = encoder.schoolbook_multiply(&t1, &operands[4], meter)?; // c2
+    let t2 = encoder.schoolbook_multiply(&operands[2], &operands[3], meter)?;
+    let u2 = encoder.schoolbook_multiply(&t2, &operands[5], meter)?; // c1
+    let qp = encoder.schoolbook_multiply(&q, &p_word, meter)?;
+    let u1p = Encoder::pad(&u1, total)?;
+    let u2p = Encoder::pad(&u2, total)?;
+    let qpp = Encoder::pad(&qp, total)?;
+    let s1 = encoder.integer_add(&u1p, &u2p, meter)?;
+    let s1p = Encoder::pad(&s1, total + 1)?;
+    let qpp2 = Encoder::pad(&qpp, total + 1)?;
+    let s2 = encoder.integer_add(&s1p, &qpp2, meter)?;
+    let z = encoder.input_word(total + 2, meter)?;
+    encoder.mark_interface(&z, meter)?;
+    let s2p = Encoder::pad(&s2, total + 2)?;
+    encoder.assert_equal(&s2p, &z, meter)?;
+    encoder.finish(meter)
+}
+
+/// Constant-multiplier gate G_c (X8, delphi a1 Lemma A): terminals y, z
+/// (b bits each, marked interface), constraint `z = c*y mod p` under the
+/// encoder's canonical modular circuit (folded constant rows, free
+/// quotient witness, equality). `kind`: 0 = generic c = (p-1)/3,
+/// 1 = c = 1, 2 = c = 2, 3 = c = p-1 built as the canonical negation
+/// `z = 0 - y mod p`.
+pub fn const_mult(
+    width: usize,
+    p: &BigUint,
+    kind: u8,
+    multiplier: Multiplier,
+    meter: &mut Meter,
+) -> Result<Network> {
+    let mut encoder = Encoder::new();
+    encoder.set_multiplier(multiplier);
+    let y = encoder.input_word(width, meter)?;
+    let z = encoder.input_word(width, meter)?;
+    encoder.mark_interface(&y, meter)?;
+    encoder.mark_interface(&z, meter)?;
+    if kind == 3 {
+        let zero = Encoder::constant(width, &BigUint::zero())?;
+        let negated = encoder.modular_subtract(&zero, &y, p, meter)?;
+        encoder.assert_equal(&negated, &z, meter)?;
+    } else {
+        let c: BigUint = match kind {
+            0 => (p - 1u32) / 3u32,
+            1 => BigUint::one(),
+            _ => BigUint::from(2u32),
+        };
+        let c_word = Encoder::constant(width, &c)?;
+        let product = encoder.modular_multiply(&y, &c_word, p, meter)?;
+        encoder.assert_equal(&product, &z, meter)?;
+    }
+    encoder.finish(meter)
+}
+
+/// CF-LIN shape calibration (X7, delphi a1). Three free small-x words
+/// (`low = ceil(b/4)` bits each, marked interface); the polynomial
+/// `sum_{d in [0,4]^3 \ {0}} c_d * x1^d1 x2^d2 x3^d3` over F_p with
+/// generic deterministic coefficients `c_d` (derived from p; NOT S4's
+/// coefficients). Every product is between a canonical word and a
+/// small-x word or a constant, so no gate multiplies two free b-bit
+/// values; the result is accumulated by a chain of modular additions
+/// (the "adder grid") and tested for zero. Predicted width ~ b + O(1)
+/// (the grid), used to calibrate the harness metric.
+pub fn cf_lin_shape(
+    width: usize,
+    p: &BigUint,
+    multiplier: Multiplier,
+    meter: &mut Meter,
+) -> Result<Network> {
+    let low = width.div_ceil(4);
+    let mut encoder = Encoder::new();
+    encoder.set_multiplier(multiplier);
+    let mut xs = Vec::with_capacity(3);
+    for _ in 0..3 {
+        let x = encoder.input_word(low, meter)?;
+        encoder.mark_interface(&x, meter)?;
+        xs.push(x);
+    }
+    // Canonical full-width copies of the small-x words (high bits zero).
+    let full: Vec<Word> = xs.iter().map(|x| Encoder::pad(x, width).unwrap()).collect();
+    let mut acc = Encoder::constant(width, &BigUint::zero())?;
+    let one = BigUint::one();
+    for d1 in 0u32..=4 {
+        for d2 in 0u32..=4 {
+            for d3 in 0u32..=4 {
+                if d1 == 0 && d2 == 0 && d3 == 0 {
+                    continue;
+                }
+                // Generic coefficient from p and the exponents.
+                let c = (p - 1u32) / (7u32 + 3u32 * d1 + 5u32 * d2 + 11u32 * d3);
+                let mut mon = Encoder::constant(width, &one)?;
+                for (d, f) in [(d1, &full[0]), (d2, &full[1]), (d3, &full[2])] {
+                    for _ in 0..d {
+                        mon = encoder.modular_multiply(&mon, f, p, meter)?;
+                    }
+                }
+                let c_word = Encoder::constant(width, &c)?;
+                let term = encoder.modular_multiply(&mon, &c_word, p, meter)?;
+                acc = encoder.modular_add(&acc, &term, p, meter)?;
+            }
+        }
+    }
+    let zero = encoder.zero_test(&acc, meter)?;
+    encoder.assert_equal(&zero, &Encoder::constant(1, &one)?, meter)?;
+    encoder.finish(meter)
+}
+
+/// NEQ witness network, layout discarded.
+pub fn neq_witness(width: usize, meter: &mut Meter) -> Result<Network> {
+    Ok(neq_witness_with_layout(width, meter)?.0)
+}
+
+/// The signal-scope primal graph of the NEQ witness network and a certified
+/// path decomposition of it (X1): every factor scope is one bag, the bags
+/// form a path, and the hub (index bits) lies in every bag. Width
+/// `index_bits + 3`.
+pub fn neq_signal_certification(layout: &NeqLayout) -> (PrimalGraph, String, usize) {
+    let graph = PrimalGraph::from_scopes(layout.variables, &layout.scopes);
+    let width = layout.bags.iter().map(Vec::len).max().unwrap_or(1) - 1;
+    let mut td = String::new();
+    td.push_str(&format!(
+        "s td {} {} {}\n",
+        layout.bags.len(),
+        width,
+        layout.variables
+    ));
+    for (id, bag) in layout.bags.iter().enumerate() {
+        let members: Vec<String> = bag.iter().map(|&v| (v + 1).to_string()).collect();
+        td.push_str(&format!("b {} {}\n", id + 1, members.join(" ")));
+    }
+    for id in 1..layout.bags.len() {
+        td.push_str(&format!("{} {}\n", id, id + 1));
+    }
+    (graph, td, width)
 }
 
 /// X-only differential addition with an affine hash on the abscissa:
@@ -441,6 +778,16 @@ pub fn build(
         Relation::GroupLawSmallX => group_law_small_x(curve, low_bits, target, multiplier, meter),
         Relation::SemaevS3SmallX => semaev_s3_small_x(curve, low_bits, target, multiplier, meter),
         Relation::ChainedS3SmallX => chained_s3_small_x(curve, low_bits, target, multiplier, meter),
+        Relation::NeqWitness => neq_witness(width, meter),
+        Relation::ProductBB => product_witness(width, width, meter),
+        Relation::ProductBH => product_witness(width, width.div_ceil(2), meter),
+        Relation::ProductHH => product_witness(width.div_ceil(2), width.div_ceil(2), meter),
+        Relation::ThueSkel => thue_skeleton(width, curve.modulus(), meter),
+        Relation::ConstMultRand => const_mult(width, curve.modulus(), 0, multiplier, meter),
+        Relation::ConstMultOne => const_mult(width, curve.modulus(), 1, multiplier, meter),
+        Relation::ConstMultTwo => const_mult(width, curve.modulus(), 2, multiplier, meter),
+        Relation::ConstMultNeg => const_mult(width, curve.modulus(), 3, multiplier, meter),
+        Relation::CfLinShape => cf_lin_shape(width, curve.modulus(), multiplier, meter),
         Relation::XOnlySmallX => xonly_small_x(curve, low_bits, target, multiplier, meter),
         Relation::XOnlyHash => xonly_hash(curve, target, multiplier, meter),
         Relation::S3Universal => semaev_s3_universal(curve, low_bits, multiplier, meter),

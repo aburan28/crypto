@@ -1,0 +1,1566 @@
+//! Generic graph-based index calculus for the elliptic-curve discrete
+//! logarithm over a prime field.
+//!
+//! Target class: `E/F_p` with odd `p < 2^63`, arbitrary curve coefficients
+//! `(a, b)`, and a known prime group order `n`.  Nothing in the hot path
+//! touches `BigUint`; field and curve arithmetic are single-limb Montgomery
+//! (`u64`, 128-bit intermediates), so the same code runs at 16 bits and at
+//! 31 bits with identical semantics.
+//!
+//! # Relation engine: the pair-sum graph
+//!
+//! The classical 2-decomposition sieve samples a point `R` and tests, for
+//! every factor-base point `P_i`, whether `R - P_i` is again in the factor
+//! base.  That is an `O(B)` sweep per trial, and in the existing prime-field
+//! ladder it is an `O(B)` sweep of *Semaev S3 quadratic solves* per trial —
+//! the measured bottleneck (`trials/relation` grows x16 per +4 bits and each
+//! trial pays B quintic/quartic root extractions).
+//!
+//! This engine inverts the decomposition.  Once per solve it materialises
+//! the **pair-sum graph**
+//!
+//! ```text
+//! G = { (x(P_i + P_j), i, j, y(P_i + P_j))  :  0 <= i <= j < B }
+//! ```
+//!
+//! as a hash table keyed by the canonical x-coordinate.  A sampled point `R`
+//! is a relation iff `x(R)` is a key: one lookup, `O(1)`, instead of an
+//! `O(B)` sweep.  Sampling itself uses a linear walk `R_{k+1} = R_k + G`, so
+//! a trial costs one affine addition (with its own denominator inversion),
+//! not a scalar multiplication.
+//!
+//! Cost model, with `B` factor-base points and `p` the field size:
+//!
+//! ```text
+//!   pair-sum graph      B^2 / 2   additions      (once)
+//!   trials per relation p / B^2                  (hit probability B^2/p)
+//!   relations needed    B + 1                    (B logs + the target scalar)
+//!   linear algebra      O(B^3)   modular muls    (dense GF(p) elimination)
+//! ```
+//!
+//! Total relation-collection work is `B^2 + p/B`, minimised at `B ~ p^(1/3)`
+//! (the classical `p^(2/3)` index-calculus cost) but with a much smaller
+//! constant than a per-trial `O(B)` sweep, and `O(sqrt p)` *memory* rather
+//! than `O(p)`.
+//!
+//! Claim boundary: synthetic known-answer fixtures only, no key-recovery
+//! claim, no asymptotic sub-rho claim.  At every measured size Pollard rho
+//! is faster in wall clock; the engine is honest about that in its report.
+
+use std::collections::HashMap;
+use std::hash::{BuildHasherDefault, Hasher};
+use std::time::Instant;
+
+use serde::Serialize;
+
+// ── hashing ──────────────────────────────────────────────────────────
+
+/// Fx-style hash: relation lookups are `u64` keys, and the default
+/// SipHash costs more than the field inversion it feeds.
+#[derive(Default, Clone, Copy)]
+pub struct FxHasher {
+    hash: u64,
+}
+
+const FX_SEED: u64 = 0x51_7c_c1_b7_27_22_0a_95;
+
+impl FxHasher {
+    #[inline]
+    fn add(&mut self, word: u64) {
+        self.hash = (self.hash.rotate_left(5) ^ word).wrapping_mul(FX_SEED);
+    }
+}
+
+impl Hasher for FxHasher {
+    #[inline]
+    fn write(&mut self, bytes: &[u8]) {
+        for chunk in bytes.chunks(8) {
+            let mut word = 0u64;
+            for (i, byte) in chunk.iter().enumerate() {
+                word |= (*byte as u64) << (8 * i);
+            }
+            self.add(word);
+        }
+    }
+
+    #[inline]
+    fn write_u64(&mut self, value: u64) {
+        self.add(value);
+    }
+
+    #[inline]
+    fn finish(&self) -> u64 {
+        self.hash
+    }
+}
+
+type FxMap<K, V> = HashMap<K, V, BuildHasherDefault<FxHasher>>;
+
+fn fx_map<K, V>() -> FxMap<K, V> {
+    HashMap::with_hasher(BuildHasherDefault::<FxHasher>::default())
+}
+
+// ── single-limb Montgomery field ─────────────────────────────────────
+
+/// Montgomery arithmetic over `F_p` for odd `p < 2^63`.
+///
+/// Values are kept in Montgomery form (`x * 2^64 mod p`) so `mul` is one
+/// `u128` product plus one reduction; canonical (non-Montgomery) values are
+/// only produced at the boundary, e.g. for hash keys.
+#[derive(Clone, Copy, Debug)]
+pub struct Fp {
+    pub p: u64,
+    /// `2^64 mod p`
+    r1: u64,
+    /// `2^128 mod p`
+    r2: u64,
+    /// `-p^{-1} mod 2^64`
+    n0: u64,
+}
+
+impl Fp {
+    pub fn new(p: u64) -> Self {
+        assert!(p > 2 && p & 1 == 1, "p must be odd and > 2");
+        assert!(p < (1u64 << 63), "p must fit single-limb Montgomery");
+        let r1 = (((u128::from(u64::MAX)) % u128::from(p)) as u64 + 1) % p;
+        let r2 = (((r1 as u128) * (r1 as u128)) % u128::from(p)) as u64;
+        let mut n0 = 1u64;
+        for _ in 0..6 {
+            n0 = n0.wrapping_mul(2u64.wrapping_sub(p.wrapping_mul(n0)));
+        }
+        let n0 = n0.wrapping_neg();
+        Self { p, r1, r2, n0 }
+    }
+
+    #[inline]
+    pub fn one(&self) -> u64 {
+        self.r1
+    }
+
+    #[inline]
+    pub fn zero(&self) -> u64 {
+        0
+    }
+
+    /// Montgomery reduction of `a * b * 2^-64 mod p`.
+    #[inline]
+    pub fn mul(&self, a: u64, b: u64) -> u64 {
+        let t = (a as u128) * (b as u128);
+        let m = (t as u64).wrapping_mul(self.n0);
+        let u = ((t + (m as u128) * (self.p as u128)) >> 64) as u64;
+        if u >= self.p {
+            u - self.p
+        } else {
+            u
+        }
+    }
+
+    #[inline]
+    pub fn add(&self, a: u64, b: u64) -> u64 {
+        let s = a + b;
+        if s >= self.p {
+            s - self.p
+        } else {
+            s
+        }
+    }
+
+    #[inline]
+    pub fn sub(&self, a: u64, b: u64) -> u64 {
+        if a >= b {
+            a - b
+        } else {
+            a + self.p - b
+        }
+    }
+
+    #[inline]
+    pub fn neg(&self, a: u64) -> u64 {
+        if a == 0 {
+            0
+        } else {
+            self.p - a
+        }
+    }
+
+    #[inline]
+    pub fn double(&self, a: u64) -> u64 {
+        self.add(a, a)
+    }
+
+    pub fn pow(&self, base: u64, mut exp: u64) -> u64 {
+        let mut acc = self.one();
+        let mut b = base;
+        while exp > 0 {
+            if exp & 1 == 1 {
+                acc = self.mul(acc, b);
+            }
+            b = self.mul(b, b);
+            exp >>= 1;
+        }
+        acc
+    }
+
+    /// Fermat inversion; `p` is assumed prime.
+    pub fn inv(&self, a: u64) -> u64 {
+        debug_assert!(a != 0);
+        self.pow(a, self.p - 2)
+    }
+
+    #[inline]
+    pub fn to_mont(&self, x: u64) -> u64 {
+        self.mul(x % self.p, self.r2)
+    }
+
+    #[inline]
+    pub fn from_mont(&self, x: u64) -> u64 {
+        self.mul(x, 1)
+    }
+
+    #[inline]
+    pub fn from_u64(&self, x: u64) -> u64 {
+        self.to_mont(x)
+    }
+
+    /// Square root in `F_p`, `None` for non-residues.
+    pub fn sqrt(&self, a: u64) -> Option<u64> {
+        if a == 0 {
+            return Some(0);
+        }
+        let legendre = self.pow(a, (self.p - 1) / 2);
+        if legendre != self.one() {
+            return None;
+        }
+        if self.p % 4 == 3 {
+            return Some(self.pow(a, (self.p + 1) / 4));
+        }
+        // Tonelli-Shanks: p - 1 = q * 2^s with q odd.
+        let mut q = self.p - 1;
+        let mut s = 0u32;
+        while q & 1 == 0 {
+            q >>= 1;
+            s += 1;
+        }
+        let mut z = 2u64;
+        while self.pow(self.to_mont(z), (self.p - 1) / 2) == self.one() {
+            z += 1;
+        }
+        let z = self.to_mont(z);
+        let mut c = self.pow(z, q);
+        let mut x = self.pow(a, (q + 1) / 2);
+        let mut t = self.pow(a, q);
+        let mut m = s;
+        while t != self.one() {
+            let mut i = 0u32;
+            let mut tt = t;
+            while tt != self.one() {
+                tt = self.mul(tt, tt);
+                i += 1;
+                if i == m {
+                    return None;
+                }
+            }
+            let b = self.pow(c, 1u64 << (m - i - 1));
+            x = self.mul(x, b);
+            let b2 = self.mul(b, b);
+            t = self.mul(t, b2);
+            c = b2;
+            m = i;
+        }
+        Some(x)
+    }
+
+    /// Batch inversion (Montgomery): one inversion for a whole slice.
+    /// Zero entries are left as zero and reported.
+    pub fn batch_inv(&self, xs: &mut [u64]) {
+        let n = xs.len();
+        if n == 0 {
+            return;
+        }
+        let mut prefix = vec![self.one(); n];
+        let mut acc = self.one();
+        for i in 0..n {
+            prefix[i] = acc;
+            if xs[i] != 0 {
+                acc = self.mul(acc, xs[i]);
+            }
+        }
+        let mut inv_acc = self.inv(acc);
+        for i in (0..n).rev() {
+            if xs[i] != 0 {
+                let inv_i = self.mul(inv_acc, prefix[i]);
+                inv_acc = self.mul(inv_acc, xs[i]);
+                xs[i] = inv_i;
+            }
+        }
+    }
+}
+
+// ── curve ────────────────────────────────────────────────────────────
+
+/// Affine point in Montgomery coordinates (`x`, `y` are `xR`, `yR mod p`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Affine {
+    pub x: u64,
+    pub y: u64,
+}
+
+/// Short-Weierstrass curve `y^2 = x^3 + a x + b` over `F_p`.
+#[derive(Clone, Copy, Debug)]
+pub struct Curve64 {
+    pub fp: Fp,
+    /// `a` in Montgomery form
+    pub a: u64,
+    /// `b` in Montgomery form
+    pub b: u64,
+    /// prime group order
+    pub n: u64,
+}
+
+impl Curve64 {
+    pub fn new(p: u64, a_canon: u64, b_canon: u64, n: u64) -> Self {
+        let fp = Fp::new(p);
+        Self {
+            fp,
+            a: fp.to_mont(a_canon),
+            b: fp.to_mont(b_canon),
+            n,
+        }
+    }
+
+    #[inline]
+    pub fn rhs(&self, x: u64) -> u64 {
+        // x^3 + a x + b, all in Montgomery form
+        let x2 = self.fp.mul(x, x);
+        let x3 = self.fp.mul(x2, x);
+        let ax = self.fp.mul(self.a, x);
+        self.fp.add(self.fp.add(x3, ax), self.b)
+    }
+
+    pub fn is_on_curve(&self, pt: Affine) -> bool {
+        self.fp.mul(pt.y, pt.y) == self.rhs(pt.x)
+    }
+
+    /// Lift a canonical x to a point with the smaller of `±y`, in Montgomery
+    /// form.  Returns `None` when the right-hand side is a non-residue.
+    pub fn lift_x(&self, x_canon: u64) -> Option<Affine> {
+        let x = self.fp.to_mont(x_canon % self.fp.p);
+        let r = self.rhs(x);
+        let y = self.fp.sqrt(r)?;
+        let y_canon = self.fp.from_mont(y);
+        let y = if y_canon * 2 < self.fp.p {
+            y
+        } else {
+            self.fp.neg(y)
+        };
+        Some(Affine { x, y })
+    }
+
+    /// `2P` (P non-zero, y != 0).
+    pub fn double(&self, pt: Affine) -> Affine {
+        let fp = &self.fp;
+        let x2 = fp.mul(pt.x, pt.x);
+        // 3 x^2 + a
+        let num = fp.add(fp.add(fp.double(x2), x2), self.a);
+        let den = fp.double(pt.y);
+        let lambda = fp.mul(num, fp.inv(den));
+        let x3 = fp.sub(fp.sub(fp.mul(lambda, lambda), pt.x), pt.x);
+        let y3 = fp.sub(fp.mul(lambda, fp.sub(pt.x, x3)), pt.y);
+        Affine { x: x3, y: y3 }
+    }
+
+    /// `P + Q`; `None` is the point at infinity.
+    pub fn add(&self, p: Affine, q: Affine) -> Option<Affine> {
+        let fp = &self.fp;
+        let dx = fp.sub(q.x, p.x);
+        if dx == 0 {
+            if q.y == p.y {
+                return Some(self.double(p));
+            }
+            return None;
+        }
+        let lambda = fp.mul(fp.sub(q.y, p.y), fp.inv(dx));
+        let x3 = fp.sub(fp.sub(fp.mul(lambda, lambda), p.x), q.x);
+        let y3 = fp.sub(fp.mul(lambda, fp.sub(p.x, x3)), p.y);
+        Some(Affine { x: x3, y: y3 })
+    }
+
+    pub fn scalar_mul(&self, k: u64, pt: Affine) -> Option<Affine> {
+        let mut acc: Option<Affine> = None;
+        let mut base = Some(pt);
+        let mut e = k;
+        while e > 0 {
+            if e & 1 == 1 {
+                acc = match (acc, base) {
+                    (None, b) => b,
+                    (Some(a), Some(b)) => self.add(a, b),
+                    (Some(_), None) => None,
+                };
+            }
+            base = base.and_then(|b| Some(self.double(b)));
+            e >>= 1;
+        }
+        acc
+    }
+
+    pub fn generator_from_x(&self, x_canon: u64) -> Option<Affine> {
+        self.lift_x(x_canon)
+    }
+}
+
+// ── Jacobian coordinates (inversion-free walk) ──────────────────────
+
+/// Jacobian point `(X : Y : Z)` with `x = X/Z^2`, `y = Y/Z^3`, all
+/// Montgomery-encoded.  Walking with mixed additions avoids one field
+/// inversion per trial; a block of points is converted in one batched
+/// inversion, so the surviving per-trial cost is ~15 modular products.
+#[derive(Clone, Copy, Debug)]
+pub struct Jac {
+    pub x: u64,
+    pub y: u64,
+    pub z: u64,
+}
+
+impl Curve64 {
+    #[inline]
+    pub fn jac_from_affine(&self, p: Affine) -> Jac {
+        Jac {
+            x: p.x,
+            y: p.y,
+            z: self.fp.one(),
+        }
+    }
+
+    /// Mixed addition `Jac + Affine` (EFD madd-2007-bl).  `None` means the
+    /// result is the point at infinity.
+    pub fn jac_add_affine(&self, p: Jac, q: Affine) -> Option<Jac> {
+        let fp = &self.fp;
+        let z1z1 = fp.mul(p.z, p.z);
+        let u2 = fp.mul(q.x, z1z1);
+        let s2 = fp.mul(fp.mul(q.y, p.z), z1z1);
+        let h = fp.sub(u2, p.x);
+        if h == 0 {
+            if s2 == p.y {
+                return Some(self.jac_double(p));
+            }
+            return None; // P = -Q
+        }
+        let hh = fp.mul(h, h);
+        let i = fp.double(fp.double(hh));
+        let j = fp.mul(h, i);
+        let r = fp.double(fp.sub(s2, p.y));
+        let v = fp.mul(p.x, i);
+        let x3 = fp.sub(fp.sub(fp.mul(r, r), j), fp.double(v));
+        let y3 = fp.sub(
+            fp.mul(r, fp.sub(v, x3)),
+            fp.double(fp.mul(p.y, j)),
+        );
+        let z3 = fp.sub(fp.sub(fp.mul(fp.add(p.z, h), fp.add(p.z, h)), z1z1), hh);
+        Some(Jac {
+            x: x3,
+            y: y3,
+            z: z3,
+        })
+    }
+
+    /// Jacobian doubling (EFD dbl-2007-bl), needed only for the rare
+    /// `P == A` case in the walk.
+    pub fn jac_double(&self, p: Jac) -> Jac {
+        let fp = &self.fp;
+        let xx = fp.mul(p.x, p.x);
+        let yy = fp.mul(p.y, p.y);
+        let yyyy = fp.mul(yy, yy);
+        let zz = fp.mul(p.z, p.z);
+        // s = 2*((x+y^2)^2 - x^2 - y^4)
+        let t = fp.add(p.x, yy);
+        let s = fp.double(fp.sub(fp.sub(fp.mul(t, t), xx), yyyy));
+        // m = 3x^2 + a*z^4
+        let zzzz = fp.mul(zz, zz);
+        let m = fp.add(fp.add(fp.double(xx), xx), fp.mul(self.a, zzzz));
+        let x3 = fp.sub(fp.mul(m, m), fp.double(s));
+        let y3 = fp.sub(
+            fp.mul(m, fp.sub(s, x3)),
+            fp.double(fp.double(fp.double(yyyy))),
+        );
+        let z3 = fp.sub(fp.sub(fp.mul(fp.add(p.y, p.z), fp.add(p.y, p.z)), yy), zz);
+        Jac {
+            x: x3,
+            y: y3,
+            z: z3,
+        }
+    }
+}
+
+// ── deterministic primality (u64) ────────────────────────────────────
+
+fn mulmod_u64(a: u64, b: u64, m: u64) -> u64 {
+    ((a as u128 * b as u128) % m as u128) as u64
+}
+
+fn powmod_u64(mut b: u64, mut e: u64, m: u64) -> u64 {
+    let mut acc = 1u64 % m;
+    b %= m;
+    while e > 0 {
+        if e & 1 == 1 {
+            acc = mulmod_u64(acc, b, m);
+        }
+        b = mulmod_u64(b, b, m);
+        e >>= 1;
+    }
+    acc
+}
+
+/// Deterministic Miller-Rabin, valid for all `n < 2^64`.
+pub fn is_prime_u64(n: u64) -> bool {
+    if n < 2 {
+        return false;
+    }
+    for small in [2u64, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37] {
+        if n == small {
+            return true;
+        }
+        if n % small == 0 {
+            return false;
+        }
+    }
+    let mut d = n - 1;
+    let mut s = 0u32;
+    while d & 1 == 0 {
+        d >>= 1;
+        s += 1;
+    }
+    'base: for a in [2u64, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37] {
+        let mut x = powmod_u64(a, d, n);
+        if x == 1 || x == n - 1 {
+            continue;
+        }
+        for _ in 0..s - 1 {
+            x = mulmod_u64(x, x, n);
+            if x == n - 1 {
+                continue 'base;
+            }
+        }
+        return false;
+    }
+    true
+}
+
+// ── group order by Shanks BSGS (generic, no CM assumptions) ──────────
+
+fn isqrt_u64(n: u64) -> u64 {
+    if n == 0 {
+        return 0;
+    }
+    let mut x = (n as f64).sqrt() as u64;
+    while x.saturating_mul(x) > n {
+        x -= 1;
+    }
+    while (x + 1).saturating_mul(x + 1) <= n {
+        x += 1;
+    }
+    x
+}
+
+/// `#E(F_p)` for a curve given without its order, via Shanks BSGS on the
+/// Hasse interval.  `O(p^(1/4))` group operations — cheap at <= 63 bits.
+///
+/// Returns `(order, generator)`; the generator is a point of the returned
+/// group when the order is prime.
+pub fn curve_order_bsgs(curve: &Curve64) -> Option<(u64, Affine)> {
+    let p = curve.fp.p;
+    // Hasse: |t| <= 2 sqrt(p), and #E = p + 1 - t.
+    let t_max = 2 * isqrt_u64(p) + 2;
+    // Shift the search to t' = t + t_max in [0, 2 t_max].
+    let span = 2 * t_max;
+    let m = isqrt_u64(span) + 1;
+
+    // Find a point.
+    let mut x = 1u64;
+    let base = loop {
+        if let Some(pt) = curve.lift_x(x) {
+            break pt;
+        }
+        x += 1;
+        if x > 10_000 {
+            return None;
+        }
+    };
+
+    // baby steps: index jP by j for j = 1..=m
+    let mut baby: FxMap<(u64, u64), u64> = fx_map();
+    let mut acc = Some(base);
+    for j in 1..=m {
+        if let Some(pt) = acc {
+            let key = (curve.fp.from_mont(pt.x), curve.fp.from_mont(pt.y));
+            baby.entry(key).or_insert(j);
+        }
+        acc = acc.and_then(|a| curve.add(a, base));
+    }
+
+    // giant steps: (p + 1 + t_max) P - i (m P) = (t' - i m) P
+    let mp = curve.scalar_mul(m, base)?;
+    let neg_mp = Affine {
+        x: mp.x,
+        y: curve.fp.neg(mp.y),
+    };
+    let target = curve.scalar_mul(p + 1 + t_max, base)?;
+    let mut giant = Some(target);
+    for i in 0..=m {
+        if let Some(pt) = giant {
+            let key = (curve.fp.from_mont(pt.x), curve.fp.from_mont(pt.y));
+            if let Some(j) = baby.get(&key) {
+                let t_shifted = (i as i128) * (m as i128) + (*j as i128);
+                if std::env::var("IC_DEBUG_BSGS").is_ok() {
+                    let bp = baby.get(&key).copied();
+                    eprintln!(
+                        "bsgs match i={i} j={j} t'={t_shifted} key={key:?} baby={bp:?} (m={m}, t_max={t_max}, span={span})"
+                    );
+                }
+                if (0..=span as i128).contains(&t_shifted) {
+                    let t = t_shifted - t_max as i128;
+                    let order = (p as i128) + 1 - t;
+                    if order > 1 && order < (1i128 << 63) {
+                        return Some((order as u64, base));
+                    }
+                }
+            }
+        }
+        giant = giant.and_then(|g| curve.add(g, neg_mp));
+        if giant.is_none() {
+            break;
+        }
+    }
+    None
+}
+
+/// Deterministic curve search: smallest `b` such that
+/// `E: y^2 = x^3 + a x + b` over `F_p` has **prime** order.
+pub fn find_prime_order_curve(
+    p: u64,
+    a_canon: u64,
+    b_start: u64,
+    max_tries: u64,
+) -> Option<Curve64> {
+    for b in b_start..b_start + max_tries {
+        let b_mod = b % p;
+        // require non-singular: 4a^3 + 27b^2 != 0
+        let fp = Fp::new(p);
+        let a3 = fp.to_mont(a_canon);
+        let b2 = fp.to_mont(b_mod);
+        let disc = fp.add(
+            fp.mul(fp.mul(fp.mul(fp.to_mont(4), a3), fp.mul(a3, a3)), fp.one()),
+            fp.mul(fp.mul(fp.to_mont(27), b2), b2),
+        );
+        if disc == 0 {
+            continue;
+        }
+        let mut probe = Curve64::new(p, a_canon, b_mod, 1);
+        match curve_order_bsgs(&probe) {
+            Some((order, _)) => {
+                if is_prime_u64(order) {
+                    probe.n = order;
+                    return Some(probe);
+                }
+            }
+            None => continue,
+        }
+    }
+    None
+}
+
+// ── factor base ──────────────────────────────────────────────────────
+
+/// Factor base: points of small canonical x, one point per x, with the
+/// smaller of `±y` (so the base is closed under negation up to y-sign).
+#[derive(Clone, Debug, Default)]
+pub struct FactorBase {
+    pub points: Vec<Affine>,
+    pub x_canon: Vec<u64>,
+    pub scanned_x: u64,
+    pub tons: u64,
+}
+
+pub fn build_factor_base(curve: &Curve64, size: usize) -> FactorBase {
+    let mut fb = FactorBase::default();
+    let mut x = 1u64;
+    let p = curve.fp.p;
+    while fb.points.len() < size && x < p {
+        fb.scanned_x += 1;
+        if let Some(pt) = curve.lift_x(x) {
+            fb.points.push(pt);
+            fb.x_canon.push(x);
+        }
+        x += 1;
+    }
+    fb
+}
+
+// ── pair-sum graph ───────────────────────────────────────────────────
+
+/// Precomputed `P_i + P_j` table: canonical x-coordinate -> (i, j, y).
+///
+/// This is the graph whose vertices are factor-base points and whose edges
+/// are labelled by the abscissa of the sum.  Relation sampling asks a single
+/// membership question of it: is `x(R)` an edge label?
+#[derive(Clone, Debug)]
+pub struct PairGraph {
+    pub table: FxMap<u64, (u32, u32, u64)>,
+    pub entries: usize,
+    pub collapsed: usize,
+}
+
+pub fn build_pair_graph(curve: &Curve64, fb: &[Affine]) -> PairGraph {
+    let fp = &curve.fp;
+    let per_chunk = 1usize << 16;
+    let mut num = Vec::with_capacity(per_chunk);
+    let mut den = Vec::with_capacity(per_chunk);
+    let mut owners: Vec<(u32, u32, bool)> = Vec::with_capacity(per_chunk);
+    let b = fb.len();
+    // Pre-size: rehashing a 300M-entry table doubles the peak RSS and most
+    // of the build wall.  Entries are exactly b*(b+1)/2.
+    let entries = b.saturating_mul(b + 1) / 2;
+    let mut graph = PairGraph {
+        table: FxMap::with_capacity_and_hasher(
+            entries,
+            BuildHasherDefault::<FxHasher>::default(),
+        ),
+        entries: 0,
+        collapsed: 0,
+    };
+
+    let flush = |num: &mut Vec<u64>,
+                     den: &mut Vec<u64>,
+                     owners: &mut Vec<(u32, u32, bool)>,
+                     graph: &mut PairGraph| {
+        fp.batch_inv(den);
+        for ((n, d), (i, j, is_double)) in num.iter().zip(den.iter()).zip(owners.iter()) {
+            let lambda = fp.mul(*n, *d);
+            let (x3, y3) = if *is_double {
+                let x3 = fp.sub(fp.sub(fp.mul(lambda, lambda), fb[*i as usize].x), fb[*i as usize].x);
+                let y3 = fp.sub(fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)), fb[*i as usize].y);
+                (x3, y3)
+            } else {
+                let x3 = fp.sub(
+                    fp.sub(fp.mul(lambda, lambda), fb[*i as usize].x),
+                    fb[*j as usize].x,
+                );
+                let y3 = fp.sub(fp.mul(lambda, fp.sub(fb[*i as usize].x, x3)), fb[*i as usize].y);
+                (x3, y3)
+            };
+            let key = fp.from_mont(x3);
+            let yk = fp.from_mont(y3);
+            graph.entries += 1;
+            if graph.table.insert(key, (*i, *j, yk)).is_some() {
+                graph.collapsed += 1;
+            }
+        }
+        num.clear();
+        den.clear();
+        owners.clear();
+    };
+
+    for i in 0..b {
+        let pi = fb[i];
+        // doubling: slope numerator is 3 x^2 + a
+        {
+            let x2 = fp.mul(pi.x, pi.x);
+            num.push(fp.add(fp.add(fp.double(x2), x2), curve.a));
+            den.push(fp.double(pi.y));
+            owners.push((i as u32, i as u32, true));
+            if num.len() == per_chunk {
+                flush(&mut num, &mut den, &mut owners, &mut graph);
+            }
+        }
+        for j in (i + 1)..b {
+            let pj = fb[j];
+            let dx = fp.sub(pj.x, pi.x);
+            num.push(fp.sub(pj.y, pi.y));
+            den.push(dx);
+            owners.push((i as u32, j as u32, false));
+            if num.len() == per_chunk {
+                flush(&mut num, &mut den, &mut owners, &mut graph);
+            }
+        }
+    }
+    if !num.is_empty() {
+        flush(&mut num, &mut den, &mut owners, &mut graph);
+    }
+    graph
+}
+
+// ── GF(p) linear algebra (dense, incremental echelon) ────────────────
+
+/// Incremental row-echelon basis used to (a) detect rank growth while
+/// relations stream in and (b) back-substitute at the end.
+pub struct Echelon {
+    pub ncols: usize,
+    pub rows: Vec<Vec<u64>>,
+    pub pivots: Vec<usize>,
+}
+
+impl Echelon {
+    pub fn new(ncols: usize) -> Self {
+        Self {
+            ncols,
+            rows: Vec::new(),
+            pivots: Vec::new(),
+        }
+    }
+
+    pub fn rank(&self) -> usize {
+        self.rows.len()
+    }
+
+    /// Insert a row (coefficients + augmented column) in Montgomery form.
+    /// Returns `true` when it increased the rank.
+    pub fn push(&mut self, fp: &Fp, row: &[u64]) -> bool {
+        let mut r = row.to_vec();
+        for (k, basis) in self.rows.iter().enumerate() {
+            let c = self.pivots[k];
+            if r[c] != 0 {
+                let factor = r[c];
+                for col in c..=self.ncols {
+                    let sub = fp.mul(factor, basis[col]);
+                    r[col] = fp.sub(r[col], sub);
+                }
+            }
+        }
+        let mut pivot = None;
+        for col in 0..self.ncols {
+            if r[col] != 0 {
+                pivot = Some(col);
+                break;
+            }
+        }
+        let Some(pivot) = pivot else {
+            return false;
+        };
+        let inv = fp.inv(r[pivot]);
+        for col in pivot..=self.ncols {
+            r[col] = fp.mul(r[col], inv);
+        }
+        // keep pivots sorted: insert at the position matching pivot order
+        let pos = self.pivots.partition_point(|&c| c < pivot);
+        self.rows.insert(pos, r);
+        self.pivots.insert(pos, pivot);
+        true
+    }
+
+    pub fn solve(&self, fp: &Fp) -> Option<Vec<u64>> {
+        if self.rows.len() != self.ncols {
+            return None;
+        }
+        let n = self.ncols;
+        let mut x = vec![0u64; n];
+        for k in (0..n).rev() {
+            let row = &self.rows[k];
+            let c = self.pivots[k];
+            let mut acc = row[n];
+            for col in (c + 1)..n {
+                if row[col] != 0 {
+                    acc = fp.sub(acc, fp.mul(row[col], x[col]));
+                }
+            }
+            x[c] = acc;
+        }
+        Some(x)
+    }
+}
+
+// ── relations ────────────────────────────────────────────────────────
+
+#[derive(Clone, Debug, Serialize)]
+pub struct RelationRow {
+    pub entries: Vec<(u32, i32)>,
+    pub coef_d: String,
+    pub rhs: String,
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct CollectStats {
+    pub trials: u64,
+    pub hits: u64,
+    pub independent_rows: u64,
+    pub dependent_rows: u64,
+    pub restarts: u64,
+    pub sign_mismatches: u64,
+    pub elimination_ms: f64,
+    pub sampling_ms: f64,
+    pub trials_per_relation: f64,
+    pub relation_wall_ms: f64,
+}
+
+/// Stream relations from the pair-sum graph into an echelon basis until the
+/// basis reaches `need_cols` pivots or `max_trials` trials elapse.
+///
+/// Sampling is a linear walk `R_k = a_k G + b Q` with `a_{k+1} = a_k + 1`,
+/// so each trial is one affine addition: no scalar multiplication in the
+/// loop.  A hit `x(R) = x(P_i + P_j)` gives
+/// `±(P_i + P_j) = a G + b Q`, i.e. the row
+/// `s(u_i + u_j) - b d = a` with `s` recovered from the y-coordinate.
+#[allow(clippy::too_many_arguments)]
+pub fn collect_relations(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    _fb: &[Affine],
+    graph: &PairGraph,
+    fexp: &Fp,
+    need_cols: usize,
+    max_trials: u64,
+    seed: u64,
+    restart_every: u64,
+) -> Option<(Echelon, CollectStats)> {
+    let fp = &curve.fp;
+    let started = Instant::now();
+    let mut stats = CollectStats::default();
+    let mut basis = Echelon::new(need_cols);
+
+    let mut state = seed ^ 0x9e37_79b9_7f4a_7c15;
+    let mut next_u64 = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+
+    // Block size for the inversion-free Jacobian walk.  One modular
+    // inversion is amortised over the whole block.
+    const BLOCK: usize = 1024;
+
+    let mut restart = |stats: &mut CollectStats| -> Option<(Jac, u64, u64)> {
+        for _ in 0..8 {
+            let alpha = (next_u64() % (curve.n - 1)) + 1;
+            let beta = next_u64() % curve.n;
+            let ag = curve.scalar_mul(alpha, g)?;
+            let bq = curve.scalar_mul(beta, q)?;
+            let Some(r) = curve.add(ag, bq) else { continue };
+            stats.restarts += 1;
+            return Some((curve.jac_from_affine(r), alpha, beta));
+        }
+        None
+    };
+
+    // Lane 3 (measured 2026-11-24): step WALKS independent walks round-robin
+    // in one loop.  The serial Jacobian add chain is latency-bound (~22 ns per
+    // trial at WALKS=1); interleaving two chains fills the idle multiply units
+    // and measured 14.9 ns per trial in the generated harness.  Each walk keeps
+    // its own (alpha, beta), and a relation row carries the beta of the walk
+    // that produced the hit, so the equations are unchanged.
+    const WALKS: usize = 2;
+    let mut cw: Vec<Jac> = Vec::with_capacity(WALKS);
+    let mut aw: Vec<u64> = Vec::with_capacity(WALKS);
+    let mut bw: Vec<u64> = Vec::with_capacity(WALKS);
+    let mut since: Vec<u64> = Vec::with_capacity(WALKS);
+    let mut termv: Vec<bool> = Vec::with_capacity(WALKS);
+    for _ in 0..WALKS {
+        let Some((r, a, b)) = restart(&mut stats) else {
+            return None;
+        };
+        cw.push(r);
+        aw.push(a);
+        bw.push(b);
+        since.push(0);
+        termv.push(false);
+    }
+
+    let mut pts: Vec<Jac> = Vec::with_capacity(BLOCK);
+    let mut alphas: Vec<u64> = Vec::with_capacity(BLOCK);
+    let mut zs: Vec<u64> = Vec::with_capacity(BLOCK);
+
+    while basis.rank() < need_cols && stats.trials < max_trials {
+        // ── generate a Jacobian walk block (WALKS chains interleaved) ─
+        pts.clear();
+        alphas.clear();
+        let take = (max_trials - stats.trials).min(BLOCK as u64) as usize;
+        let per = take.div_ceil(WALKS).max(1);
+        let mut produced = 0usize;
+        'gen: for _step in 0..per {
+            for w in 0..WALKS {
+                if produced >= take {
+                    break 'gen;
+                }
+                pts.push(cw[w]);
+                alphas.push(aw[w]);
+                produced += 1;
+                match curve.jac_add_affine(cw[w], g) {
+                    Some(next) => {
+                        cw[w] = next;
+                        aw[w] = if aw[w] + 1 == curve.n { 0 } else { aw[w] + 1 };
+                    }
+                    None => termv[w] = true,
+                }
+            }
+        }
+        stats.trials += produced as u64;
+        for w in 0..WALKS {
+            since[w] += produced as u64 / WALKS as u64;
+        }
+
+        // ── one batched inversion converts the block to affine ─────
+        zs.clear();
+        zs.extend(pts.iter().map(|p| p.z));
+        fp.batch_inv(&mut zs);
+
+        for (k, p) in pts.iter().enumerate() {
+            let zi = zs[k];
+            let zi2 = fp.mul(zi, zi);
+            let xa = fp.mul(p.x, zi2);
+            let x_canon = fp.from_mont(xa);
+            let Some(&(i, j, y3)) = graph.table.get(&x_canon) else {
+                continue;
+            };
+            stats.hits += 1;
+            let ya = fp.mul(p.y, fp.mul(zi2, zi));
+            let s: i64 = if fp.from_mont(ya) == y3 { 1 } else { -1 };
+            // group-level self-check of the hit
+            let sum = curve.add(_fb[i as usize], _fb[j as usize]);
+            let consistent = match sum {
+                Some(sp) => {
+                    if s == 1 {
+                        sp.x == xa && sp.y == ya
+                    } else {
+                        sp.x == xa && sp.y == fp.neg(ya)
+                    }
+                }
+                None => false,
+            };
+            if !consistent {
+                stats.sign_mismatches += 1;
+            }
+
+            let mut coeffs = vec![0u64; need_cols + 1];
+            let si = fexp.to_mont((s.rem_euclid(fexp.p as i64)) as u64);
+            if i == j {
+                let c = fexp.add(si, si);
+                coeffs[i as usize] = c;
+            } else {
+                coeffs[i as usize] = si;
+                coeffs[j as usize] = si;
+            }
+            coeffs[need_cols - 1] = fexp.neg(fexp.to_mont(bw[k % WALKS] % fexp.p));
+            coeffs[need_cols] = fexp.to_mont(alphas[k] % fexp.p);
+
+            let t_push = Instant::now();
+            let grew = basis.push(fexp, &coeffs);
+            stats.elimination_ms += t_push.elapsed().as_secs_f64() * 1e3;
+            if grew {
+                stats.independent_rows += 1;
+            } else {
+                stats.dependent_rows += 1;
+            }
+        }
+
+        for w in 0..WALKS {
+            if termv[w] || since[w] >= restart_every {
+                if let Some((nr, na, nb)) = restart(&mut stats) {
+                    cw[w] = nr;
+                    aw[w] = na;
+                    bw[w] = nb;
+                    since[w] = 0;
+                    termv[w] = false;
+                } else {
+                    termv[w] = true;
+                }
+            }
+        }
+    }
+
+    stats.relation_wall_ms = started.elapsed().as_secs_f64() * 1e3;
+    stats.sampling_ms = stats.relation_wall_ms - stats.elimination_ms;
+    stats.trials_per_relation = if stats.independent_rows > 0 {
+        stats.trials as f64 / stats.independent_rows as f64
+    } else {
+        f64::INFINITY
+    };
+    if basis.rank() == need_cols {
+        Some((basis, stats))
+    } else {
+        None
+    }
+}
+
+// ── rho control (u64, same field code, so the comparison is fair) ────
+
+/// Floyd Pollard rho on the identical curve/point pair, in the same
+/// single-limb arithmetic as the index-calculus engine.
+pub fn pollard_rho_u64(curve: &Curve64, g: Affine, q: Affine, max_steps: u64) -> Option<u64> {
+    pollard_rho_u64_counted(curve, g, q, max_steps).0
+}
+
+/// Affine rho with an iteration counter (for reporting the control arm).
+pub fn pollard_rho_u64_counted(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    max_steps: u64,
+) -> (Option<u64>, u64) {
+    let Some(gq) = curve.add(g, q) else {
+        return (None, 0);
+    };
+    let step = |r: Affine, alpha: u64, beta: u64| -> Option<(Affine, u64, u64)> {
+        let branch = curve.fp.from_mont(r.x) % 3;
+        match branch {
+            0 => Some((curve.add(r, g)?, (alpha + 1) % curve.n, beta)),
+            1 => Some((curve.add(r, q)?, alpha, (beta + 1) % curve.n)),
+            _ => Some((curve.add(r, gq)?, (alpha + 1) % curve.n, (beta + 1) % curve.n)),
+        }
+    };
+    let mut r1 = g;
+    let mut a1 = 1u64;
+    let mut b1 = 0u64;
+    let mut r2 = g;
+    let mut a2 = 1u64;
+    let mut b2 = 0u64;
+    let mut iterations = 0u64;
+    for _ in 0..max_steps {
+        iterations += 1;
+        let Some((n1, na1, nb1)) = step(r1, a1, b1) else {
+            return (None, iterations);
+        };
+        r1 = n1;
+        a1 = na1;
+        b1 = nb1;
+        for _ in 0..2 {
+            let Some((n2, na2, nb2)) = step(r2, a2, b2) else {
+                return (None, iterations);
+            };
+            r2 = n2;
+            a2 = na2;
+            b2 = nb2;
+        }
+        if r1.x == r2.x && r1.y == r2.y && (a1 != a2 || b1 != b2) {
+            let num = (a2 + curve.n - a1 + curve.n) % curve.n;
+            let den = (b1 + curve.n - b2 + curve.n) % curve.n;
+            if den == 0 {
+                continue;
+            }
+            let Some(den_inv) = mod_inv_u64(den, curve.n) else {
+                continue;
+            };
+            let d = mulmod_u64(num, den_inv, curve.n);
+            return (Some(d), iterations);
+        }
+    }
+    (None, iterations)
+}
+
+/// Instrumented, inversion-free Pollard rho: the fair control for the
+/// index-calculus arm, using the same field/curve code and mixed Jacobian
+/// additions.  Floyd cycle detection, three step points {G, Q, G+Q}.
+pub struct RhoReport {
+    pub d: Option<u64>,
+    pub iterations: u64,
+    pub wall_ms: f64,
+}
+
+pub fn pollard_rho_u64_jac(curve: &Curve64, g: Affine, q: Affine, max_steps: u64) -> RhoReport {
+    let started = Instant::now();
+    let Some(gq) = curve.add(g, q) else {
+        return RhoReport { d: None, iterations: 0, wall_ms: 0.0 };
+    };
+    let step = |r: Jac, alpha: u64, beta: u64| -> Option<(Jac, u64, u64)> {
+        let branch = curve.fp.from_mont(r.x) % 3;
+        match branch {
+            0 => Some((
+                curve.jac_add_affine(r, g)?,
+                (alpha + 1) % curve.n,
+                beta,
+            )),
+            1 => Some((
+                curve.jac_add_affine(r, q)?,
+                alpha,
+                (beta + 1) % curve.n,
+            )),
+            _ => Some((
+                curve.jac_add_affine(r, gq)?,
+                (alpha + 1) % curve.n,
+                (beta + 1) % curve.n,
+            )),
+        }
+    };
+    let mut r1 = curve.jac_from_affine(g);
+    let (mut a1, mut b1) = (1u64, 0u64);
+    let mut r2 = r1;
+    let (mut a2, mut b2) = (1u64, 0u64);
+    let mut iterations = 0u64;
+    while iterations < max_steps {
+        iterations += 1;
+        let Some((n1, na1, nb1)) = step(r1, a1, b1) else {
+            return RhoReport { d: None, iterations, wall_ms: started.elapsed().as_secs_f64() * 1e3 };
+        };
+        r1 = n1;
+        a1 = na1;
+        b1 = nb1;
+        for _ in 0..2 {
+            let Some((n2, na2, nb2)) = step(r2, a2, b2) else {
+                return RhoReport { d: None, iterations, wall_ms: started.elapsed().as_secs_f64() * 1e3 };
+            };
+            r2 = n2;
+            a2 = na2;
+            b2 = nb2;
+        }
+        if r1.x == r2.x && r1.y == r2.y && r1.z == r2.z && (a1 != a2 || b1 != b2) {
+            let num = (a2 + curve.n - a1 % curve.n) % curve.n;
+            let den = (b1 + curve.n - b2 % curve.n) % curve.n;
+            if den == 0 {
+                continue;
+            }
+            let Some(den_inv) = mod_inv_u64(den, curve.n) else { continue };
+            let d = mulmod_u64(num, den_inv, curve.n);
+            return RhoReport {
+                d: Some(d),
+                iterations,
+                wall_ms: started.elapsed().as_secs_f64() * 1e3,
+            };
+        }
+    }
+    RhoReport { d: None, iterations, wall_ms: started.elapsed().as_secs_f64() * 1e3 }
+}
+
+/// Tuned control arm: Brent cycle detection over an 8-point r-adding walk
+/// in affine coordinates (one inversion per step), with coefficient
+/// bookkeeping so a collision yields the discrete log.  This is the fairest
+/// same-code rho available in this module: `~1.98 sqrt(n)` group operations
+/// with no index-calculus machinery.
+pub fn pollard_rho_brent(curve: &Curve64, g: Affine, q: Affine, max_steps: u64) -> RhoReport {
+    pollard_rho_brent_seeded(curve, g, q, max_steps, 0x243f_6a88_85a3_08d3)
+}
+
+/// [`pollard_rho_brent`] with an explicit walk-table seed, so a caller can
+/// draw independent rho samples instead of reporting one lucky cycle.
+pub fn pollard_rho_brent_seeded(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    max_steps: u64,
+    walk_seed: u64,
+) -> RhoReport {
+    let started = Instant::now();
+    // r-adding walk: 8 steps (da, db) with da, db small random-ish
+    let mut steps: Vec<(u64, u64, Affine)> = Vec::with_capacity(16);
+    let mut seed = walk_seed;
+    let mut rnd = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        seed >> 33
+    };
+    for _ in 0..16 {
+        let da = (rnd() % 64) + 1;
+        let db = (rnd() % 64) + 1;
+        let Some(ag) = curve.scalar_mul(da, g) else { continue };
+        let Some(bq) = curve.scalar_mul(db, q) else { continue };
+        let Some(pt) = curve.add(ag, bq) else { continue };
+        steps.push((da, db, pt));
+    }
+    if steps.len() < 4 {
+        return RhoReport { d: None, iterations: 0, wall_ms: 0.0 };
+    }
+
+    #[inline]
+    fn idx(curve: &Curve64, r: Affine) -> usize {
+        (curve.fp.from_mont(r.x) & 15) as usize
+    }
+
+    let f = |r: Affine, a: u64, b: u64| -> Option<(Affine, u64, u64)> {
+        let k = idx(curve, r) % steps.len();
+        let (da, db, pt) = steps[k];
+        Some((curve.add(r, pt)?, (a + da) % curve.n, (b + db) % curve.n))
+    };
+
+    // Brent
+    let mut power = 1u64;
+    let mut lam = 1u64;
+    let mut tort = (g, 1u64, 0u64);
+    let Some(mut hare) = f(g, 1, 0) else {
+        return RhoReport { d: None, iterations: 0, wall_ms: 0.0 };
+    };
+    let mut iterations = 0u64;
+    while (tort.0.x != hare.0.x || tort.0.y != hare.0.y) && iterations < max_steps {
+        iterations += 1;
+        if power == lam {
+            tort = hare;
+            power *= 2;
+            lam = 0;
+        }
+        let Some(next) = f(hare.0, hare.1, hare.2) else {
+            return RhoReport { d: None, iterations, wall_ms: started.elapsed().as_secs_f64() * 1e3 };
+        };
+        hare = next;
+        lam += 1;
+    }
+    if tort.0.x == hare.0.x && tort.0.y == hare.0.y && (tort.1 != hare.1 || tort.2 != hare.2) {
+        let num = (hare.1 + curve.n - tort.1 % curve.n) % curve.n;
+        let den = (tort.2 % curve.n + curve.n - hare.2 % curve.n) % curve.n;
+        if den != 0 {
+            if let Some(den_inv) = mod_inv_u64(den, curve.n) {
+                let d = mulmod_u64(num, den_inv, curve.n);
+                return RhoReport {
+                    d: Some(d),
+                    iterations,
+                    wall_ms: started.elapsed().as_secs_f64() * 1e3,
+                };
+            }
+        }
+    }
+    RhoReport { d: None, iterations, wall_ms: started.elapsed().as_secs_f64() * 1e3 }
+}
+
+fn mod_inv_u64(a: u64, m: u64) -> Option<u64> {
+    let (mut old_r, mut r) = (a as i128, m as i128);
+    let (mut old_s, mut s) = (1i128, 0i128);
+    while r != 0 {
+        let q = old_r / r;
+        let tr = old_r - q * r;
+        old_r = r;
+        r = tr;
+        let ts = old_s - q * s;
+        old_s = s;
+        s = ts;
+    }
+    if old_r != 1 {
+        return None;
+    }
+    Some((old_s.rem_euclid(m as i128)) as u64)
+}
+
+// ── end-to-end solve ─────────────────────────────────────────────────
+
+#[derive(Clone, Debug, Serialize)]
+pub struct GraphIcReport {
+    pub p_bits: u32,
+    pub p: String,
+    pub n: String,
+    pub a_preset: String,
+    pub b: String,
+    pub generator_x: String,
+    pub fb_size: usize,
+    pub fb_scanned_x: u64,
+    pub pair_graph_entries: usize,
+    pub pair_graph_collapsed: usize,
+    pub stage_ms: StageMs,
+    pub stats: CollectStats,
+    pub rank: usize,
+    pub unknowns: usize,
+    pub recovered_d: String,
+    pub verified_dg_eq_q: bool,
+    pub fb_logs_checked: usize,
+    pub fb_logs_verified: usize,
+    pub failed: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct StageMs {
+    pub factor_base: f64,
+    pub pair_graph: f64,
+    pub relations: f64,
+    pub linear_algebra: f64,
+    pub verify: f64,
+    pub total: f64,
+}
+
+pub struct GraphIcOptions {
+    pub fb_size: usize,
+    pub max_trials: u64,
+    pub seed: u64,
+    pub restart_every: u64,
+}
+
+impl Default for GraphIcOptions {
+    fn default() -> Self {
+        Self {
+            fb_size: 1024,
+            max_trials: 200_000_000,
+            seed: 0x5eed_2026,
+            restart_every: 1 << 14,
+        }
+    }
+}
+
+/// Full index-calculus DLP: factor base, pair-sum graph, relations,
+/// GF(p) elimination, and in-process verification `[d]G = Q`.
+pub fn graph_ic_dlp(
+    curve: &Curve64,
+    g: Affine,
+    q: Affine,
+    opts: &GraphIcOptions,
+    a_preset: &str,
+) -> GraphIcReport {
+    let overall = Instant::now();
+    let fp = &curve.fp;
+    let mut stage = StageMs::default();
+
+    let t0 = Instant::now();
+    let fb = build_factor_base(curve, opts.fb_size);
+    stage.factor_base = t0.elapsed().as_secs_f64() * 1e3;
+
+    let t1 = Instant::now();
+    let graph = build_pair_graph(curve, &fb.points);
+    stage.pair_graph = t1.elapsed().as_secs_f64() * 1e3;
+
+    let unknowns = fb.points.len() + 1; // B logs + the target scalar d
+    let fexp = Fp::new(curve.n); // exponent arithmetic lives in Z_n
+    let need_trials = opts.max_trials;
+    let collected = collect_relations(
+        curve,
+        g,
+        q,
+        &fb.points,
+        &graph,
+        &fexp,
+        unknowns,
+        need_trials,
+        opts.seed,
+        opts.restart_every,
+    );
+
+    let mut report = GraphIcReport {
+        p_bits: 64 - fp.p.leading_zeros(),
+        p: fp.p.to_string(),
+        n: curve.n.to_string(),
+        a_preset: a_preset.to_string(),
+        b: fp.from_mont(curve.b).to_string(),
+        generator_x: fp.from_mont(g.x).to_string(),
+        fb_size: fb.points.len(),
+        fb_scanned_x: fb.scanned_x,
+        pair_graph_entries: graph.entries,
+        pair_graph_collapsed: graph.collapsed,
+        stage_ms: StageMs::default(),
+        stats: CollectStats::default(),
+        rank: 0,
+        unknowns,
+        recovered_d: String::new(),
+        verified_dg_eq_q: false,
+        fb_logs_checked: 0,
+        fb_logs_verified: 0,
+        failed: None,
+    };
+
+    let (basis, stats) = match collected {
+        Some(v) => v,
+        None => {
+            // keep whatever the failed attempt measured instead of dropping it
+            report.failed = Some("relation collection did not reach full rank".into());
+            report.stage_ms = stage;
+            report.stage_ms.total = overall.elapsed().as_secs_f64() * 1e3;
+            return report;
+        }
+    };
+    report.stats = stats;
+    report.stage_ms.relations = report.stats.relation_wall_ms;
+    report.rank = basis.rank();
+
+    let t2 = Instant::now();
+    let solution = basis.solve(&fexp);
+    stage.linear_algebra = t2.elapsed().as_secs_f64() * 1e3;
+    stage.relations = report.stats.relation_wall_ms;
+
+    let Some(solution) = solution else {
+        report.failed = Some("linear system singular".into());
+        report.stage_ms = stage;
+        report.stage_ms.total = overall.elapsed().as_secs_f64() * 1e3;
+        return report;
+    };
+
+    let d = fexp.from_mont(solution[unknowns - 1]) % curve.n;
+
+    // Independent consistency check inside the solve: every factor-base log
+    // in the solution must actually exponentiate back to its point.
+    let mut checked = 0usize;
+    let mut good = 0usize;
+    for (i, pt) in fb.points.iter().enumerate().take(64) {
+        let u = fexp.from_mont(solution[i]);
+        checked += 1;
+        if curve.scalar_mul(u, g) == Some(*pt) {
+            good += 1;
+        }
+    }
+    report.fb_logs_checked = checked;
+    report.fb_logs_verified = good;
+
+    let t3 = Instant::now();
+    let ok = d != 0
+        && d < curve.n
+        && curve
+            .scalar_mul(d, g)
+            .map(|pt| pt == q)
+            .unwrap_or(false);
+    stage.verify = t3.elapsed().as_secs_f64() * 1e3;
+
+    report.stage_ms = stage;
+    report.stage_ms.total = overall.elapsed().as_secs_f64() * 1e3;
+    report.recovered_d = d.to_string();
+    report.verified_dg_eq_q = ok;
+    if !ok {
+        report.failed = Some("recovered scalar does not satisfy [d]G = Q".into());
+    }
+    report
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fp_montgomery_roundtrip_and_inverse() {
+        let fp = Fp::new(2_147_483_647);
+        for x in [1u64, 2, 12345, 2_147_483_646] {
+            let m = fp.to_mont(x);
+            assert_eq!(fp.from_mont(m), x);
+            assert_eq!(fp.from_mont(fp.mul(m, fp.inv(m))), 1);
+        }
+    }
+
+    #[test]
+    fn fp_sqrt_residues() {
+        let fp = Fp::new(2_147_483_647);
+        for x in 1u64..40 {
+            let m = fp.to_mont(x);
+            let sq = fp.mul(m, m);
+            let root = fp.sqrt(sq).expect("square must have a root");
+            let root_c = fp.from_mont(root);
+            assert!(root_c == x || root_c == fp.p - x);
+        }
+    }
+
+    #[test]
+    fn curve_order_and_generator_small() {
+        // y^2 = x^3 + x + 1 over F_97 has order 100 (2^2 * 5^2); just check
+        // the BSGS count is consistent with Lagrange on a point.
+        let curve = Curve64::new(97, 1, 1, 1);
+        let (order, gen) = curve_order_bsgs(&curve).expect("order");
+        assert!(order > 90 && order < 105, "order {order}");
+        assert!(curve.scalar_mul(order, gen).is_none());
+    }
+
+    #[test]
+    fn pair_graph_and_e2e_tiny() {
+        // Small prime, tiny factor base, end-to-end known-answer DLP.
+        let p = 100_003u64;
+        let curve = find_prime_order_curve(p, p - 3, 1, 400).expect("prime-order curve");
+        let fb = build_factor_base(&curve, 12);
+        assert_eq!(fb.points.len(), 12);
+        let g = curve.lift_x(1).unwrap();
+        let d_true = 12345u64 % curve.n;
+        let q = curve.scalar_mul(d_true, g).unwrap();
+        let opts = GraphIcOptions {
+            fb_size: 12,
+            max_trials: 2_000_000,
+            seed: 7,
+            restart_every: 512,
+        };
+        let report = graph_ic_dlp(&curve, g, q, &opts, "test");
+        assert!(report.verified_dg_eq_q, "{:?}", report);
+        assert_eq!(report.recovered_d, d_true.to_string());
+    }
+
+    #[test]
+    fn rho_agrees_tiny() {
+        let p = 100_003u64;
+        let curve = find_prime_order_curve(p, p - 3, 1, 400).expect("curve");
+        let g = curve.lift_x(1).unwrap();
+        let d_true = 4242u64 % curve.n;
+        let q = curve.scalar_mul(d_true, g).unwrap();
+        let d = pollard_rho_u64(&curve, g, q, 5_000_000).expect("rho");
+        assert_eq!(d, d_true);
+    }
+}
