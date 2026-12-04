@@ -694,6 +694,14 @@ tensors, rather than an unbound input array, finite rearrangement,
 child-interface, shift, cutoff, or geometric-series algebra.
 `[pcc:unverified]`
 
+The exact conditional fixture is now imported rather than described only by
+the native test. The release test regenerates and byte-compares a 463-field CSV
+and a Lean list-literal module. The checked Lean parser accepts that same list
+as a valid joint bundle and computes its context as degree four, precision
+five, two packets, two modes, and eight weight entries. This binds native
+fixture custody and all existing shape/alignment checks, while deliberately
+leaving claimed-versus-replayed table values open. `[pcc:unverified]`
+
 The scalar half of that link now has a typed native witness. The standalone
 verifier first reruns `Ring::new` and checks the serialized monic bit pattern
 plus the exact length-`d` lower-bit vector corresponding to the formal

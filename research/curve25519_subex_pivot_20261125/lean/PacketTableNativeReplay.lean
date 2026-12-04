@@ -1,6 +1,7 @@
 module
 
 public import PacketPolynomialSemantics
+public import PacketTableNativeWitness
 
 @[expose] public section
 
@@ -18,6 +19,8 @@ the row-choice and outgoing-mode loops themselves.
 namespace Curve25519PacketTableNativeReplay
 
 open Curve25519ExtensionRingModel
+open Curve25519PacketPolynomialDataArtifact
+open Curve25519PacketTableNativeWitness
 
 /-- Executable all-zero coordinate vector. -/
 def naturalZeroCoordinates (degree : ℕ) : Fin degree → ℕ := fun _ => 0
@@ -365,5 +368,45 @@ theorem boundedFixtureLoopExpectedEntry_decodes :
         (boundedFixtureCoordinates 6 3) ^ 2 := by
   rw [boundedFixtureLoopExpectedEntry_eq]
   exact boundedFixtureExpectedEntry_decodes
+
+/-! ## Conditional three-edge native projection import -/
+
+/-- The committed native projection contains exactly 463 natural-number
+fields. -/
+theorem conditionalPacketBundleWitnessNumbers_length :
+    conditionalPacketBundleWitnessNumbers.length = 463 := by
+  set_option maxRecDepth 10000 in
+    decide
+
+/-- Typed conditional-certificate packet bundle obtained through the checked
+joint importer. -/
+def conditionalPacketBundle : PacketPolynomialDataBundle :=
+  (parsePacketPolynomialDataBundle
+    conditionalPacketBundleWitnessNumbers).getD default
+
+/-- The exact committed projection passes the complete joint parser. -/
+theorem conditionalPacketBundle_parsed :
+    parsePacketPolynomialDataBundle conditionalPacketBundleWitnessNumbers =
+      some conditionalPacketBundle := by
+  set_option maxHeartbeats 1000000 in
+    set_option maxRecDepth 10000 in
+      decide
+
+/-- Successful native-fixture import supplies the complete alignment contract
+without assuming any table-value semantics. -/
+theorem conditionalPacketBundle_valid : conditionalPacketBundle.Valid :=
+  parsePacketPolynomialDataBundle_valid conditionalPacketBundle_parsed
+
+/-- The imported fixture has the native degree, precision, packet, mode, and
+matrix-entry dimensions used by the conditional control. -/
+theorem conditionalPacketBundle_context :
+    conditionalPacketBundle.data.degree = 4 ∧
+      conditionalPacketBundle.data.precision = 5 ∧
+      conditionalPacketBundle.data.packetCount = 2 ∧
+      conditionalPacketBundle.data.modeCount = 2 ∧
+      conditionalPacketBundle.data.weightCount = 8 := by
+  set_option maxHeartbeats 1000000 in
+    set_option maxRecDepth 10000 in
+      decide
 
 end Curve25519PacketTableNativeReplay

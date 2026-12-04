@@ -275,6 +275,10 @@ open Curve25519ExtensionRingModel
 #print axioms boundedFixtureLoopExpectedEntry_eq
 #print axioms boundedFixtureLoopExpectedEntry_values
 #print axioms boundedFixtureLoopExpectedEntry_decodes
+#print axioms conditionalPacketBundleWitnessNumbers_length
+#print axioms conditionalPacketBundle_parsed
+#print axioms conditionalPacketBundle_valid
+#print axioms conditionalPacketBundle_context
 #print axioms complete_child_family_factorization
 #print axioms sum_regroup_by_fibers
 #print axioms product_pow_two_weight

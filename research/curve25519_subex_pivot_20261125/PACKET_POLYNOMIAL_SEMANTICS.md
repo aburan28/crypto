@@ -60,6 +60,20 @@ loop to arbitrary bounded row and active-mode arrays, then import the
 conditional three-edge certificate projection and compare every claimed table
 coordinate with that replay. `[pcc:unverified]`
 
+The conditional projection import is now concrete. The native release test
+regenerates both a 463-field CSV and the exact Lean source literal from the
+three-edge certificate and compares their bytes with the committed fixtures.
+`PacketTableNativeWitness.lean` exposes that source-bound field list without a
+second parser, and the checked joint Lean importer accepts it as a valid
+`PacketPolynomialDataBundle` with degree four, precision five, two packets,
+two modes, and eight weight entries. This closes fixture custody and bundle
+shape/alignment; evaluating its tables remains the open semantic step.
+`[pcc:unverified]`
+
+The immediate next step is therefore narrower: generalize the coordinate loop,
+instantiate the imported bundle's actual row/column/mode fibers, and compare
+its claimed value coordinates on every canonical table/mask. `[pcc:unverified]`
+
 ## Sources checked
 
 The repository KB wrapper was unavailable because no `research-kb` executable

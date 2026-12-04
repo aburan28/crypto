@@ -300,6 +300,13 @@ then checks a two-row base-two mixed-radix loop that accepts assignments
 replaying the conditional three-edge certificate to prove `TableSemantics`
 remain open. `[pcc:unverified]`
 
+The conditional certificate projection is now a shared native/Lean fixture:
+the release test regenerates and byte-compares its 463 fields, while the Lean
+joint importer accepts the source-bound literal as a valid degree-four,
+precision-five bundle with two packets, two modes, and eight weights. The
+remaining replay starts at table evaluation, not fixture custody or structural
+import. `[pcc:unverified]`
+
 An object-level cross-check now makes the packing boundary explicit. Of those
 596 partition certificates, 285 satisfy `K L<=3M` and match the independent
 BigUint `NodeDimensions` result field for field; 311 fail that source premise
