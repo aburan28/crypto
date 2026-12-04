@@ -27,10 +27,11 @@ the full birthday with zero group operations).  See THEORY.md section 7.
 
 Full proof of the corrected lemma (master-process coupling, adaptivity
 handled, explicit (B^2/2 + B + 4)/(N-1) + 1/(N-1) bound): PROOF.md; the
-counting core and Lemma A (the game's label invariant, proved for any
-spec satisfying the homomorphism laws) are FORMALIZED in core Lean 4
-with zero dependencies (lean/, `lake build`, axiom audit clean:
-propext + Quot.sound only); the
+counting core, Lemma A (the game's label invariant, for any spec
+satisfying the homomorphism laws), and Lemma D (the linear-condition
+fiber bound: arithmetic core on propext only; the OR-composition
+grounding hbad with K := number of conditions) are FORMALIZED in core
+Lean 4 with zero dependencies (lean/, `lake build`); the
 B^2/N law validated empirically at N = 9007 by birthday_scaling.sage.
 
 Reproduction: `sage toy_simulator.sage` (4 s), `sage lambda_density.sage`
