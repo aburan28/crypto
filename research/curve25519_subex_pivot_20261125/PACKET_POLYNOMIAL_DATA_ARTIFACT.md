@@ -29,10 +29,11 @@ columns per mode, rejects duplicate `(mode,slot)` keys, and replays occupied
 slot plus left-target/right-source placement through the imported layout and
 group arrays.
 
-`PACKET_POLYNOMIAL_SEMANTICS.md` now supplies the formal evaluator and names
-the exact all-table/all-mask equality as `TableSemantics`. It also proves the
+`PACKET_POLYNOMIAL_SEMANTICS.md` supplies the formal evaluator and names the
+exact all-table/all-mask equality as `TableSemantics`. It also proves the
 generic coefficient/source-monomial factorization and specializes it to the
-imported row and mode fibers. Replaying the native finite loops to discharge
-that equality remains open. Complete child-tensor semantics, arbitrary
-recursive histories, the external contraction theorem, and an unconditional
-Curve25519 subexponential attack remain open. `[pcc:unverified]`
+imported row and mode fibers. `PacketTableCoordinateReplay.lean` now replays
+the native finite loops and discharges that equality for the exact imported
+conditional fixture. Complete child-tensor semantics, arbitrary recursive
+histories, the external contraction theorem, and an unconditional Curve25519
+subexponential attack remain open. `[pcc:unverified]`
