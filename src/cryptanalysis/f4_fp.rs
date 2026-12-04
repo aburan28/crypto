@@ -23929,7 +23929,11 @@ mod visit_accounting_tests {
             record.blocker.as_ref().unwrap().phase,
             Some(VisitAccountingPhaseV1::RowReduction)
         );
-        assert_eq!(record.total.symbolic_rows, 2);
+        assert_eq!(record.total.symbolic_rows, 4);
+        assert_eq!(
+            phase_work(record, VisitAccountingPhaseV1::Validation).symbolic_rows,
+            2
+        );
         assert_eq!(record.total.matrix_rows, 2);
         assert_eq!(record.total.matrix_columns, 2);
         assert_eq!(record.total.matrix_entries, 4);
