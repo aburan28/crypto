@@ -1,0 +1,234 @@
+# Frozen plan: global Dickson y-quartic decision system
+
+Date: 2026-12-04 UTC. Draft PR #6731 targets main after result PR
+#6724 merged. This protocol precedes any native run for
+this study. Public E40-family toy curves only; no PCC ID, full ECDLP
+solver or matched-rho speed claim is proposed.
+
+## 1. Question and prior boundary
+
+For nonsingular `E/Fp: y²=x³−3x+40`, a coordinate target `R=(r,s)`, and a
+dyadic Dickson root base of degree `B`, can a **global quartic matrix
+system** find a signed four-distinct-column relation or certify a miss
+in complete per-target work `B^o(1)`? Evaluation at a supplied section
+is cheap; finding or ruling out its three parameters is the missing
+step. The study must count every unsuccessful coordinate query.
+
+The [prime-field IC study](../m61_p25_ic_20261129/REPORT.md) §2, §4 M4
+already prices the `r^(2/5)` balance and observes `O(log B)` checking
+of a supplied x-quartic without a search oracle. The
+[root-spectrum quartic lead](../m61_root_spectrum_20261203/QUARTIC_LEAD.md)
+derives the `L(5O)` conic section and exact x-coordinate condition.
+[PR #6724's report](../m61_dickson_quartic_solver_20261203/REPORT.md)
+closes **unshared raw expanded x-remainder materialization** at
+`Ω(B)` writes per query, while leaving compact circuits open. The
+[S5 transfer report](../pplus_s5_dickson_transfer_20261203/REPORT.md)
+closes separated coefficient lifting and gatewise four-child packing,
+not a global pre-interface rewrite. The
+[invariant-norm report](../pplus_s5_invariant_norm_20261203/REPORT.md)
+bounds explicit unordered pair state, not this circuit.
+
+Primary sources reviewed: [Semaev 2004](https://eprint.iacr.org/2004/031.pdf)
+defines summation-polynomial/resultant relations and leaves the bounded
+system solve conditional; [Petit–Kosters–Messeng 2016](https://christophe.petit.web.ulb.be/files/16PKC_primeECDLP.pdf)
+§§3 and 5 already study low-degree composed prime-field factor bases
+and prices relation solving; [Bhargava–Zieve](https://websites.umich.edu/~zieve/papers/manjul.pdf)
+gives classical Dickson root/composition structure.
+[Faugère–Gaudry–Huot–Renault](https://citeseerx.ist.psu.edu/document?doi=f9e44d0863407d01137386b10ef130caef6e4c74&repid=rep1&type=pdf)
+§§2.2–2.3 already discusses y-coordinate projection for IC. [Diem 2011](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/59B877810708C90F6287972486A5BF0C/S0010437X10005075a.pdf/div-class-title-on-the-discrete-logarithm-problem-in-elliptic-curves-div.pdf)
+and [Amadori–Pintore–Sala 2017](https://eprint.iacr.org/2017/609.pdf)
+do not supply a charged search/miss bound for this toy condition. The
+research-KB MCP/CLI is unavailable in this sparse runtime. No novelty
+or literature-absence conclusion follows.
+
+## 2. Candidate, necessary guards, and exactness controls
+
+Define `f(x)=x³−3x+40`, `D1(z)=z`, `D_{2n}(z)=D_n(z)²−2`, and the conic
+section through `−R`
+
+`F(x,y)=a x²+(b+y)x+c+v y`, `c=s(r+v)−a r²−b r`.
+
+The parent quartic lead derives that this normalized `xy` chart covers every
+five-point section formed by four distinct nonzero base points and
+`−R`: a section with zero `xy` coefficient lies in `L(4O)` and cannot
+have those five zeros. Retain the nonzero ordinate and distinct-column
+premises when interpreting an algebraic inconsistency as a miss.
+
+Let `J(y)=Res_x(f(x)−y²,F(x,y))`; its leading y coefficient is
+identically one, so division by the known factor `y+s` gives a monic
+degree-four `H(y)=J(y)/(y+s)`. Verify both facts independently. Work in
+`A=Fp[y]/H`, with `M_y` the multiplication-by-y matrix. For a supplied
+triple, compute
+
+`U_B=D_B(M_y²−40 I)`, `V_p=M_y^p−M_y`.
+
+Require prime `p≡7 (mod 12)`, `p∉{7,19}` (the singular members of this
+prime class), and `D_B(r)≠0` for the target; the listed main-panel targets meet
+this contract, and a target inside the base needs a separate branch.
+`V_p=0` is the split-squarefree check for `H`. For `p≡7 (mod 12)`,
+`3` is nonsquare and the exact composition identity
+`D_B(y²−40)=D_3(D_B(x))` on E40 makes the base-y predicate equivalent
+to `D_B(x)=0` for each **rational** section point. A rational y root
+can also arise from a nonrational x fibre with multiplicity; the
+split-squarefree check must reject such cases. On dyadic roots,
+`D_3` permutes the base because `gcd(3,4B)=1`; distinct base
+x-columns therefore have distinct `y²−40` values.
+
+**The two matrix equations alone are insufficient.** Four different y
+roots can include `P` and `−P` from one x-column. To recover the x map,
+choose `k` with `3k≡1 (mod 4B)`. The Dickson root representation
+`x=z+z^{-1}`, `z^{4B}=1`, gives
+`D_k(D_3(x))=x` for every `D_B` root. Thus evaluate the **compact**
+quotient element `X=D_k(M_y²−40I)` and its multiplication matrix
+`M_X`, and require the discriminant of `det(TI−M_X)` to be nonzero.
+For a split `H`, this is the distinct-x-column guard; it uses
+`O(log B)` fixed-width quotient multiplications without an inverse.
+
+As an independent x-recovery check, put `d=y+b`, `e=c+v y` and use
+the x-pseudo-remainder identity (valid also when `a=0`)
+
+`a²(f(x)−y²)−(a x−d)F(x,y)=L(y)x+K(y)`, where
+`L=d²−a e−3a²` and `K=a²(40−y²)+d e`.
+
+When `gcd(L,H)=1`, its `X_sub=−K L^{-1} mod H` must equal the
+Dickson-recovered `X`. Under `U=V=0` and the target-outside-base
+contract, `L` is invertible: if `L(y0)=0` at an `H` root,
+the resultant relation also forces `K(y0)=0`. The cubic and section
+then have at least two common x roots (or the section is identically
+zero there when `a=0`), so `J` has a repeated `y0` root. Since `V=0`
+makes `H` squarefree, this can only be the removed root `y0=−s`.
+There `U=0` would imply `D_3(D_B(r))=0`; nonsquare `3` forces
+`D_B(r)=0`, contrary to the contract. The producer must still check
+the gcd explicitly, and the separate verifier tests the implication
+on all fixed controls; do not treat a failed inverse as an empty query.
+A failed inverse, singular/repeated `H`, or a candidate
+whose four recovered points do not lie on E40, satisfy `F`, have
+distinct x, lie in the Dickson base, and sum to `R` is rejected as a
+witness. Such rejection is not automatically a certified coordinate
+miss: the search must enumerate or exclude every admissible triple.
+
+Freeze these independent geometry controls before any solver run:
+
+| Control | Exact input | Required outcome |
+| --- | --- | --- |
+| planted p8191/B8 | `R=(5653,7768)`, `(a,b,c,v)=(1557,1926,6294,7501)`, `H=y⁴−2608y³+2931y²−367y+3182` | `U=V=0`, `k=11`, Dickson and subresultant x maps agree, x-discriminant `388`, four distinct columns and point-sum replay |
+| duplicate-column p8191/B8 | `R=(7334,6051)`, `(a,b,c,v)=(4646,3550,1934,6154)`, `H=y⁴−1898y³+1234y²−732y+2371` | `U=V=0` but x-discriminant `0`; x sequence `(1594,2037,1294,2037)`; exact distinct-four-column truth is absent |
+| nonrational fibre p8191/B8 | `R=(5653,7768)`, section `(a,b,c,v)=(1,7871,877,976)` at `y=1614` | raw resultant vanishes through a quadratic x pair, but its y root is repeated; reject via split-squarefree check, never count it as a witness |
+| noninvertible subresultant p8191/B8 | `R=(5653,7768)`, `(a,b,c,v)=(1,945,5296,16)`, `H=y⁴+3211y³−741y²+2126y+3170` | `H` splits with roots `{202,423,1819,2536}` but `gcd(L,H)=y−423`; refuse x-map inversion. This section meets `y=−s` at another point and need not satisfy `U=0` |
+| prime-class counterexample p47/B4 | `u=44`, `y=15` or `32`; rational x preimages `9,18,20` have D4 values `35,0,12` | y-only base test overaccepts x=9 and 20; refuse the `p≡7 (mod 12)` shortcut outside its domain |
+
+The p8191/B8 duplicate-column target is a **new absent-target control**
+in addition to the inherited panel. Re-evaluate all listed coordinates
+and polynomial/divisibility facts in an independent Rust checker;
+retained scratch calculations are not its oracle.
+
+## 3. Fixed coordinate panel and schedule
+
+Reuse the exact 13 public `(p,B,R)` cells, sorted root columns and
+signed distinct-column truth sets in the
+[parent protocol](../m61_dickson_quartic_solver_20261203/PROTOCOL.md)
+§2. For clarity: p367/B4 has planted `(26,350)` and absent `(4,183)`;
+p8191/B4 absent `(0,2791)`, B8 planted `(6414,4782)`, absent
+`(0,2791)`, legacy planted `(5653,7768)`, B16 planted `(8109,7732)`
+and absent `(1,1857)`; p131071/B4 absent `(0,49533)`, B8 planted
+`(108224,47405)` and absent `(0,49533)`, B16 planted `(127649,31352)`
+and absent `(0,49533)`. The B4 p8191/p131071 cells are geometric
+refusals with fewer than four rational x-columns. All target inputs
+are coordinates only; no planted leaves, scalar or answer flag reaches
+the producer. The additional duplicate-column target is checked by
+the independent truth enumerator and by the supplied-triple guard.
+
+The producer must first pass all five fixed geometry controls above.
+Then run p367/B4 planted+miss, the p8191/B4 and p131071/B4 geometric
+refusals, p8191 and p131071 B8 planted+miss and
+the p8191 legacy control. Run a prime's B16 **search** pair only if
+both of that prime's B8 planted/miss cells complete and pass independent
+replay within the cap. Otherwise retain B16 circuit-construction and
+given-triple diagnostics and label its search cells preregistered
+censors. Do not erase or relabel any failed search.
+
+Use an external per-process virtual-memory cap of 2 GiB and wall caps
+of 120 seconds for B4/B8, 180 seconds for B16. Record host CPU,
+thread count, Rust/compiler version, process wall, CPU and peak RSS.
+Every incomplete Gröbner result, timeout, allocation refusal, unknown
+solution count, or unproved empty variety is **censored**. Only an
+exact geometric `columns<4` check, a complete algebraic
+inconsistency certificate, or certified exhaustive parameter
+extraction followed by rejection of every candidate may be called a
+miss by the producer; the
+independent enumerator checks every reported witness and empty toy
+truth set. The separate verifier must reject a one-field witness,
+target, guard or verdict mutation.
+
+## 4. Native arms, counters, and reproducibility
+
+Build one Rust producer and a separate Rust verifier, committing both
+and their source hashes **before** any new scientific panel run. Derive
+the producer's `J` from the resultant formula; the verifier computes
+the determinant of multiplication by `F` in the cubic quotient
+`Fp[y][x]/(x³−3x+40−y²)` as an independent polynomial route. The
+given-triple arm evaluates `H,U,V,X` and the x-discriminant by
+fixed-width quotient arithmetic, counting Fp additions,
+multiplications, inversions and exponentiation steps, including failed
+split/guard tests. The separate verifier reconstructs the subresultant
+map `−K/L` where defined, checks equality to the Dickson x map,
+reconstructs four curve points and their sum. Give every geometric and
+algebraic rejection a reason.
+
+The search arm uses a **lifted straight-line Dickson circuit** rather
+than expanding `D_B(y²−40) mod H` into three-parameter polynomials.
+Represent each four-coefficient quotient state separately, introduce
+variables for intermediate dyadic states, add the exact quartic
+reduction equations for each squaring, and constrain the final state
+to zero. Eliminating those state variables recovers exactly the four
+expanded remainder equations: this is a definitional extension, not an
+algebraically easier solution set. Count all variables, equations, input monomials, parameter
+degree, construction Fp operations and memory. Use the repository's
+native `f4_fp` with the same Grevlex and degree-cap conventions as the
+parent, recording all F4 phase counters and marking unmetered phases.
+Do **not** silently substitute a scalar solution or an expanded
+degree-`2B` y-polynomial. The split and distinct-x conditions can be
+checked numerically on complete candidate sets; if the solver cannot
+certify complete candidate extraction, an all-rejected set is censored
+rather than a miss. An optional symbolic guard must be separately
+counted and cannot be used to reinterpret a timed-out search.
+
+Keep fixed-root/base setup reusable once per `(p,B)`; charge every
+coordinate search, split check, guard, witness recovery, all rejected
+candidates and absent-query work. The exact 2+2 control and parent
+expanded x-quartic receipts are comparators on matched cells. The
+previous exploratory explicit y-chart screen gave 1,010 raw remainder
+terms versus x's 25 on p367/B4 and 10,286 versus 351 on the p8191/B8
+legacy cell. Those finite screens motivate the lifted circuit; they
+are **not** an asymptotic law or a complete solver-cost comparison.
+
+Source order: commit this protocol; commit producer and independent
+verifier; freeze source hashes, fixtures, controls and caps; run each
+scientific panel once into a new empty evidence directory; retain raw
+TSV/JSON, stdout/stderr, process exits and resource receipts; run full
+independent replay and mutation. Source or cap changes after a run
+create a labelled new attempt and preserve the earlier evidence.
+
+## 5. Cost and decision gate
+
+For a root base with `L≈B/2` rational x-columns and full group order
+`N`, the uniform-sum model gives `λ≈16 binom(L,4)/N` tuples per residual
+and `T≈12N/B³` coordinate queries for `L` relations with full witness
+extraction. A cold single-target ECDLP ledger must add root/base setup,
+all successful and failed searches, witness work, rank/sparse linear
+algebra `Õ(L²)` and arbitrary-target descent (roughly `1/λ` more
+queries when `λ≪1`). Seven E40 torsion offsets, if used, need seven
+charged decisions or a demonstrated shared circuit. The toy panel
+measures none of relation yield, rank, final DLP or matched rho.
+
+At fixed `B≈r^(1/5)`, complete query cost `C(B)=B^α` changes the
+relation exponent to `(2+α)/5`. Reoptimizing a valid `0≤α<3` law
+gives `2/(5−α)` when balanced against `B²` linear algebra. The
+requested `2/5+o(1)` needs `α=o(1)` in both, plus setup/descent within
+the same bound. Finite doubling ratios alone are diagnostics. An
+`O(log B+log p)` **given-triple** evaluator does not pass the gate;
+the search must return a witness **or a certified miss**, including
+split/distinct-x filtering, in `B^o(1)` work, with a source-derived
+recurrence and no cross-target amortization. If this gate fails or
+times out, document the exact representation, phase and control that
+failed. It closes only that implemented circuit/search class.
