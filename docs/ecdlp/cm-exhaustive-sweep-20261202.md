@@ -45,7 +45,7 @@ prime-field curves, with three sharp positive by-products.
 
 | Universe | Size | Runtime |
 |---|---:|---:|
-| All isogeny classes, all p < 2^24 (all Hasse traces) | 11,494,208,208 | 377 s |
+| All isogeny classes, all p < 2^24 (all Hasse traces) | 11,494,746,971 | 377 s |
 | Small-CM universe, all \|D\| ≤ 2000, p < 2^28 | 1,246,520,330 | 626 s |
 | Anomalous CM census, p < 2^32, \|D\| ≤ 10^6 | 1,639,722 | 12 s |
 
@@ -54,17 +54,28 @@ Reduction incidence by |D_f| bucket (p < 2^24, r ≥ 4096):
 | \|D_f\| | classes | smart | k≤6 | k≤12 | prime n |
 |---:|---:|---:|---:|---:|---:|
 | ≤ 8 | 7,542,771 | 1,080 | 754 | 2,224 | 211,005 |
-| 9–64 | 9,101,055 | 1,128 | 956 | 2,339 | 262,822 |
-| 65–512 | 29,212,564 | 4,118 | 3,259 | 7,582 | 1,359,603 |
-| 513–4096 | 85,183,628 | 11,982 | 9,151 | 21,764 | 3,439,711 |
-| 4097–65536 | 390,219,285 | 54,086 | 58,060 | 117,721 | 15,706,129 |
-| 65537–2^20 | 1,496,123,508 | 208,692 | 284,360 | 515,491 | 62,747,953 |
-| > 2^20 | 9,476,825,397 | 1,874,652 | 1,899,243 | 3,362,003 | 639,127,599 |
+| 9–64 | 9,101,057 | 1,128 | 956 | 2,339 | 262,822 |
+| 65–512 | 29,212,576 | 4,118 | 3,259 | 7,582 | 1,359,603 |
+| 513–4096 | 85,183,697 | 11,982 | 9,151 | 21,764 | 3,439,711 |
+| 4097–65536 | 390,220,143 | 54,086 | 58,127 | 117,788 | 15,706,129 |
+| 65537–2^20 | 1,496,134,039 | 208,692 | 287,876 | 519,007 | 62,747,953 |
+| > 2^20 | 9,477,352,688 | 1,874,652 | 2,232,543 | 3,695,303 | 639,127,599 |
 
 **Incidence is flat across seven orders of magnitude of |D_f|**
-(smart ≈ 1.4×10⁻⁴, k≤6 ≈ 1.0–2.0×10⁻⁴ in every bucket): no CM regime is
+(smart ≈ 1.4×10⁻⁴, k≤6 ≈ 1.0–2.4×10⁻⁴ in every bucket): no CM regime is
 enriched. The k histogram is flat (~295k) for k = 3..12 above the
-supersingular k = 2 bump. Pairing-friendly proper (prime order, k ≤ 6):
+supersingular k = 2 bump (697,344 — every supersingular class has
+embedding degree 2 for the odd part of p+1). Every prime has exactly one
+supersingular (trace 0) isogeny class — Waterhouse case (ii)(a): for odd
+k, t = 0 is realizable; the often-quoted "p ≡ 3 (mod 4)" condition only
+characterizes the j = 1728 model. Total 11,494,746,971 classes over
+1,077,869 primes (supersingular 1,077,869). *Erratum:* an earlier version
+of the tool skipped the trace-0 class for p ≡ 1 (mod 4), omitting 538,763
+classes (4.7×10⁻⁵ relative; the smart, GLV and prime-order columns were
+unaffected); the omission was caught by an independent cross-check against
+the LMFDB `av_fq` isogeny-class index (dimension 1, complete for q ≤ 500),
+which now agrees with the tool on all 93 primes in its complete range and
+on all 52 census instances with p ≤ 499. Pairing-friendly proper (prime order, k ≤ 6):
 524 of 722,854,822 prime-order classes. Every one of the 611 fundamental
 discriminants ≤ 2000 realizes k ≤ 6 classes in the p < 2^28 sweep; the
 proper pairing-friendly instances there (16, spread over 12

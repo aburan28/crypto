@@ -5,7 +5,8 @@
 //!   classes  — every isogeny class over every prime p < pmax (all traces t
 //!              in the Hasse interval): the COMPLETE universe of ordinary
 //!              E/F_p up to isogeny (Honda–Tate/Waterhouse), plus
-//!              supersingular t=0 classes (p ≡ 3 mod 4). Detectors per class.
+//!              supersingular t=0 classes (exactly one per prime: for q = p
+//!              odd, t = 0 is always realizable, Waterhouse case (ii)(a)).
 //!   cm       — the small-CM universe: every fundamental discriminant D with
 //!              |D| ≤ dmax, every conductor f, every t with p = (t²+|D|f²)/4
 //!              prime < pmax. Same detectors, aggregated per (D, f) and per D.
@@ -42,7 +43,8 @@
 //!   classes  — every isogeny class over every prime p < pmax (all traces t
 //!              in the Hasse interval). This is the COMPLETE universe of
 //!              ordinary E/F_p up to isogeny (Honda–Tate/Waterhouse), plus
-//!              supersingular t=0 classes (p ≡ 3 mod 4). Detectors per class.
+//!              supersingular t=0 classes (exactly one per prime: for q = p
+//!              odd, t = 0 is always realizable, Waterhouse case (ii)(a)).
 //!   cm       — the small-CM universe: every fundamental discriminant D with
 //!              |D| ≤ dmax, every conductor f, every t with p = (t²+|D|f²)/4
 //!              prime < pmax. Same detectors, aggregated per (D, f) and per D.
@@ -438,7 +440,7 @@ fn classify_class(
     } else {
         embedding_degree(p, tmpfac, rmin)
     };
-    let (k, kr) = k.unwrap_or((0u8, 0u64));
+    let (k, kr) = k.map_or((0u8, 0u64), |(a, b)| (a, b));
     let k6 = (1..=6).contains(&k);
     let k12 = (1..=12).contains(&k);
 
@@ -597,9 +599,6 @@ fn mode_classes(pmax: u64, rmin: u64, out_prefix: &str, nthreads: usize) {
                     for &p in prime_chunk.iter() {
                         let s = isqrt(4 * p) as i64; // floor(2√p)
                         for t in -s..=s {
-                            if t == 0 && p % 4 != 3 {
-                                continue; // t=0 class exists iff p ≡ 3 mod 4
-                            }
                             let (info, emit, body) = classify_class(p, t, spf, &mut fac, rmin);
                             agg_update(&mut agg, &info);
                             if emit {
