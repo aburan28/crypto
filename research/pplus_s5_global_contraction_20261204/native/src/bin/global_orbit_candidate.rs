@@ -320,6 +320,89 @@ fn print_symbolic_coefficient(lifted: &Sparse<5>, exponent: [i16; 3]) {
     );
 }
 
+fn coefficient_in_a(lifted: &Sparse<5>, exponent: [i16; 3], r: u64) -> Vec<u64> {
+    let mut out = Vec::new();
+    for (a_degree, r_degree, c) in symbolic_coefficient(lifted, exponent) {
+        let a_degree = a_degree as usize;
+        if out.len() <= a_degree {
+            out.resize(a_degree + 1, 0);
+        }
+        out[a_degree] = add(out[a_degree], mul(c, pow(r, r_degree as u64)));
+    }
+    trim(&mut out);
+    out
+}
+
+fn trim(poly: &mut Vec<u64>) {
+    while poly.last() == Some(&0) {
+        poly.pop();
+    }
+}
+
+fn poly_rem(mut dividend: Vec<u64>, divisor: &[u64]) -> Vec<u64> {
+    trim(&mut dividend);
+    let mut divisor = divisor.to_vec();
+    trim(&mut divisor);
+    assert!(!divisor.is_empty());
+    let leading_inverse = inv(*divisor.last().unwrap());
+    while dividend.len() >= divisor.len() && !dividend.is_empty() {
+        let shift = dividend.len() - divisor.len();
+        let factor = mul(*dividend.last().unwrap(), leading_inverse);
+        for (i, &c) in divisor.iter().enumerate() {
+            dividend[shift + i] = sub(dividend[shift + i], mul(factor, c));
+        }
+        trim(&mut dividend);
+    }
+    dividend
+}
+
+fn poly_mul_mod(left: &[u64], right: &[u64], modulus: &[u64]) -> Vec<u64> {
+    if left.is_empty() || right.is_empty() {
+        return Vec::new();
+    }
+    let mut product_poly = vec![0; left.len() + right.len() - 1];
+    for (i, &x) in left.iter().enumerate() {
+        for (j, &y) in right.iter().enumerate() {
+            product_poly[i + j] = add(product_poly[i + j], mul(x, y));
+        }
+    }
+    poly_rem(product_poly, modulus)
+}
+
+fn gcd_degree(mut left: Vec<u64>, mut right: Vec<u64>) -> usize {
+    trim(&mut left);
+    trim(&mut right);
+    while !right.is_empty() {
+        let remainder = poly_rem(left, &right);
+        left = right;
+        right = remainder;
+    }
+    left.len().saturating_sub(1)
+}
+
+fn tower_check(coefficient: &[u64], max_depth: usize, digest: &mut u128) -> usize {
+    assert!(!coefficient.is_empty());
+    let mut dickson = poly_rem(vec![0, 1], coefficient);
+    let mut max_gcd_degree = 0;
+    for depth in 0..=max_depth {
+        max_gcd_degree = max_gcd_degree.max(gcd_degree(coefficient.to_vec(), dickson.clone()));
+        *digest ^= depth as u128;
+        for &c in &dickson {
+            *digest = digest.rotate_left(13) ^ c as u128;
+            *digest = digest.wrapping_mul(0x9e37_79b9_7f4a_7c15_f39c_c060_5ced_c835);
+        }
+        let mut next = poly_mul_mod(&dickson, &dickson, coefficient);
+        if next.is_empty() {
+            next.push(neg(2));
+        } else {
+            next[0] = sub(next[0], 2);
+        }
+        trim(&mut next);
+        dickson = next;
+    }
+    max_gcd_degree
+}
+
 fn signed_pow(a: u64, e: i16) -> u64 {
     if e >= 0 {
         pow(a, e as u64)
@@ -484,6 +567,24 @@ fn main() {
     let targets = [("g", G_X), ("g17", G17_X)];
     let mut all_rank_four = true;
     for (target_name, target) in targets {
+        let exponents = [[-8, -8, -8], [-7, -8, -8], [-8, -7, -8], [-7, -7, -8]];
+        let coefficient_polynomials = exponents.map(|e| coefficient_in_a(&lifted, e, target));
+        let mut tower_digest = 0x510e_527f_ade6_82d1_9b05_688c_2b3e_6c1fu128;
+        let tower_gcd_degrees = coefficient_polynomials
+            .each_ref()
+            .map(|c| tower_check(c, 30, &mut tower_digest));
+        println!(
+            "TOWER target={target_name} target_x={target} max_depth=30 coefficient_degrees={},{},{},{} max_gcd_degrees={},{},{},{} remainder_digest={tower_digest:032x}",
+            coefficient_polynomials[0].len() - 1,
+            coefficient_polynomials[1].len() - 1,
+            coefficient_polynomials[2].len() - 1,
+            coefficient_polynomials[3].len() - 1,
+            tower_gcd_degrees[0],
+            tower_gcd_degrees[1],
+            tower_gcd_degrees[2],
+            tower_gcd_degrees[3]
+        );
+        all_rank_four &= tower_gcd_degrees == [0, 0, 0, 0];
         for (fixed_name, fixed) in fixed_panel {
             let poly = specialize(&lifted, fixed, target);
             let ranks = [

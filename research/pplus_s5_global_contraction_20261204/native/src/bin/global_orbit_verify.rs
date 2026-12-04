@@ -254,6 +254,93 @@ fn lift(coeff: &[u64]) -> Laurent {
     out
 }
 
+fn trim(poly: &mut Vec<u64>) {
+    while poly.last() == Some(&0) {
+        poly.pop();
+    }
+}
+
+fn remainder(mut numerator: Vec<u64>, denominator: &[u64]) -> Vec<u64> {
+    trim(&mut numerator);
+    let mut denominator = denominator.to_vec();
+    trim(&mut denominator);
+    assert!(!denominator.is_empty());
+    let inverse_lead = reciprocal(*denominator.last().unwrap());
+    while numerator.len() >= denominator.len() && !numerator.is_empty() {
+        let offset = numerator.len() - denominator.len();
+        let scale = product(*numerator.last().unwrap(), inverse_lead);
+        for (i, &c) in denominator.iter().enumerate() {
+            numerator[offset + i] = minus(numerator[offset + i], product(scale, c));
+        }
+        trim(&mut numerator);
+    }
+    numerator
+}
+
+fn multiply_reduced(left: &[u64], right: &[u64], modulus: &[u64]) -> Vec<u64> {
+    if left.is_empty() || right.is_empty() {
+        return Vec::new();
+    }
+    let mut result = vec![0; left.len() + right.len() - 1];
+    for (i, &x) in left.iter().enumerate() {
+        for (j, &y) in right.iter().enumerate() {
+            result[i + j] = plus(result[i + j], product(x, y));
+        }
+    }
+    remainder(result, modulus)
+}
+
+fn euclid_degree(mut x: Vec<u64>, mut y: Vec<u64>) -> usize {
+    trim(&mut x);
+    trim(&mut y);
+    while !y.is_empty() {
+        let z = remainder(x, &y);
+        x = y;
+        y = z;
+    }
+    x.len().saturating_sub(1)
+}
+
+fn coefficient_in_a(target: u64, exponent: [i16; 3], vinv: &[Vec<u64>]) -> Vec<u64> {
+    let values: Vec<u64> = (0..9)
+        .map(|a| {
+            let poly = lift(&interpolate(a as u64, target, vinv));
+            poly.get(&exponent).copied().unwrap_or(0)
+        })
+        .collect();
+    let mut coefficient: Vec<u64> = (0..9)
+        .map(|degree| {
+            (0..9).fold(0, |acc, point| {
+                plus(acc, product(vinv[degree][point], values[point]))
+            })
+        })
+        .collect();
+    trim(&mut coefficient);
+    coefficient
+}
+
+fn verify_tower(coefficient: &[u64], digest: &mut u128) -> usize {
+    let mut dickson = remainder(vec![0, 1], coefficient);
+    let mut maximum = 0;
+    for depth in 0..=30 {
+        maximum = maximum.max(euclid_degree(coefficient.to_vec(), dickson.clone()));
+        *digest ^= depth as u128;
+        for &c in &dickson {
+            *digest = digest.rotate_left(13) ^ c as u128;
+            *digest = digest.wrapping_mul(0x9e37_79b9_7f4a_7c15_f39c_c060_5ced_c835);
+        }
+        let mut next = multiply_reduced(&dickson, &dickson, coefficient);
+        if next.is_empty() {
+            next.push(opposite(2));
+        } else {
+            next[0] = minus(next[0], 2);
+        }
+        trim(&mut next);
+        dickson = next;
+    }
+    maximum
+}
+
 fn rank(mut rows: Vec<Vec<u64>>) -> usize {
     if rows.is_empty() {
         return 0;
@@ -364,6 +451,10 @@ fn parse3(s: &str) -> [usize; 3] {
     let x: Vec<_> = s.split(',').map(|v| v.parse().unwrap()).collect();
     [x[0], x[1], x[2]]
 }
+fn parse4(s: &str) -> [usize; 4] {
+    let x: Vec<_> = s.split(',').map(|v| v.parse().unwrap()).collect();
+    [x[0], x[1], x[2], x[3]]
+}
 fn parse_exponents(s: &str) -> Vec<[i16; 3]> {
     s.split(';')
         .map(|part| {
@@ -403,6 +494,24 @@ fn main() {
     let targets = [("g", G_X), ("g17", G17_X)];
     let mut cases = 0;
     for (tn, r) in targets {
+        let tower = transcript
+            .lines()
+            .find(|line| line.starts_with("TOWER ") && field(line, "target") == tn)
+            .expect("tower row");
+        let exponents = [[-8, -8, -8], [-7, -8, -8], [-8, -7, -8], [-7, -7, -8]];
+        let coefficient_polynomials = exponents.map(|e| coefficient_in_a(r, e, &vinv));
+        let degrees = coefficient_polynomials.each_ref().map(|c| c.len() - 1);
+        let mut tower_digest = 0x510e_527f_ade6_82d1_9b05_688c_2b3e_6c1fu128;
+        let gcd_degrees = coefficient_polynomials
+            .each_ref()
+            .map(|c| verify_tower(c, &mut tower_digest));
+        assert_eq!(parse4(field(tower, "coefficient_degrees")), degrees);
+        assert_eq!(parse4(field(tower, "max_gcd_degrees")), gcd_degrees);
+        assert_eq!(
+            field(tower, "remainder_digest"),
+            format!("{tower_digest:032x}")
+        );
+        assert_eq!(gcd_degrees, [0, 0, 0, 0]);
         for (an, a) in fixed {
             let case = transcript
                 .lines()
