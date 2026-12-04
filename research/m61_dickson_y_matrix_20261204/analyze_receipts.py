@@ -245,16 +245,18 @@ def verify_verifier_inputs(panel: Path, summary: dict, cases: dict, checks: dict
 def verify_mutations(panel: Path, summary: dict, verifier_path: str, cases: dict) -> None:
     mutations = summary.get("mutations")
     require(isinstance(mutations, list), "mutation receipts missing")
-    candidate = cases["p367_b4_pos"]["row"]["candidate_count"] > 0
-    expected = ["target_x", "verdict"]
-    if candidate:
-        expected += ["guard_discriminant", "witness_x"]
+    expected = ["target_x", "verdict", "guard_discriminant", "witness_x"]
     require([item.get("name") for item in mutations] == expected,
             "required one-field mutation set missing")
-    original = Path(cases["p367_b4_pos"]["item"]["selected_tsv_path"])
-    original_rows = [line.split("\t") for line in original.read_text().splitlines()]
+    case_source = Path(cases["p367_b4_pos"]["item"]["selected_tsv_path"])
+    control_source = panel / "controls" / "planted.tsv"
     for item in mutations:
         name = item["name"]
+        control_file = name in {"guard_discriminant", "witness_x"}
+        original = control_source if control_file else case_source
+        require(item.get("source") == str(original),
+                f"{name}: wrong mutation source")
+        original_rows = [line.split("\t") for line in original.read_text().splitlines()]
         mutated = panel / "mutations" / f"{name}.tsv"
         require(item.get("mutated_path") == str(mutated) and mutated.is_file(),
                 f"{name}: mutation path missing")
@@ -274,7 +276,8 @@ def verify_mutations(panel: Path, summary: dict, verifier_path: str, cases: dict
                 f"{name}: verifier receipt missing")
         call = call_receipt(panel / "checks" / f"mutation_{name}",
                             verification.get("call"), cap=False)
-        require(call.get("command") == [verifier_path, "--partial", str(mutated)]
+        flag = "--control-file" if control_file else "--partial"
+        require(call.get("command") == [verifier_path, flag, str(mutated)]
                 and call.get("returncode") not in (None, 0)
                 and call.get("timed_out") is False and call.get("error") is None
                 and item.get("rejected") is True,

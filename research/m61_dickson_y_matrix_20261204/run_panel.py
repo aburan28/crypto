@@ -365,13 +365,15 @@ def gate_for_prime(prime: int, by_id: dict, verification: dict) -> dict:
 
 def mutation_probe(verifier: Path, by_id: dict, output: Path) -> list[dict]:
     """One-field changes to a saved case; a nonzero verifier exit is required."""
-    source = Path(by_id["p367_b4_pos"]["selected_tsv_path"])
-    lines = source.read_text().splitlines()
+    case_source = Path(by_id["p367_b4_pos"]["selected_tsv_path"])
+    control_source = output / "controls" / "planted.tsv"
     mutations: list[dict] = []
     directory = output / "mutations"
     directory.mkdir(exist_ok=True)
 
-    def attempt(label: str, line_index: int, field_index: int, value: str) -> None:
+    def attempt(label: str, source: Path, line_index: int, field_index: int,
+                value: str, control_file: bool = False) -> None:
+        lines = source.read_text().splitlines()
         changed = [line.split("\t") for line in lines]
         old = changed[line_index][field_index]
         if value == old:
@@ -379,7 +381,10 @@ def mutation_probe(verifier: Path, by_id: dict, output: Path) -> list[dict]:
         changed[line_index][field_index] = value
         path = directory / f"{label}.tsv"
         path.write_text("\n".join("\t".join(line) for line in changed) + "\n")
-        result = run_verifier(verifier, f"mutation_{label}", output, [path], partial=True)
+        result = run_verifier(
+            verifier, f"mutation_{label}", output, [path],
+            partial=not control_file, control_files=control_file,
+        )
         call = result["call"]
         rejected = (call["returncode"] is not None and call["returncode"] != 0
                     and not call["timed_out"] and call["error"] is None)
@@ -390,16 +395,20 @@ def mutation_probe(verifier: Path, by_id: dict, output: Path) -> list[dict]:
             "verification": result,
         })
 
-    fields = lines[0].split("\t")
+    fields = case_source.read_text().splitlines()[0].split("\t")
     p = MANIFEST["p367_b4_pos"][0]
-    attempt("target_x", 0, 4, str((int(fields[4]) + 1) % p))
+    attempt("target_x", case_source, 0, 4, str((int(fields[4]) + 1) % p))
     flipped = "miss" if fields[6] != "miss" else "solutions"
-    attempt("verdict", 0, 6, flipped)
-    if len(lines) > 1:
-        candidate = lines[1].split("\t")
-        for name, index in (("guard_discriminant", 12), ("witness_x", 14)):
-            if candidate[index] != "-" and candidate[index].isdecimal():
-                attempt(name, 1, index, str((int(candidate[index]) + 1) % p))
+    attempt("verdict", case_source, 0, 6, flipped)
+    control_rows = control_source.read_text().splitlines()
+    if len(control_rows) < 2:
+        raise ValueError("fixed planted control lacks candidate for mutation")
+    candidate = control_rows[1].split("\t")
+    for name, index in (("guard_discriminant", 12), ("witness_x", 14)):
+        if not candidate[index].isdecimal():
+            raise ValueError(f"fixed planted control lacks numeric {name}")
+        attempt(name, control_source, 1, index,
+                str((int(candidate[index]) + 1) % 8191), control_file=True)
     return mutations
 
 
