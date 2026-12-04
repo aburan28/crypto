@@ -68,9 +68,11 @@ def fig2():
     seq_ratio = r["seq_matvec_ratio_block_over_scalar"]
     proj_ratio = st.mean(x["projection_mults"] for x in bl) / st.mean(x["projection_mults"] for x in sc)
     matbm = A["primary"]["matrix_bm_macs_m6"]
-    cur = [rec_krylov, rec_proj, rec_bm]
-    c4 = [seq_ratio * rec_krylov, proj_ratio * rec_proj, matbm]
-    labels = ["matvec (Krylov)", "functional reads", "Berlekamp–Massey"]
+    # Mirror analyze.py exactly: the record folds the m=1 functional reads into
+    # Krylov (counted once); the block is charged the EXTRA (proj_ratio-1)x reads.
+    cur = [rec_krylov, 0.0, rec_bm]
+    c4 = [seq_ratio * rec_krylov, (proj_ratio - 1.0) * rec_proj, matbm]
+    labels = ["Krylov (matvec + m=1 reads)", "extra functional reads", "Berlekamp–Massey"]
     cols = [GREY, "#9ca3af", RED]
     fig, ax = plt.subplots(figsize=(5.6, 4.0))
     for i, (c, b, lab, col) in enumerate(zip(cur, c4, labels, cols)):

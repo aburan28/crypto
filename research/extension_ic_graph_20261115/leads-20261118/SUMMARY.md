@@ -386,7 +386,7 @@ All results are [pcc:unverified].
   density ~17 nnz/row, schedules (m,n) = (1,1)..(6,1), 8 seeds.
 - **Matrix BM at m=6, N=70 ~ 2.67e5 macs — about 3.6x F5's 7.4e4 break-even.** The matvec does fall to
   0.608x as F5 expected, but the sigma-basis matrix BM grows ~quadratically in m and overwhelms it. In the
-  record's per-residual units, c4 (m=6) ~ 2.2x the current scalar Krylov+BM+projection (+~42% of the nagao
+  record's per-residual units, c4 (m=6) ~ 2.28x the current scalar Krylov+BM+projection (+~42% of the nagao
   7.137e8-bitop baseline). Robust across N in {64,70,76} and k in {12,17,24}. `generator_mults` is
   deterministic in (N,m,n), so N=70 is t0000's value — no per-target sequence extraction needed.
 - No block schedule is a robust reduction of the actual pipeline; the small-m (m=2,3) near-even points sit

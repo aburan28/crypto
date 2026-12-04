@@ -39,15 +39,21 @@ N = 70 count **is** t0000's matrix-BM cost — no per-target sequence is needed.
 - **Measured matrix BM at m = 6, N = 70: ≈ 2.67e5 macs — about 3.6× F5's 7.4e4
   break-even.** The σ-basis cost grows ≈ quadratically in m and swamps the
   matvec saving.
-- In the record's per-residual units, c4 (m = 6) costs **≈ 2.2× the current
+- In the record's per-residual units, c4 (m = 6) costs **≈ 2.28× the current
   scalar Krylov+BM+projection** (+2.2e5 macs/residual ≈ **+42% of the nagao
   baseline**), not a reduction.
-- The matvec part does fall to 0.608× as F5 expected; it is the matrix BM
+- The matvec part does fall to 0.608× (F5 expected 0.577×; the extra=8 sequence margin accounts for the gap); it is the matrix BM
   (and the 6× functional reads) that make c4 a net loss.
 - Block-schedule sweep: no schedule is a robust reduction of the actual
   pipeline. Small m (m = 2, 3) look near-even only against the harness's looser
   σ-basis(1,1) baseline; against the pipeline's tight scalar BM (the ~1.2e4-mac
   slack) that edge disappears.
+
+An independent red-team review (`dev/REDTEAM_INDEPENDENT.md`) CONFIRMED the
+verdict, re-derived every number from `runs/raw.jsonl`, and noted the record-
+unit break-even is in fact ≈ 4.8e4 macs (the block's 6× functional reads cost
+extra), so the measured 2.67e5 is ≈ 5.5× it — the "3.6× over break-even"
+headline uses F5's own generous 7.4e4 and is conservative. `[pcc:unverified]`
 
 **F5 is resolved: NEGATIVE.** Block Wiedemann c4 is not a reduction; the
 record's dismissal stands, though both the record and F5 underestimated the

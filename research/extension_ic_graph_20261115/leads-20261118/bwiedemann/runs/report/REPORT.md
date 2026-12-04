@@ -39,7 +39,7 @@ The matvec count does fall to **0.608×** at m = 6 as F5 expected, but the
 m = 6 the matrix BM is ≈ 2.67e5 macs — about 3.6× F5's 7.4e4 break-even (blue
 dashed). `[pcc:unverified]`*
 
-In the record's per-residual units, c4 (m = 6) costs about **2.2×** the current
+In the record's per-residual units, c4 (m = 6) costs about **2.28×** the current
 scalar Krylov + Berlekamp–Massey + functional-read work — an increase of
 ≈ 2.2e5 macs per residual, ≈ **+42% of the nagao `7.137e8`-bitop baseline**.
 
@@ -67,6 +67,8 @@ pipeline's tight scalar BM that margin disappears, so those near-wins are
 withheld (not a measured gain — relabelling and accounting do not count).
 
 ## Conclusion
+
+An independent red-team (`dev/REDTEAM_INDEPENDENT.md`) confirmed this, re-deriving every figure from `runs/raw.jsonl`; it notes the record-unit break-even is ≈ 4.8e4 macs, so the measured matrix BM is ≈ 5.5× it (the 3.6× headline uses F5's own generous 7.4e4). `[pcc:unverified]`
 
 **F5 is resolved: NEGATIVE.** Block Wiedemann c4 at the specified m = 6 is a
 net loss of the zero-dim linear stage; the record's decision to keep the scalar

@@ -76,11 +76,16 @@ h_proj_share = st.mean(r["projection_mults"] for r in h_scalar) / st.mean(
 )
 rec_proj_macs = h_proj_share * rec_krylov_macs
 
-current_total = rec_krylov_macs + rec_bm_macs + rec_proj_macs
+# The record's krylov_and_bm already folds the m=1 functional reads into
+# Krylov, so projection is counted once (as the m=1 baseline inside rec_krylov)
+# and the block is charged only the EXTRA (proj_ratio-1)x functional reads.
+# (Independent red-team finding 1: the earlier +rec_proj on current was a
+# double-count that biased FOR the block; correcting it deepens the loss.)
+current_total = rec_krylov_macs + rec_bm_macs
 c4_total = (
     seq_ratio * rec_krylov_macs
     + matbm_61_mean
-    + proj_ratio * rec_proj_macs
+    + (proj_ratio - 1.0) * rec_proj_macs
 )
 R_linear_kb = c4_total / current_total
 # share of nagao that krylov+bm+proj occupies
