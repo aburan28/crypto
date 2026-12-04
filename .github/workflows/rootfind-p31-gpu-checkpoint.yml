@@ -1,10 +1,7 @@
 name: Rootfind p31 GPU source checkpoint
 
 on:
-  push:
-    branches: [codex/rootfind-50x]
-    paths:
-      - '.github/workflows/rootfind-p31-gpu-checkpoint.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,18 +12,22 @@ concurrency:
 
 jobs:
   checkpoint:
-    if: github.repository == 'isogeny-labs/crypto'
+    if: github.repository == 'isogeny-labs/crypto' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
     env:
-      CHECKPOINT_UPLOAD_TOKEN: ${{ secrets.CHECKPOINT_UPLOAD_TOKEN }}
-      AWS_ACCESS_KEY_ID: ${{ secrets.ARTIFACTS_AWS_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.ARTIFACTS_AWS_SECRET_ACCESS_KEY }}
       CHECKPOINT_TOKEN_FILE: /dev/null
       CHECKPOINT_SESSION: rootfind-p31-gpu-50x
+      CHECKPOINT_MAX_FILE_MB: '128'
+      CHECKPOINT_MAX_TOTAL_MB: '300'
       AWS_EC2_METADATA_DISABLED: 'true'
+      AWS_REGION: us-east-2
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out reviewed main custody tooling
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
           filter: blob:none
@@ -39,8 +40,132 @@ jobs:
             /research/rootfind_50x_20261204/
             /.github/workflows/rootfind-p31-gpu-checkpoint.yml
 
-      - name: Upload exact source and protocol checkpoint
-        run: scripts/checkpoint.sh push
+      - name: Verify and stage immutable source and controls
+        id: inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          study=research/rootfind_50x_20261204
+          receipt_path=$study/publication-receipt-v2.json
+          mapfile -t control_candidates < <(git log --diff-filter=A --format=%H -- "$receipt_path")
+          ((${#control_candidates[@]} == 1))
+          control=${control_candidates[0]}
+          [[ "$control" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse "$control^{commit}")" = "$control"
 
-      - name: Enforce checkpoint gate
-        run: scripts/checkpoint.sh gate
+          filing_tree="$RUNNER_TEMP/rootfind-filing"
+          mkdir "$filing_tree"
+          git show "$control:$receipt_path" > "$filing_tree/publication-receipt-v2.json"
+          jq -e '
+            .schema == "isolab.git-publication/v1" and
+            .repository == "isogeny-labs/crypto" and
+            (.inputs | type == "array" and length > 0) and
+            ([.inputs[].path] | length == (unique | length))
+          ' "$filing_tree/publication-receipt-v2.json" >/dev/null
+          filing=$(jq -er .source_revision "$filing_tree/publication-receipt-v2.json")
+          [[ "$filing" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse "$filing^{commit}")" = "$filing"
+          test "$(jq -er .source_revision "$filing_tree/publication-receipt-v2.json")" = "$filing"
+          mapfile -t receipt_paths < <(jq -er '.inputs[].path' "$filing_tree/publication-receipt-v2.json")
+          ((${#receipt_paths[@]} > 0))
+          for relative in "${receipt_paths[@]}"; do
+            [[ "$relative" =~ ^[a-zA-Z0-9_./-]+$ && "$relative" != /* && "$relative" != -* ]]
+            [[ "/$relative/" != *'/../'* ]]
+          done
+          git archive "$filing" -- "${receipt_paths[@]}" | tar -x -C "$filing_tree"
+          for relative in "${receipt_paths[@]}"; do
+            test -f "$filing_tree/$relative" && test ! -L "$filing_tree/$relative"
+          done
+          jq -r '.inputs[] | "\(.sha256)  \(.path)"' \
+            "$filing_tree/publication-receipt-v2.json" > "$filing_tree/SHA256SUMS.receipt"
+          (cd "$filing_tree" && sha256sum -c SHA256SUMS.receipt)
+
+          protocol=$filing_tree/$study/protocol-v2.json
+          instrument=$(jq -er '
+            [.arms[].instrument.commit] | unique |
+            if length == 1 then .[0] else error("arms do not share one instrument") end
+          ' "$protocol")
+          [[ "$instrument" =~ ^[a-f0-9]{40}$ ]]
+          test "$(jq -er .freeze.commit "$protocol")" = "$instrument"
+          test "$(git rev-parse "$instrument^{commit}")" = "$instrument"
+
+          payload=checkpoint-payload
+          test ! -e "$payload"
+          mkdir "$payload"
+          git archive --format=tar.gz "$instrument" -- \
+            Cargo.toml Cargo.lock src crates isogeny_algos gpu/rootfind \
+            tests/rootfind_batch_pipeline.rs \
+            > "$payload/instrument-source.tar.gz"
+          tar -czf "$payload/filing-inputs.tar.gz" -C "$filing_tree" -- \
+            publication-receipt-v2.json SHA256SUMS.receipt \
+            "${receipt_paths[@]}"
+          jq -n --arg instrument "$instrument" --arg filing "$filing" --arg control "$control" \
+            --arg workflow "$GITHUB_SHA" \
+            '{schema:"rootfind-p31-gpu.checkpoint-inputs/v1",instrument_revision:$instrument,
+              filing_revision:$filing,control_revision:$control,workflow_revision:$workflow}' \
+            > "$payload/manifest.json"
+          (cd "$payload" && sha256sum instrument-source.tar.gz filing-inputs.tar.gz manifest.json \
+            > SHA256SUMS)
+          echo "instrument=$instrument" >> "$GITHUB_OUTPUT"
+          echo "filing=$filing" >> "$GITHUB_OUTPUT"
+          echo "control=$control" >> "$GITHUB_OUTPUT"
+
+      - name: Obtain existing temporary uploader identity
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          role-to-assume: ${{ vars.ISOLAB_TRIGGER_ROLE_ARN }}
+          role-session-name: rootfind-checkpoint-${{ github.run_id }}
+          aws-region: us-east-2
+
+      - name: Upload exact checkpoint and verify readback
+        shell: bash
+        env:
+          INSTRUMENT_REVISION: ${{ steps.inputs.outputs.instrument }}
+          FILING_REVISION: ${{ steps.inputs.outputs.filing }}
+          CONTROL_REVISION: ${{ steps.inputs.outputs.control }}
+          CHECKPOINT_PREFIX: checkpoints/rootfind-p31-gpu/${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          aws sts get-caller-identity --output json \
+            | jq -e '.Account == "104186811093"' > "$RUNNER_TEMP/caller-account-check.json"
+          scripts/checkpoint.sh push --force > "$RUNNER_TEMP/upload.txt"
+          scripts/checkpoint.sh gate > "$RUNNER_TEMP/gate.txt"
+          read -r _ _ checkpoint_uri < .resume/.last-push
+          [[ "$checkpoint_uri" == s3://setec-astronomy-artifacts/checkpoints/rootfind-p31-gpu/*/ ]]
+          aws s3 cp --only-show-errors "${checkpoint_uri}checkpoint.tar.gz" \
+            "$RUNNER_TEMP/checkpoint.tar.gz"
+          mkdir "$RUNNER_TEMP/readback"
+          tar -xzf "$RUNNER_TEMP/checkpoint.tar.gz" -C "$RUNNER_TEMP/readback" \
+            -- ./meta.json ./RESUME.md ./untracked.tar.gz
+          jq -e --arg head "$GITHUB_SHA" '.head == $head' \
+            "$RUNNER_TEMP/readback/meta.json" > "$RUNNER_TEMP/source-check.json"
+          cmp .resume/RESUME.md "$RUNNER_TEMP/readback/RESUME.md"
+          mkdir "$RUNNER_TEMP/readback/payload"
+          tar -xzf "$RUNNER_TEMP/readback/untracked.tar.gz" \
+            -C "$RUNNER_TEMP/readback/payload" -- checkpoint-payload
+          (cd "$RUNNER_TEMP/readback/payload/checkpoint-payload" && sha256sum -c SHA256SUMS) \
+            > "$RUNNER_TEMP/payload-readback.txt"
+          archive_sha=$(sha256sum "$RUNNER_TEMP/checkpoint.tar.gz" | cut -d' ' -f1)
+          jq -n --arg instrument "$INSTRUMENT_REVISION" --arg filing "$FILING_REVISION" \
+            --arg control "$CONTROL_REVISION" \
+            --arg workflow "$GITHUB_SHA" --arg uri "$checkpoint_uri" --arg sha "$archive_sha" \
+            '{schema:"rootfind-p31-gpu.source-checkpoint/v1",
+              instrument_revision:$instrument,filing_revision:$filing,control_revision:$control,
+              workflow_revision:$workflow,checkpoint_uri:$uri,archive_sha256:$sha,
+              upload_readback_verified:true,experiment_submitted:false}' \
+            > "$RUNNER_TEMP/checkpoint-receipt.json"
+
+      - name: Retain non-secret custody receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rootfind-p31-gpu-checkpoint-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/checkpoint-receipt.json
+            ${{ runner.temp }}/caller-account-check.json
+            ${{ runner.temp }}/upload.txt
+            ${{ runner.temp }}/gate.txt
+            ${{ runner.temp }}/source-check.json
+            ${{ runner.temp }}/payload-readback.txt
+          if-no-files-found: warn
+          retention-days: 14

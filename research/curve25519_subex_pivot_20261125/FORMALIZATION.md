@@ -736,13 +736,31 @@ is definitionally their product on the restricted port assignments, so no
 equality to an opaque tensor semantic function is assumed.
 `[pcc:unverified]`
 
-The existing native child-provenance certificate serializes and independently
-replays retained sources, degrees, creation precisions, and preserved port
-indices, but not retained tensor entry values; that certificate is also not
-part of the packet bundle imported here. Importing those entry tables and the
-provenance topology for arbitrary recursive histories is therefore the exact
-remaining retained-data boundary. No tensor equality, history refinement, or
-external contraction theorem is introduced by this composition.
+The native `retained_tensor_certificate` now closes that boundary for the
+conditional fixture without an opaque callback. It rechecks the factorization
+and packing certificates, reconstructs all row/column parent ports in source
+order, independently parses deterministic `PredicateProgram` bytes for
+constant/not/and/or and the production `LessThanBit`/`IntegerAddBit`
+operations, checks shape, one-bit arithmetic words and one-use port coverage,
+and evaluates every little-endian assignment before recomputing the coordinate
+lift. Schema 4 adds source-semantics tags for predicate programs and the native
+two-port equality relation, including optional pins. The mixed fixture carries
+three unary row programs, one unpinned equality column with exact table
+`[1,0,0,1]`, and one unary column program; its twelve values still comprise 48
+degree-four coordinates. Unknown-kind, equality-shape/program, program-port,
+arithmetic-width, entry-value, source-canonicality, lifted-coordinate, and
+source-topology mutations fail. A joint projection binds the unchanged
+463-field packet bundle to a 422-field schema-4 retained suffix containing 252
+program bytes. The 888-field Lean importer checks exact kinds, arities,
+program/table offsets, predicate/equality results, endpoint ownership, source
+canonicality, and source/lift coordinate equality. Its retained vertex/port
+equivalence groups multiple endpoint incidences by checked table ownership, so
+the equality source is evaluated once on its joint two-port assignment before
+constructing `conditionalRetainedTensorData`. The specialized child-family
+theorem therefore has neither coordinate-adapter nor retained-data premises.
+Fourier/product-carry programs, packet source tensors, general equality
+compiler refinement and arbitrary recursive histories remain open, as do
+history refinement and the external contraction theorem.
 `[pcc:unverified]`
 
 The scalar half of that link now has a typed native witness. The standalone

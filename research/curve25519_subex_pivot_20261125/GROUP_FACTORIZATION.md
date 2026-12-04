@@ -358,11 +358,19 @@ family of retained vertices, assigns a joint port type and entry table to each
 vertex, and equates the dependent sum of vertex ports with the complete typed
 incidence fiber. `retainedOldTerm` is definitionally the product of the vertex
 entries after restricting the group assignment along that equivalence. The
-native child-provenance certificate serializes the matching source, degree,
-creation-precision, and port-index topology but not the retained entry values;
-the packet bundle used by the Lean theorem imports neither. Thus native-history
-entry-table import, rather than an assumed tensor equality, is the next exact
-boundary. `[pcc:unverified]`
+conditional fixture now carries a joint native artifact containing its packet
+bundle, source endpoint topology, four canonical callback-free unary
+`PredicateProgram` encodings and one unpinned two-port equality source. A
+separate native evaluator checks all predicate assignments and the equality
+table `[1,0,0,1]`, including pinned-equality controls. The formal construction
+partitions each group incidence fiber by checked table ownership, so both
+equality ports feed one retained entry. `RetainedTensorArtifact.lean` checks the
+exact source kinds, arities, canonical bytes, offsets/results and 888-field
+joint witness before constructing the concrete retained data; no retained-data
+parameter remains. Fourier/product-carry programs, packet sources, general
+equality compiler refinement and arbitrary recursive-history import are the
+next exact boundaries.
+`[pcc:unverified]`
 
 This closes the abstract finite rearrangement skeleton of C1 items 1–3. What
 remains is an independent or kernel-checked refinement showing that every

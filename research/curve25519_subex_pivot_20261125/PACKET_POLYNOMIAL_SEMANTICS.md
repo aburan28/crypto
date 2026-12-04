@@ -61,11 +61,21 @@ adapter premise. The theorem also no longer takes an arbitrary `oldTerm`:
 `RetainedTensorData` supplies a finite retained-vertex family, a joint port type
 for every vertex, a dependent vertex/port equivalence with the complete group
 incidence fiber, and the actual entry tables. The old term is definitionally
-the product of those vertex entries on restricted assignments. The native
-child-provenance certificate already checks sources, degrees, creation
-precisions, and preserved port indices, but does not serialize tensor entry
-values and is not imported by this packet bundle. Importing that topology and
-those values for recursive histories remains open. `[pcc:unverified]`
+the product of those vertex entries on restricted assignments. For the
+conditional fixture, `retained_tensor_certificate` now serializes explicit
+source kinds plus canonical `PredicateProgram` bytes where applicable. The
+fixture has four unary program sources and one unpinned two-port equality
+source whose complete table is `[1,0,0,1]`; native controls also replay both
+pinned equality variants. The retained vertex/port equivalence groups endpoint
+incidences by their checked source-table owner, so the equality entry consumes
+its joint assignment once. The 888-field joint native witness contains the
+unchanged 463-field packet prefix and a 422-field schema-4 retained suffix with
+252 program bytes. `RetainedTensorArtifact.lean` checks exact kinds, arities,
+bytes, offsets and finite source semantics before constructing
+`conditionalRetainedTensorData`, so the specialized theorem has no retained-data
+parameter. Fourier/product-carry operations, packet sources, general equality
+compiler refinement and arbitrary recursive-history import remain open.
+`[pcc:unverified]`
 
 `lean/PacketTableNativeReplay.lean` now closes the arithmetic sublayer of that
 checkpoint. It defines executable natural-coordinate zero, one, modular add,

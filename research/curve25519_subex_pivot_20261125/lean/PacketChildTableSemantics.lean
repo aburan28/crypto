@@ -2,6 +2,7 @@ module
 
 public import PacketAssignmentArtifact
 public import PacketTableCoordinateReplay
+public import RetainedTensorArtifact
 
 @[expose] public section
 
@@ -28,6 +29,7 @@ open Curve25519PacketPolynomialDataArtifact
 open Curve25519PacketPolynomialSemantics
 open Curve25519PacketTableCoordinateReplay
 open Curve25519PacketTableNativeReplay
+open Curve25519RetainedTensorArtifact
 open Curve25519ExtensionRingModel
 
 /-- The group/packet incidence artifact already embedded in a checked packet
@@ -137,6 +139,121 @@ theorem retainedOldTerm_apply
       ∏ vertex, retained.entry target vertex (fun port ↦
         assignment (retained.incidenceEquiv target ⟨vertex, port⟩)) := by
   rfl
+
+/-! ## Imported retained entries for the conditional fixture -/
+
+/-- Incidences in one checked child group. -/
+abbrev ConditionalRetainedIncidence
+    (target : PacketChildGroup conditionalPacketBundle) :=
+  {incidence : PacketChildIncidence conditionalPacketBundle //
+    childGroup conditionalPacketBundle conditionalPacketBundle_valid
+      incidence = target}
+
+/-- Source table selected by an endpoint, derived from the checked retained
+edge fields rather than a one-incidence-per-vertex shortcut. -/
+def conditionalRetainedTable
+    (incidence : PacketChildIncidence conditionalPacketBundle) : ℕ :=
+  if incidence.2 then
+    conditionalRetainedTensorBundle.retained.rowCount +
+      conditionalRetainedTensorBundle.retained.edgeField incidence.1.val 2
+  else conditionalRetainedTensorBundle.retained.edgeField incidence.1.val 0
+
+/-- The selected source table as a checked finite index.  The modulo is
+definitionally inert on the committed fixture and supplies the generic bound. -/
+def conditionalRetainedTableFin
+    (incidence : PacketChildIncidence conditionalPacketBundle) :
+    Fin 5 :=
+  ⟨conditionalRetainedTable incidence % 5, Nat.mod_lt _ (by omega)⟩
+
+/-- The committed table lookup never wraps modulo five, and a retained source
+table never straddles two child groups.  In particular, both equality ports are
+owned by one retained vertex in one group. -/
+theorem conditionalRetainedTable_partition :
+    (∀ incidence : PacketChildIncidence conditionalPacketBundle,
+      conditionalRetainedTable incidence < 5) ∧
+    (∀ first second : PacketChildIncidence conditionalPacketBundle,
+      conditionalRetainedTableFin first = conditionalRetainedTableFin second →
+        childGroup conditionalPacketBundle conditionalPacketBundle_valid first =
+          childGroup conditionalPacketBundle conditionalPacketBundle_valid second) := by
+  set_option maxRecDepth 100000 in
+    decide
+
+/-- Every table is present as a formal vertex.  Tables outside the selected
+group have no ports and receive the neutral entry below. -/
+abbrev ConditionalRetainedVertex
+    (_target : PacketChildGroup conditionalPacketBundle) := Fin 5
+
+/-- Ports are exactly the group incidences owned by one checked source table. -/
+abbrev ConditionalRetainedPort
+    (target : PacketChildGroup conditionalPacketBundle)
+    (vertex : ConditionalRetainedVertex target) :=
+  {incidence : ConditionalRetainedIncidence target //
+    conditionalRetainedTableFin incidence.val = vertex}
+
+/-- Partitioning the group incidence fiber by its checked table index gives
+the dependent retained vertex/port family. -/
+def conditionalRetainedIncidenceEquiv
+    (target : PacketChildGroup conditionalPacketBundle) :
+    (Sigma (ConditionalRetainedPort target)) ≃
+      ConditionalRetainedIncidence target :=
+  Equiv.sigmaFiberEquiv (fun incidence : ConditionalRetainedIncidence target =>
+    conditionalRetainedTableFin incidence.val)
+
+/-- Native source port carried by an endpoint incidence. -/
+def conditionalRetainedPortIndex
+    (incidence : PacketChildIncidence conditionalPacketBundle) : ℕ :=
+  if incidence.2 then
+    conditionalRetainedTensorBundle.retained.edgeField incidence.1.val 3
+  else conditionalRetainedTensorBundle.retained.edgeField incidence.1.val 1
+
+/-- Little-endian truth-table mask reconstructed from all ports owned by one
+retained source table. -/
+noncomputable def conditionalRetainedMask
+    (target : PacketChildGroup conditionalPacketBundle)
+    (vertex : ConditionalRetainedVertex target)
+    (assignment : ConditionalRetainedPort target vertex → Bool) : ℕ :=
+  ∑ port, if assignment port then
+    2 ^ conditionalRetainedPortIndex port.val.val else 0
+
+/-- Imported lifted entry for one retained conditional-fixture source tensor. -/
+noncomputable def conditionalRetainedEntry
+    (target : PacketChildGroup conditionalPacketBundle)
+    (vertex : ConditionalRetainedVertex target)
+    (assignment : ConditionalRetainedPort target vertex → Bool) :
+    NativeExtension conditionalPacketBundle.data.precision
+      conditionalPacketBundle.data.degree conditionalLowerCoefficient := by
+  classical
+  exact if Nonempty (ConditionalRetainedPort target vertex) then
+      decodeSerialized conditionalPacketBundle.data.precision
+        conditionalPacketBundle.data.degree conditionalLowerCoefficient
+        (fun coordinate =>
+          conditionalRetainedTensorBundle.retained.liftedCoordinateValue
+            vertex.val (conditionalRetainedMask target vertex assignment)
+            coordinate.val)
+    else 1
+
+/-- The checked joint artifact supplies four unary program tables and one
+two-port equality table at native degree four and current precision five. -/
+theorem conditionalRetainedTensorArtifact_context :
+    conditionalRetainedTensorBundle.retained.degree = 4 ∧
+      conditionalRetainedTensorBundle.retained.currentPrecision = 5 ∧
+      conditionalRetainedTensorBundle.retained.edgeCount = 3 ∧
+      conditionalRetainedTensorBundle.retained.tableCount = 5 ∧
+      conditionalRetainedTensorBundle.retained.valueCount = 12 := by
+  set_option maxHeartbeats 1000000 in
+    set_option maxRecDepth 10000 in
+      decide
+
+/-- Concrete retained tensor data constructed from the independently checked
+native source-topology and lifted-entry artifact. -/
+noncomputable def conditionalRetainedTensorData :
+    RetainedTensorData conditionalPacketBundle conditionalLowerCoefficient
+      conditionalPacketBundle_valid where
+  Vertex := ConditionalRetainedVertex
+  vertexFintype := fun _ => inferInstance
+  Port := ConditionalRetainedPort
+  incidenceEquiv := conditionalRetainedIncidenceEquiv
+  entry := conditionalRetainedEntry
 
 /-- Exact missing coordinate bridge between a typed group/packet incidence
 assignment and the imported packet-table domain.  Besides the range proofs
@@ -515,18 +632,17 @@ end ConditionalCoordinates
 set_option maxRecDepth 10000 in
 /-- The native-generated conditional fixture specializes the complete
 composition with concrete table coordinates.  Its old term is constructed
-from typed retained vertex entries and their checked incidence partition; no
-opaque old-term function or equality to tensor semantics is assumed. -/
-theorem conditionalPacketBundle_childFamilyFactorization
-    (retained : RetainedTensorData conditionalPacketBundle
-      conditionalLowerCoefficient conditionalPacketBundle_valid) :
+from the checked retained-entry artifact and its incidence partition; no
+opaque old-term function or equality to an unserialized predicate callback is
+assumed. -/
+theorem conditionalPacketBundle_childFamilyFactorization :
     (∑ assignment : PacketChildIncidence conditionalPacketBundle → Bool,
         ∏ target,
           groupChildTerm
             (childGroup conditionalPacketBundle conditionalPacketBundle_valid)
             (childPacket conditionalPacketBundle conditionalPacketBundle_valid)
             (retainedOldTerm conditionalPacketBundle conditionalLowerCoefficient
-              conditionalPacketBundle_valid retained)
+              conditionalPacketBundle_valid conditionalRetainedTensorData)
             (claimedPacketEntry conditionalPacketBundle conditionalLowerCoefficient
               conditionalPacketBundle_valid
               conditionalPacketChildTableCoordinates)
@@ -536,7 +652,7 @@ theorem conditionalPacketBundle_childFamilyFactorization
           (childGroup conditionalPacketBundle conditionalPacketBundle_valid)
           (childPacket conditionalPacketBundle conditionalPacketBundle_valid)
           (retainedOldTerm conditionalPacketBundle conditionalLowerCoefficient
-            conditionalPacketBundle_valid retained)
+            conditionalPacketBundle_valid conditionalRetainedTensorData)
           (expectedPacketEntry conditionalPacketBundle conditionalLowerCoefficient
             conditionalPacketBundle_valid
             conditionalPacketChildTableCoordinates)
@@ -546,6 +662,6 @@ theorem conditionalPacketBundle_childFamilyFactorization
     conditionalPacketBundle_tableSemantics
     conditionalPacketChildTableCoordinates
     (retainedOldTerm conditionalPacketBundle conditionalLowerCoefficient
-      conditionalPacketBundle_valid retained)
+      conditionalPacketBundle_valid conditionalRetainedTensorData)
 
 end Curve25519PacketChildTableSemantics

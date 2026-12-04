@@ -29,8 +29,15 @@ full-field auxiliaries in common-height left-deep chains. Exact finite
 controls distinguish ordered yield, distinct rows, and per-target rank in
 smaller domains. A coefficient-minor argument also excludes a fixed-base
 sequential three-leaf prototype whose inner extraction requires two
-unshifted norm-certified equations. Larger joint modules and alternative
-bounded-root methods remain open.
+unshifted norm-certified equations. An all-stage resultant argument extends
+the common-height obstruction to mixed ideal powers and arbitrary balanced
+grades. In one fixed balanced window it also covers finite-ideal extraction
+from the entire strict certificate family. Mixed grades, larger joint
+modules, and alternative bounded-root methods remain open.
+A weighted audit for unequal rational boxes yields only a weaker
+\(AB<p^{1/3}\) condition for paired certificates, with an explicit
+exceptional-target qualification. Coordinate reversal does not supply the
+missing symmetric inequality in the audited saturation case.
 \end{abstract}
 
 \section{Setting and relation probability}
@@ -2820,6 +2827,550 @@ different certificate rule.  Finally, neither the shifted enumeration nor
 the square-grade obstruction establishes useful relation rank, collection
 cost, or an end-to-end improvement over generic square-root discrete-log
 methods.
+
+\subsection{A balanced-grade finite-resultant obstruction}
+
+The preceding invariant-factor bound does not use the algebraic relation
+between two short rows.  The next result does, and consequently covers
+different ideal powers and arbitrary balanced bihomogeneous grades within a
+more specific extraction rule.  Let $p>3$, and let $T\in\Fp$ be the
+abscissa of a finite non-two-torsion point on
+$E:y^2=x^3+ax+b$.  In the standard normalization,
+\[
+ S_3(x,y,T)=(y-T)^2x^2
+ -2\bigl((y+T)(yT+a)+2b\bigr)x
+ +(yT-a)^2-4b(y+T),
+\]
+so
+\[
+ \operatorname{disc}_xS_3(x,y,T)
+ =16(y^3+ay+b)(T^3+aT+b).                 \tag{BG.1}
+\]
+The last factor is nonzero because the target is not two-torsion, while
+the first is nonzero in $\Fp(y)$.  Thus $S_3$ is a separable quadratic in
+$x$ over $\Fp(y)$.
+
+Put
+\[
+ F(U_1,V_1,U_2,V_2)
+ =V_1^2V_2^2S_3(U_1/V_1,U_2/V_2,T)
+\]
+for the declared integral lift, and first define the homogeneous ideal
+\[
+ \mathcal I=(p,F)\subset
+ \mathbb Z[U_1,V_1,U_2,V_2].
+\]
+Its corner coefficient is a $p$-unit.  After dehomogenizing
+$V_1=V_2=1$, write $x=U_1$, $y=U_2$, and use $I=(p,F)$ for the image of
+$\mathcal I$ in $\mathbb Z[x,y]$.
+
+\begin{theorem}[Mixed-stage balanced-grade resultant obstruction]
+\label{thm:balanced-grade-resultant}
+Let $s_g,s_h\geq1$ and let $D_g,D_h$ be nonnegative integers.  Suppose
+that nonzero
+\[
+ g\in(\mathcal I^{s_g})_{(D_g,D_g)},\qquad
+ h\in(\mathcal I^{s_h})_{(D_h,D_h)}
+\]
+satisfy, for one common height $H\geq1$, the strict scaled certificates
+\[
+ H^{2D_g}\|g\|_1<p^{s_g},\qquad
+ H^{2D_h}\|h\|_1<p^{s_h}.                 \tag{BG.2}
+\]
+If $H^8\geq p$, then the resultant of their dehomogenizations satisfies
+\[
+                         \operatorname{Res}_x(g,h)=0.         \tag{BG.3}
+\]
+Consequently an inner finite-affine certificate which requires two such
+balanced-grade polynomials and nonzero Sylvester resultants in both
+opposite leaf variables cannot succeed when $H^8\geq p$.  The two powers
+and the two balanced grades may differ.
+\end{theorem}
+
+\begin{proof}
+Work first in the DVR $R=\mathbb Z[y]_{(p)}$, whose residue field is
+$k=\Fp(y)$.  For a polynomial in $\mathbb Z[y]$, its valuation is the
+minimum $p$-adic valuation of its coefficients.  The colon identity
+\[
+                         (I^q:p)=I^{q-1}                      \tag{BG.4}
+\]
+holds for $q\geq1$: reduce an expression in $I^q$ modulo $p$, use that
+$\Fp[x,y]$ is a domain to make the final multiplier divisible by $p$, and
+then divide by $p$.
+
+Let $r_g,r_h$ be the exact coefficientwise $p$-contents after
+dehomogenization.  We have $r_g<s_g$ and $r_h<s_h$, since otherwise a
+nonzero coefficient would already have absolute value at least the
+corresponding $p^{s_i}$, contradicting (BG.2).  Put
+\[
+ t_g=s_g-r_g,\quad t_h=s_h-r_h,
+ \qquad g=p^{r_g}g_0,\quad h=p^{r_h}h_0.
+\]
+Repeated use of (BG.4) gives primitive $g_0\in I^{t_g}$ and
+$h_0\in I^{t_h}$, and modulo $p$,
+\[
+ \bar g_0=\bar F^{t_g}\bar A_g\ne0,
+ \qquad \bar h_0=\bar F^{t_h}\bar A_h\ne0.                  \tag{BG.5}
+\]
+For the actual dehomogenized $x$-degrees $d_g,d_h$, this implies
+\[
+             2t_g\leq d_g\leq D_g,\qquad
+             2t_h\leq d_h\leq D_h.                          \tag{BG.6}
+\]
+
+We use the following local fact.  If $(A,\mathfrak m)$ is a
+two-dimensional regular local ring, $u\in\mathfrak m^a$ and
+$v\in\mathfrak m^b$, and $u,v$ have no common height-one component, then
+$(u,v)$ is a parameter ideal.  For
+$J=(u^b,v^a)\subseteq\mathfrak m^{ab}$, multiplicity monotonicity gives
+\[
+ e(J)\geq e(\mathfrak m^{ab})=(ab)^2.
+\]
+Regular local rings are Cohen--Macaulay, so parameter-ideal multiplicity is
+colength.  The power filtration, or equivalently multiplicativity of
+intersection number under powers, gives
+\[
+ e(J)=\operatorname{length}(A/J)
+ =ab\operatorname{length}(A/(u,v)).
+\]
+Therefore
+\[
+                         \operatorname{length}(A/(u,v))\geq ab.       \tag{BG.7}
+\]
+
+No perfectness of $k=\Fp(y)$ is used in splitting $\bar F$.  Divide $F$
+by its $p$-unit leading coefficient to make it monic in $x$ without
+changing $(p,F)$.  Its discriminant is a unit by (BG.1).  After passing to
+the henselization or completion of $R$, take the finite separable residue
+extension containing one root of $\bar F$ and the corresponding unramified
+extension DVR.  Hensel's lemma lifts the simple root; equivalently,
+adjoining it and localizing is finite etale because the discriminant is a
+unit.  The other root of the monic quadratic is then rational too.  Replace
+$R$ by this extension.  Its normalized $p$-valuation is unchanged.
+
+At either of the two roots $\alpha$, the local ring of $\mathbb P^1_R$ at
+$(p,x-\alpha)$ is regular of dimension two.  With $z=x-\alpha$,
+separability gives $(p,F)=(p,z)$.  Thus $g_0\in(p,z)^{t_g}$ and
+$h_0\in(p,z)^{t_h}$.  If their resultant is nonzero, the germs have no
+common height-one component, and (BG.7) makes each root contribute at
+least $t_gt_h$.
+
+For completeness, these contributions are bounded by the resultant
+valuation even when degrees drop modulo $p$.  Homogenize $g_0,h_0$ to
+their actual degrees $d_g,d_h$ on $\mathbb P^1_R$.  A nonzero resultant
+means that their intersection $Z$ has no common or horizontal component
+and is supported on the special fibre.  Twisting its Koszul sequence by
+$N=d_g+d_h-1$ gives
+\[
+ 0\to\mathcal O(-1)
+ \to\mathcal O(d_h-1)\oplus\mathcal O(d_g-1)
+ \to\mathcal O(N)\to\mathcal O_Z(N)\to0.                    \tag{BG.8}
+\]
+Both $H^0$ and $H^1$ of $\mathcal O(-1)$ vanish, as do the relevant
+$H^1$ groups of the nonnegative twists.  Global sections therefore
+identify $H^0(\mathcal O_Z(N))$ with the cokernel of the Sylvester map.
+Its length is the valuation of the nonzero Sylvester determinant, hence
+\[
+ v_p(\operatorname{Res}_x(g_0,h_0))
+ =\sum_{P\in Z}[\kappa(P):k]
+   \operatorname{length}_{\mathcal O_{\mathbb P^1_R,P}}\mathcal O_{Z,P}
+ \geq2t_gt_h.                                                \tag{BG.9}
+\]
+Other finite points and infinity contribute nonnegatively.  Restoring
+contents gives
+\[
+ v_p(\operatorname{Res}_x(g,h))
+ \geq r_gd_h+r_hd_g+2t_gt_h=:E.                             \tag{BG.10}
+\]
+
+Set
+\[
+ A=(s_g-D_g/4)d_h+(s_h-D_h/4)d_g.
+\]
+Using $r_g=s_g-t_g$ and $r_h=s_h-t_h$,
+\[
+ E-A=(D_g/4-t_g)d_h+(D_h/4-t_h)d_g+2t_gt_h.                 \tag{BG.11}
+\]
+This is affine on the degree rectangle in (BG.6). At its four corners
+the values, in the order \((2t_g,2t_h)\), \((D_g,2t_h)\),
+\((2t_g,D_h)\), and \((D_g,D_h)\), are
+\[
+\begin{aligned}
+ &\frac{D_gt_h+D_ht_g}{2}-2t_gt_h,
+ &&\frac{D_g}{2}(D_h/2-t_h),\\
+ &\frac{D_h}{2}(D_g/2-t_g),
+ &&2(D_g/2-t_g)(D_h/2-t_h).
+\end{aligned}
+\]
+They are nonnegative by (BG.6), so
+\[
+                                  E\geq A.                    \tag{BG.12}
+\]
+
+Finally, the Sylvester determinant has $d_h$ shifted $g$-rows and $d_g$
+shifted $h$-rows.  A determinant permutation injects into the set of all
+choices of one coefficient from every row: the selected column in each row
+determines the permutation.  The triangle inequality and coefficient
+$\ell^1$ submultiplicativity therefore give, with no factorial loss,
+\[
+ \|\operatorname{Res}_x(g,h)\|_1
+ \leq\|g\|_1^{d_h}\|h\|_1^{d_g}.                            \tag{BG.13}
+\]
+Since $H^8\geq p$, (BG.2) implies
+\[
+ \|g\|_1<p^{s_g-D_g/4},\qquad
+ \|h\|_1<p^{s_h-D_h/4}.
+\]
+Thus (BG.13) is strictly less than $p^A$.  But every resultant coefficient
+is divisible by $p^E$, with $E\geq A$.  A nonzero coefficient would have
+absolute value at least $p^E\geq p^A$, a contradiction.  If $A<0$, the
+strict integer norm bound already forces the resultant to vanish.
+\end{proof}
+
+\begin{theorem}[Fixed-base sequential three-leaf corollary]
+\label{cor:balanced-grade-sequential}
+Suppose a globally fixed signed rational factor base $\mathcal A_H$ has
+size $M=2K>0$, relations use three ordered base points and fresh
+conditionally uniform nonidentity targets in an odd prime-order subgroup
+of order $n=\Theta(p)$, the inner finite-pair certificate is that of
+Theorem~\ref{thm:balanced-grade-resultant}, and success requires explicit
+rank $K=M/2$ in the fixed logarithm columns.  Then any policy succeeding
+with constant positive probability examines $\Omega(\sqrt p)$ targets,
+even if every outer-stage operation is free.
+\end{theorem}
+\begin{proof}
+The theorem forces $H^8<p$.  The primitive-fraction count gives
+$M=O(H^2)=O(p^{1/4})$.  For a uniform nonidentity target $R$, its number
+$N_3(R)$ of ordered representations by $\mathcal A_H^3$ satisfies
+\[
+                         \mathbb E N_3(R)\leq\frac{M^3}{n-1}.
+\]
+Rank $K$ requires at least $K$ representation rows.  The predictable
+stopping-time row count therefore gives, for success probability at least
+$c>0$,
+\[
+ \mathbb E\tau\geq\frac{cK(n-1)}{M^3}
+ =\frac{c(n-1)}{2M^2}=\Omega(\sqrt p).
+\]
+\end{proof}
+
+\begin{theorem}[Full strict family in one balanced window]
+\label{thm:balanced-window-finite-ideal}
+Fix an integer $D\geq2$ and a common height $H\geq1$.  Let
+$\mathcal C_D$ be the family of all nonzero integral polynomials $g$ in
+the balanced grade $(D,D)$ for which, at some stage $s_g\geq1$,
+\[
+             g\in(\mathcal I^{s_g})_{(D,D)},\qquad
+             H^{2D}\|g\|_1<p^{s_g}.                         \tag{BF.1}
+\]
+If the common affine zero set of the dehomogenized family $\mathcal C_D$
+over $\overline{\mathbb Q}$ is finite or empty, then, with
+\[
+                         B_D=2D(D+1)^2,
+\]
+one necessarily has
+\[
+                         H^8<pB_D^{4/D}\leq1296p.             \tag{BF.2}
+\]
+Consequently, in the fixed-global-base sequential three-leaf policy of
+Theorem~\ref{cor:balanced-grade-sequential}, even an inner extractor using
+the entire strict family and an arbitrary finite-ideal method still has
+$M<36p^{1/4}$ and expected target cost $\Omega(\sqrt p)$, provided its
+success requires this common affine zero set to be finite and full rank
+$K=M/2$ is collected.
+\end{theorem}
+
+\begin{proof}
+The strict family is not asserted to be a vector space.  Instead take its
+$\mathbb Q$-linear span after dehomogenization.  This span has dimension
+$k\leq(D+1)^2$, and a basis $g_1,\ldots,g_k$ may be selected from the
+original strict rows themselves.  Let their stages be $s_1,\ldots,s_k$,
+put $S=\max_i s_i$, and replace each $g_i$ by
+$p^{S-s_i}g_i$.  These replacements preserve their $\mathbb Q$-span,
+common zero set, and gcd, while
+\[
+ g_i\in(\mathcal I^S)_{(D,D)},\qquad
+ H^{2D}\|g_i\|_1<p^S.                                      \tag{BF.3}
+\]
+Thus all later rows lie in one power without assuming that the original
+family did.
+
+The common zero set of the basis equals that of the full family.  Its
+finiteness implies
+\[
+                         \gcd(g_1,\ldots,g_k)=1               \tag{BF.4}
+\]
+in $\mathbb Q[x,y]$: a common nonconstant irreducible factor would define
+an affine curve over $\overline{\mathbb Q}$.  Assume for contradiction
+that
+\[
+                         H^8\geq pB_D^{4/D}.                  \tag{BF.5}
+\]
+Writing $W=H^{2D}$, this gives
+\[
+                         W\geq p^{D/4}B_D\geq B_D.            \tag{BF.6}
+\]
+Every $g_i$ therefore has $p$-content less than $S$.  The content and
+degree argument in Theorem~\ref{thm:balanced-grade-resultant} shows that
+the actual $x$-degree of its primitive part is at least two.  In
+particular $g_1$ is nonconstant.  It has at most
+\[
+                         r\leq\deg_{x,y}g_1\leq2D             \tag{BF.7}
+\]
+distinct irreducible factors over $\mathbb Q$.
+
+For each such factor $q$, the coefficient vectors
+\[
+ (c_1,\ldots,c_k)\in\mathbb Q^k
+ \quad\hbox{for which}\quad q\mid\sum_i c_i g_i
+\]
+form a proper rational linear subspace, by (BF.4).  Contain each of these
+subspaces in a proper rational hyperplane and multiply their defining
+linear forms.  The resulting polynomial $P(c_1,\ldots,c_k)$ is nonzero
+and has degree at most $r$ in each coordinate.  Successive univariate
+interpolation on the grid $\{0,\ldots,r\}^k$ shows that $P$ cannot vanish
+on the whole grid.  Hence there are integers $0\leq c_i\leq r$ such that
+\[
+                         h=\sum_i c_i g_i
+\]
+is coprime to $g_1$.  Moreover, since $rk\leq B_D$,
+\[
+                 \|h\|_1<\frac{B_Dp^S}{W}.                  \tag{BF.8}
+\]
+Equations (BF.6) and (BF.8) show that $h$ also has $p$-content less than
+$S$.  It is a member of $(\mathcal I^S)_{(D,D)}$, and coprimality gives
+$\operatorname{Res}_x(g_1,h)\ne0$.
+
+Let $d_g,d_h$ be the actual $x$-degrees.  The local valuation and
+four-corner calculation in the proof of
+Theorem~\ref{thm:balanced-grade-resultant}, now with common stage $S$ and
+common grade $D$, give
+\[
+ v_p(\operatorname{Res}_x(g_1,h))
+ \geq E\geq A:=(S-D/4)(d_g+d_h).                            \tag{BF.9}
+\]
+On the other hand, the factorial-free Sylvester norm bound, (BF.3),
+(BF.6), and (BF.8) give
+\[
+ \begin{split}
+ \|\operatorname{Res}_x(g_1,h)\|_1
+ &<\frac{B_D^{d_g}p^{S(d_g+d_h)}}{W^{d_g+d_h}}\\
+ &\leq B_D^{-d_h}p^{(S-D/4)(d_g+d_h)}
+ \leq p^A.
+ \end{split}                                                  \tag{BF.10}
+\]
+This contradicts (BF.9), since a nonzero coefficient divisible by $p^E$
+has absolute value at least $p^E\geq p^A$.  Thus the first inequality in
+(BF.2) follows.
+
+For $D=2$, $B_D=36=6^D$.  For $D\geq2$, the ratio
+\[
+ \frac{2(D+1)(D+2)^2}{2D(D+1)^2}
+ =\frac{(D+2)^2}{D(D+1)}\leq6
+\]
+proves inductively that $B_D\leq6^D$.  Hence
+$B_D^{4/D}\leq6^4=1296$.  It follows from (BF.2) that
+$H^2<6p^{1/4}$.  The primitive-fraction count $M\leq6H^2$ gives
+$M<36p^{1/4}$, and the stopping-time calculation in
+Theorem~\ref{cor:balanced-grade-sequential} gives the asserted
+$\Omega(\sqrt p)$ target cost.
+\end{proof}
+
+Theorem~\ref{thm:balanced-grade-resultant} is confined to balanced
+homogeneous grades, a common height, strict global coefficient $\ell^1$
+certificates, and an extractor demanding nonzero opposite Sylvester
+resultants.  Resultant zero does not determine the dimension of a larger
+system.  The fixed-base corollary additionally uses a fixed
+global base, the sequential three-leaf policy, full $K=\Theta(M)$ rank,
+conditionally uniform targets, and charged target examinations.  Neither
+statement covers unbalanced or inhomogeneous windows, joint solvers,
+alternative certificates or extraction rules, adaptive bases, or general
+elliptic-curve discrete-logarithm algorithms.
+
+Theorem~\ref{thm:balanced-window-finite-ideal} removes the two-selected-row
+restriction only for the full strict family in one fixed balanced grade.
+It does not cover mixed grades, unbalanced or inhomogeneous windows, joint
+systems with extra equations, or extraction from a positive-dimensional
+affine ideal by imposing bounded-integer conditions outside that ideal.
+Any strict certificate of the form \(\sqrt N\|c\|_2<p^s\), where
+\(N\) bounds the number of nonzero scaled coefficients, belongs to the
+strict \(\ell^1\) family by Cauchy--Schwarz, so the same obstruction
+also applies to that certificate convention.
+
+\subsection{A native weighted pair obstruction for unequal boxes}
+
+Retain $p>3$ and a finite non-two-torsion target abscissa $T$ on the
+smooth curve.  For integers $A,B\geq1$ and a polynomial of declared
+balanced bidegree $(D,D)$, put
+\[
+ N_{A,B}\!\left(\sum_{i,j}c_{ij}U_1^iV_1^{D-i}U_2^jV_2^{D-j}\right)
+ =\sum_{i,j}|c_{ij}|A^{i+j}B^{2D-i-j}.
+\]
+This is the coefficient $\ell^1$ norm for
+$|U_1|,|U_2|\leq A$ and $1\leq V_1,V_2\leq B$.
+Suppose
+\[
+ 0\ne g\in(\mathcal I^{s_g})_{(D_g,D_g)},\qquad
+ 0\ne h\in(\mathcal I^{s_h})_{(D_h,D_h)},
+ \qquad N_{A,B}(g)<p^{s_g},\quad N_{A,B}(h)<p^{s_h}.
+\]
+Write $g=p^{r_g}g_0$, $h=p^{r_h}h_0$ for exact coefficient contents and
+put $t_g=s_g-r_g$, $t_h=s_h-r_h$.  Strictness gives $t_g,t_h\geq1$.
+For the actual nonzero dehomogenized $x$-degrees $d_g,d_h$,
+\[
+ 2t_g\leq d_g\leq D_g,\qquad 2t_h\leq d_h\leq D_h.
+\]
+Define
+\[
+ P=d_gd_h,\qquad \Sigma=D_gd_h+D_hd_g,\qquad
+ Q=t_gd_h+t_hd_g-2t_gt_h.
+\]
+
+\begin{theorem}[Native unequal-box pair obstruction]
+\label{thm:weighted-pair-obstruction}
+If $A\geq B$ and $\operatorname{Res}_x(g,h)\ne0$, then
+\[
+                     A^PB^{2\Sigma-P}<p^Q.                  \tag{UW.1}
+\]
+Consequently a nonzero resultant in this branch requires
+\[
+                             AB^3<p^{1/2}.                   \tag{UW.2}
+\]
+If instead $A\leq B$, a nonzero resultant requires
+\[
+ A^{P+\Sigma}B^{\Sigma-P}<p^Q,
+ \qquad\hbox{and consequently}\qquad A^3B<p^{1/2}.          \tag{UW.3}
+\]
+\end{theorem}
+\begin{proof}
+The separability and local intersection argument of
+Theorem~\ref{thm:balanced-grade-resultant} gives
+\[
+ v_p(\operatorname{Res}_x(g,h))
+ \geq r_gd_h+r_hd_g+2t_gt_h=:E.                            \tag{UW.4}
+\]
+Thus every integer coefficient of the resultant is divisible by $p^E$.
+In a Sylvester determinant term, the $d_h$ rows from $g$ and $d_g$ rows
+from $h$ select total $x$-exponent $P$.  If its $y$-degree is $k$, the
+product of its row weights is exactly
+\[
+                         A^{P+k}B^{2\Sigma-P-k}.             \tag{UW.5}
+\]
+Determinant permutations form a subset of the rowwise coefficient choices,
+so triangle inequality and coefficient-$\ell^1$ submultiplicativity give
+\[
+ \sum_k|[y^k]\operatorname{Res}_x(g,h)|A^{P+k}B^{2\Sigma-P-k}
+ \leq N_{A,B}(g)^{d_h}N_{A,B}(h)^{d_g}
+ <p^{s_gd_h+s_hd_g}.                                       \tag{UW.6}
+\]
+For $A\geq B$, every left weight is at least
+$A^PB^{2\Sigma-P}$.  Failure of (UW.1) would make any nonzero term at
+least
+\[
+ p^EA^PB^{2\Sigma-P}\geq p^{E+Q}=p^{s_gd_h+s_hd_g},
+\]
+contradicting (UW.6).  Also $\Sigma\geq2P$.  On writing
+$d_g=2t_g+u$, $d_h=2t_h+v$, one obtains
+\[
+                         P-2Q=uv\geq0.
+\]
+Thus $A^PB^{2\Sigma-P}\geq(AB^3)^P$ and $Q\leq P/2$, proving
+(UW.2).
+
+For $A\leq B$, every resultant coefficient has $0\leq k\leq\Sigma$,
+because selected row coefficients have $y$-degree at most their declared
+grades.  The least possible weight in (UW.5) is at least
+$A^{P+\Sigma}B^{\Sigma-P}$.  The same divisibility argument proves the
+first part of (UW.3).  Since
+$A^{P+\Sigma}B^{\Sigma-P}\geq(A^3B)^P$ and $Q\leq P/2$, the
+second part follows.
+\end{proof}
+
+The $U_1^2U_2^2$ corner of $F$ is a target-independent $p$-unit.  The
+all-stage weighted coefficient obstruction therefore requires
+\[
+                              A^4<p.                         \tag{UW.7}
+\]
+Writing $A=p^a$, $B=p^b$, the branch $0\leq b\leq a$ satisfies
+\[
+                       a<\frac14,\qquad a+3b<\frac12.
+\]
+The strict supremum of $a+b$ is $1/3$, approached at
+$(1/4,1/12)$.  Hence this pair method gives only
+\[
+                               AB<p^{1/3}.                   \tag{UW.8}
+\]
+
+For $A\leq B$ there is a direct nonreciprocal analogue at all but one
+target abscissa.  The $V_1^2V_2^2$ corner reduces modulo $p$ to
+\[
+                              a_E^2-4b_ET,                   \tag{UW.9}
+\]
+where $a_E,b_E$ are the curve coefficients.  If $b_E\ne0$, this is
+nonzero modulo $p$, hence a $p$-unit in the chosen integral lift, except
+at one $T\in\Fp$.  If $b_E=0$, nonsingularity gives $a_E\ne0$, so it is
+always a unit.  At every nonexceptional target the coefficient obstruction
+gives $B^4<p$.  Combining this with (UW.3), for $0\leq a\leq b$, again
+gives the strict supremum $a+b=1/3$, approached at $(1/12,1/4)$, and
+hence (UW.8) at every such target.  The exceptional abscissa represents
+at most two oriented curve points.  This pointwise statement does not
+bound their contribution to repeated-target rank collection.
+
+In the exception-free branch $A\geq B$, signed primitive-point counting
+gives $M\leq CAB$ for an absolute constant $C$.  Under the fixed-base,
+$M=2K>0$, full-rank $K=M/2$, conditionally uniform repeated-target policy
+of Theorem~\ref{cor:balanced-grade-sequential}, with subgroup order
+$n=\Theta(p)$, the three-leaf stopping argument gives only an
+$\Omega(p^{1/3})$ target-examination lower bound.  This is neither a
+general-algorithm nor a square-root lower bound.  No analogous conclusion
+is drawn for $A<B$ without separately charging the exceptional inner
+targets.
+
+\paragraph{Why reciprocal reversal does not improve the native bound.}
+This calculation is restricted to $A\geq B$.  Let $(d_g,e_g)$ be the
+actual affine bidegree of $g$.  Full declared-grade reversal has the form
+\[
+ x^{D_g}y^{D_g}g(1/x,1/y)
+ =x^{D_g-d_g}y^{D_g-e_g}
+   \bigl(x^{d_g}y^{e_g}g(1/x,1/y)\bigr).                   \tag{UW.10}
+\]
+The displayed powers are artificial coordinate-axis factors.  Degree
+drops can therefore give reversed rows a common axis factor even when the
+original resultant is nonzero; finite original affine support does not
+exclude this padding.
+
+There is an exact cancellation in the simplest saturated case, but no
+unrestricted saturation theorem.  Assume here that each original row has
+a nonzero $x$-constant and $y$-constant term, so neither is natively
+divisible by $x$ or $y$.  Removing only the artificial factors, put
+\[
+ \widetilde g=x^{d_g}y^{e_g}g(1/x,1/y),\qquad
+ \widetilde h=x^{d_h}y^{e_h}h(1/x,1/y),
+\]
+and $L=e_gd_h+e_hd_g$.  With actual reciprocal bidegrees,
+\[
+ N^{(d_g,e_g)}_{B,A}(\widetilde g)
+ =B^{d_g+e_g-2D_g}N_{A,B}(g),                              \tag{UW.11}
+\]
+and similarly for $h$.  Since $B\leq A$, the least reciprocal resultant
+weight is $B^{P+L}A^P$.  The normalization factors with Sylvester
+multiplicities have product
+\[
+ B^{d_h(d_g+e_g-2D_g)+d_g(d_h+e_h-2D_h)}
+ =B^{2P+L-2\Sigma}.                                        \tag{UW.12}
+\]
+Their quotient is exactly
+\[
+                         A^PB^{2\Sigma-P},                  \tag{UW.13}
+\]
+the native weight in (UW.1).  Even this clean saturation gives no
+symmetric second inequality.  Native $x$- or $y$-factors require further
+monomial stripping and change the degrees and Sylvester multiplicities;
+(UW.11)--(UW.13) cannot then simply be reused.  No general saturation
+statement is claimed.  The direct $A\leq B$ branch needs no reversal, but
+its $B^4<p$ consequence retains the exceptional target.  This theorem
+neither treats a full strict family nor proves $AB<p^{1/4}$ for
+anisotropic boxes.
 
 \subsection{Frozen exact controls and their cost}
 
