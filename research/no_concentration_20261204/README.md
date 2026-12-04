@@ -166,3 +166,21 @@ Quot.sound]`):
 Reproduce: `lake env lean <this-dir>/Door4Chain.lean` from
 `companion-repos/crypto-lean`; the audit via
 `cat Door4Chain.lean door4_audit_checks.lean | lake env lean`.
+
+## 9. Lemma 0's core proved (Bridge0.lean — added 2026-12-05)
+
+The `hbridge` parameter of Door4Chain.lean is now proved in its
+combinatorial core: in a constraint system whose scopes are separated by
+a variable set S (every scope ⊆ A-vars ∪ S or ⊆ B-vars ∪ S, sides
+pairwise disjoint), the terminal relation is covered by the rectangles
+of its S-restriction classes, and each rectangle is monochromatic — the
+combined assignment (u on A-vars, w on B-vars, σ on S) satisfies every
+constraint, because each scope-respecting predicate agrees with the
+relevant side's witness. Audit: `bridge_covering` on no axioms at all,
+`bridge_monochromatic` on [propext, choice, Quot.sound]; no sorryAx.
+
+Remaining labelled plumbing for the full `hbridge`: the selection of the
+separating bag from a tree decomposition (the 1/3-2/3 edge argument) and
+the rectangle count 2^|S| ≤ 2^{w+1} over S-assignments (trivial given
+|S| ≤ w+1). With those, Door4Chain.door4_chain is unconditional in
+`hbridge` and conditional only on `hNC`.
