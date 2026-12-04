@@ -272,3 +272,40 @@ Local output reported seed_checks=4096, polynomial_identity_checks=117649, nonze
 - **Whole-solver accounting**: record memory, all failed candidates, field operations, useful relation ranks, generator/factor-base precomputation, cold single-target and amortized multi-target costs separately, and post-verified scalar answers.
 
 **Sources checked:** root AGENTS.md; #4077 prospective PKM/tensor protocol; #4161 304-lead heat map; #4188 polynomial and toy controls; #3877 transfer status; Petit–Kosters–Messeng, *Algebraic Approaches for the ECDLP over Prime Fields*, PKC 2016, DOI 10.1007/978-3-662-49387-8_1; Shoup, *Lower Bounds for Discrete Logarithms and Related Problems*, EUROCRYPT 1997, DOI 10.1007/3-540-69053-0_18. Web search for an exact rank-three compound determinant-square precedent was inconclusive: **no novelty/priority claim**. Research-KB MCP tools and wrapper were unavailable; GitHub primary sources and the repository atlas were the fallback. No Conductor/EKS benchmark, full Rust workspace, independent PCC signature or leaderboard promotion is claimed.
+
+## Update 2026-12-04 (RES-parallel-lead-chase-20261204, workspace#365)
+
+An independent held-out census (exact F_p rank over primes {1019, 10007, 1000003})
+of the natural balanced norm-branch block (t = m/2, sizes 6/20/70/252 for m = 4/6/8/10)
+found the **generic rank-defect is identically 0** — rank = size at every size, all
+primes, all trials. Proof (owner desk review, 2026-12-04): the earlier dimension
+inequality C(2t,t) < C(3t,t) does **not** prove full rank (a rank ceiling above the
+submatrix size does not force the submatrix to attain it). The correct unconditional
+argument is a complement specialization. Let m = 2t, N = C(2t,t), and
+K[L,R] = prod_{i in L, j in R} (a_i - b_j)^2 over t-subsets L,R of [2t]. Specialize
+b_i = a_i with the a_i distinct: the entry vanishes when L ∩ R ≠ ∅, and when L ∩ R = ∅
+(i.e. R = [2t]\L) it is nonzero — so the specialized matrix is a weighted
+complement-permutation matrix and det K is a **nonzero polynomial** over every field
+with at least 2t elements. Multiplying by the Vandermonde product in all 4t variables
+carries this to the all-distinct-abscissa locus without changing nonvanishing, so
+generic full rank holds there over the algebraic closure, with **no** fixed-t
+saturation conjecture. Over a finite field, det K has degree at most D = 2 t^2 N, so an
+elementary zero bound plus a union bound over collisions gives
+P(det K = 0 | uniform ordered distinct abscissae) ≤ min(1, D / (p − C(4t,2))) for
+p > C(4t,2) — e.g. t = 5 (N = 252, D = 12,600) at M31 ≈ 5.87e-6. This is a
+polynomial-nonvanishing / uniform-abscissa probability, **not** an EC-conditioned
+probability or a relation-yield/cost result. (The 48 balanced trials in
+`growth_census.py`, t = 2..5 over the three non-M31 primes above, are finite checks,
+not an all-t proof; their seed recipe truncates p to 16 bits and lacks a versioned
+study/domain mapping, workload hashes and an independent-replicate manifest, so they
+are **unqualified under `experiment-seeds/v1`**; historical receipts are kept
+unchanged, and `m8_probe.py` imports from a scratch absolute path.) The growing-defect
+hypothesis is therefore **demoted**:
+the only growth is a non-generic corank C(2t-2,t-1) on a prime-contingent
+determinant-vanishing locus (corank 2/6/20 at t=2/3/4, matching the m=4 6x6 rank-4
+counterexample), whose abscissae are **not shown to be EC-liftable** and are not tied
+to any relation yield beating the elementary 256/r signed-support ceiling. The m=4
+collision-factor decomposition det K = -c * prod_w (z-w)^4 * cubic(z)^2 is proved as a
+corollary of the certified universal identity det K = -[Delta_L^2 Delta_R^2 S]^2.
+Standing: exact-checked (ranks/identity) / `[pcc:unverified]`; no cost-vs-rho claim.
+Evidence: workspace `docs/notes/parallel-lead-chase-20261204/evidence/F-signed-norm-branch-rank/`.
