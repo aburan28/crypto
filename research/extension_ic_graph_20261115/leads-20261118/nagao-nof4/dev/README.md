@@ -9,7 +9,7 @@ committed nothing.
 No F4-free exact solver found here beats the replay plus the linear stage. Option (a), the parametric
 elimination in the trace's order, comes closest: it is a precomputed straight-line program of the replay's
 arithmetic, so it costs no more than the replay. While characterising it, I found that the replay does work
-whose result is structurally discarded. 28 of the 125 trace pair rows reduce to zero in their step's RREF, and
+whose result is structurally discarded. 28 of the 125 trace pair rows reduce to zero in their step's RREF on the certification residuals (not always: 52 of 7,056 later replays fell short and were redone; REDTEAM F4), and
 61 of the 97 RREF pivot rows (those pivoting on lcm columns) are back-substituted and then thrown away. The
 prototype removes both exactly. On 12 p1009 targets (arm l1c1) the required det.json fields are byte-equal to
 the unpatched arm and to the frozen run. Measured counted ratios: R_nagao 0.806 and R_descent_window 0.848
@@ -146,7 +146,7 @@ run weigh more.
   RREF 89,660 → 41,822 (`stepstat.txt`).
 - **Thread CPU P/B over the whole arm.** 0.966 (per target 0.86 to 1.21). This was a single run on a
   non-isolated host, so it is indicative only.
-- **End to end.** The descent is about 31% of the p1009 total, so a 0.848 descent window is about 4.7% end to
+- **End to end.** The descent is about 31% of the p1009 total (SUMMARY.md:316; e2e-l1c1/README.md gives 15.9%, which would make it about 2.4%; REDTEAM F8), so a 0.848 descent window is about 4.7% end to
   end. This is an estimate [pcc:unverified].
 
 **Algorithmic or accounting.** All of the saving is algorithmic: rows and back-substitutions are no longer
@@ -155,7 +155,7 @@ charged in full.
 
 ## 5. Recommended frozen-protocol design
 
-- **Build.** The l1c1-cost counted build plus the five patches, without `stepstat.py`, or with it inert. Arm A
+- **Build.** The l1c1-cost counted build plus the six patches, without `stepstat.py`, or with it inert. Arm A
   leaves `F4_PRUNE` unset, which must reproduce the frozen counted det. Arm B sets `F4_PRUNE=3`. Same binary.
 - **Targets.** Cold, public, fresh p1009 targets, at least 24, plus the ladder primes. Pre-register R_nagao and
   R_descent_window per target, the identity of every det field except `counted`, the redo count, the
