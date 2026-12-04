@@ -15,7 +15,9 @@ fn neg(a: u64) -> u64 {
     if a == 0 { 0 } else { P - a }
 }
 
-fn sub(a: u64, b: u64) -> u64 { add(a, neg(b)) }
+fn sub(a: u64, b: u64) -> u64 {
+    add(a, neg(b))
+}
 
 fn mul(a: u64, b: u64) -> u64 {
     ((a as u128 * b as u128) % P as u128) as u64
@@ -24,7 +26,9 @@ fn mul(a: u64, b: u64) -> u64 {
 fn pow(mut a: u64, mut e: u64) -> u64 {
     let mut out = 1;
     while e != 0 {
-        if e & 1 != 0 { out = mul(out, a); }
+        if e & 1 != 0 {
+            out = mul(out, a);
+        }
         a = mul(a, a);
         e >>= 1;
     }
@@ -37,7 +41,9 @@ fn inv(a: u64) -> u64 {
 }
 
 fn binomial(n: usize, k: usize) -> u64 {
-    if k > n { return 0; }
+    if k > n {
+        return 0;
+    }
     let mut out = 1u64;
     for i in 0..k.min(n - k) {
         out = out * (n - i) as u64 / (i + 1) as u64;
@@ -53,7 +59,9 @@ struct Sparse<const N: usize> {
 impl<const N: usize> Sparse<N> {
     fn constant(c: u64) -> Self {
         let mut out = Self::default();
-        if c != 0 { out.terms.insert([0; N], c); }
+        if c != 0 {
+            out.terms.insert([0; N], c);
+        }
         out
     }
 
@@ -69,20 +77,32 @@ impl<const N: usize> Sparse<N> {
         let mut out = self.clone();
         for (&e, &c) in &rhs.terms {
             let v = add(out.terms.get(&e).copied().unwrap_or(0), c);
-            if v == 0 { out.terms.remove(&e); } else { out.terms.insert(e, v); }
+            if v == 0 {
+                out.terms.remove(&e);
+            } else {
+                out.terms.insert(e, v);
+            }
         }
         out
     }
 
     fn negated(&self) -> Self {
-        Self { terms: self.terms.iter().map(|(&e, &c)| (e, neg(c))).collect() }
+        Self {
+            terms: self.terms.iter().map(|(&e, &c)| (e, neg(c))).collect(),
+        }
     }
 
-    fn minus(&self, rhs: &Self) -> Self { self.plus(&rhs.negated()) }
+    fn minus(&self, rhs: &Self) -> Self {
+        self.plus(&rhs.negated())
+    }
 
     fn scale(&self, c: u64) -> Self {
-        if c == 0 { return Self::default(); }
-        Self { terms: self.terms.iter().map(|(&e, &v)| (e, mul(c, v))).collect() }
+        if c == 0 {
+            return Self::default();
+        }
+        Self {
+            terms: self.terms.iter().map(|(&e, &v)| (e, mul(c, v))).collect(),
+        }
     }
 
     fn times(&self, rhs: &Self) -> Self {
@@ -90,9 +110,15 @@ impl<const N: usize> Sparse<N> {
         for (&ea, &ca) in &self.terms {
             for (&eb, &cb) in &rhs.terms {
                 let mut e = [0; N];
-                for i in 0..N { e[i] = ea[i] + eb[i]; }
+                for i in 0..N {
+                    e[i] = ea[i] + eb[i];
+                }
                 let v = add(terms.get(&e).copied().unwrap_or(0), mul(ca, cb));
-                if v == 0 { terms.remove(&e); } else { terms.insert(e, v); }
+                if v == 0 {
+                    terms.remove(&e);
+                } else {
+                    terms.insert(e, v);
+                }
             }
         }
         Self { terms }
@@ -116,10 +142,14 @@ fn pair_coefficients(s: &P5, q: &P5) -> [P5; 3] {
 
 fn vec_sub(a: &[P5], b: &[P5]) -> Vec<P5> {
     let n = a.len().max(b.len());
-    (0..n).map(|i| {
-        a.get(i).cloned().unwrap_or_default()
-            .minus(b.get(i).unwrap_or(&P5::default()))
-    }).collect()
+    (0..n)
+        .map(|i| {
+            a.get(i)
+                .cloned()
+                .unwrap_or_default()
+                .minus(b.get(i).unwrap_or(&P5::default()))
+        })
+        .collect()
 }
 
 fn vec_scale(a: &[P5], c: &P5) -> Vec<P5> {
@@ -162,9 +192,13 @@ fn determinant(matrix: &[Vec<P5>]) -> P5 {
             return;
         }
         for col in 0..matrix.len() {
-            if used & (1 << col) != 0 || matrix[row][col].terms.is_empty() { continue; }
+            if used & (1 << col) != 0 || matrix[row][col].terms.is_empty() {
+                continue;
+            }
             let mut term = acc.times(&matrix[row][col]);
-            if (used >> (col + 1)).count_ones() & 1 != 0 { term = term.negated(); }
+            if (used >> (col + 1)).count_ones() & 1 != 0 {
+                term = term.negated();
+            }
             visit(row + 1, used | (1 << col), matrix, &term, out);
         }
     }
@@ -179,10 +213,14 @@ fn build_s5() -> P5 {
     let quartic = s4_coefficients(&right, &P5::variable(4));
     let mut matrix = vec![vec![P5::default(); 6]; 6];
     for shift in 0..2 {
-        for i in 0..5 { matrix[shift][shift + i] = quartic[4 - i].clone(); }
+        for i in 0..5 {
+            matrix[shift][shift + i] = quartic[4 - i].clone();
+        }
     }
     for shift in 0..4 {
-        for i in 0..3 { matrix[2 + shift][shift + i] = left[2 - i].clone(); }
+        for i in 0..3 {
+            matrix[2 + shift][shift + i] = left[2 - i].clone();
+        }
     }
     determinant(&matrix)
 }
@@ -201,7 +239,11 @@ fn laurent_lift(formal: &P5) -> Sparse<5> {
                 let key = [i + ql, j + qr, sr - j + qr, sl - i + ql, tr];
                 let c = mul(coefficient, mul(binomial(sl, i), binomial(sr, j)));
                 let v = add(ordinary.get(&key).copied().unwrap_or(0), c);
-                if v == 0 { ordinary.remove(&key); } else { ordinary.insert(key, v); }
+                if v == 0 {
+                    ordinary.remove(&key);
+                } else {
+                    ordinary.insert(key, v);
+                }
             }
         }
     }
@@ -217,10 +259,19 @@ fn laurent_lift(formal: &P5) -> Sparse<5> {
                         degree[3] as i16,
                         degree[4] as i16,
                     ];
-                    let c = mul(coefficient, mul(binomial(degree[0], ku),
-                        mul(binomial(degree[1], kv), binomial(degree[2], kw))));
+                    let c = mul(
+                        coefficient,
+                        mul(
+                            binomial(degree[0], ku),
+                            mul(binomial(degree[1], kv), binomial(degree[2], kw)),
+                        ),
+                    );
                     let v = add(out.terms.get(&key).copied().unwrap_or(0), c);
-                    if v == 0 { out.terms.remove(&key); } else { out.terms.insert(key, v); }
+                    if v == 0 {
+                        out.terms.remove(&key);
+                    } else {
+                        out.terms.insert(key, v);
+                    }
                 }
             }
         }
@@ -236,45 +287,81 @@ fn specialize(lifted: &Sparse<5>, a: u64, r: u64) -> Laurent {
         let key = [e[0], e[1], e[2]];
         let value = mul(c, mul(pow(a, e[3] as u64), pow(r, e[4] as u64)));
         let next = add(out.get(&key).copied().unwrap_or(0), value);
-        if next == 0 { out.remove(&key); } else { out.insert(key, next); }
+        if next == 0 {
+            out.remove(&key);
+        } else {
+            out.insert(key, next);
+        }
     }
     out
 }
 
 fn signed_pow(a: u64, e: i16) -> u64 {
-    if e >= 0 { pow(a, e as u64) } else { pow(inv(a), (-e) as u64) }
+    if e >= 0 {
+        pow(a, e as u64)
+    } else {
+        pow(inv(a), (-e) as u64)
+    }
 }
 
 fn matrix_rank(mut rows: Vec<Vec<u64>>) -> usize {
-    if rows.is_empty() { return 0; }
+    if rows.is_empty() {
+        return 0;
+    }
     let cols = rows[0].len();
     let mut rank = 0;
     for col in 0..cols {
-        let Some(pivot) = (rank..rows.len()).find(|&i| rows[i][col] != 0) else { continue; };
+        let Some(pivot) = (rank..rows.len()).find(|&i| rows[i][col] != 0) else {
+            continue;
+        };
         rows.swap(rank, pivot);
         let scale = inv(rows[rank][col]);
-        for x in &mut rows[rank][col..] { *x = mul(*x, scale); }
+        for x in &mut rows[rank][col..] {
+            *x = mul(*x, scale);
+        }
         for i in 0..rows.len() {
-            if i == rank || rows[i][col] == 0 { continue; }
+            if i == rank || rows[i][col] == 0 {
+                continue;
+            }
             let factor = rows[i][col];
-            for j in col..cols { rows[i][j] = sub(rows[i][j], mul(factor, rows[rank][j])); }
+            for j in col..cols {
+                rows[i][j] = sub(rows[i][j], mul(factor, rows[rank][j]));
+            }
         }
         rank += 1;
-        if rank == rows.len() { break; }
+        if rank == rows.len() {
+            break;
+        }
     }
     rank
 }
 
 fn flattening_rank(poly: &Laurent, axis: usize) -> usize {
-    let left: Vec<i16> = poly.keys().map(|e| e[axis]).collect::<BTreeSet<_>>().into_iter().collect();
-    let right: Vec<[i16; 2]> = poly.keys().map(|e| {
-        match axis { 0 => [e[1], e[2]], 1 => [e[0], e[2]], _ => [e[0], e[1]] }
-    }).collect::<BTreeSet<_>>().into_iter().collect();
+    let left: Vec<i16> = poly
+        .keys()
+        .map(|e| e[axis])
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let right: Vec<[i16; 2]> = poly
+        .keys()
+        .map(|e| match axis {
+            0 => [e[1], e[2]],
+            1 => [e[0], e[2]],
+            _ => [e[0], e[1]],
+        })
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
     let li: BTreeMap<_, _> = left.iter().enumerate().map(|(i, &e)| (e, i)).collect();
     let ri: BTreeMap<_, _> = right.iter().enumerate().map(|(i, &e)| (e, i)).collect();
     let mut rows = vec![vec![0; right.len()]; left.len()];
     for (&e, &c) in poly {
-        let pair = match axis { 0 => [e[1], e[2]], 1 => [e[0], e[2]], _ => [e[0], e[1]] };
+        let pair = match axis {
+            0 => [e[1], e[2]],
+            1 => [e[0], e[2]],
+            _ => [e[0], e[1]],
+        };
         rows[li[&e[axis]]][ri[&pair]] = c;
     }
     matrix_rank(rows)
@@ -303,13 +390,22 @@ fn rectangle(poly: &Laurent) -> Option<Rectangle> {
     let keys: Vec<_> = poly.keys().copied().collect();
     for &a in &keys {
         for &b in &keys {
-            if a[0] == b[0] || a[1] != b[1] { continue; }
+            if a[0] == b[0] || a[1] != b[1] {
+                continue;
+            }
             for &c in &keys {
-                if a[0] != c[0] || a[1] == c[1] { continue; }
-                if let Some(&dcoef) = poly.iter().find_map(|(d, value)|
-                    (d[0] == b[0] && d[1] == c[1]).then_some(value)) {
+                if a[0] != c[0] || a[1] == c[1] {
+                    continue;
+                }
+                if let Some(&dcoef) = poly
+                    .iter()
+                    .find_map(|(d, value)| (d[0] == b[0] && d[1] == c[1]).then_some(value))
+                {
                     let d = *poly.keys().find(|d| d[0] == b[0] && d[1] == c[1]).unwrap();
-                    return Some(Rectangle { e: [a, b, c, d], c: [poly[&a], poly[&b], poly[&c], dcoef] });
+                    return Some(Rectangle {
+                        e: [a, b, c, d],
+                        c: [poly[&a], poly[&b], poly[&c], dcoef],
+                    });
                 }
             }
         }
@@ -320,7 +416,9 @@ fn rectangle(poly: &Laurent) -> Option<Rectangle> {
 fn digest(poly: &Laurent) -> u128 {
     let mut h = 0x6a09_e667_f3bc_c909_bb67_ae85_84ca_a73bu128;
     for (e, c) in poly {
-        for x in e { h = h.rotate_left(11) ^ (*x as i128 as u128).wrapping_mul(0x100000001b3); }
+        for x in e {
+            h = h.rotate_left(11) ^ (*x as i128 as u128).wrapping_mul(0x100000001b3);
+        }
         h = h.rotate_left(17) ^ *c as u128;
         h = h.wrapping_mul(0x9e37_79b9_7f4a_7c15_f39c_c060_5ced_c835);
     }
@@ -336,26 +434,75 @@ fn sqrt(a: u64) -> u64 {
 fn main() {
     let formal = build_s5();
     let lifted = laurent_lift(&formal);
-    println!("META schema=pplus-s5-global-orbit-v1 role=candidate p={P} seed_manifest=null s3_oracle=0 pair_enumeration=0 root_grid=0 cross_target_cache=0 zkp=0 proof_model=public_replay");
-    println!("SOURCE formal_terms={} symbolic_laurent_terms={}", formal.terms.len(), lifted.terms.len());
+    println!(
+        "META schema=pplus-s5-global-orbit-v1 role=candidate p={P} seed_manifest=null s3_oracle=0 pair_enumeration=0 root_grid=0 cross_target_cache=0 zkp=0 proof_model=public_replay"
+    );
+    println!(
+        "SOURCE formal_terms={} symbolic_laurent_terms={}",
+        formal.terms.len(),
+        lifted.terms.len()
+    );
     let r2 = sqrt(2);
     let s = sqrt(add(2, r2));
     let t = sqrt(sub(2, r2));
-    let fixed_panel = [("n1", 0), ("n2a", r2), ("n2b", neg(r2)), ("n4a", s), ("n4b", neg(s)), ("n4c", t), ("n4d", neg(t))];
+    let fixed_panel = [
+        ("n1", 0),
+        ("n2a", r2),
+        ("n2b", neg(r2)),
+        ("n4a", s),
+        ("n4b", neg(s)),
+        ("n4c", t),
+        ("n4d", neg(t)),
+    ];
     let targets = [("g", G_X), ("g17", G17_X)];
     let mut all_rank_four = true;
     for (target_name, target) in targets {
         for (fixed_name, fixed) in fixed_panel {
             let poly = specialize(&lifted, fixed, target);
-            let ranks = [flattening_rank(&poly, 0), flattening_rank(&poly, 1), flattening_rank(&poly, 2)];
+            let ranks = [
+                flattening_rank(&poly, 0),
+                flattening_rank(&poly, 1),
+                flattening_rank(&poly, 2),
+            ];
             let rank = orbit_rank(&poly, 2, 3);
             let rect = rectangle(&poly).expect("nonzero rectangle");
             let coeff_product = rect.c.into_iter().fold(1, mul);
             all_rank_four &= rank == 4 && coeff_product != 0;
-            println!("CASE target={target_name} target_x={target} fixed_name={fixed_name} fixed={fixed} terms={} flattening_ranks={},{},{} orbit_rank={rank} digest={:032x}", poly.len(), ranks[0], ranks[1], ranks[2], digest(&poly));
-            println!("MINOR target={target_name} fixed_name={fixed_name} exponents={},{},{};{},{},{};{},{},{};{},{},{} coefficients={},{},{},{} coefficient_product={coeff_product} phase_condition=alpha_pow_delta_ne_1_and_beta_pow_delta_ne_1", rect.e[0][0],rect.e[0][1],rect.e[0][2],rect.e[1][0],rect.e[1][1],rect.e[1][2],rect.e[2][0],rect.e[2][1],rect.e[2][2],rect.e[3][0],rect.e[3][1],rect.e[3][2],rect.c[0],rect.c[1],rect.c[2],rect.c[3]);
+            println!(
+                "CASE target={target_name} target_x={target} fixed_name={fixed_name} fixed={fixed} terms={} flattening_ranks={},{},{} orbit_rank={rank} digest={:032x}",
+                poly.len(),
+                ranks[0],
+                ranks[1],
+                ranks[2],
+                digest(&poly)
+            );
+            println!(
+                "MINOR target={target_name} fixed_name={fixed_name} exponents={},{},{};{},{},{};{},{},{};{},{},{} coefficients={},{},{},{} coefficient_product={coeff_product} phase_condition=alpha_pow_delta_ne_1_and_beta_pow_delta_ne_1",
+                rect.e[0][0],
+                rect.e[0][1],
+                rect.e[0][2],
+                rect.e[1][0],
+                rect.e[1][1],
+                rect.e[1][2],
+                rect.e[2][0],
+                rect.e[2][1],
+                rect.e[2][2],
+                rect.e[3][0],
+                rect.e[3][1],
+                rect.e[3][2],
+                rect.c[0],
+                rect.c[1],
+                rect.c[2],
+                rect.c[3]
+            );
         }
     }
-    let verdict = if all_rank_four { "GLOBAL_LINEAR_ORBIT_BASE4_STOP" } else { "INDETERMINATE" };
-    println!("VERDICT label={verdict} algorithm_pass=0 m7_admitted=0 symbolic_generic_scope=1 actual_panel_complete=1 zero_witness_miss_recurrence=0");
+    let verdict = if all_rank_four {
+        "GLOBAL_LINEAR_ORBIT_BASE4_STOP"
+    } else {
+        "INDETERMINATE"
+    };
+    println!(
+        "VERDICT label={verdict} algorithm_pass=0 m7_admitted=0 symbolic_generic_scope=1 actual_panel_complete=1 zero_witness_miss_recurrence=0"
+    );
 }
