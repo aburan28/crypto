@@ -328,8 +328,13 @@ adapter. For the conditional fixture, a concrete adapter now computes the
 tuple-zero group/packet tables, the exact six endpoint-record correspondences,
 and every assignment mask; transparent finite proofs establish the canonical
 bounds, endpoint codes, and selected bits. The specialized theorem therefore
-has no coordinate-adapter premise. Its retained old-tensor term stays
-arbitrary, and no arbitrary recursive-history interpretation is claimed.
+has no coordinate-adapter premise. Its retained old-tensor term is now the
+definitionally constructed product of typed retained vertex-entry tables over
+joint port assignments, with a dependent equivalence proving that the vertex
+ports partition the complete group-incidence fiber. The currently serialized
+child provenance checks sources, degrees, creation precisions, and port
+indices, but omits the entry values and is not imported by the packet bundle;
+arbitrary recursive-history construction therefore remains open.
 `[pcc:unverified]`
 
 An object-level cross-check now makes the packing boundary explicit. Of those

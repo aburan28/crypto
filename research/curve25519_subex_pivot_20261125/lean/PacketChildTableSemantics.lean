@@ -13,8 +13,9 @@ kernel-checked table semantics and finite child-family factorization.  The
 adapter is deliberately explicit: it must identify the table for each typed
 group/packet pair, identify the mask for every restricted incidence
 assignment, align incidence records with endpoint codes, and preserve every
-selected bit.  Constructing that adapter from a recursive native history and
-interpreting `oldTerm` as inherited child tensors remain separate obligations.
+selected bit.  Retained old-tensor terms are derived below from typed vertex,
+port, and entry data; importing those entry tables from a recursive native
+history remains a separate obligation.
 -/
 
 open scoped BigOperators
@@ -75,6 +76,67 @@ def childPacket
     PacketChildIncidence bundle → PacketChildPacket bundle :=
   (incidenceAssignmentBundle bundle).packetOfIncidence
     (incidenceAssignmentBundle_valid bundle hvalid)
+
+/-! ## Retained old-tensor boundary -/
+
+/-- Smallest formal data needed to evaluate the retained old-tensor side of
+every group child.  Vertices may be isolated.  For a non-isolated vertex its
+dependent port type preserves the joint ordered assignment consumed by one
+tensor entry, while `incidenceEquiv` says that every endpoint incidence in the
+group is owned by exactly one retained vertex port.
+
+The current native child-provenance certificate serializes and checks vertex
+sources, port indices, and creation precisions.  The packet bundle imported in
+this module does not include that topology, and the provenance certificate does
+not serialize `entry`.  Consequently this structure is the exact remaining
+data boundary rather than a claim that the native recursive history has already
+been imported. -/
+structure RetainedTensorData
+    (bundle : PacketPolynomialDataBundle)
+    (lowerCoefficient : Fin bundle.data.degree → Bool)
+    (hvalid : bundle.Valid) where
+  Vertex : PacketChildGroup bundle → Type
+  vertexFintype : ∀ target, Fintype (Vertex target)
+  Port : ∀ target, Vertex target → Type
+  incidenceEquiv : ∀ target,
+    (Sigma (Port target)) ≃
+      {incidence // childGroup bundle hvalid incidence = target}
+  entry : ∀ target vertex,
+    (Port target vertex → Bool) →
+      NativeExtension bundle.data.precision bundle.data.degree lowerCoefficient
+
+/-- Product of the retained tensor entries on the complete joint assignment
+of every vertex's ports.  This is a definition, not an assumed equality to an
+opaque child term. -/
+noncomputable def retainedOldTerm
+    (bundle : PacketPolynomialDataBundle)
+    (lowerCoefficient : Fin bundle.data.degree → Bool)
+    (hvalid : bundle.Valid)
+    (retained : RetainedTensorData bundle lowerCoefficient hvalid)
+    (target : PacketChildGroup bundle)
+    (assignment : {incidence // childGroup bundle hvalid incidence = target} →
+      Bool) :
+    NativeExtension bundle.data.precision bundle.data.degree lowerCoefficient :=
+  letI : Fintype (retained.Vertex target) := retained.vertexFintype target
+  ∏ vertex, retained.entry target vertex (fun port ↦
+    assignment (retained.incidenceEquiv target ⟨vertex, port⟩))
+
+/-- The derived old term is definitionally the product of retained vertex
+entries after restricting the complete group assignment to each vertex's
+ports. -/
+theorem retainedOldTerm_apply
+    (bundle : PacketPolynomialDataBundle)
+    (lowerCoefficient : Fin bundle.data.degree → Bool)
+    (hvalid : bundle.Valid)
+    (retained : RetainedTensorData bundle lowerCoefficient hvalid)
+    (target : PacketChildGroup bundle)
+    (assignment : {incidence // childGroup bundle hvalid incidence = target} →
+      Bool) :
+    retainedOldTerm bundle lowerCoefficient hvalid retained target assignment =
+      letI : Fintype (retained.Vertex target) := retained.vertexFintype target
+      ∏ vertex, retained.entry target vertex (fun port ↦
+        assignment (retained.incidenceEquiv target ⟨vertex, port⟩)) := by
+  rfl
 
 /-- Exact missing coordinate bridge between a typed group/packet incidence
 assignment and the imported packet-table domain.  Besides the range proofs
@@ -452,20 +514,19 @@ end ConditionalCoordinates
 
 set_option maxRecDepth 10000 in
 /-- The native-generated conditional fixture specializes the complete
-composition with concrete table coordinates and without adding tensor or
-recursive-history assumptions. -/
+composition with concrete table coordinates.  Its old term is constructed
+from typed retained vertex entries and their checked incidence partition; no
+opaque old-term function or equality to tensor semantics is assumed. -/
 theorem conditionalPacketBundle_childFamilyFactorization
-    (oldTerm : ∀ target : PacketChildGroup conditionalPacketBundle,
-      ({incidence // childGroup conditionalPacketBundle
-        conditionalPacketBundle_valid incidence = target} → Bool) →
-        NativeExtension conditionalPacketBundle.data.precision
-          conditionalPacketBundle.data.degree conditionalLowerCoefficient) :
+    (retained : RetainedTensorData conditionalPacketBundle
+      conditionalLowerCoefficient conditionalPacketBundle_valid) :
     (∑ assignment : PacketChildIncidence conditionalPacketBundle → Bool,
         ∏ target,
           groupChildTerm
             (childGroup conditionalPacketBundle conditionalPacketBundle_valid)
             (childPacket conditionalPacketBundle conditionalPacketBundle_valid)
-            oldTerm
+            (retainedOldTerm conditionalPacketBundle conditionalLowerCoefficient
+              conditionalPacketBundle_valid retained)
             (claimedPacketEntry conditionalPacketBundle conditionalLowerCoefficient
               conditionalPacketBundle_valid
               conditionalPacketChildTableCoordinates)
@@ -474,7 +535,8 @@ theorem conditionalPacketBundle_childFamilyFactorization
         groupChildTerm
           (childGroup conditionalPacketBundle conditionalPacketBundle_valid)
           (childPacket conditionalPacketBundle conditionalPacketBundle_valid)
-          oldTerm
+          (retainedOldTerm conditionalPacketBundle conditionalLowerCoefficient
+            conditionalPacketBundle_valid retained)
           (expectedPacketEntry conditionalPacketBundle conditionalLowerCoefficient
             conditionalPacketBundle_valid
             conditionalPacketChildTableCoordinates)
@@ -482,6 +544,8 @@ theorem conditionalPacketBundle_childFamilyFactorization
   exact packetChildFamilyFactorization conditionalPacketBundle
     conditionalLowerCoefficient conditionalPacketBundle_valid
     conditionalPacketBundle_tableSemantics
-    conditionalPacketChildTableCoordinates oldTerm
+    conditionalPacketChildTableCoordinates
+    (retainedOldTerm conditionalPacketBundle conditionalLowerCoefficient
+      conditionalPacketBundle_valid retained)
 
 end Curve25519PacketChildTableSemantics
