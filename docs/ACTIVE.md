@@ -27,7 +27,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Literature intake: rational superspecial Richelot graph reference-count correctness proposal (arXiv:2612.01492; ePrint 2026/3018; ChatGPT, started 2026-12-04, branch lane/rational-richelot-graph-reference-result-20261204; tracking predecessor #6809 frozen)
+- [ ] Literature intake: rational superspecial Richelot graph reference-count correctness proposal (arXiv:2612.01492; ePrint 2026/3018; ChatGPT, started 2026-12-04, branch lane/rational-richelot-graph-reference-result-20261204; tracking predecessor #6809 frozen) — PR #6810; documentation proposal, follow-up reference data and admission pending.
 - [ ] Achieve and validate a 50x full-method rootfinding point-decomposition speedup on the real p31 curve, preserving exact outputs and complete cost accounting (Codex, started 2026-12-04; implementation PR #6733 and local-replay PR #6802 merged; exact OIDC custody branch codex/rootfind-50x-oidc, draft PR #6806).
 
 - [x] Correct SqDH Lean-source provenance and clarify conditional cost accounting (Codex, started 2026-12-04, branch codex/sqdh-audit-provenance, PR #6803)
