@@ -343,30 +343,44 @@ fn analyze_paired(root: &Path) -> R<Value> {
         let mut candidate_row_fmul = 0;
         let mut candidate_symbolic_fmul = 0;
         let mut candidate_input_terms = None;
+        let mut candidate_receipt_parse_error: Option<String> = None;
         if let Some(rel) = row["candidate_receipt_path"].as_str() {
             let path = safe_relative(root, rel)?;
             checked_hash(&path, value_str(row,"candidate_receipt_sha256")?)?;
             require(value_str(&qualification,"candidate_receipt_sha256")?
                 == value_str(row,"candidate_receipt_sha256")?,
                 "paired qualifier candidate hash mismatch")?;
-            let receipt = read_json(&path)?;
-            require(value_str(&receipt,"schema")? == "m5-coordinate-solver/v1"
-                && value_str(&receipt,"id")? == id
-                && value_u64(&receipt,"p")? == case.p
-                && value_u64(&receipt,"B")? == case.b
-                && receipt["target"] == json!([case.r,case.s]),
-                "candidate receipt public input mismatch")?;
-            candidate_status = value_str(&receipt,"status")?.to_owned();
-            candidate_row_fmul = maybe_u128(&receipt,
-                &["f4_preflight","row_reduction_muls_partial"])?
-                + maybe_u128(&receipt,&["solve","row_reduction_muls_partial"])?;
-            candidate_symbolic_fmul = maybe_u128(&receipt,
-                &["symbolic_prefix","muls"])?;
-            candidate_input_terms = receipt["construction"]["input_terms"].as_u64();
-            if state == "complete" {
-                require(value_bool(&receipt,"complete")?
-                    && candidate_status == case.expected,
-                    "complete candidate verdict differs from frozen truth")?;
+            let extracted = (|| -> R<(String,u128,u128,Option<u64>)> {
+                let receipt = read_json(&path)?;
+                require(value_str(&receipt,"schema")? == "m5-coordinate-solver/v1"
+                    && value_str(&receipt,"id")? == id
+                    && value_u64(&receipt,"p")? == case.p
+                    && value_u64(&receipt,"B")? == case.b
+                    && receipt["target"] == json!([case.r,case.s]),
+                    "candidate receipt public input mismatch")?;
+                let status = value_str(&receipt,"status")?.to_owned();
+                if state == "complete" {
+                    require(value_bool(&receipt,"complete")? && status == case.expected,
+                        "complete candidate verdict differs from frozen truth")?;
+                }
+                Ok((status,
+                    maybe_u128(&receipt,&["f4_preflight","row_reduction_muls_partial"])?
+                        + maybe_u128(&receipt,&["solve","row_reduction_muls_partial"])?,
+                    maybe_u128(&receipt,&["symbolic_prefix","muls"])?,
+                    receipt["construction"]["input_terms"].as_u64()))
+            })();
+            match extracted {
+                Ok((status,row_count,symbolic,input_terms)) => {
+                    candidate_status = status;
+                    candidate_row_fmul = row_count;
+                    candidate_symbolic_fmul = symbolic;
+                    candidate_input_terms = input_terms;
+                }
+                Err(error) if state == "censored" => {
+                    candidate_status = "unparseable_censored_receipt".into();
+                    candidate_receipt_parse_error = Some(error);
+                }
+                Err(error) => return Err(error),
             }
         } else { require(state == "censored", "complete candidate missing receipt")?; }
         if state == "complete" { complete += 1; } else { censored += 1; }
@@ -374,6 +388,7 @@ fn analyze_paired(root: &Path) -> R<Value> {
             "id":case.id,"public_input_id":id,"p":case.p,"B":case.b,
             "expected_truth":case.expected,"candidate_state":state,
             "candidate_status":candidate_status,"candidate_reason":row["candidate_reason"],
+            "candidate_receipt_parse_error":candidate_receipt_parse_error,
             "candidate_input_terms":candidate_input_terms,
             "candidate_f4_row_fmul_partial":candidate_row_fmul.to_string(),
             "candidate_symbolic_fmul_counted":candidate_symbolic_fmul.to_string(),
