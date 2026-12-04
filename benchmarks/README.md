@@ -16,6 +16,18 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic E40 m8 coordinate-filter control (outside admitted performance results):
+[18 fixed p8191/B32 partitions, 2026-12-04](20261204-m61-dickson-m8-coordinate-filter/README.md).
+The source-frozen Rust producer explicitly tested 14,976 middle pairs,
+emitting 25 distinct rows of rank 18/18; a held-out coordinate target
+descended after 256 query joins. Producer/verifier walls were
+18.596/26.018 ms on the shared AMD EPYC 9V74 Cloud CPU under 10 s and
+512 MiB child caps. The `D_512` coordinate predicate is cheap, but this
+reference still discovers pairs in `Θ(B⁴)` time. The timing is diagnostic,
+with no matched-rho speed ratio. [Study](../research/m61_dickson_m8_coordinate_filter_20261204/REPORT.md) ·
+[run PDF](20261204-m61-dickson-m8-coordinate-filter/RUN.pdf) ·
+[result PDF](20261204-m61-dickson-m8-coordinate-filter/REPORT.pdf).
+
 Diagnostic E40 m8 signed-relation census (outside admitted performance results):
 [one p8191/B32 residual, 2026-12-04](20261204-m61-dickson-m8-toy/README.md).
 The exact 4+4 reference used 48,960 table entries and 7,314,834 recorded
