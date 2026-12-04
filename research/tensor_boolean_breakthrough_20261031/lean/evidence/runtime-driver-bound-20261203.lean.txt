@@ -1,0 +1,48 @@
+import ECDLP.L61_Out
+namespace ECDLP.L61
+open Factoring.Aux Factoring.Aux.Copied Factoring.Aux.Copied.PLib
+
+def runtimeBoundCmd : Cmd := .seq (.setK 9 1) (.loop 330 6 addL)
+
+theorem runtimeBoundCmd_run (st : St) :
+    let res := Cmd.run runtimeBoundCmd st
+    res.1.sc 9=st.sc 330*(st.sc 0+1)+1 ∧ res.1.sc 0=st.sc 0 ∧
+    (∀ y, y≠6 → y≠9 → res.1.sc y=st.sc y) ∧ res.1.ar=st.ar ∧
+    res.2 ≤ (st.sc 330+1)*(2*st.sc 0+4) := by
+  let init := st.setSc 9 1
+  let P : Nat → St → Prop := fun j s =>
+    s.sc 9=j*(st.sc 0+1)+1 ∧ s.sc 0=st.sc 0 ∧
+    (∀ y, y≠6 → y≠9 → s.sc y=st.sc y) ∧ s.ar=st.ar
+  have hinit : P 0 init := by
+    refine ⟨by simp [P,init],by simp [init],?_,rfl⟩
+    intro y h6 h9
+    simp [init,h9]
+  have step : ∀ j s, j < init.sc 330 → P j s → P (j+1) (Cmd.run addL (s.setSc 6 j)).1 := by
+    intro j s hj hs
+    rcases hs with ⟨hv,h0,hf,ha⟩
+    have h := addL_run (s.setSc 6 j)
+    refine ⟨?_,?_,?_,?_⟩
+    · have v := h.1
+      simp only [St.setSc_sc,Function.update_of_ne (by decide : 9≠6),
+        Function.update_of_ne (by decide : 0≠6),hv,h0] at v
+      rw [v]
+      ring
+    · exact h.2.1.trans (by simpa using h0)
+    · intro y h6 h9
+      exact (h.2.2.1 y h6 h9).trans ((show (s.setSc 6 j).sc y=s.sc y by simp [h6]).trans (hf y h6 h9))
+    · exact (funext h.2.2.2.1).trans ha
+  have hv := Cmd.loop_inv (b:=330) (c:=6) (body:=addL) (st:=init) P hinit step
+  have hc := Cmd.loop_cost_le (b:=330) (c:=6) (body:=addL) (st:=init)
+    P (2*st.sc 0+3) hinit step (by
+      intro j s hj hs
+      have h := (addL_run (s.setSc 6 j)).2.2.2.2
+      simpa only [St.setSc_sc,Function.update_of_ne (by decide : 0≠6),hs.2.1] using h)
+  have hn : init.sc 330=st.sc 330 := by simp [init]
+  rw [hn] at hv hc
+  dsimp only [runtimeBoundCmd,Cmd.run_seq,Cmd.run_setK]
+  refine ⟨hv.1,hv.2.1,hv.2.2.1,hv.2.2.2,?_⟩
+  change 1+(Cmd.run (.loop 330 6 addL) init).2+1 ≤ _
+  nlinarith only [hc]
+
+#print axioms runtimeBoundCmd_run
+end ECDLP.L61
