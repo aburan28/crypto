@@ -579,6 +579,36 @@ selector families available on P-192 are exactly the three tori `T_1`,
 structured parameters in this report; the eleventh census structure is
 arithmetic-unavailable on P-192. [pcc:unverified]
 
+### The exactness window: a measured scaling law
+
+The four toy exactness artifacts recorded across this lane (T_3 at `F_11`
+order 17; F_21 at `F_19` order 13, twice, u-dependent; and now T_1 at
+`F_17` order 13, `chi_p(x^{e} - 2)` with `e = 3^{-1} mod 16`) are all
+small-scale coincidences, and the ladder
+(`bias_ladder.sage`, frozen in BIAS_LADDER_RESULTS.json) measures the law
+directly. For each family (`T_1` Kummer power, `T_2` Dickson trace,
+`T_3` A_4 ratio trace, `F_21` period) and a ladder of primes with the
+family's congruence conditions (up to p = 733), three deterministic
+prime-order curves per prime, two structured parameter variants, and
+constants `c_0 in {0,1,2}` were run over **exhaustive** panels of all
+nonzero marks (425 rows total):
+
+- every exact draw sits at gate ratio `(r-2)/(2 sqrt p) <= 2.3`, where the
+  degree gate of the earlier rounds permits exactness for effective
+  algebraic degree `D ~ 1-2`;
+- **no exact draw occurs above ratio 2.7** in any family (the F_21 and
+  T_2/T_3 ladders start at ratio ~3.5 with best agreement 0.60-0.67 and
+  never reach 1);
+- residual bias decays with the ratio — best agreement fractions fall
+  0.86 -> 0.72 -> 0.63 -> ~0.55 by ratio 8-13, with symmetric anti-bias
+  draws (worst 0.17-0.36) at small ratios — reaching binomial noise well
+  before ratio 10;
+- at P-192 the gate ratio is about `2^94`, roughly **92 orders of
+  magnitude beyond the window edge**, so the small-scale artifacts are
+  quantitatively impossible to scale, and the negative P-192 structured
+  screens of all four families are the expected behavior rather than a
+  sampling accident. [pcc:unverified]
+
 ### Torus-valued h: the remaining T_2/T_3 subfamilies
 
 The screens above used `F_p`-valued `h` (Dickson) and the `n = 2` case
@@ -654,6 +684,7 @@ python3 chebyshev_torus_screen.py  # writes CHEBYSHEV_TORUS_RESULTS.json
 python3 torus_family_screen.py     # writes TORUS_FAMILY_RESULTS.json
 sage f21_selector_toy.sage         # writes F21_TORUS_TOY_RESULTS.json
 sage f21_descent_obstruction.sage  # writes F21_DESCENT_OBSTRUCTION.json
+sage bias_ladder.sage              # writes BIAS_LADDER_RESULTS.json
 ```
 
 `twisted_kummer_screen.py` needs python3 >= 3.8 and sympy; it is
@@ -664,7 +695,7 @@ deterministic (seed 20261203 for the panels). All five completed on this
 host (2026-12-03): the twisted-Kummer screen in 16 s, the Sage controls in
 13 s, the A_4 selector script in 15 s, the Dickson/torus script in 19 s,
 the torus-valued-h script in 13 s, the F_21 toy script in 5 s, the
-descent-obstruction probe in 4 s wall. Hashes are recorded in `RESULTS_HASHES.txt`. The scalar `d` appears
+descent-obstruction probe in 4 s, the bias ladder in 12 s wall. Hashes are recorded in `RESULTS_HASHES.txt`. The scalar `d` appears
 only in the verification labels; every evaluator receives point coordinates
 only. [pcc:unverified]
 
