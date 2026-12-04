@@ -5,8 +5,9 @@ Date: 2026-12-04 UTC. Draft PR #6731 targets main after result PR
 this study. Public E40-family toy curves only; no PCC ID, full ECDLP
 solver or matched-rho speed claim is proposed.
 
-Pre-run amendment 1 (2026-12-04): add an exact coefficient-only
-opposite-ordinate guard and two `y=0` edge controls. No producer source
+Pre-run amendment 1 (2026-12-04): add exact coefficient-only
+opposite-ordinate guards and `y=0` edge controls, including one
+guard-filtered absent query. No producer source
 was frozen and no scientific panel had run when these were added; retain
 the original protocol commit in history.
 
@@ -54,10 +55,12 @@ section through `−R`
 `F(x,y)=a x²+(b+y)x+c+v y`, `c=s(r+v)−a r²−b r`.
 
 The parent quartic lead derives that this normalized `xy` chart covers every
-five-point section formed by four distinct nonzero base points and
+five-point section formed by four distinct nonidentity base points and
 `−R`: a section with zero `xy` coefficient lies in `L(4O)` and cannot
-have those five zeros. Retain the nonzero ordinate and distinct-column
-premises when interpreting an algebraic inconsistency as a miss.
+have those five zeros. A point with `y=0` is nonidentity and can occur
+once; its positive and negative lifts coincide. Retain the distinct-point
+and distinct-column premises when interpreting an algebraic inconsistency
+as a miss.
 
 Let `J(y)=Res_x(f(x)−y²,F(x,y))`; its leading y coefficient is
 identically one, so division by the known factor `y+s` gives a monic
@@ -120,7 +123,11 @@ The factor `r+v=0` is itself impossible under `U=0` and
 `D_B(r)≠0`: the vertical target fibre leaves `y=s` in `H`, failing
 `U`. Thus the equivalent **bilinear guard** on a valid matrix solution
 is `s−b+a(v−r)≠0`, evaluated with one Fp multiplication.
-This is a supplied-section guard only, not a parameter-search method.
+Consequently the supplied-section conditions `U=V=0` and this one
+inequality characterize four distinct rational Dickson-base points
+whose sum is `R` under the stated contracts. The verifier must still
+independently reconstruct and replay them. This is a supplied-section
+test only, not a parameter-search method.
 
 As an independent x-recovery check, put `d=y+b`, `e=c+v y` and use
 the x-pseudo-remainder identity (valid also when `a=0`)
@@ -156,6 +163,7 @@ Freeze these independent geometry controls before any solver run:
 | prime-class counterexample p47/B4 | `u=44`, `y=15` or `32`; rational x preimages `9,18,20` have D4 values `35,0,12` | y-only base test overaccepts x=9 and 20; refuse the `p≡7 (mod 12)` shortcut outside its domain |
 | zero-ordinate planted p31/B8 | `R=(14,13)`, `(a,b,c,v)=(12,2,29,2)`, `H=y⁴+6y³+12y²−8y` | split squarefree roots `{0,6,7,12}`, `U=V=0`, `G=20`, `A_sec(−v)=11`, distinct x and point-sum replay; a direct `Res(H(y),H(−y))` vanishes because `y=0` and would wrongly reject it |
 | zero-ordinate duplicate p31/B8 | `R=(25,11)`, `(a,b,c,v)=(26,5,23,20)`, `H=y⁴−7y³−5y²+4y` | split squarefree roots `{0,6,7,25}`, `U=V=0`, `G=A_sec(−v)=0`, duplicate x rejected; direct opposite-polynomial resultant vanishes here too |
+| guard-filtered miss p31/B8 | coordinate target `R=(13,11)` | exhaustive toy truth has no four-distinct-column relation; separately enumerate all `31³` section triples to check the exploratory count of five `U=V=0` triples, all rejected by `G=0` and the independent x-discriminant. This is a fixed small control, not the asymptotic search arm |
 
 The p8191/B8 duplicate-column target is a **new absent-target control**
 in addition to the inherited panel. Re-evaluate all listed coordinates
@@ -178,7 +186,10 @@ are coordinates only; no planted leaves, scalar or answer flag reaches
 the producer. The additional duplicate-column target is checked by
 the independent truth enumerator and by the supplied-triple guard.
 
-The producer must first pass all seven fixed geometry controls above.
+The producer must first pass all eight fixed geometry controls above.
+Keep the p31/B8 guard-filtered miss as a separate exhaustive developer
+control with its own operation count. It is not one of the inherited
+13 coordinate panel cells or evidence for a subpolynomial search.
 Then run p367/B4 planted+miss, the p8191/B4 and p131071/B4 geometric
 refusals, p8191 and p131071 B8 planted+miss and
 the p8191 legacy control. Run a prime's B16 **search** pair only if
