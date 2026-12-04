@@ -2,6 +2,7 @@
 //!
 //! Compile: rustc -O -D warnings verify.rs -o verify
 //! Run:     verify PRODUCER.tsv [MORE_PRODUCER.tsv ...]
+//!          verify --partial PRODUCER.tsv [MORE_PRODUCER.tsv ...]
 //!
 //! No producer arithmetic, Gröbner output, or Rust crate is imported. For each
 //! public p/B cell, this program scans the field for D_B roots, lifts every
@@ -818,7 +819,7 @@ fn verify_case(case: &Case, truth: &Truth) -> Result<String, String> {
     ))
 }
 
-fn run(paths: &[String]) -> Result<(), String> {
+fn run(paths: &[String], partial: bool) -> Result<(), String> {
     let mut cases = Vec::new();
     let mut seen_ids = BTreeSet::new();
     for path in paths {
@@ -829,7 +830,10 @@ fn run(paths: &[String]) -> Result<(), String> {
             cases.push(case);
         }
     }
-    if seen_ids.len() != MANIFEST.len() || MANIFEST.iter().any(|spec| !seen_ids.contains(spec.id)) {
+    if !partial
+        && (seen_ids.len() != MANIFEST.len()
+            || MANIFEST.iter().any(|spec| !seen_ids.contains(spec.id)))
+    {
         return Err(format!(
             "frozen manifest incomplete: expected {} unique cases, found {}",
             MANIFEST.len(),
@@ -850,17 +854,25 @@ fn run(paths: &[String]) -> Result<(), String> {
     for line in lines {
         println!("{line}");
     }
-    println!("VERIFIER_OK cases={} censored={censored}", cases.len());
+    println!(
+        "VERIFIER_OK cases={} censored={censored} partial={}",
+        cases.len(),
+        u8::from(partial)
+    );
     Ok(())
 }
 
 fn main() {
-    let paths: Vec<String> = env::args().skip(1).collect();
+    let mut paths: Vec<String> = env::args().skip(1).collect();
+    let partial = paths.first().is_some_and(|first| first == "--partial");
+    if partial {
+        paths.remove(0);
+    }
     if paths.is_empty() {
-        eprintln!("usage: verify PRODUCER.tsv [MORE_PRODUCER.tsv ...]");
+        eprintln!("usage: verify [--partial] PRODUCER.tsv [MORE_PRODUCER.tsv ...]");
         std::process::exit(2);
     }
-    if let Err(error) = run(&paths) {
+    if let Err(error) = run(&paths, partial) {
         eprintln!("VERIFIER_REJECT {error}");
         std::process::exit(1);
     }
