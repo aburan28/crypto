@@ -110,8 +110,9 @@ not a new unreviewed F4 implementation:
    `solve(&equations,3,p,&F4Options::new(Ordering::Grevlex,32)
    .with_budget(...))`. Record `Solutions`, `Inconsistent`, or
    `Undetermined`, timeout/resource status, solving degree, maximum rows
-   and columns, F4 runs and row-reduction field operations. The public
-   `SolveReport.field_ops` counts **row reduction only**. Record full
+   and columns, F4 runs and row-reduction multiplications. The public
+   `SolveReport.field_ops` counts **Fp multiplications in row reduction
+   only**, excluding row additions. Record full
    process wall, CPU and peak RSS, input conversion, root-selection,
    specialization and final-check phases separately; do not equate
    `field_ops` with complete solver arithmetic.
@@ -213,3 +214,23 @@ field-operation sum as a complete cost or matched-rho ratio.
 A failed gate closes only this explicit expanded-polynomial F4
 implementation and these frozen fixtures. It does not refute a compact
 arithmetic-circuit solver, special resultant, or Dickson transfer.
+
+## Pre-run amendment 1: fixed-base threshold and incomplete resource reason
+
+An independent referee checked the cost interpretation after the first
+protocol commit and **before any scientific solver run**. The `√2`
+doubling threshold above is only the rho comparison at the **fixed**
+choice `B≈r^(1/5)`. If the same complete per-query law `C(B)=B^α`
+permits reoptimizing `B`, the relation phase is `r/B^(3−α)` and balances
+`B²` linear algebra at `B≈r^(1/(5−α))`, giving exponent
+`2/(5−α)` for `α<3`. This reoptimized model beats rho when `α<1`;
+it still reaches `2/5+o(1)` only when `α=o(1)`. Neither finite fit is
+a proof of this law. A candidate must report both the fixed-base and
+reoptimized comparison, with setup and descent charged.
+
+`SolveReport` exposes `timed_out`, but does not identify every allocation
+refusal in its public fields. A producer may retain an external process
+failure or a known admission message, but otherwise reports the precise
+reason as unavailable and labels any incomplete `Undetermined` result
+**censored**. It must not infer a resource-limit cause from
+`timed_out=false`.
