@@ -9,6 +9,16 @@ for the intended target, verdict, section, quintic or leaf mismatch.
 These are supplied-section and exhaustive-toy-truth checks. No solver was
 given only target coordinates to find section parameters or certify a miss.
 
+**Historical diagnostic status.** The native arithmetic ran through
+`run_controls.py`, a Python experiment harness. This violates the
+repository's [implementation-language rule](../../../../AGENTS.md), which
+prohibits Python orchestration for cryptographic research. Preserve the
+source-frozen raw receipts and independent replay as diagnostic evidence,
+but do not admit this run as a compliant native measurement or use its
+timings and counters for an algorithmic performance claim. A fresh run
+with a source-frozen native runner, the same paired inputs and independent
+checks remains pending; it needs its own benchmark record and receipts.
+
 ## Frozen source, command and host
 
 The [protocol](../../PROTOCOL.md) and the committed

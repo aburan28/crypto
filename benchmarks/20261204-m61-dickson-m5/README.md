@@ -1,10 +1,15 @@
 # Five-column Dickson native controls
 
-This is a diagnostic source-linked copy of the local native
-supplied-section control run. Eight toy planted/absent truth cells and five
+This is a diagnostic source-linked copy of the local supplied-section
+control run. Eight toy planted/absent truth cells and five
 transcript mutations replayed independently. It measures torus root setup,
 exhaustive truth validation, a supplied section and its quotient check;
 there is no coordinate-input relation search or ECDLP result here.
+
+The Python `run_controls.py` experiment harness violated the repository's
+[implementation-language rule](../../AGENTS.md). These historical receipts are
+retained as diagnostics only; a source-frozen native repeat and separate
+benchmark record are pending before any algorithmic performance use.
 
 - [Run report](../../research/m61_dickson_m5_20261204/reports/run-20261204T0309Z/RUN.md)
   and byte-identical [PDF](CONTROL_RUN.pdf)
