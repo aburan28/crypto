@@ -835,7 +835,8 @@ command that is not a benchmark out. Other runtimes run `python3
 tools/benchrec.py gate` before pushing. In a Git sparse checkout, that
 full local gate may fail on unchanged historical files omitted by the
 checkout or on debt already present at the merge base. In that case,
-hydrate `benchmarks/records` and `benchmarks/progress`, then run
+hydrate `benchmarks/records`, `benchmarks/progress` and each new benchmark
+entry directory, then run
 `python3 tools/benchrec_sparse_gate.py --base origin/main`. A pass satisfies
 the local pre-push requirement for the sparse checkout only: the helper
 checks new and edited records, branch-changed historical evidence, new
