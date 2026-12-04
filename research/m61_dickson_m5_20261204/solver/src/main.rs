@@ -719,12 +719,15 @@ fn run(args: &[String]) -> Result<Value, String> {
                                             [v[0], v[1], v[2], v[3]],
                                         ));
                                     }
-                                    complete = true;
-                                    status = if witnesses.iter().any(|w| w["valid"] == true) {
-                                        "relation"
+                                    if witnesses.iter().any(|w| w["valid"] == true) {
+                                        complete = true;
+                                        status = "relation";
+                                    } else if !witnesses.is_empty() {
+                                        reason = Some("all_f4_candidates_failed_recovery".into());
                                     } else {
-                                        "miss"
-                                    };
+                                        complete = true;
+                                        status = "miss";
+                                    }
                                 }
                             }
                         }
