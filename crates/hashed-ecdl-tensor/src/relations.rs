@@ -59,11 +59,17 @@ pub enum Relation {
     ConstMultTwo,
     /// G_c with c = p-1, i.e. z = -y mod p, built as the canonical negation.
     ConstMultNeg,
+    /// CF-LIN shape calibration (X7, delphi a1): a constant-folded
+    /// 125-monomial polynomial with S4's monomial shape (per-variable degree
+    /// <= 4 in three small-x variables) but GENERIC coefficients. NOT S4 —
+    /// a calibration object with no b x b product of unknowns and no x c
+    /// gate with a free b-bit operand.
+    CfLinShape,
 }
 
 impl Relation {
     /// Every relation, in report order.
-    pub const ALL: [Relation; 13] = [
+    pub const ALL: [Relation; 14] = [
         Relation::GroupLawHash,
         Relation::GroupLawSmallX,
         Relation::SemaevS3SmallX,
@@ -77,6 +83,7 @@ impl Relation {
         Relation::ConstMultOne,
         Relation::ConstMultTwo,
         Relation::ConstMultNeg,
+        Relation::CfLinShape,
     ];
 
     /// Stable name.
@@ -95,6 +102,7 @@ impl Relation {
             Self::ConstMultOne => "cm-one",
             Self::ConstMultTwo => "cm-two",
             Self::ConstMultNeg => "cm-neg",
+            Self::CfLinShape => "cf-lin-shape",
         }
     }
 
@@ -124,6 +132,7 @@ impl Relation {
             Self::NeqWitness => width,
             Self::ProductBB | Self::ProductBH | Self::ProductHH | Self::ThueSkel => width,
             Self::ConstMultRand | Self::ConstMultOne | Self::ConstMultTwo | Self::ConstMultNeg => width,
+            Self::CfLinShape => width.div_ceil(4),
             _ => width.div_ceil(self.slots()),
         }
     }
@@ -420,6 +429,59 @@ pub fn const_mult(
     encoder.finish(meter)
 }
 
+/// CF-LIN shape calibration (X7, delphi a1). Three free small-x words
+/// (`low = ceil(b/4)` bits each, marked interface); the polynomial
+/// `sum_{d in [0,4]^3 \ {0}} c_d * x1^d1 x2^d2 x3^d3` over F_p with
+/// generic deterministic coefficients `c_d` (derived from p; NOT S4's
+/// coefficients). Every product is between a canonical word and a
+/// small-x word or a constant, so no gate multiplies two free b-bit
+/// values; the result is accumulated by a chain of modular additions
+/// (the "adder grid") and tested for zero. Predicted width ~ b + O(1)
+/// (the grid), used to calibrate the harness metric.
+pub fn cf_lin_shape(
+    width: usize,
+    p: &BigUint,
+    multiplier: Multiplier,
+    meter: &mut Meter,
+) -> Result<Network> {
+    let low = width.div_ceil(4);
+    let mut encoder = Encoder::new();
+    encoder.set_multiplier(multiplier);
+    let mut xs = Vec::with_capacity(3);
+    for _ in 0..3 {
+        let x = encoder.input_word(low, meter)?;
+        encoder.mark_interface(&x, meter)?;
+        xs.push(x);
+    }
+    // Canonical full-width copies of the small-x words (high bits zero).
+    let full: Vec<Word> = xs.iter().map(|x| Encoder::pad(x, width).unwrap()).collect();
+    let mut acc = Encoder::constant(width, &BigUint::zero())?;
+    let one = BigUint::one();
+    for d1 in 0u32..=4 {
+        for d2 in 0u32..=4 {
+            for d3 in 0u32..=4 {
+                if d1 == 0 && d2 == 0 && d3 == 0 {
+                    continue;
+                }
+                // Generic coefficient from p and the exponents.
+                let c = (p - 1u32) / (7u32 + 3u32 * d1 + 5u32 * d2 + 11u32 * d3);
+                let mut mon = Encoder::constant(width, &one)?;
+                for (d, f) in [(d1, &full[0]), (d2, &full[1]), (d3, &full[2])] {
+                    for _ in 0..d {
+                        mon = encoder.modular_multiply(&mon, f, p, meter)?;
+                    }
+                }
+                let c_word = Encoder::constant(width, &c)?;
+                let term = encoder.modular_multiply(&mon, &c_word, p, meter)?;
+                acc = encoder.modular_add(&acc, &term, p, meter)?;
+            }
+        }
+    }
+    let zero = encoder.zero_test(&acc, meter)?;
+    encoder.assert_equal(&zero, &Encoder::constant(1, &one)?, meter)?;
+    encoder.finish(meter)
+}
+
 /// NEQ witness network, layout discarded.
 pub fn neq_witness(width: usize, meter: &mut Meter) -> Result<Network> {
     Ok(neq_witness_with_layout(width, meter)?.0)
@@ -474,6 +536,7 @@ pub fn build(
         Relation::ConstMultOne => const_mult(width, curve.modulus(), 1, multiplier, meter),
         Relation::ConstMultTwo => const_mult(width, curve.modulus(), 2, multiplier, meter),
         Relation::ConstMultNeg => const_mult(width, curve.modulus(), 3, multiplier, meter),
+        Relation::CfLinShape => cf_lin_shape(width, curve.modulus(), multiplier, meter),
     }
 }
 

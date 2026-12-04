@@ -315,7 +315,7 @@ struct Options {
 }
 
 const USAGE: &str = "tensor-treewidth --bits B[,B...] [--out rows.json] \
-[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,neq-witness,prod-bb,prod-bh,prod-hh,thue-skel,cm-rand,cm-one,cm-two,cm-neg] \
+[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,neq-witness,prod-bb,prod-bh,prod-hh,thue-skel,cm-rand,cm-one,cm-two,cm-neg,cf-lin-shape] \
 [--multipliers fourier,schoolbook] [--minfill-max-bits 24] [--minfill-max-arity 16] \
 [--restarts 1] [--validate-max-bits 12] [--seed 20261111] [--export-gr DIR]\n\
 tensor-treewidth --verify-td FILE.td --gr FILE.gr";
@@ -472,6 +472,7 @@ fn plant_target(
             | Relation::ConstMultOne
             | Relation::ConstMultTwo
             | Relation::ConstMultNeg
+            | Relation::CfLinShape
     ) {
         // Pure combinatorial controls: the target plays no role.
         let k = 1 + rng.below(c.order - 1);
@@ -664,6 +665,61 @@ fn validate(
                     check(network, &feed(x, y, x * y), true, &mut v, meter);
                     check(network, &feed(x, y, x * y ^ 1), false, &mut v, meter);
                 }
+            }
+        }
+        Relation::CfLinShape => {
+            // Free bits: x1, x2, x3 (low bits each); accept iff the generic
+            // 125-monomial polynomial vanishes mod p (computed directly).
+            let low = width.div_ceil(4);
+            let p = c.p as u128;
+            let feed = |v: [u64; 3]| {
+                let mut bits = Vec::new();
+                for x in v {
+                    bits.extend(relations::bits_of(&big(x), low));
+                }
+                bits
+            };
+            let poly = |v: [u64; 3]| -> u128 {
+                let mut acc: u128 = 0;
+                for d1 in 0u32..=4 {
+                    for d2 in 0u32..=4 {
+                        for d3 in 0u32..=4 {
+                            if d1 == 0 && d2 == 0 && d3 == 0 {
+                                continue;
+                            }
+                            let cd = ((c.p - 1) as u128)
+                                / (7 + 3 * d1 as u128 + 5 * d2 as u128 + 11 * d3 as u128);
+                            let mut m: u128 = 1;
+                            for _ in 0..d1 {
+                                m = m * v[0] as u128 % p;
+                            }
+                            for _ in 0..d2 {
+                                m = m * v[1] as u128 % p;
+                            }
+                            for _ in 0..d3 {
+                                m = m * v[2] as u128 % p;
+                            }
+                            acc = (acc + cd * m) % p;
+                        }
+                    }
+                }
+                acc
+            };
+            let bound = 1u64 << low;
+            // Exhaustive over the small-x cube at b = 8 (low = 2).
+            if low <= 2 {
+                for x1 in 0..bound {
+                    for x2 in 0..bound {
+                        for x3 in 0..bound {
+                            let expected = poly([x1, x2, x3]) == 0;
+                            check(network, &feed([x1, x2, x3]), expected, &mut v, meter);
+                        }
+                    }
+                }
+            }
+            for _ in 0..3000 {
+                let triple = [rng.below(bound), rng.below(bound), rng.below(bound)];
+                check(network, &feed(triple), poly(triple) == 0, &mut v, meter);
             }
         }
         Relation::ConstMultRand | Relation::ConstMultOne | Relation::ConstMultTwo | Relation::ConstMultNeg => {
