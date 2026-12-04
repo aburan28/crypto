@@ -273,7 +273,8 @@ incidence artifact and exactly `2^arity` masks. The value projection exports
 every ring coordinate in table/mask order as fixed-width little-endian 32-bit
 limbs. Checked Lean bundles align table and value counts, reconstruct natural
 coordinates, and enforce degree, limb, and precision bounds. Proving that each
-imported value equals the formal packet polynomial remains open.
+imported value equals the formal packet polynomial is discharged below for the
+conditional fixture and remains a separate obligation for other bundles.
 `[pcc:unverified]`
 
 `PACKET_POLYNOMIAL_DATA_ARTIFACT.md` now binds the complete input side of that
@@ -283,7 +284,8 @@ fixed-width limbs. Its checked Lean bundle aligns degree, precision, packet
 lengths, modes, slots, and endpoint groups with the table-value bundle; it
 also checks per-mode record counts, unique `(mode,slot)` keys, nonzero values,
 and target/source placement. The remaining step is semantic evaluation and
-equality, not discovery of another unbound coefficient array.
+equality for each additional bundle, not discovery of another unbound
+coefficient array; the conditional fixture is closed below.
 `[pcc:unverified]`
 
 `PACKET_POLYNOMIAL_SEMANTICS.md` now defines that evaluator. It derives typed
@@ -296,9 +298,11 @@ coefficients times mode source monomials and specializes it to the imported
 fibers. `PacketTableNativeReplay.lean` adds executable natural-coordinate
 zero/one/add/subtract/multiply/power operations with quotient-decoding proofs,
 then checks a two-row base-two mixed-radix loop that accepts assignments
-`[1,2]` and returns exact coordinates `[6,7]`. Generalizing that loop and
-replaying the conditional three-edge certificate to prove `TableSemantics`
-remain open. `[pcc:unverified]`
+`[1,2]` and returns exact coordinates `[6,7]`. The generalized replay proves
+that bounded mixed-radix counters are equivalent to typed row selections,
+identifies native mode counts with `selectionMultiplicity`, decodes the row
+sum to `packetRowCoefficient`, and derives `TableSemantics` for the imported
+conditional three-edge fixture. `[pcc:unverified]`
 
 The conditional certificate projection is now a shared native/Lean fixture:
 the release test regenerates and byte-compares its 463 fields, while the Lean
@@ -308,9 +312,11 @@ new `PacketTableCoordinateReplay.lean` evaluator executes the complete raw
 table/mask loop and kernel-checks equality of every retained coordinate with
 the claimed values. Decoder theorems now cover list sums/products, scalars,
 weights, sparse rows/columns, local and incoming terms, outgoing forms/powers,
-and claimed entries. The remaining replay is the mixed-radix row-coefficient
-enumeration bridge to typed `packetRowCoefficient`, not fixture custody,
-structural import, outgoing-mode decoding, or another table evaluation pass.
+and claimed entries. The mixed-radix bijection and finite reindexing theorems
+now close the row-coefficient bridge, while the executable coordinate result
+and decoder chain compose to the fixture's formal `TableSemantics` theorem.
+Child-tensor semantics, recursive-history composition, and the external
+contraction theorem remain separate.
 `[pcc:unverified]`
 
 An object-level cross-check now makes the packing boundary explicit. Of those

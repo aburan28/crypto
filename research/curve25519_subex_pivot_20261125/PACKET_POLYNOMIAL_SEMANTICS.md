@@ -1,6 +1,7 @@
 # Packet-polynomial semantics checkpoint
 
-Status: formal semantic target and row-choice coefficient theorem.
+Status: conditional native fixture `TableSemantics` proved through executable
+coordinate replay and typed row-selection reindexing.
 `[pcc:unverified]`
 
 `lean/PacketPolynomialSemantics.lean` makes the packet-table equality boundary
@@ -29,17 +30,16 @@ The artifact specialization defines:
 - `artifactExpectedEntry`, the row-choice coefficient multiplied by all
   outgoing source-form powers.
 
-`PacketPolynomialDataBundle.TableSemantics` is the remaining equality target:
-for every canonical table and mask, `artifactClaimedEntry` must equal
-`artifactExpectedEntry`. The module specializes the coefficient theorem to
-the concrete imported row and incoming-mode fibers, but it deliberately does
-not assert `TableSemantics` from shape validity alone.
+`PacketPolynomialDataBundle.TableSemantics` is the exact equality target: for
+every canonical table and mask, `artifactClaimedEntry` must equal
+`artifactExpectedEntry`. The semantics module specializes the coefficient
+theorem to the concrete imported row and incoming-mode fibers without
+asserting equality from shape validity alone. The separate coordinate replay
+module now proves this proposition for the imported conditional fixture.
 
-The next checkpoint should replay the native finite loops and extension-ring
-operations against these definitions, first on the bounded certificate fixture
-and then generically. Child-tensor semantics, arbitrary recursive histories,
-the external contraction theorem, and an unconditional cube-root/Curve25519
-attack remain open. `[pcc:unverified]`
+Child-tensor semantics, arbitrary recursive histories, the external
+contraction theorem, and an unconditional cube-root/Curve25519 attack remain
+open. `[pcc:unverified]`
 
 `lean/PacketTableNativeReplay.lean` now closes the arithmetic sublayer of that
 checkpoint. It defines executable natural-coordinate zero, one, modular add,
@@ -55,10 +55,8 @@ decode to the formal expected-entry expression. This fixture checks the
 arithmetic and bounded assignment/count loop, not the imported conditional
 certificate or `TableSemantics`. `[pcc:unverified]`
 
-The next step is to generalize the now-executed mixed-radix assignment/count
-loop to arbitrary bounded row and active-mode arrays, then import the
-conditional three-edge certificate projection and compare every claimed table
-coordinate with that replay. `[pcc:unverified]`
+This bounded control is retained as the small arithmetic regression underneath
+the generalized conditional-fixture replay. `[pcc:unverified]`
 
 The conditional projection import is now concrete. The native release test
 regenerates both a 463-field CSV and the exact Lean source literal from the
@@ -67,7 +65,7 @@ three-edge certificate and compares their bytes with the committed fixtures.
 second parser, and the checked joint Lean importer accepts it as a valid
 `PacketPolynomialDataBundle` with degree four, precision five, two packets,
 two modes, and eight weight entries. This closes fixture custody and bundle
-shape/alignment; evaluating its tables remains the open semantic step.
+shape/alignment; the coordinate replay below evaluates and proves its tables.
 `[pcc:unverified]`
 
 `PacketTableCoordinateReplay.lean` now performs that complete finite
@@ -77,14 +75,18 @@ terms, mixed-radix assignment products, exact multiplicity filtering, and
 outgoing powers; and kernel-computes equality with every claimed retained
 coordinate over every canonical table and mask. `[pcc:unverified]`
 
-The decoder bridge now covers finite natural sums and products, embedded
-scalars, packet weights, sparse mode rows and columns, affine local terms,
-signed incoming coefficients, outgoing forms and powers, the complete
-outgoing monomial, and claimed entries. The complete expected-entry decoder
-therefore isolates one remaining term: equality of the mixed-radix raw row
-coefficient with `packetRowCoefficient` over the typed row and incoming-mode
-fibers. The quotient-ring equality is intentionally not discharged by a
-trusted native evaluator or inferred from the Boolean result alone.
+The decoder bridge covers finite natural sums and products, embedded scalars,
+packet weights, sparse mode rows and columns, affine local terms, signed
+incoming coefficients, outgoing forms and powers, the complete outgoing
+monomial, and claimed entries. An explicit least-significant-digit-first
+equivalence transports each bounded counter value to one typed choice per
+row. It proves that native filtered digit counts equal
+`selectionMultiplicity`, that the Boolean assignment filter is the typed
+exponent predicate, and that native choice products and the complete
+assignment sum decode to `packetRowCoefficient`. Composing those theorems with
+the executable coordinate certificate yields
+`conditionalPacketBundle_tableSemantics`. No trusted native evaluator is used
+to discharge the quotient-ring equality.
 `[pcc:unverified]`
 
 ## Sources checked

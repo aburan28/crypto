@@ -683,15 +683,11 @@ and powering, with decoder-preservation theorems for all six. Its bounded
 degree-two, precision-three, two-row expected-entry fixture executes all four
 base-two mixed-radix assignments, accepts exactly `[1,2]` at incoming count
 one, computes `[6,7]`, checks canonicality modulo eight, and decodes to the
-formal coefficient times outgoing-power expression. It does not yet prove
-`TableSemantics` from the
-conditional three-edge native certificate replay. Complete child
-tensors and the external contraction theorem are also not refined by these
-compact artifacts. The remaining local gap is the mixed-radix row-coefficient
-enumeration bridge from the executable natural-coordinate replay to the typed
-row/incoming-mode fibers of the now-explicit evaluator and then to child
-tensors, rather than an unbound input array, shift, cutoff, or geometric-series
-algebra.
+formal coefficient times outgoing-power expression. The generalized replay
+now transports the mixed-radix counter through an explicit equivalence with
+typed row selections, proves exact incoming-mode multiplicities, and decodes
+the complete row sum to `packetRowCoefficient`. Complete child tensors and the
+external contraction theorem are not refined by these compact artifacts.
 `[pcc:unverified]`
 
 The exact conditional fixture is now imported rather than described only by
@@ -699,8 +695,9 @@ the native test. The release test regenerates and byte-compares a 463-field CSV
 and a Lean list-literal module. The checked Lean parser accepts that same list
 as a valid joint bundle and computes its context as degree four, precision
 five, two packets, two modes, and eight weight entries. This binds native
-fixture custody and all existing shape/alignment checks, while deliberately
-leaving claimed-versus-replayed table values open. `[pcc:unverified]`
+fixture custody and all existing shape/alignment checks. The coordinate replay
+below discharges claimed-versus-replayed equality for this exact fixture.
+`[pcc:unverified]`
 
 `PacketTableCoordinateReplay.lean` reconstructs the complete imported finite
 control flow on natural coordinates: table fibers, sparse row and column
@@ -710,9 +707,13 @@ theorem kernel-computes that every claimed coordinate equals this replay for
 every table and mask. The decoder layer now transports list sums/products,
 scalars, weights, sparse rows/columns, local and incoming terms, outgoing
 forms/powers, claimed entries, and the complete outgoing monomial through
-power-basis decoding. Its complete expected-entry theorem leaves only the raw
-mixed-radix row coefficient to identify with `packetRowCoefficient` over the
-typed row and incoming-mode fibers.
+power-basis decoding. A recursive finite-digit equivalence identifies every
+native counter value with exactly one typed row selection; subtype-cardinality
+and finite-sum/product reindexing then identify mode counts, assignment
+filtering, choice products, and the full row coefficient. The resulting
+decoder theorem composes the executable all-coordinate equality into
+`conditionalPacketBundle_tableSemantics`, a kernel-checked instance of the
+formal `PacketPolynomialDataBundle.TableSemantics` target.
 `[pcc:unverified]`
 
 The scalar half of that link now has a typed native witness. The standalone
