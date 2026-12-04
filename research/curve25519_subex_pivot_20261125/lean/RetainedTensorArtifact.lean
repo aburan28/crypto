@@ -103,6 +103,14 @@ def RetainedTensorArtifact.tableProgramBytes
 predicate-program format. -/
 def canonicalZeroU64 : List ℕ := List.replicate 8 0
 def canonicalOneU64 : List ℕ := 1 :: List.replicate 7 0
+def canonicalThreeU64 : List ℕ := 3 :: List.replicate 7 0
+def canonicalFourU64 : List ℕ := 4 :: List.replicate 7 0
+def canonicalFiveU64 : List ℕ := 5 :: List.replicate 7 0
+
+def canonicalFalseBitWord : List ℕ := canonicalOneU64 ++ [0]
+def canonicalTrueBitWord : List ℕ := canonicalOneU64 ++ [1]
+def canonicalPortZeroBitWord : List ℕ :=
+  canonicalOneU64 ++ [2] ++ canonicalZeroU64
 
 /-- Exact canonical bytes for the unary relation whose sole output port is
 constrained to one.  Layout: zero input words, one output word containing port
@@ -111,13 +119,45 @@ def canonicalUnaryOneProgramBytes : List ℕ :=
   canonicalZeroU64 ++ canonicalOneU64 ++ canonicalOneU64 ++ [2] ++
     canonicalZeroU64 ++ [0] ++ canonicalOneU64 ++ canonicalOneU64 ++ [1]
 
-/-- Independent finite semantics of the exact program admitted by this
-conditional artifact. -/
+/-- Exact canonical bytes for the unary-one relation evaluated through the
+production less-than-bit operation: `0 < 1` with carry zero, checked against
+port zero. -/
+def canonicalUnaryLessThanOneProgramBytes : List ℕ :=
+  canonicalThreeU64 ++ canonicalFourU64 ++
+    canonicalFalseBitWord ++ canonicalTrueBitWord ++
+    canonicalFalseBitWord ++ canonicalPortZeroBitWord ++ [4]
+
+/-- Exact canonical bytes for the unary-one relation evaluated through the
+production integer-add-bit operation: `1 + 0 + 0`, checked against port zero
+with a fixed zero carry output. -/
+def canonicalUnaryIntegerAddOneProgramBytes : List ℕ :=
+  canonicalThreeU64 ++ canonicalFiveU64 ++
+    canonicalTrueBitWord ++ canonicalFalseBitWord ++
+    canonicalFalseBitWord ++ canonicalPortZeroBitWord ++
+    canonicalFalseBitWord ++ [5]
+
+def RetainedTensorArtifact.expectedProgramBytes
+    (table : ℕ) : List ℕ :=
+  if table % 3 = 0 then canonicalUnaryLessThanOneProgramBytes
+  else if table % 3 = 1 then canonicalUnaryIntegerAddOneProgramBytes
+  else canonicalUnaryOneProgramBytes
+
+def lessThanBitResult (left right carry : ℕ) : ℕ :=
+  if left = right then carry else if left < right then 1 else 0
+
+def integerAddBitResult (left right carry : ℕ) : List ℕ :=
+  let sum := left + right + carry
+  [sum % 2, sum / 2]
+
+/-- Independent finite semantics of the three exact unary program families
+admitted by this conditional artifact. -/
 def RetainedTensorArtifact.programAccepts
     (artifact : RetainedTensorArtifact) (table mask : ℕ) : Bool :=
   artifact.tableArity table == 1 &&
-    artifact.tableProgramBytes table == canonicalUnaryOneProgramBytes &&
-    mask == 1
+    artifact.tableProgramBytes table == expectedProgramBytes table &&
+    if table % 3 = 0 then lessThanBitResult 0 1 0 == mask
+    else if table % 3 = 1 then integerAddBitResult 1 0 0 == [mask, 0]
+    else mask == 1
 
 def RetainedTensorArtifact.expectedSourceCoordinate
     (artifact : RetainedTensorArtifact) (table mask coordinate : ℕ) : ℕ :=
@@ -145,7 +185,7 @@ def RetainedTensorArtifact.liftedCoordinateValue
 and identity of every upward coordinate lift. -/
 def RetainedTensorArtifact.WellFormed
     (artifact : RetainedTensorArtifact) : Prop :=
-  artifact.schema = 2 ∧
+  artifact.schema = 3 ∧
     0 < artifact.degree ∧
     0 < artifact.currentPrecision ∧
     artifact.limbCount = (artifact.currentPrecision + 31) / 32 ∧
@@ -193,10 +233,10 @@ def RetainedTensorArtifact.WellFormed
       artifact.tableValueOffset table =
         ((List.range table).map artifact.tableValueCount).sum ∧
       artifact.tableProgramLength table =
-        canonicalUnaryOneProgramBytes.length ∧
+        (expectedProgramBytes table).length ∧
       artifact.tableProgramOffset table =
         ((List.range table).map artifact.tableProgramLength).sum ∧
-      artifact.tableProgramBytes table = canonicalUnaryOneProgramBytes ∧
+      artifact.tableProgramBytes table = expectedProgramBytes table ∧
       artifact.tableArity table = 1 ∧
       artifact.tableArity table =
         (List.range artifact.edgeCount).countP (fun edge =>
@@ -229,7 +269,7 @@ def RetainedTensorArtifact.WellFormed
 /-- Executable checker for the direct finite retained-entry contract. -/
 def RetainedTensorArtifact.wellFormed
     (artifact : RetainedTensorArtifact) : Bool :=
-  artifact.schema == 2 &&
+  artifact.schema == 3 &&
     decide (0 < artifact.degree) &&
     decide (0 < artifact.currentPrecision) &&
     artifact.limbCount == (artifact.currentPrecision + 31) / 32 &&
@@ -278,10 +318,10 @@ def RetainedTensorArtifact.wellFormed
       artifact.tableValueOffset table ==
         ((List.range table).map artifact.tableValueCount).sum &&
       artifact.tableProgramLength table ==
-        canonicalUnaryOneProgramBytes.length &&
+        (expectedProgramBytes table).length &&
       artifact.tableProgramOffset table ==
         ((List.range table).map artifact.tableProgramLength).sum &&
-      artifact.tableProgramBytes table == canonicalUnaryOneProgramBytes &&
+      artifact.tableProgramBytes table == expectedProgramBytes table &&
       artifact.tableArity table == 1 &&
       artifact.tableArity table ==
         (List.range artifact.edgeCount).countP (fun edge =>
@@ -406,9 +446,9 @@ theorem parseRetainedTensorDataBundle_valid
       next => simp at hchecked
   next => simp at hparse
 
-/-- The committed joint witness contains 945 natural-number fields. -/
+/-- The committed joint witness contains 1,003 natural-number fields. -/
 theorem conditionalRetainedTensorBundleWitnessNumbers_length :
-    conditionalRetainedTensorBundleWitnessNumbers.length = 945 := by
+    conditionalRetainedTensorBundleWitnessNumbers.length = 1003 := by
   set_option maxRecDepth 10000 in
     decide
 
@@ -429,14 +469,15 @@ theorem conditionalRetainedTensorBundle_valid :
     conditionalRetainedTensorBundle.Valid :=
   parseRetainedTensorDataBundle_valid conditionalRetainedTensorBundle_parsed
 
-/-- Every retained table carries the exact canonical unary-one program and
-the one-port arity independently recognized by the formal importer. -/
+/-- Every retained table carries its exact canonical constant, less-than-bit,
+or integer-add-bit unary-one program and the one-port arity independently
+recognized by the formal importer. -/
 theorem conditionalRetainedTensorBundle_programs :
     ∀ table ∈ List.range
         conditionalRetainedTensorBundle.retained.tableCount,
       conditionalRetainedTensorBundle.retained.tableArity table = 1 ∧
       conditionalRetainedTensorBundle.retained.tableProgramBytes table =
-        canonicalUnaryOneProgramBytes := by
+        RetainedTensorArtifact.expectedProgramBytes table := by
   set_option maxHeartbeats 5000000 in
     set_option maxRecDepth 100000 in
       decide

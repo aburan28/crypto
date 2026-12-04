@@ -335,22 +335,26 @@ ports partition the complete group-incidence fiber. The currently serialized
 child provenance checks sources, degrees, creation precisions, and port
 indices. The standalone `retained_tensor_certificate` now additionally binds
 each source table to deterministic bytes from the existing
-`PredicateProgram`. Its separate parser admits the Boolean constant/not/and/or
-opcodes, rechecks program shape and one-use port coverage, and evaluates every
+`PredicateProgram`. Its separate parser admits constant/not/and/or plus the
+production `LessThanBit` and `IntegerAddBit` operations, rechecks program shape,
+one-bit arithmetic words and one-use port coverage, and evaluates every
 assignment before checking the creation-precision element and its coordinate
-lift. The six conditional tensors are callback-free unary programs for
-`port = true`, so each source table is nonconstant `[0,1]`; program-port,
+lift. The six conditional tensors are two callback-free unary programs from
+each of the constant, comparison and addition families for `port = true`, so
+each source table is nonconstant `[0,1]`; program-port, arithmetic-width,
 in-range program/value, noncanonical-source, and lifted-coordinate mutations
-all fail. The same programmed predicate also passes the existing forced
-packet-recursion control. The schema-2 retained projection contains 306
-program bytes and 479 fields; a 945-field joint witness binds it to the
+all fail. Programs extracted from the live encoder agree with the independent
+parser on every assignment, and comparison/addition relations pass the forced
+packet-recursion control. The schema-3 retained projection contains 364
+program bytes and 537 fields; a 1,003-field joint witness binds it to the
 unchanged 463-field packet prefix. `RetainedTensorArtifact.lean` checks exact
-program bytes and offsets, formal program results, canonical source
+constant/comparison/addition bytes and offsets, formal program results, canonical source
 coordinates, topology, and lifted coordinates. The fixture theorem constructs
 `conditionalRetainedTensorData` from that artifact and takes no retained-data
 parameter. This closes the opaque-callback boundary for the finite conditional
-source; arithmetic `PredicateProgram` opcodes, packet/equality source tensors,
-and arbitrary recursive histories remain open.
+source through the finite bit-arithmetic operations; Fourier and product-carry
+programs, packet/equality source tensors, and arbitrary recursive histories
+remain open.
 `[pcc:unverified]`
 
 An object-level cross-check now makes the packing boundary explicit. Of those

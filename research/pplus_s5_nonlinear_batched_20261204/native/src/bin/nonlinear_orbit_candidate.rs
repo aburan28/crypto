@@ -1,4 +1,5 @@
 use std::time::Instant;
+use std::{env, process};
 
 const P: u64 = 2_147_483_647;
 const A: u64 = 2_147_483_644;
@@ -274,6 +275,14 @@ fn laurent_tensor() -> Tensor {
     out
 }
 
+fn ordinary_tensor() -> Tensor {
+    Tensor {
+        dims: [9, 9, 9],
+        mins: [0, 0, 0],
+        data: interpolate(),
+    }
+}
+
 fn convolve(left: &Tensor, right: &Tensor) -> (Tensor, u128) {
     let dims = [
         left.dims[0] + right.dims[0] - 1,
@@ -439,6 +448,55 @@ fn fused(input: &Tensor) -> (Tensor, u128) {
     (second, a + b)
 }
 
+fn translate_plus_two(input: &Tensor, axis: usize) -> (Tensor, u128) {
+    assert_eq!(input.mins[axis], 0);
+    let mut out = Tensor::zero(input.dims, input.mins);
+    let mut products = 0;
+    for i in 0..input.dims[0] {
+        for j in 0..input.dims[1] {
+            for k in 0..input.dims[2] {
+                let base = [i, j, k];
+                if base[axis] != 0 {
+                    continue;
+                }
+                let mut high = base;
+                high[axis] = input.dims[axis] - 1;
+                let mut accumulator = vec![input.at(high)];
+                for degree in (0..input.dims[axis] - 1).rev() {
+                    let mut next = vec![0; accumulator.len() + 1];
+                    for (power, &coefficient) in accumulator.iter().enumerate() {
+                        next[power] = add(next[power], mul(2, coefficient));
+                        next[power + 1] = add(next[power + 1], coefficient);
+                        products += 1;
+                    }
+                    let mut source = base;
+                    source[axis] = degree;
+                    next[0] = add(next[0], input.at(source));
+                    accumulator = next;
+                }
+                for (degree, coefficient) in accumulator.into_iter().enumerate() {
+                    let mut target = base;
+                    target[axis] = degree;
+                    out.put_add(target, coefficient);
+                }
+            }
+        }
+    }
+    (out, products)
+}
+
+fn dickson_form(input: &Tensor, paired_arm: bool) -> (Tensor, u128) {
+    let (norm, mut products) = if paired_arm {
+        paired(input)
+    } else {
+        fused(input)
+    };
+    let (shifted_u, first) = translate_plus_two(&norm, 0);
+    let (shifted_v, second) = translate_plus_two(&shifted_u, 1);
+    products += first + second;
+    (shifted_v, products)
+}
+
 fn digest(tensor: &Tensor) -> u128 {
     let mut h = 0x6a09_e667_f3bc_c909_bb67_ae85_84ca_a73bu128;
     for value in tensor
@@ -459,7 +517,7 @@ fn median(mut values: Vec<u128>) -> u128 {
     values[values.len() / 2]
 }
 
-fn main() {
+fn run_laurent() {
     let input = laurent_tensor();
     let mut paired_times = Vec::new();
     let mut fused_times = Vec::new();
@@ -523,4 +581,78 @@ fn main() {
         "VERDICT label=NONLINEAR_ORBIT_STATE16_STOP_WITH_COMPONENT_ADVANTAGE exact_component_advantage=1 wall_clock_advantage={} algorithm_pass=0",
         usize::from(paired_ns > fused_ns)
     );
+}
+
+fn run_dickson() {
+    let input = ordinary_tensor();
+    let mut paired_times = Vec::new();
+    let mut fused_times = Vec::new();
+    let mut expected = None;
+    let mut paired_count = 0;
+    let mut fused_count = 0;
+    for rep in 0..REPS {
+        let order = [rep % 2 == 0, rep % 2 != 0];
+        for run_paired in order {
+            let start = Instant::now();
+            let (out, count) = dickson_form(&input, run_paired);
+            let elapsed = start.elapsed().as_nanos();
+            if let Some(ref prior) = expected {
+                assert_eq!(&out, prior);
+            } else {
+                expected = Some(out.clone());
+            }
+            if run_paired {
+                paired_times.push(elapsed);
+                paired_count = count;
+            } else {
+                fused_times.push(elapsed);
+                fused_count = count;
+            }
+        }
+    }
+    let output = expected.unwrap();
+    assert_eq!(input.dims, [9, 9, 9]);
+    assert_eq!(output.dims, [17, 17, 33]);
+    assert_eq!(paired_count, 7_449_234);
+    assert_eq!(fused_count, 3_815_898);
+    let paired_ns = median(paired_times);
+    let fused_ns = median(fused_times);
+    println!(
+        "META schema=pplus-s5-dickson-basis-v2 role=candidate p={P} target={TARGET} fixed=0 reps={REPS} custody_mode=git_only_owner_override_20261202 registered=0 checkpoint_s3_admitted=0 seed_manifest=null s3_oracle=0 pair_enumeration=0 root_grid=0 cross_target_cache=0 zkp=0 proof_model=public_replay"
+    );
+    println!(
+        "INPUT basis=ordinary dims=9,9,9 scalars={} digest={:032x}",
+        input.data.len(),
+        digest(&input)
+    );
+    println!(
+        "OUTPUT basis=dickson dims=17,17,33 scalars={} digest={:032x} coefficient_match=1 translation=U_to_D2_plus_2",
+        output.data.len(),
+        digest(&output)
+    );
+    println!(
+        "COST paired_norm_mul=7296642 fused_norm_mul=3663306 translation_mul=152592 paired_total_mul={paired_count} fused_total_mul={fused_count} laurent_fused_mul=183633490 paired_ratio={:.9} representation_ratio={:.9} paired_median_ns={paired_ns} fused_median_ns={fused_ns} runtime_ratio={:.9}",
+        paired_count as f64 / fused_count as f64,
+        183_633_490f64 / fused_count as f64,
+        paired_ns as f64 / fused_ns as f64
+    );
+    println!(
+        "RECURRENCE widths=2Lx-1,2Ly-1,4Lz-3 finite_state_ratio={:.9} asymptotic_state_factor=16 selector_complete=0 algorithm_pass=0 m7_admitted=0",
+        output.data.len() as f64 / input.data.len() as f64
+    );
+    println!(
+        "VERDICT label=DICKSON_BASIS_STATE16_STOP_WITH_COMPONENT_ADVANTAGE exact_component_advantage=1 wall_clock_advantage={} algorithm_pass=0",
+        usize::from(paired_ns > fused_ns)
+    );
+}
+
+fn main() {
+    match env::args().nth(1).as_deref() {
+        None | Some("--laurent") => run_laurent(),
+        Some("--dickson") => run_dickson(),
+        Some(_) => {
+            eprintln!("usage: nonlinear-orbit-candidate [--laurent|--dickson]");
+            process::exit(2);
+        }
+    }
 }
