@@ -41,6 +41,21 @@ Child-tensor semantics, arbitrary recursive histories, the external
 contraction theorem, and an unconditional cube-root/Curve25519 attack remain
 open. `[pcc:unverified]`
 
+`lean/PacketChildTableSemantics.lean` now composes this equality with the
+typed packet/group child-family factorization. It derives the incidence bundle
+from the packet fixture's embedded group and owner arrays, rewrites every
+range-checked claimed packet entry to `artifactExpectedEntry`, and factors the
+complete global assignment sum into independent group sums. The conditional
+fixture is a direct specialization. `[pcc:unverified]`
+
+The composition takes one explicit `PacketChildTableCoordinates` value. Its
+contract requires table and mask bounds, shared tuple plus group/packet key alignment, a typed
+equivalence between endpoint incidences and ordered records, exact endpoint
+codes, and bit-for-bit mask selection. Constructing that adapter from a native
+recursive history and interpreting the arbitrary retained `oldTerm` as child
+tensors are now the exact remaining semantic premises; neither is asserted by
+the composition theorem. `[pcc:unverified]`
+
 `lean/PacketTableNativeReplay.lean` now closes the arithmetic sublayer of that
 checkpoint. It defines executable natural-coordinate zero, one, modular add,
 modular subtract, source-shaped multiply, and power operations. Kernel-checked

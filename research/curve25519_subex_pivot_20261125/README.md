@@ -319,6 +319,16 @@ Child-tensor semantics, recursive-history composition, and the external
 contraction theorem remain separate.
 `[pcc:unverified]`
 
+`PacketChildTableSemantics.lean` now derives typed endpoint group/packet
+functions from the same conditional packet bundle and composes its
+`TableSemantics` theorem with the complete child-family Fubini factorization.
+The result rewrites imported table entries to formal expected entries across
+the full factored sum. It requires an explicit coordinate adapter proving
+canonical table/mask bounds, shared tuple and key alignment, endpoint-record correspondence,
+and mask-bit agreement, while the retained old-tensor term stays arbitrary.
+This isolates the native-history coordinate adapter and old-tensor
+interpretation without claiming either one. `[pcc:unverified]`
+
 An object-level cross-check now makes the packing boundary explicit. Of those
 596 partition certificates, 285 satisfy `K L<=3M` and match the independent
 BigUint `NodeDimensions` result field for field; 311 fail that source premise
