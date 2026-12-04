@@ -4992,7 +4992,31 @@ fn f4_tower_cached(
         }
     }
     record(&mut rep, learned);
+    if let Some(f) = opts.on_progress {
+        f(&TowerF4Progress {
+            step: rep.steps,
+            phase: "basis_start",
+            done: 0,
+            total: s.polys.len(),
+            cols: rep.max_cols,
+            nnz: rep.max_nnz,
+            dense_entries: rep.max_dense_entries,
+            muladds: rep.muladds,
+        });
+    }
     rep.basis = active_basis(&s);
+    if let Some(f) = opts.on_progress {
+        f(&TowerF4Progress {
+            step: rep.steps,
+            phase: "basis_done",
+            done: rep.basis.len(),
+            total: s.polys.len(),
+            cols: rep.max_cols,
+            nnz: rep.max_nnz,
+            dense_entries: rep.max_dense_entries,
+            muladds: rep.muladds,
+        });
+    }
     finish(rep)
 }
 
