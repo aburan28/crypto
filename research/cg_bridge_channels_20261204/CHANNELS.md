@@ -11,10 +11,10 @@ discriminating experiment. `[pcc:unverified]`
 
 | # | Channel | Class (THEORY.md §4) | Status |
 |---|---|---|---|
-| C1 | richer move sets (ray-class levels, conductor-n, level structures) | 1 (linear) / 3 (escape branch) | open — label action unmeasured |
+| C1 | richer move sets (ray-class levels, conductor-n, level structures) | 1 (linear) / 3 (escape branch) | **linear branch measured at toys** (this round, conductors 2 and 5) |
 | C2 | bilinear pairings (Weil/Tate/Frey–Rück) | 2 | **measured dead** (this round, 5 instances) |
 | C3 | point-to-class encodings | 3 | **open — the main target** |
-| C4 | self-pairing-type invariants | 3 | open — unexamined at toy scale |
+| C4 | self-pairing-type invariants | 3 | pairing reduction verified; ordinary-CM analogue unfound — residue open |
 | C5 | vectorization oracle as a charged primitive | 1 | priced, inert without C3 |
 | C6 | model-vs-reality cost gap | accounting | conservative direction, recorded |
 
@@ -35,6 +35,26 @@ layer of the proof consumes.
 - *Evidence so far*: the simulator lane's real-class toys measured
   ordinary horizontal isogeny moves — all linear (per-edge scalars μ_e,
   invariant 600/600, `research/p192_cg_simulator_20261204/` §6).
+- *Measured this round* (`ray_class_audit.sage`, frozen in
+  RAY_CLASS_AUDIT_RESULTS.json): parallel edges between the same curve
+  pair are different ideal representatives of the same crater class;
+  their difference `A = φ̂₂∘φ₁` is the conductor-n level datum. At all
+  6 parallel groups of the two toys that have them (p = 61 and p = 907,
+  degrees 3/7, self-loop and cross-curve), at BOTH conductors n = 2 and
+  n = 5 (12/12 measurements): A acts on `E_i[n]` by an **invertible
+  matrix commuting with Frobenius** (a genuine unit of `(O/n)^×`), and
+  on labels by the **scalar μ₁·μ̂₂** — verified exactly
+  (`A(G_i) = [μ₁·μ̂₂]G_i`), with the K-chain validated against the F_p
+  endomorphism on the generator. The ray-class refinement of the
+  computable move set is scalar/matrix-linear: **the linear branch of
+  C1 is confirmed at toy scale.** The escape branch (a move whose
+  handle action is not label-linear) remains unexhibited; level
+  matrices are challenge-independent by construction (computed from
+  n-torsion only — D-free).
+- *Honest scope*: the audit covers conductors n coprime to r and the
+  isogeny degrees; P-dependent level structures (n | r) carry d only
+  through the transported point — the same linear carrier — by the
+  label algebra, not by a separate measurement.
 
 ## C2 — bilinear pairings (measured this round)
 
@@ -95,8 +115,17 @@ is a class-3 escape with a target group other than F_{p^k}^×.
 - *Discriminator, in order*: (1) does an ordinary-CM analogue exist and
   compute at toy scale? (2) is its value D-dependent? (3) is the
   D-dependence linear (⇒ bounded) or not (⇒ escape candidate)?
-- *Status*: open, unexamined — the first two questions are cheap toy
-  experiments; nothing has been measured.
+- *Measured this round* (same script, same freeze): the dual-compatibility
+  reduction `e(φU, φV) = e(U,V)^{deg φ}` is verified empirically at all
+  four real-class toys — cross-curve pairing values reduce to
+  same-curve ones via the dual isogeny, so they carry no more
+  D-information than the C2-priced channel. No ordinary-CM self-pairing
+  analogue was found computable in Sage at toy scale (no such
+  construction is exposed; the supersingular CHM objects live in a
+  different setting) — recorded as the open residue.
+- *Status*: reduction verified (4/4); the residue — an ordinary-CM
+  self-pairing-type invariant with non-linear D-dependence — remains
+  unexhibited and is the channel's open question.
 
 ## C5 — the vectorization oracle, charged
 

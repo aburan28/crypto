@@ -21,12 +21,26 @@ measure the model's label algebra, not instance security. The lab's
 K-163 transfer-audit record (MOV + Frey–Rück at +243.9 bits over
 matched rho) is cited as the real-curve anchor.
 
-Open after this round: C3 (point-to-class encodings — the main target,
-screened by Lane 1's descent-consistency machinery), C4
-(self-pairing-type invariants — first question: existence and
-computability at toy scale), and C1's escape branch (a ray-class-level
-move with non-linear label action). Observations only, no verdict; no
-leaderboard or performance-graph change. [pcc:unverified]
+Round 2 (`ray_class_audit.sage`, frozen in RAY_CLASS_AUDIT_RESULTS.json,
+deterministic): the C1 linear branch and the C4 reduction are MEASURED
+at the toys. Parallel edges between the same curve pair are different
+ideal representatives of the same crater class; their difference
+A = phihat_2 o phi_1 is the conductor-n level datum. At all 6 parallel
+groups (p = 61 and p = 907, self-loop and cross-curve), at both
+conductors n = 2 and n = 5 (12/12): A acts on n-torsion by an
+invertible Frobenius-commuting matrix (a genuine (O/n)^x unit) and on
+labels by the SCALAR mu_1 * mu_hat_2 — the ray-class refinement of the
+computable move set is scalar/matrix-linear, so the machine-checked
+bound covers it. The cross-curve pairing reduction e(phi U, phi V) =
+e(U, V)^deg(phi) is verified at all four toys: pairing-type quantities
+carry no more than the C2-priced channel.
+
+Open after round 2: C3 (point-to-class encodings — the main target,
+screened by Lane 1's descent-consistency machinery), C4's residue (an
+ordinary-CM self-pairing analogue — none found computable at toy
+scale), and C1's escape branch (a move with non-linear label action —
+none exhibited). Observations only, no verdict; no leaderboard or
+performance-graph change. [pcc:unverified]
 
 ## Reproduction
 
@@ -42,5 +56,7 @@ sage pairing_price.sage   # ~5 s, writes PAIRING_PRICE_RESULTS.json
   discriminating experiment per channel.
 - `pairing_price.sage` — the C2 measurement (embedding degrees,
   transfer-field sizes, trace/anomaly flags), deterministic.
-- `PAIRING_PRICE_RESULTS.json` — frozen results.
+- `pairing_price.sage` / `PAIRING_PRICE_RESULTS.json` — round 1 (C2).
+- `ray_class_audit.sage` / `RAY_CLASS_AUDIT_RESULTS.json` — round 2
+  (C1 linear branch + C4 reduction).
 - `RESULTS_HASHES.txt` — SHA-256 hashes.
