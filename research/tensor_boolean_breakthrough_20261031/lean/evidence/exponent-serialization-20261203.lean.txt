@@ -1,0 +1,120 @@
+import ECDLPExponentEncodingResources
+namespace TensorBoundaryBounds
+open Factoring.Aux Factoring.Aux.Copied Factoring.Aux.Copied.PLib ECDLP.L76 ECDLP.L80
+
+def serializeScalarZero : Cmd := .seq (.copy 710 0) (initializedBitsC 0 0)
+
+theorem serializeScalarZero_spec (st : St) (hv : 1 ≤ st.sc 0) :
+    let res := Cmd.run serializeScalarZero st
+    res.1.sc 0 = st.sc 0 ∧ V (res.1.ar 0) (st.sc 0) = st.sc 0 ∧
+      res.2 ≤ 25*(st.sc 0)^2 + 21*st.sc 0 + 16 := by
+  let t := st.setSc 710 (st.sc 0)
+  have ht : t.sc 0 = st.sc 0 := by simp [t, St.setSc]
+  have hw : t.sc 710 = st.sc 0 := by simp [t, St.setSc]
+  have h := initializedBitsC_run 0 0 (by decide)
+    (by simp [ZK, ZC]) (by simp [Zb, ZC, ZA]) (by decide) t (st.sc 0) hw hv
+  dsimp only at h ⊢
+  rw [serializeScalarZero, Cmd.run_seq, Cmd.run_copy]
+  change (Cmd.run (initializedBitsC 0 0) t).1.sc 0 = st.sc 0 ∧
+    V ((Cmd.run (initializedBitsC 0 0) t).1.ar 0) (st.sc 0) = st.sc 0 ∧
+    1 + (Cmd.run (initializedBitsC 0 0) t).2 + 1 ≤ _
+  rw [ht] at h
+  refine ⟨h.2.2.1, ?_, ?_⟩
+  · exact h.1.trans (Nat.mod_eq_of_lt (Nat.lt_two_pow_self))
+  · nlinarith only [h.2.2.2]
+
+def setupSerializedExponent (r n : ℕ) : Cmd :=
+  .seq (setupExponentCaller r n) serializeScalarZero
+
+theorem setupSerializedExponent_source (k : ℕ) (hk : 1 ≤ k) :
+    ∃ C : ℕ, ∀ n r (st : St), r ≤ n → st.sc 0 = n →
+      let res := Cmd.run (setupSerializedExponent r n) st
+      res.1.sc 0 = ProductionExplicitExponent r n ∧
+      V (res.1.ar 0) (ProductionExplicitExponent r n) = ProductionExplicitExponent r n ∧
+      res.2 ≤ C*2^(n/k) := by
+  obtain ⟨A, hA⟩ := setup_exponent_caller_subexponential (2*k) (by omega)
+  obtain ⟨B, hB⟩ := productionExplicitExponent_value_subexponential (2*k) (by omega)
+  refine ⟨A + 25*B^2 + 21*B + 17, fun n r st hr hn => ?_⟩
+  have h := hA n r st hr hn
+  dsimp only at h ⊢
+  let t := (Cmd.run (setupExponentCaller r n) st).1
+  have ht : t.sc 0 = ProductionExplicitExponent r n := h.1
+  have hp : 1 ≤ t.sc 0 := by rw [ht]; unfold ProductionExplicitExponent; omega
+  have hs := serializeScalarZero_spec t hp
+  dsimp only at hs
+  rw [ht] at hs
+  rw [setupSerializedExponent, Cmd.run_seq]
+  refine ⟨hs.1, hs.2.1, ?_⟩
+  let E := 2^(n/(2*k))
+  have hE : 1 ≤ E := Nat.one_le_two_pow
+  have hE2 : E ≤ E^2 := Nat.le_self_pow (by decide) _
+  have hv : ProductionExplicitExponent r n ≤ B*E := hB n r hr
+  have hv2 : (ProductionExplicitExponent r n)^2 ≤ B^2*E^2 := by
+    calc
+      _ ≤ (B*E)^2 := Nat.pow_le_pow_left hv 2
+      _ = _ := by ring
+  have hvE : ProductionExplicitExponent r n ≤ B*E^2 :=
+    hv.trans (Nat.mul_le_mul_left B hE2)
+  have hc : (Cmd.run (setupExponentCaller r n) st).2 ≤ A*E^2 :=
+    h.2.2.trans (Nat.mul_le_mul_left A hE2)
+  have he : E^2 ≤ 2^(n/k) := by
+    dsimp only [E]
+    rw [← pow_mul]
+    apply Nat.pow_le_pow_right (by decide)
+    simpa only [Nat.mul_comm] using Factoring.Aux.mul_div_mul_le 2 k n
+  have hb : (Cmd.run (setupExponentCaller r n) st).2 +
+      (Cmd.run serializeScalarZero t).2 + 1 ≤ (A+25*B^2+21*B+17)*E^2 := by
+    nlinarith only [hc, hs.2.2, hv2, hvE, hE, hE2]
+  exact hb.trans (Nat.mul_le_mul_left _ he)
+
+/-- Write the length cell required by the function compiler. -/
+def exponentLengthHeader : Cmd := .seq (.setK 821 0) (.wr 0 821 0 0)
+
+theorem exponentLengthHeader_spec (st : St) :
+    let res := Cmd.run exponentLengthHeader st
+    res.1.ar 0 0 = st.sc 0 ∧ V (res.1.ar 0) (st.sc 0) = V (st.ar 0) (st.sc 0) ∧
+      res.2 = 3 := by
+  simp only [exponentLengthHeader, Cmd.run_seq, Cmd.run_setK, Cmd.run_wr]
+  simp only [St.setSc, St.setAr, St.putAr]
+  simp only [Function.update_self, Function.update_of_ne (by decide : (0:ℕ) ≠ 821)]
+  refine ⟨by simp, ?_, by norm_num⟩
+  apply numCells_congr
+  intro j hj _
+  simp [Function.update_apply, show j ≠ 0 by omega]
+
+def setupPackedExponent (r n : ℕ) : Cmd :=
+  .seq (setupSerializedExponent r n) exponentLengthHeader
+
+theorem setupPackedExponent_source (k : ℕ) (hk : 1 ≤ k) :
+    ∃ C : ℕ, ∀ n r (st : St), r ≤ n → st.sc 0 = n →
+      let res := Cmd.run (setupPackedExponent r n) st
+      res.1.ar 0 0 = ProductionExplicitExponent r n ∧
+      V (res.1.ar 0) (ProductionExplicitExponent r n) = ProductionExplicitExponent r n ∧
+      res.2 ≤ C*2^(n/k) := by
+  obtain ⟨A,hA⟩ := setupSerializedExponent_source k hk
+  refine ⟨A+4, fun n r st hr hn => ?_⟩
+  have h := hA n r st hr hn
+  dsimp only at h ⊢
+  have hh := exponentLengthHeader_spec (Cmd.run (setupSerializedExponent r n) st).1
+  dsimp only at hh
+  rw [h.1] at hh
+  rw [setupPackedExponent, Cmd.run_seq]
+  refine ⟨hh.1, hh.2.1.trans h.2.1, ?_⟩
+  have he : 1 ≤ 2^(n/k) := Nat.one_le_two_pow
+  rw [hh.2.2]
+  nlinarith only [h.2.2, he]
+
+theorem setupPackedExponent_output (r : ℕ) (xs : List Bool) (hr : r ≤ xs.length) :
+    Trial.valL (outOf (Program.run (wrapFn (setupPackedExponent r xs.length) 0)
+      (startingMemory xs)).1) = ProductionExplicitExponent r xs.length := by
+  obtain ⟨C,hC⟩ := setupPackedExponent_source 1 (by decide)
+  have h := hC xs.length r (St.init xs) hr rfl
+  dsimp only at h
+  rw [outOf_wrapFn, valL_outOf_eq_numCells]
+  change numCells ((Cmd.run (setupPackedExponent r xs.length) (St.init xs)).1.ar 0) 1
+    ((Cmd.run (setupPackedExponent r xs.length) (St.init xs)).1.ar 0 0) = _
+  rw [h.1]
+  exact h.2.1
+end TensorBoundaryBounds
+#print axioms TensorBoundaryBounds.setupPackedExponent_source
+#print axioms TensorBoundaryBounds.setupPackedExponent_output

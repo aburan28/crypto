@@ -61,7 +61,7 @@ use super::stages::{
 };
 use crate::cryptanalysis::f4_fp_tower::{
     degree_of, f4_tower, free_of, mask_of, mono, F4Trace, Fp, RPoly, SquareRule, TowerF4Options,
-    TowerF4Report, TowerRing, TowerWeights, MAX_FREE, ONE,
+    TowerF4Progress, TowerF4Report, TowerRing, TowerWeights, MAX_FREE, ONE,
 };
 use crate::cryptanalysis::ic_boundary::{
     lift_abscissae, CountedGroup, FactorBase, GroupOps, OracleCounters, PrimeCurve, PrimePoint,
@@ -87,6 +87,52 @@ fn subm(a: u64, b: u64, p: u64) -> u64 {
     } else {
         a + p - b
     }
+}
+
+fn report_f4_progress(event: &TowerF4Progress) {
+    let unix_ns = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    eprintln!(
+        "pdp_f4_progress/v1 unix_ns={unix_ns} step={} phase={} done={} total={} cols={} nnz={} dense_entries={} muladds={}",
+        event.step, event.phase, event.done, event.total, event.cols,
+        event.nnz, event.dense_entries, event.muladds,
+    );
+}
+
+fn report_f4_stop(
+    step: usize,
+    oversize: bool,
+    trace: &crate::cryptanalysis::f4_fp_tower::StepTrace,
+) {
+    report_f4_progress(&TowerF4Progress {
+        step,
+        phase: if oversize {
+            "stop_oversize"
+        } else {
+            "stop_deadline"
+        },
+        done: 0,
+        total: 0,
+        cols: trace.cols,
+        nnz: trace.nnz,
+        dense_entries: trace.dense_entries,
+        muladds: trace.muladds,
+    });
+}
+
+fn report_oracle_phase(phase: &'static str, rep: &TowerF4Report) {
+    report_f4_progress(&TowerF4Progress {
+        step: rep.steps,
+        phase,
+        done: 0,
+        total: 0,
+        cols: rep.max_cols,
+        nnz: rep.max_nnz,
+        dense_entries: rep.max_dense_entries,
+        muladds: rep.muladds,
+    });
 }
 
 // ── A small symbolic polynomial over F_p ─────────────────────────────
@@ -1316,6 +1362,7 @@ pub struct PkmSemaevOracle {
     guess: u32,
     /// Explicit `trace=0|1` override (`None` = auto-enable on `p >= 2^16`).
     trace_explicit: Option<bool>,
+    progress: bool,
     /// F4 trace (`trace=1` or default on `p >= 2^16`): learn one minimal-1-witness
     /// refutation trace per branch system at `prepare`, replay per target, and
     /// fall back cleanly to plain F4 on pivot vanish or non-refutation.
@@ -1551,6 +1598,7 @@ impl PkmSemaevOracle {
             crosscheck: false,
             guess: 0,
             trace_explicit: None,
+            progress: false,
             trace: false,
             inherit: true,
             descent: true,
@@ -2011,6 +2059,11 @@ impl PkmSemaevOracle {
                 o => return Err(format!("pkm-semaev: trace is 0 or 1, not {o}")),
             },
         };
+        self.progress = match params.u64_or("progress", 0)? {
+            0 => false,
+            1 if self.engine == PkmEngine::F4 => true,
+            _ => return Err("pkm-semaev: progress is 0 or 1 and needs engine=f4".into()),
+        };
         if self.trace_explicit == Some(true)
             && (self.engine != PkmEngine::F4 || self.stop_staircase.is_some())
         {
@@ -2221,6 +2274,10 @@ impl PkmSemaevOracle {
     /// The F4 options of a run (the budget clock starts here).
     fn f4_options(&self) -> TowerF4Options {
         let mut opts = TowerF4Options::new(self.max_degree);
+        if self.progress {
+            opts = opts.on_progress(report_f4_progress);
+            opts.on_stop = Some(report_f4_stop);
+        }
         if let Some(b) = self.budget {
             opts = opts.with_budget(b);
         }
@@ -5317,6 +5374,7 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
             ("tree", "balanced only for m=4,mode=projective; omitted selects the left chain"),
             ("pair_lift", "1: use two q=x1*x2 auxiliaries with the balanced projective m=4 Kummer pair links"),
             ("pair_order", "uuqq (default), qquu or uquq: F4 free-variable order for the q-only pair lift"),
+            ("progress", "1: emit opt-in F4 stage progress to stderr; diagnostic only"),
             (
                 "engine",
                 "f4 (f4_fp_tower, default), exhaustive (the V^m grid reference), resgcd \
@@ -5925,12 +5983,24 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                         } else {
                             f4_tower(&sys, &ring, &opts)
                         };
+                        let undecided = !rep.inconsistent
+                            && rep.staircase_at_stop.is_none()
+                            && (rep.timed_out || rep.oversize || rep.pairs_above_bound > 0);
+                        if self.progress {
+                            report_oracle_phase("f4_returned", &rep);
+                        }
                         if let Some(snapshot) = &mut self.dataset_artifact {
-                            snapshot["f4_basis"] = serde_json::json!(rep
-                                .basis
-                                .iter()
-                                .map(Self::polynomial_artifact)
-                                .collect::<Vec<_>>());
+                            if undecided {
+                                snapshot["f4_basis"] = serde_json::json!([]);
+                                snapshot["f4_basis_omitted"] = serde_json::json!(true);
+                            } else {
+                                snapshot["f4_basis"] = serde_json::json!(rep
+                                    .basis
+                                    .iter()
+                                    .map(Self::polynomial_artifact)
+                                    .collect::<Vec<_>>());
+                            }
+                            let full_debug = (!undecided).then(|| format!("{rep:#?}"));
                             snapshot["f4_report"] = serde_json::json!({"inconsistent":rep.inconsistent,
                                 "timed_out":rep.timed_out,"oversize":rep.oversize,"degree_reached":rep.degree_reached,
                                 "observed_productive_degree_max":rep.solving_degree_max,"pairs_above_bound":rep.pairs_above_bound,
@@ -5939,11 +6009,11 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                                 "tower_pairs_reduced":rep.tower_pairs_reduced,"pairs_product_skipped":rep.pairs_product_skipped,
                                 "pairs_chain_skipped":rep.pairs_chain_skipped,"reducer_rows":rep.reducer_rows,
                                 "stopped_step":&rep.stopped_step,
-                                "full_exposed_native_report_debug":format!("{rep:#?}")});
+                                "full_exposed_native_report_debug":full_debug});
                         }
-                        let undecided = !rep.inconsistent
-                            && rep.staircase_at_stop.is_none()
-                            && (rep.timed_out || rep.oversize || rep.pairs_above_bound > 0);
+                        if self.progress {
+                            report_oracle_phase("snapshot_done", &rep);
+                        }
                         let mut extra = BTreeMap::new();
                         extra.insert("max_cols_max".to_string(), rep.max_cols as u64);
                         extra.insert("max_rows_max".to_string(), rep.max_rows as u64);

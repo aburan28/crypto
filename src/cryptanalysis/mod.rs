@@ -263,6 +263,7 @@ pub mod hyperelliptic_index_calculus;
 pub mod hyperelliptic_word;
 pub mod ic_boundary;
 pub mod ic_coordinate_degree;
+pub mod ic_matrix_fiber_slope_tree;
 pub mod ic_corpus;
 pub mod ic_descent_degrees;
 pub mod ic_engine;

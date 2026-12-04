@@ -2,9 +2,9 @@
 
 - **Status:** open
 - **Kind:** mathematical algorithm and complexity gap; proved obstruction for explicit symmetric-pair representations; separate native-build dependency. `[pcc:unverified]`
-- **Affected work:** [Prime31 study](../research/prime31_summation_compression_20261122/README.md), [S5 invariant-norm study](../research/pplus_s5_invariant_norm_20261203/REPORT.md), [PR #4977](https://github.com/isogeny-labs/crypto/pull/4977), [PR #4979](https://github.com/isogeny-labs/crypto/pull/4979), and [PR #6698](https://github.com/isogeny-labs/crypto/pull/6698)
+- **Affected work:** [Prime31 study](../research/prime31_summation_compression_20261122/README.md), [S5 invariant-norm study](../research/pplus_s5_invariant_norm_20261203/REPORT.md), [Dickson-basis orbit norm](../research/pplus_s5_nonlinear_batched_20261204/REPORT.md), [PR #4977](https://github.com/isogeny-labs/crypto/pull/4977), [PR #4979](https://github.com/isogeny-labs/crypto/pull/4979), and [PR #6698](https://github.com/isogeny-labs/crypto/pull/6698)
 - **Next action owner:** coordinator of the existing summation-polynomial task and its available algebra/Rust/validation workers
-- **Last updated:** 2026-12-03
+- **Last updated:** 2026-12-04
 
 ## Problem
 
@@ -19,6 +19,7 @@ Let A={+P_i,-P_i} be the signed rational base with B distinct abscissae, X=x((A+
 - **Follow-up:** the leaf-to-pair norm identity and F7 counterexample are in [the norm review](../research/prime31_summation_compression_20261122/iteration10/quotient_followup/DICKSON_PAIR_NORM_REVIEW.md). The exact norm retains B^2 chart structure but the pair selector need not inherit a uniform normalized D2 tower. The [parallel-result review](../research/prime31_summation_compression_20261122/iteration10/parallel_review/REVIEW.md) retains the forced resultant multiplicities and cancellation-reduced support bound. [pcc:unverified]
 - **S5 operator control:** the [block-Krylov study](../research/pplus_s5_block_krylov_20261202/REPORT.md) measured full `n^2` block-Hankel rank and trace degrees `1,3,10=binomial(n+1,2)` at `n=1,2,4`. Increasing the projection block did not compress the actual target-specialized S5 multiplication operator. [pcc:unverified]
 - **Exact representation obstruction:** the [invariant-norm certificate](../research/pplus_s5_invariant_norm_20261203/REPORT.md) proves that explicit swap-invariant coordinates and unordered-factor enumeration have exactly `U(n)=n(n+1)/2` slots or emissions, with `U(2n)+n=4U(n)`. Native producer/verifier replay, a corruption canary, a readable basis proof, and a five-theorem Lean gate agree. This closes those explicit models only; it is not a general circuit lower bound. [pcc:unverified]
+- **Nonlinear component advance:** the [Dickson-basis orbit panel](../research/pplus_s5_nonlinear_batched_20261204/REPORT.md) forms the complete target-specialized S5 sign norm before Laurent lifting and charges both translations to `D_2`. Exact products fell from 7,449,234 for the strongest ordinary paired baseline to 3,815,898 (1.952157526x); avoiding the Laurent representation reduced the predecessor count by 48.123270066x. An independent Rust construction and three evaluation controls agree, but the materialized state factor remains 16 and no zero-child selector exists. [pcc:unverified]
 - **Native execution:** the third dedicated original-root run [45113871392](https://github.com/isogeny-labs/crypto/actions/runs/45113871392) failed compilation in unchanged binary_hyperelliptic_index_calculus.rs before any new test or issuer ran. The [source audit](../research/prime31_summation_compression_20261122/iteration6/evidence/third-blocker-source-audit/AUDIT.md) identifies the introducing merge and both valid parents; a complete intended union was not reconstructed. No substituted crate is a full-root pass. [pcc:unverified]
 - **Missing capability:** a new target-query algorithm and its proof; independently qualified native execution; any admitted performance run. The KB, Conductor, EKS credentials and signed verifier runtime are unavailable in this interactive environment. Native Space access has an independent unresolved service/authorization state.
 
@@ -72,4 +73,17 @@ that apply the recursive resultant componentwise.  It is not a nonlinear
 circuit lower bound.  The next recheck requires a nonlinear batched
 cyclic-resultant invariant that computes a miss product and recoverable child
 selector without preserving four polynomial channels; `m=7` remains gated.
+`[pcc:unverified]`
+
+Later on 2026-12-04, result PR #6834 moved the nonlinear norm into ordinary
+S5 coordinates before Laurent lifting and translated the output to the actual
+next-depth Dickson coordinates. This establishes a replayed component operation
+advantage: 7,449,234 to 3,815,898 charged field products against the strongest
+ordinary paired comparator, and 48.123270066x fewer than the Laurent fused
+representation. The result is
+`DICKSON_BASIS_STATE16_STOP_WITH_COMPONENT_ADVANTAGE`. It does not resolve this
+problem: materialized widths still have asymptotic factor 16, the scalar norm
+does not recover a zero child, and `m=7` remains gated. The next recheck requires
+an implicit ordinary/Dickson circuit whose worst-case work and state both grow
+by one fixed factor below four and which includes an exact selector.
 `[pcc:unverified]`

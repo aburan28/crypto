@@ -39,7 +39,7 @@ in `../../docs/ACTIVE.md` and described in `THEORY.md`.
 
 ## Measurements and gates (pre-registered)
 
-- **G1 (P1 orders).** Independently computed `#J(C)(F_p)` equals the lab's
+- **G1 (P1 orders).** Independently computed `#J(C)(F_p)` equals the lab's [pcc:unverified]
   `90523`, is prime, and its L-poly equals `P_J` (up to the `T^0..T^6` vs
   `T^6..T^0` listing convention). PASS iff both hold.
 - **G2 (P1 codomain order).** Independently computed `#Jac(X)(F_p)` equals

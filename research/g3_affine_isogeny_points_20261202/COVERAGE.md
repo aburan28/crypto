@@ -1,5 +1,7 @@
 # Coverage of the genus-3 plane-quartic transfer: what is known, and where it stops
 
+> **Scope correction, 2026-12-04** (`RED_TEAM.md`, `ERRATA.md` E3): coverage figures here refer to prime-order curves with `f` irreducible over `F_p` (about two thirds of prime-order curves; the (5,3) third has no rational `(2,2,2)` kernel); the 18.6% and 75.8% are different populations, so no "lift" is claimed; "a usable kernel exists" means the label function returns +1, whose correctness above `p = 47` rests on the label constant `kappa_p` (see `FOLLOWUPS.md` for the control run since); the twist-only share is 26.4% (no usable kernel) or 25.2% (both kernels twisted), not "about 26% both twisted". `[pcc:unverified]`
+
 2026-12-02. Standing: every number is taken from the cited lab studies and is
 `[pcc:unverified]`; nothing here is re-measured. Statements from memory of the
 literature are marked **(memory)** and were not checked against the papers in

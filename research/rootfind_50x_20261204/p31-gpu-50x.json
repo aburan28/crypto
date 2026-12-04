@@ -1,0 +1,93 @@
+{
+  "schema": "ecbench.spec/v1",
+  "label": "p31 rootfind GPU batch v1 50x qualification",
+  "description": "Matched full ic.pipeline comparison on the frozen real p31 curve. Legacy MITM and the separately named CUDA batch/echelon method each have a byte-identical A/A arm. The method interval includes factor-base construction, oracle setup including the device pair table, relation collection, linear algebra, recovery and verification; process launch and the prestarted CUDA runtime context are reported separately.",
+  "workloads": {
+    "curves": [
+      {
+        "kind": "prime_explicit",
+        "p": 2147483647,
+        "a": 2147483644,
+        "b": 21,
+        "group_order": 2147487637,
+        "r": 2147487637,
+        "gx": 1391443431,
+        "gy": 177979044
+      }
+    ],
+    "targets_per_curve": 1,
+    "target_seed": 20261126,
+    "target_kind": "public"
+  },
+  "arms": [
+    {
+      "name": "legacy-mitm",
+      "role": "reference",
+      "method": {
+        "id": "ic.pipeline",
+        "params": {
+          "factor_base": "prime-abscissa:size=640",
+          "oracle": "rootfind-mitm:m=3",
+          "linalg": "incremental-gauss",
+          "targets": "walk-prime-batch-8",
+          "max_trials": "5000000",
+          "solver_budget_seconds": "0"
+        }
+      }
+    },
+    {
+      "name": "gpu-batch-v1",
+      "role": "candidate",
+      "method": {
+        "id": "ic.pipeline",
+        "params": {
+          "factor_base": "prime-abscissa:size=640",
+          "oracle": "rootfind-gpu-batch-v1:m=3,worker=daemon,backend=cuda,probe_build=pairs",
+          "linalg": "incremental-gauss-echelon",
+          "targets": "walk-prime-batch-1024",
+          "max_trials": "5000000",
+          "solver_budget_seconds": "0"
+        }
+      }
+    },
+    {
+      "name": "legacy-mitm-aa",
+      "role": "control",
+      "method": {
+        "id": "ic.pipeline",
+        "params": {
+          "factor_base": "prime-abscissa:size=640",
+          "oracle": "rootfind-mitm:m=3",
+          "linalg": "incremental-gauss",
+          "targets": "walk-prime-batch-8",
+          "max_trials": "5000000",
+          "solver_budget_seconds": "0"
+        }
+      }
+    },
+    {
+      "name": "gpu-batch-v1-aa",
+      "role": "control",
+      "method": {
+        "id": "ic.pipeline",
+        "params": {
+          "factor_base": "prime-abscissa:size=640",
+          "oracle": "rootfind-gpu-batch-v1:m=3,worker=daemon,backend=cuda,probe_build=pairs",
+          "linalg": "incremental-gauss-echelon",
+          "targets": "walk-prime-batch-1024",
+          "max_trials": "5000000",
+          "solver_budget_seconds": "0"
+        }
+      }
+    }
+  ],
+  "measurement": {
+    "rounds": 10,
+    "warmup": 1,
+    "order": "alternate_measured",
+    "seed": 59297,
+    "algorithm_seed_round": "measured_index",
+    "isolation_required": "L0",
+    "timeout_seconds": 120
+  }
+}

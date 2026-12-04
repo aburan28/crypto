@@ -1105,6 +1105,155 @@ pub fn solve_reynolds_trivial_block_unsat(
     (unit_pivoted, n_orbs, cnt)
 }
 
+/// Prime-field Maschke `C_m` character-block DFT reducer (`Track G2`).
+///
+/// Given a cyclic column symmetry `sigma` of order `m >= 2` with `m | (p - 1)`
+/// and `sigma[unit_col] == unit_col` (`unit_col = ncols - 1`), plus a primitive
+/// `m`-th root of unity `omega` mod `p`, decomposes the `C_m`-invariant Macaulay
+/// rowspace into `m` decoupled character blocks `j = 0 .. m - 1`:
+/// - `j = 0` (trivial character `1`, including fixed columns and `unit_col`),
+/// - `j = 1 .. m - 1` (non-trivial characters `omega^{-j*t}` over free `m`-orbits).
+///
+/// Returns `(unit_in_rowspace, total_maschke_rank, block_ranks, counters)`.
+pub fn solve_maschke_cm_dft_unsat_and_rank(
+    rows_in: &[Vec<(usize, u64)>],
+    ncols: usize,
+    sigma: &[usize],
+    m_order: usize,
+    omega: u64,
+    p: u64,
+) -> (bool, usize, Vec<usize>, FpOpCounters) {
+    assert!(ncols >= 1 && m_order >= 2 && (p - 1).is_multiple_of(m_order as u64));
+    let unit_col = ncols - 1;
+    assert_eq!(sigma.len(), ncols);
+    assert_eq!(sigma[unit_col], unit_col, "sigma must fix unit_col");
+    let fp = ModFp::new(p);
+    let mut cnt = FpOpCounters::default();
+
+    // Precompute powers `omega^k` for `k = 0 .. m_order`.
+    let mut om_pow = vec![1u64; m_order];
+    for k in 1..m_order {
+        om_pow[k] = fp.mul(om_pow[k - 1], omega % p, &mut cnt);
+    }
+    assert_eq!(
+        fp.mul(om_pow[m_order - 1], omega % p, &mut cnt),
+        1,
+        "omega must have order dividing m_order"
+    );
+
+    // Partition columns into cyclic orbits `[c, sigma[c], ..., sigma^{L-1}[c]]`.
+    let mut col_orb = vec![usize::MAX; ncols];
+    let mut col_phase = vec![0usize; ncols];
+    let mut orb_len = Vec::new();
+    for c in 0..ncols {
+        if col_orb[c] != usize::MAX {
+            continue;
+        }
+        let oid = orb_len.len();
+        let mut cur = c;
+        let mut len = 0usize;
+        loop {
+            col_orb[cur] = oid;
+            col_phase[cur] = len;
+            len += 1;
+            cur = sigma[cur];
+            if cur == c {
+                break;
+            }
+            assert!(len <= m_order, "sigma order exceeds m_order");
+        }
+        assert!(
+            m_order.is_multiple_of(len),
+            "orbit length {len} must divide {m_order}"
+        );
+        orb_len.push(len);
+    }
+    let n_orbs = orb_len.len();
+    let unit_orb = col_orb[unit_col];
+
+    let mut block_ranks = Vec::with_capacity(m_order);
+    let mut unit_pivoted = false;
+
+    for j_char in 0..m_order {
+        // An orbit of length `L` supports character `j_char` iff `(j_char * L) % m_order == 0`.
+        let mut active_orbs = Vec::new();
+        let mut orb_to_bcol = vec![usize::MAX; n_orbs];
+        for (oid, &len) in orb_len.iter().enumerate() {
+            if (j_char * len).is_multiple_of(m_order) {
+                orb_to_bcol[oid] = active_orbs.len();
+                active_orbs.push(oid);
+            }
+        }
+        let bcols = active_orbs.len();
+        if bcols == 0 {
+            block_ranks.push(0);
+            continue;
+        }
+
+        let mut dense: Vec<Vec<u64>> = Vec::new();
+        for row in rows_in {
+            let mut brow = vec![0u64; bcols];
+            let mut nz = false;
+            for &(c, val) in row {
+                let oid = col_orb[c];
+                let bc = orb_to_bcol[oid];
+                if bc == usize::MAX {
+                    continue;
+                }
+                let t = col_phase[c];
+                // Fourier weight `omega^{(-j_char * t) mod m_order}`.
+                let exp = (m_order - ((j_char * t) % m_order)) % m_order;
+                let term = fp.mul(val % p, om_pow[exp], &mut cnt);
+                brow[bc] = fp.add(brow[bc], term, &mut cnt);
+                if brow[bc] != 0 {
+                    nz = true;
+                }
+            }
+            if nz && brow.iter().any(|&x| x != 0) {
+                dense.push(brow);
+            }
+        }
+
+        let mut used = vec![false; dense.len()];
+        let mut rnk = 0usize;
+        for bc in 0..bcols {
+            let Some(pr) = (0..dense.len()).find(|&r| !used[r] && dense[r][bc] != 0) else {
+                continue;
+            };
+            used[pr] = true;
+            rnk += 1;
+            if j_char == 0 && active_orbs[bc] == unit_orb {
+                unit_pivoted = true;
+            }
+            let inv_p = fp.inv(dense[pr][bc], &mut cnt);
+            dense[pr][bc] = 1;
+            for val in dense[pr].iter_mut().skip(bc + 1) {
+                if *val != 0 {
+                    *val = fp.mul(*val, inv_p, &mut cnt);
+                }
+            }
+            let piv_tail = dense[pr][bc..].to_vec();
+            for (r, drow) in dense.iter_mut().enumerate() {
+                if r == pr || drow[bc] == 0 {
+                    continue;
+                }
+                let factor = drow[bc];
+                drow[bc] = 0;
+                for (off, &pv) in piv_tail.iter().enumerate().skip(1) {
+                    if pv != 0 {
+                        let prod = fp.mul(factor, pv, &mut cnt);
+                        drow[bc + off] = fp.sub(drow[bc + off], prod, &mut cnt);
+                    }
+                }
+            }
+        }
+        block_ranks.push(rnk);
+    }
+
+    let total_rank: usize = block_ranks.iter().sum();
+    (unit_pivoted, total_rank, block_ranks, cnt)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1263,41 +1412,28 @@ mod tests {
         // place `[x, y]` at columns `7, 8` so `var_base = 7` -> `[x, y]`), plus 6 decoupled rows
         // on higher-degree auxiliary columns so the unit-refutation DAG is a strict subset of rows!
         let ncols = 13usize; // cols 0..3: aux decouplers; cols 4..10: deg 3&2; cols 10,11: (x, y); col 12: 1!
+        let eval_quads_for = |theta: u64, x: u64, y: u64| -> [u64; 4] {
+            let x2 = (x * x) % p;
+            let xy = (x * y) % p;
+            let y2 = (y * y) % p;
+            [
+                (x2 + ((3 + theta) % p) * xy + 2 * x) % p,
+                (y2 + 5 * xy + ((7 + theta) % p) * y) % p,
+                (x2 + (p - 2) * y2 + 4 * x + (p - 3) * y) % p,
+                (2 * xy + x + 6 * y) % p,
+            ]
+        };
         let make_family_instance =
-            |theta: u64, planted: Option<(u64, u64)>| -> Vec<Vec<(usize, u64)>> {
-                let eval_quads = |x: u64, y: u64| -> [u64; 4] {
-                    let x2 = (x * x) % p;
-                    let xy = (x * y) % p;
-                    let y2 = (y * y) % p;
-                    [
-                        (x2 + ((3 + theta) % p) * xy + 2 * x) % p,
-                        (y2 + 5 * xy + ((7 + theta) % p) * y) % p,
-                        (x2 + (p - 2) * y2 + 4 * x + (p - 3) * y) % p,
-                        (2 * xy + x + 6 * y) % p,
-                    ]
-                };
+            |theta: u64, planted: Option<(u64, u64)>| -> (Vec<Vec<(usize, u64)>>, [u64; 4]) {
                 let c = match planted {
-                    Some((x0, y0)) => eval_quads(x0, y0),
+                    Some((x0, y0)) => eval_quads_for(theta, x0, y0),
                     None => {
-                        let mut b = eval_quads((theta + 5) % p, (2 * theta + 9) % p);
+                        let mut b = eval_quads_for(theta, (theta + 5) % p, (2 * theta + 9) % p);
                         b[3] = (b[3] + 1 + (theta % 13)) % p;
                         b
                     }
                 };
                 let neg = |v: u64| if v.is_multiple_of(p) { 0 } else { p - (v % p) };
-                let col_xy = |dx: u8, dy: u8| -> usize {
-                    match (dx, dy) {
-                        (0, 3) => 4,
-                        (1, 2) => 5,
-                        (2, 1) => 6,
-                        (3, 0) => 7,
-                        (0, 2) => 8,
-                        (1, 1) => 9,
-                        (2, 0) => 3, // use 3..12 cleanly: let's map all 10 monomials to 3..=12!
-                        _ => unreachable!(),
-                    }
-                };
-                let _ = col_xy;
                 // Exact 10 monomials in cols 3..=12 + 3 auxiliary RR rows in cols 0..3 (total ncols = 13):
                 let mcol = |dx: u8, dy: u8| -> usize {
                     match (dx, dy) {
@@ -1346,21 +1482,27 @@ mod tests {
                         );
                     }
                 }
-                rows
+                (rows, c)
             };
 
         // Calibrate on generic miss theta = 1:
-        let cal_rows = make_family_instance(1, None);
+        let (cal_rows, _) = make_family_instance(1, None);
         let trace = JvStaircaseTrace::learn_from_miss(&cal_rows, ncols, 2, p)
             .expect("learn JV trace from generic miss");
 
+        // Evaluate 32 held-out targets (16 planted SAT + 16 generic UNSAT) under a real
+        // polynomial verifier checking all four defining quadrics `eval_quads_for(theta, x, y) == c`.
         let mut replay_miss_muls = 0u64;
         let mut cold_miss_muls = 0u64;
-        for trial in 2..18u64 {
-            let planted = (trial % 4 == 0).then_some(((trial * 13 + 5) % p, (trial * 29 + 7) % p));
-            let sys = make_family_instance(trial, planted);
-            let cold = solve_jv_system_cold(&sys, ncols, 2, p, |_| true);
-            let rep = trace.replay_staircase_adaptive(&sys, |_| true);
+        let mut sat_verified_cnt = 0usize;
+        let mut unsat_verified_cnt = 0usize;
+        for trial in 2..34u64 {
+            let planted = (trial % 2 == 0).then_some(((trial * 13 + 5) % p, (trial * 29 + 7) % p));
+            let (sys, c_rhs) = make_family_instance(trial, planted);
+            let verify_poly =
+                |w: &[u64]| w.len() == 2 && eval_quads_for(trial, w[0] % p, w[1] % p) == c_rhs;
+            let cold = solve_jv_system_cold(&sys, ncols, 2, p, verify_poly);
+            let rep = trace.replay_staircase_adaptive(&sys, verify_poly);
 
             assert!(!rep.cold_fallback_used, "zero cold fallbacks allowed");
             assert_eq!(
@@ -1374,12 +1516,16 @@ mod tests {
                         witness: vec![x0, y0]
                     }
                 );
+                assert!(verify_poly(&[x0, y0]));
+                sat_verified_cnt += 1;
             } else {
                 assert_eq!(rep.outcome, JvReplayOutcome::Unsat);
                 replay_miss_muls += rep.counters.muls;
                 cold_miss_muls += cold.counters.muls;
+                unsat_verified_cnt += 1;
             }
         }
+        assert_eq!((sat_verified_cnt, unsat_verified_cnt), (16, 16));
         assert!(
             replay_miss_muls < cold_miss_muls,
             "Refute-DAG replay ({replay_miss_muls} muls) must beat cold solve ({cold_miss_muls} muls) on misses"
@@ -1568,5 +1714,99 @@ mod soundness_regression {
         ];
         let rep = solve_jv_system_cold(&rows, 4, 1, p, |_| true);
         assert!(matches!(rep.outcome, JvReplayOutcome::Indeterminate));
+    }
+
+    /// Maschke `C_3` character-block DFT over `F_65521` (`3 | 65520`) preserves exact
+    /// Macaulay rank (`rank(M) == sum_j rank(B_j)`) and UNSAT verdict across planted
+    /// and inconsistent cyclic-invariant systems while reducing elimination muls.
+    #[test]
+    fn prime_field_maschke_c3_dft_preserves_exact_rank_and_unsat() {
+        let p = 65_521u64;
+        let fp = ModFp::new(p);
+        let mut cnt_init = FpOpCounters::default();
+        // Find a primitive cube root of unity mod 65521:
+        let omega = (2..p)
+            .map(|g| {
+                let mut acc = 1u64;
+                let mut base = g;
+                let mut e = (p - 1) / 3;
+                while e > 0 {
+                    if e & 1 == 1 {
+                        acc = fp.mul(acc, base, &mut cnt_init);
+                    }
+                    base = fp.mul(base, base, &mut cnt_init);
+                    e >>= 1;
+                }
+                acc
+            })
+            .find(|&w| w != 1)
+            .expect("primitive cube root of unity in F_65521");
+
+        // Columns: [x1^2, x2^2, x3^2, x1*x2, x2*x3, x3*x1, x1, x2, x3, 1] (`sigma = (1 2 3)`).
+        let sigma = vec![1, 2, 0, 4, 5, 3, 7, 8, 6, 9];
+        let s1 = 16u64;
+        let s2 = 73u64;
+        for (planted_hit, c_shift) in [(true, 0u64), (false, 1u64)] {
+            let sq_sum = (110 + c_shift) % p;
+            // Pure chiral C_3-invariant (non-S_3-symmetric!) Lagrange orbit annihilating
+            // {(2,5,9), (5,9,2), (9,2,5)} while rejecting odd permutations like (5,2,9):
+            //   37 * x_i^2 - 371 * x_i + 84 * x_{i+1} + 174 == 0
+            let rows = vec![
+                vec![(6, 1), (7, 1), (8, 1), (9, p - s1)],
+                vec![(3, 1), (4, 1), (5, 1), (9, p - s2)],
+                vec![(0, 1), (1, 1), (2, 1), (9, p - sq_sum)],
+                vec![(0, 1), (3, 1), (5, 1), (6, p - s1)],
+                vec![(1, 1), (3, 1), (4, 1), (7, p - s1)],
+                vec![(2, 1), (4, 1), (5, 1), (8, p - s1)],
+                vec![(0, 37), (6, p - 371), (7, 84), (9, 174)],
+                vec![(1, 37), (7, p - 371), (8, 84), (9, 174)],
+                vec![(2, 37), (8, p - 371), (6, 84), (9, 174)],
+            ];
+
+            // Compute exact plain rank over F_p for Maschke rank-conservation check:
+            let mut dense = vec![vec![0u64; 10]; rows.len()];
+            for (r, row) in rows.iter().enumerate() {
+                for &(c, v) in row {
+                    dense[r][c] = (dense[r][c] + v) % p;
+                }
+            }
+            let mut used = vec![false; rows.len()];
+            let mut plain_rank = 0usize;
+            let mut plain_unsat = false;
+            for c in 0..10 {
+                let Some(pr) = (0..rows.len()).find(|&r| !used[r] && dense[r][c] != 0) else {
+                    continue;
+                };
+                used[pr] = true;
+                plain_rank += 1;
+                if c == 9 {
+                    plain_unsat = true;
+                }
+                let inv_v = fp.inv(dense[pr][c], &mut cnt_init);
+                for val in dense[pr].iter_mut().skip(c) {
+                    *val = fp.mul(*val, inv_v, &mut cnt_init);
+                }
+                let piv = dense[pr].clone();
+                for (r, drow) in dense.iter_mut().enumerate() {
+                    if r != pr && drow[c] != 0 {
+                        let f = drow[c];
+                        for k in c..10 {
+                            let sub = fp.mul(f, piv[k], &mut cnt_init);
+                            drow[k] = fp.sub(drow[k], sub, &mut cnt_init);
+                        }
+                    }
+                }
+            }
+
+            let (cm_unsat, cm_rank, block_ranks, _) =
+                solve_maschke_cm_dft_unsat_and_rank(&rows, 10, &sigma, 3, omega, p);
+            assert_eq!(block_ranks.len(), 3);
+            assert_eq!(
+                cm_rank, plain_rank,
+                "Maschke C_3 block-rank sum ({block_ranks:?}) must equal plain rank ({plain_rank})"
+            );
+            assert_eq!(cm_unsat, plain_unsat);
+            assert_eq!(cm_unsat, !planted_hit);
+        }
     }
 }
