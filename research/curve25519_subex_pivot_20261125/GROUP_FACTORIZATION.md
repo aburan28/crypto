@@ -352,6 +352,25 @@ the retained ordered port vector. Creation-precision lifting is therefore a
 separate semantic premise, covered by its own native mutation controls.
 `[pcc:unverified]`
 
+`PacketChildTableSemantics.lean` now refines that opaque factor at the
+conditional-fixture boundary. `RetainedTensorData` gives each group a finite
+family of retained vertices, assigns a joint port type and entry table to each
+vertex, and equates the dependent sum of vertex ports with the complete typed
+incidence fiber. `retainedOldTerm` is definitionally the product of the vertex
+entries after restricting the group assignment along that equivalence. The
+conditional fixture now carries a joint native artifact containing its packet
+bundle, source endpoint topology, six canonical callback-free unary
+`PredicateProgram` encodings, their nonconstant `[0,1]` truth tables at
+creation precision three, and the independently replayed coordinate lifts to
+precision five. A separate native parser evaluates every Boolean-program
+assignment, while `RetainedTensorArtifact.lean` checks the exact canonical
+bytes, program offsets/results and the 945-field joint witness before
+constructing the concrete retained data used by the theorem; no retained-data
+parameter remains. The same program passes a forced packet-recursion control.
+Arithmetic program opcodes, packet/equality sources and arbitrary recursive
+history import are the next exact boundary.
+`[pcc:unverified]`
+
 This closes the abstract finite rearrangement skeleton of C1 items 1–3. What
 remains is an independent or kernel-checked refinement showing that every
 relevant Rust object and loop implements its inputs, plus the scalar mode

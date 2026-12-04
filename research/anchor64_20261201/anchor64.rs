@@ -1203,7 +1203,7 @@ fn descend_many(
         let a = (splitmix64(state) % (n - 1)) + 1;
         let b = (splitmix64(state) % (n - 1)) + 1;
         let ag = curve.scalar_mul(a, g)?;
-        let bq = curve.scalar_mul(b, q)?;
+        let bq = q.clone(); let b = 1; // r103: b=1 -> R0 = a*G + Q, drops one affine scalar_mul per walk start (r102 priced 2 mults at ~13 ms)
         let r = curve.add(ag, bq)?;
         Some(W { a, b, cur: curve.jac_from_affine(r), steps: 0 })
     };
@@ -1215,41 +1215,87 @@ fn descend_many(
     let mut av: Vec<u64> = Vec::with_capacity(nq);
     let mut idx: Vec<usize> = Vec::with_capacity(nq);
     let mut zs: Vec<u64> = Vec::with_capacity(nq);
+    let mut keys: Vec<u64> = Vec::with_capacity(nq);
     while remaining > 0 {
         pts.clear();
         av.clear();
         idx.clear();
+        zs.clear();
         for (k, w) in walks.iter_mut().enumerate() {
             if out[k].is_some() {
                 continue;
             }
             let Some(w) = w.as_mut() else { continue };
+            // r78: affine walk. cur.z stays at the Montgomery one set by mk(); the +G step
+            // is applied after one batched inversion of d = x_G - x_cur (no Jacobian add,
+            // no z-normalisation). d == 0 means cur = +-G: re-seed instead of stepping.
+            let d = fp.sub(g.x, w.cur.x);
+            if d == 0 {
+                if let Some(nw) = mk(&mut state, qs[k]) { *w = nw; restarts += 1; }
+                continue;
+            }
             pts.push(w.cur);
             av.push(w.a);
             idx.push(k);
+            zs.push(d);
             w.steps += 1;
-            match curve.jac_add_affine(w.cur, g) {
-                Some(nx) => {
-                    w.cur = nx;
-                    w.a = if w.a + 1 == n { 0 } else { w.a + 1 };
-                }
-                None => {
-                    if let Some(nw) = mk(&mut state, qs[k]) { *w = nw; restarts += 1; }
-                }
-            }
         }
         if pts.is_empty() {
             break;
         }
         trials += pts.len() as u64;
-        zs.clear();
-        zs.extend(pts.iter().map(|p| p.z));
-        fp.batch_inv(&mut zs);
+        // r83: 8-lane interleaved batch inversion. The prefix and back-substitution passes
+        // of batch_inv are one dependent Montgomery mul per element; splitting the block
+        // into eight independent chains lets the out-of-order core overlap them.
+        {
+            const L: usize = 32; // r85: bracket lane count (r83 used 8, r84 used 16)
+            let m = zs.len();
+            if m < 2 * L {
+                fp.batch_inv(&mut zs);
+            } else {
+                let mut pre = vec![0u64; m];
+                let mut acc = [0u64; L];
+                for k in 0..L {
+                    acc[k] = zs[k];
+                    pre[k] = zs[k];
+                }
+                for j in L..m {
+                    let k = j % L;
+                    acc[k] = fp.mul(acc[k], zs[j]);
+                    pre[j] = acc[k];
+                }
+                let mut inv: Vec<u64> = acc.to_vec();
+                fp.batch_inv(&mut inv);
+                for j in (L..m).rev() {
+                    let k = j % L;
+                    let zj = zs[j];
+                    zs[j] = fp.mul(inv[k], pre[j - L]);
+                    inv[k] = fp.mul(inv[k], zj);
+                }
+                for k in 0..L {
+                    zs[k] = inv[k];
+                }
+            }
+        }
+        // r80: two-pass probe. Pass 1 does the affine +G step and computes every probe key
+        // with no table traffic; pass 2 is a short loop of independent table probes in the
+        // original order, so the out-of-order window holds more cache misses in flight.
+        keys.clear();
         for (j, p) in pts.iter().enumerate() {
-            let zi = zs[j];
-            let zi2 = fp.mul(zi, zi);
-            let xa = fp.mul(p.x, zi2);
-            let key = if graph.key_mont { xa } else { fp.from_mont(xa) };
+            let w = walks[idx[j]].as_mut().expect("live walk");
+            let lam = fp.mul(fp.sub(g.y, p.y), zs[j]);
+            let x3 = fp.sub(fp.sub(fp.mul(lam, lam), p.x), g.x);
+            let y3n = fp.sub(fp.mul(lam, fp.sub(p.x, x3)), p.y);
+            w.cur.x = x3;
+            w.cur.y = y3n;
+            w.a = if w.a + 1 == n { 0 } else { w.a + 1 };
+            keys.push(if graph.key_mont { p.x } else { fp.from_mont(p.x) });
+        }
+        for (j, p) in pts.iter().enumerate() {
+            // z is the Montgomery one, so the hit-path y normalisation below is the identity.
+            let zi = p.z;
+            let zi2 = p.z;
+            let key = keys[j];
             let (i, jj, y3) = match graph.table_wide.as_ref() {
                 Some(w) => match w.get(&key) {
                     Some(&(wi, wj, wy)) => (wi, wj, wy),
