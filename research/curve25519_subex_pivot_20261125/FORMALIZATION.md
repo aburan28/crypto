@@ -736,24 +736,28 @@ is definitionally their product on the restricted port assignments, so no
 equality to an opaque tensor semantic function is assumed.
 `[pcc:unverified]`
 
-The new native `retained_tensor_certificate` closes that boundary for the
-conditional fixture. It rechecks the factorization and packing certificates,
-reconstructs all row/column parent ports in source order, checks complete
-little-endian truth tables at each source creation precision, and recomputes
-the coordinate lift into the current ring. The conditional source contains
-six unary tensors, twelve values, and 48 degree-four coordinates; every value
-is the source-ring one, and source-canonicality, lifted-coordinate, and source
-topology mutations fail. A joint projection binds the previously checked
-463-field packet bundle to a 160-field retained suffix. The Lean importer
-checks its exact lengths, table offsets, endpoint permutation, source
-canonicality, and source/lift coordinate equality, then constructs
+The native `retained_tensor_certificate` now closes that boundary for the
+conditional fixture without an opaque callback. It rechecks the factorization
+and packing certificates, reconstructs all row/column parent ports in source
+order, independently parses deterministic `PredicateProgram` bytes for the
+Boolean constant/not/and/or subset, checks shape plus one-use port coverage,
+and evaluates every little-endian assignment before recomputing the coordinate
+lift. The six unary source tensors are canonical programs for `port = true`;
+their twelve values alternate zero and one by mask and comprise 48 degree-four
+coordinates. Program-port, in-range program/value, source-canonicality,
+lifted-coordinate, and source-topology mutations fail. The same callback-free
+program also runs through the forced packet-recursion control. A joint
+projection binds the previously checked 463-field packet bundle to a 479-field
+schema-2 retained suffix containing 306 program bytes. The 945-field Lean
+importer checks exact lengths, program/table offsets, the canonical unary
+program bytes and results, endpoint permutation, source canonicality, and
+source/lift coordinate equality, then constructs
 `conditionalRetainedTensorData` internally. The specialized child-family
 theorem therefore has neither coordinate-adapter nor retained-data premises.
-No trusted tensor equality is introduced: the serialized source values are
-producer-evaluated observations, while the independent verifier cannot
-reconstruct an arbitrary predicate callback. Extending that callback
-refinement and artifact construction to arbitrary recursive histories remains
-open, as do history refinement and the external contraction theorem.
+No trusted tensor equality is introduced. Extending the parser/formal semantics
+to the arithmetic program opcodes, packet/equality source tensors, and
+arbitrary recursive histories remains open, as do history refinement and the
+external contraction theorem.
 `[pcc:unverified]`
 
 The scalar half of that link now has a typed native witness. The standalone
