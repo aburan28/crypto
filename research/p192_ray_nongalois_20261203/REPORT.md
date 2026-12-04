@@ -468,6 +468,69 @@ suitable `p` is a natural conjecture; the `k = 1, 2, 3` evidence above
 supports it, and no non-torus total selector is known.
 [pcc:unverified]
 
+### Census accounting and the single F_21 gap
+
+Matching the 11 `(Gamma, gamma)` census structures of control C8 against
+the torus families closes all but one:
+
+| census structure | family | condition |
+|---|---|---|
+| `(3, S_3, C_3)` | `T_1` Kummer, `n = 3` | `ord_3(p) = 2` |
+| `(5, D_10, C_5)`, `(5, F_20, C_5)` | `T_1`, `n = 5` | `ord_5(p) in {2, 4}` |
+| `(7, D_14, C_7)`, `(7, F_21, C_7)`, `(7, F_42, C_7)` | `T_1`, `n = 7` | `ord_7(p) in {2, 3, 6}` |
+| `(5, F_20, D_10)`, `(7, F_42, D_14)` | `T_2` Dickson | `gcd(n, p+1) = 1` |
+| `(4, A_4, V_4)`, `(4, S_4, V_4)` | `T_3` A_4 twist | `gcd(2, p^2+p+1) = 1` |
+| **`(7, F_42, F_21)`** | **gap** | — |
+
+So the torus conjecture reduces to the single structure `(F_42, F_21)`:
+a degree-7 cover with **non-abelian geometric monodromy** `F_21 = C_7 x| C_3`
+(the `C_3 = <2> in (Z/7)^x` acting on the septic letters), arithmetic
+`F_42`, whose total coset is the `a in {3,5,6}` affine elements — each with
+exactly one fixed point. On P-192 the Frobenius `a`-part is `p = 5 mod 7`,
+which lies in that coset: **if constructible over F_p, it is a total
+selector on P-192**. [pcc:unverified]
+
+**Gap analysis.** A geometric `F_21`-closure is a cyclic cubic `M/E`
+together with a septic `z^7 = h`, `h in M`, such that the cubic generator
+`tau` acts on the septic structure by `tau(z) ~ z^2`; the cocycle
+conditions are `[tau(h)] = 2[h]` in the 7th-power class group of `M` plus a
+norm condition, and the descent obstruction lives in `H^2(C_3, mu_7)`,
+which is **trivial** because `gcd(3, 7) = 1` makes the norm `xi |-> xi^3`
+surjective on `mu_7` — no cohomological obstruction of the kind that
+genuinely blocks other twist patterns. The `2`-eigencomponent of the
+7th-power class group of `M` under `C_3` is generically nonzero, so the
+function-field construction over `Fpbar` should go through; realizing it
+over `F_p` with the Frobenius in the `a in {3,5,6}` coset is the remaining
+constructibility step. The natural arithmetic home is the degree-6 torus:
+`ord_7(p) = 6` iff `7 | phi_6(p) = p^2 - p + 1` (true on P-192, where
+`p^2 - p + 1 = 0 (mod 7)`), and the `C_3` acting on `mu_7` as `<2>`
+corresponds to the subextension `F_{p^6}/F_{p^2}`. If the construction
+lands there, the torus conjecture stands in the extended form "all census
+structures are torus power maps or torus composites"; if it produces a
+genuinely non-torus total selector, it is a new family. This is the named
+open gate. [pcc:unverified]
+
+### Torus-valued h: the remaining T_2/T_3 subfamilies
+
+The screens above used `F_p`-valued `h` (Dickson) and the `n = 2` case
+(A_4). The **torus-valued ratio** subfamilies are screened in
+`torus_family_screen.py` (frozen in TORUS_FAMILY_RESULTS.json):
+
+- `T_2`: `c = i in F_{p^2}` (`i^2 = -1`), `h = (x-i)/(x+i)` (norm one,
+  telescoping), `z* = h^{n^{-1} mod (p+1)}` on the norm-one torus,
+  observable `Tr(z*) = z* + z*^p`, for `n in {7, 11, 13, 19}` (all coprime
+  to `p+1`). This is the `(F_21, C_7)`-type structure with torus-valued
+  `h`; the twisted Frobenius acts on the letters by `j |-> -p j`.
+- `T_3`: the A_4 ratio `h = (x-c)/(x-c^p)` with general `n in {7, 11, 13}`
+  (coprime to `p^2+p+1`), `z* = h^{n^{-1} mod (p^2+p+1)}`,
+  observable `Tr(z*)` (n = 2 was the A_4 round).
+
+At all 16 marks and every `n`: `N(h(P)) = 1`, `z*^n = h(P)`, `N(z*) = 1`
+(16/16 each). Screen `chi_p(Tr(z*) - c_0)`, `c_0 in {0,1,2,x(G)}`: 28 rows,
+**no exact row** (best 13/16 at `T_2, n=7, c_0=1`, first mismatch `d=7`);
+seeded 256-point panels 123–131 of 256 — compatible with unbiased features.
+[pcc:unverified]
+
 **Derangement census (context for partial selectors).** For all 460
 transitive groups of degrees 2 through 12 (301 at degree 12), the derangement
 fraction is at least `1/d` (empirical; equality is common) and at least
@@ -493,11 +556,14 @@ default type face the confinement gate above. [pcc:unverified]
    covered. The toy exactness artifact (16/16 at `F_11`, order 17,
    c-dependent) shows exactness is reachable in this family at small scale
    and therefore worth a bias search at structured parameters.
-3. **The torus conjecture.** The `k = 1, 2, 3` torus families realize the
-   cyclic, dihedral, and `V_4`-in-`A_4` census structures. Whether all 21
-   census total-coset structures at degree `<= 7` arise as torus power maps
-   (possibly on `T_k` with `k > 3`, or composites) for suitable `p` is open;
-   no non-torus total selector is known.
+3. **The F_21 gate (reduced torus conjecture).** The census accounting
+   above reduces the torus conjecture to the single `(F_42, F_21)`
+   structure; its coset is total on P-192 if constructible, the
+   cohomological obstruction vanishes (`H^2(C_3, mu_7) = 0`), and the
+   natural arithmetic home is the degree-6 torus (`7 | p^2-p+1` on P-192).
+   Constructing it (or proving non-realizability over `F_p`) is the open
+   gate; a positive construction that is not a torus composite would be a
+   genuinely new total-selector family.
 4. **Confinement.** A cover whose failure set is confined to one doubling
    cycle (one sign class) yields an exact default-selector evaluator; no
    candidate is known, and the canonical `n | (p-1)` families fail it at
@@ -519,16 +585,17 @@ python3 twisted_kummer_screen.py > TWISTED_KUMMER_RESULTS.json
 sage toy_controls.sage             # writes TOY_CONTROLS_RESULTS.json
 python3 a4_selector_screen.py      # writes A4_SELECTOR_RESULTS.json
 python3 chebyshev_torus_screen.py  # writes CHEBYSHEV_TORUS_RESULTS.json
+python3 torus_family_screen.py     # writes TORUS_FAMILY_RESULTS.json
 ```
 
 `twisted_kummer_screen.py` needs python3 >= 3.8 and sympy; it is
 deterministic (seed 20261203 for the panels). `toy_controls.sage` needs Sage
 with the transitive-groups database (GAP). `a4_selector_screen.py` and
 `chebyshev_torus_screen.py` are pure python3 (no dependencies) and
-deterministic (seed 20261203 for the panels). All four completed on this
+deterministic (seed 20261203 for the panels). All five completed on this
 host (2026-12-03): the twisted-Kummer screen in 16 s, the Sage controls in
-13 s, the A_4 selector script in 15 s, the Dickson/torus script in 19 s
-wall. Hashes are recorded in `RESULTS_HASHES.txt`. The scalar `d` appears
+13 s, the A_4 selector script in 15 s, the Dickson/torus script in 19 s,
+the torus-valued-h script in 13 s wall. Hashes are recorded in `RESULTS_HASHES.txt`. The scalar `d` appears
 only in the verification labels; every evaluator receives point coordinates
 only. [pcc:unverified]
 
