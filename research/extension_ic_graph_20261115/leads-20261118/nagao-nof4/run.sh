@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# nagao-nof4 runner (DRAFT, not frozen; PROTOCOL.md). Arms A (unpruned), B (F4_PRUNE=3 with the span
+# nagao-nof4 runner (frozen; PROTOCOL.md). Arms A (unpruned), B (F4_PRUNE=3 with the span
 # check) and C (back-substitution skip only) on the same binary, counted (HOOKS=1) on every target, a
 # shadow subset, and a HOOKS=0 wall A/A + A/B section. Every output is [pcc:unverified].
 # Usage: S1=<l1c1-cost run-1 scratch> SL=<ladder run scratch> S=<empty scratch> [LOCK=<heavy lock>] bash run.sh

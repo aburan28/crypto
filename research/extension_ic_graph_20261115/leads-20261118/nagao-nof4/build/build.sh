@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# nagao-nof4 build (DRAFT, not frozen; PROTOCOL.md section 3). The l1c1-cost frozen tree, assembled from
+# nagao-nof4 build (frozen; PROTOCOL.md section 3). The l1c1-cost frozen tree, assembled from
 # commits by the committed l1-steps-2-3 tooling and the l1c1-cost overlay (no scratch tree), then the
 # nine nagao-nof4 patches on src/cryptanalysis/f4_fp.rs only, then three builds, one job at a time:
 #   OUT/nof4_counted  counted linear stage (--features counted): counted arms A, B, C (HOOKS=1)

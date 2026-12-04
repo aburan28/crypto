@@ -1,6 +1,6 @@
-# nagao-nof4: the pruned F4 replay with a per-replay span check (DRAFT protocol)
+# nagao-nof4: the pruned F4 replay with a per-replay span check (frozen protocol; primary arm C)
 
-Lane `nagao-nof4`, 2026-12-04. **Draft, not frozen.** The commit that first adds `SOURCES.sha256` at this
+Lane `nagao-nof4`, 2026-12-04. **Frozen.** The commit that first adds `SOURCES.sha256` at this
 path freezes the protocol. The coordinator generates `SOURCES.sha256` at the freeze, before any measured data.
 Every number in this file is [pcc:unverified]. The development record is `dev/README.md`, and the red-team
 review is `dev/REDTEAM.md` (findings F1 to F10).
@@ -32,9 +32,10 @@ review is `dev/REDTEAM.md` (findings F1 to F10).
   - End to end at p1009, arm C is about 0.98 to 0.99 with either cited descent share (section 7).
   - The verdict comes from the rule, not from this prediction.
 
-**Freezing as drafted preregisters a predicted negative primary.** The coordinator should decide whether to
-freeze this design, or to make arm C the primary arm and keep arm B as the negative control of the span
-check.
+**Coordinator decision at freeze (2026-12-04).** Arm C is the primary arm, because it is the only part of the
+pruning that is exact without a certificate. Arm B is kept as the negative control of the span check: it
+measures what the sound certificate costs. The dev numbers above came from t0000–t0002 and t0000–t0011,
+none of which is in this run's target set.
 
 ### Sources checked
 
@@ -203,7 +204,7 @@ counts.
 - **Pairing and bootstrap.** Paired by target. A stratified bootstrap resamples targets within six strata:
   heldout-1009, fresh-1009 and ladder-383/661/1009/1511. It uses 20,000 resamples and seed 20261204. Output
   schema `nagao-nof4.analysis/v1`, tagged `"pcc": "unverified"`.
-- **Primary: `R_nagao_B`** = Σ nagao(B) / Σ nagao(A) over all 236 targets. The rule, as in lacscale:
+- **Primary: `R_nagao_C`** = Σ nagao(C) / Σ nagao(A) over all 236 targets. The rule, as in lacscale:
   - MATERIAL-REDUCTION if U < 0.8;
   - else REDUCES if U < 1.0;
   - else INCREASES if L > 1.0;
@@ -211,7 +212,7 @@ counts.
 
   Here L and U are the 95% bootstrap limits.
 - **Secondary.**
-  - `R_descent_window_B`, `R_nagao_C` and `R_descent_window_C`, each with the same rule, pooled and per
+  - `R_descent_window_C`, `R_nagao_B` and `R_descent_window_B`, each with the same rule, pooled and per
     stratum.
   - `R_total` per stratum: front from each statedir's `pipeline.summary.json` plus the window.
   - Counted CPU ratios, indicative only.
@@ -236,7 +237,12 @@ counts.
 All of these are [pcc:unverified] and discarded.
 
 - **Freeze-candidate build.** `build/build.sh` with a reused cargo target took 2 min 22 s. It produced
-  `f4_fp.rs` `b924f53a…`, `nof4_counted` `f9fa6732…` and `nof4_wall` `cc98ff1f…`.
+  `f4_fp.rs` `b924f53a…`, `nof4_counted` `f9fa6732…` and `nof4_wall` `cc98ff1f…`. With the ladder build
+  added it also produced `l1c1_cost_ladder.rs` `3ea153ed…` and `nof4_counted_ladder` `8f53edaf…`.
+- **Smoke of `run.sh`.** A reduced copy (t0012–t0013, one fresh target, ladder index 0 at each prime, wall
+  2 targets × 2 rounds, sources check bypassed) ran end to end in about 6 min, build included. Every gate
+  passed and `analyze.py` ran. The numbers are in `dev/README.md` section 7.4. The first smoke stopped at
+  ladder p383 because the frozen driver refuses p ≠ 1009, which is why `nof4_counted_ladder` exists.
 - **t0000–t0002 on that build.**
   - Arm A's counted det is byte-identical to the frozen det.
   - B and C differ from A only in `counted`, and their basis hashes are equal to A's.

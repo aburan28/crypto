@@ -266,7 +266,33 @@ Pruning and checks:
 
 ### 7.4 Smoke of the draft `run.sh`
 
-SMOKE_PLACEHOLDER
+A reduced copy of `run.sh` was run in scratch. It differs only in its sizes: held-out t0012–t0013, one
+fresh target (pool of 4), ladder index 0 at each prime, shadow on the first of each, and wall on 2 targets
+× 2 rounds. The `SOURCES.sha256` check was bypassed, since that file is generated at freeze.
+
+- **First attempt.** It stopped at ladder p383: the frozen l1c1-cost driver refuses every p other than
+  1009. `build/build.sh` now also builds `nof4_counted_ladder` through `../ladder/build/patch_ladder.py`
+  (`8f53edaf…`), and `run.sh` uses it for ladder rows only.
+- **Second attempt.** It ran end to end in about 6 min, build included. Custody, the counted gates (REPRO
+  on the held-out targets, IDENT, HASH, REDO, mask), the shadow gates and the wall det gates all passed.
+  - 7 targets, 3,960 replays, 3,915 of them pruned, 21 rank redos, 0 span-check redos.
+  - Shadow: on all 6 shadowed targets every pruned replay's hash equals the unpruned replay's.
+  - 29,888 counted span checks, with a union bound of 6.1·10⁻¹⁴.
+- **Ratios** (7 targets; the CIs are not meaningful at this size):
+
+| Metric | Point |
+|---|---:|
+| R_nagao_B | 1.0245 |
+| R_descent_window_B | 1.0192 |
+| R_nagao_C | 0.9432 |
+| R_descent_window_C | 0.9556 |
+| R_e2e, compose, held-out, B / C | 1.0017 / 0.9960 |
+| descent share of A, compose, held-out | 0.1125 |
+
+- **Wall.** The A/A ratio was 0.955 with CI [0.927, 1.014] on 2 targets, so the gate reported NOISE and
+  B and C are NOT-RESOLVED, as designed.
+
+All of these are [pcc:unverified] and discarded; the frozen run decides.
 
 ## Files
 

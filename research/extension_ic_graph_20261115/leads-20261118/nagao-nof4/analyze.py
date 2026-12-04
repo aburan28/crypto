@@ -1,4 +1,4 @@
-"""nagao-nof4 analysis (DRAFT, not frozen; PROTOCOL.md section 7). Every output is [pcc:unverified].
+"""nagao-nof4 analysis (frozen; PROTOCOL.md section 7). Every output is [pcc:unverified].
 Arms A (unpruned), B (F4_PRUNE=3 + span check, k=6) and C (back-substitution skip only), paired by target.
 Usage: python3 -I analyze.py RESULTS_TSV WALL_TSV COMPOSE_PER_TARGET_JSON OUT_JSON"""
 import json, math, random, sys
@@ -105,8 +105,8 @@ for name in ("B", "C"):
     lo, hi = wall[f"R_wall_{name}"]["ci95"]
     wall[f"verdict_{name}"] = (verdict(lo, hi) + " (indicative)") if wall["aa_gate"] == "PASS" else "NOT-RESOLVED (A/A noise)"
 
-json.dump({"schema": "nagao-nof4.analysis/v1", "pcc": "unverified", "primary": "R_nagao_B", "bootstrap_seed": SEED,
-           "resamples": NB, "k": K, "verdict": est["R_nagao_B"]["verdict"], "estimates": est, "e2e": e2e,
+json.dump({"schema": "nagao-nof4.analysis/v1", "pcc": "unverified", "primary": "R_nagao_C", "bootstrap_seed": SEED,
+           "resamples": NB, "k": K, "verdict": est["R_nagao_C"]["verdict"], "estimates": est, "e2e": e2e,
            "distance_to_rho": dist, "span_check": span, "wall": wall,
            "f5_block_wiedemann": "unresolved, not negative (REDTEAM F5); not measured here"}, open(OUT, "w"), indent=1)
-print(est["R_nagao_B"]["verdict"], est["R_nagao_C"]["verdict"])
+print(est["R_nagao_C"]["verdict"], est["R_nagao_B"]["verdict"])
