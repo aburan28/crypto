@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Implement a cold table-free supersingular-isogeny map/label toy check on a frozen eligible prime with independent exhaustive replay and charged setup, without claiming a PDP relation oracle (Codex, started 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722). [pcc:unverified]
+
 - [x] Derive a cold implicit supersingular-isogeny map and leaf-label construction on eligible primes, with complete conditional costs and remaining PDP solver/rank gaps (Codex, completed 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; expected polylog cold map/label cost conditional on a known cyclic 2-Sylow of `p+1`, no implementation or PDP oracle/rank proof). [pcc:unverified]
 
 - [x] Audit the no-preprocessing cost of PKM's auxiliary-isogeny map against the split PDP projective chain and record the exact remaining relation-runtime and rank obligations (Codex, completed 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; ordinary auxiliary search is charged, special supersingular cases avoid search but current map/base still enumerate 2^t elements, no cold oracle bound or rank proof). [pcc:unverified]
