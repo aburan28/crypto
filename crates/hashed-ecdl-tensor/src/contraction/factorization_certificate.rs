@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::admission::dimensions::{audit_node_dimensions, NodeDimensions};
+use crate::canonical::PredicateProgram;
 use crate::child_provenance_certificate::{
     family_description_envelope as child_family_description_envelope,
     verify as verify_child_provenance, verify_family as verify_child_family,
@@ -21,7 +22,7 @@ use crate::factorization_certificate::{
     CauchyFactorWitness, CauchySourceWitness, Certificate, CertifiedElement, CertifiedMode,
     EntryTable, RingMultiplicationWitness, SourceDimensionWitness, SCHEMA,
 };
-use crate::network::FnPredicate;
+use crate::network::{FnPredicate, PredicateTag};
 use crate::node_refinement_certificate::{
     history_shrink_bundle_projection, history_shrink_projection, verify as verify_node_refinement,
     verify_history_shrink_projection, verify_strict as verify_strict_node_refinement,
@@ -154,6 +155,20 @@ fn true_predicate(arity: usize) -> Arc<Tensor> {
     Arc::new(Tensor {
         creation_precision: 3,
         kind: TensorKind::Boolean(Arc::new(FnPredicate::new(arity, |_, _| Ok(true)))),
+    })
+}
+
+fn programmed_true_bit_predicate() -> Arc<Tensor> {
+    Arc::new(Tensor {
+        creation_precision: 3,
+        kind: TensorKind::Boolean(Arc::new(FnPredicate::programmed(
+            1,
+            PredicateTag::new(
+                "control.unary-constant-relation",
+                vec![("value".into(), "1".into())],
+            ),
+            PredicateProgram::unary_constant_relation(true),
+        ))),
     })
 }
 
@@ -366,6 +381,14 @@ fn retained_tensor_certificate(
     ] {
         for (vertex, tensor_vertex) in vertices.iter().enumerate() {
             let arity = tensor_vertex.edges.len();
+            let TensorKind::Boolean(predicate) = &tensor_vertex.tensor.kind else {
+                panic!("retained certificate source is not Boolean")
+            };
+            let predicate_program = predicate
+                .canonical_program()
+                .expect("retained certificate source lacks canonical program")
+                .to_bytes()
+                .unwrap();
             let value_count = 1usize.checked_shl(u32::try_from(arity).unwrap()).unwrap();
             let source_ring = current_ring
                 .at_precision(tensor_vertex.tensor.creation_precision, meter)
@@ -388,6 +411,7 @@ fn retained_tensor_certificate(
                 source: OldTensorSource { side, vertex },
                 arity,
                 creation_precision: tensor_vertex.tensor.creation_precision,
+                predicate_program,
                 source_values,
                 lifted_values,
             });
@@ -934,7 +958,7 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
     };
     let conditional_vertices: Vec<_> = (0..3)
         .map(|edge| TensorVertex {
-            tensor: true_predicate(1),
+            tensor: programmed_true_bit_predicate(),
             edges: vec![edge],
         })
         .collect();
@@ -1004,17 +1028,21 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
     assert_eq!(retained_summary.tables, 6);
     assert_eq!(retained_summary.values, 12);
     assert_eq!(retained_summary.coordinates, 48);
-    assert!(retained_certificate
-        .tables
-        .iter()
-        .flat_map(|table| &table.source_values)
-        .all(|value| value
-            == &[
-                BigUint::one(),
-                BigUint::zero(),
-                BigUint::zero(),
-                BigUint::zero()
-            ]));
+    assert_eq!(retained_summary.program_bytes, 306);
+    for table in &retained_certificate.tables {
+        assert_eq!(
+            table.source_values,
+            vec![
+                vec![BigUint::zero(); 4],
+                vec![
+                    BigUint::one(),
+                    BigUint::zero(),
+                    BigUint::zero(),
+                    BigUint::zero()
+                ]
+            ]
+        );
+    }
     let mut bad_retained_source = retained_certificate.clone();
     bad_retained_source.tables[0].source_values[0][0] =
         BigUint::one() << bad_retained_source.tables[0].creation_precision;
@@ -1039,6 +1067,30 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
         )
         .unwrap_err(),
         "retained entry coordinate lift"
+    );
+    let mut bad_retained_program = retained_certificate.clone();
+    bad_retained_program.tables[0].predicate_program[25] = 1;
+    assert_eq!(
+        verify_retained_tensor(
+            &conditional_provenance,
+            &conditional_certificate,
+            &bad_retained_program,
+            &mut meter,
+        )
+        .unwrap_err(),
+        "retained entry predicate program port map"
+    );
+    let mut bad_retained_program_value = retained_certificate.clone();
+    bad_retained_program_value.tables[0].source_values[0][0] = BigUint::one();
+    assert_eq!(
+        verify_retained_tensor(
+            &conditional_provenance,
+            &conditional_certificate,
+            &bad_retained_program_value,
+            &mut meter,
+        )
+        .unwrap_err(),
+        "retained entry predicate program value"
     );
     let mut bad_retained_topology = retained_certificate.clone();
     bad_retained_topology.tables[0].source.side = ParentSide::Column;
@@ -1440,13 +1492,13 @@ native conditional three-edge fixture. -/\ndef conditionalPacketBundleWitnessNum
         &mut meter,
     )
     .unwrap();
-    assert_eq!(retained_projection.len(), 160);
+    assert_eq!(retained_projection.len(), 479);
     let mut retained_bundle =
         Vec::with_capacity(3 + polynomial_bundle.len() + retained_projection.len());
     retained_bundle.extend([1, polynomial_bundle.len(), retained_projection.len()]);
     retained_bundle.extend_from_slice(&polynomial_bundle);
     retained_bundle.extend_from_slice(&retained_projection);
-    assert_eq!(retained_bundle.len(), 626);
+    assert_eq!(retained_bundle.len(), 945);
     let retained_bundle_fixture = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../research/curve25519_subex_pivot_20261125/",
