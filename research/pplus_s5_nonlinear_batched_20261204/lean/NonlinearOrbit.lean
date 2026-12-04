@@ -34,6 +34,16 @@ theorem exactComponentCountBoundary :
       2 * 183633490 - 366868738 = 398242 := by
   decide
 
+/-- After charging both Horner translations to `D₂(x) = x² - 2`, the ordinary
+coordinate parity circuit beats the strongest ordinary paired construction;
+avoiding Laurent expansion saves more than a factor 48 in this component. -/
+theorem dicksonBasisCountBoundary :
+    3815898 < 7449234 ∧
+      7449234 < 2 * 3815898 ∧
+      48 * 3815898 < 183633490 ∧
+      183633490 < 49 * 3815898 := by
+  decide
+
 /-- A materialized tensor recurrence with asymptotic factor sixteen cannot
 satisfy the protocol's strict factor-below-four admission condition. -/
 theorem stateFactorSixteenFailsAdmission : ¬ (16 : Nat) < 4 := by
@@ -41,6 +51,7 @@ theorem stateFactorSixteenFailsAdmission : ¬ (16 : Nat) < 4 := by
 
 #print axioms parityNormIdentity
 #print axioms exactComponentCountBoundary
+#print axioms dicksonBasisCountBoundary
 #print axioms stateFactorSixteenFailsAdmission
 
 end PPlusS5NonlinearOrbit
