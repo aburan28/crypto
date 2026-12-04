@@ -36,8 +36,12 @@ grounding hbad with K := number of conditions), and Lemma C's
 combinatorial core (the coupling: on the coincidence-free event, the
 true and master token transcripts coincide — generic assignment fold,
 shared fresh-token sequence, `propext` only) are ALL FORMALIZED in
-core Lean 4 with zero dependencies (lean/, `lake build`); the only
-unformalized piece is the adaptive run-induction (`hsucc`); the
+core Lean 4 with zero dependencies (lean/, `lake build`); the adaptive
+run-induction itself is ALSO machine-checked (`lean/SimulatorRun.lean`:
+`run_coupling_model`, `propext` only — an adversary querying inside a
+coincidence-free list produces the same transcript against both
+processes), so the only unformalized piece of `hsucc` is its final
+probabilistic step (the `1/(N-1)` coin-space term); the
 B^2/N law validated empirically at N = 9007 by birthday_scaling.sage.
 
 Reproduction: `sage toy_simulator.sage` (4 s), `sage lambda_density.sage`
