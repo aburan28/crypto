@@ -50,11 +50,20 @@ pub enum Relation {
     /// bookkeeping of the exact identity `a1 b1 c2 - a2 b2 c1 = q p` adds
     /// only narrow ripple structure; this measures the wide gate skeleton.
     ThueSkel,
+    /// Constant-multiplier gate G_c: `z = c*y mod p`, X8 (delphi a1 Lemma A).
+    /// Generic constant c = (p-1)/3.
+    ConstMultRand,
+    /// G_c with c = 1 (reduction only).
+    ConstMultOne,
+    /// G_c with c = 2 (shift + reduction).
+    ConstMultTwo,
+    /// G_c with c = p-1, i.e. z = -y mod p, built as the canonical negation.
+    ConstMultNeg,
 }
 
 impl Relation {
     /// Every relation, in report order.
-    pub const ALL: [Relation; 9] = [
+    pub const ALL: [Relation; 13] = [
         Relation::GroupLawHash,
         Relation::GroupLawSmallX,
         Relation::SemaevS3SmallX,
@@ -64,6 +73,10 @@ impl Relation {
         Relation::ProductBH,
         Relation::ProductHH,
         Relation::ThueSkel,
+        Relation::ConstMultRand,
+        Relation::ConstMultOne,
+        Relation::ConstMultTwo,
+        Relation::ConstMultNeg,
     ];
 
     /// Stable name.
@@ -78,6 +91,10 @@ impl Relation {
             Self::ProductBH => "prod-bh",
             Self::ProductHH => "prod-hh",
             Self::ThueSkel => "thue-skel",
+            Self::ConstMultRand => "cm-rand",
+            Self::ConstMultOne => "cm-one",
+            Self::ConstMultTwo => "cm-two",
+            Self::ConstMultNeg => "cm-neg",
         }
     }
 
@@ -106,6 +123,7 @@ impl Relation {
         match self {
             Self::NeqWitness => width,
             Self::ProductBB | Self::ProductBH | Self::ProductHH | Self::ThueSkel => width,
+            Self::ConstMultRand | Self::ConstMultOne | Self::ConstMultTwo | Self::ConstMultNeg => width,
             _ => width.div_ceil(self.slots()),
         }
     }
@@ -366,6 +384,42 @@ pub fn thue_skeleton(width: usize, p: &BigUint, meter: &mut Meter) -> Result<Net
     encoder.finish(meter)
 }
 
+/// Constant-multiplier gate G_c (X8, delphi a1 Lemma A): terminals y, z
+/// (b bits each, marked interface), constraint `z = c*y mod p` under the
+/// encoder's canonical modular circuit (folded constant rows, free
+/// quotient witness, equality). `kind`: 0 = generic c = (p-1)/3,
+/// 1 = c = 1, 2 = c = 2, 3 = c = p-1 built as the canonical negation
+/// `z = 0 - y mod p`.
+pub fn const_mult(
+    width: usize,
+    p: &BigUint,
+    kind: u8,
+    multiplier: Multiplier,
+    meter: &mut Meter,
+) -> Result<Network> {
+    let mut encoder = Encoder::new();
+    encoder.set_multiplier(multiplier);
+    let y = encoder.input_word(width, meter)?;
+    let z = encoder.input_word(width, meter)?;
+    encoder.mark_interface(&y, meter)?;
+    encoder.mark_interface(&z, meter)?;
+    if kind == 3 {
+        let zero = Encoder::constant(width, &BigUint::zero())?;
+        let negated = encoder.modular_subtract(&zero, &y, p, meter)?;
+        encoder.assert_equal(&negated, &z, meter)?;
+    } else {
+        let c: BigUint = match kind {
+            0 => (p - 1u32) / 3u32,
+            1 => BigUint::one(),
+            _ => BigUint::from(2u32),
+        };
+        let c_word = Encoder::constant(width, &c)?;
+        let product = encoder.modular_multiply(&y, &c_word, p, meter)?;
+        encoder.assert_equal(&product, &z, meter)?;
+    }
+    encoder.finish(meter)
+}
+
 /// NEQ witness network, layout discarded.
 pub fn neq_witness(width: usize, meter: &mut Meter) -> Result<Network> {
     Ok(neq_witness_with_layout(width, meter)?.0)
@@ -416,6 +470,10 @@ pub fn build(
         Relation::ProductBH => product_witness(width, width.div_ceil(2), meter),
         Relation::ProductHH => product_witness(width.div_ceil(2), width.div_ceil(2), meter),
         Relation::ThueSkel => thue_skeleton(width, curve.modulus(), meter),
+        Relation::ConstMultRand => const_mult(width, curve.modulus(), 0, multiplier, meter),
+        Relation::ConstMultOne => const_mult(width, curve.modulus(), 1, multiplier, meter),
+        Relation::ConstMultTwo => const_mult(width, curve.modulus(), 2, multiplier, meter),
+        Relation::ConstMultNeg => const_mult(width, curve.modulus(), 3, multiplier, meter),
     }
 }
 

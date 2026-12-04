@@ -315,7 +315,7 @@ struct Options {
 }
 
 const USAGE: &str = "tensor-treewidth --bits B[,B...] [--out rows.json] \
-[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,neq-witness,prod-bb,prod-bh,prod-hh,thue-skel] \
+[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,neq-witness,prod-bb,prod-bh,prod-hh,thue-skel,cm-rand,cm-one,cm-two,cm-neg] \
 [--multipliers fourier,schoolbook] [--minfill-max-bits 24] [--minfill-max-arity 16] \
 [--restarts 1] [--validate-max-bits 12] [--seed 20261111] [--export-gr DIR]\n\
 tensor-treewidth --verify-td FILE.td --gr FILE.gr";
@@ -468,6 +468,10 @@ fn plant_target(
             | Relation::ProductBH
             | Relation::ProductHH
             | Relation::ThueSkel
+            | Relation::ConstMultRand
+            | Relation::ConstMultOne
+            | Relation::ConstMultTwo
+            | Relation::ConstMultNeg
     ) {
         // Pure combinatorial controls: the target plays no role.
         let k = 1 + rng.below(c.order - 1);
@@ -660,6 +664,30 @@ fn validate(
                     check(network, &feed(x, y, x * y), true, &mut v, meter);
                     check(network, &feed(x, y, x * y ^ 1), false, &mut v, meter);
                 }
+            }
+        }
+        Relation::ConstMultRand | Relation::ConstMultOne | Relation::ConstMultTwo | Relation::ConstMultNeg => {
+            let k: u64 = match relation {
+                Relation::ConstMultRand => (c.p - 1) / 3,
+                Relation::ConstMultOne => 1,
+                Relation::ConstMultTwo => 2,
+                _ => c.p - 1,
+            };
+            let feed = |y: u64, z: u64| {
+                let mut bits = relations::bits_of(&big(y), width);
+                bits.extend(relations::bits_of(&big(z), width));
+                bits
+            };
+            for _ in 0..2000 {
+                let y = rng.below(c.p);
+                let z = k * y % c.p;
+                check(network, &feed(y, z), true, &mut v, meter);
+                check(network, &feed(y, (z + 1) % c.p), false, &mut v, meter);
+            }
+            // Non-canonical inputs (y >= p) are rejected by the canonical check.
+            for _ in 0..200 {
+                let y = c.p + rng.below((1u64 << width) - c.p);
+                check(network, &feed(y, k * y % c.p), false, &mut v, meter);
             }
         }
         Relation::ThueSkel => {
