@@ -687,11 +687,10 @@ formal coefficient times outgoing-power expression. It does not yet prove
 `TableSemantics` from the
 conditional three-edge native certificate replay. Complete child
 tensors and the external contraction theorem are also not refined by these
-compact artifacts. The remaining gap is the code-to-model loop refinement
-generalizing the mixed-radix assignment and active-mode count loops from native
-`expected_entry` to this now-explicit evaluator and then to child
-tensors, rather than an unbound input array, finite rearrangement,
-child-interface, shift, cutoff, or geometric-series algebra.
+compact artifacts. The remaining local gap is the decoder/enumeration bridge
+from the executable natural-coordinate replay to the typed finite fibers of
+the now-explicit evaluator and then to child tensors, rather than an unbound
+input array, shift, cutoff, or geometric-series algebra.
 `[pcc:unverified]`
 
 The exact conditional fixture is now imported rather than described only by
@@ -701,6 +700,16 @@ as a valid joint bundle and computes its context as degree four, precision
 five, two packets, two modes, and eight weight entries. This binds native
 fixture custody and all existing shape/alignment checks, while deliberately
 leaving claimed-versus-replayed table values open. `[pcc:unverified]`
+
+`PacketTableCoordinateReplay.lean` reconstructs the complete imported finite
+control flow on natural coordinates: table fibers, sparse row and column
+lookup, selected weight sums, signed incoming coefficients, mixed-radix row
+assignments, multiplicity filtering, and outgoing mode powers. Its closed
+theorem kernel-computes that every claimed coordinate equals this replay for
+every table and mask. An explicit theorem must still transport that
+computation through power-basis decoding and identify the list enumerations
+with the typed finite sums and products in `artifactExpectedEntry`.
+`[pcc:unverified]`
 
 The scalar half of that link now has a typed native witness. The standalone
 verifier first reruns `Ring::new` and checks the serialized monic bit pattern

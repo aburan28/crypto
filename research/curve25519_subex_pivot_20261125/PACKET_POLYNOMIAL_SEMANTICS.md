@@ -70,9 +70,18 @@ two modes, and eight weight entries. This closes fixture custody and bundle
 shape/alignment; evaluating its tables remains the open semantic step.
 `[pcc:unverified]`
 
-The immediate next step is therefore narrower: generalize the coordinate loop,
-instantiate the imported bundle's actual row/column/mode fibers, and compare
-its claimed value coordinates on every canonical table/mask. `[pcc:unverified]`
+`PacketTableCoordinateReplay.lean` now performs that complete finite
+comparison. It derives the raw row, column, incoming-mode, and outgoing-mode
+fibers from the imported bundle; replays sparse lookups, mask-selected local
+terms, mixed-radix assignment products, exact multiplicity filtering, and
+outgoing powers; and kernel-computes equality with every claimed retained
+coordinate over every canonical table and mask. `[pcc:unverified]`
+
+The remaining local step is an explicit decoder/enumeration bridge from that
+natural-coordinate replay to the typed finite fibers in
+`artifactExpectedEntry`. The quotient-ring equality is intentionally not
+discharged by a trusted native evaluator or inferred from the Boolean result
+alone. `[pcc:unverified]`
 
 ## Sources checked
 

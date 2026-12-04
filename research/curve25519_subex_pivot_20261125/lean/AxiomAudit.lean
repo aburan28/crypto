@@ -19,7 +19,7 @@ import PacketTableKeyArtifact
 import PacketTableValueArtifact
 import PacketPolynomialDataArtifact
 import PacketPolynomialSemantics
-import PacketTableNativeReplay
+import PacketTableCoordinateReplay
 import ExtensionRingModel
 
 open Curve25519ParametricRefinement
@@ -42,6 +42,7 @@ open Curve25519PacketTableValueArtifact
 open Curve25519PacketPolynomialDataArtifact
 open Curve25519PacketPolynomialSemantics
 open Curve25519PacketTableNativeReplay
+open Curve25519PacketTableCoordinateReplay
 open Curve25519ExtensionRingModel
 
 #print axioms class_cap_of_scaled_variance
@@ -279,6 +280,7 @@ open Curve25519ExtensionRingModel
 #print axioms conditionalPacketBundle_parsed
 #print axioms conditionalPacketBundle_valid
 #print axioms conditionalPacketBundle_context
+#print axioms conditionalNaturalArtifactTableSemantics
 #print axioms complete_child_family_factorization
 #print axioms sum_regroup_by_fibers
 #print axioms product_pow_two_weight
