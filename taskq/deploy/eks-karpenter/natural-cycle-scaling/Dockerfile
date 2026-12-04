@@ -15,7 +15,7 @@ COPY bundle /opt/isolab/natural-cycle-scaling
 RUN install -m755 /opt/isolab/natural-cycle-scaling/natural-cycle-capture \
       /opt/isolab/natural-cycle-scaling/natural-cycle-analyze \
       /opt/isolab/natural-cycle-scaling/natural-cycle-verify-capture /usr/local/bin/ \
-    && chmod -R a-w /opt/isolab/natural-cycle-scaling \
+    && chmod -R a+rX,a-w /opt/isolab/natural-cycle-scaling \
     && chmod 555 /opt/isolab/natural-cycle-scaling/run
 ENV HOME=/work
 WORKDIR /work
