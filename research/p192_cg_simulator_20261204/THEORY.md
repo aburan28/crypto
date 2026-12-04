@@ -100,6 +100,10 @@ already subsumes the loop scan, since each moved handle paired with `Q`
 tests exactly one candidate. QED (sketch; the toy verifies the pair-law
 empirically). [pcc:unverified]
 
+(The full proof, handling adaptivity via the master-process coupling,
+is in PROOF.md; the companion `birthday_scaling.sage` validates the
+`B^2/N` law empirically at `N = 9007`.)
+
 ## 5. Consequences for the bridge lead
 
 - The simulation lemma **holds** in the natural charged model: free
