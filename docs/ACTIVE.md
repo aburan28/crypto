@@ -27,8 +27,9 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Cube-root goal 1: Nagao descent without F4. Characterize the 6-variable Weil system and its fixed trace; prototype a non-F4 exact solver (parametric elimination precomputed once per p, resultants, or a direct multiplication-matrix build) whose F_p solution set equals F4's on every residual; measure R_descent in dev (claude, started 2026-12-03, branch aburan28/charming-clarke-qfc2gp, PR #6716)
-- [ ] Cube-root goal 2: freeze and run the best non-F4 descent on the l1c1-cost targets with the identity gates (chain, rows, scalar), report E2E and the distance to rho
+- [x] Cube-root goal 1: Nagao descent without F4. Characterize the 6-variable Weil system and its fixed trace; prototype a non-F4 exact solver (parametric elimination precomputed once per p, resultants, or a direct multiplication-matrix build) whose F_p solution set equals F4's on every residual; measure R_descent in dev (claude, started 2026-12-03, branch aburan28/charming-clarke-qfc2gp, PR #6716)
+- [x] Cube-root goal 2: freeze and run the best non-F4 descent on the l1c1-cost targets with the identity gates (chain, rows, scalar), report E2E and the distance to rho — DONE: arm C (back-substitution skip) R_nagao 0.9446, R_descent_window 0.9574, REDUCES, identity-preserving; arm B (sound span-check pruning) a net loss; R_e2e_C 0.993; nagao-nof4/runs/, PR #6716. Follow-ups: Cube-root goal 2a
+- [ ] Cube-root goal 2a: nagao-nof4 open items — an isolated-host HOOKS=0 wall A/A + A/B (this run's A/A gate was NOISE), block Wiedemann count-only matrix-BM prototype (REDTEAM F5, unresolved), and the 6 of 236 targets that certified a live-row set other than the dev mask (claude, 2026-12-04, branch aburan28/charming-clarke-qfc2gp, PR #6716)
 - [ ] Cube-root goal 3: next identity-preserving relations cut (62% of E2E): Frobenius x^p and its columns, check_equation (reuse is an owner decision); dev, then frozen
 - [ ] Cube-root goal 4: extend the ladder to p1777 and p2027 with the improved pipeline (lift the p ≤ 1511 caps and the l < 2^62 guard after a mod-l width audit) to measure the total exponent and the distance to rho at larger l
 - [ ] Cube-root goal 5: owner decision on the C1 learning-run charge (accounting, about 6.7% E2E; no saving claimed)
