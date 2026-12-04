@@ -251,12 +251,210 @@ theorem packetChildFamilyFactorization
       exact groupChildTerm_claimed_eq_expected bundle lowerCoefficient hvalid
         hsemantics coordinates oldTerm target assignment
 
+/-! ## Concrete coordinates for the checked conditional fixture -/
+
+section ConditionalCoordinates
+
+set_option maxRecDepth 10000
+
+/-- Native record selected by one typed endpoint incidence in the conditional
+fixture.  The nonmonotone middle pair mirrors the committed group-major,
+packet-major record order exactly. -/
+def conditionalRecordIndex
+    (incidence : PacketChildIncidence conditionalPacketBundle) :
+    Fin conditionalPacketBundle.values.keys.order.order.recordCount :=
+  ⟨match incidence.1.val with
+    | 0 => if incidence.2 then 1 else 0
+    | 1 => if incidence.2 then 3 else 4
+    | _ => if incidence.2 then 5 else 2,
+    by
+      have hcount :
+          conditionalPacketBundle.values.keys.order.order.recordCount = 6 := by
+        decide
+      rw [hcount]
+      split <;> cases incidence.2 <;> decide⟩
+
+/-- Endpoint incidence selected by one native record in the conditional
+fixture. -/
+def conditionalIncidenceIndex
+    (record :
+      Fin conditionalPacketBundle.values.keys.order.order.recordCount) :
+    PacketChildIncidence conditionalPacketBundle :=
+  ⟨⟨match record.val with
+      | 0 => 0
+      | 1 => 0
+      | 2 => 2
+      | 3 => 1
+      | 4 => 1
+      | _ => 2,
+      by
+        have hedgeCount :
+            conditionalPacketBundle.values.keys.order.groups.edgeCount = 3 := by
+          decide
+        rw [hedgeCount]
+        have hrecordCount :
+            conditionalPacketBundle.values.keys.order.order.recordCount = 6 := by
+          decide
+        have hrecord : record.val < 6 := by
+          simpa [hrecordCount] using record.isLt
+        interval_cases record.val <;> decide⟩,
+    match record.val with
+    | 1 => true
+    | 3 => true
+    | 5 => true
+    | _ => false⟩
+
+/-- Exact finite equivalence between typed endpoint incidences and the six
+records imported from the conditional fixture. -/
+def conditionalIncidenceRecordEquiv :
+    PacketChildIncidence conditionalPacketBundle ≃
+      Fin conditionalPacketBundle.values.keys.order.order.recordCount where
+  toFun := conditionalRecordIndex
+  invFun := conditionalIncidenceIndex
+  left_inv := by decide
+  right_inv := by decide
+
+/-- The concrete record map preserves the checked endpoint group. -/
+theorem conditionalRecordIndex_group : ∀ incidence,
+    conditionalPacketBundle.values.keys.order.order.recordGroup
+        (conditionalRecordIndex incidence).val =
+      (childGroup conditionalPacketBundle conditionalPacketBundle_valid
+        incidence).val := by
+  decide
+
+/-- The concrete record map preserves the checked packet owner. -/
+theorem conditionalRecordIndex_packet : ∀ incidence,
+    conditionalPacketBundle.values.keys.order.order.recordPacket
+        (conditionalRecordIndex incidence).val =
+      (childPacket conditionalPacketBundle conditionalPacketBundle_valid
+        incidence).val := by
+  decide
+
+/-- The concrete record map preserves the exact endpoint code. -/
+theorem conditionalRecordIndex_code : ∀ incidence,
+    conditionalPacketBundle.values.keys.order.order.recordCode
+        (conditionalRecordIndex incidence).val =
+      2 * incidence.1.val + if incidence.2 then 1 else 0 := by
+  decide
+
+/-- Restrict the global incidence-record equivalence to one typed
+group/packet fiber. -/
+def conditionalFiberRecordEquiv
+    (target : PacketChildGroup conditionalPacketBundle)
+    (selectedPacket : PacketChildPacket conditionalPacketBundle) :
+    {incidence // childGroup conditionalPacketBundle
+        conditionalPacketBundle_valid incidence = target ∧
+      childPacket conditionalPacketBundle
+        conditionalPacketBundle_valid incidence = selectedPacket} ≃
+    {record : Fin conditionalPacketBundle.values.keys.order.order.recordCount //
+      conditionalPacketBundle.values.keys.order.order.recordGroup record.val =
+          target.val ∧
+      conditionalPacketBundle.values.keys.order.order.recordPacket record.val =
+          selectedPacket.val} where
+  toFun incidence := ⟨conditionalIncidenceRecordEquiv incidence.val, by
+    constructor
+    · exact (conditionalRecordIndex_group incidence.val).trans
+        (congrArg Fin.val incidence.property.1)
+    · exact (conditionalRecordIndex_packet incidence.val).trans
+        (congrArg Fin.val incidence.property.2)⟩
+  invFun record := ⟨conditionalIncidenceRecordEquiv.symm record.val, by
+    constructor
+    · apply Fin.ext
+      have hgroup := conditionalRecordIndex_group
+        (conditionalIncidenceRecordEquiv.symm record.val)
+      have hindex :
+          conditionalRecordIndex
+              (conditionalIncidenceRecordEquiv.symm record.val) = record.val :=
+        conditionalIncidenceRecordEquiv.apply_symm_apply record.val
+      rw [hindex] at hgroup
+      exact hgroup.symm.trans record.property.1
+    · apply Fin.ext
+      have hpacket := conditionalRecordIndex_packet
+        (conditionalIncidenceRecordEquiv.symm record.val)
+      have hindex :
+          conditionalRecordIndex
+              (conditionalIncidenceRecordEquiv.symm record.val) = record.val :=
+        conditionalIncidenceRecordEquiv.apply_symm_apply record.val
+      rw [hindex] at hpacket
+      exact hpacket.symm.trans record.property.2⟩
+  left_inv incidence := by
+    apply Subtype.ext
+    exact conditionalIncidenceRecordEquiv.symm_apply_apply incidence.val
+  right_inv record := by
+    apply Subtype.ext
+    exact conditionalIncidenceRecordEquiv.apply_symm_apply record.val
+
+/-- Tuple-zero table index in the checked `tuple/group/packet` nested-loop
+order. -/
+def conditionalPacketTable
+    (target : PacketChildGroup conditionalPacketBundle)
+    (selectedPacket : PacketChildPacket conditionalPacketBundle) : ℕ :=
+  2 * target.val + selectedPacket.val
+
+/-- Boolean assignment encoded in the native record positions of its typed
+group/packet fiber. -/
+def conditionalPacketMask
+    (target : PacketChildGroup conditionalPacketBundle)
+    (selectedPacket : PacketChildPacket conditionalPacketBundle)
+    (assignment : {incidence // childGroup conditionalPacketBundle
+        conditionalPacketBundle_valid incidence = target ∧
+      childPacket conditionalPacketBundle
+        conditionalPacketBundle_valid incidence = selectedPacket} → Bool) : ℕ :=
+  ∑ incidence, if assignment incidence then
+    2 ^ conditionalPacketBundle.values.keys.order.order.recordPosition
+      ((conditionalFiberRecordEquiv target selectedPacket incidence).val.val)
+    else 0
+
+/-- Every tuple-zero group/packet table index is in the imported table range. -/
+theorem conditionalPacketTable_mem : ∀ target selectedPacket,
+    conditionalPacketTable target selectedPacket ∈
+      List.range conditionalPacketBundle.values.keys.keys.tableCount := by
+  decide
+
+/-- Every encoded typed assignment lies in its imported table's mask range. -/
+theorem conditionalPacketMask_mem : ∀ target selectedPacket assignment,
+    conditionalPacketMask target selectedPacket assignment ∈ List.range
+      (conditionalPacketBundle.values.keys.keys.recordValueCount
+        (conditionalPacketTable target selectedPacket)) := by
+  decide
+
+/-- Reading a concrete mask at the corresponding native record recovers the
+typed Boolean assignment. -/
+theorem conditionalPacketMask_selected :
+    ∀ target selectedPacket assignment incidence,
+      artifactRecordSelected conditionalPacketBundle
+          (conditionalPacketMask target selectedPacket assignment)
+          ((conditionalFiberRecordEquiv target selectedPacket incidence).val.val) =
+        assignment incidence := by
+  decide
+
+/-- Fully concrete coordinate adapter for the committed conditional fixture.
+Its table and mask functions are executable, while every range and alignment
+field is discharged by transparent kernel computation. -/
+def conditionalPacketChildTableCoordinates :
+    PacketChildTableCoordinates conditionalPacketBundle
+      conditionalPacketBundle_valid where
+  coefficientTuple := 0
+  table := conditionalPacketTable
+  mask := conditionalPacketMask
+  table_mem := conditionalPacketTable_mem
+  mask_mem := conditionalPacketMask_mem
+  table_tuple := by decide
+  table_group := by decide
+  table_packet := by decide
+  recordEquiv := conditionalFiberRecordEquiv
+  record_code := by
+    intro target selectedPacket incidence
+    exact conditionalRecordIndex_code incidence.val
+  mask_selected := conditionalPacketMask_selected
+
+end ConditionalCoordinates
+
 set_option maxRecDepth 10000 in
 /-- The native-generated conditional fixture specializes the complete
-composition without adding tensor or recursive-history assumptions. -/
+composition with concrete table coordinates and without adding tensor or
+recursive-history assumptions. -/
 theorem conditionalPacketBundle_childFamilyFactorization
-    (coordinates : PacketChildTableCoordinates conditionalPacketBundle
-      conditionalPacketBundle_valid)
     (oldTerm : ∀ target : PacketChildGroup conditionalPacketBundle,
       ({incidence // childGroup conditionalPacketBundle
         conditionalPacketBundle_valid incidence = target} → Bool) →
@@ -269,7 +467,8 @@ theorem conditionalPacketBundle_childFamilyFactorization
             (childPacket conditionalPacketBundle conditionalPacketBundle_valid)
             oldTerm
             (claimedPacketEntry conditionalPacketBundle conditionalLowerCoefficient
-              conditionalPacketBundle_valid coordinates)
+              conditionalPacketBundle_valid
+              conditionalPacketChildTableCoordinates)
             target (fun incidence => assignment incidence.1)) =
       ∏ target, ∑ assignment,
         groupChildTerm
@@ -277,10 +476,12 @@ theorem conditionalPacketBundle_childFamilyFactorization
           (childPacket conditionalPacketBundle conditionalPacketBundle_valid)
           oldTerm
           (expectedPacketEntry conditionalPacketBundle conditionalLowerCoefficient
-            conditionalPacketBundle_valid coordinates)
+            conditionalPacketBundle_valid
+            conditionalPacketChildTableCoordinates)
           target assignment := by
   exact packetChildFamilyFactorization conditionalPacketBundle
     conditionalLowerCoefficient conditionalPacketBundle_valid
-    conditionalPacketBundle_tableSemantics coordinates oldTerm
+    conditionalPacketBundle_tableSemantics
+    conditionalPacketChildTableCoordinates oldTerm
 
 end Curve25519PacketChildTableSemantics

@@ -46,15 +46,20 @@ typed packet/group child-family factorization. It derives the incidence bundle
 from the packet fixture's embedded group and owner arrays, rewrites every
 range-checked claimed packet entry to `artifactExpectedEntry`, and factors the
 complete global assignment sum into independent group sums. The conditional
-fixture is a direct specialization. `[pcc:unverified]`
+fixture is a direct specialization with a concrete adapter. `[pcc:unverified]`
 
-The composition takes one explicit `PacketChildTableCoordinates` value. Its
-contract requires table and mask bounds, shared tuple plus group/packet key alignment, a typed
-equivalence between endpoint incidences and ordered records, exact endpoint
-codes, and bit-for-bit mask selection. Constructing that adapter from a native
-recursive history and interpreting the arbitrary retained `oldTerm` as child
-tensors are now the exact remaining semantic premises; neither is asserted by
-the composition theorem. `[pcc:unverified]`
+The generic composition takes one explicit `PacketChildTableCoordinates`
+value. Its contract requires table and mask bounds, shared tuple plus
+group/packet key alignment, a typed equivalence between endpoint incidences
+and ordered records, exact endpoint codes, and bit-for-bit mask selection. For
+the conditional fixture, `conditionalPacketChildTableCoordinates` now computes
+the tuple-zero table as `2*group+packet`, gives the exact six-incidence record
+permutation, and encodes selected native record positions into the mask.
+Transparent finite proofs discharge every field, so
+`conditionalPacketBundle_childFamilyFactorization` no longer takes a coordinate
+adapter premise. Interpreting the arbitrary retained `oldTerm` as child tensors
+and realizing the same construction for arbitrary recursive histories remain
+open. `[pcc:unverified]`
 
 `lean/PacketTableNativeReplay.lean` now closes the arithmetic sublayer of that
 checkpoint. It defines executable natural-coordinate zero, one, modular add,

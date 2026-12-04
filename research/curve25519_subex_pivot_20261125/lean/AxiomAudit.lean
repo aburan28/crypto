@@ -322,6 +322,12 @@ open Curve25519ExtensionRingModel
 #print axioms claimedPacketEntry_eq_expected
 #print axioms groupChildTerm_claimed_eq_expected
 #print axioms packetChildFamilyFactorization
+#print axioms conditionalRecordIndex_group
+#print axioms conditionalRecordIndex_packet
+#print axioms conditionalRecordIndex_code
+#print axioms conditionalPacketTable_mem
+#print axioms conditionalPacketMask_mem
+#print axioms conditionalPacketMask_selected
 #print axioms conditionalPacketBundle_childFamilyFactorization
 #print axioms complete_child_family_factorization
 #print axioms sum_regroup_by_fibers
