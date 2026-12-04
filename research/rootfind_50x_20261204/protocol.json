@@ -1,0 +1,254 @@
+{
+  "schema": "experiment.protocol/v1",
+  "protocol_id": "EXP-ROOTFIND-P31-GPU-50X-20261204",
+  "version": 1,
+  "created": "2026-12-04",
+  "repository": "crypto",
+  "study_dir": "research/rootfind_50x_20261204",
+  "authors": ["Codex"],
+  "links": {
+    "ecbench_spec": "research/rootfind_50x_20261204/p31-gpu-50x.json",
+    "seed_manifest": "research/rootfind_50x_20261204/seed-manifest.json",
+    "launch": "research/rootfind_50x_20261204/run_pod.sh",
+    "tracking_pr": "https://github.com/isogeny-labs/crypto/pull/6733"
+  },
+  "question": "Does the versioned CUDA batch-1024 rootfinder with sparse echelon recover the same frozen p31 target in at most one fiftieth of the legacy MITM full-method interval?",
+  "claims": [
+    {
+      "id": "p31-full-method-50x",
+      "text": "On the frozen real p31 curve and target, the complete rootfind-gpu-batch-v1 pipeline is at least 50x faster than legacy rootfind-mitm in paired full-method wall time while independently verifying the same logarithm.",
+      "class": "comparative",
+      "decided_by": ["gpu-vs-legacy"],
+      "if_supported": "The 50x engineering goal is met only for this exact p31 method interval and hardware class.",
+      "if_not_supported": "Report the observed full-method ratio and phase floor; continue optimization without promoting a 50x claim."
+    },
+    {
+      "id": "runtime-context-scope",
+      "text": "The method interval includes factor-base construction, device pair-table construction, relations, linear algebra, recovery and verification; process launch and the reusable CUDA context start are separately reported and are not inside either arm's method_call_wall_ns.",
+      "class": "out_of_scope",
+      "decided_by": []
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "A 1024-target CUDA sweep plus device pair-table construction and forward sparse echelon reduces the p31 full-method interval below 7.21146 milliseconds.",
+      "mechanism": "The GPU amortizes all candidate probes across a lane round while sparse forward elimination removes the previously dominant dense linear-algebra floor.",
+      "predictions": [
+        {
+          "id": "P1",
+          "metric": "full-method-speedup",
+          "direction": "higher",
+          "minimum_effect": "median paired legacy-mitm wall_ns / gpu-batch-v1 wall_ns >= 50.0 and candidate median <= 7211460 ns",
+          "provenance": {
+            "written_at": "2026-12-04",
+            "first_recorded_in": "research/rootfind_50x_20261204/README.md",
+            "data_seen": [
+              {
+                "path": "research/rootfind_production_panel_20261126/README.md",
+                "measured": "The historical shared-host p31 legacy method interval was 360.573 ms; no p31 GPU timing existed."
+              },
+              {
+                "path": "research/ic_gpu_rootfind_la_20261115/RESULTS.md",
+                "measured": "Historical A100 results on different curves and factor-base sizes motivated the candidate but are not in the decisive sample."
+              }
+            ],
+            "sample_status": "partially_in_sample",
+            "decisive_scope": "The new exact p31 four-arm run at the instrument commit; no candidate timing from that sample has been observed."
+          },
+          "role": "decisive"
+        }
+      ]
+    }
+  ],
+  "arms": [
+    {
+      "id": "legacy-mitm",
+      "role": "reference",
+      "description": "Full ic.pipeline with rootfind-mitm:m=3, dense target-pinned Gauss and eight-lane walk source.",
+      "instrument": {
+        "repo": "isogeny-labs/crypto",
+        "commit": null,
+        "build": [["cargo", "+1.98.0", "build", "--locked", "--release", "--bin", "ecbench"]],
+        "binary_sha256": null,
+        "threads": 1,
+        "flags": {"target_cpu": "x86-64", "factor_base": "prime-abscissa:size=640"},
+        "env": {},
+        "image_digest": "nvidia/cuda:12.8.1-devel-ubuntu24.04"
+      },
+      "parameters": {"oracle": "rootfind-mitm:m=3", "linalg": "incremental-gauss", "targets": "walk-prime-batch-8"}
+    },
+    {
+      "id": "gpu-batch-v1",
+      "role": "candidate",
+      "description": "Full ic.pipeline with rootfind-gpu-batch-v1, CUDA device pairs, batch 1024 and incremental-gauss-echelon.",
+      "instrument": {
+        "repo": "isogeny-labs/crypto",
+        "commit": null,
+        "build": [["cargo", "+1.98.0", "build", "--locked", "--release", "--bin", "ecbench"], ["make", "-C", "gpu/rootfind", "serve-cuda"]],
+        "binary_sha256": null,
+        "threads": 1,
+        "flags": {"backend": "cuda", "probe_build": "pairs", "batch_width": "1024"},
+        "env": {"ICX_ROOTFIND_SOCKET": "/work/rootfind50/rootfind_serve.sock"},
+        "image_digest": "nvidia/cuda:12.8.1-devel-ubuntu24.04"
+      },
+      "parameters": {"oracle": "rootfind-gpu-batch-v1:m=3,worker=daemon,backend=cuda,probe_build=pairs", "linalg": "incremental-gauss-echelon", "targets": "walk-prime-batch-1024"}
+    },
+    {
+      "id": "legacy-mitm-aa",
+      "role": "control_aa",
+      "description": "Byte-identical duplicate of legacy-mitm; arm order is the only nuisance factor.",
+      "instrument": {
+        "repo": "isogeny-labs/crypto",
+        "commit": null,
+        "build": [["cargo", "+1.98.0", "build", "--locked", "--release", "--bin", "ecbench"]],
+        "binary_sha256": null,
+        "threads": 1,
+        "flags": {"target_cpu": "x86-64", "factor_base": "prime-abscissa:size=640"},
+        "env": {},
+        "image_digest": "nvidia/cuda:12.8.1-devel-ubuntu24.04"
+      },
+      "parameters": {"oracle": "rootfind-mitm:m=3", "linalg": "incremental-gauss", "targets": "walk-prime-batch-8"},
+      "same_instrument_as": "legacy-mitm"
+    },
+    {
+      "id": "gpu-batch-v1-aa",
+      "role": "control_aa",
+      "description": "Byte-identical duplicate of gpu-batch-v1; arm order is the only nuisance factor.",
+      "instrument": {
+        "repo": "isogeny-labs/crypto",
+        "commit": null,
+        "build": [["cargo", "+1.98.0", "build", "--locked", "--release", "--bin", "ecbench"], ["make", "-C", "gpu/rootfind", "serve-cuda"]],
+        "binary_sha256": null,
+        "threads": 1,
+        "flags": {"backend": "cuda", "probe_build": "pairs", "batch_width": "1024"},
+        "env": {"ICX_ROOTFIND_SOCKET": "/work/rootfind50/rootfind_serve.sock"},
+        "image_digest": "nvidia/cuda:12.8.1-devel-ubuntu24.04"
+      },
+      "parameters": {"oracle": "rootfind-gpu-batch-v1:m=3,worker=daemon,backend=cuda,probe_build=pairs", "linalg": "incremental-gauss-echelon", "targets": "walk-prime-batch-1024"},
+      "same_instrument_as": "gpu-batch-v1"
+    }
+  ],
+  "controls": {
+    "aa": {"present": true, "comparison": "legacy-aa", "not_applicable_reason": null},
+    "positive": {"present": false, "arm": null, "expected_detection": null, "not_applicable_reason": "Every row is a known public ECDLP target and must independently verify [d]G=Q."},
+    "negative": {"present": false, "arm": null, "null_population": null, "not_applicable_reason": "No absence or detector claim is made; decomposition misses remain ordinary charged work."}
+  },
+  "variable_ledger": {
+    "independent": [
+      {"name": "method bundle", "levels": ["legacy MITM plus dense Gauss and lanes 8", "CUDA batch v1 plus sparse echelon and lanes 1024"]}
+    ],
+    "factors": [
+      {"name": "instrument", "treatment": "fixed", "how": "All arms use one exact source archive, ecbench binary and CUDA image on one pod."},
+      {"name": "arm order", "treatment": "randomized", "how": "alternate_measured rotates each arm through multiple order positions."},
+      {"name": "target and seeds", "treatment": "fixed", "how": "Every arm uses seed-manifest.json and the same public target."},
+      {"name": "host", "treatment": "fixed", "how": "All paired rows run on the same A100 pod and CPU host."},
+      {"name": "CUDA context", "treatment": "fixed", "how": "One daemon is started before warmups; start latency is separately retained."}
+    ],
+    "comparisons": [
+      {"id": "gpu-vs-legacy", "arms": ["legacy-mitm", "gpu-batch-v1"], "differs_in": ["method bundle"], "design": "factorial", "threshold": "median paired legacy/candidate ratio >= 50.0 and candidate median <= 7211460 ns"},
+      {"id": "legacy-aa", "arms": ["legacy-mitm", "legacy-mitm-aa"], "differs_in": ["arm order"], "design": "aa", "threshold": "calibration only"},
+      {"id": "gpu-aa", "arms": ["gpu-batch-v1", "gpu-batch-v1-aa"], "differs_in": ["arm order"], "design": "aa", "threshold": "calibration only"}
+    ],
+    "crosses_map": false,
+    "transfer_obligations": []
+  },
+  "randomization": {
+    "arm_order": "interleaved",
+    "arm_order_reason": "Alternate measured order prevents a fixed first or last arm from carrying every order effect.",
+    "seed_derivation": {"method": "harness_drawn", "note": "ecbench uses measurement seed 59297, target seed 20261126 and measured-index algorithm seeds exactly as pinned by the spec."},
+    "instance_sampling": {"rule": "One frozen explicit real p31 curve and one public target for every arm.", "independent_of_arm": true},
+    "blinding": {"analysis_labels_masked": false, "how": "Method labels are explicit; thresholds and complete-row retention are frozen before affected data.", "unmasked_at": null}
+  },
+  "sample_size": {
+    "instances": 1,
+    "replicates": 10,
+    "warmups": 1,
+    "power": {"method": "other", "alpha": 0.05, "tests_in_family": 1, "correction": "none", "rank_test_n": null, "min_attainable_two_sided_p": null, "passes": false, "note": "Ten paired repeats are a fixed balanced descriptive threshold design; no significance or population inference is claimed."},
+    "preflight_runtime": {"fixed_seconds": 900, "per_sample_seconds": 120, "threads": 1, "estimated_total_seconds": 1800, "measured_on": "Historical p31 CPU and A100 build/runtime records; the new p31 CUDA arm has not been timed."}
+  },
+  "metrics": {
+    "primary": [
+      {"id": "full-method-speedup", "name": "Paired legacy over CUDA full-method speedup", "unit": "ratio", "kind": "derived", "definition": "Within each measured round, legacy-mitm method_call_wall_ns divided by gpu-batch-v1 method_call_wall_ns; warmups excluded and no ratio of independent medians.", "source": "ecbench record time.method_call_wall_ns", "formula": "legacy_mitm_wall_ns / gpu_batch_v1_wall_ns", "aggregation": "paired_ratio", "resolution": "one nanosecond in each source clock", "uncertainty": "paired_bootstrap_ci95"}
+    ],
+    "secondary": [
+      {"id": "candidate-method-wall", "name": "CUDA candidate complete method wall", "unit": "ns", "kind": "timed", "definition": "ecbench method entry through verified return, including all algorithm setup and phases but excluding process launch and reusable CUDA context startup.", "source": "ecbench record time.method_call_wall_ns", "formula": null, "aggregation": "distribution", "resolution": "one nanosecond", "uncertainty": "range"},
+      {"id": "cuda-context-start", "name": "Reusable CUDA daemon context start", "unit": "ns", "kind": "timed", "definition": "Worker process launch through daemon socket readiness, reported once per pod outside the method interval.", "source": "out_rootfind50/daemon-start.json daemon_start_ns", "formula": null, "aggregation": "per_row", "resolution": "one nanosecond", "uncertainty": "none_exact"},
+      {"id": "correctness-ledger", "name": "Verification and batch accounting", "unit": "boolean", "kind": "exact", "definition": "Every row independently verifies the target; candidate counters account preferred width, calls, targets, unused results, full-sweep and post-hit candidates.", "source": "ecbench outcome and relations-phase native counters", "formula": null, "aggregation": "per_row", "resolution": "exact pass or fail", "uncertainty": "none_exact"}
+    ]
+  },
+  "measurement": {
+    "isolation_required": "L2",
+    "warmups": 1,
+    "order": "alternate",
+    "clock": "monotonic",
+    "counters": ["gpu_batches", "gpu_batch_splits", "gpu_targets_swept", "gpu_full_sweep_candidates", "gpu_post_hit_candidates", "oracle_batch_calls", "oracle_batch_targets", "oracle_batch_unused_results", "oracle_batch_unused_guarded_trials"],
+    "record": ["source sha256", "binary sha256", "CUDA worker sha256", "GPU model", "CPU model", "kernel", "cgroup CPU quota", "arm", "round", "algorithm seed", "all phase walls", "verification result", "complete native counters"],
+    "timed_primary_justification": "The requested outcome is end-to-end latency, which counted operations cannot decide. An accepted claim requires L2 or stronger isolation; a shared RunPod result is retained only as L0 engineering evidence."
+  },
+  "execution": {
+    "backend": "runpod",
+    "queue": null,
+    "placement": {"cloud": "SECURE", "gpu": "NVIDIA A100 80GB PCIe", "gpu_count": 1, "container_disk_gb": 50, "maximum_dollars": 3.0, "maximum_pods": 1},
+    "measurement_class": "measurement",
+    "timeout_seconds": 3600,
+    "checkpoint": {"policy": "none", "interval_seconds": null, "grace_seconds": null, "restore_validation": "none", "after_restore": {"wall_time": "invalid", "counted_units": "valid"}},
+    "retries": {"infrastructure_only": true, "max_attempts": 1}
+  },
+  "stopping_rules": [
+    {"rule": "Run exactly one warmup and ten measured rounds for each of four arms; retain every row.", "kind": "fixed_n", "preregistered": true},
+    {"rule": "Stop before creation or terminate the pod if the total reserved and charged amount could exceed USD 3.00.", "kind": "budget", "preregistered": true},
+    {"rule": "Abort on non-CUDA backend, failed worker test, failed verification, missing counter, source mismatch or artifact hash mismatch.", "kind": "invalidation", "preregistered": true}
+  ],
+  "invalidation_rules": [
+    "Any arm does not recover and independently verify the same planted logarithm.",
+    "The daemon log does not name a CUDA backend.",
+    "The exact pushed source, spec, seed manifest, job and launch scripts are not the executed inputs.",
+    "Any measured row is silently dropped, retried or replaced.",
+    "A performance claim is promoted when the run earned less than L2 isolation."
+  ],
+  "decision_rule": {
+    "text": "Threshold met only if every row verifies, the median of ten paired legacy/candidate method-wall ratios is at least 50.0, the candidate median is at most 7211460 ns, and the ratio exceeds both A/A symmetric spread bounds. L0 output remains unverified engineering evidence regardless of arithmetic.",
+    "comparison_ids": ["gpu-vs-legacy"],
+    "threshold": "paired median >= 50.0; candidate median <= 7211460 ns; above both A/A symmetric upper bounds",
+    "statistic": "median of paired per-round ratios and per-arm medians",
+    "interval": "descriptive paired bootstrap 95% interval, not a decision input",
+    "multiple_comparison_correction": "none",
+    "effect_size_measure": "paired wall-time ratio",
+    "verdict_vocabulary": ["threshold_met_unverified", "goal_not_met", "invalid", "censored"]
+  },
+  "analysis_plan": {
+    "script": null,
+    "inputs": ["complete ecbench record JSONL", "audit.json", "daemon-start.json", "binaries.sha256", "host and CUDA facts"],
+    "outputs": ["paired ratios", "arm medians", "A/A symmetric bounds", "phase medians", "correctness/accounting gate"],
+    "blinded": false,
+    "frozen_before_data": true
+  },
+  "reporting": {
+    "export_schema": "experiment.export/v1",
+    "review_schema": "experiment.review/v1",
+    "graphs": ["paired full-method wall by round", "median phase decomposition"],
+    "report_dir": "research/rootfind_50x_20261204"
+  },
+  "inadmissible": [
+    "Kernel-only or relation-only timing as evidence for the 50x full-method claim.",
+    "A different curve, factor-base size, target seed, arm seed, trial cap or linear-algebra identity.",
+    "A CUDA result paired with a CPU baseline from another host or session.",
+    "A shared-pod L0 result promoted as an L2/PCC performance claim.",
+    "Amortizing the reusable daemon startup into method_call_wall_ns or hiding it instead of reporting it separately.",
+    "Dropping slow, failed, censored or terminal-batch rows."
+  ],
+  "literature": [
+    {"ref": "Amadori, Pintore and Sala, ePrint 2017/609", "provenance": "retrieved", "claim": "Prime-field index calculus repeatedly pays failed point-decomposition work.", "verified_by": "research/rootfind_50x_20261204/README.md"},
+    {"ref": "Montgomery, Math. Comp. 48 (1987)", "provenance": "retrieved", "claim": "Batch inversion amortizes field inversion across independent denominators.", "verified_by": "research/rootfind_50x_20261204/README.md"},
+    {"ref": "Junger et al., WarpCore, HPEC 2020", "provenance": "retrieved", "claim": "Bulk cooperative GPU hash-table probes are the relevant external device design point.", "verified_by": "research/rootfind_50x_20261204/README.md"}
+  ],
+  "amendments": [],
+  "freeze": {"status": "draft", "protocol_sha256": null, "commit": null, "frozen_at": null, "filed_before_affected_data": null},
+  "extensions": {
+    "acceptance_budget_ns": 7211460,
+    "historical_legacy_wall_ns": 360573000,
+    "budget": {"currency": "USD", "maximum": 3.0, "maximum_pods": 1, "retry_allowance": 0},
+    "launch_command": "bash research/rootfind_50x_20261204/launch.sh"
+  }
+}

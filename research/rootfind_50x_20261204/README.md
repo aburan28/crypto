@@ -7,11 +7,21 @@ Status: implementation and measurement in progress. All prospective performance 
 On the real prime-field control `p = 2147483647`,
 `E: y^2 = x^3 - 3x + 21`, `r = 2147487637`, factor-base size 640,
 recover and independently verify the same planted logarithm as legacy
-`rootfind-mitm:m=3` in at most `360.573 / 50 = 7.21146 ms` median cold
-full-method wall time. The comparison keeps one target, all setup, misses,
-relation collection, linear algebra, recovery, and verification in scope.
+`rootfind-mitm:m=3` in at most `360.573 / 50 = 7.21146 ms` median ecbench
+full-method wall time. The comparison keeps one target, all algorithm setup,
+misses, relation collection, linear algebra, recovery, and verification in
+scope. As for the historical ecbench baseline, process launch is outside this
+interval; the reusable CUDA context start is retained and reported separately,
+not hidden or amortized into the method result.
 The exact frozen protocol and seed manifest will be committed before the
 first affected timing run.
+
+The prospective instruments are `p31-gpu-50x.json`, `seed-manifest.json`,
+`job.sh`, `run_pod.sh`, `launch.sh`, and `protocol.json`. The run has a USD 3.00 ceiling,
+one A100 pod, no retry, a 3,600-second deadline, and four interleaved arms with
+ten balanced measured pairs. A shared-pod result is L0 engineering evidence and remains
+unverified even if its arithmetic crosses 50x; accepted promotion still needs
+L2 or stronger isolation.
 
 ## Sources checked
 
