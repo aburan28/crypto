@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Off-worker verification of one p192-dp-wall payload. Runs in the same digest-pinned image.
+
+  * every payload file matches SHA256SUMS (paths must be ./name, no ..);
+  * build-info is byte-identical to the tested bundle; the result is the frozen manifest's,
+    not a dry run, 325 rows, all verified, every ladder log equals its committed secret;
+  * the frozen analysis and the post-hoc decomposition, re-run here on the downloaded result,
+    are byte-identical to the worker's;
+  * cross-host invariants against the L0 run (workspace results/deg513_rho_dp_parallel.json):
+    identical rungs (curves, generators, D) and secret commitments, and every serial `inproc`
+    row (plain and negation map) has the same ops_total and k, bitwise. Parallel arms race on
+    the DP store and are compared semantically only (verified k);
+  * the representative replay declared all_as_declared.
+Writes verification.json and comparison.json (isolab vs L0 per rung; no verdict).
+Usage: verify-artifacts BUNDLE ARTIFACTS REVISION NEW_OUTPUT
+"""
+import hashlib, json, os, re, subprocess, sys
+
+STUDY_SCRIPTS = "study/scripts"
+
+
+def sha(path):
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+def need(cond, msg):
+    if not cond:
+        raise SystemExit(f"verify-artifacts: {msg}")
+
+
+def main():
+    need(len(sys.argv) == 5, "usage: verify-artifacts BUNDLE ARTIFACTS REVISION NEW_OUTPUT")
+    bundle, art, revision, out = sys.argv[1:]
+    need(re.fullmatch(r"[0-9a-f]{40}", revision) is not None, "bad revision")
+    need(not os.path.exists(out), "output exists")
+    os.makedirs(out)
+    sums = [l for l in open(f"{art}/SHA256SUMS").read().split("\n") if l]
+    need(sums, "empty SHA256SUMS")
+    for line in sums:
+        m = re.fullmatch(r"([0-9a-f]{64})  \./([A-Za-z0-9._/-]+)", line)
+        need(m is not None and ".." not in m.group(2).split("/"), f"unsafe SHA256SUMS line: {line}")
+        need(sha(f"{art}/{m.group(2)}") == m.group(1), f"payload hash mismatch: {m.group(2)}")
+    need(sha(f"{art}/build-info.json") == sha(f"{bundle}/build-info.json"), "build-info differs")
+    ex = json.load(open(f"{art}/job-exit.json"))
+    need(ex["exit_status"] == 0 and ex["scientific_run_completed"] and ex["source_revision"] == revision, "job exit")
+    run = json.load(open(f"{art}/run.json"))
+    need(run["source_revision"] == revision and all(run["checks"][k] is True for k in
+         ("manifest_sha256_pinned", "not_dry_run", "all_rows_verified",
+          "reveal_all_ladder_logs_equal_committed_secret", "replay_all_as_declared")), "run checks")
+
+    result = f"{art}/deg513_rho_dp_parallel.json"
+    D = json.load(open(result))
+    L0 = json.load(open(f"{bundle}/study/results/deg513_rho_dp_parallel.json"))
+    need(D["manifest_sha256"] == L0["manifest_sha256"] == sha(f"{bundle}/study/dp_parallel_manifest.json"), "manifest")
+    need(D["dry_run"] is False and len(D["rows"]) == 325, "row count")
+    need(all(r["verified"] for r in D["rows"]), "unverified row")
+    need(D["reveal_all_ladder_logs_equal_committed_secret"] is True, "reveal")
+    need(json.load(open(f"{art}/replay.json"))["all_as_declared"] is True, "replay")
+
+    for name, script in (("analysis", "analyze_dp_parallel.py"), ("posthoc", "posthoc_dp_parallel_decomposition.py")):
+        redo = f"{out}/{name}.json"
+        with open(f"{out}/{name}.stdout", "w") as so:
+            subprocess.run([sys.executable, f"{bundle}/{STUDY_SCRIPTS}/{script}", result, redo], check=True, stdout=so)
+        need(sha(redo) == sha(f"{art}/{name}.json"), f"{name} re-run is not byte-identical")
+
+    need(D["rungs"] == L0["rungs"], "rungs differ from the L0 run")
+    need(D["secret_commitments"] == L0["secret_commitments"], "secret commitments differ from the L0 run")
+    key = lambda r: (r["rung"], r["rep"], r["arm"])
+    l0 = {key(r): r for r in L0["rows"]}
+    need(set(l0) == {key(r) for r in D["rows"]}, "row keys differ from the L0 run")
+    serial = [r for r in D["rows"] if r["arm"] in ("inproc", "inproc_neg")]
+    mism = [key(r) for r in serial if (r["ops_total"], r["k"]) != (l0[key(r)]["ops_total"], l0[key(r)]["k"])]
+    need(not mism, f"serial rows differ bitwise from the L0 run: {mism[:5]}")
+    k_mism = [key(r) for r in D["rows"] if r["k"] != l0[key(r)]["k"]]
+    need(not k_mism, f"recovered logs differ from the L0 run: {k_mism[:5]}")
+
+    A, A0 = json.load(open(f"{art}/analysis.json")), json.load(open(f"{bundle}/study/results/deg513_rho_dp_parallel_analysis.json"))
+    P, P0 = json.load(open(f"{art}/posthoc.json")), json.load(open(f"{bundle}/study/results/deg513_rho_dp_parallel_posthoc.json"))
+    pick = lambda a: {(r["rung"], r["negation"]): r for r in a["rungs"]}
+    a, a0 = pick(A), pick(A0)
+    comparison = {"schema": "p192.dp-wall-comparison/v1", "note": "isolab (L2) vs L0 KVM; descriptive, no verdict",
+                  "machine_ceiling": {"isolab": A["machine_ceiling_speedup"], "L0": A0["machine_ceiling_speedup"]},
+                  "spawn_join_median_ms": {"isolab": A["spawn_join_median_ms"], "L0": A0["spawn_join_median_ms"]},
+                  "rungs": []}
+    for k in sorted(a):
+        row = {"rung": k[0], "negation": k[1]}
+        for side, src in (("isolab", a[k]), ("L0", a0[k])):
+            row[side] = {"wall_median_ms": src["wall_median_ms"], "AA": src["AA_proc1b_over_proc1a"],
+                         "overhead_proc1_over_inproc": src["overhead_proc1a_over_inproc"],
+                         **{f"m{m}": {x: src[f"m{m}"][x] for x in ("speedup_vs_proc1", "speedup_vs_inproc",
+                                                                    "measured_over_predicted")} for m in (2, 4)}}
+        comparison["rungs"].append(row)
+    ph, ph0 = {r["rung"]: r for r in P["rungs"]}, {r["rung"]: r for r in P0["rungs"]}
+    comparison["posthoc_work_normalised"] = {
+        rung: {side: {f"m{m}": src[rung][f"m{m}"]["work_normalised_speedup_m_B_P"] for m in (2, 4)}
+               for side, src in (("isolab", ph), ("L0", ph0))} for rung in sorted(ph)}
+    json.dump(comparison, open(f"{out}/comparison.json", "w"), indent=1)
+    json.dump({"schema": "p192.dp-wall-off-worker-verification/v1", "source_revision": revision,
+               "result_sha256": sha(result), "payload_hashes_verified": True,
+               "analysis_rerun_byte_identical": True, "posthoc_rerun_byte_identical": True,
+               "serial_rows_bitwise_equal_to_L0": len(serial), "all_logs_equal_to_L0": len(D["rows"]),
+               "rungs_and_commitments_equal_to_L0": True, "replay_all_as_declared": True},
+              open(f"{out}/verification.json", "w"), indent=1)
+    with open(f"{out}/SHA256SUMS", "w") as h:
+        for f in sorted(os.listdir(out)):
+            if f != "SHA256SUMS":
+                h.write(f"{sha(f'{out}/{f}')}  ./{f}\n")
+    print(f"verified result_sha256={sha(result)} serial_bitwise={len(serial)}")
+
+
+if __name__ == "__main__":
+    main()

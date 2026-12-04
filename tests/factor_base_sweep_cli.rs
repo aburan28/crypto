@@ -107,6 +107,15 @@ fn binary_and_prime_probes_replay_and_resume_without_overwriting() {
             summary["candidates"][0]["outcome"], "completed",
             "{summary}"
         );
+        assert_eq!(summary["total_cost_winner"], Value::Null);
+        assert_eq!(
+            summary["total_cost_diagnostic"].as_array().unwrap().len(),
+            1
+        );
+        assert_eq!(
+            summary["total_cost_diagnostic"][0]["promotion_eligible"],
+            false
+        );
         let a = attempt(&dir);
         let original = fs::read(a.join("base.json")).unwrap();
         let complete = fs::read(a.join("complete.json")).unwrap();
@@ -137,15 +146,25 @@ fn binary_and_prime_probes_replay_and_resume_without_overwriting() {
         }
         assert!(result["f4_matrix_work"]["matrix_events"].is_number());
         assert!(result["f4_matrix_work"]["peak_memory_bytes"].is_null());
-        assert_eq!(result["relation_phase_work"]["complete"], false);
-        assert!(result["relation_phase_work"]["system_construction"].is_null());
-        assert!(result["relation_phase_work"]["root_extraction"].is_null());
-        assert!(result["relation_phase_work"]["inventory_lookups"].is_null());
-        assert!(result["relation_phase_work"]["verification_overhead"].is_null());
-        assert!(result["relation_phase_work"]["total_charged_work"].is_null());
-        assert!(
-            result["relation_phase_work"]["incremental_relation_rank_per_charged_work"].is_null()
+        assert_eq!(result["relation_phase_work"]["complete"], true);
+        assert_eq!(
+            result["relation_phase_work"]["charged_work_unit"],
+            "wall_nanoseconds_operational"
         );
+        assert!(result["relation_phase_work"]["system_construction"].is_number());
+        assert!(result["relation_phase_work"]["root_extraction"].is_number());
+        assert!(result["relation_phase_work"]["inventory_lookups"]["value"].is_number());
+        assert!(result["relation_phase_work"]["verification_overhead"]
+            ["root_evaluation_field_multiplications"]
+            .is_number());
+        assert!(result["relation_phase_work"]["total_charged_work"].is_number());
+        assert!(
+            result["relation_phase_work"]["incremental_relation_rank_per_charged_work"].is_number()
+        );
+        assert!(result["trials"].as_array().unwrap().iter().all(|trial| {
+            trial["cost_accounting"]["total_charged_work"].is_number()
+                && trial["cost_accounting"]["unit"] == "wall_nanoseconds_operational"
+        }));
         assert_eq!(result["unpriced_native_operations_complete"], false);
         assert!(result["promotion_rule"]
             .as_str()
