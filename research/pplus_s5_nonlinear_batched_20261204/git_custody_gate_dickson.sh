@@ -23,7 +23,8 @@ test -z "$dirty" || { printf 'Git custody gate requires a clean worktree\n%s\n' 
 branch=$(git symbolic-ref --quiet --short HEAD || true)
 expected_branch=$(jq -er '.branch' "$receipt")
 test "$branch" = "$expected_branch" || { printf 'branch mismatch\n' >&2; exit 2; }
-git fetch --quiet origin "refs/heads/$branch:refs/remotes/origin/$branch"
+git -c submodule.recurse=false fetch --quiet origin \
+  "refs/heads/$branch:refs/remotes/origin/$branch"
 head=$(git rev-parse HEAD)
 remote_head=$(git rev-parse "refs/remotes/origin/$branch")
 test "$head" = "$remote_head" || { printf 'HEAD is not the published branch head\n' >&2; exit 2; }
