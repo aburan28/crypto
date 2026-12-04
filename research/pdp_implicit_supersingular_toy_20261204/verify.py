@@ -48,8 +48,10 @@ def run(root):
         digest, rel = line.split('  ', 1)
         assert hashlib.sha256((root / rel).read_bytes()).hexdigest() == digest
     manifest = dict(line.split('\t', 1) for line in (root / 'manifest.tsv').read_text().splitlines())
-    assert manifest['source_sha'] == 'SOURCE_SHA_TO_PIN'
-    assert manifest['experiment_sha'] == 'EXPERIMENT_SHA_TO_PIN'
+    assert manifest['source_sha'] == '924bf72d5d80f2c10635420027ed31dec1c31fc3'
+    assert manifest['source_sha256'] == '66115b29354f15de3a046a1b8943935cb40544a257d09298ae9d47c4a34c4cb7'
+    assert len(manifest['experiment_sha']) == 40
+    assert all(c in '0123456789abcdef' for c in manifest['experiment_sha'])
     flow = dict(line.split('\t', 1) for line in (root / 'flow.tsv').read_text().splitlines())
     assert flow['exit_code'] == '0'
     assert 0 < int(flow['wall_ns']) < 10_000_000_000
