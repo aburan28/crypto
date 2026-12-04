@@ -5,9 +5,22 @@ It is a scoped follow-up to the [four-column y-chart](../m61_dickson_y_matrix_20
 and the separately developing m5 study. No `PCC-*` claim, ECDLP solver,
 matched-rho speed claim, or fast m8 extractor is proposed.
 
+**Pre-run amendment at 04:17 UTC:** the first committed version fixed
+`p=131071,B=32`. Before any scientific census, a native Rust input-sizing
+probe (no residual or relation enumeration; source SHA-256
+`7ca315ecb2c6ad6b3e3981f45e9ce9af0afdff8f46888844e70a6a19a8864951`)
+found only 11 lifted columns and a uniform-sum expectation of 0.322 rows
+for that input. `p=131071,B=64` has 38 lifted columns but needs about
+1.18 million explicit four-sum entries and has about 95,555 expected rows,
+which risks the fixed caps. The amended **single scientific input** is
+`p=8191,B=32`: 18 lifted columns, 48,960 expected four-sum entries and
+about 1,396 expected rows. Its group order `8024=8·17·59` has a small
+largest prime subgroup (`r=59`), so rank is a small-subgroup control. The
+initial p131071/B32 registration remains in Git history; it was never run.
+
 ## Question and fixed inputs
 
-On `E/Fp: y²=x³−3x+40`, fix `p=131071` and dyadic `B=32`. Form the
+On `E/Fp: y²=x³−3x+40`, fix `p=8191` and dyadic `B=32`. Form the
 distinct rational x-columns among the roots of `D_B(x)=0`. For each x,
 choose the smaller rational ordinate as the canonical base point; include
 both signs except when `y=0`, whose two signs are the same point and are

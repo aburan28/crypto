@@ -728,7 +728,7 @@ fn verify(path: &Path) -> Result<Value, String> {
     if receipt["schema"] != "m61-dickson-m8-census/v1" || receipt["status"] != "complete" {
         return Err("complete m8 census schema/status required".into());
     }
-    let f = F { p: 131071 };
+    let f = F { p: 8191 };
     let b = 32;
     compare_field(&receipt, "p", f.p)?;
     compare_field(&receipt, "b", b)?;

@@ -10,7 +10,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-const P: u64 = 131_071;
+const P: u64 = 8_191;
 const B: u64 = 32;
 
 #[derive(Clone, Copy, Default)]
