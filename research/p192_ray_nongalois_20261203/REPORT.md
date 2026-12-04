@@ -537,17 +537,47 @@ At `p = 19` (`ord_7(p) = 6`, `mu_3 subset F_p`, curves of order 13):
   already recorded for the `T_3` family at `F_11`, permitted by the degree
   gate at this size. Panels are tiny (10-12 points); no structural claim.
 
-**P-192 adaptation (open).** P-192 has `p = 2 (mod 3)`, so `mu_3` is not in
-`F_p` and the cyclic-cubic `M/F_p(E)` of the toy route does not exist over
-`F_p` (the arithmetic closure of any geometric `C_3`-cover acquires
-`F_{p^2}`, forcing an `S_3`-type arithmetic group). The natural adaptation
-uses the **constant** `C_3 = Gal(F_{p^6}/F_{p^2})`, which acts on `mu_7`
-as `<p^2> = <4> = <2>` on P-192 (`ord_7(p) = 6`, `7 | p^2 - p + 1`): the
-cover is defined over `F_{p^2}` with the quadratic descent providing the
-`F_42`-arithmetic, and `7` does not divide `p^3 - 1` on P-192, so the
-`z_0 = h_0^{7^{-1}}` power root works verbatim. This adaptation is the
-named open gate; no P-192 screen of the F_21 family has been run.
+**P-192 adaptation: closed negatively by the descent-consistency lemma.**
+P-192 has `p = 2 (mod 3)`, so `mu_3` is not in `F_p` and the cyclic cubic
+must live over `F_{p^2}` with a `sigma`-semilinear descent `sigma~`
+(`sigma~(omega) = omega^{-1}`, since `ord_3(p) = 2`). Any such
+`sigma~` acts on the cubic generator `tau` as
+
+`sigma~ tau sigma~^{-1} = tau^{-1}`   (forced by the `omega`-inversion),
+
+while `sigma~(zeta) = zeta^p` and the abelian `(Z/7)^x` force
+
+`sigma~ tau sigma~^{-1} = tau`   (conjugation of the `C_7`-action).
+
+`tau` has order 3, so `tau != tau^{-1}`: the two requirements are
+incompatible, and **no `F_p`-form with arithmetic `F_42` exists when
+`3` does not divide `p-1`.** The `(F_42, F_21)` structure therefore
+requires `p = 1 (mod 3)` together with `ord_7(p) = 6`, and P-192 fails
+the first condition. Any `F_p`-form built without the normalization has a
+larger arithmetic group, whose Frobenius cosets contain derangements
+(translation- and 7-cycle-type elements by the C5 census data) and is
+partial. [pcc:unverified]
+
+**Empirical confirmation (f21_descent_obstruction.sage, frozen in
+F21_DESCENT_OBSTRUCTION.json).** At `p in {17, 47}` (P-192's congruence
+class: `p = 2 (mod 3)`, `ord_7(p) = 6`), for every rational point of a
+test curve the `F_{p^2}`-septic `F_P(W) = prod(W - w_k)` has coefficients
+in `F_{p^2}` (17/17 and 47/47, the `tau`-invariance) but **never fully in
+`F_p`** (0/17 and 0/47), `sigma(F_P) != F_P` at every point, and the
+`sigma`-image of a letter is outside the letter set (15/17 and 45/47; the
+two exceptional points per prime are isolated coincidences where the
+septic is still not `sigma`-fixed). At `p = 61` (`p = 1 (mod 3)`,
+`ord_7(61) = 6`, the positive control), all 15 feasible points (32
+skipped: non-cube `g(P)` values, since `3 | p-1` there) have coefficients
+**fully in `F_p`**, `sigma(F_P) = F_P`, and `sigma` permutes the letters —
+the descent works exactly when `3 | p-1`, as the lemma states.
 [pcc:unverified]
+
+**P-192 classification is thereby complete.** The total non-Galois
+selector families available on P-192 are exactly the three tori `T_1`,
+`T_2`, `T_3` and their composites, every one of them screened negative at
+structured parameters in this report; the eleventh census structure is
+arithmetic-unavailable on P-192. [pcc:unverified]
 
 ### Torus-valued h: the remaining T_2/T_3 subfamilies
 
@@ -595,12 +625,11 @@ default type face the confinement gate above. [pcc:unverified]
    covered. The toy exactness artifact (16/16 at `F_11`, order 17,
    c-dependent) shows exactness is reachable in this family at small scale
    and therefore worth a bias search at structured parameters.
-3. **The F_21 P-192 adaptation.** The toy construction is complete and
-   total at `ord_7(p) = 6` (p = 19); on P-192, `3` does not divide `p-1`,
-   so the cyclic-cubic route needs the constant `C_3 =
-   Gal(F_{p^6}/F_{p^2})` and an `F_{p^2}`-defined cover with quadratic
-   descent. Implementing that (or proving the obstruction) and screening
-   `w*` on P-192 is the open gate.
+3. **Closed: the F_21 P-192 gate.** The descent-consistency lemma and the
+   p = 17/47/61 probes close it negatively: the `(F_42, F_21)` structure
+   requires `3 | p-1`, which P-192 fails. The P-192 total-selector
+   classification is complete (the three tori and composites, all
+   screened negative).
 4. **Confinement.** A cover whose failure set is confined to one doubling
    cycle (one sign class) yields an exact default-selector evaluator; no
    candidate is known, and the canonical `n | (p-1)` families fail it at
@@ -624,6 +653,7 @@ python3 a4_selector_screen.py      # writes A4_SELECTOR_RESULTS.json
 python3 chebyshev_torus_screen.py  # writes CHEBYSHEV_TORUS_RESULTS.json
 python3 torus_family_screen.py     # writes TORUS_FAMILY_RESULTS.json
 sage f21_selector_toy.sage         # writes F21_TORUS_TOY_RESULTS.json
+sage f21_descent_obstruction.sage  # writes F21_DESCENT_OBSTRUCTION.json
 ```
 
 `twisted_kummer_screen.py` needs python3 >= 3.8 and sympy; it is
@@ -633,7 +663,8 @@ with the transitive-groups database (GAP). `a4_selector_screen.py` and
 deterministic (seed 20261203 for the panels). All five completed on this
 host (2026-12-03): the twisted-Kummer screen in 16 s, the Sage controls in
 13 s, the A_4 selector script in 15 s, the Dickson/torus script in 19 s,
-the torus-valued-h script in 13 s, the F_21 toy script in 5 s wall. Hashes are recorded in `RESULTS_HASHES.txt`. The scalar `d` appears
+the torus-valued-h script in 13 s, the F_21 toy script in 5 s, the
+descent-obstruction probe in 4 s wall. Hashes are recorded in `RESULTS_HASHES.txt`. The scalar `d` appears
 only in the verification labels; every evaluator receives point coordinates
 only. [pcc:unverified]
 

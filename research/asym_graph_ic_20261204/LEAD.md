@@ -116,11 +116,12 @@ improvement follows**: `0.556 ≫ 0.25`, and `θ = 0.556` is not even admissible
 the gap — it **re-expresses the gap as a single number** (`θ: 0.556 → < 0.25`)
 and explains why the graph structure is the right lever once the oracle is there.
 
-## Idea 4 — The secp256k1 ledger is real now
+## Idea 4 — Exact secp256k1 sampling ledger
 
-The note cited a non-existent `SqDHSecp256k1Ledger.lean`. The integers are in fact
-**exactly correct**, so `src/ledger.rs` verifies them with exact big integers
-(11 unit tests; `evidence/run.txt`):
+The [upstream Lean ledger](../sqdh_asymmetric_fb_audit_20261204/REVIEW.md#scope-of-the-upstream-lean-sources)
+records these sampling bounds. The lab implementation in `src/ledger.rs`
+recomputes them with exact integers. The recorded test run is in
+[`evidence/run.txt`](evidence/run.txt).
 
 ```
 L0 = floor((q/64)^{1/5})          50 bits   (~2^50)

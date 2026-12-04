@@ -333,18 +333,24 @@ definitionally constructed product of typed retained vertex-entry tables over
 joint port assignments, with a dependent equivalence proving that the vertex
 ports partition the complete group-incidence fiber. The currently serialized
 child provenance checks sources, degrees, creation precisions, and port
-indices. The new standalone `retained_tensor_certificate` additionally
-rechecks the factorization and packing certificates, reconstructs every parent
-port in source order, validates all six unary source truth tables at creation
-precision three, and independently replays their 48 coordinate lifts into
-precision five. A 626-field joint witness binds the existing 463-field packet
-prefix to the 160-field retained suffix; `RetainedTensorArtifact.lean` checks
-its topology, canonical source coordinates, table offsets, and lifted
-coordinates. The fixture theorem now constructs
+indices. The standalone `retained_tensor_certificate` now additionally binds
+each source table to deterministic bytes from the existing
+`PredicateProgram`. Its separate parser admits the Boolean constant/not/and/or
+opcodes, rechecks program shape and one-use port coverage, and evaluates every
+assignment before checking the creation-precision element and its coordinate
+lift. The six conditional tensors are callback-free unary programs for
+`port = true`, so each source table is nonconstant `[0,1]`; program-port,
+in-range program/value, noncanonical-source, and lifted-coordinate mutations
+all fail. The same programmed predicate also passes the existing forced
+packet-recursion control. The schema-2 retained projection contains 306
+program bytes and 479 fields; a 945-field joint witness binds it to the
+unchanged 463-field packet prefix. `RetainedTensorArtifact.lean` checks exact
+program bytes and offsets, formal program results, canonical source
+coordinates, topology, and lifted coordinates. The fixture theorem constructs
 `conditionalRetainedTensorData` from that artifact and takes no retained-data
-parameter. The source tables are producer-evaluated concrete data: neither
-verifier reconstructs an arbitrary unserialized predicate callback, so
-callback refinement and arbitrary recursive histories remain open.
+parameter. This closes the opaque-callback boundary for the finite conditional
+source; arithmetic `PredicateProgram` opcodes, packet/equality source tensors,
+and arbitrary recursive histories remain open.
 `[pcc:unverified]`
 
 An object-level cross-check now makes the packing boundary explicit. Of those
