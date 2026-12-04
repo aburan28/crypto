@@ -73,3 +73,6 @@ jq -n --arg revision "$revision" --arg capture "$capture" --arg analyze "$analyz
   cd "$output"
   find . -type f ! -name bundle.sha256 -print0 | sort -z | xargs -0 sha256sum > bundle.sha256
 )
+find "$output" -type d -exec chmod 555 {} +
+find "$output" -type f -exec chmod 444 {} +
+chmod 555 "$output"/natural-cycle-* "$output/run"
