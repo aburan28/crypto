@@ -106,11 +106,16 @@ fn run(args: &[String]) -> Result<Value, String> {
         && order.as_str() == "uuqq"
         && kind.as_str() == "cancel"
         && k == 0;
+    let frozen_qquu_cell = t == 4
+        && cap == 160_000_000
+        && order.as_str() == "qquu"
+        && kind.as_str() == "cancel"
+        && k == 0;
     if p != 12_289
         || !matches!(t, 3 | 4)
         || m != 4
         || mode != "pairlift"
-        || (cap != 64_000_000 && !frozen_highcap_cell)
+        || (cap != 64_000_000 && !frozen_highcap_cell && !frozen_qquu_cell)
         || !matches!(order.as_str(), "uuqq" | "qquu" | "uquq")
     {
         return Err("parameters are outside the frozen t4 screen".into());
