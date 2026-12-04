@@ -51,6 +51,7 @@
 
 #[path = "f4_prime_dynamic.rs"]
 pub mod dynamic;
+pub use super::p192_isogeny_tower;
 
 use std::borrow::Cow;
 use std::collections::HashMap;
