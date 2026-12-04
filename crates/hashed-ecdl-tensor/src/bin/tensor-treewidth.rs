@@ -315,7 +315,7 @@ struct Options {
 }
 
 const USAGE: &str = "tensor-treewidth --bits B[,B...] [--out rows.json] \
-[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx] \
+[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,neq-witness] \
 [--multipliers fourier,schoolbook] [--minfill-max-bits 24] [--minfill-max-arity 16] \
 [--restarts 1] [--validate-max-bits 12] [--seed 20261111] [--export-gr DIR]\n\
 tensor-treewidth --verify-td FILE.td --gr FILE.gr";
@@ -461,6 +461,11 @@ fn plant_target(
     validate: bool,
     meter: &mut Meter,
 ) -> Pt {
+    if matches!(relation, Relation::NeqWitness) {
+        // Pure combinatorial control: the target plays no role.
+        let k = 1 + rng.below(c.order - 1);
+        return pt_mul(c, k, Some(c.generator));
+    }
     loop {
         let mut sum: Pt = None;
         for slot in 0..relation.slots() {
@@ -621,6 +626,97 @@ fn validate(
                 );
             }
         }
+        Relation::NeqWitness => {
+            let index_bits = (1usize..)
+                .find(|&k| (1usize << k) >= width)
+                .expect("width >= 2");
+            let index_space = 1u64 << index_bits;
+            // Free bits in creation order: x, y, index, then the carry chain.
+            let feed = |x: u64, y: u64, i: u64, carries: &[bool]| {
+                let mut bits = relations::bits_of(&big(x), width);
+                bits.extend(relations::bits_of(&big(y), width));
+                bits.extend(relations::bits_of(&big(i), index_bits));
+                bits.extend(carries.iter().copied());
+                bits
+            };
+            // The carry chain is uniquely determined: c_j = c_{j-1} or
+            // (i == j and x_j != y_j).
+            let carries_of = |x: u64, y: u64, i: u64| -> Vec<bool> {
+                let mut carried = false;
+                let mut carries = Vec::with_capacity(width);
+                for j in 0..width {
+                    let differs = ((x >> j) & 1) != ((y >> j) & 1);
+                    carried = carried || (i == j as u64 && differs);
+                    carries.push(carried);
+                }
+                carries
+            };
+            let expected = |x: u64, y: u64, i: u64| {
+                i < width as u64 && ((x >> i) & 1) != ((y >> i) & 1)
+            };
+            if width <= 8 {
+                // Exhaustive: every pair, every index, with the forced carries.
+                for x in 0..1u64 << width {
+                    for y in 0..1u64 << width {
+                        for i in 0..index_space {
+                            let carries = carries_of(x, y, i);
+                            check(
+                                network,
+                                &feed(x, y, i, &carries),
+                                expected(x, y, i),
+                                &mut v,
+                                meter,
+                            );
+                        }
+                    }
+                }
+            } else {
+                for _ in 0..2000 {
+                    let x = rng.below(1u64 << width);
+                    let y = rng.below(1u64 << width);
+                    let i = rng.below(index_space);
+                    let carries = carries_of(x, y, i);
+                    check(
+                        network,
+                        &feed(x, y, i, &carries),
+                        expected(x, y, i),
+                        &mut v,
+                        meter,
+                    );
+                }
+                // Diagonal: x == y rejects every index.
+                for _ in 0..100 {
+                    let x = rng.below(1u64 << width);
+                    for i in 0..index_space {
+                        let carries = carries_of(x, x, i);
+                        check(network, &feed(x, x, i, &carries), false, &mut v, meter);
+                    }
+                }
+                // Hamming distance one: the differing position accepts.
+                for _ in 0..100 {
+                    let x = rng.below(1u64 << width);
+                    let i = rng.below(width as u64);
+                    let carries = carries_of(x, x ^ (1 << i), i);
+                    check(
+                        network,
+                        &feed(x, x ^ (1 << i), i, &carries),
+                        true,
+                        &mut v,
+                        meter,
+                    );
+                }
+            }
+            // The carry chain is forced: flipping any carry bit rejects.
+            for _ in 0..200 {
+                let x = rng.below(1u64 << width);
+                let y = rng.below(1u64 << width);
+                let i = rng.below(index_space);
+                let mut carries = carries_of(x, y, i);
+                let j = rng.below(width as u64) as usize;
+                carries[j] = !carries[j];
+                check(network, &feed(x, y, i, &carries), false, &mut v, meter);
+            }
+        }
         Relation::GroupLawHash => {
             for x in 0..c.p {
                 let Some((_, y)) = lift(c, x) else { continue };
@@ -702,15 +798,28 @@ fn run() -> Result<(), String> {
             let target_point = to_point(target);
             for &multiplier in &options.multipliers {
                 let started = Instant::now();
-                let network = relations::build(
-                    relation,
-                    &curve,
-                    &bases,
-                    &target_point,
-                    multiplier,
-                    &mut meter,
-                )
-                .map_err(|e| format!("{} {}: {e}", relation.name(), multiplier_name(multiplier)))?;
+                let (network, layout) = match relation {
+                    Relation::NeqWitness => {
+                        let width = curve.modulus().bits() as usize;
+                        let built = relations::neq_witness_with_layout(width, &mut meter)
+                            .map_err(|e| format!("{}: {e}", relation.name()))?;
+                        (built.0, Some(built.1))
+                    }
+                    _ => (
+                        relations::build(
+                            relation,
+                            &curve,
+                            &bases,
+                            &target_point,
+                            multiplier,
+                            &mut meter,
+                        )
+                        .map_err(|e| {
+                            format!("{} {}: {e}", relation.name(), multiplier_name(multiplier))
+                        })?,
+                        None,
+                    ),
+                };
                 let build_seconds = started.elapsed().as_secs_f64();
                 let edges = network.edge_count();
                 let started = Instant::now();
@@ -762,6 +871,23 @@ fn run() -> Result<(), String> {
                     })
                 });
                 let log2_s = (edges as f64).log2();
+                let signal_certification = layout.as_ref().map(|l| {
+                    let (graph, td, claimed) = relations::neq_signal_certification(l);
+                    let verdict = verify_tree_decomposition(&graph, &td);
+                    let analysis = analyse(&graph, options.restarts, true, false);
+                    json!({
+                        "variables": l.variables,
+                        "index_bits": l.index_bits,
+                        "certified_width": claimed,
+                        "td_verified": verdict.is_ok(),
+                        "verified_width": verdict.as_ref().ok().copied(),
+                        "verify_error": verdict.err(),
+                        "clique_lower": graph.clique_lower_bound(),
+                        "lower_bound": analysis.lower_bound,
+                        "min_degree": analysis.min_degree.width,
+                        "min_fill": analysis.min_fill.as_ref().map(|r| r.width),
+                    })
+                });
                 let row = json!({
                     "bits": bits,
                     "relation": relation.name(),
@@ -807,6 +933,7 @@ fn run() -> Result<(), String> {
                     "brute_force_exponent": edges,
                     "enumeration_exponent": (relation.slots() - 1) as f64 * width as f64 / relation.slots() as f64,
                     "rho_exponent": width as f64 / 2.0,
+                    "signal_certification": signal_certification.unwrap_or(Value::Null),
                     "validation": validation.unwrap_or(Value::Null),
                     "seconds": {
                         "build": build_seconds,

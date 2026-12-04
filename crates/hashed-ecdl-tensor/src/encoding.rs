@@ -329,7 +329,7 @@ impl Encoder {
         bits.resize(width, Bit::Constant(false));
         Ok(Word(bits))
     }
-    fn slice(word: &Word, start: usize, width: usize) -> Word {
+    pub(crate) fn slice(word: &Word, start: usize, width: usize) -> Word {
         Word(
             (0..width)
                 .map(|i| {

@@ -17,10 +17,11 @@
 
 use crate::curve::{Curve, Point};
 use crate::encoding::{Encoder, Multiplier, PointWords};
-use crate::network::Network;
+use crate::network::{Bit, Network, Word};
 use crate::reduction::{decomposition_network_with_multiplier, FactorBase};
+use crate::treewidth::PrimalGraph;
 use crate::{invalid, BigUint, Meter, Result};
-use num_traits::Zero;
+use num_traits::{One, ToPrimitive, Zero};
 
 /// The relation a network encodes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,15 +34,20 @@ pub enum Relation {
     SemaevS3SmallX,
     /// Chained S3 (sparse S4) with the small-x factor base, m = 3.
     ChainedS3SmallX,
+    /// NEQ witness control (model-split experiment X1): pure combinatorial,
+    /// independent of the curve. Terminal language `{(x, y) : x != y}` on
+    /// full-width words, realised through a guessed differencing index.
+    NeqWitness,
 }
 
 impl Relation {
     /// Every relation, in report order.
-    pub const ALL: [Relation; 4] = [
+    pub const ALL: [Relation; 5] = [
         Relation::GroupLawHash,
         Relation::GroupLawSmallX,
         Relation::SemaevS3SmallX,
         Relation::ChainedS3SmallX,
+        Relation::NeqWitness,
     ];
 
     /// Stable name.
@@ -51,6 +57,7 @@ impl Relation {
             Self::GroupLawSmallX => "grouplaw-smallx",
             Self::SemaevS3SmallX => "semaev-s3-smallx",
             Self::ChainedS3SmallX => "chained-s3-smallx",
+            Self::NeqWitness => "neq-witness",
         }
     }
 
@@ -73,8 +80,13 @@ impl Relation {
     }
 
     /// Free abscissa bits per slot for the small-x base, `ceil(width / m)`.
+    /// The NEQ witness has full-width terminals and no factor base; the value
+    /// is cosmetic (the target is unused).
     pub fn low_bits(self, width: usize) -> usize {
-        width.div_ceil(self.slots())
+        match self {
+            Self::NeqWitness => width,
+            _ => width.div_ceil(self.slots()),
+        }
     }
 }
 
@@ -174,6 +186,134 @@ pub fn chained_s3_small_x(
     encoder.finish(meter)
 }
 
+/// Signal layout of the NEQ witness network, for the certified signal-scope
+/// tree decomposition (X1).
+#[derive(Clone, Debug)]
+pub struct NeqLayout {
+    /// Terminal width `b`.
+    pub width: usize,
+    /// Witness index bits `k = ceil(log2 b)`.
+    pub index_bits: usize,
+    /// Total signals: `2b + k + b` (x, y, index, carried witness bits).
+    pub variables: usize,
+    /// Factor scopes over signals: one per position, plus the closing bit.
+    pub scopes: Vec<Vec<u32>>,
+    /// Certified path bags: `{i_0..i_{k-1}, x_j, y_j, c_{j-1}, c_j}`.
+    pub bags: Vec<Vec<u32>>,
+}
+
+fn signal_of(word: &Word) -> u32 {
+    match word.0.first() {
+        Some(Bit::Signal(index)) => *index as u32,
+        _ => unreachable!("expected a signal bit"),
+    }
+}
+
+/// NEQ witness network (model-split control, X1). Terminals: `x`, `y`, two
+/// free `width`-bit words (marked interface). Witness: a
+/// `k = ceil(log2 width)`-bit index plus a uniquely determined carry chain
+/// `c_j = c_{j-1} OR (index = j AND x_j != y_j)`; the network accepts iff
+/// `c_{width-1}`. The terminal language is exactly `{(x, y) : x != y}` — a
+/// matrix of rank `2^width` over the natural split — realised at certified
+/// treewidth `k + 3` (see `neq_signal_certification`).
+pub fn neq_witness_with_layout(width: usize, meter: &mut Meter) -> Result<(Network, NeqLayout)> {
+    if width < 2 {
+        return Err(invalid("neq witness needs at least 2 bits"));
+    }
+    let index_bits = (1usize..)
+        .find(|&k| (1usize << k) >= width)
+        .expect("width >= 2");
+    let mut encoder = Encoder::new();
+    let x = encoder.input_word(width, meter)?;
+    let y = encoder.input_word(width, meter)?;
+    encoder.mark_interface(&x, meter)?;
+    encoder.mark_interface(&y, meter)?;
+    let index = encoder.input_word(index_bits, meter)?;
+    let index_signals: Vec<u32> = (0..index_bits)
+        .map(|l| signal_of(&Encoder::slice(&index, l, 1)))
+        .collect();
+    let mut scopes: Vec<Vec<u32>> = Vec::with_capacity(width + 1);
+    let mut bags: Vec<Vec<u32>> = Vec::with_capacity(width);
+    let mut previous: Option<Word> = None;
+    for j in 0..width {
+        let carry = encoder.input_word(1, meter)?;
+        let xj = Encoder::slice(&x, j, 1);
+        let yj = Encoder::slice(&y, j, 1);
+        let position = j as u64;
+        let has_previous = previous.is_some();
+        let mut words = vec![index.clone(), xj, yj];
+        if let Some(prev) = &previous {
+            words.push(prev.clone());
+        }
+        words.push(carry.clone());
+        encoder.constraint(&words, move |v, _| {
+            let i = v[0].to_u64().unwrap_or(u64::MAX);
+            let bit = |w: &BigUint| !w.is_zero();
+            let differs = bit(&v[1]) != bit(&v[2]);
+            let hit = i == position && differs;
+            let carried = if has_previous { bit(&v[3]) } else { false };
+            let current = bit(&v[v.len() - 1]);
+            Ok(current == (carried || hit))
+        }, meter)?;
+        // Scope: index bits, x_j, y_j, c_{j-1}, c_j.
+        let mut scope = index_signals.clone();
+        scope.push(signal_of(&Encoder::slice(&x, j, 1)));
+        scope.push(signal_of(&Encoder::slice(&y, j, 1)));
+        if j > 0 {
+            scope.push(signal_of(&previous.clone().unwrap()));
+        }
+        scope.push(signal_of(&carry));
+        scopes.push(scope);
+        // Bag: the same set (the hub index bits sit in every bag).
+        bags.push(scopes.last().cloned().unwrap());
+        previous = Some(carry);
+    }
+    let last = previous.expect("width >= 2");
+    encoder.assert_equal(&last, &Encoder::constant(1, &BigUint::one())?, meter)?;
+    scopes.push(vec![signal_of(&last)]);
+    let network = encoder.finish(meter)?;
+    let variables = 2 * width + index_bits + width;
+    Ok((
+        network,
+        NeqLayout {
+            width,
+            index_bits,
+            variables,
+            scopes,
+            bags,
+        },
+    ))
+}
+
+/// NEQ witness network, layout discarded.
+pub fn neq_witness(width: usize, meter: &mut Meter) -> Result<Network> {
+    Ok(neq_witness_with_layout(width, meter)?.0)
+}
+
+/// The signal-scope primal graph of the NEQ witness network and a certified
+/// path decomposition of it (X1): every factor scope is one bag, the bags
+/// form a path, and the hub (index bits) lies in every bag. Width
+/// `index_bits + 3`.
+pub fn neq_signal_certification(layout: &NeqLayout) -> (PrimalGraph, String, usize) {
+    let graph = PrimalGraph::from_scopes(layout.variables, &layout.scopes);
+    let width = layout.bags.iter().map(Vec::len).max().unwrap_or(1) - 1;
+    let mut td = String::new();
+    td.push_str(&format!(
+        "s td {} {} {}\n",
+        layout.bags.len(),
+        width,
+        layout.variables
+    ));
+    for (id, bag) in layout.bags.iter().enumerate() {
+        let members: Vec<String> = bag.iter().map(|&v| (v + 1).to_string()).collect();
+        td.push_str(&format!("b {} {}\n", id + 1, members.join(" ")));
+    }
+    for id in 1..layout.bags.len() {
+        td.push_str(&format!("{} {}\n", id, id + 1));
+    }
+    (graph, td, width)
+}
+
 /// Build the named relation. `bases` is used by `GroupLawHash` only.
 pub fn build(
     relation: Relation,
@@ -190,6 +330,7 @@ pub fn build(
         Relation::GroupLawSmallX => group_law_small_x(curve, low_bits, target, multiplier, meter),
         Relation::SemaevS3SmallX => semaev_s3_small_x(curve, low_bits, target, multiplier, meter),
         Relation::ChainedS3SmallX => chained_s3_small_x(curve, low_bits, target, multiplier, meter),
+        Relation::NeqWitness => neq_witness(width, meter),
     }
 }
 
