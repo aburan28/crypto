@@ -41,14 +41,14 @@ Lean: `NoGo.ic_split`, `NoGo.window`, `NoGo.door2_shift`,
 
 | # | technique class | closure | machine-checked core | measurement / evidence |
 |---|---|---|---|---|
-| 1 | index calculus, m-fold | chained S3/S4/S5 width ~2.2b for every m; direct S_m degree `2^{m-1}` per variable | `ic_split`, `window` | chained lower 24/25/26 at b=8, 33/34/35 at b=12; direct S4 23/31; S3 21/29 |
+| 1 | index calculus, m-fold | chained S3/S4/S5 width ~2.2b for every m; the true `S_m` degree `2^{m-1}` per variable makes the direct form impractical | `ic_split`, `window` | chained lower 24/25/26 at b=8, 33/34/35 at b=12; S3 direct 21/29; the e3-formula "direct S4" is not S4 (M31 counterexample, `REVIEW_CORRECTION.md`) |
 | 2 | treewidth / relation encodings | fixed-target fooling-set cap `b/4`; universal (target-free) rank bound `b/3`; every measured encoding ≥1.94b | `min_le_half`, `fooling_witness`, `support_witness`, `support_combine`, `rectangle_core`, `rank_cap` | xonly-smallx lower 20/27/35/43/51 at b=8/12/16/20/24 (1.94/bit); one b-bit product ≥1.25b+6; exact tw intervals |
 | 3 | multi-target walk | constructed targets are affine shifts; collisions give known `t_i - t_j`; no absolute anchor | `door2_shift` | table `r^{2/3}`, walk `r^{1/3}`, first solution `r^{2/3}` |
 | 4 | advice-free tradeoff | `S + r/S ≥ 2√r` | `advice_amgm`, `advice_bound` | `r^{1/3}` only with `r^{2/3}` advice |
 | 5 | k-tree / birthday | a prime-order group has no nontrivial smaller quotient | `no_small_quotient` | low-bits filter additive only at the random rate (0.244 vs 0.25; 0.069 vs 0.0625) |
 | 6 | 3-torsion / 3-isogeny / ℓ-descent | no rational 3-torsion (`3 ∤ r`); ℓ-descent vacuous for `ℓ ∤ r`; rational 3-isogeny injective on `E(F_p)`, preserves `r` | `torsion3_trivial`, `injective_of_ker_pow_three`, `descent_no_digit`, `descent_no_digit_zmod` | Sage b=8/12/16; b=12 p=2053, r=1993, one rational 3-isogeny, order preserved, same k |
 | 7 | p-adic / formal group | kernel of reduction has order `p`; a point of prime order `r ≠ p` is not in it | `not_mem_kernel_of_prime_order` | Smart requires `r = p`; xedni closed (Kiltz–Schoof); anomalous curves excluded |
-| 8 | theta / trilinear | per-variable degree 2 is Möbius-invariant; total degree is not; the b-bit product remains | `b/4` cap (`min_le_half`) + labelled informal degree reduction | Möbius check 5/5; collinearity 20/26; internal `EXP-028` theta per-variable degree 2 |
+| 8 | theta / trilinear | per-variable degree 2 is Möbius-invariant; total degree is not; the b-bit product remains | `b/4` cap (`min_le_half`) + labelled informal degree reduction | Möbius check 5/5; partial collinearity determinant 20/26 (repeated-point cases excluded; not a complete S3 encoding, `REVIEW_CORRECTION.md`); internal `EXP-028` theta per-variable degree 2 |
 | 9 | covers / Prym | transfer-negative search, independent of the time budget | none (search) | prior PRs #3558/#3560/#3561 |
 | 10 | MOV / small characteristic | special curves only (embedding degree 3 / small characteristic) | none (scope exclusion) | not applicable to general prime fields |
 | 11 | quantum BHT | `r^{1/3}` quantum only | none (scope exclusion) | the goal is classical |

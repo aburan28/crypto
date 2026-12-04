@@ -98,14 +98,16 @@ the anchor without the table, door 3 needs products without b-bit buses.
 
 **Direct vs chained S_m** (schoolbook; lower / min-fill):
 
-| b | S3 direct | S4 direct | S4 chained (3 blocks) |
+| b | S3 direct | e3-formula (not S4) | S4 chained (3 blocks) |
 |---|---|---|---|
 | 8 | 21 / 83 | 23 / 84 | 25 / 89 |
 | 12 | 29 / 124 | 31 / 123 | 34 / 146 |
 
-`S_4` validated numerically first (295/298 random tuples; misses are
-coincident-abscissa degeneracies). The direct polynomial is *narrower* than the
-chain for small m — the chain was the conservative estimate — but both stay at
-~2.2b, and the direct form's degree `2^{m-1}` makes its size explode with m
-(S4: 3,730 edges at b=8 vs S3's 2,994; S5/S6 grow faster). Door 1 remains
-closed: no m gives width ≤ b/3.
+**Correction (2026-12-04, PR #6690 review).** The "S4 direct" column is the
+closed form `(e3 + a e1)^2 - 4(e4 + b)(e2 + a)`, which is **not** the Semaev
+S4. On the M31 witness `P+Q+U+V = O` it gives residual `942871435 != 0`,
+while the chained S3 construction vanishes on the same witness. The `23/31`
+numbers are retracted as S4 evidence and kept only as the e3-formula circuit.
+The correct compact S4 is the chained S3 (`25/34`), and the door-1 conclusion
+uses the chained measurements. The true direct `S_m` has degree `2^{m-1}` per
+variable, which is impractical for m ≥ 12; no m gives width ≤ b/3.

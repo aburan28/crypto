@@ -393,9 +393,9 @@ fn gadgets() -> Vec<(&'static str, Build)> {
         ("rel-xonly-no-sq", |e, c, mult, m| xonly_rel(e, c, mult, m, RelPart::NoSq)),
         ("rel-xonly-no-d2", |e, c, mult, m| xonly_rel(e, c, mult, m, RelPart::NoD2)),
         ("rel-s3", |e, c, mult, m| s3_rel(e, c, mult, m)),
-        ("rel-s4", |e, c, mult, m| s4_rel(e, c, mult, m)),
-        ("rel-collinear", |e, c, mult, m| rel_collinear(e, c, mult, m, false)),
-        ("rel-collinear-curve", |e, c, mult, m| rel_collinear(e, c, mult, m, true)),
+        ("rel-s4-e3formula-invalid", |e, c, mult, m| s4_e3_formula(e, c, mult, m)),
+        ("rel-collinear-partial", |e, c, mult, m| rel_collinear(e, c, mult, m, false)),
+        ("rel-collinear-partial-curve", |e, c, mult, m| rel_collinear(e, c, mult, m, true)),
         ("rel-s3-split", |e, c, mult, m| s3_split(e, c, mult, m)),
     ]
 }
@@ -497,9 +497,16 @@ fn xonly_rel(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter, part: RelPar
     eq(e, m, &lhs, &rhs)
 }
 
-/// Direct Semaev S4 with three small abscissae and the target fixed:
-/// `(e3 + a e1)^2 - 4 (e4 + b)(e2 + a) = 0`.
-fn s4_rel(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter) -> Result<()> {
+/// **Not the Semaev S4.**  This is the closed form
+/// `(e3 + a e1)^2 - 4 (e4 + b)(e2 + a) = 0`, which is *not* the fourth
+/// summation polynomial.  On the M31 witness
+/// P=(0,1838103288), Q=(1,749117756), U=(2,2095824861),
+/// V=(431228545,44974443) with P+Q+U+V=O, the residual is 942871435 != 0
+/// (see `semantic_control.py`).  The correct compact S4 is the chained S3
+/// construction (`chained-s4-smallx`), which vanishes on the witness.
+/// Kept only as a historical gadget label; do not interpret its width as an
+/// S4 encoding.
+fn s4_e3_formula(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter) -> Result<()> {
     let (b, h) = (c.b, c.h);
     let x1 = free(e, h, b, m)?;
     let x2 = free(e, h, b, m)?;
@@ -534,8 +541,12 @@ fn s4_rel(e: &mut Encoder, c: &Ctx, mult: Multiplier, m: &Meter) -> Result<()> {
     eq(e, m, &lhs, &rhs)
 }
 
-/// Collinearity: three points with `(y2-y1)(x3-x1) = (y3-y1)(x2-x1)`, i.e.
-/// `P1 + P2 + P3 = O` on the curve. Optionally with the three curve checks.
+/// **Partial predicate.**  Collinearity of three *distinct* points with
+/// `(y2-y1)(x3-x1) = (y3-y1)(x2-x1)`.  This is not the full group-law relation:
+/// repeated points need tangent/multiplicity handling.  Counterexample:
+/// P1 = P2 = G, P3 = -G gives determinant 0 but P1+P2+P3 = G != O.  The width
+/// is a graph measurement of the partial predicate, not a certified S3
+/// encoding.  Optionally with the three curve checks.
 fn rel_collinear(
     e: &mut Encoder,
     c: &Ctx,
