@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Compute and independently certify the exact four-point relation-support rank for the p12289 t4 projective PDP fixture, charging cold enumeration and separating it from oracle rank (Codex, started 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722). [pcc:unverified]
+
 - [x] Measure how many F4 reducer rows and dense entries the projective t4 S-rows actually reach before the step-35 cap, with a frozen cold control and no solver arithmetic change (Codex, completed 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; all 36,987 rows and 610,264,311 entries reachable). [pcc:unverified]
 
 - [x] Test the projective PDP t4 step-35 reducer with a frozen 30-second F4 budget at the same 640M cap and 8 GiB limit, then decide the uncensored rank gate (Codex, completed 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; step 35 completed, step 36 planned 1,121,968,882 dense entries and stopped oversize, rank gate closed). [pcc:unverified]
