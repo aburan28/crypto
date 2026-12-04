@@ -1,6 +1,6 @@
 {
   "branch": "codex/m61-dickson-m5-20261204",
-  "closed_utc": null,
+  "closed_utc": "2026-12-04T03:57:22+00:00",
   "commands": [
     {
       "argv": [
@@ -30,7 +30,32 @@
     "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
   },
   "id": "20261204T0331Z-m61-dickson-m5-rust-controls",
-  "metrics": [],
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "m5_rust_control_root_setup_b8",
+      "note": "Rust-scheduled torus setup; supplied-section control only.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "fmul",
+      "value": 424.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "m5_rust_control_given_quintic_b8",
+      "note": "Given-section Dickson quotient only; no coordinate search.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "fmul",
+      "value": 135.0
+    }
+  ],
   "problem": "m61-dickson-m5-supplied-section",
   "raw": [
     {
@@ -638,14 +663,18 @@
   ],
   "repo": "crypto",
   "reports": {
-    "pdf": null,
-    "png": [],
-    "svg": []
+    "pdf": "research/m61_dickson_m5_20261204/reports/native-20261204T0347Z/REPORT.pdf",
+    "png": [
+      "research/m61_dickson_m5_20261204/figures/native-costs.png"
+    ],
+    "svg": [
+      "research/m61_dickson_m5_20261204/figures/native-costs.svg"
+    ]
   },
   "schema": "bench.record/v1",
   "session": null,
   "slug": "m61-dickson-m5-rust-controls",
-  "status": "open",
-  "summary": "",
-  "validation": null
+  "status": "measured",
+  "summary": "Eight Rust-orchestrated supplied-section control cells and five mutations verified; truth enumeration and given-section costs only, no coordinate-search claim.",
+  "validation": "research/m61_dickson_m5_20261204/evidence/native_analysis_20261204T0348Z/analysis.json"
 }

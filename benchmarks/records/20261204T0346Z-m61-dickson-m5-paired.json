@@ -1,6 +1,6 @@
 {
   "branch": "codex/m61-dickson-m5-20261204",
-  "closed_utc": null,
+  "closed_utc": "2026-12-04T03:57:23+00:00",
   "commands": [
     {
       "argv": [
@@ -30,7 +30,68 @@
     "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
   },
   "id": "20261204T0346Z-m61-dickson-m5-paired",
-  "metrics": [],
+  "metrics": [
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 8,
+      "name": "m5_coordinate_complete_cases",
+      "note": "Two B8 planted/absent coordinate verdicts independently replayed.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 2.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 8,
+      "name": "m5_coordinate_censored_cases",
+      "note": "Four B16 F4 resource and two B32 symbolic product censors.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "count",
+      "value": 6.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "m5_f4_b8_planted_row_subset",
+      "note": "Partial F4 row reduction equivalent only; total F4 field work unavailable.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "fmul",
+      "value": 76861528.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "m5_f4_b8_absent_row_subset",
+      "note": "Partial F4 row reduction equivalent only; total F4 field work unavailable.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "fmul",
+      "value": 36618144.0
+    },
+    {
+      "baseline": null,
+      "better": "neutral",
+      "n": 1,
+      "name": "m5_2plus3_b32_miss_full_query",
+      "note": "Exact comparator query; triple-table setup charged separately.",
+      "reference": null,
+      "reference_kind": null,
+      "spread": null,
+      "unit": "fmul",
+      "value": 15400.0
+    }
+  ],
   "problem": "m61-dickson-m5-coordinate-query",
   "raw": [
     {
@@ -701,14 +762,18 @@
   ],
   "repo": "crypto",
   "reports": {
-    "pdf": null,
-    "png": [],
-    "svg": []
+    "pdf": "research/m61_dickson_m5_20261204/reports/native-20261204T0347Z/REPORT.pdf",
+    "png": [
+      "research/m61_dickson_m5_20261204/figures/native-costs.png"
+    ],
+    "svg": [
+      "research/m61_dickson_m5_20261204/figures/native-costs.svg"
+    ]
   },
   "schema": "bench.record/v1",
   "session": null,
   "slug": "m61-dickson-m5-paired",
-  "status": "open",
-  "summary": "",
-  "validation": null
+  "status": "censored",
+  "summary": "Two B8 coordinate verdicts complete, six B16/B32 candidate resource censors, all eight exact 2+3 comparators verified; F4 total field work unpriced.",
+  "validation": "research/m61_dickson_m5_20261204/evidence/native_analysis_20261204T0348Z/analysis.json"
 }
