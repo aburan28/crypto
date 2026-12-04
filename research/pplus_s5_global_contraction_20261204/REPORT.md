@@ -20,7 +20,7 @@ frozen branch-separable **linear** orbit transfer cannot have state or charged
 componentwise work doubling factors below four.
 
 This is a precise negative result, not the requested speedup.  Nonlinear
-batched-resultant identities remain open.
+batched-resultant identities remain open. `[pcc:unverified]`
 
 ![The complete-S5 linear orbit needs four recursive channels](orbit-boundary.png)
 
@@ -82,6 +82,7 @@ verifier abort with nonzero exit 134.
 The accompanying Lean gate proves the no-zero-divisor implication from the
 factored character minor and the four-channel rank consequence.  It does not
 recompute the determinant expansion or native finite-field gcd certificates.
+`[pcc:unverified]`
 
 ## Scope and algorithmic consequence
 
