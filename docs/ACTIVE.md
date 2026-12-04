@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Test the projective PDP t4 step-35 reducer with a frozen 30-second F4 budget at the same 640M cap and 8 GiB limit, then decide the uncensored rank gate (Codex, started 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722). [pcc:unverified]
+
 - [x] Test whether the projective PDP t4 F4 cell can pass its step-35 dense guard under a frozen larger memory and cap envelope, then qualify or reject a rank panel (Codex, completed 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; guard passed, 10 s F4 deadline censored step 35, no rank qualifier). [pcc:unverified]
 - [x] Trace and bound the post-cap work after the projective PDP F4 step-35 oversize guard (Codex, completed 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; same t4 target returned in 63.269 s with 131,135 DFS nodes, F4 still oversize). [pcc:unverified]
 - [x] Instrument the projective PDP F4 dense reducer to identify the t4 timeout step under a frozen cold control (Codex, completed 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; step 35 planned 610,264,311 dense entries versus the 64M cap, post-cap work still unobserved). [pcc:unverified]
