@@ -22,3 +22,14 @@ unchanged. Producer field-operation counters, Cayley candidate count, wall
 time, and peak RSS are not independently recomputed by this command. The
 panel runner separately records process timing, RSS, binary hashes and call
 outputs.
+
+`audit-archive ARCHIVE_DIR` verifies the compact evidence package. It checks
+the manifest and every recorded copy or gzip chunk, concatenates gzip chunks,
+decompresses each stream, and recomputes original byte lengths and SHA256
+values. Four core files (`analysis.json`, `census.json`, `census.stdout`, and
+`panel_summary.json`) must be present as gzip records and match SHA256 pins
+recorded from the frozen original panel. It then reruns the supplemental
+metadata audit on the recovered census bytes and checks that the recovered
+summary names the same frozen receipt. The qualifier binary is intentionally
+omitted from the package; its original SHA256 is checked against the pinned
+custody value, but no binary bytes can be reconstructed from the archive.
