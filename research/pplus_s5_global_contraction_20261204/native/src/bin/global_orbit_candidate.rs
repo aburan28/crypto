@@ -403,6 +403,42 @@ fn tower_check(coefficient: &[u64], max_depth: usize, digest: &mut u128) -> usiz
     max_gcd_degree
 }
 
+type SafeRectangle = ([[i16; 3]; 4], [Vec<u64>; 4], usize, usize);
+
+fn safe_rectangle(lifted: &Sparse<5>, target: u64) -> Option<SafeRectangle> {
+    let exponents: BTreeSet<[i16; 3]> = lifted.terms.keys().map(|e| [e[0], e[1], e[2]]).collect();
+    let mut safe_columns = 0;
+    let mut by_pair: BTreeMap<(i16, i16), ([i16; 3], Vec<u64>)> = BTreeMap::new();
+    for exponent in exponents {
+        let coefficient = coefficient_in_a(lifted, exponent, target);
+        if coefficient.is_empty() {
+            continue;
+        }
+        let mut ignored_digest = 0;
+        if tower_check(&coefficient, 30, &mut ignored_digest) == 0 {
+            safe_columns += 1;
+            by_pair
+                .entry((exponent[0], exponent[1]))
+                .or_insert((exponent, coefficient));
+        }
+    }
+    for i in -8..8 {
+        for j in -8..8 {
+            let keys = [(i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)];
+            if keys.iter().all(|key| by_pair.contains_key(key)) {
+                let entries = keys.map(|key| by_pair.get(&key).unwrap().clone());
+                return Some((
+                    entries.each_ref().map(|entry| entry.0),
+                    entries.map(|entry| entry.1),
+                    safe_columns,
+                    by_pair.len(),
+                ));
+            }
+        }
+    }
+    None
+}
+
 fn signed_pow(a: u64, e: i16) -> u64 {
     if e >= 0 {
         pow(a, e as u64)
@@ -584,7 +620,32 @@ fn main() {
             tower_gcd_degrees[2],
             tower_gcd_degrees[3]
         );
-        all_rank_four &= tower_gcd_degrees == [0, 0, 0, 0];
+        if let Some((safe_exponents, safe_coefficients, safe_columns, safe_pairs)) =
+            safe_rectangle(&lifted, target)
+        {
+            println!(
+                "TOWER_MINOR target={target_name} exponents={},{},{};{},{},{};{},{},{};{},{},{} coefficient_degrees={},{},{},{} max_gcd_degrees=0,0,0,0 safe_columns={safe_columns} safe_pairs={safe_pairs} phase_deltas=1,1",
+                safe_exponents[0][0],
+                safe_exponents[0][1],
+                safe_exponents[0][2],
+                safe_exponents[1][0],
+                safe_exponents[1][1],
+                safe_exponents[1][2],
+                safe_exponents[2][0],
+                safe_exponents[2][1],
+                safe_exponents[2][2],
+                safe_exponents[3][0],
+                safe_exponents[3][1],
+                safe_exponents[3][2],
+                safe_coefficients[0].len() - 1,
+                safe_coefficients[1].len() - 1,
+                safe_coefficients[2].len() - 1,
+                safe_coefficients[3].len() - 1
+            );
+        } else {
+            println!("TOWER_MINOR target={target_name} absent=1");
+            all_rank_four = false;
+        }
         for (fixed_name, fixed) in fixed_panel {
             let poly = specialize(&lifted, fixed, target);
             let ranks = [

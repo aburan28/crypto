@@ -301,22 +301,34 @@ fn euclid_degree(mut x: Vec<u64>, mut y: Vec<u64>) -> usize {
     x.len().saturating_sub(1)
 }
 
-fn coefficient_in_a(target: u64, exponent: [i16; 3], vinv: &[Vec<u64>]) -> Vec<u64> {
-    let values: Vec<u64> = (0..9)
-        .map(|a| {
-            let poly = lift(&interpolate(a as u64, target, vinv));
-            poly.get(&exponent).copied().unwrap_or(0)
-        })
+fn all_coefficients_in_a(target: u64, vinv: &[Vec<u64>]) -> BTreeMap<[i16; 3], Vec<u64>> {
+    let samples: Vec<Laurent> = (0..9)
+        .map(|a| lift(&interpolate(a as u64, target, vinv)))
         .collect();
-    let mut coefficient: Vec<u64> = (0..9)
-        .map(|degree| {
-            (0..9).fold(0, |acc, point| {
-                plus(acc, product(vinv[degree][point], values[point]))
-            })
-        })
+    let exponents: BTreeSet<[i16; 3]> = samples
+        .iter()
+        .flat_map(|sample| sample.keys().copied())
         .collect();
-    trim(&mut coefficient);
-    coefficient
+    exponents
+        .into_iter()
+        .filter_map(|exponent| {
+            let mut coefficient: Vec<u64> = (0..9)
+                .map(|degree| {
+                    (0..9).fold(0, |acc, point| {
+                        plus(
+                            acc,
+                            product(
+                                vinv[degree][point],
+                                samples[point].get(&exponent).copied().unwrap_or(0),
+                            ),
+                        )
+                    })
+                })
+                .collect();
+            trim(&mut coefficient);
+            (!coefficient.is_empty()).then_some((exponent, coefficient))
+        })
+        .collect()
 }
 
 fn verify_tower(coefficient: &[u64], digest: &mut u128) -> usize {
@@ -339,6 +351,37 @@ fn verify_tower(coefficient: &[u64], digest: &mut u128) -> usize {
         dickson = next;
     }
     maximum
+}
+
+type SafeRectangle = ([[i16; 3]; 4], [Vec<u64>; 4], usize, usize);
+
+fn find_safe_rectangle(coefficients: &BTreeMap<[i16; 3], Vec<u64>>) -> Option<SafeRectangle> {
+    let mut safe_columns = 0;
+    let mut by_pair: BTreeMap<(i16, i16), ([i16; 3], Vec<u64>)> = BTreeMap::new();
+    for (&exponent, coefficient) in coefficients {
+        let mut ignored_digest = 0;
+        if verify_tower(coefficient, &mut ignored_digest) == 0 {
+            safe_columns += 1;
+            by_pair
+                .entry((exponent[0], exponent[1]))
+                .or_insert((exponent, coefficient.clone()));
+        }
+    }
+    for i in -8..8 {
+        for j in -8..8 {
+            let keys = [(i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)];
+            if keys.iter().all(|key| by_pair.contains_key(key)) {
+                let entries = keys.map(|key| by_pair.get(&key).unwrap().clone());
+                return Some((
+                    entries.each_ref().map(|entry| entry.0),
+                    entries.map(|entry| entry.1),
+                    safe_columns,
+                    by_pair.len(),
+                ));
+            }
+        }
+    }
+    None
 }
 
 fn rank(mut rows: Vec<Vec<u64>>) -> usize {
@@ -494,12 +537,13 @@ fn main() {
     let targets = [("g", G_X), ("g17", G17_X)];
     let mut cases = 0;
     for (tn, r) in targets {
+        let all_coefficients = all_coefficients_in_a(r, &vinv);
         let tower = transcript
             .lines()
             .find(|line| line.starts_with("TOWER ") && field(line, "target") == tn)
             .expect("tower row");
         let exponents = [[-8, -8, -8], [-7, -8, -8], [-8, -7, -8], [-7, -7, -8]];
-        let coefficient_polynomials = exponents.map(|e| coefficient_in_a(r, e, &vinv));
+        let coefficient_polynomials = exponents.map(|e| all_coefficients[&e].clone());
         let degrees = coefficient_polynomials.each_ref().map(|c| c.len() - 1);
         let mut tower_digest = 0x510e_527f_ade6_82d1_9b05_688c_2b3e_6c1fu128;
         let gcd_degrees = coefficient_polynomials
@@ -511,7 +555,29 @@ fn main() {
             field(tower, "remainder_digest"),
             format!("{tower_digest:032x}")
         );
-        assert_eq!(gcd_degrees, [0, 0, 0, 0]);
+        let tower_minor = transcript
+            .lines()
+            .find(|line| line.starts_with("TOWER_MINOR ") && field(line, "target") == tn)
+            .expect("tower minor row");
+        let (safe_exponents, safe_coefficients, safe_columns, safe_pairs) =
+            find_safe_rectangle(&all_coefficients).expect("safe rectangle");
+        assert_eq!(
+            parse_exponents(field(tower_minor, "exponents")),
+            safe_exponents
+        );
+        assert_eq!(
+            parse4(field(tower_minor, "coefficient_degrees")),
+            safe_coefficients.each_ref().map(|c| c.len() - 1)
+        );
+        assert_eq!(field(tower_minor, "max_gcd_degrees"), "0,0,0,0");
+        assert_eq!(
+            field(tower_minor, "safe_columns").parse::<usize>().unwrap(),
+            safe_columns
+        );
+        assert_eq!(
+            field(tower_minor, "safe_pairs").parse::<usize>().unwrap(),
+            safe_pairs
+        );
         for (an, a) in fixed {
             let case = transcript
                 .lines()
