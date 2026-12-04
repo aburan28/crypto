@@ -372,3 +372,26 @@ All results are [pcc:unverified].
   registered A 0.006508 / B 0.006460).
 - Run and visual report: [relcut/runs/README.md](relcut/runs/README.md),
   [relcut/runs/report/REPORT.pdf](relcut/runs/report/REPORT.pdf).
+
+## Round 14 (2026-12-04): bwiedemann, resolving nagao-nof4 REDTEAM F5 (block Wiedemann)
+
+- Count-only prototype resolving the unresolved nagao-nof4 REDTEAM F5 finding: is block Wiedemann
+  (option c4 — the m=6 "read functionals", n=1, with a matrix Berlekamp--Massey) a net reduction of the
+  zero-dim linear stage? Lead `bwiedemann/`, every number [pcc:unverified]. This is a **negative result**,
+  not a measured gain over the IC baseline.
+- Instrument: the repository's canonical block Wiedemann `src/cryptanalysis/large_prime_graph/
+  block_wiedemann.rs` (pinned byte-for-byte in `bwiedemann/SOURCES.sha256`, compiled unchanged via
+  `#[path]`), whose `BwStats` already count `generator_mults` (sigma-basis field muls = the matrix BM),
+  `sequence_spmv` (matvecs) and `projection_mults` (functional reads). Run at N = delta = 70 (and 64, 76),
+  density ~17 nnz/row, schedules (m,n) = (1,1)..(6,1), 8 seeds.
+- **Matrix BM at m=6, N=70 ~ 2.67e5 macs — about 3.6x F5's 7.4e4 break-even.** The matvec does fall to
+  0.608x as F5 expected, but the sigma-basis matrix BM grows ~quadratically in m and overwhelms it. In the
+  record's per-residual units, c4 (m=6) ~ 2.28x the current scalar Krylov+BM+projection (+~42% of the nagao
+  7.137e8-bitop baseline). Robust across N in {64,70,76} and k in {12,17,24}. `generator_mults` is
+  deterministic in (N,m,n), so N=70 is t0000's value — no per-target sequence extraction needed.
+- No block schedule is a robust reduction of the actual pipeline; the small-m (m=2,3) near-even points sit
+  inside the ~1.2e4-mac slack between the harness sigma-basis(1,1) baseline and the pipeline's tight scalar
+  BM, so they are withheld. **F5 resolved: NEGATIVE** — the record's scalar-path decision stands, though
+  both the record and F5 under-counted the matrix BM ~3.6x.
+- Run and visual report: [bwiedemann/README.md](bwiedemann/README.md),
+  [bwiedemann/runs/report/REPORT.pdf](bwiedemann/runs/report/REPORT.pdf). PR #6845.
