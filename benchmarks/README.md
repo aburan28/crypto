@@ -16,7 +16,18 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
-Diagnostic Dickson y-chart coordinate-input panel (outside admitted performance results):
+Diagnostic Dickson y-chart Rust coordinate-input panel (outside admitted performance results):
+[13 scheduled cells, 2026-12-04](20261204-m61-dickson-y-matrix-rust/README.md).
+Four B4 coordinate verdicts completed; five B8 allocation failures and
+four B16 gated constructions were censored. At p367/B4 the two F4
+inputs used 669 terms each and 2,181,830,911/2,179,827,850 partial
+row-reduction equivalents; child walls were 0.725/0.624 s on a shared
+five-vCPU local host. The separate Rust analyzer verified build/pre/post
+custody, complete replay and mutations. No full-query or matched-rho
+speed ratio follows. [Native run report](20261204-m61-dickson-y-matrix-rust/RUN.pdf) ·
+[native results PDF](20261204-m61-dickson-y-matrix-rust/RESULTS.pdf).
+
+Historical Python-scheduled Dickson y-chart diagnostic panel (retained provenance):
 [13 scheduled cells, 2026-12-04](20261204-m61-dickson-y-matrix/README.md).
 Four coordinate verdicts completed; nine were censored (five B8 external
 allocation failures, four gated B16 constructions). At p367/B4 the two F4
