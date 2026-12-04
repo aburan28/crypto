@@ -312,12 +312,14 @@ struct Options {
     validate_max_bits: u32,
     seed: u64,
     export_gr: Option<String>,
+    spurious_samples: usize,
 }
 
 const USAGE: &str = "tensor-treewidth --bits B[,B...] [--out rows.json] \
-[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,neq-witness,prod-bb,prod-bh,prod-hh,thue-skel,cm-rand,cm-one,cm-two,cm-neg,cf-lin-shape] \
+[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,neq-witness,prod-bb,prod-bh,prod-hh,thue-skel,cm-rand,cm-one,cm-two,cm-neg,cf-lin-shape,prod-modq-3,prod-modq-7,prod-modq-251,prod-modq-65537,prod-crt-small,prod-crt-medium,prod-crt-two,prod-batch-1,prod-batch-4,prod-batch-16,prod-batch-64] \
 [--multipliers fourier,schoolbook] [--minfill-max-bits 24] [--minfill-max-arity 16] \
-[--restarts 1] [--validate-max-bits 12] [--seed 20261111] [--export-gr DIR]\n\
+[--restarts 1] [--validate-max-bits 12] [--seed 20261111] [--export-gr DIR] \
+[--spurious-samples 0]\n\
 tensor-treewidth --verify-td FILE.td --gr FILE.gr";
 
 fn parse(args: &[String]) -> Result<Options, String> {
@@ -332,6 +334,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
         validate_max_bits: 12,
         seed: 20_261_111,
         export_gr: None,
+        spurious_samples: 0,
     };
     let mut i = 0;
     while i < args.len() {
@@ -377,6 +380,9 @@ fn parse(args: &[String]) -> Result<Options, String> {
                 options.validate_max_bits = value.parse().map_err(|_| "bad bits".to_string())?;
             }
             "--seed" => options.seed = value.parse().map_err(|_| "bad seed".to_string())?,
+            "--spurious-samples" => {
+                options.spurious_samples = value.parse().map_err(|_| "bad sample count".to_string())?;
+            }
             other => return Err(format!("unknown option {other}\n{USAGE}")),
         }
         i += 2;
@@ -461,19 +467,7 @@ fn plant_target(
     validate: bool,
     meter: &mut Meter,
 ) -> Pt {
-    if matches!(
-        relation,
-        Relation::NeqWitness
-            | Relation::ProductBB
-            | Relation::ProductBH
-            | Relation::ProductHH
-            | Relation::ThueSkel
-            | Relation::ConstMultRand
-            | Relation::ConstMultOne
-            | Relation::ConstMultTwo
-            | Relation::ConstMultNeg
-            | Relation::CfLinShape
-    ) {
+    if relation.is_pure_combinatorial() {
         // Pure combinatorial controls: the target plays no role.
         let k = 1 + rng.below(c.order - 1);
         return pt_mul(c, k, Some(c.generator));
@@ -518,6 +512,58 @@ struct Validation {
     positives: usize,
     accepted: usize,
     mismatches: usize,
+}
+
+/// The moduli of a `prod-modq-*` or `prod-crt-*` relation at this width.
+fn relation_moduli(relation: Relation, width: usize) -> Vec<u64> {
+    if let Some(q) = relation.mod_q() {
+        return vec![q];
+    }
+    relation
+        .crt_kind()
+        .map(|kind| {
+            relations::crt_moduli(kind, width)
+                .unwrap_or_default()
+                .into_iter()
+                .map(|q| q.to_u64().expect("small modulus"))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Parameters of the product-check relations, recorded with every row.
+fn relation_params(relation: Relation, width: usize, p: u64) -> Value {
+    if let Some(q) = relation.mod_q() {
+        return json!({
+            "q": q,
+            "chunk_bits": (q - 1).ilog2() as usize + 1,
+            "log2_q": (q as f64).log2(),
+        });
+    }
+    if let Some(kind) = relation.crt_kind() {
+        let moduli = relation_moduli(relation, width);
+        let product: u128 = moduli.iter().map(|&q| q as u128).product();
+        let range: u128 = ((1u128 << width) - 1).pow(2);
+        return json!({
+            "kind": format!("{kind:?}").to_lowercase(),
+            "moduli": moduli,
+            "count": moduli.len(),
+            "sum_log2_q": moduli.iter().map(|&q| (q as f64).log2()).sum::<f64>(),
+            "log2_Q": (product as f64).log2(),
+            "Q": product.to_string(),
+            "range": range.to_string(),
+            "p_squared": (p as u128 * p as u128).to_string(),
+            "exceeds_range": product > range,
+            "at_least_p_squared": product >= p as u128 * p as u128,
+        });
+    }
+    if let Some(targets) = relation.batch_targets() {
+        return json!({
+            "targets": targets,
+            "index_bits": targets.trailing_zeros() as usize,
+        });
+    }
+    Value::Null
 }
 
 fn check(
@@ -775,6 +821,108 @@ fn validate(
                 check(network, &feed(&ops, q, z as u64 + 1), false, &mut v, meter);
             }
         }
+        Relation::ProdModQ3
+        | Relation::ProdModQ7
+        | Relation::ProdModQ251
+        | Relation::ProdModQ65537
+        | Relation::ProdCrtSmall
+        | Relation::ProdCrtMedium
+        | Relation::ProdCrtTwo => {
+            // Free bits: x, y, z (width each). Accept iff (x*y - z) ≡ 0 mod
+            // q for every modulus, computed directly in u128.
+            let moduli = relation_moduli(relation, width);
+            let bound = 1u64 << width;
+            let feed = |x: u64, y: u64, z: u64| {
+                let mut bits = relations::bits_of(&big(x), width);
+                bits.extend(relations::bits_of(&big(y), width));
+                bits.extend(relations::bits_of(&big(z), width));
+                bits
+            };
+            let expected = |x: u64, y: u64, z: u64| {
+                let product = x as u128 * y as u128;
+                moduli.iter().all(|&q| {
+                    let q = q as u128;
+                    (product % q + q - z as u128 % q) % q == 0
+                })
+            };
+            // Exact small products x*y < 2^b pass every modulus; x*y + 1
+            // passes a single modulus only when q | 1, never a cascade.
+            let low = width / 2;
+            for _ in 0..300 {
+                let x = rng.below(1u64 << low);
+                let y = rng.below(1u64 << (width - low));
+                let z = x * y;
+                check(network, &feed(x, y, z), true, &mut v, meter);
+                if z + 1 < bound {
+                    check(network, &feed(x, y, z + 1), expected(x, y, z + 1), &mut v, meter);
+                }
+            }
+            // Random triples, plus spurious witnesses z ≡ x*y (mod q).
+            for _ in 0..500 {
+                let x = rng.below(bound);
+                let y = rng.below(bound);
+                let z = rng.below(bound);
+                check(network, &feed(x, y, z), expected(x, y, z), &mut v, meter);
+                let q = moduli[rng.below(moduli.len() as u64) as usize] as u128;
+                let z = (x as u128 * y as u128 % q) as u64;
+                check(network, &feed(x, y, z), expected(x, y, z), &mut v, meter);
+            }
+        }
+        Relation::ProdBatch1 | Relation::ProdBatch4 | Relation::ProdBatch16 | Relation::ProdBatch64 => {
+            // Free bits: x, y (width each), the selector (log2 J bits), then
+            // z_0 .. z_{J-1}. Accept iff x*y ≡ z_s (mod p) with x, y < p.
+            let targets = relation.batch_targets().expect("batch relation");
+            let index_bits = targets.trailing_zeros() as usize;
+            let feed = |x: u64, y: u64, s: u64, zs: &[u64]| {
+                let mut bits = relations::bits_of(&big(x), width);
+                bits.extend(relations::bits_of(&big(y), width));
+                bits.extend(relations::bits_of(&big(s), index_bits));
+                for &z in zs {
+                    bits.extend(relations::bits_of(&big(z), width));
+                }
+                bits
+            };
+            let bound = 1u64 << width;
+            for _ in 0..1000 {
+                let x = rng.below(c.p);
+                let y = rng.below(c.p);
+                let product = mulmod(x, y, c.p);
+                let s = rng.below(targets as u64);
+                let mut good: Vec<u64> = (0..targets).map(|_| rng.below(bound)).collect();
+                good[s as usize] = product;
+                check(network, &feed(x, y, s, &good), true, &mut v, meter);
+                // The selected word is wrong: reject.
+                let mut wrong = good.clone();
+                wrong[s as usize] = (product + 1) % bound;
+                check(network, &feed(x, y, s, &wrong), false, &mut v, meter);
+                // The product sits only in a non-selected word: reject.
+                if targets > 1 {
+                    let other = ((s + 1) % targets as u64) as usize;
+                    let mut misplaced = good.clone();
+                    misplaced[other] = product;
+                    misplaced[s as usize] = (product + rng.below(bound - 1) + 1) % bound;
+                    check(network, &feed(x, y, s, &misplaced), false, &mut v, meter);
+                }
+            }
+            // Every selector value accepts when its word holds the product.
+            for _ in 0..50 {
+                let x = rng.below(c.p);
+                let y = rng.below(c.p);
+                let product = mulmod(x, y, c.p);
+                let base: Vec<u64> = (0..targets).map(|_| rng.below(bound)).collect();
+                for s in 0..targets as u64 {
+                    let mut good = base.clone();
+                    good[s as usize] = product;
+                    check(network, &feed(x, y, s, &good), true, &mut v, meter);
+                }
+            }
+            // Non-canonical operands (x >= p or y >= p) are rejected.
+            let zeros = vec![0u64; targets];
+            if c.p < bound {
+                check(network, &feed(c.p, 1, 0, &zeros), false, &mut v, meter);
+                check(network, &feed(1, c.p, 0, &zeros), false, &mut v, meter);
+            }
+        }
         Relation::NeqWitness => {
             let index_bits = (1usize..)
                 .find(|&k| (1usize << k) >= width)
@@ -882,6 +1030,111 @@ fn validate(
         }
     }
     v
+}
+
+/// Spurious-solution rate of a Monte-Carlo check (delphi a5 escape class 1).
+/// `samples` uniform triples (`x, y < p`, `z` a uniform `width`-bit word) go
+/// through the built network and through the direct predicate; `samples`
+/// targeted triples draw `z` from the passing words of their `(x, y)` to
+/// confirm the circuit accepts spurious witnesses; a further 2^20 uniform
+/// triples go through the direct predicate only (the network is too slow to
+/// see ~1/65537 by uniform sampling). `spurious_rate_vs_modp` is the
+/// fraction of triples with `z != x*y mod p` that pass (prediction `1/q`).
+fn spurious(
+    network: &hashed_ecdl_tensor::network::Network,
+    c: &ToyCurve,
+    width: usize,
+    moduli: &[u64],
+    samples: usize,
+    rng: &mut SplitMix,
+    meter: &mut Meter,
+) -> Value {
+    let started = Instant::now();
+    let bound = 1u64 << width;
+    let product_of_moduli: u128 = moduli.iter().map(|&q| q as u128).product();
+    let direct = |x: u64, y: u64, z: u64| {
+        let product = x as u128 * y as u128;
+        moduli.iter().all(|&q| {
+            let q = q as u128;
+            (product % q + q - z as u128 % q) % q == 0
+        })
+    };
+    let run = |x: u64, y: u64, z: u64, meter: &mut Meter| {
+        let mut bits = relations::bits_of(&big(x), width);
+        bits.extend(relations::bits_of(&big(y), width));
+        bits.extend(relations::bits_of(&big(z), width));
+        relations::accepts(network, &bits, meter).expect("evaluation")
+    };
+    let (mut total, mut true_modp, mut mismatches) = (0usize, 0usize, 0usize);
+    let (mut accepted, mut accepted_nontrue_modp) = (0usize, 0usize);
+    let mut expected_pass_sum = 0f64;
+    for _ in 0..samples {
+        let x = rng.below(c.p);
+        let y = rng.below(c.p);
+        let z = rng.below(bound);
+        let pass = run(x, y, z, meter);
+        if pass != direct(x, y, z) {
+            mismatches += 1;
+        }
+        let product = x as u128 * y as u128;
+        let is_true_modp = product % c.p as u128 == z as u128;
+        // Exactly floor((2^b - 1 - r) / Q) + 1 words z' < 2^b pass, r = x*y mod Q.
+        let r = product % product_of_moduli;
+        expected_pass_sum += ((bound as u128 - 1 - r) / product_of_moduli + 1) as f64 / bound as f64;
+        total += 1;
+        true_modp += usize::from(is_true_modp);
+        accepted += usize::from(pass);
+        accepted_nontrue_modp += usize::from(pass && !is_true_modp);
+    }
+    let uniform_seconds = started.elapsed().as_secs_f64();
+    // Targeted: z drawn from the passing words of (x, y).
+    let (mut targeted, mut targeted_accepted, mut targeted_nontrue_modp) = (0usize, 0usize, 0usize);
+    for _ in 0..samples {
+        let x = rng.below(c.p);
+        let y = rng.below(c.p);
+        let product = x as u128 * y as u128;
+        let r = product % product_of_moduli;
+        let count = (bound as u128 - 1 - r) / product_of_moduli + 1;
+        let z = (r + rng.below(count as u64) as u128 * product_of_moduli) as u64;
+        let pass = run(x, y, z, meter);
+        targeted += 1;
+        targeted_accepted += usize::from(pass);
+        targeted_nontrue_modp += usize::from(product % c.p as u128 != z as u128);
+    }
+    // Direct predicate only: 2^20 uniform triples.
+    let direct_samples = 1usize << 20;
+    let (mut direct_passes, mut direct_nontrue_modp) = (0usize, 0usize);
+    for _ in 0..direct_samples {
+        let x = rng.below(c.p);
+        let y = rng.below(c.p);
+        let z = rng.below(bound);
+        let pass = direct(x, y, z);
+        direct_passes += usize::from(pass);
+        direct_nontrue_modp += usize::from(pass && (x as u128 * y as u128) % c.p as u128 != z as u128);
+    }
+    json!({
+        "samples": total,
+        "true_modp": true_modp,
+        "accepted": accepted,
+        "accept_rate": accepted as f64 / total as f64,
+        "expected_accept_rate_uniform_z": expected_pass_sum / total as f64,
+        "accepted_nontrue_modp": accepted_nontrue_modp,
+        "spurious_rate_vs_modp": accepted_nontrue_modp as f64 / (total - true_modp) as f64,
+        "network_direct_mismatches": mismatches,
+        "targeted_samples": targeted,
+        "targeted_accepted": targeted_accepted,
+        "targeted_nontrue_modp": targeted_nontrue_modp,
+        "direct_samples": direct_samples,
+        "direct_passes": direct_passes,
+        "direct_accept_rate": direct_passes as f64 / direct_samples as f64,
+        "direct_spurious_rate_vs_modp": direct_nontrue_modp as f64 / direct_samples as f64,
+        "one_over_q": (moduli.len() == 1).then(|| 1.0 / moduli[0] as f64),
+        "one_over_Q_log2": -(product_of_moduli as f64).log2(),
+        "seconds": {
+            "uniform_network": uniform_seconds,
+            "total": started.elapsed().as_secs_f64(),
+        },
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -1020,6 +1273,64 @@ fn run() -> Result<(), String> {
                     })
                 });
                 let log2_s = (edges as f64).log2();
+                let params = relation_params(relation, width, toy.p);
+                // Sum-of-log-q accounting: measure every cascade part alone.
+                let parts = relation
+                    .crt_kind()
+                    .map(|_| {
+                        let started = Instant::now();
+                        let mut list = Vec::new();
+                        for q in relation_moduli(relation, width) {
+                            let part = relations::prod_mod_q(width, &big(q), &mut meter)
+                                .map_err(|e| format!("prod-modq part {q}: {e}"))?;
+                            let graph = PrimalGraph::from_network(&part);
+                            let arity_ok = graph.maximum_arity() <= options.minfill_max_arity;
+                            let analysis = analyse(
+                                &graph,
+                                options.restarts,
+                                arity_ok && bits <= options.minfill_max_bits,
+                                arity_ok,
+                            );
+                            list.push(json!({
+                                "q": q,
+                                "chunk_bits": (q - 1).ilog2() as usize + 1,
+                                "log2_q": (q as f64).log2(),
+                                "lower_bound": analysis.lower_bound,
+                                "min_degree": analysis.min_degree.width,
+                                "min_fill": analysis.min_fill.as_ref().map(|r| r.width),
+                                "min_fill_lazy": analysis.min_fill_lazy.as_ref().map(|r| r.width),
+                            }));
+                        }
+                        let sum = |key: &str| {
+                            list.iter().filter_map(|v| v[key].as_u64()).sum::<u64>()
+                        };
+                        let max = |key: &str| list.iter().filter_map(|v| v[key].as_u64()).max();
+                        Ok::<Value, String>(json!({
+                            "parts": list,
+                            "sum_lower_bound": sum("lower_bound"),
+                            "sum_min_degree": sum("min_degree"),
+                            "sum_min_fill": sum("min_fill"),
+                            "min_fill_parts": list.iter().filter(|v| !v["min_fill"].is_null()).count(),
+                            "sum_min_fill_lazy": sum("min_fill_lazy"),
+                            "max_part_lower_bound": max("lower_bound"),
+                            "max_part_min_degree": max("min_degree"),
+                            "seconds": started.elapsed().as_secs_f64(),
+                        }))
+                    })
+                    .transpose()?;
+                let spurious_json = (options.spurious_samples > 0
+                    && (relation.mod_q().is_some() || relation.crt_kind().is_some()))
+                .then(|| {
+                    spurious(
+                        &network,
+                        &toy,
+                        width,
+                        &relation_moduli(relation, width),
+                        options.spurious_samples,
+                        &mut rng,
+                        &mut meter,
+                    )
+                });
                 let signal_certification = layout.as_ref().map(|l| {
                     let (graph, td, claimed) = relations::neq_signal_certification(l);
                     let verdict = verify_tree_decomposition(&graph, &td);
@@ -1083,6 +1394,9 @@ fn run() -> Result<(), String> {
                     "enumeration_exponent": (relation.slots() - 1) as f64 * width as f64 / relation.slots() as f64,
                     "rho_exponent": width as f64 / 2.0,
                     "signal_certification": signal_certification.unwrap_or(Value::Null),
+                    "params": params,
+                    "parts": parts.unwrap_or(Value::Null),
+                    "spurious": spurious_json.unwrap_or(Value::Null),
                     "validation": validation.unwrap_or(Value::Null),
                     "seconds": {
                         "build": build_seconds,

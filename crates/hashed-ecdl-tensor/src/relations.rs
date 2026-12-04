@@ -9,7 +9,10 @@
 //! * `SemaevS3SmallX`: Semaev's third summation polynomial `S3(x1, x2, x_R) = 0`
 //!   on small-x abscissae, no ordinates and no curve equation (m = 2);
 //! * `ChainedS3SmallX`: `S3(x1, x2, t) = 0` and `S3(t, x3, x_R) = 0` with one
-//!   free intermediate abscissa `t` (m = 3), the sparse form of `S4`.
+//!   free intermediate abscissa `t` (m = 3), the sparse form of `S4`;
+//! * `ProdModQ*`, `ProdCrt*`, `ProdBatch*`: small-gate circuits for the
+//!   Monte-Carlo product check mod q, its exact CRT cascade and the batched
+//!   modular product (delphi a5 / a4 escape classes).
 //!
 //! Each builder returns the finished Boolean network; `accepts` evaluates it on
 //! its free input bits through the built-in witness program, and `semaev_s3`
@@ -65,11 +68,39 @@ pub enum Relation {
     /// a calibration object with no b x b product of unknowns and no x c
     /// gate with a free b-bit operand.
     CfLinShape,
+    /// Monte-Carlo product check modulo q = 3 (delphi a5 escape class 1):
+    /// terminals `x, y, z` (b bits); accept iff `(x*y - z) mod q == 0` over
+    /// the integers. Small-gate circuit: digit folds, k-bit schoolbook
+    /// product, mod-q reduction, subtraction, zero test.
+    ProdModQ3,
+    /// `prod-modq-3` with q = 7.
+    ProdModQ7,
+    /// `prod-modq-3` with q = 251.
+    ProdModQ251,
+    /// `prod-modq-3` with q = 65537.
+    ProdModQ65537,
+    /// CRT cascade of mod-q checks sharing the terminals (exact product
+    /// check): every odd prime from 3 until the product exceeds the 2b-bit
+    /// range `(2^b - 1)^2`.
+    ProdCrtSmall,
+    /// CRT cascade with four medium primes of `ceil(b/2) + 1` bits.
+    ProdCrtMedium,
+    /// CRT cascade with two ~b-bit primes (b+1 bits, so Q > 2^{2b}).
+    ProdCrtTwo,
+    /// Batched modular product with J = 1 target and no selector (A4
+    /// Lemma 4(i) baseline): `x*y ≡ z_0 (mod p)`.
+    ProdBatch1,
+    /// Batched modular product with J = 4 targets and a 2-bit selector.
+    ProdBatch4,
+    /// Batched modular product with J = 16 targets and a 4-bit selector.
+    ProdBatch16,
+    /// Batched modular product with J = 64 targets and a 6-bit selector.
+    ProdBatch64,
 }
 
 impl Relation {
     /// Every relation, in report order.
-    pub const ALL: [Relation; 14] = [
+    pub const ALL: [Relation; 25] = [
         Relation::GroupLawHash,
         Relation::GroupLawSmallX,
         Relation::SemaevS3SmallX,
@@ -84,6 +115,17 @@ impl Relation {
         Relation::ConstMultTwo,
         Relation::ConstMultNeg,
         Relation::CfLinShape,
+        Relation::ProdModQ3,
+        Relation::ProdModQ7,
+        Relation::ProdModQ251,
+        Relation::ProdModQ65537,
+        Relation::ProdCrtSmall,
+        Relation::ProdCrtMedium,
+        Relation::ProdCrtTwo,
+        Relation::ProdBatch1,
+        Relation::ProdBatch4,
+        Relation::ProdBatch16,
+        Relation::ProdBatch64,
     ];
 
     /// Stable name.
@@ -103,12 +145,84 @@ impl Relation {
             Self::ConstMultTwo => "cm-two",
             Self::ConstMultNeg => "cm-neg",
             Self::CfLinShape => "cf-lin-shape",
+            Self::ProdModQ3 => "prod-modq-3",
+            Self::ProdModQ7 => "prod-modq-7",
+            Self::ProdModQ251 => "prod-modq-251",
+            Self::ProdModQ65537 => "prod-modq-65537",
+            Self::ProdCrtSmall => "prod-crt-small",
+            Self::ProdCrtMedium => "prod-crt-medium",
+            Self::ProdCrtTwo => "prod-crt-two",
+            Self::ProdBatch1 => "prod-batch-1",
+            Self::ProdBatch4 => "prod-batch-4",
+            Self::ProdBatch16 => "prod-batch-16",
+            Self::ProdBatch64 => "prod-batch-64",
         }
     }
 
     /// Parse a stable name.
     pub fn parse(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|r| r.name() == name)
+    }
+
+    /// The prime of a `prod-modq-*` relation.
+    pub fn mod_q(self) -> Option<u64> {
+        match self {
+            Self::ProdModQ3 => Some(3),
+            Self::ProdModQ7 => Some(7),
+            Self::ProdModQ251 => Some(251),
+            Self::ProdModQ65537 => Some(65_537),
+            _ => None,
+        }
+    }
+
+    /// The cascade configuration of a `prod-crt-*` relation.
+    pub fn crt_kind(self) -> Option<CrtKind> {
+        match self {
+            Self::ProdCrtSmall => Some(CrtKind::Small),
+            Self::ProdCrtMedium => Some(CrtKind::Medium),
+            Self::ProdCrtTwo => Some(CrtKind::Two),
+            _ => None,
+        }
+    }
+
+    /// The number of targets of a `prod-batch-*` relation.
+    pub fn batch_targets(self) -> Option<usize> {
+        match self {
+            Self::ProdBatch1 => Some(1),
+            Self::ProdBatch4 => Some(4),
+            Self::ProdBatch16 => Some(16),
+            Self::ProdBatch64 => Some(64),
+            _ => None,
+        }
+    }
+
+    /// Pure combinatorial controls: the curve, the target and the factor
+    /// bases play no role (only the modulus `p` for the batched product).
+    pub fn is_pure_combinatorial(self) -> bool {
+        matches!(
+            self,
+            Self::NeqWitness
+                | Self::ProductBB
+                | Self::ProductBH
+                | Self::ProductHH
+                | Self::ThueSkel
+                | Self::ConstMultRand
+                | Self::ConstMultOne
+                | Self::ConstMultTwo
+                | Self::ConstMultNeg
+                | Self::CfLinShape
+                | Self::ProdModQ3
+                | Self::ProdModQ7
+                | Self::ProdModQ251
+                | Self::ProdModQ65537
+                | Self::ProdCrtSmall
+                | Self::ProdCrtMedium
+                | Self::ProdCrtTwo
+                | Self::ProdBatch1
+                | Self::ProdBatch4
+                | Self::ProdBatch16
+                | Self::ProdBatch64
+        )
     }
 
     /// Number of factor-base summands.
@@ -125,8 +239,8 @@ impl Relation {
     }
 
     /// Free abscissa bits per slot for the small-x base, `ceil(width / m)`.
-    /// The NEQ witness has full-width terminals and no factor base; the value
-    /// is cosmetic (the target is unused).
+    /// The NEQ witness has full-width terminals and no factor base; the
+    /// value is cosmetic (the target is unused).
     pub fn low_bits(self, width: usize) -> usize {
         match self {
             Self::NeqWitness => width,
@@ -511,6 +625,326 @@ pub fn neq_signal_certification(layout: &NeqLayout) -> (PrimalGraph, String, usi
     (graph, td, width)
 }
 
+// ---------------------------------------------------------------------------
+// Monte-Carlo product checks mod q, CRT cascades and target batching
+// (delphi a5 / a4 escape classes). Every vertex has arity at most five:
+// inverters, full-adder stages, AND gates, two-input equalities. Nothing is
+// folded into one predicate vertex; constants fold to constants only.
+// ---------------------------------------------------------------------------
+
+/// `ceil(log2 q)`: the chunk width of the digit fold (`q <= 2^k - 1`).
+fn chunk_bits(q: &BigUint) -> usize {
+    (q - 1u32).bits() as usize
+}
+
+/// Bitwise complement of a word: one inverter per signal bit.
+fn invert(encoder: &mut Encoder, word: &Word, meter: &Meter) -> Result<Word> {
+    let bits = (0..word.width())
+        .map(|i| encoder.not(&Encoder::slice(word, i, 1), meter).map(|b| b.0[0]))
+        .collect::<Result<Vec<_>>>()?;
+    Ok(Word(bits))
+}
+
+/// One conditional subtraction: `s - q` when `s >= q`, otherwise `s`, on a
+/// `w`-bit word with `q < 2^w`. Bit `w` of `s + (2^w - q)` is `[s >= q]`; the
+/// subtraction adds the constant `2^w - q` masked by that bit. A value
+/// below `2q` comes out below `q`. Two ripple adders, no other gates.
+fn reduce_once(encoder: &mut Encoder, s: &Word, q: &BigUint, meter: &Meter) -> Result<Word> {
+    let w = s.width();
+    let complement = (BigUint::one() << w) - q;
+    let test = encoder.integer_add(
+        &Encoder::pad(s, w + 1)?,
+        &Encoder::constant(w + 1, &complement)?,
+        meter,
+    )?;
+    let at_least = Encoder::slice(&test, w, 1);
+    let masked = Word(
+        (0..w)
+            .map(|i| {
+                if complement.bit(i as u64) {
+                    at_least.0[0]
+                } else {
+                    Bit::Constant(false)
+                }
+            })
+            .collect(),
+    );
+    let out = encoder.integer_add(s, &masked, meter)?;
+    Ok(Encoder::slice(&out, 0, w))
+}
+
+/// `v mod q` for a `2k`-bit word `v < q^2`, `k = ceil(log2 q)`. For a
+/// Mersenne prime (`2^k = q + 1`) fold `v = v_hi 2^k + v_lo = v_hi + v_lo`
+/// and apply two conditional subtractions; otherwise run shift-subtract
+/// division over the `2k` bits, one conditional subtraction per step. The
+/// result is `k` bits, below `q`.
+fn reduce_mod_q(encoder: &mut Encoder, v: &Word, q: &BigUint, meter: &Meter) -> Result<Word> {
+    let k = chunk_bits(q);
+    let two_k = BigUint::one() << k;
+    if two_k - 1u32 == *q {
+        let sum = encoder.integer_add(&Encoder::slice(v, k, k), &Encoder::slice(v, 0, k), meter)?;
+        let once = reduce_once(encoder, &sum, q, meter)?;
+        let twice = reduce_once(encoder, &once, q, meter)?;
+        return Ok(Encoder::slice(&twice, 0, k));
+    }
+    let mut remainder = Encoder::constant(k + 1, &BigUint::zero())?;
+    for i in (0..2 * k).rev() {
+        let mut shifted = Vec::with_capacity(k + 1);
+        shifted.push(Encoder::slice(v, i, 1).0[0]);
+        shifted.extend(remainder.0.iter().take(k).copied());
+        remainder = reduce_once(encoder, &Word(shifted), q, meter)?;
+    }
+    Ok(Encoder::slice(&remainder, 0, k))
+}
+
+/// Horner digit fold of a `b`-bit word mod `q` over `k`-bit chunks,
+/// `k = ceil(log2 q)`: `state <- (state * 2^k + chunk) mod q`, chunk high
+/// first. The constant `2^k mod q` is multiplied in by schoolbook shifts and
+/// adds (no AND gate: one operand is constant); for a Mersenne prime it is 1
+/// and the step is an adder. The result is `k` bits, below `q`.
+fn fold_mod_q(encoder: &mut Encoder, x: &Word, q: &BigUint, meter: &Meter) -> Result<Word> {
+    let k = chunk_bits(q);
+    let two_k = BigUint::one() << k;
+    let weight = &two_k % q;
+    let mersenne = two_k - 1u32 == *q;
+    let mut state = Encoder::constant(k, &BigUint::zero())?;
+    for j in (0..x.width().div_ceil(k)).rev() {
+        let chunk = Encoder::slice(x, j * k, k);
+        let chunk = Encoder::slice(&reduce_once(encoder, &chunk, q, meter)?, 0, k);
+        let next = if mersenne {
+            let sum = encoder.integer_add(&state, &chunk, meter)?;
+            reduce_once(encoder, &sum, q, meter)?
+        } else {
+            let scaled = encoder.schoolbook_multiply(&state, &Encoder::constant(k, &weight)?, meter)?;
+            let scaled = Encoder::slice(&scaled, 0, 2 * k);
+            let value = encoder.integer_add(&scaled, &Encoder::pad(&chunk, 2 * k)?, meter)?;
+            let value = Encoder::slice(&value, 0, 2 * k);
+            reduce_mod_q(encoder, &value, q, meter)?
+        };
+        state = Encoder::slice(&next, 0, k);
+    }
+    Ok(state)
+}
+
+/// Product of two `k`-bit residues below `q`, reduced mod `q`.
+fn mul_mod_q(encoder: &mut Encoder, a: &Word, b: &Word, q: &BigUint, meter: &Meter) -> Result<Word> {
+    let k = chunk_bits(q);
+    let product = encoder.schoolbook_multiply(a, b, meter)?;
+    let product = Encoder::slice(&product, 0, 2 * k);
+    reduce_mod_q(encoder, &product, q, meter)
+}
+
+/// `(t - c) mod q` for residues `t, c` below `q`: the complement `q - c` is
+/// the low `k` bits of `q + ~c + 1`; add it to `t` (below `2q`) and apply
+/// one conditional subtraction.
+fn sub_mod_q(encoder: &mut Encoder, t: &Word, c: &Word, q: &BigUint, meter: &Meter) -> Result<Word> {
+    let k = c.width();
+    let inverted = invert(encoder, c, meter)?;
+    let sum = encoder.integer_add(&Encoder::constant(k, q)?, &inverted, meter)?;
+    let sum = encoder.integer_add(&sum, &Encoder::constant(k + 1, &BigUint::one())?, meter)?;
+    let complement = Encoder::slice(&sum, 0, k);
+    let total = encoder.integer_add(&Encoder::pad(t, k + 1)?, &Encoder::pad(&complement, k + 1)?, meter)?;
+    let total = Encoder::slice(&total, 0, k + 1);
+    let reduced = reduce_once(encoder, &total, q, meter)?;
+    Ok(Encoder::slice(&reduced, 0, k))
+}
+
+/// The one-bit flag `x*y ≡ z (mod q)`: fold `x, y, z`, multiply the first
+/// two residues mod `q`, subtract the third, zero-test the difference.
+fn modq_flag(encoder: &mut Encoder, x: &Word, y: &Word, z: &Word, q: &BigUint, meter: &Meter) -> Result<Word> {
+    let a = fold_mod_q(encoder, x, q, meter)?;
+    let b = fold_mod_q(encoder, y, q, meter)?;
+    let c = fold_mod_q(encoder, z, q, meter)?;
+    let t = mul_mod_q(encoder, &a, &b, q, meter)?;
+    let d = sub_mod_q(encoder, &t, &c, q, meter)?;
+    encoder.zero_test(&d, meter)
+}
+
+/// Conjunction of one-bit words by a balanced AND tree.
+fn and_all(encoder: &mut Encoder, flags: &[Word], meter: &Meter) -> Result<Word> {
+    let mut level: Vec<Word> = flags.to_vec();
+    while level.len() > 1 {
+        let mut next = Vec::with_capacity(level.len().div_ceil(2));
+        let mut i = 0;
+        while i + 1 < level.len() {
+            next.push(encoder.and(&level[i], &level[i + 1], meter)?);
+            i += 2;
+        }
+        if i < level.len() {
+            next.push(level[i].clone());
+        }
+        level = next;
+    }
+    level.pop().ok_or_else(|| invalid("empty conjunction"))
+}
+
+fn product_terminals(encoder: &mut Encoder, width: usize, meter: &Meter) -> Result<(Word, Word, Word)> {
+    let x = encoder.input_word(width, meter)?;
+    let y = encoder.input_word(width, meter)?;
+    let z = encoder.input_word(width, meter)?;
+    for word in [&x, &y, &z] {
+        encoder.mark_interface(word, meter)?;
+    }
+    Ok((x, y, z))
+}
+
+/// Monte-Carlo product check mod `q` (delphi a5 escape class 1): terminals
+/// `x, y, z` of `width` bits, accept iff `(x*y - z) mod q == 0` over the
+/// integers. Circuit: three digit folds over `k = ceil(log2 q)`-bit chunks,
+/// a schoolbook product of the k-bit residues, its reduction mod q, a
+/// subtraction and a zero test. Free bits: `x`, `y`, `z`.
+pub fn prod_mod_q(width: usize, q: &BigUint, meter: &mut Meter) -> Result<Network> {
+    if q < &BigUint::from(3u32) || width == 0 {
+        return Err(invalid("prod-modq needs an odd modulus and a positive width"));
+    }
+    let mut encoder = Encoder::new();
+    encoder.set_multiplier(Multiplier::Schoolbook);
+    let (x, y, z) = product_terminals(&mut encoder, width, meter)?;
+    let flag = modq_flag(&mut encoder, &x, &y, &z, q, meter)?;
+    encoder.assert_equal(&flag, &Encoder::constant(1, &BigUint::one())?, meter)?;
+    encoder.finish(meter)
+}
+
+/// The modulus set of a CRT cascade.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CrtKind {
+    /// Every odd prime from 3 upwards until the product exceeds the range.
+    Small,
+    /// Primes just below `2^(ceil(b/2) + 1)`: four of them suffice.
+    Medium,
+    /// Primes just below `2^(b+1)`: two of them suffice.
+    Two,
+}
+
+fn is_prime_small(n: u64) -> bool {
+    if n < 2 {
+        return false;
+    }
+    if n % 2 == 0 {
+        return n == 2;
+    }
+    let n = n as u128;
+    let mut d = 3u128;
+    while d * d <= n {
+        if n % d == 0 {
+            return false;
+        }
+        d += 2;
+    }
+    true
+}
+
+/// Moduli of a cascade of kind `kind` for `width`-bit terminals: the
+/// product exceeds `(2^width - 1)^2`, the whole range of `x*y - z`, so the
+/// cascade accepts iff `x*y == z` over the integers. Small takes every odd
+/// prime from 3 upwards; Medium takes primes just below
+/// `2^(ceil(width/2) + 1)`, Two primes just below `2^(width + 1)`, in
+/// descending order until the product exceeds the range (four and two of
+/// them for `width >= 8`). An error when the candidates run out.
+pub fn crt_moduli(kind: CrtKind, width: usize) -> Result<Vec<BigUint>> {
+    if width == 0 || width >= 63 {
+        return Err(invalid("cascade width must be in 1..62"));
+    }
+    let bound: u128 = ((1u128 << width) - 1).pow(2);
+    let mut moduli = Vec::new();
+    let mut product: u128 = 1;
+    let ascending = kind == CrtKind::Small;
+    let mut candidate = match kind {
+        CrtKind::Small => 3u64,
+        CrtKind::Medium => (1u64 << (width.div_ceil(2) + 1)) - 1,
+        CrtKind::Two => (1u64 << (width + 1)) - 1,
+    };
+    while product <= bound {
+        while !is_prime_small(candidate) {
+            candidate = if ascending {
+                candidate + 2
+            } else {
+                candidate.checked_sub(2).ok_or_else(|| invalid("cascade moduli exhausted"))?
+            };
+        }
+        moduli.push(BigUint::from(candidate));
+        product *= candidate as u128;
+        if product <= bound {
+            candidate = if ascending {
+                candidate + 2
+            } else {
+                candidate.checked_sub(2).ok_or_else(|| invalid("cascade moduli exhausted"))?
+            };
+        }
+    }
+    Ok(moduli)
+}
+
+/// CRT cascade of Monte-Carlo checks sharing the terminals: accept iff
+/// `(x*y - z) ≡ 0 (mod q_i)` for every modulus. Free bits: `x`, `y`, `z`.
+pub fn prod_crt(width: usize, moduli: &[BigUint], meter: &mut Meter) -> Result<Network> {
+    if moduli.is_empty() {
+        return Err(invalid("empty CRT cascade"));
+    }
+    let mut encoder = Encoder::new();
+    encoder.set_multiplier(Multiplier::Schoolbook);
+    let (x, y, z) = product_terminals(&mut encoder, width, meter)?;
+    let flags = moduli
+        .iter()
+        .map(|q| modq_flag(&mut encoder, &x, &y, &z, q, meter))
+        .collect::<Result<Vec<_>>>()?;
+    let all = and_all(&mut encoder, &flags, meter)?;
+    encoder.assert_equal(&all, &Encoder::constant(1, &BigUint::one())?, meter)?;
+    encoder.finish(meter)
+}
+
+/// Batched modular product (A4 Lemma 4(i)): free `x, y` (`width` bits), a
+/// `log2 targets`-bit selector `s` and `targets` words `z_j`; constraint
+/// `x*y ≡ z_s (mod p)`. The product is the encoder's canonical schoolbook
+/// gadget; the selected word comes from a binary mux tree over the `z_j`
+/// (inverters and two-input AND/OR gates) and is compared bit by bit with
+/// the product. Free bits: `x`, `y`, `s`, then `z_0 .. z_{targets-1}`.
+pub fn prod_batch(width: usize, p: &BigUint, targets: usize, meter: &mut Meter) -> Result<Network> {
+    if !targets.is_power_of_two() {
+        return Err(invalid("batch target count must be a power of two"));
+    }
+    let index_bits = targets.trailing_zeros() as usize;
+    let mut encoder = Encoder::new();
+    encoder.set_multiplier(Multiplier::Schoolbook);
+    let x = encoder.input_word(width, meter)?;
+    let y = encoder.input_word(width, meter)?;
+    encoder.mark_interface(&x, meter)?;
+    encoder.mark_interface(&y, meter)?;
+    let selector = if index_bits == 0 {
+        None
+    } else {
+        let s = encoder.input_word(index_bits, meter)?;
+        encoder.mark_interface(&s, meter)?;
+        Some(s)
+    };
+    let mut words = Vec::with_capacity(targets);
+    for _ in 0..targets {
+        let z = encoder.input_word(width, meter)?;
+        encoder.mark_interface(&z, meter)?;
+        words.push(z);
+    }
+    let product = encoder.modular_multiply(&x, &y, p, meter)?;
+    let mut level = 0;
+    while words.len() > 1 {
+        let bit = Encoder::slice(selector.as_ref().expect("selector"), level, 1);
+        let inverse = encoder.not(&bit, meter)?;
+        let mut next = Vec::with_capacity(words.len() / 2);
+        for pair in words.chunks(2) {
+            let mut out = Vec::with_capacity(width);
+            for i in 0..width {
+                let high = encoder.and(&bit, &Encoder::slice(&pair[1], i, 1), meter)?;
+                let low = encoder.and(&inverse, &Encoder::slice(&pair[0], i, 1), meter)?;
+                out.push(encoder.or(&high, &low, meter)?.0[0]);
+            }
+            next.push(Word(out));
+        }
+        words = next;
+        level += 1;
+    }
+    encoder.assert_equal(&product, &words[0], meter)?;
+    encoder.finish(meter)
+}
+
 /// Build the named relation. `bases` is used by `GroupLawHash` only.
 pub fn build(
     relation: Relation,
@@ -537,6 +971,17 @@ pub fn build(
         Relation::ConstMultTwo => const_mult(width, curve.modulus(), 2, multiplier, meter),
         Relation::ConstMultNeg => const_mult(width, curve.modulus(), 3, multiplier, meter),
         Relation::CfLinShape => cf_lin_shape(width, curve.modulus(), multiplier, meter),
+        Relation::ProdModQ3 => prod_mod_q(width, &BigUint::from(3u32), meter),
+        Relation::ProdModQ7 => prod_mod_q(width, &BigUint::from(7u32), meter),
+        Relation::ProdModQ251 => prod_mod_q(width, &BigUint::from(251u32), meter),
+        Relation::ProdModQ65537 => prod_mod_q(width, &BigUint::from(65_537u32), meter),
+        Relation::ProdCrtSmall => prod_crt(width, &crt_moduli(CrtKind::Small, width)?, meter),
+        Relation::ProdCrtMedium => prod_crt(width, &crt_moduli(CrtKind::Medium, width)?, meter),
+        Relation::ProdCrtTwo => prod_crt(width, &crt_moduli(CrtKind::Two, width)?, meter),
+        Relation::ProdBatch1 => prod_batch(width, curve.modulus(), 1, meter),
+        Relation::ProdBatch4 => prod_batch(width, curve.modulus(), 4, meter),
+        Relation::ProdBatch16 => prod_batch(width, curve.modulus(), 16, meter),
+        Relation::ProdBatch64 => prod_batch(width, curve.modulus(), 64, meter),
     }
 }
 
@@ -851,6 +1296,142 @@ mod tests {
             acceptance.push(accepted);
         }
         assert_eq!(acceptance[0], acceptance[1]);
+    }
+
+    #[test]
+    fn prod_mod_q_matches_direct_arithmetic() {
+        // Exhaustive at width 4 for the two Mersenne moduli and 251 (shift
+        // subtract); random at width 8 for 65537 (17-bit chunks).
+        for (q, width, exhaustive) in [(3u32, 4, true), (7, 4, true), (251, 4, true), (65_537, 8, false)] {
+            let mut meter = meter();
+            let network = prod_mod_q(width, &BigUint::from(q), &mut meter).unwrap();
+            assert_eq!(network.input_bit_count(), Some(3 * width));
+            assert!(network.maximum_degree() <= 5, "{q}");
+            let bound = 1u64 << width;
+            let mut rng = SplitMixForTests(0xC0FFEE ^ q as u64);
+            let samples = if exhaustive { (bound * bound * bound) as usize } else { 500 };
+            for index in 0..samples {
+                let (x, y, z) = if exhaustive {
+                    (index as u64 / bound / bound % bound, index as u64 / bound % bound, index as u64 % bound)
+                } else {
+                    (rng.below(bound), rng.below(bound), rng.below(bound))
+                };
+                let mut bits = bits_of(&BigUint::from(x), width);
+                bits.extend(bits_of(&BigUint::from(y), width));
+                bits.extend(bits_of(&BigUint::from(z), width));
+                let expected = (x as i64 * y as i64 - z as i64).rem_euclid(q as i64) == 0;
+                assert_eq!(accepts(&network, &bits, &mut meter).unwrap(), expected, "q={q} x={x} y={y} z={z}");
+            }
+        }
+    }
+
+    struct SplitMixForTests(u64);
+    impl SplitMixForTests {
+        fn below(&mut self, n: u64) -> u64 {
+            self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+            let mut z = self.0;
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            (z ^ (z >> 31)) % n
+        }
+    }
+
+    #[test]
+    fn prod_crt_is_exact_when_the_product_exceeds_the_range() {
+        let mut meter = meter();
+        // Q = 5*7*11 = 385 > 15^2: the cascade accepts exactly x*y == z.
+        let moduli = [5u32, 7, 11].map(|q| BigUint::from(q));
+        let network = prod_crt(4, &moduli, &mut meter).unwrap();
+        assert_eq!(network.input_bit_count(), Some(12));
+        assert!(network.maximum_degree() <= 5);
+        let mut accepted = 0;
+        for x in 0..16u64 {
+            for y in 0..16u64 {
+                for z in 0..16u64 {
+                    let mut bits = bits_of(&BigUint::from(x), 4);
+                    bits.extend(bits_of(&BigUint::from(y), 4));
+                    bits.extend(bits_of(&BigUint::from(z), 4));
+                    let got = accepts(&network, &bits, &mut meter).unwrap();
+                    // The direct cascade predicate, independent of the circuit.
+                    let direct = moduli.iter().all(|q| {
+                        (x as i64 * y as i64 - z as i64).rem_euclid(q.to_i64().unwrap()) == 0
+                    });
+                    assert_eq!(got, direct, "x={x} y={y} z={z}");
+                    assert_eq!(direct, x * y == z, "exactness x={x} y={y} z={z}");
+                    accepted += usize::from(got);
+                }
+            }
+        }
+        assert!(accepted > 10);
+    }
+
+    #[test]
+    fn crt_moduli_exceed_the_range() {
+        // Below 8 bits the descending medium/two lists run out of primes.
+        assert!(crt_moduli(CrtKind::Medium, 4).is_err());
+        assert!(crt_moduli(CrtKind::Two, 4).is_err());
+        assert_eq!(crt_moduli(CrtKind::Small, 4).unwrap().len(), 4);
+        for width in [8usize, 12, 16, 20, 24] {
+            let range: u128 = ((1u128 << width) - 1).pow(2);
+            for kind in [CrtKind::Small, CrtKind::Medium, CrtKind::Two] {
+                let moduli = crt_moduli(kind, width).unwrap();
+                let product: u128 = moduli.iter().map(|q| q.to_u128().unwrap()).product();
+                assert!(product > range, "{kind:?} b={width}");
+                for q in &moduli {
+                    assert!(is_prime_small(q.to_u64().unwrap()));
+                }
+            }
+            assert_eq!(crt_moduli(CrtKind::Two, width).unwrap().len(), 2);
+            assert_eq!(crt_moduli(CrtKind::Medium, width).unwrap().len(), 4);
+        }
+    }
+
+    #[test]
+    fn prod_batch_selects_one_target() {
+        let mut meter = meter();
+        let curve = curve17(&mut meter);
+        let p = 17u64;
+        let width = 5;
+        let mut rng = SplitMixForTests(20261204);
+        for targets in [1usize, 4, 16] {
+            let index_bits = targets.trailing_zeros() as usize;
+            let network =
+                prod_batch(width, curve.modulus(), targets, &mut meter).unwrap();
+            assert_eq!(network.input_bit_count(), Some(2 * width + index_bits + targets * width));
+            assert!(network.maximum_degree() <= 5);
+            let feed = |x: u64, y: u64, s: u64, zs: &[u64]| {
+                let mut bits = bits_of(&BigUint::from(x), width);
+                bits.extend(bits_of(&BigUint::from(y), width));
+                bits.extend(bits_of(&BigUint::from(s), index_bits));
+                for &z in zs {
+                    bits.extend(bits_of(&BigUint::from(z), width));
+                }
+                bits
+            };
+            let mut positives = 0;
+            for _ in 0..400 {
+                let x = rng.below(p);
+                let y = rng.below(p);
+                let s = rng.below(targets as u64);
+                let zs: Vec<u64> = (0..targets).map(|_| rng.below(1 << width)).collect();
+                // The selected word holds the product: accept.
+                let mut good = zs.clone();
+                good[s as usize] = x * y % p;
+                assert!(accepts(&network, &feed(x, y, s, &good), &mut meter).unwrap());
+                positives += 1;
+                // The product sits in a non-selected word only: reject.
+                let mut wrong = zs.clone();
+                wrong[s as usize] = (x * y % p + 1) % (1 << width);
+                if let Some(other) = (0..targets as u64).find(|&j| j != s) {
+                    wrong[other as usize] = x * y % p;
+                }
+                assert!(!accepts(&network, &feed(x, y, s, &wrong), &mut meter).unwrap());
+            }
+            // Non-canonical operands are rejected.
+            let zs = vec![0u64; targets];
+            assert!(!accepts(&network, &feed(p, 1, 0, &zs), &mut meter).unwrap());
+            assert!(positives >= 400);
+        }
     }
 
     #[test]
