@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Test whether the projective PDP t4 F4 cell can pass its step-35 dense guard under a frozen larger memory and cap envelope, then qualify or reject a rank panel (Codex, started 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722). [pcc:unverified]
+- [x] Test whether the projective PDP t4 F4 cell can pass its step-35 dense guard under a frozen larger memory and cap envelope, then qualify or reject a rank panel (Codex, completed 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; guard passed, 10 s F4 deadline censored step 35, no rank qualifier). [pcc:unverified]
 - [x] Trace and bound the post-cap work after the projective PDP F4 step-35 oversize guard (Codex, completed 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; same t4 target returned in 63.269 s with 131,135 DFS nodes, F4 still oversize). [pcc:unverified]
 - [x] Instrument the projective PDP F4 dense reducer to identify the t4 timeout step under a frozen cold control (Codex, completed 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; step 35 planned 610,264,311 dense entries versus the 64M cap, post-cap work still unobserved). [pcc:unverified]
 - [x] resgcd m=3 sweep at t=13 under the NTT cost model (16-bit curve, |V|=8192, 3 trials per arm (driver NT override; 10 at t=12 would take ~36 h), five arms in parallel, per-call limit 24 h) (Claude Code, started 2026-12-03, branch claude/resgcd-port-main) — done 2026-12-03: half+NTT 0.878× grid, RESULT_RESGCD_M3_T13_COSTMODEL_20261203.md
