@@ -270,9 +270,10 @@ fn row(fixture:Fixture)->String {
     let root=field.ops.get().since(before);
     assert_eq!(base.len(),fixture.l);
     let target=Point{x:fixture.r,y:fixture.s};
+    // Target validation is query-dependent, so include it in truth work.
+    let before_truth=field.ops.get();
     assert!(field.on_curve(target));
     assert!(!base.iter().any(|p|p.x==target.x));
-    let before_truth=field.ops.get();
     let (count,checked,witness,group_calls)=truth(&field,&base,target);
     let truth_ops=field.ops.get().since(before_truth);
     assert_eq!(count,if fixture.positive {1} else {0},"frozen truth mismatch");
