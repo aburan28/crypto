@@ -104,8 +104,17 @@ At the exact Mersenne prime the slide φ does not exist (3 mod 4), but the canon
 | 108 | 13,063 | 136 | (minimal 1,241) | 81 | 20/20 |
 
 So the coset **matters at n = 4**: the slide φ at p = 2³¹−18 gives **1,300 terms, max weight
-108**, while the canonical coset at p = 2³¹−1 gives **1,241 terms, max weight 81**. At n = 3
-both cosets give 22 terms, so the coset-independence observed there does not persist to n = 4.
+108**, while the canonical coset gives **1,241 terms, max weight 81**. At n = 3 both cosets give
+22 terms, so the coset-independence observed there does not persist to n = 4.
+
+The canonical-coset count is confirmed on a second curve and a second prime:
+
+| p | a | terms | max weight | nullity | held-out |
+|--:|--:|--:|--:|--:|:--|
+| 2147483647 | 1 | 1,241 | 81 | 1 | 20/20 |
+| 2147483647 | 2 | 1,241 | 81 | 1 | 20/20 |
+| 2147483587 | 1 | 1,241 | 81 | 1 | 20/20 |
+
 The canonical-coset support is `n4_mersenne_support.tsv` (1,241 rows).
 
 ## n = 5 scope: dense and resultant no-go
