@@ -1,0 +1,16 @@
+{
+  "applied": [],
+  "created": "2026-12-04T06:28:20Z",
+  "evidence": [
+    "crypto PR #6760",
+    "source head 2a35f40bed8e1d79bf5eb11771f29ed2cc90d622",
+    "merge dd3c55f95b2f290749995675f0d30a0bd8212004",
+    "APS run 47272082257"
+  ],
+  "kind": "outcome",
+  "note": "The provider merged the source-bearing head before required checks completed; the source blob survived, but hosted APS exposed a stale cumulative symbolic-row oracle and provider conflict resolution dropped four append-only custody entries. Preserve the source, repair the oracle without changing production counters, restore custody append-only, and require a passing exact-head hosted lane.",
+  "result": "partial",
+  "schema": "crypto.lesson/v1",
+  "scope": "visit-accounting",
+  "task": "Publish packed symbolic/matrix storage accounting through PR #6760"
+}
