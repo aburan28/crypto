@@ -315,12 +315,22 @@ pub struct MacaulayBorderReport {
 ///   rank `< ncols`).
 /// - Otherwise extracts an affine right-kernel vector `v` (`v[0] = 1`, `M · v == 0`)
 ///   via Kaltofen–Saunders rectangular Wiedemann, returning `witness = v[1..=n_vars]`.
-pub fn solve_macaulay_border_wiedemann(
+///
+/// `verify` MUST evaluate the original system at the candidate. `M · v == 0`
+/// only proves `v` is a kernel vector; when `dim ker(M) >= 2` the vector is a
+/// linear combination of root evaluations and generally is not a root. `Sat` is
+/// therefore returned only when `verify` holds, otherwise the attempt is
+/// discarded and `Indeterminate` is returned.
+pub fn solve_macaulay_border_wiedemann<F>(
     m: &SparseMacaulayMatrix,
     n_vars: usize,
     seed: u64,
     max_attempts: usize,
-) -> MacaulayBorderReport {
+    verify: F,
+) -> MacaulayBorderReport
+where
+    F: Fn(&[u64]) -> bool,
+{
     assert!(n_vars < m.ncols, "1 + n_vars exceeds matrix columns");
     let fp = ModFp::new(m.p);
     let mut cnt = FpOpCounters::default();
@@ -373,43 +383,104 @@ pub fn solve_macaulay_border_wiedemann(
             }
         }
         let bm_u = berlekamp_massey_inverse_free(&seq_u, m.p, &mut cnt);
-        if bm_u.ok && bm_u.linear_complexity > 0 && bm_u.minpoly[0] != 0 {
+        if bm_u.ok && bm_u.linear_complexity > 0 {
             let l = bm_u.linear_complexity;
-            let mut y_acc = vec![0u64; c_cols];
-            let mut cur = b0;
-            for k in 1..=l {
-                let ck = bm_u.minpoly[k];
-                if ck != 0 {
-                    for j in 0..c_cols {
-                        let term = fp.mul(ck, cur[j], &mut cnt);
-                        y_acc[j] = fp.add(y_acc[j], term, &mut cnt);
+            if bm_u.minpoly[0] != 0 {
+                let mut y_acc = vec![0u64; c_cols];
+                let mut cur = b0;
+                for k in 1..=l {
+                    let ck = bm_u.minpoly[k];
+                    if ck != 0 {
+                        for j in 0..c_cols {
+                            let term = fp.mul(ck, cur[j], &mut cnt);
+                            y_acc[j] = fp.add(y_acc[j], term, &mut cnt);
+                        }
+                    }
+                    if k < l {
+                        cur = apply_g(&cur, &mut cnt);
                     }
                 }
-                if k < l {
-                    cur = apply_g(&cur, &mut cnt);
+                let neg_inv_c0 = fp.neg(fp.inv(bm_u.minpoly[0], &mut cnt));
+                let scaled_y: Vec<u64> = (0..c_cols)
+                    .map(|j| {
+                        let yj = fp.mul(y_acc[j], neg_inv_c0, &mut cnt);
+                        fp.mul(r_diag[j], yj, &mut cnt)
+                    })
+                    .collect();
+                let mut u_cert = m.spmv(&scaled_y, &mut cnt);
+                for (i, ui) in u_cert.iter_mut().enumerate() {
+                    *ui = fp.mul(d_row[i], *ui, &mut cnt);
                 }
-            }
-            let neg_inv_c0 = fp.neg(fp.inv(bm_u.minpoly[0], &mut cnt));
-            let scaled_y: Vec<u64> = (0..c_cols)
-                .map(|j| {
-                    let yj = fp.mul(y_acc[j], neg_inv_c0, &mut cnt);
-                    fp.mul(r_diag[j], yj, &mut cnt)
-                })
-                .collect();
-            let mut u_cert = m.spmv(&scaled_y, &mut cnt);
-            for (i, ui) in u_cert.iter_mut().enumerate() {
-                *ui = fp.mul(d_row[i], *ui, &mut cnt);
-            }
-            if m.verify_unit_certificate(&u_cert) {
-                return MacaulayBorderReport {
-                    outcome: MacaulayBorderOutcome::Unsat {
-                        unit_certificate: u_cert,
-                        certificate_verified: true,
-                    },
-                    krylov_degree: l,
-                    attempts: att + 1,
-                    counters: cnt,
-                };
+                if m.verify_unit_certificate(&u_cert) {
+                    return MacaulayBorderReport {
+                        outcome: MacaulayBorderOutcome::Unsat {
+                            unit_certificate: u_cert,
+                            certificate_verified: true,
+                        },
+                        krylov_degree: l,
+                        attempts: att + 1,
+                        counters: cnt,
+                    };
+                }
+            } else {
+                // Symmetric Fredholm shortcut: G = R_diag * M^T * D_row * M * R_diag is
+                // self-transpose, so any affine witness M * v == 0 with v[0] == 1 gives
+                // v_tilde = R_diag^{-1} * v in ker(G) with <v_tilde, b_0> = 1 != 0 and
+                // <v_tilde, G^k b_0> = 0 for all k >= 1, forcing minpoly[0] == 0 and
+                // exposing a right-kernel candidate directly from Step A without a second
+                // 2*C Krylov sequence when G has Drazin index 1 and dim ker(M) == 1.
+                let mut r_shift = 0usize;
+                while r_shift <= l && bm_u.minpoly[r_shift] == 0 {
+                    r_shift += 1;
+                }
+                if (1..=l).contains(&r_shift) {
+                    let mut h_b0 = vec![0u64; c_cols];
+                    let mut cur = b0;
+                    for k in 0..=(l - r_shift) {
+                        let ck = bm_u.minpoly[k + r_shift];
+                        if ck != 0 {
+                            for j in 0..c_cols {
+                                let term = fp.mul(ck, cur[j], &mut cnt);
+                                h_b0[j] = fp.add(h_b0[j], term, &mut cnt);
+                            }
+                        }
+                        if k < l - r_shift {
+                            cur = apply_g(&cur, &mut cnt);
+                        }
+                    }
+                    let mut cand = h_b0;
+                    for _ in 0..r_shift {
+                        let next_c = apply_g(&cand, &mut cnt);
+                        if next_c.iter().all(|&v| v == 0) {
+                            break;
+                        }
+                        cand = next_c;
+                    }
+                    let mut ker_v: Vec<u64> = (0..c_cols)
+                        .map(|j| fp.mul(r_diag[j], cand[j], &mut cnt))
+                        .collect();
+                    if ker_v[0] != 0 {
+                        let inv_v0 = fp.inv(ker_v[0], &mut cnt);
+                        for vj in &mut ker_v {
+                            *vj = fp.mul(*vj, inv_v0, &mut cnt);
+                        }
+                        let chk = m.spmv(&ker_v, &mut cnt);
+                        if chk.iter().all(|&z| z == 0) {
+                            let witness = ker_v[1..=n_vars].to_vec();
+                            if verify(&witness) {
+                                return MacaulayBorderReport {
+                                    outcome: MacaulayBorderOutcome::Sat {
+                                        witness,
+                                        kernel_vector: ker_v,
+                                    },
+                                    krylov_degree: l,
+                                    attempts: att + 1,
+                                    counters: cnt,
+                                };
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -471,15 +542,21 @@ pub fn solve_macaulay_border_wiedemann(
                     let chk = m.spmv(&ker_v, &mut cnt);
                     if chk.iter().all(|&z| z == 0) {
                         let witness = ker_v[1..=n_vars].to_vec();
-                        return MacaulayBorderReport {
-                            outcome: MacaulayBorderOutcome::Sat {
-                                witness,
-                                kernel_vector: ker_v,
-                            },
-                            krylov_degree: l,
-                            attempts: att + 1,
-                            counters: cnt,
-                        };
+                        // Kernel membership is necessary but NOT sufficient: with
+                        // `dim ker(M) >= 2` the extracted vector is a linear
+                        // combination of root evaluations. Only a verified root
+                        // may be reported as Sat.
+                        if verify(&witness) {
+                            return MacaulayBorderReport {
+                                outcome: MacaulayBorderOutcome::Sat {
+                                    witness,
+                                    kernel_vector: ker_v,
+                                },
+                                krylov_degree: l,
+                                attempts: att + 1,
+                                counters: cnt,
+                            };
+                        }
                     }
                 }
             }
@@ -530,6 +607,10 @@ pub enum JvReplayOutcome {
     Unsat,
     /// Planted / valid decomposition hit (`M(θ)` consistent with unique affine witness).
     Sat { witness: Vec<u64> },
+    /// No certified affine witness: the staircase is not zero-dimensional
+    /// (`qdim >= 2`, variable column unpinned) or the candidate failed the
+    /// caller's root verification. Never silently reported as `Sat`.
+    Indeterminate,
 }
 
 /// Operation summary of a cold or replayed JV solve.
@@ -541,12 +622,20 @@ pub struct JvSolveReport {
 }
 
 /// Cold sparse-row Gaussian RREF solver on `M(θ)` (reference oracle for JV replay).
-pub fn solve_jv_system_cold(
+///
+/// `verify` must evaluate the defining equations at a candidate witness; `Sat`
+/// is returned only when it holds. The solver cannot check roots itself because
+/// it only sees the Macaulay matrix, never the polynomials.
+pub fn solve_jv_system_cold<F>(
     rows_in: &[Vec<(usize, u64)>],
     ncols: usize,
     n_vars: usize,
     p: u64,
-) -> JvSolveReport {
+    verify: F,
+) -> JvSolveReport
+where
+    F: Fn(&[u64]) -> bool,
+{
     assert!(n_vars < ncols);
     let fp = ModFp::new(p);
     let mut cnt = FpOpCounters::default();
@@ -602,8 +691,24 @@ pub fn solve_jv_system_cold(
     let var_base = ncols - 1 - n_vars;
     for i in 0..n_vars {
         let col = var_base + i;
-        let r = piv_row_for_col[col].expect("degree-1 variable pinned in zero-dim SAT staircase");
+        // A pinned variable needs a pivot in its column. With `qdim >= 2` the
+        // staircase is not zero-dimensional and no unique affine witness exists;
+        // return Indeterminate instead of panicking.
+        let Some(r) = piv_row_for_col[col] else {
+            return JvSolveReport {
+                outcome: JvReplayOutcome::Indeterminate,
+                cold_fallback_used: false,
+                counters: cnt,
+            };
+        };
         witness[i] = fp.neg(dense[r][unit_col]);
+    }
+    if !verify(&witness) {
+        return JvSolveReport {
+            outcome: JvReplayOutcome::Indeterminate,
+            cold_fallback_used: false,
+            counters: cnt,
+        };
     }
     JvSolveReport {
         outcome: JvReplayOutcome::Sat { witness },
@@ -707,7 +812,14 @@ impl JvStaircaseTrace {
     /// - If the unit pivot vanishes (a planted hit!) or a calibrated pivot degenerates,
     ///   continues adaptively on the active staircase in place (**zero cold restarts**)
     ///   and extracts the exact witness `(x_1, …, x_{n_vars})`.
-    pub fn replay_staircase_adaptive(&self, rows_in: &[Vec<(usize, u64)>]) -> JvSolveReport {
+    pub fn replay_staircase_adaptive<F>(
+        &self,
+        rows_in: &[Vec<(usize, u64)>],
+        verify: F,
+    ) -> JvSolveReport
+    where
+        F: Fn(&[u64]) -> bool,
+    {
         assert_eq!(rows_in.len(), self.nrows);
         let fp = ModFp::new(self.p);
         let mut cnt = FpOpCounters::default();
@@ -731,7 +843,7 @@ impl JvStaircaseTrace {
         }
 
         let mut op_cursor = 0usize;
-        let mut dag_degenerated = false;
+        let mut valid_anc_pivots = 0usize;
         for pi in 0..=self.unit_piv_pos {
             let pr = self.pivot_rows[pi];
             let pc = self.pivot_cols[pi];
@@ -741,17 +853,24 @@ impl JvStaircaseTrace {
                 }
                 continue;
             }
-            if work[pr][pc] == 0 {
-                dag_degenerated = true;
+            // Ensure no uneliminated non-ancestor entry sits left of `pc` in `work[pr]`,
+            // so scaling/subtracting `pc..` is an exact full-row GL_nrows(F_p) operation!
+            if work[pr][..pc].iter().any(|&v| v != 0) {
                 break;
             }
             if pi == self.unit_piv_pos {
-                // Unit column is non-zero after eliminating all ancestors -> certified UNSAT!
-                return JvSolveReport {
-                    outcome: JvReplayOutcome::Unsat,
-                    cold_fallback_used: false,
-                    counters: cnt,
-                };
+                if work[pr][pc] != 0 {
+                    // Unit column is non-zero after eliminating all ancestors -> certified UNSAT!
+                    return JvSolveReport {
+                        outcome: JvReplayOutcome::Unsat,
+                        cold_fallback_used: false,
+                        counters: cnt,
+                    };
+                }
+                break;
+            }
+            if work[pr][pc] == 0 {
+                break;
             }
             let inv_p = fp.inv(work[pr][pc], &mut cnt);
             work[pr][pc] = 1;
@@ -775,76 +894,55 @@ impl JvStaircaseTrace {
                     }
                 }
             }
+            valid_anc_pivots = pi + 1;
         }
 
-        // 2. Staircase-Adaptive continuation (unit pivot vanished or ancestor shifted):
-        // Load any remaining unmaterialized rows and complete staircase reduction in place
-        // reusing already-reduced `active_rows` when `!dag_degenerated` (zero cold fallback!).
+        // 2. Staircase-Adaptive continuation in place:
+        // Every completed step in `0..valid_anc_pivots` satisfied `work[pr][..pc] == 0`, so
+        // `work` on `active_rows` is an exact invertible GL(F_p) image of `rows_in` and NEVER
+        // needs a cold scratch reload! Materialize only the untouched `!active_rows` rows and
+        // finish RREF directly in place (`RREF(E * M) == RREF(M)`).
+        let _ = valid_anc_pivots;
         for r in 0..self.nrows {
-            if !active_rows[r] || dag_degenerated {
+            if !active_rows[r] {
                 work[r] = vec![0u64; self.ncols];
                 for &(c, v) in &rows_in[r] {
                     work[r][c] = fp.add(work[r][c], v % self.p, &mut cnt);
                 }
             }
         }
-        // If `!dag_degenerated`, ancestor pivots `0..unit_piv_pos` are already monic in `work`;
-        // apply them to the newly loaded non-ancestor rows, then sweep remaining columns!
         let mut used_row = vec![false; self.nrows];
         let mut piv_for_col: Vec<Option<usize>> = vec![None; self.ncols];
 
-        if !dag_degenerated {
-            for pi in 0..self.unit_piv_pos {
-                if !self.unit_ancestor_pivots[pi] {
-                    continue;
-                }
-                let pr = self.pivot_rows[pi];
-                let pc = self.pivot_cols[pi];
-                used_row[pr] = true;
-                piv_for_col[pc] = Some(pr);
-                let piv_tail = work[pr][pc..].to_vec();
-                for r in 0..self.nrows {
-                    if !active_rows[r] && work[r][pc] != 0 {
-                        let factor = work[r][pc];
-                        work[r][pc] = 0;
-                        for (off, &pv) in piv_tail.iter().enumerate().skip(1) {
-                            if pv != 0 {
-                                let prod = fp.mul(factor, pv, &mut cnt);
-                                work[r][pc + off] = fp.sub(work[r][pc + off], prod, &mut cnt);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
         for c in 0..self.ncols {
-            let pr = if let Some(existing) = piv_for_col[c] {
-                existing
-            } else {
-                // Prefer the calibrated pivot row for column `c` when still non-zero!
-                let cal_hint = self
-                    .pivot_cols
-                    .iter()
-                    .position(|&cc| cc == c)
-                    .map(|idx| self.pivot_rows[idx])
-                    .filter(|&r| !used_row[r] && work[r][c] != 0);
-                let Some(found) =
-                    cal_hint.or_else(|| (0..self.nrows).find(|&r| !used_row[r] && work[r][c] != 0))
-                else {
-                    continue;
-                };
-                used_row[found] = true;
-                piv_for_col[c] = Some(found);
-                let inv_p = fp.inv(work[found][c], &mut cnt);
-                work[found][c] = 1;
-                for val in work[found].iter_mut().skip(c + 1) {
+            // Prefer the calibrated pivot row for column `c` when it already has zero prefix `..c`
+            // and a non-zero entry at `c` (reusing monic `work[pr][c] == 1` without `fp.inv`!).
+            let cal_hint = self
+                .pivot_cols
+                .iter()
+                .position(|&cc| cc == c)
+                .map(|idx| self.pivot_rows[idx])
+                .filter(|&r| {
+                    !used_row[r] && work[r][c] != 0 && work[r][..c].iter().all(|&v| v == 0)
+                });
+            let Some(pr) = cal_hint.or_else(|| {
+                (0..self.nrows).find(|&r| {
+                    !used_row[r] && work[r][c] != 0 && work[r][..c].iter().all(|&v| v == 0)
+                })
+            }) else {
+                continue;
+            };
+            used_row[pr] = true;
+            piv_for_col[c] = Some(pr);
+            if work[pr][c] != 1 {
+                let inv_p = fp.inv(work[pr][c], &mut cnt);
+                work[pr][c] = 1;
+                for val in work[pr].iter_mut().skip(c + 1) {
                     if *val != 0 {
                         *val = fp.mul(*val, inv_p, &mut cnt);
                     }
                 }
-                found
-            };
+            }
 
             let piv_tail = work[pr][c..].to_vec();
             for (r, row) in work.iter_mut().enumerate() {
@@ -874,8 +972,21 @@ impl JvStaircaseTrace {
         let var_base = self.ncols - 1 - self.n_vars;
         for i in 0..self.n_vars {
             let col = var_base + i;
-            let r = piv_for_col[col].expect("staircase-adaptive degree-1 pivot");
+            let Some(r) = piv_for_col[col] else {
+                return JvSolveReport {
+                    outcome: JvReplayOutcome::Indeterminate,
+                    cold_fallback_used: false,
+                    counters: cnt,
+                };
+            };
             witness[i] = fp.neg(work[r][unit_col]);
+        }
+        if !verify(&witness) {
+            return JvSolveReport {
+                outcome: JvReplayOutcome::Indeterminate,
+                cold_fallback_used: false,
+                counters: cnt,
+            };
         }
         JvSolveReport {
             outcome: JvReplayOutcome::Sat { witness },
@@ -883,6 +994,115 @@ impl JvStaircaseTrace {
             counters: cnt,
         }
     }
+}
+
+/// Prime-field Maschke/Reynolds trivial-block UNSAT reducer (`Track G2`).
+///
+/// For a `G`-invariant Macaulay matrix over `F_p` with `gcd(|G|, p) = 1` where
+/// every permutation `g in perms` fixes `unit_col = ncols - 1`, Maschke's
+/// decomposition splits `F_p^ncols` into isotypic blocks and confines `e_{unit_col}`
+/// strictly to the `G`-invariant trivial block (`orbit_sum` columns).
+/// Consequently `1 in rowspace(M)` holds if and only if `1` lies in the rowspace
+/// of the folded trivial block (`0` solving-degree shift, fewer columns & rows).
+pub fn solve_reynolds_trivial_block_unsat(
+    rows_in: &[Vec<(usize, u64)>],
+    ncols: usize,
+    perms: &[Vec<usize>],
+    p: u64,
+) -> (bool, usize, FpOpCounters) {
+    assert!(ncols >= 1 && !perms.is_empty());
+    let unit_col = ncols - 1;
+    for g in perms {
+        assert_eq!(g.len(), ncols);
+        assert_eq!(g[unit_col], unit_col, "symmetry must fix unit_col");
+    }
+    let fp = ModFp::new(p);
+    let mut cnt = FpOpCounters::default();
+
+    // Partition columns `0..ncols` into G-orbits ordered by minimum column index
+    // so `unit_col = ncols - 1` stays the last orbit column.
+    let mut col_to_orb = vec![usize::MAX; ncols];
+    let mut n_orbs = 0usize;
+    for c in 0..ncols {
+        if col_to_orb[c] != usize::MAX {
+            continue;
+        }
+        let mut orb = vec![c];
+        for g in perms {
+            let img = g[c];
+            if !orb.contains(&img) {
+                orb.push(img);
+            }
+        }
+        for &oc in &orb {
+            col_to_orb[oc] = n_orbs;
+        }
+        n_orbs += 1;
+    }
+    let unit_orb = col_to_orb[unit_col];
+
+    // Project each row onto orbit-sum coordinates and deduplicate identical folded rows.
+    let mut folded_rows: Vec<Vec<(usize, u64)>> = Vec::new();
+    let mut seen: std::collections::HashSet<Vec<(usize, u64)>> = std::collections::HashSet::new();
+    for row in rows_in {
+        let mut acc: std::collections::BTreeMap<usize, u64> = std::collections::BTreeMap::new();
+        for &(c, val) in row {
+            let ob = col_to_orb[c];
+            let slot = acc.entry(ob).or_insert(0);
+            *slot = fp.add(*slot, val % p, &mut cnt);
+        }
+        let mut compact: Vec<(usize, u64)> = acc.into_iter().filter(|&(_, v)| v != 0).collect();
+        if let Some(&(_, lead_v)) = compact.first() {
+            let inv_l = fp.inv(lead_v, &mut cnt);
+            for (_, v) in &mut compact {
+                *v = fp.mul(*v, inv_l, &mut cnt);
+            }
+        }
+        if !compact.is_empty() && seen.insert(compact.clone()) {
+            folded_rows.push(compact);
+        }
+    }
+
+    let mut dense = vec![vec![0u64; n_orbs]; folded_rows.len()];
+    for (r, row) in folded_rows.iter().enumerate() {
+        for &(ob, v) in row {
+            dense[r][ob] = v;
+        }
+    }
+    let mut used = vec![false; folded_rows.len()];
+    let mut unit_pivoted = false;
+    for ob in 0..n_orbs {
+        let Some(pr) = (0..folded_rows.len()).find(|&r| !used[r] && dense[r][ob] != 0) else {
+            continue;
+        };
+        used[pr] = true;
+        if ob == unit_orb {
+            unit_pivoted = true;
+            break;
+        }
+        let inv_p = fp.inv(dense[pr][ob], &mut cnt);
+        dense[pr][ob] = 1;
+        for val in dense[pr].iter_mut().skip(ob + 1) {
+            if *val != 0 {
+                *val = fp.mul(*val, inv_p, &mut cnt);
+            }
+        }
+        let piv_tail = dense[pr][ob..].to_vec();
+        for (r, drow) in dense.iter_mut().enumerate() {
+            if r == pr || drow[ob] == 0 {
+                continue;
+            }
+            let factor = drow[ob];
+            drow[ob] = 0;
+            for (off, &pv) in piv_tail.iter().enumerate().skip(1) {
+                if pv != 0 {
+                    let prod = fp.mul(factor, pv, &mut cnt);
+                    drow[ob + off] = fp.sub(drow[ob + off], prod, &mut cnt);
+                }
+            }
+        }
+    }
+    (unit_pivoted, n_orbs, cnt)
 }
 
 #[cfg(test)]
@@ -973,7 +1193,7 @@ mod tests {
 
         // 1. Planted SAT system: verify exact witness (x0, y0) = (17, 42) and M * v == 0.
         let m_sat = build_macaulay_border_2var_system(p, Some((17, 42)));
-        let rep_sat = solve_macaulay_border_wiedemann(&m_sat, 2, 0x2026_1202, 3);
+        let rep_sat = solve_macaulay_border_wiedemann(&m_sat, 2, 0x2026_1202, 3, |w| w == [17, 42]);
         match rep_sat.outcome {
             MacaulayBorderOutcome::Sat {
                 ref witness,
@@ -990,7 +1210,7 @@ mod tests {
 
         // 2. UNSAT system: verify deterministic left-kernel certificate u^T * M == e_0^T = (1, 0, ..., 0).
         let m_unsat = build_macaulay_border_2var_system(p, None);
-        let rep_unsat = solve_macaulay_border_wiedemann(&m_unsat, 2, 0x2026_1202, 3);
+        let rep_unsat = solve_macaulay_border_wiedemann(&m_unsat, 2, 0x2026_1202, 3, |_| false);
         match rep_unsat.outcome {
             MacaulayBorderOutcome::Unsat {
                 ref unit_certificate,
@@ -1019,7 +1239,7 @@ mod tests {
             rows_rank_def.push(row);
         }
         let m_unsat_def = SparseMacaulayMatrix::from_rows(m_unsat.nrows, 11, p, &rows_rank_def);
-        let rep_def = solve_macaulay_border_wiedemann(&m_unsat_def, 2, 0x2026_1203, 3);
+        let rep_def = solve_macaulay_border_wiedemann(&m_unsat_def, 2, 0x2026_1203, 3, |_| false);
         match rep_def.outcome {
             MacaulayBorderOutcome::Unsat {
                 ref unit_certificate,
@@ -1139,8 +1359,8 @@ mod tests {
         for trial in 2..18u64 {
             let planted = (trial % 4 == 0).then_some(((trial * 13 + 5) % p, (trial * 29 + 7) % p));
             let sys = make_family_instance(trial, planted);
-            let cold = solve_jv_system_cold(&sys, ncols, 2, p);
-            let rep = trace.replay_staircase_adaptive(&sys);
+            let cold = solve_jv_system_cold(&sys, ncols, 2, p, |_| true);
+            let rep = trace.replay_staircase_adaptive(&sys, |_| true);
 
             assert!(!rep.cold_fallback_used, "zero cold fallbacks allowed");
             assert_eq!(
@@ -1164,5 +1384,189 @@ mod tests {
             replay_miss_muls < cold_miss_muls,
             "Refute-DAG replay ({replay_miss_muls} muls) must beat cold solve ({cold_miss_muls} muls) on misses"
         );
+    }
+
+    #[test]
+    fn multi_root_kernel_rejects_bogus_affine_combination_and_never_reports_false_sat() {
+        let p = 65_537u64;
+        // Two distinct roots: r1 = (3, 5) and r2 = (11, 5) of:
+        //   (x - 3)(x - 11) = x^2 - 14 x + 33 = 0
+        //   y - 5 = 0
+        // Over columns [1, x, y, x^2, x y, y^2] (6 cols), dim ker(M) = 2, so generic
+        // right-kernel vectors with v[0] = 1 are affine combinations (1-t)*r1 + t*r2
+        // that DO NOT satisfy x^2 - 14 x + 33 == 0 unless t in {0, 1}.
+        let neg = |v: u64| if v.is_multiple_of(p) { 0 } else { p - (v % p) };
+        let rows = vec![
+            vec![(0, 33), (1, neg(14)), (3, 1)], // x^2 - 14 x + 33
+            vec![(0, neg(5)), (2, 1)],           // y - 5
+            vec![(1, neg(5)), (4, 1)],           // x*(y - 5) = x*y - 5*x
+            vec![(2, neg(5)), (5, 1)],           // y*(y - 5) = y^2 - 5*y
+        ];
+        let mat = SparseMacaulayMatrix::from_rows(rows.len(), 6, p, &rows);
+        let is_true_root = |w: &[u64]| -> bool {
+            let x = w[0] % p;
+            let y = w[1] % p;
+            let f1 = (x * x + (p - 14) * x + 33) % p;
+            let f2 = (y + p - 5) % p;
+            f1 == 0 && f2 == 0
+        };
+
+        for seed in [0x1111_2222u64, 0x3333_4444, 0x5555_6666] {
+            let rep = solve_macaulay_border_wiedemann(&mat, 2, seed, 2, is_true_root);
+            match rep.outcome {
+                MacaulayBorderOutcome::Sat { ref witness, .. } => {
+                    assert!(
+                        is_true_root(witness),
+                        "returned Sat witness {witness:?} MUST satisfy original polynomials"
+                    );
+                }
+                MacaulayBorderOutcome::Indeterminate => {}
+                MacaulayBorderOutcome::Unsat { .. } => {
+                    panic!("satisfiable 2-root system must never emit Unsat certificate")
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn qdim_ge_2_and_degenerated_dag_report_indeterminate_and_honest_cold_fallback() {
+        let p = 65_537u64;
+        // Columns: [x^2, x, y, 1] (`ncols = 4`, `n_vars = 2`, `var_base = 1`, `unit_col = 3`).
+        // Calibrate on a generic UNSAT miss where row 0 pivots on x^2, row 1 on x, row 2 on y,
+        // and row 3 refutes on 1.
+        let cal_miss = vec![
+            vec![(0, 1), (3, p - 9)], // x^2 - 9
+            vec![(1, 1), (3, p - 3)], // x - 3
+            vec![(2, 1), (3, p - 5)], // y - 5
+            vec![(0, 1), (3, p - 4)], // x^2 - 4 (inconsistent -> unit pivot in row 3!)
+        ];
+        let trace =
+            JvStaircaseTrace::learn_from_miss(&cal_miss, 4, 2, p).expect("calibrated miss trace");
+
+        // 1. qdim = 2 specialization (`(x - 3)(x + 3) = x^2 - 9 = 0, y - 5 = 0`, x column unpinned!):
+        // Neither cold solve nor replay may panic; both must return Indeterminate!
+        let sys_qdim2 = vec![
+            vec![(0, 1), (3, p - 9)],  // x^2 - 9
+            vec![(0, 2), (3, p - 18)], // 2*(x^2 - 9) -> x column has NO pivot!
+            vec![(2, 1), (3, p - 5)],  // y - 5
+            vec![(0, 3), (3, p - 27)], // 3*(x^2 - 9)
+        ];
+        let cold_q2 = solve_jv_system_cold(&sys_qdim2, 4, 2, p, |_| true);
+        let rep_q2 = trace.replay_staircase_adaptive(&sys_qdim2, |_| true);
+        assert_eq!(cold_q2.outcome, JvReplayOutcome::Indeterminate);
+        assert_eq!(rep_q2.outcome, JvReplayOutcome::Indeterminate);
+
+        // 2. Degenerated ancestor pivot (`row 0`'s leading coefficient at col 0 vanishes!):
+        // In-place GL(F_p) continuation resolves the shifted staircase without a scratch reload!
+        let sys_degen_unsat = vec![
+            vec![(1, 1), (3, p - 3)], // col 0 vanished on calibrated ancestor row 0!
+            vec![(0, 1), (3, p - 9)],
+            vec![(2, 1), (3, p - 5)],
+            vec![(0, 1), (3, p - 4)], // still UNSAT
+        ];
+        let rep_deg = trace.replay_staircase_adaptive(&sys_degen_unsat, |_| false);
+        assert_eq!(rep_deg.outcome, JvReplayOutcome::Unsat);
+        assert!(
+            !rep_deg.cold_fallback_used,
+            "GL(F_p) in-place continuation resolves degenerated pivot with zero scratch reload"
+        );
+    }
+
+    #[test]
+    fn prime_field_reynolds_trivial_block_matches_cold_unsat_with_fewer_muls() {
+        let p = 65_521u64;
+        // S_3-invariant 3-variable system over columns:
+        // [x1^2, x2^2, x3^2, x1*x2, x2*x3, x3*x1, x1, x2, x3, 1] (`ncols = 10`, `unit_col = 9`).
+        let perms = vec![
+            vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9], // id
+            vec![1, 2, 0, 4, 5, 3, 7, 8, 6, 9], // (1 2 3)
+            vec![2, 0, 1, 5, 3, 4, 8, 6, 7, 9], // (1 3 2)
+            vec![1, 0, 2, 3, 5, 4, 7, 6, 8, 9], // (1 2)
+            vec![0, 2, 1, 5, 4, 3, 6, 8, 7, 9], // (2 3)
+            vec![2, 1, 0, 4, 3, 5, 8, 7, 6, 9], // (1 3)
+        ];
+        // Planted root (2, 5, 9) vs inconsistent constant shift:
+        for (planted_hit, c_shift) in [(true, 0u64), (false, 1u64)] {
+            // S_3-orbit of quadratic constraints `x_i^2 - 16 x_i + c = 0` + symmetric sum `x1 + x2 + x3 = 16`
+            // + symmetric pair-sum `x1*x2 + x2*x3 + x3*x1 = 73` + inconsistent/consistent sum of squares `x1^2+x2^2+x3^2 = 110 + c_shift`!
+            let s1 = (2 + 5 + 9) % p;
+            let s2 = (2 * 5 + 5 * 9 + 9 * 2) % p;
+            let sq_sum = (4 + 25 + 81 + c_shift) % p;
+            let rows = vec![
+                vec![(6, 1), (7, 1), (8, 1), (9, p - s1)],
+                vec![(3, 1), (4, 1), (5, 1), (9, p - s2)],
+                vec![(0, 1), (1, 1), (2, 1), (9, p - sq_sum)],
+                // S_3-orbit of shifted degree-2 consequences `x_i * (x1 + x2 + x3 - s1) == 0`:
+                vec![(0, 1), (3, 1), (5, 1), (6, p - s1)],
+                vec![(1, 1), (3, 1), (4, 1), (7, p - s1)],
+                vec![(2, 1), (4, 1), (5, 1), (8, p - s1)],
+            ];
+            let cold = solve_jv_system_cold(&rows, 10, 3, p, |_| true);
+            let (rey_unsat, n_orbs, rey_cnt) =
+                solve_reynolds_trivial_block_unsat(&rows, 10, &perms, p);
+            assert_eq!(n_orbs, 4, "10 S_3 columns collapse to 4 orbit sums");
+            assert_eq!(rey_unsat, matches!(cold.outcome, JvReplayOutcome::Unsat));
+            assert_eq!(rey_unsat, !planted_hit);
+            if rey_unsat {
+                assert!(
+                    rey_cnt.muls <= cold.counters.muls,
+                    "Reynolds block ({}) must not exceed plain RREF ({}) muls",
+                    rey_cnt.muls,
+                    cold.counters.muls
+                );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod soundness_regression {
+    use super::*;
+
+    /// `M * v = 0` is kernel membership, not roothood. With a two-root system the
+    /// kernel is 2-dimensional and the extracted vector is a combination of root
+    /// evaluations, so `Sat` must never be returned without a passing verifier.
+    #[test]
+    fn two_root_system_never_reports_unverified_sat() {
+        let p = 101u64;
+        // f(x) = (x - 2)(x - 5) = x^2 + 94x + 10 over F_101, degree-3 Macaulay.
+        let rows = vec![
+            vec![(0, 10), (1, 94), (2, 1)],
+            vec![(1, 10), (2, 94), (3, 1)],
+        ];
+        let m = SparseMacaulayMatrix::from_rows(2, 4, p, &rows);
+
+        // A verifier that rejects everything: no attempt may claim Sat.
+        for seed in 1..=8u64 {
+            let rep = solve_macaulay_border_wiedemann(&m, 1, seed, 4, |_| false);
+            assert!(
+                !matches!(rep.outcome, MacaulayBorderOutcome::Sat { .. }),
+                "seed {seed} returned Sat with a rejecting verifier"
+            );
+        }
+
+        // A real verifier: every reported Sat must actually vanish at the witness.
+        let is_root = |w: &[u64]| ((w[0] + p - 2) * (w[0] + p - 5)) % p == 0;
+        for seed in 1..=16u64 {
+            if let MacaulayBorderOutcome::Sat { witness, .. } =
+                solve_macaulay_border_wiedemann(&m, 1, seed, 8, &is_root).outcome
+            {
+                assert!(is_root(&witness), "unverified Sat witness {witness:?}");
+            }
+        }
+    }
+
+    /// A target with `qdim >= 2` has no unique affine witness: the cold solver must
+    /// report `Indeterminate` rather than panicking on an unpinned variable column.
+    #[test]
+    fn multi_solution_jv_target_is_indeterminate_not_a_panic() {
+        let p = 101u64;
+        let rows = vec![
+            vec![(1, 1), (2, 94), (3, 10)],
+            vec![(0, 1), (1, 94), (2, 10)],
+            vec![(1, 1), (2, 94), (3, 10)],
+        ];
+        let rep = solve_jv_system_cold(&rows, 4, 1, p, |_| true);
+        assert!(matches!(rep.outcome, JvReplayOutcome::Indeterminate));
     }
 }
