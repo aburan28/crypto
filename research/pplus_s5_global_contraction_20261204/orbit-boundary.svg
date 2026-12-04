@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620">
+  <rect width="1200" height="620" fill="#f8fafc"/>
+  <style>
+    .title { font: 700 30px sans-serif; fill: #172033; }
+    .head { font: 700 19px sans-serif; fill: #172033; }
+    .body { font: 16px sans-serif; fill: #263247; }
+    .mono { font: 15px monospace; fill: #263247; }
+    .box { stroke: #44546a; stroke-width: 2; rx: 14; }
+    .arrow { stroke: #44546a; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#44546a"/>
+    </marker>
+  </defs>
+  <text x="60" y="55" class="title">Global S5 linear-orbit boundary</text>
+
+  <rect x="60" y="105" width="260" height="150" class="box" fill="#e8f1ff"/>
+  <text x="85" y="140" class="head">Complete Laurent S5</text>
+  <text x="85" y="175" class="mono">f(u,v,w)</text>
+  <text x="85" y="205" class="body">4,913 specialized terms</text>
+  <text x="85" y="232" class="body">flattening ranks 9,9,9</text>
+
+  <path d="M320 180 L405 180" class="arrow"/>
+
+  <rect x="410" y="90" width="350" height="180" class="box" fill="#fff4d8"/>
+  <text x="435" y="125" class="head">Four whole child translates</text>
+  <text x="435" y="158" class="mono">f00   f10</text>
+  <text x="435" y="188" class="mono">f01   f11</text>
+  <text x="435" y="222" class="body">adjacent character minor</text>
+  <text x="435" y="248" class="body">exact orbit rank = 4</text>
+
+  <path d="M760 180 L845 180" class="arrow"/>
+
+  <rect x="850" y="105" width="290" height="150" class="box" fill="#ffe6e6"/>
+  <text x="875" y="140" class="head">Linear transfer stops</text>
+  <text x="875" y="176" class="mono">S(k+1) ≥ 4 S(k)</text>
+  <text x="875" y="206" class="mono">W(k+1) ≥ 4 W(k)</text>
+  <text x="875" y="235" class="body">m=7 not admitted</text>
+
+  <rect x="60" y="325" width="520" height="205" class="box" fill="#e9f8ee"/>
+  <text x="85" y="365" class="head">All-depth exact certificate</text>
+  <text x="85" y="402" class="mono">gcd(c_e(a), D_(2^k)(a)) = 1</text>
+  <text x="85" y="435" class="body">eight selected coefficients, 0 ≤ k ≤ 30</text>
+  <text x="85" y="468" class="body">3,180 safe columns for g</text>
+  <text x="85" y="497" class="body">3,115 safe columns for g17</text>
+
+  <rect x="620" y="325" width="520" height="205" class="box" fill="#f2eafe"/>
+  <text x="645" y="365" class="head">Still open: nonlinear contraction</text>
+  <text x="645" y="402" class="body">Form the combined miss invariant directly</text>
+  <text x="645" y="435" class="body">Recover a child without four polynomial lanes</text>
+  <text x="645" y="468" class="body">Prove fixed state/work factor strictly below four</text>
+  <text x="645" y="501" class="body">Then add exact zero, witness, and miss paths</text>
+
+  <text x="60" y="585" class="body">Scope: branch-separable linear whole-orbit transfers only; no nonlinear circuit lower bound.</text>
+</svg>

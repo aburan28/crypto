@@ -92,8 +92,6 @@
 //! assert!((s0.max_differential_probability() - 0.25).abs() < 1e-9);
 //! ```
 
-pub mod coupled_divisors;
-pub mod coupled_divisors_bench;
 pub mod aes;
 pub mod ai_schoof;
 pub mod algebra_cache;
@@ -141,6 +139,8 @@ pub mod coleman_integration;
 pub mod coordinate_descent;
 pub mod coordinate_quotients;
 pub mod coordinate_search;
+pub mod coupled_divisors;
+pub mod coupled_divisors_bench;
 pub mod cover_catalog;
 pub mod crossbred;
 pub mod curve25519_ic;
@@ -301,6 +301,7 @@ pub mod jv_sieve;
 pub mod jv_sieve_fast_m9;
 pub mod jv_signed_matroid_graph;
 pub mod jv_sparse_markowitz;
+pub mod jv_trace_replay;
 pub mod k163_endpoint_cost;
 pub mod k163_isogeny_admission;
 pub mod klein_v4;
@@ -361,6 +362,7 @@ pub mod order_free_hyperelliptic_ic;
 pub mod p192_cm_norm_sieve;
 pub mod p192_cm_relation_search;
 pub mod p192_interval_bsgs;
+pub mod p192_isogeny_tower;
 pub mod p192_native;
 pub mod p192_singular_recovery;
 pub mod p224_hypotheses;
