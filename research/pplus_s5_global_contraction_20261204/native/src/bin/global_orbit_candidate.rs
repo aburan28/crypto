@@ -296,6 +296,30 @@ fn specialize(lifted: &Sparse<5>, a: u64, r: u64) -> Laurent {
     out
 }
 
+fn symbolic_coefficient(lifted: &Sparse<5>, exponent: [i16; 3]) -> Vec<(i16, i16, u64)> {
+    lifted
+        .terms
+        .iter()
+        .filter_map(|(e, &c)| ([e[0], e[1], e[2]] == exponent).then_some((e[3], e[4], c)))
+        .collect()
+}
+
+fn print_symbolic_coefficient(lifted: &Sparse<5>, exponent: [i16; 3]) {
+    let terms = symbolic_coefficient(lifted, exponent);
+    let encoded = terms
+        .iter()
+        .map(|(a, r, c)| format!("{a},{r},{c}"))
+        .collect::<Vec<_>>()
+        .join(";");
+    println!(
+        "SYMBOLIC exponent={},{},{} terms={} coefficient_terms={encoded}",
+        exponent[0],
+        exponent[1],
+        exponent[2],
+        terms.len()
+    );
+}
+
 fn signed_pow(a: u64, e: i16) -> u64 {
     if e >= 0 {
         pow(a, e as u64)
@@ -442,6 +466,9 @@ fn main() {
         formal.terms.len(),
         lifted.terms.len()
     );
+    for exponent in [[-8, -8, -8], [-7, -8, -8], [-8, -7, -8], [-7, -7, -8]] {
+        print_symbolic_coefficient(&lifted, exponent);
+    }
     let r2 = sqrt(2);
     let s = sqrt(add(2, r2));
     let t = sqrt(sub(2, r2));

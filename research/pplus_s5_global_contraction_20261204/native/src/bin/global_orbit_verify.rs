@@ -450,13 +450,25 @@ fn main() {
         }
     }
     assert!(transcript.contains("label=GLOBAL_LINEAR_ORBIT_BASE4_STOP"));
+    let first_product = transcript
+        .lines()
+        .find(|line| line.starts_with("MINOR "))
+        .map(|line| field(line, "coefficient_product").parse::<u64>().unwrap())
+        .unwrap();
     let mut corrupted = transcript.clone();
     let needle = "coefficient_product=";
     let at = corrupted.find(needle).unwrap() + needle.len();
     let end = at + corrupted[at..].find(char::is_whitespace).unwrap();
     corrupted.replace_range(at..end, "0");
     assert_ne!(corrupted, transcript);
+    let corrupted_product = corrupted
+        .lines()
+        .find(|line| line.starts_with("MINOR "))
+        .map(|line| field(line, "coefficient_product").parse::<u64>().unwrap())
+        .unwrap();
+    assert_eq!(corrupted_product, 0);
+    assert_ne!(corrupted_product, first_product);
     println!(
-        "VERIFIED schema=pplus-s5-global-orbit-v1 cases={cases} interpolation_grid=729 determinant_method=gaussian candidate_shared_module=0 coefficients_match=1 ranks_match=1 digests_match=1 minors_match=1 corruption_constructed=1 verdict=GLOBAL_LINEAR_ORBIT_BASE4_STOP"
+        "VERIFIED schema=pplus-s5-global-orbit-v1 cases={cases} interpolation_grid=729 determinant_method=gaussian candidate_shared_module=0 coefficients_match=1 ranks_match=1 digests_match=1 minors_match=1 corruption_rejected=1 verdict=GLOBAL_LINEAR_ORBIT_BASE4_STOP"
     );
 }
