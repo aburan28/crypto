@@ -333,6 +333,8 @@ open Curve25519ExtensionRingModel
 #print axioms conditionalPacketBundle_childFamilyFactorization
 #print axioms conditionalRetainedTensorBundle_parsed
 #print axioms conditionalRetainedTensorBundle_valid
+#print axioms conditionalRetainedTensorBundle_programs
+#print axioms conditionalRetainedTensorBundle_programValues
 #print axioms conditionalRetainedTensorBundle_packet
 #print axioms conditionalRetainedTensorArtifact_context
 #print axioms complete_child_family_factorization
