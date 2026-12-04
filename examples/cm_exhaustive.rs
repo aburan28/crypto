@@ -438,7 +438,7 @@ fn classify_class(
     } else {
         embedding_degree(p, tmpfac, rmin)
     };
-    let (k, kr) = k.map_or((0u8, 0u64), |(a, b)| (a, b));
+    let (k, kr) = k.unwrap_or((0u8, 0u64));
     let k6 = (1..=6).contains(&k);
     let k12 = (1..=12).contains(&k);
 
@@ -587,8 +587,7 @@ fn mode_classes(pmax: u64, rmin: u64, out_prefix: &str, nthreads: usize) {
         let mut handles = Vec::new();
         for ci in 0..nthreads {
             let spf = &spf;
-            let prime_chunk: Vec<u64> =
-                primes.iter().skip(ci).step_by(nthreads).copied().collect();
+            let prime_chunk: Vec<u64> = primes.iter().skip(ci).step_by(nthreads).copied().collect();
             handles.push((
                 ci,
                 scope.spawn(move || {
@@ -601,8 +600,7 @@ fn mode_classes(pmax: u64, rmin: u64, out_prefix: &str, nthreads: usize) {
                             if t == 0 && p % 4 != 3 {
                                 continue; // t=0 class exists iff p ≡ 3 mod 4
                             }
-                            let (info, emit, body) =
-                                classify_class(p, t, spf, &mut fac, rmin);
+                            let (info, emit, body) = classify_class(p, t, spf, &mut fac, rmin);
                             agg_update(&mut agg, &info);
                             if emit {
                                 recs.push(format!("{{{}}}", body));
@@ -653,10 +651,7 @@ fn mode_classes(pmax: u64, rmin: u64, out_prefix: &str, nthreads: usize) {
         "  \"glv6\": {},\n  \"glv4\": {},\n",
         agg.glv6, agg.glv4
     ));
-    summary.push_str(&format!(
-        "  \"prime_order_classes\": {},\n",
-        agg.prime_n
-    ));
+    summary.push_str(&format!("  \"prime_order_classes\": {},\n", agg.prime_n));
     summary.push_str(&format!("  \"k_hist\": {:?},\n", agg.k_hist));
     summary.push_str(&format!("  \"k6_prime_order\": {},\n", agg.k6_prime));
     summary.push_str(&format!("  \"k6_r_ge_2p16\": {},\n", agg.k6_r16));
@@ -688,7 +683,15 @@ fn mode_classes(pmax: u64, rmin: u64, out_prefix: &str, nthreads: usize) {
         "65537..2^20",
         ">2^20",
     ];
-    let mnames = ["total", "smart", "k<=6", "k<=12", "glv", "prime_n", "lpf<=4096"];
+    let mnames = [
+        "total",
+        "smart",
+        "k<=6",
+        "k<=12",
+        "glv",
+        "prime_n",
+        "lpf<=4096",
+    ];
     for (b, bn) in bnames.iter().enumerate() {
         summary.push_str(&format!("    \"{}\": {{", bn));
         for (m, mn) in mnames.iter().enumerate() {
@@ -764,8 +767,7 @@ fn mode_cm(pmax: u64, dmax: u64, rmin: u64, out_prefix: &str, nthreads: usize) {
         let mut handles = Vec::new();
         for ci in 0..nthreads {
             let spf = &spf;
-            let dchunk: Vec<i64> =
-                discs.iter().skip(ci).step_by(nthreads).copied().collect();
+            let dchunk: Vec<i64> = discs.iter().skip(ci).step_by(nthreads).copied().collect();
             handles.push(scope.spawn(move || {
                 let mut per_d: PerD = Vec::new();
                 let mut recs: Vec<String> = Vec::new();
@@ -780,7 +782,11 @@ fn mode_cm(pmax: u64, dmax: u64, rmin: u64, out_prefix: &str, nthreads: usize) {
                         fcount += 1;
                         // parity: D ≡ 1 mod 4 → t ≡ f (mod 2); D ≡ 0 mod 4 → t even
                         let t0v = if (d & 3) == 1 {
-                            if f % 2 == 1 { 1 } else { 2 }
+                            if f % 2 == 1 {
+                                1
+                            } else {
+                                2
+                            }
                         } else {
                             2
                         };
@@ -801,8 +807,7 @@ fn mode_cm(pmax: u64, dmax: u64, rmin: u64, out_prefix: &str, nthreads: usize) {
                                     let (info, _emit, body) =
                                         classify_class(p, ts, spf, &mut fac, rmin);
                                     dstats.classes += 1;
-                                    let smart =
-                                        info.anomalous || info.twist_anomalous;
+                                    let smart = info.anomalous || info.twist_anomalous;
                                     if smart {
                                         dstats.anom += 1;
                                     }
@@ -857,7 +862,17 @@ fn mode_cm(pmax: u64, dmax: u64, rmin: u64, out_prefix: &str, nthreads: usize) {
         writeln!(
             f,
             "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
-            d, h, fc, s.tested, s.primes, s.classes, s.anom, s.k6, s.k12, s.prime_n, s.min_k,
+            d,
+            h,
+            fc,
+            s.tested,
+            s.primes,
+            s.classes,
+            s.anom,
+            s.k6,
+            s.k12,
+            s.prime_n,
+            s.min_k,
             s.max_r_k6
         )
         .unwrap();
@@ -869,12 +884,10 @@ fn mode_cm(pmax: u64, dmax: u64, rmin: u64, out_prefix: &str, nthreads: usize) {
         writeln!(f, "{}", r).unwrap();
     }
     drop(f);
-    let tot = per_d
-        .iter()
-        .fold(DStats::default(), |mut a, b| {
-            a.add(&b.3);
-            a
-        });
+    let tot = per_d.iter().fold(DStats::default(), |mut a, b| {
+        a.add(&b.3);
+        a
+    });
     eprintln!(
         "[cm] done in {:.1}s: tested={} primes={} classes={} anom={} k6={} k12={} prime_n={}",
         t0.elapsed().as_secs_f64(),
@@ -893,7 +906,10 @@ fn mode_cm(pmax: u64, dmax: u64, rmin: u64, out_prefix: &str, nthreads: usize) {
 
 fn mode_anomcens(pmax: u64, dmax: u64, out_prefix: &str, nthreads: usize) {
     let t0 = Instant::now();
-    eprintln!("[anomcens] anomalous CM census: |D| ≤ {}, p < {}", dmax, pmax);
+    eprintln!(
+        "[anomcens] anomalous CM census: |D| ≤ {}, p < {}",
+        dmax, pmax
+    );
     // Parity: t = 1 forces D ≡ 1 mod 4 and f odd (D_full = 1 − 4p ≡ 1 mod 4).
     let mut discs: Vec<i64> = Vec::new();
     for m in (3..=dmax).step_by(4) {
@@ -902,7 +918,10 @@ fn mode_anomcens(pmax: u64, dmax: u64, out_prefix: &str, nthreads: usize) {
         }
     }
     discs.sort();
-    eprintln!("[anomcens] {} candidate D (≡ 1 mod 4 branch only)", discs.len());
+    eprintln!(
+        "[anomcens] {} candidate D (≡ 1 mod 4 branch only)",
+        discs.len()
+    );
 
     let nthreads = nthreads.max(1);
     // strided assignment over D (same balance argument as mode cm)
@@ -911,8 +930,7 @@ fn mode_anomcens(pmax: u64, dmax: u64, out_prefix: &str, nthreads: usize) {
     thread::scope(|scope| {
         let mut handles = Vec::new();
         for ci in 0..nthreads {
-            let dchunk: Vec<i64> =
-                discs.iter().skip(ci).step_by(nthreads).copied().collect();
+            let dchunk: Vec<i64> = discs.iter().skip(ci).step_by(nthreads).copied().collect();
             handles.push(scope.spawn(move || {
                 let mut per_d: Vec<(i64, u64, u64)> = Vec::new();
                 let mut recs: Vec<String> = Vec::new();
@@ -935,7 +953,11 @@ fn mode_anomcens(pmax: u64, dmax: u64, out_prefix: &str, nthreads: usize) {
                             let marker = if d == -3 { "j0" } else { "" };
                             recs.push(format!(
                                 "{{\"D\":{},\"f\":{},\"p\":{},\"twist_n\":{},\"mark\":\"{}\"}}",
-                                d, f, p, p + 2, marker
+                                d,
+                                f,
+                                p,
+                                p + 2,
+                                marker
                             ));
                         }
                         f += 2; // f odd
@@ -986,17 +1008,29 @@ fn selftest() {
 
     // p = 7, t = 1: anomalous, D_full = −27 = −3·3²
     let (info, emit, rec) = classify_class(7, 1, &spf, &mut fac, 2);
-    assert!(info.anomalous && info.df == -3 && info.f == 3 && emit, "p=7 t=1: {}", rec);
+    assert!(
+        info.anomalous && info.df == -3 && info.f == 3 && emit,
+        "p=7 t=1: {}",
+        rec
+    );
     // p = 61, t = 1: anomalous j=0 family, D_full = −243 = −3·9²
     let (info, _, _) = classify_class(61, 1, &spf, &mut fac, 2);
-    assert!(info.anomalous && info.df == -3 && info.f == 9 && info.glv6, "p=61 t=1");
+    assert!(
+        info.anomalous && info.df == -3 && info.f == 9 && info.glv6,
+        "p=61 t=1"
+    );
     // p = 13, t = 4: D_full = 16−52 = −36 = −4·3² → glv4
     let (info, _, _) = classify_class(13, 4, &spf, &mut fac, 2);
     assert!(info.df == -4 && info.f == 3 && info.glv4, "p=13 t=4");
     // supersingular p = 11 (≡ 3 mod 4), t = 0: n = 12, ord_3(11) = 2
     // (rmin = 3 skips the trivial r = 2 → k = 1 noise)
     let (info, _, _) = classify_class(11, 0, &spf, &mut fac, 3);
-    assert!(info.ss && info.n == 12 && info.k == 2, "p=11 t=0: k={} n={}", info.k, info.n);
+    assert!(
+        info.ss && info.n == 12 && info.k == 2,
+        "p=11 t=0: k={} n={}",
+        info.k,
+        info.n
+    );
     // Hasse bound arithmetic
     assert!(isqrt(404) == 20);
     // anomaly parity theorem: t = 1 ⇒ D_f ≡ 1 (mod 4) and f odd
@@ -1007,7 +1041,9 @@ fn selftest() {
     }
     // fundamental discriminants sanity
     let ds = fundamental_discriminants(100);
-    for d in [-3i64, -4, -7, -8, -11, -15, -19, -20, -24, -35, -40, -43, -51, -52, -88] {
+    for d in [
+        -3i64, -4, -7, -8, -11, -15, -19, -20, -24, -35, -40, -43, -51, -52, -88,
+    ] {
         assert!(ds.contains(&d), "missing {}", d);
     }
     for d in [-12i64, -16, -28] {
@@ -1065,7 +1101,9 @@ fn main() {
         .unwrap_or_else(|| "out/sweep".into());
     let nthreads = getn(
         "--threads",
-        thread::available_parallelism().map(|n| n.get() as u64).unwrap_or(8),
+        thread::available_parallelism()
+            .map(|n| n.get() as u64)
+            .unwrap_or(8),
     ) as usize;
 
     match mode.as_str() {
