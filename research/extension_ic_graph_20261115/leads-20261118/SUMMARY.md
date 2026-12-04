@@ -352,3 +352,23 @@ All results are [pcc:unverified].
   wall A/A and A/B is the open item.
 - Run and visual report: [nagao-nof4/runs/README.md](nagao-nof4/runs/README.md),
   [nagao-nof4/runs/report/REPORT.pdf](nagao-nof4/runs/report/REPORT.pdf).
+
+## Round 13 (2026-12-04): relcut, removing an inverse in candidate peeling
+
+- Frozen protocol `relcut/PROTOCOL.md` (freeze 2fd9aee1d7), cube-root item 3, the first identity-preserving
+  cut in relation collection (62% of the qsplit e2e). Dev record `relcut/dev/README.md`, red-team
+  `relcut/dev/REDTEAM.md` (holds-with-conditions, folded in). Every number is [pcc:unverified].
+- `CROSSMUL=1` removes one F_{p^2} inverse per base root in candidate peeling: the ordinate test y == ±b.y
+  becomes −a(x) == ±b.y·c(x) (den != 0 is already checked, so multiplication by den is a bijection — exact).
+  Both arms do one f.mul (it cancels); arm B omits the f.inv entirely.
+- **R_relations 0.98614 (ci [0.98597, 0.98630]), REDUCES**, over 128 held-out p1009 targets plus the 96
+  ladder rows. Unchanged with the four dev targets removed. Per stratum: heldout-1009 0.9864, ladder-383
+  0.9906, ladder-661 0.9872, ladder-1009 0.9860, ladder-1511 0.9848 — REDUCES everywhere, the reduction
+  growing with the prime as the inverse's bitop share rises with bits(p).
+- Identity preserved: arm A reproduces the frozen qsplit relations byte-for-byte on all 128 held-out
+  targets (PC0), every IDENTITY/PHASES/RANK gate passed, and arm B never increases relations.
+- End to end (outside tables A–C): R_e2e 0.99148 composed with the frozen l1c1 descent (share 0.3102),
+  about −0.85%. Distance to rho (distance remaining, §5a): arm B closer at every size (ladder-1511
+  registered A 0.006508 / B 0.006460).
+- Run and visual report: [relcut/runs/README.md](relcut/runs/README.md),
+  [relcut/runs/report/REPORT.pdf](relcut/runs/report/REPORT.pdf).
