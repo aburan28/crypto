@@ -43,6 +43,11 @@ The direct comparison is `rootfind-mitm:m=3` versus
 streams. `scalar-aa` measures wall noise and `mitm-sanity` is a non-decision
 historical comparator. The held-out p28 cell alone decides the claim.
 
+After three consecutive goal turns returned the same missing checkpoint and
+qualified-run access, the automated goal was stopped as blocked on 2026-12-04.
+This is not a scientific stop or negative result; resume from this note without
+changing the frozen inputs when the external access is restored.
+
 ## Checks completed before the run
 
 - JSON syntax checks passed for both specs.
