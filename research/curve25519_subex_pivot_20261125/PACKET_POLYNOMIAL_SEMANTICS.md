@@ -65,16 +65,18 @@ the product of those vertex entries on restricted assignments. For the
 conditional fixture, `retained_tensor_certificate` now serializes the
 canonical `PredicateProgram` bytes for all six unary sources together with
 their tables at creation precision three and coordinate lifts to precision
-five. A separate Boolean-program parser checks constant/not/and/or opcodes,
-word shape, exact port coverage and all assignment results. The live tensor is
-the same callback-free program for `port = true`, yielding the nonconstant
-table `[0,1]`; the forced packet-recursion control also consumes that program.
-The 945-field joint native witness contains the unchanged 463-field packet
-prefix and a 479-field retained suffix including 306 program bytes.
-`RetainedTensorArtifact.lean` checks the exact bytes, offsets and finite program
-semantics before constructing `conditionalRetainedTensorData`, so the
-specialized theorem has no retained-data parameter. Arithmetic program opcodes
-and arbitrary recursive-history import remain open.
+five. A separate finite-program parser checks constant/not/and/or plus
+less-than-bit and integer-add-bit operations, one-bit arithmetic word shape,
+exact port coverage and all assignment results. The six live tensors cycle
+through callback-free constant, comparison and addition programs for
+`port = true`, yielding nonconstant tables `[0,1]`; the forced packet-recursion
+control also consumes comparison and addition programs. The 1,003-field joint
+native witness contains the unchanged 463-field packet prefix and a 537-field
+retained suffix including 364 program bytes. `RetainedTensorArtifact.lean`
+checks the exact bytes, offsets and finite program semantics before constructing
+`conditionalRetainedTensorData`, so the specialized theorem has no
+retained-data parameter. Fourier/product-carry operations and arbitrary
+recursive-history import remain open.
 `[pcc:unverified]`
 
 `lean/PacketTableNativeReplay.lean` now closes the arithmetic sublayer of that

@@ -4,8 +4,9 @@
 //! factorization certificate, and concrete source/lifted coordinates.  It
 //! checks exact parent-port order, source-table coverage, creation-precision
 //! canonicality, canonical predicate-program evaluation, and coordinate
-//! lifting into the current ring.  The supported Boolean programs are parsed
-//! independently from the live native evaluator; no callback is trusted.
+//! lifting into the current ring.  The supported finite predicate programs
+//! are parsed independently from the live native evaluator; no callback is
+//! trusted.
 
 use crate::child_provenance_certificate::{OldTensorSource, ParentSide};
 use crate::factorization_certificate::{
@@ -21,7 +22,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 /// Current retained-entry wire schema.
-pub const SCHEMA: u32 = 2;
+pub const SCHEMA: u32 = 3;
 
 /// One complete truth table at its immutable creation precision and after
 /// canonical coordinate lifting to the current precision.
@@ -76,19 +77,23 @@ enum IndependentBit {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-enum IndependentBooleanOperation {
+enum IndependentOperation {
     Constant(Vec<BigUint>),
     Not,
     And,
     Or,
+    LessThanBit,
+    IntegerAddBit,
 }
 
-impl IndependentBooleanOperation {
+impl IndependentOperation {
     fn shape(&self) -> (usize, usize) {
         match self {
             Self::Constant(outputs) => (0, outputs.len()),
             Self::Not => (1, 1),
             Self::And | Self::Or => (2, 1),
+            Self::LessThanBit => (3, 1),
+            Self::IntegerAddBit => (3, 2),
         }
     }
 
@@ -104,18 +109,29 @@ impl IndependentBooleanOperation {
             Self::Or => vec![BigUint::from(u8::from(
                 !input[0].is_zero() || !input[1].is_zero(),
             ))],
+            Self::LessThanBit => vec![if input[0] == input[1] {
+                input[2].clone()
+            } else {
+                BigUint::from(u8::from(input[0] < input[1]))
+            }],
+            Self::IntegerAddBit => {
+                let sum = u8::from(!input[0].is_zero())
+                    + u8::from(!input[1].is_zero())
+                    + u8::from(!input[2].is_zero());
+                vec![BigUint::from(sum & 1), BigUint::from(sum >> 1)]
+            }
         })
     }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct IndependentBooleanProgram {
+struct IndependentPredicateProgram {
     words: Vec<Vec<IndependentBit>>,
     input_words: usize,
-    operation: IndependentBooleanOperation,
+    operation: IndependentOperation,
 }
 
-impl IndependentBooleanProgram {
+impl IndependentPredicateProgram {
     fn parse(bytes: &[u8], arity: usize, meter: &mut Meter) -> Result<Self, String> {
         let mut reader = IndependentReader::new(bytes);
         let input_words = reader.index()?;
@@ -141,11 +157,13 @@ impl IndependentBooleanProgram {
                 for _ in 0..count {
                     outputs.push(reader.biguint(meter)?);
                 }
-                IndependentBooleanOperation::Constant(outputs)
+                IndependentOperation::Constant(outputs)
             }
-            1 => IndependentBooleanOperation::Not,
-            2 => IndependentBooleanOperation::And,
-            3 => IndependentBooleanOperation::Or,
+            1 => IndependentOperation::Not,
+            2 => IndependentOperation::And,
+            3 => IndependentOperation::Or,
+            4 => IndependentOperation::LessThanBit,
+            5 => IndependentOperation::IntegerAddBit,
             _ => return Err("retained entry predicate program operation".into()),
         };
         if !reader.is_empty() {
@@ -164,6 +182,13 @@ impl IndependentBooleanProgram {
         let (inputs, outputs) = self.operation.shape();
         if self.input_words != inputs || self.words.len() != inputs + outputs {
             return Err("retained entry predicate program shape".into());
+        }
+        if matches!(
+            self.operation,
+            IndependentOperation::LessThanBit | IndependentOperation::IntegerAddBit
+        ) && self.words.iter().any(|word| word.len() != 1)
+        {
+            return Err("retained entry predicate arithmetic word width".into());
         }
         let mut ports = vec![false; arity];
         for bit in self.words.iter().flatten() {
@@ -397,7 +422,7 @@ pub fn verify(
                 "retained predicate program bytes",
             )
             .map_err(|error| error.to_string())?;
-        let program = IndependentBooleanProgram::parse(&table.predicate_program, arity, meter)?;
+        let program = IndependentPredicateProgram::parse(&table.predicate_program, arity, meter)?;
         program_bytes = program_bytes
             .checked_add(table.predicate_program.len())
             .ok_or_else(|| "retained entry predicate program byte count overflow".to_string())?;
@@ -581,6 +606,7 @@ pub fn projection(
 mod tests {
     use super::*;
     use crate::canonical::{PredicateProgram, ValueOperation};
+    use crate::encoding::Encoder;
     use crate::network::{Bit, Word};
     use crate::Limits;
 
@@ -589,9 +615,11 @@ mod tests {
     }
 
     #[test]
-    fn independent_boolean_program_parser_matches_live_evaluator() {
+    fn independent_predicate_program_parser_matches_live_evaluator() {
         let programs = [
             (PredicateProgram::unary_constant_relation(true), 1),
+            (PredicateProgram::unary_less_than_relation(true), 1),
+            (PredicateProgram::unary_integer_add_relation(true), 1),
             (
                 PredicateProgram::define(&[signal_word(0), signal_word(1)], 1, ValueOperation::Not)
                     .unwrap(),
@@ -619,7 +647,8 @@ mod tests {
         for (program, arity) in programs {
             let bytes = program.to_bytes().unwrap();
             let mut meter = Meter::new(Limits::default());
-            let independent = IndependentBooleanProgram::parse(&bytes, arity, &mut meter).unwrap();
+            let independent =
+                IndependentPredicateProgram::parse(&bytes, arity, &mut meter).unwrap();
             for mask in 0..(1usize << arity) {
                 let ports = (0..arity)
                     .map(|port| mask & (1usize << port) != 0)
@@ -632,9 +661,73 @@ mod tests {
             let mut trailing = bytes;
             trailing.push(0);
             assert_eq!(
-                IndependentBooleanProgram::parse(&trailing, arity, &mut meter).unwrap_err(),
+                IndependentPredicateProgram::parse(&trailing, arity, &mut meter).unwrap_err(),
                 "retained entry predicate program trailing bytes"
             );
         }
+    }
+
+    #[test]
+    fn independent_arithmetic_parser_matches_live_encoder_programs() {
+        let mut meter = Meter::new(Limits::default());
+        let mut encoder = Encoder::new();
+        let left = encoder.input_word(1, &meter).unwrap();
+        let right = encoder.input_word(1, &meter).unwrap();
+        let sum = encoder.integer_add(&left, &right, &meter).unwrap();
+        let less = encoder.less_than(&left, &right, &meter).unwrap();
+        encoder.mark_interface(&left, &meter).unwrap();
+        encoder.mark_interface(&right, &meter).unwrap();
+        encoder.mark_interface(&sum, &meter).unwrap();
+        encoder.mark_interface(&less, &meter).unwrap();
+        let graph = encoder.finish(&meter).unwrap();
+        let programs = graph
+            .vertices
+            .iter()
+            .filter_map(|vertex| {
+                vertex
+                    .predicate
+                    .canonical_program()
+                    .map(|program| (program, vertex.predicate.arity()))
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(programs.len(), 2);
+        assert_eq!(
+            programs
+                .iter()
+                .map(|(program, _)| *program.to_bytes().unwrap().last().unwrap())
+                .collect::<BTreeSet<_>>(),
+            BTreeSet::from([4, 5])
+        );
+        for (program, arity) in programs {
+            let bytes = program.to_bytes().unwrap();
+            let independent =
+                IndependentPredicateProgram::parse(&bytes, arity, &mut meter).unwrap();
+            for mask in 0..(1usize << arity) {
+                let ports = (0..arity)
+                    .map(|port| mask & (1usize << port) != 0)
+                    .collect::<Vec<_>>();
+                assert_eq!(
+                    independent.evaluate(&ports).unwrap(),
+                    program.evaluate(&ports, &mut meter).unwrap()
+                );
+            }
+        }
+
+        let wide = PredicateProgram::define(
+            &[
+                Word(vec![Bit::Signal(0), Bit::Constant(false)]),
+                signal_word(1),
+                signal_word(2),
+                signal_word(3),
+            ],
+            3,
+            ValueOperation::LessThanBit,
+        )
+        .unwrap();
+        assert_eq!(
+            IndependentPredicateProgram::parse(&wide.to_bytes().unwrap(), 4, &mut meter)
+                .unwrap_err(),
+            "retained entry predicate arithmetic word width"
+        );
     }
 }
