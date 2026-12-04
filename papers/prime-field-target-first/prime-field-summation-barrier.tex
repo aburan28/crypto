@@ -29,8 +29,15 @@ full-field auxiliaries in common-height left-deep chains. Exact finite
 controls distinguish ordered yield, distinct rows, and per-target rank in
 smaller domains. A coefficient-minor argument also excludes a fixed-base
 sequential three-leaf prototype whose inner extraction requires two
-unshifted norm-certified equations. Larger joint modules and alternative
-bounded-root methods remain open.
+unshifted norm-certified equations. An all-stage resultant argument extends
+the common-height obstruction to mixed ideal powers and arbitrary balanced
+grades. In one fixed balanced window it also covers finite-ideal extraction
+from the entire strict certificate family. Mixed grades, larger joint
+modules, and alternative bounded-root methods remain open.
+A weighted audit for unequal rational boxes yields only a weaker
+\(AB<p^{1/3}\) condition for paired certificates, with an explicit
+exceptional-target qualification. Coordinate reversal does not supply the
+missing symmetric inequality in the audited saturation case.
 \end{abstract}
 
 \section{Setting and relation probability}
@@ -2907,7 +2914,7 @@ $h_0\in I^{t_h}$, and modulo $p$,
 \]
 For the actual dehomogenized $x$-degrees $d_g,d_h$, this implies
 \[
-             2t_g\leq d_g\leq D_g,qquad
+             2t_g\leq d_g\leq D_g,\qquad
              2t_h\leq d_h\leq D_h.                          \tag{BG.6}
 \]
 
@@ -3189,6 +3196,181 @@ Any strict certificate of the form \(\sqrt N\|c\|_2<p^s\), where
 \(N\) bounds the number of nonzero scaled coefficients, belongs to the
 strict \(\ell^1\) family by Cauchy--Schwarz, so the same obstruction
 also applies to that certificate convention.
+
+\subsection{A native weighted pair obstruction for unequal boxes}
+
+Retain $p>3$ and a finite non-two-torsion target abscissa $T$ on the
+smooth curve.  For integers $A,B\geq1$ and a polynomial of declared
+balanced bidegree $(D,D)$, put
+\[
+ N_{A,B}\!\left(\sum_{i,j}c_{ij}U_1^iV_1^{D-i}U_2^jV_2^{D-j}\right)
+ =\sum_{i,j}|c_{ij}|A^{i+j}B^{2D-i-j}.
+\]
+This is the coefficient $\ell^1$ norm for
+$|U_1|,|U_2|\leq A$ and $1\leq V_1,V_2\leq B$.
+Suppose
+\[
+ 0\ne g\in(\mathcal I^{s_g})_{(D_g,D_g)},\qquad
+ 0\ne h\in(\mathcal I^{s_h})_{(D_h,D_h)},
+ \qquad N_{A,B}(g)<p^{s_g},\quad N_{A,B}(h)<p^{s_h}.
+\]
+Write $g=p^{r_g}g_0$, $h=p^{r_h}h_0$ for exact coefficient contents and
+put $t_g=s_g-r_g$, $t_h=s_h-r_h$.  Strictness gives $t_g,t_h\geq1$.
+For the actual nonzero dehomogenized $x$-degrees $d_g,d_h$,
+\[
+ 2t_g\leq d_g\leq D_g,\qquad 2t_h\leq d_h\leq D_h.
+\]
+Define
+\[
+ P=d_gd_h,\qquad \Sigma=D_gd_h+D_hd_g,\qquad
+ Q=t_gd_h+t_hd_g-2t_gt_h.
+\]
+
+\begin{theorem}[Native unequal-box pair obstruction]
+\label{thm:weighted-pair-obstruction}
+If $A\geq B$ and $\operatorname{Res}_x(g,h)\ne0$, then
+\[
+                     A^PB^{2\Sigma-P}<p^Q.                  \tag{UW.1}
+\]
+Consequently a nonzero resultant in this branch requires
+\[
+                             AB^3<p^{1/2}.                   \tag{UW.2}
+\]
+If instead $A\leq B$, a nonzero resultant requires
+\[
+ A^{P+\Sigma}B^{\Sigma-P}<p^Q,
+ \qquad\hbox{and consequently}\qquad A^3B<p^{1/2}.          \tag{UW.3}
+\]
+\end{theorem}
+\begin{proof}
+The separability and local intersection argument of
+Theorem~\ref{thm:balanced-grade-resultant} gives
+\[
+ v_p(\operatorname{Res}_x(g,h))
+ \geq r_gd_h+r_hd_g+2t_gt_h=:E.                            \tag{UW.4}
+\]
+Thus every integer coefficient of the resultant is divisible by $p^E$.
+In a Sylvester determinant term, the $d_h$ rows from $g$ and $d_g$ rows
+from $h$ select total $x$-exponent $P$.  If its $y$-degree is $k$, the
+product of its row weights is exactly
+\[
+                         A^{P+k}B^{2\Sigma-P-k}.             \tag{UW.5}
+\]
+Determinant permutations form a subset of the rowwise coefficient choices,
+so triangle inequality and coefficient-$\ell^1$ submultiplicativity give
+\[
+ \sum_k|[y^k]\operatorname{Res}_x(g,h)|A^{P+k}B^{2\Sigma-P-k}
+ \leq N_{A,B}(g)^{d_h}N_{A,B}(h)^{d_g}
+ <p^{s_gd_h+s_hd_g}.                                       \tag{UW.6}
+\]
+For $A\geq B$, every left weight is at least
+$A^PB^{2\Sigma-P}$.  Failure of (UW.1) would make any nonzero term at
+least
+\[
+ p^EA^PB^{2\Sigma-P}\geq p^{E+Q}=p^{s_gd_h+s_hd_g},
+\]
+contradicting (UW.6).  Also $\Sigma\geq2P$.  On writing
+$d_g=2t_g+u$, $d_h=2t_h+v$, one obtains
+\[
+                         P-2Q=uv\geq0.
+\]
+Thus $A^PB^{2\Sigma-P}\geq(AB^3)^P$ and $Q\leq P/2$, proving
+(UW.2).
+
+For $A\leq B$, every resultant coefficient has $0\leq k\leq\Sigma$,
+because selected row coefficients have $y$-degree at most their declared
+grades.  The least possible weight in (UW.5) is at least
+$A^{P+\Sigma}B^{\Sigma-P}$.  The same divisibility argument proves the
+first part of (UW.3).  Since
+$A^{P+\Sigma}B^{\Sigma-P}\geq(A^3B)^P$ and $Q\leq P/2$, the
+second part follows.
+\end{proof}
+
+The $U_1^2U_2^2$ corner of $F$ is a target-independent $p$-unit.  The
+all-stage weighted coefficient obstruction therefore requires
+\[
+                              A^4<p.                         \tag{UW.7}
+\]
+Writing $A=p^a$, $B=p^b$, the branch $0\leq b\leq a$ satisfies
+\[
+                       a<\frac14,\qquad a+3b<\frac12.
+\]
+The strict supremum of $a+b$ is $1/3$, approached at
+$(1/4,1/12)$.  Hence this pair method gives only
+\[
+                               AB<p^{1/3}.                   \tag{UW.8}
+\]
+
+For $A\leq B$ there is a direct nonreciprocal analogue at all but one
+target abscissa.  The $V_1^2V_2^2$ corner reduces modulo $p$ to
+\[
+                              a_E^2-4b_ET,                   \tag{UW.9}
+\]
+where $a_E,b_E$ are the curve coefficients.  If $b_E\ne0$, this is
+nonzero modulo $p$, hence a $p$-unit in the chosen integral lift, except
+at one $T\in\Fp$.  If $b_E=0$, nonsingularity gives $a_E\ne0$, so it is
+always a unit.  At every nonexceptional target the coefficient obstruction
+gives $B^4<p$.  Combining this with (UW.3), for $0\leq a\leq b$, again
+gives the strict supremum $a+b=1/3$, approached at $(1/12,1/4)$, and
+hence (UW.8) at every such target.  The exceptional abscissa represents
+at most two oriented curve points.  This pointwise statement does not
+bound their contribution to repeated-target rank collection.
+
+In the exception-free branch $A\geq B$, signed primitive-point counting
+gives $M\leq CAB$ for an absolute constant $C$.  Under the fixed-base,
+$M=2K>0$, full-rank $K=M/2$, conditionally uniform repeated-target policy
+of Theorem~\ref{cor:balanced-grade-sequential}, with subgroup order
+$n=\Theta(p)$, the three-leaf stopping argument gives only an
+$\Omega(p^{1/3})$ target-examination lower bound.  This is neither a
+general-algorithm nor a square-root lower bound.  No analogous conclusion
+is drawn for $A<B$ without separately charging the exceptional inner
+targets.
+
+\paragraph{Why reciprocal reversal does not improve the native bound.}
+This calculation is restricted to $A\geq B$.  Let $(d_g,e_g)$ be the
+actual affine bidegree of $g$.  Full declared-grade reversal has the form
+\[
+ x^{D_g}y^{D_g}g(1/x,1/y)
+ =x^{D_g-d_g}y^{D_g-e_g}
+   \bigl(x^{d_g}y^{e_g}g(1/x,1/y)\bigr).                   \tag{UW.10}
+\]
+The displayed powers are artificial coordinate-axis factors.  Degree
+drops can therefore give reversed rows a common axis factor even when the
+original resultant is nonzero; finite original affine support does not
+exclude this padding.
+
+There is an exact cancellation in the simplest saturated case, but no
+unrestricted saturation theorem.  Assume here that each original row has
+a nonzero $x$-constant and $y$-constant term, so neither is natively
+divisible by $x$ or $y$.  Removing only the artificial factors, put
+\[
+ \widetilde g=x^{d_g}y^{e_g}g(1/x,1/y),\qquad
+ \widetilde h=x^{d_h}y^{e_h}h(1/x,1/y),
+\]
+and $L=e_gd_h+e_hd_g$.  With actual reciprocal bidegrees,
+\[
+ N^{(d_g,e_g)}_{B,A}(\widetilde g)
+ =B^{d_g+e_g-2D_g}N_{A,B}(g),                              \tag{UW.11}
+\]
+and similarly for $h$.  Since $B\leq A$, the least reciprocal resultant
+weight is $B^{P+L}A^P$.  The normalization factors with Sylvester
+multiplicities have product
+\[
+ B^{d_h(d_g+e_g-2D_g)+d_g(d_h+e_h-2D_h)}
+ =B^{2P+L-2\Sigma}.                                        \tag{UW.12}
+\]
+Their quotient is exactly
+\[
+                         A^PB^{2\Sigma-P},                  \tag{UW.13}
+\]
+the native weight in (UW.1).  Even this clean saturation gives no
+symmetric second inequality.  Native $x$- or $y$-factors require further
+monomial stripping and change the degrees and Sylvester multiplicities;
+(UW.11)--(UW.13) cannot then simply be reused.  No general saturation
+statement is claimed.  The direct $A\leq B$ branch needs no reversal, but
+its $B^4<p$ consequence retains the exceptional target.  This theorem
+neither treats a full strict family nor proves $AB<p^{1/4}$ for
+anisotropic boxes.
 
 \subsection{Frozen exact controls and their cost}
 
