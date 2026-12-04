@@ -298,3 +298,57 @@ All results are [pcc:unverified].
   - **R_relations = 0.980 (95% 0.9799–0.9803): REDUCES.** Front 0.982, end to end with the L1+C1 descent 0.987. Indicative CPU 1.023: in native time, the extra additions offset the saved products on this host.
   - Relations against the original frozen pipeline: 0.514.
 - **End to end (post hoc):** 1.677e12 mean bitops (0.391 of the original baseline). Distance to rho at w = 0 is 0.0108 registered and 0.0171 Karatsuba model (like for like on the tower arithmetic). Lower bounds; §5a forbids ranking.
+
+## Round 10 (2026-12-03): qsplit, the quartic split in a quadratic subalgebra, plus leads 1-4
+
+All results are [pcc:unverified].
+
+- [qsplit/runs](qsplit/runs/README.md) is a frozen, identity-preserving change on 128 fresh p1009 targets, with arm A = fqkara.
+  - **QSPLIT** powers t = r^{p+1} mod Q in F_p[T]/(T² − sT + n), because t is congruent to a constant modulo each quadratic factor.
+  - **DEGSKIP** skips the Frobenius/DDF stage when no target degree is feasible.
+  - IDENTITY, RANK, PC1 and PC0 pass on all 128 targets.
+  - **R_relations is 0.9400 (0.9397–0.9402), REDUCES**, as preregistered (about 0.940). R_front 0.945; end to end with the L1+C1 descent 0.9616 (0.9605–0.9627).
+  - End-to-end mean goes from 1.677e12 to 1.612e12. Distance to rho at w = 0 goes from 0.01083 to 0.01041 (registered) and from 0.01713 to 0.01648 (Karatsuba). These are lower bounds, and §5a forbids ranking.
+- Leads 1-4 were chased in parallel as dev records, each checked by an adversarial reviewer that did not refute it.
+  - [learnbound/dev](learnbound/dev/README.md): the C1 learning charge is about 263 times the tracked RREF it bounds. Counting it exactly would cut about 6.7% end to end, but that is accounting, so it is an owner decision and no saving is claimed. The identity-preserving trim is worth about 0.007%.
+  - [lacscale/dev](lacscale/dev/README.md): Lanczos in the column-scaled basis keeps outputs identical and gives R_linear_algebra of about 0.90 on 3 targets. It is the next frozen protocol.
+  - [nagao-early-abort/dev](nagao-early-abort/dev/README.md): negative. Failure is decidable only after about 95% of a residual's work, and skipping work changes the chain. The next descent lead is the F4 replay kernel (61% of Nagao).
+- **Shares of the end-to-end mean now:** relations 62%, descent 31%, linear algebra 6%.
+
+## Round 11 (2026-12-03): lacscale, Lanczos in the column-scaled basis
+
+All results are [pcc:unverified].
+
+- [lacscale/runs](lacscale/runs/README.md) is a frozen, identity-preserving change on the 96 ladder targets, with arm A = rankskip.
+  - The Lanczos loop tracks u = C·w, so the column weights are applied once per iteration instead of twice. Every scalar and the kernel are equal mod l.
+  - PC0, IDENTITY, STEPS and PHASES pass on all 96 rows.
+  - **R_linear_algebra is 0.9005 (0.9004–0.9006), REDUCES**, as preregistered (about 0.90). By size it is 0.913, 0.905, 0.901 and 0.899; R_total is 0.9957.
+  - The linear-algebra exponent goes from 0.3692 to 0.3673. Width-normalized it is 0.3234, below 1/3.
+  - Distance to rho at p1511: 0.00650 registered, 0.01038 Karatsuba. These are lower bounds, and §5a forbids ranking.
+  - Visual report: [lacscale/runs/report/REPORT.pdf](lacscale/runs/report/REPORT.pdf). Round 10's qsplit report is at [qsplit/runs/report/REPORT.pdf](qsplit/runs/report/REPORT.pdf).
+- **Reading:** this is a constant on the 6% linear-algebra share, about −0.6% end to end. The largest remaining identity-preserving levers are in relations (62%) and in the descent's F4 replay kernel (about 19% end to end).
+
+## Round 12 (2026-12-04): nagao-nof4, the pruned F4 replay in the Nagao descent
+
+- Frozen protocol `nagao-nof4/PROTOCOL.md` (freeze 3045b96dc8), primary arm C. Red-team review
+  (`nagao-nof4/dev/REDTEAM.md`) returned holds-with-conditions on the dev record and is folded in. Every
+  number is [pcc:unverified].
+- F4-free solvers lose: Macaulay, u-resultant, Hessenberg, block-companion determinant all cost 1.5× to
+  >100× the F4 trace replay. Block Wiedemann (REDTEAM F5) is unresolved, not negative, and not measured.
+- Instead the replay's dead work is pruned. Three arms over held-out t0012–t0127, 24 fresh cold p1009
+  targets and the 96 ladder rows (236 targets): A unpruned; B row pruning with a sound randomized span
+  check (k = 6, union bound 7.0e-12); C the back-substitution skip alone (no certificate needed).
+- **Arm C REDUCES**: R_nagao 0.94456 (ci [0.94344, 0.94656]), R_descent_window 0.95741 (ci [0.95608,
+  0.95909]), holding across all six strata. **Arm B INCREASES** (R_nagao 1.02373): the span check that makes
+  dead-row pruning exact costs about 21% of the Nagao step, more than the pruning saves. Only the
+  back-substitution skip pays off.
+- Identity preserved: all STOP-gates passed (REPRO, IDENT across 27 det keys except `counted`, HASH, SHADOW
+  on residuals with no F_p root included, REDO, CAP, WALL). 6 of 236 targets certified a live-row set other
+  than the dev mask (flagged, not stopping; does not affect arm C).
+- End to end: the compose-based descent share is 16.4%, so R_e2e_C is 0.9929 (about −0.7%). The dev record's
+  −4.7% (from a 31% share) does not survive. Distance to rho (distance remaining, §5a): arm C reduces it
+  slightly at every size (ladder-1511 rho_registered A 0.005509 / C 0.005450).
+- Wall (F3, indicative, non-isolated host): A/A gate NOISE, so A/B and A/C NOT-RESOLVED; an isolated-host
+  wall A/A and A/B is the open item.
+- Run and visual report: [nagao-nof4/runs/README.md](nagao-nof4/runs/README.md),
+  [nagao-nof4/runs/report/REPORT.pdf](nagao-nof4/runs/report/REPORT.pdf).
