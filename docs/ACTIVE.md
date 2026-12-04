@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Audit the no-preprocessing cost of PKM's auxiliary-isogeny map against the split PDP projective chain and record the exact remaining relation-runtime and rank obligations (Codex, started 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722). [pcc:unverified]
+
 - [x] Probe the smallest projective PDP t4 free order `qquu` at a frozen 160M F4 cap with full cold extraction charge and an uncensored-rank qualifier (Codex, completed 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; step 35 completed, step 36 oversize at 919,763,232 dense entries, valid witness after 173.2 s with solver censoring, rank qualifier failed). [pcc:unverified]
 
 - [x] Screen the other balanced projective PDP t4 free-variable orders with frozen cold F4 progress and rank qualifiers, without increasing caps or using preprocessing (Codex, completed 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; `qquu` step-35 block 154,378,790 entries, `uquq` 447,381,316, both censored). [pcc:unverified]
