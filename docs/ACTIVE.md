@@ -25,6 +25,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
+- [ ] Probe the smallest projective PDP t4 free order `qquu` at a frozen 160M F4 cap with full cold extraction charge and an uncensored-rank qualifier (Codex, started 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722). [pcc:unverified]
+
 - [x] Screen the other balanced projective PDP t4 free-variable orders with frozen cold F4 progress and rank qualifiers, without increasing caps or using preprocessing (Codex, completed 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; `qquu` step-35 block 154,378,790 entries, `uquq` 447,381,316, both censored). [pcc:unverified]
 
 - [x] Compute and independently certify the exact four-point relation-support rank for the p12289 t4 projective PDP fixture, charging cold enumeration and separating it from oracle rank (Codex, completed 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; 19/64 hit targets and exact-support rank 10/10). [pcc:unverified]
