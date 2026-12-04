@@ -93,6 +93,21 @@ Corrected reruns confirm the count on a second curve and a second prime:
 The monomial support is **identical** across all three runs; only the coefficients change with
 the curve and the prime.
 
+### Canonical coset at p = 2³¹−1: 1,241 terms
+
+At the exact Mersenne prime the slide φ does not exist (3 mod 4), but the canonical-coset matrix
+φ on `L(O+T+2T)` (`examples/torsion3_n4_matrix.rs`) is a valid F_p map. Its n = 4 polynomial:
+
+| bound | monomials | nullity | terms | max weight | held-out |
+|--:|--:|--:|--:|--:|:--|
+| 81 | 4,677 | **1** | **1,241** | 81 | 20/20 |
+| 108 | 13,063 | 136 | (minimal 1,241) | 81 | 20/20 |
+
+So the coset **matters at n = 4**: the slide φ at p = 2³¹−18 gives **1,300 terms, max weight
+108**, while the canonical coset at p = 2³¹−1 gives **1,241 terms, max weight 81**. At n = 3
+both cosets give 22 terms, so the coset-independence observed there does not persist to n = 4.
+The canonical-coset support is `n4_mersenne_support.tsv` (1,241 rows).
+
 ## n = 5 scope: dense and resultant no-go
 
 Full note: `torsion3_n5_scope.md`. The classical Semaev recursion
