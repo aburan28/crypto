@@ -59,7 +59,7 @@ case "${1:-}" in
     x "$id" 'mkdir -p /root/clgrp && (DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gcc libgmp-dev python3 >/root/clgrp/apt.log 2>&1; echo done > /root/clgrp/apt.done) >/dev/null 2>&1 &'
     for i in $(seq 1 60); do x "$id" 'cat /root/clgrp/apt.done 2>/dev/null' | grep -q done && break; sleep 5; done
     up "$id" "$here/sieve.c" /root/clgrp/sieve.c
-    x "$id" 'cd /root/clgrp && gcc -O3 -march=native -o sieve sieve.c -lgmp -lm && nproc && grep -m1 "model name" /proc/cpuinfo && (pgrep -f "http.server 8000" >/dev/null || (nohup python3 -m http.server 8000 >/dev/null 2>&1 &)) && echo built'
+    x "$id" 'cd /root/clgrp && gcc -O3 -march=native -o sieve sieve.c -lgmp -lm && nproc && grep -m1 "model name" /proc/cpuinfo && (grep -q ":1F40 .* 0A " /proc/net/tcp /proc/net/tcp6 2>/dev/null || (cd /root/clgrp && setsid nohup python3 -m http.server 8000 >/dev/null 2>&1 &)) && echo built'
     echo "local: $(sha256sum "$here/sieve.c")" ;;
   run)
     id=$2 tag=$3 nw=$4; shift 4
