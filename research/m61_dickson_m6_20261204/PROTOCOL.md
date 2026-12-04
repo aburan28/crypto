@@ -1,9 +1,15 @@
 # Frozen local protocol: six-column Dickson section and triple table
 
-Date: 2026-12-04 UTC. This is a child-agent, unmerged local branch under
-the existing E40 `p^(2/5)` goal. Its parent will decide PR routing. It is
-an exact toy reference and a cost test, not a complete ECDLP method or a
-PCC claim.
+Date: 2026-12-04 UTC. Draft PR #6748 is a separate lane under the
+existing E40 `p^(2/5)` goal. This is an exact toy reference and a cost
+test, not a complete ECDLP method or a PCC claim.
+Pre-run amendment 1 (after independent audit, before any scientific run):
+the first source freeze only checked a corrupted target in memory. The
+replacement source prints every witness and a deterministic first
+witness; a separately compiled native verifier parses the raw TSV,
+reconstructs all signed six-tuples by an independent group law, and
+rejects a one-field corrupted raw row. Keep both source commits in
+history. No result was measured under the first source freeze.
 
 ## Question and identity
 
@@ -50,10 +56,17 @@ columns and group sum. This identity checks supplied parameters in
   valid tuples, wall time and a deterministic first witness per target.
 - Independently enumerate all signed six-distinct-column tuples and
   compute their sums using a separate point-addition path. Compare
-  exact target counts, complete miss decisions and first witnesses.
+  exact target counts, complete miss decisions, all relation witnesses
+  and deterministic first witnesses. The producer uses Jacobian
+  addition for this direct cross-check; the separate verifier uses
+  Euclidean-inverse affine addition and a full-field x-scan. Require
+  exactly the B16/B32 × k1..128 rows, one summary per degree and all
+  matching relation/descent receipts. Reject malformed, missing and
+  duplicate records.
   For a found tuple derive the normalized section, divide its norm,
   check `Q6|D_B` and replay all six points. Corrupt one reported target
-  coordinate and require the audit to reject it.
+  x coordinate in a copy of raw TSV, leaving all other fields
+  byte-identical, and require the independent verifier to reject it.
 - Treat each relation to `[k]G` as a row in the base-log system. Report
   rank modulo both prime factors `37,3541` of `N`. If both ranks
   cover all columns, solve each system, combine with CRT, and verify

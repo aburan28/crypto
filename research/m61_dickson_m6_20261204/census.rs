@@ -248,6 +248,12 @@ fn key(a: Triple, b: Triple) -> ([u8; 6], u8) {
         a.mask | (b.mask << 3),
     )
 }
+fn witness_string((idx, mask): ([u8; 6], u8)) -> String {
+    format!(
+        "{},{},{},{},{},{}:{mask}",
+        idx[0], idx[1], idx[2], idx[3], idx[4], idx[5]
+    )
+}
 #[derive(Default)]
 struct Found {
     count: u64,
@@ -677,9 +683,16 @@ fn run(b: u64) {
                 first_check = true
             }
         }
-        println!("row\tB={b}\tk={k}\tx={}\ty={}\tL={l}\tM={}\tcandidates={}\tcount={}\tmul={}\tinv={}\tgroup={}",
+        let first = found.first.map_or("-".to_string(), witness_string);
+        println!("row\tB={b}\tk={k}\tx={}\ty={}\tL={l}\tM={}\tcandidates={}\tcount={}\tfirst={}\tmul={}\tinv={}\tgroup={}",
             target.x,target.y,ts.len(),found.candidates,found.count,
-            ops.mul,ops.inv,ops.group);
+            first,ops.mul,ops.inv,ops.group);
+        for relation in found.rows {
+            println!(
+                "relation\tB={b}\tk={k}\twitness={}",
+                witness_string(relation)
+            );
+        }
     }
     // One-field mutation: the original first witness must not verify at x+1.
     if b == 32 {
@@ -733,6 +746,7 @@ fn run(b: u64) {
                 assert_eq!(f.scalar(g, recovered), Some(held_out));
                 assert_eq!(recovered, 257);
                 descent_shift = Some(t);
+                println!("descent\tB={b}\tt={t}\tx={}\ty={}\tcolumn={j}\twitness=-\trecovered={recovered}",target.x,target.y);
                 break;
             }
             descent_queries += 1;
@@ -755,6 +769,8 @@ fn run(b: u64) {
                 assert_eq!(f.scalar(g, recovered), Some(held_out));
                 assert_eq!(recovered, 257);
                 descent_shift = Some(t);
+                println!("descent\tB={b}\tt={t}\tx={}\ty={}\tcolumn=-\twitness={}\trecovered={recovered}",
+                    target.x,target.y,witness_string((idx,mask)));
                 break;
             }
             shifted = f.point(shifted, Some(g));
