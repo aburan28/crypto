@@ -106,7 +106,7 @@ the anchor without the table, door 3 needs products without b-bit buses.
 **Correction (2026-12-04, PR #6690 review).** The "S4 direct" column is the
 closed form `(e3 + a e1)^2 - 4(e4 + b)(e2 + a)`, which is **not** the Semaev
 S4. On the M31 witness `P+Q+U+V = O` it gives residual `942871435 != 0`,
-while the chained S3 construction vanishes on the same witness. The `23/31`
+while the chained S3 construction vanishes on the same witness (`cargo run --release --bin semantic-control`). The `23/31`
 numbers are retracted as S4 evidence and kept only as the e3-formula circuit.
 The correct compact S4 is the chained S3 (`25/34`), and the door-1 conclusion
 uses the chained measurements. The true direct `S_m` has degree `2^{m-1}` per

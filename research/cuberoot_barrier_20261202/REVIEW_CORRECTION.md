@@ -30,7 +30,8 @@ general `(a,b)`.
 **Fix.**
 - The gadget is relabeled `rel-s4-e3formula-invalid` and the function is
   `s4_e3_formula`, with a comment pointing to the counterexample. It is kept
-  only as a historical label.
+  only as a historical label. The control is the Rust binary
+  `semantic-control`.
 - The direct-S4 numbers `23/31` in `results/s4_direct.txt` are **retracted as
   S4 evidence**; they measure the e3-formula circuit, not the summation
   polynomial.
@@ -71,8 +72,10 @@ variant passes the same counterexample.
 
 ## 4. Control
 
-`semantic_control.py` is the fixed public check: it evaluates the M31 witness,
-prints the e3-formula residual (`942871435`), verifies the chained S3 zeros,
-and prints the repeated-point collinearity counterexample (`det = 0`,
-`P1+P2+P3 = G != O`). Any future relation gadget should pass an exact
-witness/truth-table check before its width is compared.
+`cargo run --release --bin semantic-control` is the fixed public check
+(the Rust-only pipeline): it evaluates the M31 witness, prints the e3-formula
+residual (`942871435`), verifies the chained S3 zeros, and prints the
+repeated-point collinearity counterexample (`det = 0`,
+`P1+P2+P3 = G != O`). The output is in `semantic_control_rust.log`. Any future
+relation gadget should pass an exact witness/truth-table check before its
+width is compared.
