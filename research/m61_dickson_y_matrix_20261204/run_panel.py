@@ -58,10 +58,17 @@ def digest(path: Path) -> str:
 
 
 def producer_source_digest(here: Path) -> str:
+    producer = here / "producer"
+    sources = sorted(path.relative_to(producer).as_posix()
+                     for path in producer.rglob("*.rs"))
+    if sources != ["src/main.rs"] or (producer / "build.rs").exists():
+        raise ValueError(f"producer source manifest changed: {sources}")
     hasher = hashlib.sha256()
-    hasher.update((here / "producer" / "src" / "main.rs").read_bytes())
+    hasher.update((producer / "src" / "main.rs").read_bytes())
     hasher.update(b"\0")
-    hasher.update((here / "producer" / "Cargo.toml").read_bytes())
+    hasher.update((producer / "Cargo.toml").read_bytes())
+    hasher.update(b"\0")
+    hasher.update((producer / "Cargo.lock").read_bytes())
     return hasher.hexdigest()
 
 
@@ -453,6 +460,8 @@ def main() -> int:
         "runner_sha256": digest(here / "run_panel.py"),
         "analyzer_sha256": digest(here / "analyze_receipts.py"),
         "producer_source_sha256": producer_source_digest(here),
+        "producer_source_hash_format":
+        "SHA256(src/main.rs || NUL || Cargo.toml || NUL || Cargo.lock); only src/main.rs allowed",
         "verifier_source_sha256": digest(here / "verifier" / "verify.rs"),
         "producer_binary": str(producer), "producer_binary_sha256": digest(producer),
         "verifier_binary": str(verifier), "verifier_binary_sha256": digest(verifier),

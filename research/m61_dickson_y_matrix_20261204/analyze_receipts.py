@@ -344,6 +344,9 @@ def analyze(panel: Path) -> dict:
             and summary.get("verifier_source_sha256") ==
             digest(HERE / "verifier" / "verify.rs"),
             "protocol/native source/runner/analyzer changed after frozen panel")
+    require(summary.get("producer_source_hash_format") ==
+            "SHA256(src/main.rs || NUL || Cargo.toml || NUL || Cargo.lock); only src/main.rs allowed",
+            "producer source hash convention changed")
     verify_controls(panel, summary)
     checks = verify_checks(panel, summary)
     listed = summary.get("cases")
