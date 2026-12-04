@@ -5,12 +5,16 @@ study_dir=$(cd "$(dirname "$0")" && pwd)
 repo_dir=$(cd "$study_dir/../.." && pwd)
 evidence_dir=${1:-$study_dir/evidence-dickson}
 target_dir=${PPLUS_S5_TARGET_DIR:-$study_dir/native/target}
-mkdir -p "$evidence_dir"
+preflight=$(mktemp)
+trap 'rm -f "$preflight"' EXIT
 
 cd "$repo_dir"
 PPLUS_S5_CUSTODY=${PPLUS_S5_CUSTODY:-} \
 PPLUS_S5_TARGET_DIR="$target_dir" \
-  "$study_dir/git_custody_gate_dickson.sh" > "$evidence_dir/custody-preflight.json"
+  "$study_dir/git_custody_gate_dickson.sh" > "$preflight"
+mkdir -p "$evidence_dir"
+mv "$preflight" "$evidence_dir/custody-preflight.json"
+trap - EXIT
 
 "$target_dir/release/nonlinear-orbit-candidate" --dickson \
   > "$evidence_dir/CANDIDATE.txt"
