@@ -295,6 +295,14 @@ Change the index or ranking only against that measurement.
   do not merely give the user commands to run. This applies to Claude, Codex,
   OpenCode and their experiment agents. Authentication and routing are in
   §9a. Honor an explicitly requested backend, workload and budget.
+- **Use Rust for repository tooling** (owner, 2026-12-03). Harnesses,
+  replayers, verifiers, receipt/JSON comparators and analysers that live in
+  this repository are Rust: `src/bin/`, a `#[cfg(test)]` module, or a small
+  crate. Do not add new Python entry points when a Rust binary or test can do
+  the job; existing Python entry points stay as they are.
+- **If a tool is missing, build it** (owner, 2026-12-03). Do not work around a
+  missing capability with ad-hoc shell or Python glue: add the Rust tool and a
+  test for it, then use it. A one-off `/tmp` script is not a deliverable.
 - **Always commit finished work and open or update a PR.** Landed rungs,
   ledger promotions, evidence directories, and code changes land as commits
   on a feature branch. If the branch already has an open PR, extend that
@@ -832,7 +840,18 @@ does not run as `tools/benchrec.py run <record> -- ...` or carry
 `tools/benchrec.py gate` fails (a record opened here and not closed, an
 incomplete record, a stale progress report); `BENCHREC_SKIP=<reason>` opts a
 command that is not a benchmark out. Other runtimes run `python3
-tools/benchrec.py gate` before pushing. The `bench-records` workflow fails a
+tools/benchrec.py gate` before pushing. In a Git sparse checkout, that
+full local gate may fail on unchanged historical files omitted by the
+checkout or on debt already present at the merge base. In that case,
+hydrate `benchmarks/records`, `benchmarks/progress` and each new benchmark
+entry directory, then run
+`python3 tools/benchrec_sparse_gate.py --base origin/main`. A pass satisfies
+the local pre-push requirement for the sparse checkout only: the helper
+checks new and edited records, branch-changed historical evidence, new
+benchmark entries, open records and generated progress. Record the full
+local gate's inherited failure in the PR. A failure in new or changed
+evidence still blocks the push; the shared full CI check and S3
+verification are unchanged. The `bench-records` workflow fails a
 PR that adds a `benchmarks/` entry without a record naming it, carries a
 malformed, open or edited record, cites a raw object that is not in S3, or
 leaves the progress report stale.

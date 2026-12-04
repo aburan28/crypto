@@ -99,31 +99,38 @@ exotic group-order structure.
 bits(|D|) = 258
 ```
 
-Trial-division factorisation:
+Complete factorisation (corrected 2026-12-03; every factor ECPP-certified,
+`research/nist_prime_cm_structure_20261203/`):
 
 ```
-|D| = 3 · 5 · 456597257999 · (216-bit composite)
-        ^^^^^^^^^^^^^^^^
-        39-bit prime
+|D| = 3 · 5 · 456597257999 · 1428624589419343516204097
+        · 46523541035814968339936406074986559003387
 ```
 
-The 216-bit composite cofactor remains unfactored after `10⁶`
-Pollard-ρ iterations.  Squarefree part of `|D|` is overwhelmingly
-likely `≥ 200 bits`.
+The 216-bit cofactor that an earlier version of this section left
+unfactored after `10⁶` Pollard-ρ iterations is
+`1428624589419343516204097 · 46523541035814968339936406074986559003387`
+(p25 · p41).
 
-- The fundamental discriminant `D₀` (squarefree part of `−|D|`) is
-  `~2²⁵⁰`.
-- The CM field `K = Q(√D₀) = Q(√(t² − 4p))` is an imaginary
-  quadratic field with `~250-bit` discriminant.
-- Class number `h(O_K) ≈ √|D| · (log |D|) / π` (Brauer–Siegel) `≈
-  2¹²⁵`.
-- The class-group action on the F_p-isogeny graph of P-256 has
-  orbit size `h(O) ≈ 2¹²⁵`.
+- `|D|` is squarefree and `t² − 4p ≡ 1 (mod 4)`, so the conductor of
+  `Z[π]` is `f_π = 1` and `End(E) = Z[π] = O_K`. The fundamental
+  discriminant is `D_K = t² − 4p` itself (258 bits, `≡ 5 mod 8`).
+- The CM field `K = Q(√D_K)` has five prime discriminants, so `Cl(O_K)`
+  has 2-rank 4; Rédei's matrix gives 4-rank 0, so `16 | h(O_K)`.
+- Class number: `h(O_K) = √|D_K|/π · L(1, χ)`. The Euler product to
+  `10⁷` gives `L(1, χ) ≈ 0.7225`, `log₂ h ≈ 126.87`; under GRH
+  (Lamzouri–Li–Soundararajan 2015) `123.74 ≤ log₂ h ≤ 131.54`. (The
+  earlier formula `√|D|·log|D|/π` is the shape of an upper bound, not
+  an estimate.)
+- Every isogeny orbit under a split prime is long: the smallest split
+  prime is 11, and the class of a prime above 11 has order ≥ 74.
 
-Verdict: P-256 has **near-maximal CM discriminant**.  CSIDH-style
-isogeny-walk attacks are infeasible: the class group is
-exponentially large.  This is the *expected* result for a curve
-without engineered CM, empirically verified for P-256.
+Verdict: P-256 has a maximal-size CM discriminant (`f_π = 1`) and an
+exponentially large class group. CSIDH-style isogeny-walk attacks are
+infeasible. Nothing here is claimed to be unusual for a random curve;
+the full exact assessment of all five NIST prime curves, with
+controls and an independent verifier, is
+[`research/nist_prime_cm_structure_20261203/REPORT.md`](../../research/nist_prime_cm_structure_20261203/REPORT.md).
 
 ---
 
@@ -231,11 +238,12 @@ non-anomalous curves — was probed in 4 escalating phases:
 
 1. **Step 1**: ECM on the 216-bit composite cofactor of `|D|`.
    Modest progress; full factorisation would take CPU-weeks.
+   (Since factored: p25 · p41, all ECPP-certified; see §2.)
 2. **Step 2**: modular polynomial `Φ_ℓ(X, Y)` scaling.  At the
-   `2¹²⁵`-class-group sizes for P-256, storage of `Φ_ℓ` for `ℓ ≈
+   `≈ 2^126.9` class-group size of P-256 (§2), storage of `Φ_ℓ` for `ℓ ≈
    √|D|` is prohibitive (`> 2⁵⁰` bytes per polynomial).
 3. **Step 3**: Hilbert class polynomial `H_D(X)`.  Same storage
-   barrier; `deg H_D ≈ 2¹²⁵`.
+   barrier; `deg H_D = h(D_K) ≈ 2^126.9`.
 4. **Step 4**: empirical test on small-discriminant analogue
    curves.  The lift-correction never recovered `d` even at toy
    sizes.
@@ -460,7 +468,7 @@ half the valid candidates in each run were skipped.
 ### Empirically **closed**
 - MOV / Frey–Rück pairing reduction (embedding degree `> 10⁸`).
 - Smart anomalous-curve attack (`t ≠ 1`).
-- CSIDH-isogeny-walk attack (`h(O) ≈ 2¹²⁵`).
+- CSIDH-isogeny-walk attack (`h(O_K) ≈ 2^126.9`, §2).
 - Canonical-lift Smart extension (precision exhaustion +
   empirical null on toy scale).
 - Solinas micro-bit correlations.
