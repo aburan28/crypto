@@ -31,7 +31,8 @@ census gzip SHA-256 is 30a16f03dc25ea1a4e28b9c28eea9a65263a85b81f41f047886f56aa2
 decompressed JSON is 8aaa84d1abc6d8082348c9a62902377468d95e01661f1e0560af022b3d214cd1.
 K=[64,128,256,512,1024,2048], 18 fixed partition seeds 0..17,
 all 70 directed subsets per census row. Parent opened tracking PR #6772,
-externally merged at tracking-only head; a follow-up result PR is pending.
+externally merged at tracking-only head; follow-up result draft PR #6783
+contains the model correction and blocked-run package.
 
 ## State
 Producer source/protocol committed as feb0f944dd; cargo check, release build,
@@ -49,7 +50,7 @@ no AWS profile, upload token, or token file; outputs are preserved in the
 scratch directory. No runs in flight.
 The analytic correction, source-linked visual, PDF and legacy report
 correction were committed in beaf347e52; they do not claim the blocked
-formal toy verdict. A separate result PR follows tracking-only #6772.
+formal toy verdict. Draft result PR #6783 follows tracking-only #6772.
 
 ## Next steps
 1. In /workspace/isogeny-labs-crypto-m8-saturation, obtain an authorized
