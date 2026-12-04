@@ -338,7 +338,8 @@ fn solve(c: &Curve, target: Point, seed: u64, mode: u8, counts: &mut Counts) -> 
                 for len in 1..=4 * pairs.width {
                     prefix <<= 1;
                     counts.queries += 1;
-                    if pairs.query(c, residual, prefix, len, complements).0 % 2 == 0 {
+                    let (count, _) = pairs.query(c, residual, prefix, len, complements);
+                    if count & 1 == 0 {
                         prefix |= 1;
                     }
                 }
