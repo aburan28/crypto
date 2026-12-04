@@ -1,5 +1,15 @@
 # Reproducible figures
 
+The second panel's [native Rust chart generator](native_chart/README.md)
+reads only the independently verified v2 Rust analysis and emits
+`native-panel-status.svg`. The checked [150 dpi PNG](native-panel-status.png)
+was rendered from that SVG with Inkscape and quantized to a 16-color
+palette (59,817 bytes, within the Git artifact limit). The [dated Rust
+run report](../reports/run-native-20261204T0338Z/RUN.md) and
+`REPORT-native.pdf` embed this native chart. The earlier figures below
+were produced by Python scripts for the first panel; they remain
+historical diagnostics and are not used to generate the second result.
+
 `plot_pipeline.py` produces the editable explanatory `pipeline.svg` and its
 150-dpi PNG. It distinguishes the toy coordinate-search arm from the selected
 M61 supplied-section control. The diagram contains no measured costs.

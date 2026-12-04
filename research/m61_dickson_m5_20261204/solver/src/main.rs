@@ -1,0 +1,816 @@
+//! Coordinate-only five-column Dickson quintic search candidate.
+//! Complete field-work accounting is NOT supplied by f4_fp::solve: its
+//! field_ops counter counts row reduction only. All such values stay partial.
+
+use crypto_lib::cryptanalysis::f4_fp::{
+    f4, normalise, solve, F4Options, F4ResourceLimits, Ordering, Poly, Verdict,
+};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use std::cell::Cell;
+use std::collections::BTreeMap;
+use std::env;
+use std::fs;
+use std::time::{Duration, Instant};
+
+const MAX_SYMBOLIC_PRODUCTS: u64 = 30_000_000;
+const MAX_SYMBOLIC_TERMS: usize = 250_000;
+const MAX_DEGREE: u32 = 64;
+const F4_LIMITS: F4ResourceLimits = F4ResourceLimits {
+    max_pairs: 100_000,
+    max_symbolic_monomials: 250_000,
+    max_matrix_entries: 8_000_000,
+};
+
+type Mono = [u32; 4];
+
+#[derive(Clone, Copy, Debug, Default)]
+struct Ops {
+    adds: u128,
+    muls: u128,
+    invs: u128,
+}
+
+#[derive(Debug)]
+struct Field {
+    p: u64,
+    ops: Cell<Ops>,
+}
+
+impl Field {
+    fn new(p: u64) -> Self {
+        Self {
+            p,
+            ops: Cell::new(Ops::default()),
+        }
+    }
+    fn add(&self, a: u64, b: u64) -> u64 {
+        let mut q = self.ops.get();
+        q.adds += 1;
+        self.ops.set(q);
+        ((a as u128 + b as u128) % self.p as u128) as u64
+    }
+    fn sub(&self, a: u64, b: u64) -> u64 {
+        let mut q = self.ops.get();
+        q.adds += 1;
+        self.ops.set(q);
+        if a >= b {
+            a - b
+        } else {
+            self.p - (b - a)
+        }
+    }
+    fn mul(&self, a: u64, b: u64) -> u64 {
+        let mut q = self.ops.get();
+        q.muls += 1;
+        self.ops.set(q);
+        ((a as u128 * b as u128) % self.p as u128) as u64
+    }
+    fn pow(&self, mut a: u64, mut e: u64) -> u64 {
+        let mut z = 1;
+        while e != 0 {
+            if e & 1 != 0 {
+                z = self.mul(z, a);
+            }
+            e >>= 1;
+            if e != 0 {
+                a = self.mul(a, a);
+            }
+        }
+        z
+    }
+    fn inv(&self, a: u64) -> Result<u64, String> {
+        if a == 0 {
+            return Err("inverse of zero".into());
+        }
+        let mut q = self.ops.get();
+        q.invs += 1;
+        self.ops.set(q);
+        Ok(self.pow(a, self.p - 2))
+    }
+    fn counts(&self) -> Value {
+        let q = self.ops.get();
+        json!({"adds":q.adds.to_string(),"muls":q.muls.to_string(),"inversions":q.invs.to_string()})
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct Fp2(u64, u64);
+fn fp2_mul(a: Fp2, b: Fp2, f: &Field) -> Fp2 {
+    Fp2(
+        f.sub(f.mul(a.0, b.0), f.mul(a.1, b.1)),
+        f.add(f.mul(a.0, b.1), f.mul(a.1, b.0)),
+    )
+}
+fn fp2_pow(mut a: Fp2, mut e: u64, f: &Field) -> Fp2 {
+    let mut z = Fp2(1, 0);
+    while e != 0 {
+        if e & 1 != 0 {
+            z = fp2_mul(z, a, f);
+        }
+        e >>= 1;
+        if e != 0 {
+            a = fp2_mul(a, a, f);
+        }
+    }
+    z
+}
+fn dickson(mut x: u64, b: u64, f: &Field) -> u64 {
+    let mut n = b;
+    while n > 1 {
+        x = f.sub(f.mul(x, x), 2);
+        n >>= 1;
+    }
+    x
+}
+fn torus_roots(p: u64, b: u64, f: &Field) -> Result<(Vec<u64>, usize), String> {
+    let seed = match p {
+        8191 => 4,
+        131071 => 5,
+        _ => return Err("unsupported prime".into()),
+    };
+    if (p + 1) % (4 * b) != 0 {
+        return Err("4B does not divide p+1".into());
+    }
+    let a2 = f.mul(seed, seed);
+    let den = f.inv(f.add(a2, 1))?;
+    let g = Fp2(f.mul(f.sub(a2, 1), den), f.mul(f.mul(2, seed), den));
+    if fp2_pow(g, p + 1, f) != Fp2(1, 0) || fp2_pow(g, (p + 1) / 2, f) != Fp2(p - 1, 0) {
+        return Err("frozen torus seed has wrong order".into());
+    }
+    let z = fp2_pow(g, (p + 1) / (4 * b), f);
+    if fp2_pow(z, 2 * b, f) != Fp2(p - 1, 0) {
+        return Err("4B torus root has wrong order".into());
+    }
+    let step = fp2_mul(z, z, f);
+    let mut cur = z;
+    let mut roots = Vec::with_capacity(b as usize);
+    for _ in 0..b {
+        let x = f.add(cur.0, cur.0);
+        if dickson(x, b, f) != 0 {
+            return Err("Dickson torus trace failed".into());
+        }
+        roots.push(x);
+        cur = fp2_mul(cur, step, f);
+    }
+    roots.sort_unstable();
+    roots.dedup();
+    if roots.len() != b as usize {
+        return Err("torus roots not distinct".into());
+    }
+    let mut l = 0;
+    for &x in &roots {
+        let y2 = rhs(x, f);
+        if y2 == 0 {
+            l += 1;
+            continue;
+        }
+        if f.pow(y2, (p - 1) / 2) == 1 {
+            l += 1;
+        }
+    }
+    Ok((roots, l))
+}
+fn rhs(x: u64, f: &Field) -> u64 {
+    f.add(f.sub(f.mul(f.mul(x, x), x), f.mul(3, x)), 40 % f.p)
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct P4(BTreeMap<Mono, u64>);
+#[derive(Debug)]
+struct Sym {
+    p: u64,
+    adds: u128,
+    muls: u128,
+    created: u64,
+    max_terms: usize,
+    max_degree: u32,
+    eliminated_terms: u64,
+    max_x_terms: usize,
+    budget: Duration,
+    start: Instant,
+}
+impl Sym {
+    fn new(p: u64, budget: Duration) -> Self {
+        Self {
+            p,
+            adds: 0,
+            muls: 0,
+            created: 0,
+            max_terms: 0,
+            max_degree: 0,
+            eliminated_terms: 0,
+            max_x_terms: 0,
+            budget,
+            start: Instant::now(),
+        }
+    }
+    fn check(&self) -> Result<(), String> {
+        if self.muls > u128::from(MAX_SYMBOLIC_PRODUCTS) {
+            return Err("symbolic_product_limit".into());
+        }
+        if self.start.elapsed() >= self.budget {
+            return Err("symbolic_deadline".into());
+        }
+        Ok(())
+    }
+    fn observe(&mut self, v: P4) -> Result<P4, String> {
+        self.created += 1;
+        self.max_terms = self.max_terms.max(v.0.len());
+        if v.0.len() > MAX_SYMBOLIC_TERMS {
+            return Err("symbolic_term_limit".into());
+        }
+        for k in v.0.keys() {
+            self.max_degree = self.max_degree.max(k.iter().sum());
+        }
+        self.check()?;
+        Ok(v)
+    }
+    fn counts(&self) -> Value {
+        json!({"adds":self.adds.to_string(),"muls":self.muls.to_string(),
+            "created_polynomials":self.created,"max_terms_single":self.max_terms,
+            "max_parameter_degree_seen":self.max_degree,
+            "eliminated_x_terms":self.eliminated_terms,"max_x_polynomial_terms":self.max_x_terms,
+            "product_limit":MAX_SYMBOLIC_PRODUCTS,"term_limit":MAX_SYMBOLIC_TERMS})
+    }
+}
+impl P4 {
+    fn zero() -> Self {
+        Self::default()
+    }
+    fn constant(c: u64) -> Self {
+        if c == 0 {
+            Self::zero()
+        } else {
+            Self(BTreeMap::from([([0; 4], c)]))
+        }
+    }
+    fn var(i: usize) -> Self {
+        let mut m = [0; 4];
+        m[i] = 1;
+        Self(BTreeMap::from([(m, 1)]))
+    }
+    fn add(&self, b: &Self, s: &mut Sym) -> Result<Self, String> {
+        let mut z = self.0.clone();
+        for (&m, &c) in &b.0 {
+            s.adds += 1;
+            let v = ((z.get(&m).copied().unwrap_or(0) as u128 + c as u128) % s.p as u128) as u64;
+            if v == 0 {
+                z.remove(&m);
+            } else {
+                z.insert(m, v);
+            }
+        }
+        s.observe(Self(z))
+    }
+    fn sub(&self, b: &Self, s: &mut Sym) -> Result<Self, String> {
+        let mut z = self.0.clone();
+        for (&m, &c) in &b.0 {
+            s.adds += 1;
+            let a = z.get(&m).copied().unwrap_or(0);
+            let v = if a >= c { a - c } else { s.p - (c - a) };
+            if v == 0 {
+                z.remove(&m);
+            } else {
+                z.insert(m, v);
+            }
+        }
+        s.observe(Self(z))
+    }
+    fn mul(&self, b: &Self, s: &mut Sym) -> Result<Self, String> {
+        let mut z = BTreeMap::<Mono, u64>::new();
+        for (&a, &c) in &self.0 {
+            for (&d, &e) in &b.0 {
+                let m = [a[0] + d[0], a[1] + d[1], a[2] + d[2], a[3] + d[3]];
+                s.muls += 1;
+                s.adds += 1;
+                let product = ((c as u128 * e as u128) % s.p as u128) as u64;
+                let old = z.get(&m).copied().unwrap_or(0);
+                let v = ((old as u128 + product as u128) % s.p as u128) as u64;
+                if v == 0 {
+                    z.remove(&m);
+                } else {
+                    z.insert(m, v);
+                }
+                if s.muls % 4096 == 0 {
+                    if z.len() > MAX_SYMBOLIC_TERMS {
+                        return Err("symbolic_term_limit".into());
+                    }
+                    s.check()?;
+                }
+            }
+        }
+        s.observe(Self(z))
+    }
+    fn to_f4(&self) -> Poly {
+        self.0.iter().map(|(&m, &c)| (m.to_vec(), c)).collect()
+    }
+    #[cfg(test)]
+    fn eval(&self, v: [u64; 4], p: u64) -> u64 {
+        self.0
+            .iter()
+            .map(|(m, &c)| {
+                let mut z = c as u128;
+                for i in 0..4 {
+                    z = z * pow_plain(v[i], m[i], p) as u128 % p as u128;
+                }
+                z as u64
+            })
+            .fold(0, |a, b| ((a as u128 + b as u128) % p as u128) as u64)
+    }
+}
+#[cfg(test)]
+fn pow_plain(mut x: u64, mut e: u32, p: u64) -> u64 {
+    let mut z = 1;
+    while e != 0 {
+        if e & 1 != 0 {
+            z = ((z as u128 * x as u128) % p as u128) as u64;
+        }
+        x = ((x as u128 * x as u128) % p as u128) as u64;
+        e >>= 1;
+    }
+    z
+}
+fn poly_mul(a: &[P4], b: &[P4], s: &mut Sym) -> Result<Vec<P4>, String> {
+    let mut z = vec![P4::zero(); a.len() + b.len() - 1];
+    for (i, x) in a.iter().enumerate() {
+        for (j, y) in b.iter().enumerate() {
+            let t = x.mul(y, s)?;
+            z[i + j] = z[i + j].add(&t, s)?;
+        }
+    }
+    Ok(z)
+}
+fn poly_sub(a: &[P4], b: &[P4], s: &mut Sym) -> Result<Vec<P4>, String> {
+    let mut z = Vec::new();
+    for i in 0..a.len().max(b.len()) {
+        z.push(
+            a.get(i)
+                .cloned()
+                .unwrap_or_default()
+                .sub(&b.get(i).cloned().unwrap_or_default(), s)?,
+        );
+    }
+    Ok(z)
+}
+struct System {
+    input: Vec<Poly>,
+    q: Vec<P4>,
+    remainder: Vec<P4>,
+    terms: usize,
+    degree: u32,
+    construction_ns: u128,
+    normalization_ns: u128,
+}
+fn build_system(p: u64, b: u64, r: u64, y: u64, s: &mut Sym) -> Result<System, String> {
+    let start = Instant::now();
+    let bv = P4::var(0);
+    let cv = P4::var(1);
+    let uv = P4::var(2);
+    let vv = P4::var(3);
+    let cr = P4::constant(r);
+    let cs = P4::constant(y);
+    let r2 = ((r as u128 * r as u128) % p as u128) as u64;
+    let r3 = ((r2 as u128 * r as u128) % p as u128) as u64;
+    let ur = uv.mul(&cr, s)?;
+    let urv = ur.add(&vv, s)?;
+    let su = urv.mul(&cs, s)?;
+    let br2 = bv.mul(&P4::constant(r2), s)?;
+    let cr1 = cv.mul(&cr, s)?;
+    let d = su.sub(&P4::constant(r3), s)?.sub(&br2, s)?.sub(&cr1, s)?;
+    let a = vec![d, cv, bv, P4::constant(1)];
+    let line = vec![vv, uv];
+    let f = vec![
+        P4::constant(40 % p),
+        P4::constant(p - 3),
+        P4::zero(),
+        P4::constant(1),
+    ];
+    let a2 = poly_mul(&a, &a, s)?;
+    let line2 = poly_mul(&line, &line, s)?;
+    let fl2 = poly_mul(&f, &line2, s)?;
+    let w = poly_sub(&a2, &fl2, s)?;
+    if w.len() != 7 || w[6] != P4::constant(1) {
+        return Err("sextic not monic".into());
+    }
+    let mut q = vec![P4::zero(); 6];
+    q[5] = P4::constant(1);
+    for i in (1..=5).rev() {
+        let t = q[i].mul(&cr, s)?;
+        q[i - 1] = w[i].add(&t, s)?;
+    }
+    let constant_check = q[0].mul(&cr, s)?.add(&w[0], s)?;
+    if constant_check != P4::zero() {
+        return Err("target root synthetic division failed".into());
+    }
+    let mut current = vec![
+        P4::zero(),
+        P4::constant(1),
+        P4::zero(),
+        P4::zero(),
+        P4::zero(),
+    ];
+    let mut power = b;
+    while power > 1 {
+        let mut square = poly_mul(&current, &current, s)?;
+        s.max_x_terms = s.max_x_terms.max(square.iter().map(|v| v.0.len()).sum());
+        for k in (5..square.len()).rev() {
+            let lead = square[k].clone();
+            s.eliminated_terms += lead.0.len() as u64;
+            for j in 0..5 {
+                let t = lead.mul(&q[j], s)?;
+                square[k - 5 + j] = square[k - 5 + j].sub(&t, s)?;
+            }
+            square[k] = P4::zero();
+        }
+        current = square[..5].to_vec();
+        current[0] = current[0].sub(&P4::constant(2), s)?;
+        s.max_x_terms = s.max_x_terms.max(current.iter().map(|v| v.0.len()).sum());
+        power >>= 1;
+    }
+    let terms = current.iter().map(|v| v.0.len()).sum();
+    let degree = current
+        .iter()
+        .flat_map(|v| v.0.keys())
+        .map(|m| m.iter().sum())
+        .max()
+        .unwrap_or(0);
+    let construction_ns = start.elapsed().as_nanos();
+    let norm_start = Instant::now();
+    let input = current
+        .iter()
+        .map(|v| normalise(&v.to_f4(), p, Ordering::Grevlex))
+        .filter(|v| !v.is_empty())
+        .collect();
+    let normalization_ns = norm_start.elapsed().as_nanos();
+    Ok(System {
+        input,
+        q,
+        remainder: current,
+        terms,
+        degree,
+        construction_ns,
+        normalization_ns,
+    })
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct Point {
+    x: u64,
+    y: u64,
+}
+fn point_add(
+    a: Option<Point>,
+    b: Option<Point>,
+    f: &Field,
+    calls: &mut u64,
+) -> Result<Option<Point>, String> {
+    *calls += 1;
+    let (Some(a), Some(b)) = (a, b) else {
+        return Ok(a.or(b));
+    };
+    if a.x == b.x && f.add(a.y, b.y) == 0 {
+        return Ok(None);
+    }
+    let slope = if a.x == b.x {
+        if a.y == 0 {
+            return Ok(None);
+        }
+        let num = f.sub(f.mul(3, f.mul(a.x, a.x)), 3);
+        f.mul(num, f.inv(f.mul(2, a.y))?)
+    } else {
+        f.mul(f.sub(b.y, a.y), f.inv(f.sub(b.x, a.x))?)
+    };
+    let x = f.sub(f.sub(f.mul(slope, slope), a.x), b.x);
+    let y = f.sub(f.mul(slope, f.sub(a.x, x)), a.y);
+    Ok(Some(Point { x, y }))
+}
+fn q_numeric(
+    f: &Field,
+    r: u64,
+    y: u64,
+    values: [u64; 4],
+) -> Result<([u64; 6], [u64; 4], u64), String> {
+    let [b, c, u, v] = values;
+    let r2 = f.mul(r, r);
+    let r3 = f.mul(r2, r);
+    let d = f.sub(
+        f.sub(f.sub(f.mul(y, f.add(f.mul(u, r), v)), r3), f.mul(b, r2)),
+        f.mul(c, r),
+    );
+    let a = [d, c, b, 1u64];
+    let line = [v, u];
+    let curve = [40 % f.p, f.p - 3, 0, 1];
+    let mut w = [0u64; 7];
+    for i in 0..4 {
+        for j in 0..4 {
+            w[i + j] = f.add(w[i + j], f.mul(a[i], a[j]));
+        }
+    }
+    for i in 0..4 {
+        for j in 0..2 {
+            for k in 0..2 {
+                w[i + j + k] = f.sub(w[i + j + k], f.mul(curve[i], f.mul(line[j], line[k])));
+            }
+        }
+    }
+    if w[6] != 1 {
+        return Err("numeric sextic not monic".into());
+    }
+    let mut q = [0u64; 6];
+    q[5] = 1;
+    for i in (1..=5).rev() {
+        q[i - 1] = f.add(w[i], f.mul(r, q[i]));
+    }
+    if w[0] != f.sub(0, f.mul(r, q[0])) {
+        return Err("numeric target root failed".into());
+    }
+    Ok((q, a, d))
+}
+fn q_eval(q: &[u64; 6], x: u64, f: &Field) -> u64 {
+    let mut z = 0;
+    for &c in q.iter().rev() {
+        z = f.add(f.mul(z, x), c);
+    }
+    z
+}
+fn recover(f: &Field, roots: &[u64], target: Point, v: [u64; 4]) -> Value {
+    let start = f.ops.get();
+    let mut group_calls = 0;
+    let (q, _a, d) = match q_numeric(f, target.x, target.y, v) {
+        Ok(z) => z,
+        Err(e) => return json!({"values":v,"valid":false,"reason":e}),
+    };
+    let mut points = Vec::<Point>::new();
+    for &x in roots {
+        if q_eval(&q, x, f) != 0 {
+            continue;
+        }
+        let denom = f.add(f.mul(v[2], x), v[3]);
+        if denom == 0 {
+            return json!({"values":v,"valid":false,"reason":"zero_denominator","q":q});
+        }
+        let ax = f.add(f.mul(f.add(f.mul(f.add(x, v[0]), x), v[1]), x), d);
+        // ax=x^3+b*x^2+c*x+d via Horner, with b=v[0],c=v[1].
+        let y = f.mul(
+            f.sub(0, ax),
+            match f.inv(denom) {
+                Ok(i) => i,
+                Err(e) => return json!({"values":v,"valid":false,"reason":e}),
+            },
+        );
+        if f.mul(y, y) != rhs(x, f) {
+            return json!({"values":v,"valid":false,"reason":"off_curve","q":q});
+        }
+        points.push(Point { x, y });
+    }
+    if points.len() != 5 {
+        return json!({"values":v,"valid":false,"reason":"wrong_distinct_root_count","root_count":points.len(),"q":q});
+    }
+    let mut sum = None;
+    for &p in &points {
+        sum = match point_add(sum, Some(p), f, &mut group_calls) {
+            Ok(q) => q,
+            Err(e) => return json!({"values":v,"valid":false,"reason":e}),
+        };
+    }
+    if sum != Some(target) {
+        return json!({"values":v,"valid":false,"reason":"wrong_group_sum","q":q});
+    }
+    let end = f.ops.get();
+    json!({"values":v,"d":d,"q":q,"points":points.iter().map(|p|json!([p.x,p.y])).collect::<Vec<_>>(),
+        "valid":true,"group_add_calls":group_calls,
+        "field_adds":(end.adds-start.adds).to_string(),"field_muls":(end.muls-start.muls).to_string(),
+        "field_inversions":(end.invs-start.invs).to_string()})
+}
+
+fn parse(name: &str, s: &str) -> Result<u64, String> {
+    s.parse::<u64>().map_err(|_| format!("invalid {name}"))
+}
+fn run(args: &[String]) -> Result<Value, String> {
+    if args.len() != 8 {
+        return Err("usage: m5-solver ID p B r s budget_seconds output.json".into());
+    }
+    let id = &args[1];
+    if id.is_empty()
+        || !id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    {
+        return Err("invalid ID".into());
+    }
+    let p = parse("p", &args[2])?;
+    let b = parse("B", &args[3])?;
+    let r = parse("r", &args[4])?;
+    let y = parse("s", &args[5])?;
+    let budget_s = parse("budget_seconds", &args[6])?;
+    if !matches!((p, b), (8191, 8) | (8191, 16) | (131071, 16) | (131071, 32))
+        || r >= p
+        || y >= p
+        || budget_s == 0
+        || budget_s > 180
+    {
+        return Err("input outside frozen public toy panel or budget range".into());
+    }
+    let wall_start = Instant::now();
+    let f = Field::new(p);
+    let target = Point { x: r, y };
+    if f.mul(y, y) != rhs(r, &f) {
+        return Err("target off E40".into());
+    }
+    let (roots, l) = torus_roots(p, b, &f)?;
+    if roots.binary_search(&r).is_ok() {
+        return Err("target in Dickson base; direct lookup branch".into());
+    }
+    let expected_l = match (p, b) {
+        (8191, 8) => 5,
+        (8191, 16) => 9,
+        (131071, 16) => 8,
+        (131071, 32) => 11,
+        _ => unreachable!(),
+    };
+    if l != expected_l {
+        return Err("rational column census mismatch".into());
+    }
+    let setup_counts = f.counts();
+    let setup_ns = wall_start.elapsed().as_nanos();
+    let mut sym = Sym::new(
+        p,
+        Duration::from_secs(budget_s).saturating_sub(wall_start.elapsed()),
+    );
+    let mut status = "undetermined";
+    let mut reason: Option<String> = None;
+    let mut construction = Value::Null;
+    let mut f4_preflight = Value::Null;
+    let mut solving = Value::Null;
+    let mut witnesses: Vec<Value> = Vec::new();
+    let mut complete = false;
+    match build_system(p, b, r, y, &mut sym) {
+        Err(e) => reason = Some(e),
+        Ok(system) => {
+            let input_terms_normalized: usize = system.input.iter().map(|v| v.len()).sum();
+            construction = json!({"input_terms":system.terms,"input_terms_normalized":input_terms_normalized,
+                "input_degree":system.degree,"n_vars":4,"n_equations":system.input.len(),
+                "q_terms":system.q.iter().map(|x|x.0.len()).collect::<Vec<_>>(),
+                "remainder_terms":system.remainder.iter().map(|x|x.0.len()).collect::<Vec<_>>(),
+                "construction_ns":system.construction_ns.to_string(),
+                "normalization_ns":system.normalization_ns.to_string(),"symbolic":sym.counts()});
+            let remaining = Duration::from_secs(budget_s)
+                .saturating_sub(wall_start.elapsed())
+                .saturating_sub(Duration::from_millis(500));
+            if remaining.is_zero() {
+                reason = Some("budget_consumed_by_construction".into());
+            } else {
+                let mut opts = F4Options::new(Ordering::Grevlex, MAX_DEGREE).with_budget(remaining);
+                opts.resource_limits = Some(F4_LIMITS);
+                let pre = f4(&system.input, 4, p, &opts);
+                f4_preflight = json!({"inconsistent":pre.inconsistent,"timed_out":pre.timed_out,
+                    "resource_limit":pre.resource_limit,"pairs_above_bound":pre.pairs_above_bound,
+                    "degree_reached":pre.degree_reached,"solving_degree":pre.solving_degree,
+                    "steps":pre.steps,"max_rows":pre.max_rows,"max_cols":pre.max_cols,
+                    "row_reduction_muls_partial":pre.field_ops});
+                if pre.timed_out {
+                    reason = Some("f4_preflight_deadline".into());
+                } else if pre.resource_limit.is_some() {
+                    reason = Some("f4_preflight_resource_limit".into());
+                } else if pre.inconsistent {
+                    status = "miss";
+                    complete = true;
+                } else {
+                    let left = Duration::from_secs(budget_s)
+                        .saturating_sub(wall_start.elapsed())
+                        .saturating_sub(Duration::from_millis(500));
+                    if left.is_zero() {
+                        reason = Some("budget_consumed_by_f4_preflight".into());
+                    } else {
+                        let mut search_opts =
+                            F4Options::new(Ordering::Grevlex, MAX_DEGREE).with_budget(left);
+                        search_opts.resource_limits = Some(F4_LIMITS);
+                        let report = solve(&system.input, 4, p, &search_opts);
+                        solving = json!({"verdict":match &report.verdict{Verdict::Solutions(_)=>"solutions",Verdict::Inconsistent=>"inconsistent",Verdict::Undetermined=>"undetermined"},
+                            "timed_out":report.timed_out,"f4_runs":report.f4_runs,
+                            "degree_reached":report.degree_reached,"solving_degree":report.solving_degree,
+                            "max_rows":report.max_rows,"max_cols":report.max_cols,
+                            "row_reduction_muls_partial":report.field_ops,
+                            "root_selection_ns":report.root_selection_ns,
+                            "specialization_ns":report.specialization_ns,
+                            "final_filter_ns":report.final_filter_ns,
+                            "candidates_rejected":report.candidates_rejected});
+                        if report.timed_out {
+                            reason = Some("solve_deadline".into());
+                        } else {
+                            match report.verdict {
+                                Verdict::Inconsistent => {
+                                    status = "miss";
+                                    complete = true;
+                                }
+                                Verdict::Undetermined => {
+                                    reason = Some("solve_incomplete_or_resource_limit".into())
+                                }
+                                Verdict::Solutions(solutions) => {
+                                    for v in solutions {
+                                        if v.len() != 4 {
+                                            return Err("F4 returned wrong assignment arity".into());
+                                        }
+                                        witnesses.push(recover(
+                                            &f,
+                                            &roots,
+                                            target,
+                                            [v[0], v[1], v[2], v[3]],
+                                        ));
+                                    }
+                                    if witnesses.iter().any(|w| w["valid"] == true) {
+                                        complete = true;
+                                        status = "relation";
+                                    } else if !witnesses.is_empty() {
+                                        reason = Some("all_f4_candidates_failed_recovery".into());
+                                    } else {
+                                        complete = true;
+                                        status = "miss";
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let mut sha = Sha256::new();
+    sha.update(include_bytes!("main.rs"));
+    sha.update([0]);
+    sha.update(include_bytes!("../Cargo.toml"));
+    let source_sha = format!("{:x}", sha.finalize());
+    Ok(
+        json!({"schema":"m5-coordinate-solver/v1","source_sha256":source_sha,"id":id,
+        "p":p,"B":b,"target":[r,y],"status":status,"complete":complete,"censor_reason":reason,
+        "limits":{"wall_seconds":budget_s,"max_degree":MAX_DEGREE,"external_rlimit_as_bytes":2147483648u64,
+            "max_pairs":F4_LIMITS.max_pairs,"max_symbolic_monomials":F4_LIMITS.max_symbolic_monomials,
+            "max_matrix_entries":F4_LIMITS.max_matrix_entries,"max_symbolic_products":MAX_SYMBOLIC_PRODUCTS,
+            "max_symbolic_terms":MAX_SYMBOLIC_TERMS},
+        "setup":{"dickson_roots":roots.len(),"rational_columns":l,"field_ops":setup_counts,"wall_ns":setup_ns.to_string()},
+        "construction":construction,"symbolic_prefix":sym.counts(),"f4_preflight":f4_preflight,
+        "solve":solving,"witnesses":witnesses,"total_numeric_field_ops":f.counts(),
+        "total_wall_ns":wall_start.elapsed().as_nanos().to_string(),
+        "cost_status":"F4 row counts are partial; complete field-work total unavailable; O(B) gate unpriced"}),
+    )
+}
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    match run(&args) {
+        Ok(receipt) => {
+            let path = &args[7];
+            let value = serde_json::to_vec_pretty(&receipt).expect("serialize receipt");
+            if let Err(e) = fs::write(path, value) {
+                eprintln!("write receipt: {e}");
+                std::process::exit(2);
+            }
+            println!(
+                "status={} complete={} reason={}",
+                receipt["status"].as_str().unwrap_or("?"),
+                receipt["complete"],
+                receipt["censor_reason"]
+            );
+        }
+        Err(e) => {
+            eprintln!("m5 solver error: {e}");
+            std::process::exit(1);
+        }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn planted_symbolic_section_matches_independent_values() {
+        let mut s = Sym::new(8191, Duration::from_secs(10));
+        let sys = build_system(8191, 8, 7706, 1806, &mut s).unwrap();
+        assert_eq!(sys.terms, 467);
+        let vals = [6050, 2776, 7992, 5988];
+        assert_eq!(
+            sys.q.iter().map(|x| x.eval(vals, 8191)).collect::<Vec<_>>(),
+            vec![6379, 7324, 5307, 2839, 4778, 1]
+        );
+        assert_eq!(
+            sys.remainder
+                .iter()
+                .map(|x| x.eval(vals, 8191))
+                .collect::<Vec<_>>(),
+            vec![0; 5]
+        );
+    }
+    #[test]
+    fn torus_roots_match_frozen_census() {
+        for &(p, b, l) in &[
+            (8191, 8, 5),
+            (8191, 16, 9),
+            (131071, 16, 8),
+            (131071, 32, 11),
+        ] {
+            let f = Field::new(p);
+            let (roots, columns) = torus_roots(p, b, &f).unwrap();
+            assert_eq!(roots.len(), b as usize);
+            assert_eq!(columns, l);
+        }
+    }
+}

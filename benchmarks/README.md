@@ -29,7 +29,32 @@ complete M61 or matched-rho speed ratio.
 [run PDF](20261204-m61-dickson-m6-census/RUN.pdf) ·
 [results PDF](20261204-m61-dickson-m6-census/RESULTS.pdf).
 
-Diagnostic Dickson y-chart coordinate-input panel (outside admitted performance results):
+Diagnostic Dickson y-chart Rust coordinate-input panel (outside admitted performance results):
+[13 scheduled cells, 2026-12-04](20261204-m61-dickson-y-matrix-rust/README.md).
+Four B4 coordinate verdicts completed; five B8 allocation failures and
+four B16 gated constructions were censored. At p367/B4 the two F4
+inputs used 669 terms each and 2,181,830,911/2,179,827,850 partial
+row-reduction equivalents; child walls were 0.725/0.624 s on a shared
+five-vCPU local host. The separate Rust analyzer verified build/pre/post
+custody, complete replay and mutations. No full-query or matched-rho
+speed ratio follows. [Native run report](20261204-m61-dickson-y-matrix-rust/RUN.pdf) ·
+[native results PDF](20261204-m61-dickson-y-matrix-rust/RESULTS.pdf).
+
+Diagnostic five-column Dickson coordinate panel (outside admitted performance results):
+[Eight native paired toy cells, 2026-12-04](20261204-m61-dickson-m5/README.md).
+The F4 coordinate solver completed the B8 planted relation and absent miss;
+four B16 and two B32 cells were resource-censored. B8 F4 row reduction alone
+counted 76,861,528/36,618,144 multiplication equivalents, while the full
+2+3 comparator query counted 162/2,160 Fp multiplications; these scopes do
+not form a cost ratio. Complete F4 work, relation rank, descent and matched
+rho remain open. The shared five-vCPU AMD EPYC 9V74 Cloud host and 2 GiB
+child cap give local diagnostics only. Historical Python-scheduled controls
+remain labeled in the entry.
+[Study](../research/m61_dickson_m5_20261204/) ·
+[native report](../research/m61_dickson_m5_20261204/reports/native-20261204T0347Z/REPORT.md) ·
+[result PDF](20261204-m61-dickson-m5/REPORT.pdf).
+
+Historical Python-scheduled Dickson y-chart diagnostic panel (retained provenance):
 [13 scheduled cells, 2026-12-04](20261204-m61-dickson-y-matrix/README.md).
 Four coordinate verdicts completed; nine were censored (five B8 external
 allocation failures, four gated B16 constructions). At p367/B4 the two F4
