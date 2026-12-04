@@ -3,10 +3,13 @@
 //! Guards receive points. The exhaustive evaluator alone uses known logarithms.
 //! Work counters measure logical calls and list entries, with retries accumulated.
 
+pub mod coverage;
 pub mod curve;
 pub mod determinant;
 pub mod guard;
+pub mod holdout;
 pub mod lattice;
+pub mod rho;
 pub mod tag;
 
 use curve::{Curve, Point};
@@ -32,6 +35,8 @@ impl Interval {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WorkStats {
+    /// Field helper calls inside the public decode boundary, on this thread.
+    pub field_multiplications: u128,
     pub rounds: u64,
     pub lattice_setups: u64,
     pub lattice_reduction_steps: u64,
@@ -55,6 +60,7 @@ pub struct WorkStats {
     pub lookups: u64,
     pub verifications: u64,
     pub peak_table_entries: u64,
+    pub peak_table_capacity: u64,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -137,6 +143,22 @@ impl Random {
 /// The finite run ends with either a verified scalar or a failure that retains
 /// its accumulated counters. Budgets bound unsuccessful guards and retries.
 pub fn decode<G: HintGuard>(
+    curve: &Curve,
+    target: Point,
+    guard: &mut G,
+    config: DecodeConfig,
+) -> Result<Decoded, DecodeFailure> {
+    let before = curve::field_multiplication_count();
+    let mut result = decode_inner(curve, target, guard, config);
+    let count = curve::field_multiplication_count() - before;
+    match &mut result {
+        Ok(report) => report.work.field_multiplications = count,
+        Err(failure) => failure.work.field_multiplications = count,
+    }
+    result
+}
+
+fn decode_inner<G: HintGuard>(
     curve: &Curve,
     target: Point,
     guard: &mut G,
@@ -352,6 +374,7 @@ mod tests {
     #[test]
     fn failed_queries_keep_exact_work_and_stop_at_budget() {
         let curve = control_curve();
+        let started = curve::field_multiplication_count();
         let failure = decode(
             &curve,
             curve.generator(),
@@ -366,6 +389,26 @@ mod tests {
         assert_eq!(failure.work.sampled_hints, 0);
         assert_eq!(failure.work.sampler_scalar_multiplications, 8);
         assert_eq!(failure.work.sampler_additions, 7);
+        assert_eq!(
+            failure.work.field_multiplications,
+            curve::field_multiplication_count() - started
+        );
+        assert!(failure.work.field_multiplications > 0);
+    }
+
+    #[test]
+    fn successful_decoder_counter_matches_the_complete_call_boundary() {
+        let curve = control_curve();
+        let target = curve.mul(37, curve.generator());
+        let mut guard = CoordinateGuard::new(&curve, 34, 17, 75).unwrap();
+        let started = curve::field_multiplication_count();
+        let result = decode(&curve, target, &mut guard, DecodeConfig::default()).unwrap();
+        assert_eq!(result.scalar, 37);
+        assert_eq!(
+            result.work.field_multiplications,
+            curve::field_multiplication_count() - started
+        );
+        assert!(result.work.peak_table_capacity >= result.work.peak_table_entries);
     }
 
     #[test]

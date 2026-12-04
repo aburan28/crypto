@@ -33,6 +33,11 @@ use crate::packing_provenance_certificate::{
     Certificate as PackingProvenanceCertificate, EdgeEndpoints,
     SCHEMA as PACKING_PROVENANCE_SCHEMA,
 };
+use crate::retained_tensor_certificate::{
+    projection as retained_tensor_projection, verify as verify_retained_tensor,
+    Certificate as RetainedTensorCertificate, EntryTable as RetainedEntryTable,
+    SCHEMA as RETAINED_TENSOR_SCHEMA,
+};
 use crate::Limits;
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -346,6 +351,53 @@ fn packing_provenance(
             .iter()
             .map(|packet| packet.pairs.clone())
             .collect(),
+    }
+}
+
+fn retained_tensor_certificate(
+    graph: &Bipartite,
+    current_ring: &Ring,
+    meter: &mut Meter,
+) -> RetainedTensorCertificate {
+    let mut tables = Vec::new();
+    for (side, vertices) in [
+        (ParentSide::Row, &graph.left),
+        (ParentSide::Column, &graph.right),
+    ] {
+        for (vertex, tensor_vertex) in vertices.iter().enumerate() {
+            let arity = tensor_vertex.edges.len();
+            let value_count = 1usize.checked_shl(u32::try_from(arity).unwrap()).unwrap();
+            let source_ring = current_ring
+                .at_precision(tensor_vertex.tensor.creation_precision, meter)
+                .unwrap();
+            let mut source_values = Vec::with_capacity(value_count);
+            let mut lifted_values = Vec::with_capacity(value_count);
+            for mask in 0..value_count {
+                let bits: Vec<_> = (0..arity)
+                    .map(|port| mask & (1usize << port) != 0)
+                    .collect();
+                let source = tensor_vertex
+                    .tensor
+                    .entry(&bits, &source_ring, meter)
+                    .unwrap();
+                let lifted = current_ring.lift(&source).unwrap();
+                source_values.push(source.coordinates().to_vec());
+                lifted_values.push(lifted.coordinates().to_vec());
+            }
+            tables.push(RetainedEntryTable {
+                source: OldTensorSource { side, vertex },
+                arity,
+                creation_precision: tensor_vertex.tensor.creation_precision,
+                source_values,
+                lifted_values,
+            });
+        }
+    }
+    RetainedTensorCertificate {
+        schema: RETAINED_TENSOR_SCHEMA,
+        degree: current_ring.degree(),
+        current_precision: current_ring.precision(),
+        tables,
     }
 }
 
@@ -940,6 +992,66 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
     assert!(conditional_summary.source_capacity_admitted);
     assert!(!conditional_summary.source_length_mass_admitted);
     assert!(!conditional_summary.source_guard_closure_admitted);
+    let retained_certificate = retained_tensor_certificate(&conditional_graph, &ring, &mut meter);
+    let retained_summary = verify_retained_tensor(
+        &conditional_provenance,
+        &conditional_certificate,
+        &retained_certificate,
+        &mut meter,
+    )
+    .unwrap();
+    assert_eq!(retained_summary.edges, 3);
+    assert_eq!(retained_summary.tables, 6);
+    assert_eq!(retained_summary.values, 12);
+    assert_eq!(retained_summary.coordinates, 48);
+    assert!(retained_certificate
+        .tables
+        .iter()
+        .flat_map(|table| &table.source_values)
+        .all(|value| value
+            == &[
+                BigUint::one(),
+                BigUint::zero(),
+                BigUint::zero(),
+                BigUint::zero()
+            ]));
+    let mut bad_retained_source = retained_certificate.clone();
+    bad_retained_source.tables[0].source_values[0][0] =
+        BigUint::one() << bad_retained_source.tables[0].creation_precision;
+    assert_eq!(
+        verify_retained_tensor(
+            &conditional_provenance,
+            &conditional_certificate,
+            &bad_retained_source,
+            &mut meter,
+        )
+        .unwrap_err(),
+        "retained entry source element"
+    );
+    let mut bad_retained_lift = retained_certificate.clone();
+    bad_retained_lift.tables[0].lifted_values[0][0] += BigUint::one();
+    assert_eq!(
+        verify_retained_tensor(
+            &conditional_provenance,
+            &conditional_certificate,
+            &bad_retained_lift,
+            &mut meter,
+        )
+        .unwrap_err(),
+        "retained entry coordinate lift"
+    );
+    let mut bad_retained_topology = retained_certificate.clone();
+    bad_retained_topology.tables[0].source.side = ParentSide::Column;
+    assert_eq!(
+        verify_retained_tensor(
+            &conditional_provenance,
+            &conditional_certificate,
+            &bad_retained_topology,
+            &mut meter,
+        )
+        .unwrap_err(),
+        "retained entry table replay"
+    );
     let group_projection = group_assignment_projection(&conditional_certificate).unwrap();
     assert_eq!(group_projection[0], 1);
     assert_eq!(group_projection[1], conditional_certificate.radix);
@@ -1281,6 +1393,101 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
         &polynomial_bundle[2 + value_bundle.len()..],
         polynomial_projection.as_slice()
     );
+    let polynomial_bundle_fixture = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../research/curve25519_subex_pivot_20261125/",
+        "packet_polynomial_data_bundle_witness.csv"
+    ));
+    let polynomial_bundle_csv = format!(
+        "{}\n",
+        polynomial_bundle
+            .iter()
+            .map(usize::to_string)
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+    assert_eq!(polynomial_bundle_csv, polynomial_bundle_fixture);
+    let polynomial_bundle_lean_fixture = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../research/curve25519_subex_pivot_20261125/lean/",
+        "PacketTableNativeWitness.lean"
+    ));
+    let rows = polynomial_bundle
+        .chunks(16)
+        .map(|chunk| {
+            format!(
+                "  {}",
+                chunk
+                    .iter()
+                    .map(usize::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",\n");
+    let polynomial_bundle_lean = format!(
+        "module\n\npublic import Mathlib.Data.List.Basic\n\n@[expose] public section\n\nnamespace \
+Curve25519PacketTableNativeWitness\n\n/-- Exact joint packet bundle emitted by the \
+native conditional three-edge fixture. -/\ndef conditionalPacketBundleWitnessNumbers : List ℕ := \
+[\n{rows}\n]\n\nend Curve25519PacketTableNativeWitness\n"
+    );
+    assert_eq!(polynomial_bundle_lean, polynomial_bundle_lean_fixture);
+    let retained_projection = retained_tensor_projection(
+        &conditional_provenance,
+        &conditional_certificate,
+        &retained_certificate,
+        &mut meter,
+    )
+    .unwrap();
+    assert_eq!(retained_projection.len(), 160);
+    let mut retained_bundle =
+        Vec::with_capacity(3 + polynomial_bundle.len() + retained_projection.len());
+    retained_bundle.extend([1, polynomial_bundle.len(), retained_projection.len()]);
+    retained_bundle.extend_from_slice(&polynomial_bundle);
+    retained_bundle.extend_from_slice(&retained_projection);
+    assert_eq!(retained_bundle.len(), 626);
+    let retained_bundle_fixture = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../research/curve25519_subex_pivot_20261125/",
+        "retained_tensor_data_bundle_witness.csv"
+    ));
+    let retained_bundle_csv = format!(
+        "{}\n",
+        retained_bundle
+            .iter()
+            .map(usize::to_string)
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+    assert_eq!(retained_bundle_csv, retained_bundle_fixture);
+    let retained_bundle_lean_fixture = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../research/curve25519_subex_pivot_20261125/lean/",
+        "RetainedTensorNativeWitness.lean"
+    ));
+    let retained_rows = retained_bundle
+        .chunks(16)
+        .map(|chunk| {
+            format!(
+                "  {}",
+                chunk
+                    .iter()
+                    .map(usize::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",\n");
+    let retained_bundle_lean = format!(
+        "module\n\npublic import Mathlib.Data.List.Basic\n\n@[expose] public section\n\nnamespace \
+Curve25519RetainedTensorNativeWitness\n\n/-- Exact joint packet and retained-entry bundle \
+emitted by the native conditional three-edge fixture. -/\ndef \
+conditionalRetainedTensorBundleWitnessNumbers : List ℕ := [\n{retained_rows}\n]\n\nend \
+Curve25519RetainedTensorNativeWitness\n"
+    );
+    assert_eq!(retained_bundle_lean, retained_bundle_lean_fixture);
     let mut reordered_tables = conditional_certificate.clone();
     reordered_tables.entries.swap(0, 1);
     assert_eq!(

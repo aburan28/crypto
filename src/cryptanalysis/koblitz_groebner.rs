@@ -132,6 +132,7 @@ pub mod bounded_s4;
 
 use crate::binary_ecc::{F2mElement, IrreduciblePoly};
 use crate::cryptanalysis::bitop_tally;
+use crate::cryptanalysis::f4_gf2;
 use crate::cryptanalysis::inherited_f4::{ChildSystem, InheritCost, ReducedBasis};
 use crate::cryptanalysis::matrix_f5_f2::F5Criterion;
 use crate::cryptanalysis::pq_groebner_f2::{
@@ -7039,6 +7040,15 @@ pub enum SolverEngine {
         /// Highest Macaulay degree to build before splitting.
         max_degree: u32,
     },
+    /// Rank-indexed Boolean Macaulay kernel ([`crate::cryptanalysis::f4_gf2`]):
+    /// the same Macaulay matrices and the same decisions as `MatrixF4`, built
+    /// by column rank instead of a hash map and read without a polynomial
+    /// readback.  From scratch at every node (no inherited basis); `SplitRule::Auto`
+    /// therefore resolves to `LowestFree`.  `KIC_F4_RANK_INDEXED=1|0` forces it on/off.
+    RankIndexed {
+        /// Highest Macaulay degree to build before splitting.
+        max_degree: u32,
+    },
     /// MutantXL closure ([`ReducedBasis::from_system_closed_full`]) at every
     /// node: the degree-`D` Macaulay row space saturated under multiplying
     /// every element of lower degree (a "degree fall") by every variable,
@@ -7113,12 +7123,21 @@ impl SolverEngine {
     /// (`RESEARCH_INHERITED_F4.md` §3.5), so the engine inherits on every
     /// degree.
     pub fn effective(self) -> Self {
-        match (self, std::env::var("KIC_F4_INHERIT").as_deref()) {
+        let e = match (self, std::env::var("KIC_F4_INHERIT").as_deref()) {
             (SolverEngine::MatrixF4 { max_degree }, Ok("1")) => {
                 SolverEngine::InheritedF4 { max_degree }
             }
             (SolverEngine::InheritedF4 { max_degree }, Ok("0")) => {
                 SolverEngine::MatrixF4 { max_degree }
+            }
+            (engine, _) => engine,
+        };
+        match (e, std::env::var("KIC_F4_RANK_INDEXED").as_deref()) {
+            (SolverEngine::InheritedF4 { max_degree }, Ok("1")) => {
+                SolverEngine::RankIndexed { max_degree }
+            }
+            (SolverEngine::RankIndexed { max_degree }, Ok("0")) => {
+                SolverEngine::InheritedF4 { max_degree }
             }
             (engine, _) => engine,
         }
@@ -7137,6 +7156,7 @@ impl SolverEngine {
             SolverEngine::MatrixF4 { max_degree }
             | SolverEngine::MatrixF5 { max_degree }
             | SolverEngine::InheritedF4 { max_degree }
+            | SolverEngine::RankIndexed { max_degree }
             | SolverEngine::Closure { max_degree } => max_degree,
             SolverEngine::Buchberger => return None,
         };
@@ -7651,6 +7671,39 @@ fn reduce_system_uncached(
             }
             best
         }
+        SolverEngine::RankIndexed { .. } => {
+            let ladder = engine
+                .degree_ladder(system_degree(system), n_vars)
+                .expect("rank-indexed engine has a ladder");
+            let caps = f4_gf2::default_caps();
+            let opts = f4_gf2::default_options();
+            let mut best: Option<Vec<F2BoolPoly>> = None;
+            for d in ladder {
+                let started = std::time::Instant::now();
+                let (decision, counters) = f4_gf2::decide_with(system, n_vars, d, caps, opts);
+                charge_word_ops(counters.word_ops);
+                f4_profile_add(|p| {
+                    p.calls += 1;
+                    p.build_ns += started.elapsed().as_nanos();
+                    p.rows += counters.rows;
+                    p.cols += counters.cols;
+                    p.word_ops += counters.word_ops;
+                });
+                let Some(decision) = decision else {
+                    stats.oversize += 1;
+                    break;
+                };
+                stats.max_degree_built = stats.max_degree_built.max(d);
+                let rows = decision_rows(&decision, n_vars);
+                let decisive = rows.iter().any(is_constant_one)
+                    || rows.iter().any(|p| forced_assignment(p).is_some());
+                best = Some(rows);
+                if decisive {
+                    break;
+                }
+            }
+            best
+        }
         SolverEngine::MatrixF4 { .. } | SolverEngine::MatrixF5 { .. } => {
             let criterion = RowCriterion::from_env_or(match engine {
                 SolverEngine::MatrixF5 { .. } => RowCriterion::F5,
@@ -7696,6 +7749,24 @@ fn reduce_system_uncached(
 /// Is `p` the constant `1` — the infeasibility certificate?
 fn is_constant_one(p: &F2BoolPoly) -> bool {
     p.terms.len() == 1 && p.terms[0].mask == 0
+}
+
+/// The rows a [`f4_gf2::Decision`] hands to the splitter: the constant `1`
+/// when refuted, otherwise one row per forced variable (`v` or `v + 1`).
+fn decision_rows(d: &f4_gf2::Decision, n_vars: usize) -> Vec<F2BoolPoly> {
+    if d.refuted {
+        return vec![F2BoolPoly::one(n_vars)];
+    }
+    d.forced
+        .iter()
+        .map(|&(var, value)| {
+            let mut monos = vec![F2BoolMono::var(var)];
+            if value {
+                monos.push(F2BoolMono::one());
+            }
+            F2BoolPoly::from_monos(monos, n_vars)
+        })
+        .collect()
 }
 
 /// Per-node state of [`SolverEngine::InheritedF4`]: the reduced Macaulay
@@ -14019,5 +14090,49 @@ mod wide_tests {
         let mut terms = vec![(a, 1u64), (b, 1), (a, 1), (b, 1), (bit(99), 1)];
         sum_by_monomial(&mut terms);
         assert_eq!(terms, vec![(bit(99), 1)]);
+    }
+
+    #[test]
+    fn rank_indexed_matches_matrix_f4_decisions() {
+        let decide = |rows: &Option<Vec<F2BoolPoly>>| -> (bool, Vec<(u32, bool)>) {
+            match rows {
+                None => (false, Vec::new()),
+                Some(rs) => {
+                    let refuted = rs.iter().any(is_constant_one);
+                    let forced = rs.iter().filter_map(forced_assignment).collect();
+                    (refuted, forced)
+                }
+            }
+        };
+        for n in 3..=6usize {
+            let equations: Vec<_> = (0..4u64)
+                .map(|salt| {
+                    F2BoolPoly::from_monos(
+                        (0..1u64 << n)
+                            .filter(|mask| {
+                                mask.count_ones() <= 2 && (mask.wrapping_mul(13) + salt) % 5 < 2
+                            })
+                            .map(|mask| F2BoolMono::from_mask(mask_from64(mask)))
+                            .collect(),
+                        n,
+                    )
+                })
+                .collect();
+            let mut stats_matrix = SolveStats::default();
+            let mut stats_rank = SolveStats::default();
+            let matrix = reduce_system_uncached(
+                &equations,
+                n,
+                SolverEngine::MatrixF4 { max_degree: 3 },
+                &mut stats_matrix,
+            );
+            let rank = reduce_system_uncached(
+                &equations,
+                n,
+                SolverEngine::RankIndexed { max_degree: 3 },
+                &mut stats_rank,
+            );
+            assert_eq!(decide(&matrix), decide(&rank), "n = {n}");
+        }
     }
 }

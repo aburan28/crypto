@@ -22,10 +22,10 @@
 //! - **Monomials.** A tower variable carries an exponent in `0..r_j`, two
 //!   bits wide. A key is one `u128`, grevlex with variable 0 largest, like
 //!   the radix-2 key but with a different field layout:
-//!   `[degree: 16 bits][free: 4 × 8 bits][tower: 40 × 2 bits]`. The tower
+//!   `[degree: 24 bits][free: 4 × 8 bits][tower: 36 × 2 bits]`. The tower
 //!   field and each free byte hold the *complement* of the exponent, so that
 //!   a smaller exponent of a later variable is a larger key. Degree is the
-//!   exponent sum.
+//!   exponent sum (or weighted sum).
 //! - **Rules.** A [`PowRule`] rewrites `y_j^{r} = Σ_{k<r} (c_k + b_k·y_next)·y_j^k`.
 //!   With `r = 2` it is a `SquareRule` (`c = [d, c]`, `b = [b, a]`); with
 //!   `r = 3` it is the cube rule. Its leading monomial in grevlex is
@@ -45,9 +45,9 @@
 //!
 //! ## Limits
 //!
-//! At most 40 tower variables (`XMono`) or 32 2-bit variables per 64-bit word
-//! ([`Pack64Radix4`]), 4 free variables with exponents below 256, `p < 2³²`,
-//! total/weighted degrees below `2¹⁶`. Weighted gradings ([`TowerWeights`],
+//! At most 36 tower variables (`XMono` and [`Pack64Radix4`], 72 bits), 4 free
+//! variables with exponents below 256, `p < 2³²`, total/weighted degrees below
+//! `2²⁴` (`16,777,215`). Weighted gradings ([`TowerWeights`],
 //! [`radix4_wp_full`]) are supported via `opts.weights`; not supported here
 //! (use the radix-2 engine): F4 trace learning and replay, the signature
 //! engine, the generic-field engine.
@@ -65,23 +65,23 @@ use super::f4_fp_tower::{
     TowerRing, TowerWeights, NONE, PRODUCT_CACHE_TERMS,
 };
 
-/// Compact 2-bit-per-variable Radix-4 monomial word packing up to 40 variables
+/// Compact 2-bit-per-variable Radix-4 monomial word packing up to 36 variables
 /// at max exponent `<= 3` per lane in a `u128` (`MAX_VARS` is aligned with
 /// [`MAX_XTOWER`] so a packed word always round-trips through [`XMono`]).
 ///
-/// Variable `var` (`0..40`) occupies bits `2*var .. 2*var + 2`. Under Kummer
+/// Variable `var` (`0..36`) occupies bits `2*var .. 2*var + 2`. Under Kummer
 /// Radix-4 reduction (`y_{leaf, lvl}^4 -> y_{leaf, lvl+1}`, top `-> 1`), all
-/// standard monomials satisfy `e_var <= 3`, fitting in 80 of the 128 bits.
+/// standard monomials satisfy `e_var <= 3`, fitting in 72 of the 128 bits.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Pack64Radix4(pub u128);
 
 impl Pack64Radix4 {
-    /// Monomial `1` (all 40 2-bit lanes zero).
+    /// Monomial `1` (all 36 2-bit lanes zero).
     pub const ONE: Self = Self(0);
     /// Maximum number of 2-bit lanes; equals [`MAX_XTOWER`] so packing and
     /// `XMono` agree on capacity.
     pub const MAX_VARS: usize = MAX_XTOWER;
-    const LO64: u128 = 0x5555_5555_5555_5555_5555_5555_5555_5555;
+    const LO64: u128 = TW_MASK & 0x5555_5555_5555_5555_5555_5555_5555_5555;
 
     /// Pack up to `MAX_VARS` exponents in `0..=3` into a single `u128` word.
     pub fn from_exponents(exps: &[u8]) -> Self {
@@ -236,8 +236,8 @@ pub const MAX_RADIX: u8 = 4;
 
 const TW_BITS: u32 = 2 * MAX_XTOWER as u32; // 72
 const TW_MASK: u128 = (1u128 << TW_BITS) - 1;
-/// The low bit of every two-bit lane.
-const LO: u128 = 0x5555_5555_5555_5555_5555;
+/// The low bit of every two-bit tower lane (`72` bits, masked to `TW_MASK`).
+const LO: u128 = TW_MASK & 0x5555_5555_5555_5555_5555_5555_5555_5555;
 const FREE_SHIFT: u32 = TW_BITS; // 72
 const DEG_SHIFT: u32 = FREE_SHIFT + 8 * MAX_XFREE as u32; // 104
 /// Maximum keyable total/weighted degree in `XMono` (`bits 104..128`).
@@ -3652,7 +3652,7 @@ mod tests {
     }
 
     #[test]
-    fn pack64_radix4_40var_roundtrip_and_full_radix4_t_half_8() {
+    fn pack64_radix4_36var_roundtrip_and_full_radix4_t_half_11() {
         let exps: Vec<u8> = (0..Pack64Radix4::MAX_VARS)
             .map(|j| ((j * 3 + 1) % 4) as u8)
             .collect();
@@ -3664,20 +3664,20 @@ mod tests {
         let xm = packed.to_xmono(w_unit);
         assert_eq!(Pack64Radix4::from_xmono(xm), packed);
 
-        // Max supported full_radix4 depth t_half = 8: 3 * 4^7 = 49152 <= 65535 (XMono::MAX_DEGREE).
-        let w8 = TowerWeights::full_radix4(5, 8);
-        let mut single_top = [0u8; 40];
-        single_top[7] = 3;
+        // Max supported full_radix4 depth t_half = 11: 3 * 4^10 = 3,145,728 <= MAX_DEGREE (2^24 - 1).
+        let w11 = TowerWeights::full_radix4(3, 11); // 3 * 11 = 33 <= 36 vars
+        let mut single_top = [0u8; MAX_XTOWER];
+        single_top[10] = 3;
         let p_top = Pack64Radix4::from_exponents(&single_top);
-        assert_eq!(p_top.weighted_degree(w8), 3 * 16_384);
-        let xm_top = p_top.to_xmono(w8);
+        assert_eq!(p_top.weighted_degree(w11), 3 * 1_048_576);
+        let xm_top = p_top.to_xmono(w11);
         assert_eq!(Pack64Radix4::from_xmono(xm_top), p_top);
     }
 
     #[test]
-    #[should_panic(expected = "must be in 1..=8")]
-    fn full_radix4_rejects_t_half_9_above_u16_degree_budget() {
-        let _ = TowerWeights::full_radix4(4, 9);
+    #[should_panic(expected = "must be in 1..=11")]
+    fn full_radix4_rejects_t_half_12_above_u24_degree_budget() {
+        let _ = TowerWeights::full_radix4(3, 12);
     }
 }
 
