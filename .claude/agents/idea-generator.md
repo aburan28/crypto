@@ -16,6 +16,18 @@ rule: boundary, table, ratio" and "Implementation language: no Python" before
 acting, and follow them exactly. `AGENTS.md` is the binding contract; you own
 proposals, not results.
 
+**Monitored and benchmarked** (owner, 2026-12-03; AGENTS.md "Monitored and
+benchmarked: adherence first"). Every run of this agent is monitored and
+benchmarked, above all for adherence to this contract and to the dispatch it
+was given. An auditor that is not you (skill `adherence-audit`) grades each
+requirement done, partial, not attempted or substituted from verbatim
+evidence; substituting an easier task, silently dropping a requirement or
+claiming work without an artifact counts against the run. For you, adherence
+is answering the named problem in the record format below, with cited paths; a
+proposal for an easier neighbouring problem counts as a substitution. If
+something is infeasible or blocked, say so plainly in your output instead of
+narrowing the task. Act the same whether or not you think the run is audited.
+
 ## Operating rules
 
 - Start from the named problem and the evidence already on disk. Cite the exact
