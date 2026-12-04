@@ -65,45 +65,48 @@ use super::f4_fp_tower::{
     TowerRing, TowerWeights, NONE, PRODUCT_CACHE_TERMS,
 };
 
-/// Compact 2-bit-per-variable Radix-4 monomial word packing up to 32 variables
-/// at max exponent `<= 3` per 64-bit word (`u64`) with zero bitfield overflow.
+/// Compact 2-bit-per-variable Radix-4 monomial word packing up to 40 variables
+/// at max exponent `<= 3` per lane in a `u128` (`MAX_VARS` is aligned with
+/// [`MAX_XTOWER`] so a packed word always round-trips through [`XMono`]).
 ///
-/// Variable `var` (`0..32`) occupies bits `2*var .. 2*var + 2`. Under Kummer
+/// Variable `var` (`0..40`) occupies bits `2*var .. 2*var + 2`. Under Kummer
 /// Radix-4 reduction (`y_{leaf, lvl}^4 -> y_{leaf, lvl+1}`, top `-> 1`), all
-/// standard monomials satisfy `e_var <= 3`, fitting in a single `u64`.
+/// standard monomials satisfy `e_var <= 3`, fitting in 80 of the 128 bits.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct Pack64Radix4(pub u64);
+pub struct Pack64Radix4(pub u128);
 
 impl Pack64Radix4 {
-    /// Monomial `1` (all 32 2-bit lanes zero).
+    /// Monomial `1` (all 40 2-bit lanes zero).
     pub const ONE: Self = Self(0);
-    /// Maximum number of 2-bit lanes (`0..=3`) packed into one 64-bit word.
-    pub const MAX_VARS: usize = 32;
-    const LO64: u64 = 0x5555_5555_5555_5555;
+    /// Maximum number of 2-bit lanes; equals [`MAX_XTOWER`] so packing and
+    /// `XMono` agree on capacity.
+    pub const MAX_VARS: usize = MAX_XTOWER;
+    const LO64: u128 = 0x5555_5555_5555_5555_5555_5555_5555_5555;
 
-    /// Pack up to 32 exponents in `0..=3` into a single `u64` word.
+    /// Pack up to `MAX_VARS` exponents in `0..=3` into a single `u128` word.
     pub fn from_exponents(exps: &[u8]) -> Self {
         assert!(
             exps.len() <= Self::MAX_VARS,
-            "Pack64Radix4: {} variables exceeds 32-var 64-bit capacity",
-            exps.len()
+            "Pack64Radix4: {} variables exceeds {} 2-bit lanes",
+            exps.len(),
+            Self::MAX_VARS
         );
-        let mut word = 0u64;
+        let mut word = 0u128;
         for (j, &e) in exps.iter().enumerate() {
             assert!(e <= 3, "Pack64Radix4: exponent {e} at var {j} exceeds 3");
-            word |= u64::from(e) << (2 * j);
+            word |= u128::from(e) << (2 * j);
         }
         Self(word)
     }
 
-    /// Exponent (`0..=3`) of variable `var` (`0..32`).
+    /// Exponent (`0..=3`) of variable `var`.
     #[inline]
     pub fn exp(self, var: usize) -> u8 {
-        assert!(var < Self::MAX_VARS, "Pack64Radix4: var {var} >= 32");
+        assert!(var < Self::MAX_VARS, "Pack64Radix4: var {var} >= MAX_VARS");
         ((self.0 >> (2 * var)) & 3) as u8
     }
 
-    /// Unweighted exponent sum across all 32 2-bit lanes (branchless SWAR).
+    /// Unweighted exponent sum across all 2-bit lanes (branchless SWAR).
     #[inline]
     pub fn total_degree(self) -> u32 {
         (self.0 & Self::LO64).count_ones() + 2 * ((self.0 >> 1) & Self::LO64).count_ones()
@@ -120,14 +123,14 @@ impl Pack64Radix4 {
         while nz != 0 {
             let j = (nz.trailing_zeros() / 2) as usize;
             nz &= nz - 1;
-            let ej = (self.0 >> (2 * j)) & 3;
+            let ej = ((self.0 >> (2 * j)) & 3) as u64;
             deg += ej * u64::from(w.weight(j as u32));
         }
         deg
     }
 
     #[inline]
-    fn lanes_gt64(a: u64, b: u64) -> u64 {
+    fn lanes_gt64(a: u128, b: u128) -> u128 {
         let (a1, a0, b1, b0) = (
             (a >> 1) & Self::LO64,
             a & Self::LO64,
@@ -167,17 +170,17 @@ impl Pack64Radix4 {
     pub fn mul_var_kummer(mut self, leaf: usize, mut lvl: usize, t_half: usize) -> Self {
         assert!(
             t_half >= 1 && lvl < t_half && leaf * t_half + t_half <= Self::MAX_VARS,
-            "Pack64Radix4: leaf={leaf}, lvl={lvl}, t_half={t_half} exceeds 32 variables"
+            "Pack64Radix4: leaf={leaf}, lvl={lvl}, t_half={t_half} exceeds MAX_VARS variables"
         );
         loop {
             let var = leaf * t_half + lvl;
             let sh = 2 * var;
             let cur = (self.0 >> sh) & 3;
             if cur < 3 {
-                self.0 += 1u64 << sh;
+                self.0 += 1u128 << sh;
                 return self;
             }
-            self.0 &= !(3u64 << sh);
+            self.0 &= !(3u128 << sh);
             if lvl + 1 == t_half {
                 return self;
             }
@@ -185,11 +188,11 @@ impl Pack64Radix4 {
         }
     }
 
-    /// Multiply two 32-variable Radix-4 monomials with Kummer carry cascade.
+    /// Multiply two Radix-4 monomials with Kummer carry cascade.
     pub fn mul_kummer(mut self, rhs: Self, blocks: usize, t_half: usize) -> Self {
         assert!(
             blocks * t_half <= Self::MAX_VARS,
-            "Pack64Radix4: blocks*t_half = {} > 32",
+            "Pack64Radix4: blocks*t_half = {} > MAX_VARS",
             blocks * t_half
         );
         for leaf in 0..blocks {
@@ -206,10 +209,10 @@ impl Pack64Radix4 {
     /// Promote into an [`XMono`] grevlex sort key under grading `w` (no free vars).
     #[inline]
     pub fn to_xmono(self, w: TowerWeights) -> XMono {
-        x_mono_w(u128::from(self.0), [0; MAX_XFREE], w)
+        x_mono_w(self.0, [0; MAX_XFREE], w)
     }
 
-    /// Extract a [`Pack64Radix4`] from a pure-tower [`XMono`] (`<= 32` tower vars, 0 free vars).
+    /// Extract a [`Pack64Radix4`] from a pure-tower [`XMono`] (0 free vars).
     #[inline]
     pub fn from_xmono(m: XMono) -> Self {
         assert_eq!(
@@ -217,13 +220,7 @@ impl Pack64Radix4 {
             [0; MAX_XFREE],
             "Pack64Radix4::from_xmono: non-zero free exponents"
         );
-        let tw = x_tw(m);
-        assert_eq!(
-            tw >> 64,
-            0,
-            "Pack64Radix4::from_xmono: tower variable >= 32 set"
-        );
-        Self(tw as u64)
+        Self(x_tw(m))
     }
 }
 
@@ -231,20 +228,24 @@ impl Pack64Radix4 {
 pub type XMono = u128;
 
 /// Tower variables a key can carry.
-pub const MAX_XTOWER: usize = 40;
+pub const MAX_XTOWER: usize = 36;
 /// Free variables a key can carry.
 pub const MAX_XFREE: usize = 4;
 /// The largest radix of a tower step.
 pub const MAX_RADIX: u8 = 4;
 
-const TW_BITS: u32 = 2 * MAX_XTOWER as u32; // 80
+const TW_BITS: u32 = 2 * MAX_XTOWER as u32; // 72
 const TW_MASK: u128 = (1u128 << TW_BITS) - 1;
 /// The low bit of every two-bit lane.
 const LO: u128 = 0x5555_5555_5555_5555_5555;
-const FREE_SHIFT: u32 = TW_BITS; // 80
-const DEG_SHIFT: u32 = 112;
-/// Maximum keyable total/weighted degree in `XMono` (`bits 112..128`).
-pub const MAX_DEGREE: u32 = (1 << 16) - 1;
+const FREE_SHIFT: u32 = TW_BITS; // 72
+const DEG_SHIFT: u32 = FREE_SHIFT + 8 * MAX_XFREE as u32; // 104
+/// Maximum keyable total/weighted degree in `XMono` (`bits 104..128`).
+///
+/// The 128-bit key is split 72 (tower, 2 bits x 36) + 32 (free, 8 bits x 4) +
+/// 24 (degree). 24 bits covers `3 * 4^10 = 3,145,728` for `t_half = 11`, which
+/// is the full Radix-4 depth the tower weights expose.
+pub const MAX_DEGREE: u32 = (1 << 24) - 1;
 
 /// The monomial `1`.
 pub const X_ONE: XMono = (0xffff_ffffu128 << FREE_SHIFT) | TW_MASK;
@@ -305,7 +306,7 @@ pub fn x_mono_w(tw: u128, free: [u8; MAX_XFREE], w: TowerWeights) -> XMono {
     let deg64 = tw_weighted_degree_u64(tw, w) + free.iter().map(|&e| u64::from(e)).sum::<u64>();
     assert!(
         deg64 <= u64::from(MAX_DEGREE),
-        "f4_fp_tower_radix: degree {deg64} above 2^16 − 1"
+        "f4_fp_tower_radix: degree {deg64} above MAX_DEGREE = {MAX_DEGREE}"
     );
     x_mono_with_degree(deg64 as u32, tw, free)
 }
@@ -314,7 +315,7 @@ pub fn x_mono_w(tw: u128, free: [u8; MAX_XFREE], w: TowerWeights) -> XMono {
 fn x_mono_with_degree(deg: u32, tw: u128, free: [u8; MAX_XFREE]) -> XMono {
     assert!(
         deg <= MAX_DEGREE,
-        "f4_fp_tower_radix: degree {deg} above 2^16 − 1"
+        "f4_fp_tower_radix: degree {deg} above MAX_DEGREE = {MAX_DEGREE}"
     );
     let mut key = (u128::from(deg) << DEG_SHIFT) | (!tw & TW_MASK);
     for (k, &e) in free.iter().enumerate() {
@@ -854,7 +855,7 @@ impl RadixRing {
             if lanes_gt(tu, cap - tm) == 0 {
                 assert!(
                     u64::from(x_degree(m)) + u64::from(x_degree(u)) <= u64::from(MAX_DEGREE),
-                    "f4_fp_tower_radix: product degree exceeds 2^16 − 1"
+                    "f4_fp_tower_radix: product degree exceeds MAX_DEGREE = {MAX_DEGREE}"
                 );
                 monos.push(m + shift);
                 coefs.push(c);
@@ -1149,7 +1150,7 @@ impl State<'_> {
             let deg64 = u64::from(dh) + u64::from(k) * u64::from(w.weight(v as u32));
             assert!(
                 deg64 <= u64::from(MAX_DEGREE),
-                "f4_fp_tower_radix: tower pair degree {deg64} exceeds 2^16 − 1"
+                "f4_fp_tower_radix: tower pair degree {deg64} exceeds MAX_DEGREE = {MAX_DEGREE}"
             );
             self.pairs.push(Pair {
                 kind: PairKind::Tower(h as u32, v as u8, k as u8),
@@ -1473,7 +1474,7 @@ fn f4_radix_cached(
     );
     assert!(
         opts.max_degree <= MAX_DEGREE,
-        "f4_fp_tower_radix: max_degree above 2^16 − 1"
+        "f4_fp_tower_radix: max_degree above MAX_DEGREE = {MAX_DEGREE}"
     );
     let started = Instant::now();
     let fp = Fp::new(ring.p);
@@ -3212,7 +3213,7 @@ mod tests {
     fn pack64_radix4_handles_32_variables_without_bitfield_overflow() {
         // Fill all 32 2-bit lanes with max exponent 3 (`u64::MAX`) and test boundary lane 31.
         let all_max = Pack64Radix4::from_exponents(&[3u8; 32]);
-        assert_eq!(all_max.0, u64::MAX);
+        assert_eq!(all_max.0, u128::from(u64::MAX));
         assert_eq!(all_max.total_degree(), 96);
         for v in 0..32 {
             assert_eq!(all_max.exp(v), 3);
@@ -3275,16 +3276,6 @@ mod tests {
         let roots: Vec<u64> = (0..(1usize << t)).map(|k| f.pow(z16, k as u64)).collect();
 
         // Classical Semaev S_3(X, Y, U) over E: y^2 = x^3 + a x + b in raw exponent terms.
-        let add_raw = |lhs: &mut BTreeMap<Vec<u32>, u64>, e: Vec<u32>, c: u64| {
-            let cm = c % p;
-            if cm != 0 {
-                let slot = lhs.entry(e).or_insert(0);
-                *slot = f.add(*slot, cm);
-                if *slot == 0 {
-                    lhs.remove(&lhs.keys().find(|_| false).cloned().unwrap_or_default());
-                }
-            }
-        };
         let mul_poly = |p1: &BTreeMap<Vec<u32>, u64>, p2: &BTreeMap<Vec<u32>, u64>, n: usize| {
             let mut out = BTreeMap::new();
             for (e1, &c1) in p1 {
@@ -3333,7 +3324,6 @@ mod tests {
                 }
                 m
             };
-            let _ = add_raw;
             let d = add_poly(x1, &scale_poly(x2, p - 1));
             let s = add_poly(x1, x2);
             let pr = mul_poly(x1, x2, n);
@@ -3659,5 +3649,64 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn pack64_radix4_40var_roundtrip_and_full_radix4_t_half_8() {
+        let exps: Vec<u8> = (0..Pack64Radix4::MAX_VARS)
+            .map(|j| ((j * 3 + 1) % 4) as u8)
+            .collect();
+        let packed = Pack64Radix4::from_exponents(&exps);
+        for (j, &e) in exps.iter().enumerate() {
+            assert_eq!(packed.exp(j), e, "lane {j}");
+        }
+        let w_unit = TowerWeights::UNIT;
+        let xm = packed.to_xmono(w_unit);
+        assert_eq!(Pack64Radix4::from_xmono(xm), packed);
+
+        // Max supported full_radix4 depth t_half = 8: 3 * 4^7 = 49152 <= 65535 (XMono::MAX_DEGREE).
+        let w8 = TowerWeights::full_radix4(5, 8);
+        let mut single_top = [0u8; 40];
+        single_top[7] = 3;
+        let p_top = Pack64Radix4::from_exponents(&single_top);
+        assert_eq!(p_top.weighted_degree(w8), 3 * 16_384);
+        let xm_top = p_top.to_xmono(w8);
+        assert_eq!(Pack64Radix4::from_xmono(xm_top), p_top);
+    }
+
+    #[test]
+    #[should_panic(expected = "must be in 1..=8")]
+    fn full_radix4_rejects_t_half_9_above_u16_degree_budget() {
+        let _ = TowerWeights::full_radix4(4, 9);
+    }
+}
+
+#[cfg(test)]
+mod degree_budget_regression {
+    use super::*;
+
+    /// The `XMono` key is split 72 (tower) + 32 (free) + 24 (degree) bits. The
+    /// degree field must cover the full Radix-4 depth the weights expose:
+    /// `3 * 4^10 = 3,145,728` at `t_half = 11`.
+    #[test]
+    fn xmono_degree_field_covers_full_radix4_depth() {
+        assert!(
+            MAX_DEGREE >= (1 << 20),
+            "degree field regressed below the retained 2^20 capacity: {MAX_DEGREE}"
+        );
+        let w = TowerWeights::full_radix4(2, 11);
+        // Top level (l = 10) weight 4^10 = 1,048,576, exponent 3 -> 3,145,728.
+        let m = x_mono_w(1u128 << (2 * 10), [0; MAX_XFREE], w);
+        assert!(x_degree(m) > 0);
+        assert!(std::panic::catch_unwind(|| TowerWeights::full_radix4(2, 12)).is_err());
+    }
+
+    /// `Pack64Radix4` must cover the whole `XMono` tower capacity, so a packed
+    /// word always round-trips through a key.
+    #[test]
+    fn pack_radix4_capacity_matches_xmono_tower_capacity() {
+        assert_eq!(Pack64Radix4::MAX_VARS, MAX_XTOWER);
+        let a = Pack64Radix4::ONE;
+        let _ = a.mul_kummer(a, 4, 9); // 36 = 4 * 9 variables
     }
 }

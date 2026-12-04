@@ -313,7 +313,9 @@ impl TowerWeights {
     pub fn full_radix4(blocks: usize, t_half: usize) -> Self {
         assert!(
             (1..=11).contains(&t_half),
-            "f4_fp_tower: full Radix-4 depth t_half={t_half} must be in 1..=11"
+            "f4_fp_tower: full Radix-4 depth t_half={t_half} must be in 1..=11; \
+             the top weight is 4^(t_half-1) and 3 * 4^10 = 3145728 must fit the \
+             24-bit XMono degree budget"
         );
         let w: Vec<u32> = (0..blocks)
             .flat_map(|_| (0..t_half).map(|l| 1u32 << (2 * l as u32)))

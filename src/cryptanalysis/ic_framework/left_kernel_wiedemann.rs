@@ -147,7 +147,9 @@ impl OnlineLeftKernelSolver {
     pub fn insert(&mut self, row: &TargetRelationRow) -> Option<u64> {
         let mut vec = vec![0u64; self.num_cols];
         for &(col, val) in &row.terms {
-            vec[col] = val % self.r;
+            // A repeated factor slot (`P_0 + P_0`) must ACCUMULATE: overwriting
+            // silently drops the multiplicity and corrupts the recovered log.
+            vec[col] = add_mod(vec[col], val % self.r, self.r);
         }
         let mut acc_a = row.a % self.r;
         let mut acc_b = row.b % self.r;
@@ -237,6 +239,11 @@ pub struct Iterated2CoreLeftKernelSolver {
     num_cols: usize,
     rows: Vec<TargetRelationRow>,
     in_echelon: Vec<bool>,
+    col_inc: Vec<Vec<usize>>,
+    col_core_deg: Vec<usize>,
+    scratch_alive: Vec<bool>,
+    scratch_deg: Vec<usize>,
+    peel_q: VecDeque<usize>,
     echelon: OnlineLeftKernelSolver,
     active_core_rows: usize,
 }
@@ -248,6 +255,11 @@ impl Iterated2CoreLeftKernelSolver {
             num_cols,
             rows: Vec::new(),
             in_echelon: Vec::new(),
+            col_inc: vec![Vec::new(); num_cols],
+            col_core_deg: vec![0usize; num_cols],
+            scratch_alive: Vec::new(),
+            scratch_deg: vec![0usize; num_cols],
+            peel_q: VecDeque::new(),
             echelon: OnlineLeftKernelSolver::new(num_cols, r),
             active_core_rows: 0,
         }
@@ -271,7 +283,20 @@ impl Iterated2CoreLeftKernelSolver {
 
     /// Add one relation row, update the recursive 2-core, and return `Some(log_G(Q))`
     /// as soon as a 2-core left-kernel dependency pins the target logarithm.
-    pub fn add_row(&mut self, row: TargetRelationRow) -> Option<u64> {
+    pub fn add_row(&mut self, mut row: TargetRelationRow) -> Option<u64> {
+        // Normalize repeated factor slots before anything else: `P_0 + P_0` is
+        // coefficient 2, not two occurrences of column 0. Counting raw duplicates
+        // inflates `col_deg`, so a genuine singleton column is never peeled and a
+        // false dependency closes with a corrupted logarithm.
+        if row.terms.len() > 1 {
+            let mut combined: std::collections::BTreeMap<usize, u64> =
+                std::collections::BTreeMap::new();
+            for &(c, v) in &row.terms {
+                let e = combined.entry(c).or_insert(0);
+                *e = add_mod(*e, v % self.r, self.r);
+            }
+            row.terms = combined.into_iter().filter(|&(_, v)| v != 0).collect();
+        }
         if row.terms.is_empty() {
             if row.b != 0 {
                 let inv_b = inv_mod(row.b, self.r)?;
@@ -280,36 +305,67 @@ impl Iterated2CoreLeftKernelSolver {
             }
             return None;
         }
+
+        let ri_new = self.rows.len();
+        let mut has_fresh_singleton = false;
+        let mut touches_only_live_core = true;
+        for &(col, _) in &row.terms {
+            let prev_total = self.col_inc[col].len();
+            let prev_core = self.col_core_deg[col];
+            if prev_total == 0 {
+                has_fresh_singleton = true;
+                touches_only_live_core = false;
+            } else if prev_core == 0 || prev_core != prev_total {
+                touches_only_live_core = false;
+            }
+            self.col_inc[col].push(ri_new);
+        }
         self.rows.push(row);
         self.in_echelon.push(false);
 
+        // Confluence Fast Path 1: if `ri_new` hits a brand-new degree-1 column `c*`,
+        // peeling `(c*, ri_new)` first leaves the exact prior hypergraph H, so by
+        // Church-Rosser confluence of the 2-core, `C(H U {ri_new}) = C(H)` in O(|row|).
+        if has_fresh_singleton {
+            return None;
+        }
+
+        // Confluence Fast Path 2: if every column of `ri_new` already had `core_deg >= 1`
+        // and zero previously peeled incidents, no peeled chain can wake up and `ri_new`
+        // attaches directly to `C(H)` in O(|row|).
+        if touches_only_live_core {
+            for &(col, _) in &self.rows[ri_new].terms {
+                self.col_core_deg[col] += 1;
+            }
+            self.active_core_rows += 1;
+            self.in_echelon[ri_new] = true;
+            return self.echelon.insert(&self.rows[ri_new]);
+        }
+
+        // Chain-wakeup path: `ri_new` raised at least one previously peeled column to
+        // degree >= 2; run peeling over persistent `col_inc` with reusable scratch buffers.
         let m = self.rows.len();
-        let mut alive = vec![true; m];
-        let mut col_deg = vec![0usize; self.num_cols];
-        let mut col_inc: Vec<Vec<usize>> = vec![Vec::new(); self.num_cols];
-        for (ri, r_obj) in self.rows.iter().enumerate() {
-            for &(col, _) in &r_obj.terms {
-                col_deg[col] += 1;
-                col_inc[col].push(ri);
-            }
-        }
-        let mut peel_q = VecDeque::new();
-        for (c, &d) in col_deg.iter().enumerate() {
+        self.scratch_alive.clear();
+        self.scratch_alive.resize(m, true);
+        self.peel_q.clear();
+        for c in 0..self.num_cols {
+            let d = self.col_inc[c].len();
+            self.scratch_deg[c] = d;
             if d == 1 {
-                peel_q.push_back(c);
+                self.peel_q.push_back(c);
             }
         }
-        while let Some(c) = peel_q.pop_front() {
-            if col_deg[c] != 1 {
+        while let Some(c) = self.peel_q.pop_front() {
+            if self.scratch_deg[c] != 1 {
                 continue;
             }
-            for &ri in &col_inc[c] {
-                if alive[ri] {
-                    alive[ri] = false;
+            for &ri in &self.col_inc[c] {
+                if self.scratch_alive[ri] {
+                    self.scratch_alive[ri] = false;
                     for &(nc, _) in &self.rows[ri].terms {
-                        col_deg[nc] -= 1;
-                        if col_deg[nc] == 1 {
-                            peel_q.push_back(nc);
+                        self.scratch_deg[nc] -= 1;
+                        if self.scratch_deg[nc] == 1 {
+                            self.peel_q.push_back(nc);
                         }
                     }
                     break;
@@ -317,9 +373,10 @@ impl Iterated2CoreLeftKernelSolver {
             }
         }
 
+        self.col_core_deg.copy_from_slice(&self.scratch_deg);
         let mut core_cnt = 0usize;
         let mut newly_activated = Vec::new();
-        for (ri, &is_alive) in alive.iter().enumerate() {
+        for (ri, &is_alive) in self.scratch_alive.iter().enumerate() {
             if is_alive {
                 core_cnt += 1;
                 if !self.in_echelon[ri] {
@@ -650,12 +707,20 @@ pub fn solve_coordinate_dlp_on_possibly_rank_deficient_base(
     let mut recovered_lk = None;
 
     for step in 0..max_trials {
+        if recovered_lk.is_some() && rk_full.rank() == b_cols {
+            break;
+        }
         let h1 = mix64(seed ^ (step as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
         let h2 = mix64(seed ^ (step as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9) ^ 0xA5A5);
         let a = 1 + (h1 % (r - 1));
-        // Mix generator-only rows (`b = 0`) and target-interleaved rows (`b != 0`) so both
-        // `rk_full` (which uses `b == 0` rows) and `lk_2core` observe the relation stream.
-        let b = if step % 3 == 0 { 0 } else { 1 + (h2 % (r - 1)) };
+        // Once `lk_2core` has already closed its first target dependency, dedicate all
+        // remaining budget to generator-only (`b = 0`) rows so `rk_full` is never
+        // artificially starved by early termination.
+        let b = if recovered_lk.is_some() || step % 2 == 0 {
+            0
+        } else {
+            1 + (h2 % (r - 1))
+        };
 
         let mut cand = curve.mul(&mut ops, g, a);
         if b != 0 {
@@ -704,7 +769,6 @@ pub fn solve_coordinate_dlp_on_possibly_rank_deficient_base(
                 if let Some(x) = lk_2core.add_row(row) {
                     if curve.mul(&mut ops, g, x) == q {
                         recovered_lk = Some(x);
-                        break;
                     }
                 }
             }
@@ -860,6 +924,170 @@ mod tests {
                 rep_2n.fr_muls,
                 rep_3n.fr_muls
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod repeated_slot_regression {
+    use super::*;
+
+    /// `P_0 + P_0 + P_1` must be stored as coefficient 2 on column 0.
+    /// Before the fix, `insert` overwrote instead of accumulating and the
+    /// 2-core misfired on a genuine singleton, closing with log 26 instead of 37.
+    #[test]
+    fn duplicate_slot_accumulates_and_recovers_exact_log() {
+        let r = 101u64;
+        let x_true = 37u64;
+
+        for raw in [false, true] {
+            let mut solver = Iterated2CoreLeftKernelSolver::new(2, r);
+            let r1 = if raw {
+                TargetRelationRow {
+                    terms: vec![(0, 1), (0, 1), (1, 1)],
+                    a: 14,
+                    b: 1,
+                }
+            } else {
+                TargetRelationRow::normalized(2, r, &[(0, 1), (0, 1), (1, 1)], 14, 1)
+            };
+            assert_eq!(solver.add_row(r1), None);
+            assert_eq!(
+                solver.add_row(TargetRelationRow {
+                    terms: vec![(1, 1)],
+                    a: 29,
+                    b: 0
+                }),
+                None
+            );
+            // Column 0 appears in exactly one live row, so nothing may be peeled yet.
+            assert_eq!(solver.active_2core_rows(), 0);
+            let log = solver
+                .add_row(TargetRelationRow {
+                    terms: vec![(0, 1), (1, 1)],
+                    a: 40,
+                    b: 0,
+                })
+                .expect("dependency must close");
+            assert_eq!(log, x_true, "raw={raw}");
+        }
+    }
+
+    /// The online left-kernel path must also accumulate duplicate slots.
+    #[test]
+    fn online_insert_accumulates_duplicate_slots() {
+        let mut solver = OnlineLeftKernelSolver::new(2, 101);
+        assert_eq!(
+            solver.insert(&TargetRelationRow {
+                terms: vec![(0, 1), (0, 1), (1, 1)],
+                a: 14,
+                b: 1,
+            }),
+            None
+        );
+    }
+
+    #[test]
+    fn incremental_2core_fast_paths_match_naive_batch_peeling() {
+        let r = 65_521u64;
+        let num_cols = 24usize;
+        let mut solver = Iterated2CoreLeftKernelSolver::new(num_cols, r);
+        let mut history: Vec<TargetRelationRow> = Vec::new();
+
+        for step in 0..80u64 {
+            let h = mix64(0x1234_5678 ^ step.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+            let c0 = (h as usize) % num_cols;
+            let c1 = ((h >> 16) as usize) % num_cols;
+            let c2 = ((h >> 32) as usize) % num_cols;
+            let row = TargetRelationRow::normalized(
+                num_cols,
+                r,
+                &[(c0, 1), (c1, 2), (c2, r - 1)],
+                1 + (h % (r - 1)),
+                if step % 3 == 0 { 1 } else { 0 },
+            );
+            if row.terms.is_empty() {
+                continue;
+            }
+            let _ = solver.add_row(row.clone());
+            history.push(row);
+
+            // Naive batch 2-core reference count over `history`:
+            let mut alive = vec![true; history.len()];
+            let mut deg = vec![0usize; num_cols];
+            for r_obj in &history {
+                for &(c, _) in &r_obj.terms {
+                    deg[c] += 1;
+                }
+            }
+            loop {
+                let mut changed = false;
+                for (ri, r_obj) in history.iter().enumerate() {
+                    if alive[ri] && r_obj.terms.iter().any(|&(c, _)| deg[c] <= 1) {
+                        alive[ri] = false;
+                        for &(c, _) in &r_obj.terms {
+                            deg[c] -= 1;
+                        }
+                        changed = true;
+                    }
+                }
+                if !changed {
+                    break;
+                }
+            }
+            let naive_core = alive.iter().filter(|&&x| x).count();
+            assert_eq!(
+                solver.active_2core_rows(),
+                naive_core,
+                "step {step}: incremental 2-core must match naive batch peeling"
+            );
+        }
+    }
+
+    #[test]
+    fn full_rank_base_control_recovers_both_left_and_right_kernel_logs() {
+        let p = 997u64;
+        // Find a prime-order curve using the same deterministic scan as `tests`.
+        let (curve, g, r) = (1..p)
+            .find_map(|b_try| {
+                let c = PrimeCurve { p, a: 1, b: b_try };
+                let mut ord = 1u64;
+                let mut first = None;
+                for x in 0..p {
+                    let rhs = add_mod(add_mod(mul_mod(x, mul_mod(x, x, p), p), x, p), b_try, p);
+                    if rhs == 0 {
+                        ord += 1;
+                    } else if let Some(y) = crate::cryptanalysis::residual_walk::sqrt_mod(rhs, p) {
+                        ord += 2;
+                        if first.is_none() {
+                            first = Some(PrimePoint::affine(x, y.min(p - y)));
+                        }
+                    }
+                }
+                crate::cryptanalysis::residual_walk::is_prime_u64(ord)
+                    .then(|| (c, first.unwrap(), ord))
+            })
+            .unwrap();
+        let mut ops = GroupOps::default();
+        let mut fb = Vec::with_capacity(10);
+        for k in 2..=11u64 {
+            fb.push(curve.mul(&mut ops, g, k));
+        }
+        let q = curve.mul(&mut ops, g, 42);
+        let (rec_lk, full_rk, _) = solve_coordinate_dlp_on_possibly_rank_deficient_base(
+            &curve,
+            g,
+            (q.x, q.y),
+            r,
+            &fb,
+            10, // full-rank reachable_prefix == fb.len()!
+            512,
+            0xBEEF_2026,
+        );
+        assert_eq!(rec_lk, Some(42));
+        let logs = full_rk.expect("un-starved full-rank base must also recover all B column logs");
+        for (idx, &lg) in logs.iter().enumerate() {
+            assert_eq!(lg, (idx as u64) + 2, "column {idx} log");
         }
     }
 }
