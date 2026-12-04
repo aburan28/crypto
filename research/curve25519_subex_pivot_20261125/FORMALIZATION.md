@@ -743,24 +743,24 @@ order, independently parses deterministic `PredicateProgram` bytes for
 constant/not/and/or and the production `LessThanBit`/`IntegerAddBit`
 operations, checks shape, one-bit arithmetic words and one-use port coverage,
 and evaluates every little-endian assignment before recomputing the coordinate
-lift. The six unary source tensors cycle through canonical comparison,
-addition and constant programs for `port = true`; their twelve values alternate
-zero and one by mask and comprise 48 degree-four coordinates. Program-port,
-arithmetic-width, in-range program/value, source-canonicality,
-lifted-coordinate, and source-topology mutations fail. Programs extracted from
-the live encoder match the separate evaluator on every assignment, while the
-comparison and addition relations run through the forced packet-recursion
-control. A joint projection binds the previously checked 463-field packet
-bundle to a 537-field schema-3 retained suffix containing 364 program bytes.
-The 1,003-field Lean importer checks exact lengths, program/table offsets, the
-canonical constant/comparison/addition bytes and results, endpoint permutation,
-source canonicality, and source/lift coordinate equality, then constructs
-`conditionalRetainedTensorData` internally. The specialized child-family
+lift. Schema 4 adds source-semantics tags for predicate programs and the native
+two-port equality relation, including optional pins. The mixed fixture carries
+three unary row programs, one unpinned equality column with exact table
+`[1,0,0,1]`, and one unary column program; its twelve values still comprise 48
+degree-four coordinates. Unknown-kind, equality-shape/program, program-port,
+arithmetic-width, entry-value, source-canonicality, lifted-coordinate, and
+source-topology mutations fail. A joint projection binds the unchanged
+463-field packet bundle to a 422-field schema-4 retained suffix containing 252
+program bytes. The 888-field Lean importer checks exact kinds, arities,
+program/table offsets, predicate/equality results, endpoint ownership, source
+canonicality, and source/lift coordinate equality. Its retained vertex/port
+equivalence groups multiple endpoint incidences by checked table ownership, so
+the equality source is evaluated once on its joint two-port assignment before
+constructing `conditionalRetainedTensorData`. The specialized child-family
 theorem therefore has neither coordinate-adapter nor retained-data premises.
-No trusted tensor equality is introduced. Extending the parser/formal semantics
-to Fourier and product-carry programs, packet/equality source tensors, and
-arbitrary recursive histories remains open, as do history refinement and the
-external contraction theorem.
+Fourier/product-carry programs, packet source tensors, general equality
+compiler refinement and arbitrary recursive histories remain open, as do
+history refinement and the external contraction theorem.
 `[pcc:unverified]`
 
 The scalar half of that link now has a typed native witness. The standalone

@@ -62,21 +62,19 @@ adapter premise. The theorem also no longer takes an arbitrary `oldTerm`:
 for every vertex, a dependent vertex/port equivalence with the complete group
 incidence fiber, and the actual entry tables. The old term is definitionally
 the product of those vertex entries on restricted assignments. For the
-conditional fixture, `retained_tensor_certificate` now serializes the
-canonical `PredicateProgram` bytes for all six unary sources together with
-their tables at creation precision three and coordinate lifts to precision
-five. A separate finite-program parser checks constant/not/and/or plus
-less-than-bit and integer-add-bit operations, one-bit arithmetic word shape,
-exact port coverage and all assignment results. The six live tensors cycle
-through callback-free constant, comparison and addition programs for
-`port = true`, yielding nonconstant tables `[0,1]`; the forced packet-recursion
-control also consumes comparison and addition programs. The 1,003-field joint
-native witness contains the unchanged 463-field packet prefix and a 537-field
-retained suffix including 364 program bytes. `RetainedTensorArtifact.lean`
-checks the exact bytes, offsets and finite program semantics before constructing
-`conditionalRetainedTensorData`, so the specialized theorem has no
-retained-data parameter. Fourier/product-carry operations and arbitrary
-recursive-history import remain open.
+conditional fixture, `retained_tensor_certificate` now serializes explicit
+source kinds plus canonical `PredicateProgram` bytes where applicable. The
+fixture has four unary program sources and one unpinned two-port equality
+source whose complete table is `[1,0,0,1]`; native controls also replay both
+pinned equality variants. The retained vertex/port equivalence groups endpoint
+incidences by their checked source-table owner, so the equality entry consumes
+its joint assignment once. The 888-field joint native witness contains the
+unchanged 463-field packet prefix and a 422-field schema-4 retained suffix with
+252 program bytes. `RetainedTensorArtifact.lean` checks exact kinds, arities,
+bytes, offsets and finite source semantics before constructing
+`conditionalRetainedTensorData`, so the specialized theorem has no retained-data
+parameter. Fourier/product-carry operations, packet sources, general equality
+compiler refinement and arbitrary recursive-history import remain open.
 `[pcc:unverified]`
 
 `lean/PacketTableNativeReplay.lean` now closes the arithmetic sublayer of that

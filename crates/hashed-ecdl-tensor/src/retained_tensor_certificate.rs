@@ -4,9 +4,9 @@
 //! factorization certificate, and concrete source/lifted coordinates.  It
 //! checks exact parent-port order, source-table coverage, creation-precision
 //! canonicality, canonical predicate-program evaluation, and coordinate
-//! lifting into the current ring.  The supported finite predicate programs
-//! are parsed independently from the live native evaluator; no callback is
-//! trusted.
+//! lifting into the current ring.  Predicate programs and native equality
+//! sources are evaluated independently from the live native evaluator; no
+//! callback is trusted.
 
 use crate::child_provenance_certificate::{OldTensorSource, ParentSide};
 use crate::factorization_certificate::{
@@ -22,7 +22,16 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 /// Current retained-entry wire schema.
-pub const SCHEMA: u32 = 3;
+pub const SCHEMA: u32 = 4;
+
+/// A canonical predicate program supplies this table.
+pub const SOURCE_PREDICATE_PROGRAM: u8 = 0;
+/// The two ports must be equal, with no value pin.
+pub const SOURCE_EQUALITY: u8 = 1;
+/// The two ports must both be false.
+pub const SOURCE_EQUALITY_FALSE: u8 = 2;
+/// The two ports must both be true.
+pub const SOURCE_EQUALITY_TRUE: u8 = 3;
 
 /// One complete truth table at its immutable creation precision and after
 /// canonical coordinate lifting to the current precision.
@@ -34,7 +43,10 @@ pub struct EntryTable {
     pub arity: usize,
     /// Precision at which the source tensor is evaluated.
     pub creation_precision: usize,
+    /// Independently replayed source semantics tag.
+    pub source_kind: u8,
     /// Deterministic bytes from the live canonical predicate program.
+    /// Equality sources require this field to be empty.
     pub predicate_program: Vec<u8>,
     /// Source-precision coordinates, in little-endian assignment-mask order.
     pub source_values: Vec<Vec<BigUint>>,
@@ -344,8 +356,9 @@ fn validate_coordinates(
 /// exact coordinate lifting.
 ///
 /// The factorization and packing certificates are rechecked first. Each
-/// source table is then tied to an independently parsed Boolean program; no
-/// unserialized predicate callback participates in acceptance.
+/// source table is then tied to an independently parsed predicate program or
+/// exact two-port equality relation; no unserialized callback participates in
+/// acceptance.
 pub fn verify(
     packing: &PackingCertificate,
     factorization: &FactorizationCertificate,
@@ -422,7 +435,20 @@ pub fn verify(
                 "retained predicate program bytes",
             )
             .map_err(|error| error.to_string())?;
-        let program = IndependentPredicateProgram::parse(&table.predicate_program, arity, meter)?;
+        let program = match table.source_kind {
+            SOURCE_PREDICATE_PROGRAM => Some(IndependentPredicateProgram::parse(
+                &table.predicate_program,
+                arity,
+                meter,
+            )?),
+            SOURCE_EQUALITY | SOURCE_EQUALITY_FALSE | SOURCE_EQUALITY_TRUE => {
+                if arity != 2 || !table.predicate_program.is_empty() {
+                    return Err("retained entry equality source shape".into());
+                }
+                None
+            }
+            _ => return Err("retained entry source kind".into()),
+        };
         program_bytes = program_bytes
             .checked_add(table.predicate_program.len())
             .ok_or_else(|| "retained entry predicate program byte count overflow".to_string())?;
@@ -447,10 +473,16 @@ pub fn verify(
             let ports = (0..arity)
                 .map(|port| mask & (1usize << port) != 0)
                 .collect::<Vec<_>>();
-            let accepted = program.evaluate(&ports)?;
+            let accepted = match table.source_kind {
+                SOURCE_PREDICATE_PROGRAM => program.as_ref().unwrap().evaluate(&ports)?,
+                SOURCE_EQUALITY => ports[0] == ports[1],
+                SOURCE_EQUALITY_FALSE => ports[0] == ports[1] && !ports[0],
+                SOURCE_EQUALITY_TRUE => ports[0] == ports[1] && ports[0],
+                _ => unreachable!(),
+            };
             let expected_source = source_ring.integer(&BigUint::from(u8::from(accepted)));
             if expected_source.coordinates() != source_value {
-                return Err("retained entry predicate program value".into());
+                return Err("retained entry source semantics value".into());
             }
             let lifted = current_ring
                 .lift(&Element(source_value.clone()))
@@ -494,10 +526,11 @@ fn extend_element_limbs(
 
 /// Flatten a verified certificate for the checked formal importer.
 ///
-/// The seventeen-field header is followed by endpoint quadruples, eight fields
+/// The seventeen-field header is followed by endpoint quadruples, nine fields
 /// per table (`side, vertex, arity, creation precision, value count, value
-/// offset, program length, program offset`), canonical program bytes, then
-/// fixed-width source coordinates and fixed-width lifted coordinates.
+/// offset, source kind, program length, program offset`), canonical program
+/// bytes, then fixed-width source coordinates and fixed-width lifted
+/// coordinates.
 pub fn projection(
     packing: &PackingCertificate,
     factorization: &FactorizationCertificate,
@@ -511,7 +544,7 @@ pub fn projection(
         .ok_or_else(|| "retained entry limb count overflow".to_string())?
         / 32;
     let edge_fields = checked_product(&[4, summary.edges], "retained entry edge fields")?;
-    let table_record_width = 8usize;
+    let table_record_width = 9usize;
     let table_fields = checked_product(
         &[table_record_width, summary.tables],
         "retained entry table fields",
@@ -567,6 +600,7 @@ pub fn projection(
             table.creation_precision,
             table.source_values.len(),
             offset,
+            usize::from(table.source_kind),
             table.predicate_program.len(),
             program_offset,
         ]);

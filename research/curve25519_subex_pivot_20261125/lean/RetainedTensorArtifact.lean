@@ -10,9 +10,9 @@ public import RetainedTensorNativeWitness
 
 This module checks the finite projection emitted by the independent native
 retained-entry verifier.  It imports parent endpoint topology, source creation
-precisions, canonical Boolean predicate-program bytes, complete truth tables,
-and their coordinatewise lifts into the current ring.  The conditional fixture
-uses a programmed predicate with no callback.
+precisions, canonical predicate-program or equality-source semantics, complete
+truth tables, and their coordinatewise lifts into the current ring.  The
+conditional fixture uses four programmed predicates and one two-port equality.
 -/
 
 namespace Curve25519RetainedTensorArtifact
@@ -54,8 +54,8 @@ def RetainedTensorArtifact.edgeField
   artifact.edgeFields.getD (4 * edge + field) 0
 
 /-- One retained-table record field.  Fields are side, vertex, arity, creation
-precision, value count, global value offset, program length, and program
-offset. -/
+precision, value count, global value offset, source kind, program length, and
+program offset. -/
 def RetainedTensorArtifact.tableField
     (artifact : RetainedTensorArtifact) (table field : ℕ) : ℕ :=
   artifact.tableFields.getD
@@ -87,11 +87,15 @@ def RetainedTensorArtifact.tableValueOffset
 
 def RetainedTensorArtifact.tableProgramLength
     (artifact : RetainedTensorArtifact) (table : ℕ) : ℕ :=
-  artifact.tableField table 6
+  artifact.tableField table 7
 
 def RetainedTensorArtifact.tableProgramOffset
     (artifact : RetainedTensorArtifact) (table : ℕ) : ℕ :=
-  artifact.tableField table 7
+  artifact.tableField table 8
+
+def RetainedTensorArtifact.tableSourceKind
+    (artifact : RetainedTensorArtifact) (table : ℕ) : ℕ :=
+  artifact.tableField table 6
 
 def RetainedTensorArtifact.tableProgramBytes
     (artifact : RetainedTensorArtifact) (table : ℕ) : List ℕ :=
@@ -136,9 +140,13 @@ def canonicalUnaryIntegerAddOneProgramBytes : List ℕ :=
     canonicalFalseBitWord ++ canonicalPortZeroBitWord ++
     canonicalFalseBitWord ++ [5]
 
+def expectedSourceKind (table : ℕ) : ℕ :=
+  if table = 3 then 1 else 0
+
 def RetainedTensorArtifact.expectedProgramBytes
     (table : ℕ) : List ℕ :=
-  if table % 3 = 0 then canonicalUnaryLessThanOneProgramBytes
+  if table = 3 then []
+  else if table % 3 = 0 then canonicalUnaryLessThanOneProgramBytes
   else if table % 3 = 1 then canonicalUnaryIntegerAddOneProgramBytes
   else canonicalUnaryOneProgramBytes
 
@@ -149,15 +157,18 @@ def integerAddBitResult (left right carry : ℕ) : List ℕ :=
   let sum := left + right + carry
   [sum % 2, sum / 2]
 
-/-- Independent finite semantics of the three exact unary program families
-admitted by this conditional artifact. -/
+/-- Independent finite semantics of the three unary program families and one
+two-port unpinned equality source admitted by this conditional artifact. -/
 def RetainedTensorArtifact.programAccepts
     (artifact : RetainedTensorArtifact) (table mask : ℕ) : Bool :=
-  artifact.tableArity table == 1 &&
+  artifact.tableSourceKind table == expectedSourceKind table &&
     artifact.tableProgramBytes table == expectedProgramBytes table &&
-    if table % 3 = 0 then lessThanBitResult 0 1 0 == mask
-    else if table % 3 = 1 then integerAddBitResult 1 0 0 == [mask, 0]
-    else mask == 1
+    if table = 3 then
+      artifact.tableArity table == 2 && (mask == 0 || mask == 3)
+    else artifact.tableArity table == 1 &&
+      (if table % 3 = 0 then lessThanBitResult 0 1 0 == mask
+       else if table % 3 = 1 then integerAddBitResult 1 0 0 == [mask, 0]
+       else mask == 1)
 
 def RetainedTensorArtifact.expectedSourceCoordinate
     (artifact : RetainedTensorArtifact) (table mask coordinate : ℕ) : ℕ :=
@@ -185,7 +196,7 @@ def RetainedTensorArtifact.liftedCoordinateValue
 and identity of every upward coordinate lift. -/
 def RetainedTensorArtifact.WellFormed
     (artifact : RetainedTensorArtifact) : Prop :=
-  artifact.schema = 3 ∧
+  artifact.schema = 4 ∧
     0 < artifact.degree ∧
     0 < artifact.currentPrecision ∧
     artifact.limbCount = (artifact.currentPrecision + 31) / 32 ∧
@@ -195,7 +206,7 @@ def RetainedTensorArtifact.WellFormed
       artifact.coordinateCount * artifact.limbCount ∧
     artifact.liftedLimbFieldCount = artifact.sourceLimbFieldCount ∧
     artifact.edgeFieldCount = 4 * artifact.edgeCount ∧
-    artifact.tableRecordWidth = 8 ∧
+    artifact.tableRecordWidth = 9 ∧
     artifact.tableFieldCount =
       artifact.tableCount * artifact.tableRecordWidth ∧
     artifact.edgeFields.length = artifact.edgeFieldCount ∧
@@ -232,12 +243,13 @@ def RetainedTensorArtifact.WellFormed
       artifact.tableValueCount table = 2 ^ artifact.tableArity table ∧
       artifact.tableValueOffset table =
         ((List.range table).map artifact.tableValueCount).sum ∧
+      artifact.tableSourceKind table = expectedSourceKind table ∧
       artifact.tableProgramLength table =
         (expectedProgramBytes table).length ∧
       artifact.tableProgramOffset table =
         ((List.range table).map artifact.tableProgramLength).sum ∧
       artifact.tableProgramBytes table = expectedProgramBytes table ∧
-      artifact.tableArity table = 1 ∧
+      artifact.tableArity table = (if table = 3 then 2 else 1) ∧
       artifact.tableArity table =
         (List.range artifact.edgeCount).countP (fun edge =>
           if table < artifact.rowCount then
@@ -269,7 +281,7 @@ def RetainedTensorArtifact.WellFormed
 /-- Executable checker for the direct finite retained-entry contract. -/
 def RetainedTensorArtifact.wellFormed
     (artifact : RetainedTensorArtifact) : Bool :=
-  artifact.schema == 3 &&
+  artifact.schema == 4 &&
     decide (0 < artifact.degree) &&
     decide (0 < artifact.currentPrecision) &&
     artifact.limbCount == (artifact.currentPrecision + 31) / 32 &&
@@ -279,7 +291,7 @@ def RetainedTensorArtifact.wellFormed
       artifact.coordinateCount * artifact.limbCount &&
     artifact.liftedLimbFieldCount == artifact.sourceLimbFieldCount &&
     artifact.edgeFieldCount == 4 * artifact.edgeCount &&
-    artifact.tableRecordWidth == 8 &&
+    artifact.tableRecordWidth == 9 &&
     artifact.tableFieldCount ==
       artifact.tableCount * artifact.tableRecordWidth &&
     artifact.edgeFields.length == artifact.edgeFieldCount &&
@@ -317,12 +329,13 @@ def RetainedTensorArtifact.wellFormed
       artifact.tableValueCount table == 2 ^ artifact.tableArity table &&
       artifact.tableValueOffset table ==
         ((List.range table).map artifact.tableValueCount).sum &&
+      artifact.tableSourceKind table == expectedSourceKind table &&
       artifact.tableProgramLength table ==
         (expectedProgramBytes table).length &&
       artifact.tableProgramOffset table ==
         ((List.range table).map artifact.tableProgramLength).sum &&
       artifact.tableProgramBytes table == expectedProgramBytes table &&
-      artifact.tableArity table == 1 &&
+      artifact.tableArity table == (if table = 3 then 2 else 1) &&
       artifact.tableArity table ==
         (List.range artifact.edgeCount).countP (fun edge =>
           if table < artifact.rowCount then
@@ -446,9 +459,9 @@ theorem parseRetainedTensorDataBundle_valid
       next => simp at hchecked
   next => simp at hparse
 
-/-- The committed joint witness contains 1,003 natural-number fields. -/
+/-- The committed joint witness contains 888 natural-number fields. -/
 theorem conditionalRetainedTensorBundleWitnessNumbers_length :
-    conditionalRetainedTensorBundleWitnessNumbers.length = 1003 := by
+    conditionalRetainedTensorBundleWitnessNumbers.length = 888 := by
   set_option maxRecDepth 10000 in
     decide
 
@@ -469,15 +482,30 @@ theorem conditionalRetainedTensorBundle_valid :
     conditionalRetainedTensorBundle.Valid :=
   parseRetainedTensorDataBundle_valid conditionalRetainedTensorBundle_parsed
 
-/-- Every retained table carries its exact canonical constant, less-than-bit,
-or integer-add-bit unary-one program and the one-port arity independently
-recognized by the formal importer. -/
+/-- Every retained table carries its exact source kind, arity, and canonical
+predicate bytes; table three is the two-port equality source. -/
 theorem conditionalRetainedTensorBundle_programs :
     ∀ table ∈ List.range
         conditionalRetainedTensorBundle.retained.tableCount,
-      conditionalRetainedTensorBundle.retained.tableArity table = 1 ∧
+      conditionalRetainedTensorBundle.retained.tableSourceKind table =
+          expectedSourceKind table ∧
+      conditionalRetainedTensorBundle.retained.tableArity table =
+          (if table = 3 then 2 else 1) ∧
       conditionalRetainedTensorBundle.retained.tableProgramBytes table =
         RetainedTensorArtifact.expectedProgramBytes table := by
+  set_option maxHeartbeats 5000000 in
+    set_option maxRecDepth 100000 in
+      decide
+
+/-- Table three is the exact unpinned two-port equality source with native
+little-endian truth table `[1, 0, 0, 1]`. -/
+theorem conditionalRetainedTensorBundle_equalitySource :
+    conditionalRetainedTensorBundle.retained.tableSourceKind 3 = 1 ∧
+      conditionalRetainedTensorBundle.retained.tableArity 3 = 2 ∧
+      conditionalRetainedTensorBundle.retained.tableProgramBytes 3 = [] ∧
+      (List.range 4).map (fun mask =>
+        conditionalRetainedTensorBundle.retained.sourceCoordinateValue
+          3 mask 0) = [1, 0, 0, 1] := by
   set_option maxHeartbeats 5000000 in
     set_option maxRecDepth 100000 in
       decide
