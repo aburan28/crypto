@@ -13,7 +13,8 @@ import json
 import sys
 from pathlib import Path
 
-from run_panel import AS_LIMIT, CONTROLS, MANIFEST, ORDER, parse_case
+from run_panel import (AS_LIMIT, CONTROLS, MANIFEST, ORDER, parse_case,
+                       producer_source_digest)
 
 
 HERE = Path(__file__).resolve().parent
@@ -97,7 +98,9 @@ def verify_controls(panel: Path, summary: dict) -> None:
                     f"{name}: control output hash mismatch")
         producer = load(prefix.with_suffix(".json"))
         require(producer.get("control_id") == name
-                and producer.get("passed") is True,
+                and producer.get("passed") is True
+                and producer.get("source_sha256") ==
+                summary["producer_source_sha256"],
                 f"{name}: producer control identity/status mismatch")
 
 
@@ -185,7 +188,9 @@ def verify_case(panel: Path, item: dict, producer_hash: str) -> dict:
                 and producer.get("p") == p and producer.get("b") == b
                 and producer.get("target") == {"x": x, "y": y}
                 and producer.get("verdict") == row["verdict"]
-                and producer.get("complete") is row["complete"],
+                and producer.get("complete") is row["complete"]
+                and producer.get("candidate_count") == row["candidate_count"]
+                and producer.get("source_sha256") == producer_source_digest(HERE),
                 f"{fixture_id}: producer cost identity/status mismatch")
     return {"row": row, "item": item, "call": call, "producer": producer}
 
@@ -334,8 +339,11 @@ def analyze(panel: Path) -> dict:
             "panel coordinate manifest/order changed")
     require(summary.get("protocol_sha256") == digest(HERE / "PROTOCOL.md")
             and summary.get("runner_sha256") == digest(HERE / "run_panel.py")
-            and summary.get("analyzer_sha256") == digest(HERE / "analyze_receipts.py"),
-            "protocol/runner/analyzer changed after frozen panel")
+            and summary.get("analyzer_sha256") == digest(HERE / "analyze_receipts.py")
+            and summary.get("producer_source_sha256") == producer_source_digest(HERE)
+            and summary.get("verifier_source_sha256") ==
+            digest(HERE / "verifier" / "verify.rs"),
+            "protocol/native source/runner/analyzer changed after frozen panel")
     verify_controls(panel, summary)
     checks = verify_checks(panel, summary)
     listed = summary.get("cases")

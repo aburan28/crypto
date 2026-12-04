@@ -57,6 +57,14 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def producer_source_digest(here: Path) -> str:
+    hasher = hashlib.sha256()
+    hasher.update((here / "producer" / "src" / "main.rs").read_bytes())
+    hasher.update(b"\0")
+    hasher.update((here / "producer" / "Cargo.toml").read_bytes())
+    return hasher.hexdigest()
+
+
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -258,7 +266,10 @@ def run_control(producer: Path, name: str, output: Path) -> dict:
     tsv = prefix.with_suffix(".tsv")
     passed = (call["returncode"] == 0 and not call["timed_out"]
               and record is not None and record.get("control_id") == name
-              and record.get("passed") is True and tsv.is_file())
+              and record.get("passed") is True
+              and record.get("source_sha256") ==
+              producer_source_digest(Path(__file__).resolve().parent)
+              and tsv.is_file())
     return {
         "name": name, "passed": passed, "call": call,
         "producer_json_sha256": digest(prefix.with_suffix(".json")) if record else None,
@@ -290,7 +301,10 @@ def run_case(producer: Path, fixture_id: str, output: Path, construction_only: b
     elif (record.get("fixture_id") != fixture_id or record.get("p") != p
           or record.get("b") != b or record.get("target") != {"x": x, "y": y}
           or record.get("verdict") != row["verdict"]
-          or record.get("complete") is not row["complete"]):
+          or record.get("complete") is not row["complete"]
+          or record.get("candidate_count") != row["candidate_count"]
+          or record.get("source_sha256") !=
+          producer_source_digest(Path(__file__).resolve().parent)):
         reason = "producer_json_identity_or_status_mismatch"
     elif construction_only and row["verdict"] != "construction_only":
         reason = "unverified_b16_search_attempt"
@@ -438,6 +452,8 @@ def main() -> int:
         "protocol_sha256": digest(here / "PROTOCOL.md"),
         "runner_sha256": digest(here / "run_panel.py"),
         "analyzer_sha256": digest(here / "analyze_receipts.py"),
+        "producer_source_sha256": producer_source_digest(here),
+        "verifier_source_sha256": digest(here / "verifier" / "verify.rs"),
         "producer_binary": str(producer), "producer_binary_sha256": digest(producer),
         "verifier_binary": str(verifier), "verifier_binary_sha256": digest(verifier),
         "host": host_info(), "manifest_order": list(ORDER),

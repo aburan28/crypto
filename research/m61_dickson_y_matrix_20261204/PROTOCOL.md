@@ -261,6 +261,17 @@ map `−K/L` where defined, checks equality to the Dickson x map,
 reconstructs four curve points and their sum. Give every geometric and
 algebraic rejection a reason.
 
+For complete witness extraction from a split quartic, the native arm
+tries deterministic shifts `c=0..min(p,64)−1` on each nontrivial factor:
+first `gcd(F,y+c)`, then
+`gcd(F,(y+c)^((p−1)/2)−1)` and recursive splitting. If those shifts
+do not split it, scan `y=0..p−1` exhaustively and charge every test.
+Record split attempts and fallback tests separately. This fixed stream
+has no uniform-shift expected-time guarantee, and the complete
+implementation has an `O(p)` worst-case witness path. A future
+independently seeded uniform-shift arm would be a separate attempt,
+with its own seed manifest and cap/censor accounting.
+
 The search arm uses a **lifted straight-line Dickson circuit** rather
 than expanding `D_B(y²−40) mod H` into three-parameter polynomials.
 Represent each four-coefficient quotient state separately, introduce
