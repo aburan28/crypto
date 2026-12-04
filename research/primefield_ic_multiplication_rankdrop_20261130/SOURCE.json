@@ -1,0 +1,79 @@
+{
+  "protocol_id": "PRIMEFIELD-IC-MULTIPLICATION-RANKDROP-QUOTIENT-016",
+  "status": "source-refrozen-after-nonqualifying-partial-split-defect",
+  "protocol_freeze_commit": "f2f9a010d9",
+  "initial_source_freeze_commit": "5a5d2dd36c",
+  "refreeze_commit": "commit containing this manifest",
+  "files": {
+    "research/primefield_ic_multiplication_rankdrop_20261130/PROTOCOL.md": "f281b97f62380aaa60ed69d85198dbc2f2b8bee7ad65bc978194bdf7f6660bbd",
+    "research/primefield_ic_multiplication_rankdrop_20261130/SEEDS.json": "61360dfa02702fd9252775b0933ca5b1805791850d43c91756ec07b80f555360",
+    "research/primefield_ic_multiplication_rankdrop_20261130/rankdrop_quotient.py": "0caf0eef505c666ff1fcde2a99998d814a6eeed11b0e9018907b0fa19021970b",
+    "research/primefield_ic_multiplication_rankdrop_20261130/verify_result.py": "e055a7801dd7d2c161175ea9cf8cc0e49aa98bb6826617e712cd982c0ec09454",
+    "research/primefield_ic_multiplication_rankdrop_20261130/remainder_cell.py": "94f68fbd4795c14481b5474412f6192c9a250d919432ef201e3fbe7db047afb6",
+    "research/primefield_ic_multiplication_rankdrop_20261130/aggregate.py": "33ba72d6cdc6f7cfb468a63d91013ade65bb193fd1c7ef290c7a53a2fe28adec",
+    "research/primefield_ic_multiplication_rankdrop_20261130/verify_panel.py": "66ac2e79d9c5eb1eeaeab13cbce2947c1b8c3d7caedcbcfffdea9516cab910d8",
+    "research/primefield_ic_multiplication_rankdrop_20261130/MultiplicationRankDrop.lean": "1f284242720025297bfe073702618ae12b745573ad6ea822afe401be77918f13",
+    "research/primefield_ic_multiplication_rankdrop_20261130/run.sh": "02d21b0c4dd2125ae44a3a7521a567e9c826bad85840bcca6008b4e873815cbc",
+    "research/primefield_ic_elliptic_normal_remainder_ideal_20261130/remainder_solver.py": "fb19e318d5385a6e3fc272b18c216f467535c1d33e86258b00d262ff39ae1639",
+    "research/primefield_ic_elliptic_normal_secant_20261130/verify.py": "8c80285379b03891ed6dbc08aad837b554e8cfc12ce282af83f30561fb101aaf",
+    "research/primefield_ic_elliptic_normal_cremona_pair_code_20261130/EVIDENCE.json": "6a7c84848471ac09441823bfd6ffee2ff8fa713719dd41180ad879184a5c6fbb"
+  },
+  "repair": {
+    "reason": "The initial producer incorrectly required every n-th root to have a split rational curve fiber. The frozen p=31,n=10 cell has ten roots of unity but only nine split rational fibers.",
+    "scope": "Replace the x^n-1 multiplication algebra by the exact rational factor-base algebra modulo g_FB, size every matrix as 2*deg(g_FB), retain q_F | x^n-1 unchanged, add matrix custody, and make pre-repair schema-v1 output ineligible for qualification.",
+    "qualified_output_before_refreeze": false,
+    "failed_trial": {
+      "cell": "p31-n10-fresh",
+      "exit_status": 1,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "a08a5d475301d1d052d8667383afdbd9ec54488187d66037e0e0d8c2a2e2fca9",
+      "exit_file_sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "failure": "Failure: split factor base"
+    },
+    "source_validation": {
+      "cell": "p31-n10-fresh",
+      "base_points": 18,
+      "base_x": 9,
+      "matrix_dimension": 18,
+      "factor_base_modulus": [15, 8, 27, 2, 30, 16, 23, 4, 29, 1],
+      "nullity_bridge": true
+    }
+  },
+  "retained_nonqualifying_artifacts": {
+    "development/p31-n10-fresh.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "development/p31-n10-fresh.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "development/p31-n10-fresh.stderr": "a08a5d475301d1d052d8667383afdbd9ec54488187d66037e0e0d8c2a2e2fca9",
+    "development/p31-n5-fresh-attempt0.exit": "743c7850cccfba5e53a9002663ec1ddd1079315a98bdbfdde10e6044f56abefe",
+    "development/p31-n5-fresh-attempt0.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "development/p31-n5-fresh-attempt0.stderr": "3e737f6a9117cec194b02103b357f8668fae9adb86a8a8cd0bf25efab8948548",
+    "development/p31-n5-fresh.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "development/p31-n5-fresh.json": "88a5bdbaefb535162ddbe42a911a3bc51bb88b3c63b6a6f13350fc93faa6ec5f",
+    "development/p31-n5-fresh.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "development/p31-n5-fresh.verification.json": "90dfda34c4a80ea0a2850a47e9258ea5e95fd1bb601ae25232dfeb922187147c",
+    "development/p31-n5-planted.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "development/p31-n5-planted.json": "31d8ed65505f666ccf6471baa1eae9127ec78952b00f7de5cfb1e29aaa16df67",
+    "development/p31-n5-planted.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "development/p31-n5-planted.verification.json": "df81f04a85456ab9eb72889d4d546baf351df316ad404d25105048bfd920e649",
+    "development/remainder-p31-n5-fresh.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "development/remainder-p31-n5-fresh.json": "d4284547b1b8c75836f15c58959c981d8ee741b6c81483b3423000a2aa5ca46b",
+    "development/remainder-p31-n5-fresh.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "development/remainder-p31-n5-planted.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "development/remainder-p31-n5-planted.json": "ebb85d27939c7b925e60f1278ce330692b546f2ad7d0cf8a6c93932a3f0ee3e3",
+    "development/remainder-p31-n5-planted.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "lean": {
+    "version": "4.34.1",
+    "compiler_commit": "5045d0056413266e57c625dcd7c365b10e377c52",
+    "mathlib_commit": "d13f23b723b8a846827a245b89c10fc7d3f11612",
+    "compile": "pass",
+    "sorry_or_admit": false
+  },
+  "selftests": {
+    "producer": "pass",
+    "independent_verifier": "pass",
+    "python_syntax": "pass",
+    "run_shell_syntax": "pass"
+  },
+  "qualified_output_exists_at_freeze": false,
+  "qualified_output_exists_at_refreeze": false
+}

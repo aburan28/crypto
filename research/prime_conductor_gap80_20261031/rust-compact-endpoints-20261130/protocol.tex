@@ -1,0 +1,27 @@
+\documentclass[10pt]{article}\usepackage[margin=.55in]{geometry}\usepackage{amsmath,amssymb,tikz,hyperref,booktabs}\usetikzlibrary{positioning,arrows.meta}
+\begin{document}\sloppy
+\begin{center}{\large\bfseries Matched compact-projection endpoint experiment}\\[4pt]
+Frozen source/protocol; not executed\\2026-11-30\end{center}
+\noindent\textbf{Question.} Measure both endpoints of the actual80-bit prime-parameter construction on32 synthetic coordinate-only targets, with all compact projection/lift costs visible. Keep the original80-bit certified conductor-crossing requirement separate. The compact normalization/dual/End argument is typed in the predecessor protocol; conventional compact-domain Weierstrass coefficients remain uncomputed.
+\begin{center}\begin{tikzpicture}[>=Stealth,node distance=8mm and10mm,every node/.style={draw,rounded corners,align=center,font=\small}]
+\node(e){E, original generatorG\\target[k]G};\node(c)[right=of e]{CompactC generatorH\\compact coordinates only};
+\node(r)[below=of c]{E, generatorPi(H)=[ell]G\\target[k][ell]G};
+\draw[->](e)--node[above,draw=none]{dual}(c);\draw[->](c)--node[right,draw=none]{Pi}(r);
+\end{tikzpicture}\end{center}
+\noindent\textbf{Representation.} Compact finite coordinates obey the qualified auxiliary/root/norm equations, with a separate strict origin. Pi returns(dX,d squared C) onE. The compact arm performs its core group arithmetic onE through this explicit projection; it is not independent native compact Weierstrass arithmetic. Object identities remain distinct while the arithmetic-source identity isE. The third arm receives exactly the same projected points, generator, seed and solver.
+\begin{center}\begin{tabular}{ll}\toprule
+Frozen workload&Setting\\\midrule
+Prime parameter / field / subgroup&80 /161 /32 bits\\
+Targets / rounds&32 /1 warmup plus6 measured\\
+Methods&negation rho, BSGS, bounded signed-two-sum IC\\
+IC base / trial cap&32 /10,000\\
+Scalar values&1,2,3,17,65,537,1,073,741,823,q-1\\
+Scalar calls per target/value/round/model&64\\
+Method/model order&rotated; identical seed for paired targets\\
+A/A&two identical originalE calls per method/round\\\bottomrule\end{tabular}\end{center}
+\paragraph{Cold accounting.} Each solver call constructs its class/backend, validates generator/target membership and q-subgroup, performs the full core solver and verifies recovery. Compact calls also build their Miller context, validate root/norm, project both inputs and reproduce recovered compact coordinates with a canonical lift. Setup, core, recovery and whole cold wall diagnostics are retained. The legacy result.wall\_ns is the core interval; endpoint\_costs.cold\_total\_wall\_ns is the whole cold interval. Residual administrative work is included in that total, not forced into a fabricated exclusive phase sum. IC's complete five-phase performance admission is not established.
+\paragraph{Scalar accounting.} Setup is once per explicitly labeled64-call batch. Every compact repetition executes its own direct canonical lift of the multiplication result, including checks; no one-lift amortization. Record64 actual lift evaluations, group/field core counters, map setup/validation/lift counters and whole batch wall. Counter families overlap and BigUint work is unpriced; no full-bit-cost inference. Teardown, output serialization, input-file read, synthetic fixture creation and external replay are outside reported cold intervals.
+\paragraph{Controls and acceptance.} The new binary must pass the full predecessor65-context point control and five malformed cases,3040 wide-scalar products with truncation negatives, and all40 nonzero finite q41 targets for each solver. Each compact/control core must agree exactly after clock removal, for every method and scalar batch. Preserve IC failures, all relation/rank witnesses and null recoveries. Independent GP checks known answers, all recoveries/scalars/relations and compact roots/norm/projection outputs. Changed points/malformed inputs must be rejected; any failed predicate invalidates that trial, retaining raw/partial outputs before a versioned correction.
+\paragraph{Execution and custody.} Build300s/4GiB; point/wide/finite native qualification300s each; independent checks120s; endpoint native1800s; endpoint/compact GP180s each. No overlap; fresh exclusive directories; exact remote/source/binary/input pins; all statuses/UTC/environment/errors retained. L0 clock diagnostics only: no high-fidelity wall admission, fastest/world-record, scaling or solver-speedup claim. Whole deterministic archives use the existing owner-authorized task-scoped Git fallback; no localS3upload claim.
+\paragraph{Sources.} Qualified compact-point23567299 and wide1e65e0ef sources/certificates, unchangedf13 Mont4/solver bodies, completed44-bit endpoint evidence and previously read Miller/Kummer/duality/ordinary-order references linked in predecessor README. KB tools/wrapper unavailable as recorded in session log. No novelty/formal-proof claim. [pcc:unverified]
+\end{document}

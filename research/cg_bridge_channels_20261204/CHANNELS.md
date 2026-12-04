@@ -1,0 +1,120 @@
+# The non-generic channel census
+
+The bridge lead's question (LEAD-STR-class-group-ecdlp-bridge): an
+explicit computable bridge from CM/class-group structure to a
+sub-√N ECDLP on a prime-order instance, or a proof that none exists.
+The machine-checked simulator bounds the counted-moves curve-aware
+generic model end-to-end; THEORY.md's escape criterion says a bridge
+must be a **non-linear interaction of D-carriers**. This census
+enumerates the channels, each with status, evidence, and the
+discriminating experiment. `[pcc:unverified]`
+
+| # | Channel | Class (THEORY.md §4) | Status |
+|---|---|---|---|
+| C1 | richer move sets (ray-class levels, conductor-n, level structures) | 1 (linear) / 3 (escape branch) | open — label action unmeasured |
+| C2 | bilinear pairings (Weil/Tate/Frey–Rück) | 2 | **measured dead** (this round, 5 instances) |
+| C3 | point-to-class encodings | 3 | **open — the main target** |
+| C4 | self-pairing-type invariants | 3 | open — unexamined at toy scale |
+| C5 | vectorization oracle as a charged primitive | 1 | priced, inert without C3 |
+| C6 | model-vs-reality cost gap | accounting | conservative direction, recorded |
+
+## C1 — richer move sets
+
+The machine-checked lemmas are stated over an abstract spec
+(`SimulatorGame.Spec`): the proofs constrain only the LAWS (group
+operations add labels; moves scale them by public scalars), not which
+moves exist. A ray-class-level move, a conductor-n structure, or any new
+move family stays inside the bound **iff its induced action on the
+formal label pair `(a, b)` is linear** (scalar scaling), the shape every
+layer of the proof consumes.
+
+- *Discriminator*: compute the label action of a ray-class-level move at
+  toy scale. Linear action ⇒ bounded, channel closed for that move type.
+  A non-linear action (e.g. one mixing the label pairs of two handles)
+  is an escape candidate and moves to class 3.
+- *Evidence so far*: the simulator lane's real-class toys measured
+  ordinary horizontal isogeny moves — all linear (per-edge scalars μ_e,
+  invariant 600/600, `research/p192_cg_simulator_20261204/` §6).
+
+## C2 — bilinear pairings (measured this round)
+
+The canonical escape (THEORY.md §3): `e(P,Q) = e(G,G)^{v₁v₂}` multiplies
+two D-linear forms into a D-quadratic one. All classical bilinear
+channels transfer to `F_{p^k}^×`; the channel's price is the DLP in the
+transfer field, which is cheaper than ρ on `r` only when `p^k` is small
+relative to `r`. Measured (`pairing_price.sage`, frozen in
+PAIRING_PRICE_RESULTS.json):
+
+| instance | p | r | trace | k | bits(p^k) | ρ price (bits(r)/2) | verdict |
+|---|---|---|---|---|---|---|---|
+| toy1 class | 61 | 61 | **1 (anomalous)** | degenerate | — | 3.0 | Smart-trivial; pairings degenerate (r \| p) — toy measures the model, not security |
+| toy2 class | 149 | 151 | −1 (special) | 30 | 216.6 | 3.95 | dead |
+| toy3 class | 383 | 353 | 31 | 176 | 1510.3 | 4.2 | dead |
+| toy4 class | 907 | 967 | −59 | 966 | 9490.9 | 4.98 | dead |
+| generic61 | 2^61−1 | ~2^61 | 4.2·10^8 | **r−1 (maximal)** | 1.4·10^20 | 15.5 | dead |
+
+- generic61 is a pinned, seeded, prime-order, generic-trace instance —
+  a P-192-like instance in miniature — and its embedding degree is
+  **exactly r−1**: the pairing transfer lands in a field of ~10^20 bits.
+- Lab record at a real standard curve: the K-163 transfer audit
+  (`research/transfer_audit_20261011/`) measured MOV + Frey–Rück at
+  **+243.9 bits over matched rho**.
+- Honest limit: this is not a proof for any specific unnamed curve; for
+  prime-order random instances `k ~ r` generically, and the measurement
+  + the K-163 record + the generic argument close the channel at every
+  instance this lab has measured. **Status: measured dead.**
+
+## C3 — point-to-class encodings (the main target)
+
+A bridge in the true sense: a map that constructs, from the challenge
+points `(G, [d]G)` and public class data, a **class-side instance**
+(a curve with level data, a ray-class element, an ideal-class target)
+whose vectorization solution reveals `d`. Framing: the challenge point
+lives in a `Z/N`-torsor (scalar multiples of G); class-side data lives
+in `Cl(O)`-torsors; an encoding that turns `d` into class data is an
+**equivariant map** between them. Lane 1's machinery — the
+descent-consistency obstruction that closed the F_21/P-192 selector
+gate (`research/p192_ray_nongalois_20261203/`, REPORT.md) — is exactly
+the screening tool for such maps on the selector side; the open
+question is whether conductor-n / ray-class levels admit new
+equivariant maps.
+
+- *Discriminator*: any candidate encoding, run at toy scale against the
+  equivariance and descent-consistency checks; a surviving candidate
+  then needs its charged cost measured against √N.
+- *Status*: **open — this is where a bridge would have to come from.**
+
+## C4 — self-pairing-type invariants
+
+Curves in a CM class may carry pairing-type invariants beyond the
+F_{p^k}-valued ones (the lead records CHM-style self-pairings as a
+candidate carrier). If such an invariant is computable for ordinary CM
+classes and its value depends on the challenge points non-linearly, it
+is a class-3 escape with a target group other than F_{p^k}^×.
+
+- *Discriminator, in order*: (1) does an ordinary-CM analogue exist and
+  compute at toy scale? (2) is its value D-dependent? (3) is the
+  D-dependence linear (⇒ bounded) or not (⇒ escape candidate)?
+- *Status*: open, unexamined — the first two questions are cheap toy
+  experiments; nothing has been measured.
+
+## C5 — the vectorization oracle, charged
+
+Inside the model, a vectorization oracle's output is a crater position
+(class data) — D-free by Lemma A's world. Charged at one call, it is
+inert: it can only help an adversary through a C3 encoding that makes
+its instance D-carrying. Price recorded; channel inert without C3.
+
+## C6 — the model-vs-reality cost gap
+
+The model charges one unit per class move; a real crater walk of length
+L costs ~L isogeny computations (polylog each) plus the coordinate
+work. The model **undercharges** the adversary, so the bound is
+conservative: a real bridge, charged honestly, is weaker than the
+modelled one. Also recorded here: the toy disclosure — the lane's
+toy set includes an anomalous curve (p = 61, trace 1) and a
+special-trace curve (p = 149, trace −1), flagged in this round's
+frozen results; toys measure the model's label algebra, not instance
+security.
+
+[pcc:unverified]

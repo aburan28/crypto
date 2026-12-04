@@ -67,19 +67,32 @@ pub mod binary_subtract;
 pub mod cm_orbit;
 pub mod explicit_base;
 pub mod fiber;
+pub mod genroot;
 pub mod hashed;
+pub mod indexed_resultant;
 pub mod large_prime;
+pub mod left_kernel_wiedemann;
 pub mod linalg;
 pub mod linalg_mixed;
+pub mod parity_guard;
+pub mod pkm_mixed;
 pub mod pkm_semaev;
 pub mod planner;
 pub mod plugins;
+pub mod prime_abscissa_known;
 pub mod prime_tower;
+pub mod prime_tower_wide;
 pub mod recursive_adapter;
 pub mod registry;
 pub mod residual;
 pub mod rootfind;
+pub mod rootfind_floor;
 pub mod rootfind_gpu;
+pub mod rootfind_kmitm;
+#[cfg(target_arch = "x86_64")]
+mod rootfind_kmitm_avx2;
+mod rootfind_kmitm_ifma;
+pub mod semaev_projection_oracle;
 pub mod shared_rank;
 pub mod solver_units;
 pub mod solvers;
@@ -93,9 +106,9 @@ use std::time::Instant;
 use serde::Serialize;
 
 use crate::cryptanalysis::ic_boundary::{
-    collect_and_solve_relations_touching_ladder, price_phase, Calibration, CompletionRule,
-    CountedGroup, FactorBase, GroupOps, KnownLogSolver, PhaseCost, PipelineOutcome, Relation,
-    RelationSolver, RestartPool, TargetSource,
+    collect_and_solve_relations_touching_check_batched, price_phase, Calibration, CompletionRule,
+    CountedGroup, FactorBase, GroupOps, KnownLogSolver, OracleCounters, PhaseCost, PipelineOutcome,
+    RecoveryCheck, Relation, RelationSolver, RestartPool, TargetSource,
 };
 use crate::cryptanalysis::ic_framework::residual as residual_mod;
 use crate::cryptanalysis::ic_measurement as measurement;
@@ -546,6 +559,56 @@ pub fn run_pipeline_public<G: CountedGroup>(
     .map(|(report, _)| report)
 }
 
+fn target_source(targets: Targets) -> TargetSource {
+    match targets {
+        Targets::Random => TargetSource::Random,
+        Targets::Stride => TargetSource::Stride,
+        Targets::StrideRenew => TargetSource::StrideRenew,
+        Targets::StrideGenerator => TargetSource::StrideGenerator,
+        Targets::StrideRenewDeferredGuard => TargetSource::StrideRenewDeferredGuard,
+        Targets::StrideRenewJoint => TargetSource::StrideRenewJoint,
+        Targets::Walk
+        | Targets::Residual
+        | Targets::ResidualFused
+        | Targets::ResidualFusedDp
+        | Targets::ResidualFusedEq
+        | Targets::ResidualFusedEqChain => TargetSource::Walk,
+        Targets::WalkPrimeFast => TargetSource::WalkPrimeFast,
+        Targets::WalkPrimeSerial4 => TargetSource::WalkPrimeLanes {
+            lanes: 4,
+            batched: false,
+        },
+        Targets::WalkPrimeSerial8 => TargetSource::WalkPrimeLanes {
+            lanes: 8,
+            batched: false,
+        },
+        Targets::WalkPrimeSerial16 => TargetSource::WalkPrimeLanes {
+            lanes: 16,
+            batched: false,
+        },
+        Targets::WalkPrimeBatch4 => TargetSource::WalkPrimeLanes {
+            lanes: 4,
+            batched: true,
+        },
+        Targets::WalkPrimeBatch8 => TargetSource::WalkPrimeLanes {
+            lanes: 8,
+            batched: true,
+        },
+        Targets::WalkPrimeBatch16 => TargetSource::WalkPrimeLanes {
+            lanes: 16,
+            batched: true,
+        },
+        Targets::WalkPrimeBatch256 => TargetSource::WalkPrimeLanes {
+            lanes: 256,
+            batched: true,
+        },
+        Targets::WalkPrimeBatch1024 => TargetSource::WalkPrimeLanes {
+            lanes: 1024,
+            batched: true,
+        },
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn run_pipeline_inner<G: CountedGroup>(
     ctx: &InstanceCtx<G>,
@@ -558,6 +621,35 @@ fn run_pipeline_inner<G: CountedGroup>(
     mut progress: Option<&mut dyn FnMut(PipelineEvent<'_, G::Elt>)>,
     matrix_factory: Option<&dyn RelationSolverFactory>,
 ) -> Result<(RunReport, FactorBase<G::Elt>), String> {
+    // Input hardening from f73b2edcc7, lost in a 2026-11-16 merge: reject a
+    // degenerate subgroup order before any work.
+    if ctx.r < 2 || ctx.cofactor.is_multiple_of(ctx.r) {
+        return Err("pipeline requires r >= 2 and a cofactor nonzero modulo r".into());
+    }
+    let source = target_source(spec.targets);
+    if matches!(spec.targets, Targets::WalkPrimeFast) && ctx.group.native_walk_adder().is_none() {
+        return Err("walk-prime-fast requires a prime curve with p < 2^62".into());
+    }
+    if matches!(source, TargetSource::WalkPrimeLanes { .. })
+        && !ctx.group.supports_native_lane_walk()
+    {
+        return Err("walk-prime-serial/batch requires a prime curve with p < 2^62".into());
+    }
+    let oracle_batch_width = oracle.preferred_batch_size();
+    if oracle_batch_width > 1 {
+        if !matches!(source, TargetSource::WalkPrimeLanes { .. }) {
+            return Err(format!(
+                "{} requires a walk-prime-serial/batch target source",
+                oracle.name()
+            ));
+        }
+        if progress.is_some() {
+            return Err(format!(
+                "{} does not support the scalar per-query progress observer",
+                oracle.name()
+            ));
+        }
+    }
     let started = Instant::now();
 
     // ── Stage 1: the factor base ───────────────────────────────────
@@ -574,6 +666,33 @@ fn run_pipeline_inner<G: CountedGroup>(
     }
     let fb_started = Instant::now();
     let fb = base_builder.build(ctx, &spec.factor_base_params, &mut fb_ops)?;
+    // Plug-in output check from f73b2edcc7 (lost in the same merge): every
+    // index a factor-base plug-in returns must point inside its own tables.
+    if fb.points.len() != fb.col_of.len()
+        || fb.points.len() != fb.coef_of.len()
+        || fb.points.len() != fb.neg_index.len()
+        || fb.col_of.iter().any(|&column| column >= fb.columns)
+        || fb.neg_index.iter().any(|&index| index >= fb.points.len())
+        || fb
+            .point_index
+            .values()
+            .any(|&index| index >= fb.points.len())
+        || fb
+            .x_index
+            .values()
+            .flatten()
+            .any(|&index| index >= fb.points.len())
+    {
+        return Err("factor-base plug-in returned inconsistent point/column indexes".into());
+    }
+    // A base without its hash index (`lean_layout`) can be read only by the
+    // oracle that names base points by orbit-layout index.
+    if fb.index_elided() && oracle.name() != "mitm-frobenius-layout-counted" {
+        return Err(format!(
+            "a base without its index (lean_layout) needs mitm-frobenius-layout-counted, not {}",
+            oracle.name()
+        ));
+    }
     let archive_import = base_builder.name() == "archive";
     if archive_import
         && matches!(oracle.name(), "mitm-frobenius" | "mitm-frobenius-counted")
@@ -607,6 +726,14 @@ fn run_pipeline_inner<G: CountedGroup>(
         )
     {
         return Err("rank audit requires an incremental Gaussian solver".into());
+    }
+    // Coset-parity admission check (the K1 odd-m parity trap): an oracle
+    // whose relations are exactly m unit summands cannot reach a target
+    // in 2E from a single-class base when m times that class is odd.
+    // Cheap (one trace per base point, stops at a second class), outside
+    // the counted ledger, and only for oracles that opt in.
+    if let Some(m) = oracle.exact_unit_summands(&spec.oracle_params) {
+        parity_guard::check_coset_parity(ctx, &fb, m, base_builder.name(), oracle.name())?;
     }
     let mut fb_cost = fb.cost.clone();
     fb_cost.group_ops.merge(fb_ops);
@@ -746,60 +873,6 @@ fn run_pipeline_inner<G: CountedGroup>(
         }
     }
     let setup_seed_ns = seed_start.elapsed().as_nanos() as u64;
-    let source = match spec.targets {
-        Targets::Random => TargetSource::Random,
-        Targets::Stride => TargetSource::Stride,
-        Targets::StrideRenew => TargetSource::StrideRenew,
-        Targets::StrideGenerator => TargetSource::StrideGenerator,
-        Targets::StrideRenewDeferredGuard => TargetSource::StrideRenewDeferredGuard,
-        Targets::Walk
-        | Targets::Residual
-        | Targets::ResidualFused
-        | Targets::ResidualFusedDp
-        | Targets::ResidualFusedEq
-        | Targets::ResidualFusedEqChain => TargetSource::Walk,
-        Targets::WalkPrimeFast => TargetSource::WalkPrimeFast,
-        Targets::WalkPrimeSerial4 => TargetSource::WalkPrimeLanes {
-            lanes: 4,
-            batched: false,
-        },
-        Targets::WalkPrimeSerial8 => TargetSource::WalkPrimeLanes {
-            lanes: 8,
-            batched: false,
-        },
-        Targets::WalkPrimeSerial16 => TargetSource::WalkPrimeLanes {
-            lanes: 16,
-            batched: false,
-        },
-        Targets::WalkPrimeBatch4 => TargetSource::WalkPrimeLanes {
-            lanes: 4,
-            batched: true,
-        },
-        Targets::WalkPrimeBatch8 => TargetSource::WalkPrimeLanes {
-            lanes: 8,
-            batched: true,
-        },
-        Targets::WalkPrimeBatch16 => TargetSource::WalkPrimeLanes {
-            lanes: 16,
-            batched: true,
-        },
-        Targets::WalkPrimeBatch256 => TargetSource::WalkPrimeLanes {
-            lanes: 256,
-            batched: true,
-        },
-        Targets::WalkPrimeBatch1024 => TargetSource::WalkPrimeLanes {
-            lanes: 1024,
-            batched: true,
-        },
-    };
-    if matches!(spec.targets, Targets::WalkPrimeFast) && ctx.group.native_walk_adder().is_none() {
-        return Err("walk-prime-fast requires a prime curve with p < 2^62".into());
-    }
-    if matches!(source, TargetSource::WalkPrimeLanes { .. })
-        && !ctx.group.supports_native_lane_walk()
-    {
-        return Err("walk-prime-serial/batch requires a prime curve with p < 2^62".into());
-    }
     measurement::begin_online(measurement::Phase::TargetQuery);
     let (checked_full_rank, completion) = match matrix_factory.filter(|_| !known) {
         // An injected factory states its own completion and verification
@@ -870,9 +943,69 @@ fn run_pipeline_inner<G: CountedGroup>(
         // rows through the same call.
         let line_guard = oracle.line_guard();
         let recovery_ladder = oracle.recovery_ladder();
+        let recovery_tau = oracle.recovery_tau_orbit();
+        let recovery_check = match (&recovery_ladder, &recovery_tau) {
+            (Some(ladder), _) if !ladder.is_empty() => RecoveryCheck::Ladder(ladder),
+            (_, Some(tau)) => RecoveryCheck::TauOrbit(tau),
+            _ => RecoveryCheck::DoubleAndAdd,
+        };
+        // `walk_sib=m`: the same progression, formed by sibling pairs with
+        // x-only probes (`TargetSource::StrideGeneratorSib`).
+        let walk_sib = oracle.walk_siblings();
+        let source = match (walk_sib, source) {
+            (0, s) => s,
+            (m, TargetSource::StrideGenerator) => TargetSource::StrideGeneratorSib { m },
+            (m, TargetSource::StrideRenew) => TargetSource::StrideRenewSib { m, joint: false },
+            (m, TargetSource::StrideRenewJoint) => TargetSource::StrideRenewSib { m, joint: true },
+            (_, s) => {
+                return Err(format!(
+                    "walk_sib needs targets=stride-generator, stride-renew or stride-renew-joint, not {}",
+                    s.name()
+                ))
+            }
+        };
+        // Progress observers are scalar and see one query at a time.  The
+        // ordinary production/ecbench path has no observer and may use an
+        // oracle's native multi-target kernel on an already-laned target
+        // source.
+        let batch_width = oracle_batch_width;
         let oracle_cell = std::cell::RefCell::new(&mut *oracle);
+        let mut xprobe_fn = |counters: &mut OracleCounters, x: u64| -> bool {
+            oracle_cell
+                .borrow_mut()
+                .probe_x(ctx, &fb, counters, x)
+                .expect("walk_sib oracle answers probe_x")
+        };
+        let xprobe: Option<&mut dyn FnMut(&mut OracleCounters, u64) -> bool> =
+            (walk_sib > 0).then_some(&mut xprobe_fn as _);
+        let mut batch_witnesses: Vec<Option<Vec<usize>>> = Vec::new();
+        let mut batch_fn = |ops: &mut GroupOps,
+                            counters: &mut OracleCounters,
+                            points: &[G::Elt],
+                            _coefficients: &[(u64, u64)],
+                            out: &mut [Vec<Relation>]| {
+            batch_witnesses.clear();
+            batch_witnesses.resize_with(points.len(), || None);
+            oracle_cell.borrow_mut().decompose_batch(
+                ctx,
+                &fb,
+                ops,
+                counters,
+                points,
+                &mut batch_witnesses,
+            );
+            for (slot, witness) in out.iter_mut().zip(&mut batch_witnesses) {
+                slot.clear();
+                if let Some(summands) = witness.take() {
+                    slot.push(Relation::Summands(summands));
+                }
+            }
+        };
+        let batch_oracle: Option<
+            &mut crate::cryptanalysis::ic_boundary::BatchRelationsOracle<'_, G::Elt>,
+        > = (batch_width > 1).then_some(&mut batch_fn);
         let mut trial = 0u64;
-        collect_and_solve_relations_touching_ladder(
+        collect_and_solve_relations_touching_check_batched(
             ctx.group,
             ctx.generator,
             ctx.target,
@@ -903,7 +1036,10 @@ fn run_pipeline_inner<G: CountedGroup>(
             },
             |point| oracle_cell.borrow().touch(ctx, point),
             line_guard,
-            recovery_ladder.as_deref(),
+            recovery_check,
+            xprobe,
+            batch_width,
+            batch_oracle,
         )
     };
     for (name, value) in oracle.relation_counters() {
@@ -971,6 +1107,19 @@ fn run_pipeline_inner<G: CountedGroup>(
         } else {
             "hashed-affine setup has uncalibrated hashed_tensor_steps and omitted tensor-curve certification work"
         });
+    }
+    if oracle.name() == "genroot" {
+        unpriced_work.push(
+            "genroot charges each S3 fiber as two group additions; the root-finding inside a fiber \
+             (genroot_field_muls, genroot_field_invs, in arbitrary-precision arithmetic) is counted \
+             but not priced",
+        );
+    }
+    if oracle.name() == "indexed-s3" {
+        unpriced_work.push(
+            "indexed-s3 counts chart multiplications, squarings, table insertions and point \
+             negations outside the group-addition-equivalent estimate",
+        );
     }
     if oracle.name() == "hashed-tensor" && !tensor_steps_pinned {
         unpriced_work.push(
@@ -2787,6 +2936,93 @@ mod tests {
         );
     }
 
+    /// **Attempt schedules end to end.**  On a 16-bit roster curve with a
+    /// 96-point base (stride `cols / 32 = 3`), every schedule of
+    /// `sparse-cado`, `wiedemann` and `lanczos` recovers the logarithm the dense
+    /// full-rank matrix recovers; the relations read past the dense
+    /// full-rank point (the overshoot) stay within the schedule's bound;
+    /// totals are printed (`--nocapture`).
+    #[test]
+    fn sparse_attempt_schedules_match_the_full_rank_matrix_end_to_end() {
+        let inst = roster_prime_instance(16).unwrap();
+        let (ctx, planted) = ctx_and_planted(&inst);
+        let base = PrimeAbscissaBase { instance: &inst };
+        println!("| matrix | seed | relations (dense) | overshoot | attempt points | failed | LA row_ops | targets tried |");
+        for seed in [7u64, 8, 9] {
+            let mut spec = PipelineSpec {
+                factor_base: "prime-abscissa".into(),
+                oracle: "mitm".into(),
+                targets: Targets::Walk,
+                max_trials: 2_000_000,
+                seed,
+                linalg: "incremental-gauss-full-rank".into(),
+                ..Default::default()
+            };
+            spec.factor_base_params.set("size", "96");
+            spec.oracle_params.set("negation_folded", "1");
+            let run = |spec: &PipelineSpec| {
+                run_pipeline(
+                    &ctx,
+                    spec,
+                    &base,
+                    &mut MitmOracle::new(2),
+                    planted,
+                    &Calibration::default(),
+                    None,
+                )
+                .unwrap()
+            };
+            let dense = run(&spec);
+            assert!(dense.verified);
+            let cols = dense.factor_base.columns as u64 + 1;
+            for (name, bound) in [
+                ("sparse-cado", (cols / 32).max(1)),
+                ("sparse-cado:schedule=fixed", (cols / 32).max(1)),
+                ("sparse-cado:schedule=geometric,start=1,growth=2", u64::MAX),
+                ("sparse-cado:schedule=predicted,margin=0", 1),
+                ("sparse-cado:schedule=predicted,margin=1", 1),
+                ("wiedemann:schedule=fixed", (cols / 32).max(1)),
+                ("wiedemann:schedule=predicted,margin=1", (cols / 32).max(1)),
+                ("lanczos:schedule=fixed", (cols / 32).max(1)),
+                ("lanczos:schedule=predicted,margin=1", (cols / 32).max(1)),
+            ] {
+                spec.linalg = name.into();
+                let other = run(&spec);
+                assert!(other.verified, "{name}");
+                assert_eq!(other.recovered, dense.recovered, "{name}");
+                assert_eq!(
+                    other.linear_algebra.rank, dense.linear_algebra.rank,
+                    "{name}"
+                );
+                let over = other
+                    .decomposition
+                    .relations_found
+                    .checked_sub(dense.decomposition.relations_found)
+                    .expect("no answer below full rank");
+                assert!(
+                    over <= bound,
+                    "{name} seed {seed}: overshoot {over} > {bound}"
+                );
+                let wn = &other.linear_algebra.cost.work_native;
+                let get = |k: &str| wn.get(k).map_or("-".to_string(), u64::to_string);
+                if let Some(b) = wn.get("sparse_overshoot_rows_bound") {
+                    assert!(
+                        over <= *b,
+                        "{name}: overshoot {over} above reported bound {b}"
+                    );
+                }
+                println!(
+                    "| {name} | {seed} | {} | {over} | {} | {} | {} | {} |",
+                    dense.decomposition.relations_found,
+                    get("sparse_attempt_points"),
+                    get("sparse_failed_attempt_points"),
+                    other.linear_algebra.work,
+                    other.decomposition.targets_tried,
+                );
+            }
+        }
+    }
+
     #[test]
     fn checked_full_rank_point_checks_each_column_without_changing_the_relation_stream() {
         let inst = roster_prime_instance(16).unwrap();
@@ -3016,6 +3252,1034 @@ mod tests {
                     walk.decomposition.cost.group_ops.doubles, 0,
                     "n{n} seed {seed}"
                 );
+            }
+        }
+    }
+
+    /// `generator_multiples` (Koblitz small-row lever, 2026-11-18): absent
+    /// or 1 builds the generator-orbit base unchanged (same points, counters
+    /// and known logs); k > 1 seeds columns 0..k with the orbits of
+    /// [1]G..[k]G (one doubling, k - 2 additions, no scalar multiplication),
+    /// every column log known, so an all-known base pins the target with one
+    /// relation and recovers the planted logarithm.
+    #[test]
+    fn generator_multiples_seed_known_log_columns_and_default_is_unchanged() {
+        use super::plugins::{CompactOrbitScanBase, FrobeniusMitmOracle};
+        use super::stages::FactorBaseBuilder;
+        use crate::cryptanalysis::ic_boundary::{koblitz_instance, BinaryGroup, CountedGroup};
+
+        for (a, n, planted_seed, k) in [(1u8, 23u32, 4_242u64, 3u64), (1, 29, 40_009, 2)] {
+            let inst = koblitz_instance(a, n).expect("roster Koblitz instance");
+            let group = BinaryGroup(&inst.fast);
+            let planted = 1 + planted_seed % (inst.r - 1);
+            let ctx = binary_ctx_and_planted(&inst, &group, planted);
+            let base = CompactOrbitScanBase { instance: &inst };
+            let build = |spec: &str| {
+                let (_, params) =
+                    Params::parse_spec(&format!("compact-orbit-scan:{spec}")).unwrap();
+                let mut ops = GroupOps::default();
+                let fb = base.build(&ctx, &params, &mut ops).unwrap();
+                let logs = base.known_column_logs(&ctx, &params).unwrap();
+                (fb, ops, logs)
+            };
+            // Default unchanged: generator_multiples=1 is the plain base.
+            let plain_spec = "columns=2,raw_x_cap=100000000,generator_orbit=1";
+            let (p0, o0, l0) = build(plain_spec);
+            let (p1, o1, l1) = build(&format!("{plain_spec},generator_multiples=1"));
+            assert_eq!(p0.points, p1.points);
+            assert_eq!(p0.coef_of, p1.coef_of);
+            assert_eq!(p0.cost.native, p1.cost.native);
+            assert_eq!(
+                (o0.adds, o0.doubles, o0.scalar_mults),
+                (o1.adds, o1.doubles, o1.scalar_mults)
+            );
+            assert_eq!(l0, l1);
+            assert_eq!(p0.cost.get("generator_multiple_columns"), 0);
+
+            // k known columns: [j]G seeds column j - 1 with log h*j.
+            let spec = format!(
+                "columns={k},raw_x_cap=100000000,generator_orbit=1,generator_multiples={k}"
+            );
+            let (fb, ops, logs) = build(&spec);
+            assert_eq!(fb.columns, k as usize);
+            assert_eq!(fb.frobenius_orbit_layout, Some(n));
+            assert_eq!(ops.scalar_mults, 0);
+            assert_eq!((ops.doubles, ops.adds), (1, k - 2));
+            assert_eq!(fb.cost.get("cofactor_projected_points"), 0);
+            assert_eq!(fb.cost.get("generator_multiple_columns"), k);
+            let h = inst.cofactor % inst.r;
+            assert_eq!(
+                logs,
+                (1..=k)
+                    .map(|j| (
+                        (j - 1) as usize,
+                        (h as u128 * j as u128 % inst.r as u128) as u64
+                    ))
+                    .collect::<Vec<_>>()
+            );
+            let mut check = GroupOps::default();
+            for (i, p) in fb.points.iter().enumerate() {
+                let x = logs[fb.col_of[i]].1;
+                let e = ((fb.coef_of[i] as u128 * x as u128) % inst.r as u128) as u64;
+                assert_eq!(
+                    group.mul(&mut check, inst.generator, e),
+                    group.mul(&mut check, *p, inst.cofactor),
+                    "{spec}: member {i} has the wrong coefficient"
+                );
+            }
+            for bad in [
+                format!("columns={k},raw_x_cap=100000000,generator_multiples={k}"),
+                format!("columns=1,raw_x_cap=100000000,generator_orbit=1,generator_multiples={k}"),
+                "columns=1,raw_x_cap=100000000,generator_orbit=1,generator_multiples=0".into(),
+            ] {
+                let (_, params) = Params::parse_spec(&format!("compact-orbit-scan:{bad}")).unwrap();
+                assert!(
+                    base.build(&ctx, &params, &mut GroupOps::default()).is_err(),
+                    "{bad}"
+                );
+            }
+
+            // End to end: one relation pins the target on the all-known base.
+            for seed in [3u64, 11, 29] {
+                let mut pspec = PipelineSpec {
+                    factor_base: "compact-orbit-scan".into(),
+                    oracle: "mitm-frobenius-layout-counted".into(),
+                    targets: Targets::StrideGenerator,
+                    max_trials: 10_000_000,
+                    seed,
+                    ..Default::default()
+                };
+                pspec.factor_base_params.set("columns", k.to_string());
+                pspec.factor_base_params.set("raw_x_cap", "100000000");
+                pspec.factor_base_params.set("generator_orbit", "1");
+                pspec
+                    .factor_base_params
+                    .set("generator_multiples", k.to_string());
+                pspec.oracle_params.set("m", "2");
+                let mut oracle = FrobeniusMitmOracle::new_layout_counted(2, &inst);
+                let rep = run_pipeline(
+                    &ctx,
+                    &pspec,
+                    &base,
+                    &mut oracle,
+                    planted,
+                    &Calibration::default(),
+                    None,
+                )
+                .expect("the configuration should run");
+                assert!(rep.verified, "n{n} seed {seed}");
+                assert_eq!(rep.recovered, Some(planted), "n{n} seed {seed}");
+                assert_eq!(rep.decomposition.relations_found, 1, "n{n} seed {seed}");
+            }
+        }
+    }
+
+    /// The n29 generator-orbit levers (2026-11-18): `lean_layout` (base
+    /// without its index), `sib` (sibling pair-table build) and `tau_verify`
+    /// (τ-adic recovery check over the stored orbit).  Each one absent or 0
+    /// is the incumbent bit for bit; on, the base, the table's probes, the
+    /// walk and the recovered log are unchanged and only work goes.
+    #[test]
+    fn generator_orbit_lean_sib_tau_levers_keep_the_solve_and_remove_work() {
+        use super::plugins::{CompactOrbitScanBase, FrobeniusMitmOracle};
+        use super::stages::FactorBaseBuilder;
+        use crate::cryptanalysis::ic_boundary::{
+            koblitz_instance, tau_naf, tau_orbit_mul, BinaryGroup, CountedGroup,
+            FrobeniusPairTable, OracleCounters, TauOrbitCheck,
+        };
+
+        // τ-NAF: the digits evaluate to d in Z[τ] (τ² = μτ − 2), no two
+        // adjacent non-zero.
+        for mu in [1i64, -1] {
+            for d in (0u64..2_000).chain([65_535, 1 << 20, 536_911_222, u64::from(u32::MAX)]) {
+                let digits = tau_naf(d, mu);
+                let (mut v0, mut v1, mut p0, mut p1) = (0i128, 0i128, 1i128, 0i128);
+                for (i, &u) in digits.iter().enumerate() {
+                    v0 += u as i128 * p0;
+                    v1 += u as i128 * p1;
+                    (p0, p1) = (-2 * p1, p0 + mu as i128 * p1);
+                    if i > 0 {
+                        assert!(u == 0 || digits[i - 1] == 0, "d {d}: adjacent digits");
+                    }
+                }
+                assert_eq!((v0, v1), (d as i128, 0), "d {d} mu {mu}");
+            }
+        }
+
+        for (a, n, planted_seed) in [(1u8, 29u32, 40_009u64), (1, 23, 4_242), (0, 37, 777)] {
+            let inst = koblitz_instance(a, n).expect("roster Koblitz instance");
+            let group = BinaryGroup(&inst.fast);
+            let planted = 1 + planted_seed % (inst.r - 1);
+            let ctx = binary_ctx_and_planted(&inst, &group, planted);
+            let base = CompactOrbitScanBase { instance: &inst };
+            let build = |spec: &str| {
+                let (_, params) =
+                    Params::parse_spec(&format!("compact-orbit-scan:{spec}")).unwrap();
+                let mut ops = GroupOps::default();
+                let fb = base.build(&ctx, &params, &mut ops).unwrap();
+                (fb, ops)
+            };
+            let plain = "columns=1,raw_x_cap=100000000,generator_orbit=1";
+            let (p0, o0) = build(plain);
+            let (z, oz) = build(&format!("{plain},lean_layout=0"));
+            assert_eq!(p0.points, z.points);
+            assert_eq!(p0.cost.native, z.cost.native);
+            assert_eq!(p0.cost.work_native, z.cost.work_native);
+            assert_eq!((o0.adds, o0.doubles), (oz.adds, oz.doubles));
+            let (l, ol) = build(&format!("{plain},lean_layout=1"));
+            assert_eq!(p0.points, l.points);
+            assert_eq!(p0.col_of, l.col_of);
+            assert_eq!(p0.coef_of, l.coef_of);
+            assert_eq!(p0.neg_index, l.neg_index);
+            assert_eq!(p0.frobenius_orbit_layout, l.frobenius_orbit_layout);
+            assert_eq!(
+                (o0.adds, o0.doubles, o0.scalar_mults),
+                (ol.adds, ol.doubles, ol.scalar_mults)
+            );
+            assert!(l.index_elided() && !p0.index_elided());
+            assert_eq!(l.cost.get("hash_probes_uncharged"), 0);
+            assert_eq!(l.cost.get("factor_point_inserts_uncharged"), 0);
+            assert_eq!(l.cost.get("curve_equation_checks_uncharged"), 1);
+            assert_eq!(l.cost.get("min_key_field_squares_uncharged"), 0);
+            assert_eq!(l.cost.get("point_negations_uncharged"), n as u64);
+            assert_eq!(l.cost.get("frobenius_maps"), p0.cost.get("frobenius_maps"));
+            assert_eq!(p0.cost.get("hash_probes_uncharged"), 6 * n as u64);
+            for bad in [
+                "columns=1,raw_x_cap=100000000,lean_layout=1",
+                "columns=2,raw_x_cap=100000000,generator_orbit=1,lean_layout=1",
+                "columns=1,raw_x_cap=100000000,generator_orbit=1,lean_layout=2",
+            ] {
+                let (_, params) = Params::parse_spec(&format!("compact-orbit-scan:{bad}")).unwrap();
+                assert!(
+                    base.build(&ctx, &params, &mut GroupOps::default()).is_err(),
+                    "{bad}"
+                );
+            }
+
+            // The sibling table: the same probes, an addition fewer per
+            // sibling pair and none for P + (−P).  Also on a two-column
+            // all-known base, whose cross-orbit pairs are siblings too.
+            let (k2, _) = build("columns=2,raw_x_cap=100000000,generator_orbit=1,generator_multiples=2,lean_layout=1");
+            for fb in [&l, &k2] {
+                let t0 = FrobeniusPairTable::build_layout(&inst, fb).unwrap();
+                let t1 = FrobeniusPairTable::build_layout_with(&inst, fb, true).unwrap();
+                assert_eq!(t0.entries, t1.entries);
+                assert_eq!(t0.build_canonicalisations, t1.build_canonicalisations);
+                assert_eq!(t0.insert_attempts, t1.insert_attempts);
+                assert!(t1.sib_second_points > 0 && t0.sib_second_points == 0);
+                let orbits = (fb.points.len() / (2 * n as usize)) as u64;
+                assert_eq!(
+                    t1.build_ops.adds + t1.sib_second_points + orbits,
+                    t0.build_ops.adds
+                );
+                assert_eq!(
+                    t1.work_counters().get("sibling_second_points"),
+                    Some(&t1.sib_second_points)
+                );
+                assert!(!t0
+                    .work_counters()
+                    .contains_key("counted:sibling_second_points"));
+                let mut walk = ctx.target;
+                for _ in 0..3_000 {
+                    let (mut a0, mut a1) = (GroupOps::default(), GroupOps::default());
+                    let (mut c0, mut c1) = (OracleCounters::default(), OracleCounters::default());
+                    assert_eq!(
+                        t0.probe(&group, fb, &mut a0, &mut c0, walk),
+                        t1.probe(&group, fb, &mut a1, &mut c1, walk)
+                    );
+                    walk = group.add(&mut GroupOps::default(), walk, inst.generator);
+                }
+            }
+
+            // τ-adic check: the stored orbit gives [d]G, with fewer
+            // operations than double-and-add.
+            let tau = TauOrbitCheck {
+                orbit: (0..n as usize).map(|t| l.points[2 * t]).collect(),
+                neg: (0..n as usize).map(|t| l.points[2 * t + 1]).collect(),
+                mu: if a == 1 { 1 } else { -1 },
+            };
+            let (mut ops_tau, mut ops_dbl) = (GroupOps::default(), GroupOps::default());
+            for d in (0..inst.r)
+                .step_by((inst.r / 997).max(1) as usize)
+                .chain([inst.r - 1])
+            {
+                let (p, steps) = tau_orbit_mul(&group, &mut ops_tau, &tau, d);
+                assert_eq!(p, group.mul(&mut ops_dbl, inst.generator, d), "n{n} d {d}");
+                assert_eq!(steps, tau_naf(d, tau.mu).len() as u64);
+            }
+            assert!(
+                ops_tau.gae() < ops_dbl.gae(),
+                "n{n}: {} vs {}",
+                ops_tau.gae(),
+                ops_dbl.gae()
+            );
+
+            // End to end: the incumbent, its explicit off state, and all
+            // three levers on recover the same log on the same walk.
+            let run = |fbp: &[(&str, &str)], op: &[(&str, &str)], seed: u64| {
+                let mut pspec = PipelineSpec {
+                    factor_base: "compact-orbit-scan".into(),
+                    oracle: "mitm-frobenius-layout-counted".into(),
+                    targets: Targets::StrideGenerator,
+                    max_trials: 10_000_000,
+                    seed,
+                    ..Default::default()
+                };
+                pspec.factor_base_params.set("columns", "1");
+                pspec.factor_base_params.set("raw_x_cap", "100000000");
+                pspec.factor_base_params.set("generator_orbit", "1");
+                for (k, v) in fbp {
+                    pspec.factor_base_params.set(k, *v);
+                }
+                pspec.oracle_params.set("m", "2");
+                for (k, v) in op {
+                    pspec.oracle_params.set(k, *v);
+                }
+                let mut oracle = FrobeniusMitmOracle::new_layout_counted(2, &inst);
+                run_pipeline(
+                    &ctx,
+                    &pspec,
+                    &base,
+                    &mut oracle,
+                    planted,
+                    &Calibration::default(),
+                    None,
+                )
+            };
+            for seed in [3u64, 11] {
+                let inc = run(&[], &[], seed).expect("incumbent");
+                let off = run(
+                    &[("lean_layout", "0")],
+                    &[("sib", "0"), ("tau_verify", "0")],
+                    seed,
+                )
+                .expect("off");
+                // Everything but the wall clock.
+                fn no_wall(v: &mut serde_json::Value) {
+                    match v {
+                        serde_json::Value::Object(m) => {
+                            m.remove("wall_ns");
+                            m.values_mut().for_each(no_wall);
+                        }
+                        serde_json::Value::Array(a) => a.iter_mut().for_each(no_wall),
+                        _ => {}
+                    }
+                }
+                let (mut di, mut doff) = (
+                    serde_json::to_value(&inc.decomposition).unwrap(),
+                    serde_json::to_value(&off.decomposition).unwrap(),
+                );
+                no_wall(&mut di);
+                no_wall(&mut doff);
+                assert_eq!(di, doff);
+                assert_eq!(inc.total_gae, off.total_gae);
+                let on = run(
+                    &[("lean_layout", "1")],
+                    &[("sib", "1"), ("tau_verify", "1")],
+                    seed,
+                )
+                .expect("on");
+                assert!(inc.verified && on.verified, "n{n} seed {seed}");
+                assert_eq!(on.recovered, Some(planted));
+                assert_eq!(
+                    on.decomposition.targets_tried,
+                    inc.decomposition.targets_tried
+                );
+                assert!(
+                    on.total_gae < inc.total_gae,
+                    "n{n}: {} vs {}",
+                    on.total_gae,
+                    inc.total_gae
+                );
+                assert!(on.verify.get("tau_naf_recode_steps_uncharged") > 0);
+                assert_eq!(on.verify.group_ops.doubles, 0);
+                // The lean base refuses every other oracle.
+                let mut other = FrobeniusMitmOracle::new_counted(2, &inst);
+                let mut pspec = PipelineSpec {
+                    factor_base: "compact-orbit-scan".into(),
+                    oracle: "mitm-frobenius-counted".into(),
+                    targets: Targets::StrideGenerator,
+                    max_trials: 1_000,
+                    seed,
+                    ..Default::default()
+                };
+                for (k, v) in [
+                    ("columns", "1"),
+                    ("raw_x_cap", "100000000"),
+                    ("generator_orbit", "1"),
+                    ("lean_layout", "1"),
+                ] {
+                    pspec.factor_base_params.set(k, v);
+                }
+                pspec.oracle_params.set("m", "2");
+                assert!(run_pipeline(
+                    &ctx,
+                    &pspec,
+                    &base,
+                    &mut other,
+                    planted,
+                    &Calibration::default(),
+                    None
+                )
+                .is_err());
+            }
+        }
+    }
+
+    /// The Koblitz K1 set-up levers (2026-11-18): `lazy_neg=1` (the base
+    /// does not form its negatives) and `orbit_ids=1` (the sibling table
+    /// build skips the same-orbit pairs three `Z[τ]` identities name as
+    /// repeats).  Off (absent or 0) is the incumbent bit for bit; on, the
+    /// table has the same keys and answers every probe alike, the counts
+    /// move by exactly `k·n` negations and, per orbit, one addition, two
+    /// `sibling_second_points`, three canonicalisations and three inserts,
+    /// and the pipeline tries the same targets and recovers the same log.
+    #[test]
+    fn k1_lazy_negatives_and_orbit_identities_keep_the_solve() {
+        use super::plugins::{CompactOrbitScanBase, FrobeniusMitmOracle};
+        use super::stages::FactorBaseBuilder;
+        use crate::cryptanalysis::ic_boundary::{
+            koblitz_instance, BinaryGroup, CountedGroup, FrobeniusPairTable, OracleCounters,
+        };
+        use crate::cryptanalysis::koblitz_fast::FastPoint;
+
+        for (a, n, k, d, planted_seed) in [
+            (1u8, 23u32, 4u64, 5u64, 4_242u64),
+            (1, 29, 1, 0, 40_009),
+            (0, 37, 8, 5, 777),
+        ] {
+            let inst = koblitz_instance(a, n).expect("roster Koblitz instance");
+            let group = BinaryGroup(&inst.fast);
+            let mu: i64 = if a == 1 { 1 } else { -1 };
+            assert_eq!(inst.koblitz.as_ref().unwrap().trace, mu);
+            let base = CompactOrbitScanBase { instance: &inst };
+            let fbspec = if k == 1 {
+                "columns=1,raw_x_cap=100000000,generator_orbit=1".to_string()
+            } else {
+                format!("columns={k},raw_x_cap=100000000,generator_orbit=1,generator_multiples={k},multiple_doublings={d},orbit_key_reuse=1")
+            };
+            let planted = 1 + planted_seed % (inst.r - 1);
+            let ctx = binary_ctx_and_planted(&inst, &group, planted);
+            let build = |lean_layout: u8, extra: &str| {
+                let (_, params) = Params::parse_spec(&format!(
+                    "compact-orbit-scan:{fbspec},lean_layout={lean_layout}{extra}"
+                ))
+                .unwrap();
+                let mut ops = GroupOps::default();
+                base.build(&ctx, &params, &mut ops).map(|fb| (fb, ops))
+            };
+            // The base: off is the incumbent; on keeps every slot, column,
+            // coefficient and negation map, stores the identity in each odd
+            // slot, and drops exactly the k·n negations.
+            let (b0, o0) = build(1, "").unwrap();
+            let (bz, oz) = build(1, ",lazy_neg=0").unwrap();
+            let (b1, o1) = build(1, ",lazy_neg=1").unwrap();
+            assert_eq!(b0.points, bz.points);
+            assert_eq!(b0.cost.native, bz.cost.native);
+            assert!(!b0.negations_deferred && !bz.negations_deferred && b1.negations_deferred);
+            assert_eq!(b0.points.len(), b1.points.len());
+            for (i, (p, q)) in b0.points.iter().zip(&b1.points).enumerate() {
+                if i % 2 == 0 {
+                    assert_eq!(p, q);
+                } else {
+                    assert_eq!(*q, FastPoint::INFINITY);
+                    assert_eq!(*p, group.neg(b0.points[i - 1]));
+                }
+            }
+            assert_eq!(b0.col_of, b1.col_of);
+            assert_eq!(b0.coef_of, b1.coef_of);
+            assert_eq!(b0.neg_index, b1.neg_index);
+            assert_eq!(b0.generator_ladder, b1.generator_ladder);
+            assert_eq!((o0.adds, o0.doubles), (oz.adds, oz.doubles));
+            assert_eq!((o0.adds, o0.doubles), (o1.adds, o1.doubles));
+            assert_eq!(b0.cost.get("point_negations_uncharged"), k * n as u64);
+            assert_eq!(b1.cost.get("point_negations_uncharged"), 0);
+            for (name, v) in &b0.cost.native {
+                if name != "point_negations_uncharged" {
+                    assert_eq!(b1.cost.native.get(name), Some(v), "{name}");
+                }
+            }
+            assert!(build(0, ",lazy_neg=1").is_err());
+            assert!(build(1, ",lazy_neg=2").is_err());
+            // Tables that read every stored point refuse such a base.
+            assert!(FrobeniusPairTable::build(&inst, &b1).is_none());
+            assert!(FrobeniusPairTable::build_lazy(&inst, &b1).is_none());
+
+            // The table: the plan keeps every key (same entries, same
+            // answer to every probe) and drops exactly its work.
+            let t0 = FrobeniusPairTable::build_layout_with(&inst, &b0, true).unwrap();
+            let tz = FrobeniusPairTable::build_layout_plan(&inst, &b0, true, None).unwrap();
+            assert_eq!(
+                (
+                    t0.entries,
+                    t0.build_ops.adds,
+                    t0.sib_second_points,
+                    t0.build_canonicalisations
+                ),
+                (
+                    tz.entries,
+                    tz.build_ops.adds,
+                    tz.sib_second_points,
+                    tz.build_canonicalisations
+                )
+            );
+            assert_eq!(tz.identity_skips, 0);
+            let tn = FrobeniusPairTable::build_layout_plan(&inst, &b1, true, None).unwrap();
+            let t1 = FrobeniusPairTable::build_layout_plan(&inst, &b1, true, Some(mu)).unwrap();
+            let tb = FrobeniusPairTable::build_layout_plan(&inst, &b0, true, Some(mu)).unwrap();
+            assert!(FrobeniusPairTable::build_layout_plan(&inst, &b0, false, Some(mu)).is_none());
+            assert!(FrobeniusPairTable::build_layout_plan(&inst, &b0, true, Some(2)).is_none());
+            for t in [&tn, &t1, &tb] {
+                assert_eq!(t.entries, t0.entries);
+                assert_eq!(t.build_point_negations, 0);
+            }
+            assert_eq!(tn.build_ops.adds, t0.build_ops.adds);
+            assert_eq!(tn.build_canonicalisations, t0.build_canonicalisations);
+            for t in [&t1, &tb] {
+                assert_eq!(t.identity_skips, 3 * k);
+                assert_eq!(t.build_ops.adds + k, t0.build_ops.adds);
+                assert_eq!(t.build_ops.doubles, t0.build_ops.doubles);
+                assert_eq!(t.sib_second_points + 2 * k, t0.sib_second_points);
+                assert_eq!(
+                    t.build_canonicalisations + 3 * k,
+                    t0.build_canonicalisations
+                );
+                assert_eq!(t.insert_attempts + 3 * k, t0.insert_attempts);
+            }
+            let mut walk = ctx.target;
+            let mut hits = 0;
+            let mut negs = 0;
+            for _ in 0..4_000 {
+                let mut c0 = OracleCounters::default();
+                let r0 = t0.probe(&group, &b0, &mut GroupOps::default(), &mut c0, walk);
+                for (t, fb) in [(&tn, &b1), (&t1, &b1), (&tb, &b0)] {
+                    let mut c = OracleCounters::default();
+                    let r = t.probe(&group, fb, &mut GroupOps::default(), &mut c, walk);
+                    assert_eq!(r.is_some(), r0.is_some());
+                    assert_eq!(c.frobfold_mismatches, 0);
+                    assert_eq!((c.canonicalisations, c.lookups), (1, 1));
+                    if let Some((i, j)) = r {
+                        // Named by the full base: the pair sums to the walk point.
+                        let s = group.add(&mut GroupOps::default(), b0.points[i], b0.points[j]);
+                        assert_eq!(s, walk);
+                        if fb.negations_deferred {
+                            negs += c.point_negations;
+                        } else {
+                            assert_eq!(c.point_negations, 0);
+                        }
+                    }
+                }
+                if r0.is_some() {
+                    hits += 1;
+                }
+                walk = group.add(&mut GroupOps::default(), walk, inst.generator);
+            }
+            assert!(hits > 0, "n{n}: the probe test saw no hit");
+            assert!(negs <= 4 * hits);
+
+            // End to end, against the current best arm of the curve.
+            let run = |fbp: &[(&str, &str)], op: &[(&str, &str)], seed: u64| {
+                let mut pspec = PipelineSpec {
+                    factor_base: "compact-orbit-scan".into(),
+                    oracle: "mitm-frobenius-layout-counted".into(),
+                    targets: Targets::StrideGenerator,
+                    max_trials: 10_000_000,
+                    seed,
+                    ..Default::default()
+                };
+                let (_, params) =
+                    Params::parse_spec(&format!("compact-orbit-scan:{fbspec},lean_layout=1"))
+                        .unwrap();
+                pspec.factor_base_params = params;
+                for (key, v) in fbp {
+                    pspec.factor_base_params.set(key, *v);
+                }
+                pspec.oracle_params.set("m", "2");
+                pspec.oracle_params.set("sib", "1");
+                if k > 1 {
+                    pspec.oracle_params.set("walk_sib", "8");
+                    pspec.oracle_params.set("ladder_verify", "1");
+                }
+                for (key, v) in op {
+                    pspec.oracle_params.set(key, *v);
+                }
+                let mut oracle = FrobeniusMitmOracle::new_layout_counted(2, &inst);
+                run_pipeline(
+                    &ctx,
+                    &pspec,
+                    &base,
+                    &mut oracle,
+                    planted,
+                    &Calibration::default(),
+                    None,
+                )
+            };
+            fn no_wall(v: &mut serde_json::Value) {
+                match v {
+                    serde_json::Value::Object(m) => {
+                        m.remove("wall_ns");
+                        m.values_mut().for_each(no_wall);
+                    }
+                    serde_json::Value::Array(a) => a.iter_mut().for_each(no_wall),
+                    _ => {}
+                }
+            }
+            let strip = |r: &RunReport| {
+                let mut v = serde_json::to_value((
+                    &r.factor_base,
+                    &r.decomposition,
+                    &r.linear_algebra,
+                    &r.verify,
+                    r.recovered,
+                    r.verified,
+                    r.total_gae,
+                ))
+                .unwrap();
+                no_wall(&mut v);
+                v
+            };
+            for seed in [3u64, 11] {
+                let inc = run(&[], &[], seed).expect("incumbent");
+                let off = run(&[("lazy_neg", "0")], &[("orbit_ids", "0")], seed).expect("off");
+                assert_eq!(strip(&inc), strip(&off), "n{n}: off is the incumbent");
+                assert!(inc.verified && inc.recovered == Some(planted));
+                let on = run(&[("lazy_neg", "1")], &[("orbit_ids", "1")], seed).expect("on");
+                assert!(on.verified && on.recovered == Some(planted), "n{n}");
+                assert_eq!(
+                    on.decomposition.targets_tried,
+                    inc.decomposition.targets_tried
+                );
+                assert_eq!(
+                    on.decomposition.relations_found,
+                    inc.decomposition.relations_found
+                );
+                assert_eq!(
+                    on.decomposition.cost.group_ops,
+                    inc.decomposition.cost.group_ops
+                );
+                assert_eq!(on.verify.group_ops, inc.verify.group_ops);
+                assert_eq!(on.linear_algebra.rows, inc.linear_algebra.rows);
+                let (s0, s1) = (&inc.decomposition.setup, &on.decomposition.setup);
+                assert_eq!(s1.group_ops.adds + k, s0.group_ops.adds);
+                assert_eq!(
+                    s1.get("canonicalisations") + 3 * k,
+                    s0.get("canonicalisations")
+                );
+                assert_eq!(s1.get("pair_table_entries"), s0.get("pair_table_entries"));
+                assert_eq!(s1.get("orbit_identity_skips"), 3 * k);
+                assert_eq!(on.factor_base.cost.get("point_negations_uncharged"), 0);
+                assert_eq!(
+                    inc.factor_base.cost.get("point_negations_uncharged"),
+                    k * n as u64
+                );
+                assert!(on.decomposition.cost.get("point_negations_uncharged") <= 2);
+                assert_eq!(inc.decomposition.cost.get("point_negations_uncharged"), 0);
+                // Each lever alone is accepted too.
+                assert!(run(&[("lazy_neg", "1")], &[], seed).unwrap().verified);
+                assert!(run(&[], &[("orbit_ids", "1")], seed).unwrap().verified);
+            }
+            // Refusals: a deferred base with tau_verify or m = 3, and the
+            // plan without sib.
+            assert!(run(
+                &[("lazy_neg", "1")],
+                &[("tau_verify", "1"), ("ladder_verify", "0")],
+                3
+            )
+            .is_err());
+            assert!(run(
+                &[],
+                &[("orbit_ids", "1"), ("sib", "0"), ("walk_sib", "0")],
+                3
+            )
+            .is_err());
+        }
+    }
+
+    /// The Koblitz K1 speed-up levers (2026-11-18): `walk_sib=m` (the
+    /// stride-generator progression formed by sibling pairs with x-only
+    /// probes), `ladder_verify=1` (the recovery check reads the base's
+    /// stored doubling chain) and `orbit_key_reuse=1` (a seed's orbit key
+    /// from its formed Frobenius images).  Each one absent or 0 is the
+    /// incumbent bit for bit; on, the targets, their order, the relation and
+    /// the recovered log are unchanged, and the counts are exactly the
+    /// model's: the walk `m + 2 + (blocks)(m + 1) + lift` additions and one
+    /// `sibling_second_points` a pair, the check `popcount(d) - 1`
+    /// additions and doublings only above the chain, no key squarings.
+    #[test]
+    fn k1_sibling_walk_ladder_verify_and_key_reuse_keep_the_solve() {
+        use super::plugins::{CompactOrbitScanBase, FrobeniusMitmOracle};
+        use super::stages::FactorBaseBuilder;
+        use crate::cryptanalysis::ic_boundary::{
+            koblitz_instance, BinaryGroup, CountedGroup, FrobeniusPairTable, OracleCounters,
+        };
+
+        /// Walk additions (set-up, centres, pairs, lift) and sibling
+        /// second points to try `k = 0..K` with the hit at `K - 1`.
+        fn walk_model(big_k: u64, m: u64) -> (u64, u64) {
+            if big_k <= 1 {
+                return (0, 0);
+            }
+            let (mut adds, mut sibs) = (m + 2, 0u64);
+            let (mut kc, last) = (m + 1, big_k - 1);
+            loop {
+                if kc > m + 1 {
+                    adds += 1;
+                }
+                for i in (1..=m).rev() {
+                    adds += 1;
+                    sibs += 1;
+                    if kc - i == last {
+                        return (adds + 1, sibs);
+                    }
+                }
+                if kc + m >= last {
+                    return (adds, sibs);
+                }
+                kc += 2 * m + 1;
+            }
+        }
+
+        for (a, n, k, d, planted_seed) in [
+            (1u8, 23u32, 4u64, 5u64, 4_242u64),
+            (1, 29, 1, 0, 40_009),
+            (0, 37, 8, 5, 777),
+        ] {
+            let inst = koblitz_instance(a, n).expect("roster Koblitz instance");
+            let group = BinaryGroup(&inst.fast);
+            let base = CompactOrbitScanBase { instance: &inst };
+            let fbspec = if k == 1 {
+                "columns=1,raw_x_cap=100000000,generator_orbit=1,lean_layout=1".to_string()
+            } else {
+                format!("columns={k},raw_x_cap=100000000,generator_orbit=1,generator_multiples={k},multiple_doublings={d},lean_layout=1")
+            };
+            let planted = 1 + planted_seed % (inst.r - 1);
+            let ctx = binary_ctx_and_planted(&inst, &group, planted);
+            let build = |extra: &str| {
+                let (_, params) =
+                    Params::parse_spec(&format!("compact-orbit-scan:{fbspec}{extra}")).unwrap();
+                let mut ops = GroupOps::default();
+                let fb = base.build(&ctx, &params, &mut ops).unwrap();
+                (fb, ops)
+            };
+            // The base: key reuse keeps points, columns, coefficients and
+            // every other count, and drops the k(n-1) key squarings.
+            let (b0, o0) = build("");
+            let (bz, oz) = build(",orbit_key_reuse=0");
+            let (b1, o1) = build(",orbit_key_reuse=1");
+            assert_eq!(b0.cost.native, bz.cost.native);
+            assert_eq!(b0.points, b1.points);
+            assert_eq!(b0.col_of, b1.col_of);
+            assert_eq!(b0.coef_of, b1.coef_of);
+            assert_eq!(b0.neg_index, b1.neg_index);
+            assert_eq!((o0.adds, o0.doubles), (oz.adds, oz.doubles));
+            assert_eq!((o0.adds, o0.doubles), (o1.adds, o1.doubles));
+            let sq = if k == 1 { 0 } else { k * (n as u64 - 1) };
+            assert_eq!(b0.cost.get("min_key_field_squares_uncharged"), sq);
+            assert_eq!(b1.cost.get("min_key_field_squares_uncharged"), 0);
+            for (name, v) in &b0.cost.native {
+                if name != "min_key_field_squares_uncharged" {
+                    assert_eq!(b1.cost.native.get(name), Some(v), "{name}");
+                }
+            }
+            // The stored chain is [2^i]G, i = 0..=d(k-1), the doublings the
+            // base charged; empty without multiple_doublings.
+            if k > 1 {
+                assert_eq!(b0.generator_ladder.len() as u64, d * (k - 1) + 1);
+                let mut p = inst.generator;
+                for (i, rung) in b0.generator_ladder.iter().enumerate() {
+                    assert_eq!(*rung, p, "rung {i}");
+                    p = group.double(&mut GroupOps::default(), p);
+                }
+            } else {
+                assert!(b0.generator_ladder.is_empty());
+            }
+            // x-only siblings: the full plus point and the minus abscissa
+            // are those of two full additions.
+            let mut p = ctx.target;
+            for i in 0..500u64 {
+                let j = group.mul(&mut GroupOps::default(), inst.generator, 1 + i % 17);
+                if let Some((plus, mx)) = group.x_sibling_pair(p, j) {
+                    let mut ops = GroupOps::default();
+                    assert_eq!(plus, group.add(&mut ops, p, j));
+                    assert_eq!(mx, group.add(&mut ops, p, group.neg(j)).x);
+                }
+                p = group.add(&mut GroupOps::default(), p, inst.generator);
+            }
+            // The x-only probe agrees with the full probe on hit or miss.
+            let table = FrobeniusPairTable::build_layout_with(&inst, &b1, true).unwrap();
+            let mut walk = ctx.target;
+            for _ in 0..3_000 {
+                let mut c = OracleCounters::default();
+                let full = table
+                    .probe(&group, &b1, &mut GroupOps::default(), &mut c, walk)
+                    .is_some();
+                let mut cx = OracleCounters::default();
+                let hit = table.probe_x(&mut cx, walk.x);
+                assert_eq!((cx.canonicalisations, cx.lookups), (1, 1));
+                assert!(hit || !full);
+                walk = group.add(&mut GroupOps::default(), walk, inst.generator);
+            }
+
+            // End to end.
+            let run = |fbp: &[(&str, &str)], op: &[(&str, &str)], seed: u64| {
+                let mut pspec = PipelineSpec {
+                    factor_base: "compact-orbit-scan".into(),
+                    oracle: "mitm-frobenius-layout-counted".into(),
+                    targets: Targets::StrideGenerator,
+                    max_trials: 10_000_000,
+                    seed,
+                    ..Default::default()
+                };
+                let (_, params) =
+                    Params::parse_spec(&format!("compact-orbit-scan:{fbspec}")).unwrap();
+                pspec.factor_base_params = params;
+                for (key, v) in fbp {
+                    pspec.factor_base_params.set(key, *v);
+                }
+                pspec.oracle_params.set("m", "2");
+                pspec.oracle_params.set("sib", "1");
+                for (key, v) in op {
+                    pspec.oracle_params.set(key, *v);
+                }
+                let mut oracle = FrobeniusMitmOracle::new_layout_counted(2, &inst);
+                run_pipeline(
+                    &ctx,
+                    &pspec,
+                    &base,
+                    &mut oracle,
+                    planted,
+                    &Calibration::default(),
+                    None,
+                )
+            };
+            fn no_wall(v: &mut serde_json::Value) {
+                match v {
+                    serde_json::Value::Object(m) => {
+                        m.remove("wall_ns");
+                        m.values_mut().for_each(no_wall);
+                    }
+                    serde_json::Value::Array(a) => a.iter_mut().for_each(no_wall),
+                    _ => {}
+                }
+            }
+            let strip = |r: &RunReport| {
+                let mut v = serde_json::to_value((
+                    &r.factor_base,
+                    &r.decomposition,
+                    &r.linear_algebra,
+                    &r.verify,
+                    r.recovered,
+                    r.verified,
+                    r.total_gae,
+                ))
+                .unwrap();
+                no_wall(&mut v);
+                v
+            };
+            for seed in [3u64, 11] {
+                let inc = run(&[], &[], seed).expect("incumbent");
+                let off = run(
+                    &[("orbit_key_reuse", "0")],
+                    &[("walk_sib", "0"), ("ladder_verify", "0")],
+                    seed,
+                )
+                .expect("off");
+                assert_eq!(strip(&inc), strip(&off), "n{n}: off is the incumbent");
+                assert!(inc.verified && inc.recovered == Some(planted));
+                let big_k = inc.decomposition.targets_tried;
+                let inc_adds = inc.decomposition.cost.group_ops.adds;
+                assert_eq!(
+                    inc_adds, big_k,
+                    "n{n}: K - 1 walk steps and the hit's addition"
+                );
+                for m in [1u64, 2, 3, 5] {
+                    let mut op = vec![("walk_sib", m.to_string())];
+                    let mut fbp = vec![];
+                    if k > 1 {
+                        op.push(("ladder_verify", "1".into()));
+                        fbp.push(("orbit_key_reuse", "1"));
+                    }
+                    let op: Vec<(&str, &str)> = op.iter().map(|(a, b)| (*a, b.as_str())).collect();
+                    let on = run(&fbp, &op, seed).expect("on");
+                    assert!(on.verified, "n{n} m{m}");
+                    assert_eq!(on.recovered, Some(planted));
+                    assert_eq!(
+                        on.decomposition.targets_tried, big_k,
+                        "n{n} m{m}: same targets"
+                    );
+                    assert_eq!(
+                        on.decomposition.relations_found,
+                        inc.decomposition.relations_found
+                    );
+                    assert_eq!(on.linear_algebra.rows, inc.linear_algebra.rows);
+                    let c = &on.decomposition.cost;
+                    assert_eq!(c.get("walk_sibling_full_pairs"), 0);
+                    assert_eq!(c.get("direct_relations_skipped"), 0);
+                    let (wa, ws) = walk_model(big_k, m);
+                    // m + 1 set-up operations ([2]G a doubling), the
+                    // first centre, the centres and pairs, a lift, and
+                    // the hit's own addition.
+                    assert_eq!(
+                        c.group_ops.adds + c.group_ops.doubles,
+                        wa + 1,
+                        "n{n} m{m} K{big_k}: walk operations"
+                    );
+                    assert_eq!(c.group_ops.doubles, if big_k > 1 { 1 } else { 0 });
+                    assert_eq!(
+                        c.work_native
+                            .get("sibling_second_points")
+                            .copied()
+                            .unwrap_or(0),
+                        ws
+                    );
+                    assert_eq!(c.get("walk_sibling_pairs"), ws);
+                    assert!(c.get("walk_sibling_lifts") <= 1);
+                    // One canonicalisation and lookup per target tried,
+                    // plus the full re-probe of a lifted hit.
+                    assert_eq!(
+                        c.get("canonicalisations"),
+                        big_k + c.get("walk_sibling_lifts")
+                    );
+                    assert_eq!(c.get("lookups"), big_k + c.get("walk_sibling_lifts"));
+                    // The same oracle set-up.
+                    assert_eq!(
+                        on.decomposition.setup.group_ops.adds,
+                        inc.decomposition.setup.group_ops.adds
+                    );
+                    if k > 1 {
+                        let len = d * (k - 1) + 1;
+                        let bl = 64 - planted.leading_zeros() as u64;
+                        assert_eq!(on.verify.group_ops.adds, inc.verify.group_ops.adds);
+                        assert_eq!(on.verify.group_ops.doubles, bl.saturating_sub(len));
+                        assert_eq!(
+                            on.factor_base.cost.get("min_key_field_squares_uncharged"),
+                            0
+                        );
+                    } else {
+                        assert_eq!(on.verify.group_ops, inc.verify.group_ops);
+                    }
+                }
+                // walk_sib refuses other target sources and other oracles.
+                let mut pspec = PipelineSpec {
+                    factor_base: "compact-orbit-scan".into(),
+                    oracle: "mitm-frobenius-layout-counted".into(),
+                    targets: Targets::Random,
+                    max_trials: 1_000,
+                    seed,
+                    ..Default::default()
+                };
+                let (_, params) =
+                    Params::parse_spec(&format!("compact-orbit-scan:{fbspec}")).unwrap();
+                pspec.factor_base_params = params;
+                pspec.oracle_params.set("m", "2");
+                pspec.oracle_params.set("walk_sib", "2");
+                let mut oracle = FrobeniusMitmOracle::new_layout_counted(2, &inst);
+                assert!(run_pipeline(
+                    &ctx,
+                    &pspec,
+                    &base,
+                    &mut oracle,
+                    planted,
+                    &Calibration::default(),
+                    None
+                )
+                .is_err());
+                if k == 1 {
+                    // No chain to read: ladder_verify is refused.
+                    let r = run(&[], &[("ladder_verify", "1")], seed);
+                    assert!(r.is_err());
+                }
+            }
+        }
+    }
+
+    /// `multiple_doublings=d`: the known seeds are `[2^(d(j-1))]G`, built by
+    /// `d(k-1)` doublings and no addition, with logs `h*2^(d(j-1))`; the
+    /// all-known base still pins the target with one relation.
+    #[test]
+    fn multiple_doublings_spread_the_known_log_seeds() {
+        use super::plugins::{CompactOrbitScanBase, FrobeniusMitmOracle};
+        use super::stages::FactorBaseBuilder;
+        use crate::cryptanalysis::ic_boundary::{koblitz_instance, BinaryGroup, CountedGroup};
+
+        for (a, n, planted_seed, k, d) in
+            [(1u8, 23u32, 4_242u64, 4u64, 3u64), (1, 29, 40_009, 2, 5)]
+        {
+            let inst = koblitz_instance(a, n).expect("roster Koblitz instance");
+            let group = BinaryGroup(&inst.fast);
+            let planted = 1 + planted_seed % (inst.r - 1);
+            let ctx = binary_ctx_and_planted(&inst, &group, planted);
+            let base = CompactOrbitScanBase { instance: &inst };
+            let spec = format!(
+                "columns={k},raw_x_cap=100000000,generator_orbit=1,generator_multiples={k},multiple_doublings={d}"
+            );
+            let (_, params) = Params::parse_spec(&format!("compact-orbit-scan:{spec}")).unwrap();
+            let mut ops = GroupOps::default();
+            let fb = base.build(&ctx, &params, &mut ops).unwrap();
+            assert_eq!(
+                (ops.doubles, ops.adds, ops.scalar_mults),
+                (d * (k - 1), 0, 0)
+            );
+            let logs = base.known_column_logs(&ctx, &params).unwrap();
+            let h = (inst.cofactor % inst.r) as u128;
+            for j in 1..=k {
+                let s = (1u128 << (d * (j - 1))) % inst.r as u128;
+                assert_eq!(
+                    logs[(j - 1) as usize],
+                    ((j - 1) as usize, (h * s % inst.r as u128) as u64)
+                );
+            }
+            let mut check = GroupOps::default();
+            for (i, p) in fb.points.iter().enumerate() {
+                let x = logs[fb.col_of[i]].1;
+                let e = ((fb.coef_of[i] as u128 * x as u128) % inst.r as u128) as u64;
+                assert_eq!(
+                    group.mul(&mut check, inst.generator, e),
+                    group.mul(&mut check, *p, inst.cofactor),
+                    "{spec}: member {i}"
+                );
+            }
+            for bad in [
+                format!("columns={k},raw_x_cap=100000000,generator_orbit=1,multiple_doublings={d}"),
+                format!("columns={k},raw_x_cap=100000000,generator_orbit=1,generator_multiples={k},multiple_doublings=0"),
+            ] {
+                let (_, params) =
+                    Params::parse_spec(&format!("compact-orbit-scan:{bad}")).unwrap();
+                assert!(base.build(&ctx, &params, &mut GroupOps::default()).is_err(), "{bad}");
+            }
+            for seed in [3u64, 11] {
+                let mut pspec = PipelineSpec {
+                    factor_base: "compact-orbit-scan".into(),
+                    oracle: "mitm-frobenius-layout-counted".into(),
+                    targets: Targets::StrideGenerator,
+                    max_trials: 10_000_000,
+                    seed,
+                    ..Default::default()
+                };
+                for (key, v) in [
+                    ("columns", k.to_string()),
+                    ("raw_x_cap", "100000000".to_string()),
+                    ("generator_orbit", "1".to_string()),
+                    ("generator_multiples", k.to_string()),
+                    ("multiple_doublings", d.to_string()),
+                ] {
+                    pspec.factor_base_params.set(key, v);
+                }
+                pspec.oracle_params.set("m", "2");
+                let mut oracle = FrobeniusMitmOracle::new_layout_counted(2, &inst);
+                let rep = run_pipeline(
+                    &ctx,
+                    &pspec,
+                    &base,
+                    &mut oracle,
+                    planted,
+                    &Calibration::default(),
+                    None,
+                )
+                .expect("the configuration should run");
+                assert!(rep.verified, "n{n} seed {seed}");
+                assert_eq!(rep.recovered, Some(planted), "n{n} seed {seed}");
+                assert_eq!(rep.decomposition.relations_found, 1, "n{n} seed {seed}");
             }
         }
     }

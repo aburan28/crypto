@@ -1,0 +1,66 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "study_id": "prime-field-summation-target-folded-vs-full-20261120-v1",
+  "manifest_version": 1,
+  "freeze_date_utc": "2026-11-20",
+  "reconstruction_date_utc": "2026-11-28",
+  "master_seed_hex": "56348faa3b9f8f2930fcb05910eada2f64590fe8aeace66385d651be31d17249",
+  "master_seed_derivation": "SHA-256 of UTF-8 isogeny-labs/crypto/prime-field-summation-target/full-vs-folded/2026-11-20/v1",
+  "preserved_pre_policy_roots": {
+    "reason": "The target and schedule roots were frozen and recorded on 2026-11-20 before isogeny-labs/experiment-seeds/v1 was adopted. They are retained byte-for-byte rather than rerolled from the later master-seed namespace.",
+    "target_seed_hex": "0000000078c40401",
+    "target_seed_decimal": 2026112001,
+    "schedule_seed_hex": "0000000078c40402",
+    "schedule_seed_decimal": 2026112002
+  },
+  "prng": "No ambient PRNG. ecbench derives every workload, algorithm seed, and arm order with SHA-256 and its pinned SplitMix64 permutation step.",
+  "u64_derivation": {
+    "function": "src/cryptanalysis/ecbench/canonical.rs::derive_u64",
+    "preimage": "compact sorted-key canonical JSON object {domain,parts}, with parts an array of JSON u64 integers",
+    "hash": "SHA-256",
+    "extraction": "digest bytes 0..8 interpreted unsigned big-endian"
+  },
+  "streams": [
+    {
+      "id": "workload/target",
+      "relationship": "shared identically by candidate, reference, and A/A control",
+      "domain": "uniform_scalar_sha256_v1",
+      "parts": "[curve_model_hash, subgroup_order, target_seed, target_index]",
+      "postprocess": "1 + derived_u64 mod (subgroup_order - 1)",
+      "target_indices": [0, 1, 2, 3, 4, 5, 6, 7],
+      "planted_scalars": [729288125, 1091136808, 180881782, 1915976049, 2061886457, 1593836077, 1042786860, 746080067]
+    },
+    {
+      "id": "measurement/algorithm",
+      "relationship": "shared by all arms for each workload and round; the summation-target method is deterministic and does not consume this seed",
+      "warmup_domain": "ecbench.warmup_seed",
+      "measured_domain": "ecbench.algorithm_seed",
+      "parts": "[schedule_seed, workload_id_low_hex_u64, round_index]",
+      "round_policy": "one warmup at absolute round 0; measured rounds use indices 0..4 because algorithm_seed_round=measured_index"
+    },
+    {
+      "id": "measurement/order",
+      "relationship": "schedule only; independent of mathematical inputs",
+      "domain": "ecbench.order",
+      "parts": "[schedule_seed, workload_id_low_hex_u64, absolute_round]",
+      "permutation": "descending Fisher-Yates; update state with canonical.rs::splitmix64 before each swap",
+      "absolute_rounds": [0, 1, 2, 3, 4, 5]
+    }
+  ],
+  "replicates": {
+    "public_target_instances": 8,
+    "warmup_rounds_per_instance": 1,
+    "measured_rounds_per_instance": 5,
+    "arm_count": 3,
+    "planned_executions": 144
+  },
+  "duplicate_policy": "ecbench plan refuses duplicate workload identities; no target, round, or arm is rerolled after outcomes",
+  "target_secret_custody": "Planted scalars are evaluator data used for outcome checking; the child solver receives target coordinates and the registered method parameters, not the planted scalar.",
+  "replay_requirement": "Replay every deterministic record and require identical recovered scalars, counters, and certificates; timing is not required to match bitwise.",
+  "full_mapping_artifacts": [
+    "ecbench plan.json in the retained session",
+    "ecbench records.jsonl in the retained session",
+    "ecbench audit receipt with replay-all"
+  ],
+  "no_post_outcome_reroll": true
+}

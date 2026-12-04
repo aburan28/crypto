@@ -43,6 +43,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::cryptanalysis::ic_boundary::{
     CompletionRule, CountedGroup, FactorBase, GroupOps, OracleCounters, Relation, RowStatus,
+    TauOrbitCheck,
 };
 use crate::cryptanalysis::pq_groebner_f2::F2BoolPoly;
 
@@ -263,6 +264,19 @@ pub trait DecompositionOracle<G: CountedGroup> {
     /// How many factor-base points a relation from this oracle has.
     fn summands(&self) -> u32;
 
+    /// `Some(m)` when, under `params`, every relation this oracle returns
+    /// writes the target as a sum of exactly `m` signed base points, each
+    /// coefficient `±1` (repeats allowed), so its coefficient sum is
+    /// `m mod 2`.  The pipeline then runs the coset-parity admission check
+    /// ([`super::parity_guard`]) before the oracle's precomputation and
+    /// refuses a single-class base that can never reach the target's class
+    /// (the K1 odd-`m` parity trap).  `None` (the default) makes no such
+    /// promise and skips the check: an oracle with general coefficients,
+    /// large-prime partials or cofactor-fibre targets must not opt in.
+    fn exact_unit_summands(&self, _params: &Params) -> Option<u32> {
+        None
+    }
+
     fn describe(&self, params: &Params) -> String;
 
     fn parameters(&self) -> &[(&str, &str)] {
@@ -320,6 +334,41 @@ pub trait DecompositionOracle<G: CountedGroup> {
         point: G::Elt,
     ) -> Option<Vec<usize>>;
 
+    /// Preferred number of independent targets to hand to
+    /// [`decompose_batch`](Self::decompose_batch).  The default of one
+    /// preserves the scalar relation loop for every existing oracle.
+    ///
+    /// A value greater than one is only a scheduling hint: the pipeline
+    /// keeps target order and charges every target the batch actually
+    /// evaluates, including work after an earlier target in that batch
+    /// would have completed the matrix.
+    fn preferred_batch_size(&self) -> usize {
+        1
+    }
+
+    /// Decompose independent targets as one native batch.  `out[i]` is the
+    /// answer for `points[i]`.  The default calls [`decompose`](Self::decompose)
+    /// in order, so opting a relation source into batching cannot change an
+    /// oracle that has not supplied a batch kernel.
+    fn decompose_batch(
+        &mut self,
+        ctx: &InstanceCtx<G>,
+        fb: &FactorBase<G::Elt>,
+        ops: &mut GroupOps,
+        counters: &mut OracleCounters,
+        points: &[G::Elt],
+        out: &mut [Option<Vec<usize>>],
+    ) {
+        assert_eq!(
+            points.len(),
+            out.len(),
+            "decompose_batch requires one output slot per point"
+        );
+        for (slot, &point) in out.iter_mut().zip(points) {
+            *slot = self.decompose(ctx, fb, ops, counters, point);
+        }
+    }
+
     /// Select the cache-line relation guard.  Both representations return
     /// identical membership answers; the default preserves every recorded
     /// run's hash-map path.
@@ -332,6 +381,43 @@ pub trait DecompositionOracle<G: CountedGroup> {
     /// double-and-add, charged to the same verification ops.  `None` (the
     /// default) keeps every recorded run's check.
     fn recovery_ladder(&self) -> Option<Vec<G::Elt>> {
+        None
+    }
+
+    /// `m > 0` when the oracle asks for the `StrideGeneratorSib { m }`
+    /// giant-step walk in place of `targets=stride-generator` (sibling
+    /// pairs `C ± [i]G` from one inversion, the minus side an abscissa
+    /// only, see `TargetSource::StrideGeneratorSib`); it must then answer
+    /// [`probe_x`](Self::probe_x).  `0` (the default) keeps every
+    /// recorded run's walk.
+    fn walk_siblings(&self) -> u32 {
+        0
+    }
+
+    /// Whether a target known only by its abscissa `x` (a binary curve's
+    /// field element as a word) can decompose: `Some(false)` is a counted
+    /// miss, `Some(true)` a counted hit that the pipeline confirms by
+    /// forming the point and calling [`decompose`](Self::decompose);
+    /// `None` (the default) when the oracle has no such probe.
+    fn probe_x(
+        &mut self,
+        _ctx: &InstanceCtx<G>,
+        _fb: &FactorBase<G::Elt>,
+        _counters: &mut OracleCounters,
+        _x: u64,
+    ) -> Option<bool> {
+        None
+    }
+
+    /// The stored signed Frobenius orbit of `G` (already paid for by the
+    /// base) that the recovery check `[d]G` may read through the τ-adic
+    /// expansion of `d` ([`tau_orbit_mul`]) instead of a double-and-add,
+    /// charged to the same verification ops.  `None` (the default) keeps
+    /// every recorded run's check; consulted only when
+    /// [`recovery_ladder`](Self::recovery_ladder) is `None`.
+    ///
+    /// [`tau_orbit_mul`]: crate::cryptanalysis::ic_boundary::tau_orbit_mul
+    fn recovery_tau_orbit(&self) -> Option<TauOrbitCheck<G::Elt>> {
         None
     }
 
@@ -931,6 +1017,9 @@ pub enum Targets {
     /// `StrideRenew` probing the repeat guard only on targets that
     /// decompose.  See `TargetSource::StrideRenewDeferredGuard`.
     StrideRenewDeferredGuard,
+    /// `StrideRenew` with each set-up `[a]G + [b]Q` one joint
+    /// double-and-add.  See `TargetSource::StrideRenewJoint`.
+    StrideRenewJoint,
 }
 
 impl Targets {
@@ -956,6 +1045,7 @@ impl Targets {
             Targets::StrideRenew => "stride-renew",
             Targets::StrideGenerator => "stride-generator",
             Targets::StrideRenewDeferredGuard => "stride-renew-deferred-guard",
+            Targets::StrideRenewJoint => "stride-renew-joint",
         }
     }
 
@@ -981,8 +1071,9 @@ impl Targets {
             "stride-renew" => Ok(Targets::StrideRenew),
             "stride-generator" => Ok(Targets::StrideGenerator),
             "stride-renew-deferred-guard" => Ok(Targets::StrideRenewDeferredGuard),
+            "stride-renew-joint" => Ok(Targets::StrideRenewJoint),
             other => Err(format!(
-                "unknown target source `{other}`; try random, walk, walk-prime-fast, walk-prime-serial-4/8/16, walk-prime-batch-4/8/16/256/1024, residual, residual-fused, residual-fused-dp, residual-fused-eq, residual-fused-eq-chain, stride, stride-renew or stride-renew-deferred-guard"
+                "unknown target source `{other}`; try random, walk, walk-prime-fast, walk-prime-serial-4/8/16, walk-prime-batch-4/8/16/256/1024, residual, residual-fused, residual-fused-dp, residual-fused-eq, residual-fused-eq-chain, stride, stride-renew, stride-renew-deferred-guard or stride-renew-joint"
             )),
         }
     }

@@ -19,6 +19,31 @@ pub enum ReplayForm {
     /// Same wire families, with packed monomials throughout construction.
     PackedSparse,
     PackedDag,
+    /// Same complete wires and checks, using sorted-vector packed storage.
+    FlatSparse,
+    FlatDag,
+}
+
+/// Equivalent native basis obligations; both variants require independent wire replay.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NativeCertification {
+    Exhaustive,
+    PairGraph,
+}
+fn certify_native(
+    kind: NativeCertification,
+    input: &[Poly],
+    basis: &[Poly],
+    p: u64,
+    stats: &mut TraceStats,
+) -> bool {
+    let opts = F4Options::new(Ordering::Grevlex, 8);
+    match kind {
+        NativeCertification::Exhaustive => super::reuse::certify(input, basis, p, &opts, stats),
+        NativeCertification::PairGraph => {
+            super::reuse::certify_pair_graph(input, basis, p, &opts, stats)
+        }
+    }
 }
 
 /// Accepted only after independent wire replay and the native representation check.
@@ -33,6 +58,7 @@ pub struct PackedReplayBasis {
     prime: u64,
     variables: usize,
     form: ReplayForm,
+    native_certification: NativeCertification,
 }
 
 fn replay_system(original: &[algebra::Poly], n: usize, p: u64) -> algebra::System {
@@ -58,10 +84,10 @@ fn packed_check(
     form: ReplayForm,
 ) -> Result<ReplayChecked, String> {
     match form {
-        ReplayForm::CompactSparse | ReplayForm::PackedSparse => {
+        ReplayForm::CompactSparse | ReplayForm::PackedSparse | ReplayForm::FlatSparse => {
             relation_replay_checker::packed::verify_json(original, witness)
         }
-        ReplayForm::CompactDag | ReplayForm::PackedDag => {
+        ReplayForm::CompactDag | ReplayForm::PackedDag | ReplayForm::FlatDag => {
             relation_replay_checker::packed::verify_dag_json(original, witness)
         }
     }
@@ -87,6 +113,25 @@ pub fn try_packed_replay_basis(
     form: ReplayForm,
     kernels: ReplayKernels,
 ) -> Result<PackedReplayBasis, String> {
+    try_packed_replay_basis_with_native_check(
+        input,
+        n,
+        p,
+        form,
+        kernels,
+        NativeCertification::Exhaustive,
+    )
+}
+/// Full construction and checking with explicit native certification; no retained cache.
+/// All setup and graph work belong to this call.
+pub fn try_packed_replay_basis_with_native_check(
+    input: &[Poly],
+    n: usize,
+    p: u64,
+    form: ReplayForm,
+    kernels: ReplayKernels,
+    native_certification: NativeCertification,
+) -> Result<PackedReplayBasis, String> {
     let original = canonical_input(input, n, p)?;
     let system = replay_system(&original, n, p);
     let original_json = serde_json::to_vec(&system).map_err(|e| e.to_string())?;
@@ -99,6 +144,8 @@ pub fn try_packed_replay_basis(
         }
         ReplayForm::PackedSparse => algebra::packed_constructor::produce_sparse(&system, kernels)?,
         ReplayForm::PackedDag => algebra::packed_constructor::produce_dag(&system, kernels)?,
+        ReplayForm::FlatSparse => algebra::flat_constructor::produce_sparse(&system, kernels)?,
+        ReplayForm::FlatDag => algebra::flat_constructor::produce_dag(&system, kernels)?,
     };
     let checked = packed_check(&original_json, &witness_json, form)?;
     let basis = export_replayed(&checked, p)?;
@@ -107,11 +154,11 @@ pub fn try_packed_replay_basis(
         .map(|f| native_polynomial(f, p))
         .collect::<Result<Vec<_>, _>>()?;
     let mut native_checks = TraceStats::default();
-    if !super::reuse::certify(
+    if !certify_native(
+        native_certification,
         &native_input,
         &basis,
         p,
-        &F4Options::new(Ordering::Grevlex, 8),
         &mut native_checks,
     ) {
         return Err("packed replay basis failed native F4 representation checks".into());
@@ -126,6 +173,7 @@ pub fn try_packed_replay_basis(
         prime: p,
         variables: n,
         form,
+        native_certification,
     })
 }
 
@@ -161,11 +209,11 @@ pub fn verify_packed_replay_basis(report: &PackedReplayBasis, input: &[Poly]) ->
         return false;
     };
     let mut native_checks = TraceStats::default();
-    super::reuse::certify(
+    certify_native(
+        report.native_certification,
         &native_input,
         &basis,
         report.prime,
-        &F4Options::new(Ordering::Grevlex, 8),
         &mut native_checks,
     ) && native_checks == report.native_checks
 }

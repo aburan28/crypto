@@ -1,0 +1,27 @@
+{
+  "schema": "prime31.selector-git-custody-arm-decision/v1",
+  "decided_at_utc": "2026-11-29T17:44:50Z",
+  "arm": "native-xnf-priority",
+  "base_size": 4,
+  "rows": [
+    {
+      "case_id": "prime31-w8-b4-planted-00",
+      "status": "oom",
+      "disposition": "oom_unknown",
+      "elapsed_seconds": 41.76,
+      "max_rss_kib": 11006432,
+      "summary_sha256": "fa2473a7d90c6735e9d6d189ebd45ba4602f71f8ac240c30dac59d655e048c29"
+    }
+  ],
+  "stop_rule": "stop an arm after two consecutive rung timeouts or one OOM",
+  "stop_rule_triggered": true,
+  "larger_rungs_authorized": false,
+  "paired_natural_row_authorized": false,
+  "same_row_retries_authorized": false,
+  "conclusion": "native-XNF priority is exhausted at B4 under the frozen memory limit",
+  "scope_limit": "the OOM does not decide satisfiability and does not refute external SAT/XOR solvers or other encodings",
+  "next_action": "preserve this row, then audit availability and frozen status of CryptoMiniSat and CaDiCaL arms",
+  "registered": false,
+  "checkpoint_s3_admitted": false,
+  "pcc": "unverified"
+}

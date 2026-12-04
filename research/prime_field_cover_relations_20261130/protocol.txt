@@ -1,0 +1,48 @@
+Native mixed-support relation census, version 1. Toy prime fields only.
+
+Question: can moving beyond one selected lift and zero auxiliary sum yield
+higher verified source rank at a fixed budget of distinct source-pair sums
+than direct elliptic sampling? A second question asks whether the broadest
+auxiliary selector reaches rank B-1 at all.
+
+Use the 32 corrected split cohort rows in fixtures.tsv. Fields, curve
+coefficients, subgroup orders, cofactors and factor-base sizes come from the
+historical panel. Reselect bases natively with SplitMix64 seeded per row by
+the frozen fixture seed. The sorted source label pool and lift lists determine
+all choices. Sample source indices without replacement. Select one signed
+auxiliary representative uniformly for the single-lift arm. For the direct
+controls, use eight fixed streams derived by XOR of the fixture seed and
+0x9e3779b97f4a7c15 times stream index 1..8. Reuse the order per stream at
+every pair budget. Use rejection sampling for unbiased bounded draws.
+
+Arms: one lift per label and exact zero. All rational lifts and zero of
+[1], [2], [4], [8] applied to the auxiliary sum. Add one offset arm at [2]:
+allow zero and the plus/minus of the images of the first two selected
+auxiliary representatives. The pair domain is unordered labels with
+repetition. Deduplicate at source-pair indices before source addition.
+For this study the same label may occur twice with either allowed lift.
+Direct controls sample from the same pair domain. Compare at exactly the
+number of distinct source pairs inspected by each cover arm.
+
+Emit source-equal pair relations and pair-to-singleton relations when the
+source sum hits the base. Verify every emitted row independently with
+signed source-group addition. Track zero or duplicate rows before rank.
+Compute rank modulo r and report the maximum B-1. Control: the full source
+pair census must reach B-1. A positive transfer finding requires a consistent
+rank advantage over the direct samples with the same pair budget, after
+accounting for extra auxiliary work, rather than improvement only over the
+restricted zero-sum filter.
+
+Count curve-add routine calls for setup, auxiliary index construction,
+source pair generation and verification separately. Report auxiliary lookup
+probes, duplicate lift witnesses and rank. Include full curve/base setup
+for the cover and paired controls as shared workload. With this matched-base
+design the baseline receives the projected labels after shared setup.
+Comparison is a deterministic operation census and does not time the
+routines, compare matched rho or run target descent. Replay byte for byte.
+
+For every p=101 cell check the bucket pair set by directly evaluating the
+auxiliary predicate on every lift pair. This validation-only work sits
+outside the collector counters. Inversions in the signed row replay use a
+different routine from the collector. Shared setup and operation counts
+exclude field arithmetic that does not call the elliptic add routine.

@@ -1,0 +1,34 @@
+{
+  "status": 0,
+  "source": "RuntimeDriverBoundProbe.lean",
+  "sha256": "30e58871b52cde9f53d20345c8174079aac26da2749fb2a1b8baa34968c579a1",
+  "command": "lake env lean /workspace/scratch/RuntimeDriverBoundProbe.lean",
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "axiom_log": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n/workspace/scratch/RuntimeDriverBoundProbe.lean:17:21: warning: This simp argument is unused:\n  P\n\nHint: Omit it from the simp argument list.\n  [apply] simp [init]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`\n'ECDLP.L61.runtimeBoundCmd_run' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "scope": "Fixed replacement for unrolled boundCmd m: runtimeBoundCmd reads arity330, writes9=m*(length0+1)+1, preserves0/all scalars except6/9 and all arrays; cost <=(m+1)*(2*length0+4). No input initialization assumptions.",
+  "limits": "Default limits and standard axioms. Scratch evidence only.",
+  "integration_dependency": "Not yet substituted into drvZ. Generic Keep only preserves scalars below10, so preservation of arity330 across oracle calls needs a separate actual-write-set proof or a different parameter storage strategy.",
+  "next": [
+    "Prove actual guarded oracle preserves chosen arity storage",
+    "Generalize driver assembly over round-bound contract",
+    "Replace repN/repAdd/powSeq with fixed runtime repetitions",
+    "Handle parameterized expression construction or fixed evaluation"
+  ],
+  "step_record": {
+    "structure": "Cmd loop plus existing addL execution contract",
+    "reuse": [
+      "ECDLP.L61.addL_run",
+      "ECDLP.L61.boundCmd_run",
+      "Cmd.loop_inv",
+      "Cmd.loop_cost_le"
+    ],
+    "object": "Fixed runtimeBoundCmd reads arity330; writes same scalar output9 and scratch6 as old boundCmd m",
+    "assembly": "Set9=1, repeat addL st330 times using counter6; nested inner loop also uses6 but addL never depends on old6",
+    "missing": [
+      "Runtime loop instance of existing round-count contract"
+    ],
+    "next": "Replace boundCmd in drvZ and reuse semantic driver proof after frame/cost transport; other repetitions repN/repAdd/powSeq and parameterized expressions remain",
+    "scope": "First actual arity-dependent syntax repetition, not full uniform driver"
+  },
+  "errors": "First parse used j<init without spaces, colliding with notation; corrected. Failed log retained runtime-driver-bound-attempt1.log."
+}

@@ -254,7 +254,8 @@ fn native_v3_session_keeps_static_audit_distinct_from_count_replay() {
         &[("encoding", "line_chart3"), ("stop", "first_informative")],
         20261026,
     );
-    let spec = json!({"schema":"ecbench.spec/v1","label":"APS v3 native correctness only",
+    let spec = json!({"schema":"ecbench.spec/v2","label":"APS v3 native correctness only",
+        "curve_policy":{"mode":"smoke"},
         "workloads":{"curves":[sample["workload"]["curve_spec"]],
             "targets_per_curve":1,"target_seed":20261106,"target_kind":"public"},
         "measurement":{"rounds":1,"warmup":0,"order":"alternate_measured",

@@ -1,0 +1,66 @@
+warning: unused import: `std::collections::BTreeMap`
+ --> research/prime_field_100_ideas_20261123/WS68_PRUNE_098/verify_prune.rs:4:5
+  |
+4 | use std::collections::BTreeMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+error[E0308]: mismatched types
+   --> research/prime_field_100_ideas_20261123/WS68_PRUNE_098/verify_prune.rs:353:47
+    |
+353 |             assert_eq!(key(pline,"old_rows="),rows.len());
+    |                                               ^^^^^^^^^^ expected `i64`, found `usize`
+    |
+help: you can convert a `usize` to an `i64` and panic if the converted value doesn't fit
+    |
+353 |             assert_eq!(key(pline,"old_rows="),rows.len().try_into().unwrap());
+    |                                                         ++++++++++++++++++++
+
+error[E0308]: mismatched types
+   --> research/prime_field_100_ideas_20261123/WS68_PRUNE_098/verify_prune.rs:356:48
+    |
+356 |             assert_eq!(key(pline,"kept_rows="),rows.len());
+    |                                                ^^^^^^^^^^ expected `i64`, found `usize`
+    |
+help: you can convert a `usize` to an `i64` and panic if the converted value doesn't fit
+    |
+356 |             assert_eq!(key(pline,"kept_rows="),rows.len().try_into().unwrap());
+    |                                                          ++++++++++++++++++++
+
+error[E0308]: mismatched types
+   --> research/prime_field_100_ideas_20261123/WS68_PRUNE_098/verify_prune.rs:357:48
+    |
+357 |             assert_eq!(key(pline,"lost_rows="),oldlen-rows.len());
+    |                                                ^^^^^^^^^^^^^^^^^ expected `i64`, found `usize`
+    |
+help: you can convert a `usize` to an `i64` and panic if the converted value doesn't fit
+    |
+357 |             assert_eq!(key(pline,"lost_rows="),(oldlen-rows.len()).try_into().unwrap());
+    |                                                +                 +++++++++++++++++++++
+
+error[E0308]: mismatched types
+   --> research/prime_field_100_ideas_20261123/WS68_PRUNE_098/verify_prune.rs:359:47
+    |
+359 |             assert_eq!(key(pline,"old_rank="),oldrank);
+    |                                               ^^^^^^^ expected `i64`, found `usize`
+    |
+help: you can convert a `usize` to an `i64` and panic if the converted value doesn't fit
+    |
+359 |             assert_eq!(key(pline,"old_rank="),oldrank.try_into().unwrap());
+    |                                                      ++++++++++++++++++++
+
+error[E0308]: mismatched types
+   --> research/prime_field_100_ideas_20261123/WS68_PRUNE_098/verify_prune.rs:360:47
+    |
+360 |             assert_eq!(key(pline,"new_rank="),coeff_rank(&rows,16,r));
+    |                                               ^^^^^^^^^^^^^^^^^^^^^^ expected `i64`, found `usize`
+    |
+help: you can convert a `usize` to an `i64` and panic if the converted value doesn't fit
+    |
+360 |             assert_eq!(key(pline,"new_rank="),coeff_rank(&rows,16,r).try_into().unwrap());
+    |                                                                     ++++++++++++++++++++
+
+error: aborting due to 5 previous errors; 1 warning emitted
+
+For more information about this error, try `rustc --explain E0308`.

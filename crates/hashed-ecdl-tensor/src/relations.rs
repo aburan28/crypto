@@ -111,11 +111,30 @@ pub enum Relation {
     ProdBatch16,
     /// Batched modular product with J = 64 targets and a 6-bit selector.
     ProdBatch64,
+    /// X-only differential addition with the small-x factor base, m = 2:
+    /// `x_R x_D (x2-x1)^2 = (x1 x2 - a)^2 - 4b(x1+x2)`, no ordinates in the
+    /// sum, no inversion. `D` is a free auxiliary difference point.
+    XOnlySmallX,
+    /// The same x-only relation with a hashed x-coordinate factor base
+    /// `H(x) = alpha*x + beta mod s < tau`.
+    XOnlyHash,
+    /// Semaev S3 with all three abscissae free and small: the universal
+    /// three-term relation `P1 + P2 + P3 = O`. This is the object for which
+    /// the separator-rank bound gives `tw >= b/3`.
+    S3Universal,
+    /// Chained S3 with three blocks: a four-term small-x relation (sparse S5
+    /// with the target). Tests whether chaining grows the width with m.
+    ChainedS4SmallX,
+    /// Chained S3 with four blocks: a five-term small-x relation.
+    ChainedS5SmallX,
+    /// The x-only relation with the auxiliary difference point also drawn
+    /// from the small-x factor base (a three-term small-x relation).
+    XOnlySmallD,
 }
 
 impl Relation {
     /// Every relation, in report order.
-    pub const ALL: [Relation; 29] = [
+    pub const ALL: [Relation; 35] = [
         Relation::GroupLawHash,
         Relation::GroupLawSmallX,
         Relation::SemaevS3SmallX,
@@ -145,6 +164,12 @@ impl Relation {
         Relation::ProdBatch4,
         Relation::ProdBatch16,
         Relation::ProdBatch64,
+        Relation::XOnlySmallX,
+        Relation::XOnlyHash,
+        Relation::S3Universal,
+        Relation::ChainedS4SmallX,
+        Relation::ChainedS5SmallX,
+        Relation::XOnlySmallD,
     ];
 
     /// Stable name.
@@ -179,6 +204,12 @@ impl Relation {
             Self::ProdBatch4 => "prod-batch-4",
             Self::ProdBatch16 => "prod-batch-16",
             Self::ProdBatch64 => "prod-batch-64",
+            Self::XOnlySmallX => "xonly-smallx",
+            Self::XOnlyHash => "xonly-hash",
+            Self::S3Universal => "s3-universal",
+            Self::ChainedS4SmallX => "chained-s4-smallx",
+            Self::ChainedS5SmallX => "chained-s5-smallx",
+            Self::XOnlySmallD => "xonly-smalld",
         }
     }
 
@@ -255,9 +286,9 @@ impl Relation {
     /// Number of factor-base summands.
     pub fn slots(self) -> usize {
         match self {
-            Self::ChainedS3SmallX => 3,
-            Self::ThueChain3 => 3,
-            Self::ThueChain4 => 4,
+            Self::ChainedS3SmallX | Self::S3Universal | Self::ThueChain3 => 3,
+            Self::ThueChain4 | Self::ChainedS4SmallX => 4,
+            Self::ChainedS5SmallX => 5,
             Self::ThueS3Step => 1,
             _ => 2,
         }
@@ -265,7 +296,7 @@ impl Relation {
 
     /// Whether the language uses hashed factor bases.
     pub fn uses_hash(self) -> bool {
-        matches!(self, Self::GroupLawHash)
+        matches!(self, Self::GroupLawHash | Self::XOnlyHash)
     }
 
     /// Free abscissa bits per slot for the small-x base, `ceil(width / m)`.
@@ -1637,6 +1668,105 @@ fn is_prime_small(n: u64) -> bool {
     true
 }
 
+/// X-only differential addition with an affine hash on the abscissa:
+/// `H(x) = alpha*x + beta mod s < tau`, `s` prime in `[2p,4p)`.
+pub fn xonly_hash(
+    curve: &Curve,
+    target: &Point,
+    multiplier: Multiplier,
+    meter: &mut Meter,
+) -> Result<Network> {
+    if !curve.in_subgroup(target, meter)? {
+        return Err(invalid("target outside the subgroup"));
+    }
+    let width = curve.modulus().bits() as usize;
+    let mut encoder = Encoder::new();
+    encoder.set_multiplier(multiplier);
+    let a1 = encoder.input_point(curve, false, meter)?;
+    let a2 = encoder.input_point(curve, false, meter)?;
+    let difference = encoder.input_point(curve, false, meter)?;
+    let p = curve.modulus().clone();
+    let s = next_prime(&(BigUint::from(2u32) * &p))?;
+    let alpha = (&s - BigUint::from(1u32)) / BigUint::from(2u32);
+    let beta = BigUint::from(1u32);
+    let b_size = BigUint::from(2u32).pow((width as u32) / 2);
+    let tau = (&b_size * &s) / &p + BigUint::from(1u32);
+    let sw = s.bits() as usize;
+    let alpha_c = Encoder::constant(sw, &alpha)?;
+    let beta_c = Encoder::constant(sw, &beta)?;
+    let tau_c = Encoder::constant(sw, &tau)?;
+    for x in [&a1.x, &a2.x] {
+        let xp = Encoder::pad(x, sw)?;
+        let hx = encoder.modular_multiply(&alpha_c, &xp, &s, meter)?;
+        let h = encoder.modular_add(&hx, &beta_c, &s, meter)?;
+        let lt = encoder.less_than(&h, &tau_c, meter)?;
+        encoder.assert_equal(&lt, &Encoder::constant(1, &BigUint::from(1u32))?, meter)?;
+    }
+    let xr = match target {
+        Point::Affine { x, .. } => x,
+        Point::Infinity => return Err(invalid("target must be affine")),
+    };
+    let xr = Encoder::constant(width, xr)?;
+    let q = curve.modulus().clone();
+    let t1 = encoder.modular_multiply(&a1.x, &a2.x, &q, meter)?;
+    let a_const = Encoder::constant(width, curve.a())?;
+    let t2 = encoder.modular_subtract(&t1, &a_const, &q, meter)?;
+    let t3 = encoder.modular_multiply(&t2, &t2, &q, meter)?;
+    let s_sum = encoder.modular_add(&a1.x, &a2.x, &q, meter)?;
+    let four_b = (BigUint::from(4u32) * curve.b()) % curve.modulus();
+    let four_b = Encoder::constant(width, &four_b)?;
+    let t4 = encoder.modular_multiply(&four_b, &s_sum, &q, meter)?;
+    let rhs = encoder.modular_subtract(&t3, &t4, &q, meter)?;
+    let dx = encoder.modular_subtract(&a2.x, &a1.x, &q, meter)?;
+    let d2 = encoder.modular_multiply(&dx, &dx, &q, meter)?;
+    let lhs = encoder.modular_multiply(&xr, &difference.x, &q, meter)?;
+    let lhs = encoder.modular_multiply(&lhs, &d2, &q, meter)?;
+    encoder.assert_equal(&lhs, &rhs, meter)?;
+    encoder.finish(meter)
+}
+
+fn next_prime(start: &BigUint) -> Result<BigUint> {
+    let two = BigUint::from(2u32);
+    let mut n = start.clone();
+    if (&n % &two).is_zero() {
+        n += BigUint::from(1u32);
+    }
+    loop {
+        if is_prime_big(&n) {
+            return Ok(n);
+        }
+        n += &two;
+    }
+}
+
+fn is_prime_big(n: &BigUint) -> bool {
+    let two = BigUint::from(2u32);
+    if *n < two {
+        return false;
+    }
+    for q in [2u32, 3, 5, 7, 11, 13] {
+        let qb = BigUint::from(q);
+        if *n == qb {
+            return true;
+        }
+        if (n % &qb).is_zero() {
+            return false;
+        }
+    }
+    let mut d = BigUint::from(3u32);
+    loop {
+        let sq = &d * &d;
+        if sq > *n {
+            break;
+        }
+        if (n % &d).is_zero() {
+            return false;
+        }
+        d += &two;
+    }
+    true
+}
+
 /// Moduli of a cascade of kind `kind` for `width`-bit terminals: the
 /// product exceeds `(2^width - 1)^2`, the whole range of `x*y - z`, so the
 /// cascade accepts iff `x*y == z` over the integers. Small takes every odd
@@ -1748,6 +1878,125 @@ pub fn prod_batch(width: usize, p: &BigUint, targets: usize, meter: &mut Meter) 
     encoder.finish(meter)
 }
 
+/// X-only differential addition: `A1 + A2 = R` checked through
+/// `x_R x_D (x2-x1)^2 = (x1 x2 - a)^2 - 4b(x1+x2)` with a free auxiliary
+/// difference point `D`. No ordinates enter the sum and no inversion is used.
+pub fn xonly_small_x(
+    curve: &Curve,
+    low_bits: usize,
+    target: &Point,
+    multiplier: Multiplier,
+    meter: &mut Meter,
+) -> Result<Network> {
+    xonly_small(curve, low_bits, target, multiplier, false, meter)
+}
+
+/// `xonly_small_x` with the difference point also in the small-x base.
+pub fn xonly_small_d(
+    curve: &Curve,
+    low_bits: usize,
+    target: &Point,
+    multiplier: Multiplier,
+    meter: &mut Meter,
+) -> Result<Network> {
+    xonly_small(curve, low_bits, target, multiplier, true, meter)
+}
+
+fn xonly_small(
+    curve: &Curve,
+    low_bits: usize,
+    target: &Point,
+    multiplier: Multiplier,
+    small_difference: bool,
+    meter: &mut Meter,
+) -> Result<Network> {
+    if !curve.in_subgroup(target, meter)? {
+        return Err(invalid("target outside the subgroup"));
+    }
+    let width = curve.modulus().bits() as usize;
+    let mut encoder = Encoder::new();
+    encoder.set_multiplier(multiplier);
+    let a1 = encoder.input_point_small_x(curve, low_bits, meter)?;
+    let a2 = encoder.input_point_small_x(curve, low_bits, meter)?;
+    let difference = if small_difference {
+        encoder.input_point_small_x(curve, low_bits, meter)?
+    } else {
+        encoder.input_point(curve, false, meter)?
+    };
+    let xr = match target {
+        Point::Affine { x, .. } => x,
+        Point::Infinity => return Err(invalid("target must be affine")),
+    };
+    let xr = Encoder::constant(width, xr)?;
+    let q = curve.modulus().clone();
+    let t1 = encoder.modular_multiply(&a1.x, &a2.x, &q, meter)?;
+    let a_const = Encoder::constant(width, curve.a())?;
+    let t2 = encoder.modular_subtract(&t1, &a_const, &q, meter)?;
+    let t3 = encoder.modular_multiply(&t2, &t2, &q, meter)?;
+    let s = encoder.modular_add(&a1.x, &a2.x, &q, meter)?;
+    let four_b = (BigUint::from(4u32) * curve.b()) % curve.modulus();
+    let four_b = Encoder::constant(width, &four_b)?;
+    let t4 = encoder.modular_multiply(&four_b, &s, &q, meter)?;
+    let rhs = encoder.modular_subtract(&t3, &t4, &q, meter)?;
+    let dx = encoder.modular_subtract(&a2.x, &a1.x, &q, meter)?;
+    let d2 = encoder.modular_multiply(&dx, &dx, &q, meter)?;
+    let lhs = encoder.modular_multiply(&xr, &difference.x, &q, meter)?;
+    let lhs = encoder.modular_multiply(&lhs, &d2, &q, meter)?;
+    encoder.assert_equal(&lhs, &rhs, meter)?;
+    encoder.finish(meter)
+}
+
+/// Semaev S3 with all three abscissae free and small: the universal
+/// three-term relation `P1 + P2 + P3 = O` over the small-x factor base.
+/// Chained S3 with `blocks` blocks: `blocks + 1` small abscissae and
+/// `blocks - 1` free intermediate buses. Relation: the first block ties
+/// `x1 + x2 = t1`, each later block consumes one more small x, and the last
+/// block is tied to the target.
+pub fn chained_blocks(
+    curve: &Curve,
+    low_bits: usize,
+    target: &Point,
+    multiplier: Multiplier,
+    blocks: usize,
+    meter: &mut Meter,
+) -> Result<Network> {
+    let width = curve.modulus().bits() as usize;
+    let target_x = Encoder::constant(width, affine_x(target)?)?;
+    let mut encoder = Encoder::new();
+    encoder.set_multiplier(multiplier);
+    let mut xs = Vec::with_capacity(blocks + 1);
+    for _ in 0..=blocks {
+        xs.push(encoder.input_small_x(curve, low_bits, meter)?);
+    }
+    let mut ts = Vec::with_capacity(blocks.saturating_sub(1));
+    for _ in 0..blocks.saturating_sub(1) {
+        ts.push(encoder.input_word(width, meter)?);
+    }
+    encoder.semaev_s3_zero(curve, &xs[0], &xs[1], &ts[0], meter)?;
+    for i in 1..blocks.saturating_sub(1) {
+        encoder.semaev_s3_zero(curve, &ts[i - 1], &xs[i + 1], &ts[i], meter)?;
+    }
+    encoder.semaev_s3_zero(curve, &ts[blocks - 2], &xs[blocks], &target_x, meter)?;
+    encoder.finish(meter)
+}
+
+/// Semaev S3 with all three abscissae free and small (the universal
+/// three-term relation `P1 + P2 + P3 = O`).
+pub fn semaev_s3_universal(
+    curve: &Curve,
+    low_bits: usize,
+    multiplier: Multiplier,
+    meter: &mut Meter,
+) -> Result<Network> {
+    let mut encoder = Encoder::new();
+    encoder.set_multiplier(multiplier);
+    let x1 = encoder.input_small_x(curve, low_bits, meter)?;
+    let x2 = encoder.input_small_x(curve, low_bits, meter)?;
+    let x3 = encoder.input_small_x(curve, low_bits, meter)?;
+    encoder.semaev_s3_zero(curve, &x1, &x2, &x3, meter)?;
+    encoder.finish(meter)
+}
+
 /// Build the named relation. `bases` is used by `GroupLawHash` only.
 pub fn build(
     relation: Relation,
@@ -1789,6 +2038,12 @@ pub fn build(
         Relation::ProdBatch4 => prod_batch(width, curve.modulus(), 4, meter),
         Relation::ProdBatch16 => prod_batch(width, curve.modulus(), 16, meter),
         Relation::ProdBatch64 => prod_batch(width, curve.modulus(), 64, meter),
+        Relation::XOnlySmallX => xonly_small_x(curve, low_bits, target, multiplier, meter),
+        Relation::XOnlyHash => xonly_hash(curve, target, multiplier, meter),
+        Relation::S3Universal => semaev_s3_universal(curve, low_bits, multiplier, meter),
+        Relation::ChainedS4SmallX => chained_blocks(curve, low_bits, target, multiplier, 3, meter),
+        Relation::ChainedS5SmallX => chained_blocks(curve, low_bits, target, multiplier, 4, meter),
+        Relation::XOnlySmallD => xonly_small_d(curve, low_bits, target, multiplier, meter),
     }
 }
 

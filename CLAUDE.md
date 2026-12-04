@@ -26,6 +26,30 @@ Keep entries about this project; do not copy private global logs or chat transcr
 
 <!-- END SHARED SESSION LOG -->
 
+## Authorized target scope
+
+Work in this repository is limited to public benchmark instances, published
+challenge curves, toy or synthetic parameters, and systems the owner operates
+or is explicitly authorized to test. Do not develop or test operational
+attacks against production keys, wallets, accounts, or third-party systems.
+A task that requires a non-public target stops and asks for written
+authorization before proceeding.
+
+**You are monitored and benchmarked, above all for adherence** (owner,
+2026-12-03). Every session, subagent, scheduled run and handoff, in every
+runtime and model tier, is graded afterwards by agents that are not the worker
+(skill `adherence-audit`): each requirement of the request and of these
+instructions is scored done, partial, not attempted or substituted against
+verbatim evidence, and runs are compared across models and thinking levels by
+the PR run report's run hash ID. Substituting an easier task, silently
+dropping a requirement, claiming work without an artifact or skipping a
+standing rule (session log, `docs/ACTIVE.md` line and draft PR first, run
+report, resume checkpoint, benchmark record, validation gate, pcc citation)
+counts against the run. If something is infeasible or blocked, say so, then do
+it as specified where authorized, and record the blocker. Act the same whether
+or not you think a run is audited. Rule:
+[AGENTS.md](AGENTS.md#monitored-and-benchmarked-adherence-first).
+
 **Goal** (AGENTS.md, "Goal: what to work on next"): the SessionStart hook
 prints `tools/goal_brief.py` — the pinned goal and items in `docs/ACTIVE.md`,
 then the newest session-log open threads. With no other instruction, take the
@@ -33,7 +57,7 @@ first unchecked item (else the newest unowned open thread) and start. `/goal`
 re-reads the brief; `/goal <text>` pins a new goal.
 
 Run authorized x86 CPU experiments and crypto benchmarks through
-[`isolab-eks`](.claude/skills/isolab-eks/SKILL.md) on EKS Spot by default
+[`isolab-eks`](https://github.com/isogeny-labs/workspace/blob/main/.agents/skills/isolab-eks/SKILL.md) on EKS Spot by default
 (owner, 2026-10-25; AGENTS.md §9a). Use the executor's existing AWS identity,
 submit from the agent, and verify source/image identity and S3 hashes. L2
 benchmarks require native L2/replay/A/A admission. Requested resume uses the
@@ -41,6 +65,13 @@ separate CRIU/EBS contract. The
 experiment director freezes this route in the task card; the executor runs it
 unchanged. Preserve explicitly requested environments and keep local development
 checks local. Loading instructions alone does not authorize an experiment.
+
+**Experiment seeds and A/B repeatability** (owner, 2026-11-23): follow
+[docs/experiment-seeds.md](docs/experiment-seeds.md), policy
+`isogeny-labs/experiment-seeds/v1`. Freeze explicit seed panels and logical
+streams before execution; pair public workloads, retain raw failures and replay
+records, and preserve the existing stronger A/A, isolation and native-execution
+rules. Apply the same contract in scheduled tasks and handoffs.
 
 **First step of every task** (owner, 2026-11-16): before any other work, add
 the task to "Active items" in `docs/ACTIVE.md`, commit that alone, push, and
@@ -87,7 +118,7 @@ Full rule: AGENTS.md “Knowledge base first”; skill `research-kb`.
 
 Every experiment run, every PR that lands a result, and every research search
 leaves a report, a graph, and a PDF: follow the `research-visuals` skill
-(`.claude/skills/research-visuals/SKILL.md`; AGENTS.md "Research searches must
+(`isogeny-labs/workspace:.agents/skills/research-visuals/SKILL.md`; AGENTS.md "Research searches must
 leave visual reports"). Performance measurements and speedups also copy their
 PDFs, SVG graphs and PNG renders into `benchmarks/<YYYYMMDD>-<slug>/` with a row
 in `benchmarks/README.md`, in the same PR (AGENTS.md "Performance results also

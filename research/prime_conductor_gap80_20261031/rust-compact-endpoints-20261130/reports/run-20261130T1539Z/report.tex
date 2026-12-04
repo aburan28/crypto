@@ -1,0 +1,51 @@
+\documentclass[10pt]{article}\usepackage[margin=.65in]{geometry}\usepackage{graphicx,hyperref,amsmath,amssymb,booktabs,tikz}\usetikzlibrary{positioning,arrows.meta}\begin{document}\sloppy
+\begin{center}{\Large\bfseries Matched compact endpoint panel passes full replay}\\20261130T1539Z-conductor80-compact-endpoints-resume-v6-f-l0\\2026-11-30\end{center}
+\noindent\textbf{Observed result.} All 32 synthetic targets complete six measured rounds plus warmup across originalE, compactC via its explicit projection andE with the projected generator. Native 6,762 rows and 2,240 paired core checks pass. Independent GP verifies 1,372 recoveries,4,704 scalar-batch outputs and IC witnesses/rank in6,179 checks, plus1,601 compact root/norm/projection checks. Rust analysis confirms301,056 scalar calls and100,352 actual compact scalar lifts, including warmup. IC's fixed B32/10,000 budget recovers0/192 measured targets on each arm; failures are retained.
+\paragraph{Sizes and identities.} Prime kernel parameter $\ell=604462909808096348171963$ has80 bits; field161 bits; subgroup $q=2489023279$ has32 bits. These are bounded32-bit ECDLP measurements, not80-bit ECDLP security. Local source object cm19-80-source and compact object cm19-80-compact-cover remain distinct; every core uses PrimeMont4 arithmetic onE. The control uses generator $\Pi(H)=[\ell]G$ and exactly the compact arm's projected targets. Their non-clock solver results and scalar core counts agree exactly for every matched seed/call.
+\begin{center}\small\input{solver-table.tex}\end{center}
+\noindent\textbf{Diagnostics only.} n=192 measured calls per arm/method. Quartiles are descriptive type7 interpolation at $(n-1)p$, not confidence intervals or independent-sample claims. L0 wall clocks are unadmitted; no causal conductor effect, fastest result or speed ratio is inferred. Medians of separate intervals are not additive.
+\begin{center}\includegraphics[width=\linewidth]{solver-diagnostics.pdf}\end{center}
+\paragraph{Cold intervals.} Each call includes class/backend construction, input/subgroup validation, solver setup/search/check and recovery. Compact calls also build the Miller context, validate root/norm, project both inputs and reproduce recovered compact coordinates by a canonical lift. Legacy result.wall\_ns is core time; endpoint\_costs.cold\_total\_wall\_ns is whole cold time. Full totals include residual administrative work. BigUint counters overlap and are unpriced; complete five-phase IC performance admission is not established. Input-file read, synthetic fixture generation, teardown/serialization and external GP replay are excluded.
+\paragraph{Provenance.} Original v3 source0fc3f01c6d / binarybe8400ff hit its immutable1,800s cap, preserving6,342 rows. The qualified successor source6a7c223ef3 / binarydfb8b6f0 validates and copies5,796 complete-round rows byte for byte, preserves546 original partial rows, and repeats the entire final round. Actual successor runs15:40:03Z--15:44:43Z. This panel pools actual cold-call observations across two processes; no one-process wall total is invented. AMD EPYC9V74/localLinux, L0 conditions retained.
+\newpage
+\begin{center}{\Large\bfseries Scalar costs, controls and remaining certificate}\end{center}
+\noindent\textbf{Scalar observations.} Every cell below is a recorded median in milliseconds per explicitly labeled64-call batch, n=192 batches per arm/scalar. Every compact repetition performs its own lift, with64 lift evaluations per batch. Class/input setup is shared only within that batch. Core and lift sums are separate recorded intervals; their medians do not sum to the whole median.
+\begin{center}\small\input{scalar-table.tex}\end{center}
+\begin{center}\includegraphics[width=\linewidth]{scalar-diagnostics.pdf}\end{center}
+\paragraph{Why the third arm matters.} The compact and projected-generator control share exactly the same core problem and deterministic non-clock outputs/counters. Differences between originalE and those cores also include the changed generator/walk. Compact whole-batch costs include the coordinate validation and every canonical lift. These observations describe this representation and implementation; they do not establish a generic effect of changing the endomorphism conductor.
+\paragraph{Failures and qualification retained.} v1 preparation fails on hex-versus-decimal builder input; v2 stops after seven source-only rows on a text-format assertion; v3 is resource-censored. Restart build-d fails on two path types; the first p43 restart control uses an invalid B32 (maximum21). All whole raw/source/statuses remain preserved. The corrected, explicitly separate p43 geometry control uses B8/10,000; uninterrupted versus resumed runs match all6,762 non-clock rows/counters/order and both replay vectors, with1,932 prefix rows byte-identical. GP passes50,170 checks, and all five corrupted-prefix cases are rejected. The actual panel keeps B32/10,000 throughout. New binary also repeats1,025 point checks,1,920 altered-root rejections,3,040 wide scalar products and the full40-target finite control with120 recoveries/505 GP checks.
+\paragraph{Scope and open criterion.} Coordinate-only compact endpoint measurement and independent replay are complete. Global normalization/genus/descent/dual/End certification and conventional80-bit compact-domain Weierstrass coefficients remain open; the typed argument in predecessor protocols is not promoted by these local tests. The largest conventional full crossing with completed endpoints remains44 bits. Original80-bit conductor-crossing completion is not claimed. Historical native pending flags remain immutable; actual replay/statistics are additive evidence. [pcc:unverified]
+\newpage
+\begin{center}{\Large\bfseries Reproduction and requirement status}\end{center}
+\begin{center}\begin{tabular}{ll}\toprule
+Requested component&Evidence status\\\midrule
+Local Rust execution&Complete; frozen native source/binary/commands\\
+32 matched targets, six repeated rounds&Complete;6,762 rows and both GP replays\\
+Different scalar values&Seven values,301,056 calls including warmup\\
+80-bit prime parameter&Certified ell; parameter size is not target-End certification\\
+Global prime End-conductor crossing&Open; normalized-cover/dual/End certificate pending\\
+Conventional80-bit compact-domain equation&Uncomputed; conventional completed milestone44 bits\\
+High-fidelity wall admission&Open; L0 clocks unadmitted, no speed ratio\\
+Further fields at the80-bit level&Open; this endpoint panel uses one161-bit field\\\bottomrule\end{tabular}\end{center}
+\paragraph{Exact actual parameters.} The field and prime kernel parameter are
+\[
+p=1826877046668354101948113807385072434962748194883,
+\qquad \ell=604462909808096348171963.
+\]
+The source equation is $y^2=x^3+a_E x+b_E$ over $\mathbb F_p$, with
+\[
+ a_E=1826877046668354101948113807385072425551308832835,
+\]
+\[
+ b_E=1826877046668354101948113807373948565385896837187.
+\]
+The chosen subgroup has prime order2,489,023,279. All exact generators/targets and the actual group order are in the pinned cases.json, separately from the synthetic answers file. The benchmark does not read that answers file.
+\paragraph{Compact representation.} The existing normalized-cover presentation uses $d=2$, $s^2=d$ and finite coordinates $(X,C,A,B)$ with
+\[
+ dC^2=X^3+a_TX+b_T,\qquad (A+sB)^\ell=f_{\ell,K}(X,sC),\qquad A^2-dB^2=-(X-x_K).
+\]
+The separate origin and the explicit projection $\Pi=(dX,d^2C)$ are part of the interface. The audited100-step Miller circuit, exact auxiliary/kernel parameters, origin chart and all numeric coordinate inputs are pinned in the predecessor/source archives. This describes the evaluated representation; the remaining global normalization/genus/dual/End argument is separately typed, not silently promoted by point tests.
+\paragraph{Controls across fields.} Predecessor point qualification covers degree3/p43, degree19/p1787 and the actual degree80 parameter; wide-cofactor qualification covers finite p223 and the90/161-bit source/target fields. Those are separately scoped correctness controls. They do not substitute for additional independently measured80-bit-parameter fields. No world-record claim is made.
+
+\paragraph{Custody and sources.} Whole completed raw361,872B, SHA256\newline\texttt{d24262660225f26378ce68bf04b0c5b4741d30600647f4925bdf6b8b5a0fc40c}. Rust analysis archive7,932B, SHA256\newline\texttt{16688e0661dbf077987563a9b59308ece881bc2226a5c3984227545a3a4dd0de}. Internal manifests/extraction/exact deterministic repacks pass. Existing owner-authorized whole Git fallback; no localS3upload/full-root CI claim. Frozen source/seed/inputs, all prior failures and qualification receipts are linked in study evidence. Sources: previously read normalized Miller/Kummer/duality/ordinary-order references, prior3/19/80 point certificates and exact f13 production backend. KB unavailable as recorded; no novelty/formal-proof/world-record claim. Canonical IC/timing leaderboards and conventional-conductor graph stay unchanged; only replayed work-count metrics are added.
+\end{document}

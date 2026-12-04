@@ -1,0 +1,19 @@
+# Frozen independent walk-panel replay
+
+Frozen 2026-11-28 after the 24 producer arms, before verifier compile/run. Conductor T-13338 still holds this directory. Verifier `verify.rs` SHA-256 `57ee848db3d8bcdbf6535a17864d957c4819154c2dd72fdf3c9f297b468c4725`; `verify_panel.sh` SHA-256 `eee067725e991379f2c9f9c0d3deebad3e74b0ccbdcaa45a6617aea3352ab895`. Producer batch manifest `panel.stdout` SHA-256 `dd7511fc58e80ab6563333ab3913ad3499c70719857f7a1cf474ccd4a99758d2` lists all 24 arms completed; no producer file is changed for replay. This verifier extends the prior independent EC verifier, and imports no producer arithmetic, parser, or filter functions.
+
+For every fixed target, seed and producer type, independently reconstruct all 768 candidate points and exact coefficient pairs, all eight walk steps where applicable, the step-table/candidate addition counts, duplicate probes and unique point counts. Check `P=aG+bQ` for all 768 positions. Reconstruct full-only and partial pair tables in deterministic insertion order, match every emitted source trial/coefficient/point/index against the complete lookup stream, check source point sums, eliminate large columns independently, verify every complete row as an EC identity, recompute base/augmented ranks and any target scalar, and replay the same-target Floyd rho seed/step/scalar. Both filters must share the same ordered candidate stream and every full-only row must occur in the partial arm. Stop on first mismatch and preserve all prior raw; no retry or altered inputs.
+
+The source reuses point arithmetic structure from an independent prior verifier, so arithmetic bugs shared at the conceptual formula level remain possible; the producer and verifier are separately authored and all point identities are exact over F1009. The verifier does not measure producer throughput. The repository checkpoint gate is unavailable as stated in `PROTOCOL.md`; prior user-authorized local bypass applies. Native Rust 2021 compile once, 24 fresh verification processes with 60-second cap each. Commands from repo root:
+
+`rustc --edition=2021 -O research/prime_field_100_ideas_20261123/EC_WALK_PRODUCER_075_076/verify.rs -o /tmp/ec_walk_producer_verify_075_076_20261128.bin > research/prime_field_100_ideas_20261123/EC_WALK_PRODUCER_075_076/verify_compile.stdout 2> research/prime_field_100_ideas_20261123/EC_WALK_PRODUCER_075_076/verify_compile.stderr`
+
+`sh research/prime_field_100_ideas_20261123/EC_WALK_PRODUCER_075_076/verify_panel.sh > research/prime_field_100_ideas_20261123/EC_WALK_PRODUCER_075_076/verify_panel.stdout 2> research/prime_field_100_ideas_20261123/EC_WALK_PRODUCER_075_076/verify_panel.stderr`
+
+Record compile/batch exits and each arm exit. No verifier outcome is admitted at this freeze point.
+
+## Post-run verifier receipt, 2026-11-28
+
+The single verifier compile and batch exited 0, and all 24 fresh verifier processes exited 0 with `VERIFY_OK=1`; their stderr files are empty. The 24 `verify_panel.stdout` lines list every frozen arm. The source and script hashes above are unchanged; `SHA256SUMS` records each raw hash. The verifier reconstructed and checked 18,432 candidate coefficient/point invariants, all 12 walk step tables, all duplicate/unique counts, every table lookup and accepted source, all complete-row EC identities, both ranks and target scalars for 48 filter arms, and the matched rho seed/step/scalar. Full-only rows matched the full subset of each partial arm. No producer or verifier input was changed after the respective freezes.
+
+The verifier computes affine EC arithmetic and modular elimination independently from the producer but uses the same public curve formula and deterministic base construction. It checks exact identities and workload matching within this fixed panel; it does not price hidden field arithmetic, memory, or larger-curve behavior.

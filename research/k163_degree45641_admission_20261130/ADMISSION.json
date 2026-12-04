@@ -1,0 +1,144 @@
+{
+  "format": "k163-degree45641-admission-v2",
+  "state": "public_reconstruction_concrete_evaluation_both_scalar_bindings_and_generic_aggregate_bridge_passed",
+  "authority": "public NIST sect163k1 parameters and retained public transcript; no KEY or private target",
+  "claim_boundary": "explicit construction, signed correctness, subgroup transport and recovery; no ECDLP advantage or weakness claim",
+  "curve": {
+    "name": "sect163k1",
+    "field": "GF(2^163)",
+    "equation": "y^2 + x*y = x^3 + x^2 + 1",
+    "degree": 45641,
+    "subgroup_order_hex": "4000000000000000000020108A2E0CC0D99F8A5EF"
+  },
+  "lean": {
+    "repository": "aburan28/crypto-lean",
+    "revision": "d2ff008acfe5da9eda59e030999e1060a1ae31c4",
+    "theorems": [
+      "CryptoLean.Curve.K163ConductorGap.gapDegree_coprime_subgroupOrder",
+      "CryptoLean.Curve.K163ConductorGap.map_generator_order_eq",
+      "CryptoLean.Curve.K163ConductorGap.dlog_transfer_degree45641",
+      "CryptoLean.Curve.K163EndpointCertificate.endpoint_coordinates_on_curve",
+      "CryptoLean.Curve.K163VeluEvaluation.concrete_signed_evaluation_chain",
+      "CryptoLean.Curve.K163VeluEvaluation.forwardGenerator_valid_over_base_field",
+      "CryptoLean.Curve.K163VeluEvaluation.dualForward_valid_over_base_field",
+      "CryptoLean.Curve.K163VeluEvaluation.forwardDual_valid_over_base_field",
+      "CryptoLean.Curve.K163ScalarCertificate.dualForward_output_eq_degree45641",
+      "CryptoLean.Curve.K163ScalarCertificate.forwardDual_output_eq_degree45641",
+      "CryptoLean.Curve.K163KernelAggregate.producerInverseAggregates_eq_hasseDeriv_div",
+      "CryptoLean.Curve.K163KernelAggregate.qScalar_signed_period_is_twenty",
+      "CryptoLean.Curve.K163KernelAggregate.kernel_half_size_orbit_factorization"
+    ],
+    "source_sha256": {
+      "K163BinaryTower.lean": "6c1aa36ba4eb8d7fb35ee816084fcf4d45abe31727ec6bc7f79ce8aac6dff35b",
+      "K163RetainedWitness.lean": "55c98fe6f6b04374a0bd68245bcf971cfa50a40581f11e95ab6e278c5b80fef1",
+      "K163ConductorGap.lean": "b02fb59877687e6963175fa1081d9f3e967bf06148153e956fefef380c62d4df",
+      "K163EndpointCertificate.lean": "d9411104c846dba34639782373e7749cd48dfe45a6cf6cb1026b738ae6f6aa7e",
+      "K163VeluEvaluation.lean": "b4c0b6aaf9e947123868d603651266a33fcfb24921db49ef3b595c0cc4cddd5c",
+      "K163ScalarCertificate.lean": "5cb528742b379db3ed82a219aca750d51934f034c9d9a8ce1d1d32e65fea3d03",
+      "K163KernelAggregate.lean": "9d66bb242447bb2da0e3f84673c078502e3483e9d1e4d550fcffb568dcd16f80"
+    }
+  },
+  "degree73_preflight": {
+    "pr": 5782,
+    "merged_head": "f7252ec78f8e25da5feda69be22c010837aaa091",
+    "merge_commit": "58baee40fe369d996eb96bd3a8d6905e5e99f0b4",
+    "positive_samples": 8,
+    "wrong_endpoint_rejections": 8,
+    "frozen_targets": 1024,
+    "native_pullbacks": 42,
+    "state": "passed_and_merged",
+    "independent_forward_dual_control": {
+      "backend": "standalone u64 GF(2^37); no repository field, point, division-polynomial or Velu linkage",
+      "dual_kernel_sha256": "8eee83b3e91d960164c50f62560a3918f53f7f455b941d0c7b5c50ee39ff3db3",
+      "positive_samples": 8,
+      "wrong_b1_rejections": 8,
+      "adjacent_homomorphism_pairs": 7,
+      "signed_compositions_equal_degree": true,
+      "state": "passed_locally"
+    }
+  },
+  "observed": {
+    "forward_kernel_abscissae": 22820,
+    "forward_kernel_sum_hex": "7e8ebeca048c24cc9fce0bd6e5c0947c75dc1cd50",
+    "forward_endpoint_a6_hex": "7b575404640ce600978ba371e5885cb908ded72c4",
+    "dual_kernel_abscissae": 22820,
+    "dual_kernel_sum_hex": "7e8ebeca048c24cc9fce0bd6e5c0947c75dc1cd50",
+    "dual_endpoint_a6_hex": "1",
+    "signed_compositions_equal_degree": true,
+    "wrong_a6_1_endpoint_rejected": true,
+    "subgroup_generator_order_preserved": true,
+    "known_scalar": 12345678,
+    "known_scalar_transport_matches": true,
+    "recovery_scalar_hex": "2df3a0667cccd1651742c675d44e79534fe888ce7",
+    "recovered_target_matches": true,
+    "point_evaluations_sha256": "2d36169076124c64edcfb5e30fdf514f7df2a7a9aa71211c0b067467ac77aa56",
+    "lean_concrete_signed_evaluation_chain": true,
+    "lean_dual_forward_equals_degree_times_generator": true,
+    "lean_forward_dual_equals_degree_times_mapped_generator": true,
+    "lean_producer_fold_to_hasse_derivative_bridge": true,
+    "lean_q_frobenius_scalar_signed_period_twenty": true,
+    "lean_kernel_half_size_equals_1141_times_20": true,
+    "lean_kernel_to_aggregate_binding": false
+  },
+  "cost_observation": {
+    "runs": 3,
+    "base_field_additions": 772441690,
+    "base_field_multiplications": 503048058,
+    "base_field_squarings": 1361004,
+    "elapsed_ns": 122173554854,
+    "rerun_elapsed_ns": 126006777687,
+    "formal_witness_elapsed_ns": 142722506992,
+    "interpretation": "correctness runs only; no timing confidence interval or performance claim"
+  },
+  "evidence": {
+    "forward_dual": {
+      "path": "standalone/evidence/forward-dual.json",
+      "sha256": "d0b2049ae4aa7f2217cb0f5d0f27f187a6398cb040c7c5cbe4731823a2437523"
+    },
+    "retained_preflight": {
+      "path": "standalone/evidence/preflight.json",
+      "sha256": "a14a04882f93022e7fdb651ad3225b1cc03fabe0b466056745effbf3839fac4a"
+    },
+    "rejected_small_tau_predicate": {
+      "path": "standalone/evidence/rejected-small-tau-predicate.json",
+      "sha256": "2ab8dcd24d73a3b5d32c72e960f5b1a480727972b023fb2a2842707a2a291df2"
+    },
+    "degree73_independent_forward_dual": {
+      "path": "degree73-control/evidence/degree73-independent-forward-dual.json",
+      "sha256": "92d4e3ea8cbe15f1629d56627bd253ed000271830c358c2857ea11b57b084ce7",
+      "dual_kernel_sha256": "8eee83b3e91d960164c50f62560a3918f53f7f455b941d0c7b5c50ee39ff3db3"
+    },
+    "forward_dual_v2_formal": {
+      "path": "standalone/evidence/forward-dual-v2-formal.json",
+      "sha256": "d9b1e67e70a87a966955a2c906acba978e561e75149019cc7d1406934eb4cf01",
+      "point_evaluations_sha256": "2d36169076124c64edcfb5e30fdf514f7df2a7a9aa71211c0b067467ac77aa56"
+    },
+    "admitted_rerun_receipt": {
+      "path": "standalone/evidence/rerun-20261130.json",
+      "sha256": "bcf86d57d3a1bc25afa0301020519795f94a193fab14292e9906d2c36a36e919"
+    }
+  },
+  "controls": [
+    "exact-order and big-Frobenius retained-witness preflight",
+    "small-tau eigenline rejected before complementary-line use",
+    "forward and dual endpoint descent to GF(2^163)",
+    "wrong source-shaped a6=1 endpoint rejection",
+    "both x-only and signed degree compositions",
+    "known-scalar transport and inverse-degree recovery",
+    "checker mutations for endpoint, composition and image coefficients",
+    "independent degree-73 dual-kernel derivation and wrong-b=1 rejection",
+    "v2 point-evaluation chain and aggregate-digest mutation",
+    "CryptoLean concrete signed Hasse-formula evaluation chain",
+    "CryptoLean 21-step source scalar chain with every denominator inverse and intermediate curve equation",
+    "CryptoLean 21-step endpoint scalar chain with endpoint discriminant and every intermediate curve equation",
+    "CryptoLean literal producer-fold bridge to the first three normalized Hasse derivatives",
+    "CryptoLean exact signed period 20 for scalar 7196 modulo 45641 and 22820 = 1141 times 20 factorization"
+  ],
+  "open_obligations": [
+    "independent implementation replay",
+    "Lean binding of the concrete retained-line Frobenius action and degree-22,820 kernel polynomial to 1,141 degree-20 orbit factors, its exported Hasse aggregates, and a full additive map",
+    "repeated matched endpoint-versus-native arithmetic measurements",
+    "matched destination ECDLP and complete end-to-end cost comparison"
+  ],
+  "official_status_change": "none"
+}

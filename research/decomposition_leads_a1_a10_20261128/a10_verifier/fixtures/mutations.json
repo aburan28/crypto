@@ -1,0 +1,47 @@
+{
+  "schema": "a10.verifier-mutations/v1",
+  "cases": [
+    {
+      "id": "source-byte",
+      "operations": [{"target": "source", "op": "append_utf8", "value": "!"}],
+      "expected_verdict": "INVALID",
+      "expected_error": "SOURCE_LENGTH"
+    },
+    {
+      "id": "model-coordinate",
+      "operations": [{"target": "result", "op": "set", "path": ["model", "y1"], "value": 7}],
+      "expected_verdict": "INVALID",
+      "expected_error": "POLYNOMIAL"
+    },
+    {
+      "id": "quadratization-link",
+      "operations": [{"target": "result", "op": "set", "path": ["model", "q"], "value": 1}],
+      "expected_verdict": "INVALID",
+      "expected_error": "QUADRATIZATION_LINK"
+    },
+    {
+      "id": "rank-one-entry",
+      "operations": [{"target": "result", "op": "set", "path": ["minrank", "matrix", 0, 0], "value": 0}],
+      "expected_verdict": "INVALID",
+      "expected_error": "MINRANK"
+    },
+    {
+      "id": "group-relation",
+      "operations": [
+        {"target": "result", "op": "set", "path": ["arm"], "value": "f4-native"},
+        {"target": "result", "op": "delete", "path": ["minrank"]},
+        {"target": "result", "op": "set", "path": ["model", "x2"], "value": 3},
+        {"target": "result", "op": "set", "path": ["model", "y2"], "value": 1},
+        {"target": "result", "op": "set", "path": ["model", "s2"], "value": 9}
+      ],
+      "expected_verdict": "INVALID",
+      "expected_error": "GROUP_RELATION"
+    },
+    {
+      "id": "ir-byte-binding",
+      "operations": [{"target": "result", "op": "set", "path": ["ir_sha256"], "value": "0000000000000000000000000000000000000000000000000000000000000000"}],
+      "expected_verdict": "INVALID",
+      "expected_error": "IR_SHA256"
+    }
+  ]
+}

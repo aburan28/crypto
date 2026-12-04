@@ -1,0 +1,196 @@
+{
+  "schema": "ecbench.plan/v1",
+  "spec_id": "ECS1h29fff8091d76",
+  "arms": [
+    {
+      "name": "ghs-v2-ref",
+      "role": "reference",
+      "method": {
+        "id": "rho.ghs_plane_strong_v2",
+        "family": "rho",
+        "params": {
+          "batch_width": "8",
+          "dp_bits": "auto",
+          "field_kernel": "mul5",
+          "max_steps": "auto",
+          "partitions": "32",
+          "reuse_setup_table": "true"
+        },
+        "method_id": "ECM1h1cd6289701e7",
+        "method_sha256": "1cd6289701e74dafbef0641049166623494bb8b670ef7cc6d5d37f5598911b3c",
+        "entry": "ecbench::ghs_plane_quartic::solve_complete (research/quartic_ghs_strong_rho_20261114/strong_rho.rs)"
+      }
+    },
+    {
+      "name": "ghs-v2-aa",
+      "role": "control",
+      "method": {
+        "id": "rho.ghs_plane_strong_v2",
+        "family": "rho",
+        "params": {
+          "batch_width": "8",
+          "dp_bits": "auto",
+          "field_kernel": "mul5",
+          "max_steps": "auto",
+          "partitions": "32",
+          "reuse_setup_table": "true"
+        },
+        "method_id": "ECM1h1cd6289701e7",
+        "method_sha256": "1cd6289701e74dafbef0641049166623494bb8b670ef7cc6d5d37f5598911b3c",
+        "entry": "ecbench::ghs_plane_quartic::solve_complete (research/quartic_ghs_strong_rho_20261114/strong_rho.rs)"
+      }
+    }
+  ],
+  "workloads": [
+    {
+      "workload_id": "Wcc0dcb68466e",
+      "workload_sha256": "cc0dcb68466e2da8168d6a3ff923f5cef730cd6e9813d1c43d4e02586e673f63",
+      "curve_spec": {
+        "kind": "ghs_plane_quartic_search",
+        "q": 223,
+        "seed": 1
+      },
+      "curve": {
+        "slug": "ghs-e0-fq223x3-779e514f",
+        "icv1": "GHSQ1:fq223x3:u=139,205,25,170,19,138:order=11092292",
+        "family": "ghs_plane_quartic_m3",
+        "construction": "ghs_plane_quartic::GhsPlaneQuarticInstance::search(223, 1)",
+        "field_degree": 3,
+        "field_bits": 8,
+        "group_order": 11092292,
+        "r": 2773073,
+        "cofactor": 4,
+        "generator": [
+          "0x6ae7c9",
+          "0x9d1c51"
+        ],
+        "automorphisms_available": 2,
+        "registered": false,
+        "ec1": null,
+        "curve_uid": null
+      },
+      "target_law": "ghs_ic_repeat_v1",
+      "target_seed": 1,
+      "target_index": 0,
+      "target": [
+        "0x98e6e0",
+        "0x751e1d"
+      ],
+      "planted": null
+    }
+  ],
+  "executions": [
+    {
+      "seq": 0,
+      "round": 0,
+      "warmup": true,
+      "arm": 0,
+      "workload": 0,
+      "algorithm_seed": 14961366231995085719
+    },
+    {
+      "seq": 1,
+      "round": 0,
+      "warmup": true,
+      "arm": 1,
+      "workload": 0,
+      "algorithm_seed": 14961366231995085719
+    },
+    {
+      "seq": 2,
+      "round": 1,
+      "warmup": false,
+      "arm": 1,
+      "workload": 0,
+      "algorithm_seed": 9852048284528962393
+    },
+    {
+      "seq": 3,
+      "round": 1,
+      "warmup": false,
+      "arm": 0,
+      "workload": 0,
+      "algorithm_seed": 9852048284528962393
+    },
+    {
+      "seq": 4,
+      "round": 2,
+      "warmup": false,
+      "arm": 0,
+      "workload": 0,
+      "algorithm_seed": 7365724442302722981
+    },
+    {
+      "seq": 5,
+      "round": 2,
+      "warmup": false,
+      "arm": 1,
+      "workload": 0,
+      "algorithm_seed": 7365724442302722981
+    },
+    {
+      "seq": 6,
+      "round": 3,
+      "warmup": false,
+      "arm": 1,
+      "workload": 0,
+      "algorithm_seed": 10779158270662808022
+    },
+    {
+      "seq": 7,
+      "round": 3,
+      "warmup": false,
+      "arm": 0,
+      "workload": 0,
+      "algorithm_seed": 10779158270662808022
+    },
+    {
+      "seq": 8,
+      "round": 4,
+      "warmup": false,
+      "arm": 0,
+      "workload": 0,
+      "algorithm_seed": 7484480238815574469
+    },
+    {
+      "seq": 9,
+      "round": 4,
+      "warmup": false,
+      "arm": 1,
+      "workload": 0,
+      "algorithm_seed": 7484480238815574469
+    },
+    {
+      "seq": 10,
+      "round": 5,
+      "warmup": false,
+      "arm": 1,
+      "workload": 0,
+      "algorithm_seed": 9843423019405048329
+    },
+    {
+      "seq": 11,
+      "round": 5,
+      "warmup": false,
+      "arm": 0,
+      "workload": 0,
+      "algorithm_seed": 9843423019405048329
+    },
+    {
+      "seq": 12,
+      "round": 6,
+      "warmup": false,
+      "arm": 0,
+      "workload": 0,
+      "algorithm_seed": 15135469552533972230
+    },
+    {
+      "seq": 13,
+      "round": 6,
+      "warmup": false,
+      "arm": 1,
+      "workload": 0,
+      "algorithm_seed": 15135469552533972230
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+digraph Replay {
+  graph [rankdir=TB, bgcolor="white", pad="0.2", nodesep="0.35", ranksep="0.4"];
+  node [shape=box, style="rounded,filled", fillcolor="#edf4fc", color="#315b78", fontname="DejaVu Sans", fontsize=11];
+  edge [color="#315b78", fontname="DejaVu Sans", fontsize=10];
+  source [label="Frozen public inputs\nP-192 + Fp5 kernel generator + D/N/M + 28 fixtures"];
+  kernel [label="Separate C++ / GMP arithmetic\nField check + all 310 kernel points + rebuilt D and target"];
+  certificate [label="Coefficient replay\nD/N/M equality, coprimality, target equation, normalization"];
+  points [label="Full-point replay\nThree-polynomial Horner vs direct 310-point Velu\n28 saved + 12 additional signed fixtures"];
+  controls [label="34 named checks pass\nNegated M: equation passes, normalization rejects", fillcolor="#e8f4eb"];
+  scope [label="Same author and host\nNo external signature or new timing claim", fillcolor="#fff5df"];
+  source -> kernel;
+  kernel -> certificate;
+  kernel -> points;
+  certificate -> controls;
+  points -> controls;
+  controls -> scope;
+}

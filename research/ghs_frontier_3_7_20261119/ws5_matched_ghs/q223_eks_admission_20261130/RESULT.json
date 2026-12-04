@@ -1,0 +1,87 @@
+{
+  "schema": "ghs.v2-q223.eks-admission-attempt/v1",
+  "observed_at": "2026-11-30T04:44:44Z",
+  "scope": "owner-authorized q=223 EKS L2 admission retry before image publication or compute",
+  "frozen_inputs": {
+    "source_revision": "46c1c50e301033f6887f8785a445dcacefcd3236",
+    "control_revision": "15068fed9bda7dc4c61abbe320a309b4a4393aee",
+    "spec": "taskq/deploy/eks-karpenter/specs/ghs-v2-q223-l2.json",
+    "protocol": "research/ghs_frontier_3_7_20261119/ws5_matched_ghs/q223_l2_protocol.json",
+    "plan": "research/ghs_frontier_3_7_20261119/ws5_matched_ghs/q223_l2_plan.json",
+    "plan_sha256": "82b135595cdd906c6a06ae0a049e433328298376d4d24a5a89ed7f641ecb16b0",
+    "budget_usd_all_attempts": 5.0,
+    "instance_type": "c8a.2xlarge",
+    "measurement_retries": 0
+  },
+  "budget_attempt": {
+    "run_id": 46354437179,
+    "url": "https://github.com/isogeny-labs/crypto/actions/runs/46354437179",
+    "workflow_revision": "ec971b975368d661290edf47b09441dc01460314",
+    "created_at": "2026-11-30T04:37:32Z",
+    "completed_at": "2026-11-30T04:37:45Z",
+    "conclusion": "failure",
+    "role_configured": true,
+    "credential_outcome": "failure",
+    "budget_outcome": "skipped",
+    "error": "Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity",
+    "aws_compute_started": false,
+    "artifact_id": 15347149495,
+    "artifact_name": "isolab-budget-46354437179-1",
+    "artifact_size_bytes": 513,
+    "artifact_files_recovered": [
+      "budget-auth.json",
+      "budget-workflow.json"
+    ]
+  },
+  "checkpoint_attempt": {
+    "run_id": 46354440374,
+    "url": "https://github.com/isogeny-labs/crypto/actions/runs/46354440374",
+    "workflow_revision": "ec971b975368d661290edf47b09441dc01460314",
+    "created_at": "2026-11-30T04:37:33Z",
+    "completed_at": "2026-11-30T04:41:05Z",
+    "conclusion": "failure",
+    "source_checked_out": true,
+    "controls_checked_out": true,
+    "credential_outcome": "failure",
+    "upload_outcome": "skipped",
+    "error": "Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity",
+    "aws_compute_started": false,
+    "artifacts_retained": 0
+  },
+  "github_oidc": {
+    "use_default": true,
+    "use_immutable_subject": true,
+    "sub_claim_prefix": "repo:isogeny-labs@347052081/crypto@1221029056",
+    "required_main_subject": "repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main",
+    "prior_deployed_subject_readback": "repo:aburan28/crypto:ref:refs/heads/main",
+    "operator_action": "Update CloudFormation stack isolab-remote-launcher parameter GitHubSubject to the required immutable main subject, then read back the GitHubRole trust policy and rerun both probes. Do not use a repository or branch wildcard."
+  },
+  "prepared_repairs": {
+    "deployment_status": "implemented_in_pr_5843_not_deployed_or_live_verified",
+    "cloudformation": "grant GitHubRole budgets:ViewBudget only on the two fixed daily budgets and one fixed monthly budget",
+    "kubernetes_rbac": "grant isolab:submitters read-only get/list for all-namespace Pods and Nodes and isolab-namespace ResourceQuotas",
+    "contract_test": "remote/test-contract.sh checks all three budget names and the read-only capacity resources and verbs",
+    "live_application_required": true
+  },
+  "gate_status": {
+    "aws_identity": "blocked_oidc_assume_role_denied",
+    "fresh_budget_readbacks": "not_observed",
+    "usd_5_headroom": "not_established",
+    "source_checkpoint": "not_uploaded",
+    "all_tenant_l2_pool_and_quota": "not_observed",
+    "image_published": false,
+    "eks_job_created": false,
+    "measurement_started": false,
+    "leaderboard_changed": false,
+    "frontier_changed": false
+  },
+  "requested_sequence": {
+    "1_oidc_admission_repair": "blocked_after_exact_subject_diagnosis; requires an authorized AWS operator identity unavailable in this runtime",
+    "2_q223_eks_l2_execution": "blocked_not_started",
+    "3_replay_parent_and_aa_verification": "blocked_not_started",
+    "4_matched_complete_cost_ic_vs_strong_rho": "blocked_not_started",
+    "5_validation_and_leaderboard_gate": "blocked_not_started",
+    "6_adjacent_restricted_ghs_size_sweep": "blocked_not_started"
+  },
+  "conclusion": "The current GitHub repository uses immutable OIDC subjects, while AWS rejected both main-branch workflows before identity, budget, checkpoint, image or compute. No downstream experiment or promotion gate is admissible until the deployed role trust is repaired and all live preflights pass."
+}

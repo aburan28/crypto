@@ -113,12 +113,15 @@ pub fn profile_of(inst: &Instance) -> CurveProfile {
         Instance::Fp4Torsion(_)
         | Instance::F2m4(_)
         | Instance::Fp4(_)
+        | Instance::Fp3(_)
+        | Instance::PrimeMont4(_)
         | Instance::ThreeLeads(_)
         | Instance::Ext(_)
         | Instance::Hec(_)
         | Instance::Genus2(_)
         | Instance::Quartic(_)
         | Instance::Ghs(_)
+        | Instance::GhsPlaneQuartic(_)
         | Instance::Hyper(_) => CurveProfile::other(0.0, 0.0, 0),
     }
 }

@@ -1,0 +1,14 @@
+{
+  "action": "before building, grep the named documents for the tokens the implementation needs (the keys of the data or formula files, the model and convention names) and report the occurrence counts; implement and compare only what the documents define, label that layer as not a replay of the undefined quantity, and stop on the rest with an itemised gap and the files that would unblock it",
+  "created": "2026-12-04T17:23:30Z",
+  "evidence": [
+    "g3 census replay: S_L is defined in none of PROTOCOL_CHI18_CENSUS.md, THEORY.md, COVERAGE.md (0 hits for L_subsets, pairs, terms, zeta, u_i); the recount of N1..N3 and the label arithmetic were still recomputable (commit 587eb8a4a6)"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "validator"
+  ],
+  "trigger": "when a dispatch says to implement a replay from named documents and to stop if they are insufficient",
+  "why": "avoids a silent widening of the spec and still returns every recomputable check"
+}

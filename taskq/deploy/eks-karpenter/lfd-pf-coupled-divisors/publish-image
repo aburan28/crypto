@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Publish the checked static bundle and return only a digest-pinned image reference.
+set -euo pipefail
+[[ $# == 3 ]] || { echo 'usage: publish-image BUNDLE METADATA_REVISION OUTPUT.json' >&2; exit 2; }
+here=$(cd "$(dirname "$0")" && pwd)
+bundle=$(realpath "$1")
+metadata_revision=$2
+output=$3
+: "${ISOLAB_IMAGE_REPOSITORY:?}" "${AWS_REGION:?}" "${GITHUB_RUN_ID:?}" "${GITHUB_RUN_ATTEMPT:?}"
+[[ "$metadata_revision" =~ ^[a-f0-9]{40}$ ]]
+[[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ ]]
+[[ "$ISOLAB_IMAGE_REPOSITORY" == 104186811093.dkr.ecr.us-east-2.amazonaws.com/isolab/tasks ]]
+[[ "$AWS_REGION" == us-east-2 ]]
+(cd "$bundle" && sha256sum -c bundle.sha256) >/dev/null
+jq -e --arg revision "$metadata_revision" '
+  .schema=="lfd-pf-coupled-divisors-build/v1"
+  and .metadata_revision==$revision
+  and .source_repository=="https://github.com/isogeny-labs/crypto"
+  and .target=="x86_64-unknown-linux-musl" and .architecture=="linux/amd64"
+  and .default_features==false and .scientific_run_executed==false
+  and (.instrument_revision|test("^[a-f0-9]{40}$"))
+  and (.binary_sha256|test("^[a-f0-9]{64}$"))
+  and (.deployment_amendment_sha256|test("^[a-f0-9]{64}$"))
+' "$bundle/build-info.json" >/dev/null
+[[ $(sha256sum "$bundle/metadata/deployment-amendment.json" | cut -d' ' -f1) == \
+  "$(jq -er .deployment_amendment_sha256 "$bundle/build-info.json")" ]]
+instrument_revision=$(jq -er .instrument_revision "$bundle/build-info.json")
+context=$(mktemp -d)
+trap 'rm -rf "$context"' EXIT
+cp -R "$bundle" "$context/bundle"
+registry=${ISOLAB_IMAGE_REPOSITORY%%/*}
+repository=${ISOLAB_IMAGE_REPOSITORY#*/}
+tag="gh-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${instrument_revision:0:12}-lfd-coupled"
+aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$registry"
+if ! aws ecr-public get-login-password --region us-east-1 \
+  | docker login --username AWS --password-stdin public.ecr.aws >/dev/null 2>&1; then
+  echo 'warning: public ECR authentication unavailable; pinned base pull may fail' >&2
+fi
+docker build --platform linux/amd64 --file "$here/Dockerfile" \
+  --build-arg "METADATA_REVISION=$metadata_revision" \
+  --build-arg "INSTRUMENT_REVISION=$instrument_revision" \
+  --tag "$ISOLAB_IMAGE_REPOSITORY:$tag" "$context"
+docker push "$ISOLAB_IMAGE_REPOSITORY:$tag"
+digest=$(aws ecr describe-images --repository-name "$repository" --image-ids "imageTag=$tag" \
+  --query 'imageDetails[0].imageDigest' --output text)
+[[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+jq -n --arg image "$ISOLAB_IMAGE_REPOSITORY@$digest" \
+  --arg metadata "$metadata_revision" --arg instrument "$instrument_revision" \
+  --arg build "$(sha256sum "$bundle/build-info.json" | cut -d' ' -f1)" \
+  --arg protocol "$(jq -er .protocol_sha256 "$bundle/build-info.json")" \
+  --arg amendment "$(jq -er .deployment_amendment_sha256 "$bundle/build-info.json")" \
+  --arg binary "$(jq -er .binary_sha256 "$bundle/build-info.json")" \
+  '{schema:"lfd-pf-coupled-divisors-image/v1",image_uri:$image,
+    metadata_revision:$metadata,instrument_revision:$instrument,
+    protocol_sha256:$protocol,deployment_amendment_sha256:$amendment,
+    binary_sha256:$binary,build_info_sha256:$build}' > "$output"
