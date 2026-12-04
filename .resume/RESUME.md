@@ -19,7 +19,7 @@ tests whether that mechanism reduces the complete PKM Kummer-base solve.
 ## Spec
 
 - Branch: `codex/pkm-e2e-speedup-20261204`
-- Draft PR: #6836 (tracking PR #6816 merged before the protocol commits)
+- Draft PR: #6839 (tracking PR #6816 and protocol PR #6836 merged)
 - Protocol: `research/pkm_e2e_batch_20261204/PROTOCOL.md`
 - Development spec: `research/pkm_e2e_batch_20261204/SPEC-p24.json`
 - Held-out decision spec: `research/pkm_e2e_batch_20261204/SPEC-p28.json`
@@ -33,7 +33,7 @@ tests whether that mechanism reduces the complete PKM Kummer-base solve.
 
 ## State
 
-The `/goal` is pinned in `docs/ACTIVE.md`; draft PR #6836 is open. Prior art,
+The `/goal` is pinned in `docs/ACTIVE.md`; blocker follow-up draft PR #6839 is open. Prior art,
 the current Rust code and the historical PKM harness were audited. The protocol
 and two specs were committed and pushed before any build or run. No benchmark,
 warmup or timing has started and no speed improvement is claimed.
@@ -42,6 +42,11 @@ The direct comparison is `rootfind-mitm:m=3` versus
 `rootfind-mitm-prime-batch:m=3` on identical `prime-kummer` bases and target
 streams. `scalar-aa` measures wall noise and `mitm-sanity` is a non-decision
 historical comparator. The held-out p28 cell alone decides the claim.
+
+After three consecutive goal turns returned the same missing checkpoint and
+qualified-run access, the automated goal was stopped as blocked on 2026-12-04.
+This is not a scientific stop or negative result; resume from this note without
+changing the frozen inputs when the external access is restored.
 
 ## Checks completed before the run
 
