@@ -1,90 +1,88 @@
-# Resume: PKM Kummer complete-solve batched-row study
+# Resume: PDP-gate 2 phase 2 — union-of-charts equality and quotient dimension
 
 ## Goal
 
-Establish or falsify a reproducible cold end-to-end speed improvement for the
-PKM Kummer-base pipeline on authorized public toy curves. Both arms must solve
-the same targets, include every pipeline phase, and independently verify the
-recovered scalar with `[k]G = Q`.
+PDP-gate 2, phase 2, of the workspace goal "PDP admission gate" (`ecdlp-ic`
+subproblem `solver.completeness.charted-complete-bounded`). Phase 1 established,
+per chart of the one-sided signed pair lift (G generic, C collision, I
+identity): C1 every rational relation is a chart solution, C2 a refuted chart
+has no rational relation, C3 planted targets are found. Phase 2 establishes the
+union-of-charts equality by count and the bounded-read-out question: extract
+the quotient dimension `D_quot = dim_{F_p}(R/I)` of each chart's complete
+Gröbner basis (the solution-set size with multiplicity) alongside the
+exhaustive rational relation count `N_ref`, and read how both grow with the
+tower height t. [pcc:unverified]
 
 ## Lead / hypothesis
 
-The committed 2026-10-13 PKM cohort uses `rootfind-mitm:m=3`, whose row points
-are evaluated with scalar affine additions. The already-integrated
-`rootfind-mitm-prime-batch:m=3` evaluates the exact same rows in blocks sharing
-one inversion. Plain prime-abscissa evidence reports identical witnesses and
-charged additions with fewer inversions and lower wall time. The frozen study
-tests whether that mechanism reduces the complete PKM Kummer-base solve.
+H-bounded: D_quot(t) bounded on an m = 3 / m = 4 G ladder (a complete read-out
+can then be p^(o(1))-compatible; point-level extraction is the remaining
+acceptance piece). H-grow (the decomposition's kill): N_ref(t) or D_quot(t)
+grows with t, so a complete charted solver recovering the whole union
+enumerates a set growing with t ("complete per attempt" = 2^(Θ(t))).
+Group-law prediction: N_ref ~ (2|V|)^(m-1)/r = 2^((m-1)(t+1))/r, so N_ref grows
+for m = 3, 4.
 
 ## Spec
 
-- Branch: `codex/pkm-e2e-speedup-20261204`
-- Draft PR: #6839 (tracking PR #6816 and protocol PR #6836 merged)
-- Protocol: `research/pkm_e2e_batch_20261204/PROTOCOL.md`
-- Development spec: `research/pkm_e2e_batch_20261204/SPEC-p24.json`
-- Held-out decision spec: `research/pkm_e2e_batch_20261204/SPEC-p28.json`
-- Frozen commit at checkpoint creation: `e6102fa57a`
-- Backend: native Iso Lab EKS Spot L2, 2 vCPU, 8 GiB, 30-minute deadline,
-  USD 1.50 total ceiling, at most one reconciled retry.
-- Research KB: wrapper and four queries returned `research-kb: no executable
-  found; set RESEARCH_KB_BIN or put research-kb on PATH`; repository evidence
-  and the PKM/Semaev primary sources are recorded in the protocol.
-- Conductor and the `isolab-eks` skill are not installed in this runtime.
+- Branch: `aburan28/gallant-ptolemy-3yd9uu`
+- Draft PR: crypto#6777
+- Protocol: `research/pdp_charted_union_extract_20261204/PROTOCOL.md`, frozen
+  2026-12-04 at commit `22fcb85034e` before any code or data.
+- Harness: `union_extract.rs` (example `pdp_union_extract`: `case` one complete
+  f4_tower call + D_quot + exported leading monomials; `grow` the exhaustive
+  N_ref(t) table with no f4). Checker: `union_check.rs` (example
+  `pdp_union_check`: P1=C1, P2=C2, C3, P3 D_quot >= N_ref, P4 planted, P5
+  independent standard-monomial recount from the exported leads, verdicts
+  Q-COMPL / Q-GROW / Q-SND). Drivers: `run.sh` (case ladders), `grow.sh`
+  (N_ref table).
+- Library accessor: `TowerF4Report::quotient_dimension(ring, bound)` in
+  `src/cryptanalysis/f4_fp_tower.rs`, a thin wrapper over the tested
+  `staircase_at_most`.
 
 ## State
 
-The `/goal` is pinned in `docs/ACTIVE.md`; blocker follow-up draft PR #6839 is open. Prior art,
-the current Rust code and the historical PKM harness were audited. The protocol
-and two specs were committed and pushed before any build or run. No benchmark,
-warmup or timing has started and no speed improvement is claimed.
-
-The direct comparison is `rootfind-mitm:m=3` versus
-`rootfind-mitm-prime-batch:m=3` on identical `prime-kummer` bases and target
-streams. `scalar-aa` measures wall noise and `mitm-sanity` is a non-decision
-historical comparator. The held-out p28 cell alone decides the claim.
-
-After three consecutive goal turns returned the same missing checkpoint and
-qualified-run access, the automated goal was stopped as blocked on 2026-12-04.
-This is not a scientific stop or negative result; resume from this note without
-changing the frozen inputs when the external access is restored.
+Harness, accessor, checker and drivers written and compiled (debug green;
+release building at write time). Smoke cases p = 769 m = 3 G plantG at t = 2, 3
+gave D_quot = 26, 58 with N_ref = 9, 17; the checker reproduced both D_quot by
+its own independent standard-monomial recount (P5), 0 exceptions, P3 held. The
+frozen run has not started.
 
 ## Checks completed before the run
 
-- JSON syntax checks passed for both specs.
-- `git diff --check` passed before the protocol commit.
-- Repository pre-push research gate passed for commit `e6102fa57a`.
-- No Rust compilation or ecbench plan has run yet because this environment
-  initially had no Rust toolchain.
-- The repository-wide benchmark gate has 158 inherited failures on unchanged
-  `origin/main`; no historical record was edited.
+- `cargo build --example pdp_union_extract --example pdp_union_check`: green.
+- Checker end-to-end on a two-case assembled run dir: P1/P3/P4/P5 clean, P5
+  independent recount == accessor on both cases, Q-SND slack reported.
 
 ## Next steps
 
-1. Run `scripts/checkpoint.sh push` and `scripts/checkpoint.sh gate`. Stop if
-   either fails.
-2. Install a user-scoped Rust toolchain for development only; record versions.
-3. Run the focused `rootfind-mitm-prime-batch` parity test and use `ecbench
-   plan` to validate both frozen specs. These are development checks, not the
-   experiment.
-4. Initialize the required `bench.record/v1`; verify EKS caller, budget,
-   native-L2 route, image/source identity and publication receipt.
-5. Run p24 once under the frozen seven-round plan. If parity/correctness fails,
-   stop. Otherwise run the held-out p28 plan unchanged.
-6. Download and hash-verify payloads, replay every record, independently verify
-   every scalar, compute paired bootstrap and A/A intervals, and publish the
-   measured result or negative with a graph and inspected PDF.
+1. `cargo build --release --example pdp_union_extract --example pdp_union_check`
+2. `grow.sh target/release/examples/pdp_union_extract <run dir>` (N_ref table)
+3. `run.sh target/release/examples/pdp_union_extract <run dir>` (case ladders,
+   two slots on CPUs 1 and 2, at most 10 h; per process 7 GiB, 3600 s)
+4. `pdp_union_check <case run dir>` (writes summary.json)
+5. RESULTS.md, report with graph and PDF, session log, workspace results record
+   and decomposition outcome, PR updates.
 
 ## Runs in flight
 
-None. No scientific run, warmup, benchmark process, EKS job or background
-process has started.
+None yet (release build in progress at write time).
 
 ## Stop and success conditions
 
-Stop on any checkpoint, publication, budget, image, native-L2, replay, custody,
-scalar-verification or equal-charged-work failure. Do not run a local timing
-substitute. The narrow result succeeds only if every held-out p28 paired solve
-completes and verifies, charged additions are exactly equal, the candidate's
-paired total-wall median and 95% upper bound are below 1, and the reciprocal
-gain clears the scalar/scalar A/A noise band. Otherwise publish an
-inconclusive result or measured negative without changing the frozen inputs.
+Q-GROW kill (H-grow): on an m = 3 or m = 4 G ladder, N_ref(t) or D_quot(t)
+rising over at least four consecutive completed t. H-bounded: D_quot constant
+on the last three completed t. Q-SND: union equality by count on cells where
+D_quot == N_ref; else report the slack and leave point-level soundness to a
+successor extractor. Q-COMPL: P1 holds everywhere. Any P1/P3/P5 exception stops
+the reading of its ladder. Point-level extraction is out of scope and named as
+the remaining acceptance piece.
+
+## Blockers
+
+S3 checkpoint push: this session has no AWS profile, no CHECKPOINT_UPLOAD_TOKEN
+and no token file, so `scripts/checkpoint.sh push` cannot upload (recorded).
+The run is a local deterministic development check on public toy curves, not an
+isolab benchmark, so there is no leaderboard row and no bench.record. m = 4 at
+larger t may exceed this host; the isolab-eks route needs an AWS identity this
+session lacks.
