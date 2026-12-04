@@ -106,8 +106,12 @@ x-only 9/9, 18/18, 32/32) merely confirm the general fact.
 ## Reproduction
 
 ```
-sage /tmp/rankpoints12.sage      # point base, b=8/12: 18/18, 64/64
-sage /tmp/rankcheck12.sage       # x-only, b=10/12: 18/18, 32/32
+cargo run --release --bin rank-check
+# point b=8 18/18, point b=12 64/64, x-only b=8 9/9, b=10 18/18, b=12 32/32
 lake env lean Lopsided.lean
 cat Lopsided.lean audit.lean > /tmp/a.lean && lake env lean /tmp/a.lean
 ```
+
+The Rust rank check is `crates/hashed-ecdl-tensor/src/bin/rank-check.rs`; its
+output is `rank_check_rust.log`. The earlier Sage scripts were the initial
+reproduction and are removed; the Rust binary is the canonical check.
