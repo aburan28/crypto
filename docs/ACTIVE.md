@@ -25,7 +25,7 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Implement a cold table-free supersingular-isogeny map/label toy check on a frozen eligible prime with independent exhaustive replay and charged setup, without claiming a PDP relation oracle (Codex, started 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722). [pcc:unverified]
+- [ ] Implement a cold table-free supersingular-isogeny map/label toy check on a frozen eligible prime with independent exhaustive replay and charged setup, without claiming a PDP relation oracle (Codex, started 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; source and runner ready, frozen run waiting for required S3 checkpoint upload credential). [pcc:unverified]
 
 - [x] Derive a cold implicit supersingular-isogeny map and leaf-label construction on eligible primes, with complete conditional costs and remaining PDP solver/rank gaps (Codex, completed 2026-12-04, branch codex/pdp-f4-progress-20261203, draft PR #6722; expected polylog cold map/label cost conditional on a known cyclic 2-Sylow of `p+1`, no implementation or PDP oracle/rank proof). [pcc:unverified]
 
@@ -1233,6 +1233,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 - [ ] Investigate longer 2-power Jacobian descent, actual Prime31 bielliptic quotient and Cantor/Jacobian bridge (Codex / CT340 coordinator, started 2026-11-23, branch lane/chained-2power-descent-20261123, PR #4997; CT338 native C++ 576/576 group homomorphism checks; CT339 separate Python Cantor 168/168 scalar maps and 23/23 F103 public toy DLPs; CT340 192/192 exhaustive F103 elliptic dual compositions and 168/168 tested source compositions incl. infinity/ramified cases, four mutant rejects; CT341 isolated full F103 Jacobian class/dual-composition census in progress (automation, started 2026-11-23, branch automation/ct341-f103-full-jacobian-dual-census-20261123, draft PR #5045; 9200/9200 full F103 rational-J dual checks; rational isogeny image index 4; source+raw frozen [pcc:unverified]; native Rust/signed PCC and matched original cold costs still outstanding); native Rust, independent PCC, full arbitrary-exception qualification and original 695/701 cold measured model still held). [pcc:unverified]
 
 ## Blocked / questions for the owner
+
+- PDP implicit supersingular toy on draft PR #6722: producer, independent verifier and one-cell runner are committed and pushed, but `scripts/checkpoint.sh gate` and `push` cannot upload the required pre-run S3 resume checkpoint because this environment has no `ecc-challenges-new` AWS profile, `CHECKPOINT_UPLOAD_TOKEN`, or local upload-token file. No scientific cell ran; the task stays open until checkpoint transport is available. [pcc:unverified]
 
 - LFD-PF native L2 is dormant while AWS is unavailable. The only dispatch, run 46973945733, stopped before scientific launch and must not be retried automatically. The local-L0 substitute in PR #6650 also failed exact source custody. Any future measurement needs corrected source binding, restored infrastructure, explicit authorization, and a new preregistration; there is no current AWS action. [pcc:unverified]
 

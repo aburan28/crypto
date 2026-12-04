@@ -7,14 +7,14 @@ if [[ $# != 1 || -e "$1" ]]; then
 fi
 out=$1
 source=research/pdp_implicit_supersingular_toy_20261204/produce.py
-expected=66115b29354f15de3a046a1b8943935cb40544a257d09298ae9d47c4a34c4cb7
+expected=9338bf480fbe7fe965311fdf0301b262e400c589b028b33387da0c9ffc6e258c
 actual=$(sha256sum "$source" | cut -d' ' -f1)
 if [[ "$actual" != "$expected" ]]; then
   printf 'producer hash mismatch: %s\n' "$actual" >&2
   exit 2
 fi
 mkdir -p "$out"
-printf 'source_sha\t924bf72d5d80f2c10635420027ed31dec1c31fc3\n' > "$out/manifest.tsv"
+printf 'source_sha\t52c58da3df2a851895246318cecdce7e4f455240\n' > "$out/manifest.tsv"
 printf 'source_sha256\t%s\n' "$actual" >> "$out/manifest.tsv"
 printf 'experiment_sha\t%s\n' "$(git rev-parse HEAD)" >> "$out/manifest.tsv"
 allowed=$(awk '/Cpus_allowed_list/ { print $2 }' /proc/self/status)

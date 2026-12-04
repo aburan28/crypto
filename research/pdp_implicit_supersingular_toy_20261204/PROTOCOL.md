@@ -8,4 +8,4 @@ Run one cold Python process on one CPU with a 512 MiB address-space limit and 10
 
 An independently coded checker enumerates the 16 points `R'+jQ` only **after** the producer run, rebuilds the exact x-to-exponent table, checks all 383 labels and the auxiliary point count, order and distinct-coset conditions, and replays the reported isogeny steps. The explicit checker table is not credited to the producer. Any mismatch fails the component result. Even a pass establishes only finite parity, not an asymptotic map implementation or a cold PDP relation/rank theorem. [pcc:unverified]
 
-Producer source commit: `924bf72d5d80f2c10635420027ed31dec1c31fc3`; producer SHA-256: `66115b29354f15de3a046a1b8943935cb40544a257d09298ae9d47c4a34c4cb7`. The runner must reject a different producer. [pcc:unverified]
+Producer source commit: `52c58da3df2a851895246318cecdce7e4f455240`; producer SHA-256: `9338bf480fbe7fe965311fdf0301b262e400c589b028b33387da0c9ffc6e258c`. This replaces the pre-run source pin after one curve-check multiplication was brought into the field-product counter; the fixture and run budget are unchanged. The runner must reject a different producer. [pcc:unverified]
