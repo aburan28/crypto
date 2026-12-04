@@ -4,7 +4,22 @@
 //! methods expect points belonging to this curve. This implementation is
 //! intended for exhaustive finite controls and uses variable-time inversions.
 
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+use std::cell::Cell;
+
+thread_local! {
+    static FIELD_MULTIPLICATIONS: Cell<u128> = const { Cell::new(0) };
+}
+
+/// Number of calls to this module's modular multiplication helper on this thread.
+///
+/// Snapshot differences include all helper calls between the snapshots, including
+/// curve construction and failed computations. The counter has no reset operation.
+/// Counts from separate threads must be measured and aggregated separately.
+pub fn field_multiplication_count() -> u128 {
+    FIELD_MULTIPLICATIONS.with(Cell::get)
+}
+
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum Point {
     Infinity,
     Affine { x: u64, y: u64 },
@@ -198,6 +213,7 @@ impl Curve {
 }
 
 pub(crate) fn field_mul(left: u64, right: u64, prime: u64) -> u64 {
+    FIELD_MULTIPLICATIONS.with(|count| count.set(count.get() + 1));
     ((left as u128 * right as u128) % prime as u128) as u64
 }
 
@@ -218,25 +234,44 @@ pub(crate) fn field_pow(mut base: u64, mut exponent: u64, prime: u64) -> u64 {
 }
 
 fn is_prime(value: u64) -> bool {
-    if value < 2 {
+    if !(2..=u32::MAX as u64).contains(&value) {
         return false;
     }
     if value % 2 == 0 {
         return value == 2;
     }
-    let mut divisor = 3;
-    while divisor * divisor <= value {
-        if value % divisor == 0 {
+
+    let powers_of_two = (value - 1).trailing_zeros();
+    let odd_part = (value - 1) >> powers_of_two;
+    // Jaeschke's deterministic bases 2, 7, 61 cover values below
+    // 4,759,123,141, which includes every permitted 32-bit input.
+    for base in [2, 7, 61] {
+        let base = base % value;
+        if base == 0 {
+            continue;
+        }
+        let mut residue = field_pow(base, odd_part, value);
+        if residue == 1 || residue == value - 1 {
+            continue;
+        }
+        let mut passes_round = false;
+        for _ in 1..powers_of_two {
+            residue = field_mul(residue, residue, value);
+            if residue == value - 1 {
+                passes_round = true;
+                break;
+            }
+        }
+        if !passes_round {
             return false;
         }
-        divisor += 2;
     }
     true
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Curve, Point};
+    use super::{field_mul, field_multiplication_count, is_prime, Curve, Point};
     use std::collections::HashSet;
 
     fn fixture() -> Curve {
@@ -328,5 +363,81 @@ mod tests {
         let other_subgroup = Curve::new(5, 4, 0, 2, other_torsion).unwrap();
         assert_eq!(other_subgroup.point(1, 0).unwrap(), other_torsion);
         assert!(other_subgroup.point(0, 0).is_err());
+    }
+
+    #[test]
+    fn primality_matches_trial_division_on_all_sixteen_bit_inputs() {
+        fn trial_prime(value: u64) -> bool {
+            if value < 2 {
+                return false;
+            }
+            for divisor in 2..=value.isqrt() {
+                if value % divisor == 0 {
+                    return false;
+                }
+            }
+            true
+        }
+        for value in 0..=u16::MAX as u64 {
+            assert_eq!(is_prime(value), trial_prime(value), "input={value}");
+        }
+    }
+
+    #[test]
+    fn primality_handles_pseudoprimes_and_thirty_two_bit_boundaries() {
+        for composite in [341, 2047, 1_373_653, 3_215_031_751, u32::MAX as u64] {
+            assert!(!is_prime(composite), "input={composite}");
+        }
+        assert!(is_prime(4_294_967_291));
+        assert!(!is_prime(u32::MAX as u64 + 1));
+        assert!(!is_prime(4_759_123_141));
+    }
+
+    #[test]
+    fn counts_actual_helper_calls_for_group_addition_branches() {
+        let curve = fixture();
+        let generator = curve.generator();
+        let doubled = curve.mul(2, generator);
+        let inverse = Point::Affine { x: 0, y: 98 };
+        let exponent = curve.field_modulus() - 2;
+        let inversion_cost =
+            u128::from(u64::BITS - exponent.leading_zeros()) + u128::from(exponent.count_ones());
+
+        for (left, right, expected) in [
+            (generator, doubled, inversion_cost + 3),
+            (generator, generator, inversion_cost + 5),
+            (generator, Point::Infinity, 0),
+            (Point::Infinity, generator, 0),
+            (generator, inverse, 0),
+        ] {
+            let before = field_multiplication_count();
+            curve.add(left, right);
+            assert_eq!(field_multiplication_count() - before, expected);
+        }
+    }
+
+    #[test]
+    fn counts_constructor_and_tag_calls_and_keeps_threads_separate() {
+        let before = field_multiplication_count();
+        let curve = fixture();
+        assert!(field_multiplication_count() > before);
+
+        let mut work = crate::WorkStats::default();
+        let before = field_multiplication_count();
+        let tags = crate::tag::TagEvaluator::new(curve, &mut work).unwrap();
+        assert_eq!(field_multiplication_count() - before, 11);
+        let before = field_multiplication_count();
+        assert_eq!(tags.evaluate(curve.generator(), &mut work).unwrap(), 22);
+        assert_eq!(field_multiplication_count() - before, 125);
+
+        let before = field_multiplication_count();
+        std::thread::spawn(|| {
+            assert_eq!(field_multiplication_count(), 0);
+            assert_eq!(field_mul(3, 4, 101), 12);
+            assert_eq!(field_multiplication_count(), 1);
+        })
+        .join()
+        .unwrap();
+        assert_eq!(field_multiplication_count(), before);
     }
 }
