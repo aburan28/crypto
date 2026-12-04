@@ -16,6 +16,66 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic E40 m8 signed-relation census (outside admitted performance results):
+[one p8191/B32 residual, 2026-12-04](20261204-m61-dickson-m8-toy/README.md).
+The exact 4+4 reference used 48,960 table entries and 7,314,834 recorded
+field multiplications to find 1,385 relations, with 18/18 rank over `F_59`;
+producer call wall was 0.100904 s. AMD EPYC 9V74, shared Cloud CPU with no
+core pinning, 512 MiB/120 s child caps. The fixed-residual toy has no
+fast extractor or arbitrary-target descent. [Study](../research/m61_dickson_m8_census_20261204/) ·
+[run PDF](20261204-m61-dickson-m8-toy/RUN.pdf) ·
+[result PDF](20261204-m61-dickson-m8-toy/REPORT.pdf). `[pcc:unverified]`
+
+Diagnostic E40 six-column census (outside admitted performance results):
+[256 complete toy coordinate decisions, 2026-12-04](20261204-m61-dickson-m6-census/README.md).
+At p131071/B16 and B32, the native 3+3 reference found 2/29 exact
+relations with modular ranks 2/8 and 11/11. The signed triple tables
+had 448/1,320 entries; local combined producer wall was 0.0992 s on
+an AMD EPYC 9V74 shared 5-vCPU Cloud host under a 2 GiB address-space
+and 120 s wall cap. The independent verifier accepted every row and
+rejected one raw x-field mutation. This cubic-table toy result has no
+complete M61 or matched-rho speed ratio.
+[Study](../research/m61_dickson_m6_20261204/REPORT.md) ·
+[run PDF](20261204-m61-dickson-m6-census/RUN.pdf) ·
+[results PDF](20261204-m61-dickson-m6-census/RESULTS.pdf).
+
+Diagnostic Dickson y-chart Rust coordinate-input panel (outside admitted performance results):
+[13 scheduled cells, 2026-12-04](20261204-m61-dickson-y-matrix-rust/README.md).
+Four B4 coordinate verdicts completed; five B8 allocation failures and
+four B16 gated constructions were censored. At p367/B4 the two F4
+inputs used 669 terms each and 2,181,830,911/2,179,827,850 partial
+row-reduction equivalents; child walls were 0.725/0.624 s on a shared
+five-vCPU local host. The separate Rust analyzer verified build/pre/post
+custody, complete replay and mutations. No full-query or matched-rho
+speed ratio follows. [Native run report](20261204-m61-dickson-y-matrix-rust/RUN.pdf) ·
+[native results PDF](20261204-m61-dickson-y-matrix-rust/RESULTS.pdf).
+
+Diagnostic five-column Dickson coordinate panel (outside admitted performance results):
+[Eight native paired toy cells, 2026-12-04](20261204-m61-dickson-m5/README.md).
+The F4 coordinate solver completed the B8 planted relation and absent miss;
+four B16 and two B32 cells were resource-censored. B8 F4 row reduction alone
+counted 76,861,528/36,618,144 multiplication equivalents, while the full
+2+3 comparator query counted 162/2,160 Fp multiplications; these scopes do
+not form a cost ratio. Complete F4 work, relation rank, descent and matched
+rho remain open. The shared five-vCPU AMD EPYC 9V74 Cloud host and 2 GiB
+child cap give local diagnostics only. Historical Python-scheduled controls
+remain labeled in the entry.
+[Study](../research/m61_dickson_m5_20261204/) ·
+[native report](../research/m61_dickson_m5_20261204/reports/native-20261204T0347Z/REPORT.md) ·
+[result PDF](20261204-m61-dickson-m5/REPORT.pdf).
+
+Historical Python-scheduled Dickson y-chart diagnostic panel (retained provenance):
+[13 scheduled cells, 2026-12-04](20261204-m61-dickson-y-matrix/README.md).
+Four coordinate verdicts completed; nine were censored (five B8 external
+allocation failures, four gated B16 constructions). At p367/B4 the two F4
+cases used 669 input terms each and 2,181,830,911/2,179,827,850 row
+multiplication equivalents; external child wall was 0.834/0.607 s. AMD EPYC
+9V74, shared 5-vCPU Cloud host, 2 GiB child cap, no CPU pinning; local EKS
+deviation. These are partial counters, with no full-query or matched-rho
+speed ratio. [Study](../research/m61_dickson_y_matrix_20261204/) ·
+[run report](20261204-m61-dickson-y-matrix/RUN.pdf) ·
+[result PDF](20261204-m61-dickson-y-matrix/RESULTS.pdf).
+
 Diagnostic Dickson quartic coordinate-input panel (outside admitted performance results):
 [13 exact target/control cells, 2026-12-04](20261204-m61-dickson-quartic-solver/README.md).
 At B16 the native symbolic phase used 51,825–155,654 recorded Fp multiplications

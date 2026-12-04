@@ -61,7 +61,7 @@ use super::stages::{
 };
 use crate::cryptanalysis::f4_fp_tower::{
     degree_of, f4_tower, free_of, mask_of, mono, F4Trace, Fp, RPoly, SquareRule, TowerF4Options,
-    TowerF4Report, TowerRing, TowerWeights, MAX_FREE, ONE,
+    TowerF4Progress, TowerF4Report, TowerRing, TowerWeights, MAX_FREE, ONE,
 };
 use crate::cryptanalysis::ic_boundary::{
     lift_abscissae, CountedGroup, FactorBase, GroupOps, OracleCounters, PrimeCurve, PrimePoint,
@@ -87,6 +87,52 @@ fn subm(a: u64, b: u64, p: u64) -> u64 {
     } else {
         a + p - b
     }
+}
+
+fn report_f4_progress(event: &TowerF4Progress) {
+    let unix_ns = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    eprintln!(
+        "pdp_f4_progress/v1 unix_ns={unix_ns} step={} phase={} done={} total={} cols={} nnz={} dense_entries={} muladds={}",
+        event.step, event.phase, event.done, event.total, event.cols,
+        event.nnz, event.dense_entries, event.muladds,
+    );
+}
+
+fn report_f4_stop(
+    step: usize,
+    oversize: bool,
+    trace: &crate::cryptanalysis::f4_fp_tower::StepTrace,
+) {
+    report_f4_progress(&TowerF4Progress {
+        step,
+        phase: if oversize {
+            "stop_oversize"
+        } else {
+            "stop_deadline"
+        },
+        done: 0,
+        total: 0,
+        cols: trace.cols,
+        nnz: trace.nnz,
+        dense_entries: trace.dense_entries,
+        muladds: trace.muladds,
+    });
+}
+
+fn report_oracle_phase(phase: &'static str, rep: &TowerF4Report) {
+    report_f4_progress(&TowerF4Progress {
+        step: rep.steps,
+        phase,
+        done: 0,
+        total: 0,
+        cols: rep.max_cols,
+        nnz: rep.max_nnz,
+        dense_entries: rep.max_dense_entries,
+        muladds: rep.muladds,
+    });
 }
 
 // ── A small symbolic polynomial over F_p ─────────────────────────────
@@ -1287,6 +1333,11 @@ pub struct PkmSemaevOracle {
     pair_lift: bool,
     pair_order: PairOrder,
     engine: PkmEngine,
+    /// Exact `m=2` negative-target filter: run the quadratic scan first and
+    /// invoke F4 only when the scan finds at least one abscissa pair.
+    scan_prescreen: bool,
+    /// Whole prescreen wall, including targets rejected before an F4 call.
+    scan_prescreen_wall_ns: u64,
     /// `F_V = ∏_{v ∈ V}(X − v)` for `engine=resgcd`, built on first use.
     resgcd_fv: Option<Vec<u64>>,
     /// `base=implicit`: the Kummer base is used only through its tower
@@ -1311,6 +1362,7 @@ pub struct PkmSemaevOracle {
     guess: u32,
     /// Explicit `trace=0|1` override (`None` = auto-enable on `p >= 2^16`).
     trace_explicit: Option<bool>,
+    progress: bool,
     /// F4 trace (`trace=1` or default on `p >= 2^16`): learn one minimal-1-witness
     /// refutation trace per branch system at `prepare`, replay per target, and
     /// fall back cleanly to plain F4 on pivot vanish or non-refutation.
@@ -1531,6 +1583,8 @@ impl PkmSemaevOracle {
             pair_lift: false,
             pair_order: PairOrder::UuQq,
             engine: PkmEngine::F4,
+            scan_prescreen: false,
+            scan_prescreen_wall_ns: 0,
             resgcd_fv: None,
             implicit: false,
             implicit_kummer: None,
@@ -1544,6 +1598,7 @@ impl PkmSemaevOracle {
             crosscheck: false,
             guess: 0,
             trace_explicit: None,
+            progress: false,
             trace: false,
             inherit: true,
             descent: true,
@@ -1938,6 +1993,13 @@ impl PkmSemaevOracle {
                 ))
             }
         };
+        self.scan_prescreen = match params.get("prescreen") {
+            None | Some("none") => false,
+            Some("scan") if self.engine == PkmEngine::F4 && self.m == 2 => true,
+            Some("scan") => return Err("pkm-semaev: prescreen=scan needs engine=f4 and m=2".into()),
+            Some(o) => return Err(format!("pkm-semaev: prescreen is none or scan, not {o}")),
+        };
+        self.scan_prescreen_wall_ns = 0;
         self.resgcd_half = match params.get("gcd") {
             None | Some("classical") => false,
             Some("half") => true,
@@ -1967,7 +2029,16 @@ impl PkmSemaevOracle {
                 self.totals.solver = format!("univariate-resultant-{gcd}{mul}");
             }
             PkmEngine::Scan => self.totals.solver = "quadratic-scan".into(),
-            PkmEngine::F4 => {}
+            PkmEngine::F4 if self.scan_prescreen => {
+                self.totals.solver = "f4-fp-tower-exact-scan-prescreen".into();
+                self.totals.op_unit =
+                    "F4 multiply-adds (elimination only; exact scan prescreen included in whole-call wall)"
+                        .into();
+            }
+            PkmEngine::F4 => {
+                self.totals.solver = "f4-fp-tower".into();
+                self.totals.op_unit = "F_p multiply-adds (elimination only)".into();
+            }
         }
         self.max_degree = params.u64_or("degree", 12)? as u32;
         self.max_nnz = params
@@ -1987,6 +2058,11 @@ impl PkmSemaevOracle {
                 1 => Some(true),
                 o => return Err(format!("pkm-semaev: trace is 0 or 1, not {o}")),
             },
+        };
+        self.progress = match params.u64_or("progress", 0)? {
+            0 => false,
+            1 if self.engine == PkmEngine::F4 => true,
+            _ => return Err("pkm-semaev: progress is 0 or 1 and needs engine=f4".into()),
         };
         if self.trace_explicit == Some(true)
             && (self.engine != PkmEngine::F4 || self.stop_staircase.is_some())
@@ -2010,6 +2086,14 @@ impl PkmSemaevOracle {
         }
         self.lifts = lifts >= 1;
         self.shared_req = lifts == 2;
+        if self.scan_prescreen
+            && (lifts != 0 || matches!(self.membership, Membership::T0Bits { .. }))
+        {
+            return Err(
+                "pkm-semaev: prescreen=scan needs lifts=0 and a direct base-abscissa membership form"
+                    .into(),
+            );
+        }
         if self.shared_req
             && (self.engine != PkmEngine::F4
                 || self.stop_staircase.is_some()
@@ -2190,6 +2274,10 @@ impl PkmSemaevOracle {
     /// The F4 options of a run (the budget clock starts here).
     fn f4_options(&self) -> TowerF4Options {
         let mut opts = TowerF4Options::new(self.max_degree);
+        if self.progress {
+            opts = opts.on_progress(report_f4_progress);
+            opts.on_stop = Some(report_f4_stop);
+        }
         if let Some(b) = self.budget {
             opts = opts.with_budget(b);
         }
@@ -4100,11 +4188,10 @@ impl PkmSemaevOracle {
         (out, mults)
     }
 
-    /// `engine=scan` (`m = 2`): for each `x_1 ∈ V`, the roots `X` of the
-    /// quadratic `S₃(x_1, X, x_R)` (one square root), kept when `X ∈ V`
-    /// with index at least `x_1`'s, in `grid()` order. Lookups are counted
-    /// separately (`pkm_scan_lookups`), not as multiplications.
-    fn scan(&mut self, curve: &PrimeCurve, x_r: u64) -> (Vec<Vec<u64>>, u64) {
+    /// Exact `m = 2` scan shared by `engine=scan` and the F4 negative-target
+    /// prescreen. For each `x_1 ∈ V`, solve the quadratic
+    /// `S₃(x_1, X, x_R)` and retain roots `X ∈ V` in `grid()` order.
+    fn scan_solutions(&self, curve: &PrimeCurve, x_r: u64) -> (Vec<Vec<u64>>, u64, u64) {
         let (a, b) = self.s3_coefficients(curve);
         let prep = self.prepared.as_ref().expect("prepared");
         let v = &prep.v;
@@ -4129,6 +4216,13 @@ impl PkmSemaevOracle {
                 out.push(vec![v[i], v[j]]);
             }
         }
+        (out, mults, lookups)
+    }
+
+    /// `engine=scan` (`m = 2`), with membership lookups counted apart from
+    /// field multiplications.
+    fn scan(&mut self, curve: &PrimeCurve, x_r: u64) -> (Vec<Vec<u64>>, u64) {
+        let (out, mults, lookups) = self.scan_solutions(curve, x_r);
         self.bump("pkm_scan_lookups", lookups);
         (out, mults)
     }
@@ -5280,11 +5374,16 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
             ("tree", "balanced only for m=4,mode=projective; omitted selects the left chain"),
             ("pair_lift", "1: use two q=x1*x2 auxiliaries with the balanced projective m=4 Kummer pair links"),
             ("pair_order", "uuqq (default), qquu or uquq: F4 free-variable order for the q-only pair lift"),
+            ("progress", "1: emit opt-in F4 stage progress to stderr; diagnostic only"),
             (
                 "engine",
                 "f4 (f4_fp_tower, default), exhaustive (the V^m grid reference), resgcd \
                  (univariate resultant + gcd with F_V; m = 2, 3) or scan (per-v quadratic + \
                  hash membership; m = 2)",
+            ),
+            (
+                "prescreen",
+                "engine=f4,m=2 only: scan runs the exact per-v quadratic decision first; an empty target skips F4, while a positive target runs unchanged F4",
             ),
             ("gcd", "engine=resgcd only: classical (Euclid, default) or half (half-GCD)"),
             ("mul", "engine=resgcd only: karatsuba (default) or ntt (multi-prime NTT)"),
@@ -5664,6 +5763,21 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                 snapshot["grid_extraction_attempted"] = serde_json::json!(false);
             }
         }
+        if self.scan_prescreen {
+            let started = Instant::now();
+            let (scan_solutions, mults, lookups) = self.scan_solutions(curve, x_r);
+            let wall_ns = started.elapsed().as_nanos() as u64;
+            self.scan_prescreen_wall_ns = self.scan_prescreen_wall_ns.saturating_add(wall_ns);
+            self.bump("pkm_scan_prescreen_calls", 1);
+            self.bump("pkm_scan_prescreen_fp_mults", mults);
+            self.bump("pkm_scan_prescreen_lookups", lookups);
+            self.bump("pkm_scan_prescreen_wall_ns", wall_ns);
+            if scan_solutions.is_empty() {
+                self.bump("pkm_scan_prescreen_rejected", 1);
+                return None;
+            }
+            self.bump("pkm_scan_prescreen_positive", 1);
+        }
         let solutions = match self.engine {
             PkmEngine::ResGcd | PkmEngine::Scan => {
                 let started = Instant::now();
@@ -5869,12 +5983,24 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                         } else {
                             f4_tower(&sys, &ring, &opts)
                         };
+                        let undecided = !rep.inconsistent
+                            && rep.staircase_at_stop.is_none()
+                            && (rep.timed_out || rep.oversize || rep.pairs_above_bound > 0);
+                        if self.progress {
+                            report_oracle_phase("f4_returned", &rep);
+                        }
                         if let Some(snapshot) = &mut self.dataset_artifact {
-                            snapshot["f4_basis"] = serde_json::json!(rep
-                                .basis
-                                .iter()
-                                .map(Self::polynomial_artifact)
-                                .collect::<Vec<_>>());
+                            if undecided {
+                                snapshot["f4_basis"] = serde_json::json!([]);
+                                snapshot["f4_basis_omitted"] = serde_json::json!(true);
+                            } else {
+                                snapshot["f4_basis"] = serde_json::json!(rep
+                                    .basis
+                                    .iter()
+                                    .map(Self::polynomial_artifact)
+                                    .collect::<Vec<_>>());
+                            }
+                            let full_debug = (!undecided).then(|| format!("{rep:#?}"));
                             snapshot["f4_report"] = serde_json::json!({"inconsistent":rep.inconsistent,
                                 "timed_out":rep.timed_out,"oversize":rep.oversize,"degree_reached":rep.degree_reached,
                                 "observed_productive_degree_max":rep.solving_degree_max,"pairs_above_bound":rep.pairs_above_bound,
@@ -5883,11 +6009,11 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
                                 "tower_pairs_reduced":rep.tower_pairs_reduced,"pairs_product_skipped":rep.pairs_product_skipped,
                                 "pairs_chain_skipped":rep.pairs_chain_skipped,"reducer_rows":rep.reducer_rows,
                                 "stopped_step":&rep.stopped_step,
-                                "full_exposed_native_report_debug":format!("{rep:#?}")});
+                                "full_exposed_native_report_debug":full_debug});
                         }
-                        let undecided = !rep.inconsistent
-                            && rep.staircase_at_stop.is_none()
-                            && (rep.timed_out || rep.oversize || rep.pairs_above_bound > 0);
+                        if self.progress {
+                            report_oracle_phase("snapshot_done", &rep);
+                        }
                         let mut extra = BTreeMap::new();
                         extra.insert("max_cols_max".to_string(), rep.max_cols as u64);
                         extra.insert("max_rows_max".to_string(), rep.max_rows as u64);
@@ -6092,7 +6218,15 @@ impl DecompositionOracle<PrimeCurve> for PkmSemaevOracle {
     }
 
     fn solver_totals(&self) -> Option<SolverTotals> {
-        Some(self.totals.clone())
+        let mut totals = self.totals.clone();
+        if self.scan_prescreen {
+            // Rejected targets never enter F4, so their scan time is not part
+            // of any per-call F4 report. Add every prescreen here; the custom
+            // unit deliberately has no pinned count conversion and is priced
+            // from this whole solver wall.
+            totals.wall_ns = totals.wall_ns.saturating_add(self.scan_prescreen_wall_ns);
+        }
+        Some(totals)
     }
 }
 
@@ -6465,6 +6599,17 @@ mod tests {
             );
             assert!(oracle.read_params(&params).is_err(), "{spec}");
         }
+        for spec in [
+            "m=2,engine=scan,prescreen=scan",
+            "m=3,prescreen=scan",
+            "m=2,prescreen=other",
+            "m=2,prescreen=scan,lifts=1",
+        ] {
+            let (_, params) = Params::parse_spec(&format!("pkm-semaev:{spec}")).unwrap();
+            let mut oracle =
+                PkmSemaevOracle::new(if spec.starts_with("m=3") { 3 } else { 2 }, 2, 1);
+            assert!(oracle.read_params(&params).is_err(), "{spec}");
+        }
     }
 
     #[test]
@@ -6816,6 +6961,90 @@ mod tests {
             0
         );
         assert!(n["pkm_system_fp_mults_uncharged"] > 0);
+    }
+
+    /// The exact `m=2` scan prescreen changes only whether an empty target
+    /// enters F4.  Across the complete nonidentity subgroup of a small curve,
+    /// it returns the same first relation as plain F4, agrees with the exact
+    /// decomposable-point set, and charges every scan while reducing actual
+    /// F4 calls and multiply-adds.
+    #[test]
+    fn exact_scan_prescreen_preserves_m2_relations_and_reduces_f4_calls() {
+        let inst = PrimeInstance {
+            name: "pkm-prescreen-census-f97".into(),
+            curve: PrimeCurve { p: 97, a: 3, b: 15 },
+            group_order: 101,
+            r: 101,
+            cofactor: 1,
+            generator: (4, 24),
+            representation: None,
+        };
+        let curve = &inst.curve;
+        let fb = base(&inst, 3);
+        let exact = decomposable_points(curve, &fb, 2, &mut GroupOps::default());
+        let mut plain = oracle(&inst, &fb, 2, 3, "m=2,trace=0,grid_crossover=0");
+        let mut scan = oracle(&inst, &fb, 2, 3, "m=2,engine=scan,trace=0");
+        let mut screened = oracle(
+            &inst,
+            &fb,
+            2,
+            3,
+            "m=2,trace=0,grid_crossover=0,prescreen=scan",
+        );
+        let generator = inst.generator_point();
+        for scalar in 1..inst.r {
+            let target = curve.mul(&mut GroupOps::default(), generator, scalar);
+            let run = |oracle: &mut PkmSemaevOracle| {
+                oracle.decompose(
+                    &ctx(&inst),
+                    &fb,
+                    &mut GroupOps::default(),
+                    &mut OracleCounters::default(),
+                    target,
+                )
+            };
+            let want = exact.contains(&curve.key(&target));
+            let plain_relation = run(&mut plain);
+            let scan_relation = run(&mut scan);
+            let screened_relation = run(&mut screened);
+            assert_eq!(plain_relation.is_some(), want, "plain scalar {scalar}");
+            assert_eq!(scan_relation.is_some(), want, "scan scalar {scalar}");
+            assert_eq!(
+                screened_relation, plain_relation,
+                "screened scalar {scalar}"
+            );
+            if let Some(indices) = scan_relation {
+                assert_eq!(sum(curve, &fb, &indices), target, "scan scalar {scalar}");
+            }
+            if let Some(indices) = screened_relation {
+                assert_eq!(sum(curve, &fb, &indices), target, "scalar {scalar}");
+            }
+        }
+
+        let counters = screened.relation_counters();
+        let calls = counters["pkm_scan_prescreen_calls"];
+        let rejected = counters["pkm_scan_prescreen_rejected"];
+        let positive = counters["pkm_scan_prescreen_positive"];
+        assert_eq!(calls, inst.r - 1);
+        assert_eq!(rejected + positive, calls);
+        assert!(rejected > 0 && positive > 0);
+        assert!(counters["pkm_scan_prescreen_fp_mults"] > 0);
+        assert!(counters["pkm_scan_prescreen_lookups"] > 0);
+
+        let plain_totals = plain.solver_totals().unwrap();
+        let screened_totals = screened.solver_totals().unwrap();
+        assert_eq!(screened_totals.calls, positive);
+        assert!(screened_totals.calls < plain_totals.calls);
+        assert!(screened_totals.ops < plain_totals.ops);
+        assert_eq!(
+            screened_totals.solving_degree_max,
+            plain_totals.solving_degree_max
+        );
+        assert_eq!(
+            screened_totals.op_unit,
+            "F4 multiply-adds (elimination only; exact scan prescreen included in whole-call wall)"
+        );
+        assert!(screened_totals.wall_ns >= counters["pkm_scan_prescreen_wall_ns"]);
     }
 
     /// Exercise the algebraic basis extractor at t=3 directly. The public

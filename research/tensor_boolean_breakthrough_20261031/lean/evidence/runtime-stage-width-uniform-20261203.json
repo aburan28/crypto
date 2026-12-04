@@ -1,0 +1,44 @@
+{
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "mathlib_revision": "cfc55fc58714a59dc06e6e79edc6d1d95140d3c2",
+  "frozen_source": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "source_sha256": "956a8644c72b6f951f4fb5725875a4908c66a4d9ebf40f89a0d31e6e5e879f5f",
+  "command": "lake env lean /workspace/scratch/RuntimeStageWidthUniformProbe.lean",
+  "exit_status": 0,
+  "axiom_output": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n'Factoring.Aux.Ex.runtimeScaledPowerE_eval' depends on axioms: [propext]\n'Factoring.Aux.Ex.runtimeScaledPowerE_bdd' depends on axioms: [propext, Classical.choice, Quot.sound]\n'ECDLP.L72.runtimeStageWidthE_eval' depends on axioms: [propext]\n'ECDLP.L72.runtimeStageWidthE_bdd' depends on axioms: [propext, Classical.choice, Quot.sound]\n'ECDLP.L72.runtimeStageWidthCmd_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n'ECDLP.L72.runtimeStageWidthCmd_of_bdd' depends on axioms: [propext, Classical.choice, Quot.sound]\n'TensorBoundaryBounds.edge_runtimeStageWidthCmd_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "new_declarations": [
+    "runtimeStageWidthCmd_of_bdd",
+    "edge_runtimeStageWidthCmd_spec"
+  ],
+  "result": "Existing scheduled-family width Bdd discharges all numeric envelope premises for fixed runtime-stage width. Exact family top width in output12, arrays/frame preserved, polynomial source-cost bound.",
+  "bound": "J=3*(48+10n)^8; R=(J+1)^3+2000000*(n+1)*(40n+4)+4*(40n+4)+4; V=3*(R+1)^2; cost<=(64*(3*(V+1)^2+1)^3)^dp(runtimeStageWidthE). Envelope deliberately not sharpened.",
+  "input_contract": "r<=n,L<=10n; stage318=r; K5=Kb K0u(ellOf L),G6=Gs K0u(ellOf L),Kcube7=K^3,scale11=sOf L.",
+  "scope": "Two new declarations plus five inherited checks; isolated outside2999audit.",
+  "limitations": [
+    "Input loader not composed",
+    "Full exponent/schedule/bittransport/adaptive collector remain open"
+  ],
+  "step_record": {
+    "structure": "Existing Ex.Bdd structural contracts and scheduled width envelope",
+    "theorems": [
+      "edgeL0v_bdd_uniform",
+      "eval_le_of_Bdd",
+      "runtimeStageWidthCmd_spec",
+      "eval_edgeL0v"
+    ],
+    "assembly": "Extract required numeric inputs from existing scheduled expression Bdd; instantiate fixed runtime-width command",
+    "order": [
+      "generic old-width Bdd to runtime command contract",
+      "scheduled family instance"
+    ],
+    "missing": [
+      "scheduled discharge only"
+    ],
+    "fidelity": "Stage/K/G/Kcube/scale registers supplied; no loader or bit-cost claim",
+    "owner": "Isolated contract composition, no duplicate schedule-bound proof"
+  },
+  "errors": [
+    "Corrected eval_edgeL0v explicit parameter order",
+    "Initial direct result composition hit default heartbeat limit; naming run result and rewriting contracts before composition resolved it. No raised limits/trust changes; two failed logs retained."
+  ]
+}
