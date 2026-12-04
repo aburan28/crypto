@@ -716,6 +716,21 @@ decoder theorem composes the executable all-coordinate equality into
 formal `PacketPolynomialDataBundle.TableSemantics` target.
 `[pcc:unverified]`
 
+`PacketChildTableSemantics.lean` derives an `IncidenceAssignmentBundle`
+directly from every valid packet-polynomial bundle and composes table semantics
+with `complete_child_family_factorization`. A supplied coordinate adapter
+identifies each typed group/packet restricted assignment with an in-range
+canonical table and mask, including one shared coefficient tuple, exact
+endpoint-record codes, and selected bits. The generic theorem rewrites claimed entries to expected evaluators in
+the complete factored child-family sum, and the conditional fixture theorem
+specializes it using `conditionalPacketBundle_tableSemantics`.
+`[pcc:unverified]`
+
+The adapter construction from the native recursive history and the meaning of
+the arbitrary retained `oldTerm` as inherited tensors remain explicit premises.
+No tensor equality, history refinement, or external contraction theorem is
+introduced by this composition. `[pcc:unverified]`
+
 The scalar half of that link now has a typed native witness. The standalone
 verifier first reruns `Ring::new` and checks the serialized monic bit pattern
 plus the exact length-`d` lower-bit vector corresponding to the formal
