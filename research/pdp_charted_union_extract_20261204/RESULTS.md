@@ -1,6 +1,6 @@
 # Results: union-of-charts equality and the quotient dimension of the charted pair-lift systems (PDP-gate 2, phase 2)
 
-Run `RUN_ID_CASE` (case ladders) and `RUN_ID_GROW` (N_ref table), 2026-12-04.
+Run `run-20261204T0648Z` (case ladders and N_ref grow table), 2026-12-04.
 Protocol: [`PROTOCOL.md`](PROTOCOL.md) (frozen at `22fcb85034e`, before any code
 or data). Workspace goal "PDP admission gate", item PDP-gate 2
 (`solver.completeness.charted-complete-bounded` in
@@ -44,28 +44,97 @@ validator yet).
 
 ## Controls and phase-2 checks (independent brute-force reference, native checker)
 
-PLACEHOLDER_CONTROLS_TABLE
+| check | checked | exceptions |
+|---|---:|---:|
+| P1 completeness (= phase-1 C1): every exhaustive relation vanishes on its chart's system (`TowerRing::eval`) | 2,055 relation points | **0** |
+| P2 refutation soundness (= C2): a chart F4 refutes has no rational relation | 69 refutations | **0** |
+| C3 positive controls: each planted target's chart is consistent and found | 13 planted | **0** |
+| P3 dimension floor: `D_quot ≥ N_ref` per complete consistent target | 42 reads | **0** |
+| P4 planted: planted chart consistent, `N_ref ≥ 1`, `D_quot ≥ 1` | 26 planted | **0** |
+| P5 independent recount: standard-monomial count from the exported leads == the `quotient_dimension` accessor | 42 reads | **0** |
+| charts consistent with no rational relation (reported, not a failure) | — | 0 |
 
-The checker recomputes every target's rational relations by brute force over all
-m-tuples of signed base points, with its own field and group arithmetic,
-independent of `f4_tower` and of the harness's meet-in-the-middle reference.
-P5 re-counts the standard monomials of `R/(leading monomials)` from the
-harness-exported leads with an independently written enumeration and compares it
-to the engine's `quotient_dimension` accessor. Total exceptions: PLACEHOLDER.
+113 complete F4 cases over 152 manifest rows (the binding generic-chart ladders;
+see "Censoring"). The checker recomputes every target's rational relations by
+brute force over all m-tuples of signed base points, with its own field and
+group arithmetic, independent of `f4_tower` and of the harness's meet-in-the-
+middle reference. P5 re-counts the standard monomials of `R/(leading monomials)`
+from the harness-exported leads with an independently written enumeration (a
+pruning walk over the tower bits and the free box) and compares it to the
+engine's `quotient_dimension` accessor: on every one of the 42 reads the two
+agree. Total exceptions: **0**.
 
 ## TABLE A — quotient dimension D_quot and N_ref per generic-chart cell (case ladders)
 
-PLACEHOLDER_TABLE_A
+Per binding generic-chart cell: `N_ref` summed over the cell's ~10 targets, and
+`D_quot` as the max over the cell's complete consistent targets.
+
+| cell | t = 2 | t = 3 | t = 4 | t = 5 |
+|---|---|---|---|---|
+| p = 769 m = 3 G — N_ref (sum) | 18 | 34 | 170 | 455 |
+| p = 769 m = 3 G — D_quot (max) | 26 | 58 | 140 | 346 |
+| p = 12289 m = 3 G — N_ref (sum) | 10 | 42 | 86 | 168 |
+| p = 12289 m = 3 G — D_quot (max) | 26 | 58 | 134 | 262 |
+| p = 769 m = 4 G — N_ref (sum) | 58 | 226 | **cens** | — |
+| p = 769 m = 4 G — D_quot (max) | 96 | 264 | **cens** | — |
+| p = 12289 m = 4 G — N_ref (sum) | 12 | 160 | **cens** | — |
+| p = 12289 m = 4 G — D_quot (max) | 56 | 240 | **cens** | — |
+
+Both `N_ref` and `D_quot` rise at every completed step on both m = 3 G ladders,
+so **Q-GROW fires (H-grow)**: `N_ref` rising-run 4 and `D_quot` rising-run 4 on
+each. The m = 4 G ladders reach only t = 2, 3 (t = 4 censored by the counted
+bound), so they are inconclusive alone. Least-squares log2 slopes: τ̂_ref =
+1.63 / 1.33 (m = 3 G, p = 769 / 12289), τ̂_dim = 1.25 / 1.12. Per-target P3
+(`D_quot ≥ N_ref`) holds on all 42 reads; the cell `N_ref` *sum* can exceed the
+cell `D_quot` *max* (e.g. t = 5, p = 769: 455 vs 346) only because `N_ref` is
+summed over the cell's targets while `D_quot` is the max of one — they are not
+compared cell-to-cell. **Q-SND = slack** everywhere: on each read `D_quot >
+N_ref` (closure / higher-multiplicity solutions beyond the rational relations),
+so union equality holds *by count* only where `D_quot == N_ref` (no such cell
+here); point-level extraction is named as the remaining acceptance piece.
 
 ## TABLE B — exhaustive union relation count N_ref(t) (grow table, full t range)
 
-PLACEHOLDER_TABLE_B
+Union of the three charts' exhaustive signed relation counts, summed over the
+cell's targets, at every t of each (p, m) cell (no F4):
 
-![N_ref(t) and D_quot(t)](reports/RUN_ID_CASE/union.png)
+| (p, m) | t=2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|
+| p = 12289, m = 2 | 2 | 2 | 2 | 2 | 4 | 18 | 60 | 194 | 874 |
+| p = 769, m = 3 | 30 | 54 | 210 | 841 | 4332 | 32329 | — | — | — |
+| p = 12289, m = 3 | 18 | 66 | 126 | 249 | 570 | 2763 | — | — | — |
+| p = 769, m = 4 | 76 | 256 | 2010 | 25346 | — | — | — | — | — |
+| p = 12289, m = 4 | 16 | 196 | 472 | 1984 | — | — | — | — | — |
 
-## Censoring is by counted work, not wall time
+Every m = 3 and m = 4 ladder rises at every step over its whole completed range
+(six and four consecutive t); m = 2 is flat at small t (≈ 2, the base too small
+for extra 2-tuples) then climbs to 874 by t = 10. The group-law prediction
+`N_ref ≈ (2|V|)^{m-1}/r = 2^{(m-1)(t+1)}/r` gives slope `(m-1)`; the fitted log2
+slopes over the full grow range sit near it. The N_ref count a complete charted
+solver must enumerate to recover the whole union is therefore `2^{Θ(t)} =
+p^{Θ(1)}` for m ≥ 3 — the decomposition's kill for the "whole union per attempt"
+reading.
 
-PLACEHOLDER_CENSORING
+![N_ref(t) and D_quot(t)](reports/run-20261204T0648Z/union.png)
+
+## Censoring and the time-bounded case run
+
+The m = 4 G ladders stop at t = 4 on the frozen `max_dense` / `max_nnz` guard
+(deadline unset), exactly as in phase 1, so the stop is a function of the system
+and the bound alone and replays identically `[pcc:unverified]`. The m = 3 G
+ladders complete t = 2..5.
+
+The recorded case run is **time-bounded**: it was stopped after the binding
+generic-chart ladders, because the m = 3 G t = 5 cases dominate the wall time
+(phase-2 adds the exact `D_quot` and the exported leads on top of the same F4).
+The C and I charts, the m = 2 case cells, and m = 3 G t ≥ 6 / m = 4 G t ≥ 4 were
+**not reached** in this run (the protocol's "ladders not reached are reported as
+not run"). This does not weaken the verdict: the kill is carried by `N_ref(t)`
+in the grow table (TABLE B, every m ≥ 3 ladder, full t range) and corroborated
+by `D_quot(t)` on the binding ladders (TABLE A); `N_ref` for the C and I charts
+at every cell is in the grow table; and phase 1 already established `D(t)` for C
+and I (flat — the generic chart binds). Re-runnable from
+[`RESUME.md`](RESUME.md).
 
 ## Observations for the next item
 
@@ -103,7 +172,13 @@ PLACEHOLDER_CENSORING
 
 ## Provenance
 
-PLACEHOLDER_PROVENANCE
+Harness commit `390a2e968f4` (frozen protocol `22fcb85034e`); `source_dirty 0`
+at launch; binary SHA-256 `13c5a1929ab0…a8f7e`; rustc 1.97.0; kernel
+6.18.44-fc-v1252, 4 CPUs, 16 GiB. Grow table complete (SHA256SUMS over its five
+JSONs). Case run started 2026-12-04T06:49:16Z, stopped (time-bounded)
+08:55:28Z: 152 manifest rows, 113 complete case files, `SHA256SUMS` over all.
+The native checker's `summary.json` holds every per-case and per-ladder figure
+quoted here.
 
 Reproduce:
 
@@ -118,5 +193,5 @@ research/pdp_charted_union_extract_20261204/run.sh \
 target/release/examples/pdp_union_check <case run dir>   # writes summary.json
 ```
 
-Figure: [`reports/RUN_ID_CASE/`](reports/). This file as PDF:
-[`RESULTS.pdf`](RESULTS.pdf).
+Figure: [`reports/run-20261204T0648Z/`](reports/run-20261204T0648Z/). This file
+as PDF: [`RESULTS.pdf`](RESULTS.pdf).
