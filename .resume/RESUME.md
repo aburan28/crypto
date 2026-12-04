@@ -19,7 +19,7 @@ tests whether that mechanism reduces the complete PKM Kummer-base solve.
 ## Spec
 
 - Branch: `codex/pkm-e2e-speedup-20261204`
-- Draft PR: #6836 (tracking PR #6816 merged before the protocol commits)
+- Draft PR: #6839 (tracking PR #6816 and protocol PR #6836 merged)
 - Protocol: `research/pkm_e2e_batch_20261204/PROTOCOL.md`
 - Development spec: `research/pkm_e2e_batch_20261204/SPEC-p24.json`
 - Held-out decision spec: `research/pkm_e2e_batch_20261204/SPEC-p28.json`
@@ -33,7 +33,7 @@ tests whether that mechanism reduces the complete PKM Kummer-base solve.
 
 ## State
 
-The `/goal` is pinned in `docs/ACTIVE.md`; draft PR #6836 is open. Prior art,
+The `/goal` is pinned in `docs/ACTIVE.md`; blocker follow-up draft PR #6839 is open. Prior art,
 the current Rust code and the historical PKM harness were audited. The protocol
 and two specs were committed and pushed before any build or run. No benchmark,
 warmup or timing has started and no speed improvement is claimed.
