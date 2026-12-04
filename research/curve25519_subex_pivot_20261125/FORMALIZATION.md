@@ -721,15 +721,21 @@ directly from every valid packet-polynomial bundle and composes table semantics
 with `complete_child_family_factorization`. A supplied coordinate adapter
 identifies each typed group/packet restricted assignment with an in-range
 canonical table and mask, including one shared coefficient tuple, exact
-endpoint-record codes, and selected bits. The generic theorem rewrites claimed entries to expected evaluators in
-the complete factored child-family sum, and the conditional fixture theorem
-specializes it using `conditionalPacketBundle_tableSemantics`.
+endpoint-record codes, and selected bits. The generic theorem rewrites claimed
+entries to expected evaluators in the complete factored child-family sum. For
+the conditional fixture, `conditionalPacketChildTableCoordinates` constructs
+the adapter from tuple-zero table indices, an explicit six-incidence record
+equivalence, and a finite sum of selected record-position bits. Transparent
+finite proofs establish all range and alignment fields. The fixture theorem
+specializes the generic result using `conditionalPacketBundle_tableSemantics`
+without an adapter parameter.
 `[pcc:unverified]`
 
-The adapter construction from the native recursive history and the meaning of
-the arbitrary retained `oldTerm` as inherited tensors remain explicit premises.
-No tensor equality, history refinement, or external contraction theorem is
-introduced by this composition. `[pcc:unverified]`
+The meaning of the arbitrary retained `oldTerm` as inherited tensors remains
+an explicit premise, and the finite fixture adapter does not realize arbitrary
+native recursive histories. No tensor equality, history refinement, or
+external contraction theorem is introduced by this composition.
+`[pcc:unverified]`
 
 The scalar half of that link now has a typed native witness. The standalone
 verifier first reruns `Ring::new` and checks the serialized monic bit pattern
