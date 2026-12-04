@@ -1,0 +1,32 @@
+# Generic homogeneous Groebner reference-fixture replay
+
+Status: proposed, documentation only. No experiment, timing, independent proof replay, PCC claim or compute allocation. Source-to-lead mapping: arXiv:2611.39419 and ePrint 2026/3151 -> this proposal, [PR #6864](https://github.com/isogeny-labs/crypto/pull/6864).
+
+## Primary source and novelty boundary
+
+Momonari Kudo and Kazuhiro Yokoyama, *Specialization of Gröbner Bases and a Criterion for Moreno-Socías’ Conjecture*, [arXiv v1, November 29, 2026](https://arxiv.org/html/2611.39419v1), [ePrint 2026/3151](https://eprint.iacr.org/2026/3151), received December 1 and approved December 4. Earlier partial results appeared in arXiv:2410.23211. Approval is new indexing, not a new theorem date; no new revision delta established. Read HTML introduction, Theorem 3.1, Corollaries 3.5 and 3.7, Proposition 3.9, and the [authors' reference repository](https://github.com/Momonari-Kudo/moreno-socias-magma-examples) README.
+
+Theorem 3.1 compares homogeneous ideals over a Noetherian local domain. If Hilbert functions agree between its fraction and residue fields through degree D, and the residue initial ideal is weakly reverse lexicographic through D, then the reduced grevlex bases specialize with identical leading monomials through D. Corollary 3.7 obtains a sufficient lucky-prime criterion for integer homogeneous input from the Fröberg Hilbert series and the WRL property in the prime-field fiber. This is a source-reported theorem, not an independently checked proof. It does not guarantee those hypotheses for arbitrary systems or any speedup.
+
+Proposition 3.9 and the repository supply nine public, separately generated homogeneous quadratic systems in eight variables over F31, with m=8,...,16 generators. The authors report reference Hilbert functions, reduced basis sizes and stored leading monomials, and provide deterministic replay using Magma V2.25-3 reference data. Example m=16: Hilbert function (1,8,20,0,...), reduced basis size 53; m=8: (1,8,28,56,70,56,28,8,1,0,...), size 128. These are published fixture expectations, not our observations. No measured runtime or memory comparison is provided in the inspected reference README. [pcc:unverified]
+
+## Relevance and existing work
+
+A frozen, independently generated prime-field homogeneous algebra correctness corpus can detect incorrect term-order handling, premature basis termination and incorrect Hilbert-function reporting in F4/F5 implementations before performance comparisons. It is not a new relation-generation method, an estimate of cryptographic solving degree, or an inference from generic to structured elliptic-curve equations.
+
+Existing repository anchors: docs/ic/GROEBNER_FIELD_POLICY.md distinguishes generic algebra fixtures from the canonical binary Semaev benchmark; examples/f4_f5_boolean_perf.rs and examples/groebner_stage_bench.rs are existing workload-specific harnesses, not substitutes for these F31 fixtures. research/ecdlp_autolab/groebner_F4_result.md records unfavorable historical structured-system timings; do not reverse that negative outcome using a generic control. The November 7 research/prime_field_lead_assessment_20261107/atlas_survey.md is a dated fallback, not a complete novelty inventory.
+
+KB unavailable: no KB MCP tools or local checkout wrapper; native git DNS failed. Exact-ID and Moreno-Socias all-state PR searches and repository code search for arXiv ID found no matching source. Broader code search found a first-fall sharpness note; it is not the same fixture. Ten prior watch receipts lacked these identifiers. Historical deduplication remains incomplete.
+
+## Proposed correctness protocol (not executed)
+
+Hypothesis: the generic polynomial engine, if it supports odd prime coefficients and grevlex exactly, reproduces the author reference ideal and Hilbert function without importing a precomputed answer. A mismatch is a diagnostic defect or representation mismatch, not a mathematical refutation until independently resolved.
+
+1. Freeze the author repository commit, SHA-256 of examples.m, setup.m, check.m, verify.m and recorded output; record coefficient matrix and the 36 ordered quadratic monomial exponents for each case. Do not download or execute unreviewed scripts automatically.
+2. Start with the m=16 fixture. Independently run the reviewed author reference via `magma verify.m` or a compatible trusted external CAS. Compare with a generic Rust engine only if field and order support are demonstrated; otherwise record unsupported, do not substitute GF(2). Normalize monic reduced bases to exponent vectors with x1 > ... > x8. Then replay m=8 and the remaining seven fixtures. No random search is needed.
+3. Independently verify each generator reduces to zero; require Buchberger criterion on the output and ideal equality via reference reduction or certificates of membership in the original ideal. Compare the complete leading-monomial set, Hilbert function through its first zero, reduced basis cardinality, and the WRL condition. Add a small synthetic control such as the ideal (x1^2,x2^2), whose Hilbert function is (1,2,1,0,...) but whose initial ideal is not WRL for x1 > x2 in grevlex; confirm the checker does not infer WRL from Hilbert equality alone.
+4. Acceptance: exact match of all fixture invariants, independent ideal-equality checks and correct negative control. Falsification: any mismatch after normalization; unsupported field, timeout or unavailable reference is inconclusive. Keep the first failure and its inputs. No performance or solver-degree inference from this correctness-only task. If later benchmarking is authorized, separately freeze resource envelope, seeds, versions and paired engine/reference comparisons; do not enter these rows in an ECC benchmark series.
+
+Estimated resources: a single CPU worker, <= 2 GiB memory and <= 15 minutes per fixture as proposed stop limits (not measured or allocated). Rust implementation and reference replay need separate task admission. A qualified reviewer should inspect theorem assumptions and fixture extraction before execution. No changes to existing benchmark contracts or scientific result ledgers.
+
+The proposal concerns a generic solver fixture only. There is no new graphable ECC result or measured performance result; canonical research charts are unchanged. A visual/PDF report, if required for the later executed study, remains outstanding.
