@@ -1,5 +1,8 @@
 # Frozen next protocol (not run here: exceeds the 10 min/run, 45 min total local budget)
 
+> **CLOSED 2026-12-03 — Verdict: `KILL` on $j=0$ asymptotic PKM Kummer base lead (threshold shift closes at $t \ge 4$, $m=5$, and $m=6$; balanced `BAL` topology closes generic `(4,3)` to $D=6$ across all $j$).**
+> Executed and resolved across `835` receipts (`273 / 273` SAT curve witnesses checked on $E(\mathbb{F}_p)$, `452 / 452` `msolve` leading-monomial matches) `[pcc:unverified]`. See [`CLOSURE_REPORT_20261203.md`](./CLOSURE_REPORT_20261203.md) and [`../semaev_dreg_optimization_20261203/REPORT.md`](../semaev_dreg_optimization_20261203/REPORT.md) for the complete cell-by-cell closure report, the $m=2$ tangent theorem (`3x_R^2 + a = 0` drops `ffd: 4 -> 3`), and the curve-universal `BAL + RootSlopeQuad + r4_wp_full` / `BAL_S4_3plus3_RootSlope` improvements `[pcc:unverified]`.
+
 Frozen 2026-12-02. Same binary (`tool/`, hash of the Amendment-1 build in FROZEN_A1.sha256),
 same master seed 20261202 and streams (curves [1,d], generic search [2,d], tower [3,d,t],
 target [4,d,m,t,arm]), same arms (J0, G0a, G0b, J1728, G1a, G1b, CUSP).
