@@ -26,6 +26,8 @@ Previous pinned goal: Develop and independently validate a Rust index-calculus m
 Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrough for the DLP in Jacobians of genus g >= 2 hyperelliptic curves over prime fields: a measured, fully charged improvement in exponent or constant over the lab's best index calculus, and over matched rho where IC already wins. Targets: genus 3 prime-order Jacobians (exponent 1 via a transfer to a plane quartic and Diem's index calculus, against 4/3 for double large prime and 3/2 for rho), genus 2 (no known IC beats rho's exponent, so constants and structure), and the genus-g exponent ladder. (Owner, 2026-11-20. Previous goal, kept for reference: subexponential IC for ordinary elliptic curves over prime fields.)
 
 ## Active items
+
+- [ ] Literature intake: rational superspecial Richelot graph reference-count correctness proposal (arXiv:2612.01492; ePrint 2026/3018; ChatGPT, started 2026-12-04, branch lane/rational-richelot-graph-reference-20261204)
 - [ ] Achieve and validate a 50x full-method rootfinding point-decomposition speedup on the real p31 curve, preserving exact outputs and complete cost accounting (Codex, started 2026-12-04; implementation PR #6733 and local-replay PR #6802 merged; exact OIDC custody branch codex/rootfind-50x-oidc, draft PR #6806).
 
 - [x] Correct SqDH Lean-source provenance and clarify conditional cost accounting (Codex, started 2026-12-04, branch codex/sqdh-audit-provenance, PR #6803)
