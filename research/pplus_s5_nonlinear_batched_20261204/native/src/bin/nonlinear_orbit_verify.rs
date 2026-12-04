@@ -259,6 +259,14 @@ fn actual_tensor() -> Dense {
     assert!(out.data.iter().all(|&x| x != 0));
     out
 }
+
+fn ordinary_tensor() -> Dense {
+    Dense {
+        dims: [9, 9, 9],
+        mins: [0, 0, 0],
+        data: coefficients(),
+    }
+}
 fn convolution(a: &Dense, b: &Dense) -> Dense {
     let dims = [
         a.dims[0] + b.dims[0] - 1,
@@ -355,6 +363,46 @@ fn norm(input: &Dense, axis: usize) -> Dense {
 }
 fn fused(input: &Dense) -> Dense {
     norm(&norm(input, 0), 1)
+}
+
+fn translate_plus_two(input: &Dense, axis: usize) -> Dense {
+    assert_eq!(input.mins[axis], 0);
+    let mut out = Dense::zero(input.dims, input.mins);
+    for i in 0..input.dims[0] {
+        for j in 0..input.dims[1] {
+            for k in 0..input.dims[2] {
+                let base = [i, j, k];
+                if base[axis] != 0 {
+                    continue;
+                }
+                let mut high = base;
+                high[axis] = input.dims[axis] - 1;
+                let mut accumulator = vec![input.get(high)];
+                for degree in (0..input.dims[axis] - 1).rev() {
+                    let mut next = vec![0; accumulator.len() + 1];
+                    for (power, &coefficient) in accumulator.iter().enumerate() {
+                        next[power] = plus(next[power], product(2, coefficient));
+                        next[power + 1] = plus(next[power + 1], coefficient);
+                    }
+                    let mut source = base;
+                    source[axis] = degree;
+                    next[0] = plus(next[0], input.get(source));
+                    accumulator = next;
+                }
+                for (degree, coefficient) in accumulator.into_iter().enumerate() {
+                    let mut target = base;
+                    target[axis] = degree;
+                    out.add_at(target, coefficient);
+                }
+            }
+        }
+    }
+    out
+}
+
+fn dickson_fused(input: &Dense) -> Dense {
+    let norm = fused(input);
+    translate_plus_two(&translate_plus_two(&norm, 0), 1)
 }
 fn digest(t: &Dense) -> u128 {
     let mut h = 0x6a09_e667_f3bc_c909_bb67_ae85_84ca_a73bu128;
@@ -461,10 +509,77 @@ fn validate_transcript(
     Ok(())
 }
 
-fn main() {
-    let args: Vec<_> = env::args().collect();
-    assert_eq!(args.len(), 2, "usage: nonlinear-orbit-verify CANDIDATE.txt");
-    let transcript = fs::read_to_string(&args[1]).expect("read transcript");
+fn validate_dickson_transcript(
+    transcript: &str,
+    input_digest: u128,
+    output_digest: u128,
+) -> Result<(), String> {
+    let find = |prefix: &str| {
+        transcript
+            .lines()
+            .find(|line| line.starts_with(prefix))
+            .ok_or_else(|| format!("missing {prefix}"))
+    };
+    let meta = find("META ")?;
+    let input = find("INPUT ")?;
+    let output = find("OUTPUT ")?;
+    let cost = find("COST ")?;
+    let recurrence = find("RECURRENCE ")?;
+    let verdict = find("VERDICT ")?;
+    let expect = |line: &str, key: &str, value: &str| {
+        let actual = field(line, key);
+        if actual == value {
+            Ok(())
+        } else {
+            Err(format!("{key}: expected {value}, found {actual}"))
+        }
+    };
+    expect(meta, "schema", "pplus-s5-dickson-basis-v2")?;
+    expect(meta, "role", "candidate")?;
+    expect(meta, "p", "2147483647")?;
+    expect(meta, "target", "1391443431")?;
+    expect(meta, "fixed", "0")?;
+    expect(meta, "custody_mode", "git_only_owner_override_20261202")?;
+    expect(meta, "registered", "0")?;
+    expect(meta, "checkpoint_s3_admitted", "0")?;
+    expect(meta, "seed_manifest", "null")?;
+    expect(meta, "s3_oracle", "0")?;
+    expect(meta, "pair_enumeration", "0")?;
+    expect(meta, "root_grid", "0")?;
+    expect(meta, "cross_target_cache", "0")?;
+    expect(meta, "zkp", "0")?;
+    expect(meta, "proof_model", "public_replay")?;
+    expect(input, "basis", "ordinary")?;
+    expect(input, "dims", "9,9,9")?;
+    expect(input, "scalars", "729")?;
+    expect(input, "digest", &format!("{input_digest:032x}"))?;
+    expect(output, "basis", "dickson")?;
+    expect(output, "dims", "17,17,33")?;
+    expect(output, "scalars", "9537")?;
+    expect(output, "digest", &format!("{output_digest:032x}"))?;
+    expect(output, "coefficient_match", "1")?;
+    expect(output, "translation", "U_to_D2_plus_2")?;
+    expect(cost, "paired_norm_mul", "7296642")?;
+    expect(cost, "fused_norm_mul", "3663306")?;
+    expect(cost, "translation_mul", "152592")?;
+    expect(cost, "paired_total_mul", "7449234")?;
+    expect(cost, "fused_total_mul", "3815898")?;
+    expect(cost, "laurent_fused_mul", "183633490")?;
+    expect(recurrence, "asymptotic_state_factor", "16")?;
+    expect(recurrence, "selector_complete", "0")?;
+    expect(recurrence, "algorithm_pass", "0")?;
+    expect(recurrence, "m7_admitted", "0")?;
+    expect(
+        verdict,
+        "label",
+        "DICKSON_BASIS_STATE16_STOP_WITH_COMPONENT_ADVANTAGE",
+    )?;
+    expect(verdict, "exact_component_advantage", "1")?;
+    expect(verdict, "algorithm_pass", "0")?;
+    Ok(())
+}
+
+fn verify_laurent(transcript: &str) {
     let input = actual_tensor();
     let output = fused(&input);
     assert_eq!(output.dims, [33, 33, 65]);
@@ -489,7 +604,7 @@ fn main() {
             orbit
         );
     }
-    let mut corrupted = transcript.clone();
+    let mut corrupted = transcript.to_string();
     let needle = "coefficient_match=1";
     let at = corrupted.find(needle).unwrap();
     corrupted.replace_range(at..at + needle.len(), "coefficient_match=0");
@@ -499,9 +614,55 @@ fn main() {
     );
 }
 
+fn verify_dickson(transcript: &str) {
+    let input = ordinary_tensor();
+    let output = dickson_fused(&input);
+    assert_eq!(output.dims, [17, 17, 33]);
+    validate_dickson_transcript(transcript, digest(&input), digest(&output))
+        .expect("Dickson candidate transcript");
+    let controls = [[2, 3, 5], [7, 11, 13], [17, 19, 23]];
+    for point in controls {
+        assert_eq!(
+            evaluate(&input, point),
+            evaluate_s5(point[0], point[1], point[2])
+        );
+        let mut orbit = 1;
+        for x in [point[0], opposite(point[0])] {
+            for y in [point[1], opposite(point[1])] {
+                orbit = product(orbit, evaluate(&input, [x, y, point[2]]));
+            }
+        }
+        let dickson = [
+            minus(product(point[0], point[0]), 2),
+            minus(product(point[1], point[1]), 2),
+            point[2],
+        ];
+        assert_eq!(evaluate(&output, dickson), orbit);
+    }
+    let mut corrupted = transcript.to_string();
+    let needle = "coefficient_match=1";
+    let at = corrupted.find(needle).unwrap();
+    corrupted.replace_range(at..at + needle.len(), "coefficient_match=0");
+    assert!(validate_dickson_transcript(&corrupted, digest(&input), digest(&output)).is_err());
+    println!(
+        "VERIFIED schema=pplus-s5-dickson-basis-v2 controls=3 determinant_method=permutation candidate_shared_module=0 input_match=1 output_match=1 dickson_translation_match=1 evaluation_match=1 exact_cost_match=1 corruption_rejected=1 verdict=DICKSON_BASIS_STATE16_STOP_WITH_COMPONENT_ADVANTAGE"
+    );
+}
+
+fn main() {
+    let args: Vec<_> = env::args().collect();
+    assert_eq!(args.len(), 2, "usage: nonlinear-orbit-verify CANDIDATE.txt");
+    let transcript = fs::read_to_string(&args[1]).expect("read transcript");
+    if transcript.contains("schema=pplus-s5-dickson-basis-v2") {
+        verify_dickson(&transcript);
+    } else {
+        verify_laurent(&transcript);
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::validate_transcript;
+    use super::{validate_dickson_transcript, validate_transcript};
 
     const VALID: &str = "META schema=pplus-s5-nonlinear-orbit-v1 role=candidate p=2147483647 target=1391443431 fixed=0 reps=3 seed_manifest=null s3_oracle=0 pair_enumeration=0 root_grid=0 cross_target_cache=0 zkp=0 proof_model=public_replay\n\
 INPUT dims=17,17,17 scalars=4913 digest=00000000000000000000000000000001\n\
@@ -509,6 +670,13 @@ OUTPUT dims=33,33,65 scalars=70785 digest=00000000000000000000000000000002 coeff
 COST paired_mul=366868738 fused_mul=183633490 exact_ratio=1.0 paired_median_ns=2 fused_median_ns=1 runtime_ratio=2.0\n\
 RECURRENCE widths=2Lu-1,2Lv-1,4Lw-3 finite_state_ratio=1.0 asymptotic_state_factor=16 selector_complete=0 algorithm_pass=0 m7_admitted=0\n\
 VERDICT label=NONLINEAR_ORBIT_STATE16_STOP_WITH_COMPONENT_ADVANTAGE exact_component_advantage=1 wall_clock_advantage=1 algorithm_pass=0\n";
+
+    const DICKSON_VALID: &str = "META schema=pplus-s5-dickson-basis-v2 role=candidate p=2147483647 target=1391443431 fixed=0 reps=3 custody_mode=git_only_owner_override_20261202 registered=0 checkpoint_s3_admitted=0 seed_manifest=null s3_oracle=0 pair_enumeration=0 root_grid=0 cross_target_cache=0 zkp=0 proof_model=public_replay\n\
+INPUT basis=ordinary dims=9,9,9 scalars=729 digest=00000000000000000000000000000001\n\
+OUTPUT basis=dickson dims=17,17,33 scalars=9537 digest=00000000000000000000000000000002 coefficient_match=1 translation=U_to_D2_plus_2\n\
+COST paired_norm_mul=7296642 fused_norm_mul=3663306 translation_mul=152592 paired_total_mul=7449234 fused_total_mul=3815898 laurent_fused_mul=183633490 paired_ratio=1.0 representation_ratio=1.0 paired_median_ns=2 fused_median_ns=1 runtime_ratio=2.0\n\
+RECURRENCE widths=2Lx-1,2Ly-1,4Lz-3 finite_state_ratio=1.0 asymptotic_state_factor=16 selector_complete=0 algorithm_pass=0 m7_admitted=0\n\
+VERDICT label=DICKSON_BASIS_STATE16_STOP_WITH_COMPONENT_ADVANTAGE exact_component_advantage=1 wall_clock_advantage=1 algorithm_pass=0\n";
 
     #[test]
     fn transcript_contract_accepts_exact_fixture() {
@@ -519,5 +687,17 @@ VERDICT label=NONLINEAR_ORBIT_STATE16_STOP_WITH_COMPONENT_ADVANTAGE exact_compon
     fn transcript_contract_rejects_claim_mutation() {
         let corrupted = VALID.replace("coefficient_match=1", "coefficient_match=0");
         assert!(validate_transcript(&corrupted, 1, 2).is_err());
+    }
+
+    #[test]
+    fn dickson_transcript_contract_accepts_exact_fixture() {
+        validate_dickson_transcript(DICKSON_VALID, 1, 2).unwrap();
+    }
+
+    #[test]
+    fn dickson_transcript_contract_rejects_custody_mutation() {
+        let corrupted =
+            DICKSON_VALID.replace("checkpoint_s3_admitted=0", "checkpoint_s3_admitted=1");
+        assert!(validate_dickson_transcript(&corrupted, 1, 2).is_err());
     }
 }
