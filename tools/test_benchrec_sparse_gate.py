@@ -33,6 +33,10 @@ class SparseGateTest(unittest.TestCase):
         entry = self.root / "benchmarks/20261204-old-run"
         entry.mkdir(parents=True)
         (entry / "README.md").write_text("old entry\n")
+        (entry / "REPORT.pdf").write_bytes(b"%PDF-1.4\noriginal\n")
+        unclaimed = self.root / "benchmarks/20261204-unclaimed-run"
+        unclaimed.mkdir()
+        (unclaimed / "REPORT.pdf").write_bytes(b"%PDF-1.4\noriginal\n")
         self.old_record = self.br("init", "--slug", "old-run", "--problem", "p:old",
                                   "--entry", "benchmarks/20261204-old-run").stdout.strip()
         self.br("run", self.old_record, "--", "true")
@@ -113,6 +117,30 @@ class SparseGateTest(unittest.TestCase):
         result = self.gate(check=False)
         self.assertEqual(result.returncode, 1)
         self.assertIn("new benchmark entry has no new/edited", result.stdout)
+
+    def test_regenerated_historical_entry_requires_unchanged_record(self):
+        self.cmd("git", "sparse-checkout", "add", "benchmarks/20261204-old-run",
+                 "benchmarks/20261204-unclaimed-run")
+        old_pdf = self.root / "benchmarks/20261204-old-run/REPORT.pdf"
+        old_pdf.write_bytes(b"%PDF-1.4\nregenerated\n")
+        result = self.gate(check=False)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+        unclaimed_pdf = self.root / "benchmarks/20261204-unclaimed-run/REPORT.pdf"
+        unclaimed_pdf.write_bytes(b"%PDF-1.4\nregenerated\n")
+        result = self.gate(check=False)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("changed historical benchmark entry has no unchanged", result.stdout)
+
+        self.cmd("git", "restore", "--", str(unclaimed_pdf.relative_to(self.root)))
+        old_record = self.root / self.old_record
+        record = json.loads(old_record.read_text())
+        record["summary"] = "rewritten"
+        old_record.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+        result = self.gate(check=False)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("changed historical benchmark entry has no unchanged", result.stdout)
+        self.assertIn("closed historical record is immutable", result.stdout)
 
     def test_changed_historical_evidence_and_record_reject(self):
         self.assertTrue(json.loads((self.root / self.old_record).read_text())["raw"][0]["uploaded"])

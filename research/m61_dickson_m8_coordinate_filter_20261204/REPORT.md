@@ -139,11 +139,31 @@ Under a *uniform-sum and rational-lift model* with `|T|≈K`, one balanced
 partition retains about 254,048 first and 253,047 translated-second
 middle sums, has about 1,916 unfiltered relations, and only
 `n₁n₂n₃n₄K/N²≈0.00730848` filtered relations. Even granting an
-unimplemented fast extractor, the model would require roughly 277,897
-independent partitions to collect 2,031 rows before rank loss or
-deduplication; a new target would need roughly 410 independent partitions
-for 95% hit probability. Caching first retained lists for that many
-partitions would require about 2.3 TB at 32 bytes per entry, or else a
+unimplemented fast extractor, dividing 2,031 by this per-partition mean
+gives roughly 277,897 **relation occurrences** before rank loss or
+deduplication. That quotient cannot be treated as 2,031 distinct rows for
+the fixed residual and fixed filter in this control: every signed eight-row
+has at most `C(8,4)=70` directed first-four subsets, regardless of how many
+chunk partitions are retried. Under the same uniform-sum model with
+`|T|≈K`, the expected number of distinct rows eligible under *any* such
+partition is bounded by `λ₈·min(1,70K/N)`, where
+`λ₈=256·C(2031,8)/N≈786274.8614`. At `K=2⁴³`, this is about 209.958,
+below the 2,031 columns.
+This is a model-based supply ceiling, not a deterministic impossibility or
+an extractor lower bound. Independently varied known-log residuals or filter
+sets can reset the ceiling, but their setup, repeat work and rank must be
+charged. The [follow-up saturation audit](../m61_dickson_m8_filter_saturation_20261204/PROTOCOL.md)
+records the exact 70-subset test design and the pre-run checkpoint status.
+
+For one fixed residual, the next dyadic `K` whose model union bound reaches
+2,031 is `2⁴⁷`; it raises the expected first retained list from about
+254,048 to 4,064,760 entries per partition and still gives only about
+0.11694 relations per partition before duplicate and rank loss. The
+earlier estimate of roughly 410 independent partitions for a 95% target
+hit is likewise only a first-occurrence model; coordinate target shifts or
+fresh filters must be charged if used to obtain independence. Caching first
+retained lists for 277,897 `K=2⁴³` partitions would require about 2.3 TB
+at 32 bytes per entry, or else a
 charged rebuild. These are **model-based finite-parameter estimates**, not
 M61 measurements or guarantees. The cold cost also needs factor-base
 construction, curve-order/projection checks, sparse linear algebra,

@@ -1,4 +1,4 @@
-# P-192 ray class fields and non-Galois selectors: coset classification and the twisted-Kummer screen
+# P-192 ray class fields and non-Galois selectors: coset classification, twisted-Kummer and A4-torus screens
 
 2026-12-03 (America/Los_Angeles) · status: research certificate and bounded screen · [pcc:unverified]
 
@@ -16,8 +16,11 @@ for less than the reference expected rho work
    exact evaluator to a plain evaluator;
 3. a **coset Burnside lemma** giving the exact criterion for when a cover of
    the curve admits a total canonical F_p-rational point selector, together
-   with the classification of the cyclic cases and a bounded P-192 screen of
-   the resulting observable family;
+   with the classification of the cyclic cases, explicit constructions
+   resolving the non-cyclic census gates positively (an **A_4 twist** on the
+   `F_{p^3}` norm-one torus and a **Dickson/dihedral family** on the
+   `F_{p^2}` norm-one torus, both with closed forms), and bounded P-192
+   screens of all three resulting observable families;
 4. finite controls, and a combinatorial census of the non-cyclic "total
    coset" structures that the theory leaves open.
 
@@ -274,7 +277,7 @@ confinement question is open but carries the full hardness of correlating a
 cover's Frobenius fixed-point condition with the ray sign.
 [pcc:unverified]
 
-## Non-cyclic total cosets and the constructibility gate
+## Non-cyclic total cosets: resolved for V_4 by an explicit A_4 twist
 
 The total-selector criterion is combinatorial, so it can be censused
 directly: control C8 enumerates, for every transitive group `Gamma` of
@@ -294,17 +297,238 @@ monodromy is **not** always cyclic:
 | 7 | `F_21` (T7k3) | `C_7` | 2 |
 | 7 | `F_42` (T7k4) | `C_7` / `D_14` / `F_21` | 5 / 2 / 1 |
 
-So combinatorially, total selectors exist with abelian non-cyclic
-(`V_4`) and genuinely non-abelian (`D_10`, `D_14`, Frobenius `21`) geometric
-monodromy. Whether any of these is **realizable** as an `F_p`-cover of the
-fixed curve `E` — for `Aut_Fp(E) = {+-1}`, the arithmetic normalizer must
-permute the intermediate subcovers of the geometric cover, which forces
-multiplicative relations (product-square conditions) among conjugate
-rational functions; the natural constant-field constructions are obstructed
-by an `H^2`-type sign product around the cycle (sketch, not proof, in this
-round) — is the named open gate of this lane. The cyclic census entries are
-exactly the isogeny and Kummer types classified above; the `V_4/D_10/D_14`
-entries have no known cover realization on a fixed prime-order curve.
+**Correction of the first draft of this report.** The draft claimed the
+natural constant-field constructions of these forms are obstructed by an
+`H^2`-type sign product. That is wrong: the obstruction was an artifact of
+testing the wrong function family (`z_i^2 = x - c_i`), and the *ratio*
+family below closes exactly. The `V_4`-in-`A_4` constructibility gate is
+therefore **resolved positively**: an explicit total-selector cover with
+non-cyclic geometric monodromy exists over every prime field.
+[pcc:unverified]
+
+### The A_4 twist and its closed-form total selector
+
+Let `c in F_{p^3}` have degree 3 over `F_p` and define on `E`
+
+`h = (x - c)/(x - c^p)`, so that `h * h^p * h^{p^2} = 1`
+
+(telescoping norm; verified at every tested point), and set `s := h^{p^2}`.
+Over `F_{p^3}`, let `Y = F_{p^3}(E)(sqrt(h), sqrt(h^p))` (biquadratic,
+geometric deck group `V_4`, assuming `[h]` and `[h^p]` independent mod
+squares — true for this `h` because `(x-c)/(x-c^p)` has simple divisor at
+`x = c, c^p`), and define the `sigma`-semilinear automorphism
+
+`sigma~ : sqrt(h) |-> sqrt(h^p)`, `sqrt(h^p) |-> s * sqrt(h) * sqrt(h^p)`.
+
+The relations are consistent because
+`(s sqrt(h) sqrt(h^p))^2 = s^2 h h^p = sigma(h^p)` by the choice
+`s^2 = sigma(h^p)/(h h^p)`, which holds since
+`sigma(s) * s * h^p = h * h^{p^2} * h^p = 1`. Then **`sigma~^3 = id`
+exactly**, because `sigma~^3(sqrt(h)) = sigma(s) * s * h^p * sqrt(h) =
+sqrt(h)`. The fixed field `X = Y^{sigma~}` satisfies `[F_p(X) : F_p(E)] =
+12/3 = 4`; the group `langle V_4, sigma~ rangle` has fixed field exactly
+`F_p(E)` (an element fixed by `V_4` lies in `F_{p^3}(E)`, and being fixed by
+`sigma~` forces `F_p`-coefficients), so by Artin counting
+`Gal(Y/F_p(E)) = A_4` with geometric monodromy `V_4` and Frobenius coset
+consisting of 3-cycles — a **total selector** by the coset criterion.
+[pcc:unverified]
+
+The selector has a closed form. For `P in E(F_p)`, `h(P)` is norm-one in
+`F_{p^3}^*`; the norm-one torus has order `p^2 + p + 1`, which is **odd**,
+so `h(P)` is always a square in `F_{p^3}`, and the two roots `+-z` have
+norms `+-N(z)` (odd degree). Hence exactly one root has norm `+1`:
+
+`z*(P) :=` the unique square root of `h(P)` with `N_{F_{p^3}/F_p}(z*) = +1`
+
+is the unique `F_p`-rational point of the fiber `(z_1, z_2) = (z*, z*^p)`.
+Equivalently `z* = h^{e_T}` with `e_T = 2^{-1} mod (p^2+p+1)`: the family is
+a **cubic-torus power family** — the same "power permutation" structure as
+the twisted Kummer family, but on the norm-one torus of `F_{p^3}` instead of
+`F_p^*`, and with non-cyclic geometric monodromy on the cover side. The
+selector is cheap: one exponentiation in `F_{p^3}` (about 5000 field
+multiplications, a few hundred group-addition equivalents), and it never
+degenerates on `F_p`-points (`c, c^p` are not in `F_p`, so `h(P) != 0`).
+Since `h(-P) = h(P)` and the norm-one root is unique, `z*(-P) = z*(P)`: the
+selector is `+-`-invariant, as a ray-sign candidate must be.
+[pcc:unverified]
+
+**Controls (a4_selector_screen.py, frozen in A4_SELECTOR_RESULTS.json).**
+At toy scale (`p = 7, 11, 19` with prime-order curves of orders 7, 13, 17),
+for **every** rational point of every curve: the norm-one identity holds; the
+fiber Frobenius permutation (computed as `sigma.(z_1,z_2) = ((s z_1 z_2)^p,
+z_1^p)` on the 4-point fiber) is well defined with cycle type exactly `[1,3]`
+— **totality with the predicted 3-cycle structure, 46/46 points** — and the
+selected point is the fixed one; `Tr(z*)` lands in `F_p`. On P-192
+(irreducible cubic `t^3 + t + 7`, `c = t`): all 16 public marks pass the same
+checks (norm 16/16, square-root 16/16, fiber `[1,3]` with selected fixed
+16/16), the identity `Theta = z* + z*^p + s z* z*^p = Tr(z*)` holds at every
+mark (it is forced by `N(z*) = 1`), and `z*(-P) = z*(P)` at every mark pair.
+[pcc:unverified]
+
+**Toy exactness artifact.** On the order-17 curve over `F_11`,
+`chi_p(Tr(z*(P)))` agrees with `chi_17(d)` on **16/16** nonzero marks (with
+`chi_17(2) = +1` and `[2]`-invariance 16/16), but the same curve with the
+second degree-3 element `c = t^2` gives only 12/16. The degree gate of the
+earlier rounds allows exactness at this size — a degree-`~8` algebraic
+function can realize a 16-point sign pattern when `(r-2) <= 2 D sqrt(p)` —
+and the `c`-dependence confirms a small-scale coincidence rather than
+structure. No other toy curve (orders 7 and 13 at `p = 7, 11, 19`) has an
+exact row. [pcc:unverified]
+
+**P-192 screen of the torus family.** `chi_p(Tr(z*(P)) - c_0)` for
+`c_0 in {0, 1, 2, x(G)}`, plus `chi_p(Tr(z*) x(P) - 1)`, `chi_p(Tr(z*) -
+x(P))` and bare `chi_p(Tr(z*))`, against `chi_r(d)` on the marks `d = 1..16`
+(11 rows; the `Theta` rows coincide with the `Tr` rows by the identity
+above): **no exact row** (best 11/16 at `c_0 = 2`, earliest mismatch at
+`d = 2`). Seeded 256-point panels (seed 20261203): 126–139 of 256 —
+compatible with an unbiased feature. **The A_4/torus family is total and
+cheap on P-192 but not exact at any tested parameter.** [pcc:unverified]
+
+The `D_10`, `D_14`, `F_21` census entries remain unconstructed; the ratio
+pattern above (norm-trivial classes in the relevant square-class module over
+the constant extension) is the template to try first.
+
+### The dihedral/Dickson twist: the F_{p^2} torus (Lucas/XTR traces)
+
+The degree-`n` dihedral census structures are realized by the **Dickson
+covers**. Let `D_n` be the Dickson polynomial (`D_n(w + w^{-1}) = w^n +
+w^{-n}`; `D_n(u) = 2 T_n(u/2)`; recurrence `D_0 = 2, D_1 = u, D_{k+1} = u
+D_k - D_{k-1}`), take `h in F_p(E)` and consider the cover
+
+`D_n(u) = h(P)`, `n` odd,
+
+whose generic fiber is the `n` letters `u_j = v zeta^j + v^{-1} zeta^{-j}`
+with `v^n = X`, `X = (h + sqrt(h^2-4))/2`, `N_{F_{p^2}/F_p}(X) = 1`.
+Arithmetic Frobenius acts on the letters by **`j |-> -p j (mod n)`**: fixed
+letters satisfy `(p+1) j = 0`. In the split case (`h^2-4` a square) the
+action is `j |-> p j` with fixed letters `(p-1) j = 0`. Hence the fiber above
+a rational point has exactly one `F_p`-point iff `gcd(n, p^2-1) = 1` — which
+is exactly the **classical Dickson permutation criterion**
+([Lidl–Niederreiter, *Finite Fields*, §7](https://www.cambridge.org/core/books/finite-fields/contents/):
+`D_n(x,1)` permutes `F_p` iff `gcd(n, p^2-1) = 1`). The cover-theoretic
+derivation and the classical value-set theorem agree; the ECDLP framing is
+the new part. [pcc:unverified]
+
+**Closed-form selector.** In the nonsplit case, `v = X^{n^{-1} mod (p+1)}`
+is the unique `n`-th root on the norm-one torus of `F_{p^2}` (order `p+1`),
+and the selected point is
+
+`u*(P) = v + v^p = Tr_{F_{p^2}/F_p}(v)`,
+
+the **Lucas/XTR trace** of the torus-power root. In the split case
+(`h^2-4` a square, `X in F_p`), `w = X^{n^{-1} mod (p-1)}` and
+`u* = w + w^{-1}`. Cost: one `F_{p^2}` exponentiation; the two cases are
+decided by one quadratic-character test. [pcc:unverified]
+
+**Controls (chebyshev_torus_screen.py, frozen in
+CHEBYSHEV_TORUS_RESULTS.json).** The gcd root-counter is self-tested against
+brute force at `p = 19` for `n in {3,5,7}` (all values agree). Toy `p = 19`
+(order-13 curves) and `p = 23` (orders 19, 29): for valid `n = 7`
+(`gcd(7, p^2-1) = 1`) the root count of `D_7(u) - x(P)` is **exactly one at
+every rational point** (12/12, 10+2 degenerate, 28/28, 14+4 degenerate);
+the closed form reproduces that root with `D_n(u*) = h(P)` asserted. The
+negative controls sit exactly at the predicted boundary: `n = 5` at `p = 19`
+(`gcd(5, p+1) = 5`): split-case points still have one root (`gcd(5, p-1) =
+1`) and nonsplit points have none; `n = 2`: roots 0 or 2. On P-192, 23 odd
+degrees `n <= 99` are valid (`7, 11, 13, 19, 23, ...`; the excluded ones are
+multiples of `3, 5, 17` — the odd factors of `p+1 = 2^64 (2^128 - 1)`); for
+`n in {7, 11, 13}` and `h in {x, x - x(G), y}`, **all 48 mark/`h` checks
+have exactly one root** (22 split, 26 nonsplit; closed form asserted), and
+the negative controls `n = 3, 5` reproduce the partial histograms
+(`{1:6, 3:2, 0:8}` and `{1:6, 0:8, 5:2}`) at the 16 marks.
+[pcc:unverified]
+
+**P-192 screen.** `chi_p(u*(P) - c_0)` for `n in {7,11,13}`,
+`h in {x, x-x(G), y}`, `c_0 in {0,1,2,x(G)}`, plus `chi_{p^2}(v - c)` rows
+(computed as `chi_p(N_{F_{p^2}/F_p}(v - c))`): 36 rows, **no exact row**
+(best 14/16 at `n=13, h=y, c_0=0`, earliest mismatch at `d = 2`). Seeded
+256-point panels: 122–125 of 256 — compatible with an unbiased feature.
+[pcc:unverified]
+
+### Unification: the three tori
+
+The three total-selector families constructed in this report are power maps
+on the three smallest algebraic tori:
+
+| torus | order | cover family | census structures | valid `n` |
+|---|---|---|---|---|
+| `T_1 = F_p^*` | `p-1` | Kummer `z^n = h` | cyclic `C_n` | `gcd(n, p-1) = 1` |
+| `T_2 = norm-one in F_{p^2}` | `p+1` | Dickson `D_n(u) = h` | dihedral `D_{2n}` | `gcd(n, p+1) = 1` (split case needs `gcd(n, p-1) = 1`) |
+| `T_3 = norm-one in F_{p^3}` | `p^2+p+1` | the `A_4` twist (`n = 2`) | `V_4 in A_4` | `gcd(n, p^2+p+1) = 1` |
+
+The observables are the **traces** of the selected torus elements — for
+`T_2` these are the Lucas/XTR traces of torus-based cryptography
+([Lenstra–Verheul, XTR](https://doi.org/10.1007/3-540-45539-6_32);
+[Rubin–Silverberg, Torus-Based Cryptography](https://doi.org/10.1007/978-3-540-30580-4_15)).
+On P-192 the `T_1` and `T_2` valid-degree lists are complementary: every odd
+`n <= 99` is valid for at least one of them (`T_1` misses only `n = 59`,
+which `T_2` covers since `59` does not divide `p+1`). Whether all 21 census
+total-coset structures at degree `<= 7` arise from torus power maps for
+suitable `p` is a natural conjecture; the `k = 1, 2, 3` evidence above
+supports it, and no non-torus total selector is known.
+[pcc:unverified]
+
+### Census accounting and the single F_21 gap
+
+Matching the 11 `(Gamma, gamma)` census structures of control C8 against
+the torus families closes all but one:
+
+| census structure | family | condition |
+|---|---|---|
+| `(3, S_3, C_3)` | `T_1` Kummer, `n = 3` | `ord_3(p) = 2` |
+| `(5, D_10, C_5)`, `(5, F_20, C_5)` | `T_1`, `n = 5` | `ord_5(p) in {2, 4}` |
+| `(7, D_14, C_7)`, `(7, F_21, C_7)`, `(7, F_42, C_7)` | `T_1`, `n = 7` | `ord_7(p) in {2, 3, 6}` |
+| `(5, F_20, D_10)`, `(7, F_42, D_14)` | `T_2` Dickson | `gcd(n, p+1) = 1` |
+| `(4, A_4, V_4)`, `(4, S_4, V_4)` | `T_3` A_4 twist | `gcd(2, p^2+p+1) = 1` |
+| **`(7, F_42, F_21)`** | **gap** | — |
+
+So the torus conjecture reduces to the single structure `(F_42, F_21)`:
+a degree-7 cover with **non-abelian geometric monodromy** `F_21 = C_7 x| C_3`
+(the `C_3 = <2> in (Z/7)^x` acting on the septic letters), arithmetic
+`F_42`, whose total coset is the `a in {3,5,6}` affine elements — each with
+exactly one fixed point. On P-192 the Frobenius `a`-part is `p = 5 mod 7`,
+which lies in that coset: **if constructible over F_p, it is a total
+selector on P-192**. [pcc:unverified]
+
+**Gap analysis.** A geometric `F_21`-closure is a cyclic cubic `M/E`
+together with a septic `z^7 = h`, `h in M`, such that the cubic generator
+`tau` acts on the septic structure by `tau(z) ~ z^2`; the cocycle
+conditions are `[tau(h)] = 2[h]` in the 7th-power class group of `M` plus a
+norm condition, and the descent obstruction lives in `H^2(C_3, mu_7)`,
+which is **trivial** because `gcd(3, 7) = 1` makes the norm `xi |-> xi^3`
+surjective on `mu_7` — no cohomological obstruction of the kind that
+genuinely blocks other twist patterns. The `2`-eigencomponent of the
+7th-power class group of `M` under `C_3` is generically nonzero, so the
+function-field construction over `Fpbar` should go through; realizing it
+over `F_p` with the Frobenius in the `a in {3,5,6}` coset is the remaining
+constructibility step. The natural arithmetic home is the degree-6 torus:
+`ord_7(p) = 6` iff `7 | phi_6(p) = p^2 - p + 1` (true on P-192, where
+`p^2 - p + 1 = 0 (mod 7)`), and the `C_3` acting on `mu_7` as `<2>`
+corresponds to the subextension `F_{p^6}/F_{p^2}`. If the construction
+lands there, the torus conjecture stands in the extended form "all census
+structures are torus power maps or torus composites"; if it produces a
+genuinely non-torus total selector, it is a new family. This is the named
+open gate. [pcc:unverified]
+
+### Torus-valued h: the remaining T_2/T_3 subfamilies
+
+The screens above used `F_p`-valued `h` (Dickson) and the `n = 2` case
+(A_4). The **torus-valued ratio** subfamilies are screened in
+`torus_family_screen.py` (frozen in TORUS_FAMILY_RESULTS.json):
+
+- `T_2`: `c = i in F_{p^2}` (`i^2 = -1`), `h = (x-i)/(x+i)` (norm one,
+  telescoping), `z* = h^{n^{-1} mod (p+1)}` on the norm-one torus,
+  observable `Tr(z*) = z* + z*^p`, for `n in {7, 11, 13, 19}` (all coprime
+  to `p+1`). This is the `(F_21, C_7)`-type structure with torus-valued
+  `h`; the twisted Frobenius acts on the letters by `j |-> -p j`.
+- `T_3`: the A_4 ratio `h = (x-c)/(x-c^p)` with general `n in {7, 11, 13}`
+  (coprime to `p^2+p+1`), `z* = h^{n^{-1} mod (p^2+p+1)}`,
+  observable `Tr(z*)` (n = 2 was the A_4 round).
+
+At all 16 marks and every `n`: `N(h(P)) = 1`, `z*^n = h(P)`, `N(z*) = 1`
+(16/16 each). Screen `chi_p(Tr(z*) - c_0)`, `c_0 in {0,1,2,x(G)}`: 28 rows,
+**no exact row** (best 13/16 at `T_2, n=7, c_0=1`, first mismatch `d=7`);
+seeded 256-point panels 123–131 of 256 — compatible with unbiased features.
 [pcc:unverified]
 
 **Derangement census (context for partial selectors).** For all 460
@@ -324,19 +548,31 @@ default type face the confinement gate above. [pcc:unverified]
    no coverage claim is made beyond the frozen panel. A positive-bias search
    over structured subfamilies (e.g. `e` from small `n^{-1}`, composite
    observables `Phi(x, y, h^e)`) is the cheapest next screen.
-2. **Non-cyclic total cosets.** Construct, or rule out, an `F_p`-cover of the
-   P-192 curve realizing a `V_4/D_10/D_14`-type total coset; the observable
-   would then be a new cheap total family outside the power permutations.
-   The cohomological obstruction sketch above is the starting point.
-3. **Confinement.** A cover whose failure set is confined to one doubling
+2. **Torus-family coverage.** The A_4 family was screened at one `c` (the
+   root of `t^3 + t + 7`), one observable (`Tr(z*)`; `Theta` coincides with
+   it), four constants and three composite shapes. The family includes all
+   norm-trivial `h in F_{p^3}(E)` and F_p-functions of `z*` (traces of
+   `z* g(P)` for rational `g`); only the structured subfamily above is
+   covered. The toy exactness artifact (16/16 at `F_11`, order 17,
+   c-dependent) shows exactness is reachable in this family at small scale
+   and therefore worth a bias search at structured parameters.
+3. **The F_21 gate (reduced torus conjecture).** The census accounting
+   above reduces the torus conjecture to the single `(F_42, F_21)`
+   structure; its coset is total on P-192 if constructible, the
+   cohomological obstruction vanishes (`H^2(C_3, mu_7) = 0`), and the
+   natural arithmetic home is the degree-6 torus (`7 | p^2-p+1` on P-192).
+   Constructing it (or proving non-realizability over `F_p`) is the open
+   gate; a positive construction that is not a torus composite would be a
+   genuinely new total-selector family.
+4. **Confinement.** A cover whose failure set is confined to one doubling
    cycle (one sign class) yields an exact default-selector evaluator; no
    candidate is known, and the canonical `n | (p-1)` families fail it at
    public marks.
-4. **Chebotarev effectivity in `d`.** The coset equidistribution statement is
+5. **Chebotarev effectivity in `d`.** The coset equidistribution statement is
    used without effective constants in the cover degree; for `d` between
    roughly `2^15` and `2^95` the counting gates of this round are not
    effective, though per-point selector evaluation already costs `Omega(d)`.
-5. **Ray class number.** `h_K` of the P-192 CM field exceeded a 120 s PARI
+6. **Ray class number.** `h_K` of the P-192 CM field exceeded a 120 s PARI
    budget by two routes; it only rescales the degree-`2^383` ray class group
    and gates nothing below.
 
@@ -346,16 +582,22 @@ From this directory:
 
 ```sh
 python3 twisted_kummer_screen.py > TWISTED_KUMMER_RESULTS.json
-sage toy_controls.sage            # writes TOY_CONTROLS_RESULTS.json
+sage toy_controls.sage             # writes TOY_CONTROLS_RESULTS.json
+python3 a4_selector_screen.py      # writes A4_SELECTOR_RESULTS.json
+python3 chebyshev_torus_screen.py  # writes CHEBYSHEV_TORUS_RESULTS.json
+python3 torus_family_screen.py     # writes TORUS_FAMILY_RESULTS.json
 ```
 
 `twisted_kummer_screen.py` needs python3 >= 3.8 and sympy; it is
 deterministic (seed 20261203 for the panels). `toy_controls.sage` needs Sage
-with the transitive-groups database (GAP). Both completed on this host
-(2026-12-03): the P-192 screen in 16 s wall, the controls in 13 s wall.
-Hashes are recorded in `RESULTS_HASHES.txt`. The scalar `d` appears only in
-the verification labels; every evaluator receives point coordinates only.
-[pcc:unverified]
+with the transitive-groups database (GAP). `a4_selector_screen.py` and
+`chebyshev_torus_screen.py` are pure python3 (no dependencies) and
+deterministic (seed 20261203 for the panels). All five completed on this
+host (2026-12-03): the twisted-Kummer screen in 16 s, the Sage controls in
+13 s, the A_4 selector script in 15 s, the Dickson/torus script in 19 s,
+the torus-valued-h script in 13 s wall. Hashes are recorded in `RESULTS_HASHES.txt`. The scalar `d` appears
+only in the verification labels; every evaluator receives point coordinates
+only. [pcc:unverified]
 
 ## Sources and proof obligations
 
@@ -365,7 +607,11 @@ the verification labels; every evaluator receives point coordinates only.
   effective constants**; that is a proof obligation, not a citation gap.
 - The `F_p`-form classification of cyclic covers (constant twists and `[-1]`
   only, for `Aut(E) = {+-1}`) is a sketch; a cohomological proof is an open
-  obligation.
+  obligation. The A_4-twist construction (norm-trivial `h`, `sigma~^3 = id`,
+  Artin counting for `Gal = A_4`, the odd-order torus square-root totality)
+  is proved above at the level of function-field identities; the independent
+  cover-theoretic verification is the exhaustive toy and P-192 fiber
+  permutations in A4_SELECTOR_RESULTS.json, not a formal proof.
 - Shparinski–Stange, *Character Sums with Division Polynomials*, Lemma 4.1,
   remains the gate behind every low-degree exactness argument quoted here.
 - Shoup, *Lower Bounds for Discrete Logarithms and Related Problems*, fixes
