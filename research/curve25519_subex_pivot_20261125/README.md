@@ -250,6 +250,88 @@ and instantiates the generic complete packet/group child-family factorization.
 Concrete packet entry values, modes, tensors, and contraction semantics remain
 outside this artifact. `[pcc:unverified]`
 
+`PACKET_LAYOUT_ARTIFACT.md` binds the next order-sensitive layer. The native
+projection exports the exact slot of every edge plus all packet lengths; the
+checked Lean bundle aligns those arrays with packet ownership, proves every
+slot in range, rejects duplicate `(packet, slot)` positions, preserves exact
+typed slot values, and gives both endpoint incidences the same edge slot. This
+pins the layout needed for the native row-then-column packet-table order.
+`[pcc:unverified]`
+
+`PACKET_TABLE_ORDER_ARTIFACT.md` now binds that order. A fixed-width native
+projection emits all `2M` endpoint incidences in group-major, packet-major,
+row-then-column slot order. The checked Lean bundle aligns it with the complete
+group and packet-layout artifacts, checks every source group and owner,
+canonical block transitions and positions, strict slot order, and distinct
+bounded endpoint codes.
+`[pcc:unverified]`
+
+`PACKET_TABLE_KEY_VALUE_ARTIFACT.md` now binds the next serialized layer. The
+native key projection exports the complete coefficient-tuple array plus every
+table in canonical tuple/group/packet order, with arity recomputed from the
+incidence artifact and exactly `2^arity` masks. The value projection exports
+every ring coordinate in table/mask order as fixed-width little-endian 32-bit
+limbs. Checked Lean bundles align table and value counts, reconstruct natural
+coordinates, and enforce degree, limb, and precision bounds. Proving that each
+imported value equals the formal packet polynomial is discharged below for the
+conditional fixture and remains a separate obligation for other bundles.
+`[pcc:unverified]`
+
+`PACKET_POLYNOMIAL_DATA_ARTIFACT.md` now binds the complete input side of that
+polynomial. The native projection exports every packet weight matrix, ordered
+mode header, mode-row extension element, and mode-column scalar with lossless
+fixed-width limbs. Its checked Lean bundle aligns degree, precision, packet
+lengths, modes, slots, and endpoint groups with the table-value bundle; it
+also checks per-mode record counts, unique `(mode,slot)` keys, nonzero values,
+and target/source placement. The remaining step is semantic evaluation and
+equality for each additional bundle, not discovery of another unbound
+coefficient array; the conditional fixture is closed below.
+`[pcc:unverified]`
+
+`PACKET_POLYNOMIAL_SEMANTICS.md` now defines that evaluator. It derives typed
+row/column incidence fibers and incoming/outgoing mode fibers from the checked
+bundle, decodes weights and sparse coefficients into the formal extension
+ring, reconstructs mask signs and tuple exponents, and names the exact claimed
+value versus expected-value equality as `TableSemantics`. A new kernel-checked
+theorem factors the complete row expansion into explicit row-choice
+coefficients times mode source monomials and specializes it to the imported
+fibers. `PacketTableNativeReplay.lean` adds executable natural-coordinate
+zero/one/add/subtract/multiply/power operations with quotient-decoding proofs,
+then checks a two-row base-two mixed-radix loop that accepts assignments
+`[1,2]` and returns exact coordinates `[6,7]`. The generalized replay proves
+that bounded mixed-radix counters are equivalent to typed row selections,
+identifies native mode counts with `selectionMultiplicity`, decodes the row
+sum to `packetRowCoefficient`, and derives `TableSemantics` for the imported
+conditional three-edge fixture. `[pcc:unverified]`
+
+The conditional certificate projection is now a shared native/Lean fixture:
+the release test regenerates and byte-compares its 463 fields, while the Lean
+joint importer accepts the source-bound literal as a valid degree-four,
+precision-five bundle with two packets, two modes, and eight weights. The
+new `PacketTableCoordinateReplay.lean` evaluator executes the complete raw
+table/mask loop and kernel-checks equality of every retained coordinate with
+the claimed values. Decoder theorems now cover list sums/products, scalars,
+weights, sparse rows/columns, local and incoming terms, outgoing forms/powers,
+and claimed entries. The mixed-radix bijection and finite reindexing theorems
+now close the row-coefficient bridge, while the executable coordinate result
+and decoder chain compose to the fixture's formal `TableSemantics` theorem.
+Child-tensor semantics, recursive-history composition, and the external
+contraction theorem remain separate.
+`[pcc:unverified]`
+
+`PacketChildTableSemantics.lean` now derives typed endpoint group/packet
+functions from the same conditional packet bundle and composes its
+`TableSemantics` theorem with the complete child-family Fubini factorization.
+The result rewrites imported table entries to formal expected entries across
+the full factored sum. The generic result still accepts an explicit coordinate
+adapter. For the conditional fixture, a concrete adapter now computes the
+tuple-zero group/packet tables, the exact six endpoint-record correspondences,
+and every assignment mask; transparent finite proofs establish the canonical
+bounds, endpoint codes, and selected bits. The specialized theorem therefore
+has no coordinate-adapter premise. Its retained old-tensor term stays
+arbitrary, and no arbitrary recursive-history interpretation is claimed.
+`[pcc:unverified]`
+
 An object-level cross-check now makes the packing boundary explicit. Of those
 596 partition certificates, 285 satisfy `K L<=3M` and match the independent
 BigUint `NodeDimensions` result field for field; 311 fail that source premise

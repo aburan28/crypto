@@ -80,14 +80,20 @@ def main():
     before = REGISTRY.read_text()
     result = merge(json.loads(before), json.loads(STANDARDS.read_text()))
     text = json.dumps(result, indent=1, ensure_ascii=False) + '\n'
+    # The alias map and the byte-offset registry index are pure functions of
+    # the registry; keep them in step with it (scripts/check_curve_names.py
+    # fails on a stale index). No identity arithmetic is invoked.
+    import curve_id
     if args.check:
         if text != before:
             raise SystemExit('standard catalog join is stale')
+        if (not curve_id.REGISTRY_INDEX.exists()
+                or curve_id.REGISTRY_INDEX.read_text() != curve_id.registry_index_text(text)):
+            raise SystemExit('registry index is stale: run scripts/update_curve_standards.py')
     else:
         REGISTRY.write_text(text)
-        # Alias index formatting only; no identity arithmetic is invoked.
-        import curve_id
         curve_id.ALIAS_MAP.write_text(curve_id.alias_map_text(result))
+        curve_id.REGISTRY_INDEX.write_text(curve_id.registry_index_text(text))
     if args.registry_only:
         print(f"standard catalog join: {len(result['curves'])} models (registry only)")
         return

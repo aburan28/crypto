@@ -49,11 +49,14 @@ pub enum Relation {
     ChainedS4SmallX,
     /// Chained S3 with four blocks: a five-term small-x relation.
     ChainedS5SmallX,
+    /// The x-only relation with the auxiliary difference point also drawn
+    /// from the small-x factor base (a three-term small-x relation).
+    XOnlySmallD,
 }
 
 impl Relation {
     /// Every relation, in report order.
-    pub const ALL: [Relation; 9] = [
+    pub const ALL: [Relation; 10] = [
         Relation::GroupLawHash,
         Relation::GroupLawSmallX,
         Relation::SemaevS3SmallX,
@@ -63,6 +66,7 @@ impl Relation {
         Relation::S3Universal,
         Relation::ChainedS4SmallX,
         Relation::ChainedS5SmallX,
+        Relation::XOnlySmallD,
     ];
 
     /// Stable name.
@@ -77,6 +81,7 @@ impl Relation {
             Self::S3Universal => "s3-universal",
             Self::ChainedS4SmallX => "chained-s4-smallx",
             Self::ChainedS5SmallX => "chained-s5-smallx",
+            Self::XOnlySmallD => "xonly-smalld",
         }
     }
 
@@ -311,6 +316,28 @@ pub fn xonly_small_x(
     multiplier: Multiplier,
     meter: &mut Meter,
 ) -> Result<Network> {
+    xonly_small(curve, low_bits, target, multiplier, false, meter)
+}
+
+/// `xonly_small_x` with the difference point also in the small-x base.
+pub fn xonly_small_d(
+    curve: &Curve,
+    low_bits: usize,
+    target: &Point,
+    multiplier: Multiplier,
+    meter: &mut Meter,
+) -> Result<Network> {
+    xonly_small(curve, low_bits, target, multiplier, true, meter)
+}
+
+fn xonly_small(
+    curve: &Curve,
+    low_bits: usize,
+    target: &Point,
+    multiplier: Multiplier,
+    small_difference: bool,
+    meter: &mut Meter,
+) -> Result<Network> {
     if !curve.in_subgroup(target, meter)? {
         return Err(invalid("target outside the subgroup"));
     }
@@ -319,7 +346,11 @@ pub fn xonly_small_x(
     encoder.set_multiplier(multiplier);
     let a1 = encoder.input_point_small_x(curve, low_bits, meter)?;
     let a2 = encoder.input_point_small_x(curve, low_bits, meter)?;
-    let difference = encoder.input_point(curve, false, meter)?;
+    let difference = if small_difference {
+        encoder.input_point_small_x(curve, low_bits, meter)?
+    } else {
+        encoder.input_point(curve, false, meter)?
+    };
     let xr = match target {
         Point::Affine { x, .. } => x,
         Point::Infinity => return Err(invalid("target must be affine")),
@@ -415,6 +446,7 @@ pub fn build(
         Relation::S3Universal => semaev_s3_universal(curve, low_bits, multiplier, meter),
         Relation::ChainedS4SmallX => chained_blocks(curve, low_bits, target, multiplier, 3, meter),
         Relation::ChainedS5SmallX => chained_blocks(curve, low_bits, target, multiplier, 4, meter),
+        Relation::XOnlySmallD => xonly_small_d(curve, low_bits, target, multiplier, meter),
     }
 }
 

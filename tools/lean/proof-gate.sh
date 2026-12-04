@@ -213,7 +213,41 @@ PY
             status=FAIL_no_modules
           elif ! (cd "$root/$t" && LEAN_PATH="$private_dir:$lake_path" \
             lean --run "$audit" -- "${trust_args[@]}" "${mods[@]}") > "$log/audit.log" 2>&1; then
-            status=FAIL_audit
+            if grep -q 'environment already contains' "$log/audit.log"; then
+              # Independent executables can both declare main. Split only
+              # colliding batches, avoiding a full dependency reload per file.
+              mv "$log/audit.log" "$log/audit-joint.log"
+              echo 'joint import collision; auditing collision-free batches in separate processes' > "$log/audit.log"
+              local audit_chunk=0
+              audit_batch() {
+                local part="$log/audit-part-$audit_chunk.log"
+                audit_chunk=$((audit_chunk + 1))
+                if (cd "$root/$t" && LEAN_PATH="$private_dir:$lake_path" \
+                  lean --run "$audit" -- "${trust_args[@]}" --allow-empty "$@") > "$part" 2>&1; then
+                  cat "$part" >> "$log/audit.log"
+                  return 0
+                fi
+                if [ "$#" -gt 1 ] && grep -q 'environment already contains' "$part"; then
+                  local half=$(($# / 2))
+                  local batch=("$@")
+                  audit_batch "${batch[@]:0:half}" && audit_batch "${batch[@]:half}"
+                else
+                  cat "$part" >> "$log/audit.log"
+                  return 1
+                fi
+              }
+              local half=$((${#mods[@]} / 2))
+              if [ "$half" -eq 0 ] || ! audit_batch "${mods[@]:0:half}" || \
+                ! audit_batch "${mods[@]:half}"; then
+                status=FAIL_audit
+              fi
+              if ! grep -qE '^audited [1-9][0-9]* theorems' "$log/audit.log"; then
+                echo 'no theorems found: refusing to pass an audit of nothing' >> "$log/audit.log"
+                status=FAIL_audit
+              fi
+            else
+              status=FAIL_audit
+            fi
           fi
         fi
       fi
@@ -240,9 +274,9 @@ PY
   echo "$status" > "$log/status"
   if [ -n "$out" ]; then mkdir -p "$out/$slug" && cp -r "$log"/*.log "$log/status" "$out/$slug/"; fi
   local n
-  n=$(grep -o 'audited [0-9]* theorems' "$log/audit.log" 2>/dev/null | grep -o '[0-9]*' || echo 0)
+  n=$(grep -o 'audited [0-9]* theorems' "$log/audit.log" 2>/dev/null | awk '{s += $2} END {print s+0}')
   local tr
-  tr=$(grep -o '[0-9]* trusted' "$log/audit.log" 2>/dev/null | grep -o '[0-9]*' || echo 0)
+  tr=$(grep -o '[0-9]* trusted' "$log/audit.log" 2>/dev/null | awk '{s += $1} END {print s+0}')
   printf '%-22s %4s thm %3s trusted  %s\n' "$status" "${n:-0}" "${tr:-0}" "$t"
   if [ "$status" != PASS ]; then
     grep -E '^FAIL|error|no theorems' "$log/audit.log" "$log/build.log" "$log/source-build.log" 2>/dev/null | head -5 | sed 's/^/    /'

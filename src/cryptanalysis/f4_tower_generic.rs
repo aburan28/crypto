@@ -51,6 +51,7 @@
 
 #[path = "f4_prime_dynamic.rs"]
 pub mod dynamic;
+pub use super::p192_isogeny_tower;
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -525,7 +526,10 @@ impl<F: PrimeField> GQuadTowerRing<F> {
         top_c: F::Elem,
     ) -> Vec<Vec<(u64, F::Elem)>> {
         assert!(m >= 1 && t >= 1, "symmetric block requires m >= 1, t >= 1");
-        assert!(base + m * t <= 64, "f4_tower_generic: at most 64 tower variables");
+        assert!(
+            base + m * t <= 64,
+            "f4_tower_generic: at most 64 tower variables"
+        );
         let two = f.from_u64(2);
         let mut rules = Vec::with_capacity(m * t);
         for level in 0..t {
@@ -572,7 +576,10 @@ impl<F: PrimeField> GQuadTowerRing<F> {
         c_val: F::Elem,
     ) -> Vec<Vec<(u64, F::Elem)>> {
         assert!(m >= 1 && t >= 1, "symmetric block requires m >= 1, t >= 1");
-        assert!(base + m * t <= 64, "f4_tower_generic: at most 64 tower variables");
+        assert!(
+            base + m * t <= 64,
+            "f4_tower_generic: at most 64 tower variables"
+        );
         let two = f.from_u64(2);
         let c_plus_2 = f.add(c_val, two);
         let mut rules = Vec::with_capacity(m * t);
@@ -598,10 +605,8 @@ impl<F: PrimeField> GQuadTowerRing<F> {
                         terms.push((0u64, cst));
                     }
                     for s in 1..=k {
-                        let coef = f.mul(
-                            binom_mod(f, m - s, k - s),
-                            f.pow_u64(two, (k - s) as u64),
-                        );
+                        let coef =
+                            f.mul(binom_mod(f, m - s, k - s), f.pow_u64(two, (k - s) as u64));
                         if !f.is_zero(coef) {
                             terms.push((1u64 << (nx_off + (s - 1)), coef));
                         }
@@ -670,7 +675,11 @@ impl<F: PrimeField> GQuadTowerRing<F> {
             "f4_tower_generic: at most {MAX_FREE} free variables"
         );
         let n_t = self.rules.len();
-        let mask_limit = if n_t == 64 { u64::MAX } else { (1u64 << n_t) - 1 };
+        let mask_limit = if n_t == 64 {
+            u64::MAX
+        } else {
+            (1u64 << n_t) - 1
+        };
         for (j, r) in self.rules.iter().enumerate() {
             for &(m_u, c_u) in r {
                 assert!(
@@ -850,7 +859,10 @@ impl<F: PrimeField> GQuadTowerRing<F> {
         while !work.monos.is_empty() {
             let lm = work.monos[0];
             let lc = work.coefs[0];
-            if let Some(b) = basis.iter().find(|b| b.lm().is_some_and(|blm| divides(blm, lm))) {
+            if let Some(b) = basis
+                .iter()
+                .find(|b| b.lm().is_some_and(|blm| divides(blm, lm)))
+            {
                 let q = quotient(lm, b.monos[0]);
                 let inv_blc = f.inv(b.coefs[0]).expect("basis leading coef non-zero");
                 let scale = f.neg(f.mul(lc, inv_blc));
@@ -1243,6 +1255,8 @@ fn renormalise<F: PrimeField>(f: &F, row: &mut [F::Wide]) -> bool {
 struct ResidualStorage {
     stream_rows: bool,
     compact: bool,
+    row_local_reducers: bool,
+    serial: bool,
 }
 
 enum ResidualValues<E, W> {
@@ -1355,41 +1369,43 @@ fn eliminate<F: PrimeField>(
     for (b, block) in order.chunks(BLOCK).enumerate() {
         let first = (b * BLOCK) as u32;
         type Partial<W, E> = (Vec<W>, Vec<(u32, E)>, u64, u64);
-        let partial: Vec<Partial<F::Wide, F::Elem>> = block
-            .par_iter()
-            .map(|&k| {
-                let s0 = q_start[piv_leads[k as usize] as usize] as usize;
-                let mut acc = vec![wz; nq - s0];
-                let mut later = Vec::new();
-                let mut work = 0u64;
-                let mut used = 0u64;
-                if past() {
-                    return (acc, later, work, used);
+        let reduce = |&k: &u32| {
+            let s0 = q_start[piv_leads[k as usize] as usize] as usize;
+            let mut acc = vec![wz; nq - s0];
+            let mut later = Vec::new();
+            let mut work = 0u64;
+            let mut used = 0u64;
+            if past() {
+                return (acc, later, work, used);
+            }
+            let row = piv_row(k as usize);
+            debug_assert_eq!(row.cols[0], piv_leads[k as usize]);
+            debug_assert!(f.is_one(row.vals[0]), "a pivot row must be monic");
+            for (&c, &v) in row.cols[1..].iter().zip(&row.vals[1..]) {
+                if q_of[c as usize] != NONE {
+                    acc[q_of[c as usize] as usize - s0] = f.wide_from(v);
                 }
-                let row = piv_row(k as usize);
-                debug_assert_eq!(row.cols[0], piv_leads[k as usize]);
-                debug_assert!(f.is_one(row.vals[0]), "a pivot row must be monic");
-                for (&c, &v) in row.cols[1..].iter().zip(&row.vals[1..]) {
-                    if q_of[c as usize] != NONE {
-                        acc[q_of[c as usize] as usize - s0] = f.wide_from(v);
-                    }
+            }
+            for (&c, &v) in row.cols[1..].iter().zip(&row.vals[1..]) {
+                let cu = c as usize;
+                if q_of[cu] != NONE {
+                    continue;
                 }
-                for (&c, &v) in row.cols[1..].iter().zip(&row.vals[1..]) {
-                    let cu = c as usize;
-                    if q_of[cu] != NONE {
-                        continue;
-                    }
-                    let j = pivot_of[cu];
-                    if pos[j as usize] < first {
-                        let off = q_start[cu] as usize - s0;
-                        work += sub_row(f, &mut acc, off, &mut used, cap, v, &bred[j as usize]);
-                    } else {
-                        later.push((j, v));
-                    }
+                let j = pivot_of[cu];
+                if pos[j as usize] < first {
+                    let off = q_start[cu] as usize - s0;
+                    work += sub_row(f, &mut acc, off, &mut used, cap, v, &bred[j as usize]);
+                } else {
+                    later.push((j, v));
                 }
-                (acc, later, work, used)
-            })
-            .collect();
+            }
+            (acc, later, work, used)
+        };
+        let partial: Vec<Partial<F::Wide, F::Elem>> = if storage.serial {
+            block.iter().map(reduce).collect()
+        } else {
+            block.par_iter().map(reduce).collect()
+        };
         if expired.load(AtomicOrdering::Relaxed) {
             return Err(Stop::Deadline);
         }
@@ -1429,83 +1445,106 @@ fn eliminate<F: PrimeField>(
             st.skipped_rows += n_s - done;
             break;
         }
-        let reduced: Vec<Reduced<F::Elem, F::Wide>> = rows
-            .par_chunks(per_task)
-            .map(|ks| {
-                if past() {
-                    return (Vec::new(), 0);
+        let reduce = |ks: &[usize]| {
+            if past() {
+                return (Vec::new(), 0);
+            }
+            let loaded =
+                (!storage.stream_rows).then(|| ks.iter().map(|&k| s_row(k)).collect::<Vec<_>>());
+            let mut acc = vec![wz; ks.len() * nq];
+            let mut used = vec![0u64; ks.len()];
+            let mut work = 0u64;
+            let mut ents: Vec<(u32, u32, F::Elem)> = Vec::new();
+            for (r, &k) in ks.iter().enumerate() {
+                let streamed;
+                let row = if let Some(rows) = &loaded {
+                    &rows[r]
+                } else {
+                    streamed = s_row(k);
+                    &streamed
+                };
+                debug_assert!(row.cols.windows(2).all(|w| w[0] < w[1]));
+                let acc_row = &mut acc[r * nq..(r + 1) * nq];
+                for (&c, &v) in row.cols.iter().zip(row.vals.iter()) {
+                    let q = q_of[c as usize];
+                    if q != NONE {
+                        acc_row[q as usize] = f.wide_from(v);
+                    } else if !storage.row_local_reducers {
+                        ents.push((c, r as u32, v));
+                    }
                 }
-                let loaded = (!storage.stream_rows)
-                    .then(|| ks.iter().map(|&k| s_row(k)).collect::<Vec<_>>());
-                let mut acc = vec![wz; ks.len() * nq];
-                let mut used = vec![0u64; ks.len()];
-                let mut work = 0u64;
-                let mut ents: Vec<(u32, u32, F::Elem)> = Vec::new();
-                for (r, &k) in ks.iter().enumerate() {
-                    let streamed;
-                    let row = if let Some(rows) = &loaded {
-                        &rows[r]
-                    } else {
-                        streamed = s_row(k);
-                        &streamed
-                    };
+                // Load all coefficients before applying any updates.
+                // Each row visits the same pivots in column order.
+                if storage.row_local_reducers {
                     for (&c, &v) in row.cols.iter().zip(row.vals.iter()) {
-                        let q = q_of[c as usize];
-                        if q != NONE {
-                            acc[r * nq + q as usize] = f.wide_from(v);
-                        } else {
-                            ents.push((c, r as u32, v));
+                        let col = c as usize;
+                        let pivot = pivot_of[col];
+                        if pivot != NONE {
+                            work += sub_row(
+                                f,
+                                acc_row,
+                                q_start[col] as usize,
+                                &mut used[r],
+                                cap,
+                                v,
+                                &bred[pivot as usize],
+                            );
                         }
                     }
                 }
-                // (column, row) is unique, so this is the `u32` engine's order.
-                ents.sort_unstable_by_key(|e| (e.0, e.1));
-                for &(c, r, v) in &ents {
-                    let r = r as usize;
-                    work += sub_row(
-                        f,
-                        &mut acc[r * nq..(r + 1) * nq],
-                        q_start[c as usize] as usize,
-                        &mut used[r],
-                        cap,
-                        v,
-                        &bred[pivot_of[c as usize] as usize],
-                    );
-                }
-                let residual: Vec<bool> = (0..ks.len())
-                    .map(|r| {
-                        acc[r * nq..(r + 1) * nq]
-                            .iter()
-                            .any(|x| !f.is_zero(f.wide_reduce(x)))
-                    })
-                    .collect();
-                let live: Vec<usize> = (0..ks.len()).filter(|&r| residual[r]).collect();
-                for &l in &leads {
-                    let l = l as usize;
-                    for &r in &live {
-                        let a = f.wide_reduce(&acc[r * nq + l]);
-                        if !f.is_zero(a) {
-                            let row = &mut acc[r * nq..(r + 1) * nq];
-                            work += sub_row(f, row, l, &mut used[r], cap, a, &ech[l]);
-                        }
+            }
+            // (column, row) is unique, so this is the `u32` engine's order.
+            ents.sort_unstable_by_key(|e| (e.0, e.1));
+            for &(c, r, v) in &ents {
+                let r = r as usize;
+                work += sub_row(
+                    f,
+                    &mut acc[r * nq..(r + 1) * nq],
+                    q_start[c as usize] as usize,
+                    &mut used[r],
+                    cap,
+                    v,
+                    &bred[pivot_of[c as usize] as usize],
+                );
+            }
+            let residual: Vec<bool> = (0..ks.len())
+                .map(|r| {
+                    acc[r * nq..(r + 1) * nq]
+                        .iter()
+                        .any(|x| !f.is_zero(f.wide_reduce(x)))
+                })
+                .collect();
+            let live: Vec<usize> = (0..ks.len()).filter(|&r| residual[r]).collect();
+            for &l in &leads {
+                let l = l as usize;
+                for &r in &live {
+                    let a = f.wide_reduce(&acc[r * nq + l]);
+                    if !f.is_zero(a) {
+                        let row = &mut acc[r * nq..(r + 1) * nq];
+                        work += sub_row(f, row, l, &mut used[r], cap, a, &ech[l]);
                     }
                 }
-                let mut out: Vec<_> = residual.iter().map(|&x| (None, x)).collect();
-                for r in live {
-                    let row = &mut acc[r * nq..(r + 1) * nq];
-                    if storage.compact {
-                        let mut coefficients = vec![f.zero(); nq];
-                        f.row_reduce(row, &mut coefficients);
-                        if coefficients.iter().any(|&v| !f.is_zero(v)) {
-                            out[r].0 = Some(ResidualValues::Canonical(coefficients));
-                        }
-                    } else if renormalise(f, row) {
-                        out[r].0 = Some(ResidualValues::Wide(row.to_vec()));
+            }
+            let mut out: Vec<_> = residual.iter().map(|&x| (None, x)).collect();
+            for r in live {
+                let row = &mut acc[r * nq..(r + 1) * nq];
+                if storage.compact {
+                    let mut coefficients = vec![f.zero(); nq];
+                    f.row_reduce(row, &mut coefficients);
+                    if coefficients.iter().any(|&v| !f.is_zero(v)) {
+                        out[r].0 = Some(ResidualValues::Canonical(coefficients));
                     }
+                } else if renormalise(f, row) {
+                    out[r].0 = Some(ResidualValues::Wide(row.to_vec()));
                 }
-                (out, work)
-            })
-            .collect();
+            }
+            (out, work)
+        };
+        let reduced: Vec<Reduced<F::Elem, F::Wide>> = if storage.serial {
+            rows.chunks(per_task).map(reduce).collect()
+        } else {
+            rows.par_chunks(per_task).map(reduce).collect()
+        };
         if expired.load(AtomicOrdering::Relaxed) {
             return Err(Stop::Deadline);
         }
@@ -1733,18 +1772,21 @@ fn scan_products<F: PrimeField, R: TowerRingOps<F>>(
     examined: &mut MonoMap<()>,
     frontier: &mut Vec<Mono>,
     support_only: bool,
+    serial: bool,
 ) -> u64 {
     let mut terms = 0u64;
     for batch in todo.chunks(1024) {
-        let products: Vec<_> = batch
-            .par_iter()
-            .map(|&(mult, g)| {
-                let GPoly { monos, coefs } = ring.mul_elem(&polys[g as usize], mult);
-                // Keep the computed support after square rewriting and
-                // cancellation. The baseline holds the full batch in memory.
-                (monos, (!support_only).then_some(coefs))
-            })
-            .collect();
+        let product = |&(mult, g): &(Mono, u32)| {
+            let GPoly { monos, coefs } = ring.mul_elem(&polys[g as usize], mult);
+            // Keep the computed support after square rewriting and
+            // cancellation. The baseline holds the full batch in memory.
+            (monos, (!support_only).then_some(coefs))
+        };
+        let products: Vec<_> = if serial {
+            batch.iter().map(product).collect()
+        } else {
+            batch.par_iter().map(product).collect()
+        };
         for (&(mult, g), (monos, _)) in batch.iter().zip(&products) {
             let Some(&lead) = monos.first() else { continue };
             terms += monos.len() as u64;
@@ -2162,6 +2204,9 @@ fn f4_generic_inner<F: PrimeField, R: TowerRingOps<F>>(
     let storage = if admission.is_none() {
         ResidualStorage {
             stream_rows: std::env::var("F4_TOWER_STREAM_S_ROWS").as_deref() == Ok("1"),
+            row_local_reducers: std::env::var("F4_TOWER_ROW_LOCAL_REDUCERS").as_deref() == Ok("1"),
+            serial: std::env::var("F4_TOWER_SERIAL_SINGLE_WORKER").as_deref() == Ok("1")
+                && rayon::current_num_threads() == 1,
             compact: std::mem::size_of::<F::Elem>() < std::mem::size_of::<F::Wide>()
                 && std::env::var("F4_TOWER_COMPACT_RESIDUES").as_deref() == Ok("1"),
         }
@@ -2373,6 +2418,7 @@ fn f4_generic_inner<F: PrimeField, R: TowerRingOps<F>>(
             &mut examined,
             &mut frontier,
             support_only,
+            storage.serial,
         );
         let mut r_desc: Vec<RowDesc> = Vec::new();
         let mut aborted = false;
@@ -2406,19 +2452,21 @@ fn f4_generic_inner<F: PrimeField, R: TowerRingOps<F>>(
                 }
             }
             let bounded_four = admission.as_ref().is_some_and(|g| g.bounded_four);
-            let found: Vec<(Mono, Option<u32>)> = frontier
-                .par_iter()
-                .map(|&m| {
-                    (
-                        m,
-                        if bounded_four {
-                            s.reducer_for_bounded_four(m)
-                        } else {
-                            s.reducer_for(m)
-                        },
-                    )
-                })
-                .collect();
+            let find = |&m: &Mono| {
+                (
+                    m,
+                    if bounded_four {
+                        s.reducer_for_bounded_four(m)
+                    } else {
+                        s.reducer_for(m)
+                    },
+                )
+            };
+            let found: Vec<_> = if storage.serial {
+                frontier.iter().map(find).collect()
+            } else {
+                frontier.par_iter().map(find).collect()
+            };
             frontier.clear();
             let mut todo: Vec<(Mono, u32)> = Vec::new();
             for &(m, g) in &found {
@@ -2441,6 +2489,7 @@ fn f4_generic_inner<F: PrimeField, R: TowerRingOps<F>>(
                 &mut examined,
                 &mut frontier,
                 support_only,
+                storage.serial,
             );
             if opts.max_nnz.is_some_and(|cap| nnz > cap) {
                 rep.oversize = true;
@@ -2482,7 +2531,11 @@ fn f4_generic_inner<F: PrimeField, R: TowerRingOps<F>>(
         }
         let mut cols: Vec<Mono> = examined.keys().copied().collect();
         drop(examined);
-        cols.par_sort_unstable_by(|a, b| b.cmp(a));
+        if storage.serial {
+            cols.sort_unstable_by(|a, b| b.cmp(a));
+        } else {
+            cols.par_sort_unstable_by(|a, b| b.cmp(a));
+        }
         let col_of: MonoMap<u32> = cols
             .iter()
             .enumerate()
@@ -2785,7 +2838,7 @@ mod tests {
             .num_threads(1)
             .build()
             .unwrap();
-        let run = |stream_rows, compact| {
+        let run = |stream_rows, compact, row_local_reducers, serial| {
             pool.install(|| {
                 let mut stats = ElimStats::default();
                 let result = eliminate(
@@ -2802,6 +2855,8 @@ mod tests {
                     ResidualStorage {
                         stream_rows,
                         compact,
+                        row_local_reducers,
+                        serial,
                     },
                     &mut stats,
                 )
@@ -2810,7 +2865,7 @@ mod tests {
                 (result, stats)
             })
         };
-        let (base, base_stats) = run(false, false);
+        let (base, base_stats) = run(false, false, false, false);
         let minus_three_halves = f.neg(f.mul(three, f.inv(two).unwrap()));
         assert_eq!(base.q_col, [1, 2, 3, 4]);
         assert_eq!(base.leads, [0, 1, 2, 3]);
@@ -2825,8 +2880,8 @@ mod tests {
         );
         assert_eq!(base_stats.full_rank_after, Some(140));
         assert_eq!(base_stats.skipped_rows, 1);
-        for (stream, compact) in [(true, false), (false, true), (true, true)] {
-            let (result, stats) = run(stream, compact);
+        for mask in 1..16 {
+            let (result, stats) = run(mask & 1 != 0, mask & 2 != 0, mask & 4 != 0, mask & 8 != 0);
             assert_eq!(result.q_col, base.q_col);
             assert_eq!(result.leads, base.leads);
             assert_eq!(result.rows, base.rows);
@@ -2834,6 +2889,51 @@ mod tests {
             assert_eq!(stats.full_rank_after, base_stats.full_rank_after);
             assert_eq!(stats.skipped_rows, base_stats.skipped_rows);
             assert_eq!(stats.muladds, base_stats.muladds);
+        }
+    }
+
+    #[test]
+    fn row_local_reducers_apply_multiple_triangular_pivots() {
+        let f = Fp64::new(288230445959117953);
+        let row = |cols, coefficients: &[u64]| MatrixRow {
+            cols,
+            vals: Cow::Owned(coefficients.iter().map(|&v| f.from_u64(v)).collect()),
+        };
+        let pivot = |k| match k {
+            0 => row(vec![0, 1, 2, 3], &[1, 2, 3, 4]),
+            _ => row(vec![1, 2, 3], &[1, 5, 6]),
+        };
+        let source = |k| match k {
+            0 => row(vec![0, 1, 2, 3], &[2, 3, 1, 2]),
+            1 => row(vec![0, 1, 2, 3], &[2, 3, 1, 1]),
+            _ => row(vec![0, 1, 2, 3], &[2, 3, 2, 2]),
+        };
+        for row_local_reducers in [false, true] {
+            let mut stats = ElimStats::default();
+            let echelon = eliminate(
+                &f,
+                4,
+                &[0, 1],
+                &pivot,
+                &[0, 1, NONE, NONE],
+                3,
+                &source,
+                None,
+                None,
+                false,
+                ResidualStorage {
+                    row_local_reducers,
+                    ..ResidualStorage::default()
+                },
+                &mut stats,
+            )
+            .ok()
+            .expect("unbounded matrix");
+            assert_eq!(echelon.q_col, [2, 3]);
+            assert_eq!(echelon.leads, [0, 1]);
+            assert_eq!(echelon.rows, [vec![f.one(), f.zero()], vec![f.one()]]);
+            assert_eq!(stats.residual_rows, 2);
+            assert_eq!(stats.muladds, 14);
         }
     }
 
@@ -3983,10 +4083,7 @@ mod tests {
                     .collect::<Vec<_>>(),
             );
             assert_eq!(got.to_rpoly(&f).unwrap(), want);
-            let u = mono(
-                rng.gen_range(0..64),
-                [rng.gen_range(0..2), 0, 0, 0, 0],
-            );
+            let u = mono(rng.gen_range(0..64), [rng.gen_range(0..2), 0, 0, 0, 0]);
             assert_eq!(
                 gring.mul_mono(&got, u).to_rpoly(&f).unwrap(),
                 ring.mul_mono(&want, u)

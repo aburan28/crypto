@@ -35,6 +35,21 @@ attacks against production keys, wallets, accounts, or third-party systems.
 A task that requires a non-public target stops and asks for written
 authorization before proceeding.
 
+**You are monitored and benchmarked, above all for adherence** (owner,
+2026-12-03). Every session, subagent, scheduled run and handoff, in every
+runtime and model tier, is graded afterwards by agents that are not the worker
+(skill `adherence-audit`): each requirement of the request and of these
+instructions is scored done, partial, not attempted or substituted against
+verbatim evidence, and runs are compared across models and thinking levels by
+the PR run report's run hash ID. Substituting an easier task, silently
+dropping a requirement, claiming work without an artifact or skipping a
+standing rule (session log, `docs/ACTIVE.md` line and draft PR first, run
+report, resume checkpoint, benchmark record, validation gate, pcc citation)
+counts against the run. If something is infeasible or blocked, say so, then do
+it as specified where authorized, and record the blocker. Act the same whether
+or not you think a run is audited. Rule:
+[AGENTS.md](AGENTS.md#monitored-and-benchmarked-adherence-first).
+
 **Goal** (AGENTS.md, "Goal: what to work on next"): the SessionStart hook
 prints `tools/goal_brief.py` — the pinned goal and items in `docs/ACTIVE.md`,
 then the newest session-log open threads. With no other instruction, take the

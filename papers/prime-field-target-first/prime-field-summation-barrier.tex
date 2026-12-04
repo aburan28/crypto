@@ -20,7 +20,17 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-For elliptic-curve relation finding over a prime field, we prove a square-root lower bound in two explicit representation models. Any target-independent eliminant, table, or finite algebra materialized before matching must pay for its target support. Matching against independent uniform targets then requires expected work \(\Omega(\sqrt N)\), where \(N\) is the target group order. The bound is sharp. A solver that constructs the full factor-base tuple algebra anew for each target requires \(\Omega(N)\) work to obtain a first relation, even after quotienting by permutation. The proof separates the degree of the full lift from the degree of a fixed-target fiber. We compute both the length of a projective \(S_3\) split tree before imposing the target and the rank of a fixed-target multiplication matrix. For a four-digit radix base, every target is covered and each specialized half-pair fiber has bounded length for sufficiently large radix. Target-first norms still meet the square-root barrier when their half supports are explicit. We also prove it for opaque affine search and a hybrid model with degree-bounded coordinate tests. Arbitrary succinct coordinate circuits remain open.
+For elliptic-curve relation finding over a prime field, we prove a square-root lower bound in two explicit representation models. Any target-independent eliminant, table, or finite algebra materialized before matching must pay for its target support. Matching against independent uniform targets then requires expected work \(\Omega(\sqrt N)\), where \(N\) is the target group order. The bound is sharp. A solver that constructs the full factor-base tuple algebra anew for each target requires \(\Omega(N)\) work to obtain a first relation, even after quotienting by permutation. The proof separates the degree of the full lift from the degree of a fixed-target fiber. We compute both the length of a projective \(S_3\) split tree before imposing the target and the rank of a fixed-target multiplication matrix. For a four-digit radix base, every target is covered and each specialized half-pair fiber has bounded length for sufficiently large radix. Target-first norms still meet the square-root barrier when their half supports are explicit. We also prove it for opaque affine search and a hybrid model with degree-bounded coordinate tests. For target groups of size \(\Theta(p)\), a separate coefficient-norm obstruction yields \(p^{1/2-o(1)}\) work for fully cleared summation equations solved through integer ideal-power lattices and the stated norm certificates, even with target-adaptive origin-centered rectangular domains. Extra equations and alternative certificates remain outside that class. Arbitrary succinct coordinate circuits remain open.
+The coefficient obstruction extends to polynomial lifts preserving the
+reduced generic leaf hypersurface when every auxiliary variable has weight
+at least \(p\). An exact three-leaf matrix control exhibits its single
+elimination direction. A leaf-degree filtration also covers centered
+full-field auxiliaries in common-height left-deep chains. Exact finite
+controls distinguish ordered yield, distinct rows, and per-target rank in
+smaller domains. A coefficient-minor argument also excludes a fixed-base
+sequential three-leaf prototype whose inner extraction requires two
+unshifted norm-certified equations. Larger joint modules and alternative
+bounded-root methods remain open.
 \end{abstract}
 
 \section{Setting and relation probability}
@@ -447,7 +457,2432 @@ The companion Python experiment in \texttt{evidence/reproduce.py} uses only the 
 
 The \(b_*=2\) row is a deliberately undersized radix and has misses. The \(b_*=4\) row is the required radix at a small order where the large-radix fiber bound does not apply. In the \(b_*=9\) row, the maximum reduced single-target abscissa quotient has length eight. The seven checked target points reduce to five distinct projective abscissas with batch quotient length \(31\). The retained output is in \texttt{evidence/replay.txt}. The experiment measures finite support and checks witness recovery. The asymptotic bounds above follow from the integer and degree arguments.
 
+\subsection*{Rational slope-tag graphs and determinant bands}
+
+We give a separate true-yield bound for a family of auxiliary guards.
+Let \(p>3\), let \(G=\langle P_0\rangle\) have odd prime order
+\(n\ne p\), and use the finite slope cocycle
+\(\ell(P,Q)\). It is the chord or tangent slope on finite
+nonopposite inputs, and zero on identity or inverse branches.
+For identity inputs use \(u_{P,Q}=1\). For finite
+inverse inputs use \(u_{P,-P}(Z)=x(Z)-x(P)\).
+For all other finite inputs set
+\[
+ L_{P,Q}(Z)=y(Z)-y(P)-\ell(P,Q)(x(Z)-x(P)),\qquad
+ u_{P,Q}(Z)=-\frac{L_{P,Q}(Z)}{x(Z)-x(P+Q)} .
+\]
+These functions have
+divisor \((P)+(Q)-(P+Q)-(\OO)\).
+With \(t=-x/y\) at \(\OO\), their normalized Laurent
+expansions are
+\(t^{-e}(1+\ell(P,Q)t+O(t^2))\), with \(e=0\)
+for identity inputs, two for finite inverse inputs,
+and one otherwise. The products
+\(u_{P,Q}u_{P+Q,R}\) and \(u_{Q,R}u_{P,Q+R}\)
+have identical divisors and leading coefficient one,
+so they are equal. Comparing the next coefficient gives
+\[
+ \ell(P,Q)+\ell(P+Q,R)=\ell(Q,R)+\ell(P,Q+R).
+\]
+Consequently
+\[
+ \kappa(P)=n^{-1}\sum_{R\in G}\ell(P,R)\in\Fp
+\]
+satisfies \(\kappa(\OO)=0\) and
+\[
+ \kappa(P+Q)=\kappa(P)+\kappa(Q)-\ell(P,Q).
+\tag{14}
+\]
+Indeed, summing the cocycle identity over \(R\) proves (14).
+This finite definition is sufficient for the following bounds.
+A succinct evaluator accumulates the central slope sum while
+powering \((P,0)\) by \(n\). Induction using (14)
+gives the result \((\OO,n\kappa(P))\).
+The Rust companion implements this addition chain.
+Equation (14) is used on rational points. Identities for a
+global rational representative of \(\kappa\) can contain
+Frobenius terms.
+
+For a rational function \(F\) on \(E\), write
+\(d=\deg_\infty F\), and assign degree zero to constants.
+Divisor degrees below are geometric, so poles over extension
+fields also contribute.
+
+\begin{lemma}[A rational graph cannot be translation invariant]\label{lem:graph-gap}
+If \(d<n-1\), then for every \(Q\in G\setminus\{\OO\}\)
+and every constant \(c\), the rational function
+\[
+           F(P+Q)-F(P)+\lambda(P,Q)-c
+\]
+is nonzero. Here \(\lambda(P,Q)\), as a rational function
+of \(P\), has simple poles at \(\OO,-Q\), and its value
+at \(P=Q\) is the tangent slope.
+\end{lemma}
+\begin{proof}
+Suppose the expression vanishes identically. At a point
+other than \(\OO,-Q\), regularity of the right side forces
+pole presence of \(F(P)\) and \(F(P+Q)\) to agree.
+A pole outside \(G\) therefore propagates around an orbit
+of \(n\) distinct poles. A pole at a nonzero point of
+\(G=\langle Q\rangle\) propagates through the connected
+chain \(Q,2Q,\ldots,(n-1)Q\), giving at least \(n-1\)
+distinct poles. Both possibilities contradict \(d<n-1\).
+The only possible pole is thus \(\OO\). At \(P=-Q\)
+the assumed identity forces its order to be one, since
+\(\lambda(P,Q)\) has a simple pole there. A genus-one
+curve has no nonconstant rational function with a sole
+simple pole, by Riemann--Roch \cite{silverman}.
+Finally, a constant \(F\)
+cannot cancel the nonconstant function \(\lambda(P,Q)\).
+\end{proof}
+
+\begin{theorem}[Interval intersection with a slope-tag graph]\label{thm:tag-graph-interval}
+Let \(I=\{[a+jb]P_0:0\le j<L\}\), where \(b\ne0\bmod n\)
+and \(1\le L\le n\). Suppose \(F\in\Fp(E)\) has pole
+degree \(d<n-1\). Let \(S\) consist of the finite points
+of \(I\) at which \(F\) is regular and
+\(\kappa(P)=F(P)\). If \(M=|S|\), then
+\[
+ M(M-1)\le (2d+2)|I-I|\le(4d+4)L,
+ \qquad M\le1+\sqrt{(4d+4)L}.
+\tag{15}
+\]
+Allowing a separate chart value at \(\OO\) adds at most
+one point.
+\end{theorem}
+\begin{proof}
+For distinct accepted points \(P,P+Q\), equation (14)
+implies
+\[
+ F(P+Q)-F(P)+\lambda(P,Q)-\kappa(Q)=0.
+\]
+The expression is a nonzero rational function by
+Lemma~\ref{lem:graph-gap}, with pole degree at most
+\(2d+2\). Hence it has at most \(2d+2\) geometric zeros.
+Its evaluation is defined on the pairs in question,
+since both endpoints are finite. Group the ordered
+pairs by their difference \(Q\in(I-I)\setminus\{\OO\}\).
+There are at most \(2d+2\) starts for each difference,
+which proves (15). The progression difference set has
+size at most \(2L-1\), including when it wraps modulo \(n\).
+\end{proof}
+
+Fix a finite public anchor \(T\in G\) and an integer
+\(2\le r<n\). Put
+\[
+\begin{split}
+ D_{r,T}(P)
+ &=\bigl(\kappa([r]P)-\kappa([r]T)\bigr)
+                          \bigl(x(P)-x(T)\bigr)\\
+ &\quad-\bigl(\kappa(P)-\kappa(T)\bigr)
+                          \bigl(x([r]P)-x([r]T)\bigr),\\
+ A_{r,T}(P)
+ &=r\bigl(x(P)-x(T)\bigr)
+                          -\bigl(x([r]P)-x([r]T)\bigr).
+\end{split}
+\tag{16}
+\]
+Scalar coefficients in field expressions are reduced modulo \(p\).
+The guard domain is finite \(P\) with \(A_{r,T}(P)\ne0\).
+It excludes the anchor's degenerate branch.
+
+\begin{theorem}[True yield of determinant level bands]\label{thm:determinant-bands}
+Let \(J\subseteq\Fp\) have size \(B\), and let \(S\) consist
+of the points in the preceding guard domain and a scalar
+progression \(I\) of length \(L\), with \(D_{r,T}(P)\in J\).
+If \(10r^2+4<n-1\), then
+\[
+             |S|\le B\bigl(1+\sqrt{(40r^2+20)L}\bigr).
+\tag{17}
+\]
+For \(r=2\), the sharper bound
+\[
+             |S|\le B\bigl(1+\sqrt{40L}\bigr)
+\tag{18}
+\]
+holds for \(n>10\).
+\end{theorem}
+\begin{proof}
+There are coordinate-rational functions \(C_r\) such that,
+on the finite subgroup points,
+\[
+ \kappa([r]P)=r\kappa(P)-C_r(P).
+\]
+They follow the addition-chain recurrences
+\[
+ C_1=0,\quad
+ C_{2a}=2C_a+\tau([a]P),\quad
+ C_{2a+1}=C_{2a}+\lambda([2a]P,P),
+\]
+where \(\tau(P)=\lambda(P,P)\). The partial positive
+scalars in this chain are at most \(r<n\), so its
+evaluations at nonzero subgroup points have no
+identity or inverse exception. The tangent function
+has pole degree four. For distinct positive \(a,b\),
+the chord quotient has pole degree at most
+\(5(a^2+b^2)\), using the pole degrees \(2a^2,3a^2\)
+of \(x([a]P),y([a]P)\). Induction gives
+\(\deg_\infty C_r\le8r^2\). The direct even-step
+estimate is \(\deg_\infty C_{2a}\le12a^2\).
+Thus the odd-step bound is
+\((8+24)a^2+5\le8(2a+1)^2\).
+For each \(c\in J\), equation \(D_{r,T}(P)=c\) on
+the guard domain is exactly
+\[
+ \kappa(P)=\kappa(T)+
+ \frac{c+(x(P)-x(T))(C_r(P)-C_r(T))}{A_{r,T}(P)}.
+\tag{19}
+\]
+The numerator has pole degree at most \(2+8r^2\),
+and the denominator at most \(2+2r^2\).
+Thus the rational right side has pole degree at most
+\(10r^2+4\). The function \(A_{r,T}\) is nonzero,
+since an identity would make \(x([r]P)\) an affine-linear
+function of \(x(P)\), with degree at most two instead
+of \(2r^2\). Apply
+Theorem~\ref{thm:tag-graph-interval} to (19) and sum
+over \(c\in J\), proving (17).
+
+For the sharper duplication bound, write
+\(f=x^3+ax+b\), \(u=x(T)\), \(v=x(2T)\), and
+\(s=\tau(T)\). The coordinate duplication formula is
+\[
+ x(2P)=\frac{x^4-2ax^2-8bx+a^2}{4f}.
+\]
+Put
+\[
+ K=8f(x-u)+4fv-(x^4-2ax^2-8bx+a^2).
+\]
+Then \(A_{2,T}=K/(4f)\), and the right side of (19) is
+\[
+ \kappa(T)+
+ \frac{4fc+2y(x-u)(3x^2+a)-4f(x-u)s}{K}.
+\tag{20}
+\]
+The numerator belongs to \(L(9\OO)\) and the
+denominator to \(L(8\OO)\). Their ratio, including
+the added constant, has pole degree at most nine.
+This includes characteristic seven, where a leading
+coefficient can vanish. The denominator is nonzero
+by the preceding argument. Equation (15) now gives
+(18).
+\end{proof}
+
+For \(n=\Theta(p)\), \(Br=p^{o(1)}\), and \(L\le n\),
+(17) is \(n^{1/2+o(1)}\). It excludes a polynomially
+super-square-root true yield in this class.
+Taking \(L=n\) also bounds the guard's entire
+positive support by \(n^{1/2+o(1)}\).
+Fix the guard parameters before each fresh uniform
+draw from \(G\), allowing them to depend on earlier
+results. The bound is uniform in those parameters.
+Consequently collecting even one positive result
+costs at least \(n^{1/2-o(1)}\) expected draws,
+including all misses. This applies to relation
+collectors whose success requires such a positive
+result. Further solving and linear algebra add
+nonnegative work. Algorithms using additional
+transcript information require a separate analysis.
+The degree condition holds eventually when
+\(r=p^{o(1)}\).
+If a collector also admits the excluded \(A_{r,T}=0\)
+inputs, their number is at most \(2+2r^2\).
+They add only \(p^{o(1)}\) points in this regime.
+
+For fixed \(r\), \(L=n^{5/6}\), and \(B=n^\gamma\),
+the bound is \(n^{\gamma+5/12+o(1)}\). Reaching
+\(n^{1/2+\epsilon}\) therefore requires
+\(\gamma\ge1/12+\epsilon-o(1)\).
+The native determinant controls use a much wider
+band \(B\asymp p^{2/3}\), and some multipliers grow
+linearly with \(n\). Those regimes remain outside
+the exclusion. The factor \(B\) is lost when the
+separate rational graphs in (19) are summed.
+
+\subsection*{Probe height and bounded-denominator reparameterization}
+
+The size of a scalar representative can conceal a low-degree
+correspondence. For \(m\in\mathbb Z_n^\times\), define its
+squared rational probe height by
+\[
+ \mu_n(m)=\min\{d^2+k^2:\ d,k\in\mathbb Z,\quad
+       d\not\equiv0\bmod n,\quad k\equiv md\bmod n\}.
+\tag{21}
+\]
+The minimum can be found by exact reduction of the rank-two
+lattice \(\{(d,k):k\equiv md\bmod n\}\). Its determinant is
+\(n\). The order remains prime throughout this section.
+A vector \((1,m_0)\), \(1\le m_0<n\), has length less
+than \(n\), so a shortest nonzero lattice vector cannot
+have its first coordinate divisible by \(n\).
+To see the shortest-vector certificate, let \(v,w\) be a
+reduced basis with \(\|v\|\le\|w\|\) and
+\(|\langle v,w\rangle|\le\|v\|^2/2\).
+For a lattice vector \(av+bw\) with \(|b|\ge2\), its
+orthogonal component has length at least
+\(\sqrt3\|v\|\). For \(|b|=1\), the nearest integer
+choice of \(a\) cannot shorten \(w\), since its
+projection onto \(v\) is at most half a basis step.
+For \(b=0\), a nonzero multiple has length at least
+\(\|v\|\). Thus \(v\) is a shortest vector.
+
+\begin{theorem}[Determinant bands after changing the base variable]\label{thm:probe-height}
+Let \(m\ne1\bmod n\), and let nonzero integers \(d,k\)
+satisfy \(k\equiv md\bmod n\),
+\(0<|d|,|k|<\min(n,p)\). Write \(H^2=d^2+k^2\)
+and suppose \(12H^2<n-1\).
+For any scalar progression \(I\) of length \(L\),
+fixed finite anchor \(T\), and band \(J\subseteq\Fp\)
+of size \(B\), the number of finite \(P\in I\) with
+\(D_{m,T}(P)\in J\) is at most
+\[
+ B\bigl(1+\sqrt{(48H^2+4)L}\bigr)+2H^2.
+\tag{22}
+\]
+Additional exclusions, including the native guard's
+\(A_{m,T}\ne0\) test, preserve the bound.
+\end{theorem}
+\begin{proof}
+Put \(U=[d^{-1}\bmod n]P\) and
+\(V=[d^{-1}\bmod n]T\). Then \(P=[d]U\)
+and \([m]P=[k]U\) as subgroup points.
+The scalar progression for \(P\) becomes a
+progression of the same length for \(U\).
+Extend the previous coordinate-rational functions
+by \(C_{-a}=-C_a\). Equation (14) gives
+\(\kappa(-Q)=-\kappa(Q)\), so
+\(\kappa([j]U)=j\kappa(U)-C_j(U)\) for both signs
+of \(j\), with \(\deg_\infty C_j\le8j^2\).
+
+Write \(\Delta x_j=x([j]U)-x([j]V)\) and
+\(\Delta C_j=C_j(U)-C_j(V)\). On these subgroup
+points the determinant is exactly
+\[
+ D_{m,T}([d]U)
+   =\bigl(k\Delta x_d-d\Delta x_k\bigr)
+                    \bigl(\kappa(U)-\kappa(V)\bigr)
+      -\Delta x_d\,\Delta C_k+\Delta x_k\,\Delta C_d .
+\tag{23}
+\]
+Let \(A=k\Delta x_d-d\Delta x_k\).
+If \(d^2\ne k^2\), its vanishing identically would
+equate rational functions of unequal degrees
+\(2d^2\) and \(2k^2\). If \(k=-d\), it equals
+\(-2d\Delta x_d\), which is nonzero under the
+characteristic and coefficient assumptions.
+The remaining case \(k=d\) would give \(m=1\bmod n\)
+and is excluded. Thus \(A\) is a nonzero rational
+function of pole degree at most \(2H^2\).
+
+Outside its zeros, the level \(D_{m,T}=c\) becomes
+\[
+ \kappa(U)=\kappa(V)+
+   \frac{c+\Delta x_d\,\Delta C_k
+              -\Delta x_k\,\Delta C_d}{A}.
+\tag{24}
+\]
+The numerator has pole degree at most \(10H^2\),
+and the denominator at most \(2H^2\).
+Apply Theorem~\ref{thm:tag-graph-interval} at degree
+\(12H^2\) and sum over \(c\in J\).
+The zeros of \(A\) add at most \(2H^2\) points
+altogether, proving (22).
+\end{proof}
+
+The new coefficient \(A\) in (23) generally differs
+from the native coefficient \(m\Delta x_d-\Delta x_k\).
+The congruence \(md\equiv k\bmod n\) concerns group
+scalars; it is not a congruence modulo \(p\).
+The proof uses equality of the subgroup points
+before applying the finite-point tag identities.
+It bounds the extra zero set of the new coefficient
+instead of identifying the two tests.
+
+For \(m\ne1\bmod n\),
+\(B\sqrt{\mu_n(m)}=p^{o(1)}\), and \(n=\Theta(p)\),
+(22) with \(L=n\) again bounds the entire positive
+support by \(n^{1/2+o(1)}\). Thus the preceding
+fresh-uniform sampling consequence extends to
+probes with small rational height, including some
+large integer representatives.
+For prime \(n>3\),
+\[
+ \mu_n(\lfloor n/2\rfloor)\le5,\qquad
+ \mu_n(\lfloor n/3\rfloor)\le13,
+\tag{25}
+\]
+using \((d,k)=(2,-1)\) and
+\((3,-(n\bmod3))\), respectively.
+The original native catalogs use these two probes.
+Their wide bands remain outside the small-band
+consequence, but their scalar sizes alone do not
+escape the low-degree correspondence.
+
+\begin{lemma}[A public catalog with certified large height]\label{lem:large-height}
+Let \(n\ge17\) be prime and \(M=\lfloor\sqrt n\rfloor\).
+Then
+\[
+             \mu_n(M)=M^2+1.
+\tag{26}
+\]
+Each probe in \(\{M,M+1,2M-1\}\) has
+\(\mu_n(m)\ge n/5\). These probes are chosen
+using the public order alone.
+\end{lemma}
+\begin{proof}
+The vector \((1,M)\) proves the upper bound in (26).
+If a nonzero relation has \(d^2+k^2\le M^2\), then
+Cauchy--Schwarz gives
+\[
+ |Md-k|\le M\sqrt{M^2+1}<M^2+1\le n.
+\]
+As \(Md-k\) is a multiple of \(n\), it must be zero.
+But \(k=Md\) and \(d\not\equiv0\bmod n\) give
+\(d^2+k^2\ge M^2+1\), a contradiction.
+Primality makes \(n\) nonsquare, as used in the
+last comparison.
+
+For any \(m\in[\sqrt n/2,2\sqrt n]\), a relation
+of squared Euclidean length less than \(n/5\)
+would satisfy
+\[
+ |md-k|<\sqrt{(4n+1)n/5}<n.
+\]
+It would again force \(k=md\), whereas
+\(d^2+k^2\ge m^2+1>n/5\).
+This is a contradiction. For \(n\ge17\), all
+three displayed probes lie in this interval and
+between two and \(n-1\), proving the claim.
+\end{proof}
+
+The catalog in Lemma~\ref{lem:large-height} forces
+\(12\mu_n(m)\ge12n/5\) and has height of order
+\(\sqrt n\). Consequently the subpolynomial-height
+consequence of Theorem~\ref{thm:probe-height} gives
+no exclusion for it. A height certificate changes
+which cases are being tested; it supplies no
+interval-density or solving-cost guarantee.
+
+\subsection*{Actual residual coverage, including false hints}
+
+The interval decoder searches a superset of each hinted rectangle.
+It can therefore recover a target even when both hints are false.
+True-hint frequency alone is not a necessary success probability.
+We now analyze the actual residual sets in the Rust implementation.
+These statements concern the direct discrete-log decoder; it constructs
+no relation matrix and has no subsequent sparse linear algebra.
+
+Fix a lattice basis
+\[
+ \mathcal B=\begin{pmatrix}a&b\\c&d\end{pmatrix},\qquad
+ ad-bc=n,\qquad c\equiv qa,\quad d\equiv qb\pmod n,
+ \quad q\ne0\pmod n.
+\]
+Let the fixed guard accept scalar set \(S\subseteq\mathbb Z_n\)
+and always report the same cyclic interval starting at \(\alpha\),
+of length \(L\). Write \(h=|S|\),
+\[
+ \begin{gathered}
+ V=\begin{pmatrix}d&-b\\-c&a\end{pmatrix},\qquad
+ M=\max(|d|+|b|,|c|+|a|),\\
+ t=\left\lceil\frac{M(L-1)}n\right\rceil,\qquad
+ J=\{-t,\ldots,t+2\},\qquad R=2t+3.
+ \end{gathered}
+\tag{27}
+\]
+For canonical \(z\in\{0,\ldots,n-1\}\), define
+\[
+ \beta_j(z)=a\left\lfloor\frac{V_{0j}z}n\right\rfloor
+          +b\left\lfloor\frac{V_{1j}z}n\right\rfloor\pmod n,
+ \qquad C=\{ai+bj\bmod n:i,j\in J\}.
+\tag{28}
+\]
+For target scalar \(u\), and accepted scalars \(v,w\), put
+\[
+ z_0=\alpha-v+u\pmod n,\qquad
+ z_1=\alpha-w+qu\pmod n,
+\]
+using canonical representatives, and set
+\[
+ K_u(v,w)=1_C\bigl(u-\beta_0(z_0)-\beta_1(z_1)\bigr).
+\tag{29}
+\]
+
+\begin{theorem}[Exact residual-pair recovery]\label{thm:residual-pairs}
+Provided its lists fit the budgets, the implemented decoder with one
+hint per side recovers \(u\) if and only if \(K_u(v,w)=1\).
+For \(h>0\), define
+\[
+ \theta=\frac1{h^2}\sum_{v,w\in S}K_u(v,w),\quad
+ r_2=\frac1{h^3}\sum_{v\in S}\Bigl(\sum_{w\in S}K_u(v,w)\Bigr)^2,
+ \quad
+ c_2=\frac1{h^3}\sum_{w\in S}\Bigl(\sum_{v\in S}K_u(v,w)\Bigr)^2.
+\]
+Under independent uniform shifts, with \(b_*\) accepted hints per
+side, the actual round-success probability \(q_{b_*}\) satisfies,
+when \(\theta>0\),
+\[
+ \frac{(b_*^2\theta)^2}
+ {b_*^2\theta+b_*^2(b_*-1)(r_2+c_2)
+              +b_*^2(b_*-1)^2\theta^2}
+ \le q_{b_*}\le\min(1,b_*^2\theta).
+\tag{30}
+\]
+If \(\theta=0\), success is impossible for this basis.
+\end{theorem}
+\begin{proof}
+The actual left candidate scalars are
+\(\beta_0(z_0)+aJ\), and the right scalars are
+\(\beta_1(z_1)+bJ\). Their sum contains \(u\) exactly
+when (29) holds. The subgroup has order \(n\), so equality
+of these point sums is equivalent to the scalar congruence.
+Sorting, deduplication, and early return preserve existence.
+
+Rejection sampling from uniform group inputs makes each accepted
+scalar uniform on \(S\), independently between calls. Let \(Z\)
+count compatible pairs across the two lists. Then
+\(\mathbb EZ=b_*^2\theta\). Ordered pairs of edges either
+coincide, share their left sample index, share their right sample index,
+or have distinct sample indices on both sides. Their expectations
+give precisely the denominator of (30) as \(\mathbb EZ^2\).
+Cauchy--Schwarz yields
+\(\Pr(Z>0)\ge(\mathbb EZ)^2/\mathbb EZ^2\), and the
+union bound gives the upper bound.
+\end{proof}
+
+For a finite neutral control, replace \(S\) by all of
+\(\mathbb Z_n\) in (29). Its probability \(\theta_0\)
+is computed from all \(n^2\) pairs. Neither
+\(|C|/n\) nor \((L/n)^2\) is an exact substitute:
+the floor maps in (28) need not be uniform.
+If \(C=\mathbb Z_n\), both probabilities equal one
+for every nonempty \(S\). Complete recovery in such a
+small example supplies no evidence of interval bias.
+
+For fixed-basis independent restarts, require \(h,\theta>0\),
+\(b_*\ge1\), and complete trials without budget or allocation aborts.
+Suppose a query costs at
+least \(c_g\) and construction of one left entry costs at least
+\(c_\ell\), in a common work unit. The decoder fills both
+hint lists and constructs all \(b_*R\) left entries before
+searching the right list. Thus
+\[
+ \mathbb ET_{\rm round}\ge
+ b_*\left(\frac{2c_gn}h+c_\ell R\right),\qquad
+ \mathbb ET_{\rm recovery}\ge
+ \frac{2c_gn/h+c_\ell R}{\sqrt\theta}.
+\tag{31}
+\]
+Indeed renewal accounting gives
+\(\mathbb ET_{\rm recovery}=\mathbb ET_{\rm round}/q_{b_*}\),
+even when trial cost and success correlate; now use (30) and
+\(b_*/\min(1,b_*^2\theta)\ge1/\sqrt\theta\).
+Setup, failed rounds, and right-list arithmetic cannot decrease
+this bound. An entry charge counts actual construction work;
+it is not an assumed positive number of field multiplications
+for scalar zero. Empty acceptance or zero recovery probability
+cannot be repaired by restarting the same experiment.
+
+\begin{theorem}[Necessary expanded support for actual recovery]\label{thm:expanded-support}
+For a compatible pair in (29), the accepted scalars necessarily
+lie in the cyclic intervals centered at \(\alpha\) with radii
+\[
+ M_0=(|a|+|b|)(t+2),\qquad
+ M_1=(|c|+|d|)(t+2).
+\tag{32}
+\]
+Each interval has length \(\min(n,2M_j+1)\).
+If their acceptance counts are \(s_0,s_1\), then
+\(\theta\le s_0s_1/h^2\).
+
+There is also a bound allowing adaptive changes of balanced bases.
+Require every chosen basis to satisfy \(M^2\le64n\), as in
+the implementation. Put
+\[
+ V_* =\lfloor\sqrt{64n}\rfloor,\quad
+ t_* =\left\lceil V_*(L-1)/n\right\rceil,\quad
+ U_*=2V_*(t_*+2),
+\]
+and let \(S^*\) be the guard's accepted scalars in the fixed
+cyclic interval centered at \(\alpha\) of radius \(U_*\).
+For a procedure recovering through these residual tables,
+using a fixed guard and fresh conditionally uniform shifts,
+\[
+ \Pr(\text{recovery})\le\frac{|S^*|}{n}\,\mathbb E N_Q,
+ \qquad
+ |I^*|\le\min\{n,256(L-1)+96\sqrt n+1\}.
+\tag{33}
+\]
+Here \(N_Q\) counts every query, including those in aborted rounds.
+\end{theorem}
+\begin{proof}
+Let \(f\) be the sum of the separately rounded vectors
+\(\lfloor V_{\cdot0}z_0/n\rfloor\) and
+\(\lfloor V_{\cdot1}z_1/n\rfloor\).
+For some \(\varepsilon\in[0,2)^2\),
+\(f=\mathcal B^{-1}(z_0,z_1)^t-\varepsilon\).
+A recovered pair has an integer lattice point
+\(W=\mathcal B(f+(i,j)^t)\), with \(i,j\in J\),
+whose coordinates are congruent to \((u,qu)\) modulo \(n\).
+Therefore
+\[
+ W-(z_0,z_1)^t=\mathcal B((i,j)^t-\varepsilon),\quad
+ v-\alpha\equiv W_0-z_0,\quad
+ w-\alpha\equiv W_1-z_1\pmod n.
+\]
+Both residual coordinates have absolute value at most \(t+2\).
+Taking the two row norms proves (32), including wrapped starts.
+Every compatible edge lies in these two supports, proving the
+bound on \(\theta\). The center is the interval's start
+\(\alpha\), not its midpoint.
+
+The balance certificate implies \(M\le V_*\),
+\(t\le t_*\), and each forward row norm is at most \(2V_*\).
+Thus both intervals in (32) lie in the single fixed interval
+of radius \(U_*\). Moreover
+\(U_*\le128(L-1)+48\sqrt n\), which gives its stated length.
+Recovery requires at least one query in \(S^*\).
+The decision to issue a query precedes drawing its fresh shift.
+Conditioned on every earlier transcript, a fresh uniform shift
+makes the next queried scalar uniform on \(\mathbb Z_n\),
+regardless of the chosen basis or known target multiplier.
+Summing these conditional hit probabilities through the stopping
+time gives expected hit count \(|S^*|\mathbb E N_Q/n\).
+Recovery probability is at most this count, proving (33).
+\end{proof}
+
+In particular, specialize to the fixed determinant-band guard
+\(D_{m,T}\in J_0\), \(|J_0|=B\), with
+\(m\in\mathbb Z_n^\times\setminus\{1\}\).
+Let \(n=\Theta(p)\),
+\(L=n^{\beta+o(1)}\), \(1/2\le\beta\le1\), and
+\(B\sqrt{\mu_n(m)}=n^{o(1)}\), with \(m\ne1\bmod n\).
+Theorem~\ref{thm:probe-height} applies to \(I^*\), whose
+length is \(n^{\beta+o(1)}\), and gives
+\(|S^*|\le n^{\beta/2+o(1)}\).
+Constant-success recovery through these tables therefore requires
+\[
+             \mathbb E N_Q\ge n^{1-\beta/2-o(1)}.
+\tag{34}
+\]
+At \(\beta=5/6\), this is \(n^{7/12-o(1)}\), including
+false hints and failed searches. The result uses a fixed guard,
+genuine uniform shifts, and the stated basis certificate.
+It is not a lower bound for arbitrary native-coordinate
+algorithms, changing target-dependent guards, or biased samplers.
+The native wide-band, high-height controls still fail its
+thin-band hypothesis.
+
+The neutral control also gives a quantitative target for a new guard.
+Continue to require \(M^2\le64n\).
+For unconditional acceptance, every pair of scalars in the reported
+interval gives compatible true coordinate hints. To check this directly,
+write their offsets as \(e\in\{0,\ldots,L-1\}^2\). The integer
+vector \(z+e\) lies in the lattice, and its residual relative to
+the separately rounded inverse starts is
+\(\mathcal B^{-1}e+\varepsilon\),
+\(\varepsilon\in[0,2)^2\). Its coordinates lie in \(J\).
+Therefore
+\[
+ (L/n)^2\le\theta_0\le(|I^*|/n)^2.
+\tag{35}
+\]
+For balanced bases and \(L\ge\sqrt n\), this says
+\(\theta_0=\Theta((L/n)^2)\), with absolute constants;
+finite saturation is compatible with these bounds.
+Also \(M\ge\sqrt n\), since \(n=\det V\le M^2\),
+so \(R\ge2(L-1)/\sqrt n+3\).
+Equation (31), with unit charge per constructed entry, now shows
+that fixed-basis recovery work \(O(n^{1/2-\epsilon})\)
+requires
+\(\theta/\theta_0=\Omega(n^{2\epsilon})\).
+At \(L=n^{5/6+o(1)}\), this requires
+\(\theta\ge n^{-1/3+2\epsilon-o(1)}\).
+Such pair-coverage amplification is necessary in this model;
+it does not suffice to bound setup, query cost, or other solving work.
+
+The Rust command \texttt{coverage-audit} retains exact accepted-pair
+and unconditional-interval counts on three fixed toy curves, six
+public guard probes, and eight fixed targets. All 144 original-length
+cases have \(C=\mathbb Z_n\), hence \(\theta=\theta_0=1\).
+A recorded amendment tests lengths \(\lceil n^{2/3}\rceil\) and
+\(\lceil\sqrt n\rceil\) with the same remaining parameters.
+All 288 shorter-length cases avoid full coverage; 127 have
+\(\theta>\theta_0\) and 161 have \(\theta<\theta_0\).
+These descriptive controls measure finite sumsets, not a speedup.
+The evaluator checks its pair predicate against the actual
+point-only decoder, including recoveries from two false hints.
+Its scalar access and quadratic enumeration belong to the
+exhaustive audit, not to a claimed attack.
+
+\section{Native rational reconstruction and rare targets}
+
+A large separator degree does not imply expensive membership.
+This distinction motivates a separate native-coordinate instrument.
+For an integer \(H\ge1\) with \(2H^2<p\), let
+\[
+ F_H=\{u/v\bmod p: |u|\le H,\ 1\le v\le H,\
+                                      \gcd(u,v)=1\}.
+\tag{36}
+\]
+Let \(A_H\) be the finite points of the selected odd-prime-order
+subgroup whose abscissas lie in \(F_H\). Write
+\(N_H=|F_H|\), \(K_H=|x(A_H)|\), and \(M_H=|A_H|=2K_H\).
+The equality uses both signs and absence of nonidentity two-torsion.
+Curve lifting and subgroup filtering are part of the construction;
+we do not assume \(K_H\asymp N_H\).
+
+\begin{lemma}[A large separator with a short membership algorithm]\label{lem:rational-membership}
+The fractions in (36) have unique primitive representatives, and
+\[
+                 N_H=4\sum_{j=1}^H\varphi(j)-1=\Theta(H^2).
+\tag{37}
+\]
+Membership of a canonical residue in \(F_H\) is decidable using
+\(O(\log p)\) integer Euclidean divisions, with a returned fraction
+certificate. Every nonzero univariate polynomial vanishing on
+\(F_H\) has degree at least \(N_H\).
+\end{lemma}
+\begin{proof}
+Two bounded representatives with the same residue have determinant
+\(uv'-u'v\) divisible by \(p\) and of absolute value at most
+\(2H^2<p\). It is zero; primitiveness and positive denominators
+then identify the fractions. The number of coprime positive pairs
+in the \(H\)-square is \(2\sum_{j\le H}\varphi(j)-1\).
+Taking both numerator signs and adding \(0/1\) gives (37).
+The elementary coprime-pair lower bound in the earlier rational-domain
+paragraph, and the full square upper bound, prove \(\Theta(H^2)\).
+
+For residue \(x\ne0\), run extended Euclid on \((p,x)\),
+maintaining pairs \((r_i,t_i)\) with
+\(r_i\equiv xt_i\bmod p\). Stop at the first \(r_i\le H\).
+Consecutive pairs form a basis of the determinant-\(p\) lattice
+\(\{(u,v):u\equiv xv\bmod p\}\), their second coordinates
+have opposite signs or one is zero, and \(r_{i-1}>H\).
+Any nonzero lattice vector with numerator of absolute value at most
+\(H\) has denominator of absolute value at least \(|t_i|\).
+Indeed, express it as an integer combination of the consecutive pairs.
+Coefficients with the same sign and a nonzero previous coefficient
+give numerator larger than \(H\); opposite signs give denominator
+at least \(|t_i|\). A multiple of the current pair has that same
+denominator bound, and a multiple of the previous pair cannot fit.
+Thus if a bounded certificate exists then \(|t_i|\le H\).
+In that case \((\operatorname{sgn}(t_i)r_i,|t_i|)\) is the
+unique certificate: write \(r_i=s_ip+t_ix\), where the Euclidean
+B\'ezout pair satisfies \(\gcd(s_i,t_i)=1\). Since \(|t_i|\le H<p\),
+we obtain \(\gcd(r_i,t_i)=\gcd(p,t_i)=1\).
+Otherwise reject. Residue zero returns \(0/1\).
+Successive Euclidean remainders decrease by a factor at least two
+every two steps, giving \(O(\log p)\) divisions; certificate gcds
+have the same bound. Finally a nonzero polynomial has at most its
+degree many distinct field roots.
+\end{proof}
+
+The Rust companion implements this branching integer algorithm,
+not evaluation of an expanded separator. It enumerates primitive
+fractions for setup, lifts with Tonelli--Shanks, and checks subgroup
+membership. Its deterministic quadratic-nonresidue search is counted;
+no polylogarithmic worst-case bound for that search is assumed.
+A randomized nonresidue search would have constant expected trials,
+since exactly half the nonzero field elements are nonresidues.
+That observation does not bound the separate relation-solving work.
+
+\begin{theorem}[Uniform-target row budget, including rare targets]\label{thm:rare-target-rows}
+Fix a nonempty \(A\subseteq G\), \(|A|=M\ge1\), and define the ordered
+representation count
+\[
+ N_m(R)=\#\{(P_1,\ldots,P_m)\in A^m:\ \sum_iP_i=R\}.
+\]
+For a uniform target \(R\in G\), exactly
+\[
+ \mathbb E N_m(R)=M^m/n,\qquad
+ \Pr(N_m(R)>0)\le\min(1,M^m/n).
+\tag{38}
+\]
+Suppose a collector examines fresh conditionally uniform targets,
+with an integrable stopping time \(\tau\). It obtains its rows
+only from verified representations of those targets, and needs rank
+\(K\ge1\) in its fixed factor-base columns. If it reaches this rank
+with probability at least \(c>0\), then
+\[
+                    \mathbb E\tau\ge cKn/M^m.
+\tag{39}
+\]
+The decision to examine a target precedes drawing it. Targets may
+be processed in batches, and every representation may be output.
+\end{theorem}
+\begin{proof}
+Every ordered tuple has exactly one sum in \(G\), so
+\(\sum_RN_m(R)=M^m\). This proves the expectation, and Markov's
+inequality proves the probability bound. A row contributes at most
+one to rank, even before identifying permutations and duplicate rows.
+Rank \(K\) therefore requires at least \(K\) available ordered
+representations. Conditioning before each fresh target, using the
+tower property, and then applying Tonelli's theorem gives
+\[
+ \mathbb E\sum_{i\le\tau}N_m(R_i)
+     =\frac{M^m}{n}\mathbb E\tau\ge cK,
+\]
+which proves (39). Concentration of many representations at a few
+targets, multirow outputs, and duplicate target points do not invalidate
+this upper bound on available rank.
+\end{proof}
+
+Full factor-base rank is an explicit collection-policy assumption.
+An algorithm solving one discrete logarithm without recovering these
+columns requires its own analysis. Likewise (38) is an upper bound on
+success probability, not a positive density or rank theorem.
+
+For fixed \(m\) and the signed rational base \(K=M/2\), let
+\(n=\Theta(p)\), \(M=p^{\alpha+o(1)}\), and
+\(\delta_M=1-m\alpha>0\). Then (39) requires
+\(p^{1-(m-1)\alpha-o(1)}\) examined targets for constant-success
+full-rank collection. An exact expected-work decomposition is
+\[
+ \mathbb ET_{\rm end}
+ =\mathbb ET_{\rm FB}+\mathbb E\tau\,\overline C
+       +\mathbb ET_{\rm LA}+\mathbb ET_{\rm descent},\qquad
+ \overline C=\frac{\mathbb EW_{\rm relation}}{\mathbb E\tau}.
+\tag{40}
+\]
+Here \(W_{\rm relation}\) includes construction, all failed solves,
+extraction, verification, and shared batch work. The definition is a
+ratio of expectations, so it assumes no independence between cost
+and success. To have \(\mathbb ET_{\rm end}=O(p^{1/2-\epsilon})\),
+a necessary average per-target budget is
+\[
+          \overline C\le p^{(m-1)\alpha-1/2-\epsilon+o(1)}.
+\tag{41}
+\]
+The conventional sparse black-box linear-algebra budget is
+\(\widetilde O(K^2)\), conditional on enough suitable independent
+rows. This is an algorithmic budget, not a lower bound on every
+structured matrix solver. Balancing that budget with the necessary
+target count in an ideal constant-cost relation oracle gives the
+following design scales:
+\[
+\begin{array}{c|c|c|c|c|c}
+ m&\alpha&\delta_M&H\text{ if }M=H^{2+o(1)}
+   &\text{attempt/LA exponent}&\text{per-target exponent ceiling}\\\hline
+ 3&1/4&1/4&p^{1/8}&1/2&0\\
+ 4&1/5&1/5&p^{1/10}&2/5&1/10\\
+ 5&1/6&1/6&p^{1/12}&1/3&1/6
+\end{array}
+\tag{42}
+\]
+The ceilings need a fixed positive margin for a polynomial improvement.
+This table is not an achievable algorithmic bound. In particular,
+neither the density after curve lifting nor a successful bounded-root
+solver is supplied by (38). It explains why rare targets cannot be
+discarded from the complexity balance: a smaller base also lowers
+linear algebra, so constant relation probability is not compulsory.
+
+\subsection*{Integer slack is paid for by failed targets}
+
+In a split tree for \(m\) leaves there are \(2m\) bounded numerator
+and denominator variables, \(m-2\) unrestricted field intermediate
+abscissas, and \(m-1\) summation congruences. Clearing a leaf's
+denominator gives degree two in its numerator/denominator block.
+Leaf denominators must remain nonzero in each affine chart;
+projective charts handle infinity separately.
+For \(H=p^{\beta+o(1)}\), the integer box-volume scale is
+\[
+ H^{2m}p^{m-2}=p^{m-1-\delta_H+o(1)},\qquad
+                   \delta_H=1-2m\beta.
+\tag{43}
+\]
+Since \(M\le2N_H=O(H^2)\), necessarily
+\(\delta_M\ge\delta_H\) at the exponent level.
+Equality requires the additional curve-lift density condition
+\(M=H^{2+o(1)}\). Thus any strict box-volume slack is accompanied
+by at least the same exponent of rarity in (38).
+This is an entropy identity and a failed-target charge; it is not
+a theorem that every integer-lattice solver requires such a
+box-volume criterion or that the criterion suffices for extraction.
+
+There is an unconditional certificate for an individual short
+auxiliary polynomial. Let \(f_1,\ldots,f_{m-1}\) be cleared integer
+polynomials, all zero modulo \(p\) at a proposed bounded tuple.
+An integer polynomial in the module generated by
+\(p^{s-|e|}\prod_jf_j^{e_j}\), \(|e|\le s\), times integer
+monomials, evaluates to a multiple of \(p^s\).
+If its coefficient vector after scaling variables by their bounds
+has \(N\) entries and Euclidean norm less than \(p^s/\sqrt N\),
+Cauchy--Schwarz bounds its absolute evaluation by less than \(p^s\).
+Its evaluation at that bounded integer tuple is therefore zero.
+This certificate proves vanishing at the tuple only. It does not guarantee that reduction finds enough
+independent polynomials, that their common zero set is zero-dimensional,
+or that a consistent tuple can be extracted. Monomial linearization
+must retain multiplicative consistency; denominator saturation and
+verification of field-rational signed point lifts remain mandatory.
+No such joint bounded-root solver is claimed here.
+
+\subsection*{A native split-tree height audit}
+
+The separate Rust crate \texttt{rational-height-rust} implements
+coordinate-only last-leaf enumeration for \(m=3,4,5\).
+It visits the first \(m-1\) leaves in a fixed order, computes
+\(P_m=R-\sum_{i<m}P_i\), tests its abscissa by Euclid, and
+checks the exact signed point and full group sum. Every failed
+prefix and any budget truncation is retained. The explicit enumeration
+has \(M^{m-1}\) prefixes per complete target; it is not a fast
+bounded-root solver.
+
+For every relation the audit evaluates both left-deep and balanced
+addition trees. Their \(m-2\) nonroot internal abscissas must all
+have rational height at most \(H\) or \(2H\) to survive the
+respective restriction. Finite-only and projective restrictions are
+separate, so infinity and cancellation branches are not silently lost.
+Signed integer rows are deduplicated and ranked modulo \(n\), both
+per target and after pooling the eight fixed targets.
+
+An independent known-scalar oracle checks total and restricted counts.
+Unrestricted counts are the \(m\)-fold convolution of \(1_{A_H}\).
+For a restricted internal set \(C\), convolve child distributions
+and multiply by \(1_C\) at every nonroot internal node; leave the
+root unfiltered. These finite recurrences exactly count the same
+ordered point tuples by induction on the tree. The oracle's scalar
+table and convolution work are outside the coordinate-only finder.
+
+The preregistered corpus uses fields \(101,509,1009\), leaf heights
+\(2,3\), all three arities, and the eight target scalars
+\(\lfloor in/9\rfloor\), \(1\le i\le8\).
+All 144 cases complete, including 79 with no unrestricted relation, and return
+39992 verified unrestricted ordered relations. All total and cutoff counts agree
+with the independent oracle. At cutoff \(H\), finite-only per-target
+rank falls in all 65 nonempty unrestricted cases for both tree shapes.
+For the field-1009 curve, \(H=3\)
+gives nine admitted abscissa columns. Pooled finite-only ranks are:
+\[
+\begin{array}{c|c|cc|cc}
+ m&\text{unrestricted}&\text{left }H&\text{left }2H
+                         &\text{balanced }H&\text{balanced }2H\\\hline
+ 3&6&0&1&0&1\\
+ 4&9&0&2&0&2\\
+ 5&9&0&5&0&4
+\end{array}
+\tag{44}
+\]
+These are finite failure diagnostics for the chosen intermediate
+domains, not an asymptotic rank theorem. The corpus also includes
+an empty lifted base: the field-509 curve at \(H=2\) has seven
+raw rational residues and no admitted points. Thus even the finite
+controls must use actual lifted cardinalities. Named Euclidean,
+group, field-helper, rank, and storage counters remain explicit;
+they are not a wall-time or matched-rho certificate.
+
+\section{A barrier for norm-certified integer polynomial lattices}
+
+We can exclude a substantial, precisely defined bounded-root family
+without assuming a solving degree or a lattice-reduction heuristic.
+This family uses the fully eliminated summation polynomial, integer
+ideal-power shifts, and the usual global coefficient-norm certificate.
+It does not include every algorithm given a summation equation.
+
+For integer bounds \(B_1,\ldots,B_t\ge1\), define the monomial
+box weight \(w(\nu)=\prod_i B_i^{\nu_i}\). For a nonzero polynomial
+\(\bar F\in\Fp[\mathbf X]\), put
+\[
+ W_{\bar F}=\max_{\nu:\bar F_\nu\ne0}w(\nu),\qquad
+ I=(p,F)\subseteq\mathbb Z[\mathbf X],
+\tag{45}
+\]
+where \(F\) is any integer lift. The ideal power \(I^s\) consists
+of all finite sums
+\(\sum_{j=0}^s p^{s-j}F^j A_j\), with integer-polynomial
+multipliers \(A_j\). Arbitrary polynomial shifts and arbitrary
+reduction algorithms are permitted.
+
+\begin{lemma}[Weighted coefficient obstruction]\label{lem:weighted-norm-obstruction}
+Let \(\bar F\ne0\), \(s\ge1\), and \(0\ne g\in I^s\).
+If \(W_{\bar F}\ge p\), at least one coefficient of
+\(g(B_1X_1,\ldots,B_tX_t)\) has absolute value at least \(p^s\).
+Consequently neither strict certificate
+\[
+ \|\operatorname{coeff}(g(\mathbf B\mathbf X))\|_1<p^s,
+ \qquad
+ \sqrt N\|\operatorname{coeff}(g(\mathbf B\mathbf X))\|_2<p^s
+\tag{46}
+\]
+can hold, where \(N\) is the number of retained monomials.
+\end{lemma}
+\begin{proof}
+First \((I^k:p)=I^{k-1}\). Indeed, if
+\(ph=\sum_{j=0}^k p^{k-j}F^jA_j\), reduction modulo \(p\)
+gives \(\bar F^k\bar A_k=0\). The polynomial ring over
+\(\Fp\) is a domain, so \(A_k=pC\). Divide the identity by
+\(p\); every resulting term belongs to \(I^{k-1}\).
+The reverse containment follows from \(p\in I\).
+
+Let \(r\) be the minimum \(p\)-adic valuation of a coefficient
+of \(g\). If \(r\ge s\), the assertion is immediate.
+Otherwise the iterated colon identity gives
+\(h=g/p^r\in I^{s-r}\), with \(\bar h\ne0\), and
+\[
+                 \bar h=\bar F^{s-r}\bar A\ne0.
+\]
+Maximum monomial box weight is multiplicative for products of
+nonzero polynomials over a field. This follows by taking the
+highest log-weight part, breaking ties by a monomial order;
+the product of the leading terms cannot vanish.
+All weights are at least one, so \(\bar h\) has a monomial of
+weight at least \(W_{\bar F}^{s-r}\). Its integer coefficient
+in \(h\) is nonzero modulo \(p\). The corresponding scaled
+coefficient in \(g\) therefore has magnitude at least
+\(p^r W_{\bar F}^{s-r}\ge p^s\), proving the result.
+\end{proof}
+
+This obstruction is independent of reduction quality and of the
+number of shifts. Changing the integer lift, multiplying \(F\)
+by a unit modulo \(p\), or dividing coprime coefficient content
+does not change the ideal \((p,F)\). Dividing out a factor of
+\(p\) also lowers the guaranteed divisibility threshold; keeping
+the old threshold would invalidate the root certificate.
+The lemma does not turn a large polynomial degree into a generic
+evaluation or solving lower bound. Its restriction to (46) is essential.
+
+\begin{lemma}[Two extreme coefficients of the summation equation]\label{lem:semaev-extremes}
+Fix \(m\ge2\), \(\delta=2^{m-1}\), and the standard primitive
+resultant normalization of \(S_{m+1}\). For finite target abscissa
+\(T\), the coefficient of \(\prod_{i=1}^m X_i^\delta\) in
+\(S_{m+1}(X_1,\ldots,X_m,T)\) is one, up to the harmless
+resultant sign convention. Also
+\[
+             e(T)=S_{m+1}(0,\ldots,0,T)
+\tag{47}
+\]
+is a nonzero polynomial of degree at most \(\delta\).
+Thus at most \(2\delta\) affine subgroup targets have \(e(x(R))=0\).
+\end{lemma}
+\begin{proof}
+For \(m=2\), the two claims follow directly from \(S_3\).
+For the first claim in general use
+\[
+ S_{m+1}=\operatorname{Res}_Z
+       \bigl(S_m(X_1,\ldots,X_{m-1},Z),S_3(X_m,T,Z)\bigr).
+\]
+Write \(q=\delta/2\). Inductively the simultaneous highest
+term in the first \(m-1\) leaves is
+\(\prod_{i<m}X_i^q\), independent of \(Z\).
+Selecting this coefficient twice in the resultant gives
+\((\prod_{i<m}X_i^{2q})(X_m-T)^{2q}\): the leading
+\(Z^2\) coefficient of \(S_3(X_m,T,Z)\) is \((X_m-T)^2\).
+No other selection reaches all these leaf degrees simultaneously.
+Its highest \(X_m\) coefficient is one.
+
+For the second claim, the geometric points with abscissa zero are
+a fixed pair \(\pm Q_0\), possibly coinciding in the two-torsion
+case. A sum of \(m\) such points has only finitely many possible
+values \((m-2j)Q_0\). By the summation-polynomial incidence
+characterization, (47) cannot vanish for every geometric target
+abscissa. The degree bound follows from the separate degree of
+\(S_{m+1}\), and each root abscissa has at most two point lifts.
+\end{proof}
+
+Define the following class \(\mathcal C_m\), for fixed \(m\).
+A procedure examines fresh conditionally uniform targets in a fixed
+prime-order subgroup \(G\) of order \(n=\Theta(p)\). Its decision to draw
+the next target uses only earlier transcript information. Identity
+draws are charged and rejected before forming (48). It may choose, using
+the target and all previous data, integer bounds \(A_i,B_i\ge1\)
+on \(|U_i|\le A_i\), \(1\le V_i\le B_i\).
+Leaf coordinates are primitive fractions \(U_i/V_i\bmod p\),
+with nonzero denominators. The centers of these parameter domains
+are fixed as written. For that target it uses the integer lift
+\[
+ F_R(\mathbf U,\mathbf V)
+ =\left(\prod_i V_i^\delta\right)
+ S_{m+1}(U_1/V_1,\ldots,U_m/V_m,x(R)).
+\tag{48}
+\]
+Every successful nonidentity attempt requires a nonzero polynomial in
+\((p,F_R)^s\), for some \(s\ge1\), satisfying one of (46)
+with the chosen numerator and denominator bounds. It must return
+and verify an oriented \(m\)-point relation in \(G\) whose primitive
+fraction representatives obey that attempt's selected rectangular bounds.
+All examined targets, failures, shifts, reduction, and extraction
+work are charged. In particular, examining one explicit target costs
+at least one word operation. Reductions may be shared across batches;
+the conditional uniformity and target charge remain hypotheses.
+
+\begin{theorem}[Rho-exponent barrier for the norm-certified class]\label{thm:norm-class-barrier}
+Let \(m\ge3\) be fixed, and \(\delta=2^{m-1}\).
+A procedure in \(\mathcal C_m\) finding a relation with constant
+positive probability has expected work at least
+\[
+ \Omega_m\!\left(
+       \frac{p^{1-2/\delta}}{(1+\log p)^{2m-2}}\right).
+\tag{49}
+\]
+In particular this is \(p^{1/2-o(1)}\) or larger, even for
+target-dependent choices of unequal numerator and denominator bounds.
+For \(m=2\), a nonempty fixed global signed factor base of size \(M=2K\ge2\)
+and a pipeline explicitly collecting rank \(K\) also require
+\(\Omega(\sqrt n)\) total work, under that collection policy.
+\end{theorem}
+\begin{proof}
+Set aside the identity target and those in Lemma~\ref{lem:semaev-extremes};
+there are at most \(2\delta+1\) exceptions.
+For every other target, (48) has both the all-numerator monomial
+with nonzero unit coefficient and the all-denominator monomial
+with nonzero coefficient \(e(x(R))\).
+Hence its maximum monomial box weight satisfies
+\[
+ W_{\bar F_R}\ge
+ \max\left\{(\prod_i A_i)^\delta,(\prod_i B_i)^\delta\right\}.
+\]
+Lemma~\ref{lem:weighted-norm-obstruction} forces
+\(\prod_i A_i<X\) and \(\prod_i B_i<X\), where
+\(X=p^{1/\delta}\), on every certifiable nonexceptional success.
+
+The number of positive integer \(m\)-tuples of product less than
+\(X\) is at most \(X(1+\log X)^{m-1}\).
+Induction proves this by summing the preceding bound over the
+first coordinate and using \(\sum_{j\le X}1/j\le1+\log X\).
+Each tuple \((\max(1,|u_i|))\) has at most \(3^m\)
+signed numerator preimages. Each fraction has at most two curve-point
+lifts. Consequently the union of all point tuples obtainable from
+all certifiable origin-centered rectangles has size at most
+\[
+        6^m X^2(1+\log X)^{2m-2}.
+\tag{50}
+\]
+Primitiveness, subgroup filtering, and duplicate residues only reduce
+this upper count. No density estimate for curve lifts is assumed.
+
+Each oriented point tuple has one sum. Thus every successful target
+lies in a fixed subset of \(G\) of size at most (50) plus
+\(2\delta+1\), independently of the adaptive choices of bounds.
+Before each fresh uniform draw the conditional probability of hitting
+this support is at most its size divided by \(n\).
+The stopping-time hit argument from Theorem~\ref{thm:expanded-support}
+therefore gives (49), including all failed searches. Reduction,
+witness recovery, and any later linear algebra add nonnegative work.
+
+For the final \(m=2\) assertion, Theorem~\ref{thm:rare-target-rows}
+gives \(\mathbb E\tau\ge cn/(2M)\).
+Explicitly producing rank \(K=M/2\) costs at least \(\Omega(M)\)
+operations. Their maximum is
+\(\Omega(M+n/M)=\Omega(\sqrt n)\).
+This last assertion does not cover methods avoiding full-base rank.
+\end{proof}
+
+For common leaf height \(H\), (48) is homogeneous of total degree
+\(D=m\delta\), with common weight \(H^D\).
+The two sides of the obstruction give the following small-arity audit:
+\[
+\begin{array}{c|c|c|c|c}
+ m&\delta&D&\text{necessary height for (46)}
+                         &\text{first-relation exponent}\\\hline
+ 3&4&12&H<p^{1/12}&1/2\\
+ 4&8&32&H<p^{1/32}&3/4\\
+ 5&16&80&H<p^{1/80}&7/8
+\end{array}
+\tag{51}
+\]
+The final column loses only polylogarithmic factors when parameter
+bounds are chosen adaptively. In particular the earlier \(m=4\)
+design height \(p^{1/10}\) is outside this coefficient-certificate
+family, not an audited fast-solving regime.
+
+The scope matters. Extra equations, affine split-tree systems,
+denominator localization, domain-specific evaluation bounds, and
+target-adaptive parameter centers need separate analyses.
+For example the primitive-fraction lift \(Ua+Vb=1\) is inhomogeneous
+and adds generators beyond \((p,F_R)\). The theorem does not
+establish a lower bound for that lifted system. Such a proposal
+still needs enough independent equations, finite root extraction,
+and exact signed point verification. General native-coordinate
+algorithms and nonuniform target selection are also outside the class.
+
+\subsection*{Exact reduction and extraction control}
+
+The Rust binary \texttt{norm-lattice-audit} implements the unshifted
+\(s=1\), two-leaf slice with nine bihomogeneous monomials of degree
+\((2,2)\). A unit coefficient of \(u^2s^2\) gives an integer
+basis consisting of the cleared \(S_3\) row and eight \(p\)-diagonal
+rows. After scaling all variables by \(H\), its determinant has
+absolute value \(p^8H^{36}\). The code performs exact rational
+Gram--Schmidt and LLL, independently checks \(UB=B'\) and
+\(\det U=\pm1\), and tests strict integer \(\ell^1\) norms.
+Input/reduced bases, integer transforms, certified coefficient vectors,
+and tested resultant polynomials are retained.
+
+Two nonzero Sylvester resultants, one in each dehomogenized variable,
+certify a finite affine common-zero set; their matrices have size at
+most four and the resultant degrees are at most eight.
+This test permits an empty finite set. Failure to find such a pair
+does not prove the entire multi-polynomial ideal positive-dimensional.
+Extraction then explicitly enumerates the bounded primitive fraction
+grid and verifies subgroup points and the original oriented sum.
+That enumeration is charged and is not a polynomial-time root claim.
+
+The fixed corpus has 72 cases: the three earlier curves, heights
+\(1,2,3\), and the same eight targets. All reductions complete.
+Seven cases have actual two-point relations; one is recovered.
+Thirteen cases obtain a finite-pair certificate before grid extraction,
+including twelve with no actual bounded relation. The six missed
+nonempty cases remain in the report. A separate genuine positive
+control recovers \(G+G=2G\) on the field-101 curve.
+All 18 common-height preflights for \(m=3,4,5\), heights \(2,3\),
+and the three fields fail the necessary norm condition.
+These finite tests exercise the implementation. The class barrier
+is the independent proof above, not an extrapolation from those tests.
+
+\section{Polynomial lifts with full-field auxiliary weights}
+
+The preceding obstruction can also apply to a low-degree lift without
+assuming that its equations form a regular sequence. The relevant
+invariant is the reduced hypersurface seen by its leaf projection.
+Throughout this section every auxiliary variable receives box weight
+at least \(p\). This is an explicit certificate convention; a sharper
+centered bound such as \((p-1)/2\) requires a separate argument.
+
+We use standard local-ring facts \cite{eisenbud}. Polynomial rings over
+\(\mathbb Z\) and over a field are regular, and so are their localizations.
+For a regular local ring \((R,\mathfrak m)\), its associated graded
+ring is a polynomial ring over the residue field. Thus it is a domain,
+and maximal-ideal order is additive on nonzero products.
+These facts concern the ambient polynomial ring; no regularity
+assumption on the lifted equations is imposed.
+
+\begin{lemma}[Coefficient obstruction under a polynomial lift]\label{lem:lifted-norm}
+Let \(A=\Fp[\mathbf X]\), \(B=A[Z_1,\ldots,Z_k]\), and
+let \(J\subseteq B\) be generated by reductions of integer polynomials
+\(f_1,\ldots,f_c\). Suppose there is a prime \(\mathfrak q\supseteq J\)
+with
+\[
+             \mathfrak q\cap A=(F),
+\tag{52}
+\]
+where \(F\) is nonconstant and irreducible.
+Let \(I=(p,f_1,\ldots,f_c)\subseteq\mathbb Z[\mathbf X,\mathbf Z]\).
+Give the leaf variables integer bounds at least one, and give every
+\(Z_j\) a weight at least \(p\).
+If the maximum leaf monomial weight \(W_F\) is at least \(p\),
+every nonzero \(g\in I^s\), \(s\ge1\), has a scaled coefficient
+of absolute value at least \(p^s\). Neither certificate in (46) holds.
+\end{lemma}
+\begin{proof}
+Let \(S=\mathbb Z[\mathbf X,\mathbf Z]\), and let
+\(\mathfrak Q\) be the inverse image of \(\mathfrak q\) in \(S\).
+The ambient local ring \(S_{\mathfrak Q}\) is regular, and
+\(S_{\mathfrak Q}/(p)=B_{\mathfrak q}\) is regular of dimension one less.
+It follows that \(p\notin\mathfrak Q^2S_{\mathfrak Q}\): otherwise
+quotienting by \(p\) would retain the old embedding dimension.
+Hence \(p\) has maximal-ideal order one.
+
+Write \(g=p^rh\), where \(r\) is its exact coefficientwise
+\(p\)-content. For \(r\ge s\) the conclusion is immediate.
+Otherwise put \(t=s-r\). Since \(I\subseteq\mathfrak Q\),
+\(g\in\mathfrak Q^sS_{\mathfrak Q}\). Additivity of local order
+gives \(h\in\mathfrak Q^tS_{\mathfrak Q}\). Reducing modulo \(p\),
+\[
+                 0\ne\bar h\in\mathfrak q^tB_{\mathfrak q}.
+\tag{53}
+\]
+This step needs no saturation or complete-intersection assertion about \(I\).
+
+Choose a nonzero coefficient \(c_\nu(\mathbf X)\) in
+\(\bar h=\sum_\nu c_\nu\mathbf Z^\nu\) of maximum total
+auxiliary degree \(d=|\nu|\). If \(d\ge t\), a coefficient
+nonzero modulo \(p\) already contributes at least
+\(p^r p^d\ge p^s\) after scaling.
+If \(d<t\), apply the multivariate Hasse derivative of order \(\nu\).
+It extracts exactly \(c_\nu\); no different monomial of degree at
+most \(d\) can dominate \(\nu\) componentwise.
+Hasse derivatives extend to the localization \(B_{\mathfrak q}\).
+Their product rule gives
+\[
+ D^{[\nu]}(\mathfrak q^t B_{\mathfrak q})
+       \subseteq\mathfrak q^{t-d}B_{\mathfrak q},
+\]
+because total derivative order \(d\) can affect at most \(d\)
+of the \(t\) ideal factors. Thus \(c_\nu\) has local order at least \(t-d\).
+
+The local order of \(F\) in \(B_{\mathfrak q}\) is exactly one.
+Indeed a nonconstant irreducible polynomial over the perfect field
+\(\Fp\) has a nonzero leaf partial derivative not divisible by \(F\).
+By (52) that derivative is outside \(\mathfrak q\).
+If \(F\) belonged to \(\mathfrak q^2B_{\mathfrak q}\), the product
+rule would put every such derivative in \(\mathfrak qB_{\mathfrak q}\),
+a contradiction. Factor \(c_\nu=F^e a\) in the leaf UFD, with
+\(F\nmid a\). Contraction makes \(a\) a unit locally, so
+\(c_\nu\) has local order \(e\). Therefore \(F^{t-d}\mid c_\nu\).
+Multiplicativity of leaf monomial weight supplies a coefficient
+nonzero modulo \(p\) of weight at least \(W_F^{t-d}\).
+In \(g\), with the auxiliary monomial included, its magnitude is at least
+\[
+                  p^r p^d W_F^{t-d}\ge p^s.
+\]
+This proves the claim for both norms, in every characteristic,
+without factorial denominators in the derivative step.
+\end{proof}
+
+\begin{lemma}[The generic affine split-tree image]\label{lem:split-image}
+Let \(R\ne\OO\) satisfy \(2R\ne\OO\) on the smooth curve.
+For fixed \(m\), the specialized \(S_{m+1}\) is the reduced
+irreducible equation of its leaf-abscissa image. Its cleared
+fraction equation \(F_R\) in (48) is irreducible as well.
+The cleared affine \(S_3\) tree has a prime of the form (52)
+with contraction \((F_R)\), for every tree shape.
+\end{lemma}
+\begin{proof}
+Over the algebraic closure, the variety \(\sum_iP_i=R\) is
+isomorphic to \(E^{m-1}\); its leaf-abscissa image is irreducible.
+The fibers for \(R\) and \(-R\) have the same image by global negation.
+For generic first \(m-1\) abscissas, the
+\(\delta=2^{m-1}\) possible values
+\(x(R-\sum_{i<m}\epsilon_iP_i)\) are distinct.
+Equality with the same orientation forces equal signs by independent
+variation of the points. Equality with opposite orientation would
+force opposite signs and \(2R=\OO\), which is excluded.
+Thus the irreducible image equation has separate degree \(\delta\)
+in every leaf. The summation polynomial has these same degrees, so
+it is this reduced equation up to a nonzero scalar, with no extra factor.
+
+Adjoining independent nonzero leaf scale variables and substituting
+\(U_i=V_i x(P_i)\) preserves irreducibility after localization.
+Clearing the denominators adds no \(V_i\) factor, since the
+all-numerator coefficient is a unit. Hence \(F_R\) is irreducible
+in the polynomial leaf ring. On a nonempty dense open subset, all
+leaf points and prescribed nonroot partial sums are finite.
+Map the polynomial ring to the function field of
+\(E^{m-1}\) with the independent leaf scales, assigning each
+auxiliary variable the corresponding partial-sum abscissa.
+The kernel is prime, contains all cleared \(S_3\) equations,
+and contracts to \((F_R)\), as required.
+\end{proof}
+
+\begin{theorem}[Barrier for dominant polynomial lifts]\label{thm:split-norm-barrier}
+In Theorem~\ref{thm:norm-class-barrier}, replace the single-polynomial
+module by any integer lifted ideal \((p,f_1,\ldots,f_c)^s\)
+having a prime branch with leaf contraction \((F_R)\), and assign
+every auxiliary variable weight at least \(p\).
+The same lower bound (49) holds for fixed \(m\ge3\).
+In particular it holds for the admissible affine \(S_3\) split tree,
+for every ideal-power stage and every number of polynomial shifts.
+\end{theorem}
+\begin{proof}
+Nonidentity targets in an odd-prime-order subgroup satisfy \(2R\ne\OO\).
+Lemma~\ref{lem:split-image} verifies the prime-contraction hypothesis
+for the standard affine tree. Lemma~\ref{lem:lifted-norm} forces
+\(W_{F_R}<p\) on each certifiable successful nonexceptional attempt.
+The two extreme coefficients, product bounds on the selected leaf
+rectangles, and the union count (50) are therefore unchanged.
+The same charged fresh-target stopping argument proves (49).
+\end{proof}
+
+This statement concerns the affine branch and the exact auxiliary
+weight convention. Separate infinity branches are not affine roots
+of that system. Extra field equations such as \(Z^p-Z\), finite-domain
+encodings, or other constraints can destroy the dominant prime branch;
+they are not automatically covered. Bounds below \(p\), primitive
+Bezout variables with small domains, and different certificate rules
+also require new arguments. Generic ambient regularity in the proof
+does not assert a solving degree or cheap root extraction.
+
+\begin{lemma}[An exact three-leaf elimination slice]\label{lem:split-slice}
+For the same non-two-torsion target, let
+\(f_1=S_3(U_1/V_1,U_2/V_2,Z)\) and
+\(f_2=S_3(Z,U_3/V_3,x(R))\), with leaf denominators cleared.
+Construct the matrix of monomial shifts whose individual products have
+leaf block degree \((4,4,4)\) and auxiliary degree at most three.
+The \(f_1\) multipliers have
+block degree \((2,2,4)\), the \(f_2\) multipliers degree \((4,4,2)\),
+and both have auxiliary degree at most one.
+The resulting matrix has 240 independent rows and 500 columns.
+Its 375-column auxiliary part has rank 239; its leaf-only elimination
+space has dimension one and is generated by the cleared \(S_4\).
+\end{lemma}
+\begin{proof}
+The column count is \(5^3\cdot4=500\); the two row counts are
+\(3\cdot3\cdot5\cdot2=90\) and
+\(5\cdot5\cdot3\cdot2=150\).
+Over the fraction field of the leaves, both equations are coprime
+quadratics in \(Z\), since their nonzero resultant is \(S_4\).
+A row dependence would give \(Af_1+Bf_2=0\) with
+\(\deg_Z A,\deg_Z B\le1\). Coprimality forces \(f_1\mid B\),
+so \(A=B=0\), proving rank 240.
+
+Write \(f_1=aZ^2+bZ+c\), \(f_2=dZ^2+eZ+f\), and set
+\(u=af-cd\), \(v=ae-bd\), \(w=bf-ce\).
+The quadratic resultant has the explicit identity
+\[
+ u^2-vw=(dvZ+ev-du)f_1+(-avZ+au-bv)f_2.
+\tag{54}
+\]
+Its cofactors fit exactly the declared shift windows, so the nonzero
+cleared \(S_4\) lies in the elimination space.
+Every other leaf-only output is divisible by \(F_R\), using the
+prime contraction from Lemma~\ref{lem:split-image}.
+Equal block degrees force that multiple to be scalar. Thus the
+elimination space has dimension one, and projecting the rank-240
+row space onto auxiliary columns has rank 239.
+\end{proof}
+
+At stage one, a strict norm below \(p\) cannot contain any
+auxiliary monomial weighted by \(p\). It must already lie in this
+leaf-only space. In the common-height control its weight is
+\(H^{12}\), recovering the direct obstruction despite low input degrees.
+At higher stages the Hasse-derivative proof accounts for auxiliary
+terms that survive; no regularity heuristic is substituted for that proof.
+
+The Rust \texttt{split-tree-audit} reconstructs this matrix, computes
+both ranks, exports an explicit row combination, and independently
+checks the quadratic resultant. Point-law controls distinguish finite
+intermediates, infinite intermediates in the projective closure, and
+excluded infinite leaves. These are finite elimination diagnostics;
+the lifted system remains positive-dimensional before the bounded
+leaf restrictions and no root-solving cost is inferred from its rank.
+All 24 fixed curve/target cases have ranks \(240,239,1\), with
+verified row combinations and matching independent resultants.
+The point-law controls check 1529 finite-leaf triples, including 192
+with an infinite intermediate in the projective closure; seven
+infinite-leaf cases are excluded from the affine evaluation and counted.
+All 30 tests in the updated crate pass, as does warnings-denied Clippy.
+
+\section{Centered intermediate domains}
+
+Let \(p>3\) be prime, let \(m\geq 3\) be fixed, and put
+\[
+  \delta=2^{m-1},\qquad D=m\delta.
+\]
+Fix a finite non-two-torsion target \(R\) on a smooth short-Weierstrass
+curve over \(\mathbb F_p\).  Use primitive leaf fractions
+\(x_i=U_i/V_i\), with \(V_i\not\equiv0\pmod p\), and form the left-deep
+affine \(S_3\) chain
+\[
+ \begin{split}
+  f_1&=\operatorname{clear}S_3(U_1/V_1,U_2/V_2,Z_1),\\
+  f_j&=\operatorname{clear}S_3(Z_{j-1},U_{j+1}/V_{j+1},Z_j),
+       \quad 2\leq j\leq m-2,\\
+  f_{m-1}&=\operatorname{clear}S_3
+       (Z_{m-2},U_m/V_m,x(R)).
+ \end{split}
+\]
+The evident modifications apply when the middle line is empty.  Clearing
+uses exactly the displayed leaf denominators.  Thus every monomial of
+\(f_1\) has total leaf degree four, while every monomial of each later
+generator has total leaf degree two.  Set
+\[
+ S=\mathbb Z[\mathbf U,\mathbf V,\mathbf Z],\qquad
+ I=(p,f_1,\ldots,f_{m-1})\subseteq S.
+\]
+Arbitrary integer-polynomial multipliers are allowed in every power
+\(I^s\); no bound on their number or degree is imposed.
+
+We use the following geometric hypothesis, verified for this standard
+affine chain by Lemmas~\ref{lem:lifted-norm} and~\ref{lem:split-image}.  In
+\[
+ A=\mathbb F_p[\mathbf U,\mathbf V],\qquad
+ B=A[\mathbf Z],
+\]
+there is a prime \(\mathfrak q\) containing the reductions of all the
+\(f_j\) such that
+\[
+             \mathfrak q\cap A=(F_R),                         \tag{LC.1}
+\]
+where \(F_R\) is the reduced irreducible cleared equation
+\[
+ F_R=\left(\prod_{i=1}^mV_i^\delta\right)
+ S_{m+1}(U_1/V_1,\ldots,U_m/V_m,x(R)).
+\]
+It is block-homogeneous of degree \(\delta\) in every leaf pair and hence
+homogeneous of total leaf degree \(D\).  Hypothesis (LC.1) is a hypothesis
+on a dominant generic affine component.  It is not preserved automatically
+after adding finite-field selectors, localization equations, or unrelated
+auxiliary constraints.
+
+Give every leaf variable the common box weight \(H\geq1\), and every
+affine auxiliary variable the common weight \(C\), where
+\[
+                         1\leq C\leq p.                        \tag{LC.2}
+\]
+For the bounded-root interpretation, the chosen integer representative
+of every finite auxiliary value is required to satisfy \(|Z_j|\leq C\).
+For a polynomial \(g\), its scaled coefficient vector is the coefficient
+vector of
+\(g(H\mathbf U,H\mathbf V,C\mathbf Z)\).
+
+\begin{lemma}[Leaf-degree coefficient filtration]\label{lem:chain-filtration}
+Let \(a=2\).  If \(g\in I^s\), then every coefficient of total leaf degree
+\(L\) is divisible by
+\[
+       p^{\,s-\min\{s,\lfloor L/a\rfloor\}}.                  \tag{LC.3}
+\]
+Consequently, if \(g=p^rh\), where \(r<s\) is the exact coefficientwise
+\(p\)-content of \(g\), and \(t=s-r\), every monomial of
+\(\bar h\) with nonzero coefficient has total leaf degree at least \(at\).
+\end{lemma}
+
+\begin{proof}
+Expand
+\[
+ I^s=\sum_{k=0}^s p^{s-k}(f_1,\ldots,f_{m-1})^k.
+\]
+After expanding a term from the \(k\)-th summand, it contains \(k\)
+generator factors and an arbitrary polynomial multiplier.  Each generator
+factor has leaf degree at least \(a=2\), and a polynomial multiplier cannot
+decrease leaf degree.  A coefficient of leaf degree \(L\) can therefore
+receive contributions only for
+\(k\leq\min\{s,\lfloor L/a\rfloor\}\).  Every such contribution has the
+divisibility in (LC.3), and addition cannot reduce it.
+
+After division by \(p^r\), a coefficient of leaf degree \(L<at\) remains
+divisible by \(p\), since \(\lfloor L/a\rfloor\leq t-1\).  It vanishes in
+\(\bar h\), proving the final assertion.
+\end{proof}
+
+\begin{theorem}[Common-height left-chain obstruction]\label{thm:chain-centered}
+Assume (LC.1)--(LC.2).  If
+\[
+                    H^{2D}C^{D-2}\geq p^D,                   \tag{LC.4}
+\]
+then, for every \(s\geq1\) and every nonzero \(g\in I^s\), at least one
+coefficient of \(g(H\mathbf U,H\mathbf V,C\mathbf Z)\) has absolute value
+at least \(p^s\).  In particular, neither strict global certificate
+\[
+ \|\operatorname{coeff}(g(H\mathbf U,H\mathbf V,C\mathbf Z))\|_1<p^s
+\]
+nor
+\[
+ \sqrt N\,
+ \|\operatorname{coeff}(g(H\mathbf U,H\mathbf V,C\mathbf Z))\|_2<p^s
+                                                                    \tag{LC.5}
+\]
+can hold, where \(N\geq1\) is the number of retained monomials.
+\end{theorem}
+
+\begin{proof}
+Condition (LC.4) is equivalent to
+\[
+                 B_0:=H^2C^{1-2/D}\geq p.                    \tag{LC.6}
+\]
+Because \(C\leq p\), it also implies \(H^D\geq p\geq C\).
+
+Let \(r\) be the exact coefficientwise \(p\)-content of \(g\).  If
+\(r\geq s\), any nonzero coefficient of \(g\), even before variable
+scaling, has magnitude at least \(p^s\).  Suppose \(r<s\), write
+\(g=p^rh\), and put \(t=s-r\).
+
+Apply the generic-prime local-order argument of Lemma~\ref{lem:lifted-norm} to (LC.1).
+It gives
+\[
+                    0\neq\bar h\in
+                    \mathfrak q^tB_{\mathfrak q}.             \tag{LC.7}
+\]
+Write
+\(\bar h=\sum_\nu c_\nu(\mathbf U,\mathbf V)\mathbf Z^\nu\), and choose
+a nonzero coefficient of maximum total auxiliary degree \(q=|\nu|\).
+Lemma~\ref{lem:chain-filtration} says that every monomial occurring in
+\(c_\nu\) has total leaf degree at least \(2t\).
+
+If \(q<t\), the multivariate Hasse derivative \(D^{[\nu]}\bar h\) extracts
+exactly \(c_\nu\).  The Hasse product rule lowers a power of
+\(\mathfrak q\) by at most its total derivative order, and the contraction
+in (LC.1) has \(\mathfrak q\)-order one.  The proof of Lemma~\ref{lem:lifted-norm} therefore
+gives
+\[
+                         F_R^{t-q}\mid c_\nu.                  \tag{LC.8}
+\]
+Since \(F_R\) is homogeneous of total leaf degree \(D\), some coefficient
+of \(c_\nu\), nonzero modulo \(p\), has leaf weight at least
+\[
+                         H^{\max\{2t,D(t-q)\}}.
+\]
+The corresponding scaled integer coefficient of \(g\) has magnitude at
+least
+\[
+                  p^r C^qH^{\max\{2t,D(t-q)\}}.              \tag{LC.9}
+\]
+If \(q\geq t\), the leaf filtration alone instead supplies the lower bound
+\[
+                              p^rC^qH^{2t}.                   \tag{LC.10}
+\]
+
+It remains to minimize these expressions.  Put \(x_0=1-2/D\).  For
+\(q<t\) and \(q/t\leq x_0\), the logarithm of (LC.9), after removing
+\(p^r\), exceeds \(t\log B_0\) by
+\[
+             (x_0t-q)(D\log H-\log C)\geq0,
+\]
+using \(H^D\geq C\).  For \(x_0\leq q/t<1\), the excess is
+\((q-x_0t)\log C\geq0\).  Finally, (LC.10) for \(q\geq t\) is at least
+\(p^rH^{2t}C^t\geq p^rB_0^t\).  Thus every case has a scaled coefficient
+of magnitude at least
+\[
+                         p^rB_0^t\geq p^{r+t}=p^s.
+\]
+Both inequalities in (LC.5) are strict and dominate every individual
+coefficient, so neither can hold.
+\end{proof}
+
+\paragraph{Centered full-field auxiliaries.}
+Represent every finite intermediate abscissa by its centered integer in
+\([-(p-1)/2,(p-1)/2]\), so that
+\[
+             C=(p-1)/2=c_p p,\qquad c_p=(p-1)/(2p).
+\]
+The contrapositive of (LC.4) gives the necessary condition
+\[
+                 H^D<c_p^{-(D/2-1)}p=O_m(p)                  \tag{LC.11}
+\]
+for a strict certificate.  The constant is uniform in \(p>3\), since
+\(c_p\) is bounded away from zero.  This closes only the constant-factor
+gap created by replacing auxiliary weight \(p\) with the centered
+full-field radius; it does not cover a genuinely smaller auxiliary domain.
+
+\paragraph{Fresh-uniform first-relation consequence.}
+Assume a successful attempt returns and verifies an oriented relation whose
+primitive leaf fractions obey the selected common height \(H\), and assume
+the target is fresh and conditionally uniform in an odd-prime-order subgroup
+of order \(n=\Theta(p)\).  An identity draw is charged and handled as one
+exceptional target before forming \(x(R)\).  At most
+\[
+          2(2H^2+H)\leq6H^2
+\]
+signed curve points have such a leaf representation.  By (LC.11), the
+union over all target-adaptive certifiable common heights is nested inside
+one base of size \(O_m(p^{2/D})\).  Its ordered \(m\)-tuple support has size
+\[
+                  O_m(p^{2m/D})=O_m(p^{2/\delta}).
+\]
+Every oriented tuple has one group sum.  Including the single identity
+exception, the predictable stopping-time hit bound therefore gives
+\[
+                 \mathbb E\tau=\Omega_m(p^{1-2/\delta})       \tag{LC.12}
+\]
+for constant positive probability of obtaining a first verified relation.
+Charging at least one operation per examined target gives the same lower
+bound on expected work.  No dyadic logarithmic loss occurs here because a
+single common height produces nested domains.
+
+\paragraph{Limitations.}
+This statement is confined to the origin-centered, common-height,
+left-deep affine chain and the strict global coefficient norms in (LC.5).
+A balanced tree can contain an incidence with no fresh leaf and hence has
+minimum leaf degree zero, so Lemma~\ref{lem:chain-filtration} does not apply
+with \(a=2\).  Projective intermediate points at infinity are separate
+branches, not roots of the displayed affine system.  Adding equations such
+as \(Z^p-Z\), finite-domain selectors, primitive Bezout variables,
+translations, inverse variables, or localization can remove the dominant
+prime in (LC.1) or destroy the nonnegative leaf-degree filtration.
+End-to-end consequences for genuinely smaller auxiliary domains,
+different certificates, nonuniform targets, and methods
+that do not require a polynomial in \(I^s\) need separate analyses.  The
+argument proves neither a solving degree nor root-extraction, rank, or
+linear-algebra complexity.
+
+For \(m=3,4,5\), respectively, \((\delta,D)=(4,12),(8,32),(16,80)\).
+The centered full-field condition therefore forces
+\(H=O_m(p^{1/12}),O_m(p^{1/32}),O_m(p^{1/80})\), and the
+first-relation work exponents are \(1/2,3/4,7/8\).
+For genuinely smaller \(C=p^\gamma\), put
+\(\alpha=2\log_p H\). The exact obstruction becomes
+\(\alpha+\gamma(1-2/D)\ge1\).
+Failure of this inequality only removes this obstruction; it supplies
+no short polynomial, independent eliminants, or extraction algorithm.
+
+\subsection{Exact finite-domain yield and a shared-mask comparator}
+
+Let \(G\) be cyclic of odd prime order \(n\), and let
+\(\A=\{\pm B_1,\ldots,\pm B_K\}\) be a fixed signed base,
+where the \(B_j\) are nonidentity and distinct up to sign.
+Fix a binary tree with \(m\) leaves. It has \(k=m-2\) nonroot
+internal nodes. A domain \(\mathcal D\subseteq G\setminus\{\OO\}\)
+is invariant under negation, with \(b=|\mathcal D|/2\).
+The finite policy requires every internal node to belong to
+\(\mathcal D\); the projective policy permits \(\OO\) as well.
+The root is unrestricted. For either policy \(\pi\), write
+\(N_{\mathcal D}^\pi(R)\) for the number of admitted ordered leaf
+tuples with sum \(R\), and \(r_{\mathcal D}^\pi(R)\) for the
+number of distinct signed integer rows represented by those tuples.
+Only nonidentity roots enter the masses
+\[
+ T_{\rm ord}^\pi=\sum_{R\ne\OO}N_{\mathcal D}^\pi(R),\qquad
+ T_{\rm row}^\pi=\sum_{R\ne\OO}r_{\mathcal D}^\pi(R).
+\]
+Let \(u_{\mathcal D}^\pi(R)\) be the rank over \(\mathbb F_n\)
+of all the admitted signed rows at \(R\), and put
+\(U^\pi=\sum_{R\ne\OO}u_{\mathcal D}^\pi(R)\).
+Then \(U^\pi\le T_{\rm row}^\pi\le T_{\rm ord}^\pi\).
+
+\begin{lemma}[Exact domain-yield accounting]\label{lem:domain-yield}
+The mass \(T_{\rm row}^\pi\) equals the cardinality of the global
+set of admitted signed rows with nonidentity root.
+For fresh conditionally uniform nonidentity targets, any policy requiring
+full column rank \(K>0\), with success probability at least \(c\),
+has the necessary expected target count
+\[
+ \EE\tau\ge \frac{cK(n-1)}{U^\pi}
+       \ge \frac{cK(n-1)}{T_{\rm row}^\pi}.
+ \tag{55}
+\]
+If \(T_{\rm row}^\pi=0\), or the span of the global row set has
+rank less than \(K\), that full-column policy cannot succeed.
+
+There are \(N=(n-1)/2\) nonidentity abscissa classes \(\{P,-P\}\).
+For unrestricted ordered tuples with nonidentity root, let \(h_d^\pi\)
+count tuples whose internal nodes use exactly \(d\) distinct nonidentity
+classes; the finite histogram excludes every tuple having an identity
+internal node. If the domain is a uniformly chosen shared set of \(b\)
+of these classes, then its exact expected ordered mass is
+\[
+ \EE_{\mathcal D}T_{\rm ord}^\pi
+ =\sum_{d=0}^{\min(k,N)} h_d^\pi\frac{(b)_d}{(N)_d},
+ \qquad (x)_d=x(x-1)\cdots(x-d+1).
+ \tag{56}
+\]
+For \(k\le N\), a common denominator is \((N)_k\), with numerator
+\(\sum_d h_d^\pi(b)_d(N-d)_{k-d}\).
+\end{lemma}
+\begin{proof}
+The signed row \(w\) of a tuple determines its root uniquely as
+\(\sum_j w_jB_j\). Thus global rows are partitioned by their roots,
+proving the cardinality identity. A fresh target has mean
+\(U^\pi/(n-1)\) available row rank. By rank subadditivity, the total
+collected rank is at most the sum of these available per-target ranks,
+even if repeated targets are generously counted again. The predictable
+stopping-time sum has expectation \(\EE\tau\,U^\pi/(n-1)\).
+Successful full-column collection requires rank \(K\); hence that
+expectation is at least \(cK\), giving (55). Every collected row lies in the global
+span, so a smaller rank makes this collection policy impossible.
+
+A shared uniform \(b\)-subset contains a prescribed set of \(d\)
+classes with probability \((b)_d/(N)_d\), equal to zero if \(b<d\).
+Repeated internal nodes and opposite points do not add a class;
+identity nodes are permitted only under the projective policy and
+require no selected class. Linearity of expectation proves (56).
+The common-denominator identity follows from
+\((N)_k=(N)_d(N-d)_{k-d}\).
+\end{proof}
+
+This is a necessary budget for a stated full-column policy, not a
+lower bound for every ECDLP algorithm. An empty base has no positive
+rank requirement and receives no success budget. Formula (56) applies
+to ordered tuples; unions of row witnesses under different permutations
+need not have the same random-mask inclusion probability.
+No independence assumption about internal sums is present.
+
+The exact target distribution can also be computed by dynamic
+programming in the cyclic group. Start with the indicator of \(\A\).
+At each internal node convolve its two child distributions, then
+apply the domain mask unless it is the root. Masking \(0\) distinguishes
+the two policies. Summing the resulting distribution away from zero
+gives \(T_{\rm ord}^\pi\). These known-scalar tables are independent
+finite evaluators and are never inputs to the coordinate-only finder.
+
+Cancellation illustrates why a product of independent density penalties
+would be incorrect. For \(m=3\), the projective internal-identity branch
+contains exactly the \(|\A|^2\) tuples \((P,-P,T)\), in the appropriate
+tree order, for any finite domain. Its rows are only the singleton rows
+\(\pm e_j\), at the distinct roots \(\pm B_j\), so its per-target
+rank sum is \(2K\). Collection using this branch alone therefore needs
+at least \(c(n-1)/2\) expected targets under the full-column policy.
+More generally, any tuple containing an opposite pair has signed-row
+\(\ell_1\) norm at most \(m-2\). Across all roots these rows number at most
+\[
+ \sum_{j=0}^{\min(K,m-2)}2^j\binom Kj\binom{m-2}{j}
+ =O_m(K^{m-2}).
+\]
+Choose the nonzero coordinates, their signs, and their positive
+magnitudes with sum at most \(m-2\) to obtain this count.
+This bound concerns literal opposite-pair cancellation; general
+coordinate correlations require separate incidence estimates.
+
+\paragraph{Fixed Rust control.}
+The \texttt{centered-domain-audit} uses the same three curves over fields
+101, 509, and 1009, leaf heights 2 and 3, arities 3, 4, and 5,
+and eight fixed targets. Four domain radii are
+\(C=\lfloor(\lceil p^\gamma\rceil-1)/2\rfloor\), with
+\(\gamma=1/2,2/3,4/5,1\). Actual group-class cardinalities, rather
+than nominal interval widths, determine the baseline (56).
+Finite and projective policies and both tree shapes are retained.
+The point-only finder still enumerates \(|\A|^{m-1}\) prefixes;
+cutoffs profile its verified relations and do not accelerate that search.
+Known-scalar DP and a separate ordered-tuple traversal verify every
+reported target cutoff and all-nonidentity-root mass. The evaluator
+has a three-million-tuple cap and a one-million-row-record cap per
+base/arity/shape; partial output cannot establish a complete row bound.
+
+All 144 target cases and 288 all-root policy cases complete. The
+unrestricted target cases retain 39992 ordered relations. Among the
+180 smaller-domain comparisons with a positive base, 118 ordered masses
+exceed the exact matched-density random-mask expectation and 62 fall
+below it. Thirty-one positive-base policy cases have deficient global
+column rank. The per-target rank sum improves the distinct-row budget
+in 98 cases. These controls do not impose a universal density power law.
+
+For the field-1009 curve, \(H=3\) gives \(K=9\) and
+\(|\A|=18\). The smallest centered band has \(C=15\) and admits
+21 of the 534 nonidentity group classes. The finite-policy all-root
+counts are:
+\begin{center}
+\begin{tabular}{rlrrrr}
+\toprule
+\(m\)&Tree&Ordered mass&Distinct rows&\(U\)&Global rank\\
+\midrule
+3&left-deep&492&208&208&9\\
+4&left-deep&908&274&274&9\\
+4&balanced&712&96&94&6\\
+5&left-deep&1980&360&360&9\\
+5&balanced&1376&198&194&6\\
+\bottomrule
+\end{tabular}
+\end{center}
+The three-leaf balanced tree has the same counts. Allowing infinity in
+the five-leaf balanced tree raises ordered mass to 12368, distinct rows
+to 320, and \(U\) to 300, with global rank nine. Rank rescue and tuple
+inflation are therefore separate effects even in this finite control.
+All 43 updated crate tests and warnings-denied Clippy pass.
+The legacy rational-height output is byte-for-byte unchanged.
+The retained reports distinguish solver, evaluator, rank, and storage
+work; allocator, comparison, and hidden library instructions are not a
+complete machine-cost ledger. No solving degree, zero-dimensionality,
+or asymptotic speedup is inferred from these counts.
+
+\section{Two small norm-certified modules}
+
+The following two obstructions concern particular coefficient modules.  The
+first applies to a sequential three-leaf prototype whose inner two-leaf
+extractor requires a pair of nonzero resultants.  The second applies to one
+small joint two-equation window.  Neither statement covers arbitrary joint
+split-tree solvers.
+
+\subsection{A sequential outer/inner prototype}
+
+Fix an integer leaf height \(H\geq1\).  Give a finite affine intermediate
+coordinate the integer weight \(C\geq1\).  For a fixed finite abscissa \(T\),
+put
+\[
+ F_{\rm out}(U,V,Z)
+   =V^2S_3(Z,U/V,T).
+\]
+Its nine bihomogeneous monomials are
+\[
+                    U^{2-j}V^jZ^i,\qquad 0\leq i,j\leq2,
+\]
+and their box weights are \(H^2C^i\).  The coefficient of \(U^2Z^2\)
+is one.
+
+\begin{lemma}[The mixed outer nine-column module]
+\label{lem:mixed-outer-nine}
+The unshifted \(s=1\) coefficient lattice generated by \(F_{\rm out}\)
+and the eight complementary \(p\)-diagonal rows has scaled determinant
+\[
+                         p^8H^{18}C^9.                       \tag{SO.1}
+\]
+More generally, in every ideal-power stage
+\((p,F_{\rm out})^s\), no nonzero polynomial can satisfy either strict
+global norm certificate in (46) if
+\[
+                              H^2C^2\geq p.                   \tag{SO.2}
+\]
+\end{lemma}
+
+\begin{proof}
+The unit coefficient gives unscaled determinant \(p^8\).  Scaling the
+three columns of each auxiliary degree \(i=0,1,2\) multiplies the
+determinant by
+\[
+ \prod_{i=0}^2(H^2C^i)^3=H^{18}C^9,
+\]
+which proves (SO.1).  The reduction of \(F_{\rm out}\) contains
+the unit monomial \(U^2Z^2\), of box weight \(H^2C^2\).
+Lemma~\ref{lem:weighted-norm-obstruction} applied with
+\(W_{\bar F_{\rm out}}\geq H^2C^2\) proves (SO.2) for every
+power and every number of polynomial shifts.
+\end{proof}
+
+The inner two-leaf stage uses
+\[
+ F_{\rm in}(U_1,V_1,U_2,V_2)
+  =V_1^2V_2^2S_3(U_1/V_1,U_2/V_2,T)
+\]
+in the nine monomials of block degree \((2,2)\).  All columns have the
+common weight
+\[
+                              W=H^4.
+\]
+Let
+\[
+ {\cal L}_{\rm in}
+   =p\mathbb Z^9+\mathbb Z\,\operatorname{coeff}(F_{\rm in}).
+\]
+Its reduction modulo \(p\) is the one-dimensional span of
+\(\bar F_{\rm in}\).
+
+\begin{lemma}[Two inner certificates have coefficient rank one]
+\label{lem:inner-minors}
+Suppose \(H^8\geq p\).  If nonzero \(g,h\in{\cal L}_{\rm in}\) satisfy
+the strict scaled \(\ell^1\) certificates
+\[
+ \|\operatorname{coeff}(g(H\mathbf U,H\mathbf V))\|_1<p,
+ \qquad
+ \|\operatorname{coeff}(h(H\mathbf U,H\mathbf V))\|_1<p,
+                                                                    \tag{SO.3}
+\]
+then their coefficient vectors are linearly dependent over
+\(\mathbb Q\).  Neither vector is constant.  Consequently the two
+resultants obtained by eliminating either dehomogenized leaf variable
+cannot both be nonzero.
+\end{lemma}
+
+\begin{proof}
+Remove the common column weight \(W\) in (SO.3).  The unscaled
+coefficient norms satisfy
+\[
+                         \|g\|_1,\|h\|_1<p/W.
+\]
+Modulo \(p\), both vectors lie in the span of \(\bar F_{\rm in}\).
+Every two-by-two coefficient minor is therefore divisible by \(p\).
+For any two column indices \(i,j\),
+\[
+ |g_ih_j-g_jh_i|
+ \leq (|g_i|+|g_j|)(|h_i|+|h_j|)
+ \leq\|g\|_1\|h\|_1
+ <\frac{p^2}{W^2}\leq p.                                      \tag{SO.4}
+\]
+Every minor is both a multiple of \(p\) and strictly smaller than \(p\)
+in absolute value, so every minor is zero.  The two nonzero vectors have
+\(\mathbb Q\)-rank one.
+
+A nonzero strict certificate cannot reduce to zero modulo \(p\): in that
+case every coefficient would be divisible by \(p\), and one scaled
+coefficient would already have magnitude at least \(pW\geq p\).
+Thus its reduction is a nonzero scalar multiple of
+\(\bar F_{\rm in}\).  The cleared \(S_3\) polynomial is nonconstant and
+has positive degree in each dehomogenized leaf variable, so neither
+certificate is constant and both retain positive degree in both
+variables.  Proportional nonconstant polynomials have a common
+nonconstant factor.  Their resultant with respect to either variable is
+identically zero; equivalently, their common affine zero set is not a
+finite pair set.  The zero polynomial also cannot provide a nonzero
+resultant and is excluded in the statement.
+\end{proof}
+
+\begin{theorem}[Barrier for the fixed-base sequential prototype]
+\label{thm:sequential-norm-prototype}
+Consider the following scoped policy.
+\begin{itemize}
+\item The signed rational factor base \({\cal A}_H\) is fixed globally,
+      has size \(M=2K>0\), and supplies \(K\) logarithm columns.
+\item Every relation is a verified oriented sum of three ordered points
+      of \({\cal A}_H\), for a fresh conditionally uniform target in an
+      odd-prime-order subgroup of order \(n=\Theta(p)\).
+\item The inner two-leaf extraction certificate consists of two
+      polynomials from \({\cal L}_{\rm in}\) satisfying (SO.3),
+      and requires nonzero resultants in both opposite variables.
+\item The collection policy succeeds only after explicitly producing
+      rank \(K=M/2\) in the fixed factor-base columns.
+\end{itemize}
+If this policy succeeds with constant positive probability, its expected
+number of examined targets, and hence its expected charged work, is
+\[
+                              \Omega(\sqrt p).                 \tag{SO.5}
+\]
+This remains true if every outer-stage operation is free and perfect.
+\end{theorem}
+
+\begin{proof}
+Lemma~\ref{lem:inner-minors} shows that the required finite-pair
+certificate is impossible unless
+\[
+                              H^8<p.                           \tag{SO.6}
+\]
+There are at most \(2(2H^2+H)\leq6H^2\) signed curve points represented
+by primitive fractions of height \(H\).  Hence
+\[
+                     M\leq6H^2=O(p^{1/4}).                    \tag{SO.7}
+\]
+
+For a uniform nonidentity target \(R\), let \(N_3(R)\) count its ordered
+representations by \({\cal A}_H^3\).  Every ordered tuple has one sum, so
+\[
+                   \mathbb E N_3(R)\leq\frac{M^3}{n-1}.       \tag{SO.8}
+\]
+Rank \(K\) requires at least \(K\) available representation rows, even
+if one target returns many rows and before accounting for duplicate or
+dependent rows.  The predictable stopping-time argument of
+Theorem~\ref{thm:rare-target-rows} gives, for success probability at
+least \(c>0\),
+\[
+ \mathbb E\tau
+   \geq\frac{cK(n-1)}{M^3}
+   =\frac{c(n-1)}{2M^2}
+   =\Omega(\sqrt p),                                          \tag{SO.9}
+\]
+using (SO.7) and \(n=\Theta(p)\).  This argument assumes neither
+independent row coefficients nor a linear-algebra cost lower bound.
+
+If raw targets are uniform on all of the group and identity relations
+are retained, the exact mean is \(M^3/n\) and the same proof uses \(n\).
+If identity draws are rejected, every raw draw is charged and
+(SO.8) applies to accepted nonidentity targets.  If \(M=0\), the
+stated positive-rank collection cannot succeed and the division by
+\(M\) is not used.
+\end{proof}
+
+Theorem~\ref{thm:sequential-norm-prototype} concerns this fixed global
+factor base, this two-resultant inner extractor, and this explicit
+full-column collection policy.  It does not cover different or larger
+coefficient modules, adaptive factor bases, extraction rules not requiring
+the resultant pair, nonuniform targets, or policies avoiding
+\(K=\Theta(M)\) rank.
+
+\subsection{One exact small joint window}
+
+Now take three rational leaves and one affine intermediate \(Z\), with
+\[
+ \begin{split}
+ f_1&=\operatorname{clear}S_3(U_1/V_1,U_2/V_2,Z),\\
+ f_2&=\operatorname{clear}S_3(Z,U_3/V_3,x(R)).
+ \end{split}
+\]
+Assume \(R\) is finite and non-two-torsion.  The first polynomial has
+leaf block degree \((2,2,0)\), the second has block degree \((0,0,2)\),
+and both have \(Z\)-degree two.  Let \({\cal P}\) be the 81-dimensional
+space of polynomials of leaf block degree \((2,2,2)\) and \(Z\)-degree at
+most two.  It has 27 leaf monomials in each of the three auxiliary
+degrees.
+
+The window contains the three shifts \(Af_1\), where
+\(A\in\mathbb F_p[U_3,V_3]_2\), and the nine shifts \(Bf_2\), where
+\(B\) has block degree \((2,2)\) in the first two leaf pairs.  Let
+\({\cal R}\subset{\cal P}\) be their mod-\(p\) row space, and let
+\({\cal L}_{222}\) be the integer coefficient lattice generated by
+integer lifts of these twelve rows together with the 81 \(p\)-diagonal
+rows.  Every column of auxiliary degree \(i\) has weight
+\[
+                              H^6C^i.                          \tag{JW.1}
+\]
+
+\begin{lemma}[The exact 81-column joint window]
+\label{lem:joint-small-window}
+The twelve shift rows are independent.  Moreover, every nonzero
+\(g\in{\cal L}_{222}\) has scaled \(\ell^1\) norm at least \(p\)
+whenever
+\[
+                  H^6\min\{C^2,C+1\}\geq p.                  \tag{JW.2}
+\]
+Under the same condition it also fails the usual
+\(\sqrt{81}\,\ell^2\) certificate.
+\end{lemma}
+
+\begin{proof}
+Write
+\[
+ f_1=aZ^2+bZ+c,\qquad f_2=dZ^2+eZ+f,
+\]
+where \(a,b,c\) depend only on the first two leaf blocks and \(d,e,f\)
+depend only on the third.  The two quadratics are coprime over the
+fraction field of all leaf variables: their nonzero resultant is the
+cleared specialized \(S_4\).  A row dependence
+\(Af_1+Bf_2=0\), with \(A,B\) independent of \(Z\), would force
+\(f_1\mid B\) and \(f_2\mid A\), so \(A=B=0\).  Thus the row rank is
+twelve.
+
+Suppose a row combination has zero \(Z^2\) coefficient.  Then
+\[
+                              Aa+Bd=0.
+\]
+The two variable groups are algebraically independent, and \(A,d\) lie
+in the third-block ring while \(B,a\) lie in the first-two-block ring.
+The exact declared degrees therefore force
+\[
+                         A=\lambda d,\qquad B=-\lambda a
+\]
+for some \(\lambda\in\mathbb F_p\).  The \(Z^2\)-cancellation space is
+one-dimensional and is generated by
+\[
+ d f_1-a f_2=(db-ae)Z+(dc-af).                               \tag{JW.3}
+\]
+Both displayed coefficients are nonzero.  Indeed, \(db-ae=0\) would
+put the nonconstant rational function \(b/a\), which uses only the
+first two blocks, equal to \(e/d\), which uses only the third; their
+common value would have to lie in \(\mathbb F_p\).  The explicit
+\(S_3\) coefficients show that \(b/a\) is not constant.  Likewise
+\(dc-af=0\) would make the visibly nonconstant \(c/a\) constant.
+Thus \({\cal R}\) has no nonzero leaf-only vector, and every nonzero
+vector in its \(Z^2\)-free line has both a nonzero \(Z\) part and a
+nonzero constant part.
+
+Put \(W=H^6\).  If the reduction of an integer lattice vector has a
+nonzero \(Z^2\) coefficient, some scaled integer coefficient has
+magnitude at least \(WC^2\).  If its reduction is nonzero and
+\(Z^2\)-free, (JW.3) supplies at least one coefficient nonzero
+modulo \(p\) in each of the \(Z\) and constant column groups, so its
+scaled \(\ell^1\) norm is at least \(W(C+1)\).  If its reduction is
+zero, every coefficient is divisible by \(p\), and a nonzero vector has
+scaled norm at least \(pW\geq p\).  These three cases prove the
+\(\ell^1\) assertion under (JW.2).
+
+For the \(\ell^2\) certificate, the first and third cases already contain
+one scaled coefficient of magnitude at least \(p\).  In the middle case,
+\[
+ \sqrt{81}\,\|\operatorname{coeff}(g(H\mathbf U,H\mathbf V,CZ))\|_2
+ \geq 9W\sqrt{C^2+1}
+ \geq W(C+1)
+ \geq p.
+\]
+\end{proof}
+
+For example, \(p=1009\), \(H=2\), and \(C=15\) satisfy
+\[
+                         H^6(C+1)=1024>1009.
+\]
+Thus this exact joint window contains no norm-certified nonzero
+polynomial before any lattice reduction is attempted.  Lemma
+\ref{lem:joint-small-window} is a support-and-norm obstruction for this
+window only.  Enlarging the degree window, adding finite-field selectors
+or primitive-normalization equations, changing auxiliary charts, or using
+a different certificate requires a separate analysis.  Affine
+intermediate roots also exclude the separate \(Z=\infty\) projective
+branch.
+
+\subsection{Certified extraction and the fixed sequential control}
+
+The Rust \texttt{sequential-split-audit} implements the actual outer and
+inner coefficient modules, rather than treating the norm conditions as
+sufficient. The outer lattice has nine rows with weights \(H^2C^i\).
+Every returned row is unscaled exactly and checked to reduce to a scalar
+multiple of \(\bar F_{\rm out}\). Exact unimodular-transform and
+reduced-basis checks precede the strict norm tests. Both directional
+Sylvester resultants must be nonzero before extraction; a finite affine
+set may be empty, while a failed pair test proves no dimension statement
+about the entire ideal. Dehomogenizing \(V=1\) gives the rational leaf
+coordinate; all extracted fractions are subsequently checked in their
+bounded primitive chart. Separate infinity branches are excluded.
+
+Let \(A(Z)\) be the exact nonzero resultant that eliminates the leaf
+coordinate. Its degree is at most eight. Integer roots in \([-C,C]\)
+are extracted without scanning that interval. Over \(\mathbb Q\), first
+replace \(A\) by its squarefree part \(q=A/\gcd(A,A')\).
+The Sturm sequence is \(q,q'\), followed by negative remainders,
+using positive rescalings only. Let \(V(t)\) count its sign variations,
+discarding zero terms. At a zero of an intermediate sequence member the
+adjacent members have opposite signs, so the variation is unchanged.
+At a simple zero of \(q\), the derivative sign makes the variation drop
+by one. Thus \(V(a)-V(b)\) counts roots in \((a,b]\), including at
+boundary roots under this zero-discarding convention.
+
+Bisect integer bins at half-integer boundaries, starting with
+\((-C-1/2,C+1/2]\). Discard root-free nodes. A singleton bin centered
+at an integer \(z\) is retained only if the original \(A(z)=0\).
+Half-integer roots can belong to a bin but cannot pass that final check;
+integer roots never lie on a bin boundary. Repeated roots are returned
+once. For degree \(d\), only \(O(d\log(C+1))\) nodes are needed,
+since every retained node contains a distinct-root path at each depth.
+The implementation performs exact rational arithmetic and returns an
+explicit partial status at its work cap. This node bound is not a
+complete bit-operation or allocator-cost ledger.
+
+For each resulting integer \(z\), the prototype explicitly scans the
+primitive leaf fractions, charges their polynomial evaluations, and
+checks all strict certificates and the original modular equation.
+For each actual lifted leaf \(P_3\), it verifies that \(R-P_3\) is finite
+with centered coordinate \(z\). Each distinct intermediate is then passed
+to the existing exact inner solver. That solver exports every recovered
+ordered pair, and the final three-leaf sums and row coefficients are
+checked independently. The primitive-fraction scan and the inner bounded
+grid are charged; neither is asserted to have negligible asymptotic cost.
+
+The frozen corpus uses the same three fields, \(H=1,2,3\), four centered
+radii, and eight targets, for 288 cases. Coordinate truth has 46 nonempty
+three-leaf cases and 180 nonempty outer-pair cases. The prototype recovers
+none: 232 cases are blocked by (SO.2), and the other 56 reduced bases
+contain no strict norm certificate. No inner call occurs in this corpus.
+All 288 small-window rank witnesses verify, and (JW.2) excludes 192
+windows, exactly those with \(H=2,3\). All failures are retained.
+
+A separate positive regression uses field 101, \(H=C=1\), and target
+\(2G\). Both certificate stages run and recover the two ordered triples
+\((2G,-G,G)\) and \((-G,2G,G)\), with intermediate \(G\).
+It exercises extraction and does not replace a failed corpus target.
+The updated crate has 55 passing tests and warnings-denied Clippy.
+The previous two-leaf report is byte-for-byte unchanged after full pair
+export. Original source and executable hashes, immutable qualifier,
+build/pre-call/post-call manifests, and raw output are retained.
+Named field, integer, LLL, resultant, root-isolation, witness, rank,
+and storage counters leave hidden library and comparison instructions
+explicitly outside a complete machine-cost claim.
+
+\section{Exact shifted enumeration and power-module invariant factors}
+
+Let
+\[
+ R_{d,e}=\mathbb Z[U_1,V_1,U_2,V_2]_{(d,e)}
+\]
+denote the integral bihomogeneous piece of bidegree $(d,e)$.  Fix an
+integral cleared two-leaf polynomial $F\in R_{2,2}$.  We assume throughout
+that, for a fixed bigraded monomial order, the leading corner of $F$ has
+coefficient $+1$ or $-1$.  This unit-leading-corner hypothesis is essential
+to the integral direct-sum argument below.
+
+\subsection{The bidegree-$(3,3)$ shifted slice}
+
+Write the sixteen columns of $R_{3,3}$ in the order
+\[
+ U_1^iV_1^{3-i}U_2^jV_2^{3-j},\qquad 0\leq i,j\leq3,
+\]
+with column number $4i+j$.  Let $G\in\mathbb F_p^{4\times16}$ have as its
+four rows the coefficient vectors of
+\[
+ U_1U_2F,\quad U_1V_2F,\quad V_1U_2F,\quad V_1V_2F.
+\]
+The distinct unit corners show that these rows are independent.  Hence a
+deterministically chosen four-column minor $P$ is invertible over
+$\mathbb F_p$.  The integral shifted lattice is
+\[
+ \mathcal L_{3,3}=p\mathbb Z^{16}+\operatorname{row}_{\mathbb Z}(G),
+\]
+where any fixed integral lifts of the four rows may be used.  Every column
+has common box weight
+\[
+ W=H^6.
+\]
+Put
+\[
+ B=\left\lfloor\frac{p-1}{H^6}\right\rfloor
+\]
+and assume $B<p/2$.
+
+\begin{theorem}[Complete shifted-certificate enumeration]\label{thm:shifted-enumeration}
+Enumerate every integer pivot tuple
+\[
+ a=(a_1,a_2,a_3,a_4)\in[-B,B]^4
+\]
+(equivalently, discard immediately those with $\lVert a\rVert_1>B$).
+For each tuple compute
+\[
+ \lambda=aP^{-1}\pmod p,
+ \qquad
+ c(a)=\operatorname{centered}(\lambda G)\in(-p/2,p/2]^{16},
+\]
+and retain exactly the nonzero vectors satisfying
+$\lVert c(a)\rVert_1\leq B$.  This procedure returns every nonzero
+$c\in\mathcal L_{3,3}$ satisfying the strict scaled certificate
+\[
+ W\lVert c\rVert_1<p.
+\]
+\end{theorem}
+
+\begin{proof}
+Indeed, every coordinate of such a $c$ has absolute value at most $B<p/2$,
+so $c$ is the unique centered lift of its residue modulo $p$.  Its four
+pivot coordinates form an enumerated tuple $a$, and invertibility of $P$
+recovers its unique row-space parameter $\lambda$.  Conversely, every
+retained centered vector is in the mod-$p$ row space; its difference from an
+integral row combination is supplied by the $p$-diagonal part of
+$\mathcal L_{3,3}$.  Thus this is an exhaustive certificate enumeration,
+not a score attached only to a reduced lattice basis.
+
+One may quotient the retained list by primitive scaling and sign without
+losing module membership.  If $g$ is the gcd of a retained nonzero vector,
+then $1\leq g<p$, so $g$ is invertible modulo $p$.  Dividing by $g$ is
+therefore multiplication by a field scalar on the mod-$p$ row space, while
+an appropriate $p$-diagonal correction gives the resulting integral vector.
+Choosing the sign for which the first nonzero coefficient is positive gives
+a unique primitive signed-ray representative.  This quotient is only a
+storage normalization; counters before and after it should remain separate.
+\end{proof}
+
+The rational rank of the complete retained list is an exact statement about
+coefficient vectors. It certifies neither algebraic independence nor a
+finite common zero set. Even algebraic independence would not suffice:
+\(x,xy\) generate a rational function field of transcendence degree two
+but share the line \(x=0\). Shifted multiples can likewise remain
+coefficientwise independent while sharing a curve component. A tested pair supplies a
+finite \emph{affine} common-zero certificate only when both directional
+dehomogenized Sylvester resultants are nonzero.  This condition says nothing
+about points on $V_1V_2=0$.  Those projective boundary branches must be
+handled separately.  Exhaustively checking the bounded primitive-fraction
+grid after a finite-pair certificate is a charged extraction step, not a
+fast bounded-root algorithm.
+
+\subsection{Exact square-grade powers}
+
+For $s\geq1$, consider the square graded piece
+\[
+ \mathcal L_s=\bigl((p,F)^s\bigr)_{(2s,2s)}\subset R_{2s,2s}.
+\]
+\begin{theorem}[Integral power-module invariant factors]\label{thm:power-invariants}
+For the declared monic integral lift, the invariant-factor exponents of
+\(\mathcal L_s\) are zero once and \(j\) with multiplicity \(8j\),
+for \(1\le j\le s\). Its dimension is \((2s+1)^2\) and its
+determinant has \(p\)-valuation
+\(\frac43s(s+1)(2s+1)\).
+\end{theorem}
+\begin{proof}
+For $j\geq1$, choose the monomial complement $N_j$ determined by division
+by the unit leading monomial of $F$, and put $N_0=\mathbb Z$.  Monic
+division takes place over $\mathbb Z$, not merely over $\mathbb Q$, and
+gives
+\[
+ R_{2j,2j}=F R_{2j-2,2j-2}\oplus N_j,
+ \qquad
+ \operatorname{rank}_{\mathbb Z}N_j
+ =(2j+1)^2-(2j-1)^2=8j.
+\]
+Iterating gives the integral, unimodular $F$-adic decomposition
+\[
+ R_{2s,2s}=\bigoplus_{j=0}^s F^{s-j}N_j.
+\]
+This is the point at which the unit-leading-corner assumption is used.  A
+rational vector-space decomposition followed by an unproved saturation
+claim is not a substitute for it.
+
+Expanding
+\[
+ \mathcal L_s
+ =\sum_{\ell=0}^s p^\ell F^{s-\ell}R_{2\ell,2\ell}
+\]
+in the preceding integral basis yields
+\[
+ \boxed{\displaystyle
+ \mathcal L_s=\bigoplus_{j=0}^s p^jF^{s-j}N_j.}
+\]
+Indeed, the coefficient ideal on $F^{s-j}N_j$ is generated by
+$p^\ell$ for $\ell\geq j$, and hence is exactly $(p^j)$.  Therefore the
+$p$-adic invariant-factor exponents are
+\[
+ 0\text{ with multiplicity }1,
+ \qquad
+ j\text{ with multiplicity }8j\quad(1\leq j\leq s).
+\]
+In particular,
+\[
+ n=(2s+1)^2,
+ \qquad
+ v_p(\det\mathcal L_s)
+ =8\sum_{j=1}^s j^2
+ =\frac43s(s+1)(2s+1).
+\]
+\end{proof}
+
+Let $E_k$ be the sum of the $k$ smallest exponents in this multiset,
+for \(1\le k\le(2s+1)^2\). Then \(E_1=0\). For \(k\ge2\), if
+$t\ge1$ is the least such integer with $k\leq1+4t(t+1)$, then explicitly
+\[
+ E_k
+ =8\sum_{j=1}^{t-1}j^2
+  +t\bigl(k-[1+4(t-1)t]\bigr).
+\]
+\begin{theorem}[Necessary coefficient-rank condition]\label{thm:power-rank-bound}
+If \(k\) rationally independent vectors of \(\mathcal L_s\) each
+have scaled \(\ell^1\) norm strictly below \(p^s\), with common
+column weight \(H^{4s}\), then
+\[
+ H^{4sk}<p^{sk-E_k}.
+\]
+In particular, two independent strict vectors require
+\(H^{8s}<p^{2s-1}\).
+\end{theorem}
+\begin{proof}
+Every $k\times k$ coefficient minor of $k$ rows of $\mathcal L_s$ is
+divisible by $p^{E_k}$.  All columns in this square grade have common weight
+$H^{4s}$.  If each row satisfies strict scaled $\ell^1$ norm less than
+$p^s$, then its unscaled Euclidean norm is strictly less than
+$p^s/H^{4s}$.  Hadamard's inequality shows that every $k\times k$ minor has
+absolute value strictly less than
+\[
+ \left(\frac{p^s}{H^{4s}}\right)^k.
+\]
+Consequently $H^{4sk}\geq p^{sk-E_k}$ forces every such minor to vanish.
+Thus a necessary condition for $k$ rationally independent strict rows is
+\[
+ \boxed{\displaystyle H^{4sk}<p^{sk-E_k}.}
+\]
+For two rows, $E_2=1$, giving the necessary condition
+\[
+ \boxed{\displaystyle H^{8s}<p^{2s-1}.}
+\]
+\end{proof}
+
+\begin{center}
+\begin{tabular}{c|c|c|c|c}
+$s$ & $n=(2s+1)^2$ & $v_p(\det\mathcal L_s)$ & $E_2$ & necessary for two rows\\
+\hline
+$1$ & $9$  & $8$   & $1$ & $H^8<p$\\
+$2$ & $25$ & $40$  & $1$ & $H^{16}<p^3$\\
+$3$ & $49$ & $112$ & $1$ & $H^{24}<p^5$
+\end{tabular}
+\end{center}
+
+These invariant factors and minor bounds concern only rational coefficient
+rank inside the stated square graded module and strict norm rule.  They do
+not prove that any short rows exist.  They do not turn coefficient
+independence into algebraic independence, nonzero resultants,
+zero-dimensionality, or root extraction.  They do not determine a solving
+degree, cover shifted or inhomogeneous windows automatically, or apply to a
+different certificate rule.  Finally, neither the shifted enumeration nor
+the square-grade obstruction establishes useful relation rank, collection
+cost, or an end-to-end improvement over generic square-root discrete-log
+methods.
+
+\subsection{Frozen exact controls and their cost}
+
+The Rust \texttt{shifted-module-audit} fixes height two on the same
+three curve fixtures. Its target catalog is the union of every finite
+factor-base pair-sum abscissa and the original eight target abscissas,
+sorted by coordinate. A retained point supplies the target orientation;
+the signed base makes both orientations equivalent for the coordinate
+module. No target is dropped. Pair-generated targets are diagnostic
+positives, so this catalog is not a uniform-target relation-probability
+measurement. The solver itself receives only coordinates and the base.
+
+The field-101, field-509, and field-1009 catalogs contain 12, 8, and 32
+abscissas. All 52 complete strict-certificate lists are empty, including
+all 29 targets with nonempty coordinate truth. Thus this outcome proves
+absence of any strict polynomial in the stated shifted slice on these
+exact controls, rather than failure to find a short reduced-basis row.
+There is no finite pair or extracted relation in this height-two corpus.
+The field-509 empty admitted base is retained.
+
+The full pivot boxes contain \(3^4=81\), \(15^4=50625\), and
+\(31^4=923521\) tuples per target. The run visits 29958644 tuples;
+the report separates l1-pruned tuples from reconstructed code vectors.
+At most one million tuples and one hundred thousand pair tests are
+permitted per case. A partial enumeration cannot report a complete
+negative pair search. Source, executable, inverse certificates,
+build/pre-call/post-call manifests, and full output are retained.
+
+This exhaustive method is a diagnostic, not a fast relation finder.
+Its per-target traversal has exact size
+\(\bigl(2\lfloor(p-1)/H^6\rfloor+1\bigr)^4\). If
+\(H=p^{\beta+o(1)}\) with \(0\le\beta<1/6\), traversal alone costs
+\(p^{4-24\beta+o(1)}\) loop visits. At \(\beta=1/10\), this
+already has exponent \(8/5\), before field arithmetic, pair tests,
+root extraction, collection, or linear algebra. The enumeration's cost
+does not prove that another short-vector algorithm needs that much work.
+
+The independent power-module control uses the original eight targets
+on each field at stages one, two, and three: 72 cases. It constructs a
+unit triangular integer basis and every raw ideal-power generator.
+Descending integral reduction checks the declared coordinate divisibility;
+each scaled basis row is also checked to equal one raw generator exactly.
+These mutual containments certify the reported dimensions and invariant
+factors, without a saturation or regularity assumption. Every certificate
+verifies. Higher stages weaken the two-row necessary condition; that
+fact supplies no short polynomials or finite extraction.
+
+A separate field-101, height-one verifier pads the two existing
+nine-column polynomials by \(V_1V_2\). Their norms are 52 and 89,
+and their dehomogenized resultants are nonzero. Charged grid extraction
+verifies \(G+G=2G\). Their shared homogeneous padding factor is not
+misreported as a finite projective intersection. This is software/path
+coverage, not an exhaustive height-one search. All 62 updated crate
+tests and warnings-denied Clippy pass. Named work and storage counters
+remain partial ledgers, excluding hidden library and allocator costs.
+
 \begin{thebibliography}{9}
+\bibitem{eisenbud}
+D. Eisenbud, \emph{Commutative Algebra with a View Toward Algebraic Geometry},
+Springer, 1995.
+\bibitem{silverman}
+J. H. Silverman, \emph{The Arithmetic of Elliptic Curves},
+2nd ed., Springer, 2009.
 \bibitem{semaev}
 I. Semaev, \emph{Summation polynomials and the discrete logarithm problem on elliptic curves}, IACR ePrint 2004/031. \url{https://eprint.iacr.org/2004/031}
 \bibitem{shoup}

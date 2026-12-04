@@ -1,84 +1,80 @@
-# Resume: crypto @ codex/p192-quartic-stagewise-large-prime-20261130
+# Resume: factor-base sweep total-cost calibration
 
 ## Goal
 
-Generate and independently replay a new stage of actual divisor relations on
-the supplied P-192 plane quartic without extending the closed fixed-base or
-five-anchor conic schedules. Measure tangent-relation yield, promoted columns,
-rank, residual closures/nullity and complete functional cost after transport
-through the retained genus-3 correspondence.
+Complete the requested factor-base cost instrumentation and one frozen matched
+local prime-field diagnostic without promoting a relation-stage observation to
+a complete-DLP result.
 
 ## Lead / hypothesis
 
-The accepted conic run promoted 1,536 private quartic/P-192 columns at three
-columns per rank. A tangent at each promoted point has a double known
-intersection and degree-two residual, so a deterministic stagewise expansion
-can lower projected-column growth to at most two per independent row. The lead
-comes from Diem's staged large-prime construction (ePrint 2005/119) and
-`research/p192_quartic_conic_expansion_20261129/REPORT.md`. It is confirmed at
-bounded scope by at least 512 fully replayed rows, positive rank gain over 940
-and no more than two new projected columns per rank. It is killed for this
-scope by missing that gate or any arithmetic/replay mismatch.
+Instrument the remaining observed factor-base sweep costs, run the frozen
+matched local prime-field diagnostic, compare independent relation rank per
+total cold operational cost, and preserve complete-DLP promotion as null until
+a complete replay-verified cold solve exists.
 
 ## Spec
 
-Protocol:
-`research/p192_quartic_stagewise_tangent_20261130/PROTOCOL.md`.
-Deterministic manifest:
-`research/p192_quartic_stagewise_tangent_20261130/seed-manifest.json`.
-Published source base: `2e25a4371a` in merged PR #5812; control audit merged
-in PR #5816; ledger note merged in PR #5820; acceptance gate merged in PR
-#5823; capacity/result continuation PR #5830. Tracking PRs #5806 and #5809
-auto-merged earlier records. Frozen hashes are model `38df7f...540`,
-accepted base `2d774d...500`, backmap `72f2b7...129`, accepted conic result
-`d715ce...bb1`. Curve is OpenSSL `prime192v1`, subgroup order
-`6277101735386680763835789423176059013767194773182842284081`.
+- Branch: `codex/factor-base-sweep-total-cost-20261203`
+- Draft PR: #6699
+- Protocol: `research/factor_base_sweep_total_cost_20261203/protocol.json`
+- Narrative: `research/factor_base_sweep_total_cost_20261203/PROTOCOL.md`
+- Plan: `research/factor_base_sweep_total_cost_20261203/plan.json`
+- Canonical protocol checker: unavailable because the sibling repository's
+  skill and checker are encrypted in this workspace. The local diagnostic is
+  not represented as a validated protocol freeze.
+- Conductor: unavailable in this environment; scoped paths are recorded in the
+  PR and active queue.
+- Research KB: wrapper present, executable/catalog unavailable; four requested
+  searches and status check returned the same explicit blocker.
 
 ## State
 
-The literature review, protocol, assessment, deterministic manifest, native
-producer, separate GMP/OpenSSL checker and wrapper are committed. A subsequent
-static audit added the promised flex, coefficient-aware duplicate/odd,
-residual-root, source-ordinal and dependency-coefficient controls. Both workers
-compile under strict C++17 warning gates; wrapper syntax and JSON checks pass.
-The official checkpoint gate failed because this runtime has no AWS profile,
-checkpoint upload token or token file. The condition is linked to
-`problems/quotient-target-calibration-checkpoint-gate.md`. No scientific run
-has started and no tangent outcome has been observed. The
-EKS/AWS route is unavailable (no executor skill or `aws` binary), so the
-protocol selects the one-CPU local functional route and makes no performance
-claim. Conductor and research-KB are also unavailable and recorded in the log.
+Each trial records exclusive operational nanoseconds for target generation,
+independent truth census, system construction, F4 recursion/final filtering,
+witness processing and relation-matrix work. F4 root selection is exposed from
+the solver's existing exclusive span. Exact coordinate comparisons,
+verification group operations, root-evaluation field multiplications, F4 field
+multiplications and relation row operations remain separate native counters.
+
+The cold productive denominator is setup + positive control + training.
+Holdout cost is reported separately. Raw decomposition count and peak F4
+memory remain null. Symmetric cross-unit native pricing remains incomplete.
+The summary orders replayed arms by rank per cold operational nanosecond but
+marks every row ineligible for promotion; complete-DLP fields remain null.
+
+The exact source/protocol checkpoint is published on PR #6699. The checkpoint
+gate now parses every required resume section but cannot upload: this
+environment has no AWS profile `ecc-challenges-new`, no
+`CHECKPOINT_UPLOAD_TOKEN`, and no checkpoint token file. No scientific run was
+started and no result directory exists.
+
+## Checks completed before the run
+
+- `cargo test --release --bin factor-base-sweep`: 24 passed.
+- focused binary/prime CLI replay-and-resume integration test: passed.
+- Rust 1.98.0 locked release binary built locally.
 
 ## Next steps
 
-1. From `/workspace/crypto`, push this checkpoint with
-   `scripts/checkpoint.sh push` and require success.
-2. Run exactly once:
-   `research/p192_quartic_stagewise_tangent_20261130/run.sh research/p192_quartic_transfer_scale_20261128/evidence/replay-20261128-v4/relations/result.json research/p192_quartic_conic_expansion_20261129/evidence/replay-20261129-v2/result.json research/p192_quartic_stagewise_tangent_20261130/evidence/run-20261130-v1`.
-3. Inspect all exit/cost/stage/result/checker/replay files. If an invariant
-   fails, preserve the entire v1 directory and fix only the implementation;
-   never tune the schedule from the outcome.
-4. Update this checkpoint, commit accepted evidence, write RESULTS/REPORT,
-   render the required visual/PDF, run repository gates and update PR #5830 or
-   a continuation result PR if automation merged it.
+1. Format/check the current tree and run the focused suites after the native
+   summary change.
+2. Commit and publish this exact source and protocol to draft PR #6699.
+3. Restore one documented checkpoint upload route and rerun
+   `scripts/checkpoint.sh gate` against the published checkpoint.
+4. Only after that gate passes, execute `plan.json` once through
+   `tools/benchrec.py run`; run no unrecorded substitute.
+5. Independently replay the sealed candidate attempts, generate the run report,
+   quantitative visual and inspected PDF, and update the applicable benchmark
+   index. Do not populate complete-DLP promotion fields.
 
 ## Runs in flight
 
-none
+None. No scientific run has started.
 
 ## Stop and success conditions
 
-One deterministic run, one pinned CPU, 1 GiB per process, 600 seconds per
-build and 7,200 seconds per worker. Process all 1,536 sources and stop on the
-first invariant mismatch. Success at bounded relation-collection scope means
-at least 512 admitted rows, every KM/P-192/checker/replay gate passing, positive
-rank gain over 940 and new projected columns no greater than twice rank gain.
-Any other outcome is retained exactly; a null closure is not a universal
-negative result. No target recovery or rho claim is part of this gate.
-
-## Open questions
-
-Whether any tangent residual is reused, produces a one-large-prime row, or
-creates residual nullity is deliberately unresolved until the frozen run.
-Independent signature/PCC standing and scaling beyond the 1,536-source prefix
-remain separate obligations after a successful functional replay.
+Stop the diagnostic after the fixed plan completes or any declared candidate,
+memory, matrix or validity gate fires. No retries, seed changes or arm deletion.
+A result is invalid if the positive control, independent replay, plan hash,
+binary hash or cost reconciliation fails.

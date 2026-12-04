@@ -800,7 +800,13 @@ def harvest_native_standards(reg: Registry) -> None:
         return
     for row in json.loads(path.read_text())["curves"]:
         ident = dict(row, model_sha256=hashlib.sha256(row["model_json"].encode()).hexdigest())
-        entry = reg.add(ident, row["family"], row["params"], str(path.relative_to(REPO)), row["aliases"])
+        rel = str(path.relative_to(REPO))
+        entry = reg.add(ident, row["family"], row["params"], rel, row["aliases"])
+        # The standards registry is always a source, beyond the six-source
+        # cap: scripts/update_curve_standards.py appends it the same way, so
+        # the two generators agree on rows that research files already fill.
+        if rel not in entry["sources"]:
+            entry["sources"].append(rel)
         if entry["order"] != row["order"]:
             raise ValueError("native standards order conflicts with existing identity")
         entry["standards_provenance"] = row["standards_provenance"]
@@ -913,6 +919,43 @@ def harvest_native_quadratic_twists(reg: Registry) -> None:
             reg.represent(ident, rep["field"], rep["curve"], str(path.relative_to(REPO)))
 
 
+def harvest_extension_sources(reg: Registry, fatal: list[str]) -> None:
+    """Prime-extension curves in the registry's own reviewed sources
+    (docs/curves/sources/*.json): the `glsfp2:`/`subfieldfp3:` records
+    examples/curve_id_generated.rs writes into generated.json, and recovered
+    models. Each record lists its field's modulus from c_0 below the implicit
+    leading 1; an ICV1 it carries (computed in Rust) must equal this one."""
+    for path in tracked("docs/curves/sources/*.json"):
+        rel = str(path.relative_to(REPO))
+        doc = json.loads(path.read_text())
+        for o in doc.get("curves", []) if isinstance(doc, dict) else []:
+            field = o.get("field")
+            if not (isinstance(field, dict) and field.get("kind") == "prime_extension"):
+                continue
+            p, k = int(field["p"]), int(field["degree"])
+            mod = [int(x) for x in field["modulus"]]
+            a, b = [int(x) for x in o["a"]], [int(x) for x in o["b"]]
+            order = int(o.get("group_order", o.get("order")))
+            if len(mod) != k or len(a) != k or len(b) != k:
+                fatal.append(f"{rel}: {o.get('slug')}: field degree and coefficient lengths disagree")
+                continue
+            ident = cid.extension_id(p, k, mod, a, b, order)
+            check_rust(o, ident, rel, fatal)
+            if "slug" in o and o["slug"] != ident["slug"]:
+                fatal.append(f"{rel}: slug {o['slug']} differs from the reference {ident['slug']}")
+                continue
+            params = {"p": str(p), "k": k, "modulus": [str(x) for x in mod],
+                      "a": [str(x) for x in a], "b": [str(x) for x in b]}
+            if o.get("generator_call"):
+                params["generator_call"] = o["generator_call"]
+            reg.add(ident, "extension", params, rel, [])
+            g = o.get("generator")
+            rh = subgroup_of(o, order)
+            if isinstance(g, dict) and rh:
+                gx, gy = [int(x) for x in g["x"]], [int(x) for x in g["y"]]
+                reg.represent(ident, *extension_record(p, mod, a, b, *rh, (gx, gy)), rel)
+
+
 def build() -> tuple[dict, list[str], list[str]]:
     reg, problems, fatal = Registry(), [], []
     harvest_standards(reg)
@@ -927,6 +970,7 @@ def build() -> tuple[dict, list[str], list[str]]:
     harvest_native_quadratic_twists(reg)
     harvest_programme_extensions(reg)
     harvest_three_leads_extensions(reg)
+    harvest_extension_sources(reg, fatal)
     carry_forward(reg)
     apply_panel(reg, fatal)
     ambiguous = sorted(f"{reg.alias_text[k]!r} -> {len(v)} models"

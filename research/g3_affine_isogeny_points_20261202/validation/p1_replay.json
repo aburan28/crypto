@@ -1,0 +1,712 @@
+{
+  "schema": "p1-native-replay/v1",
+  "label": "[pcc:unverified]",
+  "study": "research/g3_affine_isogeny_points_20261202",
+  "claim": "P1: #C(F_47^k) = #X(F_47^k) = 41, 2267, 103469 (k=1..3); L-key (-7,53,-375); #J = 90523 prime; P_X = P_J",
+  "verdict": "REPRODUCED",
+  "validated_commit": "84f87b88d1680fcdd802cb4e92a515f1dacd43b8",
+  "artifacts_read_from": "git object store at validated_commit (git show <commit>:<path>), not the worktree",
+  "head_at_run": "57a7f09757db9318b66045d7fe0df0c7d4871d4a",
+  "tracked_changes_at_run": "",
+  "study_dir_status_at_run": "?? research/g3_affine_isogeny_points_20261202/validation/",
+  "study_dir_diff_validated_commit_to_head_at_run": " .../g3_affine_isogeny_points_20261202/README.md    |   9 +-\n .../g3_affine_isogeny_points_20261202/REPORT.md    |  62 ++\n .../g3_affine_isogeny_points_20261202/REPORT.typ   |  65 ++\n .../figures/make_figures.py                        | 136 +++\n .../figures/p1_point_counts.data.json              |  36 +\n .../figures/p1_point_counts.png                    | Bin 0 -> 131657 bytes\n .../figures/p1_point_counts.svg                    | 997 +++++++++++++++++++++\n .../figures/pipeline.png                           | Bin 0 -> 118422 bytes\n .../figures/pipeline.svg                           | 217 +++++\n 9 files changed, 1519 insertions(+), 3 deletions(-)",
+  "binding": {
+    "binary_path": "/home/user/crypto/research/g3_affine_isogeny_points_20261202/validation/p1-native-replay/target/release/p1-native-replay",
+    "binary_sha256": "6847576a559c5344876f0078bff3f8c83f9f6dfb5d676e1cd2d8c7a870ace69e",
+    "src_main_rs_sha256_embedded_at_compile": "7f0e2d46177a31db3fedd2076e2992b9586d077169768958cdd586fba208e50c",
+    "src_main_rs_sha256_on_disk_at_run": "7f0e2d46177a31db3fedd2076e2992b9586d077169768958cdd586fba208e50c",
+    "src_embedded_equals_disk": true,
+    "producer_verify_p47_json": {
+      "path": "research/g3_affine_isogeny_points_20261202/data/verify_p47.json",
+      "sha256": "b6f00b709b8a4536f48bad76487e15f42d1098f87be2cbc36f8c7f338cc7bcd7",
+      "worktree_copy_identical": true
+    },
+    "producer_run_p47_log": {
+      "path": "research/g3_affine_isogeny_points_20261202/reports/run_p47.log",
+      "sha256": "6c964d20415d979fadc7c324f0adad8c6e482dfc2f766e44a72f1bb090553727",
+      "worktree_copy_identical": true
+    },
+    "published_RESULTS_md": {
+      "path": "research/g3_affine_isogeny_20261123/RESULTS.md",
+      "sha256": "5a3cdb78641279a9c2f1d792b8a78a3fe2d9011b0757faeddabc1e50df745ed2",
+      "worktree_copy_identical": true
+    },
+    "producer_src_read": false
+  },
+  "environment": {
+    "rustc_vV": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: x86_64-unknown-linux-gnu\nrelease: 1.97.0\nLLVM version: 22.1.6",
+    "cargo_V": "cargo 1.97.0 (c980f4866 2026-06-30)",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "threads": 4,
+    "args": [
+      "./target/release/p1-native-replay",
+      "--repo",
+      "/home/user/crypto",
+      "--commit",
+      "84f87b88d1680fcdd802cb4e92a515f1dacd43b8",
+      "--out",
+      "/home/user/crypto/research/g3_affine_isogeny_points_20261202/validation/p1_replay.json"
+    ]
+  },
+  "inputs": {
+    "p": 47,
+    "f_text_from_RESULTS_md": "x^7 + 16x^6 + 38x^5 + 29x^4 + 5x^3 + 21x^2 + 20x + 33",
+    "f_low_to_high": [33, 20, 21, 5, 29, 38, 16, 1],
+    "X_text_from_RESULTS_md": "z^4 + 32 y z^3 + 21 y^2 z^2 + 10 y^3 z + 8 y^4 + 42 x z^3 + 24 x y z^2 + 22 x y^2 z + 25 x y^3 + 6 x^2 z^2 + 14 x^2 y z + 5 x^2 y^2 + 31 x^3 z + 41 x^3 y + 42 x^4",
+    "X_monomials_coef_degx_degy_degz": [
+      [1, 0, 0, 4],
+      [32, 0, 1, 3],
+      [21, 0, 2, 2],
+      [10, 0, 3, 1],
+      [8, 0, 4, 0],
+      [42, 1, 0, 3],
+      [24, 1, 1, 2],
+      [22, 1, 2, 1],
+      [25, 1, 3, 0],
+      [6, 2, 0, 2],
+      [14, 2, 1, 1],
+      [5, 2, 2, 0],
+      [31, 3, 0, 1],
+      [41, 3, 1, 0],
+      [42, 4, 0, 0]
+    ],
+    "f_equals_dispatch": true,
+    "X_equals_dispatch": true,
+    "f_squarefree_over_F47": true,
+    "X_smoothness": {
+      "argument": "every singular point of a plane quartic over F_p is F_{p^k}-rational for some k <= 4 (absolutely irreducible: <= 3 singular points; reducible: Frobenius orbits on component intersections have size <= 4; non-reduced: the multiple locus has F_p- or F_{p^2}-points); so no singular point in P^2(F_{p^k}) for k = 1..4 implies X smooth",
+      "search": "fibres of the projection from [1:0:0]; candidates = F_q-roots of gcd(h, h'); singular iff G = G_x = G_y = G_z = 0",
+      "per_k_flagged_fibres_candidate_roots_singular_points": [
+        {
+          "k": 1,
+          "flagged_fibres": 1,
+          "candidate_roots": 1,
+          "singular_points": 0
+        },
+        {
+          "k": 2,
+          "flagged_fibres": 3,
+          "candidate_roots": 3,
+          "singular_points": 0
+        },
+        {
+          "k": 3,
+          "flagged_fibres": 1,
+          "candidate_roots": 1,
+          "singular_points": 0
+        },
+        {
+          "k": 4,
+          "flagged_fibres": 3,
+          "candidate_roots": 3,
+          "singular_points": 0
+        }
+      ],
+      "positive_control": "X with the z^4, x z^3, y z^3 coefficients set to 0 (singular at [0:0:1])",
+      "positive_control_per_k": [
+        {
+          "k": 1,
+          "flagged_fibres": 3,
+          "candidate_roots": 4,
+          "singular_points": 1
+        },
+        {
+          "k": 2,
+          "flagged_fibres": 5,
+          "candidate_roots": 6,
+          "singular_points": 1
+        },
+        {
+          "k": 3,
+          "flagged_fibres": 3,
+          "candidate_roots": 4,
+          "singular_points": 1
+        }
+      ],
+      "smooth": true
+    }
+  },
+  "method": {
+    "field": "F_47[t]/(m), m lexicographically LAST monic irreducible; elements as discrete logs to a primitive element (Zech-log arithmetic); exp table checked bijective onto F_q^*",
+    "C_method_A": "square-count table sq[v] = #{y: y^2 = v} by squaring every y; N = 1 + sum_x sq[f(x)] (f(x) by Horner in Zech arithmetic)",
+    "C_method_B": "parity of log_g f(x); f(x) by packed-digit (SWAR) sums of exp-table terms, no Zech table",
+    "X_method_A": "projection from [1:0:0] (G(1,0,0) != 0): fibres over [y0:1], y0 in F_q, and [1:0]; distinct roots in x = deg gcd(h, x^q - x mod h)",
+    "X_method_B": "exhaustive: every affine (x, y), outer x inner y, packed-digit sums, no Zech table; plus [1:y:0] for all y and [0:1:0]",
+    "differs_from_producer": "producer (per dispatch): lexicographically FIRST irreducible with nonzero constant term; Euler criterion for C; x-fibres with deg gcd(G, y^q - y) plus z = 0 points for X"
+  },
+  "fields": [
+    {
+      "k": 1,
+      "q": 47,
+      "modulus_low_to_high_monic": "none (prime field F_47)",
+      "modulus_rule": "prime field",
+      "modulus_irreducible_bruteforce": true,
+      "generator_digits_low_to_high": [5],
+      "exp_table_bijective_onto_Fq_star": true,
+      "selftest_pairs": 20000,
+      "selftest_seed_splitmix64": 20261203,
+      "selftest_ok": true
+    },
+    {
+      "k": 2,
+      "q": 2209,
+      "modulus_low_to_high_monic": [46, 46, 1],
+      "modulus_rule": "lexicographically last monic irreducible (c_{k-1},...,c_0 as base-47 digits, largest first)",
+      "modulus_irreducible_bruteforce": true,
+      "generator_digits_low_to_high": [3, 1],
+      "exp_table_bijective_onto_Fq_star": true,
+      "selftest_pairs": 20000,
+      "selftest_seed_splitmix64": 20261204,
+      "selftest_ok": true
+    },
+    {
+      "k": 3,
+      "q": 103823,
+      "modulus_low_to_high_monic": [44, 46, 46, 1],
+      "modulus_rule": "lexicographically last monic irreducible (c_{k-1},...,c_0 as base-47 digits, largest first)",
+      "modulus_irreducible_bruteforce": true,
+      "generator_digits_low_to_high": [2, 1, 0],
+      "exp_table_bijective_onto_Fq_star": true,
+      "selftest_pairs": 20000,
+      "selftest_seed_splitmix64": 20261205,
+      "selftest_ok": true
+    },
+    {
+      "k": 4,
+      "q": 4879681,
+      "modulus_low_to_high_monic": [38, 46, 46, 46, 1],
+      "modulus_rule": "lexicographically last monic irreducible (c_{k-1},...,c_0 as base-47 digits, largest first)",
+      "modulus_irreducible_bruteforce": true,
+      "generator_digits_low_to_high": [0, 1, 0, 0],
+      "exp_table_bijective_onto_Fq_star": true,
+      "selftest_pairs": 20000,
+      "selftest_seed_splitmix64": 20261206,
+      "selftest_ok": true
+    }
+  ],
+  "C": {
+    "counts_method_A": {
+      "1": 41,
+      "2": 2267,
+      "3": 103469,
+      "4": 4881515
+    },
+    "counts_method_B": {
+      "1": 41,
+      "2": 2267,
+      "3": 103469,
+      "4": 4881515
+    },
+    "frobenius": {
+      "s_k": [7, -57, 355],
+      "e_1_2_3": [7, 53, 375],
+      "newton_e2_divisible_by_2": true,
+      "newton_e3_divisible_by_3": true,
+      "charpoly_T0_to_T6": [103823, -15463, 2491, -375, 53, -7, 1],
+      "lpoly_T0_to_T6": [1, -7, 53, -375, 2491, -15463, 103823],
+      "L_key_minus_e1_e2_minus_e3": [-7, 53, -375],
+      "J_order": 90523,
+      "J_smallest_factor_trial_division": 90523,
+      "J_prime": true,
+      "weil_s1_sq_le_36p": true,
+      "weil_sk_sq_le_36p^k_k123": [true, true, true],
+      "real_weil_poly_discriminant": 4469121,
+      "real_weil_K(v)=k(v+4p)_coeffs_high_to_low": [1, 339, 33138, 812911],
+      "all_eigenvalues_abs_sqrt_p_exact": true,
+      "s4_predicted": -1833,
+      "N4_predicted": 4881515
+    }
+  },
+  "X": {
+    "counts_method_A": {
+      "1": 41,
+      "2": 2267,
+      "3": 103469,
+      "4": 4881515
+    },
+    "counts_method_B": {
+      "1": 41,
+      "2": 2267,
+      "3": 103469,
+      "4": null
+    },
+    "parts_method_A": [
+      {
+        "k": 1,
+        "affine_z1": 41,
+        "fibre_1_0_z0": 0,
+        "point_1_0_0": 0
+      },
+      {
+        "k": 2,
+        "affine_z1": 2267,
+        "fibre_1_0_z0": 0,
+        "point_1_0_0": 0
+      },
+      {
+        "k": 3,
+        "affine_z1": 103469,
+        "fibre_1_0_z0": 0,
+        "point_1_0_0": 0
+      },
+      {
+        "k": 4,
+        "affine_z1": 4881511,
+        "fibre_1_0_z0": 4,
+        "point_1_0_0": 0
+      }
+    ],
+    "parts_method_B": [
+      {
+        "k": 1,
+        "affine_z1": 41,
+        "line_1_y_0": 0,
+        "point_0_1_0": 0
+      },
+      {
+        "k": 2,
+        "affine_z1": 2267,
+        "line_1_y_0": 0,
+        "point_0_1_0": 0
+      },
+      {
+        "k": 3,
+        "affine_z1": 103469,
+        "line_1_y_0": 0,
+        "point_0_1_0": 0
+      }
+    ],
+    "frobenius": {
+      "s_k": [7, -57, 355],
+      "e_1_2_3": [7, 53, 375],
+      "newton_e2_divisible_by_2": true,
+      "newton_e3_divisible_by_3": true,
+      "charpoly_T0_to_T6": [103823, -15463, 2491, -375, 53, -7, 1],
+      "lpoly_T0_to_T6": [1, -7, 53, -375, 2491, -15463, 103823],
+      "L_key_minus_e1_e2_minus_e3": [-7, 53, -375],
+      "J_order": 90523,
+      "J_smallest_factor_trial_division": 90523,
+      "J_prime": true,
+      "weil_s1_sq_le_36p": true,
+      "weil_sk_sq_le_36p^k_k123": [true, true, true],
+      "real_weil_poly_discriminant": 4469121,
+      "real_weil_K(v)=k(v+4p)_coeffs_high_to_low": [1, 339, 33138, 812911],
+      "all_eigenvalues_abs_sqrt_p_exact": true,
+      "s4_predicted": -1833,
+      "N4_predicted": 4881515
+    }
+  },
+  "P_X_equals_P_J": true,
+  "producer_record": {
+    "computed_C_counts": [41, 2267, 103469],
+    "computed_X_counts": [41, 2267, 103469],
+    "lab_X_counts": [41, 2267, 103469],
+    "lab_P_J": [103823, -15463, 2491, -375, 53, -7, 1],
+    "lab_J_order": 90523,
+    "computed_J_order": 90523,
+    "computed_J_order_prime": true,
+    "json_checks": {
+      "J_order_matches_lab": true,
+      "Lpoly_matches_P_J": true,
+      "X_order_equals_J": true,
+      "P_X_equals_P_J": true
+    },
+    "log_CHECKS_line": {
+      "J_order_matches_lab": true,
+      "Lpoly_matches_P_J": false,
+      "X_order_equals_J": true,
+      "P_X_equals_P_J": true
+    },
+    "json_vs_log_mismatched_keys": [
+      "Lpoly_matches_P_J"
+    ],
+    "json_wall_seconds": 285.63,
+    "log_wrote_line": "wrote data/verify_p47.json  (285.63s)"
+  },
+  "checks": [
+    {
+      "name": "inputs_f_RESULTS_md_equals_dispatch",
+      "ok": true,
+      "detail": "x^7 + 16x^6 + 38x^5 + 29x^4 + 5x^3 + 21x^2 + 20x + 33"
+    },
+    {
+      "name": "inputs_X_RESULTS_md_equals_dispatch",
+      "ok": true,
+      "detail": "z^4 + 32 y z^3 + 21 y^2 z^2 + 10 y^3 z + 8 y^4 + 42 x z^3 + 24 x y z^2 + 22 x y^2 z + 25 x y^3 + 6 x^2 z^2 + 14 x^2 y z + 5 x^2 y^2 + 31 x^3 z + 41 x^3 y + 42 x^4"
+    },
+    {
+      "name": "inputs_producer_lab_f_equals_dispatch",
+      "ok": true,
+      "detail": "[33, 20, 21, 5, 29, 38, 16, 1]"
+    },
+    {
+      "name": "inputs_producer_p_is_47",
+      "ok": true,
+      "detail": "47"
+    },
+    {
+      "name": "C_f_squarefree_over_F47",
+      "ok": true,
+      "detail": "gcd(f, f') = 1"
+    },
+    {
+      "name": "C_k1_methods_agree",
+      "ok": true,
+      "detail": "A=41 B=41"
+    },
+    {
+      "name": "C_k1_equals_claim",
+      "ok": true,
+      "detail": "41 vs 41"
+    },
+    {
+      "name": "C_k1_equals_producer_json",
+      "ok": true,
+      "detail": "41 vs 41"
+    },
+    {
+      "name": "X_k1_methods_agree",
+      "ok": true,
+      "detail": "A=41 B=Some(41)"
+    },
+    {
+      "name": "X_k1_equals_claim",
+      "ok": true,
+      "detail": "41 vs 41"
+    },
+    {
+      "name": "X_k1_equals_producer_json_computed",
+      "ok": true,
+      "detail": "41 vs 41"
+    },
+    {
+      "name": "X_k1_equals_producer_json_lab",
+      "ok": true,
+      "detail": "41 vs 41"
+    },
+    {
+      "name": "C_k2_methods_agree",
+      "ok": true,
+      "detail": "A=2267 B=2267"
+    },
+    {
+      "name": "C_k2_equals_claim",
+      "ok": true,
+      "detail": "2267 vs 2267"
+    },
+    {
+      "name": "C_k2_equals_producer_json",
+      "ok": true,
+      "detail": "2267 vs 2267"
+    },
+    {
+      "name": "X_k2_methods_agree",
+      "ok": true,
+      "detail": "A=2267 B=Some(2267)"
+    },
+    {
+      "name": "X_k2_equals_claim",
+      "ok": true,
+      "detail": "2267 vs 2267"
+    },
+    {
+      "name": "X_k2_equals_producer_json_computed",
+      "ok": true,
+      "detail": "2267 vs 2267"
+    },
+    {
+      "name": "X_k2_equals_producer_json_lab",
+      "ok": true,
+      "detail": "2267 vs 2267"
+    },
+    {
+      "name": "C_k3_methods_agree",
+      "ok": true,
+      "detail": "A=103469 B=103469"
+    },
+    {
+      "name": "C_k3_equals_claim",
+      "ok": true,
+      "detail": "103469 vs 103469"
+    },
+    {
+      "name": "C_k3_equals_producer_json",
+      "ok": true,
+      "detail": "103469 vs 103469"
+    },
+    {
+      "name": "X_k3_methods_agree",
+      "ok": true,
+      "detail": "A=103469 B=Some(103469)"
+    },
+    {
+      "name": "X_k3_equals_claim",
+      "ok": true,
+      "detail": "103469 vs 103469"
+    },
+    {
+      "name": "X_k3_equals_producer_json_computed",
+      "ok": true,
+      "detail": "103469 vs 103469"
+    },
+    {
+      "name": "X_k3_equals_producer_json_lab",
+      "ok": true,
+      "detail": "103469 vs 103469"
+    },
+    {
+      "name": "C_newton_integral",
+      "ok": true,
+      "detail": "e2 true e3 true"
+    },
+    {
+      "name": "C_L_key_equals_claim",
+      "ok": true,
+      "detail": "[-7, 53, -375]"
+    },
+    {
+      "name": "C_J_equals_90523",
+      "ok": true,
+      "detail": "90523"
+    },
+    {
+      "name": "C_J_prime_trial_division",
+      "ok": true,
+      "detail": "smallest factor 90523"
+    },
+    {
+      "name": "C_weil_s1",
+      "ok": true,
+      "detail": "s1^2 = 49 <= 36*47 = 1692"
+    },
+    {
+      "name": "X_newton_integral",
+      "ok": true,
+      "detail": "e2 true e3 true"
+    },
+    {
+      "name": "X_L_key_equals_claim",
+      "ok": true,
+      "detail": "[-7, 53, -375]"
+    },
+    {
+      "name": "X_J_equals_90523",
+      "ok": true,
+      "detail": "90523"
+    },
+    {
+      "name": "X_J_prime_trial_division",
+      "ok": true,
+      "detail": "smallest factor 90523"
+    },
+    {
+      "name": "X_weil_s1",
+      "ok": true,
+      "detail": "s1^2 = 49 <= 36*47 = 1692"
+    },
+    {
+      "name": "X_smooth_no_singular_point_over_F47^k_k1to4",
+      "ok": true,
+      "detail": "singular points per k: [0, 0, 0, 0] (k = 4 required; run without --no-k4)"
+    },
+    {
+      "name": "singular_search_positive_control_detects",
+      "ok": true,
+      "detail": "singular points found per k: [1, 1, 1]"
+    },
+    {
+      "name": "P_X_equals_P_J_replay",
+      "ok": true,
+      "detail": "[103823, -15463, 2491, -375, 53, -7, 1]"
+    },
+    {
+      "name": "P_J_equals_producer_lab_P_J",
+      "ok": true,
+      "detail": "[103823, -15463, 2491, -375, 53, -7, 1]"
+    },
+    {
+      "name": "J_equals_producer_lab_J",
+      "ok": true,
+      "detail": "90523"
+    },
+    {
+      "name": "J_equals_producer_computed_J",
+      "ok": true,
+      "detail": "90523 prime=true"
+    },
+    {
+      "name": "C_charpoly_equals_producer_computed",
+      "ok": true,
+      "detail": "s [7, -57, 355] e [7, 53, 375] order 90523 L [1, -7, 53, -375, 2491, -15463, 103823]"
+    },
+    {
+      "name": "X_charpoly_equals_producer_computed",
+      "ok": true,
+      "detail": "s [7, -57, 355] e [7, 53, 375] order 90523 L [1, -7, 53, -375, 2491, -15463, 103823]"
+    },
+    {
+      "name": "control_C_k1_count_changed",
+      "ok": true,
+      "detail": "36 (A) 36 (B) vs 41"
+    },
+    {
+      "name": "control_X_k1_count_changed",
+      "ok": true,
+      "detail": "51 (A) Some(51) (B) vs 41"
+    },
+    {
+      "name": "control_C_k2_count_changed",
+      "ok": true,
+      "detail": "2222 (A) 2222 (B) vs 2267"
+    },
+    {
+      "name": "control_X_k2_count_changed",
+      "ok": true,
+      "detail": "2237 (A) Some(2237) (B) vs 2267"
+    },
+    {
+      "name": "control_C_k3_count_changed",
+      "ok": true,
+      "detail": "103254 (A) 103254 (B) vs 103469"
+    },
+    {
+      "name": "control_X_k3_count_changed",
+      "ok": true,
+      "detail": "102780 (A) Some(102780) (B) vs 103469"
+    }
+  ],
+  "supplementary": {
+    "C_weil_sk_k123": [true, true, true],
+    "C_all_eigenvalues_abs_sqrt_p_exact": true,
+    "X_weil_sk_k123": [true, true, true],
+    "X_all_eigenvalues_abs_sqrt_p_exact": true,
+    "C_N4_counted_method_A": 4881515,
+    "C_N4_counted_method_B": 4881515,
+    "C_N4_predicted_from_L": 4881515,
+    "C_N4_match": true,
+    "X_N4_counted_method_A": 4881515,
+    "X_N4_predicted_from_L": 4881515,
+    "X_N4_match": true
+  },
+  "negative_controls": [
+    {
+      "name": "C_prime",
+      "perturbation": "f constant coefficient 33 -> 34",
+      "counts_method_A": {
+        "1": 36,
+        "2": 2222,
+        "3": 103254
+      },
+      "counts_method_B": {
+        "1": 36,
+        "2": 2222,
+        "3": 103254
+      },
+      "unperturbed_counts": {
+        "1": 41,
+        "2": 2267,
+        "3": 103469
+      },
+      "changed_k123": [true, true, true],
+      "formal_frobenius_from_counts": {
+        "s_k": [12, -12, 570],
+        "e_1_2_3": [12, 78, 550],
+        "newton_e2_divisible_by_2": true,
+        "newton_e3_divisible_by_3": true,
+        "charpoly_T0_to_T6": [103823, -26508, 3666, -550, 78, -12, 1],
+        "lpoly_T0_to_T6": [1, -12, 78, -550, 3666, -26508, 103823],
+        "L_key_minus_e1_e2_minus_e3": [-12, 78, -550],
+        "J_order": 80498,
+        "J_smallest_factor_trial_division": 2,
+        "J_prime": false,
+        "weil_s1_sq_le_36p": true,
+        "weil_sk_sq_le_36p^k_k123": [true, true, true],
+        "real_weil_poly_discriminant": 4412016,
+        "real_weil_K(v)=k(v+4p)_coeffs_high_to_low": [1, 294, 22353, 121816],
+        "all_eigenvalues_abs_sqrt_p_exact": true,
+        "s4_predicted": -288,
+        "N4_predicted": 4879970
+      },
+      "f_prime_squarefree_over_F47": true
+    },
+    {
+      "name": "X_prime",
+      "perturbation": "X coefficient of y^4 8 -> 9",
+      "counts_method_A": {
+        "1": 51,
+        "2": 2237,
+        "3": 102780
+      },
+      "counts_method_B": {
+        "1": 51,
+        "2": 2237,
+        "3": 102780
+      },
+      "unperturbed_counts": {
+        "1": 41,
+        "2": 2267,
+        "3": 103469
+      },
+      "changed_k123": [true, true, true],
+      "formal_frobenius_from_counts": {
+        "s_k": [-3, -27, 1044],
+        "e_1_2_3": [-3, 18, 303],
+        "newton_e2_divisible_by_2": true,
+        "newton_e3_divisible_by_3": true,
+        "charpoly_T0_to_T6": [103823, 6627, 846, -303, 18, 3, 1],
+        "lpoly_T0_to_T6": [1, 3, 18, -303, 846, 6627, 103823],
+        "L_key_minus_e1_e2_minus_e3": [3, 18, -303],
+        "J_order": 111015,
+        "J_smallest_factor_trial_division": 3,
+        "J_prime": false,
+        "weil_s1_sq_le_36p": true,
+        "weil_sk_sq_le_36p^k_k123": [true, true, true],
+        "real_weil_poly_discriminant": 2288304,
+        "real_weil_K(v)=k(v+4p)_coeffs_high_to_low": [1, 309, 28791, 793859],
+        "all_eigenvalues_abs_sqrt_p_exact": true,
+        "s4_predicted": -6939,
+        "N4_predicted": 4886621
+      }
+    }
+  ],
+  "timings_seconds": {
+    "k1": {
+      "field_build_s": 0.001,
+      "C_method_A_s": 0.000,
+      "C_method_B_s": 0.000,
+      "X_method_A_s": 0.001,
+      "X_method_B_s": 0.000,
+      "X_singular_search_s": 0.000,
+      "singular_search_positive_control_s": 0.000,
+      "controls_s": 0.000
+    },
+    "k2": {
+      "field_build_s": 0.001,
+      "C_method_A_s": 0.000,
+      "C_method_B_s": 0.000,
+      "X_method_A_s": 0.002,
+      "X_method_B_s": 0.006,
+      "X_singular_search_s": 0.000,
+      "singular_search_positive_control_s": 0.000,
+      "controls_s": 0.008
+    },
+    "k3": {
+      "field_build_s": 0.007,
+      "C_method_A_s": 0.009,
+      "C_method_B_s": 0.003,
+      "X_method_A_s": 0.128,
+      "X_method_B_s": 13.412,
+      "X_singular_search_s": 0.008,
+      "singular_search_positive_control_s": 0.007,
+      "controls_s": 13.369
+    },
+    "k4": {
+      "field_build_s": 1.152,
+      "C_method_A_s": 1.567,
+      "C_method_B_s": 0.462,
+      "X_method_A_s": 17.678,
+      "X_singular_search_s": 1.126
+    },
+    "total_run": 49.755
+  }
+}

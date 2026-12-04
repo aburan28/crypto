@@ -1,0 +1,47 @@
+== C1 calculator vs engine covered_points, C0 hits vs exact coverage
+C1: 40 / 40 arms match (covered_points and base_points)
+C0: hits 529, expected from exact coverage 489.9, ratio 1.080 [0.990, 1.176] -> PASS
+
+== H1 seed-level density null: tower coverage vs density-matched random (same t, c)
+t  n   Stouffer Z   mean(cov_tower/mean_rand)  outside central 95%
+5  40     -1.04      0.976                     0 / 40
+4  40     -0.01      0.991                     1 / 40
+3  40     -0.31      0.978                     2 / 40
+pooled n=120 Stouffer Z = -0.79 -> H0 (density only) SURVIVES at |Z| < 2.58
+
+== A/A: SEED_AA panel means scored against SEED_MAIN as if towers (one pseudo-tower per draw, first 40 draws per cell)
+t=5 A/A Stouffer Z = -0.99 (n=40) -> PASS
+t=4 A/A Stouffer Z = +0.04 (n=40) -> PASS
+t=3 A/A Stouffer Z = -0.59 (n=40) -> PASS
+
+== Positive control: planted torsion bias at matched c, one pseudo-tower per real tower
+planted frac=1.0 t=5 Stouffer Z = +112.91, mean cov ratio planted/random 3.98 -> DETECTED
+planted frac=1.0 t=4 Stouffer Z = +57.27, mean cov ratio planted/random 4.02 -> DETECTED
+planted frac=1.0 t=3 Stouffer Z = +35.51, mean cov ratio planted/random 4.02 -> DETECTED
+planted frac=0.5 t=5 Stouffer Z = +27.98, mean cov ratio planted/random 1.80 -> DETECTED
+planted frac=0.5 t=4 Stouffer Z = +13.55, mean cov ratio planted/random 1.92 -> DETECTED
+planted frac=0.5 t=3 Stouffer Z = +11.58, mean cov ratio planted/random 1.86 -> DETECTED
+
+== H2 screen reproduction: observed engine hits vs density-matched expectation
+t G  group  hits  exp_rand  95%%int(exp)    exp_tower_exact  rand-pred ratio top/bottom vs observed
+5 3  top     146    132.5  inside     127.1
+5 3  bottom   51     51.1  inside      51.8
+      top/bottom observed 2.86, density-matched predicted 2.59, tower-exact 2.45
+4 3  top     111    100.1  inside     100.6
+4 3  bottom   18     15.7  inside      16.8
+      top/bottom observed 6.17, density-matched predicted 6.39, tower-exact 6.00
+4 2  top     111    100.1  inside     100.6
+4 2  bottom   18     15.7  inside      16.8
+      top/bottom observed 6.17, density-matched predicted 6.39, tower-exact 6.00
+3 2  top      64     72.0  inside      61.0
+3 2  bottom   10      7.5  inside      15.2
+      top/bottom observed 6.40, density-matched predicted 9.64, tower-exact 4.00
+H2: 8 / 8 group cells have observed hits consistent with density-matched expectation
+
+== Charged expected hits per 1e9 operations (t=5 G=3 top/bottom/unscreened; screen ops charged at weight w)
+w=0.0 top    tower 4.488   density-matched random 4.678  per 1e9
+w=0.0 bottom tower 1.830   density-matched random 1.804  per 1e9
+w=0.1 top    tower 4.488   density-matched random 4.678  per 1e9
+w=0.1 bottom tower 1.830   density-matched random 1.804  per 1e9
+w=1.0 top    tower 4.488   density-matched random 4.678  per 1e9
+w=1.0 bottom tower 1.830   density-matched random 1.804  per 1e9
