@@ -1,0 +1,14 @@
+{
+  "action": "the remote branch was deleted on merge but refs/remotes/origin/<branch> survived; in a shallow clone the main tip has no local parents, so <stale ref>..HEAD counts 1; check git rev-list --count HEAD --not --remotes and git ls-remote, then git update-ref -d the stale ref instead of pushing",
+  "created": "2026-12-02T17:41:12Z",
+  "evidence": [
+    "crypto PR #6567 (session 2026-12-02, research/g3_affine_isogeny_points_20261202)"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "*"
+  ],
+  "trigger": "a stop hook reports an unpushed commit on a branch whose PR merged, in a shallow clone",
+  "why": ""
+}

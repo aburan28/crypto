@@ -1477,7 +1477,6 @@ Recorded again at the freeze. At the freeze the first four lines go into the pre
 hashes are recorded here, and no script checks them.
 
 | file | SHA-256 |
-|:--|:--|
 | `common.sh` | `e6b716a5f862d5c9056e295b7ba057bc152855c8198edb27964113d21de79e23` |
 | `run.sh` | `5476bca055eadbe8c1b98baf3316c2c8967c86d561d27bde5bc926ff9ca02bbb` |
 | `fetch.sh` | `3027d1bb25bd19d0686aed8b1fe4caaefc51a948d86d419f5149af72f41391d5` |
@@ -1489,3 +1488,120 @@ hashes are recorded here, and no script checks them.
 | `rp_pinned.sh` | `b4b6019934e02ffa32043e2e6b9aee4eb4dcc53b42442b2e01d1b30ccf536c5d` (= main's `runpod/rp.sh` at `d2a16c723d`) |
 | `server_pinned.py` | `f56fd08e01318512713f8ee392d8539fb94dc969444d45234179789930d86550` (= `runpod/server.py` at `d2a16c723d`) |
 | retired: `make_requests_m112.sh`, `requests_m112/pfd-x-t14-k0-c7-m112.json` | `dd75c92a7d86ba0927886c0926f2b25f59fd4645cd22a8a7a9713af4b62ddd8d`, `44e009f18d19a9c61e5a281e0c2a6a219c4f3cc3252ca63bff71049fdef4c7f9` |
+
+## Amendment 33 (2026-11-18; relaunch of the Amendment 31 batch, attempt 2, on REST v2; before any row of these jobs)
+
+Every number is `[pcc:unverified]`.
+
+- **Owner decision (2026-11-18, session 01TCbLH6osebpnEbutNogBzD).** The owner said "resume". Asked which relaunch to run, with
+  the overrun stated, the owner chose **"Full batch"**: both routes of Amendment 31, all 8 jobs. The study ceiling rises from
+  US$500 to **about US$690** (Amendment 20 amended). This answer is also the per-batch balance confirmation (decision 18,
+  Amendment 29).
+- **Jobs, stages, hosts, limits, readings and the validation gate.** Exactly as in Amendment 31, with the job names suffixed
+  `-v2`. The client is `rp.sh` on REST v2 (Amendment 32), flavor `cpu5m` (8 GB per vCPU; US$2.08/h at 32 vCPU, US$1.04/h at
+  16 vCPU).
+- **Pod lifetime (new; the Amendment 32 overrun).** A pod is billed until it is deleted, so:
+  - `rp.sh reap ID OUTDIR DEADLINE` fetches the results, checks them against the pod's manifest, and deletes the pod once its
+    job is done, or once the deadline passes, whatever the job's state. Deadline: launch + job limit + 30 min.
+  - The session runs the reaper every 15 minutes. Scheduled check-ins, which survive a session restart, also run it hourly and
+    at each deadline.
+- **Spend.** Job guards: 2 × US$51.65 (F) + 2 × US$49.92 (C decisive) + 4 × US$4.16 (C validation) = US$219.8 worst case,
+  plus at most 30 min of reap lag per pod. With about US$466 already spent, that is about US$690 worst case.
+- No hypothesis, §6 rule, seed or draw changes.
+
+## Amendment 34 (2026-11-19; the `t = 13` validation cells with a longer job limit; before any row of the reruns)
+
+
+- **State.**
+  - Validation `t = 12`, both draws: the closure gives `d_F = 6`, uncensored, `grid_zeros = 0` (2.3 h each).
+  - Validation `t = 13`, draw 0: stopped by the 14,400 s job limit with no row (the pilot writes on completion only). Censored,
+    so its gate cell is undecided (Amendment 31). Draw 1 runs to the same limit at 01:28Z.
+  - Route F `t = 14`, draw 0: aborted with an allocation failure at degree 6 on the 256 GB pod. Censored: `d_F ≥ 7` stands.
+- **Owner instruction (2026-11-19, ~00:40Z).** The `t = 13` reruns were offered with a 12 h limit at about US$11–13 each. The
+  owner said "resume".
+- **Change.** Jobs `pfd-m2c-t13-k{0,1}-rp-v3`: stage `m2c:13:K:7:13958643712:4000000:86400`, unchanged. Same 16 vCPU / 128 GB
+  pods, same binaries and hashes. Job limit 43,200 s, cap US$40; reaped at the limit + 30 min (Amendment 33).
+  - Draw 1 is rerun only if its current job is also censored.
+- **Spend.** At most 2 × US$13.5, within the US$690 ceiling (Amendment 33).
+- Gate, readings, seeds and draws are unchanged.
+
+## Amendment 35 (2026-11-19; record of the Amendment 33–34 batch outcome; no job launched)
+
+Every number is `[pcc:unverified]`. Spend comes from `GET /v2/billing/pods?podId=…`.
+
+- **Rows obtained.**
+  - Validation `t = 12`, draws 0 and 1: `d_F = 6`, uncensored (Amendment 34).
+  - Route F `t = 14`, draw 0: aborted on an allocation failure at degree 6. Draw 1: stopped `oversize` (`--max-nnz`) at
+    degree 7, step 35, with 41.2·10⁹ nonzeros. Both are censored, so `d_F ≥ 7` stands. Route F cannot decide `t = 14` on
+    256 GB hosts.
+  - Validation `t = 13`, the first attempts: both censored by the 14,400 s limit.
+- **Lost.** All four remaining pods disappeared at about 07:45Z on 2026-11-19. RunPod returns 404 for them, and every other
+  running pod on the account went at the same time. No rows exist from:
+  - the `t = 14` closures `0pj4vejkpzvoec` and `b0n2ty4prxtg6o`, after about 9.3 h of their 24 h limit;
+  - the `t = 13` reruns `zvab5ld49rak17` and `4zsd29k4seqw47`, after about 7 h and 6.2 h.
+  - The closure writes a row only on completion, so nothing partial was fetchable. The cause is not visible through the API.
+    An account-level stop, such as the balance being exhausted, matches the simultaneous loss.
+- **Spend of the Amendment 33–34 pods.** US$82.85 in total; the four lost pods account for US$46.33. The study total is about
+  US$549 of the US$690 ceiling.
+- **State of the question.** At `m = 2`, `t = 14`: `d_F ≥ 7`, unchanged. The validation gate is 2 of 4 pass and 2 undecided.
+  No relaunch without the owner's balance confirmation (decision 18).
+
+## Amendment 36 (2026-12-02; the degree of regularity and the syzygy-based first fall degree on the same systems; before any row)
+
+Every number is `[pcc:unverified]`.
+
+- **Owner instruction (2026-12-02, session 01TCbLH6osebpnEbutNogBzD).** The owner asked whether the degree of regularity was
+  shown to equal the first fall degree for these systems, and then said "Yes to all" to measuring:
+  - `D_reg` on the study's own presentation;
+  - the syzygy-based first fall degree that §2 excluded.
+- **Prior state (sources checked).**
+  - `research/notes/index-calculus/RESEARCH_PKM_TOWER_ORACLE.md` §3.4 derives that the *raw* presentation is degenerate at
+    infinity: its top parts lie in `(y²)` and `d_reg = N + 1`.
+  - `research/ic_next10_20261014/03-pkm-degree/README.md` §2.4 measured that at `m = 2, N = 12` (`d_reg = 13`). It also
+    found that `m = 3` is positive-dimensional at infinity, with no `d_reg`.
+  - Neither measured the *reduced* (normal-form) presentation that §2 uses for `ffd` and `d_F`. No syzygy-based first fall
+    degree was ever computed.
+- **Instrument: `pkm_tower_pilot --engine dreg`.** It reads the same systems from the same seeds as `--engine hky`.
+  - It takes the top-degree forms `h_i` of the normal-form generators in the graded ring
+    `R^top = F_p[y, u] / (y_j² − a_j·y_j·y_next)`. These are the degree-2 parts of the tower rules. Their leading monomials
+    are coprime, so `R^top` keeps the square-free basis.
+  - **`HF(d)` and `D_reg`.** `HF(d) = #mon_d − dim (h)_d`, from the HKY closure of the homogeneous `h_i` (§3's engine).
+    `D_reg` is the least `d ≥ 1` with `HF(d) = 0`, absent if none exists up to `--hky-cmax` or the closure limits.
+  - **Syzygy-based first fall degree.** For each `d` it computes `dim Syz_d = Σ_i #mon_{d−d_i} − rank M_d`, against the
+    rank of the trivial syzygies, counted two ways:
+    - (K) the Koszul syzygies `u·(h_j e_i − h_i e_j)`;
+    - (K+) (K) together with `u·h_i e_i` for every `h_i` with `h_i² = 0` in `R^top`, the analogue of the field-equation
+      syzygies.
+
+    `ffd_syz^K` and `ffd_syz^{K+}` are the least `d` with `dim Syz_d > rank`. This is the Hodges–Petit–Schlather and
+    Caminata–Gorla first fall degree, read in `R^top`.
+  - **Checks before any row.** `rank(K) ≤ dim Syz_d` on every cell, since trivial syzygies are syzygies. On the towers alone
+    (no generators), `HF` equals the square-free count. Any failure stops this amendment.
+- **Cells.** Prime `P1`, seed as §5, two random targets.
+  - Kummer `m = 2`, `t = 2…12`.
+  - Kummer `m = 3`, `t = 2…5`; `m = 4`, `t = 2…4`; `m = 5`, `t = 2…3`; `m = 6`, `t = 2`.
+  - Isogeny `m = 2`, `t = 2…10`.
+  - Limits: `--hky-cmax 14`, `--dreg-syz-max 8`, `max_cols 2·10⁶`, budget 1800 s per closure. They run locally, with no
+    paid compute. A censored value is reported as a bound, never dropped.
+- **Hypotheses (fixed now).**
+  - **H-REG.** On each ladder, `D_reg` against the recorded medians of `ffd`, `d_F` and `D`:
+    - reads **"D_reg = ffd"** if equal on every completed cell;
+    - reads **"D_reg = d_F"** if equal to `d_F` on every completed cell;
+    - reads **"neither"** otherwise;
+    - reads **"no D_reg"** where `HF` does not reach 0 and is non-decreasing over its last three degrees (positive-dimensional
+      at infinity).
+  - **H-SYZ.** The fraction of draws with `ffd_syz^K = ffd` (operational), and the same for K+. No pass or fail.
+  - **The owner's question.** It is answered **"D_reg = first fall degree"** only if `D_reg = ffd_syz^K` on every completed
+    cell of a ladder, and **"not equal"** otherwise, per ladder.
+- **Predictions (before data, from §3.4).** `D_reg` far above `ffd` at `m = 2`, growing with `N`. No `D_reg` at `m ≥ 3`.
+- No seed, draw, hypothesis or earlier rule changes.
+
+## Amendment 37 (2026-12-02; correction to Amendment 36's isogeny cells; before any isogeny row past `t = 2`)
+
+- Amendment 36 put the isogeny ladder at `P1`. The study runs its isogeny arm at `P0 = 786433` (Amendment 1, `run.sh`). At
+  `P1`, the pilot's tower construction does not return for the isogeny `t = 3` cell: it ran more than 25 min at 6 MB, and
+  `--engine hky` on the same cell hangs the same way.
+- **Correction.** The isogeny `m = 2` ladder runs at `P0`, `t = 2…8`, the largest `t` with `λ < 0.1` (Amendment 1). All
+  other settings are as Amendment 36.
+- **The two isogeny `t = 2` rows already produced at `P1`.** They are reported in their own block and enter no rule.
+- The Kummer ladders stay at `P1`.

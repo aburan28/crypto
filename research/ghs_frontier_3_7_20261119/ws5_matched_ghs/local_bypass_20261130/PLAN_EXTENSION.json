@@ -1,0 +1,39 @@
+{
+  "schema": "ghs.local-bypass.plan-extension/v1",
+  "frozen_before_extension_outcomes": true,
+  "parent": "PLAN.json",
+  "reason": "The first local progression completed, so extend the low split to the frozen protocol repetition count and diagnostic arms without changing any observed-arm selection.",
+  "admission": {
+    "evidence_level": "L0-diagnostic-only",
+    "leaderboard_eligible": false,
+    "can_replace_required_L2": false
+  },
+  "primary_extension": {
+    "q": [4051, 8191, 16363, 32719, 65479, 131071, 262111],
+    "seeds": [1, 2, 3],
+    "target_indices": [1, 2, 3, 4],
+    "target_policy": "ic-repeat",
+    "arm": "strong-b8-mul5-walker-table",
+    "resulting_repetitions_per_seed": 5,
+    "per_cell_timeout_seconds": 2400
+  },
+  "diagnostic_extension": {
+    "q": [4051, 65479, 262111],
+    "seeds": [1, 2, 3],
+    "target_indices": [0],
+    "target_policy": "ic-repeat",
+    "arms": [
+      "old-neg",
+      "strong-b4-mul5-walker-table",
+      "strong-b16-mul5-walker-table"
+    ],
+    "per_cell_timeout_seconds": 2400
+  },
+  "replay": {
+    "q": 4051,
+    "seed": 1,
+    "target_index": 0,
+    "arm": "strong-b8-mul5-walker-table",
+    "comparison": "all non-timing JSON fields must match the original primary record byte-for-byte after canonical sorting"
+  }
+}

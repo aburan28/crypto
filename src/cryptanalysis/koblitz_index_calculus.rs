@@ -153,7 +153,9 @@ use crate::cryptanalysis::fx_hash::{FxMap, FxSet};
 use crate::cryptanalysis::group_op_count;
 use crate::cryptanalysis::ic_boundary::MixHasher;
 use crate::cryptanalysis::ic_measurement::{self as measurement, Phase};
-use crate::cryptanalysis::koblitz_fast::{BatchScratch, FastCurve, FastPoint, FrobeniusCanon};
+use crate::cryptanalysis::koblitz_fast::{
+    BatchScratch, FastCurve, FastPoint, FrobeniusCanon, FrobeniusPowers,
+};
 use crate::cryptanalysis::koblitz_fast_arith::{pack_fast, FastPoint as ArithFastPoint};
 use crate::cryptanalysis::koblitz_fast_arith::{FastBinaryCurve, FastBinaryCurve128, FastPoint128};
 use crate::cryptanalysis::koblitz_groebner::{
@@ -445,13 +447,8 @@ fn poly_mulmod(a: u64, b: u64, f: u64) -> u64 {
 }
 
 /// `gcd(a, b)` in `F_2[x]`, monic by construction (F_2 has one unit).
-fn poly_gcd(mut a: u64, mut b: u64) -> u64 {
-    while b != 0 {
-        let r = poly_rem(a, b);
-        a = b;
-        b = r;
-    }
-    a
+fn poly_gcd(a: u64, b: u64) -> u64 {
+    crate::gcd::gf2::gcd_word(a, b)
 }
 
 /// `x^(2^k) mod f` by repeated squaring of the residue.
@@ -510,13 +507,12 @@ fn poly_mulmod_wide(a: u128, b: u128, f: u128) -> u128 {
     poly_rem_wide(acc, f)
 }
 
-fn poly_gcd_wide(mut a: u128, mut b: u128) -> u128 {
-    while b != 0 {
-        let r = poly_rem_wide(a, b);
-        a = b;
-        b = r;
-    }
-    a
+fn poly_gcd_wide(a: u128, b: u128) -> u128 {
+    // Shared bit-packed GF(2)[x] gcd on the two 64-bit words.
+    let g = crate::gcd::gf2::gcd(&[a as u64, (a >> 64) as u64], &[b as u64, (b >> 64) as u64]);
+    g.iter()
+        .enumerate()
+        .fold(0u128, |acc, (i, &w)| acc | (w as u128) << (64 * i))
 }
 
 fn poly_x_pow_2k_wide(k: u32, f: u128) -> u128 {
@@ -5432,10 +5428,12 @@ impl ProbeBudget {
     ) -> Self {
         let points = points as u128;
         let summands_scanned = if scans_summands {
-            let window = collection_window
-                .map(u128::from)
-                .unwrap_or(points)
-                .min(points);
+            // Match RelationCollector: None on the m=3 pair-table path
+            // defaults to ⌈|F|/3⌉; an explicit window ≥ |F| is the full scan.
+            let window = match collection_window {
+                Some(w) => u128::from(w).min(points),
+                None => default_m3_window(points as usize) as u128,
+            };
             (unit_trials as u128)
                 .saturating_mul(units as u128)
                 .saturating_mul(window)
@@ -5732,13 +5730,14 @@ impl PairSumTable {
     /// a degree measurable.
     ///
     /// Across widths at fixed degree the same ratio moves a great deal:
-    /// `1.33` at 3,904 points, `1.17` at 12,688, and `0.96` at 15,264,
-    /// because the compact table leaves cache while the folded one never
-    /// does.  The constants below give `1.17`, which is right at the
-    /// width they were taken at and wrong in both directions away from
-    /// it.  A width term is what this model is missing; a degree term is
-    /// not.  `docs/ic/runs/koblitz-phase-prices-20260921.json` records
-    /// both sweeps.
+    /// `1.33` at 3,904 points, `1.17` at 12,688, and `1.12` at 18,544
+    /// (`measured_ratio_by_width_at_n61` in
+    /// `docs/ic/runs/koblitz-phase-prices-20260921.json`), because the
+    /// compact table leaves cache while the folded one never does.  The
+    /// constants below give `1.17` at the calibration width;
+    /// [`Self::folded_over_compact_scan_ratio`] scales the folded probe
+    /// costs with `|F|`.  A degree term is measured unnecessary (flat
+    /// once saturated degrees are excluded).
     ///
     /// The model reproduces the cheapest of the two tiers at all four
     /// widths measured end to end; outside that range it is an
@@ -5748,6 +5747,33 @@ impl PairSumTable {
         stored as f64
             + scan * probes.summands_scanned as f64
             + blocked * probes.descent_probes as f64
+    }
+
+    /// Folded-to-compact scan-cost ratio at this base width.
+    ///
+    /// Knots are `part_2_degree_calibration.measured_ratio_by_width_at_n61`
+    /// in `docs/ic/runs/koblitz-phase-prices-20260921.json`.  Linear in
+    /// `|F|` between knots; flat outside the measured span.
+    fn folded_over_compact_scan_ratio(points: usize) -> f64 {
+        const KNOTS: &[(usize, f64)] = &[
+            (3_904, 1.33),
+            (6_832, 1.17),
+            (9_760, 1.19),
+            (12_688, 1.17),
+            (18_544, 1.12),
+        ];
+        if points <= KNOTS[0].0 {
+            return KNOTS[0].1;
+        }
+        for pair in KNOTS.windows(2) {
+            let (p0, r0) = pair[0];
+            let (p1, r1) = pair[1];
+            if points <= p1 {
+                let t = (points - p0) as f64 / (p1 - p0) as f64;
+                return r0 + t * (r1 - r0);
+            }
+        }
+        KNOTS[KNOTS.len() - 1].1
     }
 
     /// Whether the fold is the cheaper of the two representations worth
@@ -5760,11 +5786,15 @@ impl PairSumTable {
     /// stays reachable by name for a caller that needs [`Self::lookup`]
     /// to return summands.
     pub fn fold_is_cheaper(points: usize, degree: u32, orbits: usize, probes: ProbeBudget) -> bool {
-        // adds per summand scanned / per descent probe, measured
+        // adds per summand scanned / per descent probe, measured at the
+        // calibration width (~12,688 points) where the folded/compact
+        // scan ratio is 1.17.
         const COMPACT_SCAN: f64 = 2.145;
         const COMPACT_BLOCKED: f64 = 0.955;
-        const FOLDED_SCAN: f64 = 2.51;
-        const FOLDED_BLOCKED: f64 = 1.42;
+        const FOLDED_SCAN_AT_REF: f64 = 2.51;
+        const FOLDED_BLOCKED_AT_REF: f64 = 1.42;
+        const REF_RATIO: f64 = 1.17;
+        let scale = Self::folded_over_compact_scan_ratio(points) / REF_RATIO;
         let compact = Self::expected_adds(
             Self::pair_count(points),
             COMPACT_SCAN,
@@ -5773,14 +5803,14 @@ impl PairSumTable {
         );
         let folded = Self::expected_adds(
             Self::folded_pair_count(orbits, points),
-            FOLDED_SCAN,
-            FOLDED_BLOCKED,
+            FOLDED_SCAN_AT_REF * scale,
+            FOLDED_BLOCKED_AT_REF * scale,
             probes,
         );
         // Deliberately unused: measured flat in `n` over 41 to 61 once
         // saturated degrees are excluded (see above).  Kept in the
-        // signature because the width term this model needs will want
-        // the field size beside it.
+        // signature so callers that already pass the degree need no
+        // churn; the width term reads `points` instead.
         let _ = degree;
         folded < compact
     }
@@ -5945,6 +5975,11 @@ impl PairSumTable {
         let filter_bits = filter_bits_for(entries.len());
         let present_mask = (1u64 << filter_bits) - 1;
         let mut present = vec![0u64; (1usize << filter_bits) / 64];
+        // Same advice the folded builder takes: large filters are probed
+        // randomly, so transparent huge pages cut TLB misses without
+        // changing any bit or counted answer (`KIC_HUGE_PAGES=0` skips).
+        advise_huge_pages(&bucket_start);
+        advise_huge_pages(&present);
         for &(key, _, _) in &entries {
             let (word, bits) = filter_slot(pair_filter_hash(key), present_mask, FILTER_EXTRA);
             present[word] |= bits;
@@ -6013,45 +6048,62 @@ impl PairSumTable {
         let negated: Vec<FastPoint> = points.iter().map(|&p| curve.neg(p)).collect();
         let (negated_x, negated_y) = coordinate_slices(&negated);
 
-        // A counting sort in two passes over the pairs, both parallel.
-        // The bucket of a key is known before any key is compared, so
-        // nothing is sorted: counting the buckets and scattering into
-        // them puts every rest in its run, and a run is short enough to
-        // scan.  The pair sums are recomputed rather than held between
-        // the passes — holding them would cost the eight bytes a pair
-        // that this representation exists to avoid.
+        // Counting sort in two logical passes, but the packed keys are
+        // cached from the first so the second never repeats the
+        // `|F|(|F|+1)/2` Montgomery-batched additions.  Eight temporary
+        // bytes a pair is half the rest+filter footprint and is dropped
+        // before the table is returned; the witnessed builder already
+        // paid this cost and measured that the add pass dominates.
+        let mut row_start = Vec::with_capacity(n_points + 1);
+        row_start.push(0usize);
+        for i in 0..n_points {
+            row_start.push(row_start[i] + n_points - i);
+        }
+        let total = *row_start.last()?;
+        if total as u128 != pairs {
+            return None;
+        }
+        let mut cached_keys = vec![0u64; total];
+        let cache_slots = cached_keys.as_mut_ptr() as usize;
         let counts: Vec<AtomicU32> = (0..buckets + 1).map(|_| AtomicU32::new(0)).collect();
-        let each_row = |i: usize, f: &mut dyn FnMut(u64)| {
+        (0..n_points).into_par_iter().for_each(|i| {
             let mut sums = Vec::with_capacity(n_points - i);
             let mut scratch = BatchScratch::default();
             curve.add_many(points[i], &points[i..], &mut sums, &mut scratch);
-            for sum in &sums {
-                f(sum.pack());
-            }
-        };
-        (0..n_points).into_par_iter().for_each(|i| {
-            each_row(i, &mut |key| {
+            for (offset, sum) in sums.into_iter().enumerate() {
+                let key = sum.pack();
+                // SAFETY: each row owns the disjoint range measured in
+                // `row_start`, with exactly one slot per returned sum.
+                unsafe {
+                    *(cache_slots as *mut u64).add(row_start[i] + offset) = key;
+                }
                 counts[(key >> bucket_shift) as usize + 1].fetch_add(1, Ordering::Relaxed);
-            });
+            }
         });
         let mut bucket_start: Vec<u32> = counts.iter().map(|c| c.load(Ordering::Relaxed)).collect();
+        drop(counts);
         for b in 0..buckets {
             bucket_start[b + 1] += bucket_start[b];
         }
-        let total = bucket_start[buckets] as usize;
+        if bucket_start[buckets] as usize != total {
+            return None;
+        }
         let cursor: Vec<AtomicU32> = bucket_start.iter().map(|&c| AtomicU32::new(c)).collect();
         let mut rests = vec![0u32; total];
         let filter_bits = filter_bits_for(total);
         let present_mask = (1u64 << filter_bits) - 1;
         let words = (1usize << filter_bits) / 64;
+        // Advise before the scatter faults pages in: rests (and the
+        // folded path's filter) are the randomly probed arrays on the
+        // m=3 path (`KIC_HUGE_PAGES=0` skips).
+        advise_huge_pages(&bucket_start);
+        advise_huge_pages(&rests);
         let present_atomic: Vec<AtomicU64> = (0..words).map(|_| AtomicU64::new(0)).collect();
         // Each pair claims its slot with one atomic increment, and no
         // two pairs claim the same one, so the writes never overlap.
-        // The presence filter is set in the same pass: both want only
-        // the key, and a pass costs `|F|²/2` point additions.
         let slots = rests.as_mut_ptr() as usize;
         (0..n_points).into_par_iter().for_each(|i| {
-            each_row(i, &mut |key| {
+            for &key in &cached_keys[row_start[i]..row_start[i + 1]] {
                 let bucket = (key >> bucket_shift) as usize;
                 let slot = cursor[bucket].fetch_add(1, Ordering::Relaxed) as usize;
                 // SAFETY: `slot` is this pair's own index, handed out
@@ -6062,8 +6114,9 @@ impl PairSumTable {
                 }
                 let (word, bits) = filter_slot(pair_filter_hash(key), present_mask, FILTER_EXTRA);
                 present_atomic[word].fetch_or(bits, Ordering::Relaxed);
-            });
+            }
         });
+        drop(cached_keys);
         let present: Vec<u64> = present_atomic
             .iter()
             .map(|w| w.load(Ordering::Relaxed))
@@ -7679,6 +7732,13 @@ impl PairSumTable {
         if !self.admitted_hash(h) {
             return false;
         }
+        self.contains_admitted_key_hash(key, h)
+    }
+
+    /// [`Self::contains_key_hash`] past its filter test, for a key the
+    /// caller already found admitted.
+    #[inline]
+    fn contains_admitted_key_hash(&self, key: u64, h: u64) -> bool {
         if self.is_compact() {
             return self.compact_contains_hash(key, h);
         }
@@ -12481,10 +12541,11 @@ pub struct KoblitzIcOptions {
     /// as the window shrinks. The added probes are walked instead of
     /// multiplied.
     ///
-    /// Small windows eventually lose to probe arithmetic, so callers
-    /// must tune the window on a separate selection run. `None` scans
-    /// the whole base and draws every probe with its own scalar
-    /// multiplication, the behaviour before this option was added.
+    /// On the walked pair-table `m = 3` path (`can_walk`), `None` defaults
+    /// to [`default_m3_window`] (`⌈|F|/3⌉`), matching the descent walk.
+    /// Set `Some(w)` to override; `w = 0` or `w ≥ |F|` keeps the full
+    /// sweep (one scalar multiplication per probe). When the walked path
+    /// is unavailable, `None` remains a full sweep.
     pub collection_window: Option<usize>,
     /// Index of the irreducible factor of `x^n − 1` defining the
     /// factor base.
@@ -14134,6 +14195,34 @@ struct FastRhoState {
     coefficient_b: u64,
 }
 
+/// Precomputed Shoup multiplier `(w, floor(w · 2^64 / m))` for `m < 2^63`.
+#[derive(Clone, Copy)]
+struct ShoupFactor {
+    w: u64,
+    ws: Option<u64>,
+}
+
+impl ShoupFactor {
+    #[inline]
+    fn new(w: u64, m: u64) -> Self {
+        let w = w % m;
+        let ws = (m >> 63 == 0).then(|| (((w as u128) << 64) / m as u128) as u64);
+        Self { w, ws }
+    }
+
+    #[inline(always)]
+    fn mul(self, x: u64, m: u64) -> u64 {
+        match self.ws {
+            Some(ws) => {
+                let q = ((ws as u128 * x as u128) >> 64) as u64;
+                let r = self.w.wrapping_mul(x).wrapping_sub(q.wrapping_mul(m));
+                r.min(r.wrapping_sub(m))
+            }
+            None => mulmod_u64(x, self.w, m),
+        }
+    }
+}
+
 /// The walk's constants: the curve, the subgroup order and `±λ^k mod r`
 /// for every `k < n`.
 struct FastRhoWalk<'a> {
@@ -14141,7 +14230,9 @@ struct FastRhoWalk<'a> {
     frobenius_degree: u32,
     orbit_length: u32,
     modulus: u64,
-    lambda_pow: Vec<u64>,
+    lambda_pos: Vec<ShoupFactor>,
+    lambda_neg: Vec<ShoupFactor>,
+    frob_powers: FrobeniusPowers,
     /// A point is stored when the mixed bits of its coordinates end in
     /// this many zeros, so the table holds about `2^16` of them however
     /// long the walk is.
@@ -14217,37 +14308,28 @@ impl FastRhoWalk<'_> {
         // pick the sign there.  Same representative as comparing every
         // `(x, y)` pair, at a little over half the squarings.
         let field = &self.fc.field;
-        let mut x = state.point.x;
-        let mut best_x = x;
-        let mut best_k = 0u32;
-        for k in 1..self.orbit_length {
-            x = field.sqr_k(x, self.frobenius_degree);
-            if x < best_x {
-                best_x = x;
-                best_k = k;
-            }
-        }
+        let (best_x, best_k) =
+            field.min_frobenius_orbit(state.point.x, self.orbit_length, self.frobenius_degree);
         charges.frobenius_maps += u64::from(self.orbit_length);
         charges.negations_examined += u64::from(self.orbit_length);
-        let y = field.sqr_k(state.point.y, best_k * self.frobenius_degree);
+        let shift = (best_k * self.frobenius_degree) % self.fc.n;
+        let y = self.frob_powers.apply(shift, state.point.y);
         let negated_y = best_x ^ y;
-        let lambda_k = self.lambda_pow[best_k as usize];
         let (point, factor) = if negated_y < y {
             (
                 FastPoint::affine(best_x, negated_y),
-                if lambda_k == 0 {
-                    0
-                } else {
-                    self.modulus - lambda_k
-                },
+                self.lambda_neg[best_k as usize],
             )
         } else {
-            (FastPoint::affine(best_x, y), lambda_k)
+            (
+                FastPoint::affine(best_x, y),
+                self.lambda_pos[best_k as usize],
+            )
         };
         FastRhoState {
             point,
-            coefficient_a: mulmod_u64(state.coefficient_a, factor, self.modulus),
-            coefficient_b: mulmod_u64(state.coefficient_b, factor, self.modulus),
+            coefficient_a: factor.mul(state.coefficient_a, self.modulus),
+            coefficient_b: factor.mul(state.coefficient_b, self.modulus),
         }
     }
 
@@ -14408,10 +14490,13 @@ fn signed_rho_fast(
         .first()
         .copied()
         .unwrap_or(0);
-    let mut lambda_pow = Vec::with_capacity(curve.n as usize);
+    let mut lambda_pos = Vec::with_capacity(curve.n as usize);
+    let mut lambda_neg = Vec::with_capacity(curve.n as usize);
     let mut current = 1u64;
     for _ in 0..curve.n {
-        lambda_pow.push(current);
+        lambda_pos.push(ShoupFactor::new(current, modulus));
+        let neg_cur = if current == 0 { 0 } else { modulus - current };
+        lambda_neg.push(ShoupFactor::new(neg_cur, modulus));
         current = mulmod_u64(current, lambda, modulus);
     }
     let walk = FastRhoWalk {
@@ -14419,7 +14504,9 @@ fn signed_rho_fast(
         frobenius_degree: curve.k,
         orbit_length: curve.n,
         modulus,
-        lambda_pow,
+        lambda_pos,
+        lambda_neg,
+        frob_powers: FrobeniusPowers::new(&fc.field, fc.n),
         trail_mask: rho_trail_mask(rho_expected_steps(modulus, curve.n)),
     };
     let g = fc.lift(curve.generator());
@@ -15635,12 +15722,24 @@ impl<'a> RelationCollector<'a> {
     }
 
     /// The window of factor-base summands a probe scans, and whether
-    /// probes are walked: `Some(w)` when
-    /// [`KoblitzIcOptions::collection_window`] asks for fewer summands
-    /// than the base has and the fast oracle can honour it.
+    /// probes are walked: `Some(w)` when the walked `m = 3` pair-table
+    /// path can honour a short scan.
+    ///
+    /// [`KoblitzIcOptions::collection_window`] `None` defaults to
+    /// [`default_m3_window`] when [`Self::can_walk`]; an explicit `0` or
+    /// `w ≥ |F|` keeps the full sweep.
     fn window(&self) -> Option<usize> {
-        let w = self.opts.collection_window?;
-        if !self.can_walk() || w == 0 || w >= self.fb.points.len() {
+        if !self.can_walk() {
+            return None;
+        }
+        let base = self.fb.points.len();
+        let w = match self.opts.collection_window {
+            Some(0) => return None,
+            Some(w) if w >= base => return None,
+            Some(w) => w,
+            None => default_m3_window(base),
+        };
+        if w == 0 || w >= base {
             return None;
         }
         Some(w)
@@ -16297,6 +16396,35 @@ fn advise_huge_pages<T>(v: &[T]) {
     }
     #[cfg(not(target_os = "linux"))]
     let _ = v;
+}
+
+/// Whether the descent's walk fills a round's filter hashes, words and
+/// bits a block at a time (`KIC_WALK_VFILTER`, default on), as the
+/// collection scan does, instead of hashing and slotting each key apart.
+/// The keys, the trials, the counted filter probes and bucket reads and
+/// the decomposition found are the same; `0` keeps the per-key route.
+fn walk_vfilter_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("KIC_WALK_VFILTER").map_or(true, |v| v != "0"))
+}
+
+/// Experiment override for the `m = 3` descent walk's third-summand
+/// window (`KIC_DESCENT_WINDOW`): unset keeps the current rule (the
+/// collection window, else `⌈|F|/3⌉`); `0` or a value `≥ |F|` is the full
+/// scan; `d3` is `⌈|F|/3⌉` whatever the collection window is.
+fn descent_window_override() -> Option<DescentWindow> {
+    static W: std::sync::OnceLock<Option<DescentWindow>> = std::sync::OnceLock::new();
+    *W.get_or_init(|| match std::env::var("KIC_DESCENT_WINDOW").as_deref() {
+        Ok("d3") => Some(DescentWindow::Third),
+        Ok(v) => v.parse::<usize>().ok().map(DescentWindow::Fixed),
+        Err(_) => None,
+    })
+}
+
+#[derive(Clone, Copy, Debug)]
+enum DescentWindow {
+    Third,
+    Fixed(usize),
 }
 
 /// Whether the sparse relation system builds each row straight from
@@ -17454,6 +17582,24 @@ pub struct IndividualLogSolver<'a> {
 /// [`IndividualLogSolver::solve_by_walking`]).
 pub(crate) const DESCENT_WALKS: usize = 64;
 
+/// Default third-summand window for an `m = 3` walked probe: `⌈|F|/3⌉`.
+///
+/// A cyclic window of fraction `f = 1/3` of the base catches a triple
+/// whenever any of its three indices lands in the window, so the yield
+/// per probe is about `1 − (1 − f)³ ≈ 0.70` of a full scan while the
+/// lookup cost is `f` — roughly `2.1×` relations per lookup
+/// ([`PairSumTable::decompose_fast_window`]).  Relation collection on the
+/// walked pair-table path uses the same default when
+/// [`KoblitzIcOptions::collection_window`] is `None`. Callers that set
+/// the option override it; a window at least as long as the base is the
+/// full scan.
+pub(crate) fn default_m3_window(base: usize) -> usize {
+    if base == 0 {
+        return 0;
+    }
+    base.div_ceil(3).max(1).min(base)
+}
+
 /// What turning a descent relation into `d` needs, as machine words:
 /// `r`, `h mod r`, `λᵏ mod r` for every Frobenius power a column can carry,
 /// and each column's logarithm.  Every quantity is below `r < 2⁶³`, so a
@@ -17530,14 +17676,8 @@ fn add_mod_u64(a: u64, b: u64, m: u64) -> u64 {
 /// `a⁻¹ mod m` by the extended Euclidean algorithm, or `None` when
 /// `gcd(a, m) ≠ 1`.
 fn inverse_mod_u64(a: u64, m: u64) -> Option<u64> {
-    let (mut old_r, mut r) = (a as i128 % m as i128, m as i128);
-    let (mut old_s, mut s) = (1i128, 0i128);
-    while r != 0 {
-        let q = old_r / r;
-        (old_r, r) = (r, old_r - q * r);
-        (old_s, s) = (s, old_s - q * s);
-    }
-    (old_r == 1).then(|| old_s.rem_euclid(m as i128) as u64)
+    // `a % m` keeps the old panic on m = 0.
+    crate::gcd::int::inv_mod_u64(a % m, m)
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -17828,6 +17968,10 @@ impl<'a> IndividualLogSolver<'a> {
         let mut keys: Vec<u64> = Vec::with_capacity(DESCENT_WALKS);
         let mut hashes: Vec<u64> = Vec::with_capacity(DESCENT_WALKS);
         let mut hit_pairs: Vec<(u32, u32)> = Vec::new();
+        // The filter word and bits of each key, filled a round at a time
+        // ([`walk_vfilter_enabled`]); empty on the per-key route.
+        let walk_vfilter = walk_vfilter_enabled();
+        let (mut fwords, mut fbits): (Vec<u64>, Vec<u64>) = (Vec::new(), Vec::new());
         while report.trials < self.opts.max_trials {
             // Key every state of the round first and prefetch its filter
             // word, so the 64 probes' cache misses overlap instead of
@@ -17843,18 +17987,29 @@ impl<'a> IndividualLogSolver<'a> {
             // answer.
             measurement::mark(Phase::TargetPdp);
             pair.keys_of(&states, &mut keys);
-            hashes.clear();
-            hashes.reserve(keys.len());
-            for &key in &keys {
-                let h = pair_filter_hash(key);
-                hashes.push(h);
-                pair.prefetch_key_hash(h);
+            if walk_vfilter {
+                // The same hashes, and the filter slot `admitted_hash`
+                // would take, eight keys at a time.
+                pair.filter
+                    .fill_block(&keys, &mut hashes, &mut fwords, &mut fbits);
+                for &w in &fwords {
+                    prefetch(&pair.present[w as usize]);
+                }
+            } else {
+                hashes.clear();
+                hashes.reserve(keys.len());
+                for &key in &keys {
+                    let h = pair_filter_hash(key);
+                    hashes.push(h);
+                    pair.prefetch_key_hash(h);
+                }
             }
-            for (((state, (a, b)), &key), &h) in states
+            for (at, (((state, (a, b)), &key), &h)) in states
                 .iter()
                 .zip(coefficients.iter())
                 .zip(&keys)
                 .zip(&hashes)
+                .enumerate()
             {
                 if report.trials >= self.opts.max_trials {
                     break;
@@ -17886,7 +18041,18 @@ impl<'a> IndividualLogSolver<'a> {
                     continue;
                 }
                 if m == 2 {
-                    if !pair.contains_key_hash(key, h) {
+                    let contained = if walk_vfilter {
+                        // `contains_key_hash` with its filter test read
+                        // from the round's arrays: one probe counted, then
+                        // the bucket only for an admitted key.
+                        group_op_count::count_filter_probes(1);
+                        let bits = fbits[at];
+                        pair.present[fwords[at] as usize] & bits == bits
+                            && pair.contains_admitted_key_hash(key, h)
+                    } else {
+                        pair.contains_key_hash(key, h)
+                    };
+                    if !contained {
                         report.record(*a, *b, progress, observer, || {
                             PdpAttempt::bare(None, PdpOutcome::Unresolved)
                         });
@@ -17912,14 +18078,47 @@ impl<'a> IndividualLogSolver<'a> {
                     }
                     continue;
                 }
-                let pdp = PdpAttempt::bare(
-                    pair.decompose_fast(*state, m),
-                    if (2..=4).contains(&m) {
-                        PdpOutcome::Unresolved
+                // `m = 3` (and wider) on the walked path: a cyclic third-
+                // summand window is the default.  Walked advances make
+                // probes cheap, so the window's higher relations-per-
+                // lookup beats a full scan; `collection_window` overrides
+                // the ⌈|F|/3⌉ default, and a window ≥ |F| keeps the full
+                // scan (sorted witnesses, no triple re-find).
+                let pdp = if m == 3 {
+                    let base_len = pair.points.len();
+                    let len = match descent_window_override() {
+                        Some(DescentWindow::Third) => default_m3_window(base_len),
+                        Some(DescentWindow::Fixed(0)) => base_len,
+                        Some(DescentWindow::Fixed(w)) => w.min(base_len.max(1)),
+                        None => self
+                            .opts
+                            .collection_window
+                            .map(|w| w.max(1).min(base_len.max(1)))
+                            .unwrap_or_else(|| default_m3_window(base_len)),
+                    };
+                    let start = if base_len == 0 {
+                        0
                     } else {
-                        PdpOutcome::Unsupported
-                    },
-                );
+                        (*a as usize) % base_len
+                    };
+                    PdpAttempt::bare(
+                        if len == 0 || len >= base_len {
+                            pair.decompose_fast(*state, m)
+                        } else {
+                            pair.decompose_fast_window(*state, m, start, len)
+                        },
+                        PdpOutcome::Unresolved,
+                    )
+                } else {
+                    PdpAttempt::bare(
+                        pair.decompose_fast(*state, m),
+                        if (2..=4).contains(&m) {
+                            PdpOutcome::Unresolved
+                        } else {
+                            PdpOutcome::Unsupported
+                        },
+                    )
+                };
                 report.record(*a, *b, progress, observer, || pdp.clone());
                 let Some(idxs) = pdp.points else {
                     continue;
@@ -18918,6 +19117,108 @@ mod tests {
             }
         }
         assert!(switched.is_some(), "the fold never became cheaper");
+    }
+
+    #[test]
+    fn the_fold_scan_ratio_follows_the_measured_width_knots() {
+        // docs/ic/runs/koblitz-phase-prices-20260921.json
+        // part_2_degree_calibration.measured_ratio_by_width_at_n61
+        for (points, want) in [
+            (3_904usize, 1.33),
+            (6_832, 1.17),
+            (9_760, 1.19),
+            (12_688, 1.17),
+            (18_544, 1.12),
+        ] {
+            let got = PairSumTable::folded_over_compact_scan_ratio(points);
+            assert!(
+                (got - want).abs() < 1e-12,
+                "{points}: got {got}, want {want}"
+            );
+        }
+        // Midpoint between 3904 and 6832.
+        let mid = PairSumTable::folded_over_compact_scan_ratio((3_904 + 6_832) / 2);
+        assert!((mid - (1.33 + 1.17) / 2.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn the_default_m3_window_is_a_third_of_the_base() {
+        assert_eq!(default_m3_window(0), 0);
+        assert_eq!(default_m3_window(1), 1);
+        assert_eq!(default_m3_window(3), 1);
+        assert_eq!(default_m3_window(10), 4);
+        assert_eq!(default_m3_window(300), 100);
+    }
+
+    #[test]
+    fn default_collection_uses_the_m3_window_when_walkable() {
+        let kc = KoblitzCurve::new(0, 19).unwrap();
+        let fb = build_subgroup_orbit_factor_base(&kc, 5, 120).unwrap();
+        let pair = PairSumTable::build(&kc, &fb).unwrap();
+        let base = fb.points.len();
+        let want = default_m3_window(base);
+        let defaulted = KoblitzIcOptions {
+            collection_window: None,
+            ..windowed_options(want)
+        };
+        let collector = RelationCollector::with_pair_table(&kc, &fb, &defaulted, Some(&pair))
+            .expect("collector");
+        assert_eq!(collector.admission_dispatch().collection_window, Some(want));
+        let full = KoblitzIcOptions {
+            collection_window: Some(base),
+            ..windowed_options(want)
+        };
+        let full_collector =
+            RelationCollector::with_pair_table(&kc, &fb, &full, Some(&pair)).expect("collector");
+        assert_eq!(full_collector.admission_dispatch().collection_window, None);
+        let overridden = windowed_options(7.min(base.saturating_sub(1)).max(1));
+        let over_collector = RelationCollector::with_pair_table(&kc, &fb, &overridden, Some(&pair))
+            .expect("collector");
+        assert_eq!(
+            over_collector.admission_dispatch().collection_window,
+            overridden.collection_window
+        );
+    }
+
+    #[test]
+    fn a_windowed_m3_walk_probe_agrees_with_the_full_scan_on_hits() {
+        // Every window hit is a full-scan hit (and verifies in the group).
+        // The converse need not hold: a window can miss a triple whose
+        // indices all lie outside it.
+        let kc = KoblitzCurve::new(0, 19).unwrap();
+        let fb = build_subgroup_orbit_factor_base(&kc, 5, 120).unwrap();
+        let pair = PairSumTable::build(&kc, &fb).unwrap();
+        let fc = FastCurve::new(&kc.curve).unwrap();
+        let g = fc.lift(kc.generator());
+        let base = pair.points.len();
+        let window = default_m3_window(base);
+        let mut window_hits = 0u32;
+        let mut full_hits = 0u32;
+        for a in 1..500u64 {
+            let target = fc.mul_u64(g, a);
+            if target.infinity {
+                continue;
+            }
+            let full = pair.decompose_fast(target, 3);
+            let start = (a as usize) % base;
+            let win = pair.decompose_fast_window(target, 3, start, window);
+            if full.is_some() {
+                full_hits += 1;
+            }
+            if let Some(ref idxs) = win {
+                window_hits += 1;
+                assert!(full.is_some(), "a={a}: window hit without a full-scan hit");
+                let sum = idxs
+                    .iter()
+                    .fold(FastPoint::INFINITY, |s, &i| fc.add(s, pair.points[i]));
+                assert_eq!(sum, target, "a={a}: window witness failed");
+            }
+        }
+        assert!(full_hits > 0, "full scan should hit");
+        assert!(
+            window_hits > 0,
+            "⌈|F|/3⌉ window should hit at least once over 500 probes"
+        );
     }
 
     #[test]
@@ -24237,8 +24538,10 @@ mod tests {
         // Both scan the same number of summands, so the comparison is
         // relations bought per unit of the cost that actually dominates.
         let divisor = 16;
+        // Explicit `Some(base)` overrides the walked default and keeps the
+        // full sweep; `None` would now take ⌈|F|/3⌉.
         let full = KoblitzIcOptions {
-            collection_window: None,
+            collection_window: Some(base),
             ..windowed_options(base)
         };
         let windowed = windowed_options(base / divisor);

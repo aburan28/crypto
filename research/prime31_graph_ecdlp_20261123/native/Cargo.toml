@@ -1,0 +1,34 @@
+[package]
+name = "prime31-graph-rr5-control"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "prime31-graph-rr5-control"
+path = "main.rs"
+
+[[bin]]
+name = "prime31-graph-mitm-control"
+path = "mitm_four.rs"
+
+[[bin]]
+name = "prime31-graph-mitm-fast"
+path = "mitm_four_fast.rs"
+
+[[bin]]
+name = "prime31-graph-rho-control"
+path = "rho_control.rs"
+
+[[bin]]
+name = "prime31-graph-split-22-gate"
+path = "split_gate.rs"
+
+[dependencies]
+prime31-four-summand = { path = "../../prime31_four_summand_20261122/native" }
+prime31-algebraic-ic = { path = "../../prime31_four_summand_20261122/native/original-native" }
+crypto_lib = { package = "rr5-original-f4-closure", path = "../../prime31_four_summand_20261122/native/f4-source" }
+serde_json = "1"
+sha2 = "0.10"

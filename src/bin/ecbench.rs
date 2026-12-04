@@ -2,6 +2,7 @@
 //!
 //! ```text
 //! ecbench methods                      what can be measured
+//! ecbench panel [--phase N] [--family F]  canonical curve ladder
 //! ecbench optimize inventory           registry-wide optimization coverage
 //! ecbench optimize audit --development S... --holdout H...
 //! ecbench host                         the host capsule and its class id
@@ -34,6 +35,12 @@
 //!
 //! The standard is `docs/ecbench/README.md`.
 
+#[path = "ecbench/endpoint_pairs.rs"]
+mod endpoint_pairs;
+#[path = "ecbench/isogeny_eval.rs"]
+mod isogeny_eval;
+#[cfg(test)]
+use crypto_lib::{ct_bignum, ecc};
 #[path = "ecbench/pdp3_koblitz.rs"]
 mod pdp3_koblitz;
 #[path = "ecbench/pdp_split_oracle.rs"]
@@ -42,10 +49,12 @@ mod pdp_split_oracle;
 mod pkm_tower;
 #[path = "ecbench/retained_chain_study.rs"]
 mod retained_chain_study;
+#[path = "ecbench/scalar_timing.rs"]
+mod scalar_timing;
 #[path = "ecbench/structured_s4.rs"]
 mod structured_s4;
 
-use std::io::Write as _;
+use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -53,8 +62,8 @@ use clap::{Parser, Subcommand};
 
 use crypto_lib::cryptanalysis::ecbench::{
     audit, bounds, calibration, callgrind, canonical, challenge, claim, compare, db, fbm, frontier,
-    full_price, gpu, host, isolab, isolation, methods, optimization, record, resources, runner,
-    signals, spec, stats, trend, wordram_price, workload,
+    full_price, gpu, host, isolab, isolation, methods, optimization, panel, record, resources,
+    runner, signals, spec, stats, trend, wordram_price, workload,
 };
 
 #[derive(Parser)]
@@ -70,6 +79,56 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
+    /// Bounded native source/kernel/probe coordinates; quotient not evaluated.
+    IsogenyCandidate(isogeny_eval::candidate::Args),
+    /// Complete public-input isogeny evaluation in Rust with FLINT primitives.
+    IsogenyEvaluate {
+        #[arg(long)]
+        input: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long)]
+        native_library: PathBuf,
+        #[arg(long)]
+        native_sha256: String,
+        #[arg(long, default_value = "1")]
+        twist_scale: String,
+        #[arg(long)]
+        max_window: usize,
+        #[arg(long)]
+        block: usize,
+        #[arg(long, default_value_t = 0)]
+        baby_window: usize,
+        #[arg(long, default_value_t = 64)]
+        projective_batch: usize,
+        #[arg(long, default_value = isolation::DEFAULT_LOCK)]
+        lock: String,
+    },
+    /// Descriptive local timings of the existing counted scalar multiplication.
+    ScalarTiming {
+        #[arg(long)]
+        spec: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 64)]
+        batch: u64,
+        #[arg(long, default_value = isolation::DEFAULT_LOCK)]
+        lock: String,
+    },
+    /// Join distinct endpoint workloads without admitting costs or timings.
+    EndpointPairs {
+        #[arg(long)]
+        dir: PathBuf,
+        #[arg(long)]
+        source_curve: String,
+        #[arg(long)]
+        destination_curve: String,
+        #[arg(long)]
+        arm: String,
+        /// Validate an unexecuted plan; refuses existing observations/sessions.
+        #[arg(long)]
+        plan_only: bool,
+    },
     /// Run the frozen retained-chain probe or complete toy relation pipeline.
     /// Counters are raw observations; this command does not admit timings.
     RetainedChainStudy {
@@ -211,6 +270,24 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// List the canonical 20/30/60/80-bit curve ladder and exact cell ids.
+    Panel {
+        /// Only cells in this phase (1, 2, 3, or 4).
+        #[arg(long)]
+        phase: Option<u8>,
+        /// Show admission for one independently promoted benchmark lane.
+        #[arg(long)]
+        lane: Option<String>,
+        /// Only this family: koblitz, binary, prime, or genus2.
+        #[arg(long)]
+        family: Option<String>,
+        /// Omit blocked cells that have no runnable curve spec.
+        #[arg(long)]
+        runnable: bool,
+        /// Print the selected phase/cell records as JSON.
+        #[arg(long)]
+        json: bool,
+    },
     /// Inventory and audit the registry-wide optimization loop.
     Optimize(OptimizeArgs),
     /// Measure the full-pricing units (src/cryptanalysis/ecbench/full_prices.json) on
@@ -257,7 +334,7 @@ enum Cmd {
     },
     /// Validate a spec and print what it expands to.
     Plan {
-        /// An `ecbench.spec/v1` file.
+        /// An `ecbench.spec/v2` file, or a frozen v1 file for audit/replay.
         #[arg(long)]
         spec: PathBuf,
         /// Print the whole plan (workloads, arms, every execution) as JSON.
@@ -267,6 +344,11 @@ enum Cmd {
         /// writes it.
         #[arg(long, conflicts_with = "json")]
         doc: bool,
+        /// Expand a committed historical spec as replay does (`spec::plan`):
+        /// a pinned field profile still binds, but an unpinned pre-policy
+        /// spec is not refused. New runs always use the strict plan.
+        #[arg(long)]
+        replay: bool,
     },
     /// Run a session.
     Run {
@@ -285,9 +367,12 @@ enum Cmd {
         /// The host `w_cal` was measured on.
         #[arg(long)]
         w_cal_host: Option<String>,
-        /// An `ecbench.spec/v1` file; `plan` shows what it expands to.
+        /// An `ecbench.spec/v2` file; `plan` shows what it expands to.
         #[arg(long)]
         spec: PathBuf,
+        /// Reproduce a frozen v1 spec. New sessions use v2 curve_policy.
+        #[arg(long)]
+        allow_legacy_spec: bool,
         /// A new directory; `${VAR}` is expanded from the environment.
         #[arg(long)]
         out: String,
@@ -582,6 +667,9 @@ enum Cmd {
         /// The spec the worker runs.
         #[arg(long)]
         spec: PathBuf,
+        /// Reproduce a frozen v1 spec. New jobs use v2 curve_policy.
+        #[arg(long)]
+        allow_legacy_spec: bool,
         /// Upload this binary (built for the worker's architecture).
         #[arg(long, conflicts_with_all = ["git_url", "commit"])]
         binary: Option<String>,
@@ -911,6 +999,9 @@ enum ClaimCmd {
         /// first measured round both arms ran).
         #[arg(long)]
         round: Option<u32>,
+        /// Rebuild a historical claim from a frozen v1 session.
+        #[arg(long)]
+        allow_legacy_spec: bool,
         /// An audit receipt (`ecbench verify --replay-all --out`) made on
         /// another host class that reproduced both runs.
         #[arg(long, requires = "pointer")]
@@ -939,6 +1030,9 @@ enum ClaimCmd {
         workload: String,
         #[arg(long)]
         round: Option<u32>,
+        /// Rebuild a historical claim from a frozen v1 session.
+        #[arg(long)]
+        allow_legacy_spec: bool,
         #[arg(long)]
         base_report: PathBuf,
         #[arg(long)]
@@ -1114,6 +1208,28 @@ fn print_json(v: &impl serde::Serialize) -> Result<(), String> {
     Ok(())
 }
 
+/// Read the measured-child request without allowing an untrusted stdin stream
+/// to allocate past the protocol's fixed input ceiling. Reading one byte past
+/// the ceiling distinguishes an exact-size request from an oversized one.
+fn read_child_input(reader: impl std::io::Read) -> Result<String, String> {
+    let maximum = record::MAX_DIAGNOSTIC_CHILD_BYTES;
+    let limit = u64::try_from(
+        maximum
+            .checked_add(1)
+            .ok_or("child input byte bound overflow")?,
+    )
+    .map_err(|_| "child input byte bound exceeds u64")?;
+    let mut bytes = Vec::with_capacity(maximum.min(64 * 1024));
+    reader
+        .take(limit)
+        .read_to_end(&mut bytes)
+        .map_err(|error| format!("read child input: {error}"))?;
+    if bytes.len() > maximum {
+        return Err(format!("child input exceeds {maximum}-byte protocol bound"));
+    }
+    String::from_utf8(bytes).map_err(|error| format!("child input is not UTF-8: {error}"))
+}
+
 fn load_independent(path: &Path, pointer: String) -> Result<claim::Independent, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(claim::Independent {
@@ -1231,6 +1347,51 @@ fn compare_pooled_cmd(
 
 fn run(cli: Cli) -> Result<ExitCode, String> {
     match cli.cmd {
+        Cmd::IsogenyCandidate(args) => isogeny_eval::candidate::run(&args)?,
+        Cmd::IsogenyEvaluate {
+            input,
+            out,
+            native_library,
+            native_sha256,
+            twist_scale,
+            max_window,
+            block,
+            baby_window,
+            projective_batch,
+            lock,
+        } => isogeny_eval::run(
+            &input,
+            &out,
+            &native_library,
+            &native_sha256,
+            &twist_scale,
+            max_window,
+            block,
+            baby_window,
+            projective_batch,
+            &lock,
+        )?,
+        Cmd::ScalarTiming {
+            spec,
+            out,
+            batch,
+            lock,
+        } => scalar_timing::run(&spec, &out, batch, &lock)?,
+        Cmd::EndpointPairs {
+            dir,
+            source_curve,
+            destination_curve,
+            arm,
+            plan_only,
+        } => {
+            print_json(&endpoint_pairs::join(
+                &dir,
+                &source_curve,
+                &destination_curve,
+                &arm,
+                plan_only,
+            )?)?;
+        }
         Cmd::RetainedChainStudy { phase, out } => retained_chain_study::run(&phase, &out)?,
         Cmd::DiagnosticPreflight {
             request,
@@ -1320,11 +1481,20 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
             let mut by: std::collections::BTreeMap<(String, String), Vec<(f64, f64, bool)>> =
                 Default::default();
             let mut log2_r: std::collections::BTreeMap<String, f64> = Default::default();
+            let mut skipped_amortized = 0usize;
             for d in &dir {
                 for r in crypto_lib::cryptanalysis::ecbench::runner::read_records(d)
                     .map_err(|e| format!("{}: {e}", d.display()))?
                 {
                     if !r.counts() || (r.arm != arm && r.arm != reference) {
+                        continue;
+                    }
+                    // A run whose factor-base logs came from a store paid
+                    // no collection or linear algebra: its reusable share
+                    // is missing, so it cannot enter a reusable +
+                    // per-target split.  Counted, never averaged in.
+                    if r.log_table_amortized() {
+                        skipped_amortized += 1;
                         continue;
                     }
                     let w = match &r.work {
@@ -1340,6 +1510,11 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
                         .or_default()
                         .push((f(&w.reusable_bitops), f(&w.per_target_bitops), w.complete));
                 }
+            }
+            if skipped_amortized > 0 {
+                eprintln!(
+                    "ecbench amortize: skipped {skipped_amortized} record(s) whose factor-base logs came from a store (amortized, not cold)"
+                );
             }
             let mean = |v: &[(f64, f64, bool)]| {
                 let n = v.len() as f64;
@@ -1415,6 +1590,226 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
                                 .map(|d| format!("default {d:?}"))
                                 .unwrap_or_else(|| "REQUIRED".into()),
                             p.help
+                        );
+                    }
+                }
+            }
+        }
+        Cmd::Panel {
+            phase,
+            lane,
+            family,
+            runnable,
+            json,
+        } => {
+            if let Some(value) = &family {
+                if !["koblitz", "binary", "prime", "genus2"].contains(&value.as_str()) {
+                    return Err(format!(
+                        "panel family is koblitz, binary, prime, or genus2, not `{value}`"
+                    ));
+                }
+            }
+            let catalog = panel::catalog()?;
+            if let Some(number) = phase {
+                catalog
+                    .phase(number)
+                    .ok_or_else(|| format!("canonical panel has no phase {number}"))?;
+            }
+            if let Some(value) = &lane {
+                catalog
+                    .lane(value)
+                    .ok_or_else(|| format!("canonical panel has no benchmark lane `{value}`"))?;
+            }
+            let lane_rows = catalog
+                .phases
+                .iter()
+                .filter(|record| phase.is_none_or(|number| record.phase == number))
+                .flat_map(|record| {
+                    record
+                        .lanes
+                        .iter()
+                        .filter(|entry| lane.as_deref().is_none_or(|value| entry.lane_id == value))
+                        .map(move |entry| (record, entry))
+                })
+                .collect::<Vec<_>>();
+            let show_source_cells = lane.as_deref().is_none_or(|value| {
+                catalog
+                    .lane(value)
+                    .is_some_and(|definition| definition.curve_selector == "source_panel_cells")
+            });
+            let show_destination_cells = lane.as_deref().is_none_or(|value| {
+                catalog.lane(value).is_some_and(|definition| {
+                    definition.curve_selector == "registered_destination_cells"
+                })
+            });
+            let show_transfer_routes = lane.as_deref().is_none_or(|value| {
+                catalog.lane(value).is_some_and(|definition| {
+                    definition.curve_selector == "registered_transfer_routes"
+                })
+            });
+            let mut rows = Vec::new();
+            let mut destination_rows = Vec::new();
+            for record in &catalog.phases {
+                if phase.is_some_and(|number| record.phase != number) {
+                    continue;
+                }
+                if show_source_cells {
+                    for cell in &record.curves {
+                        if family.as_deref().is_some_and(|value| value != cell.family)
+                            || (runnable && !cell.runnable())
+                        {
+                            continue;
+                        }
+                        rows.push((record, cell));
+                    }
+                }
+                if show_destination_cells {
+                    for cell in &record.destination_cells {
+                        if family.as_deref().is_some_and(|value| value != cell.family)
+                            || (runnable && !cell.runnable())
+                        {
+                            continue;
+                        }
+                        destination_rows.push((record, cell));
+                    }
+                }
+            }
+            let route_rows = catalog
+                .transfer_routes
+                .iter()
+                .filter(|_| show_transfer_routes)
+                .filter(|route| phase.is_none_or(|number| route.phase == number))
+                .filter(|route| {
+                    family.as_deref().is_none_or(|value| {
+                        catalog
+                            .cell(&route.source_cell)
+                            .is_some_and(|(_, cell)| cell.family == value)
+                    })
+                })
+                .collect::<Vec<_>>();
+            if json {
+                print_json(&serde_json::json!({
+                    "schema": panel::PANEL_SCHEMA,
+                    "source": panel::PANEL_SOURCE,
+                    "size_metric": catalog.size_metric,
+                    "gate_defaults": catalog.gate_defaults,
+                    "lanes": lane_rows.iter().map(|(record, entry)| serde_json::json!({
+                        "phase": record.phase,
+                        "nominal_subgroup_bits": record.nominal_subgroup_bits,
+                        "definition": catalog.lane(&entry.lane_id),
+                        "admission": entry,
+                    })).collect::<Vec<_>>(),
+                    "cells": rows.iter().map(|(record, cell)| serde_json::json!({
+                        "phase": record.phase,
+                        "nominal_subgroup_bits": record.nominal_subgroup_bits,
+                        "subgroup_bit_window": record.subgroup_bit_window,
+                        "minimum_public_targets_per_curve": record.minimum_public_targets_per_curve,
+                        "admission_state": record.admission_state,
+                        "cell": cell,
+                    })).collect::<Vec<_>>(),
+                    "destinations": destination_rows.iter().map(|(record, cell)| serde_json::json!({
+                        "phase": record.phase,
+                        "nominal_subgroup_bits": record.nominal_subgroup_bits,
+                        "subgroup_bit_window": record.subgroup_bit_window,
+                        "minimum_public_targets_per_curve": record.minimum_public_targets_per_curve,
+                        "admission_state": record.admission_state,
+                        "cell": cell,
+                    })).collect::<Vec<_>>(),
+                    "transfer_routes": route_rows,
+                }))?;
+            } else {
+                println!(
+                    "canonical panel: subgroup bits = ceil(log2(r)); source {}",
+                    panel::PANEL_SOURCE
+                );
+                println!("{:<5} {:<34} {:<22} blockers", "phase", "lane", "state");
+                for (record, entry) in lane_rows {
+                    println!(
+                        "{:<5} {:<34} {:<22} {}",
+                        record.phase,
+                        entry.lane_id,
+                        entry.admission_state,
+                        if entry.blockers.is_empty() {
+                            "-".to_string()
+                        } else {
+                            entry.blockers.join("; ")
+                        }
+                    );
+                }
+                if !rows.is_empty() {
+                    println!();
+                    println!("source cells");
+                    println!(
+                        "{:<5} {:<26} {:<8} {:>6} {:>6} {:<45} status",
+                        "phase", "cell", "family", "r bits", "field", "identity"
+                    );
+                    for (record, cell) in rows {
+                        let identity = cell
+                            .identity
+                            .icv1
+                            .as_deref()
+                            .or(cell.identity.external_name.as_deref())
+                            .unwrap_or("-");
+                        println!(
+                            "{:<5} {:<26} {:<8} {:>6} {:>6} {:<45} {}",
+                            record.phase,
+                            cell.cell_id,
+                            cell.family,
+                            cell.size.subgroup_bits,
+                            cell.size.field_bits_or_degree,
+                            identity,
+                            cell.ecbench.status
+                        );
+                    }
+                }
+                if !destination_rows.is_empty() {
+                    println!();
+                    println!("destination cells");
+                    println!(
+                        "{:<5} {:<26} {:<8} {:>6} {:>6} {:<45} status",
+                        "phase", "cell", "family", "r bits", "field", "identity"
+                    );
+                    for (record, cell) in destination_rows {
+                        let identity = cell
+                            .identity
+                            .icv1
+                            .as_deref()
+                            .or(cell.identity.external_name.as_deref())
+                            .unwrap_or("-");
+                        println!(
+                            "{:<5} {:<26} {:<8} {:>6} {:>6} {:<45} {}",
+                            record.phase,
+                            cell.cell_id,
+                            cell.family,
+                            cell.size.subgroup_bits,
+                            cell.size.field_bits_or_degree,
+                            identity,
+                            cell.ecbench.status
+                        );
+                    }
+                }
+                if !route_rows.is_empty() {
+                    println!();
+                    println!("transfer routes");
+                    println!(
+                        "{:<5} {:<27} {:<14} {:>6} {:<28} destination methods / controls",
+                        "phase", "route", "source", "degree", "source reference"
+                    );
+                    for route in route_rows {
+                        println!(
+                            "{:<5} {:<27} {:<14} {:>6} {:<28} {}",
+                            route.phase,
+                            route.route_id,
+                            route.source_cell,
+                            route.map_degree,
+                            route.source_reference,
+                            route
+                                .destination_methods
+                                .iter()
+                                .chain(route.destination_controls.iter())
+                                .cloned()
+                                .collect::<Vec<_>>()
+                                .join(",")
                         );
                     }
                 }
@@ -1681,9 +2076,15 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
             spec: path,
             json,
             doc,
+            replay,
         } => {
             let text = read(&path)?;
-            let p = spec::plan(spec::Spec::from_json(&text)?)?;
+            let parsed = spec::Spec::from_json(&text)?;
+            let p = if replay {
+                spec::plan(parsed)?
+            } else {
+                spec::plan_for_new_run(parsed)?
+            };
             for w in &p.warnings {
                 eprintln!("ecbench: warning: {w}");
             }
@@ -1691,6 +2092,7 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
                 print_json(&runner::PlanDoc {
                     schema: "ecbench.plan/v1".into(),
                     spec_id: p.spec_id.clone(),
+                    curve_policy: p.spec.curve_policy.clone(),
                     arms: p.arms.clone(),
                     workloads: p.workloads.clone(),
                     executions: p.executions.clone(),
@@ -1747,6 +2149,7 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
             w_cal_method,
             w_cal_host,
             spec: path,
+            allow_legacy_spec,
             out,
             cpus,
             lock,
@@ -1761,6 +2164,14 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
             // take minutes): a rebuild meanwhile cannot null or swap it.
             host::pin_binary_hash();
             let text = read(&path)?;
+            let parsed = spec::Spec::from_json(&text)?;
+            if !allow_legacy_spec {
+                parsed.require_current_curve_policy()?;
+            } else if parsed.curve_policy.is_legacy() {
+                eprintln!(
+                    "ecbench: warning: reproducing a legacy v1 spec; this session is not canonical-panel claim evidence"
+                );
+            }
             let out = PathBuf::from(isolab::expand_env(&out)?);
             let mut req = isolation::CpuRequest::parse(&cpus)?;
             if req == isolation::CpuRequest::Auto && isolation::topology().cpus.is_empty() {
@@ -1818,9 +2229,8 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
             );
         }
         Cmd::Exec => {
-            let mut input = String::new();
-            std::io::Read::read_to_string(&mut std::io::stdin(), &mut input)
-                .map_err(|e| e.to_string())?;
+            let stdin = std::io::stdin();
+            let input = read_child_input(stdin.lock())?;
             let out = record::child_main(&input);
             println!(
                 "{}",
@@ -2327,6 +2737,7 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
                 rho,
                 workload,
                 round,
+                allow_legacy_spec,
                 independent_receipt,
                 pointer,
                 out,
@@ -2336,7 +2747,15 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
                     (Some(p), Some(pointer)) => Some(load_independent(&p, pointer)?),
                     _ => None,
                 };
-                let report = claim::build(&dir, &ic, &rho, &workload, round, independent.as_ref())?;
+                let report = claim::build(
+                    &dir,
+                    &ic,
+                    &rho,
+                    &workload,
+                    round,
+                    independent.as_ref(),
+                    allow_legacy_spec,
+                )?;
                 return emit_claim(report, out, exit_code);
             }
             ClaimCmd::Attach {
@@ -2345,6 +2764,7 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
                 rho,
                 workload,
                 round,
+                allow_legacy_spec,
                 base_report,
                 independent_receipt,
                 pointer,
@@ -2362,6 +2782,7 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
                     round,
                     &original,
                     &independent,
+                    allow_legacy_spec,
                 )?;
                 return emit_claim(report, out, exit_code);
             }
@@ -2407,6 +2828,7 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
         },
         Cmd::IsolabJob {
             spec: path,
+            allow_legacy_spec,
             binary,
             git_url,
             commit,
@@ -2418,7 +2840,7 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
             timeout_seconds,
         } => {
             let text = read(&path)?;
-            let p = spec::plan(spec::Spec::from_json(&text)?)?;
+            let p = spec::plan_for_new_run(spec::Spec::from_json(&text)?)?;
             let delivery = match (binary, git_url, commit) {
                 (Some(b), None, None) => isolab::Delivery::Binary { path: b },
                 (None, Some(url), Some(commit)) => isolab::Delivery::Source { url, commit },
@@ -2435,6 +2857,7 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
                     image,
                     timeout_seconds,
                     policy,
+                    allow_legacy_spec,
                 },
             )?;
             print_json(&job)?;
@@ -2723,7 +3146,7 @@ fn run(cli: Cli) -> Result<ExitCode, String> {
                         )
                     }
                 };
-                let p = spec::plan(s.clone())?;
+                let p = spec::plan_for_new_run(s.clone())?;
                 let text = serde_json::to_string_pretty(&s).map_err(|e| e.to_string())? + "\n";
                 write_or_print(out.as_deref(), &text)?;
                 eprintln!(
@@ -2832,15 +3255,26 @@ fn profile_input(path: &Path, seq: u64) -> Result<record::ChildInput, String> {
         .ok_or_else(|| format!("sequence {seq} is not in the plan"))?;
     let arm = &p.arms[ex.arm];
     let w = &p.workloads[ex.workload];
+    let study = ex
+        .study
+        .as_ref()
+        .map(record::PublicStudyExecution::from_parent)
+        .transpose()?;
+    let fixed_study = study.is_some();
     Ok(record::ChildInput {
         schema: record::CHILD_INPUT_SCHEMA.into(),
         diagnostics: None,
         diagnostic_lifecycle: None,
+        study,
         curve: workload::CurveSpec::explicit(p.instance(ex.workload))
             .unwrap_or_else(|| w.curve_spec.clone()),
-        target_seed: w.target_seed,
-        target_index: w.target_index,
-        target_kind: w.kind(),
+        target_seed: if fixed_study { 0 } else { w.target_seed },
+        target_index: if fixed_study { 0 } else { w.target_index },
+        target_kind: if fixed_study {
+            workload::TargetKind::Public
+        } else {
+            w.kind()
+        },
         expected_workload_id: w.workload_id.clone(),
         method: methods::MethodSpec {
             id: arm.method.id.clone(),
@@ -2849,6 +3283,50 @@ fn profile_input(path: &Path, seq: u64) -> Result<record::ChildInput, String> {
         expected_method_id: arm.method.method_id.clone(),
         algorithm_seed: ex.algorithm_seed,
     })
+}
+
+/// Rebuild the workload described by a profiling child input. Fixed-study
+/// inputs are coordinate-only: deriving another public point from their
+/// redacted zero seed would profile and price the wrong target.
+fn rebuild_profile_workload(input: &record::ChildInput) -> Result<workload::Workload, String> {
+    let workload = if let Some(study) = &input.study {
+        study.validate()?;
+        if input.target_seed != 0
+            || input.target_index != 0
+            || input.target_kind != workload::TargetKind::Public
+        {
+            return Err("fixed-study profile input carries target derivation data".into());
+        }
+        let instance = input.curve.build()?;
+        let first = study
+            .items
+            .first()
+            .ok_or("fixed-study profile input has no public target")?;
+        let workload = workload::Workload::from_explicit_public_target(
+            &input.curve,
+            &instance,
+            first.target.clone(),
+        )?;
+        if workload.curve.slug != study.curve_slug {
+            return Err("fixed-study profile input curve identity mismatch".into());
+        }
+        workload
+    } else {
+        workload::Workload::build(
+            &input.curve,
+            input.target_seed,
+            input.target_index,
+            input.target_kind,
+        )?
+        .0
+    };
+    if workload.workload_id != input.expected_workload_id {
+        return Err(format!(
+            "rebuilt profile workload {} is not the planned {}",
+            workload.workload_id, input.expected_workload_id
+        ));
+    }
+    Ok(workload)
 }
 
 /// One execution under Callgrind, priced.
@@ -2890,12 +3368,7 @@ fn audit_ir_one(
     let report = child_out
         .report
         .ok_or_else(|| format!("seq {seq}: {}", child_out.error.unwrap_or_default()))?;
-    let (w, _) = workload::Workload::build(
-        &input.curve,
-        input.target_seed,
-        input.target_index,
-        input.target_kind,
-    )?;
+    let w = rebuild_profile_workload(&input)?;
     let ir = callgrind::solve_ir(&prefix)?;
     let block = work::price(&work::Priceable {
         method_id: &input.method.id,
@@ -3196,4 +3669,93 @@ fn table(dirs: &[PathBuf], reference: Option<&str>) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod child_input_bound_tests {
+    use super::{read_child_input, rebuild_profile_workload};
+    use crypto_lib::cryptanalysis::ecbench::{
+        methods::MethodSpec,
+        record::{
+            ChildInput, PublicStudyExecution, PublicStudyItem, CHILD_INPUT_SCHEMA,
+            MAX_DIAGNOSTIC_CHILD_BYTES,
+        },
+        workload::{CurveSpec, TargetKind, Workload},
+    };
+
+    #[test]
+    fn accepts_exact_bound_and_rejects_one_byte_more() {
+        assert_eq!(
+            read_child_input(&vec![b'x'; MAX_DIAGNOSTIC_CHILD_BYTES][..])
+                .unwrap()
+                .len(),
+            MAX_DIAGNOSTIC_CHILD_BYTES
+        );
+        assert!(
+            read_child_input(&vec![b'x'; MAX_DIAGNOSTIC_CHILD_BYTES + 1][..])
+                .unwrap_err()
+                .contains("exceeds")
+        );
+    }
+
+    #[test]
+    fn rejects_non_utf8_within_the_bound() {
+        assert!(read_child_input(&[0xff][..])
+            .unwrap_err()
+            .contains("not UTF-8"));
+    }
+
+    #[test]
+    fn fixed_study_profile_rebuild_uses_the_explicit_public_point() {
+        let curve = CurveSpec::PrimeExplicit {
+            p: 16_777_199,
+            a: 16_777_196,
+            b: 31,
+            group_order: 16_782_299,
+            r: 16_782_299,
+            gx: 2,
+            gy: 5_412_647,
+        };
+        let instance = curve.build().unwrap();
+        let target = ["0x2".to_string(), format!("0x{:x}", 5_412_647u64)];
+        let expected =
+            Workload::from_explicit_public_target(&curve, &instance, target.clone()).unwrap();
+        let study = PublicStudyExecution {
+            study: "blocked-bsgs-rho-wall/v1".into(),
+            curve_slug: expected.curve.slug.clone(),
+            panel: "warmup".into(),
+            replicate: 0,
+            arm: "bsgs-cold".into(),
+            copy: "main".into(),
+            schedule_position: 0,
+            items: vec![PublicStudyItem {
+                item: 0,
+                target,
+                rho_derived_u64_hex: Some("0000000000000001".into()),
+            }],
+        };
+        let mut input = ChildInput {
+            diagnostics: None,
+            diagnostic_lifecycle: None,
+            study: Some(study),
+            schema: CHILD_INPUT_SCHEMA.into(),
+            curve,
+            target_seed: 0,
+            target_index: 0,
+            target_kind: TargetKind::Public,
+            expected_workload_id: expected.workload_id.clone(),
+            method: MethodSpec {
+                id: "bsgs.prime_paired_v1".into(),
+                params: Default::default(),
+            },
+            expected_method_id: "not-needed-for-workload-rebuild".into(),
+            algorithm_seed: 0,
+        };
+        assert_eq!(rebuild_profile_workload(&input).unwrap(), expected);
+
+        input.expected_workload_id = "Wtampered".into();
+        assert!(rebuild_profile_workload(&input)
+            .unwrap_err()
+            .contains("not the planned"));
+    }
 }

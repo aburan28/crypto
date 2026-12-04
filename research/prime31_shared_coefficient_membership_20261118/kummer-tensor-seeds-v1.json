@@ -1,0 +1,26 @@
+{
+  "schema": "isogeny-labs/experiment-seeds/v1",
+  "experiment": "prime31-kummer-tensor-elimination-20261129",
+  "frozen_date": "2026-11-29",
+  "randomized": false,
+  "streams": [
+    {
+      "name": "existing-prime31-natural-target-panel",
+      "seed_hex": "7738423442383231",
+      "generator": "SplitMix64 with rejection sampling modulo subgroup order",
+      "usage": "natural target index 00 at each base size",
+      "source": "native/src/panel.rs"
+    }
+  ],
+  "deterministic_choices": {
+    "positive_target": "lowest planted index in 0..7 with finite affine sum",
+    "development_base_sizes": [2, 3, 4, 6, 8],
+    "heldout_base_sizes": [12, 16, 31],
+    "toy_mersenne_primes": [7, 31, 127],
+    "topology_tie_break": "canonical topology string",
+    "decision_diagram_tie_break": "canonical slot order"
+  },
+  "fresh_holdout_streams": [],
+  "replay_requirement": "All deterministic messages, diagrams, labels, and witnesses must reproduce byte-for-byte or be retained as a failure.",
+  "postfreeze_changes_forbidden": true
+}

@@ -1,0 +1,17 @@
+digraph G {
+  rankdir=LR;
+  graph [bgcolor="white", pad="0.2", nodesep="0.5", ranksep="0.7"];
+  node [shape=box, style="rounded,filled", fillcolor="#f8fafc", color="#334155", fontname="Helvetica"];
+  edge [fontname="Helvetica", color="#475569"];
+  E [label="E(Fp)[r]\nP-192 subgroup"];
+  E4 [label="E(Fp)^4\norder-five carrier"];
+  Q [label="E'\ndegree-311 quotient"];
+  R [label="marked response\nRounds 60-71"];
+  X [label="zero index + scalar equation\nRound 72: before data"];
+  E -> E4 [label="Psi_mu / C_mu\nexact producer algebra", color="#2563eb"];
+  E4 -> E [label="projection / labels", color="#2563eb"];
+  E -> Q [label="phi_311 lead\nno retained source", style=dashed, color="#dc2626"];
+  Q -> E4 [label="no composition located", style=dashed, color="#dc2626"];
+  E -> R [label="public G,Q,U coordinates", color="#7c3aed"];
+  R -> X [label="written extractor interface", color="#7c3aed"];
+}

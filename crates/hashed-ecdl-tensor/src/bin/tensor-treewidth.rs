@@ -315,8 +315,8 @@ struct Options {
 }
 
 const USAGE: &str = "tensor-treewidth --bits B[,B...] [--out rows.json] \
-[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,neq-witness,prod-bb,prod-bh,prod-hh,thue-skel,cm-rand,cm-one,cm-two,cm-neg,cf-lin-shape] \
-[--multipliers fourier,schoolbook] [--minfill-max-bits 24] [--minfill-max-arity 16] \
+[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,xonly-smallx,xonly-hash,s3-universal,chained-s4-smallx,chained-s5-smallx,xonly-smalld,neq-witness,prod-bb,prod-bh,prod-hh,thue-skel,cm-rand,cm-one,cm-two,cm-neg,cf-lin-shape] \
+[--multipliers fourier,schoolbook,karatsuba] [--minfill-max-bits 24] [--minfill-max-arity 16] \
 [--restarts 1] [--validate-max-bits 12] [--seed 20261111] [--export-gr DIR]\n\
 tensor-treewidth --verify-td FILE.td --gr FILE.gr";
 
@@ -358,6 +358,13 @@ fn parse(args: &[String]) -> Result<Options, String> {
                     .map(|m| match m {
                         "fourier" => Ok(Multiplier::Fourier),
                         "schoolbook" => Ok(Multiplier::Schoolbook),
+                        "karatsuba" => Ok(Multiplier::Karatsuba),
+                        "karatsuba4" => Ok(Multiplier::Karatsuba4),
+                        "karatsuba16" => Ok(Multiplier::Karatsuba16),
+                        "karatsuba3" => Ok(Multiplier::Karatsuba3),
+                        "karatsuba4split" => Ok(Multiplier::KaratsubaSplit4),
+                        "carrysave" => Ok(Multiplier::CarrySave),
+                        "booth" => Ok(Multiplier::Booth),
                         "auto" => Ok(Multiplier::Auto),
                         other => Err(format!("unknown multiplier {other}")),
                     })
@@ -391,6 +398,13 @@ fn multiplier_name(multiplier: Multiplier) -> &'static str {
     match multiplier {
         Multiplier::Fourier => "fourier",
         Multiplier::Schoolbook => "schoolbook",
+        Multiplier::Karatsuba => "karatsuba",
+        Multiplier::Karatsuba4 => "karatsuba4",
+        Multiplier::Karatsuba16 => "karatsuba16",
+        Multiplier::Karatsuba3 => "karatsuba3",
+        Multiplier::KaratsubaSplit4 => "karatsuba4split",
+        Multiplier::CarrySave => "carrysave",
+        Multiplier::Booth => "booth",
         Multiplier::Auto => "auto",
     }
 }
@@ -880,6 +894,27 @@ fn validate(
                 }
             }
         }
+        Relation::XOnlySmallX | Relation::XOnlyHash | Relation::XOnlySmallD => {
+            // No independent oracle in this harness; the x-only width
+            // measurement does not use the validation loop.
+        }
+        Relation::ChainedS4SmallX | Relation::ChainedS5SmallX => {
+            // No independent oracle; the width measurement does not use it.
+        }
+        Relation::S3Universal => {
+            for x1 in 0..bound {
+                for x2 in 0..bound {
+                    for x3 in 0..bound {
+                        let expected =
+                            relations::semaev_s3(curve, &big(x1), &big(x2), &big(x3)).is_zero();
+                        let mut bits = relations::bits_of(&big(x1), low_bits);
+                        bits.extend(relations::bits_of(&big(x2), low_bits));
+                        bits.extend(relations::bits_of(&big(x3), low_bits));
+                        check(network, &bits, expected, &mut v, meter);
+                    }
+                }
+            }
+        }
     }
     v
 }
@@ -1055,6 +1090,7 @@ fn run() -> Result<(), String> {
                     "max_arity": graph.maximum_arity(),
                     "free_bits": network.input_bit_count(),
                     "interface_bits": network.interface().len(),
+                    "interface": network.interface(),
                     "primal_edges": graph.edge_count(),
                     "lower_bound_clique": graph.clique_lower_bound(),
                     "lower_bound": analysis.lower_bound,

@@ -1,0 +1,6 @@
+commit: a505f64374c3304d22caac7cd98913c537091710
+toolchain: cargo 1.100.0 (3acc79c0c 2026-11-05)
+target: /Volumes/SSD990-2/llm/tmp/opencode/target-spa
+command:
+CARGO_TARGET_DIR=/Volumes/SSD990-2/llm/tmp/opencode/target-spa cargo build -j 10 --example special_j_degree   # dev profile, 17 s
+CARGO_TARGET_DIR=/Volumes/SSD990-2/llm/tmp/opencode/target-spa nice -n 10 target/debug/examples/special_j_degree --json research/special_j_degree_20261130/records.json

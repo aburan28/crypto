@@ -1,0 +1,37 @@
+{
+ "policy": "isogeny-labs/experiment-seeds/v1",
+ "frozen": "2026-12-03",
+ "protocol": "native/PROTOCOL_CHI18_CENSUS.md",
+ "panels": [
+  {
+   "name": "main",
+   "seed": 20261203,
+   "primes": [
+    53,
+    59,
+    61,
+    67,
+    71,
+    73,
+    79,
+    83,
+    89,
+    97
+   ],
+   "curves_per_prime": 100,
+   "curve_stream": "SplitMix64(seed + 1000003*p)",
+   "tower_t_stream": "SplitMix64(seed + 7*p + curve*1000000007)"
+  },
+  {
+   "name": "aa",
+   "seed": 20261204,
+   "primes": [
+    53,
+    59
+   ],
+   "curves_per_prime": 50,
+   "streams": "as main"
+  }
+ ],
+ "instrument": "native/chi18 (census subcommand); sources hashed in data/census_manifest.json when the run closes"
+}

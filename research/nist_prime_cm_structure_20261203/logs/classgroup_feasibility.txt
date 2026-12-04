@@ -1,0 +1,28 @@
+# Feasibility of exact class groups for P-384 (|D_K| 117 digits, 386 bits) and P-521 (158 digits, 523 bits).
+# 2026-12-03, after the owner offered RunPod for these two computations.
+#
+# 1. Threading. PARI's quadclassunit runs on one thread. Measured with gp 2.15.4 (built with pthreads,
+#    default nbthreads 4) on D = -5873459052291590629909561438788199669943 (40 digits):
+#      nbthreads=1: wall 17.65 s;  nbthreads=4: wall 17.56 s, one LWP at 98% CPU (ps -L).
+#    The libpari 2.19.1 used by native/classgroup.c is also a pthread build (it imports pthread_create);
+#    quadclassunit does not use the threads. A many-core pod therefore does not shorten a PARI run.
+#    bnfinit(x^2 - D) on the same D did not finish in about 2 minutes (stopped), against 17.6 s for
+#    quadclassunit, so it is not a faster route.
+#
+# 2. Extrapolation (gp/classgroup_extrapolate.gp), single thread, from the native PARI 2.19.1 timings at
+#    50, 55, 59 (P-192), 67 (P-224) and 78 (P-256) digits:
+#    fit on 5 pts: c = 0.951; P-384 5.50 e7 s = 6.37 e2 core-days = 1.74 core-years; P-521 6.82 e10 s = 7.89 e5 core-days = 2.16 e3 core-years; 
+#    fit on 3 pts: c = 0.921; P-384 4.09 e7 s = 4.74 e2 core-days = 1.30 core-years; P-521 4.04 e10 s = 4.68 e5 core-days = 1.28 e3 core-years; 
+#    fit on 2 pts: c = 0.758; P-384 9.31 e6 s = 1.08 e2 core-days = 0.295 core-years; P-521 2.72 e9 s = 3.15 e4 core-days = 86.1 core-years; 
+#    So P-384 needs about 0.3 to 1.7 years of one core, and P-521 about 86 to 2200 core-years, with PARI.
+#    These are extrapolations over 39 to 80 digits from a fit on 50 to 78 digits; they are a rough guide
+#    [pcc:unverified].
+#
+# 3. Context. Beullens, Kleinjung and Vercauteren (CSI-FiSh, ePrint 2019/498, abstract) report "a new
+#    record class group computation of an imaginary quadratic field having 154-digit discriminant",
+#    surpassing "the previous record of 130 digits". P-521's |D_K| has 158 digits, more than that record.
+#    P-384's has 117 digits, below the earlier 130-digit record, so it is within reach of specialised,
+#    parallel index-calculus software, which this host does not have (CADO-NFS was not built here).
+#
+# 4. Decision. Neither group is computed in this study. What is computed for both, without GRH, is the
+#    full 2-Sylow subgroup (gp/two_sylow.gp, outputs/two_sylow.json).

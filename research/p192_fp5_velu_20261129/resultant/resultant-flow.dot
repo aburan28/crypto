@@ -1,0 +1,12 @@
+digraph G {
+  graph [rankdir=TB,bgcolor="white",fontname="Helvetica",label="Native resultant jets: implementation and pending benchmark",labelloc=t];
+  node [shape=box,style="rounded,filled",fillcolor="#eaf2f8",fontname="Helvetica",fontsize=11];
+  kernel [label="Frozen degree-311 kernel generator\nP-192 over Fp5"];
+  setup [label="28 kernel abscissas; I/J/K factors\nreciprocal jet gives root sum and target\nsetup charged separately"];
+  query [label="D(x+epsilon) modulo epsilon^4\nFLINT product and remainder trees"];
+  full [label="Normalized full-point formula\nsource / target guards; 49 signed bytes"];
+  toys [label="Native toy checks PASS\ndegrees 3, 19, 29; includes extension kernel",fillcolor="#e6f2e6"];
+  matrix [label="P-192 checks + 432 batches PENDING\nFp5 / Fp Horner, GMP, PARI, additions",fillcolor="#fff0cd"];
+  kernel -> setup -> query -> full -> matrix;
+  toys -> query [label="correctness controls"];
+}

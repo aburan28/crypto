@@ -278,8 +278,8 @@ Not implemented, and how it would slot in:
   history.
 - **Interval ECDLP (kangaroo).** For `x` known to lie in `[a, a+W)`, the
   same protocol works with tame/wild walkers instead of `a·P + b·Q` starts;
-  only `walker_start` and the collision formula change. The GPU kangaroo in
-  `gpu/btcpuzzle/` would plug in as a lane whose check-ins carry the same
+  only `walker_start` and the collision formula change. A GPU kangaroo (the one
+  formerly in `gpu/btcpuzzle/`, now in a private repository) would plug in as a lane whose check-ins carry the same
   record format.
 - **Multi-target.** Galbraith–Lin–Scott amortisation over many `Q_i` fits by
   adding a target index to the record and the collision equation.

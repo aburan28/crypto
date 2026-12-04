@@ -1,0 +1,40 @@
+BN254  p: 21888242871839275222246405745257275088696311157297823662689037894645226208583  bits 254  isprime 1  p mod 12 = 7
+BLS381 p: 4002409555221667393417789825735904156556882819939007885332058136124031650490837864442687629129015664037894272559787  bits 381  isprime 1  p mod 12 = 7
+
+-- controls --
+pos. control  t^2+1                deg  2  contains Q(zeta3): 0  BN254     residue degrees [2]              inert 1  G2 PASS
+pos. control  t^2+1                deg  2  contains Q(zeta3): 0  BLS12-381 residue degrees [2]              inert 1  G2 PASS
+neg. control  K = Q(zeta3)         deg  2  contains Q(zeta3): 1  BN254     residue degrees [1, 1]           inert 0  G2 FAIL
+neg. control  K = Q(zeta3)         deg  2  contains Q(zeta3): 1  BLS12-381 residue degrees [1, 1]           inert 0  G2 FAIL
+
+-- candidate H_39 and its subfields --
+H_39                               deg  8  contains Q(zeta3): 1  BN254     residue degrees [1, 1, 1, 1, 1, 1, 1, 1] inert 0  G2 FAIL
+H_39                               deg  8  contains Q(zeta3): 1  BLS12-381 residue degrees [4, 4]           inert 0  G2 FAIL
+H_39 quartic x^4 - x^3 - x^2 + x + 1 deg  4  contains Q(zeta3): 1  BN254     residue degrees [1, 1, 1, 1]     inert 0  G2 FAIL
+H_39 quartic x^4 - x^3 - x^2 + x + 1 deg  4  contains Q(zeta3): 1  BLS12-381 residue degrees [2, 2]           inert 0  G2 FAIL
+
+-- subfields of the Galois closure (deg 32) of degree 2,3,4,6 --
+degree 2: 3 subfields
+closure sub x^2 - x - 3            deg  2  contains Q(zeta3): 0  BN254     residue degrees [1, 1]           inert 0  G2 FAIL
+closure sub x^2 - x - 3            deg  2  contains Q(zeta3): 0  BLS12-381 residue degrees [1, 1]           inert 0  G2 FAIL
+closure sub x^2 - x + 1            deg  2  contains Q(zeta3): 1  BN254     residue degrees [1, 1]           inert 0  G2 FAIL
+closure sub x^2 - x + 1            deg  2  contains Q(zeta3): 1  BLS12-381 residue degrees [1, 1]           inert 0  G2 FAIL
+closure sub x^2 - x + 10           deg  2  contains Q(zeta3): 0  BN254     residue degrees [1, 1]           inert 0  G2 FAIL
+closure sub x^2 - x + 10           deg  2  contains Q(zeta3): 0  BLS12-381 residue degrees [1, 1]           inert 0  G2 FAIL
+degree 3: 0 subfields
+degree 4: 7 subfields
+closure sub x^4 - x^3 - x^2 - x + 1 deg  4  contains Q(zeta3): 0  BN254     residue degrees [1, 1, 1, 1]     inert 0  G2 FAIL
+closure sub x^4 - x^3 - x^2 - x + 1 deg  4  contains Q(zeta3): 0  BLS12-381 residue degrees [2, 2]           inert 0  G2 FAIL
+closure sub x^4 - x^3 - x^2 + x + 1 deg  4  contains Q(zeta3): 1  BN254     residue degrees [1, 1, 1, 1]     inert 0  G2 FAIL
+closure sub x^4 - x^3 - x^2 + x + 1 deg  4  contains Q(zeta3): 1  BLS12-381 residue degrees [2, 2]           inert 0  G2 FAIL
+closure sub x^4 - x^3 - 11*x^2 - 9*x + 3 deg  4  contains Q(zeta3): 0  BN254     residue degrees [1, 1, 1, 1]     inert 0  G2 FAIL
+closure sub x^4 - x^3 - 11*x^2 - 9*x + 3 deg  4  contains Q(zeta3): 0  BLS12-381 residue degrees [2, 2]           inert 0  G2 FAIL
+closure sub x^4 - x^3 + 2*x^2 - 9*x + 3 deg  4  contains Q(zeta3): 0  BN254     residue degrees [1, 1, 1, 1]     inert 0  G2 FAIL
+closure sub x^4 - x^3 + 2*x^2 - 9*x + 3 deg  4  contains Q(zeta3): 0  BLS12-381 residue degrees [1, 1, 1, 1]     inert 0  G2 FAIL
+closure sub x^4 - x^3 + 2*x^2 + 4*x + 3 deg  4  contains Q(zeta3): 0  BN254     residue degrees [1, 1, 1, 1]     inert 0  G2 FAIL
+closure sub x^4 - x^3 + 2*x^2 + 4*x + 3 deg  4  contains Q(zeta3): 0  BLS12-381 residue degrees [2, 2]           inert 0  G2 FAIL
+closure sub x^4 - x^3 + 4*x^2 + 3*x + 9 deg  4  contains Q(zeta3): 1  BN254     residue degrees [1, 1, 1, 1]     inert 0  G2 FAIL
+closure sub x^4 - x^3 + 4*x^2 + 3*x + 9 deg  4  contains Q(zeta3): 1  BLS12-381 residue degrees [1, 1, 1, 1]     inert 0  G2 FAIL
+closure sub x^4 - x^3 + 2*x^2 + 4*x + 16 deg  4  contains Q(zeta3): 0  BN254     residue degrees [1, 1, 1, 1]     inert 0  G2 FAIL
+closure sub x^4 - x^3 + 2*x^2 + 4*x + 16 deg  4  contains Q(zeta3): 0  BLS12-381 residue degrees [1, 1, 1, 1]     inert 0  G2 FAIL
+degree 6: 0 subfields

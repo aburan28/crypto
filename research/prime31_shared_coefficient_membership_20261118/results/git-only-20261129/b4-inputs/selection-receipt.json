@@ -1,0 +1,50 @@
+{
+  "schema": "prime31.selector-git-custody-selection/v1",
+  "created_at_utc": "2026-11-29T17:05:40Z",
+  "source_head": "b3e81c41a0e92807bf6450f37937be904787cfb8",
+  "custody_mode": "git_only_owner_override_20261129",
+  "registered": false,
+  "checkpoint_s3_admitted": false,
+  "base_size": 4,
+  "selection_rule": {
+    "planted": "panel index 00",
+    "natural": "lowest natural panel index labelled negative by the isolated grader"
+  },
+  "grader_evidence": {
+    "record_sha256": "b49e1ebe998fd8649d736cb005f4fef45ecd48cfec0ce445f7356936072581e9",
+    "summary_sha256": "3760d74b97fc74e8758820cb57d278eb239f3f7b34cd76ccddd9ad4f6220ac02",
+    "natural_positives": 0,
+    "natural_negatives": 64
+  },
+  "selected": {
+    "planted": {
+      "case_id": "prime31-w8-b4-planted-00",
+      "panel_index": 0,
+      "target": {"x": 2037699417, "y": 2023383674},
+      "relation_sha256": "f6aeba660661484ed85a676fe9f766afc30e81f523780c902ba54792f8033368"
+    },
+    "natural_negative": {
+      "case_id": "prime31-w8-b4-natural-00",
+      "panel_index": 0,
+      "target": {"x": 1125345591, "y": 670294660},
+      "grader_multiplicity": 0,
+      "relation_sha256": "276c49f5414a0f42c3216d90ccb09236928a494c7ad169a7adc06e5fda6be9f3"
+    }
+  },
+  "candidate_generation": {
+    "selector_binary_sha256": "36e977e45a0a8d3196fe4665d3878f55c1a1bac4271c28ad8fb36e4fff45d7c2",
+    "commands": [
+      ["prime31-selector-sat", "generate", "4", "planted", "00"],
+      ["prime31-selector-sat", "generate", "4", "natural", "00"]
+    ],
+    "relation_keys": ["case_id", "curve", "schema", "slots", "target"],
+    "grader_record_path_passed": false,
+    "grader_record_consumed_by_candidate": false,
+    "witness_indices_or_signs_transferred": false,
+    "pair_table_entries_transferred": false,
+    "half_table_entries_transferred": false
+  },
+  "protocol_sha256": "deaab31be4e9d22adf9eb2ef8c1d75aa265e2d1ca9e2353f69c69eb6548f0b32",
+  "machine_protocol_sha256": "8d1c602dc9d71346149f62e633f9549c76fbcc783c7c206d879fc5e4883974dc",
+  "pcc": "unverified"
+}

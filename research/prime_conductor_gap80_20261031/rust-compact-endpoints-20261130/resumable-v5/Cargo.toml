@@ -1,0 +1,28 @@
+[package]
+name = "conductor-compact-endpoint-bench"
+version = "0.1.0"
+edition = "2021"
+publish = false
+build = "../build.rs"
+
+[workspace]
+
+[[bin]]
+name = "conductor-compact-endpoint-bench"
+path = "../main-v5.rs"
+test = false
+
+[dependencies]
+num-bigint = "=0.4.8"
+num-traits = "=0.2.19"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.151", features = ["arbitrary_precision"] }
+sha2 = "=0.10.9"
+rand = "=0.8.8"
+libc = "=0.2.190"
+
+hex = "=0.4.3"
+
+[build-dependencies]
+syn = { version = "2", features = ["full"] }
+quote = "1"

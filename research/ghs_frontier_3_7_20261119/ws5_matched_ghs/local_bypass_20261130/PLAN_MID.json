@@ -1,0 +1,27 @@
+{
+  "schema": "ghs.local-bypass.plan-extension/v1",
+  "frozen_before_extension_outcomes": true,
+  "parent": "PLAN_EXTENSION.json",
+  "reason": "The complete low split passed, so continue the same primary arm into the frozen mid split without changing selection or pricing rules.",
+  "admission": {
+    "evidence_level": "L0-diagnostic-only",
+    "leaderboard_eligible": false,
+    "can_replace_required_L2": false
+  },
+  "primary_extension": {
+    "q": [524287, 1048507],
+    "seeds": [1, 2, 3],
+    "target_indices": [0, 1, 2],
+    "target_policy": "ic-repeat",
+    "arm": "strong-b8-mul5-walker-table",
+    "repetitions_per_seed": 3,
+    "per_cell_timeout_seconds": 7200,
+    "max_parallel_seed_processes": 3
+  },
+  "pricing": "Use one 600-triple calibration per seed, the median of three seed calibrations at fixed q, and apply that fixed q calibration to both rho and historical IC raw counters.",
+  "stop_conditions": [
+    "correctness failure",
+    "per-cell timeout",
+    "host resource exhaustion"
+  ]
+}

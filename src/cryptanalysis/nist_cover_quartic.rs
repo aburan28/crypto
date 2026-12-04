@@ -65,19 +65,20 @@
 
 use crate::cryptanalysis::smith_canonical as sc;
 use crate::cryptanalysis::smith_prop24 as sp;
+use crate::prime_hyperelliptic::genus3_quadratic_source_coefficients;
+use num_bigint::BigUint;
 
 /// Ascending coefficients `[c0..c7]` of `f(u)` for `H_gamma`, monic degree 7.
 pub fn cover_f(p: u64, a: u64, b: u64, gamma: u64) -> Vec<u64> {
-    let m = |x: u128| (x % p as u128) as u64;
-    let g = gamma as u128;
-    let a = a as u128;
-    let g2 = m(g * g);
-    let g3 = m(g * g2 as u128);
-    let c1 = g3;
-    let c3 = m(3 * g2 as u128 + a * g);
-    let c4 = b % p;
-    let c5 = m(3 * g + a);
-    vec![0, c1, 0, c3, c4, c5, 0, 1]
+    genus3_quadratic_source_coefficients(
+        &BigUint::from(p),
+        &BigUint::from(a),
+        &BigUint::from(b),
+        &BigUint::from(gamma),
+    )
+    .into_iter()
+    .map(|coefficient| coefficient.to_u64_digits().first().copied().unwrap_or(0))
+    .collect()
 }
 
 /// A minimal affine elliptic curve `y^2 = x^3 + a x + b` over `F_p`.
@@ -564,22 +565,9 @@ pub mod wide {
     }
 
     fn pgcd(a: &[u64], b: &[u64], p: u64) -> Vec<u64> {
-        let mut a = a.to_vec();
-        let mut b = b.to_vec();
-        while pdeg(&b) >= 0 {
-            let db = pdeg(&b) as usize;
-            let ib = sp::inv_mod(b[db], p);
-            while pdeg(&a) >= db as isize {
-                let da = pdeg(&a) as usize;
-                let f = mm(a[da], ib, p);
-                for i in 0..=db {
-                    a[da - db + i] = sb(a[da - db + i], mm(f, b[i], p), p);
-                }
-            }
-            std::mem::swap(&mut a, &mut b);
-        }
-        a.truncate((pdeg(&a) + 1).max(0) as usize);
-        a
+        // Shared gcd (monic; the caller only reads its degree).
+        let red = |v: &[u64]| -> Vec<u64> { v.iter().map(|&c| c % p).collect() };
+        crate::gcd::poly::gcd(&crate::gcd::poly::Fp64::new(p), &red(a), &red(b))
     }
 
     /// Coefficients (ascending, length `n`) of the polynomial of degree `< n`

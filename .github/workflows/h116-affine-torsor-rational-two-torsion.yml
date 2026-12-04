@@ -1,0 +1,219 @@
+name: H116 affine-torsor rational-two-torsion custody
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PRODUCER_SHA256: 8da02901c5621f24e2c1678bce73f3d098b2e409eaf4b05789dae1ebdc5d222d
+  VERIFIER_SHA256: 3e30e2e92bbc77e11d14819a2f0ceb21a74e52b728e515256f5624b82053bbfe
+  LEAN_SHA256: 429ef0d68ceeafa2c8030d4cb8b0ac071e1925bdb5315908b01d7401037e9d48
+  PROTOCOL_SHA256: fc2cb02c2fb473ca5cc42839ab7f9a65963cd3ac6bd05de316c430492a98e62f
+  LAUNCH_SHA256: 0169996907951f7394d7ebc11db082fea9027d7668ec04a65309b7436c9875bd
+  SOURCE_GATE_SHA256: d54f3be7a2383d5cb7972041f319ef1d5436b0c7199370fe722f59a28a167db6
+  PARENT_RESULT_SHA256: a18f7b60cff7a038263ad0e1c7b68d8fe9e8fc3caf8845361be1c1f269330c6b
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/h116-affine-torsor-rational-two-torsion.yml
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_PROTOCOL.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_LAUNCH.json
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_SOURCE_GATE.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_RESULT.json
+            /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_rational_two_torsion.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_rational_two_torsion_verify.rs
+            /research/h116_truncated_fiber_traces_20261118/lean/H116ReturnPhase.lean
+      - name: Verify the merged pre-result contract
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          study=research/h116_truncated_fiber_traces_20261118
+          printf '%s  %s\n' \
+            "$PRODUCER_SHA256" "$study/h116_affine_torsor_rational_two_torsion.rs" \
+            "$VERIFIER_SHA256" "$study/h116_affine_torsor_rational_two_torsion_verify.rs" \
+            "$LEAN_SHA256" "$study/lean/H116ReturnPhase.lean" \
+            "$PROTOCOL_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_PROTOCOL.md" \
+            "$LAUNCH_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_LAUNCH.json" \
+            "$SOURCE_GATE_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_SOURCE_GATE.md" \
+            "$PARENT_RESULT_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_RESULT.json" \
+            | sha256sum -c -
+          jq -e --arg producer "$PRODUCER_SHA256" --arg verifier "$VERIFIER_SHA256" \
+            --arg parent "$PARENT_RESULT_SHA256" \
+            '.schema=="h116-chiral-frobenius-affine-torsor-r2t-launch/v1"
+              and .producer_source_sha256==$producer
+              and .independent_verifier_sha256==$verifier
+              and .parent_result_sha256==$parent
+              and .producer_repetitions==3
+              and .independent_implementations==2
+              and .timing_scientific==false' \
+            "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_LAUNCH.json" >/dev/null
+
+  build:
+    needs: contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_PROTOCOL.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_LAUNCH.json
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_SOURCE_GATE.md
+            /research/h116_truncated_fiber_traces_20261118/CHIRAL_FROBENIUS_AFFINE_TORSOR_RESULT.json
+            /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_rational_two_torsion.rs
+            /research/h116_truncated_fiber_traces_20261118/h116_affine_torsor_rational_two_torsion_verify.rs
+            /research/h116_truncated_fiber_traces_20261118/lean/H116ReturnPhase.lean
+      - name: Install pinned Rust
+        run: rustup toolchain install 1.100.0 --profile minimal
+      - name: Build and run algebra-only self-tests
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          study=research/h116_truncated_fiber_traces_20261118
+          printf '%s  %s\n' \
+            "$PRODUCER_SHA256" "$study/h116_affine_torsor_rational_two_torsion.rs" \
+            "$VERIFIER_SHA256" "$study/h116_affine_torsor_rational_two_torsion_verify.rs" \
+            "$LEAN_SHA256" "$study/lean/H116ReturnPhase.lean" \
+            "$PROTOCOL_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_PROTOCOL.md" \
+            "$LAUNCH_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_LAUNCH.json" \
+            "$SOURCE_GATE_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_SOURCE_GATE.md" \
+            "$PARENT_RESULT_SHA256" "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_RESULT.json" \
+            | sha256sum -c -
+          output="$RUNNER_TEMP/h116-r2t-build"
+          mkdir -p "$output"
+          rustc +1.100.0 --edition=2021 -O -D warnings \
+            "$study/h116_affine_torsor_rational_two_torsion.rs" \
+            -o "$output/producer"
+          rustc +1.100.0 --edition=2021 -O -D warnings \
+            "$study/h116_affine_torsor_rational_two_torsion_verify.rs" \
+            -o "$output/verifier"
+          "$output/producer" --selftest > "$output/producer-selftest.txt"
+          "$output/verifier" --selftest > "$output/verifier-selftest.txt"
+          install -m644 "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_PROTOCOL.md" "$output/protocol.md"
+          install -m644 "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_LAUNCH.json" "$output/launch.json"
+          install -m644 "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_RATIONAL_TWO_TORSION_SOURCE_GATE.md" "$output/source-gate.md"
+          install -m644 "$study/CHIRAL_FROBENIUS_AFFINE_TORSOR_RESULT.json" "$output/parent-result.json"
+          jq -n --arg workflow "$GITHUB_SHA" --arg producer "$PRODUCER_SHA256" \
+            --arg verifier "$VERIFIER_SHA256" \
+            '{schema:"h116.affine-torsor-r2t-build/v1",workflow_revision:$workflow,
+              producer_source_sha256:$producer,independent_verifier_sha256:$verifier,
+              rust_toolchain:"1.100.0",aws_credentials_present:false,scientific_run_executed:false}' \
+            > "$output/build-info.json"
+          manifest="$RUNNER_TEMP/h116-r2t-build.sha256"
+          (cd "$output" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' \
+            | sort -z | xargs -0 sha256sum > "$manifest")
+          install -m644 "$manifest" "$output/SHA256SUMS"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h116-r2t-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-r2t-build
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  run:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h116-r2t-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-r2t-build
+      - name: Run two producers and one independent verifier
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          build="$RUNNER_TEMP/h116-r2t-build"
+          evidence="$RUNNER_TEMP/h116-r2t-evidence"
+          mkdir -p "$evidence"
+          (cd "$build" && sha256sum -c SHA256SUMS)
+          chmod 0555 "$build/producer" "$build/verifier"
+          "$build/producer" --selftest > "$evidence/producer-selftest.txt"
+          "$build/verifier" --selftest > "$evidence/verifier-selftest.txt"
+          "$build/producer" --run "$evidence/result.json" > "$evidence/producer.stdout" 2> "$evidence/producer.stderr"
+          "$build/producer" --run "$evidence/result-replay.json" > "$evidence/replay.stdout" 2> "$evidence/replay.stderr"
+          cmp "$evidence/result.json" "$evidence/result-replay.json"
+          "$build/verifier" --verify "$evidence/result.json" > "$evidence/verifier.stdout" 2> "$evidence/verifier.stderr"
+          result_sha=$(sha256sum "$evidence/result.json" | cut -d' ' -f1)
+          jq -n --arg workflow "$GITHUB_SHA" --arg result "$result_sha" \
+            '{schema:"h116.affine-torsor-r2t-verification/v1",workflow_revision:$workflow,
+              producer_result_sha256:$result,independent_recomputation:true,matched:true}' \
+            > "$evidence/verification.json"
+          verdict=$(jq -r 'if .compatible_collided_signatures > 0 then "COMPATIBILITY_SURVIVOR" else "COMPATIBILITY_OBSTRUCTION" end' "$evidence/result.json")
+          jq -n --arg workflow "$GITHUB_SHA" --arg verdict "$verdict" \
+            '{schema:"h116.affine-torsor-r2t-run/v1",workflow_revision:$workflow,
+              verdict:$verdict,producer_executions:2,independent_verifications:1,
+              producer_replays_byte_identical:true,independent_verifier_matched:true,
+              aws_credentials_present:false,timing_scope:"transport diagnostics only"}' \
+            > "$evidence/run.json"
+          manifest="$RUNNER_TEMP/h116-r2t-evidence.sha256"
+          (cd "$evidence" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' \
+            | sort -z | xargs -0 sha256sum > "$manifest")
+          install -m644 "$manifest" "$evidence/SHA256SUMS"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h116-r2t-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-r2t-evidence
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  replay:
+    needs: run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h116-r2t-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-r2t-build
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: h116-r2t-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-r2t-evidence
+      - name: Run third producer and second independent verification
+        run: |
+          set -euo pipefail
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" && -z "${AWS_WEB_IDENTITY_TOKEN_FILE:-}" ]]
+          build="$RUNNER_TEMP/h116-r2t-build"
+          evidence="$RUNNER_TEMP/h116-r2t-evidence"
+          replay="$RUNNER_TEMP/h116-r2t-verified"
+          mkdir -p "$replay"
+          (cd "$build" && sha256sum -c SHA256SUMS)
+          (cd "$evidence" && sha256sum -c SHA256SUMS)
+          chmod 0555 "$build/producer" "$build/verifier"
+          "$build/producer" --run "$replay/actions-replay.json" > "$replay/producer.stdout" 2> "$replay/producer.stderr"
+          cmp "$evidence/result.json" "$replay/actions-replay.json"
+          "$build/verifier" --verify "$replay/actions-replay.json" > "$replay/verifier.stdout" 2> "$replay/verifier.stderr"
+          cp "$evidence/result.json" "$replay/result.json"
+          cp "$evidence/verification.json" "$replay/verification.json"
+          cp "$evidence/run.json" "$replay/run.json"
+          jq -n --arg workflow "$GITHUB_SHA" \
+            '{schema:"h116.affine-torsor-r2t-replay/v1",workflow_revision:$workflow,
+              third_producer_byte_identical:true,
+              second_independent_verification_matched:true,
+              aws_credentials_present:false}' > "$replay/replay.json"
+          manifest="$RUNNER_TEMP/h116-r2t-replay.sha256"
+          (cd "$replay" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\0' \
+            | sort -z | xargs -0 sha256sum > "$manifest")
+          install -m644 "$manifest" "$replay/SHA256SUMS"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: h116-r2t-verified-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/h116-r2t-verified
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

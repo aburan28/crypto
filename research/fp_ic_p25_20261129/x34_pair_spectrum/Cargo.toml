@@ -1,0 +1,17 @@
+[package]
+name = "x34_pair_spectrum"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "x34"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+debug = false
+codegen-units = 1
+lto = true
+panic = "abort"

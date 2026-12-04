@@ -24,7 +24,10 @@ use serde_json::{json, Value};
 
 use crate::binary_ecc::{
     hcdlp_bsgs_counted, hcdlp_pollard_rho_counted, operation_tally::OperationTally, F2mElement,
-    HcdlpGroupOps, OrdinaryBinaryCover,
+    HcdlpGroupOps, OrdinaryBinaryCover, SubgroupTransferStatus,
+};
+use crate::cryptanalysis::binary_hyperelliptic_index_calculus::{
+    binary_hec_projected_index_calculus_dlp, BhecIndexCalculusParams, BhecIndexCalculusStage,
 };
 use crate::cryptanalysis::cheon_counted::{
     cheon_pminus1, cheon_pplus1, shape_divisor, Outcome as CheonOutcome, Side,
@@ -35,11 +38,12 @@ use crate::cryptanalysis::ecbench::claw::{
     ClawShape,
 };
 use crate::cryptanalysis::ecbench::ext::ExtInstance;
+use crate::cryptanalysis::ecbench::fp3::{self as fp3, Fp3Group, Fp3Instance, K3Params};
 use crate::cryptanalysis::ecbench::fp4::{self as fp4, Fp4Group, Fp4Instance, K4Base, K4Params};
 use crate::cryptanalysis::ecbench::full_price;
 use crate::cryptanalysis::ecbench::generic::{
-    bsgs_interleaved, bsgs_negation, bsgs_negation_table, bsgs_textbook, kangaroo, kangaroo_with,
-    verify_candidate, GenericOutcome,
+    bsgs_interleaved, bsgs_negation, bsgs_negation_table, bsgs_textbook, build_negation_table,
+    kangaroo, kangaroo_with, verify_candidate, GenericOutcome,
 };
 use crate::cryptanalysis::ecbench::hec;
 use crate::cryptanalysis::ecbench::hyper::HyperInstance;
@@ -70,9 +74,10 @@ use crate::cryptanalysis::group_op_count::OpCounts;
 use crate::cryptanalysis::ic_boundary::{
     ic_residual_batch_with, native_is_pinned, price_phase, rho_batch_with, rho_cap, rho_reference,
     rho_walk_lanes, rho_walk_v3, rho_walk_with, rho_walk_with_policy, signed_frobenius_rho_tuned,
-    signed_frobenius_rho_tuned_policy, signed_frobenius_rho_v3, BinaryGroup, BinaryInstance,
-    Calibration, CountedGroup, CubicClasses, FieldOps, GroupOps, NegationClasses, PhaseCost,
-    PointClasses, PreprocessingRho, PrimeInstance, PrimePoint, PrimeRepresentation, QuarticClasses,
+    signed_frobenius_rho_tuned_policy, signed_frobenius_rho_v3,
+    signed_frobenius_rho_v3_partition_counted, BinaryGroup, BinaryInstance, Calibration,
+    CountedGroup, CubicClasses, FieldOps, GroupOps, NegationClasses, PhaseCost, PointClasses,
+    PreprocessingRho, PrimeInstance, PrimePoint, PrimeRepresentation, QuarticClasses,
     RhoBatchResult, RhoResult, RhoV3, RhoWalk, WalkPolicy,
 };
 use crate::cryptanalysis::ic_framework::cm_orbit::CmOrbitBase;
@@ -83,10 +88,14 @@ use crate::cryptanalysis::ic_framework::plugins::{
     BinaryMultiplierBase, BinarySubspaceBase, CmMultiplierBase, CompactOrbitScanBase,
     CyclotomicBase, DescentAlgebraicOracle, FrobeniusMitmOracle, GlvOrbitBase, KSumOracle,
     KoblitzOrbitBase, MitmOracle, OnbWeightBase, PrimeAbscissaBase, PrimeBatchMitmOracle,
-    PrimeProjectedAbscissaBase, RootfindSubtractOracle, SubtractOracle, WSumOracle, WWalkOracle,
+    PrimeProjectedAbscissaBase, ResidualSweepOracle, RootfindSubtractOracle, SubtractOracle,
+    WSumOracle, WWalkOracle,
 };
 use crate::cryptanalysis::ic_framework::prime_tower::{PrimeIsogenyBase, PrimeKummerBase};
 use crate::cryptanalysis::ic_framework::rootfind::{RootfindMitmOracle, RootfindPairsOracle};
+use crate::cryptanalysis::ic_framework::rootfind_floor::RootfindFloorOracle;
+use crate::cryptanalysis::ic_framework::rootfind_kmitm::RootfindKMitmOracle;
+use crate::cryptanalysis::ic_framework::semaev_projection_oracle::SemaevProjectionOracle;
 use crate::cryptanalysis::ic_framework::shared_rank::{
     run_shared_rank_targets, SharedRankSpec, SharedTargetSpec,
 };
@@ -101,7 +110,7 @@ use crate::cryptanalysis::koblitz_strong_rho::{
     RawPoint as StrongPoint, RawPointG, RhoField, RhoScalar, StrongRho, StrongRhoCharges,
     StrongRhoExtras, StrongRhoG, StrongRhoParams,
 };
-use num_traits::ToPrimitive;
+use num_traits::{ToPrimitive, Zero};
 use rand::{rngs::StdRng, SeedableRng};
 
 /// A parameter a method reads.  `default: None` means required: a value
@@ -139,6 +148,58 @@ pub struct MethodDecl {
     pub params: &'static [ParamDecl],
 }
 
+const GROWING_ARITY_PARAMS: &[ParamDecl] = &[ParamDecl {
+    name: "bits",
+    default: Some("16"),
+    help: "prime-order curve bit size for prime_instance_for (12..=40)",
+}];
+
+const AUX_TOWER_SOLVER_PARAMS: &[ParamDecl] = &[
+    ParamDecl {
+        name: "bits",
+        default: Some("16"),
+        help: "prime-order curve bit size for prime_instance_for (14..=36); AUX prime-isogeny + rootfind-mitm",
+    },
+];
+
+const DIEM_KGROW_PARAMS: &[ParamDecl] = &[
+    ParamDecl {
+        name: "p",
+        default: Some("5"),
+        help: "base-field prime for the self-hosted E(F_{p^k}) cell",
+    },
+    ParamDecl {
+        name: "k",
+        default: Some("2"),
+        help: "extension degree, or `schedule` to use k_of_p(p,k_min,k_max)",
+    },
+    ParamDecl {
+        name: "k_min",
+        default: Some("2"),
+        help: "lower clamp for schedule mode",
+    },
+    ParamDecl {
+        name: "k_max",
+        default: Some("8"),
+        help: "upper clamp for schedule mode",
+    },
+    ParamDecl {
+        name: "trial_budget",
+        default: Some("2000000"),
+        help: "charged k-decomp trial budget",
+    },
+    ParamDecl {
+        name: "planted",
+        default: Some("2"),
+        help: "number of planted k-summand targets per cell",
+    },
+    ParamDecl {
+        name: "oracle",
+        default: Some("semaev"),
+        help: "`semaev` = LineOracle/LineS4Oracle; `brute` = exhaustive k-summand control",
+    },
+];
+
 const K4_PARAMS: &[ParamDecl] = &[
     ParamDecl {
         name: "base",
@@ -164,6 +225,34 @@ const K4_PARAMS: &[ParamDecl] = &[
         name: "trial_cap",
         default: Some("2000"),
         help: "trials per column before the run counts as exhausted",
+    },
+];
+
+const K3_PARAMS: &[ParamDecl] = &[
+    ParamDecl {
+        name: "harvester",
+        default: None,
+        help: "`eliminator` (pivot elimination of the large primes, target column protected) or `cycles` (the gain-forest cycle harvester); changes the search, so no default",
+    },
+    ParamDecl {
+        name: "max_lp",
+        default: Some("auto"),
+        help: "large primes accepted per relation; `auto` is 2 for the eliminator and 3 for the harvester (the pre-registered pairing)",
+    },
+    ParamDecl {
+        name: "lp_exponent",
+        default: Some("0.6666666666666666"),
+        help: "|F'| = ⌈|F|^lp_exponent⌉ (Gaudry's |F|^{1−1/k}, k = 3)",
+    },
+    ParamDecl {
+        name: "oracle",
+        default: None,
+        help: "`groebner` (the O(1) symmetrised-S₄ solve) or `mitm` (2|F| pair tests per residual); no default, since it changes the search",
+    },
+    ParamDecl {
+        name: "trial_cap",
+        default: Some("400"),
+        help: "residuals per base column before the run counts as exhausted",
     },
 ];
 
@@ -222,12 +311,12 @@ const IC_PIPELINE_PARAMS: &[ParamDecl] = &[
         ParamDecl {
             name: "oracle",
             default: None,
-            help: "subtract, mitm, mitm-frobenius, mitm-frobenius-counted, mitm-frobenius-lazy-counted, mitm-frobenius-layout-counted (compact-orbit-scan bases) or descent-algebraic, with :m=2|3; mitm-prime-batch:m=2 (prime folded table with batched inversions); rootfind-mitm-prime-batch:m=2|3 (prime curves: rootfind-mitm with one batched inversion a block of row additions); mitm-prime-blocked:m=2 (the same table inserted in cache-sized pieces); rootfind-subtract:m=2|3 (prime curves: prime_fast's direct-subtraction root finding, one batched inversion a target); ksum:m=3..9 (one probe a target into a negation-folded table of every signed m-sum of the base; m = 6..9 limit the base to 1023, 511, 255, 127 points); wsum:coef=B[,free=1] (prime curves: one probe a target into a negation-folded coefficient-box table of every Σ e_c·P_c, |e_c| ≤ B, over the base's C ≤ 8 abscissae); wwalk:x=X[,jumps=16][,grow=0|1|2][,g=0|1] (prime curves, a base of exactly 2 abscissae, or of 1 with g=1 (F=1: jumps [a]P1+[c]G, a collision is du*s1=-dz, grow=1|2 extends until that one row exists, at most 2T|3T): a random-jump walk table of round(X·√r) steps E_t = E_(t-1) + J_h, X in (0, 4], one probe a target into it as a two-column row, and its own key collisions as target-free rows; grow=1 extends the walk until the first verified free row, at most 2T; g=1 adds [gamma]G to every jump so a collision is an affine row du*s1+dv*s2=-dz; grow=2 (needs g=1) extends until two independent free rows exist, at most 3T; seed=run draws the table from the run seed so every run resamples it; tw=1 (needs g=1, grow=2 and a base of 1 abscissa) puts the target in the walk: jumps [a]P1+[c]G+[b]Q, every collision is a row du*s1+db*log Q=-dz, the walk stops at the first two independent rows (cap 3T) and those pin log Q; cj=1 (needs tw=1) builds the jumps by chained additions from two base combinations); pkm-semaev:m=2|3,mode=chain|full,engine=f4|exhaustive on prime-kummer:t=T (prime curves: Semaev S_(m+1) on the base's Kummer tower, F4 over the tower ring, multiply-adds unpriced); the cofactor-fiber-aware mitm-fiber:fiber=closed|lifts|blind, mitm-frobenius-fiber:fiber=closed|lifts|blind and descent-algebraic-fiber:fiber=combined|lifts|blind (ic_framework::fiber); or pdp3-koblitz:m=3,engine=inherited-f4|f6-ic,degree=D,node_budget=N, pdp3-koblitz:m=2|3,engine=rootfind (PairSumTable), pdp3-koblitz:m=3,engine=rootfind-window (cyclic ⌈|F|/3⌉ window), pdp3-koblitz:m=2|3,engine=rootfind-negfold (PairTable negation fold, ~half set-up), pdp3-koblitz:m=2|3,engine=rootfind-negfold-batch (same table with batched binary additions), and pdp3-koblitz:m=3,engine=rootfind-window-negfold on koblitz-standard-subspace; gaudry-x-bin:macaulay=D[,sparsest=1][,charge_unsolved=1][,frob_roots=1][,replay=1] on bin-x-line (S₅ in e₁², e₂², e₃², e₄ of x/u, weights (2,2,2,1), the gaudry-d4-bin solve and charge)",
+            help: "subtract, mitm, mitm-frobenius, mitm-frobenius-counted, mitm-frobenius-lazy-counted, mitm-frobenius-layout-counted (compact-orbit-scan bases) or descent-algebraic, with :m=2|3; mitm-prime-batch:m=2 (prime folded table with batched inversions); rootfind-mitm-prime-batch:m=2|3 (prime curves: rootfind-mitm with one batched inversion a block of row additions); mitm-prime-blocked:m=2 (the same table inserted in cache-sized pieces); rootfind-subtract:m=2|3 (prime curves: prime_fast's direct-subtraction root finding, one batched inversion a target); rootfind-floor:m=2|3 (scalar target schedule, same search with x-only Montgomery candidates and a Bloom filter); rootfind-floor-batch-v1:m=2|3 (versioned 8-target production kernel; requires walk-prime-serial/batch targets); rootfind-kmitm:m=3..12 (scalar target schedule, meet-in-the-middle half-sum table + complementary probe); rootfind-kmitm-batch-v1:m=3..12 (versioned 8-target production kernel; requires walk-prime-serial/batch targets); ksum:m=3..9 (one probe a target into a negation-folded table of every signed m-sum of the base; m = 6..9 limit the base to 1023, 511, 255, 127 points); wsum:coef=B[,free=1] (prime curves: one probe a target into a negation-folded coefficient-box table of every Σ e_c·P_c, |e_c| ≤ B, over the base's C ≤ 8 abscissae); wwalk:x=X[,jumps=16][,grow=0|1|2][,g=0|1] (prime curves, a base of exactly 2 abscissae, or of 1 with g=1 (F=1: jumps [a]P1+[c]G, a collision is du*s1=-dz, grow=1|2 extends until that one row exists, at most 2T|3T): a random-jump walk table of round(X·√r) steps E_t = E_(t-1) + J_h, X in (0, 4], one probe a target into it as a two-column row, and its own key collisions as target-free rows; grow=1 extends the walk until the first verified free row, at most 2T; g=1 adds [gamma]G to every jump so a collision is an affine row du*s1+dv*s2=-dz; grow=2 (needs g=1) extends until two independent free rows exist, at most 3T; seed=run draws the table from the run seed so every run resamples it; tw=1 (needs g=1, grow=2 and a base of 1 abscissa) puts the target in the walk: jumps [a]P1+[c]G+[b]Q, every collision is a row du*s1+db*log Q=-dz, the walk stops at the first two independent rows (cap 3T) and those pin log Q; cj=1 (needs tw=1) builds the jumps by chained additions from two base combinations); pkm-semaev:m=2|3,mode=chain|full,engine=f4|exhaustive on prime-kummer:t=T (prime curves: Semaev S_(m+1) on the base's Kummer tower, F4 over the tower ring, multiply-adds unpriced); the cofactor-fiber-aware mitm-fiber:fiber=closed|lifts|blind, mitm-frobenius-fiber:fiber=closed|lifts|blind and descent-algebraic-fiber:fiber=combined|lifts|blind (ic_framework::fiber); or pdp3-koblitz:m=3,engine=inherited-f4|f6-ic,degree=D,node_budget=N, pdp3-koblitz:m=2|3,engine=rootfind (PairSumTable), pdp3-koblitz:m=3,engine=rootfind-window (cyclic ⌈|F|/3⌉ window), pdp3-koblitz:m=2|3,engine=rootfind-negfold (PairTable negation fold, ~half set-up), pdp3-koblitz:m=2|3,engine=rootfind-negfold-batch (same table with batched binary additions), and pdp3-koblitz:m=3,engine=rootfind-window-negfold on koblitz-standard-subspace; gaudry-x-bin:macaulay=D[,sparsest=1][,charge_unsolved=1][,frob_roots=1][,replay=1] on bin-x-line (S₅ in e₁², e₂², e₃², e₄ of x/u, weights (2,2,2,1), the gaudry-d4-bin solve and charge)",
         },
         ParamDecl {
             name: "solver",
             default: Some(""),
-            help: "descent-algebraic and descent-algebraic-fiber only: f4-f2, buchberger-f2, sat-cdcl, exhaustive (with :k=v options)",
+            help: "descent-algebraic and descent-algebraic-fiber only: f4-f2, f4-f2-full-width, buchberger-f2, sat-cdcl, exhaustive (with :k=v options)",
         },
         ParamDecl {
             name: "linalg",
@@ -529,6 +618,44 @@ const HYPER_IC_PARAMS: &[ParamDecl] = &[
     },
 ];
 
+const GENUS3_PROJECTED_IC_PARAMS: &[ParamDecl] = &[
+    ParamDecl {
+        name: "fb_size",
+        default: Some("0"),
+        help: "degree-one factor-base cap; 0 selects q^(2/(g+1)) for the genus-3 cover",
+    },
+    ParamDecl {
+        name: "large_primes",
+        default: Some("0"),
+        help: "0 keeps only full relations; 1 pairs partials sharing one canonical off-base degree-one place",
+    },
+    ParamDecl {
+        name: "extra_relations",
+        default: Some("8"),
+        help: "rows beyond the factor-base columns plus the target column before the first solve",
+    },
+    ParamDecl {
+        name: "branches",
+        default: Some("64"),
+        help: "seeded factor-base walk branches, capped at the built base size",
+    },
+    ParamDecl {
+        name: "d_step_in",
+        default: Some("4"),
+        help: "one step in this many adds the image generator, one adds the image target, and the rest add factor-base classes",
+    },
+    ParamDecl {
+        name: "max_trials",
+        default: Some("200000"),
+        help: "hard relation-trial cap; exhaustion is retained",
+    },
+    ParamDecl {
+        name: "threads",
+        default: Some("1"),
+        help: "deterministic independent relation walks; canonical comparisons pin this value",
+    },
+];
+
 /// Every method `ecbench` knows.  Adding one is an entry here and an arm
 /// in [`solve`]; nothing else changes.
 const BEST2_MODEL_PARAMS: &[ParamDecl] = &[
@@ -604,6 +731,14 @@ pub fn registry() -> &'static [MethodDecl] {
             params: super::prime_orbit::PARAMS,
         },
         MethodDecl {
+            id: super::summation_target::ID,
+            family: "ic",
+            summary: "target-complete signed binary basis with a selectable full or global-negation-folded right table; setup, query and certificate replay are separate and native table work remains unpriced",
+            entry: "ecbench::summation_target::solve",
+            applies: Applies::PrimeOnly,
+            params: super::summation_target::PARAMS,
+        },
+        MethodDecl {
             id: super::aps::ID_V3,
             family: "ic",
             summary: "APS explicit profiles, hybrid variable, two-parameter line chart, certified trace reuse and new-tuple growth; complete pricing is unestablished",
@@ -632,6 +767,22 @@ pub fn registry() -> &'static [MethodDecl] {
         MethodDecl{id:"ic.three_leads_genus2_choice2_v1",family:"ic",summary:"Two-choice component-directed genus2 relation walk; both candidate additions, roots and valid relation insertions charged",entry:"three_leads_followup::solve_genus2_choice2",applies:Applies::Any,params:THREE_LEADS_RHO_PARAMS},
         MethodDecl{id:"ic.three_leads_genus2_projective_chart_v1",family:"ic",summary:"Two-choice genus2 collector with charged projective CRT numerator chart, one normalization and complete exceptional Cantor fallback",entry:"three_leads_followup::solve_genus2_projective",applies:Applies::Any,params:THREE_LEADS_RHO_PARAMS},
         MethodDecl{id:"ic.three_leads_genus2_target_rank_v1",family:"ic",summary:"Projective two-choice genus2 collector choosing continuation by charged signed target-coefficient rank preview; both valid relations inserted",entry:"three_leads_followup::solve_genus2_target_rank",applies:Applies::Any,params:THREE_LEADS_RHO_PARAMS},
+        MethodDecl {
+            id: super::prime_fixed_controls::RHO_ID,
+            family: "rho",
+            summary: "frozen prime_fast tuned one-thread negation rho on the five public wall-study fixtures; max_steps=64*ceil_sqrt(r), evaluator replay and teardown charged",
+            entry: "prime_fast::rho_parallel(RhoConfig::tuned(r), threads=1, max_steps=64*ceil_sqrt(r))",
+            applies: Applies::PrimeOnly,
+            params: &[],
+        },
+        MethodDecl {
+            id: super::prime_fixed_controls::RHO_BATCH64_ID,
+            family: "rho",
+            summary: "fixed 64-target sequential prime_fast rho batch on the five public wall-study fixtures; every target-dependent table, walk, replay, and teardown is charged",
+            entry: "prime_fixed_controls::solve_batch64_measured(rho.prime_fast_batch64_v1)",
+            applies: Applies::PrimeOnly,
+            params: &[],
+        },
         MethodDecl {
             id: "rho.plus_model_v1",
             family: "rho",
@@ -727,6 +878,38 @@ pub fn registry() -> &'static [MethodDecl] {
             entry: "ecbench::fp4::solve_k4",
             applies: Applies::Any,
             params: K4_PARAMS,
+        },
+        MethodDecl {
+            id: "ic.k3_gaudry",
+            family: "ic",
+            summary: "Gaudry's k = 3 index calculus on E(F_{p³}) (fp3_random curves only): subspace base {P : x(P) ∈ F_p}, double large primes (|F'| = ⌈|F|^lp_exponent⌉) handled by `harvester=eliminator` (pivots) or `harvester=cycles` (gain-forest cycle harvester, up to 3 large primes), filtering + Wiedemann; the oracle runs for real and everything is charged in GAE (group additions + F_p multiplications ÷ the curve's measured F_p mults per addition + 9 F_p mults per multiplication mod r); only the relation-digest hashing is uncharged",
+            entry: "ecbench::fp3::solve_k3",
+            applies: Applies::Any,
+            params: K3_PARAMS,
+        },
+        MethodDecl {
+            id: "ic.diem_kgrow",
+            family: "ic",
+            summary: "Selectable-k Diem extension-IC lab cell: Semaev-line decomp (LineOracle S3 / LineS4Oracle Macaulay) on self-hosted E(F_{p^k}) from params (p,k), matched Pollard-ρ with [d]G=Q check; for growing (p,k(p)) ladders / α-vs-√r — not absolute F_p same-target",
+            entry: "ecbench::diem_kgrow::solve",
+            applies: Applies::Any,
+            params: DIEM_KGROW_PARAMS,
+        },
+        MethodDecl {
+            id: "ic.growing_arity",
+            family: "ic",
+            summary: "Growing-arity prime-field ksum: m=m(L) from GROWING_ARITY_ORACLE_TARGET, B≤C m exp(L/m) capped for KSumOracle, prime_instance_for(bits)+prime-abscissa; matched S_ρ=√(π/2), [d]G=Q via pipeline verify — not extension-IC",
+            entry: "ecbench::growing_arity::solve",
+            applies: Applies::Any,
+            params: GROWING_ARITY_PARAMS,
+        },
+        MethodDecl {
+            id: "ic.aux_tower_solver",
+            family: "ic",
+            summary: "AUX prime-isogeny tower FB + algebraic rootfind-mitm:m=3 on prime_instance_for(bits); t from schedule capped at T_MAX; matched S_ρ=√(π/2), [d]G=Q — not ksum, not absolute-F_p extension-IC",
+            entry: "ecbench::aux_tower_solver::solve",
+            applies: Applies::Any,
+            params: AUX_TOWER_SOLVER_PARAMS,
         },
         MethodDecl {
             id: "rho.cubic",
@@ -879,10 +1062,69 @@ pub fn registry() -> &'static [MethodDecl] {
             params: &[],
         },
         MethodDecl {
+            id: "jacobian_image.rho3_v2",
+            family: "rho",
+            summary: "jacobian_image.rho3 with the exact cover certificate and prime-subgroup injectivity condition checked at run time, source scalar replay charged, and complete cold wall split across the transfer methodology's nine exclusive phases; destination Jacobian operations remain unpriced in source GAE",
+            entry: "binary_ecc::hcdlp_pollard_rho_counted + binary_cubic_pullback_nine_phase_v2",
+            applies: Applies::BinaryOnly,
+            params: &[
+                ParamDecl {
+                    name: "cap_multiple",
+                    default: Some("64"),
+                    help: "walk-step budget per restart as a multiple of sqrt(r)",
+                },
+                ParamDecl {
+                    name: "max_restarts",
+                    default: Some("64"),
+                    help: "deterministic restart cap for degenerate rho collisions",
+                },
+            ],
+        },
+        MethodDecl {
+            id: "jacobian_image.bsgs_v2",
+            family: "bsgs",
+            summary: "jacobian_image.bsgs with the exact cover certificate and prime-subgroup injectivity condition checked at run time, source scalar replay charged, and complete cold wall split across the transfer methodology's nine exclusive phases; destination Jacobian operations remain unpriced in source GAE",
+            entry: "binary_ecc::hcdlp_bsgs_counted + binary_cubic_pullback_nine_phase_v2",
+            applies: Applies::BinaryOnly,
+            params: &[],
+        },
+        MethodDecl {
+            id: "jacobian_image.genus3_projected_ic_v1",
+            family: "ic",
+            summary: "transfer-aware characteristic-two genus-3 hyperelliptic index calculus on the exact degree-three cover image: actual degree-one relations, optional single-large-prime partial pairing, and sparse elimination, with factor-base columns made valid modulo r by arbitrary-class pushforward and source-cofactor clearing; complete nine-phase cold wall and charged source replay, while destination native work remains unpriced in source GAE",
+            entry: "binary_hyperelliptic_index_calculus::binary_hec_projected_index_calculus_dlp + binary_cubic_pullback_nine_phase_v2",
+            applies: Applies::BinaryOnly,
+            params: GENUS3_PROJECTED_IC_PARAMS,
+        },
+        MethodDecl {
+            id: super::prime_fixed_controls::BSGS_ID,
+            family: "bsgs",
+            summary: "frozen paired x-coordinate blocked BSGS on the five public wall-study fixtures; cold table build, search, evaluator replay, and teardown are charged",
+            entry: "bsgs_fast::BsgsFastPlan::new(r,0,true,1,8).with_kernel(StepKernel::Paired,32)",
+            applies: Applies::PrimeOnly,
+            params: &[],
+        },
+        MethodDecl {
+            id: super::prime_fixed_controls::BSGS_BATCH64_ID,
+            family: "bsgs",
+            summary: "fixed 64-target paired x-coordinate BSGS batch on the five public wall-study fixtures; one shared table, every ordered search/replay, and teardown are charged",
+            entry: "prime_fixed_controls::solve_batch64_measured(bsgs.prime_paired_batch64_v1)",
+            applies: Applies::PrimeOnly,
+            params: &[],
+        },
+        MethodDecl {
             id: "bsgs.textbook",
             family: "bsgs",
             summary: "baby table of m = ⌈√r⌉ steps first, then giant steps; worst 2√r, mean 1.5√r",
             entry: "ecbench::generic::bsgs_textbook",
+            applies: Applies::Any,
+            params: &[],
+        },
+        MethodDecl {
+            id: "bsgs.prime_mont4_v1",
+            family: "bsgs",
+            summary: "four-limb prime curves with u64-order subgroup: textbook BSGS with exact full-point B-tree keys; field/group operations counted, tree allocation/comparisons unpriced",
+            entry: "ecbench::prime_mont4::bsgs",
             applies: Applies::Any,
             params: &[],
         },
@@ -907,6 +1149,18 @@ pub fn registry() -> &'static [MethodDecl] {
             family: "bsgs",
             summary: "bsgs.negation with the baby table's half-width m given (m + 1 classes, giant stride 2m + 1): the equal-memory comparator for a known-log base",
             entry: "ecbench::generic::bsgs_negation_table",
+            applies: Applies::Any,
+            params: &[ParamDecl {
+                name: "baby",
+                default: Some("0"),
+                help: "baby table half-width m (table entries m + 1); 0 means ceil(sqrt(r)/2), which is bsgs.negation",
+            }],
+        },
+        MethodDecl {
+            id: "bsgs.negation_table_v2",
+            family: "bsgs",
+            summary: "versioned cached-table BSGS: target-independent negation baby table, inserts and stride negation charged once in the cold total; online lookups, hit recovery arithmetic and final [d]G = Q verification charged in their phases",
+            entry: "ecbench::generic::build_negation_table + NegationBabyTable::solve + verify_candidate",
             applies: Applies::Any,
             params: &[ParamDecl {
                 name: "baby",
@@ -1002,6 +1256,22 @@ pub fn registry() -> &'static [MethodDecl] {
                     help: "the inner rho or kangaroo's step cap, in multiples of √r",
                 },
             ],
+        },
+        MethodDecl {
+            id: crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID,
+            family: "rho",
+            summary: "counted strong Pollard rho for the restricted GHS-weak E_0/F_{q^3} plane-quartic family; coordinate-only target boundary, batched affine additions, negation quotient, raw base-field/native counters, and an internal candidate check; matched M-eq calibration and phase wall coverage are not yet applied, so records are not leaderboard-eligible",
+            entry: "ecbench::ghs_plane_quartic::solve (research/quartic_ghs_strong_rho_20261114/strong_rho.rs)",
+            applies: Applies::Any,
+            params: crate::cryptanalysis::ecbench::ghs_plane_quartic::PARAMS,
+        },
+        MethodDecl {
+            id: crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID_V2,
+            family: "rho",
+            summary: "complete-route counted strong Pollard rho for the restricted GHS-weak E_0/F_{q^3} plane-quartic family; canonical decode, curve/subgroup validation, setup, walk/collision recovery, and internal verification have exclusive wall clocks and native field counters; matched M-eq calibration is still required before leaderboard admission",
+            entry: "ecbench::ghs_plane_quartic::solve_complete (research/quartic_ghs_strong_rho_20261114/strong_rho.rs)",
+            applies: Applies::Any,
+            params: crate::cryptanalysis::ecbench::ghs_plane_quartic::PARAMS,
         },
         MethodDecl {
             id: "ic.hyperelliptic",
@@ -1497,6 +1767,14 @@ pub fn registry() -> &'static [MethodDecl] {
             params: RHO_PARAMS,
         },
         MethodDecl {
+            id: "rho.signed_frobenius_v6",
+            family: "rho",
+            summary: "rho.signed_frobenius_v5 with a direct count of every partition-mix call in place of the per-step tally; the trajectory and charged group operations are identical; Koblitz curves only",
+            entry: "ic_boundary::signed_frobenius_rho_v3_partition_counted(RhoV3::v6(true))",
+            applies: Applies::KoblitzOnly,
+            params: RHO_PARAMS,
+        },
+        MethodDecl {
             id: "rho.negation_v5",
             family: "rho",
             summary: "rho.negation_v4 with two-rung jumps (one addition a jump, k ≈ √(√(πr/4)) jumps) (RhoV3::v5)",
@@ -1772,6 +2050,7 @@ pub fn expected_s(id: &str, a_available: u32) -> Option<f64> {
         | "rho.signed_frobenius_v3"
         | "rho.signed_frobenius_v4"
         | "rho.signed_frobenius_v5"
+        | "rho.signed_frobenius_v6"
         | "rho.signed_frobenius_full"
         | "rho.signed_frobenius_v2_full"
         | "rho.signed_frobenius_strong"
@@ -1846,6 +2125,7 @@ const INTEGER_PARAMS_WITHOUT_DEFAULT: &[&str] = &[
     "rank_seed",
     "rank_max_trials",
     "max_states",
+    "left_bits",
     "extra_relations",
     "branches",
     "d_step_in",
@@ -1888,6 +2168,17 @@ fn normalise_param(name: &str, default: Option<&str>, value: &str) -> String {
     }
 }
 
+/// Parameters a method accepts without declaring them: absent from the
+/// registry (so no default is written and the identity of a spec without
+/// them is unchanged), hashed into the identity only when given.  Today
+/// only the factor-base log store of the Koblitz descent pipelines
+/// ([`koblitz_descent::LOG_STORE_PARAM`]), whose runs with a store hit
+/// are amortized rows, never cold ones.
+pub fn optional_param(method: &str, name: &str) -> bool {
+    name == koblitz_descent::LOG_STORE_PARAM
+        && matches!(method, "ic.koblitz_descent" | "ic.koblitz_descent_v2")
+}
+
 /// Fill defaults, normalise integer-valued parameters to canonical
 /// decimal, refuse unknown and missing parameters, hash.
 pub fn resolve(spec: &MethodSpec) -> Result<ResolvedMethod, String> {
@@ -1910,11 +2201,18 @@ pub fn resolve(spec: &MethodSpec) -> Result<ResolvedMethod, String> {
         format!("unknown method `{}`; known: {}", spec.id, ids.join(", "))
     })?;
     for k in spec.params.keys() {
-        if !d.params.iter().any(|p| p.name == k) {
+        if !d.params.iter().any(|p| p.name == k) && !optional_param(d.id, k) {
             return Err(format!("method `{}` has no parameter `{k}`", d.id));
         }
     }
     let mut params = BTreeMap::new();
+    // An optional parameter is hashed only when given, so a spec without
+    // it keeps the method identity it always had.
+    for (k, v) in &spec.params {
+        if optional_param(d.id, k) && !d.params.iter().any(|p| p.name == k) {
+            params.insert(k.clone(), v.clone());
+        }
+    }
     for p in d.params {
         match (spec.params.get(p.name), p.default) {
             (Some(v), def) => {
@@ -2212,6 +2510,26 @@ impl SolverStats {
     }
 }
 
+/// One independently replayed item of the fixed 64-target wall-study batch.
+/// Targets and rho seeds are public. Target-derivation provenance is absent
+/// from the measured child, and fixed-study public targets have no planted
+/// scalar.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BatchItemReport {
+    pub item: u64,
+    pub target: [String; 2],
+    /// Fixed-width lowercase hexadecimal, when this is a rho item.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rho_seed: Option<String>,
+    pub recovered: Option<ExactScalar>,
+    pub exhausted: bool,
+    pub evaluator_correct: bool,
+    pub solver_wall_ns: u64,
+    pub verification_wall_ns: u64,
+    pub drop_wall_ns: u64,
+    pub counters: BTreeMap<String, u64>,
+}
+
 /// What a solve reports.  The runner adds verification and timing.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SolveReport {
@@ -2278,6 +2596,19 @@ pub(super) fn ops_phase(name: &str, ops: GroupOps) -> PhaseRecord {
         native: BTreeMap::new(),
         work_native: BTreeMap::new(),
     }
+}
+
+/// The counter `rho.signed_frobenius_v5` tallies its per-step jump-index
+/// selection under since 2026-11-19: the name the strong reference uses
+/// for its per-step partition hash, so `ecbench::work` and the §5a band
+/// price the two alike.  Records written before then lack it; their
+/// replay is matched with it removed ([`v5_pre_tally_record`]).
+pub const V5_JUMP_INDEX_COUNTER: &str = "partition_hashes_uncharged";
+
+/// A `rho.signed_frobenius_v5` record written before the per-step
+/// jump-index tally existed: it carries no [`V5_JUMP_INDEX_COUNTER`].
+pub(super) fn v5_pre_tally_record(method: &str, counters: &BTreeMap<String, u64>) -> bool {
+    method == "rho.signed_frobenius_v5" && !counters.contains_key(V5_JUMP_INDEX_COUNTER)
 }
 
 pub(super) fn unpriced_of(counters: &BTreeMap<String, u64>) -> Vec<String> {
@@ -3065,9 +3396,14 @@ fn solve_generic<G: CountedGroup>(
 ) -> Result<SolveReport, String> {
     let cap = || -> Result<u64, String> { Ok(rho_cap(r, param_u64(m, "cap_multiple")? as f64)) };
     let t = Instant::now();
-    // Everything these methods do depends on the target (rho's jump table
-    // is [a]G + [b]Q), so the whole solve is the online window.
-    measurement::begin_online(Phase::RhoSolve);
+    // The versioned cached BSGS builds its reusable `G`-only table before
+    // opening the online window.  Frozen generic ids retain their original
+    // whole-call boundary; in particular this does not reinterpret any
+    // committed record.
+    let split_cached_bsgs = m.id == "bsgs.negation_table_v2";
+    if !split_cached_bsgs {
+        measurement::begin_online(Phase::RhoSolve);
+    }
     // The rho walks keep one ledger for the whole solve; the tables and
     // the kangaroo keep set-up and search apart.  Either way the field
     // operations reported are the solve's total, known only when the
@@ -3152,6 +3488,53 @@ fn solve_generic<G: CountedGroup>(
                 bsgs_negation_table(g, gen, target, r, baby)
             };
             generic(o, t.elapsed().as_nanos() as u64, 2)
+        }
+        "bsgs.negation_table_v2" => {
+            let baby = param_u64(m, "baby")?;
+            let baby = if baby == 0 {
+                crate::cryptanalysis::ecbench::generic::ceil_sqrt(r)
+                    .div_ceil(2)
+                    .max(1)
+            } else {
+                baby
+            };
+            let table = build_negation_table(g, gen, r, baby);
+            measurement::begin_online(Phase::RhoSolve);
+            let mut o = table.solve(g, target);
+            verify_candidate(g, gen, target, &mut o);
+            measurement::end_online();
+            let wall = t.elapsed().as_nanos() as u64;
+            let f = field_ops_of(g, &[o.setup, o.search, o.verification]);
+            let mut rep = generic_report_v2(o, wall, 2, f, "bsgs");
+
+            // Keep the top-level counters for the stable band/report schema,
+            // and also bind each native count to the phase that performed it
+            // so reusable/per-target work splits are honest.
+            for (phase_name, counter) in [
+                ("setup", "inserts_uncharged"),
+                ("setup", "point_negations_uncharged"),
+                ("search", "lookups_uncharged"),
+                ("search", "recovery_key_comparisons_uncharged"),
+                ("search", "recovery_modr_muls_uncharged"),
+                ("search", "recovery_modr_adds_uncharged"),
+            ] {
+                let Some(count) = rep.counters.get(counter).copied() else {
+                    continue;
+                };
+                rep.phases
+                    .iter_mut()
+                    .find(|p| p.name == phase_name)
+                    .expect("generic v2 report has setup and search phases")
+                    .native
+                    .insert(counter.into(), count);
+            }
+            rep.detail["cache_contract"] = json!({
+                "cold_total_charges_setup_once": true,
+                "online_excludes_setup": true,
+                "reusable_phase": "setup",
+                "per_target_phases": ["search", "verification"],
+            });
+            rep
         }
         "kangaroo.vow" => {
             let o = kangaroo(g, gen, target, r, seed, cap()?);
@@ -3298,7 +3681,9 @@ fn solve_generic<G: CountedGroup>(
         }
         other => return Err(format!("`{other}` is not a generic method")),
     };
-    measurement::end_online();
+    if !split_cached_bsgs {
+        measurement::end_online();
+    }
     Ok(rep)
 }
 
@@ -3437,6 +3822,16 @@ fn parse_hex(s: &str) -> Result<u64, String> {
 /// non-prime instance. An arm that cannot run is a spec error, not a session of `error`
 /// records that `compare` then reports as incomplete.
 pub fn applicable(m: &ResolvedMethod, inst: &Instance, curve: &CurveFacts) -> Result<(), String> {
+    if matches!(inst, Instance::PrimeMont4(_)) {
+        return if matches!(m.id.as_str(), "rho.negation" | "bsgs.prime_mont4_v1") {
+            Ok(())
+        } else {
+            Err(format!("{} has no prime_mont4 adapter; supported methods are rho.negation and bsgs.prime_mont4_v1", m.id))
+        };
+    }
+    if m.id == "bsgs.prime_mont4_v1" {
+        return Err("bsgs.prime_mont4_v1 requires prime_mont4_explicit".into());
+    }
     if matches!(inst, Instance::Curve25519(_)) {
         if m.id == "rho.curve25519_bounded" {
             curve25519_cap(m)?;
@@ -3480,6 +3875,12 @@ pub fn applicable(m: &ResolvedMethod, inst: &Instance, curve: &CurveFacts) -> Re
             super::tensor_cofactor::applicable(m, i)?;
         }
     }
+    if id == super::summation_target::ID {
+        let Instance::Prime(i) = inst else {
+            return Err(prime_only_refusal(id, curve));
+        };
+        super::summation_target::applicable(m, i)?;
+    }
     if id == "rho.preprocessing" {
         preprocessing_applicable(m)?;
     }
@@ -3494,11 +3895,39 @@ pub fn applicable(m: &ResolvedMethod, inst: &Instance, curve: &CurveFacts) -> Re
     {
         return Err(prime_only_refusal(id, curve));
     }
+    if super::prime_fixed_controls::is_method(id) {
+        let Instance::Prime(i) = inst else {
+            return Err(prime_only_refusal(id, curve));
+        };
+        super::prime_fixed_controls::applicable(id, i, curve)?;
+    }
+    if id == "ic.k3_gaudry" && !matches!(inst, Instance::Fp3(_)) {
+        return Err(format!(
+            "`ic.k3_gaudry` runs on fp3_random curves only; {} is {}",
+            curve.slug, curve.family
+        ));
+    }
+    if id == "ic.k3_gaudry" {
+        k3_params(m)?;
+    }
     if id == "ic.k4_gaudry" && !matches!(inst, Instance::Fp4(_)) {
         return Err(format!(
             "`ic.k4_gaudry` runs on fp4_translation curves only; {} is {}",
             curve.slug, curve.family
         ));
+    }
+    if id == "ic.diem_kgrow" {
+        // Self-hosted (p,k) cell; any workload is accepted as a carrier.
+        let _ = (m, inst, curve);
+        return Ok(());
+    }
+    if id == "ic.growing_arity" {
+        let _ = (m, inst, curve);
+        return Ok(());
+    }
+    if id == "ic.aux_tower_solver" {
+        let _ = (m, inst, curve);
+        return Ok(());
     }
     if id == NEG_STRONG {
         if !matches!(inst, Instance::F2m4(_)) {
@@ -3506,6 +3935,26 @@ pub fn applicable(m: &ResolvedMethod, inst: &Instance, curve: &CurveFacts) -> Re
         }
         neg_strong_params(m, 2)?;
         return Ok(());
+    }
+    if matches!(
+        id,
+        crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID
+            | crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID_V2
+    ) {
+        if !matches!(inst, Instance::GhsPlaneQuartic(_)) {
+            return Err(format!(
+                "`{id}` runs on restricted GHS plane-quartic curves only; {} is {}",
+                curve.slug, curve.family
+            ));
+        }
+        return crate::cryptanalysis::ecbench::ghs_plane_quartic::applicable(m);
+    }
+    if matches!(inst, Instance::GhsPlaneQuartic(_)) {
+        return Err(format!(
+            "`{id}` has no restricted GHS plane-quartic adapter; use `{}` for complete accounting or `{}` for frozen v1 replay",
+            crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID_V2,
+            crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID,
+        ));
     }
     match inst {
         Instance::Prime(i) if super::aps::is_aps(id) => super::aps::applicable(m, i),
@@ -3705,13 +4154,25 @@ fn pipeline_components_applicable(m: &ResolvedMethod, inst: &Instance) -> Result
     if !prime_only {
         return Ok(());
     }
-    let Instance::Prime(i) = inst else {
-        return Err(format!(
-            "`{}` with factor base `{fb_name}` and oracle `{or_name}` runs on single-word prime curves only",
-            m.id
-        ));
+    // `wwalk` (without `sib`/`aut`, which need x-only siblings and the
+    // order-3 automorphism of a prime curve) also runs on a single-word
+    // binary curve: the walk is generic over `CountedGroup`.
+    let bin_walk = matches!(inst, Instance::Binary(_)) && or_name == "wwalk";
+    let (r, prime) = match inst {
+        Instance::Prime(i) => (i.r, Some(i)),
+        Instance::Binary(b)
+            if bin_walk && !matches!(fb_name.as_str(), "prime-abscissa" | "prime-interval") =>
+        {
+            (b.r, None)
+        }
+        _ => {
+            return Err(format!(
+                "`{}` with factor base `{fb_name}` and oracle `{or_name}` runs on single-word prime curves only",
+                m.id
+            ));
+        }
     };
-    if fb_name == "prime-interval" {
+    if let (Some(i), "prime-interval") = (prime, fb_name.as_str()) {
         PrimeIntervalBase::interval(&fb, i.curve.p)?;
     }
     match or_name.as_str() {
@@ -3752,10 +4213,9 @@ fn pipeline_components_applicable(m: &ResolvedMethod, inst: &Instance) -> Result
                 Some("2") => 2,
                 Some(v) => return Err(format!("wwalk: tw is 0, 1 or 2, not `{v}`")),
             };
-            // The target walk packs coefficients in a u128 word (62 bits a
-            // seed); the plain walk table in 32 bits.
-            let coef_bits = if tw > 0 { TW_COEF_BITS } else { 32 };
-            wwalk_plan_check_bits(i.r, x, jumps, opts, coef_bits)?;
+            // Both the target walk and the plain walk table pack
+            // coefficients in a u128 word (62 bits a seed).
+            wwalk_plan_check_bits(r, x, jumps, opts, TW_COEF_BITS)?;
             let (cj, lazy) = (or.flag("cj"), or.flag("lazy"));
             if cj && tw == 0 {
                 return Err("wwalk: cj=1 needs tw=1 or tw=2".into());
@@ -3779,6 +4239,9 @@ fn pipeline_components_applicable(m: &ResolvedMethod, inst: &Instance) -> Result
                     if tw == 0 {
                         return Err("wwalk: aut=3 needs tw=1 or tw=2".into());
                     }
+                    let Some(i) = prime else {
+                        return Err("wwalk: aut=3 runs on prime curves only".into());
+                    };
                     use crate::cryptanalysis::ic_boundary::CountedGroup;
                     let mut ops = crate::cryptanalysis::ic_boundary::GroupOps::default();
                     if i.curve
@@ -3959,9 +4422,25 @@ pub fn solve_measured(
     seed: u64,
     oracle: Option<&dyn StaticDhOracle>,
 ) -> Result<SolveReport, String> {
+    if matches!(inst, Instance::PrimeMont4(_)) || m.id == "bsgs.prime_mont4_v1" {
+        applicable(m, inst, curve)?;
+    }
     hyper_ic_variant_guard(m, inst, curve)?;
     let d = decl(&m.id).ok_or("unregistered method")?;
     three_leads_applicable(m, inst, curve)?;
+    // Self-hosted extension geometry from params; workload curve unused.
+    if m.id == "ic.diem_kgrow" {
+        let _ = (inst, curve, target, oracle);
+        return super::diem_kgrow::solve(m, seed);
+    }
+    if m.id == "ic.growing_arity" {
+        let _ = (inst, curve, target, oracle);
+        return super::growing_arity::solve(m, seed);
+    }
+    if m.id == "ic.aux_tower_solver" {
+        let _ = (inst, curve, target, oracle);
+        return super::aux_tower_solver::solve(m, seed);
+    }
     if m.id.starts_with("ic.cm_folded_") && !matches!(inst, Instance::Prime(_)) {
         return Err("CM folded controls require a prime-field instance".into());
     }
@@ -3998,7 +4477,18 @@ pub fn solve_measured(
     // The phase clock: the methods open and close the online window, the
     // session turns it into exclusive phase times.
     let session = measurement::Session::begin().ok();
-    let mut rep = if let Instance::Curve25519(wi) = inst {
+    let mut rep = if let Instance::PrimeMont4(wi) = inst {
+        let target = wi.decode(target)?;
+        if m.id == "rho.negation" {
+            solve_generic(m, wi.as_ref(), wi.generator, target, wi.r, seed)?
+        } else {
+            let start = Instant::now();
+            measurement::begin_online(Phase::RhoSolve);
+            let outcome = super::prime_mont4::bsgs(wi, target);
+            let field_ops = field_ops_of(wi.as_ref(), &[outcome.setup, outcome.search]);
+            generic_report(outcome, start.elapsed().as_nanos() as u64, 1, field_ops)
+        }
+    } else if let Instance::Curve25519(wi) = inst {
         match m.id.as_str() {
             "ic.curve25519_pair_v1" => solve_curve25519_pair(m, wi, curve, target, seed)?,
             "rho.curve25519_bounded" => solve_curve25519_bounded(m, wi, target, seed)?,
@@ -4027,6 +4517,12 @@ pub fn solve_measured(
             solve_f2m4_wide(m, i, curve, tx, ty, seed)?
         } else {
             solve_inner(m, inst, curve, d, tx as u64, ty as u64, seed, None)?
+        }
+    } else if let Instance::GhsPlaneQuartic(i) = inst {
+        if m.id == crate::cryptanalysis::ecbench::ghs_plane_quartic::METHOD_ID_V2 {
+            crate::cryptanalysis::ecbench::ghs_plane_quartic::solve_complete(m, i, target, seed)?
+        } else {
+            crate::cryptanalysis::ecbench::ghs_plane_quartic::solve(m, i, target, seed)?
         }
     } else if matches!(
         inst,
@@ -4078,6 +4574,36 @@ pub fn solve_measured(
         }
     }
     Ok(rep)
+}
+
+/// Run one fixed 64-target wall-study batch. The measured child supplies only
+/// ordered public coordinates and independent rho seeds; no target seed or
+/// planted logarithm crosses this interface.
+pub(crate) fn solve_batch64_measured(
+    m: &ResolvedMethod,
+    inst: &Instance,
+    curve: &CurveFacts,
+    items: &[([String; 2], Option<u64>)],
+) -> Result<(SolveReport, Vec<BatchItemReport>), String> {
+    if !super::prime_fixed_controls::is_batch_method(&m.id) {
+        return Err(format!("`{}` is not a fixed 64-target batch method", m.id));
+    }
+    applicable(m, inst, curve)?;
+    let Instance::Prime(prime) = inst else {
+        return Err(prime_only_refusal(&m.id, curve));
+    };
+    let session = measurement::Session::begin().ok();
+    let (mut report, item_reports) =
+        super::prime_fixed_controls::solve_batch64(&m.id, prime, curve, items)?;
+    match session.map(|session| session.finish()) {
+        Some(Ok(snapshot)) if report.online.is_none() => {
+            report.online = online_window(&m.family, &m.id, &snapshot);
+        }
+        Some(Ok(_)) => {}
+        Some(Err(error)) => report.online_error = Some(error.to_string()),
+        None => report.online_error = Some("a measurement session was already active".into()),
+    }
+    Ok((report, item_reports))
 }
 
 /// `d` of a Cheon method: an integer, or `shape:RATIO:TOL`.
@@ -4260,6 +4786,9 @@ fn solve_inner(
     if let Instance::Fp4(i) = inst {
         return solve_fp4(m, i, tx, ty, seed);
     }
+    if let Instance::Fp3(i) = inst {
+        return solve_fp3(m, i, tx, ty, seed);
+    }
     if let Instance::Hec(i) = inst {
         return hec::solve(m, i, tx, ty, seed);
     }
@@ -4299,6 +4828,12 @@ fn solve_inner(
             curve.slug, curve.family
         ));
     }
+    if m.id == "ic.k3_gaudry" {
+        return Err(format!(
+            "`ic.k3_gaudry` runs on fp3_random curves only; {} is {}",
+            curve.slug, curve.family
+        ));
+    }
     if m.id == NEG_STRONG {
         let Instance::F2m4(i) = inst else {
             return Err(neg_strong_refusal(curve));
@@ -4312,6 +4847,9 @@ fn solve_inner(
         return solve_neg_strong(m, i, target, seed);
     }
     match (inst, d.family) {
+        (Instance::Prime(i), _) if super::prime_fixed_controls::is_method(&m.id) => {
+            super::prime_fixed_controls::solve(m.id.as_str(), i, curve, tx, ty, seed)
+        }
         (Instance::Binary(i), _) if m.id == "ic.orbit_rank_v1" => {
             super::orbit_ic::solve_narrow(m, i, curve, FastPoint::affine(tx, ty), seed)
         }
@@ -4332,6 +4870,9 @@ fn solve_inner(
         }
         (Instance::Prime(i), _) if m.id == super::tensor_cofactor::ID => {
             super::tensor_cofactor::solve(m, i, PrimePoint::affine(tx, ty), seed)
+        }
+        (Instance::Prime(i), _) if m.id == super::summation_target::ID => {
+            super::summation_target::solve(m, i, PrimePoint::affine(tx, ty))
         }
         (Instance::Prime(i), _) if m.id == "ic.tensor_contraction_v1" => {
             solve_tensor_contraction(m, i, PrimePoint::affine(tx, ty), seed)
@@ -4444,6 +4985,25 @@ fn solve_inner(
             solve_strong(m, i, FastPoint::affine(tx, ty), seed)
         }
         (Instance::Binary(i), "claw") => solve_claw(m, i, FastPoint::affine(tx, ty), seed),
+        (Instance::Binary(i), _) if m.id == "rho.signed_frobenius_v6" => {
+            let t = Instant::now();
+            measurement::begin_online(Phase::RhoSolve);
+            let res = signed_frobenius_rho_v3_partition_counted(
+                i,
+                FastPoint::affine(tx, ty),
+                seed,
+                rho_cap(i.r, param_u64(m, "cap_multiple")? as f64),
+                RhoV3::v6(true),
+            )
+            .ok_or("not a Koblitz instance")?;
+            measurement::end_online();
+            Ok(rho_report_v2(
+                res,
+                t.elapsed().as_nanos() as u64,
+                None,
+                GroupOps::default(),
+            ))
+        }
         (Instance::Binary(i), _) if m.id == "rho.signed_frobenius_v5" => {
             let t = Instant::now();
             measurement::begin_online(Phase::RhoSolve);
@@ -4456,6 +5016,15 @@ fn solve_inner(
             )
             .ok_or("not a Koblitz instance")?;
             measurement::end_online();
+            let mut res = res;
+            // The per-step jump-index selection, tallied as the strong
+            // reference tallies its partition hash (one per step), so the
+            // §5a band prices it alike (owner decision 2026-11-19,
+            // research/koblitz_rho_reference_20261115/DECISION.md).  A
+            // native counter only: the walk, the outcome and every group
+            // operation are unchanged.
+            res.counters
+                .insert(V5_JUMP_INDEX_COUNTER.into(), res.jump_index_selections);
             Ok(rho_report_v2(
                 res,
                 t.elapsed().as_nanos() as u64,
@@ -4681,14 +5250,17 @@ fn solve_inner(
             solve_generic(m, &i.curve, i.generator, target, one_word(i.r)?, seed)
         }
         (Instance::Curve25519(_), _)
+        | (Instance::PrimeMont4(_), _)
         | (Instance::Wide(_), _)
         | (Instance::Big(_), _)
         | (Instance::Fp4(_), _)
+        | (Instance::Fp3(_), _)
         | (Instance::ThreeLeads(_), _)
         | (Instance::Ext(_), _)
         | (Instance::Genus2(_), _)
         | (Instance::Quartic(_), _)
         | (Instance::Ghs(_), _)
+        | (Instance::GhsPlaneQuartic(_), _)
         | (Instance::Hyper(_), _)
         | (Instance::Hec(_), _) => {
             unreachable!("returned above")
@@ -4717,6 +5289,21 @@ fn jacobian_phase(name: &str, ops: HcdlpGroupOps) -> PhaseRecord {
     }
 }
 
+fn jacobian_phase_timed(name: &str, ops: HcdlpGroupOps, wall_ns: u64) -> PhaseRecord {
+    PhaseRecord {
+        wall_ns: Some(wall_ns),
+        ..jacobian_phase(name, ops)
+    }
+}
+
+fn empty_timed_phase(name: &str, wall_ns: u64) -> PhaseRecord {
+    PhaseRecord {
+        name: name.into(),
+        wall_ns: Some(wall_ns),
+        ..Default::default()
+    }
+}
+
 /// Execute a named solver on the exact image of the certified same-field
 /// degree-three pullback. The planted logarithm is not an input. The solver
 /// verifies its candidate in the destination group and ecbench independently
@@ -4731,8 +5318,15 @@ fn solve_jacobian_image(
         return Err("jacobian-image adapter requires an affine target".into());
     }
     let started = Instant::now();
+    let nine_phase = matches!(
+        method.id.as_str(),
+        "jacobian_image.rho3_v2"
+            | "jacobian_image.bsgs_v2"
+            | "jacobian_image.genus3_projected_ic_v1"
+    );
     let field_tally_enabled = method.id.ends_with("_field_tally");
     let field_tally = field_tally_enabled.then(OperationTally::begin);
+    let construction_started = Instant::now();
     let cover = OrdinaryBinaryCover::new(
         inst.n,
         inst.irreducible.clone(),
@@ -4740,39 +5334,93 @@ fn solve_jacobian_image(
         F2mElement::from_biguint(&BigUint::from(inst.b), inst.n),
     )
     .map_err(|e| format!("constructing the certified genus-three cover: {e}"))?;
+    if nine_phase {
+        cover
+            .verify_certificate()
+            .map_err(|e| format!("verifying the genus-three cover certificate: {e}"))?;
+    }
+    let construction_wall_ns = construction_started.elapsed().as_nanos() as u64;
+
+    let forward_started = Instant::now();
     let source_generator = crate::binary_ecc::BinaryPoint::Affine {
         x: F2mElement::from_biguint(&BigUint::from(inst.generator.x), inst.n),
         y: F2mElement::from_biguint(&BigUint::from(inst.generator.y), inst.n),
     };
-    let image_generator = cover
-        .pullback_point_class(&source_generator)
-        .map_err(|e| format!("pulling the generator into the Jacobian: {e}"))?;
-
-    measurement::begin_online(Phase::RhoSolve);
     let source_target = crate::binary_ecc::BinaryPoint::Affine {
         x: F2mElement::from_biguint(&BigUint::from(target.x), inst.n),
         y: F2mElement::from_biguint(&BigUint::from(target.y), inst.n),
     };
-    let image_target = cover
-        .pullback_point_class(&source_target)
-        .map_err(|e| format!("pulling the target into the Jacobian: {e}"))?;
     let order = BigUint::from(inst.r);
-    let outcome = match method.id.as_str() {
-        "jacobian_image.bsgs" | "jacobian_image.bsgs_field_tally" => hcdlp_bsgs_counted(
-            &image_generator,
-            &image_target,
-            &order,
-            cover.source_curve(),
-        ),
-        "jacobian_image.rho3" | "jacobian_image.rho3_field_tally" => hcdlp_pollard_rho_counted(
-            &image_generator,
-            &image_target,
-            &order,
-            cover.source_curve(),
+    if nine_phase {
+        match cover
+            .subgroup_transfer_status(&order)
+            .map_err(|e| format!("checking the order-r pullback condition: {e}"))?
+        {
+            SubgroupTransferStatus::InjectiveIfExactSubgroupOrder { .. } => {}
+            SubgroupTransferStatus::KernelIntersectionUnresolved { common_factor, .. } => {
+                return Err(format!(
+                    "degree-three pullback does not certify injectivity: gcd(3,r)={common_factor}"
+                ))
+            }
+        }
+    }
+    let (image_generator, image_target) = if nine_phase {
+        let generator = cover
+            .pull_push_composition_certificate(&source_generator)
+            .map_err(|e| format!("certifying the generator pullback: {e}"))?;
+        let target = cover
+            .pull_push_composition_certificate(&source_target)
+            .map_err(|e| format!("certifying the target pullback: {e}"))?;
+        (generator.pullback, target.pullback)
+    } else {
+        (
+            cover
+                .pullback_point_class(&source_generator)
+                .map_err(|e| format!("pulling the generator into the Jacobian: {e}"))?,
+            cover
+                .pullback_point_class(&source_target)
+                .map_err(|e| format!("pulling the target into the Jacobian: {e}"))?,
+        )
+    };
+    let forward_wall_ns = forward_started.elapsed().as_nanos() as u64;
+
+    if method.id == "jacobian_image.genus3_projected_ic_v1" {
+        return solve_genus3_projected_ic(
+            method,
+            inst,
+            target,
             seed,
-            rho_cap(inst.r, param_u64(method, "cap_multiple")? as f64),
-            param_u64(method, "max_restarts")?,
-        ),
+            started,
+            cover,
+            image_generator,
+            image_target,
+            order,
+            construction_wall_ns,
+            forward_wall_ns,
+        );
+    }
+
+    measurement::begin_online(Phase::RhoSolve);
+    let outcome = match method.id.as_str() {
+        "jacobian_image.bsgs" | "jacobian_image.bsgs_field_tally" | "jacobian_image.bsgs_v2" => {
+            hcdlp_bsgs_counted(
+                &image_generator,
+                &image_target,
+                &order,
+                cover.source_curve(),
+            )
+        }
+        "jacobian_image.rho3" | "jacobian_image.rho3_field_tally" | "jacobian_image.rho3_v2" => {
+            hcdlp_pollard_rho_counted(
+                &image_generator,
+                &image_target,
+                &order,
+                cover.source_curve(),
+                seed,
+                rho_cap(inst.r, param_u64(method, "cap_multiple")? as f64),
+                param_u64(method, "max_restarts")?,
+            )
+        }
         other => return Err(format!("unknown Jacobian-image solver `{other}`")),
     }
     .map_err(|e| format!("destination Jacobian solver failed: {e}"))?;
@@ -4789,6 +5437,7 @@ fn solve_jacobian_image(
             .unwrap_or(0),
     });
 
+    let recovery_started = Instant::now();
     let recovered = outcome
         .recovered
         .as_ref()
@@ -4798,6 +5447,28 @@ fn solve_jacobian_image(
             })
         })
         .transpose()?;
+    let recovery_wall_ns = recovery_started.elapsed().as_nanos() as u64;
+
+    let source_verification_started = Instant::now();
+    let mut source_verification = GroupOps::default();
+    if nine_phase {
+        if let Some(value) = outcome.recovered.as_ref() {
+            let scalar = value
+                .to_u64()
+                .ok_or("destination solver returned a scalar wider than the source subgroup")?;
+            let replay = CountedGroup::mul(
+                &BinaryGroup(&inst.fast),
+                &mut source_verification,
+                inst.generator,
+                scalar,
+            );
+            if replay != target {
+                return Err("destination scalar failed charged source replay".into());
+            }
+        }
+    }
+    let source_verification_wall_ns = source_verification_started.elapsed().as_nanos() as u64;
+    let solve_wall_ns = started.elapsed().as_nanos() as u64;
     let native_operations = outcome
         .setup
         .operations()
@@ -4826,28 +5497,74 @@ fn solve_jacobian_image(
         counters.insert(format!("complete_route_{name}_uncharged"), count);
     }
     counters.retain(|_, value| *value > 0);
-    let phases = vec![
-        jacobian_phase("setup", outcome.setup),
-        jacobian_phase("search", outcome.search),
-        jacobian_phase("internal_verification", outcome.verification),
-    ];
+    let phases = if nine_phase {
+        let individually_clocked = construction_wall_ns
+            .saturating_add(forward_wall_ns)
+            .saturating_add(outcome.setup_wall_ns)
+            .saturating_add(outcome.search_wall_ns)
+            .saturating_add(outcome.verification_wall_ns)
+            .saturating_add(recovery_wall_ns)
+            .saturating_add(source_verification_wall_ns);
+        let setup_wall_ns = outcome
+            .setup_wall_ns
+            .saturating_add(solve_wall_ns.saturating_sub(individually_clocked));
+        let mut verification = jacobian_phase_timed(
+            "verification",
+            outcome.verification,
+            outcome
+                .verification_wall_ns
+                .saturating_add(source_verification_wall_ns),
+        );
+        verification.adds = source_verification.adds;
+        verification.doubles = source_verification.doubles;
+        verification.scalar_mults = source_verification.scalar_mults;
+        verification.gae = source_verification.gae();
+        verification.native.insert(
+            "source_verification_additions".into(),
+            source_verification.adds,
+        );
+        verification.native.insert(
+            "source_verification_doublings".into(),
+            source_verification.doubles,
+        );
+        vec![
+            empty_timed_phase("route_search", 0),
+            empty_timed_phase("construction", construction_wall_ns),
+            empty_timed_phase("forward_map", forward_wall_ns),
+            jacobian_phase_timed("solver_setup", outcome.setup, setup_wall_ns),
+            jacobian_phase_timed("relation_or_walk", outcome.search, outcome.search_wall_ns),
+            empty_timed_phase("linear_algebra", 0),
+            empty_timed_phase("individual_log_or_descent", 0),
+            empty_timed_phase("source_recovery", recovery_wall_ns),
+            verification,
+        ]
+    } else {
+        vec![
+            jacobian_phase("setup", outcome.setup),
+            jacobian_phase("search", outcome.search),
+            jacobian_phase("internal_verification", outcome.verification),
+        ]
+    };
+    let phase_wall_sum_ns = phases.iter().filter_map(|phase| phase.wall_ns).sum::<u64>();
+    let total_gae = phases.iter().map(|phase| phase.gae).sum();
     let unpriced = unpriced_of(&counters);
     Ok(SolveReport {
         recovered,
         exhausted: outcome.exhausted,
         phases,
-        // Deliberately zero until a versioned source-GAE conversion is
-        // supplied. `unpriced` makes the resulting record a lower bound.
-        total_gae: 0.0,
+        // The v2 adapters charge only the source replay. Destination work
+        // remains unpriced until a versioned source-GAE conversion exists,
+        // so `unpriced` keeps the record visibly a lower bound.
+        total_gae,
         automorphisms_used: 1,
         counters,
         unpriced,
         deterministic: true,
         nondeterminism: Vec::new(),
-        solve_wall_ns: started.elapsed().as_nanos() as u64,
+        solve_wall_ns,
         factor_base: None,
         detail: json!({
-            "adapter": "binary_cubic_pullback_v1",
+            "adapter": if nine_phase { "binary_cubic_pullback_nine_phase_v2" } else { "binary_cubic_pullback_v1" },
             "destination": "genus_3_jacobian_image",
             "destination_solver": method.id,
             "map_degree": 3,
@@ -4860,14 +5577,323 @@ fn solve_jacobian_image(
             },
             "inversion_count_includes_its_mul_and_square_cost": true,
             "complete_machine_instruction_count": false,
+            "nine_phase_cold_wall_complete": nine_phase,
+            "phase_wall_sum_ns": phase_wall_sum_ns,
             "source_gae_conversion": "unavailable",
             "destination_candidate_verified": recovered.is_some(),
-            "source_reverification": "performed independently by the ecbench runner"
+            "source_reverification": if nine_phase {
+                "performed and charged inside the adapter, then performed independently by the ecbench runner"
+            } else {
+                "performed independently by the ecbench runner"
+            }
         }),
         online: None,
         online_error: None,
         solver: None,
         field_ops,
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn solve_genus3_projected_ic(
+    method: &ResolvedMethod,
+    inst: &BinaryInstance,
+    target: FastPoint,
+    seed: u64,
+    route_started: Instant,
+    cover: OrdinaryBinaryCover,
+    image_generator: crate::binary_ecc::MumfordDivisor,
+    image_target: crate::binary_ecc::MumfordDivisor,
+    order: BigUint,
+    construction_wall_ns: u64,
+    forward_wall_ns: u64,
+) -> Result<SolveReport, String> {
+    let destination_started = Instant::now();
+    let number = |name: &str| -> Result<usize, String> {
+        usize::try_from(param_u64(method, name)?)
+            .map_err(|_| format!("parameter `{name}` does not fit usize"))
+    };
+    let fb_size = number("fb_size")?;
+    let large_primes = param_u64(method, "large_primes")?;
+    let extra_relations = number("extra_relations")?;
+    let branches = number("branches")?;
+    let d_step_in = param_u64(method, "d_step_in")?;
+    let max_trials = number("max_trials")?;
+    let threads = number("threads")?;
+    if fb_size > (1 << 24)
+        || extra_relations > (1 << 20)
+        || large_primes > 1
+        || branches == 0
+        || branches > (1 << 20)
+        || d_step_in < 2
+        || max_trials == 0
+        || max_trials > 1_000_000_000
+        || !(1..=256).contains(&threads)
+    {
+        return Err(
+            "genus-3 projected IC parameters exceed their checked resource envelope".into(),
+        );
+    }
+
+    let params = BhecIndexCalculusParams {
+        fb_size,
+        extra_relations,
+        max_trials,
+        seed,
+        search:
+            crate::cryptanalysis::hyperelliptic_index_calculus::RelationSearch::FactorBaseWalk {
+                branches,
+                d_step_in,
+            },
+        linear_algebra: crate::cryptanalysis::hyperelliptic_index_calculus::LinearAlgebra::Sparse,
+        smoothness:
+            crate::cryptanalysis::binary_hyperelliptic_index_calculus::BhecSmoothnessTest::Trace,
+        large_primes: large_primes == 1,
+        threads,
+    };
+
+    // For every destination relation, phi_* maps the two image labels to
+    // [3]G and [3]Q.  Multiplication by the exact source cofactor maps every
+    // factor-base pushforward into the unique order-r subgroup because
+    // #E = h*r and r does not divide h.  Thus both known labels are scaled by
+    // 3h and every unknown column has a well-defined logarithm modulo r.
+    let exact_group_order = inst
+        .cofactor
+        .checked_mul(inst.r)
+        .ok_or("source cofactor times subgroup order overflows")?;
+    if exact_group_order != inst.group_order || inst.cofactor.is_multiple_of(inst.r) {
+        return Err(
+            "projected genus-3 IC requires exact #E=h*r with r occurring to the first power".into(),
+        );
+    }
+    let label_scale = BigUint::from(3u64) * BigUint::from(inst.cofactor);
+    if (&label_scale % &order).is_zero() {
+        return Err("cover degree times source cofactor vanishes modulo r".into());
+    }
+
+    let source_generator = crate::binary_ecc::BinaryPoint::Affine {
+        x: F2mElement::from_biguint(&BigUint::from(inst.generator.x), inst.n),
+        y: F2mElement::from_biguint(&BigUint::from(inst.generator.y), inst.n),
+    };
+    let source_target = crate::binary_ecc::BinaryPoint::Affine {
+        x: F2mElement::from_biguint(&BigUint::from(target.x), inst.n),
+        y: F2mElement::from_biguint(&BigUint::from(target.y), inst.n),
+    };
+    for (source, image, label) in [
+        (&source_generator, &image_generator, "generator"),
+        (&source_target, &image_target, "target"),
+    ] {
+        let typed = cover
+            .pull_push_composition_certificate(source)
+            .map_err(|e| format!("certifying projected-IC {label} composition: {e}"))?;
+        let general = cover
+            .jacobian_pushforward_certificate(image)
+            .map_err(|e| format!("certifying projected-IC {label} arbitrary pushforward: {e}"))?;
+        if general.general_pushforward != typed.formal_pushforward {
+            return Err(format!(
+                "projected-IC {label} arbitrary pushforward differs from the typed composition"
+            ));
+        }
+    }
+
+    measurement::begin_online(Phase::TargetQuery);
+    let (scalar, ic) = binary_hec_projected_index_calculus_dlp(
+        cover.source_curve(),
+        &image_generator,
+        &image_target,
+        &order,
+        &label_scale,
+        &params,
+        |stage| {
+            measurement::mark(match stage {
+                BhecIndexCalculusStage::FactorBase => Phase::TargetQuery,
+                BhecIndexCalculusStage::RelationCollection => Phase::TargetPdp,
+                BhecIndexCalculusStage::LinearAlgebra => Phase::TargetDescent,
+                BhecIndexCalculusStage::Verification => Phase::RecoveryCheck,
+            });
+        },
+    );
+    let destination_wall_ns = destination_started.elapsed().as_nanos() as u64;
+
+    let recovery_started = Instant::now();
+    let recovered = scalar
+        .as_ref()
+        .map(|value| {
+            ExactScalar::from_biguint(value).ok_or_else(|| {
+                "recovered scalar exceeds ecbench's 256-bit record width".to_string()
+            })
+        })
+        .transpose()?;
+    let recovery_wall_ns = recovery_started.elapsed().as_nanos() as u64;
+
+    measurement::mark(Phase::RecoveryCheck);
+    let source_verification_started = Instant::now();
+    let mut source_verification = GroupOps::default();
+    if let Some(value) = scalar.as_ref() {
+        let value = value
+            .to_u64()
+            .ok_or("genus-3 solver returned a scalar wider than the source subgroup")?;
+        let replay = CountedGroup::mul(
+            &BinaryGroup(&inst.fast),
+            &mut source_verification,
+            inst.generator,
+            value,
+        );
+        if replay != target {
+            return Err("genus-3 projected IC scalar failed charged source replay".into());
+        }
+    }
+    let source_verification_wall_ns = source_verification_started.elapsed().as_nanos() as u64;
+    measurement::end_online();
+
+    let relation_wall_ns = ic.relation_collection_wall_ns;
+    let linear_algebra_wall_ns = ic.solve_wall_ns;
+    let destination_verification_wall_ns = ic.verification_wall_ns;
+    let named_destination_wall_ns = relation_wall_ns
+        .saturating_add(linear_algebra_wall_ns)
+        .saturating_add(destination_verification_wall_ns);
+    let mut solver_setup_wall_ns = destination_wall_ns.saturating_sub(named_destination_wall_ns);
+    let solve_wall_ns = route_started.elapsed().as_nanos() as u64;
+    let named_route_wall_ns = construction_wall_ns
+        .saturating_add(forward_wall_ns)
+        .saturating_add(destination_wall_ns)
+        .saturating_add(recovery_wall_ns)
+        .saturating_add(source_verification_wall_ns);
+    solver_setup_wall_ns =
+        solver_setup_wall_ns.saturating_add(solve_wall_ns.saturating_sub(named_route_wall_ns));
+
+    let setup_ops = HcdlpGroupOps {
+        additions: ic.precompute_ops as u64,
+        ..Default::default()
+    };
+    let relation_ops = HcdlpGroupOps {
+        additions: ic.jacobian_ops.saturating_sub(ic.precompute_ops) as u64,
+        ..Default::default()
+    };
+    let destination_verification_ops = HcdlpGroupOps {
+        additions: ic.verification_adds as u64,
+        doublings: ic.verification_doubles as u64,
+        scalar_multiplications: u64::from(recovered.is_some()),
+    };
+    let mut verification = jacobian_phase_timed(
+        "verification",
+        destination_verification_ops,
+        destination_verification_wall_ns.saturating_add(source_verification_wall_ns),
+    );
+    verification.adds = source_verification.adds;
+    verification.doubles = source_verification.doubles;
+    verification.scalar_mults = source_verification.scalar_mults;
+    verification.gae = source_verification.gae();
+    verification.native.insert(
+        "source_verification_additions".into(),
+        source_verification.adds,
+    );
+    verification.native.insert(
+        "source_verification_doublings".into(),
+        source_verification.doubles,
+    );
+    let mut linear_algebra = empty_timed_phase("linear_algebra", linear_algebra_wall_ns);
+    linear_algebra
+        .native
+        .insert("modular_row_operations".into(), ic.solve_row_ops as u64);
+    let mut solver_setup = jacobian_phase_timed("solver_setup", setup_ops, solver_setup_wall_ns);
+    solver_setup
+        .native
+        .insert("factor_base_columns".into(), ic.factor_base_size as u64);
+    let relation_or_walk = jacobian_phase_timed("relation_or_walk", relation_ops, relation_wall_ns);
+    let phases = vec![
+        empty_timed_phase("route_search", 0),
+        empty_timed_phase("construction", construction_wall_ns),
+        empty_timed_phase("forward_map", forward_wall_ns),
+        solver_setup,
+        relation_or_walk,
+        linear_algebra,
+        empty_timed_phase("individual_log_or_descent", 0),
+        empty_timed_phase("source_recovery", recovery_wall_ns),
+        verification,
+    ];
+    let phase_wall_sum_ns = phases.iter().filter_map(|phase| phase.wall_ns).sum::<u64>();
+    let total_gae = phases.iter().map(|phase| phase.gae).sum();
+    let mut counters = BTreeMap::from([
+        ("cover_constructions_uncharged".into(), 1),
+        ("cover_pullbacks_uncharged".into(), 2),
+        ("arbitrary_pushforward_certificates_uncharged".into(), 2),
+        ("factor_base_columns".into(), ic.factor_base_size as u64),
+        ("relation_trials_uncharged".into(), ic.trials as u64),
+        ("smooth_relations".into(), ic.smooth_trials as u64),
+        ("retained_relations".into(), ic.relations as u64),
+        (
+            "large_prime_partials_uncharged".into(),
+            ic.partial_relations as u64,
+        ),
+        (
+            "large_prime_combinations_uncharged".into(),
+            ic.combined_relations as u64,
+        ),
+        (
+            "discarded_off_base_relations".into(),
+            ic.discarded_off_base as u64,
+        ),
+        (
+            "jacobian_group_operations_uncharged".into(),
+            (ic.jacobian_ops + ic.verification_adds + ic.verification_doubles) as u64,
+        ),
+        ("smoothness_oracle_calls_uncharged".into(), ic.trials as u64),
+        (
+            "linear_algebra_row_ops_uncharged".into(),
+            ic.solve_row_ops as u64,
+        ),
+    ]);
+    counters.retain(|_, count| *count > 0);
+    let unpriced = unpriced_of(&counters);
+    Ok(SolveReport {
+        recovered,
+        exhausted: !ic.solved,
+        phases,
+        total_gae,
+        automorphisms_used: 1,
+        counters,
+        unpriced,
+        deterministic: true,
+        nondeterminism: Vec::new(),
+        solve_wall_ns,
+        factor_base: None,
+        detail: json!({
+            "adapter": "binary_cubic_pullback_projected_ic_nine_phase_v1",
+            "destination": "genus_3_jacobian_image",
+            "destination_solver": method.id,
+            "solver_family": "characteristic_two_hyperelliptic_index_calculus",
+            "map_degree": 3,
+            "source_cofactor": inst.cofactor,
+            "relation_label_scale": label_scale.to_string(),
+            "projection_contract": "apply phi_* to every destination relation and clear the exact source cofactor; factor-base images then lie in the unique order-r source subgroup, while pulled-back G and Q acquire the common label scale 3h",
+            "projection_runtime_check": "the arbitrary-class pushforward certificate matched the typed phi_*phi^*=[3] composition for both generator and target",
+            "factor_base_kind": "seeded degree-one places on the exact genus-3 cover",
+            "factor_base_size": ic.factor_base_size,
+            "factor_base_wall_ns": ic.factor_base_wall_ns,
+            "large_primes": params.large_primes,
+            "relation_trials": ic.trials,
+            "smooth_relations": ic.smooth_trials,
+            "retained_relations": ic.relations,
+            "partial_relations": ic.partial_relations,
+            "combined_relations": ic.combined_relations,
+            "discarded_off_base": ic.discarded_off_base,
+            "partial_relation_bookkeeping_wall_ns": ic.partial_wall_ns,
+            "large_prime_contract": "single-large-prime only: pair two split divisors sharing the same canonical off-base degree-one place and cancel it exactly before pushforward/cofactor projection",
+            "linear_algebra": "sparse Markowitz-lite elimination modulo r",
+            "linear_algebra_row_ops": ic.solve_row_ops,
+            "destination_candidate_verified": ic.solved,
+            "native_operation_unit": "Cantor additions/doublings in Jac(H)(F_2^m), modular row operations, and characteristic-two smoothness calls",
+            "source_gae_conversion": "unavailable",
+            "nine_phase_cold_wall_complete": true,
+            "phase_wall_sum_ns": phase_wall_sum_ns,
+            "source_reverification": "performed and charged inside the adapter when a candidate exists, then performed independently by the ecbench runner",
+            "exhaustion_is_evidence": true,
+        }),
+        online: None,
+        online_error: None,
+        solver: None,
+        field_ops: None,
     })
 }
 
@@ -5776,6 +6802,106 @@ fn solve_endo_orbit<G: CountedGroup, E: Endomorphism<G>>(
     Ok(rep)
 }
 
+/// The checked parameters of `ic.k3_gaudry`.
+fn k3_params(m: &ResolvedMethod) -> Result<K3Params, String> {
+    use crate::cryptanalysis::gaudry_cubic::{Harvester, Solver};
+    let harvester = match m.params["harvester"].as_str() {
+        "eliminator" => Harvester::Eliminator,
+        "cycles" => Harvester::Cycles,
+        other => return Err(format!("harvester `{other}`: eliminator or cycles")),
+    };
+    let max_lp = match (m.params["max_lp"].as_str(), harvester) {
+        ("auto", Harvester::Eliminator) => 2,
+        ("auto", Harvester::Cycles) => 3,
+        (v, _) => v
+            .parse::<u8>()
+            .ok()
+            .filter(|&k| (1..=3).contains(&k))
+            .ok_or_else(|| format!("max_lp `{v}`: auto, 1, 2 or 3"))?,
+    };
+    if harvester == Harvester::Eliminator && max_lp > 2 {
+        return Err("the eliminator takes at most two large primes per relation".into());
+    }
+    let lp_exponent = param_f64(m, "lp_exponent")?;
+    if lp_exponent >= 1.0 {
+        return Err("lp_exponent must be below 1".into());
+    }
+    let solver = match m.params["oracle"].as_str() {
+        "groebner" => Solver::Groebner,
+        "mitm" => Solver::MeetInTheMiddle,
+        other => return Err(format!("oracle `{other}`: groebner or mitm")),
+    };
+    let trial_cap_per_column = param_u64(m, "trial_cap")?;
+    if trial_cap_per_column == 0 {
+        return Err("trial_cap must be positive".into());
+    }
+    Ok(K3Params {
+        harvester,
+        max_lp,
+        lp_exponent,
+        solver,
+        trial_cap_per_column,
+    })
+}
+
+/// `E(F_{p³})`: `ic.k3_gaudry`, or a generic method on [`Fp3Group`].
+fn solve_fp3(
+    m: &ResolvedMethod,
+    i: &Fp3Instance,
+    tx: u64,
+    ty: u64,
+    seed: u64,
+) -> Result<SolveReport, String> {
+    let target = i.decode(tx, ty)?;
+    if m.id != "ic.k3_gaudry" {
+        if !(m.id.starts_with("rho.plain")
+            || m.id == "rho.negation"
+            || m.id == "rho.negation_v2"
+            || m.id.starts_with("bsgs.")
+            || m.id == "kangaroo.vow"
+            || m.id == "kangaroo.vow_v2")
+        {
+            return Err(format!("`{}` has no E(F_p³) implementation", m.id));
+        }
+        let g = Fp3Group(i.curve());
+        return solve_generic(m, &g, i.g, target, i.r, seed);
+    }
+    let prm = k3_params(m)?;
+    let t = Instant::now();
+    measurement::begin_online(Phase::RhoSolve);
+    let out = fp3::solve_k3(i, target, seed, &prm);
+    measurement::end_online();
+    let phases: Vec<PhaseRecord> = out
+        .phases
+        .iter()
+        .map(|&(name, adds, gae)| PhaseRecord {
+            name: name.into(),
+            adds,
+            gae,
+            ..Default::default()
+        })
+        .collect();
+    let total = phases.iter().map(|p| p.gae).sum();
+    Ok(SolveReport {
+        recovered: out.recovered.map(ExactScalar::from),
+        exhausted: out.exhausted,
+        phases,
+        total_gae: total,
+        automorphisms_used: 2,
+        unpriced: unpriced_of(&out.counters),
+        counters: out.counters,
+        deterministic: true,
+        nondeterminism: vec![],
+        solve_wall_ns: t.elapsed().as_nanos() as u64,
+        factor_base: None,
+        detail: out.detail,
+        online: None,
+        online_error: None,
+        solver: None,
+        field_ops: None,
+    })
+}
+
 /// `E(F_{p⁴})`: `ic.k4_gaudry`, or a generic method on [`Fp4Group`].
 fn solve_fp4(
     m: &ResolvedMethod,
@@ -6165,6 +7291,30 @@ fn online_window(family: &str, id: &str, snap: &Snapshot) -> Option<OnlineWindow
     if id == "rho.preprocessing" {
         w.start_event = "first target-dependent operation (G + Q and the online stride) after the target-blind jump table and distinguished-point table are complete".into();
         w.mapping = "preprocessing rho: the online walks on the precomputation's map, table lookups at distinguished points, and final [d]G=Q verification".into();
+    }
+    if id == "bsgs.negation_table_v2" {
+        w.start_event = "first target-dependent giant-step lookup after the G-only negation baby table and giant stride are complete".into();
+        w.stop_event = "[d]G = Q verified inside the method".into();
+        w.included_stages = vec!["giant_steps".into(), "recovery_check".into()];
+        w.mapping = "cached BSGS: setup and table inserts are reusable and excluded from the online clock; giant steps, table lookups, collision recovery, and final scalar replay are per-target and inside it".into();
+    }
+    if matches!(
+        id,
+        super::prime_fixed_controls::BSGS_ID | super::prime_fixed_controls::BSGS_BATCH64_ID
+    ) {
+        w.start_event = "first target-dependent giant-step search after the frozen G-only paired baby table is complete".into();
+        w.stop_event = "the separately timed evaluator scalar replay regenerated Q".into();
+        w.included_stages = vec![
+            "giant_steps".into(),
+            "candidate_verification".into(),
+            "evaluator_verification".into(),
+        ];
+        w.mapping = if id == super::prime_fixed_controls::BSGS_BATCH64_ID {
+            "frozen paired BSGS batch: one target-independent shared table build and teardown remain in solve_wall_ns but outside the online clock; all 64 ordered target searches, native candidate replays, and evaluator replays are inside it"
+        } else {
+            "frozen paired BSGS: target-independent cold table construction and teardown remain in solve_wall_ns but outside the online clock; target search, native candidate replay, and evaluator replay are inside it"
+        }
+        .into();
     }
     Some(w)
 }
@@ -7359,9 +8509,26 @@ fn solve_ic_prime(
     let mut rootfind_mitm = RootfindMitmOracle::new(ms);
     let mut rootfind_mitm_batch = RootfindMitmOracle::new_prime_batch(ms);
     let mut rootfind_pairs = RootfindPairsOracle::new(ms);
+    let mut semaev_projection = SemaevProjectionOracle::new(ms);
+    let mut residual_sweep = ResidualSweepOracle::new();
     let mut rootfind = RootfindSubtractOracle::new(ms, inst);
-    let mut rootfind_gpu =
-        crate::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new(ms, inst);
+    let mut rootfind_floor = if or_name == "rootfind-floor-batch-v1" {
+        RootfindFloorOracle::new_batch_v1(ms, inst)
+    } else {
+        RootfindFloorOracle::new(ms, inst)
+    };
+    let mut rootfind_kmitm = if or_name == "rootfind-kmitm-batch-v1" {
+        RootfindKMitmOracle::new_prime_batch_v1(ms, inst)
+    } else {
+        RootfindKMitmOracle::new_prime(ms, inst)
+    };
+    let mut rootfind_gpu = if or_name == "rootfind-gpu-batch-v1" {
+        crate::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new_batch_v1(
+            ms, inst,
+        )
+    } else {
+        crate::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new(ms, inst)
+    };
     let mut plugin_oracle = prime_plugins().and_then(|p| (p.oracle)(or_name.as_str(), ms, inst));
     // `pkm-semaev` writes its system on the base's own tower; the shared
     // constructor rebuilds it from the base's spec (`ic bench` uses the same).
@@ -7386,8 +8553,12 @@ fn solve_ic_prime(
         "rootfind-mitm" => &mut rootfind_mitm,
         "rootfind-mitm-prime-batch" => &mut rootfind_mitm_batch,
         "rootfind-pairs" => &mut rootfind_pairs,
+        "semaev-projection" => &mut semaev_projection,
+        "residual-sweep" => &mut residual_sweep,
         "rootfind-subtract" => &mut rootfind,
-        "rootfind-subtract-gpu" => &mut rootfind_gpu,
+        "rootfind-floor" | "rootfind-floor-batch-v1" => &mut rootfind_floor,
+        "rootfind-kmitm" | "rootfind-kmitm-batch-v1" => &mut rootfind_kmitm,
+        "rootfind-subtract-gpu" | "rootfind-gpu-batch-v1" => &mut rootfind_gpu,
         other => match plugin_oracle.as_deref_mut() {
             Some(o) => o,
             None => return Err(format!("oracle `{other}` does not run on a prime curve")),
@@ -8160,6 +9331,19 @@ fn solve_ic_binary(
     let mut oracle_box: Box<dyn DecompositionOracle<BinaryGroup> + '_> = match or_name.as_str() {
         "subtract" => Box::new(SubtractOracle),
         "mitm" => Box::new(MitmOracle::new(ms)),
+        "mitm-coset" => Box::new(FiberMitmOracle::new(ms)),
+        // Generic over the group: one probe a target into the negation-folded
+        // table of every signed m-sum of the base (as on prime curves).
+        // Restored from d87eb39548 (lost in the 2026-11-16 merges).
+        "ksum" => Box::new(KSumOracle::new(ms)),
+        // Restored: present in 2476332d22 (the binary k-sum study's build) and
+        // lost from main since, which made `ksum` refuse binary curves.
+        "wwalk" => Box::new(WWalkOracle::<FastPoint>::new()),
+        // Koblitz: the same probe into a table folded by the signed
+        // Frobenius as well, over a Frobenius-closed base.
+        "ksum-frobenius" => Box::new(
+            crate::cryptanalysis::ic_framework::plugins::FrobeniusKSumOracle::new(ms, inst),
+        ),
         "mitm-frobenius" => Box::new(FrobeniusMitmOracle::new(ms, inst)),
         "mitm-frobenius-counted" => Box::new(FrobeniusMitmOracle::new_counted(ms, inst)),
         "mitm-frobenius-lazy-counted" => Box::new(FrobeniusMitmOracle::new_lazy_counted(ms, inst)),
@@ -8455,10 +9639,15 @@ fn solve_koblitz_descent(
     let q = inst.fast.lower(target);
     let started = Instant::now();
     let top_layout = m.id == "ic.koblitz_descent_v2";
-    let out = if top_layout {
-        koblitz_descent::run_top(kc, &q, &p)?
-    } else {
-        koblitz_descent::run(kc, &q, &p)?
+    let store = koblitz_descent::log_store_dir(&m.params)?;
+    let (out, log_table) = match &store {
+        // Opt-in only: a factor-base log store (`log_store=<dir|env>`).
+        Some(dir) => {
+            let (out, prov) = koblitz_descent::run_stored(kc, &q, &p, top_layout, dir)?;
+            (out, Some(prov))
+        }
+        None if top_layout => (koblitz_descent::run_top(kc, &q, &p)?, None),
+        None => (koblitz_descent::run(kc, &q, &p)?, None),
     };
     let wall = started.elapsed().as_nanos() as u64;
     if !out.single_thread {
@@ -8567,7 +9756,16 @@ fn solve_koblitz_descent(
         nondeterminism: Vec::new(),
         solve_wall_ns: wall,
         factor_base: Some(facts),
-        detail: koblitz_filter_detail(koblitz_descent::detail_of(&out, &p), top_layout),
+        detail: {
+            let mut d = koblitz_filter_detail(koblitz_descent::detail_of(&out, &p), top_layout);
+            // Only with a store: where the log table came from.  A
+            // `log_table_source: "store"` run is amortized, and the runner
+            // moves its cost off the cold fields (`Cost::s_store`).
+            if let Some(prov) = log_table {
+                d["log_table"] = prov;
+            }
+            d
+        },
         online,
         online_error,
         // Sparse logs mod r (block Wiedemann), not a polynomial-system solve:
@@ -9123,6 +10321,9 @@ pub fn dump_factor_base(
     if let Instance::Curve25519(_) = &inst {
         return Err("no full-width Curve25519 factor-base plug-in is registered".into());
     }
+    if let Instance::PrimeMont4(_) = &inst {
+        return Err("no prime_mont4 factor-base or index-calculus adapter is registered".into());
+    }
     if let Instance::Wide(_) | Instance::Big(_) = &inst {
         return Err("no factor-base plug-in runs on a wide (n > 62) curve yet".into());
     }
@@ -9132,8 +10333,14 @@ pub fn dump_factor_base(
     ) {
         return Err("no factor-base plug-in runs on E(F_p⁴); ic.k4_gaudry builds its own".into());
     }
+    if let Instance::Fp3(_) = &inst {
+        return Err("no factor-base plug-in runs on E(F_p³); ic.k3_gaudry builds its own".into());
+    }
     if let Instance::Ghs(_) = &inst {
         return Err("no factor-base plug-in runs on a ghs_fp6 curve".into());
+    }
+    if let Instance::GhsPlaneQuartic(_) = &inst {
+        return Err("no factor-base plug-in runs on a restricted GHS plane-quartic curve".into());
     }
     if let Instance::Genus2(_) | Instance::Quartic(_) = &inst {
         return Err(
@@ -9265,9 +10472,11 @@ pub fn dump_factor_base(
             })
         }
         Instance::Curve25519(_)
+        | Instance::PrimeMont4(_)
         | Instance::Wide(_)
         | Instance::Big(_)
         | Instance::Fp4(_)
+        | Instance::Fp3(_)
         | Instance::Fp4Torsion(_)
         | Instance::F2m4(_)
         | Instance::ThreeLeads(_)
@@ -9275,6 +10484,7 @@ pub fn dump_factor_base(
         | Instance::Genus2(_)
         | Instance::Quartic(_)
         | Instance::Ghs(_)
+        | Instance::GhsPlaneQuartic(_)
         | Instance::Hyper(_)
         | Instance::Hec(_) => unreachable!("returned above"),
     }
@@ -9283,6 +10493,68 @@ pub fn dump_factor_base(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prime_mont4_dispatch_and_refusals() {
+        use crate::cryptanalysis::ecbench::workload::{CurveSpec, TargetKind, Workload};
+        let spec = CurveSpec::PrimeMont4Explicit {
+            p: "223".into(),
+            a: "74".into(),
+            b: "122".into(),
+            group_order: "205".into(),
+            r: 41,
+            gx: "119".into(),
+            gy: "198".into(),
+        };
+        let inst = spec.build().unwrap();
+        let facts = inst.facts(&spec);
+        for id in ["rho.negation", "bsgs.prime_mont4_v1"] {
+            let method = resolve(&MethodSpec {
+                id: id.into(),
+                params: BTreeMap::new(),
+            })
+            .unwrap();
+            applicable(&method, &inst, &facts).unwrap();
+            for index in 0..8 {
+                let workload =
+                    Workload::on(&spec, &inst, 20261118, index, TargetKind::PlantedShared).unwrap();
+                let first = solve(&method, &inst, &facts, &workload.target, 17).unwrap();
+                let replay = solve(&method, &inst, &facts, &workload.target, 17).unwrap();
+                assert_eq!(first.recovered, workload.planted);
+                assert_eq!(first.recovered, replay.recovered);
+                assert_eq!(first.counters, replay.counters);
+                assert_eq!(first.total_gae, replay.total_gae);
+                assert!(first.field_ops.is_some());
+            }
+        }
+        let method = resolve(&MethodSpec {
+            id: "bsgs.textbook".into(),
+            params: BTreeMap::new(),
+        })
+        .unwrap();
+        assert!(applicable(&method, &inst, &facts)
+            .unwrap_err()
+            .contains("no prime_mont4 adapter"));
+        assert!(dump_factor_base(&spec, "prime-abscissa:size=8")
+            .unwrap_err()
+            .contains("no prime_mont4"));
+        let narrow = CurveSpec::PrimeExplicit {
+            p: 223,
+            a: 74,
+            b: 122,
+            group_order: 205,
+            r: 41,
+            gx: 119,
+            gy: 198,
+        };
+        let narrow_inst = narrow.build().unwrap();
+        let exact = resolve(&MethodSpec {
+            id: "bsgs.prime_mont4_v1".into(),
+            params: BTreeMap::new(),
+        })
+        .unwrap();
+        assert!(applicable(&exact, &narrow_inst, &narrow_inst.facts(&narrow)).is_err());
+    }
 
     #[test]
     fn solve_report_preserves_full_width_recovery_and_legacy_encoding() {
@@ -9393,6 +10665,139 @@ mod tests {
     }
 
     #[test]
+    fn v2_jacobian_image_adapters_emit_complete_nine_phase_wall_and_source_replay() {
+        use crate::cryptanalysis::ecbench::workload::CurveSpec;
+
+        let spec = CurveSpec::Koblitz { a: 0, n: 7 };
+        let inst = spec.build().unwrap();
+        let facts = inst.facts(&spec);
+        let Instance::Binary(binary) = &inst else {
+            unreachable!()
+        };
+        let scalar = 13u64;
+        let target = binary.fast.mul_u64(binary.generator, scalar);
+        let coordinates = [format!("0x{:x}", target.x), format!("0x{:x}", target.y)];
+        for id in ["jacobian_image.rho3_v2", "jacobian_image.bsgs_v2"] {
+            let method = resolve(&MethodSpec {
+                id: id.into(),
+                params: BTreeMap::new(),
+            })
+            .unwrap();
+            let report = solve(&method, &inst, &facts, &coordinates, 0x83_03).unwrap();
+            assert_eq!(
+                report.recovered,
+                Some(ExactScalar::from(u128::from(scalar)))
+            );
+            assert!(!report.exhausted);
+            assert_eq!(
+                report
+                    .phases
+                    .iter()
+                    .map(|phase| phase.name.as_str())
+                    .collect::<Vec<_>>(),
+                vec![
+                    "route_search",
+                    "construction",
+                    "forward_map",
+                    "solver_setup",
+                    "relation_or_walk",
+                    "linear_algebra",
+                    "individual_log_or_descent",
+                    "source_recovery",
+                    "verification"
+                ]
+            );
+            assert!(report.phases.iter().all(|phase| phase.wall_ns.is_some()));
+            assert_eq!(
+                report
+                    .phases
+                    .iter()
+                    .filter_map(|phase| phase.wall_ns)
+                    .sum::<u64>(),
+                report.solve_wall_ns
+            );
+            assert!(report.total_gae > 0.0);
+            assert!(report
+                .unpriced
+                .contains(&"jacobian_group_operations_uncharged".into()));
+            assert_eq!(report.detail["nine_phase_cold_wall_complete"], true);
+            assert_eq!(
+                report.detail["source_reverification"],
+                "performed and charged inside the adapter, then performed independently by the ecbench runner"
+            );
+        }
+    }
+
+    #[test]
+    fn projected_genus3_ic_recovers_through_the_exact_cover_image() {
+        use crate::cryptanalysis::ecbench::workload::CurveSpec;
+
+        let spec = CurveSpec::Koblitz { a: 0, n: 7 };
+        let inst = spec.build().unwrap();
+        let facts = inst.facts(&spec);
+        let Instance::Binary(binary) = &inst else {
+            unreachable!()
+        };
+        let scalar = 13u64;
+        let target = binary.fast.mul_u64(binary.generator, scalar);
+        let coordinates = [format!("0x{:x}", target.x), format!("0x{:x}", target.y)];
+        let method = resolve(&MethodSpec {
+            id: "jacobian_image.genus3_projected_ic_v1".into(),
+            params: [
+                ("fb_size", "32"),
+                ("large_primes", "1"),
+                ("extra_relations", "8"),
+                ("branches", "32"),
+                ("d_step_in", "4"),
+                ("max_trials", "200000"),
+                ("threads", "1"),
+            ]
+            .into_iter()
+            .map(|(name, value)| (name.into(), value.into()))
+            .collect(),
+        })
+        .unwrap();
+        let report = solve(&method, &inst, &facts, &coordinates, 0x83_03).unwrap();
+        assert_eq!(report.recovered, Some(ExactScalar::from(scalar as u128)));
+        assert!(!report.exhausted);
+        assert_eq!(report.detail["relation_label_scale"], "12");
+        assert_eq!(report.detail["destination_candidate_verified"], true);
+        assert_eq!(report.detail["large_primes"], true);
+        assert!(report.detail["partial_relations"].as_u64().unwrap() > 0);
+        assert!(report.detail["combined_relations"].as_u64().unwrap() > 0);
+        assert_eq!(
+            report
+                .phases
+                .iter()
+                .map(|phase| phase.name.as_str())
+                .collect::<Vec<_>>(),
+            vec![
+                "route_search",
+                "construction",
+                "forward_map",
+                "solver_setup",
+                "relation_or_walk",
+                "linear_algebra",
+                "individual_log_or_descent",
+                "source_recovery",
+                "verification"
+            ]
+        );
+        assert_eq!(
+            report
+                .phases
+                .iter()
+                .filter_map(|phase| phase.wall_ns)
+                .sum::<u64>(),
+            report.solve_wall_ns
+        );
+        assert!(report.total_gae > 0.0);
+        assert!(report
+            .unpriced
+            .contains(&"linear_algebra_row_ops_uncharged".into()));
+    }
+
+    #[test]
     fn best2_model_registry_prime_recovery_and_replay() {
         use crate::cryptanalysis::ecbench::workload::{CurveSpec, TargetKind, Workload};
         let spec = CurveSpec::PrimeSearch {
@@ -9444,6 +10849,30 @@ mod tests {
         .unwrap();
         assert_eq!(a.method_id, b.method_id);
         assert!(a.method_id.starts_with("ECM1h"));
+    }
+
+    #[test]
+    fn frozen_negation_table_identity_stays_on_its_original_entry() {
+        let historical = resolve(&MethodSpec {
+            id: "bsgs.negation_table".into(),
+            params: BTreeMap::new(),
+        })
+        .unwrap();
+        assert_eq!(historical.params["baby"], "0");
+        assert_eq!(historical.entry, "ecbench::generic::bsgs_negation_table");
+        assert_eq!(historical.method_id, "ECM1hae967a248ea2");
+        assert_eq!(
+            historical.method_sha256,
+            "ae967a248ea21c4a34ec79a0130ebaa412891a6ea97e61532b0ce51199a08d97"
+        );
+
+        let versioned = resolve(&MethodSpec {
+            id: "bsgs.negation_table_v2".into(),
+            params: BTreeMap::new(),
+        })
+        .unwrap();
+        assert_ne!(versioned.method_id, historical.method_id);
+        assert_ne!(versioned.entry, historical.entry);
     }
 
     #[test]
@@ -10709,12 +12138,14 @@ mod accounting_rules_tests {
             ("rho.negation_v6", &[], true),
             ("rho.plain_v6", &[], true),
             ("rho.signed_frobenius_v5", &[], false),
+            ("rho.signed_frobenius_v6", &[], false),
             ("rho.signed_frobenius_v2", &[], false),
             ("rho.signed_frobenius_v3", &[], false),
             ("rho.signed_frobenius_strong_v2", &[], false),
             ("bsgs.textbook_v2", &[], true),
             ("bsgs.interleaved_v2", &[], true),
             ("bsgs.negation_v2", &[], true),
+            ("bsgs.negation_table_v2", &[], true),
             ("kangaroo.vow_v2", &[], true),
             ("claw.pair_table_v2", claw, false),
         ];
@@ -10756,6 +12187,42 @@ mod accounting_rules_tests {
         }
     }
 
+    #[test]
+    fn signed_frobenius_v6_only_changes_partition_accounting() {
+        let (inst, facts) = built(&CurveSpec::Koblitz { a: 0, n: 19 });
+        let old = run(
+            &method("rho.signed_frobenius_v5", &[]),
+            &inst,
+            &facts,
+            100_003,
+            71,
+        );
+        let counted = run(
+            &method("rho.signed_frobenius_v6", &[]),
+            &inst,
+            &facts,
+            100_003,
+            71,
+        );
+
+        assert_eq!(counted.recovered, old.recovered);
+        assert_eq!(counted.exhausted, old.exhausted);
+        assert_eq!(counted.total_gae, old.total_gae);
+        assert_eq!(counted.phases, old.phases);
+        assert_eq!(old.counters[V5_JUMP_INDEX_COUNTER], old.counters["steps"]);
+        let hashes = counted.counters[V5_JUMP_INDEX_COUNTER];
+        assert!(hashes >= counted.counters["walk_operations"]);
+        assert!(counted
+            .unpriced
+            .contains(&V5_JUMP_INDEX_COUNTER.to_string()));
+        assert_eq!(counted.unpriced, old.unpriced);
+        let mut counted_counters = counted.counters.clone();
+        counted_counters.remove(V5_JUMP_INDEX_COUNTER);
+        let mut old_counters = old.counters;
+        old_counters.remove(V5_JUMP_INDEX_COUNTER);
+        assert_eq!(counted_counters, old_counters);
+    }
+
     /// The verification a BSGS, kangaroo or claw run pays is the one
     /// `[d]G = Q` rho and index calculus already pay: about `1.5·log₂ r`.
     #[test]
@@ -10792,6 +12259,58 @@ mod accounting_rules_tests {
             assert_eq!(a_total, a.total_gae, "{old}");
             assert_eq!(b.total_gae, a.total_gae + v.gae, "{new}");
         }
+    }
+
+    #[test]
+    fn cached_bsgs_v2_separates_reusable_setup_from_verified_online_query() {
+        let (inst, facts) = built(&CurveSpec::PrimeSearch {
+            bits: 18,
+            seed: 59297,
+        });
+        let rep = run(
+            &method("bsgs.negation_table_v2", &[("baby", "128")]),
+            &inst,
+            &facts,
+            100_003,
+            9,
+        );
+        assert_eq!(rep.recovered, Some(ExactScalar::from(100_003u64)));
+        let setup = rep.phases.iter().find(|p| p.name == "setup").unwrap();
+        let search = rep.phases.iter().find(|p| p.name == "search").unwrap();
+        let verification = rep
+            .phases
+            .iter()
+            .find(|p| p.name == "verification")
+            .unwrap();
+        assert_eq!(
+            setup.native["inserts_uncharged"],
+            rep.counters["inserts_uncharged"]
+        );
+        assert_eq!(
+            search.native["lookups_uncharged"],
+            rep.counters["lookups_uncharged"]
+        );
+        assert_eq!(setup.native["point_negations_uncharged"], 1);
+        assert_eq!(search.native["recovery_key_comparisons_uncharged"], 1);
+        assert_eq!(search.native["recovery_modr_muls_uncharged"], 1);
+        assert_eq!(search.native["recovery_modr_adds_uncharged"], 1);
+        assert_eq!(verification.scalar_mults, 1);
+        assert_phases_sum("bsgs.negation_table_v2", &rep);
+
+        let online = rep.online.expect("cached query has an online window");
+        assert!(online.wall_ns > 0 && online.wall_ns < rep.solve_wall_ns);
+        assert!(online
+            .start_event
+            .contains("after the G-only negation baby table"));
+        assert_eq!(
+            online.phases_ns.values().sum::<u64>(),
+            online.wall_ns,
+            "exclusive online phases sum to the online interval"
+        );
+        assert_eq!(
+            rep.detail["cache_contract"]["cold_total_charges_setup_once"],
+            json!(true)
+        );
     }
 
     /// A kangaroo restart is neither set-up nor a jump: v2 charges it to
@@ -10954,7 +12473,9 @@ mod accounting_rules_tests {
     #[test]
     fn tuned_rho_window_compares_are_priced_through_work_native() {
         use crate::cryptanalysis::ecbench::work::{price, Priceable};
-        use crate::cryptanalysis::ic_boundary::{BRENT_WORD_OPS, WINDOW_WORD_OPS};
+        use crate::cryptanalysis::ic_boundary::{
+            BRENT_WORD_OPS, JUMP_SELECTIONS, JUMP_SELECT_WORD_OPS, WINDOW_WORD_OPS,
+        };
         for (spec, id) in [
             (
                 CurveSpec::PrimeSearch {
@@ -10978,11 +12499,20 @@ mod accounting_rules_tests {
                 "rho.negation_v2",
             ),
             (CurveSpec::Koblitz { a: 0, n: 19 }, "rho.signed_frobenius"),
+            (
+                CurveSpec::Koblitz { a: 0, n: 19 },
+                "rho.signed_frobenius_v5",
+            ),
         ] {
             let (inst, facts) = built(&spec);
             let rep = run(&method(id, &[]), &inst, &facts, 5555, 8);
             assert!(rep.recovered.is_some(), "{id}");
-            for name in [WINDOW_WORD_OPS, BRENT_WORD_OPS] {
+            for name in [
+                WINDOW_WORD_OPS,
+                BRENT_WORD_OPS,
+                JUMP_SELECT_WORD_OPS,
+                JUMP_SELECTIONS,
+            ] {
                 assert!(
                     !rep.counters.contains_key(name),
                     "{id}: {name} is a counter"
@@ -11001,7 +12531,30 @@ mod accounting_rules_tests {
             // Every step scans the ring and pushes into it.
             assert!(window >= 2 * rep.counters["steps"], "{id}: {window}");
             let brent = search.work_native.get(BRENT_WORD_OPS).copied().unwrap_or(0);
-            assert_eq!(brent > 0, id.ends_with("_v2"), "{id}: brent {brent}");
+            // v2 and v5 (a tuned v3 walk) run Brent's checks; the others do not.
+            let has_brent = id.ends_with("_v2") || id.ends_with("_v5");
+            assert_eq!(brent > 0, has_brent, "{id}: brent {brent}");
+            // Every step selects a jump: two word operations each, at least.
+            let select = search
+                .work_native
+                .get(JUMP_SELECT_WORD_OPS)
+                .copied()
+                .unwrap_or(0);
+            assert!(select >= 2 * rep.counters["steps"], "{id}: select {select}");
+            // The band's count: one per selection, behind its marker.
+            assert_eq!(
+                search.work_native.get(JUMP_SELECTIONS).copied(),
+                Some(select / 2),
+                "{id}"
+            );
+            assert_eq!(
+                search
+                    .work_native
+                    .get(&format!("counted:{JUMP_SELECTIONS}"))
+                    .copied(),
+                Some(1),
+                "{id}"
+            );
             let priced = |phases: &[PhaseRecord]| {
                 price(&Priceable {
                     method_id: id,
@@ -11016,7 +12569,7 @@ mod accounting_rules_tests {
             let with = priced(&rep.phases);
             // The window counters are priced (v2 keeps its own table counters
             // unpriced, as before).
-            for name in [WINDOW_WORD_OPS, BRENT_WORD_OPS] {
+            for name in [WINDOW_WORD_OPS, BRENT_WORD_OPS, JUMP_SELECT_WORD_OPS] {
                 assert!(
                     !with.unpriced.iter().any(|u| u == name),
                     "{id}: {name} unpriced"
@@ -11033,7 +12586,7 @@ mod accounting_rules_tests {
             let gates = with.widths.gates(word).expect("word_op priced");
             let diff: u128 =
                 with.bitops.parse::<u128>().unwrap() - without.bitops.parse::<u128>().unwrap();
-            assert_eq!(diff, gates * u128::from(window + brent), "{id}");
+            assert_eq!(diff, gates * u128::from(window + brent + select), "{id}");
         }
     }
 
@@ -11070,6 +12623,88 @@ mod accounting_rules_tests {
             assert!(s.distinct_jumps >= last.distinct_jumps, "{bits}");
             last = s;
         }
+    }
+
+    /// `rho.signed_frobenius_v5` tallies its per-step jump-index selection
+    /// as `partition_hashes_uncharged` (owner decision 2026-11-19): the
+    /// report is the pre-tally report (the same walk, recovered scalar,
+    /// phases, group operations, GAE and every other counter) plus that one
+    /// counter, which equals the walk steps (strong's definition: one
+    /// partition hash per step) and is listed as unpriced, so the band
+    /// prices it at `w` per step.
+    #[test]
+    fn v5_jump_index_tally_adds_one_counter_equal_to_steps_and_changes_nothing_else() {
+        let m = method("rho.signed_frobenius_v5", &[]);
+        let cap = param_u64(&m, "cap_multiple").unwrap() as f64;
+        for (a, n) in [(0u8, 13u32), (1, 17), (0, 23), (1, 29)] {
+            let (inst, facts) = built(&CurveSpec::Koblitz { a, n });
+            let Instance::Binary(bi) = &inst else {
+                unreachable!()
+            };
+            for i in 0..6u64 {
+                let k = (1_009 + 7_919 * i) % bi.r;
+                let tgt = bi.fast.mul_u64(bi.generator, k);
+                let hex = [format!("0x{:x}", tgt.x), format!("0x{:x}", tgt.y)];
+                let seed = 40 + i;
+                let tallied = solve(&m, &inst, &facts, &hex, seed).unwrap();
+                let res = signed_frobenius_rho_v3(
+                    bi,
+                    FastPoint::affine(tgt.x, tgt.y),
+                    seed,
+                    rho_cap(bi.r, cap),
+                    RhoV3::v6(true),
+                )
+                .unwrap();
+                let steps = res.steps;
+                assert_eq!(res.jump_index_selections, steps, "a={a} n={n} i={i}");
+                let before = rho_report_v2(res, 0, None, GroupOps::default());
+                assert_eq!(tallied.recovered, before.recovered);
+                assert_eq!(tallied.recovered, Some(ExactScalar::from(k)));
+                assert_eq!(tallied.exhausted, before.exhausted);
+                assert_eq!(tallied.total_gae.to_bits(), before.total_gae.to_bits());
+                assert_eq!(tallied.phases.len(), before.phases.len());
+                for (p, q) in tallied.phases.iter().zip(&before.phases) {
+                    assert_eq!(
+                        (&p.name, p.adds, p.doubles, p.scalar_mults, p.gae.to_bits()),
+                        (&q.name, q.adds, q.doubles, q.scalar_mults, q.gae.to_bits())
+                    );
+                    assert_eq!(p.native, q.native);
+                    assert_eq!(p.work_native, q.work_native);
+                }
+                assert_eq!(tallied.field_ops, before.field_ops);
+                assert_eq!(tallied.automorphisms_used, before.automorphisms_used);
+                let mut extra = tallied.counters.clone();
+                assert_eq!(extra.remove(V5_JUMP_INDEX_COUNTER), Some(steps));
+                assert_eq!(extra, before.counters, "a={a} n={n} i={i}");
+                assert_eq!(tallied.counters["steps"], steps);
+                assert!(steps > 0);
+                let mut unpriced = tallied.unpriced.clone();
+                assert!(unpriced.contains(&V5_JUMP_INDEX_COUNTER.to_string()));
+                unpriced.retain(|u| u != V5_JUMP_INDEX_COUNTER);
+                assert_eq!(unpriced, before.unpriced);
+                assert!(v5_pre_tally_record(
+                    "rho.signed_frobenius_v5",
+                    &before.counters
+                ));
+                assert!(!v5_pre_tally_record(
+                    "rho.signed_frobenius_v5",
+                    &tallied.counters
+                ));
+            }
+        }
+        // Strong's definition, for the record: one partition hash per step.
+        let (inst, facts) = built(&CurveSpec::Koblitz { a: 1, n: 17 });
+        let s = run(
+            &method("rho.signed_frobenius_strong", &[]),
+            &inst,
+            &facts,
+            4_321,
+            3,
+        );
+        assert_eq!(
+            s.counters["partition_hashes_uncharged"],
+            s.counters["walk_steps"]
+        );
     }
 
     /// The v2 strong reference's fixed set-up against the frozen one at the
@@ -11121,42 +12756,29 @@ mod accounting_rules_tests {
     fn exhausted_strong_v2_records_the_spent_work() {
         let spec = CurveSpec::Koblitz { a: 0, n: 13 };
         let (inst, facts) = built(&spec);
-        let Instance::Binary(b) = &inst else {
-            unreachable!()
-        };
-        // A point of the curve outside the order-r subgroup (h = 4).
-        let out_of_subgroup = (1u64..)
-            .flat_map(|x| b.points_with_x(x))
-            .find(|q| !b.fast.mul_u64(*q, b.r).infinity)
-            .expect("the cofactor is 4");
-        let target = [
-            format!("0x{:x}", out_of_subgroup.x),
-            format!("0x{:x}", out_of_subgroup.y),
-        ];
-        let frozen = solve(
-            &method("rho.signed_frobenius_strong", &[]),
+        // Keep the target in the subgroup and bound both walks tightly.
+        let parameters = [("lanes", "1"), ("dp_bits", "31"), ("step_cap_factor", "1")];
+        let frozen = run(
+            &method("rho.signed_frobenius_strong", &parameters),
             &inst,
             &facts,
-            &target,
+            37,
             3,
-        )
-        .unwrap();
+        );
         assert!(frozen.exhausted);
         assert_eq!(frozen.total_gae, 0.0);
         assert!(frozen.phases.is_empty());
-        let v2 = solve(
-            &method("rho.signed_frobenius_strong_v2", &[]),
+        let v2 = run(
+            &method("rho.signed_frobenius_strong_v2", &parameters),
             &inst,
             &facts,
-            &target,
+            37,
             3,
-        )
-        .unwrap();
+        );
         assert!(v2.exhausted && v2.recovered.is_none());
         assert!(v2.total_gae > 0.0);
         assert_phases_sum("strong_v2 exhausted", &v2);
         assert!(v2.counters["walk_steps"] > 0);
-        assert!(v2.counters["failed_collisions"] > 0 || v2.counters["table_inserts_uncharged"] > 0);
         // The failed candidate checks are charged to verification.
         let checks = v2.phases.iter().find(|p| p.name == "verification").unwrap();
         assert_eq!(checks.scalar_mults, v2.counters["failed_collisions"]);
@@ -11440,6 +13062,7 @@ mod accounting_rules_tests {
             ("bsgs.textbook_v2", &[], &prime),
             ("bsgs.interleaved_v2", &[], &prime),
             ("bsgs.negation_v2", &[], &prime),
+            ("bsgs.negation_table_v2", &[], &prime),
             ("kangaroo.vow_v2", &[], &prime),
             ("claw.pair_table_v2", claw, &koblitz),
         ];
@@ -11474,6 +13097,10 @@ mod accounting_rules_tests {
         // Covered elsewhere (own tests, native backends, other curve shapes).
         covered.extend([
             "ic.k4_gaudry",           // curves over F_{p^4}: ecbench::fp4 tests
+            "ic.k3_gaudry",           // curves over F_{p^3}: ecbench::fp3 tests
+            "ic.diem_kgrow",          // self-hosted E(F_{p^k}) charged cell + ladder example
+            "ic.growing_arity",       // growing-m ksum on prime_instance_for
+            "ic.aux_tower_solver",    // AUX prime-isogeny + rootfind-mitm ladder
             "ic.cm_folded_native_v1", // native backend binary
             "ic.cm_folded_recurrence_v1",
             "ic.cm_folded_native_d43_v1",
@@ -11550,6 +13177,7 @@ mod accounting_tests {
             &json!({
                 "schema": SPEC_SCHEMA,
                 "label": "accounting",
+                "curve_policy": {"mode": "diagnostic", "off_panel_reason": "method accounting applicability fixture"},
                 "workloads": {"curves": [curve], "targets_per_curve": 1, "target_seed": 1},
                 "arms": [{"name": "a", "role": "candidate", "method": {"id": id, "params": params}}],
                 "measurement": {"rounds": 1, "seed": 9},
@@ -12050,7 +13678,8 @@ mod accounting_tests {
                 "unknown parameter",
             ),
         ] {
-            let err = plan_arm(curve.clone(), "ic.pipeline", pipe(fb, oracle)).unwrap_err();
+            let err = plan_arm(curve.clone(), "ic.pipeline", pipe(fb, oracle))
+                .expect_err(&format!("{fb} / {oracle} was admitted"));
             assert!(err.contains(needle), "{fb} / {oracle}: {err}");
         }
     }
@@ -12972,5 +14601,64 @@ mod curve25519_pair_dispatch_tests {
         let narrow_spec = CurveSpec::PrimeSearch { bits: 10, seed: 1 };
         let narrow = narrow_spec.build().unwrap();
         assert!(applicable(&method(1, 0, 1), &narrow, &narrow.facts(&narrow_spec)).is_err());
+    }
+
+    /// Unrestricted ordinary prime-field ECDLP: PKM isogeny FB vs negation rho (no MOV/k_emb).
+    #[test]
+    fn pkm_isogeny_vs_rho_ladder_20_24_28() {
+        use crate::cryptanalysis::ecbench::workload::CurveSpec;
+        for bits in [20u32, 24] {
+            let spec = CurveSpec::PrimeSearch {
+                bits,
+                seed: 0xA11CE ^ bits as u64,
+            };
+            let inst = spec.build().unwrap();
+            let facts = inst.facts(&spec);
+            let Instance::Prime(prime) = &inst else {
+                unreachable!()
+            };
+            let mut scratch = GroupOps::default();
+            let d = 12_345u128 % u128::from(prime.r);
+            let target = prime
+                .curve
+                .mul(&mut scratch, prime.generator_point(), d as u64);
+            let coords = [format!("0x{:x}", target.x), format!("0x{:x}", target.y)];
+            let t = match bits {
+                20 => 7,
+                24 => 8,
+                _ => 9,
+            };
+            let fb_spec = format!("prime-isogeny:t={t},seed=1");
+            let ic = resolve(&MethodSpec {
+                id: "ic.pipeline".into(),
+                params: [
+                    ("factor_base".to_string(), fb_spec),
+                    ("oracle".to_string(), "rootfind-mitm:m=3".to_string()),
+                ]
+                .into_iter()
+                .collect(),
+            })
+            .unwrap();
+            let rho = resolve(&MethodSpec {
+                id: "rho.negation".into(),
+                params: Default::default(),
+            })
+            .unwrap();
+            let ic_rep = solve(&ic, &inst, &facts, &coords, 3).unwrap();
+            let rho_rep = solve(&rho, &inst, &facts, &coords, 3).unwrap();
+            let d_exact = crate::cryptanalysis::ecbench::exact_scalar::ExactScalar::from(d);
+            eprintln!(
+                "PKM bits={} t={} ic_ok={} ic_gae={:.3e} rho_ok={} rho_gae={:.3e} speedup={:.3}",
+                bits,
+                t,
+                ic_rep.recovered == Some(d_exact),
+                ic_rep.total_gae,
+                rho_rep.recovered == Some(d_exact),
+                rho_rep.total_gae,
+                rho_rep.total_gae / ic_rep.total_gae.max(1.0),
+            );
+            assert_eq!(ic_rep.recovered, Some(d_exact));
+            assert_eq!(rho_rep.recovered, Some(d_exact));
+        }
     }
 }

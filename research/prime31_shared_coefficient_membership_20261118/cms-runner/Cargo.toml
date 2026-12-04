@@ -1,0 +1,16 @@
+[package]
+name = "prime31-pair-cms-runner"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+cryptominisat = { version = "5.8.0-rust1", path = "../../../third_party/cryptominisat-rs" }
+libc = "0.2"
+prime31-selector-sat = { path = "../native" }
+serde_json = "1"
+sha2 = "0.10"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
