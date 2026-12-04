@@ -6,10 +6,13 @@ transcript mutations replayed independently. It measures torus root setup,
 exhaustive truth validation, a supplied section and its quotient check;
 there is no coordinate-input relation search or ECDLP result here.
 
-The Python `run_controls.py` experiment harness violated the repository's
-[implementation-language rule](../../AGENTS.md). These historical receipts are
-retained as diagnostics only; a source-frozen native repeat and separate
-benchmark record are pending before any algorithmic performance use.
+The Python `run_controls.py` experiment harness and Python
+[`plot_controls.py`](../../research/m61_dickson_m5_20261204/figures/plot_controls.py)
+chart generator violated the repository's
+[implementation-language rule](../../AGENTS.md). These historical receipts
+and chart are retained as diagnostics only; a source-frozen native repeat,
+native result generation and separate benchmark record are pending before
+any algorithmic performance use.
 
 - [Run report](../../research/m61_dickson_m5_20261204/reports/run-20261204T0309Z/RUN.md)
   and byte-identical [PDF](CONTROL_RUN.pdf)
