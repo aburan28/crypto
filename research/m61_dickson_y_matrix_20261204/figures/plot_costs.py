@@ -221,8 +221,9 @@ def plot(provenance: dict, rows: list[dict], output_dir: Path) -> None:
     figure.suptitle(f"Dickson y-chart coordinate panel · 13 fixed queries · source {head}")
     figure.text(0.5, 0.025,
                 "One deterministic query per mark; no uncertainty interval. "
-                "F4 counter excludes preprocessing/recovery. 2+2 probes are "
-                "a different unit and appear on their own axis. "
+                "Colors encode the y-chart verdict; 2+2 completed all cells. "
+                "F4 counter excludes preprocessing/recovery. 2+2 probes "
+                "have a different unit and their own axis. "
                 f"Panel: {provenance['status']}; "
                 f"{provenance['censored_cases']} censored.",
                 ha="center", fontsize=8)
