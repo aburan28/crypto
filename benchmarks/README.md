@@ -16,6 +16,19 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic E40 six-column census (outside admitted performance results):
+[256 complete toy coordinate decisions, 2026-12-04](20261204-m61-dickson-m6-census/README.md).
+At p131071/B16 and B32, the native 3+3 reference found 2/29 exact
+relations with modular ranks 2/8 and 11/11. The signed triple tables
+had 448/1,320 entries; local combined producer wall was 0.0992 s on
+an AMD EPYC 9V74 shared 5-vCPU Cloud host under a 2 GiB address-space
+and 120 s wall cap. The independent verifier accepted every row and
+rejected one raw x-field mutation. This cubic-table toy result has no
+complete M61 or matched-rho speed ratio.
+[Study](../research/m61_dickson_m6_20261204/REPORT.md) ·
+[run PDF](20261204-m61-dickson-m6-census/RUN.pdf) ·
+[results PDF](20261204-m61-dickson-m6-census/RESULTS.pdf).
+
 Diagnostic Dickson y-chart coordinate-input panel (outside admitted performance results):
 [13 scheduled cells, 2026-12-04](20261204-m61-dickson-y-matrix/README.md).
 Four coordinate verdicts completed; nine were censored (five B8 external
