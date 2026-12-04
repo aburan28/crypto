@@ -7,7 +7,7 @@ use num_bigint::BigInt;
 use num_rational::BigRational;
 use num_traits::{One, Signed, Zero};
 
-pub const MAX_ROWS: usize = 16;
+pub const MAX_ROWS: usize = 32;
 pub const MAX_COLUMNS: usize = 64;
 pub const MAX_STEPS: u64 = 100_000;
 
@@ -43,7 +43,7 @@ struct GramSchmidt {
 fn dimensions(basis: &[Vec<BigInt>]) -> Result<(usize, usize), String> {
     let rows = basis.len();
     if rows == 0 || rows > MAX_ROWS {
-        return Err("LLL input must have between 1 and 16 rows".into());
+        return Err(format!("LLL input must have between 1 and {MAX_ROWS} rows"));
     }
     let columns = basis[0].len();
     if columns == 0 || columns > MAX_COLUMNS || rows > columns {
@@ -324,6 +324,31 @@ mod tests {
     }
 
     #[test]
+    fn twenty_five_row_triangular_basis_reduces_with_exact_transform() {
+        let rows = 25_usize;
+        let mut input = vec![vec![BigInt::zero(); rows]; rows];
+        for (i, row) in input.iter_mut().enumerate() {
+            row[i] = BigInt::one();
+            for (j, coordinate) in row.iter_mut().take(i).enumerate() {
+                *coordinate = BigInt::from(((7 * i + 3 * j) % 9) as i64 - 4);
+            }
+        }
+
+        let report = reduce(&input, 32).unwrap();
+        assert!(report.complete);
+        assert_eq!(report.work.steps, 24);
+        assert!(report.work.size_reductions > rows as u64);
+        assert!(is_reduced(&report.basis).unwrap());
+        verify_transform(&input, &report).unwrap();
+        let mut identity = vec![vec![BigInt::zero(); rows]; rows];
+        for (i, row) in identity.iter_mut().enumerate() {
+            row[i] = BigInt::one();
+        }
+        assert_eq!(report.basis, identity);
+        assert_ne!(report.transform, identity);
+    }
+
+    #[test]
     fn budget_exhaustion_retains_valid_partial_integer_transforms() {
         let input = matrix(&[&[100, 1], &[1, 0]]);
         let zero = reduce(&input, 0).unwrap();
@@ -396,6 +421,19 @@ mod tests {
             assert!(is_reduced(&input).is_err());
         }
         assert!(reduce(&matrix(&[&[1, 0], &[0, 1]]), MAX_STEPS + 1).is_err());
+
+        let too_many_rows = vec![vec![BigInt::zero(); MAX_ROWS + 1]; MAX_ROWS + 1];
+        assert_eq!(
+            reduce(&too_many_rows, 0).unwrap_err(),
+            format!("LLL input must have between 1 and {MAX_ROWS} rows")
+        );
+        let too_many_columns = vec![vec![BigInt::zero(); MAX_COLUMNS + 1]];
+        assert_eq!(
+            reduce(&too_many_columns, 0).unwrap_err(),
+            format!(
+                "LLL input must have at most {MAX_COLUMNS} columns and no more rows than columns"
+            )
+        );
     }
 
     #[test]
