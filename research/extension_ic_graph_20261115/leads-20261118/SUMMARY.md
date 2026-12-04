@@ -327,3 +327,28 @@ All results are [pcc:unverified].
   - Distance to rho at p1511: 0.00650 registered, 0.01038 Karatsuba. These are lower bounds, and §5a forbids ranking.
   - Visual report: [lacscale/runs/report/REPORT.pdf](lacscale/runs/report/REPORT.pdf). Round 10's qsplit report is at [qsplit/runs/report/REPORT.pdf](qsplit/runs/report/REPORT.pdf).
 - **Reading:** this is a constant on the 6% linear-algebra share, about −0.6% end to end. The largest remaining identity-preserving levers are in relations (62%) and in the descent's F4 replay kernel (about 19% end to end).
+
+## Round 12 (2026-12-04): nagao-nof4, the pruned F4 replay in the Nagao descent
+
+- Frozen protocol `nagao-nof4/PROTOCOL.md` (freeze 3045b96dc8), primary arm C. Red-team review
+  (`nagao-nof4/dev/REDTEAM.md`) returned holds-with-conditions on the dev record and is folded in. Every
+  number is [pcc:unverified].
+- F4-free solvers lose: Macaulay, u-resultant, Hessenberg, block-companion determinant all cost 1.5× to
+  >100× the F4 trace replay. Block Wiedemann (REDTEAM F5) is unresolved, not negative, and not measured.
+- Instead the replay's dead work is pruned. Three arms over held-out t0012–t0127, 24 fresh cold p1009
+  targets and the 96 ladder rows (236 targets): A unpruned; B row pruning with a sound randomized span
+  check (k = 6, union bound 7.0e-12); C the back-substitution skip alone (no certificate needed).
+- **Arm C REDUCES**: R_nagao 0.94456 (ci [0.94344, 0.94656]), R_descent_window 0.95741 (ci [0.95608,
+  0.95909]), holding across all six strata. **Arm B INCREASES** (R_nagao 1.02373): the span check that makes
+  dead-row pruning exact costs about 21% of the Nagao step, more than the pruning saves. Only the
+  back-substitution skip pays off.
+- Identity preserved: all STOP-gates passed (REPRO, IDENT across 27 det keys except `counted`, HASH, SHADOW
+  on residuals with no F_p root included, REDO, CAP, WALL). 6 of 236 targets certified a live-row set other
+  than the dev mask (flagged, not stopping; does not affect arm C).
+- End to end: the compose-based descent share is 16.4%, so R_e2e_C is 0.9929 (about −0.7%). The dev record's
+  −4.7% (from a 31% share) does not survive. Distance to rho (distance remaining, §5a): arm C reduces it
+  slightly at every size (ladder-1511 rho_registered A 0.005509 / C 0.005450).
+- Wall (F3, indicative, non-isolated host): A/A gate NOISE, so A/B and A/C NOT-RESOLVED; an isolated-host
+  wall A/A and A/B is the open item.
+- Run and visual report: [nagao-nof4/runs/README.md](nagao-nof4/runs/README.md),
+  [nagao-nof4/runs/report/REPORT.pdf](nagao-nof4/runs/report/REPORT.pdf).
