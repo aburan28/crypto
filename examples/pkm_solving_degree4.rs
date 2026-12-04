@@ -315,9 +315,8 @@ fn main() {
 
     let degree_four_levels = (1..=4)
         .filter(|guess| {
-            runs.iter()
-                .filter(|run| run.guess == *guess)
-                .all(|run| run.solving_degree_max == 4)
+            let mut matching = runs.iter().filter(|run| run.guess == *guess).peekable();
+            matching.peek().is_some() && matching.all(|run| run.solving_degree_max == 4)
         })
         .collect::<Vec<_>>();
     let selected_guess = degree_four_levels.first().copied();
