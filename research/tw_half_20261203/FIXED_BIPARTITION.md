@@ -23,8 +23,10 @@ output. Then every tree decomposition of `N` has width `>= b/2`.
    `M[P1, (P2, P3)] = 1` iff `P3 = P1 + P2`. Its row for `P1` is the
    indicator of the graph of the translation `P2 -> P1 + P2` over `FB`.
 
-3. **Rank.** The rows of `M` are linearly independent over `F_2`; hence
-   `rank M = |FB| = 2^{b/2}`. Verified numerically:
+3. **Rank.** Each column `(P2, P3)` has at most one 1, at the unique
+   `P1 = P3 - P2`; hence the rows are disjointly supported and
+   `rank M = |FB| = 2^{b/2}` (every row is nonzero). This is unconditional;
+   the numerical checks confirm it:
 
    | b | factor base | rank |
    |---|---:|---:|
@@ -75,17 +77,19 @@ one row per factor-base point because the network computes the sum for every
 predicate the matrix has one row (`rank 1`) and the bound is trivial — the
 prior semantically sparse case.
 
-## The rank premise
+## The rank is unconditional
 
-The linear independence of the rows is a concrete finite condition: a
-dependence is a nonempty subset `S` of `FB` such that every translate
-`-FB + P3` meets `S` in an even number of points. The rank checks above show
-no such subset at the toy sizes: the rank equals `|FB|`. A general proof
-would use the group structure of the small-x factor base (its translates are
-not a 2-design); the numerical evidence covers b = 8, 10, 12 and both the
-x-only and point models. This is not an open circuit lower bound — it is a
-linear-algebra rank statement, which the checks settle at the campaign's toy
-sizes.
+The row independence is not a numerical premise; it is immediate from the
+matrix shape. For a fixed column `(P2, P3)`, the equation `P3 = P1 + P2` has
+at most one solution `P1 = P3 - P2`. Hence every column of `M` has at most one
+1. A 0/1 matrix with at most one 1 per column has disjointly supported rows,
+so its rank equals the number of nonzero rows. Every row is nonzero (for each
+`P1`, pick any `P2 in FB` and set `P3 = P1 + P2`). Therefore
+
+    rank M = |FB| = 2^{b/2}
+
+unconditionally. The numerical checks at b = 8, 10, 12 (point 18/18, 64/64;
+x-only 9/9, 18/18, 32/32) merely confirm the general fact.
 
 ## Constants and scope
 
