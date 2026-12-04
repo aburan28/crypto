@@ -251,7 +251,7 @@ fn analyze_paired(root: &Path) -> R<Value> {
     let pre_path = root.join("pre_call_manifest.json");
     let post = read_json(&post_path)?;
     let pre = read_json(&pre_path)?;
-    let _build = read_json(&root.join("build_manifest.json"))?;
+    let build = read_json(&root.join("build_manifest.json"))?;
     require(value_str(&post, "schema")? == "m5-search-paired-panel/v1",
         "paired post-call schema mismatch")?;
     require(value_str(&pre, "schema")? == "m5-search-pre-call/v1",
@@ -260,16 +260,39 @@ fn analyze_paired(root: &Path) -> R<Value> {
         && value_str(&post, "candidate_sha256")? == value_str(&pre, "candidate_sha256")?
         && value_str(&post, "baseline_sha256")? == value_str(&pre, "baseline_sha256")?,
         "paired source/binary provenance mismatch")?;
+    require(value_str(&build,"schema")? == "m5-search-build/v1"
+        && value_str(&build,"source_head")? == value_str(&post,"source_head")?
+        && value_str(&build,"candidate_sha256")? == value_str(&post,"candidate_sha256")?
+        && value_str(&build,"baseline_sha256")? == value_str(&post,"baseline_sha256")?,
+        "paired build provenance mismatch")?;
+    checked_hash(&root.join("build_manifest.json"),
+        value_str(&post,"build_manifest_sha256")?)?;
+    checked_hash(&pre_path,value_str(&post,"pre_call_manifest_sha256")?)?;
+    require(value_bool(&post["post_call_custody"],"all_unchanged")?,
+        "paired post-call source/binary custody changed")?;
+    let raw_files = verify_raw_manifest(root,&post)?;
     require(value_u64(&post, "rlimit_as_bytes")? == AS_LIMIT,
         "paired address-space cap mismatch")?;
+    checked_call(&post["qualifier_self_check_call"],
+        &root.join("qualifier/self_check/process"),30,true)?;
     let rows = post["cases"].as_array().ok_or("paired cases missing")?;
     require(rows.len() == 8, "paired case count mismatch")?;
+    let pre_rows = pre["cases"].as_array().ok_or("paired pre-call cases missing")?;
+    require(pre_rows.len() == 8,"paired pre-call count mismatch")?;
     let mut output = Vec::new();
     let mut complete = 0;
     let mut censored = 0;
     for (i, case) in CASES.iter().copied().enumerate() {
         let row = &rows[i];
         let id = public_id(case);
+        let pre_row = &pre_rows[i];
+        require(value_str(pre_row,"public_input_id")? == id
+            && value_u64(pre_row,"p")? == case.p
+            && value_u64(pre_row,"B")? == case.b
+            && pre_row["target"] == json!([case.r,case.s])
+            && pre_row.get("expected_truth").is_none()
+            && pre_row.get("fixture_id").is_none(),
+            "paired pre-call public-input neutrality mismatch")?;
         require(value_str(row, "fixture_id")? == case.id
             && value_str(row, "public_input_id")? == id
             && value_u64(row, "p")? == case.p && value_u64(row, "B")? == case.b
@@ -281,11 +304,25 @@ fn analyze_paired(root: &Path) -> R<Value> {
             "paired wall cap mismatch")?;
         let base_prefix = root.join("baseline").join(&id).join("process");
         let cand_prefix = root.join("candidate").join(&id).join("process");
+        let qualifier_prefix = root.join("qualifier").join(&id).join("process");
         checked_call(&row["baseline_call"], &base_prefix, deadline, true)?;
         checked_call(&row["candidate_call"], &cand_prefix, deadline, false)?;
+        checked_call(&row["qualifier_call"], &qualifier_prefix, 30, true)?;
         require(value_bool(row, "baseline_verified")?, "paired baseline not qualified")?;
         checked_hash(&base_prefix.with_extension("stdout"),
             value_str(row, "baseline_stdout_sha256")?)?;
+        let qualifier_path = safe_relative(root,value_str(row,"qualifier_receipt_path")?)?;
+        checked_hash(&qualifier_path,value_str(row,"qualifier_receipt_sha256")?)?;
+        let qualification = read_json(&qualifier_path)?;
+        require(value_str(&qualification,"schema")? == "m5-search-native-qualification/v1"
+            && value_str(&qualification,"fixture_id")? == case.id
+            && value_str(&qualification,"public_input_id")? == id
+            && value_bool(&qualification,"baseline_verified")?
+            && qualification["candidate_state"] == row["candidate_state"]
+            && qualification["candidate_reason"] == row["candidate_reason"]
+            && value_str(&qualification,"baseline_stdout_sha256")?
+                == value_str(row,"baseline_stdout_sha256")?,
+            "paired immutable qualifier receipt mismatch")?;
         let baseline = one_json_line(&base_prefix.with_extension("stdout"))?;
         require(value_str(&baseline, "schema")? == "m5-2plus3/v1"
             && value_u64(&baseline, "p")? == case.p
@@ -309,6 +346,9 @@ fn analyze_paired(root: &Path) -> R<Value> {
         if let Some(rel) = row["candidate_receipt_path"].as_str() {
             let path = safe_relative(root, rel)?;
             checked_hash(&path, value_str(row,"candidate_receipt_sha256")?)?;
+            require(value_str(&qualification,"candidate_receipt_sha256")?
+                == value_str(row,"candidate_receipt_sha256")?,
+                "paired qualifier candidate hash mismatch")?;
             let receipt = read_json(&path)?;
             require(value_str(&receipt,"schema")? == "m5-coordinate-solver/v1"
                 && value_str(&receipt,"id")? == id
@@ -363,6 +403,7 @@ fn analyze_paired(root: &Path) -> R<Value> {
         "candidate_sha256":value_str(&post,"candidate_sha256")?,
         "baseline_sha256":value_str(&post,"baseline_sha256")?,
         "complete_coordinate_cases":complete,"censored_coordinate_cases":censored,
+        "raw_files_verified":raw_files,
         "cases":output,
         "cost_scope":"F4 row-reduction counts are a subset, not complete candidate field work; no matched ratio or O(B) result follows."
     }))
