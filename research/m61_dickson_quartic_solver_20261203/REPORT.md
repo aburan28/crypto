@@ -9,6 +9,18 @@ in [`PROTOCOL.md`](PROTOCOL.md). The native producer uses the repository's
 [`f4_fp`](../../src/cryptanalysis/f4_fp.rs); a separate Rust program
 enumerates every signed four-distinct-column relation for exact replay.
 
+## Visual record
+
+The [baseline run report](reports/run-20261204T0015Z/RUN.md) and
+[native run report](reports/run-20261204T0038Z/RUN.md) link each plotted
+quantity to its raw receipt. The [probe-count graph](figures/baseline-probes.svg),
+[native-counter graph](figures/native-costs.svg), and
+[phase-multiplication graph](figures/phase-multiplications.svg) are generated
+by [plot_costs.py](figures/plot_costs.py). The [result PDF](REPORT.pdf)
+contains this report and the visual record. No canonical full-ECDLP
+performance graph changes: this panel measures selected coordinate-query
+components and has no complete attack or matched-rho result.
+
 ## Exact expanded-input bound
 
 Let `R=(r,s)` lie on `y²=f(x)=x³−3x+40`, and let
@@ -52,6 +64,15 @@ kernel-checked build could not run. A faithful future formalization must
 connect monic remainder specialization and support under specialization
 to the nonvanishing Dickson coefficients for every dyadic `B<p`;
 finite toy checks would not discharge those obligations.
+Two replayable finite-field evaluation records check the
+[specialization factorization](identity/evidence/quartic-specialization.identity.certificate.json)
+(`IDC1h6e33dca0f7ccd041`) and the
+[`B=16` Dickson expansion](identity/evidence/d16-expansion.identity.certificate.json)
+(`IDC1h34550abd9fd83f61`) at deterministic points over `Fp` for
+`p=2^61−1`. Their `proof` fields are null. These checks do not certify
+the all-dyadic-`B` support bound; the written derivation above carries
+that claim. The [issuer/checker and receipts](identity/README.md)
+record an extra-seed replay and a rejected one-coefficient mutation.
 
 The specialized quartic has a repeated root and is inadmissible as a
 relation. It remains a valid polynomial-identity specialization. This
