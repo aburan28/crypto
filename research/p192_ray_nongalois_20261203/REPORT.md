@@ -609,6 +609,33 @@ nonzero marks (425 rows total):
   screens of all four families are the expected behavior rather than a
   sampling accident. [pcc:unverified]
 
+### Confinement census: the default-selector gate closes
+
+A partial selector with a constant default can be exact only if its
+failure set `F_h = {P : h(P)` not an `n`-th power`}` (n | p-1) lies inside
+a single doubling cycle, i.e. a single scalar-sign class; confinement is a
+character condition on the low-degree function `h` implying the scalar
+sign on a density-`(1 - 1/g)` set (`g = gcd(n, p-1)`), permitted only at
+small gate ratio by the degree gate, and quantitatively improbable for
+large sets (exact null probability `2*C(m,|F|)/C(2m,|F|)` for `m =
+(r-1)/2`). The census (`confinement_census.sage`, frozen in
+CONFINEMENT_CENSUS.json): 300 exhaustive rows over primes 11..401, three
+prime-order curves each, `h in {x, x+1, x-xG, y, 3x^2-3}`,
+`n in {2,3,5}` with `gcd(n, p-1) > 1`:
+
+- **two confined instances only**, both at gate ratio ~1.7-1.8, both
+  `n = 2, h = x+1, |F| = 6` on order-17 groups, each with null
+  probability 0.007 — the observed count matches the random-set null, so
+  there is no structural confinement signal;
+- **no confinement above ratio 1.8** in any of the 300 rows;
+- the class imbalance `|F^sq - F^nsq| / sqrt(r)` stays `O(1)` (mean
+  0.0-0.6, max 2.2), character-sum-random, versus `r/2` for confinement;
+- on P-192 a confined failure set would have about `2^190` elements
+  (null probability about `2^{-2^190}`), and structurally confinement is
+  exactly the low-degree-character-implies-sign correlation that the
+  degree gates exclude at scale. **The default-selector route is closed
+  on P-192.** [pcc:unverified]
+
 ### Torus-valued h: the remaining T_2/T_3 subfamilies
 
 The screens above used `F_p`-valued `h` (Dickson) and the `n = 2` case
@@ -660,10 +687,11 @@ default type face the confinement gate above. [pcc:unverified]
    requires `3 | p-1`, which P-192 fails. The P-192 total-selector
    classification is complete (the three tori and composites, all
    screened negative).
-4. **Confinement.** A cover whose failure set is confined to one doubling
-   cycle (one sign class) yields an exact default-selector evaluator; no
-   candidate is known, and the canonical `n | (p-1)` families fail it at
-   public marks.
+4. **Closed: confinement.** The census above closes it: confinement
+   occurs only as a small-ratio accident consistent with the random null
+   (two instances at |F| = 6, none above ratio 1.8), the failure sets are
+   character-sum-random, and on P-192 the required `2^190`-element
+   confinement is null-impossible and degree-gate-excluded.
 5. **Chebotarev effectivity in `d`.** The coset equidistribution statement is
    used without effective constants in the cover degree; for `d` between
    roughly `2^15` and `2^95` the counting gates of this round are not
@@ -685,6 +713,7 @@ python3 torus_family_screen.py     # writes TORUS_FAMILY_RESULTS.json
 sage f21_selector_toy.sage         # writes F21_TORUS_TOY_RESULTS.json
 sage f21_descent_obstruction.sage  # writes F21_DESCENT_OBSTRUCTION.json
 sage bias_ladder.sage              # writes BIAS_LADDER_RESULTS.json
+sage confinement_census.sage       # writes CONFINEMENT_CENSUS.json
 ```
 
 `twisted_kummer_screen.py` needs python3 >= 3.8 and sympy; it is
@@ -695,7 +724,8 @@ deterministic (seed 20261203 for the panels). All five completed on this
 host (2026-12-03): the twisted-Kummer screen in 16 s, the Sage controls in
 13 s, the A_4 selector script in 15 s, the Dickson/torus script in 19 s,
 the torus-valued-h script in 13 s, the F_21 toy script in 5 s, the
-descent-obstruction probe in 4 s, the bias ladder in 12 s wall. Hashes are recorded in `RESULTS_HASHES.txt`. The scalar `d` appears
+descent-obstruction probe in 4 s, the bias ladder in 12 s, the
+confinement census in 3 s wall. Hashes are recorded in `RESULTS_HASHES.txt`. The scalar `d` appears
 only in the verification labels; every evaluator receives point coordinates
 only. [pcc:unverified]
 
