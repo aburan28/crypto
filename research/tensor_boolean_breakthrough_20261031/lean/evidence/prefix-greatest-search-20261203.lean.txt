@@ -1,0 +1,481 @@
+import UniformPrefixSchedule
+import FactoringAux.Ex
+import ECDLPSetupExponentSubexponential
+namespace TensorBoundaryBounds
+open Factoring.Aux Factoring.Aux.Ex Factoring.Aux.Copied Factoring.Aux.Copied.PLib
+
+/-- Inputs: exponent in 0, candidate arity in 1, window length in 2. -/
+def scheduleAdmissionExpr : Ex :=
+  .ifLt (.var 2) (.var 1) (.lit 0)
+    (.ifLt (.var 1) (.lit 1) (.lit 1)
+      (.ifLt (.div (.var 2) (.mul (.lit 4809) (.var 1))) (.var 0) (.lit 0) (.lit 1)))
+
+/-- Fixed syntax, result in 3, scratch at and above 4. -/
+def scheduleAdmissionCmd : Cmd := comp scheduleAdmissionExpr 3 4
+
+theorem scheduleAdmission_eval (st : St) :
+    eval st.sc st.ar scheduleAdmissionExpr =
+      if st.sc 1 ≤ st.sc 2 ∧ (st.sc 1 = 0 ∨ st.sc 0 ≤ st.sc 2 / (4809*st.sc 1))
+      then 1 else 0 := by
+  simp only [scheduleAdmissionExpr, eval]
+  by_cases h : st.sc 2 < st.sc 1
+  · simp [h, show ¬ st.sc 1 ≤ st.sc 2 by omega]
+  · have hs : st.sc 1 ≤ st.sc 2 := by omega
+    by_cases hz : st.sc 1 < 1
+    · simp [show st.sc 1 = 0 by omega]
+    · have hn : st.sc 1 ≠ 0 := by omega
+      by_cases he : st.sc 2 / (4809*st.sc 1) < st.sc 0
+      · simp [h, hz, hs, hn, he, show ¬ st.sc 0 ≤ st.sc 2 / (4809*st.sc 1) by omega]
+      · simp [h, hz, hs, hn, he, show st.sc 0 ≤ st.sc 2 / (4809*st.sc 1) by omega]
+
+theorem scheduleAdmission_cost (st : St) :
+    cost st.sc st.ar scheduleAdmissionExpr ≤ 9624*st.sc 1 + 7*st.sc 2 + 60 := by
+  simp only [scheduleAdmissionExpr, cost, eval]
+  by_cases h : st.sc 2 < st.sc 1
+  · simp [h] <;> omega
+  · by_cases hz : st.sc 1 < 1
+    · simp [h,hz] <;> omega
+    · by_cases he : st.sc 2 / (4809*st.sc 1) < st.sc 0 <;> simp [h,hz,he] <;> omega
+
+theorem scheduleAdmissionCmd_spec (st : St) :
+    let res := Cmd.run scheduleAdmissionCmd st
+    res.1.sc 3 = (if st.sc 1 ≤ st.sc 2 ∧
+      (st.sc 1 = 0 ∨ st.sc 0 ≤ st.sc 2 / (4809*st.sc 1)) then 1 else 0) ∧
+    (∀ j, j < 3 → res.1.sc j = st.sc j) ∧ res.1.ar = st.ar ∧
+    res.2 ≤ 9624*st.sc 1 + 7*st.sc 2 + 60 := by
+  have h := comp_spec scheduleAdmissionExpr 3 4 st
+    (by simp [scheduleAdmissionExpr, VB]) (by decide)
+  exact ⟨h.1.trans (scheduleAdmission_eval st),
+    fun j hj => h.2.1 j (by omega) (by omega), h.2.2.1,
+    h.2.2.2.trans (scheduleAdmission_cost st)⟩
+/-- Replace repeated checks by the strongest denominator, preserving stage zero. -/
+theorem productionStageAdmissible_strongest (s L : ℕ) :
+    ProductionStageAdmissible s L ↔
+      s ≤ L ∧ (s = 0 ∨ ProductionExplicitExponent s L ≤ L / (4809 * s)) := by
+  simp only [ProductionStageAdmissible, Bool.and_eq_true, decide_eq_true_eq,
+    List.all_eq_true, List.mem_range]
+  constructor
+  · rintro ⟨hs, h⟩
+    refine ⟨hs, ?_⟩
+    by_cases hz : s = 0
+    · exact Or.inl hz
+    · right
+      have he := h (s - 1) (by omega)
+      simpa [Nat.sub_add_cancel (show 1 ≤ s by omega)] using he
+  · rintro ⟨hs, hz | he⟩
+    · subst s
+      exact ⟨hs, by intro j hj; omega⟩
+    · refine ⟨hs, fun j hj => ?_⟩
+      exact he.trans (Nat.div_le_div_left
+        (Nat.mul_le_mul_left 4809 (show j + 1 ≤ s by omega)) (by omega))
+
+theorem scheduleAdmissionCmd_stage (st : St)
+    (he : st.sc 0 = ProductionExplicitExponent (st.sc 1) (st.sc 2)) :
+    (Cmd.run scheduleAdmissionCmd st).1.sc 3 = 1 ↔
+      ProductionStageAdmissible (st.sc 1) (st.sc 2) := by
+  rw [(scheduleAdmissionCmd_spec st).1, he, productionStageAdmissible_strongest]
+  split_ifs <;> simp_all
+
+theorem scheduleAdmissionCmd_window_cost (n : ℕ) (st : St)
+    (hs : st.sc 1 ≤ n) (hL : st.sc 2 ≤ 10*n) :
+    (Cmd.run scheduleAdmissionCmd st).2 ≤ 9694*n+60 := by
+  have h := (scheduleAdmissionCmd_spec st).2.2.2
+  omega
+
+def restoreAdmissionInputs (r L : ℕ) : Cmd :=
+  .seq (.setK 1 r) (.seq (.setK 2 L) scheduleAdmissionCmd)
+
+theorem restoreAdmissionInputs_spec (r L : ℕ) (st : St) :
+    let res := Cmd.run (restoreAdmissionInputs r L) st
+    res.1.sc 3 = (if r ≤ L ∧ (r = 0 ∨ st.sc 0 ≤ L/(4809*r)) then 1 else 0) ∧
+      res.1.ar = st.ar ∧ res.2 ≤ 9624*r+7*L+64 := by
+  let t := (st.setSc 1 r).setSc 2 L
+  have h := scheduleAdmissionCmd_spec t
+  dsimp only at h ⊢
+  have ht0 : t.sc 0 = st.sc 0 := by simp [t, St.setSc]
+  have ht1 : t.sc 1 = r := by simp [t, St.setSc]
+  have ht2 : t.sc 2 = L := by simp [t, St.setSc]
+  have hta : t.ar = st.ar := rfl
+  rw [ht0, ht1, ht2, hta] at h
+  simp only [restoreAdmissionInputs, Cmd.run_seq, Cmd.run_setK]
+  change (Cmd.run scheduleAdmissionCmd t).1.sc 3 = _ ∧
+    (Cmd.run scheduleAdmissionCmd t).1.ar = st.ar ∧
+    1+(1+(Cmd.run scheduleAdmissionCmd t).2+1)+1 ≤ _
+  exact ⟨h.1, h.2.2.1, by have hc := h.2.2.2; omega⟩
+
+def evaluatedStageAdmission (r L : ℕ) : Cmd :=
+  .seq (setupExponentCaller r L) (restoreAdmissionInputs r L)
+
+theorem evaluatedStageAdmission_source (k : ℕ) (hk : 1 ≤ k) :
+    ∃ C : ℕ, ∀ L r (st : St), r ≤ L → st.sc 0 = L →
+      let res := Cmd.run (evaluatedStageAdmission r L) st
+      (res.1.sc 3 = 1 ↔ ProductionStageAdmissible r L) ∧
+      (res.1.sc 3 = 0 ∨ res.1.sc 3 = 1) ∧
+      res.1.ar = st.ar ∧ res.2 ≤ C*2^(L/k) := by
+  obtain ⟨A,hA⟩ := setup_exponent_caller_subexponential k hk
+  obtain ⟨B,hB⟩ := alongScheduleSubexponential_input id k hk
+  refine ⟨A+9631*B+65, fun L r st hr hn => ?_⟩
+  have he := hA L r st hr hn
+  dsimp only at he ⊢
+  have hc := restoreAdmissionInputs_spec r L (Cmd.run (setupExponentCaller r L) st).1
+  dsimp only at hc
+  rw [he.1,he.2.1] at hc
+  rw [evaluatedStageAdmission, Cmd.run_seq]
+  refine ⟨?_, ?_, hc.2.1, ?_⟩
+  · rw [hc.1, productionStageAdmissible_strongest]
+    split_ifs <;> simp_all
+  · rw [hc.1]
+    split_ifs <;> simp
+  · have hl := hB L
+    have hp : 1 ≤ 2^(L/k) := Nat.one_le_two_pow
+    have hcost := he.2.2
+    have hcomp := hc.2.2
+    nlinarith only [hr,hl,hp,hcost,hcomp]
+
+/-- Short-circuit conjunction of actual evaluator/comparator calls. -/
+def stageWindowCheck (r : ℕ) : List ℕ → Cmd
+  | [] => .setK 3 1
+  | L :: ls => .seq (.setK 0 L)
+      (.seq (evaluatedStageAdmission r L)
+        (.ifZero 3 (.setK 3 0) (stageWindowCheck r ls)))
+
+theorem stageWindowCheck_source (k : ℕ) (hk : 1 ≤ k) :
+    ∃ C : ℕ, ∀ r ls (st : St), (∀ L ∈ ls, r ≤ L) →
+      let res := Cmd.run (stageWindowCheck r ls) st
+      (res.1.sc 3 = 1 ↔ ∀ L ∈ ls, ProductionStageAdmissible r L) ∧
+      (res.1.sc 3 = 0 ∨ res.1.sc 3 = 1) ∧ res.1.ar = st.ar ∧
+      res.2 ≤ 1 + (ls.map (fun L => C*2^(L/k)+5)).sum := by
+  obtain ⟨C,hC⟩ := evaluatedStageAdmission_source k hk
+  refine ⟨C, fun r ls => ?_⟩
+  induction ls with
+  | nil =>
+    intro st _
+    simp [stageWindowCheck, Cmd.run_setK, St.setSc]
+  | cons L ls ih =>
+    intro st hvalid
+    have hr : r ≤ L := hvalid L (by simp)
+    have htail : ∀ M ∈ ls, r ≤ M := fun M hM => hvalid M (by simp [hM])
+    let t := st.setSc 0 L
+    let e := Cmd.run (evaluatedStageAdmission r L) t
+    have he := hC L r t hr (by simp [t,St.setSc])
+    change (e.1.sc 3 = 1 ↔ ProductionStageAdmissible r L) ∧
+      (e.1.sc 3 = 0 ∨ e.1.sc 3 = 1) ∧ e.1.ar = t.ar ∧ e.2 ≤ C*2^(L/k) at he
+    have hi := ih e.1 htail
+    dsimp only at hi ⊢
+    rw [stageWindowCheck, Cmd.run_seq, Cmd.run_setK, Cmd.run_seq, Cmd.run_ifZero]
+    change ((if e.1.sc 3 = 0 then Cmd.run (.setK 3 0) e.1
+      else Cmd.run (stageWindowCheck r ls) e.1).1.sc 3 = 1 ↔
+      ∀ M ∈ L::ls, ProductionStageAdmissible r M) ∧
+      ((if e.1.sc 3 = 0 then Cmd.run (.setK 3 0) e.1
+        else Cmd.run (stageWindowCheck r ls) e.1).1.sc 3 = 0 ∨
+       (if e.1.sc 3 = 0 then Cmd.run (.setK 3 0) e.1
+        else Cmd.run (stageWindowCheck r ls) e.1).1.sc 3 = 1) ∧
+      (if e.1.sc 3 = 0 then Cmd.run (.setK 3 0) e.1
+        else Cmd.run (stageWindowCheck r ls) e.1).1.ar = st.ar ∧
+      1+(e.2+((if e.1.sc 3 = 0 then Cmd.run (.setK 3 0) e.1
+        else Cmd.run (stageWindowCheck r ls) e.1).2+1)+1)+1 ≤ _
+    by_cases hz : e.1.sc 3 = 0
+    · have hno : ¬ ProductionStageAdmissible r L := by
+        intro hp
+        have h := he.1.mpr hp
+        omega
+      simp only [hz, ite_true, Cmd.run_setK, St.setSc_sc, Function.update_self,
+        St.setSc_ar, List.map_cons, List.sum_cons]
+      refine ⟨?_, Or.inl True.intro, he.2.2.1, ?_⟩
+      · simp [hno]
+      · have hc := he.2.2.2; omega
+    · have hp : ProductionStageAdmissible r L := he.1.mp (he.2.1.resolve_left hz)
+      simp only [hz, ite_false, List.map_cons, List.sum_cons]
+      refine ⟨?_, hi.2.1, hi.2.2.1.trans he.2.2.1, ?_⟩
+      · simpa [hp] using hi.1
+      · have hc := he.2.2.2
+        have ht := hi.2.2.2
+        omega
+
+def prefixWindowCmd (r n : ℕ) : Cmd :=
+  stageWindowCheck r ((List.range (9*n+1)).map (fun t => n+t))
+
+theorem prefixWindowCmd_source (k : ℕ) (hk : 1 ≤ k) :
+    ∃ C : ℕ, ∀ n r (st : St), r ≤ n →
+      let res := Cmd.run (prefixWindowCmd r n) st
+      (res.1.sc 3 = 1 ↔ ∀ L, n ≤ L → L ≤ 10*n → ProductionStageAdmissible r L) ∧
+      (res.1.sc 3 = 0 ∨ res.1.sc 3 = 1) ∧ res.1.ar = st.ar ∧
+      res.2 ≤ C*2^(n/k) := by
+  obtain ⟨A,hA⟩ := stageWindowCheck_source (20*k) (by omega)
+  obtain ⟨B,hB⟩ := alongScheduleSubexponential_input id (2*k) (by omega)
+  refine ⟨1+(9*B+1)*(A+5), fun n r st hr => ?_⟩
+  let ls := (List.range (9*n+1)).map (fun t => n+t)
+  have valid : ∀ L ∈ ls, r ≤ L := by
+    intro L hL
+    obtain ⟨t,ht,rfl⟩ := List.mem_map.mp hL
+    omega
+  have h := hA r ls st valid
+  dsimp only at h ⊢
+  refine ⟨?_, h.2.1, h.2.2.1, ?_⟩
+  · rw [show (Cmd.run (prefixWindowCmd r n) st).1.sc 3 =
+        (Cmd.run (stageWindowCheck r ls) st).1.sc 3 from rfl, h.1]
+    constructor
+    · intro hh L hn hL
+      apply hh L
+      apply List.mem_map.mpr
+      exact ⟨L-n, by simp; omega, by omega⟩
+    · intro hh L hL
+      obtain ⟨t,ht,rfl⟩ := List.mem_map.mp hL
+      have ht' := List.mem_range.mp ht
+      exact hh (n+t) (by omega) (by omega)
+  · let E := 2^(n/(2*k))
+    have he : 1 ≤ E := Nat.one_le_two_pow
+    have hn : n ≤ B*E := hB n
+    have hc : (ls.map (fun L => A*2^(L/(20*k))+5)).sum ≤ (9*n+1)*((A+5)*E) := by
+      have hh := List.sum_le_length_nsmul (ls.map (fun L => A*2^(L/(20*k))+5)) ((A+5)*E) (by
+        intro x hx
+        obtain ⟨L,hL,rfl⟩ := List.mem_map.mp hx
+        obtain ⟨t,ht,rfl⟩ := List.mem_map.mp hL
+        have ht' := List.mem_range.mp ht
+        have hd : (n+t)/(20*k) ≤ n/(2*k) := by
+          have hdiv := Nat.div_le_div_right (c := 20*k) (show n+t ≤ 10*n by omega)
+          have heq : 20*k = 10*(2*k) := by omega
+          rw [heq, Nat.mul_div_mul_left n (2*k) (by decide : 0 < 10)] at hdiv
+          simpa only [heq] using hdiv
+        have hp := Nat.mul_le_mul_left A (Nat.pow_le_pow_right (by decide : 1 ≤ 2) hd)
+        change A*2^((n+t)/(20*k)) ≤ A*E at hp
+        nlinarith only [hp,he])
+      simpa [ls] using hh
+    have hlen : 9*n+1 ≤ (9*B+1)*E := by nlinarith only [hn,he]
+    have hbound : (9*n+1)*((A+5)*E) ≤ ((9*B+1)*(A+5))*E^2 := by
+      calc
+        _ ≤ ((9*B+1)*E)*((A+5)*E) := Nat.mul_le_mul_right _ hlen
+        _ = _ := by ring
+    have he2 : 1 ≤ E^2 := Nat.one_le_pow 2 _ he
+    have hp : E^2 ≤ 2^(n/k) := by
+      dsimp only [E]
+      rw [← pow_mul]
+      apply Nat.pow_le_pow_right (by decide)
+      simpa only [Nat.mul_comm] using Factoring.Aux.mul_div_mul_le 2 k n
+    have hh := h.2.2.2
+    have hb : (Cmd.run (stageWindowCheck r ls) st).2 ≤
+        (1+(9*B+1)*(A+5))*E^2 := by nlinarith only [hh,hc,hbound,he2]
+    exact hb.trans (Nat.mul_le_mul_left _ hp)
+open Factoring.Aux Factoring.Aux.Ex Factoring.Aux.Copied Factoring.Aux.Copied.PLib
+open ECDLP.L65 ECDLP.L92
+
+def aritySuccE : Ex := .add (.var 1) (.lit 1)
+def thresholdAE : Ex :=
+  .add (.add (.mul (.lit 18) (.mul aritySuccE aritySuccE))
+    (.mul (.lit 3) aritySuccE)) (.lit 1)
+def widthScaleE : Ex := .mul (.lit 1544832) aritySuccE
+def widthSquareE : Ex := .mul widthScaleE widthScaleE
+def thresholdBE : Ex := .mul (.lit 4) (.mul widthSquareE widthSquareE)
+def prefixThresholdExpr : Ex :=
+  .ifLt (.var 2) (.var 1) (.lit 0)
+    (.ifLt (.var 1) (.lit 1) (.lit 1)
+      (.ifLt (.var 2) thresholdAE (.lit 0)
+        (.ifLt (.var 2) thresholdBE (.lit 0) (.lit 1))))
+def prefixThresholdCmd : Cmd := comp prefixThresholdExpr 3 4
+
+theorem threshold_values (st : St) :
+    eval st.sc st.ar thresholdAE = T0of (st.sc 1) ∧
+    eval st.sc st.ar thresholdBE = 4*(Uc (st.sc 1))^4 := by
+  simp only [thresholdAE, aritySuccE, thresholdBE, widthSquareE, widthScaleE,
+    eval, T0of, Uc]
+  constructor <;> ring
+
+theorem prefixThreshold_eval (st : St) :
+    eval st.sc st.ar prefixThresholdExpr =
+      if st.sc 1 ≤ st.sc 2 ∧ (st.sc 1 = 0 ∨ T1 (st.sc 1) ≤ st.sc 2)
+      then 1 else 0 := by
+  simp only [prefixThresholdExpr, eval, (threshold_values st).1, (threshold_values st).2,
+    T1, max_le_iff]
+  by_cases h : st.sc 2 < st.sc 1
+  · simp [h, show ¬ st.sc 1 ≤ st.sc 2 by omega]
+  · have hs : st.sc 1 ≤ st.sc 2 := by omega
+    by_cases hz : st.sc 1 < 1
+    · simp [h,hz,hs,show st.sc 1 = 0 by omega]
+    · have hn : st.sc 1 ≠ 0 := by omega
+      by_cases ha : st.sc 2 < T0of (st.sc 1) <;>
+        by_cases hb : st.sc 2 < 4*(Uc (st.sc 1))^4 <;>
+        simp [h,hz,hs,hn,ha,hb] <;> omega
+
+theorem threshold_costs (st : St) :
+    cost st.sc st.ar thresholdAE = 44*(st.sc 1+1)^2+24*(st.sc 1+1)+101 ∧
+    cost st.sc st.ar thresholdBE = 16*1544832^4*(st.sc 1+1)^4+
+      10*1544832^2*(st.sc 1+1)^2+(20*1544832+24)*(st.sc 1+1)+133 := by
+  simp only [thresholdAE, aritySuccE, thresholdBE, widthSquareE, widthScaleE, cost, eval]
+  constructor <;> ring
+
+theorem prefixThreshold_cost (st : St) :
+    cost st.sc st.ar prefixThresholdExpr ≤
+      (16*1544832^4+10*1544832^2+20*1544832+366)*(st.sc 1+1)^4 := by
+  have hb : cost st.sc st.ar prefixThresholdExpr ≤
+      cost st.sc st.ar thresholdAE + cost st.sc st.ar thresholdBE + 40 := by
+    simp only [prefixThresholdExpr, cost, eval]
+    by_cases h : st.sc 2 < st.sc 1 <;>
+      by_cases hz : st.sc 1 < 1 <;>
+      by_cases ha : st.sc 2 < eval st.sc st.ar thresholdAE <;>
+      by_cases hb : st.sc 2 < eval st.sc st.ar thresholdBE <;>
+      simp [h,hz,ha,hb] <;> omega
+  rw [(threshold_costs st).1, (threshold_costs st).2] at hb
+  have hu : 1 ≤ st.sc 1+1 := by omega
+  have h1 : 1 ≤ (st.sc 1+1)^4 := Nat.one_le_pow 4 _ hu
+  have h2 : (st.sc 1+1)^2 ≤ (st.sc 1+1)^4 := Nat.pow_le_pow_right hu (by decide)
+  have h3 : st.sc 1+1 ≤ (st.sc 1+1)^4 := Nat.le_self_pow (by decide) _
+  nlinarith only [hb,h1,h2,h3]
+
+theorem prefixThresholdCmd_spec (st : St) :
+    let res := Cmd.run prefixThresholdCmd st
+    res.1.sc 3 = (if st.sc 1 ≤ st.sc 2 ∧ (st.sc 1 = 0 ∨ T1 (st.sc 1) ≤ st.sc 2)
+      then 1 else 0) ∧
+    (∀ j, j < 3 → res.1.sc j = st.sc j) ∧ res.1.ar = st.ar ∧
+    res.2 ≤ (16*1544832^4+10*1544832^2+20*1544832+366)*(st.sc 1+1)^4 := by
+  have h := comp_spec prefixThresholdExpr 3 4 st
+    (by simp [prefixThresholdExpr, thresholdAE, thresholdBE, widthSquareE,
+      widthScaleE, aritySuccE, VB]) (by decide)
+  exact ⟨h.1.trans (prefixThreshold_eval st), fun j hj => h.2.1 j (by omega) (by omega),
+    h.2.2.1, h.2.2.2.trans (prefixThreshold_cost st)⟩
+
+theorem prefixStageAdmissible_window (r n : ℕ) :
+    PrefixStageAdmissible r n ↔
+      (r ≤ n ∧ (r = 0 ∨ T1 r ≤ n)) ∧
+        (∀ L, n ≤ L → L ≤ 10*n → ProductionStageAdmissible r L) := by
+  simp only [PrefixStageAdmissible, Bool.and_eq_true, decide_eq_true_eq,
+    List.all_eq_true, List.mem_range]
+  constructor
+  · rintro ⟨hg,hw⟩
+    exact ⟨hg, fun L hn hL => hw L (by omega) hn⟩
+  · rintro ⟨hg,hw⟩
+    exact ⟨hg, fun L hL hn => hw L hn (by omega)⟩
+
+def evaluatedPrefixAdmission (r n : ℕ) : Cmd :=
+  .seq (.setK 1 r) (.seq (.setK 2 n)
+    (.seq prefixThresholdCmd (.ifZero 3 (.setK 3 0) (prefixWindowCmd r n))))
+
+theorem evaluatedPrefixAdmission_source (k : ℕ) (hk : 1 ≤ k) :
+    ∃ C : ℕ, ∀ n r (st : St), r ≤ n →
+      let res := Cmd.run (evaluatedPrefixAdmission r n) st
+      (res.1.sc 3 = 1 ↔ PrefixStageAdmissible r n) ∧
+      (res.1.sc 3 = 0 ∨ res.1.sc 3 = 1) ∧ res.1.ar = st.ar ∧
+      res.2 ≤ C*2^(n/k) := by
+  obtain ⟨A,hA⟩ := prefixWindowCmd_source k hk
+  obtain ⟨B,hB⟩ := ECDLP.L80.poly_subexp 4 k hk
+  let G := 16*1544832^4+10*1544832^2+20*1544832+366
+  refine ⟨G*B+A+7, fun n r st hr => ?_⟩
+  let t := (st.setSc 1 r).setSc 2 n
+  let g := Cmd.run prefixThresholdCmd t
+  have hg := prefixThresholdCmd_spec t
+  have ht1 : t.sc 1 = r := by simp [t,St.setSc]
+  have ht2 : t.sc 2 = n := by simp [t,St.setSc]
+  dsimp only at hg ⊢
+  rw [ht1,ht2] at hg
+  change g.1.sc 3 = (if r ≤ n ∧ (r=0 ∨ T1 r ≤ n) then 1 else 0) ∧
+    (∀ j, j < 3 → g.1.sc j = t.sc j) ∧ g.1.ar = st.ar ∧ g.2 ≤ G*(r+1)^4 at hg
+  have hgc : g.2 ≤ (G*B)*2^(n/k) := by
+    calc
+      _ ≤ G*(r+1)^4 := hg.2.2.2
+      _ ≤ G*((B*2^(n/k))) := Nat.mul_le_mul_left G
+        ((Nat.pow_le_pow_left (by omega : r+1 ≤ n+1) 4).trans (hB n))
+      _ = _ := by ring
+  have hw := hA n r g.1 hr
+  dsimp only at hw
+  have hE : 1 ≤ 2^(n/k) := Nat.one_le_two_pow
+  rw [evaluatedPrefixAdmission, Cmd.run_seq, Cmd.run_setK,
+    Cmd.run_seq, Cmd.run_setK, Cmd.run_seq, Cmd.run_ifZero]
+  change ((if g.1.sc 3 = 0 then Cmd.run (.setK 3 0) g.1 else Cmd.run (prefixWindowCmd r n) g.1).1.sc 3 = 1 ↔
+      PrefixStageAdmissible r n) ∧
+    ((if g.1.sc 3 = 0 then Cmd.run (.setK 3 0) g.1 else Cmd.run (prefixWindowCmd r n) g.1).1.sc 3 = 0 ∨
+     (if g.1.sc 3 = 0 then Cmd.run (.setK 3 0) g.1 else Cmd.run (prefixWindowCmd r n) g.1).1.sc 3 = 1) ∧
+    (if g.1.sc 3 = 0 then Cmd.run (.setK 3 0) g.1 else Cmd.run (prefixWindowCmd r n) g.1).1.ar = st.ar ∧
+    1+(1+(g.2+((if g.1.sc 3 = 0 then Cmd.run (.setK 3 0) g.1 else Cmd.run (prefixWindowCmd r n) g.1).2+1)+1)+1)+1 ≤ _
+  by_cases ha : r ≤ n ∧ (r=0 ∨ T1 r ≤ n)
+  · rw [if_pos ha] at hg
+    simp only [hg.1, Nat.one_ne_zero, ite_false]
+    refine ⟨?_, hw.2.1, hw.2.2.1.trans hg.2.2.1, ?_⟩
+    · simpa only [prefixStageAdmissible_window, ha, true_and] using hw.1
+    · have hc := hw.2.2.2
+      nlinarith only [hgc,hc,hE]
+  · rw [if_neg ha] at hg
+    simp only [hg.1, ite_true, Cmd.run_setK, St.setSc_sc, Function.update_self, St.setSc_ar]
+    refine ⟨?_, Or.inl True.intro, hg.2.2.1, ?_⟩
+    · simp [prefixStageAdmissible_window, ha]
+    · nlinarith only [hgc,hE]
+
+/-- Descending search; stop at the first accepted positive candidate. -/
+def prefixGreatestCmd (n : ℕ) : ℕ → Cmd
+  | 0 => .setK 0 0
+  | m+1 => .seq (evaluatedPrefixAdmission (m+1) n)
+      (.ifZero 3 (prefixGreatestCmd n m) (.setK 0 (m+1)))
+
+theorem prefixGreatestCmd_source_bound (k : ℕ) (hk : 1 ≤ k) :
+    ∃ C : ℕ, ∀ n m (st : St), m ≤ n →
+      let res := Cmd.run (prefixGreatestCmd n m) st
+      res.1.sc 0 = Nat.findGreatest (fun r => PrefixStageAdmissible r n) m ∧
+      res.1.ar = st.ar ∧ res.2 ≤ 1+m*(C*2^(n/k)+3) := by
+  obtain ⟨C,hC⟩ := evaluatedPrefixAdmission_source k hk
+  refine ⟨C, fun n m => ?_⟩
+  induction m with
+  | zero =>
+    intro st _
+    simp [prefixGreatestCmd,Cmd.run_setK,St.setSc]
+  | succ m ih =>
+    intro st hm
+    let e := Cmd.run (evaluatedPrefixAdmission (m+1) n) st
+    have he := hC n (m+1) st hm
+    change (e.1.sc 3 = 1 ↔ PrefixStageAdmissible (m+1) n) ∧
+      (e.1.sc 3 = 0 ∨ e.1.sc 3 = 1) ∧ e.1.ar = st.ar ∧ e.2 ≤ C*2^(n/k) at he
+    have hi := ih e.1 (by omega)
+    dsimp only at hi ⊢
+    rw [prefixGreatestCmd,Cmd.run_seq,Cmd.run_ifZero]
+    change (if e.1.sc 3 = 0 then Cmd.run (prefixGreatestCmd n m) e.1
+      else Cmd.run (.setK 0 (m+1)) e.1).1.sc 0 = _ ∧
+      (if e.1.sc 3 = 0 then Cmd.run (prefixGreatestCmd n m) e.1
+      else Cmd.run (.setK 0 (m+1)) e.1).1.ar = st.ar ∧
+      e.2+((if e.1.sc 3 = 0 then Cmd.run (prefixGreatestCmd n m) e.1
+      else Cmd.run (.setK 0 (m+1)) e.1).2+1)+1 ≤ _
+    by_cases hz : e.1.sc 3 = 0
+    · have hp : ¬ PrefixStageAdmissible (m+1) n := by
+        intro h
+        have hx := he.1.mpr h
+        omega
+      simp only [hz,ite_true,Nat.findGreatest_succ,hp,ite_false]
+      refine ⟨hi.1, hi.2.1.trans he.2.2.1, ?_⟩
+      have ht := hi.2.2
+      have hc := he.2.2.2
+      nlinarith only [ht,hc]
+    · have hp : PrefixStageAdmissible (m+1) n := he.1.mp (he.2.1.resolve_left hz)
+      simp only [hz,ite_false,Cmd.run_setK,St.setSc_sc,Function.update_self,
+        St.setSc_ar,Nat.findGreatest_succ,hp,ite_true]
+      refine ⟨True.intro,he.2.2.1,?_⟩
+      have hc := he.2.2.2
+      nlinarith only [hc]
+
+theorem prefixGrowingSchedule_source (k : ℕ) (hk : 1 ≤ k) :
+    ∃ C : ℕ, ∀ n (st : St),
+      let res := Cmd.run (prefixGreatestCmd n n) st
+      res.1.sc 0 = PrefixGrowingSchedule n ∧ res.1.ar = st.ar ∧
+      res.2 ≤ C*2^(n/k) := by
+  obtain ⟨A,hA⟩ := prefixGreatestCmd_source_bound (2*k) (by omega)
+  obtain ⟨B,hB⟩ := alongScheduleSubexponential_input id (2*k) (by omega)
+  refine ⟨1+B*(A+3), fun n st => ?_⟩
+  have h := hA n n st le_rfl
+  dsimp only at h ⊢
+  refine ⟨h.1,h.2.1,?_⟩
+  let E := 2^(n/(2*k))
+  have he : 1 ≤ E := Nat.one_le_two_pow
+  have hn : n ≤ B*E := hB n
+  have hterm : A*E+3 ≤ (A+3)*E := by nlinarith only [he]
+  have hprod : n*(A*E+3) ≤ (B*(A+3))*E^2 := by
+    calc
+      _ ≤ (B*E)*((A+3)*E) := Nat.mul_le_mul hn hterm
+      _ = _ := by ring
+  have he2 : 1 ≤ E^2 := Nat.one_le_pow 2 _ he
+  have hc : (Cmd.run (prefixGreatestCmd n n) st).2 ≤ (1+B*(A+3))*E^2 := by
+    have ht : (Cmd.run (prefixGreatestCmd n n) st).2 ≤ 1+n*(A*E+3) := h.2.2
+    nlinarith only [ht,hprod,he2]
+  have hp : E^2 ≤ 2^(n/k) := by
+    dsimp only [E]
+    rw [← pow_mul]
+    apply Nat.pow_le_pow_right (by decide)
+    simpa only [Nat.mul_comm] using Factoring.Aux.mul_div_mul_le 2 k n
+  exact hc.trans (Nat.mul_le_mul_left _ hp)
+end TensorBoundaryBounds
+#print axioms TensorBoundaryBounds.prefixGreatestCmd_source_bound
+#print axioms TensorBoundaryBounds.prefixGrowingSchedule_source
