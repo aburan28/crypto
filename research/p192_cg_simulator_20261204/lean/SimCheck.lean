@@ -3,6 +3,7 @@ import SimulatorGame
 import SimulatorLemmaD
 import SimulatorLemmaB
 import SimulatorLemmaC
+import SimulatorRun
 
 /-!
 # Self-check for the simulator-bound formalization
@@ -72,3 +73,14 @@ axioms: standard only.
 #print axioms SimulatorLemmaC.coupling
 #print axioms SimulatorLemmaC.eqv_pairwise
 #print axioms SimulatorLemmaC.assignAux_congr
+
+/-!
+# Self-check for the adaptive run (Lemma C, adaptive form)
+
+`SimulatorRun.run_coupling_model`: an adversary querying inside a
+coincidence-free list produces the same transcript against the true
+and master processes. Expected axioms: standard only.
+-/
+#print axioms SimulatorRun.run_coupling_model
+#print axioms SimulatorRun.runAux_congr
+#print axioms SimulatorRun.run_congr

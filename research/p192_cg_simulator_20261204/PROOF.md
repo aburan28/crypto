@@ -250,9 +250,20 @@ assignment), the model instantiation (`Tri`, `eqvTrue` = Lemma B's
 merge rule, `eqvMaster` = exact duplicates, `CoincidenceFree` = this
 document's `G_u`), and `coupling` (axioms `propext` only): on a
 coincidence-free list the true and master token transcripts coincide.
-The one remaining hypothesis (`hsucc` — the adaptive run-induction on
-top of the per-step merge agreement) is stated with the mapping in the
-file headers; it is the genuinely probabilistic piece. Runtime checks
+The ADAPTIVE run-induction is grounded in
+`lean/SimulatorRun.lean`: `step`/`runAux`/`run` encode the adversary
+as a fixed function of the transcript so far, each query drawing from
+the SHARED fresh-token sequence; `step_mem` (the accumulator stays in
+the query universe), `runAux_congr` (identical accumulators under
+pairwise-agreeing equivalences, by induction on the step count), and
+`run_coupling_model`: an adversary querying inside a
+`CoincidenceFree` list produces the SAME transcript against the true
+and master processes — the run induction of Lemma C on `G_u` (axioms
+`propext` only). The one remaining hypothesis (`hsucc`) is thereby
+reduced to its final probabilistic step alone: relating the master
+process's success probability to the `1/(N-1)` term over the coin
+space — the counting is already machine-checked as
+`probability_corollary`. Runtime checks
 include the tight instance (3 successes against the bound `(0+1)·3`).
 A mathlib build was not available on this host, which is why the
 formalization is dependency-free; porting to mathlib's `Finset`/`ZMod`
