@@ -136,6 +136,43 @@ fn file_hash(path: &Path) -> Result<String, String> {
     Ok(format!("{:x}", hasher.finalize()))
 }
 
+fn raw_file_hashes(root: &Path) -> Result<BTreeMap<String, Value>, String> {
+    fn visit(root: &Path, dir: &Path, files: &mut BTreeMap<String, Value>) -> Result<(), String> {
+        let mut entries: Vec<_> = fs::read_dir(dir)
+            .map_err(|e| e.to_string())?
+            .collect::<Result<_, _>>()
+            .map_err(|e| e.to_string())?;
+        entries.sort_by_key(|entry| entry.path());
+        for entry in entries {
+            let path = entry.path();
+            let kind = fs::symlink_metadata(&path)
+                .map_err(|e| e.to_string())?
+                .file_type();
+            if kind.is_dir() {
+                visit(root, &path, files)?;
+            } else if kind.is_file() {
+                let name = path
+                    .strip_prefix(root)
+                    .map_err(|e| e.to_string())?
+                    .to_str()
+                    .ok_or("non-UTF8 raw evidence path")?
+                    .to_owned();
+                files.insert(
+                    name,
+                    json!({"sha256":file_hash(&path)?,
+                           "bytes":fs::metadata(&path).map_err(|e|e.to_string())?.len()}),
+                );
+            } else {
+                return Err(format!("unexpected raw evidence type: {}", path.display()));
+            }
+        }
+        Ok(())
+    }
+    let mut files = BTreeMap::new();
+    visit(root, root, &mut files)?;
+    Ok(files)
+}
+
 fn public_id(case: Case) -> String {
     let input = format!("m5-input/v1|{}|{}|{}|{}", case.p, case.b, case.r, case.s);
     let hash = format!("{:x}", Sha256::digest(input.as_bytes()));
@@ -719,6 +756,42 @@ fn validate_solver(data: &Value, id: &str, case: Case) -> Result<(String, Option
     {
         return Err("solver verdict conflicts with exact toy truth or replay".into());
     }
+    let preflight = data
+        .get("f4_preflight")
+        .ok_or("complete solver lacks F4 preflight")?;
+    let preflight_inconsistent = preflight
+        .get("inconsistent")
+        .and_then(Value::as_bool)
+        .ok_or("complete solver lacks F4 inconsistency flag")?;
+    if preflight.get("timed_out").and_then(Value::as_bool) != Some(false)
+        || preflight.get("resource_limit") != Some(&Value::Null)
+    {
+        return Err("complete solver has censored F4 preflight".into());
+    }
+    let solve = data
+        .get("solve")
+        .ok_or("complete solver lacks solve field")?;
+    if status == "relation" {
+        if preflight_inconsistent
+            || solve.get("verdict").and_then(Value::as_str) != Some("solutions")
+            || solve.get("timed_out").and_then(Value::as_bool) != Some(false)
+        {
+            return Err("complete relation lacks finished F4 solutions".into());
+        }
+    } else {
+        if !witnesses.is_empty() {
+            return Err("complete miss contains attempted witnesses".into());
+        }
+        if preflight_inconsistent {
+            if !solve.is_null() {
+                return Err("preflight inconsistency followed by a solve receipt".into());
+            }
+        } else if solve.get("verdict").and_then(Value::as_str) != Some("inconsistent")
+            || solve.get("timed_out").and_then(Value::as_bool) != Some(false)
+        {
+            return Err("complete miss lacks finished F4 inconsistency".into());
+        }
+    }
     Ok(("complete".into(), None))
 }
 
@@ -742,6 +815,12 @@ fn call_ok(call: &Value) -> bool {
         && call.get("error") == Some(&Value::Null)
 }
 
+fn qualifier_call_finished(call: &Value) -> bool {
+    matches!(call.get("returncode").and_then(Value::as_i64), Some(0 | 1))
+        && call.get("timed_out").and_then(Value::as_bool) == Some(false)
+        && call.get("error") == Some(&Value::Null)
+}
+
 fn qualifier_self_check() -> Result<(), String> {
     let case = CASES[0];
     let points = json!([
@@ -761,7 +840,9 @@ fn qualifier_self_check() -> Result<(), String> {
     let solver = json!({
         "schema":"m5-coordinate-solver/v1", "id":id, "p":case.p,
         "B":case.b, "target":[case.r,case.s], "status":"relation",
-        "complete":true, "censor_reason":null, "witnesses":[witness]
+        "complete":true, "censor_reason":null, "witnesses":[witness],
+        "f4_preflight":{"inconsistent":false,"timed_out":false,"resource_limit":null},
+        "solve":{"verdict":"solutions","timed_out":false}
     });
     if validate_solver(&solver, &id, case)?.0 != "complete" {
         return Err("self-check planted candidate incomplete".into());
@@ -783,7 +864,9 @@ fn qualifier_self_check() -> Result<(), String> {
     let absent_solver = json!({
         "schema":"m5-coordinate-solver/v1", "id":absent_id, "p":absent.p,
         "B":absent.b, "target":[absent.r,absent.s], "status":"miss",
-        "complete":true, "censor_reason":null, "witnesses":[]
+        "complete":true, "censor_reason":null, "witnesses":[],
+        "f4_preflight":{"inconsistent":true,"timed_out":false,"resource_limit":null},
+        "solve":null
     });
     if validate_solver(&absent_solver, &absent_id, absent)?.0 != "complete" {
         return Err("self-check absent solver incomplete".into());
@@ -830,12 +913,38 @@ fn qualifier_self_check() -> Result<(), String> {
             v["status"] = json!("miss");
             v
         }),
+        ("relation_f4_verdict", {
+            let mut v = solver.clone();
+            v["solve"]["verdict"] = json!("inconsistent");
+            v
+        }),
+        ("relation_f4_timeout", {
+            let mut v = solver.clone();
+            v["f4_preflight"]["timed_out"] = json!(true);
+            v
+        }),
     ] {
         if validate_solver(&changed, &id, case).is_ok() {
             return Err(format!("self-check failed to reject {label} mutation"));
         }
     }
-    println!("QUALIFIER_SELF_CHECK_OK planted=1 absent=1 baseline=2 censor=1 mutations_rejected=4");
+    for (label, changed) in [
+        ("miss_attempted_witness", {
+            let mut v = absent_solver.clone();
+            v["witnesses"] = json!([{"valid":false,"reason":"recovery_failed"}]);
+            v
+        }),
+        ("miss_without_f4_inconsistency", {
+            let mut v = absent_solver.clone();
+            v["f4_preflight"]["inconsistent"] = json!(false);
+            v
+        }),
+    ] {
+        if validate_solver(&changed, &absent_id, absent).is_ok() {
+            return Err(format!("self-check failed to reject {label} mutation"));
+        }
+    }
+    println!("QUALIFIER_SELF_CHECK_OK planted=1 absent=1 baseline=2 censor=1 mutations_rejected=8");
     Ok(())
 }
 
@@ -1056,25 +1165,26 @@ fn run(args: &[String]) -> Result<i32, String> {
             qualifier_receipt.display().to_string(),
         ];
         let qualifier_call = external_call(&qualifier_cmd, &qualifier_dir.join("process"), 30)?;
-        let qualification = if qualifier_receipt.is_file() {
-            let v = load_json(&qualifier_receipt)?;
-            if get_str(&v, "schema")? != "m5-search-native-qualification/v1"
-                || get_str(&v, "fixture_id")? != case.label
-                || get_str(&v, "public_input_id")? != qid
-                || v["baseline_stdout_sha256"].as_str() != Some(&file_hash(&baseline_stdout)?)
-                || (candidate_receipt.is_file()
-                    && v["candidate_receipt_sha256"].as_str()
-                        != Some(&file_hash(&candidate_receipt)?))
-            {
-                return Err(format!(
-                    "qualifier receipt custody mismatch: {}",
-                    case.label
-                ));
-            }
-            Some(v)
-        } else {
-            None
-        };
+        let qualification =
+            if qualifier_call_finished(&qualifier_call) && qualifier_receipt.is_file() {
+                let v = load_json(&qualifier_receipt)?;
+                if get_str(&v, "schema")? != "m5-search-native-qualification/v1"
+                    || get_str(&v, "fixture_id")? != case.label
+                    || get_str(&v, "public_input_id")? != qid
+                    || v["baseline_stdout_sha256"].as_str() != Some(&file_hash(&baseline_stdout)?)
+                    || (candidate_receipt.is_file()
+                        && v["candidate_receipt_sha256"].as_str()
+                            != Some(&file_hash(&candidate_receipt)?))
+                {
+                    return Err(format!(
+                        "qualifier receipt custody mismatch: {}",
+                        case.label
+                    ));
+                }
+                Some(v)
+            } else {
+                None
+            };
         let baseline_verified = qualification
             .as_ref()
             .and_then(|v| v["baseline_verified"].as_bool())
@@ -1155,7 +1265,37 @@ fn run(args: &[String]) -> Result<i32, String> {
                 .is_some_and(|s| s.starts_with("independent_replay_failure"))
         })
         .count();
-    let status = if !baseline_all {
+    let post_source = source_custody(&repo);
+    let source_unchanged = post_source
+        .as_ref()
+        .is_ok_and(|(after_head, after_sources)| after_head == &head && after_sources == &sources);
+    let post_solver_hash = file_hash(&solver).ok();
+    let post_baseline_hash = file_hash(&baseline).ok();
+    let post_runner_hash = file_hash(
+        &fs::canonicalize(std::env::current_exe().map_err(|e| e.to_string())?)
+            .map_err(|e| e.to_string())?,
+    )
+    .ok();
+    let post_qualifier_hash = file_hash(&qualifier).ok();
+    let custody_ok = source_unchanged
+        && post_solver_hash.as_ref() == Some(&solver_hash)
+        && post_baseline_hash.as_ref() == Some(&baseline_hash)
+        && post_runner_hash.as_ref() == Some(&runner_hash)
+        && post_qualifier_hash.as_ref() == Some(&qualifier_hash);
+    let custody = json!({
+        "source_head_after":post_source.as_ref().ok().map(|(h,_)|h),
+        "source_sha256_after":post_source.as_ref().ok().map(|(_,s)|s),
+        "source_recheck_error":post_source.as_ref().err(),
+        "source_unchanged":source_unchanged,
+        "candidate_sha256_after":post_solver_hash,
+        "baseline_sha256_after":post_baseline_hash,
+        "runner_executable_sha256_after":post_runner_hash,
+        "qualifier_copy_sha256_after":post_qualifier_hash,
+        "all_unchanged":custody_ok,
+    });
+    let status = if !custody_ok {
+        "invalid_post_call_custody"
+    } else if !baseline_all {
         "invalid_baseline"
     } else if rejected > 0 {
         "candidate_replay_rejected"
@@ -1171,12 +1311,16 @@ fn run(args: &[String]) -> Result<i32, String> {
         "runner_executable_sha256":runner_hash,
         "qualifier_copy_sha256":qualifier_hash,
         "qualifier_copy_path":qualifier.display().to_string(),
+        "build_manifest_sha256":file_hash(&output.join("build_manifest.json"))?,
+        "pre_call_manifest_sha256":file_hash(&output.join("pre_call_manifest.json"))?,
+        "post_call_custody":custody,
         "qualifier_self_check_call":selfcheck,
         "runner_platform":{"os":std::env::consts::OS,"arch":std::env::consts::ARCH,
             "logical_cpus":thread::available_parallelism().map(|n|n.get()).ok()},
         "rlimit_as_bytes":AS_LIMIT, "cases":rows,
         "complete_coordinate_cases":CASES.len()-censors, "censored_coordinate_cases":censors,
         "candidate_replay_rejections":rejected, "status":status,
+        "raw_file_hashes":raw_file_hashes(&output)?,
         "cost_limit":"Candidate F4 row-reduction field_ops are partial; complete F4 work, rank, descent and matched rho remain unpriced unless separately measured."
     });
     write_new_json(&output.join("post_call_manifest.json"), &summary)?;
@@ -1184,7 +1328,11 @@ fn run(args: &[String]) -> Result<i32, String> {
         "{status}: {} paired cells, {censors} candidate censors",
         CASES.len()
     );
-    Ok(if baseline_all && rejected == 0 { 0 } else { 1 })
+    Ok(if custody_ok && baseline_all && rejected == 0 {
+        0
+    } else {
+        1
+    })
 }
 
 fn main() {
@@ -1234,5 +1382,22 @@ mod tests {
         assert_eq!(slow["timed_out"].as_bool(), Some(true));
         assert_ne!(slow["returncode"].as_i64(), Some(0));
         fs::remove_dir_all(dir).expect("remove developer receipts");
+    }
+
+    #[test]
+    fn qualifier_process_gate_rejects_timeout_signal_and_error() {
+        for code in [0, 1] {
+            assert!(qualifier_call_finished(&json!({
+                "returncode":code,"timed_out":false,"error":null
+            })));
+        }
+        for call in [
+            json!({"returncode":0,"timed_out":true,"error":null}),
+            json!({"returncode":-9,"timed_out":false,"error":null}),
+            json!({"returncode":2,"timed_out":false,"error":null}),
+            json!({"returncode":0,"timed_out":false,"error":"wait4 failed"}),
+        ] {
+            assert!(!qualifier_call_finished(&call));
+        }
     }
 }
