@@ -1416,3 +1416,4 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 - [x] Integrate producer acceptance and uniform source-cost bounds (Codex, completed 2026-12-02, branch codex/ecdlp-producer-acceptance-20261202, PR #6587; six laws; focused build and full audit passed: 2,592 declarations, zero trusted exceptions).
 
+- [ ] Audit the five Lean obligations cited by the pasted "Asymmetric factor bases with graph elimination" (SqDH) note — SparseHashMoments, SingletonReadout, SqDHCycleLabelTransfer, SqDHSecp256k1Ledger, SqDHAsymmetricCost: confirm whether they exist and what each certifies vs. the uncharged q^(o(1)) weighted-contraction oracle; review record only, no improvement claim (Claude Code, started 2026-12-04, branch claude/asymmetric-factor-bases-graph-mlekh5). [pcc:unverified]
