@@ -1,84 +1,135 @@
-# Nonlinear batched S5 orbit norm
+# Dickson-basis S5 orbit norm
 
-Date: 2026-12-04. Tracking PR #6808; source PR #6815; continuation PR #6818.
-Standing: `[pcc:unverified]`.
+Date: 2026-12-04. Result PR: #6834. Standing: `[pcc:unverified]`.
 
-## Result status
+## Result
 
-The frozen Rust source and independent verifier compile, and the core algebraic
-identity plus exact integer count boundary are checked in Lean. The scientific
-producer has **not run**: `scripts/checkpoint.sh gate` requires an S3 resume
-checkpoint, while the user froze this lane with no object-storage checkpoint
-and S3 is unavailable. No candidate transcript, local timing, or execution
-verdict exists yet.
+The deterministic Prime31 panel returned
+
+```text
+DICKSON_BASIS_STATE16_STOP_WITH_COMPONENT_ADVANTAGE
+```
+
+The actual target-specialized S5 four-child norm was formed in ordinary
+coordinates before Laurent lifting and translated to the next Dickson
+coordinates. The strongest ordinary paired construction used 7,449,234 charged
+base-field products; the parity/Graeffe construction used 3,815,898, a
+1.952157526-fold component reduction. The prior Laurent fused representation
+used 183,633,490 products, 48.123270066 times the new charged count.
+`[pcc:unverified]`
+
+Candidate-local interleaved medians were 20,550,239 ns paired and 10,411,798 ns
+fused, ratio 1.973745457. These non-isolated process readings are retained only
+as diagnostics; the exact field-product counts are the primary component unit.
+
+The independent verifier reconstructed S5 with a different determinant method,
+recomputed the fused tensor, matched input/output digests, checked three direct
+evaluation identities and exact costs, and rejected an externally corrupted
+transcript. Public replay is not a zero-knowledge proof.
+
+![Dickson-basis orbit circuit, charged component comparison, and admission stops](nonlinear-orbit-circuit.svg)
 
 ## Construction
 
-For the public Prime31 fixture, let
+For the public fixture
 
 ```text
-f(u,v,w)=S5(0,u+u^-1,v+v^-1,w+w^-1,1391443431).
+p=2^31-1,
+E: y^2=x^3-3x+21,
+f(x,y,z)=S5(0,x,y,z,1391443431),
 ```
 
-The actual two-coordinate Dickson preimages act as
-`(u,v,w) -> (+/-u,+/-v,w)`. Splitting by character parity contracts a sign pair
-as `A^2-U B^2`, so two nested parity norms form the complete four-child product.
-See `PROOF.md` and `nonlinear-orbit-circuit.svg`.
+the sign action is already `x -> -x`, `y -> -y` in the ordinary S5
+coordinates. Writing `f=A(x^2,y,z)+xB(x^2,y,z)` gives
 
-![Nonlinear orbit circuit, dense component comparison, and admission stops](nonlinear-orbit-circuit.svg)
+```text
+f(x,y,z)f(-x,y,z)=A^2-x^2 B^2.
+```
 
-## Frozen component boundary
+Repeating in `y` forms the complete four-child product. The result in
+`U=x^2,V=y^2` is translated by `U=X+2,V=Y+2` so that
+`X=D_2(x)=x^2-2,Y=D_2(y)=y^2-2` are the actual next-depth coordinates.
 
-| arm | interval | base-field products | ratio vs fused | correctness status |
-| --- | --- | ---: | ---: | --- |
-| paired complete-orbit baseline | two dense convolutions with immediate even descent | 366,868,738 | 1.997831321 | source frozen; execution pending |
-| parity/Graeffe circuit | four parity-square convolutions | 183,633,490 | 1.000000000 | source frozen; execution pending |
+## Component comparison
+
+| arm | norm products | translation products | charged products | ratio vs Dickson fused | correctness |
+| --- | ---: | ---: | ---: | ---: | --- |
+| ordinary paired | 7,296,642 | 152,592 | 7,449,234 | 1.952157526 | exact match |
+| ordinary parity/Graeffe | 3,663,306 | 152,592 | 3,815,898 | 1.000000000 | independently replayed |
+| Laurent parity/Graeffe predecessor | 183,633,490 | included in representation | 183,633,490 | 48.123270066 | derived predecessor count |
 
 Cost chain:
 
 ```text
-C(paired) = full u-flip convolution + descended v-flip convolution
-          = 366868738 field products
-          -> replace the same four-child product by two parity norms
-C(fused)  = four parity-square convolutions
-          = 183633490 field products.
+C(Laurent fused) = 183633490 field products
+  -> preserve the same sign norm before Laurent lifting
+C(ordinary fused norm) = 3663306
+  + exact U,V -> D_2 coordinate translation = 152592
+C(Dickson fused) = 3815898 field products.
+
+C(ordinary paired) = 7296642 + 152592 = 7449234
+  -> replace paired products by parity squares, same translation and output
+C(Dickson fused) = 3815898 field products.
 ```
 
-The replacement preserves the intended coefficient tensor only when the native
-candidate and independent verifier agree; that execution obligation is pending.
-The exact count reduction is a component arithmetic boundary, not an ECDLP,
-complete-query, or wall-clock result. `[pcc:unverified]`
+The first replacement is a representation change; the second is the
+matched same-representation algorithm comparison. Neither changes the public
+target, output tensor, success condition or witness boundary.
+
+## Exact replay
+
+The candidate used Gaussian determinant elimination and interpolation to build
+the `9 x 9 x 9` S5 tensor. It computed both arms three times in alternating
+order and required exact equality of their `17 x 17 x 33` Dickson tensors.
+
+The verifier shares no Rust module with the candidate. It used all determinant
+permutations, independently interpolated S5, recomputed only the fused path and
+checked at three fixed points that
+
+```text
+input(x,y,z)=S5(0,x,y,z,target),
+output(x^2-2,y^2-2,z)=product input(+/-x,+/-y,z).
+```
+
+The retained digests are
+
+```text
+input  = 01172fdbea360e0a69b61fd8e7b6af1b
+output = 5f1009a4a9ae49866dff938f8f58ad06.
+```
+
+Raw evidence and checksums are in `evidence-dickson/`.
+
+## Custody and proof model
+
+S3 was unavailable. The owner's local-run/no-S3 instruction activated the
+merged narrow mode `git_only_owner_override_20261202`. The preflight bound clean
+published head `e85b673d2f44b1cef6fa23ff396c9aef2be72c52`, compiler versions,
+source hashes and both binary hashes before execution. It records
+`registered=false` and `checkpoint_s3_admitted=false`.
+
+There is no random seed, S3 oracle, pair enumeration, root grid or cross-target
+cache. All statements remain `[pcc:unverified]`; no signed execution verifier
+or zero-knowledge proof is claimed.
 
 ## Admission result
 
-Materializing the result changes widths by
-`(L_u,L_v,L_w) -> (2L_u-1,2L_v-1,4L_w-3)`, whose asymptotic state factor is 16.
-The product also lacks a zero-child selector. Therefore this representation does
-not satisfy the all-depth state/work factor below four, exact witness recovery,
-or `m=7` admission requirements. `[pcc:unverified]`
-
-## Reproduction plan
-
-Once the repository checkpoint gate can be satisfied without violating the
-frozen no-S3 boundary:
+The output contains 9,537 scalars, 13.082304527 times the 729-scalar input.
+Across depth, materialized widths still recur as
 
 ```text
-cargo run --release --manifest-path native/Cargo.toml \
-  --bin nonlinear-orbit-candidate > evidence-local/CANDIDATE.txt
-cargo run --release --manifest-path native/Cargo.toml \
-  --bin nonlinear-orbit-verify -- evidence-local/CANDIDATE.txt \
-  > evidence-local/VERIFIER.txt
+(L_x,L_y,L_z) -> (2L_x-1,2L_y-1,4L_z-3),
 ```
 
-The verifier independently reconstructs S5 with a permutation determinant,
-recomputes the fused tensor, checks three direct evaluation controls, and binds
-the exclusion and stop fields. A separately corrupted transcript must exit
-nonzero. Public replay is not a zero-knowledge proof.
+so the state factor tends to 16. The scalar norm certifies a nonzero four-child
+miss but does not identify a zero child. Therefore `algorithm_pass=0` and
+`m7_admitted=0`: the component advantage does not establish an all-depth query
+or complete ECDLP result.
 
-## Next discriminating lead
+## Next lead
 
-The dense arithmetic win and state loss point to one narrow successor: retain a
-factored parity/resultant circuit and answer exact zero plus child selection
-without expanding its coefficient tensor. Such a representation must account
-for worst-case evaluation work at every Dickson depth; deferring the four leaves
-into an uncharged recursive evaluator would only relabel the factor four.
+Retain the ordinary/Dickson parity norm as a factored circuit rather than a
+materialized tensor, and attach a subresultant or kernel selector that recovers
+the zero child. Admission requires a worst-case state and work recurrence with
+one fixed factor strictly below four; a lazy evaluator that still visits four
+leaves merely moves the stopped cost.
