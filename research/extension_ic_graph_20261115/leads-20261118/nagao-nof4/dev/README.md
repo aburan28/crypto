@@ -176,15 +176,109 @@ charged in full.
 4. **Linear stage.** Block Wiedemann with the 6 read functionals is about neutral unless matrix BM costs less
    than 5e4.
 
+## 7. v4: the span check, F9, custody and shadow (2026-12-04)
+
+Every number in this section is [pcc:unverified]. Only the dev targets t0000–t0002 were run: p1009, the
+l1c1-cost frozen inputs, as `runarm.sh` stages them. The per-target table is `compare-v4.json` (`summ4.py`).
+
+### 7.1 What v4 adds (`patches/spancheck.py`, `shadow.py`, `backskip_only.py`)
+
+- **F1, the span check.**
+  - After a pruned step passes the rank check, k combinations of the skipped pair rows are reduced top-down
+    against the pruned step's reducer rows and RREF rows.
+  - A monomial outside the pruned matrix is reduced by the reducer symbolic preprocessing would choose.
+  - Pair-row leading monomials stay `done`.
+  - A nonzero remainder redoes the step with every trace row, as the rank-shortfall redo does.
+  - The coefficients come from the logical stream `nof4-spancheck/v1`. It is keyed by `F4_PRUNE_SEED`, the
+    replay ordinal, the step, the combination and the row.
+  - `F4_PRUNE>0` refuses to run without `F4_PRUNE_CHECK`, and without `F4_PRUNE_SEED` when the check is on.
+  - Every check operation is charged at the replay's prices.
+  - Why a pruned row in that span leaves the step's new polynomials unchanged, and the error bound: see
+    `../PROTOCOL.md` section 5.
+- **The back-substitution skip needs no check.** This is confirmed in code. `back(i)` reads only
+  `known[i+1..]`, the forward rows, and a skipped row pivots on an lcm column that the new-polynomial filter
+  drops.
+- **F9.**
+  - `rref32_deferred` takes `BACK_KEEP` at entry, so the deadline return leaves no mask behind.
+  - `PRUNE_DONE` and `PRUNE_DONE_V` are cleared right after symbolic preprocessing.
+- **F1 and F4 logging.** After each redo, a `PRUNE redo-full` line gives the full step's rank.
+- **F2.**
+  - `runarm.sh` writes `<tag>-<arm>.run.json` for each run: the binary SHA-256, every `F4_*` value, argv,
+    and the det, log and hash-file SHA-256.
+  - The binary prints its `F4_*` configuration once to the log.
+- **Shadow.**
+  - `F4_BASIS_HASH` writes one line per replay with an FNV-1a hash of the returned basis.
+  - `F4_PRUNE_SHADOW=1` first runs the same replay unpruned and uncounted, and records its hash beside it.
+- **Arm C (`F4_BACKSKIP=1`).** The back-substitution skip alone, without row pruning.
+
+### 7.2 Results on t0000–t0002 (2,709 replays; `compare-v4.json`)
+
+Identity:
+
+- Every check below passed on all three targets.
+- Arm A (v4 binary, no flag) is byte-identical to the frozen counted det, `counted` included.
+- P4 (`F4_PRUNE=3`, k = 6), S4 (P4 with the shadow), C4 and SC4 equal the frozen det in all 27 keys except
+  `counted`.
+- S4's `counted` equals P4's, and SC4's equals C4's, so the shadow charges nothing.
+- The per-replay basis hashes of A4, P4, S4 and C4 are equal at every ordinal.
+- Every shadow hash equals its run's hash: 2,674 pruned replays compared basis to basis.
+- With the check off, `counted` equals v3's P3 run, so v4 adds no charged work when the check is off.
+
+Pruning and checks:
+
+- 2,674 of the 2,709 replays were pruned. They ran 10,673 span checks, and none failed.
+- 17 steps were redone for a rank shortfall. In every redo the full step reached the certified rank, so a
+  certified-dead row was live on those residuals. No full step exceeded the certified rank.
+
+| Arm | R_nagao | R_descent_window |
+|---|---:|---:|
+| P4k0: pruning, check off (equals v3) | 0.8050 | 0.8354 |
+| P4k1: k = 1 | 0.8471 | 0.8709 |
+| P4k5: k = 5 | 0.9892 | 0.9909 |
+| **P4: k = 6 (the bound's k)** | **1.0247** | **1.0208** |
+| **C4: back-substitution skip only** | **0.9434** | **0.9522** |
+
+- **Check share.** At k = 6 the check is 21.44% of P4's Nagao cost: (P4 − P4k0) / P4.
+  - Per target: t0000 21.51%, t0001 21.43%, t0002 21.40%.
+  - The added work is almost all row operations: 66.9M extra multiply-adds on t0000, about 29k per checked
+    step.
+- **Why the check costs so much.** One random combination of 7 to 9 dense pair rows meets nearly every
+  reducer column. Reducing it costs about one pass over the step's reducer block, which has 2.4k to 5.8k
+  entries at steps 3 to 6. That is about 0.036 of arm A's Nagao per combination. The pruning saves about
+  0.195, so the break-even is k ≈ 5.4.
+- **The bound needs k = 6.** With the protocol's cap of 2·10⁶ checks, the union bound of 10⁻⁹ needs k = 6 at
+  p = 383, 661 and 1009; k = 5 would do at p1511 alone. So the sound check removes the whole gain.
+- **A dual form gives the same floor.** A random functional orthogonal to the step's row space costs the
+  same pass over the reducer block per functional.
+- **Arm C keeps the part of v3 that needs no certificate**, about 5.7% of Nagao.
+
+### 7.3 Freeze-candidate build and ladder compatibility
+
+- **The build.** `../build/build.sh` assembles the l1c1-cost tree from commits, not from the scratch dev
+  tree, and applies the nine patches to the frozen `f4_fp.rs` (`bcb86ec1…`), giving `b924f53a…`.
+- **Counted arms on t0000–t0002.** Arm A's counted det is byte-identical to the frozen det. B and C differ
+  only in `counted`, with equal basis hashes.
+- **Wall on t0000.** HOOKS=0 dets of A, B and C are byte-identical to the frozen wall det.
+- **Ladder p383 t0000.**
+  - Arm l1c1 with the dev binary ran to completion on 35 residuals.
+  - It certified the same mask (97 of 125 rows live, ranks [3, 17, 27, 23, 18, 9]).
+  - A and B agreed on every det key but `counted` and on all 34 basis hashes.
+
+### 7.4 Smoke of the draft `run.sh`
+
+SMOKE_PLACEHOLDER
+
 ## Files
 
 | File | Contents |
 |---|---|
 | `README.md` | this record |
-| `patches/*.py` | the six patches |
-| `build.sh` | counted build: flock, -j 2, 600 MB disk guard |
-| `runarm.sh` | runs an arm on l1c1-cost targets |
-| `summ.py` | identity and ratios |
+| `patches/*.py` | the six v3 patches, and the three v4 patches (`spancheck`, `shadow`, `backskip_only`) |
+| `build.sh` | counted dev build of v3 or v4 from the base tree: flock, -j 2, 600 MB disk guard |
+| `runarm.sh` | runs an arm on l1c1-cost targets and writes a `run.json` record per run (v4) |
+| `summ.py` | identity and ratios (v3) |
+| `summ4.py` | v4 identity, hashes, k sweep, arm C |
+| `compare-v4.json` | v4, per target (t0000–t0002) |
 | `compare.json` | v3, per target |
 | `progression.json` | v1–v3 summaries |
 | `stepstat.txt` | per-step statistics |
