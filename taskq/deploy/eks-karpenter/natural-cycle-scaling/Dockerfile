@@ -3,10 +3,13 @@ ARG SOURCE_REVISION
 LABEL org.opencontainers.image.source="https://github.com/isogeny-labs/crypto" \
       org.opencontainers.image.revision="${SOURCE_REVISION}"
 COPY bundle/requirements.lock /tmp/requirements.lock
+COPY bundle/wheels /tmp/wheels
 RUN apt-get update -qq \
     && apt-get install -y --no-install-recommends jq ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir --no-deps --only-binary=:all: --require-hashes -r /tmp/requirements.lock \
+    && pip install --no-cache-dir --no-deps --no-index --find-links=/tmp/wheels \
+      --only-binary=:all: --require-hashes -r /tmp/requirements.lock \
+    && rm -rf /tmp/wheels \
     && aws --version && jq --version
 COPY bundle /opt/isolab/natural-cycle-scaling
 RUN install -m755 /opt/isolab/natural-cycle-scaling/natural-cycle-capture /usr/local/bin/ \

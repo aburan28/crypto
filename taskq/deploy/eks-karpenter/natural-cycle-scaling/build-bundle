@@ -34,6 +34,11 @@ install -m644 "$source_dir/$study/PROTOCOL.md" "$output/PROTOCOL.md"
 install -m644 "$source_dir/$study/seed-manifest.json" "$output/seed-manifest.json"
 install -m644 "$source_dir/taskq/deploy/eks-karpenter/natural-cycle-scaling/requirements.lock" \
   "$output/requirements.lock"
+install -d -m755 "$output/wheels"
+python3 -m pip download --disable-pip-version-check --no-deps --only-binary=:all: \
+  --require-hashes --platform manylinux2014_x86_64 --python-version 3.13 \
+  --implementation cp --abi cp313 -r "$output/requirements.lock" -d "$output/wheels"
+test "$(find "$output/wheels" -maxdepth 1 -type f | wc -l)" = 10
 
 capture=$(sha256sum "$output/natural-cycle-capture" | cut -d' ' -f1)
 analyze=$(sha256sum "$output/natural-cycle-analyze" | cut -d' ' -f1)
@@ -66,6 +71,5 @@ jq -n --arg revision "$revision" --arg capture "$capture" --arg analyze "$analyz
 ) > "$output/source.sha256"
 (
   cd "$output"
-  sha256sum natural-cycle-* run PROTOCOL.md seed-manifest.json requirements.lock build-info.json source.sha256 \
-    > bundle.sha256
+  find . -type f ! -name bundle.sha256 -print0 | sort -z | xargs -0 sha256sum > bundle.sha256
 )
