@@ -1,0 +1,311 @@
+name: Natural-cycle scaling panel (IsoLab)
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - .github/workflows/natural-cycle-scaling.yml
+      - taskq/deploy/eks-karpenter/natural-cycle-scaling/**
+      - research/ic_natural_cycle_scaling_20261202/**
+      - research/prime31_graph_ecdlp_20261123/native/mitm_four.rs
+  workflow_dispatch:
+    inputs:
+      source_revision:
+        description: Exact merged 40-hex source revision; blank uses the workflow revision
+        type: string
+        default: ''
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/natural-cycle-scaling.yml
+            /taskq/deploy/eks-karpenter/natural-cycle-scaling/
+            /taskq/deploy/eks-karpenter/submit-job
+      - name: Check runner, build, publisher, and standard-pool Job contracts
+        run: |
+          set -euo pipefail
+          mode=taskq/deploy/eks-karpenter/natural-cycle-scaling
+          bash -n "$mode/build-bundle" "$mode/run" "$mode/publish-image" "$mode/test-run.sh"
+          bash "$mode/test-run.sh"
+          image=104186811093.dkr.ecr.us-east-2.amazonaws.com/isolab/tasks@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          taskq/deploy/eks-karpenter/submit-job --image "$image" --name natural-cycle-contract \
+            --cpu 8 --memory 16Gi --seconds 1800 --retries 0 --isolation-profile standard \
+            --instance-type c8a.4xlarge --dry-run -- \
+            /opt/isolab/natural-cycle-scaling/run \
+            0123456789abcdef0123456789abcdef01234567 \
+            aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+            bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb \
+            cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc 32 128 \
+            > "$RUNNER_TEMP/natural-cycle-job.json"
+          jq -e '.spec.backoffLimit==0 and .spec.activeDeadlineSeconds==1800
+            and (.spec.template.spec |
+              .nodeSelector["isolab.dev/pool"]=="cpu-spot"
+              and .nodeSelector["node.kubernetes.io/instance-type"]=="c8a.4xlarge"
+              and .containers[0].resources.requests==.containers[0].resources.limits
+              and .containers[0].resources.requests.cpu=="8"
+              and .containers[0].resources.requests.memory=="16Gi")' \
+            "$RUNNER_TEMP/natural-cycle-job.json" >/dev/null
+
+  build:
+    needs: contracts
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ${{ vars.ISOLAB_BUILD_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 45
+    env:
+      SOURCE_REVISION: ${{ inputs.source_revision || github.sha }}
+    steps:
+      - name: Validate exact source identity
+        run: '[[ "$SOURCE_REVISION" =~ ^[a-f0-9]{40}$ ]]'
+      - name: Check out trusted build tooling
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: control
+          persist-credentials: false
+          sparse-checkout: taskq/deploy/eks-karpenter/natural-cycle-scaling
+      - name: Check out exact scientific source closure
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          path: source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/natural-cycle-scaling.yml
+            /taskq/deploy/eks-karpenter/natural-cycle-scaling/
+            /research/ic_natural_cycle_scaling_20261202/
+            /research/prime31_graph_ecdlp_20261123/native/mitm_four.rs
+            /research/prime31_four_summand_20261122/native/b677_fixture.rs
+            /research/prime31_four_summand_20261122/native/original-native/
+            /research/prime31_f4_admission_20261121/RUN66_Y7_EXTRA168.csv
+            /research/prime31_ic_20261115/native/
+      - name: Install pinned native toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends musl-tools
+          rustup toolchain install 1.100.0 --profile minimal --target x86_64-unknown-linux-musl
+      - name: Build and test without AWS credentials
+        run: control/taskq/deploy/eks-karpenter/natural-cycle-scaling/build-bundle source "$SOURCE_REVISION" "$RUNNER_TEMP/natural-cycle-build"
+      - name: Retain complete tested bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: natural-cycle-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/natural-cycle-build
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  experiment:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ${{ vars.ISOLAB_ACTIONS_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SOURCE_REVISION: ${{ inputs.source_revision || github.sha }}
+      AWS_REGION: ${{ vars.ISOLAB_AWS_REGION }}
+      ISOLAB_BUCKET: ${{ vars.ISOLAB_RESULTS_BUCKET }}
+      ISOLAB_CODEBUILD_PROJECT: ${{ vars.ISOLAB_CODEBUILD_PROJECT }}
+      ISOLAB_IMAGE_REPOSITORY: ${{ vars.ISOLAB_IMAGE_REPOSITORY }}
+      ISOLAB_CLIENT_OUTPUT: ${{ github.workspace }}/natural-cycle-launch-output
+    steps:
+      - name: Check out trusted launch tooling
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: control
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            taskq/deploy/eks-karpenter
+      - name: Check out exact checkpoint source closure
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          path: checkpoint-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/natural-cycle-scaling.yml
+            /taskq/deploy/eks-karpenter/natural-cycle-scaling/
+            /research/ic_natural_cycle_scaling_20261202/
+            /research/prime31_graph_ecdlp_20261123/native/mitm_four.rs
+            /research/prime31_four_summand_20261122/native/b677_fixture.rs
+            /research/prime31_four_summand_20261122/native/original-native/
+            /research/prime31_f4_admission_20261121/RUN66_Y7_EXTRA168.csv
+            /research/prime31_ic_20261115/native/
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: natural-cycle-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/natural-cycle-build
+      - name: Require selected tooling to match the trusted workflow revision
+        run: |
+          set -euo pipefail
+          mode=taskq/deploy/eks-karpenter/natural-cycle-scaling
+          for name in build-bundle run publish-image Dockerfile requirements.lock RESUME.md test-run.sh; do
+            cmp "control/$mode/$name" "checkpoint-source/$mode/$name"
+          done
+      - name: Install AWS CLI when absent
+        run: |
+          if ! command -v aws >/dev/null; then
+            curl --fail --silent --show-error --location https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o "$RUNNER_TEMP/awscliv2.zip"
+            unzip -q "$RUNNER_TEMP/awscliv2.zip" -d "$RUNNER_TEMP/awscli-install"
+            sudo "$RUNNER_TEMP/awscli-install/aws/install"
+          fi
+      - name: Record and require the exact GitHub OIDC subject
+        env:
+          EXPECTED_OIDC_SUB: repo:isogeny-labs@347052081/crypto@1221029056:ref:refs/heads/main
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/natural-cycle-receipts"
+          mkdir -p "$receipts"
+          response=$(curl --fail --silent --show-error \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com")
+          token=$(jq -er .value <<<"$response")
+          payload=${token#*.}
+          payload=${payload%%.*}
+          payload=${payload//-/+}
+          payload=${payload//_/\/}
+          case $((${#payload} % 4)) in
+            0) ;;
+            2) payload="${payload}==" ;;
+            3) payload="${payload}=" ;;
+            *) echo 'invalid OIDC JWT payload length' >&2; exit 1 ;;
+          esac
+          printf '%s' "$payload" | base64 --decode | jq -e \
+            '{iss,aud,sub,repository,repository_id,repository_owner,
+              repository_owner_id,ref,sha,event_name,workflow_ref,
+              job_workflow_ref,runner_environment}' > "$receipts/oidc-claims.json"
+          jq -e --arg subject "$EXPECTED_OIDC_SUB" \
+            '.iss=="https://token.actions.githubusercontent.com" and
+             .aud=="sts.amazonaws.com" and .sub==$subject and
+             .repository=="isogeny-labs/crypto" and .ref=="refs/heads/main"' \
+            "$receipts/oidc-claims.json" >/dev/null
+      - name: Obtain temporary AWS credentials
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          role-to-assume: ${{ vars.ISOLAB_TRIGGER_ROLE_ARN }}
+          role-session-name: natural-cycle-${{ github.run_id }}
+          role-duration-seconds: 7200
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+      - name: Checkpoint exact published source before publication or launch
+        working-directory: checkpoint-source
+        env:
+          CHECKPOINT_AWS_PROFILE: github-oidc-ambient
+          CHECKPOINT_AWS_REGION: ${{ env.AWS_REGION }}
+          CHECKPOINT_BUCKET: ${{ env.ISOLAB_BUCKET }}
+          CHECKPOINT_PREFIX: checkpoints
+          CHECKPOINT_SESSION: github-actions-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/natural-cycle-receipts"
+          build="$RUNNER_TEMP/natural-cycle-build"
+          test "$(git rev-parse HEAD)" = "$SOURCE_REVISION"
+          sha256sum -c "$build/source.sha256" > "$receipts/source-readback.txt"
+          paths=()
+          while IFS= read -r line; do paths+=(--path "${line:66}"); done < "$build/source.sha256"
+          python3 ../control/taskq/deploy/eks-karpenter/check-experiment-git \
+            --repository "$GITHUB_REPOSITORY" "${paths[@]}" > "$receipts/publication.json"
+          git update-ref refs/remotes/origin/checkpoint-source "$SOURCE_REVISION"
+          install -d -m755 .resume
+          install -m644 ../control/taskq/deploy/eks-karpenter/natural-cycle-scaling/RESUME.md \
+            .resume/RESUME.md
+          # shellcheck disable=SC2016 # Backticks are literal Markdown in the format string.
+          printf '\nWorkflow run: `%s/%s`; exact tested source: `%s`.\n' \
+            "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$SOURCE_REVISION" >> .resume/RESUME.md
+          ../control/scripts/checkpoint.sh gate
+          install -m644 .resume/.last-push "$receipts/checkpoint.txt"
+          grep -F "s3://$CHECKPOINT_BUCKET/$CHECKPOINT_PREFIX/" "$receipts/checkpoint.txt"
+      - name: Require live budget and standard-pool capacity
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/natural-cycle-receipts"
+          control/taskq/deploy/eks-karpenter/read-budget-telemetry.sh "$receipts/budget"
+          for budget in isolab-daily-cost-100 spot-experiments-daily-25 isolab-monthly-account-cost; do
+            jq -e '.BudgetLimit.Unit=="USD" and
+              ((.BudgetLimit.Amount|tonumber)-(.CalculatedSpend.ActualSpend.Amount|tonumber) >= 2)' \
+              "$receipts/budget/$budget.json" >/dev/null
+          done
+          aws eks update-kubeconfig --name isolab --region us-east-2 --alias isolab
+          control/scripts/isolab_pool_check.sh --cpu 8 --memory 16Gi --pool cpu-spot \
+            --save "$receipts/pool.json" --json > "$receipts/pool-verdict.json"
+          jq -e '.fits==true' "$receipts/pool-verdict.json" >/dev/null
+      - name: Publish smoke-tested digest-pinned image
+        run: |
+          control/taskq/deploy/eks-karpenter/natural-cycle-scaling/publish-image \
+            "$RUNNER_TEMP/natural-cycle-build" "$SOURCE_REVISION" "$RUNNER_TEMP/natural-cycle-receipts/image.json"
+      - name: Prepare one fixed zero-retry command request
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/natural-cycle-receipts"
+          image="$receipts/image.json"
+          jq -n --arg name "gh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-natural-cycle" \
+            --arg image "$(jq -er .image_uri "$image")" --arg revision "$SOURCE_REVISION" \
+            --arg build "$(jq -er .build_info_sha256 "$image")" \
+            --arg protocol "$(jq -er .protocol_sha256 "$image")" \
+            --arg seeds "$(jq -er .seed_manifest_sha256 "$image")" \
+            '{schema:"isolab.eks.command-request/v1",job:{job_name:$name,image:$image,
+              command:["/opt/isolab/natural-cycle-scaling/run",$revision,$build,$protocol,$seeds,"32","128"],
+              cpu:8,memory:"16Gi",seconds:1800,isolation_profile:"standard",
+              instance_type:"c8a.4xlarge",retries:0,wait_seconds:1800},
+              provenance:{harness:"github-actions",source_revision:$revision,
+                study:"ic_natural_cycle_scaling_20261202",protocol_sha256:$protocol,
+                note:"Preregistered 32-seed fixed-terminal panel; non-timing standard-pool command; zero retries; maximum charged attempt USD 2.00."}}' \
+            > "$receipts/request.json"
+      - name: Launch exactly once
+        id: launch
+        continue-on-error: true
+        run: control/taskq/deploy/eks-karpenter/remote/launch-remote-command "$RUNNER_TEMP/natural-cycle-receipts/request.json"
+      - name: Preserve launcher receipts and collect the terminal payload
+        if: always()
+        run: |
+          set -euo pipefail
+          receipts="$RUNNER_TEMP/natural-cycle-receipts"
+          mkdir -p "$receipts/client"
+          [[ ! -d "$ISOLAB_CLIENT_OUTPUT" ]] || cp -R "$ISOLAB_CLIENT_OUTPUT/." "$receipts/client/"
+          result="$receipts/client/result.json"
+          [[ -f "$result" ]] || exit 0
+          jq -e '.schema=="isolab.eks.command-result/v1" and (.pods|length)==1
+            and (.pods[0].uid|length)>0' "$result" >/dev/null
+          job=$(jq -er .job_name "$result")
+          pod=$(jq -er '.pods[0].uid' "$result")
+          artifacts="$RUNNER_TEMP/natural-cycle-artifacts"
+          mkdir -p "$artifacts"
+          aws s3 cp "s3://$ISOLAB_BUCKET/runs/$job/$pod/" "$artifacts/" --recursive --only-show-errors
+          jq -e '.state=="succeeded" and .pods[0].exit_code==0' "$result" >/dev/null
+          (cd "$artifacts" && sha256sum -c SHA256SUMS)
+          cmp "$artifacts/build-info.json" "$RUNNER_TEMP/natural-cycle-build/build-info.json"
+          cmp "$artifacts/PROTOCOL.md" "$RUNNER_TEMP/natural-cycle-build/PROTOCOL.md"
+          cmp "$artifacts/seed-manifest.json" "$RUNNER_TEMP/natural-cycle-build/seed-manifest.json"
+          test "$(find "$artifacts/captures" -type f | wc -l)" = 32
+          test "$(find "$artifacts/analyses" -type f | wc -l)" = 32
+          test "$(find "$artifacts/verifications" -type f | wc -l)" = 32
+          "$RUNNER_TEMP/natural-cycle-build/natural-cycle-verify-capture" "$artifacts/captures/00.json" \
+            > "$receipts/off-worker-verify-00.json"
+          "$RUNNER_TEMP/natural-cycle-build/natural-cycle-analyze" "$artifacts/captures/00.json" \
+            "$receipts/off-worker-analysis-00.json"
+          cmp "$receipts/off-worker-verify-00.json" "$artifacts/verifications/00.json"
+          cmp "$receipts/off-worker-analysis-00.json" "$artifacts/analyses/00.json"
+      - name: Retain all available receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: natural-cycle-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/natural-cycle-receipts
+            ${{ runner.temp }}/natural-cycle-artifacts/run.json
+            ${{ runner.temp }}/natural-cycle-artifacts/SHA256SUMS
+          if-no-files-found: warn
+          retention-days: 30
