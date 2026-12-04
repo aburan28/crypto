@@ -1,0 +1,46 @@
+name: Rootfind p31 GPU source checkpoint
+
+on:
+  push:
+    branches: [codex/rootfind-50x]
+    paths:
+      - '.github/workflows/rootfind-p31-gpu-checkpoint.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rootfind-p31-gpu-source-checkpoint
+  cancel-in-progress: false
+
+jobs:
+  checkpoint:
+    if: github.repository == 'isogeny-labs/crypto'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      CHECKPOINT_UPLOAD_TOKEN: ${{ secrets.CHECKPOINT_UPLOAD_TOKEN }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.ARTIFACTS_AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.ARTIFACTS_AWS_SECRET_ACCESS_KEY }}
+      CHECKPOINT_TOKEN_FILE: /dev/null
+      CHECKPOINT_SESSION: rootfind-p31-gpu-50x
+      AWS_EC2_METADATA_DISABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.gitignore
+            /.resume/RESUME.md
+            /scripts/checkpoint.sh
+            /research/rootfind_50x_20261204/
+            /.github/workflows/rootfind-p31-gpu-checkpoint.yml
+
+      - name: Upload exact source and protocol checkpoint
+        run: scripts/checkpoint.sh push
+
+      - name: Enforce checkpoint gate
+        run: scripts/checkpoint.sh gate
