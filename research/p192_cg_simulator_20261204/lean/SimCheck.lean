@@ -5,6 +5,7 @@ import SimulatorLemmaB
 import SimulatorLemmaC
 import SimulatorRun
 import SimulatorModel
+import SimulatorHbad
 
 /-!
 # Self-check for the simulator-bound formalization
@@ -98,3 +99,17 @@ hypothesis. Expected axioms: standard only.
 #print axioms SimulatorModel.hsucc_model
 #print axioms SimulatorModel.coincFreeB_iff
 #print axioms SimulatorModel.badB_true_iff
+
+/-!
+# Self-check for hbad and the assembled lemma
+
+`SimulatorHbad.hbad_model` grounds the last hypothesis;
+`SimulatorHbad.simulator_bound_full` and `probability_full` are the
+assembled simulation lemma — grid and division forms. Expected axioms:
+standard only.
+-/
+#print axioms SimulatorHbad.hbad_model
+#print axioms SimulatorHbad.simulator_bound_full
+#print axioms SimulatorHbad.probability_full
+#print axioms SimulatorHbad.desc_fiber
+#print axioms SimulatorHbad.badB_desc

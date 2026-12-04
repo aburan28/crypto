@@ -40,13 +40,18 @@ core Lean 4 with zero dependencies (lean/, `lake build`); the adaptive
 run-induction itself is ALSO machine-checked (`lean/SimulatorRun.lean`:
 `run_coupling_model`, `propext` only — an adversary querying inside a
 coincidence-free list produces the same transcript against both
-processes), and `hsucc` is GROUNDED with the full grid bound assembled
+processes), `hsucc` is GROUNDED with the full grid bound assembled
 (`lean/SimulatorModel.lean`: `hsucc_model` proves the counting
 theorem's hsucc hypothesis for the model, and `simulator_bound_model`
 instantiates `simulator_bound` — successes over the (coins x scalars)
-grid ≤ (K+1)·|coins|) — leaving `hbad` (Lemma D's linear-condition
-decomposition of the coincidence count, the K-bound) as the single
-remaining hypothesis; the
+grid ≤ (K+1)·|coins|), and `hbad` is GROUNDED as well
+(`lean/SimulatorHbad.lean`: the descriptor decomposition, the two
+val-to-LinCond conversions through the machine-checked `fiber_unique`,
+and `hbad_model` — Us.countP badB ≤ |L|² + |L|) — so
+**`simulator_bound_full` and `probability_full` are the COMPLETE
+simulation lemma, machine-checked end-to-end** (grid form
+`(K+1)·|coins|`, division form `(K+1)/|Us|`), under the label-side
+hypotheses (labels in range, inverse witnesses carried in `Setup`); the
 B^2/N law validated empirically at N = 9007 by birthday_scaling.sage.
 
 Reproduction: `sage toy_simulator.sage` (4 s), `sage lambda_density.sage`

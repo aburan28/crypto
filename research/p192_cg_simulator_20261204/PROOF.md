@@ -270,10 +270,26 @@ coincidence-free event the transcripts coincide, so the guess equals
 the D-free master value; off it, it is the coincidence. Finally
 **`simulator_bound_model`** assembles the full grid bound: over
 (coins x scalars), successes number at most `(K + 1) * |coins|` —
-with `hbad` (per coin sequence, at most `K` scalars suffer a
-coincidence — Lemma D's linear-condition decomposition of `badB`)
-the SINGLE remaining hypothesis of the entire simulation lemma.
-Runtime checks
+with `hbad` is now GROUNDED too, in
+`lean/SimulatorHbad.lean`: the descriptor set (same-curve pairs ++
+labels), the degenerate cases (equal `b`-coefficients force
+duplicates; zero `b`-coefficients never vanish — both need labels in
+range), the two conversions (a pair collision is the linear condition
+`(x.b + (N - y.b)) % N · u ≡ (y.a + (N - x.a)) % N`; a vanishing is
+`x.b · u ≡ (N - x.a) % N` — each a `LinCond` carrying its inverse
+witness, dispatched through the machine-checked `fiber_unique`), and
+**`hbad_model`**: `Us.countP (badB N L) ≤ |L|² + |L|` (ordered pairs;
+the prose `B²/2 + B + 4` halves unordered pairs, so the Lean `K`
+overcounts and the bound is weaker but valid). Finally
+**`simulator_bound_full`** and **`probability_full`** assemble the
+COMPLETE simulation lemma — grid bound `(K+1)·|coins|` and division
+form `(K+1)/|Us|` — under the label-side hypotheses: labels are
+residues, and the two condition families carry modular-inverse
+witnesses (the primality content, stated once as data in `Setup`).
+Every lemma and the theorem of this document are now machine-checked
+in dependency-free core Lean 4; axiom audits show standard plumbing
+only (`propext`/`Quot.sound`; `Classical.choice` in the classical
+counting steps). Runtime checks
 include the tight instance (3 successes against the bound `(0+1)·3`).
 A mathlib build was not available on this host, which is why the
 formalization is dependency-free; porting to mathlib's `Finset`/`ZMod`
