@@ -55,4 +55,10 @@ fig.text(0.01, 0.01, f"run {run_id}; one process per cell; set-up: m = 4 balance
 fig.tight_layout(rect=(0, 0.03, 1, 1))
 fig.savefig(prefix + ".svg")
 fig.savefig(prefix + ".png", dpi=150)
+# Keep the PNG under the repository's 64 KiB data-file limit (tools/artifacts):
+# a 64-colour palette of the same 150 dpi render.
+from PIL import Image  # noqa: E402
+
+Image.open(prefix + ".png").convert("RGB").quantize(
+    colors=64, method=Image.Quantize.MEDIANCUT).save(prefix + ".png", optimize=True)
 print(prefix + ".svg", prefix + ".png")
