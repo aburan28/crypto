@@ -14,6 +14,11 @@ cargo run --release -- audit
 cargo run --release -- solve 42 35
 cargo run --release -- tag-audit
 cargo run --release -- tag-solve 42 35
+cargo run --release -- cost-controls
+cargo run --release -- height-audit
+cargo run --release -- height-cost-controls
+cargo run --release -- coverage-audit
+cargo run --release -- coverage-length-audit
 ```
 
 The command-line fixture is the curve `y² = x³ + 6x + 9` over F_101, with
@@ -41,11 +46,15 @@ The decoder stops at explicit query, round, and list-size budgets. Success
 requires checking the recovered scalar against the target. Failure retains
 the work counters. Every rejected probe and failed round contributes to the
 totals. The counters record logical scalar-multiplication calls, additions,
-lattice iterations, list entries, lookups, and verifications. Field operations,
-elapsed time, and curve-constructor validation are separate costs.
+lattice iterations, list entries, lookups, and verifications. The public
+decode boundary also records actual calls to the modular multiplication
+helper on its executing thread. Cold CLI totals include curve validation
+and guard setup. Other field operations and elapsed time are separate metrics.
 Small subgroups that can have rank-two rational torsion use exact subgroup
-enumeration during point validation. The peak table counter counts distinct
-keys. The side-size budget also bounds the requested hash-table reservation.
+enumeration during point validation. Matching uses a sorted vector with
+deduplication and binary search. The peak distinct-point and vector-capacity
+counters are separate. The side-size budget bounds generated entries and
+the requested vector reservation. [pcc:unverified]
 
 The implementation uses two hint blocks. The manuscript's higher-dimensional
 decoder remains a mathematical reduction. A proof of a sub-rho algorithm
@@ -100,3 +109,123 @@ counts leave the required asymptotic density gain open. [pcc:unverified]
 from `(42,35)`. Unit tests also exercise every target on the order-83 curve
 with the determinant guard, while the earlier coordinate-guard controls
 are retained. [pcc:unverified]
+
+## Cold arithmetic controls
+
+The constructor now uses deterministic 32-bit Miller-Rabin with bases 2, 7,
+and 61. This removes the earlier trial-division setup. Coordinate input is
+validated once at the decoder boundary. Multiplication counters increment
+at every call of the shared field_mul helper, including parameter validation,
+rejected queries, failed rounds, table generation, and final verification.
+They are monotonic and local to the executing thread. [pcc:unverified]
+
+The fresh control fields are 2003, 4001, 8009, and 16001. At a=2, qualification
+selects the first b in 1..64 with prime, ordinary, non-anomalous group order.
+It records candidate count, square-table size, and cardinality evaluations.
+Input construction takes O(p) storage and O(p) work per tested coefficient.
+Each cold solve then receives fixed public curve parameters and a target
+point, with a fresh constructor call included in its count. [pcc:unverified]
+
+Eight fixed nonzero targets per curve are compared at all three earlier
+public probe multipliers. The 32 reference runs supply repeated cold counts
+beside the three guard variants for each target. The reference uses
+three-partition Floyd rho with
+the same curve arithmetic. Its counters retain every walk restart and its
+collision inversions modulo n. Both programs verify the returned scalar.
+All 96 comparisons completed successfully, and the interval decoder used
+more helper multiplications in every comparison. The report includes all
+query, walk, list, capacity, and arithmetic counts. This is a finite
+arithmetic control, with hardware timing and asymptotic performance still
+unmeasured. [pcc:unverified]
+
+The historical tag-solve trace covers the entire order-83 group in its table.
+It supplies a recovery check. The fresh report separately exposes actual
+table coverage and allocated vector capacity. The field-count and storage
+interpretations above apply to the current instrument. [pcc:unverified]
+
+[Complete cold-control output](cost-controls.txt)
+
+## Written graph bound
+
+The manuscript now proves a rational slope-tag graph bound on scalar
+intervals. For the determinant guard, a band of B field values and multiplier
+r has at most B(1+sqrt((40r²+20)L)) accepted points in a scalar interval of
+length L, provided 10r²+4<n-1. Duplication has the sharper bound
+B(1+sqrt(40L)). When Br is subpolynomial in p and n is proportional to p,
+even one positive guard result from fresh uniform subgroup draws costs
+n^(1/2-o(1)) expected draws. The audited wide bands and linearly growing
+multipliers remain outside this exclusion. Formalization remains listed
+in the proof map. [pcc:unverified]
+
+[Manuscript](../prime-field-summation-barrier.pdf)
+
+## Rational probe height
+
+The earlier integer probes floor(n/2) and floor(n/3) satisfy the small
+modular relations `2m = -1 mod n` and `3m = -(n mod 3) mod n`.
+Their shortest relation squared norms are at most 5 and 13.
+The instrument now records the exact shortest relation `(d,k)` with
+`k = m*d mod n`, using Gauss reduction of a determinant-n lattice.
+The reduction uses public parameters and is reported as preparation work.
+[pcc:unverified]
+
+Changing variables by P=[d]U makes the two probes [d]U and [k]U.
+The manuscript proves a graph-degree bound of 12(d²+k²), with at most
+2(d²+k²) extra degenerate points. Thus thin-band sampling exclusion also
+applies when B*sqrt(d²+k²) is subpolynomial, including these earlier
+large integer representatives. The new tag coefficient differs from the
+native coefficient and is treated separately in the proof. [pcc:unverified]
+
+The certified catalog uses M=floor(sqrt(n)) and probes M, M+1, and 2M-1.
+Their squared rational heights are at least n/5. The first has height
+exactly M²+1. Selection uses the public group order. This gives a precise
+set of probes outside the preceding degree condition. [pcc:unverified]
+
+`height-audit.txt` retains both catalogs on the four original tag controls.
+`height-cost-controls.txt` reuses the frozen holdout curves and target corpus
+with the three certified-height probes. All 96 comparisons complete and
+require more field-helper multiplications for the determinant decoder than
+the same rho reference. The legacy cost report reproduces byte-for-byte.
+Wide-band density amplification remains open. [pcc:unverified]
+
+[Probe-height audit](height-audit.txt) · [Certified-height cost controls](height-cost-controls.txt)
+
+## Actual residual coverage
+
+`coverage-audit` checks the scalar sumsets searched by the implemented
+decoder. A compatible pair can recover the target even when both reported
+intervals are false. Consequently, true-hint frequency alone is not a
+necessary recovery probability. The evaluator computes the exact compatible
+pair count, row and column degree moments, and a neutral control accepting
+every scalar while reporting the identical interval. Known scalars stay
+inside this exhaustive evaluator. [pcc:unverified]
+
+The corpus fixes three original control curves, all six public guard probes,
+eight targets floor(i*n/9), and a public lattice multiplier floor(sqrt(n)).
+At the original length ceil(n^(5/6)), all 144 cases have a residual sumset
+equal to the whole subgroup. Accepted and unconditional intervals both
+recover with probability one per pair. This is finite table saturation.
+It does not demonstrate useful interval bias. [pcc:unverified]
+
+After retaining that result, a recorded amendment fixes shorter lengths
+ceil(n^(2/3)) and ceil(sqrt(n)), preserving all other parameters.
+`coverage-length-audit` retains all 288 cases. None has full residual
+coverage; accepted-pair probability is above the neutral probability in
+127 cases and below it in 161. These are descriptive finite counts, with
+no solver-cost or asymptotic advantage inferred. Fractions, support counts,
+and named evaluator counters are retained exactly. The evaluator deliberately caps
+the subgroup order at 4096 and costs O(n²) comparisons per case.
+[pcc:unverified]
+
+The manuscript proves that recovery requires accepted scalars inside larger
+cyclic intervals around the reported interval start. One common expanded
+support works for every basis satisfying the decoder's balance certificate.
+Thus the fixed-guard, fresh-uniform-shift query bound includes false hints,
+adaptive balanced bases, failed rounds, and budget exhaustion. For thin
+determinant bands with B*sqrt(mu)=n^(o(1)) and interval length n^(5/6),
+constant-success recovery needs n^(7/12-o(1)) expected queries. The native
+wide-band/high-height parameters do not satisfy that hypothesis. The code's
+reproducible PRNG runs are finite controls; the probability theorem assumes
+independent uniform shifts. [pcc:unverified]
+
+[Original coverage](coverage-audit.txt) · [Shorter interval controls](coverage-length-audit.txt)

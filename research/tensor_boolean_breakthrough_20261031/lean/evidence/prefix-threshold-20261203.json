@@ -1,0 +1,24 @@
+{
+  "status": "isolated Lean check passed",
+  "source_commit": "ba0c4d60d9a0570ca00d70fb7701560c184a99d1",
+  "source_sha256": "33748ca6bd5b7d6cfc0deba5fc002f19f5e5376bde5eb9915160982ec2bf5d10",
+  "command": "lake env lean /workspace/scratch/PrefixThresholdProbe.lean",
+  "log": "warning: mathlib: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/mathlib\nwarning: ECDLP: repository has local changes:\n  /workspace/crypto/research/tensor_boolean_breakthrough_20261031/lean/.lake/packages/ECDLP\n/workspace/scratch/PrefixThresholdProbe.lean:38:12: warning: This simp argument is unused:\n  h\n\nHint: Omit it from the simp argument list.\n  [apply] simp [hz, hs, show st.sc 1 = 0 by omega]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`\n/workspace/scratch/PrefixThresholdProbe.lean:38:14: warning: This simp argument is unused:\n  hz\n\nHint: Omit it from the simp argument list.\n  [apply] simp [h, hs, show st.sc 1 = 0 by omega]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`\n/workspace/scratch/PrefixThresholdProbe.lean:38:17: warning: This simp argument is unused:\n  hs\n\nHint: Omit it from the simp argument list.\n  [apply] simp [h, hz, show st.sc 1 = 0 by omega]\n\nNote: This linter can be disabled with `set_option linter.unusedSimpArgs false`\n/workspace/scratch/PrefixThresholdProbe.lean:42:36: warning: this tactic is never executed\n\nNote: This linter can be disabled with `set_option linter.unreachableTactic false`\n/workspace/scratch/PrefixThresholdProbe.lean:42:32: warning: Unused tactic linter: `<;>` should be replaced with `;` or be removed.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n/workspace/scratch/PrefixThresholdProbe.lean:42:36: warning: Unused tactic linter: `omega` does nothing.\n\nNote: This linter can be disabled with `set_option linter.unusedTactic false`\n'TensorBoundaryBounds.prefixThresholdCmd_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "integrated_audit": false,
+  "reuse": [
+    "Ex.comp_spec",
+    "ECDLP.L92.T1",
+    "ECDLP.L92.T0of",
+    "ECDLP.L65.Uc",
+    "Nat.pow_le_pow_right"
+  ],
+  "scope": "Fixed source command for s<=n and (s=0 or T1(s)<=n); preserves input scalars and all arrays, explicit quartic source cost.",
+  "cost": "(16*1544832^4+10*1544832^2+20*1544832+366)*(s+1)^4",
+  "excluded": [
+    "bit-machine transport",
+    "composition with all window checks",
+    "bounded-search controller",
+    "uniform evaluator program/input construction"
+  ],
+  "warnings": "Unused simplification/tactic arguments and unchanged pinned dependency-overlay warnings."
+}

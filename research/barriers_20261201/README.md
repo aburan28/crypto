@@ -1,179 +1,176 @@
-# Barriers to a sub-√r prime-field decomposition oracle: consolidated status
 
-2026-12-01. This note is the durable record of the negative program. It states
-the setting, the proved barriers, the measured construction table, the one open
-question, and the status of the conditional route. Nothing here establishes a
-sub-√r oracle.
+## Appendix F (2026-12-02): the obstruction, machine-checked
 
-## Setting and measure
+`Obstruction.lean` (Lean 4 core, no Mathlib) proves the arithmetic and
+combinatorial core of Appendices D–E. All five theorems audit to
+`[propext, Quot.sound]` — no `sorryAx`.
 
-`E/F_p` has prime order `r`, `b = ceil(log2 p)`. The 2-decomposition oracle
-takes `R` and returns `P1, P2` with `x(P1), x(P2) < 2^{b/2}` and
-`P1 + P2 = R`. Index calculus needs `|FB|` relations, so the total is
-`|FB| * T`; with `|FB| = r^{1/m}` and `m`-fold decompositions,
-`total = r^{1/m} T(m)`, and beating rho needs `T(m) << r^{1/2 - 1/m}`.
+| theorem | statement |
+|---|---|
+| `min_le_half` | `a + b ≤ B → 2 * min a b ≤ B` |
+| `fooling_witness` | for every `m ≥ 1` there is an instance with total budget `4m` satisfying `a + b ≤ 4m` and `2t + 2 ≥ min a b`, yet `2t < 4m` — the fooling-set technique cannot force `t ≥ B/2` |
+| `support_witness` | same for the support/size technique (`s ≤ B`, `3t + 2 ≥ s`, `2t < B`) |
+| `support_combine` | `2t + 2 ≥ m → m + t ≥ s → 3t + 2 ≥ s` |
+| `rectangle_core` | `4 * (x * y) ≤ (x + y)^2` (AM–GM behind `m ≤ k s^2 / 4`) |
 
-For a relation network `N` (bit-level, gates of arity ≤ 5) let `t` be the
-treewidth of its primal graph. Exact contraction costs `2^t · poly`; the
-sub-√r threshold is `t < b/2`.
+Reproduce with `lean Obstruction.lean` (Lean 4.36, `import Init.Omega`).
 
-## The structural fact
+## Appendix G (2026-12-02): the literal statement is false; the uniform one is the open problem
 
-`R = P1 + P2` with `R` fixed is a relation of bidegree (2,2) in
-`(x1, x2)`: it necessarily contains the monomial `x1^2 x2^2`, i.e. it squares
-the b-bit product bus `p = x1 x2`. Every encoding therefore contains either a
-b-bit squaring or a product of two b-bit derived quantities. In the 3-ary-AND
-model a b-bit squaring forces a `K_b` clique, hence `t >= b - 1`; recursive
-(Karatsuba/Toom) layouts reduce the clique to the leaf width and pay for it in
-chaining instead.
+"`tw >= b/2` for networks that must compute the decomposition relation" needs
+a uniformity condition, and without one it is refuted.
 
-## Proved lower bounds
+**Refutation (non-uniform).** Fix the target `R`. Its solution set is the
+singleton `{(x1*, x2*)}` (at most two pairs, and generically one). A network
+whose variables are the 2b free bits, with one **unary** constraint per bit
+fixing it to its solution value, expresses exactly this relation. Unary
+constraints add no edges to the primal graph, so its treewidth is 0. Hence
+`tw >= b/2` is false for semantic networks in general.
 
-1. **Fooling set / protocol.** For the 1-bit predicate `z + theta p = x y` the
-   division table is a fooling set. Under the natural partition
-   `(x | y, z, theta)` it has size `2^b`, so `D >= b`; a fan-in-2 circuit of
-   treewidth `t` gives a protocol with at most `2t + 2` bits, hence
-   `t >= b/2 - 1`. A balanced separator may put 7/8 of the 4b input bits on
-   one side, where the fooling set shrinks to `2^{b/2}` and the bound is only
-   `t >= b/4`.
-2. **Well-linked sets.** In a multiplication circuit, `W = x ∪ y` (2w
-   vertices, `w` the operand width) is w-well-linked: any disjoint halves
-   A, B of size w are joined by w vertex-disjoint paths
-   `x_a - g_aj - y_j - g_bj - x_b`. Standard well-linked/bramble bounds give
-   `t >= c·w` with `c = 1/4`.
-3. **Lopsided separators.** A balanced separator may isolate large
-   low-support sub-circuits, so no argument forces the induced input partition
-   to be balanced.
+**The meaningful statement.** Restrict to networks constructible in
+`poly(b)` time from `(R, curve)`. Then a family with `tw < b/2` would, by
+exact contraction, give a `2^{b/2 - epsilon}` decomposition oracle — i.e. a
+sub-√r oracle of exactly the kind this campaign has been trying to build.
+Proving the uniform statement is therefore equivalent to a circuit lower
+bound for the decomposition problem, and remains open; refuting it means
+building the oracle.
 
-All three stop at **b/4**. The threshold is **b/2**.
+**Consequence for the goal.** The literal formulation admits a trivial
+refutation (above). The formulation worth attacking is the uniform one, and
+that is not a statement about a fixed network at all — it is the circuit
+lower bound. This also explains why all the campaign's lower-bound attempts
+had to reason about *a particular construction*: only construction-specific
+statements are both true and provable with current techniques.
 
-## Measured: every construction sits at or above the floor
+### Rectangle counting lemma (Mathlib)
 
-Lower bound (rigorous for the circuit, clique/MMD+) / best heuristic upper:
+`RectangleLemma.lean` closes the remaining combinatorial gap in the
+support/size obstruction, using the cached Mathlib build:
 
-| layout | gadget | b=8 | b=12 | b=16 | b=24 |
-|---|---|---|---|---|---|
-| row-ripple array | b-bit modular product | 16/48 | 22/118 | 26/143 | 36/320 |
-| row-ripple array | b-bit squaring | 12/42 | 17/76 | 20/126 | 28/315 |
-| Karatsuba (leaf 8) | b-bit squaring | 12/42 | – | 23/109 | 34/214 |
-| unequal split 1/3 | relation | – | – | 43/237 | – |
-| Toom-3 evaluation | relation | – | 15/– | 17/– | – |
-| carry-save | b-bit squaring | 13/54 | 19/88 | 25/159 | – |
-| carry-save | b-bit modular product | 16/61 | 22/103 | 28/206 | – |
-| integer-expanded | S3 relation | 25/121 | 35/151 | 44/221 | – |
-| split product bus | S3 relation | 23/80 | 31/141 | – | – |
-| Booth (3×w products) | b-bit squaring | 21/84 | 29/175 | 35/251 | – |
-| Booth | b-bit modular product | 21/97 | 29/165 | 37/285 | – |
+| theorem | statement |
+|---|---|
+| `card_cells_le` | cells `(block, i, j)` with `block < k`, `i ∈ X`, `j ∈ Y` number at most `k * |X| * |Y|` |
+| `amgm` | `4 * (x * y) ≤ (x + y)^2` |
+| `rectangle` | `4 * |C| ≤ k * (|X| + |Y|)^2` |
 
-| relation (schoolbook) | b=8 | b=12 | b=16 | b=20 | b=24 |
-|---|---|---|---|---|---|
-| S3, small-x | 22/71 | 31/122 | 39/180 | 46/269 | 51/401 |
-| x-only differential | 20/82 | 27/116 | 35/220 | 43/364 | 51/419 |
+Axiom audit: `[propext, Classical.choice, Quot.sound]` — no `sorryAx`.
+Reproduce with `lake env lean RectangleLemma.lean` inside a project carrying
+Mathlib. With support `s = |X| + |Y|` this is `|C| ≤ k s^2 / 4`, the bound
+that forces a side with `≥ n/3` gates to have support `≥ 2√(n/(3k))`.
 
-Two independent lines show the width is **global**, not gadget-specific:
-deleting any single variable×variable product from the x-only relation lowers
-the bound by 1–4, and replacing a large product by three (or by 2w Booth)
-smaller ones *raises* it. Booth is the sharpest instance: 3-bit × w-bit
-partial products are wider than w-bit × w-bit ones, because each digit
-couples to the whole operand (a subdivided bipartite hub instead of a grid).
+## Appendix H (2026-12-02): the separator-rank technique, and its cap
 
-## Exact treewidth calibration
+**The bound.** In a tree decomposition, a bag `S` splits the variables into
+`A, B`; the relation matrix satisfies
+`M[α, β] = Σ_{s ∈ 2^S} F_A(α, s) · F_B(β, s)`, a sum of at most `2^{|S|}`
+rank-one terms, so `rank M ≤ 2^{|S|}` and `tw ≥ log2 rank M`.
 
-Budgeted branch and bound (Bodlaender–Koster reductions, clique/MMD+ bounds,
-min-fill upper bounds, lowest-degree branching) closes only the 2-bit gadgets
-(exact 4). Intervals: 4×4 product `[8, 14]`, 6×6 product `[11, 27]`. So the
-MMD+ value is a *lower bound on the constant*, and the small-w constant lies
-in `[2w, 3.5w]`, not at 1.25w.
+**The universal relation (target free) gives a new bound.** Take the relation
+`R = P1 + P2` with the target `R` as a variable. Every solution determines
+both operands and all intermediate values, and the witness determines the
+inputs, so the projected solution matrix has rank `2^{max(|I_A|, |I_B|)}`
+(rows indexed by the input bits on one side; each column admits at most one
+row). Hence `|S| ≥ max(|I_A|, |I_B|) ≥ (b − |I_S|)/2`, and since
+`|I_S| ≤ |S|`, **`3 |S| ≥ b`, i.e. `tw ≥ b/3`.** This is strictly stronger
+than the `b/4` floor, for the universal object.
 
-## Branching is real but does not close the gap
+**The cap on the fixed-target object.** For the oracle, `R` is a constant: the
+solution set is a single pair, the matrix has `O(1)` ones, and `rank M = O(1)`
+— the bound is vacuous. This is the fourth technique to be capped on the
+fixed-target relation, and the cap is the same phenomenon in a new guise: the
+target-fixed relation is sparse, so every partition-based invariant sees a
+tiny matrix.
 
-Best vertex separation over BFS/random/elimination orders (a pathwidth upper
-bound) versus the treewidth upper bound: single multipliers are
-linear-order-like (pw/tw 0.9–1.7), the relations exploit branching strongly
-(2.7–3.6×). Caveat: the heuristics never find the natural column order
-(edge creation puts the inputs first), so the pathwidth numbers are loose
-upper bounds; the qualitative point stands — OBDD/pathwidth lower bounds
-(Bryant's `2^{Ω(b)}` for multiplication) do **not** transfer to treewidth.
+Technique summary for the fixed-target relation:
 
-## The one open question
+| technique | best bound | capped by |
+|---|---|---|
+| fooling set / protocol | `b/4` | `min(|I_A|,|I_B|) ≤ b/2` (input split), protocol factor 2 |
+| support / size (rectangle) | `b/3` | support `≤ b`, plus the `1/3` from `3t ≥ s` |
+| bramble / minor | — | universal input hitters; colliding paths |
+| separator rank | vacuous | fixed-target sparsity (`rank = O(1)`) |
 
-> Is there a circuit for w-bit modular multiplication with treewidth below
-> `w/2`? Equivalently, can a circuit keep every balanced separator below
-> `b/2` bits?
+For the *universal* relation the rank technique gives the campaign's best
+rigorous bound: **`tw ≥ b/3`**.
 
-Rigorous floor `b/4`; every constructed circuit provably `>= 1.25b` (MMD+);
-the small-w truth is likely `~2b`. Nothing known achieves `b/2`.
+## Appendix I (2026-12-02): semantic triviality — why the fixed-target theorem is not a semantic statement
 
-What would settle it: (i) a bramble/well-linked argument excluding lopsided
-input partitions in minimal multiplication circuits — the missing lemma is
-that a minimal circuit has no large low-support sub-circuit that a small
-separator can peel off; or (ii) an explicit circuit with treewidth `[b/4,
-b/2)`, which would be the first construction below the operand width.
+For a fixed target `R` the solution set is a single pair `(x1*, x2*)` (at most
+a handful). Every lower-bound technique in this campaign is a function of the
+solution set:
 
-## The conditional route (Akshima et al.) and what it would need
+- fooling sets are subsets of 1-entries (here O(1) entries);
+- the support/rectangle bound counts gates against supports (unchanged, but it
+  only yields `b/3`-scale bounds via the input split);
+- bramble order counts hits on connected subgraphs (the graph is fixed by the
+  constructor, not by the solution);
+- separator rank bounds `rank M` (here `M` has O(1) ones, so `rank = O(1)`).
 
-Local record: `SUBEXP_ECDLP_ESTABLISHED.md`. Theorem 4 assumes the BTC solver
-of their Theorem 2 (OpenAI `[Ope26]`): contraction on a graph with `l` edges
-and maximum degree `O(l^{9/10})` in time `2^{O(l/sqrt(log l))}`. The algorithm
-uses `O(m^2 b r^{1/m})` BTC calls, each on a graph with **`O(mb)` edges and
-maximum degree `O(b^{3/4})`**, giving expected `2^{O(b/m + m b/sqrt(log b))}`
-and `m = (log b)^{1/4}`.
+Hence **no semantic invariant can prove `tw >= b/2`**: the object is
+semantically trivial, and the theorem is irreducibly a statement about the
+*poly-time constructor* `R -> network` — i.e. a uniform circuit lower bound.
+This is the sharpest form of the obstruction and the reason the literal
+statement (refuted by the tw-0 singleton network, Appendix G) has a meaningful
+uniform version that is not a statement about a fixed network at all.
 
-Two consequences for this campaign:
+The *universal* relation (target free) has `2^b` solutions and does admit
+semantic methods: the separator-rank argument gives `tw >= b/3`, and that
+arithmetic is machine-checked (`Obstruction.rank_cap`).
 
-1. Their BTC graph is **linear in b**, whereas the bit-level relation
-   networks measured here have `Theta(b^2)` edges. The width table above
-   therefore neither supports nor refutes their claim; the encodings differ.
-2. In *this* campaign's encoding the same hashed factor base measures 2.4b
-   (schoolbook) and a 132/260/520 transform clique (Fourier), i.e. no
-   sub-√r structure. Their route is a different object entirely, and the
-   single unproven ingredient remains the external solver.
+### Measurement: the universal S3 network
 
-No unconditional sub-√r oracle is established, and no route in this campaign
-reaches one.
+`Relation::S3Universal` (all three abscissae free and small, `P1+P2+P3=O`),
+validated by brute force at b=8 (512 assignments, 9 positives, 0 mismatches):
 
-## Appendix C (2026-12-01): the Akshima et al. encoding, checked
+| b | free bits | edges | lower | min-degree | min-fill |
+|---|---:|---:|---:|---:|---:|
+| 8 | 12 | 2,692 | 23 | 111 | 86 |
+| 12 | 18 | 3,576 | 30 | 188 | 167 |
 
-The paper's Boolean tensor network is bit-edge based: edges are bits, and each
-vertex is an arbitrary poly-time predicate of its incident bits. The relevant
-complexity measure is therefore `(s = |E|, degree)`, not the binary-gate
-treewidth measured above. Their Theorem 3 constructs `ab = z` with fewer than
-`1100(d+1)` edges and maximum degree below `136(d+1)^{3/4}`, using a two-stage
-DFT over `Z/(2^J+1)` with `J = Theta(sqrt(d))` and transform length
-`L = Theta(sqrt(d))`.
+The fixed-target `semaev-s3-smallx` measures 22/31 lower at the same sizes, so
+making the target a variable barely moves the measured width — and the b/3
+rank bound (2.7 at b=8) is far below the measured 23. The b/3 theorem is
+correct but weak; the gap between it and b/2 is the *uniformity* of the
+fixed-target construction, not an arithmetic slack in the technique.
 
-The crate's `Multiplier::Fourier` is that gadget (two-stage Fourier, complex
-predicates on large blocks). Measured on `int-mul-full-full`:
+## Appendix J (2026-12-02): five techniques, one missing lemma
 
-| d | edges | bound 1100(d+1) | degree | bound 136(d+1)^{3/4} |
-|---:|---:|---:|---:|---:|
-| 8 | 494 | 9,900 | 132 | 707 |
-| 12 | 1,112 | 14,300 | 132 | 931 |
-| 16 | 974 | 18,700 | 260 | 1,139 |
-| 24 | 2,192 | 27,500 | 260 | 1,521 |
-| 32 | 2,208 | 36,300 | 260 | 1,873 |
+**Flattening rank.** For the fixed-target relation take the predicate tensor
+over `(x1 | x2, aux)`. The witness determines the inputs, so every column
+`(x2, aux)` admits at most one row `x1`; the rows are disjoint and
+`rank M = 2^w` (`w = b/2`). A bag `S` factors `M = sum_{s in 2^S} F_A(α,s)
+F_B(β,s)`, so `rank M <= 2^{|S|}` and `|S| >= |I_A|` for every bag that
+separates `x1`'s bits from the rest; symmetrically `|S| >= |I_B|`.
 
-**The encoding side is verified**: the crate's gadget satisfies (and beats)
-the claimed `O(d)` edges and `O(d^{3/4})` degree. The solver's degree condition
-`degree = O(s^{9/10})` also holds at the measured sizes (degree 132 vs
-`s^{9/10} = 266` for the gadget at d=8; 132 vs 4,240 for the b=8 relation).
-The full relation network with Fourier has `Theta(b)` edges (10,672 / 21,032 /
-40,208 at b = 8/16/24, i.e. ~1,300-1,700 b), consistent with their `O(mb)`
-call graphs.
+**One lemma.** With `|I_A| + |I_B| + |I_S| = b` and `|I_S| <= |S|`:
 
-**The crossover.** Their bound is `2^{O(b/m + m b/sqrt(log b))}` with
-`m = (log b)^{1/4}`, i.e. a constant times `b/(log b)^{1/4}`. Beating
-`2^{b/2}` requires `(log b)^{1/4} > 2c` for the hidden constant `c`: with
-`c = 1`, `log2 b > 16` (fields above 65,536 bits); with their explicit
-two-term exponent (`c = 2`), `log2 b > 256` (fields above `2^{256}` bits).
-So even granting the solver, the improvement is purely asymptotic and lies
-far outside cryptographic sizes.
+    |S| >= max(|I_A|, |I_B|)  and  |S| >= |I_S|  =>  3 |S| >= b.
 
-**The structural point.** This construction is deliberately *not* a
-low-treewidth network: it trades edges for degree (132-260 at d=8, where a
-binary-gate network has degree 3 and `Theta(b^2)` edges). Its cost depends
-only on `s/sqrt(log s)`. The width results of this campaign are therefore
-measures of a different representation, and the conditional route sidesteps
-them entirely. The one unproven ingredient remains their Theorem 2 (the
-`[Ope26]` solver: exact contraction of a degree-`O(s^{9/10})` graph with `s`
-edges in `2^{O(s/sqrt(log s))}`).
+The entire gap to `b/2` is the input bits *inside* the separator. So the goal
+is equivalent to:
+
+> **Group-separation lemma.** In a parsimonious, poly-constructible
+> decomposition network, a balanced separator of minimum size can be chosen
+> with `|I_S| = 0`.
+
+If it holds, the rank argument gives `|S| >= b/2` at once. The lopsided
+escape is exactly its failure mode: a separator carrying `~b/3` input bits
+satisfies every invariant while keeping `|S| ~ b/3`. Slice rank does not help —
+it needs the bag to separate the three input groups, the same condition, and
+degenerates to the same `b/3`.
+
+**Technique census (all reduce to the lemma).**
+
+| technique | bound without the lemma | with `|I_S| = 0` |
+|---|---|---|
+| fooling set / protocol | `b/4` | `b/2` |
+| support / rectangle | `b/3` | `b/2` |
+| bramble / minor | obstructed | — |
+| separator rank | `b/3` | `b/2` |
+| slice / flattening rank | `b/3` | `b/2` |
+
+So the campaign's open problem has collapsed from "find a new invariant" to
+"prove or refute one lemma about separators of parsimonious decomposition
+networks". A refutation of the lemma would not itself give the oracle, but it
+would explain why every invariant is capped; a proof would establish
+`tw >= b/2`.

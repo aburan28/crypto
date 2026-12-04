@@ -670,12 +670,97 @@ mode-column scalar as fixed-width limbs. The checked joint importer aligns
 degree, precision, packet/mode counts and matrix size with the preceding value
 bundle, recounts row and column records, rejects duplicate `(mode,slot)` keys,
 and replays occupied-slot plus left-target/right-source group placement. It
-still does not evaluate the polynomial or prove equality. Complete child
-tensors and the external contraction theorem are also not refined by these
-compact artifacts. The remaining gap is the code-to-model semantic link from
-these now-typed concrete coefficients to the formal row-choice polynomial and
-then to child tensors, rather than an unbound input array, finite
-rearrangement, child-interface, shift, cutoff, or geometric-series algebra.
+is consumed by `PacketPolynomialSemantics.lean`, which defines exact typed
+row/column and incoming/outgoing mode fibers, decodes the serialized values
+into the formal extension ring, reconstructs native mask signs, matrix
+offsets, sparse lookups, tuple exponents and outgoing forms, and states the
+all-table/all-mask claimed-versus-expected equality as `TableSemantics`. It
+proves that row choices factor into a pure coefficient and the source monomial
+with exact mode multiplicities, both generically and at the imported fibers.
+`PacketTableNativeReplay.lean` now supplies executable natural-coordinate
+zero, one, modular addition, modular subtraction, source-shaped multiplication,
+and powering, with decoder-preservation theorems for all six. Its bounded
+degree-two, precision-three, two-row expected-entry fixture executes all four
+base-two mixed-radix assignments, accepts exactly `[1,2]` at incoming count
+one, computes `[6,7]`, checks canonicality modulo eight, and decodes to the
+formal coefficient times outgoing-power expression. The generalized replay
+now transports the mixed-radix counter through an explicit equivalence with
+typed row selections, proves exact incoming-mode multiplicities, and decodes
+the complete row sum to `packetRowCoefficient`. Complete child tensors and the
+external contraction theorem are not refined by these compact artifacts.
+`[pcc:unverified]`
+
+The exact conditional fixture is now imported rather than described only by
+the native test. The release test regenerates and byte-compares a 463-field CSV
+and a Lean list-literal module. The checked Lean parser accepts that same list
+as a valid joint bundle and computes its context as degree four, precision
+five, two packets, two modes, and eight weight entries. This binds native
+fixture custody and all existing shape/alignment checks. The coordinate replay
+below discharges claimed-versus-replayed equality for this exact fixture.
+`[pcc:unverified]`
+
+`PacketTableCoordinateReplay.lean` reconstructs the complete imported finite
+control flow on natural coordinates: table fibers, sparse row and column
+lookup, selected weight sums, signed incoming coefficients, mixed-radix row
+assignments, multiplicity filtering, and outgoing mode powers. Its closed
+theorem kernel-computes that every claimed coordinate equals this replay for
+every table and mask. The decoder layer now transports list sums/products,
+scalars, weights, sparse rows/columns, local and incoming terms, outgoing
+forms/powers, claimed entries, and the complete outgoing monomial through
+power-basis decoding. A recursive finite-digit equivalence identifies every
+native counter value with exactly one typed row selection; subtype-cardinality
+and finite-sum/product reindexing then identify mode counts, assignment
+filtering, choice products, and the full row coefficient. The resulting
+decoder theorem composes the executable all-coordinate equality into
+`conditionalPacketBundle_tableSemantics`, a kernel-checked instance of the
+formal `PacketPolynomialDataBundle.TableSemantics` target.
+`[pcc:unverified]`
+
+`PacketChildTableSemantics.lean` derives an `IncidenceAssignmentBundle`
+directly from every valid packet-polynomial bundle and composes table semantics
+with `complete_child_family_factorization`. A supplied coordinate adapter
+identifies each typed group/packet restricted assignment with an in-range
+canonical table and mask, including one shared coefficient tuple, exact
+endpoint-record codes, and selected bits. The generic theorem rewrites claimed
+entries to expected evaluators in the complete factored child-family sum. For
+the conditional fixture, `conditionalPacketChildTableCoordinates` constructs
+the adapter from tuple-zero table indices, an explicit six-incidence record
+equivalence, and a finite sum of selected record-position bits. Transparent
+finite proofs establish all range and alignment fields. The fixture theorem
+specializes the generic result using `conditionalPacketBundle_tableSemantics`
+without an adapter parameter. It now also replaces the arbitrary retained
+`oldTerm` parameter with `RetainedTensorData`: a finite retained-vertex family,
+one joint port type per vertex, a vertex/port equivalence with the complete
+group-incidence fiber, and the actual tensor entry tables. `retainedOldTerm`
+is definitionally their product on the restricted port assignments, so no
+equality to an opaque tensor semantic function is assumed.
+`[pcc:unverified]`
+
+The native `retained_tensor_certificate` now closes that boundary for the
+conditional fixture without an opaque callback. It rechecks the factorization
+and packing certificates, reconstructs all row/column parent ports in source
+order, independently parses deterministic `PredicateProgram` bytes for
+constant/not/and/or and the production `LessThanBit`/`IntegerAddBit`
+operations, checks shape, one-bit arithmetic words and one-use port coverage,
+and evaluates every little-endian assignment before recomputing the coordinate
+lift. Schema 4 adds source-semantics tags for predicate programs and the native
+two-port equality relation, including optional pins. The mixed fixture carries
+three unary row programs, one unpinned equality column with exact table
+`[1,0,0,1]`, and one unary column program; its twelve values still comprise 48
+degree-four coordinates. Unknown-kind, equality-shape/program, program-port,
+arithmetic-width, entry-value, source-canonicality, lifted-coordinate, and
+source-topology mutations fail. A joint projection binds the unchanged
+463-field packet bundle to a 422-field schema-4 retained suffix containing 252
+program bytes. The 888-field Lean importer checks exact kinds, arities,
+program/table offsets, predicate/equality results, endpoint ownership, source
+canonicality, and source/lift coordinate equality. Its retained vertex/port
+equivalence groups multiple endpoint incidences by checked table ownership, so
+the equality source is evaluated once on its joint two-port assignment before
+constructing `conditionalRetainedTensorData`. The specialized child-family
+theorem therefore has neither coordinate-adapter nor retained-data premises.
+Fourier/product-carry programs, packet source tensors, general equality
+compiler refinement and arbitrary recursive histories remain open, as do
+history refinement and the external contraction theorem.
 `[pcc:unverified]`
 
 The scalar half of that link now has a typed native witness. The standalone

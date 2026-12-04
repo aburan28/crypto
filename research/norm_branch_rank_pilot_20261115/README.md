@@ -278,11 +278,29 @@ Local output reported seed_checks=4096, polynomial_identity_checks=117649, nonze
 An independent held-out census (exact F_p rank over primes {1019, 10007, 1000003})
 of the natural balanced norm-branch block (t = m/2, sizes 6/20/70/252 for m = 4/6/8/10)
 found the **generic rank-defect is identically 0** — rank = size at every size, all
-primes, all trials. Structural reason: the fixed-t generic rank saturates at exactly
-C(3t,t) (measured 3/15/84 for t = 1/2/3), and the balanced block size C(2t,t) is
-strictly below C(3t,t) for all t (6<15, 20<84, 70<495, 252<3003), so the natural
-block is forced full rank — which explains this pilot's null 91-block census as
-structural, not accidental. The growing-defect hypothesis is therefore **demoted**:
+primes, all trials. Proof (owner desk review, 2026-12-04): the earlier dimension
+inequality C(2t,t) < C(3t,t) does **not** prove full rank (a rank ceiling above the
+submatrix size does not force the submatrix to attain it). The correct unconditional
+argument is a complement specialization. Let m = 2t, N = C(2t,t), and
+K[L,R] = prod_{i in L, j in R} (a_i - b_j)^2 over t-subsets L,R of [2t]. Specialize
+b_i = a_i with the a_i distinct: the entry vanishes when L ∩ R ≠ ∅, and when L ∩ R = ∅
+(i.e. R = [2t]\L) it is nonzero — so the specialized matrix is a weighted
+complement-permutation matrix and det K is a **nonzero polynomial** over every field
+with at least 2t elements. Multiplying by the Vandermonde product in all 4t variables
+carries this to the all-distinct-abscissa locus without changing nonvanishing, so
+generic full rank holds there over the algebraic closure, with **no** fixed-t
+saturation conjecture. Over a finite field, det K has degree at most D = 2 t^2 N, so an
+elementary zero bound plus a union bound over collisions gives
+P(det K = 0 | uniform ordered distinct abscissae) ≤ min(1, D / (p − C(4t,2))) for
+p > C(4t,2) — e.g. t = 5 (N = 252, D = 12,600) at M31 ≈ 5.87e-6. This is a
+polynomial-nonvanishing / uniform-abscissa probability, **not** an EC-conditioned
+probability or a relation-yield/cost result. (The 48 balanced trials in
+`growth_census.py`, t = 2..5 over the three non-M31 primes above, are finite checks,
+not an all-t proof; their seed recipe truncates p to 16 bits and lacks a versioned
+study/domain mapping, workload hashes and an independent-replicate manifest, so they
+are **unqualified under `experiment-seeds/v1`**; historical receipts are kept
+unchanged, and `m8_probe.py` imports from a scratch absolute path.) The growing-defect
+hypothesis is therefore **demoted**:
 the only growth is a non-generic corank C(2t-2,t-1) on a prime-contingent
 determinant-vanishing locus (corank 2/6/20 at t=2/3/4, matching the m=4 6x6 rank-4
 counterexample), whose abscissae are **not shown to be EC-liftable** and are not tied

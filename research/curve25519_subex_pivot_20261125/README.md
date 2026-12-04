@@ -273,7 +273,8 @@ incidence artifact and exactly `2^arity` masks. The value projection exports
 every ring coordinate in table/mask order as fixed-width little-endian 32-bit
 limbs. Checked Lean bundles align table and value counts, reconstruct natural
 coordinates, and enforce degree, limb, and precision bounds. Proving that each
-imported value equals the formal packet polynomial remains open.
+imported value equals the formal packet polynomial is discharged below for the
+conditional fixture and remains a separate obligation for other bundles.
 `[pcc:unverified]`
 
 `PACKET_POLYNOMIAL_DATA_ARTIFACT.md` now binds the complete input side of that
@@ -283,7 +284,76 @@ fixed-width limbs. Its checked Lean bundle aligns degree, precision, packet
 lengths, modes, slots, and endpoint groups with the table-value bundle; it
 also checks per-mode record counts, unique `(mode,slot)` keys, nonzero values,
 and target/source placement. The remaining step is semantic evaluation and
-equality, not discovery of another unbound coefficient array.
+equality for each additional bundle, not discovery of another unbound
+coefficient array; the conditional fixture is closed below.
+`[pcc:unverified]`
+
+`PACKET_POLYNOMIAL_SEMANTICS.md` now defines that evaluator. It derives typed
+row/column incidence fibers and incoming/outgoing mode fibers from the checked
+bundle, decodes weights and sparse coefficients into the formal extension
+ring, reconstructs mask signs and tuple exponents, and names the exact claimed
+value versus expected-value equality as `TableSemantics`. A new kernel-checked
+theorem factors the complete row expansion into explicit row-choice
+coefficients times mode source monomials and specializes it to the imported
+fibers. `PacketTableNativeReplay.lean` adds executable natural-coordinate
+zero/one/add/subtract/multiply/power operations with quotient-decoding proofs,
+then checks a two-row base-two mixed-radix loop that accepts assignments
+`[1,2]` and returns exact coordinates `[6,7]`. The generalized replay proves
+that bounded mixed-radix counters are equivalent to typed row selections,
+identifies native mode counts with `selectionMultiplicity`, decodes the row
+sum to `packetRowCoefficient`, and derives `TableSemantics` for the imported
+conditional three-edge fixture. `[pcc:unverified]`
+
+The conditional certificate projection is now a shared native/Lean fixture:
+the release test regenerates and byte-compares its 463 fields, while the Lean
+joint importer accepts the source-bound literal as a valid degree-four,
+precision-five bundle with two packets, two modes, and eight weights. The
+new `PacketTableCoordinateReplay.lean` evaluator executes the complete raw
+table/mask loop and kernel-checks equality of every retained coordinate with
+the claimed values. Decoder theorems now cover list sums/products, scalars,
+weights, sparse rows/columns, local and incoming terms, outgoing forms/powers,
+and claimed entries. The mixed-radix bijection and finite reindexing theorems
+now close the row-coefficient bridge, while the executable coordinate result
+and decoder chain compose to the fixture's formal `TableSemantics` theorem.
+Child-tensor semantics, recursive-history composition, and the external
+contraction theorem remain separate.
+`[pcc:unverified]`
+
+`PacketChildTableSemantics.lean` now derives typed endpoint group/packet
+functions from the same conditional packet bundle and composes its
+`TableSemantics` theorem with the complete child-family Fubini factorization.
+The result rewrites imported table entries to formal expected entries across
+the full factored sum. The generic result still accepts an explicit coordinate
+adapter. For the conditional fixture, a concrete adapter now computes the
+tuple-zero group/packet tables, the exact six endpoint-record correspondences,
+and every assignment mask; transparent finite proofs establish the canonical
+bounds, endpoint codes, and selected bits. The specialized theorem therefore
+has no coordinate-adapter premise. Its retained old-tensor term is now the
+definitionally constructed product of typed retained vertex-entry tables over
+joint port assignments, with a dependent equivalence proving that the vertex
+ports partition the complete group-incidence fiber. The currently serialized
+child provenance checks sources, degrees, creation precisions, and port
+indices. The standalone `retained_tensor_certificate` now additionally binds
+each source table to an explicit source-semantics tag. Predicate tags carry
+deterministic `PredicateProgram` bytes; equality tags carry no program and
+independently replay the production two-port relation, including optional
+false/true pins. The mixed conditional fixture has three unary row programs,
+one unpinned two-port equality column with table `[1,0,0,1]`, and one unary
+column program. Unknown tags, equality shape/program, program-port,
+arithmetic-width, entry-value, noncanonical-source, lifted-coordinate, and
+topology mutations all fail. Programs extracted from the live encoder agree
+with the independent parser on every assignment, and comparison/addition
+relations pass the forced packet-recursion control. The schema-4 retained
+projection contains 252 program bytes and 422 fields; an 888-field joint
+witness binds it to the unchanged 463-field packet prefix.
+`RetainedTensorArtifact.lean` checks exact source kinds, bytes, offsets, formal
+program/equality results, canonical source coordinates, topology, and lifted
+coordinates. The fixture theorem groups endpoint incidences by their checked
+table owner, so the equality tensor contributes one joint two-port entry rather
+than two unary entries, and constructs `conditionalRetainedTensorData` with no
+retained-data parameter. Fourier/product-carry programs, packet source tensors,
+general equality compiler refinement, and arbitrary recursive histories remain
+open.
 `[pcc:unverified]`
 
 An object-level cross-check now makes the packing boundary explicit. Of those

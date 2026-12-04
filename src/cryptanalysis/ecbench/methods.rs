@@ -8522,8 +8522,13 @@ fn solve_ic_prime(
     } else {
         RootfindKMitmOracle::new_prime(ms, inst)
     };
-    let mut rootfind_gpu =
-        crate::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new(ms, inst);
+    let mut rootfind_gpu = if or_name == "rootfind-gpu-batch-v1" {
+        crate::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new_batch_v1(
+            ms, inst,
+        )
+    } else {
+        crate::cryptanalysis::ic_framework::rootfind_gpu::RootfindSubtractGpuOracle::new(ms, inst)
+    };
     let mut plugin_oracle = prime_plugins().and_then(|p| (p.oracle)(or_name.as_str(), ms, inst));
     // `pkm-semaev` writes its system on the base's own tower; the shared
     // constructor rebuilds it from the base's spec (`ic bench` uses the same).
@@ -8553,7 +8558,7 @@ fn solve_ic_prime(
         "rootfind-subtract" => &mut rootfind,
         "rootfind-floor" | "rootfind-floor-batch-v1" => &mut rootfind_floor,
         "rootfind-kmitm" | "rootfind-kmitm-batch-v1" => &mut rootfind_kmitm,
-        "rootfind-subtract-gpu" => &mut rootfind_gpu,
+        "rootfind-subtract-gpu" | "rootfind-gpu-batch-v1" => &mut rootfind_gpu,
         other => match plugin_oracle.as_deref_mut() {
             Some(o) => o,
             None => return Err(format!("oracle `{other}` does not run on a prime curve")),

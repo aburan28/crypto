@@ -1,0 +1,14 @@
+{
+  "action": "verify (a) the removed op is actually charged in the cost model, (b) the replacement op is charged in BOTH arms so it cancels, (c) conditional sub-ops (f.neg in else-if) are symmetric across arms, (d) arm A counted det equals the committed frozen baseline det by cross-checking the baseline results-file column; then reproduce R on a NON-dev target since the reported targets are often the lane's dev targets",
+  "created": "2026-12-04T03:18:17Z",
+  "evidence": [
+    "research/extension_ic_graph_20261115/leads-20261118/relcut/dev + qsplit/runs/results.tsv"
+  ],
+  "kind": "lesson",
+  "schema": "crypto.lesson/v1",
+  "scope": [
+    "red-team"
+  ],
+  "trigger": "reviewing an 'identity-preserving op-removal' cut claimed algorithmic (e.g. replace y=-a/c; y==±b.y with cross-mult -a==±b.y·c, no inverse)",
+  "why": "relcut/dev crossmul: f.mul count(5) in both arms cancels, f.inv count(21)+FieldInv only in arm A = whole delta; arm A relations 958288317754/839035246198/935561686478/1008933612936 = qsplit results.tsv col6 rows 0/1/2/50; reproduced R=0.9856(t2),0.9864(t50) on fresh targets, identity held"
+}

@@ -1,7 +1,5 @@
 //! Exact rank-two lattice decoding for interval hints in a toy curve subgroup.
 
-use std::collections::HashMap;
-
 use crate::curve::{Curve, Point};
 use crate::{Interval, WorkStats};
 
@@ -9,6 +7,63 @@ use crate::{Interval, WorkStats};
 pub struct Basis {
     pub columns: [[i128; 2]; 2],
     pub order: u64,
+}
+
+/// A shortest relation: numerator = multiplier * denominator modulo subgroup order.
+/// This metadata records public-parameter preparation work.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ProbeRelation {
+    pub denominator: i128,
+    pub numerator: i128,
+    pub squared_height: u128,
+}
+
+/// Measure a probe by its shortest Euclidean-norm modular relation.
+/// Callers using this during probe selection must account for that work.
+pub fn probe_relation(curve: &Curve, multiplier: u64) -> Result<ProbeRelation, String> {
+    let (basis, _) = Basis::reduce(curve.order(), multiplier)?;
+    let [denominator, numerator] = basis.columns[0];
+    let order = i128::from(curve.order());
+    let multiplier = i128::from(multiplier % curve.order());
+    if denominator.rem_euclid(order) == 0
+        || (numerator - multiplier * denominator).rem_euclid(order) != 0
+    {
+        return Err("reduced probe relation has invalid denominator or congruence".into());
+    }
+    let squared_height = u128::try_from(dot([denominator, numerator], [denominator, numerator]))
+        .map_err(|_| "reduced probe relation has invalid squared height".to_owned())?;
+    Ok(ProbeRelation {
+        denominator,
+        numerator,
+        squared_height,
+    })
+}
+
+/// Select probes whose squared rational heights are at least order / 5.
+pub fn high_height_probes(order: u64) -> Result<[u64; 3], String> {
+    if !(17..=u32::MAX as u64).contains(&order) {
+        return Err("probe order must be between 17 and u32::MAX".into());
+    }
+    let root = order.isqrt();
+    let probes = [root, root + 1, 2 * root - 1];
+    for multiplier in probes {
+        let (mut left, mut right) = (multiplier, order);
+        while right != 0 {
+            (left, right) = (right, left % right);
+        }
+        if left != 1 {
+            return Err("each selected probe must be coprime to the order".into());
+        }
+    }
+    // For the first probe m = root, a nonzero relation (a, b) of norm² <= root²
+    // would satisfy |root*a - b| <= root*sqrt(root² + 1) < root² + 1 <= order.
+    // Congruence therefore forces b = root*a, contradicting that norm bound.
+    // The relation (1, root) attains norm² = root² + 1 exactly.
+    // Every selected m lies between sqrt(order)/2 and 2*sqrt(order).
+    // A relation of norm² < order/5 gives
+    // |m*a - b| < sqrt((4*order + 1)*order/5) < order.
+    // Again b = m*a, which has norm² >= m² + 1 > order/5.
+    Ok(probes)
 }
 
 impl Basis {
@@ -132,10 +187,11 @@ pub fn decode_hints(
         Ok(dot(first_row, [rounded(0)?, rounded(1)?]).rem_euclid(order))
     };
     let generator = curve.generator();
-    let mut table = HashMap::new();
+    let mut table = Vec::new();
     table
-        .try_reserve(left_count)
+        .try_reserve_exact(left_count)
         .map_err(|_| "could not allocate the lattice table".to_owned())?;
+    work.peak_table_capacity = work.peak_table_capacity.max(table.capacity() as u64);
     for interval in &hints[0] {
         let base = base_scalar(interval.start, 0)?;
         for residual in -bound..=bound + 2 {
@@ -143,9 +199,11 @@ pub fn decode_hints(
             let image = curve.mul(scalar as u64, generator);
             work.decoder_scalar_multiplications += 1;
             work.left_entries += 1;
-            table.entry(image).or_insert(scalar as u64);
+            table.push((image, scalar as u64));
         }
     }
+    table.sort_unstable_by_key(|&(point, _)| point);
+    table.dedup_by_key(|entry| entry.0);
     work.peak_table_entries = work.peak_table_entries.max(table.len() as u64);
 
     for interval in &hints[1] {
@@ -158,7 +216,8 @@ pub fn decode_hints(
             work.decoder_additions += 1;
             work.right_entries += 1;
             work.lookups += 1;
-            if let Some(&left) = table.get(&complement) {
+            if let Ok(index) = table.binary_search_by_key(&complement, |&(point, _)| point) {
+                let left = table[index].1;
                 let candidate = (left + scalar as u64) % basis.order;
                 work.decoder_scalar_multiplications += 1;
                 work.verifications += 1;
@@ -177,7 +236,7 @@ fn dot(left: [i128; 2], right: [i128; 2]) -> i128 {
 
 #[cfg(test)]
 mod tests {
-    use super::{decode_hints, dot, Basis};
+    use super::{decode_hints, dot, high_height_probes, probe_relation, Basis};
     use crate::curve::{Curve, Point};
     use crate::{Interval, WorkStats};
 
@@ -209,6 +268,70 @@ mod tests {
     }
 
     #[test]
+    fn certifies_probe_heights_and_detects_small_floor_relations() {
+        let fixtures = [
+            (101, 6, 9, 83, 0, 3),
+            (2003, 2, 15, 1933, 2, 848),
+            (4001, 2, 13, 4051, 0, 590),
+            (8009, 2, 28, 8053, 0, 2991),
+            (16001, 2, 1, 15907, 0, 1),
+        ];
+        for (p, a, b, order, x, y) in fixtures {
+            let curve = Curve::new(p, a, b, order, Point::Affine { x, y }).unwrap();
+            let probes = high_height_probes(order).unwrap();
+            let root = order.isqrt();
+            assert_eq!(
+                probe_relation(&curve, probes[0]).unwrap().squared_height,
+                u128::from(root * root + 1)
+            );
+            for multiplier in probes {
+                assert!((2..order).contains(&multiplier));
+                let relation = probe_relation(&curve, multiplier).unwrap();
+                assert!(5 * relation.squared_height >= u128::from(order));
+                assert_ne!(relation.denominator.rem_euclid(i128::from(order)), 0);
+                assert_eq!(
+                    (relation.numerator - i128::from(multiplier) * relation.denominator)
+                        .rem_euclid(i128::from(order)),
+                    0
+                );
+            }
+            assert!(probe_relation(&curve, order / 2).unwrap().squared_height <= 5);
+            assert!(probe_relation(&curve, order / 3).unwrap().squared_height <= 13);
+        }
+        for order in [0, 1, 16, 25, u64::from(u32::MAX) + 1] {
+            assert!(high_height_probes(order).is_err());
+        }
+        assert_eq!(high_height_probes(17).unwrap(), [4, 5, 7]);
+        assert!(high_height_probes(u64::from(u32::MAX) - 4).is_ok());
+    }
+
+    #[test]
+    fn shortest_probe_relations_match_exhaustive_small_lattice_search() {
+        let (curve, _) = fixture();
+        for multiplier in 1..curve.order() {
+            let relation = probe_relation(&curve, multiplier).unwrap();
+            let exhaustive_minimum = (-10_i128..=10)
+                .flat_map(|denominator| {
+                    (-10_i128..=10).map(move |numerator| (denominator, numerator))
+                })
+                .filter(|&(denominator, numerator)| {
+                    (denominator != 0 || numerator != 0)
+                        && (numerator - i128::from(multiplier) * denominator)
+                            .rem_euclid(i128::from(curve.order()))
+                            == 0
+                })
+                .map(|(denominator, numerator)| {
+                    (denominator * denominator + numerator * numerator) as u128
+                })
+                .min()
+                .unwrap();
+            assert_eq!(relation.squared_height, exhaustive_minimum);
+        }
+        assert!(probe_relation(&curve, 0).is_err());
+        assert!(probe_relation(&curve, curve.order()).is_err());
+    }
+
+    #[test]
     fn exhausts_true_offsets_with_distractors_and_wraparound() {
         let (curve, basis) = fixture();
         let order = curve.order();
@@ -229,6 +352,8 @@ mod tests {
                         Some(scalar)
                     );
                     assert_eq!(work.left_entries, 15);
+                    assert!(work.peak_table_capacity >= 15);
+                    assert!(work.peak_table_capacity >= work.peak_table_entries);
                     assert!(work.right_entries <= 15);
                     assert_eq!(work.right_entries, work.lookups);
                     assert_eq!(work.right_entries, work.decoder_additions);
