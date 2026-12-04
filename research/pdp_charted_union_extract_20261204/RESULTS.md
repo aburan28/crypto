@@ -17,10 +17,17 @@ validator yet).
   `[pcc:unverified]`. The exhaustive signed relation count `N_ref(t)` rises at
   every step over the whole completed range of every `m = 3` and `m = 4`
   generic-chart ladder (TABLE B), so a complete charted solver that recovers the
-  full union of relations enumerates a set of size `N_ref(t) = 2^{Θ(t)} =
-  p^{Θ(1)}`. The least-squares slope of `log2 N_ref` against `t` sits near the
-  group-law prediction `(m-1)` (`N_ref ~ (2|V|)^{m-1}/r = 2^{(m-1)(t+1)}/r`).
-  The Q-GROW kill rule fires on every `m = 3` / `m = 4` G ladder.
+  full union of relations enumerates a set whose size `N_ref(t)` grows
+  monotonically with `t` on every ladder reached. This is a **finite** result on
+  the completed ladders meeting the preregistered Q-GROW rule, **not** a uniform
+  `2^{Θ(t)} = p^{Θ(1)}` lower bound: that asymptotic claim would need a specified
+  infinite family of primes `p` with a stated base size `B(p)`, which this run
+  does not fix (see "Audit corrections"). The least-squares slope of
+  `log2 N_ref` against `t` is reported as measured; the exhaustive total over the
+  order-`r` subgroup is `Σ_Q N_m(Q) = B^m` with `B = 2|V|`, so the mean
+  ordered-tuple count per target is `B^m/r` (an earlier `(m-1)` reading referred
+  to a fixed first point, not the per-target mean). The Q-GROW kill rule fires on
+  every `m = 3` / `m = 4` G ladder.
 - **The algebraic solution set grows too** `[pcc:unverified]`. On the generic
   chart the quotient dimension `D_quot(t) = dim_{F_p}(R/I)` (the number of
   solutions over `F̄_p` with multiplicity) also rises with `t` (TABLE A); it is
@@ -39,7 +46,8 @@ validator yet).
   relation is a solution of its chart's system (P1 = phase-1 C1, re-checked
   here), so `union ⊇ reference` on every completed cell.
 - **Decision: H-grow (kill)** `[pcc:unverified]`. A complete per-attempt
-  solver's work is `2^{Θ(t)}`; the amortized / first-relation cost is named as
+  solver's work grows with `t` on every ladder reached (finite H-grow, not an
+  asymptotic lower bound); the amortized / first-relation cost is named as
   the reframing for a successor item, not measured here.
 
 ## Controls and phase-2 checks (independent brute-force reference, native checker)
@@ -108,12 +116,15 @@ cell's targets, at every t of each (p, m) cell (no F4):
 
 Every m = 3 and m = 4 ladder rises at every step over its whole completed range
 (six and four consecutive t); m = 2 is flat at small t (≈ 2, the base too small
-for extra 2-tuples) then climbs to 874 by t = 10. The group-law prediction
-`N_ref ≈ (2|V|)^{m-1}/r = 2^{(m-1)(t+1)}/r` gives slope `(m-1)`; the fitted log2
-slopes over the full grow range sit near it. The N_ref count a complete charted
-solver must enumerate to recover the whole union is therefore `2^{Θ(t)} =
-p^{Θ(1)}` for m ≥ 3 — the decomposition's kill for the "whole union per attempt"
-reading.
+for extra 2-tuples) then climbs to 874 by t = 10. The exhaustive total over the
+order-`r` subgroup is `Σ_Q N_m(Q) = B^m` (`B = 2|V|`), so the mean ordered-tuple
+count per target is `B^m/r`; the fitted log2 slopes over the full grow range are
+reported as measured, not as a derived `(m-1)` law. The N_ref count a complete
+charted solver must enumerate to recover the whole union therefore grows
+monotonically with `t` on every m ≥ 3 ladder reached — the decomposition's
+(preregistered, finite) kill for the "whole union per attempt" reading. A
+uniform `2^{Θ(t)} = p^{Θ(1)}` lower bound is **not** established here (it needs a
+specified infinite family `p` and base size `B(p)`; see "Audit corrections").
 
 ![N_ref(t) and D_quot(t)](reports/run-20261204T0648Z/union.png)
 
@@ -138,10 +149,11 @@ and I (flat — the generic chart binds). Re-runnable from
 
 ## Observations for the next item
 
-- The complete union is `2^{Θ(t)}`: recovering every relation per attempt is
-  ruled out as the cost model for a `p^{o(1)}` per-attempt solver. The open
-  reframing is amortized / first-relation cost — how few relations an attempt
-  must return, and at what degree — which is a successor item, not this one.
+- The complete union grows with `t` on every ladder reached: recovering every
+  relation per attempt is ruled out as the cost model for a `p^{o(1)}`
+  per-attempt solver on these ladders. The open reframing is amortized /
+  first-relation cost — how few relations an attempt must return, and at what
+  degree — which is a successor item, not this one.
 - The generic chart carries both the growth and the slack (`D_quot > N_ref`);
   lowering G's degree and resolving the closure slack (point-level extraction,
   or a complete addition law — PDP-gate 3) is where the per-attempt cost is
@@ -150,6 +162,42 @@ and I (flat — the generic chart binds). Re-runnable from
   `pkm_semaev.rs`, not the unexposed normal-form machinery) is the remaining
   acceptance piece for union *soundness* at the point level; this phase settles
   it only by count.
+
+## Audit corrections (owner review on crypto#6848, 2026-12-04)
+
+A retrospective owner audit (`[pcc:unverified]`, no new run) confirmed the
+`m = 3` generic kill is **not refuted** and the C and I charts were not reached,
+and raised corrections that are folded in here:
+
+- **Growth language.** The whole-union growth is a *finite* result on the
+  completed ladders meeting the preregistered Q-GROW rule, not a uniform
+  `2^{Θ(t)} = p^{Θ(1)}` asymptotic lower bound (that needs a specified infinite
+  family `p` and base size `B(p)`). The clean exhaustive identity is
+  `Σ_Q N_m(Q) = B^m` over the order-`r` subgroup, so the per-target mean is
+  `B^m/r`; the earlier `(m-1)` prediction referred to a fixed first point. The
+  Answer, TABLE B and Observations above are corrected accordingly.
+- **Prospective soundness on sign-forgetting charts (C/I, m = 4 collision — not
+  reached).** The `m = 3` identity chart has no free variable or selector and
+  its extra equations are `x2 = x1`, `x3 = x(Q)`, so `(P, -P, Q)` and
+  `(-P, P, Q)` share chart coordinates: the chart forgets the sign/order of the
+  pair. There `N_ref` counts signed tuples while `D_quot` counts distinct chart
+  encodings (abscissae), so the P3 floor `D_quot ≥ N_ref` and the Q-SND
+  by-count equality compare incompatible cardinalities and are **not sound** as
+  stated on C/I or on the `m = 4` second-pair-sums-to-`O` locus. The generic
+  chart used for the headline result is injective on sign/order, so its P3 and
+  Q-SND readings stand. The repair for the next acceptance gate (PDP-gate 3):
+  compare `D_quot` against a canonical distinct-encoding set `EncRef` with
+  retained tuple→encoding fibers, and settle rational-point soundness with
+  `dim F_p[X]/(I, X_i^p − X_i)` plus explicit signed-lift and target checks.
+- **Checker fail-open paths to harden before C/I and m = 4 are gated.** In
+  `union_check.rs`: P5 is skipped when `staircase_lms` is absent even for a read
+  within bound (should be mandatory for a complete read); `equal_by_count`
+  ignores unread cases/cells (should require a complete expected manifest with
+  explicit dispositions and gate equality on every planned chart/target); and C1
+  leans on the producer's `failures` counter rather than independently
+  re-evaluating each encoded point. The current run's reported `m = 3` generic
+  numbers are unaffected (P5 ran on all 42 reads; Q-SND reported as slack, never
+  as equality), but these paths are logged for PDP-gate 3.
 
 ## Non-claims and blockers
 
