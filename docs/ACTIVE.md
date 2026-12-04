@@ -29,7 +29,8 @@ Previous pinned goal, retained for ongoing lanes: Find an algorithmic breakthrou
 
 ## Active items
 
-- [ ] Restore literature-watch tracking and journal custody for merged PR #6873 (ChatGPT, started 2026-12-04, branch lane/literature-watch-custody-20261204).
+- [ ] Restore literature-watch tracking and journal custody for merged PR #6873 (ChatGPT, started 2026-12-04, branch lane/literature-watch-custody-20261204, PR #6877): original source record and journal restored; review and hosted checks pending.
+- [ ] Assess evidence and defensive security-estimate scope of ePrint 2026/3122 (ChatGPT, started 2026-12-04, branch lane/supersingular-source-risk-review-20261204, PR #6873): proposal in research/supersingular_source_risk_review_20261204/PROPOSAL.md; independent source review and prose checks pending.
 - [ ] Review ePrint 2026/3150 generic MQ F4 matrix-width and cost bounds against the source hypotheses (ChatGPT, started 2026-12-04, branch lane/f4-mq-complexity-source-audit-20261204, PR #6871; primary abstract assessed, full manuscript and independent proof audit pending).
 - [x] Record ePrint 2026/3145 concrete-cost critique of 2026/3020 (PR #6861 merged; proposal in research/notes/ecdlp-general/RESEARCH_EPRINT_2026_3020.md, independent review unexecuted).
 - [x] Publish generic homogeneous Groebner reference-fixture proposal (arXiv:2611.39419, ePrint 2026/3151, PR #6864 merged; proposal in research/groebner_specialization_reference_20261204/PROPOSAL.md, replay unexecuted).
