@@ -111,3 +111,78 @@ all three sizes, agreeing counted work, nonzero rank, no invalid/censored
 candidate cells, no worse timeout/resource/memory behavior, native L2
 admission, and the required external control. Otherwise retain the exact
 negative or inconclusive result and do not attempt S59.
+
+---
+
+# Resume: p31 rootfinding GPU batch 50x qualification
+
+## Goal
+
+Measure and optimize the complete point-decomposition index-calculus method on
+the frozen real p31 curve until the versioned candidate reaches at least 50x
+over legacy MITM, or retain the exact measured blocker. The acceptance budget
+is 7.21146 ms median `method_call_wall_ns`, with the same independently
+verified public target and every algorithm phase inside the ecbench method
+interval. [pcc:unverified]
+
+## Lead / hypothesis
+
+`rootfind-gpu-batch-v1` combines a 1024-target explicit CUDA batch, device-built
+`m=3` pairs, exact CPU confirmation, full-sweep/post-hit accounting, and
+`incremental-gauss-echelon`. Instrument commit:
+`afac36c8f4f5fc889612253e8ad5673e08720084`.
+
+## Spec
+
+The authoritative prospective protocol is
+`research/rootfind_50x_20261204/protocol-v2.json`, SHA-256
+`33c1f4f582fdf2c481acddb9cccd7f498778f90ae77a430f8e4f0157d4dc9843`,
+frozen at `2026-12-04T02:57:33Z` before affected data. It supersedes an
+unexecuted v1 whose launcher archived filing HEAD instead of the named
+instrument commit. V2 reads the one common arm commit and uploads exactly its
+`git archive`.
+
+## State and evidence
+
+- Draft PR: https://github.com/isogeny-labs/crypto/pull/6733.
+- The versioned oracle is integrated in `ic bench` and ecbench. Host worker
+  correctness passed all eight focused batch-pipeline tests; no CUDA p31 timing
+  has run.
+- Native `ecbench plan` accepted the frozen curve/target and four arms:
+  spec `ECS1he05dae3c7da4`, workload `W1b7e81d14e4e`, target
+  `(0x14120aba,0x15b9d82a)`, 44 executions (one warmup plus ten balanced
+  measured rounds per arm).
+- Publication receipt:
+  `research/rootfind_50x_20261204/publication-receipt-v2.json`.
+- This local machine has no NVIDIA device or nvcc. The prospective RunPod
+  route can produce shared-pod L0 engineering evidence; an accepted performance
+  promotion still requires L2 or stronger isolation.
+
+## Exact next actions
+
+1. Run `scripts/checkpoint.sh push` and `scripts/checkpoint.sh gate` from
+   `/workspace/crypto`; do not launch if the gate fails.
+2. Read live RunPod balance/capacity without creating a pod. Reconcile the USD
+   3.00 ceiling, one-pod limit, zero retry allowance, and any other active pods.
+3. If admitted, run exactly
+   `bash research/rootfind_50x_20261204/launch.sh`. It initializes benchrec,
+   creates at most one secure A100 80GB pod, builds the pinned source, runs all
+   arms, fetches hash-checked output, and deletes the pod on every exit path.
+4. Preserve every row and failure; independently verify/replay the complete
+   record stream, compute paired ratios and A/A bounds, add required SVG/PNG/PDF
+   research visuals and benchmark entry, then continue optimization if either
+   50x or 7.21146 ms is missed.
+
+## Runs in flight
+
+None. No paid pod or affected timing has started.
+
+## Stop and success conditions
+
+Maximum paid amount USD 3.00, one A100 pod, 3,600-second job deadline, zero
+retries. Stop before creation if live balance/capacity/other reservations are
+unknown or insufficient. Abort and retain output on non-CUDA backend, worker
+test failure, source/hash mismatch, missing counters, failed target
+verification, timeout, or censored row. Process launch and reusable CUDA
+context startup are outside both arms' ecbench method intervals but the context
+start is reported separately; do not call it part of the 50x method result.
