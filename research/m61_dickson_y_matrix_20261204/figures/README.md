@@ -1,0 +1,40 @@
+# Reproducible figures
+
+`plot_pipeline.py` produces the editable explanatory `pipeline.svg` and its
+150-dpi PNG. It distinguishes the toy coordinate-search arm from the selected
+M61 supplied-section control. The diagram contains no measured costs.
+
+`plot_costs.py` reads the frozen local [panel analyzer](../evidence/native_panel_local_20261204T0222Z/analysis.json),
+[panel summary](../evidence/native_panel_local_20261204T0222Z/panel_summary.json),
+and the prior study's exact same-cell [2+2 receipts](../../m61_dickson_quartic_solver_20261203/evidence/baseline_panel/).
+It emits `search-costs.svg`, `search-costs.png` at 150 dpi, and
+`search-costs.data.json` with source hashes and the copied per-cell values.
+From the repository root:
+
+```sh
+python3 research/m61_dickson_y_matrix_20261204/figures/plot_costs.py \
+  --analysis research/m61_dickson_y_matrix_20261204/evidence/native_panel_local_20261204T0222Z/analysis.json \
+  --summary research/m61_dickson_y_matrix_20261204/evidence/native_panel_local_20261204T0222Z/panel_summary.json
+```
+
+The three axes have different units. The F4 counter covers row-reduction
+multiplication equivalents only; censored cases have no inferred F4 value.
+The 2+2 hash probes are exact control receipts, not a conversion to full
+search cost. Colors and zero-height marks distinguish completed relations,
+certified misses, geometric refusals and censors. No speed ratio, uncertainty
+interval or complexity exponent is inferred from this figure.
+
+The visual appendix in `RESULT_FIGURE.md` adds both figures to `REPORT.pdf`.
+From the study directory:
+
+```sh
+pandoc REPORT.md figures/RESULT_FIGURE.md -o REPORT.pdf \
+  --pdf-engine=xelatex -V geometry:margin=0.72in -V colorlinks=true \
+  -V mainfont='DejaVu Serif' -V monofont='DejaVu Sans Mono' \
+  -H figures/pdf-unicode.tex --lua-filter figures/pdf-code-wrap.lua
+```
+
+The dated `reports/run-20261204T0222Z/RUN.pdf` is rendered from its
+`RUN.md` in that directory with the same fonts, header and Lua filter,
+using a 0.60-inch margin. The filter permits line wrapping in 64-digit
+SHA-256 code spans solely for PDF presentation.
