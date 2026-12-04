@@ -315,7 +315,7 @@ struct Options {
 }
 
 const USAGE: &str = "tensor-treewidth --bits B[,B...] [--out rows.json] \
-[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,neq-witness] \
+[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,neq-witness,prod-bb,prod-bh,prod-hh] \
 [--multipliers fourier,schoolbook] [--minfill-max-bits 24] [--minfill-max-arity 16] \
 [--restarts 1] [--validate-max-bits 12] [--seed 20261111] [--export-gr DIR]\n\
 tensor-treewidth --verify-td FILE.td --gr FILE.gr";
@@ -461,8 +461,11 @@ fn plant_target(
     validate: bool,
     meter: &mut Meter,
 ) -> Pt {
-    if matches!(relation, Relation::NeqWitness) {
-        // Pure combinatorial control: the target plays no role.
+    if matches!(
+        relation,
+        Relation::NeqWitness | Relation::ProductBB | Relation::ProductBH | Relation::ProductHH
+    ) {
+        // Pure combinatorial controls: the target plays no role.
         let k = 1 + rng.below(c.order - 1);
         return pt_mul(c, k, Some(c.generator));
     }
@@ -624,6 +627,35 @@ fn validate(
                     &mut v,
                     meter,
                 );
+            }
+        }
+        Relation::ProductBB | Relation::ProductBH | Relation::ProductHH => {
+            let (left, right) = match relation {
+                Relation::ProductBB => (width, width),
+                Relation::ProductBH => (width, width.div_ceil(2)),
+                _ => (width.div_ceil(2), width.div_ceil(2)),
+            };
+            let feed = |x: u64, y: u64, z: u64| {
+                let mut bits = relations::bits_of(&big(x), left);
+                bits.extend(relations::bits_of(&big(y), right));
+                bits.extend(relations::bits_of(&big(z), left + right));
+                bits
+            };
+            let exhaustive = left + right <= 13;
+            if exhaustive {
+                for x in 0..1u64 << left {
+                    for y in 0..1u64 << right {
+                        check(network, &feed(x, y, x * y), true, &mut v, meter);
+                        check(network, &feed(x, y, x * y + 1), false, &mut v, meter);
+                    }
+                }
+            } else {
+                for _ in 0..2000 {
+                    let x = rng.below(1u64 << left);
+                    let y = rng.below(1u64 << right);
+                    check(network, &feed(x, y, x * y), true, &mut v, meter);
+                    check(network, &feed(x, y, x * y ^ 1), false, &mut v, meter);
+                }
             }
         }
         Relation::NeqWitness => {

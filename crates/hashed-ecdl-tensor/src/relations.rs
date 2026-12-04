@@ -38,16 +38,25 @@ pub enum Relation {
     /// independent of the curve. Terminal language `{(x, y) : x != y}` on
     /// full-width words, realised through a guessed differencing index.
     NeqWitness,
+    /// Schoolbook product b x b (X3 baseline): `X * Y = Z`, full width.
+    ProductBB,
+    /// Schoolbook product b x b/2 (X3): the widest gate of the Thue gadget.
+    ProductBH,
+    /// Schoolbook product b/2 x b/2 (X3): the Thue first-stage product.
+    ProductHH,
 }
 
 impl Relation {
     /// Every relation, in report order.
-    pub const ALL: [Relation; 5] = [
+    pub const ALL: [Relation; 8] = [
         Relation::GroupLawHash,
         Relation::GroupLawSmallX,
         Relation::SemaevS3SmallX,
         Relation::ChainedS3SmallX,
         Relation::NeqWitness,
+        Relation::ProductBB,
+        Relation::ProductBH,
+        Relation::ProductHH,
     ];
 
     /// Stable name.
@@ -58,6 +67,9 @@ impl Relation {
             Self::SemaevS3SmallX => "semaev-s3-smallx",
             Self::ChainedS3SmallX => "chained-s3-smallx",
             Self::NeqWitness => "neq-witness",
+            Self::ProductBB => "prod-bb",
+            Self::ProductBH => "prod-bh",
+            Self::ProductHH => "prod-hh",
         }
     }
 
@@ -85,6 +97,7 @@ impl Relation {
     pub fn low_bits(self, width: usize) -> usize {
         match self {
             Self::NeqWitness => width,
+            Self::ProductBB | Self::ProductBH | Self::ProductHH => width,
             _ => width.div_ceil(self.slots()),
         }
     }
@@ -285,6 +298,26 @@ pub fn neq_witness_with_layout(width: usize, meter: &mut Meter) -> Result<(Netwo
     ))
 }
 
+/// Schoolbook product witness (X3): terminals X (left bits), Y (right
+/// bits), Z (left + right bits), constraint `X * Y = Z` under the exact
+/// schoolbook grid. Pure combinatorial; measures the width of the widest
+/// gate class the Thue-relayed chain would use.
+pub fn product_witness(left: usize, right: usize, meter: &mut Meter) -> Result<Network> {
+    if left == 0 || right == 0 {
+        return Err(invalid("empty product operand"));
+    }
+    let mut encoder = Encoder::new();
+    let x = encoder.input_word(left, meter)?;
+    let y = encoder.input_word(right, meter)?;
+    let z = encoder.input_word(left + right, meter)?;
+    encoder.mark_interface(&x, meter)?;
+    encoder.mark_interface(&y, meter)?;
+    encoder.mark_interface(&z, meter)?;
+    let product = encoder.schoolbook_multiply(&x, &y, meter)?;
+    encoder.assert_equal(&product, &z, meter)?;
+    encoder.finish(meter)
+}
+
 /// NEQ witness network, layout discarded.
 pub fn neq_witness(width: usize, meter: &mut Meter) -> Result<Network> {
     Ok(neq_witness_with_layout(width, meter)?.0)
@@ -331,6 +364,9 @@ pub fn build(
         Relation::SemaevS3SmallX => semaev_s3_small_x(curve, low_bits, target, multiplier, meter),
         Relation::ChainedS3SmallX => chained_s3_small_x(curve, low_bits, target, multiplier, meter),
         Relation::NeqWitness => neq_witness(width, meter),
+        Relation::ProductBB => product_witness(width, width, meter),
+        Relation::ProductBH => product_witness(width, width.div_ceil(2), meter),
+        Relation::ProductHH => product_witness(width.div_ceil(2), width.div_ceil(2), meter),
     }
 }
 
