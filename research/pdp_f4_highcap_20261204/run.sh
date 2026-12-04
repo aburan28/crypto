@@ -7,14 +7,14 @@ if [[ $# != 2 || ! -x "$1" || -e "$2" ]]; then
 fi
 binary=$1
 out=$2
-expected=d9bd23d6ddf6305423a6eff5929e45b8bbfea2f5b05bff193b6aae4b1a1bf3e7
+expected=dd070d6c20bcd99c76dfb323066059c73c6f2dd188a6ca1ce7db08920bf222ff
 actual=$(sha256sum "$binary" | cut -d' ' -f1)
 if [[ "$actual" != "$expected" ]]; then
   printf 'binary hash mismatch: %s\n' "$actual" >&2
   exit 2
 fi
 mkdir -p "$out"
-printf 'source_sha\tec8ea000fa9c253acf424ec19271637ac2958cc5\n' > "$out/manifest.tsv"
+printf 'source_sha\tb63bdfe1efcc28de487eae5440d8f0336d44dde1\n' > "$out/manifest.tsv"
 printf 'experiment_sha\t%s\n' "$(git rev-parse HEAD)" >> "$out/manifest.tsv"
 printf 'binary_sha256\t%s\n' "$actual" >> "$out/manifest.tsv"
 allowed=$(awk '/Cpus_allowed_list/ { print $2 }' /proc/self/status)
