@@ -2,6 +2,7 @@ import SimulatorBound
 import SimulatorGame
 import SimulatorLemmaD
 import SimulatorLemmaB
+import SimulatorLemmaC
 
 /-!
 # Self-check for the simulator-bound formalization
@@ -60,3 +61,14 @@ and identity iff the label vanishes. Expected axioms: standard only.
 #print axioms SimulatorLemmaB.GroupSpec.lemmaB_value_eq
 #print axioms SimulatorLemmaB.GroupSpec.lemmaB_zero
 #print axioms SimulatorLemmaB.GroupSpec.scale_gen_injective
+
+/-!
+# Self-check for Lemma C (coupling core)
+
+`SimulatorLemmaC.coupling`: on a coincidence-free label list, the true
+process's token transcript equals the master process's. Expected
+axioms: standard only.
+-/
+#print axioms SimulatorLemmaC.coupling
+#print axioms SimulatorLemmaC.eqv_pairwise
+#print axioms SimulatorLemmaC.assignAux_congr

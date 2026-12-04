@@ -231,10 +231,28 @@ along edges; the challenge `D` enters only the point semantics), and
 **Lemma A is proved for any spec satisfying the homomorphism laws**
 (`SimulatorGame.Spec.lemmaA`: `true(h) = [labA + labB·D]·G_curv` for
 every well-formed handle — group ops add labels, moves scale by the
-public `mu_e`; axiom audit again `propext` + `Quot.sound` only). The
-remaining hypotheses of the counting theorem (`hbad`'s fiber bound from
-Lemma D and `hsucc` from Lemma C's coupling) are stated as hypotheses
-with the mapping to this document in the file headers. Runtime checks
+public `mu_e`; axiom audit again `propext` + `Quot.sound` only). Lemma D
+is grounded in `lean/SimulatorLemmaD.lean` (`LinCond` carries the
+invertibility witness; `fiber_unique` — axioms `propext` only — two
+solutions below `N` coincide; `lemmaD` — the OR of `k` conditions
+holds for at most `k` scalars on a duplicate-free residue list, exactly
+`hbad` with `K := k`). Lemma B is grounded in
+`lean/SimulatorLemmaB.lean` (`GroupSpec` adds the point-group laws;
+periodicity, residue reduction, injectivity of `n |-> [n]G` on
+residues, then `lemmaB_value_eq` and `lemmaB_zero` — the full token
+structure, `propext` + `Quot.sound` only). Lemma C's combinatorial
+core is grounded in `lean/SimulatorLemmaC.lean`: a generic
+token-assignment fold `assign` (each element reuses the token of the
+first earlier match under an equivalence, else draws from a SHARED
+`fresh` sequence — the coupled coins), `assignAux_congr` (two
+equivalences agreeing pairwise on a list induce the identical
+assignment), the model instantiation (`Tri`, `eqvTrue` = Lemma B's
+merge rule, `eqvMaster` = exact duplicates, `CoincidenceFree` = this
+document's `G_u`), and `coupling` (axioms `propext` only): on a
+coincidence-free list the true and master token transcripts coincide.
+The one remaining hypothesis (`hsucc` — the adaptive run-induction on
+top of the per-step merge agreement) is stated with the mapping in the
+file headers; it is the genuinely probabilistic piece. Runtime checks
 include the tight instance (3 successes against the bound `(0+1)·3`).
 A mathlib build was not available on this host, which is why the
 formalization is dependency-free; porting to mathlib's `Finset`/`ZMod`
