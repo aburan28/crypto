@@ -45,6 +45,14 @@ single power of `v` cannot increase monomial support. The leading
 An independent algebra review checked the factorization, support and
 degree arguments.
 
+Formalization status: the general bound has a written proof here but no
+checked Lean theorem. This runtime has no `lean`, `lake` or
+`lean4checker` executable, so the required Lean instance gate and a
+kernel-checked build could not run. A faithful future formalization must
+connect monic remainder specialization and support under specialization
+to the nonvanishing Dickson coefficients for every dyadic `B<p`;
+finite toy checks would not discharge those obligations.
+
 The specialized quartic has a repeated root and is inadmissible as a
 relation. It remains a valid polynomial-identity specialization. This
 is an **output-size** lower bound for materializing the four raw expanded
