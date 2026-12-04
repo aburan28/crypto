@@ -16,6 +16,31 @@ predates the gate is frozen in [`PRE_GATE.json`](PRE_GATE.json) and is
 `VALIDATION.json` validates it. `python3 scripts/validation_gate.py check`
 lists each row's standing.
 
+Diagnostic Dickson y-chart coordinate-input panel (outside admitted performance results):
+[13 scheduled cells, 2026-12-04](20261204-m61-dickson-y-matrix/README.md).
+Four coordinate verdicts completed; nine were censored (five B8 external
+allocation failures, four gated B16 constructions). At p367/B4 the two F4
+cases used 669 input terms each and 2,181,830,911/2,179,827,850 row
+multiplication equivalents; external child wall was 0.834/0.607 s. AMD EPYC
+9V74, shared 5-vCPU Cloud host, 2 GiB child cap, no CPU pinning; local EKS
+deviation. These are partial counters, with no full-query or matched-rho
+speed ratio. [Study](../research/m61_dickson_y_matrix_20261204/) ·
+[run report](20261204-m61-dickson-y-matrix/RUN.pdf) ·
+[result PDF](20261204-m61-dickson-y-matrix/RESULTS.pdf).
+
+Diagnostic Dickson quartic coordinate-input panel (outside admitted performance results):
+[13 exact target/control cells, 2026-12-04](20261204-m61-dickson-quartic-solver/README.md).
+At B16 the native symbolic phase used 51,825–155,654 recorded Fp multiplications
+against 7,776–7,840 for the exact 2+2 table plus one query; native F4 reported
+2.206–2.208 billion charged row equivalents and producer wall 0.669–0.764 s.
+The 5-vCPU AMD EPYC 9V74 cloud-container runs had a 2 GiB child cap and no
+CPU pinning. All 13 selected controls completed without censoring; complete
+F4 accounting, relation collection, descent and matched rho are missing.
+[Study](../research/m61_dickson_quartic_solver_20261203/) ·
+[baseline run](../research/m61_dickson_quartic_solver_20261203/reports/run-20261204T0015Z/RUN.md) ·
+[native run](../research/m61_dickson_quartic_solver_20261203/reports/run-20261204T0038Z/RUN.md) ·
+[result PDF](20261204-m61-dickson-quartic-solver/RESULTS.pdf).
+
 Diagnostic 120-bit prime compact-isogeny construction (outside admitted performance results):
 [32 explicit images, 218 independently replayed steps and 64 altered-root rejections](20261130-conductor120-compact-qualification-a-l0/README.md).
 Exact prime/order/kernel checks pass; global conductor review, conventional target coefficients and matched120 endpoint measurements remain open. [pcc:unverified]

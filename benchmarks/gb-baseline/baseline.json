@@ -1,14 +1,14 @@
 {
   "host": {
-    "commit": "976654885a6898134de8eb998389341489358d13",
-    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "commit": "4b058580ec7671e726ad2c952fafde14753003c7",
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
     "cpus": 4,
-    "host": "runnervm3lb7s",
+    "host": "runnervm5g69j",
     "python": "3.12.16",
     "ref": "refs/heads/main",
-    "run_url": "https://github.com/isogeny-labs/crypto/actions/runs/47008685818",
+    "run_url": "https://github.com/isogeny-labs/crypto/actions/runs/47248395010",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "utc": "2026-12-03T01:21:22Z"
+    "utc": "2026-12-04T02:17:11Z"
   },
   "rows": [
     {
@@ -25,7 +25,7 @@
       "solving_degree_max": 4,
       "status": "ok",
       "targets": 4,
-      "wall_s": 0.001617444
+      "wall_s": 0.001299371
     },
     {
       "N": 6,
@@ -34,14 +34,14 @@
       "cost": 1845432,
       "cost_unit": "multiply-adds (F_p elimination)",
       "curve": "M31",
-      "elapsed_s": 0.032,
+      "elapsed_s": 0.016,
       "engine": "f4_tower_generic (F4 over F_p)",
       "harness": "pkm_tower_pilot",
       "m": 3,
       "solving_degree_max": 5,
       "status": "ok",
       "targets": 4,
-      "wall_s": 0.015764581
+      "wall_s": 0.011298091
     },
     {
       "N": 8,
@@ -50,19 +50,19 @@
       "cost": 214289944,
       "cost_unit": "multiply-adds (F_p elimination)",
       "curve": "M31",
-      "elapsed_s": 0.215,
+      "elapsed_s": 0.164,
       "engine": "f4_tower_generic (F4 over F_p)",
       "harness": "pkm_tower_pilot",
       "m": 4,
       "solving_degree_max": 6,
       "status": "ok",
       "targets": 4,
-      "wall_s": 0.18056708
+      "wall_s": 0.13109795100000002
     },
     {
       "command": "pkm_tower_pilot --p 2147483647 --kinds dickson-torus --engine generic --m 5 --controls tower --t-min 2 --max-t 2 --max-t-m3 2 --max-t-m4 2 --planted 2 --random 2 --ladder-t none --budget 595 --out /tmp/gbb/raw/M31-m5.jsonl",
       "curve": "M31",
-      "elapsed_s": 0.004,
+      "elapsed_s": 0.001,
       "engine": "f4_tower_generic (F4 over F_p)",
       "harness": "pkm_tower_pilot",
       "m": 5,
@@ -117,11 +117,11 @@
       "curve": "N31",
       "decomposed": 0,
       "detail": {
-        "build_ns": 152367,
+        "build_ns": 131127,
         "ell": 5,
         "exhausted": 0,
         "factor_base_points": 63,
-        "reduce_ns": 731,
+        "reduce_ns": 1001,
         "reductions": 4,
         "splits": 0
       },
@@ -132,7 +132,7 @@
       "matrix_cols": 144,
       "status": "ok",
       "targets": 4,
-      "wall_s": 0.000490341
+      "wall_s": 0.000423399
     },
     {
       "answer_digest": "10055e840b7b42c7",
@@ -142,22 +142,22 @@
       "curve": "N31",
       "decomposed": 0,
       "detail": {
-        "build_ns": 145869158,
+        "build_ns": 99387293,
         "ell": 5,
         "exhausted": 0,
         "factor_base_points": 63,
-        "reduce_ns": 1616427,
+        "reduce_ns": 1191677,
         "reductions": 568,
         "splits": 248
       },
-      "elapsed_s": 0.214,
+      "elapsed_s": 0.164,
       "engine": "koblitz_groebner (matrix-F4 over GF(2), Weil-restricted Semaev)",
       "harness": "groebner_stage_bench",
       "m": 3,
       "matrix_cols": 443700,
       "status": "ok",
       "targets": 4,
-      "wall_s": 0.162595485
+      "wall_s": 0.112218026
     },
     {
       "answer_digest": "20b0fa11cd19564e",
@@ -175,14 +175,14 @@
         "reductions": 0,
         "splits": 0
       },
-      "elapsed_s": 0.004,
+      "elapsed_s": 0.003,
       "engine": "koblitz_groebner (matrix-F4 over GF(2), Weil-restricted Semaev)",
       "harness": "groebner_stage_bench",
       "m": 4,
       "matrix_cols": 0,
       "status": "ok",
       "targets": 4,
-      "wall_s": 2.1893e-05
+      "wall_s": 1.5453e-05
     },
     {
       "answer_digest": "20b0fa11cd19564e",
@@ -200,14 +200,14 @@
         "reductions": 0,
         "splits": 0
       },
-      "elapsed_s": 0.004,
+      "elapsed_s": 0.003,
       "engine": "koblitz_groebner (matrix-F4 over GF(2), Weil-restricted Semaev)",
       "harness": "groebner_stage_bench",
       "m": 5,
       "matrix_cols": 0,
       "status": "ok",
       "targets": 4,
-      "wall_s": 1.8217e-05
+      "wall_s": 1.5313e-05
     },
     {
       "answer_digest": "20b0fa11cd19564e",
@@ -225,14 +225,14 @@
         "reductions": 0,
         "splits": 0
       },
-      "elapsed_s": 0.004,
+      "elapsed_s": 0.003,
       "engine": "koblitz_groebner (matrix-F4 over GF(2), Weil-restricted Semaev)",
       "harness": "groebner_stage_bench",
       "m": 6,
       "matrix_cols": 0,
       "status": "ok",
       "targets": 4,
-      "wall_s": 1.8097e-05
+      "wall_s": 1.7226e-05
     },
     {
       "answer_digest": "20b0fa11cd19564e",
@@ -250,14 +250,14 @@
         "reductions": 0,
         "splits": 0
       },
-      "elapsed_s": 0.004,
+      "elapsed_s": 0.003,
       "engine": "koblitz_groebner (matrix-F4 over GF(2), Weil-restricted Semaev)",
       "harness": "groebner_stage_bench",
       "m": 7,
       "matrix_cols": 0,
       "status": "ok",
       "targets": 4,
-      "wall_s": 1.7937e-05
+      "wall_s": 1.7867e-05
     },
     {
       "answer_digest": "20b0fa11cd19564e",
@@ -275,14 +275,14 @@
         "reductions": 0,
         "splits": 0
       },
-      "elapsed_s": 0.004,
+      "elapsed_s": 0.003,
       "engine": "koblitz_groebner (matrix-F4 over GF(2), Weil-restricted Semaev)",
       "harness": "groebner_stage_bench",
       "m": 8,
       "matrix_cols": 0,
       "status": "ok",
       "targets": 4,
-      "wall_s": 1.8428e-05
+      "wall_s": 1.5263e-05
     },
     {
       "answer_digest": "20b0fa11cd19564e",
@@ -300,14 +300,14 @@
         "reductions": 0,
         "splits": 0
       },
-      "elapsed_s": 0.004,
+      "elapsed_s": 0.003,
       "engine": "koblitz_groebner (matrix-F4 over GF(2), Weil-restricted Semaev)",
       "harness": "groebner_stage_bench",
       "m": 9,
       "matrix_cols": 0,
       "status": "ok",
       "targets": 4,
-      "wall_s": 1.7876e-05
+      "wall_s": 1.5663e-05
     }
   ],
   "schema": "gb-baseline.baseline/v1",

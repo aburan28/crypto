@@ -21,6 +21,14 @@ plane quartic `X` over `F_p`. For which curves does one exist?
 | Affine-type, codomain geometry | 0 of 135 kernels on one curve and 0 of 48 codomains had a vanishing even theta-null, so generically a quartic Jacobian over `C`; literature open at the time | `research/g3_transfer_gates_20261120/RESULTS.md` |
 | Odd `ℓ = 3` rational Lagrangian with kernel field degree `k ≤ 4` | 0 of 660 for `p ≡ 2 (mod 3)` (a theorem there); about 6.5% (35 of 540) for `p ≡ 1 (mod 3)`; kill rule INCONCLUSIVE | `research/g3_transfer_gates_20261120/RESULTS.md`; the earlier L06 census was void on a gate, `research/g2plus_leads_20261116/L06_odd_ell_isogeny_census/ASSESSMENT_RERUN.md` |
 
+## 2a. Update 2026-12-03: native re-measurement at 53 <= p <= 97
+
+A frozen census of 1000 prime-order curves at ten primes (`REPORT_CHI18.md`, `[pcc:unverified]`) gives a Jacobian fraction
+`r = 0.495 [0.473, 0.517]` and at least one usable affine kernel on 736/1000 = 0.736 [0.708, 0.762], which overlaps the
+`p <= 47` figure of 0.758 [0.727, 0.786]. The agreement of the two kernels (0.507) matches independence (0.500).
+The label uses `kappa_p = chi_p(-1)`, an extrapolation above `p = 47`; the at-least-one fraction is 0.740 under
+`kappa = +1`. So the twist-only quarter (about 26%) does not shrink in this range.
+
 ## 3. The coverage argument
 
 1. Every prime-order odd-model genus-3 Jacobian over `F_p` has exactly two
