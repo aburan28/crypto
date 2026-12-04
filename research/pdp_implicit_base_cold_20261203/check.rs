@@ -31,8 +31,12 @@ fn censored_flags(v: &Value) -> bool {
         || u(v, &["relation_native", "pkm_implicit_grid_refusals"]) > 0
 }
 
-/// relation | none | censored | grid_assisted | error | setup_only
-fn class(v: Option<&Value>) -> &'static str {
+/// relation | none | censored | grid_assisted | error | setup_only.
+/// `amended` (post-data amendment A1', RESULTS.md): `pkm_grid_fp_mults_uncharged`
+/// also carries basis-descent extraction work, so it is not read as grid
+/// use; a witness after a censored F4 call is `censored_relation`, and only
+/// a counted grid refusal marks the grid.
+fn class(v: Option<&Value>, amended: bool) -> &'static str {
     let Some(v) = v else { return "error" };
     match v.get("status").and_then(Value::as_str) {
         Some("error") | None => return "error",
@@ -40,6 +44,14 @@ fn class(v: Option<&Value>) -> &'static str {
         _ => {}
     }
     let has = v.get("witness").is_some_and(|w| !w.is_null());
+    if amended {
+        return match (has, censored_flags(v)) {
+            (true, false) => "relation",
+            (true, true) => "censored_relation",
+            (false, true) => "censored",
+            (false, false) => "none",
+        };
+    }
     let grid = u(v, &["relation_native", "pkm_grid_fp_mults_uncharged"]) > 0;
     match (has, censored_flags(v) || grid) {
         (true, false) => "relation",
@@ -68,6 +80,7 @@ fn main() {
     let dir = env::args()
         .nth(1)
         .expect("usage: pdp_implicit_base_check RUN_DIR");
+    let amended = env::args().nth(2).as_deref() == Some("--amended");
     let mut cases: BTreeMap<String, Value> = BTreeMap::new();
     let flow = fs::read_to_string(Path::new(&dir).join("flow.tsv")).expect("flow.tsv");
     let mut exits = BTreeMap::new();
@@ -97,8 +110,9 @@ fn main() {
     let mut ladder: BTreeMap<(String, u64), Vec<(f64, f64)>> = BTreeMap::new();
     let mut a3_exceptions = Vec::new();
     let mut errors = Vec::new();
+    let mut decode: BTreeMap<String, [u64; 6]> = BTreeMap::new();
     for (cell, (e, i)) in &pairs {
-        let (ce, ci) = (class(e.as_ref()), class(i.as_ref()));
+        let (ce, ci) = (class(e.as_ref(), amended), class(i.as_ref(), amended));
         if ce == "error" || ci == "error" {
             errors.push(json!({"cell":cell,"explicit":ce,"implicit":ci,
                 "explicit_error":e.as_ref().and_then(|v| v.get("error")).cloned(),
@@ -137,13 +151,24 @@ fn main() {
             continue;
         }
         let group = cell.split("-k").next().unwrap().to_string();
+        if let Some(i) = i.as_ref() {
+            let g = decode.entry(group.clone()).or_insert([0u64; 6]);
+            let q = u(i, &["relation_native", "pkm_implicit_rank_queries"]);
+            let fm = u(i, &["relation_native", "pkm_implicit_rank_fp_mults"]);
+            g[0] += 1;
+            g[1] += q;
+            g[2] = g[2].max(q);
+            g[3] += fm;
+            g[4] = g[4].max(fm);
+            g[5] += u(i, &["relation_native", "pkm_implicit_sqrt_solves"]);
+        }
         *table
             .entry(group)
             .or_default()
             .entry(format!("{ce}->{ci}"))
             .or_default() += 1;
         let ok = match (ce, ci) {
-            ("relation", "relation") => {
+            ("relation", "relation") | ("censored_relation", "censored_relation") => {
                 let (e, i) = (e.as_ref().unwrap(), i.as_ref().unwrap());
                 let same_pts = e.get("witness_points") == i.get("witness_points");
                 let e_lab = e.get("reference_labels").cloned().unwrap_or(Value::Null);
@@ -163,6 +188,7 @@ fn main() {
                     && e.get("witness_ok") == Some(&json!(true))
             }
             ("none", "none") | ("censored", "censored") | ("grid_assisted", "censored") => true,
+            ("censored_relation", "censored") => amended,
             _ => false,
         };
         if !ok && ce != "error" && ci != "error" {
@@ -171,8 +197,8 @@ fn main() {
         if let Some(i) = i.as_ref() {
             let truth = i.get("truth").and_then(Value::as_bool);
             let bad = match (ci, truth) {
-                ("relation", Some(false)) | ("none", Some(true)) => true,
-                ("relation" | "none", None) => true,
+                ("relation" | "censored_relation", Some(false)) | ("none", Some(true)) => true,
+                ("relation" | "censored_relation" | "none", None) => true,
                 _ => false,
             };
             if bad {
@@ -185,7 +211,12 @@ fn main() {
         .map(|((arm, p), pts)| json!({"arm":arm,"p":p,"cells":pts.len(),"slope_log2_per_t":slope(pts),
             "t":pts.iter().map(|x| x.0).collect::<Vec<_>>(),"log2_setup_fp_mults":pts.iter().map(|x| x.1).collect::<Vec<_>>()}))
         .collect();
-    let out = json!({"schema":"pdp-implicit-base-check/v1","run_dir":dir,
+    let refusals: u64 = pairs
+        .values()
+        .filter_map(|(_, i)| i.as_ref())
+        .map(|i| u(i, &["relation_native", "pkm_implicit_grid_refusals"]))
+        .sum();
+    let out = json!({"schema":"pdp-implicit-base-check/v1","amended_a1":amended,"implicit_grid_refusals_total":refusals,"implicit_decoder_per_group":decode.iter().map(|(k,g)| (k.clone(), json!({"attempts":g[0],"rank_queries_sum":g[1],"rank_queries_max":g[2],"rank_fp_mults_sum":g[3],"rank_fp_mults_max":g[4],"sqrt_solves_sum":g[5]}))).collect::<BTreeMap<_,_>>(),"run_dir":dir,
         "processes":exits.len(),"nonzero_exits":exits.values().filter(|&&c| c != 0).count(),
         "parity_classes":table,"a1_exceptions":a1_exceptions,"a2_exceptions":a2_exceptions,
         "a3_exceptions":a3_exceptions,"errors":errors,"setup_ladder":setup,"setup_slopes":slopes,

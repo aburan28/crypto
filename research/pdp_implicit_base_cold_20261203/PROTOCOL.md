@@ -103,3 +103,19 @@ development check, not an isolab benchmark).
 Sources checked: the two studies above; `research/projective_balanced_f4_20261129`;
 Petit–Kosters–Messeng PKC 2016 §§3.2–3.3. research-kb: unavailable (no MCP tool
 in this session; `scripts/research-kb` exits with "no executable found").
+
+## Post-data amendment A1' (2026-12-04, after run-20261204T0013Z)
+
+Added after the data were taken and labelled as such; the frozen text above is
+unchanged and the frozen checker's output (`summary.json`) is kept beside the
+amended one (`summary_amended_a1.json`).
+
+The frozen checker marked an E attempt `grid_assisted` when
+`pkm_grid_fp_mults_uncharged > 0`. That counter also carries the basis-descent
+extraction products (`m_ext`), so attempts that never entered the grid were
+classed `grid_assisted` in both arms (61 pairs, I's grid refusal counter 0 in
+all 325 I attempts). A1' reads grid use only from the grid path itself (I's
+refusal counter, E's `stop_flags`), adds the class `censored_relation` (a
+relation returned by descent from a censored F4 run) and allows E
+`censored_relation` → I `censored`. Everything else in A1 is unchanged. The
+checker flag is `--amended`.
