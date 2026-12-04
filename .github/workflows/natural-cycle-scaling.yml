@@ -152,7 +152,7 @@ jobs:
         run: |
           set -euo pipefail
           mode=taskq/deploy/eks-karpenter/natural-cycle-scaling
-          for name in build-bundle run publish-image Dockerfile requirements.lock RESUME.md test-run.sh; do
+          for name in build-bundle run publish-image Dockerfile requirements.lock RESUME.txt test-run.sh; do
             cmp "control/$mode/$name" "checkpoint-source/$mode/$name"
           done
       - name: Install AWS CLI when absent
@@ -220,7 +220,7 @@ jobs:
             --repository "$GITHUB_REPOSITORY" "${paths[@]}" > "$receipts/publication.json"
           git update-ref refs/remotes/origin/checkpoint-source "$SOURCE_REVISION"
           install -d -m755 .resume
-          install -m644 ../control/taskq/deploy/eks-karpenter/natural-cycle-scaling/RESUME.md \
+          install -m644 ../control/taskq/deploy/eks-karpenter/natural-cycle-scaling/RESUME.txt \
             .resume/RESUME.md
           # shellcheck disable=SC2016 # Backticks are literal Markdown in the format string.
           printf '\nWorkflow run: `%s/%s`; exact tested source: `%s`.\n' \
