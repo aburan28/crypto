@@ -187,15 +187,24 @@ def sparse_gate(root: Path, cfg: dict, base_ref: str) -> int:
     old_problems, evidence_checked = check_historical_evidence(
         root, recs, old_records, changed, manifests, base, object_format)
     problems.extend(old_problems)
-    new_entries = benchrec.new_entries(root, cfg, list(changed))
+    changed_entries = benchrec.new_entries(root, cfg, list(changed))
     fresh_entries = {d for name, rec in recs if name not in old_records
                      for d in (rec.get("entries") if isinstance(rec.get("entries"), list) else [])
                      if isinstance(d, str)}
-    for entry in sorted(new_entries):
-        if entry not in fresh_entries:
-            problems.append(f"{entry}: new benchmark entry has no new/edited bench.record/v1")
+    historical_entries = {d for name, rec in recs if name in old_records
+                          for d in (rec.get("entries") if isinstance(rec.get("entries"), list) else [])
+                          if isinstance(d, str)}
+    new_entries = set()
+    for entry in sorted(changed_entries):
+        if base_blobs(root, base, entry):
+            if entry not in historical_entries:
+                problems.append(f"{entry}: changed historical benchmark entry has no unchanged bench.record/v1")
+        else:
+            new_entries.add(entry)
+            if entry not in fresh_entries:
+                problems.append(f"{entry}: new benchmark entry has no new/edited bench.record/v1")
         if not (root / entry).is_dir():
-            problems.append(f"{entry}: new benchmark entry directory is missing")
+            problems.append(f"{entry}: changed benchmark entry directory is missing")
     for item in benchrec.open_list(root):
         problems.append(f"{item['record']}: opened {item['opened']} and not closed")
     try:
