@@ -31,6 +31,14 @@ on this 17 GiB, no-swap host and was terminated by SIGKILL after about twenty
 minutes. The test body did not execute, so this is neither a pass nor a
 correctness failure. It was not retried with a different artifact.
 
+On the next goal continuation, a correctness-only debug retry was made with
+`CARGO_BUILD_JOBS=1`. Its monolithic compile stayed within memory, but the
+final link filled the 32 GiB workspace filesystem and `ld` terminated with a
+bus error before the test body executed. Only the generated 9.4 GiB
+`target/debug` tree was then deleted, restoring about 9.4 GiB of workspace
+capacity. Source, protocol, research evidence and release artifacts were not
+removed. This attempt also supplies no parity verdict or timing evidence.
+
 ## Resume condition
 
 Provide an existing authorized checkpoint upload route and a native L2 build
