@@ -1281,6 +1281,46 @@ fn independent_certificate_checks_all_six_factorization_obligations() {
         &polynomial_bundle[2 + value_bundle.len()..],
         polynomial_projection.as_slice()
     );
+    let polynomial_bundle_fixture = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../research/curve25519_subex_pivot_20261125/",
+        "packet_polynomial_data_bundle_witness.csv"
+    ));
+    let polynomial_bundle_csv = format!(
+        "{}\n",
+        polynomial_bundle
+            .iter()
+            .map(usize::to_string)
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+    assert_eq!(polynomial_bundle_csv, polynomial_bundle_fixture);
+    let polynomial_bundle_lean_fixture = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../research/curve25519_subex_pivot_20261125/lean/",
+        "PacketTableNativeWitness.lean"
+    ));
+    let rows = polynomial_bundle
+        .chunks(16)
+        .map(|chunk| {
+            format!(
+                "  {}",
+                chunk
+                    .iter()
+                    .map(usize::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",\n");
+    let polynomial_bundle_lean = format!(
+        "module\n\npublic import Mathlib.Data.List.Basic\n\n@[expose] public section\n\nnamespace \
+Curve25519PacketTableNativeWitness\n\n/-- Exact joint packet bundle emitted by the \
+native conditional three-edge fixture. -/\ndef conditionalPacketBundleWitnessNumbers : List ℕ := \
+[\n{rows}\n]\n\nend Curve25519PacketTableNativeWitness\n"
+    );
+    assert_eq!(polynomial_bundle_lean, polynomial_bundle_lean_fixture);
     let mut reordered_tables = conditional_certificate.clone();
     reordered_tables.entries.swap(0, 1);
     assert_eq!(
