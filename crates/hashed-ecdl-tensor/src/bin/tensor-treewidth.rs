@@ -1,3 +1,4 @@
+#![recursion_limit = "256"]
 //! Treewidth and contraction-cost census of ECDLP relation networks on toy
 //! prime-order curves.
 //!
@@ -316,7 +317,8 @@ struct Options {
 }
 
 const USAGE: &str = "tensor-treewidth --bits B[,B...] [--out rows.json] \
-[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,neq-witness,prod-bb,prod-bh,prod-hh,thue-skel,thue-signed,thue-s3-step,thue-chain-3,thue-chain-4,cm-rand,cm-one,cm-two,cm-neg,cf-lin-shape,prod-modq-3,prod-modq-7,prod-modq-251,prod-modq-65537,prod-crt-small,prod-crt-medium,prod-crt-two,prod-batch-1,prod-batch-4,prod-batch-16,prod-batch-64] \[--multipliers fourier,schoolbook] [--minfill-max-bits 24] [--minfill-max-arity 16] \
+[--relations grouplaw-hash,grouplaw-smallx,semaev-s3-smallx,chained-s3-smallx,neq-witness,prod-bb,prod-bh,prod-hh,thue-skel,thue-signed,thue-s3-step,thue-chain-3,thue-chain-4,cm-rand,cm-one,cm-two,cm-neg,cf-lin-shape,prod-modq-3,prod-modq-7,prod-modq-251,prod-modq-65537,prod-crt-small,prod-crt-medium,prod-crt-two,prod-batch-1,prod-batch-4,prod-batch-16,prod-batch-64] \
+[--multipliers fourier,schoolbook] [--minfill-max-bits 24] [--minfill-max-arity 16] \
 [--restarts 1] [--validate-max-bits 12] [--seed 20261111] [--export-gr DIR] \
 [--spurious-samples 0]\n\
 tensor-treewidth --verify-td FILE.td --gr FILE.gr";
