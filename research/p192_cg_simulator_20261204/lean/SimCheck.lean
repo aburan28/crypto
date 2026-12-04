@@ -1,6 +1,7 @@
 import SimulatorBound
 import SimulatorGame
 import SimulatorLemmaD
+import SimulatorLemmaB
 
 /-!
 # Self-check for the simulator-bound formalization
@@ -48,3 +49,14 @@ for at most `k` scalars. Expected axioms: standard plumbing only.
 #print axioms SimulatorLemmaD.lemmaD
 #print axioms SimulatorLemmaD.LinCond.fiber_unique
 #print axioms SimulatorLemmaD.countP_any_le_of_fiber
+
+/-!
+# Self-check for Lemma B
+
+`SimulatorLemmaB.GroupSpec.lemmaB_value_eq` and `lemmaB_zero` prove the
+token structure: same-curve point equality iff formal labels agree mod N,
+and identity iff the label vanishes. Expected axioms: standard only.
+-/
+#print axioms SimulatorLemmaB.GroupSpec.lemmaB_value_eq
+#print axioms SimulatorLemmaB.GroupSpec.lemmaB_zero
+#print axioms SimulatorLemmaB.GroupSpec.scale_gen_injective
