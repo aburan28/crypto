@@ -4,6 +4,7 @@ import SimulatorLemmaD
 import SimulatorLemmaB
 import SimulatorLemmaC
 import SimulatorRun
+import SimulatorModel
 
 /-!
 # Self-check for the simulator-bound formalization
@@ -84,3 +85,16 @@ and master processes. Expected axioms: standard only.
 #print axioms SimulatorRun.run_coupling_model
 #print axioms SimulatorRun.runAux_congr
 #print axioms SimulatorRun.run_congr
+
+/-!
+# Self-check for the model instantiation
+
+`SimulatorModel.simulator_bound_model`: the assembled grid bound, with
+`hbad` (the coincidence count) the single remaining hypothesis.
+`SimulatorModel.hsucc_model` grounds the counting theorem's hsucc
+hypothesis. Expected axioms: standard only.
+-/
+#print axioms SimulatorModel.simulator_bound_model
+#print axioms SimulatorModel.hsucc_model
+#print axioms SimulatorModel.coincFreeB_iff
+#print axioms SimulatorModel.badB_true_iff

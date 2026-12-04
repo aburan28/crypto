@@ -259,11 +259,21 @@ pairwise-agreeing equivalences, by induction on the step count), and
 `run_coupling_model`: an adversary querying inside a
 `CoincidenceFree` list produces the SAME transcript against the true
 and master processes — the run induction of Lemma C on `G_u` (axioms
-`propext` only). The one remaining hypothesis (`hsucc`) is thereby
-reduced to its final probabilistic step alone: relating the master
-process's success probability to the `1/(N-1)` term over the coin
-space — the counting is already machine-checked as
-`probability_corollary`. Runtime checks
+`propext` only). The `hsucc` hypothesis itself is now GROUNDED in
+`lean/SimulatorModel.lean`: `coincFreeB` is a computable Bool mirror
+of `CoincidenceFree` (`coincFreeB_iff`), `succB`/`badB`/`outVal` are
+the model's success/bad/output functions (coins = fresh-token
+sources, `outVal` D-free by construction), and **`hsucc_model`**
+proves exactly the counting theorem's `hsucc`: success at `u` implies
+a coincidence at `u` or a blind match of the master output — on the
+coincidence-free event the transcripts coincide, so the guess equals
+the D-free master value; off it, it is the coincidence. Finally
+**`simulator_bound_model`** assembles the full grid bound: over
+(coins x scalars), successes number at most `(K + 1) * |coins|` —
+with `hbad` (per coin sequence, at most `K` scalars suffer a
+coincidence — Lemma D's linear-condition decomposition of `badB`)
+the SINGLE remaining hypothesis of the entire simulation lemma.
+Runtime checks
 include the tight instance (3 successes against the bound `(0+1)·3`).
 A mathlib build was not available on this host, which is why the
 formalization is dependency-free; porting to mathlib's `Finset`/`ZMod`
