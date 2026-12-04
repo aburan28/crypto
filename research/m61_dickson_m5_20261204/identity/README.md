@@ -52,4 +52,14 @@ RUSTUP_HOME=/workspace/.rustup CARGO_HOME=/workspace/.cargo \
   research/m61_dickson_m5_20261204/identity/evidence
 ```
 
-Issuance and replay remain pending until the paired native panel finishes.
+The paired native panel finished before issuance. Both certificates were
+issued and replayed successfully. Their IDs are
+`IDC1h0589a06c466fb314` (quintic division) and
+`IDC1h64a7c6f4abc6fc08` (repeated specialization). The two issuer
+records each have 32 points; same-library replay adds 64 independent
+checker points, while the separate checker adds another 80 library
+points and 128 direct coefficient-array/tree comparisons. The +1
+identity mutation and changed-digest mutation were both rejected.
+See [evidence/MANIFEST.md](evidence/MANIFEST.md) for raw custody and
+[PROOF_MAP.md](PROOF_MAP.md) for the formalization gap. These finite
+checks do not establish the identities as formal theorems.
