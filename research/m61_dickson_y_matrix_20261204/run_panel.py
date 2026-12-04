@@ -320,18 +320,21 @@ def run_case(producer: Path, fixture_id: str, output: Path, construction_only: b
 
 def run_verifier(
     verifier: Path, label: str, output: Path, files: list[Path],
-    partial: bool = False, controls: bool = False,
+    partial: bool = False, controls: bool = False, control_files: bool = False,
 ) -> dict:
     command = [str(verifier)]
     if controls:
         command.append("--controls")
+    elif control_files:
+        command.append("--control-file")
     elif partial:
         command.append("--partial")
     command.extend(str(path) for path in files)
     prefix = output / "checks" / label
     call = external_call(
         command, prefix,
-        VERIFIER_FULL_LIMIT if not partial and not controls else VERIFIER_PARTIAL_LIMIT,
+        VERIFIER_FULL_LIMIT if not partial and not controls and not control_files
+        else VERIFIER_PARTIAL_LIMIT,
         False,
     )
     passed = call["returncode"] == 0 and not call["timed_out"]
@@ -376,7 +379,7 @@ def mutation_probe(verifier: Path, by_id: dict, output: Path) -> list[dict]:
         changed[line_index][field_index] = value
         path = directory / f"{label}.tsv"
         path.write_text("\n".join("\t".join(line) for line in changed) + "\n")
-        result = run_verifier(verifier, f"mutation_{label}", output, [path])
+        result = run_verifier(verifier, f"mutation_{label}", output, [path], partial=True)
         call = result["call"]
         rejected = (call["returncode"] is not None and call["returncode"] != 0
                     and not call["timed_out"] and call["error"] is None)
@@ -441,7 +444,14 @@ def main() -> int:
         result = run_control(producer, name, output)
         summary["controls"].append(result)
         atomic_json(summary_path, summary)
-    if not independent_controls["passed"] or not all(
+    control_files = run_verifier(
+        verifier, "producer_control_files", output,
+        [output / "controls" / f"{name}.tsv" for name in CONTROLS],
+        control_files=True,
+    )
+    summary["verifications"].append(control_files)
+    atomic_json(summary_path, summary)
+    if not independent_controls["passed"] or not control_files["passed"] or not all(
         control["passed"] for control in summary["controls"]
     ):
         summary.update(status="control_failure", finished_utc=utc_now())

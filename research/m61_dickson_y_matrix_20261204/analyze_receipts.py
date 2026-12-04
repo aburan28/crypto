@@ -102,7 +102,8 @@ def verify_controls(panel: Path, summary: dict) -> None:
 
 
 def verify_checks(panel: Path, summary: dict) -> dict[str, dict]:
-    expected = ["fixed_controls", "p8191_b8_pair", "p131071_b8_pair", "full_panel"]
+    expected = ["fixed_controls", "producer_control_files", "p8191_b8_pair",
+                "p131071_b8_pair", "full_panel"]
     checks = summary.get("verifications")
     require(isinstance(checks, list)
             and [item.get("name") for item in checks] == expected,
@@ -114,7 +115,7 @@ def verify_checks(panel: Path, summary: dict) -> dict[str, dict]:
         passed = call.get("returncode") == 0 and call.get("timed_out") is False
         require(item.get("passed") is passed,
                 f"{name}: verifier status differs from process exit")
-        if name in {"fixed_controls", "full_panel"}:
+        if name in {"fixed_controls", "producer_control_files", "full_panel"}:
             require(passed, f"{name}: independent replay did not pass")
         by_name[name] = item
     return by_name
@@ -215,10 +216,17 @@ def verify_gates(summary: dict, cases: dict, checks: dict) -> None:
                     f"p{prime}: B16 mode contradicts gate")
 
 
-def verify_verifier_inputs(summary: dict, cases: dict, checks: dict) -> None:
+def verify_verifier_inputs(panel: Path, summary: dict, cases: dict, checks: dict) -> None:
     verifier = summary["verifier_binary"]
     require(checks["fixed_controls"]["call"]["command"] ==
             [verifier, "--controls"], "fixed-control verifier command changed")
+    expected_controls = [str(panel / "controls" / f"{name}.tsv")
+                         for name in CONTROLS]
+    control_paths = checks["producer_control_files"]["case_paths"]
+    require(control_paths == expected_controls
+            and checks["producer_control_files"]["call"]["command"] ==
+            [verifier, "--control-file", *control_paths],
+            "producer control files were not all independently replayed")
     for prime in (8191, 131071):
         name = f"p{prime}_b8_pair"
         expected = [verifier, "--partial"] + [
@@ -266,7 +274,7 @@ def verify_mutations(panel: Path, summary: dict, verifier_path: str, cases: dict
                 f"{name}: verifier receipt missing")
         call = call_receipt(panel / "checks" / f"mutation_{name}",
                             verification.get("call"), cap=False)
-        require(call.get("command") == [verifier_path, str(mutated)]
+        require(call.get("command") == [verifier_path, "--partial", str(mutated)]
                 and call.get("returncode") not in (None, 0)
                 and call.get("timed_out") is False and call.get("error") is None
                 and item.get("rejected") is True,
@@ -334,7 +342,7 @@ def analyze(panel: Path) -> dict:
     by_id = {item["fixture_id"]:
              verify_case(panel, item, summary["producer_binary"]) for item in listed}
     verify_gates(summary, by_id, checks)
-    verify_verifier_inputs(summary, by_id, checks)
+    verify_verifier_inputs(panel, summary, by_id, checks)
     require(checks["full_panel"]["passed"], "full independent verifier failed")
     verify_mutations(panel, summary, summary["verifier_binary"], by_id)
     censors = sum(not by_id[fixture_id]["row"]["complete"] for fixture_id in ORDER)
