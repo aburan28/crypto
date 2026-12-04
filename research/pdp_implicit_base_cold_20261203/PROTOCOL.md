@@ -114,8 +114,9 @@ The frozen checker marked an E attempt `grid_assisted` when
 `pkm_grid_fp_mults_uncharged > 0`. That counter also carries the basis-descent
 extraction products (`m_ext`), so attempts that never entered the grid were
 classed `grid_assisted` in both arms (61 pairs, I's grid refusal counter 0 in
-all 325 I attempts). A1' reads grid use only from the grid path itself (I's
-refusal counter, E's `stop_flags`), adds the class `censored_relation` (a
-relation returned by descent from a censored F4 run) and allows E
-`censored_relation` → I `censored`. Everything else in A1 is unchanged. The
+all 325 I attempts). A1' reads grid use only from I's grid refusal counter:
+both arms follow the same code path up to the grid call, where I refuses and
+counts, so a zero count in I means E did not enter the grid on that target
+either. It adds the class `censored_relation` (a relation returned by descent
+from a censored F4 run) and allows E `censored_relation` → I `censored`. Everything else in A1 is unchanged. The
 checker flag is `--amended`.
