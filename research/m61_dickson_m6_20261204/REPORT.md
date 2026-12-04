@@ -144,6 +144,6 @@ from one or a constant number of honest known-log residuals in
 arbitrary-target descent. A two-anchor enumeration visits
 `Θ(B²)` signed pairs but leaves a four-point coordinate search for
 each anchor; the present m4 study did not supply its needed
-`B^o(1)` search/miss law. No faster extractor was derived or
+`B^o(1)` search/miss law. No lower-cost extractor was derived or
 measured here. The cubic 3+3 table is a reproducible correctness and
 rank reference, not the missing algorithm.

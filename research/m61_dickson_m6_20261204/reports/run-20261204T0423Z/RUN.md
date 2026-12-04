@@ -1,6 +1,6 @@
 # Native m6 six-column toy census, 2026-12-04 04:22 UTC
 
-Status: **verified complete at the frozen toy scope**. Draft PR #6748;
+Status: **complete and independently replayed at the frozen toy scope**. Draft PR #6748;
 no PCC claim, M61 execution, `Õ(B²)` extractor, or matched-rho speed claim.
 The [results report](../../REPORT.md) derives the cost boundary.
 
@@ -60,7 +60,7 @@ The B16 direct truth has 1,792 distinct supported group elements;
 B32 has 27,418. The 128-query complementary candidate counts before
 the distinct-column filter were 190 and 1,615. The B16 rows do not
 span its eight columns. B32's full ranks over both prime factors
-yielded CRT logs for all eleven base columns; the producer verified
+yielded CRT logs for all eleven base columns; the producer checked
 them by scalar multiplication of `G`.
 
 The held-out point `Q=[257]G` was supplied to the descent routine
@@ -76,7 +76,7 @@ arbitrary-target expected or worst-case descent bound.
 ## Independent replay and refusal
 
 The separate native verifier exited 0 in 0.073167376 s and printed
-`VERIFIED` for both degrees. It independently reconstructed the
+acceptance lines for both degrees. It independently reconstructed the
 entire group log table for validation, scanned all x for the Dickson
 base, used a Euclidean-inverse affine law to enumerate each signed
 six-tuple, compared every target coordinate, exact miss/count,
