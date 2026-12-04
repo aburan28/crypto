@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $# == 3 ]] || { echo 'usage: build-bundle SOURCE_DIR SOURCE_REVISION OUTPUT_DIR' >&2; exit 2; }
+source_dir=$(cd "$1" && pwd)
+revision=$2
+output=$3
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+test "$(git -C "$source_dir" rev-parse HEAD)" = "$revision"
+test -z "$(git -C "$source_dir" status --porcelain --untracked-files=no)"
+
+study=research/ic_natural_cycle_scaling_20261202
+manifest="$source_dir/$study/native/Cargo.toml"
+target=${CARGO_TARGET_DIR:-$source_dir/target-natural-cycle-scaling}
+[[ ! -e "$output" ]] || { echo "output already exists: $output" >&2; exit 2; }
+install -d -m755 "$output"
+
+export CARGO_TARGET_DIR="$target"
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
+export RUSTFLAGS='-C target-cpu=x86-64'
+cargo +1.100.0 test --locked --release --manifest-path "$manifest"
+cargo +1.100.0 build --locked --release --manifest-path "$manifest" \
+  --target x86_64-unknown-linux-musl --bins
+
+for binary in natural-cycle-capture natural-cycle-analyze natural-cycle-verify-capture; do
+  install -m755 "$target/x86_64-unknown-linux-musl/release/$binary" "$output/$binary"
+  readelf -h "$output/$binary" | grep -q 'Advanced Micro Devices X86-64'
+  if readelf -l "$output/$binary" | grep -q INTERP; then
+    echo "$binary must be statically linked" >&2
+    exit 2
+  fi
+done
+install -m755 "$source_dir/taskq/deploy/eks-karpenter/natural-cycle-scaling/run" "$output/run"
+install -m644 "$source_dir/$study/PROTOCOL.md" "$output/PROTOCOL.md"
+install -m644 "$source_dir/$study/seed-manifest.json" "$output/seed-manifest.json"
+install -m644 "$source_dir/taskq/deploy/eks-karpenter/natural-cycle-scaling/requirements.lock" \
+  "$output/requirements.lock"
+
+capture=$(sha256sum "$output/natural-cycle-capture" | cut -d' ' -f1)
+analyze=$(sha256sum "$output/natural-cycle-analyze" | cut -d' ' -f1)
+verify=$(sha256sum "$output/natural-cycle-verify-capture" | cut -d' ' -f1)
+runner=$(sha256sum "$output/run" | cut -d' ' -f1)
+protocol=$(sha256sum "$output/PROTOCOL.md" | cut -d' ' -f1)
+seeds=$(sha256sum "$output/seed-manifest.json" | cut -d' ' -f1)
+requirements=$(sha256sum "$output/requirements.lock" | cut -d' ' -f1)
+jq -n --arg revision "$revision" --arg capture "$capture" --arg analyze "$analyze" \
+  --arg verify "$verify" --arg runner "$runner" --arg protocol "$protocol" --arg seeds "$seeds" \
+  --arg requirements "$requirements" \
+  '{schema:"ic-natural-cycle-scaling-build/v1",source_revision:$revision,
+    capture_sha256:$capture,analyzer_sha256:$analyze,verifier_sha256:$verify,
+    runner_sha256:$runner,protocol_sha256:$protocol,seed_manifest_sha256:$seeds,
+    requirements_lock_sha256:$requirements,
+    rust_toolchain:"1.100.0",target:"x86_64-unknown-linux-musl"}' > "$output/build-info.json"
+
+(
+  cd "$source_dir"
+  git ls-files -z \
+    "$study" \
+    research/prime31_graph_ecdlp_20261123/native/mitm_four.rs \
+    research/prime31_four_summand_20261122/native/b677_fixture.rs \
+    research/prime31_four_summand_20261122/native/original-native \
+    research/prime31_f4_admission_20261121/RUN66_Y7_EXTRA168.csv \
+    research/prime31_ic_20261115/native \
+    taskq/deploy/eks-karpenter/natural-cycle-scaling \
+    .github/workflows/natural-cycle-scaling.yml \
+    | sort -z | xargs -0 sha256sum
+) > "$output/source.sha256"
+(
+  cd "$output"
+  sha256sum natural-cycle-* run PROTOCOL.md seed-manifest.json requirements.lock build-info.json source.sha256 \
+    > bundle.sha256
+)
