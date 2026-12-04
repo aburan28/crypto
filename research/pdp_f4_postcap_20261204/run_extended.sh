@@ -23,10 +23,11 @@ printf 'cpu\t%s\n' "$cpu" >> "$out/manifest.tsv"
 export RAYON_NUM_THREADS=1
 code=0
 start_ns=$(date +%s%N)
-/usr/bin/time -v -o "$out/resource.txt" \
-  timeout -s TERM -k 2s 180s taskset -c "$cpu" prlimit --as=4294967296 -- \
-  "$binary" 12289 4 4 pairlift uuqq cancel 0 64000000 \
-  > "$out/case.json" 2> "$out/case.stderr" || code=$?
+{
+  time -p timeout -s TERM -k 2s 180s taskset -c "$cpu" prlimit --as=4294967296 -- \
+    "$binary" 12289 4 4 pairlift uuqq cancel 0 64000000 \
+    > "$out/case.json" 2> "$out/case.stderr"
+} 2> "$out/resource.txt" || code=$?
 end_ns=$(date +%s%N)
 printf 'exit_code\t%s\nwall_ns\t%s\n' "$code" "$((end_ns - start_ns))" > "$out/flow.tsv"
 (
