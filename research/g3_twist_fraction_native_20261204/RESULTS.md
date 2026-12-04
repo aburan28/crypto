@@ -113,9 +113,17 @@ primes enter the pool. [comp]
 
 ## Figure
 
-`fig_coverage.svg` / `.png`: per-prime and per-scale coverage against the
+`fig_coverage.svg` (also embedded in `REPORT.pdf`): per-prime and per-scale coverage against the
 reference band (left), r against 0.5 (middle), and the exploratory
 r-vs-N1/(2p+2) binning (right).
+
+## Data availability
+
+The 28 raw per-curve files (main, A/A, control; 3.5 MB) belong in the artifact
+store, not Git (`docs/artifacts.md`); this runtime had no store credentials, so
+they were not pushed here. Git keeps the analysis (`data/summary.json`), the
+integrity manifest (`data.sha256`), and the run log. The rows are deterministic
+and regenerable from the frozen instrument and seeds — see `data/README.md`.
 
 ## Method (unchanged from the reference)
 
