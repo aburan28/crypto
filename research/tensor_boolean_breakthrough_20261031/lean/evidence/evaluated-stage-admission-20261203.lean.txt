@@ -1,0 +1,135 @@
+import UniformPrefixSchedule
+import FactoringAux.Ex
+import ECDLPSetupExponentSubexponential
+namespace TensorBoundaryBounds
+open Factoring.Aux Factoring.Aux.Ex Factoring.Aux.Copied Factoring.Aux.Copied.PLib
+
+/-- Inputs: exponent in 0, candidate arity in 1, window length in 2. -/
+def scheduleAdmissionExpr : Ex :=
+  .ifLt (.var 2) (.var 1) (.lit 0)
+    (.ifLt (.var 1) (.lit 1) (.lit 1)
+      (.ifLt (.div (.var 2) (.mul (.lit 4809) (.var 1))) (.var 0) (.lit 0) (.lit 1)))
+
+/-- Fixed syntax, result in 3, scratch at and above 4. -/
+def scheduleAdmissionCmd : Cmd := comp scheduleAdmissionExpr 3 4
+
+theorem scheduleAdmission_eval (st : St) :
+    eval st.sc st.ar scheduleAdmissionExpr =
+      if st.sc 1 ≤ st.sc 2 ∧ (st.sc 1 = 0 ∨ st.sc 0 ≤ st.sc 2 / (4809*st.sc 1))
+      then 1 else 0 := by
+  simp only [scheduleAdmissionExpr, eval]
+  by_cases h : st.sc 2 < st.sc 1
+  · simp [h, show ¬ st.sc 1 ≤ st.sc 2 by omega]
+  · have hs : st.sc 1 ≤ st.sc 2 := by omega
+    by_cases hz : st.sc 1 < 1
+    · simp [show st.sc 1 = 0 by omega]
+    · have hn : st.sc 1 ≠ 0 := by omega
+      by_cases he : st.sc 2 / (4809*st.sc 1) < st.sc 0
+      · simp [h, hz, hs, hn, he, show ¬ st.sc 0 ≤ st.sc 2 / (4809*st.sc 1) by omega]
+      · simp [h, hz, hs, hn, he, show st.sc 0 ≤ st.sc 2 / (4809*st.sc 1) by omega]
+
+theorem scheduleAdmission_cost (st : St) :
+    cost st.sc st.ar scheduleAdmissionExpr ≤ 9624*st.sc 1 + 7*st.sc 2 + 60 := by
+  simp only [scheduleAdmissionExpr, cost, eval]
+  by_cases h : st.sc 2 < st.sc 1
+  · simp [h] <;> omega
+  · by_cases hz : st.sc 1 < 1
+    · simp [h,hz] <;> omega
+    · by_cases he : st.sc 2 / (4809*st.sc 1) < st.sc 0 <;> simp [h,hz,he] <;> omega
+
+theorem scheduleAdmissionCmd_spec (st : St) :
+    let res := Cmd.run scheduleAdmissionCmd st
+    res.1.sc 3 = (if st.sc 1 ≤ st.sc 2 ∧
+      (st.sc 1 = 0 ∨ st.sc 0 ≤ st.sc 2 / (4809*st.sc 1)) then 1 else 0) ∧
+    (∀ j, j < 3 → res.1.sc j = st.sc j) ∧ res.1.ar = st.ar ∧
+    res.2 ≤ 9624*st.sc 1 + 7*st.sc 2 + 60 := by
+  have h := comp_spec scheduleAdmissionExpr 3 4 st
+    (by simp [scheduleAdmissionExpr, VB]) (by decide)
+  exact ⟨h.1.trans (scheduleAdmission_eval st),
+    fun j hj => h.2.1 j (by omega) (by omega), h.2.2.1,
+    h.2.2.2.trans (scheduleAdmission_cost st)⟩
+/-- Replace repeated checks by the strongest denominator, preserving stage zero. -/
+theorem productionStageAdmissible_strongest (s L : ℕ) :
+    ProductionStageAdmissible s L ↔
+      s ≤ L ∧ (s = 0 ∨ ProductionExplicitExponent s L ≤ L / (4809 * s)) := by
+  simp only [ProductionStageAdmissible, Bool.and_eq_true, decide_eq_true_eq,
+    List.all_eq_true, List.mem_range]
+  constructor
+  · rintro ⟨hs, h⟩
+    refine ⟨hs, ?_⟩
+    by_cases hz : s = 0
+    · exact Or.inl hz
+    · right
+      have he := h (s - 1) (by omega)
+      simpa [Nat.sub_add_cancel (show 1 ≤ s by omega)] using he
+  · rintro ⟨hs, hz | he⟩
+    · subst s
+      exact ⟨hs, by intro j hj; omega⟩
+    · refine ⟨hs, fun j hj => ?_⟩
+      exact he.trans (Nat.div_le_div_left
+        (Nat.mul_le_mul_left 4809 (show j + 1 ≤ s by omega)) (by omega))
+
+theorem scheduleAdmissionCmd_stage (st : St)
+    (he : st.sc 0 = ProductionExplicitExponent (st.sc 1) (st.sc 2)) :
+    (Cmd.run scheduleAdmissionCmd st).1.sc 3 = 1 ↔
+      ProductionStageAdmissible (st.sc 1) (st.sc 2) := by
+  rw [(scheduleAdmissionCmd_spec st).1, he, productionStageAdmissible_strongest]
+  split_ifs <;> simp_all
+
+theorem scheduleAdmissionCmd_window_cost (n : ℕ) (st : St)
+    (hs : st.sc 1 ≤ n) (hL : st.sc 2 ≤ 10*n) :
+    (Cmd.run scheduleAdmissionCmd st).2 ≤ 9694*n+60 := by
+  have h := (scheduleAdmissionCmd_spec st).2.2.2
+  omega
+
+def restoreAdmissionInputs (r L : ℕ) : Cmd :=
+  .seq (.setK 1 r) (.seq (.setK 2 L) scheduleAdmissionCmd)
+
+theorem restoreAdmissionInputs_spec (r L : ℕ) (st : St) :
+    let res := Cmd.run (restoreAdmissionInputs r L) st
+    res.1.sc 3 = (if r ≤ L ∧ (r = 0 ∨ st.sc 0 ≤ L/(4809*r)) then 1 else 0) ∧
+      res.1.ar = st.ar ∧ res.2 ≤ 9624*r+7*L+64 := by
+  let t := (st.setSc 1 r).setSc 2 L
+  have h := scheduleAdmissionCmd_spec t
+  dsimp only at h ⊢
+  have ht0 : t.sc 0 = st.sc 0 := by simp [t, St.setSc]
+  have ht1 : t.sc 1 = r := by simp [t, St.setSc]
+  have ht2 : t.sc 2 = L := by simp [t, St.setSc]
+  have hta : t.ar = st.ar := rfl
+  rw [ht0, ht1, ht2, hta] at h
+  simp only [restoreAdmissionInputs, Cmd.run_seq, Cmd.run_setK]
+  change (Cmd.run scheduleAdmissionCmd t).1.sc 3 = _ ∧
+    (Cmd.run scheduleAdmissionCmd t).1.ar = st.ar ∧
+    1+(1+(Cmd.run scheduleAdmissionCmd t).2+1)+1 ≤ _
+  exact ⟨h.1, h.2.2.1, by have hc := h.2.2.2; omega⟩
+
+def evaluatedStageAdmission (r L : ℕ) : Cmd :=
+  .seq (setupExponentCaller r L) (restoreAdmissionInputs r L)
+
+theorem evaluatedStageAdmission_source (k : ℕ) (hk : 1 ≤ k) :
+    ∃ C : ℕ, ∀ L r (st : St), r ≤ L → st.sc 0 = L →
+      let res := Cmd.run (evaluatedStageAdmission r L) st
+      (res.1.sc 3 = 1 ↔ ProductionStageAdmissible r L) ∧
+      (res.1.sc 3 = 0 ∨ res.1.sc 3 = 1) ∧
+      res.1.ar = st.ar ∧ res.2 ≤ C*2^(L/k) := by
+  obtain ⟨A,hA⟩ := setup_exponent_caller_subexponential k hk
+  obtain ⟨B,hB⟩ := alongScheduleSubexponential_input id k hk
+  refine ⟨A+9631*B+65, fun L r st hr hn => ?_⟩
+  have he := hA L r st hr hn
+  dsimp only at he ⊢
+  have hc := restoreAdmissionInputs_spec r L (Cmd.run (setupExponentCaller r L) st).1
+  dsimp only at hc
+  rw [he.1,he.2.1] at hc
+  rw [evaluatedStageAdmission, Cmd.run_seq]
+  refine ⟨?_, ?_, hc.2.1, ?_⟩
+  · rw [hc.1, productionStageAdmissible_strongest]
+    split_ifs <;> simp_all
+  · rw [hc.1]
+    split_ifs <;> simp
+  · have hl := hB L
+    have hp : 1 ≤ 2^(L/k) := Nat.one_le_two_pow
+    have hcost := he.2.2
+    have hcomp := hc.2.2
+    nlinarith only [hr,hl,hp,hcost,hcomp]
+end TensorBoundaryBounds
+#print axioms TensorBoundaryBounds.evaluatedStageAdmission_source

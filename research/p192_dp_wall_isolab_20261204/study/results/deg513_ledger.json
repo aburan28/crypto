@@ -1,0 +1,3739 @@
+{
+ "schema": "p192-gate-ledger/v1",
+ "version": 2,
+ "reconstruction_of": "DEGREE5_13_FULL_COST (local-only receipt; structure, not a byte replay)",
+ "protocol_sha256": "0ff72b60c6be6cee8b6119e9032d6df4941ec781200c93a601027b68d343493c",
+ "fixture": {
+  "q": 853,
+  "a": 66,
+  "b": 304,
+  "n": 877,
+  "h": 1,
+  "G": [
+   105,
+   278
+  ],
+  "target_Q": [
+   237,
+   313
+  ],
+  "G_on_curve": true,
+  "G_order_is_n": true,
+  "target_on_curve": true,
+  "k_commitment_sha256": "fbe697429f16141bc71e3b91f3823641c8dd258dd58bf076241514754954cb8c"
+ },
+ "fixture_sha256": "4fe5377359d2dd0126333476e0b2709548330d3cee03ab071b0ebbacc75c7aaa",
+ "env": {
+  "python": "3.13.18",
+  "pari": "2.19.1",
+  "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+  "isolation": "L0 shared cloud VM: wall measured, not controlled; counted ops are primary"
+ },
+ "seed_rule": "sub-seed = sha256(protocol_sha256[:16] | labels), fixed before data",
+ "units": {
+  "group_op": "one affine add or double",
+  "field_op": "one F_n mul-add (LA) or one F_q sqrt (setup)"
+ },
+ "rows": [
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 0,
+   "collection": {
+    "attempts": 18,
+    "hits": 17,
+    "natural_yield": 0.9444444444444444,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 29091,
+    "la_field": 2072,
+    "descent_group": 489
+   },
+   "wall_s": {
+    "setup": 0.003681987999982539,
+    "collect": 0.05634706000000733,
+    "la": 0.00042356800000220574,
+    "descent": 0.0011933309999960784
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 0,
+   "collection": {
+    "attempts": 98,
+    "hits": 12,
+    "natural_yield": 0.12244897959183673,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 11,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 11682,
+    "la_field": 288,
+    "descent_group": 1421
+   },
+   "wall_s": {
+    "setup": 0.00011381799998844144,
+    "collect": 0.028242729999988114,
+    "la": 0.0001584999999977299,
+    "descent": 0.0032956860000012966
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 0,
+   "collection": {
+    "attempts": 107,
+    "hits": 12,
+    "natural_yield": 0.11214953271028037,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 7,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 1261,
+    "la_field": 297,
+    "descent_group": 178
+   },
+   "wall_s": {
+    "setup": 0.0005764180000085162,
+    "collect": 0.001855444999989686,
+    "la": 0.00017865999998889492,
+    "descent": 0.0002177850000180115
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 0,
+   "collection": {
+    "attempts": 18,
+    "hits": 17,
+    "natural_yield": 0.9444444444444444,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 217,
+    "la_field": 1470,
+    "descent_group": 18
+   },
+   "wall_s": {
+    "setup": 0.009382589000011876,
+    "collect": 0.001359992000004695,
+    "la": 0.00034796599999253885,
+    "descent": 3.29869999973198e-05
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 0,
+   "ops": 636,
+   "walk_ops": 228,
+   "solved": true,
+   "wall": 0.0005030410000017582
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 1,
+   "collection": {
+    "attempts": 97,
+    "hits": 12,
+    "natural_yield": 0.12371134020618557,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 2,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 1146,
+    "la_field": 369,
+    "descent_group": 49
+   },
+   "wall_s": {
+    "setup": 0.00044199999999250394,
+    "collect": 0.0016781559999969886,
+    "la": 0.00017933099999822844,
+    "descent": 6.703900001525653e-05
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 1,
+   "collection": {
+    "attempts": 139,
+    "hits": 12,
+    "natural_yield": 0.08633093525179857,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 2,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 16428,
+    "la_field": 378,
+    "descent_group": 163
+   },
+   "wall_s": {
+    "setup": 7.401199999890196e-05,
+    "collect": 0.04112725699999942,
+    "la": 0.00016720500002520566,
+    "descent": 0.0003661679999993339
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 1,
+   "collection": {
+    "attempts": 17,
+    "hits": 17,
+    "natural_yield": 1.0,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 17377,
+    "la_field": 1232,
+    "descent_group": 610
+   },
+   "wall_s": {
+    "setup": 0.000399576999996043,
+    "collect": 0.03679917100001262,
+    "la": 0.00030090600000676204,
+    "descent": 0.0013954409999996642
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 1,
+   "collection": {
+    "attempts": 18,
+    "hits": 17,
+    "natural_yield": 0.9444444444444444,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 201,
+    "la_field": 1610,
+    "descent_group": 27
+   },
+   "wall_s": {
+    "setup": 0.009092200999987199,
+    "collect": 0.001235064999974611,
+    "la": 0.00033026600002017403,
+    "descent": 3.607499999702668e-05
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 1,
+   "ops": 476,
+   "walk_ops": 69,
+   "solved": true,
+   "wall": 0.00017665600000782433
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 2,
+   "collection": {
+    "attempts": 125,
+    "hits": 13,
+    "natural_yield": 0.104,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 13,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 5,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 2,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 1437,
+    "la_field": 342,
+    "descent_group": 45
+   },
+   "wall_s": {
+    "setup": 0.00040349400001105096,
+    "collect": 0.002303412000003391,
+    "la": 0.00016042600000787388,
+    "descent": 6.181000000538006e-05
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 2,
+   "collection": {
+    "attempts": 22,
+    "hits": 21,
+    "natural_yield": 0.9545454545454546,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 21,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 8,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 270,
+    "la_field": 1596,
+    "descent_group": 24
+   },
+   "wall_s": {
+    "setup": 0.009909465999982103,
+    "collect": 0.001926860000025954,
+    "la": 0.0003316639999866311,
+    "descent": 4.013100001998282e-05
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 2,
+   "collection": {
+    "attempts": 76,
+    "hits": 12,
+    "natural_yield": 0.15789473684210525,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 3,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 8397,
+    "la_field": 261,
+    "descent_group": 337
+   },
+   "wall_s": {
+    "setup": 0.00010051500001395652,
+    "collect": 0.02092413600001919,
+    "la": 0.00014775900001495756,
+    "descent": 0.0007519449999904282
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 2,
+   "collection": {
+    "attempts": 28,
+    "hits": 27,
+    "natural_yield": 0.9642857142857143,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 27,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 14,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 43197,
+    "la_field": 2156,
+    "descent_group": 3263
+   },
+   "wall_s": {
+    "setup": 0.0003663669999980357,
+    "collect": 0.08307249700001762,
+    "la": 0.0004098340000098233,
+    "descent": 0.005502651000000469
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 2,
+   "ops": 598,
+   "walk_ops": 204,
+   "solved": true,
+   "wall": 0.00047920400001544294
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 3,
+   "collection": {
+    "attempts": 85,
+    "hits": 20,
+    "natural_yield": 0.23529411764705882,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 20,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 12,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 6,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 9235,
+    "la_field": 378,
+    "descent_group": 698
+   },
+   "wall_s": {
+    "setup": 8.895199999869874e-05,
+    "collect": 0.02298083700000575,
+    "la": 0.0001693970000076206,
+    "descent": 0.0016126470000017434
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 3,
+   "collection": {
+    "attempts": 19,
+    "hits": 17,
+    "natural_yield": 0.8947368421052632,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 217,
+    "la_field": 1666,
+    "descent_group": 23
+   },
+   "wall_s": {
+    "setup": 0.009544404999985545,
+    "collect": 0.001252276000002439,
+    "la": 0.00035752400000887974,
+    "descent": 3.576800000359981e-05
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 3,
+   "collection": {
+    "attempts": 109,
+    "hits": 12,
+    "natural_yield": 0.11009174311926606,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 6,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 1245,
+    "la_field": 234,
+    "descent_group": 146
+   },
+   "wall_s": {
+    "setup": 0.0004547449999847686,
+    "collect": 0.0018002009999804613,
+    "la": 0.00014219000001958193,
+    "descent": 0.00018260400000258414
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 3,
+   "collection": {
+    "attempts": 19,
+    "hits": 17,
+    "natural_yield": 0.8947368421052632,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 29685,
+    "la_field": 1372,
+    "descent_group": 760
+   },
+   "wall_s": {
+    "setup": 0.00025540400000068075,
+    "collect": 0.0582386820000238,
+    "la": 0.0003159020000111923,
+    "descent": 0.0016471059999787485
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 3,
+   "ops": 615,
+   "walk_ops": 201,
+   "solved": true,
+   "wall": 0.00047428300001683965
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 4,
+   "collection": {
+    "attempts": 86,
+    "hits": 14,
+    "natural_yield": 0.16279069767441862,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 14,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 6,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 9738,
+    "la_field": 342,
+    "descent_group": 118
+   },
+   "wall_s": {
+    "setup": 9.380000000192013e-05,
+    "collect": 0.024024637000024995,
+    "la": 0.0001576870000121744,
+    "descent": 0.0002883710000105566
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 4,
+   "collection": {
+    "attempts": 83,
+    "hits": 13,
+    "natural_yield": 0.1566265060240964,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 13,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 5,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 4,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 965,
+    "la_field": 315,
+    "descent_group": 104
+   },
+   "wall_s": {
+    "setup": 0.0004250590000083321,
+    "collect": 0.001505847999993648,
+    "la": 0.00015453800000386764,
+    "descent": 0.00012465300000030766
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 4,
+   "collection": {
+    "attempts": 26,
+    "hits": 24,
+    "natural_yield": 0.9230769230769231,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 24,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 11,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 53300,
+    "la_field": 1722,
+    "descent_group": 253
+   },
+   "wall_s": {
+    "setup": 0.000311616000004733,
+    "collect": 0.10582595400001082,
+    "la": 0.00036207299999091447,
+    "descent": 0.0008513090000121792
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 4,
+   "collection": {
+    "attempts": 18,
+    "hits": 18,
+    "natural_yield": 1.0,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 18,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 5,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 210,
+    "la_field": 1400,
+    "descent_group": 26
+   },
+   "wall_s": {
+    "setup": 0.00962182300000336,
+    "collect": 0.0012789540000142097,
+    "la": 0.0003476239999997688,
+    "descent": 3.9420000007339695e-05
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 4,
+   "ops": 448,
+   "walk_ops": 54,
+   "solved": true,
+   "wall": 0.00035105199998497483
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 5,
+   "collection": {
+    "attempts": 97,
+    "hits": 12,
+    "natural_yield": 0.12371134020618557,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 14,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 1150,
+    "la_field": 279,
+    "descent_group": 344
+   },
+   "wall_s": {
+    "setup": 0.0004435390000026018,
+    "collect": 0.0017751130000078774,
+    "la": 0.00014852600000381244,
+    "descent": 0.00046675199999413053
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 5,
+   "collection": {
+    "attempts": 60,
+    "hits": 12,
+    "natural_yield": 0.2,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 17,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 6843,
+    "la_field": 324,
+    "descent_group": 2300
+   },
+   "wall_s": {
+    "setup": 7.643600000051265e-05,
+    "collect": 0.016839485999980752,
+    "la": 0.00028856399998744564,
+    "descent": 0.005422633999984328
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 5,
+   "collection": {
+    "attempts": 18,
+    "hits": 17,
+    "natural_yield": 0.9444444444444444,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 209,
+    "la_field": 1442,
+    "descent_group": 27
+   },
+   "wall_s": {
+    "setup": 0.009338508000013235,
+    "collect": 0.0011651109999775144,
+    "la": 0.0003128199999764547,
+    "descent": 3.6856000008356204e-05
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 5,
+   "collection": {
+    "attempts": 19,
+    "hits": 17,
+    "natural_yield": 0.8947368421052632,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 38573,
+    "la_field": 1162,
+    "descent_group": 2871
+   },
+   "wall_s": {
+    "setup": 0.000255450999986806,
+    "collect": 0.07513814199998592,
+    "la": 0.0002949539999974604,
+    "descent": 0.005011152999998103
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 5,
+   "ops": 482,
+   "walk_ops": 69,
+   "solved": true,
+   "wall": 0.00017353100000150334
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 6,
+   "collection": {
+    "attempts": 17,
+    "hits": 17,
+    "natural_yield": 1.0,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 26401,
+    "la_field": 1652,
+    "descent_group": 436
+   },
+   "wall_s": {
+    "setup": 0.00026236900001208596,
+    "collect": 0.05078577500000847,
+    "la": 0.0003721029999894654,
+    "descent": 0.0011794270000109464
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 6,
+   "collection": {
+    "attempts": 20,
+    "hits": 17,
+    "natural_yield": 0.85,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 233,
+    "la_field": 1526,
+    "descent_group": 26
+   },
+   "wall_s": {
+    "setup": 0.009339374000006728,
+    "collect": 0.001272666000005529,
+    "la": 0.000314747000004445,
+    "descent": 3.6549000014929334e-05
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 6,
+   "collection": {
+    "attempts": 112,
+    "hits": 14,
+    "natural_yield": 0.125,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 14,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 6,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 5,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 13061,
+    "la_field": 387,
+    "descent_group": 635
+   },
+   "wall_s": {
+    "setup": 0.00010665700000345169,
+    "collect": 0.03184581799999364,
+    "la": 0.0001639870000076371,
+    "descent": 0.0014886660000001939
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 6,
+   "collection": {
+    "attempts": 99,
+    "hits": 12,
+    "natural_yield": 0.12121212121212122,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 4,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 1182,
+    "la_field": 315,
+    "descent_group": 82
+   },
+   "wall_s": {
+    "setup": 0.0005535100000031434,
+    "collect": 0.001800136000014163,
+    "la": 0.00016462700000374753,
+    "descent": 0.00010591099999146536
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 6,
+   "ops": 478,
+   "walk_ops": 63,
+   "solved": true,
+   "wall": 0.00019212400002288632
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 7,
+   "collection": {
+    "attempts": 20,
+    "hits": 17,
+    "natural_yield": 0.85,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 234,
+    "la_field": 1568,
+    "descent_group": 20
+   },
+   "wall_s": {
+    "setup": 0.00953008599998384,
+    "collect": 0.004537691999985327,
+    "la": 0.0003643080000017562,
+    "descent": 3.8939999996046026e-05
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 7,
+   "collection": {
+    "attempts": 17,
+    "hits": 17,
+    "natural_yield": 1.0,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 22058,
+    "la_field": 1582,
+    "descent_group": 2310
+   },
+   "wall_s": {
+    "setup": 0.000288063999988708,
+    "collect": 0.04388878000000318,
+    "la": 0.00035048899999878813,
+    "descent": 0.004001410999990185
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 7,
+   "collection": {
+    "attempts": 216,
+    "hits": 31,
+    "natural_yield": 0.14351851851851852,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 31,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 23,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 8,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 2484,
+    "la_field": 837,
+    "descent_group": 189
+   },
+   "wall_s": {
+    "setup": 0.00041787600000020575,
+    "collect": 0.004627492000025768,
+    "la": 0.00022585600001434614,
+    "descent": 0.0002860079999891241
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 7,
+   "collection": {
+    "attempts": 98,
+    "hits": 12,
+    "natural_yield": 0.12244897959183673,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 2,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 11482,
+    "la_field": 369,
+    "descent_group": 156
+   },
+   "wall_s": {
+    "setup": 0.00012302299998623312,
+    "collect": 0.028256142999993017,
+    "la": 0.0001616309999974419,
+    "descent": 0.0003389419999848542
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 7,
+   "ops": 488,
+   "walk_ops": 48,
+   "solved": true,
+   "wall": 0.0001313199999799508
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 8,
+   "collection": {
+    "attempts": 137,
+    "hits": 18,
+    "natural_yield": 0.13138686131386862,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 18,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 10,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 14,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 1551,
+    "la_field": 423,
+    "descent_group": 347
+   },
+   "wall_s": {
+    "setup": 0.00043573900001092625,
+    "collect": 0.0024430189999975482,
+    "la": 0.00016618099999732294,
+    "descent": 0.0004416390000017145
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 8,
+   "collection": {
+    "attempts": 18,
+    "hits": 17,
+    "natural_yield": 0.9444444444444444,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 212,
+    "la_field": 1120,
+    "descent_group": 21
+   },
+   "wall_s": {
+    "setup": 0.009261094999999386,
+    "collect": 0.0010592369999926632,
+    "la": 0.0002810879999799454,
+    "descent": 3.113799999709954e-05
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 8,
+   "collection": {
+    "attempts": 18,
+    "hits": 17,
+    "natural_yield": 0.9444444444444444,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 26439,
+    "la_field": 1596,
+    "descent_group": 1056
+   },
+   "wall_s": {
+    "setup": 0.0002658260000032442,
+    "collect": 0.05084755699999732,
+    "la": 0.0003282529999921735,
+    "descent": 0.0021697509999967224
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 8,
+   "collection": {
+    "attempts": 50,
+    "hits": 12,
+    "natural_yield": 0.24,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 5,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 5602,
+    "la_field": 342,
+    "descent_group": 667
+   },
+   "wall_s": {
+    "setup": 0.00011423099999774422,
+    "collect": 0.016322155000011662,
+    "la": 0.0001562080000212518,
+    "descent": 0.0014717839999889293
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 8,
+   "ops": 523,
+   "walk_ops": 90,
+   "solved": true,
+   "wall": 0.00021268200001145487
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 9,
+   "collection": {
+    "attempts": 88,
+    "hits": 16,
+    "natural_yield": 0.18181818181818182,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 16,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 8,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 20,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 9999,
+    "la_field": 414,
+    "descent_group": 2664
+   },
+   "wall_s": {
+    "setup": 8.438899999418936e-05,
+    "collect": 0.024546886999985418,
+    "la": 0.00016705500001990004,
+    "descent": 0.006264084000008552
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 9,
+   "collection": {
+    "attempts": 20,
+    "hits": 18,
+    "natural_yield": 0.9,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 18,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 5,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 42365,
+    "la_field": 1162,
+    "descent_group": 450
+   },
+   "wall_s": {
+    "setup": 0.0003126690000101462,
+    "collect": 0.07759180600001514,
+    "la": 0.000446594999999661,
+    "descent": 0.0011278520000246317
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 9,
+   "collection": {
+    "attempts": 100,
+    "hits": 12,
+    "natural_yield": 0.12,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 9,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 1150,
+    "la_field": 324,
+    "descent_group": 228
+   },
+   "wall_s": {
+    "setup": 0.00042916900000022906,
+    "collect": 0.001878723999993781,
+    "la": 0.0001538909999965199,
+    "descent": 0.00030699000001277454
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 9,
+   "collection": {
+    "attempts": 19,
+    "hits": 17,
+    "natural_yield": 0.8947368421052632,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 233,
+    "la_field": 1316,
+    "descent_group": 25
+   },
+   "wall_s": {
+    "setup": 0.00984878200000594,
+    "collect": 0.0010767450000059853,
+    "la": 0.0003104950000079043,
+    "descent": 3.641899999706766e-05
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 9,
+   "ops": 528,
+   "walk_ops": 126,
+   "solved": true,
+   "wall": 0.0002884509999887541
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 10,
+   "collection": {
+    "attempts": 56,
+    "hits": 12,
+    "natural_yield": 0.21428571428571427,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 668,
+    "la_field": 261,
+    "descent_group": 26
+   },
+   "wall_s": {
+    "setup": 0.0003950409999902149,
+    "collect": 0.0010432180000066182,
+    "la": 0.00014654800000357682,
+    "descent": 4.412399999864647e-05
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 10,
+   "collection": {
+    "attempts": 19,
+    "hits": 17,
+    "natural_yield": 0.8947368421052632,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 27245,
+    "la_field": 896,
+    "descent_group": 4382
+   },
+   "wall_s": {
+    "setup": 0.00026510300000381903,
+    "collect": 0.05413133400000447,
+    "la": 0.00027963099998373764,
+    "descent": 0.007706369000004543
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 10,
+   "collection": {
+    "attempts": 19,
+    "hits": 18,
+    "natural_yield": 0.9473684210526315,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 18,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 5,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 215,
+    "la_field": 1288,
+    "descent_group": 22
+   },
+   "wall_s": {
+    "setup": 0.009411575000001449,
+    "collect": 0.0011854939999977887,
+    "la": 0.00030200699998772507,
+    "descent": 6.50210000117113e-05
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 10,
+   "collection": {
+    "attempts": 147,
+    "hits": 16,
+    "natural_yield": 0.10884353741496598,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 16,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 8,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 6,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 17162,
+    "la_field": 432,
+    "descent_group": 745
+   },
+   "wall_s": {
+    "setup": 0.00010248100002741012,
+    "collect": 0.041770994000017936,
+    "la": 0.00016703000000006796,
+    "descent": 0.001670582000002696
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 10,
+   "ops": 442,
+   "walk_ops": 54,
+   "solved": true,
+   "wall": 0.0001871629999925517
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 11,
+   "collection": {
+    "attempts": 17,
+    "hits": 17,
+    "natural_yield": 1.0,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 208,
+    "la_field": 1610,
+    "descent_group": 22
+   },
+   "wall_s": {
+    "setup": 0.009744470000015326,
+    "collect": 0.0013045150000152717,
+    "la": 0.0003746049999904244,
+    "descent": 3.572200000689918e-05
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 11,
+   "collection": {
+    "attempts": 136,
+    "hits": 12,
+    "natural_yield": 0.08823529411764706,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 16076,
+    "la_field": 378,
+    "descent_group": 30
+   },
+   "wall_s": {
+    "setup": 0.00010107800000014322,
+    "collect": 0.03879699899999878,
+    "la": 0.00015785299999038216,
+    "descent": 6.250300000942843e-05
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 11,
+   "collection": {
+    "attempts": 18,
+    "hits": 17,
+    "natural_yield": 0.9444444444444444,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 31695,
+    "la_field": 1400,
+    "descent_group": 2108
+   },
+   "wall_s": {
+    "setup": 0.0003401769999982207,
+    "collect": 0.059937173999998095,
+    "la": 0.0003600419999827409,
+    "descent": 0.0037131450000060795
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 11,
+   "collection": {
+    "attempts": 87,
+    "hits": 12,
+    "natural_yield": 0.13793103448275862,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 1026,
+    "la_field": 270,
+    "descent_group": 26
+   },
+   "wall_s": {
+    "setup": 0.0004673059999902307,
+    "collect": 0.0015897399999857953,
+    "la": 0.00014683899999567984,
+    "descent": 4.12509999989652e-05
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 11,
+   "ops": 580,
+   "walk_ops": 165,
+   "solved": true,
+   "wall": 0.00037054599999919446
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 12,
+   "collection": {
+    "attempts": 19,
+    "hits": 17,
+    "natural_yield": 0.8947368421052632,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 26703,
+    "la_field": 1470,
+    "descent_group": 2170
+   },
+   "wall_s": {
+    "setup": 0.00025821899998845765,
+    "collect": 0.05239731500000744,
+    "la": 0.0003597619999879953,
+    "descent": 0.003800812000008591
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 12,
+   "collection": {
+    "attempts": 18,
+    "hits": 17,
+    "natural_yield": 0.9444444444444444,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 214,
+    "la_field": 1554,
+    "descent_group": 27
+   },
+   "wall_s": {
+    "setup": 0.009303436999999803,
+    "collect": 0.0012958179999884578,
+    "la": 0.0003237949999856937,
+    "descent": 3.832900000588779e-05
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 12,
+   "collection": {
+    "attempts": 82,
+    "hits": 12,
+    "natural_yield": 0.14634146341463414,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 16,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 952,
+    "la_field": 234,
+    "descent_group": 392
+   },
+   "wall_s": {
+    "setup": 0.000457874999995056,
+    "collect": 0.0014972630000045228,
+    "la": 0.00014599900001144306,
+    "descent": 0.0006255879999912395
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 12,
+   "collection": {
+    "attempts": 94,
+    "hits": 12,
+    "natural_yield": 0.1276595744680851,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 9,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 11072,
+    "la_field": 288,
+    "descent_group": 1229
+   },
+   "wall_s": {
+    "setup": 9.244500000704647e-05,
+    "collect": 0.027780530000001136,
+    "la": 0.00015288099999111182,
+    "descent": 0.0028738999999973203
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 12,
+   "ops": 463,
+   "walk_ops": 42,
+   "solved": true,
+   "wall": 0.00011279500000682674
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 13,
+   "collection": {
+    "attempts": 66,
+    "hits": 12,
+    "natural_yield": 0.18181818181818182,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 7,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 775,
+    "la_field": 414,
+    "descent_group": 174
+   },
+   "wall_s": {
+    "setup": 0.00043464899999889894,
+    "collect": 0.0012665520000041397,
+    "la": 0.00015963500001703324,
+    "descent": 0.00024431899998944573
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 13,
+   "collection": {
+    "attempts": 18,
+    "hits": 17,
+    "natural_yield": 0.9444444444444444,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 214,
+    "la_field": 1498,
+    "descent_group": 28
+   },
+   "wall_s": {
+    "setup": 0.00923914699998818,
+    "collect": 0.001159863999987465,
+    "la": 0.00031874000001153036,
+    "descent": 3.736200000048484e-05
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 13,
+   "collection": {
+    "attempts": 100,
+    "hits": 13,
+    "natural_yield": 0.13,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 13,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 5,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 2,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 11721,
+    "la_field": 306,
+    "descent_group": 224
+   },
+   "wall_s": {
+    "setup": 9.615900000881084e-05,
+    "collect": 0.028508235999993303,
+    "la": 0.00015094799999815223,
+    "descent": 0.000527879000003395
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 13,
+   "collection": {
+    "attempts": 18,
+    "hits": 17,
+    "natural_yield": 0.9444444444444444,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 26391,
+    "la_field": 1246,
+    "descent_group": 148
+   },
+   "wall_s": {
+    "setup": 0.00040829599998915,
+    "collect": 0.05138862200001881,
+    "la": 0.0003467120000095747,
+    "descent": 0.0006701549999945655
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 13,
+   "ops": 519,
+   "walk_ops": 108,
+   "solved": true,
+   "wall": 0.00029091999999764084
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 14,
+   "collection": {
+    "attempts": 19,
+    "hits": 17,
+    "natural_yield": 0.8947368421052632,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 25693,
+    "la_field": 1232,
+    "descent_group": 610
+   },
+   "wall_s": {
+    "setup": 0.00024275100000181737,
+    "collect": 0.04960672400000021,
+    "la": 0.0003241099999797825,
+    "descent": 0.0013924530000224422
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 14,
+   "collection": {
+    "attempts": 17,
+    "hits": 17,
+    "natural_yield": 1.0,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 180,
+    "la_field": 1204,
+    "descent_group": 19
+   },
+   "wall_s": {
+    "setup": 0.009088376999983439,
+    "collect": 0.0009997330000146576,
+    "la": 0.0003167920000066715,
+    "descent": 3.1202999991819524e-05
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 14,
+   "collection": {
+    "attempts": 86,
+    "hits": 12,
+    "natural_yield": 0.13953488372093023,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 6,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 1029,
+    "la_field": 405,
+    "descent_group": 137
+   },
+   "wall_s": {
+    "setup": 0.00044027399999890804,
+    "collect": 0.0015844380000089586,
+    "la": 0.00015717700000550394,
+    "descent": 0.00016976399999180103
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 14,
+   "collection": {
+    "attempts": 95,
+    "hits": 13,
+    "natural_yield": 0.1368421052631579,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 13,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 5,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 12,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 11044,
+    "la_field": 558,
+    "descent_group": 1598
+   },
+   "wall_s": {
+    "setup": 7.283499999743981e-05,
+    "collect": 0.026076580000022886,
+    "la": 0.00019547599998759324,
+    "descent": 0.0035478720000128305
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 14,
+   "ops": 470,
+   "walk_ops": 81,
+   "solved": true,
+   "wall": 0.00019509899999547997
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 15,
+   "collection": {
+    "attempts": 100,
+    "hits": 14,
+    "natural_yield": 0.14,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 14,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 6,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 12,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 11521,
+    "la_field": 342,
+    "descent_group": 1562
+   },
+   "wall_s": {
+    "setup": 7.414200001676363e-05,
+    "collect": 0.027454129000005878,
+    "la": 0.0001838919999954669,
+    "descent": 0.003813644999979715
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 15,
+   "collection": {
+    "attempts": 18,
+    "hits": 17,
+    "natural_yield": 0.9444444444444444,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 21677,
+    "la_field": 1260,
+    "descent_group": 1619
+   },
+   "wall_s": {
+    "setup": 0.000418182000004208,
+    "collect": 0.04272631200001342,
+    "la": 0.0003043650000051912,
+    "descent": 0.0029422829999816713
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 15,
+   "collection": {
+    "attempts": 37,
+    "hits": 35,
+    "natural_yield": 0.9459459459459459,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 35,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 22,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 432,
+    "la_field": 2926,
+    "descent_group": 24
+   },
+   "wall_s": {
+    "setup": 0.00924532999999883,
+    "collect": 0.005671978000009403,
+    "la": 0.0005297140000095624,
+    "descent": 4.3487999988656156e-05
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 15,
+   "collection": {
+    "attempts": 195,
+    "hits": 21,
+    "natural_yield": 0.1076923076923077,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 21,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 13,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 7,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 2314,
+    "la_field": 387,
+    "descent_group": 170
+   },
+   "wall_s": {
+    "setup": 0.0006077729999844905,
+    "collect": 0.004084010000013905,
+    "la": 0.00027509500000633125,
+    "descent": 0.00021201100000212136
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 15,
+   "ops": 523,
+   "walk_ops": 108,
+   "solved": true,
+   "wall": 0.0004103050000026087
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 16,
+   "collection": {
+    "attempts": 77,
+    "hits": 12,
+    "natural_yield": 0.15584415584415584,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 14,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 888,
+    "la_field": 405,
+    "descent_group": 349
+   },
+   "wall_s": {
+    "setup": 0.0004109730000152467,
+    "collect": 0.0018041940000159684,
+    "la": 0.0003044059999979254,
+    "descent": 0.0004674529999988408
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 16,
+   "collection": {
+    "attempts": 18,
+    "hits": 17,
+    "natural_yield": 0.9444444444444444,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 26089,
+    "la_field": 1106,
+    "descent_group": 2036
+   },
+   "wall_s": {
+    "setup": 0.0004925670000091031,
+    "collect": 0.05217162099998518,
+    "la": 0.00029429500000333064,
+    "descent": 0.003618640000013329
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 16,
+   "collection": {
+    "attempts": 153,
+    "hits": 16,
+    "natural_yield": 0.10457516339869281,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 16,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 8,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 18086,
+    "la_field": 495,
+    "descent_group": 115
+   },
+   "wall_s": {
+    "setup": 0.00010966299998926843,
+    "collect": 0.043867815999988125,
+    "la": 0.00017419400001017493,
+    "descent": 0.00025230500000361644
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 16,
+   "collection": {
+    "attempts": 17,
+    "hits": 17,
+    "natural_yield": 1.0,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 207,
+    "la_field": 1358,
+    "descent_group": 22
+   },
+   "wall_s": {
+    "setup": 0.009372687999984919,
+    "collect": 0.0010255599999879905,
+    "la": 0.0003352180000035787,
+    "descent": 3.3173000019814936e-05
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 16,
+   "ops": 479,
+   "walk_ops": 69,
+   "solved": true,
+   "wall": 0.00020644199997832402
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 17,
+   "collection": {
+    "attempts": 86,
+    "hits": 12,
+    "natural_yield": 0.13953488372093023,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 3,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 9689,
+    "la_field": 297,
+    "descent_group": 388
+   },
+   "wall_s": {
+    "setup": 8.44350000193117e-05,
+    "collect": 0.0229408380000109,
+    "la": 0.0001498420000132228,
+    "descent": 0.0008892769999988559
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 17,
+   "collection": {
+    "attempts": 81,
+    "hits": 12,
+    "natural_yield": 0.14814814814814814,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 962,
+    "la_field": 360,
+    "descent_group": 20
+   },
+   "wall_s": {
+    "setup": 0.0004049560000112251,
+    "collect": 0.0014778849999856902,
+    "la": 0.00015472399999794106,
+    "descent": 3.0229999993025558e-05
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 17,
+   "collection": {
+    "attempts": 17,
+    "hits": 17,
+    "natural_yield": 1.0,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 199,
+    "la_field": 1204,
+    "descent_group": 25
+   },
+   "wall_s": {
+    "setup": 0.009274312999991707,
+    "collect": 0.001131230000027017,
+    "la": 0.00033231899999464076,
+    "descent": 4.031299999951443e-05
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 17,
+   "collection": {
+    "attempts": 19,
+    "hits": 17,
+    "natural_yield": 0.8947368421052632,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 23820,
+    "la_field": 1470,
+    "descent_group": 702
+   },
+   "wall_s": {
+    "setup": 0.00024643099999366314,
+    "collect": 0.04675939100002324,
+    "la": 0.0003180190000193761,
+    "descent": 0.0017300650000038331
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 17,
+   "ops": 580,
+   "walk_ops": 156,
+   "solved": true,
+   "wall": 0.00034989700000664925
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 18,
+   "collection": {
+    "attempts": 63,
+    "hits": 12,
+    "natural_yield": 0.19047619047619047,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 2,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 7362,
+    "la_field": 261,
+    "descent_group": 254
+   },
+   "wall_s": {
+    "setup": 0.00013607299999307543,
+    "collect": 0.029555267000006324,
+    "la": 0.00019395800001120733,
+    "descent": 0.0005658479999794963
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 18,
+   "collection": {
+    "attempts": 21,
+    "hits": 18,
+    "natural_yield": 0.8571428571428571,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 18,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 5,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 43348,
+    "la_field": 1722,
+    "descent_group": 1706
+   },
+   "wall_s": {
+    "setup": 0.0003343270000186749,
+    "collect": 0.08916300000001343,
+    "la": 0.00037093299999924056,
+    "descent": 0.0031788450000078683
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 18,
+   "collection": {
+    "attempts": 17,
+    "hits": 17,
+    "natural_yield": 1.0,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 195,
+    "la_field": 1148,
+    "descent_group": 25
+   },
+   "wall_s": {
+    "setup": 0.009196991000010257,
+    "collect": 0.0011073180000096272,
+    "la": 0.00028764799998270973,
+    "descent": 3.527800001279502e-05
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 18,
+   "collection": {
+    "attempts": 61,
+    "hits": 12,
+    "natural_yield": 0.19672131147540983,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 9,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 681,
+    "la_field": 306,
+    "descent_group": 215
+   },
+   "wall_s": {
+    "setup": 0.00044365300001913965,
+    "collect": 0.0010695690000090963,
+    "la": 0.00019091799998705028,
+    "descent": 0.00026211499999817534
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 18,
+   "ops": 508,
+   "walk_ops": 81,
+   "solved": true,
+   "wall": 0.000198345999990579
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 19,
+   "collection": {
+    "attempts": 92,
+    "hits": 12,
+    "natural_yield": 0.13043478260869565,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 6,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 10441,
+    "la_field": 360,
+    "descent_group": 758
+   },
+   "wall_s": {
+    "setup": 7.11090000038439e-05,
+    "collect": 0.0462702199999967,
+    "la": 0.00020007200001259662,
+    "descent": 0.0033373070000095595
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 19,
+   "collection": {
+    "attempts": 18,
+    "hits": 17,
+    "natural_yield": 0.9444444444444444,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 23669,
+    "la_field": 1428,
+    "descent_group": 3697
+   },
+   "wall_s": {
+    "setup": 0.0003692230000069685,
+    "collect": 0.04593308699998033,
+    "la": 0.00029228799999714283,
+    "descent": 0.004970476000011104
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 19,
+   "collection": {
+    "attempts": 22,
+    "hits": 22,
+    "natural_yield": 1.0,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 22,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 9,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 248,
+    "la_field": 2016,
+    "descent_group": 29
+   },
+   "wall_s": {
+    "setup": 0.007682311999985814,
+    "collect": 0.0016482569999993757,
+    "la": 0.00028227100000322025,
+    "descent": 3.130700000042452e-05
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 19,
+   "collection": {
+    "attempts": 100,
+    "hits": 12,
+    "natural_yield": 0.12,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 2,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 1120,
+    "la_field": 387,
+    "descent_group": 45
+   },
+   "wall_s": {
+    "setup": 0.0003646220000064204,
+    "collect": 0.0013578569999879164,
+    "la": 0.00012320100000806633,
+    "descent": 4.69489999943562e-05
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 19,
+   "ops": 572,
+   "walk_ops": 147,
+   "solved": true,
+   "wall": 0.00026615699999865683
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "table",
+   "rep": 20,
+   "collection": {
+    "attempts": 19,
+    "hits": 17,
+    "natural_yield": 0.8947368421052632,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 821,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 4888,
+    "collect_group": 229,
+    "la_field": 1652,
+    "descent_group": 24
+   },
+   "wall_s": {
+    "setup": 0.007092033000020592,
+    "collect": 0.0009424849999959406,
+    "la": 0.0002776890000006915,
+    "descent": 2.7565000010554286e-05
+   }
+  },
+  {
+   "system": "sysB-m3",
+   "m": 3,
+   "fb_size": 13,
+   "arm": "exhaustive",
+   "rep": 20,
+   "collection": {
+    "attempts": 17,
+    "hits": 17,
+    "natural_yield": 1.0,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 17,
+    "cols": 13,
+    "rank": 13,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 1,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 27,
+    "table_group": 0,
+    "collect_group": 19642,
+    "la_field": 1148,
+    "descent_group": 1527
+   },
+   "wall_s": {
+    "setup": 0.00020563999999012594,
+    "collect": 0.034646527999996124,
+    "la": 0.0002457919999869773,
+    "descent": 0.0021855709999840656
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "table",
+   "rep": 20,
+   "collection": {
+    "attempts": 122,
+    "hits": 14,
+    "natural_yield": 0.11475409836065574,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": 118,
+   "la": {
+    "rows": 14,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 6,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 3,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 112,
+    "collect_group": 1440,
+    "la_field": 261,
+    "descent_group": 65
+   },
+   "wall_s": {
+    "setup": 0.00033885999999938576,
+    "collect": 0.0016655640000067251,
+    "la": 0.00011692299997889677,
+    "descent": 6.814700000745688e-05
+   }
+  },
+  {
+   "system": "sysA-m2",
+   "m": 2,
+   "fb_size": 8,
+   "arm": "exhaustive",
+   "rep": 20,
+   "collection": {
+    "attempts": 101,
+    "hits": 12,
+    "natural_yield": 0.1188118811881188,
+    "censored": false,
+    "cap_s": 60.0
+   },
+   "table_entries": null,
+   "la": {
+    "rows": 12,
+    "cols": 8,
+    "rank": 8,
+    "full_rank": true,
+    "surplus": 4,
+    "consistent": true,
+    "fb_logs_verified": true
+   },
+   "descent": {
+    "tries": 6,
+    "k_recovered": 589,
+    "verified_kG_eq_Q": true
+   },
+   "ops": {
+    "setup_field": 15,
+    "table_group": 0,
+    "collect_group": 11641,
+    "la_field": 342,
+    "descent_group": 707
+   },
+   "wall_s": {
+    "setup": 6.402399998250985e-05,
+    "collect": 0.021702344000004814,
+    "la": 0.00012008500002025357,
+    "descent": 0.001228967999992392
+   }
+  },
+  {
+   "system": "rho",
+   "rep": 20,
+   "ops": 445,
+   "walk_ops": 39,
+   "solved": true,
+   "wall": 9.62179999817181e-05
+  }
+ ],
+ "reveal_after_solve": {
+  "k_secret": 589,
+  "commitment_ok": true
+ }
+}

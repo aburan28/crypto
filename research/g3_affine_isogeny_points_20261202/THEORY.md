@@ -1,5 +1,7 @@
 # Making the affine-type genus-3 (2,2,2) transfer constructive on points
 
+> **Scope correction, 2026-12-04** (`RED_TEAM.md`, `ERRATA.md` E3): coverage figures here refer to prime-order curves with `f` irreducible over `F_p` (about two thirds of prime-order curves; the (5,3) third has no rational `(2,2,2)` kernel); the 18.6% and 75.8% are different populations, so no "lift" is claimed; "a usable kernel exists" means the label function returns +1, whose correctness above `p = 47` rests on the label constant `kappa_p` (see `FOLLOWUPS.md` for the control run since); the twist-only share is 26.4% (no usable kernel) or 25.2% (both kernels twisted), not "about 26% both twisted". `[pcc:unverified]`
+
 **Date:** 2026-12-02. **Standing:** research note; every empirical number is
 `[pcc:unverified]` (one cloud session, no independent replay, no pcc claim
 filed). **Scope:** public/toy parameters only (odd `p`, prime-order toy
@@ -29,7 +31,7 @@ The lab established (`research/g3_affine_twist_20261121`,
 `research/g3_affine_isogeny_20261123`, `research/g3_transfer_gates_20261120`),
 all `[pcc:unverified]`:
 
-- `[exact_computation]` Every prime-order odd-model genus-3 Jacobian over `F_p`
+- `[exact_computation]` Every prime-order odd-model genus-3 Jacobian over `F_p` [pcc:unverified]
   (`#J` odd) has **exactly two** `F_p`-rational affine-type Lagrangian kernels
   `K ≅ (Z/2)^3 ⊂ J[2]` (Frobenius-stable, maximal isotropic, "affine type" = not
   Smith's pair/tractable type).
@@ -87,7 +89,7 @@ fidelity table is in `lean/PROOF_MAP.md`. Standing `[pcc:unverified]`; pcc
 claim `PCC-20261202-e9c501` binds both endpoints and becomes citable once the
 `sign` job on `main` has signed its verdict.
 
-**Consequence.** When `B = Jac(X)` for a plane quartic `X/F_p`, Diem's line-sieve
+**Consequence.** When `B = Jac(X)` for a plane quartic `X/F_p`, Diem's line-sieve [pcc:unverified]
 index calculus solves the image DL in heuristic `Õ(p^1)` (`d = 4`, `q ≫ d`),
 versus `Õ(p^{4/3})` GTTD on `C` and `Õ(p^{3/2})` rho — but **only if** we can
 hand it `Φ(D_1), Φ(D_2)` as divisor classes on `X`. The open problem is now
@@ -131,7 +133,7 @@ descended with; (A3) the working field stays small enough (the model used
 `F_{p^56}`; coordinates of a *point* may need only `F_{p^k}` with `k | 7` or
 small — to be measured).
 
-**Kill criterion (pre-registered).** At toy `p`, compute `Φ(D_1), Φ(D_2)` by
+**Kill criterion (pre-registered).** At toy `p`, compute `Φ(D_1), Φ(D_2)` by [pcc:unverified]
 Route A, read them as classes on `X`, and brute-force the DL on `Jac(X)(F_p)`. If
 the recovered `k` does **not** equal the `k` planted in `J(C)` — on a single
 verified instance — Route A as implemented is **falsified** (`FAIL_A`).
@@ -185,7 +187,7 @@ exponent `4/3` here. This is a real boundary of the method, pre-registered as a
 
 ## 5. Pre-registered experiment design (feeds PROTOCOL.md)
 
-- **Target / P1 `[exact_computation]`** (grounding, runnable now): at toy `p`,
+- **Target / P1 `[exact_computation]`** (grounding, runnable now): at toy `p`, [pcc:unverified]
   for a "good" (non-twist) affine kernel, `#Jac(X)(F_p) = #J(C)(F_p)` exactly and
   prime, so the transfer target is a prime-order plane-quartic DL. *Instrument:*
   independent point counts `#C`, `#X` over `F_p, F_p^2, F_p^3`; reconstruct the

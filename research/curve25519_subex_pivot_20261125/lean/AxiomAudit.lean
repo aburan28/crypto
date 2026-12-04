@@ -19,6 +19,8 @@ import PacketTableKeyArtifact
 import PacketTableValueArtifact
 import PacketPolynomialDataArtifact
 import PacketPolynomialSemantics
+import PacketTableCoordinateReplay
+import PacketChildTableSemantics
 import ExtensionRingModel
 
 open Curve25519ParametricRefinement
@@ -32,6 +34,8 @@ open Curve25519PackingLabelArtifact
 open Curve25519NodeShrinkArtifact
 open Curve25519ObjectiveBoundary
 open Curve25519GroupFactorization
+open Curve25519PacketChildTableSemantics
+open Curve25519RetainedTensorArtifact
 open Curve25519GroupAssignmentArtifact
 open Curve25519PacketAssignmentArtifact
 open Curve25519PacketLayoutArtifact
@@ -40,6 +44,8 @@ open Curve25519PacketTableKeyArtifact
 open Curve25519PacketTableValueArtifact
 open Curve25519PacketPolynomialDataArtifact
 open Curve25519PacketPolynomialSemantics
+open Curve25519PacketTableNativeReplay
+open Curve25519PacketTableCoordinateReplay
 open Curve25519ExtensionRingModel
 
 #print axioms class_cap_of_scaled_variance
@@ -259,6 +265,76 @@ open Curve25519ExtensionRingModel
 #print axioms packetRowFactor_product
 #print axioms packet_row_product_eq_coefficient_sum
 #print axioms artifact_row_product_eq_coefficient_sum
+#print axioms decode_naturalZeroCoordinates
+#print axioms decode_naturalOneCoordinates
+#print axioms decode_naturalAddCoordinates
+#print axioms decode_naturalSubCoordinates
+#print axioms decode_naturalMulCoordinates
+#print axioms decode_naturalPowCoordinates
+#print axioms decode_naturalTwoRowExpectedEntry
+#print axioms boundedFixtureExpectedEntry_values
+#print axioms boundedFixtureExpectedEntry_canonical
+#print axioms boundedFixtureExpectedEntry_decodes
+#print axioms boundedFixtureAcceptedChoices
+#print axioms boundedFixtureLoopExpectedEntry_eq
+#print axioms boundedFixtureLoopExpectedEntry_values
+#print axioms boundedFixtureLoopExpectedEntry_decodes
+#print axioms conditionalPacketBundleWitnessNumbers_length
+#print axioms conditionalPacketBundle_parsed
+#print axioms conditionalPacketBundle_valid
+#print axioms conditionalPacketBundle_context
+#print axioms mixedRadixEquiv_apply_val
+#print axioms sum_filtered_range_eq_subtype
+#print axioms prod_filtered_range_eq_subtype
+#print axioms decode_naturalSumCoordinates
+#print axioms decode_naturalProductCoordinateList
+#print axioms decode_naturalScalarCoordinates
+#print axioms naturalArtifactRowRecords_nodup
+#print axioms naturalArtifactIncomingModes_nodup
+#print axioms artifactRowPositionEquiv_val
+#print axioms artifactIncomingPositionEquiv_val
+#print axioms artifactChoiceEquiv_zero
+#print axioms artifactChoiceEquiv_succ
+#print axioms artifactSelectionEquiv_apply_position
+#print axioms decode_naturalArtifactWeight
+#print axioms decode_naturalArtifactModeRow
+#print axioms decode_naturalArtifactModeColumn
+#print axioms decode_naturalArtifactSelectedWeightSum
+#print axioms decode_naturalArtifactLocalTerm
+#print axioms decode_naturalArtifactIncomingCoefficient
+#print axioms decode_naturalArtifactOutgoingFormRaw
+#print axioms artifactOutgoingFormRaw_typed
+#print axioms decode_naturalArtifactOutgoingForm
+#print axioms naturalArtifactModeChoiceCount_eq_selectionMultiplicity
+#print axioms naturalArtifactAssignmentMatches_eq_true
+#print axioms decode_naturalArtifactChoiceProduct
+#print axioms decode_naturalArtifactRowCoefficient
+#print axioms decode_naturalTypedRowCoefficientFactor
+#print axioms decode_naturalTypedSelectionProduct
+#print axioms decode_naturalTypedRowCoefficient
+#print axioms decode_naturalArtifactOutgoingMonomial
+#print axioms decode_naturalArtifactExpectedEntry
+#print axioms decode_naturalArtifactExpectedEntry_eq_artifactExpectedEntry
+#print axioms decode_naturalArtifactClaimedEntry
+#print axioms naturalArtifactTableSemantics_entry
+#print axioms conditionalNaturalArtifactTableSemantics
+#print axioms conditionalPacketBundle_tableSemantics
+#print axioms incidenceAssignmentBundle_valid
+#print axioms retainedOldTerm_apply
+#print axioms claimedPacketEntry_eq_expected
+#print axioms groupChildTerm_claimed_eq_expected
+#print axioms packetChildFamilyFactorization
+#print axioms conditionalRecordIndex_group
+#print axioms conditionalRecordIndex_packet
+#print axioms conditionalRecordIndex_code
+#print axioms conditionalPacketTable_mem
+#print axioms conditionalPacketMask_mem
+#print axioms conditionalPacketMask_selected
+#print axioms conditionalPacketBundle_childFamilyFactorization
+#print axioms conditionalRetainedTensorBundle_parsed
+#print axioms conditionalRetainedTensorBundle_valid
+#print axioms conditionalRetainedTensorBundle_packet
+#print axioms conditionalRetainedTensorArtifact_context
 #print axioms complete_child_family_factorization
 #print axioms sum_regroup_by_fibers
 #print axioms product_pow_two_weight

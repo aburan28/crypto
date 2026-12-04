@@ -12,7 +12,7 @@ PASS, 22 theorems, 0 trusted, standard axioms only (`receipt-p1arithmetic/`).
 - `power_sums`, `newton_exact`, `elementary`: from `N = (41, 2267, 103469)`, `s = (7, -57, 355)`, both Newton
   divisions exact, `e = (7, 53, 375)`.
 - `orderJ_eq`, `orderJ_prime`, `weil_s1`: `#J = 90523`, prime, and the Weil bound on the trace.
-- `counts_agree`: C and X share `(N_1, N_2, N_3)`.
+- `counts_agree`: a tautology (the table `NX` repeats the literals of `N`); it is NOT evidence that C and X share `(N_1, N_2, N_3)`. Only `N_1` of both curves is tied to the actual curves. Corrected 2026-12-04 (`ERRATA.md` E3).
 
 ## What is not formally verified
 
