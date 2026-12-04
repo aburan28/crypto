@@ -77,11 +77,15 @@ terms, mixed-radix assignment products, exact multiplicity filtering, and
 outgoing powers; and kernel-computes equality with every claimed retained
 coordinate over every canonical table and mask. `[pcc:unverified]`
 
-The remaining local step is an explicit decoder/enumeration bridge from that
-natural-coordinate replay to the typed finite fibers in
-`artifactExpectedEntry`. The quotient-ring equality is intentionally not
-discharged by a trusted native evaluator or inferred from the Boolean result
-alone. `[pcc:unverified]`
+The decoder bridge now covers finite natural sums and products, embedded
+scalars, packet weights, sparse mode rows and columns, affine local terms,
+signed incoming coefficients, outgoing forms and powers, the complete
+outgoing monomial, and claimed entries. The complete expected-entry decoder
+therefore isolates one remaining term: equality of the mixed-radix raw row
+coefficient with `packetRowCoefficient` over the typed row and incoming-mode
+fibers. The quotient-ring equality is intentionally not discharged by a
+trusted native evaluator or inferred from the Boolean result alone.
+`[pcc:unverified]`
 
 ## Sources checked
 

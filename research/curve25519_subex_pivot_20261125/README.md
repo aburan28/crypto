@@ -306,9 +306,11 @@ joint importer accepts the source-bound literal as a valid degree-four,
 precision-five bundle with two packets, two modes, and eight weights. The
 new `PacketTableCoordinateReplay.lean` evaluator executes the complete raw
 table/mask loop and kernel-checks equality of every retained coordinate with
-the claimed values. The remaining replay is the decoder/enumeration bridge
-from that natural computation to typed `artifactExpectedEntry`, not fixture
-custody, structural import, or another table evaluation pass.
+the claimed values. Decoder theorems now cover list sums/products, scalars,
+weights, sparse rows/columns, local and incoming terms, outgoing forms/powers,
+and claimed entries. The remaining replay is the mixed-radix row-coefficient
+enumeration bridge to typed `packetRowCoefficient`, not fixture custody,
+structural import, outgoing-mode decoding, or another table evaluation pass.
 `[pcc:unverified]`
 
 An object-level cross-check now makes the packing boundary explicit. Of those
