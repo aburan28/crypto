@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $# == 3 ]] || { echo 'usage: publish-image BUNDLE REVISION OUTPUT.json' >&2; exit 2; }
+here=$(cd "$(dirname "$0")" && pwd)
+bundle=$(realpath "$1")
+revision=$2
+output=$3
+: "${ISOLAB_IMAGE_REPOSITORY:?}" "${AWS_REGION:?}" "${GITHUB_RUN_ID:?}" "${GITHUB_RUN_ATTEMPT:?}"
+[[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+[[ "$ISOLAB_IMAGE_REPOSITORY" == 104186811093.dkr.ecr.us-east-2.amazonaws.com/isolab/tasks ]]
+[[ "$AWS_REGION" == us-east-2 ]]
+(cd "$bundle" && sha256sum -c bundle.sha256) >/dev/null
+jq -e --arg revision "$revision" \
+  --arg requirements "$(sha256sum "$bundle/requirements.lock" | cut -d' ' -f1)" \
+  '.schema=="ic-natural-cycle-scaling-build/v1" and .source_revision==$revision
+    and .requirements_lock_sha256==$requirements' \
+  "$bundle/build-info.json" >/dev/null
+context=$(mktemp -d)
+trap 'rm -rf "$context"' EXIT
+cp -R "$bundle" "$context/bundle"
+registry=${ISOLAB_IMAGE_REPOSITORY%%/*}
+repository=${ISOLAB_IMAGE_REPOSITORY#*/}
+tag="gh-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${revision}-natural-cycle"
+docker build --platform linux/amd64 --file "$here/Dockerfile" \
+  --build-arg "SOURCE_REVISION=$revision" --tag "$ISOLAB_IMAGE_REPOSITORY:$tag" "$context"
+docker run --rm --network none "$ISOLAB_IMAGE_REPOSITORY:$tag" \
+  sh -c 'aws --version && jq --version && cd /opt/isolab/natural-cycle-scaling && sha256sum -c bundle.sha256'
+aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$registry"
+docker push "$ISOLAB_IMAGE_REPOSITORY:$tag"
+digest=$(aws ecr describe-images --repository-name "$repository" --image-ids "imageTag=$tag" \
+  --query 'imageDetails[0].imageDigest' --output text)
+[[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+jq -n --arg image "$ISOLAB_IMAGE_REPOSITORY@$digest" --arg revision "$revision" \
+  --arg build "$(sha256sum "$bundle/build-info.json" | cut -d' ' -f1)" \
+  --arg protocol "$(jq -er .protocol_sha256 "$bundle/build-info.json")" \
+  --arg seeds "$(jq -er .seed_manifest_sha256 "$bundle/build-info.json")" \
+  '{schema:"ic-natural-cycle-scaling-image/v1",image_uri:$image,source_revision:$revision,
+    build_info_sha256:$build,protocol_sha256:$protocol,seed_manifest_sha256:$seeds,
+    offline_smoke_passed:true}' > "$output"

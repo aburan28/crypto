@@ -360,14 +360,16 @@ incidence fiber. `retainedOldTerm` is definitionally the product of the vertex
 entries after restricting the group assignment along that equivalence. The
 conditional fixture now carries a joint native artifact containing its packet
 bundle, source endpoint topology, six canonical callback-free unary
-`PredicateProgram` encodings, their nonconstant `[0,1]` truth tables at
-creation precision three, and the independently replayed coordinate lifts to
-precision five. A separate native parser evaluates every Boolean-program
-assignment, while `RetainedTensorArtifact.lean` checks the exact canonical
-bytes, program offsets/results and the 945-field joint witness before
+`PredicateProgram` encodings across constant, less-than-bit and integer-add-bit
+families, their nonconstant `[0,1]` truth tables at creation precision three,
+and the independently replayed coordinate lifts to precision five. A separate
+native parser evaluates every supported finite-program assignment and agrees
+with programs extracted from the live encoder, while
+`RetainedTensorArtifact.lean` checks the exact canonical bytes, program
+offsets/results and the 1,003-field joint witness before
 constructing the concrete retained data used by the theorem; no retained-data
 parameter remains. The same program passes a forced packet-recursion control.
-Arithmetic program opcodes, packet/equality sources and arbitrary recursive
+Fourier/product-carry programs, packet/equality sources and arbitrary recursive
 history import are the next exact boundary.
 `[pcc:unverified]`
 
