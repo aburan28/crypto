@@ -30,6 +30,18 @@ remain labeled in the entry.
 [native report](../research/m61_dickson_m5_20261204/reports/native-20261204T0347Z/REPORT.md) ·
 [result PDF](20261204-m61-dickson-m5/REPORT.pdf).
 
+Diagnostic Dickson y-chart coordinate-input panel (outside admitted performance results):
+[13 scheduled cells, 2026-12-04](20261204-m61-dickson-y-matrix/README.md).
+Four coordinate verdicts completed; nine were censored (five B8 external
+allocation failures, four gated B16 constructions). At p367/B4 the two F4
+cases used 669 input terms each and 2,181,830,911/2,179,827,850 row
+multiplication equivalents; external child wall was 0.834/0.607 s. AMD EPYC
+9V74, shared 5-vCPU Cloud host, 2 GiB child cap, no CPU pinning; local EKS
+deviation. These are partial counters, with no full-query or matched-rho
+speed ratio. [Study](../research/m61_dickson_y_matrix_20261204/) ·
+[run report](20261204-m61-dickson-y-matrix/RUN.pdf) ·
+[result PDF](20261204-m61-dickson-y-matrix/RESULTS.pdf).
+
 Diagnostic Dickson quartic coordinate-input panel (outside admitted performance results):
 [13 exact target/control cells, 2026-12-04](20261204-m61-dickson-quartic-solver/README.md).
 At B16 the native symbolic phase used 51,825–155,654 recorded Fp multiplications
