@@ -142,3 +142,27 @@ below. Small-x cubes (b=12, d=14..22, ℓ=8): e ≤ 2.3 and falling with d.
 
     cargo build --release -p hashed-ecdl-tensor --bin nocon
     research/no_concentration_20261204/run_all.sh   # writes out/*.json
+
+## 8. The Lean chain (Door4Chain.lean — added 2026-12-05)
+
+The chain from the sub-lemma to "door 1 closes for every m" is now
+machine-checked (Mathlib, Lean 4.35), with the open steps as explicit
+theorem parameters — no `sorryAx`, no new axioms (audit:
+`door4_audit.log`, 7/7 theorems on `[propext, Classical.choice,
+Quot.sound]`):
+
+- **Proved outright**: `d1_injective` / `d1_injective_right` — the D1
+  degenerate-family dispatch (a5 Lemma 1 step 1) in an abstract
+  bit-product model; `fibre_arith` (the balanced-fibre arithmetic);
+  `cover_lower` (cover ≥ 2^{b−2ε}), `tw_lower` (w+1 ≥ b−2ε),
+  `door1_closed` (ε ≤ b/4, b ≥ 8 ⟹ w > b/3 — no exact product network
+  fits the single-solve budget, door 1 closed for every m).
+- **Theorem parameters (the remaining proof work)**: `hNC` — the
+  no-concentration sub-lemma in rectangle form (§1's refined balanced
+  statement with the D2/D2'/D3/D4 dispatch); `hbridge` — Lemma 0 (the
+  treewidth-to-rectangles separator step, elementary but requiring the
+  tree-decomposition machinery).
+
+Reproduce: `lake env lean <this-dir>/Door4Chain.lean` from
+`companion-repos/crypto-lean`; the audit via
+`cat Door4Chain.lean door4_audit_checks.lean | lake env lean`.
